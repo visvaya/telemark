@@ -28,12 +28,20 @@ runs:
           "$RUNNER_TEMP/gitleaks" git . --redact --no-banner --log-opts=--all
           exit 0
         fi
+        found=()
         while IFS= read -r path; do
           [ -n "$path" ] || continue
           if [ -e "$path" ]; then
             # Playwright traces are zip files: look inside them too.
             "$RUNNER_TEMP/gitleaks" dir "$path" --redact --no-banner --max-archive-depth 2
+            found+=("$path")
           else
             echo "gitleaks: $path does not exist, skipped"
           fi
         done <<< "$SCAN_PATHS"
+        # An HTML report can carry its data as a base64 zip, which the scan above sees only as text.
+        if [ "${#found[@]}" -gt 0 ]; then
+          embedded="$RUNNER_TEMP/gitleaks-embedded-zips"
+          python3 "$GITHUB_ACTION_PATH/embedded-zips.py" "$embedded" "${found[@]}"
+          "$RUNNER_TEMP/gitleaks" dir "$embedded" --redact --no-banner --max-archive-depth 2
+        fi
