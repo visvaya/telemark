@@ -356,7 +356,7 @@ jobs:
             tools/re/requirements-dev.txt
             tools/font/requirements.txt
       - run: pip install -r requirements-dev.txt -r ../font/requirements.txt
-      - run: ruff check . ../font
+      - run: ruff check . ../font ../../.github/actions
       - run: python -m unittest discover -p "test_*.py"
 
   hygiene:

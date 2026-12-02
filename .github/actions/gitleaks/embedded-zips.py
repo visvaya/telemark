@@ -6,11 +6,11 @@ Usage: embedded-zips.py <output dir> <file or directory>...
 """
 
 import base64
+import re
 import sys
 from pathlib import Path
 
-MARKER = "data:application/zip;base64,"
-BASE64 = set("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/=")
+EMBEDDED_ZIP = re.compile("data:application/zip;base64,([A-Za-z0-9+/=]+)")
 
 
 def html_files(path: Path) -> list[Path]:
@@ -20,15 +20,7 @@ def html_files(path: Path) -> list[Path]:
 
 
 def embedded_archives(text: str) -> list[bytes]:
-    archives = []
-    start = text.find(MARKER)
-    while start >= 0:
-        begin = end = start + len(MARKER)
-        while end < len(text) and text[end] in BASE64:
-            end += 1
-        archives.append(base64.b64decode(text[begin:end]))
-        start = text.find(MARKER, end)
-    return archives
+    return [base64.b64decode(match[1]) for match in EMBEDDED_ZIP.finditer(text)]
 
 
 def main() -> None:
