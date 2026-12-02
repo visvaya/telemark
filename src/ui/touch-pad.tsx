@@ -30,7 +30,7 @@ export function TouchPad({ side, label, hints, inert, idle, onPress, onDrag }: T
       type="button"
       className={`touch-pad touch-pad-${side}${idle ? " touch-pad-idle" : ""}`}
       inert={inert}
-      aria-label={label}
+      aria-label={UI_TEXT.jumpScreen.padName(label, [UI_TEXT.jumpScreen.padKey[side], ...hints])}
       onPointerDown={(e) => {
         try {
           e.currentTarget.setPointerCapture(e.pointerId);
