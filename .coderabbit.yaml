@@ -17,6 +17,8 @@ reviews:
   # failure when the review stops on an error.
   commit_status: true
   fail_commit_status: true
+  # Reviews run only on request, so a "review skipped" comment on every other pull request says nothing.
+  review_status: false
   pre_merge_checks:
     # The project has no docstring rule; the check only adds a warning to every pull request.
     docstrings:
