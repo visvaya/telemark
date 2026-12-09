@@ -102,7 +102,14 @@ function fakeContext({ startState = "suspended", settle = true } = {}): FakeCont
       return { type: "lowpass", frequency: fakeParam(), Q: fakeParam(), connect: () => undefined };
     },
     createBufferSource(): SourceLike {
-      return { buffer: null, loop: false, connect: () => undefined, start: () => void started++ };
+      return {
+        buffer: null,
+        loop: false,
+        connect: () => undefined,
+        start: () => {
+          started++;
+        },
+      };
     },
     createOscillator(): OscillatorLike {
       oscillators++;
