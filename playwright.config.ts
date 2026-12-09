@@ -121,6 +121,9 @@ export default defineConfig({
   expect: { timeout: 10_000 },
   forbidOnly: inCi,
   retries: inCi ? 1 : 0,
+  // A shard whose browser stops answering fails every test at the full timeout and would hang until the job's
+  // limit cancels it, which uploads no report. Stopping after ten failures ends it in minutes, with traces.
+  maxFailures: inCi ? 10 : 0,
   // The game keeps real time, so a crowded machine makes it drop simulation steps: one worker fewer than the
   // runner has processors, two on a developer's machine.
   workers: measuring ? 1 : inCi ? 3 : 2,
