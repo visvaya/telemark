@@ -283,9 +283,11 @@ jobs:
           echo 'APT::Keep-Downloaded-Packages "true";' | sudo tee /etc/apt/apt.conf.d/99keep-downloaded-packages
           if [ "${#debs[@]}" -gt 0 ]; then sudo cp "${debs[@]}" /var/cache/apt/archives/; fi
           pnpm exec playwright install-deps "$ENGINE"
-          mkdir -p "$HOME/browser-debs"
           # Only the archives of the versions now installed are kept: after a new image the restored older ones
-          # stay in apt's directory unused, and kept they would be installed by dpkg alone on the next run.
+          # stay unused, and kept they would be installed by dpkg alone on the next run. The restored copies were
+          # handed to apt above, so the directory starts empty.
+          mkdir -p "$HOME/browser-debs"
+          rm -f "$HOME"/browser-debs/*.deb
           kept=0
           for deb in /var/cache/apt/archives/*.deb; do
             name=$(dpkg-deb --field "$deb" Package)
