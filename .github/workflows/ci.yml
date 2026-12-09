@@ -261,6 +261,20 @@ jobs:
             exit 0
           fi
           if [ "$FROM_CACHE" = "true" ]; then tail -20 "$RUNNER_TEMP/dpkg.log" || true; fi
+          # Some machines of image 20261207.23.1 boot with an empty ubuntu.sources, so apt sees no Ubuntu package
+          # (actions/runner-images#15501). Write the image's own sources again, as that report does.
+          if [ ! -s /etc/apt/sources.list.d/ubuntu.sources ]; then
+            codename=$(lsb_release --codename --short)
+            printf '%s\n' \
+              'Types: deb' \
+              'URIs: mirror+file:/etc/apt/apt-mirrors.txt' \
+              "Suites: $codename $codename-updates $codename-backports $codename-security" \
+              'Components: main universe restricted multiverse' \
+              'Signed-By: /usr/share/keyrings/ubuntu-archive-keyring.gpg' |
+              sudo tee /etc/apt/sources.list.d/ubuntu.sources > /dev/null
+            echo "ubuntu.sources was empty; written again for $codename"
+            sudo apt-get update
+          fi
           sudo dpkg --configure -a || true
           # A dpkg that stopped half way leaves packages apt refuses to work around; let apt repair them first.
           sudo apt-get --fix-broken install --yes || true
