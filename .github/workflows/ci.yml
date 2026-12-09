@@ -231,20 +231,28 @@ jobs:
       - name: Playwright's version and the runner's image
         id: playwright
         run: |
-          echo "version=$(pnpm exec playwright --version | awk '{print $2}')" >> "$GITHUB_OUTPUT"
-          echo "image=$ImageOS" >> "$GITHUB_OUTPUT"
+          {
+            echo "version=$(pnpm exec playwright --version | awk '{print $2}')"
+            echo "image=$ImageOS"
+            echo "image-version=$ImageVersion"
+          } >> "$GITHUB_OUTPUT"
+      # The image's version is in the key: packages kept on an older image, installed by dpkg alone, left WebKit
+      # unable to open a page on a newer one (every test of a shard timed out, 2026-12-09). On a new image only
+      # the prefix matches, so the kept packages seed apt instead of being installed as they are.
       - name: Restore the browser's system packages
         id: debs
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/browser-debs
-          key: browser-debs-v1-${{ steps.playwright.outputs.image }}-${{ matrix.engine }}-${{ steps.playwright.outputs.version }}
-          restore-keys: browser-debs-v1-${{ steps.playwright.outputs.image }}-${{ matrix.engine }}-
+          key: browser-debs-v3-${{ steps.playwright.outputs.image }}-${{ matrix.engine }}-${{ steps.playwright.outputs.version }}-${{ steps.playwright.outputs.image-version }}
+          restore-keys: browser-debs-v3-${{ steps.playwright.outputs.image }}-${{ matrix.engine }}-
       - name: Install the browser and its system packages
         env:
           ENGINE: ${{ matrix.engine }}
           FROM_CACHE: ${{ steps.debs.outputs.cache-hit }}
         run: |
+          # A failed dpkg must fail the pipeline below, not hide behind tee.
+          set -o pipefail
           pnpm exec playwright install "$ENGINE"
           shopt -s nullglob
           debs=("$HOME"/browser-debs/*.deb)
@@ -256,22 +264,50 @@ jobs:
             exit 0
           fi
           if [ "$FROM_CACHE" = "true" ]; then tail -20 "$RUNNER_TEMP/dpkg.log" || true; fi
+          # Some machines of image 20261207.23.1 boot with an empty ubuntu.sources, so apt sees no Ubuntu package
+          # (actions/runner-images#15501). Write the image's own sources again, as that report does.
+          if [ ! -s /etc/apt/sources.list.d/ubuntu.sources ]; then
+            codename=$(lsb_release --codename --short)
+            printf '%s\n' \
+              'Types: deb' \
+              'URIs: mirror+file:/etc/apt/apt-mirrors.txt' \
+              "Suites: $codename $codename-updates $codename-backports $codename-security" \
+              'Components: main universe restricted multiverse' \
+              'Signed-By: /usr/share/keyrings/ubuntu-archive-keyring.gpg' |
+              sudo tee /etc/apt/sources.list.d/ubuntu.sources > /dev/null
+            echo "ubuntu.sources was empty; written again for $codename"
+            sudo apt-get update
+          fi
           sudo dpkg --configure -a || true
+          # A dpkg that stopped half way leaves packages apt refuses to work around; let apt repair them first.
+          sudo apt-get --fix-broken install --yes || true
           # Packages kept from an earlier version (or that dpkg could not install alone) are not downloaded again;
           # the rest come from the archive.
           echo 'APT::Keep-Downloaded-Packages "true";' | sudo tee /etc/apt/apt.conf.d/99keep-downloaded-packages
           if [ "${#debs[@]}" -gt 0 ]; then sudo cp "${debs[@]}" /var/cache/apt/archives/; fi
           pnpm exec playwright install-deps "$ENGINE"
+          # Only the archives of the versions now installed are kept: after a new image the restored older ones
+          # stay unused, and kept they would be installed by dpkg alone on the next run. The restored copies were
+          # handed to apt above, so the directory starts empty.
           mkdir -p "$HOME/browser-debs"
-          kept=(/var/cache/apt/archives/*.deb)
-          if [ "${#kept[@]}" -gt 0 ]; then cp "${kept[@]}" "$HOME/browser-debs/"; fi
-          echo "the system packages came from the archive; ${#kept[@]} kept for the cache"
+          rm -f "$HOME"/browser-debs/*.deb
+          kept=0
+          for deb in /var/cache/apt/archives/*.deb; do
+            name=$(dpkg-deb --field "$deb" Package)
+            version=$(dpkg-deb --field "$deb" Version)
+            # shellcheck disable=SC2016 # ${Version} is dpkg-query's field, not a shell expansion
+            if [ "$(dpkg-query --show --showformat='${Version}' "$name" 2>/dev/null)" = "$version" ]; then
+              cp "$deb" "$HOME/browser-debs/"
+              kept=$((kept + 1))
+            fi
+          done
+          echo "the system packages came from the archive; $kept kept for the cache"
       - name: Keep the browser's system packages
         if: steps.debs.outputs.cache-hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/browser-debs
-          key: browser-debs-v1-${{ steps.playwright.outputs.image }}-${{ matrix.engine }}-${{ steps.playwright.outputs.version }}
+          key: browser-debs-v3-${{ steps.playwright.outputs.image }}-${{ matrix.engine }}-${{ steps.playwright.outputs.version }}-${{ steps.playwright.outputs.image-version }}
       - name: The game works in real browsers
         if: matrix.suite == 'browser'
         env:
