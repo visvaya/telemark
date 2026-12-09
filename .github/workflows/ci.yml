@@ -230,13 +230,17 @@ jobs:
         run: |
           echo "version=$(pnpm exec playwright --version | awk '{print $2}')" >> "$GITHUB_OUTPUT"
           echo "image=$ImageOS" >> "$GITHUB_OUTPUT"
+          echo "image-version=$ImageVersion" >> "$GITHUB_OUTPUT"
+      # The image's version is in the key: packages kept on an older image, installed by dpkg alone, left WebKit
+      # unable to open a page on a newer one (every test of a shard timed out, 2026-12-09). On a new image only
+      # the prefix matches, so the kept packages seed apt instead of being installed as they are.
       - name: Restore the browser's system packages
         id: debs
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/browser-debs
-          key: browser-debs-v1-${{ steps.playwright.outputs.image }}-${{ matrix.engine }}-${{ steps.playwright.outputs.version }}
-          restore-keys: browser-debs-v1-${{ steps.playwright.outputs.image }}-${{ matrix.engine }}-
+          key: browser-debs-v2-${{ steps.playwright.outputs.image }}-${{ matrix.engine }}-${{ steps.playwright.outputs.version }}-${{ steps.playwright.outputs.image-version }}
+          restore-keys: browser-debs-v2-${{ steps.playwright.outputs.image }}-${{ matrix.engine }}-
       - name: Install the browser and its system packages
         env:
           ENGINE: ${{ matrix.engine }}
@@ -248,7 +252,7 @@ jobs:
           # dpkg installs exactly the kept packages and never asks the archive; apt would resolve them against the
           # image's package lists and fetch what those name.
           if [ "$FROM_CACHE" = "true" ] && [ "${#debs[@]}" -gt 0 ] &&
-            sudo dpkg --install --skip-same-version "${debs[@]}" 2>&1 | tee "$RUNNER_TEMP/dpkg.log" > /dev/null; then
+            sudo dpkg --install --skip-same-version "${debs[@]}" > "$RUNNER_TEMP/dpkg.log" 2>&1; then
             echo "the system packages came from the cache (${#debs[@]})"
             exit 0
           fi
@@ -268,7 +272,7 @@ jobs:
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/browser-debs
-          key: browser-debs-v1-${{ steps.playwright.outputs.image }}-${{ matrix.engine }}-${{ steps.playwright.outputs.version }}
+          key: browser-debs-v2-${{ steps.playwright.outputs.image }}-${{ matrix.engine }}-${{ steps.playwright.outputs.version }}-${{ steps.playwright.outputs.image-version }}
       - name: The game works in real browsers
         if: matrix.suite == 'browser'
         env:
