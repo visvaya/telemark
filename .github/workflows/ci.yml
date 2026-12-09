@@ -398,6 +398,13 @@ jobs:
         env:
           PR_TITLE: ${{ github.event.pull_request.title }}
         run: node scripts/check-version.mjs --base HEAD^1 --title "$PR_TITLE"
+      # A pull request that adds a dependency with a known high or critical vulnerability fails here, before
+      # merge, from the same dependency graph that feeds the Dependabot alerts.
+      - name: No new vulnerable dependencies
+        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+        uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
+        with:
+          fail-on-severity: high
       # The secret scan and the character scan run even when the title or the version check has failed.
       - name: No secrets in the git history
         if: ${{ !cancelled() }}

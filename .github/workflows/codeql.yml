@@ -11,8 +11,8 @@ on:
     - cron: "23 4 * * 1"
   workflow_dispatch:
 
-permissions:
-  contents: read
+# Nothing by default; the job below asks for what it needs.
+permissions: {}
 
 # A newer push to a pull request cancels the run before it; runs on the default branch are never cancelled.
 concurrency:
