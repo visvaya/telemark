@@ -241,8 +241,8 @@ jobs:
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/browser-debs
-          key: browser-debs-v2-${{ steps.playwright.outputs.image }}-${{ matrix.engine }}-${{ steps.playwright.outputs.version }}-${{ steps.playwright.outputs.image-version }}
-          restore-keys: browser-debs-v2-${{ steps.playwright.outputs.image }}-${{ matrix.engine }}-
+          key: browser-debs-v3-${{ steps.playwright.outputs.image }}-${{ matrix.engine }}-${{ steps.playwright.outputs.version }}-${{ steps.playwright.outputs.image-version }}
+          restore-keys: browser-debs-v3-${{ steps.playwright.outputs.image }}-${{ matrix.engine }}-
       - name: Install the browser and its system packages
         env:
           ENGINE: ${{ matrix.engine }}
@@ -262,6 +262,8 @@ jobs:
           fi
           if [ "$FROM_CACHE" = "true" ]; then tail -20 "$RUNNER_TEMP/dpkg.log" || true; fi
           sudo dpkg --configure -a || true
+          # A dpkg that stopped half way leaves packages apt refuses to work around; let apt repair them first.
+          sudo apt-get --fix-broken install --yes || true
           # Packages kept from an earlier version (or that dpkg could not install alone) are not downloaded again;
           # the rest come from the archive.
           echo 'APT::Keep-Downloaded-Packages "true";' | sudo tee /etc/apt/apt.conf.d/99keep-downloaded-packages
@@ -286,7 +288,7 @@ jobs:
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/browser-debs
-          key: browser-debs-v2-${{ steps.playwright.outputs.image }}-${{ matrix.engine }}-${{ steps.playwright.outputs.version }}-${{ steps.playwright.outputs.image-version }}
+          key: browser-debs-v3-${{ steps.playwright.outputs.image }}-${{ matrix.engine }}-${{ steps.playwright.outputs.version }}-${{ steps.playwright.outputs.image-version }}
       - name: The game works in real browsers
         if: matrix.suite == 'browser'
         env:
