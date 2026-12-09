@@ -51,6 +51,9 @@ jobs:
       - run: pnpm lint
       - name: No unused files, exports or dependencies
         run: pnpm check:unused
+      # Production mode ignores tests and tooling, so code that only they use is reported.
+      - name: No unused code or dependencies in production code
+        run: pnpm check:unused:production
       # src/sim is exempt (.jscpd.json): it is a port whose routines mirror the original's, including its
       # repetitions, so they are not merged.
       - name: No duplicated code

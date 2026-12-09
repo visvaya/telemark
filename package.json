@@ -19,6 +19,7 @@
     "format": "oxfmt",
     "format:check": "oxfmt --check",
     "check:unused": "cross-env KNIP_DISABLE_RAW_TRANSFER=1 knip",
+    "check:unused:production": "cross-env KNIP_DISABLE_RAW_TRANSFER=1 knip --production",
     "check:duplicates": "jscpd .",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
