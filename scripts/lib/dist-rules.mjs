@@ -71,8 +71,8 @@ const GAME_FILE_PATTERN = /\.(?:exe|dat|rpl|(?:trace|hilltrace)(?:\.gz)?)$/i;
 // "MZ", the first two bytes of a DOS or Windows executable.
 const MZ_SIGNATURE = [0x4d, 0x5a];
 
-// The host never serves `_headers`, and it is not a file the browser gets.
-const NOT_DOWNLOADED_PATHS = new Set(["_headers"]);
+// The host never serves `_headers`, and only crawlers read `robots.txt`: neither is a file the browser gets.
+const NOT_DOWNLOADED_PATHS = new Set(["_headers", "robots.txt"]);
 // Already compressed: sent as stored.
 const STORED_AS_SENT_PATTERN = /\.png$/;
 
