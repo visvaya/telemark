@@ -45,8 +45,8 @@ export const DIST_BUDGETS = {
 };
 
 // What the build produces, by exact name: the page, what makes it installable and usable without a network,
-// the host's headers file, the rules for crawlers and the licence of the fonts. Fonts themselves are inside the stylesheet, so a font
-// file is unexpected. Every one of these must be there.
+// the host's headers file, the rules for crawlers and the licence of the fonts. Fonts themselves are inside the
+// stylesheet, so a font file is unexpected. Every one of these must be there.
 export const REQUIRED_PATHS = [
   "index.html",
   "_headers",
