@@ -228,9 +228,11 @@ jobs:
       - name: Playwright's version and the runner's image
         id: playwright
         run: |
-          echo "version=$(pnpm exec playwright --version | awk '{print $2}')" >> "$GITHUB_OUTPUT"
-          echo "image=$ImageOS" >> "$GITHUB_OUTPUT"
-          echo "image-version=$ImageVersion" >> "$GITHUB_OUTPUT"
+          {
+            echo "version=$(pnpm exec playwright --version | awk '{print $2}')"
+            echo "image=$ImageOS"
+            echo "image-version=$ImageVersion"
+          } >> "$GITHUB_OUTPUT"
       # The image's version is in the key: packages kept on an older image, installed by dpkg alone, left WebKit
       # unable to open a page on a newer one (every test of a shard timed out, 2026-12-09). On a new image only
       # the prefix matches, so the kept packages seed apt instead of being installed as they are.
@@ -246,13 +248,15 @@ jobs:
           ENGINE: ${{ matrix.engine }}
           FROM_CACHE: ${{ steps.debs.outputs.cache-hit }}
         run: |
+          # A failed dpkg must fail the pipeline below, not hide behind tee.
+          set -o pipefail
           pnpm exec playwright install "$ENGINE"
           shopt -s nullglob
           debs=("$HOME"/browser-debs/*.deb)
           # dpkg installs exactly the kept packages and never asks the archive; apt would resolve them against the
           # image's package lists and fetch what those name.
           if [ "$FROM_CACHE" = "true" ] && [ "${#debs[@]}" -gt 0 ] &&
-            sudo dpkg --install --skip-same-version "${debs[@]}" > "$RUNNER_TEMP/dpkg.log" 2>&1; then
+            sudo dpkg --install --skip-same-version "${debs[@]}" 2>&1 | tee "$RUNNER_TEMP/dpkg.log" > /dev/null; then
             echo "the system packages came from the cache (${#debs[@]})"
             exit 0
           fi
@@ -264,9 +268,19 @@ jobs:
           if [ "${#debs[@]}" -gt 0 ]; then sudo cp "${debs[@]}" /var/cache/apt/archives/; fi
           pnpm exec playwright install-deps "$ENGINE"
           mkdir -p "$HOME/browser-debs"
-          kept=(/var/cache/apt/archives/*.deb)
-          if [ "${#kept[@]}" -gt 0 ]; then cp "${kept[@]}" "$HOME/browser-debs/"; fi
-          echo "the system packages came from the archive; ${#kept[@]} kept for the cache"
+          # Only the archives of the versions now installed are kept: after a new image the restored older ones
+          # stay in apt's directory unused, and kept they would be installed by dpkg alone on the next run.
+          kept=0
+          for deb in /var/cache/apt/archives/*.deb; do
+            name=$(dpkg-deb --field "$deb" Package)
+            version=$(dpkg-deb --field "$deb" Version)
+            # shellcheck disable=SC2016 # ${Version} is dpkg-query's field, not a shell expansion
+            if [ "$(dpkg-query --show --showformat='${Version}' "$name" 2>/dev/null)" = "$version" ]; then
+              cp "$deb" "$HOME/browser-debs/"
+              kept=$((kept + 1))
+            fi
+          done
+          echo "the system packages came from the archive; $kept kept for the cache"
       - name: Keep the browser's system packages
         if: steps.debs.outputs.cache-hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
