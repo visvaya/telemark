@@ -26,12 +26,13 @@ jobs:
     timeout-minutes: 15
     permissions:
       contents: read
-      actions: read # read the workflow runs for the checks that look at them
       security-events: write # upload the results to code scanning
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      # The action runs its container image by tag (ghcr.io/ossf/scorecard-action:v2.6.0); the commit pin covers
+      # the action, not the image. The job has no secret beyond its read token and the code scanning upload.
       - uses: ossf/scorecard-action@23f22cd43608bae7a1f1fa2603d7314dee9538a5 # v2.6.0
         with:
           results_file: scorecard.sarif
