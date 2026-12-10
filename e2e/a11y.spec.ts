@@ -1,17 +1,8 @@
 import { writeFile } from "node:fs/promises";
 import { AxeBuilder } from "@axe-core/playwright";
 import type { Page, TestInfo } from "@playwright/test";
-import {
-  button,
-  closeJumpControls,
-  openHillList,
-  openJump,
-  openJumpControls,
-  openMenu,
-  openOutfit,
-  press,
-  TEXT,
-} from "./support/app";
+import { button, onEveryScreen, openMenu, press } from "./support/app";
+import { startCpuCup } from "./support/competition";
 import { expect, test } from "./support/fixtures";
 
 const WCAG_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
@@ -19,24 +10,36 @@ const WCAG_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 const SCANNED_PROJECTS = ["desktop-chromium", "android-portrait"];
 
 // Every screen of the game. The test fails when one is not reached, so a new screen has to be added here
-// instead of escaping the scan. The controls behind the pause button exist only on touch screens.
-const SCREENS = ["menu", "hill list", "outfit", "jump"] as const;
-const TOUCH_SCREENS = ["jump with the controls open"] as const;
-type ScreenName = (typeof SCREENS)[number] | (typeof TOUCH_SCREENS)[number];
+// instead of escaping the scan.
+const SCREENS = [
+  "menu",
+  "outfit",
+  "how to jump",
+  "install",
+  "about",
+  "settings",
+  "replays",
+  "competition setup",
+  "competition board",
+  "hill list",
+  "jump",
+  "jump with the controls open",
+] as const;
+const CUP_SCREENS = ["cup standings", "cup end"] as const;
 
 interface Unverified {
-  screen: ScreenName;
+  screen: string;
   rule: string;
   nodes: string[];
 }
 
 interface Scan {
-  scanned: ScreenName[];
+  scanned: string[];
   /** Results axe could not decide ("incomplete"): not violations, and not passes either. */
   unverified: Unverified[];
 }
 
-async function scan(page: Page, screen: ScreenName, into: Scan): Promise<void> {
+async function scan(page: Page, screen: string, into: Scan): Promise<void> {
   const results = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze();
   const violations = results.violations.map(
     (violation) =>
@@ -67,25 +70,30 @@ test.skip(({ traits }) => !SCANNED_PROJECTS.includes(traits.project), `axe runs 
 
 test("every screen passes an axe WCAG 2.2 AA scan", async ({ page, traits }, testInfo) => {
   const result: Scan = { scanned: [], unverified: [] };
-
-  await openMenu(page);
-  await scan(page, "menu", result);
-
-  await openOutfit(page, traits);
-  await scan(page, "outfit", result);
-  await press(button(page, TEXT.back), traits);
-
-  await openHillList(page, traits);
-  await scan(page, "hill list", result);
-
-  await openJump(page, traits);
-  await scan(page, "jump", result);
-  if (traits.touch) {
-    await openJumpControls(page, traits);
-    await scan(page, "jump with the controls open", result);
-    await closeJumpControls(page, traits);
-  }
-
+  await onEveryScreen(page, traits, (screen) => scan(page, screen, result));
   await recordUnverified(testInfo, result.unverified);
-  expect(result.scanned.toSorted()).toEqual([...SCREENS, ...(traits.touch ? TOUCH_SCREENS : [])].toSorted());
+  expect(result.scanned.toSorted()).toEqual([...SCREENS].toSorted());
+});
+
+/** The button that starts the second round of a competition. */
+const NEXT_ROUND = /^Rozpocznij 2. serię/;
+
+test("the screens between and after the competitions of a cup pass an axe WCAG 2.2 AA scan", async ({
+  page,
+  traits,
+}, testInfo) => {
+  const result: Scan = { scanned: [], unverified: [] };
+  await openMenu(page);
+  await startCpuCup(page, traits);
+  await press(button(page, NEXT_ROUND), traits);
+  await press(button(page, "Dalej: klasyfikacja Pucharu"), traits);
+  await expect(page.getByRole("heading", { name: "Puchar Świata", level: 1 })).toBeVisible();
+  await scan(page, "cup standings", result);
+  await press(button(page, /konkurs 2 z 2/), traits);
+  await press(button(page, NEXT_ROUND), traits);
+  await press(button(page, "Wyniki końcowe"), traits);
+  await expect(page.getByRole("list", { name: "Podium" })).toBeVisible();
+  await scan(page, "cup end", result);
+  await recordUnverified(testInfo, result.unverified);
+  expect(result.scanned).toEqual([...CUP_SCREENS]);
 });
