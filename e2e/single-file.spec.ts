@@ -1,5 +1,6 @@
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { pathToFileURL } from "node:url";
 import { startStaticServer, type StaticServer } from "../scripts/lib/static-server.mjs";
 import { SINGLE_FILE_DIR, SINGLE_FILE_NAME } from "./releases/paths";
 import { builtInHill, button, jumpCanvas, TEXT } from "./support/app";
@@ -54,6 +55,18 @@ test("the single-file page fetches nothing else, registers no worker and plays w
   await builtInHill(page).click();
   await expect(jumpCanvas(page)).toBeVisible();
   expect(pageRequests()).toEqual([`/${SINGLE_FILE_NAME}`]);
+});
+
+test("the single-file page names its encoding, mode, language and viewport, so it reads right as a file", async ({
+  page,
+}) => {
+  // Opened from disk there is no header to name the encoding; the Polish text must still read right.
+  await page.goto(pathToFileURL(join(SINGLE_FILE_DIR, SINGLE_FILE_NAME)).href);
+  await expect(page.getByRole("heading", { name: TEXT.menuHeading })).toBeVisible();
+  expect(await page.evaluate(() => [document.characterSet, document.compatMode])).toEqual(["UTF-8", "CSS1Compat"]);
+  // Language and viewport as in the regular build: a screen reader reads Polish, a phone does not zoom out.
+  await expect(page.locator("html")).toHaveAttribute("lang", "pl");
+  await expect(page.locator('meta[name="viewport"]')).toHaveAttribute("content", /width=device-width/);
 });
 
 test("the single-file page works inside a frame", async ({ page }) => {
