@@ -36,7 +36,11 @@ if (scriptPath === undefined) throw new Error("module script not found in dist/i
 const js = asset(scriptPath).toString("utf8").replaceAll("</script", "<\\/script");
 const css = stylePaths.map((p) => inlineUrls(asset(p).toString("utf8"))).join("\n");
 
+// The doctype keeps the page out of quirks mode, and the charset makes the Polish text read right where no
+// header names the encoding, such as a page opened from disk.
 const page = [
+  `<!doctype html>`,
+  `<meta charset="utf-8">`,
   `<title>${title}</title>`,
   // An empty icon, so the browser does not ask the host for one.
   `<link rel="icon" href="data:,">`,
