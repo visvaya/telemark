@@ -66,7 +66,8 @@ const fieldOf = (v: unknown, key: string): unknown =>
 export const MAX_CHOSEN_HILL_COUNT = 64;
 export const MAX_HILL_ID_CHARS = 64;
 
-const isHillId = (v: unknown): v is string => typeof v === "string" && v.length > 0 && v.length <= MAX_HILL_ID_CHARS;
+export const isHillId = (v: unknown): v is string =>
+  typeof v === "string" && v.length > 0 && v.length <= MAX_HILL_ID_CHARS;
 
 /** The chosen hills: a list of ids (unique, bounded), an older single `hillId`, or null when neither is readable. */
 function parseHillIds(hillIds: unknown, hillId: unknown): string[] | null {

@@ -2,7 +2,7 @@ import {
   CPU_LEVEL_SETTINGS,
   DISQUALIFICATION_RULES,
   MAX_CHOSEN_HILL_COUNT,
-  MAX_HILL_ID_CHARS,
+  isHillId,
   secondRoundOrder,
   type CompetitionSettings,
   type CompetitionState,
@@ -60,8 +60,6 @@ const isWhole = (v: unknown, min: number, max: number): v is number =>
 
 const isFiniteWithin = (v: unknown, limit: number): v is number =>
   typeof v === "number" && Number.isFinite(v) && Math.abs(v) <= limit;
-
-const isHillId = (v: unknown): v is string => typeof v === "string" && v.length > 0 && v.length <= MAX_HILL_ID_CHARS;
 
 /** Each item read by `read`, or null when the value is not an array of `min` to `max` readable items. */
 function listOf<T>(v: unknown, min: number, max: number, read: (item: unknown) => T | null): T[] | null {
