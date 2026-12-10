@@ -256,7 +256,8 @@ picture in flight to `docs/screenshot.png`. It is not a test and nothing in CI r
 a visible change makes the old picture misleading. The wind is drawn at random, so two runs differ in details.
 
 ```sh
-pnpm exec cross-env BROWSER_TESTS_SCREENSHOTS=1 BROWSER_TESTS_EDGE=1 playwright test   # in Microsoft Edge
+pnpm screenshot:readme        # in Playwright's Chromium
+pnpm screenshot:readme:edge   # in Microsoft Edge
 ```
 
 Emulation is not a device: the phone and tablet profiles set the window size, the pixel density, touch and the
