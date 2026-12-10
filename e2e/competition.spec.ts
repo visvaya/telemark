@@ -14,6 +14,7 @@ import {
   TEXT,
 } from "./support/app";
 import { expect, test, type DeviceTraits } from "./support/fixtures";
+import { box, hillBox, setUp, startCpuCup } from "./support/competition";
 import { centerOf, playJump } from "./support/jump";
 
 const FINAL = "Klasyfikacja końcowa";
@@ -22,9 +23,6 @@ const DISTANCE = /^(\d+,\d\s*m|dyskw\.\s*dyskwalifikacja)$/;
 const NEXT_ROUND = /^Rozpocznij 2\. serię/;
 const SKIP = /^Pomiń/;
 const PRESS_LIMIT = 40;
-
-/** A box of the setup by the name after the flag (a computer jumper's box is named with the country first). */
-const box = (page: Page, name: string) => page.getByRole("checkbox", { name: new RegExp(`(^| )${name}$`) });
 
 /** The safe answer of the question before leaving a competition. */
 const backButton = (page: Page) => page.getByRole("button", { name: "Wróć", exact: true });
@@ -39,15 +37,6 @@ async function expectBoard(page: Page, rows: number): Promise<void> {
   }
   await expect(page.locator(".contest-row")).toHaveCount(rows);
   await expect(page.getByText(/^Rekord na tym urządzeniu: /)).toBeVisible();
-}
-
-/** Sets the boxes of the setup: which players and which computer jumpers take part, and watching. */
-async function setUp(page: Page, traits: DeviceTraits, on: Readonly<Record<string, boolean>>): Promise<void> {
-  for (const [name, checked] of Object.entries(on)) {
-    const target = box(page, name);
-    if ((await target.isChecked()) !== checked) await press(target, traits);
-    await expect(target).toBeChecked({ checked });
-  }
 }
 
 /** The widths of the board's columns, in whole CSS pixels. */
@@ -216,10 +205,6 @@ test("leaving a competition jump asks first", async ({ page, traits }) => {
   await expect(page.getByRole("heading", { name: TEXT.menuHeading })).toBeVisible();
 });
 
-/** A hill's box in the setup, by the hill's name. */
-const hillBox = (page: Page, name: string) =>
-  page.getByRole("checkbox", { name: new RegExp(String.raw`^${name} K\d+$`) });
-
 test("the hills of the setup and the double cup are remembered after the page is loaded again", async ({
   page,
   traits,
@@ -333,19 +318,6 @@ test("a world cup of two hills runs from the start list to its podium", async ({
   await press(button(page, "Powtórz zawody"), traits);
   await expect(page.getByText("Konkurs 1 z 2")).toBeVisible();
 });
-
-/** Sets up a cup of the first two own hills with the computer jumpers alone, and starts it. */
-async function startCpuCup(page: Page, traits: DeviceTraits): Promise<void> {
-  const [first, second] = OWN_HILL_SPECS;
-  if (!first || !second) throw new Error("two own hills expected");
-  await openCompetitionSetup(page, traits);
-  await setUp(page, traits, { "Gracz 1": false });
-  await press(button(page, "Wyczyść"), traits);
-  await press(hillBox(page, first.name), traits);
-  await press(hillBox(page, second.name), traits);
-  await press(button(page, TEXT.contestStart), traits);
-  await expect(page.getByRole("table", { name: "Wyniki po 1. serii" })).toBeVisible();
-}
 
 const RESUME = "Wznów zawody";
 const KEPT_LINE = "Puchar Świata · konkurs 1 z 2 · 2. seria";
