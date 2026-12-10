@@ -10,8 +10,9 @@ Telemark is a working title.
 
 ## Status
 
-As of 2026-11-14: in active development. Since late October the work has gone mainly into the reliability of the
-browser tests, of offline play and of updates; the next feature is team competitions (see "Plans").
+As of 2026-12-10: in active development. Since mid-November the work has gone mainly into the build and its
+checks (dependency and supply-chain checks, reliable browser tests) and small fixes of the interface; the next
+feature is team competitions (see "Plans").
 
 - Playable: training mode on 23 built-in hills (K50 to K300) and on the 37 original hills, a replay of the last jump
   (pause, half and quarter speed), the original's `.rpl` replays from your own copy of the game, and competitions
@@ -48,12 +49,14 @@ browser tests, of offline play and of updates; the next feature is team competit
 
 ## Plans
 
-As of 2026-11-14. These are plans, not promises, and their order can change.
+As of 2026-12-10. These are plans, not promises, and their order can change.
 
 - **Team competitions** as in the original: a team contest on one hill first, then a team World Cup over several
   hills.
 - **Players and records:** names, outfits and nationality for each player and computer jumper, as the original's
   editor allows; hill records that count only in competitions, with a table of local records that can be cleared.
+- **Competition options beyond the original:** optional points for wind and for the starting gate next to the
+  original's scoring, and a choice of the starting gate.
 - **Training tools:** setting the wind's direction and strength, another attempt in the same conditions, distances
   to two decimal places.
 - **Hills inspired by real ones**, held to the same rules as the generated hills.
