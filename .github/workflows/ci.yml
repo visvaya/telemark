@@ -511,6 +511,7 @@ jobs:
       contents: read
     outputs:
       published: ${{ steps.publish.outcome == 'success' }}
+      version_id: ${{ steps.publish.outputs.version_id }}
     env:
       PRODUCTION_URL: ${{ vars.PRODUCTION_URL }}
     steps:
@@ -626,10 +627,14 @@ jobs:
       - name: Tag the published commit with its version
         env:
           GH_TOKEN: ${{ github.token }}
+          VERSION_ID: ${{ needs.deploy.outputs.version_id }}
         run: |
           tag="v$(jq -r .version package.json)"
+          # The host's version goes into the release, which outlives the logs of the run: the Rollback workflow
+          # needs it, and the host itself lists only the last few deployments.
+          notes="Host version, for a rollback: ${VERSION_ID:-unknown, see the summary of the deploy job}"
           released() { gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json tagName > /dev/null 2>&1; }
-          create() { gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "$tag" --generate-notes; }
+          create() { gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "$tag" --notes "$notes" --generate-notes; }
           tagged=$(git ls-remote origin "refs/tags/$tag" | cut -f1)
           if [ "$tagged" = "$GITHUB_SHA" ]; then
             if released; then echo "$tag is already on this commit."; exit 0; fi
