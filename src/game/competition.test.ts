@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   DEFAULT_COMPETITION_SETTINGS,
+  MAX_CHOSEN_HILL_COUNT,
   competitionReducer,
   currentJumper,
   parseCompetitionSettings,
@@ -13,6 +14,7 @@ import {
   type CompetitionState,
   type JumpScore,
 } from "./competition";
+import { ORIGINAL_HILL_COUNTRY, OWN_HILLS } from "./hill-choice";
 
 const score = (points: number, distanceM = 100): JumpScore => ({ distanceM, points, fell: false });
 const scored = (s: CompetitionState, points: number) => competitionReducer(s, { type: "scored", score: score(points) });
@@ -24,6 +26,10 @@ const allOff: CompetitionSettings = {
 };
 
 describe("competition settings", () => {
+  it("can hold every hill the game offers, own and original, so 'select all' keeps them all", () => {
+    expect(OWN_HILLS.length + ORIGINAL_HILL_COUNTRY.length).toBeLessThanOrEqual(MAX_CHOSEN_HILL_COUNT);
+  });
+
   it("default to player 1 and computer jumpers 1-4 at average, good, weak and super", () => {
     const d = DEFAULT_COMPETITION_SETTINGS;
     expect(d.players).toEqual([true, false, false, false, false, false, false, false]);

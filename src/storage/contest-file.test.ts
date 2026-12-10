@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_COMPETITION_SETTINGS, type CompetitionSettings } from "../game/competition";
+import { DEFAULT_COMPETITION_SETTINGS, MAX_CHOSEN_HILL_COUNT, type CompetitionSettings } from "../game/competition";
 import { startRun } from "../game/competition-run";
 import { keptOf, type SavedContest } from "../game/contest-save";
 import { OWN_HILLS } from "../game/hill-choice";
@@ -44,8 +44,13 @@ describe("a competition file", () => {
   });
 
   it("stays far under its size limit at the most competitions and competitors", () => {
-    const largest = contestFileText(kept(74), now);
+    const largest = contestFileText(kept(2 * MAX_CHOSEN_HILL_COUNT), now);
     expect(largest.length).toBeLessThan(CONTEST_FILE_MAX_BYTES / 10);
+  });
+
+  it("reads back a double cup over as many hills as the setup lets a player choose", () => {
+    const largest = kept(2 * MAX_CHOSEN_HILL_COUNT);
+    expect(readContestFile(contestFileText(largest, now))).toEqual({ ok: true, contest: structuredClone(largest) });
   });
 
   it.each([

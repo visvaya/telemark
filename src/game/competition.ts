@@ -62,9 +62,9 @@ export const DEFAULT_COMPETITION_SETTINGS: CompetitionSettings = {
 const fieldOf = (v: unknown, key: string): unknown =>
   typeof v === "object" && v !== null ? Reflect.get(v, key) : undefined;
 
-/** Bounds of the stored hill choice, so a hostile save cannot make it large. */
-const MAX_CHOSEN_HILL_COUNT = 64;
-const MAX_HILL_ID_CHARS = 64;
+/** Bounds of the stored hill choice, so a hostile save cannot make it large; a saved cup is bounded by the same. */
+export const MAX_CHOSEN_HILL_COUNT = 64;
+export const MAX_HILL_ID_CHARS = 64;
 
 const isHillId = (v: unknown): v is string => typeof v === "string" && v.length > 0 && v.length <= MAX_HILL_ID_CHARS;
 
