@@ -407,7 +407,7 @@ describe("checking for a new release on demand", () => {
     const { support } = start(() => Promise.resolve(dropped.registration));
     await settle();
     dropped.drop();
-    expect(await support.checkNow()).toBe("unavailable");
+    expect(await support.checkNow()).toBe("unsaved");
   });
 
   it("cannot check where the worker could not be registered", async () => {

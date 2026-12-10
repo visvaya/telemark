@@ -613,6 +613,8 @@ export const UI_TEXT = {
       /** A first visit: the game is still being stored, so there is nothing to compare with yet. */
       saving: "Gra jeszcze się zapisuje.",
       unreachable: "Brak połączenia: nie można sprawdzić.",
+      /** The first install failed, so there is no stored release to compare with. */
+      unsaved: "Gra nie jest jeszcze zapisana: najpierw „Spróbuj ponownie”.",
       unavailable: "Ta przeglądarka nie pozwala sprawdzić.",
     },
   },

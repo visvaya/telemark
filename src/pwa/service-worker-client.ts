@@ -297,9 +297,9 @@ async function lookForRelease<W extends WorkerLike>(
   onCheck: () => void,
 ): Promise<UpdateCheckOutcome> {
   const registration = await registered;
+  if (registration === null) return "unavailable";
   // A registration without any worker was dropped after a failed first install: there is nothing to update.
-  if (registration === null || (registration.active ?? registration.installing ?? registration.waiting) === null)
-    return "unavailable";
+  if ((registration.active ?? registration.installing ?? registration.waiting) === null) return "unsaved";
   onCheck();
   // Without a network Chromium settles update() as if the server had the same worker, which would tell a player
   // who cannot check that the game is up to date. The server is asked first.
