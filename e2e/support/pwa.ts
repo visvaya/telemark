@@ -13,6 +13,8 @@ export const OFFLINE_NOTE = {
   unavailable: "Gra bez internetu nie jest jeszcze gotowa.",
   /** Storing the release failed: no network, or no room on the disk. */
   installFailed: /^Nie udało się zapisać plików gry\./,
+  /** The button that checks again while the game is not ready offline. */
+  retry: "Spróbuj ponownie",
   /** Part of the stored release is missing, and the button that installs the game again. */
   incomplete: /^Części plików gry brakuje w pamięci przeglądarki/,
   reinstall: "Zainstaluj grę od nowa",

@@ -120,9 +120,10 @@ export function updateCheckDue(nowMs: number, lastCheckMs: number): boolean {
 
 /**
  * What a check for a new release on demand found: nothing newer, a newer release (being stored or waiting), the
- * first release still being stored (nothing to compare with yet), no answer from the server, or no worker at all.
+ * first release still being stored (nothing to compare with yet), no answer from the server, no stored release
+ * after a failed first install (`unsaved`), or no worker at all.
  */
-export type UpdateCheckOutcome = "latest" | "found" | "saving" | "unreachable" | "unavailable";
+export type UpdateCheckOutcome = "latest" | "found" | "saving" | "unreachable" | "unsaved" | "unavailable";
 
 /** The check the player asked for: not asked yet, running, or what it found. */
 export type UpdateCheckState = "idle" | "checking" | UpdateCheckOutcome;

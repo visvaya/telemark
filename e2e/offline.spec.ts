@@ -99,6 +99,21 @@ test.describe("when the device has no room", () => {
     expect(await storedReleases(page)).toEqual([]);
     await expect(button(page, TEXT.training)).toBeEnabled();
   });
+
+  test("once there is room again, trying again stores the game without a reload", async ({ page }) => {
+    const server = testServer();
+    const devtools = await page.context().newCDPSession(page);
+    await devtools.send("Storage.overrideQuotaForOrigin", { origin: server.origin, quotaSize: NO_ROOM_BYTES });
+    await openGame(page, server.origin);
+    await requireServiceWorkers(page);
+    await expect(page.getByText(OFFLINE_NOTE.installFailed)).toBeVisible();
+    // Without a quota the site gets the room it normally has. The failed install left no worker, so the
+    // browser has dropped its registration: trying again has to register anew, not update the old one.
+    await devtools.send("Storage.overrideQuotaForOrigin", { origin: server.origin });
+    await button(page, OFFLINE_NOTE.retry).click();
+    await expect(page.getByText(OFFLINE_NOTE.ready)).toBeVisible();
+    expect(await storedReleases(page)).toHaveLength(1);
+  });
 });
 
 test.describe("without a network", () => {
