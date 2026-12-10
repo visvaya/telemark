@@ -591,33 +591,47 @@ describe("retryReadiness", () => {
     expect(events.at(-1)).toBe("ready");
   });
 
-  it("installs again after a failed first install, and waits for the result", async () => {
+  // After a failed first install the browser drops the registration, and its update() rejects.
+  const droppedAfterFailedInstall = () => {
     const failed = fakeWorker("installing");
     const registration = fakeRegistration({ installing: failed });
-    const { support } = start(() => Promise.resolve(registration));
-    await settle();
-    registration.installing = null;
-    failed.become("redundant");
-    const next = fakeWorker("installing");
-    registration.onUpdate = () => {
-      registration.find(next);
-      return Promise.resolve(undefined);
+    registration.onUpdate = () => Promise.reject(new DOMException("no worker", "InvalidStateError"));
+    const drop = () => {
+      registration.installing = null;
+      failed.become("redundant");
     };
+    return { registration, drop };
+  };
+
+  it("registers again after a failed first install, and waits for the result", async () => {
+    const dropped = droppedAfterFailedInstall();
+    const next = fakeWorker("installing");
+    const fresh = fakeRegistration({ installing: next });
+    let registrations = 0;
+    const { support } = start(() => Promise.resolve(registrations++ === 0 ? dropped.registration : fresh));
+    await settle();
+    dropped.drop();
     const outcome = support.retryReadiness();
     await settle();
-    registration.installTo(next, "activated");
+    fresh.installTo(next, "activated");
     expect(await outcome).toBe("ready");
+    expect(registrations).toBe(2);
   });
 
-  it("says the install failed when the browser cannot fetch the release again", async () => {
-    const failed = fakeWorker("installing");
-    const registration = fakeRegistration({ installing: failed });
-    const { events, support } = start(() => Promise.resolve(registration));
+  it("says the registration was refused when the release cannot be fetched again", async () => {
+    const dropped = droppedAfterFailedInstall();
+    let registrations = 0;
+    const { events, support } = start(() =>
+      registrations++ === 0 ? Promise.resolve(dropped.registration) : Promise.reject(new TypeError("no network")),
+    );
     await settle();
-    registration.installing = null;
-    failed.become("redundant");
+    dropped.drop();
     expect(await support.retryReadiness()).toBe("unavailable");
-    expect(events.at(-1)).toEqual({ type: "unavailable", cause: "install-failed", detail: "TypeError: no network" });
+    expect(events.at(-1)).toEqual({
+      type: "unavailable",
+      cause: "registration-refused",
+      detail: "TypeError: no network",
+    });
   });
 
   it("checks again on its own when the player comes back while not ready, but not more often than the interval", async () => {

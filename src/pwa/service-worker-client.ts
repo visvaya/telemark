@@ -177,7 +177,7 @@ export function startOfflineSupport<W extends WorkerLike>(
     if (registration?.active) void confirm(registration.active);
   });
 
-  const checks = { confirm, next: readiness.next, unavailable };
+  const checks = { confirm, next: readiness.next, unavailable, register: () => (registered = register()) };
   const retryReadiness = singleFlight(async (): Promise<ReadinessOutcome> => {
     lastRetryMs = env.nowMs();
     // A refused registration is asked for again.
@@ -355,19 +355,18 @@ async function recheck<W extends WorkerLike>(
     confirm: (worker: W) => Promise<ReadinessOutcome>;
     next: () => Promise<ReadinessOutcome>;
     unavailable: (cause: UnavailableCause, error?: unknown) => void;
+    register: () => Promise<RegistrationLike<W> | null>;
   },
 ): Promise<ReadinessOutcome> {
   if (registration.active !== null) return checks.confirm(registration.active);
   const pending = () => registration.installing ?? registration.waiting;
   if (pending() !== null) return checks.next();
-  // No worker at all after a failed first install: the browser installs the release again.
-  try {
-    await registration.update();
-  } catch (error) {
-    checks.unavailable("install-failed", error);
-    return "unavailable";
-  }
-  if (pending() !== null) return checks.next();
+  // No worker at all after a failed first install. The browser has dropped such a registration, so an update
+  // of it can only fail: the release is registered anew. A refusal is reported by the registration itself.
+  const fresh = await checks.register();
+  if (fresh === null) return "unavailable";
+  if (fresh.active !== null) return checks.confirm(fresh.active);
+  if ((fresh.installing ?? fresh.waiting) !== null) return checks.next();
   checks.unavailable("install-failed");
   return "unavailable";
 }
