@@ -437,6 +437,16 @@ jobs:
         env:
           PR_TITLE: ${{ github.event.pull_request.title }}
         run: node scripts/check-version.mjs --base HEAD^1 --title "$PR_TITLE"
+      # Reports a pull request that adds a dependency with a known high or critical vulnerability, from the same
+      # dependency graph that feeds the Dependabot alerts. It warns only: the graph marks every package of
+      # pnpm-lock.yaml as runtime, so blocking here would let an advisory in a development tool hold back a
+      # production fix. Production dependencies block in the `checks` job (`pnpm audit --prod`).
+      - name: New vulnerable dependencies are reported
+        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+        uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
+        with:
+          fail-on-severity: high
+          warn-only: true
       # The secret scan and the character scan run even when the title or the version check has failed.
       - name: No secrets in the git history
         if: ${{ !cancelled() }}
