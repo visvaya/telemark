@@ -168,7 +168,7 @@ export function startOfflineSupport<W extends WorkerLike>(
         return registration;
       },
       (error: unknown) => {
-        unavailable("registration-refused", error);
+        unavailable(current === null ? "registration-refused" : "install-failed", error);
         return null;
       },
     );
@@ -297,7 +297,9 @@ async function lookForRelease<W extends WorkerLike>(
   onCheck: () => void,
 ): Promise<UpdateCheckOutcome> {
   const registration = await registered;
-  if (registration === null) return "unavailable";
+  // A registration without any worker was dropped after a failed first install: there is nothing to update.
+  if (registration === null || (registration.active ?? registration.installing ?? registration.waiting) === null)
+    return "unavailable";
   onCheck();
   // Without a network Chromium settles update() as if the server had the same worker, which would tell a player
   // who cannot check that the game is up to date. The server is asked first.
@@ -362,7 +364,8 @@ async function recheck<W extends WorkerLike>(
   const pending = () => registration.installing ?? registration.waiting;
   if (pending() !== null) return checks.next();
   // No worker at all after a failed first install. The browser has dropped such a registration, so an update
-  // of it can only fail: the release is registered anew. A refusal is reported by the registration itself.
+  // of it can only fail: the release is registered anew. The browser took it once, so `register` reports a refusal
+  // now as a failed install (no network, no room), not as a registration the browser does not allow.
   const fresh = await checks.register();
   if (fresh === null) return "unavailable";
   if (fresh.active !== null) return checks.confirm(fresh.active);

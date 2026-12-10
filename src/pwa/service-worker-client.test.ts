@@ -98,6 +98,18 @@ function fakeRegistration(workers: Partial<Pick<FakeRegistration, "installing" |
   return registration;
 }
 
+// After a failed first install the browser drops the registration, and its update() rejects.
+function droppedAfterFailedInstall() {
+  const failed = fakeWorker("installing");
+  const registration = fakeRegistration({ installing: failed });
+  registration.onUpdate = () => Promise.reject(new DOMException("no worker", "InvalidStateError"));
+  const drop = () => {
+    registration.installing = null;
+    failed.become("redundant");
+  };
+  return { registration, drop };
+}
+
 interface Setup {
   events: OfflineEvent[];
   support: OfflineSupport;
@@ -390,6 +402,14 @@ describe("checking for a new release on demand", () => {
     expect(updates).toBe(0);
   });
 
+  it("cannot check for a release after a failed first install, rather than blaming the network", async () => {
+    const dropped = droppedAfterFailedInstall();
+    const { support } = start(() => Promise.resolve(dropped.registration));
+    await settle();
+    dropped.drop();
+    expect(await support.checkNow()).toBe("unavailable");
+  });
+
   it("cannot check where the worker could not be registered", async () => {
     const { support } = start(() => Promise.reject(new Error("blocked")));
     expect(await support.checkNow()).toBe("unavailable");
@@ -591,18 +611,6 @@ describe("retryReadiness", () => {
     expect(events.at(-1)).toBe("ready");
   });
 
-  // After a failed first install the browser drops the registration, and its update() rejects.
-  const droppedAfterFailedInstall = () => {
-    const failed = fakeWorker("installing");
-    const registration = fakeRegistration({ installing: failed });
-    registration.onUpdate = () => Promise.reject(new DOMException("no worker", "InvalidStateError"));
-    const drop = () => {
-      registration.installing = null;
-      failed.become("redundant");
-    };
-    return { registration, drop };
-  };
-
   it("registers again after a failed first install, and waits for the result", async () => {
     const dropped = droppedAfterFailedInstall();
     const next = fakeWorker("installing");
@@ -618,7 +626,7 @@ describe("retryReadiness", () => {
     expect(registrations).toBe(2);
   });
 
-  it("says the registration was refused when the release cannot be fetched again", async () => {
+  it("says the install failed when the release cannot be fetched again", async () => {
     const dropped = droppedAfterFailedInstall();
     let registrations = 0;
     const { events, support } = start(() =>
@@ -629,9 +637,36 @@ describe("retryReadiness", () => {
     expect(await support.retryReadiness()).toBe("unavailable");
     expect(events.at(-1)).toEqual({
       type: "unavailable",
-      cause: "registration-refused",
+      cause: "install-failed",
       detail: "TypeError: no network",
     });
+  });
+
+  it("says once that the install failed when the second install fails too", async () => {
+    const dropped = droppedAfterFailedInstall();
+    const next = fakeWorker("installing");
+    const fresh = fakeRegistration({ installing: next });
+    let registrations = 0;
+    const { events, support } = start(() => Promise.resolve(registrations++ === 0 ? dropped.registration : fresh));
+    await settle();
+    dropped.drop();
+    const failures = events.length;
+    const outcome = support.retryReadiness();
+    await settle();
+    fresh.installing = null;
+    next.become("redundant");
+    expect(await outcome).toBe("unavailable");
+    expect(events.slice(failures)).toEqual([{ type: "unavailable", cause: "install-failed", detail: null }]);
+  });
+
+  it("confirms a worker the new registration already has", async () => {
+    const dropped = droppedAfterFailedInstall();
+    const fresh = fakeRegistration({ active: fakeWorker("activated") });
+    let registrations = 0;
+    const { support } = start(() => Promise.resolve(registrations++ === 0 ? dropped.registration : fresh));
+    await settle();
+    dropped.drop();
+    expect(await support.retryReadiness()).toBe("ready");
   });
 
   it("checks again on its own when the player comes back while not ready, but not more often than the interval", async () => {
