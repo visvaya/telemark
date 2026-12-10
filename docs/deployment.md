@@ -193,9 +193,9 @@ Workflow `Rollback` (`.github/workflows/rollback.yml`), run manually on `master`
 
 1. Suspend automatic publication: `DEPLOY_ENABLED` set to a value other than `true`. The workflow refuses to work
    when publication is enabled, because the next push would deploy the newer release again.
-2. Run the workflow with the version identifier (first line of its GitHub release, or the summary of its
-   deployment) and the commit it was made
-   from. The host restores a version it already has; nothing is rebuilt.
+2. Run the workflow with the version identifier alone (it ends the first line of its GitHub release, or stands in
+   the summary of its deployment) and the commit it was made from. The host restores a version it already has;
+   nothing is rebuilt.
 3. The HTTP check checks the deployment against the release recorded in the served `sw.js`: every file from its
    list responds with bytes of the given hash, and `release.json` points to the given commit.
 4. Enabling publication again is a separate, deliberate step, when `master` contains a release to publish.
