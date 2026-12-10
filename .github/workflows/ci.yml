@@ -394,7 +394,7 @@ jobs:
           cache-dependency-path: |
             tools/re/requirements-dev.txt
             tools/font/requirements.txt
-      - run: pip install -r requirements-dev.txt -r ../font/requirements.txt
+      - run: pip install --require-hashes -r requirements-dev.txt -r ../font/requirements.txt
       - run: ruff check . ../font ../../.github/actions
       - run: python -m unittest discover -p "test_*.py"
 
