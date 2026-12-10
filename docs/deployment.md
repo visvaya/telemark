@@ -172,7 +172,8 @@ Workflow `CI` (`.github/workflows/ci.yml`), job `deploy`:
 6. The job summary gives the commit, the `contentId`, the hash of the `dist.sha256` list and the version
    identifier for a rollback.
 7. After publication a separate `release` job (write access to the repository, no hosting credentials) creates the
-   tag `v<version>` on the published commit and a GitHub release. A tag already on this commit stays; a tag on
+   tag `v<version>` on the published commit and a GitHub release whose notes start with the host's version
+   identifier, so it outlives the logs of the run. A tag already on this commit stays; a tag on
    another commit (republication after a rollback) gives a warning without a new release.
 
 Repository settings the workflow uses:
@@ -192,8 +193,9 @@ Workflow `Rollback` (`.github/workflows/rollback.yml`), run manually on `master`
 
 1. Suspend automatic publication: `DEPLOY_ENABLED` set to a value other than `true`. The workflow refuses to work
    when publication is enabled, because the next push would deploy the newer release again.
-2. Run the workflow with the version identifier (from the summary of its deployment) and the commit it was made
-   from. The host restores a version it already has; nothing is rebuilt.
+2. Run the workflow with the version identifier alone (it ends the first line of its GitHub release, or stands in
+   the summary of its deployment) and the commit it was made from. The host restores a version it already has;
+   nothing is rebuilt.
 3. The HTTP check checks the deployment against the release recorded in the served `sw.js`: every file from its
    list responds with bytes of the given hash, and `release.json` points to the given commit.
 4. Enabling publication again is a separate, deliberate step, when `master` contains a release to publish.
