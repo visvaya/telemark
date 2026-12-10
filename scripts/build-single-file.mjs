@@ -30,6 +30,9 @@ function inlineUrls(css) {
 const scriptPath = /<script type="module" crossorigin src="([^"]+)"><\/script>/.exec(html)?.[1];
 const stylePaths = [...html.matchAll(/<link rel="stylesheet" crossorigin href="([^"]+)">/g)].map((m) => m[1]);
 const title = /<title>([^<]*)<\/title>/.exec(html)?.[1] ?? "Telemark";
+const lang = /<html lang="([^"]+)">/.exec(html)?.[1];
+const viewport = /<meta name="viewport"[^>]*>/.exec(html)?.[0];
+if (lang === undefined || viewport === undefined) throw new Error("language or viewport not found in dist/index.html");
 if (scriptPath === undefined) throw new Error("module script not found in dist/index.html");
 
 // An inline script ends at the first "</script", wherever it appears.
@@ -37,10 +40,12 @@ const js = asset(scriptPath).toString("utf8").replaceAll("</script", "<\\/script
 const css = stylePaths.map((p) => inlineUrls(asset(p).toString("utf8"))).join("\n");
 
 // The doctype keeps the page out of quirks mode, and the charset makes the Polish text read right where no
-// header names the encoding, such as a page opened from disk.
+// header names the encoding, such as a page opened from disk. Language and viewport as in the regular build.
 const page = [
   `<!doctype html>`,
+  `<html lang="${lang}">`,
   `<meta charset="utf-8">`,
+  viewport,
   `<title>${title}</title>`,
   // An empty icon, so the browser does not ask the host for one.
   `<link rel="icon" href="data:,">`,
