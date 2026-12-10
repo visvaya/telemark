@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_COMPETITION_SETTINGS, currentJumper, type CompetitionSettings, type JumpScore } from "./competition";
+import {
+  DEFAULT_COMPETITION_SETTINGS,
+  MAX_CHOSEN_HILL_COUNT,
+  MAX_HILL_ID_CHARS,
+  currentJumper,
+  type CompetitionSettings,
+  type JumpScore,
+} from "./competition";
 import {
   competitionOf,
   roundJustEnded,
@@ -133,13 +140,13 @@ describe.runIf(first && second)("a kept competition", () => {
     ["roundStarted as a string", changed(["roundStarted"], "true")],
     ["an empty schedule", changed(["cup", "schedule"], [])],
     [
-      "75 competitions",
+      "more competitions than a double cup over every hill the setup lets a player choose",
       changed(
         ["cup", "schedule"],
-        Array.from({ length: 75 }, () => "x"),
+        Array.from({ length: 2 * MAX_CHOSEN_HILL_COUNT + 1 }, () => "x"),
       ),
     ],
-    ["a hill id too long", changed(["cup", "schedule", 0], "x".repeat(65))],
+    ["a hill id too long", changed(["cup", "schedule", 0], "x".repeat(MAX_HILL_ID_CHARS + 1))],
     ["an index past the schedule", changed(["cup", "index"], 2)],
     ["a fractional index", changed(["cup", "index"], 0.5)],
     ["a slot of 8", changed(["cup", "entrants", 0, "slot"], 8)],

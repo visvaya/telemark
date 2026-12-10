@@ -1,6 +1,8 @@
 import {
   CPU_LEVEL_SETTINGS,
   DISQUALIFICATION_RULES,
+  MAX_CHOSEN_HILL_COUNT,
+  isHillId,
   secondRoundOrder,
   type CompetitionSettings,
   type CompetitionState,
@@ -36,9 +38,8 @@ export interface SavedContest {
 const CONTEST_LIMITS = {
   SLOT_COUNT: 8,
   MAX_COMPETITORS: 16,
-  MAX_COMPETITIONS: 74,
-  MAX_HILL_ID_CHARS: 64,
-  MAX_CHOSEN_HILLS: 64,
+  /** A double cup over every hill the setup lets a player choose. */
+  MAX_COMPETITIONS: 2 * MAX_CHOSEN_HILL_COUNT,
   /**
    * CPU talents are drawn within 1.9 either way (spread 4: 4 x 0.3 + 1 x 0.7) and forms within 1 (`randomCentered`);
    * twice the widest is room enough, and anything beyond is not one the game drew.
@@ -60,8 +61,6 @@ const isWhole = (v: unknown, min: number, max: number): v is number =>
 const isFiniteWithin = (v: unknown, limit: number): v is number =>
   typeof v === "number" && Number.isFinite(v) && Math.abs(v) <= limit;
 
-const isHillId = (v: unknown): v is string => typeof v === "string" && v.length > 0 && v.length <= L.MAX_HILL_ID_CHARS;
-
 /** Each item read by `read`, or null when the value is not an array of `min` to `max` readable items. */
 function listOf<T>(v: unknown, min: number, max: number, read: (item: unknown) => T | null): T[] | null {
   if (!Array.isArray(v) || v.length < min || v.length > max) return null;
@@ -79,7 +78,7 @@ const booleanOf = (v: unknown): boolean | null => (typeof v === "boolean" ? v : 
 function settingsOf(v: unknown): CompetitionSettings | null {
   const rawHillIds = fieldOf(v, "hillIds");
   const hillIds =
-    rawHillIds === null ? null : listOf(rawHillIds, 0, L.MAX_CHOSEN_HILLS, (id) => (isHillId(id) ? id : null));
+    rawHillIds === null ? null : listOf(rawHillIds, 0, MAX_CHOSEN_HILL_COUNT, (id) => (isHillId(id) ? id : null));
   if (rawHillIds !== null && hillIds === null) return null;
   const players = listOf(fieldOf(v, "players"), L.SLOT_COUNT, L.SLOT_COUNT, booleanOf);
   const cpus = listOf(fieldOf(v, "cpus"), L.SLOT_COUNT, L.SLOT_COUNT, (slot) => {
