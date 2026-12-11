@@ -44,6 +44,9 @@ class GameSession:
         shutil.copytree(game_dir, drive)
         self.machine = DosMachine(drive)
 
+    def close(self) -> None:
+        self.machine.close()
+
     def ticks(self, n: int) -> None:
         m = self.machine
         m.run(m.instructions + n * m.instructions_per_tick())

@@ -547,6 +547,13 @@ class DosMachine:
     def instructions_per_tick(self) -> int:
         return int(INSTRUCTIONS_PER_SECOND * self.timer_divisor / PIT_HZ)
 
+    def close(self) -> None:
+        """Close the files the guest left open. A run that stops mid-game leaves them open, and on Windows an
+        open file blocks deleting the drive of the next session in the same process."""
+        for open_file in self.files.values():
+            open_file.handle.close()
+        self.files.clear()
+
     def run(self, max_instructions: int, on_tick=None) -> None:
         """Run, delivering timer IRQ0 at the programmed PIT rate."""
         while self.instructions < max_instructions and self.exit_code is None:

@@ -30,6 +30,7 @@ from craft_replays import (
     plan_from_record,
     set_distance,
 )
+from dos_machine import DosMachine, OpenFile
 from fpu_lift import Lifter
 from mz_image import restore_fpu
 from rpl_codec import (
@@ -311,6 +312,19 @@ class TraceFileTest(unittest.TestCase):
                 write_trace(path, self.SIZE, list(self.RECORDS))
                 with open_trace(path) as f:
                     self.assertEqual(f.read(), self.PLAIN, name)
+
+
+class DosMachineCloseTest(unittest.TestCase):
+    def test_close_closes_every_file_the_guest_left_open(self) -> None:
+        # Built without __post_init__, which needs the game's executable: close() only touches the files.
+        machine = DosMachine.__new__(DosMachine)
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "GAME.SAV")
+            with open(path, "w+b") as saved, open(os.devnull, "r+b") as device:
+                machine.files = {5: OpenFile(path, saved, True), 6: OpenFile("NUL", device, True)}
+                machine.close()
+                self.assertTrue(saved.closed and device.closed)
+                self.assertEqual(machine.files, {})
 
 
 if __name__ == "__main__":

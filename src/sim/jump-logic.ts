@@ -610,7 +610,8 @@ function fitLegsToGround(s: SimFrame, ctx: LogicContext): void {
   let cosBack = f32(detCos(back.joints.current[3] ?? 0));
   let cosFront = f32(detCos(front.joints.current[3] ?? 0));
   let lengthFront = front.segments.current[UPPER_SEGMENT] ?? 0;
-  let lengthBack = back.segments.current[UPPER_SEGMENT] ?? 0;
+  // Set on both branches below; the back leg's current length never enters the result.
+  let lengthBack: number;
   if (cosFront === 0) cosFront = f32(0.001);
   if (cosBack === 0) cosBack = f32(0.001);
   const reach = (a: number) => detSin(a) - detCos(a) * slope;
