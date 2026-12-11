@@ -12,11 +12,16 @@ if (!root) {
 }
 // Read once: the diagnostics are a property of the page load, not a setting.
 const diagnostics = diagnosticsRequested(window.location.search);
+// A browser too old for the game has a note in place of it (the script in index.html) and the game stays away,
+// rather than run until the first missing feature.
+const browserSupported = !document.documentElement.hasAttribute("data-unsupported-browser");
 // The first screen is drawn once its fonts can be, so nothing is laid out in the fallback font and moved later.
-void webFontsReady(document.fonts).then(() => {
-  createRoot(root).render(
-    <StrictMode>
-      <App diagnostics={diagnostics} />
-    </StrictMode>,
-  );
-});
+if (browserSupported) {
+  void webFontsReady(document.fonts).then(() => {
+    createRoot(root).render(
+      <StrictMode>
+        <App diagnostics={diagnostics} />
+      </StrictMode>,
+    );
+  });
+}

@@ -7,8 +7,11 @@ import { expect, test } from "./support/fixtures";
 const PROJECT = "desktop-chromium";
 test.skip(({ traits }) => traits.project !== PROJECT, `the answers of the server are checked on ${PROJECT}`);
 
+// The inline script of the page is allowed by its hash, which scripts/lib/headers-rules.test.mjs checks against
+// the script itself; here it stands as a placeholder.
+const INLINE_SCRIPT_HASH = "'sha256-<inline script>'";
 const CONTENT_SECURITY_POLICY =
-  "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src data:; " +
+  `default-src 'self'; script-src 'self' ${INLINE_SCRIPT_HASH}; style-src 'self'; img-src 'self' data:; font-src data:; ` +
   "connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; " +
   "form-action 'none'; frame-ancestors 'none'";
 
@@ -37,7 +40,9 @@ test("the server of the tests passes the check made of a deployment", async ({ b
 test("the page is served under the policy the game is written for", async ({ request }) => {
   const page = await request.get("/");
   expect(page.status()).toBe(200);
-  expect(page.headers()["content-security-policy"]).toBe(CONTENT_SECURITY_POLICY);
+  expect(page.headers()["content-security-policy"]?.replace(/'sha256-[^']+'/, INLINE_SCRIPT_HASH)).toBe(
+    CONTENT_SECURITY_POLICY,
+  );
   expect(page.headers()["permissions-policy"]).toBe(
     "accelerometer=(self), gyroscope=(self), fullscreen=(self), camera=(), microphone=(), geolocation=()",
   );

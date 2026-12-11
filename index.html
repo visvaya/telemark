@@ -41,6 +41,11 @@
     <title>Telemark · skoki narciarskie w przeglądarce</title>
   </head>
   <body>
+    <!-- Shown instead of the game by the script below when the browser lacks a feature the game needs. -->
+    <p id="browser-note" class="boot-note browser-note" role="status" hidden>
+      Ta przeglądarka jest za stara dla gry Telemark. Gra działa w Chrome i Edge od wersji 111, w Firefoksie od wersji
+      115 i w Safari od wersji 16.4: zaktualizuj przeglądarkę albo otwórz grę w innej.
+    </p>
     <div id="root">
       <!-- Shown only while the game has not started: it appears after a moment (src/ui/app.css) and the game
            replaces it. If a script of the game cannot be fetched, this is what is left instead of a blank page. -->
@@ -48,6 +53,30 @@
         Telemark: wczytywanie gry. Jeśli ten napis nie znika, <a href="/">wczytaj stronę ponownie</a>.
       </p>
     </div>
+    <script>
+      // A classic script in ES5, so that any browser reads it, also where the game's own scripts cannot run. It
+      // tries the features that set the oldest supported browsers (README, "Supported browsers") and, where one is
+      // missing, shows the note above instead of the game, which then does not start (src/main.tsx). Features are
+      // tried, not the browser's name, which says nothing reliable. The policy of public/_headers allows this script
+      // by its SHA-256: a change of it needs the new hash there (scripts/lib/headers-rules.test.mjs checks both).
+      (function () {
+        function supported() {
+          try {
+            // Array.prototype.toSorted: Chrome 110, Firefox 115, Safari 16. A lookbehind in a pattern: Safari 16.4.
+            return typeof Array.prototype.toSorted === "function" && new RegExp("(?<=a)b").test("ab");
+          } catch (error) {
+            return false;
+          }
+        }
+        if (supported()) return;
+        document.documentElement.setAttribute("data-unsupported-browser", "");
+        var note = document.getElementById("browser-note");
+        if (note) note.hidden = false;
+        // The note of a slow start is not true here.
+        var root = document.getElementById("root");
+        if (root) root.textContent = "";
+      })();
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

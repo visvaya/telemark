@@ -117,6 +117,11 @@ body,
   animation: boot-note-appear 0s linear 1.5s both;
 }
 
+/* The note for a browser too old for the game (index.html) is shown at once: nothing else will come. */
+.browser-note {
+  animation: none;
+}
+
 .boot-note a {
   color: var(--accent);
 }

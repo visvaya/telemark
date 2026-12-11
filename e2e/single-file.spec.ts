@@ -69,6 +69,16 @@ test("the single-file page names its encoding, mode, language and viewport, so i
   await expect(page.locator('meta[name="viewport"]')).toHaveAttribute("content", /width=device-width/);
 });
 
+test("the single-file page tells a browser too old for the game to update, as the regular page does", async ({
+  page,
+}) => {
+  // The feature that sets the oldest supported browsers, taken away (e2e/old-browser.spec.ts).
+  await page.addInitScript(() => Reflect.deleteProperty(Array.prototype, "toSorted"));
+  await page.goto(`${running().origin}/${SINGLE_FILE_NAME}`);
+  await expect(page.getByRole("status").filter({ hasText: /za stara dla gry Telemark/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: TEXT.menuHeading })).toHaveCount(0);
+});
+
 test("the single-file page works inside a frame", async ({ page }) => {
   await page.goto(`${running().origin}/${FRAME_PAGE}`);
   const frame = page.frameLocator("iframe");

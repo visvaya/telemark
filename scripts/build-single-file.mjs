@@ -34,6 +34,12 @@ const lang = /<html lang="([^"]+)">/.exec(html)?.[1];
 const viewport = /<meta name="viewport"[^>]*>/.exec(html)?.[0];
 if (lang === undefined || viewport === undefined) throw new Error("language or viewport not found in dist/index.html");
 if (scriptPath === undefined) throw new Error("module script not found in dist/index.html");
+// The note for a browser too old for the game and the classic script that shows it, as in the regular build.
+const browserNote = /<p id="browser-note"[^]*?<\/p>/.exec(html)?.[0];
+const browserCheck = /<script>([^]*?)<\/script>/.exec(html)?.[1];
+if (browserNote === undefined || browserCheck === undefined) {
+  throw new Error("note for an old browser or its script not found in dist/index.html");
+}
 
 // An inline script ends at the first "</script", wherever it appears.
 const js = asset(scriptPath).toString("utf8").replaceAll("</script", "<\\/script");
@@ -50,7 +56,9 @@ const page = [
   // An empty icon, so the browser does not ask the host for one.
   `<link rel="icon" href="data:,">`,
   `<style>\n${css}\n</style>`,
+  browserNote,
   `<div id="root"></div>`,
+  `<script>${browserCheck}</script>`,
   `<script type="module">\n${js}\n</script>`,
   "",
 ].join("\n");
