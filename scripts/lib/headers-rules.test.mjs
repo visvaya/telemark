@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
 import { conflictingHeaders, headersForPath, parseHeadersFile } from "./headers-rules.mjs";
+import { inlineScriptTexts } from "./page-scripts.mjs";
 
 const SAMPLE = [
   "# comment",
@@ -126,7 +128,25 @@ test("the shipped file sends the security headers with every response", () => {
   }
 });
 
-test("the shipped policy allows nothing from other origins and no evaluated or inline script", () => {
+// The text of each inline script of the page, and each as the policy names it: its SHA-256 in Base64.
+const INLINE_SCRIPTS = inlineScriptTexts(readFileSync(new URL("../../index.html", import.meta.url), "utf8"));
+const INLINE_SCRIPT_SOURCES = INLINE_SCRIPTS.map(
+  (text) => `'sha256-${createHash("sha256").update(text, "utf8").digest("base64")}'`,
+);
+
+// The inline script tells a browser too old for the game so; written in newer syntax it would not even be read
+// there (Edge 18 and Safari 11 load modules but know no catch without a binding). Lint does not see inside the
+// page, so the syntax after ES5 that is easiest to slip in is refused here.
+const AFTER_ES5 = ["catch {", "=>", "?.", "??", "`", "let ", "const ", "class "];
+
+test("the page's inline script keeps to ES5, so every browser can read it", () => {
+  // Comments may say anything.
+  for (const script of INLINE_SCRIPTS.map((text) => text.replaceAll(/\/\/.*/g, ""))) {
+    for (const syntax of AFTER_ES5) assert.equal(script.includes(syntax), false, `"${syntax}" in an inline script`);
+  }
+});
+
+test("the shipped policy allows nothing from other origins and no evaluated script, and inline only by hash", () => {
   const policy = value(headersForPath(SHIPPED, "/"), "Content-Security-Policy") ?? "";
   const directives = new Map(
     policy.split(";").map((directive) => {
@@ -135,13 +155,16 @@ test("the shipped policy allows nothing from other origins and no evaluated or i
     }),
   );
   assert.deepEqual(directives.get("default-src"), ["'self'"]);
-  assert.deepEqual(directives.get("script-src"), ["'self'"]);
+  // The page's own inline scripts and no other: a changed script is refused until its new hash is written here.
+  assert.equal(INLINE_SCRIPT_SOURCES.length, 1, "the check for an old browser in index.html");
+  assert.deepEqual(directives.get("script-src"), ["'self'", ...INLINE_SCRIPT_SOURCES]);
   // The fonts are data: addresses inside the stylesheet; there is no font file to fetch.
   assert.deepEqual(directives.get("font-src"), ["data:"]);
   assert.deepEqual(directives.get("object-src"), ["'none'"]);
   assert.deepEqual(directives.get("frame-ancestors"), ["'none'"]);
   for (const [name, sources] of directives) {
     for (const source of sources) {
+      if (name === "script-src" && INLINE_SCRIPT_SOURCES.includes(source)) continue;
       assert.match(source, /^(?:'self'|'none'|data:)$/, `${name} ${source}`);
     }
   }

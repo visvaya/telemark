@@ -47,6 +47,11 @@ feature is team competitions (see "Plans").
 - Hill records, outfit colours and settings saved locally.
 - Installable on a phone's home screen; after the first visit it starts and plays without a network.
 
+## Supported browsers
+
+Chrome and Edge 111, Firefox 115 and Safari 16.4 or later, on a computer or a phone. An older browser gets a note
+asking to update it instead of the game (a classic script in `index.html`).
+
 ## Plans
 
 As of 2026-12-10. These are plans, not promises, and their order can change.
