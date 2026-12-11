@@ -13,6 +13,7 @@ files created by the game are written there.
 
 from __future__ import annotations
 
+import contextlib
 import fnmatch
 import os
 import struct
@@ -546,6 +547,15 @@ class DosMachine:
     # ---------------------------------------------------------------- running
     def instructions_per_tick(self) -> int:
         return int(INSTRUCTIONS_PER_SECOND * self.timer_divisor / PIT_HZ)
+
+    def close(self) -> None:
+        """Close the files the guest left open. A run that stops mid-game leaves them open, and on Windows an
+        open file blocks deleting the drive of the next session in the same process. Every file is closed
+        even when closing one fails (a buffered write that cannot be flushed); that error is raised after."""
+        with contextlib.ExitStack() as stack:
+            for open_file in self.files.values():
+                stack.callback(open_file.handle.close)
+            self.files.clear()
 
     def run(self, max_instructions: int, on_tick=None) -> None:
         """Run, delivering timer IRQ0 at the programmed PIT rate."""

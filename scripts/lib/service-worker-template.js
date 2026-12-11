@@ -184,6 +184,7 @@ self.addEventListener("fetch", (event) => {
 // A page asks which release this worker holds and whether all of it is stored, or asks a waiting worker to
 // take over now. For an active worker the request to take over changes nothing.
 self.addEventListener("message", (event) => {
+  if (event.origin !== self.location.origin) return;
   if (event.data?.type === TAKE_OVER_MESSAGE) {
     event.waitUntil(self.skipWaiting());
     return;

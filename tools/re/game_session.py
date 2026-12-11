@@ -16,6 +16,7 @@ the configuration files the game writes never leak between runs.
 
 from __future__ import annotations
 
+import contextlib
 import os
 import shutil
 import sys
@@ -40,9 +41,15 @@ class GameSession:
     def __init__(self, game_dir: str, work_dir: str):
         self.work_dir = work_dir
         drive = os.path.join(work_dir, "drive-c")
-        shutil.rmtree(drive, ignore_errors=True)
+        # Only a missing drive is expected; any other failure (a file still open on Windows) is the real cause and
+        # must not surface later as copytree's "already exists".
+        with contextlib.suppress(FileNotFoundError):
+            shutil.rmtree(drive)
         shutil.copytree(game_dir, drive)
         self.machine = DosMachine(drive)
+
+    def close(self) -> None:
+        self.machine.close()
 
     def ticks(self, n: int) -> None:
         m = self.machine

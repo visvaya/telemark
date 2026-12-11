@@ -46,35 +46,39 @@ def linear(seg: int, off: int) -> int:
 
 def capture_hill(game_dir: str, work_dir: str, hill: int) -> bytes:
     session = GameSession(game_dir, work_dir)
-    m = session.machine
-    ds = (LOAD_SEGMENT + DATA_SEGMENT) * 16
-    snapshot: list[bytes] = []
+    # All hills run in one process: each session closes its files before the next deletes the drive.
+    try:
+        m = session.machine
+        ds = (LOAD_SEGMENT + DATA_SEGMENT) * 16
+        snapshot: list[bytes] = []
 
-    def on_entry(uc, _address, _size, _user) -> None:
-        # Far call with one word argument: [sp] ip, [sp+2] cs, [sp+4] hill.
-        sp = uc.reg_read(UC_X86_REG_SS) * 16 + uc.reg_read(UC_X86_REG_SP)
-        uc.mem_write(sp + 4, struct.pack("<H", hill))
+        def on_entry(uc, _address, _size, _user) -> None:
+            # Far call with one word argument: [sp] ip, [sp+2] cs, [sp+4] hill.
+            sp = uc.reg_read(UC_X86_REG_SS) * 16 + uc.reg_read(UC_X86_REG_SP)
+            uc.mem_write(sp + 4, struct.pack("<H", hill))
 
-    def on_join(uc, _address, _size, _user) -> None:
+        def on_join(uc, _address, _size, _user) -> None:
+            if not snapshot:
+                snapshot.append(bytes(uc.mem_read(ds, SNAPSHOT_BYTES)))
+
+        # Hooks must exist before the code is first translated by Unicorn.
+        entry = linear(*HILL_SETUP)
+        join = linear(*HILL_SETUP_JOIN)
+        m.uc.hook_add(UC_HOOK_CODE, on_entry, None, entry, entry)
+        m.uc.hook_add(UC_HOOK_CODE, on_join, None, join, join)
+        session.ticks(BOOT_TICKS)
+        session.click(*SOUND_SETUP_DONE)
+        session.ticks(MENU_SETTLE_TICKS)
+        session.click(*MAIN_MENU_TRAINING)
+        session.ticks(MENU_SETTLE_TICKS)
+        session.click(*TRAINING_FIRST_HILL)
+        while not snapshot and m.ticks < MAX_TICKS:
+            session.ticks(10)
         if not snapshot:
-            snapshot.append(bytes(uc.mem_read(ds, SNAPSHOT_BYTES)))
-
-    # Hooks must exist before the code is first translated by Unicorn.
-    entry = linear(*HILL_SETUP)
-    join = linear(*HILL_SETUP_JOIN)
-    m.uc.hook_add(UC_HOOK_CODE, on_entry, None, entry, entry)
-    m.uc.hook_add(UC_HOOK_CODE, on_join, None, join, join)
-    session.ticks(BOOT_TICKS)
-    session.click(*SOUND_SETUP_DONE)
-    session.ticks(MENU_SETTLE_TICKS)
-    session.click(*MAIN_MENU_TRAINING)
-    session.ticks(MENU_SETTLE_TICKS)
-    session.click(*TRAINING_FIRST_HILL)
-    while not snapshot and m.ticks < MAX_TICKS:
-        session.ticks(10)
-    if not snapshot:
-        raise RuntimeError(f"hill {hill}: setup routine not reached")
-    return snapshot[0]
+            raise RuntimeError(f"hill {hill}: setup routine not reached")
+        return snapshot[0]
+    finally:
+        session.close()
 
 
 def main() -> None:

@@ -156,7 +156,7 @@ function startWorker(release, { caches, network, registration = { installing: nu
       await Promise.all(pending);
       return response;
     },
-    async message(data, { withPort = true } = {}) {
+    async message(data, { withPort = true, origin = ORIGIN } = {}) {
       const pending = [];
       let reply = null;
       const port = {
@@ -164,7 +164,12 @@ function startWorker(release, { caches, network, registration = { installing: nu
           reply = message;
         },
       };
-      handlers.get("message")({ data, ports: withPort ? [port] : [], waitUntil: (promise) => pending.push(promise) });
+      handlers.get("message")({
+        data,
+        origin,
+        ports: withPort ? [port] : [],
+        waitUntil: (promise) => pending.push(promise),
+      });
       await Promise.all(pending);
       return reply;
     },
@@ -573,6 +578,15 @@ test("a waiting worker takes over when a page asks it to, without answering and 
     assert.equal(await worker.message({ type: "telemark:take-over" }, { withPort }), null);
     assert.deepEqual(worker.forbidden, ["skipWaiting"]);
   }
+});
+
+test("a message from another origin is neither answered nor obeyed", async () => {
+  const world = { caches: makeCacheStorage(), network: makeNetwork(RELEASE_A) };
+  const worker = await installed(RELEASE_A, world);
+  const origin = "https://elsewhere.example";
+  assert.equal(await worker.message({ type: "telemark:release" }, { origin }), null);
+  assert.equal(await worker.message({ type: "telemark:take-over" }, { origin }), null);
+  assert.deepEqual(worker.forbidden, []);
 });
 
 test("only that message makes the worker take over", async () => {
