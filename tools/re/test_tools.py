@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import gzip
+import io
 import json
 import os
 import struct
@@ -314,6 +315,13 @@ class TraceFileTest(unittest.TestCase):
                     self.assertEqual(f.read(), self.PLAIN, name)
 
 
+class FailingClose(io.BytesIO):
+    """A guest file whose buffered write fails to flush when it is closed."""
+
+    def close(self) -> None:
+        raise OSError("flush failed")
+
+
 class DosMachineCloseTest(unittest.TestCase):
     def test_close_closes_every_file_the_guest_left_open(self) -> None:
         # Built without __post_init__, which needs the game's executable: close() only touches the files.
@@ -325,6 +333,20 @@ class DosMachineCloseTest(unittest.TestCase):
                 machine.close()
                 self.assertTrue(saved.closed and device.closed)
                 self.assertEqual(machine.files, {})
+
+    def test_close_closes_the_other_files_when_one_close_fails(self) -> None:
+        machine = DosMachine.__new__(DosMachine)
+        with open(os.devnull, "r+b") as first, open(os.devnull, "r+b") as last:
+            failing = FailingClose()
+            machine.files = {
+                5: OpenFile("A", first, True),
+                6: OpenFile("B", failing, True),
+                7: OpenFile("C", last, True),
+            }
+            with self.assertRaises(OSError):
+                machine.close()
+            self.assertTrue(first.closed and last.closed)
+            self.assertEqual(machine.files, {})
 
 
 if __name__ == "__main__":
