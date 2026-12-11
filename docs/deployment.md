@@ -131,8 +131,8 @@ A single source: `public/_headers` (the Cloudflare static assets format). The te
 (`scripts/serve-dist.mjs`) applies the same file, so the browser tests run under the production policy.
 
 - All responses: `Content-Security-Policy` (own address only, apart from the visit counter's script and report
-  address, README "Privacy"; no styles inlined in the page and one inline script, the check for an old browser,
-  allowed by its hash; fonts only as `data:`), `Permissions-Policy`, `X-Content-Type-Options: nosniff`,
+  address, README "Privacy"; no styles inlined in the page, and two inline scripts allowed by their hashes: the
+  check for an old browser and the one that adds the visit counter on the published address only; fonts only as `data:`), `Permissions-Policy`, `X-Content-Type-Options: nosniff`,
   `Referrer-Policy`.
 - `/assets/*`: `Cache-Control: no-cache`, like the other files. The long cache (`immutable`) was removed: the host
   also attaches the header to 404 responses, and for a few seconds after a deployment a file of the new release

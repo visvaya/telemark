@@ -78,13 +78,19 @@
       })();
     </script>
     <script type="module" src="/src/main.tsx"></script>
-    <!-- Counts visits with Cloudflare Web Analytics (README, "Privacy"). The token names the site and is public by
-         design. The service worker leaves requests to other origins alone, so offline this one just fails, and
-         the game does not depend on it: a blocked counter changes nothing. -->
-    <script
-      type="module"
-      src="https://static.cloudflareinsights.com/beacon.min.js"
-      data-cf-beacon='{"token": "a4ffe9422e08431d883abd2b2c99cfd1"}'
-    ></script>
+    <script>
+      // Counts visits with Cloudflare Web Analytics (README, "Privacy"), on the published game only: a copy served
+      // anywhere else, the tests and the development server among them, never reports. The token names the site and
+      // is public by design. The service worker leaves requests to other origins alone, so offline the counter just
+      // fails, and the game does not depend on it. ES5 and allowed by its hash, like the script above.
+      (function () {
+        if (location.hostname !== "telemark.visvaya.workers.dev") return;
+        var counter = document.createElement("script");
+        counter.type = "module";
+        counter.src = "https://static.cloudflareinsights.com/beacon.min.js";
+        counter.setAttribute("data-cf-beacon", '{"token": "a4ffe9422e08431d883abd2b2c99cfd1"}');
+        document.body.appendChild(counter);
+      })();
+    </script>
   </body>
 </html>

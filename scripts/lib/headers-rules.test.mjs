@@ -162,7 +162,7 @@ test("the shipped policy allows from other origins only the visit counter, no ev
   );
   assert.deepEqual(directives.get("default-src"), ["'self'"]);
   // The page's own inline scripts and no other: a changed script is refused until its new hash is written here.
-  assert.equal(INLINE_SCRIPT_SOURCES.length, 1, "the check for an old browser in index.html");
+  assert.equal(INLINE_SCRIPT_SOURCES.length, 2, "the check for an old browser and the visit counter in index.html");
   assert.deepEqual(directives.get("script-src"), ["'self'", ...INLINE_SCRIPT_SOURCES, VISIT_COUNTER.SCRIPT]);
   assert.deepEqual(directives.get("connect-src"), ["'self'", VISIT_COUNTER.REPORTS]);
   // The fonts are data: addresses inside the stylesheet; there is no font file to fetch.

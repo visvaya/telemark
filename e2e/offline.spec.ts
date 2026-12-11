@@ -14,7 +14,7 @@ import {
   storedSave,
   TEXT,
 } from "./support/app";
-import { expect, stubVisitCounter, test } from "./support/fixtures";
+import { expect, test } from "./support/fixtures";
 import { playCleanJump } from "./support/jump";
 import {
   cacheNames,
@@ -510,7 +510,6 @@ test.describe("after the host goes back to the earlier release", () => {
 
     // A player who comes for the first time gets release A too.
     const freshContext = await browser.newContext();
-    await stubVisitCounter(freshContext);
     try {
       const fresh = await freshContext.newPage();
       await openGame(fresh, server.origin);

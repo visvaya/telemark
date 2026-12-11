@@ -6,7 +6,7 @@
 /*
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
-  Content-Security-Policy: default-src 'self'; script-src 'self' 'sha256-ptHqiPzJrTyEAV7N2ZjJpeVHUBgzbD96zLbssnb7l3M=' https://static.cloudflareinsights.com/beacon.min.js; style-src 'self'; img-src 'self' data:; font-src data:; connect-src 'self' https://cloudflareinsights.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'sha256-ptHqiPzJrTyEAV7N2ZjJpeVHUBgzbD96zLbssnb7l3M=' 'sha256-Oay79iHH1KReq5tJSKmUzwX6VjJCn4cu24pFqBszp9M=' https://static.cloudflareinsights.com/beacon.min.js; style-src 'self'; img-src 'self' data:; font-src data:; connect-src 'self' https://cloudflareinsights.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
   Permissions-Policy: accelerometer=(self), gyroscope=(self), fullscreen=(self), camera=(), microphone=(), geolocation=()
 
 # Files with a content hash in their name never change, but they are not cached for good: the host puts this
