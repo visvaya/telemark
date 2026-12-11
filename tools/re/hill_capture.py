@@ -46,7 +46,7 @@ def linear(seg: int, off: int) -> int:
 
 def capture_hill(game_dir: str, work_dir: str, hill: int) -> bytes:
     session = GameSession(game_dir, work_dir)
-    # The 37 hills run in one process: each session closes its files before the next deletes the drive.
+    # All hills run in one process: each session closes its files before the next deletes the drive.
     try:
         m = session.machine
         ds = (LOAD_SEGMENT + DATA_SEGMENT) * 16
