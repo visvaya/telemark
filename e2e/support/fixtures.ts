@@ -82,8 +82,8 @@ export const VISIT_COUNTER_SCRIPT = "https://static.cloudflareinsights.com/beaco
  * measured start depend on a host outside the test. An empty script stands in for it. Every browser context a test
  * makes needs this; the `context` fixture has it, a context made with `browser.newContext()` calls it.
  */
-export function stubVisitCounter(context: BrowserContext): Promise<void> {
-  return context.route(VISIT_COUNTER_SCRIPT, (route) =>
+export async function stubVisitCounter(context: BrowserContext): Promise<void> {
+  await context.route(VISIT_COUNTER_SCRIPT, (route) =>
     route.fulfill({ contentType: "text/javascript", headers: { "access-control-allow-origin": "*" }, body: "" }),
   );
 }

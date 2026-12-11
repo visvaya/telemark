@@ -445,6 +445,10 @@ export const UI_TEXT = {
         title: "Niezależny projekt",
         text: "Telemark jest niezależnym projektem, niezwiązanym z~autorami ani wydawcami Deluxe Ski Jump. Pliki oryginalnej gry nie są częścią Telemarka: skocznie oryginału gra czyta z~własnej kopii gracza.",
       },
+      {
+        title: "Prywatność",
+        text: "Gra opublikowana w~sieci liczy odwiedziny przez Cloudflare Web Analytics. Przy każdym wczytaniu strony skrypt Cloudflare wysyła jej adres, stronę, z~której przyszło wejście, i~czasy wczytywania; kraj, przeglądarkę i~rodzaj urządzenia Cloudflare ustala z~samego żądania (adresu IP i~nazwy przeglądarki). Skrypt nie zapisuje niczego na urządzeniu, a~Cloudflare deklaruje, że nie śledzi odwiedzających między stronami. Zablokowanie go niczego w~grze nie zmienia. Ustawienia, rekordy, powtórki i~pliki oryginalnej gry zostają w~przeglądarce i~nie są nigdzie wysyłane.",
+      },
     ],
   },
 
