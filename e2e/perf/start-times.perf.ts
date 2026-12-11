@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { builtInHill, openHillList, press, TEXT } from "../support/app";
-import { expect, test } from "../support/fixtures";
+import { expect, stubVisitCounter, test } from "../support/fixtures";
 import { medianOf, reportMeasurement } from "../support/measurement-log";
 import {
   CPU_SLOWDOWN_FACTOR,
@@ -38,6 +38,7 @@ test("the first screen of a first visit comes within its budget on a slow proces
   for (let trial = 0; trial < TRIALS; trial++) {
     // A profile of its own each time: nothing stored, no service worker.
     const context = await browser.newContext();
+    await stubVisitCounter(context);
     try {
       const page = await context.newPage();
       await slowed(page, true);

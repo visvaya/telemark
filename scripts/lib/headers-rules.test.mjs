@@ -169,13 +169,9 @@ test("the shipped policy allows from other origins only the visit counter, no ev
   assert.deepEqual(directives.get("font-src"), ["data:"]);
   assert.deepEqual(directives.get("object-src"), ["'none'"]);
   assert.deepEqual(directives.get("frame-ancestors"), ["'none'"]);
+  // The two directives pinned whole above may name other origins; every other one only the page's own.
   for (const [name, sources] of directives) {
-    for (const source of sources) {
-      if (name === "script-src" && INLINE_SCRIPT_SOURCES.includes(source)) continue;
-      if (name === "script-src" && source === VISIT_COUNTER.SCRIPT) continue;
-      if (name === "connect-src" && source === VISIT_COUNTER.REPORTS) continue;
-      assert.match(source, /^(?:'self'|'none'|data:)$/, `${name} ${source}`);
-    }
+    if (name === "script-src" || name === "connect-src") continue;
+    for (const source of sources) assert.match(source, /^(?:'self'|'none'|data:)$/, `${name} ${source}`);
   }
-  assert.equal(directives.get("script-src").includes("data:"), false);
 });

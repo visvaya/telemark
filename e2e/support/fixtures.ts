@@ -1,4 +1,4 @@
-import { test as base, expect } from "@playwright/test";
+import { test as base, expect, type BrowserContext } from "@playwright/test";
 
 /** What a test needs to know about the device profile it runs on. */
 export interface DeviceTraits {
@@ -77,6 +77,17 @@ function fakeMotionSensor(kind: MotionSensor): void {
 /** The script of the visit counter that the page loads (index.html). */
 export const VISIT_COUNTER_SCRIPT = "https://static.cloudflareinsights.com/beacon.min.js";
 
+/**
+ * The visit counter never reaches Cloudflare from a test: it would report the test as a visit and make the
+ * measured start depend on a host outside the test. An empty script stands in for it. Every browser context a test
+ * makes needs this; the `context` fixture has it, a context made with `browser.newContext()` calls it.
+ */
+export function stubVisitCounter(context: BrowserContext): Promise<void> {
+  return context.route(VISIT_COUNTER_SCRIPT, (route) =>
+    route.fulfill({ contentType: "text/javascript", headers: { "access-control-allow-origin": "*" }, body: "" }),
+  );
+}
+
 /** How long the page may take to move the focus on its own (a new screen focuses its target in an effect). */
 const FOCUS_SETTLE_MS = 300;
 
@@ -120,15 +131,7 @@ export const test = base.extend<Fixtures & Options>({
   expectedProblems: [null, { option: true }],
   motionSensor: ["none", { option: true }],
   context: async ({ context, motionSensor }, provide) => {
-    // The visit counter of the page (index.html) never reaches Cloudflare from a test: it would count the test
-    // as a visit, or fail on an address it does not know. An empty script stands in for it.
-    await context.route(VISIT_COUNTER_SCRIPT, (route) =>
-      route.fulfill({
-        contentType: "text/javascript",
-        headers: { "access-control-allow-origin": "*" },
-        body: "",
-      }),
-    );
+    await stubVisitCounter(context);
     await context.addInitScript(fakeMotionSensor, motionSensor);
     await context.addInitScript(watchFocusLoss, FOCUS_SETTLE_MS);
     if (REFUSE_MOUSE_CAPTURE) {

@@ -1,7 +1,7 @@
 import type { Browser } from "@playwright/test";
 import { startStaticServer, type ServedRequest, type StaticServer } from "../scripts/lib/static-server.mjs";
 import { DIST_DIR } from "./releases/paths";
-import { expect, test } from "./support/fixtures";
+import { expect, stubVisitCounter, test } from "./support/fixtures";
 import { reportMeasurement } from "./support/measurement-log";
 import { OFFLINE_NOTE, openGame, requireServiceWorkers } from "./support/pwa";
 
@@ -99,6 +99,7 @@ function repeatedDownloads(requests: readonly ServedRequest[]): RepeatedDownload
  */
 async function firstScreenRequests(browser: Browser, server: StaticServer): Promise<ServedRequest[]> {
   const context = await browser.newContext({ serviceWorkers: "block" });
+  await stubVisitCounter(context);
   try {
     const page = await context.newPage();
     await openGame(page, server.origin);
