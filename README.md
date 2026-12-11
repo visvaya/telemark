@@ -155,10 +155,12 @@ Telemark is made by Maciej Budzyński.
 ## Privacy
 
 The published game counts visits with [Cloudflare Web Analytics](https://www.cloudflare.com/web-analytics/): a
-script from Cloudflare reports each page load with its address and the referring page, both without the query
-string, and load timings; Cloudflare derives browser, operating system, device type and country from the request
-(its IP address and `User-Agent`). The script sets no cookies and stores nothing on the device (checked 2026-12-12
-in Edge: no cookies, no `localStorage` or `sessionStorage` entries), and Cloudflare states that it
+script from Cloudflare reads in the browser the page address and the referring page, both without the query string,
+load timings, and the browser and operating system with their versions (from `navigator.userAgent` and, where the
+browser offers it, the operating system version hint), and sends them to Cloudflare with each page load; Cloudflare
+derives the country from the request's IP address. The script sets no cookies and stores nothing on the device
+(checked 2026-12-12 in Edge: no cookies, no `localStorage` or `sessionStorage` entries), and Cloudflare states
+that it
 [does not track individual visitors across sites](https://developers.cloudflare.com/web-analytics/data-metrics/data-origin-and-collection/).
 Blocking it changes nothing in the game. Settings, records, replays and the player's own files of the original game
 stay in the browser and are never sent anywhere.

@@ -447,7 +447,7 @@ export const UI_TEXT = {
       },
       {
         title: "Prywatność",
-        text: "Gra opublikowana w~sieci liczy odwiedziny przez Cloudflare Web Analytics. Przy każdym wczytaniu strony skrypt Cloudflare wysyła jej adres, stronę, z~której przyszło wejście, i~czasy wczytywania; kraj, przeglądarkę i~rodzaj urządzenia Cloudflare ustala z~samego żądania (adresu IP i~nazwy przeglądarki). Skrypt nie zapisuje niczego na urządzeniu, a~Cloudflare deklaruje, że nie śledzi odwiedzających między stronami. Zablokowanie go niczego w~grze nie zmienia. Ustawienia, rekordy, powtórki i~pliki oryginalnej gry zostają w~przeglądarce i~nie są nigdzie wysyłane.",
+        text: "Gra opublikowana w~sieci liczy odwiedziny przez Cloudflare Web Analytics. Przy każdym wczytaniu strony skrypt Cloudflare odczytuje w~przeglądarce jej adres, stronę, z~której przyszło wejście, czasy wczytywania oraz nazwę i~wersję przeglądarki i~systemu, a~potem wysyła je do Cloudflare; kraj Cloudflare ustala z~adresu IP. Skrypt nie zapisuje niczego na urządzeniu, a~Cloudflare deklaruje, że nie śledzi odwiedzających między stronami. Zablokowanie go niczego w~grze nie zmienia. Ustawienia, rekordy, powtórki i~pliki oryginalnej gry zostają w~przeglądarce i~nie są nigdzie wysyłane.",
       },
     ],
   },
