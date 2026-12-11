@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
 import { conflictingHeaders, headersForPath, parseHeadersFile } from "./headers-rules.mjs";
+import { inlineScriptTexts } from "./page-scripts.mjs";
 
 const SAMPLE = [
   "# comment",
@@ -128,9 +129,7 @@ test("the shipped file sends the security headers with every response", () => {
 });
 
 // The text of each inline script of the page, and each as the policy names it: its SHA-256 in Base64.
-const INLINE_SCRIPTS = [
-  ...readFileSync(new URL("../../index.html", import.meta.url), "utf8").matchAll(/<script>([^]*?)<\/script>/g),
-].map(([, text]) => text);
+const INLINE_SCRIPTS = inlineScriptTexts(readFileSync(new URL("../../index.html", import.meta.url), "utf8"));
 const INLINE_SCRIPT_SOURCES = INLINE_SCRIPTS.map(
   (text) => `'sha256-${createHash("sha256").update(text, "utf8").digest("base64")}'`,
 );
