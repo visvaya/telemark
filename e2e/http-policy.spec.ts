@@ -1,7 +1,7 @@
 import { execFile } from "node:child_process";
 import { join } from "node:path";
 import { DIST_DIR, PROJECT_ROOT } from "./releases/paths";
-import { expect, test } from "./support/fixtures";
+import { expect, test, VISIT_COUNTER_SCRIPT } from "./support/fixtures";
 
 // What the server answers does not depend on the browser, so one project checks it.
 const PROJECT = "desktop-chromium";
@@ -11,8 +11,9 @@ test.skip(({ traits }) => traits.project !== PROJECT, `the answers of the server
 // the script itself; here it stands as a placeholder.
 const INLINE_SCRIPT_HASH = "'sha256-<inline script>'";
 const CONTENT_SECURITY_POLICY =
-  `default-src 'self'; script-src 'self' ${INLINE_SCRIPT_HASH}; style-src 'self'; img-src 'self' data:; font-src data:; ` +
-  "connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; " +
+  `default-src 'self'; script-src 'self' ${INLINE_SCRIPT_HASH} https://static.cloudflareinsights.com/beacon.min.js; ` +
+  "style-src 'self'; img-src 'self' data:; font-src data:; " +
+  "connect-src 'self' https://cloudflareinsights.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; " +
   "form-action 'none'; frame-ancestors 'none'";
 
 function runDeploymentCheck(address: string): Promise<{ code: number; output: string }> {
@@ -70,6 +71,20 @@ test("the page allows zooming and reaches under the cut-outs of the screen", asy
   expect(viewport).not.toMatch(/user-scalable|maximum-scale/);
   await expect(page.locator('link[rel="manifest"]')).toHaveAttribute("href", "/manifest.webmanifest");
   await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute("content", "#000000");
+});
+
+test("the built page loads the visit counter once, with the site's token, under the policy", async ({ page }) => {
+  const requested: string[] = [];
+  page.on("request", (request) => {
+    if (request.url().startsWith(VISIT_COUNTER_SCRIPT)) requested.push(request.url());
+  });
+  await page.goto("/");
+  const counter = page.locator(`script[src="${VISIT_COUNTER_SCRIPT}"]`);
+  await expect(counter).toHaveAttribute("type", "module");
+  expect(JSON.parse((await counter.getAttribute("data-cf-beacon")) ?? "null")).toEqual({
+    token: "a4ffe9422e08431d883abd2b2c99cfd1",
+  });
+  await expect.poll(() => requested).toEqual([VISIT_COUNTER_SCRIPT]);
 });
 
 test("Chromium finds nothing that keeps the game from being installed", async ({ page }) => {

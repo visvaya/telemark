@@ -78,5 +78,13 @@
       })();
     </script>
     <script type="module" src="/src/main.tsx"></script>
+    <!-- Counts visits with Cloudflare Web Analytics (README, "Privacy"). The token names the site and is public by
+         design. The service worker leaves requests to other origins alone, so offline this one just fails, and
+         the game does not depend on it: a blocked counter changes nothing. -->
+    <script
+      type="module"
+      src="https://static.cloudflareinsights.com/beacon.min.js"
+      data-cf-beacon='{"token": "a4ffe9422e08431d883abd2b2c99cfd1"}'
+    ></script>
   </body>
 </html>

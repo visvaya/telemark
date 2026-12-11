@@ -146,7 +146,13 @@ test("the page's inline script keeps to ES5, so every browser can read it", () =
   }
 });
 
-test("the shipped policy allows nothing from other origins and no evaluated script, and inline only by hash", () => {
+// The one thing from another origin: the visit counter (index.html), its script and the address it reports to.
+const VISIT_COUNTER = {
+  SCRIPT: "https://static.cloudflareinsights.com/beacon.min.js",
+  REPORTS: "https://cloudflareinsights.com",
+};
+
+test("the shipped policy allows from other origins only the visit counter, no evaluated script, inline only by hash", () => {
   const policy = value(headersForPath(SHIPPED, "/"), "Content-Security-Policy") ?? "";
   const directives = new Map(
     policy.split(";").map((directive) => {
@@ -157,7 +163,8 @@ test("the shipped policy allows nothing from other origins and no evaluated scri
   assert.deepEqual(directives.get("default-src"), ["'self'"]);
   // The page's own inline scripts and no other: a changed script is refused until its new hash is written here.
   assert.equal(INLINE_SCRIPT_SOURCES.length, 1, "the check for an old browser in index.html");
-  assert.deepEqual(directives.get("script-src"), ["'self'", ...INLINE_SCRIPT_SOURCES]);
+  assert.deepEqual(directives.get("script-src"), ["'self'", ...INLINE_SCRIPT_SOURCES, VISIT_COUNTER.SCRIPT]);
+  assert.deepEqual(directives.get("connect-src"), ["'self'", VISIT_COUNTER.REPORTS]);
   // The fonts are data: addresses inside the stylesheet; there is no font file to fetch.
   assert.deepEqual(directives.get("font-src"), ["data:"]);
   assert.deepEqual(directives.get("object-src"), ["'none'"]);
@@ -165,6 +172,8 @@ test("the shipped policy allows nothing from other origins and no evaluated scri
   for (const [name, sources] of directives) {
     for (const source of sources) {
       if (name === "script-src" && INLINE_SCRIPT_SOURCES.includes(source)) continue;
+      if (name === "script-src" && source === VISIT_COUNTER.SCRIPT) continue;
+      if (name === "connect-src" && source === VISIT_COUNTER.REPORTS) continue;
       assert.match(source, /^(?:'self'|'none'|data:)$/, `${name} ${source}`);
     }
   }

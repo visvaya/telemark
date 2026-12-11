@@ -152,6 +152,15 @@ that game. Without Deluxe Ski Jump this game would not exist: thank you.
 
 Telemark is made by Maciej Budzyński.
 
+## Privacy
+
+The published game counts visits with [Cloudflare Web Analytics](https://www.cloudflare.com/web-analytics/): a
+script from Cloudflare reports each page load: the path without the query string, the referring site, browser,
+operating system, device type, country and load timings. It sets no cookies and stores nothing on the device (checked 2026-12-12 in Edge: no cookies, no
+`localStorage` or `sessionStorage` entries), and Cloudflare states that it does not track visitors across sites.
+Blocking it changes nothing in the game. Settings, records, replays and the player's own files of the original game
+stay in the browser and are never sent anywhere.
+
 ## Legal
 
 This is an independent project, not affiliated with the authors or publishers of Deluxe Ski Jump.

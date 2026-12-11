@@ -130,8 +130,9 @@ text from `index.html` with a reload link stays. The page does not reload by its
 A single source: `public/_headers` (the Cloudflare static assets format). The test server
 (`scripts/serve-dist.mjs`) applies the same file, so the browser tests run under the production policy.
 
-- All responses: `Content-Security-Policy` (own address only, no scripts or styles inlined in the page, fonts only
-  as `data:`), `Permissions-Policy`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`.
+- All responses: `Content-Security-Policy` (own address only, apart from the visit counter's script
+  and report address, README "Privacy"; no styles inlined in the page and one inline script, the check for an old
+  browser, allowed by its hash; fonts only as `data:`), `Permissions-Policy`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`.
 - `/assets/*`: `Cache-Control: no-cache`, like the other files. The long cache (`immutable`) was removed: the host
   also attaches the header to 404 responses, and for a few seconds after a deployment a file of the new release
   can be unavailable on the server that happens to answer (observed); the browser would keep such a response for
