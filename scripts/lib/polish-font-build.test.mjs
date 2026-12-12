@@ -11,7 +11,7 @@ test("the committed font of Polish letters was built from the Silkscreen, the sc
     BASE_FONT,
     "tools/font/make_polish_font.py",
     "src/ui/fonts/telemark-polish.woff2",
-    "tools/font/requirements.txt",
+    "font-tools",
   ]);
   assert.deepEqual(
     today,

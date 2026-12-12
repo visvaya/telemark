@@ -28,6 +28,7 @@ import os
 import struct
 import sys
 from collections.abc import Callable
+from typing import TypedDict
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from rpl_codec import decode_replay, encode_replay
@@ -121,11 +122,27 @@ def make(source: str, out_dir: str) -> None:
         print(f"{name}: {description}")
 
 
+class Plan(TypedDict):
+    """The hill and input of a crafted jump, as scripts/plan-replays.mjs writes them."""
+
+    hillNumber: int
+    randomSeed: int
+    wind: dict[str, float]
+    startFrame: int
+    buttonWindowStart: int
+    buttonWindow: list[int]
+    motionStart: int
+    motionEnd: int
+    motion: list[int]
+    leftLandingFrame: int
+    rightLandingFrame: int
+
+
 def header_for_hill(hill: int) -> bytes:
     return MARKER_V21P if hill > LAST_V200_HILL else MARKER_V200
 
 
-def check_plan(plan: dict) -> None:
+def check_plan(plan: Plan) -> None:
     frames = [plan[k] for k in ("startFrame", "buttonWindowStart", "motionStart", "motionEnd")]
     frames += [plan["leftLandingFrame"], plan["rightLandingFrame"]]
     motion = plan["motion"]
@@ -144,7 +161,7 @@ def check_plan(plan: dict) -> None:
         raise ValueError("mouse motion must be in -128..127")
 
 
-def apply_plan(base_record: bytes, plan: dict) -> bytes:
+def apply_plan(base_record: bytes, plan: Plan) -> bytes:
     """The base record with wind, hill, seed and input replaced by the plan's.
 
     The hill record (0x21) and the scenery byte (0x449) only affect what the
@@ -169,7 +186,7 @@ def apply_plan(base_record: bytes, plan: dict) -> bytes:
     return bytes(r)
 
 
-def plan_from_record(record: bytes) -> dict:
+def plan_from_record(record: bytes) -> Plan:
     """The plan a record holds: the inverse of apply_plan."""
     start, window_start, motion_start = struct.unpack_from("<iii", record, START_FRAME)
     left, right, motion_end = struct.unpack_from("<iii", record, LEFT_LANDING_FRAME)
@@ -195,7 +212,7 @@ def from_plan(base_path: str, plan_path: str, out_path: str) -> None:
     if not ok:
         raise SystemExit(f"{base_path}: checksum mismatch")
     with open(plan_path, encoding="utf-8") as f:
-        plan = json.load(f)["plan"]
+        plan: Plan = json.load(f)["plan"]
     try:
         crafted = apply_plan(record, plan)
     except ValueError as error:
@@ -213,7 +230,8 @@ def last_snapshot_distance(trace_path: str) -> float:
         _version, size, count = struct.unpack("<III", f.read(12))
         f.seek(f.tell() + (count - 1) * (5 + size) + 5)
         snapshot = f.read(size)
-    return struct.unpack_from("<f", snapshot, DISTANCE_OFFSET)[0]
+    distance: float = struct.unpack_from("<f", snapshot, DISTANCE_OFFSET)[0]
+    return distance
 
 
 def set_distance(trace_path: str, replay_path: str) -> None:

@@ -12,7 +12,13 @@ re-out/
 .scratch/
 __pycache__/
 *.pyc
+.venv/
 .ruff_cache/
+.mypy_cache/
+.pytest_cache/
+.coverage
+.grimp_cache/
+.import_linter_cache/
 node_modules/
 dist/
 dist.sha256

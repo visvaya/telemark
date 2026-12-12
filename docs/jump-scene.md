@@ -161,8 +161,8 @@ point to the characters of the capitals. Next to the build script lies the recor
 and the font itself); `scripts/lib/screen-font-glyphs.test.mjs` compares it with a fresh export and the files of
 today, so a change of the characters, the script or the tools without rebuilding the font stops `pnpm test:scripts`,
 and so does a font changed by hand. The build is reproducible (fixed time stamps): a rebuild from the same inputs
-gives the same file. The commands are in the header of `make_screen_font.py` (packages needed:
-`tools/font/requirements.txt`). Sizes on the screens are multiples of 8 px,
+gives the same file. The commands are in the header of `make_screen_font.py` (packages: `uv sync --locked`,
+from `pyproject.toml`). Sizes on the screens are multiples of 8 px,
 so that the pixels stay sharp.
 
 Additions of the port: the hill name in the top left corner from (5, 5) (top edge of the capitals; a mark above a

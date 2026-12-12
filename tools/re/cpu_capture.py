@@ -46,9 +46,9 @@ import sys
 import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from unicorn import UC_HOOK_CODE
+from unicorn import UC_HOOK_CODE, Uc
 
-from dos_machine import LOAD_SEGMENT
+from dos_machine import LOAD_SEGMENT, CodeHook
 from game_session import BOOT_TICKS, MENU_SETTLE_TICKS, SOUND_SETUP_DONE, GameSession
 from trace_capture import DATA_SEGMENT, FRAME_COUNTER, SNAPSHOT_BYTES, TRACE_POINTS
 from trace_file import write_trace
@@ -205,13 +205,13 @@ def run(args: argparse.Namespace) -> int:
     patches = dict(parse_record_patch(r) for r in args.record)
     rec = Recorder(args.out_dir, args.name, parse_jumps(args.jumps), seeds, patches)
 
-    def snapshot(uc, point: int) -> bytes:
+    def snapshot(uc: Uc, point: int) -> bytes:
         data = bytes(uc.mem_read(ds, SNAPSHOT_BYTES))
         frame = struct.unpack_from("<I", data, FRAME_COUNTER)[0]
         return struct.pack("<IB", frame, point) + data
 
-    def make_hook(point: int):
-        def hook(uc, _address, _size, _user) -> None:
+    def make_hook(point: int) -> CodeHook:
+        def hook(uc: Uc, _address: int, _size: int, _user: object) -> None:
             if point == FRAME_LOGIC:
                 rec.frames += 1
             if point in CUP_POINTS:
@@ -232,7 +232,7 @@ def run(args: argparse.Namespace) -> int:
 
         return hook
 
-    def on_jump_session(_uc, _address, _size, _user) -> None:
+    def on_jump_session(_uc: Uc, _address: int, _size: int, _user: object) -> None:
         rec.flush()
         rec.jump += 1
         rec.ended = False

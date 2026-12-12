@@ -5,7 +5,7 @@ letters from Silkscreen and adds the marks on the same 125-unit pixel grid,
 so text set in Silkscreen falls back to these glyphs for the other letters.
 Silkscreen draws lower and upper case alike, so both share one glyph.
 
-Usage: python make_polish_font.py <silkscreen-latin-400-normal.woff2> <out.woff2>
+Usage: uv run python tools/font/make_polish_font.py <silkscreen-latin-400-normal.woff2> <out.woff2>
 
 The base font comes from @fontsource/silkscreen in node_modules. The script also
 writes the record of the build next to this script (telemark-polish.build.sha256:
@@ -17,12 +17,13 @@ update of Silkscreen or of the font tools asks for the font to be built again.
 import sys
 from pathlib import Path
 
-from build_record import write_record
 from fontTools.fontBuilder import FontBuilder
 from fontTools.pens.recordingPen import DecomposingRecordingPen
 from fontTools.pens.transformPen import TransformPen
 from fontTools.pens.ttGlyphPen import TTGlyphPen
 from fontTools.ttLib import TTFont
+
+from build_record import write_record
 
 FAMILY = "Telemark Polish"
 PX = 125

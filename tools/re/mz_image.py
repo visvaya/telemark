@@ -40,9 +40,6 @@ class MzImage:
     def reloc_linear_set(self) -> set[int]:
         return {self.linear(seg, off) for off, seg in self.relocations}
 
-    def relocated_segments(self) -> set[int]:
-        return {struct.unpack_from("<H", self.image, a)[0] for a in self.reloc_linear_set()}
-
 
 def load_mz(path: str) -> MzImage:
     with open(path, "rb") as f:

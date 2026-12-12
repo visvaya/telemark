@@ -28,7 +28,8 @@ def extended_to_float(b: bytes) -> float:
     exp &= 0x7FFF
     if exp == 0 and mant == 0:
         return 0.0
-    return sign * mant * 2.0 ** (exp - 16383 - 63)
+    value: float = sign * mant * 2.0 ** (exp - 16383 - 63)
+    return value
 
 
 class Disassembler:
@@ -45,7 +46,8 @@ class Disassembler:
         self.func_of: dict[tuple[int, int], tuple[int, int]] = {}
 
     def word(self, a: int) -> int:
-        return struct.unpack_from("<H", self.mz.image, a)[0]
+        word: int = struct.unpack_from("<H", self.mz.image, a)[0]
+        return word
 
     def run(self) -> None:
         roots = [(self.mz.entry_cs, self.mz.entry_ip)]

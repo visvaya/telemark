@@ -1,14 +1,14 @@
 // A test file that no runner picks up never fails: it passes silently forever. Every file named like a test must
 // match one of the runners' own patterns, or it is reported. Keep the patterns in step with the runners:
 // vite.config.ts (test.include), playwright.config.ts (testMatch), the test:scripts command in package.json and
-// the unittest discovery of the tools job in CI.
+// the pytest testpaths in pyproject.toml.
 
 /** Patterns of the files each runner picks up, with the generated files that carry a test's name. */
 const RUN_PATTERNS = [
   /^src\/(?:.+\/)?[^/]+\.test\.ts$/, // Vitest
   /^e2e\/(?:.+\/)?[^/]+\.(?:spec|perf|setup)\.ts$/, // Playwright
   /^scripts\/(?:.+\/)?[^/]+\.test\.mjs$/, // node --test
-  /^tools\/re\/test_[^/]+\.py$/, // python -m unittest discover in tools/re
+  /^tools\/re\/test_[^/]+\.py$/, // pytest, testpaths in pyproject.toml
   /\/__snapshots__\/[^/]+\.snap$/, // Vitest snapshots
   /\.spec\.ts-snapshots\//, // Playwright snapshots
 ];
