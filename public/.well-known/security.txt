@@ -1,0 +1,5 @@
+Contact: https://github.com/visvaya/telemark/security/advisories/new
+Expires: 2027-12-01T00:00:00.000Z
+Policy: https://github.com/visvaya/telemark/blob/master/SECURITY.md
+Preferred-Languages: en, pl
+Canonical: https://telemark.visvaya.workers.dev/.well-known/security.txt
