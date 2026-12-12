@@ -88,6 +88,8 @@ pnpm lint:comment-language  # code comments are English (a Polish word list, scr
 pnpm format         # rewrite the sources in the project's format (oxfmt)
 pnpm check:unused   # unused files, exports and dependencies (knip)
 pnpm check:duplicates  # duplicated code (jscpd); src/sim is exempt, the port repeats where the original does
+pnpm check:characters  # no em dash or emoji in the tracked files
+pnpm gate:canaries  # each check above must fail on one planted violation (clean tree; Python ones need uv)
 pnpm test
 pnpm test:coverage  # the tests with the coverage floor for src/sim, as in CI
 pnpm test:browser:edge  # the built game in Microsoft Edge on desktop and phone profiles (Playwright)
