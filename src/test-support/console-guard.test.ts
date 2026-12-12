@@ -10,3 +10,14 @@ test("a test that expects console output replaces the guard's collector with its
   console.warn("expected");
   expect(spy).toHaveBeenCalledWith("expected");
 });
+
+test("a test that restores the console itself still ends cleanly", () => {
+  vi.restoreAllMocks();
+  expect(vi.isMockFunction(console.error)).toBe(false);
+});
+
+test.fails("a test that prints an unexpected console.error fails", () => {
+  console.error("unexpected");
+  // The test body passes; the guard's afterEach is what fails it.
+  expect(vi.isMockFunction(console.error)).toBe(true);
+});
