@@ -101,7 +101,6 @@ class DosMachine:
     exe_name: str = "DSJ.EXE"
     restore_x87: bool = True
     log: list[str] = field(default_factory=list)
-    trace_ints: bool = False
 
     def __post_init__(self) -> None:
         self.uc: Uc = Uc(UC_ARCH_X86, UC_MODE_16)

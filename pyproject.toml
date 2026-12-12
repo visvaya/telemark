@@ -84,9 +84,6 @@ ignore_names = [
   "BUTTON_WINDOW_START",
   "MOTION_START",
   "MOTION_END",
-  # Unused since they were written; kept here so this change only adds types. Candidates for removal.
-  "trace_ints",
-  "relocated_segments",
 ]
 
 # Only the duplicate-code check of pylint runs; ruff and mypy cover the rest.
