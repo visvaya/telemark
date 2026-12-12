@@ -20,9 +20,26 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from disasm import Disassembler, extended_to_float
 from dsj_symbols import CALL_NAMES, DATA_NAMES
 
-BINARY = {"fadd": "+", "fsub": "-", "fsubr": "-r", "fmul": "*", "fdiv": "/", "fdivr": "/r",
-          "faddp": "+", "fsubp": "-", "fsubrp": "-r", "fmulp": "*", "fdivp": "/", "fdivrp": "/r",
-          "fiadd": "+", "fisub": "-", "fisubr": "-r", "fimul": "*", "fidiv": "/", "fidivr": "/r"}
+BINARY = {
+    "fadd": "+",
+    "fsub": "-",
+    "fsubr": "-r",
+    "fmul": "*",
+    "fdiv": "/",
+    "fdivr": "/r",
+    "faddp": "+",
+    "fsubp": "-",
+    "fsubrp": "-r",
+    "fmulp": "*",
+    "fdivp": "/",
+    "fdivrp": "/r",
+    "fiadd": "+",
+    "fisub": "-",
+    "fisubr": "-r",
+    "fimul": "*",
+    "fidiv": "/",
+    "fidivr": "/r",
+}
 UNARY = {"fchs": "-({})", "fabs": "abs({})", "fsqrt": "sqrt({})", "frndint": "rndint({})"}
 # After fnstsw/sahf, jcc tests ST(0) against the compared operand.
 JCC_RELATION = {"jb": "<", "jae": ">=", "je": "==", "jne": "!=", "jbe": "<=", "ja": ">"}
@@ -51,7 +68,7 @@ class Lifter:
         segname = insn.reg_name(mem.segment) if mem.segment else None
         if segname == "cs" and not base and not index:
             a = self.d.mz.linear(seg, disp)
-            raw = bytes(self.d.mz.image[a:a + size])
+            raw = bytes(self.d.mz.image[a : a + size])
             if size == 4:
                 return fmt_num(struct.unpack("<f", raw)[0])
             if size == 8:
@@ -136,12 +153,24 @@ class Lifter:
         sub, i = (modrm >> 3) & 7, modrm & 7
         a0, ai = self.st(0), self.st(i)
         if esc == 0xD8:
-            res = {0: f"({a0} + {ai})", 1: f"({a0} * {ai})", 4: f"({a0} - {ai})",
-                   5: f"({ai} - {a0})", 6: f"({a0} / {ai})", 7: f"({ai} / {a0})"}[sub]
+            res = {
+                0: f"({a0} + {ai})",
+                1: f"({a0} * {ai})",
+                4: f"({a0} - {ai})",
+                5: f"({ai} - {a0})",
+                6: f"({a0} / {ai})",
+                7: f"({ai} / {a0})",
+            }[sub]
             self.set_st(0, res)
             return True
-        res = {0: f"({ai} + {a0})", 1: f"({ai} * {a0})", 4: f"({a0} - {ai})",
-               5: f"({ai} - {a0})", 6: f"({a0} / {ai})", 7: f"({ai} / {a0})"}[sub]
+        res = {
+            0: f"({ai} + {a0})",
+            1: f"({ai} * {a0})",
+            4: f"({a0} - {ai})",
+            5: f"({ai} - {a0})",
+            6: f"({a0} / {ai})",
+            7: f"({ai} / {a0})",
+        }[sub]
         self.set_st(i, res)
         if esc == 0xDE:
             self.pop()
@@ -228,8 +257,9 @@ class Lifter:
 
     def lift(self, func: tuple[int, int]) -> list[str]:
         seg = func[0]
-        items = sorted((off, insn) for (s, off), insn in self.d.insns.items()
-                       if s == seg and self.d.func_of.get((s, off)) == func)
+        items = sorted(
+            (off, insn) for (s, off), insn in self.d.insns.items() if s == seg and self.d.func_of.get((s, off)) == func
+        )
         self.out = [f"func {seg:04x}:{func[1]:04x}  ; {CALL_NAMES.get(f'{seg:04x}:{func[1]:04x}', '')}"]
         for off, insn in items:
             if (seg, off) in self.d.labels:

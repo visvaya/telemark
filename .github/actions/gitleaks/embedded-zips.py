@@ -29,9 +29,7 @@ def main() -> None:
     count = 0
     for arg in sys.argv[2:]:
         for html in html_files(Path(arg)):
-            for archive in embedded_archives(
-                html.read_text(encoding="utf-8", errors="replace")
-            ):
+            for archive in embedded_archives(html.read_text(encoding="utf-8", errors="replace")):
                 count += 1
                 (out / f"{count}.zip").write_bytes(archive)
     print(f"embedded-zips: {count} archive(s) written to {out}")
