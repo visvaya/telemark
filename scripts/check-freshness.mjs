@@ -8,7 +8,8 @@
 //   - the Node floor: the lowest version in package.json engines.node against the newest security
 //     release of the major line in .nvmrc (security releases are not held by the release age);
 //   - a release line (file + pattern capturing "24", "bookworm" or "1.4.6", check.eol naming the
-//     endoflife.date product) against its end of support, EOL_LEAD_DAYS ahead when a newer line exists.
+//     endoflife.date product) against its end of support, EOL_LEAD_DAYS ahead when a newer line exists, and
+//     against the newer line itself once that has been out for NEWER_LINE_AFTER_DAYS.
 // Usage: node scripts/check-freshness.mjs [path/to/freshness.json]   (GITHUB_TOKEN raises the API limit)
 // Exit codes: 0 all current, 1 outdated item, unreadable pin or invalid list, 2 network or API failure.
 import { readFileSync, realpathSync } from 'node:fs';
@@ -20,6 +21,10 @@ const DEFAULT_LIST = '.github/freshness.json';
 const MECHANISMS = new Set(['dependabot', 'check-latest', 'job', 'manual']);
 // A line is reported this long before its end when a newer supported line exists (freshness.md, "ends soon").
 const EOL_LEAD_DAYS = 365;
+// A supported line is still outdated once a newer one (for an LTS line, a newer LTS line, counted from the day it
+// became LTS) has been out this long: the stack stays current, not only supported (owner, 2026-12-12, after a
+// project sat on Python 3.14 two months into 3.15 without a report). The wait lets libraries publish builds for it.
+const NEWER_LINE_AFTER_DAYS = 90;
 
 /**
  * Stable x.y.z inside a version or tag ("v1.2.3", "rust-v1.2.3"); undefined for pre-releases.
@@ -146,30 +151,45 @@ const findLine = (releases, cycle) => {
 /**
  * Outcome of a release line against endoflife.date (releases newest first): out of support is outdated; within
  * leadDays of its end it is outdated only when a newer supported line exists to move to (for an LTS line, a
- * newer LTS line: a short regular line is no move for a project that chose LTS).
+ * newer LTS line: a short regular line is no move for a project that chose LTS). Before that it is outdated once
+ * such a newer line has been out newerAfterDays (an LTS line counted from the day it became LTS).
  */
-export const eolResult = ({ cycle, releases, nowMs, leadDays }) => {
+export const eolResult = ({ cycle, releases, nowMs, leadDays, newerAfterDays }) => {
   if (typeof cycle !== 'string' || cycle === '')
     return { status: 'unreadable', text: 'line not found: fix file or pattern in the freshness list' };
   const line = findLine(releases, cycle);
   if (line === undefined) return { status: 'unreadable', text: `line ${cycle} is not listed by endoflife.date` };
   // endoflife.date marks some old lines out of support without a date (Node 3, 2026-12-12).
-  if (line.eolFrom === null || line.eolFrom === undefined)
-    return line.isEol === true
-      ? { status: 'outdated', text: `line ${line.name} out of support (no end date given)` }
-      : { status: 'ok', text: `line ${line.name} has no announced end date` };
-  const endsMs = Date.parse(line.eolFrom);
-  const newer = releases
+  if ((line.eolFrom === null || line.eolFrom === undefined) && line.isEol === true)
+    return { status: 'outdated', text: `line ${line.name} out of support (no end date given)` };
+  const lts = line.isLts === true;
+  // Newer supported lines to move to, newest first; for an LTS line only newer LTS lines.
+  const candidates = releases
     .slice(0, releases.indexOf(line))
-    .find(
+    .filter(
       (release) =>
         release.isEol !== true &&
         (release.eolFrom === null || release.eolFrom === undefined || Date.parse(release.eolFrom) > nowMs) &&
-        (line.isLts !== true || release.isLts === true),
+        (!lts || release.isLts === true),
     );
-  const kind = line.isLts === true ? 'LTS line' : 'line';
+  const newer = candidates[0];
+  const kind = lts ? 'LTS line' : 'line';
   const successor = newer === undefined ? `no newer supported ${kind} yet` : `newest supported ${newer.name}`;
-  if (endsMs <= nowMs) return { status: 'outdated', text: `line ${line.name} out of support since ${line.eolFrom}, ${successor}` };
+  if (line.eolFrom !== null && line.eolFrom !== undefined && Date.parse(line.eolFrom) <= nowMs)
+    return { status: 'outdated', text: `line ${line.name} out of support since ${line.eolFrom}, ${successor}` };
+  // The oldest newer line decides: a fresh newest line must not hide one that has long been out.
+  const since = (release) => (lts ? (release.ltsFrom ?? release.releaseDate) : release.releaseDate);
+  const settled = candidates.findLast((release) => {
+    const sinceMs = typeof since(release) === 'string' ? Date.parse(since(release)) : Number.NaN;
+    return nowMs - sinceMs > newerAfterDays * DAY_MS;
+  });
+  if (settled !== undefined)
+    return {
+      status: 'outdated',
+      text: `line ${line.name} still supported, but ${settled.name} is ${lts ? 'LTS' : 'out'} since ${since(settled)}, ${successor}`,
+    };
+  if (line.eolFrom === null || line.eolFrom === undefined) return { status: 'ok', text: `line ${line.name} has no announced end date` };
+  const endsMs = Date.parse(line.eolFrom);
   if (endsMs - nowMs > leadDays * DAY_MS) return { status: 'ok', text: `line ${line.name} supported until ${line.eolFrom}` };
   return {
     status: newer === undefined ? 'ok' : 'outdated',
@@ -234,7 +254,13 @@ export const checkItems = async ({ list, readText, fetchJson, nowMs }) => {
       if (typeof check.eol === 'string') {
         const cycle = new RegExp(check.pattern, 'm').exec(readText(check.file))?.[1];
         const doc = await fetchJson(`https://endoflife.date/api/v1/products/${check.eol}`);
-        const result = eolResult({ cycle, releases: doc.result?.releases ?? [], nowMs, leadDays: EOL_LEAD_DAYS });
+        const result = eolResult({
+          cycle,
+          releases: doc.result?.releases ?? [],
+          nowMs,
+          leadDays: EOL_LEAD_DAYS,
+          newerAfterDays: NEWER_LINE_AFTER_DAYS,
+        });
         const text = result.status === 'outdated' ? `${result.text}: ${item.howToBump}` : result.text;
         return { name: item.name, ...result, text };
       }
