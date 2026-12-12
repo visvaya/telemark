@@ -9,7 +9,10 @@ export interface JumpProbe {
   toEdgeM: number;
   /** The lean of the body in flight, which the mouse and a finger dragged on the left zone change. */
   bodyAngleRad: number;
-  /** Whether the jumper is in flight, where a finger on the left zone leans (`leftTouchLeansOnly`). */
+  /**
+   * Whether the jumper is in flight until the landing is prepared, where a finger on the left zone only leans
+   * (`leftTouchLeansOnly`); false again in the preparation, though the jumper is still in the air.
+   */
   inFlight: boolean;
 }
 
