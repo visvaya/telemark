@@ -51,6 +51,18 @@ export function SettingsScreen({ settings, onSettings, onBack, focusOnEntry }: P
           onToggleTilt={toggleTilt}
         />
         <RecordGhostToggle recordGhost={settings.recordGhost} onSettings={onSettings} />
+        <button
+          type="button"
+          className="pixel-button"
+          aria-pressed={settings.countVisits}
+          aria-describedby="count-visits-note"
+          onClick={() => onSettings({ countVisits: !settings.countVisits })}
+        >
+          {settings.countVisits ? UI_TEXT.settings.countVisitsOn : UI_TEXT.settings.countVisitsOff}
+        </button>
+        <p className="note" id="count-visits-note">
+          {UI_TEXT.settings.countVisitsNote}
+        </p>
         {tiltRefused && (
           <p className="note error" role="status">
             {UI_TEXT.settings.tiltRefused}

@@ -1,0 +1,8 @@
+# The default rules of gitleaks, with one exception. CI points every scan here (.github/actions/gitleaks).
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "The site token of the visit counter in src/pwa/visit-counter.ts: Cloudflare Web Analytics puts it in every page that counts visits, so it is public by design and grants nothing."
+regexTarget = "match"
+regexes = ['''a4ffe9422e08431d883abd2b2c99cfd1''']

@@ -11,8 +11,10 @@ test.skip(({ traits }) => traits.project !== PROJECT, `the answers of the server
 // the script itself; here it stands as a placeholder.
 const INLINE_SCRIPT_HASH = "'sha256-<inline script>'";
 const CONTENT_SECURITY_POLICY =
-  `default-src 'self'; script-src 'self' ${INLINE_SCRIPT_HASH}; style-src 'self'; img-src 'self' data:; font-src data:; ` +
-  "connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; " +
+  `default-src 'self'; script-src 'self' ${INLINE_SCRIPT_HASH} ` +
+  "https://static.cloudflareinsights.com/beacon.min.js; " +
+  "style-src 'self'; img-src 'self' data:; font-src data:; " +
+  "connect-src 'self' https://cloudflareinsights.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; " +
   "form-action 'none'; frame-ancestors 'none'";
 
 function runDeploymentCheck(address: string): Promise<{ code: number; output: string }> {
@@ -40,7 +42,7 @@ test("the server of the tests passes the check made of a deployment", async ({ b
 test("the page is served under the policy the game is written for", async ({ request }) => {
   const page = await request.get("/");
   expect(page.status()).toBe(200);
-  expect(page.headers()["content-security-policy"]?.replace(/'sha256-[^']+'/, INLINE_SCRIPT_HASH)).toBe(
+  expect(page.headers()["content-security-policy"]?.replaceAll(/'sha256-[^']+'/g, INLINE_SCRIPT_HASH)).toBe(
     CONTENT_SECURITY_POLICY,
   );
   expect(page.headers()["permissions-policy"]).toBe(
@@ -70,6 +72,21 @@ test("the page allows zooming and reaches under the cut-outs of the screen", asy
   expect(viewport).not.toMatch(/user-scalable|maximum-scale/);
   await expect(page.locator('link[rel="manifest"]')).toHaveAttribute("href", "/manifest.webmanifest");
   await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute("content", "#000000");
+});
+
+test("a copy of the game away from the published address never asks Cloudflare for anything", async ({ page }) => {
+  const toCloudflare: string[] = [];
+  page.on("request", (request) => {
+    const { hostname } = new URL(request.url());
+    // The counter's two hosts: static.cloudflareinsights.com for the script, cloudflareinsights.com for reports.
+    if (hostname === "cloudflareinsights.com" || hostname.endsWith(".cloudflareinsights.com")) {
+      toCloudflare.push(request.url());
+    }
+  });
+  await page.goto("/");
+  await page.waitForLoadState("networkidle");
+  expect(toCloudflare).toEqual([]);
+  await expect(page.locator("script[data-cf-beacon]")).toHaveCount(0);
 });
 
 test("Chromium finds nothing that keeps the game from being installed", async ({ page }) => {
