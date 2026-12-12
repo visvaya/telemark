@@ -138,8 +138,9 @@ const FILES = {
 const RESPONSES = {
   'https://nodejs.org/dist/index.json': NODE_INDEX,
   'https://registry.npmjs.org/pnpm': {
-    versions: { '12.14.0': {}, '12.21.0': {}, '13.0.0': {} },
-    time: { '12.14.0': daysAgo(40), '12.21.0': daysAgo(10), '13.0.0': daysAgo(1) },
+    // 12.22.0 is old enough but deprecated, so 12.21.0 stays the version to move to.
+    versions: { '12.14.0': {}, '12.21.0': {}, '12.22.0': { deprecated: 'broken install' }, '13.0.0': {} },
+    time: { '12.14.0': daysAgo(40), '12.21.0': daysAgo(10), '12.22.0': daysAgo(9), '13.0.0': daysAgo(1) },
   },
   'https://api.github.com/repos/gitleaks/gitleaks/releases?per_page=100': [
     { tag_name: 'v8.30.1', published_at: daysAgo(50), draft: false, prerelease: false },

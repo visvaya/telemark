@@ -9,14 +9,15 @@ name: Freshness
 # run by hand. It does not run on pull requests, where an outside release would fail an unrelated change.
 on:
   schedule:
-    # Mondays, off the full hour, after Dependabot's weekly run.
+    # Mondays, off the full hour.
     - cron: "37 6 * * 1"
   workflow_dispatch:
 
 permissions:
   contents: read
 
-# A run started by hand while the weekly one is going replaces it: both read the same state.
+# One run at a time: a newer one, scheduled or by hand, replaces the one in progress. It only reads, so a
+# cancelled run loses nothing; the next run checks again.
 concurrency:
   group: freshness
   cancel-in-progress: true

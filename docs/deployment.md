@@ -251,7 +251,8 @@ The workflow `Freshness` (`.github/workflows/freshness.yml`) runs `scripts/check
 demand: the Node floor in `engines.node` against the newest security release of the `.nvmrc` line, the Node and
 Python release lines against their end of support, `packageManager`, and the tools CI downloads by checksum
 (actionlint, zizmor, gitleaks) against releases at least 7 days old. A failed run names the item and how to raise
-it. `scripts/check-freshness.mjs` and its test are a copy of a shared script kept outside this repository: the
+it. The deploy tool's `package.json` repeats the Node floor and pnpm; a script test
+(`scripts/lib/manifest-pins.test.mjs`) keeps both equal to the root's. `scripts/check-freshness.mjs` and its test are a copy of a shared script kept outside this repository: the
 formatter leaves them as they are, lint and tests still run on them.
 
 ## Locally

@@ -197,7 +197,10 @@ const pypiReleases = async (fetchJson, name) => {
 
 const npmReleases = async (fetchJson, name) => {
   const doc = await fetchJson(`https://registry.npmjs.org/${name.replaceAll('/', '%2F')}`);
-  return Object.keys(doc.versions ?? {}).map((version) => ({ version, publishedAt: doc.time?.[version] }));
+  // A deprecated version is never one to move to (review of a project's copy, 2026-12-12).
+  return Object.entries(doc.versions ?? {})
+    .filter(([, manifest]) => manifest.deprecated === undefined)
+    .map(([version]) => ({ version, publishedAt: doc.time?.[version] }));
 };
 
 const RELEASE_SOURCES = { github: githubReleases, npm: npmReleases, pypi: pypiReleases };
