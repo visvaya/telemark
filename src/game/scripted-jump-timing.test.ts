@@ -19,8 +19,13 @@ const SEEDS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] as const;
  */
 const LATE_FRAMES = 35;
 const FRAME_LIMIT = 6000;
-/** Frames between the two taps of the takeoff on a touch screen, which a test sends one after the other. */
+/** Frames between the two taps of the takeoff on a touch screen, which a test sends together. */
 const TAP_GAP_FRAMES = 3;
+/**
+ * Frames between the two taps when a test sent them one after the other: a round trip of the test runner apart, 4
+ * to 24 frames in WebKit on the runner (traces of the failed runs, 2026-12-11 and 2026-12-12).
+ */
+const TAPS_APART_FRAMES = 15;
 
 /** How late each press comes after the moment the script aims at, in frames. */
 interface Lateness {
@@ -49,6 +54,13 @@ const HANDS = {
     lateFrames: SLOW_MOUSE_LATE_FRAMES,
   },
   touch: { holdFrames: 1, rightAfterLeftFrames: TAP_GAP_FRAMES, telemarkApart: true, lateFrames: LATE_FRAMES },
+  /** How touch took off before: the right zone tapped a round trip of the test runner after the left one. */
+  "touch tapping apart": {
+    holdFrames: 1,
+    rightAfterLeftFrames: TAPS_APART_FRAMES,
+    telemarkApart: true,
+    lateFrames: LATE_FRAMES,
+  },
   /** How the mouse landed before: the left button pressed on its own after the right one. */
   "mouse pressing apart": {
     holdFrames: HOLD_FRAMES,
@@ -124,6 +136,11 @@ describe("presses of the browser tests", () => {
     // to 31 frames later than the script aims at.
     const late = { ...ON_TIME, telemark: 31 };
     expect(SEEDS.filter((seed) => !landsClean(hill, seed, late, "mouse pressing apart")).length).toBeGreaterThan(0);
+  });
+
+  it("let a takeoff tapped one zone after the other fall when the taps come as far apart as in WebKit on the runner", () => {
+    // The right tap comes in flight and prepares the landing at once; the jumper fell at 18 to 22 m in those runs.
+    expect(SEEDS.filter((seed) => landsClean(hill, seed, ON_TIME, "touch tapping apart"))).toEqual([]);
   });
 });
 

@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { SoundEngine } from "../audio/sound-engine";
 import { OWN_HILLS } from "../game/hill-choice";
-import type { PlayerInput } from "../game/player-input";
+import { createPlayerInput, type PlayerInput } from "../game/player-input";
 import type { Scenery } from "../render/jump-view";
-import type { FrameInput } from "../sim/jump-logic";
+import { PHASE, type FrameInput } from "../sim/jump-logic";
 import { makeBot } from "../sim/test-support/synthetic";
 import { DEFAULT_SETTINGS, type HillRecord } from "../storage/save-data";
 import { UI_TEXT } from "../text/ui-text";
@@ -81,9 +81,10 @@ const BOT = { startFrame: 70, takeoffLeadM: 3, landingHeightM: 2, leanPattern: (
 
 /**
  * The runs on the hill with their context. With `bot` the hands follow the jump as a player's do: they take off and
- * land (src/sim/test-support/synthetic.ts); otherwise they keep to `handsAt`.
+ * land (src/sim/test-support/synthetic.ts); with `touch` they are the touch zones of finger steering, pressed by the
+ * test; otherwise they keep to `handsAt`.
  */
-function setUp({ bot = false }: { bot?: boolean } = {}) {
+function setUp({ bot = false, touch = false }: { bot?: boolean; touch?: boolean } = {}) {
   /** Set by `freeze`: the screen renders no more, so the live view stays as it was (React applies later). */
   let stale = false;
   if (!hill) throw new Error("no hill");
@@ -110,7 +111,7 @@ function setUp({ bot = false }: { bot?: boolean } = {}) {
       record: undefined,
       recordSave: "saved",
       settings: { ...DEFAULT_SETTINGS, vibration: true },
-      controls: "mouse",
+      controls: touch ? "touch" : "mouse",
       scenery: { lighting: "day", snowfall: false, fog: false },
       sceneryChosen: false,
       replay: null,
@@ -122,7 +123,11 @@ function setUp({ bot = false }: { bot?: boolean } = {}) {
       contestLeader: false,
     },
     inputRef: {
-      current: bot ? scriptedInput(makeBot(hill.profile, BOT, () => runs.current().now().jump.state)) : scriptedInput(),
+      current: touch
+        ? createPlayerInput()
+        : bot
+          ? scriptedInput(makeBot(hill.profile, BOT, () => runs.current().now().jump.state))
+          : scriptedInput(),
     },
     resetHands: () => context.inputRef.current.reset(),
     soundRef: { current: engine },
@@ -156,6 +161,7 @@ function setUp({ bot = false }: { bot?: boolean } = {}) {
   };
   return {
     runs,
+    input: () => context.inputRef.current,
     finished,
     heard,
     played,
@@ -399,5 +405,39 @@ describe("training and its replay", () => {
     t.runs.controls.watchReplay();
     expect(t.runs.replaying()).toBe(false);
     expect(t.replay()).toBeNull();
+  });
+});
+
+/** Metres before the edge of the takeoff at which the touch takeoff is tapped. */
+const TAKEOFF_LEAD_M = 4;
+
+describe("the touch zones", () => {
+  it("lean, and do not land, when a finger comes down on the left zone just as the flight begins", () => {
+    if (!hill) throw new Error("no hill");
+    const edgeXM = hill.profile.takeoffXM;
+    const t = setUp({ touch: true });
+    const input = t.input();
+    const run = t.runs.current();
+    const logic = () => run.now().jump.state.logic;
+    const stepUntil = (reached: () => boolean) => {
+      for (let f = 0; f < MAX_FRAMES && !reached(); f++) run.step(1);
+      if (!reached()) throw new Error(`the jump did not get there; phase ${logic().phase}`);
+    };
+    const tap = (side: "left" | "right") => {
+      input.setButton("touch", side, true);
+      input.setButton("touch", side, false);
+    };
+    input.setButton("touch", "left", true);
+    stepUntil(() => logic().phase === PHASE.inrun);
+    input.setButton("touch", "left", false);
+    stepUntil(() => logic().phase === PHASE.crouch && run.now().jump.state.jumper.xM > edgeXM - TAKEOFF_LEAD_M);
+    tap("left");
+    tap("right");
+    stepUntil(() => logic().phase >= PHASE.flightHold);
+    // The step that took the jumper into the air ended in flight: the left zone only leans from here on.
+    expect(logic().phase).toBe(PHASE.flight);
+    input.setButton("touch", "left", true);
+    run.step(3);
+    expect(logic().phase).toBe(PHASE.flight);
   });
 });

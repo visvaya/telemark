@@ -72,18 +72,21 @@ const tellsTheEnd = (said: string | null): boolean => said === null || (said !==
 
 /**
  * Waits for the state of the jump (src/ui/jump-probe.ts) to reach `target`: the jumper `target` metres or less
- * before the edge of the takeoff, or the simulation at frame `target`. Returns the frame it was reached in, or
- * null once the page says the jump has ended: a press after that goes on to what comes next, so a jump that
- * ended early gets no more.
+ * before the edge of the takeoff, the simulation at frame `target`, or the jumper in flight. Returns the frame it
+ * was reached in, or null once the page says the jump has ended: a press after that goes on to what comes next, so
+ * a jump that ended early gets no more.
  */
-async function probeUntil(page: Page, aim: "edge" | "frame", target: number): Promise<number | null> {
+async function probeUntil(page: Page, aim: "edge" | "frame" | "flight", target = 0): Promise<number | null> {
   const handle = await page.waitForFunction(
     ([kind, value, started]) => {
       const said = document.querySelector("p[aria-live]")?.textContent ?? null;
       if (said === null || (said !== "" && said !== started)) return { frame: null };
       const probe = window.telemarkJumpProbe;
       if (probe === undefined) return false;
-      const reached = kind === "edge" ? probe.toEdgeM <= value : probe.frame >= value;
+      const reached =
+        (kind === "edge" && probe.toEdgeM <= value) ||
+        (kind === "frame" && probe.frame >= value) ||
+        (kind === "flight" && probe.inFlight);
       return reached ? { frame: probe.frame } : false;
     },
     [aim, target, STARTED] as const,
@@ -98,6 +101,13 @@ export const nearTheEdge = (page: Page): Promise<number | null> => probeUntil(pa
 
 /** The frame in which the test saw the simulation at `frame` or past it, or null once the jump has ended. */
 export const whenReached = (page: Page, frame: number): Promise<number | null> => probeUntil(page, "frame", frame);
+
+/**
+ * The frame in which the test saw the jumper in flight, where a finger on the left zone leans, or null once the jump
+ * has ended. A count of frames from the takeoff is no measure of it: how long the takeoff lasts depends on when its
+ * taps arrived.
+ */
+export const inFlight = (page: Page): Promise<number | null> => probeUntil(page, "flight");
 
 /** The frame the simulation is in now. */
 export const frameNow = (page: Page): Promise<number> => page.evaluate(() => window.telemarkJumpProbe?.frame ?? -1);
@@ -190,6 +200,15 @@ async function driveWithMouse(page: Page, options: JumpOptions): Promise<void> {
   await pressThroughJump(page, { takeoff: () => mouseChord(page), landing: () => mouseChord(page) });
 }
 
+/**
+ * The takeoff on the touch zones: both taps sent together, as two thumbs come down. One after the other they were
+ * a round trip of the test runner apart, in WebKit on the runner 4 to 24 frames: a right tap that came in flight
+ * prepared the landing at once, and the jumper fell at 18 to 22 m (src/game/scripted-jump-timing.test.ts).
+ */
+export async function takeOffWithTouch(page: Page, left: Point, right: Point): Promise<void> {
+  await Promise.all([page.touchscreen.tap(left.x, left.y), page.touchscreen.tap(right.x, right.y)]);
+}
+
 /** Taps the left zone until the jumper leaves the gate. */
 export async function startWithTouch(page: Page, left: Point): Promise<void> {
   for (let attempt = 0; attempt < START_TAP_LIMIT; attempt++) {
@@ -212,10 +231,7 @@ async function driveWithTouch(page: Page, options: JumpOptions): Promise<void> {
   const right = await centerOf(button(page, TEXT.rightPad));
   const tap = (at: Point) => page.touchscreen.tap(at.x, at.y);
   await pressThroughJump(page, {
-    takeoff: async () => {
-      await tap(left);
-      await tap(right);
-    },
+    takeoff: () => takeOffWithTouch(page, left, right),
     landing: () => tap(right),
     telemark: () => tap(left),
   });
