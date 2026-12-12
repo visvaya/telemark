@@ -178,6 +178,9 @@ jobs:
             dist/
             dist.sha256
           if-no-files-found: error
+          # The package has a dotted directory (.well-known/security.txt), which the action leaves out by default.
+          # What is uploaded is the published site, scanned for secrets in the step above.
+          include-hidden-files: true
           # A job that is run again replaces the package of its earlier attempt.
           overwrite: true
           retention-days: ${{ github.event_name == 'pull_request' && 3 || 90 }}
