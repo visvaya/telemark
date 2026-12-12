@@ -8,7 +8,7 @@
     "preinstall": "node ../scripts/check-node.mjs"
   },
   "devDependencies": {
-    "wrangler": "4.169.1"
+    "wrangler": "4.171.0"
   },
   "packageManager": "pnpm@12.27.0",
   "engines": {
