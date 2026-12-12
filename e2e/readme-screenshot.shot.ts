@@ -1,6 +1,6 @@
 import type { Settings } from "../src/storage/save-data";
 import { jumpCanvas, openJumpFromStart, SAVE_KEY } from "./support/app";
-import { test } from "./support/fixtures";
+import { expect, test } from "./support/fixtures";
 import { nearTheEdge, startWithMouse, whenReached } from "./support/jump";
 import { JUMP_TIMING } from "./support/jump-timing";
 
@@ -27,10 +27,12 @@ test("the README picture: a jump in flight", async ({ page, context, traits }) =
   await openJumpFromStart(page, traits);
   await startWithMouse(page);
   const takeoff = await nearTheEdge(page);
-  if (takeoff === null) throw new Error("The jump ended before the takeoff");
+  expect(takeoff, "the jump ended before the takeoff").not.toBeNull();
   await Promise.all([page.mouse.down({ button: "left" }), page.mouse.down({ button: "right" })]);
+  // oxlint-disable-next-line playwright/no-wait-for-timeout -- the chord is held for the game's frame clock
   await page.waitForTimeout(JUMP_TIMING.PRESS_HOLD_MS);
   await Promise.all([page.mouse.up({ button: "right" }), page.mouse.up({ button: "left" })]);
-  if ((await whenReached(page, takeoff + FLIGHT_FRAMES)) === null) throw new Error("The jump ended in the air");
-  await jumpCanvas(page).screenshot({ path: SCREENSHOT_PATH, animations: "allow" });
+  expect(await whenReached(page, (takeoff ?? 0) + FLIGHT_FRAMES), "the jump ended in the air").not.toBeNull();
+  const picture = await jumpCanvas(page).screenshot({ path: SCREENSHOT_PATH, animations: "allow" });
+  expect(picture.length, "the picture has content").toBeGreaterThan(0);
 });

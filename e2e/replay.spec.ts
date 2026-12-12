@@ -10,12 +10,35 @@ import {
   storedSave,
 } from "./support/app";
 import { expect, test } from "./support/fixtures";
+import { boxOf } from "./support/geometry";
 import { playCleanJump } from "./support/jump";
 
 /** A replay at full tempo reaches the touchdown a few seconds after it starts; a slow machine gets more. */
 const TOUCHDOWN_TIMEOUT_MS = 30_000;
 /** Long enough for an unpaused replay to have moved past its start. */
 const PAUSE_HOLD_MS = 2500;
+
+test("in portrait the picture of a replay keeps its size and is centred, the empty zones gone", async ({
+  page,
+  traits,
+  viewport,
+}) => {
+  test.skip(!traits.touch || traits.landscape, "the zones are beside the picture unless the phone is upright");
+  const screen = viewport ?? { width: 0, height: 0 };
+  await openJumpFromStart(page, traits);
+  await playCleanJump(page, traits);
+  const before = await boxOf(jumpCanvas(page));
+  await openJumpControls(page, traits);
+  await press(button(page, TEXT.watchReplay), traits);
+  await expect(announcement(page)).toHaveText(/^Powtórka skoku\./);
+  await expect
+    .poll(async () => {
+      const box = await boxOf(jumpCanvas(page));
+      return Math.abs(box.y + box.height / 2 - screen.height / 2);
+    })
+    .toBeLessThan(screen.height * 0.08);
+  expect((await boxOf(jumpCanvas(page))).width).toBeCloseTo(before.width, 0);
+});
 
 test("the last jump plays again to the same landing, pauses on a press of the picture and leaves for a new jump", async ({
   page,
@@ -31,24 +54,13 @@ test("the last jump plays again to the same landing, pauses on a press of the pi
   const landed = await playCleanJump(page, traits);
   const saved = await storedSave(page);
 
-  const before = await jumpCanvas(page).boundingBox();
   await openJumpControls(page, traits);
   await press(button(page, TEXT.watchReplay), traits);
   await expect(announcement(page)).toHaveText(/^Powtórka skoku\./);
-  // In portrait the empty zones leave the layout and the picture, as large as before, is centred.
-  const viewport = page.viewportSize();
-  if (traits.touch && viewport && viewport.height > viewport.width && before) {
-    await expect
-      .poll(async () => {
-        const box = await jumpCanvas(page).boundingBox();
-        return box ? Math.abs(box.y + box.height / 2 - viewport.height / 2) : Infinity;
-      })
-      .toBeLessThan(viewport.height * 0.08);
-    expect((await jumpCanvas(page).boundingBox())?.width).toBeCloseTo(before.width, 0);
-  }
 
   // Paused at once: the replay stays before the gate as long as it is held.
   await press(jumpCanvas(page), traits);
+  // oxlint-disable-next-line playwright/no-wait-for-timeout -- the point is that the replay has not moved in this time
   await page.waitForTimeout(PAUSE_HOLD_MS);
   await expect(announcement(page)).toHaveText(/^Powtórka skoku\./);
   // The slider under the picture goes to a moment of the replay, and back to its start.

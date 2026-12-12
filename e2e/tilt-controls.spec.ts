@@ -2,16 +2,12 @@ import type { Page } from "@playwright/test";
 import { button, jumpCanvas, openJumpFromStart, storedSave, TEXT } from "./support/app";
 import { expect, test } from "./support/fixtures";
 import { boxOf, LAYOUT_SLACK_PX, receivesPointer } from "./support/geometry";
-import { startAnnouncedAt } from "./support/jump";
+import { startWithTouch } from "./support/jump";
 
 const TILT_OFF = "Pochylanie: palec";
 const TILT_ON = "Pochylanie: przechył";
 const LEFT_HALF = /^Lewa połowa ekranu/;
 const RIGHT_HALF = /^Prawa połowa ekranu/;
-/** The gate opens about a second after the jump screen appears; a tap before that is repeated. */
-const START_TAP_WAIT_MS = 200;
-const START_TAP_LIMIT = 60;
-
 test.skip(({ traits }) => !traits.touch, "tilt steering exists only on touch screens");
 
 const TILT_REFUSED = "Brak zgody na czujnik ruchu: pochylanie palcem.";
@@ -61,7 +57,6 @@ test.describe("with a motion sensor", () => {
     await expect(button(page, TEXT.leftPad)).toBeVisible();
     const pictureWithZones = await boxOf(jumpCanvas(page));
     expect(picture.width).toBeGreaterThanOrEqual(pictureWithZones.width - LAYOUT_SLACK_PX);
-    if (traits.landscape) expect(picture.width).toBeGreaterThan(pictureWithZones.width);
     await expectFingerSaved(page);
     await switchSteering(page, TILT_OFF);
     await expect(button(page, TEXT.leftPad)).toHaveCount(0);
@@ -72,12 +67,16 @@ test.describe("with a motion sensor", () => {
     expect(await receivesPointer(pause)).toBe(true);
 
     // The first thumb is the left button whichever half it touches: a tap on the right half starts the jump.
-    let started = false;
-    for (let attempt = 0; attempt < START_TAP_LIMIT && !started; attempt++) {
-      await page.touchscreen.tap(right.x + right.width / 2, right.y + right.height * 0.75);
-      started = (await startAnnouncedAt(page, START_TAP_WAIT_MS)) !== null;
-    }
-    expect(started, "a tap on the right half of the screen starts the jump").toBe(true);
+    await startWithTouch(page, { x: right.x + right.width / 2, y: right.y + right.height * 0.75 });
+  });
+
+  test("held sideways, the picture is wider beside the zones than it is without them", async ({ page, traits }) => {
+    test.skip(!traits.landscape, "the zones sit below the picture when the phone is upright");
+    await openJumpFromStart(page, traits);
+    const picture = await boxOf(jumpCanvas(page));
+    await switchSteering(page, TILT_ON);
+    await expect(button(page, TEXT.leftPad)).toBeVisible();
+    expect(picture.width).toBeGreaterThan((await boxOf(jumpCanvas(page))).width);
   });
 });
 

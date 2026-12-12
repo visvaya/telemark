@@ -1,5 +1,5 @@
 import { button, openJumpControls, openJumpFromStart, press, storedSave, TEXT } from "./support/app";
-import { expect, test } from "./support/fixtures";
+import { expect, test, type DeviceTraits } from "./support/fixtures";
 
 /** One desktop and one phone project: the save is the same code everywhere, the controls differ by pointer. */
 const PROJECTS = ["desktop-chromium", "android-portrait"];
@@ -7,6 +7,10 @@ const PROJECTS = ["desktop-chromium", "android-portrait"];
 const SCENERY_AFTER_ONE_STEP = "Pora dnia: dzień";
 /** The weather button: the first step from the default ("zmienna") is no snowfall and no fog. */
 const WEATHER_AFTER_ONE_STEP = "Pogoda: bez opadów";
+
+/** The sensitivity after one step up, which the way of steering the device has takes. */
+const levelsAfterOneStep = (traits: DeviceTraits) =>
+  traits.desktop ? { mouse: 6, drag: 5, tilt: 5 } : { mouse: 5, drag: 6, tilt: 5 };
 
 test.skip(({ traits }) => !PROJECTS.includes(traits.project), `settings are checked on ${PROJECTS.join(" and ")}`);
 
@@ -38,11 +42,12 @@ test("sound, time of day, weather and sensitivity chosen on the jump screen surv
   await expect(sensitivity).toContainText("Czułość: 5");
   await press(button(page, "Większa czułość"), traits);
   await expect(sensitivity).toContainText("Czułość: 6");
-  const levels = traits.desktop ? { mouse: 6, drag: 5, tilt: 5 } : { mouse: 5, drag: 6, tilt: 5 };
 
   await expect
     .poll(() => storedSave(page))
-    .toMatchObject({ settings: { sound: false, scenery: "day", weather: "clear", sensitivity: levels } });
+    .toMatchObject({
+      settings: { sound: false, scenery: "day", weather: "clear", sensitivity: levelsAfterOneStep(traits) },
+    });
 
   await openJumpFromStart(page, traits);
   await openJumpControls(page, traits);

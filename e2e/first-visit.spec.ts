@@ -51,11 +51,17 @@ const FIRST_VISIT_BUDGET = {
 const FIRST_SCREEN_REQUESTS = { chromium: 4, firefox: 5, webkit: 4 } as const;
 
 /**
- * The engines in which the worker gets whole files again for what the page already has. Seen in the WebKit of
- * the browser tests; whether Safari does the same on a phone has not been measured. There the second copy is
- * allowed, and nothing beyond it.
+ * What the worker may get as whole files again for what the page already has, in bytes: nothing, except in the
+ * WebKit of the browser tests (whether Safari does the same on a phone has not been measured). There the second
+ * copy is allowed, and nothing beyond it.
  */
-const FETCHES_AGAIN_FOR_THE_WORKER: ReadonlySet<string> = new Set(["webkit"]);
+const BYTES_SENT_AGAIN_LIMIT = { chromium: 0, firefox: 0, webkit: FIRST_VISIT_BUDGET.FIRST_SCREEN_BYTES } as const;
+/** Bytes until the game is stored: the second copy of the page's files counts in the engine that gets one. */
+const READY_BYTES_LIMIT = {
+  chromium: FIRST_VISIT_BUDGET.READY_BYTES,
+  firefox: FIRST_VISIT_BUDGET.READY_BYTES,
+  webkit: FIRST_VISIT_BUDGET.READY_BYTES + FIRST_VISIT_BUDGET.FIRST_SCREEN_BYTES,
+} as const;
 
 const HTTP_OK = 200;
 
@@ -92,6 +98,24 @@ function repeatedDownloads(requests: readonly ServedRequest[]): RepeatedDownload
   });
 }
 
+/** How long the server has to see no new request for the page to count as having asked for all it needs. */
+const QUIET_MS = 500;
+
+/** Waits until the server has seen no request for `QUIET_MS`: what a page asks for after its screen is up is in. */
+async function untilQuiet(server: StaticServer): Promise<void> {
+  let seen = -1;
+  await expect
+    .poll(
+      () => {
+        const quiet = server.requests.length === seen;
+        seen = server.requests.length;
+        return quiet;
+      },
+      { intervals: [QUIET_MS] },
+    )
+    .toBe(true);
+}
+
 /**
  * What the page itself asks for until its first screen stands and the network is quiet. The game registers its
  * worker as soon as that screen is up, and the worker's requests would arrive among the page's own; so this is
@@ -102,7 +126,7 @@ async function firstScreenRequests(browser: Browser, server: StaticServer): Prom
   try {
     const page = await context.newPage();
     await openGame(page, server.origin);
-    await page.waitForLoadState("networkidle");
+    await untilQuiet(server);
     return [...server.requests];
   } finally {
     await context.close();
@@ -123,7 +147,7 @@ test("a first visit fetches each file once and stays within the budget of reques
     await openGame(page, server.origin);
     await requireServiceWorkers(page);
     await expect(page.getByText(OFFLINE_NOTE.ready)).toBeVisible();
-    await page.waitForLoadState("networkidle");
+    await untilQuiet(server);
     const ready = stageOf(server.requests.slice(before));
     const repeated = repeatedDownloads(ready.requests);
     const repeatedBytes = repeated.reduce((sum, download) => sum + download.repeatedBytes, 0);
@@ -144,15 +168,10 @@ test("a first visit fetches each file once and stays within the budget of reques
       FIRST_VISIT_BUDGET.FIRST_SCREEN_BYTES,
     );
     expect(ready.count, "requests until the game is stored").toBeLessThanOrEqual(FIRST_VISIT_BUDGET.READY_REQUESTS);
-    if (FETCHES_AGAIN_FOR_THE_WORKER.has(browserName)) {
-      expect(repeatedBytes, "bytes sent a second time").toBeLessThanOrEqual(FIRST_VISIT_BUDGET.FIRST_SCREEN_BYTES);
-      expect(ready.bodyBytes, "bytes until the game is stored").toBeLessThanOrEqual(
-        FIRST_VISIT_BUDGET.READY_BYTES + FIRST_VISIT_BUDGET.FIRST_SCREEN_BYTES,
-      );
-    } else {
-      expect(repeated, "files whose whole body was sent more than once").toEqual([]);
-      expect(ready.bodyBytes, "bytes until the game is stored").toBeLessThanOrEqual(FIRST_VISIT_BUDGET.READY_BYTES);
-    }
+    expect(repeatedBytes, `bytes sent a second time, by file: ${JSON.stringify(repeated)}`).toBeLessThanOrEqual(
+      BYTES_SENT_AGAIN_LIMIT[browserName],
+    );
+    expect(ready.bodyBytes, "bytes until the game is stored").toBeLessThanOrEqual(READY_BYTES_LIMIT[browserName]);
   } finally {
     await server.close();
   }

@@ -1,6 +1,7 @@
 import { execFile } from "node:child_process";
 import { join } from "node:path";
 import { DIST_DIR, PROJECT_ROOT } from "./releases/paths";
+import { openMenu } from "./support/app";
 import { expect, test } from "./support/fixtures";
 
 // What the server answers does not depend on the browser, so one project checks it.
@@ -83,8 +84,7 @@ test("a copy of the game away from the published address never asks Cloudflare f
       toCloudflare.push(request.url());
     }
   });
-  await page.goto("/");
-  await page.waitForLoadState("networkidle");
+  await openMenu(page);
   expect(toCloudflare).toEqual([]);
   await expect(page.locator("script[data-cf-beacon]")).toHaveCount(0);
 });

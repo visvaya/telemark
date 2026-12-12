@@ -59,7 +59,7 @@ test("a screen opens at its top, whatever the scroll position of the one before"
   traits,
   viewport,
 }) => {
-  if (viewport) await page.setViewportSize({ width: viewport.width, height: SHORT_WINDOW_HEIGHT_PX });
+  await page.setViewportSize({ width: (viewport ?? { width: 0 }).width, height: SHORT_WINDOW_HEIGHT_PX });
   const scrolledBy = (): Promise<number> => page.evaluate(() => window.scrollY);
   const scrollToEnd = (): Promise<void> =>
     page.evaluate(() => {
