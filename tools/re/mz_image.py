@@ -41,21 +41,19 @@ class MzImage:
         return {self.linear(seg, off) for off, seg in self.relocations}
 
     def relocated_segments(self) -> set[int]:
-        return {
-            struct.unpack_from("<H", self.image, a)[0]
-            for a in self.reloc_linear_set()
-        }
+        return {struct.unpack_from("<H", self.image, a)[0] for a in self.reloc_linear_set()}
 
 
 def load_mz(path: str) -> MzImage:
     with open(path, "rb") as f:
         raw = f.read()
-    (magic, last_page, pages, n_reloc, hdr_par, _min, _max, ss, sp, _csum,
-     ip, cs, reloc_ofs, _ovl) = struct.unpack_from("<14H", raw, 0)
+    (magic, last_page, pages, n_reloc, hdr_par, _min, _max, ss, sp, _csum, ip, cs, reloc_ofs, _ovl) = (
+        struct.unpack_from("<14H", raw, 0)
+    )
     if magic != 0x5A4D:
         raise ValueError("not an MZ executable")
     size = (pages - 1) * PAGE_BYTES + (last_page or PAGE_BYTES)
-    image = bytearray(raw[hdr_par * PARAGRAPH_BYTES:size])
+    image = bytearray(raw[hdr_par * PARAGRAPH_BYTES : size])
     relocs = [struct.unpack_from("<HH", raw, reloc_ofs + 4 * i) for i in range(n_reloc)]
     return MzImage(hdr_par, cs, ip, ss, sp, image, relocs)
 

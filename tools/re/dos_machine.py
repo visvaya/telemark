@@ -239,7 +239,9 @@ class DosMachine:
             return
         handler = getattr(self, f"int_{intno:02x}", None)
         if handler is None:
-            self.log.append(f"unhandled int {intno:02x} ax={self.reg(UC_X86_REG_AX):04x} at {self.reg(UC_X86_REG_CS):04x}:{ip:04x}")
+            self.log.append(
+                f"unhandled int {intno:02x} ax={self.reg(UC_X86_REG_AX):04x} at {self.reg(UC_X86_REG_CS):04x}:{ip:04x}"
+            )
             return
         handler()
 
@@ -260,11 +262,11 @@ class DosMachine:
         elif ah == 0x10 and al == 0x12:
             start, count = self.reg(UC_X86_REG_BX), self.reg(UC_X86_REG_CX)
             data = self.uc.mem_read(self.reg(UC_X86_REG_ES) * 16 + self.reg(UC_X86_REG_DX), count * 3)
-            self.palette[start * 3:(start + count) * 3] = data
+            self.palette[start * 3 : (start + count) * 3] = data
         elif ah == 0x10 and al == 0x10:
             i = self.reg(UC_X86_REG_BX)
             dh, ch, cl = self.reg(UC_X86_REG_DX) >> 8, self.reg(UC_X86_REG_CX) >> 8, self.reg(UC_X86_REG_CX) & 0xFF
-            self.palette[i * 3:i * 3 + 3] = bytes((dh, ch, cl))
+            self.palette[i * 3 : i * 3 + 3] = bytes((dh, ch, cl))
         elif ah == 0x1A:
             self.set(UC_X86_REG_AX, 0x001A)
             self.set(UC_X86_REG_BX, 0x0008)
@@ -334,8 +336,12 @@ class DosMachine:
     def int_21(self) -> None:
         ax = self.reg(UC_X86_REG_AX)
         ah, al = ax >> 8, ax & 0xFF
-        ds, dx, bx, cx = (self.reg(UC_X86_REG_DS), self.reg(UC_X86_REG_DX),
-                          self.reg(UC_X86_REG_BX), self.reg(UC_X86_REG_CX))
+        ds, dx, bx, cx = (
+            self.reg(UC_X86_REG_DS),
+            self.reg(UC_X86_REG_DX),
+            self.reg(UC_X86_REG_BX),
+            self.reg(UC_X86_REG_CX),
+        )
         self.set_carry(False)
         if ah == 0x25:
             self.write_word(al * 4, dx)
@@ -451,9 +457,13 @@ class DosMachine:
                 self.fail(2)
         elif ah == 0x4E:
             pattern = self.asciiz(ds, dx).replace("\\", "/").split("/")[-1].split(":")[-1].upper()
-            names = sorted(e.upper() for e in os.listdir(self.game_dir)
-                           if os.path.isfile(os.path.join(self.game_dir, e)) and len(e) <= 12
-                           and fnmatch.fnmatchcase(e.upper(), pattern.replace("*.*", "*")))
+            names = sorted(
+                e.upper()
+                for e in os.listdir(self.game_dir)
+                if os.path.isfile(os.path.join(self.game_dir, e))
+                and len(e) <= 12
+                and fnmatch.fnmatchcase(e.upper(), pattern.replace("*.*", "*"))
+            )
             self.searches[self.dta] = deque(names)
             self.find_next()
         elif ah == 0x4F:
@@ -582,6 +592,7 @@ class DosMachine:
 
     def screenshot(self, path: str, width: int = 320, height: int = 200) -> None:
         import zlib
+
         pixels = self.uc.mem_read(VGA_LINEAR, width * height)
         pal = [(min(255, c * 255 // 63)) for c in self.palette]
         rows = bytearray()
@@ -589,7 +600,7 @@ class DosMachine:
             rows.append(0)
             for x in range(width):
                 i = pixels[y * width + x] * 3
-                rows += bytes(pal[i:i + 3])
+                rows += bytes(pal[i : i + 3])
 
         def chunk(t: bytes, d: bytes) -> bytes:
             c = struct.pack(">I", len(d)) + t + d

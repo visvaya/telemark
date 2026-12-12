@@ -72,7 +72,7 @@ class Disassembler:
                 lin = self.mz.linear(seg, off)
                 if lin >= len(self.mz.image):
                     break
-                code = bytes(self.mz.image[lin:lin + 16])
+                code = bytes(self.mz.image[lin : lin + 16])
                 insn = next(self.md.disasm(code, off), None)
                 if insn is None:
                     break
@@ -92,7 +92,12 @@ class Disassembler:
                     if t not in self.functions:
                         self.functions.add(t)
                         new_funcs.append(t)
-                elif m.startswith("j") and insn.operands and insn.operands[0].type == capstone.x86.X86_OP_IMM and m != "ljmp":
+                elif (
+                    m.startswith("j")
+                    and insn.operands
+                    and insn.operands[0].type == capstone.x86.X86_OP_IMM
+                    and m != "ljmp"
+                ):
                     t = insn.operands[0].imm & 0xFFFF
                     self.labels.add((seg, t))
                     if m == "jmp":
@@ -117,11 +122,11 @@ class Disassembler:
                     kind = insn.op_str.split(" ptr")[0].split()[-1]
                     if kind in FLOAT_FORMATS:
                         fmt, n = FLOAT_FORMATS[kind]
-                        b = bytes(self.mz.image[a:a + n])
+                        b = bytes(self.mz.image[a : a + n])
                         val = extended_to_float(b) if fmt is None else struct.unpack(fmt, b)[0]
                         notes.append(f"const {val!r}")
                     elif kind == "word":
-                        notes.append(f"const int16 {struct.unpack('<h', self.mz.image[a:a+2])[0]}")
+                        notes.append(f"const int16 {struct.unpack('<h', self.mz.image[a : a + 2])[0]}")
                     elif kind in ("dword",):
                         pass
         return ("    ; " + "; ".join(notes)) if notes else ""
@@ -138,15 +143,20 @@ class Disassembler:
                 for off, insn in items:
                     if (seg, off) in self.functions:
                         callers = sorted({c for c, t in self.xrefs if t == (seg, off)})
-                        f.write(f"\n; ===== func {seg:04x}:{off:04x}  callers: "
-                                + " ".join(f"{c[0]:04x}:{c[1]:04x}" for c in callers[:12])
-                                + (" ..." if len(callers) > 12 else "") + "\n")
+                        f.write(
+                            f"\n; ===== func {seg:04x}:{off:04x}  callers: "
+                            + " ".join(f"{c[0]:04x}:{c[1]:04x}" for c in callers[:12])
+                            + (" ..." if len(callers) > 12 else "")
+                            + "\n"
+                        )
                     elif prev_end is not None and off != prev_end:
                         f.write("    ; ---- gap ----\n")
                     if (seg, off) in self.labels:
                         f.write(f"  L_{off:04x}:\n")
-                    f.write(f"  {seg:04x}:{off:04x}  {insn.bytes.hex():<20} {insn.mnemonic} {insn.op_str}"
-                            f"{self.annotate(seg, insn)}\n")
+                    f.write(
+                        f"  {seg:04x}:{off:04x}  {insn.bytes.hex():<20} {insn.mnemonic} {insn.op_str}"
+                        f"{self.annotate(seg, insn)}\n"
+                    )
                     prev_end = off + insn.size
         with open(os.path.join(out_dir, "functions.tsv"), "w") as f:
             for seg, off in sorted(self.functions):

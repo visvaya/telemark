@@ -53,6 +53,7 @@ def capture(game_dir: str, work_dir: str, replay_index: int, out_path: str, max_
             data = bytes(uc.mem_read(ds, SNAPSHOT_BYTES))
             frame = struct.unpack_from("<I", data, FRAME_COUNTER)[0]
             records.append(struct.pack("<IB", frame, point) + data)
+
         return hook
 
     for i, (_name, seg, off) in enumerate(TRACE_POINTS):

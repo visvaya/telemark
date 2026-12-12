@@ -163,7 +163,9 @@ def apply_plan(base_record: bytes, plan: dict) -> bytes:
     r[SCENERY_BYTE] = 0
     struct.pack_into("<iii", r, START_FRAME, plan["startFrame"], plan["buttonWindowStart"], plan["motionStart"])
     r[BUTTON_WINDOW : BUTTON_WINDOW + BUTTON_WINDOW_FRAMES] = bytes(plan["buttonWindow"])
-    struct.pack_into("<iii", r, LEFT_LANDING_FRAME, plan["leftLandingFrame"], plan["rightLandingFrame"], plan["motionEnd"])
+    struct.pack_into(
+        "<iii", r, LEFT_LANDING_FRAME, plan["leftLandingFrame"], plan["rightLandingFrame"], plan["motionEnd"]
+    )
     return bytes(r)
 
 

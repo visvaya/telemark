@@ -187,14 +187,10 @@ class Recorder:
 
     def flush(self) -> None:
         if self.armed() and self.records:
-            path = os.path.join(
-                self.out_dir, f"{self.name}-{self.jump:02d}.cputrace.gz"
-            )
+            path = os.path.join(self.out_dir, f"{self.name}-{self.jump:02d}.cputrace.gz")
             write_trace(path, SNAPSHOT_BYTES, self.records)
             self.written.append((path, len(self.records)))
-            print(
-                f"jump {self.jump}: {len(self.records)} snapshots -> {path}", flush=True
-            )
+            print(f"jump {self.jump}: {len(self.records)} snapshots -> {path}", flush=True)
         self.records = []
 
     def done(self) -> bool:
@@ -248,9 +244,7 @@ def run(args: argparse.Namespace) -> int:
     a = linear(*JUMP_SESSION)
     m.uc.hook_add(UC_HOOK_CODE, on_jump_session, None, a, a)
 
-    def step(
-        name: str, position: tuple[int, int], settle: int = MENU_SETTLE_TICKS
-    ) -> None:
+    def step(name: str, position: tuple[int, int], settle: int = MENU_SETTLE_TICKS) -> None:
         session.click(*position)
         session.ticks(settle)
         if args.shots:
@@ -274,12 +268,7 @@ def run(args: argparse.Namespace) -> int:
         if len(levels) != OPPONENT_COUNT:
             raise SystemExit(f"--levels needs {OPPONENT_COUNT} values")
         for k, level in enumerate(levels):
-            entry = (
-                ds
-                + JUMPER_LIST
-                + (OPPONENT_FIRST_INDEX + k) * JUMPER_LIST_BYTES
-                + JUMPER_LEVEL
-            )
+            entry = ds + JUMPER_LIST + (OPPONENT_FIRST_INDEX + k) * JUMPER_LIST_BYTES + JUMPER_LEVEL
             m.uc.mem_write(entry, bytes([level]))
     step("start", CUP_MENU_START)
     for i in range(START_LIST_CLICKS):

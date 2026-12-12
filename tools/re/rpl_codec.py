@@ -82,7 +82,7 @@ def decode_replay(raw: bytes) -> tuple[bytes, bytes, bool]:
         raise ValueError(f"unexpected replay size {len(raw)}")
     stream = CipherStream()
     header = stream.decrypt(raw[:HEADER_BYTES])
-    record = stream.decrypt(raw[HEADER_BYTES:HEADER_BYTES + RECORD_BYTES])
+    record = stream.decrypt(raw[HEADER_BYTES : HEADER_BYTES + RECORD_BYTES])
     stored = struct.unpack_from("<I", raw, HEADER_BYTES + RECORD_BYTES)[0]
     return header, record, stored == stream.checksum
 
@@ -97,7 +97,7 @@ def main() -> None:
     with open(sys.argv[1], "rb") as f:
         raw = f.read()
     header, record, ok = decode_replay(raw)
-    print("header", header[1:1 + header[0]], "checksum", "ok" if ok else "MISMATCH")
+    print("header", header[1 : 1 + header[0]], "checksum", "ok" if ok else "MISMATCH")
     if len(sys.argv) > 2:
         with open(sys.argv[2], "wb") as f:
             f.write(record)

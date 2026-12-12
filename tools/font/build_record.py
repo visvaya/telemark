@@ -36,8 +36,5 @@ def write_record(
     for path in [*files, font_path, SCRIPT_DIR / "requirements.txt"]:
         name = Path(os.path.abspath(path)).relative_to(REPO).as_posix()
         entries[name] = Path(path).read_bytes()
-    lines = [
-        f"{hashlib.sha256(data).hexdigest()}  {name}\n"
-        for name, data in entries.items()
-    ]
+    lines = [f"{hashlib.sha256(data).hexdigest()}  {name}\n" for name, data in entries.items()]
     Path(record_path).write_bytes("".join(lines).encode("utf-8"))
