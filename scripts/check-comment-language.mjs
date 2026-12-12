@@ -81,9 +81,11 @@ const main = async (configPath) => {
     return 1;
   }
   const { parseSync } = await import("oxc-parser");
+  // The script has no type information, so the comparison gives the type-aware linter a boolean.
+  const ignored = (file) => parsed.value.ignore.some((prefix) => file.startsWith(prefix) === true);
   const files = execFileSync("git", ["ls-files", "-z"], { encoding: "utf8" })
     .split("\0")
-    .filter((file) => CODE_FILE.test(file) && !parsed.value.ignore.some((prefix) => file.startsWith(prefix)));
+    .filter((file) => CODE_FILE.test(file) && !ignored(file));
   const problems = files.flatMap((file) => {
     const source = readFileSync(file, "utf8");
     const result = parseSync(file, source);
