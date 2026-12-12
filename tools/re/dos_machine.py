@@ -19,7 +19,9 @@ import os
 import struct
 import sys
 from collections import deque
+from collections.abc import Callable
 from dataclasses import dataclass, field
+from typing import BinaryIO
 
 from unicorn import UC_ARCH_X86, UC_HOOK_INSN, UC_HOOK_INTR, UC_MODE_16, Uc, UcError
 from unicorn.x86_const import (
@@ -60,6 +62,10 @@ FLAG_ZF = 0x0040
 FLAG_IF = 0x0200
 
 
+# A Unicorn code hook: the emulator, the instruction's address and size, the hook's user data.
+CodeHook = Callable[[Uc, int, int, object], None]
+
+
 class GuestExit(Exception):
     pass
 
@@ -85,7 +91,7 @@ class MouseState:
 @dataclass
 class OpenFile:
     path: str
-    handle: object
+    handle: BinaryIO
     writable: bool
 
 
@@ -95,10 +101,9 @@ class DosMachine:
     exe_name: str = "DSJ.EXE"
     restore_x87: bool = True
     log: list[str] = field(default_factory=list)
-    trace_ints: bool = False
 
     def __post_init__(self) -> None:
-        self.uc = Uc(UC_ARCH_X86, UC_MODE_16)
+        self.uc: Uc = Uc(UC_ARCH_X86, UC_MODE_16)
         self.uc.mem_map(0, MEMORY_BYTES)
         self.files: dict[int, OpenFile] = {}
         self.next_handle = 5
@@ -180,13 +185,15 @@ class DosMachine:
         return os.path.join(self.game_dir, name.upper())
 
     def read_word(self, a: int) -> int:
-        return struct.unpack("<H", self.uc.mem_read(a, 2))[0]
+        word: int = struct.unpack("<H", self.uc.mem_read(a, 2))[0]
+        return word
 
     def write_word(self, a: int, v: int) -> None:
         self.uc.mem_write(a, struct.pack("<H", v & 0xFFFF))
 
     def reg(self, r: int) -> int:
-        return self.uc.reg_read(r)
+        value: int = self.uc.reg_read(r)
+        return value
 
     def set(self, r: int, v: int) -> None:
         self.uc.reg_write(r, v & 0xFFFF)
@@ -227,7 +234,7 @@ class DosMachine:
         return self.read_word(vec * 4 + 2) != BIOS_STUB_SEGMENT
 
     # ------------------------------------------------------------- interrupts
-    def _on_interrupt(self, uc: Uc, intno: int, _user) -> None:
+    def _on_interrupt(self, uc: Uc, intno: int, _user: object) -> None:
         ip = self.reg(UC_X86_REG_IP)
         key = f"{intno:02x}"
         ah = self.reg(UC_X86_REG_AX) >> 8
@@ -408,9 +415,9 @@ class DosMachine:
             self.log.append(f"open {name} -> {h}")
             self.set(UC_X86_REG_AX, h)
         elif ah == 0x3E:
-            f = self.files.pop(bx, None)
-            if f:
-                f.handle.close()
+            open_file = self.files.pop(bx, None)
+            if open_file:
+                open_file.handle.close()
         elif ah == 0x3F:
             if bx in self.files:
                 data = self.files[bx].handle.read(cx)
@@ -477,8 +484,8 @@ class DosMachine:
         elif ah == 0x3B:
             pass
         elif ah == 0x09:
-            s = bytes(self.uc.mem_read(ds * 16 + dx, 256)).split(b"$")[0]
-            self.log.append("stdout: " + s.decode("latin-1").rstrip())
+            text = bytes(self.uc.mem_read(ds * 16 + dx, 256)).split(b"$")[0]
+            self.log.append("stdout: " + text.decode("latin-1").rstrip())
         elif ah == 0x02:
             pass
         elif ah in (0x06, 0x07, 0x08, 0x0B, 0x0C):
@@ -501,7 +508,7 @@ class DosMachine:
         self.uc.mem_write(dta + 0x1E, name.encode("latin-1")[:12].ljust(13, b"\x00"))
 
     # ------------------------------------------------------------------ ports
-    def _on_in(self, uc: Uc, port: int, size: int, _user) -> int:
+    def _on_in(self, uc: Uc, port: int, size: int, _user: object) -> int:
         if port == 0x60:
             if self.scancodes:
                 self.last_scancode = self.scancodes.popleft()
@@ -529,7 +536,7 @@ class DosMachine:
             return 0xFF
         return 0xFF
 
-    def _on_out(self, uc: Uc, port: int, size: int, value: int, _user) -> None:
+    def _on_out(self, uc: Uc, port: int, size: int, value: int, _user: object) -> None:
         if port == 0x43:
             self.pit_write_low = None
         elif port == 0x40:
@@ -567,7 +574,7 @@ class DosMachine:
                 stack.callback(open_file.handle.close)
             self.files.clear()
 
-    def run(self, max_instructions: int, on_tick=None) -> None:
+    def run(self, max_instructions: int, on_tick: Callable[[DosMachine], None] | None = None) -> None:
         """Run, delivering timer IRQ0 at the programmed PIT rate."""
         while self.instructions < max_instructions and self.exit_code is None:
             chunk = self.instructions_per_tick()

@@ -11,7 +11,7 @@ test("the committed screens' font was built from the glyphs, the script and the 
     "glyphs",
     "tools/font/make_screen_font.py",
     "src/ui/fonts/telemark-screen.woff2",
-    "tools/font/requirements.txt",
+    "font-tools",
   ]);
   assert.deepEqual(
     today,

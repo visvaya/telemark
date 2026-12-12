@@ -3,3 +3,6 @@
 
 # chore: add oxfmt and format the sources (#10)
 03690c7b257d4d3ed4fb4d090c1d982ed970287b
+
+# style(tools): format python with ruff (#259)
+c161944625c2b8dc474697e18ea46de9abafadc4

@@ -15,7 +15,7 @@ picture. Lower-case letters map to the capitals' glyphs.
 
 Usage, after a change to src/render/pixel-font.ts:
   node scripts/export-screen-glyphs.mjs <glyphs.json>
-  python tools/font/make_screen_font.py <glyphs.json> src/ui/fonts/telemark-screen.woff2
+  uv run python tools/font/make_screen_font.py <glyphs.json> src/ui/fonts/telemark-screen.woff2
 The script also writes the record of the build next to this script
 (telemark-screen.build.sha256: the glyphs, this script, the pinned font tools
 and the font); scripts/lib/screen-font-glyphs.test.mjs compares it with a fresh
@@ -26,9 +26,11 @@ import json
 import sys
 from pathlib import Path
 
-from build_record import write_record
 from fontTools.fontBuilder import FontBuilder
 from fontTools.pens.ttGlyphPen import TTGlyphPen
+from fontTools.ttLib.tables._g_l_y_f import Glyph
+
+from build_record import write_record
 
 FAMILY = "Telemark Screen"
 COMMITTED_FONT = "src/ui/fonts/telemark-screen.woff2"
@@ -60,7 +62,7 @@ def runs(rows: list[str], mark: str) -> list[tuple[int, int, int]]:
     return found
 
 
-def outline(rows: list[str], mark: str, baseline_row: int):
+def outline(rows: list[str], mark: str, baseline_row: int) -> Glyph:
     """The pixels of one kind as clockwise rectangles, one per run, the baseline row standing on y = 0."""
     pen = TTGlyphPen(None)
     for r, column, length in runs(rows, mark):
@@ -74,7 +76,7 @@ def outline(rows: list[str], mark: str, baseline_row: int):
     return pen.glyph()
 
 
-def component(base: str, glyph_set: dict):
+def component(base: str, glyph_set: dict[str, Glyph]) -> Glyph:
     """A glyph drawn as another one, so the body layer does not repeat the base glyph's outline."""
     pen = TTGlyphPen(glyph_set)
     pen.addComponent(base, (1, 0, 0, 1, 0, 0))

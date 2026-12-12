@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import gzip
 import struct
-from typing import BinaryIO
+from io import BufferedIOBase
 
 TRACE_MAGIC = b"DSJTRACE"
 TRACE_VERSION = 1
@@ -24,7 +24,7 @@ def is_compressed(path: str) -> bool:
     return path.lower().endswith(GZIP_SUFFIX)
 
 
-def open_trace(path: str) -> BinaryIO:
+def open_trace(path: str) -> BufferedIOBase:
     """Opens a trace for reading; seeking forward works in both forms."""
     return gzip.open(path, "rb") if is_compressed(path) else open(path, "rb")
 

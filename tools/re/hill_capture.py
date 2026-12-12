@@ -22,7 +22,7 @@ import struct
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from unicorn import UC_HOOK_CODE
+from unicorn import UC_HOOK_CODE, Uc
 from unicorn.x86_const import UC_X86_REG_SP, UC_X86_REG_SS
 
 from dos_machine import LOAD_SEGMENT
@@ -52,12 +52,12 @@ def capture_hill(game_dir: str, work_dir: str, hill: int) -> bytes:
         ds = (LOAD_SEGMENT + DATA_SEGMENT) * 16
         snapshot: list[bytes] = []
 
-        def on_entry(uc, _address, _size, _user) -> None:
+        def on_entry(uc: Uc, _address: int, _size: int, _user: object) -> None:
             # Far call with one word argument: [sp] ip, [sp+2] cs, [sp+4] hill.
             sp = uc.reg_read(UC_X86_REG_SS) * 16 + uc.reg_read(UC_X86_REG_SP)
             uc.mem_write(sp + 4, struct.pack("<H", hill))
 
-        def on_join(uc, _address, _size, _user) -> None:
+        def on_join(uc: Uc, _address: int, _size: int, _user: object) -> None:
             if not snapshot:
                 snapshot.append(bytes(uc.mem_read(ds, SNAPSHOT_BYTES)))
 

@@ -1,4 +1,4 @@
-"""Unit tests for the reverse-engineering tools. Run: python3 -I -m unittest test_tools.py"""
+"""Unit tests for the reverse-engineering tools. Run from the repository root: uv run pytest"""
 
 from __future__ import annotations
 
@@ -10,6 +10,7 @@ import struct
 import sys
 import tempfile
 import unittest
+from typing import cast
 
 import capstone
 
@@ -24,6 +25,7 @@ from cpu_capture import (
 )
 from craft_replays import (
     SCENARIOS,
+    Plan,
     apply_plan,
     from_plan,
     header_for_hill,
@@ -194,7 +196,7 @@ class CraftReplaysTest(unittest.TestCase):
         self.check_set_distance("x.trace.gz")
 
 
-PLAN_WIND = {
+PLAN_WIND: dict[str, float] = {
     "xMPerS": -1.5,
     "yMPerS": 0.25,
     "variabilityMPerS": 0.125,
@@ -204,7 +206,7 @@ PLAN_WIND = {
     "indicatorTurnRateRad": 0.0,
     "indicatorMaxTurnRateRad": 0.5,
 }
-REPLAY_PLAN = {
+REPLAY_PLAN: Plan = {
     "hillNumber": 32,
     "randomSeed": 0xFEDCBA98,
     "wind": PLAN_WIND,
@@ -244,7 +246,7 @@ class ReplayFromPlanTest(unittest.TestCase):
         self.assertEqual(plan_from_record(apply_plan(self.base(), REPLAY_PLAN)), REPLAY_PLAN)
 
     def test_an_empty_motion_range_is_kept(self) -> None:
-        plan = {**REPLAY_PLAN, "motionStart": 1, "motionEnd": 0, "motion": []}
+        plan: Plan = {**REPLAY_PLAN, "motionStart": 1, "motionEnd": 0, "motion": []}
         self.assertEqual(plan_from_record(apply_plan(self.base(), plan)), plan)
 
     def test_the_marker_follows_the_hill_number_like_the_game_does(self) -> None:
@@ -254,7 +256,7 @@ class ReplayFromPlanTest(unittest.TestCase):
         self.assertEqual(header_for_hill(37), b"//DSJ_v2.1P//")
 
     def test_plans_that_do_not_fit_are_refused(self) -> None:
-        bad = [
+        bad: list[dict[str, object]] = [
             {"hillNumber": 0},
             {"hillNumber": 38},
             {"buttonWindow": [3] + [0] * 19},
@@ -266,7 +268,8 @@ class ReplayFromPlanTest(unittest.TestCase):
         ]
         for change in bad:
             with self.assertRaises(ValueError, msg=str(change)):
-                apply_plan(self.base(), {**REPLAY_PLAN, **change})
+                # Each change breaks a rule of the plan, not its types; mypy cannot follow ** of a plain dict.
+                apply_plan(self.base(), cast(Plan, {**REPLAY_PLAN, **change}))
 
     def test_from_plan_writes_a_replay_with_a_valid_checksum(self) -> None:
         with tempfile.TemporaryDirectory() as d:
