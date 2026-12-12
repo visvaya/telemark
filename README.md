@@ -77,7 +77,7 @@ As of 2026-12-10. These are plans, not promises, and their order can change.
 
 ## Development
 
-Requirements: Node 26.12.1 or newer, pnpm 12.
+Requirements: Node 26.15.0 or newer, pnpm 12.
 
 ```sh
 pnpm install
