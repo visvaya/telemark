@@ -1,10 +1,8 @@
 import type { Page } from "@playwright/test";
 import { button, openJumpFromStart, TEXT } from "./support/app";
 import { expect, test } from "./support/fixtures";
-import { centerOf, nearTheEdge, startWithTouch, whenReached, type Point } from "./support/jump";
+import { centerOf, inFlight, nearTheEdge, startWithTouch, takeOffWithTouch, type Point } from "./support/jump";
 
-/** Frames after the takeoff taps by which the jumper is surely in the air. */
-const IN_FLIGHT_FRAMES = 20;
 /** How far the finger moves, in CSS pixels, and in how many moves. */
 const DRAG_PX = 60;
 const DRAG_MOVES = 6;
@@ -30,13 +28,11 @@ test("a finger dragged on the left zone leans the jumper in flight, down one way
 }) => {
   await openJumpFromStart(page, traits);
   await startWithTouch(page, await centerOf(button(page, TEXT.leftPad)));
-  const takeoffSeen = await nearTheEdge(page);
-  expect(takeoffSeen, "the jumper reaches the edge").not.toBeNull();
+  expect(await nearTheEdge(page), "the jumper reaches the edge").not.toBeNull();
   const left = await centerOf(button(page, TEXT.leftPad));
   const right = await centerOf(button(page, TEXT.rightPad));
-  await page.touchscreen.tap(left.x, left.y);
-  await page.touchscreen.tap(right.x, right.y);
-  expect(await whenReached(page, (takeoffSeen ?? 0) + IN_FLIGHT_FRAMES), "the jumper flies").not.toBeNull();
+  await takeOffWithTouch(page, left, right);
+  expect(await inFlight(page), "the jumper flies").not.toBeNull();
 
   const devtools = await page.context().newCDPSession(page);
   const drag = async (from: Point, byPx: number) => {
