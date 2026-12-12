@@ -17,7 +17,8 @@ export interface Visitor {
   webdriver: boolean;
 }
 
-const AUTOMATED_USER_AGENT = /bot|crawl|spider|slurp|headless|lighthouse|pagespeed|preview/i;
+// Not after "cu": the CUBOT phones put their model name in the user agent of in-app browsers.
+const AUTOMATED_USER_AGENT = /(?<!cu)bot|crawl|spider|slurp|headless|lighthouse|pagespeed|preview/i;
 
 /** Whether this visit is counted: a person on the published address, while the player's setting allows it. */
 export function countsVisits(visitor: Visitor, countVisitsSetting: boolean): boolean {
