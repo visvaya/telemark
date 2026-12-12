@@ -8,7 +8,7 @@ const SCENERY_AFTER_ONE_STEP = "Pora dnia: dzień";
 /** The weather button: the first step from the default ("zmienna") is no snowfall and no fog. */
 const WEATHER_AFTER_ONE_STEP = "Pogoda: bez opadów";
 
-/** The sensitivity after one step up, which the way of steering the device has takes. */
+/** The sensitivity after one step up, for the steering the device uses. */
 const levelsAfterOneStep = (traits: DeviceTraits) =>
   traits.desktop ? { mouse: 6, drag: 5, tilt: 5 } : { mouse: 5, drag: 6, tilt: 5 };
 

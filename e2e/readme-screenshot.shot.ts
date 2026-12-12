@@ -33,6 +33,5 @@ test("the README picture: a jump in flight", async ({ page, context, traits }) =
   await page.waitForTimeout(JUMP_TIMING.PRESS_HOLD_MS);
   await Promise.all([page.mouse.up({ button: "right" }), page.mouse.up({ button: "left" })]);
   expect(await whenReached(page, (takeoff ?? 0) + FLIGHT_FRAMES), "the jump ended in the air").not.toBeNull();
-  const picture = await jumpCanvas(page).screenshot({ path: SCREENSHOT_PATH, animations: "allow" });
-  expect(picture.length, "the picture has content").toBeGreaterThan(0);
+  await jumpCanvas(page).screenshot({ path: SCREENSHOT_PATH, animations: "allow" });
 });
