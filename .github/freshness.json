@@ -25,11 +25,11 @@
       "name": "uv",
       "mechanism": "job",
       "check": {
-        "file": "pyproject.toml",
-        "pattern": "required-version = \"==([0-9.]+)\"",
+        "file": ".github/workflows/ci.yml",
+        "pattern": "version: \"([0-9.]+)\" # uv",
         "github": "astral-sh/uv"
       },
-      "howToBump": "set required-version in pyproject.toml and the checksum input of setup-uv in the tools job of ci.yml (from the release's .sha256 file of the Linux x86_64 archive), run uv lock and the tools job"
+      "howToBump": "set the version and checksum inputs of setup-uv in the tools job of ci.yml (from the release's .sha256 file of the Linux x86_64 archive), run uv lock and the tools job"
     },
     {
       "name": "Node patch",

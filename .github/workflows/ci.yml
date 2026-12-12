@@ -390,10 +390,11 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.14"
-      # uv in the version of required-version in pyproject.toml, checked against the SHA-256 of its Linux x86_64
+      # uv in an exact version, checked against the SHA-256 of its Linux x86_64
       # archive from the release's checksum file.
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
+          version: "0.13.13" # uv
           checksum: f5721ccf97321af0b405ca7d615a830a332848e3dfb293bcd93e95c829ab37a9
           require-checksums: "true"
       - run: uv sync --locked
