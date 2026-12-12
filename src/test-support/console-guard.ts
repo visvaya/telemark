@@ -1,6 +1,7 @@
 // Fails the test that printed an unexpected console.error or console.warn: such output only scrolls past in a
 // test log, so nobody reads it (React warnings, errors caught and logged). A test that expects the output replaces
-// the implementation itself (`vi.spyOn(console, "warn").mockImplementation(...)`) and asserts on the spy. Loaded for every test through `setupFiles` in vite.config.ts.
+// the implementation itself (`vi.spyOn(console, "warn").mockImplementation(...)`) and asserts on the spy.
+// Loaded for every test through `setupFiles` in vite.config.ts.
 import { afterEach, beforeEach, type MockInstance, vi } from "vitest";
 
 const GUARDED_METHODS = ["error", "warn"] as const;
