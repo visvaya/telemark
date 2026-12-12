@@ -487,15 +487,7 @@ jobs:
           "$RUNNER_TEMP/zizmor/bin/zizmor" --persona pedantic --offline .github/workflows .github/actions .github/dependabot.yml
       - name: No em dashes or emoji in tracked files
         if: ${{ !cancelled() }}
-        env:
-          LC_ALL: C.UTF-8
-        run: |
-          # Every tracked text file is searched. Only "no match" (exit 1) passes, so a failed search fails the job.
-          status=0
-          git grep -nIP '\x{2014}|[\x{1F300}-\x{1FAFF}]|[\x{2600}-\x{27BF}]' || status=$?
-          if [ "$status" -ne 1 ]; then
-            echo "Found forbidden characters, or the search itself failed (exit $status)"; exit 1
-          fi
+        run: node scripts/check-characters.mjs
 
   # Publishes the package that the jobs above built, checked and tested, for the same commit and in the same
   # run. It runs only on the default branch and only while the repository variable DEPLOY_ENABLED is "true";

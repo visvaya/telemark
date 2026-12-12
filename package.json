@@ -22,6 +22,7 @@
     "check:unused": "cross-env KNIP_DISABLE_RAW_TRANSFER=1 knip",
     "check:unused:production": "cross-env KNIP_DISABLE_RAW_TRANSFER=1 knip --production",
     "check:duplicates": "jscpd .",
+    "check:characters": "node scripts/check-characters.mjs",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
     "test:hills-stability": "cross-env HILL_STABILITY=1 vitest run src/hills/hill-play.stability-",
@@ -33,6 +34,7 @@
     "screenshot:readme": "cross-env BROWSER_TESTS_SCREENSHOTS=1 playwright test",
     "screenshot:readme:edge": "cross-env BROWSER_TESTS_SCREENSHOTS=1 BROWSER_TESTS_EDGE=1 playwright test",
     "check:dist": "node scripts/check-dist.mjs",
+    "gate:canaries": "node scripts/gate-canaries.mjs",
     "version:bump": "node scripts/bump-version.mjs",
     "mutation": "stryker run"
   },
