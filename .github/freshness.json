@@ -1,0 +1,112 @@
+{
+  "minimumReleaseAgeDays": 7,
+  "items": [
+    {
+      "name": "npm packages of the game",
+      "mechanism": "dependabot",
+      "where": ".github/dependabot.yml: npm, /"
+    },
+    {
+      "name": "npm packages of the deploy tool",
+      "mechanism": "dependabot",
+      "where": ".github/dependabot.yml: npm, /deploy"
+    },
+    {
+      "name": "actions in workflows",
+      "mechanism": "dependabot",
+      "where": ".github/dependabot.yml: github-actions, /"
+    },
+    {
+      "name": "Python tools (tools/re, tools/font, with hashes)",
+      "mechanism": "dependabot",
+      "where": ".github/dependabot.yml: pip, /tools/re and /tools/font"
+    },
+    {
+      "name": "Node patch",
+      "mechanism": "check-latest",
+      "where": ".nvmrc major line; setup-node check-latest: true in every workflow"
+    },
+    {
+      "name": "Node floor (engines.node in package.json)",
+      "mechanism": "job",
+      "check": {
+        "nodeFloor": true
+      }
+    },
+    {
+      "name": "Node floor and pnpm of deploy/package.json",
+      "mechanism": "manual",
+      "where": "scripts/lib/manifest-pins.test.mjs fails the gate unless both equal the root package.json"
+    },
+    {
+      "name": "Node release line",
+      "mechanism": "job",
+      "check": {
+        "file": ".nvmrc",
+        "pattern": "^([0-9]+)",
+        "eol": "nodejs"
+      },
+      "howToBump": "move .nvmrc, engines.node in both package.json files and @types/node (Dependabot ignores its major versions) to the next LTS line, update the Node note in pnpm-workspace.yaml, run the full gate and the browser tests"
+    },
+    {
+      "name": "Python release line of the tools job",
+      "mechanism": "job",
+      "check": {
+        "file": ".github/workflows/ci.yml",
+        "pattern": "python-version: \"([0-9.]+)\"",
+        "eol": "python"
+      },
+      "howToBump": "set python-version in ci.yml to the next supported line and target-version in tools/re/ruff.toml to match, run the tools job"
+    },
+    {
+      "name": "pnpm",
+      "mechanism": "job",
+      "check": {
+        "file": "package.json",
+        "pattern": "\"packageManager\": \"pnpm@([0-9.]+)\"",
+        "npm": "pnpm"
+      },
+      "howToBump": "set packageManager in package.json and deploy/package.json, corepack pnpm install, run the gate"
+    },
+    {
+      "name": "actionlint",
+      "mechanism": "job",
+      "check": {
+        "file": ".github/workflows/ci.yml",
+        "pattern": "ACTIONLINT_VERSION:[ \"]*([0-9.]+)",
+        "github": "rhysd/actionlint"
+      },
+      "howToBump": "update ACTIONLINT_VERSION and ACTIONLINT_SHA256 in ci.yml from the release checksums file"
+    },
+    {
+      "name": "zizmor",
+      "mechanism": "job",
+      "check": {
+        "file": ".github/workflows/ci.yml",
+        "pattern": "ZIZMOR_VERSION:[ \"]*([0-9.]+)",
+        "pypi": "zizmor"
+      },
+      "howToBump": "update ZIZMOR_VERSION and ZIZMOR_SHA256 in ci.yml from the PyPI file list (the manylinux x86_64 wheel)"
+    },
+    {
+      "name": "gitleaks",
+      "mechanism": "job",
+      "check": {
+        "file": ".github/actions/gitleaks/action.yml",
+        "pattern": "GITLEAKS_VERSION:[ \"]*([0-9.]+)",
+        "github": "gitleaks/gitleaks"
+      },
+      "howToBump": "update GITLEAKS_VERSION and GITLEAKS_SHA256 in the action from the release checksums file"
+    },
+    {
+      "name": "security.txt Expires",
+      "mechanism": "manual",
+      "where": "scripts/lib/security-txt-rules.test.mjs fails the gate 30 days before Expires in public/.well-known/security.txt"
+    },
+    {
+      "name": "Workers compatibility_date",
+      "mechanism": "manual",
+      "where": "deploy/wrangler.jsonc; the site has no Worker script, so the date changes nothing until one is added: raise it then"
+    }
+  ]
+}
