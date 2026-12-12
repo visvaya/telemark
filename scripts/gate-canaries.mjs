@@ -11,7 +11,9 @@
 //
 // Gates without a canary: the secret scan (gitleaks) runs from the composite action in .github/actions/gitleaks,
 // which installs its own pinned binary, so no command here runs it as CI does; the browser tests and the
-// golden tests check behaviour, not a rule, and fail on their own when the game changes.
+// golden tests check behaviour, not a rule, and fail on their own when the game changes. `knip --production`
+// has no canary yet: it reads only patterns marked with `!`, which knip.config.ts does not have, so today it
+// reports no unused file; the default run (`check:unused`) has the canary.
 import { spawnSync } from "node:child_process";
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
@@ -94,16 +96,14 @@ const CANARIES = [
       [`${dir}/${MARK}.${dir === "scripts" ? "mjs" : "ts"}`]:
         "// To jest komentarz, ktory nie powinien przejsc.\nexport const gateCanary = 1;\n",
     },
+    stage: true,
     command: pnpm("lint:comment-language"),
     expect: [MARK],
   })),
   {
-    name: "unused code in production",
-    files: {
-      [`src/game/${MARK}.ts`]: "export const gateCanary = (): number => 1;\n",
-      [`src/game/${MARK}.test.ts`]: `import { expect, test } from "vitest";\nimport { gateCanary } from "./${MARK}";\ntest("canary", () => {\n  expect(gateCanary()).toBe(1);\n});\n`,
-    },
-    command: pnpm("check:unused:production"),
+    name: "unused files",
+    files: { [`src/game/${MARK}.ts`]: "export const gateCanary = (): number => 1;\n" },
+    command: pnpm("check:unused"),
     expect: [`${MARK}.ts`],
   },
   {
