@@ -97,10 +97,10 @@ updates:
       actions:
         patterns: ["*"]
 
-  - package-ecosystem: pip
-    directories:
-      - /tools/re
-      - /tools/font
+  # The Python tools (pyproject.toml and uv.lock). They do not change the game, so their pull requests keep the
+  # version.
+  - package-ecosystem: uv
+    directory: /
     schedule:
       interval: weekly
       day: monday

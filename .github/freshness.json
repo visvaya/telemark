@@ -17,9 +17,19 @@
       "where": ".github/dependabot.yml: github-actions, /"
     },
     {
-      "name": "Python tools (tools/re, tools/font, with hashes)",
+      "name": "Python tools (pyproject.toml, uv.lock)",
       "mechanism": "dependabot",
-      "where": ".github/dependabot.yml: pip, /tools/re and /tools/font"
+      "where": ".github/dependabot.yml: uv, /"
+    },
+    {
+      "name": "uv",
+      "mechanism": "job",
+      "check": {
+        "file": ".github/workflows/ci.yml",
+        "pattern": "version: \"([0-9.]+)\" # uv",
+        "github": "astral-sh/uv"
+      },
+      "howToBump": "set the version and checksum inputs of setup-uv in the tools job of ci.yml (from the release's .sha256 file of the Linux x86_64 archive), run uv lock and the tools job"
     },
     {
       "name": "Node patch",
@@ -56,7 +66,7 @@
         "pattern": "python-version: \"([0-9.]+)\"",
         "eol": "python"
       },
-      "howToBump": "set python-version in ci.yml to the next supported line and target-version in tools/re/ruff.toml to match, run the tools job"
+      "howToBump": "set python-version in ci.yml to the next supported line and requires-python and the ruff target-version in pyproject.toml to match, run uv lock and the tools job"
     },
     {
       "name": "pnpm",

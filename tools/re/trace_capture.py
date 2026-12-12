@@ -19,9 +19,9 @@ import struct
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from unicorn import UC_HOOK_CODE
+from unicorn import UC_HOOK_CODE, Uc
 
-from dos_machine import LOAD_SEGMENT
+from dos_machine import LOAD_SEGMENT, CodeHook
 from game_session import GameSession
 from trace_file import write_trace
 
@@ -46,8 +46,8 @@ def capture(game_dir: str, work_dir: str, replay_index: int, out_path: str, max_
     records: list[bytes] = []
     armed = [False]
 
-    def make_hook(point: int):
-        def hook(uc, address, size, user_data):
+    def make_hook(point: int) -> CodeHook:
+        def hook(uc: Uc, address: int, size: int, _user: object) -> None:
             if not armed[0]:
                 return
             data = bytes(uc.mem_read(ds, SNAPSHOT_BYTES))

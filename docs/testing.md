@@ -16,7 +16,7 @@
 | `src/storage/original-replay-file.test.ts` | writing an `.rpl` file: the plan's fields at the described offsets, the header, the cipher and the checksum read back by the decoder | everywhere, CI included |
 | `src/original/test-support/fall-search.test.ts` | fall search on a synthetic hill: each plan found, reproduced in the port, gives its fall type | everywhere, CI included |
 | `src/sim/test-support/dsj-trace.test.ts` | reading and searching traces (plain and gzip) on small, artificial traces | everywhere, CI included |
-| `tools/re/test_tools.py` | analysis tools (FPU, replay codec, replay from a plan, trace recording) | everywhere |
+| `tools/re/test_tools.py` (`uv run pytest --cov`) | analysis tools (FPU, replay codec, replay from a plan, trace recording) | everywhere, CI included (`tools`) |
 | `src/game/touch-landing.test.ts` | a jump with the touch areas stepped as on the jump screen: in flight the L area only leans, the P area starts a telemark, a new touch of L ends its preparation, and both areas at once land on two legs; keyboard and mouse unchanged | everywhere, CI included |
 | `src/render/frame-time.budget.test.ts` | the time of the simulation step and of drawing the widest picture against the budget, each measured value printed as a `PERF ` line of JSON (described in "Performance measurement") | everywhere, CI included |
 | `src/hills/*.test.ts` (without `*.local.test.ts`) | the format of own hills (strict data check, each own hill after a round trip through JSON), geometry rules (each rule on a modified copy of the training hill), the geometry fingerprint pinned for each own hill; described in [hills.md](hills.md); the picture tests in `src/render` that concern drawing hills (picture motion, props, scenery, figure, title, time budget, pixel snapshot) go through each own hill ([hills.md](hills.md), "Picture checks") | everywhere, CI included |
@@ -363,8 +363,8 @@ comparison is made from the trace; a trace without matching pairs of snapshots e
 Recording a trace (the game runs in the DOS emulator from `tools/re`, without DOSBox):
 
 ```sh
-pip install -r tools/re/requirements-dev.txt
-python3 -I tools/re/trace_capture.py <katalog-gry> <katalog-roboczy> <numer-powtórki> <wyjście.trace> [max-ticks]
+uv sync --locked   # the pinned Python tools in .venv (pyproject.toml, uv.lock)
+uv run python -I tools/re/trace_capture.py <katalog-gry> <katalog-roboczy> <numer-powtórki> <wyjście.trace> [max-ticks]
 ```
 
 `<numer-powtórki>` is the position on the list in the replay studio (from 0, alphabetically).
@@ -377,7 +377,7 @@ tests and `craft_replays.py set-distance` read both forms. The same trace in bot
 ### Hills
 
 ```sh
-python3 -I tools/re/hill_capture.py <gra> <katalog-roboczy> <DSJ2_TRACE_DIR>/hills.hilltrace.gz
+uv run python -I tools/re/hill_capture.py <gra> <katalog-roboczy> <DSJ2_TRACE_DIR>/hills.hilltrace.gz
 ```
 
 It records the state of the original after each of the 37 hills is set up (about 100 s per hill, measured on
@@ -392,7 +392,7 @@ so eight opponents jump, optionally the choice of hills, the start of the cup, t
 the results after the first round) and records a trace of each jump:
 
 ```sh
-python3 -I tools/re/cpu_capture.py <gra> <katalog-roboczy> <wyjście> <nazwa> [--skip-hills N] [--watch]   [--levels L1,..,L8] [--jumps A-B] [--seed J:HEX] [--max-ticks N] [--shots]
+uv run python -I tools/re/cpu_capture.py <gra> <katalog-roboczy> <wyjście> <nazwa> [--skip-hills N] [--watch]   [--levels L1,..,L8] [--jumps A-B] [--seed J:HEX] [--max-ticks N] [--shots]
 ```
 
 - `<wyjście>/<nazwa>-NN.cputrace.gz`: jump NN of the competition (1..16: two rounds of eight jumpers), from the
@@ -425,11 +425,11 @@ original plays the finished replay.
 # 1. Plan: the port jumps on the hill read from the player's Dsj.exe, the input goes to <plany>/HILLnn.json
 node scripts/plan-replays.mjs <gra> <plany> [numer-skoczni ...]      # without numbers: all 37
 # 2. Replay from the plan; the base replay (any from the game) gives only the names and the date
-python3 -I tools/re/craft_replays.py from-plan <gra>/Karpacz.rpl <plany>/HILL32.json <kopia-gry>/HILL32.RPL
+uv run python -I tools/re/craft_replays.py from-plan <gra>/Karpacz.rpl <plany>/HILL32.json <kopia-gry>/HILL32.RPL
 # 3. Trace: <kopia-gry> contains the game files and this one replay (number 0)
-python3 -I tools/re/trace_capture.py <kopia-gry> <katalog-roboczy> 0 <ślady>/HILL32.trace.gz
+uv run python -I tools/re/trace_capture.py <kopia-gry> <katalog-roboczy> 0 <ślady>/HILL32.trace.gz
 # 4. The distance measured by the original goes into the replay
-python3 -I tools/re/craft_replays.py set-distance <ślady>/HILL32.trace.gz <kopia-gry>/HILL32.RPL
+uv run python -I tools/re/craft_replays.py set-distance <ślady>/HILL32.trace.gz <kopia-gry>/HILL32.RPL
 # 5. Golden tests
 DSJ2_TRACE_DIR=<ślady> DSJ2_GAME_DIR=<kopia-gry> pnpm test
 ```
@@ -474,9 +474,9 @@ The replays from the distribution end with a clean landing, so they do not check
 | TELEMARK | second landing button in the air | phase 9, clean landing |
 
 ```sh
-python3 -I tools/re/craft_replays.py make <gra>/Karpacz.rpl <wyjście>
+uv run python -I tools/re/craft_replays.py make <gra>/Karpacz.rpl <wyjście>
 # store each replay in a separate game directory (the only replay, number 0), then:
-python3 -I tools/re/craft_replays.py set-distance <NAZWA.trace.gz> <NAZWA.RPL>
+uv run python -I tools/re/craft_replays.py set-distance <NAZWA.trace.gz> <NAZWA.RPL>
 ```
 
 `set-distance` writes into the replay the distance measured by the original (the last snapshot of the trace),

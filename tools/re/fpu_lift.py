@@ -14,6 +14,7 @@ import os
 import struct
 import sys
 
+from capstone import CsInsn
 from capstone import x86 as cx
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -59,7 +60,7 @@ class Lifter:
         self.out: list[str] = []
 
     # ----------------------------------------------------------- operands
-    def mem_operand(self, seg: int, insn, op) -> str:
+    def mem_operand(self, seg: int, insn: CsInsn, op: cx.X86Op) -> str:
         mem = op.mem
         size = op.size
         disp = mem.disp & 0xFFFF
@@ -94,11 +95,11 @@ class Lifter:
             expr += f"+{disp:#x}"
         return f"{segname + ':' if segname and segname != 'ds' else ''}[{expr}]"
 
-    def operand(self, seg: int, insn, op) -> str:
+    def operand(self, seg: int, insn: CsInsn, op: cx.X86Op) -> str:
         if op.type == cx.X86_OP_MEM:
             return self.mem_operand(seg, insn, op)
         if op.type == cx.X86_OP_REG:
-            name = insn.reg_name(op.reg)
+            name: str = insn.reg_name(op.reg)
             if name.startswith("st"):
                 i = int(name[3]) if "(" in name else 0
                 return self.st(i)
@@ -136,7 +137,7 @@ class Lifter:
             return f"({b} / {a})"
         return f"({a} {op} {b})"
 
-    def register_arith(self, insn) -> bool:
+    def register_arith(self, insn: CsInsn) -> bool:
         """Decode D8/DC/DE register forms from bytes (Intel SDM semantics).
 
         D8 C0+i: ST0 = ST0 op STi.  DC/DE C0+i: STi = STi op ST0 (DE pops).
@@ -176,7 +177,7 @@ class Lifter:
             self.pop()
         return True
 
-    def lift_fpu(self, seg: int, insn) -> bool:
+    def lift_fpu(self, seg: int, insn: CsInsn) -> bool:
         m = insn.mnemonic
         ops = insn.operands
         if m in ("wait", "fwait", "fnop"):
