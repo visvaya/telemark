@@ -1,0 +1,42 @@
+name: Freshness
+
+# Checks once a week that every versioned item no dependency bot updates is current: the Node floor in
+# package.json against the newest security release of the .nvmrc line, the Node and Python release lines against
+# their end of support, pnpm, and the tools CI downloads by checksum. The list and the mechanism of each item are
+# in .github/freshness.json; the check is scripts/check-freshness.mjs. It only reads.
+#
+# A failed run is the alarm: GitHub notifies whoever last changed the schedule below, or whoever started the
+# run by hand. It does not run on pull requests, where an outside release would fail an unrelated change.
+on:
+  schedule:
+    # Mondays, off the full hour, after Dependabot's weekly run.
+    - cron: "37 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A run started by hand while the weekly one is going replaces it: both read the same state.
+concurrency:
+  group: freshness
+  cancel-in-progress: true
+
+jobs:
+  freshness:
+    name: freshness
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # The script uses nothing but Node itself, so no package is installed.
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          check-latest: true # newest patch of the .nvmrc line, not an older one cached on the runner
+          package-manager-cache: false
+      - name: Every versioned item is current
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/check-freshness.mjs
