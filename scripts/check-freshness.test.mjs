@@ -296,11 +296,18 @@ test('a release line is found by name, codename or version prefix and judged by 
   assert.equal(judge(undefined).status, 'unreadable');
 });
 
+/** Python 3.15, released on `released`, ahead of 3.14. */
+const python = (released) => [
+  { name: '3.15', codename: null, releaseDate: released, eolFrom: '2031-10-31', isEol: false },
+  { name: '3.14', codename: null, releaseDate: '2025-10-07', eolFrom: '2030-10-31', isEol: false },
+];
+/** Node 26 LTS from `ltsFrom`, ahead of Node 24 LTS. */
+const node = (ltsFrom) => [
+  { name: '26', codename: null, isLts: true, releaseDate: '2026-04-21', ltsFrom, eolFrom: '2029-04-30', isEol: false },
+  { name: '24', codename: null, isLts: true, releaseDate: '2025-05-06', ltsFrom: '2025-10-28', eolFrom: '2028-04-30', isEol: false },
+];
+
 test('a supported line is outdated once a newer line has been out for the wait', () => {
-  const python = (released) => [
-    { name: '3.15', codename: null, releaseDate: released, eolFrom: '2031-10-31', isEol: false },
-    { name: '3.14', codename: null, releaseDate: '2025-10-07', eolFrom: '2030-10-31', isEol: false },
-  ];
   // 3.15 out 37 days before NOW: libraries get time to publish builds.
   assert.deepEqual(judge('3.14', python('2026-10-09')), { status: 'ok', text: 'line 3.14 supported until 2030-10-31' });
   assert.deepEqual(judge('3.14', python('2026-07-01')), {
@@ -324,10 +331,6 @@ test('a supported line is outdated once a newer line has been out for the wait',
   ];
   assert.equal(judge('1.5', undated).status, 'outdated');
   // An LTS line counts the newer LTS line from the day it became LTS, not from its first release.
-  const node = (ltsFrom) => [
-    { name: '26', codename: null, isLts: true, releaseDate: '2026-04-21', ltsFrom, eolFrom: '2029-04-30', isEol: false },
-    { name: '24', codename: null, isLts: true, releaseDate: '2025-05-06', ltsFrom: '2025-10-28', eolFrom: '2028-04-30', isEol: false },
-  ];
   assert.equal(judge('24', node('2026-10-28')).status, 'ok');
   assert.match(judge('24', node('2026-07-28')).text, /but 26 is LTS since 2026-07-28/);
   // A regular line between two LTS lines is no move for an LTS line, however long it has been out.
