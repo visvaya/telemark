@@ -7,11 +7,11 @@ import { expect, test } from "./support/fixtures";
 const PROJECT = "desktop-chromium";
 test.skip(({ traits }) => traits.project !== PROJECT, `the answers of the server are checked on ${PROJECT}`);
 
-// The inline scripts of the page are allowed by their hashes, which scripts/lib/headers-rules.test.mjs checks against
-// the scripts themselves; here each stands as a placeholder.
+// The inline script of the page is allowed by its hash, which scripts/lib/headers-rules.test.mjs checks against
+// the script itself; here it stands as a placeholder.
 const INLINE_SCRIPT_HASH = "'sha256-<inline script>'";
 const CONTENT_SECURITY_POLICY =
-  `default-src 'self'; script-src 'self' ${INLINE_SCRIPT_HASH} ${INLINE_SCRIPT_HASH} ` +
+  `default-src 'self'; script-src 'self' ${INLINE_SCRIPT_HASH} ` +
   "https://static.cloudflareinsights.com/beacon.min.js; " +
   "style-src 'self'; img-src 'self' data:; font-src data:; " +
   "connect-src 'self' https://cloudflareinsights.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; " +

@@ -393,6 +393,9 @@ export const UI_TEXT = {
     fullscreenOff: "Pełny ekran: wył.",
     vibrationOn: "Wibracje: wł.",
     vibrationOff: "Wibracje: wył.",
+    countVisitsOn: "Licz moje odwiedziny: wł.",
+    countVisitsOff: "Licz moje odwiedziny: wył.",
+    countVisitsNote: "Zmiana działa od następnego wczytania gry. Co jest liczone: „O grze”, „Prywatność”.",
     tiltRefused: "Brak zgody na czujnik ruchu: pochylanie palcem.",
     browserFullscreen: "Ten pełny ekran włączyła przeglądarka. Wyłączysz go klawiszem F11.",
   },
@@ -447,7 +450,7 @@ export const UI_TEXT = {
       },
       {
         title: "Prywatność",
-        text: "Gra opublikowana w~sieci liczy odwiedziny przez Cloudflare Web Analytics. Przy każdym wczytaniu strony skrypt Cloudflare odczytuje w~przeglądarce jej adres, stronę, z~której przyszło wejście, czasy wczytywania oraz nazwę i~wersję przeglądarki i~systemu, a~potem wysyła je do Cloudflare; kraj Cloudflare ustala z~adresu IP. Skrypt nie zapisuje niczego na urządzeniu, a~Cloudflare deklaruje, że nie śledzi odwiedzających między stronami. Zablokowanie go niczego w~grze nie zmienia. Ustawienia, rekordy, powtórki i~pliki oryginalnej gry zostają w~przeglądarce i~nie są nigdzie wysyłane.",
+        text: "Gra opublikowana w~sieci liczy odwiedziny przez Cloudflare Web Analytics. Przy każdym wczytaniu strony skrypt Cloudflare odczytuje w~przeglądarce jej adres, stronę, z~której przyszło wejście, czasy wczytywania oraz nazwę i~wersję przeglądarki i~systemu, a~potem wysyła je do Cloudflare; kraj Cloudflare ustala z~adresu IP. Skrypt nie zapisuje niczego na urządzeniu, a~Cloudflare deklaruje, że nie śledzi odwiedzających między stronami. Liczenie wyłączysz w~ustawieniach („Licz moje odwiedziny”); zmiana działa od następnego wczytania gry. Wyłączenie ani zablokowanie skryptu niczego w~grze nie zmienia. Ustawienia, rekordy, powtórki i~pliki oryginalnej gry zostają w~przeglądarce i~nie są nigdzie wysyłane.",
       },
     ],
   },

@@ -26,6 +26,7 @@ import { JumpScreen } from "./jump-screen";
 import type { JumpRecording, ReplaySource } from "./jump-replay";
 import type { FinishedJump } from "./jump-runs";
 import type { OfflineState } from "../pwa/offline-state";
+import { addVisitCounter, countsVisits } from "../pwa/visit-counter";
 import type { KeepOutcome } from "./use-replay-shelf";
 import { MenuScreen } from "./menu-screen";
 import { OutfitScreen } from "./outfit-screen";
@@ -172,7 +173,10 @@ function useStoredSave() {
   useEffect(() => {
     let cancelled = false;
     void loadSave(backend).then((loaded) => {
-      if (!cancelled) setSave(loaded);
+      if (cancelled) return;
+      setSave(loaded);
+      // Counted from the save as it was read: a change in the settings takes effect on the next load of the game.
+      if (countsVisits(location.hostname, loaded.settings.countVisits)) addVisitCounter<HTMLScriptElement>(document);
     });
     const disconnect = sync.connect();
     return () => {

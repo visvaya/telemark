@@ -162,7 +162,9 @@ derives the country from the request's IP address. The script sets no cookies an
 (checked 2026-12-12 in Edge: no cookies, no `localStorage` or `sessionStorage` entries), and Cloudflare states
 that it
 [does not track individual visitors across sites](https://developers.cloudflare.com/web-analytics/data-metrics/data-origin-and-collection/).
-Blocking it changes nothing in the game. Settings, records, replays and the player's own files of the original game
+The player can turn it off in the settings ("Licz moje odwiedziny", from the next load of the game); turning it off or
+blocking it changes nothing in the game. Only the published address counts: a copy served anywhere else never loads
+the script. Settings, records, replays and the player's own files of the original game
 stay in the browser and are never sent anywhere.
 
 ## Legal

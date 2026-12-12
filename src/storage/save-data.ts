@@ -47,6 +47,8 @@ export interface Settings {
   recordGhost: boolean;
   /** The last setup of a competition: hill, participants, watching (added after version 2 too). */
   competition: CompetitionSettings;
+  /** Whether the published game counts the player's visits (src/pwa/visit-counter.ts; added after version 2 too; on). */
+  countVisits: boolean;
 }
 
 /** The replays the game keeps besides the hill records, and the clean-up the player asked for. */
@@ -84,6 +86,7 @@ export const DEFAULT_SETTINGS: Settings = {
   replays: DEFAULT_REPLAY_SETTINGS,
   recordGhost: true,
   competition: DEFAULT_COMPETITION_SETTINGS,
+  countVisits: true,
 };
 
 export interface SaveData {
@@ -157,6 +160,7 @@ function parseSettings(v: unknown): Settings {
   const weather = field(v, "weather");
   const sound = field(v, "sound");
   const recordGhost = field(v, "recordGhost");
+  const countVisits = field(v, "countVisits");
   // The name the setting had for a day, when it covered the flight only.
   const hillHints = field(v, "hillHints") ?? field(v, "flightHints");
   return {
@@ -174,6 +178,7 @@ function parseSettings(v: unknown): Settings {
     replays: parseReplaySettings(field(v, "replays")),
     recordGhost: typeof recordGhost === "boolean" ? recordGhost : DEFAULT_SETTINGS.recordGhost,
     competition: parseCompetitionSettings(field(v, "competition")),
+    countVisits: typeof countVisits === "boolean" ? countVisits : DEFAULT_SETTINGS.countVisits,
   };
 }
 
