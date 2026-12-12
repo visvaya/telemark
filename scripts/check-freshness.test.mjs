@@ -270,7 +270,7 @@ const EOL_RELEASES = [
   { name: '1.5', codename: null, eolFrom: null, isEol: false },
 ];
 
-const judge = (cycle, releases = EOL_RELEASES) => eolResult({ cycle, releases, nowMs: NOW, leadDays: 365 });
+const judge = (cycle, releases = EOL_RELEASES) => eolResult({ cycle, releases, nowMs: NOW, leadDays: 365, newerAfterDays: 90 });
 
 test('a release line is found by name, codename or version prefix and judged by its end date', () => {
   assert.deepEqual(judge('26'), { status: 'ok', text: 'line 26 supported until 2029-04-30' });
@@ -294,6 +294,48 @@ test('a release line is found by name, codename or version prefix and judged by 
   assert.deepEqual(judge('1.4.6', clamav), { status: 'ok', text: 'line 1.4 support ends 2027-08-15, no newer supported LTS line yet' });
   assert.equal(judge('9').status, 'unreadable');
   assert.equal(judge(undefined).status, 'unreadable');
+});
+
+test('a supported line is outdated once a newer line has been out for the wait', () => {
+  const python = (released) => [
+    { name: '3.15', codename: null, releaseDate: released, eolFrom: '2031-10-31', isEol: false },
+    { name: '3.14', codename: null, releaseDate: '2025-10-07', eolFrom: '2030-10-31', isEol: false },
+  ];
+  // 3.15 out 37 days before NOW: libraries get time to publish builds.
+  assert.deepEqual(judge('3.14', python('2026-10-09')), { status: 'ok', text: 'line 3.14 supported until 2030-10-31' });
+  assert.deepEqual(judge('3.14', python('2026-07-01')), {
+    status: 'outdated',
+    text: 'line 3.14 still supported, but 3.15 is out since 2026-07-01, newest supported 3.15',
+  });
+  // A fresh newest line does not hide an older newer line that has long been out (3.13 behind 3.14).
+  const three = [
+    { name: '3.15', codename: null, releaseDate: '2026-10-09', eolFrom: '2031-10-31', isEol: false },
+    { name: '3.14', codename: null, releaseDate: '2025-10-07', eolFrom: '2030-10-31', isEol: false },
+    { name: '3.13', codename: null, releaseDate: '2024-10-07', eolFrom: '2029-10-31', isEol: false },
+  ];
+  assert.deepEqual(judge('3.13', three), {
+    status: 'outdated',
+    text: 'line 3.13 still supported, but 3.14 is out since 2025-10-07, newest supported 3.15',
+  });
+  // A line without an announced end is judged by its newer lines as well.
+  const undated = [
+    { name: '1.6', codename: null, releaseDate: '2026-01-10', eolFrom: null, isEol: false },
+    { name: '1.5', codename: null, releaseDate: '2025-06-01', eolFrom: null, isEol: false },
+  ];
+  assert.equal(judge('1.5', undated).status, 'outdated');
+  // An LTS line counts the newer LTS line from the day it became LTS, not from its first release.
+  const node = (ltsFrom) => [
+    { name: '26', codename: null, isLts: true, releaseDate: '2026-04-21', ltsFrom, eolFrom: '2029-04-30', isEol: false },
+    { name: '24', codename: null, isLts: true, releaseDate: '2025-05-06', ltsFrom: '2025-10-28', eolFrom: '2028-04-30', isEol: false },
+  ];
+  assert.equal(judge('24', node('2026-10-28')).status, 'ok');
+  assert.match(judge('24', node('2026-07-28')).text, /but 26 is LTS since 2026-07-28/);
+  // A regular line between two LTS lines is no move for an LTS line, however long it has been out.
+  const odd = [
+    { name: '25', codename: null, isLts: false, releaseDate: '2025-10-15', ltsFrom: null, eolFrom: '2027-06-01', isEol: false },
+    { name: '24', codename: null, isLts: true, releaseDate: '2025-05-06', ltsFrom: '2025-10-28', eolFrom: '2028-04-30', isEol: false },
+  ];
+  assert.equal(judge('24', odd).status, 'ok');
 });
 
 test('an eol job reads the pinned line and asks endoflife.date', async () => {
