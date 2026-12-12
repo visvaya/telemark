@@ -42,6 +42,12 @@ test("a missing or unreadable Expires and a missing or plain-http contact fail",
   assert.equal(findSecurityTxtProblems(fileWith("2027-06-01"), NOW_MS).length, 1);
   assert.equal(findSecurityTxtProblems(fileWith("2027-06-01T00:00:00"), NOW_MS).length, 1);
   assert.deepEqual(findSecurityTxtProblems(fileWith("2027-06-01T00:00:00+02:00"), NOW_MS), []);
+  // Date.parse rolls these over to a real time; RFC 3339 refuses them.
+  assert.equal(findSecurityTxtProblems(fileWith("2027-02-30T00:00:00Z"), NOW_MS).length, 1);
+  assert.equal(findSecurityTxtProblems(fileWith("2027-06-01T24:00:00Z"), NOW_MS).length, 1);
+  // A contact must be an address a report can go to, not only its scheme.
+  const valid = fileWith("2027-06-01T00:00:00Z");
+  assert.equal(findSecurityTxtProblems(valid.replace("https://example.org/report", "https://"), NOW_MS).length, 1);
   assert.equal(findSecurityTxtProblems("Expires: 2027-06-01T00:00:00.000Z\n", NOW_MS).length, 1);
   assert.equal(
     findSecurityTxtProblems(fileWith("2027-06-01T00:00:00.000Z").replace("https:", "http:"), NOW_MS).length,
