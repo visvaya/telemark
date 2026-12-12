@@ -1,0 +1,135 @@
+# The Python tools of the repository: the analysis of the original game in tools/re, the font builds in
+# tools/font and the helper of the gitleaks action. Not a package: the scripts run from their directories and
+# import their neighbours by bare name. `uv sync --locked` installs the pinned set; CI runs every check below.
+[project]
+name = "telemark-tools"
+version = "0"
+description = "Analysis tools of the original game and the font builds of Telemark"
+requires-python = ">=3.14"
+dependencies = ["brotli==1.2.1", "capstone==5.0.9", "fonttools==4.69.1", "unicorn==2.1.4"]
+
+[dependency-groups]
+dev = [
+  "import-linter==2.17",
+  "mypy==2.4.1",
+  "pylint==4.1.5",
+  "pytest==9.2.0",
+  "pytest-cov==7.1.0",
+  "ruff==0.17.6",
+  "vulture==2.16",
+]
+
+[tool.uv]
+package = false
+required-version = "==0.13.13"
+# Release-age protection: nothing published in the last seven days is resolved, as in pnpm-workspace.yaml.
+exclude-newer = "7 days"
+
+[tool.ruff]
+line-length = 120
+target-version = "py314"
+# Local modules are imported by bare name after a sys.path insert, so each script directory is a source root.
+src = ["tools/re", "tools/font", ".github/actions/gitleaks"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "S"]
+
+[tool.ruff.lint.per-file-ignores]
+"**/test_*.py" = ["S101"]
+
+[tool.mypy]
+strict = true
+files = ["tools/re", "tools/font", ".github/actions/gitleaks"]
+# unicorn's Uc.__new__ has no annotations and its methods are wrapped in untyped decorators, so every call into
+# the emulator counts as an untyped call; the rest of strict mode still applies to the callers.
+untyped_calls_exclude = ["unicorn"]
+
+# capstone and fontTools ship no type information (no py.typed, no stubs in typeshed).
+[[tool.mypy.overrides]]
+module = ["capstone", "capstone.*", "fontTools", "fontTools.*"]
+ignore_missing_imports = true
+
+# unicorn ships py.typed, but its package re-exports Uc and UcError without __all__.
+[[tool.mypy.overrides]]
+module = "unicorn"
+implicit_reexport = true
+
+[tool.vulture]
+min_confidence = 60
+paths = ["tools/re", "tools/font", ".github/actions/gitleaks"]
+ignore_names = [
+  # DosMachine calls its interrupt services by name: getattr(self, f"int_{intno:02x}").
+  "int_??",
+  # Attributes that fontTools and capstone read from their own objects.
+  "created",
+  "modified",
+  "flavor",
+  "detail",
+  # Keys of the Plan TypedDict in craft_replays.py, read as strings from the JSON plan.
+  "hillNumber",
+  "randomSeed",
+  "wind",
+  "startFrame",
+  "buttonWindowStart",
+  "buttonWindow",
+  "motionStart",
+  "motionEnd",
+  "leftLandingFrame",
+  "rightLandingFrame",
+  # The header field MzImage keeps for completeness of the parsed header.
+  "header_paragraphs",
+  # Offsets of the replay record that the code writes as part of a three-int pack at START_FRAME and
+  # LEFT_LANDING_FRAME; they name the layout.
+  "BUTTON_WINDOW_START",
+  "MOTION_START",
+  "MOTION_END",
+  # Unused since they were written; kept here so this change only adds types. Candidates for removal.
+  "trace_ints",
+  "relocated_segments",
+]
+
+# Only the duplicate-code check of pylint runs; ruff and mypy cover the rest.
+[tool.pylint.main]
+disable = "all"
+enable = "duplicate-code"
+recursive = true
+
+# The same minimum as minLines in .jscpd.json, which checks the TypeScript side.
+[tool.pylint.similarities]
+min-similarity-lines = 12
+
+# tools is a namespace package for the graph. The scripts import their neighbours by bare name, so the graph sees
+# such an import as one of an outside package named after the module (`dos_machine`, not `tools.re.dos_machine`)
+# and checks direct imports only. The source list is therefore closed: every local module these import is in it.
+[tool.importlinter]
+root_package = "tools"
+include_external_packages = true
+
+[[tool.importlinter.contracts]]
+name = "Decoders, the disassembler and the replay crafting do not depend on the emulator"
+type = "forbidden"
+source_modules = [
+  "tools.re.craft_replays",
+  "tools.re.disasm",
+  "tools.re.dsj_symbols",
+  "tools.re.extract_pose_table",
+  "tools.re.fpu_lift",
+  "tools.re.mz_image",
+  "tools.re.rpl_codec",
+  "tools.re.trace_file",
+]
+forbidden_modules = ["unicorn", "dos_machine", "game_session", "trace_capture", "hill_capture", "cpu_capture"]
+
+[tool.pytest.ini_options]
+testpaths = ["tools/re"]
+
+[tool.coverage.run]
+source = ["tools/re"]
+omit = ["tools/re/test_*.py"]
+branch = true
+
+[tool.coverage.report]
+show_missing = true
+# A ratchet: 28.97 % measured on 2026-12-12, rounded down. The emulator and the capture scripts need the original
+# game, which unit tests do not have. Raise it when tests cover more; never lower it to pass.
+fail_under = 28

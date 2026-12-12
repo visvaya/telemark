@@ -265,7 +265,7 @@ node scripts/check-deployment.mjs http://127.0.0.1:4317   # the same check as af
 node scripts/monitor-deployment.mjs <game address>        # what the Monitor workflow does; reads only
 node scripts/make-icons.mjs             # icons anew, after a change of the picture (src/pwa/icon-picture.ts)
 node scripts/export-screen-glyphs.mjs glyphs.json   # screen font anew, after a change of src/render/pixel-font.ts,
-python tools/font/make_screen_font.py glyphs.json src/ui/fonts/telemark-screen.woff2   # then this step
+uv run python tools/font/make_screen_font.py glyphs.json src/ui/fonts/telemark-screen.woff2   # then this step
 ```
 
 ## What automation does not check

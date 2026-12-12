@@ -383,9 +383,6 @@ jobs:
     if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    defaults:
-      run:
-        working-directory: tools/re
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -393,13 +390,23 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.14"
-          cache: pip
-          cache-dependency-path: |
-            tools/re/requirements-dev.txt
-            tools/font/requirements.txt
-      - run: pip install --require-hashes -r requirements-dev.txt -r ../font/requirements.txt
-      - run: ruff check . ../font ../../.github/actions
-      - run: python -m unittest discover -p "test_*.py"
+      # uv in the version of required-version in pyproject.toml, checked against the SHA-256 of its Linux x86_64
+      # archive from the release's checksum file.
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          checksum: f5721ccf97321af0b405ca7d615a830a332848e3dfb293bcd93e95c829ab37a9
+          require-checksums: "true"
+      - run: uv sync --locked
+      - run: uv run ruff check
+      - run: uv run ruff format --check
+      - run: uv run mypy
+      - name: No unused code
+        run: uv run vulture
+      - name: No duplicated code
+        run: uv run pylint tools .github/actions
+      - name: Import boundaries hold
+        run: uv run lint-imports
+      - run: uv run pytest --cov
 
   hygiene:
     name: hygiene
