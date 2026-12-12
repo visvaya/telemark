@@ -4,11 +4,14 @@
 // `oxc-parser`.
 // A comment counts as Polish when it holds at least `minWords` different words of the list, compared after
 // folding Polish letters to ASCII, so a comment typed without them is caught too.
-// Usage: node scripts/check-comment-language.mjs [path/to/comment-language.json]
-// Exit codes: 0 no Polish comments, 1 Polish comments found or an invalid word list.
+// Only JavaScript and TypeScript files are read; comments in Python, YAML and CSS are not checked.
+// Usage: node scripts/check-comment-language.mjs
+// Exit codes: 0 no Polish comments, 1 Polish comments found, a file the parser cannot read or an invalid
+// word list, 2 an unknown argument.
 import { execFileSync } from "node:child_process";
 import { readFileSync, realpathSync } from "node:fs";
 import { pathToFileURL } from "node:url";
+import { parseArgs } from "node:util";
 
 const DEFAULT_CONFIG = "scripts/comment-language.json";
 const CODE_FILE = /[.](?:[cm]?[jt]s|[jt]sx)$/;
@@ -29,7 +32,7 @@ export const parseConfig = (value) => {
 /**
  * Comments with the line they start on, given the parser's comments ({ start, value }; start is a UTF-16
  * offset, as oxc-parser reports it). A regex tokenizer is no substitute for the parser: one lost every
- * comment after a backtick inside a regular expression literal (seen 2026-12-04).
+ * comment after a backtick inside a regular expression literal.
  */
 export const commentsWithLines = (source, comments) => {
   const lineStarts = [0, ...Array.from(source.matchAll(/\n/g), (match) => match.index + 1)];
@@ -101,4 +104,23 @@ const main = async (configPath) => {
 };
 
 const isMain = process.argv[1] !== undefined && import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href;
-if (isMain) process.exitCode = await main(process.argv[2] ?? DEFAULT_CONFIG);
+/** The parsed command line: "run", "help", or an error message. */
+const command = (args) => {
+  try {
+    const { values } = parseArgs({ args, options: { help: { type: "boolean", short: "h" } } });
+    return values.help === true ? "help" : "run";
+  } catch (error) {
+    return error instanceof Error ? error.message : String(error);
+  }
+};
+
+if (isMain) {
+  const USAGE = "Usage: node scripts/check-comment-language.mjs";
+  const parsed = command(process.argv.slice(2));
+  if (parsed === "run") process.exitCode = await main(DEFAULT_CONFIG);
+  else if (parsed === "help") console.log(USAGE);
+  else {
+    console.error(`${parsed}\n${USAGE}`);
+    process.exitCode = 2;
+  }
+}

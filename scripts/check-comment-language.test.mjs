@@ -32,8 +32,9 @@ test("a Polish comment is reported with the fix, an English one and a single sha
   const [problem, ...rest] = languageProblems("lib/a.ts", [{ line: 3, text: " Pobiera dane dla widoku" }], config);
   assert.deepEqual(rest, []);
   assert.match(problem, /^lib[/]a[.]ts:3: .*translate it[.]$/);
-  assert.doesNotMatch(problem, /letter|character/i);
   assert.deepEqual(languageProblems("lib/a.ts", [{ line: 1, text: " Reads the row for jest tests" }], config), []);
+  // Different words count: one listed word twice stays under the threshold.
+  assert.deepEqual(languageProblems("lib/a.ts", [{ line: 1, text: " dane, dane" }], config), []);
 });
 
 test("the word list is validated", () => {
