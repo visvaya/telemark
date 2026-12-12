@@ -395,7 +395,7 @@ export const UI_TEXT = {
     vibrationOff: "Wibracje: wył.",
     countVisitsOn: "Licz moje odwiedziny: wł.",
     countVisitsOff: "Licz moje odwiedziny: wył.",
-    countVisitsNote: "Zmiana działa od następnego wczytania gry. Co jest liczone: „O grze”, „Prywatność”.",
+    countVisitsNote: "Zmiana działa od następnego wczytania gry. Szczegóły: „O grze”, część „Prywatność”.",
     tiltRefused: "Brak zgody na czujnik ruchu: pochylanie palcem.",
     browserFullscreen: "Ten pełny ekran włączyła przeglądarka. Wyłączysz go klawiszem F11.",
   },
