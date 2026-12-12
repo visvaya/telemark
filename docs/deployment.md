@@ -243,6 +243,18 @@ Limitations:
 - The thresholds (14 days, 1500 ms) are in `scripts/lib/monitor-rules.mjs`; the time threshold is set with a
   margin for an address that barely responds, not for a slower day.
 
+## Versions no bot updates
+
+`.github/freshness.json` lists every versioned item of the repository with what keeps it current: Dependabot for
+the packages, the actions and the Python tools, `check-latest` for the Node patch, and a weekly check for the rest.
+The workflow `Freshness` (`.github/workflows/freshness.yml`) runs `scripts/check-freshness.mjs` on Mondays and on
+demand: the Node floor in `engines.node` against the newest security release of the `.nvmrc` line, the Node and
+Python release lines against their end of support, `packageManager`, and the tools CI downloads by checksum
+(actionlint, zizmor, gitleaks) against releases at least 7 days old. A failed run names the item and how to raise
+it. The deploy tool's `package.json` repeats the Node floor and pnpm; a script test
+(`scripts/lib/manifest-pins.test.mjs`) keeps both equal to the root's. `scripts/check-freshness.mjs` and its test are a copy of a shared script kept outside this repository: the
+formatter leaves them as they are, lint and tests still run on them.
+
 ## Locally
 
 ```sh
