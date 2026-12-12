@@ -146,7 +146,7 @@ test("the page's inline script keeps to ES5, so every browser can read it", () =
   }
 });
 
-// The one thing from another origin: the visit counter (index.html), its script and the address it reports to.
+// The one thing from another origin: the visit counter (src/pwa/visit-counter.ts), its script and the address it reports to.
 const VISIT_COUNTER = {
   SCRIPT: "https://static.cloudflareinsights.com/beacon.min.js",
   REPORTS: "https://cloudflareinsights.com",

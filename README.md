@@ -159,13 +159,12 @@ script from Cloudflare reads in the browser the page address and the referring p
 load timings, and the browser and operating system with their versions (from `navigator.userAgent` and, where the
 browser offers it, the operating system version hint), and sends them to Cloudflare with each page load; Cloudflare
 derives the country from the request's IP address. The script sets no cookies and stores nothing on the device
-(checked 2026-12-12 in Edge: no cookies, no `localStorage` or `sessionStorage` entries), and Cloudflare states
-that it
+(checked 2026-12-12 in Edge: no cookies, no `localStorage` or `sessionStorage` entries), and Cloudflare states that it
 [does not track individual visitors across sites](https://developers.cloudflare.com/web-analytics/data-metrics/data-origin-and-collection/).
 The player can turn it off in the settings ("Licz moje odwiedziny", from the next load of the game); turning it off or
 blocking it changes nothing in the game. Only the published address counts: a copy served anywhere else never loads
-the script. Settings, records, replays and the player's own files of the original game
-stay in the browser and are never sent anywhere.
+the script. Settings, records, replays and the player's own files of the original game stay in the browser and are
+never sent anywhere.
 
 ## Legal
 
