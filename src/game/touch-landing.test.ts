@@ -17,9 +17,11 @@ function touchJump() {
   const input = createPlayerInput();
   let jump: TrainingJump = startTrainingJump(hill, 7);
   const phase = () => jump.state.logic.phase;
+  const followPhase = () => input.setLeftTouchLeansOnly(leftTouchLeansOnly(phase()));
   const step = () => {
-    input.setLeftTouchLeansOnly(leftTouchLeansOnly(phase()));
+    followPhase();
     jump = stepTrainingJump(jump, input.takeFrame());
+    followPhase();
   };
   const stepUntil = (reached: () => boolean) => {
     for (let frame = 0; frame < FRAME_LIMIT && !reached(); frame++) step();

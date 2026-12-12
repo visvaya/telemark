@@ -206,12 +206,16 @@ function createTrainingRun(
     const contest = c().live.contestNext !== null;
     c().announce(resultAnnouncement(jump.state.logic, { newRecord, controls: c().live.controls, contest }));
   };
-  /** The input of the next simulation frame; the rules of the touch zones belong to finger steering. */
-  const takeFrame = (logic: JumpLogicState) => {
-    ghosts.see(logic);
+  /** The rules of the touch zones belong to finger steering and follow the phase the jump is in. */
+  const followPhase = (logic: JumpLogicState) => {
     const zones = c().live.controls === "touch";
     input.setLeftTouchLeansOnly(zones && leftTouchLeansOnly(logic.phase));
     input.setRightTouchIsBothButtons(zones && rightTouchEndsPreparation(logic.phase));
+  };
+  /** The input of the next simulation frame. */
+  const takeFrame = (logic: JumpLogicState) => {
+    ghosts.see(logic);
+    followPhase(logic);
     return input.takeFrame();
   };
 
@@ -219,6 +223,9 @@ function createTrainingRun(
     step(steps) {
       const stepped = stepJump(jump, { steps, leftHeld: input.left, record: c().live.record }, takeFrame);
       jump = stepped.jump;
+      // A touch that comes before the next frame counts by the phase the jump is in now: by the one before the
+      // step, a finger put on the left zone in the frame the flight began pressed a button and started the landing.
+      followPhase(jump.state.logic);
       ghosts.follow(jump);
       leftDown = stepped.leftDown;
       // The recording is owned here and handed out only once the jump is finished.
