@@ -47,7 +47,7 @@ export const DIST_BUDGETS = {
 };
 
 // What the build produces, by exact name: the page, what makes it installable and usable without a network,
-// the host's headers file, the rules for crawlers and the licence of the fonts. Fonts themselves are inside the
+// the host's headers file, the rules for crawlers, the security contact and the licence of the fonts. Fonts themselves are inside the
 // stylesheet, so a font file is unexpected. Every one of these must be there.
 export const REQUIRED_PATHS = [
   "index.html",
@@ -60,6 +60,7 @@ export const REQUIRED_PATHS = [
   "icons/icon-maskable-512.png",
   "icons/apple-touch-icon.png",
   "robots.txt",
+  ".well-known/security.txt",
   "licenses/silkscreen-ofl.txt",
 ];
 
@@ -73,8 +74,9 @@ const GAME_FILE_PATTERN = /\.(?:exe|dat|rpl|(?:trace|hilltrace)(?:\.gz)?)$/i;
 // "MZ", the first two bytes of a DOS or Windows executable.
 const MZ_SIGNATURE = [0x4d, 0x5a];
 
-// The host never serves `_headers`, and only crawlers read `robots.txt`: neither is a file the browser gets.
-const NOT_DOWNLOADED_PATHS = new Set(["_headers", "robots.txt"]);
+// The host never serves `_headers`, only crawlers read `robots.txt` and only security researchers
+// `security.txt`: none of them is a file the browser gets.
+const NOT_DOWNLOADED_PATHS = new Set(["_headers", "robots.txt", ".well-known/security.txt"]);
 // Already compressed: sent as stored.
 const STORED_AS_SENT_PATTERN = /\.png$/;
 

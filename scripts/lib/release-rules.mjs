@@ -16,13 +16,19 @@ export const RELEASE_FILES = {
   HEADERS: "_headers",
   START_PAGE: "index.html",
   ROBOTS: "robots.txt",
+  SECURITY_TXT: ".well-known/security.txt",
 };
 
 // Written by the release step itself, so they are not part of what identifies the content.
 const GENERATED_PATHS = new Set([RELEASE_FILES.RELEASE_JSON, RELEASE_FILES.SERVICE_WORKER]);
-// Not kept by the service worker: the host never serves `_headers`, a worker does not cache itself, and only
-// crawlers read robots.txt, from the network.
-const NOT_PRECACHED_PATHS = new Set([RELEASE_FILES.HEADERS, RELEASE_FILES.SERVICE_WORKER, RELEASE_FILES.ROBOTS]);
+// Not kept by the service worker: the host never serves `_headers`, a worker does not cache itself, and
+// robots.txt and security.txt are read by crawlers and people from the network, never by the game.
+const NOT_PRECACHED_PATHS = new Set([
+  RELEASE_FILES.HEADERS,
+  RELEASE_FILES.SERVICE_WORKER,
+  RELEASE_FILES.ROBOTS,
+  RELEASE_FILES.SECURITY_TXT,
+]);
 
 // The one place in the worker's source that the release is written into.
 export const RELEASE_PLACEHOLDER = "self.TELEMARK_RELEASE_PLACEHOLDER";

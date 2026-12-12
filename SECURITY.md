@@ -15,8 +15,9 @@ published as a new version, and the report is credited unless you ask otherwise.
 
 ## Scope
 
-The game runs entirely in the browser. It has no server of its own beyond the static site, no accounts, and talks
-to nothing but that site: it fetches its own files and, from time to time, the record of the latest release.
+The game runs entirely in the browser. It has no server of its own beyond the static site and no accounts. It
+fetches its own files and, from time to time, the record of the latest release; on the published address it also
+loads Cloudflare's visit counter unless the player turns it off (README, "Privacy"). It talks to nothing else.
 Files of the original game picked by the player are read and stored locally (IndexedDB) and are never uploaded.
 
 In scope:

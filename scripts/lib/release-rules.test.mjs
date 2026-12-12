@@ -90,8 +90,14 @@ test("the start page is fetched from the root, every other file from its own pat
   assert.equal(urlOfPath("icons/index.html"), "/icons/index.html");
 });
 
-test("the worker keeps every file the game can ask for, and not the headers file, robots.txt or itself", () => {
-  const files = [...INPUT, file("release.json", "{}"), file("sw.js", "worker"), file("robots.txt", "User-agent: *")];
+test("the worker keeps every file the game can ask for, and not the headers file, robots.txt, security.txt or itself", () => {
+  const files = [
+    ...INPUT,
+    file("release.json", "{}"),
+    file("sw.js", "worker"),
+    file("robots.txt", "User-agent: *"),
+    file(".well-known/security.txt", "Contact: https://a.example"),
+  ];
   assert.deepEqual(
     precacheOf(files).map((entry) => entry.url),
     [
