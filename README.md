@@ -163,7 +163,8 @@ derives the country from the request's IP address. The script sets no cookies an
 [does not track individual visitors across sites](https://developers.cloudflare.com/web-analytics/data-metrics/data-origin-and-collection/).
 The player can turn it off in the settings ("Licz moje odwiedziny", from the next load of the game); turning it off or
 blocking it changes nothing in the game. Only the published address counts: a copy served anywhere else never loads
-the script. Settings, records, replays and the player's own files of the original game stay in the browser and are
+the script, and neither does a browser that reports itself as automated (`navigator.webdriver`) or as a crawler in its
+user agent. Settings, records, replays and the player's own files of the original game stay in the browser and are
 never sent anywhere.
 
 ## Legal

@@ -176,7 +176,8 @@ function useStoredSave() {
       if (cancelled) return;
       setSave(loaded);
       // Counted from the save as it was read: a change in the settings takes effect on the next load of the game.
-      if (countsVisits(location.hostname, loaded.settings.countVisits)) addVisitCounter<HTMLScriptElement>(document);
+      const visitor = { hostname: location.hostname, userAgent: navigator.userAgent, webdriver: navigator.webdriver };
+      if (countsVisits(visitor, loaded.settings.countVisits)) addVisitCounter<HTMLScriptElement>(document);
     });
     const disconnect = sync.connect();
     return () => {
