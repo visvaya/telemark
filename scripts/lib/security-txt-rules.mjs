@@ -5,6 +5,10 @@
 const DAY_MS = 24 * 60 * 60 * 1000;
 export const RENEW_BEFORE_DAYS = 30;
 const MAX_AHEAD_DAYS = 366;
+// RFC 9116 takes the Expires date from RFC 3339: date, time and zone. Date.parse alone also takes a bare date
+// or a time without a zone, which validators of security.txt refuse.
+const RFC_3339_DATE_TIME =
+  /^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}([.][0-9]+)?(Z|[+-][0-9]{2}:[0-9]{2})$/i;
 
 /** The values of each field, by lowercase field name. Comments and blank lines are skipped. */
 export function parseSecurityTxt(text) {
@@ -12,7 +16,8 @@ export function parseSecurityTxt(text) {
   const fields = new Map();
   for (const line of String(text).split(/\r?\n/)) {
     const match = /^([A-Za-z-]+):[ \t]*(.+?)[ \t]*$/.exec(line);
-    if (match === null || line.startsWith("#")) continue;
+    // A comment starts with "#", which the pattern does not take for a field name.
+    if (match === null) continue;
     const name = match[1].toLowerCase();
     fields.set(name, [...(fields.get(name) ?? []), match[2]]);
   }
@@ -28,9 +33,9 @@ export function findSecurityTxtProblems(text, nowMs) {
     problems.push("security.txt needs at least one Contact, each an https:// address");
   }
   const expires = fields.get("expires") ?? [];
-  const expiresMs = expires.length === 1 ? Date.parse(expires[0]) : Number.NaN;
+  const expiresMs = expires.length === 1 && RFC_3339_DATE_TIME.test(expires[0]) ? Date.parse(expires[0]) : Number.NaN;
   if (Number.isNaN(expiresMs)) {
-    problems.push("security.txt needs exactly one Expires with an ISO 8601 date and time");
+    problems.push("security.txt needs exactly one Expires with an RFC 3339 date, time and zone");
   } else if (expiresMs - nowMs < RENEW_BEFORE_DAYS * DAY_MS) {
     problems.push(
       `security.txt expires ${expires[0]}: set Expires to a date less than a year ahead in public/.well-known/security.txt`,

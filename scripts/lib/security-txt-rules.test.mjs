@@ -38,6 +38,10 @@ test("an Expires more than a year ahead fails", () => {
 test("a missing or unreadable Expires and a missing or plain-http contact fail", () => {
   assert.equal(findSecurityTxtProblems("Contact: https://a.example\n", NOW_MS).length, 1);
   assert.equal(findSecurityTxtProblems(fileWith("next year"), NOW_MS).length, 1);
+  // Date.parse takes these, RFC 3339 does not: a bare date, and a time without a zone.
+  assert.equal(findSecurityTxtProblems(fileWith("2027-06-01"), NOW_MS).length, 1);
+  assert.equal(findSecurityTxtProblems(fileWith("2027-06-01T00:00:00"), NOW_MS).length, 1);
+  assert.deepEqual(findSecurityTxtProblems(fileWith("2027-06-01T00:00:00+02:00"), NOW_MS), []);
   assert.equal(findSecurityTxtProblems("Expires: 2027-06-01T00:00:00.000Z\n", NOW_MS).length, 1);
   assert.equal(
     findSecurityTxtProblems(fileWith("2027-06-01T00:00:00.000Z").replace("https:", "http:"), NOW_MS).length,
