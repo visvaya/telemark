@@ -77,7 +77,11 @@ test("the page allows zooming and reaches under the cut-outs of the screen", asy
 test("a copy of the game away from the published address never asks Cloudflare for anything", async ({ page }) => {
   const toCloudflare: string[] = [];
   page.on("request", (request) => {
-    if (new URL(request.url()).hostname.endsWith("cloudflareinsights.com")) toCloudflare.push(request.url());
+    const { hostname } = new URL(request.url());
+    // The counter's two hosts: static.cloudflareinsights.com for the script, cloudflareinsights.com for reports.
+    if (hostname === "cloudflareinsights.com" || hostname.endsWith(".cloudflareinsights.com")) {
+      toCloudflare.push(request.url());
+    }
   });
   await page.goto("/");
   await page.waitForLoadState("networkidle");
