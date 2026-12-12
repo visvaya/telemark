@@ -153,7 +153,11 @@ export const eolResult = ({ cycle, releases, nowMs, leadDays }) => {
     return { status: 'unreadable', text: 'line not found: fix file or pattern in the freshness list' };
   const line = findLine(releases, cycle);
   if (line === undefined) return { status: 'unreadable', text: `line ${cycle} is not listed by endoflife.date` };
-  if (line.eolFrom === null || line.eolFrom === undefined) return { status: 'ok', text: `line ${line.name} has no announced end date` };
+  // endoflife.date marks some old lines out of support without a date (Node 3, 2026-12-12).
+  if (line.eolFrom === null || line.eolFrom === undefined)
+    return line.isEol === true
+      ? { status: 'outdated', text: `line ${line.name} out of support (no end date given)` }
+      : { status: 'ok', text: `line ${line.name} has no announced end date` };
   const endsMs = Date.parse(line.eolFrom);
   const newer = releases
     .slice(0, releases.indexOf(line))

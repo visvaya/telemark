@@ -284,6 +284,8 @@ test('a release line is found by name, codename or version prefix and judged by 
   assert.deepEqual(judge('24', alone), { status: 'ok', text: 'line 24 support ends 2027-04-30, no newer supported line yet' });
   assert.deepEqual(judge('bookworm'), { status: 'ok', text: 'line 12 supported until 2028-06-30' });
   assert.deepEqual(judge('1.5.2'), { status: 'ok', text: 'line 1.5 has no announced end date' });
+  const undatedEnd = [{ name: '3', codename: null, eolFrom: null, isEol: true }];
+  assert.deepEqual(judge('3', undatedEnd), { status: 'outdated', text: 'line 3 out of support (no end date given)' });
   // An LTS line moves only to a newer LTS line (ClamAV 1.4 LTS, 1.5 regular, 2026-12-06).
   const clamav = [
     { name: '1.5', codename: null, isLts: false, eolFrom: null, isEol: false },
