@@ -13,15 +13,8 @@ describe("countsVisits", () => {
   });
 
   it("never counts a copy anywhere else, so tests and development report nothing", () => {
-    for (const hostname of [
-      "localhost",
-      "127.0.0.1",
-      "",
-      "example.workers.dev",
-      "telemark.visvaya.workers.dev.example",
-    ]) {
-      expect(countsVisits(hostname, true), hostname).toBe(false);
-    }
+    const elsewhere = ["localhost", "127.0.0.1", "", "example.workers.dev", "telemark.visvaya.workers.dev.example"];
+    expect(elsewhere.filter((hostname) => countsVisits(hostname, true))).toEqual([]);
   });
 });
 
