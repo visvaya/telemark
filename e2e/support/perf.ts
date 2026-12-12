@@ -99,6 +99,7 @@ function isFrameStats(value: unknown): value is FrameStats {
  * rewritten once more, so the last second of frames is in.
  */
 export async function frameStats(page: Page): Promise<FrameStats> {
+  // oxlint-disable-next-line playwright/no-wait-for-timeout -- the overlay rewrites its statistics on a timer: waits for it twice
   await page.waitForTimeout(2 * STATS_REFRESH_MS);
   const json = await page.locator(".jump-diagnostics").getAttribute("data-stats");
   if (json === null) throw new Error("The overlay carries no statistics: was the game opened with ?diag");

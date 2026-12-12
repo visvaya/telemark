@@ -28,6 +28,7 @@ test("sound starts with the first gesture and the sound switch silences it", asy
   await openJumpFromStart(page, traits);
 
   // The clicks that led here were on other screens; on this one nothing has been touched yet.
+  // oxlint-disable-next-line playwright/no-wait-for-timeout -- the point is that no sound starts in this time
   await page.waitForTimeout(SETTLE_MS);
   expect((await audioState(page)).running).toBe(0);
 
@@ -59,6 +60,7 @@ test("with sound switched off in the saved settings a new visit stays silent", a
   await openJumpFromStart(page, traits);
   await firstGesture(page, traits);
   // A context may run, but nothing reaches its output.
+  // oxlint-disable-next-line playwright/no-wait-for-timeout -- the point is that no sound starts in this time
   await page.waitForTimeout(SETTLE_MS);
   const state = await audioState(page);
   expect(state.level).toBeLessThan(SILENT_LEVEL);

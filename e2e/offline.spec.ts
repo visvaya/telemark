@@ -46,6 +46,14 @@ import {
 // three engines cover it.
 test.skip(({ traits }) => !traits.desktop, "the service worker is checked once per engine, on the desktop profiles");
 
+/**
+ * What the reinstall of a damaged release leaves of the player's data, besides the game's own: WebKit drops a
+ * cache that is not the game's when the last registration of the origin is removed.
+ */
+const DROPPED_WITH_THE_REGISTRATION: Readonly<Record<string, { foreignCache: null } | undefined>> = {
+  webkit: { foreignCache: null },
+};
+
 // Started for the tests that run; a skipped test has none.
 let started: StaticServer | undefined;
 
@@ -234,8 +242,7 @@ test("a stored release that lost a file is installed again on demand, and the pl
   // The save and the game files stay in every engine. A cache that is not the game's stays in Chromium and Firefox;
   // WebKit drops it when the last registration of the origin is removed, though the reinstall deletes only the
   // game's caches (seen in CI, both tries). The game keeps nothing else in the cache storage.
-  const expected = browserName === "webkit" ? { ...PLANTED_DATA, foreignCache: null } : PLANTED_DATA;
-  expect(await playerData(running)).toEqual(expected);
+  expect(await playerData(running)).toEqual({ ...PLANTED_DATA, ...DROPPED_WITH_THE_REGISTRATION[browserName] });
 });
 
 test.describe("when the worker cannot be fetched", () => {

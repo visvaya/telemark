@@ -29,3 +29,11 @@ pmOnFail: ignore
 overrides:
   typed-rest-client>qs: 6.16.1
   "@stryker-mutator/core>minimatch": 11.0.10
+
+# eslint-plugin-playwright declares eslint as a peer, but oxlint loads it as a JS plugin and the plugin itself
+# imports only `globals`; marked optional, the peer is not auto-installed (about 70 packages of ESLint).
+packageExtensions:
+  eslint-plugin-playwright:
+    peerDependenciesMeta:
+      eslint:
+        optional: true

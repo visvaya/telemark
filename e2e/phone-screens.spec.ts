@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { button, openJumpControls, openJumpFromStart, openMenu, openOutfit, TEXT } from "./support/app";
 import { expect, test } from "./support/fixtures";
-import { LAYOUT_SLACK_PX } from "./support/geometry";
+import { bottomOf, boxOf, LAYOUT_SLACK_PX, rightOf } from "./support/geometry";
 
 // The layouts of the outfit screen and of the menu behind the pause button on phone-sized windows. Each test
 // sets the window itself, so it means the same on every profile; the device under it only decides how a
@@ -49,18 +49,11 @@ test("upright, a phone shows the preview above the swatches, in sight when the s
     await page.setViewportSize({ width, height: 740 });
     await openMenu(page);
     await openOutfit(page, traits);
-    const { firstSwatchTop, preview } = await page.evaluate(() => {
-      const box = document.querySelector(".outfit-preview")?.getBoundingClientRect();
-      return {
-        firstSwatchTop: Math.min(
-          ...Array.from(document.querySelectorAll(".swatch"), (s) => s.getBoundingClientRect().top),
-        ),
-        preview: box ? { bottom: box.bottom } : null,
-      };
-    });
-    expect(preview, `preview at ${width} px`).not.toBeNull();
-    if (preview === null) continue;
-    expect(preview.bottom, `preview above the swatches at ${width} px`).toBeLessThan(firstSwatchTop);
+    const firstSwatchTop = await page.evaluate(() =>
+      Math.min(...Array.from(document.querySelectorAll(".swatch"), (s) => s.getBoundingClientRect().top)),
+    );
+    const preview = await boxOf(page.locator(".outfit-preview"));
+    expect(bottomOf(preview), `preview above the swatches at ${width} px`).toBeLessThan(firstSwatchTop);
     await expect(page.locator(".outfit-preview"), `preview at ${width} px`).toBeInViewport({ ratio: 1 });
   }
 });
@@ -74,26 +67,22 @@ test("held sideways, a phone shows the preview right of the swatches and inside 
     await openMenu(page);
     await openOutfit(page, traits);
     const where = `${size.width} x ${size.height}`;
-    const { swatchesRight, swatchesTop, preview } = await page.evaluate(() => {
-      const right = Math.max(
+    const { swatchesRight, swatchesTop } = await page.evaluate(() => ({
+      swatchesRight: Math.max(
         ...Array.from(document.querySelectorAll(".swatch"), (s) => s.getBoundingClientRect().right),
-      );
-      const box = document.querySelector(".outfit-preview")?.getBoundingClientRect();
-      return {
-        swatchesRight: right,
-        swatchesTop: document.querySelector(".swatch")?.getBoundingClientRect().top ?? 0,
-        preview: box ? { left: box.left, top: box.top, right: box.right, bottom: box.bottom } : null,
-      };
-    });
-    expect(preview, `preview at ${where}`).not.toBeNull();
-    if (preview === null) continue;
-    expect(preview.left, `preview right of the swatches at ${where}`).toBeGreaterThan(swatchesRight);
+      ),
+      swatchesTop: document.querySelector(".swatch")?.getBoundingClientRect().top ?? 0,
+    }));
+    const preview = await boxOf(page.locator(".outfit-preview"));
+    expect(preview.x, `preview right of the swatches at ${where}`).toBeGreaterThan(swatchesRight);
     // It starts level with the first row of colours, not with the name above them.
-    expect(Math.abs(preview.top - swatchesTop), `preview level with the colours at ${where}`).toBeLessThanOrEqual(
+    expect(Math.abs(preview.y - swatchesTop), `preview level with the colours at ${where}`).toBeLessThanOrEqual(
       LAYOUT_SLACK_PX,
     );
-    expect(preview.right, `preview inside the window at ${where}`).toBeLessThanOrEqual(size.width + LAYOUT_SLACK_PX);
-    expect(preview.bottom, `preview inside the window at ${where}`).toBeLessThanOrEqual(size.height + LAYOUT_SLACK_PX);
+    expect(rightOf(preview), `preview inside the window at ${where}`).toBeLessThanOrEqual(size.width + LAYOUT_SLACK_PX);
+    expect(bottomOf(preview), `preview inside the window at ${where}`).toBeLessThanOrEqual(
+      size.height + LAYOUT_SLACK_PX,
+    );
     // Scrolled to the end, the preview is still in sight and the way back can be reached.
     await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
     await expect(page.locator(".outfit-preview")).toBeInViewport({ ratio: 1 });
@@ -112,9 +101,8 @@ test("the menu behind the pause button scrolls to the bottom edge and ends above
     document.documentElement.style.setProperty("--safe-bottom", `${inset}px`);
   }, BOTTOM_INSET_PX);
   await openJumpControls(page, traits);
-  const end = await page.evaluate(() => {
-    const list = document.querySelector(".game.menu-open .game-toolbar");
-    if (!(list instanceof HTMLElement)) return null;
+  const end = await page.locator(".game.menu-open .game-toolbar").evaluate((toolbar) => {
+    const list = toolbar;
     list.scrollTop = list.scrollHeight;
     const box = list.getBoundingClientRect();
     const last = list.lastElementChild?.getBoundingClientRect();
@@ -124,8 +112,6 @@ test("the menu behind the pause button scrolls to the bottom edge and ends above
       lastBottom: last?.bottom ?? 0,
     };
   });
-  expect(end).not.toBeNull();
-  if (end === null) return;
   expect(end.scrolls, "the menu needs scrolling in this window").toBe(true);
   expect(end.areaBottom, "the scrolling area reaches the bottom edge").toBeGreaterThanOrEqual(520 - LAYOUT_SLACK_PX);
   expect(520 - end.lastBottom, "the last control rests above the bar of gestures").toBeGreaterThanOrEqual(

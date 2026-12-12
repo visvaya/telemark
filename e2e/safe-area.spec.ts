@@ -83,30 +83,47 @@ function contentPlacements(page: Page): Promise<Placement[]> {
   }, CONTENT);
 }
 
+/** The bottom edges of the placements that have one: a list that scrolls has none to check. */
+const bottomEdges = (placements: readonly Placement[]) =>
+  placements.flatMap(({ what, fromBottom }) => (fromBottom === null ? [] : [{ what, fromBottom }]));
+
+/** Expects the content of the screen clear of the covered edges. */
+async function expectClearOfInsets(page: Page, screen: string): Promise<void> {
+  const placements = await contentPlacements(page);
+  expect(placements.length, `content on "${screen}"`).toBeGreaterThan(0);
+  for (const placement of placements) {
+    const where = `${placement.what} on "${screen}"`;
+    expect(placement.fromLeft, `left edge of ${where}`).toBeGreaterThanOrEqual(INSETS_PX.left - LAYOUT_SLACK_PX);
+    expect(placement.fromTop, `top edge of ${where}`).toBeGreaterThanOrEqual(INSETS_PX.top - LAYOUT_SLACK_PX);
+    expect(placement.fromRight, `right edge of ${where}`).toBeGreaterThanOrEqual(INSETS_PX.right - LAYOUT_SLACK_PX);
+  }
+  for (const { what, fromBottom } of bottomEdges(placements)) {
+    expect(fromBottom, `bottom edge of ${what} on "${screen}"`).toBeGreaterThanOrEqual(
+      INSETS_PX.bottom - LAYOUT_SLACK_PX,
+    );
+  }
+}
+
 test("no screen puts content under the covered edges of the display", async ({ page, traits, browserName }) => {
-  const throughEnv = browserName === "chromium";
-  if (throughEnv) await overrideInsets(page);
+  test.skip(browserName !== "chromium", "the other engines get the values set by hand, below");
+  await overrideInsets(page);
   await onEveryScreen(page, traits, async (screen) => {
-    if (throughEnv) {
-      const { top, right, bottom, left } = INSETS_PX;
-      expect(await safeValues(page), `insets read through env() on "${screen}"`).toEqual(
-        [top, right, bottom, left].map((px) => `${px}px`),
-      );
-    } else {
-      await setInsets(page);
-    }
-    const placements = await contentPlacements(page);
-    expect(placements.length, `content on "${screen}"`).toBeGreaterThan(0);
-    for (const placement of placements) {
-      const where = `${placement.what} on "${screen}"`;
-      expect(placement.fromLeft, `left edge of ${where}`).toBeGreaterThanOrEqual(INSETS_PX.left - LAYOUT_SLACK_PX);
-      expect(placement.fromTop, `top edge of ${where}`).toBeGreaterThanOrEqual(INSETS_PX.top - LAYOUT_SLACK_PX);
-      expect(placement.fromRight, `right edge of ${where}`).toBeGreaterThanOrEqual(INSETS_PX.right - LAYOUT_SLACK_PX);
-      if (placement.fromBottom !== null) {
-        expect(placement.fromBottom, `bottom edge of ${where}`).toBeGreaterThanOrEqual(
-          INSETS_PX.bottom - LAYOUT_SLACK_PX,
-        );
-      }
-    }
+    const { top, right, bottom, left } = INSETS_PX;
+    expect(await safeValues(page), `insets read through env() on "${screen}"`).toEqual(
+      [top, right, bottom, left].map((px) => `${px}px`),
+    );
+    await expectClearOfInsets(page, screen);
+  });
+});
+
+test("no screen puts content under the covered edges of the display, the values set by hand", async ({
+  page,
+  traits,
+  browserName,
+}) => {
+  test.skip(browserName === "chromium", "Chromium is given the insets through its protocol, above");
+  await onEveryScreen(page, traits, async (screen) => {
+    await setInsets(page);
+    await expectClearOfInsets(page, screen);
   });
 });
