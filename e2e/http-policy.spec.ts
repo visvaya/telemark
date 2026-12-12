@@ -1,11 +1,15 @@
 import { execFile } from "node:child_process";
 import { join } from "node:path";
 import { DIST_DIR, PROJECT_ROOT } from "./releases/paths";
+import { openMenu } from "./support/app";
 import { expect, test } from "./support/fixtures";
 
 // What the server answers does not depend on the browser, so one project checks it.
 const PROJECT = "desktop-chromium";
 test.skip(({ traits }) => traits.project !== PROJECT, `the answers of the server are checked on ${PROJECT}`);
+
+/** How long after the menu is up a copy away from the published address is watched for a request to Cloudflare. */
+const COUNTER_WINDOW_MS = 1000;
 
 // The inline script of the page is allowed by its hash, which scripts/lib/headers-rules.test.mjs checks against
 // the script itself; here it stands as a placeholder.
@@ -83,8 +87,16 @@ test("a copy of the game away from the published address never asks Cloudflare f
       toCloudflare.push(request.url());
     }
   });
-  await page.goto("/");
-  await page.waitForLoadState("networkidle");
+  // The counter also skips automated browsers; with that guard always on here, a broken address guard would
+  // pass unseen. The page sees an ordinary browser, so only the address keeps the counter away.
+  await page.addInitScript(() => {
+    Object.defineProperty(Navigator.prototype, "webdriver", { get: () => false });
+  });
+  await openMenu(page);
+  // The app adds the counter only after the save is read, which ends after the menu is up; nothing may be asked
+  // for in this window either.
+  // oxlint-disable-next-line playwright/no-wait-for-timeout -- the point is that nothing is asked for in this time
+  await page.waitForTimeout(COUNTER_WINDOW_MS);
   expect(toCloudflare).toEqual([]);
   await expect(page.locator("script[data-cf-beacon]")).toHaveCount(0);
 });

@@ -29,6 +29,7 @@ test("a browser without a required feature gets the note and the game does not s
   await expect(note).toBeVisible();
   await expect(note).toContainText("zaktualizuj");
   // Long enough for a game that started anyway to show its menu.
+  // oxlint-disable-next-line playwright/no-wait-for-timeout -- the point is that nothing shows up within this time
   await page.waitForTimeout(2_000);
   await expect(page.getByRole("heading", { name: TEXT.menuHeading })).toHaveCount(0);
   await expect(page.getByText(/Telemark: wczytywanie gry\./)).toHaveCount(0);

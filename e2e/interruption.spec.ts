@@ -73,6 +73,7 @@ test.describe("hiding the page in the middle of a jump", () => {
           );
         test.skip(!wentHidden, "this browser has no window to minimise: the page stays visible");
         const frameBefore = await frameNow(page);
+        // oxlint-disable-next-line playwright/no-wait-for-timeout -- the time the page stays hidden is what is measured
         await page.waitForTimeout(HIDDEN_MS);
         expect((await audioState(page)).level, "silent while hidden").toBeLessThan(SILENT_LEVEL);
         await setWindow("normal");

@@ -110,11 +110,8 @@ async function focusChangesPixels(page: Page): Promise<boolean> {
   return !focused.equals(blurred);
 }
 
-test("with forced colours every control is still visible and so is the focus", async ({
-  page,
-  traits,
-  browserName,
-}) => {
+/** Turns forced colours on and loads the game; the engines that cannot show them skip the test. */
+async function openWithForcedColours(page: Page, browserName: string): Promise<void> {
   // WebKit has no forced colours of its own. The test runner imitates them there with a style element put into
   // the page, which the page's content security policy refuses, so nothing would be checked.
   test.skip(browserName === "webkit", "forced colours are imitated in WebKit by a style element the policy refuses");
@@ -122,7 +119,10 @@ test("with forced colours every control is still visible and so is the focus", a
   await page.goto("/");
   const forced = await page.evaluate(() => matchMedia("(forced-colors: active)").matches);
   test.skip(!forced, "this engine does not emulate forced colours");
+}
 
+test("with forced colours every control is still visible", async ({ page, traits, browserName }) => {
+  await openWithForcedColours(page, browserName);
   const checked: string[] = [];
   await onEachMenuScreen(page, traits, async (screen) => {
     const report = await forcedColourReport(page);
@@ -131,12 +131,20 @@ test("with forced colours every control is still visible and so is the focus", a
     expect(new Set(report.swatchColours).size, `distinct swatch colours on "${screen}"`).toBe(
       report.swatchColours.length,
     );
-    if (traits.desktop) {
-      await page.keyboard.press("Tab");
-      const focus = await focusReport(page);
-      expect(focus.onBody, `a control takes the focus on "${screen}"`).toBe(false);
-      expect(await focusChangesPixels(page), `focus on "${focus.name}" is visible on "${screen}"`).toBe(true);
-    }
+    checked.push(screen);
+  });
+  expect(checked.length).toBe(SCREEN_COUNT);
+});
+
+test("with forced colours the focus is still visible", async ({ page, traits, browserName }) => {
+  test.skip(!traits.desktop, "the focus is moved with the keyboard, on a desktop");
+  await openWithForcedColours(page, browserName);
+  const checked: string[] = [];
+  await onEachMenuScreen(page, traits, async (screen) => {
+    await page.keyboard.press("Tab");
+    const focus = await focusReport(page);
+    expect(focus.onBody, `a control takes the focus on "${screen}"`).toBe(false);
+    expect(await focusChangesPixels(page), `focus on "${focus.name}" is visible on "${screen}"`).toBe(true);
     checked.push(screen);
   });
   expect(checked.length).toBe(SCREEN_COUNT);

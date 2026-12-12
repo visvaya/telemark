@@ -88,6 +88,32 @@
   },
   "overrides": [
     {
+      // Browser tests are where a test most easily passes without checking anything: an assertion inside a
+      // branch or a try block, a skipped test, a fixed wait. oxlint has no native Playwright plugin.
+      "files": ["e2e/**"],
+      "jsPlugins": ["eslint-plugin-playwright"],
+      "rules": {
+        // The helpers that hold a test's assertions: a layout audit, a budget, a board.
+        "playwright/expect-expect": [
+          "error",
+          {
+            "assertFunctionNames": [
+              "expectSoundLayouts",
+              "expectTouchZonesPlaced",
+              "expectClearOfInsets",
+              "expectWithinSlowedBudget"
+            ]
+          }
+        ],
+        "playwright/no-conditional-expect": "error",
+        "playwright/no-conditional-in-test": "error",
+        "playwright/no-skipped-test": ["error", { "allowConditional": true }],
+        "playwright/no-focused-test": "error",
+        "playwright/no-wait-for-timeout": "error",
+        "playwright/no-networkidle": "error"
+      }
+    },
+    {
       // The simulation is a port: its routines keep the original's shape, so a change needs the golden traces.
       "files": ["src/sim/**"],
       "rules": {

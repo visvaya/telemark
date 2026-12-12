@@ -57,6 +57,7 @@ async function nudge(page: Page, at: Point, aside: boolean): Promise<void> {
 async function chord(page: Page, at: Point, { pressFirst, releaseFirst }: Chord): Promise<void> {
   await Promise.all([page.mouse.down({ button: pressFirst }), page.mouse.down({ button: other(pressFirst) })]);
   await nudge(page, at, true);
+  // oxlint-disable-next-line playwright/no-wait-for-timeout -- the chord is held for the game's frame clock
   await page.waitForTimeout(CHORD_HOLD_MS);
   await Promise.all([page.mouse.up({ button: releaseFirst }), page.mouse.up({ button: other(releaseFirst) })]);
   await nudge(page, at, false);
@@ -67,6 +68,7 @@ async function startWithChord(page: Page, at: Point, { pressFirst, releaseFirst 
   if (pressFirst === "right") {
     await page.mouse.down({ button: "right" });
     await nudge(page, at, true);
+    // oxlint-disable-next-line playwright/no-wait-for-timeout -- the point is that nothing starts in this time
     await page.waitForTimeout(300);
     await expect(announcement(page), "the right button alone does not start a jump").toHaveText("");
   }
@@ -81,6 +83,12 @@ async function startWithChord(page: Page, at: Point, { pressFirst, releaseFirst 
   await nudge(page, at, false);
 }
 
+/** The gate opens by itself, a moment after the jump screen appears; nothing on the page says when. */
+async function waitForTheGate(page: Page): Promise<void> {
+  // oxlint-disable-next-line playwright/no-wait-for-timeout -- no state of the page tells that the gate is open
+  await page.waitForTimeout(GATE_OPEN_MS);
+}
+
 /**
  * A whole jump in which every press is a chord. What a clean landing proves:
  * - the jump starts only when the left button goes down, also as the second button of a chord;
@@ -90,7 +98,7 @@ async function startWithChord(page: Page, at: Point, { pressFirst, releaseFirst 
  *   ends in a fall.
  */
 async function jumpWithChords(page: Page, keys: Chord): Promise<JumpOutcome> {
-  await page.waitForTimeout(GATE_OPEN_MS);
+  await waitForTheGate(page);
   const middle = await centerOf(jumpCanvas(page));
   await page.mouse.move(middle.x, middle.y);
   await startWithChord(page, middle, keys);
@@ -120,6 +128,19 @@ for (const keys of CHORDS) {
   });
 }
 
+/** One quick click once the gate is open: how long the page saw it pressed and whether it started the jump. */
+async function quickClick(page: Page): Promise<{ pressMs: number; started: boolean }> {
+  await waitForTheGate(page);
+  // Sent together, so the release follows the press without waiting for the test runner in between.
+  await Promise.all([page.mouse.down(), page.mouse.up()]);
+  const started = (await startAnnouncedAt(page, 1000)) !== null;
+  const pressMs = (await page.evaluate(() => window.pressProbe?.lastLeftPressMs)) ?? Number.POSITIVE_INFINITY;
+  // A click that was lost leaves the jumper at the gate; a held press starts the jump so the next round can
+  // ask for a new one in the same way.
+  if (!started) await startWithMouse(page);
+  return { pressMs, started };
+}
+
 test("a press shorter than one simulation step still starts the jump", async ({ page, traits }) => {
   await page.addInitScript(() => {
     const probe: PressProbe = { lastLeftPressMs: null, leftDownAt: null };
@@ -147,22 +168,12 @@ test("a press shorter than one simulation step still starts the jump", async ({ 
   // must still start the jump every time: without the game holding such a press for one step, most of them
   // would fall between two steps and be lost. A busy machine can stretch a click beyond a step; such a click
   // proves nothing and is left out, but at least one of the three has to be short.
-  const clicks: { pressMs: number; started: boolean }[] = [];
-  for (let jump = 0; jump < 3; jump++) {
-    if (jump > 0) {
-      // The mouse is captured by the running jump, so the next one is asked for with its key.
-      await page.keyboard.press("r");
-      await expect(announcement(page)).toHaveText("");
-    }
-    await page.waitForTimeout(GATE_OPEN_MS);
-    // Sent together, so the release follows the press without waiting for the test runner in between.
-    await Promise.all([page.mouse.down(), page.mouse.up()]);
-    const started = (await startAnnouncedAt(page, 1000)) !== null;
-    const pressMs = (await page.evaluate(() => window.pressProbe?.lastLeftPressMs)) ?? Number.POSITIVE_INFINITY;
-    clicks.push({ pressMs, started });
-    // A click that was lost leaves the jumper at the gate; a held press starts the jump so the next round can
-    // ask for a new one in the same way.
-    if (!started) await startWithMouse(page);
+  const clicks = [await quickClick(page)];
+  for (let jump = 1; jump < 3; jump++) {
+    // The mouse is captured by the running jump, so the next one is asked for with its key.
+    await page.keyboard.press("r");
+    await expect(announcement(page)).toHaveText("");
+    clicks.push(await quickClick(page));
   }
   const shortClicks = clicks.filter((click) => click.pressMs < SIM_STEP_MS);
   expect(

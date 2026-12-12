@@ -10,6 +10,7 @@ test("the tests' watch reports a focus lost with a removed element, and not a cl
 }) => {
   await openMenu(page);
   await page.mouse.click(2, 2);
+  // oxlint-disable-next-line playwright/no-wait-for-timeout -- waits past the watch's settle time to see that nothing is reported
   await page.waitForTimeout(500);
   expect(pageProblems).toEqual([]);
 

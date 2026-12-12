@@ -152,6 +152,7 @@ export async function startAnnouncedAt(page: Page, timeoutMs: number): Promise<n
 
 async function clickMouse(page: Page, side: "left" | "right"): Promise<void> {
   await page.mouse.down({ button: side });
+  // oxlint-disable-next-line playwright/no-wait-for-timeout -- the press is held for the game's frame clock
   await page.waitForTimeout(PRESS_HOLD_MS);
   await page.mouse.up({ button: side });
 }
@@ -173,6 +174,7 @@ export async function startWithMouse(page: Page): Promise<number> {
  */
 async function mouseChord(page: Page): Promise<void> {
   await Promise.all([page.mouse.down({ button: "right" }), page.mouse.down({ button: "left" })]);
+  // oxlint-disable-next-line playwright/no-wait-for-timeout -- the chord is held for the game's frame clock
   await page.waitForTimeout(PRESS_HOLD_MS);
   await Promise.all([page.mouse.up({ button: "right" }), page.mouse.up({ button: "left" })]);
 }
@@ -252,6 +254,7 @@ export async function jumpAndGoOnEarly(page: Page): Promise<string | null> {
     if (RESULT.test(said)) return null;
     if (said === "") return landed[1] ?? null;
     await clickMouse(page, "left");
+    // oxlint-disable-next-line playwright/no-wait-for-timeout -- paces the presses for the game's frame clock
     await page.waitForTimeout(EARLY_PRESS_WAIT_MS);
   }
   return null;

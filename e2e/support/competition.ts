@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import type { HillSpec } from "../../src/hills/hill-spec";
 import { OWN_HILL_SPECS } from "../../src/hills/own-hills";
 import { button, openCompetitionSetup, press, TEXT } from "./app";
 import { expect, type DeviceTraits } from "./fixtures";
@@ -19,10 +20,23 @@ export async function setUp(page: Page, traits: DeviceTraits, on: Readonly<Recor
   }
 }
 
-/** Sets up a cup of the first two own hills with the computer jumpers alone, and starts it. */
-export async function startCpuCup(page: Page, traits: DeviceTraits): Promise<void> {
+/** The first two own hills, the ones a cup of two competitions is played on. */
+export function twoOwnHills(): [HillSpec, HillSpec] {
   const [first, second] = OWN_HILL_SPECS;
   if (!first || !second) throw new Error("two own hills expected");
+  return [first, second];
+}
+
+/** The own hill with this id. */
+export function ownHill(id: string): HillSpec {
+  const hill = OWN_HILL_SPECS.find((spec) => spec.id === id);
+  if (hill === undefined) throw new Error(`own hill ${id} expected`);
+  return hill;
+}
+
+/** Sets up a cup of the first two own hills with the computer jumpers alone, and starts it. */
+export async function startCpuCup(page: Page, traits: DeviceTraits): Promise<void> {
+  const [first, second] = twoOwnHills();
   await openCompetitionSetup(page, traits);
   await setUp(page, traits, { "Gracz 1": false });
   await press(button(page, "Wyczyść"), traits);

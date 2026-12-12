@@ -1,3 +1,4 @@
+import type { Page } from "@playwright/test";
 import { button, onEveryScreen, openJumpControls, openJumpFromStart, TEXT } from "./support/app";
 import { expect, test } from "./support/fixtures";
 import { focusReport } from "./support/focus";
@@ -12,6 +13,26 @@ test("every control is a large enough target and nothing covers it", async ({ pa
   expect(checked.length).toBe(12);
 });
 
+/** Presses Tab through the open controls `presses` times; which buttons took the focus and which were covered. */
+async function tabAround(page: Page, presses: number): Promise<{ visited: Set<string>; hiddenBehind: string[] }> {
+  const visited = new Set<string>();
+  const hiddenBehind: string[] = [];
+  for (let i = 0; i < presses; i++) {
+    // The first button has the focus as the controls open; it counts without waiting for the focus to come
+    // round again, which takes a browser with a window of its own more presses than there are to spare.
+    if (i > 0) await page.keyboard.press("Tab");
+    // The open menu scrolls when it does not fit, and Firefox (with Playwright 1.65) gives a scrolling box a stop
+    // of its own after its last button. The box is the menu itself, on top of everything, so it is not a control
+    // underneath and not one of the buttons counted here.
+    if (await page.evaluate(() => document.activeElement?.matches(".game-toolbar") === true)) continue;
+    const focus = await focusReport(page);
+    if (focus.onBody) continue;
+    visited.add(focus.name);
+    if (!focus.unobscured) hiddenBehind.push(focus.name);
+  }
+  return { visited, hiddenBehind };
+}
+
 test.describe("the controls behind the pause button", () => {
   // A keyboard on any device: the open controls cover the picture, the zones and the pause button, so the
   // focus must stay on the controls and never go to an element underneath them.
@@ -21,21 +42,7 @@ test.describe("the controls behind the pause button", () => {
     const controls = await page.locator(".game-toolbar button").count();
     expect(controls).toBeGreaterThanOrEqual(4);
 
-    const visited = new Set<string>();
-    const hiddenBehind: string[] = [];
-    for (let i = 0; i < controls + 4; i++) {
-      // The first button has the focus as the controls open; it counts without waiting for the focus to come
-      // round again, which takes a browser with a window of its own more presses than there are to spare.
-      if (i > 0) await page.keyboard.press("Tab");
-      // The open menu scrolls when it does not fit, and Firefox (with Playwright 1.65) gives a scrolling box a stop
-      // of its own after its last button. The box is the menu itself, on top of everything, so it is not a control
-      // underneath and not one of the buttons counted here.
-      if (await page.evaluate(() => document.activeElement?.matches(".game-toolbar") === true)) continue;
-      const focus = await focusReport(page);
-      if (focus.onBody) continue;
-      visited.add(focus.name);
-      if (!focus.unobscured) hiddenBehind.push(focus.name);
-    }
+    const { visited, hiddenBehind } = await tabAround(page, controls + 4);
     expect(hiddenBehind, "focused while covered by the controls").toEqual([]);
     expect(visited.size).toBe(controls);
 
