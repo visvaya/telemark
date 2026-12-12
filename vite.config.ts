@@ -28,6 +28,7 @@ export default defineConfig({
       ...(process.env["HILL_STABILITY"] === "1" ? [] : ["src/hills/hill-play.stability-*.test.ts"]),
     ],
     globals: false,
+    setupFiles: ["src/test-support/console-guard.ts"],
     // Tests that simulate whole jumps take 1 to 3 s alone; on a laptop shared with other work they passed 5 s and
     // failed at random (2026-10-21: six different tests, each passing alone), while a quiet run never comes close.
     // Three times the default keeps a hung test caught. Time budgets are checked by their own tests, not by this.
