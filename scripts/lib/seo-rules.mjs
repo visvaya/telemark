@@ -1,41 +1,67 @@
 // What search engines and link previews read from the built page, as pure functions: the title, the
-// description, the language, the link preview tags, and nothing that keeps crawlers out. Each returns the problems
-// it finds, an empty list when the page passes.
+// description, the language, the link preview tags, and nothing that keeps crawlers out (a robots meta tag, the
+// X-Robots-Tag header of the host's headers file, robots.txt). Each returns the problems it finds, an empty list
+// when the page passes.
 
-/** The value of an attribute in a tag, or null; tags and attributes may span lines. */
-const attribute = (tag, name) => new RegExp(`\\s${name}\\s*=\\s*"([^"]*)"`, "u").exec(tag)?.[1] ?? null;
+/** The value of an attribute in a tag (double, single or no quotes, any case), or null. */
+const attribute = (tag, name) => {
+  const match = new RegExp(String.raw`\s${name}\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))`, "iu").exec(tag);
+  // Only the group of the quoting the value used is set.
+  const groups = /** @type {Array<string | undefined>} */ (match?.slice(1) ?? []);
+  return groups.find((value) => value !== undefined) ?? null;
+};
 
-/** The content of the meta tag whose `key` attribute (name or property) is `value`, or null. */
+const metaTags = (html) => html.match(/<meta\b[^>]*>/giu) ?? [];
+
+/** The content of the first meta tag whose `key` attribute (name or property) is `value`, or null. */
 const metaContent = (html, key, value) => {
-  const tag = (html.match(/<meta\b[^>]*>/gu) ?? []).find((candidate) => attribute(candidate, key) === value);
+  const tag = metaTags(html).find((candidate) => attribute(candidate, key)?.toLowerCase() === value);
   return tag === undefined ? null : attribute(tag, "content");
 };
+
+/** Robots directives that keep a page out of search; compared whole, so "max-image-preview:none" passes. */
+const BLOCKING = new Set(["noindex", "nofollow", "none"]);
+/** @param {string} directives */
+const blocks = (directives) =>
+  directives
+    .split(",")
+    .map((directive) => directive.trim().toLowerCase())
+    .some((directive) => BLOCKING.has(directive));
+
+/** Meta tags addressed to all crawlers or to one by name. */
+const ROBOTS_NAME = /^(robots|googlebot|bingbot)$/iu;
 
 const filled = (text) => text !== null && text.trim() !== "";
 const absoluteHttps = (text) => text !== null && /^https:\/\/[^/\s]+\//u.test(text);
 
-/** Problems of the page head and robots.txt (null when the file is missing). */
-export const findSeoProblems = ({ indexHtml, robotsTxt }) => {
-  const title = /<title>([^<]*)<\/title>/u.exec(indexHtml)?.[1] ?? null;
-  const lang = attribute(/<html\b[^>]*>/u.exec(indexHtml)?.[0] ?? "", "lang");
-  const robots = metaContent(indexHtml, "name", "robots") ?? "";
+/** Problems of the page head, the headers file and robots.txt (null when a file is missing). */
+export const findSeoProblems = ({ indexHtml, headersTxt, robotsTxt }) => {
+  const html = indexHtml.replaceAll(/<!--[\s\S]*?-->/gu, "");
+  const title = /<title>([^<]*)<\/title>/iu.exec(html)?.[1] ?? null;
+  const lang = attribute(/<html\b[^>]*>/iu.exec(html)?.[0] ?? "", "lang");
+  const robotsMeta = metaTags(html).filter((tag) => ROBOTS_NAME.test(attribute(tag, "name") ?? ""));
+  const robotsHeaders = (headersTxt ?? "").match(/^\s*x-robots-tag\s*:.*$/gimu) ?? [];
   const checks = [
     [filled(title), "index.html: the <title> is missing or empty"],
-    [filled(metaContent(indexHtml, "name", "description")), "index.html: the meta description is missing or empty"],
+    [filled(metaContent(html, "name", "description")), "index.html: the meta description is missing or empty"],
     [filled(lang), "index.html: <html> has no lang"],
-    [filled(metaContent(indexHtml, "property", "og:title")), "index.html: og:title is missing or empty"],
-    [filled(metaContent(indexHtml, "property", "og:description")), "index.html: og:description is missing or empty"],
+    [filled(metaContent(html, "property", "og:title")), "index.html: og:title is missing or empty"],
+    [filled(metaContent(html, "property", "og:description")), "index.html: og:description is missing or empty"],
+    [absoluteHttps(metaContent(html, "property", "og:url")), "index.html: og:url is not an absolute https address"],
+    [absoluteHttps(metaContent(html, "property", "og:image")), "index.html: og:image is not an absolute https address"],
     [
-      absoluteHttps(metaContent(indexHtml, "property", "og:url")),
-      "index.html: og:url is not an absolute https address",
+      robotsMeta.some((tag) => blocks(attribute(tag, "content") ?? "")) === false,
+      "index.html: a robots meta tag keeps search engines out",
     ],
     [
-      absoluteHttps(metaContent(indexHtml, "property", "og:image")),
-      "index.html: og:image is not an absolute https address",
+      // The value may name one crawler first ("googlebot: noindex").
+      robotsHeaders.some((line) =>
+        blocks(line.slice(line.indexOf(":") + 1).replace(/^\s*(?:robots|googlebot|bingbot)\s*:/iu, "")),
+      ) === false,
+      "_headers: an X-Robots-Tag header keeps search engines out",
     ],
-    [!/\b(noindex|nofollow|none)\b/iu.test(robots), "index.html: a robots meta tag keeps search engines out"],
     [robotsTxt !== null, "robots.txt is missing"],
-    [!/^\s*disallow\s*:\s*\/\s*$/imu.test(robotsTxt ?? ""), "robots.txt: Disallow: / keeps every crawler out"],
+    [!/^\s*disallow\s*:\s*\/\*?\s*(#.*)?$/imu.test(robotsTxt ?? ""), "robots.txt: Disallow: / keeps every crawler out"],
   ];
   return checks.filter(([passes]) => passes !== true).map(([, problem]) => problem);
 };
