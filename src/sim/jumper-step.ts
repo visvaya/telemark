@@ -71,7 +71,7 @@ export interface JumperStepResult {
   liftedOff: boolean;
 }
 
-/** 1c06:02a1, one 1/70 s step. Returns a new state; the input is not modified. */
+/** 1c06:02a1, one 1/70 s step. Returns the new state and whether the jumper lifted off; the input is not modified. */
 export function stepJumperDetailed(prev: JumperState, c: JumperControls, h: HillProfile): JumperStepResult {
   const s: JumperState = { ...prev };
   let liftedOff = false;
