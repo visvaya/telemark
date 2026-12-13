@@ -75,11 +75,11 @@ const GAME_CACHE = /^telemark-shell-[0-9a-f]{16}$/;
 /**
  * What an engine logs when a request gets no answer because the test has taken the network away, at the server or
  * in the browser: the check for a new worker, the question to the server before it, or the page itself. WebKit
- * words a request refused by a browser without a network as an internal error. Only tests that do take the
- * network away expect this.
+ * words a request refused by a browser without a network as an internal error, and WebKit on Windows words a
+ * closed connection in the words of its network library. Only tests that do take the network away expect this.
  */
 const NO_NETWORK =
-  /Failed to load resource: (?:Connection terminated unexpectedly|The network connection was lost|WebKit encountered an internal error|net::ERR_\w+)/;
+  /Failed to load resource: (?:Connection terminated unexpectedly|The network connection was lost|WebKit encountered an internal error|Failed sending data to the peer|Server returned nothing \(no headers, no data\)|net::ERR_\w+)/;
 /** Each engine words the refusal to register a worker whose script is not there in its own way. */
 const NO_WORKER_SCRIPT = /bad HTTP response code \(404\)|Failed to load resource.*404|sw\.js/;
 const either = (...patterns: RegExp[]): RegExp => new RegExp(patterns.map((pattern) => pattern.source).join("|"));
@@ -162,6 +162,24 @@ test.describe("without a network", () => {
     expect(await storedSave(launched)).toMatchObject({
       records: { [BUILT_IN_HILL_ID]: { distanceM: expect.any(Number) } },
     });
+  });
+
+  // The control of the test above: the same visit and the same launch without a network, with nothing but the
+  // worker taken away. The stored files stay; without a worker to answer, the game must not start.
+  test("without its worker the stored game does not start without a network", async ({ page, context }) => {
+    const server = testServer();
+    await openGame(page, server.origin);
+    await requireServiceWorkers(page);
+    await expect(page.getByText(OFFLINE_NOTE.ready)).toBeVisible();
+    expect(await storedReleases(page)).not.toEqual([]);
+    await page.evaluate(async () => {
+      for (const registration of await navigator.serviceWorker.getRegistrations()) await registration.unregister();
+    });
+    await page.close();
+
+    server.setOffline(true);
+    const launched = await context.newPage();
+    await expect(launched.goto(`${server.origin}/?source=homescreen`)).rejects.toThrow();
   });
 
   test("a check for a new release without a network says it could not check", async ({ page, context }) => {
