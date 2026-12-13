@@ -56,6 +56,7 @@ const SOCK_MIN_SHOWN = 0.5;
  * sagging a little, and turns the way the wind blows, the direction the indicator box shows (turning with it at
  * the same limited rate). Its part along the hill shows in full; its part across the hill is foreshortened and
  * drawn up or down the screen. A cross wind gives a short, drooping sock, not one hanging down or standing up.
+ * @internal Exported for tests and tools; the game does not import it.
  */
 export function windSockDirection(s: JumpSimState): [number, number] {
   const speed = s.wind.speedMPerS;
@@ -104,7 +105,10 @@ function fencePropPlaces(h: HillProfile, view: SceneView, firstM: number, spacin
   return places;
 }
 
-/** The wind socks near enough to the view to show: on the far fence, every 25 m from past the takeoff. */
+/**
+ * The wind socks near enough to the view to show: on the far fence, every 25 m from past the takeoff.
+ * @internal Exported for tests and tools; the game does not import it.
+ */
 export function sockPlaces(h: HillProfile, view: SceneView): PropPlace[] {
   const [from, to] = layerSpanXM(view, LAYER.farEdge, 20);
   const first = h.takeoffXM + SOCK_FIRST_AFTER_TAKEOFF_M;
@@ -174,7 +178,10 @@ export function drawFloodlights(fb: FrameBuffer, h: HillProfile, view: SceneView
   }
 }
 
-/** The floodlight masts near enough to the view to show: on the far fence, every 30 m from the first. */
+/**
+ * The floodlight masts near enough to the view to show: on the far fence, every 30 m from the first.
+ * @internal Exported for tests and tools; the game does not import it.
+ */
 export function mastPlaces(h: HillProfile, view: SceneView): PropPlace[] {
   const [from, to] = layerSpanXM(view, LAYER.farEdge, FLOODLIGHT_HEAD_PX + FLOODLIGHT_RAY_PX);
   return fencePropPlaces(h, view, firstMastXM(h), FLOODLIGHT.mastSpacingM, from, to);
@@ -226,7 +233,10 @@ export function drawInrunLamps(fb: FrameBuffer, h: HillProfile, view: SceneView,
   }
 }
 
-/** The inrun lamps: on the far rail, every 8 m from the start to the takeoff. */
+/**
+ * The inrun lamps: on the far rail, every 8 m from the start to the takeoff.
+ * @internal Exported for tests and tools; the game does not import it.
+ */
 export function inrunLampPlaces(h: HillProfile, view: SceneView): PropPlace[] {
   const places: PropPlace[] = [];
   let index = 0;
@@ -305,7 +315,10 @@ function moonPlace(h: HillProfile, look: HillLook, view: SceneView, rows: number
   return place;
 }
 
-/** Where the moon's centre shows in a picture whose sky has `rows` rows: its place for the jump, less the drift. */
+/**
+ * Where the moon's centre shows in a picture whose sky has `rows` rows: its place for the jump, less the drift.
+ * @internal Exported for tests and tools; the game does not import it.
+ */
 export function moonInPicture(h: HillProfile, look: HillLook, view: SceneView, rows: number): ScreenPoint {
   const place = moonPlace(h, look, view, rows);
   return [place.skyColumn - skyDrift(view), place.row];
@@ -355,6 +368,7 @@ export function drawNightSky(
  * drawn with the narrow set.
  */
 // oxfmt-ignore
+/** @internal Exported for tests and tools; the game does not import it. */
 export const BIRD_FRAMES: Readonly<Record<"near" | "far", { beat: readonly (readonly string[])[]; glide: readonly string[] }>> = {
   near: {
     beat: [
@@ -383,6 +397,7 @@ const BIRD_COUNT = 4;
 /**
  * The layer of the background the birds fly in: they keep their height over the top of the inrun, so the
  * picture leaves them behind as the camera follows the jumper down.
+ * @internal Exported for tests and tools; the game does not import it.
  */
 export const BIRD_LAYER = 7;
 /**
@@ -392,12 +407,18 @@ export const BIRD_LAYER = 7;
 const BIRD_MARGIN_PX = 30;
 const BIRD_SPAN_PX = VIEW_MAX_WIDTH_PX + 2 * BIRD_MARGIN_PX;
 
-/** Columns a bird has flown along its layer by `frame`, from where it starts. */
+/**
+ * Columns a bird has flown along its layer by `frame`, from where it starts.
+ * @internal Exported for tests and tools; the game does not import it.
+ */
 export function birdFlightPx(bird: number, frame: number): number {
   return frame * (bird % 2 === 1 ? 0.09 : 0.14 + bird * 0.02) + bird * 131;
 }
 
-/** Where each bird's body shows in the picture: its flight less its layer's scroll, wrapped around the span. */
+/**
+ * Where each bird's body shows in the picture: its flight less its layer's scroll, wrapped around the span.
+ * @internal Exported for tests and tools; the game does not import it.
+ */
 export function birdPlaces(h: HillProfile, view: SceneView, frame: number): ScreenPoint[] {
   const span = BIRD_SPAN_PX;
   // The layer's scroll in the picture's columns: the birds move across the picture as the trees under them do.

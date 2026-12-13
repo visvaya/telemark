@@ -18,18 +18,12 @@ import { drawText, textWidth } from "./pixel-font";
 import { UI_TEXT } from "../text/ui-text";
 import { VIEW_HEIGHT_PX, VIEW_MAX_WIDTH_PX, VIEW_MIN_WIDTH_PX } from "./view-size";
 
-export {
-  FALLEN_MAX_HEIGHT_M,
-  TROUGH_FALLEN_HALF_WIDTH_M,
-  TROUGH_FALLEN_MAX_HEIGHT_M,
-  figureHalfWidthM,
-  figurePoints,
-} from "./jump-view-jumper";
-export { windSockDirection } from "./scene-extras";
 export { type ControlScheme, type JumpViewModel, type RecordSave, type Scenery } from "./jump-view-model";
 
 /** Logical height of the original; the width follows the screen's proportions (variant B). */
-export { VIEW_HEIGHT_PX, VIEW_MAX_WIDTH_PX, VIEW_MIN_WIDTH_PX } from "./view-size";
+export { VIEW_HEIGHT_PX } from "./view-size";
+/** @internal Exported for tests and tools; the game does not import it. */
+export { VIEW_MAX_WIDTH_PX, VIEW_MIN_WIDTH_PX } from "./view-size";
 
 /** Logical width for a display area, keeping square pixels and the original height. */
 /**
@@ -46,7 +40,10 @@ export function viewWidthFor(areaWidth: number, areaHeight: number): number {
   return Math.min(VIEW_MAX_WIDTH_PX, Math.max(VIEW_MIN_WIDTH_PX, w));
 }
 
-/** Rows of the sky bands at the top of the scene; stars and the moon are drawn there only. */
+/**
+ * Rows of the sky bands at the top of the scene; stars and the moon are drawn there only.
+ * @internal Exported for tests and tools; the game does not import it.
+ */
 export const SKY_ROWS = 48;
 /** The hill's name in the colour the original gives a replay's file name there (0xCB), a new record in 0xCD. */
 const TITLE_INK = 0xcb;
@@ -54,6 +51,7 @@ const TITLE_INK = 0xcb;
  * Where the hill's name starts (the top of its capitals): in the corner where the original writes the replay's
  * file name, as far from the top as from the left, so the mark over a capital stands level with the top of the
  * wind box's frame and not against the edge.
+ * @internal Exported for tests and tools; the game does not import it.
  */
 export const TITLE_AT_PX = { x: 5, y: 5 } as const;
 const RECORD_INK = 0xcd;
@@ -151,6 +149,7 @@ export function drawJumperPreview(
  * writes them where the hill's name stands here, so they go under the wind box, clear of it and the start light.
  */
 const NEEDED_INK = 0xcd;
+/** @internal Exported for tests and tools; the game does not import it. */
 export const NEEDED_TOP_PX = 33;
 
 function drawNeededToLead(fb: FrameBuffer, m: JumpViewModel): void {

@@ -15,7 +15,10 @@ export interface JumpRecording {
   scenery?: Scenery;
 }
 
-/** The tempos a replay plays at, as shares of real time; the first is the one it starts with. */
+/**
+ * The tempos a replay plays at, as shares of real time; the first is the one it starts with.
+ * @internal Exported for tests and tools; the game does not import it.
+ */
 export const REPLAY_SPEEDS = [1, 0.5, 0.25] as const;
 export type ReplaySpeed = (typeof REPLAY_SPEEDS)[number];
 

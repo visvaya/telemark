@@ -24,6 +24,7 @@ export interface ReplayStore {
   save: (shelf: Shelf, journal: ShelfJournal) => Promise<SavedShelf>;
 }
 
+/** @internal Exported for tests and tools; the game does not import it. */
 export const REPLAY_STORE = {
   /** Failed operations in a row before the player is told the replays may not outlast the visit. */
   FAILURES_BEFORE_NOTICE: 2,
@@ -32,6 +33,7 @@ export const REPLAY_STORE = {
 /** A database of its own, so the replays never need an upgrade of the database of the game files. */
 const REPLAYS_PLACE = { db: "telemark-replays", store: "replays", key: "shelf" } as const;
 
+/** @internal Exported for tests and tools; the game does not import it. */
 export function memoryReplayStore(): ReplayStore {
   let stored: Shelf = [];
   return {
@@ -52,7 +54,10 @@ class ForeignShelfError extends Error {
   }
 }
 
-/** The shelf kept in one stored record (IndexedDB in the game, a stand-in in tests). */
+/**
+ * The shelf kept in one stored record (IndexedDB in the game, a stand-in in tests).
+ * @internal Exported for tests and tools; the game does not import it.
+ */
 export function recordReplayStore(stored: IdbRecord): ReplayStore {
   return {
     name: "indexedDB",
@@ -78,6 +83,7 @@ export function recordReplayStore(stored: IdbRecord): ReplayStore {
  * operation tries `primary` again, so one failed write (a store busy in another tab, a full disk freed since)
  * costs nothing once the next one succeeds. After repeated failures in a row the store reports itself as memory,
  * for the game to tell the player, until an operation succeeds again.
+ * @internal Exported for tests and tools; the game does not import it.
  */
 export function replayStoreWithFallback(primary: ReplayStore): ReplayStore {
   // The last shelf the store read or wrote, or kept when it could not: what a failed operation gives back.

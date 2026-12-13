@@ -65,7 +65,10 @@ export interface JumperControls {
   poseId: number;
 }
 
-/** 1c06:02a1, one 1/70 s step. Returns a new state; the input is not modified. */
+/**
+ * 1c06:02a1, one 1/70 s step. Returns a new state; the input is not modified.
+ * @internal Exported for tests and tools; the game does not import it.
+ */
 export function stepJumper(prev: JumperState, c: JumperControls, h: HillProfile): JumperState {
   return stepJumperDetailed(prev, c, h).state;
 }

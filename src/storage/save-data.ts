@@ -74,6 +74,7 @@ export const REPLAY_SETTING_RANGES = {
 
 const DEFAULT_REPLAY_SETTINGS: ReplaySettings = { recentCount: 5, maxAgeDays: null, maxSizeKb: null, slider: true };
 
+/** @internal Exported for tests and tools; the game does not import it. */
 export const DEFAULT_SETTINGS: Settings = {
   leanControl: "tilt",
   vibration: true,

@@ -1,7 +1,10 @@
 import { createFrameMeter, type FrameStats } from "../game/frame-meter";
 import { diagnosticsLines } from "./jump-diagnostics-text";
 
-/** How often the overlay is rewritten. */
+/**
+ * How often the overlay is rewritten.
+ * @internal Exported for tests and tools; the game does not import it.
+ */
 export const OVERLAY_REFRESH_MS = 1000;
 
 /** Writes the overlay: its text, and the statistics the text was made from. */

@@ -7,6 +7,7 @@ export interface GameFiles {
   dat?: Uint8Array;
 }
 
+/** @internal Exported for tests and tools; the game does not import it. */
 export const GAME_FILES_SCHEMA_VERSION = 1;
 
 /** Keeps the game files between visits so the original hills load on their own. */
@@ -24,7 +25,10 @@ function bytes(v: unknown): Uint8Array | undefined {
   return undefined;
 }
 
-/** Reads a stored record; anything unknown or damaged yields no files. */
+/**
+ * Reads a stored record; anything unknown or damaged yields no files.
+ * @internal Exported for tests and tools; the game does not import it.
+ */
 export function parseStoredGameFiles(v: unknown): GameFiles {
   if (field(v, "schemaVersion") !== GAME_FILES_SCHEMA_VERSION) return {};
   const exe = bytes(field(v, "exe"));
@@ -40,6 +44,7 @@ function record(files: GameFiles): object {
   };
 }
 
+/** @internal Exported for tests and tools; the game does not import it. */
 export function memoryGameFilesStore(): GameFilesStore {
   let stored: object | null = null;
   return {
@@ -82,7 +87,10 @@ export function detectGameFilesStore(scope: { indexedDB?: IDBFactory } = globalT
   return memoryGameFilesStore();
 }
 
-/** Uses `primary` until it fails once, then keeps the files in memory for the rest of the visit. */
+/**
+ * Uses `primary` until it fails once, then keeps the files in memory for the rest of the visit.
+ * @internal Exported for tests and tools; the game does not import it.
+ */
 export function withFallback(primary: GameFilesStore): GameFilesStore {
   let active = primary;
   const memory = memoryGameFilesStore();

@@ -239,7 +239,10 @@ export function readShelf(v: unknown): ReadShelf {
   return { shelf, unreadable, foreign: false };
 }
 
-/** The stored shelf as far as it can be read (see readShelf). */
+/**
+ * The stored shelf as far as it can be read (see readShelf).
+ * @internal Exported for tests and tools; the game does not import it.
+ */
 export function parseShelf(v: unknown): Shelf {
   return readShelf(v).shelf;
 }

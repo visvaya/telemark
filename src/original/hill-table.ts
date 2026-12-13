@@ -16,6 +16,7 @@ import type { InrunSpec, LandingSpec } from "../sim/hill-setup";
  * the low word.
  */
 
+/** @internal Exported for tests and tools; the game does not import it. */
 export interface PushedCall {
   /** "far" for CALL ptr16:16 (target segment:offset), "near" for CALL rel16 (target offset in the image). */
   kind: "far" | "near";
@@ -67,7 +68,10 @@ function isBranchHeader(img: Uint8Array, at: number, n: number): boolean {
   );
 }
 
-/** Decodes PUSH imm and CALL instructions until anything else. */
+/**
+ * Decodes PUSH imm and CALL instructions until anything else.
+ * @internal Exported for tests and tools; the game does not import it.
+ */
 export function decodePushedCalls(img: Uint8Array, start: number): PushedCall[] {
   const calls: PushedCall[] = [];
   let words: number[] = [];

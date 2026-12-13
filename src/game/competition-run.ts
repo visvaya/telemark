@@ -45,7 +45,10 @@ export function withScore(run: CompetitionRun, score: JumpScore): CompetitionRun
   return { ...run, cup, log, roundStarted: state.round === before.round };
 }
 
-/** Whether the next jumper is a computer jumper. */
+/**
+ * Whether the next jumper is a computer jumper.
+ * @internal Exported for tests and tools; the game does not import it.
+ */
 export function cpuNext(run: CompetitionRun): boolean {
   const state = competitionOf(run);
   const next = currentJumper(state);

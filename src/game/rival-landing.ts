@@ -16,6 +16,7 @@ export type RivalLanding = (typeof RIVAL_LANDINGS)[number];
  * (8640 jumps each way): the landing starts 0.31 to 0.43 s before the ground (the median by level, against 0.41 to
  * 0.57 s), and falls drop from 13.5% to 3.4%, nearly all of them the original's blundered jumps, which are kept.
  * The jumpers land 1.4 to 5.1 m farther (the weaker levels more) and score 5 to 12 points more.
+ * @internal Exported for tests and tools; the game does not import it.
  */
 export const IMPROVED_LANDING = {
   /** The lead, by the pilot's estimate of the time to the ground, for a pilot whose own lead is at its base. */
@@ -37,7 +38,10 @@ export const IMPROVED_LANDING = {
   noTouchdownS: 10,
 } as const;
 
-/** When an improved landing starts: the pilot's estimate of the time to the ground below which it presses. */
+/**
+ * When an improved landing starts: the pilot's estimate of the time to the ground below which it presses.
+ * @internal Exported for tests and tools; the game does not import it.
+ */
 export function improvedLandingLeadS(pilot: CpuPilotState): number {
   const C = IMPROVED_LANDING;
   return C.leadBaseS + (pilot.landingLeadS - C.originalLeadBaseS) * C.originalLeadShare;

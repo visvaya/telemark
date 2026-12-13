@@ -32,7 +32,10 @@ export function fileStamp(now: Date): string {
   return `${day}_${[now.getHours(), now.getMinutes(), now.getSeconds()].map(pad2).join("-")}`;
 }
 
-/** A name as plain lower-case letters and digits joined by hyphens, for a file name on any system. */
+/**
+ * A name as plain lower-case letters and digits joined by hyphens, for a file name on any system.
+ * @internal Exported for tests and tools; the game does not import it.
+ */
 export function fileNamePart(text: string): string {
   return text
     .toLowerCase()

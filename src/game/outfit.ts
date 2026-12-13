@@ -6,7 +6,10 @@ export const OUTFIT_PARTS = ["pants", "sleeves", "gloves", "helmet", "skis"] as 
 export type OutfitPart = (typeof OUTFIT_PARTS)[number];
 export type Outfit = Readonly<Record<OutfitPart, number>>;
 
-/** Number of colours in the original editor's palette (see OUTFIT_SWATCHES in render/palette). */
+/**
+ * Number of colours in the original editor's palette (see OUTFIT_SWATCHES in render/palette).
+ * @internal Exported for tests and tools; the game does not import it.
+ */
 export const OUTFIT_COLOR_COUNT = 12;
 
 /** "Drużyna gracza 1" in the original: violet suit and sleeves, black gloves, blue helmet, brown skis. */

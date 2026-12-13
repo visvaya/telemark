@@ -24,6 +24,7 @@ export interface CpuJumpOutcome {
 /**
  * The start of a computer jump from `seed`: the wind of a training jump, then the pilot's setup, which the
  * original runs after Randomize and before it keeps the generator's state for the replay.
+ * @internal Exported for tests and tools; the game does not import it.
  */
 export function cpuJumpStart(
   hill: HillChoice,

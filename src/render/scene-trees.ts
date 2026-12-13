@@ -20,6 +20,7 @@ import { TREE_VARIANTS, treeBitmap, treeHeightPx, treeWidthPx, type TreeBitmap, 
  * sizes, in a few shapes each, and the farther ones fade a little into the haze.
  */
 
+/** @internal Exported for tests and tools; the game does not import it. */
 export interface PlacedTree {
   layer: number;
   kind: TreeKind;
@@ -45,7 +46,10 @@ const CLEAR_FROM_LAYER = 11;
 const MAX_TREES_PER_LAYER = 20;
 const X_STEPS_PER_M = 100;
 
-/** Key layers whose ground is a table; others blend the two around them by their scale. */
+/**
+ * Key layers whose ground is a table; others blend the two around them by their scale.
+ * @internal Exported for tests and tools; the game does not import it.
+ */
 export const KEY_LAYERS = [1, 2, 4, 7, 11, 17] as const;
 
 function keyTable(h: HillProfile, look: HillLook, layer: number): LayerTable | undefined {
@@ -75,7 +79,10 @@ function groundOf(h: HillProfile, look: HillLook, layer: number, xM: number): { 
 
 const placedCache = new WeakMap<HillProfile, Map<HillLook, PlacedTree[]>>();
 
-/** 0baf:602e: the trees of a hill, in the order the original draws them within a layer. */
+/**
+ * 0baf:602e: the trees of a hill, in the order the original draws them within a layer.
+ * @internal Exported for tests and tools; the game does not import it.
+ */
 export function placeTrees(h: HillProfile, look: HillLook): PlacedTree[] {
   let byLook = placedCache.get(h);
   if (byLook === undefined) {
@@ -129,7 +136,10 @@ const GROVE_SPREAD_WIDTHS = 1.1;
 
 const sceneTreeCache = new WeakMap<HillProfile, Map<HillLook, PlacedTree[]>>();
 
-/** The trees drawn for a hill: the original's, each followed by its grove. */
+/**
+ * The trees drawn for a hill: the original's, each followed by its grove.
+ * @internal Exported for tests and tools; the game does not import it.
+ */
 export function sceneTrees(h: HillProfile, look: HillLook): PlacedTree[] {
   let byLook = sceneTreeCache.get(h);
   if (byLook === undefined) {

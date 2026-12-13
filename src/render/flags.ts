@@ -239,6 +239,7 @@ export function flagPixels(code: CountryCode): FlagPixels {
 }
 
 // oxfmt-ignore
+/** @internal Exported for tests and tools; the game does not import it. */
 export const COUNTRY_CODES: readonly CountryCode[] = [
   "AT", "AU", "BE", "BY", "CA", "CH", "CN", "CZ", "DE", "DK", "EE", "ENG", "FI", "FR", "HU", "IE",
   "IS", "IT", "JP", "KR", "KZ", "LT", "LV", "NL", "NO", "PL", "RU", "SE", "SI", "SK", "UA", "US",

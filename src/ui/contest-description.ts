@@ -4,7 +4,10 @@ import { UI_TEXT } from "../text/ui-text";
 
 const T = UI_TEXT.competition;
 
-/** The hill ids of the kept competition that this device does not have, each once, in schedule order. */
+/**
+ * The hill ids of the kept competition that this device does not have, each once, in schedule order.
+ * @internal Exported for tests and tools; the game does not import it.
+ */
 export function missingHillIds(contest: SavedContest, hills: readonly HillChoice[]): string[] {
   const known = new Set(hills.map((h) => h.id));
   return [...new Set(contest.cup.schedule.filter((id) => !known.has(id)))];

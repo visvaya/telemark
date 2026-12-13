@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { windSockDirection } from "../render/jump-view";
+import { windSockDirection } from "../render/scene-extras";
 import type { JumpSimState } from "../sim/jump-sim";
 import { OWN_HILLS } from "./hill-choice";
 import { startTrainingJump, stepTrainingJump } from "./training-session";

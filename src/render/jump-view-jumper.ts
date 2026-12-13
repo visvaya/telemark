@@ -77,13 +77,18 @@ const PART_COLOUR: Readonly<Record<Exclude<BodyPart, "suit">, OutfitPart>> = {
   helmet: "helmet",
   skis: "skis",
 };
-/** How high above the snow any part of a jumper lying after a fall may be drawn. */
+/**
+ * How high above the snow any part of a jumper lying after a fall may be drawn.
+ * @internal Exported for tests and tools; the game does not import it.
+ */
 export const FALLEN_MAX_HEIGHT_M = 0.8;
 /**
  * A jumper fallen in the inrun's trough (back on the track before the takeoff) stays inside it, bounces included:
  * this high above the track and this far either side of its middle, below the walls in the side view.
+ * @internal Exported for tests and tools; the game does not import it.
  */
 export const TROUGH_FALLEN_MAX_HEIGHT_M = 0.45;
+/** @internal Exported for tests and tools; the game does not import it. */
 export const TROUGH_FALLEN_HALF_WIDTH_M = 1;
 /** How far inside the landing hill's edges the figure stays. */
 const FIGURE_EDGE_MARGIN_M = 0.4;
@@ -97,7 +102,10 @@ function terrainPlane(h: HillProfile, xM: number): (dx: number) => number {
   return (dx) => groundY + slope * dx;
 }
 
-/** Half width the figure has to stay within: the inrun trough, or the landing hill less a margin. */
+/**
+ * Half width the figure has to stay within: the inrun trough, or the landing hill less a margin.
+ * @internal Exported for tests and tools; the game does not import it.
+ */
 export function figureHalfWidthM(h: HillProfile, xM: number): number {
   return xM < h.takeoffXM ? TROUGH_HALF_WIDTH_M : SLOPE_HALF_WIDTH_M - FIGURE_EDGE_MARGIN_M;
 }

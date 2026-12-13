@@ -202,6 +202,7 @@ function bodyOf(ch: string): { rows: readonly string[]; top: number } {
  * Whether the font draws a character with a glyph of its own (lower case as its capital), rather than the question
  * mark it puts for any other; marks that combine with the letter before and the thin space before units draw
  * nothing, so they do not count.
+ * @internal Exported for tests and tools; the game does not import it.
  */
 export function fontDraws(ch: string): boolean {
   return !COMBINING.test(ch) && ch !== UNIT_GAP && ownBodyOf(ch) !== null;
@@ -232,6 +233,7 @@ const CAP_ROWS = 6;
  * The frame every glyph is given in for a generator of other fonts (tools/font): `rows` rows from `topRow`
  * relative to the cap height (the two mark rows above the capitals) down to the shadow under a mark below them,
  * `width` columns, and the advance in pixels. The body's last row is row `CAP_ROWS - 1`, on the baseline.
+ * @internal Exported for tests and tools; the game does not import it.
  */
 export const GLYPH_FRAME = {
   topRow: -MARK_ROWS,
@@ -241,7 +243,10 @@ export const GLYPH_FRAME = {
   baselineRow: CAP_ROWS - 1,
 } as const;
 
-/** Every character the font draws a glyph of its own for (upper case; lower case is drawn as these). */
+/**
+ * Every character the font draws a glyph of its own for (upper case; lower case is drawn as these).
+ * @internal Exported for tests and tools; the game does not import it.
+ */
 export function fontCharacters(): string[] {
   return [...Object.keys(GLYPHS), ...Object.keys(MARKED), ...Object.keys(OWN), ...Object.keys(UNIT_GLYPHS)];
 }
@@ -249,6 +254,7 @@ export function fontCharacters(): string[] {
 /**
  * A character's pixels in `GLYPH_FRAME`, row by row: `#` the body, `o` its shadow, `.` empty. The same pixels
  * `drawText` puts on the picture in a flat colour.
+ * @internal Exported for tests and tools; the game does not import it.
  */
 export function glyphPixels(ch: string): string[] {
   const g = glyphOf(ch);

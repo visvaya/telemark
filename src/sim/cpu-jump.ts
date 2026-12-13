@@ -3,7 +3,10 @@ import { cpuPilotInput, type CpuPilotState } from "./cpu-pilot";
 import { jumpRunning, stepFrame, type InputContext, type JumpSetup, type JumpSimState } from "./jump-sim";
 import { FRAME_DT_S } from "./physics-constants";
 
-/** A computer jump: the simulation and the state of its pilot. */
+/**
+ * A computer jump: the simulation and the state of its pilot.
+ * @internal Exported for tests and tools; the game does not import it.
+ */
 export interface CpuJumpState {
   sim: JumpSimState;
   pilot: CpuPilotState;
@@ -30,6 +33,7 @@ export function pilotView(frame: number, at: InputContext) {
 /**
  * One frame of a computer jump (0baf:cc6e with the pilot 0baf:8ee4 in read_input). The pilot draws from a
  * copy of the generator, because the original restores the seed after it. Returns a new state.
+ * @internal Exported for tests and tools; the game does not import it.
  */
 export function stepCpuFrame(prev: CpuJumpState, setup: JumpSetup): CpuJumpState {
   let pilot = prev.pilot;
@@ -50,6 +54,7 @@ export function stepCpuFrame(prev: CpuJumpState, setup: JumpSetup): CpuJumpState
 /**
  * Whether the jump loop of a computer jump goes on (0baf:d1cd..d1f6): a jump computed without drawing ends in
  * the frame its result is in, a watched one like any other jump.
+ * @internal Exported for tests and tools; the game does not import it.
  */
 export function cpuJumpRunning(s: CpuJumpState, setup: JumpSetup): boolean {
   return setup.presentation ? jumpRunning(s.sim) : !s.sim.logic.finished;

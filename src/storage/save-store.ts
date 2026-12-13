@@ -7,6 +7,7 @@ export interface StorageBackend {
   set(key: string, value: string): Promise<void>;
 }
 
+/** @internal Exported for tests and tools; the game does not import it. */
 export const SAVE_KEY = "telemark.save";
 
 /** The synchronous part of the Web Storage API that the game uses. */
@@ -46,6 +47,7 @@ function localBackend(storage: SyncKeyValue): StorageBackend {
   };
 }
 
+/** @internal Exported for tests and tools; the game does not import it. */
 export function memoryBackend(): StorageBackend {
   const map = new Map<string, string>();
   return {

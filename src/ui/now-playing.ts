@@ -10,6 +10,7 @@ const ARTWORK: readonly MediaImage[] = [
 /**
  * What the phone shows of the game's sound, for training on a hill: the game, the hill and, where the page has
  * them, the game's icons.
+ * @internal Exported for tests and tools; the game does not import it.
  */
 export function nowPlayingFor(hillLabel: string, withIcons: boolean): MediaMetadataInit {
   const named = { title: UI_TEXT.appName, artist: UI_TEXT.nowPlaying.training(hillLabel) };

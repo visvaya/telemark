@@ -22,7 +22,10 @@ const CRC_TABLE = Array.from({ length: 256 }, (_, n) => {
   return c >>> 0;
 });
 
-/** CRC-32 as ZIP uses it. */
+/**
+ * CRC-32 as ZIP uses it.
+ * @internal Exported for tests and tools; the game does not import it.
+ */
 export function crc32(bytes: Uint8Array): number {
   let crc = 0xffffffff;
   for (const byte of bytes) crc = (CRC_TABLE[(crc ^ byte) & 0xff] ?? 0) ^ (crc >>> 8);
@@ -96,7 +99,10 @@ export function zipFile(entries: readonly ZipEntry[]): Uint8Array<ArrayBuffer> {
   return out;
 }
 
-/** Limits of an archive read from the player's disk: more than any archive of replays has, far less than a bomb. */
+/**
+ * Limits of an archive read from the player's disk: more than any archive of replays has, far less than a bomb.
+ * @internal Exported for tests and tools; the game does not import it.
+ */
 export const ZIP_READ_LIMITS = { MAX_FILES: 300, MAX_FILE_BYTES: 6_000_000, MAX_TOTAL_BYTES: 12_000_000 } as const;
 
 const STORED = 0;
