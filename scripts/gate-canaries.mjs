@@ -202,9 +202,10 @@ const plant = (canary) => {
 /** Removes a canary's files and restores what it changed; safe after a plant that stopped halfway. */
 const unplant = (canary) => {
   const written = Object.keys(canary.files);
-  // `git reset` drops the paths from the index whether or not they were added.
-  if (canary.stage === true) git("reset", "-q", "--", ...written);
+  // Files first, so a failing git call below cannot leave one behind; `git reset` then drops the paths from the
+  // index whether or not they were added.
   for (const path of written) rmSync(path, { force: true });
+  if (canary.stage === true) git("reset", "-q", "--", ...written);
   const appended = Object.keys(canary.append ?? {});
   if (appended.length > 0) git("checkout", "--", ...appended);
 };
