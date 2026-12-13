@@ -13,7 +13,8 @@ const HILL_RELEVANT = /^(src\/hills\/|src\/sim\/|src\/game\/|\.github\/workflows
 
 /**
  * Whether a unified diff of package.json changes nothing but the version line. A pull request that changes the
- * game raises the version, which alone does not touch the hills.
+ * game raises the version, which alone does not touch the hills. A diff without changed lines (a mode change)
+ * is not version-only, so the check runs.
  */
 export const onlyVersionChanged = (packageJsonDiff) => {
   const changedLines = packageJsonDiff.split("\n").filter((line) => /^[-+] /.test(line));
@@ -34,10 +35,7 @@ export const classifyChanges = ({ event, changed, versionOnlyInPackageJson }) =>
       browserTests: true,
       deployTool: isPullRequest,
       hillStability: true,
-      warnings:
-        isPullRequest || narrowsHills
-          ? ["The changed files could not be listed; every check that depends on them runs."]
-          : [],
+      warnings: narrowsHills ? ["The changed files could not be listed; every check that depends on them runs."] : [],
     };
   }
   const hillFiles = versionOnlyInPackageJson ? changed.filter((path) => path !== "package.json") : changed;

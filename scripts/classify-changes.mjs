@@ -14,7 +14,7 @@ acceptNoArguments(USAGE);
 
 /** The output of `git <args>`, or null when git fails. */
 const git = (args) => {
-  const result = spawnSync("git", args, { encoding: "utf8" });
+  const result = spawnSync("git", args, { encoding: "utf8", stdio: ["ignore", "pipe", "inherit"] });
   return result.status === 0 ? result.stdout : null;
 };
 

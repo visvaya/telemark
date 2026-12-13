@@ -21,6 +21,12 @@ test("game code, the page, the build setup and the Lighthouse config need the br
     "e2e/smoke.spec.ts",
     "public/_headers",
     "index.html",
+    "scripts/check-dist.mjs",
+    ".github/workflows/ci.yml",
+    "package.json",
+    "tsconfig.json",
+    "playwright.config.ts",
+    "pnpm-workspace.yaml",
     "pnpm-lock.yaml",
     "vite.config.ts",
     "lighthouserc.yml",
@@ -40,12 +46,14 @@ test("unit tests and their support files do not need the browser tests", () => {
     assert.equal(pr([path]).browserTests, false, path);
   }
   assert.equal(pr(["vite.config.ts.bak"]).browserTests, false);
+  assert.equal(pr(["tools/re/src/a.py"]).browserTests, false);
 });
 
 test("the deployment tool is tried only by a pull request that changes it or the way it runs", () => {
   assert.equal(pr(["deploy/wrangler.jsonc"]).deployTool, true);
   assert.equal(pr(["scripts/run-wrangler.mjs"]).deployTool, true);
   assert.equal(pr([".github/workflows/ci.yml"]).deployTool, true);
+  assert.equal(pr([".github/actions/gitleaks/action.yml"]).deployTool, true);
   assert.equal(pr(["src/main.tsx"]).deployTool, false);
   assert.equal(
     classifyChanges({ event: "push", changed: ["deploy/x"], versionOnlyInPackageJson: false }).deployTool,
@@ -69,6 +77,7 @@ test("the hill stability check follows the hills, the simulation, the game and t
 
 test("a version raise alone in package.json does not run the hill stability check", () => {
   assert.equal(pr(["package.json", "src/ui/menu.tsx"], true).hillStability, false);
+  assert.equal(pr(["package.json"], true).browserTests, true);
   assert.equal(pr(["package.json", "src/sim/x.ts"], true).hillStability, true);
 });
 
