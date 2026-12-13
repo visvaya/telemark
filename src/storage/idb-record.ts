@@ -20,6 +20,7 @@ export interface IdbRecord {
 /**
  * The longest an open of the database may take. An open waits without end while another tab holds the database
  * for an upgrade (or a deletion), and a store that never answers would hold up every later write behind it.
+ * @internal Exported for tests and tools; the game does not import it.
  */
 export const IDB_TIMEOUT_MS = 5000;
 

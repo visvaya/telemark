@@ -22,6 +22,7 @@ interface ShelfSyncTarget {
   clean: (shelf: Shelf) => Shelf;
 }
 
+/** @internal Exported for tests and tools; the game does not import it. */
 export const SHELF_SYNC = {
   /** The wait before a failed read (the first of the visit above all) is tried again. */
   READ_RETRY_MS: 2000,

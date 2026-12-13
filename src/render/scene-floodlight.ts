@@ -37,6 +37,7 @@ export function firstMastXM(h: HillProfile): number {
  * The step of light at world x on the hill: 0 within full reach of a mast, 1 to `stepShares.length` going away
  * from the first mast towards the top of the inrun. Masts stand all along the hill past the first, so beyond it
  * the hill is always within full reach.
+ * @internal Exported for tests and tools; the game does not import it.
  */
 export function floodlightStep(h: HillProfile, xM: number): number {
   const short = firstMastXM(h) - FLOODLIGHT.fullLightM - xM;

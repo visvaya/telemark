@@ -8,13 +8,10 @@ import {
   FALLEN_MAX_HEIGHT_M,
   TROUGH_FALLEN_HALF_WIDTH_M,
   TROUGH_FALLEN_MAX_HEIGHT_M,
-  TITLE_AT_PX,
-  VIEW_HEIGHT_PX,
-  drawJumpView,
   figureHalfWidthM,
   figurePoints,
-  type Scenery,
-} from "../jump-view";
+} from "../jump-view-jumper";
+import { TITLE_AT_PX, VIEW_HEIGHT_PX, drawJumpView, type Scenery } from "../jump-view";
 import { inrunYM, terrainYM } from "../../sim/hill-profile";
 import { HUD_TOP_RIGHT_RESERVED_PX } from "../jump-view-hud";
 import { drawText, textWidth } from "../pixel-font";

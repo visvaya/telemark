@@ -50,6 +50,7 @@ function totalTenthsOf(state: CompetitionState, competitor: number): number {
 /**
  * The points a competitor needs to equal the leader before a jump: the leader's total less the competitor's own.
  * Nothing when nobody has jumped, when the leader has no points above zero, or when the competitor leads.
+ * @internal Exported for tests and tools; the game does not import it.
  */
 export function neededToLead(state: CompetitionState, competitor: number): number | null {
   const leader = standings(state)[0];
@@ -75,7 +76,10 @@ const NEEDED = {
   bigPointsPerM: 1.2,
 } as const;
 
-/** The distance a jump needs to score `neededPoints` on a hill with its K point at `kPointM`, in whole metres. */
+/**
+ * The distance a jump needs to score `neededPoints` on a hill with its K point at `kPointM`, in whole metres.
+ * @internal Exported for tests and tools; the game does not import it.
+ */
 export function neededDistanceM(neededPoints: number, kPointM: number): number {
   const p = neededPoints - NEEDED.stylePoints;
   const d =

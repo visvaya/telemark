@@ -239,11 +239,6 @@ export function readShelf(v: unknown): ReadShelf {
   return { shelf, unreadable, foreign: false };
 }
 
-/** The stored shelf as far as it can be read (see readShelf). */
-export function parseShelf(v: unknown): Shelf {
-  return readShelf(v).shelf;
-}
-
 /** The shelf as it is stored, with the entries it could not read put back as they were. */
 export function shelfRecord(shelf: Shelf, unreadable: readonly unknown[] = []): object {
   return { schemaVersion: REPLAY_SHELF_SCHEMA_VERSION, entries: [...shelf, ...unreadable] };

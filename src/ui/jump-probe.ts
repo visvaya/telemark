@@ -1,7 +1,10 @@
 import { leftTouchLeansOnly } from "../game/player-input";
 import type { JumpSimState } from "../sim/jump-sim";
 
-/** What a browser test reads of a jump, to press as a player who watches the jumper would. */
+/**
+ * What a browser test reads of a jump, to press as a player who watches the jumper would.
+ * @internal Exported for tests and tools; the game does not import it.
+ */
 export interface JumpProbe {
   /** The frame of the simulation. */
   frame: number;
@@ -22,6 +25,7 @@ declare global {
   }
 }
 
+/** @internal Exported for tests and tools; the game does not import it. */
 export const probeOf = (state: JumpSimState, takeoffXM: number): JumpProbe => ({
   frame: state.logic.frame,
   toEdgeM: takeoffXM - state.jumper.xM,

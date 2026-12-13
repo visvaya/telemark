@@ -7,33 +7,42 @@ import type { Layer, Mix, SoundEvent } from "./sound-mix";
  */
 type SoundCue = FeedbackEvent | SoundEvent | "noteCounted" | "noteDropped" | "record";
 
-/** The parts of the Web Audio API the engine uses (a real AudioContext fits; tests pass a stand-in). */
+/**
+ * The parts of the Web Audio API the engine uses (a real AudioContext fits; tests pass a stand-in).
+ * @internal Exported for tests and tools; the game does not import it.
+ */
 export interface ParamLike {
   setValueAtTime(value: number, time: number): unknown;
   linearRampToValueAtTime(value: number, time: number): unknown;
   exponentialRampToValueAtTime(value: number, time: number): unknown;
   setTargetAtTime(value: number, time: number, timeConstant: number): unknown;
 }
+/** @internal Exported for tests and tools; the game does not import it. */
 export interface NodeLike {
   /** To another node, or to a parameter that the signal then moves (the flutter of the ground layers). */
   connect(destination: NodeLike | ParamLike): unknown;
 }
+/** @internal Exported for tests and tools; the game does not import it. */
 export interface GainLike extends NodeLike {
   gain: ParamLike;
 }
+/** @internal Exported for tests and tools; the game does not import it. */
 export interface FilterLike extends NodeLike {
   type: BiquadFilterType;
   frequency: ParamLike;
   Q: ParamLike;
 }
+/** @internal Exported for tests and tools; the game does not import it. */
 export interface BufferLike {
   getChannelData(channel: number): Float32Array;
 }
+/** @internal Exported for tests and tools; the game does not import it. */
 export interface SourceLike extends NodeLike {
   buffer: BufferLike | null;
   loop: boolean;
   start(when?: number, offset?: number, duration?: number): void;
 }
+/** @internal Exported for tests and tools; the game does not import it. */
 export interface OscillatorLike extends NodeLike {
   type: OscillatorType;
   frequency: ParamLike;

@@ -18,7 +18,10 @@ import {
  * The state is plain data (it can be stored as JSON) and changes only through `cupReducer`.
  */
 
-/** Cup points by the place in a competition (place 1 first); places beyond the table score nothing. */
+/**
+ * Cup points by the place in a competition (place 1 first); places beyond the table score nothing.
+ * @internal Exported for tests and tools; the game does not import it.
+ */
 export const CUP_POINTS: readonly number[] = [100, 80, 60, 50, 45, 40, 36, 32, 29, 26, 24, 22, 20, 18, 16, 15];
 
 export interface CupState {

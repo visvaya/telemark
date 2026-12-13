@@ -86,7 +86,10 @@ function greyed(c: number, sum: number): number {
   return roundToInteger(roundExtended(add(times(c, KEEP), times(sum, GREY)))) & 0xff;
 }
 
-/** The middle colour of a ramp, each channel greyed with the channels already greyed before it. */
+/**
+ * The middle colour of a ramp, each channel greyed with the channels already greyed before it.
+ * @internal Exported for tests and tools; the game does not import it.
+ */
 export function greyedMiddle([r0, g0, b0]: Rgb6): Rgb6 {
   const r = greyed(r0, r0 + g0 + b0);
   const g = greyed(g0, r + g0 + b0);
@@ -113,7 +116,10 @@ function fillRamp(dac: Uint8Array, ramp: Ramp): void {
   for (let i = 1; i <= down; i++) set(ramp.middle + i, lerp(mid, ramp.to, i, down));
 }
 
-/** The whole palette in 6-bit values for a hill whose sky colour (6-bit RGB) is `sky`. */
+/**
+ * The whole palette in 6-bit values for a hill whose sky colour (6-bit RGB) is `sky`.
+ * @internal Exported for tests and tools; the game does not import it.
+ */
 export function sceneDac(sky: Rgb6): Uint8Array {
   const dac = new Uint8Array(256 * 3);
   for (const ramp of RAMPS) fillRamp(dac, ramp);

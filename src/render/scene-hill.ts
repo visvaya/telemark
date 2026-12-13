@@ -26,6 +26,7 @@ const MARK_SPACING_M = 5;
 /**
  * Colours of the lines on the landing hill (palette indices): marks every 5 m, the K point, the hill record, and
  * this project's line of the distance that would lead a competition, in the yellow of the original's bar texts.
+ * @internal Exported for tests and tools; the game does not import it.
  */
 export const LINE_COLOUR = { mark: 0x54, kPoint: 0x4b, record: 0x6b, target: 0x79 } as const;
 
@@ -110,6 +111,7 @@ function linePoint(h: HillProfile, distanceM: number): readonly [number, number]
  * Each end keeps the original's height against its edge where the original's column is shown; where the view
  * skips it, the end moves to the nearest column shown and up or down by as much as the edge does there, so it
  * keeps its place on the edge as the picture scrolls.
+ * @internal Exported for tests and tools; the game does not import it.
  */
 export function distanceLineEnds(h: HillProfile, view: SceneView, distanceM: number): [number, number, number, number] {
   const t = hillLayerTables(h);

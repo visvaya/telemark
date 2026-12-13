@@ -42,6 +42,7 @@ const POINT = {
   elbow0: 20,
   elbow1: 21,
 } as const;
+/** @internal Exported for tests and tools; the game does not import it. */
 export const POINT_COUNT = 21;
 
 const LEG_MAX_M = 1.08;

@@ -4,6 +4,7 @@
  */
 export const SENSITIVITY_MIN = 1;
 export const SENSITIVITY_MAX = 10;
+/** @internal Exported for tests and tools; the game does not import it. */
 export const SENSITIVITY_DEFAULT = 5;
 const GAIN_PER_LEVEL = 1.1;
 

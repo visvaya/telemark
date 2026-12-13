@@ -1,7 +1,10 @@
 import type { HillLook } from "../render/hill-look";
 import type { InrunSpec, LandingSpec } from "../sim/hill-setup";
 
-/** Version of the hill data format this game reads. */
+/**
+ * Version of the hill data format this game reads.
+ * @internal Exported for tests and tools; the game does not import it.
+ */
 export const HILL_SPEC_SCHEMA_VERSION = 1;
 
 /**
@@ -21,6 +24,7 @@ export interface HillSpec {
 /**
  * How binding a rule is: a hill must pass every `admission` rule; a `style` rule is what the game's own hills
  * follow, and a player hill breaking it gets a notice, not a refusal.
+ * @internal Exported for tests and tools; the game does not import it.
  */
 export type HillRuleLevel = "admission" | "style";
 
@@ -28,6 +32,7 @@ export type HillRuleLevel = "admission" | "style";
  * One thing wrong with a hill: a stable rule id, where in the data, and a short text for logs. Only geometry rules
  * come in two levels, so only geometry problems carry one; format and play problems are admission problems by
  * nature and leave it out.
+ * @internal Exported for tests and tools; the game does not import it.
  */
 export interface HillProblem {
   readonly rule: string;

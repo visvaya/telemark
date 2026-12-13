@@ -2,6 +2,7 @@
  * Cloudflare Web Analytics on the published game (README, "Privacy"; the about screen says the same to the player).
  * The token names the site and is public by design. Only the published address counts, so the tests, the
  * development server, the single-file page and any copy elsewhere never report, nor does an automated browser; the player can turn it off.
+ * @internal Exported for tests and tools; the game does not import it.
  */
 export const VISIT_COUNTER = {
   PUBLISHED_HOSTNAME: "telemark.visvaya.workers.dev",

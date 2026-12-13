@@ -40,7 +40,10 @@ export const RETIRED_OWN_HILL_IDS: ReadonlySet<string> = new Set([
   "own-13",
 ]);
 
-/** A hill of this project, built from its data. */
+/**
+ * A hill of this project, built from its data.
+ * @internal Exported for tests and tools; the game does not import it.
+ */
 export function hillChoiceOf(spec: HillSpec): HillChoice {
   const profile = buildHillProfile(spec.profile.inrun, spec.profile.landing);
   // An own hill's scene reaches as far as its outrun needs; the original's hills keep the original's.
@@ -63,6 +66,7 @@ export const OWN_HILLS: readonly HillChoice[] = OWN_HILL_SPECS.map(hillChoiceOf)
  * Country of each hill of v2.10P by its number: 1-32 are named after countries (in this order in Dsj.dat),
  * 33-37 are Polish hills (Zakopane 1 and 2, Karpacz, Wisła, Szczyrk). By number, not by name, because
  * the names come from the player's file and differ between language versions.
+ * @internal Exported for tests and tools; the game does not import it.
  */
 // oxfmt-ignore
 export const ORIGINAL_HILL_COUNTRY: readonly CountryCode[] = [
@@ -77,6 +81,7 @@ const POLISH_HILL_NAMES: readonly string[] = ["Zakopane 1", "Zakopane 2", "Karpa
 /**
  * Name of an original hill when Dsj.dat is not loaded: the same names the Polish v2.10P stores there
  * (checked against the file in the golden test), so the .dat file is optional.
+ * @internal Exported for tests and tools; the game does not import it.
  */
 export function fallbackHillName(number: number): string {
   const country = ORIGINAL_HILL_COUNTRY[number - 1];

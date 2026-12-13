@@ -2,6 +2,7 @@
  * Borland Pascal 7 `Random` (System unit). The game draws all randomness
  * (wind, flight noise) from it and replays store its seed, so the sequence
  * must match exactly: seed := seed * $08088405 + 1, Random(n) = seed * n shr 32.
+ * @internal Exported for tests and tools; the game does not import it.
  */
 export const RANDSEED_MULTIPLIER = 0x08088405;
 

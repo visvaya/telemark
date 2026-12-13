@@ -10,14 +10,21 @@ import { LAYER_SCALE, layerRows, layerX } from "./scene-layers";
 
 /** Indices computed on either side of the original's table (a 480-column view reaches about 130 past it). */
 const MARGIN_INDICES = 480;
-/** Metres of the hill the original's tables cover: past it a hill has no scenery drawn under it. */
+/**
+ * Metres of the hill the original's tables cover: past it a hill has no scenery drawn under it.
+ * @internal Exported for tests and tools; the game does not import it.
+ */
 export const LAYER_TABLE_LENGTH_M = 380;
 /**
  * The longest scene of an own hill: a ski flying hill up to the format's K300 has its outrun's lowest point near
  * 430 m, and a jumper coasts up to about 25 m past it.
+ * @internal Exported for tests and tools; the game does not import it.
  */
 export const SCENE_LENGTH_MAX_M = 480;
-/** A jumper coasts this far up the outrun past its lowest point before stopping (15 to 23 m measured, K135 to K260). */
+/**
+ * A jumper coasts this far up the outrun past its lowest point before stopping (15 to 23 m measured, K135 to K260).
+ * @internal Exported for tests and tools; the game does not import it.
+ */
 export const SCENE_PAST_OUTRUN_LOWEST_M = 25;
 /** Columns per metre of the jumper's plane in the original's screen units. */
 const TABLE_PX_PER_M = 14;
@@ -32,6 +39,7 @@ const outrunLowestXM = (h: HillProfile): number =>
  * How long the scene of an own hill is: the original's 380 m, or as far past the outrun's lowest point as a jumper
  * coasts, whichever is longer, at most `SCENE_LENGTH_MAX_M`. The original's hills keep the original's 380 m (some
  * of them have the outrun's lowest point past it, and their scene stays as the original draws it).
+ * @internal Exported for tests and tools; the game does not import it.
  */
 export function sceneLengthOf(h: HillProfile): number {
   return Math.min(

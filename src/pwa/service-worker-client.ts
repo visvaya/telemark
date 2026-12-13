@@ -17,6 +17,7 @@ export interface WorkerLike {
   removeEventListener(type: "statechange", listener: () => void): void;
 }
 
+/** @internal Exported for tests and tools; the game does not import it. */
 export interface RegistrationLike<W extends WorkerLike> {
   readonly installing: W | null;
   readonly waiting: W | null;
@@ -413,7 +414,10 @@ function saysComplete(data: unknown): boolean {
   return typeof data === "object" && data !== null && Reflect.get(data, "complete") === true;
 }
 
-/** The version a worker's answer names: a short text such as "0.10.0", or null. */
+/**
+ * The version a worker's answer names: a short text such as "0.10.0", or null.
+ * @internal Exported for tests and tools; the game does not import it.
+ */
 export function versionIn(data: unknown): string | null {
   const version: unknown = typeof data === "object" && data !== null ? Reflect.get(data, "version") : null;
   return typeof version === "string" && /^\d+\.\d+\.\d+$/.test(version) ? version : null;

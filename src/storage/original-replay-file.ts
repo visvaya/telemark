@@ -179,7 +179,10 @@ export function encodeReplayFile(header: Uint8Array, record: Uint8Array): Uint8A
   return out;
 }
 
-/** The input a replay made from the plan gives in each frame, read back through the replay decoder. */
+/**
+ * The input a replay made from the plan gives in each frame, read back through the replay decoder.
+ * @internal Exported for tests and tools; the game does not import it.
+ */
 export function planInputSource(plan: ReplayPlan): (frame: number) => FrameInput {
   const replay = parseReplayRecord(replayHeader(plan.hillNumber), planToRecord(plan));
   return (frame) => replayInputForFrame(replay, frame);

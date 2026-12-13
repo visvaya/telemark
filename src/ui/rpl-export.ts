@@ -221,6 +221,7 @@ const resultOf = (state: JumpSimState): string => {
  * mouse moved on after a fall moves the fallen jumper), a lone right press with the left one beside it, and each
  * press but the takeoff only in the frame the jump turned in or its first. Each step may change the jump; a file
  * from it is taken only when it plays to the same result.
+ * @internal Exported for tests and tools; the game does not import it.
  */
 export function approximateInputs(inputs: readonly FrameInput[], phases: readonly number[]): FrameInput[][] {
   const still = withoutMotion(inputs, (frame) => !inAir(phases[frame]));

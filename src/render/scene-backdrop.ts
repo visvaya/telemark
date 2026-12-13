@@ -43,7 +43,10 @@ const FREQUENCY_BASE = 0.001;
 /** Every wave set adds this to its sum. */
 const WAVE_BASE_M = 20;
 
-/** 0baf:1c31: the waves of the five sets from the hill's seed, as the original draws them (with its wasted draws). */
+/**
+ * 0baf:1c31: the waves of the five sets from the hill's seed, as the original draws them (with its wasted draws).
+ * @internal Exported for tests and tools; the game does not import it.
+ */
 export function backgroundWaves(seed: number, amplitudeM: number): Wave[][] {
   const rng = new BorlandRandom(seed & 0xffff);
   const sets: Wave[][] = [];
@@ -106,7 +109,10 @@ const LAYERS: readonly BackgroundLayer[] = [
 const SKY_BANDS = 16;
 const SKY_BAND_ROWS = 3;
 
-/** DS:464E: the background's base height, the bottom of the outrun's parabola plus the hill's offset. */
+/**
+ * DS:464E: the background's base height, the bottom of the outrun's parabola plus the hill's offset.
+ * @internal Exported for tests and tools; the game does not import it.
+ */
 export function backgroundBaseM(h: HillProfile, overOutrunM: number): number {
   const x = f32(-h.outrunCurveB / (2 * h.outrunCurveA));
   return roundHalfEven(h.outrunCurveA * x * x + h.outrunCurveB * x + h.outrunCurveCM + overOutrunM);

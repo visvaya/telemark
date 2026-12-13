@@ -70,7 +70,10 @@ export function checkAgainst(hills: readonly HillChoice[]): ImportCheck {
   };
 }
 
-/** A file's bytes as text the shelf keeps. */
+/**
+ * A file's bytes as text the shelf keeps.
+ * @internal Exported for tests and tools; the game does not import it.
+ */
 export function base64Of(bytes: Uint8Array): string {
   let text = "";
   for (const byte of bytes) text += String.fromCharCode(byte);

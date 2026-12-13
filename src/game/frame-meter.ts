@@ -1,14 +1,23 @@
 import { FRAME_DT_S } from "../sim/physics-constants";
 
-/** How many of the latest frames the spreads are taken from: about a minute at 60 frames a second. */
+/**
+ * How many of the latest frames the spreads are taken from: about a minute at 60 frames a second.
+ * @internal Exported for tests and tools; the game does not import it.
+ */
 export const METER_WINDOW_FRAMES = 4096;
-/** A frame that comes later than this after the one before it is counted as long: three frames of a 60 Hz screen. */
+/**
+ * A frame that comes later than this after the one before it is counted as long: three frames of a 60 Hz screen.
+ * @internal Exported for tests and tools; the game does not import it.
+ */
 export const LONG_FRAME_MS = 50;
 
 const MEDIAN_SHARE = 0.5;
 const P95_SHARE = 0.95;
 
-/** What the jump loop measured in one frame. */
+/**
+ * What the jump loop measured in one frame.
+ * @internal Exported for tests and tools; the game does not import it.
+ */
 export interface FrameSample {
   /** Time since the frame before, by the browser's frame clock. */
   intervalMs: number;
@@ -52,7 +61,10 @@ export interface FrameMeter {
   reset(): void;
 }
 
-/** Median, 95th percentile (nearest rank) and maximum of the values; zeros when there are none. */
+/**
+ * Median, 95th percentile (nearest rank) and maximum of the values; zeros when there are none.
+ * @internal Exported for tests and tools; the game does not import it.
+ */
 export function spreadOf(values: readonly number[] | Float32Array): Spread {
   const count = values.length;
   if (count === 0) return { median: 0, p95: 0, max: 0 };

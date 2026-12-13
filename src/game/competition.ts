@@ -64,6 +64,7 @@ const fieldOf = (v: unknown, key: string): unknown =>
 
 /** Bounds of the stored hill choice, so a hostile save cannot make it large; a saved cup is bounded by the same. */
 export const MAX_CHOSEN_HILL_COUNT = 64;
+/** @internal Exported for tests and tools; the game does not import it. */
 export const MAX_HILL_ID_CHARS = 64;
 
 export const isHillId = (v: unknown): v is string =>
@@ -214,7 +215,10 @@ export function openDrawnCompetition(
   return openCompetition(competitors, shuffled(competitors.length, rng), disqualification);
 }
 
-/** A new competition from the settings, drawn from `seed`: the entrants, then the start list of the first round. */
+/**
+ * A new competition from the settings, drawn from `seed`: the entrants, then the start list of the first round.
+ * @internal Exported for tests and tools; the game does not import it.
+ */
 export function startCompetition(settings: CompetitionSettings, seed: number): CompetitionState {
   const rng = new BorlandRandom(seed);
   return openDrawnCompetition(drawEntrants(settings, rng), settings.disqualification, rng);

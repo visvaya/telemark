@@ -65,17 +65,13 @@ export interface JumperControls {
   poseId: number;
 }
 
-/** 1c06:02a1, one 1/70 s step. Returns a new state; the input is not modified. */
-export function stepJumper(prev: JumperState, c: JumperControls, h: HillProfile): JumperState {
-  return stepJumperDetailed(prev, c, h).state;
-}
-
 export interface JumperStepResult {
   state: JumperState;
   /** The jumper left the ground in this step (the original then disturbs the pose if falling). */
   liftedOff: boolean;
 }
 
+/** 1c06:02a1, one 1/70 s step. Returns the new state and whether the jumper lifted off; the input is not modified. */
 export function stepJumperDetailed(prev: JumperState, c: JumperControls, h: HillProfile): JumperStepResult {
   const s: JumperState = { ...prev };
   let liftedOff = false;
