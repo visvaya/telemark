@@ -26,6 +26,12 @@ const TAP_GAP_FRAMES = 3;
  * to 24 frames in WebKit on the runner (traces of the failed runs, 2026-12-11 and 2026-12-12).
  */
 const TAPS_APART_FRAMES = 15;
+/**
+ * How late the telemark tap of a touch test may come after the landing tap: one round trip of the test runner, as
+ * far as 24 frames in WebKit on the runner. Waiting for a frame of its own before it added up to 29 frames under
+ * load, past the window of 28 (a trace of a failed run, 2026-12-13).
+ */
+const TELEMARK_ROUND_TRIP_FRAMES = 24;
 
 /** How late each press comes after the moment the script aims at, in frames. */
 interface Lateness {
@@ -40,25 +46,42 @@ interface Lateness {
  */
 const SLOW_MOUSE_HOLD_FRAMES = 48;
 const SLOW_MOUSE_LATE_FRAMES = 22;
+/** The earlier script sent the telemark only once this many frames had passed since the landing was aimed. */
+const OLD_TELEMARK_AFTER_LANDING_FRAMES = 7;
 
 /**
  * How the test presses, and how late it may be: the mouse holds both buttons for a moment and lands with a chord;
- * a tap counts for one frame, and the telemark is a tap of its own.
+ * a tap counts for one frame, and the telemark is a tap of its own, sent `telemarkAfterLanding` frames after the
+ * landing was aimed at the earliest (0 now; the two hands of the earlier script waited longer).
  */
 const HANDS = {
-  mouse: { holdFrames: HOLD_FRAMES, rightAfterLeftFrames: 0, telemarkApart: false, lateFrames: LATE_FRAMES },
+  mouse: {
+    holdFrames: HOLD_FRAMES,
+    rightAfterLeftFrames: 0,
+    telemarkApart: false,
+    telemarkAfterLanding: 0,
+    lateFrames: LATE_FRAMES,
+  },
   "slow mouse": {
     holdFrames: SLOW_MOUSE_HOLD_FRAMES,
     rightAfterLeftFrames: 0,
     telemarkApart: false,
+    telemarkAfterLanding: 0,
     lateFrames: SLOW_MOUSE_LATE_FRAMES,
   },
-  touch: { holdFrames: 1, rightAfterLeftFrames: TAP_GAP_FRAMES, telemarkApart: true, lateFrames: LATE_FRAMES },
+  touch: {
+    holdFrames: 1,
+    rightAfterLeftFrames: TAP_GAP_FRAMES,
+    telemarkApart: true,
+    telemarkAfterLanding: 0,
+    lateFrames: LATE_FRAMES,
+  },
   /** How touch took off before: the right zone tapped a round trip of the test runner after the left one. */
   "touch tapping apart": {
     holdFrames: 1,
     rightAfterLeftFrames: TAPS_APART_FRAMES,
     telemarkApart: true,
+    telemarkAfterLanding: OLD_TELEMARK_AFTER_LANDING_FRAMES,
     lateFrames: LATE_FRAMES,
   },
   /** How the mouse landed before: the left button pressed on its own after the right one. */
@@ -66,6 +89,7 @@ const HANDS = {
     holdFrames: HOLD_FRAMES,
     rightAfterLeftFrames: 0,
     telemarkApart: true,
+    telemarkAfterLanding: OLD_TELEMARK_AFTER_LANDING_FRAMES,
     lateFrames: LATE_FRAMES,
   },
 } as const;
@@ -76,7 +100,7 @@ const HANDS = {
  * mouse both buttons again, with touch the right zone and then the left one.
  */
 function landsClean(hill: HillChoice, seed: number, late: Lateness, hand: keyof typeof HANDS): boolean {
-  const { holdFrames, rightAfterLeftFrames, telemarkApart } = HANDS[hand];
+  const { holdFrames, rightAfterLeftFrames, telemarkApart, telemarkAfterLanding } = HANDS[hand];
   let jump = startTrainingJump(hill, seed);
   // The frame in which the test sees the moment of the takeoff; the press reaches the page `late.takeoff` later.
   let takeoffSeen = -1;
@@ -87,16 +111,16 @@ function landsClean(hill: HillChoice, seed: number, late: Lateness, hand: keyof 
     }
     const takeoffAt = takeoffSeen + late.takeoff;
     // As e2e/support/jump.ts does: the landing is aimed from the frame the takeoff was seen in, but never sooner than
-    // a few frames after the takeoff press has ended, and the telemark from the frame the landing was aimed at.
+    // a few frames after the takeoff press has ended; the telemark follows the landing press.
     const released = takeoffAt + rightAfterLeftFrames + holdFrames;
     const landingSeen = Math.max(
       takeoffSeen + JUMP_TIMING.LANDING_AFTER_TAKEOFF_FRAMES,
       released + JUMP_TIMING.FRAMES_AFTER_RELEASE,
     );
     const landingAt = landingSeen + late.landing;
-    // The telemark is sent only after the landing press has ended, so it never comes before it.
+    // The telemark is sent once the landing press has ended, so it never comes before it.
     const telemarkAt = telemarkApart
-      ? Math.max(landingSeen + JUMP_TIMING.TELEMARK_AFTER_LANDING_FRAMES, landingAt) + late.telemark
+      ? Math.max(landingSeen + telemarkAfterLanding, landingAt) + late.telemark
       : landingAt;
     const held = (from: number) => takeoffSeen >= 0 && logic.frame >= from && logic.frame < from + holdFrames;
     jump = stepTrainingJump(jump, {
@@ -129,6 +153,11 @@ describe("presses of the browser tests", () => {
     ),
   )("give a clean landing on the built-in hill with the %s: %s", (hand, _, late) => {
     expect(SEEDS.filter((seed) => !landsClean(hill, seed, late, hand))).toEqual([]);
+  });
+
+  it("give a clean landing on touch when the telemark tap comes a whole round trip after the landing tap", () => {
+    const late = { ...ON_TIME, telemark: TELEMARK_ROUND_TRIP_FRAMES };
+    expect(SEEDS.filter((seed) => !landsClean(hill, seed, late, "touch"))).toEqual([]);
   });
 
   it("let a mouse that presses the telemark apart fall when it comes as late as in WebKit on the runner", () => {
