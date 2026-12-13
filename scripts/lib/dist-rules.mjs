@@ -1,6 +1,7 @@
 // Rules for the production build output, as pure functions over a listing of dist/.
 // A listing entry is { path, bytes, gzipBytes, head }: the path relative to dist/ with forward
 // slashes, the size of the file, its gzip size and its first bytes.
+import { isCompatBundleFile } from "./bundle-choice.mjs";
 
 // Budgets, about 15% above the sizes measured after `pnpm build`. Tighten them when the package shrinks;
 // raise one only together with the change that explains the growth.
@@ -32,8 +33,13 @@
 // JavaScript measured again on 2026-11-03: 171651 bytes (0.25.16), the margin used up by the changes since
 // 2026-10-19 and the last bytes by the probe of the jump that the browser tests read; the budget keeps a margin
 // of about 4%.
+// JS_GZIP_BUDGET_BYTES is the modern bundle, the one current browsers load. The compatibility bundle, which
+// only older browsers load (scripts/lib/bundle-choice.mjs), has its own budget, set the same way from its first
+// measurement on 2026-12-13 (0.26.18 with it): 195959 bytes gzip, the polyfills and the entry; the margin of
+// about 4% is that of the modern bundle, since both carry the same game.
 export const DIST_BUDGETS = {
   JS_GZIP_BUDGET_BYTES: 178_600,
+  COMPAT_JS_GZIP_BUDGET_BYTES: 203_800,
   CSS_GZIP_BUDGET_BYTES: 25_800,
   // Measured on 2026-10-13: the service worker 3890 bytes gzip (3160 before it kept the release before for the
   // pages that still need it), the four icons 9682 bytes. Measured again on 2026-12-11: the service worker 4500
@@ -92,6 +98,8 @@ function startsWithMzSignature(head) {
   return MZ_SIGNATURE.every((byte, index) => head[index] === byte);
 }
 
+const isModernBundle = (file) => isBundle(file.path) && !isCompatBundleFile(file.path);
+
 function sum(files, sizeOf) {
   return files.reduce((total, file) => total + sizeOf(file), 0);
 }
@@ -101,11 +109,16 @@ const bytesOf = (file) => file.bytes;
 
 // The sizes the budgets are about, in bytes.
 export function measureDist(files) {
-  const bundles = files.filter((file) => isBundle(file.path));
-  const downloaded = files.filter((file) => !NOT_DOWNLOADED_PATHS.has(file.path));
+  const bundles = files.filter(isModernBundle);
+  // A first visit of a current browser: the compatibility bundle is neither loaded nor kept offline.
+  const downloaded = files.filter((file) => !NOT_DOWNLOADED_PATHS.has(file.path) && !isCompatBundleFile(file.path));
   return {
     jsGzipBytes: sum(
       bundles.filter((file) => file.path.endsWith(".js")),
+      gzipOf,
+    ),
+    compatJsGzipBytes: sum(
+      files.filter((file) => isCompatBundleFile(file.path)),
       gzipOf,
     ),
     cssGzipBytes: sum(
@@ -132,6 +145,11 @@ function findBudgetProblems(files, budgets) {
   const sizes = measureDist(files);
   const sums = [
     { label: "JavaScript gzip size", bytes: sizes.jsGzipBytes, budgetBytes: budgets.JS_GZIP_BUDGET_BYTES },
+    {
+      label: "Compatibility JavaScript gzip size",
+      bytes: sizes.compatJsGzipBytes,
+      budgetBytes: budgets.COMPAT_JS_GZIP_BUDGET_BYTES,
+    },
     { label: "CSS gzip size", bytes: sizes.cssGzipBytes, budgetBytes: budgets.CSS_GZIP_BUDGET_BYTES },
     {
       label: "Service worker gzip size",
@@ -175,6 +193,7 @@ export function formatDistSummary(files, budgets) {
   const sizes = measureDist(files);
   return (
     `${files.length} files; JavaScript gzip ${sizes.jsGzipBytes} of ${budgets.JS_GZIP_BUDGET_BYTES} bytes; ` +
+    `compatibility JavaScript gzip ${sizes.compatJsGzipBytes} of ${budgets.COMPAT_JS_GZIP_BUDGET_BYTES} bytes; ` +
     `CSS gzip ${sizes.cssGzipBytes} of ${budgets.CSS_GZIP_BUDGET_BYTES} bytes; ` +
     `service worker gzip ${sizes.serviceWorkerGzipBytes} of ${budgets.SERVICE_WORKER_GZIP_BUDGET_BYTES} bytes; ` +
     `icons ${sizes.iconsBytes} of ${budgets.ICONS_BUDGET_BYTES} bytes; ` +

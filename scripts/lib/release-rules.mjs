@@ -8,6 +8,7 @@
 // same bytes.
 import { createHash } from "node:crypto";
 
+import { isCompatBundleFile } from "./bundle-choice.mjs";
 import { parseVersion } from "./version-rules.mjs";
 
 export const RELEASE_FILES = {
@@ -78,10 +79,11 @@ export function pathOfUrl(url) {
   return url === "/" ? RELEASE_FILES.START_PAGE : url.slice(1);
 }
 
-// What the service worker keeps: every file the browser can ask for, release.json among them.
+// What the service worker keeps: every file the browser can ask for, release.json among them, except the
+// compatibility bundle, which only older browsers load; kept by all, it would add its size to every first visit.
 export function precacheOf(files) {
   return files
-    .filter((file) => !NOT_PRECACHED_PATHS.has(file.path))
+    .filter((file) => !NOT_PRECACHED_PATHS.has(file.path) && !isCompatBundleFile(file.path))
     .toSorted(byPath)
     .map((file) => ({ url: urlOfPath(file.path), sha256: file.sha256 }));
 }

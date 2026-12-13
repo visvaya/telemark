@@ -56,9 +56,13 @@
     <script>
       // A classic script in ES5, so that any browser reads it, also where the game's own scripts cannot run. It
       // tries the features that set the oldest supported browsers (README, "Supported browsers") and, where one is
-      // missing, shows the note above instead of the game, which then does not start (src/main.tsx). Features are
-      // tried, not the browser's name, which says nothing reliable. The policy of public/_headers allows this script
-      // by its SHA-256: a change of it needs the new hash there (scripts/lib/headers-rules.test.mjs checks both).
+      // missing, shows the note above instead of the game, which then does not start (src/main.tsx). Otherwise it
+      // loads one of the two bundles the build names in meta tags (scripts/lib/bundle-choice.mjs): the modern one
+      // where every built-in of ECMAScript 2025 is there, the compatibility one elsewhere. Features are tried, not
+      // the browser's name, which says nothing reliable; only built-ins, since the policy allows no evaluated code
+      // to try syntax with. The dev server and the single-file page name no bundles and load the game themselves.
+      // The policy of public/_headers allows this script by its SHA-256: a change of it needs the new hash there
+      // (scripts/lib/headers-rules.test.mjs checks both).
       (function () {
         function supported() {
           try {
@@ -68,7 +72,39 @@
             return false;
           }
         }
-        if (supported()) return;
+        // ECMAScript 2025, the newest year whose built-ins every major engine ships: Chrome and Edge 136,
+        // Firefox 134, Safari 18.4 (RegExp.escape and iterator helpers are the last of them).
+        function modern() {
+          return (
+            typeof RegExp.escape === "function" &&
+            typeof Promise.try === "function" &&
+            typeof Iterator === "function" &&
+            typeof Iterator.prototype.map === "function" &&
+            typeof Set.prototype.union === "function" &&
+            typeof Math.f16round === "function"
+          );
+        }
+        function bundle(name) {
+          var meta = document.querySelector('meta[name="' + name + '"]');
+          return meta ? meta.getAttribute("content") : null;
+        }
+        function load(src, type, onload) {
+          var script = document.createElement("script");
+          if (type) script.type = type;
+          script.crossOrigin = "anonymous";
+          if (onload) script.onload = onload;
+          script.src = src;
+          document.body.appendChild(script);
+        }
+        if (supported()) {
+          var modernEntry = bundle("telemark-modern-entry");
+          var compatEntry = bundle("telemark-compat-entry");
+          if (modernEntry === null) return;
+          if (modern()) return load(modernEntry, "module");
+          return load(bundle("telemark-compat-polyfills"), "", function () {
+            System.import(compatEntry);
+          });
+        }
         document.documentElement.setAttribute("data-unsupported-browser", "");
         var note = document.getElementById("browser-note");
         if (note) note.hidden = false;

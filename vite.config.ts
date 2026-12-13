@@ -1,6 +1,9 @@
 import { readFileSync } from "node:fs";
+import legacy from "@vitejs/plugin-legacy";
 import react from "@vitejs/plugin-react";
+import type { Plugin } from "vite";
 import { configDefaults, defineConfig } from "vitest/config";
+import { pageWithBundleChoice, withoutLegacyGuard } from "./scripts/lib/bundle-choice.mjs";
 
 /** The version of the game has one source, package.json; the build writes it into the game (src/game/version.ts). */
 function packageVersion(): string {
@@ -11,10 +14,47 @@ function packageVersion(): string {
   throw new Error("package.json names no version");
 }
 
+/**
+ * Browsers of the two bundles. The modern one is for browsers with every built-in of ECMAScript 2025 (the check
+ * in index.html); the compatibility one for older browsers down to those the note in index.html names.
+ */
+const BUNDLE_TARGETS = {
+  MODERN: ["chrome >= 136", "edge >= 136", "firefox >= 134", "safari >= 18.4", "ios_saf >= 18.4"],
+  COMPAT: ["chrome >= 111", "edge >= 111", "firefox >= 115", "safari >= 16.4", "ios_saf >= 16.4"],
+};
+
+/**
+ * The page, not @vitejs/plugin-legacy, chooses the bundle (scripts/lib/bundle-choice.mjs); this runs after the
+ * plugin and takes its choice out of the built page and the modern entry.
+ */
+function bundleChoice(): Plugin {
+  return {
+    name: "telemark:bundle-choice",
+    apply: "build",
+    transformIndexHtml: {
+      order: "post",
+      // The page is written once for each output; the plugin drops the one of the compatibility output.
+      handler: (html, { chunk }) => (chunk?.fileName.includes("-legacy") === true ? html : pageWithBundleChoice(html)),
+    },
+    generateBundle(_options, bundle) {
+      for (const output of Object.values(bundle)) {
+        if (output.type === "chunk" && output.isEntry && !output.fileName.includes("-legacy")) {
+          output.code = withoutLegacyGuard(output.code);
+        }
+      }
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [react()],
+  // The plugin's warning that modernTargets leaves browsers between its own threshold and these targets
+  // without a working bundle does not apply: the page chooses by the targets' built-ins instead.
+  plugins: [react(), legacy({ targets: BUNDLE_TARGETS.COMPAT, modernTargets: BUNDLE_TARGETS.MODERN }), bundleChoice()],
   define: { "import.meta.env.GAME_VERSION": JSON.stringify(packageVersion()) },
   build: {
+    // One stylesheet for both bundles. Split per chunk, the compatibility bundle would carry the CSS again and add
+    // it as a <style> element, which the page's policy refuses; the game is one chunk, so the split gains nothing.
+    cssCodeSplit: false,
     // The fonts go into the stylesheet instead of separate files: a font fetched on its own arrives after the
     // first screen has been laid out in the fallback font, and moves that screen when it replaces it.
     assetsInlineLimit: (filePath) => (filePath.endsWith(".woff2") ? true : undefined),

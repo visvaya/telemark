@@ -22,6 +22,36 @@ test("a current browser starts the game and never sees the note", async ({ page 
   expect(await page.evaluate(() => document.documentElement.hasAttribute("data-unsupported-browser"))).toBe(false);
 });
 
+/** Paths of the game's scripts the page asks for while it opens and shows the main menu. */
+async function scriptsLoadedToMenu(page: Page): Promise<string[]> {
+  const scripts: string[] = [];
+  page.on("request", (request) => {
+    const path = new URL(request.url()).pathname;
+    if (path.startsWith("/assets/") && path.endsWith(".js")) scripts.push(path);
+  });
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: TEXT.menuHeading })).toBeVisible();
+  return scripts;
+}
+
+test("a current browser loads only the modern bundle", async ({ page }) => {
+  const scripts = await scriptsLoadedToMenu(page);
+  expect(scripts).toHaveLength(1);
+  expect(scripts[0]).not.toContain("-legacy");
+});
+
+// A browser that runs the game but lacks a built-in of ECMAScript 2025, such as Chrome before 136 or Safari
+// before 18.4, simulated by taking one away.
+test("a browser without a built-in of ECMAScript 2025 plays from the compatibility bundle", async ({ page }) => {
+  await page.addInitScript(() => {
+    Reflect.deleteProperty(RegExp, "escape");
+  });
+  const scripts = await scriptsLoadedToMenu(page);
+  expect(scripts).toHaveLength(2);
+  expect(scripts.every((path) => path.includes("-legacy"))).toBe(true);
+  await expect(page.getByText(NOTE)).toBeHidden();
+});
+
 test("a browser without a required feature gets the note and the game does not start", async ({ page }) => {
   await withoutSortedCopies(page);
   await page.goto("/");

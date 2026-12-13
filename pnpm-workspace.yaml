@@ -7,6 +7,11 @@
 trustPolicy: no-downgrade
 minimumReleaseAge: 10080
 
+# core-js (polyfills of the bundle for older browsers, through @vitejs/plugin-legacy) has a postinstall script
+# that only prints a funding message; the build reads the package's files and needs nothing it would do.
+allowBuilds:
+  core-js: false
+
 # chromium-bidi (puppeteer-core, under Lighthouse CI) moved its source into the Chromium repository in
 # September 2026 (README of GoogleChromeLabs/chromium-bidi); since 157.0.8080-0 the Chromium infrastructure
 # publishes it as chrome-devtools-npm without the GitHub Actions provenance of 17.0.2 and earlier. A changed
