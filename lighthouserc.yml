@@ -1,0 +1,33 @@
+# Lighthouse CI on the production build, served the way the host serves it (scripts/serve-dist.mjs: the headers
+# of public/_headers, a real 404). A coarse regression check, not a performance claim: shared CI runners make
+# millisecond timings noisy, so only the category scores and layout shift block, each on the median of the runs.
+# The game is one page, so one URL. Run with `pnpm check:lighthouse` after `pnpm build`; reports go to
+# .lighthouseci/reports/ (CI keeps them as an artifact).
+ci:
+  collect:
+    startServerCommand: node scripts/serve-dist.mjs --port 4318
+    startServerReadyPattern: "serve-dist: .* at http"
+    url:
+      - http://localhost:4318/
+    numberOfRuns: 5
+  assert:
+    aggregationMethod: median
+    assertions:
+      categories:performance:
+        - warn
+        - minScore: 0.9
+      categories:accessibility:
+        - error
+        - minScore: 1
+      categories:best-practices:
+        - error
+        - minScore: 1
+      categories:seo:
+        - error
+        - minScore: 1
+      cumulative-layout-shift:
+        - error
+        - maxNumericValue: 0.1
+  upload:
+    target: filesystem
+    outputDir: .lighthouseci/reports

@@ -8,6 +8,7 @@
     "test-results",
     "playwright-report-perf",
     "test-results-perf",
+    ".lighthouseci",
     "e2e/.sim-harness",
     "e2e/.pwa-releases",
     "dist-single",

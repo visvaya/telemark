@@ -98,6 +98,7 @@ pnpm test:browser   # the same in Chromium, Firefox and WebKit, as in CI; needs 
 pnpm test:scripts   # tests of the build, release and deployment scripts
 pnpm build          # production build in dist/, with the service worker and the release record
 pnpm check:dist     # dist/ holds exactly the build's files, within the size budgets
+pnpm check:lighthouse  # Lighthouse on the build: accessibility, best practices, SEO, layout shift (needs Chrome)
 node scripts/check-doc-links.mjs  # relative links and backticked repository paths in the Markdown files exist
 node scripts/serve-dist.mjs  # the build at http://127.0.0.1:4317, served the way the host serves it
 pnpm build:single   # the build packed into one HTML file, in dist-single/
