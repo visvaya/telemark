@@ -80,7 +80,8 @@ working of the overlay and the marks (not the performance) is checked by `e2e/di
 practices and SEO must score 1 and the cumulative layout shift stay at most 0.1; these depend on the page, not on
 the speed of the machine, and block. The performance score only warns below 0.9, because it follows the load of
 the machine: five runs on one unchanged build on 2026-12-13 (Lighthouse 13.6.0, Chrome on a laptop) gave 0.74 to
-1 with a median of 0.99, while the other three categories scored 1 and the layout shift 0 in every run. A build
+1 with a median of 0.99, while the other three categories scored 1 and the layout shift 0 in every run; the first
+five runs on a GitHub runner the same day gave 0.98 to 1 in performance and the same values for the rest. A build
 without the `lang` attribute scored 0.95 in accessibility and failed. Reports go to `.lighthouseci/reports/`; CI
 runs the check in the `lighthouse` job beside the browser tests and keeps the reports as the `lighthouse-report`
 artifact for 7 days. Chrome is found where it is installed; another Chromium browser is given through

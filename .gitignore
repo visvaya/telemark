@@ -35,10 +35,11 @@ test-results/
 playwright-report-perf/
 test-results-perf/
 
-# Lighthouse CI: the runs and the reports
-.lighthouseci/
 e2e/.sim-harness/
 e2e/.pwa-releases/
+
+# Lighthouse CI: the runs and the reports
+.lighthouseci/
 
 # Mutation testing
 .stryker-tmp/

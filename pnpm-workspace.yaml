@@ -12,6 +12,7 @@ minimumReleaseAge: 10080
 # publishes it as chrome-devtools-npm without the GitHub Actions provenance of 17.0.2 and earlier. A changed
 # publisher, not a takeover: read 2026-12-13. Every release since then lacks the provenance, so an exclusion of one
 # version would fail each update of Lighthouse CI; the release age above still holds for the package.
+# Remove once chromium-bidi releases carry provenance again.
 trustPolicyExclude:
   - chromium-bidi
 
