@@ -24,6 +24,15 @@ export const RELEASE_B: TestRelease = {
   sourceSha: "b".repeat(40),
 };
 
+/**
+ * Release A as a browser without the built-ins of the modern bundle sees it: its worker tries a built-in that no
+ * engine has, so it keeps the compatibility bundle, as the page's script, with RegExp.escape taken away, loads it.
+ */
+export const RELEASE_COMPAT: TestRelease = {
+  dir: fileURLToPath(new URL("../.pwa-releases/compat/", import.meta.url)),
+  sourceSha: RELEASE_A.sourceSha,
+};
+
 /** The game packed into one page (scripts/build-single-file.mjs), in a directory of its own. */
 export const SINGLE_FILE_DIR = fileURLToPath(new URL("../.pwa-releases/single/", import.meta.url));
 export const SINGLE_FILE_NAME = "telemark.html";

@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Page } from "@playwright/test";
 import { startStaticServer, type StaticServer } from "../scripts/lib/static-server.mjs";
-import { RELEASE_A, RELEASE_B } from "./releases/paths";
+import { RELEASE_A, RELEASE_B, RELEASE_COMPAT } from "./releases/paths";
 import {
   BUILT_IN_HILL_ID,
   builtInHill,
@@ -162,6 +162,33 @@ test.describe("without a network", () => {
     expect(await storedSave(launched)).toMatchObject({
       records: { [BUILT_IN_HILL_ID]: { distanceM: expect.any(Number) } },
     });
+  });
+
+  test("a browser that plays from the compatibility bundle keeps it and starts without a network", async ({
+    page,
+    context,
+  }) => {
+    const server = testServer();
+    server.setRoot(RELEASE_COMPAT.dir);
+    await context.addInitScript(() => {
+      Reflect.deleteProperty(RegExp, "escape");
+    });
+    await openGame(page, server.origin);
+    await requireServiceWorkers(page);
+    await expect(page.getByText(OFFLINE_NOTE.ready)).toBeVisible();
+    await page.close();
+
+    server.setOffline(true);
+    const launched = await context.newPage();
+    const scripts: string[] = [];
+    launched.on("requestfinished", (request) => {
+      const path = new URL(request.url()).pathname;
+      if (path.endsWith(".js") && path.startsWith("/assets/")) scripts.push(path);
+    });
+    await openGame(launched, server.origin);
+    expect(await controlled(launched)).toBe(true);
+    expect(scripts).toHaveLength(2);
+    expect(scripts.every((path) => path.includes("-legacy"))).toBe(true);
   });
 
   test("a check for a new release without a network says it could not check", async ({ page, context }) => {

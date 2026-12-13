@@ -377,10 +377,10 @@ export function openFileUntil(
   });
 }
 
-/** Path of the script the release's page loads, for example "/assets/index-abc.js". */
+/** Path of the script the release's page loads in a current browser, for example "/assets/index-abc.js". */
 export function scriptPathOf(release: TestRelease): string {
   const page = readFileSync(join(release.dir, "index.html"), "utf8");
-  const path = /src="(\/assets\/[^"]+\.js)"/.exec(page)?.[1];
+  const path = /<meta name="telemark-modern-entry" content="(\/assets\/[^"]+\.js)"/.exec(page)?.[1];
   if (path === undefined) throw new Error("The page of the release names no script");
   return path;
 }

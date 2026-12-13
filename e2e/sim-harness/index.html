@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <!-- An empty icon, so the browser does not ask the test server for one. -->
+    <link rel="icon" href="data:," />
+    <title>Simulation harness, compatibility build</title>
+  </head>
+  <body>
+    <!-- Built only by e2e/sim-harness.setup.ts with @vitejs/plugin-legacy, which turns this into the polyfills and
+         a SystemJS import of the entry, as in the game's compatibility build. -->
+    <script type="module" src="./entry.ts"></script>
+  </body>
+</html>

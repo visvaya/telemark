@@ -2,11 +2,13 @@ import { execFileSync } from "node:child_process";
 import { cpSync, existsSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "@playwright/test";
+import { BUNDLE_META, isCompatBundleFile } from "../scripts/lib/bundle-choice.mjs";
 import {
   DIST_DIR,
   PROJECT_ROOT,
   RELEASE_A,
   RELEASE_B,
+  RELEASE_COMPAT,
   RELEASES_DIR,
   SINGLE_FILE_DIR,
   SINGLE_FILE_NAME,
@@ -20,10 +22,10 @@ function run(script: string, args: readonly string[]): void {
   execFileSync(process.execPath, [join("scripts", script), ...args], { cwd: PROJECT_ROOT, stdio: "pipe" });
 }
 
-/** Gives the release another script file and a page that points to it. */
+/** Gives the release another modern entry and a page that points to it; the compatibility bundle stays. */
 function changeScript(release: TestRelease): void {
   const assets = join(release.dir, "assets");
-  const script = readdirSync(assets).find((name) => name.endsWith(".js"));
+  const script = readdirSync(assets).find((name) => name.endsWith(".js") && !isCompatBundleFile(`assets/${name}`));
   if (script === undefined) throw new Error("The build has no script to change");
   const code = readFileSync(join(assets, script), "utf8");
   renameSync(join(assets, script), join(assets, SCRIPT_B));
@@ -41,10 +43,17 @@ test("prepare two releases and the single-file page", () => {
   for (const release of [RELEASE_A, RELEASE_B]) {
     run("write-release.mjs", ["--dist", release.dir, "--source-sha", release.sourceSha]);
   }
+  cpSync(RELEASE_A.dir, RELEASE_COMPAT.dir, { recursive: true });
+  const compatWorker = join(RELEASE_COMPAT.dir, "sw.js");
+  const worker = readFileSync(compatWorker, "utf8");
+  expect(worker).toContain('"RegExp.escape"');
+  writeFileSync(compatWorker, worker.replace('"RegExp.escape"', '"RegExp.noSuchBuiltIn"'));
   run("build-single-file.mjs", [join(SINGLE_FILE_DIR, SINGLE_FILE_NAME)]);
 
   const workerOf = (release: TestRelease): string => readFileSync(join(release.dir, "sw.js"), "utf8");
   expect(workerOf(RELEASE_A)).not.toBe(workerOf(RELEASE_B));
   expect(workerOf(RELEASE_B)).toContain(SCRIPT_B);
+  const pageOf = (release: TestRelease): string => readFileSync(join(release.dir, "index.html"), "utf8");
+  expect(pageOf(RELEASE_B)).toContain(`<meta name="${BUNDLE_META.MODERN_ENTRY}" content="/assets/${SCRIPT_B}"`);
   expect(existsSync(join(SINGLE_FILE_DIR, SINGLE_FILE_NAME))).toBe(true);
 });

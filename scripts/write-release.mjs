@@ -17,6 +17,7 @@ import {
   RELEASE_FILES,
   checksumText,
   contentIdOf,
+  compatOf,
   precacheOf,
   releaseJsonText,
   renderServiceWorker,
@@ -83,10 +84,11 @@ function main() {
   const { version } = JSON.parse(readFileSync(join(PROJECT_ROOT, "package.json"), "utf8"));
   writeFileSync(join(distDir, RELEASE_FILES.RELEASE_JSON), releaseJsonText({ version, sourceSha, contentId }));
 
-  const precache = precacheOf(describeFiles(distDir));
+  const built = describeFiles(distDir);
+  const precache = precacheOf(built);
   writeFileSync(
     join(distDir, RELEASE_FILES.SERVICE_WORKER),
-    renderServiceWorker(template, { version, sourceSha, contentId, precache }),
+    renderServiceWorker(template, { version, sourceSha, contentId, precache, compat: compatOf(built) }),
   );
 
   const files = describeFiles(distDir);

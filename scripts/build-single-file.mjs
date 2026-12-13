@@ -7,6 +7,7 @@
 // the single-file page never registers a service worker and fetches nothing.
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { BUNDLE_META } from "./lib/bundle-choice.mjs";
 import { inlineScriptTexts } from "./lib/page-scripts.mjs";
 
 const DIST_DIR = "dist";
@@ -28,13 +29,15 @@ function inlineUrls(css) {
   });
 }
 
-const scriptPath = /<script type="module" crossorigin src="([^"]+)"><\/script>/.exec(html)?.[1];
+// Only the modern bundle: the page has no room for the other, and its script, without the bundles' meta tags,
+// loads none and leaves the inline module below to start.
+const scriptPath = new RegExp(`<meta name="${BUNDLE_META.MODERN_ENTRY}" content="([^"]+)"`).exec(html)?.[1];
 const stylePaths = [...html.matchAll(/<link rel="stylesheet" crossorigin href="([^"]+)">/g)].map((m) => m[1]);
 const title = /<title>([^<]*)<\/title>/.exec(html)?.[1] ?? "Telemark";
 const lang = /<html lang="([^"]+)">/.exec(html)?.[1];
 const viewport = /<meta name="viewport"[^>]*>/.exec(html)?.[0];
 if (lang === undefined || viewport === undefined) throw new Error("language or viewport not found in dist/index.html");
-if (scriptPath === undefined) throw new Error("module script not found in dist/index.html");
+if (scriptPath === undefined) throw new Error("modern entry not found in dist/index.html");
 // The note for a browser too old for the game and the classic script that shows it, as in the regular build.
 const browserNote = /<p id="browser-note"[^]*?<\/p>/.exec(html)?.[0];
 const [browserCheck] = inlineScriptTexts(html);

@@ -194,7 +194,12 @@ const TEMPLATE = "const RELEASE = self.TELEMARK_RELEASE_PLACEHOLDER;\n\nconst CA
 
 test("the release a worker carries can be read back from its source", () => {
   const precache = precacheOf(FILES);
-  const worker = renderServiceWorker(TEMPLATE, { sourceSha: "a".repeat(40), contentId: "c".repeat(64), precache });
+  const worker = renderServiceWorker(TEMPLATE, {
+    sourceSha: "a".repeat(40),
+    contentId: "c".repeat(64),
+    precache,
+    compat: [],
+  });
   const release = releaseOfWorker(worker);
   assert.equal(release.sourceSha, "a".repeat(40));
   assert.deepEqual(release.precache, precache);
@@ -232,7 +237,7 @@ before(async () => {
   const precache = precacheOf([...FILES, { path: "release.json", sha256: sha256Hex(releaseJson) }]);
   writeFileSync(
     join(distDir, "sw.js"),
-    renderServiceWorker(TEMPLATE, { sourceSha: "a".repeat(40), contentId, precache }),
+    renderServiceWorker(TEMPLATE, { sourceSha: "a".repeat(40), contentId, precache, compat: [] }),
   );
   server = await startStaticServer({ root: distDir });
 });

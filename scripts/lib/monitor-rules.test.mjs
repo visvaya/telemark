@@ -150,7 +150,7 @@ function writePackage(name, sourceSha) {
   const releaseJson = releaseJsonText({ version: "0.1.0", sourceSha, contentId });
   writeFileSync(join(distDir, "release.json"), releaseJson);
   const precache = precacheOf([...files, { path: "release.json", sha256: sha256Hex(releaseJson) }]);
-  writeFileSync(join(distDir, "sw.js"), renderServiceWorker(TEMPLATE, { sourceSha, contentId, precache }));
+  writeFileSync(join(distDir, "sw.js"), renderServiceWorker(TEMPLATE, { sourceSha, contentId, precache, compat: [] }));
   return distDir;
 }
 

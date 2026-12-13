@@ -14,6 +14,7 @@ const BUNDLES = [file("assets/index-DpkSeCJQ.js", 100_000), file("assets/index-D
 const CLEAN_LISTING = [...REQUIRED_PATHS.map((path) => file(path)), ...BUNDLES];
 const GENEROUS = {
   JS_GZIP_BUDGET_BYTES: 1_000_000,
+  COMPAT_JS_GZIP_BUDGET_BYTES: 1_000_000,
   CSS_GZIP_BUDGET_BYTES: 1_000_000,
   SERVICE_WORKER_GZIP_BUDGET_BYTES: 1_000_000,
   ICONS_BUDGET_BYTES: 1_000_000,
@@ -152,6 +153,7 @@ test("a sum equal to its budget passes", () => {
   const sizes = measureDist(CLEAN_LISTING);
   const exact = {
     JS_GZIP_BUDGET_BYTES: sizes.jsGzipBytes,
+    COMPAT_JS_GZIP_BUDGET_BYTES: sizes.compatJsGzipBytes,
     CSS_GZIP_BUDGET_BYTES: sizes.cssGzipBytes,
     SERVICE_WORKER_GZIP_BUDGET_BYTES: sizes.serviceWorkerGzipBytes,
     ICONS_BUDGET_BYTES: sizes.iconsBytes,
@@ -166,10 +168,23 @@ test("the first visit counts every file the browser gets: text compressed, image
   assert.equal(sizes.offlineTransferBytes, 108_000 + 5 * 100 + 4 * 300);
 });
 
+test("the compatibility bundle has its own budget and is not part of a current browser's first visit", () => {
+  const compat = [file("assets/polyfills-legacy-BnzPISGh.js", 20_000), file("assets/index-legacy-otuR-C4Z.js", 50_000)];
+  const listing = [...CLEAN_LISTING, ...compat];
+  const sizes = measureDist(listing);
+  assert.equal(sizes.jsGzipBytes, 100_000);
+  assert.equal(sizes.compatJsGzipBytes, 70_000);
+  assert.equal(sizes.offlineTransferBytes, measureDist(CLEAN_LISTING).offlineTransferBytes);
+  assert.deepEqual(findDistProblems(listing, { ...GENEROUS, COMPAT_JS_GZIP_BUDGET_BYTES: 69_999 }), [
+    "Compatibility JavaScript gzip size 70000 bytes exceeds the budget of 69999 bytes",
+  ]);
+});
+
 test("the summary gives the file count and every sum against its budget", () => {
   assert.equal(
     formatDistSummary(CLEAN_LISTING, DIST_BUDGETS),
     `14 files; JavaScript gzip 100000 of ${DIST_BUDGETS.JS_GZIP_BUDGET_BYTES} bytes; ` +
+      `compatibility JavaScript gzip 0 of ${DIST_BUDGETS.COMPAT_JS_GZIP_BUDGET_BYTES} bytes; ` +
       `CSS gzip 8000 of ${DIST_BUDGETS.CSS_GZIP_BUDGET_BYTES} bytes; ` +
       `service worker gzip 100 of ${DIST_BUDGETS.SERVICE_WORKER_GZIP_BUDGET_BYTES} bytes; ` +
       `icons 1200 of ${DIST_BUDGETS.ICONS_BUDGET_BYTES} bytes; first visit transfers 109700 bytes`,

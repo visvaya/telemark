@@ -5,6 +5,12 @@ export const HARNESS_ENTRY = fileURLToPath(new URL("./entry.ts", import.meta.url
 export const HARNESS_OUT_DIR = fileURLToPath(new URL("../.sim-harness/", import.meta.url));
 export const HARNESS_FILE = "sim-harness.js";
 export const HARNESS_BUNDLE = fileURLToPath(new URL(`../.sim-harness/${HARNESS_FILE}`, import.meta.url));
+/**
+ * The same harness through the compatibility build of the game (@vitejs/plugin-legacy with the game's targets):
+ * its page, and the directory the build writes the page, the polyfills and the SystemJS entry to.
+ */
+export const HARNESS_COMPAT_PAGE = fileURLToPath(new URL("./index.html", import.meta.url));
+export const HARNESS_COMPAT_OUT_DIR = fileURLToPath(new URL("../.sim-harness/compat/", import.meta.url));
 /** Id of the element the harness writes its results into, as JSON. */
 export const HARNESS_RESULTS_ID = "sim-results";
 /** The snapshot of the regression test that runs the same scenarios in Node. */
