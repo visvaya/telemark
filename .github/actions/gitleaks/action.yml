@@ -23,7 +23,9 @@ runs:
         GITLEAKS_CONFIG: ${{ github.workspace }}/.gitleaks.toml
       run: |
         archive="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
-        curl -sSfL -o "$RUNNER_TEMP/$archive" "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/$archive"
+        # Release downloads fail now and then (a 403 once failed a run), so curl retries on any error; the
+        # checksum below still decides whether the file is the right one.
+        curl -sSfL --retry 4 --retry-all-errors --retry-delay 5 -o "$RUNNER_TEMP/$archive" "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/$archive"
         echo "$GITLEAKS_SHA256  $RUNNER_TEMP/$archive" | sha256sum --check
         tar -xzf "$RUNNER_TEMP/$archive" -C "$RUNNER_TEMP" gitleaks
         if [ "$HISTORY" = "true" ]; then
