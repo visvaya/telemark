@@ -94,3 +94,95 @@ describe("deterministic math", () => {
     expect(offenders).toEqual([]);
   });
 });
+
+/** The double `steps` ulps away from x (x finite and nonzero, same sign on both sides). */
+function ulpsAway(x: number, steps: number): number {
+  const view = new DataView(new ArrayBuffer(8));
+  view.setFloat64(0, x);
+  view.setBigInt64(0, view.getBigInt64(0) + BigInt(steps));
+  return view.getFloat64(0);
+}
+
+/** Doubles around k * pi / 2, where argument reduction cancels most bits; both signs. */
+function nearMultiplesOfHalfPi(multiples: readonly number[]): number[] {
+  return multiples.flatMap((k) =>
+    [-2, -1, 0, 1, 2].flatMap((steps) => {
+      const x = ulpsAway((k * Math.PI) / 2, steps);
+      return [x, -x];
+    }),
+  );
+}
+
+function worstUlps(det: (x: number) => number, ref: (x: number) => number, xs: readonly number[]): number {
+  return Math.max(...xs.map((x) => ulpDistance(det(x), ref(x))));
+}
+
+const HALF_PI_MULTIPLES = [
+  ...Array.from({ length: 400 }, (_, index) => index + 1),
+  1_000,
+  4_096,
+  65_535,
+  100_001,
+  524_287,
+  524_288,
+];
+
+describe("deterministic math at the edges of its branches", () => {
+  it("sin and cos stay within 1 ulp next to multiples of pi / 2", () => {
+    const xs = nearMultiplesOfHalfPi(HALF_PI_MULTIPLES);
+    expect(worstUlps(detSin, Math.sin, xs)).toBeLessThanOrEqual(1);
+    expect(worstUlps(detCos, Math.cos, xs)).toBeLessThanOrEqual(1);
+  });
+
+  it("sin and cos accept the largest argument of the medium range and refuse the next", () => {
+    // High word 0x413921fb with every low bit set, then high word 0x413921fc.
+    const largest = 1_647_099.999_999_999_8;
+    expect(ulpDistance(detSin(largest), Math.sin(largest))).toBeLessThanOrEqual(1);
+    expect(ulpDistance(detCos(-largest), Math.cos(-largest))).toBeLessThanOrEqual(1);
+    expect(() => detCos(1_647_100)).toThrow(RangeError);
+    expect(() => detSin(-1_647_100)).toThrow(RangeError);
+  });
+
+  it("sin, cos and atan keep tiny arguments", () => {
+    for (const x of [1e-300, -1e-300, 2 ** -30, -(2 ** -30), Number.MIN_VALUE]) {
+      expect(detSin(x)).toBe(x);
+      expect(detCos(x)).toBe(1);
+      expect(detAtan(x)).toBe(x);
+    }
+  });
+
+  it("atan reaches plus or minus pi / 2 for huge arguments", () => {
+    for (const x of [2 ** 66, 1e300, Number.POSITIVE_INFINITY]) {
+      expect(detAtan(x)).toBe(Math.atan(x));
+      expect(detAtan(-x)).toBe(Math.atan(-x));
+    }
+    expect(Number.isNaN(detAtan(Number.NaN))).toBe(true);
+  });
+
+  it("exp stays within 1 ulp near overflow, into subnormal results and for tiny arguments", () => {
+    const xs = [
+      ...inputs(4000, 708, 709.78),
+      ...inputs(4000, -745.1, -708),
+      ...inputs(2000, -(2 ** -27), 2 ** -27),
+      709.782712893384,
+      -745.1332191019411,
+      -708.3964185322641,
+    ];
+    expect(worstUlps(detExp, Math.exp, xs)).toBeLessThanOrEqual(1);
+  });
+
+  it("exp of infinities, NaN and arguments past its limits", () => {
+    expect(detExp(Number.POSITIVE_INFINITY)).toBe(Number.POSITIVE_INFINITY);
+    expect(detExp(Number.NEGATIVE_INFINITY)).toBe(0);
+    expect(Number.isNaN(detExp(Number.NaN))).toBe(true);
+    expect(detExp(ulpsAway(709.782712893384, 1))).toBe(Number.POSITIVE_INFINITY);
+    expect(detExp(ulpsAway(-745.1332191019411, 1))).toBe(0);
+  });
+
+  it("sin and cos of infinities and NaN", () => {
+    for (const x of [Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY, Number.NaN]) {
+      expect(Number.isNaN(detSin(x))).toBe(true);
+      expect(Number.isNaN(detCos(x))).toBe(true);
+    }
+  });
+});
