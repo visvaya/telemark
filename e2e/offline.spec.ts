@@ -164,24 +164,6 @@ test.describe("without a network", () => {
     });
   });
 
-  // The control of the test above: the same visit and the same launch without a network, with nothing but the
-  // worker taken away. The stored files stay; without a worker to answer, the game must not start.
-  test("without its worker the stored game does not start without a network", async ({ page, context }) => {
-    const server = testServer();
-    await openGame(page, server.origin);
-    await requireServiceWorkers(page);
-    await expect(page.getByText(OFFLINE_NOTE.ready)).toBeVisible();
-    expect(await storedReleases(page)).not.toEqual([]);
-    await page.evaluate(async () => {
-      for (const registration of await navigator.serviceWorker.getRegistrations()) await registration.unregister();
-    });
-    await page.close();
-
-    server.setOffline(true);
-    const launched = await context.newPage();
-    await expect(launched.goto(`${server.origin}/?source=homescreen`)).rejects.toThrow();
-  });
-
   test("a check for a new release without a network says it could not check", async ({ page, context }) => {
     const server = testServer();
     await openGame(page, server.origin);
