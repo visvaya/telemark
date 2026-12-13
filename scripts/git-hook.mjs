@@ -1,28 +1,35 @@
 // Usage:
-//   node scripts/git-hook.mjs commit-msg <message file>   the commit-msg hook
+//   node scripts/git-hook.mjs commit-msg -- <message file>   the commit-msg hook
 //   node scripts/git-hook.mjs pre-commit                  the pre-commit hook
-//   node scripts/git-hook.mjs title <title>               the pull request title check in CI
+//   node scripts/git-hook.mjs title -- <title>               the pull request title check in CI
 //   node scripts/git-hook.mjs install                     point git at .githooks (the prepare script)
-// Exits 1 with the problems when a check fails.
+// Exits 1 with the problems when a check fails. The `--` keeps a value that starts with a dash (a title
+// such as "--help") from being read as an option.
 import { execFileSync, spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { parseArgs } from "node:util";
 import { checkIdentity, checkMessage, checkTitle, identityEmail } from "./lib/commit-rules.mjs";
 
-const USAGE = "usage: node scripts/git-hook.mjs commit-msg <file> | pre-commit | title <title> | install";
+const USAGE = "usage: node scripts/git-hook.mjs commit-msg -- <file> | pre-commit | title -- <title> | install";
+const HOOKS_PATH = ".githooks";
 
 /** Files that oxfmt and oxlint read; the rest of a commit is left to the gate. */
 const FORMATTED = /\.(c|m)?(j|t)sx?$|\.(json|jsonc|css|md|ya?ml)$/u;
 const LINTED = /\.(c|m)?(j|t)sx?$/u;
 
 const git = (...args) => execFileSync("git", args, { encoding: "utf8" }).trim();
-const gitOptional = (...args) => spawnSync("git", args, { encoding: "utf8" }).stdout.trim();
+/** A git answer that may be missing (an unset key, no git at all): empty then. */
+const gitOptional = (...args) => spawnSync("git", args, { encoding: "utf8" }).stdout?.trim() ?? "";
 
 /** Runs a project tool's command line on the files, with no shell between; its own output says what is wrong. */
-const tool = ([name, ...options], files) =>
-  files.length === 0 ||
-  spawnSync(process.execPath, [`node_modules/${name}/bin/${name}`, ...options, ...files], { stdio: "inherit" })
-    .status === 0;
+const tool = ([name, ...options], files) => {
+  if (files.length === 0) return true;
+  const result = spawnSync(process.execPath, [`node_modules/${name}/bin/${name}`, ...options, ...files], {
+    stdio: "inherit",
+  });
+  if (result.error !== undefined) console.error(`${name} did not start: ${result.error.message}`);
+  return result.status === 0;
+};
 
 /**
  * Identity, then format and lint of the staged files as they are in the working tree: a file staged only in part
@@ -50,15 +57,25 @@ const preCommit = () => {
   ];
 };
 
+/** Points git at .githooks, unless the clone already uses hooks of its own (a path it set); then says so. */
 const install = () => {
   if (gitOptional("rev-parse", "--is-inside-work-tree") !== "true") return [];
-  git("config", "core.hooksPath", ".githooks");
+  const current = gitOptional("config", "core.hooksPath");
+  if (current === "" || current === HOOKS_PATH) git("config", "core.hooksPath", HOOKS_PATH);
+  else console.log(`core.hooksPath is ${current}; the hooks in ${HOOKS_PATH} are not installed.`);
   return [];
+};
+
+/** git's comment character; "auto" picks one per message, which a hook cannot know, so it counts as the default. */
+const commentChar = () => {
+  const configured = gitOptional("config", "core.commentChar");
+  return configured === "" || configured === "auto" ? "#" : configured;
 };
 
 const run = ([command, argument, ...rest]) => {
   if (rest.length > 0) return null;
-  if (command === "commit-msg" && argument !== undefined) return checkMessage(readFileSync(argument, "utf8"));
+  if (command === "commit-msg" && argument !== undefined)
+    return checkMessage(readFileSync(argument, "utf8"), commentChar());
   if (command === "title" && argument !== undefined) return checkTitle(argument);
   if (command === "pre-commit" && argument === undefined) return preCommit();
   if (command === "install" && argument === undefined) return install();
