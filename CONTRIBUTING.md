@@ -28,9 +28,9 @@ come as time allows.
 
 1. Fork the repository and branch from `master`.
 2. Set up as in the README ("Development"): Node 26.15.0 or newer and pnpm 12, `pnpm install --frozen-lockfile`.
-   The install points git at the hooks in `.githooks/`: each commit message is checked against the rules for
-   pull request titles below, without co-author lines, em dashes or emoji, and the staged files are checked by
-   the formatter and the linter.
+   The install points git at the hooks in `.githooks/`, unless the clone already sets `core.hooksPath` (it then
+   says so and leaves it): each commit message is checked against the rules for pull request titles below,
+   without co-author lines, em dashes or emoji, and the staged files are checked by the formatter and the linter.
 3. Write tests with the change: unit tests for logic, browser tests (`e2e/`) for the interface. `docs/testing.md`
    says which check proves what.
 4. Run the checks listed in the README before you open the pull request; CI runs them again, with Chromium,

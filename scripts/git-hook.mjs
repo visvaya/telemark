@@ -17,7 +17,8 @@ const HOOKS_PATH = ".githooks";
 const FORMATTED = /\.(c|m)?(j|t)sx?$|\.(json|jsonc|css|md|ya?ml)$/u;
 const LINTED = /\.(c|m)?(j|t)sx?$/u;
 
-const git = (...args) => execFileSync("git", args, { encoding: "utf8" }).trim();
+const gitRaw = (...args) => execFileSync("git", args, { encoding: "utf8" });
+const git = (...args) => gitRaw(...args).trim();
 /** A git answer that may be missing (an unset key, no git at all): empty then. */
 const gitOptional = (...args) => spawnSync("git", args, { encoding: "utf8" }).stdout?.trim() ?? "";
 
@@ -31,9 +32,16 @@ const tool = ([name, ...options], files) => {
   return result.status === 0;
 };
 
+/** The file names a git diff lists, kept whole (names may start or end with a space). */
+const names = (...args) =>
+  gitRaw(...args, "--name-only", "-z")
+    .split("\0")
+    .filter((name) => name !== "");
+
 /**
- * Identity, then format and lint of the staged files as they are in the working tree: a file staged only in part
- * is checked whole, which can only report more than the commit holds.
+ * Identity, then format and lint of the staged files as they are in the working tree. A file with changes that
+ * are not staged is checked in its working copy, which may differ from the commit either way; the hook names such
+ * files, and CI checks the commit itself.
  */
 const preCommit = () => {
   const problems = checkIdentity({
@@ -41,7 +49,10 @@ const preCommit = () => {
     author: identityEmail(gitOptional("var", "GIT_AUTHOR_IDENT")),
     committer: identityEmail(gitOptional("var", "GIT_COMMITTER_IDENT")),
   });
-  const staged = git("diff", "--cached", "--name-only", "--diff-filter=ACMR", "-z").split("\0").filter(Boolean);
+  const staged = names("diff", "--cached", "--diff-filter=ACMR");
+  const unstaged = new Set(names("diff"));
+  for (const file of staged.filter((name) => unstaged.has(name)))
+    console.log(`${file}: checked as in the working tree, which holds changes that are not staged.`);
   const formatted = tool(
     ["oxfmt", "--check", "--no-error-on-unmatched-pattern"],
     staged.filter((file) => FORMATTED.test(file)),
@@ -66,9 +77,13 @@ const install = () => {
   return [];
 };
 
-/** git's comment character; "auto" picks one per message, which a hook cannot know, so it counts as the default. */
+/**
+ * git's comment string (`core.commentString`, else `core.commentChar`); "auto" picks one per message, which a hook
+ * cannot know, so it counts as the default.
+ */
 const commentChar = () => {
-  const configured = gitOptional("config", "core.commentChar");
+  const commentString = gitOptional("config", "core.commentString");
+  const configured = commentString === "" ? gitOptional("config", "core.commentChar") : commentString;
   return configured === "" || configured === "auto" ? "#" : configured;
 };
 
