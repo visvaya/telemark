@@ -101,6 +101,12 @@ const CANARIES = [
     expect: [MARK],
   })),
   {
+    name: "Markdown lint",
+    files: { [`docs/${MARK}.md`]: ["# Gate canary", "", "See https://example.com for details.", ""].join("\n") },
+    command: pnpm("lint:markdown"),
+    expect: [`${MARK}.md`, "MD034"],
+  },
+  {
     name: "unused files",
     files: { [`src/game/${MARK}.ts`]: "export const gateCanary = (): number => 1;\n" },
     command: pnpm("check:unused"),

@@ -2,7 +2,7 @@
 
 ## Supported versions
 
-Every merge into `master` that changes the game is published at https://telemark.visvaya.workers.dev with a
+Every merge into `master` that changes the game is published at <https://telemark.visvaya.workers.dev> with a
 version number and a GitHub release. Only the latest published version is supported.
 
 ## Reporting a vulnerability

@@ -51,6 +51,8 @@ jobs:
       - run: pnpm lint
       - name: Code comments in English
         run: pnpm lint:comment-language
+      - name: Markdown lint
+        run: pnpm lint:markdown
       - name: No unused files, exports or dependencies
         run: pnpm check:unused
       # Production mode ignores tests and tooling, so code that only they use is reported.

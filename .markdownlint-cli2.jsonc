@@ -1,0 +1,12 @@
+// Markdown lint of the documentation, run by `pnpm lint:markdown` in CI. The formatter leaves *.md alone.
+{
+  "config": {
+    "default": true,
+    "MD013": false, // line length: prose and tables keep their lines
+    "MD024": { "siblings_only": true }, // the same heading under different parents
+  },
+  "globs": ["**/*.md"],
+  "gitignore": true,
+  // The pull request template starts with a section heading by design: the page above it has the title.
+  "ignores": [".github/pull_request_template.md"],
+}

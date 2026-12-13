@@ -3,7 +3,7 @@
 ## Kinds of tests
 
 | File | What it checks | Where it runs |
-|---|---|---|
+| --- | --- | --- |
 | `src/sim/*.test.ts` | unit tests (generator, hill profile, deterministic functions) | everywhere |
 | `src/sim/jump-sim.regression.test.ts` | a full jump on a synthetic hill with scripted input; the results and the state hash of every frame in a snapshot (`stateHash` in `src/sim/test-support/synthetic.ts`: motion, body angle, every joint and segment of both legs, seed, phase and pose, byte by byte); also checks that the simulation step does not change the state it was given | everywhere, CI included |
 | `src/sim/*.golden.test.ts` | frame-by-frame comparison with the original game | only with the game files and traces |
@@ -18,7 +18,7 @@
 | `src/sim/test-support/dsj-trace.test.ts` | reading and searching traces (plain and gzip) on small, artificial traces | everywhere, CI included |
 | `tools/re/test_tools.py` (`uv run pytest --cov`) | analysis tools (FPU, replay codec, replay from a plan, trace recording) | everywhere, CI included (`tools`) |
 | `src/game/touch-landing.test.ts` | a jump with the touch areas stepped as on the jump screen: in flight the L area only leans, the P area starts a telemark, a new touch of L ends its preparation, and both areas at once land on two legs; keyboard and mouse unchanged | everywhere, CI included |
-| `src/render/frame-time.budget.test.ts` | the time of the simulation step and of drawing the widest picture against the budget, each measured value printed as a `PERF ` line of JSON (described in "Performance measurement") | everywhere, CI included |
+| `src/render/frame-time.budget.test.ts` | the time of the simulation step and of drawing the widest picture against the budget, each measured value printed as a `PERF` line of JSON (described in "Performance measurement") | everywhere, CI included |
 | `src/hills/*.test.ts` (without `*.local.test.ts`) | the format of own hills (strict data check, each own hill after a round trip through JSON), geometry rules (each rule on a modified copy of the training hill), the geometry fingerprint pinned for each own hill; described in [hills.md](hills.md); the picture tests in `src/render` that concern drawing hills (picture motion, props, scenery, figure, title, time budget, pixel snapshot) go through each own hill ([hills.md](hills.md), "Picture checks") | everywhere, CI included |
 | `src/hills/hill-play.stability-*.test.ts` (`pnpm test:hills-stability`) | the same verdict of the simulation checks of each own hill on three disjoint samples, and the whole generated set; split among several files that run in parallel; outside the ordinary run (`vite.config.ts` includes the files only with the variable `HILL_STABILITY=1`); described in [hills.md](hills.md), "Verdict stability" | locally after a change of hills, simulation or game; in CI (`checks`) when a change touches `src/hills/`, `src/sim/`, `src/game/`, the workflow, `package.json` or `vite.config.ts`, and when the changed files cannot be established |
 | `src/hills/original-hills*.local.test.ts` | own hills against the original's hills (the range check split among two files): none is too similar to a hill of the original, every original hill lies inside the family bands of the play rules (`src/hills/hill-family.ts`), the original's hills pass the format check; described in [hills.md](hills.md), "Hill similarity" | only with the game files (`DSJ2_GAME_DIR`), never in CI |
@@ -48,7 +48,7 @@ In the diagnostic mode an overlay refreshed once a second is visible in the bott
 area:
 
 | Line | Meaning |
-|---|---|
+| --- | --- |
 | `60.0 kl./s` | frames per second, computed from the median frame interval |
 | `klatka 16.7 / 17.0 / 33.4 ms` | interval between frames according to the browser's frame clock: median / 95th percentile / maximum |
 | `sym. 0.1 / 0.2 / 0.6 · rys. 1.2 / 1.6 / 4.0 ms` | the time of all simulation steps in the frame and the time of drawing to the buffer and sending the picture to the canvas, in the same layout |
@@ -108,7 +108,7 @@ pnpm test:browser:perf:edge   # locally: Microsoft Edge from the system
 ```
 
 | File | What it measures |
-|---|---|
+| --- | --- |
 | `jump-frames.perf.ts` | one whole jump in `?diag` mode with the processor slowed down 4 times (`Emulation.setCPUThrottlingRate`) and, for comparison in the same log, three jumps without slowdown (the middle one is the measure): dropped steps, long frames, the 95th percentile of the frame interval, of the simulation time and of the drawing time (from `data-stats`) and the number and the longest of the long tasks (`PerformanceObserver`, `longtask`) from the start of the jump |
 | `jump-cycles.perf.ts` | after 3 warm-up cycles 20 cycles "new jump from the menu, exit to the main menu, entering the hill again" (in every second one the jump runs for a second); before and after: the heap after a forced garbage collection, the number of event listeners, nodes and documents. Listeners and nodes are a more reliable measure than the heap: their growth is a leak |
 | `start-times.perf.ts` | the time from the start of navigation to `telemark:first-screen` on the first visit (processor slowed down 4 times, network like "Slow 4G" in Lighthouse: latency 150 ms, 1.6 Mb/s down, 750 kb/s up) and on a repeat one, when the service worker answers (processor only); the time from pressing a hill on the list to `telemark:first-jump-frame`. 5 attempts each, the median is the measure |
@@ -122,7 +122,7 @@ three local runs, because the CI machine is different and shared. Counters that 
 growth of listeners and nodes: zero; frames with lost time without slowdown: at most one) have a budget equal to
 the measurement.
 
-Each measurement, also in a test that passed, goes to the run's output as one line starting with `PERF ` with a
+Each measurement, also in a test that passed, goes to the run's output as one line starting with `PERF` and a space, with a
 JSON object (`measure` is the name of the measurement, `project` is the Playwright project, then the raw values,
 including all attempts) and as an attachment `<nazwa>.json` in the HTML report. Reading from the log:
 `grep '^PERF ' <log>`.
@@ -147,7 +147,7 @@ What these measurements do not tell:
 - time, memory and long tasks are not measured in Firefox and WebKit (processor control and heap reading go
   through the Chromium protocol); these engines have only the first visit measurement;
 - the numbers come from one machine, and a budget with a multiplier of 3 catches a regression of several times,
-  not of a dozen or so percent; smaller changes are visible only by comparing the `PERF ` lines of two runs on the
+  not of a dozen or so percent; smaller changes are visible only by comparing the `PERF` lines of two runs on the
   same machine.
 
 ## Tests in browsers
@@ -164,7 +164,7 @@ language `pl-PL`, time zone `Europe/Warsaw`, dark colour scheme, reduced motion.
 Projects (device profiles):
 
 | Project | Profile | Engine |
-|---|---|---|
+| --- | --- | --- |
 | `desktop-chromium`, `desktop-firefox`, `desktop-webkit` | 1280x720 window, mouse and keyboard | Chromium, Firefox, WebKit |
 | `android-portrait`, `android-landscape` | Pixel 7 | Chromium |
 | `iphone-portrait`, `iphone-landscape` | iPhone 14 | WebKit |
@@ -173,7 +173,7 @@ Projects (device profiles):
 What the files in `e2e/` check:
 
 | File | What it checks | Projects |
-|---|---|---|
+| --- | --- | --- |
 | `smoke.spec.ts` | the page in Polish, menu transitions, the hill list, a jump and back; the picture drawn, the game's square pixels, the picture reaches the edge of its area also in a window, no scrolling on the jump screen | all |
 | `jump.spec.ts` | a whole jump with the device's input (mouse buttons or touch areas), the record message together with the distance (before the judges' notes), the record on the hill list and in the save, also after a reload | all |
 | `touch-layout.spec.ts` | the L and P areas: at least 44 px, outside the picture, beside the picture in landscape and below it in portrait; the pause button | phones and tablet |
@@ -271,7 +271,7 @@ A list for about ten minutes: a real phone (Android with Chrome or an iPhone wit
 computer. For each item: the test that covers it automatically, or "device only".
 
 | No. | Step | Expected result | Coverage |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | 1 | Open the page from its address; on a phone add it to the home screen and open it from there | menu in Polish, pixel font, tab title "Telemark" | `smoke.spec.ts`, `page-basics.spec.ts`; adding to the home screen: device only |
 | 2 | Training, the Ćwiczebna hill; listen before touching the jump screen | silence until the first touch, then wind | `sound.spec.ts`; a real speaker: device only |
 | 3 | iPhone: the mute switch on, then off | the game's sound is audible in both positions (the game has its own switch) | device only |
@@ -299,12 +299,12 @@ computer. For each item: the test that covers it automatically, or "device only"
 | 18 | Phone: add the game to the home screen and start it from the icon | an icon with a jumper without white corners and without the figure cut off, the name "Telemark", the game without the address bar | manifest and icons: `pnpm test:scripts`; installation and the look of the icon: device only |
 | 19 | Wait in the menu for "Gotowe do gry bez internetu.", close the game, switch on airplane mode, start it from the icon and make a jump | the game starts, the jump and the record work, sound after the first touch | `offline.spec.ts` (Chromium, Firefox, WebKit on a desktop); phone: device only |
 | 20 | Started from the icon: both orientations, the area around the notch and the gesture bar, the L and P areas, pause | nothing under the notch or under the bar, black background to the edge | `safe-area.spec.ts` (insets given by the test, through `env()` in Chromium); real insets: device only |
-| 21 | After a new release is published: open the game, wait for the box "Jest nowa wersja gry: <numer>" at the top of the menu (and in the jump menu), close all game windows and start it again | until closing the old release runs, then the new one; settings, records and the remembered game files stay | `offline.spec.ts`; on a phone and with a real game file: device only |
+| 21 | After a new release is published: open the game, wait for the box "Jest nowa wersja gry: &lt;numer&gt;" at the top of the menu (and in the jump menu), close all game windows and start it again | until closing the old release runs, then the new one; settings, records and the remembered game files stay | `offline.spec.ts`; on a phone and with a real game file: device only |
 | 22 | Started from the icon: switch to another app and come back; lock and unlock the screen | the game returns to where it was, without a white screen and without reloading during a jump | device only |
 | 23 | Open the game in the phone's browser with `?diag` at the end of the address, make three jumps and after the third note the numbers from the overlay in the corner of the picture | dropped steps 0.0; frame interval in line with the screen refresh (about 16.7 ms at 60 Hz, 8.3 ms at 120 Hz) | device only (the working of the overlay: `diagnostics.spec.ts`) |
 | 24 | On a phone make a jump, in the menu "Obejrzyj ostatni skok"; touch the picture, wait, touch again; in the menu "Tempo" down to 1/4; after the judges' notes touch the picture | the jump replays as it was (the same distance), without vibrations, with sound; a touch stops and resumes; at tempo 1/4 the jump and the sound clearly slower; after the judges' notes a touch starts a new jump, and the record does not change | playback and no vibrations: `src/ui/jump-runs.test.ts`; pause, distance, record: `replay.spec.ts`; feel and sound in slow motion: device only |
 | 25 | With `Dsj.exe` loaded: main menu, "Powtórki", choose an `.rpl` file from the game directory (e.g. `KARPACZ.RPL`); after the judges' notes touch the picture, then "Skacz na tej skoczni" | the replay plays on the hill from the file, with the jumper name from the file in the bar (with Polish letters) and ends with the distance stored in the file (89.92 m for `KARPACZ.RPL`); in the replay menu there are no control settings and no "Wróć do skakania", there are "Wróć do powtórek" and "Skacz na tej skoczni"; a touch after the judges' notes opens this menu; then training on this hill | agreement of the motion with the original: golden tests (`run-golden.mjs`); reading the file and the same path as in the tests: `src/ui/original-replay-choice.test.ts`; screen and refusals: `replays-screen.spec.ts`; a real player's file: by hand only |
-| 26 | On an iPhone with sound on make a jump, lock the screen, then return to the game; the same with switching to another app | on the lock screen the playback panel shows "Telemark", "Trening: <skocznia>" and the game's icon (or does not appear at all); nothing plays in the background; after the return the sound comes back, at the latest after the screen is touched | pausing and the panel data in the browser: `sound.spec.ts`; the iOS lock panel and background sound: device only |
+| 26 | On an iPhone with sound on make a jump, lock the screen, then return to the game; the same with switching to another app | on the lock screen the playback panel shows "Telemark", "Trening: &lt;skocznia&gt;" and the game's icon (or does not appear at all); nothing plays in the background; after the return the sound comes back, at the latest after the screen is touched | pausing and the panel data in the browser: `sound.spec.ts`; the iOS lock panel and background sound: device only |
 | 27 | Before the end of the first jump open the menu (under the greyed "Obejrzyj" and "Zachowaj" there is an explanation), then make a jump with a new record; when the jumper stops, under "KLIKNIJ: JESZCZE RAZ" appears "W MENU: OBEJRZYJ LUB ZACHOWAJ SKOK"; in the jump menu "Zachowaj ostatni skok", reload the game and open "Powtórki"; watch both replays, delete the kept one; in "Ustawienia powtórek" at the bottom of the "Powtórki" screen check "Zapisuj ostatnie skoki" (5 from the start) and switch on one of the cleanups; watch a replay from the list after changing the scenery in the settings | the record and the kept jump are on the list with their size also after a reload, they play to the same distance; the numbers have a comma, and the size is not split between lines; deleting needs a second touch, and the message stands in a box under that replay; further jumps go to "Ostatnie skoki", and old ones disappear according to the setting, records stay; with a record the button "Zachowaj na stałe"; a replay has the time of day and the weather of its jump | shelf, limits and cleanup: `src/storage/replay-shelf.test.ts`; playback agreement: `src/ui/shelf-replays.test.ts`; the player's path: `saved-replays.spec.ts`; replay scenery: `jump-runs.test.ts`; phone (saving after the app is closed): device only |
 | 28 | On an iPhone in "Powtórki" select replays and "Eksportuj zaznaczone"; save the file in Files or send it; on a second device (or after deleting) "Wczytaj powtórki" and choose this file; also load an `.rpl` file | on a phone the share sheet opens, on a computer the file downloads; a single replay is the file `telemark-powtorka_<data>_<godzina>_<skocznia>.json`, several are a `.zip` archive with a separate file per jump; a file, an archive (also packed by another program) and an `.rpl` can be loaded; after loading the replays are in the group "Wczytane" at the end of the list and play to the same distance; loading a second time says they are already kept; a loaded `.rpl` plays and stays in "Wczytane" | format, import and limits: `replay-file.test.ts`, `replay-import.test.ts`, `input-codec.test.ts`, archives: `zip-file.test.ts`, `replay-files.test.ts`; sharing and downloading: `hand-over-file.test.ts`; the path in the browser with a download: `saved-replays.spec.ts`; the iOS sheet and Files: device only |
 | 29 | On a phone in portrait watch a replay, once with finger control, once with tilt; move the slider "Moment powtórki" under the picture; in the replay menu switch the slider off; on the hill list touch "Powtórka" at a hill with a record | in a replay the picture is in the middle of the screen, of the same size as in a jump, with both control methods; the slider follows the replay, under the finger it stands still and moves the replay to the chosen moment without an avalanche of judges' notes sounds; switched off it disappears; the button on the list plays this hill's record | seeking: `src/ui/jump-runs.test.ts`; record replay: `src/ui/shelf-replays.test.ts`; slider, layout and button: `replay.spec.ts`, `saved-replays.spec.ts`; the feel of the slider under a finger: device only |
@@ -347,7 +347,7 @@ No case disappears silently. Which files are required is decided by `src/sim/tes
 tests in `golden-files.test.ts` run everywhere, on files created in a temporary directory):
 
 | Set | Required | Effect of absence |
-|---|---|---|
+| --- | --- | --- |
 | `DSJ2_TRACE_DIR` | the directory can be read and contains at least one `.trace` file | an error in every test that uses traces |
 | `DSJ2_TRACE_DIR` | `hills.hilltrace` and `Dsj.exe` and `Dsj.dat` in `DSJ2_GAME_DIR` | an error in `original-hills.golden.test.ts` |
 | `DSJ2_TRACE` (without a directory) | the given file exists | an error in every test that uses traces |
@@ -466,7 +466,7 @@ The replays from the distribution end with a clean landing, so they do not check
 `tools/re/craft_replays.py` creates from the Karpacz replay variants with a changed input:
 
 | Name | Input change | What it checks in the original |
-|---|---|---|
+| --- | --- | --- |
 | NOLAND | no landing button | fall of type 4, bounces |
 | WILD | no landing, violent leans in flight | fall of type 4 with a different course of the flight |
 | LATE | landing button 8 frames later | fall of type 4 |
@@ -506,7 +506,7 @@ plan a replay and a trace are made as in the section "Replays for any hill".
 Result **[measurement in the port, 2026-10-12]**: 9509 jumps, every input fits in a replay.
 
 | Type | Jumps (past the takeoff) | Hills | Patterns | Case stored as a plan |
-|---|---|---|---|---|
+| --- | --- | --- | --- | --- |
 | no fall | 2418 (2381) | 37 | 90 | |
 | 1 | 285 (28) | 37 | 24 | `FALL1`: hill 4 (K220), takeoff on time, lean backward, landing on time, 63.02 m |
 | 2 | 2123 (1939) | 37 | 72 | `FALL2`: hill 1 (K105), takeoff on time, lean forward, landing right after the takeoff, 53.89 m |

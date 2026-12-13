@@ -85,6 +85,7 @@ pnpm dev            # development server
 pnpm typecheck
 pnpm lint
 pnpm lint:comment-language  # code comments are English (a Polish word list, scripts/comment-language.json)
+pnpm lint:markdown  # Markdown lint of the documentation (markdownlint-cli2)
 pnpm format         # rewrite the sources in the project's format (oxfmt)
 pnpm check:unused   # unused files, exports and dependencies (knip)
 pnpm check:duplicates  # duplicated code (jscpd); src/sim is exempt, the port repeats where the original does
@@ -108,7 +109,7 @@ skipped. See `docs/testing.md`.
 ## Repository layout
 
 | Path | Contents |
-|---|---|
+| --- | --- |
 | `src/sim` | the port of the original physics and jump logic |
 | `src/original` | readers for the player's original files |
 | `src/game`, `src/render`, `src/audio`, `src/ui` | game session, pixel renderer, sound, React screens |
@@ -126,7 +127,7 @@ skipped. See `docs/testing.md`.
 The notes in `docs` are in English.
 
 | File | Question it answers |
-|---|---|
+| --- | --- |
 | `docs/physics-spec.md` | How does the original move the jumper on the inrun, in flight and on landing? |
 | `docs/hill-format.md` | Where does the original keep its hills and how are they read? |
 | `docs/hills.md` | How are the game's own hills described, which rules must they pass, and how are they generated? |

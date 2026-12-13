@@ -11,7 +11,7 @@ The game's own hills have a separate format, described in [hills.md](hills.md).
 
 Procedure 0baf:631c (argument: hill number 1..37) compares the number with successive values:
 
-```
+```text
 cmp al, N ; je +3 ; jmp <next comparison>
 push ... ; call 1eee:051f      ; inrun
 push ... ; call 1eee:06e1      ; landing hill and outrun
@@ -30,7 +30,7 @@ a Single as the high word, then the low word. `push imm8` is sign-extended.
 ### 1eee:051f, inrun (20 words)
 
 | Words | Type | Field | Notes |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | 0-1 | Single | `45C2` | back of the start platform (m) |
 | 2-3 | Single | end of the flat section | `inrunFlatEndXM` |
 | 4-5 | Single | end of the straight | `inrunLineEndXM` |
@@ -50,7 +50,7 @@ Computed: `B = slope - 2*A*lineEnd`, `C = slope*lineEnd + intercept - A*lineEnd*
 ### 1eee:06e1, landing hill (21 words)
 
 | Words | Type | Field | Notes |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | 0-1 | Single | tanh centre, x | `landingCenterXM` |
 | 2-3 | Single | tanh centre, y | `landingCenterYM` |
 | 4-5 | Single | amplitude | `landingAmplitudeM` |
@@ -75,7 +75,7 @@ follows from that code **[code]** and from a comparison with the game's memory (
 ### Scenery (the other calls of the branch)
 
 | Procedure | Arguments | Meaning |
-|---|---|---|
+| --- | --- | --- |
 | 1eee:0437 | 6 records: Single x0, Single x1, byte c0, byte c1 | inrun supports from x0 to x1 (m), colour of the sides c0, colour of the front from c0 to c1; x0 = 0: record unused |
 | 003f:9da5 | bytes R, G, B | sky colour at the horizon (6 bits per component); changes palette entries 240..255 |
 | 0baf:1c31 | word seed, word A | generator seed and amplitude of the background terrain waves |

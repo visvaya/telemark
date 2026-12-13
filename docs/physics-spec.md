@@ -16,7 +16,7 @@ playing `KARPACZ.RPL`, **[hypothesis]** to be confirmed.
 ## State
 
 | Address | Name | Meaning |
-|---|---|---|
+| --- | --- | --- |
 | 5298 | `x` | horizontal position |
 | 52A0 | `y` | height (grows upwards) |
 | 52A4 | `vx` | horizontal speed |
