@@ -464,7 +464,7 @@ hills with the simulation rules too, about 1.9 minutes on a quiet 4-core laptop 
 minutes in one file), so it has a separate command, `corepack pnpm test:hills-stability` (the variable `HILL_STABILITY=1`
 includes the files, which `vite.config.ts` otherwise skips). The gate before a PR of a change in these paths also runs them locally. CI runs them in the
 `checks` job when a change touches `src/hills/`, `src/sim/`, `src/game/`, the workflow, `package.json` or
-`vite.config.ts`, and also when it cannot be established what changed (a manual run, no previous commit).
+`vite.config.ts` (rules in `scripts/lib/change-rules.mjs`), and also when it cannot be established what changed (a manual run, no previous commit).
 
 ### Equal chances
 

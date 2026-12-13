@@ -73,29 +73,9 @@ jobs:
       # touches them (or the way the check runs), and whenever the changed files cannot be listed.
       - name: Decide whether the hill stability check is needed
         id: hills
-        env:
-          EVENT_NAME: ${{ github.event_name }}
-        run: |
-          needed=true
-          if [ "$EVENT_NAME" = "pull_request" ] || [ "$EVENT_NAME" = "push" ]; then
-            # A pull request is checked out as its merge, a push as the new head: the first parent is the base.
-            if changed=$(git diff --name-only --no-renames HEAD^1 HEAD); then
-              # A pull request that changes the game raises the version in package.json; that line alone does
-              # not touch the hills, so package.json counts only when another line of it changed.
-              if printf '%s\n' "$changed" | grep -qx 'package.json' &&
-                ! git diff -U0 HEAD^1 HEAD -- package.json | grep -E '^[-+] ' | grep -vqE '^[-+]  "version": '; then
-                changed=$(printf '%s\n' "$changed" | grep -vx 'package.json' || true)
-              fi
-              relevant=$(printf '%s\n' "$changed" |
-                grep -E '^(src/hills/|src/sim/|src/game/|\.github/workflows/|package\.json$|vite\.config\.ts$)' || true)
-              if [ -z "$relevant" ]; then needed=false; fi
-            else
-              echo "::warning::The changed files could not be listed; the hill stability check runs."
-            fi
-          fi
-          echo "needed=$needed" | tee -a "$GITHUB_OUTPUT"
+        run: node scripts/classify-changes.mjs
       - name: Hill verdicts do not depend on the seeds
-        if: steps.hills.outputs.needed == 'true'
+        if: steps.hills.outputs.hill_stability == 'true'
         run: pnpm test:hills-stability
       - run: pnpm test:scripts
 
@@ -105,7 +85,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     outputs:
-      browser_tests: ${{ steps.browser.outputs.needed }}
+      browser_tests: ${{ steps.browser.outputs.browser_tests }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -130,30 +110,7 @@ jobs:
       # A difference that cannot be read runs them too.
       - name: Decide whether the browser tests are needed
         id: browser
-        env:
-          EVENT_NAME: ${{ github.event_name }}
-        run: |
-          needed=true
-          deploy_tool=false
-          if [ "$EVENT_NAME" = "pull_request" ]; then
-            # A renamed file is listed under its old and its new name, so moving a file out of src/ counts.
-            if changed=$(git diff --name-only --no-renames HEAD^1 HEAD); then
-              # Files that reach the browser or the tests of it, without unit tests and their support files.
-              relevant=$(printf '%s\n' "$changed" |
-                grep -E '^(src/|e2e/|public/|scripts/|\.github/workflows/|\.github/actions/|index\.html$|package\.json$|pnpm-lock\.yaml$|pnpm-workspace\.yaml$|tsconfig\.json$|vite\.config\.ts$|playwright\.config\.ts$|lighthouserc\.yml$)' |
-                grep -vE '(\.test\.ts$|\.snap$|^src/sim/test-support/|^src/original/test-support/)' || true)
-              if [ -z "$relevant" ]; then needed=false; fi
-              # The deployment tool is tried only by pull requests that change it or the way it is run.
-              if printf '%s\n' "$changed" | grep -qE '^(deploy/|\.github/workflows/|\.github/actions/|scripts/run-wrangler\.mjs$)'; then
-                deploy_tool=true
-              fi
-            else
-              echo "::warning::The changed files could not be listed; the browser tests run."
-              deploy_tool=true
-            fi
-          fi
-          echo "needed=$needed" | tee -a "$GITHUB_OUTPUT"
-          echo "deploy_tool=$deploy_tool" | tee -a "$GITHUB_OUTPUT"
+        run: node scripts/classify-changes.mjs
       # The deployment job runs only on the default branch, after a merge. A pull request that changes the tool,
       # its configuration or the workflows tries them here, without credentials: the tool installs from its own
       # lockfile and accepts the configuration and the package.
