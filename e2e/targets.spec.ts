@@ -13,6 +13,25 @@ test("every control is a large enough target and nothing covers it", async ({ pa
   expect(checked.length).toBe(12);
 });
 
+/**
+ * Waits until the open menu stops scrolling. WebKit on Linux scrolls to the focused button smoothly, so measured
+ * at once the button can still be on its way, under the edge of the menu or outside the screen.
+ */
+async function scrollingStopped(page: Page): Promise<void> {
+  await page.evaluate(async () => {
+    const menu = document.querySelector(".game-toolbar");
+    if (menu === null) return;
+    const frame = (): Promise<number> => new Promise((resolve) => requestAnimationFrame(resolve));
+    let last = Number.NaN;
+    // Two frames in a row at the same place: a smooth scroll moves on every frame while it runs.
+    while (menu.scrollTop !== last) {
+      last = menu.scrollTop;
+      await frame();
+      await frame();
+    }
+  });
+}
+
 /** Presses Tab through the open controls `presses` times; which buttons took the focus and which were covered. */
 async function tabAround(page: Page, presses: number): Promise<{ visited: Set<string>; hiddenBehind: string[] }> {
   const visited = new Set<string>();
@@ -25,6 +44,7 @@ async function tabAround(page: Page, presses: number): Promise<{ visited: Set<st
     // of its own after its last button. The box is the menu itself, on top of everything, so it is not a control
     // underneath and not one of the buttons counted here.
     if (await page.evaluate(() => document.activeElement?.matches(".game-toolbar") === true)) continue;
+    await scrollingStopped(page);
     const focus = await focusReport(page);
     if (focus.onBody) continue;
     visited.add(focus.name);
