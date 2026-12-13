@@ -7,13 +7,7 @@ const STARTED = "Skok rozpoczęty.";
 /** The last sentence of the announcement made once the jumper has stopped: in a competition the press goes on. */
 const RESULT = /(jeszcze raz|dalej)\.$/;
 
-const {
-  TAKEOFF_LEAD_M,
-  LANDING_AFTER_TAKEOFF_FRAMES,
-  FRAMES_AFTER_RELEASE,
-  TELEMARK_AFTER_LANDING_FRAMES,
-  PRESS_HOLD_MS,
-} = JUMP_TIMING;
+const { TAKEOFF_LEAD_M, LANDING_AFTER_TAKEOFF_FRAMES, FRAMES_AFTER_RELEASE, PRESS_HOLD_MS } = JUMP_TIMING;
 /** A tap on the left zone starts the jump only once the gate opens, about a second in; until then it is repeated. */
 const START_TAP_WAIT_MS = 200;
 const START_TAP_LIMIT = 60;
@@ -122,8 +116,9 @@ interface Hands {
 /**
  * The presses after the start, as a player who watches the jumper: both buttons as the edge comes near, then the
  * landing, and the telemark when the hand presses it apart. The landing is counted in frames of the simulation from
- * the frame in which the test saw the moment of the takeoff, and the telemark from the frame in which it saw the
- * moment of the landing. The wait for the next moment starts only once a press has ended, so a slow press (WebKit
+ * the frame in which the test saw the moment of the takeoff. The telemark follows the landing press at once: a wait
+ * for a frame of its own, on top of the round trips of the two presses, came past the window of 28 frames in
+ * WebKit under load. The wait for the next moment starts only once a press has ended, so a slow press (WebKit
  * takes 130 to 250 ms for each step of the mouse) makes the next one late. Nothing more once the jump has ended.
  */
 async function pressThroughJump(page: Page, hands: Hands): Promise<void> {
@@ -135,9 +130,7 @@ async function pressThroughJump(page: Page, hands: Hands): Promise<void> {
   const landingSeen = await whenReached(page, landingAt);
   if (landingSeen === null) return;
   await hands.landing();
-  if (hands.telemark === undefined) return;
-  if ((await whenReached(page, landingSeen + TELEMARK_AFTER_LANDING_FRAMES)) === null) return;
-  await hands.telemark();
+  await hands.telemark?.();
 }
 
 /** Waits on the page's clock, checked every animation frame, so the delay of the test runner does not add up. */

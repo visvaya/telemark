@@ -25,7 +25,6 @@ export const JUMP_TIMING = {
    * it, with 12 the slow mouse lands too late.
    */
   FRAMES_AFTER_RELEASE: 10,
-  TELEMARK_AFTER_LANDING_FRAMES: 7,
   /** How long each scripted press holds its button down. */
   PRESS_HOLD_MS: 60,
   /**
