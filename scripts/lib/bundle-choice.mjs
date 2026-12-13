@@ -7,6 +7,14 @@
 // classic script (index.html) reads them and loads one bundle by testing built-ins.
 import { inlineScriptTexts } from "./page-scripts.mjs";
 
+// Browsers of the two bundles, as Browserslist queries. The modern one is for browsers with every built-in of
+// ECMAScript 2025 (MODERN_BUILT_INS); the compatibility one for older browsers down to those the note in
+// index.html names. The game's build and the browser test of the simulation in the compatibility build use them.
+export const BUNDLE_TARGETS = {
+  MODERN: ["chrome >= 136", "edge >= 136", "firefox >= 134", "safari >= 18.4", "ios_saf >= 18.4"],
+  COMPAT: ["chrome >= 111", "edge >= 111", "firefox >= 115", "safari >= 16.4", "ios_saf >= 16.4"],
+};
+
 // The built-ins of ECMAScript 2025 whose presence sends a browser to the modern bundle, as paths from the global
 // object. The page's script (index.html) tries each of them; the service worker tries the same ones in its own
 // global, which belongs to the same engine, to know which bundle to keep offline.

@@ -1,5 +1,7 @@
 // Types of bundle-choice.mjs for the Vite configuration, which is TypeScript.
 
+export declare const BUNDLE_TARGETS: { readonly MODERN: string[]; readonly COMPAT: string[] };
+
 export declare const MODERN_BUILT_INS: readonly string[];
 
 export declare const BUNDLE_META: {

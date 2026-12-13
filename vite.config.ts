@@ -3,7 +3,12 @@ import legacy from "@vitejs/plugin-legacy";
 import react from "@vitejs/plugin-react";
 import type { Plugin } from "vite";
 import { configDefaults, defineConfig } from "vitest/config";
-import { isCompatBundleFile, pageWithBundleChoice, withoutLegacyGuard } from "./scripts/lib/bundle-choice.mjs";
+import {
+  BUNDLE_TARGETS,
+  isCompatBundleFile,
+  pageWithBundleChoice,
+  withoutLegacyGuard,
+} from "./scripts/lib/bundle-choice.mjs";
 
 /** The version of the game has one source, package.json; the build writes it into the game (src/game/version.ts). */
 function packageVersion(): string {
@@ -13,15 +18,6 @@ function packageVersion(): string {
   }
   throw new Error("package.json names no version");
 }
-
-/**
- * Browsers of the two bundles. The modern one is for browsers with every built-in of ECMAScript 2025 (the check
- * in index.html); the compatibility one for older browsers down to those the note in index.html names.
- */
-const BUNDLE_TARGETS = {
-  MODERN: ["chrome >= 136", "edge >= 136", "firefox >= 134", "safari >= 18.4", "ios_saf >= 18.4"],
-  COMPAT: ["chrome >= 111", "edge >= 111", "firefox >= 115", "safari >= 16.4", "ios_saf >= 16.4"],
-};
 
 /**
  * The page, not @vitejs/plugin-legacy, chooses the bundle (scripts/lib/bundle-choice.mjs); this runs after the
