@@ -84,6 +84,7 @@ pnpm install
 pnpm dev            # development server
 pnpm typecheck
 pnpm lint
+pnpm lint:comment-language  # code comments are English (a Polish word list, scripts/comment-language.json)
 pnpm format         # rewrite the sources in the project's format (oxfmt)
 pnpm check:unused   # unused files, exports and dependencies (knip)
 pnpm check:duplicates  # duplicated code (jscpd); src/sim is exempt, the port repeats where the original does
