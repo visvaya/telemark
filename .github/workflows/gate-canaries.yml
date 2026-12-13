@@ -7,17 +7,21 @@ on:
   pull_request:
     paths:
       - ".github/workflows/**"
+      # jscpd and oxlint read .gitignore; a new pattern there can take files out of their scope.
+      - ".gitignore"
       - ".jscpd.json"
       - ".oxfmtrc.json"
       - ".oxlintrc.json"
       - "knip.config.ts"
       - "package.json"
+      - "pnpm-lock.yaml"
       - "pyproject.toml"
       - "scripts/check-characters.mjs"
       - "scripts/check-comment-language.mjs"
       - "scripts/comment-language.json"
       - "scripts/gate-canaries.mjs"
       - "tsconfig.json"
+      - "uv.lock"
   workflow_dispatch:
   schedule:
     # Mondays 05:43 UTC, after the weekly CI run.

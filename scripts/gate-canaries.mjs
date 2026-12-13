@@ -19,7 +19,7 @@ import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { parseArgs } from "node:util";
 
-const USAGE = "Usage: pnpm gate:canaries [--only <canary name>]...";
+const USAGE = "Usage: pnpm gate:canaries";
 const MARK = "gate_canary";
 const EM_DASH = String.fromCodePoint(0x2014);
 const DUPLICATED_TS = Array.from({ length: 16 }, (_, index) => `  total += values[${index}] * ${index + 3} - offset;`);
@@ -167,9 +167,15 @@ const CANARIES = [
 const run = (command, args, options = {}) =>
   spawnSync(command, args, { encoding: "utf8", maxBuffer: 64 * 1024 * 1024, ...options });
 
-const git = (...args) => run("git", args);
+/** Runs git and returns its output; a failed git call stops the script, so a broken repository never passes. */
+const git = (...args) => {
+  const result = run("git", args);
+  if (result.status !== 0)
+    throw new Error(`git ${args.join(" ")} failed: ${String(result.stderr ?? "")}${String(result.error ?? "")}`);
+  return result.stdout;
+};
 
-const dirtyTree = () => git("status", "--porcelain", "--untracked-files=all").stdout.trim();
+const dirtyTree = () => git("status", "--porcelain", "--untracked-files=all").trim();
 
 /** Plants a canary's files, and returns the function that removes them and restores what it changed. */
 const plant = (canary) => {
@@ -209,16 +215,12 @@ const check = (canary) => {
 };
 
 const main = () => {
-  let only;
   try {
-    const { values } = parseArgs({
-      options: { help: { type: "boolean", short: "h" }, only: { type: "string", multiple: true } },
-    });
+    const { values } = parseArgs({ options: { help: { type: "boolean", short: "h" } } });
     if (values.help === true) {
       console.log(USAGE);
       return 0;
     }
-    only = values.only;
   } catch (error) {
     console.error(`${error instanceof Error ? error.message : String(error)}\n${USAGE}`);
     return 2;
@@ -227,21 +229,22 @@ const main = () => {
     console.error(`Run it through pnpm, so the gates run with the project's pnpm.\n${USAGE}`);
     return 2;
   }
-  const unknown = (only ?? []).filter((name) => !CANARIES.some((canary) => canary.name === name));
-  if (unknown.length > 0) {
-    console.error(
-      `Unknown canary: ${unknown.join(", ")}. Canaries: ${CANARIES.map((canary) => canary.name).join("; ")}`,
-    );
-    return 2;
-  }
   if (dirtyTree() !== "") {
     console.error("The working tree is not clean; commit or set aside the changes first, so no work can be lost.");
     return 1;
   }
-  const chosen = CANARIES.filter((canary) => only === undefined || only.includes(canary.name) === true);
+  // Ctrl+C stops the running gate, which is a child process, but not this script: the canary is then cleaned up
+  // and the loop ends at the next canary.
+  const stop = { requested: false };
+  process.on("SIGINT", () => {
+    stop.requested = true;
+  });
   let failures = 0;
-  for (const canary of chosen) {
+  let ran = 0;
+  for (const canary of CANARIES) {
+    if (stop.requested) break;
     const problem = check(canary);
+    ran += 1;
     console.log(`${problem === null ? "ok  " : "FAIL"} ${canary.name}${problem === null ? "" : `: ${problem}`}`);
     if (problem !== null) failures += 1;
   }
@@ -250,9 +253,11 @@ const main = () => {
     console.error(`The tree is not clean after the canaries:\n${left}`);
     return 1;
   }
-  console.log(
-    `${String(chosen.length - failures)} of ${String(chosen.length)} gates failed on their canary, as they should.`,
-  );
+  if (stop.requested) {
+    console.error(`Interrupted after ${String(ran)} of ${String(CANARIES.length)} canaries; the tree is clean.`);
+    return 1;
+  }
+  console.log(`${String(ran - failures)} of ${String(ran)} gates failed on their canary, as they should.`);
   return failures === 0 ? 0 : 1;
 };
 
