@@ -31,12 +31,23 @@ const blocks = (directives) =>
 /** Meta tags addressed to all crawlers or to one by name. */
 const ROBOTS_NAME = /^(robots|googlebot|bingbot)$/iu;
 
+/** The page without its HTML comments; an unclosed comment runs to the end, as in a browser. */
+const withoutComments = (html) =>
+  html
+    .split("<!--")
+    .map((part, index) => {
+      if (index === 0) return part;
+      const end = part.indexOf("-->");
+      return end === -1 ? "" : part.slice(end + 3);
+    })
+    .join("");
+
 const filled = (text) => text !== null && text.trim() !== "";
 const absoluteHttps = (text) => text !== null && /^https:\/\/[^/\s]+\//u.test(text);
 
 /** Problems of the page head, the headers file and robots.txt (null when a file is missing). */
 export const findSeoProblems = ({ indexHtml, headersTxt, robotsTxt }) => {
-  const html = indexHtml.replaceAll(/<!--[\s\S]*?-->/gu, "");
+  const html = withoutComments(indexHtml);
   const title = /<title>([^<]*)<\/title>/iu.exec(html)?.[1] ?? null;
   const lang = attribute(/<html\b[^>]*>/iu.exec(html)?.[0] ?? "", "lang");
   const robotsMeta = metaTags(html).filter((tag) => ROBOTS_NAME.test(attribute(tag, "name") ?? ""));
