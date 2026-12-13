@@ -7,7 +7,7 @@
     "type": "git",
     "url": "git+https://github.com/visvaya/telemark.git"
   },
-  "version": "0.26.13",
+  "version": "0.26.14",
   "type": "module",
   "scripts": {
     "preinstall": "node scripts/check-node.mjs",
@@ -36,6 +36,7 @@
     "screenshot:readme": "cross-env BROWSER_TESTS_SCREENSHOTS=1 playwright test",
     "screenshot:readme:edge": "cross-env BROWSER_TESTS_SCREENSHOTS=1 BROWSER_TESTS_EDGE=1 playwright test",
     "check:dist": "node scripts/check-dist.mjs",
+    "check:seo": "node scripts/check-seo.mjs",
     "gate:canaries": "node scripts/gate-canaries.mjs",
     "version:bump": "node scripts/bump-version.mjs",
     "mutation": "stryker run"

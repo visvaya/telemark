@@ -4,9 +4,9 @@
 // matches, which is the passing result, so any other exit (a match, or a failed search) fails the check.
 // Usage: node scripts/check-characters.mjs
 import { spawnSync } from "node:child_process";
-import { parseArgs } from "node:util";
 
 import { FORBIDDEN_CHARACTER_RANGES } from "./lib/commit-rules.mjs";
+import { acceptNoArguments } from "./lib/no-arguments.mjs";
 
 const USAGE = "Usage: node scripts/check-characters.mjs";
 const codePoint = (code) => String.raw`\x{${code.toString(16)}}`;
@@ -15,16 +15,7 @@ const FORBIDDEN = FORBIDDEN_CHARACTER_RANGES.map(([low, high]) =>
 ).join("|");
 const NO_MATCH = 1;
 
-try {
-  const { values } = parseArgs({ options: { help: { type: "boolean", short: "h" } } });
-  if (values.help === true) {
-    console.log(USAGE);
-    process.exit(0);
-  }
-} catch (error) {
-  console.error(`${error instanceof Error ? error.message : String(error)}\n${USAGE}`);
-  process.exit(2);
-}
+acceptNoArguments(USAGE);
 
 const search = spawnSync("git", ["grep", "-nIP", FORBIDDEN], {
   encoding: "utf8",

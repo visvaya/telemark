@@ -123,6 +123,8 @@ jobs:
       - run: pnpm build
       - name: Exactly the build's own files in dist/, within the size budget
         run: pnpm check:dist
+      - name: Title, description, link preview and crawler access of the built page
+        run: pnpm check:seo
       # Browser tests take several minutes, so a pull request that cannot change what the browser gets
       # (documentation, the analysis tools, unit tests only) skips them; the default branch always runs them.
       # A difference that cannot be read runs them too.
