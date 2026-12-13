@@ -73,6 +73,19 @@ a tripwire for a regression of an order of magnitude (a loop within a loop, an a
 guarantee of smoothness: the time in Node on a computer does not say how many frames the game has on a phone. The
 working of the overlay and the marks (not the performance) is checked by `e2e/diagnostics.spec.ts`.
 
+### Lighthouse
+
+`pnpm check:lighthouse` (after `pnpm build`) runs Lighthouse CI five times on the build served by
+`scripts/serve-dist.mjs` and checks the median of the runs against `lighthouserc.yml`. Accessibility, best
+practices and SEO must score 1 and the cumulative layout shift stay at most 0.1; these depend on the page, not on
+the speed of the machine, and block. The performance score only warns below 0.9, because it follows the load of
+the machine: five runs on one unchanged build on 2026-12-13 (Lighthouse 13.6.0, Chrome on a laptop) gave 0.74 to
+1 with a median of 0.99, while the other three categories scored 1 and the layout shift 0 in every run. A build
+without the `lang` attribute scored 0.95 in accessibility and failed. Reports go to `.lighthouseci/reports/`; CI
+runs the check in the `lighthouse` job beside the browser tests and keeps the reports as the `lighthouse-report`
+artifact for 7 days. Chrome is found where it is installed; another Chromium browser is given through
+`CHROME_PATH`.
+
 ### Measurements in the browser
 
 Two sets measure the built game in the browser and compare the result with a budget.
