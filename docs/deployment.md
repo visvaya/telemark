@@ -11,7 +11,7 @@ hosting (Cloudflare Workers with static assets) and how to roll it back.
 deployed:
 
 | File | Role |
-|---|---|
+| --- | --- |
 | `index.html`, `assets/*.js`, `assets/*.css` | the page and the bundles with a content hash in the name; the fonts are in the style sheet |
 | `manifest.webmanifest`, `icons/*.png` | installation on the home screen; the icons are drawn by the game's renderer (`scripts/make-icons.mjs`) |
 | `licenses/silkscreen-ofl.txt` | licence of the fonts distributed in the style sheet |
@@ -68,7 +68,7 @@ Source: `scripts/lib/service-worker-template.js`; the release step writes the fi
   the page does not reload without the player asking. The page always gets the document and the scripts from one
   release, and a jump is not interrupted. The new release takes over the page at the next start after all game
   windows are closed or after "Zainstaluj teraz" (below). The jump menu then shows in a box "Jest nowa wersja
-  gry: <numer>. Zamknij grę całkowicie [...] i uruchom ją ponownie", the main menu (at the top) a shorter box with
+  gry: &lt;numer&gt;. Zamknij grę całkowicie [...] i uruchom ją ponownie", the main menu (at the top) a shorter box with
   a button; the number is given by the waiting worker (`version` in the release data and in the answer to the
   page's question about the release), a worker from before 0.10 does not know it and then the message has no
   number. The message appears only after 1.5 s of waiting: at the first start after an update the browser can for
@@ -85,7 +85,7 @@ Source: `scripts/lib/service-worker-template.js`; the release step writes the fi
   stored (the worker was rejected before storing), the line changes to "Nie udało się pobrać nowej wersji: spróbuj
   później.". Further presses during the check do nothing. Without a worker (single-file preview, development
   server, insecure address) there is no button: there is nothing to check. In the main menu the box of the waiting
-  release is short: "Jest nowa wersja gry: <numer>.", the button "Zainstaluj teraz" and under it "Albo zamknij
+  release is short: "Jest nowa wersja gry: &lt;numer&gt;.", the button "Zainstaluj teraz" and under it "Albo zamknij
   wszystkie okna gry i uruchom ją ponownie."; the line next to the check button then stops speaking of a new
   version. After "Zainstaluj teraz" is pressed the page says "Instaluję..." (until then the button does nothing),
   sends the message `telemark:take-over` to the waiting worker, the worker calls `skipWaiting()`, and the page
@@ -180,7 +180,7 @@ Workflow `CI` (`.github/workflows/ci.yml`), job `deploy`:
 Repository settings the workflow uses:
 
 | Name | Kind | Purpose |
-|---|---|---|
+| --- | --- | --- |
 | `DEPLOY_ENABLED` | repository variable | `true` enables automatic publication; any other value suspends it |
 | `PRODUCTION_URL` | repository variable | the public address of the game, without a path |
 | `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` | secrets of the `production` environment | publication and rollback; the environment is restricted to the `master` branch |

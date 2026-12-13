@@ -9,7 +9,7 @@ How the original draws the hill and the background (0baf:344c, tables from 0baf:
 The original has no single projection of the scene. It draws it from layers 1..24, each at scale `p` (a Single
 table at `DS:14EE`; port: `LAYER_SCALE`), around a vanishing point near the top edge of the screen:
 
-```
+```text
 X = 160 + p·(14·(x − x_skoczka) − 9)
 Y = 12 + p·(14·200/240·(y_skoczka − y) + 58)
 ```
@@ -17,7 +17,7 @@ Y = 12 + p·(14·200/240·(y_skoczka − y) + 58)
 Distant layers (`p` < 1) move slowly, near ones fast. The layers of the hill itself:
 
 | Layer | p | What lies there |
-|---|---|---|
+| --- | --- | --- |
 | 17 | 0.933 | far edge of the landing hill and the far fence |
 | 19 | 1.182 | far side of the inrun track |
 | 20 | 1.33 | the jumper's plane (ski tracks, shadow, gate) |
@@ -68,7 +68,7 @@ seed; the original also computes average phases and frequencies, and then immedi
 draws):
 
 | Layer | Height | Colour |
-|---|---|---|
+| --- | --- | --- |
 | 1 | 0.03·profile + 0.97·(waves 1 + D) | fixed, 62 → 58 |
 | 2 | 0.4·profile + 0.6·(waves 2 + D) | fixed, 58 |
 | 4 | 0.6·profile + 0.4·(waves 3 / 1.5 + D) | `8·cos(...) + 46` |

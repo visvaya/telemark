@@ -8,7 +8,7 @@ oblique projection. Port: `src/render/jumper-skeleton.ts`, drawing: `src/render/
 Each "leg" in `PoseState` is one half of the body (0 and 1):
 
 | Field | Meaning |
-|---|---|
+| --- | --- |
 | segment 0 | leg, hip to foot (up to 1.08 m) |
 | segment 1 | arm, shoulder to hand (up to 0.74 m) |
 | joint 0 | ski spread (V) |

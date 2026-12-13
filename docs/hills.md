@@ -295,7 +295,7 @@ and 90th percentile in the size band), measurement of 2026-10-22 for the pilot o
 landing (the exact rival):
 
 | K | hills | mean | 90th percentile | points mean | falls |
-|---|---|---|---|---|---|
+| --- | --- | --- | --- | --- | --- |
 | up to 90 | 10 | 0.016 | 0.032 | 0.1 | 0 |
 | 90-120 | 7 | 0.011 | 0.025 | 0.0 | 0 |
 | 120-160 | 8 | 0.014 | 0.026 | 1.3 | 0 |
@@ -306,7 +306,7 @@ credible on the largest hills too. With the original's landing a pilot of the sa
 on these hills and winds. The trained player, measured on 2026-10-17:
 
 | K | hills | mean | 90th percentile | points mean | player falls |
-|---|---|---|---|---|---|
+| --- | --- | --- | --- | --- | --- |
 | up to 90 | 10 | 0.061 | 0.097 | 11.3 | 0 |
 | 90-120 | 7 | 0.073 | 0.102 | 15.7 | 0 |
 | 120-160 | 8 | 0.091 | 0.163 | 20.3 | 0 |
@@ -429,7 +429,7 @@ the same way: no step where an original enters or leaves a window of sizes, no n
 few hills (above K200), and past its largest hill (K250) the trend goes on.
 
 | rule | measure | trend at K50 / K250 | below and above the trend | margin |
-|---|---|---|---|---|
+| --- | --- | --- | --- | --- |
 | `family-speed` | takeoff speed (km/h) / sqrt(K) | 7.89 / 6.60 | -1.15 / +1.86 | 0.15 |
 | `family-best` | (best median - K) / K | 0.077 / 0.071 | -0.052 / +0.101 | 0.015 |
 | `family-good` | (good median - K) / K | 0.050 / 0.026 | -0.043 / +0.091 | 0.015 |
@@ -764,7 +764,7 @@ landing hill (m), the knoll, the inrun, the takeoff, the length of the inrun str
 best jump in calm minus K (m), oracle runs, the similarity distance to the nearest hill:
 
 | K | landing hill | area past K | knoll | inrun | takeoff | gate | flat | jump target | takeoff height | straight | best - K | oracle | similarity |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 45 | 36° | 0.25 (0.25) | medium | 46° | 11° | 7.0 | 0.8 | 4..7 | 1.6 | 6.8 | 6.0 | 6 | 2.69 |
 | 50 | 39° | 0.30 (0.30) | long | 44° | 11° | 8.0 | 2.5 | 3..7 | 1.6 | 8.9 | 6.3 | 0 | 0.66 |
 | 60 | 38° | 0.26 (0.26) | long | 50° | 9° | 12.0 | 2.5 | 4..8 | 2.4 | 6.8 | 7.3 | 5 | 1.27 |

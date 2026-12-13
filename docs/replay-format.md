@@ -27,7 +27,7 @@ After decryption the header is 13 characters with no length byte: `//DSJ_v2.00//
 ## Record (1205 B, offsets in hexadecimal)
 
 | Offset | Type | Meaning |
-|---|---|---|
+| --- | --- | --- |
 | 00 | 8 × Single | wind state at the start (DS:4D10..4D2F): x, y, variability, speed, direction, direction of the indicator, rotation speed of the indicator, its limit |
 | 20 | byte | hill number (1..37) |
 | 21 | Single | hill record at the time of the jump: a copy of `DS:543B + 21 * numer` (84.58 for Karpacz) **[code: 190d:0052]** |

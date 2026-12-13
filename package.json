@@ -7,7 +7,7 @@
     "type": "git",
     "url": "git+https://github.com/visvaya/telemark.git"
   },
-  "version": "0.26.10",
+  "version": "0.26.11",
   "type": "module",
   "scripts": {
     "preinstall": "node scripts/check-node.mjs",
@@ -17,6 +17,7 @@
     "typecheck": "tsc --noEmit",
     "lint": "oxlint",
     "lint:comment-language": "node scripts/check-comment-language.mjs",
+    "lint:markdown": "markdownlint-cli2",
     "format": "oxfmt",
     "format:check": "oxfmt --check",
     "check:unused": "cross-env KNIP_DISABLE_RAW_TRANSFER=1 knip",
@@ -57,6 +58,7 @@
     "eslint-plugin-playwright": "2.12.2",
     "jscpd": "5.4.3",
     "knip": "6.52.0",
+    "markdownlint-cli2": "0.24.2",
     "oxc-parser": "0.161.0",
     "oxfmt": "0.81.0",
     "oxlint": "1.96.0",

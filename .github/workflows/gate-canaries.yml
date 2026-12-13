@@ -10,6 +10,7 @@ on:
       # jscpd and oxlint read .gitignore; a new pattern there can take files out of their scope.
       - ".gitignore"
       - ".jscpd.json"
+      - ".markdownlint-cli2.jsonc"
       - ".oxfmtrc.json"
       - ".oxlintrc.json"
       - "knip.config.ts"
