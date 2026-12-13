@@ -15,10 +15,38 @@ interface FocusReport {
 }
 
 /**
- * Describes the element that has the keyboard focus. A file input and the radio buttons of the outfit screen are
- * visually hidden inside their label, which carries the focus ring, so for them the label is measured.
+ * Waits until the page and every box around the focused element stop scrolling. WebKit on Linux scrolls to a
+ * newly focused element smoothly, so measured at once the element can still be on its way, under the edge of its
+ * box or outside the screen.
  */
-export function focusReport(page: Page): Promise<FocusReport> {
+function scrollingStopped(page: Page): Promise<void> {
+  return page.evaluate(async () => {
+    const boxes: Element[] = [];
+    for (let box = document.activeElement?.parentElement ?? null; box !== null; box = box.parentElement) {
+      boxes.push(box);
+    }
+    const positions = (): string =>
+      [scrollX, scrollY, ...boxes.flatMap((box) => [box.scrollLeft, box.scrollTop])].join();
+    const frame = (): Promise<number> => new Promise((resolve) => requestAnimationFrame(resolve));
+    // Two frames in a row at the same place: a smooth scroll moves on every frame while it runs.
+    let last = "";
+    let now = positions();
+    while (now !== last) {
+      last = now;
+      await frame();
+      await frame();
+      now = positions();
+    }
+  });
+}
+
+/**
+ * Describes the element that has the keyboard focus, once scrolling to it has stopped. A file input and the radio
+ * buttons of the outfit screen are visually hidden inside their label, which carries the focus ring, so for them
+ * the label is measured.
+ */
+export async function focusReport(page: Page): Promise<FocusReport> {
+  await scrollingStopped(page);
   return page.evaluate(() => {
     const active = document.activeElement;
     if (!(active instanceof HTMLElement) || active === document.body) {
