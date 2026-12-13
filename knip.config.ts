@@ -36,8 +36,10 @@ const config: KnipConfig = {
     "src/**/*.{ts,tsx}!",
     "!src/**/*.test.ts!",
     "!src/**/test-support/**!",
-    // The hill gate and generator run in tests and scripts; the game reads only the finished hills.
-    "!src/hills/**!",
+    // The hill gate and generator run in tests and scripts; the game reads only the finished hills and their format.
+    "!src/hills/!(hill-spec|own-hills|own-hills-large).ts!",
+    // The negation above also keeps names that start with an excepted one.
+    "!src/hills/hill-spec-limits.ts!",
     // Drawn into the icon files by scripts/make-icons.mjs at build time, never loaded by the game.
     "!src/pwa/icon-picture.ts!",
     "e2e/**/*.ts",

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { stepJumper, type JumperState } from "./jumper-step";
+import { stepJumperDetailed, type JumperState } from "./jumper-step";
 import { TRACE_POINT, decodeHill, decodeJumperControls, decodeJumperState, readTrace } from "./test-support/dsj-trace";
 import { goldenTraces } from "./test-support/golden-files";
 
@@ -46,7 +46,11 @@ describe.skipIf(!golden.requested)("jumper step against the original game traces
         const exit = exits.get(entry.frame);
         if (!exit) continue;
         compared++;
-        const got = stepJumper(decodeJumperState(entry.view), decodeJumperControls(entry.view), decodeHill(entry.view));
+        const got = stepJumperDetailed(
+          decodeJumperState(entry.view),
+          decodeJumperControls(entry.view),
+          decodeHill(entry.view),
+        ).state;
         const want = decodeJumperState(exit.view);
         const { bad, exact: bitExact } = compare(got, want);
         if (bad.length === 0) {

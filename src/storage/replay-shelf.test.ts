@@ -7,7 +7,6 @@ import {
   cleanedShelf,
   entryBytes,
   oldestRemovable,
-  parseShelf,
   readShelf,
   shelfBytes,
   shelfRecord,
@@ -41,6 +40,8 @@ const entry = (id: string, over: Partial<ShelfEntry> = {}): ShelfEntry => ({
 
 const dated = (id: string, day: number, kind: ShelfEntry["kind"] = "kept"): ShelfEntry =>
   entry(id, { kind, dateIso: `2026-10-${String(day).padStart(2, "0")}T12:00:00.000Z` });
+
+const parseShelf = (v: unknown) => readShelf(v).shelf;
 
 describe("inputs of a stored replay", () => {
   it("come back exactly as they went in, motion to the ends of its range", () => {

@@ -66,9 +66,9 @@ export const OWN_HILLS: readonly HillChoice[] = OWN_HILL_SPECS.map(hillChoiceOf)
  * Country of each hill of v2.10P by its number: 1-32 are named after countries (in this order in Dsj.dat),
  * 33-37 are Polish hills (Zakopane 1 and 2, Karpacz, Wisła, Szczyrk). By number, not by name, because
  * the names come from the player's file and differ between language versions.
+ * @internal Exported for tests and tools; the game does not import it.
  */
 // oxfmt-ignore
-/** @internal Exported for tests and tools; the game does not import it. */
 export const ORIGINAL_HILL_COUNTRY: readonly CountryCode[] = [
   "FI", "CH", "CZ", "BY", "AT", "US", "LV", "PL", "JP", "BE", "IS", "ENG", "DE", "EE", "NO", "AU",
   "IE", "UA", "HU", "SE", "IT", "DK", "SK", "CA", "LT", "KZ", "CN", "FR", "NL", "RU", "KR", "SI",

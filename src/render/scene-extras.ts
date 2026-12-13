@@ -366,9 +366,9 @@ export function drawNightSky(
  * A bird seen from the side, as rows of pixels around its body ("#" body, "+" wing): the wing beat (up, half up,
  * down, half down) and the glide with the wings bent like a gull's, so a bird is never a flat line; a far bird is
  * drawn with the narrow set.
+ * @internal Exported for tests and tools; the game does not import it.
  */
 // oxfmt-ignore
-/** @internal Exported for tests and tools; the game does not import it. */
 export const BIRD_FRAMES: Readonly<Record<"near" | "far", { beat: readonly (readonly string[])[]; glide: readonly string[] }>> = {
   near: {
     beat: [
