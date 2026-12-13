@@ -14,7 +14,7 @@
 // golden tests check behaviour, not a rule, and fail on their own when the game changes. `knip --production`
 // has no canary yet: it reads only patterns marked with `!`, which knip.config.ts does not have, so today it
 // reports no unused file; the default run (`check:unused`) has the canary.
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { parseArgs } from "node:util";
@@ -164,12 +164,9 @@ const CANARIES = [
   },
 ];
 
-const run = (command, args, options = {}) =>
-  spawnSync(command, args, { encoding: "utf8", maxBuffer: 64 * 1024 * 1024, ...options });
-
 /** Runs git and returns its output; a failed git call stops the script, so a broken repository never passes. */
 const git = (...args) => {
-  const result = run("git", args);
+  const result = spawnSync("git", args, { encoding: "utf8" });
   if (result.status !== 0)
     throw new Error(`git ${args.join(" ")} failed: ${String(result.stderr ?? "")}${String(result.error ?? "")}`);
   return result.stdout;
@@ -177,44 +174,59 @@ const git = (...args) => {
 
 const dirtyTree = () => git("status", "--porcelain", "--untracked-files=all").trim();
 
-/** Plants a canary's files, and returns the function that removes them and restores what it changed. */
+/**
+ * Runs a gate as a child process. It is asynchronous on purpose: while the gate runs, the event loop stays free,
+ * so a Ctrl+C reaches the listener in main and no further canary starts.
+ */
+const runGate = ([command, args]) =>
+  new Promise((resolve) => {
+    const chunks = [];
+    const child = spawn(command, args, { stdio: ["ignore", "pipe", "pipe"] });
+    child.stdout.on("data", (chunk) => chunks.push(chunk));
+    child.stderr.on("data", (chunk) => chunks.push(chunk));
+    child.on("error", (error) => resolve({ status: null, output: "", error }));
+    child.on("close", (status) => resolve({ status, output: Buffer.concat(chunks).toString("utf8") }));
+  });
+
+/** Writes a canary's files and appends its lines; whatever it managed to write, `unplant` removes. */
 const plant = (canary) => {
-  const written = Object.keys(canary.files);
-  const appended = Object.keys(canary.append ?? {});
   for (const [path, text] of Object.entries(canary.files)) {
     mkdirSync(dirname(path), { recursive: true });
     writeFileSync(path, text);
   }
   for (const [path, text] of Object.entries(canary.append ?? {}))
     writeFileSync(path, readFileSync(path, "utf8") + text);
-  if (canary.stage === true) git("add", "--", ...written);
-  return () => {
-    if (canary.stage === true) git("rm", "-q", "--cached", "--", ...written);
-    for (const path of written) rmSync(path, { force: true });
-    if (appended.length > 0) git("checkout", "--", ...appended);
-  };
+  if (canary.stage === true) git("add", "--", ...Object.keys(canary.files));
+};
+
+/** Removes a canary's files and restores what it changed; safe after a plant that stopped halfway. */
+const unplant = (canary) => {
+  const written = Object.keys(canary.files);
+  // `git reset` drops the paths from the index whether or not they were added.
+  if (canary.stage === true) git("reset", "-q", "--", ...written);
+  for (const path of written) rmSync(path, { force: true });
+  const appended = Object.keys(canary.append ?? {});
+  if (appended.length > 0) git("checkout", "--", ...appended);
 };
 
 /** Runs one canary: a failure message, or null when the gate failed on the planted violation as it should. */
-const check = (canary) => {
-  const unplant = plant(canary);
+const check = async (canary) => {
   try {
-    const [command, args] = canary.command;
-    const result = run(command, args);
-    const output = `${result.stdout ?? ""}${result.stderr ?? ""}`;
-    if (result.error !== undefined) return `could not run ${command}: ${result.error.message}`;
+    plant(canary);
+    const result = await runGate(canary.command);
+    if (result.error !== undefined) return `could not run ${canary.command[0]}: ${result.error.message}`;
     if (result.status === 0) return "the gate passed with the violation planted: it is blind";
-    const missing = canary.expect.filter((text) => !output.includes(text));
+    const missing = canary.expect.filter((text) => result.output.includes(text) === false);
     if (missing.length > 0) {
-      return `the gate failed (exit ${String(result.status)}) but its output lacks ${missing.join(", ")}:\n${output.slice(-2000)}`;
+      return `the gate failed (exit ${String(result.status)}) but its output lacks ${missing.join(", ")}:\n${result.output.slice(-2000)}`;
     }
     return null;
   } finally {
-    unplant();
+    unplant(canary);
   }
 };
 
-const main = () => {
+const main = async () => {
   try {
     const { values } = parseArgs({ options: { help: { type: "boolean", short: "h" } } });
     if (values.help === true) {
@@ -234,7 +246,7 @@ const main = () => {
     return 1;
   }
   // Ctrl+C stops the running gate, which is a child process, but not this script: the canary is then cleaned up
-  // and the loop ends at the next canary.
+  // and no further canary starts.
   const stop = { requested: false };
   process.on("SIGINT", () => {
     stop.requested = true;
@@ -243,7 +255,9 @@ const main = () => {
   let ran = 0;
   for (const canary of CANARIES) {
     if (stop.requested) break;
-    const problem = check(canary);
+    // One gate at a time: they share the checkout and its planted files.
+    // oxlint-disable-next-line no-await-in-loop
+    const problem = await check(canary);
     ran += 1;
     console.log(`${problem === null ? "ok  " : "FAIL"} ${canary.name}${problem === null ? "" : `: ${problem}`}`);
     if (problem !== null) failures += 1;
@@ -261,4 +275,4 @@ const main = () => {
   return failures === 0 ? 0 : 1;
 };
 
-process.exit(main());
+process.exitCode = await main();
