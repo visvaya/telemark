@@ -2,24 +2,15 @@
 // The rules live in scripts/lib/seo-rules.mjs.
 // Usage: node scripts/check-seo.mjs  (run after `pnpm build`; it never builds by itself)
 import { existsSync, readFileSync } from "node:fs";
-import { parseArgs } from "node:util";
 
 import { findSeoProblems } from "./lib/seo-rules.mjs";
+import { acceptNoArguments } from "./lib/no-arguments.mjs";
 
 const USAGE = "Usage: node scripts/check-seo.mjs";
 const INDEX = "dist/index.html";
 const ROBOTS = "dist/robots.txt";
 
-try {
-  const { values } = parseArgs({ options: { help: { type: "boolean", short: "h" } } });
-  if (values.help === true) {
-    console.log(USAGE);
-    process.exit(0);
-  }
-} catch (error) {
-  console.error(`${error instanceof Error ? error.message : String(error)}\n${USAGE}`);
-  process.exit(2);
-}
+acceptNoArguments(USAGE);
 
 if (existsSync(INDEX) !== true) {
   console.error(`check:seo: ${INDEX} does not exist; run \`pnpm build\` first.`);
