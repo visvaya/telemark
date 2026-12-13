@@ -11,7 +11,8 @@ const attribute = (tag, name) => {
   return groups.find((value) => value !== undefined) ?? null;
 };
 
-const metaTags = (html) => html.match(/<meta\b[^>]*>/giu) ?? [];
+/** The meta tags of the page; a quoted value may hold ">". */
+const metaTags = (html) => html.match(/<meta\b(?:[^>"']|"[^"]*"|'[^']*')*>/giu) ?? [];
 
 /** The content of the first meta tag whose `key` attribute (name or property) is `value`, or null. */
 const metaContent = (html, key, value) => {
@@ -43,12 +44,12 @@ const withoutComments = (html) =>
     .join("");
 
 const filled = (text) => text !== null && text.trim() !== "";
-const absoluteHttps = (text) => text !== null && /^https:\/\/[^/\s]+\//u.test(text);
+const absoluteHttps = (text) => text !== null && URL.canParse(text) && new URL(text).protocol === "https:";
 
 /** Problems of the page head, the headers file and robots.txt (null when a file is missing). */
 export const findSeoProblems = ({ indexHtml, headersTxt, robotsTxt }) => {
   const html = withoutComments(indexHtml);
-  const title = /<title>([^<]*)<\/title>/iu.exec(html)?.[1] ?? null;
+  const title = /<title\b[^>]*>([^<]*)<\/title>/iu.exec(html)?.[1] ?? null;
   const lang = attribute(/<html\b[^>]*>/iu.exec(html)?.[0] ?? "", "lang");
   const robotsMeta = metaTags(html).filter((tag) => ROBOTS_NAME.test(attribute(tag, "name") ?? ""));
   const robotsHeaders = (headersTxt ?? "").match(/^\s*x-robots-tag\s*:.*$/gimu) ?? [];

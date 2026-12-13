@@ -87,6 +87,13 @@ test("an X-Robots-Tag header that keeps search engines out is reported", () => {
   assert.deepEqual(check({ headersTxt: `${HEADERS}  X-Robots-Tag: max-snippet:50\n` }), []);
 });
 
+test("a quoted '>', attributes on the title and a bare origin are read as HTML and URLs allow", () => {
+  assert.deepEqual(check({ indexHtml: HEAD.replace("Ski jumping in the browser.", "Training > competition") }), []);
+  assert.deepEqual(check({ indexHtml: HEAD.replace("<title>", '<title id="t">') }), []);
+  assert.deepEqual(check({ indexHtml: HEAD.replace("https://game.example/", "https://game.example") }), []);
+  assert.equal(check({ indexHtml: HEAD.replace("https://game.example/", "https://?/") }).length, 1);
+});
+
 test("Disallow of everything is reported in its other spellings", () => {
   assert.equal(check({ robotsTxt: "User-agent: *\nDisallow: /*\n" }).length, 1);
   assert.equal(check({ robotsTxt: "User-agent: *\nDisallow: / # closed\n" }).length, 1);
