@@ -2,7 +2,14 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
-import { BUNDLE_META, isCompatBundleFile, pageWithBundleChoice, withoutLegacyGuard } from "./bundle-choice.mjs";
+import {
+  BUNDLE_META,
+  MODERN_BUILT_INS,
+  isCompatBundleFile,
+  pageWithBundleChoice,
+  withoutLegacyGuard,
+} from "./bundle-choice.mjs";
+import { inlineScriptTexts } from "./page-scripts.mjs";
 
 // The page as @vitejs/plugin-legacy 8.2.4 leaves it after `vite build`, shortened to the tags that matter.
 const DETECT =
@@ -54,6 +61,17 @@ test("a page the plugin did not write that way stops the build", () => {
   assert.throws(() => pageWithBundleChoice(withoutDetection), /expected the plugin's 3 inline scripts, found 2/);
   const withExtra = BUILT_PAGE.replace("</body>", '<script type="module" src="/x.js"></script></body>');
   assert.throws(() => pageWithBundleChoice(withExtra), /"type="module"" is left/);
+});
+
+test("the page's script tries the built-ins the service worker tries, and no other", () => {
+  const [script] = inlineScriptTexts(readFileSync(new URL("../../index.html", import.meta.url), "utf8"));
+  const tried = [...(script ?? "").matchAll(/typeof ([\w.]+) === "function"/g)].map((match) => match[1]);
+  // Array.prototype.toSorted is the check of the oldest supported browser, not of the modern bundle; Iterator
+  // itself is tried before its prototype is read.
+  assert.deepEqual(
+    tried.filter((path) => path !== "Array.prototype.toSorted" && path !== "Iterator"),
+    MODERN_BUILT_INS,
+  );
 });
 
 test("the meta names are the ones the page's script reads", () => {

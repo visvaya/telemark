@@ -8,7 +8,7 @@
 // same bytes.
 import { createHash } from "node:crypto";
 
-import { isCompatBundleFile } from "./bundle-choice.mjs";
+import { MODERN_BUILT_INS, isCompatBundleFile } from "./bundle-choice.mjs";
 import { parseVersion } from "./version-rules.mjs";
 
 export const RELEASE_FILES = {
@@ -88,6 +88,14 @@ export function precacheOf(files) {
     .map((file) => ({ url: urlOfPath(file.path), sha256: file.sha256 }));
 }
 
+// The compatibility bundle: kept offline only by a worker that runs in a browser which loads it.
+export function compatOf(files) {
+  return files
+    .filter((file) => isCompatBundleFile(file.path))
+    .toSorted(byPath)
+    .map((file) => ({ url: urlOfPath(file.path), sha256: file.sha256 }));
+}
+
 // Names the worker's cache. It follows the kept files, release.json included, so two releases never share one.
 export function cacheIdOf(precache) {
   return sha256Hex(JSON.stringify(precache)).slice(0, CACHE_ID_LENGTH_CHARS);
@@ -96,18 +104,20 @@ export function cacheIdOf(precache) {
 // The worker for one release: its source with the release written into the placeholder.
 // The worker of a release, with what it keeps and, when given, the version of the game it holds (the page asks a
 // waiting worker for it, to name the release that is about to come).
-export function renderServiceWorker(template, { version, sourceSha, contentId, precache }) {
+export function renderServiceWorker(template, { version, sourceSha, contentId, precache, compat }) {
   const parts = template.split(RELEASE_PLACEHOLDER);
   if (parts.length !== 2) {
     throw new Error(`the worker's source must name ${RELEASE_PLACEHOLDER} exactly once, found ${parts.length - 1}`);
   }
   const release = {
     cachePrefix: CACHE_PREFIX,
-    cacheId: cacheIdOf(precache),
+    cacheId: cacheIdOf([...precache, ...compat]),
     ...(version === undefined ? {} : { version }),
     sourceSha,
     contentId,
     precache,
+    compat,
+    modernBuiltIns: MODERN_BUILT_INS,
   };
   return parts.join(JSON.stringify(release, null, 2));
 }

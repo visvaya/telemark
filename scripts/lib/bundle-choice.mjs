@@ -7,6 +7,17 @@
 // classic script (index.html) reads them and loads one bundle by testing built-ins.
 import { inlineScriptTexts } from "./page-scripts.mjs";
 
+// The built-ins of ECMAScript 2025 whose presence sends a browser to the modern bundle, as paths from the global
+// object. The page's script (index.html) tries each of them; the service worker tries the same ones in its own
+// global, which belongs to the same engine, to know which bundle to keep offline.
+export const MODERN_BUILT_INS = [
+  "RegExp.escape",
+  "Promise.try",
+  "Iterator.prototype.map",
+  "Set.prototype.union",
+  "Math.f16round",
+];
+
 export const BUNDLE_META = {
   MODERN_ENTRY: "telemark-modern-entry",
   COMPAT_POLYFILLS: "telemark-compat-polyfills",

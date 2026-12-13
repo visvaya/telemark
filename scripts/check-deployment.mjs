@@ -119,14 +119,16 @@ async function checkAgainstPackage(origin, values) {
   return { problems, checked: expected.length, release: expectedRelease };
 }
 
-// What the files of a served release have to answer. Without a headers file only their bytes are known. With
-// one, the worker is checked too: it is not on its own list, so its body is taken as served.
+// What the files of a served release have to answer: those it keeps and its compatibility bundle (a worker of a
+// release before that bundle lists none). Without a headers file only their bytes are known. With one, the
+// worker is checked too: it is not on its own list, so its body is taken as served.
 function expectedOfServedRelease(release, worker, headersFile) {
+  const files = [...release.precache, ...(release.compat ?? [])];
   if (headersFile === undefined) {
-    return release.precache.map((entry) => ({ ...entry, headers: [], contentType: null, compressed: false }));
+    return files.map((entry) => ({ ...entry, headers: [], contentType: null, compressed: false }));
   }
   const rules = parseHeadersFile(readFileSync(headersFile, "utf8"));
-  const served = [...release.precache, { url: `/${RELEASE_FILES.SERVICE_WORKER}`, sha256: worker.sha256 }];
+  const served = [...files, { url: `/${RELEASE_FILES.SERVICE_WORKER}`, sha256: worker.sha256 }];
   return expectedResponsesOfRelease(served, rules);
 }
 

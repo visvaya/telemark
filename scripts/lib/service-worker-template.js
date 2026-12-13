@@ -27,7 +27,12 @@ const CACHE_NAME = `${RELEASE.cachePrefix}${RELEASE.cacheId}`;
 const START_URL = "/";
 // The start page under its file name too: the host redirects it to the root, the worker answers both alike.
 const START_PATHS = new Set(["/", "/index.html"]);
-const KEPT_URLS = new Set(RELEASE.precache.map((entry) => entry.url));
+// A browser without the built-ins of the modern bundle loads the compatibility bundle (index.html). The worker
+// runs in the same engine, so it finds the same built-ins missing, and keeps that bundle as part of the release.
+const hasBuiltIn = (path) => typeof path.split(".").reduce((owner, name) => owner?.[name], self) === "function";
+const KEPT =
+  RELEASE.modernBuiltIns.every(hasBuiltIn) === true ? RELEASE.precache : [...RELEASE.precache, ...RELEASE.compat];
+const KEPT_URLS = new Set(KEPT.map((entry) => entry.url));
 const STORED_COPY = { ignoreSearch: true, ignoreVary: true };
 const RELEASE_MESSAGE = "telemark:release";
 // Sent by a page whose player asked to install a waiting release now.
@@ -61,7 +66,7 @@ async function fetchVerified(entry) {
 async function isComplete() {
   if (!(await caches.has(CACHE_NAME))) return false;
   const cache = await caches.open(CACHE_NAME);
-  const found = await Promise.all(RELEASE.precache.map((entry) => cache.match(entry.url)));
+  const found = await Promise.all(KEPT.map((entry) => cache.match(entry.url)));
   return found.every((response) => response !== undefined);
 }
 
@@ -69,10 +74,10 @@ async function install() {
   // The same release installed again (after a rollback, or a retry): what is complete is left alone.
   if ((await isComplete()) === true) return;
   try {
-    const responses = await Promise.all(RELEASE.precache.map(fetchVerified));
+    const responses = await Promise.all(KEPT.map(fetchVerified));
     // Stored only after every file has arrived and matched.
     const cache = await caches.open(CACHE_NAME);
-    for (const [index, entry] of RELEASE.precache.entries()) {
+    for (const [index, entry] of KEPT.entries()) {
       // oxlint-disable-next-line no-await-in-loop -- one write at a time, so a full disk fails at one known file
       await cache.put(entry.url, responses[index]);
     }

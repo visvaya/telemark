@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { compileFunction } from "node:vm";
 
-import { CACHE_PREFIX, cacheIdOf, precacheOf, renderServiceWorker, sha256Hex } from "./release-rules.mjs";
+import { CACHE_PREFIX, cacheIdOf, compatOf, precacheOf, renderServiceWorker, sha256Hex } from "./release-rules.mjs";
 
 const TEMPLATE = readFileSync(new URL("./service-worker-template.js", import.meta.url), "utf8");
 const ORIGIN = "https://game.example";
@@ -26,17 +26,29 @@ const RELEASE_B = {
   "/release.json": '{"sourceSha":"b"}',
 };
 
-function precacheFor(release) {
-  const files = Object.entries(release).map(([url, body]) => ({
+// Release A with the compatibility bundle, which only a browser without the modern built-ins loads.
+const RELEASE_A_WITH_COMPAT = {
+  ...RELEASE_A,
+  "/assets/index-legacy-AAAAAAAA.js": "System.register([], () => ({}))",
+  "/assets/polyfills-legacy-AAAAAAAA.js": "var System = {}",
+};
+const COMPAT_PATHS = ["/assets/index-legacy-AAAAAAAA.js", "/assets/polyfills-legacy-AAAAAAAA.js"];
+
+const filesOf = (release) =>
+  Object.entries(release).map(([url, body]) => ({
     path: url === "/" ? "index.html" : url.slice(1),
     sha256: sha256Hex(body),
   }));
-  return precacheOf(files);
-}
+
+const precacheFor = (release) => precacheOf(filesOf(release));
+
+// The globals the worker tries for the modern bundle: those of this Node, which has every one of them, or none.
+const MODERN_GLOBALS = { RegExp, Promise, Iterator, Set, Math };
 
 const sorted = (names) => [...names].toSorted((a, b) => a.localeCompare(b));
 
-const cacheNameOf = (release) => `${CACHE_PREFIX}${cacheIdOf(precacheFor(release))}`;
+const cacheNameOf = (release) =>
+  `${CACHE_PREFIX}${cacheIdOf([...precacheFor(release), ...compatOf(filesOf(release))])}`;
 
 // Cache storage as the worker uses it. `failPutAt` makes the n-th write fail, as a full disk would;
 // `dropAtPut` removes every cache at the n-th write, as another worker of the game does when it tidies up.
@@ -109,10 +121,14 @@ function makeNetwork(served) {
 
 // Loads the worker of `release` and returns the means to send it events. `registration` is what the worker
 // sees of the workers beside it: one that is being stored, one that waits for its turn.
-function startWorker(release, { caches, network, registration = { installing: null, waiting: null } }) {
+function startWorker(
+  release,
+  { caches, network, registration = { installing: null, waiting: null }, globals = MODERN_GLOBALS },
+) {
   const handlers = new Map();
   const forbidden = [];
   const scope = {
+    ...globals,
     location: { origin: ORIGIN },
     registration,
     addEventListener: (type, handler) => handlers.set(type, handler),
@@ -126,6 +142,7 @@ function startWorker(release, { caches, network, registration = { installing: nu
     sourceSha: "a".repeat(40),
     contentId: "c".repeat(64),
     precache: precacheFor(release),
+    compat: compatOf(filesOf(release)),
   });
   compileFunction(source, ["self", "caches", "fetch"])(scope, caches, network.fetch);
 
@@ -188,6 +205,44 @@ test("install stores every file of the release after checking it", async () => {
   const stored = world.caches.stores.get(cacheNameOf(RELEASE_A));
   assert.deepEqual(sorted(stored.keys()), sorted(Object.keys(RELEASE_A)));
   assert.equal(await stored.get("/").text(), RELEASE_A["/"]);
+});
+
+test("a browser with the modern built-ins neither fetches nor keeps the compatibility bundle", async () => {
+  const caches = makeCacheStorage();
+  const network = makeNetwork(RELEASE_A_WITH_COMPAT);
+  const worker = await installed(RELEASE_A_WITH_COMPAT, { caches, network });
+  assert.deepEqual(
+    network.calls.map((call) => call.path).filter((path) => COMPAT_PATHS.includes(path)),
+    [],
+  );
+  assert.deepEqual(
+    sorted(caches.stores.get(cacheNameOf(RELEASE_A_WITH_COMPAT)).keys()),
+    sorted(Object.keys(RELEASE_A)),
+  );
+  assert.equal((await worker.message({ type: "telemark:release" })).complete, true);
+});
+
+test("a browser without them keeps the compatibility bundle too and plays it without a network", async () => {
+  const caches = makeCacheStorage();
+  const network = makeNetwork(RELEASE_A_WITH_COMPAT);
+  const world = { caches, network, globals: { Promise, Set, Math } };
+  const worker = await installed(RELEASE_A_WITH_COMPAT, world);
+  assert.deepEqual(
+    sorted(caches.stores.get(cacheNameOf(RELEASE_A_WITH_COMPAT)).keys()),
+    sorted(Object.keys(RELEASE_A_WITH_COMPAT)),
+  );
+  network.offline = true;
+  for (const path of COMPAT_PATHS) {
+    assert.equal(await (await worker.fetch(path)).text(), RELEASE_A_WITH_COMPAT[path]);
+  }
+});
+
+test("for that browser a release without its compatibility bundle stored is not complete", async () => {
+  const caches = makeCacheStorage();
+  const network = makeNetwork({ ...RELEASE_A_WITH_COMPAT, [COMPAT_PATHS[0]]: { body: "", status: 404 } });
+  const world = { caches, network, globals: {} };
+  await assert.rejects(installed(RELEASE_A_WITH_COMPAT, world), /HTTP 404/);
+  assert.equal(caches.stores.size, 0);
 });
 
 test("install asks the server for every file and accepts no redirect", async () => {

@@ -3,7 +3,7 @@ import legacy from "@vitejs/plugin-legacy";
 import react from "@vitejs/plugin-react";
 import type { Plugin } from "vite";
 import { configDefaults, defineConfig } from "vitest/config";
-import { pageWithBundleChoice, withoutLegacyGuard } from "./scripts/lib/bundle-choice.mjs";
+import { isCompatBundleFile, pageWithBundleChoice, withoutLegacyGuard } from "./scripts/lib/bundle-choice.mjs";
 
 /** The version of the game has one source, package.json; the build writes it into the game (src/game/version.ts). */
 function packageVersion(): string {
@@ -34,11 +34,12 @@ function bundleChoice(): Plugin {
     transformIndexHtml: {
       order: "post",
       // The page is written once for each output; the plugin drops the one of the compatibility output.
-      handler: (html, { chunk }) => (chunk?.fileName.includes("-legacy") === true ? html : pageWithBundleChoice(html)),
+      handler: (html, { chunk }) =>
+        chunk !== undefined && isCompatBundleFile(chunk.fileName) ? html : pageWithBundleChoice(html),
     },
     generateBundle(_options, bundle) {
       for (const output of Object.values(bundle)) {
-        if (output.type === "chunk" && output.isEntry && !output.fileName.includes("-legacy")) {
+        if (output.type === "chunk" && output.isEntry && !isCompatBundleFile(output.fileName)) {
           output.code = withoutLegacyGuard(output.code);
         }
       }

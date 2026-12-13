@@ -7,12 +7,14 @@ import {
   cacheIdOf,
   checksumText,
   contentIdOf,
+  compatOf,
   precacheOf,
   releaseJsonText,
   renderServiceWorker,
   sha256Hex,
   urlOfPath,
 } from "./release-rules.mjs";
+import { MODERN_BUILT_INS } from "./bundle-choice.mjs";
 
 const file = (path, content) => ({ path, sha256: sha256Hex(content) });
 
@@ -123,16 +125,21 @@ test("the cache identifier changes with any kept file, release.json included", (
 });
 
 test("the worker is its source with the release written in, and nothing about the worker itself", () => {
-  const precache = precacheOf([...INPUT, file("release.json", SHA_A)]);
-  const worker = renderServiceWorker(TEMPLATE, { sourceSha: SHA_A, contentId: "c".repeat(64), precache });
+  const files = [...INPUT, file("release.json", SHA_A), file("assets/index-legacy-CCCCCCCC.js", "compat")];
+  const precache = precacheOf(files);
+  const compat = compatOf(files);
+  assert.deepEqual(compat, [{ url: "/assets/index-legacy-CCCCCCCC.js", sha256: sha256Hex("compat") }]);
+  const worker = renderServiceWorker(TEMPLATE, { sourceSha: SHA_A, contentId: "c".repeat(64), precache, compat });
   assert.equal(worker.includes(RELEASE_PLACEHOLDER), false);
   const release = JSON.parse(worker.slice(worker.indexOf("{"), worker.lastIndexOf("}") + 1));
   assert.deepEqual(release, {
     cachePrefix: CACHE_PREFIX,
-    cacheId: cacheIdOf(precache),
+    cacheId: cacheIdOf([...precache, ...compat]),
     sourceSha: SHA_A,
     contentId: "c".repeat(64),
     precache,
+    compat,
+    modernBuiltIns: MODERN_BUILT_INS,
   });
   assert.equal(
     precache.some((entry) => entry.url === "/sw.js"),
@@ -142,7 +149,7 @@ test("the worker is its source with the release written in, and nothing about th
 
 test("the same input gives the same worker, byte for byte", () => {
   const precache = precacheOf([...INPUT, file("release.json", SHA_A)]);
-  const release = { sourceSha: SHA_A, contentId: "c".repeat(64), precache };
+  const release = { sourceSha: SHA_A, contentId: "c".repeat(64), precache, compat: [] };
   assert.equal(renderServiceWorker(TEMPLATE, release), renderServiceWorker(TEMPLATE, release));
   // The version of the game goes in when it is given, for a waiting worker to tell the page.
   assert.match(renderServiceWorker(TEMPLATE, { ...release, version: "0.10.0" }), /"version": "0\.10\.0"/);
