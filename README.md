@@ -50,7 +50,11 @@ feature is team competitions (see "Plans").
 ## Supported browsers
 
 Chrome and Edge 111, Firefox 115 and Safari 16.4 or later, on a computer or a phone. An older browser gets a note
-asking to update it instead of the game (a classic script in `index.html`).
+asking to update it instead of the game (a classic script in `index.html`). The same script loads one of two
+builds: the modern one where every built-in of ECMAScript 2025 is present (Chrome and Edge 136, Firefox 134,
+Safari 18.4), a compatibility build with polyfills in the older browsers above
+(`scripts/lib/bundle-choice.mjs`). The compatibility build needs the network for now; only the modern one is kept
+for offline play.
 
 ## Plans
 
