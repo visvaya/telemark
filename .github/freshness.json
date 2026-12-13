@@ -29,7 +29,7 @@
         "pattern": "version: \"([0-9.]+)\" # uv",
         "github": "astral-sh/uv"
       },
-      "howToBump": "set the version and checksum inputs of setup-uv in the tools job of ci.yml (from the release's .sha256 file of the Linux x86_64 archive), run uv lock and the tools job"
+      "howToBump": "set the version and checksum inputs of setup-uv in the tools job of ci.yml and in gate-canaries.yml (from the release's .sha256 file of the Linux x86_64 archive), run uv lock and the tools job"
     },
     {
       "name": "Node patch",
@@ -66,7 +66,7 @@
         "pattern": "python-version: \"([0-9.]+)\"",
         "eol": "python"
       },
-      "howToBump": "set python-version in ci.yml to the next supported line and requires-python and the ruff target-version in pyproject.toml to match, run uv lock and the tools job"
+      "howToBump": "set python-version in ci.yml and gate-canaries.yml to the next supported line and requires-python and the ruff target-version in pyproject.toml to match, run uv lock and the tools job"
     },
     {
       "name": "pnpm",

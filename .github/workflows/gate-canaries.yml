@@ -1,0 +1,65 @@
+name: Gate canaries
+
+# Each gate must fail on one planted violation (scripts/gate-canaries.mjs). A gate's configuration changes
+# rarely, so this runs weekly and on pull requests that change a gate's configuration, the package scripts,
+# a workflow or the canaries themselves; not on every pull request.
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/**"
+      # jscpd and oxlint read .gitignore; a new pattern there can take files out of their scope.
+      - ".gitignore"
+      - ".jscpd.json"
+      - ".oxfmtrc.json"
+      - ".oxlintrc.json"
+      - "knip.config.ts"
+      - "package.json"
+      - "pnpm-lock.yaml"
+      - "pyproject.toml"
+      - "scripts/check-characters.mjs"
+      - "scripts/check-comment-language.mjs"
+      - "scripts/comment-language.json"
+      - "scripts/gate-canaries.mjs"
+      - "tsconfig.json"
+      - "uv.lock"
+  workflow_dispatch:
+  schedule:
+    # Mondays 05:43 UTC, after the weekly CI run.
+    - cron: "43 5 * * 1"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gate-canaries-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  canaries:
+    name: canaries
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          check-latest: true # newest patch of the .nvmrc line, not an older one cached on the runner
+          cache: pnpm
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.15"
+      # uv in an exact version, checked against the SHA-256 of its Linux x86_64
+      # archive from the release's checksum file.
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.13.13" # uv
+          checksum: f5721ccf97321af0b405ca7d615a830a332848e3dfb293bcd93e95c829ab37a9
+          require-checksums: "true"
+      - run: pnpm install --frozen-lockfile
+      - run: uv sync --locked
+      - name: Every gate fails on its planted violation
+        run: pnpm gate:canaries
