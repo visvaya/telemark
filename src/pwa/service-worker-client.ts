@@ -410,8 +410,10 @@ function startInstaller<W extends WorkerLike>(
   return { installNow, stop: () => stopFollowing?.() };
 }
 
-function saysComplete(data: unknown): boolean {
-  return typeof data === "object" && data !== null && Reflect.get(data, "complete") === true;
+/** Whether a worker's answer says all of its release is stored; null when no answer came in time. */
+function wholeReleaseIn(data: unknown): boolean | null {
+  if (data === null) return null;
+  return typeof data === "object" && Reflect.get(data, "complete") === true;
 }
 
 /**
@@ -456,7 +458,7 @@ export function browserOfflineEnvironment(container: ServiceWorkerContainer): Of
         (response) => response.ok,
         () => false,
       ),
-    holdsWholeRelease: (worker) => askWorker(worker).then((data) => (data === null ? null : saysComplete(data))),
+    holdsWholeRelease: (worker) => askWorker(worker).then(wholeReleaseIn),
     versionOf: (worker) => askWorker(worker).then(versionIn),
     onReturn(listener) {
       const onVisibility = () => {
