@@ -6,8 +6,13 @@
 import { spawnSync } from "node:child_process";
 import { parseArgs } from "node:util";
 
+import { FORBIDDEN_CHARACTER_RANGES } from "./lib/commit-rules.mjs";
+
 const USAGE = "Usage: node scripts/check-characters.mjs";
-const FORBIDDEN = String.raw`\x{2014}|[\x{1F300}-\x{1FAFF}]|[\x{2600}-\x{27BF}]`;
+const codePoint = (code) => String.raw`\x{${code.toString(16)}}`;
+const FORBIDDEN = FORBIDDEN_CHARACTER_RANGES.map(([low, high]) =>
+  low === high ? codePoint(low) : `[${codePoint(low)}-${codePoint(high)}]`,
+).join("|");
 const NO_MATCH = 1;
 
 try {

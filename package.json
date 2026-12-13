@@ -7,10 +7,11 @@
     "type": "git",
     "url": "git+https://github.com/visvaya/telemark.git"
   },
-  "version": "0.26.11",
+  "version": "0.26.12",
   "type": "module",
   "scripts": {
     "preinstall": "node scripts/check-node.mjs",
+    "prepare": "node scripts/git-hook.mjs install",
     "dev": "vite",
     "build": "tsc --noEmit && vite build && node scripts/write-release.mjs",
     "build:single": "tsc --noEmit && vite build && node scripts/write-release.mjs && node scripts/build-single-file.mjs",
