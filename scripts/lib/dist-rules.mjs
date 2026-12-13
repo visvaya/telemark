@@ -44,8 +44,9 @@ export const DIST_BUDGETS = {
   // Measured on 2026-10-13: the service worker 3890 bytes gzip (3160 before it kept the release before for the
   // pages that still need it), the four icons 9682 bytes. Measured again on 2026-12-11: the service worker 4500
   // bytes gzip, the old budget used up by the features since (retry, reinstall, release check, origin check);
-  // the budget keeps a margin of about 6%.
-  SERVICE_WORKER_GZIP_BUDGET_BYTES: 4_800,
+  // the budget keeps a margin of about 6%. Measured again on 2026-12-14: 4895 bytes gzip, once the worker lists
+  // the compatibility bundle and the built-ins that decide whether it keeps that bundle; same margin.
+  SERVICE_WORKER_GZIP_BUDGET_BYTES: 5_200,
   // The icons are PNG, which gzip does not shrink, so their budget is in stored bytes. Measured again on
   // 2026-10-15: 11363 bytes, drawn from the jump scene as the original draws it (a fence and a snowy tree in the
   // picture compress less than the earlier plain backdrop); the budget keeps a margin of about 13%.
