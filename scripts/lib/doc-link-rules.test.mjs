@@ -64,3 +64,46 @@ test("problems of several documents keep their order", () => {
     "docs/testing.md:1: `src/b.ts` does not exist",
   ]);
 });
+
+const checkLinks = (docs) =>
+  findDocLinkProblems(
+    docs.map(([file, text]) => ({ file, tree: parse.parse(text) })),
+    { exists, roots: ROOTS },
+  );
+
+test("links to existing files and headings pass; external links and line anchors are not checked", () => {
+  const text = [
+    "# Replay format",
+    "[a](docs/testing.md) [b](./src/sim/) [c](/e2e) [d](#replay-format) [e](docs/testing.md#steps)",
+    "[f](https://example.com/gone) [g](mailto:x@example.com) [h](src/sim/replay.ts#L10-L20) [i](//cdn.example/x)",
+  ].join("\n");
+  assert.deepEqual(
+    checkLinks([
+      ["README.md", text],
+      ["docs/testing.md", "## Steps"],
+    ]),
+    [],
+  );
+});
+
+test("a dead file, a dead heading of the document and of another document are named with file and line", () => {
+  const text = "[a](docs/gone.md)\n[b](#nowhere)\n[c](testing.md#gone)\n[d](../../outside.md)";
+  assert.deepEqual(
+    checkLinks([
+      ["docs/a.md", "x"],
+      ["docs/b.md", text],
+      ["docs/testing.md", "# Steps"],
+    ]),
+    [
+      "docs/b.md:1: link to `docs/gone.md` is dead",
+      "docs/b.md:2: link to `#nowhere` is dead",
+      "docs/b.md:3: link to `testing.md#gone` is dead",
+      "docs/b.md:4: link to `../../outside.md` is dead",
+    ],
+  );
+});
+
+test("headings get GitHub's anchors, repeated ones a number", () => {
+  const text = "# Faza `lądowania`, noty!\n## Steps\n## Steps\n[a](#faza-lądowania-noty) [b](#steps-1) [c](#steps-2)";
+  assert.deepEqual(checkLinks([["README.md", text]]), ["README.md:4: link to `#steps-2` is dead"]);
+});
