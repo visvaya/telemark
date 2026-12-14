@@ -1,6 +1,5 @@
 #!/usr/bin/env node
-// Weekly freshness check for the versioned items no dependency bot updates (project-baseline,
-// references/freshness.md). Copy into the project's scripts/ and run it from a scheduled workflow.
+// Weekly freshness check for the versioned items no dependency bot updates, run from a scheduled workflow.
 // Reads .github/freshness.json, the project's one list of versioned items and their mechanisms, and
 // checks every item whose mechanism is "job":
 //   - a pin (file + pattern, first capture group is the version) against the newest stable release on
@@ -19,11 +18,11 @@ import { pathToFileURL } from 'node:url';
 const DAY_MS = 24 * 60 * 60 * 1000;
 const DEFAULT_LIST = '.github/freshness.json';
 const MECHANISMS = new Set(['dependabot', 'check-latest', 'job', 'manual']);
-// A line is reported this long before its end when a newer supported line exists (freshness.md, "ends soon").
+// A line is reported this long before its end when a newer supported line exists.
 const EOL_LEAD_DAYS = 365;
 // A supported line is still outdated once a newer one (for an LTS line, a newer LTS line, counted from the day it
-// became LTS) has been out this long: the stack stays current, not only supported (owner, 2026-12-12, after a
-// project sat on Python 3.14 two months into 3.15 without a report). The wait lets libraries publish builds for it.
+// became LTS) has been out this long: the stack stays current, not only supported, and a line
+// does not stay months behind without a report. The wait lets libraries publish builds for it.
 const NEWER_LINE_AFTER_DAYS = 90;
 
 /**
