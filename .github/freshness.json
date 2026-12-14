@@ -44,6 +44,20 @@
       }
     },
     {
+      "name": "modern bundle level (ECMAScript year of MODERN_BUILT_INS)",
+      "mechanism": "job",
+      "check": {
+        "bundleLevel": "modern"
+      }
+    },
+    {
+      "name": "compatibility bundle floor (BUNDLE_TARGETS.COMPAT)",
+      "mechanism": "job",
+      "check": {
+        "bundleLevel": "compat"
+      }
+    },
+    {
       "name": "Node floor and pnpm of deploy/package.json",
       "mechanism": "manual",
       "where": "scripts/lib/manifest-pins.test.mjs fails the gate unless both equal the root package.json"

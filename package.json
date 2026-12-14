@@ -50,6 +50,7 @@
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",
     "@lhci/cli": "0.16.1",
+    "@mdn/browser-compat-data": "8.1.12",
     "@playwright/test": "1.65.2",
     "@stryker-mutator/core": "10.1.1",
     "@stryker-mutator/vitest-runner": "10.1.1",
@@ -59,6 +60,7 @@
     "@vitejs/plugin-legacy": "8.2.4",
     "@vitejs/plugin-react": "6.3.1",
     "@vitest/coverage-v8": "5.1.2",
+    "browserslist": "4.29.6",
     "cross-env": "10.1.0",
     "eslint-plugin-playwright": "2.12.2",
     "github-slugger": "2.0.0",

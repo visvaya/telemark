@@ -1,0 +1,119 @@
+// Pure rules that tie the two bundles' browser lists (bundle-choice.mjs) to browser data: the version each engine
+// first shipped a built-in (@mdn/browser-compat-data) and Browserslist's "baseline widely available". The
+// consistency test and the weekly freshness check use them; the data comes in as parameters.
+
+// Browserslist engine -> key in @mdn/browser-compat-data.
+export const BCD_ENGINE = {
+  chrome: "chrome",
+  edge: "edge",
+  firefox: "firefox",
+  safari: "safari",
+  ios_saf: "safari_ios",
+};
+
+// The built-ins that finished the TC39 process for ECMAScript 2026 (finished-proposals.md, "Expected Publication
+// Year" 2026), as paths from the global object: the next level for the modern bundle.
+export const NEXT_YEAR = {
+  YEAR: 2026,
+  BUILT_INS: [
+    "Math.sumPrecise",
+    "Uint8Array.fromBase64",
+    "Map.prototype.getOrInsert",
+    "Iterator.concat",
+    "JSON.rawJSON",
+    "Array.fromAsync",
+  ],
+};
+
+/** The lowest version per engine in Browserslist queries such as "chrome >= 136". */
+export const minimumVersions = (queries) =>
+  Object.fromEntries(
+    queries.map((query) => {
+      const [, engine, version] = /^(\w+) >= ([0-9.]+)$/.exec(query) ?? [];
+      return [engine, Number(version)];
+    }),
+  );
+
+/** "Iterator.prototype.map" is "Iterator.map" in the data. */
+const bcdNode = (bcd, builtIn) =>
+  builtIn
+    .split(".")
+    .filter((part) => part !== "prototype")
+    .reduce((node, part) => node?.[part], bcd.javascript.builtins);
+
+/**
+ * The first released version of an engine that has the built-in without a flag, prefix or partial support;
+ * Infinity when there is none (also for a version that is still a beta or a preview).
+ */
+export const addedVersion = (bcd, builtIn, engine) => {
+  const key = BCD_ENGINE[engine];
+  // The data's own name for a feature's record; its shape is not typed here.
+  // oxlint-disable-next-line no-underscore-dangle
+  const support = bcdNode(bcd, builtIn)?.__compat?.support?.[key];
+  const released = (version) => ["current", "retired"].includes(bcd.browsers[key].releases[version]?.status);
+  /** @type {{ version_added?: unknown, flags?: unknown, prefix?: unknown, alternative_name?: unknown, partial_implementation?: unknown }[]} */
+  const entries = [support].flat().filter((entry) => entry !== undefined);
+  const versions = entries
+    .filter(
+      (entry) =>
+        entry.flags === undefined &&
+        entry.prefix === undefined &&
+        entry.alternative_name === undefined &&
+        entry.partial_implementation !== true,
+    )
+    .map((entry) => entry.version_added)
+    .filter((version) => typeof version === "string" && released(version.replace("≤", "")))
+    .map((version) => Number(String(version).replace("≤", "")));
+  return versions.length === 0 ? Infinity : Math.min(...versions);
+};
+
+/** The lowest version per engine that has every built-in. */
+export const levelFor = (bcd, builtIns, engines) =>
+  Object.fromEntries(
+    engines.map((engine) => [engine, Math.max(...builtIns.map((builtIn) => addedVersion(bcd, builtIn, engine)))]),
+  );
+
+const describe = (level) =>
+  Object.entries(level)
+    .map(([engine, version]) => `${engine} ${version}`)
+    .join(", ");
+
+/** Whether the modern bundle can move up to the next ECMAScript year, as a freshness result. */
+export const modernLevelResult = ({ bcd, targets, builtIns = NEXT_YEAR.BUILT_INS, year = NEXT_YEAR.YEAR }) => {
+  const level = levelFor(bcd, builtIns, Object.keys(minimumVersions(targets)));
+  const missing = Object.entries(level)
+    .filter(([, version]) => version === Infinity)
+    .map(([engine]) => engine);
+  return missing.length === 0
+    ? {
+        status: "outdated",
+        text:
+          `ES${year} built-ins are in every engine (${describe(level)}); the modern bundle can move up: ` +
+          "replace MODERN_BUILT_INS and BUNDLE_TARGETS.MODERN in scripts/lib/bundle-choice.mjs, index.html and the service worker's list",
+      }
+    : { status: "ok", text: `ES${year} built-ins are not yet in ${missing.join(", ")}` };
+};
+
+/**
+ * Whether Browserslist's "baseline widely available" (a list such as "chrome 120") starts above the compatibility
+ * bundle's floor for every engine.
+ */
+export const compatFloorResult = ({ targets, baseline }) => {
+  const floors = minimumVersions(targets);
+  const widely = Object.fromEntries(
+    Object.keys(floors).map((engine) => [
+      engine,
+      Math.min(
+        ...baseline
+          .filter((entry) => entry.startsWith(`${engine} `))
+          .map((entry) => Number(entry.slice(engine.length + 1).split("-")[0])),
+      ),
+    ]),
+  );
+  return Object.keys(floors).every((engine) => widely[engine] > floors[engine])
+    ? {
+        status: "outdated",
+        text: `baseline widely available starts at ${describe(widely)}, above ${describe(floors)}: raise BUNDLE_TARGETS.COMPAT`,
+      }
+    : { status: "ok", text: `compatibility floor ${describe(floors)}, baseline widely available ${describe(widely)}` };
+};

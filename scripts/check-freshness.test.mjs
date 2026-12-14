@@ -122,7 +122,7 @@ test('a valid list parses; every item needs a mechanism and every non-job item s
     'a: mechanism must be one of dependabot, check-latest, job, manual',
     'a: where must say which configuration keeps it current',
     'b: where must say which configuration keeps it current',
-    'c: a job check needs nodeFloor: true, or file, pattern and one of github, npm, pypi or eol',
+    'c: a job check needs nodeFloor: true, bundleLevel, or file, pattern and one of github, npm, pypi or eol',
     'c: howToBump is missing',
     'd: howToBump is missing',
   ]);
@@ -189,6 +189,20 @@ test('the Node floor reads .node-version when the repository has no .nvmrc', asy
     nowMs: NOW,
   });
   assert.equal(results[0].status, 'ok');
+});
+
+test('a bundle level item is answered by the injected check and needs no file or source', async () => {
+  const raw = { items: [{ name: 'modern level', mechanism: 'job', check: { bundleLevel: 'modern' } }] };
+  const list = parseList(raw);
+  assert.equal(list.ok, true);
+  const results = await checkItems({
+    list: list.value,
+    readText: () => '',
+    fetchJson: () => Promise.reject(new Error('no network')),
+    nowMs: NOW,
+    bundleLevels: { modern: () => ({ status: 'outdated', text: 'move up' }) },
+  });
+  assert.deepEqual(results, [{ name: 'modern level', status: 'outdated', text: 'move up' }]);
 });
 
 test('the report fails on any item that is not current and names it', () => {
