@@ -10,11 +10,15 @@ import { join } from "node:path";
 import { RELEASE_FILES } from "./release-rules.mjs";
 import { withVersion } from "./version-rules.mjs";
 
-// The steps of `scripts.build` in package.json that make the package (tsc only checks); a test keeps the two equal,
-// and a pull request that changes the build script counts as a change of the game.
-export const BUILD_SCRIPT = "tsc --noEmit && vite build && node scripts/write-release.mjs";
 const PLACEHOLDER_VERSION = "0.0.0";
 const PLACEHOLDER_SHA = "0".repeat(40);
+// The steps of `scripts.build` in package.json that make the package, run here as they are listed; tsc before them
+// only checks. A test keeps `scripts.build` equal to these, and a pull request that changes the build script counts
+// as a change of the game.
+export const PACKAGE_STEPS = [
+  ["vite", "build"],
+  ["node", "scripts/write-release.mjs"],
+];
 const LOCKFILE = "pnpm-lock.yaml";
 // Inside the checkout, so that a worktree without dependencies of its own resolves the checkout's node_modules by
 // walking up; ignored by git, the linter, the formatter and the duplication check.
@@ -55,11 +59,11 @@ function contentIdOfCommit(root, commit, name) {
     const own = readFileSync(join(root, LOCKFILE), "utf8") !== readFileSync(join(dir, LOCKFILE), "utf8");
     if (own) pnpm(dir, ["install", "--frozen-lockfile", "--prefer-offline", "--ignore-scripts"]);
     const vite = join(own ? dir : root, "node_modules", "vite", "bin", "vite.js");
-    execFileSync(process.execPath, [vite, "build", "--logLevel", "warn"], { cwd: dir, stdio: "inherit" });
-    execFileSync(process.execPath, ["scripts/write-release.mjs", "--source-sha", PLACEHOLDER_SHA], {
-      cwd: dir,
-      stdio: "inherit",
-    });
+    const extra = { vite: ["--logLevel", "warn"], node: ["--source-sha", PLACEHOLDER_SHA] };
+    for (const [tool, ...args] of PACKAGE_STEPS) {
+      const entry = tool === "vite" ? [vite] : [];
+      execFileSync(process.execPath, [...entry, ...args, ...extra[tool]], { cwd: dir, stdio: "inherit" });
+    }
     return JSON.parse(readFileSync(join(dir, "dist", RELEASE_FILES.RELEASE_JSON), "utf8")).contentId;
   } finally {
     removeWorktree(root, dir);
