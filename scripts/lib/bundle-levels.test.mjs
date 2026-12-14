@@ -11,6 +11,7 @@ import {
   levelFor,
   minimumVersions,
   modernLevelResult,
+  tsconfigLevelResult,
 } from "./bundle-levels.mjs";
 
 const modern = minimumVersions(BUNDLE_TARGETS.MODERN);
@@ -64,4 +65,18 @@ test("the compatibility floor can move up only when baseline widely available is
   assert.equal(above.status, "outdated");
   assert.match(above.text, /chrome 125, safari 17\.5/);
   assert.equal(compatFloorResult({ targets, baseline: ["chrome 125", "safari 16.4"] }).status, "ok");
+});
+
+test("the tsconfig level can move up when target or lib is below the bundles' year", () => {
+  const outdated = tsconfigLevelResult({ compilerOptions: { target: "ES2023", lib: ["ES2023", "DOM"] }, year: 2025 });
+  assert.equal(outdated.status, "outdated");
+  assert.match(outdated.text, /tsconfig lib ES2023 can move up to ES2025/);
+  assert.equal(
+    tsconfigLevelResult({ compilerOptions: { target: "ES2025", lib: ["ES2025", "DOM"] }, year: 2025 }).status,
+    "ok",
+  );
+  assert.equal(
+    tsconfigLevelResult({ compilerOptions: { target: "ES2025", lib: ["ES2023"] }, year: 2025 }).status,
+    "outdated",
+  );
 });

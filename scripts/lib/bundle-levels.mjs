@@ -117,3 +117,22 @@ export const compatFloorResult = ({ targets, baseline }) => {
       }
     : { status: "ok", text: `compatibility floor ${describe(floors)}, baseline widely available ${describe(widely)}` };
 };
+
+// The ECMAScript year of MODERN_BUILT_INS (bundle-choice.mjs); the compatibility bundle gets the same built-ins
+// from core-js, so the type declarations of the source may reach this year.
+export const MODERN_YEAR = 2025;
+
+/** Whether the language level of tsconfig.json (compilerOptions: target and the ES entry of lib) is below the bundles' year. */
+export const tsconfigLevelResult = ({ compilerOptions, year = MODERN_YEAR }) => {
+  const levels = [compilerOptions.target, ...(compilerOptions.lib ?? [])]
+    .map((name) => /^ES([0-9]{4})$/i.exec(name ?? "")?.[1])
+    .filter((level) => level !== undefined)
+    .map(Number);
+  const current = Math.min(...levels);
+  return current < year
+    ? {
+        status: "outdated",
+        text: `tsconfig lib ES${current} can move up to ES${year}: raise target and lib in tsconfig.json`,
+      }
+    : { status: "ok", text: `tsconfig lib is ES${current}` };
+};
