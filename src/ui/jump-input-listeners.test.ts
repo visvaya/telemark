@@ -29,6 +29,9 @@ function key(type: "keydown" | "keyup", code: string, extra: Partial<KeyboardEve
   return event;
 }
 
+/** A stand-in for the browser's element that has the focus: `closest` finds a control or nothing. */
+const element = (control: boolean) => ({ closest: () => (control ? {} : null) });
+
 /** Space pressed with `target` as the element that has the focus. */
 const spaceOn = (target: object): Event => {
   const event = Object.assign(new Event("keydown", { cancelable: true }), { code: "Space", repeat: false });
@@ -145,21 +148,12 @@ describe("player input on the jump screen", () => {
   });
 
   it("Space is left to the control that has the focus, and works anywhere else", () => {
-    // A stand-in for the browser's element: `closest` finds the control it was made as, or nothing.
-    class FakeElement {
-      readonly control: boolean;
-      constructor(control: boolean) {
-        this.control = control;
-      }
-      closest(): object | null {
-        return this.control ? this : null;
-      }
-    }
-    vi.stubGlobal("Element", FakeElement);
+    // A stand-in for the browser's element: anything with `closest` is one, and `closest` finds a control or nothing.
+    vi.stubGlobal("Element", { [Symbol.hasInstance]: (value: object) => "closest" in value });
     const t = setUp(true);
-    expect(spaceOn(new FakeElement(true)).defaultPrevented).toBe(false);
+    expect(spaceOn(element(true)).defaultPrevented).toBe(false);
     expect(t.calls.replayPress).toBe(0);
-    expect(spaceOn(new FakeElement(false)).defaultPrevented).toBe(true);
+    expect(spaceOn(element(false)).defaultPrevented).toBe(true);
     expect(t.calls.replayPress).toBe(1);
     t.stop();
   });
