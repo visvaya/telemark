@@ -7,7 +7,7 @@
     "type": "git",
     "url": "git+https://github.com/visvaya/telemark.git"
   },
-  "version": "0.26.19",
+  "version": "0.26.20",
   "type": "module",
   "scripts": {
     "preinstall": "node scripts/check-node.mjs",
@@ -68,7 +68,11 @@
     "oxfmt": "0.81.0",
     "oxlint": "1.96.0",
     "oxlint-tsgolint": "7.0.2009",
+    "remark": "15.0.1",
+    "remark-gfm": "4.0.1",
+    "remark-validate-links": "13.1.0",
     "typescript": "7.0.2",
+    "vfile": "6.0.3",
     "vite": "8.4.1",
     "vitest": "5.1.2"
   },
