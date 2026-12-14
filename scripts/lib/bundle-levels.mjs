@@ -124,8 +124,8 @@ export const compatFloorResult = ({ targets, baseline }) => {
 };
 
 // The compatibility bundle gets the built-ins of MODERN_YEAR from core-js, so the type declarations of the source
-// may reach that year (lib ES2025 also declares Atomics.waitAsync, which only the modern bundle has: use it only
-// behind a feature test).
+// may reach that year (lib ES2025 also declares Atomics.waitAsync, which Firefox has only from 145, above the
+// modern bundle's Firefox 134: use it only behind a feature test).
 /** Whether the language level of tsconfig.json (compilerOptions: target and the ES entry of lib) is below the bundles' year. */
 export const tsconfigLevelResult = ({ compilerOptions, year = MODERN_YEAR }) => {
   const levels = [compilerOptions.target, ...(compilerOptions.lib ?? [])]
