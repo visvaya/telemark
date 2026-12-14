@@ -209,7 +209,8 @@ test("removing the oldest replays asks again, and an empty or zero count removes
   for (const typed of ["", "0"]) {
     await count.fill(typed);
     await expect(removeOldest).toHaveAttribute("aria-disabled", "true");
-    await press(removeOldest, traits);
+    // Playwright does not click what is aria-disabled; the click is sent all the same, as a screen reader's would.
+    await removeOldest.dispatchEvent("click");
     await expect(removeOldest).toHaveText("Usuń najstarsze");
   }
   await expect(recent).toHaveCount(1);
