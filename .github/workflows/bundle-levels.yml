@@ -13,6 +13,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: bundle-levels
+  cancel-in-progress: true
+
 jobs:
   bundle-levels:
     name: bundle-levels

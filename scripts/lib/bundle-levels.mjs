@@ -120,7 +120,7 @@ export const compatFloorResult = ({ targets, baseline }) => {
 
 // The ECMAScript year of MODERN_BUILT_INS (bundle-choice.mjs); the compatibility bundle gets the same built-ins
 // from core-js, so the type declarations of the source may reach this year.
-export const MODERN_YEAR = 2025;
+const MODERN_YEAR = 2025;
 
 /** Whether the language level of tsconfig.json (compilerOptions: target and the ES entry of lib) is below the bundles' year. */
 export const tsconfigLevelResult = ({ compilerOptions, year = MODERN_YEAR }) => {
