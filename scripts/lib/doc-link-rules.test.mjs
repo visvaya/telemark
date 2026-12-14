@@ -9,8 +9,8 @@ import { findDocLinkProblems } from "./doc-link-rules.mjs";
 const TREE = new Set(["README.md", "docs/testing.md", "src/sim", "src/sim/replay.ts", "e2e"]);
 const ROOTS = ["docs", "e2e", "scripts", "src"];
 const exists = (path) => TREE.has(path);
-/** Tracked or ignored; `coverage` stands for the output of a test run that git ignores. */
-const existsOrIgnored = (path) => exists(path) || path === "coverage";
+/** Tracked or ignored; `src/generated` stands for build output that git ignores. */
+const existsOrIgnored = (path) => exists(path) || path.startsWith("src/generated");
 const OPTIONS = { tracked: exists, exists: existsOrIgnored, roots: ROOTS, repository: "visvaya/telemark" };
 const parse = remark().use(remarkGfm);
 const check = (file, text) => findDocLinkProblems([{ file, tree: parse.parse(text) }], OPTIONS);
@@ -112,10 +112,10 @@ test("headings get GitHub's anchors, repeated ones a number", () => {
 });
 
 test("a link to a path git ignores is dead, while a backticked one is not", () => {
-  assert.deepEqual(checkLinks([["README.md", "[report](coverage/index.html) [c](coverage) `coverage`"]]), [
-    "README.md:1: link to `coverage/index.html` is dead",
-    "README.md:1: link to `coverage` is dead",
-  ]);
+  assert.deepEqual(
+    checkLinks([["README.md", "[r](src/generated/report.html) [g](src/generated) `src/generated/report.html`"]]),
+    ["README.md:1: link to `src/generated/report.html` is dead", "README.md:1: link to `src/generated` is dead"],
+  );
 });
 
 test("a full URL of a file in this repository is checked like a link from the root", () => {
