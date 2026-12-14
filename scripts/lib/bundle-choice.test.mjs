@@ -4,6 +4,8 @@ import { test } from "node:test";
 
 import {
   BUNDLE_META,
+  BUNDLE_TARGETS,
+  COMPAT_FLOOR_BUILT_INS,
   MODERN_BUILT_INS,
   isCompatBundleFile,
   pageWithBundleChoice,
@@ -66,11 +68,11 @@ test("a page the plugin did not write that way stops the build", () => {
 test("the page's script tries the built-ins the service worker tries, and no other", () => {
   const [script] = inlineScriptTexts(readFileSync(new URL("../../index.html", import.meta.url), "utf8"));
   const tried = [...(script ?? "").matchAll(/typeof ([\w.]+) === "function"/g)].map((match) => match[1]);
-  // Array.prototype.toSorted is the check of the oldest supported browser, not of the modern bundle; Iterator
-  // itself is tried before its prototype is read.
+  // The oldest supported browser is tried first, then the modern bundle; Iterator itself is tried before its
+  // prototype is read.
   assert.deepEqual(
-    tried.filter((path) => path !== "Array.prototype.toSorted" && path !== "Iterator"),
-    MODERN_BUILT_INS,
+    tried.filter((path) => path !== "Iterator"),
+    [...COMPAT_FLOOR_BUILT_INS, ...MODERN_BUILT_INS],
   );
 });
 
@@ -101,4 +103,51 @@ test("only the hashed files with -legacy belong to the compatibility bundle", ()
   assert.equal(isCompatBundleFile("assets/index-Ddc5lCAy.js"), false);
   assert.equal(isCompatBundleFile("assets/index-legacy-BUcVQKay.css"), false);
   assert.equal(isCompatBundleFile("legacy/index-legacy-BUcVQKay.js"), false);
+});
+
+/** The versions a text names after Chrome, Firefox and Safari, read with `pattern` from the text on one line. */
+const namedVersions = (text, pattern) => {
+  const oneLine = text.split(String.fromCharCode(10)).join(" ").replaceAll(/ +/g, " ");
+  const [, chrome, firefox, safari] = pattern.exec(oneLine) ?? [];
+  return { chrome, firefox, safari };
+};
+/** The lowest Chrome, Firefox and Safari versions of Browserslist queries such as "chrome >= 109". */
+const floorOf = (targets) => {
+  const version = (engine) => targets.find((query) => query.startsWith(`${engine} >= `))?.split(" >= ")[1];
+  return { chrome: version("chrome"), firefox: version("firefox"), safari: version("safari") };
+};
+
+// The versions stay written out in these texts (the host serves the page as it is, GitHub shows the README as it
+// is), so the test keeps them equal to BUNDLE_TARGETS, the one source.
+test("the note for an old browser and the README name the versions of BUNDLE_TARGETS", () => {
+  const page = readFileSync(new URL("../../index.html", import.meta.url), "utf8");
+  const readme = readFileSync(new URL("../../README.md", import.meta.url), "utf8");
+  const fix = "write the versions of BUNDLE_TARGETS (scripts/lib/bundle-choice.mjs)";
+  const compat = floorOf(BUNDLE_TARGETS.COMPAT);
+  const version = "([0-9.]+)";
+  assert.deepEqual(
+    namedVersions(
+      page,
+      new RegExp(
+        `Chrome i Edge od wersji ${version}, w Firefoksie od wersji ${version} i w Safari od wersji ${version}:`,
+      ),
+    ),
+    compat,
+    `index.html, the note for an old browser: ${fix}`,
+  );
+  assert.deepEqual(
+    namedVersions(readme, new RegExp(`Chrome and Edge ${version}, Firefox ${version} and Safari ${version} or later`)),
+    compat,
+    `README.md, "Supported browsers": ${fix}`,
+  );
+  assert.deepEqual(
+    namedVersions(
+      readme,
+      new RegExp(
+        `ECMAScript [0-9]+ is present [(]Chrome and Edge ${version}, Firefox ${version}, Safari ${version}[)]`,
+      ),
+    ),
+    floorOf(BUNDLE_TARGETS.MODERN),
+    `README.md, the modern bundle: ${fix}`,
+  );
 });

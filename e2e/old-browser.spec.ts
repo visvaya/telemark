@@ -8,10 +8,10 @@ import { expect, test } from "./support/fixtures";
 // sets the supported versions is taken away before any script of the page runs.
 const NOTE = /Ta przeglądarka jest za stara dla gry Telemark/;
 
-async function withoutSortedCopies(page: Page): Promise<void> {
+async function withoutCompressionStreams(page: Page): Promise<void> {
   await page.addInitScript(() => {
-    // A browser before Firefox 115, Chrome 110 or Safari 16 has no Array.prototype.toSorted.
-    Reflect.deleteProperty(Array.prototype, "toSorted");
+    // A browser before Firefox 113 or Safari 16.4 has no CompressionStream, one of the features the page requires.
+    Reflect.deleteProperty(globalThis, "CompressionStream");
   });
 }
 
@@ -53,7 +53,7 @@ test("a browser without a built-in of ECMAScript 2025 plays from the compatibili
 });
 
 test("a browser without a required feature gets the note and the game does not start", async ({ page }) => {
-  await withoutSortedCopies(page);
+  await withoutCompressionStreams(page);
   await page.goto("/");
   const note = page.getByRole("status").filter({ hasText: NOTE });
   await expect(note).toBeVisible();
@@ -70,7 +70,7 @@ test.describe("when the game's scripts cannot run at all", () => {
 
   // In a really old browser the game's module does not even parse; the note must not depend on it.
   test("the note still shows", async ({ page }) => {
-    await withoutSortedCopies(page);
+    await withoutCompressionStreams(page);
     await page.route(/\/assets\/.+\.js$/, (route) => route.abort());
     await page.goto("/");
     await expect(page.getByRole("status").filter({ hasText: NOTE })).toBeVisible();

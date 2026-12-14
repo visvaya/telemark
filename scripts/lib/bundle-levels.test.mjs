@@ -3,7 +3,7 @@ import { test } from "node:test";
 
 import bcd from "@mdn/browser-compat-data" with { type: "json" };
 
-import { BUNDLE_TARGETS, MODERN_BUILT_INS } from "./bundle-choice.mjs";
+import { BUNDLE_TARGETS, COMPAT_FLOOR_BUILT_INS, MODERN_BUILT_INS } from "./bundle-choice.mjs";
 import {
   NEXT_YEAR,
   addedVersion,
@@ -23,8 +23,15 @@ test("the modern bundle starts, for every engine, at the version that has all of
   assert.deepEqual(levelFor(bcd, MODERN_BUILT_INS, Object.keys(modern)), modern);
 });
 
-test("every built-in of both lists has a record in the browser data", () => {
-  for (const builtIn of [...MODERN_BUILT_INS, ...NEXT_YEAR.BUILT_INS])
+test("the compatibility bundle starts, for every engine, at the version that has all of COMPAT_FLOOR_BUILT_INS", () => {
+  // The page lets exactly the browsers of BUNDLE_TARGETS.COMPAT in: a lower floor in the targets would send
+  // browsers without the polyfills they need, a higher one would turn away browsers the bundle serves.
+  const compat = minimumVersions(BUNDLE_TARGETS.COMPAT);
+  assert.deepEqual(levelFor(bcd, COMPAT_FLOOR_BUILT_INS, Object.keys(compat)), compat);
+});
+
+test("every built-in of the lists has a record in the browser data", () => {
+  for (const builtIn of [...MODERN_BUILT_INS, ...COMPAT_FLOOR_BUILT_INS, ...NEXT_YEAR.BUILT_INS])
     // oxlint-disable-next-line no-underscore-dangle
     assert.notEqual(bcdNode(bcd, builtIn)?.__compat, undefined, builtIn);
 });

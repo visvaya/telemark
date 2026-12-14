@@ -12,8 +12,14 @@ import { inlineScriptTexts } from "./page-scripts.mjs";
 // index.html names. The game's build and the browser test of the simulation in the compatibility build use them.
 export const BUNDLE_TARGETS = {
   MODERN: ["chrome >= 136", "edge >= 136", "firefox >= 134", "safari >= 18.4", "ios_saf >= 18.4"],
-  COMPAT: ["chrome >= 111", "edge >= 111", "firefox >= 115", "safari >= 16.4", "ios_saf >= 16.4"],
+  COMPAT: ["chrome >= 109", "edge >= 109", "firefox >= 113", "safari >= 16.4", "ios_saf >= 16.4"],
 };
+
+// The built-ins whose presence the page's script (index.html) requires before it loads any bundle: together they
+// appear first in the versions of BUNDLE_TARGETS.COMPAT (MathMLElement: Chrome and Edge 109; CompressionStream:
+// Firefox 113, Safari 16.4), which a test checks against @mdn/browser-compat-data. A browser without one gets the
+// note asking to update. Chrome 109 is the last on Windows 7 and 8.1.
+export const COMPAT_FLOOR_BUILT_INS = ["MathMLElement", "CompressionStream"];
 
 // The ECMAScript year of MODERN_BUILT_INS: the quarterly level check (check-bundle-levels.mjs) derives the next year
 // for the modern bundle and the language level of tsconfig.json from it.
