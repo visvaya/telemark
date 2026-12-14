@@ -14,7 +14,7 @@ import { formatDecimal } from "./number-text";
 import { useEntryFocus } from "./use-entry-focus";
 
 const T = UI_TEXT.competition;
-/** The table's caption, which describes the board's way on. */
+/** The table's caption, which describes the board's way on and, with the heading, the screen's result. */
 const CAPTION_ID = "contest-caption";
 /** From this many competitors places take two digits, and their column is wider. */
 const MANY_COMPETITORS = 10;
@@ -220,8 +220,9 @@ function nextLabel(run: CompetitionRun): string {
 
 /**
  * The board between the jumps of a competition, the results after a round and the final classification. The focus
- * goes to the way on (the next jump or round, or a new competition at the end), so the keyboard goes through a
- * competition with Enter alone; the button is described by the table's caption, which a screen reader says with it.
+ * goes to the way on (the next jump or round), so the keyboard goes through a competition with Enter alone; at the
+ * end of a single competition it goes to the heading, so one more Enter does not start another. The table's caption
+ * describes the focused control, which a screen reader says with it.
  */
 export function CompetitionScreen({
   run,
@@ -236,14 +237,20 @@ export function CompetitionScreen({
   focusOnEntry,
 }: Props) {
   const primaryRef = useRef<HTMLButtonElement>(null);
-  useEntryFocus(primaryRef, focusOnEntry);
+  const headingRef = useRef<HTMLHeadingElement>(null);
   const { hill, cup } = run;
   const state = competitionOf(run);
+  // A single competition that is over offers "again" with its results still on the screen: the focus rests on
+  // them, as a button that replaces them would give them up on one press of Enter.
+  const resultsFirst = state.finished && !isCup(run);
+  useEntryFocus(resultsFirst ? headingRef : primaryRef, focusOnEntry);
   const cupNext = cupPhase(cup) === "standings";
   return (
     <main className="screen">
       <header className="contest-header">
-        <h1 className="screen-title">{T.boardTitle}</h1>
+        <h1 className="screen-title" tabIndex={-1} ref={headingRef} aria-describedby={CAPTION_ID}>
+          {T.boardTitle}
+        </h1>
         <p className="note">{UI_TEXT.hillLabel(hill.name, hill.kPointM)}</p>
         {isCup(run) && <p className="note">{T.competitionOf(cup.index + 1, cup.schedule.length)}</p>}
       </header>
@@ -271,13 +278,7 @@ export function CompetitionScreen({
           </>
         ) : state.finished ? (
           <>
-            <button
-              type="button"
-              className="pixel-button"
-              onClick={onAgain}
-              ref={primaryRef}
-              aria-describedby={CAPTION_ID}
-            >
+            <button type="button" className="pixel-button" onClick={onAgain}>
               {T.repeat}
             </button>
             <button type="button" className="pixel-button" onClick={onMenu}>

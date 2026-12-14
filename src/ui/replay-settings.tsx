@@ -1,5 +1,7 @@
+import { useRef, useState } from "react";
 import { REPLAY_SETTING_RANGES, type ReplaySettings, type Settings } from "../storage/save-data";
 import { UI_TEXT } from "../text/ui-text";
+import { typedPositive } from "./typed-number";
 
 const T = UI_TEXT.settings.replays;
 const R = REPLAY_SETTING_RANGES;
@@ -15,7 +17,11 @@ interface Props {
 
 const clamp = (value: number, min: number, max: number): number => Math.min(max, Math.max(min, value));
 
-/** A clean-up rule: a box that switches it on, and the number it keeps to. */
+/**
+ * A clean-up rule: a box that switches it on, and the number it keeps to. The number is taken when the field is
+ * left or Enter is pressed, not on each key: a clean-up deletes replays, and "30" typed over to "365" passes "3".
+ * Going to the box instead of leaving the field drops what was typed: it is the box that is being used then.
+ */
 function CleanupRule(p: {
   label: string;
   value: number | null;
@@ -28,10 +34,24 @@ function CleanupRule(p: {
   onChange: (value: number | null) => void;
 }) {
   const on = p.value !== null;
+  // What is typed in the field until it is taken; null while the field shows the number that is kept.
+  const [draft, setDraft] = useState<string | null>(null);
+  const box = useRef<HTMLInputElement>(null);
+  const take = () => {
+    const typed = typedPositive(draft ?? "");
+    if (typed !== null) p.onChange(p.stored(clamp(typed, p.min, p.max)));
+    setDraft(null);
+  };
   return (
     <div className="settings-rule">
-      <label className="settings-check">
-        <input type="checkbox" checked={on} onChange={(e) => p.onChange(e.currentTarget.checked ? p.fallback : null)} />
+      {/* A press on the label comes before the field is left, so it drops the draft before the blur could take it. */}
+      <label className="settings-check" onPointerDown={() => setDraft(null)}>
+        <input
+          ref={box}
+          type="checkbox"
+          checked={on}
+          onChange={(e) => p.onChange(e.currentTarget.checked ? p.fallback : null)}
+        />
         {p.label}
       </label>
       <input
@@ -41,10 +61,11 @@ function CleanupRule(p: {
         min={p.min}
         max={p.max}
         step={p.step}
-        value={p.shown(p.value ?? p.fallback)}
-        onChange={(e) => {
-          const typed = Number(e.currentTarget.value);
-          if (Number.isFinite(typed) && typed > 0) p.onChange(p.stored(clamp(typed, p.min, p.max)));
+        value={draft ?? p.shown(p.value ?? p.fallback)}
+        onChange={(e) => setDraft(e.currentTarget.value)}
+        onBlur={(e) => (e.relatedTarget === box.current ? setDraft(null) : take())}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") take();
         }}
       />
     </div>

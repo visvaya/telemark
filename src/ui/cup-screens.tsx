@@ -14,6 +14,8 @@ import { useEntryFocus } from "./use-entry-focus";
 const T = UI_TEXT.competition;
 /** The standings table's caption, which describes the way on. */
 const STANDINGS_CAPTION_ID = "cup-caption";
+/** The line under the heading of the end screen, which describes the heading when it has the focus. */
+const END_SUBTITLE_ID = "cup-end-subtitle";
 /** From this many entrants places take two digits, and their column is wider. */
 const MANY_ENTRANTS = 10;
 
@@ -163,16 +165,21 @@ interface EndProps {
  * entrant's wins, and the same cup again with the same settings and a new draw, or the menu.
  */
 export function CupEndScreen({ run, onAgain, onMenu, focusOnEntry }: EndProps) {
-  const primaryRef = useRef<HTMLButtonElement>(null);
-  useEntryFocus(primaryRef, focusOnEntry);
+  // The focus rests on the results: a button that starts the cup again would give them up on one press of Enter.
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  useEntryFocus(headingRef, focusOnEntry);
   const { cup } = run;
   const rows = cupStandings(cup);
   const rest = cupRest(rows);
   return (
     <main className="screen">
       <header className="contest-header">
-        <h1 className="screen-title">{T.cupTitle}</h1>
-        <p className="note">{T.cupEndSubtitle(cup.schedule.length)}</p>
+        <h1 className="screen-title" tabIndex={-1} ref={headingRef} aria-describedby={END_SUBTITLE_ID}>
+          {T.cupTitle}
+        </h1>
+        <p className="note" id={END_SUBTITLE_ID}>
+          {T.cupEndSubtitle(cup.schedule.length)}
+        </p>
       </header>
       <hr className="rule" />
       <Trophy />
@@ -239,7 +246,7 @@ export function CupEndScreen({ run, onAgain, onMenu, focusOnEntry }: EndProps) {
       )}
       <TieRule rows={rows} />
       <div className="menu">
-        <button type="button" className="pixel-button" onClick={onAgain} ref={primaryRef}>
+        <button type="button" className="pixel-button" onClick={onAgain}>
           {T.repeat}
         </button>
         <button type="button" className="pixel-button" onClick={onMenu}>

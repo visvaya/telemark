@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import {
   TEXT,
   announcement,
@@ -10,9 +10,11 @@ import {
   openReplays,
   press,
   replayRows,
+  storedSave,
 } from "./support/app";
-import { expect, test } from "./support/fixtures";
+import { expect, test, type DeviceTraits } from "./support/fixtures";
 import { jumpAndGoOnEarly, playCleanJump } from "./support/jump";
+import { ageStoredReplays } from "./support/replays";
 import { asSet, setPatternSource } from "./support/typeset-text";
 
 /** The landing of a jump followed by an early start of the next one, tried up to three times. */
@@ -159,4 +161,127 @@ test("replays go out to a file and come back from it, each once", async ({ page,
   await expect(removeSelected).toHaveText("Na pewno usunąć 3?");
   await press(removeSelected, traits);
   await expect(page.getByText("Nie ma jeszcze zapisanych powtórek.")).toBeVisible();
+});
+
+const AGE = "Usuwaj powtórki starsze niż (dni)";
+
+/** A jump kept as the last one, ten days old, and the replay screen open on it. */
+async function openReplaysWithOldJump(page: Page, traits: DeviceTraits): Promise<Locator> {
+  await openJumpFromStart(page, traits);
+  await playCleanJump(page, traits);
+  await ageStoredReplays(page, 10);
+  await openReplays(page, traits);
+  const recent = replayRows(page, "Ostatnie skoki");
+  await expect(recent).toHaveCount(1);
+  return recent;
+}
+
+const afterTwoFrames = (page: Page) =>
+  page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+
+test("a clean-up rule takes the number typed in it only when the field is left", async ({ page, traits }) => {
+  const stored = (days: number) =>
+    expect.poll(async () => JSON.stringify(await storedSave(page))).toContain(`"maxAgeDays":${days}`);
+  const recent = await openReplaysWithOldJump(page, traits);
+  await page.getByRole("checkbox", { name: AGE }).check();
+  await stored(30);
+  const field = page.getByRole("spinbutton", { name: AGE });
+
+  // Cleared to type another number, the field stays empty; the 3 on the way to 365 deletes the ten-day-old jump
+  // if it is taken at once.
+  await field.fill("");
+  await expect(field).toHaveValue("");
+  await field.fill("3");
+  await afterTwoFrames(page);
+  await expect(recent).toHaveCount(1);
+  await field.fill("365");
+  await field.blur();
+  await stored(365);
+  await expect(recent).toHaveCount(1);
+  // Enter keeps the number too: 3 days is what the player asked for, and the jump goes.
+  await field.fill("3");
+  await field.press("Enter");
+  await stored(3);
+  await expect(recent).toHaveCount(0);
+  // Left empty, the field goes back to the number that is kept.
+  await field.fill("");
+  await field.blur();
+  await expect(field).toHaveValue("3");
+  await stored(3);
+});
+
+test("switching a clean-up rule off with a number half typed does not apply that number", async ({ page, traits }) => {
+  const recent = await openReplaysWithOldJump(page, traits);
+  const rule = page.getByRole("checkbox", { name: AGE });
+  const field = page.getByRole("spinbutton", { name: AGE });
+  await rule.check();
+  // By the pointer.
+  await field.fill("3");
+  await press(rule, traits);
+  await expect(rule).not.toBeChecked();
+  await afterTwoFrames(page);
+  await expect(recent).toHaveCount(1);
+  // By the keyboard: back from the field to the box, and the box off.
+  await rule.check();
+  await expect(field).toHaveValue("30");
+  await field.fill("3");
+  await page.keyboard.press("Shift+Tab");
+  await page.keyboard.press("Space");
+  await expect(rule).not.toBeChecked();
+  await afterTwoFrames(page);
+  await expect(recent).toHaveCount(1);
+});
+
+test("removing the oldest replays asks first, and an empty or zero count removes nothing", async ({ page, traits }) => {
+  await openJumpFromStart(page, traits);
+  await playCleanJump(page, traits);
+  await openReplays(page, traits);
+  const recent = replayRows(page, "Ostatnie skoki");
+  await expect(recent).toHaveCount(1);
+  const count = page.getByRole("spinbutton", { name: /^Ile najstarszych usunąć/ });
+  const removeOldest = button(page, /^(Usuń najstarsze|Na pewno usunąć 1[?])$/);
+
+  // Empty or zero is no count: nothing is asked, nothing goes.
+  for (const typed of ["", "0"]) {
+    await count.fill(typed);
+    await expect(removeOldest).toHaveAttribute("aria-disabled", "true");
+    // Playwright does not click what is aria-disabled; the click is sent all the same, as a screen reader's would.
+    await removeOldest.dispatchEvent("click");
+    await expect(removeOldest).toHaveText("Usuń najstarsze");
+  }
+  await expect(recent).toHaveCount(1);
+
+  // The first press only asks; the second removes.
+  await count.fill("5");
+  await press(removeOldest, traits);
+  await expect(removeOldest).toHaveText("Na pewno usunąć 1?");
+  await expect(recent).toHaveCount(1);
+  await press(removeOldest, traits);
+  await expect(recent).toHaveCount(0);
+  await expect(page.getByRole("status")).toHaveText(asSet("Usunięto powtórek: 1."));
+});
+
+test("removing the oldest replays asks again when the replays changed between the two presses", async ({
+  page,
+  traits,
+}) => {
+  await openJumpFromStart(page, traits);
+  await playCleanJump(page, traits);
+  await openReplays(page, traits);
+  await press(button(page, "Zaznacz wszystkie"), traits);
+  const exported = page.waitForEvent("download");
+  await press(button(page, "Eksportuj zaznaczone (2)"), traits);
+  const path = await (await exported).path();
+  const removeOldest = button(page, /^(Usuń najstarsze|Na pewno usunąć [0-9]+[?])$/);
+
+  await press(removeOldest, traits);
+  await expect(removeOldest).toHaveText("Na pewno usunąć 1?");
+  // A replay read from a file joins the ones that can be removed: the press that asked was for other replays.
+  await page.locator('input[type="file"]').setInputFiles(path);
+  await expect(replayRows(page, "Wczytane")).toHaveCount(1);
+  // Pressed again at once, it asks about the replays there are now and removes none.
+  await press(removeOldest, traits);
+  await expect(removeOldest).toHaveText("Na pewno usunąć 2?");
+  await expect(replayRows(page, "Ostatnie skoki")).toHaveCount(1);
+  await expect(replayRows(page, "Wczytane")).toHaveCount(1);
 });
