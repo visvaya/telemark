@@ -23,9 +23,14 @@ const results = [
   },
   {
     name: "language level",
-    ...tsconfigLevelResult({ compilerOptions: JSON.parse(readFileSync("tsconfig.json", "utf8")).compilerOptions }),
+    ...tsconfigLevelResult({
+      compilerOptions: JSON.parse(readFileSync(new URL("../tsconfig.json", import.meta.url), "utf8")).compilerOptions,
+    }),
   },
 ];
 const PREFIX = { ok: "", note: "NOTE: ", outdated: "CAN MOVE UP: " };
-for (const { name, status, text } of results) console.log(`${name}: ${PREFIX[status]}${text}`);
+for (const { name, status, text } of results) {
+  // A note shows on the run page of the workflow, which an ordinary line of the log does not.
+  console.log(status === "note" ? `::notice title=${name}::${text}` : `${name}: ${PREFIX[status]}${text}`);
+}
 process.exitCode = results.some(({ status }) => status === "outdated") ? 1 : 0;

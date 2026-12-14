@@ -15,6 +15,10 @@ export const BUNDLE_TARGETS = {
   COMPAT: ["chrome >= 111", "edge >= 111", "firefox >= 115", "safari >= 16.4", "ios_saf >= 16.4"],
 };
 
+// The ECMAScript year of MODERN_BUILT_INS: the quarterly level check (check-bundle-levels.mjs) derives the next year
+// for the modern bundle and the language level of tsconfig.json from it.
+export const MODERN_YEAR = 2025;
+
 // The built-ins of ECMAScript 2025 whose presence sends a browser to the modern bundle, as paths from the global
 // object. The page's script (index.html) tries each of them; the service worker tries the same ones in its own
 // global, which belongs to the same engine, to know which bundle to keep offline.

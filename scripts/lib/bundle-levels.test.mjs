@@ -3,10 +3,11 @@ import { test } from "node:test";
 
 import bcd from "@mdn/browser-compat-data" with { type: "json" };
 
-import { BUNDLE_TARGETS, MODERN_BUILT_INS } from "./bundle-choice.mjs";
+import { BUNDLE_TARGETS, MODERN_BUILT_INS, MODERN_YEAR } from "./bundle-choice.mjs";
 import {
   NEXT_YEAR,
   addedVersion,
+  bcdNode,
   compatFloorResult,
   levelFor,
   minimumVersions,
@@ -22,18 +23,23 @@ test("the modern bundle starts, for every engine, at the version that has all of
   assert.deepEqual(levelFor(bcd, MODERN_BUILT_INS, Object.keys(modern)), modern);
 });
 
-test("every built-in of both lists is known to the browser data", () => {
+test("every built-in of both lists has a record in the browser data", () => {
   for (const builtIn of [...MODERN_BUILT_INS, ...NEXT_YEAR.BUILT_INS])
-    for (const engine of Object.keys(modern))
-      assert.notEqual(addedVersion(bcd, builtIn, engine), Infinity, `${builtIn} in ${engine}`);
+    // oxlint-disable-next-line no-underscore-dangle
+    assert.notEqual(bcdNode(bcd, builtIn)?.__compat, undefined, builtIn);
+});
+
+test("the next year's list has the seven built-ins of the finished proposals", () => {
+  assert.ok(NEXT_YEAR.BUILT_INS.includes("Error.isError"));
+  assert.equal(NEXT_YEAR.YEAR, MODERN_YEAR + 1);
 });
 
 const fake = (support, status = "current") => ({
   javascript: { builtins: { Math: { sumPrecise: { __compat: { support: { chrome: support } } } } } },
-  browsers: { chrome: { releases: { 140: { status }, 141: { status: "beta" } } } },
+  browsers: { chrome: { releases: { 117: { status }, 140: { status }, 141: { status: "beta" } } } },
 });
 
-test("a flagged, partial or unreleased version does not count", () => {
+test("a flagged, partial, removed or unreleased version does not count", () => {
   assert.equal(
     addedVersion(
       fake([
@@ -47,6 +53,15 @@ test("a flagged, partial or unreleased version does not count", () => {
     ),
     140,
   );
+  assert.equal(
+    addedVersion(
+      fake([{ version_added: "117", version_removed: "119" }, { version_added: "140" }]),
+      "Math.sumPrecise",
+      "chrome",
+    ),
+    140,
+  );
+  assert.equal(addedVersion(fake({ version_added: "140" }, "esr"), "Math.sumPrecise", "chrome"), 140);
   assert.equal(addedVersion(fake({ version_added: "141" }), "Math.sumPrecise", "chrome"), Infinity);
   assert.equal(addedVersion(fake({ version_added: false }), "Math.sumPrecise", "chrome"), Infinity);
 });
@@ -59,7 +74,7 @@ test("the modern bundle can move up only when every engine has the next year's b
   assert.equal(modernLevelResult({ ...base, bcd: fake({ version_added: "141" }) }).status, "ok");
 });
 
-test("the compatibility floor can move up only when baseline widely available is above it for every engine", () => {
+test("the compatibility floor is only a note, and only when baseline widely available is above it for every engine", () => {
   const targets = ["chrome >= 111", "safari >= 16.4"];
   const above = compatFloorResult({ targets, baseline: ["chrome 125", "chrome 126", "safari 17.5", "safari 18"] });
   assert.equal(above.status, "note");

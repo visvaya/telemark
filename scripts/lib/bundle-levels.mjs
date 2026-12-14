@@ -1,6 +1,7 @@
 // Pure rules that tie the two bundles' browser lists (bundle-choice.mjs) to browser data: the version each engine
 // first shipped a built-in (@mdn/browser-compat-data) and Browserslist's "baseline widely available". The
 // consistency test and the quarterly level check use them; the data comes in as parameters.
+import { MODERN_YEAR } from "./bundle-choice.mjs";
 
 // Browserslist engine -> key in @mdn/browser-compat-data.
 const BCD_ENGINE = {
@@ -11,11 +12,13 @@ const BCD_ENGINE = {
   ios_saf: "safari_ios",
 };
 
-// The built-ins that finished the TC39 process for ECMAScript 2026 (finished-proposals.md, "Expected Publication
-// Year" 2026), as paths from the global object: the next level for the modern bundle.
+// The built-ins that finished the TC39 process for the year after MODERN_YEAR ("Expected Publication Year" in
+// https://github.com/tc39/proposals/blob/main/finished-proposals.md), as paths from the global object: the next
+// level for the modern bundle.
 export const NEXT_YEAR = {
-  YEAR: 2026,
+  YEAR: MODERN_YEAR + 1,
   BUILT_INS: [
+    "Error.isError",
     "Math.sumPrecise",
     "Uint8Array.fromBase64",
     "Map.prototype.getOrInsert",
@@ -35,27 +38,28 @@ export const minimumVersions = (queries) =>
   );
 
 /** "Iterator.prototype.map" is "Iterator.map" in the data. */
-const bcdNode = (bcd, builtIn) =>
+export const bcdNode = (bcd, builtIn) =>
   builtIn
     .split(".")
     .filter((part) => part !== "prototype")
     .reduce((node, part) => node?.[part], bcd.javascript.builtins);
 
 /**
- * The first released version of an engine that has the built-in without a flag, prefix or partial support;
- * Infinity when there is none (also for a version that is still a beta or a preview).
+ * The first released version of an engine that has the built-in without a flag, prefix, partial support or later
+ * removal; Infinity when there is none (also for a version that is still a beta or a preview).
  */
 export const addedVersion = (bcd, builtIn, engine) => {
   const key = BCD_ENGINE[engine];
   // The data's own name for a feature's record; its shape is not typed here.
   // oxlint-disable-next-line no-underscore-dangle
   const support = bcdNode(bcd, builtIn)?.__compat?.support?.[key];
-  const released = (version) => ["current", "retired"].includes(bcd.browsers[key].releases[version]?.status);
-  /** @type {{ version_added?: unknown, flags?: unknown, prefix?: unknown, alternative_name?: unknown, partial_implementation?: unknown }[]} */
+  const released = (version) => ["current", "esr", "retired"].includes(bcd.browsers[key].releases[version]?.status);
+  /** @type {{ version_added?: unknown, version_removed?: unknown, flags?: unknown, prefix?: unknown, alternative_name?: unknown, partial_implementation?: unknown }[]} */
   const entries = [support].flat().filter((entry) => entry !== undefined);
   const versions = entries
     .filter(
       (entry) =>
+        entry.version_removed === undefined &&
         entry.flags === undefined &&
         entry.prefix === undefined &&
         entry.alternative_name === undefined &&
@@ -119,10 +123,9 @@ export const compatFloorResult = ({ targets, baseline }) => {
     : { status: "ok", text: `compatibility floor ${describe(floors)}, baseline widely available ${describe(widely)}` };
 };
 
-// The ECMAScript year of MODERN_BUILT_INS (bundle-choice.mjs); the compatibility bundle gets the same built-ins
-// from core-js, so the type declarations of the source may reach this year.
-const MODERN_YEAR = 2025;
-
+// The compatibility bundle gets the built-ins of MODERN_YEAR from core-js, so the type declarations of the source
+// may reach that year (lib ES2025 also declares Atomics.waitAsync, which only the modern bundle has: use it only
+// behind a feature test).
 /** Whether the language level of tsconfig.json (compilerOptions: target and the ES entry of lib) is below the bundles' year. */
 export const tsconfigLevelResult = ({ compilerOptions, year = MODERN_YEAR }) => {
   const levels = [compilerOptions.target, ...(compilerOptions.lib ?? [])]
