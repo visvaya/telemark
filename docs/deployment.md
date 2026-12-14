@@ -44,6 +44,7 @@ part, because it goes into the bundle and, through the bundle's hash, into its f
 
 ```sh
 pnpm version:bump "feat(ui): PR title"   # after committing the change: sets the number relative to origin/master
+git commit -m "build: bump the version" -- package.json   # then push both commits
 ```
 
 Two checks enforce this: `build` in the PR (`scripts/check-version.mjs`: the number agrees with the title and

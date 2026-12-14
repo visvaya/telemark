@@ -4,7 +4,7 @@
 // The number itself cannot stay in the build either, because it goes into the bundle and, through the bundle's
 // hash, into the names of its files.
 import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { RELEASE_FILES } from "./release-rules.mjs";
@@ -49,9 +49,7 @@ function removeWorktree(root, dir) {
  * worktree uses the checkout's dependencies; else it installs its own (a pull request that changes dependencies;
  * minutes on a slow machine).
  */
-function contentIdOfCommit(root, commit, name) {
-  const dir = join(root, BUILDS_DIR, name);
-  removeWorktree(root, dir);
+function contentIdOfCommit(root, commit, dir) {
   git(root, "worktree", "add", "--detach", dir, commit);
   try {
     const packageFile = join(dir, "package.json");
@@ -78,8 +76,15 @@ export function gameChanges(root, base, head) {
     console.log("game builds: the build script changed");
     return true;
   }
-  const baseId = contentIdOfCommit(root, base, "base");
-  const headId = contentIdOfCommit(root, head, "head");
-  console.log(`game builds: base ${baseId}, head ${headId}`);
-  return baseId !== headId;
+  // A directory of this run's own, so that two runs in one checkout never remove each other's worktrees.
+  mkdirSync(join(root, BUILDS_DIR), { recursive: true });
+  const runDir = mkdtempSync(join(root, BUILDS_DIR, "run-"));
+  try {
+    const baseId = contentIdOfCommit(root, base, join(runDir, "base"));
+    const headId = contentIdOfCommit(root, head, join(runDir, "head"));
+    console.log(`game builds: base ${baseId}, head ${headId}`);
+    return baseId !== headId;
+  } finally {
+    rmSync(runDir, { recursive: true, force: true });
+  }
 }
