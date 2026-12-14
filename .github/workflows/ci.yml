@@ -103,6 +103,16 @@ jobs:
       - run: pnpm build
       - name: Exactly the build's own files in dist/, within the size budget
         run: pnpm check:dist
+      # The checkout of a pull request is its merge into the default branch, so the first parent is the head of
+      # that branch and the difference is the pull request. Whether the game changes is decided by building both
+      # under one placeholder version (scripts/lib/game-builds.mjs), so it runs here, where the dependencies are.
+      # Publishing refuses a changed game under a version that is not above the deployed one; this tells it already
+      # here.
+      - name: The version moves as the title says, and only with the game
+        if: github.event_name == 'pull_request'
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: node scripts/check-version.mjs --base HEAD^1 --title "$PR_TITLE"
       - name: Title, description, link preview and crawler access of the built page
         run: pnpm check:seo
       # Browser tests take several minutes, so a pull request that cannot change what the browser gets
@@ -423,14 +433,6 @@ jobs:
           PR_TITLE: ${{ github.event.pull_request.title }}
         # The rule the commit-msg hook applies; the title becomes the squash commit.
         run: node scripts/git-hook.mjs title -- "$PR_TITLE"
-      # The checkout of a pull request is its merge into the default branch, so the first parent is the head of
-      # that branch and the difference is the pull request. Publishing refuses a changed game under a version
-      # that is not above the deployed one; this tells it already here.
-      - name: The version moves as the title says, and only with the game
-        if: github.event_name == 'pull_request'
-        env:
-          PR_TITLE: ${{ github.event.pull_request.title }}
-        run: node scripts/check-version.mjs --base HEAD^1 --title "$PR_TITLE"
       # Reports a pull request that adds a dependency with a known high or critical vulnerability, from the same
       # dependency graph that feeds the Dependabot alerts. It warns only: the graph marks every package of
       # pnpm-lock.yaml as runtime, so blocking here would let an advisory in a development tool hold back a
