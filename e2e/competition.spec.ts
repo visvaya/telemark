@@ -187,6 +187,10 @@ test("a competition of one player and computer jumpers not watched runs to its r
   // The columns keep their widths from the start list to the end: nothing moves as the results come in.
   expect(await columnWidths(page)).toEqual(startWidths);
   await expect(page.locator(".contest-row").first()).toContainText("1.");
+  // The focus rests on the result, not on the button that replaces it: one Enter keeps the finished competition.
+  await expect(page.getByRole("heading", { name: "Konkurs", level: 1 })).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("table", { name: FINAL })).toBeVisible();
   await press(button(page, "Powtórz zawody"), traits);
   await expect(button(page, /^Dalej: skacze Gracz 1/)).toBeVisible();
   // The question takes the focus on its safe answer; answered no, the focus returns to the way out.
@@ -338,7 +342,10 @@ test("a world cup of two hills runs from the start list to its podium", async ({
   await expect(page.locator(".cup-player-band")).toHaveCount(0);
   // No sideways scroll on the end screen.
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
-  await expect(button(page, "Powtórz zawody")).toBeFocused();
+  // The focus rests on the result, not on the button that replaces it.
+  await expect(page.getByRole("heading", { name: "Puchar Świata", level: 1 })).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(podium).toBeVisible();
   await press(button(page, "Powtórz zawody"), traits);
   await expect(page.getByText("Konkurs 1 z 2")).toBeVisible();
 });

@@ -1,5 +1,7 @@
+import { useState } from "react";
 import { REPLAY_SETTING_RANGES, type ReplaySettings, type Settings } from "../storage/save-data";
 import { UI_TEXT } from "../text/ui-text";
+import { typedPositive } from "./typed-number";
 
 const T = UI_TEXT.settings.replays;
 const R = REPLAY_SETTING_RANGES;
@@ -15,7 +17,10 @@ interface Props {
 
 const clamp = (value: number, min: number, max: number): number => Math.min(max, Math.max(min, value));
 
-/** A clean-up rule: a box that switches it on, and the number it keeps to. */
+/**
+ * A clean-up rule: a box that switches it on, and the number it keeps to. The number is taken when the field is
+ * left or Enter is pressed, not on each key: a clean-up deletes replays, and "30" typed over to "365" passes "3".
+ */
 function CleanupRule(p: {
   label: string;
   value: number | null;
@@ -28,6 +33,13 @@ function CleanupRule(p: {
   onChange: (value: number | null) => void;
 }) {
   const on = p.value !== null;
+  // What is typed in the field until it is taken; null while the field shows the number that is kept.
+  const [draft, setDraft] = useState<string | null>(null);
+  const take = () => {
+    const typed = typedPositive(draft ?? "");
+    if (typed !== null) p.onChange(p.stored(clamp(typed, p.min, p.max)));
+    setDraft(null);
+  };
   return (
     <div className="settings-rule">
       <label className="settings-check">
@@ -41,10 +53,11 @@ function CleanupRule(p: {
         min={p.min}
         max={p.max}
         step={p.step}
-        value={p.shown(p.value ?? p.fallback)}
-        onChange={(e) => {
-          const typed = Number(e.currentTarget.value);
-          if (Number.isFinite(typed) && typed > 0) p.onChange(p.stored(clamp(typed, p.min, p.max)));
+        value={draft ?? p.shown(p.value ?? p.fallback)}
+        onChange={(e) => setDraft(e.currentTarget.value)}
+        onBlur={take}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") take();
         }}
       />
     </div>

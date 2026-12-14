@@ -163,15 +163,18 @@ interface EndProps {
  * entrant's wins, and the same cup again with the same settings and a new draw, or the menu.
  */
 export function CupEndScreen({ run, onAgain, onMenu, focusOnEntry }: EndProps) {
-  const primaryRef = useRef<HTMLButtonElement>(null);
-  useEntryFocus(primaryRef, focusOnEntry);
+  // The focus rests on the results: a button that starts the cup again would give them up on one press of Enter.
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  useEntryFocus(headingRef, focusOnEntry);
   const { cup } = run;
   const rows = cupStandings(cup);
   const rest = cupRest(rows);
   return (
     <main className="screen">
       <header className="contest-header">
-        <h1 className="screen-title">{T.cupTitle}</h1>
+        <h1 className="screen-title" tabIndex={-1} ref={headingRef}>
+          {T.cupTitle}
+        </h1>
         <p className="note">{T.cupEndSubtitle(cup.schedule.length)}</p>
       </header>
       <hr className="rule" />
@@ -239,7 +242,7 @@ export function CupEndScreen({ run, onAgain, onMenu, focusOnEntry }: EndProps) {
       )}
       <TieRule rows={rows} />
       <div className="menu">
-        <button type="button" className="pixel-button" onClick={onAgain} ref={primaryRef}>
+        <button type="button" className="pixel-button" onClick={onAgain}>
           {T.repeat}
         </button>
         <button type="button" className="pixel-button" onClick={onMenu}>

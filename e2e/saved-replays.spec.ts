@@ -10,6 +10,7 @@ import {
   openReplays,
   press,
   replayRows,
+  storedSave,
 } from "./support/app";
 import { expect, test } from "./support/fixtures";
 import { jumpAndGoOnEarly, playCleanJump } from "./support/jump";
@@ -159,4 +160,63 @@ test("replays go out to a file and come back from it, each once", async ({ page,
   await expect(removeSelected).toHaveText("Na pewno usunąć 3?");
   await press(removeSelected, traits);
   await expect(page.getByText("Nie ma jeszcze zapisanych powtórek.")).toBeVisible();
+});
+
+test("a clean-up rule takes the number typed in it only when the field is left", async ({ page, traits }) => {
+  const AGE = "Usuwaj powtórki starsze niż (dni)";
+  const stored = (days: number) =>
+    expect.poll(async () => JSON.stringify(await storedSave(page))).toContain(`"maxAgeDays":${days}`);
+  await openReplays(page, traits);
+  await page.getByRole("checkbox", { name: AGE }).check();
+  await stored(30);
+  const field = page.getByRole("spinbutton", { name: AGE });
+
+  // Cleared to type another number, the field stays empty, and what is typed on the way deletes nothing.
+  await field.fill("");
+  await expect(field).toHaveValue("");
+  await field.fill("3");
+  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+  await stored(30);
+  // Enter and leaving the field both keep the number.
+  await field.press("Enter");
+  await stored(3);
+  await field.fill("365");
+  await field.blur();
+  await stored(365);
+  // Left empty, the field goes back to the number that is kept.
+  await field.fill("");
+  await field.blur();
+  await expect(field).toHaveValue("365");
+  await stored(365);
+});
+
+test("removing the oldest replays asks again, and an empty or zero count removes nothing", async ({ page, traits }) => {
+  await openJumpFromStart(page, traits);
+  await playCleanJump(page, traits);
+  await openReplays(page, traits);
+  const recent = replayRows(page, "Ostatnie skoki");
+  await expect(recent).toHaveCount(1);
+  const count = page.getByRole("spinbutton", { name: /^Ile najstarszych usunąć/ });
+  const removeOldest = button(page, /^(Usuń najstarsze|Na pewno usunąć 1[?])$/);
+
+  // The first press only asks; a changed count asks again.
+  await press(removeOldest, traits);
+  await expect(removeOldest).toHaveText("Na pewno usunąć 1?");
+  await count.fill("2");
+  await expect(removeOldest).toHaveText("Usuń najstarsze");
+  await expect(recent).toHaveCount(1);
+  // Empty or zero is no count: nothing is asked, nothing goes.
+  for (const typed of ["", "0"]) {
+    await count.fill(typed);
+    await expect(removeOldest).toHaveAttribute("aria-disabled", "true");
+    await press(removeOldest, traits);
+    await expect(removeOldest).toHaveText("Usuń najstarsze");
+  }
+  await expect(recent).toHaveCount(1);
+
+  await count.fill("5");
+  await press(removeOldest, traits);
+  await press(removeOldest, traits);
+  await expect(recent).toHaveCount(0);
+  await expect(page.getByRole("status")).toHaveText(asSet("Usunięto powtórek: 1."));
 });
