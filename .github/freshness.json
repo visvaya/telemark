@@ -44,18 +44,9 @@
       }
     },
     {
-      "name": "modern bundle level (ECMAScript year of MODERN_BUILT_INS)",
-      "mechanism": "job",
-      "check": {
-        "bundleLevel": "modern"
-      }
-    },
-    {
-      "name": "compatibility bundle floor (BUNDLE_TARGETS.COMPAT)",
-      "mechanism": "job",
-      "check": {
-        "bundleLevel": "compat"
-      }
+      "name": "bundle levels (MODERN_BUILT_INS, BUNDLE_TARGETS)",
+      "mechanism": "manual",
+      "where": ".github/workflows/bundle-levels.yml runs scripts/check-bundle-levels.mjs every quarter; scripts/lib/bundle-levels.test.mjs fails the gate unless MODERN matches the browser data"
     },
     {
       "name": "Node floor and pnpm of deploy/package.json",

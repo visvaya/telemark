@@ -71,8 +71,8 @@ export const parseList = (raw) => {
       const check = item.check ?? {};
       const isPin = typeof check.file === 'string' && typeof check.pattern === 'string';
       const sources = ['github', 'npm', 'pypi', 'eol'].filter((key) => typeof check[key] === 'string');
-      if (check.nodeFloor !== true && check.bundleLevel === undefined && !(isPin && sources.length === 1))
-        errors.push(`${label}: a job check needs nodeFloor: true, bundleLevel, or file, pattern and one of github, npm, pypi or eol`);
+      if (check.nodeFloor !== true && !(isPin && sources.length === 1))
+        errors.push(`${label}: a job check needs nodeFloor: true, or file, pattern and one of github, npm, pypi or eol`);
       if (isPin && typeof item.howToBump !== 'string') errors.push(`${label}: howToBump is missing`);
     }
   });
@@ -240,13 +240,12 @@ const runtimeLine = (readText) => {
 };
 
 /** Checks every job item; I/O comes in as parameters so tests run without a network. */
-export const checkItems = async ({ list, readText, fetchJson, nowMs, bundleLevels }) => {
+export const checkItems = async ({ list, readText, fetchJson, nowMs }) => {
   const minAgeDays = list.minimumReleaseAgeDays;
   const jobs = list.items.filter((item) => item.mechanism === 'job');
   return Promise.all(
     jobs.map(async (item) => {
       const { check } = item;
-      if (check.bundleLevel !== undefined) return { name: item.name, ...bundleLevels[check.bundleLevel]() };
       if (check.nodeFloor === true) {
         const engines = JSON.parse(readText('package.json')).engines?.node;
         const index = await fetchJson('https://nodejs.org/dist/index.json');
@@ -306,19 +305,6 @@ export const fetchJsonWith =
     return response.json();
   };
 
-// The reminders about the two bundles (scripts/lib/bundle-levels.mjs); the browser data is loaded here, at the edge,
-// so the rest of this script runs in projects without it.
-const bundleLevelChecks = async () => {
-  const { default: bcd } = await import('@mdn/browser-compat-data', { with: { type: 'json' } });
-  const { default: browserslist } = await import('browserslist');
-  const { BUNDLE_TARGETS } = await import('./lib/bundle-choice.mjs');
-  const { compatFloorResult, modernLevelResult } = await import('./lib/bundle-levels.mjs');
-  return {
-    modern: () => modernLevelResult({ bcd, targets: BUNDLE_TARGETS.MODERN }),
-    compat: () => compatFloorResult({ targets: BUNDLE_TARGETS.COMPAT, baseline: browserslist('baseline widely available') }),
-  };
-};
-
 const main = async () => {
   const root = process.cwd();
   const readText = (file) => readFileSync(path.join(root, file), 'utf8');
@@ -339,7 +325,6 @@ const main = async () => {
       readText,
       fetchJson: fetchJsonWith(process.env.GITHUB_TOKEN),
       nowMs: Date.now(),
-      bundleLevels: await bundleLevelChecks(),
     });
     const report = formatReport(results);
     process.stdout.write(report.text);

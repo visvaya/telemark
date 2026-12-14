@@ -1,0 +1,33 @@
+name: Bundle levels
+
+# Checks once a quarter whether the two bundles can move up (scripts/check-bundle-levels.mjs): the modern bundle to
+# the next ECMAScript year, the compatibility bundle to Browserslist's "baseline widely available". A new level
+# arrives a few times a year at most, so a weekly check would only repeat itself. A failed run is the reminder; it
+# does not run on pull requests. The weekly Freshness workflow installs no packages, so this is a separate workflow.
+on:
+  schedule:
+    # The 1st of January, April, July and October, off the full hour.
+    - cron: "23 7 1 1,4,7,10 *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  bundle-levels:
+    name: bundle-levels
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          check-latest: true
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: The bundles are at the newest level their browsers allow
+        run: node scripts/check-bundle-levels.mjs

@@ -3,7 +3,7 @@
 // consistency test and the weekly freshness check use them; the data comes in as parameters.
 
 // Browserslist engine -> key in @mdn/browser-compat-data.
-export const BCD_ENGINE = {
+const BCD_ENGINE = {
   chrome: "chrome",
   edge: "edge",
   firefox: "firefox",
