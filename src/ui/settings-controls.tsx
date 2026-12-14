@@ -60,7 +60,7 @@ function FullscreenControl({ touch }: { touch: boolean }) {
   };
   return (
     <>
-      <button type="button" className="pixel-button" aria-pressed={shown === "on"} onClick={toggle}>
+      <button type="button" className="pixel-button" onClick={toggle}>
         {shown === "on" ? T.fullscreenOn : T.fullscreenOff}
       </button>
       {note && shown === "on" && (
@@ -103,7 +103,7 @@ export function SettingsControls({
   return (
     <>
       {steering && touch && (
-        <button type="button" className="pixel-button" aria-pressed={tiltOn} onClick={onToggleTilt}>
+        <button type="button" className="pixel-button" onClick={onToggleTilt}>
           {tiltOn ? T.leanTilt : T.leanFinger}
         </button>
       )}
@@ -149,30 +149,15 @@ export function SettingsControls({
         {T.weather}
         {T.weatherName[settings.weather]}
       </button>
-      <button
-        type="button"
-        className="pixel-button"
-        aria-pressed={settings.sound}
-        onClick={() => onSettings({ sound: !settings.sound })}
-      >
+      <button type="button" className="pixel-button" onClick={() => onSettings({ sound: !settings.sound })}>
         {settings.sound ? T.soundOn : T.soundOff}
       </button>
-      <button
-        type="button"
-        className="pixel-button"
-        aria-pressed={settings.hillHints}
-        onClick={() => onSettings({ hillHints: !settings.hillHints })}
-      >
+      <button type="button" className="pixel-button" onClick={() => onSettings({ hillHints: !settings.hillHints })}>
         {settings.hillHints ? T.hintsOn : T.hintsOff}
       </button>
       <FullscreenControl touch={touch} />
       {steering && touch && canVibrate() && (
-        <button
-          type="button"
-          className="pixel-button"
-          aria-pressed={settings.vibration}
-          onClick={() => onSettings({ vibration: !settings.vibration })}
-        >
+        <button type="button" className="pixel-button" onClick={() => onSettings({ vibration: !settings.vibration })}>
           {settings.vibration ? T.vibrationOn : T.vibrationOff}
         </button>
       )}

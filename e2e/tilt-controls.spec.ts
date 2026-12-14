@@ -41,6 +41,8 @@ test.describe("with a motion sensor", () => {
     const screen = viewport ?? { width: 0, height: 0 };
     await expect(button(page, TEXT.leftPad)).toHaveCount(0);
     await expect(button(page, LEFT_HALF)).toBeVisible();
+    // The name of the picture describes what the player has in hand.
+    await expect(jumpCanvas(page)).toHaveAccessibleName(/przechylanie telefonu/);
     const left = await boxOf(button(page, LEFT_HALF));
     const right = await boxOf(button(page, RIGHT_HALF));
     expect(left.x).toBeCloseTo(0, 0);
@@ -55,6 +57,7 @@ test.describe("with a motion sensor", () => {
     const picture = await boxOf(jumpCanvas(page));
     await switchSteering(page, TILT_ON);
     await expect(button(page, TEXT.leftPad)).toBeVisible();
+    await expect(jumpCanvas(page)).toHaveAccessibleName(/pola L i P/);
     const pictureWithZones = await boxOf(jumpCanvas(page));
     expect(picture.width).toBeGreaterThanOrEqual(pictureWithZones.width - LAYOUT_SLACK_PX);
     await expectFingerSaved(page);

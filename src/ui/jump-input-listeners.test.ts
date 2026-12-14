@@ -29,6 +29,14 @@ function key(type: "keydown" | "keyup", code: string, extra: Partial<KeyboardEve
   return event;
 }
 
+/** Space pressed with `target` as the element that has the focus. */
+const spaceOn = (target: object): Event => {
+  const event = Object.assign(new Event("keydown", { cancelable: true }), { code: "Space", repeat: false });
+  Object.defineProperty(event, "target", { value: target });
+  page.window.dispatchEvent(event);
+  return event;
+};
+
 function setUp(replaying: boolean, lastJump = false) {
   let captured = 0;
   const picture = Object.assign(new EventTarget(), {
@@ -114,6 +122,45 @@ describe("player input on the jump screen", () => {
     key("keydown", "KeyP");
     key("keydown", "KeyS");
     expect(t.calls).toMatchObject({ watchLast: 0, keepLast: 0 });
+    t.stop();
+  });
+
+  it("in a replay Space pauses and resumes it, once for a held key, and leaves the page from scrolling", () => {
+    const t = setUp(true);
+    expect(key("keydown", "Space").defaultPrevented).toBe(true);
+    expect(t.calls.replayPress).toBe(1);
+    key("keydown", "Space", { repeat: true });
+    key("keyup", "Space");
+    expect(t.calls.replayPress).toBe(1);
+    key("keydown", "Space");
+    expect(t.calls.replayPress).toBe(2);
+    t.stop();
+  });
+
+  it("outside a replay Space is not a key of the game", () => {
+    const t = setUp(false);
+    expect(key("keydown", "Space").defaultPrevented).toBe(false);
+    expect(t.calls.replayPress).toBe(0);
+    t.stop();
+  });
+
+  it("Space is left to the control that has the focus, and works anywhere else", () => {
+    // A stand-in for the browser's element: `closest` finds the control it was made as, or nothing.
+    class FakeElement {
+      readonly control: boolean;
+      constructor(control: boolean) {
+        this.control = control;
+      }
+      closest(): object | null {
+        return this.control ? this : null;
+      }
+    }
+    vi.stubGlobal("Element", FakeElement);
+    const t = setUp(true);
+    expect(spaceOn(new FakeElement(true)).defaultPrevented).toBe(false);
+    expect(t.calls.replayPress).toBe(0);
+    expect(spaceOn(new FakeElement(false)).defaultPrevented).toBe(true);
+    expect(t.calls.replayPress).toBe(1);
     t.stop();
   });
 

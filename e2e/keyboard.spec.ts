@@ -1,6 +1,7 @@
+import type { Locator, Page } from "@playwright/test";
 import { OWN_HILL_SPECS } from "../src/hills/own-hills";
 import { announcement, button, jumpCanvas, openJumpFromStart, openMenu, TEXT } from "./support/app";
-import { expect, test } from "./support/fixtures";
+import { expect, test, type DeviceTraits } from "./support/fixtures";
 import { expectVisibleFocus, tabThrough } from "./support/focus";
 import { playJump } from "./support/jump";
 import { UPDATE_CHECK } from "./support/pwa";
@@ -109,9 +110,11 @@ test("the jump screen is operated with the keyboard alone: Escape opens its menu
   ]);
 
   const sound = button(page, TEXT.sound);
-  await expect(sound).toHaveAttribute("aria-pressed", "true");
+  await expect(sound).toHaveText("Dźwięk: wł.");
+  // The name states the value, so the button does not also claim to be pressed.
+  await expect(sound).not.toHaveAttribute("aria-pressed");
   await page.keyboard.press("Space");
-  await expect(sound).toHaveAttribute("aria-pressed", "false");
+  await expect(sound).toHaveText("Dźwięk: wył.");
   await expect(sound).toBeFocused();
   await expectVisibleFocus(page);
 
@@ -173,4 +176,99 @@ test("after a jump P watches it again and S keeps it, as the original's (P)owtó
   await expect(page.getByRole("status").filter({ hasText: "Ostatni skok jest zachowany" })).toBeVisible();
   await page.keyboard.press("KeyP");
   await expect(announcement(page)).toHaveText(/^Powtórka skoku\./);
+});
+
+test("Escape in the instructions goes back to the menu, like the back button, and keeps the menu open", async ({
+  page,
+  traits,
+}) => {
+  await openJumpFromStart(page, traits);
+  await page.keyboard.press("Escape");
+  const resume = button(page, TEXT.resume);
+  await expect(resume).toBeFocused();
+  await button(page, TEXT.howTo).focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("heading", { name: TEXT.howTo })).toBeFocused();
+  await expect(resume).toBeHidden();
+
+  await page.keyboard.press("Escape");
+  await expect(resume).toBeVisible();
+  await expect(button(page, TEXT.howTo)).toBeFocused();
+  // One more Escape closes the menu.
+  await page.keyboard.press("Escape");
+  await expect(resume).toBeHidden();
+  await expect(button(page, TEXT.pause)).toBeFocused();
+});
+
+/** Plays a jump, watches it again and returns the slider of the replay once the replay runs. */
+async function watchLastJump(page: Page, traits: DeviceTraits): Promise<Locator> {
+  await openJumpFromStart(page, traits);
+  await playJump(page, traits);
+  await page.keyboard.press("KeyP");
+  await expect(announcement(page)).toHaveText(/^Powtórka skoku\./);
+  return page.getByRole("slider", { name: "Moment powtórki" });
+}
+
+const frameOf = (slider: Locator): Promise<number> =>
+  slider.evaluate((el) => (el instanceof HTMLInputElement ? Number(el.value) : Number.NaN));
+
+test("Space pauses and resumes a replay, and the name of the picture says so", async ({ page, traits }) => {
+  const slider = await watchLastJump(page, traits);
+  await expect(jumpCanvas(page)).toHaveAccessibleName(/lub R: jeszcze raz.*Spacja/);
+  await expect.poll(() => frameOf(slider)).toBeGreaterThan(5);
+
+  await page.keyboard.press("Space");
+  // Paused: the replay stops moving (it may run a frame or two before the press is taken).
+  await expect
+    .poll(async () => {
+      const before = await frameOf(slider);
+      // oxlint-disable-next-line playwright/no-wait-for-timeout -- the point is that the replay stands still in this time
+      await page.waitForTimeout(300);
+      return before === (await frameOf(slider));
+    })
+    .toBe(true);
+  const held = await frameOf(slider);
+
+  await page.keyboard.press("Space");
+  await expect.poll(() => frameOf(slider)).toBeGreaterThan(held);
+});
+
+test("the arrow keys move the slider of a replay by a second", async ({ page, traits }) => {
+  const slider = await watchLastJump(page, traits);
+  await page.keyboard.press("Space");
+  await slider.focus();
+  const before = await frameOf(slider);
+  const length = Number(await slider.getAttribute("max"));
+  expect(length).toBeGreaterThan(before + 70);
+  await page.keyboard.press("ArrowRight");
+  await expect.poll(() => frameOf(slider)).toBe(before + 70);
+  await page.keyboard.press("ArrowLeft");
+  await expect.poll(() => frameOf(slider)).toBe(before);
+});
+
+test("with the menu open over a replay nothing behind it can be reached with the keyboard", async ({
+  page,
+  traits,
+}) => {
+  const slider = await watchLastJump(page, traits);
+  await page.keyboard.press("Escape");
+  await expect(button(page, TEXT.replayResume)).toBeFocused();
+  expect(await slider.evaluate((el) => el.closest("[inert]") !== null)).toBe(true);
+  await slider.focus();
+  await expect(slider).not.toBeFocused();
+
+  // Round the menu in both directions, past its ends: the focus never lands on the slider or the picture.
+  const reached = new Set<string>();
+  for (const step of ["Tab", "Shift+Tab"]) {
+    for (let i = 0; i < 25; i++) {
+      await page.keyboard.press(step);
+      reached.add(await page.evaluate(() => document.activeElement?.getAttribute("aria-label") ?? ""));
+    }
+  }
+  expect(reached).not.toContain("Moment powtórki");
+  expect([...reached].some((name) => name.startsWith("Skok na skoczni"))).toBe(false);
+  // The arrow keys seek nothing behind the menu.
+  const frame = await frameOf(slider);
+  await page.keyboard.press("ArrowRight");
+  expect(await frameOf(slider)).toBe(frame);
 });

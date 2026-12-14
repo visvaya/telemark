@@ -51,7 +51,7 @@ interface InputHandlers {
   restart: () => void;
   /** Whether a replay plays: a press of the picture then belongs to it, and the mouse is not captured. */
   replaying: () => boolean;
-  /** A click or a touch of the picture during a replay. */
+  /** A click or a touch of the picture during a replay, or the Space key. */
   replayPress: () => void;
   /** The Escape key: frees the mouse and opens the menu, or closes it. */
   escape: () => void;
@@ -93,6 +93,13 @@ function applyKey(input: PlayerInput, code: string, down: boolean, handlers: Inp
 }
 
 const onContextMenu = (e: Event) => e.preventDefault();
+
+/** The controls that act on Space themselves; a range input does not, so Space pauses a replay from the slider too. */
+const SPACE_CONTROLS = "button, a, select, input:not([type=range])";
+
+/** Whether a key is meant for the control that has the focus. */
+const meantForControl = (target: EventTarget | null): boolean =>
+  typeof Element !== "undefined" && target instanceof Element && target.closest(SPACE_CONTROLS) !== null;
 
 /** Feeds the mouse and the keyboard into `input` while the jump screen is up; returns what stops it. */
 export function listenToPlayerInput(canvas: PictureTarget, input: PlayerInput, handlers: InputHandlers): () => void {
@@ -140,6 +147,12 @@ export function listenToPlayerInput(canvas: PictureTarget, input: PlayerInput, h
         if (handlers.hasLastJump()) e.preventDefault();
         return;
       }
+    }
+    // Space pauses and resumes a replay, as a press of the picture does; the key of media players.
+    if (e.code === "Space" && handlers.replaying() && !meantForControl(e.target)) {
+      if (down && !e.repeat) handlers.replayPress();
+      e.preventDefault();
+      return;
     }
     // A replay takes no hands: only R (the replay from its start) and a key let go still count.
     if (handlers.replaying() && down && e.code !== "KeyR") return;

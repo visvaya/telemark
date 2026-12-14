@@ -346,6 +346,11 @@ export function JumpScreen(props: Props) {
   // A computer jumper's competition jump is shown as a jump, without the slider of a replay.
   const bar = replay !== null && settings.replays.slider && cpu === null;
   const tiltAsk = useAskAboutTilt(steering, replay === null, menu);
+  const pictureLabel = JUMP_TEXT.canvas(
+    UI_TEXT.hillLabel(hill.name, hill.kPointM),
+    controls,
+    props.contest !== undefined,
+  );
   return (
     <div className={gameClass({ touch, controls, menuOpen: menu.menuOpen, replaying: replay !== null, bar })}>
       <button
@@ -359,18 +364,13 @@ export function JumpScreen(props: Props) {
       >
         <PauseSign touch={touch} />
       </button>
-      <div className="game-stage" ref={stageRef}>
-        <canvas
-          ref={canvasRef}
-          tabIndex={-1}
-          role="img"
-          aria-label={JUMP_TEXT.canvas(UI_TEXT.hillLabel(hill.name, hill.kPointM), props.contest !== undefined)}
-        />
+      <div className="game-stage" ref={stageRef} inert={menu.menuOpen}>
+        <canvas ref={canvasRef} tabIndex={-1} role="img" aria-label={pictureLabel} />
         {!menu.menuOpen && <KeepNote text={keepLast.keepNote} />}
         {cpu && contestNext && !menu.menuOpen && <SkipButton onSkip={contestNext} touch={touch} />}
         {props.diagnostics && <pre className="jump-diagnostics" aria-hidden="true" ref={diagnosticsRef} />}
       </div>
-      {bar && <ReplayBar position={loop.replayPosition} onSeek={loop.seekReplay} />}
+      {bar && <ReplayBar position={loop.replayPosition} onSeek={loop.seekReplay} inert={menu.menuOpen} />}
       <div className="game-toolbar">
         <JumpMenu
           panel={menu.panel}

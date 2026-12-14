@@ -6,13 +6,22 @@ export type MenuPanel = "menu" | "help" | "hills";
 /** The attribute that marks the button opening a panel (`jump-menu.tsx`), with the panel as its value. */
 const PANEL_OPENER_ATTRIBUTE = "data-opens-panel";
 
+interface MenuState {
+  open: boolean;
+  panel: MenuPanel;
+}
+
+/** What Escape does: from a panel it goes back one level, like the panel's "back" button; otherwise it opens or closes the menu. */
+export function afterEscape(state: MenuState): MenuState {
+  return state.open && state.panel !== "menu" ? { open: true, panel: "menu" } : { open: !state.open, panel: "menu" };
+}
+
 /**
  * The menu of the jump screen. In phone landscape its buttons sit behind a pause button; the jump stops while
  * they are open, and the focus goes into them and back to the pause button after.
  */
 export function usePauseMenu() {
-  const [menuOpen, setMenuOpen] = useState(false);
-  const [panel, setPanel] = useState<MenuPanel>("menu");
+  const [{ open: menuOpen, panel }, setState] = useState<MenuState>({ open: false, panel: "menu" });
   /** For the jump loop, which outlives a render. */
   const pausedRef = useRef(false);
   const panelHeadingRef = useRef<HTMLHeadingElement>(null);
@@ -42,18 +51,10 @@ export function usePauseMenu() {
     menuWasOpenRef.current = menuOpen;
   }, [menuOpen]);
 
-  const openMenu = useCallback(() => {
-    setPanel("menu");
-    setMenuOpen(true);
-  }, []);
-  const toggleMenu = useCallback(() => {
-    setPanel("menu");
-    setMenuOpen((open) => !open);
-  }, []);
-  const closeMenu = () => {
-    setPanel("menu");
-    setMenuOpen(false);
-  };
+  const setPanel = useCallback((next: MenuPanel) => setState((state) => ({ ...state, panel: next })), []);
+  const openMenu = useCallback(() => setState({ open: true, panel: "menu" }), []);
+  const toggleMenu = useCallback(() => setState(afterEscape), []);
+  const closeMenu = () => setState({ open: false, panel: "menu" });
 
   return {
     menuOpen,

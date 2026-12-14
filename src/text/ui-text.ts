@@ -517,7 +517,7 @@ export const UI_TEXT = {
         "Ruch myszy do siebie i od siebie pochyla skoczka; to samo robią strzałki w górę i w dół.",
         "Tuż nad ziemią naciśnij lewy albo prawy przycisk; najlepiej około 0,4 sekundy przed lądowaniem. Drugi przycisk naciśnięty zaraz po pierwszym daje wąski telemark; im dłuższa przerwa, tym szerszy.",
         "Naciśnij oba przyciski naraz. Tak ląduje się pewniej przy bardzo długim skoku, ale noty za styl są niższe.",
-        "Gdy pojawią się noty, kliknij lewym przyciskiem albo naciśnij R. Gdy skoczek zatrzyma się na wybiegu, klawisz P pokazuje powtórkę skoku, a S go zachowuje.",
+        "Gdy pojawią się noty, kliknij lewym przyciskiem albo naciśnij R. Gdy skoczek zatrzyma się na wybiegu, klawisz P pokazuje powtórkę skoku, a S go zachowuje. W powtórce Spacja albo kliknięcie obrazu ją wstrzymuje i wznawia.",
         "Esc otwiera menu z ustawieniami i tą instrukcją; gra wtedy stoi. Pełny ekran włączysz w menu albo klawiszem F11 w przeglądarce.",
       ],
       touch: [
@@ -631,9 +631,19 @@ export const UI_TEXT = {
     pauseKey: "ESC: MENU",
     /** The name of the pause button where it shows `pauseKey`: it starts with what the button says. */
     pauseKeyName: "ESC: MENU, pauza i ustawienia",
-    /** `contest`: in a competition the press after the jump goes on to the next jumper. */
-    canvas: (hillLabel: string, contest = false) =>
-      `Skok na skoczni ${hillLabel}. Lewy przycisk myszy lub Z: start, oba przyciski lub Z i X: wybicie, mysz lub strzałki: pochylenie, przycisk tuż nad ziemią: telemark, drugi przycisk zaraz po pierwszym daje wąski telemark, a później szerszy, oba naraz: lądowanie na dwie nogi, po skoku lewy przycisk: ${contest ? "dalej" : "jeszcze raz"}, P: powtórka, S: zachowanie skoku, Esc: menu z ustawieniami i instrukcją.`,
+    /**
+     * The name of the picture, with what the player has in hand: the mouse and keys, the zones or the tilt.
+     * `contest`: in a competition the press after the jump goes on to the next jumper.
+     */
+    canvas: (hillLabel: string, controls: "mouse" | "touch" | "tilt", contest = false) => {
+      const next = contest ? "dalej" : "jeszcze raz";
+      const how = {
+        mouse: `Lewy przycisk myszy lub Z: start, oba przyciski lub Z i X: wybicie, mysz lub strzałki: pochylenie, przycisk tuż nad ziemią: telemark, drugi przycisk zaraz po pierwszym daje wąski telemark, a później szerszy, oba naraz: lądowanie na dwie nogi, po skoku lewy przycisk${contest ? "" : " lub R"}: ${next}, P: powtórka, S: zachowanie skoku, w powtórce Spacja lub kliknięcie: pauza, Esc: menu z ustawieniami i instrukcją.`,
+        touch: `Pole L: start i pochylenie przesuwaniem palca, pola L i P naraz: wybicie, pole P tuż nad ziemią: telemark, drugie dotknięcie P zaraz po pierwszym daje wąski telemark, pola L i P naraz: lądowanie na dwie nogi, po skoku pole L: ${next}, w powtórce dotknięcie obrazu: pauza, przycisk pauzy: menu z ustawieniami i instrukcją.`,
+        tilt: `Dotknięcie ekranu: start, dwa kciuki naraz: wybicie, przechylanie telefonu: pochylenie, jeden kciuk tuż nad ziemią: telemark, drugi kciuk zaraz po pierwszym daje wąski telemark, dwa kciuki naraz: lądowanie na dwie nogi, po skoku dotknięcie ekranu: ${next}, w powtórce dotknięcie obrazu: pauza, przycisk pauzy: menu z ustawieniami i instrukcją.`,
+      };
+      return `Skok na skoczni ${hillLabel}. ${how[controls]}`;
+    },
     resume: "Wróć do gry",
     resumeKey: " (Esc)",
     again: "Skocz jeszcze raz",
