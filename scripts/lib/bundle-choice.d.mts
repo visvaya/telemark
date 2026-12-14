@@ -4,6 +4,8 @@ export declare const BUNDLE_TARGETS: { readonly MODERN: string[]; readonly COMPA
 
 export declare const MODERN_BUILT_INS: readonly string[];
 
+export declare const COMPAT_FLOOR_BUILT_INS: readonly string[];
+
 export declare const BUNDLE_META: {
   readonly MODERN_ENTRY: string;
   readonly COMPAT_POLYFILLS: string;

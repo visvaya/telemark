@@ -37,12 +37,15 @@ export const minimumVersions = (queries) =>
     }),
   );
 
-/** "Iterator.prototype.map" is "Iterator.map" in the data. */
-export const bcdNode = (bcd, builtIn) =>
-  builtIn
-    .split(".")
-    .filter((part) => part !== "prototype")
-    .reduce((node, part) => node?.[part], bcd.javascript.builtins);
+/**
+ * "Iterator.prototype.map" is "Iterator.map" in the data. A language built-in is under javascript.builtins, an
+ * interface of the platform (MathMLElement) under api.
+ */
+export const bcdNode = (bcd, builtIn) => {
+  const parts = builtIn.split(".").filter((part) => part !== "prototype");
+  const find = (root) => parts.reduce((node, part) => node?.[part], root);
+  return find(bcd.javascript.builtins) ?? find(bcd.api);
+};
 
 /**
  * The first released version of an engine that has the built-in without a flag, prefix, partial support or later
