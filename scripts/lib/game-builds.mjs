@@ -40,7 +40,9 @@ function pnpm(cwd, args) {
 
 /**
  * Dependencies for a worktree: the checkout's own when the commit has the same lockfile (a link, seconds), else an
- * install from the commit's lockfile (a pull request that changes dependencies; minutes on a slow machine).
+ * install from the commit's lockfile (a pull request that changes dependencies; minutes on a slow machine). pnpm
+ * never runs in a linked worktree: it would relink the checkout's packages to the worktree's path, and they would
+ * dangle once the worktree is gone (seen 2026-12-14 with `pnpm exec`).
  */
 function provideDependencies(root, dir) {
   if (readFileSync(join(root, LOCKFILE), "utf8") === readFileSync(join(dir, LOCKFILE), "utf8")) {
@@ -77,7 +79,8 @@ function contentIdOfCommit(root, commit, name) {
       readFileSync(packageFile, "utf8").replace(VERSION_FIELD, `"version": "${PLACEHOLDER_VERSION}"`),
     );
     provideDependencies(root, dir);
-    pnpm(dir, ["exec", "vite", "build", "--logLevel", "warn"]);
+    const vite = join(dir, "node_modules", "vite", "bin", "vite.js");
+    execFileSync(process.execPath, [vite, "build", "--logLevel", "warn"], { cwd: dir, stdio: "inherit" });
     execFileSync(process.execPath, ["scripts/write-release.mjs", "--source-sha", PLACEHOLDER_SHA], {
       cwd: dir,
       stdio: "inherit",
