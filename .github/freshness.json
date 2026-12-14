@@ -44,6 +44,11 @@
       }
     },
     {
+      "name": "bundle levels (MODERN_BUILT_INS, BUNDLE_TARGETS)",
+      "mechanism": "manual",
+      "where": ".github/workflows/bundle-levels.yml runs scripts/check-bundle-levels.mjs every quarter; scripts/lib/bundle-levels.test.mjs fails the gate unless MODERN matches the browser data"
+    },
+    {
       "name": "Node floor and pnpm of deploy/package.json",
       "mechanism": "manual",
       "where": "scripts/lib/manifest-pins.test.mjs fails the gate unless both equal the root package.json"
