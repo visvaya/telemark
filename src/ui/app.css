@@ -602,7 +602,8 @@ h2 {
   cursor: pointer;
 }
 
-.swatch:has(input:checked) {
+/* A class, not :has(input:checked), which Firefox before 121 does not know. */
+.swatch-chosen {
   border-color: var(--swatch-chosen);
 }
 
@@ -1696,23 +1697,26 @@ h2 {
   color: var(--muted);
 }
 
-/* With room for both, the levels line up in one column after the longest name. */
-@media (min-width: 600px) {
-  .contest-rivals {
-    display: grid;
-    grid-template-columns: max-content max-content;
-    gap: 6px 24px;
-  }
+/* With room for both, the levels line up in one column after the longest name. That takes subgrid (Chrome 117):
+   an older browser keeps the layout of a narrow screen, each level under its name. */
+@supports (grid-template-columns: subgrid) {
+  @media (min-width: 600px) {
+    .contest-rivals {
+      display: grid;
+      grid-template-columns: max-content max-content;
+      gap: 6px 24px;
+    }
 
-  .contest-rival {
-    display: grid;
-    grid-column: 1 / -1;
-    grid-template-columns: subgrid;
-    align-items: center;
-  }
+    .contest-rival {
+      display: grid;
+      grid-column: 1 / -1;
+      grid-template-columns: subgrid;
+      align-items: center;
+    }
 
-  .contest-rival .pixel-select {
-    margin-left: 0;
+    .contest-rival .pixel-select {
+      margin-left: 0;
+    }
   }
 }
 

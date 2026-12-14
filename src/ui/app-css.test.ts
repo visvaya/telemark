@@ -15,6 +15,37 @@ function outsideRoot(css: string): string {
   return css.slice(0, start) + css.slice(end);
 }
 
+/**
+ * CSS that the oldest supported browsers (scripts/lib/bundle-choice.mjs, COMPAT) lack and that the build does not
+ * lower to an older form (it lowers nesting and colour functions, not these), with the first versions that have it.
+ */
+const ABOVE_THE_FLOOR = [
+  { pattern: ":has(", firstIn: "Firefox 121" },
+  { pattern: "subgrid", firstIn: "Chrome 117" },
+  { pattern: "@container", firstIn: "Chrome 105, Firefox 110, Safari 16" },
+  { pattern: "@starting-style", firstIn: "Chrome 117, Firefox 129, Safari 17.5" },
+  { pattern: "@scope", firstIn: "Chrome 118, Firefox 146, Safari 17.4" },
+  { pattern: "@property", firstIn: "Firefox 128" },
+  { pattern: "anchor-name", firstIn: "Chrome 125" },
+  { pattern: "field-sizing", firstIn: "Chrome 123" },
+] as const;
+
+/** The stylesheet without its `@supports` blocks, where a rule for newer browsers sits behind its own test. */
+function outsideSupports(css: string): string {
+  let rest = css;
+  for (let start = rest.indexOf("@supports"); start !== -1; start = rest.indexOf("@supports")) {
+    const open = rest.indexOf("{", start);
+    let depth = 0;
+    let end = open;
+    for (; end < rest.length; end++) {
+      if (rest[end] === "{") depth++;
+      if (rest[end] === "}" && --depth === 0) break;
+    }
+    rest = rest.slice(0, start) + rest.slice(end + 1);
+  }
+  return rest;
+}
+
 describe("app.css", () => {
   it("names every colour as a token in :root", () => {
     const lines = outsideRoot(STYLESHEET)
@@ -22,5 +53,15 @@ describe("app.css", () => {
       .filter((line) => COLOUR_LITERAL.test(line))
       .map((line) => line.trim());
     expect(lines).toEqual([]);
+  });
+
+  // In an older browser such a rule is dropped without a word: a chosen colour without its frame, a list without
+  // its columns. It goes behind `@supports` with a layout the older browsers keep, or is written another way.
+  it("uses nothing the oldest supported browsers lack outside an @supports block", () => {
+    const css = outsideSupports(STYLESHEET.replace(/\/\*[\s\S]*?\*\//g, ""));
+    const found = ABOVE_THE_FLOOR.filter(({ pattern }) => css.includes(pattern)).map(
+      ({ pattern, firstIn }) => `${pattern} (${firstIn})`,
+    );
+    expect(found).toEqual([]);
   });
 });
