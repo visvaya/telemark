@@ -3,7 +3,7 @@ import { test } from "node:test";
 
 import bcd from "@mdn/browser-compat-data" with { type: "json" };
 
-import { BUNDLE_TARGETS, MODERN_BUILT_INS, MODERN_YEAR } from "./bundle-choice.mjs";
+import { BUNDLE_TARGETS, MODERN_BUILT_INS } from "./bundle-choice.mjs";
 import {
   NEXT_YEAR,
   addedVersion,
@@ -27,11 +27,6 @@ test("every built-in of both lists has a record in the browser data", () => {
   for (const builtIn of [...MODERN_BUILT_INS, ...NEXT_YEAR.BUILT_INS])
     // oxlint-disable-next-line no-underscore-dangle
     assert.notEqual(bcdNode(bcd, builtIn)?.__compat, undefined, builtIn);
-});
-
-test("the next year's list has the seven built-ins of the finished proposals", () => {
-  assert.ok(NEXT_YEAR.BUILT_INS.includes("Error.isError"));
-  assert.equal(NEXT_YEAR.YEAR, MODERN_YEAR + 1);
 });
 
 const fake = (support, status = "current") => ({

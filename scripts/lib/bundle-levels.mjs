@@ -93,7 +93,7 @@ export const modernLevelResult = ({ bcd, targets, builtIns = NEXT_YEAR.BUILT_INS
         status: "outdated",
         text:
           `ES${year} built-ins are in every engine (${describe(level)}); the modern bundle can move up: ` +
-          "replace MODERN_BUILT_INS and BUNDLE_TARGETS.MODERN in scripts/lib/bundle-choice.mjs, index.html and the service worker's list",
+          "replace MODERN_YEAR, MODERN_BUILT_INS and BUNDLE_TARGETS.MODERN in scripts/lib/bundle-choice.mjs, index.html and the service worker's list, then NEXT_YEAR.BUILT_INS in scripts/lib/bundle-levels.mjs",
       }
     : { status: "ok", text: `ES${year} built-ins are not yet in ${missing.join(", ")}` };
 };
