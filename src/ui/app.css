@@ -702,11 +702,18 @@ h2 {
 }
 
 .subtitle-version::before {
-  content: "·" / "";
+  content: "·";
   position: absolute;
   right: 100%;
   width: 2ch;
   text-align: center;
+}
+
+/* The dot is only decoration: where the browser can say so (Firefox 128, Safari 17.4), a screen reader skips it. */
+@supports (content: "·" / "") {
+  .subtitle-version::before {
+    content: "·" / "";
+  }
 }
 
 /*

@@ -17,17 +17,18 @@ function outsideRoot(css: string): string {
 
 /**
  * CSS that the oldest supported browsers (scripts/lib/bundle-choice.mjs, COMPAT) lack and that the build does not
- * lower to an older form (it lowers nesting and colour functions, not these), with the first versions that have it.
+ * lower to an older form (it lowers nesting and colour functions, not these), with the first version of each engine
+ * of that floor that has it (@mdn/browser-compat-data).
  */
 const ABOVE_THE_FLOOR = [
-  { pattern: ":has(", firstIn: "Firefox 121" },
-  { pattern: "subgrid", firstIn: "Chrome 117" },
-  { pattern: "@container", firstIn: "Chrome 105, Firefox 110, Safari 16" },
-  { pattern: "@starting-style", firstIn: "Chrome 117, Firefox 129, Safari 17.5" },
-  { pattern: "@scope", firstIn: "Chrome 118, Firefox 146, Safari 17.4" },
-  { pattern: "@property", firstIn: "Firefox 128" },
-  { pattern: "anchor-name", firstIn: "Chrome 125" },
-  { pattern: "field-sizing", firstIn: "Chrome 123" },
+  { pattern: ":has(", feature: ":has()", firstIn: "Firefox 121" },
+  { pattern: "subgrid", feature: "subgrid", firstIn: "Chrome 117" },
+  { pattern: '" / "', feature: "alternative text of content", firstIn: "Firefox 128, Safari 17.4" },
+  { pattern: "@starting-style", feature: "@starting-style", firstIn: "Chrome 117, Firefox 129, Safari 17.5" },
+  { pattern: "@scope", feature: "@scope", firstIn: "Chrome 118, Firefox 146, Safari 26.4" },
+  { pattern: "@property", feature: "@property", firstIn: "Firefox 128" },
+  { pattern: "anchor-name", feature: "anchor positioning", firstIn: "Chrome 125, Firefox 147, Safari 26" },
+  { pattern: "field-sizing", feature: "field-sizing", firstIn: "Chrome 123, Firefox 152, Safari 26.2" },
 ] as const;
 
 /** The stylesheet without its `@supports` blocks, where a rule for newer browsers sits behind its own test. */
@@ -60,7 +61,7 @@ describe("app.css", () => {
   it("uses nothing the oldest supported browsers lack outside an @supports block", () => {
     const css = outsideSupports(STYLESHEET.replace(/\/\*[\s\S]*?\*\//g, ""));
     const found = ABOVE_THE_FLOOR.filter(({ pattern }) => css.includes(pattern)).map(
-      ({ pattern, firstIn }) => `${pattern} (${firstIn})`,
+      ({ feature, firstIn }) => `${feature} (${firstIn})`,
     );
     expect(found).toEqual([]);
   });
