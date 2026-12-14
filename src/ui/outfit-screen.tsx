@@ -91,7 +91,11 @@ export function OutfitScreen({ outfit, onChange, onBack, focusOnEntry }: Props) 
                   <div key={half[0]?.i} className="swatch-half">
                     {half.map(({ rgb, i }) => {
                       return (
-                        <label key={css(rgb)} className="swatch" style={{ background: css(rgb) }}>
+                        <label
+                          key={css(rgb)}
+                          className={outfit[part] === i ? "swatch swatch-chosen" : "swatch"}
+                          style={{ background: css(rgb) }}
+                        >
                           <input
                             type="radio"
                             className="sr-only"
