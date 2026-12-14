@@ -54,7 +54,6 @@ export function SettingsScreen({ settings, onSettings, onBack, focusOnEntry }: P
         <button
           type="button"
           className="pixel-button"
-          aria-pressed={settings.countVisits}
           aria-describedby="count-visits-note"
           onClick={() => onSettings({ countVisits: !settings.countVisits })}
         >

@@ -29,7 +29,8 @@ interface JumpLoopOptions extends RunContext {
   tiltRef: RefObject<TiltReading>;
   pausedRef: RefObject<boolean>;
   pauseButtonRef: RefObject<HTMLElement | null>;
-  toggleMenu: () => void;
+  /** What the Escape key does to the menu: opens it, closes it, or goes back a level in a panel. */
+  escapeMenu: () => void;
   /** Keeps the last jump, as the menu's button does (the S key). */
   keepLast: () => void;
   /** A replay to play as the screen opens (one of the original's); training follows it. */
@@ -106,7 +107,7 @@ function inputHandlers(o: () => JumpLoopOptions, runs: RunSwitch, lock: PointerL
     replayPress: runs.press,
     escape: () => {
       lock.release();
-      o().toggleMenu();
+      o().escapeMenu();
     },
     hasLastJump: () => runs.controls.lastJump() !== null,
     watchLast: runs.controls.watchReplay,

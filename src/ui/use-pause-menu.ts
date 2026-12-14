@@ -53,7 +53,7 @@ export function usePauseMenu() {
 
   const setPanel = useCallback((next: MenuPanel) => setState((state) => ({ ...state, panel: next })), []);
   const openMenu = useCallback(() => setState({ open: true, panel: "menu" }), []);
-  const toggleMenu = useCallback(() => setState(afterEscape), []);
+  const escapeMenu = useCallback(() => setState(afterEscape), []);
   const closeMenu = () => setState({ open: false, panel: "menu" });
 
   return {
@@ -61,7 +61,7 @@ export function usePauseMenu() {
     panel,
     setPanel,
     openMenu,
-    toggleMenu,
+    escapeMenu,
     closeMenu,
     pausedRef,
     panelHeadingRef,

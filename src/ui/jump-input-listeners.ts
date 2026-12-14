@@ -53,7 +53,7 @@ interface InputHandlers {
   replaying: () => boolean;
   /** A click or a touch of the picture during a replay, or the Space key. */
   replayPress: () => void;
-  /** The Escape key: frees the mouse and opens the menu, or closes it. */
+  /** The Escape key: frees the mouse and opens the menu, closes it, or goes back from a panel of it. */
   escape: () => void;
   /** Whether a jump has ended that can be watched again and kept (what the menu offers then). */
   hasLastJump: () => boolean;
@@ -130,7 +130,7 @@ export function listenToPlayerInput(canvas: PictureTarget, input: PlayerInput, h
     input.setLeanKeys(0);
   };
   const onKey = (e: KeyboardEvent, down: boolean) => {
-    // While the menu is open the keys belong to its buttons; Escape still closes it, and a key let go still
+    // While the menu is open the keys belong to its buttons; Escape still closes it (or goes back from a panel), and a key let go still
     // counts, so nothing stays held.
     if (handlers.paused() && down && e.code !== "Escape") return;
     if (e.code === "Escape") {

@@ -1,4 +1,5 @@
 import type { CountryCode } from "../render/flags";
+import type { ControlScheme } from "../render/jump-view-model";
 import { pluralForm } from "./plural";
 
 /**
@@ -628,6 +629,8 @@ export const UI_TEXT = {
 
   jumpScreen: {
     pause: "Pauza i ustawienia",
+    /** The name of the open menu as a dialog. */
+    menuName: "Menu skoku",
     pauseKey: "ESC: MENU",
     /** The name of the pause button where it shows `pauseKey`: it starts with what the button says. */
     pauseKeyName: "ESC: MENU, pauza i ustawienia",
@@ -635,7 +638,7 @@ export const UI_TEXT = {
      * The name of the picture, with what the player has in hand: the mouse and keys, the zones or the tilt.
      * `contest`: in a competition the press after the jump goes on to the next jumper.
      */
-    canvas: (hillLabel: string, controls: "mouse" | "touch" | "tilt", contest = false) => {
+    canvas: (hillLabel: string, controls: ControlScheme, contest = false) => {
       const next = contest ? "dalej" : "jeszcze raz";
       const how = {
         mouse: `Lewy przycisk myszy lub Z: start, oba przyciski lub Z i X: wybicie, mysz lub strzałki: pochylenie, przycisk tuż nad ziemią: telemark, drugi przycisk zaraz po pierwszym daje wąski telemark, a później szerszy, oba naraz: lądowanie na dwie nogi, po skoku lewy przycisk${contest ? "" : " lub R"}: ${next}, P: powtórka, S: zachowanie skoku, w powtórce Spacja lub kliknięcie: pauza, Esc: menu z ustawieniami i instrukcją.`,
