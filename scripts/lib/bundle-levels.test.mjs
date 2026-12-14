@@ -31,7 +31,11 @@ test("every built-in of both lists has a record in the browser data", () => {
 
 const fake = (support, status = "current") => ({
   javascript: { builtins: { Math: { sumPrecise: { __compat: { support: { chrome: support } } } } } },
-  browsers: { chrome: { releases: { 117: { status }, 140: { status }, 141: { status: "beta" } } } },
+  browsers: {
+    chrome: {
+      releases: { 117: { status }, 138: { status }, 139: { status }, 140: { status }, 141: { status: "beta" } },
+    },
+  },
 });
 
 test("a flagged, partial, removed or unreleased version does not count", () => {
