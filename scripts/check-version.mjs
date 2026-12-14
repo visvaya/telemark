@@ -1,11 +1,13 @@
 // Checks the version of a pull request: one that changes the game moves `version` in package.json by the step
-// its title names, any other leaves it as it was. The rules live in scripts/lib/version-rules.mjs.
+// its title names, any other leaves it as it was. Whether it changes the game is decided by building the base and
+// HEAD (scripts/lib/game-builds.mjs, a minute or two); the rules live in scripts/lib/version-rules.mjs.
 //
 // Usage: node scripts/check-version.mjs --base <commit> --title "<pull request title>"
 //   (compares the checked-out commit with <commit>, the head of the default branch it merges into)
 import { execFileSync } from "node:child_process";
 import { parseArgs } from "node:util";
 
+import { gameChanges } from "./lib/game-builds.mjs";
 import { findVersionProblems } from "./lib/version-rules.mjs";
 
 const git = (...args) => execFileSync("git", args, { encoding: "utf8" });
@@ -16,12 +18,9 @@ function main() {
     console.error('check-version: give --base <commit> and --title "<pull request title>"');
     return 1;
   }
-  const changedPaths = git("diff", "--name-only", values.base, "HEAD")
-    .split("\n")
-    .filter((path) => path !== "");
   const problems = findVersionProblems({
     title: values.title,
-    changedPaths,
+    changesGame: gameChanges(git("rev-parse", "--show-toplevel").trim(), values.base, "HEAD"),
     basePackage: JSON.parse(git("show", `${values.base}:package.json`)),
     headPackage: JSON.parse(git("show", "HEAD:package.json")),
   });

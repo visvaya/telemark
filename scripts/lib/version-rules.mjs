@@ -2,26 +2,19 @@
 // the build writes it into the game and into release.json, and publishing tags the commit with it. A pull
 // request that changes the game moves the number by the step its title names (Conventional Commits): a new
 // feature the middle number, anything else the last one, a breaking change the first one (the middle one
-// before 1.0). A pull request that leaves the game as it was leaves the number alone.
+// before 1.0). A pull request that leaves the game as it was leaves the number alone; whether it does is decided by
+// building the base and the head (scripts/lib/game-builds.mjs).
 
 const VERSION_PATTERN = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
 const TITLE_PATTERN = /^([a-z]+)(\([a-z0-9.-]+\))?(!)?: /;
+const VERSION_FIELD = /"version": "[^"]*"/;
 
-// The files the published game is built from. A test next to the source is not built into it.
-const GAME_INPUT_PREFIXES = ["src/", "public/"];
-const GAME_INPUT_FILES = new Set([
-  "index.html",
-  "vite.config.ts",
-  "tsconfig.json",
-  "pnpm-lock.yaml",
-  "pnpm-workspace.yaml",
-  "deploy/wrangler.jsonc",
-  "scripts/write-release.mjs",
-  "scripts/lib/release-rules.mjs",
-  "scripts/lib/service-worker-template.js",
-]);
-// A test and the snapshot it keeps are not built into the game.
-const TEST_FILE_PATTERN = /\.test\.[cm]?[jt]sx?(\.snap)?$/;
+// The text of a package.json with another version; a file without the field in that form is an error, never a
+// silent no-op.
+export function withVersion(packageText, version) {
+  if (!VERSION_FIELD.test(packageText)) throw new Error('package.json has no "version": "<x>" line');
+  return packageText.replace(VERSION_FIELD, `"version": "${version}"`);
+}
 
 export function parseVersion(text) {
   const match = VERSION_PATTERN.exec(text);
@@ -54,19 +47,8 @@ export function nextVersion(version, bump) {
   return `${major}.${minor}.${patch + 1}`;
 }
 
-const withoutVersion = (pkg) => JSON.stringify({ ...pkg, version: undefined });
-
-// Whether a change of these files changes the game. package.json counts unless only its version moved.
-export function changesTheGame(changedPaths, basePackage, headPackage) {
-  return changedPaths.some((path) => {
-    if (path === "package.json") return withoutVersion(basePackage) !== withoutVersion(headPackage);
-    if (TEST_FILE_PATTERN.test(path)) return false;
-    return GAME_INPUT_FILES.has(path) || GAME_INPUT_PREFIXES.some((prefix) => String(path).startsWith(prefix));
-  });
-}
-
 // What is wrong with the version of a pull request, as messages; none when it is right.
-export function findVersionProblems({ title, changedPaths, basePackage, headPackage }) {
+export function findVersionProblems({ title, changesGame, basePackage, headPackage }) {
   const base = basePackage.version;
   const head = headPackage.version;
   try {
@@ -74,7 +56,7 @@ export function findVersionProblems({ title, changedPaths, basePackage, headPack
   } catch {
     return [`package.json: not a version: "${head}"`];
   }
-  if (changesTheGame(changedPaths, basePackage, headPackage) !== true) {
+  if (changesGame !== true) {
     return head === base
       ? []
       : [`the pull request does not change the game, so package.json must keep ${base}, not ${head}`];

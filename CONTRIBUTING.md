@@ -35,8 +35,9 @@ come as time allows.
    says which check proves what.
 4. Run the checks listed in the README before you open the pull request; CI runs them again, with Chromium,
    Firefox and WebKit.
-5. If the change alters the game, raise the version with `pnpm version:bump "<pull request title>"`
-   (`docs/deployment.md`, "Version").
+5. Commit the change, then run `pnpm version:bump "<pull request title>"`: it builds the game before and after
+   the change and raises the version only when the game differs; commit the changed `package.json` before
+   pushing (`docs/deployment.md`, "Version").
 
 ## Pull requests
 

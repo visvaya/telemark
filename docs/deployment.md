@@ -36,17 +36,19 @@ one (the `release` job).
 
 A PR that changes the game raises the number by the step its title indicates (Conventional Commits): `feat` the
 middle number, every other type the last one, a breaking change (`!`) the first one, and before 1.0 the middle
-one. A PR that does not change the game (documentation, tests, workflow, tools) leaves the number alone. The game
-is changed by the files the package is made from: `src/` (without tests), `public/`, `index.html`, the Vite and
-TypeScript configuration, `package.json` apart from the number itself, the lockfile, `deploy/wrangler.jsonc` and
-the release step (`scripts/lib/version-rules.mjs`).
+one. A PR that does not change the game leaves the number alone. Whether it changes the game is decided by
+building: the base and the head are built in temporary worktrees under one placeholder version and their content
+identifiers compared (`scripts/lib/game-builds.mjs`), so a change of documentation, tests, tools, a development
+dependency or a compiler option that leaves the package as it was keeps the number. The number itself cannot take
+part, because it goes into the bundle and, through the bundle's hash, into its file names.
 
 ```sh
-pnpm version:bump "feat(ui): PR title"   # sets the number relative to origin/master; running it again changes nothing
+pnpm version:bump "feat(ui): PR title"   # after committing the change: sets the number relative to origin/master
+git commit -m "build: bump the version" -- package.json   # then push both commits
 ```
 
-Two checks enforce this: `hygiene` in the PR (`scripts/check-version.mjs`: the number agrees with the title and
-the changed files) and `deploy` before publication (`scripts/compare-release.mjs`: a changed game must have a
+Two checks enforce this: `build` in the PR (`scripts/check-version.mjs`: the number agrees with the title and
+with what the two builds show) and `deploy` before publication (`scripts/compare-release.mjs`: a changed game must have a
 number higher than the deployed one, otherwise nothing is published). Two PRs that change the game, merged one
 after the other without refreshing the second, can carry the same number; then the second check stops the
 publication and the number has to be raised in a new PR.
