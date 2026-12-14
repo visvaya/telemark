@@ -65,9 +65,19 @@
       // (scripts/lib/headers-rules.test.mjs checks both).
       (function () {
         // The oldest browsers the compatibility bundle serves (COMPAT_FLOOR_BUILT_INS in bundle-choice.mjs):
-        // MathMLElement from Chrome and Edge 109, CompressionStream from Firefox 113 and Safari 16.4.
+        // MathMLElement from Chrome and Edge 109, CompressionStream from Firefox 113 and Safari 16.4. The game's
+        // code also has a lookbehind in a pattern, which no build can lower: an early WebKit 16.4 had
+        // CompressionStream without it and stopped on the pattern, so it is tried as well.
         function supported() {
-          return typeof MathMLElement === "function" && typeof CompressionStream === "function";
+          try {
+            return (
+              typeof MathMLElement === "function" &&
+              typeof CompressionStream === "function" &&
+              new RegExp("(?<=a)b").test("ab")
+            );
+          } catch (error) {
+            return false;
+          }
         }
         // ECMAScript 2025, the newest year whose built-ins every major engine ships: Chrome and Edge 136,
         // Firefox 134, Safari 18.4 (RegExp.escape and iterator helpers are the last of them).
