@@ -7,9 +7,8 @@
 # Direct dependencies are pinned to exact versions, and versioning-strategy:
 # increase keeps them exact when an update moves them.
 #
-# An npm update of the game changes pnpm-lock.yaml, so the pull request must
-# move the version like any other change to the game: before merging, run
-# `corepack pnpm version:bump "<title>"` on its branch and push the commit.
+# An npm update moves the version only when it changes the built game: the
+# `build` job of CI builds the base and the branch and says so (version check).
 # Titles are Conventional Commits ("build(deps): ...", "build(deps-dev): ..."),
 # and group names stay short, because the title check allows 72 characters.
 version: 2

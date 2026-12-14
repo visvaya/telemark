@@ -10,10 +10,10 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { parseArgs } from "node:util";
 
 import { gameChanges } from "./lib/game-builds.mjs";
-import { bumpOfTitle, nextVersion } from "./lib/version-rules.mjs";
+import { onlyVersionChanged } from "./lib/change-rules.mjs";
+import { bumpOfTitle, nextVersion, withVersion } from "./lib/version-rules.mjs";
 
 const PACKAGE_FILE = "package.json";
-const VERSION_FIELD = /"version": "[^"]*"/;
 
 const git = (...args) => execFileSync("git", args, { encoding: "utf8" });
 
@@ -29,7 +29,11 @@ function main() {
   }
   const uncommitted = git("status", "--porcelain", "--untracked-files=no")
     .split("\n")
-    .filter((line) => line !== "" && line.slice(3) !== PACKAGE_FILE);
+    .filter((line) => line !== "")
+    // An earlier run's own edit may stay; any other change of package.json would not be built.
+    .filter(
+      (line) => line.slice(3) !== PACKAGE_FILE || onlyVersionChanged(git("diff", "HEAD", "--", PACKAGE_FILE)) !== true,
+    );
   if (uncommitted.length > 0) {
     console.error("bump-version: commit the change first; the version follows what the committed HEAD builds");
     return 1;
@@ -40,7 +44,7 @@ function main() {
   const version = gameChanges(git("rev-parse", "--show-toplevel").trim(), fork, "HEAD")
     ? nextVersion(basePackage.version, bumpOfTitle(title))
     : basePackage.version;
-  writeFileSync(PACKAGE_FILE, text.replace(VERSION_FIELD, `"version": "${version}"`));
+  writeFileSync(PACKAGE_FILE, withVersion(text, version));
   console.log(`bump-version: ${basePackage.version} on ${values.base}, ${version} here`);
   return 0;
 }

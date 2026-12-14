@@ -7,6 +7,14 @@
 
 const VERSION_PATTERN = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
 const TITLE_PATTERN = /^([a-z]+)(\([a-z0-9.-]+\))?(!)?: /;
+const VERSION_FIELD = /"version": "[^"]*"/;
+
+// The text of a package.json with another version; a file without the field in that form is an error, never a
+// silent no-op.
+export function withVersion(packageText, version) {
+  if (!VERSION_FIELD.test(packageText)) throw new Error('package.json has no "version": "<x>" line');
+  return packageText.replace(VERSION_FIELD, `"version": "${version}"`);
+}
 
 export function parseVersion(text) {
   const match = VERSION_PATTERN.exec(text);

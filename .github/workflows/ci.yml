@@ -443,7 +443,7 @@ jobs:
         with:
           fail-on-severity: high
           warn-only: true
-      # The secret scan and the character scan run even when the title or the version check has failed.
+      # The secret scan and the character scan run even when the title check has failed.
       - name: No secrets in the git history
         if: ${{ !cancelled() }}
         uses: ./.github/actions/gitleaks # zizmor: ignore[self-repository] actionlint 1.7.12 rejects the $/ form

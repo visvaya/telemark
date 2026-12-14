@@ -8,7 +8,14 @@ import {
   findVersionProblems,
   nextVersion,
   parseVersion,
+  withVersion,
 } from "./version-rules.mjs";
+
+test("the version of a package.json is replaced in place, and a missing field is an error", () => {
+  const text = '{\n  "name": "telemark",\n  "version": "0.3.1",\n  "type": "module"\n}\n';
+  assert.equal(withVersion(text, "0.0.0"), text.replace("0.3.1", "0.0.0"));
+  assert.throws(() => withVersion('{ "name": "telemark" }', "0.0.0"), /no "version"/);
+});
 
 test("a version is three numbers and nothing else", () => {
   assert.deepEqual(parseVersion("0.12.3"), { major: 0, minor: 12, patch: 3 });
