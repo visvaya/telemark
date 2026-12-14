@@ -1,6 +1,6 @@
 // Pure rules that tie the two bundles' browser lists (bundle-choice.mjs) to browser data: the version each engine
 // first shipped a built-in (@mdn/browser-compat-data) and Browserslist's "baseline widely available". The
-// consistency test and the weekly freshness check use them; the data comes in as parameters.
+// consistency test and the quarterly level check use them; the data comes in as parameters.
 
 // Browserslist engine -> key in @mdn/browser-compat-data.
 const BCD_ENGINE = {
@@ -96,7 +96,8 @@ export const modernLevelResult = ({ bcd, targets, builtIns = NEXT_YEAR.BUILT_INS
 
 /**
  * Whether Browserslist's "baseline widely available" (a list such as "chrome 120") starts above the compatibility
- * bundle's floor for every engine.
+ * bundle's floor for every engine. Only a note, never a failure: the floor stays low on purpose so that older
+ * browsers can still play, and raising it would turn them away.
  */
 export const compatFloorResult = ({ targets, baseline }) => {
   const floors = minimumVersions(targets);
@@ -112,8 +113,8 @@ export const compatFloorResult = ({ targets, baseline }) => {
   );
   return Object.keys(floors).every((engine) => widely[engine] > floors[engine])
     ? {
-        status: "outdated",
-        text: `baseline widely available starts at ${describe(widely)}, above ${describe(floors)}: raise BUNDLE_TARGETS.COMPAT`,
+        status: "note",
+        text: `baseline widely available starts at ${describe(widely)}, above ${describe(floors)}; raising BUNDLE_TARGETS.COMPAT would turn the older browsers away`,
       }
     : { status: "ok", text: `compatibility floor ${describe(floors)}, baseline widely available ${describe(widely)}` };
 };

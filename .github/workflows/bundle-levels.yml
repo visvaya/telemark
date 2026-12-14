@@ -1,8 +1,8 @@
 name: Bundle levels
 
 # Checks once a quarter whether the two bundles can move up (scripts/check-bundle-levels.mjs): the modern bundle to
-# the next ECMAScript year, the compatibility bundle to Browserslist's "baseline widely available", tsconfig.json to the modern bundle's year. A new level
-# arrives a few times a year at most, so a weekly check would only repeat itself. A failed run is the reminder; it
+# the next ECMAScript year and tsconfig.json to the modern bundle's year; the compatibility floor is only noted. A new
+# level arrives a few times a year at most, so a weekly check would only repeat itself. A failed run is the reminder; it
 # does not run on pull requests. The weekly Freshness workflow installs no packages, so this is a separate workflow.
 on:
   schedule:

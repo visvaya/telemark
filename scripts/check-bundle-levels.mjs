@@ -1,7 +1,8 @@
-// Quarterly reminder that the two bundles can move up: the modern bundle to the next ECMAScript year, the
-// compatibility bundle to Browserslist's "baseline widely available", and the language level of tsconfig.json to the
-// modern bundle's year. The rules are in scripts/lib/bundle-levels.mjs.
-// Exit code 1 when either can move (the workflow run fails, which is the alarm), 0 otherwise.
+// Quarterly reminder that the modern bundle can move up to the next ECMAScript year and the language level of
+// tsconfig.json to the modern bundle's year, with a note on how the compatibility floor compares to Browserslist's
+// "baseline widely available". The rules are in scripts/lib/bundle-levels.mjs.
+// Exit code 1 when the modern bundle or tsconfig.json can move (the workflow run fails, which is the alarm), 0
+// otherwise; the compatibility floor is only printed as a note.
 // Usage: node scripts/check-bundle-levels.mjs
 import { readFileSync } from "node:fs";
 
@@ -25,5 +26,6 @@ const results = [
     ...tsconfigLevelResult({ compilerOptions: JSON.parse(readFileSync("tsconfig.json", "utf8")).compilerOptions }),
   },
 ];
-for (const { name, status, text } of results) console.log(`${name}: ${status === "ok" ? "" : "CAN MOVE UP: "}${text}`);
-process.exitCode = results.some(({ status }) => status !== "ok") ? 1 : 0;
+const PREFIX = { ok: "", note: "NOTE: ", outdated: "CAN MOVE UP: " };
+for (const { name, status, text } of results) console.log(`${name}: ${PREFIX[status]}${text}`);
+process.exitCode = results.some(({ status }) => status === "outdated") ? 1 : 0;

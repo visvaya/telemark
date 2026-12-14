@@ -62,7 +62,7 @@ test("the modern bundle can move up only when every engine has the next year's b
 test("the compatibility floor can move up only when baseline widely available is above it for every engine", () => {
   const targets = ["chrome >= 111", "safari >= 16.4"];
   const above = compatFloorResult({ targets, baseline: ["chrome 125", "chrome 126", "safari 17.5", "safari 18"] });
-  assert.equal(above.status, "outdated");
+  assert.equal(above.status, "note");
   assert.match(above.text, /chrome 125, safari 17\.5/);
   assert.equal(compatFloorResult({ targets, baseline: ["chrome 125", "safari 16.4"] }).status, "ok");
 });
