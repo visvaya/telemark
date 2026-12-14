@@ -65,9 +65,9 @@
       // (scripts/lib/headers-rules.test.mjs checks both).
       (function () {
         // The oldest browsers the compatibility bundle serves (COMPAT_FLOOR_BUILT_INS in bundle-choice.mjs):
-        // MathMLElement from Chrome and Edge 109, CompressionStream from Firefox 113 and Safari 16.4. The game's
-        // code also has a lookbehind in a pattern, which no build can lower: an early WebKit 16.4 had
-        // CompressionStream without it and stopped on the pattern, so it is tried as well.
+        // MathMLElement sets the Chrome and Edge versions, CompressionStream those of Firefox and Safari. The game's
+        // code also has a lookbehind in a pattern, which no build can lower: an early WebKit had CompressionStream
+        // without it and stopped on the pattern, so it is tried as well.
         function supported() {
           try {
             return (

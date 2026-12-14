@@ -5,6 +5,7 @@ import { startStaticServer, type StaticServer } from "../scripts/lib/static-serv
 import { SINGLE_FILE_DIR, SINGLE_FILE_NAME } from "./releases/paths";
 import { builtInHill, button, jumpCanvas, TEXT } from "./support/app";
 import { expect, test } from "./support/fixtures";
+import { asBrowserBelowTheFloor } from "./support/old-browser";
 import { OFFLINE_NOTE, UPDATE_CHECK } from "./support/pwa";
 
 // The game packed into one page, for hosts that take a single file. It has to work with nothing else to
@@ -72,8 +73,7 @@ test("the single-file page names its encoding, mode, language and viewport, so i
 test("the single-file page tells a browser too old for the game to update, as the regular page does", async ({
   page,
 }) => {
-  // The feature that sets the oldest supported browsers, taken away (e2e/old-browser.spec.ts).
-  await page.addInitScript(() => Reflect.deleteProperty(Array.prototype, "toSorted"));
+  await asBrowserBelowTheFloor(page);
   await page.goto(`${running().origin}/${SINGLE_FILE_NAME}`);
   await expect(page.getByRole("status").filter({ hasText: /za stara dla gry Telemark/ })).toBeVisible();
   await expect(page.getByRole("heading", { name: TEXT.menuHeading })).toHaveCount(0);

@@ -16,9 +16,9 @@ export const BUNDLE_TARGETS = {
 };
 
 // The built-ins whose presence the page's script (index.html) requires before it loads any bundle: together they
-// appear first in the versions of BUNDLE_TARGETS.COMPAT (MathMLElement: Chrome and Edge 109; CompressionStream:
-// Firefox 113, Safari 16.4), which a test checks against @mdn/browser-compat-data. A browser without one gets the
-// note asking to update. Chrome 109 is the last on Windows 7 and 8.1.
+// appear first in the versions of BUNDLE_TARGETS.COMPAT (MathMLElement sets Chrome and Edge, CompressionStream
+// Firefox and Safari), which a test checks against @mdn/browser-compat-data. A browser without one gets the note
+// asking to update. The Chrome floor is the last Chrome on Windows 7 and 8.1.
 export const COMPAT_FLOOR_BUILT_INS = ["MathMLElement", "CompressionStream"];
 
 // The ECMAScript year of MODERN_BUILT_INS: the quarterly level check (check-bundle-levels.mjs) derives the next year

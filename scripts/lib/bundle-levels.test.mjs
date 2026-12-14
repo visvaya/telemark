@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
 import bcd from "@mdn/browser-compat-data" with { type: "json" };
@@ -14,6 +15,7 @@ import {
   modernLevelResult,
   tsconfigLevelResult,
 } from "./bundle-levels.mjs";
+import { inlineScriptTexts } from "./page-scripts.mjs";
 
 const modern = minimumVersions(BUNDLE_TARGETS.MODERN);
 
@@ -28,6 +30,19 @@ test("the compatibility bundle starts, for every engine, at the version that has
   // browsers without the polyfills they need, a higher one would turn away browsers the bundle serves.
   const compat = minimumVersions(BUNDLE_TARGETS.COMPAT);
   assert.deepEqual(levelFor(bcd, COMPAT_FLOOR_BUILT_INS, Object.keys(compat)), compat);
+});
+
+test("the page's script tries a lookbehind, which every engine has from the compatibility floor on", () => {
+  // No build lowers a lookbehind in a pattern of the game's code, so the page must turn away an engine without it.
+  const [script] = inlineScriptTexts(readFileSync(new URL("../../index.html", import.meta.url), "utf8"));
+  assert.match(script ?? "", /new RegExp\("\(\?<=a\)b"\)\.test\("ab"\)/);
+  // The data keeps the lookbehind under javascript.regular_expressions, outside the roots bcdNode reads.
+  const data = {
+    ...bcd,
+    javascript: { builtins: { lookbehind: bcd.javascript.regular_expressions.lookbehind_assertion } },
+  };
+  for (const [engine, floor] of Object.entries(minimumVersions(BUNDLE_TARGETS.COMPAT)))
+    assert.ok(addedVersion(data, "lookbehind", engine) <= floor, engine);
 });
 
 test("every built-in of the lists has a record in the browser data", () => {

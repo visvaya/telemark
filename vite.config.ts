@@ -52,7 +52,7 @@ export default defineConfig({
     // One stylesheet for both bundles. Split per chunk, the compatibility bundle would carry the CSS again and add
     // it as a <style> element, which the page's policy refuses; the game is one chunk, so the split gains nothing.
     cssCodeSplit: false,
-    // The stylesheet is written for the oldest browsers of the compatibility bundle ("chrome >= 111" is "chrome111");
+    // The stylesheet is written for the oldest browsers of the compatibility bundle ("chrome >= 109" is "chrome109");
     // the plugin would set Chrome 61, and the CSS would carry rewrites that no supported browser needs.
     cssTarget: BUNDLE_TARGETS.COMPAT.map((query) => query.replace(" >= ", "").replace("ios_saf", "ios")),
     // The fonts go into the stylesheet instead of separate files: a font fetched on its own arrives after the

@@ -11,6 +11,7 @@ import {
   pageWithBundleChoice,
   withoutLegacyGuard,
 } from "./bundle-choice.mjs";
+import { minimumVersions } from "./bundle-levels.mjs";
 import { inlineScriptTexts } from "./page-scripts.mjs";
 
 // The page as @vitejs/plugin-legacy 8.2.4 leaves it after `vite build`, shortened to the tags that matter.
@@ -65,7 +66,7 @@ test("a page the plugin did not write that way stops the build", () => {
   assert.throws(() => pageWithBundleChoice(withExtra), /"type="module"" is left/);
 });
 
-test("the page's script tries the built-ins the service worker tries, and no other", () => {
+test("the page's script tries the floor built-ins, then those the service worker tries, and no other", () => {
   const [script] = inlineScriptTexts(readFileSync(new URL("../../index.html", import.meta.url), "utf8"));
   const tried = [...(script ?? "").matchAll(/typeof ([\w.]+) === "function"/g)].map((match) => match[1]);
   // The oldest supported browser is tried first, then the modern bundle; Iterator itself is tried before its
@@ -107,14 +108,13 @@ test("only the hashed files with -legacy belong to the compatibility bundle", ()
 
 /** The versions a text names after Chrome, Firefox and Safari, read with `pattern` from the text on one line. */
 const namedVersions = (text, pattern) => {
-  const oneLine = text.split(String.fromCharCode(10)).join(" ").replaceAll(/ +/g, " ");
-  const [, chrome, firefox, safari] = pattern.exec(oneLine) ?? [];
-  return { chrome, firefox, safari };
+  const [, chrome, firefox, safari] = pattern.exec(text.replaceAll(/\s+/g, " ")) ?? [];
+  return { chrome: Number(chrome), firefox: Number(firefox), safari: Number(safari) };
 };
-/** The lowest Chrome, Firefox and Safari versions of Browserslist queries such as "chrome >= 109". */
+/** The lowest Chrome, Firefox and Safari versions of the targets. */
 const floorOf = (targets) => {
-  const version = (engine) => targets.find((query) => query.startsWith(`${engine} >= `))?.split(" >= ")[1];
-  return { chrome: version("chrome"), firefox: version("firefox"), safari: version("safari") };
+  const { chrome, firefox, safari } = minimumVersions(targets);
+  return { chrome, firefox, safari };
 };
 
 // The versions stay written out in these texts (the host serves the page as it is, GitHub shows the README as it
