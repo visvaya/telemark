@@ -9,8 +9,11 @@ import { findDocLinkProblems } from "./doc-link-rules.mjs";
 const TREE = new Set(["README.md", "docs/testing.md", "src/sim", "src/sim/replay.ts", "e2e"]);
 const ROOTS = ["docs", "e2e", "scripts", "src"];
 const exists = (path) => TREE.has(path);
+/** Tracked or ignored; `coverage` stands for the output of a test run that git ignores. */
+const existsOrIgnored = (path) => exists(path) || path === "coverage";
+const OPTIONS = { tracked: exists, exists: existsOrIgnored, roots: ROOTS, repository: "visvaya/telemark" };
 const parse = remark().use(remarkGfm);
-const check = (file, text) => findDocLinkProblems([{ file, tree: parse.parse(text) }], { exists, roots: ROOTS });
+const check = (file, text) => findDocLinkProblems([{ file, tree: parse.parse(text) }], OPTIONS);
 
 test("paths that exist pass", () => {
   assert.deepEqual(
@@ -59,7 +62,7 @@ test("problems of several documents keep their order", () => {
     { file: "README.md", tree: parse.parse("`src/a.ts`") },
     { file: "docs/testing.md", tree: parse.parse("`src/b.ts`") },
   ];
-  assert.deepEqual(findDocLinkProblems(docs, { exists, roots: ROOTS }), [
+  assert.deepEqual(findDocLinkProblems(docs, OPTIONS), [
     "README.md:1: `src/a.ts` does not exist",
     "docs/testing.md:1: `src/b.ts` does not exist",
   ]);
@@ -68,7 +71,7 @@ test("problems of several documents keep their order", () => {
 const checkLinks = (docs) =>
   findDocLinkProblems(
     docs.map(([file, text]) => ({ file, tree: parse.parse(text) })),
-    { exists, roots: ROOTS },
+    OPTIONS,
   );
 
 test("links to existing files and headings pass; external links and line anchors are not checked", () => {
@@ -106,4 +109,36 @@ test("a dead file, a dead heading of the document and of another document are na
 test("headings get GitHub's anchors, repeated ones a number", () => {
   const text = "# Faza `lądowania`, noty!\n## Steps\n## Steps\n[a](#faza-lądowania-noty) [b](#steps-1) [c](#steps-2)";
   assert.deepEqual(checkLinks([["README.md", text]]), ["README.md:4: link to `#steps-2` is dead"]);
+});
+
+test("a link to a path git ignores is dead, while a backticked one is not", () => {
+  assert.deepEqual(checkLinks([["README.md", "[report](coverage/index.html) [c](coverage) `coverage`"]]), [
+    "README.md:1: link to `coverage/index.html` is dead",
+    "README.md:1: link to `coverage` is dead",
+  ]);
+});
+
+test("a full URL of a file in this repository is checked like a link from the root", () => {
+  const text = [
+    "[a](https://github.com/visvaya/telemark/blob/master/docs/testing.md#steps)",
+    "[b](https://github.com/visvaya/telemark/tree/v1.0/src/sim)",
+    "[c](https://github.com/visvaya/telemark/blob/master/docs/gone.md)",
+    "[d](https://github.com/visvaya/telemark/issues/1) [e](https://github.com/other/repo/blob/master/gone.md)",
+  ].join("\n");
+  assert.deepEqual(
+    checkLinks([
+      ["README.md", text],
+      ["docs/testing.md", "## Steps"],
+    ]),
+    ["README.md:3: link to `https://github.com/visvaya/telemark/blob/master/docs/gone.md` is dead"],
+  );
+});
+
+test("anchors ignore HTML in headings, match without case, keep a second hash and skip line anchors", () => {
+  const text = [
+    "# Press <kbd>Ctrl</kbd>",
+    "## Steps",
+    "[a](#press-ctrl) [b](#Steps) [c](#steps#gone) [d](#l10) [e](#L5C2)",
+  ];
+  assert.deepEqual(checkLinks([["README.md", text.join("\n")]]), ["README.md:3: link to `#steps#gone` is dead"]);
 });
