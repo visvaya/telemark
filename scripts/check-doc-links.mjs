@@ -9,6 +9,11 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { posix } from "node:path";
 
+import { remark } from "remark";
+import remarkGfm from "remark-gfm";
+import remarkValidateLinks from "remark-validate-links";
+import { VFile } from "vfile";
+
 import { findDocLinkProblems } from "./lib/doc-link-rules.mjs";
 
 function trackedFiles(...patterns) {
@@ -34,17 +39,31 @@ const trackedPaths = (files) => new Set(files.flatMap((file) => [file, ...direct
 const ignoredAsGiven = (path) => spawnSync("git", ["check-ignore", "-q", "--no-index", "--", path]).status === 0;
 const isIgnored = (path) => ignoredAsGiven(path) || ignoredAsGiven(`${path}/`);
 
-function main() {
+/**
+ * Parses a document and lets remark-validate-links check its relative links (files and headings of the document
+ * itself; the plugin reads the disk, offline, and does not look into other documents for headings).
+ * Returns the syntax tree for the rules of this repository and the problems of the links.
+ */
+async function readDocument(processor, file) {
+  const document = new VFile({ path: file, value: readFileSync(file, "utf8") });
+  const tree = processor.parse(document);
+  await processor.run(tree, document);
+  const problems = document.messages.map(({ line, reason }) => `${file}:${line}: ${reason}`);
+  return { file, tree, problems };
+}
+
+async function main() {
   const tracked = trackedFiles();
   const known = trackedPaths(tracked);
   const roots = [...new Set(tracked.filter((path) => path.includes("/")).map((path) => path.split("/")[0]))];
   const exists = (path) => known.has(path) || isIgnored(path);
-  const docs = trackedFiles("*.md").map((file) => ({ file, text: readFileSync(file, "utf8") }));
-  const problems = findDocLinkProblems(docs, { exists, roots });
+  const processor = remark().use(remarkGfm).use(remarkValidateLinks, { repository: false, root: process.cwd() });
+  const docs = await Promise.all(trackedFiles("*.md").map((file) => readDocument(processor, file)));
+  const problems = [...docs.flatMap((doc) => doc.problems), ...findDocLinkProblems(docs, { exists, roots })];
   for (const problem of problems) console.error(`check:doc-links: ${problem}`);
   if (problems.length > 0) return 1;
   console.log(`check:doc-links: ${docs.length} documents, no dead links or paths`);
   return 0;
 }
 
-process.exitCode = main();
+process.exitCode = await main();
