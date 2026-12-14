@@ -36,9 +36,6 @@ const CONFIRM_MS = 5000;
 const REMOVE_OLDEST_DEFAULT = 10;
 /** The removal of the selected replays, as it waits for its second press. */
 const SELECTED = "selected";
-/** The removal of the oldest replays, as it waits for its second press; the count is part of the key. */
-const OLDEST = "oldest";
-const oldestKey = (count: number) => `${OLDEST}:${count}`;
 
 interface Props {
   shelf: Shelf;
@@ -71,11 +68,17 @@ const AT_FILE = "file";
  * Frees room in one go: the oldest replays that are not hill records, after a second press. An empty or zero count
  * is no count: the button does nothing then.
  */
-function RemoveOldest({ a, removable }: { a: ReturnType<typeof useReplayActions>; removable: number }) {
-  // Kept as typed, so the field can be cleared to type another number; read as a count on the press.
+function RemoveOldest(p: {
+  onRemove: (count: number) => void;
+  /** Whether the first press for this count has been made and waits for the second. */
+  armed: (count: number) => boolean;
+  /** How many replays the clean-up can remove at all. */
+  removable: number;
+}) {
+  // Kept as typed, so the field can be cleared to type another number; it is a count only when it is a whole one.
   const [typed, setTyped] = useState(String(REMOVE_OLDEST_DEFAULT));
   const asked = typedCount(typed);
-  const none = asked === null || removable === 0;
+  const none = asked === null || p.removable === 0;
   return (
     <div className="replay-remove-oldest">
       <label>
@@ -92,11 +95,9 @@ function RemoveOldest({ a, removable }: { a: ReturnType<typeof useReplayActions>
         type="button"
         className="pixel-button small-button"
         aria-disabled={none}
-        onClick={none ? undefined : () => a.removeOldest(asked)}
+        onClick={none ? undefined : () => p.onRemove(asked)}
       >
-        {!none && a.confirming === oldestKey(asked)
-          ? T.confirmRemoveSelected(Math.min(asked, removable))
-          : T.removeOldest}
+        {!none && p.armed(asked) ? T.confirmRemoveSelected(Math.min(asked, p.removable)) : T.removeOldest}
       </button>
     </div>
   );
@@ -152,6 +153,8 @@ function useReplayActions(p: Props, setMessage: (message: Message) => void) {
   };
   const chosen = shelf.filter((e) => selected.has(e.id));
   const selectedKey = `${SELECTED}:${chosen.map((e) => e.id).join(",")}`;
+  // Keyed on the replays it would remove, as the selection is: if they change between the presses, it asks again.
+  const oldestKey = (count: number) => `oldest:${[...oldestRemovable(shelf, count)].join(",")}`;
   return {
     selected,
     chosen,
@@ -193,6 +196,7 @@ function useReplayActions(p: Props, setMessage: (message: Message) => void) {
       setMessage(null);
       return remove(new Set(chosen.map((e) => e.id)));
     },
+    oldestArmed: (count: number) => confirm.confirming === oldestKey(count),
     removeOldest: (count: number) => {
       if (!confirm.confirmed(oldestKey(count))) return sayAt(AT_CLEANUP)(T.removeArmed);
       const ids = oldestRemovable(shelf, count);
@@ -322,7 +326,11 @@ export function ReplaysScreen(props: Props) {
           <p className="note">
             {T.usage(shelf.length, formatSize(shelfBytes(shelf)), formatSize(REPLAY_LIMITS.BUDGET_BYTES))}
           </p>
-          <RemoveOldest a={a} removable={shelf.filter((e) => e.kind !== "record").length} />
+          <RemoveOldest
+            onRemove={a.removeOldest}
+            armed={a.oldestArmed}
+            removable={shelf.filter((e) => e.kind !== "record").length}
+          />
           {noteAt(message, AT_CLEANUP)}
         </>
       )}

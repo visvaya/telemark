@@ -14,6 +14,8 @@ import { useEntryFocus } from "./use-entry-focus";
 const T = UI_TEXT.competition;
 /** The standings table's caption, which describes the way on. */
 const STANDINGS_CAPTION_ID = "cup-caption";
+/** The line under the heading of the end screen, which describes the heading when it has the focus. */
+const END_SUBTITLE_ID = "cup-end-subtitle";
 /** From this many entrants places take two digits, and their column is wider. */
 const MANY_ENTRANTS = 10;
 
@@ -172,10 +174,12 @@ export function CupEndScreen({ run, onAgain, onMenu, focusOnEntry }: EndProps) {
   return (
     <main className="screen">
       <header className="contest-header">
-        <h1 className="screen-title" tabIndex={-1} ref={headingRef}>
+        <h1 className="screen-title" tabIndex={-1} ref={headingRef} aria-describedby={END_SUBTITLE_ID}>
           {T.cupTitle}
         </h1>
-        <p className="note">{T.cupEndSubtitle(cup.schedule.length)}</p>
+        <p className="note" id={END_SUBTITLE_ID}>
+          {T.cupEndSubtitle(cup.schedule.length)}
+        </p>
       </header>
       <hr className="rule" />
       <Trophy />

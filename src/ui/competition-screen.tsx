@@ -14,7 +14,7 @@ import { formatDecimal } from "./number-text";
 import { useEntryFocus } from "./use-entry-focus";
 
 const T = UI_TEXT.competition;
-/** The table's caption, which describes the board's way on. */
+/** The table's caption, which describes the board's way on and, with the heading, the screen's result. */
 const CAPTION_ID = "contest-caption";
 /** From this many competitors places take two digits, and their column is wider. */
 const MANY_COMPETITORS = 10;
@@ -220,8 +220,9 @@ function nextLabel(run: CompetitionRun): string {
 
 /**
  * The board between the jumps of a competition, the results after a round and the final classification. The focus
- * goes to the way on (the next jump or round, or a new competition at the end), so the keyboard goes through a
- * competition with Enter alone; the button is described by the table's caption, which a screen reader says with it.
+ * goes to the way on (the next jump or round), so the keyboard goes through a competition with Enter alone; at the
+ * end of a single competition it goes to the heading, so one more Enter does not start another. The table's caption
+ * describes the focused control, which a screen reader says with it.
  */
 export function CompetitionScreen({
   run,
