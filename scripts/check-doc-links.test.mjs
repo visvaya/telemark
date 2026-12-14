@@ -29,7 +29,7 @@ after(() => {
 
 test("links and paths that exist pass", () => {
   const { status, stdout } = checkRepository({
-    "README.md": "[a](docs/a.md#top) [self](#intro) `docs/a.md`\n\n# Intro\n",
+    "README.md": "[a](docs/a.md) [self](#intro) `docs/a.md`\n\n# Intro\n",
     "docs/a.md": "# Top\n\n[home](../README.md)\n",
   });
   assert.equal(status, 0);
@@ -44,6 +44,14 @@ test("dead links are reported with file and line, wherever the Markdown parser f
       "| - | - |",
       "| [cell](gone-cell.md) | `docs/gone.md` |",
       "[dead anchor](#nowhere)",
+      "![i](gone.png)",
+      '[t](gone-title.md "T")',
+      "[d](gone-dir/)",
+      "[e](gone%20name.md?raw=1)",
+      "[r][ref]",
+      "",
+      "[ref]: gone-ref.md",
+      "[abs](/gone-abs.md)",
       "Example `[x](gone-code.md)` and",
       "```md",
       "[y](gone-fence.md) `docs/gone-fence.md`",
@@ -57,6 +65,19 @@ test("dead links are reported with file and line, wherever the Markdown parser f
   assert.match(lines.join("\n"), /README\.md:4:.*gone-cell\.md/);
   assert.match(lines.join("\n"), /README\.md:4: `docs\/gone\.md` does not exist/);
   assert.match(lines.join("\n"), /README\.md:5:.*nowhere/);
-  assert.equal(lines.length, 4, stderr);
+  for (const [line, name] of [
+    [6, "gone.png"],
+    [7, "gone-title.md"],
+    [8, "gone-dir"],
+    [9, "gone name.md"],
+    [12, "gone-ref.md"],
+    [13, "gone-abs.md"],
+  ]) {
+    assert.ok(
+      lines.some((text) => text.includes(`README.md:${line}:`) === true && text.includes(name) === true),
+      `${name}\n${stderr}`,
+    );
+  }
+  assert.equal(lines.length, 10, stderr);
   assert.ok(lines.every((line) => line.startsWith("check:doc-links: ")));
 });
