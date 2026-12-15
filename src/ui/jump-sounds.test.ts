@@ -231,17 +231,39 @@ describe("the sounds of a jump with the original's samples", () => {
     expect(fake.starts.slice(before).map((one) => one.id)).toEqual([412]);
   });
 
-  it("give the player nothing before a gesture, and play from the gesture on, before the context runs", () => {
+  it("give the player nothing before a gesture, and the sound of the start once the context runs", () => {
     const { fake, sounds, toFrame } = originalJump();
     fake.clock.unlocked = false;
     toFrame(60);
     sounds.hush();
     expect([fake.starts, fake.stops]).toEqual([[], []]);
-    // The tap that starts the jump asks the context to start; it may run only a moment later.
+    // The tap that starts the jump asks the context to start; it runs only a moment later.
     fake.clock.unlocked = true;
     fake.clock.state = "suspended";
     toFrame(75);
-    expect(fake.starts.map((one) => one.id)).toContain(407);
+    expect(fake.starts).toEqual([]);
+    fake.clock.state = "running";
+    toFrame(76);
+    expect(fake.starts[0]?.id).toBe(407);
+  });
+
+  it("follow every frame before the first gesture, so the loop of the phase plays from it, the outrun's too", () => {
+    const { fake, jump, toFrame } = originalJump();
+    fake.clock.unlocked = false;
+    while (jump.now().state.logic.phase < PHASE.outrun || jump.now().state.jumper.speedMPerS <= 1) {
+      toFrame(presentationFrame(jump.now()) + 1);
+    }
+    expect(fake.starts).toEqual([]);
+    fake.clock.unlocked = true;
+    toFrame(presentationFrame(jump.now()) + 1);
+    expect(fake.starts.map((one) => one.id)).toEqual([412]);
+  });
+
+  it("hold at most one sound while the context waits to run, however many frames pass", () => {
+    const { fake, toFrame } = originalJump();
+    fake.clock.state = "suspended";
+    toFrame(300);
+    expect(fake.starts.length).toBeLessThanOrEqual(1);
   });
 
   it("let the lead of a batch of frames shrink back to the clock's", () => {

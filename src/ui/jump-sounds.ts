@@ -1,11 +1,5 @@
 import type { JumpSoundFrame } from "../audio/jump-sound-events";
-import {
-  sampleLengths,
-  tickAfter,
-  TICKS_PER_S,
-  type OriginalSamples,
-  type SampleLengths,
-} from "../audio/original-sound";
+import { sampleLengths, tickAfter, TICKS_PER_S, type OriginalSamples } from "../audio/original-sound";
 import {
   DIRECTOR_START,
   directorFrames,
@@ -78,7 +72,6 @@ interface PlayerOn {
   readonly output: SoundOutput;
   readonly choice: OriginalSoundChoice;
   readonly player: OriginalSoundPlayer;
-  readonly lengths: SampleLengths;
 }
 
 function send(player: OriginalSoundPlayer, commands: readonly DirectorCommand[]): void {
@@ -93,9 +86,11 @@ const nextTick = (output: SoundOutput) => tickAfter(output.context.currentTime, 
 const running = (output: SoundOutput) => output.context.state === "running";
 
 /**
- * The original's single channel: the director decides on the presentation frames, the player plays its commands on
- * the context's clock, one simulation frame per 70 Hz tick. While the context does not run yet, its clock stands
- * still, and the frames take the ticks from it rather than running ahead of it.
+ * The original's single channel: the director follows every simulation frame, and the player plays its commands on
+ * the context's clock, one frame per 70 Hz tick, once a gesture has given an output. When an output comes, or a
+ * context that had run runs again, the director is put in step with the player as after the pause menu: the channel
+ * idle and the loop of the phase forced on the next frame. While the context waits to run, its clock stands still:
+ * the frames take their ticks from it, and only the latest start is kept for when it runs.
  */
 function createOriginalChannel() {
   let director = DIRECTOR_START;
@@ -104,8 +99,16 @@ function createOriginalChannel() {
   /**
    * The last tick a frame was given: what comes next is never scheduled before it, and may share it (as two sounds
    * of one frame of the original, the second cuts the first), so a lead after many frames at once shrinks again.
+   * Without an output the frames count their own ticks.
    */
   let freeTick = 0;
+  /** Whether there was an output at the last frame or stop, and whether its context has run since it came. */
+  let hadOutput = false;
+  let ran = false;
+  /** The context had run and does not now. */
+  let stalled = false;
+  /** The latest start while the context waits to run. */
+  let pending: DirectorCommand | null = null;
   let current: PlayerOn | null = null;
   const playerOn = (output: SoundOutput, choice: OriginalSoundChoice): PlayerOn => {
     const same =
@@ -115,27 +118,53 @@ function createOriginalChannel() {
     if (current && same) return current;
     current?.player.stop(output.context.currentTime);
     const player = createOriginalSoundPlayer(output.context, output.node, choice.samples, choice.volume);
-    current = { output, choice, player, lengths: sampleLengths(choice.samples) };
+    current = { output, choice, player };
     return current;
   };
-  const tickNow = (output: SoundOutput) => (running(output) ? Math.max(nextTick(output), freeTick) : nextTick(output));
-  const apply = (on: PlayerOn, out: DirectorResult) => {
+  const tickFor = (output: SoundOutput | null, runs: boolean) => {
+    if (!output) return freeTick;
+    return runs ? Math.max(nextTick(output), freeTick) : nextTick(output);
+  };
+  const deliver = (output: SoundOutput | null, choice: OriginalSoundChoice, runs: boolean, out: DirectorResult) => {
     director = out.state;
-    send(on.player, out.commands);
+    if (!output) return;
+    if (!runs) {
+      for (const command of out.commands) pending = command.kind === "start" ? command : null;
+      return;
+    }
+    send(playerOn(output, choice).player, pending ? [pending, ...out.commands] : out.commands);
+    pending = null;
+  };
+  /** Whether the context runs, once the director is in step with an output that came or a context that runs again. */
+  const follow = (output: SoundOutput | null, choice: OriginalSoundChoice): boolean => {
+    const runs = output !== null && running(output);
+    if (output && (!hadOutput || (runs && stalled))) {
+      freeTick = 0;
+      pending = null;
+      deliver(output, choice, runs, directorMenuStop(director, { frame, tick: nextTick(output) }));
+    }
+    hadOutput = output !== null;
+    ran = hadOutput && (ran || runs);
+    stalled = ran && !runs;
+    return runs;
   };
   return {
-    step(output: SoundOutput, choice: OriginalSoundChoice, frames: readonly JumpSoundFrame[]) {
-      const on = playerOn(output, choice);
-      const first = tickNow(output);
-      if (running(output)) freeTick = first + frames.length - 1;
-      apply(on, directorFrames(director, frames, first, on.lengths));
+    step(output: SoundOutput | null, choice: OriginalSoundChoice, frames: readonly JumpSoundFrame[]) {
+      const runs = follow(output, choice);
+      const first = tickFor(output, runs);
+      if (!output) freeTick = first + frames.length;
+      else if (runs) freeTick = first + frames.length - 1;
+      deliver(output, choice, runs, directorFrames(director, frames, first, sampleLengths(choice.samples)));
       frame = frames.at(-1)?.frame ?? frame;
     },
     /** With `forceLoop`, as after the pause menu, the loop of the phase starts again on the next frame. */
-    stop(output: SoundOutput, choice: OriginalSoundChoice, forceLoop: boolean) {
-      const tick = tickNow(output);
-      apply(
-        playerOn(output, choice),
+    stop(output: SoundOutput | null, choice: OriginalSoundChoice, forceLoop: boolean) {
+      const runs = follow(output, choice);
+      const tick = tickFor(output, runs);
+      deliver(
+        output,
+        choice,
+        runs,
         forceLoop ? directorMenuStop(director, { frame, tick }) : directorStop(director, tick),
       );
     },
@@ -161,24 +190,18 @@ export function createJumpSounds(
   let recordPlayed = false;
   let wasPaused: JumpPause = null;
   const channel = createOriginalChannel();
-  /** The engine's output and the original's samples, while they play the jumps. */
-  const originalOn = () => {
-    const choice = original();
-    const output = choice ? engine()?.output() : null;
-    return choice && output ? { choice, output } : null;
-  };
+  const output = () => engine()?.output() ?? null;
   const stopOriginal = (forceLoop: boolean) => {
-    const on = originalOn();
-    if (on) channel.stop(on.output, on.choice, forceLoop);
+    const choice = original();
+    if (choice) channel.stop(output(), choice, forceLoop);
   };
   return {
     step(frames) {
-      const on = originalOn();
-      if (on) {
-        channel.step(on.output, on.choice, frames);
+      const choice = original();
+      if (choice) {
+        channel.step(output(), choice, frames);
         return;
       }
-      if (original()) return;
       const out = engine();
       for (const { cue } of ownCues(frames.flatMap((f) => f.events))) out?.play(cue);
     },
