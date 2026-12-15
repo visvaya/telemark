@@ -132,16 +132,19 @@ test("an open jump menu keeps the page behind it still", async ({ page, traits }
   await expect(page.locator(".game.menu-open .game-toolbar")).toHaveCSS("overscroll-behavior-y", "contain");
 });
 
-test("the frame around the jumper of the outfit editor is white", async ({ page, traits }) => {
+test("the frame around the jumper of the outfit editor is grey like the outlines of the colours", async ({
+  page,
+  traits,
+}) => {
   await openMenu(page);
   await openOutfit(page, traits);
   const colours = await page.evaluate(() => {
-    const probe = document.body.appendChild(document.createElement("div"));
-    probe.style.border = "3px solid var(--tone-white)";
-    const buttons = getComputedStyle(probe).borderTopColor;
-    probe.remove();
+    const swatch = document.querySelector(".swatch");
     const preview = document.querySelector(".outfit-preview");
-    return { buttons, preview: preview === null ? "" : getComputedStyle(preview).borderTopColor };
+    return {
+      swatch: swatch === null ? "none" : getComputedStyle(swatch).outlineColor,
+      preview: preview === null ? "" : getComputedStyle(preview).borderTopColor,
+    };
   });
-  expect(colours.preview).toBe(colours.buttons);
+  expect(colours.preview).toBe(colours.swatch);
 });
