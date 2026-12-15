@@ -86,13 +86,22 @@ describe("original sound player", () => {
     expect(sources[1]?.stops).toEqual([3]);
   });
 
-  it("renders a sample once per rate", () => {
+  it("keeps one rendering per sample, so a loop that changes its rate with the speed does not pile them up", () => {
     const { context, buffers } = fakeContext();
     const player = createOriginalSoundPlayer(context, OUT, SAMPLES, 40);
-    player.start(404, 1000, 1);
-    player.start(404, 1000, 2);
-    player.start(404, 1500, 3);
-    expect(buffers).toHaveLength(2);
+    player.start(410, 1000, 0);
+    player.start(410, 1000, 0);
+    expect(buffers).toHaveLength(1);
+    // A loop restarted at 200 speeds, then at the same 200 again: had a rendering per rate been kept, the second
+    // round would find them all and render nothing.
+    const rates = Array.from({ length: 200 }, (_, i) => 5160 + 3 * i);
+    for (const round of [1, 2]) {
+      for (const rate of rates) player.start(404, rate, round);
+      expect(buffers).toHaveLength(1 + round * rates.length);
+    }
+    // The other sample's rendering is still the one kept for it.
+    player.start(410, 1000, 3);
+    expect(buffers).toHaveLength(1 + 2 * rates.length);
   });
 
   it("plays the samples scaled to the volume, as the original does when it loads them", () => {
@@ -118,5 +127,13 @@ describe("original sound player", () => {
     player.start(405, 1000, 1);
     player.start(406, 1000, 1);
     expect(sources).toEqual([]);
+  });
+
+  it("cuts what plays when it starts a sample it cannot play, as every start of the original does", () => {
+    const { context, sources } = fakeContext();
+    const player = createOriginalSoundPlayer(context, OUT, SAMPLES, 40);
+    player.start(404, 1000, 1);
+    player.start(405, 1000, 2);
+    expect(sources.map((s) => s.stops)).toEqual([[2]]);
   });
 });

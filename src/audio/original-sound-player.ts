@@ -46,13 +46,14 @@ export function createOriginalSoundPlayer(
   volume: number,
 ): OriginalSoundPlayer {
   const scaled = new Map([...samples].map(([id, bytes]) => [id, scaleVolume(bytes, volume)] as const));
-  const buffers = new Map<string, BufferLike>();
+  // One rendering per sample, at its latest rate: the loops change their rate with the speed, so a rendering per
+  // rate would grow by megabytes over a session.
+  const buffers = new Map<OriginalSoundId, { rateHz: number; buffer: BufferLike }>();
   let playing: PlayerSource | null = null;
 
   const bufferOf = (id: OriginalSoundId, rateHz: number): BufferLike | null => {
-    const key = `${id}@${rateHz}`;
-    const cached = buffers.get(key);
-    if (cached) return cached;
+    const cached = buffers.get(id);
+    if (cached?.rateHz === rateHz) return cached.buffer;
     const bytes = scaled.get(id);
     if (!bytes) return null;
     const signal = renderSample(bytes, rateHz, context.sampleRate);
@@ -60,7 +61,7 @@ export function createOriginalSoundPlayer(
     if (signal.length === 0) return null;
     const buffer = context.createBuffer(1, signal.length, context.sampleRate);
     buffer.getChannelData(0).set(signal);
-    buffers.set(key, buffer);
+    buffers.set(id, { rateHz, buffer });
     return buffer;
   };
 
@@ -71,9 +72,10 @@ export function createOriginalSoundPlayer(
 
   return {
     start(id, rateHz, atTime) {
+      // Every start cuts what plays, also one of a sample that is not there.
+      stop(atTime);
       const buffer = bufferOf(id, rateHz);
       if (!buffer) return;
-      stop(atTime);
       const source = context.createBufferSource();
       source.buffer = buffer;
       source.connect(out);
