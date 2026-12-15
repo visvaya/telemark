@@ -119,7 +119,16 @@ describe("interface texts", () => {
   });
 
   it("says the files, not a file, stay in the browser", () => {
-    expect(UI_TEXT.menu.filesHelp).not.toContain("Plik zostaje");
+    expect(UI_TEXT.menu.filesHelp).toBe(
+      "Skocznie z oryginału: wybierz Dsj.exe ze swojej kopii gry (zawiera skocznie). Dsj.dat jest opcjonalny: daje nazwy z Twojej wersji gry. Pliki zostają w przeglądarce, nic nie jest wysyłane.",
+    );
+  });
+
+  it("names the button of a replay's row after its action and the replay, and the question's note after its label", () => {
+    expect(UI_TEXT.replays.rowAction("Usuń", "Ćwiczebna K90")).toBe("Usuń: Ćwiczebna K90");
+    expect(plain(UI_TEXT.replays.removeArmed)).toBe(
+      `Usunięcie potwierdzisz, wybierając jeszcze raz „${UI_TEXT.replays.confirmRemove}”.`,
+    );
   });
 
   it("reads out a podium entry with the wins in the right form of the word", () => {

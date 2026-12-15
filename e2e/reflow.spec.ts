@@ -168,5 +168,6 @@ test("with forced colours the focus shows on a checkbox and on a number field", 
   await page.keyboard.press("Space");
   const field = page.getByRole("spinbutton", { name: "Usuwaj powtórki starsze niż (dni)" });
   await field.focus();
-  expect(await focusChangesPixels(page), "focus on the number field").toBe(true);
+  // Not by pixels: the caret of a focused field blinks, which alone makes two pictures differ.
+  await expect(field).not.toHaveCSS("outline-style", "none");
 });

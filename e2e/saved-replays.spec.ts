@@ -17,8 +17,11 @@ import { jumpAndGoOnEarly, playCleanJump } from "./support/jump";
 import { ageStoredReplays } from "./support/replays";
 import { asSet, setPatternSource } from "./support/typeset-text";
 
-/** The button that removes one replay, by its name: what it does, and the replay in brackets. */
-const REMOVE_OF_A_REPLAY = /^(Usuń|Na pewno usunąć[?]) [(]/;
+/** The button that removes one replay, by its name: what it does, then the replay. */
+const REMOVE_OF_A_REPLAY = /^(Usuń|Na pewno usunąć[?]): /;
+
+/** Well under the 5 s after which an unanswered question of a removal lapses on its own. */
+const QUESTION_GONE_MS = 2000;
 
 /** The landing of a jump followed by an early start of the next one, tried up to three times. */
 async function earlyStartLanding(page: Page): Promise<string | null> {
@@ -46,6 +49,10 @@ test("a record keeps its replay, a jump can be kept by hand, and both stay after
   // oxlint-disable-next-line playwright/no-wait-for-timeout -- waits past the 5 s the note used to stay
   await page.waitForTimeout(5500);
   await expect(page.getByText("Ten skok jest już zachowany.")).toBeVisible();
+  await closeJumpControls(page, traits);
+  // Opened again without a new jump, the menu does not bring the old note back.
+  await openJumpControls(page, traits);
+  await expect(page.getByText("Ten skok jest już zachowany.")).toHaveCount(0);
   await closeJumpControls(page, traits);
 
   // A reload reads the replays back from the browser's store.
@@ -96,12 +103,27 @@ test("keeping or removing replays leaves the focus on the list, and a question n
   const recent = replayRows(page, "Ostatnie skoki");
 
   // The button that kept the replay is gone; the focus stays on its row.
-  await press(recent.getByRole("button", { name: /^Zachowaj [(]/ }), traits);
+  await press(recent.getByRole("button", { name: /^Zachowaj: / }), traits);
   await expect(recent.getByRole("checkbox")).toBeFocused();
   await expect(page.getByRole("status")).toHaveText(asSet("Zachowano."));
 
-  // The question of a first press goes, with its note, when nobody answers it.
+  // The question of a first press goes with its note when the selection changes or the count of the clean-up does.
   const remove = recent.getByRole("button", { name: REMOVE_OF_A_REPLAY });
+  await press(remove, traits);
+  await expect(recent.locator(".framed-note")).toHaveCount(1);
+  await recent.getByRole("checkbox").check();
+  // Within a moment, not after the 5 s in which the question would lapse on its own.
+  await expect(recent.locator(".framed-note")).toHaveCount(0, { timeout: QUESTION_GONE_MS });
+  await expect(remove).toHaveText("Usuń");
+  const removeOldest = button(page, /^(Usuń najstarsze|Na pewno usunąć [0-9]+[?])$/);
+  await press(removeOldest, traits);
+  await expect(removeOldest).toHaveText("Na pewno usunąć 2?");
+  await expect(page.locator(".framed-note")).toHaveCount(1);
+  await page.getByRole("spinbutton", { name: /^Ile najstarszych/ }).fill("5");
+  await expect(page.locator(".framed-note")).toHaveCount(0, { timeout: QUESTION_GONE_MS });
+  await expect(removeOldest).toHaveText("Usuń najstarsze");
+
+  // The question of a first press goes, with its note, when nobody answers it.
   await press(remove, traits);
   await expect(recent.locator(".framed-note")).toHaveCount(1);
   await expect(recent.locator(".framed-note")).toHaveCount(0, { timeout: 8000 });

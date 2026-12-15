@@ -12,6 +12,9 @@ const COMPETITION_WORD = { one: "konkurs", few: "konkursy", many: "konkursów" }
 const competitions = (count: number): string => `${count} ${COMPETITION_WORD[pluralForm(count)]}`;
 const WIN_WORD = { one: "zwycięstwo", few: "zwycięstwa", many: "zwycięstw" } as const;
 
+/** What a replay's remove button asks after its first press; the note of the question names it. */
+const CONFIRM_REMOVE = "Na pewno usunąć?";
+
 export const UI_TEXT = {
   appName: "Telemark",
   version: (version: string) => `wersja ${version}`,
@@ -246,7 +249,7 @@ export const UI_TEXT = {
     keep: "Zachowaj",
     kept: "Zachowane",
     remove: "Usuń",
-    confirmRemove: "Na pewno usunąć?",
+    confirmRemove: CONFIRM_REMOVE,
     usage: (count: number, used: string, budget: string) => `Powtórek: ${count}; zajęte ${used} z ${budget}.`,
     removeOldest: "Usuń najstarsze",
     removeOldestCount: "Ile najstarszych usunąć (rekordy zostają)",
@@ -256,10 +259,10 @@ export const UI_TEXT = {
     alreadyKept: "Ten skok jest już zachowany.",
     keptDone: "Za|cho|wa|no.",
     notReady: "Powtórki jeszcze się wczytują; spróbuj za chwilę.",
-    removeArmed: "Usu|nię|cie po|twier|dzisz, wy|bie|ra|jąc ten przy|cisk jesz|cze raz.",
+    removeArmed: `Usu|nię|cie po|twier|dzisz, wy|bie|ra|jąc jesz|cze raz „${CONFIRM_REMOVE}”.`,
     select: (replay: string) => `Zaznacz: ${replay}`,
     /** The name of a button of a replay's row: what it does, and to which replay. */
-    rowAction: (action: string, replay: string) => `${action} (${replay})`,
+    rowAction: (action: string, replay: string) => `${action}: ${replay}`,
     selectAll: "Zaznacz wszystkie",
     selectNone: "Odznacz wszystkie",
     exportSelected: (count: number) => `Eksportuj zaznaczone (${count})`,

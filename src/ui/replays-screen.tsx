@@ -72,6 +72,8 @@ const AT_FILE = "file";
  */
 function RemoveOldest(p: {
   onRemove: (count: number) => void;
+  /** Called when the count is typed over: a question asked for another count is dropped. */
+  onCountChange: () => void;
   /** Whether the first press for this count has been made and waits for the second. */
   armed: (count: number) => boolean;
   /** How many replays the clean-up can remove at all. */
@@ -90,7 +92,10 @@ function RemoveOldest(p: {
           min={1}
           max={REPLAY_LIMITS.KEPT_MAX_COUNT + REPLAY_LIMITS.RECENT_MAX_COUNT + REPLAY_LIMITS.LOADED_MAX_COUNT}
           value={typed}
-          onChange={(e) => setTyped(e.currentTarget.value)}
+          onChange={(e) => {
+            p.onCountChange();
+            setTyped(e.currentTarget.value);
+          }}
         />
       </label>
       <button
@@ -172,15 +177,25 @@ function useReplayActions(p: Props, setMessage: (message: Message) => void, head
     chosen,
     confirming: confirm.confirming,
     selectedArmed: confirm.confirming === selectedKey,
-    toggle: (entry: ShelfEntry) =>
+    /** Whatever else the player does first, the question of a removal is dropped with its note. */
+    disarm: confirm.disarm,
+    toggle: (entry: ShelfEntry) => {
+      confirm.disarm();
       setSelected((current) => {
         const next = new Set(current);
         if (!next.delete(entry.id)) next.add(entry.id);
         return next;
-      }),
+      });
+    },
     allSelected: shelf.every((e) => selected.has(e.id)),
-    selectAll: () => setSelected(new Set(shelf.map((e) => e.id))),
-    selectNone: () => setSelected(new Set()),
+    selectAll: () => {
+      confirm.disarm();
+      setSelected(new Set(shelf.map((e) => e.id)));
+    },
+    selectNone: () => {
+      confirm.disarm();
+      setSelected(new Set());
+    },
     watch: (entry: ShelfEntry) => {
       const hill = hills.find((h) => h.id === entry.hill.id);
       if (!hill) return sayAt(entry.id)(missingHillNote(entry), true);
@@ -345,6 +360,7 @@ export function ReplaysScreen(props: Props) {
           </p>
           <RemoveOldest
             onRemove={a.removeOldest}
+            onCountChange={a.disarm}
             armed={a.oldestArmed}
             removable={shelf.filter((e) => e.kind !== "record").length}
           />

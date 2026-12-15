@@ -19,7 +19,7 @@
   --tone-violet: #c8a8ff;
   /* A player's name in the competition's table, as the original colours its human jumpers. */
   --tone-cyan: #40e8ec;
-  /* A disqualification in the competition's table; light enough to read on black and on the panel. */
+  /* A disqualification in the competition's table and the text of an error (--danger); light enough to read on black and on the panel. */
   --tone-red: #ff6a5a;
   --tone-grey: #a0a8c0;
   /*
@@ -125,6 +125,20 @@ body,
 
 .boot-note a {
   color: var(--accent);
+}
+
+/* Where scripts are off the note of the game that is loading would wait for nothing: index.html has its own note. */
+@media (scripting: none) {
+  #root .boot-note {
+    display: none;
+  }
+}
+
+/* The same for engines that do not know the media feature: the page carries the note of the noscript element. */
+@supports selector(:has(a)) {
+  body:has(> noscript > p) #root .boot-note {
+    display: none;
+  }
 }
 
 @keyframes boot-note-appear {

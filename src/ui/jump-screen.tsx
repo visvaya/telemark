@@ -199,7 +199,10 @@ function useVisitScenery(choice: Settings["scenery"], weather: Settings["weather
  */
 function useKeepLastJump(loop: JumpLoopControls, onKeepJump: Props["onKeepJump"], menuOpen: boolean, said: string) {
   const [kept, setKept] = useState({ text: "", scene: "" });
-  const scene = `${menuOpen}:${said}`;
+  // Each opening and closing of the menu is a new scene, so a menu opened again does not bring the note back.
+  const [seen, setSeen] = useState({ menuOpen, changes: 0 });
+  if (seen.menuOpen !== menuOpen) setSeen({ menuOpen, changes: seen.changes + 1 });
+  const scene = `${seen.changes}:${said}`;
   const onKeepLast = () => {
     const jump = loop.lastJump();
     if (jump) setKept({ text: KEEP_NOTE[onKeepJump(jump)], scene });

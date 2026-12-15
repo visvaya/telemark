@@ -59,6 +59,8 @@ for (const { name, file, message } of CASES) {
       .locator('input[type="file"]')
       .setInputFiles({ name: file.name, mimeType: file.mimeType, buffer: Buffer.from(file.text, "utf8") });
     await expectRefusal(page, message);
+    // The chosen file is let go, so choosing the same one again raises a change again.
+    await expect(page.locator('input[type="file"]')).toHaveValue("");
 
     // Nothing comes back when the page is loaded again, and the built-in hill is still there to jump on.
     await openMenu(page);
