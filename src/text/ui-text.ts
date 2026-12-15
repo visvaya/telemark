@@ -605,7 +605,7 @@ export const UI_TEXT = {
       touch: [
         "Gdy wiatr ci odpowiada, dotykasz pola L i skoczek rusza. Na start jest 16 sekund.",
         "Tuż przed progiem dotykasz pól L i P naraz i odrywasz palce po wybiciu. Jedno pole wybija słabiej.",
-        "Palcem przesuwasz w górę i w dół po polu L, a skoczek się pochyla. Palec może tam leżeć przez cały lot; możesz go też oderwać i przyłożyć ponownie.",
+        "Przesuwasz palec w górę i w dół po polu L, a skoczek się pochyla. Palec może tam leżeć przez cały lot; możesz go też oderwać i przyłożyć ponownie.",
         `${TELEMARK} Tuż nad ziemią dotykasz pola P, najlepiej około 0,4 sekundy przed lądowaniem. Drugie dotknięcie P zaraz po pierwszym daje wąski telemark; im dłuższa przerwa, tym szerszy.`,
         "Gdy dotkniesz pól L i P naraz, skoczek ląduje na dwie nogi. Tak ląduje się pewniej przy bardzo długim skoku, ale noty za styl są niższe.",
         "Gdy pojawią się noty, dotykasz pola L i przechodzisz do następnego skoku.",
