@@ -1,4 +1,4 @@
-import { useEffect, useReducer, useRef, useState, type ReactNode } from "react";
+import { useEffect, useEffectEvent, useReducer, useRef, useState, type ReactNode } from "react";
 import {
   reduceReadinessRetry,
   reduceReinstall,
@@ -198,21 +198,22 @@ export function Subtitle({ version, children }: { version: string; children?: Re
   );
 }
 
-/** The sign of looking for a new release: a circle of the game's pixels turning clockwise, its head at the top. */
-const REFRESH_PIXELS = ["..###.#", ".#...##", "#...###", "#......", "#.....#", ".#...#.", "..###.."] as const;
-
-/** The sign's pixels as one path of unit squares. */
-const REFRESH_PATH = REFRESH_PIXELS.flatMap((row, y) =>
-  Array.from(row).flatMap((cell, x) => (cell === "#" ? [`M${x} ${y}h1v1h-1z`] : [])),
-).join("");
-
-function RefreshSign() {
+/** A sign of the game's pixels, 7 by 7, drawn as one path of unit squares. */
+function PixelSign({ rows }: { rows: readonly string[] }) {
+  const path = rows
+    .flatMap((row, y) => Array.from(row).flatMap((cell, x) => (cell === "#" ? [`M${x} ${y}h1v1h-1z`] : [])))
+    .join("");
   return (
     <svg viewBox="0 0 7 7" width="14" height="14" shapeRendering="crispEdges" aria-hidden="true">
-      <path d={REFRESH_PATH} fill="currentColor" />
+      <path d={path} fill="currentColor" />
     </svg>
   );
 }
+
+/** The sign of looking for a new release: a circle of the game's pixels turning clockwise, its head at the top. */
+const REFRESH_PIXELS = ["..###.#", ".#...##", "#...###", "#......", "#.....#", ".#...#.", "..###.."] as const;
+/** The sign of closing a note: a cross. */
+const CLOSE_PIXELS = [".......", ".#...#.", "..#.#..", "...#...", "..#.#..", ".#...#.", "......."] as const;
 
 /**
  * A button that looks for a new release now, and what it found, said in a live region beside it. Presses while
@@ -236,9 +237,17 @@ export function UpdateCheck({
   // The failures counted when the last check started: one more since then is the release that check found.
   const [failuresAtCheck, setFailuresAtCheck] = useState(failures);
   const checking = check === "checking";
+  const checkButton = useRef<HTMLButtonElement>(null);
+  const rescueFocus = useFocusRescue();
+  // The close button goes with the note, so a focus on it moves to the check's button.
+  const dismiss = () => {
+    rescueFocus(() => checkButton.current);
+    dispatch("dismiss");
+  };
+  const dismissLater = useEffectEvent(dismiss);
   useEffect(() => {
     if (check !== "latest") return undefined;
-    const timer = setTimeout(() => dispatch("dismiss"), PWA_CONFIG.LATEST_NOTE_SHOWN_S * 1000);
+    const timer = setTimeout(dismissLater, PWA_CONFIG.LATEST_NOTE_SHOWN_S * 1000);
     return () => clearTimeout(timer);
   }, [check]);
   const onCheck = () => {
@@ -258,6 +267,7 @@ export function UpdateCheck({
     <div className="update-check">
       <Subtitle version={version}>
         <button
+          ref={checkButton}
           type="button"
           className="quiet-button icon-button"
           aria-label={UI_TEXT.offline.check.button}
@@ -265,11 +275,24 @@ export function UpdateCheck({
           aria-disabled={checking}
           onClick={onCheck}
         >
-          <RefreshSign />
+          <PixelSign rows={REFRESH_PIXELS} />
         </button>
       </Subtitle>
-      {/* A region of its own, there before the first answer so that answer is announced. */}
-      <div aria-live="polite">{line !== null && <p className="note">{line}</p>}</div>
+      <div className="update-check-answer">
+        {/* A region of its own, there before the first answer so that answer is announced. */}
+        <div aria-live="polite">{line !== null && <p className="note">{line}</p>}</div>
+        {check === "latest" && (
+          <button
+            type="button"
+            className="quiet-button icon-button"
+            aria-label={UI_TEXT.offline.check.close}
+            title={UI_TEXT.offline.check.close}
+            onClick={dismiss}
+          >
+            <PixelSign rows={CLOSE_PIXELS} />
+          </button>
+        )}
+      </div>
     </div>
   );
 }

@@ -784,9 +784,14 @@ h2 {
   cursor: pointer;
 }
 
-/* What the check found: small, so it does not say more than the sign beside it. */
+/* What the check found: small, so it does not say more than the sign beside it; a close sign follows it. */
 .update-check .note {
   font-size: var(--quiet-item-size);
+}
+
+.update-check-answer {
+  display: flex;
+  align-items: center;
 }
 
 /* A sign alone in a button: a small sign in a square target of 24 px, the least a finger or pointer must hit. */

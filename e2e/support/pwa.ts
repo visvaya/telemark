@@ -32,6 +32,7 @@ export const OFFLINE_NOTE = {
 export const UPDATE_CHECK = {
   button: "Szukaj aktualizacji",
   latest: "Masz najnowszą wersję.",
+  close: "Zamknij informację",
   found: "Jest nowa wersja gry. Pobieram ją.",
   unreachable: "Brak połączenia: nie można sprawdzić.",
   install: "Zainstaluj teraz",
