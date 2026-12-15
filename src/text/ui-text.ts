@@ -699,6 +699,8 @@ export const UI_TEXT = {
       button: "Szukaj aktualizacji",
       checking: "Sprawdzam…",
       latest: "Masz najnowszą wersję.",
+      /** The button that closes that answer before it goes by itself. */
+      close: "Zamknij informację",
       found: "Jest nowa wersja gry. Pobieram ją.",
       /** The release found could not be stored; the running one stays. */
       downloadFailed: "Nie udało się pobrać nowej wersji: możesz spróbować później.",
