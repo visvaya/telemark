@@ -30,6 +30,33 @@ export const AUDIBLE_LEVEL = 0.001;
 /** Below this level the output is silence: a faded-out gain keeps decaying towards zero and never reaches it. */
 export const SILENT_LEVEL = 0.0001;
 
+/**
+ * Keeps the tests silent on the machine that runs them: whatever a page connects to a context's output goes through
+ * a gain of zero there. Added to every context before the probe, so the probe still hears the sound in front of it
+ * and the contexts still run as they would. Playwright does not promise that a context's init scripts run before a
+ * page's, it only does so; if that changed, the probe would hear silence and the sound tests would fail.
+ */
+export function silenceOutput(): void {
+  if (typeof AudioNode === "undefined") return;
+  const original: unknown = Reflect.get(AudioNode.prototype, "connect");
+  if (typeof original !== "function") return;
+  const mutes = new WeakMap<BaseAudioContext, GainNode>();
+  Reflect.set(AudioNode.prototype, "connect", function (this: AudioNode, ...parameters: unknown[]) {
+    const [destination, ...rest] = parameters;
+    if (destination !== this.context.destination) return Reflect.apply(original, this, parameters) as unknown;
+    const context = this.context;
+    let mute = mutes.get(context);
+    if (mute === undefined) {
+      mute = context.createGain();
+      mute.gain.value = 0;
+      Reflect.apply(original, mute, [context.destination]);
+      mutes.set(context, mute);
+    }
+    Reflect.apply(original, this, [mute, ...rest]);
+    return destination;
+  });
+}
+
 export async function installAudioProbe(page: Page): Promise<void> {
   await page.addInitScript(() => {
     const probe: AudioProbe = { contexts: [], taps: [] };
