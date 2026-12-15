@@ -8,8 +8,7 @@ import { expect, type DeviceTraits } from "./fixtures";
 export const box = (page: Page, name: string) => page.getByRole("checkbox", { name: new RegExp(`(^| )${name}$`) });
 
 /** A hill's box in the setup, by the hill's name (a flag comes before it). */
-export const hillBox = (page: Page, name: string) =>
-  page.getByRole("checkbox", { name: new RegExp(String.raw`(^| )${name} K\d+$`) });
+export const hillBox = (page: Page, name: string) => box(page, String.raw`${name} K\d+`);
 
 /** Sets the boxes of the setup: which players and which computer jumpers take part, and watching. */
 export async function setUp(page: Page, traits: DeviceTraits, on: Readonly<Record<string, boolean>>): Promise<void> {

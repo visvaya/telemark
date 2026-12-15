@@ -77,7 +77,7 @@ function CleanupRule(p: {
   );
 }
 
-/** Shows or hides the slider under the picture of a replay, with a note that says what the slider does. */
+/** Shows or hides the slider under the picture of a replay, with a note that says what the slider does (unless `note` is false). */
 export function ReplaySliderToggle({ replays, onSettings, note = true }: Props & NoteProps) {
   const noteId = useId();
   return (

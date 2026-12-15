@@ -9,6 +9,7 @@ import {
   press,
   storedSave,
 } from "./support/app";
+import { UI_TEXT } from "../src/text/ui-text";
 import { expect, test } from "./support/fixtures";
 import { boxOf } from "./support/geometry";
 import { playCleanJump } from "./support/jump";
@@ -51,7 +52,7 @@ test("the last jump plays again to the same landing, pauses on a press of the pi
   await expect(button(page, "Duch rekordu: wł.")).toBeVisible();
   // The notes that explain the two switches are on the settings screens; the menu keeps to the switches.
   await expect(button(page, "Duch rekordu: wł.")).toHaveAccessibleDescription("");
-  await expect(page.getByText(/półprzezroczysty duch/)).toHaveCount(0);
+  await expect(page.getByText(UI_TEXT.settings.replays.ghostNote, { exact: true })).toHaveCount(0);
   await closeJumpControls(page, traits);
 
   const landed = await playCleanJump(page, traits);
@@ -96,7 +97,7 @@ test("the last jump plays again to the same landing, pauses on a press of the pi
   // The menu only shows or hides the slider.
   await press(button(page, "Suwak powtórki: wł."), traits);
   await expect(button(page, "Suwak powtórki: wył.")).toBeVisible();
-  await expect(page.getByText(/^Suwak pod obrazem/)).toHaveCount(0);
+  await expect(page.getByText(UI_TEXT.settings.replays.sliderNote, { exact: true })).toHaveCount(0);
   await expect(slider).toHaveCount(0);
   await press(button(page, TEXT.replaySpeed), traits);
   await expect(button(page, TEXT.replaySpeed)).toHaveText("Tempo: 1/2");

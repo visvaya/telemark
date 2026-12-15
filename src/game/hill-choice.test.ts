@@ -9,7 +9,7 @@ describe("own hills", () => {
       name: "Ćwiczebna",
       kPointM: 90,
       source: "own",
-      country: null,
+      country: "PL",
       look: DEFAULT_HILL_LOOK,
       profile: {
         startXM: 10.600000381469727,
