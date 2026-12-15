@@ -71,7 +71,7 @@ function heardIn(s: Scenario, chunk: number) {
       if (buzz !== null) vibrations.push(`${clock}:${buzz}`);
     }
     newRecord ||= stepped.touchdown?.newRecord === true;
-    sounds.play(jump.state, newRecord, false);
+    sounds.play(jump.state, newRecord, null);
   }
   return { heard, vibrations };
 }

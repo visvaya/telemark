@@ -7,6 +7,7 @@ import {
   DIRECTOR_START,
   directorFrame,
   directorFrames,
+  directorMenuStop,
   directorReset,
   directorStop,
   type DirectorCommand,
@@ -267,10 +268,10 @@ describe("original sound director", () => {
     expect({ state, commands }).toEqual(run(DIRECTOR_START, 1, 700, firstHill));
   });
 
-  it("stops the channel and forces the loop on the next frame", () => {
+  it("after the pause menu stops the channel and forces the loop on the next frame", () => {
     // Paused right after the note of frame 681, whose loop start is 686.
     const noted = run(DIRECTOR_START, 1, 682, firstHill).state;
-    const paused = directorStop(noted, { frame: 682, tick: 682 });
+    const paused = directorMenuStop(noted, { frame: 682, tick: 682 });
     expect(paused.state.loopStartFrame).toBe(683);
     // Resumed 30 ticks later: the outrun loop starts on the next frame instead of waiting for frame 686.
     const resumed = directorFrame(paused.state, {
@@ -283,7 +284,14 @@ describe("original sound director", () => {
     expect(starts(resumed.commands)).toEqual([[412, 712]]);
     // A stop while something plays halts it.
     const playing = run(DIRECTOR_START, 1, 400, firstHill).state;
-    expect(directorStop(playing, { frame: 400, tick: 400 }).commands).toEqual([{ kind: "stop", tick: 400 }]);
+    expect(directorMenuStop(playing, { frame: 400, tick: 400 }).commands).toEqual([{ kind: "stop", tick: 400 }]);
+  });
+
+  it("stops the channel for the replay's toolbar and keeps the loop's start", () => {
+    const playing = run(DIRECTOR_START, 1, 400, firstHill).state;
+    const stopped = directorStop(playing, 400);
+    expect(stopped.commands).toEqual([{ kind: "stop", tick: 400 }]);
+    expect(stopped.state).toEqual({ ...playing, idleFromTick: 400 });
   });
 
   it("puts the start values back for a new jump or a rewind and keeps the channel", () => {

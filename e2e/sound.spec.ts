@@ -143,6 +143,11 @@ test("the phone is told the name of the game and of the hill while the jump scre
 
 /** Above this level the original's tones play: the own set never comes near it. */
 const ORIGINAL_LEVEL = 0.5;
+/**
+ * At volume 0 the original scales every byte to its centre of 127, one step below the player's silence of 128: a
+ * constant of 1/128 that is not heard, under this level, while the tones at 100% are far above it.
+ */
+const VOLUME_ZERO_LEVEL = 0.01;
 const SOUND_SET = "Dźwięki";
 
 /** Leaves the gate with the device's own way of steering. */
@@ -165,8 +170,17 @@ test("the original's sounds play the jump once its Dsj.dat is loaded and they ar
   const sounds = list(page, SOUND_SET);
   await expect(sounds).toHaveValue("own");
   await sounds.selectOption({ label: "oryginału" });
-  await expect(page.getByRole("group", { name: "Głośność dźwięków oryginału" })).toContainText("Głośność: 100%");
-  // The button plays the sound of the gate at that volume.
+  const volume = page.getByRole("group", { name: "Głośność dźwięków oryginału" });
+  await expect(volume).toContainText("Głośność: 100%");
+  // The button plays the sound of the gate at the volume chosen: nothing at 0%, loud at 100%.
+  for (let step = 0; step < 10; step++) await press(button(page, "Ciszej"), traits);
+  await expect(volume).toContainText("Głośność: 0%");
+  await press(button(page, "Sprawdź głośność"), traits);
+  // oxlint-disable-next-line playwright/no-wait-for-timeout -- the point is that no sound starts in this time
+  await page.waitForTimeout(SETTLE_MS);
+  expect((await audioState(page)).level).toBeLessThan(VOLUME_ZERO_LEVEL);
+  for (let step = 0; step < 10; step++) await press(button(page, "Głośniej"), traits);
+  await expect(volume).toContainText("Głośność: 100%");
   await press(button(page, "Sprawdź głośność"), traits);
   await expect.poll(level(page)).toBeGreaterThan(ORIGINAL_LEVEL);
 

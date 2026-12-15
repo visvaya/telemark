@@ -58,7 +58,7 @@ Safari 18.4), a compatibility build with polyfills in the older browsers above
 
 ## Plans
 
-As of 2026-12-10. These are plans, not promises, and their order can change.
+As of 2026-12-15. These are plans, not promises, and their order can change.
 
 - **Team competitions** as in the original: a team contest on one hill first, then a team World Cup over several
   hills.

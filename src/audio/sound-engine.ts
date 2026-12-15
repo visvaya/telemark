@@ -59,7 +59,7 @@ export interface PlayerContext {
 }
 /** Where other sounds play on the engine's context: its clock, and the node behind the sound switch. */
 export interface SoundOutput {
-  readonly context: PlayerContext & { readonly currentTime: number };
+  readonly context: PlayerContext & { readonly currentTime: number; readonly state: string };
   readonly node: NodeLike;
 }
 export interface ContextLike {

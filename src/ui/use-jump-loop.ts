@@ -227,7 +227,8 @@ export function useJumpLoop(options: JumpLoopOptions) {
       const { over, clock } = current.settle();
       const { jump, newRecord, previousRecordM, ghost } = current.now();
       publishProbe?.(jump.state);
-      sounds.play(jump.state, newRecord, paused || document.hidden);
+      const pause = pausedRef.current || document.hidden ? "menu" : view?.paused === true ? "toolbar" : null;
+      sounds.play(jump.state, newRecord, pause);
       meter?.drawBegin();
       const v = { jump, newRecord, previousRecordM, ghost, over, clock, title, replay: view, ...lookOf(runs, live) };
       drawFrame(picture, hill, live, v);
