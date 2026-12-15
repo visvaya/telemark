@@ -43,12 +43,16 @@ function WinsHeader() {
   );
 }
 
-/** How entrants on the same points were ordered, under standings that have any. */
-function TieRule({ rows }: { rows: readonly CupStandingRow[] }) {
+/**
+ * How entrants on the same points were ordered, under standings that have any. `table`: whether the screen shows a
+ * table, whose column of wins a narrow screen hides; without one the note does not point to it.
+ */
+function TieRule({ rows, table }: { rows: readonly CupStandingRow[]; table: boolean }) {
   if (!tiedOnPoints(rows)) return null;
   return (
     <p className="note cup-tie-rule">
-      {T.cupTieRule} <span className="cup-tie-narrow">{T.cupTieNarrow}</span>
+      {T.cupTieRule}
+      {table && <span className="cup-tie-narrow"> {T.cupTieNarrow}</span>}
     </p>
   );
 }
@@ -115,7 +119,7 @@ export function CupStandingsScreen({ run, onNext, onLeave, onFinish, focusOnEntr
             })}
           </tbody>
         </table>
-        <TieRule rows={rows} />
+        <TieRule rows={rows} table />
       </section>
       <div className="menu">
         <button
@@ -242,7 +246,7 @@ export function CupEndScreen({ run, onAgain, onMenu, focusOnEntry }: EndProps) {
           </tbody>
         </table>
       )}
-      <TieRule rows={rows} />
+      <TieRule rows={rows} table={rest.length > 0} />
       <div className="menu">
         <button type="button" className="pixel-button" onClick={onAgain}>
           {T.repeat}

@@ -134,7 +134,7 @@ describe("interface texts", () => {
       "Komputer: Chrome",
       "Komputer: Edge",
       "Komputer: Brave",
-      "Komputer: Firefox (Windows, od wersji 143)",
+      "Komputer: Firefox (Windows, od wersji 143, ze sklepu Microsoft od 150)",
       "Komputer: Safari (Mac, od macOS 14)",
       "Komputer: inne przeglądarki",
     ]);

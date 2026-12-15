@@ -506,7 +506,7 @@ export const UI_TEXT = {
         text: "Wystarczy kliknąć ikonę instalacji w pasku adresu.",
       },
       {
-        title: "Komputer: Firefox (Windows, od wersji 143)",
+        title: "Komputer: Firefox (Windows, od wersji 143, ze sklepu Microsoft od 150)",
         text: "Wystarczy kliknąć ikonę aplikacji internetowych w pasku adresu i dodać grę do paska zadań.",
       },
       {
