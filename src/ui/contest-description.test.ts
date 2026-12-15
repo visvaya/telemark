@@ -47,7 +47,7 @@ describe("the line of a kept competition", () => {
     const cup = contest(["original-3", hill.id, "original-12", "original-3", "custom-x"]);
     expect(missingHillIds(cup, OWN_HILLS)).toEqual(["original-3", "original-12", "custom-x"]);
     expect(missingHillsMessage(cup, OWN_HILLS)).toBe(
-      "Brakuje skoczni tych zawodów: skocznie z DSJ2 nr 3, 12, custom-x. Najpierw wczytaj pliki gry w menu głównym; zapisane zawody czekają.",
+      "Brakuje skoczni tych zawodów: skocznie z DSJ2 nr 3, 12, custom-x. Pojawią się po wczytaniu plików gry w menu głównym; zapisane zawody poczekają.",
     );
     expect(missingHillsMessage(contest([hill.id]), OWN_HILLS)).toBeNull();
   });

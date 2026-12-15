@@ -107,7 +107,7 @@ function ReplayRow({ entry, p, keepable }: { entry: ShelfEntry; p: ListProps; ke
         <button
           type="button"
           className="pixel-button small-button"
-          aria-label={T.rowAction(p.confirming === entry.id ? T.confirmRemove : T.remove, name)}
+          aria-label={p.confirming === entry.id ? T.confirmRemoveRow(name) : T.rowAction(T.remove, name)}
           onClick={() => p.onRemove(entry)}
         >
           {p.confirming === entry.id ? T.confirmRemove : T.remove}

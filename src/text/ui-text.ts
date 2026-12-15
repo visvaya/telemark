@@ -11,18 +11,23 @@ import { pluralForm } from "./plural";
 const COMPETITION_WORD = { one: "konkurs", few: "konkursy", many: "konkursów" } as const;
 const competitions = (count: number): string => `${count} ${COMPETITION_WORD[pluralForm(count)]}`;
 const WIN_WORD = { one: "zwycięstwo", few: "zwycięstwa", many: "zwycięstw" } as const;
+/** Replays as the object of a verb: "usunąć 1 powtórkę, 2 powtórki, 5 powtórek". */
+const REPLAY_WORD = { one: "powtórkę", few: "powtórki", many: "powtórek" } as const;
+
+/** What a telemark is, said first in the step of the telemark for every way of steering. */
+const TELEMARK = "Telemark to lądowanie z jedną nogą wysuniętą przed drugą.";
 
 /**
  * The steps of a jump with the mouse. `letters`: whether the single-letter keys (Z, X, R, P, S) act, and are named;
  * without them the menu is where a jump is watched and kept.
  */
 const mouseSteps = (letters: boolean): readonly string[] => [
-  `Kliknij lewym przyciskiem myszy${letters ? " (albo naciśnij Z)" : ""}, gdy wiatr ci odpowiada. Na start jest 16 sekund.`,
-  `Tuż przed progiem naciśnij oba przyciski myszy naraz${letters ? " (albo Z i X)" : ""} i puść je po wybiciu. Jeden przycisk wybija słabiej.`,
+  `Gdy wiatr ci odpowiada, kliknięcie lewym przyciskiem myszy${letters ? " (albo klawisz Z)" : ""} zaczyna skok. Na start jest 16 sekund.`,
+  `Tuż przed progiem wystarczy nacisnąć oba przyciski myszy naraz${letters ? " (albo Z i X)" : ""} i puścić je po wybiciu. Jeden przycisk wybija słabiej.`,
   "Ruch myszy do siebie i od siebie pochyla skoczka; to samo robią strzałki w górę i w dół.",
-  "Tuż nad ziemią naciśnij lewy albo prawy przycisk; najlepiej około 0,4 sekundy przed lądowaniem. Drugi przycisk naciśnięty zaraz po pierwszym daje wąski telemark; im dłuższa przerwa, tym szerszy.",
-  "Naciśnij oba przyciski naraz. Tak ląduje się pewniej przy bardzo długim skoku, ale noty za styl są niższe.",
-  `Gdy pojawią się noty, kliknij lewym przyciskiem${letters ? " albo naciśnij R" : ""}. Gdy skoczek zatrzyma się na wybiegu, ${letters ? "klawisz P pokazuje powtórkę skoku, a S go zachowuje" : "skok obejrzysz i zachowasz w menu"}. W powtórce Spacja albo kliknięcie obrazu ją wstrzymuje i wznawia.`,
+  `${TELEMARK} Tuż nad ziemią wystarczy nacisnąć lewy albo prawy przycisk, najlepiej około 0,4 sekundy przed lądowaniem. Drugi przycisk naciśnięty zaraz po pierwszym daje wąski telemark; im dłuższa przerwa, tym szerszy.`,
+  "Oba przyciski naciśnięte naraz dają lądowanie na dwie nogi. Tak ląduje się pewniej przy bardzo długim skoku, ale noty za styl są niższe.",
+  `Gdy pojawią się noty, kliknięcie lewym przyciskiem${letters ? " albo klawisz R" : ""} prowadzi do następnego skoku. Gdy skoczek zatrzyma się na wybiegu, ${letters ? "klawisz P pokazuje powtórkę skoku, a S go zachowuje" : "skok obejrzysz i zachowasz w menu"}. W powtórce Spacja albo kliknięcie obrazu ją wstrzymuje i wznawia.`,
   "Esc otwiera menu z ustawieniami i tą instrukcją; gra wtedy stoi. Pełny ekran włączysz w menu albo klawiszem F11 w przeglądarce.",
 ];
 
@@ -75,11 +80,12 @@ export const UI_TEXT = {
     quitRefused: (mac: boolean) =>
       `Gra nie może za|mknąć tej kar|ty sama. Kar|tę za|mkniesz krzy|ży|kiem kar|ty albo kla|wi|sza|mi ${mac ? "Cmd+W" : "Ctrl+W"}, a~z~try|bu peł|no|ekra|no|we|go wyj|dziesz przy|ci|skiem ${mac ? "Ctrl+Cmd+F" : "F11"}.`,
     filesHelp:
-      "Skocznie z oryginału: wybierz Dsj.exe ze swojej kopii gry (zawiera skocznie). Dsj.dat jest opcjonalny: daje nazwy z Twojej wersji gry. Pliki zostają w przeglądarce, nic nie jest wysyłane.",
+      "Skocznie z oryginału są w pliku Dsj.exe z twojej kopii gry: wystarczy go wybrać. Dsj.dat nie jest konieczny, ale daje nazwy skoczni z twojej wersji gry. Pliki zostają w przeglądarce, nic nie jest wysyłane.",
     originalCount: (count: number) => `Skocznie z oryginału: ${count}. `,
     filesRemembered: (withDat: boolean) =>
       `Pliki (${withDat ? "Dsj.exe, Dsj.dat" : "Dsj.exe"}) zapamiętane w tej przeglądarce.`,
-    filesNotRemembered: "Ta przeglądarka nie pozwala ich zapamiętać: po zamknięciu strony wybierz je ponownie.",
+    filesNotRemembered:
+      "Ta przeglądarka nie pozwala ich zapamiętać: po zamknięciu strony trzeba będzie wybrać je ponownie.",
     filesForgotten: "Zapomniano pliki gry.",
     forgetFiles: "Zapomnij pliki",
     notPersistent: "Przeglądarka nie pozwala zapisywać danych: rekordy znikną po zamknięciu strony.",
@@ -96,7 +102,7 @@ export const UI_TEXT = {
     originalHills: "Z DSJ2",
     selectAllHills: "Zaznacz wszystkie",
     clearHills: "Wyczyść",
-    noHill: "Zaznacz co najmniej jedną skocznię.",
+    noHill: "Do zawodów potrzebna jest co najmniej jedna skocznia.",
     doubleCup: "Podwójny Puchar",
     doubleCupNote: "Cała seria skoczni odbywa się dwa razy.",
     /** What the start button starts: one competition, or a world cup of several. */
@@ -142,7 +148,7 @@ export const UI_TEXT = {
       improved: "ulepszona",
     },
     start: "Rozpocznij zawody",
-    nobody: "Włącz co najmniej jednego zawodnika.",
+    nobody: "W zawodach musi startować co najmniej jeden zawodnik.",
     boardTitle: "Konkurs",
     round: (round: number) => `${round}. seria`,
     afterRound: (round: number) => `Wyniki po ${round}. serii`,
@@ -165,7 +171,7 @@ export const UI_TEXT = {
     originalHillsByNumber: (numbers: readonly number[]) =>
       numbers.length === 1 ? `skocznia z DSJ2 nr ${numbers.join("")}` : `skocznie z DSJ2 nr ${numbers.join(", ")}`,
     missingHills: (hills: string) =>
-      `Brakuje skoczni tych zawodów: ${hills}. Najpierw wczytaj pliki gry w menu głównym; zapisane zawody czekają.`,
+      `Brakuje skoczni tych zawodów: ${hills}. Pojawią się po wczytaniu plików gry w menu głównym; zapisane zawody poczekają.`,
     replaceQuestion: (kept: string) => `Masz zapisane zawody (${kept}). Rozpocząć nowe? Zapisane zostaną zastąpione.`,
     replaceYes: "Tak, rozpocznij nowe",
     replaceNo: "Nie, wróć",
@@ -247,7 +253,8 @@ export const UI_TEXT = {
     intro:
       "Tu znajdują się powtórki rekordów skoczni, zachowane i ostatnie skoki oraz wczytane powtórki: pliki .rpl z DSJ2 i pliki powtórek tej gry. Rekord skoczni zapisuje się sam; inny skok zachowasz w menu skoku albo powtórki: „Zachowaj ostatni skok”.",
     load: "Wczytaj powtórki (*.rpl, plik powtórek *.json albo archiwum *.zip)",
-    needsGame: "Po|wtór|ki z~DSJ2 gra|ją na skocz|niach ory|gi|na|łu: naj|pierw wczy|taj pli|ki gry w~me|nu głów|nym.",
+    needsGame:
+      "Po|wtór|ki z~DSJ2 po|trze|bu|ją skocz|ni ory|gi|na|łu: po|ja|wią się po wczy|ta|niu pli|ków gry w~me|nu głów|nym.",
     notReplay: "To nie jest plik po|wtór|ki DSJ2 (.rpl).",
     damaged: "Plik po|wtór|ki jest uszko|dzo|ny: suma kon|trol|na się nie zga|dza.",
     badValues: "Po|wtór|ka ma nie|po|praw|ne dane i~nie da się jej od|two|rzyć.",
@@ -266,15 +273,19 @@ export const UI_TEXT = {
     kept: "Zachowane",
     remove: "Usuń",
     confirmRemove: CONFIRM_REMOVE,
+    /** The name of a replay's remove button while it asks: the question, about that replay. */
+    confirmRemoveRow: (replay: string) => `Na pewno usunąć powtórkę ${replay}?`,
     usage: (count: number, used: string, budget: string) => `Powtórek: ${count}; zajęte ${used} z ${budget}.`,
     removeOldest: "Usuń najstarsze",
     removeOldestCount: "Ile najstarszych usunąć (rekordy zostają)",
     removed: (count: number) => `Usu|nię|to po|wtó|rek: ${count}.`,
-    keptFull: "Miej|sce na za|cho|wa|ne po|wtór|ki się skoń|czy|ło (100). Usuń star|sze, że|by za|cho|wać nowe.",
-    loadedFull: "Miej|sce na wczy|ta|ne po|wtór|ki się skoń|czy|ło (100). Usuń star|sze, że|by wczy|tać nowe.",
+    keptFull:
+      "Miej|sce na za|cho|wa|ne po|wtór|ki się skoń|czy|ło (100). Że|by za|cho|wać nowe, wy|star|czy usu|nąć star|sze.",
+    loadedFull:
+      "Miej|sce na wczy|ta|ne po|wtór|ki się skoń|czy|ło (100). Że|by wczy|tać nowe, wy|star|czy usu|nąć star|sze.",
     alreadyKept: "Ten skok jest już zachowany.",
     keptDone: "Za|cho|wa|no.",
-    notReady: "Powtórki jeszcze się wczytują; spróbuj za chwilę.",
+    notReady: "Powtórki jeszcze się wczytują; za chwilę można spróbować ponownie.",
     removeArmed: `Usu|nię|cie po|twier|dzisz, wy|bie|ra|jąc jesz|cze raz „${CONFIRM_REMOVE}”.`,
     select: (replay: string) => `Zaznacz: ${replay}`,
     /** The name of a button of a replay's row: what it does, and to which replay. */
@@ -283,7 +294,7 @@ export const UI_TEXT = {
     selectNone: "Odznacz wszystkie",
     exportSelected: (count: number) => `Eksportuj zaznaczone (${count})`,
     removeSelected: (count: number) => `Usuń zaznaczone (${count})`,
-    confirmRemoveSelected: (count: number) => `Na pewno usunąć ${count}?`,
+    confirmRemoveSelected: (count: number) => `Na pewno usunąć ${count} ${REPLAY_WORD[pluralForm(count)]}?`,
     exportTitle: "Powtórki z gry Telemark",
     exported: {
       shared: "Udo|stęp|nio|no plik z~po|wtór|ka|mi.",
@@ -299,9 +310,10 @@ export const UI_TEXT = {
     importUntrue: (count: number) => `Po|mi|nię|te, bo nie gra|ją do wy|ni|ku z~pli|ku: ${count}.`,
     notReplayFile: "To nie jest plik po|wtór|ki DSJ2 (.rpl) ani plik po|wtó|rek tej gry.",
     onlyForVisit: "Ta przeglądarka nie pozwala zapisać powtórek na stałe: znikną po zamknięciu strony.",
-    budgetFull: "Po|wtór|ki zaj|mu|ją już całe prze|wi|dzia|ne miej|sce. Usuń star|sze, że|by za|pi|sać nowe.",
+    budgetFull:
+      "Po|wtór|ki zaj|mu|ją już całe prze|wi|dzia|ne miej|sce. Że|by za|pi|sać nowe, wy|star|czy usu|nąć star|sze.",
     notTrue: "Ta po|wtór|ka nie pa|su|je do tej wer|sji gry albo jest uszko|dzo|na, więc nie da się jej obej|rzeć.",
-    hillMissing: "Skocz|ni tej po|wtór|ki nie ma w~grze: wczy|taj pli|ki gry w~me|nu głów|nym.",
+    hillMissing: "Skocz|ni tej po|wtór|ki nie ma w~grze: po|ja|wi się po wczy|ta|niu pli|ków gry w~me|nu głów|nym.",
     hillRetired:
       "Ta po|wtór|ka jest z~po|przed|nie|go kształ|tu tej skocz|ni, któ|re|go gra już nie ma, więc nie da się jej obej|rzeć. Mo|żesz ją usu|nąć.",
     retiredHill: (hillLabel: string) => `${hillLabel} (dawny kształt)`,
@@ -326,7 +338,7 @@ export const UI_TEXT = {
           : "",
         counts.unfit > 0 ? `Nie dało się za|pi|sać: ${counts.unfit}.` : "",
         counts.ownHills > 0 ? `Po|mi|nię|te, bo ze skocz|ni włas|nych: ${counts.ownHills}.` : "",
-        "Sko|piuj je do ka|ta|lo|gu gry DSJ2.",
+        "W~DSJ2 otwo|rzysz je, gdy bę|dą w~ka|ta|lo|gu gry.",
       ]
         .filter((part) => part !== "")
         .join(" "),
@@ -342,7 +354,7 @@ export const UI_TEXT = {
     rplExported: {
       shared: "Udo|stęp|nio|no plik .rpl. W~DSJ2 otwo|rzysz go, gdy bę|dzie w~ka|ta|lo|gu gry.",
       downloaded:
-        "Plik .rpl jest go|to|wy: prze|glą|dar|ka go za|pi|sze albo za|py|ta, gdzie go za|pi|sać. Sko|piuj go do ka|ta|lo|gu gry DSJ2, że|by go tam obej|rzeć.",
+        "Plik .rpl jest go|to|wy: prze|glą|dar|ka go za|pi|sze albo za|py|ta, gdzie go za|pi|sać. W~DSJ2 otwo|rzysz go, gdy bę|dzie w~ka|ta|lo|gu gry.",
       cancelled: "",
     },
     rplUnfit:
@@ -353,7 +365,7 @@ export const UI_TEXT = {
   },
 
   gameFiles: {
-    datOnly: "Wczytano Dsj.dat. Wybierz jeszcze Dsj.exe: w nim są skocznie.",
+    datOnly: "Wczytano Dsj.dat. Skocznie są w Dsj.exe: wystarczy wybrać jeszcze ten plik.",
     noExe: "Wśród wybranych plików nie ma Dsj.exe.",
     loaded: (count: number) => `Wczytano skocznie: ${count}.`,
     loadedWithNames: (count: number) => `Wczytano skocznie: ${count} (nazwy z Dsj.dat).`,
@@ -487,11 +499,11 @@ export const UI_TEXT = {
     steps: [
       {
         title: "iPhone i iPad",
-        text: "Otwórz grę w Safari, dotknij przycisku Udostępnij (kwadrat ze strzałką w górę), wybierz „Do ekranu początkowego” i potwierdź „Dodaj”.",
+        text: "Wystarczy otworzyć grę w Safari, dotknąć przycisku Udostępnij (kwadrat ze strzałką w górę), wybrać „Do ekranu początkowego” i potwierdzić „Dodaj”.",
       },
       {
         title: "Android",
-        text: "W Chrome otwórz menu (trzy kropki) i wybierz „Dodaj do ekranu głównego” albo „Zainstaluj aplikację”.",
+        text: "Wystarczy w Chrome otworzyć menu (trzy kropki) i wybrać „Dodaj do ekranu głównego” albo „Zainstaluj aplikację”.",
       },
       {
         title: "Komputer: Chrome",
@@ -519,7 +531,7 @@ export const UI_TEXT = {
       },
       {
         title: "Po instalacji",
-        text: "Gra uruchamia się z własnej ikony, bez paska adresu, i działa bez internetu. Pierwszy raz otwórz ją z siecią, żeby pobrała się w całości.",
+        text: "Gra uruchamia się z własnej ikony, bez paska adresu, i działa bez internetu. Za pierwszym razem potrzebuje połączenia, żeby pobrać się w całości.",
       },
     ],
     storageTitle: "Miejsce na urządzeniu",
@@ -527,16 +539,16 @@ export const UI_TEXT = {
       `Gra razem z rekordami, powtórkami i wczytanymi plikami zajmuje teraz około ${size} (według przeglądarki).`,
     storageUnknown: "Ta przeglądarka nie podaje, ile miejsca zajmuje gra.",
     /** Read while the browser counts; usually gone before it is seen. */
-    storageChecking: "Sprawdzam...",
+    storageChecking: "Sprawdzam…",
     removalTitle: "Usunięcie gry",
     removal: [
       {
         title: "iPhone i iPad",
-        text: "Przytrzymaj ikonę gry na ekranie początkowym i wybierz jej usunięcie.",
+        text: "Wystarczy przytrzymać ikonę gry na ekranie początkowym i wybrać jej usunięcie.",
       },
       {
         title: "Android",
-        text: "Przytrzymaj ikonę gry i wybierz odinstalowanie.",
+        text: "Wystarczy przytrzymać ikonę gry i wybrać odinstalowanie.",
       },
       {
         title: "Komputer: Chrome",
@@ -575,21 +587,21 @@ export const UI_TEXT = {
     steps: {
       mouse: mouseSteps(true),
       touch: [
-        "Dotknij pola L, gdy wiatr ci odpowiada. Na start jest 16 sekund.",
-        "Tuż przed progiem dotknij pól L i P naraz i puść je po wybiciu. Jedno pole wybija słabiej.",
-        "Przesuwaj palec w górę i w dół po polu L. Palec może tam leżeć przez cały lot; możesz go też oderwać i przyłożyć ponownie.",
-        "Tuż nad ziemią dotknij pola P; najlepiej około 0,4 sekundy przed lądowaniem. Drugie dotknięcie P zaraz po pierwszym daje wąski telemark; im dłuższa przerwa, tym szerszy.",
-        "Dotknij pól L i P naraz. Tak ląduje się pewniej przy bardzo długim skoku, ale noty za styl są niższe.",
-        "Gdy pojawią się noty, dotknij pola L.",
+        "Gdy wiatr ci odpowiada, dotknięcie pola L zaczyna skok. Na start jest 16 sekund.",
+        "Tuż przed progiem wystarczy dotknąć pól L i P naraz i oderwać palce po wybiciu. Jedno pole wybija słabiej.",
+        "Przesuwanie palca w górę i w dół po polu L pochyla skoczka. Palec może tam leżeć przez cały lot; możesz go też oderwać i przyłożyć ponownie.",
+        `${TELEMARK} Tuż nad ziemią wystarczy dotknąć pola P, najlepiej około 0,4 sekundy przed lądowaniem. Drugie dotknięcie P zaraz po pierwszym daje wąski telemark; im dłuższa przerwa, tym szerszy.`,
+        "Pola L i P dotknięte naraz dają lądowanie na dwie nogi. Tak ląduje się pewniej przy bardzo długim skoku, ale noty za styl są niższe.",
+        "Gdy pojawią się noty, dotknięcie pola L prowadzi do następnego skoku.",
         "Przycisk pauzy w rogu ekranu otwiera menu z ustawieniami i tą instrukcją; gra wtedy stoi.",
       ],
       tilt: [
-        "Dotknij ekranu, gdy wiatr ci odpowiada. Na start jest 16 sekund.",
-        "Tuż przed progiem dotknij ekranu dwoma kciukami naraz i puść je po wybiciu. Jeden kciuk wybija słabiej.",
-        "Obracaj telefon do siebie i od siebie: skoczek pochyla się o tyle, o ile obrócisz telefon, i zostaje tak, gdy trzymasz go nieruchomo.",
-        "Tuż nad ziemią dotknij ekranu jednym kciukiem; najlepiej około 0,4 sekundy przed lądowaniem. Drugi kciuk przyłożony zaraz po pierwszym daje wąski telemark; im dłuższa przerwa, tym szerszy.",
-        "Dotknij ekranu dwoma kciukami naraz. Tak ląduje się pewniej przy bardzo długim skoku, ale noty za styl są niższe.",
-        "Gdy pojawią się noty, dotknij ekranu.",
+        "Gdy wiatr ci odpowiada, dotknięcie ekranu zaczyna skok. Na start jest 16 sekund.",
+        "Tuż przed progiem wystarczy dotknąć ekranu dwoma kciukami naraz i oderwać je po wybiciu. Jeden kciuk wybija słabiej.",
+        "Obracanie telefonu do siebie i od siebie pochyla skoczka o tyle, o ile obrócisz telefon. Gdy trzymasz telefon nieruchomo, skoczek zostaje tak pochylony.",
+        `${TELEMARK} Tuż nad ziemią wystarczy dotknąć ekranu jednym kciukiem, najlepiej około 0,4 sekundy przed lądowaniem. Drugi kciuk przyłożony zaraz po pierwszym daje wąski telemark; im dłuższa przerwa, tym szerszy.`,
+        "Dwa kciuki przyłożone naraz dają lądowanie na dwie nogi. Tak ląduje się pewniej przy bardzo długim skoku, ale noty za styl są niższe.",
+        "Gdy pojawią się noty, dotknięcie ekranu prowadzi do następnego skoku.",
         "Przycisk pauzy w rogu ekranu otwiera menu z ustawieniami i tą instrukcją; gra wtedy stoi.",
       ],
     },
@@ -628,7 +640,7 @@ export const UI_TEXT = {
       "registration-refused":
         "Przeglądarka nie pozwoliła zapisać gry (może to okno prywatne albo takie ustawienie przeglądarki).",
       "install-failed":
-        "Nie udało się zapisać plików gry. Przyczyny nie da się ustalić: brak połączenia albo brak miejsca na dysku.",
+        "Nie udało się zapisać plików gry. Przyczyną może być brak połączenia albo brak miejsca na dysku.",
       "no-answer": "Przeglądarka nie odpowiedziała na czas, czy gra jest zapisana.",
       incomplete:
         "Części plików gry brakuje w pamięci przeglądarki (może brakuje miejsca na dysku albo dane strony wyczyszczono).",
@@ -636,7 +648,7 @@ export const UI_TEXT = {
     /** The check again the player asks for, and what it found. */
     retry: {
       button: "Spróbuj ponownie",
-      checking: "Sprawdzam...",
+      checking: "Sprawdzam…",
       /** The note above says the game is ready; this only answers the press. */
       ready: "Udało się.",
       unavailable: "Nadal nie jest gotowa.",
@@ -645,34 +657,35 @@ export const UI_TEXT = {
     reinstall: {
       button: "Zainstaluj grę od nowa",
       explanation: "Strona przeładuje się. Zapis, rekordy, powtórki i pliki gry zostaną.",
-      reinstalling: "Instaluję grę od nowa...",
-      failed: "Nie udało się zainstalować gry od nowa: spróbuj ponownie.",
+      reinstalling: "Instaluję grę od nowa…",
+      failed: "Nie udało się zainstalować gry od nowa: możesz spróbować jeszcze raz.",
     },
     /** The error behind it, shown only with the diagnostics on. */
     detail: (detail: string) => `Szczegóły: ${detail}`,
     /** A newer release is stored: what the player does to get it, with its version when the worker told it. */
     updateWaiting: (version: string | null) =>
-      `${version === null ? "Jest nowa wersja gry." : `Jest nowa wersja gry: ${version}.`} Za|mknij grę cał|ko|wi|cie (wszyst|kie okna, a~na te|le|fo|nie tak|że apli|ka|cję w~prze|łącz|ni|ku apli|ka|cji) i~uru|chom ją po|now|nie, żeby się za|in|sta|lo|wa|ła.`,
+      `${version === null ? "Jest nowa wersja gry." : `Jest nowa wersja gry: ${version}.`} Za|in|sta|lu|je się, gdy za|mkniesz grę cał|ko|wi|cie (wszyst|kie okna, a~na te|le|fo|nie tak|że apli|ka|cję w~prze|łącz|ni|ku apli|ka|cji) i~uru|cho|misz ją po|now|nie.`,
     /** The short form beside the button that installs it, in the main menu. */
     updateFound: (version: string | null) =>
       version === null ? "Jest nowa wersja gry." : `Jest nowa wersja gry: ${version}.`,
     /** The way to get it without the button, under it. */
-    slowWay: "Albo za|mknij wszyst|kie okna gry i~uru|chom ją po|now|nie.",
+    slowWay: "Mo|żesz też za|mknąć wszyst|kie okna gry i~uru|cho|mić ją po|now|nie.",
     /** The release has taken over from another window; this one still runs the version it started with. */
-    updatedElsewhere: "Gra zaktu|a|li|zo|wa|ła się w~in|nym ok|nie: prze|ła|duj, że|by jej uży|wać.",
+    updatedElsewhere:
+      "Gra zaktu|a|li|zo|wa|ła się w~in|nym ok|nie: tu|taj no|wa wer|sja za|dzia|ła po prze|ła|do|wa|niu.",
     reload: "Przeładuj",
     /** Installs the waiting release in this window at once; the page loads again. Then what happens. */
     installNow: "Zainstaluj teraz",
-    installing: "In|sta|lu|ję...",
-    installFailed: "Nie uda|ło się za|in|sta|lo|wać: spró|buj po|now|nie.",
+    installing: "In|sta|lu|ję…",
+    installFailed: "Nie uda|ło się za|in|sta|lo|wać: mo|żesz spró|bo|wać jesz|cze raz.",
     /** The check for a new release the player asks for in the main menu, and what it found. */
     check: {
       button: "Szukaj aktualizacji",
-      checking: "Sprawdzam...",
+      checking: "Sprawdzam…",
       latest: "Masz najnowszą wersję.",
       found: "Jest nowa wersja gry. Pobieram ją.",
       /** The release found could not be stored; the running one stays. */
-      downloadFailed: "Nie udało się pobrać nowej wersji: spróbuj później.",
+      downloadFailed: "Nie udało się pobrać nowej wersji: możesz spróbować później.",
       /** A first visit: the game is still being stored, so there is nothing to compare with yet. */
       saving: "Gra jeszcze się zapisuje.",
       unreachable: "Brak połączenia: nie można sprawdzić.",
@@ -735,7 +748,7 @@ export const UI_TEXT = {
     tiltNo: "Nie, palcem",
     tiltNoSensor: "Telefon nie podaje przechyłu: tym razem pochylanie palcem.",
     /** A suggestion over the jump screen held upright; the game plays either way. */
-    turnLandscape: "Obróć telefon poziomo: więcej miejsca na skok.",
+    turnLandscape: "Telefon obrócony poziomo daje więcej miejsca na skok.",
     padKey: { left: "L", right: "P" },
     /** A touch zone's name ends with the text it shows, so speech input can say what is on screen (WCAG 2.5.3). */
     padName: (label: string, shown: readonly string[]) => `${label}. ${shown.join(", ")}`,

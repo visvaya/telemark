@@ -24,7 +24,7 @@ describe("choosing the files of the original game", () => {
     expect(outcome.keep).toEqual({ dat });
     expect(outcome.hills).toBeNull();
     expect(outcome.message).toEqual({
-      text: "Wczytano Dsj.dat. Wybierz jeszcze Dsj.exe: w nim są skocznie.",
+      text: "Wczytano Dsj.dat. Skocznie są w Dsj.exe: wystarczy wybrać jeszcze ten plik.",
       error: false,
     });
   });

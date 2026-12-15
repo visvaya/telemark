@@ -124,7 +124,7 @@ describe("interface texts", () => {
 
   it("says the files, not a file, stay in the browser", () => {
     expect(UI_TEXT.menu.filesHelp).toBe(
-      "Skocznie z oryginału: wybierz Dsj.exe ze swojej kopii gry (zawiera skocznie). Dsj.dat jest opcjonalny: daje nazwy z Twojej wersji gry. Pliki zostają w przeglądarce, nic nie jest wysyłane.",
+      "Skocznie z oryginału są w pliku Dsj.exe z twojej kopii gry: wystarczy go wybrać. Dsj.dat nie jest konieczny, ale daje nazwy skoczni z twojej wersji gry. Pliki zostają w przeglądarce, nic nie jest wysyłane.",
     );
   });
 
@@ -185,6 +185,15 @@ describe("interface texts", () => {
     expect(plain(UI_TEXT.replays.removeArmed)).toBe(
       `Usunięcie potwierdzisz, wybierając jeszcze raz „${UI_TEXT.replays.confirmRemove}”.`,
     );
+    // While it asks, the button's name is the question about that replay, read as one sentence.
+    expect(UI_TEXT.replays.confirmRemoveRow("Ćwiczebna K90")).toBe("Na pewno usunąć powtórkę Ćwiczebna K90?");
+  });
+
+  it("asks about several replays with the right form of the word", () => {
+    expect(UI_TEXT.replays.confirmRemoveSelected(1)).toBe("Na pewno usunąć 1 powtórkę?");
+    expect(UI_TEXT.replays.confirmRemoveSelected(3)).toBe("Na pewno usunąć 3 powtórki?");
+    expect(UI_TEXT.replays.confirmRemoveSelected(5)).toBe("Na pewno usunąć 5 powtórek?");
+    expect(UI_TEXT.replays.confirmRemoveSelected(22)).toBe("Na pewno usunąć 22 powtórki?");
   });
 
   it("reads out a podium entry with the wins in the right form of the word", () => {
@@ -193,6 +202,82 @@ describe("interface texts", () => {
     expect(podiumEntryWith(3)).toBe("1. miejsce: K. Morioka, 180 pkt, 3 zwycięstwa");
     expect(podiumEntryWith(5)).toBe("1. miejsce: K. Morioka, 180 pkt, 5 zwycięstw");
     expect(UI_TEXT.competition.podiumWins(2)).toBe("2 zw.");
+  });
+});
+
+/** Sample arguments a text function is tried with; a call whose arguments do not fit throws and is left out. */
+const SAMPLE_ARGUMENTS: readonly (readonly unknown[])[] = [
+  ["1", "1", "1", "1"],
+  [1, 1, 1, 1],
+  [["A", "B"], true],
+];
+
+/** Every text of a part of the module: its strings, and what its functions give for the sample arguments. */
+function everyText(value: unknown): string[] {
+  if (typeof value === "string") return [value];
+  if (typeof value === "function") {
+    return SAMPLE_ARGUMENTS.flatMap((args) => {
+      try {
+        return everyText(Reflect.apply(value, undefined, args));
+      } catch {
+        return [];
+      }
+    });
+  }
+  if (typeof value === "object" && value !== null) return Object.values(value).flatMap(everyText);
+  return [];
+}
+
+/** A text as the player reads it: without the marks of `typeset` and without the names it quotes („…”). */
+const asRead = (text: string): string =>
+  text
+    .replaceAll("|", "")
+    .replaceAll("~", " ")
+    .replace(/„[^”]*”/gu, "„”");
+
+/** Imperatives that give the player an order when they stand in a sentence (docs/voice.md). */
+const ORDER =
+  /(?<!\p{L})(kliknij|naciśnij|dotknij|wybierz|otwórz|zamknij|przytrzymaj|wczytaj|skopiuj|obróć|obracaj|przesuwaj|zaznacz|włącz|usuń|spróbuj|przeładuj|potwierdź|puść|uruchom)(?!\p{L})/iu;
+
+/** A full stop, question or exclamation mark that ends a sentence (not the dot of a file name such as .rpl). */
+const SENTENCE_END = /[.?!](?:\s|$)/u;
+
+/**
+ * Whether a text gives an order: an imperative inside it, or at its start when the text is a sentence. A label
+ * (a button, a menu item: no sentence end) keeps the verb of its action; capitals are the picture's legends.
+ */
+function givesOrder(text: string): boolean {
+  const read = asRead(text);
+  const match = ORDER.exec(read);
+  if (match === null || match[0] === match[0].toUpperCase()) return false;
+  return match.index > 0 || SENTENCE_END.test(read);
+}
+
+describe("the voice of the texts (docs/voice.md)", () => {
+  const texts = everyText(UI_TEXT);
+
+  it("invites and explains in sentences instead of giving orders", () => {
+    expect(texts.filter(givesOrder)).toEqual([]);
+  });
+
+  it("tells a label from a sentence that gives an order", () => {
+    expect(
+      ["Wczytaj pliki gry", "Usuń zaznaczone (2)", "Zaznacz: Ćwiczebna K90", "KLIKNIJ: PAUZA"].filter(givesOrder),
+    ).toEqual([]);
+    expect(
+      [
+        "Kliknij lewym przyciskiem.",
+        "Pliki zostają: wybierz je ponownie.",
+        "Usuń star|sze, że|by za|pi|sać nowe.",
+      ].filter(givesOrder),
+    ).toHaveLength(3);
+    // A button named in quotes is the name of the button, not an order.
+    expect(givesOrder("Gra nie jest jeszcze zapisana: najpierw „Spróbuj ponownie”.")).toBe(false);
+  });
+
+  it("writes the pronoun of the player in small letters and no verb in one gender", () => {
+    expect(texts.filter((text) => /(?<!\p{L})Tw(?:ój|oj|oi)/u.test(text))).toEqual([]);
+    expect(texts.filter((text) => /\p{L}(?:łeś|łaś)(?!\p{L})/u.test(asRead(text)))).toEqual([]);
   });
 });
 

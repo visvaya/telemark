@@ -24,7 +24,7 @@ export const OFFLINE_NOTE = {
    * short, beside its install button; the menu of a jump says it with the way to get it.
    */
   updateWaiting: new RegExp(
-    `^Jest nowa wersja gry: \\d+\\.\\d+\\.\\d+\\.(?: ${setPatternSource("Zamknij grę całkowicie")}|$)`,
+    `^Jest nowa wersja gry: \\d+\\.\\d+\\.\\d+\\.(?: ${setPatternSource("Zainstaluje się, gdy zamkniesz grę całkowicie")}|$)`,
   ),
 } as const;
 
@@ -35,8 +35,8 @@ export const UPDATE_CHECK = {
   found: "Jest nowa wersja gry. Pobieram ją.",
   unreachable: "Brak połączenia: nie można sprawdzić.",
   install: "Zainstaluj teraz",
-  slowWay: asSet("Albo zamknij wszystkie okna gry i uruchom ją ponownie."),
-  elsewhere: asSet("Gra zaktualizowała się w innym oknie: przeładuj, żeby jej używać."),
+  slowWay: asSet("Możesz też zamknąć wszystkie okna gry i uruchomić ją ponownie."),
+  elsewhere: asSet("Gra zaktualizowała się w innym oknie: tutaj nowa wersja zadziała po przeładowaniu."),
   reload: "Przeładuj",
 } as const;
 
