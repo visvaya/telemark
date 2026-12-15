@@ -39,7 +39,8 @@ test.describe("the controls behind the pause button", () => {
   test("keep the keyboard focus on top while they are open", async ({ page, traits }) => {
     await openJumpFromStart(page, traits);
     await openJumpControls(page, traits);
-    const controls = await page.locator(".game-toolbar button").count();
+    // Every control of the menu takes the focus: its buttons and its lists (time of day, weather).
+    const controls = await page.locator(".game-toolbar :is(button, select)").count();
     expect(controls).toBeGreaterThanOrEqual(4);
 
     const { visited, hiddenBehind } = await tabAround(page, controls + 4);
