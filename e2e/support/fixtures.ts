@@ -156,7 +156,7 @@ export const test = base.extend<Fixtures & Options>({
   // Nothing is allowed by default but a request the page itself gave up (CANCELED_BY_THE_PAGE): the game logs no
   // errors of its own, and an error on any screen is a defect.
   pageProblems: [
-    async ({ context, expectedProblems }, provide) => {
+    async ({ context, expectedProblems, javaScriptEnabled }, provide) => {
       const problems: string[] = [];
       context.on("weberror", (webError) => problems.push(`page error: ${webError.error().message}`));
       context.on("console", (message) => {
@@ -164,7 +164,8 @@ export const test = base.extend<Fixtures & Options>({
       });
       await provide(problems);
       // A focus lost in the last moments of the test is judged by the watch after its settle time: wait for that.
-      for (const page of context.pages()) await focusVerdict(page);
+      // Where scripts are off there is no watch, and Firefox never answers an evaluation in such a page.
+      if (javaScriptEnabled) for (const page of context.pages()) await focusVerdict(page);
       const unexpected = problems.filter(
         (problem) => !CANCELED_BY_THE_PAGE.test(problem) && expectedProblems?.test(problem) !== true,
       );
