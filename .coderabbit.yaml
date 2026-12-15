@@ -95,6 +95,11 @@ reviews:
       instructions: >-
         Interface text only in src/text/ui-text.ts (Polish). Accessible markup; the content security policy in
         public/_headers applies.
+    - path: "src/text/**"
+      instructions: >-
+        Every interface text follows docs/voice.md: it describes, offers or explains instead of giving orders
+        (labels keep their verb), is unambiguous and gender-neutral, and uses a lowercase "ty". Cite the guide's
+        rule in a finding.
     - path: "src/storage/**"
       instructions: >-
         One save with schemaVersion; a new setting gets its default when an older save is read.

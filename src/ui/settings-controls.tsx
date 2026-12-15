@@ -166,13 +166,16 @@ export function SettingsControls({
       <button type="button" className="pixel-button" onClick={() => onSettings({ hillHints: !settings.hillHints })}>
         {settings.hillHints ? T.hintsOn : T.hintsOff}
       </button>
-      <button
-        type="button"
-        className="pixel-button"
-        onClick={() => onSettings({ letterShortcuts: !settings.letterShortcuts })}
-      >
-        {T.shortcuts(LETTER_KEYS, settings.letterShortcuts)}
-      </button>
+      {/* The letter keys belong to a keyboard: a screen played with fingers has no use for their switch. */}
+      {!touch && (
+        <button
+          type="button"
+          className="pixel-button"
+          onClick={() => onSettings({ letterShortcuts: !settings.letterShortcuts })}
+        >
+          {T.shortcuts(LETTER_KEYS, settings.letterShortcuts)}
+        </button>
+      )}
       <FullscreenControl touch={touch} />
       {steering && touch && canVibrate() && (
         <button type="button" className="pixel-button" onClick={() => onSettings({ vibration: !settings.vibration })}>
