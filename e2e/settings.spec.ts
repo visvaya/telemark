@@ -53,6 +53,14 @@ test("sound, time of day, weather and sensitivity chosen on the jump screen surv
   await expect(page.getByRole("group", { name: "Czułość sterowania" })).toContainText("Czułość: 6");
 });
 
+test("a touch screen offers no switch for the letter keys, which belong to a keyboard", async ({ page, traits }) => {
+  test.skip(traits.desktop, "the switch is checked on a touch screen here");
+  await openJumpFromStart(page, traits);
+  await openJumpControls(page, traits);
+  await expect(button(page, TEXT.keepLast)).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Klawisze / })).toHaveCount(0);
+});
+
 test("the single-letter shortcuts can be switched off, and the picture and the menu then name none", async ({
   page,
   traits,
