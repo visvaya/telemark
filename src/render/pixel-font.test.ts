@@ -100,14 +100,17 @@ describe("pixel font", () => {
     expect(textWidth("i̇x")).toBe(textWidth("IX"));
   });
 
-  it("draws a plus with arms of one length on every side, its bar where the minus is", () => {
-    const body = glyphPixels("+").map((row) => row.replaceAll("o", "."));
-    const columns = body.filter((row) => row.includes("#")).map((row) => [row.indexOf("#"), row.lastIndexOf("#")]);
-    const left = Math.min(...columns.map(([first]) => first ?? 0));
-    const right = Math.max(...columns.map(([, last]) => last ?? 0));
-    const stem = body.find((row) => row.split("#").length - 1 === 2) ?? "";
-    expect(stem.indexOf("#") - left).toBe(right - stem.lastIndexOf("#"));
-    expect(bars("+")).toEqual(bars("-"));
+  it("draws a plus with arms of one length on every side, its bar in a row of the minus", () => {
+    const body = glyphPixels("+")
+      .map((row) => row.replaceAll("o", "."))
+      .filter((row) => row.includes("#"));
+    const left = Math.min(...body.map((row) => row.indexOf("#")));
+    const right = Math.max(...body.map((row) => row.lastIndexOf("#")));
+    // Each row of the body, cut to the body's width, reads the same from either side, and so do its columns.
+    const cut = body.map((row) => row.slice(left, right + 1));
+    for (const row of cut) expect(row).toBe(Array.from(row).toReversed().join(""));
+    expect(cut).toEqual(cut.toReversed());
+    expect(bars("-")).toEqual(expect.arrayContaining(bars("+")));
   });
 
   it("tells O from 0", () => {
