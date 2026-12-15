@@ -8,11 +8,12 @@ import { gameFilesOutcome } from "./game-files-choice";
 import { OfflineNotice, Subtitle, UpdateCheck, UpdateNotice, useLastingWait } from "./offline-notice";
 import { typeset } from "./typeset";
 import { useEntryFocus } from "./use-entry-focus";
+import { useFocusRescue } from "./use-focus-rescue";
 import { TOUCH_QUERY, useMediaQuery } from "./use-media-query";
 import type { OfflineSupportView } from "./use-offline-state";
 
-/** Said when the browser does not let the page close its own window: a framed note. */
-const QUIT_REFUSED = typeset(UI_TEXT.menu.quitRefused);
+/** Whether the keys of the note that tells how to close the tab are the Mac's. */
+const onMac = (): boolean => navigator.platform.startsWith("Mac");
 /** A window that closes is gone before this; one that stays gets the note. */
 const QUIT_NOTE_AFTER_MS = 300;
 
@@ -53,8 +54,8 @@ const FIRST_CHOICES = [
   ["howto", UI_TEXT.menu.howTo],
 ] as const;
 
-async function bytesOf(files: FileList, name: string): Promise<Uint8Array | undefined> {
-  const file = Array.from(files).find((f) => f.name.toLowerCase() === name);
+async function bytesOf(files: readonly File[], name: string): Promise<Uint8Array | undefined> {
+  const file = files.find((f) => f.name.toLowerCase() === name);
   return file ? new Uint8Array(await file.arrayBuffer()) : undefined;
 }
 
@@ -129,6 +130,36 @@ function ResumeChoice({
   );
 }
 
+/** The button that closes the game's window and, where the browser refuses, the note that says how to close the tab. */
+function QuitChoice() {
+  const [quitRefused, setQuitRefused] = useState(false);
+  const quitNoteRef = useRef<HTMLParagraphElement>(null);
+  // The note takes the focus, so it is not missed: the eyes are on the button that was just pressed.
+  useEffect(() => {
+    if (quitRefused) quitNoteRef.current?.focus();
+  }, [quitRefused]);
+  /**
+   * Closes the window of the game. A browser lets a page do that only for a window it has nowhere to go back
+   * in (the installed game, a tab opened for it); where it refuses, the player is told how to close the tab.
+   */
+  const quit = () => {
+    window.close();
+    window.setTimeout(() => setQuitRefused(true), QUIT_NOTE_AFTER_MS);
+  };
+  return (
+    <>
+      <button type="button" className="pixel-button" onClick={quit}>
+        {UI_TEXT.menu.quit}
+      </button>
+      {quitRefused && (
+        <p className="note quit-note" role="status" tabIndex={-1} ref={quitNoteRef}>
+          {typeset(UI_TEXT.menu.quitRefused(onMac()))}
+        </p>
+      )}
+    </>
+  );
+}
+
 export function MenuScreen({
   originalCount,
   gameFiles,
@@ -148,25 +179,16 @@ export function MenuScreen({
   const headingRef = useRef<HTMLHeadingElement>(null);
   useEntryFocus(headingRef, focusOnEntry);
   const touch = useMediaQuery(TOUCH_QUERY);
-  const [quitRefused, setQuitRefused] = useState(false);
-  const quitNoteRef = useRef<HTMLParagraphElement>(null);
-  // The note takes the focus, so it is not missed: the eyes are on the button that was just pressed.
-  useEffect(() => {
-    if (quitRefused) quitNoteRef.current?.focus();
-  }, [quitRefused]);
-  /**
-   * Closes the window of the game. A browser lets a page do that only for a window it has nowhere to go back
-   * in (the installed game, a tab opened for it); where it refuses, the player is told how to close the tab.
-   */
-  const quit = () => {
-    window.close();
-    window.setTimeout(() => setQuitRefused(true), QUIT_NOTE_AFTER_MS);
-  };
   const [message, setMessage] = useState<{ text: string; error: boolean } | null>(null);
+  const filesInputRef = useRef<HTMLInputElement>(null);
+  const rescueFocus = useFocusRescue();
 
   const onFiles = async (e: ChangeEvent<HTMLInputElement>) => {
-    const files = e.currentTarget.files;
-    if (!files || files.length === 0) return;
+    const input = e.currentTarget;
+    const files = Array.from(input.files ?? []);
+    // The same files chosen again must still raise a change.
+    input.value = "";
+    if (files.length === 0) return;
     // Files may come one at a time (some pickers allow only one), so new ones join those chosen before.
     const exe = (await bytesOf(files, "dsj.exe")) ?? gameFiles.exe;
     const dat = (await bytesOf(files, "dsj.dat")) ?? gameFiles.dat;
@@ -202,18 +224,9 @@ export function MenuScreen({
         <label className="pixel-button file-label">
           {UI_TEXT.menu.loadFiles}
           {/* No accept filter: iOS does not know .dat and greys such files out. The names are checked instead. */}
-          <input type="file" multiple onChange={(e) => void onFiles(e)} />
+          <input type="file" multiple ref={filesInputRef} onChange={(e) => void onFiles(e)} />
         </label>
-        {!touch && (
-          <button type="button" className="pixel-button" onClick={quit}>
-            {UI_TEXT.menu.quit}
-          </button>
-        )}
-        {quitRefused && (
-          <p className="note quit-note" role="status" tabIndex={-1} ref={quitNoteRef}>
-            {QUIT_REFUSED}
-          </p>
-        )}
+        {!touch && <QuitChoice />}
       </nav>
       <p className="note">{UI_TEXT.menu.filesHelp}</p>
       {gameFiles.exe && (
@@ -229,6 +242,8 @@ export function MenuScreen({
               type="button"
               className="pixel-button small-button"
               onClick={() => {
+                // The button goes with the files it forgets: the focus goes to the choice of new ones.
+                rescueFocus(() => filesInputRef.current);
                 onForgetFiles();
                 setMessage({ text: UI_TEXT.menu.filesForgotten, error: false });
               }}

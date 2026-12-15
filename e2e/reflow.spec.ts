@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { onEachMenuScreen } from "./support/app";
+import { TEXT, button, onEachMenuScreen, press } from "./support/app";
 import { expect, test, type DeviceTraits } from "./support/fixtures";
 import { focusReport } from "./support/focus";
 import { layoutProblems } from "./support/layout-audit";
@@ -148,4 +148,26 @@ test("with forced colours the focus is still visible", async ({ page, traits, br
     checked.push(screen);
   });
   expect(checked.length).toBe(SCREEN_COUNT);
+});
+
+test("with forced colours the focus shows on a checkbox and on a number field", async ({
+  page,
+  traits,
+  browserName,
+}) => {
+  test.skip(!traits.desktop, "the focus is moved with the keyboard, on a desktop");
+  await openWithForcedColours(page, browserName);
+  await press(button(page, TEXT.replays), traits);
+  const rule = page.getByRole("checkbox", { name: "Usuwaj powtórki starsze niż (dni)" });
+  // A key pressed first, so that the focus put on the box by the test is shown as the keyboard's.
+  await page.keyboard.press("Tab");
+  await rule.focus();
+  expect(await focusChangesPixels(page), "focus on the checkbox").toBe(true);
+  // Switched on from the keyboard, the box enables the number field behind it.
+  await rule.focus();
+  await page.keyboard.press("Space");
+  const field = page.getByRole("spinbutton", { name: "Usuwaj powtórki starsze niż (dni)" });
+  await field.focus();
+  // Not by pixels: the caret of a focused field blinks, which alone makes two pictures differ.
+  await expect(field).not.toHaveCSS("outline-style", "none");
 });

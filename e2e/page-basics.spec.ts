@@ -87,7 +87,8 @@ test("a screen opens at its top, whatever the scroll position of the one before"
 
 test("the foot of the main menu links to the source code in a new tab", async ({ page }) => {
   await openMenu(page);
-  const link = page.getByRole("link", { name: "Kod źródłowy na GitHubie" });
+  // The new tab is said in the link's own text.
+  const link = page.getByRole("link", { name: "Kod źródłowy na GitHubie (nowa karta)" });
   await expect(link).toHaveAttribute("href", "https://github.com/visvaya/telemark");
   // A new tab, which gets neither this page's window nor its address.
   await expect(link).toHaveAttribute("target", "_blank");
@@ -104,4 +105,19 @@ test("the screen about the application tells the room the game takes and how to 
   // Every engine of the matrix either counts the bytes or says it does not; the count never stays pending.
   await expect(page.getByText(/zajmuje teraz około \d+,\d (KB|MB)|nie podaje, ile miejsca/)).toBeVisible();
   await expect(page.getByRole("heading", { name: "Usunięcie gry" })).toBeVisible();
+});
+
+test.describe("without scripts", () => {
+  test.use({ javaScriptEnabled: false });
+
+  test("the page says the game needs scripts, and not that it is loading", async ({ page }) => {
+    await page.goto("/");
+    // Playwright's text selectors skip the content of a noscript element, so it is found by its tag.
+    await expect(page.locator("noscript > p")).toContainText("Telemark potrzebuje JavaScriptu");
+    await expect(page.locator("noscript > p")).toBeVisible();
+    // The note of a game that is still loading shows after 1.5 s: it is not to show here at all.
+    // oxlint-disable-next-line playwright/no-wait-for-timeout -- waits past the 1.5 s after which the note would show
+    await page.waitForTimeout(2000);
+    await expect(page.locator("#root .boot-note")).toBeHidden();
+  });
 });

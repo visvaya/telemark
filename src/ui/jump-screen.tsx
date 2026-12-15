@@ -182,9 +182,6 @@ const KEEP_NOTE: Readonly<Record<KeepOutcome, string>> = {
   budgetFull: typeset(UI_TEXT.replays.budgetFull),
 };
 
-/** How long the note about a kept jump stays in the menu. */
-const KEEP_NOTE_MS = 5000;
-
 /**
  * The look of the hill, drawn once per visit (not per jump) from its own seed, and whether the player chose another
  * kind of look during the visit; until then a replay shows the look its jump had.
@@ -196,19 +193,21 @@ function useVisitScenery(choice: Settings["scenery"], weather: Settings["weather
   return { scenery, sceneryChosen: choice !== entry.choice || weather !== entry.weather };
 }
 
-/** Keeps the last jump that ended and leaves a note of what became of it, which goes away on its own. */
-function useKeepLastJump(loop: JumpLoopControls, onKeepJump: Props["onKeepJump"]) {
-  const [keepNote, setKeepNote] = useState("");
-  useEffect(() => {
-    if (keepNote === "") return undefined;
-    const timer = setTimeout(() => setKeepNote(""), KEEP_NOTE_MS);
-    return () => clearTimeout(timer);
-  }, [keepNote]);
+/**
+ * Keeps the last jump that ended and leaves a note of what became of it. The note stays, for as long as the player
+ * needs to read it, until the next thing happens: the menu opens or closes, or the jump says something new.
+ */
+function useKeepLastJump(loop: JumpLoopControls, onKeepJump: Props["onKeepJump"], menuOpen: boolean, said: string) {
+  const [kept, setKept] = useState({ text: "", scene: "" });
+  // Each opening and closing of the menu is a new scene, so a menu opened again does not bring the note back.
+  const [seen, setSeen] = useState({ menuOpen, changes: 0 });
+  if (seen.menuOpen !== menuOpen) setSeen({ menuOpen, changes: seen.changes + 1 });
+  const scene = `${seen.changes}:${said}`;
   const onKeepLast = () => {
     const jump = loop.lastJump();
-    if (jump) setKeepNote(KEEP_NOTE[onKeepJump(jump)]);
+    if (jump) setKept({ text: KEEP_NOTE[onKeepJump(jump)], scene });
   };
-  return { keepNote, onKeepLast };
+  return { keepNote: kept.scene === scene ? kept.text : "", onKeepLast };
 }
 
 const JUMP_TEXT = UI_TEXT.jumpScreen;
@@ -364,7 +363,7 @@ export function JumpScreen(props: Props) {
   });
   usePictureFocus(canvasRef, props.focusOnEntry, menu.menuOpen, replay !== null && !touch);
   useNowPlaying(UI_TEXT.hillLabel(hill.name, hill.kPointM));
-  const keepLast = useKeepLastJump(loop, props.onKeepJump);
+  const keepLast = useKeepLastJump(loop, props.onKeepJump, menu.menuOpen, announcement);
   // A computer jumper's competition jump is shown as a jump, without the slider of a replay.
   const bar = replay !== null && settings.replays.slider && cpu === null;
   const tiltAsk = useAskAboutTilt(steering, replay === null, menu);

@@ -17,6 +17,12 @@ import { jumpAndGoOnEarly, playCleanJump } from "./support/jump";
 import { ageStoredReplays } from "./support/replays";
 import { asSet, setPatternSource } from "./support/typeset-text";
 
+/** The button that removes one replay, by its name: what it does, then the replay. */
+const REMOVE_OF_A_REPLAY = /^(Usuń|Na pewno usunąć[?]): /;
+
+/** Well under the 5 s after which an unanswered question of a removal lapses on its own. */
+const QUESTION_GONE_MS = 2000;
+
 /** The landing of a jump followed by an early start of the next one, tried up to three times. */
 async function earlyStartLanding(page: Page): Promise<string | null> {
   for (let attempt = 0; attempt < 3; attempt++) {
@@ -39,6 +45,14 @@ test("a record keeps its replay, a jump can be kept by hand, and both stay after
   await expect(page.getByText("Ostatni skok jest zachowany")).toBeVisible();
   await press(button(page, TEXT.keepLast), traits);
   await expect(page.getByText("Ten skok jest już zachowany.")).toBeVisible();
+  // The note stays while the menu is open: it is read at the player's pace, not after a few seconds.
+  // oxlint-disable-next-line playwright/no-wait-for-timeout -- waits past the 5 s the note used to stay
+  await page.waitForTimeout(5500);
+  await expect(page.getByText("Ten skok jest już zachowany.")).toBeVisible();
+  await closeJumpControls(page, traits);
+  // Opened again without a new jump, the menu does not bring the old note back.
+  await openJumpControls(page, traits);
+  await expect(page.getByText("Ten skok jest już zachowany.")).toHaveCount(0);
   await closeJumpControls(page, traits);
 
   // A reload reads the replays back from the browser's store.
@@ -64,16 +78,66 @@ test("a record keeps its replay, a jump can be kept by hand, and both stay after
 
   // Removed after a second press that confirms it.
   await openReplays(page, traits);
-  const remove = replayRows(page, "Zachowane").getByRole("button", { name: /^(Usuń|Na pewno usunąć\?)$/ });
+  const remove = replayRows(page, "Zachowane").getByRole("button", { name: REMOVE_OF_A_REPLAY });
   await press(remove, traits);
   await expect(remove).toHaveText("Na pewno usunąć?");
   // What a press of a replay's button tells is shown under that replay, framed.
   await expect(replayRows(page, "Zachowane").locator(".framed-note")).toHaveText(
-    new RegExp(`^${setPatternSource("Dotknij jeszcze raz")}`),
+    new RegExp(`^${setPatternSource("Usunięcie potwierdzisz")}`),
   );
   await press(remove, traits);
   await expect(page.getByRole("region", { name: "Zachowane" })).toHaveCount(0);
   await expect(replayRows(page, "Rekordy skoczni")).toHaveCount(1);
+  // The focus went to the next replay of the list, and the screen said what was done.
+  await expect(replayRows(page, "Ostatnie skoki").getByRole("checkbox")).toBeFocused();
+  await expect(page.getByRole("status")).toHaveText(asSet("Usunięto powtórek: 1."));
+});
+
+test("keeping or removing replays leaves the focus on the list, and a question not answered takes its note away", async ({
+  page,
+  traits,
+}) => {
+  await openJumpFromStart(page, traits);
+  await playCleanJump(page, traits);
+  await openReplays(page, traits);
+  const recent = replayRows(page, "Ostatnie skoki");
+
+  // The button that kept the replay is gone; the focus stays on its row.
+  await press(recent.getByRole("button", { name: /^Zachowaj: / }), traits);
+  await expect(recent.getByRole("checkbox")).toBeFocused();
+  await expect(page.getByRole("status")).toHaveText(asSet("Zachowano."));
+
+  // The question of a first press goes with its note when the selection changes or the count of the clean-up does.
+  const remove = recent.getByRole("button", { name: REMOVE_OF_A_REPLAY });
+  await press(remove, traits);
+  await expect(recent.locator(".framed-note")).toHaveCount(1);
+  await recent.getByRole("checkbox").check();
+  // Within a moment, not after the 5 s in which the question would lapse on its own.
+  await expect(recent.locator(".framed-note")).toHaveCount(0, { timeout: QUESTION_GONE_MS });
+  await expect(remove).toHaveText("Usuń");
+  const removeOldest = button(page, /^(Usuń najstarsze|Na pewno usunąć [0-9]+[?])$/);
+  await press(removeOldest, traits);
+  await expect(removeOldest).toHaveText("Na pewno usunąć 2?");
+  await expect(page.locator(".framed-note")).toHaveCount(1);
+  await page.getByRole("spinbutton", { name: /^Ile najstarszych/ }).fill("5");
+  await expect(page.locator(".framed-note")).toHaveCount(0, { timeout: QUESTION_GONE_MS });
+  await expect(removeOldest).toHaveText("Usuń najstarsze");
+
+  // The question of a first press goes, with its note, when nobody answers it.
+  await press(remove, traits);
+  await expect(recent.locator(".framed-note")).toHaveCount(1);
+  await expect(recent.locator(".framed-note")).toHaveCount(0, { timeout: 8000 });
+  await expect(remove).toHaveText("Usuń");
+  await expect(page.getByRole("status")).toHaveText("");
+
+  // Everything removed: the focus goes to the heading of the screen.
+  await press(button(page, "Zaznacz wszystkie"), traits);
+  const removeSelected = button(page, /^(Usuń zaznaczone|Na pewno usunąć) /);
+  await press(removeSelected, traits);
+  await press(removeSelected, traits);
+  await expect(page.getByText("Nie ma jeszcze zapisanych powtórek.")).toBeVisible();
+  await expect(page.getByRole("heading", { name: TEXT.replays })).toBeFocused();
+  await expect(page.getByRole("status")).toHaveText(asSet("Usunięto powtórek: 3."));
 });
 
 test("a record whose next jump was started before the jumper stopped keeps its replay after a reload", async ({
@@ -102,6 +166,8 @@ test("the replay screen keeps the last jumps and switches the clean-up on; the s
   await openReplays(page, traits);
   const recent = button(page, /^Zapisuj ostatnie skoki: /);
   await expect(recent).toHaveText("Zapisuj ostatnie skoki: 5");
+  // Their names say the value, so they do not claim to be pressed as well.
+  await expect(button(page, /^Suwak powtórki: /)).not.toHaveAttribute("aria-pressed");
   await press(recent, traits);
   await expect(recent).toHaveText("Zapisuj ostatnie skoki: 10");
   const age = page.getByRole("checkbox", { name: "Usuwaj powtórki starsze niż (dni)" });
@@ -113,6 +179,7 @@ test("the replay screen keeps the last jumps and switches the clean-up on; the s
   await expect(recent).toHaveCount(0);
   await press(button(page, "Duch rekordu: wł."), traits);
   await expect(button(page, "Duch rekordu: wył.")).toBeVisible();
+  await expect(button(page, "Duch rekordu: wył.")).not.toHaveAttribute("aria-pressed");
   await openReplays(page, traits);
   await expect(recent).toHaveText("Zapisuj ostatnie skoki: 10");
   await expect(age).toBeChecked();

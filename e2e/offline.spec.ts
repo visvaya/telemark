@@ -120,6 +120,8 @@ test.describe("when the device has no room", () => {
     await devtools.send("Storage.overrideQuotaForOrigin", { origin: server.origin });
     await button(page, OFFLINE_NOTE.retry).click();
     await expect(page.getByText(OFFLINE_NOTE.ready)).toBeVisible();
+    // The button went with the failure; the focus is on the note that says the game is ready.
+    await expect(page.getByText(OFFLINE_NOTE.ready, { exact: true })).toBeFocused();
     expect(await storedReleases(page)).toHaveLength(1);
   });
 });
