@@ -566,7 +566,7 @@ test("the widest usual distance and points fit their column, so the board does n
   };
   const empty = await columns();
   // The widest usual cell of both rounds, written into the first row as the board shows a jump.
-  const cell = `<span class="contest-distance">${UI_TEXT.competition.distance("999,99")}</span><span class="contest-points">-156,0 pkt</span>`;
+  const cell = `<span class="contest-distance">${UI_TEXT.competition.distance("999,99")}</span><span class="contest-points">-156,0 <span class="contest-long">${UI_TEXT.competition.pointsUnit}</span><span class="contest-short" aria-hidden="true">${UI_TEXT.competition.pointsUnitShort}</span></span>`;
   await page
     .locator(".contest-row")
     .first()
