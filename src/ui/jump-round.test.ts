@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
+import type { JumpSoundEvent } from "../audio/jump-sound-events";
 import { OWN_HILLS } from "../game/hill-choice";
 import { isJumpOver, startTrainingJump, stepTrainingJump, type TrainingJump } from "../game/training-session";
 import type { FrameInput } from "../sim/jump-logic";
-import { jumpResult, stepJump, type JumpCue } from "./jump-round";
+import { jumpResult, stepJump } from "./jump-round";
 
 const hill = OWN_HILLS[0];
 const SEED = 12345;
@@ -24,7 +25,7 @@ const start = (): TrainingJump => {
 const inChunks = (chunk: number, record?: { distanceM: number; points: number; dateIso: string }) => {
   let jump = start();
   let leftHeld = false;
-  const cues: JumpCue[] = [];
+  const cues: JumpSoundEvent[] = [];
   const touchdowns: boolean[] = [];
   const leftDownChunks: number[] = [];
   for (let f = 0; f < MAX_FRAMES && !isJumpOver(jump); f += chunk) {
@@ -84,10 +85,14 @@ describe("jump steps", () => {
     expect(unbeaten.touchdowns).toEqual([false]);
   });
 
-  it("report the moments of the jump in order, starting with the push from the gate", () => {
+  it("report the moments of the jump in order, from the gate cue to the skis leaving the ground", () => {
     const { cues } = inChunks(2);
-    expect(cues[0]).toEqual({ kind: "feedback", event: "start" });
-    expect(cues).toContainEqual({ kind: "feedback", event: "takeoff" });
-    expect(cues.filter((c) => c.kind === "feedback" && c.event === "start")).toHaveLength(1);
+    expect(
+      cues
+        .map((c) => c.kind)
+        .filter((kind) => kind !== "countdownTick")
+        .slice(0, 3),
+    ).toEqual(["gateCue", "start", "airborne"]);
+    expect(cues.filter((c) => c.kind === "start")).toHaveLength(1);
   });
 });

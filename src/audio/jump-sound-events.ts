@@ -1,0 +1,80 @@
+import { PHASE } from "../sim/jump-logic";
+import type { JumpSimState } from "../sim/jump-sim";
+
+/** The jump frame in which the gate cue sounds. */
+const GATE_CUE_FRAME = 25;
+/** The closing sound follows the last note, or the end of a jump scored before the takeoff edge, by this many frames. */
+const CLOSING_AFTER_END_FRAMES = 50;
+
+/**
+ * A moment of a jump that has a sound in one of the sound sets. Output only: nothing here feeds back into the jump.
+ * The sets choose what to play for which moment; a set may have nothing for some of them.
+ */
+export type JumpSoundEvent =
+  /** The start time at the gate dropped to `secondsLeft` (more than 0). */
+  | { readonly kind: "countdownTick"; readonly secondsLeft: number }
+  /** The start time ran out at the gate. */
+  | { readonly kind: "disqualified" }
+  /** A judge's note appears. */
+  | { readonly kind: "note"; readonly counted: boolean }
+  | { readonly kind: "closing" }
+  /** The jumper leaves the gate. */
+  | { readonly kind: "start" }
+  /** The press that ends the crouch on the inrun. */
+  | { readonly kind: "takeoffPress" }
+  /** The skis leave the ground. */
+  | { readonly kind: "airborne" }
+  /**
+   * The first contact with the ground after leaving it (the landing hill, or the table in a landing before the
+   * edge); `fell` when the fall is decided with it.
+   */
+  | { readonly kind: "touchdown"; readonly landingPrepS: number; readonly fell: boolean }
+  | { readonly kind: "gateCue" };
+
+/** The events of one simulation step, in the order the original checks them; `frame` is the presentation frame after it. */
+export function jumpSoundEvents(prev: JumpSimState, next: JumpSimState, frame: number): readonly JumpSoundEvent[] {
+  return [
+    ...startTimeEvents(prev, next),
+    ...scoreEvents(next, frame),
+    ...movementEvents(prev, next),
+    ...gateEvents(next, frame),
+  ];
+}
+
+function startTimeEvents(prev: JumpSimState, next: JumpSimState): JumpSoundEvent[] {
+  const before = prev.logic;
+  const after = next.logic;
+  if (before.phase >= PHASE.inrun) return [];
+  if (before.startCountdown > 0 && after.startCountdown === -1) return [{ kind: "disqualified" }];
+  const ticked = after.phase < PHASE.inrun && after.startCountdown > 0 && after.startCountdown < before.startCountdown;
+  return ticked ? [{ kind: "countdownTick", secondsLeft: after.startCountdown }] : [];
+}
+
+/** Notes appear in the frame each judge has, and the closing sound follows the last one. */
+function scoreEvents(next: JumpSimState, frame: number): JumpSoundEvent[] {
+  const logic = next.logic;
+  if (!logic.finished) return [];
+  const events: JumpSoundEvent[] = logic.judges
+    .filter((judge) => judge.showFrame === frame)
+    .map((judge) => ({ kind: "note", counted: judge.counted }));
+  // A jump that timed out at the gate stands still: the original plays one closing sound for it, at the timeout.
+  if (logic.phase > PHASE.gate && frame === logic.endFrame + CLOSING_AFTER_END_FRAMES) events.push({ kind: "closing" });
+  return events;
+}
+
+function movementEvents(prev: JumpSimState, next: JumpSimState): JumpSoundEvent[] {
+  const before = prev.logic;
+  const after = next.logic;
+  const events: JumpSoundEvent[] = [];
+  if (before.phase === PHASE.gate && after.phase === PHASE.inrun) events.push({ kind: "start" });
+  if (before.phase === PHASE.crouch && after.phase >= PHASE.takeoff && after.phase <= PHASE.flightHold)
+    events.push({ kind: "takeoffPress" });
+  if (!prev.jumper.airborne && next.jumper.airborne && before.phase !== PHASE.crash) events.push({ kind: "airborne" });
+  if (before.phase < PHASE.outrun && after.phase >= PHASE.outrun && before.fallType === 0)
+    events.push({ kind: "touchdown", landingPrepS: after.landingPrepS, fell: after.fallType !== 0 });
+  return events;
+}
+
+function gateEvents(next: JumpSimState, frame: number): JumpSoundEvent[] {
+  return frame === GATE_CUE_FRAME && next.logic.phase < PHASE.inrun ? [{ kind: "gateCue" }] : [];
+}

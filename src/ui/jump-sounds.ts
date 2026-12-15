@@ -1,5 +1,5 @@
 import type { SoundEngine } from "../audio/sound-engine";
-import { notesAppearing, soundMix, type MixInput } from "../audio/sound-mix";
+import { soundMix, type MixInput } from "../audio/sound-mix";
 import { displayedWindMPerS } from "../game/wind-display";
 import { PHASE } from "../sim/jump-logic";
 import type { JumpSimState } from "../sim/jump-sim";
@@ -16,29 +16,25 @@ const HUSHED: MixInput = {
 
 export interface JumpSounds {
   /**
-   * Plays the judges' notes as they appear up to presentation frame `clock`, the record jingle once the jump
-   * is known to beat the record, and sets the continuous layers for the state.
+   * Plays the record jingle once the jump is known to beat the record, and sets the continuous layers for the
+   * state.
    */
-  play(state: JumpSimState, clock: number, newRecord: boolean, paused: boolean): void;
+  play(state: JumpSimState, newRecord: boolean, paused: boolean): void;
   /** Quiets the continuous layers at once, for a hidden tab, where no further frames come. */
   hush(): void;
   /** Forgets what was played, for the next jump. */
   reset(): void;
-  /** Counts everything up to `clock` as heard, after a jump to that moment of a replay: nothing plays at once. */
-  skipTo(clock: number, newRecord: boolean): void;
+  /** Counts the record as heard when the jump is known to have beaten it, after a jump to a moment of a replay. */
+  skipTo(newRecord: boolean): void;
 }
 
 /** The sounds of the jumps on one screen, played on whichever engine `engine` gives at the time. */
 export function createJumpSounds(engine: () => SoundEngine | null): JumpSounds {
-  let heardUpTo = 0;
   let recordPlayed = false;
   return {
-    play(state, clock, newRecord, paused) {
+    play(state, newRecord, paused) {
       const out = engine();
       if (!out) return;
-      for (const note of notesAppearing(state.logic, heardUpTo, clock))
-        out.play(note.counted ? "noteCounted" : "noteDropped");
-      heardUpTo = clock;
       if (newRecord && !recordPlayed) {
         recordPlayed = true;
         out.play("record");
@@ -59,11 +55,9 @@ export function createJumpSounds(engine: () => SoundEngine | null): JumpSounds {
       engine()?.update(soundMix(HUSHED));
     },
     reset() {
-      heardUpTo = 0;
       recordPlayed = false;
     },
-    skipTo(clock, newRecord) {
-      heardUpTo = clock;
+    skipTo(newRecord) {
       recordPlayed = newRecord;
     },
   };

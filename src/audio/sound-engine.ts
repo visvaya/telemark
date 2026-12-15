@@ -1,12 +1,9 @@
-import type { FeedbackEvent } from "../game/haptics";
-import type { Layer, Mix, SoundEvent } from "./sound-mix";
+import type { Layer, Mix, SoundCue } from "./sound-mix";
 
 /**
  * Game sounds made in the browser (Web Audio): filtered noise for skis, air and wind, short synthesised cues
  * for the jump's moments. No recordings, so nothing to license. The engine only plays what it is told.
  */
-type SoundCue = FeedbackEvent | SoundEvent | "noteCounted" | "noteDropped" | "record";
-
 /**
  * The parts of the Web Audio API the engine uses (a real AudioContext fits; tests pass a stand-in).
  * @internal Exported for tests and tools; the game does not import it.

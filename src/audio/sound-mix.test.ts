@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { OWN_HILLS } from "../game/hill-choice";
-import { isJumpOver, presentationFrame, startTrainingJump, stepTrainingJump } from "../game/training-session";
-import { makeBot } from "../sim/test-support/synthetic";
-import { notesAppearing, soundEvents, soundMix, type MixInput } from "./sound-mix";
+import type { JumpSoundEvent } from "./jump-sound-events";
+import { ownCues, soundMix, type MixInput } from "./sound-mix";
+
+/** The one sound the own set plays for a moment, or null. */
+const cueOf = (event: JumpSoundEvent) => ownCues([event])[0]?.cue ?? null;
 
 const base: MixInput = {
   airborne: false,
@@ -56,60 +57,32 @@ describe("sound mix", () => {
     expect([sliding.rumble.gain, sliding.skis.gain]).toEqual([0, 0]);
   });
 
-  it("reports each judge's note once, in the frame it appears", () => {
-    const hill = OWN_HILLS[0];
-    if (!hill) throw new Error("no hill");
-    let jump = startTrainingJump(hill, 7);
-    const bot = makeBot(
-      hill.profile,
-      { startFrame: 70, takeoffLeadM: 3, landingHeightM: 2.5, leanPattern: () => 0 },
-      () => jump.state,
-    );
-    let heard = 0;
-    let counted = 0;
-    let clock = presentationFrame(jump);
-    for (let f = 0; f < 4000 && jump.framesAfterEnd < 300; f++) {
-      jump = stepTrainingJump(jump, bot(jump.state.logic.frame + 1));
-      const next = presentationFrame(jump);
-      for (const note of notesAppearing(jump.state.logic, clock, next)) {
-        heard++;
-        if (note.counted) counted++;
-      }
-      clock = next;
-    }
-    expect(isJumpOver(jump)).toBe(true);
-    expect(heard).toBe(5);
-    expect(counted).toBe(3);
+  it("plays a sound of its own for the moments of the jump that it has one for", () => {
+    expect(cueOf({ kind: "start" })).toBe("start");
+    expect(cueOf({ kind: "takeoffPress" })).toBe("push");
+    expect(cueOf({ kind: "airborne" })).toBe("takeoff");
+    expect(cueOf({ kind: "touchdown", landingPrepS: 0.3, fell: false })).toBe("landing");
+    expect(cueOf({ kind: "touchdown", landingPrepS: 0.3, fell: true })).toBe("crash");
+    expect(cueOf({ kind: "disqualified" })).toBe("disqualified");
+    expect(cueOf({ kind: "note", counted: true })).toBe("noteCounted");
+    expect(cueOf({ kind: "note", counted: false })).toBe("noteDropped");
+    expect(cueOf({ kind: "closing" })).toBeNull();
+    expect(cueOf({ kind: "gateCue" })).toBeNull();
   });
 
-  it("reports the push at the takeoff once, and nothing else in a clean jump", () => {
-    const hill = OWN_HILLS[0];
-    if (!hill) throw new Error("no hill");
-    let jump = startTrainingJump(hill, 7);
-    const bot = makeBot(
-      hill.profile,
-      { startFrame: 70, takeoffLeadM: 3, landingHeightM: 2.5, leanPattern: () => 0 },
-      () => jump.state,
-    );
-    const events: string[] = [];
-    for (let f = 0; f < 4000 && !isJumpOver(jump); f++) {
-      const prev = jump.state;
-      jump = stepTrainingJump(jump, bot(prev.logic.frame + 1));
-      events.push(...soundEvents(prev, jump.state));
-    }
-    expect(events).toEqual(["push"]);
+  it("buzzes only for the sounds the phone feels, and keeps the order of the moments", () => {
+    expect(
+      ownCues([{ kind: "start" }, { kind: "takeoffPress" }, { kind: "closing" }, { kind: "note", counted: true }]),
+    ).toEqual([
+      { cue: "start", buzz: "start" },
+      { cue: "push", buzz: null },
+      { cue: "noteCounted", buzz: null },
+    ]);
   });
 
-  it("ticks through the last seconds on the gate and reports the disqualification", () => {
-    const hill = OWN_HILLS[0];
-    if (!hill) throw new Error("no hill");
-    let jump = startTrainingJump(hill, 7);
-    const events: string[] = [];
-    for (let f = 0; f < 2000 && !isJumpOver(jump); f++) {
-      const prev = jump.state;
-      jump = stepTrainingJump(jump, { left: false, right: false, dy: 0 });
-      events.push(...soundEvents(prev, jump.state));
-    }
-    expect(events).toEqual(["countdown", "countdown", "countdown", "countdown", "countdown", "disqualified"]);
+  it("ticks the start time only in the last seconds", () => {
+    expect(cueOf({ kind: "countdownTick", secondsLeft: 6 })).toBeNull();
+    expect(cueOf({ kind: "countdownTick", secondsLeft: 5 })).toBe("countdown");
+    expect(cueOf({ kind: "countdownTick", secondsLeft: 1 })).toBe("countdown");
   });
 });

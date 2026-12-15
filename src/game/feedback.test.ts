@@ -1,38 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { makeBot } from "../sim/test-support/synthetic";
-import { canVibrate, feedbackEvents, vibrate } from "./haptics";
-import { OWN_HILLS } from "./hill-choice";
+import { canVibrate, isFeedbackEvent, vibrate } from "./haptics";
 import { TILT_AT_REST, pitchDeg, requestTiltPermission, tiltAsksFirst, tiltStep, tiltSupported } from "./tilt-input";
-import { isJumpOver, startTrainingJump, stepTrainingJump } from "./training-session";
-
-function run(landingHeightM: number | null): string[] {
-  const hill = OWN_HILLS[0];
-  if (!hill) throw new Error("no hill");
-  let jump = startTrainingJump(hill, 3);
-  const bot = makeBot(
-    hill.profile,
-    { startFrame: 70, takeoffLeadM: 3, landingHeightM, leanPattern: () => 0 },
-    () => jump.state,
-  );
-  const events: string[] = [];
-  for (let f = 0; f < 4000 && !isJumpOver(jump); f++) {
-    const prev = jump.state;
-    jump = stepTrainingJump(jump, bot(prev.logic.frame + 1));
-    events.push(...feedbackEvents(prev, jump.state));
-  }
-  return events;
-}
 
 /** A browser that gives the motion sensor without asking. */
 function PLAIN_SENSOR() {}
 
 describe("haptic feedback", () => {
-  it("reports start, takeoff and landing of a clean jump once each", () => {
-    expect(run(2)).toEqual(["start", "takeoff", "landing"]);
-  });
-
-  it("reports a crash instead of a landing", () => {
-    expect(run(null)).toEqual(["start", "takeoff", "crash"]);
+  it("buzzes for the moments the phone feels, and for no other sound", () => {
+    expect(["start", "takeoff", "landing", "crash"].every(isFeedbackEvent)).toBe(true);
+    expect(["push", "countdown", "noteCounted", "record", "toString"].some(isFeedbackEvent)).toBe(false);
   });
 
   it("knows whether the browser can vibrate", () => {

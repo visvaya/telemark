@@ -1,6 +1,5 @@
-import { soundEvents, type SoundEvent } from "../audio/sound-mix";
-import { feedbackEvents, type FeedbackEvent } from "../game/haptics";
-import { isJumpOver, stepTrainingJump, type TrainingJump } from "../game/training-session";
+import { jumpSoundEvents, type JumpSoundEvent } from "../audio/jump-sound-events";
+import { isJumpOver, presentationFrame, stepTrainingJump, type TrainingJump } from "../game/training-session";
 import type { FrameInput, JumpLogicState } from "../sim/jump-logic";
 import { beatsRecord, type HillRecord } from "../storage/save-data";
 
@@ -10,14 +9,12 @@ export interface JumpResult {
   fell: boolean;
 }
 
-/** A moment of the jump to be felt and heard (`feedback`), or only heard (`sound`), in the order they came. */
-export type JumpCue = { kind: "feedback"; event: FeedbackEvent } | { kind: "sound"; event: SoundEvent };
-
 export interface JumpSteps {
   jump: TrainingJump;
   /** Whether the left button was down before the frames or in any of them: a click shorter than a frame counts. */
   leftDown: boolean;
-  cues: readonly JumpCue[];
+  /** The moments of the frames to be felt and heard, in the order they came. */
+  cues: readonly JumpSoundEvent[];
   /** The inputs of the frames the simulation ran, in order: with the seed they make the jump again. */
   taken: readonly FrameInput[];
   /**
@@ -47,7 +44,7 @@ export function stepJump(
   let jump = start;
   let leftDown = leftHeld;
   let touchdown: JumpSteps["touchdown"] = null;
-  const cues: JumpCue[] = [];
+  const cues: JumpSoundEvent[] = [];
   const taken: FrameInput[] = [];
   for (let i = 0; i < steps; i++) {
     const prev = jump.state;
@@ -56,12 +53,11 @@ export function stepJump(
     // Once the jumper stands still the simulation takes no more input.
     if (!isJumpOver(jump)) taken.push(input);
     jump = stepTrainingJump(jump, input);
-    for (const event of feedbackEvents(prev, jump.state)) cues.push({ kind: "feedback", event });
     if (!prev.logic.finished && jump.state.logic.finished) {
       const L = jump.state.logic;
       touchdown = { newRecord: beatsRecord({ distanceM: L.distanceM, fell: L.fallType !== 0 }, record) };
     }
-    for (const event of soundEvents(prev, jump.state)) cues.push({ kind: "sound", event });
+    cues.push(...jumpSoundEvents(prev, jump.state, presentationFrame(jump)));
   }
   return { jump, leftDown, cues, taken, touchdown };
 }
