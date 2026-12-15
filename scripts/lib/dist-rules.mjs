@@ -33,12 +33,15 @@ import { isCompatBundleFile } from "./bundle-choice.mjs";
 // JavaScript measured again on 2026-11-03: 171651 bytes (0.25.16), the margin used up by the changes since
 // 2026-10-19 and the last bytes by the probe of the jump that the browser tests read; the budget keeps a margin
 // of about 4%.
+// JavaScript measured again on 2026-12-15: 179365 bytes (0.28.0) with the original's sounds as an option (their
+// reader, director and player, about 3000 bytes). Loading them on demand would not lower this measure: every modern
+// bundle counts here and is kept offline. The budget is set just above that measurement.
 // JS_GZIP_BUDGET_BYTES is the modern bundle, the one current browsers load. The compatibility bundle, which
 // only older browsers load (scripts/lib/bundle-choice.mjs), has its own budget, set the same way from its first
 // measurement on 2026-12-13 (0.26.18 with it): 195959 bytes gzip, the polyfills and the entry; the margin of
 // about 4% is that of the modern bundle, since both carry the same game.
 export const DIST_BUDGETS = {
-  JS_GZIP_BUDGET_BYTES: 178_600,
+  JS_GZIP_BUDGET_BYTES: 179_400,
   COMPAT_JS_GZIP_BUDGET_BYTES: 203_800,
   CSS_GZIP_BUDGET_BYTES: 25_800,
   // Measured on 2026-10-13: the service worker 3890 bytes gzip (3160 before it kept the release before for the
