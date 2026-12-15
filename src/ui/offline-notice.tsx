@@ -238,10 +238,11 @@ export function UpdateCheck({
   const [failuresAtCheck, setFailuresAtCheck] = useState(failures);
   const checking = check === "checking";
   const checkButton = useRef<HTMLButtonElement>(null);
+  const closeButton = useRef<HTMLButtonElement>(null);
   const rescueFocus = useFocusRescue();
   // The close button goes with the note, so a focus on it moves to the check's button.
   const dismiss = () => {
-    rescueFocus(() => checkButton.current);
+    if (document.activeElement === closeButton.current) rescueFocus(() => checkButton.current);
     dispatch("dismiss");
   };
   const dismissLater = useEffectEvent(dismiss);
@@ -283,6 +284,7 @@ export function UpdateCheck({
         <div aria-live="polite">{line !== null && <p className="note">{line}</p>}</div>
         {check === "latest" && (
           <button
+            ref={closeButton}
             type="button"
             className="quiet-button icon-button"
             aria-label={UI_TEXT.offline.check.close}

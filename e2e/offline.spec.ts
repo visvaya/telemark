@@ -377,11 +377,14 @@ test("a check with nothing new on the server says the game is up to date", async
   expect(await workerStates(running)).toEqual({ installing: false, waiting: false, active: true });
   // The answer asks for nothing, so it goes by itself after a few seconds, or at once when closed.
   await expect(running.getByText(UPDATE_CHECK.latest)).toBeHidden({ timeout: 10_000 });
+  // With the page's clock held, only the close button can take the answer away; the focus goes back to the check.
+  await running.clock.install();
   await button(running, UPDATE_CHECK.button).click();
   await expect(running.getByText(UPDATE_CHECK.latest)).toBeVisible();
-  await button(running, UPDATE_CHECK.close).click();
-  await expect(running.getByText(UPDATE_CHECK.latest)).toBeHidden();
-  await expect(button(running, UPDATE_CHECK.close)).toHaveCount(0);
+  await button(running, UPDATE_CHECK.close).focus();
+  await running.keyboard.press("Enter");
+  await expect(running.getByText(UPDATE_CHECK.latest)).toBeHidden({ timeout: 1000 });
+  await expect(button(running, UPDATE_CHECK.button)).toBeFocused();
 });
 
 test("a release found on demand installs at once in the window that asks, and other windows go on", async ({
