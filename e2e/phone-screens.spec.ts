@@ -119,17 +119,20 @@ test("the menu behind the pause button scrolls to the bottom edge and ends above
   );
 });
 
-test("an open jump menu keeps the page behind it still", async ({ page, traits }) => {
+test("no screen springs back past its end, and an open jump menu keeps the page behind it still", async ({
+  page,
+  traits,
+}) => {
   await openJumpFromStart(page, traits);
   const root = () =>
     page.evaluate(() => {
       const style = getComputedStyle(document.documentElement);
       return { overflow: style.overflowY, overscroll: style.overscrollBehaviorY };
     });
-  expect(await root(), "the page with the menu closed").toMatchObject({ overscroll: "auto" });
+  expect(await root(), "the page with the menu closed").toMatchObject({ overscroll: "none" });
   await openJumpControls(page, traits);
   expect(await root(), "the page with the menu open").toEqual({ overflow: "hidden", overscroll: "none" });
-  await expect(page.locator(".game.menu-open .game-toolbar")).toHaveCSS("overscroll-behavior-y", "contain");
+  await expect(page.locator(".game.menu-open .game-toolbar")).toHaveCSS("overscroll-behavior-y", "none");
 });
 
 test("the frame around the jumper of the outfit editor is grey like the outlines of the colours", async ({

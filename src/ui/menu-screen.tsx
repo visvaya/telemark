@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ChangeEvent, type RefObject } from "react";
 import { originalHillChoices, type HillChoice } from "../game/hill-choice";
-import { SOURCE_CODE_URL, versionLabel } from "../game/version";
+import { ORIGINAL_GAME_URL, SOURCE_CODE_URL, versionLabel } from "../game/version";
 import { readOriginalHills } from "../original/original-hills";
 import type { GameFiles } from "../storage/game-files-store";
 import { UI_TEXT } from "../text/ui-text";
@@ -83,7 +83,13 @@ function MenuHeader({
       ) : (
         <Subtitle version={version} />
       )}
-      <p className="note homage">{UI_TEXT.menu.homage}</p>
+      <p className="note homage">
+        {UI_TEXT.menu.homage.before}
+        <a href={ORIGINAL_GAME_URL} target="_blank" rel="noopener noreferrer">
+          {UI_TEXT.menu.homage.original}
+        </a>
+        {UI_TEXT.menu.homage.after}
+      </p>
       <UpdateNotice state={state} updates={updates} />
     </header>
   );
