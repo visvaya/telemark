@@ -1,12 +1,12 @@
-import { entryBytes, sameReplay, type Shelf, type ShelfEntry, type ShelfKind } from "../storage/replay-shelf";
+import { entryBytes, sameReplay, type Shelf, type ShelfEntry } from "../storage/replay-shelf";
 import { UI_TEXT } from "../text/ui-text";
 import { typeset } from "./typeset";
 import { formatDecimal, formatSize } from "./number-text";
 import { replayHillLabel } from "./replay-hill";
+import { GROUPS, groupEntries } from "./replay-order";
 import { RPL_EXPORT_OFFERED, rplExportable } from "./rpl-export";
 
 const T = UI_TEXT.replays;
-const GROUPS: readonly ShelfKind[] = ["record", "kept", "recent", "loaded"];
 
 /** The name of a replay: its hill, and the jumper's name for a file of the original. */
 const replayName = (entry: ShelfEntry): string => {
@@ -63,7 +63,7 @@ interface ListProps {
 function ReplayRow({ entry, p, keepable }: { entry: ShelfEntry; p: ListProps; keepable: boolean }) {
   const name = replayName(entry);
   return (
-    <li className="replay-row">
+    <li className="replay-row" data-replay-id={entry.id}>
       <label className="settings-check replay-row-hill">
         <input
           type="checkbox"
@@ -75,11 +75,21 @@ function ReplayRow({ entry, p, keepable }: { entry: ShelfEntry; p: ListProps; ke
       </label>
       <span className="replay-row-detail">{rowText(entry)}</span>
       <span className="replay-row-actions">
-        <button type="button" className="pixel-button small-button" onClick={() => p.onWatch(entry)}>
+        <button
+          type="button"
+          className="pixel-button small-button"
+          aria-label={T.rowAction(T.watch, name)}
+          onClick={() => p.onWatch(entry)}
+        >
           {T.watch}
         </button>
         {keepable && (
-          <button type="button" className="pixel-button small-button" onClick={() => p.onKeep(entry)}>
+          <button
+            type="button"
+            className="pixel-button small-button"
+            aria-label={T.rowAction(entry.kind === "record" ? T.keepForGood : T.keep, name)}
+            onClick={() => p.onKeep(entry)}
+          >
             {/* A record's replay goes once the record is beaten; kept, it stays. */}
             {entry.kind === "record" ? T.keepForGood : T.keep}
           </button>
@@ -94,7 +104,12 @@ function ReplayRow({ entry, p, keepable }: { entry: ShelfEntry; p: ListProps; ke
             {T.rplExport}
           </button>
         )}
-        <button type="button" className="pixel-button small-button" onClick={() => p.onRemove(entry)}>
+        <button
+          type="button"
+          className="pixel-button small-button"
+          aria-label={T.rowAction(p.confirming === entry.id ? T.confirmRemove : T.remove, name)}
+          onClick={() => p.onRemove(entry)}
+        >
           {p.confirming === entry.id ? T.confirmRemove : T.remove}
         </button>
       </span>
@@ -107,7 +122,7 @@ function ReplayRow({ entry, p, keepable }: { entry: ShelfEntry; p: ListProps; ke
 export function ReplayList(p: ListProps) {
   const kept = p.shelf.filter((e) => e.kind === "kept");
   return GROUPS.map((kind) => {
-    const entries = p.shelf.filter((e) => e.kind === kind).toReversed();
+    const entries = groupEntries(p.shelf, kind);
     if (entries.length === 0) return null;
     return (
       <section key={kind} className="replay-group" aria-label={T.groups[kind]}>

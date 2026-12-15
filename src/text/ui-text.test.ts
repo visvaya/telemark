@@ -52,6 +52,9 @@ function sourceFiles(dir: string): string[] {
 /** A podium entry of the leader with `wins` wins. */
 const podiumEntryWith = (wins: number) => UI_TEXT.competition.podiumEntry(1, "K. Morioka", 180, wins);
 
+/** A text without the marks of its places of division. */
+const plain = (text: string): string => text.replaceAll("|", "");
+
 describe("interface texts", () => {
   /**
    * A rough guard: a Polish text written without any diacritic gets past it. Text typed between JSX tags is
@@ -109,6 +112,16 @@ describe("interface texts", () => {
     expect(UI_TEXT.menu.filesRemembered(true)).toBe("Pliki (Dsj.exe, Dsj.dat) zapamiętane w tej przeglądarce.");
   });
 
+  it("names the keys that close the tab and leave the full screen the way the platform has them", () => {
+    expect(plain(UI_TEXT.menu.quitRefused(false))).toMatch(/Ctrl[+]W.*F11/u);
+    expect(plain(UI_TEXT.menu.quitRefused(true))).toMatch(/Cmd[+]W.*Ctrl[+]Cmd[+]F/u);
+    expect(plain(UI_TEXT.menu.quitRefused(true))).not.toMatch(/F11|Ctrl[+]W/u);
+  });
+
+  it("says the files, not a file, stay in the browser", () => {
+    expect(UI_TEXT.menu.filesHelp).not.toContain("Plik zostaje");
+  });
+
   it("reads out a podium entry with the wins in the right form of the word", () => {
     expect(podiumEntryWith(0)).toBe("1. miejsce: K. Morioka, 180 pkt, 0 zwycięstw");
     expect(podiumEntryWith(1)).toBe("1. miejsce: K. Morioka, 180 pkt, 1 zwycięstwo");
@@ -135,7 +148,8 @@ const FRAMED_TEXTS: readonly string[] = (() => {
   const o = UI_TEXT.offline;
   const r = UI_TEXT.replays;
   return [
-    UI_TEXT.menu.quitRefused,
+    UI_TEXT.menu.quitRefused(false),
+    UI_TEXT.menu.quitRefused(true),
     o.updateWaiting("1.2.3"),
     o.updateWaiting(null),
     o.updateFound("1.2.3"),

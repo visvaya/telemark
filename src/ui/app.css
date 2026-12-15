@@ -5,7 +5,8 @@
   --text: #f4f4f4;
   --muted: #a0a8c0;
   --accent: #f8d038;
-  --danger: #d4241c;
+  /* Text and frame of what went wrong: the red that reads on black and on the panel (4.5:1). */
+  --danger: var(--tone-red);
   --overlay-bg: rgb(0 0 0 / 55%);
   --overlay-gap: 4px;
   --overlay-font-size: 11px;
@@ -1177,7 +1178,7 @@ h2 {
   border-color: var(--danger);
 }
 
-.quit-note:focus-visible {
+.note[tabindex="-1"]:focus-visible {
   outline: 3px solid var(--accent);
   outline-offset: 3px;
 }
@@ -1556,7 +1557,10 @@ h2 {
   .pixel-button:focus-visible,
   .file-label:focus-within,
   .hill-item:focus-visible,
-  .pause-button:focus-visible {
+  .pause-button:focus-visible,
+  .replay-remove-oldest input:focus-visible,
+  .settings-rule input[type="number"]:focus-visible,
+  .settings-check input[type="checkbox"]:focus-visible {
     outline: 3px solid Highlight;
     outline-offset: 2px;
   }

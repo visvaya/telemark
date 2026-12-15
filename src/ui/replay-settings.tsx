@@ -78,7 +78,6 @@ export function ReplaySliderToggle({ replays, onSettings }: Props) {
     <button
       type="button"
       className="pixel-button"
-      aria-pressed={replays.slider}
       onClick={() => onSettings({ replays: { ...replays, slider: !replays.slider } })}
     >
       {replays.slider ? T.sliderOn : T.sliderOff}
@@ -89,12 +88,7 @@ export function ReplaySliderToggle({ replays, onSettings }: Props) {
 /** Whether the hill's record runs beside each training jump as a ghost: a setting of the jumps, not of the list. */
 export function RecordGhostToggle({ recordGhost, onSettings }: { recordGhost: boolean } & Pick<Props, "onSettings">) {
   return (
-    <button
-      type="button"
-      className="pixel-button"
-      aria-pressed={recordGhost}
-      onClick={() => onSettings({ recordGhost: !recordGhost })}
-    >
+    <button type="button" className="pixel-button" onClick={() => onSettings({ recordGhost: !recordGhost })}>
       {recordGhost ? T.ghostOn : T.ghostOff}
     </button>
   );

@@ -1,4 +1,4 @@
-import { useEffect, useReducer, useState, type ReactNode } from "react";
+import { useEffect, useReducer, useRef, useState, type ReactNode } from "react";
 import {
   reduceReadinessRetry,
   reduceReinstall,
@@ -9,6 +9,7 @@ import {
 } from "../pwa/offline-state";
 import { UI_TEXT } from "../text/ui-text";
 import { typeset } from "./typeset";
+import { useFocusRescue } from "./use-focus-rescue";
 import type { UpdateControls } from "./use-offline-state";
 
 /**
@@ -32,6 +33,8 @@ export function OfflineNotice({
 }) {
   const [retry, dispatch] = useReducer(reduceReadinessRetry, "idle");
   const [reinstall, dispatchReinstall] = useReducer(reduceReinstall, "idle");
+  const noteRef = useRef<HTMLParagraphElement>(null);
+  const rescueFocus = useFocusRescue();
   if (state === null) return null;
   const reinstalling = reinstall === "reinstalling";
   const onReinstallPress = () => {
@@ -42,6 +45,8 @@ export function OfflineNotice({
   const checking = retry === "checking";
   const onPress = () => {
     if (checking || !onRetry) return;
+    // The button goes once the game is ready: the focus goes to the note that says so.
+    rescueFocus(() => noteRef.current);
     dispatch("start");
     void onRetry().then(dispatch);
   };
@@ -49,7 +54,9 @@ export function OfflineNotice({
   const offerReinstall = onReinstall !== undefined && cause !== null && reinstallOffered(cause.cause, retry);
   return (
     <div className="offline-notice">
-      <p className="note">{UI_TEXT.offline.readiness[state.readiness]}</p>
+      <p className="note" tabIndex={-1} ref={noteRef}>
+        {UI_TEXT.offline.readiness[state.readiness]}
+      </p>
       {cause && <p className="note">{UI_TEXT.offline.cause[cause.cause]}</p>}
       {cause && diagnostics && cause.detail !== null && <p className="note">{UI_TEXT.offline.detail(cause.detail)}</p>}
       {onRetry && state.readiness === "unavailable" && (

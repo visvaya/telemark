@@ -1,4 +1,4 @@
-import { test as base, expect } from "@playwright/test";
+import { test as base, expect, type Page } from "@playwright/test";
 
 /** What a test needs to know about the device profile it runs on. */
 export interface DeviceTraits {
@@ -86,6 +86,7 @@ const FOCUS_SETTLE_MS = 300;
 function watchFocusLoss(settleMs: number): void {
   let last: Element | null = null;
   let pending = false;
+  let settled: Promise<void> = Promise.resolve();
   const gone = (el: Element) => !el.isConnected || el.getClientRects().length === 0;
   const describe = (el: Element) =>
     `<${el.tagName.toLowerCase()}> "${(el.getAttribute("aria-label") ?? el.textContent).trim().slice(0, 40)}"`;
@@ -93,16 +94,21 @@ function watchFocusLoss(settleMs: number): void {
     const lost = last;
     if (pending || lost === null || !gone(lost)) return;
     pending = true;
-    setTimeout(() => {
-      pending = false;
-      const active = document.activeElement;
-      if (last === lost && (active === null || active === document.body)) {
-        // oxlint-disable-next-line no-console -- the test's watch on console errors turns this into a failure
-        console.error(`focus lost: ${describe(lost)} was removed or hidden while it had the focus`);
-        last = null;
-      }
-    }, settleMs);
+    settled = new Promise((done) => {
+      setTimeout(() => {
+        pending = false;
+        const active = document.activeElement;
+        if (last === lost && (active === null || active === document.body)) {
+          // oxlint-disable-next-line no-console -- the test's watch on console errors turns this into a failure
+          console.error(`focus lost: ${describe(lost)} was removed or hidden while it had the focus`);
+          last = null;
+        }
+        done();
+      }, settleMs);
+    });
   };
+  // The end of a test waits for the verdict of a loss in its last moments (`focusVerdict`).
+  Object.defineProperty(window, "focusWatchSettled", { value: () => settled, configurable: true });
   document.addEventListener("focusin", (e) => {
     last = e.target instanceof Element && e.target !== document.body ? e.target : null;
   });
@@ -111,6 +117,17 @@ function watchFocusLoss(settleMs: number): void {
     if (last !== null && !gone(last)) setTimeout(() => (last = document.activeElement === document.body ? null : last));
   });
   new MutationObserver(check).observe(document, { childList: true, subtree: true, attributes: true });
+}
+
+/** Waits until the watch of a page has judged a focus lost just now; a page that is gone or has no watch is skipped. */
+async function focusVerdict(page: Page): Promise<void> {
+  if (page.isClosed()) return;
+  await page
+    .evaluate(async () => {
+      const settled: unknown = Reflect.get(window, "focusWatchSettled");
+      if (typeof settled === "function") await Reflect.apply(settled, undefined, []);
+    })
+    .catch(() => undefined);
 }
 
 export const test = base.extend<Fixtures & Options>({
@@ -146,6 +163,8 @@ export const test = base.extend<Fixtures & Options>({
         if (message.type() === "error") problems.push(`console error: ${message.text()}`);
       });
       await provide(problems);
+      // A focus lost in the last moments of the test is judged by the watch after its settle time: wait for that.
+      for (const page of context.pages()) await focusVerdict(page);
       const unexpected = problems.filter(
         (problem) => !CANCELED_BY_THE_PAGE.test(problem) && expectedProblems?.test(problem) !== true,
       );

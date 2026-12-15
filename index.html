@@ -46,6 +46,10 @@
       Ta przeglądarka jest za stara dla gry Telemark. Gra działa w Chrome i Edge od wersji 109, w Firefoksie od wersji
       113 i w Safari od wersji 16.4: zaktualizuj przeglądarkę albo otwórz grę w innej.
     </p>
+    <!-- Shown where scripts are off, which the game cannot do without; the note in #root only waits for a script. -->
+    <noscript>
+      <p class="boot-note browser-note">Telemark potrzebuje JavaScriptu, a w tej przeglądarce jest wyłączony.</p>
+    </noscript>
     <div id="root">
       <!-- Shown only while the game has not started: it appears after a moment (src/ui/app.css) and the game
            replaces it. If a script of the game cannot be fetched, this is what is left instead of a blank page. -->

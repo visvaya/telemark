@@ -55,10 +55,10 @@ export const UI_TEXT = {
     resumeCompetition: "Wznów zawody",
     quit: "Wyłącz grę",
     /** A framed note: "|" and "~" are the marks of `typeset` (src/ui/typeset.ts). */
-    quitRefused:
-      "Gra nie może za|mknąć tej kar|ty sama. Za|mknij ją krzy|ży|kiem kar|ty albo kla|wi|sza|mi Ctrl+W. Mo|żesz wyjść z~try|bu peł|no|ekra|no|we|go przy|ci|skiem F11.",
+    quitRefused: (mac: boolean) =>
+      `Gra nie może za|mknąć tej kar|ty sama. Kar|tę za|mkniesz krzy|ży|kiem kar|ty albo kla|wi|sza|mi ${mac ? "Cmd+W" : "Ctrl+W"}, a~z~try|bu peł|no|ekra|no|we|go wyj|dziesz przy|ci|skiem ${mac ? "Ctrl+Cmd+F" : "F11"}.`,
     filesHelp:
-      "Skocznie z oryginału: wybierz Dsj.exe ze swojej kopii gry (zawiera skocznie). Dsj.dat jest opcjonalny: daje nazwy z Twojej wersji gry. Plik zostaje w przeglądarce, nic nie jest wysyłane.",
+      "Skocznie z oryginału: wybierz Dsj.exe ze swojej kopii gry (zawiera skocznie). Dsj.dat jest opcjonalny: daje nazwy z Twojej wersji gry. Pliki zostają w przeglądarce, nic nie jest wysyłane.",
     originalCount: (count: number) => `Skocznie z oryginału: ${count}. `,
     filesRemembered: (withDat: boolean) =>
       `Pliki (${withDat ? "Dsj.exe, Dsj.dat" : "Dsj.exe"}) zapamiętane w tej przeglądarce.`,
@@ -68,7 +68,7 @@ export const UI_TEXT = {
     notPersistent: "Przeglądarka nie pozwala zapisywać danych: rekordy znikną po zamknięciu strony.",
     replaysNotStored: "Nie udało się zapisać powtórek: nowe mogą zniknąć po zamknięciu strony.",
     /** At the foot of the menu: the link to the source code, which opens in a new tab. */
-    sourceCode: "Kod źródłowy na GitHubie",
+    sourceCode: "Kod źródłowy na GitHubie (nowa karta)",
   },
 
   /** Competitions: the setup, the board between jumps, the results, and a world cup of several. */
@@ -256,8 +256,10 @@ export const UI_TEXT = {
     alreadyKept: "Ten skok jest już zachowany.",
     keptDone: "Za|cho|wa|no.",
     notReady: "Powtórki jeszcze się wczytują; spróbuj za chwilę.",
-    removeArmed: "Do|tknij jesz|cze raz „Na pew|no usu|nąć?”, że|by usu|nąć.",
+    removeArmed: "Usu|nię|cie po|twier|dzisz, wy|bie|ra|jąc ten przy|cisk jesz|cze raz.",
     select: (replay: string) => `Zaznacz: ${replay}`,
+    /** The name of a button of a replay's row: what it does, and to which replay. */
+    rowAction: (action: string, replay: string) => `${action} (${replay})`,
     selectAll: "Zaznacz wszystkie",
     selectNone: "Odznacz wszystkie",
     exportSelected: (count: number) => `Eksportuj zaznaczone (${count})`,

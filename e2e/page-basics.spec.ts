@@ -87,7 +87,8 @@ test("a screen opens at its top, whatever the scroll position of the one before"
 
 test("the foot of the main menu links to the source code in a new tab", async ({ page }) => {
   await openMenu(page);
-  const link = page.getByRole("link", { name: "Kod źródłowy na GitHubie" });
+  // The new tab is said in the link's own text.
+  const link = page.getByRole("link", { name: "Kod źródłowy na GitHubie (nowa karta)" });
   await expect(link).toHaveAttribute("href", "https://github.com/visvaya/telemark");
   // A new tab, which gets neither this page's window nor its address.
   await expect(link).toHaveAttribute("target", "_blank");

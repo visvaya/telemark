@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ChangeEvent } from "react";
+import { useEffect, useRef, useState, type ChangeEvent, type RefObject } from "react";
 import type { HillChoice } from "../game/hill-choice";
 import { REPLAY_FILE_MAX_BYTES } from "../storage/replay-file";
 import {
@@ -25,8 +25,10 @@ import { checkAgainst, importedShelf } from "./replay-import";
 import { RPL_EXPORT_OFFERED, rplExportable } from "./rpl-export";
 import { missingHillNote } from "./replay-hill";
 import { entryPlaysTrue, sourceOfEntry } from "./shelf-replays";
+import { replayAfterRemoval } from "./replay-order";
 import { typedCount } from "./typed-number";
 import { useEntryFocus } from "./use-entry-focus";
+import { useFocusRescue } from "./use-focus-rescue";
 import { TOUCH_QUERY, useMediaQuery } from "./use-media-query";
 
 const T = UI_TEXT.replays;
@@ -123,11 +125,18 @@ function useConfirm() {
   return { confirming, confirmed, disarm: () => setConfirming(null) };
 }
 
+/** The checkbox of a replay's row, which takes the focus when the button that had it is gone with its row. */
+const rowBox = (id: string): HTMLElement | null =>
+  [...document.querySelectorAll<HTMLElement>("[data-replay-id]")]
+    .find((row) => row.dataset["replayId"] === id)
+    ?.querySelector("input") ?? null;
+
 /** What the replay screen does with the replays and with a chosen file. */
-function useReplayActions(p: Props, setMessage: (message: Message) => void) {
+function useReplayActions(p: Props, setMessage: (message: Message) => void, heading: RefObject<HTMLElement | null>) {
   const { shelf, hills, originalHills, onPlay, onChangeShelf } = p;
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
   const confirm = useConfirm();
+  const rescueFocus = useFocusRescue();
   const preferShare = useMediaQuery(TOUCH_QUERY);
   /** A check of a .rpl file is running; another press waits for it. */
   const checking = useRef(false);
@@ -147,7 +156,10 @@ function useReplayActions(p: Props, setMessage: (message: Message) => void) {
       checking.current = false;
     }
   };
-  const remove = (ids: ReadonlySet<string>) => {
+  /** `from` is the replay whose own button was pressed: the focus goes to its neighbour, else to the heading. */
+  const remove = (ids: ReadonlySet<string>, from?: string) => {
+    const next = from === undefined ? null : replayAfterRemoval(shelf, ids, from);
+    rescueFocus(() => (next === null ? null : rowBox(next)) ?? heading.current);
     onChangeShelf((current) => withoutEntries(current, ids));
     setSelected((current) => new Set([...current].filter((id) => !ids.has(id))));
   };
@@ -183,18 +195,20 @@ function useReplayActions(p: Props, setMessage: (message: Message) => void) {
       const outcome = withKept(shelf, copy);
       if (outcome.refused !== null) return sayAt(entry.id)(T[outcome.refused], true);
       onChangeShelf((current) => withKept(current, copy).shelf);
+      // The button of a kept replay is gone: the focus stays on its row.
+      rescueFocus(() => rowBox(entry.id));
       return sayAt(entry.id)(T.keptDone);
     },
     removeOne: (entry: ShelfEntry) => {
       if (!confirm.confirmed(entry.id)) return sayAt(entry.id)(T.removeArmed);
-      setMessage(null);
-      return remove(new Set([entry.id]));
+      remove(new Set([entry.id]), entry.id);
+      return sayAt(AT_SELECTION)(T.removed(1));
     },
     removeSelected: () => {
       // The second press confirms these replays only: another selection asks again.
       if (!confirm.confirmed(selectedKey)) return sayAt(AT_SELECTION)(T.removeArmed);
-      setMessage(null);
-      return remove(new Set(chosen.map((e) => e.id)));
+      remove(new Set(chosen.map((e) => e.id)));
+      return sayAt(AT_SELECTION)(T.removed(chosen.length));
     },
     oldestArmed: (count: number) => confirm.confirming === oldestKey(count),
     removeOldest: (count: number) => {
@@ -293,7 +307,9 @@ export function ReplaysScreen(props: Props) {
   const headingRef = useRef<HTMLHeadingElement>(null);
   useEntryFocus(headingRef, focusOnEntry);
   const [message, setMessage] = useState<Message>(null);
-  const a = useReplayActions(props, setMessage);
+  const a = useReplayActions(props, setMessage, headingRef);
+  // The note that asks for the second press goes when the question does: after it timed out the remove button reads as before.
+  const shown = a.confirming === null && message?.text === T.removeArmed ? null : message;
   const onFile = (e: ChangeEvent<HTMLInputElement>) => {
     const input = e.currentTarget;
     const file = input.files?.[0];
@@ -308,19 +324,20 @@ export function ReplaysScreen(props: Props) {
         {T.title}
       </h1>
       <p className="note">{T.intro}</p>
+      {storeName === "memory" && <p className="note error">{T.onlyForVisit}</p>}
       {shelf.length === 0 && <p className="note">{T.empty}</p>}
       <ReplayList
         shelf={shelf}
         selected={a.selected}
         confirming={a.confirming}
-        note={message}
+        note={shown}
         onToggle={a.toggle}
         onWatch={a.watch}
         onKeep={a.keep}
         onRemove={a.removeOne}
         onExportRpl={(entry) => void a.exportRpl(entry)}
       />
-      {shelf.length > 0 && <SelectionActions a={a} message={message} />}
+      {shelf.length > 0 && <SelectionActions a={a} message={shown} />}
       {shelf.length > 0 && (
         <>
           <p className="note">
@@ -331,7 +348,7 @@ export function ReplaysScreen(props: Props) {
             armed={a.oldestArmed}
             removable={shelf.filter((e) => e.kind !== "record").length}
           />
-          {noteAt(message, AT_CLEANUP)}
+          {noteAt(shown, AT_CLEANUP)}
         </>
       )}
       {originalHills.length === 0 && <p className="note">{typeset(T.needsGame)}</p>}
@@ -341,7 +358,7 @@ export function ReplaysScreen(props: Props) {
           {/* No accept filter: a phone may not know .rpl and grey such files out. The file is checked instead. */}
           <input type="file" onChange={onFile} />
         </label>
-        {noteAt(message, AT_FILE)}
+        {noteAt(shown, AT_FILE)}
       </div>
       <div className="settings-list">
         <ReplaySettingsControls replays={props.settings.replays} onSettings={props.onSettings} />
@@ -351,10 +368,9 @@ export function ReplaysScreen(props: Props) {
           {UI_TEXT.back}
         </button>
       </div>
-      {storeName === "memory" && <p className="note error">{T.onlyForVisit}</p>}
       {/* Always there, so a screen reader hears each message as it changes; the eye reads it where it shows. */}
       <p className="sr-only" role="status">
-        {typeset(message?.text ?? "")}
+        {typeset(shown?.text ?? "")}
       </p>
     </main>
   );
