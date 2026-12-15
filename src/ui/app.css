@@ -1659,6 +1659,17 @@ h2 {
 }
 
 /*
+ * On a touch screen a tap opens the system's own list, and Safari on iPhone then keeps the field's yellow frame
+ * for seconds after the list is closed. There the focus lightens the frame instead, as a pointer over it does
+ * elsewhere: quiet after a tap, still seen by a player who moves through the screen with a keyboard.
+ */
+@media (hover: none) and (pointer: coarse) {
+  .pixel-select:focus-visible {
+    border-color: var(--muted);
+  }
+}
+
+/*
  * Where the browser lets a page draw the open list (Chromium's customizable select), it takes the game's colours:
  * the option pointed at on the panel's colour, the chosen one marked in yellow. Elsewhere the system's list stays.
  */
