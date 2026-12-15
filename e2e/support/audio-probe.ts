@@ -33,7 +33,8 @@ export const SILENT_LEVEL = 0.0001;
 /**
  * Keeps the tests silent on the machine that runs them: whatever a page connects to a context's output goes through
  * a gain of zero there. Added to every context before the probe, so the probe still hears the sound in front of it
- * and the contexts still run as they would.
+ * and the contexts still run as they would. Playwright does not promise that a context's init scripts run before a
+ * page's, it only does so; if that changed, the probe would hear silence and the sound tests would fail.
  */
 export function silenceOutput(): void {
   if (typeof AudioNode === "undefined") return;
