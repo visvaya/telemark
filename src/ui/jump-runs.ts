@@ -1,5 +1,7 @@
 import type { RefObject } from "react";
+import type { JumpSoundEvent } from "../audio/jump-sound-events";
 import type { SoundEngine } from "../audio/sound-engine";
+import { ownCues } from "../audio/sound-mix";
 import type { ContestJumpHud } from "../game/competition-board";
 import { vibrate } from "../game/haptics";
 import type { HillChoice } from "../game/hill-choice";
@@ -24,7 +26,7 @@ import {
   touchdownAnnouncement,
 } from "./jump-announcement";
 import { recordingSource, replayStart, type JumpRecording, type ReplaySource, type ReplayView } from "./jump-replay";
-import { jumpResult, stepJump, type JumpCue, type JumpResult } from "./jump-round";
+import { jumpResult, stepJump, type JumpResult } from "./jump-round";
 import type { JumpSounds } from "./jump-sounds";
 import { ghostAlong, ghostAtGate, type RecordGhost } from "./record-ghost";
 
@@ -97,16 +99,12 @@ interface JumpRun {
 }
 
 /** Feels and plays the moments of the jump, and tells a screen reader when the jumper leaves the gate. */
-function playCues(cues: readonly JumpCue[], c: RunContext, feel: boolean): void {
-  for (const cue of cues) {
-    if (cue.kind === "feedback") {
-      if (feel && c.live.settings.vibration) vibrate(cue.event);
-      c.soundRef.current?.play(cue.event);
-      if (cue.event === "start") c.announce(JUMP_STARTED_ANNOUNCEMENT);
-    } else {
-      c.soundRef.current?.play(cue.event);
-    }
+function playCues(events: readonly JumpSoundEvent[], c: RunContext, feel: boolean): void {
+  for (const { cue, buzz } of ownCues(events)) {
+    if (feel && buzz !== null && c.live.settings.vibration) vibrate(buzz);
+    c.soundRef.current?.play(cue);
   }
+  if (events.some((event) => event.kind === "start")) c.announce(JUMP_STARTED_ANNOUNCEMENT);
 }
 
 /**
@@ -352,7 +350,7 @@ function createReplayRun(hill: HillChoice, source: ReplaySource, c: () => RunCon
       }
       // What was passed in silence is not told or played again; the end is told when it comes.
       toldOver = ended();
-      sounds.skipTo(presentationFrame(jump), newRecord);
+      sounds.skipTo(newRecord);
     },
   };
 }
