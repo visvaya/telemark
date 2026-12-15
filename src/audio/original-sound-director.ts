@@ -10,11 +10,7 @@ import {
   type SampleLengths,
 } from "./original-sound";
 
-/**
- * The original game's jump sounds on its single channel: which sample starts or stops on which 70 Hz tick.
- * Evaluated once per simulation frame, also in slow motion and pause, where the original repeats its loop
- * restarts and the frame-25 cue on every tick; its loop periods are taken at normal speed.
- */
+/** The original game's jump sounds on its single channel: which sample starts or stops on which 70 Hz tick. */
 export interface DirectorState {
   /** The rate of the latest start, which the next loop period is computed from (nominal, before the card). */
   readonly nominalRateHz: number;
@@ -47,7 +43,7 @@ export interface DirectorResult {
 /** No frame: what the original writes at the start of every jump. */
 const NEVER_FRAME = 0x7fffffff;
 /** Frames after a one-shot from which its phase's loop may be forced back. */
-const LOOP_AFTER_FRAMES = { start: 20, takeoff: 15, note: 5, closing: 15, telemark: 10 } as const;
+const LOOP_AFTER_FRAMES = { start: 20, takeoff: 15, note: 5, closing: 15, touchdown: 10 } as const;
 /** A landing preparation above this is a telemark, with a second touch after round(7 p) frames. */
 const TELEMARK_PREP_S = 0.1;
 const TELEMARK_TOUCH_FRAMES_PER_S = 7;
@@ -85,7 +81,11 @@ export function directorStop(state: DirectorState, at: { frame: number; tick: nu
   return stopChannel({ ...state, loopStartFrame: at.frame + 1 }, at.tick);
 }
 
-/** One simulation frame, in the order the original checks its sounds. */
+/**
+ * One simulation frame, in the order the original checks its sounds. Called once per frame, also in slow motion
+ * and pause, with the loop periods of normal speed: the original repeats a forced loop restart once per sub-frame
+ * in slow motion, and redraws the frame-25 cue on every tick of a pause and every sub-frame of slow motion.
+ */
 export function directorFrame(state: DirectorState, input: DirectorFrame): DirectorResult {
   if (input.loop.frozen) return { state, commands: [] };
   const steps: ((s: DirectorState) => DirectorResult)[] = [
@@ -130,9 +130,9 @@ function eventSound(state: DirectorState, input: DirectorFrame, event: JumpSound
 }
 
 function touchdown(state: DirectorState, input: DirectorFrame, landingPrepS: number): DirectorResult {
-  if (!(landingPrepS > TELEMARK_PREP_S)) return oneShot(state, input, ID.touchdown, LOOP_AFTER_FRAMES.telemark);
+  if (!(landingPrepS > TELEMARK_PREP_S)) return oneShot(state, input, ID.touchdown, LOOP_AFTER_FRAMES.touchdown);
   const telemarkFrame = input.frame + roundHalfEven(TELEMARK_TOUCH_FRAMES_PER_S * landingPrepS);
-  return oneShot({ ...state, telemarkFrame }, input, ID.touchdown, telemarkFrame + LOOP_AFTER_FRAMES.telemark);
+  return oneShot({ ...state, telemarkFrame }, input, ID.touchdown, telemarkFrame + LOOP_AFTER_FRAMES.touchdown);
 }
 
 /** A one-shot at the base rate that moves the loop start. */

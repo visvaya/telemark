@@ -232,6 +232,32 @@ describe("original sound director", () => {
     expect(frozen).toEqual({ state: timeOut.state, commands: [] });
   });
 
+  it("starts the inrun and flight loops as soon as the channel is idle", () => {
+    // 404 at 340 plays to tick 386; the flight phase begins at 400, before the next period (355 + 148).
+    const takeoff = (frame: number): Step => ({
+      events: frame === 340 ? [{ kind: "takeoffPress" }] : [],
+      loop: loop(frame < 400 ? PHASE.afterTakeoff : PHASE.flight, 25),
+    });
+    expect(starts(run(DIRECTOR_START, 340, 401, takeoff).commands)).toEqual([
+      [404, 340],
+      [409, 400],
+    ]);
+    // Even before the loop start, unlike the outrun loop.
+    const early = { ...DIRECTOR_START, loopStartFrame: 500 };
+    for (const phase of [PHASE.inrun, PHASE.flight]) {
+      const out = directorFrame(early, { frame: 400, tick: 400, events: [], loop: loop(phase, 25), lengths: LENGTHS });
+      expect(starts(out.commands)).toHaveLength(1);
+    }
+    const outrunEarly = directorFrame(early, {
+      frame: 400,
+      tick: 400,
+      events: [],
+      loop: loop(PHASE.outrun, 25),
+      lengths: LENGTHS,
+    });
+    expect(outrunEarly.commands).toEqual([]);
+  });
+
   it("ignores the moments the original has no sound for", () => {
     const { commands } = directorFrame(DIRECTOR_START, {
       frame: 400,
