@@ -99,7 +99,7 @@ function Check({
         {note !== undefined && (
           <>
             {" "}
-            <span id={`${id}-note`} className="contest-hill-record">
+            <span id={`${id}-note`} className="hill-item-record">
               {note}
             </span>
           </>
@@ -163,7 +163,8 @@ function HillGroup({
             key={h.id}
             label={
               <>
-                <FlagIcon country={h.country} /> {UI_TEXT.hillLabel(h.name, h.kPointM)}
+                <FlagIcon country={h.country} /> <span className="hill-item-name">{h.name}</span>{" "}
+                <span className="hill-item-k">{UI_TEXT.hills.kPoint(h.kPointM)}</span>
               </>
             }
             note={record === undefined ? undefined : UI_TEXT.hills.record(formatDecimal(record.distanceM, 2))}

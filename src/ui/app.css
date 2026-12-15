@@ -59,10 +59,18 @@
   --screen-char: calc(0.75 * var(--screen-item-px));
   /* The arrow of a list to choose from, two of the font's pixels to a line at the size of the choices. */
   --select-arrow-px: 10px;
-  /* The column the choices start in, two characters in; a framed button starts its frame so far before it. */
-  --item-column: calc(2 * var(--screen-char));
+  /*
+   * Choices and their notes start at the edge of the headings; a button framed with the focus starts its frame
+   * (3 px) and its padding so far before that edge.
+   */
   --item-pad: calc(var(--screen-char) / 2);
-  --item-indent: calc(var(--item-column) - 3px - var(--item-pad));
+  --frame-outset: calc(-3px - var(--item-pad));
+  /* The text of a box starts after the box (28 px) and its gap (8 px); what belongs to the text stands under it. */
+  --check-text-x: 36px;
+  /* The padding of a hill's row outside the screens (on them it is a choice's padding). */
+  --hill-item-pad-x: 8px;
+  /* Section labels, a step above the choices under them. */
+  --screen-section-px: 20px;
 
   /*
    * Parts of the screen the device covers: a camera cut-out, rounded corners, the bar of system gestures.
@@ -277,15 +285,19 @@ h2 {
   column-gap: 18px;
 }
 
-/* One hill per row: flag, name (shortened if it must be), K point; the record in small type under the name. */
+/*
+ * One hill per row: flag, name (shortened if it must be), K point; the record in small type under the name. A
+ * name takes up to 14 characters, so the K points of all rows stand in one column.
+ */
 .hill-item {
   all: unset;
   box-sizing: border-box;
   width: 100%;
   min-height: 44px;
-  padding: 6px 8px;
+  padding: 6px var(--hill-item-pad-x);
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-columns: auto min(10.5em, 100% - 7em) auto;
+  justify-content: start;
   grid-template-areas:
     "flag name k"
     ". record record";
@@ -359,10 +371,11 @@ h2 {
   color: var(--muted);
 }
 
+/* The colour of values, as the K point. */
 .hill-item-record {
   grid-area: record;
   font-size: 0.7em;
-  color: var(--accent);
+  color: var(--tone-white);
 }
 
 .hill-item:focus-visible {
@@ -432,17 +445,23 @@ h2 {
   border-color: var(--control-frame-off);
 }
 
-/* Under the text of its box, which starts after the box and the gap. */
+/* Under the text of its box. */
 .settings-rule input[type="number"] {
-  margin-left: 36px;
+  margin-left: var(--check-text-x);
 }
 
 /* The whole box with its text takes the click, as one target. */
+/*
+ * The box stands by the first line of its text, so a text of two lines hangs under it. A line of text gets a
+ * finger's height (44 px) by the room above and below it, so a longer text keeps the same room to the next box.
+ */
 .settings-check {
+  box-sizing: border-box;
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 8px;
   min-height: 44px;
+  padding-block: max(0px, (44px - 1lh) / 2);
   cursor: pointer;
 }
 
@@ -454,7 +473,9 @@ h2 {
   place-content: center;
   width: 28px;
   height: 28px;
-  margin: 0;
+  /* Centred on the first line: the box takes the text's font so that 1lh is a line of it. */
+  font: inherit;
+  margin: calc((1lh - 28px) / 2) 0 0;
   background: var(--control-bg);
   border: 3px solid var(--control-frame);
   /* Square corners, as on the game's other fields (Safari rounds a box of its own accord). */
@@ -1259,9 +1280,13 @@ h2 {
   outline-offset: 3px;
 }
 
-/* The list of hills inside the menu of the jump screen. */
+/* The list of hills inside the menu of the jump screen: flags at the edge of the heading, frames before it. */
 .menu-hills {
   width: min(100%, 560px);
+}
+
+.menu-hills .hill-grid {
+  margin-left: calc(-3px - var(--hill-item-pad-x));
 }
 
 /* A value with a button on each side to lower and to raise it. The value keeps its width whatever it reads. */
@@ -1457,6 +1482,7 @@ h2 {
 @media (min-width: 768px) {
   :root {
     --screen-item-px: 24px;
+    --screen-section-px: 30px;
     --screen-heading-px: 32px;
     --screen-title-px: 48px;
   }
@@ -1533,9 +1559,10 @@ h2 {
   font-palette: --tone-grey;
 }
 
-/* Section labels: column 0, a blank row before each. */
+/* Section labels: at the edge, a blank row before each, a step larger than the choices. */
 .screen :is(h2, .hill-section-title) {
   margin: 1em 0 0;
+  font-size: var(--screen-section-px);
 }
 
 /* A choice's frame (shown with the focus) sits half a character around its text. */
@@ -1543,27 +1570,14 @@ h2 {
   padding-inline: var(--item-pad);
 }
 
-/* Choices, two characters in. */
+/* Choices whose frame shows only with the focus: their text at the edge, the frame before it. */
 .screen :is(.menu, .settings-list, .settings-group) > .pixel-button,
 .screen > div > .pixel-button,
 .screen .settings-list > .stepper,
-.screen .settings-list > .settings-select,
 .screen .hill-grid,
 .screen > .replay-row-actions,
 .screen .replay-remove-oldest {
-  margin-left: var(--item-indent);
-}
-
-.screen .settings-check,
-.screen .replay-list,
-.screen .swatches,
-.screen :is(.settings-list, .settings-group) > .note:not(.contest-hill-note) {
-  margin-left: var(--item-column);
-}
-
-/* A rule's field stays under the text of its box, which now starts two characters in. */
-.screen .settings-rule input[type="number"] {
-  margin-left: calc(var(--item-column) + 36px);
+  margin-left: var(--frame-outset);
 }
 
 /* In a replay's row the buttons line up with its name, the box of the row standing in column 2. */
@@ -1572,7 +1586,7 @@ h2 {
 }
 
 .screen .replay-row-actions {
-  margin-left: calc(-3px - var(--item-pad));
+  margin-left: var(--frame-outset);
 }
 
 /* The settings read as a list, as the main menu does: no frames until the focus comes, and room for a whole line. */
@@ -1600,12 +1614,6 @@ h2 {
 
 .screen .settings-list .stepper .stepper-value {
   min-width: 0;
-}
-
-/* A hill's name takes up to 14 characters, so the K points of all rows stand in one column. */
-.screen .hill-item {
-  grid-template-columns: auto min(10.5em, 100% - 7em) auto;
-  justify-content: start;
 }
 
 .screen .hill-item-record {
@@ -1759,13 +1767,12 @@ h2 {
 }
 
 /*
- * The places of the players side by side, as many columns as fit (two on a phone held upright): the grid stands at
- * the choices' indent, and a column holds the box and a name of seven characters with a character to spare.
+ * The places of the players side by side, as many columns as fit (two on a phone held upright): a column holds the
+ * box and a name of seven characters with a character to spare.
  */
 .contest-slots {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(calc(36px + 8 * var(--screen-char)), 1fr));
-  margin-left: var(--item-column);
+  grid-template-columns: repeat(auto-fill, minmax(calc(var(--check-text-x) + 8 * var(--screen-char)), 1fr));
 }
 
 .screen .contest-slots .settings-check {
@@ -1792,7 +1799,7 @@ h2 {
 }
 
 .contest-rival .pixel-select {
-  margin-left: calc(var(--item-column) + 36px);
+  margin-left: var(--check-text-x);
   min-width: 10em;
 }
 
@@ -2040,13 +2047,29 @@ h2 {
   margin-top: 4px;
 }
 
-/* A hill's record after its name in the setup, in small type and the colour of values, as in the hill list. */
-.screen .contest-hill-record {
-  display: inline-block;
-  white-space: nowrap;
-  font-size: 0.7em;
-  color: var(--tone-white);
-  font-palette: --tone-white;
+/*
+ * The hills of the setup read as the hill list does: flag, name, the K point in a column of its own, the record
+ * under the name. The span holding the name (it names the box) lets its parts into the grid.
+ */
+.contest-hill-group .settings-check > span {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: auto min(10.5em, 100% - 7em) auto;
+  grid-template-areas:
+    "flag name k"
+    ". record record";
+  justify-content: start;
+  align-items: center;
+  column-gap: 12px;
+}
+
+.contest-hill-group .settings-check > span > span:first-child {
+  display: contents;
+}
+
+.contest-hill-group .flag-icon {
+  grid-area: flag;
 }
 
 /* The hills of the setup: two buttons for the whole list, then a box per hill, own and original apart. */
@@ -2054,19 +2077,23 @@ h2 {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  margin-left: var(--item-indent);
+  margin-left: var(--frame-outset);
 }
 
+/* Own and original hills apart: labels in the screens' font, white as the values, under the section label. */
 .contest-hill-group-title {
-  margin: 8px 0 0 var(--item-column);
+  margin: 8px 0 0;
+  font-family: var(--font-screen);
   font-size: var(--screen-item-px);
   font-weight: 400;
-  color: var(--muted);
+  line-height: 1.5;
+  color: var(--tone-white);
+  font-palette: --tone-white;
 }
 
 /* Under the text of the box above it (the notes under a button stand two characters in instead). */
 .contest-hill-note {
-  margin: 0 0 0 calc(var(--item-column) + 36px);
+  margin: 0 0 0 var(--check-text-x);
 }
 
 /* The points a competitor gained in the last competition of a cup, quieter than the total. */
