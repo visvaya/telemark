@@ -161,12 +161,16 @@ test("the setup of a competition is remembered after the page is loaded again", 
     "Kenji Morioka": false,
   });
   await expect(button(page, TEXT.contestStart)).toHaveAttribute("aria-disabled", "true");
-  await expect(page.getByText("Włącz co najmniej jednego zawodnika.")).toBeVisible();
+  await expect(page.getByText("W zawodach musi startować co najmniej jeden zawodnik.")).toBeVisible();
   // The reason is linked to the button, so a screen reader says it with the button.
-  await expect(button(page, TEXT.contestStart)).toHaveAccessibleDescription(/Włącz co najmniej jednego zawodnika\./);
+  await expect(button(page, TEXT.contestStart)).toHaveAccessibleDescription(
+    /W zawodach musi startować co najmniej jeden zawodnik\./,
+  );
   // No hill ticked either: that reason is linked too.
   await press(button(page, "Wyczyść"), traits);
-  await expect(button(page, TEXT.contestStart)).toHaveAccessibleDescription(/Zaznacz co najmniej jedną skocznię\./);
+  await expect(button(page, TEXT.contestStart)).toHaveAccessibleDescription(
+    /Do zawodów potrzebna jest co najmniej jedna skocznia\./,
+  );
 });
 
 test("a competition of one player and computer jumpers not watched runs to its results", async ({ page, traits }) => {
@@ -291,7 +295,7 @@ test("the hills of the setup and the double cup are remembered after the page is
   await expect(page.getByText("1 konkurs", { exact: true })).toBeVisible();
   await press(button(page, "Wyczyść"), traits);
   await expect(button(page, TEXT.contestStart)).toHaveAttribute("aria-disabled", "true");
-  await expect(page.getByText("Zaznacz co najmniej jedną skocznię.")).toBeVisible();
+  await expect(page.getByText("Do zawodów potrzebna jest co najmniej jedna skocznia.")).toBeVisible();
   await press(button(page, "Zaznacz wszystkie"), traits);
   // The plural depends on the number of hills; its forms are checked in src/text/plural.test.ts.
   await expect(page.getByText(UI_TEXT.competition.summary(OWN_HILL_SPECS.length), { exact: true })).toBeVisible();

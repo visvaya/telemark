@@ -18,7 +18,7 @@ import { ageStoredReplays } from "./support/replays";
 import { asSet, setPatternSource } from "./support/typeset-text";
 
 /** The button that removes one replay, by its name: what it does, then the replay. */
-const REMOVE_OF_A_REPLAY = /^(Usuń|Na pewno usunąć[?]): /;
+const REMOVE_OF_A_REPLAY = /^(Usuń: |Na pewno usunąć powtórkę )/;
 
 /** Well under the 5 s after which an unanswered question of a removal lapses on its own. */
 const QUESTION_GONE_MS = 2000;
@@ -81,6 +81,7 @@ test("a record keeps its replay, a jump can be kept by hand, and both stay after
   const remove = replayRows(page, "Zachowane").getByRole("button", { name: REMOVE_OF_A_REPLAY });
   await press(remove, traits);
   await expect(remove).toHaveText("Na pewno usunąć?");
+  await expect(remove).toHaveAccessibleName(/^Na pewno usunąć powtórkę .+[?]$/);
   // What a press of a replay's button tells is shown under that replay, framed.
   await expect(replayRows(page, "Zachowane").locator(".framed-note")).toHaveText(
     new RegExp(`^${setPatternSource("Usunięcie potwierdzisz")}`),
@@ -115,9 +116,9 @@ test("keeping or removing replays leaves the focus on the list, and a question n
   // Within a moment, not after the 5 s in which the question would lapse on its own.
   await expect(recent.locator(".framed-note")).toHaveCount(0, { timeout: QUESTION_GONE_MS });
   await expect(remove).toHaveText("Usuń");
-  const removeOldest = button(page, /^(Usuń najstarsze|Na pewno usunąć [0-9]+[?])$/);
+  const removeOldest = button(page, /^(Usuń najstarsze|Na pewno usunąć [0-9]+ powtór(?:kę|ki|ek)[?])$/);
   await press(removeOldest, traits);
-  await expect(removeOldest).toHaveText("Na pewno usunąć 2?");
+  await expect(removeOldest).toHaveText("Na pewno usunąć 2 powtórki?");
   await expect(page.locator(".framed-note")).toHaveCount(1);
   await page.getByRole("spinbutton", { name: /^Ile najstarszych/ }).fill("5");
   await expect(page.locator(".framed-note")).toHaveCount(0, { timeout: QUESTION_GONE_MS });
@@ -168,6 +169,8 @@ test("the replay screen keeps the last jumps and switches the clean-up on; the s
   await expect(recent).toHaveText("Zapisuj ostatnie skoki: 5");
   // Their names say the value, so they do not claim to be pressed as well.
   await expect(button(page, /^Suwak powtórki: /)).not.toHaveAttribute("aria-pressed");
+  // Each of the two terms is explained in a note under its button, which the button names as its description.
+  await expect(button(page, /^Suwak powtórki: /)).toHaveAccessibleDescription(/^Suwak pod obrazem powtórki/);
   await press(recent, traits);
   await expect(recent).toHaveText("Zapisuj ostatnie skoki: 10");
   const age = page.getByRole("checkbox", { name: "Usuwaj powtórki starsze niż (dni)" });
@@ -180,6 +183,7 @@ test("the replay screen keeps the last jumps and switches the clean-up on; the s
   await press(button(page, "Duch rekordu: wł."), traits);
   await expect(button(page, "Duch rekordu: wył.")).toBeVisible();
   await expect(button(page, "Duch rekordu: wył.")).not.toHaveAttribute("aria-pressed");
+  await expect(button(page, "Duch rekordu: wył.")).toHaveAccessibleDescription(/półprzezroczysty duch/);
   await openReplays(page, traits);
   await expect(recent).toHaveText("Zapisuj ostatnie skoki: 10");
   await expect(age).toBeChecked();
@@ -225,7 +229,7 @@ test("replays go out to a file and come back from it, each once", async ({ page,
   await press(button(page, "Zaznacz wszystkie"), traits);
   const removeSelected = button(page, /^(Usuń zaznaczone|Na pewno usunąć) /);
   await press(removeSelected, traits);
-  await expect(removeSelected).toHaveText("Na pewno usunąć 3?");
+  await expect(removeSelected).toHaveText("Na pewno usunąć 3 powtórki?");
   await press(removeSelected, traits);
   await expect(page.getByText("Nie ma jeszcze zapisanych powtórek.")).toBeVisible();
 });
@@ -306,7 +310,7 @@ test("removing the oldest replays asks first, and an empty or zero count removes
   const recent = replayRows(page, "Ostatnie skoki");
   await expect(recent).toHaveCount(1);
   const count = page.getByRole("spinbutton", { name: /^Ile najstarszych usunąć/ });
-  const removeOldest = button(page, /^(Usuń najstarsze|Na pewno usunąć 1[?])$/);
+  const removeOldest = button(page, /^(Usuń najstarsze|Na pewno usunąć 1 powtórkę[?])$/);
 
   // Empty or zero is no count: nothing is asked, nothing goes.
   for (const typed of ["", "0"]) {
@@ -321,7 +325,7 @@ test("removing the oldest replays asks first, and an empty or zero count removes
   // The first press only asks; the second removes.
   await count.fill("5");
   await press(removeOldest, traits);
-  await expect(removeOldest).toHaveText("Na pewno usunąć 1?");
+  await expect(removeOldest).toHaveText("Na pewno usunąć 1 powtórkę?");
   await expect(recent).toHaveCount(1);
   await press(removeOldest, traits);
   await expect(recent).toHaveCount(0);
@@ -339,16 +343,16 @@ test("removing the oldest replays asks again when the replays changed between th
   const exported = page.waitForEvent("download");
   await press(button(page, "Eksportuj zaznaczone (2)"), traits);
   const path = await (await exported).path();
-  const removeOldest = button(page, /^(Usuń najstarsze|Na pewno usunąć [0-9]+[?])$/);
+  const removeOldest = button(page, /^(Usuń najstarsze|Na pewno usunąć [0-9]+ powtór(?:kę|ki|ek)[?])$/);
 
   await press(removeOldest, traits);
-  await expect(removeOldest).toHaveText("Na pewno usunąć 1?");
+  await expect(removeOldest).toHaveText("Na pewno usunąć 1 powtórkę?");
   // A replay read from a file joins the ones that can be removed: the press that asked was for other replays.
   await page.locator('input[type="file"]').setInputFiles(path);
   await expect(replayRows(page, "Wczytane")).toHaveCount(1);
   // Pressed again at once, it asks about the replays there are now and removes none.
   await press(removeOldest, traits);
-  await expect(removeOldest).toHaveText("Na pewno usunąć 2?");
+  await expect(removeOldest).toHaveText("Na pewno usunąć 2 powtórki?");
   await expect(replayRows(page, "Ostatnie skoki")).toHaveCount(1);
   await expect(replayRows(page, "Wczytane")).toHaveCount(1);
 });
