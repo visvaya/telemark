@@ -1065,7 +1065,7 @@ h2 {
   display: none;
 }
 
-/* A pull at the end of the open menu does not move the page behind it (a phone's browser would, bar the iPhone's). */
+/* A pull at the end of the open menu does not move the page behind it (Safari on an iPhone bounces the whole page). */
 @supports selector(:has(a)) {
   html:has(.game.menu-open) {
     overflow: hidden;

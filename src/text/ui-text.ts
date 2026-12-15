@@ -107,8 +107,8 @@ export const UI_TEXT = {
     /** What the switch of the double cup does, for the state it is in. */
     doubleCupNote: (on: boolean) =>
       on
-        ? "Zaznaczone skocznie odbędą się po kolei, a potem jeszcze raz w tej samej kolejności: konkursów będzie dwa razy więcej."
-        : "Każda zaznaczona skocznia odbędzie się raz. Po włączeniu wszystkie odbędą się po kolei jeszcze raz.",
+        ? "Na każdej zaznaczonej skoczni odbędą się dwa konkursy: najpierw na wszystkich po kolei, potem jeszcze raz w tej samej kolejności."
+        : "Na każdej zaznaczonej skoczni odbędzie się jeden konkurs. Po włączeniu Podwójnego Pucharu będą dwa, w tej samej kolejności skoczni.",
     /** What the start button starts: one competition, or a world cup of several. */
     summary: (count: number) => (count === 1 ? "1 konkurs" : `Puchar Świata: ${competitions(count)}`),
     competitionOf: (n: number, of: number) => `Konkurs ${n} z ${of}`,
