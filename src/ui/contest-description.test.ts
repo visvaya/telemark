@@ -46,9 +46,16 @@ describe("the line of a kept competition", () => {
     expect(contestDescription(contest(["original-5"]), OWN_HILLS)).toBe("skocznia z DSJ2 nr 5 · 1. seria");
     const cup = contest(["original-3", hill.id, "original-12", "original-3", "custom-x"]);
     expect(missingHillIds(cup, OWN_HILLS)).toEqual(["original-3", "original-12", "custom-x"]);
+    // An own hill this version does not have will not come with the game files, so no such promise is made.
     expect(missingHillsMessage(cup, OWN_HILLS)).toBe(
-      "Brakuje skoczni tych zawodów: skocznie z DSJ2 nr 3, 12, custom-x. Pojawią się po wczytaniu plików gry w menu głównym; zapisane zawody poczekają.",
+      "Brakuje skoczni tych zawodów: skocznie z DSJ2 nr 3, 12, custom-x. Skoczni własnych z tej listy nie ma w tej wersji gry, więc tych zawodów nie da się tu dokończyć.",
     );
     expect(missingHillsMessage(contest([hill.id]), OWN_HILLS)).toBeNull();
+  });
+
+  it("says that the game files bring the hills only when every missing hill is one of the original", () => {
+    expect(missingHillsMessage(contest(["original-3", hill.id, "original-12"]), OWN_HILLS)).toBe(
+      "Brakuje skoczni tych zawodów: skocznie z DSJ2 nr 3, 12. Skocznie oryginału pojawią się po wczytaniu plików gry w menu głównym; zapisane zawody poczekają.",
+    );
   });
 });

@@ -73,7 +73,7 @@ the texts").
 | Kliknij lewym przyciskiem myszy, gdy wiatr ci odpowiada. | Gdy wiatr ci odpowiada, kliknięcie lewym przyciskiem myszy zaczyna skok. | says what the click does instead of ordering it |
 | W Chrome albo Edge kliknij ikonę instalacji… | Wystarczy kliknąć ikonę „Zainstaluj” w pasku adresu… | an invitation, one browser per step, the icon by its name |
 | Zapisano plik z powtórkami. | Plik z powtórkami jest gotowy: przeglądarka go zapisze albo zapyta, gdzie go zapisać. | true even when the save dialog is cancelled |
-| Graj w trybie treningu. | Wybierz skocznię do treningu (the heading of the list) | a sentence does not order; a label or a heading of a choice names its action |
+| Skoczni tej powtórki nie ma w grze: wczytaj pliki gry w menu głównym. | Skoczni tej powtórki nie ma w grze: skocznie oryginału pojawią się po wczytaniu plików gry w menu głównym. | what the files bring instead of an order, with the subject named |
 | Usuń starsze, żeby zachować nowe. | Żeby zachować nowe, wystarczy usunąć starsze. | the goal first, then the one step |
 | Dsj.dat jest opcjonalny: daje nazwy z Twojej wersji gry. | Dsj.dat nie jest konieczny, ale daje nazwy skoczni z twojej wersji gry. | everyday word, small "twojej", says which names |
 | Na pewno usunąć 2? | Na pewno usunąć 2 powtórki? | names what is removed, in the right form |
@@ -117,8 +117,9 @@ Polish defaults apply; Telemark departs from them in these points:
 - **Error**: what happened, then what the player can do. "Nie udało się pobrać nowej wersji: możesz spróbować
   później." When the cause cannot be known, give the likely ones: "Przyczyną może być brak połączenia albo brak
   miejsca na dysku."
-- **Missing files**: what is missing and where it comes from. "Skoczni tej powtórki nie ma w grze: pojawi się po
-  wczytaniu plików gry w menu głównym."
+- **Missing files**: what is missing and where it comes from, with the subject named after a colon. "Skoczni tej
+  powtórki nie ma w grze: skocznie oryginału pojawią się po wczytaniu plików gry w menu głównym." A promise only where
+  it holds: an own hill that this version no longer has is not promised back.
 - **Empty state**: what is missing; the screen's intro and its button say how to fill it. "Nie ma jeszcze
   zapisanych powtórek."
 - **Confirmation**: a destructive button asks in place, naming what it removes ("Na pewno usunąć 1 powtórkę?"); the

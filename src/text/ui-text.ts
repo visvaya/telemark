@@ -170,8 +170,16 @@ export const UI_TEXT = {
     /** A hill of the original by its number, when its name is not known on this device. */
     originalHillsByNumber: (numbers: readonly number[]) =>
       numbers.length === 1 ? `skocznia z DSJ2 nr ${numbers.join("")}` : `skocznie z DSJ2 nr ${numbers.join(", ")}`,
-    missingHills: (hills: string) =>
-      `Brakuje skoczni tych zawodów: ${hills}. Pojawią się po wczytaniu plików gry w menu głównym; zapisane zawody poczekają.`,
+    /**
+     * The hills a kept competition lacks. `originalOnly`: all of them are hills of the original, which the game files
+     * bring; an own hill this version does not have never comes back.
+     */
+    missingHills: (hills: string, originalOnly: boolean) =>
+      `Brakuje skoczni tych zawodów: ${hills}. ${
+        originalOnly
+          ? "Skocznie oryginału pojawią się po wczytaniu plików gry w menu głównym; zapisane zawody poczekają."
+          : "Skoczni własnych z tej listy nie ma w tej wersji gry, więc tych zawodów nie da się tu dokończyć."
+      }`,
     replaceQuestion: (kept: string) => `Masz zapisane zawody (${kept}). Rozpocząć nowe? Zapisane zostaną zastąpione.`,
     replaceYes: "Tak, rozpocznij nowe",
     replaceNo: "Nie, wróć",
@@ -254,7 +262,7 @@ export const UI_TEXT = {
       "Tu znajdują się powtórki rekordów skoczni, zachowane i ostatnie skoki oraz wczytane powtórki: pliki .rpl z DSJ2 i pliki powtórek tej gry. Rekord skoczni zapisuje się sam; inny skok zachowasz w menu skoku albo powtórki: „Zachowaj ostatni skok”.",
     load: "Wczytaj powtórki (*.rpl, plik powtórek *.json albo archiwum *.zip)",
     needsGame:
-      "Po|wtór|ki z~DSJ2 po|trze|bu|ją skocz|ni ory|gi|na|łu: po|ja|wią się po wczy|ta|niu pli|ków gry w~me|nu głów|nym.",
+      "Po|wtór|ki z~DSJ2 po|trze|bu|ją skocz|ni ory|gi|na|łu, a~te po|ja|wią się po wczy|ta|niu pli|ków gry w~me|nu głów|nym.",
     notReplay: "To nie jest plik po|wtór|ki DSJ2 (.rpl).",
     damaged: "Plik po|wtór|ki jest uszko|dzo|ny: suma kon|trol|na się nie zga|dza.",
     badValues: "Po|wtór|ka ma nie|po|praw|ne dane i~nie da się jej od|two|rzyć.",
@@ -313,7 +321,8 @@ export const UI_TEXT = {
     budgetFull:
       "Po|wtór|ki zaj|mu|ją już całe prze|wi|dzia|ne miej|sce. Że|by za|pi|sać nowe, wy|star|czy usu|nąć star|sze.",
     notTrue: "Ta po|wtór|ka nie pa|su|je do tej wer|sji gry albo jest uszko|dzo|na, więc nie da się jej obej|rzeć.",
-    hillMissing: "Skocz|ni tej po|wtór|ki nie ma w~grze: po|ja|wi się po wczy|ta|niu pli|ków gry w~me|nu głów|nym.",
+    hillMissing:
+      "Skocz|ni tej po|wtór|ki nie ma w~grze: skocz|nie ory|gi|na|łu po|ja|wią się po wczy|ta|niu pli|ków gry w~me|nu głów|nym.",
     hillRetired:
       "Ta po|wtór|ka jest z~po|przed|nie|go kształ|tu tej skocz|ni, któ|re|go gra już nie ma, więc nie da się jej obej|rzeć. Mo|żesz ją usu|nąć.",
     retiredHill: (hillLabel: string) => `${hillLabel} (dawny kształt)`,
@@ -598,7 +607,7 @@ export const UI_TEXT = {
       tilt: [
         "Gdy wiatr ci odpowiada, dotknięcie ekranu zaczyna skok. Na start jest 16 sekund.",
         "Tuż przed progiem wystarczy dotknąć ekranu dwoma kciukami naraz i oderwać je po wybiciu. Jeden kciuk wybija słabiej.",
-        "Obracanie telefonu do siebie i od siebie pochyla skoczka o tyle, o ile obrócisz telefon. Gdy trzymasz telefon nieruchomo, skoczek zostaje tak pochylony.",
+        "Obracanie telefonu do siebie i od siebie pochyla skoczka o tyle, o ile go obrócisz. Gdy trzymasz telefon nieruchomo, skoczek zostaje tak pochylony.",
         `${TELEMARK} Tuż nad ziemią wystarczy dotknąć ekranu jednym kciukiem, najlepiej około 0,4 sekundy przed lądowaniem. Drugi kciuk przyłożony zaraz po pierwszym daje wąski telemark; im dłuższa przerwa, tym szerszy.`,
         "Dwa kciuki przyłożone naraz dają lądowanie na dwie nogi. Tak ląduje się pewniej przy bardzo długim skoku, ale noty za styl są niższe.",
         "Gdy pojawią się noty, dotknięcie ekranu prowadzi do następnego skoku.",
@@ -672,7 +681,7 @@ export const UI_TEXT = {
     slowWay: "Mo|żesz też za|mknąć wszyst|kie okna gry i~uru|cho|mić ją po|now|nie.",
     /** The release has taken over from another window; this one still runs the version it started with. */
     updatedElsewhere:
-      "Gra zaktu|a|li|zo|wa|ła się w~in|nym ok|nie: tu|taj no|wa wer|sja za|dzia|ła po prze|ła|do|wa|niu.",
+      "Gra zaktu|a|li|zo|wa|ła się w~in|nym ok|nie: w~tym ok|nie no|wa wer|sja bę|dzie po prze|ła|do|wa|niu.",
     reload: "Przeładuj",
     /** Installs the waiting release in this window at once; the page loads again. Then what happens. */
     installNow: "Zainstaluj teraz",

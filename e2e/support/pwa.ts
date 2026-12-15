@@ -36,7 +36,7 @@ export const UPDATE_CHECK = {
   unreachable: "Brak połączenia: nie można sprawdzić.",
   install: "Zainstaluj teraz",
   slowWay: asSet("Możesz też zamknąć wszystkie okna gry i uruchomić ją ponownie."),
-  elsewhere: asSet("Gra zaktualizowała się w innym oknie: tutaj nowa wersja zadziała po przeładowaniu."),
+  elsewhere: asSet("Gra zaktualizowała się w innym oknie: w tym oknie nowa wersja będzie po przeładowaniu."),
   reload: "Przeładuj",
 } as const;
 

@@ -26,7 +26,8 @@ function unnamedHills(ids: readonly string[]): string {
 /** Why the kept competition cannot go on here: the hills it lacks; null when it can. */
 export function missingHillsMessage(contest: SavedContest, hills: readonly HillChoice[]): string | null {
   const missing = missingHillIds(contest, hills);
-  return missing.length === 0 ? null : T.missingHills(unnamedHills(missing));
+  const originalOnly = missing.every((id) => originalHillNumber(id) !== null);
+  return missing.length === 0 ? null : T.missingHills(unnamedHills(missing), originalOnly);
 }
 
 /** One line that tells the kept competition: the cup and which competition, or the hill; and the round. */
