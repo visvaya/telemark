@@ -1,5 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { BASE_RATE_HZ, busyTicks, playedBytes, realRateHz, scaleVolume } from "./original-sound";
+import {
+  BASE_RATE_HZ,
+  busyTicks,
+  ORIGINAL_SOUND_ID,
+  playedBytes,
+  realRateHz,
+  sampleLengths,
+  scaleVolume,
+  tickAfter,
+} from "./original-sound";
+import { ORIGINAL_SAMPLE_LENGTHS } from "./test-support/original-sample-lengths";
 
 describe("original sound hardware model", () => {
   it.each([
@@ -25,6 +35,20 @@ describe("original sound hardware model", () => {
     ["412 at 12780", 8638, 12780, 48],
   ])("keeps the channel busy for whole 70 Hz ticks: %s", (_name, length, rate, ticks) => {
     expect(busyTicks(length, rate)).toBe(ticks);
+  });
+
+  it("takes the lengths of the samples from the samples, none for one that is not there", () => {
+    const ids = Object.values(ORIGINAL_SOUND_ID);
+    const samples = new Map(ids.map((id) => [id, new Uint8Array(ORIGINAL_SAMPLE_LENGTHS[id])] as const));
+    expect(sampleLengths(samples)).toEqual(ORIGINAL_SAMPLE_LENGTHS);
+    expect(sampleLengths(new Map())[405]).toBe(0);
+  });
+
+  it("schedules on the first whole tick that is still ahead of the clock by the time given", () => {
+    // 70 ticks per second: tick 70 is at 1 s.
+    expect(tickAfter(1, 0)).toBe(70);
+    expect(tickAfter(1, 0.01)).toBe(71);
+    expect(tickAfter(0.5, 0.01)).toBe(36);
   });
 });
 

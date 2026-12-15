@@ -1,6 +1,6 @@
 import { PHASE } from "../sim/jump-logic";
 import { roundHalfEven } from "../sim/pascal-numeric";
-import type { JumpSoundEvent, JumpSoundLoop } from "./jump-sound-events";
+import type { JumpSoundEvent, JumpSoundFrame } from "./jump-sound-events";
 import {
   BASE_RATE_HZ,
   busyTicks,
@@ -26,12 +26,9 @@ export type DirectorCommand =
   | { readonly kind: "start"; readonly id: OriginalSoundId; readonly rateHz: number; readonly tick: number }
   | { readonly kind: "stop"; readonly tick: number };
 
-export interface DirectorFrame {
-  readonly frame: number;
+interface DirectorFrame extends JumpSoundFrame {
   /** The 70 Hz tick at which this frame's sounds start. */
   readonly tick: number;
-  readonly events: readonly JumpSoundEvent[];
-  readonly loop: JumpSoundLoop;
   readonly lengths: SampleLengths;
 }
 
@@ -85,6 +82,7 @@ export function directorStop(state: DirectorState, at: { frame: number; tick: nu
  * One simulation frame, in the order the original checks its sounds. Called once per frame, also in slow motion
  * and pause, with the loop periods of normal speed: the original repeats a forced loop restart once per sub-frame
  * in slow motion, and redraws the frame-25 cue on every tick of a pause and every sub-frame of slow motion.
+ * @internal Exported for tests and tools; the game does not import it.
  */
 export function directorFrame(state: DirectorState, input: DirectorFrame): DirectorResult {
   if (input.loop.frozen) return { state, commands: [] };
@@ -99,6 +97,22 @@ export function directorFrame(state: DirectorState, input: DirectorFrame): Direc
   return steps.reduce<DirectorResult>(
     (acc, step) => {
       const out = step(acc.state);
+      return { state: out.state, commands: [...acc.commands, ...out.commands] };
+    },
+    { state, commands: [] },
+  );
+}
+
+/** The simulation frames of one picture frame, in order: the first at `firstTick`, each next one tick later. */
+export function directorFrames(
+  state: DirectorState,
+  frames: readonly JumpSoundFrame[],
+  firstTick: number,
+  lengths: SampleLengths,
+): DirectorResult {
+  return frames.reduce<DirectorResult>(
+    (acc, frame, i) => {
+      const out = directorFrame(acc.state, { ...frame, tick: firstTick + i, lengths });
       return { state: out.state, commands: [...acc.commands, ...out.commands] };
     },
     { state, commands: [] },

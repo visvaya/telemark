@@ -4,6 +4,10 @@ export function ChoiceSelect<Choice extends string>(p: {
   id?: string | undefined;
   /** The id of the heading that names the list, when it has one. */
   labelledBy?: string | undefined;
+  /** The id of a note that says more about the list, such as why a choice is not offered. */
+  describedBy?: string | undefined;
+  /** Choices shown but not offered. */
+  disabled?: readonly Choice[];
   choices: readonly Choice[];
   names: Readonly<Record<Choice, string>>;
   value: Choice;
@@ -13,6 +17,7 @@ export function ChoiceSelect<Choice extends string>(p: {
     <select
       id={p.id}
       aria-labelledby={p.labelledBy}
+      aria-describedby={p.describedBy}
       className="pixel-select"
       value={p.value}
       onChange={(e) => {
@@ -21,7 +26,7 @@ export function ChoiceSelect<Choice extends string>(p: {
       }}
     >
       {p.choices.map((choice) => (
-        <option key={choice} value={choice}>
+        <option key={choice} value={choice} disabled={p.disabled?.includes(choice)}>
           {p.names[choice]}
         </option>
       ))}

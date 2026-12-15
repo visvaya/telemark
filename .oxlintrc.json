@@ -101,7 +101,8 @@
               "expectSoundLayouts",
               "expectTouchZonesPlaced",
               "expectClearOfInsets",
-              "expectWithinSlowedBudget"
+              "expectWithinSlowedBudget",
+              "expectCyclesWithinBudget"
             ]
           }
         ],

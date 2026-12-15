@@ -6,6 +6,7 @@ import { ORIGINAL_SAMPLE_LENGTHS as LENGTHS } from "./test-support/original-samp
 import {
   DIRECTOR_START,
   directorFrame,
+  directorFrames,
   directorReset,
   directorStop,
   type DirectorCommand,
@@ -249,6 +250,21 @@ describe("original sound director", () => {
       lengths: LENGTHS,
     });
     expect(commands).toEqual([]);
+  });
+
+  it("plays the frames of one picture frame on consecutive ticks", () => {
+    const frames = Array.from({ length: 700 }, (_, i) => {
+      const { events = [], loop: frameLoop } = firstHill(i + 1);
+      return { frame: i + 1, events, loop: frameLoop };
+    });
+    let state = DIRECTOR_START;
+    const commands: DirectorCommand[] = [];
+    for (let i = 0; i < frames.length; i += 3) {
+      const out = directorFrames(state, frames.slice(i, i + 3), i + 1, LENGTHS);
+      state = out.state;
+      commands.push(...out.commands);
+    }
+    expect({ state, commands }).toEqual(run(DIRECTOR_START, 1, 700, firstHill));
   });
 
   it("stops the channel and forces the loop on the next frame", () => {

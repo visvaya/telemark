@@ -29,7 +29,7 @@ const play = (first: TrainingJump, chunk: number, take: Parameters<typeof stepJu
   for (let f = 0; f < MAX_FRAMES && !isJumpOver(jump); f += chunk) {
     const stepped = stepJump(jump, { steps: chunk, leftHeld: false, record: undefined }, take);
     jump = stepped.jump;
-    cues.push(...stepped.cues);
+    cues.push(...stepped.frames.flatMap((one) => one.events));
     taken.push(...stepped.taken);
   }
   return { jump, cues, taken };

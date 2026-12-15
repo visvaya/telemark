@@ -36,7 +36,7 @@ const MICROSECONDS_PER_S = 1_000_000;
 /** The last bytes of every sample are never played. */
 const UNPLAYED_TAIL_BYTES = 16;
 /** The game's clock: one tick per vertical retrace. */
-const TICKS_PER_S = 70;
+export const TICKS_PER_S = 70;
 
 /** The rate the card really plays for a requested rate: its period is a whole number of microseconds. */
 export function realRateHz(rateHz: number): number {
@@ -45,6 +45,21 @@ export function realRateHz(rateHz: number): number {
 
 function microsecondsPerByte(rateHz: number): number {
   return Math.floor(MICROSECONDS_PER_S / rateHz);
+}
+
+/** The lengths of the samples as stored; a sample that is not there has none. */
+export function sampleLengths(samples: OriginalSamples): SampleLengths {
+  const of = (id: OriginalSoundId) => samples.get(id)?.length ?? 0;
+  // oxfmt-ignore
+  return {
+    400: of(400), 401: of(401), 402: of(402), 403: of(403), 404: of(404), 405: of(405), 406: of(406), 407: of(407),
+    408: of(408), 409: of(409), 410: of(410), 411: of(411), 412: of(412), 413: of(413), 414: of(414),
+  };
+}
+
+/** The first whole tick at least `aheadS` after `nowS` on a clock that counts seconds. */
+export function tickAfter(nowS: number, aheadS: number): number {
+  return Math.ceil((nowS + aheadS) * TICKS_PER_S);
 }
 
 export function playedBytes(lengthBytes: number): number {

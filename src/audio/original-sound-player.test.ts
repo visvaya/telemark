@@ -1,7 +1,7 @@
 import { describe, expect, expectTypeOf, it } from "vitest";
-import { createOriginalSoundPlayer, renderSample, type PlayerContext } from "./original-sound-player";
+import { createOriginalSoundPlayer, renderSample } from "./original-sound-player";
 import type { OriginalSamples } from "./original-sound";
-import type { BufferLike, NodeLike } from "./sound-engine";
+import type { BufferLike, NodeLike, PlayerContext } from "./sound-engine";
 
 /** A sample with `played` bytes to play and the 16-byte tail the card never plays (filled with 255). */
 const withTail = (played: readonly number[]) => Uint8Array.from([...played, ...Array.from({ length: 16 }, () => 255)]);

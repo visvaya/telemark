@@ -52,8 +52,12 @@ function heardIn(s: Scenario, chunk: number) {
     update: () => undefined,
     play: (cue) => void heard.push(`${clock}:${cue}`),
     dispose: () => undefined,
+    output: () => null,
   };
-  const sounds = createJumpSounds(() => engine);
+  const sounds = createJumpSounds(
+    () => engine,
+    () => null,
+  );
   let newRecord = false;
   // The notes are up within 180 frames of the end of the jump and the closing sound 50 later.
   while (!(isJumpOver(jump) && jump.framesAfterEnd >= 300)) {
@@ -62,8 +66,8 @@ function heardIn(s: Scenario, chunk: number) {
     );
     jump = stepped.jump;
     clock = presentationFrame(jump);
-    for (const { cue, buzz } of ownCues(stepped.cues)) {
-      heard.push(`${clock}:${cue}`);
+    sounds.step(stepped.frames);
+    for (const { buzz } of ownCues(stepped.frames.flatMap((f) => f.events))) {
       if (buzz !== null) vibrations.push(`${clock}:${buzz}`);
     }
     newRecord ||= stepped.touchdown?.newRecord === true;

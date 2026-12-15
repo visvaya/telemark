@@ -1,4 +1,7 @@
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
+import { BASE_RATE_HZ, ORIGINAL_SOUND_ID, realRateHz, type OriginalSamples } from "../audio/original-sound";
+import { createOriginalSoundPlayer, type OriginalSoundPlayer } from "../audio/original-sound-player";
+import { CUE_AHEAD_S, createSoundEngine, type SoundOutput } from "../audio/sound-engine";
 import { canVibrate } from "../game/haptics";
 import {
   SENSITIVITY_MAX,
@@ -8,10 +11,13 @@ import {
   withSensitivity,
 } from "../game/sensitivity";
 import {
+  ORIGINAL_VOLUME_MAX,
   SCENERY_CHOICES,
+  SOUND_SETS,
   WEATHER_CHOICES,
   type SceneryChoice,
   type Settings,
+  type SoundSet,
   type WeatherChoice,
 } from "../storage/save-data";
 import { UI_TEXT } from "../text/ui-text";
@@ -74,14 +80,161 @@ function ChoiceList<Choice extends string>(p: {
   names: Readonly<Record<Choice, string>>;
   value: Choice;
   onChange: (choice: Choice) => void;
+  describedBy?: string | undefined;
+  disabled?: readonly Choice[];
 }) {
   const id = useId();
   // The label is not around the list: the focus ring a test or a player looks for is the list's own.
   return (
     <div className="settings-select">
       <label htmlFor={id}>{p.label}</label>
-      <ChoiceSelect id={id} choices={p.choices} names={p.names} value={p.value} onChange={p.onChange} />
+      <ChoiceSelect
+        id={id}
+        choices={p.choices}
+        names={p.names}
+        value={p.value}
+        onChange={p.onChange}
+        describedBy={p.describedBy}
+        disabled={p.disabled ?? []}
+      />
     </div>
+  );
+}
+
+/** A value with a button on each side that lowers or raises it by a step, in the style of the other settings. */
+function Stepper(p: {
+  group: string;
+  downLabel: string;
+  upLabel: string;
+  text: string;
+  atMin: boolean;
+  atMax: boolean;
+  onStep: (by: -1 | 1) => void;
+}) {
+  return (
+    <div className="stepper" role="group" aria-label={p.group}>
+      <button
+        type="button"
+        className="pixel-button"
+        aria-label={p.downLabel}
+        aria-disabled={p.atMin}
+        onClick={() => p.onStep(-1)}
+      >
+        -
+      </button>
+      <span className="stepper-value" role="status">
+        {p.text}
+      </span>
+      <button
+        type="button"
+        className="pixel-button"
+        aria-label={p.upLabel}
+        aria-disabled={p.atMax}
+        onClick={() => p.onStep(1)}
+      >
+        +
+      </button>
+    </div>
+  );
+}
+
+/** One step of the volume of the original's sounds on the settings screen; the original takes any whole number. */
+const ORIGINAL_VOLUME_STEP = 10;
+
+/**
+ * Plays the original's sound of the gate at a volume, as the Test of its sound setup does. The context is made at
+ * the first press, inside the gesture that allows it to sound, and closed with the screen.
+ */
+function useVolumeTest(samples: OriginalSamples): (volume: number) => void {
+  const [engine] = useState(createSoundEngine);
+  useEffect(() => () => engine.dispose(), [engine]);
+  const made = useRef<{ output: SoundOutput; samples: OriginalSamples; volume: number; player: OriginalSoundPlayer }>(
+    null,
+  );
+  return (volume) => {
+    engine.unlock();
+    const output = engine.output();
+    if (!output) return;
+    const at = output.context.currentTime + CUE_AHEAD_S;
+    let test = made.current;
+    if (test?.output.context !== output.context || test.samples !== samples || test.volume !== volume) {
+      // A single channel, as in the original: the sound at the old volume stops.
+      test?.player.stop(at);
+      const player = createOriginalSoundPlayer(output.context, output.node, samples, volume);
+      test = { output, samples, volume, player };
+      made.current = test;
+    }
+    test.player.start(ORIGINAL_SOUND_ID.gateCue, realRateHz(BASE_RATE_HZ), at);
+  };
+}
+
+/** The volume of the original's sounds and the button that lets the player hear it. */
+function OriginalVolume(p: {
+  samples: OriginalSamples;
+  volume: number;
+  onSettings: (change: Partial<Settings>) => void;
+}) {
+  const test = useVolumeTest(p.samples);
+  const step = (by: -1 | 1) => {
+    const volume = Math.min(ORIGINAL_VOLUME_MAX, Math.max(0, p.volume + by * ORIGINAL_VOLUME_STEP));
+    if (volume !== p.volume) p.onSettings({ originalVolume: volume });
+  };
+  return (
+    <>
+      <Stepper
+        group={T.originalVolumeGroup}
+        downLabel={T.originalVolumeDown}
+        upLabel={T.originalVolumeUp}
+        text={T.originalVolume(p.volume)}
+        atMin={p.volume <= 0}
+        atMax={p.volume >= ORIGINAL_VOLUME_MAX}
+        onStep={step}
+      />
+      <button type="button" className="pixel-button" onClick={() => test(p.volume)}>
+        {T.originalTest}
+      </button>
+    </>
+  );
+}
+
+/** The original's samples from the player's Dsj.dat, and whether a Dsj.dat was chosen at all. */
+export interface OriginalSoundFiles {
+  /** Null without a Dsj.dat, or with one that lacks some of the sounds. */
+  readonly samples: OriginalSamples | null;
+  readonly datChosen: boolean;
+}
+
+/**
+ * The choice of the sounds of the jumps. The original's are offered only with their samples; without them the own
+ * ones play, the stored choice stays, and a note says why.
+ */
+export function SoundSetControls(p: {
+  settings: Settings;
+  onSettings: (change: Partial<Settings>) => void;
+  originalSounds: OriginalSoundFiles;
+}) {
+  const noteId = useId();
+  const samples = p.originalSounds.samples;
+  return (
+    <>
+      <ChoiceList<SoundSet>
+        label={T.soundSet}
+        choices={SOUND_SETS}
+        names={T.soundSetName}
+        value={p.settings.soundSet}
+        onChange={(soundSet) => p.onSettings({ soundSet })}
+        disabled={samples ? [] : ["original"]}
+        describedBy={samples ? undefined : noteId}
+      />
+      {samples === null && (
+        <p className="note" id={noteId}>
+          {p.originalSounds.datChosen ? T.originalDatIncomplete : T.originalNeedsDat(UI_TEXT.menu.loadFiles)}
+        </p>
+      )}
+      {samples !== null && p.settings.soundSet === "original" && (
+        <OriginalVolume samples={samples} volume={p.settings.originalVolume} onSettings={p.onSettings} />
+      )}
+    </>
   );
 }
 
@@ -121,30 +274,15 @@ export function SettingsControls({
         </button>
       )}
       {steering && (
-        <div className="stepper" role="group" aria-label={T.sensitivityGroup}>
-          <button
-            type="button"
-            className="pixel-button"
-            aria-label={T.sensitivityDown}
-            aria-disabled={sensitivity <= SENSITIVITY_MIN}
-            onClick={() => changeSensitivity(-1)}
-          >
-            -
-          </button>
-          <span className="stepper-value" role="status">
-            {T.sensitivity}
-            {sensitivity}
-          </span>
-          <button
-            type="button"
-            className="pixel-button"
-            aria-label={T.sensitivityUp}
-            aria-disabled={sensitivity >= SENSITIVITY_MAX}
-            onClick={() => changeSensitivity(1)}
-          >
-            +
-          </button>
-        </div>
+        <Stepper
+          group={T.sensitivityGroup}
+          downLabel={T.sensitivityDown}
+          upLabel={T.sensitivityUp}
+          text={`${T.sensitivity}${sensitivity}`}
+          atMin={sensitivity <= SENSITIVITY_MIN}
+          atMax={sensitivity >= SENSITIVITY_MAX}
+          onStep={changeSensitivity}
+        />
       )}
       <ChoiceList<SceneryChoice>
         label={T.scenery}

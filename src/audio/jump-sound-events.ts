@@ -51,6 +51,13 @@ export interface JumpSoundLoop {
   readonly frozen: boolean;
 }
 
+/** What one simulation step gives the sound sets: its presentation frame, its moments and what the loops read. */
+export interface JumpSoundFrame {
+  readonly frame: number;
+  readonly events: readonly JumpSoundEvent[];
+  readonly loop: JumpSoundLoop;
+}
+
 export function jumpSoundLoop(prev: JumpSimState, next: JumpSimState): JumpSoundLoop {
   return { phase: prev.logic.phase, speedMPerS: next.jumper.speedMPerS, frozen: !jumpRunning(prev) };
 }

@@ -1,4 +1,5 @@
-import { useEffect, useLayoutEffect, useState, type ReactElement } from "react";
+import { useEffect, useLayoutEffect, useMemo, useState, type ReactElement } from "react";
+import type { OriginalSamples } from "../audio/original-sound";
 import { OWN_HILLS, originalHillChoices, type HillChoice } from "../game/hill-choice";
 import { MARK_FIRST_SCREEN, markOnce } from "../game/performance-marks";
 import { tiltSupported } from "../game/tilt-input";
@@ -15,6 +16,7 @@ import {
 import { detectGameFilesStore, type GameFiles, type GameFilesStore } from "../storage/game-files-store";
 import { detectBackend, loadSave, saveSave, type StorageBackend } from "../storage/save-store";
 import { readOriginalHills } from "../original/original-hills";
+import { readOriginalSounds } from "../original/dsj-sounds";
 import { UI_TEXT } from "../text/ui-text";
 import { typeset } from "./typeset";
 import { HillScreen } from "./hill-screen";
@@ -32,6 +34,7 @@ import { MenuScreen } from "./menu-screen";
 import { OutfitScreen } from "./outfit-screen";
 import { ReplaysScreen } from "./replays-screen";
 import { screenTitle } from "./screen-title";
+import type { OriginalSoundFiles } from "./settings-controls";
 import { SettingsScreen } from "./settings-screen";
 import { useOfflineState } from "./use-offline-state";
 import { saveSync } from "./save-sync";
@@ -70,6 +73,7 @@ type Screen =
 interface SideProps {
   kind: "howto" | "install" | "about" | "settings";
   settings: Settings;
+  originalSounds: OriginalSoundFiles;
   onSettings: (change: Partial<Settings>) => void;
   onBack: () => void;
   focusOnEntry: boolean;
@@ -79,9 +83,17 @@ interface SideProps {
  * The screens beside the game itself: the two with instructions, the one about the game and the settings; each
  * leads back to the menu.
  */
-function SideScreen({ kind, settings, onSettings, onBack, focusOnEntry }: SideProps) {
+function SideScreen({ kind, settings, onSettings, onBack, focusOnEntry, originalSounds }: SideProps) {
   if (kind === "settings") {
-    return <SettingsScreen settings={settings} onSettings={onSettings} onBack={onBack} focusOnEntry={focusOnEntry} />;
+    return (
+      <SettingsScreen
+        settings={settings}
+        onSettings={onSettings}
+        onBack={onBack}
+        focusOnEntry={focusOnEntry}
+        originalSounds={originalSounds}
+      />
+    );
   }
   if (kind === "install") return <InstallScreen onBack={onBack} focusOnEntry={focusOnEntry} />;
   if (kind === "about") return <AboutScreen onBack={onBack} focusOnEntry={focusOnEntry} />;
@@ -171,7 +183,13 @@ function useGameFiles() {
     setOriginalHills([]);
     void filesStore.clear();
   };
-  return { originalHills, setOriginalHills, gameFiles, filesStoreName, onGameFiles, onForgetFiles };
+  // The original's sounds, from a Dsj.dat whose samples are all there.
+  const dat = gameFiles.dat;
+  const originalSounds = useMemo((): OriginalSoundFiles => {
+    const read = dat === undefined ? null : readOriginalSounds(dat);
+    return { samples: read?.ok === true ? read.samples : null, datChosen: dat !== undefined };
+  }, [dat]);
+  return { originalHills, setOriginalHills, gameFiles, filesStoreName, onGameFiles, onForgetFiles, originalSounds };
 }
 
 /**
@@ -239,6 +257,7 @@ interface ContestContext {
   navigated: boolean;
   diagnostics: boolean;
   offline: OfflineState | null;
+  originalSamples: OriginalSamples | null;
   show: (next: Screen) => void;
   /** The line that tells the kept competition; null when none is kept. */
   kept: string | null;
@@ -276,6 +295,7 @@ function contestScreen(screen: Screen, c: ContestContext): ReactElement | null {
         recordGhost={null}
         offline={c.offline}
         contest={c.contest.jump.contest}
+        originalSamples={c.originalSamples}
       />
     );
   }
@@ -392,16 +412,14 @@ export function App({ diagnostics }: AppProps) {
   useFirstScreenMark();
   useRevealFocus();
   const offline = useOfflineState();
-  const { originalHills, setOriginalHills, gameFiles, filesStoreName, onGameFiles, onForgetFiles } = useGameFiles();
+  const { originalHills, ...files } = useGameFiles();
   const stored = useStoredSave();
   const { save, persistent, update } = stored;
   const replays = useReplayShelf(save.settings.replays);
   const ghost = useRecordGhost(replays.shelf, screen.kind === "jump" ? screen.hill : null, save.settings.recordGhost);
   const { onFinished, recordSave } = useFinishedJumps(stored, replays.onJumpFinished);
 
-  const onSettings = (change: Partial<Settings>) => {
-    update((prev) => withSettings(prev, change));
-  };
+  const onSettings = (change: Partial<Settings>) => update((prev) => withSettings(prev, change));
   const allHills = [...OWN_HILLS, ...originalHills];
   const keptContest = useKeptContest(show, save, update, allHills);
 
@@ -416,6 +434,7 @@ export function App({ diagnostics }: AppProps) {
     navigated,
     diagnostics,
     offline: offline.state,
+    originalSamples: files.originalSounds.samples,
     show,
   });
   if (contestShown) return contestShown;
@@ -442,6 +461,7 @@ export function App({ diagnostics }: AppProps) {
         openingReplay={screen.replay ?? null}
         recordGhost={ghost}
         offline={offline.state}
+        originalSamples={files.originalSounds.samples}
       />
     );
   }
@@ -460,7 +480,7 @@ export function App({ diagnostics }: AppProps) {
     );
   }
   if (screen.kind === "howto" || screen.kind === "install" || screen.kind === "about" || screen.kind === "settings") {
-    return <SideScreen kind={screen.kind} {...side} />;
+    return <SideScreen kind={screen.kind} {...side} originalSounds={files.originalSounds} />;
   }
   if (screen.kind === "outfit") {
     return (
@@ -494,10 +514,10 @@ export function App({ diagnostics }: AppProps) {
   return (
     <MenuScreen
       originalCount={originalHills.length}
-      gameFiles={gameFiles}
-      filesRemembered={filesStoreName !== "memory"}
-      onGameFiles={onGameFiles}
-      onForgetFiles={onForgetFiles}
+      gameFiles={files.gameFiles}
+      filesRemembered={files.filesStoreName !== "memory"}
+      onGameFiles={files.onGameFiles}
+      onForgetFiles={files.onForgetFiles}
       persistent={persistent}
       replaysNotStored={replays.notStored}
       offline={offline}
@@ -506,7 +526,7 @@ export function App({ diagnostics }: AppProps) {
       kept={keptContest.kept}
       onResume={keptContest.resumeKept}
       focusOnEntry={navigated}
-      onOriginalHills={setOriginalHills}
+      onOriginalHills={files.setOriginalHills}
     />
   );
 }

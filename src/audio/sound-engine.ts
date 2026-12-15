@@ -14,7 +14,6 @@ export interface ParamLike {
   exponentialRampToValueAtTime(value: number, time: number): unknown;
   setTargetAtTime(value: number, time: number, timeConstant: number): unknown;
 }
-/** @internal Exported for tests and tools; the game does not import it. */
 export interface NodeLike {
   /** To another node, or to a parameter that the signal then moves (the flutter of the ground layers). */
   connect(destination: NodeLike | ParamLike): unknown;
@@ -29,7 +28,6 @@ export interface FilterLike extends NodeLike {
   frequency: ParamLike;
   Q: ParamLike;
 }
-/** @internal Exported for tests and tools; the game does not import it. */
 export interface BufferLike {
   getChannelData(channel: number): Float32Array;
 }
@@ -38,6 +36,7 @@ export interface SourceLike extends NodeLike {
   buffer: BufferLike | null;
   loop: boolean;
   start(when?: number, offset?: number, duration?: number): void;
+  stop(when?: number): void;
 }
 /** @internal Exported for tests and tools; the game does not import it. */
 export interface OscillatorLike extends NodeLike {
@@ -45,6 +44,23 @@ export interface OscillatorLike extends NodeLike {
   frequency: ParamLike;
   start(when?: number): void;
   stop(when?: number): void;
+}
+/** The parts of a buffer source that the player of the original's samples uses. */
+export interface PlayerSource extends NodeLike {
+  buffer: BufferLike | null;
+  start(when: number): void;
+  stop(when: number): void;
+}
+/** The parts of a context that the player of the original's samples uses (the engine's own context fits). */
+export interface PlayerContext {
+  readonly sampleRate: number;
+  createBuffer(channels: number, length: number, sampleRate: number): BufferLike;
+  createBufferSource(): PlayerSource;
+}
+/** Where other sounds play on the engine's context: its clock, and the node behind the sound switch. */
+export interface SoundOutput {
+  readonly context: PlayerContext & { readonly currentTime: number };
+  readonly node: NodeLike;
 }
 export interface ContextLike {
   readonly currentTime: number;
@@ -78,6 +94,8 @@ export interface SoundEngine {
   setHidden(hidden: boolean): void;
   update(mix: Mix): void;
   play(cue: SoundCue): void;
+  /** The context and the node that other sounds play into, once the context exists; null before or without one. */
+  output(): SoundOutput | null;
   dispose(): void;
 }
 
@@ -85,6 +103,8 @@ const NOISE_SECONDS = 2;
 /** How quickly continuous layers follow the game (seconds to about two thirds of the way). */
 const FOLLOW_S = 0.06;
 const SILENT = 0.0001;
+/** How far ahead of the context's clock a sound of a moment is scheduled. */
+export const CUE_AHEAD_S = 0.01;
 
 function defaultContext(): ContextLike | null {
   if (typeof AudioContext === "undefined") return null;
@@ -393,7 +413,10 @@ export function createSoundEngine(makeContext: () => ContextLike | null = defaul
     play(cue) {
       const c = ctx;
       if (!c || !graph || !enabled) return;
-      playCue(voicesOf(c, graph), c.currentTime + 0.01, cue);
+      playCue(voicesOf(c, graph), c.currentTime + CUE_AHEAD_S, cue);
+    },
+    output() {
+      return ctx && graph ? { context: ctx, node: graph.master } : null;
     },
     dispose() {
       const c = ctx;

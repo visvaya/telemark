@@ -109,6 +109,7 @@ function fakeContext({ startState = "suspended", settle = true } = {}): FakeCont
         start: () => {
           started++;
         },
+        stop: () => undefined,
       };
     },
     createOscillator(): OscillatorLike {

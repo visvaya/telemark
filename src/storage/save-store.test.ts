@@ -16,6 +16,9 @@ import {
 import { SAVE_KEY, detectBackend, loadSave, memoryBackend, saveSave } from "./save-store";
 
 const NOW = new Date("2026-10-11T10:00:00Z");
+/** The volume of the original sounds read from a save that stores `originalVolume`. */
+const volume = (originalVolume: unknown) =>
+  parseSave(JSON.stringify({ schemaVersion: 2, records: {}, settings: { originalVolume } })).settings.originalVolume;
 
 describe("save data", () => {
   it("keeps the best clean jump per hill", () => {
@@ -87,6 +90,8 @@ describe("save data", () => {
       countVisits: false,
       letterShortcuts: false,
       halfMetreDistances: true,
+      soundSet: "original",
+      originalVolume: 0,
     };
     const save = withSettings(emptySave(), chosen);
     expect(parseSave(JSON.stringify(save)).settings).toEqual(chosen);
@@ -99,6 +104,8 @@ describe("save data", () => {
     expect(parseSave(JSON.stringify(older)).settings.countVisits).toBe(true);
     expect(parseSave(JSON.stringify(older)).settings.letterShortcuts).toBe(true);
     expect(parseSave(JSON.stringify(older)).settings.halfMetreDistances).toBe(false);
+    expect(parseSave(JSON.stringify(older)).settings.soundSet).toBe("own");
+    expect(parseSave(JSON.stringify(older)).settings.originalVolume).toBe(100);
     // The choice stored under the setting's first name is kept.
     const renamed = { ...save, settings: { flightHints: false } };
     expect(parseSave(JSON.stringify(renamed)).settings.hillHints).toBe(false);
@@ -116,10 +123,19 @@ describe("save data", () => {
         countVisits: "no",
         letterShortcuts: "",
         halfMetreDistances: 1,
+        soundSet: "midi",
+        originalVolume: 101,
         competition: { hillId: 3, players: "all", cpus: [{ on: "yes", level: 7 }], watchCpu: 0 },
       },
     };
     expect(parseSave(JSON.stringify(broken)).settings).toEqual(DEFAULT_SETTINGS);
+  });
+
+  it("reads the volume of the original sounds as a whole number from 0 to 100", () => {
+    expect(volume(77)).toBe(77);
+    expect(volume(-1)).toBe(100);
+    expect(volume(55.5)).toBe(100);
+    expect(volume("50")).toBe(100);
   });
 
   it("reads a version 2 save written before the scenery setting existed", () => {

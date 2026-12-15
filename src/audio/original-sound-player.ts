@@ -1,5 +1,5 @@
 import { playedBytes, scaleVolume, type OriginalSamples, type OriginalSoundId } from "./original-sound";
-import type { BufferLike, NodeLike } from "./sound-engine";
+import type { BufferLike, NodeLike, PlayerContext, PlayerSource } from "./sound-engine";
 
 /** Unsigned 8-bit silence; also the distance from it to either end of the -1..1 signal. */
 const PCM_SILENCE = 128;
@@ -7,6 +7,7 @@ const PCM_SILENCE = 128;
 /**
  * A sample as the original's card plays it: its bytes up to the unplayed tail, each held for as long as it lasts at
  * `rateHz` (the real rate of the card), into a signal at `contextRateHz`.
+ * @internal Exported for tests and tools; the game does not import it.
  */
 export function renderSample(bytes: Uint8Array, rateHz: number, contextRateHz: number): Float32Array {
   const played = playedBytes(bytes.length);
@@ -15,18 +16,6 @@ export function renderSample(bytes: Uint8Array, rateHz: number, contextRateHz: n
     out[i] = ((bytes[Math.floor((i * rateHz) / contextRateHz)] ?? PCM_SILENCE) - PCM_SILENCE) / PCM_SILENCE;
   }
   return out;
-}
-
-/** The parts of Web Audio the player uses (a real AudioContext fits; tests pass a stand-in). */
-interface PlayerSource extends NodeLike {
-  buffer: BufferLike | null;
-  start(when: number): void;
-  stop(when: number): void;
-}
-export interface PlayerContext {
-  readonly sampleRate: number;
-  createBuffer(channels: number, length: number, sampleRate: number): BufferLike;
-  createBufferSource(): PlayerSource;
 }
 
 /** The original's single channel: a start cuts whatever plays. Times are on the context's clock. */

@@ -34,7 +34,7 @@ const inChunks = (chunk: number, record?: { distanceM: number; points: number; d
     if (stepped.leftDown) leftDownChunks.push(f);
     jump = stepped.jump;
     leftHeld = false;
-    cues.push(...stepped.cues);
+    cues.push(...stepped.frames.flatMap((one) => one.events));
     if (stepped.touchdown) touchdowns.push(stepped.touchdown.newRecord);
   }
   return { jump, cues, touchdowns, leftDownChunks };
@@ -46,7 +46,7 @@ describe("jump steps", () => {
     const stepped = stepJump(jump, { steps: 0, leftHeld: true, record: undefined }, () => {
       throw new Error("no frame to take");
     });
-    expect(stepped).toEqual({ jump, leftDown: true, cues: [], taken: [], touchdown: null });
+    expect(stepped).toEqual({ jump, leftDown: true, frames: [], taken: [], touchdown: null });
   });
 
   it("step the simulation as single frames do, whatever the chunk", () => {

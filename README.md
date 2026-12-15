@@ -35,7 +35,8 @@ feature is team competitions (see "Plans").
 - Mouse, keyboard and touch controls; on phones tilt steering by default, with the finger as the fallback and the
   choice; haptics where supported.
 - Pixel graphics with a responsive width, time of day (day, dusk, night) and weather (snow, fog).
-- Synthesised sound (Web Audio, no recordings).
+- Synthesised sound (Web Audio, no recordings); in the settings, the original's jump sounds instead, read from the
+  `Dsj.dat` of your own copy of the game, at the volume of the original's sound setup.
 - A replay of the last jump, with pause, slow motion and a slider under the picture to any moment; the original's `.rpl` replays play the same way, on
   the hills of your `Dsj.exe`. The replay of each hill record is kept on its own, other jumps by hand or as the
   last few, with an optional clean-up by age and by size; replays go to a file and come back from one, to move them
@@ -68,8 +69,7 @@ As of 2026-12-10. These are plans, not promises, and their order can change.
 - **Training tools:** setting the wind's direction and strength, another attempt in the same conditions, distances
   to two decimal places.
 - **Hills inspired by real ones**, held to the same rules as the generated hills.
-- **Sound:** refined synthesised sounds, sounds in the menus, and optionally the original's samples read from the
-  player's own copy of the game, the way its hills are.
+- **Sound:** refined synthesised sounds, sounds in the menus, and the original's crash sounds.
 - **Online multiplayer across devices:** players on phones, tablets and computers, in any supported browser,
   compete on the same hills. The jump physics gives the same result on every device, so a server can set the hill,
   the seed and the wind and recompute each jump from the player's input instead of trusting a reported result.
