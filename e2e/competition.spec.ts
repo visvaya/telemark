@@ -302,7 +302,10 @@ test("the hills of the setup and the double cup are remembered after the page is
   await press(button(page, "Wyczyść"), traits);
   await press(hillBox(page, OWN_HILL_SPECS[1]?.name ?? "?"), traits);
   await press(hillBox(page, OWN_HILL_SPECS[2]?.name ?? "?"), traits);
+  // What the option does is said for the state it is in.
+  await expect(page.getByText(UI_TEXT.competition.doubleCupNote(false), { exact: true })).toBeVisible();
   await press(page.getByRole("checkbox", { name: "Podwójny Puchar" }), traits);
+  await expect(page.getByText(UI_TEXT.competition.doubleCupNote(true), { exact: true })).toBeVisible();
   await expect(page.getByText("Puchar Świata: 4 konkursy")).toBeVisible();
 
   await openMenu(page);
@@ -312,6 +315,12 @@ test("the hills of the setup and the double cup are remembered after the page is
   await expect(hillBox(page, OWN_HILL_SPECS[2]?.name ?? "?")).toBeChecked();
   await expect(page.getByRole("checkbox", { name: "Podwójny Puchar" })).toBeChecked();
   await expect(page.getByText("Puchar Świata: 4 konkursy")).toBeVisible();
+});
+
+test("the setup shows a flag before each hill, as the training list does", async ({ page, traits }) => {
+  await openMenu(page);
+  await openCompetitionSetup(page, traits);
+  await expect(page.locator(".contest-hill-group .flag-icon")).toHaveCount(OWN_HILL_SPECS.length);
 });
 
 test("the setup shows the record of a hill kept on this device after its name", async ({ page, traits }) => {

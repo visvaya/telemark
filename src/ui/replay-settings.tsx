@@ -15,6 +15,11 @@ interface Props {
   onSettings: (change: Partial<Settings>) => void;
 }
 
+/** The two switches with a note: the jump menu leaves the note out, because it takes much room there. */
+interface NoteProps {
+  note?: boolean;
+}
+
 const clamp = (value: number, min: number, max: number): number => Math.min(max, Math.max(min, value));
 
 /**
@@ -73,41 +78,49 @@ function CleanupRule(p: {
 }
 
 /** Shows or hides the slider under the picture of a replay, with a note that says what the slider does. */
-export function ReplaySliderToggle({ replays, onSettings }: Props) {
+export function ReplaySliderToggle({ replays, onSettings, note = true }: Props & NoteProps) {
   const noteId = useId();
   return (
     <>
       <button
         type="button"
         className="pixel-button"
-        aria-describedby={noteId}
+        aria-describedby={note ? noteId : undefined}
         onClick={() => onSettings({ replays: { ...replays, slider: !replays.slider } })}
       >
         {replays.slider ? T.sliderOn : T.sliderOff}
       </button>
-      <p className="note" id={noteId}>
-        {T.sliderNote}
-      </p>
+      {note && (
+        <p className="note" id={noteId}>
+          {T.sliderNote}
+        </p>
+      )}
     </>
   );
 }
 
 /** Whether the hill's record runs beside each training jump as a ghost: a setting of the jumps, not of the list. */
-export function RecordGhostToggle({ recordGhost, onSettings }: { recordGhost: boolean } & Pick<Props, "onSettings">) {
+export function RecordGhostToggle({
+  recordGhost,
+  onSettings,
+  note = true,
+}: { recordGhost: boolean } & Pick<Props, "onSettings"> & NoteProps) {
   const noteId = useId();
   return (
     <>
       <button
         type="button"
         className="pixel-button"
-        aria-describedby={noteId}
+        aria-describedby={note ? noteId : undefined}
         onClick={() => onSettings({ recordGhost: !recordGhost })}
       >
         {recordGhost ? T.ghostOn : T.ghostOff}
       </button>
-      <p className="note" id={noteId}>
-        {T.ghostNote}
-      </p>
+      {note && (
+        <p className="note" id={noteId}>
+          {T.ghostNote}
+        </p>
+      )}
     </>
   );
 }

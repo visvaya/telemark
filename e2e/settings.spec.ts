@@ -1,4 +1,15 @@
-import { button, jumpCanvas, list, openJumpControls, openJumpFromStart, press, storedSave, TEXT } from "./support/app";
+import type { Locator } from "@playwright/test";
+import {
+  button,
+  jumpCanvas,
+  list,
+  openJumpControls,
+  openJumpFromStart,
+  openMenu,
+  press,
+  storedSave,
+  TEXT,
+} from "./support/app";
 import { expect, test, type DeviceTraits } from "./support/fixtures";
 
 /** One desktop and one phone project: the save is the same code everywhere, the controls differ by pointer. */
@@ -79,4 +90,30 @@ test("the single-letter shortcuts can be switched off, and the picture and the m
   await expect(jumpCanvas(page)).not.toHaveAccessibleName(/lub [RZ]|[PS]: /);
   await openJumpControls(page, traits);
   await expect(button(page, "Klawisze R, P, S, Z i X w skoku: wył.")).toBeVisible();
+});
+
+/** The frame colour and the font of an element, as the browser resolves them. */
+const lookOf = (target: Locator) =>
+  target.evaluate((element) => {
+    const style = getComputedStyle(element);
+    return { frame: style.borderTopColor, font: style.fontFamily };
+  });
+
+test("the lists of the jump menu and of the settings screen have the frame of the buttons and the menu's font", async ({
+  page,
+  traits,
+}) => {
+  await openJumpFromStart(page, traits);
+  await openJumpControls(page, traits);
+  const inMenu = await lookOf(list(page, TEXT.scenery));
+  const menuButton = await lookOf(button(page, TEXT.sound));
+  expect(inMenu.frame, "frame of a list and of a button in the menu").toBe(menuButton.frame);
+
+  await openMenu(page);
+  await press(button(page, TEXT.settings), traits);
+  await expect(page.getByRole("heading", { name: TEXT.settings })).toBeVisible();
+  const onScreen = await lookOf(list(page, TEXT.scenery));
+  // The buttons of this screen show their frame only with the focus: its lists keep the frame of the menu's buttons.
+  expect(onScreen.frame, "frame of a list on the screen and of a button in the menu").toBe(menuButton.frame);
+  expect(onScreen.font, "font of the list on the screen is the menu's").toBe(inMenu.font);
 });
