@@ -50,6 +50,8 @@
   /* Sizes of the screens' font, whole multiples of its 8 pixels to the em: choices, screen titles, the game's title. */
   /* The text of the jump screen's menu and of the settings' buttons: grows with the screen, never under 16 px. */
   --menu-item-size: clamp(16px, 4.4vw, 20px);
+  /* The text of the quiet choices (the update check, the record's replay), smaller than the choices they serve. */
+  --quiet-item-size: clamp(12px, 3.2vw, 14px);
   --screen-item-px: 16px;
   --screen-heading-px: 24px;
   --screen-title-px: 32px;
@@ -101,7 +103,7 @@ body,
  * as a game's screens stand still. This also leaves out the browser's pull to reload.
  */
 html {
-  overscroll-behavior: none;
+  overscroll-behavior-y: none;
 }
 
 /* Room around the content scales with the screen, so text never sits against an edge. */
@@ -319,15 +321,21 @@ h2 {
 
 /*
  * It belongs to the hill above it, so it stands back from the hill's name: the smaller letters of the notes in the
- * quieter yellow, white when pointed at or focused, as the quiet buttons are.
+ * quieter yellow, white when pointed at or focused.
  */
 .screen .hill-row .hill-replay {
   font-family: var(--font-body);
-  font-size: clamp(12px, 3.2vw, 14px);
+  font-size: var(--quiet-item-size);
 }
 
-.screen .hill-row .hill-replay:not(:hover, :focus-visible) {
+.screen .hill-row .hill-replay:not(:focus-visible) {
   color: var(--tone-yellow-quiet);
+}
+
+@media (hover: hover) {
+  .screen .hill-row .hill-replay:hover {
+    color: var(--tone-white);
+  }
 }
 
 .hill-row .hill-item {
@@ -769,7 +777,7 @@ h2 {
   box-sizing: border-box;
   min-height: 24px;
   padding: 2px 0;
-  font-size: clamp(12px, 3.2vw, 14px);
+  font-size: var(--quiet-item-size);
   line-height: 1.5;
   letter-spacing: 0.02em;
   color: var(--tone-yellow-quiet);
@@ -778,7 +786,7 @@ h2 {
 
 /* What the check found: small, so it does not say more than the sign beside it. */
 .update-check .note {
-  font-size: clamp(12px, 3.2vw, 14px);
+  font-size: var(--quiet-item-size);
 }
 
 /* A sign alone in a button: a small sign in a square target of 24 px, the least a finger or pointer must hit. */
@@ -1544,7 +1552,7 @@ h2 {
 .screen .settings-check,
 .screen .replay-list,
 .screen .swatches,
-.screen :is(.settings-list, .settings-group) > .note {
+.screen :is(.settings-list, .settings-group) > .note:not(.contest-hill-note) {
   margin-left: var(--item-column);
 }
 
@@ -1685,17 +1693,6 @@ h2 {
 .pixel-select:focus-visible {
   outline: none;
   border-color: var(--accent);
-}
-
-/*
- * On a touch screen a tap opens the system's own list, and Safari on iPhone then keeps the field's yellow frame
- * for seconds after the list is closed. There the focus lightens the frame instead, as a pointer over it does
- * elsewhere: quiet after a tap, still seen by a player who moves through the screen with a keyboard.
- */
-@media (hover: none) and (pointer: coarse) {
-  .pixel-select:focus-visible {
-    border-color: var(--muted);
-  }
 }
 
 /*
@@ -2062,6 +2059,7 @@ h2 {
   color: var(--muted);
 }
 
+/* Under the text of the box above it (the notes under a button stand two characters in instead). */
 .contest-hill-note {
   margin: 0 0 0 calc(var(--item-column) + 36px);
 }
