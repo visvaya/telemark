@@ -17,7 +17,7 @@ test("the replay screen explains what it needs and refuses a file that is not a 
   await expect(page.getByRole("heading", { name: TEXT.replays })).toBeFocused();
   await expect(page).toHaveTitle("Powtórki · Telemark");
   // Without the player's Dsj.exe there are no hills of the original to play a replay on.
-  await expect(page.getByText(setWithin("a te pojawią się po wczytaniu plików gry"))).toBeVisible();
+  await expect(page.getByText(setWithin("a te pojawią się po wczytaniu plików DSJ2"))).toBeVisible();
 
   const choose = (name: string, buffer: Buffer) =>
     page.locator('input[type="file"]').setInputFiles({ name, mimeType: "application/octet-stream", buffer });

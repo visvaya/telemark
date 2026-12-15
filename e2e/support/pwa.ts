@@ -18,7 +18,7 @@ export const OFFLINE_NOTE = {
   /** Part of the stored release is missing, and the button that installs the game again. */
   incomplete: /^Części plików gry brakuje w pamięci przeglądarki/,
   reinstall: "Zainstaluj grę od nowa",
-  reinstallExplanation: "Strona przeładuje się. Zapis, rekordy, powtórki i pliki gry zostaną.",
+  reinstallExplanation: "Strona przeładuje się. Zapis, rekordy, powtórki i pliki DSJ2 zostaną.",
   /**
    * With the version the waiting worker names: both test releases are built with one. The main menu says it
    * short, beside its install button; the menu of a jump says it with the way to get it.
@@ -34,7 +34,7 @@ export const UPDATE_CHECK = {
   latest: "Masz najnowszą wersję.",
   close: "Zamknij informację",
   found: "Jest nowa wersja gry. Pobieram ją.",
-  unreachable: "Brak połączenia: nie można sprawdzić.",
+  unreachable: "Brak połączenia: nie da się teraz sprawdzić.",
   install: "Zainstaluj teraz",
   slowWay: asSet("Możesz też zamknąć wszystkie okna gry i uruchomić ją ponownie."),
   elsewhere: asSet("Gra zaktualizowała się w innym oknie: w tym oknie nowa wersja będzie po przeładowaniu."),

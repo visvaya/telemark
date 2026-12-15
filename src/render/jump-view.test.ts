@@ -121,7 +121,7 @@ describe("jump view", { timeout: WHOLE_JUMP_TIMEOUT_MS }, () => {
     expect(prompt(model, true)).toEqual(["KLIKNIJ: JESZCZE RAZ   ESC: MENU", "P: OBEJRZYJ · S: ZACHOWAJ"]);
     expect(prompt({ ...model, letterShortcuts: false }, true)).toEqual([
       "KLIKNIJ: JESZCZE RAZ   ESC: MENU",
-      "W MENU: OBEJRZYJ LUB ZACHOWAJ SKOK",
+      "W MENU: OBEJRZYJ ALBO ZACHOWAJ SKOK",
     ]);
   });
 

@@ -84,7 +84,7 @@ test("a record keeps its replay, a jump can be kept by hand, and both stay after
   await expect(remove).toHaveAccessibleName(/^Na pewno usunąć powtórkę .+[?]$/);
   // What a press of a replay's button tells is shown under that replay, framed.
   await expect(replayRows(page, "Zachowane").locator(".framed-note")).toHaveText(
-    new RegExp(`^${setPatternSource("Usunięcie potwierdzisz")}`),
+    new RegExp(`^${setPatternSource("Usuniesz, gdy jeszcze raz wybierzesz")}`),
   );
   await press(remove, traits);
   await expect(page.getByRole("region", { name: "Zachowane" })).toHaveCount(0);

@@ -123,7 +123,7 @@ async function openCupStandings(page: Page, traits: DeviceTraits): Promise<void>
   await expect(button(page, "Dalej: klasyfikacja Pucharu")).toBeFocused();
   await press(button(page, "Dalej: klasyfikacja Pucharu"), traits);
   await expect(page.getByRole("heading", { name: "Puchar Świata", level: 1 })).toBeVisible();
-  await expect(page.getByRole("table", { name: "Klasyfikacja po 1 z 2 konkursach" })).toBeVisible();
+  await expect(page.getByRole("table", { name: "Klasyfikacja po 1 z 2 konkursów" })).toBeVisible();
   await expect(page.locator(".contest-row")).toHaveCount(4);
   await expect(page.locator(".contest-row").first()).toContainText("lider");
 }
@@ -156,9 +156,9 @@ test("the setup of a competition is remembered after the page is loaded again", 
   await expect(rule).toHaveValue("original");
   await rule.selectOption({ label: "odpada z konkursu" });
   // The landing of the computer jumpers: the original's pilot by default, a later landing to choose.
-  const landing = page.getByRole("combobox", { name: "Mechanika skoków rywali komputerowych" });
+  const landing = page.getByRole("combobox", { name: "Lądowanie rywali komputerowych" });
   await expect(landing).toHaveValue("original");
-  await landing.selectOption({ label: "ulepszona" });
+  await landing.selectOption({ label: "ulepszone" });
 
   await openMenu(page);
   await openCompetitionSetup(page, traits);
@@ -167,7 +167,7 @@ test("the setup of a competition is remembered after the page is loaded again", 
   await expect(box(page, "Oglądaj skoki rywali")).toBeChecked();
   await expect(page.getByRole("combobox", { name: "Poziom: Lars Hovden" })).toHaveValue("5");
   await expect(page.getByRole("combobox", { name: "Dyskwalifikacja" })).toHaveValue("fis");
-  await expect(page.getByRole("combobox", { name: "Mechanika skoków rywali komputerowych" })).toHaveValue("improved");
+  await expect(page.getByRole("combobox", { name: "Lądowanie rywali komputerowych" })).toHaveValue("improved");
   expect(JSON.stringify(await storedSave(page))).toContain('"watchCpu":true');
 
   // Nobody taking part: the competition cannot start, and says why.

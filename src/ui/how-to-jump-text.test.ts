@@ -67,7 +67,7 @@ const label = (steering: Steering, contest = false, letterShortcuts = true): str
 
 describe("the name of the picture of the jump", () => {
   it("describes the mouse and the keys, R included, only where there is a keyboard", () => {
-    expect(label("mouse")).toContain("lewy przycisk lub R: jeszcze raz");
+    expect(label("mouse")).toContain("lewy przycisk albo R: jeszcze raz");
     expect(label("touch")).not.toMatch(/mysz|Esc|Z i X/);
     expect(label("tilt")).not.toMatch(/mysz|Esc|Z i X|pole [LP]/);
   });
@@ -76,7 +76,7 @@ describe("the name of the picture of the jump", () => {
     for (const contest of [false, true]) {
       const off = label("mouse", contest, false);
       expect(letterKeysIn(off)).toEqual([]);
-      expect(off).toContain("mysz lub strzałki");
+      expect(off).toContain("mysz albo strzałki");
       expect(off).toContain("Spacja");
       expect(off).toContain("Esc");
     }
@@ -89,6 +89,6 @@ describe("the name of the picture of the jump", () => {
   });
 
   it("says what the press after the jump does in a competition", () => {
-    for (const steering of ALL) expect(label(steering, true)).toContain(": dalej,");
+    for (const steering of ALL) expect(label(steering, true)).toContain(": dalej;");
   });
 });

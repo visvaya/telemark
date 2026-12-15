@@ -22,12 +22,12 @@ const TELEMARK = "Telemark to lądowanie z jedną nogą wysuniętą przed drugą
  * without them the menu is where a jump is watched and kept.
  */
 const mouseSteps = (letters: boolean): readonly string[] => [
-  `Gdy wiatr ci odpowiada, kliknięcie lewym przyciskiem myszy${letters ? " (albo klawisz Z)" : ""} zaczyna skok. Na start jest 16 sekund.`,
+  `Gdy wiatr ci odpowiada, klikasz lewym przyciskiem myszy${letters ? " (albo naciskasz Z)" : ""} i skoczek rusza. Na start jest 16 sekund.`,
   `Tuż przed progiem naciskasz oba przyciski myszy naraz${letters ? " (albo Z i X)" : ""} i puszczasz je po wybiciu. Jeden przycisk wybija słabiej.`,
-  "Ruch myszy do siebie i od siebie pochyla skoczka; to samo robią strzałki w górę i w dół.",
+  "Mysz przesuwasz do siebie i od siebie, żeby pochylić skoczka; to samo robisz strzałkami w górę i w dół.",
   `${TELEMARK} Tuż nad ziemią naciskasz lewy albo prawy przycisk, najlepiej około 0,4 sekundy przed lądowaniem. Drugi przycisk naciśnięty zaraz po pierwszym daje wąski telemark; im dłuższa przerwa, tym szerszy.`,
-  "Oba przyciski naciśnięte naraz dają lądowanie na dwie nogi. Tak ląduje się pewniej przy bardzo długim skoku, ale noty za styl są niższe.",
-  `Gdy pojawią się noty, kliknięcie lewym przyciskiem${letters ? " albo klawisz R" : ""} prowadzi do następnego skoku. Gdy skoczek zatrzyma się na wybiegu, ${letters ? "klawisz P pokazuje powtórkę skoku, a S go zachowuje" : "skok obejrzysz i zachowasz w menu"}. W powtórce Spacja albo kliknięcie obrazu ją wstrzymuje i wznawia.`,
+  "Gdy naciśniesz oba przyciski naraz, skoczek ląduje na dwie nogi. Tak ląduje się pewniej przy bardzo długim skoku, ale noty za styl są niższe.",
+  `Gdy pojawią się noty, klikasz lewym przyciskiem${letters ? " (albo naciskasz R)" : ""} i przechodzisz do następnego skoku. Gdy skoczek zatrzyma się na wybiegu, ${letters ? "klawisz P pokazuje powtórkę skoku, a S go zachowuje" : "skok obejrzysz i zachowasz w menu"}. W powtórce Spacja albo kliknięcie obrazu ją wstrzymuje i wznawia.`,
   "Esc otwiera menu z ustawieniami i tą instrukcją; gra wtedy stoi. Pełny ekran włączysz w menu albo klawiszem F11 w przeglądarce.",
 ];
 
@@ -72,22 +72,22 @@ export const UI_TEXT = {
     howTo: "Jak skakać",
     install: "Gra jako aplikacja",
     about: "O grze",
-    loadFiles: "Wczytaj pliki gry",
+    loadFiles: "Wczytaj pliki DSJ2",
     /** Above "Zawody" while a competition is kept, with a line under it that tells which one. */
     resumeCompetition: "Wznów zawody",
     quit: "Wyłącz grę",
     /** A framed note: "|" and "~" are the marks of `typeset` (src/ui/typeset.ts). */
     quitRefused: (mac: boolean) =>
-      `Gra nie może za|mknąć tej kar|ty sama. Kar|tę za|mkniesz krzy|ży|kiem kar|ty albo kla|wi|sza|mi ${mac ? "Cmd+W" : "Ctrl+W"}, a~z~try|bu peł|no|ekra|no|we|go wyj|dziesz przy|ci|skiem ${mac ? "Ctrl+Cmd+F" : "F11"}.`,
+      `Gra nie może sama za|mknąć tej kar|ty. Za|mkniesz ją krzy|ży|kiem albo kla|wi|sza|mi ${mac ? "Cmd+W" : "Ctrl+W"}, a~z~try|bu peł|no|ekra|no|we|go wyj|dziesz ${mac ? "kla|wi|sza|mi Ctrl+Cmd+F" : "kla|wi|szem F11"}.`,
     filesHelp:
-      "Skocznie z oryginału są w pliku Dsj.exe z twojej kopii gry: wystarczy go wybrać. Dsj.dat nie jest konieczny, ale daje nazwy skoczni z twojej wersji gry. Pliki zostają w przeglądarce, nic nie jest wysyłane.",
-    originalCount: (count: number) => `Skocznie z oryginału: ${count}. `,
+      "Skocznie z DSJ2 są w pliku Dsj.exe z twojej kopii gry: wystarczy go wybrać. Dsj.dat nie jest konieczny, ale daje nazwy skoczni z twojej wersji gry. Pliki zostają w przeglądarce, nic nie jest wysyłane.",
+    originalCount: (count: number) => `Skocznie z DSJ2: ${count}. `,
     filesRemembered: (withDat: boolean) =>
       `Pliki (${withDat ? "Dsj.exe, Dsj.dat" : "Dsj.exe"}) zapamiętane w tej przeglądarce.`,
     filesNotRemembered:
       "Ta przeglądarka nie pozwala ich zapamiętać: po zamknięciu strony trzeba będzie wybrać je ponownie.",
-    filesForgotten: "Usunięto z gry zapamiętane pliki oryginału.",
-    forgetFiles: "Usuń z gry zapamiętane pliki oryginału",
+    filesForgotten: "Usunięto z gry zapamiętane pliki DSJ2.",
+    forgetFiles: "Usuń z gry zapamiętane pliki DSJ2",
     notPersistent: "Przeglądarka nie pozwala zapisywać danych: rekordy znikną po zamknięciu strony.",
     replaysNotStored: "Nie udało się zapisać powtórek: nowe mogą zniknąć po zamknięciu strony.",
     /** At the foot of the menu: the link to the source code, which opens in a new tab. */
@@ -115,7 +115,7 @@ export const UI_TEXT = {
     toCupStandings: "Dalej: klasyfikacja Pucharu",
     toCupEnd: "Wyniki końcowe",
     cupTitle: "Puchar Świata",
-    cupAfter: (n: number, of: number) => `Klasyfikacja po ${n} z ${of} konkursach`,
+    cupAfter: (n: number, of: number) => `Klasyfikacja po ${n} z ${of} konkursów`,
     cupEndSubtitle: (count: number) => `Wyniki końcowe · ${competitions(count)}`,
     cupNext: (hillLabel: string, n: number, of: number) => `Dalej: ${hillLabel} (konkurs ${n} z ${of})`,
     cupPoints: "Punkty",
@@ -146,10 +146,10 @@ export const UI_TEXT = {
       fis: "odpada z konkursu",
     },
     /** How the computer jumpers land, chosen in the setup; the original's pilot first, as the default. */
-    rivalLanding: "Mechanika skoków rywali komputerowych",
+    rivalLanding: "Lądowanie rywali komputerowych",
     rivalLandings: {
-      original: "zgodna z DSJ2",
-      improved: "ulepszona",
+      original: "jak w DSJ2",
+      improved: "ulepszone",
     },
     start: "Rozpocznij zawody",
     nobody: "W zawodach musi startować co najmniej jeden zawodnik.",
@@ -181,10 +181,10 @@ export const UI_TEXT = {
     missingHills: (hills: string, originalOnly: boolean) =>
       `Brakuje skoczni tych zawodów: ${hills}. ${
         originalOnly
-          ? "Skocznie oryginału pojawią się po wczytaniu plików gry w menu głównym; zapisane zawody poczekają."
+          ? "Skocznie z DSJ2 pojawią się po wczytaniu plików DSJ2 w menu głównym; zapisane zawody poczekają."
           : "Skoczni własnych z tej listy nie ma w tej wersji gry, więc tych zawodów nie da się tu dokończyć."
       }`,
-    replaceQuestion: (kept: string) => `Masz zapisane zawody (${kept}). Rozpocząć nowe? Zapisane zostaną zastąpione.`,
+    replaceQuestion: (kept: string) => `Masz zapisane zawody (${kept}). Rozpocząć nowe? Nowe zastąpią zapisane.`,
     replaceYes: "Tak, rozpocznij nowe",
     replaceNo: "Nie, wróć",
     saveToFile: "Zapisz zawody do pliku",
@@ -266,7 +266,7 @@ export const UI_TEXT = {
       "Tu znajdują się powtórki rekordów skoczni, zachowane i ostatnie skoki oraz wczytane powtórki: pliki .rpl z DSJ2 i pliki powtórek tej gry. Rekord skoczni zapisuje się sam; inny skok zachowasz w menu skoku albo powtórki: „Zachowaj ostatni skok”.",
     load: "Wczytaj powtórki (*.rpl, plik powtórek *.json albo archiwum *.zip)",
     needsGame:
-      "Po|wtór|ki z~DSJ2 po|trze|bu|ją skocz|ni ory|gi|na|łu, a~te po|ja|wią się po wczy|ta|niu pli|ków gry w~me|nu głów|nym.",
+      "Po|wtór|ki z~DSJ2 po|trze|bu|ją skocz|ni z~DSJ2, a~te po|ja|wią się po wczy|ta|niu pli|ków DSJ2 w~me|nu głów|nym.",
     notReplay: "To nie jest plik po|wtór|ki DSJ2 (.rpl).",
     damaged: "Plik po|wtór|ki jest uszko|dzo|ny: suma kon|trol|na się nie zga|dza.",
     badValues: "Po|wtór|ka ma nie|po|praw|ne dane i~nie da się jej od|two|rzyć.",
@@ -292,13 +292,13 @@ export const UI_TEXT = {
     removeOldestCount: "Ile najstarszych usunąć (rekordy zostają)",
     removed: (count: number) => `Usu|nię|to po|wtó|rek: ${count}.`,
     keptFull:
-      "Miej|sce na za|cho|wa|ne po|wtór|ki się skoń|czy|ło (100). Że|by za|cho|wać nowe, wy|star|czy usu|nąć star|sze.",
+      "Miej|sce na za|cho|wa|ne po|wtór|ki (100) się skoń|czy|ło. Że|by za|cho|wać nowe, wy|star|czy usu|nąć star|sze.",
     loadedFull:
-      "Miej|sce na wczy|ta|ne po|wtór|ki się skoń|czy|ło (100). Że|by wczy|tać nowe, wy|star|czy usu|nąć star|sze.",
+      "Miej|sce na wczy|ta|ne po|wtór|ki (100) się skoń|czy|ło. Że|by wczy|tać nowe, wy|star|czy usu|nąć star|sze.",
     alreadyKept: "Ten skok jest już zachowany.",
     keptDone: "Za|cho|wa|no.",
-    notReady: "Powtórki jeszcze się wczytują; za chwilę można spróbować ponownie.",
-    removeArmed: `Usu|nię|cie po|twier|dzisz, wy|bie|ra|jąc jesz|cze raz „${CONFIRM_REMOVE}”.`,
+    notReady: "Powtórki jeszcze się wczytują; za chwilę możesz spróbować ponownie.",
+    removeArmed: `Usu|niesz, gdy jesz|cze raz wy|bie|rzesz „${CONFIRM_REMOVE}”.`,
     select: (replay: string) => `Zaznacz: ${replay}`,
     /** The name of a button of a replay's row: what it does, and to which replay. */
     rowAction: (action: string, replay: string) => `${action}: ${replay}`,
@@ -319,16 +319,17 @@ export const UI_TEXT = {
         : `Wczy|ta|no po|wtó|rek: ${added}; już za|cho|wa|nych: ${already}.`,
     importUnreadable: (count: number) => `Nie dało się od|czy|tać po|wtó|rek: ${count}.`,
     importSkipped: (count: number) => `Po|mi|nię|te pli|ki, któ|re nie są po|wtór|ka|mi: ${count}.`,
-    importUntrue: (count: number) => `Po|mi|nię|te, bo nie gra|ją do wy|ni|ku z~pli|ku: ${count}.`,
+    importUntrue: (count: number) =>
+      `Po|mi|nię|te, bo nie zga|dza|ją się z~wy|ni|kiem za|pi|sa|nym w~pli|ku: ${count}.`,
     notReplayFile: "To nie jest plik po|wtór|ki DSJ2 (.rpl) ani plik po|wtó|rek tej gry.",
     onlyForVisit: "Ta przeglądarka nie pozwala zapisać powtórek na stałe: znikną po zamknięciu strony.",
     budgetFull:
       "Po|wtór|ki zaj|mu|ją już całe prze|wi|dzia|ne miej|sce. Że|by za|pi|sać nowe, wy|star|czy usu|nąć star|sze.",
     notTrue: "Ta po|wtór|ka nie pa|su|je do tej wer|sji gry albo jest uszko|dzo|na, więc nie da się jej obej|rzeć.",
     hillMissing:
-      "Skocz|ni tej po|wtór|ki nie ma w~grze: skocz|nie ory|gi|na|łu po|ja|wią się po wczy|ta|niu pli|ków gry w~me|nu głów|nym.",
+      "Skocz|ni tej po|wtór|ki nie ma w~grze: skocz|nie z~DSJ2 po|ja|wią się po wczy|ta|niu pli|ków DSJ2 w~me|nu głów|nym.",
     hillRetired:
-      "Ta po|wtór|ka jest z~po|przed|nie|go kształ|tu tej skocz|ni, któ|re|go gra już nie ma, więc nie da się jej obej|rzeć. Mo|żesz ją usu|nąć.",
+      "Ten skok od|da|no na po|przed|nim kształ|cie tej skocz|ni, któ|rego gra już nie ma, więc po|wtór|ki nie da się obej|rzeć. Mo|żesz ją usu|nąć.",
     retiredHill: (hillLabel: string) => `${hillLabel} (dawny kształt)`,
     rplExport: "Eksportuj .rpl",
     rplExportLabel: (replay: string) => `Eksportuj do pliku DSJ2 (.rpl): ${replay}`,
@@ -373,7 +374,7 @@ export const UI_TEXT = {
     rplUnfit:
       "Tego sko|ku nie da się za|pi|sać jako .rpl: plik DSJ2 nie mieś|ci wszyst|kich na|ciś|nięć, na któ|re skok za|re|a|go|wał (na przy|kład wy|bi|cia sa|mym pra|wym przy|ci|skiem albo dwóch osob|nych na|ciś|nięć przy wy|bi|ciu).",
     rplUnfitMotion:
-      "Tego sko|ku nie da się za|pi|sać jako .rpl: po|chy|la|nie (mysz, pa|lec albo prze|chył), na któ|re skok za|re|a|go|wał, trwa|ło dłu|żej, niż mieś|ci plik DSJ2 (oko|ło 15 s), na przy|kład po upad|ku.",
+      "Tego sko|ku nie da się za|pi|sać jako .rpl. Plik DSJ2 mieś|ci oko|ło 15 s po|chy|la|nia (my|szą, pal|cem albo prze|chy|łem), a~w tym sko|ku trwa|ło ono dłu|żej, na przy|kład po upad|ku.",
     rplUnfitDiffers: "Tego sko|ku nie da się za|pi|sać jako .rpl: plik DSJ2 od|two|rzył|by inny skok.",
   },
 
@@ -382,14 +383,13 @@ export const UI_TEXT = {
     noExe: "Wśród wybranych plików nie ma Dsj.exe.",
     loaded: (count: number) => `Wczytano skocznie: ${count}.`,
     loadedWithNames: (count: number) => `Wczytano skocznie: ${count} (nazwy z Dsj.dat).`,
-    unreadable:
-      "Nie udało się odczytać plików: to nie są pliki gry Deluxe Ski Jump 2 w wersji 2.10P albo są uszkodzone.",
+    unreadable: "Nie udało się odczytać plików: to nie są pliki DSJ2 w wersji 2.10P albo są uszkodzone.",
   },
 
   hills: {
     title: "Wybierz skocznię do treningu",
     own: "Skocznie własne",
-    original: "Skocznie z oryginału",
+    original: "Skocznie z DSJ2",
     kPoint: (kPointM: number) => `K${kPointM}`,
     record: (distance: string) => `rekord ${distance}\u00a0m`,
     watchRecord: "Powtórka",
@@ -450,7 +450,7 @@ export const UI_TEXT = {
     countVisitsOn: "Licz moje odwiedziny: wł.",
     countVisitsOff: "Licz moje odwiedziny: wył.",
     countVisitsNote: "Zmiana działa od następnego wczytania gry. Szczegóły: „O grze”, część „Prywatność”.",
-    tiltRefused: "Brak zgody na czujnik ruchu: pochylanie palcem.",
+    tiltRefused: "Brak zgody na czujnik ruchu: skoczka pochylasz palcem.",
     browserFullscreen: "Ten pełny ekran włączyła przeglądarka. Wyłączysz go klawiszem F11.",
   },
 
@@ -484,7 +484,7 @@ export const UI_TEXT = {
     sections: [
       {
         title: "Czym jest Telemark",
-        text: "Telemark to przeglądarkowa gra w~skoki narciarskie. Fizyka skoku jest wiernym odtworzeniem Deluxe Ski Jump~2 (wersja 2.10P na DOS, 2001), przeniesionym z~analizy oryginalnej gry i~sprawdzanym z~nią klatka po klatce. Grafika, interfejs i~dźwięk powstały od nowa, w~duchu oryginału.",
+        text: "Telemark to przeglądarkowa gra w~skoki narciarskie. Fizyka skoku wiernie odtwarza Deluxe Ski Jump~2 (wersja 2.10P na DOS, 2001): powstała na podstawie analizy oryginalnej gry i~jest z~nią sprawdzana klatka po klatce. Grafika, interfejs i~dźwięk powstały od nowa, w~duchu oryginału.",
       },
       {
         title: "Podziękowania",
@@ -500,11 +500,11 @@ export const UI_TEXT = {
       },
       {
         title: "Niezależny projekt",
-        text: "Telemark jest niezależnym projektem, niezwiązanym z~autorami ani wydawcami Deluxe Ski Jump. Pliki oryginalnej gry nie są częścią Telemarka: skocznie oryginału gra czyta z~własnej kopii gracza.",
+        text: "Telemark jest niezależnym projektem, niezwiązanym z~autorami ani wydawcami Deluxe Ski Jump. Pliki DSJ2 nie są częścią Telemarka: skocznie z~DSJ2 gra czyta z~własnej kopii gracza.",
       },
       {
         title: "Prywatność",
-        text: "Gra opublikowana w~sieci liczy odwiedziny przez Cloudflare Web Analytics. Przy każdym wczytaniu strony skrypt Cloudflare odczytuje w~przeglądarce jej adres, stronę, z~której przyszło wejście, czasy wczytywania oraz nazwę i~wersję przeglądarki i~systemu, a~potem wysyła je do Cloudflare; kraj Cloudflare ustala z~adresu IP. Skrypt nie zapisuje niczego na urządzeniu, a~Cloudflare deklaruje, że nie śledzi odwiedzających między stronami. Liczenie wyłączysz w~ustawieniach („Licz moje odwiedziny”); zmiana działa od następnego wczytania gry. Wyłączenie ani zablokowanie skryptu niczego w~grze nie zmienia. Ustawienia, rekordy, powtórki i~pliki oryginalnej gry zostają w~przeglądarce i~nie są nigdzie wysyłane.",
+        text: "Gra opublikowana w~sieci liczy odwiedziny przez Cloudflare Web Analytics. Przy każdym wczytaniu strony skrypt Cloudflare odczytuje w~przeglądarce jej adres, stronę, z~której przyszło wejście, czasy wczytywania oraz nazwę i~wersję przeglądarki i~systemu, a~potem wysyła je do Cloudflare; Cloudflare ustala kraj na podstawie adresu IP. Skrypt nie zapisuje niczego na urządzeniu, a~Cloudflare deklaruje, że nie śledzi odwiedzających między stronami. Liczenie wyłączysz w~ustawieniach („Licz moje odwiedziny”); zmiana działa od następnego wczytania gry. Wyłączenie ani zablokowanie skryptu niczego w~grze nie zmienia. Ustawienia, rekordy, powtórki i~pliki DSJ2 zostają w~przeglądarce i~nie są nigdzie wysyłane.",
       },
     ],
   },
@@ -515,31 +515,31 @@ export const UI_TEXT = {
     steps: [
       {
         title: "iPhone i iPad",
-        text: "Wystarczy otworzyć grę w Safari, dotknąć przycisku Udostępnij (kwadrat ze strzałką w górę), wybrać „Do ekranu początkowego” i potwierdzić „Dodaj”.",
+        text: "Otwórz grę w Safari, dotknij przycisku Udostępnij (kwadrat ze strzałką w górę), wybierz „Do ekranu początkowego” i potwierdź „Dodaj”.",
       },
       {
         title: "Android",
-        text: "Wystarczy w Chrome otworzyć menu (trzy kropki) i wybrać „Dodaj do ekranu głównego” albo „Zainstaluj aplikację”.",
+        text: "Otwórz w Chrome menu (trzy kropki) i wybierz „Dodaj do ekranu głównego” albo „Zainstaluj aplikację”.",
       },
       {
         title: "Komputer: Chrome",
-        text: "Wystarczy kliknąć ikonę „Zainstaluj” w pasku adresu albo otworzyć menu przeglądarki, wybrać „Przesyłaj, zapisuj i udostępniaj”, a potem „Zainstaluj stronę jako aplikację…”.",
+        text: "Kliknij ikonę „Zainstaluj” w pasku adresu albo otwórz menu przeglądarki, wybierz „Przesyłaj, zapisuj i udostępniaj”, a potem „Zainstaluj stronę jako aplikację…”.",
       },
       {
         title: "Komputer: Edge",
-        text: "Wystarczy otworzyć „Ustawienia i nie tylko”, wybrać „Więcej narzędzi”, potem „Aplikacje” i „Zainstaluj tę witrynę jako aplikację”.",
+        text: "Otwórz „Ustawienia i nie tylko”, wybierz „Więcej narzędzi”, potem „Aplikacje” i „Zainstaluj tę witrynę jako aplikację”.",
       },
       {
         title: "Komputer: Brave",
-        text: "Wystarczy kliknąć ikonę instalacji w pasku adresu.",
+        text: "Kliknij ikonę instalacji w pasku adresu.",
       },
       {
-        title: "Komputer: Firefox (Windows, od wersji 143, ze sklepu Microsoft od 150)",
-        text: "Wystarczy kliknąć ikonę aplikacji internetowych w pasku adresu i dodać grę do paska zadań.",
+        title: "Komputer: Firefox (Windows: od wersji 143, wydanie ze sklepu Microsoft od 150)",
+        text: "Kliknij ikonę aplikacji internetowych w pasku adresu i dodaj grę do paska zadań.",
       },
       {
         title: "Komputer: Safari (Mac, od macOS 14)",
-        text: "Wystarczy wybrać w menu „Plik”, a potem „Dodaj do Docka”.",
+        text: "Wybierz w menu „Plik”, a potem „Dodaj do Docka”.",
       },
       {
         title: "Komputer: inne przeglądarki",
@@ -560,35 +560,35 @@ export const UI_TEXT = {
     removal: [
       {
         title: "iPhone i iPad",
-        text: "Wystarczy przytrzymać ikonę gry na ekranie początkowym i wybrać jej usunięcie.",
+        text: "Przytrzymaj ikonę gry na ekranie początkowym i usuń ją.",
       },
       {
         title: "Android",
-        text: "Wystarczy przytrzymać ikonę gry i wybrać odinstalowanie.",
+        text: "Przytrzymaj ikonę gry i odinstaluj ją.",
       },
       {
         title: "Komputer: Chrome",
-        text: "Wystarczy otworzyć menu w oknie gry i wybrać „Odinstaluj Telemark”, a potem „Usuń”.",
+        text: "Otwórz menu w oknie gry, wybierz „Odinstaluj Telemark”, a potem „Usuń”.",
       },
       {
         title: "Komputer: Edge",
-        text: "Wystarczy otworzyć adres edge://apps, wybrać przy grze „Szczegóły”, a potem „Odinstaluj”.",
+        text: "Otwórz adres edge://apps, wybierz przy grze „Szczegóły”, a potem „Odinstaluj”.",
       },
       {
         title: "Komputer: Brave",
-        text: "Wystarczy otworzyć menu w oknie gry i wybrać odinstalowanie aplikacji albo otworzyć adres brave://apps i odinstalować grę stamtąd.",
+        text: "Otwórz menu w oknie gry i odinstaluj aplikację albo otwórz adres brave://apps i odinstaluj grę stamtąd.",
       },
       {
         title: "Komputer: Firefox",
-        text: "Wystarczy w ostatnim otwartym oknie gry kliknąć w pasku adresu ikonę aplikacji internetowych: gra wróci do zwykłej karty Firefoksa i zniknie z paska zadań.",
+        text: "W ostatnim otwartym oknie gry kliknij w pasku adresu ikonę aplikacji internetowych: gra wróci do zwykłej karty Firefoksa i zniknie z paska zadań.",
       },
       {
         title: "Komputer: Mac",
-        text: "Wystarczy usunąć Telemark z folderu Aplikacje w katalogu domowym (w Finderze: „Idź”, „Folder domowy”).",
+        text: "Usuń Telemark z folderu Aplikacje w katalogu domowym (w Finderze: „Idź”, „Folder domowy”).",
       },
       {
         title: "Rekordy i powtórki",
-        text: "Usunięcie aplikacji nie zawsze kasuje rekordy, powtórki i wczytane pliki gry. Kasuje je usunięcie danych tej strony w ustawieniach przeglądarki.",
+        text: "Po usunięciu aplikacji rekordy, powtórki i wczytane pliki DSJ2 mogą zostać. Znikną, gdy usuniesz dane tej strony w ustawieniach przeglądarki.",
       },
     ],
   },
@@ -603,21 +603,21 @@ export const UI_TEXT = {
     steps: {
       mouse: mouseSteps(true),
       touch: [
-        "Gdy wiatr ci odpowiada, dotknięcie pola L zaczyna skok. Na start jest 16 sekund.",
+        "Gdy wiatr ci odpowiada, dotykasz pola L i skoczek rusza. Na start jest 16 sekund.",
         "Tuż przed progiem dotykasz pól L i P naraz i odrywasz palce po wybiciu. Jedno pole wybija słabiej.",
-        "Przesuwanie palca w górę i w dół po polu L pochyla skoczka. Palec może tam leżeć przez cały lot; możesz go też oderwać i przyłożyć ponownie.",
+        "Palcem przesuwasz w górę i w dół po polu L, a skoczek się pochyla. Palec może tam leżeć przez cały lot; możesz go też oderwać i przyłożyć ponownie.",
         `${TELEMARK} Tuż nad ziemią dotykasz pola P, najlepiej około 0,4 sekundy przed lądowaniem. Drugie dotknięcie P zaraz po pierwszym daje wąski telemark; im dłuższa przerwa, tym szerszy.`,
-        "Pola L i P dotknięte naraz dają lądowanie na dwie nogi. Tak ląduje się pewniej przy bardzo długim skoku, ale noty za styl są niższe.",
-        "Gdy pojawią się noty, dotknięcie pola L prowadzi do następnego skoku.",
+        "Gdy dotkniesz pól L i P naraz, skoczek ląduje na dwie nogi. Tak ląduje się pewniej przy bardzo długim skoku, ale noty za styl są niższe.",
+        "Gdy pojawią się noty, dotykasz pola L i przechodzisz do następnego skoku.",
         "Przycisk pauzy w rogu ekranu otwiera menu z ustawieniami i tą instrukcją; gra wtedy stoi.",
       ],
       tilt: [
-        "Gdy wiatr ci odpowiada, dotknięcie ekranu zaczyna skok. Na start jest 16 sekund.",
+        "Gdy wiatr ci odpowiada, dotykasz ekranu i skoczek rusza. Na start jest 16 sekund.",
         "Tuż przed progiem dotykasz ekranu dwoma kciukami naraz i odrywasz je po wybiciu. Jeden kciuk wybija słabiej.",
-        "Obracanie telefonu do siebie i od siebie pochyla skoczka o tyle, o ile go obrócisz. Gdy trzymasz telefon nieruchomo, skoczek zostaje tak pochylony.",
+        "Telefon obracasz do siebie i od siebie, a skoczek pochyla się o tyle, o ile telefon obrócisz. Gdy trzymasz telefon nieruchomo, skoczek zostaje tak pochylony.",
         `${TELEMARK} Tuż nad ziemią dotykasz ekranu jednym kciukiem, najlepiej około 0,4 sekundy przed lądowaniem. Drugi kciuk przyłożony zaraz po pierwszym daje wąski telemark; im dłuższa przerwa, tym szerszy.`,
-        "Dwa kciuki przyłożone naraz dają lądowanie na dwie nogi. Tak ląduje się pewniej przy bardzo długim skoku, ale noty za styl są niższe.",
-        "Gdy pojawią się noty, dotknięcie ekranu prowadzi do następnego skoku.",
+        "Gdy przyłożysz dwa kciuki naraz, skoczek ląduje na dwie nogi. Tak ląduje się pewniej przy bardzo długim skoku, ale noty za styl są niższe.",
+        "Gdy pojawią się noty, dotykasz ekranu i przechodzisz do następnego skoku.",
         "Przycisk pauzy w rogu ekranu otwiera menu z ustawieniami i tą instrukcją; gra wtedy stoi.",
       ],
     },
@@ -632,22 +632,22 @@ export const UI_TEXT = {
       },
       {
         title: "Puchar Świata",
-        text: "Kilka konkursów na zaznaczonych skoczniach. Miejsce w konkursie daje punkty Pucharu: 100, 80, 60, 50, 45, 40 i dalej, do 15 za 16. miejsce. Pierwszy konkurs ma losową kolejność startu, następne odwrotną do klasyfikacji Pucharu: lider startuje ostatni i skacze w żółtym plastronie.",
+        text: "Kilka konkursów na zaznaczonych skoczniach. Miejsce w konkursie daje punkty Pucharu: 100, 80, 60, 50, 45, 40 i tak dalej, aż do 15 punktów za 16. miejsce. Pierwszy konkurs ma losową kolejność startu, następne odwrotną do klasyfikacji Pucharu: lider startuje ostatni i skacze w żółtym plastronie.",
       },
       {
         title: "Równe punkty w Pucharze",
         text: "Wyżej jest zawodnik z większą liczbą zwycięstw, potem drugich miejsc i kolejnych; przy pełnej równości decyduje losowanie, jak w zasadach FIS. W trakcie Pucharu tacy zawodnicy dzielą miejsce, w klasyfikacji końcowej każdy ma własne.",
       },
       {
-        title: "Mechanika skoków rywali",
-        text: "W ustawieniach zawodów: „zgodna z DSJ2” to rywale jak w oryginale, którzy szykują się do lądowania wcześnie i przez to częściej upadają. „Ulepszona” to ci sami rywale lądujący później, jak dobry gracz: rzadziej upadają i skaczą trochę dalej.",
+        title: "Lądowanie rywali",
+        text: "W ustawieniach zawodów: przy ustawieniu „jak w DSJ2” rywale szykują się do lądowania wcześnie, jak w oryginale, i przez to częściej upadają. Przy „ulepszonym” lądują później, jak dobry gracz: rzadziej upadają i skaczą trochę dalej.",
       },
     ],
   },
 
   offline: {
     readiness: {
-      preparing: "Przygotowywanie gry bez internetu.",
+      preparing: "Przygotowuję grę do działania bez internetu.",
       ready: "Gotowe do gry bez internetu.",
       unavailable: "Gra bez internetu nie jest jeszcze gotowa.",
     },
@@ -655,8 +655,7 @@ export const UI_TEXT = {
     cause: {
       "registration-refused":
         "Przeglądarka nie pozwoliła zapisać gry (może to okno prywatne albo takie ustawienie przeglądarki).",
-      "install-failed":
-        "Nie udało się zapisać plików gry. Przyczyną może być brak połączenia albo brak miejsca na dysku.",
+      "install-failed": "Nie udało się zapisać plików gry. Może nie ma połączenia albo brakuje miejsca na dysku.",
       "no-answer": "Przeglądarka nie odpowiedziała na czas, czy gra jest zapisana.",
       incomplete:
         "Części plików gry brakuje w pamięci przeglądarki (może brakuje miejsca na dysku albo dane strony wyczyszczono).",
@@ -672,7 +671,7 @@ export const UI_TEXT = {
     /** Installs the game again when the stored copy cannot be mended otherwise; the page loads again. */
     reinstall: {
       button: "Zainstaluj grę od nowa",
-      explanation: "Strona przeładuje się. Zapis, rekordy, powtórki i pliki gry zostaną.",
+      explanation: "Strona przeładuje się. Zapis, rekordy, powtórki i pliki DSJ2 zostaną.",
       reinstalling: "Instaluję grę od nowa…",
       failed: "Nie udało się zainstalować gry od nowa: możesz spróbować jeszcze raz.",
     },
@@ -706,7 +705,7 @@ export const UI_TEXT = {
       downloadFailed: "Nie udało się pobrać nowej wersji: możesz spróbować później.",
       /** A first visit: the game is still being stored, so there is nothing to compare with yet. */
       saving: "Gra jeszcze się zapisuje.",
-      unreachable: "Brak połączenia: nie można sprawdzić.",
+      unreachable: "Brak połączenia: nie da się teraz sprawdzić.",
       /** The first install failed, so there is no stored release to compare with. */
       unsaved: "Gra nie jest jeszcze zapisana: najpierw „Spróbuj ponownie”.",
       unavailable: "Ta przeglądarka nie pozwala sprawdzić.",
@@ -727,9 +726,9 @@ export const UI_TEXT = {
     canvas: (hillLabel: string, controls: ControlScheme, contest = false, letters = true) => {
       const next = contest ? "dalej" : "jeszcze raz";
       const how = {
-        mouse: `Lewy przycisk myszy${letters ? " lub Z" : ""}: start, oba przyciski${letters ? " lub Z i X" : ""}: wybicie, mysz lub strzałki: pochylenie, przycisk tuż nad ziemią: telemark, drugi przycisk zaraz po pierwszym daje wąski telemark, a później szerszy, oba naraz: lądowanie na dwie nogi, po skoku lewy przycisk${contest || !letters ? "" : " lub R"}: ${next}${letters ? ", P: powtórka, S: zachowanie skoku" : ""}, w powtórce Spacja lub kliknięcie: pauza, Esc: menu z ustawieniami i instrukcją.`,
-        touch: `Pole L: start i pochylenie przesuwaniem palca, pola L i P naraz: wybicie, pole P tuż nad ziemią: telemark, drugie dotknięcie P zaraz po pierwszym daje wąski telemark, pola L i P naraz: lądowanie na dwie nogi, po skoku pole L: ${next}, w powtórce dotknięcie obrazu: pauza, przycisk pauzy: menu z ustawieniami i instrukcją.`,
-        tilt: `Dotknięcie ekranu: start, dwa kciuki naraz: wybicie, przechylanie telefonu: pochylenie, jeden kciuk tuż nad ziemią: telemark, drugi kciuk zaraz po pierwszym daje wąski telemark, dwa kciuki naraz: lądowanie na dwie nogi, po skoku dotknięcie ekranu: ${next}, w powtórce dotknięcie obrazu: pauza, przycisk pauzy: menu z ustawieniami i instrukcją.`,
+        mouse: `Lewy przycisk myszy${letters ? " albo Z" : ""}: start; oba przyciski${letters ? " albo Z i X" : ""}: wybicie; mysz albo strzałki: pochylenie; przycisk tuż nad ziemią: telemark; szybko drugi przycisk: wąski telemark; oba naraz: lądowanie na dwie nogi; po skoku lewy przycisk${contest || !letters ? "" : " albo R"}: ${next}${letters ? "; P: powtórka; S: zachowanie skoku" : ""}; w powtórce Spacja albo kliknięcie: pauza; Esc: menu z ustawieniami i instrukcją.`,
+        touch: `Pole L: start i pochylenie przesuwaniem palca; pola L i P naraz: wybicie; pole P tuż nad ziemią: telemark; szybko drugie P: wąski telemark; pola L i P naraz: lądowanie na dwie nogi; po skoku pole L: ${next}; w powtórce dotknięcie obrazu: pauza; przycisk pauzy: menu z ustawieniami i instrukcją.`,
+        tilt: `Dotknięcie ekranu: start; dwa kciuki naraz: wybicie; przechylanie telefonu: pochylenie; jeden kciuk tuż nad ziemią: telemark; szybko drugi kciuk: wąski telemark; dwa kciuki naraz: lądowanie na dwie nogi; po skoku dotknięcie ekranu: ${next}; w powtórce dotknięcie obrazu: pauza; przycisk pauzy: menu z ustawieniami i instrukcją.`,
       };
       return `Skok na skoczni ${hillLabel}. ${how[controls]}`;
     },
@@ -764,9 +763,9 @@ export const UI_TEXT = {
     tiltQuestion: "Pochylać skoczka, przechylając telefon? Przeglądarka zapyta o zgodę na czujnik ruchu.",
     tiltYes: "Tak, przechylaniem",
     tiltNo: "Nie, palcem",
-    tiltNoSensor: "Telefon nie podaje przechyłu: tym razem pochylanie palcem.",
+    tiltNoSensor: "Telefon nie podaje przechyłu: tym razem pochylasz palcem.",
     /** A suggestion over the jump screen held upright; the game plays either way. */
-    turnLandscape: "Telefon obrócony poziomo daje więcej miejsca na skok.",
+    turnLandscape: "Gdy obrócisz telefon poziomo, będzie więcej miejsca na skok.",
     padKey: { left: "L", right: "P" },
     /** A touch zone's name ends with the text it shows, so speech input can say what is on screen (WCAG 2.5.3). */
     padName: (label: string, shown: readonly string[]) => `${label}. ${shown.join(", ")}`,
@@ -781,11 +780,11 @@ export const UI_TEXT = {
   /** What a screen reader hears during a jump. */
   announcement: {
     jumpStarted: "Skok rozpoczęty.",
-    replayStarted: "Powtórka skoku. Kliknięcie lub dotknięcie obrazu: pauza, Esc: menu.",
+    replayStarted: "Powtórka skoku. Kliknięcie albo dotknięcie obrazu: pauza, Esc: menu.",
     /** Once a replay is over: what a press of the picture does now, after the player's own jump or a file. */
     replayOver: {
-      own: "Koniec powtórki. Kliknięcie lub dotknięcie obrazu: nowy skok.",
-      original: "Koniec powtórki. Kliknięcie lub dotknięcie obrazu: menu.",
+      own: "Koniec powtórki. Kliknięcie albo dotknięcie obrazu: nowy skok.",
+      original: "Koniec powtórki. Kliknięcie albo dotknięcie obrazu: menu.",
     },
     /** Said once the jumper stands still: from then on the jump can be watched again and kept. */
     replayReady: {
@@ -794,7 +793,7 @@ export const UI_TEXT = {
       tilt: "Skok obejrzysz i zachowasz w menu.",
     },
     nextJump: {
-      mouse: "Lewy przycisk lub R: jeszcze raz.",
+      mouse: "Lewy przycisk albo R: jeszcze raz.",
       /** With the letter shortcuts off. */
       mouseWithoutLetters: "Lewy przycisk: jeszcze raz.",
       touch: "Pole L: jeszcze raz.",
@@ -807,7 +806,7 @@ export const UI_TEXT = {
       tilt: "Dotknięcie ekranu: dalej.",
     },
     /** Once a competition jump shown again, or a computer jumper's watched jump, is over. */
-    contestOver: "Kliknięcie lub dotknięcie obrazu: dalej.",
+    contestOver: "Kliknięcie albo dotknięcie obrazu: dalej.",
     record: "Nowy rekord na tym urządzeniu.",
     disqualified: "Dyskwalifikacja",
     distance: (distance: string) => `${distance} metra`,
@@ -832,7 +831,7 @@ export const UI_TEXT = {
       failed: "NIE UDAŁO SIĘ GO ZAPISAĆ",
     },
     /** In a competition, on the gate: the points that would equal the leader, and the distance they take. */
-    neededToLead: (points: string, distance: string) => `POTRZEBNE BY PROWADZIĆ ${points} ｐｋｔ (= ${distance} ｍ)`,
+    neededToLead: (points: string, distance: string) => `DO PROWADZENIA: ${points} ｐｋｔ (= ${distance} ｍ)`,
     /** In a competition, after the jump: the total so far and the place after this jump. */
     contestTotal: (points: string, place: number) => `${points} (${place})`,
     disqualified: "DYSKWALIFIKACJA",
@@ -874,7 +873,7 @@ export const UI_TEXT = {
         replay: "DOTKNIJ OBRAZU: PAUZA",
         replayMenu: "DOTKNIJ OBRAZU: MENU",
         nextJump: "L: JESZCZE RAZ",
-        replayReady: "W MENU: OBEJRZYJ LUB ZACHOWAJ SKOK",
+        replayReady: "W MENU: OBEJRZYJ ALBO ZACHOWAJ SKOK",
         start: "L: START",
         takeoff: "L+P NA PROGU: WYBICIE",
         lean: "PRZECIĄGAJ W POLU L: POCHYLENIE",

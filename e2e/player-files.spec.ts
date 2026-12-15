@@ -5,8 +5,7 @@ import { expect, test } from "./support/fixtures";
 // No file of the original game is available to the tests, so only the refusals are covered.
 
 const NOT_A_GAME_FILE = "Wśród wybranych plików nie ma Dsj.exe.";
-const UNREADABLE_GAME_FILE =
-  "Nie udało się odczytać plików: to nie są pliki gry Deluxe Ski Jump 2 w wersji 2.10P albo są uszkodzone.";
+const UNREADABLE_GAME_FILE = "Nie udało się odczytać plików: to nie są pliki DSJ2 w wersji 2.10P albo są uszkodzone.";
 
 /** What the game keeps of the player's files in IndexedDB: the names of the stored parts. */
 function storedGameFiles(page: Page): Promise<string[]> {
@@ -65,9 +64,9 @@ for (const { name, file, message } of CASES) {
     // Nothing comes back when the page is loaded again, and the built-in hill is still there to jump on.
     await openMenu(page);
     expect(await storedGameFiles(page)).toEqual([]);
-    await expect(page.getByText(/Skocznie z oryginału: \d/)).toHaveCount(0);
+    await expect(page.getByText(/Skocznie z DSJ2: \d/)).toHaveCount(0);
     await openHillList(page, traits);
     await expect(builtInHill(page)).toBeVisible();
-    await expect(page.getByRole("region", { name: "Skocznie z oryginału" })).toHaveCount(0);
+    await expect(page.getByRole("region", { name: "Skocznie z DSJ2" })).toHaveCount(0);
   });
 }
