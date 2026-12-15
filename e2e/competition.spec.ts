@@ -259,6 +259,22 @@ test("leaving a competition jump asks first", async ({ page, traits }) => {
   await expect(page.getByRole("heading", { name: TEXT.menuHeading })).toBeVisible();
 });
 
+test("the question about leaving is gone when the menu is closed and opened again", async ({ page, traits }) => {
+  await openMenu(page);
+  await openCompetitionSetup(page, traits);
+  await press(button(page, TEXT.contestStart), traits);
+  await press(button(page, /^Dalej: skacze Gracz 1/), traits);
+  await press(button(page, TEXT.pause), traits);
+  await press(button(page, TEXT.toMainMenu), traits);
+  await expect(backButton(page)).toBeVisible();
+  await press(button(page, TEXT.resume), traits);
+  await expect(button(page, TEXT.resume)).toBeHidden();
+  await press(button(page, TEXT.pause), traits);
+  await expect(button(page, TEXT.resume)).toBeVisible();
+  await expect(backButton(page)).toHaveCount(0);
+  await expect(button(page, TEXT.toMainMenu)).toBeVisible();
+});
+
 test("the hills of the setup and the double cup are remembered after the page is loaded again", async ({
   page,
   traits,

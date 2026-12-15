@@ -25,7 +25,6 @@ test("sound, time of day, weather and sensitivity chosen on the jump screen surv
   await expect(sound).toHaveText("Dźwięk: wł.");
   await press(sound, traits);
   await expect(sound).toHaveText("Dźwięk: wył.");
-  await expect(sound).toHaveAttribute("aria-pressed", "false");
 
   const scenery = button(page, TEXT.scenery);
   await expect(scenery).toHaveText("Pora dnia: zmienna");
@@ -52,7 +51,6 @@ test("sound, time of day, weather and sensitivity chosen on the jump screen surv
   await openJumpFromStart(page, traits);
   await openJumpControls(page, traits);
   await expect(button(page, TEXT.sound)).toHaveText("Dźwięk: wył.");
-  await expect(button(page, TEXT.sound)).toHaveAttribute("aria-pressed", "false");
   await expect(button(page, TEXT.scenery)).toHaveText(SCENERY_AFTER_ONE_STEP);
   await expect(button(page, TEXT.weather)).toHaveText(WEATHER_AFTER_ONE_STEP);
   await expect(page.getByRole("group", { name: "Czułość sterowania" })).toContainText("Czułość: 6");

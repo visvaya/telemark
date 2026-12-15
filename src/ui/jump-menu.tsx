@@ -1,4 +1,4 @@
-import type { ReactNode, RefObject } from "react";
+import { Fragment, type ReactNode, type RefObject } from "react";
 import type { HillChoice } from "../game/hill-choice";
 import { versionLabel } from "../game/version";
 import type { OfflineState } from "../pwa/offline-state";
@@ -242,11 +242,14 @@ export function JumpMenu({ headingRef, resumeRef, ...p }: Props) {
       {p.replay === null && !p.contest && (
         <RecordGhostToggle recordGhost={p.settings.recordGhost} onSettings={p.onSettings} />
       )}
-      {p.abandon ?? (
-        <button type="button" className="pixel-button" onClick={p.onExit}>
-          {JUMP_TEXT.exit}
-        </button>
-      )}
+      {/* Closing the menu takes the question about leaving back: the next opening starts without it. */}
+      <Fragment key={String(p.menuOpen)}>
+        {p.abandon ?? (
+          <button type="button" className="pixel-button" onClick={p.onExit}>
+            {JUMP_TEXT.exit}
+          </button>
+        )}
+      </Fragment>
       {p.keepNote !== "" && (
         <p className="note" role="status">
           {p.keepNote}

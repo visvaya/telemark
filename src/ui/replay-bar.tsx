@@ -6,6 +6,8 @@ import { formatDecimal } from "./number-text";
 const T = UI_TEXT.jumpScreen.replay;
 /** Simulation frames per second, for the time a moment of a replay is told in. */
 const FRAMES_PER_S = 70;
+/** How far an arrow key moves the slider: a second, where one frame would show nothing while the replay plays. */
+const KEY_STEP_FRAMES = FRAMES_PER_S;
 const secondsOf = (frame: number): string => formatDecimal(frame / FRAMES_PER_S, 1);
 
 interface Props {
@@ -13,6 +15,15 @@ interface Props {
   position: () => ReplayPosition | null;
   /** Goes to a moment of the replay. */
   onSeek: (frame: number) => void;
+  /** Out of reach of the keyboard and the pointer: the menu is open over the replay. */
+  inert: boolean;
+}
+
+/** @internal Exported for tests. The moment an arrow key moves the slider to, or null for any other key. */
+export function frameAfterKey(key: string, frame: number, length: number): number | null {
+  if (key === "ArrowRight" || key === "ArrowUp") return Math.min(length, frame + KEY_STEP_FRAMES);
+  if (key === "ArrowLeft" || key === "ArrowDown") return Math.max(1, frame - KEY_STEP_FRAMES);
+  return null;
 }
 
 /** Puts a moment of the replay on the slider and on the time beside it. */
@@ -34,7 +45,7 @@ function show(
  * A slider under the picture of a replay. It follows the replay as it plays, straight on the page rather than
  * through a render per frame, and stands still under the finger; moving it goes to that moment.
  */
-export function ReplayBar({ position, onSeek }: Props) {
+export function ReplayBar({ position, onSeek, inert }: Props) {
   const inputRef = useRef<HTMLInputElement>(null);
   const timeRef = useRef<HTMLSpanElement>(null);
   const held = useRef(false);
@@ -56,8 +67,12 @@ export function ReplayBar({ position, onSeek }: Props) {
   const release = () => {
     held.current = false;
   };
+  const seek = (frame: number, length: number) => {
+    onSeek(frame);
+    show(inputRef, timeRef, { frame, length });
+  };
   return (
-    <div className="replay-bar">
+    <div className="replay-bar" inert={inert}>
       <input
         ref={inputRef}
         type="range"
@@ -71,11 +86,15 @@ export function ReplayBar({ position, onSeek }: Props) {
         onPointerUp={release}
         onPointerCancel={release}
         onBlur={release}
-        onChange={(e) => {
-          const frame = Number(e.currentTarget.value);
-          onSeek(frame);
-          show(inputRef, timeRef, { frame, length: Number(e.currentTarget.max) });
+        onKeyDown={(e) => {
+          const slider = e.currentTarget;
+          const length = Number(slider.max);
+          const frame = frameAfterKey(e.key, Number(slider.value), length);
+          if (frame === null) return;
+          e.preventDefault();
+          seek(frame, length);
         }}
+        onChange={(e) => seek(Number(e.currentTarget.value), Number(e.currentTarget.max))}
       />
       <span className="replay-bar-time" aria-hidden="true" ref={timeRef} />
     </div>

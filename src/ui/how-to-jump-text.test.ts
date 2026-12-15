@@ -37,4 +37,29 @@ describe("how to jump", () => {
     expect(text("tilt")).not.toMatch(/pol[ae] [LP]\b|Esc|F11|mysz/);
     expect(text("tilt")).toContain("kciuk");
   });
+
+  it("names the key that pauses a replay, in the instructions and in the name of the picture", () => {
+    expect(text("mouse")).toContain("Spacja");
+    expect(UI_TEXT.jumpScreen.canvas("Hill", "mouse")).toContain("Spacja");
+  });
+});
+
+const label = (steering: Steering, contest = false): string => UI_TEXT.jumpScreen.canvas("Hill", steering, contest);
+
+describe("the name of the picture of the jump", () => {
+  it("describes the mouse and the keys, R included, only where there is a keyboard", () => {
+    expect(label("mouse")).toContain("lewy przycisk lub R: jeszcze raz");
+    expect(label("touch")).not.toMatch(/mysz|Esc|Z i X/);
+    expect(label("tilt")).not.toMatch(/mysz|Esc|Z i X|pole [LP]/);
+  });
+
+  it("describes the zones on a touch screen and the thumbs when the phone is tilted", () => {
+    expect(label("touch")).toContain("pola L i P");
+    expect(label("tilt")).toContain("kciuk");
+    expect(label("tilt")).toContain("przechylanie telefonu");
+  });
+
+  it("says what the press after the jump does in a competition", () => {
+    for (const steering of ALL) expect(label(steering, true)).toContain(": dalej,");
+  });
 });

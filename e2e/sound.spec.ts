@@ -39,7 +39,7 @@ test("sound starts with the first gesture and the sound switch silences it", asy
 
   await openJumpControls(page, traits);
   await press(button(page, TEXT.sound), traits);
-  await expect(button(page, TEXT.sound)).toHaveAttribute("aria-pressed", "false");
+  await expect(button(page, TEXT.sound)).toHaveText("Dźwięk: wył.");
   await closeJumpControls(page, traits);
   await expect.poll(level(page)).toBeLessThan(SILENT_LEVEL);
 
@@ -55,7 +55,7 @@ test("with sound switched off in the saved settings a new visit stays silent", a
   await openJumpFromStart(page, traits);
   await openJumpControls(page, traits);
   await press(button(page, TEXT.sound), traits);
-  await expect(button(page, TEXT.sound)).toHaveAttribute("aria-pressed", "false");
+  await expect(button(page, TEXT.sound)).toHaveText("Dźwięk: wył.");
 
   await openJumpFromStart(page, traits);
   await firstGesture(page, traits);

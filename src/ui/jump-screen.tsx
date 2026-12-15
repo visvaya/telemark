@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from "react";
+import { useEffect, useMemo, useRef, useState, type Dispatch, type RefObject, type SetStateAction } from "react";
 import type { ContestJumpHud } from "../game/competition-board";
 import type { HillChoice } from "../game/hill-choice";
 import { pickScenery } from "../game/scenery";
@@ -278,6 +278,28 @@ function useAskAboutTilt(
   return { tiltQuestion: question, onTiltAnswer: steering.answerTiltQuestion, tiltYesRef: yesRef };
 }
 
+/** The open menu covers the screen: it is a dialog with a name, and what is behind it is inert. */
+const dialogProps = (menuOpen: boolean) =>
+  menuOpen ? { role: "dialog", "aria-modal": true, "aria-label": JUMP_TEXT.menuName } : {};
+
+/**
+ * The picture takes the focus when the screen appears (`entry`), and when the menu closes over a replay where there
+ * is a keyboard (`afterMenu`): Space there pauses the replay, while on the pause button it would open the menu again.
+ */
+function usePictureFocus(
+  picture: RefObject<HTMLCanvasElement | null>,
+  entry: boolean,
+  menuOpen: boolean,
+  afterMenu: boolean,
+) {
+  useEntryFocus(picture, entry);
+  const wasOpen = useRef(false);
+  useEffect(() => {
+    if (wasOpen.current && !menuOpen && afterMenu) picture.current?.focus();
+    wasOpen.current = menuOpen;
+  }, [picture, menuOpen, afterMenu]);
+}
+
 /** The classes of the screen: how it is played, and what is over the picture or under it. */
 function gameClass(c: { touch: boolean; controls: string; menuOpen: boolean; replaying: boolean; bar: boolean }) {
   const classes = [
@@ -332,7 +354,7 @@ export function JumpScreen(props: Props) {
     pausedRef,
     pauseButtonRef,
     openMenu: menu.openMenu,
-    toggleMenu: menu.toggleMenu,
+    escapeMenu: menu.escapeMenu,
     // The S key; called only after this render, once the handler below exists.
     keepLast: () => keepLast.onKeepLast(),
     announce: setAnnouncement,
@@ -340,12 +362,17 @@ export function JumpScreen(props: Props) {
     onReplayChange: setReplay,
     initialReplay: cpu ?? props.openingReplay,
   });
-  useEntryFocus(canvasRef, props.focusOnEntry);
+  usePictureFocus(canvasRef, props.focusOnEntry, menu.menuOpen, replay !== null && !touch);
   useNowPlaying(UI_TEXT.hillLabel(hill.name, hill.kPointM));
   const keepLast = useKeepLastJump(loop, props.onKeepJump);
   // A computer jumper's competition jump is shown as a jump, without the slider of a replay.
   const bar = replay !== null && settings.replays.slider && cpu === null;
   const tiltAsk = useAskAboutTilt(steering, replay === null, menu);
+  const pictureLabel = JUMP_TEXT.canvas(
+    UI_TEXT.hillLabel(hill.name, hill.kPointM),
+    controls,
+    props.contest !== undefined,
+  );
   return (
     <div className={gameClass({ touch, controls, menuOpen: menu.menuOpen, replaying: replay !== null, bar })}>
       <button
@@ -359,19 +386,14 @@ export function JumpScreen(props: Props) {
       >
         <PauseSign touch={touch} />
       </button>
-      <div className="game-stage" ref={stageRef}>
-        <canvas
-          ref={canvasRef}
-          tabIndex={-1}
-          role="img"
-          aria-label={JUMP_TEXT.canvas(UI_TEXT.hillLabel(hill.name, hill.kPointM), props.contest !== undefined)}
-        />
+      <div className="game-stage" ref={stageRef} inert={menu.menuOpen}>
+        <canvas ref={canvasRef} tabIndex={-1} role="img" aria-label={pictureLabel} />
         {!menu.menuOpen && <KeepNote text={keepLast.keepNote} />}
         {cpu && contestNext && !menu.menuOpen && <SkipButton onSkip={contestNext} touch={touch} />}
         {props.diagnostics && <pre className="jump-diagnostics" aria-hidden="true" ref={diagnosticsRef} />}
       </div>
-      {bar && <ReplayBar position={loop.replayPosition} onSeek={loop.seekReplay} />}
-      <div className="game-toolbar">
+      {bar && <ReplayBar position={loop.replayPosition} onSeek={loop.seekReplay} inert={menu.menuOpen} />}
+      <div className="game-toolbar" {...dialogProps(menu.menuOpen)}>
         <JumpMenu
           panel={menu.panel}
           onPanel={menu.setPanel}
