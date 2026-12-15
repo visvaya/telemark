@@ -22,6 +22,21 @@ const level = (page: Page) => async (): Promise<number> => (await audioState(pag
 // Playwright's Firefox.
 const noFirefoxSound = (browserName: string): boolean => browserName === "firefox" && process.platform === "linux";
 
+test("the tests' browsers send no sound to the speakers", async ({ page }) => {
+  await page.goto("/");
+  const loudest = await page.evaluate(async () => {
+    if (typeof OfflineAudioContext === "undefined") return null;
+    const context = new OfflineAudioContext(1, 4410, 44_100);
+    const tone = context.createOscillator();
+    tone.connect(context.destination);
+    tone.start();
+    const rendered = await context.startRendering();
+    return Math.max(...rendered.getChannelData(0).map(Math.abs));
+  });
+  test.skip(loudest === null, "this build of the browser has no Web Audio, so it makes no sound");
+  expect(loudest).toBe(0);
+});
+
 test("sound starts with the first gesture and the sound switch silences it", async ({ page, traits, browserName }) => {
   test.skip(noFirefoxSound(browserName), "the Linux runner gives Firefox no running audio context");
   await installAudioProbe(page);

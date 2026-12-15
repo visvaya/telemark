@@ -1,4 +1,5 @@
 import { test as base, expect, type Page } from "@playwright/test";
+import { silenceOutput } from "./audio-probe";
 
 /** What a test needs to know about the device profile it runs on. */
 export interface DeviceTraits {
@@ -136,6 +137,7 @@ export const test = base.extend<Fixtures & Options>({
   context: async ({ context, motionSensor }, provide) => {
     await context.addInitScript(fakeMotionSensor, motionSensor);
     await context.addInitScript(watchFocusLoss, FOCUS_SETTLE_MS);
+    await context.addInitScript(silenceOutput);
     if (REFUSE_MOUSE_CAPTURE) {
       await context.addInitScript(() => {
         Element.prototype.requestPointerLock = () =>
