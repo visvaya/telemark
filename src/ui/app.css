@@ -7,6 +7,7 @@
   --accent: #f8d038;
   /* The pixel font of the menus and of the body text; the screens' headings and choices use a finer one (below). */
   --font-body: "Silkscreen", "Telemark Polish", ui-monospace, monospace;
+  --font-screen: "Telemark Screen", "Silkscreen", "Telemark Polish", ui-monospace, monospace;
   /* Text and frame of what went wrong: the red that reads on black and on the panel (4.5:1). */
   --danger: var(--tone-red);
   --overlay-bg: rgb(0 0 0 / 55%);
@@ -18,7 +19,6 @@
   /* A choice that stands back: the yellow of every choice, dimmed. */
   --tone-yellow-quiet: #a8a85a;
   --tone-white: #e8e8f0;
-  --tone-violet: #c8a8ff;
   /* A player's name in the competition's table, as the original colours its human jumpers. */
   --tone-cyan: #40e8ec;
   /* A disqualification in the competition's table and the text of an error (--danger); light enough to read on black and on the panel. */
@@ -641,7 +641,7 @@ h2 {
   height: auto;
   image-rendering: pixelated;
   image-rendering: crisp-edges;
-  border: 3px solid var(--tone-white);
+  border: 3px solid var(--swatch-outline);
   /*
    * Beside the colours its top is level with the first row of them: below the line of the first part's name (the
    * screens' item size at a line height of 1.5) and the gap under it.
@@ -1117,9 +1117,13 @@ h2 {
   text-align: left;
 }
 
+/* The steps' titles in the screens' font and white, also where the jump screen's menu shows them. */
 .how-to-step dt {
-  color: var(--accent);
-  font-size: clamp(16px, 4.4vw, 20px);
+  font-family: var(--font-screen);
+  font-size: var(--screen-item-px);
+  line-height: 1.5;
+  color: var(--tone-white);
+  font-palette: --tone-white;
 }
 
 .how-to-step dd {
@@ -1189,7 +1193,7 @@ h2 {
 .quit-note,
 .framed-note {
   padding: 10px 12px;
-  border: 3px solid var(--accent);
+  border: 3px solid var(--tone-white);
   color: var(--text);
 }
 
@@ -1430,7 +1434,7 @@ h2 {
     .settings-select,
     .stepper-value
   ) {
-  font-family: "Telemark Screen", "Silkscreen", "Telemark Polish", ui-monospace, monospace;
+  font-family: var(--font-screen);
   font-size: var(--screen-item-px);
   font-weight: 400;
   line-height: 1.5;
@@ -1563,7 +1567,7 @@ h2 {
 }
 
 .screen .hill-item-record {
-  font-family: "Telemark Screen", "Silkscreen", "Telemark Polish", ui-monospace, monospace;
+  font-family: var(--font-screen);
   font-size: 16px;
 }
 
@@ -1838,7 +1842,7 @@ h2 {
 .contest-table caption {
   margin-bottom: 12px;
   text-align: left;
-  font-family: "Telemark Screen", "Silkscreen", "Telemark Polish", ui-monospace, monospace;
+  font-family: var(--font-screen);
   font-size: var(--screen-item-px);
   line-height: 1.5;
   color: var(--tone-white);
@@ -1956,7 +1960,7 @@ h2 {
   display: block;
   margin-top: 2px;
   font-size: 0.8em;
-  color: var(--tone-violet);
+  color: var(--muted);
 }
 
 .contest-mark-short {
