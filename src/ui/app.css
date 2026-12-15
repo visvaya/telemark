@@ -1660,11 +1660,12 @@ h2 {
 
 /*
  * On a touch screen a tap opens the system's own list, and Safari on iPhone then keeps the field's yellow frame
- * for seconds after the list is closed. There the field keeps its plain frame: the open list shows what is chosen.
+ * for seconds after the list is closed. There the focus lightens the frame instead, as a pointer over it does
+ * elsewhere: quiet after a tap, still seen by a player who moves through the screen with a keyboard.
  */
 @media (hover: none) and (pointer: coarse) {
   .pixel-select:focus-visible {
-    border-color: var(--control-frame);
+    border-color: var(--muted);
   }
 }
 

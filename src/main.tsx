@@ -19,9 +19,10 @@ const browserSupported = !document.documentElement.hasAttribute("data-unsupporte
 // Only the game installed on an iPhone or iPad says it runs on its own (`navigator.standalone`); only there does a
 // page it opened leave it laid out for an old width.
 const viewportTag = document.querySelector('meta[name="viewport"]');
-if (Reflect.get(navigator, "standalone") === true && viewportTag !== null) {
+const pageViewport = viewportTag?.getAttribute("content") ?? "";
+if (Reflect.get(navigator, "standalone") === true && viewportTag !== null && pageViewport !== "") {
   document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState === "visible") nudgeViewport(viewportTag, requestAnimationFrame);
+    if (document.visibilityState === "visible") nudgeViewport(viewportTag, pageViewport, requestAnimationFrame);
   });
 }
 // The first screen is drawn once its fonts can be, so nothing is laid out in the fallback font and moved later.

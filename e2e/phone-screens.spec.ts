@@ -149,7 +149,10 @@ test("the frame around the jumper of the outfit editor is grey like the outlines
   expect(colours.preview).toBe(colours.swatch);
 });
 
-test("a list with the focus is framed in yellow only where a pointer can hover", async ({ page, traits }) => {
+test("a list with the focus is framed in yellow where a pointer can hover, lighter grey on a touch screen", async ({
+  page,
+  traits,
+}) => {
   await openJumpFromStart(page, traits);
   await openJumpControls(page, traits);
   const scenery = page.getByRole("combobox", { name: TEXT.scenery });
@@ -162,9 +165,9 @@ test("a list with the focus is framed in yellow only where a pointer can hover",
       probe.style.color = `var(${token})`;
       return getComputedStyle(probe).color;
     };
-    const tokens = { accent: colourOf("--accent"), plain: colourOf("--control-frame") };
+    const tokens = { accent: colourOf("--accent"), lighter: colourOf("--muted") };
     probe.remove();
     return { ...tokens, field: getComputedStyle(field).borderTopColor };
   });
-  expect(frames.field).toBe(traits.touch ? frames.plain : frames.accent);
+  expect(frames.field).toBe(traits.touch ? frames.lighter : frames.accent);
 });
