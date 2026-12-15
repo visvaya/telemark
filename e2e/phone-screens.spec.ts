@@ -148,3 +148,23 @@ test("the frame around the jumper of the outfit editor is grey like the outlines
   });
   expect(colours.preview).toBe(colours.swatch);
 });
+
+test("a list with the focus is framed in yellow only where a pointer can hover", async ({ page, traits }) => {
+  await openJumpFromStart(page, traits);
+  await openJumpControls(page, traits);
+  const scenery = page.getByRole("combobox", { name: TEXT.scenery });
+  await scenery.focus();
+  await page.keyboard.press("Shift");
+  await expect(scenery).toBeFocused();
+  const frames = await scenery.evaluate((field) => {
+    const probe = document.body.appendChild(document.createElement("div"));
+    const colourOf = (token: string) => {
+      probe.style.color = `var(${token})`;
+      return getComputedStyle(probe).color;
+    };
+    const tokens = { accent: colourOf("--accent"), plain: colourOf("--control-frame") };
+    probe.remove();
+    return { ...tokens, field: getComputedStyle(field).borderTopColor };
+  });
+  expect(frames.field).toBe(traits.touch ? frames.plain : frames.accent);
+});
