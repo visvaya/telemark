@@ -23,9 +23,9 @@ const TELEMARK = "Telemark to lądowanie z jedną nogą wysuniętą przed drugą
  */
 const mouseSteps = (letters: boolean): readonly string[] => [
   `Gdy wiatr ci odpowiada, kliknięcie lewym przyciskiem myszy${letters ? " (albo klawisz Z)" : ""} zaczyna skok. Na start jest 16 sekund.`,
-  `Tuż przed progiem wystarczy nacisnąć oba przyciski myszy naraz${letters ? " (albo Z i X)" : ""} i puścić je po wybiciu. Jeden przycisk wybija słabiej.`,
+  `Tuż przed progiem naciskasz oba przyciski myszy naraz${letters ? " (albo Z i X)" : ""} i puszczasz je po wybiciu. Jeden przycisk wybija słabiej.`,
   "Ruch myszy do siebie i od siebie pochyla skoczka; to samo robią strzałki w górę i w dół.",
-  `${TELEMARK} Tuż nad ziemią wystarczy nacisnąć lewy albo prawy przycisk, najlepiej około 0,4 sekundy przed lądowaniem. Drugi przycisk naciśnięty zaraz po pierwszym daje wąski telemark; im dłuższa przerwa, tym szerszy.`,
+  `${TELEMARK} Tuż nad ziemią naciskasz lewy albo prawy przycisk, najlepiej około 0,4 sekundy przed lądowaniem. Drugi przycisk naciśnięty zaraz po pierwszym daje wąski telemark; im dłuższa przerwa, tym szerszy.`,
   "Oba przyciski naciśnięte naraz dają lądowanie na dwie nogi. Tak ląduje się pewniej przy bardzo długim skoku, ale noty za styl są niższe.",
   `Gdy pojawią się noty, kliknięcie lewym przyciskiem${letters ? " albo klawisz R" : ""} prowadzi do następnego skoku. Gdy skoczek zatrzyma się na wybiegu, ${letters ? "klawisz P pokazuje powtórkę skoku, a S go zachowuje" : "skok obejrzysz i zachowasz w menu"}. W powtórce Spacja albo kliknięcie obrazu ją wstrzymuje i wznawia.`,
   "Esc otwiera menu z ustawieniami i tą instrukcją; gra wtedy stoi. Pełny ekran włączysz w menu albo klawiszem F11 w przeglądarce.",
@@ -86,8 +86,8 @@ export const UI_TEXT = {
       `Pliki (${withDat ? "Dsj.exe, Dsj.dat" : "Dsj.exe"}) zapamiętane w tej przeglądarce.`,
     filesNotRemembered:
       "Ta przeglądarka nie pozwala ich zapamiętać: po zamknięciu strony trzeba będzie wybrać je ponownie.",
-    filesForgotten: "Zapomniano pliki gry.",
-    forgetFiles: "Zapomnij pliki",
+    filesForgotten: "Usunięto zapamiętane pliki gry.",
+    forgetFiles: "Usuń zapamiętane pliki",
     notPersistent: "Przeglądarka nie pozwala zapisywać danych: rekordy znikną po zamknięciu strony.",
     replaysNotStored: "Nie udało się zapisać powtórek: nowe mogą zniknąć po zamknięciu strony.",
     /** At the foot of the menu: the link to the source code, which opens in a new tab. */
@@ -421,8 +421,11 @@ export const UI_TEXT = {
         "Obie zasady usuwają zachowane i wczytane powtórki oraz ostatnie skoki; wiek liczy się od dnia skoku. Rekordów skoczni nie usuwają.",
       sliderOn: "Suwak powtórki: wł.",
       sliderOff: "Suwak powtórki: wył.",
+      sliderNote: "Suwak pod obrazem powtórki pozwala przewinąć ją do dowolnego momentu.",
       ghostOn: "Duch rekordu: wł.",
       ghostOff: "Duch rekordu: wył.",
+      ghostNote:
+        "W treningu obok twojego skoczka skacze półprzezroczysty duch, który powtarza rekord skoczni zapisany na tym urządzeniu.",
     },
     sensitivity: "Czułość: ",
     scenery: "Pora dnia",
@@ -597,18 +600,18 @@ export const UI_TEXT = {
       mouse: mouseSteps(true),
       touch: [
         "Gdy wiatr ci odpowiada, dotknięcie pola L zaczyna skok. Na start jest 16 sekund.",
-        "Tuż przed progiem wystarczy dotknąć pól L i P naraz i oderwać palce po wybiciu. Jedno pole wybija słabiej.",
+        "Tuż przed progiem dotykasz pól L i P naraz i odrywasz palce po wybiciu. Jedno pole wybija słabiej.",
         "Przesuwanie palca w górę i w dół po polu L pochyla skoczka. Palec może tam leżeć przez cały lot; możesz go też oderwać i przyłożyć ponownie.",
-        `${TELEMARK} Tuż nad ziemią wystarczy dotknąć pola P, najlepiej około 0,4 sekundy przed lądowaniem. Drugie dotknięcie P zaraz po pierwszym daje wąski telemark; im dłuższa przerwa, tym szerszy.`,
+        `${TELEMARK} Tuż nad ziemią dotykasz pola P, najlepiej około 0,4 sekundy przed lądowaniem. Drugie dotknięcie P zaraz po pierwszym daje wąski telemark; im dłuższa przerwa, tym szerszy.`,
         "Pola L i P dotknięte naraz dają lądowanie na dwie nogi. Tak ląduje się pewniej przy bardzo długim skoku, ale noty za styl są niższe.",
         "Gdy pojawią się noty, dotknięcie pola L prowadzi do następnego skoku.",
         "Przycisk pauzy w rogu ekranu otwiera menu z ustawieniami i tą instrukcją; gra wtedy stoi.",
       ],
       tilt: [
         "Gdy wiatr ci odpowiada, dotknięcie ekranu zaczyna skok. Na start jest 16 sekund.",
-        "Tuż przed progiem wystarczy dotknąć ekranu dwoma kciukami naraz i oderwać je po wybiciu. Jeden kciuk wybija słabiej.",
+        "Tuż przed progiem dotykasz ekranu dwoma kciukami naraz i odrywasz je po wybiciu. Jeden kciuk wybija słabiej.",
         "Obracanie telefonu do siebie i od siebie pochyla skoczka o tyle, o ile go obrócisz. Gdy trzymasz telefon nieruchomo, skoczek zostaje tak pochylony.",
-        `${TELEMARK} Tuż nad ziemią wystarczy dotknąć ekranu jednym kciukiem, najlepiej około 0,4 sekundy przed lądowaniem. Drugi kciuk przyłożony zaraz po pierwszym daje wąski telemark; im dłuższa przerwa, tym szerszy.`,
+        `${TELEMARK} Tuż nad ziemią dotykasz ekranu jednym kciukiem, najlepiej około 0,4 sekundy przed lądowaniem. Drugi kciuk przyłożony zaraz po pierwszym daje wąski telemark; im dłuższa przerwa, tym szerszy.`,
         "Dwa kciuki przyłożone naraz dają lądowanie na dwie nogi. Tak ląduje się pewniej przy bardzo długim skoku, ale noty za styl są niższe.",
         "Gdy pojawią się noty, dotknięcie ekranu prowadzi do następnego skoku.",
         "Przycisk pauzy w rogu ekranu otwiera menu z ustawieniami i tą instrukcją; gra wtedy stoi.",

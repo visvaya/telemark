@@ -50,6 +50,12 @@ the texts").
   - how little it takes: "Wystarczy przytrzymać ikonę gry i wybrać odinstalowanie.";
   - an option: "Możesz też zamknąć wszystkie okna gry i uruchomić ją ponownie."
   Mix them; a screen where every sentence opens with "Wystarczy" reads like a template.
+- **Steps of a jump** ("Jak skakać") describe what the player does, in the second person of the present tense: "Tuż
+  przed progiem naciskasz oba przyciski myszy naraz (albo Z i X) i puszczasz je po wybiciu." The player reads them
+  all, in order, as a description of a jump. **Steps for a platform** ("Gra jako aplikacja": one browser or device
+  per step) open with "Wystarczy…", because the player reads only the one step for their device.
+- A note under a switch whose name is a term ("Duch rekordu", "Suwak powtórki") says in one sentence what the switch
+  does; the switch names the note as its description (`aria-describedby`).
 - A button named inside a sentence is quoted with its exact label: "najpierw „Spróbuj ponownie”".
 - **Legends in the picture of the jump** ("KLIKNIJ: PAUZA", "L+P NA PROGU: WYBICIE") are labels of the controls in the
   style of the original game: capitals, control then effect, no full stop.
@@ -93,6 +99,9 @@ the texts").
 | zawody | what the player sets up in "Zawody": one competition or a world cup |
 | konkurs, seria | one competition of two rounds; "1. seria", "2. seria" |
 | Puchar Świata, Podwójny Puchar | the cup of several competitions; "Pucharu", "Pucharze" with a capital |
+| plastron | the bib over the jumper's suit; the leader of a World Cup jumps in a yellow one ("w żółtym plastronie") |
+| duch rekordu | the see-through jumper that repeats the hill record on this device beside a training jump |
+| suwak powtórki | the slider under the picture of a replay that moves it to any moment |
 | zawodnik, skoczek, gracz, rywale komputerowi | anyone on a list, the figure on the hill, a human player, the computer jumpers |
 | pliki gry | the player's own Dsj.exe and Dsj.dat; "oryginał" or "DSJ2" is Deluxe Ski Jump 2 |
 | menu główne | the start screen; its items are named as shown: "Trening", "Zawody", "Powtórki", "Strój", "Ustawienia", "Jak skakać", "Gra jako aplikacja", "O grze", "Wczytaj pliki gry" |

@@ -169,6 +169,8 @@ test("the replay screen keeps the last jumps and switches the clean-up on; the s
   await expect(recent).toHaveText("Zapisuj ostatnie skoki: 5");
   // Their names say the value, so they do not claim to be pressed as well.
   await expect(button(page, /^Suwak powtórki: /)).not.toHaveAttribute("aria-pressed");
+  // Each of the two terms is explained in a note under its button, which the button names as its description.
+  await expect(button(page, /^Suwak powtórki: /)).toHaveAccessibleDescription(/^Suwak pod obrazem powtórki/);
   await press(recent, traits);
   await expect(recent).toHaveText("Zapisuj ostatnie skoki: 10");
   const age = page.getByRole("checkbox", { name: "Usuwaj powtórki starsze niż (dni)" });
@@ -181,6 +183,7 @@ test("the replay screen keeps the last jumps and switches the clean-up on; the s
   await press(button(page, "Duch rekordu: wł."), traits);
   await expect(button(page, "Duch rekordu: wył.")).toBeVisible();
   await expect(button(page, "Duch rekordu: wył.")).not.toHaveAttribute("aria-pressed");
+  await expect(button(page, "Duch rekordu: wył.")).toHaveAccessibleDescription(/półprzezroczysty duch/);
   await openReplays(page, traits);
   await expect(recent).toHaveText("Zapisuj ostatnie skoki: 10");
   await expect(age).toBeChecked();

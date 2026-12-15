@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { REPLAY_SETTING_RANGES, type ReplaySettings, type Settings } from "../storage/save-data";
 import { UI_TEXT } from "../text/ui-text";
 import { typedPositive } from "./typed-number";
@@ -72,25 +72,43 @@ function CleanupRule(p: {
   );
 }
 
-/** Shows or hides the slider under the picture of a replay. */
+/** Shows or hides the slider under the picture of a replay, with a note that says what the slider does. */
 export function ReplaySliderToggle({ replays, onSettings }: Props) {
+  const noteId = useId();
   return (
-    <button
-      type="button"
-      className="pixel-button"
-      onClick={() => onSettings({ replays: { ...replays, slider: !replays.slider } })}
-    >
-      {replays.slider ? T.sliderOn : T.sliderOff}
-    </button>
+    <>
+      <button
+        type="button"
+        className="pixel-button"
+        aria-describedby={noteId}
+        onClick={() => onSettings({ replays: { ...replays, slider: !replays.slider } })}
+      >
+        {replays.slider ? T.sliderOn : T.sliderOff}
+      </button>
+      <p className="note" id={noteId}>
+        {T.sliderNote}
+      </p>
+    </>
   );
 }
 
 /** Whether the hill's record runs beside each training jump as a ghost: a setting of the jumps, not of the list. */
 export function RecordGhostToggle({ recordGhost, onSettings }: { recordGhost: boolean } & Pick<Props, "onSettings">) {
+  const noteId = useId();
   return (
-    <button type="button" className="pixel-button" onClick={() => onSettings({ recordGhost: !recordGhost })}>
-      {recordGhost ? T.ghostOn : T.ghostOff}
-    </button>
+    <>
+      <button
+        type="button"
+        className="pixel-button"
+        aria-describedby={noteId}
+        onClick={() => onSettings({ recordGhost: !recordGhost })}
+      >
+        {recordGhost ? T.ghostOn : T.ghostOff}
+      </button>
+      <p className="note" id={noteId}>
+        {T.ghostNote}
+      </p>
+    </>
   );
 }
 
