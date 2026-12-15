@@ -16,6 +16,7 @@ import {
 import { expect, test, type DeviceTraits } from "./support/fixtures";
 import { box, hillBox, ownHill, setUp, startCpuCup, twoOwnHills } from "./support/competition";
 import { centerOf, playJump } from "./support/jump";
+import { layoutProblems } from "./support/layout-audit";
 
 const FINAL = "Klasyfikacja końcowa";
 /** A distance in a round's cell, or a disqualification. */
@@ -555,15 +556,10 @@ test("the widest usual distance and points fit their column, so the board does n
               (n) => n.scrollWidth > n.clientWidth || n.clientHeight > 1.5 * parseFloat(getComputedStyle(n).lineHeight),
             ).length,
         );
-      const spilled = await page.locator(".contest-row .contest-jump > span").evaluateAll(
-        (spans) =>
-          spans.filter((n) => {
-            const cell = n.closest("td");
-            return cell !== null && n.getBoundingClientRect().right > cell.getBoundingClientRect().right + 0.5;
-          }).length,
-      );
+      // The text itself against its box, as the layout audit measures it: a block span keeps its box when text spills.
+      const spilled = await layoutProblems(page);
       all.push(
-        `${width} px: ${cells.join(" ")}${broken > 0 ? `, ${broken} names cut or broken` : ""}${spilled > 0 ? `, ${spilled} texts out of their cell` : ""}`,
+        `${width} px: ${cells.join(" ")}${broken > 0 ? `, ${broken} names cut or broken` : ""}${spilled.map((p) => `, ${p}`).join("")}`,
       );
     }
     return all;

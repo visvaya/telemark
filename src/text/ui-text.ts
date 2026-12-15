@@ -451,7 +451,7 @@ export const UI_TEXT = {
     halfMetresOn: "Odległość co pół metra, jak w DSJ2: wł.",
     halfMetresOff: "Odległość co pół metra, jak w DSJ2: wył.",
     halfMetresNote:
-      "Pasek skoku, także w powtórce, i tabela zawodów pokazują odległość co pół metra, jak oryginał. Rekordy i lista powtórek zostają w centymetrach.",
+      "Po włączeniu pasek skoku, także w powtórce, i tabela zawodów pokazują odległość co pół metra, jak oryginał, a rekordy i lista powtórek zostają w centymetrach.",
     countVisitsOn: "Licz moje odwiedziny: wł.",
     countVisitsOff: "Licz moje odwiedziny: wył.",
     countVisitsNote: "Zmiana działa od następnego wczytania gry. Szczegóły: „O grze”, część „Prywatność”.",
