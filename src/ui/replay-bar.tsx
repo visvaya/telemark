@@ -19,7 +19,7 @@ interface Props {
   inert: boolean;
 }
 
-/** The moment an arrow key moves the slider to, or null for any other key. */
+/** @internal Exported for tests. The moment an arrow key moves the slider to, or null for any other key. */
 export function frameAfterKey(key: string, frame: number, length: number): number | null {
   if (key === "ArrowRight" || key === "ArrowUp") return Math.min(length, frame + KEY_STEP_FRAMES);
   if (key === "ArrowLeft" || key === "ArrowDown") return Math.max(1, frame - KEY_STEP_FRAMES);

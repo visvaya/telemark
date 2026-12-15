@@ -11,7 +11,7 @@ interface MenuState {
   panel: MenuPanel;
 }
 
-/** What Escape does: from a panel it goes back one level, like the panel's "back" button; otherwise it opens or closes the menu. */
+/** @internal Exported for tests. What Escape does: from a panel it goes back one level, like the panel's "back" button; otherwise it opens or closes the menu. */
 export function afterEscape(state: MenuState): MenuState {
   return state.open && state.panel !== "menu" ? { open: true, panel: "menu" } : { open: !state.open, panel: "menu" };
 }
