@@ -2029,7 +2029,10 @@ h2 {
   display: none;
 }
 
-.contest-distance,
+/*
+ * A distance may break before its unit: its column has a fixed width, and a reader's wider text spacing (WCAG 1.4.12)
+ * would push "99,93 m" out of it. At the usual spacing it keeps one line.
+ */
 .contest-points,
 .contest-total {
   white-space: nowrap;

@@ -220,7 +220,8 @@ export const UI_TEXT = {
       "Przy równych punktach wyżej jest zawodnik z większą liczbą zwycięstw, potem drugich miejsc i kolejnych; przy pełnej równości decyduje losowanie.",
     /** Added to the note above on a narrow screen, where the table has no column of wins. */
     cupTieNarrow: "Zwycięstwa widać w tabeli na szerszym ekranie, na przykład po obróceniu telefonu.",
-    distance: (distance: string) => `${distance} m`,
+    /** A plain space: a reader's wider text spacing may break the unit to a line of its own in the board's column. */
+    distance: (distance: string) => `${distance} m`,
     /** The unit of points in the table: in full, and the letter it shrinks to where the table is narrow. */
     pointsUnit: "pkt",
     pointsUnitShort: "p",
