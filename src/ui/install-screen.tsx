@@ -54,6 +54,7 @@ export function InstallScreen({ onBack, focusOnEntry }: Props) {
       <h1 className="screen-title" tabIndex={-1} ref={headingRef}>
         {T.title}
       </h1>
+      <hr className="rule" />
       <p className="note">{T.intro}</p>
       <Steps steps={T.steps} />
       <section className="how-to-section" aria-labelledby="install-storage">

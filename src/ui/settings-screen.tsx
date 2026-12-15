@@ -41,6 +41,7 @@ export function SettingsScreen({ settings, onSettings, onBack, focusOnEntry }: P
       <h1 className="screen-title" tabIndex={-1} ref={headingRef}>
         {UI_TEXT.settings.title}
       </h1>
+      <hr className="rule" />
       <div className="settings-list">
         <SettingsControls
           settings={settings}

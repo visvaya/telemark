@@ -40,6 +40,7 @@ export function HowToScreen({ tilt, letterShortcuts, onBack, focusOnEntry }: Pro
       <h1 className="screen-title" tabIndex={-1} ref={headingRef}>
         {UI_TEXT.howTo.title}
       </h1>
+      <hr className="rule" />
       <p className="note">{UI_TEXT.howTo.steering(UI_TEXT.howTo.steeringName[steering])}</p>
       <HowToJump steering={steering} letterShortcuts={letterShortcuts} />
       <h2 className="hill-section-title">{UI_TEXT.howTo.competitionTitle}</h2>

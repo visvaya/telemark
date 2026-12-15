@@ -93,13 +93,13 @@ function Check({
   return (
     <label className="settings-check">
       <input type="checkbox" checked={checked} onChange={(e) => onChange(e.currentTarget.checked)} {...named} />
-      {/* The note follows the text and, whole, goes to a line of its own when the text leaves it no room. */}
+      {/* A hill's record: the grid of the row sets it under the name. */}
       <span>
         <span id={`${id}-label`}>{label}</span>
         {note !== undefined && (
           <>
             {" "}
-            <span id={`${id}-note`} className="contest-hill-record">
+            <span id={`${id}-note`} className="hill-item-record">
               {note}
             </span>
           </>
@@ -163,7 +163,8 @@ function HillGroup({
             key={h.id}
             label={
               <>
-                <FlagIcon country={h.country} /> {UI_TEXT.hillLabel(h.name, h.kPointM)}
+                <FlagIcon country={h.country} /> <span className="hill-item-name">{h.name}</span>{" "}
+                <span className="hill-item-k">{UI_TEXT.hills.kPoint(h.kPointM)}</span>
               </>
             }
             note={record === undefined ? undefined : UI_TEXT.hills.record(formatDecimal(record.distanceM, 2))}

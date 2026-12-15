@@ -123,6 +123,20 @@ function useFirstScreenMark(): void {
   }, []);
 }
 
+/**
+ * Brings whatever takes the focus wholly onto the screen. Firefox does not scroll an element that is partly visible
+ * when Tab moves the focus to it, so a choice at the bottom edge of the window stayed half hidden.
+ */
+function useRevealFocus(): void {
+  useEffect(() => {
+    const reveal = (event: FocusEvent): void => {
+      if (event.target instanceof Element) event.target.scrollIntoView({ block: "nearest" });
+    };
+    document.addEventListener("focusin", reveal);
+    return () => document.removeEventListener("focusin", reveal);
+  }, []);
+}
+
 /** The player's game files and the hills read from them, kept for the next visit where the browser allows it. */
 function useGameFiles() {
   const [originalHills, setOriginalHills] = useState<HillChoice[]>([]);
@@ -375,6 +389,7 @@ interface AppProps {
 export function App({ diagnostics }: AppProps) {
   const { screen, navigated, show } = useScreens();
   useFirstScreenMark();
+  useRevealFocus();
   const offline = useOfflineState();
   const { originalHills, setOriginalHills, gameFiles, filesStoreName, onGameFiles, onForgetFiles } = useGameFiles();
   const stored = useStoredSave();
