@@ -1,12 +1,8 @@
-import { button, openJumpControls, openJumpFromStart, press, storedSave, TEXT } from "./support/app";
+import { button, jumpCanvas, list, openJumpControls, openJumpFromStart, press, storedSave, TEXT } from "./support/app";
 import { expect, test, type DeviceTraits } from "./support/fixtures";
 
 /** One desktop and one phone project: the save is the same code everywhere, the controls differ by pointer. */
 const PROJECTS = ["desktop-chromium", "android-portrait"];
-/** The scenery button steps through the choices; the first step from the default ("zmienna") is the day. */
-const SCENERY_AFTER_ONE_STEP = "Pora dnia: dzień";
-/** The weather button: the first step from the default ("zmienna") is no snowfall and no fog. */
-const WEATHER_AFTER_ONE_STEP = "Pogoda: bez opadów";
 
 /** The sensitivity after one step up, for the steering the device uses. */
 const levelsAfterOneStep = (traits: DeviceTraits) =>
@@ -26,15 +22,16 @@ test("sound, time of day, weather and sensitivity chosen on the jump screen surv
   await press(sound, traits);
   await expect(sound).toHaveText("Dźwięk: wył.");
 
-  const scenery = button(page, TEXT.scenery);
-  await expect(scenery).toHaveText("Pora dnia: zmienna");
-  await press(scenery, traits);
-  await expect(scenery).toHaveText(SCENERY_AFTER_ONE_STEP);
+  // Both are lists with a visible label, which start on "zmienna" (varied).
+  const scenery = list(page, TEXT.scenery);
+  await expect(scenery).toHaveValue("varied");
+  await expect(scenery.locator("option")).toHaveText(["zmienna", "dzień", "zmierzch", "noc"]);
+  await scenery.selectOption({ label: "dzień" });
 
-  const weather = button(page, TEXT.weather);
-  await expect(weather).toHaveText("Pogoda: zmienna");
-  await press(weather, traits);
-  await expect(weather).toHaveText(WEATHER_AFTER_ONE_STEP);
+  const weather = list(page, TEXT.weather);
+  await expect(weather).toHaveValue("varied");
+  await expect(weather.locator("option")).toHaveText(["zmienna", "bez opadów", "śnieg", "mgła", "śnieg i mgła"]);
+  await weather.selectOption({ label: "bez opadów" });
 
   // The sensitivity is kept per way of steering: the mouse on a desktop, a dragged finger on a phone.
   const sensitivity = page.getByRole("group", { name: "Czułość sterowania" });
@@ -51,7 +48,27 @@ test("sound, time of day, weather and sensitivity chosen on the jump screen surv
   await openJumpFromStart(page, traits);
   await openJumpControls(page, traits);
   await expect(button(page, TEXT.sound)).toHaveText("Dźwięk: wył.");
-  await expect(button(page, TEXT.scenery)).toHaveText(SCENERY_AFTER_ONE_STEP);
-  await expect(button(page, TEXT.weather)).toHaveText(WEATHER_AFTER_ONE_STEP);
+  await expect(list(page, TEXT.scenery)).toHaveValue("day");
+  await expect(list(page, TEXT.weather)).toHaveValue("clear");
   await expect(page.getByRole("group", { name: "Czułość sterowania" })).toContainText("Czułość: 6");
+});
+
+test("the single-letter shortcuts can be switched off, and the picture and the menu then name none", async ({
+  page,
+  traits,
+}) => {
+  test.skip(!traits.desktop, "the letter keys belong to a keyboard");
+  await openJumpFromStart(page, traits);
+  await expect(jumpCanvas(page)).toHaveAccessibleName(/lub R: jeszcze raz.*P: powtórka/);
+  await openJumpControls(page, traits);
+  await expect(button(page, TEXT.keepLast)).toHaveText("Zachowaj ostatni skok (S)");
+  await press(button(page, "Klawisze R, P, S, Z i X w skoku: wł."), traits);
+  await expect(button(page, "Klawisze R, P, S, Z i X w skoku: wył.")).toBeVisible();
+  await expect(button(page, TEXT.keepLast)).toHaveText("Zachowaj ostatni skok");
+  await expect.poll(() => storedSave(page)).toMatchObject({ settings: { letterShortcuts: false } });
+
+  await openJumpFromStart(page, traits);
+  await expect(jumpCanvas(page)).not.toHaveAccessibleName(/lub [RZ]|[PS]: /);
+  await openJumpControls(page, traits);
+  await expect(button(page, "Klawisze R, P, S, Z i X w skoku: wył.")).toBeVisible();
 });

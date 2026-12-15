@@ -18,9 +18,11 @@ export interface HillRecord {
 type LeanControl = "drag" | "tilt";
 /** Time of day of the hills: chosen at random per visit, or a fixed one. */
 export type SceneryChoice = "varied" | "day" | "dusk" | "night";
+/** The choices in the order the lists show them. */
+export const SCENERY_CHOICES: readonly SceneryChoice[] = ["varied", "day", "dusk", "night"];
 /** Weather on the hills: chosen at random per visit, or a fixed one. */
 export type WeatherChoice = "varied" | "clear" | "snow" | "fog" | "snowFog";
-const WEATHER_CHOICES: readonly WeatherChoice[] = ["varied", "clear", "snow", "fog", "snowFog"];
+export const WEATHER_CHOICES: readonly WeatherChoice[] = ["varied", "clear", "snow", "fog", "snowFog"];
 
 export interface Settings {
   /**
@@ -49,6 +51,8 @@ export interface Settings {
   competition: CompetitionSettings;
   /** Whether the published game counts the player's visits (src/pwa/visit-counter.ts; added after version 2 too; on). */
   countVisits: boolean;
+  /** Whether the single-letter keys of the jump screen (R, P, S, Z, X) act (added after version 2 too; on). */
+  letterShortcuts: boolean;
 }
 
 /** The replays the game keeps besides the hill records, and the clean-up the player asked for. */
@@ -88,6 +92,7 @@ export const DEFAULT_SETTINGS: Settings = {
   recordGhost: true,
   competition: DEFAULT_COMPETITION_SETTINGS,
   countVisits: true,
+  letterShortcuts: true,
 };
 
 export interface SaveData {
@@ -162,15 +167,13 @@ function parseSettings(v: unknown): Settings {
   const sound = field(v, "sound");
   const recordGhost = field(v, "recordGhost");
   const countVisits = field(v, "countVisits");
+  const letterShortcuts = field(v, "letterShortcuts");
   // The name the setting had for a day, when it covered the flight only.
   const hillHints = field(v, "hillHints") ?? field(v, "flightHints");
   return {
     leanControl: lean === "tilt" || lean === "drag" ? lean : DEFAULT_SETTINGS.leanControl,
     vibration: typeof vibration === "boolean" ? vibration : DEFAULT_SETTINGS.vibration,
-    scenery:
-      scenery === "varied" || scenery === "day" || scenery === "dusk" || scenery === "night"
-        ? scenery
-        : DEFAULT_SETTINGS.scenery,
+    scenery: SCENERY_CHOICES.find((s) => s === scenery) ?? DEFAULT_SETTINGS.scenery,
     weather: WEATHER_CHOICES.find((w) => w === weather) ?? DEFAULT_SETTINGS.weather,
     outfit: parseOutfit(field(v, "outfit")),
     sound: typeof sound === "boolean" ? sound : DEFAULT_SETTINGS.sound,
@@ -180,6 +183,7 @@ function parseSettings(v: unknown): Settings {
     recordGhost: typeof recordGhost === "boolean" ? recordGhost : DEFAULT_SETTINGS.recordGhost,
     competition: parseCompetitionSettings(field(v, "competition")),
     countVisits: typeof countVisits === "boolean" ? countVisits : DEFAULT_SETTINGS.countVisits,
+    letterShortcuts: typeof letterShortcuts === "boolean" ? letterShortcuts : DEFAULT_SETTINGS.letterShortcuts,
   };
 }
 

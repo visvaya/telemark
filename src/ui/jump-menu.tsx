@@ -72,7 +72,7 @@ const REPLAY_TEXT = JUMP_TEXT.replay;
  * screen (a file of the original or a kept jump) leads back there, or to training on its hill.
  */
 function ReplayButtons(p: ReplayButtonsProps) {
-  const { replay, touch, onReplaySpeed, onReplayFromStart, onReplayEnd, onOtherReplay } = p;
+  const { replay, keys, onReplaySpeed, onReplayFromStart, onReplayEnd, onOtherReplay } = p;
   return (
     <>
       <button type="button" className="pixel-button" onClick={onReplaySpeed}>
@@ -80,14 +80,14 @@ function ReplayButtons(p: ReplayButtonsProps) {
       </button>
       <button type="button" className="pixel-button" onClick={onReplayFromStart}>
         {REPLAY_TEXT.fromStart}
-        {touch ? "" : JUMP_TEXT.againKey}
+        {keys ? JUMP_TEXT.againKey : ""}
       </button>
       <ReplaySliderToggle replays={p.settings.replays} onSettings={p.onSettings} />
       {replay.origin === "own" ? (
         <>
           <button type="button" className="pixel-button" onClick={p.onKeepLast}>
             {REPLAY_TEXT.keepLast}
-            {touch ? "" : JUMP_TEXT.keepKey}
+            {keys ? JUMP_TEXT.keepKey : ""}
           </button>
           <button type="button" className="pixel-button" onClick={onReplayEnd}>
             {REPLAY_TEXT.end}
@@ -107,28 +107,24 @@ function ReplayButtons(p: ReplayButtonsProps) {
   );
 }
 
+/** `keys`: whether the buttons name their single-letter keys (a keyboard is in use and the keys act). */
 type ReplayButtonsProps = Pick<
   Props,
-  | "touch"
-  | "onReplaySpeed"
-  | "onReplayFromStart"
-  | "onReplayEnd"
-  | "onOtherReplay"
-  | "onKeepLast"
-  | "settings"
-  | "onSettings"
-> & { replay: ReplayView };
+  "onReplaySpeed" | "onReplayFromStart" | "onReplayEnd" | "onOtherReplay" | "onKeepLast" | "settings" | "onSettings"
+> & { replay: ReplayView; keys: boolean };
 
 /** While jumping: a new jump, the last one again, the instructions and another hill. */
 function TrainingButtons(
-  p: Pick<Props, "touch" | "onAgain" | "replayAvailable" | "onWatchReplay" | "onKeepLast" | "onPanel" | "contest">,
+  p: Pick<Props, "onAgain" | "replayAvailable" | "onWatchReplay" | "onKeepLast" | "onPanel" | "contest"> & {
+    keys: boolean;
+  },
 ) {
   return (
     <>
       {!p.contest && (
         <button type="button" className="pixel-button" onClick={p.onAgain}>
           {JUMP_TEXT.again}
-          {p.touch ? "" : JUMP_TEXT.againKey}
+          {p.keys ? JUMP_TEXT.againKey : ""}
         </button>
       )}
       {/* Unavailable rather than disabled, so the keyboard and a screen reader still find it. */}
@@ -139,7 +135,7 @@ function TrainingButtons(
         onClick={p.replayAvailable ? p.onWatchReplay : undefined}
       >
         {REPLAY_TEXT.watch}
-        {p.touch ? "" : JUMP_TEXT.watchKey}
+        {p.keys ? JUMP_TEXT.watchKey : ""}
       </button>
       <button
         type="button"
@@ -148,7 +144,7 @@ function TrainingButtons(
         onClick={p.replayAvailable ? p.onKeepLast : undefined}
       >
         {REPLAY_TEXT.keepLast}
-        {p.touch ? "" : JUMP_TEXT.keepKey}
+        {p.keys ? JUMP_TEXT.keepKey : ""}
       </button>
       {!p.replayAvailable && <p className="note">{REPLAY_TEXT.notYet}</p>}
       <button type="button" className="pixel-button" onClick={() => p.onPanel("help")} data-opens-panel="help">
@@ -205,7 +201,7 @@ export function JumpMenu({ headingRef, resumeRef, ...p }: Props) {
           {p.panel === "help" ? UI_TEXT.howTo.title : UI_TEXT.hills.title}
         </h2>
         {p.panel === "help" ? (
-          <HowToJump steering={p.controls} />
+          <HowToJump steering={p.controls} letterShortcuts={p.settings.letterShortcuts} />
         ) : (
           <div className="menu-hills">
             <HillLists hills={p.hills} records={p.records} onPick={p.onPickHill} />
@@ -217,6 +213,7 @@ export function JumpMenu({ headingRef, resumeRef, ...p }: Props) {
       </>
     );
   }
+  const keys = !p.touch && p.settings.letterShortcuts;
   const asking = p.menuOpen && p.tiltQuestion && p.replay === null;
   return (
     <>
@@ -227,7 +224,7 @@ export function JumpMenu({ headingRef, resumeRef, ...p }: Props) {
           {p.touch ? "" : JUMP_TEXT.resumeKey}
         </button>
       )}
-      {p.replay ? <ReplayButtons {...p} replay={p.replay} /> : <TrainingButtons {...p} />}
+      {p.replay ? <ReplayButtons {...p} keys={keys} replay={p.replay} /> : <TrainingButtons {...p} keys={keys} />}
       {/* A replay takes no hands, so the settings of the steering are left out of its menu. */}
       <SettingsControls
         settings={p.settings}

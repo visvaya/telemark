@@ -247,7 +247,9 @@ export function prompt(m: JumpViewModel, nextJumpAllowed: boolean): readonly str
   const phase = m.state.logic.phase;
   // The next jump can start as soon as the notes are up; the jumper may still be sliding out. Once the jumper
   // stands still the jump can be watched again and kept (keys P and S, or the menu).
-  if (nextJumpAllowed) return m.over ? [text.nextJump, text.replayReady] : [text.nextJump];
+  // Without the letter keys the mouse is told what a touch screen is: the menu watches and keeps the jump.
+  const ready = m.letterShortcuts === false ? PROMPTS.touch.replayReady : text.replayReady;
+  if (nextJumpAllowed) return m.over ? [text.nextJump, ready] : [text.nextJump];
   if (phase === PHASE.gate) return [text.start];
   if (phase === PHASE.inrun || phase === PHASE.crouch) return [text.takeoff];
   // The original starts the landing (telemark) on a press of either button; about 0.4 s before touchdown scores

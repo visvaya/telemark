@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { canVibrate } from "../game/haptics";
 import {
   SENSITIVITY_MAX,
@@ -7,25 +7,20 @@ import {
   stepSensitivity,
   withSensitivity,
 } from "../game/sensitivity";
-import type { SceneryChoice, Settings, WeatherChoice } from "../storage/save-data";
+import {
+  SCENERY_CHOICES,
+  WEATHER_CHOICES,
+  type SceneryChoice,
+  type Settings,
+  type WeatherChoice,
+} from "../storage/save-data";
 import { UI_TEXT } from "../text/ui-text";
+import { ChoiceSelect } from "./choice-select";
 import { fullscreenSwitch } from "./fullscreen-switch";
+import { LETTER_KEYS } from "./jump-input-listeners";
 import type { Steering } from "./how-to-jump-text";
 import { useMediaQuery } from "./use-media-query";
 
-const NEXT_SCENERY: Readonly<Record<SceneryChoice, SceneryChoice>> = {
-  varied: "day",
-  day: "dusk",
-  dusk: "night",
-  night: "varied",
-};
-const NEXT_WEATHER: Readonly<Record<WeatherChoice, WeatherChoice>> = {
-  varied: "clear",
-  clear: "snow",
-  snow: "fog",
-  fog: "snowFog",
-  snowFog: "varied",
-};
 const T = UI_TEXT.settings;
 /** The display mode a browser reports for its own full screen (F11) as well as for the page's. */
 const FULLSCREEN_QUERY = "(display-mode: fullscreen)";
@@ -69,6 +64,24 @@ function FullscreenControl({ touch }: { touch: boolean }) {
         </p>
       )}
     </>
+  );
+}
+
+/** A list to choose from under its label, in the style of the other settings. */
+function ChoiceList<Choice extends string>(p: {
+  label: string;
+  choices: readonly Choice[];
+  names: Readonly<Record<Choice, string>>;
+  value: Choice;
+  onChange: (choice: Choice) => void;
+}) {
+  const id = useId();
+  // The label is not around the list: the focus ring a test or a player looks for is the list's own.
+  return (
+    <div className="settings-select">
+      <label htmlFor={id}>{p.label}</label>
+      <ChoiceSelect id={id} choices={p.choices} names={p.names} value={p.value} onChange={p.onChange} />
+    </div>
   );
 }
 
@@ -133,27 +146,32 @@ export function SettingsControls({
           </button>
         </div>
       )}
-      <button
-        type="button"
-        className="pixel-button"
-        onClick={() => onSettings({ scenery: NEXT_SCENERY[settings.scenery] })}
-      >
-        {T.scenery}
-        {T.sceneryName[settings.scenery]}
-      </button>
-      <button
-        type="button"
-        className="pixel-button"
-        onClick={() => onSettings({ weather: NEXT_WEATHER[settings.weather] })}
-      >
-        {T.weather}
-        {T.weatherName[settings.weather]}
-      </button>
+      <ChoiceList<SceneryChoice>
+        label={T.scenery}
+        choices={SCENERY_CHOICES}
+        names={T.sceneryName}
+        value={settings.scenery}
+        onChange={(scenery) => onSettings({ scenery })}
+      />
+      <ChoiceList<WeatherChoice>
+        label={T.weather}
+        choices={WEATHER_CHOICES}
+        names={T.weatherName}
+        value={settings.weather}
+        onChange={(weather) => onSettings({ weather })}
+      />
       <button type="button" className="pixel-button" onClick={() => onSettings({ sound: !settings.sound })}>
         {settings.sound ? T.soundOn : T.soundOff}
       </button>
       <button type="button" className="pixel-button" onClick={() => onSettings({ hillHints: !settings.hillHints })}>
         {settings.hillHints ? T.hintsOn : T.hintsOff}
+      </button>
+      <button
+        type="button"
+        className="pixel-button"
+        onClick={() => onSettings({ letterShortcuts: !settings.letterShortcuts })}
+      >
+        {T.shortcuts(LETTER_KEYS, settings.letterShortcuts)}
       </button>
       <FullscreenControl touch={touch} />
       {steering && touch && canVibrate() && (

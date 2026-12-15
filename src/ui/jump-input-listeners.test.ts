@@ -40,7 +40,7 @@ const spaceOn = (target: object): Event => {
   return event;
 };
 
-function setUp(replaying: boolean, lastJump = false) {
+function setUp(replaying: boolean, lastJump = false, letterShortcuts: () => boolean = () => true) {
   let captured = 0;
   const picture = Object.assign(new EventTarget(), {
     requestPointerLock: () => {
@@ -60,6 +60,7 @@ function setUp(replaying: boolean, lastJump = false) {
     hasLastJump: () => lastJump,
     watchLast: () => calls.watchLast++,
     keepLast: () => calls.keepLast++,
+    letterShortcuts,
   });
   const pointer = (type: "pointerdown" | "pointermove", extra: Record<string, number>): void => {
     picture.dispatchEvent(Object.assign(new Event(type, { cancelable: true }), { pointerType: "mouse", ...extra }));
@@ -108,6 +109,42 @@ describe("player input on the jump screen", () => {
     expect(key("keydown", "KeyP").defaultPrevented).toBe(false);
     expect(key("keydown", "KeyS").defaultPrevented).toBe(false);
     expect(t.calls).toMatchObject({ watchLast: 0, keepLast: 0 });
+    t.stop();
+  });
+
+  it("with the letter shortcuts off R, P, S, Z and X do nothing and are left to the browser", () => {
+    const t = setUp(false, true, () => false);
+    for (const code of ["KeyR", "KeyP", "KeyS", "KeyZ", "KeyX"]) {
+      expect(key("keydown", code).defaultPrevented).toBe(false);
+    }
+    expect(t.calls).toMatchObject({ restart: 0, watchLast: 0, keepLast: 0 });
+    expect(t.input.left).toBe(false);
+    expect(t.input.right).toBe(false);
+    // Escape and the arrows stay the game's.
+    key("keydown", "Escape");
+    expect(t.calls.escape).toBe(1);
+    expect(key("keydown", "ArrowDown").defaultPrevented).toBe(true);
+    expect(t.input.takeFrame().dy).not.toBe(0);
+    t.stop();
+  });
+
+  it("with the letter shortcuts off a key held when they were switched off is still let go", () => {
+    let letters = true;
+    const t = setUp(false, false, () => letters);
+    key("keydown", "KeyZ");
+    expect(t.input.left).toBe(true);
+    letters = false;
+    key("keyup", "KeyZ");
+    expect(t.input.left).toBe(false);
+    t.stop();
+  });
+
+  it("with the letter shortcuts off a replay still takes Space, and R does not restart it", () => {
+    const t = setUp(true, true, () => false);
+    key("keydown", "Space");
+    expect(t.calls.replayPress).toBe(1);
+    key("keydown", "KeyR");
+    expect(t.calls.restart).toBe(0);
     t.stop();
   });
 

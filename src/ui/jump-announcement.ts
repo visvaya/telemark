@@ -17,6 +17,8 @@ interface ResultContext {
   controls: "mouse" | "touch" | "tilt";
   /** A competition jump: a press goes on to the next jumper rather than jumping again. */
   contest?: boolean;
+  /** Whether the single-letter keys act; with the mouse steering they are named only if they do (default: they do). */
+  letterShortcuts?: boolean;
 }
 
 /** A jump without a distance is a disqualification: the start time ran out, or the jumper never left the inrun. */
@@ -44,8 +46,13 @@ function resultParts(jump: ScoredJump, newRecord: boolean): string[] {
 
 /** Said once the jumper has stopped: the result, and how to jump again. */
 export function resultAnnouncement(jump: ScoredJump, context: ResultContext): string {
-  const next = context.contest === true ? T.contestNext : T.nextJump;
-  return [...resultParts(jump, context.newRecord), T.replayReady[context.controls], next[context.controls]].join(" ");
+  const { controls } = context;
+  const lettersNamed = controls !== "mouse" || context.letterShortcuts !== false;
+  // Without the letter keys the mouse is told what a touch screen is: the menu watches and keeps the jump.
+  const ready = T.replayReady[lettersNamed ? controls : "touch"];
+  const next =
+    context.contest === true ? T.contestNext[controls] : T.nextJump[lettersNamed ? controls : "mouseWithoutLetters"];
+  return [...resultParts(jump, context.newRecord), ready, next].join(" ");
 }
 
 /** Said once a replay is over: the result as the jump had it, and what a press of the picture does now. */

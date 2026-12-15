@@ -12,6 +12,20 @@ const COMPETITION_WORD = { one: "konkurs", few: "konkursy", many: "konkursów" }
 const competitions = (count: number): string => `${count} ${COMPETITION_WORD[pluralForm(count)]}`;
 const WIN_WORD = { one: "zwycięstwo", few: "zwycięstwa", many: "zwycięstw" } as const;
 
+/**
+ * The steps of a jump with the mouse. `letters`: whether the single-letter keys (Z, X, R, P, S) act, and are named;
+ * without them the menu is where a jump is watched and kept.
+ */
+const mouseSteps = (letters: boolean): readonly string[] => [
+  `Kliknij lewym przyciskiem myszy${letters ? " (albo naciśnij Z)" : ""}, gdy wiatr ci odpowiada. Na start jest 16 sekund.`,
+  `Tuż przed progiem naciśnij oba przyciski myszy naraz${letters ? " (albo Z i X)" : ""} i puść je po wybiciu. Jeden przycisk wybija słabiej.`,
+  "Ruch myszy do siebie i od siebie pochyla skoczka; to samo robią strzałki w górę i w dół.",
+  "Tuż nad ziemią naciśnij lewy albo prawy przycisk; najlepiej około 0,4 sekundy przed lądowaniem. Drugi przycisk naciśnięty zaraz po pierwszym daje wąski telemark; im dłuższa przerwa, tym szerszy.",
+  "Naciśnij oba przyciski naraz. Tak ląduje się pewniej przy bardzo długim skoku, ale noty za styl są niższe.",
+  `Gdy pojawią się noty, kliknij lewym przyciskiem${letters ? " albo naciśnij R" : ""}. Gdy skoczek zatrzyma się na wybiegu, ${letters ? "klawisz P pokazuje powtórkę skoku, a S go zachowuje" : "skok obejrzysz i zachowasz w menu"}. W powtórce Spacja albo kliknięcie obrazu ją wstrzymuje i wznawia.`,
+  "Esc otwiera menu z ustawieniami i tą instrukcją; gra wtedy stoi. Pełny ekran włączysz w menu albo klawiszem F11 w przeglądarce.",
+];
+
 /** What a replay's remove button asks after its first press; the note of the question names it. */
 const CONFIRM_REMOVE = "Na pewno usunąć?";
 
@@ -159,7 +173,7 @@ export const UI_TEXT = {
     fileTitle: "Zawody z gry Telemark",
     fileSaved: {
       shared: "Udostępniono plik zawodów.",
-      downloaded: "Zapisano plik zawodów.",
+      downloaded: "Plik zawodów jest gotowy: przeglądarka go zapisze albo zapyta, gdzie go zapisać.",
       cancelled: "",
     },
     loadFromFile: "Wczytaj zawody z pliku",
@@ -186,6 +200,8 @@ export const UI_TEXT = {
     /** Under cup standings in which entrants are on the same points: how they were ordered (FIS rules). */
     cupTieRule:
       "Przy równych punktach wyżej jest zawodnik z większą liczbą zwycięstw, potem drugich miejsc i kolejnych; przy pełnej równości decyduje losowanie.",
+    /** Added to the note above on a narrow screen, where the table has no column of wins. */
+    cupTieNarrow: "Zwycięstwa widać w tabeli na szerszym ekranie, na przykład po obróceniu telefonu.",
     distance: (distance: string) => `${distance} m`,
     /** The unit of points in the table: in full, and the letter it shrinks to where the table is narrow. */
     pointsUnit: "pkt",
@@ -271,7 +287,7 @@ export const UI_TEXT = {
     exportTitle: "Powtórki z gry Telemark",
     exported: {
       shared: "Udo|stęp|nio|no plik z~po|wtór|ka|mi.",
-      downloaded: "Za|pi|sa|no plik z~po|wtór|ka|mi.",
+      downloaded: "Plik z~po|wtór|ka|mi jest go|to|wy: prze|glą|dar|ka go za|pi|sze albo za|py|ta, gdzie go za|pi|sać.",
       cancelled: "",
     },
     imported: (added: number, already: number) =>
@@ -304,7 +320,7 @@ export const UI_TEXT = {
       counts: { approximate: number; unfit: number; ownHills: number },
     ) =>
       [
-        `${outcome === "shared" ? "Udo|stęp|nio|no" : "Zapisano"} pli|ków .rpl: ${files}${files > 1 ? " (w~archiwum .zip)" : ""}.`,
+        `${outcome === "shared" ? "Udo|stęp|nio|no pli|ków .rpl" : "Go|to|we pli|ki .rpl"}: ${files}${files > 1 ? " (w~archiwum .zip)" : ""}.${outcome === "shared" ? "" : " Prze|glą|dar|ka je za|pi|sze albo za|py|ta, gdzie je za|pi|sać."}`,
         counts.approximate > 0
           ? `Z~drob|ną róż|ni|cą w~ru|chach skocz|ka, przy tym sa|mym wy|ni|ku: ${counts.approximate}.`
           : "",
@@ -325,7 +341,8 @@ export const UI_TEXT = {
     keepForGood: "Zachowaj na stałe",
     rplExported: {
       shared: "Udo|stęp|nio|no plik .rpl. W~DSJ2 otwo|rzysz go, gdy bę|dzie w~ka|ta|lo|gu gry.",
-      downloaded: "Za|pi|sa|no plik .rpl. Sko|piuj go do ka|ta|lo|gu gry DSJ2, że|by go tam obej|rzeć.",
+      downloaded:
+        "Plik .rpl jest go|to|wy: prze|glą|dar|ka go za|pi|sze albo za|py|ta, gdzie go za|pi|sać. Sko|piuj go do ka|ta|lo|gu gry DSJ2, że|by go tam obej|rzeć.",
       cancelled: "",
     },
     rplUnfit:
@@ -387,14 +404,17 @@ export const UI_TEXT = {
       ghostOff: "Duch rekordu: wył.",
     },
     sensitivity: "Czułość: ",
-    scenery: "Pora dnia: ",
+    scenery: "Pora dnia",
     sceneryName: { varied: "zmienna", day: "dzień", dusk: "zmierzch", night: "noc" },
-    weather: "Pogoda: ",
+    weather: "Pogoda",
     weatherName: { varied: "zmienna", clear: "bez opadów", snow: "śnieg", fog: "mgła", snowFog: "śnieg i mgła" },
     soundOn: "Dźwięk: wł.",
     soundOff: "Dźwięk: wył.",
     hintsOn: "Podpowiedzi na skoczni: wł.",
     hintsOff: "Podpowiedzi na skoczni: wył.",
+    /** The switch of the single-letter keys of the jump screen, which names them. */
+    shortcuts: (keys: readonly string[], on: boolean) =>
+      `Klawisze ${keys.slice(0, -1).join(", ")} i ${keys.at(-1) ?? ""} w skoku: ${on ? "wł." : "wył."}`,
     fullscreenOn: "Pełny ekran: wł.",
     fullscreenOff: "Pełny ekran: wył.",
     vibrationOn: "Wibracje: wł.",
@@ -474,8 +494,28 @@ export const UI_TEXT = {
         text: "W Chrome otwórz menu (trzy kropki) i wybierz „Dodaj do ekranu głównego” albo „Zainstaluj aplikację”.",
       },
       {
-        title: "Komputer",
-        text: "W Chrome albo Edge kliknij ikonę instalacji na końcu paska adresu albo wybierz w menu przeglądarki pozycję instalacji tej strony.",
+        title: "Komputer: Chrome",
+        text: "Wystarczy kliknąć ikonę „Zainstaluj” w pasku adresu albo otworzyć menu przeglądarki, wybrać „Przesyłaj, zapisuj i udostępniaj”, a potem „Zainstaluj stronę jako aplikację…”.",
+      },
+      {
+        title: "Komputer: Edge",
+        text: "Wystarczy otworzyć „Ustawienia i nie tylko”, wybrać „Więcej narzędzi”, potem „Aplikacje” i „Zainstaluj tę witrynę jako aplikację”.",
+      },
+      {
+        title: "Komputer: Brave",
+        text: "Wystarczy kliknąć ikonę instalacji w pasku adresu.",
+      },
+      {
+        title: "Komputer: Firefox (Windows, od wersji 143, ze sklepu Microsoft od 150)",
+        text: "Wystarczy kliknąć ikonę aplikacji internetowych w pasku adresu i dodać grę do paska zadań.",
+      },
+      {
+        title: "Komputer: Safari (Mac, od macOS 14)",
+        text: "Wystarczy wybrać w menu „Plik”, a potem „Dodaj do Docka”.",
+      },
+      {
+        title: "Komputer: inne przeglądarki",
+        text: "Nie każda przeglądarka na komputerze instaluje strony: na przykład Opera tego nie umożliwia. Gra działa też w zwykłej karcie, bez instalowania.",
       },
       {
         title: "Po instalacji",
@@ -499,8 +539,24 @@ export const UI_TEXT = {
         text: "Przytrzymaj ikonę gry i wybierz odinstalowanie.",
       },
       {
-        title: "Komputer",
-        text: "W oknie gry otwórz menu (trzy kropki u góry okna) i wybierz odinstalowanie Telemarka.",
+        title: "Komputer: Chrome",
+        text: "Wystarczy otworzyć menu w oknie gry i wybrać „Odinstaluj Telemark”, a potem „Usuń”.",
+      },
+      {
+        title: "Komputer: Edge",
+        text: "Wystarczy otworzyć adres edge://apps, wybrać przy grze „Szczegóły”, a potem „Odinstaluj”.",
+      },
+      {
+        title: "Komputer: Brave",
+        text: "Wystarczy otworzyć menu w oknie gry i wybrać odinstalowanie aplikacji albo otworzyć adres brave://apps i odinstalować grę stamtąd.",
+      },
+      {
+        title: "Komputer: Firefox",
+        text: "Wystarczy w ostatnim otwartym oknie gry kliknąć w pasku adresu ikonę aplikacji internetowych: gra wróci do zwykłej karty Firefoksa i zniknie z paska zadań.",
+      },
+      {
+        title: "Komputer: Mac",
+        text: "Wystarczy usunąć Telemark z folderu Aplikacje w katalogu domowym (w Finderze: „Idź”, „Folder domowy”).",
       },
       {
         title: "Rekordy i powtórki",
@@ -517,15 +573,7 @@ export const UI_TEXT = {
     stepTitles: ["Start", "Wybicie", "Lot", "Telemark", "Lądowanie na dwie nogi", "Następny skok", "Menu"],
     /** One text per step title, per way of steering. */
     steps: {
-      mouse: [
-        "Kliknij lewym przyciskiem myszy (albo naciśnij Z), gdy wiatr ci odpowiada. Na start jest 16 sekund.",
-        "Tuż przed progiem naciśnij oba przyciski myszy naraz (albo Z i X) i puść je po wybiciu. Jeden przycisk wybija słabiej.",
-        "Ruch myszy do siebie i od siebie pochyla skoczka; to samo robią strzałki w górę i w dół.",
-        "Tuż nad ziemią naciśnij lewy albo prawy przycisk; najlepiej około 0,4 sekundy przed lądowaniem. Drugi przycisk naciśnięty zaraz po pierwszym daje wąski telemark; im dłuższa przerwa, tym szerszy.",
-        "Naciśnij oba przyciski naraz. Tak ląduje się pewniej przy bardzo długim skoku, ale noty za styl są niższe.",
-        "Gdy pojawią się noty, kliknij lewym przyciskiem albo naciśnij R. Gdy skoczek zatrzyma się na wybiegu, klawisz P pokazuje powtórkę skoku, a S go zachowuje. W powtórce Spacja albo kliknięcie obrazu ją wstrzymuje i wznawia.",
-        "Esc otwiera menu z ustawieniami i tą instrukcją; gra wtedy stoi. Pełny ekran włączysz w menu albo klawiszem F11 w przeglądarce.",
-      ],
+      mouse: mouseSteps(true),
       touch: [
         "Dotknij pola L, gdy wiatr ci odpowiada. Na start jest 16 sekund.",
         "Tuż przed progiem dotknij pól L i P naraz i puść je po wybiciu. Jedno pole wybija słabiej.",
@@ -545,6 +593,8 @@ export const UI_TEXT = {
         "Przycisk pauzy w rogu ekranu otwiera menu z ustawieniami i tą instrukcją; gra wtedy stoi.",
       ],
     },
+    /** The mouse steering as it reads once the letter shortcuts are off. */
+    mouseWithoutLetters: mouseSteps(false),
     /** The rules of competitions, under the steps of a jump. */
     competitionTitle: "Zawody",
     competition: [
@@ -643,10 +693,10 @@ export const UI_TEXT = {
      * The name of the picture, with what the player has in hand: the mouse and keys, the zones or the tilt.
      * `contest`: in a competition the press after the jump goes on to the next jumper.
      */
-    canvas: (hillLabel: string, controls: ControlScheme, contest = false) => {
+    canvas: (hillLabel: string, controls: ControlScheme, contest = false, letters = true) => {
       const next = contest ? "dalej" : "jeszcze raz";
       const how = {
-        mouse: `Lewy przycisk myszy lub Z: start, oba przyciski lub Z i X: wybicie, mysz lub strzałki: pochylenie, przycisk tuż nad ziemią: telemark, drugi przycisk zaraz po pierwszym daje wąski telemark, a później szerszy, oba naraz: lądowanie na dwie nogi, po skoku lewy przycisk${contest ? "" : " lub R"}: ${next}, P: powtórka, S: zachowanie skoku, w powtórce Spacja lub kliknięcie: pauza, Esc: menu z ustawieniami i instrukcją.`,
+        mouse: `Lewy przycisk myszy${letters ? " lub Z" : ""}: start, oba przyciski${letters ? " lub Z i X" : ""}: wybicie, mysz lub strzałki: pochylenie, przycisk tuż nad ziemią: telemark, drugi przycisk zaraz po pierwszym daje wąski telemark, a później szerszy, oba naraz: lądowanie na dwie nogi, po skoku lewy przycisk${contest || !letters ? "" : " lub R"}: ${next}${letters ? ", P: powtórka, S: zachowanie skoku" : ""}, w powtórce Spacja lub kliknięcie: pauza, Esc: menu z ustawieniami i instrukcją.`,
         touch: `Pole L: start i pochylenie przesuwaniem palca, pola L i P naraz: wybicie, pole P tuż nad ziemią: telemark, drugie dotknięcie P zaraz po pierwszym daje wąski telemark, pola L i P naraz: lądowanie na dwie nogi, po skoku pole L: ${next}, w powtórce dotknięcie obrazu: pauza, przycisk pauzy: menu z ustawieniami i instrukcją.`,
         tilt: `Dotknięcie ekranu: start, dwa kciuki naraz: wybicie, przechylanie telefonu: pochylenie, jeden kciuk tuż nad ziemią: telemark, drugi kciuk zaraz po pierwszym daje wąski telemark, dwa kciuki naraz: lądowanie na dwie nogi, po skoku dotknięcie ekranu: ${next}, w powtórce dotknięcie obrazu: pauza, przycisk pauzy: menu z ustawieniami i instrukcją.`,
       };
@@ -714,6 +764,8 @@ export const UI_TEXT = {
     },
     nextJump: {
       mouse: "Lewy przycisk lub R: jeszcze raz.",
+      /** With the letter shortcuts off. */
+      mouseWithoutLetters: "Lewy przycisk: jeszcze raz.",
       touch: "Pole L: jeszcze raz.",
       tilt: "Dotknięcie ekranu: jeszcze raz.",
     },

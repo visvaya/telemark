@@ -39,6 +39,13 @@ describe("jump announcements", () => {
     );
   });
 
+  it("names no letter key once the shortcuts are off, and sends to the menu instead", () => {
+    expect(resultAnnouncement(clean, { ...mouse, letterShortcuts: false })).toBe(
+      "Lądowanie: 67,38 metra. Noty: 16,0; 16,5; 16,0; 15,5; 16,0. Wynik: 62,0 punktu. Skok obejrzysz i zachowasz w menu. Lewy przycisk: jeszcze raz.",
+    );
+    expect(resultAnnouncement(clean, { ...mouse, letterShortcuts: true })).toBe(resultAnnouncement(clean, mouse));
+  });
+
   it("mentions a new record and names the touch zone on touch screens", () => {
     expect(resultAnnouncement(clean, { newRecord: true, controls: "touch" })).toBe(
       "Lądowanie: 67,38 metra. Noty: 16,0; 16,5; 16,0; 15,5; 16,0. Wynik: 62,0 punktu. Nowy rekord na tym urządzeniu. Skok obejrzysz i zachowasz w menu. Pole L: jeszcze raz.",

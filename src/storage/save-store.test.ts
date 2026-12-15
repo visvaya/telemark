@@ -85,6 +85,7 @@ describe("save data", () => {
         rivalLanding: "improved",
       },
       countVisits: false,
+      letterShortcuts: false,
     };
     const save = withSettings(emptySave(), chosen);
     expect(parseSave(JSON.stringify(save)).settings).toEqual(chosen);
@@ -95,6 +96,7 @@ describe("save data", () => {
     expect(parseSave(JSON.stringify(older)).settings.weather).toBe("varied");
     expect(parseSave(JSON.stringify(older)).settings.competition).toEqual(DEFAULT_SETTINGS.competition);
     expect(parseSave(JSON.stringify(older)).settings.countVisits).toBe(true);
+    expect(parseSave(JSON.stringify(older)).settings.letterShortcuts).toBe(true);
     // The choice stored under the setting's first name is kept.
     const renamed = { ...save, settings: { flightHints: false } };
     expect(parseSave(JSON.stringify(renamed)).settings.hillHints).toBe(false);
@@ -110,6 +112,7 @@ describe("save data", () => {
         replays: { recentCount: 7, maxAgeDays: 0, maxSizeKb: 1e9, slider: "yes" },
         recordGhost: 1,
         countVisits: "no",
+        letterShortcuts: "",
         competition: { hillId: 3, players: "all", cpus: [{ on: "yes", level: 7 }], watchCpu: 0 },
       },
     };

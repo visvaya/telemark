@@ -1,5 +1,14 @@
 import type { Page, TestInfo } from "@playwright/test";
-import { button, closeJumpControls, jumpCanvas, openJumpControls, openJumpFromStart, press, TEXT } from "./support/app";
+import {
+  button,
+  closeJumpControls,
+  jumpCanvas,
+  list,
+  openJumpControls,
+  openJumpFromStart,
+  press,
+  TEXT,
+} from "./support/app";
 import { expect, test, type DeviceTraits } from "./support/fixtures";
 import { boxOf, LAYOUT_SLACK_PX, type Box } from "./support/geometry";
 
@@ -59,8 +68,8 @@ test("settings and the pause controls do not move the picture or the main contro
   await openJumpControls(page, traits);
   await press(button(page, TEXT.sound), traits);
   await expect(button(page, TEXT.sound)).toHaveText("Dźwięk: wył.");
-  await press(button(page, TEXT.scenery), traits);
-  await expect(button(page, TEXT.scenery)).toHaveText("Pora dnia: dzień");
+  await list(page, TEXT.scenery).selectOption("day");
+  await expect(list(page, TEXT.scenery)).toHaveValue("day");
   await closeJumpControls(page, traits);
 
   const shift = largestShift(before, await jumpPositions(page, traits));

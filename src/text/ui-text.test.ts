@@ -55,6 +55,10 @@ const podiumEntryWith = (wins: number) => UI_TEXT.competition.podiumEntry(1, "K.
 /** A text without the marks of its places of division. */
 const plain = (text: string): string => text.replaceAll("|", "");
 
+/** The steps for a computer. */
+const computer = (steps: readonly { title: string; text: string }[]) =>
+  steps.filter((step) => step.title.startsWith("Komputer"));
+
 describe("interface texts", () => {
   /**
    * A rough guard: a Polish text written without any diacritic gets past it. Text typed between JSX tags is
@@ -122,6 +126,58 @@ describe("interface texts", () => {
     expect(UI_TEXT.menu.filesHelp).toBe(
       "Skocznie z oryginału: wybierz Dsj.exe ze swojej kopii gry (zawiera skocznie). Dsj.dat jest opcjonalny: daje nazwy z Twojej wersji gry. Pliki zostają w przeglądarce, nic nie jest wysyłane.",
     );
+  });
+
+  it("gives each browser on a computer its own step to install and, where the game can be removed, to remove", () => {
+    const install = computer(UI_TEXT.install.steps);
+    expect(install.map((step) => step.title)).toEqual([
+      "Komputer: Chrome",
+      "Komputer: Edge",
+      "Komputer: Brave",
+      "Komputer: Firefox (Windows, od wersji 143, ze sklepu Microsoft od 150)",
+      "Komputer: Safari (Mac, od macOS 14)",
+      "Komputer: inne przeglądarki",
+    ]);
+    expect(install[0]?.text).toContain("„Zainstaluj stronę jako aplikację…”");
+    expect(install[1]?.text).toContain("„Zainstaluj tę witrynę jako aplikację”");
+    expect(install[4]?.text).toContain("„Dodaj do Docka”");
+    expect(install[5]?.text).toContain("Opera");
+    const removal = computer(UI_TEXT.install.removal);
+    expect(removal.map((step) => step.title)).toEqual([
+      "Komputer: Chrome",
+      "Komputer: Edge",
+      "Komputer: Brave",
+      "Komputer: Firefox",
+      "Komputer: Mac",
+    ]);
+    expect(removal[2]?.text).toContain("brave://apps");
+    // Firefox moves the game back into a tab, with the same icon the install step names.
+    expect(install[3]?.text).toContain("ikonę aplikacji internetowych");
+    expect(removal[3]?.text).toContain("ikonę aplikacji internetowych");
+    expect(removal[3]?.text).toContain("zniknie z paska zadań");
+    // The web app of a Mac lives in the Applications folder of the home folder.
+    expect(removal[4]?.text).toContain("w katalogu domowym");
+    // No step speaks in the imperative to the player.
+    for (const step of [...install, ...computer(UI_TEXT.install.removal)]) {
+      expect(step.text).not.toMatch(/^(Otwórz|Kliknij|Wybierz|Usuń|Przenieś)/u);
+    }
+  });
+
+  it("never says a downloaded file was saved: the page cannot know whether the save dialog was cancelled", () => {
+    const downloaded = [
+      UI_TEXT.competition.fileSaved.downloaded,
+      UI_TEXT.replays.exported.downloaded,
+      UI_TEXT.replays.rplExported.downloaded,
+      UI_TEXT.replays.rplExportedMany(1, "downloaded", { approximate: 0, unfit: 0, ownHills: 0 }),
+      UI_TEXT.replays.rplExportedMany(3, "downloaded", { approximate: 1, unfit: 1, ownHills: 1 }),
+    ].map(plain);
+    for (const text of downloaded) expect(text).not.toMatch(/zapisano/iu);
+    expect(downloaded[0]).toBe("Plik zawodów jest gotowy: przeglądarka go zapisze albo zapyta, gdzie go zapisać.");
+  });
+
+  it("names the letter keys in the switch that turns them off", () => {
+    expect(UI_TEXT.settings.shortcuts(["R", "P", "S", "Z", "X"], true)).toBe("Klawisze R, P, S, Z i X w skoku: wł.");
+    expect(UI_TEXT.settings.shortcuts(["R", "P", "S", "Z", "X"], false)).toBe("Klawisze R, P, S, Z i X w skoku: wył.");
   });
 
   it("names the button of a replay's row after its action and the replay, and the question's note after its label", () => {

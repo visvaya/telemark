@@ -13,10 +13,14 @@ import { RIVAL_LANDINGS } from "../game/rival-landing";
 import type { HillRecord } from "../storage/save-data";
 import { formatDecimal } from "../text/decimal";
 import { UI_TEXT } from "../text/ui-text";
+import { ChoiceSelect } from "./choice-select";
 import { FlagIcon } from "./flag-icon";
 import { useEntryFocus } from "./use-entry-focus";
 
 const T = UI_TEXT.competition;
+/** The notes that say why a competition cannot start; the start button is described by them. */
+const NOBODY_ID = "contest-nobody";
+const NO_HILL_ID = "contest-no-hill";
 
 interface Props {
   hills: readonly HillChoice[];
@@ -129,21 +133,7 @@ function RuleChoice<Rule extends string>({
       <h2 className="hill-section-title" id={id}>
         {title}
       </h2>
-      <select
-        className="pixel-select"
-        aria-labelledby={id}
-        value={value}
-        onChange={(e) => {
-          const rule = rules.find((r) => r === e.currentTarget.value);
-          if (rule !== undefined) onChange(rule);
-        }}
-      >
-        {rules.map((rule) => (
-          <option key={rule} value={rule}>
-            {names[rule]}
-          </option>
-        ))}
-      </select>
+      <ChoiceSelect labelledBy={id} choices={rules} names={names} value={value} onChange={onChange} />
     </section>
   );
 }
@@ -318,6 +308,24 @@ function useReplacing(kept: string | null, onReadFile: (file: File) => Promise<C
   return { pending, setPending, replacing, fileMessage, onFile };
 }
 
+/** Why the competition cannot start: the ids are what the start button is described by. */
+function StartProblems({ nobody, noHill }: { nobody: boolean; noHill: boolean }) {
+  return (
+    <>
+      {nobody && (
+        <p className="note error" id={NOBODY_ID}>
+          {T.nobody}
+        </p>
+      )}
+      {noHill && (
+        <p className="note error" id={NO_HILL_ID}>
+          {T.noHill}
+        </p>
+      )}
+    </>
+  );
+}
+
 /** The setup of a competition: the hill, who takes part, and whether the computer jumpers are watched. */
 export function CompetitionSetupScreen({
   hills,
@@ -345,6 +353,10 @@ export function CompetitionSetupScreen({
   const noHill = scheduled.length === 0;
   const ready = !nobody && !noHill;
   const start = ready ? () => replacing(() => onStart(scheduled)) : undefined;
+  // The summary says what the button starts; each reason it cannot start is linked too.
+  const describedBy = [!noHill && "contest-summary", nobody && NOBODY_ID, noHill && NO_HILL_ID]
+    .filter(Boolean)
+    .join(" ");
   return (
     <main className="screen">
       <h1 className="screen-title" tabIndex={-1} ref={headingRef}>
@@ -390,7 +402,7 @@ export function CompetitionSetupScreen({
           type="button"
           className="pixel-button"
           aria-disabled={!ready}
-          aria-describedby={noHill ? undefined : "contest-summary"}
+          aria-describedby={describedBy}
           onClick={start}
           ref={startRef}
         >
@@ -414,8 +426,7 @@ export function CompetitionSetupScreen({
             {T.summary(schedule.length)}
           </p>
         )}
-        {nobody && <p className="note error">{T.nobody}</p>}
-        {noHill && <p className="note error">{T.noHill}</p>}
+        <StartProblems nobody={nobody} noHill={noHill} />
         <label className="pixel-button file-label">
           {T.loadFromFile}
           <input type="file" accept="application/json,.json" onChange={(e) => void onFile(e)} />

@@ -89,6 +89,7 @@ function SideScreen({ kind, settings, onSettings, onBack, focusOnEntry }: SidePr
   return (
     <HowToScreen
       tilt={settings.leanControl === "tilt" && tiltSupported()}
+      letterShortcuts={settings.letterShortcuts}
       onBack={onBack}
       focusOnEntry={focusOnEntry}
     />

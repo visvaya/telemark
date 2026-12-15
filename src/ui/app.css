@@ -1159,6 +1159,15 @@ h2 {
   flex: 1;
 }
 
+/* A list to choose from under its label, in the column of the settings. */
+.settings-select {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  color: var(--text);
+}
+
 .settings-list .stepper .pixel-button {
   min-width: 56px;
 }
@@ -1238,6 +1247,15 @@ h2 {
 .game.menu-open .game-toolbar .stepper .pixel-button {
   width: auto;
   min-width: 56px;
+}
+
+.game.menu-open .game-toolbar .settings-select {
+  flex: none;
+  width: min(100%, 420px);
+}
+
+.game.menu-open .game-toolbar .settings-select .pixel-select {
+  width: 100%;
 }
 
 .game.menu-open .game-toolbar .note {
@@ -1389,7 +1407,19 @@ h2 {
   }
 }
 
-.screen :is(.title, .screen-title, h2, legend, dt, .pixel-button, .hill-item, .settings-check, .stepper-value) {
+.screen
+  :is(
+    .title,
+    .screen-title,
+    h2,
+    legend,
+    dt,
+    .pixel-button,
+    .hill-item,
+    .settings-check,
+    .settings-select,
+    .stepper-value
+  ) {
   font-family: "Telemark Screen", "Silkscreen", "Telemark Polish", ui-monospace, monospace;
   font-size: var(--screen-item-px);
   font-weight: 400;
@@ -1413,7 +1443,7 @@ h2 {
   font-size: 16px;
 }
 
-.screen :is(.title, .screen-title, .pixel-button, .hill-item-name, .settings-check) {
+.screen :is(.title, .screen-title, .pixel-button, .hill-item-name, .settings-check, .settings-select) {
   color: var(--tone-yellow);
   font-palette: --tone-yellow;
 }
@@ -1467,6 +1497,7 @@ h2 {
 .screen :is(.menu, .settings-list, .settings-group) > .pixel-button,
 .screen > div > .pixel-button,
 .screen .settings-list > .stepper,
+.screen .settings-list > .settings-select,
 .screen .hill-grid,
 .screen > .replay-row-actions,
 .screen .replay-remove-oldest {
@@ -2207,10 +2238,19 @@ h2 {
   }
 }
 
+/* The note of a tie that sends to the wins, where the table has them. */
+.cup-tie-narrow {
+  display: none;
+}
+
 /* A phone held upright: no room for the cup tables' wins; gone from the table, they are not read out either. */
 @media (max-width: 599px) {
   .contest-table .cup-wins {
     display: none;
+  }
+
+  .cup-tie-narrow {
+    display: inline;
   }
 }
 
