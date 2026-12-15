@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { canVibrate } from "../game/haptics";
 import {
   SENSITIVITY_MAX,
@@ -73,10 +73,13 @@ function ChoiceList<Choice extends string>(p: {
   value: Choice;
   onChange: (choice: Choice) => void;
 }) {
+  const id = useId();
+  // The label is not around the list: the focus ring a test or a player looks for is the list's own.
   return (
-    <label className="settings-select">
-      {p.label}
+    <div className="settings-select">
+      <label htmlFor={id}>{p.label}</label>
       <select
+        id={id}
         className="pixel-select"
         value={p.value}
         onChange={(e) => {
@@ -90,7 +93,7 @@ function ChoiceList<Choice extends string>(p: {
           </option>
         ))}
       </select>
-    </label>
+    </div>
   );
 }
 
