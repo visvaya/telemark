@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { PHASE } from "../sim/jump-logic";
 import type { JumpSoundEvent, JumpSoundLoop } from "./jump-sound-events";
-import { BASE_RATE_HZ, realRateHz, type SampleLengths } from "./original-sound";
+import { BASE_RATE_HZ, realRateHz } from "./original-sound";
+import { ORIGINAL_SAMPLE_LENGTHS as LENGTHS } from "./test-support/original-sample-lengths";
 import {
   DIRECTOR_START,
   directorFrame,
@@ -10,25 +11,6 @@ import {
   type DirectorCommand,
   type DirectorState,
 } from "./original-sound-director";
-
-/** Lengths of the samples in the original's data file, tail included. */
-const LENGTHS: SampleLengths = {
-  400: 57585,
-  401: 14272,
-  402: 4872,
-  403: 769,
-  404: 10079,
-  405: 26048,
-  406: 2528,
-  407: 8167,
-  408: 8659,
-  409: 33190,
-  410: 233,
-  411: 2664,
-  412: 8638,
-  413: 2528,
-  414: 3880,
-};
 
 const BASE_REAL_HZ = realRateHz(BASE_RATE_HZ);
 /** In the air with the flight loop still playing. */

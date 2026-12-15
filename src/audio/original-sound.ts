@@ -26,6 +26,9 @@ export type OriginalSoundId = (typeof ORIGINAL_SOUND_ID)[keyof typeof ORIGINAL_S
 /** Length of each sample in bytes as stored, the unplayed tail included. */
 export type SampleLengths = Readonly<Record<OriginalSoundId, number>>;
 
+/** Unsigned 8-bit samples as stored (1 byte per sample, mono, silence at 128), the unplayed tail included. */
+export type OriginalSamples = ReadonlyMap<OriginalSoundId, Uint8Array>;
+
 /** The rate every one-shot sets before it plays, and the rate at the start of a jump. */
 export const BASE_RATE_HZ = 15160;
 /** The sound card's time constant counts microseconds. */
