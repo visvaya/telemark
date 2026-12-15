@@ -295,14 +295,6 @@ h2 {
   width: 100%;
   min-height: 44px;
   padding: 6px var(--hill-item-pad-x);
-  display: grid;
-  grid-template-columns: auto min(10.5em, 100% - 7em) auto;
-  justify-content: start;
-  grid-template-areas:
-    "flag name k"
-    ". record record";
-  align-items: center;
-  column-gap: 12px;
   font-family: inherit;
   font-size: clamp(16px, 4.4vw, 22px);
   color: var(--text);
@@ -355,7 +347,32 @@ h2 {
   min-width: 0;
 }
 
-.hill-item .flag-icon {
+/*
+ * The row of a hill, as a button of the hill list or the text of a box in the competition setup (where the span
+ * that names the box lets its parts into the grid).
+ */
+.hill-item,
+.contest-hill-group .settings-check > span {
+  display: grid;
+  grid-template-columns: auto min(10.5em, 100% - 7em) auto;
+  justify-content: start;
+  grid-template-areas:
+    "flag name k"
+    ". record record";
+  align-items: center;
+  column-gap: 12px;
+}
+
+.contest-hill-group .settings-check > span {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.contest-hill-group .settings-check > span > span:first-child {
+  display: contents;
+}
+
+:is(.hill-item, .contest-hill-group) .flag-icon {
   grid-area: flag;
 }
 
@@ -368,7 +385,7 @@ h2 {
 
 .hill-item-k {
   grid-area: k;
-  color: var(--muted);
+  color: var(--tone-white);
 }
 
 /* The colour of values, as the K point. */
@@ -450,10 +467,10 @@ h2 {
   margin-left: var(--check-text-x);
 }
 
-/* The whole box with its text takes the click, as one target. */
 /*
- * The box stands by the first line of its text, so a text of two lines hangs under it. A line of text gets a
- * finger's height (44 px) by the room above and below it, so a longer text keeps the same room to the next box.
+ * The whole box with its text takes the click, as one target. The box stands by the first line of its text, so a
+ * text of two lines hangs under it. A line gets a finger's height (44 px) by the room above and below it, so a
+ * longer text keeps the same room to the next box (10 px where the browser lacks the lh unit).
  */
 .settings-check {
   box-sizing: border-box;
@@ -461,6 +478,7 @@ h2 {
   align-items: flex-start;
   gap: 8px;
   min-height: 44px;
+  padding-block: 10px;
   padding-block: max(0px, (44px - 1lh) / 2);
   cursor: pointer;
 }
@@ -475,6 +493,7 @@ h2 {
   height: 28px;
   /* Centred on the first line: the box takes the text's font so that 1lh is a line of it. */
   font: inherit;
+  margin: 0;
   margin: calc((1lh - 28px) / 2) 0 0;
   background: var(--control-bg);
   border: 3px solid var(--control-frame);
@@ -1476,8 +1495,8 @@ h2 {
  * labels one does not click white, choices yellow, values (the K point, records, a setting's value) white. Longer
  * text (notes, paragraphs, messages) stays in Silkscreen.
  *
- * One grid in characters of that font: headings and section labels in column 0, choices two characters in, a blank
- * row before a section label.
+ * Headings, section labels, choices and notes start at one edge (a frame shown with the focus stands before it),
+ * with a blank row before a section label.
  */
 @media (min-width: 768px) {
   :root {
@@ -1544,7 +1563,8 @@ h2 {
 
 @media (hover: hover) {
   .screen .pixel-button:hover,
-  .screen .hill-item:hover .hill-item-name {
+  .screen .hill-item:hover .hill-item-name,
+  .screen .settings-check:hover .hill-item-name {
     color: var(--tone-white);
     font-palette: --tone-white;
   }
@@ -1575,17 +1595,8 @@ h2 {
 .screen > div > .pixel-button,
 .screen .settings-list > .stepper,
 .screen .hill-grid,
-.screen > .replay-row-actions,
+.screen .replay-row-actions,
 .screen .replay-remove-oldest {
-  margin-left: var(--frame-outset);
-}
-
-/* In a replay's row the buttons line up with its name, the box of the row standing in column 2. */
-.screen .replay-list .settings-check {
-  margin-left: 0;
-}
-
-.screen .replay-row-actions {
   margin-left: var(--frame-outset);
 }
 
@@ -1605,8 +1616,8 @@ h2 {
 }
 
 /*
- * The stepper stands two characters in, so on a narrow phone with covered edges its parts give up their spare
- * width: the buttons keep a finger's 44 px and the value may wrap.
+ * On a narrow phone with covered edges the parts of the stepper give up their spare width: the buttons keep a
+ * finger's 44 px and the value may wrap.
  */
 .screen .settings-list .stepper .pixel-button {
   min-width: 44px;
@@ -1775,10 +1786,6 @@ h2 {
   grid-template-columns: repeat(auto-fill, minmax(calc(var(--check-text-x) + 8 * var(--screen-char)), 1fr));
 }
 
-.screen .contest-slots .settings-check {
-  margin-left: 0;
-}
-
 /*
  * The computer jumpers: each a box with the flag and the name, and its level. Where the screen is narrow the level
  * stands under the name, lined up with its text and close to it, with more room before the next jumper.
@@ -1836,8 +1843,7 @@ h2 {
   }
 }
 
-.contest-rival .settings-check span,
-.contest-hill-group .settings-check span:first-child {
+.contest-rival .settings-check span {
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -2047,31 +2053,6 @@ h2 {
   margin-top: 4px;
 }
 
-/*
- * The hills of the setup read as the hill list does: flag, name, the K point in a column of its own, the record
- * under the name. The span holding the name (it names the box) lets its parts into the grid.
- */
-.contest-hill-group .settings-check > span {
-  flex: 1 1 auto;
-  min-width: 0;
-  display: grid;
-  grid-template-columns: auto min(10.5em, 100% - 7em) auto;
-  grid-template-areas:
-    "flag name k"
-    ". record record";
-  justify-content: start;
-  align-items: center;
-  column-gap: 12px;
-}
-
-.contest-hill-group .settings-check > span > span:first-child {
-  display: contents;
-}
-
-.contest-hill-group .flag-icon {
-  grid-area: flag;
-}
-
 /* The hills of the setup: two buttons for the whole list, then a box per hill, own and original apart. */
 .contest-hill-actions {
   display: flex;
@@ -2091,7 +2072,7 @@ h2 {
   font-palette: --tone-white;
 }
 
-/* Under the text of the box above it (the notes under a button stand two characters in instead). */
+/* Under the text of the box above it. */
 .contest-hill-note {
   margin: 0 0 0 var(--check-text-x);
 }
