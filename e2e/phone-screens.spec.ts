@@ -156,8 +156,10 @@ test("a list with the focus is framed in yellow where a pointer can hover, light
   await openJumpFromStart(page, traits);
   await openJumpControls(page, traits);
   const scenery = page.getByRole("combobox", { name: TEXT.scenery });
+  // Reached with the keyboard, which every engine reports as focus-visible.
   await scenery.focus();
-  await page.keyboard.press("Shift");
+  await page.keyboard.press("Shift+Tab");
+  await page.keyboard.press("Tab");
   await expect(scenery).toBeFocused();
   const frames = await scenery.evaluate((field) => {
     const probe = document.body.appendChild(document.createElement("div"));
