@@ -68,6 +68,7 @@ function drawFrame(picture: JumpPicture, hill: HillChoice, live: LiveProps, v: F
     state: v.jump.state,
     controls: live.controls,
     letterShortcuts: live.settings.letterShortcuts,
+    halfMetres: live.settings.halfMetreDistances,
     titleInsetPx: v.title.insetPx,
     ...(v.title.topPx === null ? {} : { titleTopPx: v.title.topPx }),
     hints: live.settings.hillHints,

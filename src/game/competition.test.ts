@@ -131,11 +131,11 @@ describe("a competition", () => {
     expect(currentJumper(s)).toBe(first[0]);
   });
 
-  it("keeps a jump's distance in the half metres it is scored in", () => {
+  it("keeps a jump's distance as it was measured", () => {
     const s = startCompetition(settings, 3);
     const jumper = currentJumper(s) ?? -1;
     const next = competitionReducer(s, { type: "scored", score: score(80, 111.99) });
-    expect(next.scores[0]?.[jumper]?.distanceM).toBe(111.5);
+    expect(next.scores[0]?.[jumper]?.distanceM).toBe(111.99);
     const disqualified = competitionReducer(s, { type: "scored", score: score(-129, 0) });
     expect(disqualified.scores[0]?.[jumper]?.distanceM).toBe(0);
   });

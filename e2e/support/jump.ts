@@ -47,9 +47,9 @@ export async function centerOf(target: Locator): Promise<Point> {
 }
 
 function parseOutcome(text: string): JumpOutcome {
-  const landed = /^Lądowanie: (\d+,\d{2}) metra\./.exec(text);
+  const landed = /^Lądowanie: (\d+,\d{1,2}) metra\./.exec(text);
   if (landed) return { kind: "landed", distance: landed[1] ?? null, announcement: text };
-  const fell = /^Upadek: (\d+,\d{2}) metra\./.exec(text);
+  const fell = /^Upadek: (\d+,\d{1,2}) metra\./.exec(text);
   if (fell) return { kind: "fell", distance: fell[1] ?? null, announcement: text };
   if (text.startsWith("Dyskwalifikacja.")) return { kind: "disqualified", distance: null, announcement: text };
   throw new Error(`Not an announcement of a result: "${text}"`);
@@ -255,7 +255,7 @@ export async function jumpAndGoOnEarly(page: Page): Promise<string | null> {
   await expect(announcement(page)).toHaveText(/^(Lądowanie|Upadek): |^Dyskwalifikacja\./, {
     timeout: RESULT_TIMEOUT_MS,
   });
-  const landed = /^Lądowanie: (\d+,\d{2}) metra\./.exec((await announcement(page).textContent()) ?? "");
+  const landed = /^Lądowanie: (\d+,\d{1,2}) metra\./.exec((await announcement(page).textContent()) ?? "");
   if (landed === null) return null;
   for (let attempt = 0; attempt < EARLY_PRESS_LIMIT; attempt++) {
     const said = (await announcement(page).textContent()) ?? "";

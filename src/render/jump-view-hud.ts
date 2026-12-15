@@ -8,7 +8,7 @@ import { color } from "./palette";
 import { hudColour } from "./scene-palette";
 import { rowRunLine } from "./scene-lines";
 import { drawText, textWidth } from "./pixel-font";
-import { formatDecimal } from "../text/decimal";
+import { formatDecimal, formatDistance } from "../text/decimal";
 import { UI_TEXT } from "../text/ui-text";
 
 const PHASE_LABEL = UI_TEXT.hud.phase;
@@ -29,10 +29,10 @@ const NOTES_STEP_PX = 12;
 const NOTE_BOX = { width: 27, height: 11, inset: 2 } as const;
 const NOTE_CHARS = 4;
 /**
- * Characters of the field the distance is written in, right-aligned as the original's `Str(x:5:1)` writes it (a
- * distance under 100 m starts one character further right).
+ * Characters of the field the distance is written in, right-aligned as the original's `Str(x:5:1)` writes it in half
+ * metres (a distance under 100 m starts one character further right); the centimetres take one more.
  */
-const BAR_DISTANCE_CHARS = 5;
+const BAR_DISTANCE_CHARS = { halfMetres: 5, centimetres: 6 } as const;
 
 /** How far right a number starts in a field `chars` characters wide, right-aligned in it. */
 const fieldInsetPx = (text: string, chars: number) => Math.max(0, textWidth("0".repeat(chars)) - textWidth(text));
@@ -272,7 +272,7 @@ function barRightText(m: JumpViewModel, points: number): string {
   return UI_TEXT.hud.contestTotal(formatDecimal(after.totalPoints, 1), after.place);
 }
 
-/** Bottom bar: player, then the phase and speed; after the jump the distance (half metres) and points, as in the original. */
+/** Bottom bar: player, then the phase and speed; after the jump the distance and points, as in the original. */
 export function drawBar(fb: FrameBuffer, m: JumpViewModel, top: number, notesShown: boolean): void {
   const s = m.state;
   const L = s.logic;
@@ -292,11 +292,13 @@ export function drawBar(fb: FrameBuffer, m: JumpViewModel, top: number, notesSho
     // The original writes it from column 248 of its 320; here it ends at the right edge where the speed did,
     // so on a wider picture it does not hang in the middle of the bar.
     const rightAt = fb.width - BAR_TEXT_SIDE_PX - textWidth(right);
-    const distance = formatDecimal(L.distanceHalfM, 1);
-    const distanceAt = middle + fieldInsetPx(distance, BAR_DISTANCE_CHARS);
+    const half = m.halfMetres === true;
+    const distance = formatDistance(L.distanceM, half);
+    const distanceAt =
+      middle + fieldInsetPx(distance, half ? BAR_DISTANCE_CHARS.halfMetres : BAR_DISTANCE_CHARS.centimetres);
     const first = m.contest?.firstDistanceM ?? null;
     // In the second round both distances, the first one before the field of this one, where there is room.
-    const firstText = first === null ? "" : `${UI_TEXT.hud.distance(formatDecimal(first, 1))}${BAR_DISTANCE_GAP}`;
+    const firstText = first === null ? "" : `${UI_TEXT.hud.distance(formatDistance(first, half))}${BAR_DISTANCE_GAP}`;
     const firstAt = distanceAt - textWidth(firstText);
     if (firstText !== "" && firstAt > nameEnd + BAR_TEXT_SIDE_PX) {
       drawText(fb, firstAt, top + BAR_TEXT_TOP_PX, firstText, { ramp: INK.bar });

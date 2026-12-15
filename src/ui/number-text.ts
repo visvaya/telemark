@@ -1,7 +1,7 @@
-import { formatDecimal } from "../text/decimal";
+import { formatDecimal, formatDistance } from "../text/decimal";
 import { UI_TEXT } from "../text/ui-text";
 
-export { formatDecimal };
+export { formatDecimal, formatDistance };
 
 const BYTES_PER_KB = 1000;
 const BYTES_PER_MB = 1_000_000;

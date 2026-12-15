@@ -447,6 +447,10 @@ export const UI_TEXT = {
     fullscreenOff: "Pełny ekran: wył.",
     vibrationOn: "Wibracje: wł.",
     vibrationOff: "Wibracje: wył.",
+    halfMetresOn: "Odległość co pół metra, jak w DSJ2: wł.",
+    halfMetresOff: "Odległość co pół metra, jak w DSJ2: wył.",
+    halfMetresNote:
+      "Na pasku skoku i w tabeli zawodów pokazuje odległość z dokładnością do pół metra, jak oryginał. Rekordy i powtórki zostają w centymetrach.",
     countVisitsOn: "Licz moje odwiedziny: wł.",
     countVisitsOff: "Licz moje odwiedziny: wył.",
     countVisitsNote: "Zmiana działa od następnego wczytania gry. Szczegóły: „O grze”, część „Prywatność”.",

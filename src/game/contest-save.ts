@@ -47,6 +47,8 @@ const CONTEST_LIMITS = {
   MAX_CPU_TRAIT: 4,
   MAX_CPU_LEVEL: 4,
   MAX_DISTANCE_M: 1000,
+  /** A measured distance is whole centimetres, within what single precision keeps of them (old saves hold half metres). */
+  CENTIMETRE_TOLERANCE: 0.01,
   MAX_ABS_POINTS: 1000,
   ROUND_COUNT: 2,
 } as const;
@@ -134,7 +136,8 @@ function scoreOf(v: unknown): JumpScore | null {
   const distanceM = fieldOf(v, "distanceM");
   const points = fieldOf(v, "points");
   const fell = fieldOf(v, "fell");
-  if (!isFiniteWithin(distanceM, L.MAX_DISTANCE_M) || distanceM < 0 || !Number.isInteger(distanceM * 2)) return null;
+  if (!isFiniteWithin(distanceM, L.MAX_DISTANCE_M) || distanceM < 0) return null;
+  if (Math.abs(distanceM * 100 - Math.round(distanceM * 100)) > L.CENTIMETRE_TOLERANCE) return null;
   if (!isFiniteWithin(points, L.MAX_ABS_POINTS) || typeof fell !== "boolean") return null;
   return { distanceM, points, fell };
 }

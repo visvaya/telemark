@@ -117,3 +117,16 @@ test("the lists of the jump menu and of the settings screen have the frame of th
   expect(onScreen.frame, "frame of a list on the screen and of a button in the menu").toBe(menuButton.frame);
   expect(onScreen.font, "font of the list on the screen is the menu's").toBe(inMenu.font);
 });
+
+test("distances in half metres, as DSJ2 writes them, are off until switched on in the settings", async ({
+  page,
+  traits,
+}) => {
+  await openMenu(page);
+  await press(button(page, TEXT.settings), traits);
+  const off = button(page, "Odległość co pół metra, jak w DSJ2: wył.");
+  await expect(off).toHaveAccessibleDescription(/Rekordy i powtórki zostają w centymetrach\.$/);
+  await press(off, traits);
+  await expect(button(page, "Odległość co pół metra, jak w DSJ2: wł.")).toBeVisible();
+  await expect.poll(() => storedSave(page)).toMatchObject({ settings: { halfMetreDistances: true } });
+});

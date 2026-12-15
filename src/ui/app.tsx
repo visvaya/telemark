@@ -309,6 +309,7 @@ function contestScreen(screen: Screen, c: ContestContext): ReactElement | null {
         onLeave={c.contest.leave}
         onFinish={c.contest.finish}
         focusOnEntry={c.navigated}
+        halfMetres={c.save.settings.halfMetreDistances}
       />
     );
   }

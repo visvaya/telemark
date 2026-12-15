@@ -1,7 +1,7 @@
 import type { JumpLogicState } from "../sim/jump-logic";
 import { UI_TEXT } from "../text/ui-text";
 import type { ReplayOrigin } from "./jump-replay";
-import { formatDecimal } from "./number-text";
+import { formatDecimal, formatDistance } from "./number-text";
 
 const T = UI_TEXT.announcement;
 
@@ -24,7 +24,7 @@ interface ResultContext {
 /** A jump without a distance is a disqualification: the start time ran out, or the jumper never left the inrun. */
 function outcome(jump: Touchdown): string {
   if (jump.distanceM === 0) return T.disqualified;
-  const distance = T.distance(formatDecimal(jump.distanceM, 2));
+  const distance = T.distance(formatDistance(jump.distanceM, false));
   return jump.fallType === 0 ? T.landing(distance) : T.fall(distance);
 }
 

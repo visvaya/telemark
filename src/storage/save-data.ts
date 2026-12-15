@@ -53,6 +53,8 @@ export interface Settings {
   countVisits: boolean;
   /** Whether the single-letter keys of the jump screen (R, P, S, Z, X) act (added after version 2 too; on). */
   letterShortcuts: boolean;
+  /** Whether the jump view's bar and the competition board show distances in half metres, as DSJ2 does (added after version 2 too; off). */
+  halfMetreDistances: boolean;
 }
 
 /** The replays the game keeps besides the hill records, and the clean-up the player asked for. */
@@ -93,6 +95,7 @@ export const DEFAULT_SETTINGS: Settings = {
   competition: DEFAULT_COMPETITION_SETTINGS,
   countVisits: true,
   letterShortcuts: true,
+  halfMetreDistances: false,
 };
 
 export interface SaveData {
@@ -168,6 +171,7 @@ function parseSettings(v: unknown): Settings {
   const recordGhost = field(v, "recordGhost");
   const countVisits = field(v, "countVisits");
   const letterShortcuts = field(v, "letterShortcuts");
+  const halfMetreDistances = field(v, "halfMetreDistances");
   // The name the setting had for a day, when it covered the flight only.
   const hillHints = field(v, "hillHints") ?? field(v, "flightHints");
   return {
@@ -184,6 +188,8 @@ function parseSettings(v: unknown): Settings {
     competition: parseCompetitionSettings(field(v, "competition")),
     countVisits: typeof countVisits === "boolean" ? countVisits : DEFAULT_SETTINGS.countVisits,
     letterShortcuts: typeof letterShortcuts === "boolean" ? letterShortcuts : DEFAULT_SETTINGS.letterShortcuts,
+    halfMetreDistances:
+      typeof halfMetreDistances === "boolean" ? halfMetreDistances : DEFAULT_SETTINGS.halfMetreDistances,
   };
 }
 

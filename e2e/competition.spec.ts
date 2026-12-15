@@ -19,7 +19,7 @@ import { centerOf, playJump } from "./support/jump";
 
 const FINAL = "Klasyfikacja końcowa";
 /** A distance in a round's cell, or a disqualification. */
-const DISTANCE = /^(\d+,\d\s*m|dyskw\.\s*dyskwalifikacja)$/;
+const DISTANCE = /^(\d+,\d{1,2}\s*m|dyskw\.\s*dyskwalifikacja)$/;
 const NEXT_ROUND = /^Rozpocznij 2\. serię/;
 const SKIP = /^Pomiń/;
 const PRESS_LIMIT = 40;
@@ -362,8 +362,8 @@ test("the setup shows the record of a hill kept on this device after its name", 
   await openMenu(page);
   await openCompetitionSetup(page, traits);
   // The box keeps the hill's label as its name; the record describes it.
-  await expect(hillBox(page, hill.name)).toHaveAccessibleDescription("rekord 123,50 m");
-  await expect(page.getByText("rekord 123,50 m", { exact: true })).toBeVisible();
+  await expect(hillBox(page, hill.name)).toHaveAccessibleDescription("rekord 123,5 m");
+  await expect(page.getByText("rekord 123,5 m", { exact: true })).toBeVisible();
 });
 
 test("a world cup of two hills runs from the start list to its podium", async ({ page, traits }) => {

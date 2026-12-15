@@ -195,6 +195,23 @@ describe("jump view", { timeout: WHOLE_JUMP_TIMEOUT_MS }, () => {
     expect([350, 373, 399, 400, 450].map(shown)).toEqual([true, true, false, false, false]);
   });
 
+  it("writes the distance in the bar as measured, or cut down to half metres when asked", () => {
+    const hill = OWN_HILLS[0];
+    if (!hill) throw new Error("no hill");
+    const start = startTrainingJump(hill, 7).state;
+    const model = { profile: hill.profile, kPointM: hill.kPointM, hillName: hill.name, playerName: "GRACZ 1" };
+    const bar = (distanceM: number, halfMetres: boolean) => {
+      const state = { ...start, logic: { ...start.logic, finished: true, distanceM, landedFrame: 0 } };
+      const fb = new FrameBuffer(356, VIEW_HEIGHT_PX);
+      drawJumpView(fb, { ...model, state, controls: "mouse", frame: 600, over: true, halfMetres });
+      return fnv(new Uint8ClampedArray(barRows(fb).buffer));
+    };
+    expect(bar(91.37, false)).not.toBe(bar(91.5, false));
+    expect(bar(91.37, false)).not.toBe(bar(91.37, true));
+    expect(bar(91.99, true)).toBe(bar(91.5, true));
+    expect(bar(91.49, true)).not.toBe(bar(91.5, true));
+  });
+
   it("writes the new distance, the one it beat and how storing it went, each on a line of its own", () => {
     const hill = OWN_HILLS[0];
     if (!hill) throw new Error("no hill");
