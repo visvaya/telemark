@@ -116,6 +116,13 @@ describe("reduceUpdateCheck", () => {
     expect(reduceUpdateCheck("unreachable", "start")).toBe("checking");
   });
 
+  it("lets the answer that nothing is newer go after a while, and no other answer", () => {
+    expect(reduceUpdateCheck("latest", "dismiss")).toBe("idle");
+    expect(reduceUpdateCheck("checking", "dismiss")).toBe("checking");
+    expect(reduceUpdateCheck("unreachable", "dismiss")).toBe("unreachable");
+    expect(reduceUpdateCheck("found", "dismiss")).toBe("found");
+  });
+
   it("ignores a press while a check runs, and an answer nobody waits for", () => {
     expect(reduceUpdateCheck("checking", "start")).toBe("checking");
     expect(reduceUpdateCheck("idle", "found")).toBe("idle");

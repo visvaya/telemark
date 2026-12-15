@@ -128,9 +128,16 @@ export type UpdateCheckOutcome = "latest" | "found" | "saving" | "unreachable" |
 /** The check the player asked for: not asked yet, running, or what it found. */
 export type UpdateCheckState = "idle" | "checking" | UpdateCheckOutcome;
 
-/** A press while a check runs changes nothing, so repeated presses make one check; an answer ends a check. */
-export function reduceUpdateCheck(state: UpdateCheckState, event: "start" | UpdateCheckOutcome): UpdateCheckState {
+/**
+ * A press while a check runs changes nothing, so repeated presses make one check; an answer ends a check. The
+ * answer that nothing is newer is dismissed after a while (`dismiss`), as it asks for nothing; the others stay.
+ */
+export function reduceUpdateCheck(
+  state: UpdateCheckState,
+  event: "start" | "dismiss" | UpdateCheckOutcome,
+): UpdateCheckState {
   if (event === "start") return "checking";
+  if (event === "dismiss") return state === "latest" ? "idle" : state;
   return state === "checking" ? event : state;
 }
 

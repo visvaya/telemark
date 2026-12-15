@@ -9,6 +9,8 @@ export const PWA_CONFIG = {
   UPDATE_CHECK_MIN_INTERVAL_S: 900,
   /** While the game cannot start offline, a check again on returning to the game happens at most this often. */
   READINESS_RETRY_MIN_INTERVAL_S: 30,
+  /** How long the answer that the game is the newest release stays under the title before it goes. */
+  LATEST_NOTE_SHOWN_S: 4,
   /** How long the page waits for the worker to say what it holds. */
   RELEASE_ANSWER_TIMEOUT_S: 5,
   /** Type of the message that asks the worker which release it holds, and of its answer. */
