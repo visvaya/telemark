@@ -448,10 +448,10 @@ export const UI_TEXT = {
     fullscreenOff: "Pełny ekran: wył.",
     vibrationOn: "Wibracje: wł.",
     vibrationOff: "Wibracje: wył.",
-    halfMetresOn: "Odległość co pół metra, jak w DSJ2: wł.",
-    halfMetresOff: "Odległość co pół metra, jak w DSJ2: wył.",
+    halfMetresOn: "Dokładność odległości: 0,5 m, jak w DSJ2",
+    halfMetresOff: "Dokładność odległości: 1 cm",
     halfMetresNote:
-      "Po włączeniu pasek skoku, także w powtórce, i tabela zawodów pokazują odległość co pół metra, jak oryginał, a rekordy i lista powtórek zostają w centymetrach.",
+      "Przykład: skok na 100,37 m. Przy 1 cm pasek skoku i tabela zawodów pokazują 100,37 m, przy 0,5 m pokazują 100,0 m. Rekordy i lista powtórek zawsze podają centymetry, a punkty zawsze liczą się od pół metra, jak w DSJ2.",
     countVisitsOn: "Licz moje odwiedziny: wł.",
     countVisitsOff: "Licz moje odwiedziny: wył.",
     countVisitsNote: "Zmiana działa od następnego wczytania gry. Szczegóły: „O grze”, część „Prywatność”.",

@@ -1,4 +1,5 @@
 import type { Locator } from "@playwright/test";
+import { UI_TEXT } from "../src/text/ui-text";
 import {
   button,
   jumpCanvas,
@@ -124,9 +125,9 @@ test("distances in half metres, as DSJ2 writes them, are off until switched on i
 }) => {
   await openMenu(page);
   await press(button(page, TEXT.settings), traits);
-  const off = button(page, "Odległość co pół metra, jak w DSJ2: wył.");
-  await expect(off).toHaveAccessibleDescription(/rekordy i lista powtórek zostają w centymetrach\.$/);
+  const off = button(page, UI_TEXT.settings.halfMetresOff);
+  await expect(off).toHaveAccessibleDescription(UI_TEXT.settings.halfMetresNote);
   await press(off, traits);
-  await expect(button(page, "Odległość co pół metra, jak w DSJ2: wł.")).toBeVisible();
+  await expect(button(page, UI_TEXT.settings.halfMetresOn)).toBeVisible();
   await expect.poll(() => storedSave(page)).toMatchObject({ settings: { halfMetreDistances: true } });
 });
