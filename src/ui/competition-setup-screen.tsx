@@ -11,7 +11,7 @@ import { cupSchedule } from "../game/cup";
 import type { HillChoice } from "../game/hill-choice";
 import { RIVAL_LANDINGS } from "../game/rival-landing";
 import type { HillRecord } from "../storage/save-data";
-import { formatDecimal } from "../text/decimal";
+import { formatDistance } from "./number-text";
 import { UI_TEXT } from "../text/ui-text";
 import { ChoiceSelect } from "./choice-select";
 import { FlagIcon } from "./flag-icon";
@@ -167,7 +167,7 @@ function HillGroup({
                 <span className="hill-item-k">{UI_TEXT.hills.kPoint(h.kPointM)}</span>
               </>
             }
-            note={record === undefined ? undefined : UI_TEXT.hills.record(formatDecimal(record.distanceM, 2))}
+            note={record === undefined ? undefined : UI_TEXT.hills.record(formatDistance(record.distanceM, false))}
             checked={ticked.includes(h.id)}
             onChange={(on) => onTick(h.id, on)}
           />

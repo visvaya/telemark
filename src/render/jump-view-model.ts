@@ -40,6 +40,8 @@ export interface JumpViewModel {
   controls: ControlScheme;
   /** Whether the single-letter keys act; the prompts name them only if they do (default: they do). */
   letterShortcuts?: boolean;
+  /** Whether the bar writes distances in half metres, as DSJ2 does; it writes them as measured unless this is true. */
+  halfMetres?: boolean;
   /**
    * Presentation clock in simulation frames; keeps running after the simulation stops,
    * so the judges' notes still appear one by one.

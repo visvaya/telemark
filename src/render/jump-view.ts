@@ -2,7 +2,7 @@ import { DEFAULT_OUTFIT, type Outfit } from "../game/outfit";
 import { nextJumpAllowed } from "../game/training-session";
 import type { HillProfile } from "../sim/hill-profile";
 import { PHASE, notesShownBy } from "../sim/jump-logic";
-import { formatDecimal } from "../text/decimal";
+import { formatDecimal, formatDistance } from "../text/decimal";
 import type { JumpSimState } from "../sim/jump-sim";
 import { FrameBuffer } from "./frame-buffer";
 import { drawSnowfall } from "./jump-view-snowfall";
@@ -79,9 +79,9 @@ function drawNewRecord(fb: FrameBuffer, m: JumpViewModel, distanceM: number, sin
   const T = UI_TEXT.hud;
   const lines = [
     T.newRecord,
-    // In hundredths, as the hill list writes records and the original its old one.
-    T.recordNew(formatDecimal(distanceM, 2)),
-    ...(m.previousRecordM === undefined ? [] : [T.recordOld(formatDecimal(m.previousRecordM, 2))]),
+    // As measured in either mode, as the hill list writes records and the original its old one.
+    T.recordNew(formatDistance(distanceM, false)),
+    ...(m.previousRecordM === undefined ? [] : [T.recordOld(formatDistance(m.previousRecordM, false))]),
     ...(m.recordSave === undefined ? [] : [T.recordSave[m.recordSave]]),
   ];
   lines.forEach((line, i) => {

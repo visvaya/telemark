@@ -16,10 +16,11 @@ import {
 import { expect, test, type DeviceTraits } from "./support/fixtures";
 import { box, hillBox, ownHill, setUp, startCpuCup, twoOwnHills } from "./support/competition";
 import { centerOf, playJump } from "./support/jump";
+import { layoutProblems } from "./support/layout-audit";
 
 const FINAL = "Klasyfikacja końcowa";
 /** A distance in a round's cell, or a disqualification. */
-const DISTANCE = /^(\d+,\d\s*m|dyskw\.\s*dyskwalifikacja)$/;
+const DISTANCE = /^(\d+,\d{1,2}\s*m|dyskw\.\s*dyskwalifikacja)$/;
 const NEXT_ROUND = /^Rozpocznij 2\. serię/;
 const SKIP = /^Pomiń/;
 const PRESS_LIMIT = 40;
@@ -362,8 +363,8 @@ test("the setup shows the record of a hill kept on this device after its name", 
   await openMenu(page);
   await openCompetitionSetup(page, traits);
   // The box keeps the hill's label as its name; the record describes it.
-  await expect(hillBox(page, hill.name)).toHaveAccessibleDescription("rekord 123,50 m");
-  await expect(page.getByText("rekord 123,50 m", { exact: true })).toBeVisible();
+  await expect(hillBox(page, hill.name)).toHaveAccessibleDescription("rekord 123,5 m");
+  await expect(page.getByText("rekord 123,5 m", { exact: true })).toBeVisible();
 });
 
 test("a world cup of two hills runs from the start list to its podium", async ({ page, traits }) => {
@@ -523,4 +524,55 @@ test("every name of a full field keeps one line, whole, at every width from 375 
     cut.push(...names.map((name) => `${width} px: ${name}`));
   }
   expect(cut, "names cut or broken").toEqual([]);
+});
+
+test("the widest usual distance and points fit their column, so the board does not move when jumps come in", async ({
+  page,
+  traits,
+}) => {
+  test.skip(!traits.desktop, "the widths are set by the test");
+  await openMenu(page);
+  await openCompetitionSetup(page, traits);
+  const players = Array.from({ length: 7 }, (_v, i) => `Gracz ${i + 2}`);
+  const rivals = ["Florian Hasenauer", "Tomasz Wierzbicki", "Jonas Kellerhals", "Mikael Sundqvist"];
+  await setUp(page, traits, Object.fromEntries([...players, ...rivals].map((name) => [name, true])));
+  await press(button(page, TEXT.contestStart), traits);
+  await expect(page.locator(".contest-row")).toHaveCount(16);
+  const widths = [375, 412, 599, 600, 759, 760, 1280];
+  const columns = async (): Promise<string[]> => {
+    const all: string[] = [];
+    for (const width of widths) {
+      await page.setViewportSize({ width, height: 900 });
+      const cells = await page
+        .locator(".contest-row")
+        .first()
+        .locator("> *")
+        .evaluateAll((row) => row.map((c) => Math.round(c.getBoundingClientRect().width)));
+      const broken = await page
+        .locator(".contest-row .contest-who")
+        .evaluateAll(
+          (names) =>
+            names.filter(
+              (n) => n.scrollWidth > n.clientWidth || n.clientHeight > 1.5 * parseFloat(getComputedStyle(n).lineHeight),
+            ).length,
+        );
+      // The text itself against its box, as the layout audit measures it: a block span keeps its box when text spills.
+      const spilled = await layoutProblems(page);
+      all.push(
+        `${width} px: ${cells.join(" ")}${broken > 0 ? `, ${broken} names cut or broken` : ""}${spilled.map((p) => `, ${p}`).join("")}`,
+      );
+    }
+    return all;
+  };
+  const empty = await columns();
+  // The widest usual cell of both rounds, written into the first row as the board shows a jump.
+  const cell = `<span class="contest-distance">${UI_TEXT.competition.distance("999,99")}</span><span class="contest-points">-156,0 <span class="contest-long">${UI_TEXT.competition.pointsUnit}</span><span class="contest-short" aria-hidden="true">${UI_TEXT.competition.pointsUnitShort}</span></span>`;
+  await page
+    .locator(".contest-row")
+    .first()
+    .locator(".contest-jump")
+    .evaluateAll((cells, html) => {
+      for (const td of cells) td.innerHTML = html;
+    }, cell);
+  expect(await columns(), "the board with the widest jumps").toEqual(empty);
 });

@@ -10,7 +10,7 @@ import { competitorCountry, competitorName, competitorShortName } from "./compet
 import { AbandonChoice } from "./abandon-question";
 import { ContestFileButton } from "./contest-file-button";
 import { FlagIcon } from "./flag-icon";
-import { formatDecimal } from "./number-text";
+import { formatDecimal, formatDistance } from "./number-text";
 import { useEntryFocus } from "./use-entry-focus";
 
 const T = UI_TEXT.competition;
@@ -36,6 +36,8 @@ interface Props {
   onLeave: () => void;
   onFinish: () => void;
   focusOnEntry: boolean;
+  /** Whether the board writes distances in half metres, as DSJ2 does. */
+  halfMetres: boolean;
 }
 
 /** Text with a shorter form for a narrow table: the long one is read out, the short one only shown there. */
@@ -88,7 +90,7 @@ function Disqualified() {
  * view writes it in, over the points it costs where they count (the original's rule) and alone where it puts the
  * jumper out.
  */
-function JumpCell({ score, penalty }: { score: JumpScore | null; penalty: boolean }) {
+function JumpCell({ score, penalty, halfMetres }: { score: JumpScore | null; penalty: boolean; halfMetres: boolean }) {
   if (score === null) return <td className="contest-jump">{T.noJump}</td>;
   const disqualified = isDisqualified(score);
   const fell = score.fell && !disqualified;
@@ -97,7 +99,7 @@ function JumpCell({ score, penalty }: { score: JumpScore | null; penalty: boolea
       {disqualified ? (
         <Disqualified />
       ) : (
-        <span className="contest-distance">{T.distance(formatDecimal(score.distanceM, 1))}</span>
+        <span className="contest-distance">{T.distance(formatDistance(score.distanceM, halfMetres))}</span>
       )}
       {(!disqualified || penalty) && (
         <span className="contest-points">
@@ -155,7 +157,7 @@ function captionOf(run: CompetitionRun): string {
  * Every competitor in one table: place, start number (where the table is wide enough), name, a column per round
  * and the total; those still to jump below with no place. The jumps since the board was last shown and the next jumper are marked in words, not colour alone.
  */
-function Board({ run }: { run: CompetitionRun }) {
+function Board({ run, halfMetres }: { run: CompetitionRun; halfMetres: boolean }) {
   const state = competitionOf(run);
   const next = currentJumper(state);
   const rows = boardRows(state);
@@ -195,7 +197,7 @@ function Board({ run }: { run: CompetitionRun }) {
               <NameCell competitor={c} next={row.competitor === next} />
               {row.scores.map((s, i) => (
                 // oxlint-disable-next-line react/no-array-index-key -- one cell per round, in round order
-                <JumpCell key={i} score={s} penalty={state.disqualification === "original"} />
+                <JumpCell key={i} score={s} penalty={state.disqualification === "original"} halfMetres={halfMetres} />
               ))}
               <td className="contest-total">
                 {row.out ? <Disqualified /> : row.totalPoints === null ? T.noJump : <Points points={row.totalPoints} />}
@@ -235,6 +237,7 @@ export function CompetitionScreen({
   onLeave,
   onFinish,
   focusOnEntry,
+  halfMetres,
 }: Props) {
   const primaryRef = useRef<HTMLButtonElement>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -256,9 +259,9 @@ export function CompetitionScreen({
       </header>
       <hr className="rule" />
       <section className="contest-section">
-        <Board run={run} />
+        <Board run={run} halfMetres={halfMetres} />
         <p className="note contest-record">
-          {record === undefined ? T.noHillRecord : T.hillRecord(formatDecimal(record.distanceM, 2), record.holder)}
+          {record === undefined ? T.noHillRecord : T.hillRecord(formatDistance(record.distanceM, false), record.holder)}
         </p>
       </section>
       <div className="menu">

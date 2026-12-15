@@ -28,7 +28,8 @@ const seeds = () => {
 /** A jump's score from its number: some falls, some disqualified, points of every size. */
 function scoreOf(n: number): JumpScore {
   if (n % 7 === 3) return { distanceM: 0, points: -12.5, fell: false };
-  return { distanceM: 80 + (n % 11) * 1.5, points: 40 + ((n * 13) % 50) + 0.5, fell: n % 5 === 0 };
+  // Measured to the centimetre, in single precision as the simulation keeps it.
+  return { distanceM: Math.fround(80.37 + (n % 11) * 1.5), points: 40 + ((n * 13) % 50) + 0.5, fell: n % 5 === 0 };
 }
 
 /**
@@ -192,7 +193,7 @@ describe.runIf(first && second)("a kept competition", () => {
     expect(parseSavedContest(changed(["cup", "competition", "scores", 0, jumped], null))).toBeNull();
     expect(
       parseSavedContest(
-        changed(["cup", "competition", "scores", roundIndex, jumped], { distanceM: 0.3, points: 1, fell: false }),
+        changed(["cup", "competition", "scores", roundIndex, jumped], { distanceM: 0.123, points: 1, fell: false }),
       ),
     ).toBeNull();
     expect(

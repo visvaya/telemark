@@ -55,6 +55,17 @@ export function SettingsScreen({ settings, onSettings, onBack, focusOnEntry }: P
         <button
           type="button"
           className="pixel-button"
+          aria-describedby="half-metres-note"
+          onClick={() => onSettings({ halfMetreDistances: !settings.halfMetreDistances })}
+        >
+          {settings.halfMetreDistances ? UI_TEXT.settings.halfMetresOn : UI_TEXT.settings.halfMetresOff}
+        </button>
+        <p className="note" id="half-metres-note">
+          {UI_TEXT.settings.halfMetresNote}
+        </p>
+        <button
+          type="button"
+          className="pixel-button"
           aria-describedby="count-visits-note"
           onClick={() => onSettings({ countVisits: !settings.countVisits })}
         >
