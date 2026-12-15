@@ -24,7 +24,7 @@ test("the menu and the hill list are operated with the keyboard alone", async ({
     TEXT.howTo,
     TEXT.install,
     TEXT.about,
-    "Wczytaj pliki gry",
+    "Wczytaj pliki DSJ2",
   ]);
 
   // Back to training, after the competition; Enter opens the hill list and the focus moves to its heading.
@@ -234,7 +234,7 @@ test("Space pauses and resumes a replay, and the name of the picture says so", a
   const held = await pausedAt(page, slider);
   await page.keyboard.press("Space");
   await expect.poll(() => frameOf(slider)).toBeGreaterThan(held);
-  await expect(jumpCanvas(page)).toHaveAccessibleName(/lub R: jeszcze raz.*Spacja/);
+  await expect(jumpCanvas(page)).toHaveAccessibleName(/albo R: jeszcze raz.*Spacja/);
 });
 
 test("Space also pauses from the slider, and the arrow keys move it by a second", async ({ page, traits }) => {

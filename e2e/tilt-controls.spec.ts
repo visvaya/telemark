@@ -10,10 +10,10 @@ const LEFT_HALF = /^Lewa połowa ekranu/;
 const RIGHT_HALF = /^Prawa połowa ekranu/;
 test.skip(({ traits }) => !traits.touch, "tilt steering exists only on touch screens");
 
-const TILT_REFUSED = "Brak zgody na czujnik ruchu: pochylanie palcem.";
-const NO_READINGS = "Telefon nie podaje przechyłu: tym razem pochylanie palcem.";
+const TILT_REFUSED = "Brak zgody na czujnik ruchu: skoczka pochylasz palcem.";
+const NO_READINGS = "Telefon nie podaje przechyłu: tym razem pochylasz palcem.";
 const QUESTION = /^Pochylać skoczka, przechylając telefon\?/;
-const TURN_PHONE = "Telefon obrócony poziomo daje więcej miejsca na skok.";
+const TURN_PHONE = "Gdy obrócisz telefon poziomo, będzie więcej miejsca na skok.";
 
 /** Switches the steering from the pause menu, from `from` to the other way. */
 async function switchSteering(page: Page, from: string): Promise<void> {

@@ -124,7 +124,7 @@ describe("interface texts", () => {
 
   it("says the files, not a file, stay in the browser", () => {
     expect(UI_TEXT.menu.filesHelp).toBe(
-      "Skocznie z oryginału są w pliku Dsj.exe z twojej kopii gry: wystarczy go wybrać. Dsj.dat nie jest konieczny, ale daje nazwy skoczni z twojej wersji gry. Pliki zostają w przeglądarce, nic nie jest wysyłane.",
+      "Skocznie z DSJ2 są w pliku Dsj.exe z twojej kopii gry: wystarczy go wybrać. Dsj.dat nie jest konieczny, ale daje nazwy skoczni z twojej wersji gry. Pliki zostają w przeglądarce, nic nie jest wysyłane.",
     );
   });
 
@@ -134,7 +134,7 @@ describe("interface texts", () => {
       "Komputer: Chrome",
       "Komputer: Edge",
       "Komputer: Brave",
-      "Komputer: Firefox (Windows, od wersji 143, ze sklepu Microsoft od 150)",
+      "Komputer: Firefox (Windows: od wersji 143, wydanie ze sklepu Microsoft od 150)",
       "Komputer: Safari (Mac, od macOS 14)",
       "Komputer: inne przeglądarki",
     ]);
@@ -157,9 +157,9 @@ describe("interface texts", () => {
     expect(removal[3]?.text).toContain("zniknie z paska zadań");
     // The web app of a Mac lives in the Applications folder of the home folder.
     expect(removal[4]?.text).toContain("w katalogu domowym");
-    // No step speaks in the imperative to the player.
+    // A step for a platform is read alone, so it does not open with the template "Wystarczy".
     for (const step of [...install, ...computer(UI_TEXT.install.removal)]) {
-      expect(step.text).not.toMatch(/^(Otwórz|Kliknij|Wybierz|Usuń|Przenieś)/u);
+      expect(step.text).not.toMatch(/^Wystarczy/u);
     }
   });
 
@@ -183,7 +183,7 @@ describe("interface texts", () => {
   it("names the button of a replay's row after its action and the replay, and the question's note after its label", () => {
     expect(UI_TEXT.replays.rowAction("Usuń", "Ćwiczebna K90")).toBe("Usuń: Ćwiczebna K90");
     expect(plain(UI_TEXT.replays.removeArmed)).toBe(
-      `Usunięcie potwierdzisz, wybierając jeszcze raz „${UI_TEXT.replays.confirmRemove}”.`,
+      `Usuniesz, gdy jeszcze raz wybierzesz „${UI_TEXT.replays.confirmRemove}”.`,
     );
     // While it asks, the button's name is the question about that replay, read as one sentence.
     expect(UI_TEXT.replays.confirmRemoveRow("Ćwiczebna K90")).toBe("Na pewno usunąć powtórkę Ćwiczebna K90?");
@@ -288,8 +288,11 @@ describe("the voice of the texts (docs/voice.md)", () => {
   const found = everyText(UI_TEXT, "UI_TEXT");
   const texts = found.texts;
 
-  it("invites and explains in sentences instead of giving orders", () => {
-    expect(texts.filter(givesOrder)).toEqual([]);
+  it("invites and explains in sentences instead of giving orders, except in the steps for a platform", () => {
+    const platformSteps = new Set<string>(
+      [...UI_TEXT.install.steps, ...UI_TEXT.install.removal].map((step) => step.text),
+    );
+    expect(texts.filter((text) => !platformSteps.has(text) && givesOrder(text))).toEqual([]);
   });
 
   it("tells a label from a sentence that gives an order", () => {

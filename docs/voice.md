@@ -42,18 +42,20 @@ the texts").
 ## 3. Labels and sentences
 
 - A **label** (a button, a menu item, a switch, a heading of a choice) names its own action and keeps its verb in the
-  imperative: "Wczytaj pliki gry", "Usuń zaznaczone (2)", "Zachowaj ostatni skok", "Wybierz skocznię do treningu".
+  imperative: "Wczytaj pliki DSJ2", "Usuń zaznaczone (2)", "Zachowaj ostatni skok", "Wybierz skocznię do treningu".
   It has no full stop. This is not an order; it is the name of what the control does.
 - A **sentence** (a note, a help step, an error, a message read out by a screen reader) invites or explains. Three
   shapes cover nearly every case:
-  - what an action does: "Gdy wiatr ci odpowiada, kliknięcie lewym przyciskiem myszy zaczyna skok.";
-  - how little it takes: "Wystarczy przytrzymać ikonę gry i wybrać odinstalowanie.";
+  - what the player does and what follows: "Gdy wiatr ci odpowiada, klikasz lewym przyciskiem myszy i skoczek rusza.";
+  - a condition and its result: "Zainstaluje się, gdy zamkniesz grę całkowicie i uruchomisz ją ponownie.";
   - an option: "Możesz też zamknąć wszystkie okna gry i uruchomić ją ponownie."
-  Mix them; a screen where every sentence opens with "Wystarczy" reads like a template.
 - **Steps of a jump** ("Jak skakać") describe what the player does, in the second person of the present tense: "Tuż
   przed progiem naciskasz oba przyciski myszy naraz (albo Z i X) i puszczasz je po wybiciu." The player reads them
   all, in order, as a description of a jump. **Steps for a platform** ("Gra jako aplikacja": one browser or device
-  per step) open with "Wystarczy…", because the player reads only the one step for their device.
+  per step) are the one place where the imperative is allowed: the player reads only the step for their device and
+  does what it says ("Otwórz grę w Safari, dotknij przycisku Udostępnij…"). They do not open with "Wystarczy", which
+  fourteen steps in a row would turn into a template. A step names a menu item by its label when it is known and
+  does not guess one when it is not.
 - A note under a switch whose name is a term ("Duch rekordu", "Suwak powtórki") says in one sentence what the switch
   does; the switch names the note as its description (`aria-describedby`).
 - A button named inside a sentence is quoted with its exact label: "najpierw „Spróbuj ponownie”".
@@ -75,11 +77,11 @@ the texts").
 
 | Instead of | Write | Why |
 | --- | --- | --- |
-| Dotknij jeszcze raz „Na pewno usunąć?”, żeby usunąć. | Usunięcie potwierdzisz, wybierając jeszcze raz „Na pewno usunąć?”. | an order and a word for one kind of device; this one fits mouse, touch and keyboard |
-| Kliknij lewym przyciskiem myszy, gdy wiatr ci odpowiada. | Gdy wiatr ci odpowiada, kliknięcie lewym przyciskiem myszy zaczyna skok. | says what the click does instead of ordering it |
-| W Chrome albo Edge kliknij ikonę instalacji… | Wystarczy kliknąć ikonę „Zainstaluj” w pasku adresu… | an invitation, one browser per step, the icon by its name |
+| Dotknij jeszcze raz „Na pewno usunąć?”, żeby usunąć. | Usuniesz, gdy jeszcze raz wybierzesz „Na pewno usunąć?”. | an order and a word for one kind of device; this one fits mouse, touch and keyboard |
+| Kliknij lewym przyciskiem myszy, gdy wiatr ci odpowiada. | Gdy wiatr ci odpowiada, klikasz lewym przyciskiem myszy i skoczek rusza. | says what the player does and what follows instead of ordering it |
+| Wystarczy kliknąć ikonę „Zainstaluj” w pasku adresu… | Kliknij ikonę „Zainstaluj” w pasku adresu… | a step for one platform is read alone and may give the order |
 | Zapisano plik z powtórkami. | Plik z powtórkami jest gotowy: przeglądarka go zapisze albo zapyta, gdzie go zapisać. | true even when the save dialog is cancelled |
-| Skoczni tej powtórki nie ma w grze: wczytaj pliki gry w menu głównym. | Skoczni tej powtórki nie ma w grze: skocznie oryginału pojawią się po wczytaniu plików gry w menu głównym. | what the files bring instead of an order, with the subject named |
+| Skoczni tej powtórki nie ma w grze: wczytaj pliki DSJ2 w menu głównym. | Skoczni tej powtórki nie ma w grze: skocznie z DSJ2 pojawią się po wczytaniu plików DSJ2 w menu głównym. | what the files bring instead of an order, with the subject named |
 | Usuń starsze, żeby zachować nowe. | Żeby zachować nowe, wystarczy usunąć starsze. | the goal first, then the one step |
 | Dsj.dat jest opcjonalny: daje nazwy z Twojej wersji gry. | Dsj.dat nie jest konieczny, ale daje nazwy skoczni z twojej wersji gry. | everyday word, small "twojej", says which names |
 | Na pewno usunąć 2? | Na pewno usunąć 2 powtórki? | names what is removed, in the right form |
@@ -88,7 +90,7 @@ the texts").
 
 | Term | Meaning, and how it is used |
 | --- | --- |
-| skocznia | a hill; "skocznie z oryginału" or "z DSJ2" are the original's, "skocznie własne" are the game's own |
+| skocznia | a hill; "skocznie z DSJ2" (short: "Z DSJ2") are the original's, "skocznie własne" ("Własne") are the game's own |
 | punkt K | the hill's construction point; in a label joined to the number: "Ćwiczebna K90" |
 | belka, najazd, próg, wybicie, lot, lądowanie, wybieg | the phases of a jump, as the bar of the jump view names them |
 | telemark | the landing with one foot ahead of the other; "Telemark" with a capital is the game |
@@ -103,8 +105,8 @@ the texts").
 | duch rekordu | the see-through jumper that repeats the hill record on this device beside a training jump |
 | suwak powtórki | the slider under the picture of a replay that moves it to any moment |
 | zawodnik, skoczek, gracz, rywale komputerowi | anyone on a list, the figure on the hill, a human player, the computer jumpers |
-| pliki gry | the player's own Dsj.exe and Dsj.dat; "oryginał" or "DSJ2" is Deluxe Ski Jump 2 |
-| menu główne | the start screen; its items are named as shown: "Trening", "Zawody", "Powtórki", "Strój", "Ustawienia", "Jak skakać", "Gra jako aplikacja", "O grze", "Wczytaj pliki gry" |
+| pliki DSJ2 | the player's own Dsj.exe, Dsj.dat and Dsj.ver, from Deluxe Ski Jump 2 ("DSJ2"); "pliki gry" mean only Telemark's own files that the browser keeps |
+| menu główne | the start screen; its items are named as shown: "Trening", "Zawody", "Powtórki", "Strój", "Ustawienia", "Jak skakać", "Gra jako aplikacja", "O grze", "Wczytaj pliki DSJ2" |
 | menu skoku | the menu over the jump, opened with Esc or the pause button |
 
 Names: "Telemark" (inflected: "Telemarka", "Telemarku"), "Deluxe Ski Jump 2" or "DSJ2", "Jussi Koskela", browsers and
@@ -124,28 +126,28 @@ Polish defaults apply; Telemark departs from them in these points:
 ## 8. Errors, empty states, confirmations
 
 - **Error**: what happened, then what the player can do. "Nie udało się pobrać nowej wersji: możesz spróbować
-  później." When the cause cannot be known, give the likely ones: "Przyczyną może być brak połączenia albo brak
+  później." When the cause cannot be known, give the likely ones: "Może nie ma połączenia albo brakuje
   miejsca na dysku."
 - **Missing files**: what is missing and where it comes from, with the subject named after a colon. "Skoczni tej
-  powtórki nie ma w grze: skocznie oryginału pojawią się po wczytaniu plików gry w menu głównym." A promise only where
+  powtórki nie ma w grze: skocznie z DSJ2 pojawią się po wczytaniu plików DSJ2 w menu głównym." A promise only where
   it holds: an own hill that this version no longer has is not promised back.
 - **Empty state**: what is missing; the screen's intro and its button say how to fill it. "Nie ma jeszcze
   zapisanych powtórek."
 - **Confirmation**: a destructive button asks in place, naming what it removes ("Na pewno usunąć 1 powtórkę?"); the
   note under it says how to confirm, and its accessible name names the item ("Na pewno usunąć powtórkę Ćwiczebna
   K90?").
-- **Waiting and offline**: calm, with the condition that ends it. "Powtórki jeszcze się wczytują; za chwilę można
+- **Waiting and offline**: calm, with the condition that ends it. "Powtórki jeszcze się wczytują; za chwilę możesz
   spróbować ponownie."
 
 ## 9. Good and bad examples
 
 | Screen | Bad | Good | What changed |
 | --- | --- | --- | --- |
-| Jak skakać, touch | Gdy pojawią się noty, dotknij pola L. | Gdy pojawią się noty, dotknięcie pola L prowadzi do następnego skoku. | says what the touch does |
-| Jak skakać, tilt | Obracaj telefon do siebie i od siebie: skoczek pochyla się… | Obracanie telefonu do siebie i od siebie pochyla skoczka… | a description, not an order |
+| Jak skakać, touch | Gdy pojawią się noty, dotknij pola L. | Gdy pojawią się noty, dotykasz pola L i przechodzisz do następnego skoku. | says what the touch does |
+| Jak skakać, tilt | Obracaj telefon do siebie i od siebie: skoczek pochyla się… | Telefon obracasz do siebie i od siebie, a skoczek pochyla się… | a description, not an order |
 | Zawody | Zaznacz co najmniej jedną skocznię. | Do zawodów potrzebna jest co najmniej jedna skocznia. | says what is missing |
 | Menu główne, nowa wersja | Zamknij grę całkowicie… i uruchom ją ponownie, żeby się zainstalowała. | Zainstaluje się, gdy zamkniesz grę całkowicie… i uruchomisz ją ponownie. | the result first, the player's step as a condition |
-| Skok, telefon pionowo | Obróć telefon poziomo: więcej miejsca na skok. | Telefon obrócony poziomo daje więcej miejsca na skok. | a suggestion, the game plays either way |
+| Skok, telefon pionowo | Obróć telefon poziomo: więcej miejsca na skok. | Gdy obrócisz telefon poziomo, będzie więcej miejsca na skok. | a suggestion, the game plays either way |
 | Gra jako aplikacja | Pierwszy raz otwórz ją z siecią, żeby pobrała się w całości. | Za pierwszym razem potrzebuje połączenia, żeby pobrać się w całości. | states the need, not an order |
 | Menu główne, aktualizacja | Nie udało się zainstalować: spróbuj ponownie. | Nie udało się zainstalować: możesz spróbować jeszcze raz. | an error with an offer |
 | Pliki gry | Wybierz jeszcze Dsj.exe: w nim są skocznie. | Skocznie są w Dsj.exe: wystarczy wybrać jeszcze ten plik. | the reason first, then the one step |

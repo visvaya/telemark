@@ -52,7 +52,7 @@ describe("choosing the files of the original game", () => {
     expect(outcome.keep).toBeNull();
     expect(outcome.hills).toBeNull();
     expect(outcome.message).toEqual({
-      text: "Nie udało się odczytać plików: to nie są pliki gry Deluxe Ski Jump 2 w wersji 2.10P albo są uszkodzone.",
+      text: "Nie udało się odczytać plików: to nie są pliki DSJ2 w wersji 2.10P albo są uszkodzone.",
       error: true,
     });
   });

@@ -35,7 +35,7 @@ describe("jump announcements", () => {
 
   it("reads the outcome, the notes, the points and the way to jump again", () => {
     expect(resultAnnouncement(clean, mouse)).toBe(
-      "Lądowanie: 67,38 metra. Noty: 16,0; 16,5; 16,0; 15,5; 16,0. Wynik: 62,0 punktu. Skok obejrzysz klawiszem P i zachowasz klawiszem S. Lewy przycisk lub R: jeszcze raz.",
+      "Lądowanie: 67,38 metra. Noty: 16,0; 16,5; 16,0; 15,5; 16,0. Wynik: 62,0 punktu. Skok obejrzysz klawiszem P i zachowasz klawiszem S. Lewy przycisk albo R: jeszcze raz.",
     );
   });
 
@@ -59,16 +59,16 @@ describe("jump announcements", () => {
   it("reads a fall with the lowered notes", () => {
     const fallen = { ...clean, fallType: 4, points: 23.5, judges: judges.map((judge) => ({ ...judge, note: 2.5 })) };
     expect(resultAnnouncement(fallen, mouse)).toBe(
-      "Upadek: 67,38 metra. Noty: 2,5; 2,5; 2,5; 2,5; 2,5. Wynik: 23,5 punktu. Skok obejrzysz klawiszem P i zachowasz klawiszem S. Lewy przycisk lub R: jeszcze raz.",
+      "Upadek: 67,38 metra. Noty: 2,5; 2,5; 2,5; 2,5; 2,5. Wynik: 23,5 punktu. Skok obejrzysz klawiszem P i zachowasz klawiszem S. Lewy przycisk albo R: jeszcze raz.",
     );
   });
 
   it("reads a replay that is over with the result it had and what a press of the picture does now", () => {
     expect(replayOverAnnouncement(clean, true, "own")).toBe(
-      "Lądowanie: 67,38 metra. Noty: 16,0; 16,5; 16,0; 15,5; 16,0. Wynik: 62,0 punktu. Nowy rekord na tym urządzeniu. Koniec powtórki. Kliknięcie lub dotknięcie obrazu: nowy skok.",
+      "Lądowanie: 67,38 metra. Noty: 16,0; 16,5; 16,0; 15,5; 16,0. Wynik: 62,0 punktu. Nowy rekord na tym urządzeniu. Koniec powtórki. Kliknięcie albo dotknięcie obrazu: nowy skok.",
     );
     expect(replayOverAnnouncement(clean, false, "original")).toBe(
-      "Lądowanie: 67,38 metra. Noty: 16,0; 16,5; 16,0; 15,5; 16,0. Wynik: 62,0 punktu. Koniec powtórki. Kliknięcie lub dotknięcie obrazu: menu.",
+      "Lądowanie: 67,38 metra. Noty: 16,0; 16,5; 16,0; 15,5; 16,0. Wynik: 62,0 punktu. Koniec powtórki. Kliknięcie albo dotknięcie obrazu: menu.",
     );
   });
 
@@ -77,13 +77,13 @@ describe("jump announcements", () => {
       "Lądowanie: 67,38 metra. Noty: 16,0; 16,5; 16,0; 15,5; 16,0. Wynik: 62,0 punktu. Skok obejrzysz klawiszem P i zachowasz klawiszem S. Lewy przycisk: dalej.",
     );
     expect(replayOverAnnouncement(clean, false, "contest")).toBe(
-      "Lądowanie: 67,38 metra. Noty: 16,0; 16,5; 16,0; 15,5; 16,0. Wynik: 62,0 punktu. Kliknięcie lub dotknięcie obrazu: dalej.",
+      "Lądowanie: 67,38 metra. Noty: 16,0; 16,5; 16,0; 15,5; 16,0. Wynik: 62,0 punktu. Kliknięcie albo dotknięcie obrazu: dalej.",
     );
   });
 
   it("leaves the notes out of a disqualification", () => {
     expect(resultAnnouncement({ ...clean, distanceM: 0, points: -120 }, mouse)).toBe(
-      "Dyskwalifikacja. Wynik: -120,0 punktu. Skok obejrzysz klawiszem P i zachowasz klawiszem S. Lewy przycisk lub R: jeszcze raz.",
+      "Dyskwalifikacja. Wynik: -120,0 punktu. Skok obejrzysz klawiszem P i zachowasz klawiszem S. Lewy przycisk albo R: jeszcze raz.",
     );
   });
 });
