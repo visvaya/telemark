@@ -524,3 +524,59 @@ test("every name of a full field keeps one line, whole, at every width from 375 
   }
   expect(cut, "names cut or broken").toEqual([]);
 });
+
+test("the widest usual distance and points fit their column, so the board does not move when jumps come in", async ({
+  page,
+  traits,
+}) => {
+  test.skip(!traits.desktop, "the widths are set by the test");
+  await openMenu(page);
+  await openCompetitionSetup(page, traits);
+  const players = Array.from({ length: 7 }, (_v, i) => `Gracz ${i + 2}`);
+  const rivals = ["Florian Hasenauer", "Tomasz Wierzbicki", "Jonas Kellerhals", "Mikael Sundqvist"];
+  await setUp(page, traits, Object.fromEntries([...players, ...rivals].map((name) => [name, true])));
+  await press(button(page, TEXT.contestStart), traits);
+  await expect(page.locator(".contest-row")).toHaveCount(16);
+  const widths = [375, 412, 599, 600, 759, 760, 1280];
+  const columns = async (): Promise<string[]> => {
+    const all: string[] = [];
+    for (const width of widths) {
+      await page.setViewportSize({ width, height: 900 });
+      const cells = await page
+        .locator(".contest-row")
+        .first()
+        .locator("> *")
+        .evaluateAll((row) => row.map((c) => Math.round(c.getBoundingClientRect().width)));
+      const broken = await page
+        .locator(".contest-row .contest-who")
+        .evaluateAll(
+          (names) =>
+            names.filter(
+              (n) => n.scrollWidth > n.clientWidth || n.clientHeight > 1.5 * parseFloat(getComputedStyle(n).lineHeight),
+            ).length,
+        );
+      const spilled = await page.locator(".contest-row .contest-jump > span").evaluateAll(
+        (spans) =>
+          spans.filter((n) => {
+            const cell = n.closest("td");
+            return cell !== null && n.getBoundingClientRect().right > cell.getBoundingClientRect().right + 0.5;
+          }).length,
+      );
+      all.push(
+        `${width} px: ${cells.join(" ")}${broken > 0 ? `, ${broken} names cut or broken` : ""}${spilled > 0 ? `, ${spilled} texts out of their cell` : ""}`,
+      );
+    }
+    return all;
+  };
+  const empty = await columns();
+  // The widest usual cell of both rounds, written into the first row as the board shows a jump.
+  const cell = `<span class="contest-distance">${UI_TEXT.competition.distance("999,99")}</span><span class="contest-points">-156,0 pkt</span>`;
+  await page
+    .locator(".contest-row")
+    .first()
+    .locator(".contest-jump")
+    .evaluateAll((cells, html) => {
+      for (const td of cells) td.innerHTML = html;
+    }, cell);
+  expect(await columns(), "the board with the widest jumps").toEqual(empty);
+});

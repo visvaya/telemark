@@ -1879,7 +1879,10 @@ h2 {
   --cell-pad-end: 8px;
   /* "M." and "9." take 1.25 em; the rest leaves room for a reader's wider letter spacing. */
   --place-w: 1.5em;
-  /* The points under a distance, "-156,0 pkt" at 0.8 em; "999,5 m" and "2. seria" take 4.9 em. */
+  /*
+   * The points under a distance ("-156,0 pkt" at 0.8 em), a distance such as "999,99 m" and "2. seria"; a browser
+   * test checks that the widest of them leaves the board as it is.
+   */
   --jump-w: 5.3em;
   /* "263,5 pkt" */
   --total-w: 6.25em;
@@ -2267,7 +2270,7 @@ h2 {
     --cell-pad-start: 6px;
     --cell-pad-end: 0px;
     /*
-     * "999,5 m" and "2. seria" take 4.9 em, the points under them ("-156,0 p" at 0.8 em) 4.2 em; the rest keeps
+     * A distance such as "999,99 m", "2. seria" and the points under them ("-156,0 p" at 0.8 em); the rest keeps
      * the headers of the two rounds apart. Any wider and "A. Lehtovaara" no longer fits on one line at 360 px.
      */
     --jump-w: 5em;

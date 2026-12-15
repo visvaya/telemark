@@ -125,7 +125,7 @@ test("distances in half metres, as DSJ2 writes them, are off until switched on i
   await openMenu(page);
   await press(button(page, TEXT.settings), traits);
   const off = button(page, "Odległość co pół metra, jak w DSJ2: wył.");
-  await expect(off).toHaveAccessibleDescription(/Rekordy i powtórki zostają w centymetrach\.$/);
+  await expect(off).toHaveAccessibleDescription(/Rekordy i lista powtórek zostają w centymetrach\.$/);
   await press(off, traits);
   await expect(button(page, "Odległość co pół metra, jak w DSJ2: wł.")).toBeVisible();
   await expect.poll(() => storedSave(page)).toMatchObject({ settings: { halfMetreDistances: true } });

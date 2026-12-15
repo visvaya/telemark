@@ -11,7 +11,7 @@ import { cupSchedule } from "../game/cup";
 import type { HillChoice } from "../game/hill-choice";
 import { RIVAL_LANDINGS } from "../game/rival-landing";
 import type { HillRecord } from "../storage/save-data";
-import { formatDistance } from "../text/decimal";
+import { formatDistance } from "./number-text";
 import { UI_TEXT } from "../text/ui-text";
 import { ChoiceSelect } from "./choice-select";
 import { FlagIcon } from "./flag-icon";
