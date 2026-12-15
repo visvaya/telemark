@@ -39,7 +39,10 @@ function firstBodyAfterNumber(unit: string): number {
 }
 
 const LATIN_EXTENDED = "ÀÁÂÃÄÅĄĂĆČÇĎĐÈÉÊËĚĘĖĞÌÍÎÏİĮĹĽŁŃŇÑÒÓÔÕÖŐØŔŘŚŠŞȘŤŢȚÙÚÛÜŮŰŲÝŸŹŽŻÆ";
-const SIGNS = ".,:;/+-=!()'\"%·";
+const SIGNS = ".,:;/+-=!()'\"%·\u2026";
+
+/** The rows of a sign that hold its bar. */
+const bars = (ch: string): number[] => glyphPixels(ch).flatMap((row, y) => (row.includes("####") ? [y] : []));
 
 describe("pixel font", () => {
   it("draws a body six rows tall with its shadow one row down under it", () => {
@@ -95,6 +98,16 @@ describe("pixel font", () => {
     expect(render("i̇")).toEqual(render("İ"));
     expect(render("Ó")).toEqual(render("O"));
     expect(textWidth("i̇x")).toBe(textWidth("IX"));
+  });
+
+  it("draws a plus with arms of one length on every side, its bar where the minus is", () => {
+    const body = glyphPixels("+").map((row) => row.replaceAll("o", "."));
+    const columns = body.filter((row) => row.includes("#")).map((row) => [row.indexOf("#"), row.lastIndexOf("#")]);
+    const left = Math.min(...columns.map(([first]) => first ?? 0));
+    const right = Math.max(...columns.map(([, last]) => last ?? 0));
+    const stem = body.find((row) => row.split("#").length - 1 === 2) ?? "";
+    expect(stem.indexOf("#") - left).toBe(right - stem.lastIndexOf("#"));
+    expect(bars("+")).toEqual(bars("-"));
   });
 
   it("tells O from 0", () => {
