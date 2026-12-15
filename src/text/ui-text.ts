@@ -104,7 +104,11 @@ export const UI_TEXT = {
     clearHills: "Wyczyść",
     noHill: "Do zawodów potrzebna jest co najmniej jedna skocznia.",
     doubleCup: "Podwójny Puchar",
-    doubleCupNote: "Cała seria skoczni odbywa się dwa razy.",
+    /** What the switch of the double cup does, for the state it is in. */
+    doubleCupNote: (on: boolean) =>
+      on
+        ? "Na każdej zaznaczonej skoczni odbędą się dwa konkursy: najpierw na wszystkich po kolei, potem jeszcze raz w tej samej kolejności."
+        : "Na każdej zaznaczonej skoczni odbędzie się jeden konkurs. Po włączeniu Podwójnego Pucharu będą dwa, w tej samej kolejności skoczni.",
     /** What the start button starts: one competition, or a world cup of several. */
     summary: (count: number) => (count === 1 ? "1 konkurs" : `Puchar Świata: ${competitions(count)}`),
     competitionOf: (n: number, of: number) => `Konkurs ${n} z ${of}`,

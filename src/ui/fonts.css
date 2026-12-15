@@ -61,11 +61,6 @@
   override-colors: 0 #6a6a78;
 }
 
-@font-palette-values --tone-violet {
-  font-family: "Telemark Screen";
-  override-colors: 0 #5a3c8c;
-}
-
 @font-palette-values --tone-grey {
   font-family: "Telemark Screen";
   override-colors: 0 #44485a;

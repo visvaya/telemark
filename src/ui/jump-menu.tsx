@@ -82,7 +82,7 @@ function ReplayButtons(p: ReplayButtonsProps) {
         {REPLAY_TEXT.fromStart}
         {keys ? JUMP_TEXT.againKey : ""}
       </button>
-      <ReplaySliderToggle replays={p.settings.replays} onSettings={p.onSettings} />
+      <ReplaySliderToggle replays={p.settings.replays} onSettings={p.onSettings} note={false} />
       {replay.origin === "own" ? (
         <>
           <button type="button" className="pixel-button" onClick={p.onKeepLast}>
@@ -237,7 +237,7 @@ export function JumpMenu({ headingRef, resumeRef, ...p }: Props) {
       />
       {/* The ghost runs beside training jumps only, so a replay's menu leaves it out. */}
       {p.replay === null && !p.contest && (
-        <RecordGhostToggle recordGhost={p.settings.recordGhost} onSettings={p.onSettings} />
+        <RecordGhostToggle recordGhost={p.settings.recordGhost} onSettings={p.onSettings} note={false} />
       )}
       {/* Closing the menu takes the question about leaving back: the next opening starts without it. */}
       <Fragment key={String(p.menuOpen)}>

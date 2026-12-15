@@ -161,7 +161,11 @@ function HillGroup({
         return (
           <Check
             key={h.id}
-            label={UI_TEXT.hillLabel(h.name, h.kPointM)}
+            label={
+              <>
+                <FlagIcon country={h.country} /> {UI_TEXT.hillLabel(h.name, h.kPointM)}
+              </>
+            }
             note={record === undefined ? undefined : UI_TEXT.hills.record(formatDecimal(record.distanceM, 2))}
             checked={ticked.includes(h.id)}
             onChange={(on) => onTick(h.id, on)}
@@ -223,7 +227,7 @@ function HillsChoice({
         checked={settings.doubleCup}
         onChange={(doubleCup) => onChange({ ...settings, doubleCup })}
       />
-      <p className="note contest-hill-note">{T.doubleCupNote}</p>
+      <p className="note contest-hill-note">{T.doubleCupNote(settings.doubleCup)}</p>
     </section>
   );
 }

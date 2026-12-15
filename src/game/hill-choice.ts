@@ -17,7 +17,7 @@ export interface HillChoice {
   /** How the hill looks besides its profile. */
   look: HillLook;
   source: "own" | "original";
-  /** Country the hill stands in, for its flag; none for this project's own hills. */
+  /** Country the hill stands in, for its flag; this project's own hills are Polish. */
   country: CountryCode | null;
 }
 
@@ -53,7 +53,7 @@ export function hillChoiceOf(spec: HillSpec): HillChoice {
     name: spec.name,
     kPointM: spec.kPointM,
     source: "own",
-    country: null,
+    country: "PL",
     look: spec.look,
     profile,
   };

@@ -118,3 +118,30 @@ test("the menu behind the pause button scrolls to the bottom edge and ends above
     BOTTOM_INSET_PX - LAYOUT_SLACK_PX,
   );
 });
+
+test("an open jump menu keeps the page behind it still", async ({ page, traits }) => {
+  await openJumpFromStart(page, traits);
+  const root = () =>
+    page.evaluate(() => {
+      const style = getComputedStyle(document.documentElement);
+      return { overflow: style.overflowY, overscroll: style.overscrollBehaviorY };
+    });
+  expect(await root(), "the page with the menu closed").toMatchObject({ overscroll: "auto" });
+  await openJumpControls(page, traits);
+  expect(await root(), "the page with the menu open").toEqual({ overflow: "hidden", overscroll: "none" });
+  await expect(page.locator(".game.menu-open .game-toolbar")).toHaveCSS("overscroll-behavior-y", "contain");
+});
+
+test("the frame around the jumper of the outfit editor is white", async ({ page, traits }) => {
+  await openMenu(page);
+  await openOutfit(page, traits);
+  const colours = await page.evaluate(() => {
+    const probe = document.body.appendChild(document.createElement("div"));
+    probe.style.border = "3px solid var(--tone-white)";
+    const buttons = getComputedStyle(probe).borderTopColor;
+    probe.remove();
+    const preview = document.querySelector(".outfit-preview");
+    return { buttons, preview: preview === null ? "" : getComputedStyle(preview).borderTopColor };
+  });
+  expect(colours.preview).toBe(colours.buttons);
+});

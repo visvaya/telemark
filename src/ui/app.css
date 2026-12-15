@@ -5,6 +5,8 @@
   --text: #f4f4f4;
   --muted: #a0a8c0;
   --accent: #f8d038;
+  /* The pixel font of the menus and of the body text; the screens' headings and choices use a finer one (below). */
+  --font-body: "Silkscreen", "Telemark Polish", ui-monospace, monospace;
   /* Text and frame of what went wrong: the red that reads on black and on the panel (4.5:1). */
   --danger: var(--tone-red);
   --overlay-bg: rgb(0 0 0 / 55%);
@@ -89,7 +91,7 @@ body,
   height: 100%;
   background: var(--bg);
   color: var(--text);
-  font-family: "Silkscreen", "Telemark Polish", ui-monospace, monospace;
+  font-family: var(--font-body);
 }
 
 /* Room around the content scales with the screen, so text never sits against an edge. */
@@ -639,7 +641,7 @@ h2 {
   height: auto;
   image-rendering: pixelated;
   image-rendering: crisp-edges;
-  border: 3px solid var(--accent);
+  border: 3px solid var(--tone-white);
   /*
    * Beside the colours its top is level with the first row of them: below the line of the first part's name (the
    * screens' item size at a line height of 1.5) and the gap under it.
@@ -1063,6 +1065,14 @@ h2 {
   display: none;
 }
 
+/* A pull at the end of the open menu does not move the page behind it (Safari on an iPhone bounces the whole page). */
+@supports selector(:has(a)) {
+  html:has(.game.menu-open) {
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
+}
+
 /* The menu scrolls when it does not fit (short landscape screens); it is centred when it does. */
 .game.menu-open .game-toolbar {
   position: fixed;
@@ -1393,7 +1403,7 @@ h2 {
 /*
  * The screens in the jump picture's letters (fonts.css, "Telemark Screen"). Headings, section labels and everything
  * one can choose are set in it, each role in its tone: the game's title and the screen titles yellow and larger,
- * labels one does not click white, choices yellow, values (the K point, records, a setting's value) violet. Longer
+ * labels one does not click white, choices yellow, values (the K point, records, a setting's value) white. Longer
  * text (notes, paragraphs, messages) stays in Silkscreen.
  *
  * One grid in characters of that font: headings and section labels in column 0, choices two characters in, a blank
@@ -1448,14 +1458,9 @@ h2 {
   font-palette: --tone-yellow;
 }
 
-.screen :is(h2, legend, dt) {
+.screen :is(h2, legend, dt, .hill-item-k, .hill-item-record, .stepper-value) {
   color: var(--tone-white);
   font-palette: --tone-white;
-}
-
-.screen :is(.hill-item-k, .hill-item-record, .stepper-value) {
-  color: var(--tone-violet);
-  font-palette: --tone-violet;
 }
 
 /* What is pointed at or has the focus turns white, as the yellow of every choice cannot get any brighter. */
@@ -1474,7 +1479,7 @@ h2 {
   }
 
   .screen .hill-item:hover .hill-item-k {
-    color: var(--tone-violet);
+    color: var(--tone-white);
   }
 }
 
@@ -1582,7 +1587,7 @@ h2 {
       .settings-check,
       .stepper-value
     ) {
-    font-family: "Silkscreen", "Telemark Polish", ui-monospace, monospace;
+    font-family: var(--font-body);
   }
 
   .swatch {
@@ -1635,10 +1640,12 @@ h2 {
     right 14px top calc(50% - 1px),
     right 12px top calc(50% - 3px);
   font: inherit;
+  /* The font of the menu on every screen, not the finer one that the settings screen sets for its labels. */
+  font-family: var(--font-body);
   font-size: var(--screen-item-px);
   color: var(--text);
   background-color: var(--bg);
-  border: 3px solid var(--line);
+  border: 3px solid var(--control-frame);
   border-radius: 0;
 }
 
@@ -1671,7 +1678,7 @@ h2 {
     padding: 0;
     color: var(--text);
     background: var(--bg);
-    border: 3px solid var(--line);
+    border: 3px solid var(--control-frame);
   }
 
   .pixel-select option {
@@ -1776,7 +1783,8 @@ h2 {
   }
 }
 
-.contest-rival .settings-check span {
+.contest-rival .settings-check span,
+.contest-hill-group .settings-check span:first-child {
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -1991,8 +1999,8 @@ h2 {
   display: inline-block;
   white-space: nowrap;
   font-size: 0.7em;
-  color: var(--tone-violet);
-  font-palette: --tone-violet;
+  color: var(--tone-white);
+  font-palette: --tone-white;
 }
 
 /* The hills of the setup: two buttons for the whole list, then a box per hill, own and original apart. */
