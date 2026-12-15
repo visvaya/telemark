@@ -4,6 +4,7 @@ import {
   BUILT_IN_HILL_ID,
   button,
   leaveJumpForHills,
+  onEachMenuScreen,
   openCompetitionSetup,
   openHillList,
   openJump,
@@ -13,6 +14,7 @@ import {
   storedSave,
   TEXT,
 } from "./support/app";
+import { UI_TEXT } from "../src/text/ui-text";
 import { expect, test } from "./support/fixtures";
 
 // The menu screens share one left edge and one look of a hill's row: headings, choices and notes start where the
@@ -91,4 +93,24 @@ test("the K point and a record read alike in training, in the competition setup 
   const jumpMenu = page.locator(".menu-hills");
   await expect(jumpMenu.locator(".hill-item-k").first()).toHaveCSS("color", value);
   await expect(jumpMenu.locator(".hill-item-record").first()).toHaveCSS("color", value);
+});
+
+test("every menu screen sets its title off with a rule, and the link to the original reads as its line", async ({
+  page,
+  traits,
+}) => {
+  await onEachMenuScreen(page, traits, async (screen) => {
+    const titles = page.locator(".screen-title");
+    const count = await titles.count();
+    for (let index = 0; index < count; index += 1) {
+      await expect(
+        titles.nth(index).locator("xpath=(self::*[not(parent::header)] | parent::header)/following-sibling::*[1]"),
+        `rule under "${screen}"`,
+      ).toHaveClass("rule");
+    }
+  });
+  await openMenu(page);
+  const line = page.locator(".homage");
+  const color = await line.evaluate((element) => getComputedStyle(element).color);
+  await expect(line.getByRole("link", { name: UI_TEXT.menu.homage.original })).toHaveCSS("color", color);
 });

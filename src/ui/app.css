@@ -757,9 +757,13 @@ h2 {
   margin-top: auto;
 }
 
-.menu-footer a,
-.homage a {
+.menu-footer a {
   color: var(--accent);
+}
+
+/* The link to the original reads as the line it stands in: only its underline sets it apart. */
+.homage a {
+  color: inherit;
 }
 
 .menu-footer a:focus-visible,

@@ -18,6 +18,7 @@ export function AboutScreen({ onBack, focusOnEntry }: Props) {
       <h1 className="screen-title" tabIndex={-1} ref={headingRef}>
         {UI_TEXT.about.title}
       </h1>
+      <hr className="rule" />
       <dl className="how-to">
         {UI_TEXT.about.sections.map((section) => (
           <div key={section.title} className="how-to-step">

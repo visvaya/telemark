@@ -338,6 +338,7 @@ export function ReplaysScreen(props: Props) {
       <h1 className="screen-title" tabIndex={-1} ref={headingRef}>
         {T.title}
       </h1>
+      <hr className="rule" />
       <p className="note">{T.intro}</p>
       {storeName === "memory" && <p className="note error">{T.onlyForVisit}</p>}
       {shelf.length === 0 && <p className="note">{T.empty}</p>}
