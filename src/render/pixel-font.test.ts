@@ -39,7 +39,10 @@ function firstBodyAfterNumber(unit: string): number {
 }
 
 const LATIN_EXTENDED = "ÀÁÂÃÄÅĄĂĆČÇĎĐÈÉÊËĚĘĖĞÌÍÎÏİĮĹĽŁŃŇÑÒÓÔÕÖŐØŔŘŚŠŞȘŤŢȚÙÚÛÜŮŰŲÝŸŹŽŻÆ";
-const SIGNS = ".,:;/+-=!()'\"%·";
+const SIGNS = ".,:;/+-=!()'\"%·\u2026";
+
+/** The rows of a sign that hold its bar. */
+const bars = (ch: string): number[] => glyphPixels(ch).flatMap((row, y) => (row.includes("####") ? [y] : []));
 
 describe("pixel font", () => {
   it("draws a body six rows tall with its shadow one row down under it", () => {
@@ -95,6 +98,20 @@ describe("pixel font", () => {
     expect(render("i̇")).toEqual(render("İ"));
     expect(render("Ó")).toEqual(render("O"));
     expect(textWidth("i̇x")).toBe(textWidth("IX"));
+  });
+
+  it("draws a plus with arms of one length on every side, its bar in a row of the minus", () => {
+    const body = glyphPixels("+")
+      .map((row) => row.replaceAll("o", "."))
+      .filter((row) => row.includes("#"));
+    const left = Math.min(...body.map((row) => row.indexOf("#")));
+    const right = Math.max(...body.map((row) => row.lastIndexOf("#")));
+    // Each row of the body, cut to the body's width, reads the same from either side, and so do its columns.
+    const cut = body.map((row) => row.slice(left, right + 1));
+    expect(cut).toEqual(["..#..", "..#..", "#####", "..#..", "..#.."]);
+    for (const row of cut) expect(row).toBe(Array.from(row).toReversed().join(""));
+    expect(cut).toEqual(cut.toReversed());
+    expect(bars("-")).toEqual(expect.arrayContaining(bars("+")));
   });
 
   it("tells O from 0", () => {

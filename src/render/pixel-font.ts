@@ -3,7 +3,8 @@ import { hudColour } from "./scene-palette";
 
 /**
  * The picture's font, drawn for this project in the style of the original's: bold capitals with a body five
- * columns wide and six rows tall (stems two pixels wide), digits and signs. Every glyph casts a shadow one row down
+ * columns wide and six rows tall (stems two pixels wide; the plus and the ellipsis, which stand on the middle
+ * column, in strokes of one), digits and signs. Every glyph casts a shadow one row down
  * onto the empty pixels under it (inside counters, in inner corners and in a row under the letter), which gives the
  * letters their relief. Letters with diacritics (Latin Extended capitals) are a base letter with a mark in two rows
  * above it, or below it for ogonek, cedilla and comma; lower-case letters are drawn as capitals. Every glyph takes
@@ -48,11 +49,12 @@ const GLYPHS: Readonly<Record<string, readonly string[]>> = {
   "8": [".###.", "##.##", "##.##", ".###.", "##.##", ".###."],
   "9": [".###.", "##.##", "##.##", ".####", "...##", ".###."],
   ".": [".....", ".....", ".....", ".....", "..##.", "..##."],
+  "\u2026": [".....", ".....", ".....", ".....", "#.#.#", "#.#.#"],
   ",": [".....", ".....", ".....", "..##.", "..##.", ".##.."],
   ":": [".....", "..##.", "..##.", ".....", "..##.", "..##."],
   ";": [".....", "..##.", "..##.", ".....", "..##.", ".##.."],
   "/": ["...##", "...##", "..##.", ".##..", "##...", "##..."],
-  "+": [".....", "..##.", "..##.", "#####", "..##.", "..##."],
+  "+": [".....", "..#..", "..#..", "#####", "..#..", "..#.."],
   "-": [".....", ".....", "####.", "####.", ".....", "....."],
   "=": [".....", "#####", ".....", "#####", ".....", "....."],
   "!": ["..##.", "..##.", "..##.", "..##.", ".....", "..##."],
