@@ -12,6 +12,20 @@ const COMPETITION_WORD = { one: "konkurs", few: "konkursy", many: "konkursów" }
 const competitions = (count: number): string => `${count} ${COMPETITION_WORD[pluralForm(count)]}`;
 const WIN_WORD = { one: "zwycięstwo", few: "zwycięstwa", many: "zwycięstw" } as const;
 
+/**
+ * The steps of a jump with the mouse. `letters`: whether the single-letter keys (Z, X, R, P, S) act, and are named;
+ * without them the menu is where a jump is watched and kept.
+ */
+const mouseSteps = (letters: boolean): readonly string[] => [
+  `Kliknij lewym przyciskiem myszy${letters ? " (albo naciśnij Z)" : ""}, gdy wiatr ci odpowiada. Na start jest 16 sekund.`,
+  `Tuż przed progiem naciśnij oba przyciski myszy naraz${letters ? " (albo Z i X)" : ""} i puść je po wybiciu. Jeden przycisk wybija słabiej.`,
+  "Ruch myszy do siebie i od siebie pochyla skoczka; to samo robią strzałki w górę i w dół.",
+  "Tuż nad ziemią naciśnij lewy albo prawy przycisk; najlepiej około 0,4 sekundy przed lądowaniem. Drugi przycisk naciśnięty zaraz po pierwszym daje wąski telemark; im dłuższa przerwa, tym szerszy.",
+  "Naciśnij oba przyciski naraz. Tak ląduje się pewniej przy bardzo długim skoku, ale noty za styl są niższe.",
+  `Gdy pojawią się noty, kliknij lewym przyciskiem${letters ? " albo naciśnij R" : ""}. Gdy skoczek zatrzyma się na wybiegu, ${letters ? "klawisz P pokazuje powtórkę skoku, a S go zachowuje" : "skok obejrzysz i zachowasz w menu"}. W powtórce Spacja albo kliknięcie obrazu ją wstrzymuje i wznawia.`,
+  "Esc otwiera menu z ustawieniami i tą instrukcją; gra wtedy stoi. Pełny ekran włączysz w menu albo klawiszem F11 w przeglądarce.",
+];
+
 /** What a replay's remove button asks after its first press; the note of the question names it. */
 const CONFIRM_REMOVE = "Na pewno usunąć?";
 
@@ -159,7 +173,7 @@ export const UI_TEXT = {
     fileTitle: "Zawody z gry Telemark",
     fileSaved: {
       shared: "Udostępniono plik zawodów.",
-      downloaded: "Przeglądarka dostała plik zawodów do zapisania.",
+      downloaded: "Plik zawodów jest gotowy: przeglądarka go zapisze albo zapyta, gdzie go zapisać.",
       cancelled: "",
     },
     loadFromFile: "Wczytaj zawody z pliku",
@@ -273,7 +287,7 @@ export const UI_TEXT = {
     exportTitle: "Powtórki z gry Telemark",
     exported: {
       shared: "Udo|stęp|nio|no plik z~po|wtór|ka|mi.",
-      downloaded: "Za|pi|sa|no plik z~po|wtór|ka|mi.",
+      downloaded: "Plik z~po|wtór|ka|mi jest go|to|wy: prze|glą|dar|ka go za|pi|sze albo za|py|ta, gdzie go za|pi|sać.",
       cancelled: "",
     },
     imported: (added: number, already: number) =>
@@ -306,7 +320,7 @@ export const UI_TEXT = {
       counts: { approximate: number; unfit: number; ownHills: number },
     ) =>
       [
-        `${outcome === "shared" ? "Udo|stęp|nio|no" : "Zapisano"} pli|ków .rpl: ${files}${files > 1 ? " (w~archiwum .zip)" : ""}.`,
+        `${outcome === "shared" ? "Udo|stęp|nio|no pli|ków .rpl" : "Go|to|we pli|ki .rpl"}: ${files}${files > 1 ? " (w~archiwum .zip)" : ""}.${outcome === "shared" ? "" : " Prze|glą|dar|ka je za|pi|sze albo za|py|ta, gdzie je za|pi|sać."}`,
         counts.approximate > 0
           ? `Z~drob|ną róż|ni|cą w~ru|chach skocz|ka, przy tym sa|mym wy|ni|ku: ${counts.approximate}.`
           : "",
@@ -327,7 +341,8 @@ export const UI_TEXT = {
     keepForGood: "Zachowaj na stałe",
     rplExported: {
       shared: "Udo|stęp|nio|no plik .rpl. W~DSJ2 otwo|rzysz go, gdy bę|dzie w~ka|ta|lo|gu gry.",
-      downloaded: "Za|pi|sa|no plik .rpl. Sko|piuj go do ka|ta|lo|gu gry DSJ2, że|by go tam obej|rzeć.",
+      downloaded:
+        "Plik .rpl jest go|to|wy: prze|glą|dar|ka go za|pi|sze albo za|py|ta, gdzie go za|pi|sać. Sko|piuj go do ka|ta|lo|gu gry DSJ2, że|by go tam obej|rzeć.",
       cancelled: "",
     },
     rplUnfit:
@@ -397,8 +412,9 @@ export const UI_TEXT = {
     soundOff: "Dźwięk: wył.",
     hintsOn: "Podpowiedzi na skoczni: wł.",
     hintsOff: "Podpowiedzi na skoczni: wył.",
-    shortcutsOn: "Skróty z liter w skoku: wł.",
-    shortcutsOff: "Skróty z liter w skoku: wył.",
+    /** The switch of the single-letter keys of the jump screen, which names them. */
+    shortcuts: (keys: readonly string[], on: boolean) =>
+      `Klawisze ${keys.slice(0, -1).join(", ")} i ${keys.at(-1) ?? ""} w skoku: ${on ? "wł." : "wył."}`,
     fullscreenOn: "Pełny ekran: wł.",
     fullscreenOff: "Pełny ekran: wył.",
     vibrationOn: "Wibracje: wł.",
@@ -531,12 +547,16 @@ export const UI_TEXT = {
         text: "Wystarczy otworzyć adres edge://apps, wybrać przy grze „Szczegóły”, a potem „Odinstaluj”.",
       },
       {
+        title: "Komputer: Brave",
+        text: "Wystarczy otworzyć menu w oknie gry i wybrać odinstalowanie aplikacji albo otworzyć adres brave://apps i odinstalować grę stamtąd.",
+      },
+      {
         title: "Komputer: Firefox",
-        text: "Wystarczy użyć przycisku aplikacji internetowych, którym grę dodano.",
+        text: "Wystarczy w ostatnim otwartym oknie gry kliknąć w pasku adresu ikonę aplikacji internetowych: gra wróci do zwykłej karty Firefoksa i zniknie z paska zadań.",
       },
       {
         title: "Komputer: Mac",
-        text: "Wystarczy usunąć Telemark z folderu „Aplikacje” w Finderze.",
+        text: "Wystarczy usunąć Telemark z folderu Aplikacje w katalogu domowym (w Finderze: „Idź”, „Folder domowy”).",
       },
       {
         title: "Rekordy i powtórki",
@@ -553,15 +573,7 @@ export const UI_TEXT = {
     stepTitles: ["Start", "Wybicie", "Lot", "Telemark", "Lądowanie na dwie nogi", "Następny skok", "Menu"],
     /** One text per step title, per way of steering. */
     steps: {
-      mouse: [
-        "Kliknij lewym przyciskiem myszy (albo naciśnij Z), gdy wiatr ci odpowiada. Na start jest 16 sekund.",
-        "Tuż przed progiem naciśnij oba przyciski myszy naraz (albo Z i X) i puść je po wybiciu. Jeden przycisk wybija słabiej.",
-        "Ruch myszy do siebie i od siebie pochyla skoczka; to samo robią strzałki w górę i w dół.",
-        "Tuż nad ziemią naciśnij lewy albo prawy przycisk; najlepiej około 0,4 sekundy przed lądowaniem. Drugi przycisk naciśnięty zaraz po pierwszym daje wąski telemark; im dłuższa przerwa, tym szerszy.",
-        "Naciśnij oba przyciski naraz. Tak ląduje się pewniej przy bardzo długim skoku, ale noty za styl są niższe.",
-        "Gdy pojawią się noty, kliknij lewym przyciskiem albo naciśnij R. Gdy skoczek zatrzyma się na wybiegu, klawisz P pokazuje powtórkę skoku, a S go zachowuje. W powtórce Spacja albo kliknięcie obrazu ją wstrzymuje i wznawia.",
-        "Esc otwiera menu z ustawieniami i tą instrukcją; gra wtedy stoi. Pełny ekran włączysz w menu albo klawiszem F11 w przeglądarce.",
-      ],
+      mouse: mouseSteps(true),
       touch: [
         "Dotknij pola L, gdy wiatr ci odpowiada. Na start jest 16 sekund.",
         "Tuż przed progiem dotknij pól L i P naraz i puść je po wybiciu. Jedno pole wybija słabiej.",
@@ -581,12 +593,8 @@ export const UI_TEXT = {
         "Przycisk pauzy w rogu ekranu otwiera menu z ustawieniami i tą instrukcją; gra wtedy stoi.",
       ],
     },
-    /** The steps of the mouse steering that name a letter key, as they read once the letter shortcuts are off. */
-    mouseWithoutLetters: {
-      0: "Kliknij lewym przyciskiem myszy, gdy wiatr ci odpowiada. Na start jest 16 sekund.",
-      1: "Tuż przed progiem naciśnij oba przyciski myszy naraz i puść je po wybiciu. Jeden przycisk wybija słabiej.",
-      5: "Gdy pojawią się noty, kliknij lewym przyciskiem. Gdy skoczek zatrzyma się na wybiegu, powtórkę skoku i jego zachowanie znajdziesz w menu. W powtórce Spacja albo kliknięcie obrazu ją wstrzymuje i wznawia.",
-    } as Readonly<Record<number, string>>,
+    /** The mouse steering as it reads once the letter shortcuts are off. */
+    mouseWithoutLetters: mouseSteps(false),
     /** The rules of competitions, under the steps of a jump. */
     competitionTitle: "Zawody",
     competition: [

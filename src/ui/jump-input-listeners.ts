@@ -66,7 +66,8 @@ interface InputHandlers {
 }
 
 /** The keys of the game that are single letters (WCAG 2.1.4), which the player can switch off. */
-const LETTER_KEYS: ReadonlySet<string> = new Set(["KeyR", "KeyP", "KeyS", "KeyZ", "KeyX"]);
+export const LETTER_KEYS: readonly string[] = ["R", "P", "S", "Z", "X"];
+const LETTER_CODES: ReadonlySet<string> = new Set(LETTER_KEYS.map((letter) => `Key${letter}`));
 
 /** What a key does to the input; false when the key is not one of the game's. */
 function applyKey(input: PlayerInput, code: string, down: boolean, handlers: InputHandlers): boolean {
@@ -146,7 +147,7 @@ export function listenToPlayerInput(canvas: PictureTarget, input: PlayerInput, h
       return;
     }
     // A letter let go still counts, so a key held when the shortcuts went off does not stay held.
-    if (down && LETTER_KEYS.has(e.code) && !handlers.letterShortcuts()) return;
+    if (down && LETTER_CODES.has(e.code) && !handlers.letterShortcuts()) return;
     if (e.code === "KeyP" || e.code === "KeyS") {
       // Ctrl+S, Ctrl+P and their Cmd and Alt forms stay the browser's; a key held down acts once.
       if (e.ctrlKey || e.metaKey || e.altKey) return;

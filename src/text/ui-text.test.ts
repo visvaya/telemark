@@ -142,20 +142,42 @@ describe("interface texts", () => {
     expect(install[1]?.text).toContain("„Zainstaluj tę witrynę jako aplikację”");
     expect(install[4]?.text).toContain("„Dodaj do Docka”");
     expect(install[5]?.text).toContain("Opera");
-    expect(computer(UI_TEXT.install.removal).map((step) => step.title)).toEqual([
+    const removal = computer(UI_TEXT.install.removal);
+    expect(removal.map((step) => step.title)).toEqual([
       "Komputer: Chrome",
       "Komputer: Edge",
+      "Komputer: Brave",
       "Komputer: Firefox",
       "Komputer: Mac",
     ]);
+    expect(removal[2]?.text).toContain("brave://apps");
+    // Firefox moves the game back into a tab, with the same icon the install step names.
+    expect(install[3]?.text).toContain("ikonę aplikacji internetowych");
+    expect(removal[3]?.text).toContain("ikonę aplikacji internetowych");
+    expect(removal[3]?.text).toContain("zniknie z paska zadań");
+    // The web app of a Mac lives in the Applications folder of the home folder.
+    expect(removal[4]?.text).toContain("w katalogu domowym");
     // No step speaks in the imperative to the player.
     for (const step of [...install, ...computer(UI_TEXT.install.removal)]) {
       expect(step.text).not.toMatch(/^(Otwórz|Kliknij|Wybierz|Usuń|Przenieś)/u);
     }
   });
 
-  it("does not say a competition file was saved when the page cannot know whether the save dialog was cancelled", () => {
-    expect(UI_TEXT.competition.fileSaved.downloaded).not.toMatch(/^Zapisano/u);
+  it("never says a downloaded file was saved: the page cannot know whether the save dialog was cancelled", () => {
+    const downloaded = [
+      UI_TEXT.competition.fileSaved.downloaded,
+      UI_TEXT.replays.exported.downloaded,
+      UI_TEXT.replays.rplExported.downloaded,
+      UI_TEXT.replays.rplExportedMany(1, "downloaded", { approximate: 0, unfit: 0, ownHills: 0 }),
+      UI_TEXT.replays.rplExportedMany(3, "downloaded", { approximate: 1, unfit: 1, ownHills: 1 }),
+    ].map(plain);
+    for (const text of downloaded) expect(text).not.toMatch(/zapisano/iu);
+    expect(downloaded[0]).toBe("Plik zawodów jest gotowy: przeglądarka go zapisze albo zapyta, gdzie go zapisać.");
+  });
+
+  it("names the letter keys in the switch that turns them off", () => {
+    expect(UI_TEXT.settings.shortcuts(["R", "P", "S", "Z", "X"], true)).toBe("Klawisze R, P, S, Z i X w skoku: wł.");
+    expect(UI_TEXT.settings.shortcuts(["R", "P", "S", "Z", "X"], false)).toBe("Klawisze R, P, S, Z i X w skoku: wył.");
   });
 
   it("names the button of a replay's row after its action and the replay, and the question's note after its label", () => {

@@ -40,7 +40,7 @@ const spaceOn = (target: object): Event => {
   return event;
 };
 
-function setUp(replaying: boolean, lastJump = false, letterShortcuts = true) {
+function setUp(replaying: boolean, lastJump = false, letterShortcuts: () => boolean = () => true) {
   let captured = 0;
   const picture = Object.assign(new EventTarget(), {
     requestPointerLock: () => {
@@ -60,7 +60,7 @@ function setUp(replaying: boolean, lastJump = false, letterShortcuts = true) {
     hasLastJump: () => lastJump,
     watchLast: () => calls.watchLast++,
     keepLast: () => calls.keepLast++,
-    letterShortcuts: () => letterShortcuts,
+    letterShortcuts,
   });
   const pointer = (type: "pointerdown" | "pointermove", extra: Record<string, number>): void => {
     picture.dispatchEvent(Object.assign(new Event(type, { cancelable: true }), { pointerType: "mouse", ...extra }));
@@ -113,7 +113,7 @@ describe("player input on the jump screen", () => {
   });
 
   it("with the letter shortcuts off R, P, S, Z and X do nothing and are left to the browser", () => {
-    const t = setUp(false, true, false);
+    const t = setUp(false, true, () => false);
     for (const code of ["KeyR", "KeyP", "KeyS", "KeyZ", "KeyX"]) {
       expect(key("keydown", code).defaultPrevented).toBe(false);
     }
@@ -130,32 +130,17 @@ describe("player input on the jump screen", () => {
 
   it("with the letter shortcuts off a key held when they were switched off is still let go", () => {
     let letters = true;
-    const t = setUp(false);
-    t.stop();
-    const input = createPlayerInput();
-    const picture = Object.assign(new EventTarget(), { requestPointerLock: () => Promise.resolve() });
-    const stop = listenToPlayerInput(picture, input, {
-      paused: () => false,
-      mouseGain: () => 1,
-      restart: () => undefined,
-      escape: () => undefined,
-      replaying: () => false,
-      replayPress: () => undefined,
-      hasLastJump: () => false,
-      watchLast: () => undefined,
-      keepLast: () => undefined,
-      letterShortcuts: () => letters,
-    });
+    const t = setUp(false, false, () => letters);
     key("keydown", "KeyZ");
-    expect(input.left).toBe(true);
+    expect(t.input.left).toBe(true);
     letters = false;
     key("keyup", "KeyZ");
-    expect(input.left).toBe(false);
-    stop();
+    expect(t.input.left).toBe(false);
+    t.stop();
   });
 
   it("with the letter shortcuts off a replay still takes Space, and R does not restart it", () => {
-    const t = setUp(true, true, false);
+    const t = setUp(true, true, () => false);
     key("keydown", "Space");
     expect(t.calls.replayPress).toBe(1);
     key("keydown", "KeyR");

@@ -50,6 +50,8 @@ describe("how to jump", () => {
     expect(letterKeysIn(off)).toEqual([]);
     expect(off).toContain("Spacja");
     expect(off).toContain("Esc");
+    // The menu is where a jump is watched and kept, in the words of a touch screen's announcement.
+    expect(off).toContain("skok obejrzysz i zachowasz w menu");
     // The other ways of steering never named them.
     for (const steering of ["touch", "tilt"] as const) expect(text(steering, false)).toBe(text(steering));
   });

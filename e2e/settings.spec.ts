@@ -62,13 +62,13 @@ test("the single-letter shortcuts can be switched off, and the picture and the m
   await expect(jumpCanvas(page)).toHaveAccessibleName(/lub R: jeszcze raz.*P: powtórka/);
   await openJumpControls(page, traits);
   await expect(button(page, TEXT.keepLast)).toHaveText("Zachowaj ostatni skok (S)");
-  await press(button(page, "Skróty z liter w skoku: wł."), traits);
-  await expect(button(page, "Skróty z liter w skoku: wył.")).toBeVisible();
+  await press(button(page, "Klawisze R, P, S, Z i X w skoku: wł."), traits);
+  await expect(button(page, "Klawisze R, P, S, Z i X w skoku: wył.")).toBeVisible();
   await expect(button(page, TEXT.keepLast)).toHaveText("Zachowaj ostatni skok");
   await expect.poll(() => storedSave(page)).toMatchObject({ settings: { letterShortcuts: false } });
 
   await openJumpFromStart(page, traits);
   await expect(jumpCanvas(page)).not.toHaveAccessibleName(/lub [RZ]|[PS]: /);
   await openJumpControls(page, traits);
-  await expect(button(page, "Skróty z liter w skoku: wył.")).toBeVisible();
+  await expect(button(page, "Klawisze R, P, S, Z i X w skoku: wył.")).toBeVisible();
 });

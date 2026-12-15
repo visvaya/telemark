@@ -13,7 +13,7 @@ interface Step {
  * steering leaves out the letter keys.
  */
 export function howToJump(steering: Steering, letterShortcuts = true): readonly Step[] {
-  const texts = UI_TEXT.howTo.steps[steering];
-  const withoutLetters = steering === "mouse" && !letterShortcuts ? UI_TEXT.howTo.mouseWithoutLetters : {};
-  return UI_TEXT.howTo.stepTitles.map((title, index) => ({ title, text: withoutLetters[index] ?? texts[index] ?? "" }));
+  const { steps, mouseWithoutLetters } = UI_TEXT.howTo;
+  const texts = steering === "mouse" && !letterShortcuts ? mouseWithoutLetters : steps[steering];
+  return UI_TEXT.howTo.stepTitles.map((title, index) => ({ title, text: texts[index] ?? "" }));
 }

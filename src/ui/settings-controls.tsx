@@ -15,7 +15,9 @@ import {
   type WeatherChoice,
 } from "../storage/save-data";
 import { UI_TEXT } from "../text/ui-text";
+import { ChoiceSelect } from "./choice-select";
 import { fullscreenSwitch } from "./fullscreen-switch";
+import { LETTER_KEYS } from "./jump-input-listeners";
 import type { Steering } from "./how-to-jump-text";
 import { useMediaQuery } from "./use-media-query";
 
@@ -78,21 +80,7 @@ function ChoiceList<Choice extends string>(p: {
   return (
     <div className="settings-select">
       <label htmlFor={id}>{p.label}</label>
-      <select
-        id={id}
-        className="pixel-select"
-        value={p.value}
-        onChange={(e) => {
-          const choice = p.choices.find((c) => c === e.currentTarget.value);
-          if (choice !== undefined) p.onChange(choice);
-        }}
-      >
-        {p.choices.map((choice) => (
-          <option key={choice} value={choice}>
-            {p.names[choice]}
-          </option>
-        ))}
-      </select>
+      <ChoiceSelect id={id} choices={p.choices} names={p.names} value={p.value} onChange={p.onChange} />
     </div>
   );
 }
@@ -183,7 +171,7 @@ export function SettingsControls({
         className="pixel-button"
         onClick={() => onSettings({ letterShortcuts: !settings.letterShortcuts })}
       >
-        {settings.letterShortcuts ? T.shortcutsOn : T.shortcutsOff}
+        {T.shortcuts(LETTER_KEYS, settings.letterShortcuts)}
       </button>
       <FullscreenControl touch={touch} />
       {steering && touch && canVibrate() && (

@@ -104,9 +104,8 @@ test("the jump screen is operated with the keyboard alone: Escape opens its menu
     expect.stringMatching(TEXT.toHills),
     "Mniejsza czułość",
     "Większa czułość",
-    // The tour reads a list by its text, which is its options (its label is checked below).
-    "zmiennadzieńzmierzchnoc",
-    "zmiennabez opadówśniegmgłaśnieg i mgła",
+    TEXT.scenery,
+    TEXT.weather,
     expect.stringMatching(TEXT.sound),
   ]);
 

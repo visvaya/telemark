@@ -73,7 +73,12 @@ export async function focusReport(page: Page): Promise<FocusReport> {
     const blurred = look();
     active.focus();
     return {
-      name: (active.getAttribute("aria-label") ?? shown.textContent).trim(),
+      // A list's own text is its options; it is named by its label.
+      name: (
+        active.getAttribute("aria-label") ??
+        (active instanceof HTMLSelectElement ? active.labels[0]?.textContent : null) ??
+        shown.textContent
+      ).trim(),
       onBody: false,
       inViewport: rect.width > 0 && rect.height > 0 && x >= 0 && y >= 0 && x <= innerWidth && y <= innerHeight,
       unobscured: hit !== null && shown.contains(hit),

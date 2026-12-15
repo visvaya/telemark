@@ -112,7 +112,7 @@ describe("save data", () => {
         replays: { recentCount: 7, maxAgeDays: 0, maxSizeKb: 1e9, slider: "yes" },
         recordGhost: 1,
         countVisits: "no",
-        letterShortcuts: "no",
+        letterShortcuts: "",
         competition: { hillId: 3, players: "all", cpus: [{ on: "yes", level: 7 }], watchCpu: 0 },
       },
     };
