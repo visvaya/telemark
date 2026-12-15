@@ -128,6 +128,24 @@ async function openCupStandings(page: Page, traits: DeviceTraits): Promise<void>
   await expect(page.locator(".contest-row").first()).toContainText("lider");
 }
 
+test("the note under the double cup box starts under the box's text", async ({ page, traits }) => {
+  await openMenu(page);
+  await openCompetitionSetup(page, traits);
+  const note = page.locator(".contest-hill-note");
+  const edges = await note.evaluate((element) => {
+    const check = element.previousElementSibling;
+    const field = check?.querySelector("input");
+    const text = check?.querySelector("span:last-child");
+    return {
+      note: element.getBoundingClientRect().left,
+      boxRight: field?.getBoundingClientRect().right ?? Number.NaN,
+      text: text?.getBoundingClientRect().left ?? Number.NaN,
+    };
+  });
+  expect(edges.note).toBeGreaterThan(edges.boxRight);
+  expect(Math.abs(edges.note - edges.text)).toBeLessThanOrEqual(2);
+});
+
 test("the setup of a competition is remembered after the page is loaded again", async ({ page, traits }) => {
   await openMenu(page);
   await openCompetitionSetup(page, traits);

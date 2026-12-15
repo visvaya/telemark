@@ -7,6 +7,7 @@ import {
   type OfflineState,
   type ReadinessOutcome,
 } from "../pwa/offline-state";
+import { PWA_CONFIG } from "../pwa/pwa-config";
 import { UI_TEXT } from "../text/ui-text";
 import { typeset } from "./typeset";
 import { useFocusRescue } from "./use-focus-rescue";
@@ -235,6 +236,11 @@ export function UpdateCheck({
   // The failures counted when the last check started: one more since then is the release that check found.
   const [failuresAtCheck, setFailuresAtCheck] = useState(failures);
   const checking = check === "checking";
+  useEffect(() => {
+    if (check !== "latest") return undefined;
+    const timer = setTimeout(() => dispatch("dismiss"), PWA_CONFIG.LATEST_NOTE_SHOWN_S * 1000);
+    return () => clearTimeout(timer);
+  }, [check]);
   const onCheck = () => {
     if (checking) return;
     setFailuresAtCheck(failures);

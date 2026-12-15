@@ -2,16 +2,19 @@ import type { Locator, Page } from "@playwright/test";
 import { OWN_HILL_SPECS } from "../src/hills/own-hills";
 import { announcement, button, jumpCanvas, list, openJumpFromStart, openMenu, TEXT } from "./support/app";
 import { expect, test, type DeviceTraits } from "./support/fixtures";
-import { expectVisibleFocus, tabThrough } from "./support/focus";
+import { expectVisibleFocus, tabThrough, tabTo } from "./support/focus";
 import { playJump } from "./support/jump";
+import { UI_TEXT } from "../src/text/ui-text";
 import { UPDATE_CHECK } from "./support/pwa";
 
 test.skip(({ traits }) => !traits.desktop, "keyboard operation is checked where there is a keyboard");
 
 test("the menu and the hill list are operated with the keyboard alone", async ({ page }) => {
   await openMenu(page);
-  // The check for a new release, under the version at the top, comes first.
-  expect(await tabThrough(page, 10)).toEqual([
+  // The check for a new release, under the version at the top, comes first. The link to the original game's page
+  // follows where the browser takes links into the order of Tab (Safari does not by default), so it is left out.
+  const menuOrder = await tabThrough(page, 11);
+  expect(menuOrder.filter((name) => name !== UI_TEXT.menu.homage.original).slice(0, 10)).toEqual([
     UPDATE_CHECK.button,
     TEXT.competition,
     TEXT.training,
@@ -25,8 +28,7 @@ test("the menu and the hill list are operated with the keyboard alone", async ({
   ]);
 
   // Back to training, after the competition; Enter opens the hill list and the focus moves to its heading.
-  for (let i = 0; i < 7; i++) await page.keyboard.press("Shift+Tab");
-  await expect(button(page, TEXT.training)).toBeFocused();
+  await tabTo(page, button(page, TEXT.training), "Shift+Tab");
   await page.keyboard.press("Enter");
   await expect(page.getByRole("heading", { name: TEXT.hillListTitle })).toBeFocused();
   expect(await expectVisibleFocus(page)).toBe(TEXT.hillListTitle);
@@ -47,8 +49,7 @@ test("the menu and the hill list are operated with the keyboard alone", async ({
 
 test("the outfit screen is operated with the keyboard alone", async ({ page }) => {
   await openMenu(page);
-  for (let i = 0; i < 5; i++) await page.keyboard.press("Tab");
-  await expect(button(page, TEXT.outfit)).toBeFocused();
+  await tabTo(page, button(page, TEXT.outfit));
   await page.keyboard.press("Space");
   await expect(page.getByRole("heading", { name: TEXT.outfitTitle })).toBeFocused();
   await expectVisibleFocus(page);
@@ -76,8 +77,7 @@ test("the outfit screen is operated with the keyboard alone", async ({ page }) =
 
 test("the jump screen is operated with the keyboard alone: Escape opens its menu and closes it", async ({ page }) => {
   await openMenu(page);
-  for (let i = 0; i < 3; i++) await page.keyboard.press("Tab");
-  await expect(button(page, TEXT.training)).toBeFocused();
+  await tabTo(page, button(page, TEXT.training));
   await page.keyboard.press("Enter");
   await expect(page.getByRole("heading", { name: TEXT.hillListTitle })).toBeFocused();
   await page.keyboard.press("Tab");

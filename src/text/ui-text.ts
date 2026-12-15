@@ -61,8 +61,8 @@ export const UI_TEXT = {
   menu: {
     /** Under the name of the game: what it is, and its version (`versionLabel`), which never breaks apart. */
     tagline: "Skoki jak z DOS-a",
-    /** Under the tagline, always in sight: the game this one follows and its author. */
-    homage: "Nawiązuje do Deluxe Ski Jump 2 (Mediamond, Jussi Koskela)",
+    /** Under the tagline, always in sight: the game this one follows and its author; its name links to its page. */
+    homage: { before: "Nawiązuje do ", original: "Deluxe Ski Jump 2", after: " (Mediamond, Jussi Koskela)" },
     navigation: "Główne menu",
     training: "Trening",
     competition: "Zawody",

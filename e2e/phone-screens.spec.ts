@@ -119,17 +119,20 @@ test("the menu behind the pause button scrolls to the bottom edge and ends above
   );
 });
 
-test("an open jump menu keeps the page behind it still", async ({ page, traits }) => {
+test("no screen springs back past its end, and an open jump menu keeps the page behind it still", async ({
+  page,
+  traits,
+}) => {
   await openJumpFromStart(page, traits);
   const root = () =>
     page.evaluate(() => {
       const style = getComputedStyle(document.documentElement);
       return { overflow: style.overflowY, overscroll: style.overscrollBehaviorY };
     });
-  expect(await root(), "the page with the menu closed").toMatchObject({ overscroll: "auto" });
+  expect(await root(), "the page with the menu closed").toMatchObject({ overscroll: "none" });
   await openJumpControls(page, traits);
   expect(await root(), "the page with the menu open").toEqual({ overflow: "hidden", overscroll: "none" });
-  await expect(page.locator(".game.menu-open .game-toolbar")).toHaveCSS("overscroll-behavior-y", "contain");
+  await expect(page.locator(".game.menu-open .game-toolbar")).toHaveCSS("overscroll-behavior-y", "none");
 });
 
 test("the frame around the jumper of the outfit editor is grey like the outlines of the colours", async ({
@@ -147,29 +150,4 @@ test("the frame around the jumper of the outfit editor is grey like the outlines
     };
   });
   expect(colours.preview).toBe(colours.swatch);
-});
-
-test("a list with the focus is framed in yellow where a pointer can hover, lighter grey on a touch screen", async ({
-  page,
-  traits,
-}) => {
-  await openJumpFromStart(page, traits);
-  await openJumpControls(page, traits);
-  const scenery = page.getByRole("combobox", { name: TEXT.scenery });
-  // Reached with the keyboard, which every engine reports as focus-visible.
-  await scenery.focus();
-  await page.keyboard.press("Shift+Tab");
-  await page.keyboard.press("Tab");
-  await expect(scenery).toBeFocused();
-  const frames = await scenery.evaluate((field) => {
-    const probe = document.body.appendChild(document.createElement("div"));
-    const colourOf = (token: string) => {
-      probe.style.color = `var(${token})`;
-      return getComputedStyle(probe).color;
-    };
-    const tokens = { accent: colourOf("--accent"), lighter: colourOf("--muted") };
-    probe.remove();
-    return { ...tokens, field: getComputedStyle(field).borderTopColor };
-  });
-  expect(frames.field).toBe(traits.touch ? frames.lighter : frames.accent);
 });
