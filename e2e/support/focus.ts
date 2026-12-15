@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { expect } from "./fixtures";
 
 interface FocusReport {
@@ -100,6 +100,19 @@ export async function expectVisibleFocus(page: Page): Promise<string> {
 }
 
 /** Presses Tab `count` times and returns the names of the elements the focus visited, each checked on the way. */
+/**
+ * Presses Tab (or Shift+Tab, backwards) until the target has the focus, at most 20 times. Safari by default leaves links out of the order
+ * of Tab, and the WebKit builds differ in it, so a count of presses past a link would hold in one of them only.
+ */
+export async function tabTo(page: Page, target: Locator, key: "Tab" | "Shift+Tab" = "Tab"): Promise<void> {
+  const limit = 20;
+  for (let i = 0; i < limit; i++) {
+    await page.keyboard.press(key);
+    if (await target.evaluate((element) => element === document.activeElement)) return;
+  }
+  throw new Error(`Tab did not reach the target in ${limit} presses`);
+}
+
 export async function tabThrough(page: Page, count: number): Promise<string[]> {
   const visited: string[] = [];
   for (let i = 0; i < count; i++) {
