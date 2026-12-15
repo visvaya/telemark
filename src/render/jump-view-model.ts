@@ -38,6 +38,8 @@ export interface JumpViewModel {
   playerName: string;
   state: JumpSimState;
   controls: ControlScheme;
+  /** Whether the single-letter keys act; the prompts name them only if they do (default: they do). */
+  letterShortcuts?: boolean;
   /**
    * Presentation clock in simulation frames; keeps running after the simulation stops,
    * so the judges' notes still appear one by one.

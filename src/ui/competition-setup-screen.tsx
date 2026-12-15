@@ -318,6 +318,24 @@ function useReplacing(kept: string | null, onReadFile: (file: File) => Promise<C
   return { pending, setPending, replacing, fileMessage, onFile };
 }
 
+/** Why the competition cannot start: the ids are what the start button is described by. */
+function StartProblems({ nobody, noHill }: { nobody: boolean; noHill: boolean }) {
+  return (
+    <>
+      {nobody && (
+        <p className="note error" id="contest-nobody">
+          {T.nobody}
+        </p>
+      )}
+      {noHill && (
+        <p className="note error" id="contest-no-hill">
+          {T.noHill}
+        </p>
+      )}
+    </>
+  );
+}
+
 /** The setup of a competition: the hill, who takes part, and whether the computer jumpers are watched. */
 export function CompetitionSetupScreen({
   hills,
@@ -345,6 +363,10 @@ export function CompetitionSetupScreen({
   const noHill = scheduled.length === 0;
   const ready = !nobody && !noHill;
   const start = ready ? () => replacing(() => onStart(scheduled)) : undefined;
+  // The summary says what the button starts; each reason it cannot start is linked too.
+  const describedBy = [!noHill && "contest-summary", nobody && "contest-nobody", noHill && "contest-no-hill"]
+    .filter(Boolean)
+    .join(" ");
   return (
     <main className="screen">
       <h1 className="screen-title" tabIndex={-1} ref={headingRef}>
@@ -390,7 +412,7 @@ export function CompetitionSetupScreen({
           type="button"
           className="pixel-button"
           aria-disabled={!ready}
-          aria-describedby={noHill ? undefined : "contest-summary"}
+          aria-describedby={describedBy}
           onClick={start}
           ref={startRef}
         >
@@ -414,8 +436,7 @@ export function CompetitionSetupScreen({
             {T.summary(schedule.length)}
           </p>
         )}
-        {nobody && <p className="note error">{T.nobody}</p>}
-        {noHill && <p className="note error">{T.noHill}</p>}
+        <StartProblems nobody={nobody} noHill={noHill} />
         <label className="pixel-button file-label">
           {T.loadFromFile}
           <input type="file" accept="application/json,.json" onChange={(e) => void onFile(e)} />

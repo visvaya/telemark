@@ -1,6 +1,6 @@
 import type { Locator, Page } from "@playwright/test";
 import { OWN_HILL_SPECS } from "../src/hills/own-hills";
-import { announcement, button, jumpCanvas, openJumpFromStart, openMenu, TEXT } from "./support/app";
+import { announcement, button, jumpCanvas, list, openJumpFromStart, openMenu, TEXT } from "./support/app";
 import { expect, test, type DeviceTraits } from "./support/fixtures";
 import { expectVisibleFocus, tabThrough } from "./support/focus";
 import { playJump } from "./support/jump";
@@ -104,8 +104,8 @@ test("the jump screen is operated with the keyboard alone: Escape opens its menu
     expect.stringMatching(TEXT.toHills),
     "Mniejsza czułość",
     "Większa czułość",
-    expect.stringMatching(TEXT.scenery),
-    expect.stringMatching(TEXT.weather),
+    TEXT.scenery,
+    TEXT.weather,
     expect.stringMatching(TEXT.sound),
   ]);
 
@@ -120,11 +120,11 @@ test("the jump screen is operated with the keyboard alone: Escape opens its menu
 
   await page.keyboard.press("Shift+Tab");
   await page.keyboard.press("Shift+Tab");
-  const scenery = button(page, TEXT.scenery);
+  const scenery = list(page, TEXT.scenery);
   await expect(scenery).toBeFocused();
-  const before = await scenery.textContent();
-  await page.keyboard.press("Enter");
-  await expect(scenery).not.toHaveText(before ?? "");
+  await expect(scenery).toHaveValue("varied");
+  await page.keyboard.press("ArrowDown");
+  await expect(scenery).toHaveValue("day");
   await expect(scenery).toBeFocused();
 
   // The instructions open in place of the buttons, take the focus and speak of the keyboard and the mouse.

@@ -204,7 +204,14 @@ function createTrainingRun(
     c().live.onFinished(result, recording);
     c().onReplayAvailable(true);
     const contest = c().live.contestNext !== null;
-    c().announce(resultAnnouncement(jump.state.logic, { newRecord, controls: c().live.controls, contest }));
+    c().announce(
+      resultAnnouncement(jump.state.logic, {
+        newRecord,
+        controls: c().live.controls,
+        contest,
+        letterShortcuts: c().live.settings.letterShortcuts,
+      }),
+    );
   };
   /** The rules of the touch zones belong to finger steering and follow the phase the jump is in. */
   const followPhase = (logic: JumpLogicState) => {

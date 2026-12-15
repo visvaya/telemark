@@ -159,7 +159,7 @@ export const UI_TEXT = {
     fileTitle: "Zawody z gry Telemark",
     fileSaved: {
       shared: "Udostępniono plik zawodów.",
-      downloaded: "Zapisano plik zawodów.",
+      downloaded: "Przeglądarka dostała plik zawodów do zapisania.",
       cancelled: "",
     },
     loadFromFile: "Wczytaj zawody z pliku",
@@ -186,6 +186,8 @@ export const UI_TEXT = {
     /** Under cup standings in which entrants are on the same points: how they were ordered (FIS rules). */
     cupTieRule:
       "Przy równych punktach wyżej jest zawodnik z większą liczbą zwycięstw, potem drugich miejsc i kolejnych; przy pełnej równości decyduje losowanie.",
+    /** Added to the note above on a narrow screen, where the table has no column of wins. */
+    cupTieNarrow: "Zwycięstwa widać w tabeli na szerszym ekranie, na przykład po obróceniu telefonu.",
     distance: (distance: string) => `${distance} m`,
     /** The unit of points in the table: in full, and the letter it shrinks to where the table is narrow. */
     pointsUnit: "pkt",
@@ -387,14 +389,16 @@ export const UI_TEXT = {
       ghostOff: "Duch rekordu: wył.",
     },
     sensitivity: "Czułość: ",
-    scenery: "Pora dnia: ",
+    scenery: "Pora dnia",
     sceneryName: { varied: "zmienna", day: "dzień", dusk: "zmierzch", night: "noc" },
-    weather: "Pogoda: ",
+    weather: "Pogoda",
     weatherName: { varied: "zmienna", clear: "bez opadów", snow: "śnieg", fog: "mgła", snowFog: "śnieg i mgła" },
     soundOn: "Dźwięk: wł.",
     soundOff: "Dźwięk: wył.",
     hintsOn: "Podpowiedzi na skoczni: wł.",
     hintsOff: "Podpowiedzi na skoczni: wył.",
+    shortcutsOn: "Skróty z liter w skoku: wł.",
+    shortcutsOff: "Skróty z liter w skoku: wył.",
     fullscreenOn: "Pełny ekran: wł.",
     fullscreenOff: "Pełny ekran: wył.",
     vibrationOn: "Wibracje: wł.",
@@ -474,8 +478,28 @@ export const UI_TEXT = {
         text: "W Chrome otwórz menu (trzy kropki) i wybierz „Dodaj do ekranu głównego” albo „Zainstaluj aplikację”.",
       },
       {
-        title: "Komputer",
-        text: "W Chrome albo Edge kliknij ikonę instalacji na końcu paska adresu albo wybierz w menu przeglądarki pozycję instalacji tej strony.",
+        title: "Komputer: Chrome",
+        text: "Wystarczy kliknąć ikonę „Zainstaluj” w pasku adresu albo otworzyć menu przeglądarki, wybrać „Przesyłaj, zapisuj i udostępniaj”, a potem „Zainstaluj stronę jako aplikację…”.",
+      },
+      {
+        title: "Komputer: Edge",
+        text: "Wystarczy otworzyć „Ustawienia i nie tylko”, wybrać „Więcej narzędzi”, potem „Aplikacje” i „Zainstaluj tę witrynę jako aplikację”.",
+      },
+      {
+        title: "Komputer: Brave",
+        text: "Wystarczy kliknąć ikonę instalacji w pasku adresu.",
+      },
+      {
+        title: "Komputer: Firefox (Windows, od wersji 143)",
+        text: "Wystarczy kliknąć ikonę aplikacji internetowych w pasku adresu i dodać grę do paska zadań.",
+      },
+      {
+        title: "Komputer: Safari (Mac, od macOS 14)",
+        text: "Wystarczy wybrać w menu „Plik”, a potem „Dodaj do Docka”.",
+      },
+      {
+        title: "Komputer: inne przeglądarki",
+        text: "Nie każda przeglądarka na komputerze instaluje strony: na przykład Opera tego nie umożliwia. Gra działa też w zwykłej karcie, bez instalowania.",
       },
       {
         title: "Po instalacji",
@@ -499,8 +523,20 @@ export const UI_TEXT = {
         text: "Przytrzymaj ikonę gry i wybierz odinstalowanie.",
       },
       {
-        title: "Komputer",
-        text: "W oknie gry otwórz menu (trzy kropki u góry okna) i wybierz odinstalowanie Telemarka.",
+        title: "Komputer: Chrome",
+        text: "Wystarczy otworzyć menu w oknie gry i wybrać „Odinstaluj Telemark”, a potem „Usuń”.",
+      },
+      {
+        title: "Komputer: Edge",
+        text: "Wystarczy otworzyć adres edge://apps, wybrać przy grze „Szczegóły”, a potem „Odinstaluj”.",
+      },
+      {
+        title: "Komputer: Firefox",
+        text: "Wystarczy użyć przycisku aplikacji internetowych, którym grę dodano.",
+      },
+      {
+        title: "Komputer: Mac",
+        text: "Wystarczy usunąć Telemark z folderu „Aplikacje” w Finderze.",
       },
       {
         title: "Rekordy i powtórki",
@@ -545,6 +581,12 @@ export const UI_TEXT = {
         "Przycisk pauzy w rogu ekranu otwiera menu z ustawieniami i tą instrukcją; gra wtedy stoi.",
       ],
     },
+    /** The steps of the mouse steering that name a letter key, as they read once the letter shortcuts are off. */
+    mouseWithoutLetters: {
+      0: "Kliknij lewym przyciskiem myszy, gdy wiatr ci odpowiada. Na start jest 16 sekund.",
+      1: "Tuż przed progiem naciśnij oba przyciski myszy naraz i puść je po wybiciu. Jeden przycisk wybija słabiej.",
+      5: "Gdy pojawią się noty, kliknij lewym przyciskiem. Gdy skoczek zatrzyma się na wybiegu, powtórkę skoku i jego zachowanie znajdziesz w menu. W powtórce Spacja albo kliknięcie obrazu ją wstrzymuje i wznawia.",
+    } as Readonly<Record<number, string>>,
     /** The rules of competitions, under the steps of a jump. */
     competitionTitle: "Zawody",
     competition: [
@@ -643,10 +685,10 @@ export const UI_TEXT = {
      * The name of the picture, with what the player has in hand: the mouse and keys, the zones or the tilt.
      * `contest`: in a competition the press after the jump goes on to the next jumper.
      */
-    canvas: (hillLabel: string, controls: ControlScheme, contest = false) => {
+    canvas: (hillLabel: string, controls: ControlScheme, contest = false, letters = true) => {
       const next = contest ? "dalej" : "jeszcze raz";
       const how = {
-        mouse: `Lewy przycisk myszy lub Z: start, oba przyciski lub Z i X: wybicie, mysz lub strzałki: pochylenie, przycisk tuż nad ziemią: telemark, drugi przycisk zaraz po pierwszym daje wąski telemark, a później szerszy, oba naraz: lądowanie na dwie nogi, po skoku lewy przycisk${contest ? "" : " lub R"}: ${next}, P: powtórka, S: zachowanie skoku, w powtórce Spacja lub kliknięcie: pauza, Esc: menu z ustawieniami i instrukcją.`,
+        mouse: `Lewy przycisk myszy${letters ? " lub Z" : ""}: start, oba przyciski${letters ? " lub Z i X" : ""}: wybicie, mysz lub strzałki: pochylenie, przycisk tuż nad ziemią: telemark, drugi przycisk zaraz po pierwszym daje wąski telemark, a później szerszy, oba naraz: lądowanie na dwie nogi, po skoku lewy przycisk${contest || !letters ? "" : " lub R"}: ${next}${letters ? ", P: powtórka, S: zachowanie skoku" : ""}, w powtórce Spacja lub kliknięcie: pauza, Esc: menu z ustawieniami i instrukcją.`,
         touch: `Pole L: start i pochylenie przesuwaniem palca, pola L i P naraz: wybicie, pole P tuż nad ziemią: telemark, drugie dotknięcie P zaraz po pierwszym daje wąski telemark, pola L i P naraz: lądowanie na dwie nogi, po skoku pole L: ${next}, w powtórce dotknięcie obrazu: pauza, przycisk pauzy: menu z ustawieniami i instrukcją.`,
         tilt: `Dotknięcie ekranu: start, dwa kciuki naraz: wybicie, przechylanie telefonu: pochylenie, jeden kciuk tuż nad ziemią: telemark, drugi kciuk zaraz po pierwszym daje wąski telemark, dwa kciuki naraz: lądowanie na dwie nogi, po skoku dotknięcie ekranu: ${next}, w powtórce dotknięcie obrazu: pauza, przycisk pauzy: menu z ustawieniami i instrukcją.`,
       };
@@ -714,6 +756,8 @@ export const UI_TEXT = {
     },
     nextJump: {
       mouse: "Lewy przycisk lub R: jeszcze raz.",
+      /** With the letter shortcuts off. */
+      mouseWithoutLetters: "Lewy przycisk: jeszcze raz.",
       touch: "Pole L: jeszcze raz.",
       tilt: "Dotknięcie ekranu: jeszcze raz.",
     },

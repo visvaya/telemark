@@ -31,8 +31,8 @@ export const TEXT = {
   keepLast: /^Zachowaj ostatni skok/,
   toHills: /^Zmień skocznię/,
   toMainMenu: "Wyjdź do menu głównego",
-  scenery: /^Pora dnia: /,
-  weather: /^Pogoda: /,
+  scenery: "Pora dnia",
+  weather: "Pogoda",
   sound: /^Dźwięk: /,
   leftPad: /^Lewy przycisk/,
   rightPad: "Prawy przycisk",
@@ -48,6 +48,8 @@ export const announcement = (page: Page): Locator => page.locator("p[aria-live]"
 export const builtInHill = (page: Page): Locator =>
   page.getByRole("button", { name: new RegExp(TEXT.builtInHill) }).filter({ hasNotText: "Powtórka" });
 export const button = (page: Page, name: RegExp | string): Locator => page.getByRole("button", { name });
+/** A list to choose from (time of day, weather), by the label above it. */
+export const list = (page: Page, name: string): Locator => page.getByRole("combobox", { name });
 
 /** Activates a control the way the device does: a tap on a touch screen, a click elsewhere. */
 export async function press(target: Locator, traits: DeviceTraits): Promise<void> {

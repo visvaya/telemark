@@ -55,6 +55,10 @@ const podiumEntryWith = (wins: number) => UI_TEXT.competition.podiumEntry(1, "K.
 /** A text without the marks of its places of division. */
 const plain = (text: string): string => text.replaceAll("|", "");
 
+/** The steps for a computer. */
+const computer = (steps: readonly { title: string; text: string }[]) =>
+  steps.filter((step) => step.title.startsWith("Komputer"));
+
 describe("interface texts", () => {
   /**
    * A rough guard: a Polish text written without any diacritic gets past it. Text typed between JSX tags is
@@ -122,6 +126,36 @@ describe("interface texts", () => {
     expect(UI_TEXT.menu.filesHelp).toBe(
       "Skocznie z oryginału: wybierz Dsj.exe ze swojej kopii gry (zawiera skocznie). Dsj.dat jest opcjonalny: daje nazwy z Twojej wersji gry. Pliki zostają w przeglądarce, nic nie jest wysyłane.",
     );
+  });
+
+  it("gives each browser on a computer its own step to install and, where the game can be removed, to remove", () => {
+    const install = computer(UI_TEXT.install.steps);
+    expect(install.map((step) => step.title)).toEqual([
+      "Komputer: Chrome",
+      "Komputer: Edge",
+      "Komputer: Brave",
+      "Komputer: Firefox (Windows, od wersji 143)",
+      "Komputer: Safari (Mac, od macOS 14)",
+      "Komputer: inne przeglądarki",
+    ]);
+    expect(install[0]?.text).toContain("„Zainstaluj stronę jako aplikację…”");
+    expect(install[1]?.text).toContain("„Zainstaluj tę witrynę jako aplikację”");
+    expect(install[4]?.text).toContain("„Dodaj do Docka”");
+    expect(install[5]?.text).toContain("Opera");
+    expect(computer(UI_TEXT.install.removal).map((step) => step.title)).toEqual([
+      "Komputer: Chrome",
+      "Komputer: Edge",
+      "Komputer: Firefox",
+      "Komputer: Mac",
+    ]);
+    // No step speaks in the imperative to the player.
+    for (const step of [...install, ...computer(UI_TEXT.install.removal)]) {
+      expect(step.text).not.toMatch(/^(Otwórz|Kliknij|Wybierz|Usuń|Przenieś)/u);
+    }
+  });
+
+  it("does not say a competition file was saved when the page cannot know whether the save dialog was cancelled", () => {
+    expect(UI_TEXT.competition.fileSaved.downloaded).not.toMatch(/^Zapisano/u);
   });
 
   it("names the button of a replay's row after its action and the replay, and the question's note after its label", () => {

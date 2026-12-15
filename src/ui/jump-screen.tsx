@@ -6,7 +6,7 @@ import { newSeed } from "../game/training-session";
 import type { OfflineState } from "../pwa/offline-state";
 import type { Outfit } from "../game/outfit";
 import type { HillRecord, Settings } from "../storage/save-data";
-import type { RecordSave } from "../render/jump-view";
+import type { ControlScheme, RecordSave } from "../render/jump-view";
 import { UI_TEXT } from "../text/ui-text";
 import { typeset } from "./typeset";
 import { AbandonChoice } from "./abandon-question";
@@ -299,6 +299,10 @@ function usePictureFocus(
   }, [picture, menuOpen, afterMenu]);
 }
 
+/** The accessible name of the picture: the hill, and what the player has in hand. */
+const pictureLabelOf = (hill: HillChoice, controls: ControlScheme, contest: boolean, letters: boolean): string =>
+  UI_TEXT.jumpScreen.canvas(UI_TEXT.hillLabel(hill.name, hill.kPointM), controls, contest, letters);
+
 /** The classes of the screen: how it is played, and what is over the picture or under it. */
 function gameClass(c: { touch: boolean; controls: string; menuOpen: boolean; replaying: boolean; bar: boolean }) {
   const classes = [
@@ -367,11 +371,7 @@ export function JumpScreen(props: Props) {
   // A computer jumper's competition jump is shown as a jump, without the slider of a replay.
   const bar = replay !== null && settings.replays.slider && cpu === null;
   const tiltAsk = useAskAboutTilt(steering, replay === null, menu);
-  const pictureLabel = JUMP_TEXT.canvas(
-    UI_TEXT.hillLabel(hill.name, hill.kPointM),
-    controls,
-    props.contest !== undefined,
-  );
+  const pictureLabel = pictureLabelOf(hill, controls, props.contest !== undefined, settings.letterShortcuts);
   return (
     <div className={gameClass({ touch, controls, menuOpen: menu.menuOpen, replaying: replay !== null, bar })}>
       <button

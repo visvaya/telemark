@@ -162,6 +162,11 @@ test("the setup of a competition is remembered after the page is loaded again", 
   });
   await expect(button(page, TEXT.contestStart)).toHaveAttribute("aria-disabled", "true");
   await expect(page.getByText("Włącz co najmniej jednego zawodnika.")).toBeVisible();
+  // The reason is linked to the button, so a screen reader says it with the button.
+  await expect(button(page, TEXT.contestStart)).toHaveAccessibleDescription(/Włącz co najmniej jednego zawodnika\./);
+  // No hill ticked either: that reason is linked too.
+  await press(button(page, "Wyczyść"), traits);
+  await expect(button(page, TEXT.contestStart)).toHaveAccessibleDescription(/Zaznacz co najmniej jedną skocznię\./);
 });
 
 test("a competition of one player and computer jumpers not watched runs to its results", async ({ page, traits }) => {

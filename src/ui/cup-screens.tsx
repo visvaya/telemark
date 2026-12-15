@@ -45,14 +45,12 @@ function WinsHeader() {
 
 /** How entrants on the same points were ordered, under standings that have any. */
 function TieRule({ rows }: { rows: readonly CupStandingRow[] }) {
-  return tiedOnPoints(rows) ? <p className="note cup-tie-rule">{T.cupTieRule}</p> : null;
-}
-
-/** The place on the first row of a tie only, as the original shows shared places. */
-function shownPlace(rows: readonly CupStandingRow[], at: number): string {
-  const row = rows[at];
-  if (row === undefined) return "";
-  return rows[at - 1]?.place === row.place ? "" : T.place(row.place);
+  if (!tiedOnPoints(rows)) return null;
+  return (
+    <p className="note cup-tie-rule">
+      {T.cupTieRule} <span className="cup-tie-narrow">{T.cupTieNarrow}</span>
+    </p>
+  );
 }
 
 interface StandingsProps {
@@ -100,11 +98,11 @@ export function CupStandingsScreen({ run, onNext, onLeave, onFinish, focusOnEntr
             </tr>
           </thead>
           <tbody>
-            {rows.map((row, at) => {
+            {rows.map((row) => {
               const c = cup.entrants[row.entrant];
               return (
                 <tr key={row.entrant} className={rowClass(c)}>
-                  <td className="contest-place">{shownPlace(rows, at)}</td>
+                  <td className="contest-place">{T.place(row.place)}</td>
                   <th scope="row" className="contest-name">
                     <Who competitor={c} />
                     {row.place === 1 && <span className="contest-mark">{T.leader}</span>}
@@ -232,7 +230,7 @@ export function CupEndScreen({ run, onAgain, onMenu, focusOnEntry }: EndProps) {
               const c = cup.entrants[r.entrant];
               return (
                 <tr key={r.entrant} className={rowClass(c)}>
-                  <td className="contest-place">{shownPlace(rows, rows.indexOf(r))}</td>
+                  <td className="contest-place">{T.place(r.place)}</td>
                   <th scope="row" className="contest-name">
                     <Who competitor={c} />
                   </th>

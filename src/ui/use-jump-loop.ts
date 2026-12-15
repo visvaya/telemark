@@ -67,6 +67,7 @@ function drawFrame(picture: JumpPicture, hill: HillChoice, live: LiveProps, v: F
     playerName: v.playerName,
     state: v.jump.state,
     controls: live.controls,
+    letterShortcuts: live.settings.letterShortcuts,
     titleInsetPx: v.title.insetPx,
     ...(v.title.topPx === null ? {} : { titleTopPx: v.title.topPx }),
     hints: live.settings.hillHints,
@@ -112,6 +113,7 @@ function inputHandlers(o: () => JumpLoopOptions, runs: RunSwitch, lock: PointerL
     hasLastJump: () => runs.controls.lastJump() !== null,
     watchLast: runs.controls.watchReplay,
     keepLast: () => o().keepLast(),
+    letterShortcuts: () => o().live.settings.letterShortcuts,
   };
 }
 

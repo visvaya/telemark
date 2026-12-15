@@ -105,6 +105,26 @@ describe("jump view", { timeout: WHOLE_JUMP_TIMEOUT_MS }, () => {
     ]);
   });
 
+  it("names the keys of watching and keeping a finished jump only while the letter shortcuts work", () => {
+    const hill = OWN_HILLS[0];
+    if (!hill) throw new Error("no hill");
+    const model = {
+      profile: hill.profile,
+      kPointM: hill.kPointM,
+      hillName: hill.name,
+      playerName: "GRACZ 1",
+      state: startTrainingJump(hill, 7).state,
+      controls: "mouse",
+      frame: 0,
+      over: true,
+    } as const;
+    expect(prompt(model, true)).toEqual(["KLIKNIJ: JESZCZE RAZ   ESC: MENU", "P: OBEJRZYJ · S: ZACHOWAJ"]);
+    expect(prompt({ ...model, letterShortcuts: false }, true)).toEqual([
+      "KLIKNIJ: JESZCZE RAZ   ESC: MENU",
+      "W MENU: OBEJRZYJ LUB ZACHOWAJ SKOK",
+    ]);
+  });
+
   it("shows no judges' notes after a disqualification", () => {
     const hill = OWN_HILLS[0];
     if (!hill) throw new Error("no hill");

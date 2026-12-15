@@ -4,9 +4,15 @@ import { howToJump, type Steering } from "./how-to-jump-text";
 
 const ALL: readonly Steering[] = ["mouse", "touch", "tilt"];
 
+/** The single-letter shortcuts a text names as words of their own ("Z", "R"), in the order of the game's list. */
+const letterKeysIn = (text: string): string[] => {
+  const words = text.split(/[ ,.;:()]+/);
+  return ["R", "P", "S", "Z", "X"].filter((key) => words.includes(key));
+};
+
 /** Everything the instructions say for one way of steering. */
-const text = (steering: Steering): string =>
-  howToJump(steering)
+const text = (steering: Steering, letterShortcuts = true): string =>
+  howToJump(steering, letterShortcuts)
     .map((step) => step.text)
     .join(" ");
 
@@ -38,19 +44,40 @@ describe("how to jump", () => {
     expect(text("tilt")).toContain("kciuk");
   });
 
+  it("names no letter key of the mouse steering once the shortcuts are off, and still names Spacja and Esc", () => {
+    expect(letterKeysIn(text("mouse"))).toEqual(["R", "P", "S", "Z", "X"]);
+    const off = text("mouse", false);
+    expect(letterKeysIn(off)).toEqual([]);
+    expect(off).toContain("Spacja");
+    expect(off).toContain("Esc");
+    // The other ways of steering never named them.
+    for (const steering of ["touch", "tilt"] as const) expect(text(steering, false)).toBe(text(steering));
+  });
+
   it("names the key that pauses a replay, in the instructions and in the name of the picture", () => {
     expect(text("mouse")).toContain("Spacja");
     expect(UI_TEXT.jumpScreen.canvas("Hill", "mouse")).toContain("Spacja");
   });
 });
 
-const label = (steering: Steering, contest = false): string => UI_TEXT.jumpScreen.canvas("Hill", steering, contest);
+const label = (steering: Steering, contest = false, letterShortcuts = true): string =>
+  UI_TEXT.jumpScreen.canvas("Hill", steering, contest, letterShortcuts);
 
 describe("the name of the picture of the jump", () => {
   it("describes the mouse and the keys, R included, only where there is a keyboard", () => {
     expect(label("mouse")).toContain("lewy przycisk lub R: jeszcze raz");
     expect(label("touch")).not.toMatch(/mysz|Esc|Z i X/);
     expect(label("tilt")).not.toMatch(/mysz|Esc|Z i X|pole [LP]/);
+  });
+
+  it("names no letter key once the shortcuts are off, and still names the mouse, the arrows, Spacja and Esc", () => {
+    for (const contest of [false, true]) {
+      const off = label("mouse", contest, false);
+      expect(letterKeysIn(off)).toEqual([]);
+      expect(off).toContain("mysz lub strzałki");
+      expect(off).toContain("Spacja");
+      expect(off).toContain("Esc");
+    }
   });
 
   it("describes the zones on a touch screen and the thumbs when the phone is tilted", () => {
