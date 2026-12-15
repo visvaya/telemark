@@ -108,6 +108,7 @@ describe("pixel font", () => {
     const right = Math.max(...body.map((row) => row.lastIndexOf("#")));
     // Each row of the body, cut to the body's width, reads the same from either side, and so do its columns.
     const cut = body.map((row) => row.slice(left, right + 1));
+    expect(cut).toEqual(["..#..", "..#..", "#####", "..#..", "..#.."]);
     for (const row of cut) expect(row).toBe(Array.from(row).toReversed().join(""));
     expect(cut).toEqual(cut.toReversed());
     expect(bars("-")).toEqual(expect.arrayContaining(bars("+")));
