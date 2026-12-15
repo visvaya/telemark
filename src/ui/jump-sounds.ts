@@ -67,7 +67,8 @@ export interface JumpSounds {
   reset(): void;
   /**
    * After a jump to a moment of a replay: counts the record as heard when the jump is known to have beaten it, and
-   * stops the original's channel at the presentation frame reached, from the start values if it went back.
+   * stops the original's channel at the presentation frame reached, from the start values if it went back; the loop
+   * of the phase reached starts on the next frame.
    */
   skipTo(newRecord: boolean, at: { frame: number; rewound: boolean }): void;
 }
@@ -93,14 +94,17 @@ const running = (output: SoundOutput) => output.context.state === "running";
 
 /**
  * The original's single channel: the director decides on the presentation frames, the player plays its commands on
- * the context's clock, one simulation frame per 70 Hz tick. While the context does not run, its clock stands still:
- * the director goes on, but the player gets nothing that would wait for it.
+ * the context's clock, one simulation frame per 70 Hz tick. While the context does not run yet, its clock stands
+ * still, and the frames take the ticks from it rather than running ahead of it.
  */
 function createOriginalChannel() {
   let director = DIRECTOR_START;
   /** The presentation frame of the latest simulation frame, where a stop takes effect. */
   let frame = 0;
-  /** The tick after the last one a frame was given: what comes next is never scheduled before it. */
+  /**
+   * The last tick a frame was given: what comes next is never scheduled before it, and may share it (as two sounds
+   * of one frame of the original, the second cuts the first), so a lead after many frames at once shrinks again.
+   */
   let freeTick = 0;
   let current: PlayerOn | null = null;
   const playerOn = (output: SoundOutput, choice: OriginalSoundChoice): PlayerOn => {
@@ -117,13 +121,13 @@ function createOriginalChannel() {
   const tickNow = (output: SoundOutput) => (running(output) ? Math.max(nextTick(output), freeTick) : nextTick(output));
   const apply = (on: PlayerOn, out: DirectorResult) => {
     director = out.state;
-    if (running(on.output)) send(on.player, out.commands);
+    send(on.player, out.commands);
   };
   return {
     step(output: SoundOutput, choice: OriginalSoundChoice, frames: readonly JumpSoundFrame[]) {
       const on = playerOn(output, choice);
       const first = tickNow(output);
-      if (running(output)) freeTick = first + frames.length;
+      if (running(output)) freeTick = first + frames.length - 1;
       apply(on, directorFrames(director, frames, first, on.lengths));
       frame = frames.at(-1)?.frame ?? frame;
     },
@@ -215,7 +219,7 @@ export function createJumpSounds(
     skipTo(newRecord, at) {
       recordPlayed = newRecord;
       channel.skipTo(at);
-      stopOriginal(false);
+      stopOriginal(true);
     },
   };
 }

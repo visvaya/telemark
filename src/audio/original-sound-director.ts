@@ -70,14 +70,14 @@ export function directorReset(state: DirectorState): DirectorState {
   return { ...state, ...START_VALUES };
 }
 
-/** The replay's pause button or a seek, a new jump or leaving the screen: stop the channel. */
+/** The replay's pause button, a new jump or leaving the screen: stop the channel. */
 export function directorStop(state: DirectorState, tick: number): DirectorResult {
   return stopChannel(state, tick);
 }
 
 /**
- * The pause menu or the replay's options menu, or a hidden tab: stop the channel; the loop of the phase is forced on
- * the frame after `frame`.
+ * The pause menu or the replay's options menu, a hidden tab, or a seek (the original sets the loop start on the
+ * frames it passes in silence): stop the channel; the loop of the phase is forced on the frame after `frame`.
  */
 export function directorMenuStop(state: DirectorState, at: { frame: number; tick: number }): DirectorResult {
   return stopChannel({ ...state, loopStartFrame: at.frame + 1 }, at.tick);

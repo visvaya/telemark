@@ -94,7 +94,10 @@ export interface SoundEngine {
   setHidden(hidden: boolean): void;
   update(mix: Mix): void;
   play(cue: SoundCue): void;
-  /** The context and the node that other sounds play into, once the context exists; null before or without one. */
+  /**
+   * The context and the node that other sounds play into, once a gesture has asked the context to start (it may run
+   * only a moment later); null before that or without a context.
+   */
   output(): SoundOutput | null;
   dispose(): void;
 }
@@ -416,7 +419,7 @@ export function createSoundEngine(makeContext: () => ContextLike | null = defaul
       playCue(voicesOf(c, graph), c.currentTime + CUE_AHEAD_S, cue);
     },
     output() {
-      return ctx && graph ? { context: ctx, node: graph.master } : null;
+      return ctx && graph && resumed ? { context: ctx, node: graph.master } : null;
     },
     dispose() {
       const c = ctx;

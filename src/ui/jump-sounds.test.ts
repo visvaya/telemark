@@ -4,6 +4,7 @@ import type { Mix } from "../audio/sound-mix";
 import type { BufferLike, NodeLike, SoundEngine, SoundOutput } from "../audio/sound-engine";
 import { OWN_HILLS } from "../game/hill-choice";
 import { isJumpOver, presentationFrame, startTrainingJump, type TrainingJump } from "../game/training-session";
+import { PHASE } from "../sim/jump-logic";
 import { makeBot } from "../sim/test-support/synthetic";
 import { DEFAULT_SETTINGS } from "../storage/save-data";
 import { stepJump } from "./jump-round";
@@ -19,7 +20,7 @@ const TICK_S = 1 / 70;
 
 /** An engine whose output records what the player starts and stops, and whose clock the test moves. */
 function fakeEngine() {
-  const clock = { nowS: 0, state: "running" };
+  const clock = { nowS: 0, state: "running", unlocked: true };
   const starts: { id: number; atS: number }[] = [];
   const stops: number[] = [];
   const cues: string[] = [];
@@ -65,7 +66,7 @@ function fakeEngine() {
     update: (mix) => void mixes.push(mix),
     play: (cue) => void cues.push(cue),
     dispose: () => undefined,
-    output: () => output,
+    output: () => (clock.unlocked ? output : null),
   };
   return { engine, clock, starts, stops, cues, mixes };
 }
@@ -176,7 +177,7 @@ describe("the sounds of a jump with the original's samples", () => {
     expect(fake.stops).toHaveLength(beforeSeek + 1);
   });
 
-  it("stop the channel for the replay's pause button and seeks, and keep the loop's period", () => {
+  it("stop the channel for the replay's pause button and keep the loop's period", () => {
     const pauseAt = (run: ReturnType<typeof originalJump>, pause: "menu" | "toolbar") => {
       run.toFrame(101);
       const before = run.fake.stops.length;
@@ -187,15 +188,11 @@ describe("the sounds of a jump with the original's samples", () => {
     const plain = originalJump();
     const toolbar = originalJump();
     pauseAt(toolbar, "toolbar");
-    toolbar.toFrame(110);
-    const beforeSeek = toolbar.fake.stops.length;
-    toolbar.sounds.skipTo(false, { frame: 110, rewound: false });
-    expect(toolbar.fake.stops).toHaveLength(beforeSeek + 1);
     const menu = originalJump();
     pauseAt(menu, "menu");
     for (const run of [plain, toolbar, menu]) run.toFrame(160);
     // Once the loop has come back on the idle channel, it restarts when its period comes round from the loop start:
-    // the one of the jump after the toolbar, the frame after the menu.
+    // the one of the jump after the pause button, the frame after the menu.
     const later = (run: ReturnType<typeof originalJump>) => run.fake.starts.filter((one) => one.atS > 120 * TICK_S);
     expect(later(plain).length).toBeGreaterThan(1);
     expect(later(toolbar)).toEqual(later(plain));
@@ -222,15 +219,39 @@ describe("the sounds of a jump with the original's samples", () => {
     expect(times).toEqual(times.toSorted((a, b) => a - b));
   });
 
-  it("give the player nothing while the context does not run, and play once it does", () => {
+  it("after a seek play the loop of the phase reached on the next frame, the outrun's too", () => {
+    const { fake, sounds, jump, toFrame } = originalJump();
+    while (jump.now().state.logic.phase < PHASE.outrun || jump.now().state.jumper.speedMPerS <= 1) {
+      toFrame(presentationFrame(jump.now()) + 1);
+    }
+    // As a seek back from later in the replay: the jump played again in silence up to this frame.
+    sounds.skipTo(false, { frame: presentationFrame(jump.now()), rewound: true });
+    const before = fake.starts.length;
+    toFrame(presentationFrame(jump.now()) + 1);
+    expect(fake.starts.slice(before).map((one) => one.id)).toEqual([412]);
+  });
+
+  it("give the player nothing before a gesture, and play from the gesture on, before the context runs", () => {
     const { fake, sounds, toFrame } = originalJump();
-    fake.clock.state = "suspended";
-    toFrame(100);
+    fake.clock.unlocked = false;
+    toFrame(60);
     sounds.hush();
     expect([fake.starts, fake.stops]).toEqual([[], []]);
-    fake.clock.state = "running";
-    toFrame(160);
-    expect(fake.starts.map((s) => s.id)).toContain(408);
+    // The tap that starts the jump asks the context to start; it may run only a moment later.
+    fake.clock.unlocked = true;
+    fake.clock.state = "suspended";
+    toFrame(75);
+    expect(fake.starts.map((one) => one.id)).toContain(407);
+  });
+
+  it("let the lead of a batch of frames shrink back to the clock's", () => {
+    const { fake, sounds, jump, toFrame } = originalJump();
+    toFrame(90);
+    sounds.step(Array.from({ length: 8 }, () => jump.step().frames).flat());
+    toFrame(150);
+    const before = fake.stops.length;
+    sounds.reset();
+    expect(fake.stops.slice(before)).toEqual([Math.ceil((fake.clock.nowS + 0.01) * 70) / 70]);
   });
 
   it("play the own set when the original's are not chosen", () => {
