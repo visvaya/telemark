@@ -1,5 +1,5 @@
-import { PHASE, type JumpLogicState } from "../sim/jump-logic";
-import type { JumpSimState } from "../sim/jump-sim";
+import { isFeedbackEvent, type FeedbackEvent } from "../game/haptics";
+import type { JumpSoundEvent } from "./jump-sound-events";
 
 /**
  * What the sound depends on in one frame. Sound only listens to the game: nothing here feeds back into the
@@ -47,8 +47,8 @@ export interface Mix {
   wind: Layer;
 }
 
-/** Sounds of single moments that only the audio needs (the phone does not buzz for them). */
-export type SoundEvent = "push" | "countdown" | "disqualified";
+/** A sound of a single moment: the ones the phone also buzzes for, and those that only the audio needs. */
+export type SoundCue = FeedbackEvent | "push" | "countdown" | "disqualified" | "noteCounted" | "noteDropped" | "record";
 
 const GROUND_FULL_SPEED_M_PER_S = 26;
 const RUMBLE_Q = 0.7;
@@ -140,32 +140,34 @@ export function soundMix(i: MixInput): Mix {
   };
 }
 
-/** Moments between two simulation states that have a sound of their own (output only). */
-export function soundEvents(prev: JumpSimState, next: JumpSimState): SoundEvent[] {
-  const events: SoundEvent[] = [];
-  const before = prev.logic;
-  const after = next.logic;
-  // The push: the player's press that straightens the legs at the end of the inrun.
-  if (before.phase < PHASE.takeoff && after.phase >= PHASE.takeoff && after.phase <= PHASE.flightHold)
-    events.push("push");
-  if (before.phase === PHASE.gate && after.phase === PHASE.gate) {
-    if (!before.finished && after.finished) {
-      events.push("disqualified");
-    } else if (
-      after.startCountdown < before.startCountdown &&
-      after.startCountdown > 0 &&
-      after.startCountdown <= COUNTDOWN_HEARD_FROM_S
-    ) {
-      events.push("countdown");
-    }
+/** The sound this set plays for a moment of the jump; null where it has none. */
+function ownSoundCue(event: JumpSoundEvent): SoundCue | null {
+  switch (event.kind) {
+    case "start":
+      return "start";
+    case "takeoffPress":
+      return "push";
+    case "airborne":
+      return "takeoff";
+    case "touchdown":
+      return event.fell ? "crash" : "landing";
+    case "countdownTick":
+      return event.secondsLeft <= COUNTDOWN_HEARD_FROM_S ? "countdown" : null;
+    case "disqualified":
+      return "disqualified";
+    case "note":
+      return event.counted ? "noteCounted" : "noteDropped";
+    case "closing":
+    case "gateCue":
+      break;
   }
-  return events;
+  return null;
 }
 
-/** Judges' notes that appear between two presentation frames (each judge has its own frame, as in the original). */
-export function notesAppearing(logic: JumpLogicState, fromFrame: number, toFrame: number): { counted: boolean }[] {
-  if (!logic.finished || !(logic.distanceM > 0)) return [];
-  return logic.judges
-    .filter((j) => j.showFrame > fromFrame && j.showFrame <= toFrame)
-    .map((j) => ({ counted: j.counted }));
+/** What the own set plays for the moments of a jump, in order, and the buzz that goes with a sound the phone feels. */
+export function ownCues(events: readonly JumpSoundEvent[]): { cue: SoundCue; buzz: FeedbackEvent | null }[] {
+  return events.flatMap((event) => {
+    const cue = ownSoundCue(event);
+    return cue === null ? [] : [{ cue, buzz: isFeedbackEvent(cue) ? cue : null }];
+  });
 }

@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
+import type { JumpSoundEvent } from "../audio/jump-sound-events";
 import { OWN_HILLS } from "../game/hill-choice";
 import { isJumpOver, startTrainingJump, type TrainingJump } from "../game/training-session";
 import type { FrameInput } from "../sim/jump-logic";
 import { REPLAY_SPEEDS, nextReplaySpeed, recordedInput, type JumpRecording, type ReplaySpeed } from "./jump-replay";
-import { stepJump, type JumpCue } from "./jump-round";
+import { stepJump } from "./jump-round";
 
 const hill = OWN_HILLS[0];
 const MAX_FRAMES = 4000;
@@ -23,7 +24,7 @@ const start = (seed: number): TrainingJump => {
 /** A whole jump in chunks of a few frames, and everything the steps reported on the way. */
 const play = (first: TrainingJump, chunk: number, take: Parameters<typeof stepJump>[2]) => {
   let jump = first;
-  const cues: JumpCue[] = [];
+  const cues: JumpSoundEvent[] = [];
   const taken: FrameInput[] = [];
   for (let f = 0; f < MAX_FRAMES && !isJumpOver(jump); f += chunk) {
     const stepped = stepJump(jump, { steps: chunk, leftHeld: false, record: undefined }, take);
