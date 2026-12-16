@@ -4,6 +4,7 @@ import {
   DIRECTOR_START,
   directorFrames,
   directorMenuStop,
+  directorPassed,
   directorReset,
   directorStop,
   type DirectorCommand,
@@ -61,10 +62,17 @@ export interface JumpSounds {
   reset(): void;
   /**
    * After a jump to a moment of a replay: counts the record as heard when the jump is known to have beaten it, and
-   * stops the original's channel at the presentation frame reached, from the start values if it went back; the loop
-   * of the phase reached starts on the next frame.
+   * stops the original's channel at the presentation frame reached, from the start values if it went back, with what
+   * the frames `passed` in silence set; the loop of the phase reached starts on the next frame.
    */
-  skipTo(newRecord: boolean, at: { frame: number; rewound: boolean }): void;
+  skipTo(newRecord: boolean, at: SkipTarget): void;
+}
+
+/** Where a seek in a replay landed, and the simulation frames it played in silence to get there. */
+interface SkipTarget {
+  readonly frame: number;
+  readonly rewound: boolean;
+  readonly passed: readonly JumpSoundFrame[];
 }
 
 /** The player of the original's samples on one output, with what it was made for. */
@@ -155,7 +163,7 @@ function createOriginalChannel() {
       const runs = follow(output, choice);
       const first = tickFor(output, runs);
       if (!output) freeTick = first + frames.length;
-      else if (runs) freeTick = first + frames.length - 1;
+      else if (runs && frames.length > 0) freeTick = first + frames.length - 1;
       deliver(output, choice, runs, directorFrames(director, frames, first, sampleLengths(choice.samples)));
       frame = frames.at(-1)?.frame ?? frame;
     },
@@ -174,8 +182,8 @@ function createOriginalChannel() {
       director = directorReset(director);
       frame = 0;
     },
-    skipTo(at: { frame: number; rewound: boolean }) {
-      if (at.rewound) director = directorReset(director);
+    skipTo(at: SkipTarget) {
+      director = directorPassed(at.rewound ? directorReset(director) : director, at.passed);
       frame = at.frame;
     },
   };

@@ -53,13 +53,14 @@ export interface PlayerSource extends NodeLike {
 }
 /** The parts of a context that the player of the original's samples uses (the engine's own context fits). */
 export interface PlayerContext {
+  readonly currentTime: number;
   readonly sampleRate: number;
   createBuffer(channels: number, length: number, sampleRate: number): BufferLike;
   createBufferSource(): PlayerSource;
 }
 /** Where other sounds play on the engine's context: its clock, and the node behind the sound switch. */
 export interface SoundOutput {
-  readonly context: PlayerContext & { readonly currentTime: number; readonly state: string };
+  readonly context: PlayerContext & { readonly state: string };
   readonly node: NodeLike;
 }
 export interface ContextLike {

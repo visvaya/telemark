@@ -35,6 +35,7 @@ function fakeContext() {
   const sources: FakeSource[] = [];
   const buffers: Float32Array[] = [];
   const context: PlayerContext = {
+    currentTime: 0,
     sampleRate: 3000,
     createBuffer: (_channels, length) => {
       const data = new Float32Array(length);
@@ -84,6 +85,17 @@ describe("original sound player", () => {
     // Nothing plays any more: a second stop has nothing to cut.
     player.stop(4);
     expect(sources[1]?.stops).toEqual([3]);
+  });
+
+  it("stops at once every sample still to come or playing, never later than asked before", () => {
+    const { context, sources } = fakeContext();
+    const player = createOriginalSoundPlayer(context, OUT, SAMPLES, 40);
+    player.start(404, 1000, 2);
+    player.start(410, 1000, 2.5);
+    // A stop asked for before the second start: the first sample must not play on until it.
+    player.stop(2.1);
+    player.stop(3);
+    expect(sources.map((s) => s.stops)).toEqual([[2.5, 2.1], [2.1]]);
   });
 
   it("keeps one rendering per sample, so a loop that changes its rate with the speed does not pile them up", () => {

@@ -26,6 +26,7 @@ import { fullscreenSwitch } from "./fullscreen-switch";
 import { LETTER_KEYS } from "./jump-input-listeners";
 import type { Steering } from "./how-to-jump-text";
 import { useMediaQuery } from "./use-media-query";
+import { followPageVisibility } from "./use-sound-engine";
 
 const T = UI_TEXT.settings;
 /** The display mode a browser reports for its own full screen (F11) as well as for the page's. */
@@ -147,7 +148,13 @@ const ORIGINAL_VOLUME_STEP = 10;
  */
 function useVolumeTest(samples: OriginalSamples): (volume: number) => void {
   const [engine] = useState(createSoundEngine);
-  useEffect(() => () => engine.dispose(), [engine]);
+  useEffect(() => {
+    const unfollow = followPageVisibility(engine);
+    return () => {
+      unfollow();
+      engine.dispose();
+    };
+  }, [engine]);
   const made = useRef<{ output: SoundOutput; samples: OriginalSamples; volume: number; player: OriginalSoundPlayer }>(
     null,
   );

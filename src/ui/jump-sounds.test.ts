@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import type { JumpSoundFrame } from "../audio/jump-sound-events";
 import { ORIGINAL_SOUND_ID, type OriginalSamples, type OriginalSoundId } from "../audio/original-sound";
 import type { Mix } from "../audio/sound-mix";
 import type { BufferLike, NodeLike, SoundEngine, SoundOutput } from "../audio/sound-engine";
@@ -173,7 +174,7 @@ describe("the sounds of a jump with the original's samples", () => {
     expect(fake.stops).toHaveLength(beforeHush + 1);
     toFrame(130);
     const beforeSeek = fake.stops.length;
-    sounds.skipTo(false, { frame: 60, rewound: true });
+    sounds.skipTo(false, { frame: 60, rewound: true, passed: [] });
     expect(fake.stops).toHaveLength(beforeSeek + 1);
   });
 
@@ -225,7 +226,7 @@ describe("the sounds of a jump with the original's samples", () => {
       toFrame(presentationFrame(jump.now()) + 1);
     }
     // As a seek back from later in the replay: the jump played again in silence up to this frame.
-    sounds.skipTo(false, { frame: presentationFrame(jump.now()), rewound: true });
+    sounds.skipTo(false, { frame: presentationFrame(jump.now()), rewound: true, passed: [] });
     const before = fake.starts.length;
     toFrame(presentationFrame(jump.now()) + 1);
     expect(fake.starts.slice(before).map((one) => one.id)).toEqual([412]);
@@ -287,6 +288,33 @@ describe("the sounds of a jump with the original's samples", () => {
     const before = fake.stops.length;
     sounds.reset();
     expect(fake.stops.slice(before)).toEqual([Math.ceil((fake.clock.nowS + 0.01) * 70) / 70]);
+  });
+
+  it("keep the ticks given when a picture frame brings no simulation frame", () => {
+    const { fake, sounds, jump, toFrame } = originalJump();
+    toFrame(90);
+    const lastTick = Math.ceil((fake.clock.nowS + 0.01) * 70) + 2;
+    sounds.step(Array.from({ length: 3 }, () => jump.step().frames).flat());
+    sounds.step([]);
+    const before = fake.stops.length;
+    sounds.reset();
+    expect(fake.stops.slice(before)).toEqual([lastTick / 70]);
+  });
+
+  it("after a seek between the two touches of a telemark play the second one", () => {
+    const { fake, sounds, jump, toFrame } = originalJump();
+    // The replay played again in silence up to the frame after the first touch.
+    const passed: JumpSoundFrame[] = [];
+    const touchdown = () =>
+      passed.find((f) => f.events.some((e) => e.kind === "touchdown" && !e.fell && e.landingPrepS > 0.25));
+    while (touchdown() === undefined && !isJumpOver(jump.now())) passed.push(...jump.step().frames);
+    // A preparation above 0.25 s puts the second touch at least two frames after the first.
+    const first = touchdown()?.frame ?? 0;
+    expect(first).toBeGreaterThan(0);
+    sounds.skipTo(false, { frame: first, rewound: true, passed });
+    const before = fake.starts.length;
+    toFrame(first + 4);
+    expect(fake.starts.slice(before).map((one) => one.id)).toContain(406);
   });
 
   it("play the own set when the original's are not chosen", () => {

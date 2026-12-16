@@ -38,7 +38,8 @@ export function createOriginalSoundPlayer(
   // One rendering per sample, at its latest rate: the loops change their rate with the speed, so a rendering per
   // rate would grow by megabytes over a session.
   const buffers = new Map<OriginalSoundId, { rateHz: number; buffer: BufferLike }>();
-  let playing: PlayerSource | null = null;
+  /** What was started and may still sound, with when it stops (never asked yet: Infinity). */
+  let sounding: { source: PlayerSource; endS: number }[] = [];
 
   const bufferOf = (id: OriginalSoundId, rateHz: number): BufferLike | null => {
     const cached = buffers.get(id);
@@ -54,9 +55,15 @@ export function createOriginalSoundPlayer(
     return buffer;
   };
 
+  // A stop may come before a start already queued (a context that ran again after it stopped), so it reaches every
+  // source that may still sound; it only brings an end forward, as Web Audio applies the latest stop of a source.
   const stop = (atTime: number): void => {
-    playing?.stop(atTime);
-    playing = null;
+    sounding = sounding.flatMap((one) => {
+      if (one.endS <= context.currentTime) return [];
+      if (one.endS <= atTime) return [one];
+      one.source.stop(atTime);
+      return [{ source: one.source, endS: atTime }];
+    });
   };
 
   return {
@@ -69,7 +76,7 @@ export function createOriginalSoundPlayer(
       source.buffer = buffer;
       source.connect(out);
       source.start(atTime);
-      playing = source;
+      sounding.push({ source, endS: Number.POSITIVE_INFINITY });
     },
     stop,
   };

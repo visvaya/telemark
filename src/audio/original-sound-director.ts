@@ -84,6 +84,18 @@ export function directorMenuStop(state: DirectorState, at: { frame: number; tick
 }
 
 /**
+ * The frames a seek passes in silence: they play nothing, but a clean landing among them still sets the frame of a
+ * telemark's second touch, which plays if it falls after them.
+ */
+export function directorPassed(state: DirectorState, frames: readonly JumpSoundFrame[]): DirectorState {
+  const touches = frames.flatMap(({ frame, events }) =>
+    events.flatMap((e) => (e.kind === "touchdown" && !e.fell ? (secondTouchFrame(frame, e.landingPrepS) ?? []) : [])),
+  );
+  const telemarkFrame = touches.at(-1);
+  return telemarkFrame === undefined ? state : { ...state, telemarkFrame };
+}
+
+/**
  * One simulation frame, in the order the original checks its sounds. Called once per frame, also in slow motion
  * and pause, with the loop periods of normal speed: the original repeats a forced loop restart once per sub-frame
  * in slow motion, and redraws the frame-25 cue on every tick of a pause and every sub-frame of slow motion.
@@ -148,9 +160,13 @@ function eventSound(state: DirectorState, input: DirectorFrame, event: JumpSound
   return { state, commands: [] };
 }
 
+/** The frame of a telemark's second touch after a clean landing on `frame`; null for a landing without one. */
+const secondTouchFrame = (frame: number, landingPrepS: number): number | null =>
+  landingPrepS > TELEMARK_PREP_S ? frame + roundHalfEven(TELEMARK_TOUCH_FRAMES_PER_S * landingPrepS) : null;
+
 function touchdown(state: DirectorState, input: DirectorFrame, landingPrepS: number): DirectorResult {
-  if (!(landingPrepS > TELEMARK_PREP_S)) return oneShot(state, input, ID.touchdown, LOOP_AFTER_FRAMES.touchdown);
-  const telemarkFrame = input.frame + roundHalfEven(TELEMARK_TOUCH_FRAMES_PER_S * landingPrepS);
+  const telemarkFrame = secondTouchFrame(input.frame, landingPrepS);
+  if (telemarkFrame === null) return oneShot(state, input, ID.touchdown, LOOP_AFTER_FRAMES.touchdown);
   return oneShot({ ...state, telemarkFrame }, input, ID.touchdown, telemarkFrame + LOOP_AFTER_FRAMES.touchdown);
 }
 

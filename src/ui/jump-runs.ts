@@ -343,16 +343,18 @@ function createReplayRun(hill: HillChoice, source: ReplaySource, c: () => RunCon
       const from = presentationFrame(jump);
       jump = start();
       newRecord = false;
+      const passed: JumpSoundFrame[] = [];
       while (jump.state.logic.frame < target && !isJumpOver(jump)) {
         const steps = Math.min(SEEK_CHUNK_FRAMES, target - jump.state.logic.frame);
         const stepped = stepJump(jump, { steps, leftHeld: false, record: undefined }, takeFrame);
         jump = stepped.jump;
+        passed.push(...stepped.frames);
         if (stepped.touchdown) newRecord = source.newRecord;
       }
       // What was passed in silence is not told or played again; the end is told when it comes.
       toldOver = ended();
       const at = presentationFrame(jump);
-      sounds.skipTo(newRecord, { frame: at, rewound: at < from });
+      sounds.skipTo(newRecord, { frame: at, rewound: at < from, passed });
     },
   };
 }
