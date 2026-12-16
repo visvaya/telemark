@@ -141,6 +141,8 @@ function createOriginalChannel() {
     if (output && (!hadOutput || (runs && stalled))) {
       freeTick = 0;
       pending = null;
+      // A context that stopped held what it played; the director may count that as over, but it would go on.
+      if (stalled) send(playerOn(output, choice).player, [{ kind: "stop", tick: nextTick(output) }]);
       deliver(output, choice, runs, directorMenuStop(director, { frame, tick: nextTick(output) }));
     }
     hadOutput = output !== null;
