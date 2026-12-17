@@ -277,23 +277,47 @@ describe("the sounds of a jump with the original's samples", () => {
     expect(fake.stops.slice(before)).toEqual([lastTick / 70]);
   });
 
-  it("after a seek between the two touches of a telemark play the second one, and the loop 10 frames later", () => {
+  it.each([
+    ["back to", true],
+    ["forward from the flight to", false],
+  ])(
+    "after a seek %s between the two touches of a telemark play the second one, the loop 10 frames later",
+    (_, rewound) => {
+      const { fake, sounds, jump, toFrame } = originalJump();
+      toFrame(3);
+      const heardTo = rewound ? PHASE.inrun : PHASE.flight;
+      while (jump.now().state.logic.phase < heardTo) toFrame(presentationFrame(jump.now()) + 1);
+      // The replay played again in silence up to the frame after the first touch.
+      const passed: JumpSoundFrame[] = [];
+      const touchdown = () =>
+        passed.find((f) => f.events.some((e) => e.kind === "touchdown" && !e.fell && e.landingPrepS > 0.25));
+      while (touchdown() === undefined && !isJumpOver(jump.now())) passed.push(...jump.step().frames);
+      // A preparation above 0.25 s puts the second touch at least two frames after the first.
+      const first = touchdown()?.frame ?? 0;
+      expect(first).toBeGreaterThan(0);
+      sounds.skipTo(false, { frame: first, rewound, passed });
+      const before = fake.starts.length;
+      toFrame(first + 20);
+      const played = fake.starts.slice(before);
+      expect(played.map((one) => one.id)).toEqual([406, 412]);
+      expect(((played[1]?.atS ?? 0) - (played[0]?.atS ?? 0)) * 70).toBeCloseTo(10);
+    },
+  );
+
+  it("after a seek onto the frame of a note wait for the loop as if the note had played", () => {
     const { fake, sounds, jump, toFrame } = originalJump();
     toFrame(3);
-    // The replay played again in silence up to the frame after the first touch.
     const passed: JumpSoundFrame[] = [];
-    const touchdown = () =>
-      passed.find((f) => f.events.some((e) => e.kind === "touchdown" && !e.fell && e.landingPrepS > 0.25));
-    while (touchdown() === undefined && !isJumpOver(jump.now())) passed.push(...jump.step().frames);
-    // A preparation above 0.25 s puts the second touch at least two frames after the first.
-    const first = touchdown()?.frame ?? 0;
-    expect(first).toBeGreaterThan(0);
-    sounds.skipTo(false, { frame: first, rewound: true, passed });
+    while (passed.at(-1)?.events.some((e) => e.kind === "note") !== true) passed.push(...jump.step().frames);
+    const note = presentationFrame(jump.now());
+    sounds.skipTo(false, { frame: note, rewound: true, passed });
+    // What starts on the frame reached is stopped on the same tick.
+    expect(fake.stops.at(-1)).toBe(fake.starts.at(-1)?.atS);
     const before = fake.starts.length;
-    toFrame(first + 20);
-    const played = fake.starts.slice(before);
-    expect(played.map((one) => one.id)).toEqual([406, 412]);
-    expect(((played[1]?.atS ?? 0) - (played[0]?.atS ?? 0)) * 70).toBeCloseTo(10);
+    toFrame(note + 4);
+    expect(fake.starts.slice(before).map((one) => one.id)).not.toContain(412);
+    toFrame(note + 6);
+    expect(fake.starts.slice(before).map((one) => one.id)).toContain(412);
   });
 
   it("after a seek forward in the outrun keep the wait for the loop that a note set", () => {

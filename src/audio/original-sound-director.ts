@@ -87,7 +87,8 @@ export function directorMenuStop(state: DirectorState, at: { frame: number; tick
 
 /**
  * The frames a seek passes in silence: they play nothing, but the start and a clean landing among them still set the
- * loop start, and a telemark its second touch. The other sounds set the loop start only when they play.
+ * loop start, and a telemark its second touch. The other sounds set the loop start only when they play. The frame
+ * the seek ends on is not one of them: the original draws it, with its sounds.
  */
 export function directorPassed(state: DirectorState, frames: readonly JumpSoundFrame[]): DirectorState {
   let passed = state;
