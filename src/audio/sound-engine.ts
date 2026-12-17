@@ -81,10 +81,9 @@ export interface ContextLike {
 export interface SoundEngine {
   /**
    * Creates the audio context and the continuous layers, silent until `unlock` unless the page has been touched
-   * before (then the sounds of the screen's first moments, before any gesture on it, are heard). Call it when the
-   * screen opens,
-   * outside the jump: creating a context blocks the page for up to a quarter of a second on some machines,
-   * which inside the first gesture stalls the first frames of the jump.
+   * before and the browser starts it (then the sounds of the screen's first moments, before any gesture on it, are
+   * heard). Call it when the screen opens, outside the jump: creating a context blocks the page for up to a quarter
+   * of a second on some machines, which inside the first gesture stalls the first frames of the jump.
    */
   prepare(): void;
   /** Call from a user gesture: browsers only start audio after one. */
@@ -374,8 +373,14 @@ export function createSoundEngine(
       // context start without a gesture on it, so a sound before the first press on the screen is heard. A browser
       // that still waits for one is resumed by `unlock`.
       if (pageTouched()) {
-        resumed = true;
-        c.resume().catch(() => undefined);
+        // Counted as started only once it runs: a browser that refuses gives no output until the gesture, so
+        // nothing asked for meanwhile waits to play late.
+        c.resume().then(
+          () => {
+            if (c.state === "running") resumed = true;
+          },
+          () => undefined,
+        );
         return;
       }
       // Otherwise it may still start on its own a moment later (WebKit reports "suspended" first); it stays quiet

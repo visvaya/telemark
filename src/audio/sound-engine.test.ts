@@ -59,9 +59,11 @@ interface FakeContext extends ContextLike {
 /**
  * `startState` is the state a new context has: "suspended" where the page has not been touched yet, "running"
  * where the browser lets audio start without a gesture. A suspend takes effect only when `settle` is true,
- * as a real one does a moment later.
+ * as a real one does a moment later. `refusals` is how many resumes the browser refuses first, as one that wants a
+ * gesture on the screen itself would.
  */
-function fakeContext({ startState = "suspended", settle = true } = {}): FakeContext {
+function fakeContext({ startState = "suspended", settle = true, refusals = 0 } = {}): FakeContext {
+  let refused = 0;
   let state = startState;
   let resumed = 0;
   let suspended = 0;
@@ -128,6 +130,10 @@ function fakeContext({ startState = "suspended", settle = true } = {}): FakeCont
     },
     resume() {
       resumed++;
+      if (refused < refusals) {
+        refused++;
+        return Promise.resolve();
+      }
       state = "running";
       return Promise.resolve();
     },
@@ -198,7 +204,7 @@ describe("sound engine", () => {
     expect(fake.state).toBe("running");
   });
 
-  it("starts at once where the page has been touched before, so the first sounds of a screen are heard", () => {
+  it("starts at once where the page has been touched before, so the first sounds of a screen are heard", async () => {
     const fake = fakeContext();
     const engine = createSoundEngine(
       () => fake,
@@ -207,10 +213,25 @@ describe("sound engine", () => {
     engine.prepare();
     expect(fake.suspended).toBe(0);
     expect(fake.resumed).toBe(1);
+    await Promise.resolve();
     expect(engine.output()?.context).toBe(fake);
-    // A browser that still waits for a gesture on this screen is resumed by it.
+  });
+
+  it("gives no output while a browser refuses to start it without a gesture on the screen, then resumes on one", async () => {
+    const fake = fakeContext({ refusals: 1 });
+    const engine = createSoundEngine(
+      () => fake,
+      () => true,
+    );
+    engine.prepare();
+    await Promise.resolve();
+    // Sounds asked for now would wait and play late, at the gesture; without an output they are not kept.
+    expect(fake.state).toBe("suspended");
+    expect(engine.output()).toBeNull();
     engine.unlock();
+    expect(fake.resumed).toBe(2);
     expect(fake.state).toBe("running");
+    expect(engine.output()?.context).toBe(fake);
   });
 
   it("gives other sounds its output only once a gesture has asked the context to start", () => {
