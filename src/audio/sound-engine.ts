@@ -80,7 +80,9 @@ export interface ContextLike {
 
 export interface SoundEngine {
   /**
-   * Creates the audio context and the continuous layers, silent until `unlock`. Call it when the screen opens,
+   * Creates the audio context and the continuous layers, silent until `unlock` unless the page has been touched
+   * before (then the sounds of the screen's first moments, before any gesture on it, are heard). Call it when the
+   * screen opens,
    * outside the jump: creating a context blocks the page for up to a quarter of a second on some machines,
    * which inside the first gesture stalls the first frames of the jump.
    */
@@ -96,8 +98,8 @@ export interface SoundEngine {
   update(mix: Mix): void;
   play(cue: SoundCue): void;
   /**
-   * The context and the node that other sounds play into, once a gesture has asked the context to start (it may run
-   * only a moment later); null before that or without a context.
+   * The context and the node that other sounds play into, once a gesture, or `prepare` on a page touched before, has
+   * asked the context to start (it may run only a moment later); null before that or without a context.
    */
   output(): SoundOutput | null;
   dispose(): void;
@@ -109,6 +111,12 @@ const FOLLOW_S = 0.06;
 const SILENT = 0.0001;
 /** How far ahead of the context's clock a sound of a moment is scheduled. */
 export const CUE_AHEAD_S = 0.01;
+
+/** Whether the user has interacted with the page, so a browser may start audio without a new gesture. */
+function pageHasBeenActive(): boolean {
+  // Older browsers, which the compatibility bundle serves, have no `userActivation`: there the gesture decides.
+  return typeof navigator !== "undefined" && "userActivation" in navigator && navigator.userActivation.hasBeenActive;
+}
 
 function defaultContext(): ContextLike | null {
   if (typeof AudioContext === "undefined") return null;
@@ -339,7 +347,10 @@ function playCue({ burst, tone }: Voices, t: number, cue: SoundCue): void {
   }
 }
 
-export function createSoundEngine(makeContext: () => ContextLike | null = defaultContext): SoundEngine {
+export function createSoundEngine(
+  makeContext: () => ContextLike | null = defaultContext,
+  pageTouched: () => boolean = pageHasBeenActive,
+): SoundEngine {
   let ctx: ContextLike | null = null;
   let graph: SoundGraph | null = null;
   let enabled = true;
@@ -358,10 +369,18 @@ export function createSoundEngine(makeContext: () => ContextLike | null = defaul
   return {
     prepare() {
       const c = open();
-      // Where the page has been touched before, the browser may start the new context at once, or a moment later
-      // (WebKit reports "suspended" first); it stays quiet until a gesture on this screen, as everywhere else.
-      // The context carries out a suspend and a later resume in the order they were asked for.
-      if (c && !resumed) c.suspend().catch(() => undefined);
+      if (!c || resumed) return;
+      // Where the page has been touched before (the click that opened this screen), the browser lets the new
+      // context start without a gesture on it, so a sound before the first press on the screen is heard. A browser
+      // that still waits for one is resumed by `unlock`.
+      if (pageTouched()) {
+        resumed = true;
+        c.resume().catch(() => undefined);
+        return;
+      }
+      // Otherwise it may still start on its own a moment later (WebKit reports "suspended" first); it stays quiet
+      // until a gesture. The context carries out a suspend and a later resume in the order they were asked for.
+      c.suspend().catch(() => undefined);
     },
     unlock() {
       const c = open();

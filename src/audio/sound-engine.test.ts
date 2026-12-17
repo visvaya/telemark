@@ -185,12 +185,30 @@ describe("sound engine", () => {
     expect(fake.started).toBe(5);
   });
 
-  it("keeps a context that the browser started on its own silent until the first gesture", () => {
+  it("on a page not touched before, keeps a context that the browser started on its own silent until a gesture", () => {
     const fake = fakeContext({ startState: "running" });
-    const engine = createSoundEngine(() => fake);
+    const engine = createSoundEngine(
+      () => fake,
+      () => false,
+    );
     engine.prepare();
     expect(fake.suspended).toBe(1);
     expect(fake.state).toBe("suspended");
+    engine.unlock();
+    expect(fake.state).toBe("running");
+  });
+
+  it("starts at once where the page has been touched before, so the first sounds of a screen are heard", () => {
+    const fake = fakeContext();
+    const engine = createSoundEngine(
+      () => fake,
+      () => true,
+    );
+    engine.prepare();
+    expect(fake.suspended).toBe(0);
+    expect(fake.resumed).toBe(1);
+    expect(engine.output()?.context).toBe(fake);
+    // A browser that still waits for a gesture on this screen is resumed by it.
     engine.unlock();
     expect(fake.state).toBe("running");
   });

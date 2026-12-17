@@ -52,17 +52,17 @@ test("the tests' browsers send no sound to the speakers", async ({ page }) => {
   expect(loudest).toBe(0);
 });
 
-test("sound starts with the first gesture and the sound switch silences it", async ({ page, traits, browserName }) => {
+test("sound starts when the jump screen opens and the sound switch silences it", async ({
+  page,
+  traits,
+  browserName,
+}) => {
   test.skip(noFirefoxSound(browserName), "the Linux runner gives Firefox no running audio context");
   await installAudioProbe(page);
   await openJumpFromStart(page, traits);
 
-  // The clicks that led here were on other screens; on this one nothing has been touched yet.
-  // oxlint-disable-next-line playwright/no-wait-for-timeout -- the point is that no sound starts in this time
-  await page.waitForTimeout(SETTLE_MS);
-  expect((await audioState(page)).running).toBe(0);
-
-  await firstGesture(page, traits);
+  // The clicks that led here count as the page's gestures, so the sounds of the first moments at the gate (in the
+  // original's set, the gate cue at frame 25) are heard before anything on this screen is touched.
   await expect.poll(async () => (await audioState(page)).running).toBe(1);
   // At the gate the wind is heard.
   await expect.poll(level(page)).toBeGreaterThan(AUDIBLE_LEVEL);
