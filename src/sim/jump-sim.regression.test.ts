@@ -39,3 +39,36 @@ describe("jump simulation regression on a synthetic hill", () => {
     expect(frames).toBeGreaterThan(500);
   });
 });
+
+describe("crash contacts for the sound of a fall", () => {
+  const crash = REGRESSION_SCENARIOS.find((sc) => sc.name === "no landing (crash)");
+  if (!crash) throw new Error("no crash scenario");
+
+  /** The contacts counted and the draws taken in a whole jump of the crash scenario. */
+  const contacts = (presentation: boolean) => {
+    const setup = { ...regressionSetup(crash), presentation };
+    let state: JumpSimState = createJump(setup);
+    const input = makeBot(setup.hill, crash.bot, () => state);
+    const draws: number[] = [];
+    for (let guard = 0; guard < REGRESSION_FRAME_LIMIT && jumpRunning(state); guard++) {
+      const next = stepFrame(state, setup, input);
+      if (next.logic.crashContacts !== state.logic.crashContacts) draws.push(next.logic.crashContactDraw);
+      state = next;
+    }
+    return { count: state.logic.crashContacts, draws };
+  };
+
+  it("counts each ground contact of a fall once, with the draw the original takes for its sound", () => {
+    const { count, draws } = contacts(true);
+    expect(count).toBeGreaterThan(1);
+    expect(draws).toHaveLength(count);
+    for (const draw of draws) {
+      expect(draw).toBeGreaterThanOrEqual(0);
+      expect(draw).toBeLessThan(3000);
+    }
+  });
+
+  it("counts none where the original draws nothing (a jump that is not shown)", () => {
+    expect(contacts(false).count).toBe(0);
+  });
+});

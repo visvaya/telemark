@@ -210,6 +210,9 @@ export function decodeLogic(v: DataView): JumpLogicState {
     judges,
     endFrame: v.getInt32(0x4d40, true),
     landedFrame: v.getInt32(0x4d44, true),
+    // The original keeps no count of the contacts it sounds; diffStates leaves these out.
+    crashContacts: 0,
+    crashContactDraw: 0,
   };
 }
 
@@ -302,6 +305,10 @@ function flatten(value: unknown, path = "", out: [string, number | boolean][] = 
  * seed, counters, phases) are compared exactly: a tolerance scaled by a value in the billions would let a seed
  * drift by thousands.
  */
+/** Fields only the port has, also inside a wrapping object: the original's memory holds nothing to compare them with. */
+const PORT_ONLY_FIELDS = ["logic.crashContacts", "logic.crashContactDraw"] as const;
+const portOnly = (path: string) => PORT_ONLY_FIELDS.some((field) => path === field || path.endsWith(`.${field}`));
+
 export function diffStates(
   got: unknown,
   want: unknown,
@@ -311,7 +318,7 @@ export function diffStates(
   const g = new Map(flatten(got));
   const bad: string[] = [];
   for (const [path, w] of flatten(want)) {
-    if (skip.has(path)) continue;
+    if (skip.has(path) || portOnly(path)) continue;
     const a = g.get(path);
     if (typeof w === "number" && typeof a === "number") {
       const allowed = Number.isInteger(a) && Number.isInteger(w) ? 0 : tolerance * Math.max(1, Math.abs(w));

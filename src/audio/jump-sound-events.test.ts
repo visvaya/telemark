@@ -76,6 +76,13 @@ describe("jump sound events", () => {
     ).toEqual([]);
   });
 
+  it("tells each sounded ground contact of a fall with its draw", () => {
+    const falling = at({ phase: PHASE.crash, fallType: 3, crashContacts: 2, crashContactDraw: 700 });
+    const contact = at({ phase: PHASE.crash, fallType: 3, crashContacts: 3, crashContactDraw: 2100 });
+    expect(jumpSoundEvents(falling, contact, 810)).toEqual([{ kind: "crashContact", draw: 2100 }]);
+    expect(jumpSoundEvents(contact, contact, 811)).toEqual([]);
+  });
+
   it("ticks down the start time at the gate, and disqualifies when it runs out", () => {
     const gate = (startCountdown: number) => at({ startCountdown });
     expect(jumpSoundEvents(gate(3), gate(2), 455)).toEqual([{ kind: "countdownTick", secondsLeft: 2 }]);
