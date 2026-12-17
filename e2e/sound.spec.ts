@@ -187,8 +187,9 @@ test("the original's sounds play the jump once its Dsj.dat is loaded and they ar
   await press(button(page, TEXT.back), traits);
   await openHillList(page, traits);
   await openJump(page, traits);
-  await firstGesture(page, traits);
-  // At the gate the original is silent once its sound of the gate (frame 25) is over: the own wind is not heard.
+  // The sound of the gate (frame 25) plays before anything on the jump screen is touched, as in the original.
+  await expect.poll(level(page)).toBeGreaterThan(ORIGINAL_LEVEL);
+  // Once it is over the original is silent at the gate: the own wind is not heard.
   await expect.poll(level(page)).toBeLessThan(SILENT_LEVEL);
   await startJump(page, traits);
   await expect.poll(level(page)).toBeGreaterThan(ORIGINAL_LEVEL);
