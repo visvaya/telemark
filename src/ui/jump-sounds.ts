@@ -57,7 +57,7 @@ export interface JumpSounds {
   /**
    * After a jump to a moment of a replay: counts the record as heard when the jump is known to have beaten it, and
    * stops the original's channel at the presentation frame reached, from the start values if it went back, with what
-   * the frames `passed` in silence set; the loop of the phase reached starts on the next frame.
+   * the frames `passed` in silence set; the loop of the phase reached follows its own rule from there.
    */
   skipTo(newRecord: boolean, at: SkipTarget): void;
 }
@@ -162,9 +162,13 @@ function createOriginalChannel() {
       director = directorReset(director);
       frame = 0;
     },
-    skipTo(at: SkipTarget) {
-      director = directorPassed(at.rewound ? directorReset(director) : director, at.passed);
+    /** Goes to the frame reached and gives the last frame passed, which the original draws, so its sounds count. */
+    skipTo(at: SkipTarget): readonly JumpSoundFrame[] {
+      // The replay is played again from its first frame; a seek forward adds only what was not heard yet.
+      const unheard = at.rewound ? at.passed : at.passed.filter((f) => f.frame > frame);
+      director = directorPassed(at.rewound ? directorReset(director) : director, unheard.slice(0, -1));
       frame = at.frame;
+      return unheard.slice(-1);
     },
   };
 }
@@ -231,8 +235,11 @@ export function createJumpSounds(
     },
     skipTo(newRecord, at) {
       recordPlayed = newRecord;
-      channel.skipTo(at);
-      stopOriginal(true);
+      const reached = channel.skipTo(at);
+      const choice = original();
+      // Started and stopped on the same tick: not heard, but the loop waits for it as if it was.
+      if (choice) channel.step(output(), choice, reached);
+      stopOriginal(false);
     },
   };
 }
