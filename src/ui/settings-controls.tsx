@@ -1,7 +1,5 @@
-import { useEffect, useId, useRef, useState } from "react";
-import { BASE_RATE_HZ, ORIGINAL_SOUND_ID, realRateHz, type OriginalSamples } from "../audio/original-sound";
-import { createOriginalSoundPlayer, type OriginalSoundPlayer } from "../audio/original-sound-player";
-import { CUE_AHEAD_S, createSoundEngine, type SoundOutput } from "../audio/sound-engine";
+import { useEffect, useId, useState } from "react";
+import type { OriginalSamples } from "../audio/original-sound";
 import { canVibrate } from "../game/haptics";
 import {
   SENSITIVITY_MAX,
@@ -26,7 +24,6 @@ import { fullscreenSwitch } from "./fullscreen-switch";
 import { LETTER_KEYS } from "./jump-input-listeners";
 import type { Steering } from "./how-to-jump-text";
 import { useMediaQuery } from "./use-media-query";
-import { followPageVisibility } from "./use-sound-engine";
 
 const T = UI_TEXT.settings;
 /** The display mode a browser reports for its own full screen (F11) as well as for the page's. */
@@ -142,46 +139,8 @@ function Stepper(p: {
 /** One step of the volume of the original's sounds on the settings screen; the original takes any whole number. */
 const ORIGINAL_VOLUME_STEP = 10;
 
-/**
- * Plays the original's sound of the gate at a volume, as the Test of its sound setup does. The context is made at
- * the first press, inside the gesture that allows it to sound, and closed with the screen.
- */
-function useVolumeTest(samples: OriginalSamples): (volume: number) => void {
-  const [engine] = useState(createSoundEngine);
-  useEffect(() => {
-    const unfollow = followPageVisibility(engine);
-    return () => {
-      unfollow();
-      engine.dispose();
-    };
-  }, [engine]);
-  const made = useRef<{ output: SoundOutput; samples: OriginalSamples; volume: number; player: OriginalSoundPlayer }>(
-    null,
-  );
-  return (volume) => {
-    engine.unlock();
-    const output = engine.output();
-    if (!output) return;
-    const at = output.context.currentTime + CUE_AHEAD_S;
-    let test = made.current;
-    if (test?.output.context !== output.context || test.samples !== samples || test.volume !== volume) {
-      // A single channel, as in the original: the sound at the old volume stops.
-      test?.player.stop(at);
-      const player = createOriginalSoundPlayer(output.context, output.node, samples, volume);
-      test = { output, samples, volume, player };
-      made.current = test;
-    }
-    test.player.start(ORIGINAL_SOUND_ID.gateCue, realRateHz(BASE_RATE_HZ), at);
-  };
-}
-
 /** The volume of the original's sounds and the button that lets the player hear it. */
-function OriginalVolume(p: {
-  samples: OriginalSamples;
-  volume: number;
-  onSettings: (change: Partial<Settings>) => void;
-}) {
-  const test = useVolumeTest(p.samples);
+function OriginalVolume(p: { volume: number; onSettings: (change: Partial<Settings>) => void; onTest: () => void }) {
   const step = (by: -1 | 1) => {
     const volume = Math.min(ORIGINAL_VOLUME_MAX, Math.max(0, p.volume + by * ORIGINAL_VOLUME_STEP));
     if (volume !== p.volume) p.onSettings({ originalVolume: volume });
@@ -197,7 +156,7 @@ function OriginalVolume(p: {
         atMax={p.volume >= ORIGINAL_VOLUME_MAX}
         onStep={step}
       />
-      <button type="button" className="pixel-button" onClick={() => test(p.volume)}>
+      <button type="button" className="pixel-button" onClick={p.onTest}>
         {T.originalTest}
       </button>
     </>
@@ -219,6 +178,8 @@ export function SoundSetControls(p: {
   settings: Settings;
   onSettings: (change: Partial<Settings>) => void;
   originalSounds: OriginalSoundFiles;
+  /** Plays the original's sound of the gate at the volume chosen. */
+  onTestSound: () => void;
 }) {
   const noteId = useId();
   const samples = p.originalSounds.samples;
@@ -239,7 +200,7 @@ export function SoundSetControls(p: {
         </p>
       )}
       {samples !== null && p.settings.soundSet === "original" && (
-        <OriginalVolume samples={samples} volume={p.settings.originalVolume} onSettings={p.onSettings} />
+        <OriginalVolume volume={p.settings.originalVolume} onSettings={p.onSettings} onTest={p.onTestSound} />
       )}
     </>
   );

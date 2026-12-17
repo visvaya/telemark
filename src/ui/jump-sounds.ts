@@ -10,7 +10,7 @@ import {
   type DirectorCommand,
   type DirectorResult,
 } from "../audio/original-sound-director";
-import { createOriginalSoundPlayer, type OriginalSoundPlayer } from "../audio/original-sound-player";
+import { createPlayerKeeper, type OriginalSoundChoice, type OriginalSoundPlayer } from "../audio/original-sound-player";
 import { CUE_AHEAD_S, type SoundEngine, type SoundOutput } from "../audio/sound-engine";
 import { ownCues, soundMix, type MixInput } from "../audio/sound-mix";
 import { displayedWindMPerS } from "../game/wind-display";
@@ -27,12 +27,6 @@ const HUSHED: MixInput = {
   windMPerS: 0,
   paused: true,
 };
-
-/** The original's samples, played at the volume chosen, in place of the own set. */
-export interface OriginalSoundChoice {
-  readonly samples: OriginalSamples;
-  readonly volume: number;
-}
 
 /** The original's sounds when the player chose them and their samples are there; null plays the own set. */
 export function originalSoundChoice(
@@ -75,13 +69,6 @@ interface SkipTarget {
   readonly passed: readonly JumpSoundFrame[];
 }
 
-/** The player of the original's samples on one output, with what it was made for. */
-interface PlayerOn {
-  readonly output: SoundOutput;
-  readonly choice: OriginalSoundChoice;
-  readonly player: OriginalSoundPlayer;
-}
-
 function send(player: OriginalSoundPlayer, commands: readonly DirectorCommand[]): void {
   for (const command of commands) {
     if (command.kind === "start") player.start(command.id, command.rateHz, command.tick / TICKS_PER_S);
@@ -117,18 +104,7 @@ function createOriginalChannel() {
   let stalled = false;
   /** The latest start while the context waits to run. */
   let pending: DirectorCommand | null = null;
-  let current: PlayerOn | null = null;
-  const playerOn = (output: SoundOutput, choice: OriginalSoundChoice): PlayerOn => {
-    const same =
-      current?.output.context === output.context &&
-      current.choice.samples === choice.samples &&
-      current.choice.volume === choice.volume;
-    if (current && same) return current;
-    current?.player.stop(output.context.currentTime);
-    const player = createOriginalSoundPlayer(output.context, output.node, choice.samples, choice.volume);
-    current = { output, choice, player };
-    return current;
-  };
+  const playerOn = createPlayerKeeper();
   const tickFor = (output: SoundOutput | null, runs: boolean) => {
     if (!output) return freeTick;
     return runs ? Math.max(nextTick(output), freeTick) : nextTick(output);
@@ -137,10 +113,14 @@ function createOriginalChannel() {
     director = out.state;
     if (!output) return;
     if (!runs) {
-      for (const command of out.commands) pending = command.kind === "start" ? command : null;
+      for (const command of out.commands) {
+        pending = command.kind === "start" ? command : null;
+        // What an interrupted context still holds is cut now: the screen may be gone when it runs again.
+        if (command.kind === "stop") send(playerOn(output, choice), [command]);
+      }
       return;
     }
-    send(playerOn(output, choice).player, pending ? [pending, ...out.commands] : out.commands);
+    send(playerOn(output, choice), pending ? [pending, ...out.commands] : out.commands);
     pending = null;
   };
   /** Whether the context runs, once the director is in step with an output that came or a context that runs again. */
@@ -150,7 +130,7 @@ function createOriginalChannel() {
       freeTick = 0;
       pending = null;
       // A context that stopped held what it played; the director may count that as over, but it would go on.
-      if (stalled) send(playerOn(output, choice).player, [{ kind: "stop", tick: nextTick(output) }]);
+      if (stalled) send(playerOn(output, choice), [{ kind: "stop", tick: nextTick(output) }]);
       deliver(output, choice, runs, directorMenuStop(director, { frame, tick: nextTick(output) }));
     }
     hadOutput = output !== null;

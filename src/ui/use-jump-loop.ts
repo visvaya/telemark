@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
+import type { OriginalSoundChoice } from "../audio/original-sound-player";
 import type { SoundEngine } from "../audio/sound-engine";
 import { planSteps } from "../game/fixed-step";
 import type { HillChoice } from "../game/hill-choice";
@@ -22,7 +23,7 @@ import {
   type RunContext,
   type RunSwitch,
 } from "./jump-runs";
-import { createJumpSounds, type OriginalSoundChoice } from "./jump-sounds";
+import { createJumpSounds } from "./jump-sounds";
 import type { TiltReading } from "./use-steering";
 
 interface JumpLoopOptions extends RunContext {
@@ -246,6 +247,8 @@ export function useJumpLoop(options: JumpLoopOptions) {
     return () => {
       document.removeEventListener("visibilitychange", onVisibility);
       cancelAnimationFrame(raf);
+      // The engine may outlive this screen: what the jump plays ends with it.
+      sounds.hush();
       resize.disconnect();
       controlsRef.current = NO_CONTROLS;
       stopInput();

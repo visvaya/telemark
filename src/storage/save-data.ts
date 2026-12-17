@@ -61,7 +61,7 @@ export interface Settings {
   /** Whether the jump view's bar and the competition board show distances in half metres, as DSJ2 does (added after version 2 too; off). */
   halfMetreDistances: boolean;
   /**
-   * Which sounds the jumps make (added after version 2 too; own). The original's need its Dsj.dat; without it the
+   * Which sounds the game makes (added after version 2 too; own). The original's need its Dsj.dat; without it the
    * own play and the choice is kept.
    */
   soundSet: SoundSet;

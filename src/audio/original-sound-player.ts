@@ -1,5 +1,5 @@
 import { playedBytes, scaleVolume, type OriginalSamples, type OriginalSoundId } from "./original-sound";
-import type { BufferLike, NodeLike, PlayerContext, PlayerSource } from "./sound-engine";
+import type { BufferLike, NodeLike, PlayerContext, PlayerSource, SoundOutput } from "./sound-engine";
 
 /** Unsigned 8-bit silence; also the distance from it to either end of the -1..1 signal. */
 const PCM_SILENCE = 128;
@@ -27,6 +27,7 @@ export interface OriginalSoundPlayer {
 /**
  * Plays the samples at `volume` (0..100), scaled once when the player is made, as the original scales them when it
  * loads them: a new volume takes a new player.
+ * @internal Exported for tests and tools; the game does not import it.
  */
 export function createOriginalSoundPlayer(
   context: PlayerContext,
@@ -79,5 +80,28 @@ export function createOriginalSoundPlayer(
       sounding.push({ source, endS: Number.POSITIVE_INFINITY });
     },
     stop,
+  };
+}
+
+/** The original's samples, played at the volume chosen, in place of the own set. */
+export interface OriginalSoundChoice {
+  readonly samples: OriginalSamples;
+  readonly volume: number;
+}
+
+/**
+ * Gives the player for an output and a choice: the same one while neither changes, else a new one, the sound of the
+ * one before stopped.
+ */
+export function createPlayerKeeper(): (output: SoundOutput, choice: OriginalSoundChoice) => OriginalSoundPlayer {
+  let made: { context: PlayerContext; choice: OriginalSoundChoice; player: OriginalSoundPlayer } | null = null;
+  return ({ context, node }, choice) => {
+    const same =
+      made?.context === context && made.choice.samples === choice.samples && made.choice.volume === choice.volume;
+    if (made && same) return made.player;
+    made?.player.stop(context.currentTime);
+    const player = createOriginalSoundPlayer(context, node, choice.samples, choice.volume);
+    made = { context, choice, player };
+    return player;
   };
 }
