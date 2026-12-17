@@ -58,6 +58,17 @@ export const PERF_BUDGET = {
    * it in the first ten (533, 536, 758 KiB), so it levels off; a leak of a jump's state per cycle would not.
    */
   CYCLES_HEAP_GROWTH_KIB: 2000,
+  /**
+   * Array buffers, outside the heap. Measured 1 KiB in all three runs with either set of sounds (2026-12-18, Edge);
+   * 10 KiB a cycle allowed.
+   */
+  CYCLES_ARRAY_BUFFER_GROWTH_KIB: 200,
+  /**
+   * Samples of audio buffers, outside the heap too. Measured 0 in all three runs with the original's sounds, and 375,
+   * 375 and -375 KiB with the own ones (2026-12-18, Edge): the noise of one jump screen, collected or not yet. One
+   * buffer kept by every cycle, planted to check the measure, showed as 7500 KiB here and in the array buffers.
+   */
+  CYCLES_AUDIO_BUFFER_GROWTH_KIB: 1200,
 
   // Median of five tries each, on the slowed processor.
 

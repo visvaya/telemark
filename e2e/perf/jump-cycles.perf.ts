@@ -62,6 +62,8 @@ async function expectCyclesWithinBudget(
 
   const growth = {
     heapUsedKib: after.heapUsedKib - before.heapUsedKib,
+    arrayBuffersKib: after.arrayBuffersKib - before.arrayBuffersKib,
+    audioBuffersKib: after.audioBuffersKib - before.audioBuffersKib,
     eventListeners: after.eventListeners - before.eventListeners,
     nodes: after.nodes - before.nodes,
     documents: after.documents - before.documents,
@@ -85,6 +87,12 @@ async function expectCyclesWithinBudget(
   );
   expect(growth.nodes, "nodes added by the cycles").toBeLessThanOrEqual(PERF_BUDGET.CYCLES_NODE_GROWTH);
   expect(growth.heapUsedKib, "heap growth over the cycles").toBeLessThanOrEqual(PERF_BUDGET.CYCLES_HEAP_GROWTH_KIB);
+  expect(growth.arrayBuffersKib, "array buffers added by the cycles").toBeLessThanOrEqual(
+    PERF_BUDGET.CYCLES_ARRAY_BUFFER_GROWTH_KIB,
+  );
+  expect(growth.audioBuffersKib, "audio buffers added by the cycles").toBeLessThanOrEqual(
+    PERF_BUDGET.CYCLES_AUDIO_BUFFER_GROWTH_KIB,
+  );
 }
 
 for (const soundSet of SOUND_SETS) {

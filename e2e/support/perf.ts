@@ -142,9 +142,31 @@ export async function longTasksSince(page: Page, sinceMs: number): Promise<LongT
 
 export interface MemorySample {
   heapUsedKib: number;
+  /** The memory of array buffers, which the heap does not count. */
+  arrayBuffersKib: number;
+  /** The samples of the audio buffers, which neither of the two counts. */
+  audioBuffersKib: number;
   eventListeners: number;
   nodes: number;
   documents: number;
+}
+
+/** The bytes of the samples in the audio buffers the page still holds. */
+async function audioBufferBytes(session: CDPSession): Promise<number> {
+  const prototype = await session.send("Runtime.evaluate", { expression: "AudioBuffer.prototype" });
+  const { objects } = await session.send("Runtime.queryObjects", {
+    prototypeObjectId: prototype.result.objectId ?? "",
+  });
+  const { result } = await session.send("Runtime.callFunctionOn", {
+    objectId: objects.objectId ?? "",
+    functionDeclaration: `function () {
+      return this.reduce((sum, one) => sum + one.length * one.numberOfChannels * Float32Array.BYTES_PER_ELEMENT, 0);
+    }`,
+    returnByValue: true,
+  });
+  // The list would keep the buffers alive until the next sample.
+  await session.send("Runtime.releaseObject", { objectId: objects.objectId ?? "" });
+  return Number(result.value);
 }
 
 /** What the page holds after a forced garbage collection. */
@@ -160,6 +182,8 @@ export async function memorySample(session: CDPSession): Promise<MemorySample> {
   };
   return {
     heapUsedKib: Math.round(heap.usedSize / BYTES_PER_KIB),
+    arrayBuffersKib: Math.round(heap.backingStorageSize / BYTES_PER_KIB),
+    audioBuffersKib: Math.round((await audioBufferBytes(session)) / BYTES_PER_KIB),
     eventListeners: metric("JSEventListeners"),
     nodes: metric("Nodes"),
     documents: metric("Documents"),
