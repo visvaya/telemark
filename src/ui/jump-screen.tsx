@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type Dispatch, type RefObject, type SetStateAction } from "react";
+import type { OriginalSamples } from "../audio/original-sound";
 import type { ContestJumpHud } from "../game/competition-board";
 import type { HillChoice } from "../game/hill-choice";
 import { pickScenery } from "../game/scenery";
@@ -19,6 +20,7 @@ import type { JumpResult } from "./jump-round";
 import { useNowPlaying } from "./now-playing";
 import { TouchPad } from "./touch-pad";
 import { useEntryFocus } from "./use-entry-focus";
+import { originalSoundChoice } from "./jump-sounds";
 import { useJumpLoop } from "./use-jump-loop";
 import { TOUCH_QUERY, useMediaQuery } from "./use-media-query";
 import { usePauseMenu } from "./use-pause-menu";
@@ -56,6 +58,8 @@ interface Props {
   offline: OfflineState | null;
   /** A jump of a competition, in place of the training; absent in training. */
   contest?: ContestJump;
+  /** The original's samples from the player's Dsj.dat, for the setting that plays them; null without them. */
+  originalSamples: OriginalSamples | null;
 }
 
 /** A jump of a competition: who jumps, in which colours, and what happens after it. */
@@ -354,6 +358,7 @@ export function JumpScreen(props: Props) {
     tiltRef: steering.tiltRef,
     resetHands: steering.resetHands,
     soundRef,
+    originalSounds: originalSoundChoice(settings, props.originalSamples),
     pausedRef,
     pauseButtonRef,
     openMenu: menu.openMenu,

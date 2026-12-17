@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
+import type { SoundEngine } from "../audio/sound-engine";
 import { planSteps } from "../game/fixed-step";
 import type { HillChoice } from "../game/hill-choice";
 import { MARK_FIRST_JUMP_FRAME, markOnce } from "../game/performance-marks";
@@ -21,7 +22,7 @@ import {
   type RunContext,
   type RunSwitch,
 } from "./jump-runs";
-import { createJumpSounds } from "./jump-sounds";
+import { createJumpSounds, type OriginalSoundChoice } from "./jump-sounds";
 import type { TiltReading } from "./use-steering";
 
 interface JumpLoopOptions extends RunContext {
@@ -29,6 +30,9 @@ interface JumpLoopOptions extends RunContext {
   tiltRef: RefObject<TiltReading>;
   pausedRef: RefObject<boolean>;
   pauseButtonRef: RefObject<HTMLElement | null>;
+  soundRef: RefObject<SoundEngine | null>;
+  /** The original's samples the jumps play with; null for the own set. */
+  originalSounds: OriginalSoundChoice | null;
   /** What the Escape key does to the menu: opens it, closes it, or goes back a level in a panel. */
   escapeMenu: () => void;
   /** Keeps the last jump, as the menu's button does (the S key). */
@@ -160,7 +164,10 @@ export function useJumpLoop(options: JumpLoopOptions) {
           overlay.dataset["stats"] = JSON.stringify(stats);
         })
       : null;
-    const sounds = createJumpSounds(() => o().soundRef.current);
+    const sounds = createJumpSounds(
+      () => o().soundRef.current,
+      () => o().originalSounds,
+    );
     const lock = watchPointerLock(canvas, input, () => o().openMenu());
     const runs = createRunSwitch(hill, o, sounds, lock.release);
     const publishProbe = jumpProbePublisher(hill.profile.takeoffXM);
@@ -220,7 +227,8 @@ export function useJumpLoop(options: JumpLoopOptions) {
       const { over, clock } = current.settle();
       const { jump, newRecord, previousRecordM, ghost } = current.now();
       publishProbe?.(jump.state);
-      sounds.play(jump.state, newRecord, paused || document.hidden);
+      const pause = pausedRef.current || document.hidden ? "menu" : view?.paused === true ? "toolbar" : null;
+      sounds.play(jump.state, newRecord, pause);
       meter?.drawBegin();
       const v = { jump, newRecord, previousRecordM, ghost, over, clock, title, replay: view, ...lookOf(runs, live) };
       drawFrame(picture, hill, live, v);

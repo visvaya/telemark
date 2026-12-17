@@ -18,15 +18,18 @@ export const MARK_FIRST_JUMP_FRAME = "telemark:first-jump-frame";
  */
 const MEASURED_LOOK = { scenery: "night", weather: "snowFog" } as const satisfies Partial<Settings>;
 
-/** Before every page of the context starts, stores settings with the measured look, unless a save is there. */
-export async function fixLook(context: BrowserContext): Promise<void> {
+/**
+ * Before every page of the context starts, stores settings with the measured look and the given ones, unless a save
+ * is there.
+ */
+export async function fixLook(context: BrowserContext, chosen: Partial<Settings> = {}): Promise<void> {
   await context.addInitScript(
     ({ key, settings }) => {
       if (localStorage.getItem(key) === null) {
         localStorage.setItem(key, JSON.stringify({ schemaVersion: 2, records: {}, settings }));
       }
     },
-    { key: SAVE_KEY, settings: MEASURED_LOOK },
+    { key: SAVE_KEY, settings: { ...MEASURED_LOOK, ...chosen } },
   );
 }
 

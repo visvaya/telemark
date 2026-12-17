@@ -109,6 +109,7 @@ function fakeContext({ startState = "suspended", settle = true } = {}): FakeCont
         start: () => {
           started++;
         },
+        stop: () => undefined,
       };
     },
     createOscillator(): OscillatorLike {
@@ -192,6 +193,15 @@ describe("sound engine", () => {
     expect(fake.state).toBe("suspended");
     engine.unlock();
     expect(fake.state).toBe("running");
+  });
+
+  it("gives other sounds its output only once a gesture has asked the context to start", () => {
+    const fake = fakeContext({ settle: false });
+    const engine = createSoundEngine(() => fake);
+    engine.prepare();
+    expect(engine.output()).toBeNull();
+    engine.unlock();
+    expect(engine.output()?.context).toBe(fake);
   });
 
   it("asks a context that has not started yet to stay suspended: some browsers start it a moment later", () => {

@@ -1,5 +1,5 @@
 import { PHASE } from "../sim/jump-logic";
-import type { JumpSimState } from "../sim/jump-sim";
+import { jumpRunning, type JumpSimState } from "../sim/jump-sim";
 
 /** The jump frame in which the gate cue sounds. */
 const GATE_CUE_FRAME = 25;
@@ -39,6 +39,27 @@ export function jumpSoundEvents(prev: JumpSimState, next: JumpSimState, frame: n
     ...movementEvents(prev, next),
     ...gateEvents(next, frame),
   ];
+}
+
+/** What the original's loop sounds read in one simulation step. */
+export interface JumpSoundLoop {
+  /** The phase before the step: the loop is chosen before this step's logic changes it. */
+  readonly phase: number;
+  /** The jumper's speed after the step's movement. */
+  readonly speedMPerS: number;
+  /** The scored jumper has stopped on the ground: the original skips the whole step, its sounds included. */
+  readonly frozen: boolean;
+}
+
+/** What one simulation step gives the sound sets: its presentation frame, its moments and what the loops read. */
+export interface JumpSoundFrame {
+  readonly frame: number;
+  readonly events: readonly JumpSoundEvent[];
+  readonly loop: JumpSoundLoop;
+}
+
+export function jumpSoundLoop(prev: JumpSimState, next: JumpSimState): JumpSoundLoop {
+  return { phase: prev.logic.phase, speedMPerS: next.jumper.speedMPerS, frozen: !jumpRunning(prev) };
 }
 
 function startTimeEvents(prev: JumpSimState, next: JumpSimState): JumpSoundEvent[] {

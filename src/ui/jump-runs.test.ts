@@ -10,7 +10,7 @@ import { UI_TEXT } from "../text/ui-text";
 import { recordingSource, type ReplaySource, type ReplayView } from "./jump-replay";
 import type { JumpResult } from "./jump-round";
 import { createRunSwitch, type RunContext } from "./jump-runs";
-import type { JumpSounds } from "./jump-sounds";
+import { createJumpSounds } from "./jump-sounds";
 
 const felt = vi.hoisted(() => [] as string[]);
 vi.mock("../game/haptics", async (importOriginal) => {
@@ -69,13 +69,6 @@ function scriptedInput(hands: (frame: number) => FrameInput = handsAt): PlayerIn
   };
 }
 
-const silentSounds: JumpSounds = {
-  play: () => undefined,
-  hush: () => undefined,
-  reset: () => undefined,
-  skipTo: () => undefined,
-};
-
 /** The bot of the pixel tests' telemark landing. */
 const BOT = { startFrame: 70, takeoffLeadM: 3, landingHeightM: 2, leanPattern: () => 0 };
 
@@ -104,6 +97,7 @@ function setUp({ bot = false, touch = false }: { bot?: boolean; touch?: boolean 
       played.push(cue);
     },
     dispose: noop,
+    output: () => null,
   };
   const context: RunContext = {
     live: {
@@ -130,7 +124,6 @@ function setUp({ bot = false, touch = false }: { bot?: boolean; touch?: boolean 
           : scriptedInput(),
     },
     resetHands: () => context.inputRef.current.reset(),
-    soundRef: { current: engine },
     announce: (text) => heard.push(text),
     onReplayAvailable: (value) => {
       available = value;
@@ -147,7 +140,10 @@ function setUp({ bot = false, touch = false }: { bot?: boolean; touch?: boolean 
   const runs = createRunSwitch(
     hill,
     () => context,
-    silentSounds,
+    createJumpSounds(
+      () => engine,
+      () => null,
+    ),
     () => undefined,
   );
   /** Plays the run to its end, `steps` frames at a time (one for the bot, which reads the state frame by frame). */

@@ -1,7 +1,22 @@
 import type { Page } from "@playwright/test";
-import { button, closeJumpControls, openJumpControls, openJumpFromStart, press, TEXT } from "./support/app";
+import {
+  button,
+  closeJumpControls,
+  list,
+  openHillList,
+  openJump,
+  openJumpControls,
+  openJumpFromStart,
+  openMenu,
+  press,
+  SAVE_KEY,
+  storedSave,
+  TEXT,
+} from "./support/app";
 import { AUDIBLE_LEVEL, audioState, installAudioProbe, SILENT_LEVEL } from "./support/audio-probe";
 import { expect, test, type DeviceTraits } from "./support/fixtures";
+import { centerOf, startWithMouse, startWithTouch } from "./support/jump";
+import { loadToneDat } from "./support/original-sounds";
 
 /** Long enough for a fading gain to settle and for a sound that should not be there to show up. */
 const SETTLE_MS = 600;
@@ -124,4 +139,88 @@ test("the phone is told the name of the game and of the hill while the jump scre
   await press(button(page, TEXT.toMainMenu), traits);
   await expect(page.getByRole("heading", { name: TEXT.menuHeading })).toBeVisible();
   expect(await shown()).toBeNull();
+});
+
+/** Above this level the original's tones play: the own set never comes near it. */
+const ORIGINAL_LEVEL = 0.5;
+/**
+ * At volume 0 the original scales every byte to its centre of 127, one step below the player's silence of 128: a
+ * constant of 1/128 that is not heard, under this level, while the tones at 100% are far above it.
+ */
+const VOLUME_ZERO_LEVEL = 0.01;
+const SOUND_SET = "Dźwięki";
+
+/** Leaves the gate with the device's own way of steering. */
+async function startJump(page: Page, traits: DeviceTraits): Promise<void> {
+  if (traits.touch) await startWithTouch(page, await centerOf(button(page, TEXT.leftPad)));
+  else await startWithMouse(page);
+}
+
+test("the original's sounds play the jump once its Dsj.dat is loaded and they are chosen", async ({
+  page,
+  traits,
+  browserName,
+}) => {
+  test.skip(noFirefoxSound(browserName), "the Linux runner gives Firefox no running audio context");
+  await installAudioProbe(page);
+  await openMenu(page);
+  await loadToneDat(page);
+
+  await press(button(page, TEXT.settings), traits);
+  const sounds = list(page, SOUND_SET);
+  await expect(sounds).toHaveValue("own");
+  await sounds.selectOption({ label: "oryginału" });
+  const volume = page.getByRole("group", { name: "Głośność dźwięków oryginału" });
+  await expect(volume).toContainText("Głośność: 100%");
+  // The button plays the sound of the gate at the volume chosen: nothing at 0%, loud at 100%.
+  for (let step = 0; step < 10; step++) await press(button(page, "Ciszej"), traits);
+  await expect(volume).toContainText("Głośność: 0%");
+  await press(button(page, "Sprawdź głośność"), traits);
+  // oxlint-disable-next-line playwright/no-wait-for-timeout -- the point is that no sound starts in this time
+  await page.waitForTimeout(SETTLE_MS);
+  expect((await audioState(page)).level).toBeLessThan(VOLUME_ZERO_LEVEL);
+  for (let step = 0; step < 10; step++) await press(button(page, "Głośniej"), traits);
+  await expect(volume).toContainText("Głośność: 100%");
+  await press(button(page, "Sprawdź głośność"), traits);
+  await expect.poll(level(page)).toBeGreaterThan(ORIGINAL_LEVEL);
+
+  await press(button(page, TEXT.back), traits);
+  await openHillList(page, traits);
+  await openJump(page, traits);
+  await firstGesture(page, traits);
+  // At the gate the original is silent once its sound of the gate (frame 25) is over: the own wind is not heard.
+  await expect.poll(level(page)).toBeLessThan(SILENT_LEVEL);
+  await startJump(page, traits);
+  await expect.poll(level(page)).toBeGreaterThan(ORIGINAL_LEVEL);
+  await expect.poll(() => storedSave(page)).toMatchObject({ settings: { soundSet: "original" } });
+});
+
+test("without the Dsj.dat the choice of the original's sounds is kept and the own ones play", async ({
+  page,
+  context,
+  traits,
+  browserName,
+}) => {
+  test.skip(noFirefoxSound(browserName), "the Linux runner gives Firefox no running audio context");
+  await context.addInitScript(
+    (key) =>
+      localStorage.setItem(key, JSON.stringify({ schemaVersion: 2, records: {}, settings: { soundSet: "original" } })),
+    SAVE_KEY,
+  );
+  await installAudioProbe(page);
+  await openMenu(page);
+  await press(button(page, TEXT.settings), traits);
+  const sounds = list(page, SOUND_SET);
+  await expect(sounds).toHaveValue("original");
+  await expect(sounds.locator("option", { hasText: "oryginału" })).toBeDisabled();
+  await expect(sounds).toHaveAccessibleDescription(/^Dźwięki oryginału są w pliku Dsj.dat/);
+  await expect(button(page, "Sprawdź głośność")).toHaveCount(0);
+
+  await press(button(page, TEXT.back), traits);
+  await openHillList(page, traits);
+  await openJump(page, traits);
+  await firstGesture(page, traits);
+  // The own wind at the gate.
+  await expect.poll(level(page)).toBeGreaterThan(AUDIBLE_LEVEL);
+  expect((await audioState(page)).level).toBeLessThan(ORIGINAL_LEVEL);
 });

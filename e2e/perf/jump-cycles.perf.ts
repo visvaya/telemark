@@ -1,8 +1,10 @@
-import type { Page } from "@playwright/test";
-import { button, openHillList, openJump, openJumpControls, openJumpFromStart, press, TEXT } from "../support/app";
+import type { Page, TestInfo } from "@playwright/test";
+import { SOUND_SETS, type SoundSet } from "../../src/storage/save-data";
+import { button, openHillList, openJump, openJumpControls, openMenu, press, TEXT } from "../support/app";
 import { expect, test, type DeviceTraits } from "../support/fixtures";
 import { restartJump, startWithMouse, waitForPageTime } from "../support/jump";
 import { reportMeasurement } from "../support/measurement-log";
+import { loadToneDat } from "../support/original-sounds";
 import { fixLook, memorySample, protocolSession } from "../support/perf";
 import { PERF_BUDGET } from "./perf-budget";
 
@@ -37,14 +39,19 @@ async function cycle(page: Page, traits: DeviceTraits, running: boolean): Promis
   await openJump(page, traits);
 }
 
-test("a series of jumps leaves no listeners or nodes behind and the heap within its budget", async ({
-  page,
-  traits,
-}, testInfo) => {
+/** The cycles with one set of sounds: the original's plays through its own director and player. */
+async function expectCyclesWithinBudget(
+  { page, traits }: { page: Page; traits: DeviceTraits },
+  testInfo: TestInfo,
+  soundSet: SoundSet,
+): Promise<void> {
   test.setTimeout(TEST_TIMEOUT_MS);
-  await fixLook(page.context());
+  await fixLook(page.context(), { soundSet });
   const session = await protocolSession(page);
-  await openJumpFromStart(page, traits);
+  await openMenu(page);
+  if (soundSet === "original") await loadToneDat(page);
+  await openHillList(page, traits);
+  await openJump(page, traits);
   for (let index = 0; index < WARM_UP_CYCLES; index++) await cycle(page, traits, index % 2 === 1);
 
   const before = await memorySample(session);
@@ -59,7 +66,7 @@ test("a series of jumps leaves no listeners or nodes behind and the heap within 
     nodes: after.nodes - before.nodes,
     documents: after.documents - before.documents,
   };
-  await reportMeasurement(testInfo, "jump-cycles", {
+  await reportMeasurement(testInfo, soundSet === "own" ? "jump-cycles" : "jump-cycles-original", {
     warmUpCycles: WARM_UP_CYCLES,
     cycles: MEASURED_CYCLES,
     before,
@@ -78,4 +85,11 @@ test("a series of jumps leaves no listeners or nodes behind and the heap within 
   );
   expect(growth.nodes, "nodes added by the cycles").toBeLessThanOrEqual(PERF_BUDGET.CYCLES_NODE_GROWTH);
   expect(growth.heapUsedKib, "heap growth over the cycles").toBeLessThanOrEqual(PERF_BUDGET.CYCLES_HEAP_GROWTH_KIB);
-});
+}
+
+for (const soundSet of SOUND_SETS) {
+  test(`a series of jumps with the ${soundSet} sounds leaves no listeners or nodes behind and the heap within its budget`, ({
+    page,
+    traits,
+  }, testInfo) => expectCyclesWithinBudget({ page, traits }, testInfo, soundSet));
+}

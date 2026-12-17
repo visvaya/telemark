@@ -4,7 +4,7 @@ import type { Settings } from "../storage/save-data";
 import { UI_TEXT } from "../text/ui-text";
 import type { Steering } from "./how-to-jump-text";
 import { RecordGhostToggle } from "./replay-settings";
-import { SettingsControls } from "./settings-controls";
+import { SettingsControls, SoundSetControls, type OriginalSoundFiles } from "./settings-controls";
 import { useEntryFocus } from "./use-entry-focus";
 import { TOUCH_QUERY, useMediaQuery } from "./use-media-query";
 
@@ -14,10 +14,11 @@ interface Props {
   onBack: () => void;
   /** Whether the heading takes the keyboard focus when the screen appears. */
   focusOnEntry: boolean;
+  originalSounds: OriginalSoundFiles;
 }
 
 /** The settings of the game on a screen of their own, opened from the main menu. */
-export function SettingsScreen({ settings, onSettings, onBack, focusOnEntry }: Props) {
+export function SettingsScreen({ settings, onSettings, onBack, focusOnEntry, originalSounds }: Props) {
   const headingRef = useRef<HTMLHeadingElement>(null);
   useEntryFocus(headingRef, focusOnEntry);
   const touch = useMediaQuery(TOUCH_QUERY);
@@ -51,6 +52,7 @@ export function SettingsScreen({ settings, onSettings, onBack, focusOnEntry }: P
           tiltOn={tiltOn}
           onToggleTilt={toggleTilt}
         />
+        <SoundSetControls settings={settings} onSettings={onSettings} originalSounds={originalSounds} />
         <RecordGhostToggle recordGhost={settings.recordGhost} onSettings={onSettings} />
         <button
           type="button"

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { decodeCp852, readResource, readText } from "./dsj-dat";
+import { resourceFile } from "./test-support/resource-file";
 import { seededBytes } from "./test-support/seeded-bytes";
 
 function textResource(texts: Uint8Array[]): Uint8Array {
@@ -13,16 +14,6 @@ function textResource(texts: Uint8Array[]): Uint8Array {
     out[2 * i + 1] = (at + 1) >> 8;
     at += 1 + t.length;
   });
-  return Uint8Array.from(out);
-}
-
-function resourceFile(entries: Map<number, Uint8Array>, directoryEntries = 8): Uint8Array {
-  const out: number[] = Array.from({ length: directoryEntries * 4 }, () => 0);
-  for (const [id, data] of entries) {
-    const offset = out.length;
-    out.splice(id * 4, 4, offset & 0xff, (offset >> 8) & 0xff, (offset >> 16) & 0xff, offset >>> 24);
-    out.push(data.length & 0xff, data.length >> 8, ...data);
-  }
   return Uint8Array.from(out);
 }
 

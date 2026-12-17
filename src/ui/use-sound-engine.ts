@@ -1,6 +1,13 @@
 import { useEffect, useRef } from "react";
 import { createSoundEngine, type SoundEngine } from "../audio/sound-engine";
 
+/** Stops the engine's context while the page is hidden; returns what ends it. */
+export function followPageVisibility(engine: SoundEngine): () => void {
+  const onVisibility = () => engine.setHidden(document.hidden);
+  document.addEventListener("visibilitychange", onVisibility);
+  return () => document.removeEventListener("visibilitychange", onVisibility);
+}
+
 /** One sound engine per jump screen, for the jump loop to play on; it only listens to the game. */
 export function useSoundEngine(enabled: boolean) {
   const soundRef = useRef<SoundEngine | null>(null);
@@ -14,10 +21,9 @@ export function useSoundEngine(enabled: boolean) {
     // pointerup), not when it lands, so all of these are listened to.
     const gestures = ["pointerdown", "pointerup", "touchend", "click", "keydown"] as const;
     for (const g of gestures) window.addEventListener(g, unlock, { capture: true });
-    const onVisibility = () => engine.setHidden(document.hidden);
-    document.addEventListener("visibilitychange", onVisibility);
+    const unfollow = followPageVisibility(engine);
     return () => {
-      document.removeEventListener("visibilitychange", onVisibility);
+      unfollow();
       for (const g of gestures) window.removeEventListener(g, unlock, { capture: true });
       soundRef.current = null;
       engine.dispose();

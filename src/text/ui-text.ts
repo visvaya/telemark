@@ -439,6 +439,19 @@ export const UI_TEXT = {
     weatherName: { varied: "zmienna", clear: "bez opadów", snow: "śnieg", fog: "mgła", snowFog: "śnieg i mgła" },
     soundOn: "Dźwięk: wł.",
     soundOff: "Dźwięk: wył.",
+    /** The sounds of the jumps: the game's own, or the original's samples from the player's Dsj.dat. */
+    soundSet: "Dźwięki",
+    soundSetName: { own: "własne", original: "oryginału" },
+    /** Why the original's sounds cannot be chosen, with the label of the menu's button that loads the files. */
+    originalNeedsDat: (loadButton: string) =>
+      `Dźwięki oryginału są w pliku Dsj.dat, który wczytasz w menu głównym („${loadButton}”). Bez niego grają własne.`,
+    originalDatIncomplete: "Wczytany Dsj.dat nie ma wszystkich dźwięków oryginału. Bez nich grają własne.",
+    originalVolumeGroup: "Głośność dźwięków oryginału",
+    originalVolumeDown: "Ciszej",
+    originalVolumeUp: "Głośniej",
+    originalVolume: (volume: number) => `Głośność: ${volume}%`,
+    /** Plays the original's sound of the gate at the volume chosen, as the original's sound setup does. */
+    originalTest: "Sprawdź głośność",
     hintsOn: "Podpowiedzi na skoczni: wł.",
     hintsOff: "Podpowiedzi na skoczni: wył.",
     /** The switch of the single-letter keys of the jump screen, which names them. */

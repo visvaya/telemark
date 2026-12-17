@@ -1,4 +1,4 @@
-import { jumpSoundEvents, type JumpSoundEvent } from "../audio/jump-sound-events";
+import { jumpSoundEvents, jumpSoundLoop, type JumpSoundFrame } from "../audio/jump-sound-events";
 import { isJumpOver, presentationFrame, stepTrainingJump, type TrainingJump } from "../game/training-session";
 import type { FrameInput, JumpLogicState } from "../sim/jump-logic";
 import { beatsRecord, type HillRecord } from "../storage/save-data";
@@ -13,8 +13,8 @@ export interface JumpSteps {
   jump: TrainingJump;
   /** Whether the left button was down before the frames or in any of them: a click shorter than a frame counts. */
   leftDown: boolean;
-  /** The moments of the frames to be felt and heard, in the order they came. */
-  cues: readonly JumpSoundEvent[];
+  /** What each of the frames gives to be felt and heard, in order. */
+  frames: readonly JumpSoundFrame[];
   /** The inputs of the frames the simulation ran, in order: with the seed they make the jump again. */
   taken: readonly FrameInput[];
   /**
@@ -44,7 +44,7 @@ export function stepJump(
   let jump = start;
   let leftDown = leftHeld;
   let touchdown: JumpSteps["touchdown"] = null;
-  const cues: JumpSoundEvent[] = [];
+  const frames: JumpSoundFrame[] = [];
   const taken: FrameInput[] = [];
   for (let i = 0; i < steps; i++) {
     const prev = jump.state;
@@ -57,9 +57,10 @@ export function stepJump(
       const L = jump.state.logic;
       touchdown = { newRecord: beatsRecord({ distanceM: L.distanceM, fell: L.fallType !== 0 }, record) };
     }
-    cues.push(...jumpSoundEvents(prev, jump.state, presentationFrame(jump)));
+    const frame = presentationFrame(jump);
+    frames.push({ frame, events: jumpSoundEvents(prev, jump.state, frame), loop: jumpSoundLoop(prev, jump.state) });
   }
-  return { jump, leftDown, cues, taken, touchdown };
+  return { jump, leftDown, frames, taken, touchdown };
 }
 
 /** The result of a jump that is over, as the hill records keep it. */

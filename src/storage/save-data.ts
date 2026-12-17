@@ -23,6 +23,11 @@ export const SCENERY_CHOICES: readonly SceneryChoice[] = ["varied", "day", "dusk
 /** Weather on the hills: chosen at random per visit, or a fixed one. */
 export type WeatherChoice = "varied" | "clear" | "snow" | "fog" | "snowFog";
 export const WEATHER_CHOICES: readonly WeatherChoice[] = ["varied", "clear", "snow", "fog", "snowFog"];
+/** The sounds of the jumps: the game's own, or the original's samples from the player's Dsj.dat. */
+export type SoundSet = "own" | "original";
+export const SOUND_SETS: readonly SoundSet[] = ["own", "original"];
+/** The volume of the original's samples, as its sound setup has it: 40 is their recorded level, 100 is x2.5. */
+export const ORIGINAL_VOLUME_MAX = 100;
 
 export interface Settings {
   /**
@@ -55,6 +60,13 @@ export interface Settings {
   letterShortcuts: boolean;
   /** Whether the jump view's bar and the competition board show distances in half metres, as DSJ2 does (added after version 2 too; off). */
   halfMetreDistances: boolean;
+  /**
+   * Which sounds the jumps make (added after version 2 too; own). The original's need its Dsj.dat; without it the
+   * own play and the choice is kept.
+   */
+  soundSet: SoundSet;
+  /** The volume of the original's sounds, 0 to ORIGINAL_VOLUME_MAX (added after version 2 too; the maximum). */
+  originalVolume: number;
 }
 
 /** The replays the game keeps besides the hill records, and the clean-up the player asked for. */
@@ -96,6 +108,8 @@ export const DEFAULT_SETTINGS: Settings = {
   countVisits: true,
   letterShortcuts: true,
   halfMetreDistances: false,
+  soundSet: "own",
+  originalVolume: ORIGINAL_VOLUME_MAX,
 };
 
 export interface SaveData {
@@ -172,6 +186,7 @@ function parseSettings(v: unknown): Settings {
   const countVisits = field(v, "countVisits");
   const letterShortcuts = field(v, "letterShortcuts");
   const halfMetreDistances = field(v, "halfMetreDistances");
+  const soundSet = field(v, "soundSet");
   // The name the setting had for a day, when it covered the flight only.
   const hillHints = field(v, "hillHints") ?? field(v, "flightHints");
   return {
@@ -190,6 +205,8 @@ function parseSettings(v: unknown): Settings {
     letterShortcuts: typeof letterShortcuts === "boolean" ? letterShortcuts : DEFAULT_SETTINGS.letterShortcuts,
     halfMetreDistances:
       typeof halfMetreDistances === "boolean" ? halfMetreDistances : DEFAULT_SETTINGS.halfMetreDistances,
+    soundSet: SOUND_SETS.find((set) => set === soundSet) ?? DEFAULT_SETTINGS.soundSet,
+    originalVolume: wholeWithin(field(v, "originalVolume"), 0, ORIGINAL_VOLUME_MAX) ?? DEFAULT_SETTINGS.originalVolume,
   };
 }
 

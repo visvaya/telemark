@@ -4,7 +4,7 @@ import { startTrainingJump } from "../game/training-session";
 import { PHASE, type JumpLogicState } from "../sim/jump-logic";
 import type { JumpSimState } from "../sim/jump-sim";
 import type { JumperState } from "../sim/jumper-step";
-import { jumpSoundEvents } from "./jump-sound-events";
+import { jumpSoundEvents, jumpSoundLoop } from "./jump-sound-events";
 
 const hill = OWN_HILLS[0];
 if (!hill) throw new Error("no hill");
@@ -154,5 +154,23 @@ describe("jump sound events", () => {
       "countdownTick",
       "gateCue",
     ]);
+  });
+});
+
+describe("jump sound loop", () => {
+  it("takes the phase before the step and the speed after it", () => {
+    const prev = at({ phase: PHASE.crouch }, { speedMPerS: 24 });
+    const next = at({ phase: PHASE.takeoff }, { speedMPerS: 24.5 });
+    expect(jumpSoundLoop(prev, next)).toEqual({ phase: PHASE.crouch, speedMPerS: 24.5, frozen: false });
+  });
+
+  it("freezes the step once the scored jumper has stopped on the ground", () => {
+    const stopped = scored([600, 600, 600, 600, 600], 600, {});
+    const resting = { ...stopped, jumper: { ...stopped.jumper, speedMPerS: 0.01, airborne: false } };
+    expect(jumpSoundLoop(resting, resting).frozen).toBe(true);
+    const sliding = { ...resting, jumper: { ...resting.jumper, speedMPerS: 0.02 } };
+    expect(jumpSoundLoop(sliding, sliding).frozen).toBe(false);
+    const unscored = { ...resting, logic: { ...resting.logic, finished: false } };
+    expect(jumpSoundLoop(unscored, unscored).frozen).toBe(false);
   });
 });

@@ -1,6 +1,5 @@
 import type { RefObject } from "react";
-import type { JumpSoundEvent } from "../audio/jump-sound-events";
-import type { SoundEngine } from "../audio/sound-engine";
+import type { JumpSoundFrame } from "../audio/jump-sound-events";
 import { ownCues } from "../audio/sound-mix";
 import type { ContestJumpHud } from "../game/competition-board";
 import { vibrate } from "../game/haptics";
@@ -67,7 +66,6 @@ export interface RunContext {
   inputRef: RefObject<PlayerInput>;
   /** Lets go of everything held, for a jump that starts again. */
   resetHands: () => void;
-  soundRef: RefObject<SoundEngine | null>;
   announce: (text: string) => void;
   /** Tells whether a finished jump can be watched again. */
   onReplayAvailable: (available: boolean) => void;
@@ -99,11 +97,13 @@ interface JumpRun {
 }
 
 /** Feels and plays the moments of the jump, and tells a screen reader when the jumper leaves the gate. */
-function playCues(events: readonly JumpSoundEvent[], c: RunContext, feel: boolean): void {
-  for (const { cue, buzz } of ownCues(events)) {
+function playCues(frames: readonly JumpSoundFrame[], c: RunContext, sounds: JumpSounds, feel: boolean): void {
+  const events = frames.flatMap((f) => f.events);
+  // The phone buzzes for the moments of the own set whichever set is heard.
+  for (const { buzz } of ownCues(events)) {
     if (feel && buzz !== null && c.live.settings.vibration) vibrate(buzz);
-    c.soundRef.current?.play(cue);
   }
+  sounds.step(frames);
   if (events.some((event) => event.kind === "start")) c.announce(JUMP_STARTED_ANNOUNCEMENT);
 }
 
@@ -235,7 +235,7 @@ function createTrainingRun(
       leftDown = stepped.leftDown;
       // The recording is owned here and handed out only once the jump is finished.
       if (!finished) inputs.push(...stepped.taken);
-      playCues(stepped.cues, c(), true);
+      playCues(stepped.frames, c(), sounds, true);
       if (stepped.touchdown) {
         newRecord = stepped.touchdown.newRecord;
         previousRecordM = newRecord ? (c().live.record?.distanceM ?? null) : null;
@@ -319,7 +319,7 @@ function createReplayRun(hill: HillChoice, source: ReplaySource, c: () => RunCon
     step(steps) {
       const stepped = stepJump(jump, { steps, leftHeld: false, record: undefined }, takeFrame);
       jump = stepped.jump;
-      playCues(stepped.cues, c(), false);
+      playCues(stepped.frames, c(), sounds, false);
       if (stepped.touchdown) {
         newRecord = source.newRecord;
         c().announce(touchdownAnnouncement(jump.state.logic, newRecord));
@@ -340,17 +340,21 @@ function createReplayRun(hill: HillChoice, source: ReplaySource, c: () => RunCon
     position: () => ({ frame: Math.min(presentationFrame(jump), lengthOf()), length: lengthOf() }),
     seek(frame) {
       const target = Math.min(Math.max(1, Math.round(frame)), lengthOf());
+      const from = presentationFrame(jump);
       jump = start();
       newRecord = false;
+      const passed: JumpSoundFrame[] = [];
       while (jump.state.logic.frame < target && !isJumpOver(jump)) {
         const steps = Math.min(SEEK_CHUNK_FRAMES, target - jump.state.logic.frame);
         const stepped = stepJump(jump, { steps, leftHeld: false, record: undefined }, takeFrame);
         jump = stepped.jump;
+        passed.push(...stepped.frames);
         if (stepped.touchdown) newRecord = source.newRecord;
       }
       // What was passed in silence is not told or played again; the end is told when it comes.
       toldOver = ended();
-      sounds.skipTo(newRecord);
+      const at = presentationFrame(jump);
+      sounds.skipTo(newRecord, { frame: at, rewound: at < from, passed });
     },
   };
 }
