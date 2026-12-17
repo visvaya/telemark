@@ -40,7 +40,9 @@ export interface DirectorResult {
 /** No frame: what the original writes at the start of every jump. */
 const NEVER_FRAME = 0x7fffffff;
 /** Frames after a one-shot from which its phase's loop may be forced back. */
-const LOOP_AFTER_FRAMES = { start: 20, takeoff: 15, note: 5, closing: 15, touchdown: 10 } as const;
+const LOOP_AFTER_FRAMES = { start: 20, takeoff: 15, note: 5, closing: 15, touchdown: 10, crashContact: 15 } as const;
+/** A crash contact plays at this rate plus its draw (0baf:bf73). */
+const CRASH_CONTACT_BASE_RATE_HZ = 10_000;
 /** A landing preparation above this is a telemark, with a second touch after round(7 p) frames. */
 const TELEMARK_PREP_S = 0.1;
 const TELEMARK_TOUCH_FRAMES_PER_S = 7;
@@ -151,6 +153,16 @@ function eventSound(state: DirectorState, input: DirectorFrame, event: JumpSound
       return event.fell ? { state, commands: [] } : touchdown(state, input, event.landingPrepS);
     case "gateCue":
       return play(state, input, ID.gateCue);
+    case "crashContact":
+      return play(
+        {
+          ...state,
+          nominalRateHz: CRASH_CONTACT_BASE_RATE_HZ + event.draw,
+          loopStartFrame: f + LOOP_AFTER_FRAMES.crashContact,
+        },
+        input,
+        ID.crashContact,
+      );
     // Played before the loop (disqualified), or without a sound in the original.
     case "disqualified":
     case "countdownTick":

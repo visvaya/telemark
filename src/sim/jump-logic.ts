@@ -91,6 +91,10 @@ export interface JumpLogicState {
   judges: JudgeState[];
   endFrame: number;
   landedFrame: number;
+  /** Ground contacts in a fall that the original sounds (0baf:bf73), counted only in a shown jump. */
+  crashContacts: number;
+  /** The draw of the latest of them, 0..2999: its sound plays at 10000 Hz plus this. */
+  crashContactDraw: number;
 }
 
 export interface FrameInput {
@@ -645,7 +649,8 @@ function landCrash(s: SimFrame, ctx: LogicContext, rng: BorlandRandom): void {
   const [leg0, leg1] = p.legs;
   j.landed = false;
   if (ctx.presentation) {
-    rng.below(3000);
+    L.crashContactDraw = rng.below(3000);
+    L.crashContacts++;
   }
   p.poseId = CRASH_POSE_ID;
   if (!(j.speedMPerS >= 5)) {

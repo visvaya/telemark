@@ -303,4 +303,18 @@ describe("original sound director", () => {
       idleFromTick: 900,
     });
   });
+
+  it("plays a crash contact at 10000 Hz plus the draw and lets the outrun loop back 15 frames later", () => {
+    const sliding = { ...DIRECTOR_START, idleFromTick: 0 };
+    const out = directorFrame(sliding, {
+      frame: 730,
+      tick: 730,
+      events: [{ kind: "crashContact", draw: 1500 }],
+      loop: loop(PHASE.crash, 12),
+      lengths: LENGTHS,
+    });
+    expect(out.commands).toEqual([{ kind: "start", id: 413, rateHz: realRateHz(11_500), tick: 730 }]);
+    expect(out.state.nominalRateHz).toBe(11_500);
+    expect(out.state.loopStartFrame).toBe(745);
+  });
 });

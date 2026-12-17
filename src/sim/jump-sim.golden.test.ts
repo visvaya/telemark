@@ -20,6 +20,11 @@ import { goldenTraces, replayCases } from "./test-support/golden-files";
 const golden = goldenTraces();
 const { cases, missing } = replayCases(golden.traces);
 const REL_TOLERANCE = 1e-5;
+/** The original's rate variable for the next sound ([0xcc]); a crash contact sets it to 10000 + its draw. */
+const SOUND_RATE_OFFSET = 0xcc;
+const CRASH_CONTACT_BASE_RATE_HZ = 10_000;
+/** The frames of FALL1 on which an instrumented run of the original started the crash contact sound 413. */
+const FALL1_CRASH_CONTACT_FRAMES = [730, 810, 888, 933, 1007, 1069];
 
 describe.skipIf(!golden.requested)("whole jump from a replay file against the original game", () => {
   it("has the traces it was asked to compare", () => {
@@ -50,11 +55,19 @@ describe.skipIf(!golden.requested)("whole jump from a replay file against the or
       let state = createJump(setup);
       const failures: string[] = [];
       let compared = 0;
+      const contactFrames: number[] = [];
       const input = (frame: number) => replayInputForFrame(replay, frame);
       for (let guard = 0; guard < 5000 && jumpRunning(state); guard++) {
+        const contacts = state.logic.crashContacts;
         state = stepFrame(state, setup, input);
         const snap = byFrame.get(state.logic.frame + 1);
+        const contact = state.logic.crashContacts !== contacts;
+        if (contact) contactFrames.push(state.logic.frame);
         if (!snap) continue;
+        const rate = snap.view.getUint16(SOUND_RATE_OFFSET, true);
+        if (contact && rate !== CRASH_CONTACT_BASE_RATE_HZ + state.logic.crashContactDraw && failures.length < 4) {
+          failures.push(`frame ${state.logic.frame}: crash contact rate ${rate}, draw ${state.logic.crashContactDraw}`);
+        }
         compared++;
         const want = {
           logic: decodeLogic(snap.view),
@@ -74,6 +87,9 @@ describe.skipIf(!golden.requested)("whole jump from a replay file against the or
         if (bad.length > 0 && failures.length < 4) {
           failures.push(`frame ${state.logic.frame} phase ${state.logic.phase}: ${bad.slice(0, 6).join("; ")}`);
         }
+      }
+      if (c.name === "FALL1" && contactFrames.join() !== FALL1_CRASH_CONTACT_FRAMES.join()) {
+        failures.push(`crash contacts on frames ${contactFrames.join(", ")}`);
       }
       expect(compared).toBeGreaterThan(500);
       expect(failures).toEqual([]);

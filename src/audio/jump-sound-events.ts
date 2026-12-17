@@ -29,7 +29,9 @@ export type JumpSoundEvent =
    * edge); `fell` when the fall is decided with it.
    */
   | { readonly kind: "touchdown"; readonly landingPrepS: number; readonly fell: boolean }
-  | { readonly kind: "gateCue" };
+  | { readonly kind: "gateCue" }
+  /** A ground contact in a fall that the original sounds, with the draw that sets its pitch (0..2999). */
+  | { readonly kind: "crashContact"; readonly draw: number };
 
 /** The events of one simulation step, in the order the original checks them; `frame` is the presentation frame after it. */
 export function jumpSoundEvents(prev: JumpSimState, next: JumpSimState, frame: number): readonly JumpSoundEvent[] {
@@ -93,6 +95,7 @@ function movementEvents(prev: JumpSimState, next: JumpSimState): JumpSoundEvent[
   if (!prev.jumper.airborne && next.jumper.airborne && before.phase !== PHASE.crash) events.push({ kind: "airborne" });
   if (before.phase < PHASE.outrun && after.phase >= PHASE.outrun && before.fallType === 0)
     events.push({ kind: "touchdown", landingPrepS: after.landingPrepS, fell: after.fallType !== 0 });
+  if (after.crashContacts !== before.crashContacts) events.push({ kind: "crashContact", draw: after.crashContactDraw });
   return events;
 }
 

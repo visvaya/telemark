@@ -113,6 +113,8 @@ export function createJump(setup: JumpSetup, previous?: JumpSimState): JumpSimSt
     judges: Array.from({ length: JUDGE_COUNT }, () => ({ showFrame: 0, counted: false, note: 20 })),
     endFrame: 0,
     landedFrame: 0,
+    crashContacts: 0,
+    crashContactDraw: 0,
   };
   const carried = previous === undefined ? undefined : carriedFrom(previous);
   // 1cb6:0d15 sets the pose over what is in memory: a joint that moves keeps its old target.

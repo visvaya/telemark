@@ -159,6 +159,7 @@ function ownSoundCue(event: JumpSoundEvent): SoundCue | null {
       return event.counted ? "noteCounted" : "noteDropped";
     case "closing":
     case "gateCue":
+    case "crashContact":
       break;
   }
   return null;
