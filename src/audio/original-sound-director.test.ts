@@ -313,7 +313,7 @@ describe("original sound director", () => {
       loop: loop(PHASE.crash, 12),
       lengths: LENGTHS,
     });
-    expect(out.commands[0]).toEqual({ kind: "start", id: 413, rateHz: realRateHz(11_500), tick: 730 });
+    expect(out.commands).toEqual([{ kind: "start", id: 413, rateHz: realRateHz(11_500), tick: 730 }]);
     expect(out.state.nominalRateHz).toBe(11_500);
     expect(out.state.loopStartFrame).toBe(745);
   });

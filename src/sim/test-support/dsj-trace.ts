@@ -300,14 +300,15 @@ function flatten(value: unknown, path = "", out: [string, number | boolean][] = 
   return out;
 }
 
+/** Fields only the port has, also inside a wrapping object: the original's memory holds nothing to compare them with. */
+const PORT_ONLY_FIELDS = ["logic.crashContacts", "logic.crashContactDraw"] as const;
+const portOnly = (path: string) => PORT_ONLY_FIELDS.some((field) => path === field || path.endsWith(`.${field}`));
+
 /**
  * Lists differences beyond a relative tolerance; ignores the paths in `skip`. Whole numbers (the generator
  * seed, counters, phases) are compared exactly: a tolerance scaled by a value in the billions would let a seed
  * drift by thousands.
  */
-/** Fields only the port has, also inside a wrapping object: the original's memory holds nothing to compare them with. */
-const PORT_ONLY_FIELDS = ["logic.crashContacts", "logic.crashContactDraw"] as const;
-const portOnly = (path: string) => PORT_ONLY_FIELDS.some((field) => path === field || path.endsWith(`.${field}`));
 
 export function diffStates(
   got: unknown,
