@@ -189,11 +189,11 @@ describe("the sounds of a jump with the original's samples", () => {
 
   it("after a seek play the loop of the phase reached on the next frame, the outrun's too", () => {
     const { fake, sounds, jump, toFrame } = originalJump();
-    while (jump.now().state.logic.phase < PHASE.outrun || jump.now().state.jumper.speedMPerS <= 1) {
-      toFrame(presentationFrame(jump.now()) + 1);
-    }
-    // As a seek back from later in the replay: the jump played again in silence up to this frame.
-    sounds.skipTo(false, { frame: presentationFrame(jump.now()), rewound: true, passed: [] });
+    // The replay played again in silence up to a while after the landing.
+    const passed: JumpSoundFrame[] = [];
+    while (jump.now().state.logic.phase < PHASE.outrun) passed.push(...jump.step().frames);
+    for (let i = 0; i < 30; i++) passed.push(...jump.step().frames);
+    sounds.skipTo(false, { frame: presentationFrame(jump.now()), rewound: true, passed });
     const before = fake.starts.length;
     toFrame(presentationFrame(jump.now()) + 1);
     expect(fake.starts.slice(before).map((one) => one.id)).toEqual([412]);
@@ -277,8 +277,9 @@ describe("the sounds of a jump with the original's samples", () => {
     expect(fake.stops.slice(before)).toEqual([lastTick / 70]);
   });
 
-  it("after a seek between the two touches of a telemark play the second one", () => {
+  it("after a seek between the two touches of a telemark play the second one, and the loop 10 frames later", () => {
     const { fake, sounds, jump, toFrame } = originalJump();
+    toFrame(3);
     // The replay played again in silence up to the frame after the first touch.
     const passed: JumpSoundFrame[] = [];
     const touchdown = () =>
@@ -289,8 +290,30 @@ describe("the sounds of a jump with the original's samples", () => {
     expect(first).toBeGreaterThan(0);
     sounds.skipTo(false, { frame: first, rewound: true, passed });
     const before = fake.starts.length;
-    toFrame(first + 4);
-    expect(fake.starts.slice(before).map((one) => one.id)).toContain(406);
+    toFrame(first + 20);
+    const played = fake.starts.slice(before);
+    expect(played.map((one) => one.id)).toEqual([406, 412]);
+    expect(((played[1]?.atS ?? 0) - (played[0]?.atS ?? 0)) * 70).toBeCloseTo(10);
+  });
+
+  it("after a seek forward in the outrun keep the wait for the loop that a note set", () => {
+    const { fake, sounds, jump, toFrame } = originalJump();
+    const touchdown: JumpSoundFrame[] = [];
+    while (fake.starts.at(-1)?.id !== 410) {
+      const { frames } = jump.step();
+      touchdown.push(...frames.filter((f) => f.events.some((e) => e.kind === "touchdown")));
+      sounds.step(frames);
+      fake.clock.nowS += TICK_S;
+    }
+    // One frame on, played again from the start of the replay: the landing in it was heard already.
+    const { frames } = jump.step();
+    const note = presentationFrame(jump.now()) - 1;
+    sounds.skipTo(false, { frame: note + 1, rewound: false, passed: [...touchdown, ...frames] });
+    const before = fake.starts.length;
+    toFrame(note + 4);
+    expect(fake.starts.slice(before).map((one) => one.id)).not.toContain(412);
+    toFrame(note + 6);
+    expect(fake.starts.slice(before).map((one) => one.id)).toContain(412);
   });
 
   it("play the own set when the original's are not chosen", () => {

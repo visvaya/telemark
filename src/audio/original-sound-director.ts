@@ -72,29 +72,35 @@ export function directorReset(state: DirectorState): DirectorState {
   return { ...state, ...START_VALUES };
 }
 
-/** The replay's pause button, a new jump or leaving the screen: stop the channel. */
+/** The replay's pause button or a seek, a new jump or leaving the screen: stop the channel. */
 export function directorStop(state: DirectorState, tick: number): DirectorResult {
   return stopChannel(state, tick);
 }
 
 /**
- * The pause menu or the replay's options menu, a hidden tab, or a seek (the original sets the loop start on the
- * frames it passes in silence): stop the channel; the loop of the phase is forced on the frame after `frame`.
+ * The pause menu or the replay's options menu, or a hidden tab: stop the channel; the loop of the phase is forced on
+ * the frame after `frame`.
  */
 export function directorMenuStop(state: DirectorState, at: { frame: number; tick: number }): DirectorResult {
   return stopChannel({ ...state, loopStartFrame: at.frame + 1 }, at.tick);
 }
 
 /**
- * The frames a seek passes in silence: they play nothing, but a clean landing among them still sets the frame of a
- * telemark's second touch, which plays if it falls after them.
+ * The frames a seek passes in silence: they play nothing, but the start and a clean landing among them still set the
+ * loop start, and a telemark its second touch. The other sounds set the loop start only when they play.
  */
 export function directorPassed(state: DirectorState, frames: readonly JumpSoundFrame[]): DirectorState {
-  const touches = frames.flatMap(({ frame, events }) =>
-    events.flatMap((e) => (e.kind === "touchdown" && !e.fell ? (secondTouchFrame(frame, e.landingPrepS) ?? []) : [])),
-  );
-  const telemarkFrame = touches.at(-1);
-  return telemarkFrame === undefined ? state : { ...state, telemarkFrame };
+  let passed = state;
+  for (const { frame, events } of frames) {
+    for (const event of events) passed = passedEvent(passed, frame, event);
+  }
+  return passed;
+}
+
+function passedEvent(state: DirectorState, frame: number, event: JumpSoundEvent): DirectorState {
+  if (event.kind === "start") return { ...state, loopStartFrame: frame + LOOP_AFTER_FRAMES.start };
+  if (event.kind === "touchdown" && !event.fell) return landed(state, frame, event.landingPrepS);
+  return state;
 }
 
 /**
@@ -150,7 +156,8 @@ function eventSound(state: DirectorState, input: DirectorFrame, event: JumpSound
     case "takeoffPress":
       return oneShot(state, input, ID.takeoff, f + LOOP_AFTER_FRAMES.takeoff);
     case "touchdown":
-      return event.fell ? { state, commands: [] } : touchdown(state, input, event.landingPrepS);
+      if (event.fell) break;
+      return play({ ...landed(state, f, event.landingPrepS), nominalRateHz: BASE_RATE_HZ }, input, ID.touchdown);
     case "gateCue":
       return play(state, input, ID.gateCue);
     case "crashContact":
@@ -172,14 +179,11 @@ function eventSound(state: DirectorState, input: DirectorFrame, event: JumpSound
   return { state, commands: [] };
 }
 
-/** The frame of a telemark's second touch after a clean landing on `frame`; null for a landing without one. */
-const secondTouchFrame = (frame: number, landingPrepS: number): number | null =>
-  landingPrepS > TELEMARK_PREP_S ? frame + roundHalfEven(TELEMARK_TOUCH_FRAMES_PER_S * landingPrepS) : null;
-
-function touchdown(state: DirectorState, input: DirectorFrame, landingPrepS: number): DirectorResult {
-  const telemarkFrame = secondTouchFrame(input.frame, landingPrepS);
-  if (telemarkFrame === null) return oneShot(state, input, ID.touchdown, LOOP_AFTER_FRAMES.touchdown);
-  return oneShot({ ...state, telemarkFrame }, input, ID.touchdown, telemarkFrame + LOOP_AFTER_FRAMES.touchdown);
+/** What a clean landing sets: the loop start, after the second touch if it is a telemark. */
+function landed(state: DirectorState, frame: number, landingPrepS: number): DirectorState {
+  if (landingPrepS <= TELEMARK_PREP_S) return { ...state, loopStartFrame: LOOP_AFTER_FRAMES.touchdown };
+  const telemarkFrame = frame + roundHalfEven(TELEMARK_TOUCH_FRAMES_PER_S * landingPrepS);
+  return { ...state, telemarkFrame, loopStartFrame: telemarkFrame + LOOP_AFTER_FRAMES.touchdown };
 }
 
 /** A one-shot at the base rate that moves the loop start. */

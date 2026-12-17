@@ -163,7 +163,13 @@ function createOriginalChannel() {
       frame = 0;
     },
     skipTo(at: SkipTarget) {
-      director = directorPassed(at.rewound ? directorReset(director) : director, at.passed);
+      // The replay is played again from its first frame; a seek forward adds only what was not heard yet.
+      director = at.rewound
+        ? directorPassed(directorReset(director), at.passed)
+        : directorPassed(
+            director,
+            at.passed.filter((f) => f.frame > frame),
+          );
       frame = at.frame;
     },
   };
@@ -232,7 +238,7 @@ export function createJumpSounds(
     skipTo(newRecord, at) {
       recordPlayed = newRecord;
       channel.skipTo(at);
-      stopOriginal(true);
+      stopOriginal(false);
     },
   };
 }

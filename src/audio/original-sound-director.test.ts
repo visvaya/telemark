@@ -8,6 +8,7 @@ import {
   directorFrame,
   directorFrames,
   directorMenuStop,
+  directorPassed,
   directorReset,
   directorStop,
   type DirectorCommand,
@@ -22,6 +23,13 @@ interface Step {
   readonly events?: readonly JumpSoundEvent[];
   readonly loop: JumpSoundLoop;
 }
+
+/** What a seek from the start of a jump leaves after passing these events, each on its frame. */
+const passed = (...events: [number, JumpSoundEvent][]) =>
+  directorPassed(
+    DIRECTOR_START,
+    events.map(([frame, event]) => ({ frame, events: [event], loop: loop(PHASE.outrun, 25) })),
+  );
 
 /** Runs frames `from..to` at one frame per tick (live play), collecting every command. */
 function run(state: DirectorState, from: number, to: number, step: (frame: number) => Step) {
@@ -301,6 +309,27 @@ describe("original sound director", () => {
       loopStartFrame: 0x7fffffff,
       telemarkFrame: 0x7fffffff,
       idleFromTick: 900,
+    });
+  });
+
+  describe("the frames a seek passes in silence", () => {
+    it("set the loop start at the start and at a landing, and at a telemark its second touch", () => {
+      expect(passed([70, { kind: "start" }])).toEqual({ ...DIRECTOR_START, loopStartFrame: 90 });
+      const telemark = passed([70, { kind: "start" }], [618, { kind: "touchdown", fell: false, landingPrepS: 0.3 }]);
+      expect(telemark).toEqual({ ...DIRECTOR_START, telemarkFrame: 620, loopStartFrame: 630 });
+      const twoFeet = passed([618, { kind: "touchdown", fell: false, landingPrepS: 0 }]);
+      expect(twoFeet).toEqual({ ...DIRECTOR_START, loopStartFrame: 10 });
+    });
+
+    it("set nothing at a fall, a takeoff or a note, nor without frames", () => {
+      expect(passed()).toEqual(DIRECTOR_START);
+      expect(
+        passed(
+          [340, { kind: "takeoffPress" }],
+          [618, { kind: "touchdown", fell: true, landingPrepS: 0.3 }],
+          [681, { kind: "note", counted: true }],
+        ),
+      ).toEqual(DIRECTOR_START);
     });
   });
 
