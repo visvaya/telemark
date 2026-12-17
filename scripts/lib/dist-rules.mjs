@@ -38,14 +38,14 @@ import { isCompatBundleFile } from "./bundle-choice.mjs";
 // bundle counts here and is kept offline. Measured again on 2026-12-16 at 179540 bytes, with the fixes of how their
 // channel stops and follows the audio context, at 179901 bytes on top of the distances to the centimetre
 // (0.29.0), and at 180067 bytes with the second touch of a telemark kept across a seek and a stop that reaches
-// every queued sound, and on 2026-12-17 at 180126 bytes with the jump screen's sound started at once on a page
+// every queued sound, and on 2026-12-17 at 180141 bytes with the jump screen's sound started at once on a page
 // touched before (so the first sounds at the gate are heard); the budget is that rounded up to the next 100 bytes.
 // JS_GZIP_BUDGET_BYTES is the modern bundle, the one current browsers load. The compatibility bundle, which
 // only older browsers load (scripts/lib/bundle-choice.mjs), has its own budget, set the same way from its first
 // measurement on 2026-12-13 (0.26.18 with it): 195959 bytes gzip, the polyfills and the entry; the margin of
 // about 4% is that of the modern bundle, since both carry the same game. It was measured again on 2026-12-16 at
 // 204225 bytes with the original's sounds as an option (0.29.0), and at 204360 bytes with the same fixes as the
-// modern bundle, at 204418 bytes on 2026-12-17 with the same start of the jump screen's sound, and raised with them
+// modern bundle, at 204434 bytes on 2026-12-17 with the same start of the jump screen's sound, and raised with them
 // to the next 100 bytes.
 export const DIST_BUDGETS = {
   JS_GZIP_BUDGET_BYTES: 180_200,
