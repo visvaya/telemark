@@ -113,7 +113,11 @@ function createOriginalChannel() {
     director = out.state;
     if (!output) return;
     if (!runs) {
-      for (const command of out.commands) pending = command.kind === "start" ? command : null;
+      for (const command of out.commands) {
+        pending = command.kind === "start" ? command : null;
+        // What an interrupted context still holds is cut now: the screen may be gone when it runs again.
+        if (command.kind === "stop") send(playerOn(output, choice), [command]);
+      }
       return;
     }
     send(playerOn(output, choice), pending ? [pending, ...out.commands] : out.commands);

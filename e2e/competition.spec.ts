@@ -6,6 +6,7 @@ import {
   BUILT_IN_HILL_ID,
   button,
   jumpCanvas,
+  list,
   openCompetitionSetup,
   openMenu,
   press,
@@ -13,7 +14,9 @@ import {
   storedSave,
   TEXT,
 } from "./support/app";
+import { audioState, installAudioProbe, noFirefoxSound, SILENT_LEVEL } from "./support/audio-probe";
 import { expect, test, type DeviceTraits } from "./support/fixtures";
+import { loadToneDat, ORIGINAL_LEVEL } from "./support/original-sounds";
 import { box, hillBox, ownHill, setUp, startCpuCup, twoOwnHills } from "./support/competition";
 import { centerOf, playJump } from "./support/jump";
 import { layoutProblems } from "./support/layout-audit";
@@ -91,9 +94,8 @@ async function skipWatchedJump(page: Page, traits: DeviceTraits, round: number, 
   ).toHaveText(DISTANCE);
 }
 
-/** Starts a competition of the one computer jumper Aatu Lehtovaara, whose jumps are watched. */
+/** From the menu, starts a competition of the one computer jumper Aatu Lehtovaara, whose jumps are watched. */
 async function startWatchedCompetition(page: Page, traits: DeviceTraits): Promise<void> {
-  await openMenu(page);
   await openCompetitionSetup(page, traits);
   await setUp(page, traits, {
     "Gracz 1": false,
@@ -234,6 +236,7 @@ test("a competition of one player and computer jumpers not watched runs to its r
 });
 
 test("a watched computer jump is shown and can be skipped", async ({ page, traits }) => {
+  await openMenu(page);
   await startWatchedCompetition(page, traits);
   // Alone in the competition, the jumper's second jump follows the start of the round at once.
   await press(button(page, /^Dalej: skacze Aatu Lehtovaara/), traits);
@@ -245,12 +248,35 @@ test("a watched computer jump is shown and can be skipped", async ({ page, trait
   await expect(page.getByRole("heading", { name: TEXT.menuHeading })).toBeVisible();
 });
 
+test("the original's sounds of a watched jump end with its screen", async ({ page, traits, browserName }) => {
+  test.skip(noFirefoxSound(browserName), "the Linux runner gives Firefox no running audio context");
+  // Enter leaves without a click, so without the sound of one.
+  test.skip(!traits.desktop, "a phone has no Enter key");
+  const level = async () => (await audioState(page)).level;
+  await installAudioProbe(page);
+  await openMenu(page);
+  await loadToneDat(page);
+  await press(button(page, TEXT.settings), traits);
+  await list(page, "Dźwięki").selectOption({ label: "oryginału" });
+  await press(button(page, TEXT.back), traits);
+  await startWatchedCompetition(page, traits);
+  // On to the jump with the key too, once the click before it has sounded out, and with the mouse away from the items.
+  await page.mouse.move(0, 0);
+  await expect.poll(level).toBeLessThan(SILENT_LEVEL);
+  await button(page, /^Dalej: skacze Aatu Lehtovaara/).press("Enter");
+  await expect.poll(level).toBeGreaterThan(ORIGINAL_LEVEL);
+  await skipWatchedJump(page, traits, 1, true);
+  // Well before a tone, which lasts over a second, would end by itself.
+  await expect.poll(level, { timeout: 400 }).toBeLessThan(SILENT_LEVEL);
+});
+
 test("the start list has a column of start numbers where the table is wide enough", async ({
   page,
   traits,
   viewport,
 }) => {
   test.skip((viewport?.width ?? 0) < WIDE_TABLE_PX, "the number is in the place's cell on a narrow table");
+  await openMenu(page);
   await startWatchedCompetition(page, traits);
   await expect(page.getByRole("columnheader", { name: "Numer startowy" })).toBeVisible();
   await expect(page.locator(".contest-row .contest-number")).toHaveText("1");
@@ -263,6 +289,7 @@ test("the start list has the start number in the place's cell where the table is
   viewport,
 }) => {
   test.skip((viewport?.width ?? 0) >= WIDE_TABLE_PX, "the number has a column of its own on a wide table");
+  await openMenu(page);
   await startWatchedCompetition(page, traits);
   const early = page.locator(".contest-row .contest-early-number");
   await expect(page.getByRole("columnheader", { name: "Numer startowy" })).toHaveCount(0);

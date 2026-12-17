@@ -8,15 +8,16 @@ import {
   openJumpControls,
   openJumpFromStart,
   openMenu,
+  openOutfit,
   press,
   SAVE_KEY,
   storedSave,
   TEXT,
 } from "./support/app";
-import { AUDIBLE_LEVEL, audioState, installAudioProbe, SILENT_LEVEL } from "./support/audio-probe";
+import { AUDIBLE_LEVEL, audioState, installAudioProbe, noFirefoxSound, SILENT_LEVEL } from "./support/audio-probe";
 import { expect, test, type DeviceTraits } from "./support/fixtures";
 import { centerOf, startWithMouse, startWithTouch } from "./support/jump";
-import { loadToneDat, MENU_CLICK_LEVEL, MENU_HOVER_LEVEL } from "./support/original-sounds";
+import { loadToneDat, MENU_CLICK_LEVEL, MENU_HOVER_LEVEL, ORIGINAL_LEVEL } from "./support/original-sounds";
 
 /** Long enough for a fading gain to settle and for a sound that should not be there to show up. */
 const SETTLE_MS = 600;
@@ -31,11 +32,6 @@ async function firstGesture(page: Page, traits: DeviceTraits): Promise<void> {
 }
 
 const level = (page: Page) => async (): Promise<number> => (await audioState(page)).level;
-
-// In Firefox on the Linux runner the audio context stays suspended even with sound allowed (playwright.config.ts);
-// the runner has no sound device, which is the likely cause (not checked further). On Windows these tests pass in
-// Playwright's Firefox.
-const noFirefoxSound = (browserName: string): boolean => browserName === "firefox" && process.platform === "linux";
 
 test("the tests' browsers send no sound to the speakers", async ({ page }) => {
   await page.goto("/");
@@ -141,8 +137,6 @@ test("the phone is told the name of the game and of the hill while the jump scre
   expect(await shown()).toBeNull();
 });
 
-/** Above this level the original's tones play: the own set never comes near it. */
-const ORIGINAL_LEVEL = 0.5;
 /**
  * At volume 0 the original scales every byte to its centre of 127, one step below the player's silence of 128: a
  * constant of 1/128 that is not heard, under this level, while the tones at 100% are far above it.
@@ -253,6 +247,22 @@ test("with the original's sounds chosen, the menu items sound when the mouse com
   await button(page, TEXT.back).hover();
   await expect.poll(level(page)).toBeGreaterThan(MENU_HOVER_LEVEL);
   expect((await audioState(page)).level).toBeLessThan(MENU_CLICK_LEVEL);
+  await expect.poll(level(page)).toBeLessThan(SILENT_LEVEL);
+
+  // A stepper at its end is not an item; its other button is one.
+  await button(page, "Głośniej").hover();
+  // oxlint-disable-next-line playwright/no-wait-for-timeout -- the point is that no sound starts in this time
+  await page.waitForTimeout(SETTLE_MS);
+  expect((await audioState(page)).level).toBeLessThan(SILENT_LEVEL);
+  await button(page, "Ciszej").hover();
+  await expect.poll(level(page)).toBeGreaterThan(MENU_HOVER_LEVEL);
+
+  // A colour of the outfit is a field inside its label.
+  await press(button(page, TEXT.back), traits);
+  await openOutfit(page, traits);
+  await expect.poll(level(page)).toBeLessThan(SILENT_LEVEL);
+  await page.locator("label.swatch").nth(3).click();
+  await expect.poll(level(page)).toBeGreaterThan(MENU_CLICK_LEVEL);
 });
 
 test("without the Dsj.dat the choice of the original's sounds is kept and the own ones play", async ({

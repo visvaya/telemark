@@ -227,17 +227,26 @@ describe("the sounds of a jump with the original's samples", () => {
     expect(fake.starts.map((one) => one.id)).toEqual([412]);
   });
 
-  it("cut what the context held when it stopped, once it runs again", () => {
+  it("cut what the context held when it stopped, once", () => {
     const { fake, sounds, jump, toFrame } = originalJump();
     // The inrun loop plays when the context stops (an interruption), and the game pauses meanwhile.
     toFrame(100);
     fake.clock.state = "suspended";
+    const before = fake.stops.length;
     sounds.play(jump.now().state, false, "menu");
     sounds.play(jump.now().state, false, null);
-    const before = fake.stops.length;
     fake.clock.state = "running";
     sounds.reset();
     expect(fake.stops.slice(before)).toEqual([Math.ceil((fake.clock.nowS + 0.01) * 70) / 70]);
+  });
+
+  it("cut what an interrupted context holds also when the screen closes before it runs again", () => {
+    const { fake, sounds, toFrame } = originalJump();
+    toFrame(100);
+    fake.clock.state = "suspended";
+    const before = fake.stops.length;
+    sounds.hush();
+    expect(fake.stops.length).toBe(before + 1);
   });
 
   it("hold at most one sound while the context waits to run, however many frames pass", () => {

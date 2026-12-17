@@ -25,6 +25,9 @@ function toneDat(): Buffer {
   return Buffer.from(resourceFile(entries, ORIGINAL_SOUND_ID.lockedOption + 1));
 }
 
+/** Above this level the original's tones play: the own set never comes near it. */
+export const ORIGINAL_LEVEL = 0.5;
+
 /** Loads the Dsj.dat of tones from the main menu. */
 export async function loadToneDat(page: Page): Promise<void> {
   await page

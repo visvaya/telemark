@@ -106,3 +106,11 @@ export function audioState(page: Page): Promise<AudioState> {
     };
   });
 }
+
+/**
+ * In Firefox on the Linux runner the audio context stays suspended even with sound allowed (playwright.config.ts);
+ * the runner has no sound device, which is the likely cause (not checked further). On Windows the sound tests pass in
+ * Playwright's Firefox.
+ */
+export const noFirefoxSound = (browserName: string): boolean =>
+  browserName === "firefox" && process.platform === "linux";

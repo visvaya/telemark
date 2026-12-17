@@ -439,7 +439,7 @@ export const UI_TEXT = {
     weatherName: { varied: "zmienna", clear: "bez opadów", snow: "śnieg", fog: "mgła", snowFog: "śnieg i mgła" },
     soundOn: "Dźwięk: wł.",
     soundOff: "Dźwięk: wył.",
-    /** The sounds of the jumps: the game's own, or the original's samples from the player's Dsj.dat. */
+    /** The sounds of the game: its own, or the original's samples from the player's Dsj.dat. */
     soundSet: "Dźwięki",
     soundSetName: { own: "własne", original: "oryginału" },
     /** Why the original's sounds cannot be chosen, with the label of the menu's button that loads the files. */
