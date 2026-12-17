@@ -15,10 +15,11 @@ interface Props {
   /** Whether the heading takes the keyboard focus when the screen appears. */
   focusOnEntry: boolean;
   originalSounds: OriginalSoundFiles;
+  onTestSound: () => void;
 }
 
 /** The settings of the game on a screen of their own, opened from the main menu. */
-export function SettingsScreen({ settings, onSettings, onBack, focusOnEntry, originalSounds }: Props) {
+export function SettingsScreen({ settings, onSettings, onBack, focusOnEntry, originalSounds, onTestSound }: Props) {
   const headingRef = useRef<HTMLHeadingElement>(null);
   useEntryFocus(headingRef, focusOnEntry);
   const touch = useMediaQuery(TOUCH_QUERY);
@@ -52,7 +53,12 @@ export function SettingsScreen({ settings, onSettings, onBack, focusOnEntry, ori
           tiltOn={tiltOn}
           onToggleTilt={toggleTilt}
         />
-        <SoundSetControls settings={settings} onSettings={onSettings} originalSounds={originalSounds} />
+        <SoundSetControls
+          settings={settings}
+          onSettings={onSettings}
+          originalSounds={originalSounds}
+          onTestSound={onTestSound}
+        />
         <RecordGhostToggle recordGhost={settings.recordGhost} onSettings={onSettings} />
         <button
           type="button"

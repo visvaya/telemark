@@ -16,7 +16,7 @@ import {
 import { AUDIBLE_LEVEL, audioState, installAudioProbe, SILENT_LEVEL } from "./support/audio-probe";
 import { expect, test, type DeviceTraits } from "./support/fixtures";
 import { centerOf, startWithMouse, startWithTouch } from "./support/jump";
-import { loadToneDat } from "./support/original-sounds";
+import { loadToneDat, MENU_CLICK_LEVEL, MENU_HOVER_LEVEL } from "./support/original-sounds";
 
 /** Long enough for a fading gain to settle and for a sound that should not be there to show up. */
 const SETTLE_MS = 600;
@@ -194,6 +194,65 @@ test("the original's sounds play the jump once its Dsj.dat is loaded and they ar
   await startJump(page, traits);
   await expect.poll(level(page)).toBeGreaterThan(ORIGINAL_LEVEL);
   await expect.poll(() => storedSave(page)).toMatchObject({ settings: { soundSet: "original" } });
+});
+
+test("with the original's sounds chosen, the menus sound under the pointer and not under the keys", async ({
+  page,
+  traits,
+  browserName,
+}) => {
+  test.skip(noFirefoxSound(browserName), "the Linux runner gives Firefox no running audio context");
+  await installAudioProbe(page);
+  await openMenu(page);
+  await loadToneDat(page);
+  await press(button(page, TEXT.settings), traits);
+  expect((await audioState(page)).created).toBe(0);
+  await list(page, SOUND_SET).selectOption({ label: "oryginału" });
+
+  // The click sounds on although it leads to another screen.
+  await press(button(page, TEXT.back), traits);
+  await expect(page.getByRole("heading", { name: TEXT.menuHeading })).toBeVisible();
+  await expect.poll(level(page)).toBeGreaterThan(MENU_CLICK_LEVEL);
+  await expect.poll(level(page)).toBeLessThan(SILENT_LEVEL);
+
+  // Away from the items: one that comes under a resting mouse with a new screen sounds, as in the original.
+  await page.mouse.move(0, 0);
+  await button(page, TEXT.settings).focus();
+  await page.keyboard.press("Enter");
+  await expect(list(page, SOUND_SET)).toBeVisible();
+  // oxlint-disable-next-line playwright/no-wait-for-timeout -- the point is that no sound starts in this time
+  await page.waitForTimeout(SETTLE_MS);
+  expect((await audioState(page)).level).toBeLessThan(SILENT_LEVEL);
+
+  // The menu over the jump sounds too, on the page's one audio context.
+  await press(button(page, TEXT.back), traits);
+  await openHillList(page, traits);
+  await openJump(page, traits);
+  await expect.poll(level(page)).toBeGreaterThan(ORIGINAL_LEVEL);
+  await expect.poll(level(page)).toBeLessThan(SILENT_LEVEL);
+  await openJumpControls(page, traits);
+  await press(button(page, TEXT.toMainMenu), traits);
+  await expect.poll(level(page)).toBeGreaterThan(MENU_CLICK_LEVEL);
+  expect((await audioState(page)).created).toBe(1);
+});
+
+test("with the original's sounds chosen, the menu items sound when the mouse comes over them", async ({
+  page,
+  traits,
+  browserName,
+}) => {
+  test.skip(noFirefoxSound(browserName), "the Linux runner gives Firefox no running audio context");
+  test.skip(traits.touch, "a finger does not hover");
+  await installAudioProbe(page);
+  await openMenu(page);
+  await loadToneDat(page);
+  await press(button(page, TEXT.settings), traits);
+  await list(page, SOUND_SET).selectOption({ label: "oryginału" });
+  await page.keyboard.press("Shift");
+
+  await button(page, TEXT.back).hover();
+  await expect.poll(level(page)).toBeGreaterThan(MENU_HOVER_LEVEL);
+  expect((await audioState(page)).level).toBeLessThan(MENU_CLICK_LEVEL);
 });
 
 test("without the Dsj.dat the choice of the original's sounds is kept and the own ones play", async ({

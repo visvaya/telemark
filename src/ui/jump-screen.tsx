@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useRef, useState, type Dispatch, type RefObject, type SetStateAction } from "react";
-import type { OriginalSamples } from "../audio/original-sound";
 import type { ContestJumpHud } from "../game/competition-board";
 import type { HillChoice } from "../game/hill-choice";
 import { pickScenery } from "../game/scenery";
@@ -20,12 +19,11 @@ import type { JumpResult } from "./jump-round";
 import { useNowPlaying } from "./now-playing";
 import { TouchPad } from "./touch-pad";
 import { useEntryFocus } from "./use-entry-focus";
-import { originalSoundChoice } from "./jump-sounds";
 import { useJumpLoop } from "./use-jump-loop";
 import { TOUCH_QUERY, useMediaQuery } from "./use-media-query";
 import { usePauseMenu } from "./use-pause-menu";
 import { ScreenNote } from "./screen-note";
-import { useSoundEngine } from "./use-sound-engine";
+import type { PageSounds } from "./use-sound-engine";
 import { useSteering } from "./use-steering";
 
 interface Props {
@@ -58,8 +56,7 @@ interface Props {
   offline: OfflineState | null;
   /** A jump of a competition, in place of the training; absent in training. */
   contest?: ContestJump;
-  /** The original's samples from the player's Dsj.dat, for the setting that plays them; null without them. */
-  originalSamples: OriginalSamples | null;
+  sounds: PageSounds;
 }
 
 /** A jump of a competition: who jumps, in which colours, and what happens after it. */
@@ -333,7 +330,6 @@ export function JumpScreen(props: Props) {
   const steering = useSteering(touch, settings, onSettings);
   const { controls, tiltOn } = steering;
   const { pausedRef, panelHeadingRef, pauseButtonRef, resumeButtonRef, ...menu } = usePauseMenu();
-  const soundRef = useSoundEngine(settings.sound);
   const look = useVisitScenery(settings.scenery, settings.weather);
   const ghost = props.recordGhost;
   const {
@@ -357,8 +353,8 @@ export function JumpScreen(props: Props) {
     inputRef: steering.inputRef,
     tiltRef: steering.tiltRef,
     resetHands: steering.resetHands,
-    soundRef,
-    originalSounds: originalSoundChoice(settings, props.originalSamples),
+    soundRef: props.sounds.soundRef,
+    originalSounds: props.sounds.original,
     pausedRef,
     pauseButtonRef,
     openMenu: menu.openMenu,

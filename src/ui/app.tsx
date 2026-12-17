@@ -1,5 +1,4 @@
 import { useEffect, useLayoutEffect, useMemo, useState, type ReactElement } from "react";
-import type { OriginalSamples } from "../audio/original-sound";
 import { OWN_HILLS, originalHillChoices, type HillChoice } from "../game/hill-choice";
 import { MARK_FIRST_SCREEN, markOnce } from "../game/performance-marks";
 import { tiltSupported } from "../game/tilt-input";
@@ -37,6 +36,7 @@ import { screenTitle } from "./screen-title";
 import type { OriginalSoundFiles } from "./settings-controls";
 import { SettingsScreen } from "./settings-screen";
 import { useOfflineState } from "./use-offline-state";
+import { usePageSounds, type PageSounds } from "./use-sound-engine";
 import { saveSync } from "./save-sync";
 import { useRecordGhost, useReplayShelf } from "./use-replay-shelf";
 import { useCompetition } from "./use-competition";
@@ -74,6 +74,7 @@ interface SideProps {
   kind: "howto" | "install" | "about" | "settings";
   settings: Settings;
   originalSounds: OriginalSoundFiles;
+  sounds: PageSounds;
   onSettings: (change: Partial<Settings>) => void;
   onBack: () => void;
   focusOnEntry: boolean;
@@ -83,7 +84,7 @@ interface SideProps {
  * The screens beside the game itself: the two with instructions, the one about the game and the settings; each
  * leads back to the menu.
  */
-function SideScreen({ kind, settings, onSettings, onBack, focusOnEntry, originalSounds }: SideProps) {
+function SideScreen({ kind, settings, onSettings, onBack, focusOnEntry, originalSounds, sounds }: SideProps) {
   if (kind === "settings") {
     return (
       <SettingsScreen
@@ -92,6 +93,7 @@ function SideScreen({ kind, settings, onSettings, onBack, focusOnEntry, original
         onBack={onBack}
         focusOnEntry={focusOnEntry}
         originalSounds={originalSounds}
+        onTestSound={sounds.onTest}
       />
     );
   }
@@ -124,6 +126,7 @@ function useScreens(): { screen: Screen; navigated: boolean; show: (next: Screen
     document.title = screenTitle(screen.kind === "contest-jump" ? { kind: "jump", hill: screen.hill } : screen);
     window.scrollTo(0, 0);
   }, [screen]);
+  useFirstScreenMark();
   return { screen, navigated, show };
 }
 
@@ -257,7 +260,7 @@ interface ContestContext {
   navigated: boolean;
   diagnostics: boolean;
   offline: OfflineState | null;
-  originalSamples: OriginalSamples | null;
+  sounds: PageSounds;
   show: (next: Screen) => void;
   /** The line that tells the kept competition; null when none is kept. */
   kept: string | null;
@@ -295,7 +298,7 @@ function contestScreen(screen: Screen, c: ContestContext): ReactElement | null {
         recordGhost={null}
         offline={c.offline}
         contest={c.contest.jump.contest}
-        originalSamples={c.originalSamples}
+        sounds={c.sounds}
       />
     );
   }
@@ -409,7 +412,6 @@ interface AppProps {
 
 export function App({ diagnostics }: AppProps) {
   const { screen, navigated, show } = useScreens();
-  useFirstScreenMark();
   useRevealFocus();
   const offline = useOfflineState();
   const { originalHills, ...files } = useGameFiles();
@@ -419,6 +421,7 @@ export function App({ diagnostics }: AppProps) {
   const ghost = useRecordGhost(replays.shelf, screen.kind === "jump" ? screen.hill : null, save.settings.recordGhost);
   const { onFinished, recordSave } = useFinishedJumps(stored, replays.onJumpFinished);
 
+  const sounds = usePageSounds(screen.kind, save.settings, files.originalSounds.samples);
   const onSettings = (change: Partial<Settings>) => update((prev) => withSettings(prev, change));
   const allHills = [...OWN_HILLS, ...originalHills];
   const keptContest = useKeptContest(show, save, update, allHills);
@@ -434,7 +437,7 @@ export function App({ diagnostics }: AppProps) {
     navigated,
     diagnostics,
     offline: offline.state,
-    originalSamples: files.originalSounds.samples,
+    sounds,
     show,
   });
   if (contestShown) return contestShown;
@@ -461,7 +464,7 @@ export function App({ diagnostics }: AppProps) {
         openingReplay={screen.replay ?? null}
         recordGhost={ghost}
         offline={offline.state}
-        originalSamples={files.originalSounds.samples}
+        sounds={sounds}
       />
     );
   }
@@ -480,7 +483,7 @@ export function App({ diagnostics }: AppProps) {
     );
   }
   if (screen.kind === "howto" || screen.kind === "install" || screen.kind === "about" || screen.kind === "settings") {
-    return <SideScreen kind={screen.kind} {...side} originalSounds={files.originalSounds} />;
+    return <SideScreen kind={screen.kind} {...side} originalSounds={files.originalSounds} sounds={sounds} />;
   }
   if (screen.kind === "outfit") {
     return (

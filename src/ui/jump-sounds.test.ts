@@ -1,18 +1,19 @@
 import { describe, expect, it } from "vitest";
 import type { JumpSoundFrame } from "../audio/jump-sound-events";
-import { ORIGINAL_SOUND_ID, type OriginalSamples, type OriginalSoundId } from "../audio/original-sound";
+import { ORIGINAL_SOUND_ID, type OriginalSamples } from "../audio/original-sound";
+import type { OriginalSoundChoice } from "../audio/original-sound-player";
 import type { Mix } from "../audio/sound-mix";
-import type { BufferLike, NodeLike, SoundEngine, SoundOutput } from "../audio/sound-engine";
+import type { SoundEngine } from "../audio/sound-engine";
+import { byteOf, fakeOutput } from "../audio/test-support/fake-output";
 import { OWN_HILLS } from "../game/hill-choice";
 import { isJumpOver, presentationFrame, startTrainingJump, type TrainingJump } from "../game/training-session";
 import { PHASE } from "../sim/jump-logic";
 import { makeBot } from "../sim/test-support/synthetic";
 import { DEFAULT_SETTINGS } from "../storage/save-data";
 import { stepJump } from "./jump-round";
-import { createJumpSounds, originalSoundChoice, type OriginalSoundChoice } from "./jump-sounds";
+import { createJumpSounds, originalSoundChoice } from "./jump-sounds";
 
-/** Each sample is one byte value of its own, so a rendering tells which sample it is (at volume 40, the unit gain). */
-const byteOf = (id: OriginalSoundId) => id - 300;
+/** At volume 40, the unit gain, so a rendering tells which sample it is. */
 const SAMPLES: OriginalSamples = new Map(
   Object.values(ORIGINAL_SOUND_ID).map((id) => [id, new Uint8Array(2000).fill(byteOf(id))] as const),
 );
@@ -21,44 +22,10 @@ const TICK_S = 1 / 70;
 
 /** An engine whose output records what the player starts and stops, and whose clock the test moves. */
 function fakeEngine() {
-  const clock = { nowS: 0, state: "running", unlocked: true };
-  const starts: { id: number; atS: number }[] = [];
-  const stops: number[] = [];
+  const { output, clock: time, starts, stops } = fakeOutput();
+  const clock = Object.assign(time, { unlocked: true });
   const cues: string[] = [];
   const mixes: Mix[] = [];
-  const output: SoundOutput = {
-    node: { connect: () => undefined },
-    context: {
-      get currentTime() {
-        return clock.nowS;
-      },
-      get state() {
-        return clock.state;
-      },
-      sampleRate: 1000,
-      createBuffer: (_channels, length) => {
-        const data = new Float32Array(length);
-        return { getChannelData: () => data };
-      },
-      createBufferSource: () => {
-        let buffer: BufferLike | null = null;
-        return {
-          get buffer() {
-            return buffer;
-          },
-          set buffer(b: BufferLike | null) {
-            buffer = b;
-          },
-          connect: (_to: NodeLike) => undefined,
-          start: (atS: number) => {
-            const first = buffer?.getChannelData(0)[0] ?? 0;
-            starts.push({ id: Math.round(first * 128 + 128) + 300, atS });
-          },
-          stop: (atS: number) => void stops.push(atS),
-        };
-      },
-    },
-  };
   const engine: SoundEngine = {
     prepare: () => undefined,
     unlock: () => undefined,

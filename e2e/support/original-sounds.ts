@@ -5,12 +5,23 @@ import { expect } from "./fixtures";
 
 /**
  * A Dsj.dat with a loud square tone for every sound of the original: louder than anything of the game's own set, so
- * the level tells which set plays. Each plays for over a second, long enough for the probe to hear it.
+ * the level tells which set plays. Each plays for over a second, long enough for the probe to hear it. The two menu
+ * sounds are quieter, each at a level of its own (the original's full volume makes them 2.5 times louder).
  */
+const MENU_SWING: ReadonlyMap<number, number> = new Map([
+  [ORIGINAL_SOUND_ID.menuSelect, 19],
+  [ORIGINAL_SOUND_ID.menuHover, 7],
+]);
+/** Between the levels of the menu sounds at full volume: 47 and 17 of 128. */
+export const MENU_CLICK_LEVEL = 0.25;
+/** Under the level of the hover sound. */
+export const MENU_HOVER_LEVEL = 0.08;
+
 function toneDat(): Buffer {
-  const tone = (length: number) => Uint8Array.from({ length }, (_, i) => (Math.floor(i / 8) % 2 === 0 ? 32 : 224));
+  const tone = (swing: number) =>
+    Uint8Array.from({ length: 20_000 }, (_, i) => 128 + (Math.floor(i / 8) % 2 === 0 ? -swing : swing));
   const ids = Object.values(ORIGINAL_SOUND_ID);
-  const entries = new Map(ids.map((id) => [id, tone(20_000)] as const));
+  const entries = new Map(ids.map((id) => [id, tone(MENU_SWING.get(id) ?? 96)] as const));
   return Buffer.from(resourceFile(entries, ORIGINAL_SOUND_ID.lockedOption + 1));
 }
 
