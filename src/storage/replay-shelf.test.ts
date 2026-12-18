@@ -7,7 +7,7 @@ import {
   addedAfterCleanup,
   cleanedShelf,
   entryBytes,
-  keepRefusal,
+  keepResult,
   oldestRemovable,
   readShelf,
   shelfBytes,
@@ -184,16 +184,21 @@ describe("a replay kept by hand under the clean-up", () => {
   const rules = { maxAgeDays: 7, maxBytes: null };
 
   it("is not refused when the clean-up leaves it", () => {
-    expect(keepRefusal(shelf, jump("fresh", 12, 2), rules, now)).toBeNull();
-    expect(keepRefusal(shelf, jump("old", 2, 3), { maxAgeDays: null, maxBytes: null }, now)).toBeNull();
+    expect(keepResult(shelf, jump("fresh", 12, 2), rules, now)).toEqual({ refused: null, removed: 0 });
+    expect(keepResult(shelf, jump("old", 2, 3), { maxAgeDays: null, maxBytes: null }, now).refused).toBeNull();
   });
 
   it("is refused when the clean-up would remove it at once", () => {
-    expect(keepRefusal(shelf, jump("old", 2, 3), rules, now)).toBe("cleanedAway");
+    expect(keepResult(shelf, jump("old", 2, 3), rules, now).refused).toBe("cleanedAway");
   });
 
   it("is refused for the reasons of the shelf first", () => {
-    expect(keepRefusal(shelf, jump("same", 2, 1), rules, now)).toBe("alreadyKept");
+    expect(keepResult(shelf, jump("same", 2, 1), rules, now).refused).toBe("alreadyKept");
+  });
+
+  it("tells how many older replays the size rule removes for it, records left out", () => {
+    const sized = { maxAgeDays: null, maxBytes: shelfBytes(shelf) + 10 };
+    expect(keepResult(shelf, jump("fresh", 12, 2), sized, now)).toEqual({ refused: null, removed: 1 });
   });
 });
 

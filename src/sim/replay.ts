@@ -17,10 +17,8 @@ export interface ReplayRecord {
   versionTag: string;
   wind: WindState;
   hillIndex: number;
-  hillRecordValue: number;
   distanceText: string;
   randomSeed: number;
-  flag449: number;
   startFrame: number;
   buttonWindowStart: number;
   motionStart: number;
@@ -31,7 +29,6 @@ export interface ReplayRecord {
   bytes: Uint8Array;
   jumperName: string;
   date: string;
-  licensee: string;
 }
 
 function random31(rng: BorlandRandom): number {
@@ -91,10 +88,8 @@ export function parseReplayRecord(header: Uint8Array, record: Uint8Array): Repla
       indicatorMaxTurnRateRad: f(0x1c),
     },
     hillIndex: record[0x20] ?? 0,
-    hillRecordValue: f(0x21),
     distanceText: pascalString(record, 0x25),
     randomSeed: v.getUint32(0x2c, true),
-    flag449: record[0x449] ?? 0,
     startFrame: i32(0x44a),
     buttonWindowStart: i32(0x44e),
     motionStart: i32(0x452),
@@ -104,7 +99,6 @@ export function parseReplayRecord(header: Uint8Array, record: Uint8Array): Repla
     bytes: record,
     jumperName: pascalString(record, 0x476),
     date: pascalString(record, 0x490),
-    licensee: pascalString(record, 0x49b),
   };
 }
 

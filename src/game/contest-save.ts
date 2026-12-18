@@ -18,8 +18,9 @@ import { RIVAL_LANDINGS } from "./rival-landing";
 
 /**
  * A competition kept between visits: everything needed to go on where the player was between two jumps. A jump in
- * progress is not kept: it is jumped again. The same data goes into the game's save and into a competition file,
- * and both are read back through `parseSavedContest` alone, as neither can be trusted.
+ * progress is not kept: a player jumps again, and a watched computer jumper makes the same jump from its seed. The
+ * same data goes into the game's save and into a competition file, and both are read back through
+ * `parseSavedContest` alone, as neither can be trusted.
  */
 
 /** Where the player was: the board of the current competition, the cup standings, or the end of the cup. */
@@ -32,6 +33,8 @@ export interface SavedContest {
   /** The cup, with the hill id of every competition in order (`schedule`) and the current competition in it. */
   cup: CupState;
   roundStarted: boolean;
+  /** The seed of the watched computer jump the player left during; null for none. */
+  rivalSeed: number | null;
   place: ContestPlace;
 }
 
@@ -52,6 +55,7 @@ const CONTEST_LIMITS = {
   CENTIMETRE_TOLERANCE: 0.01,
   MAX_ABS_POINTS: 1000,
   ROUND_COUNT: 2,
+  MAX_SEED: 0xffffffff,
 } as const;
 const L = CONTEST_LIMITS;
 
@@ -230,6 +234,10 @@ export function parseSavedContest(v: unknown): SavedContest | null {
     const cup = cupOf(field(v, "cup"), settings);
     const roundStarted = field(v, "roundStarted");
     const place = CONTEST_PLACES.find((p) => p === field(v, "place"));
+    const rawRivalSeed = field(v, "rivalSeed");
+    // Competitions kept before 0.32.6 have none: the watched jump is drawn when it is shown.
+    const rivalSeed = rawRivalSeed === undefined ? null : rawRivalSeed;
+    if (rivalSeed !== null && !isWhole(rivalSeed, 0, L.MAX_SEED)) return null;
     if (cup === null || typeof roundStarted !== "boolean" || place === undefined) return null;
     const state = cup.competition;
     // Between rounds: the second round is due and nobody has jumped in it.
@@ -237,7 +245,7 @@ export function parseSavedContest(v: unknown): SavedContest | null {
     const phase = cupPhase(cup);
     if (place === "standings" && phase !== "standings") return null;
     if (place === "end" && (phase !== "over" || cup.schedule.length < 2)) return null;
-    return { settings, cup, roundStarted, place };
+    return { settings, cup, roundStarted, rivalSeed, place };
   } catch {
     return null;
   }
@@ -248,6 +256,7 @@ export const keptOf = (run: CompetitionRun, place: ContestPlace): SavedContest =
   settings: run.settings,
   cup: run.cup,
   roundStarted: run.roundStarted,
+  rivalSeed: run.rivalSeed,
   place,
 });
 
@@ -264,5 +273,6 @@ export function runOfKept(contest: SavedContest, hills: readonly HillChoice[]): 
     cup: contest.cup,
     log: [],
     roundStarted: contest.roundStarted,
+    rivalSeed: contest.rivalSeed,
   };
 }

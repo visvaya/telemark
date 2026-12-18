@@ -8,6 +8,7 @@ import {
   startRun,
   withNextCompetition,
   withNextRound,
+  withRivalSeed,
   withScore,
   withUnwatchedJumps,
   withoutLog,
@@ -75,6 +76,18 @@ describe.runIf(hill && other)("a competition run", () => {
     const run = started([hill], watched, 1);
     expect(run.log).toEqual([]);
     expect(cpuNext(run)).toBe(true);
+  });
+
+  it("draws a watched computer jump once, however often it is shown, and the next one anew", () => {
+    const run = started([hill], { ...cpusOnly, watchCpu: true }, 1);
+    const shown = withRivalSeed(run, () => 7);
+    expect(shown.rivalSeed).toBe(7);
+    expect(withRivalSeed(shown, () => 8)).toBe(shown);
+    const after = withScore(shown, { distanceM: 90, points: 100, fell: false });
+    expect(withRivalSeed(after, () => 8).rivalSeed).toBe(8);
+    // A player's jump is not drawn.
+    const player = started([hill], settings, 42);
+    expect(withRivalSeed(player, () => 7)).toBe(player);
   });
 
   it("is the same competition from the same seeds", () => {

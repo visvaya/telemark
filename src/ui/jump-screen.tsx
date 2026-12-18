@@ -171,9 +171,8 @@ function useSkipKey(skip: (() => void) | null): void {
   }, [skip]);
 }
 
-/** What the player is told after asking to keep the last jump. */
-const KEEP_NOTE: Readonly<Record<KeepOutcome, string>> = {
-  kept: UI_TEXT.jumpScreen.replay.keptLast,
+/** Why the last jump was not kept, as the player is told. */
+const KEEP_REFUSED: Readonly<Record<NonNullable<KeepOutcome["refused"]>, string>> = {
   notReady: UI_TEXT.replays.notReady,
   alreadyKept: UI_TEXT.jumpScreen.replay.alreadyKept,
   // Shared with the framed notes of the replays screen, so they carry the marks of those notes.
@@ -182,6 +181,13 @@ const KEEP_NOTE: Readonly<Record<KeepOutcome, string>> = {
   budgetFull: typeset(UI_TEXT.replays.budgetFull),
   cleanedAway: typeset(UI_TEXT.replays.cleanedAway),
 };
+
+/** What the player is told after asking to keep the last jump. */
+function keepNoteOf(outcome: KeepOutcome): string {
+  if (outcome.refused !== null) return KEEP_REFUSED[outcome.refused];
+  const { keptLast } = UI_TEXT.jumpScreen.replay;
+  return outcome.removed === 0 ? keptLast : `${keptLast} ${typeset(UI_TEXT.replays.olderRemoved(outcome.removed))}`;
+}
 
 /**
  * The look of the hill, drawn once per visit (not per jump) from its own seed, and whether the player chose another
@@ -207,7 +213,7 @@ function useKeepLastJump(loop: JumpLoopControls, onKeepJump: Props["onKeepJump"]
   const { scene } = seen;
   const onKeepLast = () => {
     const jump = loop.lastJump();
-    if (jump) setKept({ text: KEEP_NOTE[onKeepJump(jump)], scene });
+    if (jump) setKept({ text: keepNoteOf(onKeepJump(jump)), scene });
   };
   return { keepNote: kept.scene === scene ? kept.text : "", onKeepLast };
 }

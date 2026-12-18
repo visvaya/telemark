@@ -496,6 +496,27 @@ for (const { moment, jump } of [
   });
 }
 
+test("a watched computer jump left halfway is the same jump when the player comes back", async ({ page, traits }) => {
+  const rivalSeed = async () => /"rivalSeed":(\d+)/.exec(JSON.stringify(await storedSave(page)))?.[1] ?? "none";
+  await openMenu(page);
+  await startWatchedCompetition(page, traits);
+  await press(button(page, /^Dalej: skacze Aatu Lehtovaara/), traits);
+  await expect(jumpCanvas(page)).toBeVisible();
+  await expect.poll(rivalSeed).not.toBe("none");
+  const drawn = await rivalSeed();
+  await press(button(page, TEXT.pause), traits);
+  await press(button(page, TEXT.toMainMenu), traits);
+  await press(button(page, LEAVE_KEPT), traits);
+  await page.reload();
+  await press(button(page, RESUME), traits);
+  await press(button(page, /^Dalej: skacze Aatu Lehtovaara/), traits);
+  // The jump is on its way again, from the seed it had, which is gone once the jump is scored.
+  await expect(page.locator("p[aria-live]")).not.toHaveText("", { timeout: 10_000 });
+  expect(await rivalSeed()).toBe(drawn);
+  await skipWatchedJump(page, traits, 1, false);
+  await expect.poll(rivalSeed).toBe("none");
+});
+
 test("the answer to the question about replacing a kept competition starts the setup as it is then", async ({
   page,
   traits,
