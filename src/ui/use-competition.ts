@@ -44,6 +44,10 @@ function cpuSource(outcome: CpuJumpOutcome, hudName: string): ReplaySource {
   };
 }
 
+/** The run after a jump: the jumper's score is in, and the computer jumpers who follow have jumped unwatched. */
+const afterScore = (current: CompetitionRun, score: JumpScore): CompetitionRun =>
+  withUnwatchedJumps(withScore(current, score), newSeed);
+
 /** The jump being shown: its key for the screen, and what the jump screen needs of it. */
 interface ShownJump {
   key: string;
@@ -58,8 +62,9 @@ interface ShownJump {
 export function useCompetition(show: Show, ownOutfit: Outfit, keep: (contest: SavedContest | null) => void) {
   const [run, setRun] = useState<CompetitionRun | null>(null);
   const [jump, setJump] = useState<ShownJump | null>(null);
-  /** The result of the player's jump on the screen, once it is over. */
-  const playerScore = useRef<JumpScore | null>(null);
+  /** The run before the jump on the screen, and the run after it once the player's jump is over. */
+  const playing = useRef<CompetitionRun | null>(null);
+  const playerNext = useRef<CompetitionRun | null>(null);
 
   const board = (next: CompetitionRun) => {
     setRun(next);
@@ -92,10 +97,12 @@ export function useCompetition(show: Show, ownOutfit: Outfit, keep: (contest: Sa
       competitor.kind === "cpu"
         ? cpuCompetitionJump(current.hill, competitor.record, newSeed(), current.settings.rivalLanding)
         : null;
-    playerScore.current = null;
-    const afterJump = (score: JumpScore | null): boolean => {
-      if (score === null) return false;
-      board(withUnwatchedJumps(withScore(current, score), newSeed));
+    playing.current = current;
+    playerNext.current = null;
+    const afterJump = (): boolean => {
+      const next = outcome ? afterScore(current, outcome.score) : playerNext.current;
+      if (next === null) return false;
+      board(next);
       return true;
     };
     setRun(current);
@@ -109,7 +116,7 @@ export function useCompetition(show: Show, ownOutfit: Outfit, keep: (contest: Sa
         outfit: competitorOutfit(competitor, ownOutfit),
         leader: cupLeaders(current.cup).includes(index),
         cpu: outcome ? cpuSource(outcome, hudName) : null,
-        onNext: () => afterJump(outcome ? outcome.score : playerScore.current),
+        onNext: afterJump,
         onLeave: leave,
         onEnd: finish,
         hud: contestJumpHud(state, index, current.hill.kPointM),
@@ -171,8 +178,11 @@ export function useCompetition(show: Show, ownOutfit: Outfit, keep: (contest: Sa
       }
       jumpOf(withoutLog(run));
     },
+    /** The player's jump is over: its run is kept at once, so leaving before going on loses nothing. */
     onPlayerResult: (result: JumpScore) => {
-      playerScore.current = result;
+      if (playing.current === null) return;
+      playerNext.current = afterScore(playing.current, result);
+      keep(keptOf(playerNext.current, "board"));
     },
     leave,
     finish,
