@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import {
   button,
   closeJumpControls,
@@ -272,6 +272,15 @@ test("the own sounds have a volume of their own, heard with its test button and 
   await expect.poll(() => storedSave(page)).toMatchObject({ settings: { ownVolume: 0, originalVolume: 100 } });
 });
 
+/** A hover sound is shorter than the pause between two looks of a slow machine, so the mouse comes over again. */
+async function expectHoverSound(page: Page, item: Locator, above: number): Promise<void> {
+  await expect(async () => {
+    await page.mouse.move(0, 0);
+    await item.hover();
+    await expect.poll(level(page), { intervals: [20], timeout: 500 }).toBeGreaterThan(above);
+  }).toPass({ timeout: 10_000 });
+}
+
 test("a menu item sounds under the mouse again once the sound is switched off and on in the settings", async ({
   page,
   traits,
@@ -287,11 +296,7 @@ test("a menu item sounds under the mouse again once the sound is switched off an
   // A hover makes no sound until the new context runs.
   await expect.poll(async () => (await audioState(page)).running).toBe(1);
   await expect.poll(level(page)).toBeLessThan(SILENT_LEVEL);
-  await expect(async () => {
-    await page.mouse.move(0, 0);
-    await button(page, TEXT.back).hover();
-    expect((await audioState(page)).level).toBeGreaterThan(AUDIBLE_LEVEL);
-  }).toPass();
+  await expectHoverSound(page, button(page, TEXT.back), AUDIBLE_LEVEL);
 });
 
 test("with the original's sounds chosen, the menu items sound when the mouse comes over them", async ({
@@ -308,8 +313,7 @@ test("with the original's sounds chosen, the menu items sound when the mouse com
   await list(page, SOUND_SET).selectOption({ label: "oryginalne" });
   await page.keyboard.press("Shift");
 
-  await button(page, TEXT.back).hover();
-  await expect.poll(level(page)).toBeGreaterThan(MENU_HOVER_LEVEL);
+  await expectHoverSound(page, button(page, TEXT.back), MENU_HOVER_LEVEL);
   expect((await audioState(page)).level).toBeLessThan(MENU_CLICK_LEVEL);
   await expect.poll(level(page)).toBeLessThan(SILENT_LEVEL);
 
@@ -318,8 +322,7 @@ test("with the original's sounds chosen, the menu items sound when the mouse com
   // oxlint-disable-next-line playwright/no-wait-for-timeout -- the point is that no sound starts in this time
   await page.waitForTimeout(SETTLE_MS);
   expect((await audioState(page)).level).toBeLessThan(SILENT_LEVEL);
-  await button(page, "Ciszej").hover();
-  await expect.poll(level(page)).toBeGreaterThan(MENU_HOVER_LEVEL);
+  await expectHoverSound(page, button(page, "Ciszej"), MENU_HOVER_LEVEL);
 
   // A colour of the outfit is a field inside its label.
   await press(button(page, TEXT.back), traits);
