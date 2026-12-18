@@ -563,7 +563,8 @@ test("a cup goes on after the page is loaded again, and a new one asks first", a
   await expect(button(page, RESUME)).toHaveCount(0);
 });
 
-test("a cup saved to a file goes on from it on a page without it", async ({ page, traits }) => {
+/** A cup started and saved to a file; the page then has no competition kept, and the setup screen is open. */
+async function openSetupWithCupFile(page: Page, traits: DeviceTraits) {
   // The file comes as a download on every device, so the test can take it.
   await page.addInitScript(() => Object.defineProperty(navigator, "canShare", { value: undefined }));
   await openMenu(page);
@@ -580,12 +581,43 @@ test("a cup saved to a file goes on from it on a page without it", async ({ page
   await page.reload();
   await expect(button(page, RESUME)).toHaveCount(0);
   await openCompetitionSetup(page, traits);
-  const input = page.getByLabel("Wczytaj zawody z pliku");
+  const file = { name: download.suggestedFilename(), mimeType: "application/json", buffer: text };
+  return { board, file, input: page.getByLabel("Wczytaj zawody z pliku") };
+}
+
+test("a cup saved to a file goes on from it on a page without it", async ({ page, traits }) => {
+  const { board, file, input } = await openSetupWithCupFile(page, traits);
   await input.setInputFiles({ name: "broken.json", mimeType: "application/json", buffer: Buffer.from("{") });
   await expect(page.getByText("To nie jest plik zawodów Telemarku.")).toBeVisible();
-  await input.setInputFiles({ name: download.suggestedFilename(), mimeType: "application/json", buffer: text });
+  await input.setInputFiles(file);
   await expect(page.getByText("Konkurs 1 z 2")).toBeVisible();
   expect(await page.locator(".contest-table").innerText()).toBe(board);
+});
+
+test("a competition file that is slow to read does not start the competition once the setup is left", async ({
+  page,
+  traits,
+}) => {
+  const { file, input } = await openSetupWithCupFile(page, traits);
+  // The file arrives only when the test lets it, as one from a slow source does.
+  await page.evaluate(() => {
+    Blob.prototype.text = function slow(this: Blob) {
+      return new Promise<string>((resolve) => {
+        Reflect.set(window, "releaseFile", () => resolve(new Response(this).text()));
+      });
+    };
+  });
+  await input.setInputFiles(file);
+  await press(button(page, TEXT.back), traits);
+  await press(button(page, TEXT.training), traits);
+  await expect(page.getByRole("heading", { name: TEXT.hillListTitle })).toBeVisible();
+  await page.evaluate(() => {
+    const release: unknown = Reflect.get(window, "releaseFile");
+    if (typeof release === "function") Reflect.apply(release, undefined, []);
+  });
+  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+  await expect(page.getByRole("heading", { name: TEXT.hillListTitle })).toBeVisible();
+  await expect(page.getByText("Konkurs 1 z 2")).toHaveCount(0);
 });
 
 test("every name of a full field keeps one line, whole, at every width from 375 px", async ({ page, traits }) => {
