@@ -174,7 +174,7 @@ export function workerStates(page: Page): Promise<WorkerStates> {
  *
  * One check that ends without a worker proves nothing: it may have joined a check the browser started before the
  * test changed the server, and WebKit was seen to read the new script twice and announce nothing for a second. So
- * the browser is asked again until a worker shows up, as it is at each return of a player.
+ * the browser is asked again until a worker shows up.
  */
 export function checkForUpdate(page: Page): Promise<"installed" | "redundant" | "none"> {
   return page.evaluate(
