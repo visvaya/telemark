@@ -1,11 +1,20 @@
 import { flashTold } from "../game/start-light";
 import { PHASE } from "../sim/jump-logic";
 import { jumpRunning, type JumpSimState } from "../sim/jump-sim";
+import { roundHalfEven } from "../sim/pascal-numeric";
 
 /** The jump frame in which the gate cue sounds. */
 const GATE_CUE_FRAME = 25;
 /** The closing sound follows the last note, or the end of a jump scored before the takeoff edge, by this many frames. */
 const CLOSING_AFTER_END_FRAMES = 50;
+/** A landing prepared for longer than this is a telemark, whose second ski comes down later the longer it was. */
+const TELEMARK_PREP_S = 0.1;
+const TELEMARK_TOUCH_FRAMES_PER_S = 7;
+
+/** The frame of the second touch of a clean landing in frame `touchFrame`; null without a telemark. */
+export function secondTouchFrame(touchFrame: number, landingPrepS: number): number | null {
+  return landingPrepS > TELEMARK_PREP_S ? touchFrame + roundHalfEven(TELEMARK_TOUCH_FRAMES_PER_S * landingPrepS) : null;
+}
 
 /**
  * A moment of a jump that has a sound in one of the sound sets. Output only: nothing here feeds back into the jump.
@@ -30,6 +39,8 @@ export type JumpSoundEvent =
    * edge); `fell` when the fall is decided with it.
    */
   | { readonly kind: "touchdown"; readonly landingPrepS: number; readonly fell: boolean }
+  /** The second ski of a telemark comes down. */
+  | { readonly kind: "secondTouch" }
   | { readonly kind: "gateCue" }
   /** A ground contact in a fall that the original sounds, with the draw that sets its pitch (0..2999). */
   | { readonly kind: "crashContact"; readonly draw: number };
@@ -39,7 +50,7 @@ export function jumpSoundEvents(prev: JumpSimState, next: JumpSimState, frame: n
   return [
     ...startTimeEvents(prev, next, frame),
     ...scoreEvents(next, frame),
-    ...movementEvents(prev, next),
+    ...movementEvents(prev, next, frame),
     ...gateEvents(next, frame),
   ];
 }
@@ -86,7 +97,7 @@ function scoreEvents(next: JumpSimState, frame: number): JumpSoundEvent[] {
   return events;
 }
 
-function movementEvents(prev: JumpSimState, next: JumpSimState): JumpSoundEvent[] {
+function movementEvents(prev: JumpSimState, next: JumpSimState, frame: number): JumpSoundEvent[] {
   const before = prev.logic;
   const after = next.logic;
   const events: JumpSoundEvent[] = [];
@@ -96,6 +107,9 @@ function movementEvents(prev: JumpSimState, next: JumpSimState): JumpSoundEvent[
   if (!prev.jumper.airborne && next.jumper.airborne && before.phase !== PHASE.crash) events.push({ kind: "airborne" });
   if (before.phase < PHASE.outrun && after.phase >= PHASE.outrun && before.fallType === 0)
     events.push({ kind: "touchdown", landingPrepS: after.landingPrepS, fell: after.fallType !== 0 });
+  const standing = after.phase >= PHASE.outrun && after.fallType === 0;
+  if (standing && frame === secondTouchFrame(after.landedFrame, after.landingPrepS))
+    events.push({ kind: "secondTouch" });
   if (after.crashContacts !== before.crashContacts) events.push({ kind: "crashContact", draw: after.crashContactDraw });
   return events;
 }

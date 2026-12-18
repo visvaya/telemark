@@ -51,6 +51,12 @@ export interface Mix {
 export type SoundCue =
   | FeedbackEvent
   | "push"
+  | "gateCue"
+  | "secondTouch"
+  | "crashContact"
+  | "closing"
+  | "menuClick"
+  | "menuHover"
   | "greenFlash"
   | "greenFlashAgain"
   | "disqualified"
@@ -146,8 +152,8 @@ export function soundMix(i: MixInput): Mix {
   };
 }
 
-/** The sound this set plays for a moment of the jump; null where it has none. */
-function ownSoundCue(event: JumpSoundEvent): SoundCue | null {
+/** The sound this set plays for a moment of the jump. */
+function ownSoundCue(event: JumpSoundEvent): SoundCue {
   switch (event.kind) {
     case "start":
       return "start";
@@ -163,18 +169,34 @@ function ownSoundCue(event: JumpSoundEvent): SoundCue | null {
       return "disqualified";
     case "note":
       return event.counted ? "noteCounted" : "noteDropped";
-    case "closing":
     case "gateCue":
+    case "secondTouch":
     case "crashContact":
+    case "closing":
       break;
   }
-  return null;
+  return event.kind;
 }
 
-/** What the own set plays for the moments of a jump, in order, and the buzz that goes with a sound the phone feels. */
-export function ownCues(events: readonly JumpSoundEvent[]): { cue: SoundCue; buzz: FeedbackEvent | null }[] {
-  return events.flatMap((event) => {
+/** The highest draw of a contact in a fall, and how far its sound lies from the written pitch: lowest, and the range. */
+const CONTACT_DRAW_MAX = 2999;
+const CONTACT_PITCH_MIN = 0.85;
+const CONTACT_PITCH_RANGE = 0.4;
+
+interface OwnCue {
+  readonly cue: SoundCue;
+  /** Multiplies the frequencies of the sound. */
+  readonly pitch: number;
+  /** The buzz that goes with a sound the phone feels. */
+  readonly buzz: FeedbackEvent | null;
+}
+
+/** What the own set plays for the moments of a jump, in order. */
+export function ownCues(events: readonly JumpSoundEvent[]): OwnCue[] {
+  return events.map((event) => {
     const cue = ownSoundCue(event);
-    return cue === null ? [] : [{ cue, buzz: isFeedbackEvent(cue) ? cue : null }];
+    const pitch =
+      event.kind === "crashContact" ? CONTACT_PITCH_MIN + (CONTACT_PITCH_RANGE * event.draw) / CONTACT_DRAW_MAX : 1;
+    return { cue, pitch, buzz: isFeedbackEvent(cue) ? cue : null };
   });
 }

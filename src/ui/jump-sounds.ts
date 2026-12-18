@@ -203,7 +203,7 @@ export function createJumpSounds(
         return;
       }
       const out = engine();
-      for (const { cue } of ownCues(frames.flatMap((f) => f.events))) out?.play(cue);
+      for (const { cue, pitch } of ownCues(frames.flatMap((f) => f.events))) out?.play(cue, pitch);
     },
     play(state, newRecord, pause) {
       const out = engine();

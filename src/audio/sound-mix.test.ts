@@ -66,18 +66,27 @@ describe("sound mix", () => {
     expect(cueOf({ kind: "disqualified" })).toBe("disqualified");
     expect(cueOf({ kind: "note", counted: true })).toBe("noteCounted");
     expect(cueOf({ kind: "note", counted: false })).toBe("noteDropped");
-    expect(cueOf({ kind: "closing" })).toBeNull();
-    expect(cueOf({ kind: "gateCue" })).toBeNull();
+    expect(cueOf({ kind: "closing" })).toBe("closing");
+    expect(cueOf({ kind: "gateCue" })).toBe("gateCue");
+    expect(cueOf({ kind: "secondTouch" })).toBe("secondTouch");
   });
 
   it("buzzes only for the sounds the phone feels, and keeps the order of the moments", () => {
     expect(
       ownCues([{ kind: "start" }, { kind: "takeoffPress" }, { kind: "closing" }, { kind: "note", counted: true }]),
     ).toEqual([
-      { cue: "start", buzz: "start" },
-      { cue: "push", buzz: null },
-      { cue: "noteCounted", buzz: null },
+      { cue: "start", pitch: 1, buzz: "start" },
+      { cue: "push", pitch: 1, buzz: null },
+      { cue: "closing", pitch: 1, buzz: null },
+      { cue: "noteCounted", pitch: 1, buzz: null },
     ]);
+  });
+
+  it("sounds each contact of a fall at the height its draw gives", () => {
+    const pitches = ownCues([0, 1500, 2999].map((draw) => ({ kind: "crashContact", draw }))).map((c) => c.pitch);
+    expect(pitches[0]).toBe(0.85);
+    expect(pitches[1]).toBeCloseTo(1.05, 3);
+    expect(pitches[2]).toBe(1.25);
   });
 
   it("tells a flash of the green light, and its second telling apart", () => {

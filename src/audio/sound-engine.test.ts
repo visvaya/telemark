@@ -337,6 +337,12 @@ describe("sound engine", () => {
     const cues = [
       "start",
       "push",
+      "gateCue",
+      "secondTouch",
+      "crashContact",
+      "closing",
+      "menuClick",
+      "menuHover",
       "takeoff",
       "landing",
       "crash",

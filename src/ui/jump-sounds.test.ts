@@ -374,7 +374,7 @@ describe("the sounds of a jump with the original's samples", () => {
     );
     const jump = botJump();
     while (presentationFrame(jump.now()) < 80) sounds.step(jump.step().frames);
-    expect(fake.cues).toEqual(["start"]);
+    expect(fake.cues).toEqual(["gateCue", "start"]);
     expect(fake.starts).toEqual([]);
   });
 });

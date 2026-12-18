@@ -71,7 +71,7 @@ As of 2026-12-15. These are plans, not promises, and their order can change.
 - **Training tools:** setting the wind's direction and strength, another attempt in the same conditions, distances
   to two decimal places.
 - **Hills inspired by real ones**, held to the same rules as the generated hills.
-- **Sound:** refined synthesised sounds, also in the menus.
+- **Sound:** refined synthesised sounds.
 - **Online multiplayer across devices:** players on phones, tablets and computers, in any supported browser,
   compete on the same hills. The jump physics gives the same result on every device, so a server can set the hill,
   the seed and the wind and recompute each jump from the player's input instead of trusting a reported result.

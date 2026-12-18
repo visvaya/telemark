@@ -17,6 +17,10 @@ const at = (logic: Partial<JumpLogicState> = {}, jumper: Partial<JumperState> = 
   jumper: { ...GATE.jumper, ...jumper },
 });
 
+/** The outrun after a touchdown in frame 600. */
+const stood = (landingPrepS: number, fallType = 0) =>
+  at({ phase: PHASE.outrun, landedFrame: 600, landingPrepS, fallType });
+
 /** A scored jump whose judges show their notes in the given frames; the first three count. */
 const scored = (showFrames: readonly number[], endFrame: number, logic: Partial<JumpLogicState> = {}) =>
   at({
@@ -99,6 +103,16 @@ describe("jump sound events", () => {
     const before = at({ phase: PHASE.landing, startCountdown: 16 });
     const after = at({ phase: PHASE.outrun, startCountdown: -1, finished: true, endFrame: 400, fallType: 2 });
     expect(kinds(jumpSoundEvents(before, after, 430))).toEqual(["touchdown"]);
+  });
+
+  it("tells the second touch of a telemark, later the longer it was prepared, and none without one or in a fall", () => {
+    const told = (state: JumpSimState) =>
+      Array.from({ length: 10 }, (_, i) => 600 + i).filter((f) => kinds(jumpSoundEvents(state, state, f)).length > 0);
+    expect(told(stood(0.3))).toEqual([602]);
+    expect(told(stood(0.5))).toEqual([604]);
+    expect(kinds(jumpSoundEvents(stood(0.3), stood(0.3), 602))).toEqual(["secondTouch"]);
+    expect(told(stood(0.05))).toEqual([]);
+    expect(told(stood(0.3, 2))).toEqual([]);
   });
 
   it("tells each judge's note in the frame it appears, counted or dropped", () => {

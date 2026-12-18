@@ -1,6 +1,6 @@
 import { PHASE } from "../sim/jump-logic";
 import { roundHalfEven } from "../sim/pascal-numeric";
-import type { JumpSoundEvent, JumpSoundFrame } from "./jump-sound-events";
+import { secondTouchFrame, type JumpSoundEvent, type JumpSoundFrame } from "./jump-sound-events";
 import {
   BASE_RATE_HZ,
   busyTicks,
@@ -44,8 +44,6 @@ const LOOP_AFTER_FRAMES = { start: 20, takeoff: 15, note: 5, closing: 15, touchd
 /** A crash contact plays at this rate plus its draw (0baf:bf73). */
 const CRASH_CONTACT_BASE_RATE_HZ = 10_000;
 /** A landing preparation above this is a telemark, with a second touch after round(7 p) frames. */
-const TELEMARK_PREP_S = 0.1;
-const TELEMARK_TOUCH_FRAMES_PER_S = 7;
 /** The inrun loop restarts at this period; the others at their sample's length at the previous rate. */
 const INRUN_LOOP_PERIOD_FRAMES = 20;
 /** Sample lengths in bytes times 70 ticks per second: divided by a rate they give a period in frames. */
@@ -174,8 +172,10 @@ function eventSound(state: DirectorState, input: DirectorFrame, event: JumpSound
         input,
         ID.crashContact,
       );
-    // Played before the loop (disqualified), or without a sound in the original.
+    // Played before the loop (disqualified), at the frame kept since the touchdown, so a seek between the two touches
+    // keeps it too (secondTouch), or without a sound in the original.
     case "disqualified":
+    case "secondTouch":
     case "airborne":
       break;
   }
@@ -184,8 +184,8 @@ function eventSound(state: DirectorState, input: DirectorFrame, event: JumpSound
 
 /** What a clean landing sets: the loop start, after the second touch if it is a telemark. */
 function landed(state: DirectorState, frame: number, landingPrepS: number): DirectorState {
-  if (landingPrepS <= TELEMARK_PREP_S) return { ...state, loopStartFrame: LOOP_AFTER_FRAMES.touchdown };
-  const telemarkFrame = frame + roundHalfEven(TELEMARK_TOUCH_FRAMES_PER_S * landingPrepS);
+  const telemarkFrame = secondTouchFrame(frame, landingPrepS);
+  if (telemarkFrame === null) return { ...state, loopStartFrame: LOOP_AFTER_FRAMES.touchdown };
   return { ...state, telemarkFrame, loopStartFrame: telemarkFrame + LOOP_AFTER_FRAMES.touchdown };
 }
 

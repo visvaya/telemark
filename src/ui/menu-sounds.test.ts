@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { ORIGINAL_SOUND_ID, type OriginalSamples } from "../audio/original-sound";
 import type { OriginalSoundChoice } from "../audio/original-sound-player";
 import { byteOf, fakeOutput } from "../audio/test-support/fake-output";
+import type { SoundEngine } from "../audio/sound-engine";
 import { createMenuSounds } from "./menu-sounds";
 
 const { menuSelect, menuHover, gateCue } = ORIGINAL_SOUND_ID;
@@ -12,14 +13,25 @@ const SAMPLES: OriginalSamples = new Map(
 
 function setup(choice: OriginalSoundChoice | null = { samples: SAMPLES, volume: 40, improved: true }) {
   const { output, clock, starts } = fakeOutput();
+  const cues: string[] = [];
+  const engine: SoundEngine = {
+    prepare: () => undefined,
+    unlock: () => undefined,
+    setEnabled: () => undefined,
+    setHidden: () => undefined,
+    update: () => undefined,
+    play: (cue) => void cues.push(cue),
+    dispose: () => undefined,
+    output: () => output,
+  };
   const sounds = createMenuSounds(
-    () => output,
+    () => engine,
     () => choice,
   );
-  return { sounds, clock, starts, ids: () => starts.map((s) => s.id) };
+  return { sounds, clock, starts, cues, ids: () => starts.map((s) => s.id) };
 }
 
-describe("the original's menu sounds", () => {
+describe("the menu sounds", () => {
   it("plays the hover sound when the pointer comes to another item, and again after it left all of them", () => {
     const { sounds, ids } = setup();
     const [first, second] = [{}, {}];
@@ -66,11 +78,17 @@ describe("the original's menu sounds", () => {
     expect(ids()).toEqual([menuSelect]);
   });
 
-  it("is silent with the game's own sounds", () => {
-    const { sounds, starts } = setup(null);
+  it("come from the own set without the original's, with no hover sound during a click and no volume test", () => {
+    const { sounds, clock, starts, cues } = setup(null);
     sounds.hover({});
     sounds.click();
+    expect(cues).toEqual(["menuHover", "menuClick"]);
+    sounds.hover({});
     sounds.test();
+    expect(cues).toHaveLength(2);
+    clock.nowS = 0.2;
+    sounds.hover({});
+    expect(cues).toEqual(["menuHover", "menuClick", "menuHover"]);
     expect(starts).toEqual([]);
   });
 });
