@@ -4,6 +4,7 @@ import { decodeInputs, encodeInputs } from "./input-codec";
 import {
   ENGINE_REVISION,
   REPLAY_LIMITS,
+  addedAfterCleanup,
   cleanedShelf,
   entryBytes,
   oldestRemovable,
@@ -11,6 +12,7 @@ import {
   shelfBytes,
   shelfRecord,
   withKept,
+  withKeptThroughCleanup,
   withLoaded,
   withRecent,
   withRecord,
@@ -145,6 +147,56 @@ describe("the clean-up the player asks for", () => {
     expect(cleaned.map((e) => e.id)).toEqual(["record", "recent", "new"]);
     expect(shelfBytes(cleaned)).toBeLessThanOrEqual(size - one);
     expect(cleanedShelf(shelf, { maxAgeDays: null, maxBytes: 1 }, now).map((e) => e.id)).toEqual(["record"]);
+  });
+});
+
+describe("what the clean-up leaves of a change", () => {
+  const shelf = [dated("record", 1, "record"), dated("a", 10), dated("b", 13)];
+  const now = new Date("2026-10-14T12:00:00.000Z");
+  const off = { maxAgeDays: null, maxBytes: null };
+
+  it("counts every replay the change brought while no rule is on", () => {
+    expect(addedAfterCleanup(shelf, [...shelf, dated("x", 2), dated("y", 3)], off, now)).toBe(2);
+    expect(addedAfterCleanup(shelf, shelf, off, now)).toBe(0);
+  });
+
+  it("does not count a replay older than the age, but does count a hill record, which stays", () => {
+    const rules = { maxAgeDays: 7, maxBytes: null };
+    expect(addedAfterCleanup(shelf, [...shelf, dated("old", 2), dated("fresh", 12)], rules, now)).toBe(1);
+    expect(addedAfterCleanup(shelf, [...shelf, dated("old-record", 2, "record")], rules, now)).toBe(1);
+  });
+
+  it("does not count a replay the size rule takes first, as the oldest", () => {
+    const rules = { maxAgeDays: null, maxBytes: shelfBytes(shelf) + 10 };
+    expect(addedAfterCleanup(shelf, [...shelf, dated("oldest", 2)], rules, now)).toBe(0);
+    expect(addedAfterCleanup(shelf, [...shelf, dated("newest", 14)], rules, now)).toBe(1);
+  });
+});
+
+describe("a replay kept by hand under the clean-up", () => {
+  /** A kept replay of its own jump (the seed), so that two of them are not the same replay. */
+  const jump = (id: string, day: number, seed: number): ShelfEntry => ({
+    ...dated(id, day),
+    replay: { kind: "own", seed, inputs: "" },
+  });
+  const shelf = [dated("record", 1, "record"), jump("a", 10, 1)];
+  const now = new Date("2026-10-14T12:00:00.000Z");
+  const rules = { maxAgeDays: 7, maxBytes: null };
+
+  it("is kept as without a clean-up when the clean-up leaves it", () => {
+    const outcome = withKeptThroughCleanup(shelf, jump("fresh", 12, 2), rules, now);
+    expect(outcome.refused).toBeNull();
+    expect(outcome.shelf.map((e) => e.id)).toEqual(["record", "a", "fresh"]);
+    const off = { maxAgeDays: null, maxBytes: null };
+    expect(withKeptThroughCleanup(shelf, jump("old", 2, 3), off, now).refused).toBeNull();
+  });
+
+  it("is refused, and the shelf stays, when the clean-up would remove it at once", () => {
+    expect(withKeptThroughCleanup(shelf, jump("old", 2, 3), rules, now)).toEqual({ shelf, refused: "cleanedAway" });
+  });
+
+  it("is refused for the reasons of the shelf first", () => {
+    expect(withKeptThroughCleanup(shelf, jump("same", 2, 1), rules, now).refused).toBe("alreadyKept");
   });
 });
 

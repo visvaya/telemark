@@ -180,6 +180,7 @@ const KEEP_NOTE: Readonly<Record<KeepOutcome, string>> = {
   keptFull: typeset(UI_TEXT.replays.keptFull),
   loadedFull: typeset(UI_TEXT.replays.loadedFull),
   budgetFull: typeset(UI_TEXT.replays.budgetFull),
+  cleanedAway: typeset(UI_TEXT.replays.cleanedAway),
 };
 
 /**

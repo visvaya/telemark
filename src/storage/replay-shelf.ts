@@ -274,3 +274,26 @@ export function cleanedShelf(shelf: Shelf, rules: ShelfCleanup, now: Date): Shel
   }
   return withoutEntries(fresh, dropped);
 }
+
+/** Why a replay could not be kept by hand: the shelf has no room for it, or the clean-up would remove it at once. */
+export type KeepRefusal = ShelfRefusal | "cleanedAway";
+
+/** A replay kept by hand, as `withKept`; refused as well when the clean-up the player asked for would remove it. */
+export function withKeptThroughCleanup(
+  shelf: Shelf,
+  entry: ShelfEntry,
+  rules: ShelfCleanup,
+  now: Date,
+): { shelf: Shelf; refused: KeepRefusal | null } {
+  const outcome = withKept(shelf, entry);
+  if (outcome.refused === null && addedAfterCleanup(shelf, outcome.shelf, rules, now) === 0) {
+    return { shelf, refused: "cleanedAway" };
+  }
+  return outcome;
+}
+
+/** How many replays that `changed` holds and `before` does not are still on the shelf after the clean-up. */
+export function addedAfterCleanup(before: Shelf, changed: Shelf, rules: ShelfCleanup, now: Date): number {
+  const had = new Set(before.map((e) => e.id));
+  return cleanedShelf(changed, rules, now).filter((e) => !had.has(e.id)).length;
+}

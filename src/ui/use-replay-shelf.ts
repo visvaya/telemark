@@ -3,11 +3,12 @@ import type { HillChoice } from "../game/hill-choice";
 import {
   cleanedShelf,
   withKept,
+  withKeptThroughCleanup,
   withRecent,
   withRecord,
   type Shelf,
   type ShelfCleanup,
-  type ShelfRefusal,
+  type KeepRefusal,
 } from "../storage/replay-shelf";
 import { detectReplayStore, type ReplayStore } from "../storage/replay-store";
 import { mergedShelf } from "../storage/shelf-merge";
@@ -20,7 +21,7 @@ import { shelfSync } from "./shelf-sync";
 const BYTES_PER_KB = 1000;
 
 /** The clean-up the settings ask for, in the units of the shelf. */
-function cleanupOf(settings: Pick<ReplaySettings, "maxAgeDays" | "maxSizeKb">): ShelfCleanup {
+export function cleanupOf(settings: Pick<ReplaySettings, "maxAgeDays" | "maxSizeKb">): ShelfCleanup {
   return {
     maxAgeDays: settings.maxAgeDays,
     maxBytes: settings.maxSizeKb === null ? null : settings.maxSizeKb * BYTES_PER_KB,
@@ -119,12 +120,12 @@ export function useReplayShelf(settings: ReplaySettings) {
     }, 0);
   };
 
-  /** Keeps a jump by hand; says whether it was kept, was kept before, or found no room. */
+  /** Keeps a jump by hand; says whether it was kept, was kept before, found no room, or would be cleaned away. */
   const keepJump = (hill: HillChoice, jump: FinishedJump): KeepOutcome => {
     // Until the stored replays are in, what is already kept and what room is left are not known.
     if (!loaded) return "notReady";
     const entry = ownEntry("kept", hill, { ...jump, recording: slimRecording(hill, jump.recording) }, new Date());
-    const outcome = withKept(shelf, entry);
+    const outcome = withKeptThroughCleanup(shelf, entry, cleanup.current, new Date());
     if (outcome.refused !== null) return outcome.refused;
     change((current) => withKept(current, entry).shelf);
     return "kept";
@@ -145,7 +146,7 @@ export function useReplayShelf(settings: ReplaySettings) {
 }
 
 /** What became of a jump the player asked to keep. */
-export type KeepOutcome = "kept" | "notReady" | ShelfRefusal;
+export type KeepOutcome = "kept" | "notReady" | KeepRefusal;
 
 /**
  * The replay of a hill's record, to run beside the training jumps as a ghost; null when the hill has none, it no

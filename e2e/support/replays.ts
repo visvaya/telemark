@@ -3,10 +3,10 @@ import { expect } from "./fixtures";
 
 /**
  * Moves the date of every replay in the browser's store that is not a hill record back by `days`, then loads the
- * game again, so a clean-up by age has something to delete.
+ * game again, so a clean-up by age has something to delete. With `records`, the hill records are moved as well.
  */
-export async function ageStoredReplays(page: Page, days: number): Promise<void> {
-  const aged = (back: number) =>
+export async function ageStoredReplays(page: Page, days: number, { records = false } = {}): Promise<void> {
+  const aged = ({ back, withRecords }: { back: number; withRecords: boolean }) =>
     new Promise<number>((resolve, reject) => {
       // The game creates the database with its first write; opening it earlier would leave it without its store.
       void indexedDB.databases().then((known) => {
@@ -25,7 +25,8 @@ export async function ageStoredReplays(page: Page, days: number): Promise<void> 
             const date = new Date(Date.now() - back * 86_400_000).toISOString();
             let changed = 0;
             const moved = entries.map((entry) => {
-              if (typeof entry !== "object" || entry === null || Reflect.get(entry, "kind") === "record") return entry;
+              if (typeof entry !== "object" || entry === null) return entry;
+              if (!withRecords && Reflect.get(entry, "kind") === "record") return entry;
               changed += 1;
               return { ...entry, dateIso: date };
             });
@@ -39,6 +40,6 @@ export async function ageStoredReplays(page: Page, days: number): Promise<void> 
       });
     });
   // The jump is stored a moment after it ends.
-  await expect.poll(() => page.evaluate(aged, days)).toBeGreaterThan(0);
+  await expect.poll(() => page.evaluate(aged, { back: days, withRecords: records })).toBeGreaterThan(0);
   await page.reload();
 }
