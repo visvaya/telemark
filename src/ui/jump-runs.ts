@@ -260,6 +260,7 @@ function createTrainingRun(
       const clock = presentationFrame(jump);
       if (leftDown && !leftWasDown && nextJumpAllowed(jump.state.logic, clock)) {
         settleLanded();
+        // Once the jumper has stopped, this press has just captured the mouse for the next jump.
         if (!toldOver) releaseMouse();
         const contestNext = c().live.contestNext;
         if (contestNext) contestNext();

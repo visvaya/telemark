@@ -220,8 +220,14 @@ describe("a jump left after the landing, while the jumper still slides out", () 
     const heard = t.heard.length;
     expect(t.mouseReleased()).toBe(0);
     t.playOut();
+    t.runs.current().step(1);
+    t.runs.current().settle(false);
     expect(t.mouseReleased()).toBe(1);
     expect(t.heard.slice(heard)).toHaveLength(1);
+    // The next jump does the same.
+    t.runs.controls.restart();
+    t.playOut();
+    expect(t.mouseReleased()).toBe(2);
   });
 
   it("is the jump to keep at once", () => {
