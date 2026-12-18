@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, type RefObject } from "react";
 import type { OriginalSamples } from "../audio/original-sound";
 import type { OriginalSoundChoice } from "../audio/original-sound-player";
-import { createSoundEngine, type SoundEngine } from "../audio/sound-engine";
+import { createSoundEngine, pageHasBeenActive, type SoundEngine } from "../audio/sound-engine";
 import type { Settings } from "../storage/save-data";
 import { originalSoundChoice } from "./jump-sounds";
 import { createMenuSounds, type MenuSounds } from "./menu-sounds";
@@ -16,7 +16,8 @@ function followPageVisibility(engine: SoundEngine): () => void {
 
 /**
  * The page's one sound engine while something on the screen may sound (`wanted`); it only listens to the game. Its
- * context is made by the first gesture, or before one where the screen sounds by itself (`early`).
+ * context is made by the first gesture, at once on a page touched before (the sound switched on in the settings), or
+ * before a gesture where the screen sounds by itself (`early`).
  */
 function useSoundEngine(wanted: boolean, early: boolean, enabled: boolean): RefObject<SoundEngine | null> {
   const soundRef = useRef<SoundEngine | null>(null);
@@ -46,7 +47,7 @@ function useSoundEngine(wanted: boolean, early: boolean, enabled: boolean): RefO
   // In the layout phase, so before the effect of the jump screen starts the clock of its loop: creating the context
   // later, inside the first press, stalled the jump.
   useLayoutEffect(() => {
-    if (wanted && early) soundRef.current?.prepare();
+    if (wanted && (early || pageHasBeenActive())) soundRef.current?.prepare();
   }, [wanted, early]);
   return soundRef;
 }

@@ -93,6 +93,7 @@ describe("jump sound events", () => {
     expect(jumpSoundEvents(gate(10), gate(10), 428)).toEqual([]);
     expect(jumpSoundEvents(gate(3), gate(3), 918)).toEqual([{ kind: "greenFlash", again: true }]);
     expect(jumpSoundEvents(gate(15), gate(15), 70)).toEqual([]);
+    expect(jumpSoundEvents(gate(16), gate(15), 35)).toEqual([{ kind: "greenLight" }]);
     const timedOut = at({ startCountdown: -1, finished: true, endFrame: 1055 });
     expect(jumpSoundEvents(gate(1), timedOut, 1085)).toEqual([{ kind: "disqualified" }]);
     // The press of the left button in the frame of a flash starts the jump: no flash.

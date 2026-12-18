@@ -32,8 +32,8 @@ export function createMenuSounds(
 ): MenuSounds {
   const playerOn = createPlayerKeeper();
   let hovered: object | null = null;
-  /** Until when, on the context's clock, the latest sound keeps hover sounds from starting. */
-  let busyUntilS = 0;
+  /** Until when the latest sound keeps hover sounds from starting, on the clock of the context it plays on. */
+  let busy: { readonly context: object; readonly untilS: number } | null = null;
   const play = (id: OriginalSoundId): void => {
     const out = engine()?.output();
     const choice = original();
@@ -41,10 +41,10 @@ export function createMenuSounds(
     const now = out.context.currentTime;
     if (id === ORIGINAL_SOUND_ID.menuHover) {
       // A context that does not run yet would play it late, when the pointer is long elsewhere.
-      if (out.context.state !== "running" || now < busyUntilS) return;
+      if (out.context.state !== "running" || (busy?.context === out.context && now < busy.untilS)) return;
     } else {
       const soundsS = choice ? playedBytes(choice.samples.get(id)?.length ?? 0) / MENU_RATE_HZ : OWN_CLICK_S;
-      busyUntilS = now + CUE_AHEAD_S + soundsS;
+      busy = { context: out.context, untilS: now + CUE_AHEAD_S + soundsS };
     }
     if (choice) playerOn(out, choice).start(id, MENU_RATE_HZ, now + CUE_AHEAD_S);
     else engine()?.play(id === ORIGINAL_SOUND_ID.menuHover ? "menuHover" : "menuClick");

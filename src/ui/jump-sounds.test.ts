@@ -17,7 +17,9 @@ import { createJumpSounds, originalSoundChoice } from "./jump-sounds";
 const SAMPLES: OriginalSamples = new Map(
   Object.values(ORIGINAL_SOUND_ID).map((id) => [id, new Uint8Array(2000).fill(byteOf(id))] as const),
 );
-const ORIGINAL: OriginalSoundChoice = { samples: SAMPLES, volume: 40, improved: true };
+const ORIGINAL: OriginalSoundChoice = { samples: SAMPLES, volume: 40, improved: false };
+/** How the fake output reads the closing sound (411) at the lower volume the improved set plays it at. */
+const QUIETER_CLOSING = 421;
 const TICK_S = 1 / 70;
 
 /** An engine whose output records what the player starts and stops, and whose clock the test moves. */
@@ -363,7 +365,7 @@ describe("the sounds of a jump with the original's samples", () => {
       fake.clock.nowS += TICK_S;
     }
     expect(fake.starts.filter((one) => one.id === 410)).toHaveLength(ticks);
-    expect(distinct(fake.starts.map((one) => one.id))).toEqual(improved ? [405, 410, 411] : [405, 411]);
+    expect(distinct(fake.starts.map((one) => one.id))).toEqual(improved ? [405, 410, QUIETER_CLOSING] : [405, 411]);
   });
 
   it("play the own set when the original's are not chosen", () => {
@@ -374,7 +376,7 @@ describe("the sounds of a jump with the original's samples", () => {
     );
     const jump = botJump();
     while (presentationFrame(jump.now()) < 80) sounds.step(jump.step().frames);
-    expect(fake.cues).toEqual(["gateCue", "start"]);
+    expect(fake.cues).toEqual(["greenLight", "start"]);
     expect(fake.starts).toEqual([]);
   });
 });

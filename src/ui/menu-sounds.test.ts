@@ -13,6 +13,7 @@ const SAMPLES: OriginalSamples = new Map(
 
 function setup(choice: OriginalSoundChoice | null = { samples: SAMPLES, volume: 40, improved: true }) {
   const { output, clock, starts } = fakeOutput();
+  const onEngine = { output };
   const cues: string[] = [];
   const engine: SoundEngine = {
     prepare: () => undefined,
@@ -22,13 +23,13 @@ function setup(choice: OriginalSoundChoice | null = { samples: SAMPLES, volume: 
     update: () => undefined,
     play: (cue) => void cues.push(cue),
     dispose: () => undefined,
-    output: () => output,
+    output: () => onEngine.output,
   };
   const sounds = createMenuSounds(
     () => engine,
     () => choice,
   );
-  return { sounds, clock, starts, cues, ids: () => starts.map((s) => s.id) };
+  return { sounds, onEngine, clock, starts, cues, ids: () => starts.map((s) => s.id) };
 }
 
 describe("the menu sounds", () => {
@@ -67,6 +68,15 @@ describe("the menu sounds", () => {
     sounds.test();
     expect(ids()).toEqual([menuSelect, gateCue]);
     expect(starts[0]?.stoppedAtS).toBe(starts[1]?.atS);
+  });
+
+  it("does not hold a click on a closed context against the hover sounds of a new one, whose clock starts again", () => {
+    const { sounds, onEngine, clock, cues } = setup(null);
+    clock.nowS = 300;
+    sounds.click();
+    onEngine.output = fakeOutput().output;
+    sounds.hover({});
+    expect(cues).toEqual(["menuClick", "menuHover"]);
   });
 
   it("keeps a click for a context that is about to run, but no hover", () => {

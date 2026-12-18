@@ -67,7 +67,8 @@ describe("sound mix", () => {
     expect(cueOf({ kind: "note", counted: true })).toBe("noteCounted");
     expect(cueOf({ kind: "note", counted: false })).toBe("noteDropped");
     expect(cueOf({ kind: "closing" })).toBe("closing");
-    expect(cueOf({ kind: "gateCue" })).toBe("gateCue");
+    expect(cueOf({ kind: "gateCue" })).toBeNull();
+    expect(cueOf({ kind: "greenLight" })).toBe("greenLight");
     expect(cueOf({ kind: "secondTouch" })).toBe("secondTouch");
   });
 

@@ -43,7 +43,6 @@ const NEVER_FRAME = 0x7fffffff;
 const LOOP_AFTER_FRAMES = { start: 20, takeoff: 15, note: 5, closing: 15, touchdown: 10, crashContact: 15 } as const;
 /** A crash contact plays at this rate plus its draw (0baf:bf73). */
 const CRASH_CONTACT_BASE_RATE_HZ = 10_000;
-/** A landing preparation above this is a telemark, with a second touch after round(7 p) frames. */
 /** The inrun loop restarts at this period; the others at their sample's length at the previous rate. */
 const INRUN_LOOP_PERIOD_FRAMES = 20;
 /** Sample lengths in bytes times 70 ticks per second: divided by a rate they give a period in frames. */
@@ -176,6 +175,7 @@ function eventSound(state: DirectorState, input: DirectorFrame, event: JumpSound
     // keeps it too (secondTouch), or without a sound in the original.
     case "disqualified":
     case "secondTouch":
+    case "greenLight":
     case "airborne":
       break;
   }

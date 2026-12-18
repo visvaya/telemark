@@ -244,6 +244,23 @@ test("with the original's sounds chosen, the menus sound under the pointer and n
   expect((await audioState(page)).created).toBe(1);
 });
 
+test("a menu item sounds under the mouse again once the sound is switched off and on in the settings", async ({
+  page,
+  traits,
+  browserName,
+}) => {
+  test.skip(noFirefoxSound(browserName), "the Linux runner gives Firefox no running audio context");
+  test.skip(traits.touch, "a finger does not hover");
+  await installAudioProbe(page);
+  await openMenu(page);
+  await press(button(page, TEXT.settings), traits);
+  await press(button(page, TEXT.sound), traits);
+  await press(button(page, TEXT.sound), traits);
+  await expect.poll(level(page)).toBeLessThan(SILENT_LEVEL);
+  await button(page, TEXT.back).hover();
+  await expect.poll(level(page)).toBeGreaterThan(AUDIBLE_LEVEL);
+});
+
 test("with the original's sounds chosen, the menu items sound when the mouse comes over them", async ({
   page,
   traits,

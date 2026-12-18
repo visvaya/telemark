@@ -1,4 +1,4 @@
-import { flashTold } from "../game/start-light";
+import { flashTold, startLight } from "../game/start-light";
 import { PHASE } from "../sim/jump-logic";
 import { jumpRunning, type JumpSimState } from "../sim/jump-sim";
 import { roundHalfEven } from "../sim/pascal-numeric";
@@ -21,6 +21,8 @@ export function secondTouchFrame(touchFrame: number, landingPrepS: number): numb
  * The sets choose what to play for which moment; a set may have nothing for some of them.
  */
 export type JumpSoundEvent =
+  /** The start light turns from red to green. */
+  | { readonly kind: "greenLight" }
   /** The green light of the gate flashes in the last ten seconds; the last three flashes are told again at once. */
   | { readonly kind: "greenFlash"; readonly again: boolean }
   /** The start time ran out at the gate. */
@@ -81,7 +83,10 @@ function startTimeEvents(prev: JumpSimState, next: JumpSimState, frame: number):
   const after = next.logic;
   if (before.phase >= PHASE.inrun) return [];
   if (before.startCountdown > 0 && after.startCountdown === -1) return [{ kind: "disqualified" }];
-  const flash = after.phase < PHASE.inrun ? flashTold(after.startCountdown, frame) : null;
+  if (after.phase >= PHASE.inrun) return [];
+  if (startLight(before.startCountdown, frame - 1) === "red" && startLight(after.startCountdown, frame) === "green")
+    return [{ kind: "greenLight" }];
+  const flash = flashTold(after.startCountdown, frame);
   return flash === null ? [] : [{ kind: "greenFlash", again: flash === "again" }];
 }
 

@@ -51,7 +51,7 @@ export interface Mix {
 export type SoundCue =
   | FeedbackEvent
   | "push"
-  | "gateCue"
+  | "greenLight"
   | "secondTouch"
   | "crashContact"
   | "closing"
@@ -152,8 +152,8 @@ export function soundMix(i: MixInput): Mix {
   };
 }
 
-/** The sound this set plays for a moment of the jump. */
-function ownSoundCue(event: JumpSoundEvent): SoundCue {
+/** The sound this set plays for a moment of the jump; null where it has none. */
+function ownSoundCue(event: JumpSoundEvent): SoundCue | null {
   switch (event.kind) {
     case "start":
       return "start";
@@ -170,6 +170,9 @@ function ownSoundCue(event: JumpSoundEvent): SoundCue {
     case "note":
       return event.counted ? "noteCounted" : "noteDropped";
     case "gateCue":
+      // The gong sounds with the light, ten frames later.
+      return null;
+    case "greenLight":
     case "secondTouch":
     case "crashContact":
     case "closing":
@@ -185,7 +188,7 @@ const CONTACT_PITCH_RANGE = 0.4;
 
 interface OwnCue {
   readonly cue: SoundCue;
-  /** Multiplies the frequencies of the sound. */
+  /** Multiplies the frequencies of a contact in a fall; 1 for every other sound. */
   readonly pitch: number;
   /** The buzz that goes with a sound the phone feels. */
   readonly buzz: FeedbackEvent | null;
@@ -193,10 +196,11 @@ interface OwnCue {
 
 /** What the own set plays for the moments of a jump, in order. */
 export function ownCues(events: readonly JumpSoundEvent[]): OwnCue[] {
-  return events.map((event) => {
+  return events.flatMap((event) => {
     const cue = ownSoundCue(event);
+    if (cue === null) return [];
     const pitch =
       event.kind === "crashContact" ? CONTACT_PITCH_MIN + (CONTACT_PITCH_RANGE * event.draw) / CONTACT_DRAW_MAX : 1;
-    return { cue, pitch, buzz: isFeedbackEvent(cue) ? cue : null };
+    return [{ cue, pitch, buzz: isFeedbackEvent(cue) ? cue : null }];
   });
 }

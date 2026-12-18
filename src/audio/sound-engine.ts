@@ -95,7 +95,7 @@ export interface SoundEngine {
    */
   setHidden(hidden: boolean): void;
   update(mix: Mix): void;
-  /** Plays the sound of a moment, its frequencies times `pitch` (1 when left out). */
+  /** Plays the sound of a moment; `pitch` multiplies the frequencies of a contact in a fall, the others ignore it. */
   play(cue: SoundCue, pitch?: number): void;
   /**
    * The context and the node that other sounds play into, once a gesture, or `prepare` on a page touched before, has
@@ -113,7 +113,7 @@ const SILENT = 0.0001;
 export const CUE_AHEAD_S = 0.01;
 
 /** Whether the user has interacted with the page, so a browser may start audio without a new gesture. */
-function pageHasBeenActive(): boolean {
+export function pageHasBeenActive(): boolean {
   // Older browsers, which the compatibility bundle serves, have no `userActivation`: there the gesture decides.
   return typeof navigator !== "undefined" && "userActivation" in navigator && navigator.userActivation.hasBeenActive;
 }
@@ -297,9 +297,6 @@ function voicesOf(c: ContextLike, graph: SoundGraph): Voices {
   };
 }
 
-/** The gong of the gate is asked for this long before the light turns green, and sounds with the light. */
-const LIGHT_AFTER_GATE_CUE_S = 10 / 70;
-
 /** The sound of each cue of the game, made of noise bursts and tones from time `t`. */
 function playCue({ burst, tone }: Voices, t: number, cue: SoundCue, pitch: number): void {
   switch (cue) {
@@ -341,14 +338,13 @@ function playCue({ burst, tone }: Voices, t: number, cue: SoundCue, pitch: numbe
       tone(t, "sine", 150 * pitch, 55 * pitch, 0.6, 0.2);
       burst(t, "lowpass", 900 * pitch, 400 * pitch, 0.5, 0.2);
       break;
-    case "gateCue": {
-      const lit = t + LIGHT_AFTER_GATE_CUE_S;
-      burst(lit, "bandpass", 1800, 900, 0.11, 0.05);
-      tone(lit, "sine", 330, 326, 0.18, 1.1);
-      tone(lit, "sine", 792, 788, 0.08, 0.7);
-      tone(lit, "sine", 1390, 1380, 0.036, 0.35);
+    case "greenLight":
+      // A gong.
+      burst(t, "bandpass", 1800, 900, 0.11, 0.05);
+      tone(t, "sine", 330, 326, 0.18, 1.1);
+      tone(t, "sine", 792, 788, 0.08, 0.7);
+      tone(t, "sine", 1390, 1380, 0.036, 0.35);
       break;
-    }
     case "closing":
       // The bell of a till: the drawer, then two notes.
       burst(t, "highpass", 2500, 2500, 0.165, 0.03);

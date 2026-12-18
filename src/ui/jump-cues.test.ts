@@ -96,7 +96,7 @@ const EXPECTED: readonly (readonly [string, Scenario, readonly string[], readonl
     "a clean landing that beats the record",
     CLEAN,
     [
-      "25:gateCue",
+      "35:greenLight",
       "70:start",
       "320:push",
       "330:takeoff",
@@ -116,7 +116,7 @@ const EXPECTED: readonly (readonly [string, Scenario, readonly string[], readonl
     "a fall",
     FALL,
     [
-      "25:gateCue",
+      "35:greenLight",
       "70:start",
       "319:push",
       "329:takeoff",
@@ -141,7 +141,7 @@ const EXPECTED: readonly (readonly [string, Scenario, readonly string[], readonl
     "a jump that times out at the gate",
     TIMED_OUT,
     [
-      "25:gateCue",
+      "35:greenLight",
       ...[420, 490, 560, 630, 700, 770, 840].map((frame) => `${frame}:greenFlash`),
       ...[910, 980, 1050].flatMap((frame) => [`${frame}:greenFlash`, `${frame + 8}:greenFlashAgain`]),
       "1085:disqualified",
@@ -152,7 +152,7 @@ const EXPECTED: readonly (readonly [string, Scenario, readonly string[], readonl
     "a touchdown before the takeoff edge",
     EARLY,
     [
-      "25:gateCue",
+      "35:greenLight",
       "70:start",
       "91:push",
       "100:takeoff",
@@ -169,7 +169,7 @@ const EXPECTED: readonly (readonly [string, Scenario, readonly string[], readonl
     "a fall of a jumper who leans",
     LEANING,
     [
-      "25:gateCue",
+      "35:greenLight",
       "70:start",
       "266:push",
       "278:takeoff",
@@ -196,7 +196,7 @@ const EXPECTED: readonly (readonly [string, Scenario, readonly string[], readonl
     "a jump without a press at the takeoff",
     NO_PRESS,
     [
-      "25:gateCue",
+      "35:greenLight",
       "70:start",
       "329:takeoff",
       "396:crash",
@@ -223,6 +223,14 @@ describe("the sounds and vibrations of whole jumps", () => {
       expect(heardIn(scenario, 1)).toEqual({ heard, vibrations });
     });
   }
+
+  it("tell the second touch of a telemark once, on every hill", () => {
+    const touches = OWN_HILLS.flatMap((_, hill) =>
+      [2, 3, 4].map((seed) => names({ ...CLEAN, hill, seed }, 1).filter((n) => n === "landing" || n === "secondTouch")),
+    );
+    expect(touches.filter((t) => t.includes("secondTouch")).length).toBeGreaterThan(0);
+    for (const t of touches) expect([[], ["landing"], ["landing", "secondTouch"]]).toContainEqual(t);
+  });
 
   it("come in the same number whatever the chunk of frames a picture frame takes", () => {
     for (const [, scenario] of EXPECTED) expect(names(scenario, 4)).toEqual(names(scenario, 1));
