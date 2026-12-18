@@ -48,7 +48,7 @@ const CANCELED_BY_THE_PAGE =
  * capture is refused in the page, which the game allows for (it plays without it). Nobody works at a runner, so
  * the capture is left alone there, in Edge too.
  */
-const REFUSE_MOUSE_CAPTURE = Boolean(process.env["BROWSER_TESTS_EDGE"]) && process.env["CI"] === undefined;
+const REFUSE_MOUSE_CAPTURE = Boolean(process.env["BROWSER_TESTS_EDGE"]) && (process.env["CI"] ?? "") === "";
 
 /** Runs in the page before its scripts: replaces the browser's motion sensor with the one the test asks for. */
 function fakeMotionSensor(kind: MotionSensor): void {
