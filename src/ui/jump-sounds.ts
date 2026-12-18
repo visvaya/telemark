@@ -90,10 +90,11 @@ const running = (output: SoundOutput) => output.context.state === "running";
 
 /**
  * The original's single channel: the director follows every simulation frame, and the player plays its commands on
- * the context's clock, one frame per 70 Hz tick, once a gesture has given an output. When an output comes, or a
- * context that had run runs again, the director is put in step with the player as after the pause menu: the channel
- * idle and the loop of the phase forced on the next frame. While the context waits to run, its clock stands still:
- * the frames take their ticks from it, and only the latest start is kept for when it runs.
+ * the context's clock, one frame per 70 Hz tick, once a gesture has given an output. When an output comes, also
+ * on a new context in place of a broken one, or a context that had run runs again, the director is put in step with
+ * the player as after the pause menu: the channel idle and the loop of the phase forced on the next frame. While the
+ * context waits to run, its clock stands still: the frames take their ticks from it, and only the latest start is
+ * kept for when it runs.
  */
 function createOriginalChannel() {
   let director = DIRECTOR_START;
@@ -105,8 +106,8 @@ function createOriginalChannel() {
    * Without an output the frames count their own ticks.
    */
   let freeTick = 0;
-  /** Whether there was an output at the last frame or stop, and whether its context has run since it came. */
-  let hadOutput = false;
+  /** The context of the output at the last frame or stop, null without one, and whether it has run since it came. */
+  let heardOn: object | null = null;
   let ran = false;
   /** The context had run and does not now. */
   let stalled = false;
@@ -134,15 +135,17 @@ function createOriginalChannel() {
   /** Whether the context runs, once the director is in step with an output that came or a context that runs again. */
   const follow = (output: SoundOutput | null, choice: OriginalSoundChoice): boolean => {
     const runs = output !== null && running(output);
-    if (output && (!hadOutput || (runs && stalled))) {
+    const context = output?.context ?? null;
+    const changed = context !== heardOn;
+    if (output && (changed || (runs && stalled))) {
       freeTick = 0;
       pending = null;
       // A context that stopped held what it played; the director may count that as over, but it would go on.
       if (stalled) send(playerOn(output, choice), [{ kind: "stop", tick: nextTick(output) }]);
       deliver(output, choice, runs, directorMenuStop(director, { frame, tick: nextTick(output) }));
     }
-    hadOutput = output !== null;
-    ran = hadOutput && (ran || runs);
+    heardOn = context;
+    ran = runs || (ran && !changed);
     stalled = ran && !runs;
     return runs;
   };

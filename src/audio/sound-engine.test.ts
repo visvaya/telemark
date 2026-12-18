@@ -48,6 +48,7 @@ interface FakeGain extends GainLike {
 }
 
 interface FakeContext extends ContextLike {
+  currentTime: number;
   readonly resumed: number;
   readonly suspended: number;
   readonly closed: boolean;
@@ -60,7 +61,7 @@ interface FakeContext extends ContextLike {
  * `startState` is the state a new context has: "suspended" where the page has not been touched yet, "running"
  * where the browser lets audio start without a gesture. A suspend takes effect only when `settle` is true,
  * as a real one does a moment later. `refusals` is how many resumes the browser refuses first, as one that wants a
- * gesture on the screen itself would.
+ * gesture on the screen itself would. The test moves its clock.
  */
 function fakeContext({ startState = "suspended", settle = true, refusals = 0 } = {}): FakeContext {
   let refused = 0;
@@ -150,6 +151,28 @@ function fakeContext({ startState = "suspended", settle = true, refusals = 0 } =
 }
 
 const gainOf = (g: FakeGain | undefined) => g?.gain.target ?? NaN;
+
+/** An engine on contexts of its own making, with the time of the page the test moves. */
+function engineOfContexts(...options: Parameters<typeof fakeContext>) {
+  const contexts: FakeContext[] = [];
+  const page = { nowMs: 0 };
+  const engine = createSoundEngine(
+    () => {
+      const fake = fakeContext(...options);
+      contexts.push(fake);
+      return fake;
+    },
+    () => false,
+    () => page.nowMs,
+  );
+  /** Time passes; the clock of the latest context runs along only when `clockRuns`. */
+  const pass = (ms: number, clockRuns: boolean) => {
+    page.nowMs += ms;
+    const latest = contexts.at(-1);
+    if (latest && clockRuns) latest.currentTime += ms / 1000;
+  };
+  return { engine, contexts, pass };
+}
 
 describe("sound engine", () => {
   it("stays silent until a gesture unlocks it, then starts the continuous layers once", () => {
@@ -266,6 +289,74 @@ describe("sound engine", () => {
     expect(fake.state).toBe("suspended");
     engine.setHidden(false);
     expect(fake.state).toBe("running");
+  });
+
+  it("replaces at a gesture a context that came back saying it runs while its clock stands still", () => {
+    const { engine, contexts, pass } = engineOfContexts();
+    engine.setVolume(0.5);
+    engine.unlock();
+    pass(5000, true);
+    engine.setHidden(true);
+    pass(5000, false);
+    engine.setHidden(false);
+    // A touch right after the return: the clock may only be about to start.
+    pass(100, false);
+    engine.unlock();
+    expect(contexts).toHaveLength(1);
+    pass(1000, false);
+    engine.unlock();
+    expect(contexts.map((c) => [c.closed, c.state])).toEqual([
+      [true, "running"],
+      [false, "running"],
+    ]);
+    expect(engine.output()?.context).toBe(contexts[1]);
+    expect(gainOf(contexts[1]?.gains[0])).toBe(0.5);
+    // The new one runs, so the next gestures leave it alone.
+    pass(1000, true);
+    engine.unlock();
+    pass(1000, true);
+    engine.unlock();
+    expect(contexts).toHaveLength(2);
+  });
+
+  it("replaces a stuck context at the first gesture when that comes a while after the return", () => {
+    const { engine, contexts, pass } = engineOfContexts();
+    engine.unlock();
+    pass(5000, true);
+    engine.setHidden(true);
+    engine.setHidden(false);
+    pass(1000, false);
+    engine.unlock();
+    expect(contexts).toHaveLength(2);
+  });
+
+  it("replaces a context that a gesture could not resume at a later gesture, not at the same one", () => {
+    const { engine, contexts, pass } = engineOfContexts({ refusals: Number.POSITIVE_INFINITY, startState: "running" });
+    engine.unlock();
+    pass(5000, true);
+    engine.setHidden(true);
+    engine.setHidden(false);
+    pass(5000, false);
+    // The first touch after the return asks the context to resume, with every event it brings.
+    engine.unlock();
+    pass(300, false);
+    engine.unlock();
+    expect(contexts).toHaveLength(1);
+    // Quick taps do not start the wait over.
+    pass(300, false);
+    engine.unlock();
+    expect(contexts).toHaveLength(2);
+  });
+
+  it("leaves alone a context that has never run: there the browser waits for its gesture", () => {
+    const { engine, contexts, pass } = engineOfContexts({ refusals: Number.POSITIVE_INFINITY });
+    engine.prepare();
+    for (const c of contexts) c.currentTime = 0;
+    for (let touch = 0; touch < 3; touch++) {
+      engine.unlock();
+      pass(1000, false);
+    }
+    expect(contexts).toHaveLength(1);
   });
 
   it("resumes at the first gesture even while its suspend has not taken effect yet", () => {
