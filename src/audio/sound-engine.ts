@@ -113,7 +113,7 @@ const SILENT = 0.0001;
 export const CUE_AHEAD_S = 0.01;
 
 /** Whether the user has interacted with the page, so a browser may start audio without a new gesture. */
-export function pageHasBeenActive(): boolean {
+function pageHasBeenActive(): boolean {
   // Older browsers, which the compatibility bundle serves, have no `userActivation`: there the gesture decides.
   return typeof navigator !== "undefined" && "userActivation" in navigator && navigator.userActivation.hasBeenActive;
 }
