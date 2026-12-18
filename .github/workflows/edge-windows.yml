@@ -1,0 +1,71 @@
+name: Edge on Windows
+
+# The browser tests in Microsoft Edge on Windows. Every other job runs on Linux, so this is the only check of what
+# Windows does differently (fonts and text sizes, file dialogs, paths, mouse and keyboard events). It runs weekly,
+# by hand on a branch, and on pull requests that change what it is made of; it is not a required check.
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/edge-windows.yml"
+      - ".github/actions/gitleaks/**"
+      - "playwright.config.ts"
+  workflow_dispatch:
+  schedule:
+    # Wednesdays 03:23 UTC.
+    - cron: "23 3 * * 3"
+
+permissions:
+  contents: read
+
+# A new run replaces one still in progress on the same branch.
+concurrency:
+  group: edge-windows-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  edge:
+    name: edge (${{ matrix.part }}/2)
+    runs-on: windows-latest
+    timeout-minutes: 45
+    strategy:
+      # A failure in one part does not stop the other, so one run shows everything that fails.
+      fail-fast: false
+      matrix:
+        part: [1, 2]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          check-latest: true # newest patch of the .nvmrc line, not an older one cached on the runner
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # With CI set the browser tests serve dist/ as it is instead of building it first.
+      - run: pnpm build
+      - name: The game works in Microsoft Edge
+        shell: bash
+        env:
+          SHARD: ${{ matrix.part }}/2
+        run: pnpm test:browser:edge --shard="$SHARD"
+      # A test that failed and then passed on its retry leaves the run green, so its trace is kept as well.
+      - name: No secrets in the test reports
+        id: report-scan
+        if: ${{ !cancelled() && (failure() || hashFiles('test-results/**/trace.zip') != '') }}
+        uses: ./.github/actions/gitleaks # zizmor: ignore[self-repository] actionlint 1.7.12 rejects the $/ form
+        with:
+          paths: |
+            playwright-report/
+            test-results/
+      # Only what the scan passed is sent: a report that holds a secret stays on the runner.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() && steps.report-scan.outcome == 'success' }}
+        with:
+          name: playwright-report-edge-windows-${{ matrix.part }}
+          path: |
+            playwright-report/
+            test-results/
+          if-no-files-found: ignore
+          retention-days: 7
