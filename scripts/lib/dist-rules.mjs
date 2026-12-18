@@ -46,7 +46,8 @@ import { isCompatBundleFile } from "./bundle-choice.mjs";
 // the tone of a disqualified jump's end and a first blow of a fall that a phone can play, at 182024 bytes with a
 // finished competition jump kept at once, at 182486 bytes with the checks of what is kept and read, at 182508
 // bytes with a landed jump counted when the player leaves, at 182769 bytes with the draw of a watched rival jump
-// kept and the older replays a clean-up removes told, and at 182907 bytes with a stuck audio context replaced; the budget is that rounded up to the next 100 bytes.
+// kept and the older replays a clean-up removes told, and at 182907 bytes with a stuck audio context replaced; the
+// budget is that rounded up to the next 100 bytes.
 // JS_GZIP_BUDGET_BYTES is the modern bundle, the one current browsers load. The compatibility bundle, which
 // only older browsers load (scripts/lib/bundle-choice.mjs), has its own budget, set the same way from its first
 // measurement on 2026-12-13 (0.26.18 with it): 195959 bytes gzip, the polyfills and the entry; the margin of

@@ -91,9 +91,10 @@ const running = (output: SoundOutput) => output.context.state === "running";
 /**
  * The original's single channel: the director follows every simulation frame, and the player plays its commands on
  * the context's clock, one frame per 70 Hz tick, once a gesture has given an output. When an output comes, also
- * on a new context in place of a broken one, or a context that had run runs again, the director is put in step with the player as after the pause menu: the channel
- * idle and the loop of the phase forced on the next frame. While the context waits to run, its clock stands still:
- * the frames take their ticks from it, and only the latest start is kept for when it runs.
+ * on a new context in place of a broken one, or a context that had run runs again, the director is put in step with
+ * the player as after the pause menu: the channel idle and the loop of the phase forced on the next frame. While the
+ * context waits to run, its clock stands still: the frames take their ticks from it, and only the latest start is
+ * kept for when it runs.
  */
 function createOriginalChannel() {
   let director = DIRECTOR_START;

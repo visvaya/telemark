@@ -388,7 +388,8 @@ function playCue({ burst, tone }: Voices, t: number, cue: SoundCue, pitch: numbe
 /**
  * Tells at a gesture whether a context is stuck. After the page was in the background iOS may give it back with the
  * state "running" and a clock that stands still, or never carry out a resume (WebKit bugs 276016, 263627, 281566).
- * Nothing sounds then, and only a new context helps.
+ * Nothing sounds then; a new context brings the sound back. A context that only starts slowly, or that a press held
+ * long could not resume, may be replaced too: that costs a moment, not the sound.
  */
 function createClockWatch(nowMs: () => number) {
   let clockS = 0;
@@ -409,7 +410,8 @@ function createClockWatch(nowMs: () => number) {
     },
     stuck(c: ContextLike): boolean {
       if (c.currentTime !== clockS) look(c);
-      // A clock at zero has never run: there the browser still waits for a gesture it accepts.
+      // A context that has never run is left alone, also one that says it runs: on a slow device each gesture could
+      // replace it again.
       return clockS > 0 && (c.state === "running" || asked) && nowMs() - sinceMs >= STUCK_AFTER_MS;
     },
   };

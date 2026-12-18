@@ -319,6 +319,17 @@ describe("sound engine", () => {
     expect(contexts).toHaveLength(2);
   });
 
+  it("replaces a stuck context at the first gesture when that comes a while after the return", () => {
+    const { engine, contexts, pass } = engineOfContexts();
+    engine.unlock();
+    pass(5000, true);
+    engine.setHidden(true);
+    engine.setHidden(false);
+    pass(1000, false);
+    engine.unlock();
+    expect(contexts).toHaveLength(2);
+  });
+
   it("replaces a context that a gesture could not resume at a later gesture, not at the same one", () => {
     const { engine, contexts, pass } = engineOfContexts({ refusals: Number.POSITIVE_INFINITY, startState: "running" });
     engine.unlock();
@@ -328,10 +339,11 @@ describe("sound engine", () => {
     pass(5000, false);
     // The first touch after the return asks the context to resume, with every event it brings.
     engine.unlock();
-    pass(100, false);
+    pass(300, false);
     engine.unlock();
     expect(contexts).toHaveLength(1);
-    pass(1000, false);
+    // Quick taps do not start the wait over.
+    pass(300, false);
     engine.unlock();
     expect(contexts).toHaveLength(2);
   });
