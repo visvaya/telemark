@@ -9,8 +9,7 @@
 #
 # An npm update moves the version only when it changes the built game: the
 # `build` job of CI builds the base and the branch and says so (version check).
-# Titles are Conventional Commits ("build(deps): ...", "build(deps-dev): ..."),
-# and group names stay short, because the title check allows 72 characters.
+# Titles are Conventional Commits ("build(deps): ...", "build(deps-dev): ...").
 version: 2
 updates:
   - package-ecosystem: npm
