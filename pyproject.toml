@@ -12,10 +12,10 @@ dependencies = ["brotli==1.2.1", "capstone==5.0.9", "fonttools==4.69.1", "unicor
 dev = [
   "import-linter==2.17",
   "mypy==2.4.1",
-  "pylint==4.1.5",
+  "pylint==4.2.0",
   "pytest==9.2.0",
   "pytest-cov==7.1.0",
-  "ruff==0.17.6",
+  "ruff==0.17.7",
   "vulture==2.16",
 ]
 
