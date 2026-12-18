@@ -136,7 +136,6 @@ const LAMPS = {
   red: { top: 2, unlit: 0x44, lit: [0x47, 0x48, 0x49] },
   green: { top: 14, unlit: 0x53, lit: [0x55, 0x56, 0x57] },
 } as const;
-/** The countdown on the gate: red before it starts, green from this second on, blinking from the next. */
 
 /** A lamp of the start light, lit from the upper left. */
 function drawLamp(fb: FrameBuffer, x: number, y: number, lamp: (typeof LAMPS)[keyof typeof LAMPS], lit: boolean) {

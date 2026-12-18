@@ -1,5 +1,11 @@
 import { describe, expect, expectTypeOf, it } from "vitest";
-import { createOriginalSoundPlayer, renderSample, withThud, type OriginalSoundChoice } from "./original-sound-player";
+import {
+  createOriginalSoundPlayer,
+  createPlayerKeeper,
+  renderSample,
+  withThud,
+  type OriginalSoundChoice,
+} from "./original-sound-player";
 import type { OriginalSamples } from "./original-sound";
 import type { BufferLike, NodeLike, PlayerContext } from "./sound-engine";
 
@@ -66,6 +72,19 @@ const SAMPLES: OriginalSamples = new Map([
   [410, withTail([128])],
 ]);
 const at = (volume: number): OriginalSoundChoice => ({ samples: SAMPLES, volume, improved: false });
+
+describe("the player kept for an output", () => {
+  it("stays while the choice does, and gives way to a new one when the improvements are switched", () => {
+    const { context, sources } = fakeContext();
+    const playerOn = createPlayerKeeper();
+    const output = { context: { ...context, state: "running" }, node: OUT };
+    const faithful = playerOn(output, at(40));
+    expect(playerOn(output, at(40))).toBe(faithful);
+    faithful.start(404, 1000, 2);
+    expect(playerOn(output, { ...at(40), improved: true })).not.toBe(faithful);
+    expect(sources[0]?.stops).toEqual([0]);
+  });
+});
 
 describe("original sound player", () => {
   it("plays on a real audio context", () => {
