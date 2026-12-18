@@ -51,10 +51,10 @@ export function useReplayShelf(settings: ReplaySettings) {
     }),
   );
 
-  /** Changes the shelf; the clean-up of the settings follows every change. */
-  const change = (next: (current: Shelf) => Shelf) =>
+  /** Changes the shelf; the clean-up of the settings, which the change may read too, follows every change. */
+  const change = (next: (current: Shelf, rules: ShelfCleanup) => Shelf) =>
     setShelf((current) => {
-      const after = cleanedShelf(next(current), cleanup.current, new Date());
+      const after = cleanedShelf(next(current, cleanup.current), cleanup.current, new Date());
       sync.changed(current, after);
       return after;
     });

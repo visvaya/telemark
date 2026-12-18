@@ -271,10 +271,8 @@ test("a replay that the clean-up would remove at once is not kept, and the scree
   await expect(page.getByRole("region", { name: "Zachowane" })).toHaveCount(0);
 });
 
-test("a file of old replays is told as left out, not as read, while the clean-up would remove them", async ({
-  page,
-  traits,
-}) => {
+/** On the replay screen after one jump: a file with that jump, as one of two months ago. */
+async function fileOfAnOldJump(page: Page, traits: DeviceTraits) {
   await openJumpFromStart(page, traits);
   await playCleanJump(page, traits);
   await openReplays(page, traits);
@@ -284,11 +282,40 @@ test("a file of old replays is told as left out, not as read, while the clean-up
   const text = await readFile(await (await exported).path(), "utf8");
   // The same replay as a jump of two months ago.
   const twoMonthsAgo = new Date(Date.now() - 60 * 86_400_000).toISOString();
-  const file = Buffer.from(text.replaceAll(/"dateIso":"[^"]*"/g, `"dateIso":"${twoMonthsAgo}"`));
+  const buffer = Buffer.from(text.replaceAll(/"dateIso":"[^"]*"/g, `"dateIso":"${twoMonthsAgo}"`));
+  return { name: "old.json", mimeType: "application/json", buffer };
+}
+
+test("a file slow to read follows the clean-up as it is set when the file arrives", async ({ page, traits }) => {
+  const file = await fileOfAnOldJump(page, traits);
   await page.getByRole("checkbox", { name: AGE }).check();
-  await page
-    .locator('input[type="file"]')
-    .setInputFiles({ name: "old.json", mimeType: "application/json", buffer: file });
+  // The file arrives only when the test lets it, as one from a slow source does.
+  await page.evaluate(() => {
+    Blob.prototype.arrayBuffer = function slow(this: Blob) {
+      return new Promise<ArrayBuffer>((resolve) => {
+        Reflect.set(window, "releaseFile", () => resolve(new Response(this).arrayBuffer()));
+      });
+    };
+  });
+  await page.locator('input[type="file"]').setInputFiles(file);
+  // Left and opened again without loading the page, which would drop the file.
+  await press(button(page, TEXT.back), traits);
+  await press(button(page, TEXT.replays), traits);
+  await page.getByRole("checkbox", { name: AGE }).uncheck();
+  await page.evaluate(() => {
+    const release: unknown = Reflect.get(window, "releaseFile");
+    if (typeof release === "function") Reflect.apply(release, undefined, []);
+  });
+  await expect(replayRows(page, "Wczytane")).toHaveCount(1);
+});
+
+test("a file of old replays is told as left out, not as read, while the clean-up would remove them", async ({
+  page,
+  traits,
+}) => {
+  const file = await fileOfAnOldJump(page, traits);
+  await page.getByRole("checkbox", { name: AGE }).check();
+  await page.locator('input[type="file"]').setInputFiles(file);
   const said = "Wczytano powtórek: 0. Pominięte, bo zasada usuwania powtórek z ustawień usunęłaby je od razu: 1.";
   await expect(page.getByRole("status")).toHaveText(asSet(said));
   await expect(page.locator(".framed-note")).toHaveClass(/error-frame/);
