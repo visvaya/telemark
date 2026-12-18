@@ -266,8 +266,9 @@ test("the original's sounds of a watched jump end with its screen", async ({ pag
   await button(page, /^Dalej: skacze Aatu Lehtovaara/).press("Enter");
   await expect.poll(level).toBeGreaterThan(ORIGINAL_LEVEL);
   await skipWatchedJump(page, traits, 1, true);
-  // Well before a tone, which lasts over a second, would end by itself.
-  await expect.poll(level, { timeout: 400 }).toBeLessThan(SILENT_LEVEL);
+  // Well before a tone, which lasts over a second, would end by itself. The probe hears the latest 190 ms, so the
+  // level falls only a while after the sound has ended; the default looks grow too far apart to see it in time.
+  await expect.poll(level, { timeout: 700, intervals: [50] }).toBeLessThan(SILENT_LEVEL);
 });
 
 test("the start list has a column of start numbers where the table is wide enough", async ({
