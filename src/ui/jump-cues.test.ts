@@ -16,9 +16,14 @@ interface Scenario {
   wave: boolean;
 }
 
+/**
+ * The names of the sounds of a jump, without the contacts of a fall: the bot sees the jump as it was before the chunk,
+ * so with larger chunks it falls a little differently, with other contacts.
+ */
 const names = (s: Scenario, chunk: number) =>
   heardIn(s, chunk)
     .heard.map((entry) => entry.split(":")[1] ?? "")
+    .filter((name) => name !== "crashContact")
     .toSorted((a, b) => a.localeCompare(b));
 
 const wave = (frame: number) => ((frame * 7) % 11) - 5;
@@ -91,16 +96,19 @@ const EXPECTED: readonly (readonly [string, Scenario, readonly string[], readonl
     "a clean landing that beats the record",
     CLEAN,
     [
+      "35:greenLight",
       "70:start",
       "320:push",
       "330:takeoff",
       "587:landing",
       "587:record",
+      "589:secondTouch",
       "684:noteDropped",
       "698:noteCounted",
       "738:noteCounted",
       "748:noteDropped",
       "765:noteCounted",
+      "815:closing",
     ],
     ["70:start", "330:takeoff", "587:landing"],
   ],
@@ -108,15 +116,24 @@ const EXPECTED: readonly (readonly [string, Scenario, readonly string[], readonl
     "a fall",
     FALL,
     [
+      "35:greenLight",
       "70:start",
       "319:push",
       "329:takeoff",
       "565:crash",
       "630:noteDropped",
+      "638:crashContact",
       "668:noteDropped",
+      "677:crashContact",
+      "714:crashContact",
       "715:noteCounted",
       "738:noteCounted",
       "741:noteCounted",
+      "750:crashContact",
+      "791:closing",
+      "805:crashContact",
+      "864:crashContact",
+      "934:crashContact",
     ],
     ["70:start", "329:takeoff", "565:crash"],
   ],
@@ -124,6 +141,7 @@ const EXPECTED: readonly (readonly [string, Scenario, readonly string[], readonl
     "a jump that times out at the gate",
     TIMED_OUT,
     [
+      "35:greenLight",
       ...[420, 490, 560, 630, 700, 770, 840].map((frame) => `${frame}:greenFlash`),
       ...[910, 980, 1050].flatMap((frame) => [`${frame}:greenFlash`, `${frame + 8}:greenFlashAgain`]),
       "1085:disqualified",
@@ -133,22 +151,44 @@ const EXPECTED: readonly (readonly [string, Scenario, readonly string[], readonl
   [
     "a touchdown before the takeoff edge",
     EARLY,
-    ["70:start", "91:push", "100:takeoff", "152:crash"],
+    [
+      "35:greenLight",
+      "70:start",
+      "91:push",
+      "100:takeoff",
+      "152:crash",
+      "172:closing",
+      "210:crashContact",
+      "298:crashContact",
+      "403:crashContact",
+      "472:crashContact",
+    ],
     ["70:start", "100:takeoff", "152:crash"],
   ],
   [
     "a fall of a jumper who leans",
     LEANING,
     [
+      "35:greenLight",
       "70:start",
       "266:push",
       "278:takeoff",
       "413:crash",
+      "501:crashContact",
       "503:noteCounted",
       "516:noteCounted",
       "532:noteDropped",
       "542:noteDropped",
+      "556:crashContact",
       "559:noteCounted",
+      "609:closing",
+      "609:crashContact",
+      "650:crashContact",
+      "693:crashContact",
+      "745:crashContact",
+      "777:crashContact",
+      "794:crashContact",
+      "801:crashContact",
     ],
     ["70:start", "278:takeoff", "413:crash"],
   ],
@@ -156,14 +196,22 @@ const EXPECTED: readonly (readonly [string, Scenario, readonly string[], readonl
     "a jump without a press at the takeoff",
     NO_PRESS,
     [
+      "35:greenLight",
       "70:start",
       "329:takeoff",
       "396:crash",
       "474:noteCounted",
       "477:noteCounted",
+      "530:crashContact",
       "535:noteCounted",
       "554:noteDropped",
       "558:noteDropped",
+      "608:closing",
+      "611:crashContact",
+      "674:crashContact",
+      "739:crashContact",
+      "792:crashContact",
+      "831:crashContact",
     ],
     ["70:start", "329:takeoff", "396:crash"],
   ],
@@ -175,6 +223,14 @@ describe("the sounds and vibrations of whole jumps", () => {
       expect(heardIn(scenario, 1)).toEqual({ heard, vibrations });
     });
   }
+
+  it("tell the second touch of a telemark once, on every hill", () => {
+    const touches = OWN_HILLS.flatMap((_, hill) =>
+      [2, 3, 4].map((seed) => names({ ...CLEAN, hill, seed }, 1).filter((n) => n === "landing" || n === "secondTouch")),
+    );
+    expect(touches.filter((t) => t.includes("secondTouch")).length).toBeGreaterThan(0);
+    for (const t of touches) expect([[], ["landing"], ["landing", "secondTouch"]]).toContainEqual(t);
+  });
 
   it("come in the same number whatever the chunk of frames a picture frame takes", () => {
     for (const [, scenario] of EXPECTED) expect(names(scenario, 4)).toEqual(names(scenario, 1));

@@ -25,8 +25,14 @@ export function renderSample(bytes: Uint8Array, rateHz: number, contextRateHz: n
   return out;
 }
 
-/** The improved set plays the body's contacts in a fall this many times louder, over a dull thud. */
-const CONTACT_LOUDER = 2;
+/**
+ * The volume of the improved set's samples, times the volume chosen: the body's contacts in a fall louder (and over a
+ * dull thud), the sound of the end of the scoring and of a disqualification, the loudest of all, level with the rest.
+ */
+const IMPROVED_VOLUME: ReadonlyMap<OriginalSoundId, number> = new Map([
+  [ORIGINAL_SOUND_ID.crashContact, 2],
+  [ORIGINAL_SOUND_ID.closing, 0.4],
+]);
 const THUD = { PEAK: 0.14, FROM_HZ: 150, TO_HZ: 55, ATTACK_S: 0.005, DECAY_S: 0.2, SILENT: 0.0001 } as const;
 /** The thud is as high as the contact's own draw makes its sample: this much of the pitch at each rate. */
 const THUD_PITCH_PER_HZ = 0.4 / 3000;
@@ -65,10 +71,9 @@ export function createOriginalSoundPlayer(
   out: NodeLike,
   { samples, volume, improved }: OriginalSoundChoice,
 ): OriginalSoundPlayer {
-  const loud = (id: OriginalSoundId) => improved && id === ORIGINAL_SOUND_ID.crashContact;
-  const scaled = new Map(
-    [...samples].map(([id, bytes]) => [id, scaleVolume(bytes, loud(id) ? volume * CONTACT_LOUDER : volume)] as const),
-  );
+  const thuds = (id: OriginalSoundId) => improved && id === ORIGINAL_SOUND_ID.crashContact;
+  const volumeOf = (id: OriginalSoundId) => (improved ? Math.round(volume * (IMPROVED_VOLUME.get(id) ?? 1)) : volume);
+  const scaled = new Map([...samples].map(([id, bytes]) => [id, scaleVolume(bytes, volumeOf(id))] as const));
   // One rendering per sample, at its latest rate: the loops change their rate with the speed, so a rendering per
   // rate would grow by megabytes over a session.
   const buffers = new Map<OriginalSoundId, { rateHz: number; buffer: BufferLike }>();
@@ -84,7 +89,7 @@ export function createOriginalSoundPlayer(
     // A sample with nothing to play makes no buffer (Web Audio refuses an empty one).
     if (signal.length === 0) return null;
     const buffer = context.createBuffer(1, signal.length, context.sampleRate);
-    buffer.getChannelData(0).set(loud(id) ? withThud(signal, rateHz, context.sampleRate, volumeGain(volume)) : signal);
+    buffer.getChannelData(0).set(thuds(id) ? withThud(signal, rateHz, context.sampleRate, volumeGain(volume)) : signal);
     buffers.set(id, { rateHz, buffer });
     return buffer;
   };
@@ -120,7 +125,7 @@ export function createOriginalSoundPlayer(
 export interface OriginalSoundChoice {
   readonly samples: OriginalSamples;
   readonly volume: number;
-  /** Told flashes of the green light and louder falls; without it exactly what the original plays. */
+  /** Told flashes of the green light, louder falls and a quieter closing sound; without it exactly what the original plays. */
   readonly improved: boolean;
 }
 

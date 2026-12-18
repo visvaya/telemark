@@ -18,6 +18,8 @@ const SAMPLES: OriginalSamples = new Map(
   Object.values(ORIGINAL_SOUND_ID).map((id) => [id, new Uint8Array(2000).fill(byteOf(id))] as const),
 );
 const ORIGINAL: OriginalSoundChoice = { samples: SAMPLES, volume: 40, improved: true };
+/** How the fake output reads the closing sound (411) at the lower volume the improved set plays it at. */
+const QUIETER_CLOSING = 421;
 const TICK_S = 1 / 70;
 
 /** An engine whose output records what the player starts and stops, and whose clock the test moves. */
@@ -95,7 +97,7 @@ describe("the sounds of a jump with the original's samples", () => {
     }
     const ids = distinct(fake.starts.map((s) => s.id));
     expect(ids.slice(0, 4)).toEqual([405, 407, 408, 404]);
-    for (const id of [409, 406, 412, 410, 411]) expect(ids).toContain(id);
+    for (const id of [409, 406, 412, 410, QUIETER_CLOSING]) expect(ids).toContain(id);
     // Each sound on a whole tick a moment after the frame that started it.
     for (const { atS } of fake.starts) expect(Math.abs(atS * 70 - Math.round(atS * 70))).toBeLessThan(1e-9);
     // Not a cue, not the record jingle, and the continuous layers kept silent.
@@ -363,7 +365,7 @@ describe("the sounds of a jump with the original's samples", () => {
       fake.clock.nowS += TICK_S;
     }
     expect(fake.starts.filter((one) => one.id === 410)).toHaveLength(ticks);
-    expect(distinct(fake.starts.map((one) => one.id))).toEqual(improved ? [405, 410, 411] : [405, 411]);
+    expect(distinct(fake.starts.map((one) => one.id))).toEqual(improved ? [405, 410, QUIETER_CLOSING] : [405, 411]);
   });
 
   it("play the own set when the original's are not chosen", () => {
@@ -374,7 +376,7 @@ describe("the sounds of a jump with the original's samples", () => {
     );
     const jump = botJump();
     while (presentationFrame(jump.now()) < 80) sounds.step(jump.step().frames);
-    expect(fake.cues).toEqual(["start"]);
+    expect(fake.cues).toEqual(["greenLight", "start"]);
     expect(fake.starts).toEqual([]);
   });
 });

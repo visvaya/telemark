@@ -14,21 +14,22 @@ function followPageVisibility(engine: SoundEngine): () => void {
   return () => document.removeEventListener("visibilitychange", onVisibility);
 }
 
-/** The page's one sound engine while something on the screen may sound (`wanted`); it only listens to the game. */
-function useSoundEngine(wanted: boolean, enabled: boolean): RefObject<SoundEngine | null> {
+/**
+ * The page's one sound engine while something on the screen may sound (`wanted`); it only listens to the game. Its
+ * context is made by the first gesture, or before one where the screen sounds by itself (`early`) and when the sound
+ * is switched on again. Not when the page loads: the sound counts as on until the save is read.
+ */
+function useSoundEngine(wanted: boolean, early: boolean, enabled: boolean): RefObject<SoundEngine | null> {
   const soundRef = useRef<SoundEngine | null>(null);
   const enabledRef = useRef(enabled);
   useLayoutEffect(() => {
     enabledRef.current = enabled;
     soundRef.current?.setEnabled(enabled);
   }, [enabled]);
-  // In the layout phase, so before the effect of the jump screen starts the clock of its loop: creating the context
-  // later, inside the first press, stalled the jump.
   useLayoutEffect(() => {
     if (!wanted) return undefined;
     const engine = createSoundEngine();
     engine.setEnabled(enabledRef.current);
-    engine.prepare();
     soundRef.current = engine;
     const unlock = () => engine.unlock();
     // Browsers start audio only after a gesture. On iOS a touch counts when the finger lifts (touchend,
@@ -43,6 +44,13 @@ function useSoundEngine(wanted: boolean, enabled: boolean): RefObject<SoundEngin
       engine.dispose();
     };
   }, [wanted]);
+  // In the layout phase, so before the effect of the jump screen starts the clock of its loop: creating the context
+  // later, inside the first press, stalled the jump.
+  const wasOff = useRef(false);
+  useLayoutEffect(() => {
+    if (!wanted) wasOff.current = true;
+    else if (early || wasOff.current) soundRef.current?.prepare();
+  }, [wanted, early]);
   return soundRef;
 }
 
@@ -57,8 +65,7 @@ export interface PageSounds {
 }
 
 /**
- * One sound engine for the page: on a jump screen, and with the original's sounds on every screen, since its menus
- * sound too.
+ * One sound engine for the page: on a jump screen, and on every screen while the sound is on, since the menus sound too.
  */
 export function usePageSounds(
   screen: string,
@@ -67,17 +74,15 @@ export function usePageSounds(
 ): PageSounds {
   const onJumpScreen = screen === "jump" || screen === "contest-jump";
   const original = originalSoundChoice(settings, samples);
-  const menusSound = original !== null;
-  const soundRef = useSoundEngine(onJumpScreen || menusSound, settings.sound);
+  const soundRef = useSoundEngine(onJumpScreen || settings.sound, onJumpScreen, settings.sound);
   const choiceRef = useRef(original);
   useEffect(() => {
     choiceRef.current = original;
   });
   const menuRef = useRef<MenuSounds | null>(null);
   useEffect(() => {
-    if (!menusSound) return undefined;
     const menu = createMenuSounds(
-      () => soundRef.current?.output() ?? null,
+      () => soundRef.current,
       () => choiceRef.current,
     );
     menuRef.current = menu;
@@ -86,6 +91,6 @@ export function usePageSounds(
       stop();
       menuRef.current = null;
     };
-  }, [menusSound, soundRef]);
+  }, [soundRef]);
   return { soundRef, original, onTest: () => menuRef.current?.test() };
 }

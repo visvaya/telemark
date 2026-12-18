@@ -247,7 +247,8 @@ export function useJumpLoop(options: JumpLoopOptions) {
     return () => {
       document.removeEventListener("visibilitychange", onVisibility);
       cancelAnimationFrame(raf);
-      // The engine may outlive this screen: what the jump plays ends with it.
+      // The engine may outlive this screen: the wind, the skis and the original's samples end with it, and a short
+      // sound of the own set already started rings out.
       sounds.hush();
       resize.disconnect();
       controlsRef.current = NO_CONTROLS;

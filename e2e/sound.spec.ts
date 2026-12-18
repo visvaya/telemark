@@ -74,6 +74,13 @@ test("sound starts when the jump screen opens and the sound switch silences it",
   await press(button(page, TEXT.sound), traits);
   await closeJumpControls(page, traits);
   await expect.poll(level(page)).toBeGreaterThan(AUDIBLE_LEVEL);
+
+  // The wind stays on the hill, although the menus sound on the same context.
+  await openJumpControls(page, traits);
+  await press(button(page, TEXT.toMainMenu), traits);
+  await expect(page.getByRole("heading", { name: TEXT.menuHeading })).toBeVisible();
+  await expect.poll(level(page)).toBeLessThan(SILENT_LEVEL);
+  expect((await audioState(page)).created).toBe(1);
 });
 
 test("with sound switched off in the saved settings a new visit stays silent", async ({ page, traits }) => {
@@ -204,8 +211,10 @@ test("with the original's sounds chosen, the menus sound under the pointer and n
   await installAudioProbe(page);
   await openMenu(page);
   await loadToneDat(page);
+  // The own set's click, on a context that this first gesture of the page makes.
   await press(button(page, TEXT.settings), traits);
-  expect((await audioState(page)).created).toBe(0);
+  await expect.poll(level(page)).toBeGreaterThan(AUDIBLE_LEVEL);
+  await expect.poll(level(page)).toBeLessThan(SILENT_LEVEL);
   await list(page, SOUND_SET).selectOption({ label: "oryginału" });
 
   // The click sounds on although it leads to another screen.
@@ -233,6 +242,28 @@ test("with the original's sounds chosen, the menus sound under the pointer and n
   await press(button(page, TEXT.toMainMenu), traits);
   await expect.poll(level(page)).toBeGreaterThan(MENU_CLICK_LEVEL);
   expect((await audioState(page)).created).toBe(1);
+});
+
+test("a menu item sounds under the mouse again once the sound is switched off and on in the settings", async ({
+  page,
+  traits,
+  browserName,
+}) => {
+  test.skip(noFirefoxSound(browserName), "the Linux runner gives Firefox no running audio context");
+  test.skip(traits.touch, "a finger does not hover");
+  await installAudioProbe(page);
+  await openMenu(page);
+  await press(button(page, TEXT.settings), traits);
+  await press(button(page, TEXT.sound), traits);
+  await press(button(page, TEXT.sound), traits);
+  // A hover makes no sound until the new context runs.
+  await expect.poll(async () => (await audioState(page)).running).toBe(1);
+  await expect.poll(level(page)).toBeLessThan(SILENT_LEVEL);
+  await expect(async () => {
+    await page.mouse.move(0, 0);
+    await button(page, TEXT.back).hover();
+    expect((await audioState(page)).level).toBeGreaterThan(AUDIBLE_LEVEL);
+  }).toPass();
 });
 
 test("with the original's sounds chosen, the menu items sound when the mouse comes over them", async ({

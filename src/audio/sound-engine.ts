@@ -95,7 +95,8 @@ export interface SoundEngine {
    */
   setHidden(hidden: boolean): void;
   update(mix: Mix): void;
-  play(cue: SoundCue): void;
+  /** Plays the sound of a moment; `pitch` multiplies the frequencies of a contact in a fall, the others ignore it. */
+  play(cue: SoundCue, pitch?: number): void;
   /**
    * The context and the node that other sounds play into, once a gesture, or `prepare` on a page touched before, has
    * asked the context to start (it may run only a moment later); null before that or without a context.
@@ -297,7 +298,7 @@ function voicesOf(c: ContextLike, graph: SoundGraph): Voices {
 }
 
 /** The sound of each cue of the game, made of noise bursts and tones from time `t`. */
-function playCue({ burst, tone }: Voices, t: number, cue: SoundCue): void {
+function playCue({ burst, tone }: Voices, t: number, cue: SoundCue, pitch: number): void {
   switch (cue) {
     case "start":
       // The bar lets go: a click and a short wooden knock.
@@ -327,24 +328,54 @@ function playCue({ burst, tone }: Voices, t: number, cue: SoundCue): void {
       // The slide on the snow.
       burst(t + 0.1, "bandpass", 900, 300, 0.2, 0.7);
       break;
+    case "secondTouch":
+      // The other ski, lighter than the landing.
+      tone(t, "sine", 130, 65, 0.3, 0.12);
+      burst(t, "bandpass", 2600, 1400, 0.12, 0.15);
+      break;
+    case "crashContact":
+      // The body hits the snow again: a dull thud.
+      tone(t, "sine", 150 * pitch, 55 * pitch, 0.6, 0.2);
+      burst(t, "lowpass", 900 * pitch, 400 * pitch, 0.5, 0.2);
+      break;
+    case "greenLight":
+      // A gong.
+      burst(t, "bandpass", 1800, 900, 0.11, 0.05);
+      tone(t, "sine", 330, 326, 0.18, 1.1);
+      tone(t, "sine", 792, 788, 0.08, 0.7);
+      tone(t, "sine", 1390, 1380, 0.036, 0.35);
+      break;
+    case "closing":
+      // The bell of a till: the drawer, then two notes.
+      burst(t, "highpass", 2500, 2500, 0.165, 0.03);
+      tone(t + 0.05, "triangle", 1319, 1319, 0.155, 0.12);
+      tone(t + 0.15, "triangle", 1760, 1760, 0.18, 0.6);
+      break;
+    case "menuClick":
+      tone(t, "sine", 700, 480, 0.25, 0.08);
+      break;
+    case "menuHover":
+      // A drop.
+      tone(t, "sine", 500, 1000, 0.2, 0.06);
+      break;
     case "greenFlash":
-      tone(t, "square", 660, 660, 0.09, 0.07);
+      tone(t, "square", 660, 660, 0.18, 0.07);
       break;
     case "greenFlashAgain":
-      tone(t, "square", 880, 880, 0.09, 0.07);
+      tone(t, "square", 880, 880, 0.18, 0.07);
       break;
     case "disqualified":
-      tone(t, "square", 196, 196, 0.06, 0.18);
-      tone(t + 0.2, "square", 147, 147, 0.06, 0.3);
+      tone(t, "sawtooth", 330, 110, 0.14, 0.7);
+      tone(t, "square", 165, 55, 0.08, 0.7);
       break;
     case "noteCounted":
-      tone(t, "square", 880, 880, 0.07, 0.07);
+      tone(t, "square", 880, 880, 0.14, 0.07);
       break;
     case "noteDropped":
-      tone(t, "square", 587, 587, 0.06, 0.07);
+      tone(t, "square", 587, 587, 0.12, 0.07);
       break;
     case "record":
-      [523.25, 659.25, 783.99, 1046.5].forEach((hz, i) => tone(t + i * 0.11, "square", hz, hz, 0.07, 0.1));
+      [523.25, 659.25, 783.99, 1046.5].forEach((hz, i) => tone(t + i * 0.11, "square", hz, hz, 0.13, 0.1));
       break;
   }
 }
@@ -441,10 +472,10 @@ export function createSoundEngine(
       flutter.depth.gain.setTargetAtTime(mix.flutter.depth / 2, t, FOLLOW_S);
       flutter.bus.gain.setTargetAtTime(1 - mix.flutter.depth / 2, t, FOLLOW_S);
     },
-    play(cue) {
+    play(cue, pitch = 1) {
       const c = ctx;
       if (!c || !graph || !enabled) return;
-      playCue(voicesOf(c, graph), c.currentTime + CUE_AHEAD_S, cue);
+      playCue(voicesOf(c, graph), c.currentTime + CUE_AHEAD_S, cue, pitch);
     },
     output() {
       return ctx && graph && resumed ? { context: ctx, node: graph.master } : null;
