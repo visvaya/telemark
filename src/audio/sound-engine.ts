@@ -88,7 +88,8 @@ export interface SoundEngine {
   prepare(): void;
   /** Call from a user gesture: browsers only start audio after one. */
   unlock(): void;
-  setEnabled(on: boolean): void;
+  /** The loudness of everything that plays on the engine, 0 (the sound is off) to 1. */
+  setVolume(volume: number): void;
   /**
    * Stops the context while the page is hidden (another app, a locked screen), so nothing plays in the background
    * and the phone does not count the game as playing; back in view it goes on if a gesture had started it.
@@ -210,9 +211,9 @@ interface SoundGraph {
 }
 
 /** Builds the nodes of the continuous sound on a context; the layers start silent and loop from then on. */
-function buildGraph(c: ContextLike, enabled: boolean): SoundGraph {
+function buildGraph(c: ContextLike, volume: number): SoundGraph {
   const master = c.createGain();
-  master.gain.setValueAtTime(enabled ? 1 : 0, c.currentTime);
+  master.gain.setValueAtTime(volume, c.currentTime);
   master.connect(c.destination);
   const length = Math.round(c.sampleRate * NOISE_SECONDS);
   const noise = c.createBuffer(1, length, c.sampleRate);
@@ -386,7 +387,7 @@ export function createSoundEngine(
 ): SoundEngine {
   let ctx: ContextLike | null = null;
   let graph: SoundGraph | null = null;
-  let enabled = true;
+  let volume = 1;
   /** Whether a gesture has resumed the context yet; until then every gesture resumes it, whatever its state says. */
   let resumed = false;
 
@@ -394,7 +395,7 @@ export function createSoundEngine(
   const open = (): ContextLike | null => {
     if (!ctx) {
       ctx = makeContext();
-      if (ctx) graph = buildGraph(ctx, enabled);
+      if (ctx) graph = buildGraph(ctx, volume);
     }
     return ctx;
   };
@@ -448,13 +449,13 @@ export function createSoundEngine(
       // is resumed by the next one (`unlock` resumes anything that is not running).
       else if (resumed) c.resume().catch(() => undefined);
     },
-    setEnabled(on) {
-      enabled = on;
+    setVolume(next) {
+      volume = next;
       if (!ctx || !graph) return;
       // A context that is not running has a clock that stands still, so a fade asked for then would only start
       // with the first sound and let it through; until it runs, the switch takes effect at once.
-      if (ctx.state === "running") graph.master.gain.setTargetAtTime(on ? 1 : 0, ctx.currentTime, FOLLOW_S);
-      else graph.master.gain.setValueAtTime(on ? 1 : 0, ctx.currentTime);
+      if (ctx.state === "running") graph.master.gain.setTargetAtTime(volume, ctx.currentTime, FOLLOW_S);
+      else graph.master.gain.setValueAtTime(volume, ctx.currentTime);
     },
     update(mix) {
       if (!ctx || !graph) return;
@@ -474,7 +475,7 @@ export function createSoundEngine(
     },
     play(cue, pitch = 1) {
       const c = ctx;
-      if (!c || !graph || !enabled) return;
+      if (!c || !graph || volume === 0) return;
       playCue(voicesOf(c, graph), c.currentTime + CUE_AHEAD_S, cue, pitch);
     },
     output() {

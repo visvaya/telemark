@@ -35,7 +35,7 @@ feature is team competitions (see "Plans").
 - Mouse, keyboard and touch controls; on phones tilt steering by default, with the finger as the fallback and the
   choice; haptics where supported.
 - Pixel graphics with a responsive width, time of day (day, dusk, night) and weather (snow, fog).
-- Synthesised sound (Web Audio, no recordings); in the settings, the original's sounds for the jumps and the
+- Synthesised sound (Web Audio, no recordings) with a volume of its own; in the settings, the original's sounds for the jumps and the
   menus instead, read from the `Dsj.dat` of your own copy of the game, at a volume of their own on the 0 to 100 scale
   of the original's sound setup (the volume the original saved is not read), with a switch between the original's exact
   sounds and improved ones (ticks with the flashes of the start light, louder falls, a quieter end of the scoring).

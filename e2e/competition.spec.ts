@@ -257,7 +257,7 @@ test("the original's sounds of a watched jump end with its screen", async ({ pag
   await openMenu(page);
   await loadToneDat(page);
   await press(button(page, TEXT.settings), traits);
-  await list(page, "Dźwięki").selectOption({ label: "oryginału" });
+  await list(page, "Dźwięki").selectOption({ label: "oryginalne" });
   await press(button(page, TEXT.back), traits);
   await startWatchedCompetition(page, traits);
   // On to the jump with the key too, once the click before it has sounded out, and with the mouse away from the items.

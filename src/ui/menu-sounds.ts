@@ -17,7 +17,7 @@ export interface MenuSounds {
   hover(item: object | null): void;
   /** An item was clicked. */
   click(): void;
-  /** Plays the original's sound of the gate, as the Test of the original's sound setup does. */
+  /** Plays the chosen set's sound of the gate, as the Test of the original's sound setup does. */
   test(): void;
 }
 
@@ -58,6 +58,7 @@ export function createMenuSounds(
     click: () => play(ORIGINAL_SOUND_ID.menuSelect),
     test: () => {
       if (original()) play(ORIGINAL_SOUND_ID.gateCue);
+      else engine()?.play("greenLight");
     },
   };
 }

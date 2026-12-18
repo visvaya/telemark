@@ -9,7 +9,7 @@ import {
   withSensitivity,
 } from "../game/sensitivity";
 import {
-  ORIGINAL_VOLUME_MAX,
+  VOLUME_MAX,
   SCENERY_CHOICES,
   SOUND_SETS,
   WEATHER_CHOICES,
@@ -136,28 +136,28 @@ function Stepper(p: {
   );
 }
 
-/** One step of the volume of the original's sounds on the settings screen; the original takes any whole number. */
-const ORIGINAL_VOLUME_STEP = 10;
+/** One step of the volume of the sounds on the settings screen; the original takes any whole number. */
+const VOLUME_STEP = 10;
 
-/** The volume of the original's sounds and the button that lets the player hear it. */
-function OriginalVolume(p: { volume: number; onSettings: (change: Partial<Settings>) => void; onTest: () => void }) {
+/** The volume of one sound set and the button that lets the player hear it. */
+function SoundVolume(p: { group: string; volume: number; onVolume: (volume: number) => void; onTest: () => void }) {
   const step = (by: -1 | 1) => {
-    const volume = Math.min(ORIGINAL_VOLUME_MAX, Math.max(0, p.volume + by * ORIGINAL_VOLUME_STEP));
-    if (volume !== p.volume) p.onSettings({ originalVolume: volume });
+    const volume = Math.min(VOLUME_MAX, Math.max(0, p.volume + by * VOLUME_STEP));
+    if (volume !== p.volume) p.onVolume(volume);
   };
   return (
     <>
       <Stepper
-        group={T.originalVolumeGroup}
-        downLabel={T.originalVolumeDown}
-        upLabel={T.originalVolumeUp}
-        text={T.originalVolume(p.volume)}
+        group={p.group}
+        downLabel={T.volumeDown}
+        upLabel={T.volumeUp}
+        text={T.volume(p.volume)}
         atMin={p.volume <= 0}
-        atMax={p.volume >= ORIGINAL_VOLUME_MAX}
+        atMax={p.volume >= VOLUME_MAX}
         onStep={step}
       />
       <button type="button" className="pixel-button" onClick={p.onTest}>
-        {T.originalTest}
+        {T.volumeTest}
       </button>
     </>
   );
@@ -178,7 +178,7 @@ export function SoundSetControls(p: {
   settings: Settings;
   onSettings: (change: Partial<Settings>) => void;
   originalSounds: OriginalSoundFiles;
-  /** Plays the original's sound of the gate at the volume chosen. */
+  /** Plays the chosen set's sound of the gate at the volume chosen. */
   onTestSound: () => void;
 }) {
   const noteId = useId();
@@ -200,9 +200,21 @@ export function SoundSetControls(p: {
           {p.originalSounds.datChosen ? T.originalDatIncomplete : T.originalNeedsDat(UI_TEXT.menu.loadFiles)}
         </p>
       )}
-      {samples !== null && p.settings.soundSet === "original" && (
+      {samples === null || p.settings.soundSet === "own" ? (
+        <SoundVolume
+          group={T.ownVolumeGroup}
+          volume={p.settings.ownVolume}
+          onVolume={(ownVolume) => p.onSettings({ ownVolume })}
+          onTest={p.onTestSound}
+        />
+      ) : (
         <>
-          <OriginalVolume volume={p.settings.originalVolume} onSettings={p.onSettings} onTest={p.onTestSound} />
+          <SoundVolume
+            group={T.originalVolumeGroup}
+            volume={p.settings.originalVolume}
+            onVolume={(originalVolume) => p.onSettings({ originalVolume })}
+            onTest={p.onTestSound}
+          />
           <button
             type="button"
             className="pixel-button"

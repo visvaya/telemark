@@ -26,8 +26,11 @@ export const WEATHER_CHOICES: readonly WeatherChoice[] = ["varied", "clear", "sn
 /** The sounds of the jumps: the game's own, or the original's samples from the player's Dsj.dat. */
 export type SoundSet = "own" | "original";
 export const SOUND_SETS: readonly SoundSet[] = ["own", "original"];
-/** The volume of the original's samples, as its sound setup has it: 40 is their recorded level, 100 is x2.5. */
-export const ORIGINAL_VOLUME_MAX = 100;
+/**
+ * The top of both sound volumes. For the original's samples it is the scale of its sound setup: 40 is their recorded
+ * level, 100 is x2.5. For the own sounds 100 is the level they are made at.
+ */
+export const VOLUME_MAX = 100;
 
 export interface Settings {
   /**
@@ -65,8 +68,10 @@ export interface Settings {
    * own play and the choice is kept.
    */
   soundSet: SoundSet;
-  /** The volume of the original's sounds, 0 to ORIGINAL_VOLUME_MAX (added after version 2 too; the maximum). */
+  /** The volume of the original's sounds, 0 to VOLUME_MAX (added after version 2 too; the maximum). */
   originalVolume: number;
+  /** The volume of the game's own sounds, on the same scale (added after version 2 too; the maximum). */
+  ownVolume: number;
   /** Whether the original's sounds also tell the flashes of the green light and make falls louder (added after version 2 too; on). */
   originalImproved: boolean;
 }
@@ -111,7 +116,8 @@ export const DEFAULT_SETTINGS: Settings = {
   letterShortcuts: true,
   halfMetreDistances: false,
   soundSet: "own",
-  originalVolume: ORIGINAL_VOLUME_MAX,
+  originalVolume: VOLUME_MAX,
+  ownVolume: VOLUME_MAX,
   originalImproved: true,
 };
 
@@ -210,7 +216,8 @@ function parseSettings(v: unknown): Settings {
     halfMetreDistances:
       typeof halfMetreDistances === "boolean" ? halfMetreDistances : DEFAULT_SETTINGS.halfMetreDistances,
     soundSet: SOUND_SETS.find((set) => set === soundSet) ?? DEFAULT_SETTINGS.soundSet,
-    originalVolume: wholeWithin(field(v, "originalVolume"), 0, ORIGINAL_VOLUME_MAX) ?? DEFAULT_SETTINGS.originalVolume,
+    originalVolume: wholeWithin(field(v, "originalVolume"), 0, VOLUME_MAX) ?? DEFAULT_SETTINGS.originalVolume,
+    ownVolume: wholeWithin(field(v, "ownVolume"), 0, VOLUME_MAX) ?? DEFAULT_SETTINGS.ownVolume,
     originalImproved: typeof originalImproved === "boolean" ? originalImproved : DEFAULT_SETTINGS.originalImproved,
   };
 }

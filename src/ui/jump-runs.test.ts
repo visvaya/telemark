@@ -90,7 +90,7 @@ function setUp({ bot = false, touch = false }: { bot?: boolean; touch?: boolean 
   const engine: SoundEngine = {
     prepare: noop,
     unlock: noop,
-    setEnabled: noop,
+    setVolume: noop,
     setHidden: noop,
     update: noop,
     play: (cue) => {
