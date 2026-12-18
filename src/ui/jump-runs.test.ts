@@ -87,6 +87,7 @@ function setUp({ bot = false, touch = false }: { bot?: boolean; touch?: boolean 
   let replay: ReplayView | null = null;
   let available = false;
   let menuOpened = 0;
+  let mouseReleased = 0;
   const engine: SoundEngine = {
     prepare: noop,
     unlock: noop,
@@ -144,7 +145,9 @@ function setUp({ bot = false, touch = false }: { bot?: boolean; touch?: boolean 
       () => engine,
       () => null,
     ),
-    () => undefined,
+    () => {
+      mouseReleased++;
+    },
   );
   /** Plays the run to its end, `steps` frames at a time (one for the bot, which reads the state frame by frame). */
   const playOut = (steps = 2) => {
@@ -165,6 +168,7 @@ function setUp({ bot = false, touch = false }: { bot?: boolean; touch?: boolean 
     available: () => available,
     replay: () => replay,
     menuOpened: () => menuOpened,
+    mouseReleased: () => mouseReleased,
     freeze: () => {
       stale = true;
     },
@@ -207,6 +211,25 @@ describe("a jump left after the landing, while the jumper still slides out", () 
     expect(t.finished).toMatchObject([{ distanceM }]);
     t.playOut();
     expect(t.finished).toHaveLength(1);
+  });
+
+  it("frees the mouse and tells the result once the jumper stops, though it counted before", () => {
+    const t = setUp();
+    land(t);
+    t.runs.current().settle(true);
+    const heard = t.heard.length;
+    expect(t.mouseReleased()).toBe(0);
+    t.playOut();
+    expect(t.mouseReleased()).toBe(1);
+    expect(t.heard.slice(heard)).toHaveLength(1);
+  });
+
+  it("is the jump to keep at once", () => {
+    const t = setUp();
+    t.runs.current().step(200);
+    expect(t.runs.controls.lastJump()).toBeNull();
+    const distanceM = land(t);
+    expect(t.runs.controls.lastJump()).toMatchObject({ result: { distanceM } });
   });
 
   it("does not count before the landing", () => {

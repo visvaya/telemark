@@ -8,7 +8,6 @@ import {
   jumpCanvas,
   list,
   openCompetitionSetup,
-  openJumpControls,
   openMenu,
   press,
   SAVE_KEY,
@@ -468,6 +467,13 @@ const KEPT_LINE = "Puchar Świata · konkurs 1 z 2 · 2. seria";
 /** The way out of a competition jump that keeps the competition. */
 const LEAVE_KEPT = "Wyjdź do menu (zawody zostaną zapisane)";
 
+/** The mouse may still be captured while the jumper slides out, so no click reaches a button: the key opens the menu. */
+async function openMenuInSlide(page: Page, traits: DeviceTraits): Promise<void> {
+  if (traits.desktop) await page.keyboard.press("Escape");
+  else await press(button(page, TEXT.pause), traits);
+  await expect(button(page, TEXT.resume)).toBeVisible();
+}
+
 for (const { moment, jump } of [
   { moment: "a finished jump", jump: playJump },
   // Should a loaded machine open the menu only once the jumper has stopped, this is the case above.
@@ -481,7 +487,7 @@ for (const { moment, jump } of [
     await expect(jumpCanvas(page)).toBeVisible();
     await jump(page, traits);
     // Out through the menu without going on to the next jumper, then back in.
-    await openJumpControls(page, traits);
+    await openMenuInSlide(page, traits);
     await press(button(page, TEXT.toMainMenu), traits);
     await press(button(page, LEAVE_KEPT), traits);
     await expect(page.getByRole("heading", { name: TEXT.menuHeading })).toBeVisible();
