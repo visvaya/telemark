@@ -169,13 +169,14 @@ function ownSoundCue(event: JumpSoundEvent): SoundCue | null {
       return "disqualified";
     case "note":
       return event.counted ? "noteCounted" : "noteDropped";
+    case "closing":
+      return event.disqualified ? "disqualified" : "closing";
     case "gateCue":
       // The gong sounds with the light, ten frames later.
       return null;
     case "greenLight":
     case "secondTouch":
     case "crashContact":
-    case "closing":
       break;
   }
   return event.kind;

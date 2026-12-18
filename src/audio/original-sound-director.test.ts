@@ -60,7 +60,7 @@ function firstHill(frame: number): Step {
   if (frame === 345) events.push({ kind: "airborne" });
   if (frame === 618) events.push({ kind: "touchdown", landingPrepS: Math.fround(0.3), fell: false });
   for (const note of [681, 694, 742, 742, 761]) if (frame === note) events.push({ kind: "note", counted: true });
-  if (frame === 811) events.push({ kind: "closing" });
+  if (frame === 811) events.push({ kind: "closing", disqualified: false });
   // The loop sees the phase before this frame's logic.
   if (frame <= 70) return { events, loop: loop(PHASE.gate) };
   if (frame <= 340) return { events, loop: loop(PHASE.inrun, (frame - 70) / 10) };
@@ -217,7 +217,7 @@ describe("original sound director", () => {
     const frozen = directorFrame(timeOut.state, {
       frame: 1105,
       tick: 1086,
-      events: [{ kind: "closing" }],
+      events: [{ kind: "closing", disqualified: true }],
       loop: { phase: PHASE.outrun, speedMPerS: 0, frozen: true },
       lengths: LENGTHS,
     });

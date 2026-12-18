@@ -137,10 +137,10 @@ describe("jump sound events", () => {
   it("tells the closing sound 50 frames after the last note", () => {
     const done = scored([600, 640, 640, 700, 710], 710);
     expect(jumpSoundEvents(done, done, 759)).toEqual([]);
-    expect(jumpSoundEvents(done, done, 760)).toEqual([{ kind: "closing" }]);
+    expect(jumpSoundEvents(done, done, 760)).toEqual([{ kind: "closing", disqualified: false }]);
     // After a touchdown before the edge it comes 20 frames after the touchdown (the end is 30 frames before it).
     const none = scored([0, 0, 0, 0, 0], 400, { distanceM: 0, fallType: 2 });
-    expect(jumpSoundEvents(none, none, 450)).toEqual([{ kind: "closing" }]);
+    expect(jumpSoundEvents(none, none, 450)).toEqual([{ kind: "closing", disqualified: true }]);
   });
 
   it("tells the closing sound neither for a jump that timed out at the gate nor for one that is not scored", () => {

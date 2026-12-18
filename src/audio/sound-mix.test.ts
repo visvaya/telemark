@@ -66,7 +66,8 @@ describe("sound mix", () => {
     expect(cueOf({ kind: "disqualified" })).toBe("disqualified");
     expect(cueOf({ kind: "note", counted: true })).toBe("noteCounted");
     expect(cueOf({ kind: "note", counted: false })).toBe("noteDropped");
-    expect(cueOf({ kind: "closing" })).toBe("closing");
+    expect(cueOf({ kind: "closing", disqualified: false })).toBe("closing");
+    expect(cueOf({ kind: "closing", disqualified: true })).toBe("disqualified");
     expect(cueOf({ kind: "gateCue" })).toBeNull();
     expect(cueOf({ kind: "greenLight" })).toBe("greenLight");
     expect(cueOf({ kind: "secondTouch" })).toBe("secondTouch");
@@ -74,7 +75,12 @@ describe("sound mix", () => {
 
   it("buzzes only for the sounds the phone feels, and keeps the order of the moments", () => {
     expect(
-      ownCues([{ kind: "start" }, { kind: "takeoffPress" }, { kind: "closing" }, { kind: "note", counted: true }]),
+      ownCues([
+        { kind: "start" },
+        { kind: "takeoffPress" },
+        { kind: "closing", disqualified: false },
+        { kind: "note", counted: true },
+      ]),
     ).toEqual([
       { cue: "start", pitch: 1, buzz: "start" },
       { cue: "push", pitch: 1, buzz: null },
