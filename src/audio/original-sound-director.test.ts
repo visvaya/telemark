@@ -177,7 +177,7 @@ describe("original sound director", () => {
     expect(touch(Math.fround(0.5)).state.telemarkFrame).toBe(604);
   });
 
-  it("plays no touchdown for a fall", () => {
+  it("plays the lowest crash contact at the touchdown of a fall, and no landing", () => {
     const { commands } = directorFrame(FLYING, {
       frame: 600,
       tick: 600,
@@ -185,7 +185,7 @@ describe("original sound director", () => {
       loop: loop(PHASE.flight, 25),
       lengths: LENGTHS,
     });
-    expect(starts(commands)).toEqual([]);
+    expect(starts(commands)).toEqual([[413, 600]]);
   });
 
   it("plays the outrun loop only above 1 m/s and stops the channel below it", () => {
