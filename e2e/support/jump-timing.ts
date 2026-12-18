@@ -19,13 +19,14 @@ export const JUMP_TIMING = {
   TAKEOFF_LEAD_M: 4.5,
   LANDING_AFTER_TAKEOFF_FRAMES: 41,
   /**
-   * The least frames between the end of the takeoff press and the landing: a takeoff press that arrived late, or a
+   * For a jump that does not stop for the presses (the measurement of its frames, `neverStops` in jump.ts): the
+   * least frames between the end of the takeoff press and the landing: a takeoff press that arrived late, or a
    * slow one that still holds the buttons (WebKit), would otherwise be followed by the landing too soon. A narrow
    * margin (2026-11-14, src/game/scripted-jump-timing.test.ts): with 8 a takeoff 35 frames late lands too soon after
    * it, with 12 the slow mouse lands too late.
    */
   FRAMES_AFTER_RELEASE: 10,
-  /** How many frames each scripted press of the mouse holds its button down. */
+  /** The least number of frames each scripted press of the mouse holds its button down. */
   PRESS_HOLD_FRAMES: 5,
   /**
    * A jump played with chords, both buttons at once (e2e/input.spec.ts): the takeoff chord at the same place, the
@@ -35,6 +36,6 @@ export const JUMP_TIMING = {
    * put down is held too long.
    */
   LANDING_CHORD_AFTER_TAKEOFF_FRAMES: 34,
-  /** How many frames a chord holds its buttons down. */
+  /** The least number of frames a chord holds its buttons down. */
   CHORD_HOLD_FRAMES: 7,
 } as const;

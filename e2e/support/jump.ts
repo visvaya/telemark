@@ -167,26 +167,10 @@ async function driveWithMouse(page: Page, options: JumpOptions): Promise<void> {
   await pressThroughJump(page, { takeoff: () => mouseChord(page), landing: () => mouseChord(page) });
 }
 
-/**
- * The takeoff on the touch zones, both thumbs at once; made ready before the jump, so that the press itself waits for
- * nothing. Chromium gets one event with two fingers: as two taps sent together they came 1 or 2 simulation frames
- * apart in 92 of 604 presses on a busy processor, as one event in none (2026-12-18). The other engines can only tap,
- * and one tap sent after the other came 4 to 24 frames apart in WebKit on the runner: a right tap that came in flight
- * prepared the landing at once, and the jumper fell at 18 to 22 m (src/game/scripted-jump-timing.test.ts).
- */
-export async function touchTakeoff(page: Page): Promise<(left: Point, right: Point) => Promise<void>> {
-  if (page.context().browser()?.browserType().name() !== "chromium") {
-    return async (left, right) => {
-      await Promise.all([page.touchscreen.tap(left.x, left.y), page.touchscreen.tap(right.x, right.y)]);
-    };
-  }
-  const devtools = await page.context().newCDPSession(page);
-  return async (left, right) => {
-    await Promise.all([
-      devtools.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [left, right] }),
-      devtools.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] }),
-    ]);
-  };
+/** The takeoff on the touch zones, both thumbs in one frame: the jump stands still until both taps have arrived. */
+export async function touchTakeoff(page: Page, left: Point, right: Point): Promise<void> {
+  await page.touchscreen.tap(left.x, left.y);
+  await page.touchscreen.tap(right.x, right.y);
 }
 
 /** Taps the left zone until the jumper leaves the gate. */
@@ -204,7 +188,6 @@ export async function startWithTouch(page: Page, left: Point): Promise<void> {
 }
 
 async function driveWithTouch(page: Page, options: JumpOptions): Promise<void> {
-  const takeOff = await touchTakeoff(page);
   await startWithTouch(page, await centerOf(button(page, TEXT.leftPad)));
   await options.afterStart?.();
   // Measured after the start: what happens right after it may move the zones (a turn of the phone).
@@ -212,8 +195,13 @@ async function driveWithTouch(page: Page, options: JumpOptions): Promise<void> {
   const right = await centerOf(button(page, TEXT.rightPad));
   const tap = (at: Point) => page.touchscreen.tap(at.x, at.y);
   await pressThroughJump(page, {
-    takeoff: () => takeOff(left, right),
-    landing: () => tap(right),
+    takeoff: () => touchTakeoff(page, left, right),
+    landing: async () => {
+      await tap(right);
+      // In one frame the two taps would be a chord; apart, the left zone has to press again once the landing is
+      // prepared, after it only leaned in flight.
+      await holdFor(page, PRESS_HOLD_FRAMES);
+    },
     telemark: () => tap(left),
   });
 }

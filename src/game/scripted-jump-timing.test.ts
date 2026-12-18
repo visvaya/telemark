@@ -13,8 +13,8 @@ import { isJumpOver, startTrainingJump, stepTrainingJump } from "./training-sess
 const HOLD_FRAMES = JUMP_TIMING.PRESS_HOLD_FRAMES;
 const SEEDS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] as const;
 /**
- * How many frames a test may be late with a press and the jump still ends clean: on a loaded machine the test sees
- * the state late and its press arrives later still. Half a second.
+ * How many frames a press may be late and the jump still ends clean. Half a second: only the measurement of the
+ * frames lets the jump run on while a press is on its way; for the other tests it is a margin.
  */
 const LATE_FRAMES = 35;
 const FRAME_LIMIT = 6000;

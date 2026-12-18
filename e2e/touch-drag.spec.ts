@@ -29,12 +29,11 @@ test("a finger dragged on the left zone leans the jumper in flight, down one way
   traits,
 }) => {
   await openJumpFromStart(page, traits);
-  const takeOff = await touchTakeoff(page);
   await startWithTouch(page, await centerOf(button(page, TEXT.leftPad)));
   expect(await nearTheEdge(page), "the jumper reaches the edge").not.toBeNull();
   const left = await centerOf(button(page, TEXT.leftPad));
   const right = await centerOf(button(page, TEXT.rightPad));
-  await takeOff(left, right);
+  await touchTakeoff(page, left, right);
   expect(await inFlight(page), "the jumper flies").not.toBeNull();
 
   const devtools = await page.context().newCDPSession(page);

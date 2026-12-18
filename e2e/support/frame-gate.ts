@@ -25,8 +25,9 @@ const PROBE_TIMEOUT_MS = 40_000;
 
 /**
  * Puts a gate on the animation frames of the page. The simulation runs in them, so a page whose frames wait stands
- * still in the frame of the jump the test aimed at, and a press reaches the jump in that frame however long the
- * test runner and the browser take to deliver it. Without it a loaded machine made the presses late and the jump
+ * still at the moment of the jump the test aimed at, and a press reaches the jump there however long the test runner
+ * and the browser take to deliver it. One animation frame runs up to 8 steps of the simulation, so the jump stops up
+ * to 7 of them past the aim. Without it a loaded machine made the presses late and the jump
  * a fall. `stops` false only watches, for a measurement of the frames themselves.
  */
 export async function gateFrames(page: Page, stops = true): Promise<void> {
