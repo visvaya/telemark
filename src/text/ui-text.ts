@@ -301,6 +301,9 @@ export const UI_TEXT = {
     alreadyKept: "Ten skok jest już zachowany.",
     keptDone: "Za|cho|wa|no.",
     cleanedAway: "Nie za|cho|wa|no. Za|sa|da usu|wa|nia po|wtó|rek z~usta|wień usu|nę|ła|by ją od ra|zu.",
+    /** Added when the clean-up of the settings removed other replays after one was kept or read. */
+    olderRemoved: (count: number) =>
+      `Za|sa|da usu|wa|nia po|wtó|rek z~usta|wień usu|nę|ła star|sze po|wtór|ki: ${count}.`,
     notReady: "Powtórki jeszcze się wczytują; za chwilę możesz spróbować ponownie.",
     removeArmed: `Usu|niesz, gdy jesz|cze raz wy|bie|rzesz „${CONFIRM_REMOVE}”.`,
     select: (replay: string) => `Zaznacz: ${replay}`,

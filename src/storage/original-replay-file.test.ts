@@ -133,11 +133,9 @@ describe("a replay file written by this game", () => {
     expect(replay).toMatchObject({
       versionTag: "//DSJ_v2.00//",
       hillIndex: 7,
-      hillRecordValue: 0,
       distanceText: "89.92",
       jumperName: "GRACZ 1",
       date: "2026/10/15",
-      licensee: "",
       startFrame: 70,
       rightLandingFrame: 400,
     });

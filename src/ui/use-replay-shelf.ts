@@ -2,13 +2,13 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { HillChoice } from "../game/hill-choice";
 import {
   cleanedShelf,
-  keepRefusal,
+  keepResult,
   withKept,
   withRecent,
   withRecord,
   type Shelf,
   type ShelfCleanup,
-  type KeepRefusal,
+  type KeepResult,
 } from "../storage/replay-shelf";
 import { detectReplayStore, type ReplayStore } from "../storage/replay-store";
 import { mergedShelf } from "../storage/shelf-merge";
@@ -123,12 +123,11 @@ export function useReplayShelf(settings: ReplaySettings) {
   /** Keeps a jump by hand; says whether it was kept, was kept before, found no room, or would be cleaned away. */
   const keepJump = (hill: HillChoice, jump: FinishedJump): KeepOutcome => {
     // Until the stored replays are in, what is already kept and what room is left are not known.
-    if (!loaded) return "notReady";
+    if (!loaded) return { refused: "notReady" };
     const entry = ownEntry("kept", hill, { ...jump, recording: slimRecording(hill, jump.recording) }, new Date());
-    const refused = keepRefusal(shelf, entry, cleanup.current, new Date());
-    if (refused !== null) return refused;
-    change((current) => withKept(current, entry).shelf);
-    return "kept";
+    const result = keepResult(shelf, entry, cleanup.current, new Date());
+    if (result.refused === null) change((current) => withKept(current, entry).shelf);
+    return result;
   };
 
   const recordHillIds = new Set(shelf.filter((e) => e.kind === "record").map((e) => e.hill.id));
@@ -146,7 +145,7 @@ export function useReplayShelf(settings: ReplaySettings) {
 }
 
 /** What became of a jump the player asked to keep. */
-export type KeepOutcome = "kept" | "notReady" | KeepRefusal;
+export type KeepOutcome = KeepResult | { refused: "notReady" };
 
 /**
  * The replay of a hill's record, to run beside the training jumps as a ghost; null when the hill has none, it no

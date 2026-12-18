@@ -25,6 +25,8 @@ export interface CompetitionRun {
   log: readonly LoggedJump[];
   /** False from the end of a round until the board starts the next one. */
   roundStarted: boolean;
+  /** The seed of the watched computer jump being shown, so leaving during it does not draw another; null for none. */
+  rivalSeed: number | null;
 }
 
 /** The current competition of the run. */
@@ -42,7 +44,7 @@ export function withScore(run: CompetitionRun, score: JumpScore): CompetitionRun
   const state = cup.competition;
   const place = placeOf(state, competitor) ?? 0;
   const log = [...run.log, { competitor, round: before.round, score, place }];
-  return { ...run, cup, log, roundStarted: state.round === before.round };
+  return { ...run, cup, log, roundStarted: state.round === before.round, rivalSeed: null };
 }
 
 /**
@@ -69,6 +71,11 @@ export function withUnwatchedJumps(run: CompetitionRun, nextSeed: () => number):
     out = withScore(out, cpuCompetitionJump(out.hill, competitor.record, nextSeed(), out.settings.rivalLanding).score);
   }
   return out;
+}
+
+/** The run with the seed of the watched computer jump that is next: the one it has already, or else a new one. */
+export function withRivalSeed(run: CompetitionRun, nextSeed: () => number): CompetitionRun {
+  return run.rivalSeed === null && cpuNext(run) ? { ...run, rivalSeed: nextSeed() } : run;
 }
 
 /** Whether a round has just ended: the board shows its results before the next one starts. */
@@ -98,7 +105,7 @@ export function startRun(
     hills.map((h) => h.id),
     seed,
   );
-  return withUnwatchedJumps({ hills, hill, settings, cup, log: [], roundStarted: true }, nextSeed);
+  return withUnwatchedJumps({ hills, hill, settings, cup, log: [], roundStarted: true, rivalSeed: null }, nextSeed);
 }
 
 /**

@@ -123,6 +123,12 @@ describe.runIf(first && second)("a kept competition", () => {
     expect(parseSavedContest(changed(["settings", "rivalLanding"], undefined))).toEqual(json(sample));
   });
 
+  it("keeps the seed of a watched computer jump, and reads a competition kept before there was one", () => {
+    expect(parseSavedContest(changed(["rivalSeed"], 0xffffffff))?.rivalSeed).toBe(0xffffffff);
+    expect(parseSavedContest(changed(["rivalSeed"], undefined))?.rivalSeed).toBeNull();
+    for (const bad of [-1, 0.5, 2 ** 32, "7"]) expect(parseSavedContest(changed(["rivalSeed"], bad))).toBeNull();
+  });
+
   it("ignores fields it does not know", () => {
     const extra = { ...sample, note: "x", cup: { ...sample.cup, more: [1] } };
     expect(parseSavedContest(extra)).toEqual(json(sample));

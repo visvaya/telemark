@@ -379,6 +379,7 @@ const FRAMED_TEXTS: readonly string[] = (() => {
     r.budgetFull,
     r.keptDone,
     r.cleanedAway,
+    r.olderRemoved(2),
     UI_TEXT.fileNotRead,
     r.removeArmed,
     r.exported.shared,

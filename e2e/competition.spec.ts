@@ -79,6 +79,9 @@ async function playerJump(page: Page, traits: DeviceTraits, jumps: number): Prom
   await expect(rowOf(page, "Gracz 1").locator(".contest-distance").nth(jumps)).toHaveText(DISTANCE);
 }
 
+/** The distance of the first jump of the lone computer jumper, as the board has it. */
+const firstDistance = (page: Page) => rowOf(page, "Aatu Lehtovaara").locator(".contest-distance").nth(0).innerText();
+
 /** Skips the watched jump of the lone computer jumper (with Enter where `withKey`) and expects its distance. */
 async function skipWatchedJump(page: Page, traits: DeviceTraits, round: number, withKey: boolean): Promise<void> {
   await expect(jumpCanvas(page)).toBeVisible();
@@ -495,6 +498,32 @@ for (const { moment, jump } of [
     await expect(rowOf(page, "Gracz 1").locator(".contest-distance").nth(0)).toHaveText(DISTANCE);
   });
 }
+
+test("a watched computer jump left halfway is the same jump when the player comes back", async ({ page, traits }) => {
+  const comeBack = async () => {
+    await press(button(page, RESUME), traits);
+    await press(button(page, /^Dalej: skacze Aatu Lehtovaara/), traits);
+    await skipWatchedJump(page, traits, 1, false);
+    return firstDistance(page);
+  };
+  await openMenu(page);
+  await startWatchedCompetition(page, traits);
+  await press(button(page, /^Dalej: skacze Aatu Lehtovaara/), traits);
+  await expect(jumpCanvas(page)).toBeVisible();
+  await press(button(page, TEXT.pause), traits);
+  await press(button(page, TEXT.toMainMenu), traits);
+  await press(button(page, LEAVE_KEPT), traits);
+  await expect(button(page, RESUME)).toBeVisible();
+  const left = await page.evaluate((key) => localStorage.getItem(key), SAVE_KEY);
+  const distances = [await comeBack()];
+  // The same point of the competition again, twice: three draws of their own would hardly give one distance.
+  for (let again = 0; again < 2; again++) {
+    await page.evaluate(([key, save]) => localStorage.setItem(key, save ?? ""), [SAVE_KEY, left] as const);
+    await page.reload();
+    distances.push(await comeBack());
+  }
+  expect(new Set(distances).size).toBe(1);
+});
 
 test("the answer to the question about replacing a kept competition starts the setup as it is then", async ({
   page,

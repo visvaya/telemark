@@ -10,6 +10,7 @@ import {
   startRun,
   withNextCompetition,
   withNextRound,
+  withRivalSeed,
   withScore,
   withUnwatchedJumps,
   withoutLog,
@@ -86,15 +87,16 @@ export function useCompetition(show: Show, ownOutfit: Outfit, keep: (contest: Sa
   };
 
   /** Shows the jump of the next jumper: the player's, or a watched computer jumper's. */
-  const jumpOf = (current: CompetitionRun) => {
+  const jumpOf = (before: CompetitionRun) => {
+    const current = withRivalSeed(before, newSeed);
     const state = competitionOf(current);
     const index = currentJumper(state);
     const competitor = state.competitors[index ?? -1];
     if (index === null || competitor === undefined) return;
     const hudName = UI_TEXT.competition.hudName(competitorName(competitor), state.round);
     const outcome =
-      competitor.kind === "cpu"
-        ? cpuCompetitionJump(current.hill, competitor.record, newSeed(), current.settings.rivalLanding)
+      competitor.kind === "cpu" && current.rivalSeed !== null
+        ? cpuCompetitionJump(current.hill, competitor.record, current.rivalSeed, current.settings.rivalLanding)
         : null;
     playerNext.current = null;
     const afterJump = (): boolean => {
@@ -105,7 +107,7 @@ export function useCompetition(show: Show, ownOutfit: Outfit, keep: (contest: Sa
     };
     setRun(current);
     // The state before this jump, with the computer jumps since the last board: leaving during the jump comes back
-    // to it, so those jumps are not drawn again.
+    // to it, so those jumps are not drawn again, nor is a watched one, whose seed is kept with it.
     keep(keptOf(current, "board"));
     setJump({
       key: `${current.cup.index}-${state.round}-${state.position}`,

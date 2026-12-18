@@ -4,13 +4,15 @@ import { REPLAY_FILE_MAX_BYTES } from "../storage/replay-file";
 import {
   REPLAY_LIMITS,
   addedAfterCleanup,
-  keepRefusal,
+  keepResult,
   oldestRemovable,
+  removedByCleanup,
   shelfBytes,
   withKept,
   withLoaded,
   withoutEntries,
   type Shelf,
+  type ShelfCleanup,
   type ShelfEntry,
 } from "../storage/replay-shelf";
 import type { Settings } from "../storage/save-data";
@@ -142,16 +144,25 @@ const rowBox = (id: string): HTMLElement | null =>
     ?.querySelector("input") ?? null;
 
 /**
- * What the player is told of the replays of a file: how many are on the list now (`onList`), and why the others are
- * not. What the clean-up of the settings removes at once is told apart, so the import is not a clean success then.
+ * What the player is told of the replays of a file: how many are on the list now, and why the others are not. What the
+ * clean-up of the settings removes at once is told apart, so the import is not a clean success then, and so are the
+ * older replays of the shelf `before` that it removes to make room.
  */
-function importNote(say: Say, read: { unreadable: number; skipped: number }, outcome: ImportOutcome, onList: number) {
+function importNote(
+  say: Say,
+  read: { unreadable: number; skipped: number },
+  outcome: ImportOutcome,
+  { before, rules, now }: { before: Shelf; rules: ShelfCleanup; now: Date },
+) {
+  const onList = addedAfterCleanup(before, outcome.shelf, rules, now);
+  const olderRemoved = removedByCleanup(before, outcome.shelf, rules, now);
   const cleanedAway = outcome.cleanedAway + outcome.added - onList;
   const lines = [T.imported(onList, outcome.alreadyKept)];
   if (read.unreadable > 0) lines.push(T.importUnreadable(read.unreadable));
   if (read.skipped > 0) lines.push(T.importSkipped(read.skipped));
   if (outcome.untrue > 0) lines.push(T.importUntrue(outcome.untrue));
   if (cleanedAway > 0) lines.push(T.importCleanedAway(cleanedAway));
+  if (olderRemoved > 0) lines.push(T.olderRemoved(olderRemoved));
   if (outcome.refused !== null) lines.push(T[outcome.refused]);
   const error = outcome.refused !== null || read.unreadable + read.skipped + outcome.untrue + cleanedAway > 0;
   return say(lines.join(" "), error);
@@ -230,12 +241,13 @@ function useReplayActions(p: Props, setMessage: (message: Message) => void, head
     keep: (entry: ShelfEntry) => {
       confirm.disarm();
       const copy = { ...entry, id: `kept:${entry.id}` };
-      const refused = keepRefusal(shelf, copy, cleanupOf(p.settings.replays), new Date());
-      if (refused !== null) return sayAt(entry.id)(T[refused], true);
+      const kept = keepResult(shelf, copy, cleanupOf(p.settings.replays), new Date());
+      if (kept.refused !== null) return sayAt(entry.id)(T[kept.refused], true);
       onChangeShelf((current) => withKept(current, copy).shelf);
-      // The button of a kept replay is gone: the focus stays on its row.
-      rescueFocus(() => rowBox(entry.id));
-      return sayAt(entry.id)(T.keptDone);
+      // The button of a kept replay is gone: the focus stays on its row, or goes to the copy's if the clean-up took it.
+      const row = kept.shelf.some((e) => e.id === entry.id) ? entry.id : copy.id;
+      rescueFocus(() => rowBox(row));
+      return sayAt(row)(kept.removed === 0 ? T.keptDone : `${T.keptDone} ${T.olderRemoved(kept.removed)}`);
     },
     removeOne: (entry: ShelfEntry) => {
       if (!confirm.confirmed(entry.id)) return sayAt(entry.id)(T.removeArmed);
@@ -285,7 +297,7 @@ function useReplayActions(p: Props, setMessage: (message: Message) => void, head
       const rules = cleanupOf(here.settings.replays);
       const outcome = importedShelf(here.shelf, read.entries, now, check, rules);
       onChangeShelf((current, cleanup) => importedShelf(current, read.entries, now, check, cleanup).shelf);
-      return importNote(say, read, outcome, addedAfterCleanup(here.shelf, outcome.shelf, rules, now));
+      return importNote(say, read, outcome, { before: here.shelf, rules, now });
     },
   };
 }
