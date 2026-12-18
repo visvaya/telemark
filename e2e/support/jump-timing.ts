@@ -25,8 +25,8 @@ export const JUMP_TIMING = {
    * it, with 12 the slow mouse lands too late.
    */
   FRAMES_AFTER_RELEASE: 10,
-  /** How long each scripted press holds its button down. */
-  PRESS_HOLD_MS: 60,
+  /** How many frames each scripted press of the mouse holds its button down. */
+  PRESS_HOLD_FRAMES: 5,
   /**
    * A jump played with chords, both buttons at once (e2e/input.spec.ts): the takeoff chord at the same place, the
    * landing chord this many frames after it, at the very beginning of the flight. Its first button prepares the
@@ -35,6 +35,6 @@ export const JUMP_TIMING = {
    * put down is held too long.
    */
   LANDING_CHORD_AFTER_TAKEOFF_FRAMES: 34,
-  /** How long a chord holds its buttons down. */
-  CHORD_HOLD_MS: 100,
+  /** How many frames a chord holds its buttons down. */
+  CHORD_HOLD_FRAMES: 7,
 } as const;

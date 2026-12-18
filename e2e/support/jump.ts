@@ -1,24 +1,21 @@
 import { errors, type Locator, type Page } from "@playwright/test";
 import { announcement, button, jumpCanvas, openJumpControls, press, TEXT } from "./app";
 import { expect, type DeviceTraits } from "./fixtures";
+import { gateFrames, letGo, runTo } from "./frame-gate";
+import { STARTED } from "./jump-texts";
 import { JUMP_TIMING } from "./jump-timing";
 
-const STARTED = "Skok rozpoczęty.";
 /** The last sentence of the announcement made once the jumper has stopped: in a competition the press goes on. */
 const RESULT = /(jeszcze raz|dalej)\.$/;
 
-const { TAKEOFF_LEAD_M, LANDING_AFTER_TAKEOFF_FRAMES, FRAMES_AFTER_RELEASE, PRESS_HOLD_MS } = JUMP_TIMING;
+const { TAKEOFF_LEAD_M, LANDING_AFTER_TAKEOFF_FRAMES, FRAMES_AFTER_RELEASE, PRESS_HOLD_FRAMES } = JUMP_TIMING;
+/** How long a press outside the jump, where no frame is aimed at, holds its button down. */
+const PRESS_HOLD_MS = 60;
 /** A tap on the left zone starts the jump only once the gate opens, about a second in; until then it is repeated. */
 const START_TAP_WAIT_MS = 200;
 const START_TAP_LIMIT = 60;
 const START_TIMEOUT_MS = 20_000;
 const RESULT_TIMEOUT_MS = 40_000;
-/**
- * The state of the jump is read on a timer, not on animation frames: a loaded machine draws few frames, and the
- * simulation goes on between them.
- */
-const PROBE_POLL_MS = 10;
-const PROBE_TIMEOUT_MS = 40_000;
 /** Presses that start the next jump early: how many, and the wait after each. */
 const EARLY_PRESS_LIMIT = 80;
 const EARLY_PRESS_WAIT_MS = 100;
@@ -33,6 +30,8 @@ export interface JumpOutcome {
 interface JumpOptions {
   /** Runs right after the jumper leaves the gate, during the inrun; the presses wait for where the jumper is. */
   afterStart?: () => Promise<void>;
+  /** The jump never stands still for a press: for a measurement of its frames, where a late press is accepted. */
+  neverStops?: boolean;
 }
 
 export interface Point {
@@ -64,44 +63,18 @@ const saidNow = (page: Page): Promise<string | null> =>
 /** Whether what the page says tells how the jump ended (a landing, a fall, a disqualification) or the jump is left. */
 const tellsTheEnd = (said: string | null): boolean => said === null || (said !== "" && said !== STARTED);
 
-/**
- * Waits for the state of the jump (src/ui/jump-probe.ts) to reach `target`: the jumper `target` metres or less
- * before the edge of the takeoff, the simulation at frame `target`, or the jumper in flight. Returns the frame it
- * was reached in, or null once the page says the jump has ended: a press after that goes on to what comes next, so
- * a jump that ended early gets no more.
- */
-async function probeUntil(page: Page, aim: "edge" | "frame" | "flight", target = 0): Promise<number | null> {
-  const handle = await page.waitForFunction(
-    ([kind, value, started]) => {
-      const said = document.querySelector("p[aria-live]")?.textContent ?? null;
-      if (said === null || (said !== "" && said !== started)) return { frame: null };
-      const probe = window.telemarkJumpProbe;
-      if (probe === undefined) return false;
-      const reached =
-        (kind === "edge" && probe.toEdgeM <= value) ||
-        (kind === "frame" && probe.frame >= value) ||
-        (kind === "flight" && probe.inFlight);
-      return reached ? { frame: probe.frame } : false;
-    },
-    [aim, target, STARTED] as const,
-    { polling: PROBE_POLL_MS, timeout: PROBE_TIMEOUT_MS },
-  );
-  const reached = await handle.jsonValue();
-  return reached === false ? null : reached.frame;
-}
+/** Runs the jump on to where the jumper is close enough to the edge to take off; null once the jump has ended. */
+export const nearTheEdge = (page: Page): Promise<number | null> => runTo(page, "edge", TAKEOFF_LEAD_M);
 
-/** The frame in which the jumper is close enough to the edge to take off, or null once the jump has ended. */
-export const nearTheEdge = (page: Page): Promise<number | null> => probeUntil(page, "edge", TAKEOFF_LEAD_M);
-
-/** The frame in which the test saw the simulation at `frame` or past it, or null once the jump has ended. */
-export const whenReached = (page: Page, frame: number): Promise<number | null> => probeUntil(page, "frame", frame);
+/** Runs the jump on to `frame`, where it stops; null once the jump has ended. */
+export const whenReached = (page: Page, frame: number): Promise<number | null> => runTo(page, "frame", frame);
 
 /**
- * The frame in which the test saw the jumper in flight, where a finger on the left zone leans, or null once the jump
+ * Runs the jump on to the flight, where a finger on the left zone leans, or null once the jump
  * has ended. A count of frames from the takeoff is no measure of it: how long the takeoff lasts depends on when its
  * taps arrived.
  */
-export const inFlight = (page: Page): Promise<number | null> => probeUntil(page, "flight");
+export const inFlight = (page: Page): Promise<number | null> => runTo(page, "flight");
 
 /** The frame the simulation is in now. */
 export const frameNow = (page: Page): Promise<number> => page.evaluate(() => window.telemarkJumpProbe?.frame ?? -1);
@@ -115,11 +88,10 @@ interface Hands {
 
 /**
  * The presses after the start, as a player who watches the jumper: both buttons as the edge comes near, then the
- * landing, and the telemark when the hand presses it apart. The landing is counted in frames of the simulation from
- * the frame in which the test saw the moment of the takeoff. The telemark follows the landing press at once: a wait
- * for a frame of its own, on top of the round trips of the two presses, came past the window of 28 frames in
- * WebKit under load. The wait for the next moment starts only once a press has ended, so a slow press (WebKit
- * takes 130 to 250 ms for each step of the mouse) makes the next one late. Nothing more once the jump has ended.
+ * landing, and the telemark when the hand presses it apart. The jump stands still at the moment of each press
+ * (`runTo`), so a slow press (WebKit takes 130 to 250 ms for each step of the mouse) comes in its frame all the
+ * same. The landing is counted in frames of the simulation from the moment of the takeoff. Nothing more once the
+ * jump has ended.
  */
 async function pressThroughJump(page: Page, hands: Hands): Promise<void> {
   const takeoffSeen = await nearTheEdge(page);
@@ -131,6 +103,7 @@ async function pressThroughJump(page: Page, hands: Hands): Promise<void> {
   if (landingSeen === null) return;
   await hands.landing();
   await hands.telemark?.();
+  await letGo(page);
 }
 
 /** Waits on the page's clock, checked every animation frame, so the delay of the test runner does not add up. */
@@ -171,14 +144,15 @@ export async function startWithMouse(page: Page): Promise<number> {
   return startedAt;
 }
 
-/**
- * Both buttons as one chord, the right one first. Sent together, so that a slow round trip of the test runner
- * (WebKit) neither holds the buttons longer nor puts frames between them.
- */
+/** Lets the jump run for the frames a hand holds a button down. */
+export async function holdFor(page: Page, frames: number): Promise<void> {
+  await whenReached(page, (await frameNow(page)) + frames);
+}
+
+/** Both buttons as one chord, the right one first. */
 async function mouseChord(page: Page): Promise<void> {
   await Promise.all([page.mouse.down({ button: "right" }), page.mouse.down({ button: "left" })]);
-  // oxlint-disable-next-line playwright/no-wait-for-timeout -- the chord is held for the game's frame clock
-  await page.waitForTimeout(PRESS_HOLD_MS);
+  await holdFor(page, PRESS_HOLD_FRAMES);
   await Promise.all([page.mouse.up({ button: "right" }), page.mouse.up({ button: "left" })]);
 }
 
@@ -255,6 +229,7 @@ export async function finishedOutcome(page: Page): Promise<JumpOutcome> {
  * the outcome is returned: a fall is a whole jump too.
  */
 export async function playJump(page: Page, traits: DeviceTraits, options: JumpOptions = {}): Promise<JumpOutcome> {
+  if (options.neverStops === true) await gateFrames(page, false);
   await (traits.touch ? driveWithTouch(page, options) : driveWithMouse(page, options));
   return finishedOutcome(page);
 }

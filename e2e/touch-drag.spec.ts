@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { button, openJumpFromStart, TEXT } from "./support/app";
 import { expect, test } from "./support/fixtures";
-import { centerOf, inFlight, nearTheEdge, startWithTouch, touchTakeoff, type Point } from "./support/jump";
+import { centerOf, holdFor, inFlight, nearTheEdge, startWithTouch, touchTakeoff, type Point } from "./support/jump";
 
 /** How far the finger moves, in CSS pixels, and in how many moves. */
 const DRAG_PX = 60;
@@ -11,6 +11,8 @@ const DRAG_MOVES = 6;
  * turns the body by 1.5/70 rad, so the drag turns it by about 1.3 rad; the body turns by itself far less meanwhile.
  */
 const MIN_TURN_RAD = 0.3;
+/** Frames the body gets to follow a drag; a few, so that both drags fit in the flight. */
+const TURN_FRAMES = 4;
 
 const bodyAngle = (page: Page): Promise<number> =>
   page.evaluate(() => window.telemarkJumpProbe?.bodyAngleRad ?? Number.NaN);
@@ -45,10 +47,13 @@ test("a finger dragged on the left zone leans the jumper in flight, down one way
     await devtools.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
   };
 
+  // The jump stands still while the finger moves; the body turns in the frames that follow.
   const before = await bodyAngle(page);
   await drag(left, DRAG_PX);
-  await expect.poll(() => bodyAngle(page), "a drag down leans one way").toBeLessThan(before - MIN_TURN_RAD);
+  await holdFor(page, TURN_FRAMES);
   const leaned = await bodyAngle(page);
+  expect(leaned, "a drag down leans one way").toBeLessThan(before - MIN_TURN_RAD);
   await drag(left, -DRAG_PX);
-  await expect.poll(() => bodyAngle(page), "a drag up leans the other way").toBeGreaterThan(leaned + MIN_TURN_RAD);
+  await holdFor(page, TURN_FRAMES);
+  expect(await bodyAngle(page), "a drag up leans the other way").toBeGreaterThan(leaned + MIN_TURN_RAD);
 });

@@ -54,7 +54,7 @@ async function measureJump(
 
   const jumpBeganMs = await pageNow(page);
   // Any end of the jump is a whole jump; on a slowed processor the presses may come too late for a landing.
-  const outcome = await playJump(page, traits);
+  const outcome = await playJump(page, traits, { neverStops: true });
   const stats = await frameStats(page);
   const tasks = await longTasksSince(page, jumpBeganMs);
   const longest = tasks.toSorted((a, b) => b.durationMs - a.durationMs)[0];
