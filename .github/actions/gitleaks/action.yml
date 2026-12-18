@@ -16,21 +16,35 @@ runs:
     - shell: bash
       env:
         GITLEAKS_VERSION: 8.30.1
-        GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+        LINUX_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+        WINDOWS_SHA256: d29144deff3a68aa93ced33dddf84b7fdc26070add4aa0f4513094c8332afc4e
         HISTORY: ${{ inputs.history }}
         SCAN_PATHS: ${{ inputs.paths }}
         # The repository's rules for every scan, also of paths outside the checkout (reports, traces).
         GITLEAKS_CONFIG: ${{ github.workspace }}/.gitleaks.toml
       run: |
+        temp="$RUNNER_TEMP"
         archive="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+        sha256="$LINUX_SHA256"
+        if [ "$RUNNER_OS" = "Windows" ]; then
+          # bash gets D:\a\_temp there; the tools below take one path in its Unix form.
+          temp=$(cygpath --unix "$RUNNER_TEMP")
+          archive="gitleaks_${GITLEAKS_VERSION}_windows_x64.zip"
+          sha256="$WINDOWS_SHA256"
+        fi
         # Release downloads fail now and then (a 403 once failed a run, a 504 lasted through five tries 5 s apart
         # in another), so curl retries on any error, waiting 1 s and doubling the wait each time: about two
         # minutes in all. The checksum below still decides whether the file is the right one.
-        curl -sSfL --retry 7 --retry-all-errors -o "$RUNNER_TEMP/$archive" "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/$archive"
-        echo "$GITLEAKS_SHA256  $RUNNER_TEMP/$archive" | sha256sum --check
-        tar -xzf "$RUNNER_TEMP/$archive" -C "$RUNNER_TEMP" gitleaks
+        curl -sSfL --retry 7 --retry-all-errors -o "$temp/$archive" "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/$archive"
+        echo "$sha256  $temp/$archive" | sha256sum --check
+        if [ "$RUNNER_OS" = "Windows" ]; then
+          # The runner's bash has no unzip and its own tar reads no zip files; the tar of Windows does.
+          "$(cygpath --unix "$SYSTEMROOT")/System32/tar.exe" -xf "$temp/$archive" -C "$temp" gitleaks.exe
+        else
+          tar -xzf "$temp/$archive" -C "$temp" gitleaks
+        fi
         if [ "$HISTORY" = "true" ]; then
-          "$RUNNER_TEMP/gitleaks" git . --redact --no-banner --log-opts=--all
+          "$temp/gitleaks" git . --redact --no-banner --log-opts=--all
           exit 0
         fi
         found=()
@@ -38,7 +52,7 @@ runs:
           [ -n "$path" ] || continue
           if [ -e "$path" ]; then
             # Playwright traces are zip files: look inside them too.
-            "$RUNNER_TEMP/gitleaks" dir "$path" --redact --no-banner --max-archive-depth 2
+            "$temp/gitleaks" dir "$path" --redact --no-banner --max-archive-depth 2
             found+=("$path")
           else
             echo "gitleaks: $path does not exist, skipped"
@@ -46,7 +60,7 @@ runs:
         done <<< "$SCAN_PATHS"
         # An HTML report can carry its data as a base64 zip, which the scan above sees only as text.
         if [ "${#found[@]}" -gt 0 ]; then
-          embedded="$RUNNER_TEMP/gitleaks-embedded-zips"
+          embedded="$temp/gitleaks-embedded-zips"
           python3 "$GITHUB_ACTION_PATH/embedded-zips.py" "$embedded" "${found[@]}"
-          "$RUNNER_TEMP/gitleaks" dir "$embedded" --redact --no-banner --max-archive-depth 2
+          "$temp/gitleaks" dir "$embedded" --redact --no-banner --max-archive-depth 2
         fi
