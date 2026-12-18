@@ -222,13 +222,16 @@ jobs:
           shopt -s nullglob
           debs=("$HOME"/browser-debs/*.deb)
           # dpkg installs exactly the kept packages and never asks the archive; apt would resolve them against the
-          # image's package lists and fetch what those name.
+          # image's package lists and fetch what those name. A kept package may break an older one of the image that
+          # is replaced only later in the list (libasound2-data and libasound2t64), so dpkg may deconfigure it.
           if [ "$FROM_CACHE" = "true" ] && [ "${#debs[@]}" -gt 0 ] &&
-            sudo dpkg --install --skip-same-version "${debs[@]}" 2>&1 | tee "$RUNNER_TEMP/dpkg.log" > /dev/null; then
+            sudo dpkg --install --auto-deconfigure --skip-same-version "${debs[@]}" 2>&1 | tee "$RUNNER_TEMP/dpkg.log" > /dev/null; then
             echo "the system packages came from the cache (${#debs[@]})"
             exit 0
           fi
-          if [ "$FROM_CACHE" = "true" ]; then tail -20 "$RUNNER_TEMP/dpkg.log" || true; fi
+          if [ "$FROM_CACHE" = "true" ]; then
+            grep --after-context=3 '^dpkg: ' "$RUNNER_TEMP/dpkg.log" || tail -20 "$RUNNER_TEMP/dpkg.log" || true
+          fi
           # Some machines of image 20261207.23.1 boot with an empty ubuntu.sources, so apt sees no Ubuntu package
           # (actions/runner-images#15501). Write the image's own sources again, as that report does.
           if [ ! -s /etc/apt/sources.list.d/ubuntu.sources ]; then
@@ -244,8 +247,14 @@ jobs:
             sudo apt-get update
           fi
           sudo dpkg --configure -a || true
-          # A dpkg that stopped half way leaves packages apt refuses to work around; let apt repair them first.
-          sudo apt-get --fix-broken install --yes || true
+          # A dpkg that stopped half way leaves packages apt refuses to work around; let apt repair them first, from
+          # the kept packages and without removing any. Free to choose, apt replaced the half-installed libasound2t64
+          # with another package, took the image's browsers off and fetched the Firefox snap, and a run failed when
+          # the snap store did not answer. That is now only the last resort.
+          repair=()
+          if [ "$FROM_CACHE" = "true" ]; then repair=("${debs[@]}"); fi
+          sudo apt-get install --fix-broken --no-remove --yes "${repair[@]}" ||
+            sudo apt-get install --fix-broken --yes || true
           # Packages kept from an earlier version (or that dpkg could not install alone) are not downloaded again;
           # the rest come from the archive.
           echo 'APT::Keep-Downloaded-Packages "true";' | sudo tee /etc/apt/apt.conf.d/99keep-downloaded-packages
