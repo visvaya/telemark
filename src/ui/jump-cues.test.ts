@@ -52,7 +52,7 @@ function heardIn(s: Scenario, chunk: number) {
   const engine: SoundEngine = {
     prepare: () => undefined,
     unlock: () => undefined,
-    setEnabled: () => undefined,
+    setVolume: () => undefined,
     setHidden: () => undefined,
     update: () => undefined,
     play: (cue) => void heard.push(`${clock}:${cue}`),

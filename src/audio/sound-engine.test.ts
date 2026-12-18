@@ -285,11 +285,11 @@ describe("sound engine", () => {
     const engine = createSoundEngine(() => fake);
     engine.prepare();
     // A saved choice arrives right after the screen opens: the stopped clock of the context would hold a fade.
-    engine.setEnabled(false);
+    engine.setVolume(0);
     expect(gainOf(fake.gains[0])).toBe(0);
     expect(fake.gains[0]?.gain.set).toBe(true);
     engine.unlock();
-    engine.setEnabled(true);
+    engine.setVolume(1);
     expect(gainOf(fake.gains[0])).toBe(1);
     // Once it runs, the switch fades, as before.
     expect(fake.gains[0]?.gain.set).toBe(false);
@@ -325,7 +325,9 @@ describe("sound engine", () => {
     engine.play("landing");
     const afterLanding = fake.oscillators;
     expect(afterLanding).toBeGreaterThan(0);
-    engine.setEnabled(false);
+    engine.setVolume(0.4);
+    expect(gainOf(fake.gains[0])).toBe(0.4);
+    engine.setVolume(0);
     expect(gainOf(fake.gains[0])).toBe(0);
     engine.play("record");
     expect(fake.oscillators).toBe(afterLanding);

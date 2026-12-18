@@ -43,6 +43,8 @@ const NEVER_FRAME = 0x7fffffff;
 const LOOP_AFTER_FRAMES = { start: 20, takeoff: 15, note: 5, closing: 15, touchdown: 10, crashContact: 15 } as const;
 /** A crash contact plays at this rate plus its draw (0baf:bf73). */
 const CRASH_CONTACT_BASE_RATE_HZ = 10_000;
+/** The touchdown of a fall, which the simulation makes no draw for, sounds as the lowest contact. */
+const FALL_TOUCHDOWN_DRAW = 0;
 /** The inrun loop restarts at this period; the others at their sample's length at the previous rate. */
 const INRUN_LOOP_PERIOD_FRAMES = 20;
 /** Sample lengths in bytes times 70 ticks per second: divided by a rate they give a period in frames. */
@@ -154,7 +156,8 @@ function eventSound(state: DirectorState, input: DirectorFrame, event: JumpSound
     case "takeoffPress":
       return oneShot(state, input, ID.takeoff, f + LOOP_AFTER_FRAMES.takeoff);
     case "touchdown":
-      if (event.fell) break;
+      // Silent in the original, whose fall sounds only from the next contact: only the improved set is given it.
+      if (event.fell) return crashContact(state, input, FALL_TOUCHDOWN_DRAW);
       return play({ ...landed(state, f, event.landingPrepS), nominalRateHz: BASE_RATE_HZ }, input, ID.touchdown);
     case "gateCue":
       return play(state, input, ID.gateCue);
@@ -162,15 +165,7 @@ function eventSound(state: DirectorState, input: DirectorFrame, event: JumpSound
     case "greenFlash":
       return play(state, input, ID.note);
     case "crashContact":
-      return play(
-        {
-          ...state,
-          nominalRateHz: CRASH_CONTACT_BASE_RATE_HZ + event.draw,
-          loopStartFrame: f + LOOP_AFTER_FRAMES.crashContact,
-        },
-        input,
-        ID.crashContact,
-      );
+      return crashContact(state, input, event.draw);
     // Played before the loop (disqualified), at the frame kept since the touchdown, so a seek between the two touches
     // keeps it too (secondTouch), or without a sound in the original.
     case "disqualified":
@@ -180,6 +175,11 @@ function eventSound(state: DirectorState, input: DirectorFrame, event: JumpSound
       break;
   }
   return { state, commands: [] };
+}
+
+function crashContact(state: DirectorState, input: DirectorFrame, draw: number): DirectorResult {
+  const loopStartFrame = input.frame + LOOP_AFTER_FRAMES.crashContact;
+  return play({ ...state, nominalRateHz: CRASH_CONTACT_BASE_RATE_HZ + draw, loopStartFrame }, input, ID.crashContact);
 }
 
 /** What a clean landing sets: the loop start, after the second touch if it is a telemark. */

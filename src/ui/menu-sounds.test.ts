@@ -18,7 +18,7 @@ function setup(choice: OriginalSoundChoice | null = { samples: SAMPLES, volume: 
   const engine: SoundEngine = {
     prepare: () => undefined,
     unlock: () => undefined,
-    setEnabled: () => undefined,
+    setVolume: () => undefined,
     setHidden: () => undefined,
     update: () => undefined,
     play: (cue) => void cues.push(cue),
@@ -88,17 +88,17 @@ describe("the menu sounds", () => {
     expect(ids()).toEqual([menuSelect]);
   });
 
-  it("come from the own set without the original's, with no hover sound during a click and no volume test", () => {
+  it("come from the own set without the original's, with no hover sound during a click, and the gong for the volume test", () => {
     const { sounds, clock, starts, cues } = setup(null);
     sounds.hover({});
     sounds.click();
     expect(cues).toEqual(["menuHover", "menuClick"]);
     sounds.hover({});
     sounds.test();
-    expect(cues).toHaveLength(2);
+    expect(cues).toEqual(["menuHover", "menuClick", "greenLight"]);
     clock.nowS = 0.2;
     sounds.hover({});
-    expect(cues).toEqual(["menuHover", "menuClick", "menuHover"]);
+    expect(cues.slice(3)).toEqual(["menuHover"]);
     expect(starts).toEqual([]);
   });
 });

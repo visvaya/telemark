@@ -79,7 +79,10 @@ function send(player: OriginalSoundPlayer, commands: readonly DirectorCommand[])
 
 /** The frames without the moments the original is silent at, for the set that plays exactly as it does. */
 const asInOriginal = (frames: readonly JumpSoundFrame[]): JumpSoundFrame[] =>
-  frames.map((f) => ({ ...f, events: f.events.filter((e) => e.kind !== "greenFlash") }));
+  frames.map((f) => ({
+    ...f,
+    events: f.events.filter((e) => e.kind !== "greenFlash" && !(e.kind === "touchdown" && e.fell)),
+  }));
 
 /** The tick of sounds asked for now: as far ahead of the context's clock as the own set's cues. */
 const nextTick = (output: SoundOutput) => tickAfter(output.context.currentTime, CUE_AHEAD_S);

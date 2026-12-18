@@ -41,8 +41,8 @@ import { isCompatBundleFile } from "./bundle-choice.mjs";
 // every queued sound, and on 2026-12-17 at 180141 bytes with the jump screen's sound started at once on a page
 // touched before (so the first sounds at the gate are heard), at 180209 bytes with the crash contact sound,
 // at 180648 bytes with the menu sounds, and on 2026-12-18 at 180705 bytes with the loops' wait kept across a seek
-// and at 181343 bytes with the improvements of the original's sounds as an option, and at 181765 bytes with the new
-// sounds of the own set, the menus' included; the budget is that rounded up to the next 100 bytes.
+// and at 181343 bytes with the improvements of the original's sounds as an option, at 181765 bytes with the new
+// sounds of the own set, the menus' included, and at 181855 bytes with the volume of that set; the budget is that rounded up to the next 100 bytes.
 // JS_GZIP_BUDGET_BYTES is the modern bundle, the one current browsers load. The compatibility bundle, which
 // only older browsers load (scripts/lib/bundle-choice.mjs), has its own budget, set the same way from its first
 // measurement on 2026-12-13 (0.26.18 with it): 195959 bytes gzip, the polyfills and the entry; the margin of
@@ -51,10 +51,11 @@ import { isCompatBundleFile } from "./bundle-choice.mjs";
 // modern bundle, at 204434 bytes on 2026-12-17 with the same start of the jump screen's sound, at 204577 bytes with
 // the crash contact sound, at 205065 bytes with the menu sounds, and at
 // 205109 bytes on 2026-12-18 with the loops' wait kept across a seek and at 205785 bytes with
-// the improvements of the original's sounds as an option, at 206222 bytes with the new sounds of the own set, and raised with them to the next 100 bytes.
+// the improvements of the original's sounds as an option, at 206222 bytes with the new sounds of the own set, and at
+// 206317 bytes with the volume of that set, and raised with them to the next 100 bytes.
 export const DIST_BUDGETS = {
-  JS_GZIP_BUDGET_BYTES: 181_800,
-  COMPAT_JS_GZIP_BUDGET_BYTES: 206_300,
+  JS_GZIP_BUDGET_BYTES: 181_900,
+  COMPAT_JS_GZIP_BUDGET_BYTES: 206_400,
   CSS_GZIP_BUDGET_BYTES: 25_800,
   // Measured on 2026-10-13: the service worker 3890 bytes gzip (3160 before it kept the release before for the
   // pages that still need it), the four icons 9682 bytes. Measured again on 2026-12-11: the service worker 4500

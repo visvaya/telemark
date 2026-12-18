@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, type RefObject } from "react";
 import type { OriginalSamples } from "../audio/original-sound";
 import type { OriginalSoundChoice } from "../audio/original-sound-player";
 import { createSoundEngine, type SoundEngine } from "../audio/sound-engine";
-import type { Settings } from "../storage/save-data";
+import { VOLUME_MAX, type Settings } from "../storage/save-data";
 import { originalSoundChoice } from "./jump-sounds";
 import { createMenuSounds, type MenuSounds } from "./menu-sounds";
 import { listenToMenus } from "./menu-sound-listeners";
@@ -19,17 +19,17 @@ function followPageVisibility(engine: SoundEngine): () => void {
  * context is made by the first gesture, or before one where the screen sounds by itself (`early`) and when the sound
  * is switched on again. Not when the page loads: the sound counts as on until the save is read.
  */
-function useSoundEngine(wanted: boolean, early: boolean, enabled: boolean): RefObject<SoundEngine | null> {
+function useSoundEngine(wanted: boolean, early: boolean, volume: number): RefObject<SoundEngine | null> {
   const soundRef = useRef<SoundEngine | null>(null);
-  const enabledRef = useRef(enabled);
+  const volumeRef = useRef(volume);
   useLayoutEffect(() => {
-    enabledRef.current = enabled;
-    soundRef.current?.setEnabled(enabled);
-  }, [enabled]);
+    volumeRef.current = volume;
+    soundRef.current?.setVolume(volume);
+  }, [volume]);
   useLayoutEffect(() => {
     if (!wanted) return undefined;
     const engine = createSoundEngine();
-    engine.setEnabled(enabledRef.current);
+    engine.setVolume(volumeRef.current);
     soundRef.current = engine;
     const unlock = () => engine.unlock();
     // Browsers start audio only after a gesture. On iOS a touch counts when the finger lifts (touchend,
@@ -49,7 +49,8 @@ function useSoundEngine(wanted: boolean, early: boolean, enabled: boolean): RefO
   const wasOff = useRef(false);
   useLayoutEffect(() => {
     if (!wanted) wasOff.current = true;
-    else if (early || wasOff.current) soundRef.current?.prepare();
+    // The switch may come from another window of the game; a hidden one would run its context unheard.
+    else if (early || (wasOff.current && !document.hidden)) soundRef.current?.prepare();
   }, [wanted, early]);
   return soundRef;
 }
@@ -60,7 +61,7 @@ export interface PageSounds {
   readonly soundRef: RefObject<SoundEngine | null>;
   /** The original's sounds when the player chose them and their samples are there; null for the own set. */
   readonly original: OriginalSoundChoice | null;
-  /** Plays the original's sound of the gate at the volume chosen. */
+  /** Plays the chosen set's sound of the gate at the volume chosen. */
   readonly onTest: () => void;
 }
 
@@ -69,12 +70,14 @@ export interface PageSounds {
  */
 export function usePageSounds(
   screen: string,
-  settings: Pick<Settings, "sound" | "soundSet" | "originalVolume" | "originalImproved">,
+  settings: Pick<Settings, "sound" | "soundSet" | "ownVolume" | "originalVolume" | "originalImproved">,
   samples: OriginalSamples | null,
 ): PageSounds {
   const onJumpScreen = screen === "jump" || screen === "contest-jump";
   const original = originalSoundChoice(settings, samples);
-  const soundRef = useSoundEngine(onJumpScreen || settings.sound, onJumpScreen, settings.sound);
+  // The original's samples carry their own volume.
+  const masterVolume = original ? 1 : settings.ownVolume / VOLUME_MAX;
+  const soundRef = useSoundEngine(onJumpScreen || settings.sound, onJumpScreen, settings.sound ? masterVolume : 0);
   const choiceRef = useRef(original);
   useEffect(() => {
     choiceRef.current = original;

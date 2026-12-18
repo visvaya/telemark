@@ -31,7 +31,7 @@ function fakeEngine() {
   const engine: SoundEngine = {
     prepare: () => undefined,
     unlock: () => undefined,
-    setEnabled: () => undefined,
+    setVolume: () => undefined,
     setHidden: () => undefined,
     update: (mix) => void mixes.push(mix),
     play: (cue) => void cues.push(cue),
@@ -44,12 +44,12 @@ function fakeEngine() {
 const hill = OWN_HILLS[0];
 
 /** A clean jump with a telemark by the bot of the pixel tests, one simulation frame per tick of the clock. */
-function botJump() {
+function botJump(landingHeightM = 2) {
   if (!hill) throw new Error("no hill");
   let jump: TrainingJump = startTrainingJump(hill, 3);
   const bot = makeBot(
     hill.profile,
-    { startFrame: 70, takeoffLeadM: 3, landingHeightM: 2, leanPattern: () => 0 },
+    { startFrame: 70, takeoffLeadM: 3, landingHeightM, leanPattern: () => 0 },
     () => jump.state,
   );
   return {
@@ -366,6 +366,30 @@ describe("the sounds of a jump with the original's samples", () => {
     }
     expect(fake.starts.filter((one) => one.id === 410)).toHaveLength(ticks);
     expect(distinct(fake.starts.map((one) => one.id))).toEqual(improved ? [405, 410, QUIETER_CLOSING] : [405, 411]);
+  });
+
+  it.each([
+    ["sound at the touchdown of a fall in the improved set", true],
+    ["wait for the next contact of a fall, as the original does, without the improvements", false],
+  ])("%s", (_, improved) => {
+    const fake = fakeEngine();
+    const sounds = createJumpSounds(
+      () => fake.engine,
+      () => ({ ...ORIGINAL, improved }),
+    );
+    // The landing is never prepared, so the jump ends in a fall.
+    const jump = botJump(0);
+    let touchdownS: number | null = null;
+    while (!isJumpOver(jump.now())) {
+      const { frames } = jump.step();
+      if (frames.some((f) => f.events.some((e) => e.kind === "touchdown" && e.fell))) touchdownS = fake.clock.nowS;
+      sounds.step(frames);
+      fake.clock.nowS += TICK_S;
+    }
+    if (touchdownS === null) throw new Error("no fall");
+    const touchedS = touchdownS;
+    const first = fake.starts.find((one) => one.id !== 412 && one.atS > touchedS);
+    expect((first?.atS ?? Infinity) - touchedS < 0.1).toBe(improved);
   });
 
   it("play the own set when the original's are not chosen", () => {
