@@ -440,8 +440,10 @@ jobs:
         if: github.event_name == 'pull_request'
         env:
           PR_TITLE: ${{ github.event.pull_request.title }}
-        # The rule the commit-msg hook applies; the title becomes the squash commit.
-        run: node scripts/git-hook.mjs title -- "$PR_TITLE"
+          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
+        # The rule the commit-msg hook applies; the title becomes the squash commit. The dependency bot writes its
+        # own titles, so their length is not checked.
+        run: node scripts/git-hook.mjs title -- "$PR_TITLE" "$PR_AUTHOR"
       # Reports a pull request that adds a dependency with a known high or critical vulnerability, from the same
       # dependency graph that feeds the Dependabot alerts. It warns only: the graph marks every package of
       # pnpm-lock.yaml as runtime, so blocking here would let an advisory in a development tool hold back a
