@@ -43,6 +43,21 @@ function bundleChoice(): Plugin {
   };
 }
 
+/**
+ * Where coverage is measured: where a wrong value does not crash anything but silently gives wrong results. The
+ * simulation, the save with records and replays, the hill format with its checks, the reading of the player's files
+ * of the original game, and the game logic around the jump.
+ */
+const MEASURED_DIRS = ["src/sim", "src/storage", "src/hills", "src/original", "src/game"];
+
+/**
+ * `pnpm test:coverage` runs the tests in two parts, as measuring slows every test down, those of the pictures three
+ * to five times, also where nothing is measured: the tests of the measured directories with coverage, then the rest
+ * without it. Unset, all tests run.
+ */
+const TEST_PART = process.env["TEST_PART"] ?? "all";
+if (!["all", "measured", "rest"].includes(TEST_PART)) throw new Error(`TEST_PART is "${TEST_PART}"`);
+
 export default defineConfig({
   // The plugin's warning that modernTargets leaves browsers between its own threshold and these targets
   // without a working bundle does not apply: the page chooses by the targets' built-ins instead.
@@ -60,11 +75,12 @@ export default defineConfig({
     assetsInlineLimit: (filePath) => (filePath.endsWith(".woff2") ? true : undefined),
   },
   test: {
-    include: ["src/**/*.test.ts"],
+    include: TEST_PART === "measured" ? MEASURED_DIRS.map((dir) => `${dir}/**/*.test.ts`) : ["src/**/*.test.ts"],
     // The slow tier of the hill checks (the same verdict on three disjoint seed sets) runs only through
     // `pnpm test:hills-stability`, which sets this variable; every other run leaves it out.
     exclude: [
       ...configDefaults.exclude,
+      ...(TEST_PART === "rest" ? MEASURED_DIRS.map((dir) => `${dir}/**`) : []),
       ...(process.env["HILL_STABILITY"] === "1" ? [] : ["src/hills/hill-play.stability-*.test.ts"]),
     ],
     globals: false,
@@ -73,13 +89,10 @@ export default defineConfig({
     // failed at random (2026-10-21: six different tests, each passing alone), while a quiet run never comes close.
     // Three times the default keeps a hung test caught. Time budgets are checked by their own tests, not by this.
     testTimeout: 15_000,
-    // Coverage is measured where a wrong value does not crash anything but silently gives wrong results: the
-    // simulation, the save with records and replays, the hill format with its checks, the reading of the player's
-    // files of the original game, and the game logic around the jump. Each directory keeps
-    // its own thresholds; tests and test helpers are not counted.
+    // Each directory keeps its own thresholds; tests and test helpers are not counted.
     coverage: {
       provider: "v8",
-      include: ["src/sim/**", "src/storage/**", "src/hills/**", "src/original/**", "src/game/**"],
+      include: MEASURED_DIRS.map((dir) => `${dir}/**`),
       exclude: ["src/**/*.test.ts", "src/**/test-support/**", "src/sim/data/**"],
       reporter: ["text-summary", "html"],
       // Two points under the values measured on 2026-10-16 without files of the original game, as in CI, where
