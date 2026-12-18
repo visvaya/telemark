@@ -24,7 +24,7 @@
 | `src/hills/original-hills*.local.test.ts` | own hills against the original's hills (the range check split among two files): none is too similar to a hill of the original, every original hill lies inside the family bands of the play rules (`src/hills/hill-family.ts`), the original's hills pass the format check; described in [hills.md](hills.md), "Hill similarity" | only with the game files (`DSJ2_GAME_DIR`), never in CI |
 | `src/pwa/*.test.ts` | offline mode state and service worker registration on browser fakes; the icon picture | everywhere, CI included |
 | `scripts/**/*.test.mjs` (`pnpm test:scripts`) | package and release rules, the headers file, the test server, the deployment check, icons and manifest, agreement of the screen font with the jump picture's characters; the service worker run on fakes of the cache and the network (installation, refusals, lack of space, activation, request handling) | everywhere, CI included |
-| `e2e/*.spec.ts` | the built game in real browsers (Playwright), described below | CI: Chromium, Firefox, WebKit; locally: Edge |
+| `e2e/*.spec.ts` | the built game in real browsers (Playwright), described below | CI: Chromium, Firefox, WebKit, weekly Edge on Windows; locally: Edge |
 | `e2e/perf/*.perf.ts` (`pnpm test:browser:perf`) | frame time on a slowed-down processor, memory after a series of jumps, start time (described in "Performance measurement") | CI: Chromium; locally: Edge |
 
 The golden tests are skipped only when none of the variables described below is set (that is how CI runs). Once a
@@ -258,6 +258,9 @@ have the most profiles), Firefox and the measurement mode. The code checks and t
 `checks` job; the aggregate `web` job waits for all of them. In the local mode the tests refuse the game pointer
 lock: a headless browser can still take the cursor of the whole machine for the duration of a jump. The game then
 works without the lock; the path with a locked mouse is checked by CI, as far as the engine allows it.
+The workflow `Edge on Windows` (`.github/workflows/edge-windows.yml`) runs the same command in the Edge of GitHub's
+Windows image, on a `dist/` it has built before and with the pointer lock left on, weekly and by hand on a branch
+(`gh workflow run edge-windows.yml --ref <branch>`): every other job runs on Linux. It is not a required check.
 The HTML report goes to `playwright-report/`, the traces and screenshots of failed tests to `test-results/` (in the
 measurement mode: `playwright-report-perf/` and `test-results-perf/`). CI stores these directories as the artifacts
 `playwright-report-<zestaw>-<silnik>-<część>` (e.g. `playwright-report-browser-webkit-2`,
