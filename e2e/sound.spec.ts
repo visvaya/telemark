@@ -170,6 +170,8 @@ test("the original's sounds play the jump once its Dsj.dat is loaded and they ar
   await press(button(page, TEXT.settings), traits);
   const sounds = list(page, SOUND_SET);
   await expect(sounds).toHaveValue("own");
+  // The own set made silent leaves the original's sounds as loud as they are set.
+  for (let step = 0; step < 10; step++) await press(button(page, "Ciszej"), traits);
   await sounds.selectOption({ label: "oryginalne" });
   const volume = page.getByRole("group", { name: "Głośność oryginalnych dźwięków" });
   await expect(volume).toContainText("Głośność: 100%");
@@ -256,13 +258,14 @@ test("the own sounds have a volume of their own, heard with its test button and 
   const volume = page.getByRole("group", { name: "Głośność nowych dźwięków" });
   await expect(volume).toContainText("Głośność: 100%");
   await expect.poll(level(page)).toBeLessThan(SILENT_LEVEL);
-  await press(button(page, "Sprawdź głośność"), traits);
+  // With the keyboard, which no menu click sounds for, so what is heard is the test.
+  await button(page, "Sprawdź głośność").press("Enter");
   await expect.poll(level(page)).toBeGreaterThan(AUDIBLE_LEVEL);
 
   for (let step = 0; step < 10; step++) await press(button(page, "Ciszej"), traits);
   await expect(volume).toContainText("Głośność: 0%");
   await expect.poll(level(page)).toBeLessThan(SILENT_LEVEL);
-  await press(button(page, "Sprawdź głośność"), traits);
+  await button(page, "Sprawdź głośność").press("Enter");
   // oxlint-disable-next-line playwright/no-wait-for-timeout -- the point is that no sound starts in this time
   await page.waitForTimeout(SETTLE_MS);
   expect((await audioState(page)).level).toBeLessThan(SILENT_LEVEL);

@@ -76,8 +76,8 @@ export function usePageSounds(
   const onJumpScreen = screen === "jump" || screen === "contest-jump";
   const original = originalSoundChoice(settings, samples);
   // The original's samples carry their own volume.
-  const setVolume = original ? 1 : settings.ownVolume / VOLUME_MAX;
-  const soundRef = useSoundEngine(onJumpScreen || settings.sound, onJumpScreen, settings.sound ? setVolume : 0);
+  const masterVolume = original ? 1 : settings.ownVolume / VOLUME_MAX;
+  const soundRef = useSoundEngine(onJumpScreen || settings.sound, onJumpScreen, settings.sound ? masterVolume : 0);
   const choiceRef = useRef(original);
   useEffect(() => {
     choiceRef.current = original;
