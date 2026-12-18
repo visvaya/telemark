@@ -4,6 +4,8 @@ import { expect, test } from "./support/fixtures";
 import {
   centerOf,
   finishedOutcome,
+  holdFor,
+  playJump,
   nearTheEdge,
   whenReached,
   startAnnouncedAt,
@@ -11,6 +13,7 @@ import {
   type JumpOutcome,
   type Point,
 } from "./support/jump";
+import { letGo } from "./support/frame-gate";
 import { JUMP_TIMING } from "./support/jump-timing";
 
 type Side = "left" | "right";
@@ -20,7 +23,9 @@ const other = (side: Side): Side => (side === "left" ? "right" : "left");
 const SIM_STEP_MS = 1000 / 70;
 /** The gate opens 65 steps (under a second) after the jump screen appears; this leaves a margin. */
 const GATE_OPEN_MS = 1500;
-const { CHORD_HOLD_MS, LANDING_CHORD_AFTER_TAKEOFF_FRAMES } = JUMP_TIMING;
+/** Later than any press seen on a loaded machine; a jump that did not wait for it would be over. */
+const LATE_PRESS_MS = 900;
+const { CHORD_HOLD_FRAMES, LANDING_CHORD_AFTER_TAKEOFF_FRAMES } = JUMP_TIMING;
 
 interface PressProbe {
   /** Milliseconds between the last press of the left button and its release, as the page saw them. */
@@ -57,8 +62,7 @@ async function nudge(page: Page, at: Point, aside: boolean): Promise<void> {
 async function chord(page: Page, at: Point, { pressFirst, releaseFirst }: Chord): Promise<void> {
   await Promise.all([page.mouse.down({ button: pressFirst }), page.mouse.down({ button: other(pressFirst) })]);
   await nudge(page, at, true);
-  // oxlint-disable-next-line playwright/no-wait-for-timeout -- the chord is held for the game's frame clock
-  await page.waitForTimeout(CHORD_HOLD_MS);
+  await holdFor(page, CHORD_HOLD_FRAMES);
   await Promise.all([page.mouse.up({ button: releaseFirst }), page.mouse.up({ button: other(releaseFirst) })]);
   await nudge(page, at, false);
 }
@@ -108,6 +112,7 @@ async function jumpWithChords(page: Page, keys: Chord): Promise<JumpOutcome> {
     if ((await whenReached(page, takeoffSeen + LANDING_CHORD_AFTER_TAKEOFF_FRAMES)) !== null) {
       await chord(page, middle, keys);
     }
+    await letGo(page);
   }
   return finishedOutcome(page);
 }
@@ -127,6 +132,18 @@ for (const keys of CHORDS) {
     expect((await jumpWithChords(page, keys)).announcement).toMatch(/^Lądowanie: /);
   });
 }
+
+test("a jump lands clean however late its presses reach the page", async ({ page, traits }) => {
+  const { mouse } = page;
+  const down = mouse.down.bind(mouse);
+  mouse.down = async (options) => {
+    // oxlint-disable-next-line playwright/no-wait-for-timeout -- stands for the delay of a loaded machine
+    await page.waitForTimeout(LATE_PRESS_MS);
+    await down(options);
+  };
+  await openJumpFromStart(page, traits);
+  expect((await playJump(page, traits)).announcement).toMatch(/^Lądowanie: /);
+});
 
 /** One quick click once the gate is open: how long the page saw it pressed and whether it started the jump. */
 async function quickClick(page: Page): Promise<{ pressMs: number; started: boolean }> {

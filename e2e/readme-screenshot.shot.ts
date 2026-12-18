@@ -1,7 +1,7 @@
 import type { Settings } from "../src/storage/save-data";
 import { jumpCanvas, openJumpFromStart, SAVE_KEY } from "./support/app";
 import { expect, test } from "./support/fixtures";
-import { nearTheEdge, startWithMouse, whenReached } from "./support/jump";
+import { holdFor, nearTheEdge, startWithMouse, whenReached } from "./support/jump";
 import { JUMP_TIMING } from "./support/jump-timing";
 
 // The picture at the top of the README: a jump on the built-in hill, taken in flight, only with
@@ -29,8 +29,7 @@ test("the README picture: a jump in flight", async ({ page, context, traits }) =
   const takeoff = await nearTheEdge(page);
   expect(takeoff, "the jump ended before the takeoff").not.toBeNull();
   await Promise.all([page.mouse.down({ button: "left" }), page.mouse.down({ button: "right" })]);
-  // oxlint-disable-next-line playwright/no-wait-for-timeout -- the chord is held for the game's frame clock
-  await page.waitForTimeout(JUMP_TIMING.PRESS_HOLD_MS);
+  await holdFor(page, JUMP_TIMING.PRESS_HOLD_FRAMES);
   await Promise.all([page.mouse.up({ button: "right" }), page.mouse.up({ button: "left" })]);
   expect(await whenReached(page, (takeoff ?? 0) + FLIGHT_FRAMES), "the jump ended in the air").not.toBeNull();
   await jumpCanvas(page).screenshot({ path: SCREENSHOT_PATH, animations: "allow" });
