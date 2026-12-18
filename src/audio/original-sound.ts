@@ -73,6 +73,8 @@ export function busyTicks(lengthBytes: number, rateHz: number): number {
 
 /** The volume that leaves the samples at their recorded level; 100 (the default) is x2.5. */
 const UNIT_GAIN_VOLUME = 40;
+/** How many times louder than recorded the samples play at a volume. */
+export const volumeGain = (volume: number) => volume / UNIT_GAIN_VOLUME;
 const PCM_PIVOT = 127;
 const PCM_MAX = 255;
 

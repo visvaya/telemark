@@ -182,6 +182,7 @@ export function SoundSetControls(p: {
   onTestSound: () => void;
 }) {
   const noteId = useId();
+  const improvedNoteId = useId();
   const samples = p.originalSounds.samples;
   return (
     <>
@@ -200,7 +201,20 @@ export function SoundSetControls(p: {
         </p>
       )}
       {samples !== null && p.settings.soundSet === "original" && (
-        <OriginalVolume volume={p.settings.originalVolume} onSettings={p.onSettings} onTest={p.onTestSound} />
+        <>
+          <OriginalVolume volume={p.settings.originalVolume} onSettings={p.onSettings} onTest={p.onTestSound} />
+          <button
+            type="button"
+            className="pixel-button"
+            aria-describedby={improvedNoteId}
+            onClick={() => p.onSettings({ originalImproved: !p.settings.originalImproved })}
+          >
+            {p.settings.originalImproved ? T.originalImprovedOn : T.originalImprovedOff}
+          </button>
+          <p className="note" id={improvedNoteId}>
+            {T.originalImprovedNote}
+          </p>
+        </>
       )}
     </>
   );

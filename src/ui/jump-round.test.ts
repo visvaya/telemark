@@ -87,12 +87,7 @@ describe("jump steps", () => {
 
   it("report the moments of the jump in order, from the gate cue to the skis leaving the ground", () => {
     const { cues } = inChunks(2);
-    expect(
-      cues
-        .map((c) => c.kind)
-        .filter((kind) => kind !== "countdownTick")
-        .slice(0, 3),
-    ).toEqual(["gateCue", "start", "airborne"]);
+    expect(cues.map((c) => c.kind).slice(0, 3)).toEqual(["gateCue", "start", "airborne"]);
     expect(cues.filter((c) => c.kind === "start")).toHaveLength(1);
   });
 });

@@ -37,7 +37,8 @@ feature is team competitions (see "Plans").
 - Pixel graphics with a responsive width, time of day (day, dusk, night) and weather (snow, fog).
 - Synthesised sound (Web Audio, no recordings); in the settings, the original's sounds for the jumps and the
   menus instead, read from the `Dsj.dat` of your own copy of the game, at a volume of their own on the 0 to 100 scale
-  of the original's sound setup (the volume the original saved is not read).
+  of the original's sound setup (the volume the original saved is not read), with a switch between the original's exact
+  sounds and improved ones (ticks with the flashes of the start light, louder falls).
 - A replay of the last jump, with pause, slow motion and a slider under the picture to any moment; the original's `.rpl` replays play the same way, on
   the hills of your `Dsj.exe`. The replay of each hill record is kept on its own, other jumps by hand or as the
   last few, with an optional clean-up by age and by size; replays go to a file and come back from one, to move them

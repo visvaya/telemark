@@ -80,9 +80,8 @@ describe("sound mix", () => {
     ]);
   });
 
-  it("ticks the start time only in the last seconds", () => {
-    expect(cueOf({ kind: "countdownTick", secondsLeft: 6 })).toBeNull();
-    expect(cueOf({ kind: "countdownTick", secondsLeft: 5 })).toBe("countdown");
-    expect(cueOf({ kind: "countdownTick", secondsLeft: 1 })).toBe("countdown");
+  it("tells a flash of the green light, and its second telling apart", () => {
+    expect(cueOf({ kind: "greenFlash", again: false })).toBe("greenFlash");
+    expect(cueOf({ kind: "greenFlash", again: true })).toBe("greenFlashAgain");
   });
 });

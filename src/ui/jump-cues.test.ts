@@ -85,8 +85,8 @@ const EARLY: Scenario = { ...CLEAN, hill: 4, seed: 1, takeoffLeadM: 200 };
 const NO_PRESS: Scenario = { ...CLEAN, seed: 1, takeoffLeadM: -1e9 };
 const LEANING: Scenario = { ...CLEAN, hill: 1, seed: 2, landingHeightM: 2.5, wave: true };
 
-/** What the own sounds played and the phone vibrated for these jumps before the moments came from one module. */
-const BEFORE: readonly (readonly [string, Scenario, readonly string[], readonly string[]])[] = [
+/** What the own sounds play and the phone vibrates for these jumps. */
+const EXPECTED: readonly (readonly [string, Scenario, readonly string[], readonly string[]])[] = [
   [
     "a clean landing that beats the record",
     CLEAN,
@@ -123,7 +123,11 @@ const BEFORE: readonly (readonly [string, Scenario, readonly string[], readonly 
   [
     "a jump that times out at the gate",
     TIMED_OUT,
-    ["735:countdown", "805:countdown", "875:countdown", "945:countdown", "1015:countdown", "1085:disqualified"],
+    [
+      ...[420, 490, 560, 630, 700, 770, 840].map((frame) => `${frame}:greenFlash`),
+      ...[910, 980, 1050].flatMap((frame) => [`${frame}:greenFlash`, `${frame + 8}:greenFlashAgain`]),
+      "1085:disqualified",
+    ],
     [],
   ],
   [
@@ -166,13 +170,13 @@ const BEFORE: readonly (readonly [string, Scenario, readonly string[], readonly 
 ];
 
 describe("the sounds and vibrations of whole jumps", () => {
-  for (const [name, scenario, heard, vibrations] of BEFORE) {
-    it(`are the same as before for ${name}`, () => {
+  for (const [name, scenario, heard, vibrations] of EXPECTED) {
+    it(`are as listed for ${name}`, () => {
       expect(heardIn(scenario, 1)).toEqual({ heard, vibrations });
     });
   }
 
   it("come in the same number whatever the chunk of frames a picture frame takes", () => {
-    for (const [, scenario] of BEFORE) expect(names(scenario, 4)).toEqual(names(scenario, 1));
+    for (const [, scenario] of EXPECTED) expect(names(scenario, 4)).toEqual(names(scenario, 1));
   });
 });

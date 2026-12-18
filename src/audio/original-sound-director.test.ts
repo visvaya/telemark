@@ -254,11 +254,26 @@ describe("original sound director", () => {
     const { commands } = directorFrame(DIRECTOR_START, {
       frame: 400,
       tick: 400,
-      events: [{ kind: "countdownTick", secondsLeft: 3 }, { kind: "airborne" }],
+      events: [{ kind: "airborne" }],
       loop: loop(PHASE.takeoff, 25),
       lengths: LENGTHS,
     });
     expect(commands).toEqual([]);
+  });
+
+  it("ticks at a flash of the green light and leaves the rate and the loop start to the jump", () => {
+    const flash = { events: [{ kind: "greenFlash" as const, again: false }], loop: loop(PHASE.gate) };
+    const told = run(DIRECTOR_START, 910, 910, () => flash);
+    expect(told.commands).toEqual([{ kind: "start", id: 410, rateHz: BASE_REAL_HZ, tick: 910 }]);
+    expect({ ...told.state, idleFromTick: 0 }).toEqual({ ...DIRECTOR_START, idleFromTick: 0 });
+    // The jumper leaves on the next frame: the sound of the start, and the inrun loop 20 frames after it.
+    const left = run(told.state, 911, 931, (frame) =>
+      frame === 911 ? { events: [{ kind: "start" }], loop: loop(PHASE.gate) } : { loop: loop(PHASE.inrun, 3) },
+    );
+    expect(starts(left.commands)).toEqual([
+      [407, 911],
+      [408, 931],
+    ]);
   });
 
   it("plays the frames of one picture frame on consecutive ticks", () => {

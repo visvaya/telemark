@@ -48,7 +48,15 @@ export interface Mix {
 }
 
 /** A sound of a single moment: the ones the phone also buzzes for, and those that only the audio needs. */
-export type SoundCue = FeedbackEvent | "push" | "countdown" | "disqualified" | "noteCounted" | "noteDropped" | "record";
+export type SoundCue =
+  | FeedbackEvent
+  | "push"
+  | "greenFlash"
+  | "greenFlashAgain"
+  | "disqualified"
+  | "noteCounted"
+  | "noteDropped"
+  | "record";
 
 const GROUND_FULL_SPEED_M_PER_S = 26;
 const RUMBLE_Q = 0.7;
@@ -82,8 +90,6 @@ const WIND_HZ_PER_M_PER_S = 40;
 const WIND_Q = 0.7;
 /** Below this the skis are standing still. */
 const MOVING_M_PER_S = 0.3;
-/** The gate's countdown is heard from this many seconds before the time runs out. */
-const COUNTDOWN_HEARD_FROM_S = 5;
 
 const share = (v: number, full: number) => Math.min(1, Math.max(0, v / full));
 
@@ -151,8 +157,8 @@ function ownSoundCue(event: JumpSoundEvent): SoundCue | null {
       return "takeoff";
     case "touchdown":
       return event.fell ? "crash" : "landing";
-    case "countdownTick":
-      return event.secondsLeft <= COUNTDOWN_HEARD_FROM_S ? "countdown" : null;
+    case "greenFlash":
+      return event.again ? "greenFlashAgain" : "greenFlash";
     case "disqualified":
       return "disqualified";
     case "note":

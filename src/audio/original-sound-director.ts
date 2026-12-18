@@ -161,6 +161,9 @@ function eventSound(state: DirectorState, input: DirectorFrame, event: JumpSound
       return play({ ...landed(state, f, event.landingPrepS), nominalRateHz: BASE_RATE_HZ }, input, ID.touchdown);
     case "gateCue":
       return play(state, input, ID.gateCue);
+    // Silent in the original: only the improved set is given these.
+    case "greenFlash":
+      return play(state, input, ID.note);
     case "crashContact":
       return play(
         {
@@ -173,7 +176,6 @@ function eventSound(state: DirectorState, input: DirectorFrame, event: JumpSound
       );
     // Played before the loop (disqualified), or without a sound in the original.
     case "disqualified":
-    case "countdownTick":
     case "airborne":
       break;
   }

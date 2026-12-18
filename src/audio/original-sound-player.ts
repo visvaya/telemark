@@ -1,4 +1,11 @@
-import { playedBytes, scaleVolume, type OriginalSamples, type OriginalSoundId } from "./original-sound";
+import {
+  ORIGINAL_SOUND_ID,
+  playedBytes,
+  scaleVolume,
+  volumeGain,
+  type OriginalSamples,
+  type OriginalSoundId,
+} from "./original-sound";
 import type { BufferLike, NodeLike, PlayerContext, PlayerSource, SoundOutput } from "./sound-engine";
 
 /** Unsigned 8-bit silence; also the distance from it to either end of the -1..1 signal. */
@@ -18,6 +25,30 @@ export function renderSample(bytes: Uint8Array, rateHz: number, contextRateHz: n
   return out;
 }
 
+/** The improved set plays the body's contacts in a fall this many times louder, over a dull thud. */
+const CONTACT_LOUDER = 2;
+const THUD = { PEAK: 0.14, FROM_HZ: 150, TO_HZ: 55, ATTACK_S: 0.005, DECAY_S: 0.2, SILENT: 0.0001 } as const;
+/** The thud is as high as the contact's own draw makes its sample: this much of the pitch at each rate. */
+const THUD_PITCH_PER_HZ = 0.4 / 3000;
+const THUD_PITCH_AT_0_HZ = 0.85 - 10_000 * THUD_PITCH_PER_HZ;
+
+/**
+ * Adds the thud to a contact sounding at `rateHz`: a tone that falls in pitch while it dies away, made louder by
+ * `gain` as the samples are.
+ * @internal Exported for tests and tools; the game does not import it.
+ */
+export function withThud(signal: Float32Array, rateHz: number, contextRateHz: number, gain: number): Float32Array {
+  const pitch = THUD_PITCH_AT_0_HZ + THUD_PITCH_PER_HZ * rateHz;
+  const fall = Math.log(THUD.TO_HZ / THUD.FROM_HZ);
+  return signal.map((sample, i) => {
+    const t = i / contextRateHz;
+    const turns = ((THUD.FROM_HZ * pitch * THUD.DECAY_S) / fall) * (Math.exp((fall * t) / THUD.DECAY_S) - 1);
+    const dying = (THUD.SILENT / THUD.PEAK) ** (Math.max(0, t - THUD.ATTACK_S) / THUD.DECAY_S);
+    const loudness = gain * THUD.PEAK * Math.min(1, t / THUD.ATTACK_S) * dying;
+    return Math.min(1, Math.max(-1, sample + loudness * Math.sin(2 * Math.PI * turns)));
+  });
+}
+
 /** The original's single channel: a start cuts whatever plays. Times are on the context's clock. */
 export interface OriginalSoundPlayer {
   start(id: OriginalSoundId, rateHz: number, atTime: number): void;
@@ -25,17 +56,19 @@ export interface OriginalSoundPlayer {
 }
 
 /**
- * Plays the samples at `volume` (0..100), scaled once when the player is made, as the original scales them when it
+ * Plays the samples at the volume chosen, scaled once when the player is made, as the original scales them when it
  * loads them: a new volume takes a new player.
  * @internal Exported for tests and tools; the game does not import it.
  */
 export function createOriginalSoundPlayer(
   context: PlayerContext,
   out: NodeLike,
-  samples: OriginalSamples,
-  volume: number,
+  { samples, volume, improved }: OriginalSoundChoice,
 ): OriginalSoundPlayer {
-  const scaled = new Map([...samples].map(([id, bytes]) => [id, scaleVolume(bytes, volume)] as const));
+  const loud = (id: OriginalSoundId) => improved && id === ORIGINAL_SOUND_ID.crashContact;
+  const scaled = new Map(
+    [...samples].map(([id, bytes]) => [id, scaleVolume(bytes, loud(id) ? volume * CONTACT_LOUDER : volume)] as const),
+  );
   // One rendering per sample, at its latest rate: the loops change their rate with the speed, so a rendering per
   // rate would grow by megabytes over a session.
   const buffers = new Map<OriginalSoundId, { rateHz: number; buffer: BufferLike }>();
@@ -51,7 +84,7 @@ export function createOriginalSoundPlayer(
     // A sample with nothing to play makes no buffer (Web Audio refuses an empty one).
     if (signal.length === 0) return null;
     const buffer = context.createBuffer(1, signal.length, context.sampleRate);
-    buffer.getChannelData(0).set(signal);
+    buffer.getChannelData(0).set(loud(id) ? withThud(signal, rateHz, context.sampleRate, volumeGain(volume)) : signal);
     buffers.set(id, { rateHz, buffer });
     return buffer;
   };
@@ -87,6 +120,8 @@ export function createOriginalSoundPlayer(
 export interface OriginalSoundChoice {
   readonly samples: OriginalSamples;
   readonly volume: number;
+  /** Told flashes of the green light and louder falls; without it exactly what the original plays. */
+  readonly improved: boolean;
 }
 
 /**
@@ -97,10 +132,13 @@ export function createPlayerKeeper(): (output: SoundOutput, choice: OriginalSoun
   let made: { context: PlayerContext; choice: OriginalSoundChoice; player: OriginalSoundPlayer } | null = null;
   return ({ context, node }, choice) => {
     const same =
-      made?.context === context && made.choice.samples === choice.samples && made.choice.volume === choice.volume;
+      made?.context === context &&
+      made.choice.samples === choice.samples &&
+      made.choice.volume === choice.volume &&
+      made.choice.improved === choice.improved;
     if (made && same) return made.player;
     made?.player.stop(context.currentTime);
-    const player = createOriginalSoundPlayer(context, node, choice.samples, choice.volume);
+    const player = createOriginalSoundPlayer(context, node, choice);
     made = { context, choice, player };
     return player;
   };
