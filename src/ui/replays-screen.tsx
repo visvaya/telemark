@@ -4,10 +4,10 @@ import { REPLAY_FILE_MAX_BYTES } from "../storage/replay-file";
 import {
   REPLAY_LIMITS,
   addedAfterCleanup,
+  keepRefusal,
   oldestRemovable,
   shelfBytes,
   withKept,
-  withKeptThroughCleanup,
   withLoaded,
   withoutEntries,
   type Shelf,
@@ -32,6 +32,8 @@ import { typedCount } from "./typed-number";
 import { useEntryFocus } from "./use-entry-focus";
 import { useFocusRescue } from "./use-focus-rescue";
 import { TOUCH_QUERY, useMediaQuery } from "./use-media-query";
+import { useLatest } from "./use-latest";
+import { useOnScreen } from "./use-on-screen";
 import { cleanupOf } from "./use-replay-shelf";
 
 const T = UI_TEXT.replays;
@@ -144,7 +146,7 @@ const rowBox = (id: string): HTMLElement | null =>
  * not. What the clean-up of the settings removes at once is told apart, so the import is not a clean success then.
  */
 function importNote(say: Say, read: { unreadable: number; skipped: number }, outcome: ImportOutcome, onList: number) {
-  const cleanedAway = outcome.added - onList;
+  const cleanedAway = outcome.cleanedAway + outcome.added - onList;
   const lines = [T.imported(onList, outcome.alreadyKept)];
   if (read.unreadable > 0) lines.push(T.importUnreadable(read.unreadable));
   if (read.skipped > 0) lines.push(T.importSkipped(read.skipped));
@@ -153,18 +155,6 @@ function importNote(say: Say, read: { unreadable: number; skipped: number }, out
   if (outcome.refused !== null) lines.push(T[outcome.refused]);
   const error = outcome.refused !== null || read.unreadable + read.skipped + outcome.untrue + cleanedAway > 0;
   return say(lines.join(" "), error);
-}
-
-/** Whether this screen is still shown: a file that was slow to read must not take the player out of another one. */
-function useOnScreen(): RefObject<boolean> {
-  const onScreen = useRef(true);
-  useEffect(() => {
-    onScreen.current = true;
-    return () => {
-      onScreen.current = false;
-    };
-  }, []);
-  return onScreen;
 }
 
 /** What the replay screen does with the replays and with a chosen file. */
@@ -177,6 +167,7 @@ function useReplayActions(p: Props, setMessage: (message: Message) => void, head
   /** A check of a .rpl file is running; another press waits for it. */
   const checking = useRef(false);
   const onScreen = useOnScreen();
+  const latest = useLatest(p);
   const sayAt =
     (at: string): Say =>
     (text, error = false) =>
@@ -239,8 +230,8 @@ function useReplayActions(p: Props, setMessage: (message: Message) => void, head
     keep: (entry: ShelfEntry) => {
       confirm.disarm();
       const copy = { ...entry, id: `kept:${entry.id}` };
-      const outcome = withKeptThroughCleanup(shelf, copy, cleanupOf(p.settings.replays), new Date());
-      if (outcome.refused !== null) return sayAt(entry.id)(T[outcome.refused], true);
+      const refused = keepRefusal(shelf, copy, cleanupOf(p.settings.replays), new Date());
+      if (refused !== null) return sayAt(entry.id)(T[refused], true);
       onChangeShelf((current) => withKept(current, copy).shelf);
       // The button of a kept replay is gone: the focus stays on its row.
       rescueFocus(() => rowBox(entry.id));
@@ -287,11 +278,13 @@ function useReplayActions(p: Props, setMessage: (message: Message) => void, head
         // The file may have been slow to read: a player who has left the screen is not taken back to a replay.
         return onScreen.current ? onPlay(read.hill, read.source) : undefined;
       }
-      const check = checkAgainst(hills);
-      const outcome = importedShelf(shelf, read.entries, now, check);
-      onChangeShelf((current) => importedShelf(current, read.entries, now, check).shelf);
-      const onList = addedAfterCleanup(shelf, outcome.shelf, cleanupOf(p.settings.replays), now);
-      return importNote(say, read, outcome, onList);
+      // The file took its time: the shelf and the settings are those of now, as the change below finds the shelf.
+      const here = latest.current;
+      const check = checkAgainst(here.hills);
+      const rules = cleanupOf(here.settings.replays);
+      const outcome = importedShelf(here.shelf, read.entries, now, check, rules);
+      onChangeShelf((current) => importedShelf(current, read.entries, now, check, rules).shelf);
+      return importNote(say, read, outcome, addedAfterCleanup(here.shelf, outcome.shelf, rules, now));
     },
   };
 }

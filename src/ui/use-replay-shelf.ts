@@ -2,8 +2,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { HillChoice } from "../game/hill-choice";
 import {
   cleanedShelf,
+  keepRefusal,
   withKept,
-  withKeptThroughCleanup,
   withRecent,
   withRecord,
   type Shelf,
@@ -125,8 +125,8 @@ export function useReplayShelf(settings: ReplaySettings) {
     // Until the stored replays are in, what is already kept and what room is left are not known.
     if (!loaded) return "notReady";
     const entry = ownEntry("kept", hill, { ...jump, recording: slimRecording(hill, jump.recording) }, new Date());
-    const outcome = withKeptThroughCleanup(shelf, entry, cleanup.current, new Date());
-    if (outcome.refused !== null) return outcome.refused;
+    const refused = keepRefusal(shelf, entry, cleanup.current, new Date());
+    if (refused !== null) return refused;
     change((current) => withKept(current, entry).shelf);
     return "kept";
   };

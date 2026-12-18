@@ -252,16 +252,18 @@ export interface ShelfCleanup {
 
 const DAY_MS = 86_400_000;
 
+/** Whether the age rule removes this replay on its own: it is older than the rule allows and not a hill record. */
+export function pastAge(entry: ShelfEntry, rules: ShelfCleanup, now: Date): boolean {
+  if (rules.maxAgeDays === null || entry.kind === "record") return false;
+  return now.getTime() - Date.parse(entry.dateIso) > rules.maxAgeDays * DAY_MS;
+}
+
 /**
  * The shelf after the player's clean-up: replays older than the age go, then the oldest go until the shelf is
  * within the size. Hill records never go on their own, so a shelf of records alone may stay over the size.
  */
 export function cleanedShelf(shelf: Shelf, rules: ShelfCleanup, now: Date): Shelf {
-  const maxAgeDays = rules.maxAgeDays;
-  const fresh =
-    maxAgeDays === null
-      ? shelf
-      : shelf.filter((e) => e.kind === "record" || now.getTime() - Date.parse(e.dateIso) <= maxAgeDays * DAY_MS);
+  const fresh = shelf.filter((e) => !pastAge(e, rules, now));
   if (rules.maxBytes === null) return fresh;
   // The size is counted once and each removal takes off its entry and the comma before it in the stored list.
   let bytes = shelfBytes(fresh);
@@ -278,18 +280,11 @@ export function cleanedShelf(shelf: Shelf, rules: ShelfCleanup, now: Date): Shel
 /** Why a replay could not be kept by hand: the shelf has no room for it, or the clean-up would remove it at once. */
 export type KeepRefusal = ShelfRefusal | "cleanedAway";
 
-/** A replay kept by hand, as `withKept`; refused as well when the clean-up the player asked for would remove it. */
-export function withKeptThroughCleanup(
-  shelf: Shelf,
-  entry: ShelfEntry,
-  rules: ShelfCleanup,
-  now: Date,
-): { shelf: Shelf; refused: KeepRefusal | null } {
+/** Why a replay cannot be kept by hand: as for `withKept`, or the clean-up the player asked for would remove it. */
+export function keepRefusal(shelf: Shelf, entry: ShelfEntry, rules: ShelfCleanup, now: Date): KeepRefusal | null {
   const outcome = withKept(shelf, entry);
-  if (outcome.refused === null && addedAfterCleanup(shelf, outcome.shelf, rules, now) === 0) {
-    return { shelf, refused: "cleanedAway" };
-  }
-  return outcome;
+  if (outcome.refused !== null) return outcome.refused;
+  return addedAfterCleanup(shelf, outcome.shelf, rules, now) === 0 ? "cleanedAway" : null;
 }
 
 /** How many replays that `changed` holds and `before` does not are still on the shelf after the clean-up. */

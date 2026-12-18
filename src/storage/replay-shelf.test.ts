@@ -7,12 +7,12 @@ import {
   addedAfterCleanup,
   cleanedShelf,
   entryBytes,
+  keepRefusal,
   oldestRemovable,
   readShelf,
   shelfBytes,
   shelfRecord,
   withKept,
-  withKeptThroughCleanup,
   withLoaded,
   withRecent,
   withRecord,
@@ -183,20 +183,17 @@ describe("a replay kept by hand under the clean-up", () => {
   const now = new Date("2026-10-14T12:00:00.000Z");
   const rules = { maxAgeDays: 7, maxBytes: null };
 
-  it("is kept as without a clean-up when the clean-up leaves it", () => {
-    const outcome = withKeptThroughCleanup(shelf, jump("fresh", 12, 2), rules, now);
-    expect(outcome.refused).toBeNull();
-    expect(outcome.shelf.map((e) => e.id)).toEqual(["record", "a", "fresh"]);
-    const off = { maxAgeDays: null, maxBytes: null };
-    expect(withKeptThroughCleanup(shelf, jump("old", 2, 3), off, now).refused).toBeNull();
+  it("is not refused when the clean-up leaves it", () => {
+    expect(keepRefusal(shelf, jump("fresh", 12, 2), rules, now)).toBeNull();
+    expect(keepRefusal(shelf, jump("old", 2, 3), { maxAgeDays: null, maxBytes: null }, now)).toBeNull();
   });
 
-  it("is refused, and the shelf stays, when the clean-up would remove it at once", () => {
-    expect(withKeptThroughCleanup(shelf, jump("old", 2, 3), rules, now)).toEqual({ shelf, refused: "cleanedAway" });
+  it("is refused when the clean-up would remove it at once", () => {
+    expect(keepRefusal(shelf, jump("old", 2, 3), rules, now)).toBe("cleanedAway");
   });
 
   it("is refused for the reasons of the shelf first", () => {
-    expect(withKeptThroughCleanup(shelf, jump("same", 2, 1), rules, now).refused).toBe("alreadyKept");
+    expect(keepRefusal(shelf, jump("same", 2, 1), rules, now)).toBe("alreadyKept");
   });
 });
 
