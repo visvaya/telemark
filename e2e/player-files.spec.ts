@@ -78,7 +78,7 @@ test("a file the browser cannot read is told on every screen that reads one", as
     const unreadable = () => Promise.reject(new DOMException("The file could not be read.", "NotReadableError"));
     for (const name of ["arrayBuffer", "text"]) Object.defineProperty(Blob.prototype, name, { value: unreadable });
   });
-  const told = asSet("Nie udało się odczytać wybranego pliku. Spróbuj jeszcze raz.");
+  const told = asSet("Nie udało się odczytać wybranego pliku. Można go wybrać jeszcze raz.");
   const file = { name: "Dsj.exe", mimeType: "application/octet-stream", buffer: Buffer.from("x") };
   const input = page.locator('input[type="file"]');
 

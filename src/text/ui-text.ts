@@ -39,7 +39,7 @@ export const UI_TEXT = {
   version: (version: string) => `wersja ${version}`,
   back: "Wstecz",
   /** A file the player chose, which the browser could not read (moved, deleted, no permission, not on the device). */
-  fileNotRead: "Nie udało się odczytać wybranego pliku. Spróbuj jeszcze raz.",
+  fileNotRead: "Nie udało się odczytać wybranego pliku. Można go wybrać jeszcze raz.",
   /** A hill as the jump view and the page title name it. */
   hillLabel: (name: string, kPointM: number) => `${name} K${kPointM}`,
 
