@@ -95,6 +95,9 @@ export function sourceShaSeenBy(page: Page): Promise<string> {
 
 /** How long the worker that controls a page may take to say which release it holds. */
 const WORKER_ANSWER_TIMEOUT_MS = 5000;
+/** How long checkForUpdate keeps asking for a new release, and how long it waits for a worker after each check. */
+const UPDATE_LIMIT_MS = 20_000;
+const UPDATE_REPEAT_MS = 1000;
 
 /**
  * The commit of the release whose worker controls the page, asked of that worker itself; null without one or
@@ -166,35 +169,50 @@ export function workerStates(page: Page): Promise<WorkerStates> {
 }
 
 /**
- * Makes the browser look for a new release and waits for what becomes of it: "installed" when it is stored
- * and waiting, "redundant" when it could not be stored, "none" when the server has nothing new.
+ * Makes the browser look for the new release the server has and waits for what becomes of it: "installed" when it
+ * is stored and waiting, "redundant" when it could not be stored, "none" when no worker came within the limit.
+ *
+ * One check that ends without a worker proves nothing: it may have joined a check the browser started before the
+ * test changed the server, and WebKit was seen to read the new script twice and announce nothing for a second. So
+ * the browser is asked again until a worker shows up.
  */
 export function checkForUpdate(page: Page): Promise<"installed" | "redundant" | "none"> {
-  return page.evaluate(async () => {
-    const registration = await navigator.serviceWorker.getRegistration();
-    if (!registration) throw new Error("The page has no service worker registration");
-    // Engines differ in whether the new worker is announced before or after the check itself reports back.
-    const announced = new Promise<ServiceWorker | null>((resolve) => {
-      registration.addEventListener("updatefound", () => resolve(registration.installing), { once: true });
-    });
-    const quiet = new Promise<null>((resolve) => {
-      setTimeout(() => resolve(null), 1000);
-    });
-    await registration.update();
-    // A check the browser is already running (its own, when the page loaded) takes this call in instead of starting
-    // another, and it may have read the server before the test changed it; on a loaded machine it can still be
-    // running. The second call starts a check of its own.
-    if (registration.installing === null) await registration.update();
-    const worker = registration.installing ?? (await Promise.race([announced, quiet]));
-    if (worker === null) return "none";
-    return new Promise<"installed" | "redundant">((resolve) => {
-      const settle = () => {
-        if (worker.state === "installed" || worker.state === "redundant") resolve(worker.state);
-      };
-      worker.addEventListener("statechange", settle);
-      settle();
-    });
-  });
+  return page.evaluate(
+    async ({ limitMs, repeatMs }) => {
+      const registration = await navigator.serviceWorker.getRegistration();
+      if (!registration) throw new Error("The page has no service worker registration");
+      const waitingBefore = registration.waiting;
+      const announced = new Promise<ServiceWorker>((resolve) => {
+        registration.addEventListener("updatefound", () => {
+          if (registration.installing !== null) resolve(registration.installing);
+        });
+      });
+      // A small release can be stored before the check itself reports back.
+      const arrived = () =>
+        registration.installing ?? (registration.waiting === waitingBefore ? null : registration.waiting);
+      const pause = () =>
+        new Promise<null>((resolve) => {
+          setTimeout(() => resolve(null), repeatMs);
+        });
+
+      const endMs = performance.now() + limitMs;
+      let worker: ServiceWorker | null = null;
+      while (worker === null && performance.now() < endMs) {
+        await registration.update();
+        worker = arrived() ?? (await Promise.race([announced, pause()]));
+      }
+      if (worker === null) return "none";
+      const found = worker;
+      return new Promise<"installed" | "redundant">((resolve) => {
+        const settle = () => {
+          if (found.state === "installed" || found.state === "redundant") resolve(found.state);
+        };
+        found.addEventListener("statechange", settle);
+        settle();
+      });
+    },
+    { limitMs: UPDATE_LIMIT_MS, repeatMs: UPDATE_REPEAT_MS },
+  );
 }
 
 /**
