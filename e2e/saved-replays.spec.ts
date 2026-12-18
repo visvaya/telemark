@@ -13,6 +13,7 @@ import {
   replayRows,
   storedSave,
 } from "./support/app";
+import { encodeInputs } from "../src/storage/input-codec";
 import { expect, test, type DeviceTraits } from "./support/fixtures";
 import { jumpAndGoOnEarly, playCleanJump } from "./support/jump";
 import { ageStoredReplays } from "./support/replays";
@@ -285,6 +286,57 @@ async function fileOfAnOldJump(page: Page, traits: DeviceTraits) {
   const buffer = Buffer.from(text.replaceAll(/"dateIso":"[^"]*"/g, `"dateIso":"${twoMonthsAgo}"`));
   return { name: "old.json", mimeType: "application/json", buffer };
 }
+
+/** A file of `days` replays, one a day up to yesterday, each large enough that a few fill the smallest size rule. */
+function fileOfLargeReplays(name: string, days: number, seed: number) {
+  const replays = Array.from({ length: days }, (_day, i) => ({
+    id: `${name}-${i}`,
+    kind: "kept",
+    // A hill the game does not have: such a replay is read without being played through.
+    hill: { id: "no-such-hill", name: `${name} ${i}`, kPointM: 90 },
+    dateIso: new Date(Date.now() - (days - i) * 86_400_000).toISOString(),
+    result: { distanceM: 80 + i, points: 100, fell: false },
+    newRecord: false,
+    engineRevision: 1,
+    replay: {
+      kind: "own",
+      seed: seed + i,
+      inputs: encodeInputs(Array.from({ length: 8000 }, () => ({ left: false, right: false, dy: 1 }))),
+    },
+  }));
+  const text = JSON.stringify({ format: "telemark-replays", formatVersion: 2, replays });
+  return { name: `${name}.json`, mimeType: "application/json", buffer: Buffer.from(text) };
+}
+
+test("the screen tells of older replays the size rule removed, but not of a copy of the replay just kept", async ({
+  page,
+  traits,
+}) => {
+  await openReplays(page, traits);
+  const chooser = page.locator('input[type="file"]');
+  const size = "Usuwaj najstarsze, gdy powtórki ważą więcej niż (MB)";
+  await page.getByRole("checkbox", { name: size }).check();
+  await page.getByRole("spinbutton", { name: size }).fill("0.1");
+  await page.getByRole("spinbutton", { name: size }).press("Enter");
+  // Nine of about 11 kB fit under 100 kB, a tenth does not.
+  await chooser.setInputFiles(fileOfLargeReplays("Stara", 9, 1));
+  const loaded = replayRows(page, "Wczytane");
+  await expect(loaded).toHaveCount(9);
+
+  // The oldest is kept and its copy among the read ones goes: nothing is lost, and the note is on the row that stays.
+  await press(loaded.filter({ hasText: "Stara 0" }).getByRole("button", { name: /^Zachowaj/ }), traits);
+  const kept = replayRows(page, "Zachowane");
+  await expect(kept.locator(".framed-note")).toHaveText(asSet("Zachowano."));
+  await expect(kept.getByRole("checkbox")).toBeFocused();
+  await expect(loaded).toHaveCount(8);
+
+  // A file of one more takes the place of the oldest, and the screen says so.
+  await chooser.focus();
+  await chooser.setInputFiles(fileOfLargeReplays("Nowa", 1, 100));
+  await expect(page.getByRole("status")).toHaveText(
+    asSet("Wczytano powtórek: 1. Zasada usuwania powtórek z ustawień usunęła starsze powtórki: 1."),
+  );
+});
 
 test("a file slow to read follows the clean-up as it is set when the file arrives", async ({ page, traits }) => {
   const file = await fileOfAnOldJump(page, traits);

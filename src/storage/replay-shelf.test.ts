@@ -184,7 +184,7 @@ describe("a replay kept by hand under the clean-up", () => {
   const rules = { maxAgeDays: 7, maxBytes: null };
 
   it("is not refused when the clean-up leaves it", () => {
-    expect(keepResult(shelf, jump("fresh", 12, 2), rules, now)).toEqual({ refused: null, removed: 0 });
+    expect(keepResult(shelf, jump("fresh", 12, 2), rules, now)).toMatchObject({ refused: null, removed: 0 });
     expect(keepResult(shelf, jump("old", 2, 3), { maxAgeDays: null, maxBytes: null }, now).refused).toBeNull();
   });
 
@@ -198,7 +198,16 @@ describe("a replay kept by hand under the clean-up", () => {
 
   it("tells how many older replays the size rule removes for it, records left out", () => {
     const sized = { maxAgeDays: null, maxBytes: shelfBytes(shelf) + 10 };
-    expect(keepResult(shelf, jump("fresh", 12, 2), sized, now)).toEqual({ refused: null, removed: 1 });
+    expect(keepResult(shelf, jump("fresh", 12, 2), sized, now)).toMatchObject({ refused: null, removed: 1 });
+  });
+
+  it("does not tell of a replay whose jump stays as the kept copy", () => {
+    const last = { ...jump("a", 10, 1), kind: "recent" as const };
+    const recent = [last, { ...jump("b", 12, 2), kind: "recent" as const }];
+    const sized = { maxAgeDays: null, maxBytes: shelfBytes(recent) + 10 };
+    const kept = keepResult(recent, { ...last, id: "kept:a" }, sized, now);
+    expect(kept).toMatchObject({ refused: null, removed: 0 });
+    expect(kept.refused === null && kept.shelf.map((e) => e.id)).toEqual(["b", "kept:a"]);
   });
 });
 

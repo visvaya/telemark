@@ -244,9 +244,10 @@ function useReplayActions(p: Props, setMessage: (message: Message) => void, head
       const kept = keepResult(shelf, copy, cleanupOf(p.settings.replays), new Date());
       if (kept.refused !== null) return sayAt(entry.id)(T[kept.refused], true);
       onChangeShelf((current) => withKept(current, copy).shelf);
-      // The button of a kept replay is gone: the focus stays on its row.
-      rescueFocus(() => rowBox(entry.id));
-      return sayAt(entry.id)(kept.removed === 0 ? T.keptDone : `${T.keptDone} ${T.olderRemoved(kept.removed)}`);
+      // The button of a kept replay is gone: the focus stays on its row, or goes to the copy's if the clean-up took it.
+      const row = kept.shelf.some((e) => e.id === entry.id) ? entry.id : copy.id;
+      rescueFocus(() => rowBox(row));
+      return sayAt(row)(kept.removed === 0 ? T.keptDone : `${T.keptDone} ${T.olderRemoved(kept.removed)}`);
     },
     removeOne: (entry: ShelfEntry) => {
       if (!confirm.confirmed(entry.id)) return sayAt(entry.id)(T.removeArmed);
