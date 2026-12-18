@@ -450,7 +450,7 @@ describe("training and its replay", () => {
 const TAKEOFF_LEAD_M = 4;
 
 describe("the touch zones", () => {
-  it("lean, and do not land, when a finger comes down on the left zone just as the flight begins", () => {
+  it("lean in flight on the left zone, and land with it once the right one has prepared the landing", () => {
     if (!hill) throw new Error("no hill");
     const edgeXM = hill.profile.takeoffXM;
     const t = setUp({ touch: true });
@@ -477,5 +477,16 @@ describe("the touch zones", () => {
     input.setButton("touch", "left", true);
     run.step(3);
     expect(logic().phase).toBe(PHASE.flight);
+    input.setButton("touch", "left", false);
+    // Long enough for the two zones not to count as a chord.
+    run.step(20);
+    // The right zone prepares the landing; from then on a new touch of the left one presses, and lands.
+    tap("right");
+    stepUntil(() => logic().phase === PHASE.landingPrep);
+    run.step(5);
+    expect(logic().phase).toBe(PHASE.landingPrep);
+    tap("left");
+    run.step(1);
+    expect(logic().phase).toBe(PHASE.landing);
   });
 });

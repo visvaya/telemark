@@ -199,7 +199,7 @@ What the files in `e2e/` check:
 | `reflow.spec.ts` | the menu, the hill list and the outfit at a width of 320 px and at 200% zoom: no sideways scrolling, no clipped or overlapping elements; text spacing from WCAG 1.4.12; forced colours: controls, swatch colours and focus visible (without WebKit: Playwright imitates them there with a style element that the page's content policy does not allow) | desktops, `android-portrait` |
 | `layout-stability.spec.ts` | a change of a setting and opening and closing the pause do not move the picture or the touch areas (the pixel differences go to the report); the first screen is drawn at once with the game's fonts, and the browser does not fetch them separately; the buttons below the picture on a desktop move when a label changes: a known bug, `test.fixme` | all |
 | `targets.spec.ts` | every control meets WCAG 2.5.8 (24 by 24 px or spacing) and nothing covers it; with the pause open the keyboard focus does not go under it | all; focus: touch ones |
-| `input.spec.ts` | both mouse buttons as a chord in both orders of pressing and releasing; a press shorter than a simulation step; a single Esc leaves the jump | desktops |
+| `input.spec.ts` | both mouse buttons as a chord in both orders of pressing and releasing; a jump whose presses reach the page late; a press shorter than a simulation step; a single Esc leaves the jump | desktops |
 | `interruption.spec.ts` | turning the phone during a jump: a correct layout and the jump to the end; hiding the page: the test skips itself, because no engine run by Playwright hides the page | phones; hiding: none |
 | `sound.spec.ts` | the sound starts with the jump screen, on one audio context for the page, and its wind ends with it; the menus sound with the own set too, also after the sound is switched off and on, and it has a volume and a test of its own; with the original's sounds (a Dsj.dat of tones) the jump, the menus under a click and the mouse, and the volume test sound, and the keys stay silent in the menus; sound switched off is silence at the output, also after a reload (`AudioContext` observed from the test); Firefox runs with sound allowed without a gesture (`playwright.config.ts`), because it does not count a synthesized press as one, so there the order of the gesture is the game's own rule; on the Linux runner Firefox still keeps the audio context suspended (likely for want of a sound device), so the two tests that need sound are skipped there and pass in Firefox on Windows | all |
 | `touch-drag.spec.ts` | a finger dragged on the L area leans the jumper in flight, down one way and up the other (the lean read from the probe of the jump; the moving finger is sent through Chromium's protocol, `Input.dispatchTouchEvent`) | `android-portrait`, `android-landscape` |
@@ -218,11 +218,13 @@ A jump runs in real time (70 simulation steps per second), but the test does not
 machine the game drops time it cannot keep up with, and the jumper falls behind the clock. Under automation
 (`navigator.webdriver`) the jump screen puts the state of each frame on `window.telemarkJumpProbe`
 (`src/ui/jump-probe.ts`: the frame of the simulation, how far ahead the edge of the takeoff is, the lean of the
-body); a player's browser gets nothing. The test takes off when the jumper is close enough to the edge and counts
-the landing in frames of the simulation from the takeoff, never sooner than a few frames after the takeoff press
-has ended; on touch the telemark tap follows the landing tap at once. The mouse lands with a chord, both buttons at once: pressed apart, the
-left button came up to 38 frames after the right one in WebKit, whose every step of the mouse takes 130 to 250 ms,
-and the jumper fell. A touch screen taps the right zone and then the left one. The timing is described in
+body); a player's browser gets nothing. The jump stands still while the test presses: `e2e/support/frame-gate.ts`
+holds the animation frames of the page, in which the simulation runs, from the moment aimed at until the press has
+arrived, so a slow machine or a slow engine (WebKit takes 130 to 250 ms for each step of the mouse) does not make
+the press late. The test takes off when the jumper is close enough to the edge and counts the landing in frames of
+the simulation from the takeoff. The mouse lands with a chord, both buttons at once; a touch screen taps the right
+zone and, a few frames later, the left one. Only the frame measurement (`e2e/perf/jump-frames.perf.ts`) lets the jump run on during
+a press. The timing is described in
 `e2e/support/jump-timing.ts`; the test `src/game/scripted-jump-timing.test.ts` checks, with a mouse that holds the
 buttons, with the slow mouse measured in WebKit and with taps that count for one frame, that they give a clean
 landing with every press up to half a second late (the slow mouse: up to the 22 frames measured). A fall therefore
@@ -265,8 +267,9 @@ Windows image, on a `dist/` it has built before and with the pointer lock left o
 The HTML report goes to `playwright-report/`, the traces and screenshots of failed tests to `test-results/` (in the
 measurement mode: `playwright-report-perf/` and `test-results-perf/`). CI stores these directories as the artifacts
 `playwright-report-<zestaw>-<silnik>-<część>` (e.g. `playwright-report-browser-webkit-2`,
-`playwright-report-perf-chromium-1`; 7 days) when the tests failed, and also when a test passed only on a retry:
-the run is then green, and the trace of the failed attempt is the only record of the cause.
+`playwright-report-perf-chromium-1`; 7 days) when the tests failed. A browser test that passes only on its retry
+fails the run too (`failOnFlakyTests` in `playwright.config.ts`): the retry tells a flaky test from a broken one, and
+the trace of the first attempt shows the cause. Only a measurement may pass on its retry; its trace is kept as well.
 
 The picture at the top of the README is taken by `e2e/readme-screenshot.shot.ts`, which runs only with the variable
 `BROWSER_TESTS_SCREENSHOTS` set: it plays a jump on the built-in hill at dusk in snowfall and writes the jump
