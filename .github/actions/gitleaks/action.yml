@@ -38,7 +38,8 @@ runs:
         curl -sSfL --retry 7 --retry-all-errors -o "$temp/$archive" "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/$archive"
         echo "$sha256  $temp/$archive" | sha256sum --check
         if [ "$RUNNER_OS" = "Windows" ]; then
-          unzip -q -o "$temp/$archive" gitleaks.exe -d "$temp"
+          # The runner's bash has no unzip and its own tar reads no zip files; the tar of Windows does.
+          "$(cygpath --unix "$SYSTEMROOT")/System32/tar.exe" -xf "$temp/$archive" -C "$temp" gitleaks.exe
         else
           tar -xzf "$temp/$archive" -C "$temp" gitleaks
         fi
