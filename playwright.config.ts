@@ -6,9 +6,9 @@ import { defineConfig, devices, type PlaywrightTestProject as Project } from "@p
  * among them, with a real 404 for an unknown path and with the service worker registering as it does for a
  * player.
  *
- * In CI every project runs with the browsers Playwright installs. With BROWSER_TESTS_EDGE set (the local mode,
- * `pnpm test:browser:edge`) only the Chromium-based projects run, in the Microsoft Edge already on the machine,
- * so nothing has to be downloaded; Firefox and WebKit are then not exercised at all.
+ * In CI every project runs with the browsers Playwright installs. With BROWSER_TESTS_EDGE set (the local mode
+ * and the workflow on Windows, `pnpm test:browser:edge`) only the Chromium-based projects run, in the Microsoft
+ * Edge already on the machine, so nothing has to be downloaded; Firefox and WebKit are then not exercised at all.
  *
  * With BROWSER_TESTS_ENGINE set to chromium, firefox or webkit only the projects of that engine run, with the
  * setup projects they depend on. CI runs the three engines as separate jobs at the same time, each with only its
@@ -27,7 +27,7 @@ const BASE_URL = `http://127.0.0.1:${PORT}`;
 const BUILD = "node node_modules/vite/bin/vite.js build && node scripts/write-release.mjs";
 const SERVE = `node scripts/serve-dist.mjs --port ${PORT}`;
 const inCi = Boolean(process.env["CI"]);
-const localEdge = Boolean(process.env["BROWSER_TESTS_EDGE"]);
+const inEdge = Boolean(process.env["BROWSER_TESTS_EDGE"]);
 const measuring = Boolean(process.env["BROWSER_TESTS_PERF"]);
 const screenshots = Boolean(process.env["BROWSER_TESTS_SCREENSHOTS"]);
 const ENGINES = ["chromium", "firefox", "webkit"] as const;
@@ -38,11 +38,11 @@ if (engine !== "" && !ENGINES.some((known) => known === engine)) {
 
 const DESKTOP_VIEWPORT = { width: 1280, height: 720 };
 /**
- * The Chromium-based projects run in a full browser in its headless mode: Edge locally, Chromium on the runner.
+ * The Chromium-based projects run in a full browser in its headless mode: Edge, or Playwright's Chromium.
  * Playwright's separate headless shell did not start a jump from a held mouse button on the runner, while the
  * full browser does.
  */
-const chromiumChannel = { channel: localEdge ? "msedge" : "chromium" };
+const chromiumChannel = { channel: inEdge ? "msedge" : "chromium" };
 /** Builds the simulation harness once; the projects that load it depend on this one. */
 const HARNESS_PROJECT = "sim-harness-build";
 /** Prepares the releases that the offline and update tests switch between, and the single-file page. */
@@ -90,7 +90,7 @@ const ofEngine = (project: Project): boolean =>
 const functionalProjects: Project[] = [
   { name: HARNESS_PROJECT, testMatch: "**/sim-harness.setup.ts" },
   { name: RELEASES_PROJECT, testMatch: "**/releases.setup.ts" },
-  ...[...chromiumProjects, ...(localEdge ? [] : firefoxAndWebkitProjects)].filter(ofEngine),
+  ...[...chromiumProjects, ...(inEdge ? [] : firefoxAndWebkitProjects)].filter(ofEngine),
 ];
 
 /** The measurements: Chromium only, because they steer the processor and read the heap through its protocol. */

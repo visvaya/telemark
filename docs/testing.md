@@ -259,8 +259,8 @@ have the most profiles), Firefox and the measurement mode. The code checks and t
 lock: a headless browser can still take the cursor of the whole machine for the duration of a jump. The game then
 works without the lock; the path with a locked mouse is checked by CI, as far as the engine allows it.
 The workflow `Edge on Windows` (`.github/workflows/edge-windows.yml`) runs the same command in the Edge of GitHub's
-Windows image, weekly and by hand on a branch (`gh workflow run edge-windows.yml --ref <branch>`): every other job
-runs on Linux. It is not a required check.
+Windows image, on a `dist/` it has built before and with the pointer lock left on, weekly and by hand on a branch
+(`gh workflow run edge-windows.yml --ref <branch>`): every other job runs on Linux. It is not a required check.
 The HTML report goes to `playwright-report/`, the traces and screenshots of failed tests to `test-results/` (in the
 measurement mode: `playwright-report-perf/` and `test-results-perf/`). CI stores these directories as the artifacts
 `playwright-report-<zestaw>-<silnik>-<część>` (e.g. `playwright-report-browser-webkit-2`,

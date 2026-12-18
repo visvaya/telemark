@@ -50,18 +50,19 @@ jobs:
         env:
           SHARD: ${{ matrix.part }}/2
         run: pnpm test:browser:edge --shard="$SHARD"
-      # A test that failed and then passed on its retry leaves the run green, so its trace is kept as well.
+      # After every run, also a green one: the scan has a Windows part of its own, which nothing else runs.
       - name: No secrets in the test reports
         id: report-scan
-        if: ${{ !cancelled() && (failure() || hashFiles('test-results/**/trace.zip') != '') }}
+        if: ${{ !cancelled() }}
         uses: ./.github/actions/gitleaks # zizmor: ignore[self-repository] actionlint 1.7.12 rejects the $/ form
         with:
           paths: |
             playwright-report/
             test-results/
-      # Only what the scan passed is sent: a report that holds a secret stays on the runner.
+      # Only what the scan passed is sent: a report that holds a secret stays on the runner. A test that failed and
+      # then passed on its retry leaves the run green, so its trace is kept as well.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: ${{ !cancelled() && steps.report-scan.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.report-scan.outcome == 'success' && (failure() || hashFiles('test-results/**/trace.zip') != '') }}
         with:
           name: playwright-report-edge-windows-${{ matrix.part }}
           path: |

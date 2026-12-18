@@ -27,7 +27,7 @@ runs:
         archive="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
         sha256="$LINUX_SHA256"
         if [ "$RUNNER_OS" = "Windows" ]; then
-          # tar reads the colon of D:\ as a remote host, so the path is given in its Unix form.
+          # bash gets D:\a\_temp there; the tools below take one path in its Unix form.
           temp=$(cygpath --unix "$RUNNER_TEMP")
           archive="gitleaks_${GITLEAKS_VERSION}_windows_x64.zip"
           sha256="$WINDOWS_SHA256"
