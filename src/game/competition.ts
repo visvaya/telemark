@@ -1,5 +1,6 @@
 import { BorlandRandom } from "../sim/borland-random";
 import { CPU_LEVEL_COUNT, drawCpuForm, drawCpuTalents, type CpuJumperRecord } from "../sim/cpu-pilot";
+import { field } from "./field";
 import { RIVAL_LANDINGS, type RivalLanding } from "./rival-landing";
 
 /**
@@ -59,9 +60,6 @@ export const DEFAULT_COMPETITION_SETTINGS: CompetitionSettings = {
   rivalLanding: "original",
 };
 
-const fieldOf = (v: unknown, key: string): unknown =>
-  typeof v === "object" && v !== null ? Reflect.get(v, key) : undefined;
-
 /** Bounds of the stored hill choice, so a hostile save cannot make it large; a saved cup is bounded by the same. */
 export const MAX_CHOSEN_HILL_COUNT = 64;
 /** @internal Exported for tests and tools; the game does not import it. */
@@ -89,14 +87,14 @@ const levelOf = (v: unknown): CpuLevelSetting | undefined => CPU_LEVEL_SETTINGS.
 /** Reads stored competition settings; whatever is missing or unreadable takes its default. */
 export function parseCompetitionSettings(v: unknown): CompetitionSettings {
   const D = DEFAULT_COMPETITION_SETTINGS;
-  const doubleCup = fieldOf(v, "doubleCup");
-  const players = fieldOf(v, "players");
-  const cpus = fieldOf(v, "cpus");
-  const watchCpu = fieldOf(v, "watchCpu");
-  const disqualification = DISQUALIFICATION_RULES.find((rule) => rule === fieldOf(v, "disqualification"));
-  const rivalLanding = RIVAL_LANDINGS.find((landing) => landing === fieldOf(v, "rivalLanding"));
+  const doubleCup = field(v, "doubleCup");
+  const players = field(v, "players");
+  const cpus = field(v, "cpus");
+  const watchCpu = field(v, "watchCpu");
+  const disqualification = DISQUALIFICATION_RULES.find((rule) => rule === field(v, "disqualification"));
+  const rivalLanding = RIVAL_LANDINGS.find((landing) => landing === field(v, "rivalLanding"));
   const parsed: CompetitionSettings = {
-    hillIds: parseHillIds(fieldOf(v, "hillIds"), fieldOf(v, "hillId")),
+    hillIds: parseHillIds(field(v, "hillIds"), field(v, "hillId")),
     doubleCup: typeof doubleCup === "boolean" ? doubleCup : D.doubleCup,
     players: D.players.map((dflt, i) => {
       const on = Array.isArray(players) ? (players[i] as unknown) : undefined;
@@ -104,8 +102,8 @@ export function parseCompetitionSettings(v: unknown): CompetitionSettings {
     }),
     cpus: D.cpus.map((dflt, i) => {
       const slot: unknown = Array.isArray(cpus) ? cpus[i] : undefined;
-      const on = fieldOf(slot, "on");
-      return { on: typeof on === "boolean" ? on : dflt.on, level: levelOf(fieldOf(slot, "level")) ?? dflt.level };
+      const on = field(slot, "on");
+      return { on: typeof on === "boolean" ? on : dflt.on, level: levelOf(field(slot, "level")) ?? dflt.level };
     }),
     watchCpu: typeof watchCpu === "boolean" ? watchCpu : D.watchCpu,
     disqualification: disqualification ?? D.disqualification,

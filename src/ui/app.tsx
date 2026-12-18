@@ -377,7 +377,9 @@ function useKeptContest(
   /** A chosen competition file: refused with the reason, or ready to go on with as a kept one is. */
   const readContest = async (file: File): Promise<ChosenContest> => {
     if (file.size > CONTEST_FILE_MAX_BYTES) return refused(UI_TEXT.competition.fileRefused.notContest);
-    const read = readContestFile(await file.text());
+    const text = await file.text().catch(() => null);
+    if (text === null) return refused(UI_TEXT.fileNotRead);
+    const read = readContestFile(text);
     if (!read.ok) return refused(UI_TEXT.competition.fileRefused[read.refusal]);
     const missing = missingHillsMessage(read.contest, allHills);
     if (missing !== null) return refused(missing);

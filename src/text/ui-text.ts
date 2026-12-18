@@ -38,6 +38,8 @@ export const UI_TEXT = {
   appName: "Telemark",
   version: (version: string) => `wersja ${version}`,
   back: "Wstecz",
+  /** A file the player chose, which the browser could not read (moved, deleted, no permission, not on the device). */
+  fileNotRead: "Nie udało się odczytać wybranego pliku. Można go wybrać jeszcze raz.",
   /** A hill as the jump view and the page title name it. */
   hillLabel: (name: string, kPointM: number) => `${name} K${kPointM}`,
 
@@ -298,6 +300,7 @@ export const UI_TEXT = {
       "Miej|sce na wczy|ta|ne po|wtór|ki (100) się skoń|czy|ło. Że|by wczy|tać nowe, wy|star|czy usu|nąć star|sze.",
     alreadyKept: "Ten skok jest już zachowany.",
     keptDone: "Za|cho|wa|no.",
+    cleanedAway: "Nie za|cho|wa|no. Za|sa|da usu|wa|nia po|wtó|rek z~usta|wień usu|nę|ła|by ją od ra|zu.",
     notReady: "Powtórki jeszcze się wczytują; za chwilę możesz spróbować ponownie.",
     removeArmed: `Usu|niesz, gdy jesz|cze raz wy|bie|rzesz „${CONFIRM_REMOVE}”.`,
     select: (replay: string) => `Zaznacz: ${replay}`,
@@ -320,6 +323,8 @@ export const UI_TEXT = {
         : `Wczy|ta|no po|wtó|rek: ${added}; już za|cho|wa|nych: ${already}.`,
     importUnreadable: (count: number) => `Nie dało się od|czy|tać po|wtó|rek: ${count}.`,
     importSkipped: (count: number) => `Po|mi|nię|te pli|ki, któ|re nie są po|wtór|ka|mi: ${count}.`,
+    importCleanedAway: (count: number) =>
+      `Po|mi|nię|te, bo za|sa|da usu|wa|nia po|wtó|rek z~usta|wień usu|nę|ła|by je od ra|zu: ${count}.`,
     importUntrue: (count: number) =>
       `Po|mi|nię|te, bo nie zga|dza|ją się z~wy|ni|kiem za|pi|sa|nym w~pli|ku: ${count}.`,
     notReplayFile: "To nie jest plik po|wtór|ki DSJ2 (.rpl) ani plik po|wtó|rek tej gry.",

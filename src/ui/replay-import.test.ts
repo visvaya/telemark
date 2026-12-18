@@ -8,6 +8,8 @@ import { playedResult } from "./shelf-replays";
 
 const NOW = new Date("2026-10-14T12:00:00.000Z");
 
+const OFF = { maxAgeDays: null, maxBytes: null };
+
 const entry = (seed: number, kind: ShelfEntry["kind"] = "record"): ShelfEntry => ({
   id: `e${seed}`,
   kind,
@@ -22,7 +24,7 @@ const entry = (seed: number, kind: ShelfEntry["kind"] = "record"): ShelfEntry =>
 describe("replays from a file", () => {
   it("are read into a group of their own, each once, beside what was there", () => {
     const shelf: Shelf = [entry(1, "kept")];
-    const outcome = importedShelf(shelf, [entry(1), entry(2), entry(2), entry(3)], NOW, (e) => e);
+    const outcome = importedShelf(shelf, [entry(1), entry(2), entry(2), entry(3)], NOW, (e) => e, OFF);
     expect(outcome.added).toBe(2);
     expect(outcome.alreadyKept).toBe(2);
     expect(outcome.refused).toBeNull();
@@ -37,9 +39,19 @@ describe("replays from a file", () => {
 
   it("stop at the limit of the read ones and say so", () => {
     const many = Array.from({ length: REPLAY_LIMITS.LOADED_MAX_COUNT + 5 }, (_, i) => entry(100 + i));
-    const outcome = importedShelf([], many, NOW, (e) => e);
+    const outcome = importedShelf([], many, NOW, (e) => e, OFF);
     expect(outcome.added).toBe(REPLAY_LIMITS.LOADED_MAX_COUNT);
     expect(outcome.refused).toBe("loadedFull");
+  });
+});
+
+describe("replays from a file under an age rule", () => {
+  it("leave out the old ones before they take the places of the read ones", () => {
+    const old = (seed: number): ShelfEntry => ({ ...entry(seed), dateIso: "2026-08-01T11:00:00.000Z" });
+    const files = [...Array.from({ length: REPLAY_LIMITS.LOADED_MAX_COUNT }, (_, i) => old(100 + i)), entry(1)];
+    const outcome = importedShelf([], files, NOW, (e) => e, { maxAgeDays: 30, maxBytes: null });
+    expect(outcome).toMatchObject({ added: 1, cleanedAway: REPLAY_LIMITS.LOADED_MAX_COUNT, refused: null });
+    expect(outcome.shelf.map((e) => e.replay.kind === "own" && e.replay.seed)).toEqual([1]);
   });
 });
 
@@ -61,7 +73,7 @@ describe("the check of replays from a file", () => {
       hill: { id: "original-12", name: "Anglia", kPointM: 50 },
       replay: { kind: "own" as const, seed: 10, inputs: "" },
     };
-    const outcome = importedShelf([], [honest, madeUp, elsewhere], NOW, checkAgainst([hill]));
+    const outcome = importedShelf([], [honest, madeUp, elsewhere], NOW, checkAgainst([hill]), OFF);
     expect(outcome.added).toBe(2);
     expect(outcome.untrue).toBe(1);
     expect(outcome.alreadyKept).toBe(0);

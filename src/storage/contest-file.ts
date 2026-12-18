@@ -1,5 +1,5 @@
 import { parseSavedContest, type SavedContest } from "../game/contest-save";
-import { field } from "./save-data";
+import { field } from "../game/field";
 
 /**
  * A file of a competition, to take it to another device: the saved competition under a kind and a version of its

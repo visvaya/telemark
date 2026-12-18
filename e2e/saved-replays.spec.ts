@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import type { Locator, Page } from "@playwright/test";
 import {
   TEXT,
@@ -246,6 +247,80 @@ async function openReplaysWithOldJump(page: Page, traits: DeviceTraits): Promise
   await expect(recent).toHaveCount(1);
   return recent;
 }
+
+test("a replay that the clean-up would remove at once is not kept, and the screen says so", async ({
+  page,
+  traits,
+}) => {
+  await openJumpFromStart(page, traits);
+  await playCleanJump(page, traits);
+  await ageStoredReplays(page, 40, { records: true });
+  await openReplays(page, traits);
+  // The rule removes the aged last jump at once; the hill record, which it never removes, stays.
+  await page.getByRole("checkbox", { name: AGE }).check();
+  await expect(replayRows(page, "Ostatnie skoki")).toHaveCount(0);
+  const record = replayRows(page, "Rekordy skoczni");
+  await press(record.getByRole("button", { name: /^Zachowaj na stałe: / }), traits);
+  const note = "Nie zachowano. Zasada usuwania powtórek z ustawień usunęłaby ją od razu.";
+  await expect(record.locator(".framed-note")).toHaveText(asSet(note));
+  await expect(record.locator(".framed-note")).toHaveClass(/error-frame/);
+  await expect(page.getByRole("status")).toHaveText(asSet(note));
+  await expect(page.getByRole("region", { name: "Zachowane" })).toHaveCount(0);
+  // The copy that was refused is not on the shelf after a reload either.
+  await page.reload();
+  await expect(page.getByRole("region", { name: "Zachowane" })).toHaveCount(0);
+});
+
+/** On the replay screen after one jump: a file with that jump, as one of two months ago. */
+async function fileOfAnOldJump(page: Page, traits: DeviceTraits) {
+  await openJumpFromStart(page, traits);
+  await playCleanJump(page, traits);
+  await openReplays(page, traits);
+  await replayRows(page, "Ostatnie skoki").getByRole("checkbox").check();
+  const exported = page.waitForEvent("download");
+  await press(button(page, "Eksportuj zaznaczone (1)"), traits);
+  const text = await readFile(await (await exported).path(), "utf8");
+  // The same replay as a jump of two months ago.
+  const twoMonthsAgo = new Date(Date.now() - 60 * 86_400_000).toISOString();
+  const buffer = Buffer.from(text.replaceAll(/"dateIso":"[^"]*"/g, `"dateIso":"${twoMonthsAgo}"`));
+  return { name: "old.json", mimeType: "application/json", buffer };
+}
+
+test("a file slow to read follows the clean-up as it is set when the file arrives", async ({ page, traits }) => {
+  const file = await fileOfAnOldJump(page, traits);
+  await page.getByRole("checkbox", { name: AGE }).check();
+  // The file arrives only when the test lets it, as one from a slow source does.
+  await page.evaluate(() => {
+    Blob.prototype.arrayBuffer = function slow(this: Blob) {
+      return new Promise<ArrayBuffer>((resolve) => {
+        Reflect.set(window, "releaseFile", () => resolve(new Response(this).arrayBuffer()));
+      });
+    };
+  });
+  await page.locator('input[type="file"]').setInputFiles(file);
+  // Left and opened again without loading the page, which would drop the file.
+  await press(button(page, TEXT.back), traits);
+  await press(button(page, TEXT.replays), traits);
+  await page.getByRole("checkbox", { name: AGE }).uncheck();
+  await page.evaluate(() => {
+    const release: unknown = Reflect.get(window, "releaseFile");
+    if (typeof release === "function") Reflect.apply(release, undefined, []);
+  });
+  await expect(replayRows(page, "Wczytane")).toHaveCount(1);
+});
+
+test("a file of old replays is told as left out, not as read, while the clean-up would remove them", async ({
+  page,
+  traits,
+}) => {
+  const file = await fileOfAnOldJump(page, traits);
+  await page.getByRole("checkbox", { name: AGE }).check();
+  await page.locator('input[type="file"]').setInputFiles(file);
+  const said = "Wczytano powtórek: 0. Pominięte, bo zasada usuwania powtórek z ustawień usunęłaby je od razu: 1.";
+  await expect(page.getByRole("status")).toHaveText(asSet(said));
+  await expect(page.locator(".framed-note")).toHaveClass(/error-frame/);
+  await expect(page.getByRole("region", { name: "Wczytane" })).toHaveCount(0);
+});
 
 const afterTwoFrames = (page: Page) =>
   page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));

@@ -1,3 +1,5 @@
+import { field } from "./field";
+
 /**
  * How strongly the player's motion leans the jumper, set per way of steering on a scale of 1 to 10. The scale is
  * the Android version's: each level multiplies the motion by 1.1, and the default level leaves it as it is.
@@ -61,7 +63,9 @@ function parseLevel(value: unknown): number {
 
 /** Stored levels; anything missing or outside the scale is the default. */
 export function parseSensitivity(stored: unknown): Sensitivity {
-  const read = (key: string): unknown =>
-    typeof stored === "object" && stored !== null ? Reflect.get(stored, key) : undefined;
-  return { mouse: parseLevel(read("mouse")), drag: parseLevel(read("drag")), tilt: parseLevel(read("tilt")) };
+  return {
+    mouse: parseLevel(field(stored, "mouse")),
+    drag: parseLevel(field(stored, "drag")),
+    tilt: parseLevel(field(stored, "tilt")),
+  };
 }
