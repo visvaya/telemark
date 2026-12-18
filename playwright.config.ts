@@ -121,6 +121,9 @@ export default defineConfig({
   expect: { timeout: 10_000 },
   forbidOnly: inCi,
   retries: inCi ? 1 : 0,
+  // The second run only tells a flaky test from a broken one; both fail the job, so a flaky test gets its fix.
+  // A measurement may be spoiled by a stall of the machine and keeps its second run.
+  failOnFlakyTests: inCi && !measuring,
   // A shard whose browser stops answering fails every test at the full timeout and would hang until the job's
   // limit cancels it, which uploads no report. Stopping after ten failures ends it in minutes, with traces.
   maxFailures: inCi ? 10 : 0,

@@ -10,12 +10,11 @@ import { isJumpOver, startTrainingJump, stepTrainingJump } from "./training-sess
  * before the slow browser run does.
  */
 
-const FRAME_MS = 1000 / 70;
-const HOLD_FRAMES = Math.ceil(JUMP_TIMING.PRESS_HOLD_MS / FRAME_MS);
+const HOLD_FRAMES = JUMP_TIMING.PRESS_HOLD_FRAMES;
 const SEEDS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] as const;
 /**
- * How many frames a test may be late with a press and the jump still ends clean: on a loaded machine the test sees
- * the state late and its press arrives later still. Half a second.
+ * How many frames a press may be late and the jump still ends clean. Half a second: only the measurement of the
+ * frames lets the jump run on while a press is on its way; for the other tests it is a margin.
  */
 const LATE_FRAMES = 35;
 const FRAME_LIMIT = 6000;
@@ -173,7 +172,7 @@ describe("presses of the browser tests", () => {
   });
 });
 
-const CHORD_HOLD_FRAMES = Math.ceil(JUMP_TIMING.CHORD_HOLD_MS / FRAME_MS);
+const { CHORD_HOLD_FRAMES } = JUMP_TIMING;
 
 /**
  * One jump played with chords: both buttons near the edge, both again at the start of the flight. `secondCounts`
