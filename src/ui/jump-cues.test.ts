@@ -157,7 +157,7 @@ const EXPECTED: readonly (readonly [string, Scenario, readonly string[], readonl
       "91:push",
       "100:takeoff",
       "152:crash",
-      "172:closing",
+      "172:disqualified",
       "210:crashContact",
       "298:crashContact",
       "403:crashContact",

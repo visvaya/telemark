@@ -29,7 +29,8 @@ export type JumpSoundEvent =
   | { readonly kind: "disqualified" }
   /** A judge's note appears. */
   | { readonly kind: "note"; readonly counted: boolean }
-  | { readonly kind: "closing" }
+  /** The end of a scored jump; `disqualified` when it has no distance (a touchdown before the takeoff edge). */
+  | { readonly kind: "closing"; readonly disqualified: boolean }
   /** The jumper leaves the gate. */
   | { readonly kind: "start" }
   /** The press that ends the crouch on the inrun. */
@@ -98,7 +99,8 @@ function scoreEvents(next: JumpSimState, frame: number): JumpSoundEvent[] {
     .filter((judge) => judge.showFrame === frame)
     .map((judge) => ({ kind: "note", counted: judge.counted }));
   // A jump that timed out at the gate stands still: the original plays one closing sound for it, at the timeout.
-  if (logic.phase > PHASE.gate && frame === logic.endFrame + CLOSING_AFTER_END_FRAMES) events.push({ kind: "closing" });
+  if (logic.phase > PHASE.gate && frame === logic.endFrame + CLOSING_AFTER_END_FRAMES)
+    events.push({ kind: "closing", disqualified: logic.distanceM === 0 });
   return events;
 }
 
