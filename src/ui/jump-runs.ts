@@ -31,7 +31,7 @@ import { ghostAlong, ghostAtGate, type RecordGhost } from "./record-ghost";
 
 /** What the loop reads anew in every frame: it outlives a render. */
 export interface LiveProps {
-  /** A jump is over: its result, and the recording that plays it again. */
+  /** A jump counts, landed or over: its result, and the recording that plays it again. */
   onFinished: (result: JumpResult, recording: JumpRecording) => void;
   record: HillRecord | undefined;
   /** How storing the latest record went: what the picture says under a new one. */
@@ -83,10 +83,10 @@ interface JumpRun {
   /** Steps the jump by `steps` simulation frames, with the moments that come of it. */
   step: (steps: number) => void;
   /**
-   * Handles a jump that is over. Returns whether the jump was over, and its presentation frame, as they were
-   * before a new jump started.
+   * Handles a jump that is over, or landed and `paused`: the menu leads out of the jump, and what was landed counts.
+   * Returns whether the jump was over, and its presentation frame, as they were before a new jump started.
    */
-  settle: () => { over: boolean; clock: number };
+  settle: (paused: boolean) => { over: boolean; clock: number };
   restart: () => void;
   /**
    * The jump, whether it beats the record (known from the touchdown on) and the record it beat (null when the hill
@@ -148,9 +148,7 @@ function createGhostTrack(hill: HillChoice, source: () => ReplaySource | null) {
 }
 
 interface TrainingRun extends JumpRun {
-  /** The last jump that ended, to be watched again; null before the first. */
-  lastRecording: () => JumpRecording | null;
-  /** The last jump that ended with its result, to be kept; null before the first. */
+  /** The last jump with its result, to be watched again or kept, a landed one counted first; null before the first. */
   lastJump: () => FinishedJump | null;
 }
 
@@ -167,9 +165,10 @@ function createTrainingRun(
   const input = c().inputRef.current;
   let jump: TrainingJump = startTrainingJump(hill, newSeed());
   let inputs: FrameInput[] = [];
-  let recording: JumpRecording | null = null;
   let last: FinishedJump | null = null;
+  /** Whether the jump is counted, and whether the player was told that it is over. */
   let finished = false;
+  let toldOver = false;
   let newRecord = false;
   let previousRecordM: number | null = null;
   let leftDown = false;
@@ -177,11 +176,13 @@ function createTrainingRun(
   const ghosts = createGhostTrack(hill, () => c().live.ghost);
 
   const restart = () => {
+    settleLanded();
     jump = startTrainingJump(hill, newSeed());
     ghosts.restart();
     inputs = [];
     c().resetHands();
     finished = false;
+    toldOver = false;
     newRecord = false;
     previousRecordM = null;
     sounds.reset();
@@ -189,7 +190,6 @@ function createTrainingRun(
   };
   const finish = () => {
     finished = true;
-    releaseMouse();
     const result = jumpResult(jump);
     // The record is the one from before this jump until onFinished stores the jump, so this repeats the verdict
     // given at touchdown.
@@ -197,10 +197,15 @@ function createTrainingRun(
     previousRecordM = newRecord ? (c().live.record?.distanceM ?? null) : null;
     // A jump left while the jumper still slides out is kept as far as it went; the replay plays the rest with
     // no hands, after the result was settled.
-    recording = { seed: jump.seed, inputs, newRecord, scenery: c().live.scenery };
+    const recording = { seed: jump.seed, inputs, newRecord, scenery: c().live.scenery };
     last = { recording, result };
     c().live.onFinished(result, recording);
     c().onReplayAvailable(true);
+  };
+  /** The jumper stopped: the mouse is free for the buttons, and a screen reader hears the result and what is next. */
+  const tellOver = () => {
+    toldOver = true;
+    releaseMouse();
     const contest = c().live.contestNext !== null;
     c().announce(
       resultAnnouncement(jump.state.logic, {
@@ -210,6 +215,10 @@ function createTrainingRun(
         letterShortcuts: c().live.settings.letterShortcuts,
       }),
     );
+  };
+  /** Counts a landed jump before something else takes its place: its result is final from the touchdown on. */
+  const settleLanded = () => {
+    if (!finished && jump.state.logic.finished) finish();
   };
   /** The rules of the touch zones belong to finger steering and follow the phase the jump is in. */
   const followPhase = (logic: JumpLogicState) => {
@@ -242,14 +251,17 @@ function createTrainingRun(
         c().announce(touchdownAnnouncement(jump.state.logic, newRecord));
       }
     },
-    settle() {
+    settle(paused) {
       const over = isJumpOver(jump);
-      if (!finished && over) finish();
+      if (over || paused) settleLanded();
+      if (over && !toldOver) tellOver();
       // Once the notes are up (or a moment after a disqualification), a fresh press of the left button starts
       // the next jump; the jumper may still be sliding out, and the result is final by then, so it is recorded first.
       const clock = presentationFrame(jump);
       if (leftDown && !leftWasDown && nextJumpAllowed(jump.state.logic, clock)) {
-        if (!finished) finish();
+        settleLanded();
+        // Once the jumper has stopped, this press has just captured the mouse for the next jump.
+        if (!toldOver) releaseMouse();
         const contestNext = c().live.contestNext;
         if (contestNext) contestNext();
         else restart();
@@ -259,8 +271,10 @@ function createTrainingRun(
     },
     restart,
     now: () => ({ jump, newRecord, previousRecordM, ghost: ghosts.shown(jump) }),
-    lastRecording: () => recording,
-    lastJump: () => last,
+    lastJump() {
+      settleLanded();
+      return last;
+    },
   };
 }
 
@@ -359,7 +373,7 @@ function createReplayRun(hill: HillChoice, source: ReplaySource, c: () => RunCon
   };
 }
 
-/** A jump that ended, with what it scored and what plays it again. */
+/** A jump that counts, with what it scored and what plays it again. */
 export interface FinishedJump {
   recording: JumpRecording;
   result: JumpResult;
@@ -373,7 +387,7 @@ export interface JumpLoopControls {
   watchReplay: () => void;
   /** Leaves the replay for a new training jump. */
   endReplay: () => void;
-  /** The last training jump that ended, to be kept; null before the first. */
+  /** The last training jump, landed or over, to be kept; null before the first. */
   lastJump: () => FinishedJump | null;
   /** Where the replay being watched is; null while jumping. */
   replayPosition: () => ReplayPosition | null;
@@ -442,8 +456,8 @@ export function createRunSwitch(
     c().onReplayChange(replayStart(source.origin));
   };
   const watchReplay = () => {
-    const recording = training.lastRecording();
-    if (recording) play(recordingSource(recording));
+    const last = training.lastJump();
+    if (last) play(recordingSource(last.recording));
   };
   return {
     current,

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { OWN_HILLS, originalHillId, type HillChoice } from "../game/hill-choice";
 import { isJumpOver, startTrainingJump, type TrainingJump } from "../game/training-session";
 import type { FrameInput } from "../sim/jump-logic";
+import { REPLAY_FILE_MAX_ENTRIES, replayFileText } from "../storage/replay-file";
 import { readZip, zipFile } from "../storage/zip-file";
 import { UI_TEXT } from "../text/ui-text";
 import { jumpResult, stepJump } from "./jump-round";
@@ -77,6 +78,18 @@ describe("an archive chosen to read", () => {
     const read = await readChosenFile(zip, [hill], NOW);
     expect(read).toMatchObject({ kind: "replays", unreadable: 0, skipped: 1 });
     expect(read.kind === "replays" ? read.entries.map((e) => e.replay.kind) : []).toEqual(["own", "original"]);
+  });
+
+  it("gives no more replays than one file may, and counts the rest as unreadable", async () => {
+    const perFile = Array.from({ length: 200 }, () => kept(5));
+    const text = new TextEncoder().encode(replayFileText(perFile, NOW));
+    const zip = zipFile([
+      { name: "a.json", bytes: text },
+      { name: "b.json", bytes: text },
+    ]);
+    const read = await readChosenFile(zip, [], NOW);
+    expect(read.kind === "replays" ? read.entries : []).toHaveLength(REPLAY_FILE_MAX_ENTRIES);
+    expect(read).toMatchObject({ kind: "replays", unreadable: 2 * perFile.length - REPLAY_FILE_MAX_ENTRIES });
   });
 
   it("is refused when it cannot be read", async () => {

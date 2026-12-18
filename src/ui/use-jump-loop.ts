@@ -225,7 +225,7 @@ export function useJumpLoop(options: JumpLoopOptions) {
       const current = runs.current();
       current.step(plan.steps);
       meter?.stepsEnd();
-      const { over, clock } = current.settle();
+      const { over, clock } = current.settle(paused);
       const { jump, newRecord, previousRecordM, ghost } = current.now();
       publishProbe?.(jump.state);
       const pause = pausedRef.current || document.hidden ? "menu" : view?.paused === true ? "toolbar" : null;

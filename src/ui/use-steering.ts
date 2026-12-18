@@ -12,6 +12,7 @@ import {
 import type { ControlScheme } from "../render/jump-view";
 import type { Settings } from "../storage/save-data";
 import { UI_TEXT } from "../text/ui-text";
+import { useLatest } from "./use-latest";
 
 /** How long a note about the motion sensor stays on screen. */
 const TILT_NOTE_MS = 5000;
@@ -23,15 +24,6 @@ export interface TiltReading {
   on: boolean;
   pitch: number | null;
   follow: TiltState;
-}
-
-/** A ref that always holds the latest value, for callbacks that outlive a render. */
-function useLatest<T>(value: T): RefObject<T> {
-  const ref = useRef(value);
-  useEffect(() => {
-    ref.current = value;
-  });
-  return ref;
 }
 
 /** How often the check for the sensor's first reading looks. */

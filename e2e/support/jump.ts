@@ -222,16 +222,21 @@ export async function playJump(page: Page, traits: DeviceTraits, options: JumpOp
   return finishedOutcome(page);
 }
 
+/** One jump up to the touchdown: the page has announced the landing, and the jumper still slides out. */
+export async function jumpToTouchdown(page: Page, traits: DeviceTraits): Promise<void> {
+  await (traits.touch ? driveWithTouch(page, {}) : driveWithMouse(page, {}));
+  await expect(announcement(page)).toHaveText(/^(Lądowanie|Upadek): |^Dyskwalifikacja\./, {
+    timeout: RESULT_TIMEOUT_MS,
+  });
+}
+
 /**
  * One jump with the mouse up to its landing, then presses of the left button, as a player starts the next jump
  * as soon as the game lets them, while the jumper still slides out. Returns the landing as it was announced, or
  * null when the jumper fell or stopped before a press was taken.
  */
-export async function jumpAndGoOnEarly(page: Page): Promise<string | null> {
-  await driveWithMouse(page, {});
-  await expect(announcement(page)).toHaveText(/^(Lądowanie|Upadek): |^Dyskwalifikacja\./, {
-    timeout: RESULT_TIMEOUT_MS,
-  });
+export async function jumpAndGoOnEarly(page: Page, traits: DeviceTraits): Promise<string | null> {
+  await jumpToTouchdown(page, traits);
   const landed = /^Lądowanie: (\d+,\d{1,2}) metra\./.exec((await announcement(page).textContent()) ?? "");
   if (landed === null) return null;
   for (let attempt = 0; attempt < EARLY_PRESS_LIMIT; attempt++) {

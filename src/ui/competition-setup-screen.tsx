@@ -16,6 +16,8 @@ import { UI_TEXT } from "../text/ui-text";
 import { ChoiceSelect } from "./choice-select";
 import { FlagIcon } from "./flag-icon";
 import { useEntryFocus } from "./use-entry-focus";
+import { useLatest } from "./use-latest";
+import { useOnScreen } from "./use-on-screen";
 
 const T = UI_TEXT.competition;
 /** The notes that say why a competition cannot start; the start button is described by them. */
@@ -301,9 +303,12 @@ type Pending = { kind: "start" } | { kind: "file"; go: () => void };
 function useReplacing(kept: string | null, onReadFile: (file: File) => Promise<ChosenContest>, begin: () => void) {
   const [pending, setPending] = useState<Pending | null>(null);
   const [fileMessage, setFileMessage] = useState("");
+  const onScreen = useOnScreen();
+  // A file read slowly goes on with the competition kept by then, not the one kept when it was chosen.
+  const keptNow = useLatest(kept);
   const go = (what: Pending) => (what.kind === "start" ? begin() : what.go());
   /** Goes on at once without a kept competition, else after the question. */
-  const replacing = (what: Pending) => (kept === null ? go(what) : setPending(what));
+  const replacing = (what: Pending) => (keptNow.current === null ? go(what) : setPending(what));
   const answerYes = () => {
     setPending(null);
     if (pending) go(pending);
@@ -312,9 +317,10 @@ function useReplacing(kept: string | null, onReadFile: (file: File) => Promise<C
     const input = e.currentTarget;
     const file = input.files?.[0];
     if (!file) return;
-    const chosen = await onReadFile(file);
-    // The same file may be chosen again after a change.
+    // The same file may be chosen again after a change, also after a read that failed.
     input.value = "";
+    const chosen = await onReadFile(file);
+    if (!onScreen.current) return;
     setFileMessage(chosen.kind === "refused" ? chosen.message : "");
     if (chosen.kind === "ready") replacing({ kind: "file", go: chosen.go });
   };

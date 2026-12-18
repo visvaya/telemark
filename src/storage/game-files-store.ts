@@ -1,5 +1,5 @@
 import { idbRecord } from "./idb-record";
-import { field } from "./save-data";
+import { field } from "../game/field";
 
 /** The player's original game files, as far as they have been chosen. */
 export interface GameFiles {

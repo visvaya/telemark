@@ -1,5 +1,6 @@
 import { DEFAULT_COMPETITION_SETTINGS, parseCompetitionSettings, type CompetitionSettings } from "../game/competition";
 import { parseSavedContest, type SavedContest } from "../game/contest-save";
+import { field } from "../game/field";
 import { DEFAULT_OUTFIT, parseOutfit, type Outfit } from "../game/outfit";
 import { DEFAULT_SENSITIVITY, parseSensitivity, type Sensitivity } from "../game/sensitivity";
 
@@ -135,11 +136,6 @@ export interface SaveData {
 
 export function emptySave(): SaveData {
   return { schemaVersion: SAVE_SCHEMA_VERSION, records: {}, settings: { ...DEFAULT_SETTINGS }, contest: null };
-}
-
-/** Property of an unknown value, without assuming its type. */
-export function field(v: unknown, key: string): unknown {
-  return typeof v === "object" && v !== null ? Reflect.get(v, key) : undefined;
 }
 
 function asRecord(v: unknown): HillRecord | null {
