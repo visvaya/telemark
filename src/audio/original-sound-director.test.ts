@@ -217,7 +217,7 @@ describe("original sound director", () => {
     const frozen = directorFrame(timeOut.state, {
       frame: 1105,
       tick: 1086,
-      events: [{ kind: "closing", disqualified: false }],
+      events: [{ kind: "closing", disqualified: true }],
       loop: { phase: PHASE.outrun, speedMPerS: 0, frozen: true },
       lengths: LENGTHS,
     });

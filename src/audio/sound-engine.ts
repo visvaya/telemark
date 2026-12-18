@@ -324,11 +324,10 @@ function playCue({ burst, tone }: Voices, t: number, cue: SoundCue, pitch: numbe
       break;
     case "crash":
       // The blow itself, high enough for the speaker of a phone and above the rush of the flight.
-      burst(t, "lowpass", 5000, 1000, 0.8, 0.25);
-      tone(t, "triangle", 520, 190, 0.3, 0.14);
-      tone(t, "sine", 100, 40, 0.4, 0.25);
+      burst(t, "lowpass", 5000, 500, 0.6, 0.4);
+      tone(t, "triangle", 520, 190, 0.2, 0.14);
+      tone(t, "sine", 100, 40, 0.25, 0.25);
       tone(t + 0.15, "sine", 80, 35, 0.45, 0.3);
-      burst(t, "lowpass", 500, 500, 0.35, 0.4);
       // The slide on the snow.
       burst(t + 0.1, "bandpass", 900, 300, 0.2, 0.7);
       break;
