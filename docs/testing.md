@@ -249,10 +249,11 @@ pnpm test:browser:edge   # only the Chromium projects, in the installed Microsof
 ```
 
 The local mode (the variable `BROWSER_TESTS_EDGE`) downloads nothing: it uses the Edge browser from the system and
-builds the game before the tests. Firefox and WebKit run only in CI. `pnpm test:browser` without the variable runs
+builds the game before the tests; Firefox and WebKit do not run in it. `pnpm test:browser` without the variable runs
 all projects and needs Playwright's browsers (`pnpm exec playwright install chromium firefox webkit`); in CI it
 tests the `dist/` built by the `build` job, outside CI it builds the game itself. The variable
-`BROWSER_TESTS_ENGINE` (`chromium`, `firefox` or `webkit`) narrows the run to the projects of one engine. CI runs
+`BROWSER_TESTS_ENGINE` (`chromium`, `firefox` or `webkit`) narrows the run to the projects of one engine, and
+`TEST_WORKERS` raises the number of tests that run at once outside CI (two by default; 6 passed on 8 processors). CI runs
 the jobs of the `browser` matrix in parallel: Chromium in two parts and WebKit in three (`--shard`, because they
 have the most profiles), Firefox and the measurement mode. The code checks and the unit tests run alongside in the
 `checks` job; the aggregate `web` job waits for all of them. In the local mode the tests refuse the game pointer
@@ -336,6 +337,8 @@ what was seen or heard (a screenshot or a recording) and whether the error repea
 ## Code coverage
 
 `pnpm test:coverage` runs the same tests with coverage measurement (v8), and that is how they are run in CI.
+It runs them in two parts (`TEST_PART` in `vite.config.ts`): the tests of the measured directories with coverage, then
+the rest without it, because measuring slows down also the tests of files that are not measured.
 Measured are `src/sim` (without `src/sim/data`), `src/storage`, `src/hills`, `src/original` (the reading of the
 player's game files) and `src/game`, without tests and `test-support` directories. Each directory has its own thresholds (statements, branches, functions, lines) in `vite.config.ts`,
 set two points below the values measured without the game files, because that is how CI runs; with the traces the

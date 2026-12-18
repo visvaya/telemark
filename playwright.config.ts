@@ -125,8 +125,8 @@ export default defineConfig({
   // limit cancels it, which uploads no report. Stopping after ten failures ends it in minutes, with traces.
   maxFailures: inCi ? 10 : 0,
   // The game keeps real time, so a crowded machine makes it drop simulation steps: one worker fewer than the
-  // runner has processors, two on a developer's machine.
-  workers: measuring ? 1 : inCi ? 3 : 2,
+  // runner has processors, two on a developer's machine, unless TEST_WORKERS names how many that machine carries.
+  workers: measuring ? 1 : inCi ? 3 : Number(process.env["TEST_WORKERS"] ?? 2),
   fullyParallel: false,
   outputDir: measuring ? "test-results-perf" : "test-results",
   reporter: [
