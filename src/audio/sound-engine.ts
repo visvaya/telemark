@@ -110,6 +110,8 @@ const NOISE_SECONDS = 2;
 /** How quickly continuous layers follow the game (seconds to about two thirds of the way). */
 const FOLLOW_S = 0.06;
 const SILENT = 0.0001;
+/** How long the clock of a context that should run may stand still before a gesture replaces the context. */
+const STUCK_AFTER_MS = 500;
 /** How far ahead of the context's clock a sound of a moment is scheduled. */
 export const CUE_AHEAD_S = 0.01;
 
@@ -383,16 +385,54 @@ function playCue({ burst, tone }: Voices, t: number, cue: SoundCue, pitch: numbe
   }
 }
 
+/**
+ * Tells at a gesture whether a context is stuck. After the page was in the background iOS may give it back with the
+ * state "running" and a clock that stands still, or never carry out a resume (WebKit bugs 276016, 263627, 281566).
+ * Nothing sounds then, and only a new context helps.
+ */
+function createClockWatch(nowMs: () => number) {
+  let clockS = 0;
+  let sinceMs = 0;
+  /** Whether a gesture has asked the context to run since its clock last moved. */
+  let asked = false;
+  const look = (c: ContextLike): void => {
+    clockS = c.currentTime;
+    sinceMs = nowMs();
+    asked = false;
+  };
+  return {
+    look,
+    ask(c: ContextLike): void {
+      if (asked) return;
+      look(c);
+      asked = true;
+    },
+    stuck(c: ContextLike): boolean {
+      if (c.currentTime !== clockS) look(c);
+      // A clock at zero has never run: there the browser still waits for a gesture it accepts.
+      return clockS > 0 && (c.state === "running" || asked) && nowMs() - sinceMs >= STUCK_AFTER_MS;
+    },
+  };
+}
+
 export function createSoundEngine(
   makeContext: () => ContextLike | null = defaultContext,
   pageTouched: () => boolean = pageHasBeenActive,
+  nowMs: () => number = () => performance.now(),
 ): SoundEngine {
   let ctx: ContextLike | null = null;
   let graph: SoundGraph | null = null;
   let volume = 1;
   /** Whether a gesture has resumed the context yet; until then every gesture resumes it, whatever its state says. */
   let resumed = false;
+  const watch = createClockWatch(nowMs);
 
+  const drop = (): void => {
+    const c = ctx;
+    ctx = null;
+    graph = null;
+    if (c) c.close().catch(() => undefined);
+  };
   /** The context, created and built on first use. */
   const open = (): ContextLike | null => {
     if (!ctx) {
@@ -425,12 +465,14 @@ export function createSoundEngine(
       c.suspend().catch(() => undefined);
     },
     unlock() {
+      if (ctx && resumed && watch.stuck(ctx)) drop();
       const c = open();
       if (!c) return;
       // iOS leaves a context "suspended" or "interrupted"; anything but running is resumed inside the gesture.
       // The first gesture resumes it in any case: a suspend asked for by `prepare` may not have taken effect yet.
       if (resumed && c.state === "running") return;
       resumed = true;
+      watch.ask(c);
       c.resume().catch(() => undefined);
       // Starting a sound inside the gesture is what finally unlocks audio on older iOS.
       if (graph) {
@@ -448,8 +490,11 @@ export function createSoundEngine(
       if (!c) return;
       if (hidden) c.suspend().catch(() => undefined);
       // Before the first gesture it stays as `prepare` left it; a browser that refuses to resume without a gesture
-      // is resumed by the next one (`unlock` resumes anything that is not running).
-      else if (resumed) c.resume().catch(() => undefined);
+      // is resumed by the next one (`unlock` resumes anything that is not running, and replaces what is stuck).
+      else if (resumed) {
+        watch.look(c);
+        c.resume().catch(() => undefined);
+      }
     },
     setVolume(next) {
       volume = next;
@@ -483,11 +528,6 @@ export function createSoundEngine(
     output() {
       return ctx && graph && resumed ? { context: ctx, node: graph.master } : null;
     },
-    dispose() {
-      const c = ctx;
-      ctx = null;
-      graph = null;
-      if (c) c.close().catch(() => undefined);
-    },
+    dispose: drop,
   };
 }

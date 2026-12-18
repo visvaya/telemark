@@ -26,6 +26,7 @@ const TICK_S = 1 / 70;
 function fakeEngine() {
   const { output, clock: time, starts, stops } = fakeOutput();
   const clock = Object.assign(time, { unlocked: true });
+  const given = { output };
   const cues: string[] = [];
   const mixes: Mix[] = [];
   const engine: SoundEngine = {
@@ -36,9 +37,9 @@ function fakeEngine() {
     update: (mix) => void mixes.push(mix),
     play: (cue) => void cues.push(cue),
     dispose: () => undefined,
-    output: () => (clock.unlocked ? output : null),
+    output: () => (clock.unlocked ? given.output : null),
   };
-  return { engine, clock, starts, stops, cues, mixes };
+  return { engine, clock, starts, stops, cues, mixes, given };
 }
 
 const hill = OWN_HILLS[0];
@@ -249,6 +250,18 @@ describe("the sounds of a jump with the original's samples", () => {
     const before = fake.stops.length;
     sounds.hush();
     expect(fake.stops.length).toBe(before + 1);
+  });
+
+  it("go on by the clock of a context that replaced a broken one, not by the old clock", () => {
+    const { fake, toFrame } = originalJump();
+    fake.clock.nowS = 300;
+    toFrame(100);
+    const replacement = fakeOutput();
+    fake.given.output = replacement.output;
+    toFrame(101);
+    // The loop of the inrun starts again at once; by the old clock it would come in five minutes.
+    expect(replacement.starts).toHaveLength(1);
+    expect(replacement.starts[0]?.atS).toBeLessThan(1);
   });
 
   it("hold at most one sound while the context waits to run, however many frames pass", () => {

@@ -129,6 +129,40 @@ test("the sound stops while the page is hidden and comes back with it", async ({
   await expect.poll(level(page)).toBeGreaterThan(AUDIBLE_LEVEL);
 });
 
+test("a touch brings the sound back when the context came back saying it runs but stands still", async ({
+  page,
+  traits,
+  browserName,
+}) => {
+  test.skip(noFirefoxSound(browserName), "the Linux runner gives Firefox no running audio context");
+  await installAudioProbe(page);
+  await openJumpFromStart(page, traits);
+  await firstGesture(page, traits);
+  await expect.poll(level(page)).toBeGreaterThan(AUDIBLE_LEVEL);
+
+  // What iOS does now and then (WebKit bugs 276016 and 263627): after the return the state says "running", the
+  // clock stands still, and a resume changes nothing.
+  await page.evaluate(async () => {
+    const context = window.audioProbe?.contexts[0];
+    if (!context) throw new Error("no audio context");
+    await context.suspend();
+    const state = Object.getOwnPropertyDescriptor(BaseAudioContext.prototype, "state");
+    Object.defineProperty(context, "state", {
+      get: () => (state?.get?.call(context) === "closed" ? "closed" : "running"),
+    });
+    context.resume = () => Promise.resolve();
+  });
+  await setPageHidden(page, true);
+  await setPageHidden(page, false);
+  // oxlint-disable-next-line playwright/no-wait-for-timeout -- only a clock that stood still for a while is stuck
+  await page.waitForTimeout(SETTLE_MS);
+  await firstGesture(page, traits);
+
+  await expect.poll(async () => (await audioState(page)).created).toBe(2);
+  await expect.poll(async () => (await audioState(page)).running).toBe(1);
+  await expect.poll(level(page)).toBeGreaterThan(AUDIBLE_LEVEL);
+});
+
 const hasMediaSession = (page: Page) => page.evaluate(() => "mediaSession" in navigator && "MediaMetadata" in window);
 
 /** What the phone shows of the game's sound, null when nothing. */

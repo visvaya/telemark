@@ -279,10 +279,9 @@ function useReplayActions(p: Props, setMessage: (message: Message) => void, head
       const say = sayAt(AT_FILE);
       // Nothing larger than a full shelf is read at all: it is not a file of this game.
       if (file.size > REPLAY_FILE_MAX_BYTES) return say(T.notReplayFile, true);
-      const now = new Date();
       const buffer = await file.arrayBuffer().catch(() => null);
       if (buffer === null) return say(UI_TEXT.fileNotRead, true);
-      const read = await readChosenFile(new Uint8Array(buffer), originalHills, now);
+      const read = await readChosenFile(new Uint8Array(buffer), originalHills, new Date());
       if (read.kind === "refused") return say(read.message, true);
       if (read.kind === "original") {
         const { entry } = read;
@@ -293,6 +292,7 @@ function useReplayActions(p: Props, setMessage: (message: Message) => void, head
       // The file took its time: the message tells of the shelf and the settings of now. The change gets both anew, for
       // a player who left the screen and changed the settings since.
       const here = latest.current;
+      const now = new Date();
       const check = checkAgainst(here.hills);
       const rules = cleanupOf(here.settings.replays);
       const outcome = importedShelf(here.shelf, read.entries, now, check, rules);
