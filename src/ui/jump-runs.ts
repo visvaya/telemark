@@ -83,10 +83,10 @@ interface JumpRun {
   /** Steps the jump by `steps` simulation frames, with the moments that come of it. */
   step: (steps: number) => void;
   /**
-   * Handles a jump that is over. Returns whether the jump was over, and its presentation frame, as they were
-   * before a new jump started.
+   * Handles a jump that is over, or landed and `paused`: the menu leads out of the jump, and what was landed counts.
+   * Returns whether the jump was over, and its presentation frame, as they were before a new jump started.
    */
-  settle: () => { over: boolean; clock: number };
+  settle: (paused: boolean) => { over: boolean; clock: number };
   restart: () => void;
   /**
    * The jump, whether it beats the record (known from the touchdown on) and the record it beat (null when the hill
@@ -148,6 +148,8 @@ function createGhostTrack(hill: HillChoice, source: () => ReplaySource | null) {
 }
 
 interface TrainingRun extends JumpRun {
+  /** Counts a landed jump now, before something else takes its place: its result is final from the touchdown on. */
+  settleLanded: () => void;
   /** The last jump that ended, to be watched again; null before the first. */
   lastRecording: () => JumpRecording | null;
   /** The last jump that ended with its result, to be kept; null before the first. */
@@ -177,6 +179,7 @@ function createTrainingRun(
   const ghosts = createGhostTrack(hill, () => c().live.ghost);
 
   const restart = () => {
+    settleLanded();
     jump = startTrainingJump(hill, newSeed());
     ghosts.restart();
     inputs = [];
@@ -211,6 +214,9 @@ function createTrainingRun(
       }),
     );
   };
+  const settleLanded = () => {
+    if (!finished && jump.state.logic.finished) finish();
+  };
   /** The rules of the touch zones belong to finger steering and follow the phase the jump is in. */
   const followPhase = (logic: JumpLogicState) => {
     const zones = c().live.controls === "touch";
@@ -242,14 +248,14 @@ function createTrainingRun(
         c().announce(touchdownAnnouncement(jump.state.logic, newRecord));
       }
     },
-    settle() {
+    settle(paused) {
       const over = isJumpOver(jump);
-      if (!finished && over) finish();
+      if (over || paused) settleLanded();
       // Once the notes are up (or a moment after a disqualification), a fresh press of the left button starts
       // the next jump; the jumper may still be sliding out, and the result is final by then, so it is recorded first.
       const clock = presentationFrame(jump);
       if (leftDown && !leftWasDown && nextJumpAllowed(jump.state.logic, clock)) {
-        if (!finished) finish();
+        settleLanded();
         const contestNext = c().live.contestNext;
         if (contestNext) contestNext();
         else restart();
@@ -257,6 +263,7 @@ function createTrainingRun(
       leftWasDown = leftDown;
       return { over, clock };
     },
+    settleLanded,
     restart,
     now: () => ({ jump, newRecord, previousRecordM, ghost: ghosts.shown(jump) }),
     lastRecording: () => recording,
@@ -442,6 +449,7 @@ export function createRunSwitch(
     c().onReplayChange(replayStart(source.origin));
   };
   const watchReplay = () => {
+    training.settleLanded();
     const recording = training.lastRecording();
     if (recording) play(recordingSource(recording));
   };
