@@ -155,6 +155,18 @@ function importNote(say: Say, read: { unreadable: number; skipped: number }, out
   return say(lines.join(" "), error);
 }
 
+/** Whether this screen is still shown: a file that was slow to read must not take the player out of another one. */
+function useOnScreen(): RefObject<boolean> {
+  const onScreen = useRef(true);
+  useEffect(() => {
+    onScreen.current = true;
+    return () => {
+      onScreen.current = false;
+    };
+  }, []);
+  return onScreen;
+}
+
 /** What the replay screen does with the replays and with a chosen file. */
 function useReplayActions(p: Props, setMessage: (message: Message) => void, heading: RefObject<HTMLElement | null>) {
   const { shelf, hills, originalHills, onPlay, onChangeShelf } = p;
@@ -164,6 +176,7 @@ function useReplayActions(p: Props, setMessage: (message: Message) => void, head
   const preferShare = useMediaQuery(TOUCH_QUERY);
   /** A check of a .rpl file is running; another press waits for it. */
   const checking = useRef(false);
+  const onScreen = useOnScreen();
   const sayAt =
     (at: string): Say =>
     (text, error = false) =>
@@ -271,7 +284,8 @@ function useReplayActions(p: Props, setMessage: (message: Message) => void, head
       if (read.kind === "original") {
         const { entry } = read;
         if (entry) onChangeShelf((current) => withLoaded(current, entry).shelf);
-        return onPlay(read.hill, read.source);
+        // The file may have been slow to read: a player who has left the screen is not taken back to a replay.
+        return onScreen.current ? onPlay(read.hill, read.source) : undefined;
       }
       const check = checkAgainst(hills);
       const outcome = importedShelf(shelf, read.entries, now, check);
