@@ -140,7 +140,6 @@ function useContestJump(props: Props) {
     : props.settings;
   const contestNext = useContestNext(contest);
   const cpu = contest?.cpu ?? null;
-  useSkipKey(cpu ? contestNext : null);
   const menuProps = {
     onExit: props.onExit,
     contest: contest !== undefined,
@@ -156,12 +155,12 @@ function useContestJump(props: Props) {
   return { settings, contestNext, cpu, menuProps, live };
 }
 
-/** Enter skips a watched computer jump, unless it is meant for a button or a field that has the focus. */
+/** Enter skips a watched computer jump, once per press, unless it is meant for a button or a field that has the focus. */
 function useSkipKey(skip: (() => void) | null): void {
   useEffect(() => {
     if (!skip) return undefined;
     const onKey = (e: KeyboardEvent) => {
-      if (e.code !== "Enter" && e.code !== "NumpadEnter") return;
+      if ((e.code !== "Enter" && e.code !== "NumpadEnter") || e.repeat) return;
       const target = e.target;
       if (target instanceof HTMLElement && target.closest("button, input, select, a")) return;
       e.preventDefault();
@@ -199,11 +198,12 @@ function useVisitScenery(choice: Settings["scenery"], weather: Settings["weather
  * needs to read it, until the next thing happens: the menu opens or closes, or the jump says something new.
  */
 function useKeepLastJump(loop: JumpLoopControls, onKeepJump: Props["onKeepJump"], menuOpen: boolean, said: string) {
-  const [kept, setKept] = useState({ text: "", scene: "" });
-  // Each opening and closing of the menu is a new scene, so a menu opened again does not bring the note back.
-  const [seen, setSeen] = useState({ menuOpen, changes: 0 });
-  if (seen.menuOpen !== menuOpen) setSeen({ menuOpen, changes: seen.changes + 1 });
-  const scene = `${seen.changes}:${said}`;
+  const [kept, setKept] = useState({ text: "", scene: -1 });
+  // Each opening and closing of the menu and each new announcement is a new scene, so neither a menu opened again
+  // nor a later jump that says the same words brings the note back.
+  const [seen, setSeen] = useState({ menuOpen, said, scene: 0 });
+  if (seen.menuOpen !== menuOpen || seen.said !== said) setSeen({ menuOpen, said, scene: seen.scene + 1 });
+  const { scene } = seen;
   const onKeepLast = () => {
     const jump = loop.lastJump();
     if (jump) setKept({ text: KEEP_NOTE[onKeepJump(jump)], scene });
@@ -367,7 +367,9 @@ export function JumpScreen(props: Props) {
     initialReplay: cpu ?? props.openingReplay,
   });
   usePictureFocus(canvasRef, props.focusOnEntry, menu.menuOpen, replay !== null && !touch);
-  useNowPlaying(UI_TEXT.hillLabel(hill.name, hill.kPointM));
+  useNowPlaying(UI_TEXT.hillLabel(hill.name, hill.kPointM), props.contest !== undefined);
+  // Not behind the open menu, where Enter is meant for its buttons.
+  useSkipKey(cpu && !menu.menuOpen ? contestNext : null);
   const keepLast = useKeepLastJump(loop, props.onKeepJump, menu.menuOpen, announcement);
   // A computer jumper's competition jump is shown as a jump, without the slider of a replay.
   const bar = replay !== null && settings.replays.slider && cpu === null;
@@ -419,7 +421,9 @@ export function JumpScreen(props: Props) {
           replayAvailable={replayAvailable}
           {...replayHandlers(loop, menu.closeMenu, setReplay)}
           {...keepLast}
-          settings={settings}
+          // A watched computer jump is no jump of the player's: there is nothing to keep.
+          onKeepLast={cpu ? undefined : keepLast.onKeepLast}
+          settings={props.settings}
           onSettings={onSettings}
           tiltOn={tiltOn}
           onToggleTilt={steering.toggleTilt}

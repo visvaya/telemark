@@ -56,8 +56,8 @@ interface Props {
   onReplayEnd: () => void;
   /** Leaves a replay of the original for the replay screen, to choose another file. */
   onOtherReplay: () => void;
-  /** Keeps the last jump that ended on the shelf of replays. */
-  onKeepLast: () => void;
+  /** Keeps the last jump that ended on the shelf of replays; undefined where there is none to keep. */
+  onKeepLast: (() => void) | undefined;
   /** What became of the last request to keep a jump, or nothing. */
   keepNote: string;
   /** Whether a newer release waits. */
@@ -85,10 +85,12 @@ function ReplayButtons(p: ReplayButtonsProps) {
       <ReplaySliderToggle replays={p.settings.replays} onSettings={p.onSettings} note={false} />
       {replay.origin === "own" ? (
         <>
-          <button type="button" className="pixel-button" onClick={p.onKeepLast}>
-            {REPLAY_TEXT.keepLast}
-            {keys ? JUMP_TEXT.keepKey : ""}
-          </button>
+          {p.onKeepLast && (
+            <button type="button" className="pixel-button" onClick={p.onKeepLast}>
+              {REPLAY_TEXT.keepLast}
+              {keys ? JUMP_TEXT.keepKey : ""}
+            </button>
+          )}
           <button type="button" className="pixel-button" onClick={onReplayEnd}>
             {REPLAY_TEXT.end}
           </button>

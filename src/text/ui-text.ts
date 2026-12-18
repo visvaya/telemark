@@ -258,6 +258,7 @@ export const UI_TEXT = {
 
   nowPlaying: {
     training: (hillLabel: string) => `Trening: ${hillLabel}`,
+    competition: (hillLabel: string) => `Zawody: ${hillLabel}`,
   },
 
   /** The screen for replays of the original game. */
