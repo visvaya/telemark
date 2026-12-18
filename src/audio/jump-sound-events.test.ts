@@ -83,14 +83,16 @@ describe("jump sound events", () => {
     expect(jumpSoundEvents(contact, contact, 811)).toEqual([]);
   });
 
-  it("ticks down the start time at the gate, and disqualifies when it runs out", () => {
+  it("tells the flashes of the green light at the gate, and disqualifies when the time runs out", () => {
     const gate = (startCountdown: number) => at({ startCountdown });
-    expect(jumpSoundEvents(gate(3), gate(2), 455)).toEqual([{ kind: "countdownTick", secondsLeft: 2 }]);
-    expect(jumpSoundEvents(gate(16), gate(15), 105)).toEqual([{ kind: "countdownTick", secondsLeft: 15 }]);
+    expect(jumpSoundEvents(gate(10), gate(10), 420)).toEqual([{ kind: "greenFlash", again: false }]);
+    expect(jumpSoundEvents(gate(10), gate(10), 428)).toEqual([]);
+    expect(jumpSoundEvents(gate(3), gate(3), 918)).toEqual([{ kind: "greenFlash", again: true }]);
+    expect(jumpSoundEvents(gate(15), gate(15), 70)).toEqual([]);
     const timedOut = at({ startCountdown: -1, finished: true, endFrame: 1055 });
     expect(jumpSoundEvents(gate(1), timedOut, 1085)).toEqual([{ kind: "disqualified" }]);
-    // The press of the left button in the frame of a tick starts the jump: no tick.
-    expect(jumpSoundEvents(gate(3), at({ phase: PHASE.inrun, startCountdown: 2 }), 455)).toEqual([{ kind: "start" }]);
+    // The press of the left button in the frame of a flash starts the jump: no flash.
+    expect(jumpSoundEvents(gate(3), at({ phase: PHASE.inrun, startCountdown: 3 }), 910)).toEqual([{ kind: "start" }]);
   });
 
   it("does not tell a disqualification when the touchdown comes before the takeoff edge", () => {
@@ -157,10 +159,6 @@ describe("jump sound events", () => {
     const climbing = at({ phase: PHASE.flightHold }, { airborne: true });
     expect(kinds(jumpSoundEvents(crouch, climbing, 400))).toEqual(["takeoffPress", "airborne"]);
     expect(kinds(jumpSoundEvents(at({ phase: PHASE.takeoff }), down, 400))).toEqual(["airborne", "touchdown"]);
-    expect(kinds(jumpSoundEvents(at({ startCountdown: 4 }), at({ startCountdown: 3 }), 25))).toEqual([
-      "countdownTick",
-      "gateCue",
-    ]);
   });
 });
 

@@ -452,6 +452,10 @@ export const UI_TEXT = {
     originalVolume: (volume: number) => `Głośność: ${volume}%`,
     /** Plays the original's sound of the gate at the volume chosen, as the original's sound setup does. */
     originalTest: "Sprawdź głośność",
+    originalImprovedOn: "Ulepszenia dźwięków oryginału: wł.",
+    originalImprovedOff: "Ulepszenia dźwięków oryginału: wył.",
+    originalImprovedNote:
+      "Słychać mruganie zielonego światła na belce, a upadki są głośniejsze. Po wyłączeniu gra brzmi jak DSJ2.",
     hintsOn: "Podpowiedzi na skoczni: wł.",
     hintsOff: "Podpowiedzi na skoczni: wył.",
     /** The switch of the single-letter keys of the jump screen, which names them. */

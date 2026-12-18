@@ -17,7 +17,7 @@ import { createJumpSounds, originalSoundChoice } from "./jump-sounds";
 const SAMPLES: OriginalSamples = new Map(
   Object.values(ORIGINAL_SOUND_ID).map((id) => [id, new Uint8Array(2000).fill(byteOf(id))] as const),
 );
-const ORIGINAL: OriginalSoundChoice = { samples: SAMPLES, volume: 40 };
+const ORIGINAL: OriginalSoundChoice = { samples: SAMPLES, volume: 40, improved: true };
 const TICK_S = 1 / 70;
 
 /** An engine whose output records what the player starts and stops, and whose clock the test moves. */
@@ -340,6 +340,32 @@ describe("the sounds of a jump with the original's samples", () => {
     expect(fake.starts.slice(before).map((one) => one.id)).toContain(412);
   });
 
+  it.each([
+    ["tick at each flash of the green light in the improved set", true, 13],
+    ["stay silent at the flashes, as the original does, without the improvements", false, 0],
+  ])("%s", (_, improved, ticks) => {
+    if (!hill) throw new Error("no hill");
+    const fake = fakeEngine();
+    const sounds = createJumpSounds(
+      () => fake.engine,
+      () => ({ ...ORIGINAL, improved }),
+    );
+    let jump = startTrainingJump(hill, 3);
+    // The jumper stays on the gate until the time is up.
+    while (!isJumpOver(jump)) {
+      const stepped = stepJump(jump, { steps: 1, leftHeld: false, record: undefined }, () => ({
+        left: false,
+        right: false,
+        dy: 0,
+      }));
+      jump = stepped.jump;
+      sounds.step(stepped.frames);
+      fake.clock.nowS += TICK_S;
+    }
+    expect(fake.starts.filter((one) => one.id === 410)).toHaveLength(ticks);
+    expect(distinct(fake.starts.map((one) => one.id))).toEqual(improved ? [405, 410, 411] : [405, 411]);
+  });
+
   it("play the own set when the original's are not chosen", () => {
     const fake = fakeEngine();
     const sounds = createJumpSounds(
@@ -358,6 +384,7 @@ describe("the choice of the sound set", () => {
     expect(originalSoundChoice(DEFAULT_SETTINGS, SAMPLES)).toBeNull();
     const chosen = { ...DEFAULT_SETTINGS, soundSet: "original" as const, originalVolume: 70 };
     expect(originalSoundChoice(chosen, null)).toBeNull();
-    expect(originalSoundChoice(chosen, SAMPLES)).toEqual({ samples: SAMPLES, volume: 70 });
+    expect(originalSoundChoice(chosen, SAMPLES)).toEqual({ samples: SAMPLES, volume: 70, improved: true });
+    expect(originalSoundChoice({ ...chosen, originalImproved: false }, SAMPLES)?.improved).toBe(false);
   });
 });

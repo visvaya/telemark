@@ -8,7 +8,7 @@ function PLAIN_SENSOR() {}
 describe("haptic feedback", () => {
   it("buzzes for the moments the phone feels, and for no other sound", () => {
     expect(["start", "takeoff", "landing", "crash"].every(isFeedbackEvent)).toBe(true);
-    expect(["push", "countdown", "noteCounted", "record", "toString"].some(isFeedbackEvent)).toBe(false);
+    expect(["push", "greenFlash", "noteCounted", "record", "toString"].some(isFeedbackEvent)).toBe(false);
   });
 
   it("knows whether the browser can vibrate", () => {

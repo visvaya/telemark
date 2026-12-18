@@ -177,6 +177,9 @@ test("the original's sounds play the jump once its Dsj.dat is loaded and they ar
   await expect(volume).toContainText("Głośność: 100%");
   await press(button(page, "Sprawdź głośność"), traits);
   await expect.poll(level(page)).toBeGreaterThan(ORIGINAL_LEVEL);
+  // The improvements are on until the player asks for exactly what the original plays.
+  await press(button(page, "Ulepszenia dźwięków oryginału: wł."), traits);
+  await expect(button(page, "Ulepszenia dźwięków oryginału: wył.")).toBeVisible();
 
   await press(button(page, TEXT.back), traits);
   await openHillList(page, traits);
@@ -187,7 +190,9 @@ test("the original's sounds play the jump once its Dsj.dat is loaded and they ar
   await expect.poll(level(page)).toBeLessThan(SILENT_LEVEL);
   await startJump(page, traits);
   await expect.poll(level(page)).toBeGreaterThan(ORIGINAL_LEVEL);
-  await expect.poll(() => storedSave(page)).toMatchObject({ settings: { soundSet: "original" } });
+  await expect
+    .poll(() => storedSave(page))
+    .toMatchObject({ settings: { soundSet: "original", originalImproved: false } });
 });
 
 test("with the original's sounds chosen, the menus sound under the pointer and not under the keys", async ({

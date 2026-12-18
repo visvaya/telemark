@@ -1,4 +1,5 @@
 import { resultAfterJump } from "../game/competition-board";
+import { startLight } from "../game/start-light";
 import { PHASE } from "../sim/jump-logic";
 import type { JumpSimState } from "../sim/jump-sim";
 import type { FrameBuffer } from "./frame-buffer";
@@ -136,10 +137,6 @@ const LAMPS = {
   green: { top: 14, unlit: 0x53, lit: [0x55, 0x56, 0x57] },
 } as const;
 /** The countdown on the gate: red before it starts, green from this second on, blinking from the next. */
-const GREEN_FROM_SECOND = 15;
-const BLINK_FROM_SECOND = 10;
-const FRAMES_PER_SECOND = 70;
-const BLINK_LIT_FRAMES = 25;
 
 /** A lamp of the start light, lit from the upper left. */
 function drawLamp(fb: FrameBuffer, x: number, y: number, lamp: (typeof LAMPS)[keyof typeof LAMPS], lit: boolean) {
@@ -155,8 +152,7 @@ function drawLamp(fb: FrameBuffer, x: number, y: number, lamp: (typeof LAMPS)[ke
 }
 
 /**
- * The start light left of the wind box while the jumper waits on the gate (0baf:5581): red at first, green once
- * the countdown runs, blinking in its last ten seconds, red again when the time is up.
+ * The start light left of the wind box while the jumper waits on the gate (src/game/start-light.ts).
  */
 export function drawStartLight(fb: FrameBuffer, s: JumpSimState): void {
   const L = s.logic;
@@ -164,14 +160,9 @@ export function drawStartLight(fb: FrameBuffer, s: JumpSimState): void {
   const x = windBoxLeft(fb) - START_LIGHT.gap - START_LIGHT.width;
   const y = WIND_BOX.top;
   hudBox(fb, x, y, START_LIGHT.width, WIND_BOX.height);
-  const left = L.startCountdown;
-  const green =
-    left > 0 &&
-    left <= GREEN_FROM_SECOND &&
-    (left > BLINK_FROM_SECOND || L.frame % FRAMES_PER_SECOND < BLINK_LIT_FRAMES);
-  const red = left > GREEN_FROM_SECOND || left <= 0;
-  drawLamp(fb, x + LAMP_LEFT_PX, y + LAMPS.red.top, LAMPS.red, red);
-  drawLamp(fb, x + LAMP_LEFT_PX, y + LAMPS.green.top, LAMPS.green, green);
+  const light = startLight(L.startCountdown, L.frame);
+  drawLamp(fb, x + LAMP_LEFT_PX, y + LAMPS.red.top, LAMPS.red, light === "red");
+  drawLamp(fb, x + LAMP_LEFT_PX, y + LAMPS.green.top, LAMPS.green, light === "green");
 }
 
 /** Frames after the last note during which all notes stay dim, before the counted ones light up (0baf:5988). */

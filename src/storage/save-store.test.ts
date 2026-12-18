@@ -92,6 +92,7 @@ describe("save data", () => {
       halfMetreDistances: true,
       soundSet: "original",
       originalVolume: 0,
+      originalImproved: false,
     };
     const save = withSettings(emptySave(), chosen);
     expect(parseSave(JSON.stringify(save)).settings).toEqual(chosen);
@@ -106,6 +107,7 @@ describe("save data", () => {
     expect(parseSave(JSON.stringify(older)).settings.halfMetreDistances).toBe(false);
     expect(parseSave(JSON.stringify(older)).settings.soundSet).toBe("own");
     expect(parseSave(JSON.stringify(older)).settings.originalVolume).toBe(100);
+    expect(parseSave(JSON.stringify(older)).settings.originalImproved).toBe(true);
     // The choice stored under the setting's first name is kept.
     const renamed = { ...save, settings: { flightHints: false } };
     expect(parseSave(JSON.stringify(renamed)).settings.hillHints).toBe(false);
@@ -125,6 +127,7 @@ describe("save data", () => {
         halfMetreDistances: 1,
         soundSet: "midi",
         originalVolume: 101,
+        originalImproved: 0,
         competition: { hillId: 3, players: "all", cpus: [{ on: "yes", level: 7 }], watchCpu: 0 },
       },
     };

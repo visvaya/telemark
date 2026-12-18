@@ -30,10 +30,11 @@ const HUSHED: MixInput = {
 
 /** The original's sounds when the player chose them and their samples are there; null plays the own set. */
 export function originalSoundChoice(
-  settings: Pick<Settings, "soundSet" | "originalVolume">,
+  settings: Pick<Settings, "soundSet" | "originalVolume" | "originalImproved">,
   samples: OriginalSamples | null,
 ): OriginalSoundChoice | null {
-  return settings.soundSet === "original" && samples !== null ? { samples, volume: settings.originalVolume } : null;
+  if (settings.soundSet !== "original" || samples === null) return null;
+  return { samples, volume: settings.originalVolume, improved: settings.originalImproved };
 }
 
 /**
@@ -75,6 +76,10 @@ function send(player: OriginalSoundPlayer, commands: readonly DirectorCommand[])
     else player.stop(command.tick / TICKS_PER_S);
   }
 }
+
+/** The frames without the moments the original is silent at, for the set that plays exactly as it does. */
+const asInOriginal = (frames: readonly JumpSoundFrame[]): JumpSoundFrame[] =>
+  frames.map((f) => ({ ...f, events: f.events.filter((e) => e.kind !== "greenFlash") }));
 
 /** The tick of sounds asked for now: as far ahead of the context's clock as the own set's cues. */
 const nextTick = (output: SoundOutput) => tickAfter(output.context.currentTime, CUE_AHEAD_S);
@@ -144,7 +149,8 @@ function createOriginalChannel() {
       const first = tickFor(output, runs);
       if (!output) freeTick = first + frames.length;
       else if (runs && frames.length > 0) freeTick = first + frames.length - 1;
-      deliver(output, choice, runs, directorFrames(director, frames, first, sampleLengths(choice.samples)));
+      const told = choice.improved ? frames : asInOriginal(frames);
+      deliver(output, choice, runs, directorFrames(director, told, first, sampleLengths(choice.samples)));
       frame = frames.at(-1)?.frame ?? frame;
     },
     /** With `forceLoop`, as after the pause menu, the loop of the phase starts again on the next frame. */

@@ -62,7 +62,7 @@ export interface PageSounds {
  */
 export function usePageSounds(
   screen: string,
-  settings: Pick<Settings, "sound" | "soundSet" | "originalVolume">,
+  settings: Pick<Settings, "sound" | "soundSet" | "originalVolume" | "originalImproved">,
   samples: OriginalSamples | null,
 ): PageSounds {
   const onJumpScreen = screen === "jump" || screen === "contest-jump";

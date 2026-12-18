@@ -67,6 +67,8 @@ export interface Settings {
   soundSet: SoundSet;
   /** The volume of the original's sounds, 0 to ORIGINAL_VOLUME_MAX (added after version 2 too; the maximum). */
   originalVolume: number;
+  /** Whether the original's sounds also tell the flashes of the green light and make falls louder (added after version 2 too; on). */
+  originalImproved: boolean;
 }
 
 /** The replays the game keeps besides the hill records, and the clean-up the player asked for. */
@@ -110,6 +112,7 @@ export const DEFAULT_SETTINGS: Settings = {
   halfMetreDistances: false,
   soundSet: "own",
   originalVolume: ORIGINAL_VOLUME_MAX,
+  originalImproved: true,
 };
 
 export interface SaveData {
@@ -187,6 +190,7 @@ function parseSettings(v: unknown): Settings {
   const letterShortcuts = field(v, "letterShortcuts");
   const halfMetreDistances = field(v, "halfMetreDistances");
   const soundSet = field(v, "soundSet");
+  const originalImproved = field(v, "originalImproved");
   // The name the setting had for a day, when it covered the flight only.
   const hillHints = field(v, "hillHints") ?? field(v, "flightHints");
   return {
@@ -207,6 +211,7 @@ function parseSettings(v: unknown): Settings {
       typeof halfMetreDistances === "boolean" ? halfMetreDistances : DEFAULT_SETTINGS.halfMetreDistances,
     soundSet: SOUND_SETS.find((set) => set === soundSet) ?? DEFAULT_SETTINGS.soundSet,
     originalVolume: wholeWithin(field(v, "originalVolume"), 0, ORIGINAL_VOLUME_MAX) ?? DEFAULT_SETTINGS.originalVolume,
+    originalImproved: typeof originalImproved === "boolean" ? originalImproved : DEFAULT_SETTINGS.originalImproved,
   };
 }
 

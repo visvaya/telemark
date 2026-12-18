@@ -1,5 +1,5 @@
 import { describe, expect, expectTypeOf, it } from "vitest";
-import { createOriginalSoundPlayer, renderSample } from "./original-sound-player";
+import { createOriginalSoundPlayer, renderSample, withThud, type OriginalSoundChoice } from "./original-sound-player";
 import type { OriginalSamples } from "./original-sound";
 import type { BufferLike, NodeLike, PlayerContext } from "./sound-engine";
 
@@ -65,6 +65,7 @@ const SAMPLES: OriginalSamples = new Map([
   [404, withTail([100, 127, 154])],
   [410, withTail([128])],
 ]);
+const at = (volume: number): OriginalSoundChoice => ({ samples: SAMPLES, volume, improved: false });
 
 describe("original sound player", () => {
   it("plays on a real audio context", () => {
@@ -73,7 +74,7 @@ describe("original sound player", () => {
 
   it("starts a sample at its time, cutting the one before", () => {
     const { context, sources } = fakeContext();
-    const player = createOriginalSoundPlayer(context, OUT, SAMPLES, 40);
+    const player = createOriginalSoundPlayer(context, OUT, at(40));
     player.start(404, 1000, 2);
     player.start(410, 1000, 2.5);
     expect(sources.map((s) => [s.starts, s.stops])).toEqual([
@@ -89,7 +90,7 @@ describe("original sound player", () => {
 
   it("stops at once every sample still to come or playing, never later than asked before", () => {
     const { context, sources } = fakeContext();
-    const player = createOriginalSoundPlayer(context, OUT, SAMPLES, 40);
+    const player = createOriginalSoundPlayer(context, OUT, at(40));
     player.start(404, 1000, 2);
     player.start(410, 1000, 2.5);
     // A stop asked for before the second start: the first sample must not play on until it.
@@ -100,7 +101,7 @@ describe("original sound player", () => {
 
   it("keeps one rendering per sample, so a loop that changes its rate with the speed does not pile them up", () => {
     const { context, buffers } = fakeContext();
-    const player = createOriginalSoundPlayer(context, OUT, SAMPLES, 40);
+    const player = createOriginalSoundPlayer(context, OUT, at(40));
     player.start(410, 1000, 0);
     player.start(410, 1000, 0);
     expect(buffers).toHaveLength(1);
@@ -118,7 +119,7 @@ describe("original sound player", () => {
 
   it("plays the samples scaled to the volume, as the original does when it loads them", () => {
     const { context, buffers } = fakeContext();
-    createOriginalSoundPlayer(context, OUT, SAMPLES, 100).start(404, 1000, 1);
+    createOriginalSoundPlayer(context, OUT, at(100)).start(404, 1000, 1);
     // 100 -> (100 - 127) * 2.5 = -67.5 -> -67 -> 60; 154 -> 194.
     expect([...(buffers[0] ?? [])]).toEqual([
       -68 / 128,
@@ -133,9 +134,36 @@ describe("original sound player", () => {
     ]);
   });
 
+  it("plays a contact of a fall twice as loud over a thud in the improved set, and nothing else otherwise", () => {
+    const contact = withTail(Array.from({ length: 2512 }, () => 137));
+    const samples = new Map([...SAMPLES, [413, contact] as const]);
+    const played = (id: 404 | 413, improved: boolean) => {
+      const { context, buffers } = fakeContext();
+      createOriginalSoundPlayer(context, OUT, { samples, volume: 40, improved }).start(id, 10_000, 1);
+      return buffers[0] ?? new Float32Array();
+    };
+    expect(played(404, true)).toEqual(played(404, false));
+    // At volume 40 a sample plays as recorded: 137 is 9 steps above the middle, and 10 steps louder twice as loud.
+    expect(new Set(played(413, false))).toEqual(new Set([9 / 128]));
+    const improved = played(413, true);
+    const thud = improved.map((sample) => sample - 19 / 128);
+    expect(Math.max(...thud)).toBeGreaterThan(0.08);
+    expect(Math.max(...thud)).toBeLessThanOrEqual(0.14);
+    // It has died away by the end of the sample.
+    expect(Math.max(...thud.slice(-100).map(Math.abs))).toBeLessThan(0.001);
+  });
+
+  it("never drives the sum of a loud contact and its thud past full scale", () => {
+    const loud = withThud(new Float32Array(2000).fill(0.99), 13_000, 10_000, 2.5);
+    expect(Math.max(...loud)).toBe(1);
+  });
+
   it("plays nothing for a sample it does not have or that has nothing to play", () => {
     const { context, sources } = fakeContext();
-    const player = createOriginalSoundPlayer(context, OUT, new Map([...SAMPLES, [406, new Uint8Array(16)]]), 40);
+    const player = createOriginalSoundPlayer(context, OUT, {
+      ...at(40),
+      samples: new Map([...SAMPLES, [406, new Uint8Array(16)]]),
+    });
     player.start(405, 1000, 1);
     player.start(406, 1000, 1);
     expect(sources).toEqual([]);
@@ -143,7 +171,7 @@ describe("original sound player", () => {
 
   it("cuts what plays when it starts a sample it cannot play, as every start of the original does", () => {
     const { context, sources } = fakeContext();
-    const player = createOriginalSoundPlayer(context, OUT, SAMPLES, 40);
+    const player = createOriginalSoundPlayer(context, OUT, at(40));
     player.start(404, 1000, 1);
     player.start(405, 1000, 2);
     expect(sources.map((s) => s.stops)).toEqual([[2]]);

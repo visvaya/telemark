@@ -254,7 +254,7 @@ describe("original sound director", () => {
     const { commands } = directorFrame(DIRECTOR_START, {
       frame: 400,
       tick: 400,
-      events: [{ kind: "countdownTick", secondsLeft: 3 }, { kind: "airborne" }],
+      events: [{ kind: "airborne" }],
       loop: loop(PHASE.takeoff, 25),
       lengths: LENGTHS,
     });

@@ -1,3 +1,4 @@
+import { flashTold } from "../game/start-light";
 import { PHASE } from "../sim/jump-logic";
 import { jumpRunning, type JumpSimState } from "../sim/jump-sim";
 
@@ -11,8 +12,8 @@ const CLOSING_AFTER_END_FRAMES = 50;
  * The sets choose what to play for which moment; a set may have nothing for some of them.
  */
 export type JumpSoundEvent =
-  /** The start time at the gate dropped to `secondsLeft` (more than 0). */
-  | { readonly kind: "countdownTick"; readonly secondsLeft: number }
+  /** The green light of the gate flashes in the last ten seconds; the last three flashes are told again at once. */
+  | { readonly kind: "greenFlash"; readonly again: boolean }
   /** The start time ran out at the gate. */
   | { readonly kind: "disqualified" }
   /** A judge's note appears. */
@@ -36,7 +37,7 @@ export type JumpSoundEvent =
 /** The events of one simulation step, in the order the original checks them; `frame` is the presentation frame after it. */
 export function jumpSoundEvents(prev: JumpSimState, next: JumpSimState, frame: number): readonly JumpSoundEvent[] {
   return [
-    ...startTimeEvents(prev, next),
+    ...startTimeEvents(prev, next, frame),
     ...scoreEvents(next, frame),
     ...movementEvents(prev, next),
     ...gateEvents(next, frame),
@@ -64,13 +65,13 @@ export function jumpSoundLoop(prev: JumpSimState, next: JumpSimState): JumpSound
   return { phase: prev.logic.phase, speedMPerS: next.jumper.speedMPerS, frozen: !jumpRunning(prev) };
 }
 
-function startTimeEvents(prev: JumpSimState, next: JumpSimState): JumpSoundEvent[] {
+function startTimeEvents(prev: JumpSimState, next: JumpSimState, frame: number): JumpSoundEvent[] {
   const before = prev.logic;
   const after = next.logic;
   if (before.phase >= PHASE.inrun) return [];
   if (before.startCountdown > 0 && after.startCountdown === -1) return [{ kind: "disqualified" }];
-  const ticked = after.phase < PHASE.inrun && after.startCountdown > 0 && after.startCountdown < before.startCountdown;
-  return ticked ? [{ kind: "countdownTick", secondsLeft: after.startCountdown }] : [];
+  const flash = after.phase < PHASE.inrun ? flashTold(after.startCountdown, frame) : null;
+  return flash === null ? [] : [{ kind: "greenFlash", again: flash === "again" }];
 }
 
 /** Notes appear in the frame each judge has, and the closing sound follows the last one. */

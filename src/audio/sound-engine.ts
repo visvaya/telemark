@@ -327,8 +327,11 @@ function playCue({ burst, tone }: Voices, t: number, cue: SoundCue): void {
       // The slide on the snow.
       burst(t + 0.1, "bandpass", 900, 300, 0.2, 0.7);
       break;
-    case "countdown":
-      tone(t, "square", 440, 440, 0.035, 0.05);
+    case "greenFlash":
+      tone(t, "square", 660, 660, 0.09, 0.07);
+      break;
+    case "greenFlashAgain":
+      tone(t, "square", 880, 880, 0.09, 0.07);
       break;
     case "disqualified":
       tone(t, "square", 196, 196, 0.06, 0.18);

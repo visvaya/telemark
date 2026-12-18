@@ -123,7 +123,11 @@ const BEFORE: readonly (readonly [string, Scenario, readonly string[], readonly 
   [
     "a jump that times out at the gate",
     TIMED_OUT,
-    ["735:countdown", "805:countdown", "875:countdown", "945:countdown", "1015:countdown", "1085:disqualified"],
+    [
+      ...[420, 490, 560, 630, 700, 770, 840].map((frame) => `${frame}:greenFlash`),
+      ...[910, 980, 1050].flatMap((frame) => [`${frame}:greenFlash`, `${frame + 8}:greenFlashAgain`]),
+      "1085:disqualified",
+    ],
     [],
   ],
   [

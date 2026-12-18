@@ -10,7 +10,7 @@ const SAMPLES: OriginalSamples = new Map(
   [menuSelect, menuHover, gateCue].map((id) => [id, new Uint8Array(15_160).fill(byteOf(id))] as const),
 );
 
-function setup(choice: OriginalSoundChoice | null = { samples: SAMPLES, volume: 40 }) {
+function setup(choice: OriginalSoundChoice | null = { samples: SAMPLES, volume: 40, improved: true }) {
   const { output, clock, starts } = fakeOutput();
   const sounds = createMenuSounds(
     () => output,
