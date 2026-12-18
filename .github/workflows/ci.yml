@@ -222,9 +222,10 @@ jobs:
           shopt -s nullglob
           debs=("$HOME"/browser-debs/*.deb)
           # dpkg installs exactly the kept packages and never asks the archive; apt would resolve them against the
-          # image's package lists and fetch what those name.
+          # image's package lists and fetch what those name. A kept package may break an older one of the image that
+          # is replaced only later in the list (libasound2-data and libasound2t64), so dpkg may deconfigure it.
           if [ "$FROM_CACHE" = "true" ] && [ "${#debs[@]}" -gt 0 ] &&
-            sudo dpkg --install --skip-same-version "${debs[@]}" 2>&1 | tee "$RUNNER_TEMP/dpkg.log" > /dev/null; then
+            sudo dpkg --install --auto-deconfigure --skip-same-version "${debs[@]}" 2>&1 | tee "$RUNNER_TEMP/dpkg.log" > /dev/null; then
             echo "the system packages came from the cache (${#debs[@]})"
             exit 0
           fi
