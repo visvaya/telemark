@@ -1,6 +1,6 @@
 import type { Scenery } from "../render/jump-view";
 import { decodeInputs } from "./input-codec";
-import { field } from "./save-data";
+import { field } from "../game/field";
 
 /**
  * The player's replays, kept between visits: the replay of each hill record, the replays kept by hand and,
