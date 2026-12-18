@@ -56,14 +56,13 @@ interface ShownJump {
 
 /**
  * The competition being run, and the way through it: the board, the jumps (a computer jumper's only when
- * watched), the results. Each board, the cup standings and the end are handed to `keep`, so a competition goes on
- * after the page is closed; null when it is over or ended.
+ * watched), the results. Each board, the player's finished jump, the cup standings and the end are handed to
+ * `keep`, so a competition goes on after the page is closed; null when it is over or ended.
  */
 export function useCompetition(show: Show, ownOutfit: Outfit, keep: (contest: SavedContest | null) => void) {
   const [run, setRun] = useState<CompetitionRun | null>(null);
   const [jump, setJump] = useState<ShownJump | null>(null);
-  /** The run before the jump on the screen, and the run after it once the player's jump is over. */
-  const playing = useRef<CompetitionRun | null>(null);
+  /** The run after the jump on the screen, once the player's jump is over. */
   const playerNext = useRef<CompetitionRun | null>(null);
 
   const board = (next: CompetitionRun) => {
@@ -97,7 +96,6 @@ export function useCompetition(show: Show, ownOutfit: Outfit, keep: (contest: Sa
       competitor.kind === "cpu"
         ? cpuCompetitionJump(current.hill, competitor.record, newSeed(), current.settings.rivalLanding)
         : null;
-    playing.current = current;
     playerNext.current = null;
     const afterJump = (): boolean => {
       const next = outcome ? afterScore(current, outcome.score) : playerNext.current;
@@ -180,8 +178,8 @@ export function useCompetition(show: Show, ownOutfit: Outfit, keep: (contest: Sa
     },
     /** The player's jump is over: its run is kept at once, so leaving before going on loses nothing. */
     onPlayerResult: (result: JumpScore) => {
-      if (playing.current === null) return;
-      playerNext.current = afterScore(playing.current, result);
+      if (run === null) return;
+      playerNext.current = afterScore(run, result);
       keep(keptOf(playerNext.current, "board"));
     },
     leave,

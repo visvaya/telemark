@@ -366,6 +366,8 @@ export function CompetitionSetupScreen({
   const ready = !nobody && !noHill;
   const { pending, setPending, replacing, answerYes, fileMessage, onFile } = useReplacing(kept, onReadFile, () => {
     if (ready) onStart(scheduled);
+    // The question is gone with its button: the focus goes to the one that says why it cannot start.
+    else startRef.current?.focus();
   });
   const start = ready ? () => replacing({ kind: "start" }) : undefined;
   // The summary says what the button starts; each reason it cannot start is linked too.

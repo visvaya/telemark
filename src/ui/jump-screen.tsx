@@ -367,7 +367,8 @@ export function JumpScreen(props: Props) {
     initialReplay: cpu ?? props.openingReplay,
   });
   usePictureFocus(canvasRef, props.focusOnEntry, menu.menuOpen, replay !== null && !touch);
-  useNowPlaying(UI_TEXT.hillLabel(hill.name, hill.kPointM), props.contest !== undefined);
+  const nowPlaying = props.contest ? UI_TEXT.pageTitle.competition : UI_TEXT.nowPlaying.training;
+  useNowPlaying(nowPlaying(UI_TEXT.hillLabel(hill.name, hill.kPointM)));
   // Not behind the open menu, where Enter is meant for its buttons.
   useSkipKey(cpu && !menu.menuOpen ? contestNext : null);
   const keepLast = useKeepLastJump(loop, props.onKeepJump, menu.menuOpen, announcement);
