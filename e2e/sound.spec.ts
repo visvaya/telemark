@@ -256,9 +256,14 @@ test("a menu item sounds under the mouse again once the sound is switched off an
   await press(button(page, TEXT.settings), traits);
   await press(button(page, TEXT.sound), traits);
   await press(button(page, TEXT.sound), traits);
+  // A hover makes no sound until the new context runs.
+  await expect.poll(async () => (await audioState(page)).running).toBe(1);
   await expect.poll(level(page)).toBeLessThan(SILENT_LEVEL);
-  await button(page, TEXT.back).hover();
-  await expect.poll(level(page)).toBeGreaterThan(AUDIBLE_LEVEL);
+  await expect(async () => {
+    await page.mouse.move(0, 0);
+    await button(page, TEXT.back).hover();
+    expect((await audioState(page)).level).toBeGreaterThan(AUDIBLE_LEVEL);
+  }).toPass();
 });
 
 test("with the original's sounds chosen, the menu items sound when the mouse comes over them", async ({

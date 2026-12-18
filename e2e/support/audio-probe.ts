@@ -21,7 +21,10 @@ export interface AudioState {
   created: number;
   /** Contexts that are running, that is, allowed to make sound. */
   running: number;
-  /** Loudness (root mean square of the samples, full scale 1) of what running contexts send to their output. */
+  /**
+   * Loudness (root mean square of the samples, full scale 1) of what running contexts send to their output: the
+   * loudest 50 ms or so of the latest 190, so a look now and then does not miss a click.
+   */
   level: number;
 }
 
@@ -78,7 +81,7 @@ export async function installAudioProbe(page: Page): Promise<void> {
         const context = this.context;
         let tap = probe.taps.find((candidate) => candidate.context === context);
         if (!tap) {
-          tap = { context, analyser: context.createAnalyser() };
+          tap = { context, analyser: new AnalyserNode(context, { fftSize: 8192 }) };
           probe.taps.push(tap);
         }
         Reflect.apply(original, this, [tap.analyser]);
@@ -96,8 +99,11 @@ export function audioState(page: Page): Promise<AudioState> {
       if (tap.context.state !== "running") continue;
       const samples = new Float32Array(tap.analyser.fftSize);
       tap.analyser.getFloatTimeDomainData(samples);
-      const meanSquare = samples.reduce((sum, sample) => sum + sample * sample, 0) / samples.length;
-      level = Math.max(level, Math.sqrt(meanSquare));
+      const part = samples.length / 4;
+      for (let from = 0; from < samples.length; from += part) {
+        const meanSquare = samples.subarray(from, from + part).reduce((sum, sample) => sum + sample * sample, 0) / part;
+        level = Math.max(level, Math.sqrt(meanSquare));
+      }
     }
     return {
       created: probe.contexts.length,

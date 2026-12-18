@@ -125,7 +125,7 @@ export function createOriginalSoundPlayer(
 export interface OriginalSoundChoice {
   readonly samples: OriginalSamples;
   readonly volume: number;
-  /** Told flashes of the green light and louder falls; without it exactly what the original plays. */
+  /** Told flashes of the green light, louder falls and a quieter closing sound; without it exactly what the original plays. */
   readonly improved: boolean;
 }
 
