@@ -19,7 +19,7 @@ import { audioState, installAudioProbe, noFirefoxSound, SILENT_LEVEL } from "./s
 import { expect, test, type DeviceTraits } from "./support/fixtures";
 import { loadToneDat, ORIGINAL_LEVEL } from "./support/original-sounds";
 import { box, hillBox, ownHill, setUp, startCpuCup, twoOwnHills } from "./support/competition";
-import { centerOf, playJump } from "./support/jump";
+import { centerOf, jumpToTouchdown, playJump } from "./support/jump";
 import { layoutProblems } from "./support/layout-audit";
 
 const FINAL = "Klasyfikacja końcowa";
@@ -468,21 +468,27 @@ const KEPT_LINE = "Puchar Świata · konkurs 1 z 2 · 2. seria";
 /** The way out of a competition jump that keeps the competition. */
 const LEAVE_KEPT = "Wyjdź do menu (zawody zostaną zapisane)";
 
-test("a finished jump is kept when the player leaves before going on", async ({ page, traits }) => {
-  await openMenu(page);
-  await openCompetitionSetup(page, traits);
-  await press(button(page, TEXT.contestStart), traits);
-  await press(button(page, /^Dalej: skacze Gracz 1/), traits);
-  await expect(jumpCanvas(page)).toBeVisible();
-  await playJump(page, traits);
-  // Out through the menu without going on to the next jumper, then back in.
-  await openJumpControls(page, traits);
-  await press(button(page, TEXT.toMainMenu), traits);
-  await press(button(page, LEAVE_KEPT), traits);
-  await expect(page.getByRole("heading", { name: TEXT.menuHeading })).toBeVisible();
-  await press(button(page, RESUME), traits);
-  await expect(rowOf(page, "Gracz 1").locator(".contest-distance").nth(0)).toHaveText(DISTANCE);
-});
+for (const { moment, jump } of [
+  { moment: "a finished jump", jump: playJump },
+  // Should a loaded machine open the menu only once the jumper has stopped, this is the case above.
+  { moment: "a landed jump, the jumper still sliding out,", jump: jumpToTouchdown },
+]) {
+  test(`${moment} is kept when the player leaves before going on`, async ({ page, traits }) => {
+    await openMenu(page);
+    await openCompetitionSetup(page, traits);
+    await press(button(page, TEXT.contestStart), traits);
+    await press(button(page, /^Dalej: skacze Gracz 1/), traits);
+    await expect(jumpCanvas(page)).toBeVisible();
+    await jump(page, traits);
+    // Out through the menu without going on to the next jumper, then back in.
+    await openJumpControls(page, traits);
+    await press(button(page, TEXT.toMainMenu), traits);
+    await press(button(page, LEAVE_KEPT), traits);
+    await expect(page.getByRole("heading", { name: TEXT.menuHeading })).toBeVisible();
+    await press(button(page, RESUME), traits);
+    await expect(rowOf(page, "Gracz 1").locator(".contest-distance").nth(0)).toHaveText(DISTANCE);
+  });
+}
 
 test("the answer to the question about replacing a kept competition starts the setup as it is then", async ({
   page,
