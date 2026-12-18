@@ -1,7 +1,7 @@
 // Usage:
 //   node scripts/git-hook.mjs commit-msg -- <message file>   the commit-msg hook
 //   node scripts/git-hook.mjs pre-commit                  the pre-commit hook
-//   node scripts/git-hook.mjs title -- <title>               the pull request title check in CI
+//   node scripts/git-hook.mjs title -- <title> [<author>]    the pull request title check in CI
 //   node scripts/git-hook.mjs install                     point git at .githooks (the prepare script)
 // Exits 1 with the problems when a check fails. The `--` keeps a value that starts with a dash (a title
 // such as "--help") from being read as an option.
@@ -10,7 +10,8 @@ import { readFileSync } from "node:fs";
 import { parseArgs } from "node:util";
 import { checkIdentity, checkMessage, checkTitle, identityEmail } from "./lib/commit-rules.mjs";
 
-const USAGE = "usage: node scripts/git-hook.mjs commit-msg -- <file> | pre-commit | title -- <title> | install";
+const USAGE =
+  "usage: node scripts/git-hook.mjs commit-msg -- <file> | pre-commit | title -- <title> [<author>] | install";
 const HOOKS_PATH = ".githooks";
 
 /** Files that oxfmt and oxlint read; the rest of a commit is left to the gate. */
@@ -87,11 +88,11 @@ const commentChar = () => {
   return configured === "" || configured === "auto" ? "#" : configured;
 };
 
-const run = ([command, argument, ...rest]) => {
-  if (rest.length > 0) return null;
+const run = ([command, argument, author, ...rest]) => {
+  if (rest.length > 0 || (author !== undefined && command !== "title")) return null;
   if (command === "commit-msg" && argument !== undefined)
     return checkMessage(readFileSync(argument, "utf8"), commentChar());
-  if (command === "title" && argument !== undefined) return checkTitle(argument);
+  if (command === "title" && argument !== undefined) return checkTitle(argument, author);
   if (command === "pre-commit" && argument === undefined) return preCommit();
   if (command === "install" && argument === undefined) return install();
   return null;

@@ -7,6 +7,10 @@
  */
 const HEADER = /^(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert)(\([a-z0-9.-]+\))?!?: \S.{0,71}$/u;
 
+/** Writes its own titles, which a grouped update makes longer than 72 characters, so only their form is checked. */
+const DEPENDENCY_BOT = "dependabot[bot]";
+const BOT_HEADER = new RegExp(HEADER.source.replace("{0,71}", "*"), "u");
+
 /** Subjects that git itself writes (a merge, a revert, an autosquash commit); let through, as commitlint does. */
 const GIT_SUBJECT = /^(Merge |Revert "|fixup! |squash! |amend! )/u;
 
@@ -32,8 +36,9 @@ export const hasForbiddenCharacter = (text) =>
     return FORBIDDEN_CHARACTER_RANGES.some(([low, high]) => code >= low && code <= high);
   });
 
-/** Checks a pull request title, which becomes the squash commit on the default branch. */
-export const checkTitle = (title) => (HEADER.test(title) ? [] : [`The title must look like ${TITLE_FORM}.`]);
+/** Checks the title of `author`'s pull request, which becomes the squash commit on the default branch. */
+export const checkTitle = (title, author = "") =>
+  (author === DEPENDENCY_BOT ? BOT_HEADER : HEADER).test(title) ? [] : [`The title must look like ${TITLE_FORM}.`];
 
 /**
  * The message as git stores it after an editor: comment lines and everything below the scissors line of

@@ -12,6 +12,10 @@ test("a title passes in the Conventional Commits form, with a subject up to 72 c
   assert.deepEqual(checkTitle(`docs: ${"a".repeat(72)}`), []);
   assert.equal(checkTitle(`docs: ${"a".repeat(73)}`).length, 1);
   assert.equal(checkTitle("Fix the menu").length, 1);
+  const grouped = `build(deps): ${"a".repeat(90)}`;
+  assert.equal(checkTitle(grouped, "visvaya").length, 1);
+  assert.deepEqual(checkTitle(grouped, "dependabot[bot]"), []);
+  assert.equal(checkTitle("Bump the dev group", "dependabot[bot]").length, 1);
   assert.equal(checkTitle("fix(UI): keep the focus").length, 1);
   assert.equal(checkTitle("fix:  two spaces").length, 1);
 });
