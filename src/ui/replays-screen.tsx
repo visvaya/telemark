@@ -264,7 +264,9 @@ function useReplayActions(p: Props, setMessage: (message: Message) => void, head
       // Nothing larger than a full shelf is read at all: it is not a file of this game.
       if (file.size > REPLAY_FILE_MAX_BYTES) return say(T.notReplayFile, true);
       const now = new Date();
-      const read = await readChosenFile(new Uint8Array(await file.arrayBuffer()), originalHills, now);
+      const buffer = await file.arrayBuffer().catch(() => null);
+      if (buffer === null) return say(UI_TEXT.fileNotRead, true);
+      const read = await readChosenFile(new Uint8Array(buffer), originalHills, now);
       if (read.kind === "refused") return say(read.message, true);
       if (read.kind === "original") {
         const { entry } = read;

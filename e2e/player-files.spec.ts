@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
-import { builtInHill, openHillList, openMenu } from "./support/app";
+import { builtInHill, openCompetitionSetup, openHillList, openMenu, openReplays } from "./support/app";
 import { expect, test } from "./support/fixtures";
+import { asSet } from "./support/typeset-text";
 
 // No file of the original game is available to the tests, so only the refusals are covered.
 
@@ -70,3 +71,31 @@ for (const { name, file, message } of CASES) {
     await expect(page.getByRole("region", { name: "Skocznie z DSJ2" })).toHaveCount(0);
   });
 }
+
+test("a file the browser cannot read is told on every screen that reads one", async ({ page, traits }) => {
+  // What a file moved away, a missing permission or a cloud file that is not on the device gives.
+  await page.addInitScript(() => {
+    const unreadable = () => Promise.reject(new DOMException("The file could not be read.", "NotReadableError"));
+    for (const name of ["arrayBuffer", "text"]) Object.defineProperty(Blob.prototype, name, { value: unreadable });
+  });
+  const told = asSet("Nie udało się odczytać wybranego pliku. Spróbuj jeszcze raz.");
+  const file = { name: "Dsj.exe", mimeType: "application/octet-stream", buffer: Buffer.from("x") };
+  const input = page.locator('input[type="file"]');
+
+  await openMenu(page);
+  await input.setInputFiles(file);
+  await expect(page.getByRole("status")).toHaveText(told);
+  await expect(page.getByRole("status")).toHaveClass(/error/);
+
+  await openReplays(page, traits);
+  await input.setInputFiles({ ...file, name: "powtorka.rpl" });
+  await expect(page.getByRole("status")).toHaveText(told);
+  await expect(page.locator(".framed-note")).toHaveClass(/error-frame/);
+
+  await openMenu(page);
+  await openCompetitionSetup(page, traits);
+  await page.getByLabel("Wczytaj zawody z pliku").setInputFiles({ ...file, name: "zawody.json" });
+  await expect(page.getByText(told)).toBeVisible();
+  // The chosen file is let go, so choosing the same one again raises a change again.
+  await expect(page.getByLabel("Wczytaj zawody z pliku")).toHaveValue("");
+});

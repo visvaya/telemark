@@ -312,9 +312,9 @@ function useReplacing(kept: string | null, onReadFile: (file: File) => Promise<C
     const input = e.currentTarget;
     const file = input.files?.[0];
     if (!file) return;
-    const chosen = await onReadFile(file);
-    // The same file may be chosen again after a change.
+    // The same file may be chosen again after a change, also after a read that failed.
     input.value = "";
+    const chosen = await onReadFile(file);
     setFileMessage(chosen.kind === "refused" ? chosen.message : "");
     if (chosen.kind === "ready") replacing({ kind: "file", go: chosen.go });
   };
