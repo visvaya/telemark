@@ -25,9 +25,9 @@ const REMOVE_OF_A_REPLAY = /^(Usuń: |Na pewno usunąć powtórkę )/;
 const QUESTION_GONE_MS = 2000;
 
 /** The landing of a jump followed by an early start of the next one, tried up to three times. */
-async function earlyStartLanding(page: Page): Promise<string | null> {
+async function earlyStartLanding(page: Page, traits: DeviceTraits): Promise<string | null> {
   for (let attempt = 0; attempt < 3; attempt++) {
-    const distance = await jumpAndGoOnEarly(page);
+    const distance = await jumpAndGoOnEarly(page, traits);
     if (distance !== null) return distance;
   }
   return null;
@@ -148,7 +148,7 @@ test("a record whose next jump was started before the jumper stopped keeps its r
 }) => {
   test.skip(traits.touch, "the next jump is started with the mouse");
   await openJumpFromStart(page, traits);
-  const distance = await earlyStartLanding(page);
+  const distance = await earlyStartLanding(page, traits);
   expect(distance, "a clean landing followed by an early start of the next jump").not.toBeNull();
 
   // The jump that set the record was left while its jumper still slid out; its replay is stored all the same.

@@ -87,6 +87,7 @@ function setUp({ bot = false, touch = false }: { bot?: boolean; touch?: boolean 
   let replay: ReplayView | null = null;
   let available = false;
   let menuOpened = 0;
+  let mouseReleased = 0;
   const engine: SoundEngine = {
     prepare: noop,
     unlock: noop,
@@ -144,14 +145,16 @@ function setUp({ bot = false, touch = false }: { bot?: boolean; touch?: boolean 
       () => engine,
       () => null,
     ),
-    () => undefined,
+    () => {
+      mouseReleased++;
+    },
   );
   /** Plays the run to its end, `steps` frames at a time (one for the bot, which reads the state frame by frame). */
   const playOut = (steps = 2) => {
     for (let f = 0; f < (MAX_FRAMES * 2) / steps; f++) {
       const run = runs.current();
       run.step(steps);
-      if (run.settle().over) return run.now().jump;
+      if (run.settle(false).over) return run.now().jump;
     }
     throw new Error("the jump never ended");
   };
@@ -165,6 +168,7 @@ function setUp({ bot = false, touch = false }: { bot?: boolean; touch?: boolean 
     available: () => available,
     replay: () => replay,
     menuOpened: () => menuOpened,
+    mouseReleased: () => mouseReleased,
     freeze: () => {
       stale = true;
     },
@@ -186,6 +190,73 @@ function setUp({ bot = false, touch = false }: { bot?: boolean; touch?: boolean 
     },
   };
 }
+
+/** Steps the training to the frame after the touchdown, where the result is settled. */
+const land = (t: ReturnType<typeof setUp>) => {
+  for (let f = 0; f < MAX_FRAMES; f++) {
+    t.runs.current().step(1);
+    expect(t.runs.current().settle(false).over).toBe(false);
+    const { logic } = t.runs.current().now().jump.state;
+    if (logic.finished) return logic.distanceM;
+  }
+  throw new Error("the jump never landed");
+};
+
+describe("a jump left after the landing, while the jumper still slides out", () => {
+  it("counts once the menu is open, and only once", () => {
+    const t = setUp();
+    const distanceM = land(t);
+    expect(t.finished).toEqual([]);
+    t.runs.current().settle(true);
+    expect(t.finished).toMatchObject([{ distanceM }]);
+    t.playOut();
+    expect(t.finished).toHaveLength(1);
+  });
+
+  it("frees the mouse and tells the result once the jumper stops, though it counted before", () => {
+    const t = setUp();
+    land(t);
+    t.runs.current().settle(true);
+    const heard = t.heard.length;
+    expect(t.mouseReleased()).toBe(0);
+    t.playOut();
+    t.runs.current().step(1);
+    t.runs.current().settle(false);
+    expect(t.mouseReleased()).toBe(1);
+    expect(t.heard.slice(heard)).toHaveLength(1);
+    // The next jump does the same.
+    t.runs.controls.restart();
+    t.playOut();
+    expect(t.mouseReleased()).toBe(2);
+  });
+
+  it("is the jump to keep at once", () => {
+    const t = setUp();
+    t.runs.current().step(200);
+    expect(t.runs.controls.lastJump()).toBeNull();
+    const distanceM = land(t);
+    expect(t.runs.controls.lastJump()).toMatchObject({ result: { distanceM } });
+  });
+
+  it("does not count before the landing", () => {
+    const t = setUp();
+    t.runs.current().step(200);
+    t.runs.current().settle(true);
+    expect(t.finished).toEqual([]);
+  });
+
+  it("counts when another jump is started over it, and can be watched at once", () => {
+    const again = setUp();
+    land(again);
+    again.runs.controls.restart();
+    expect(again.finished).toHaveLength(1);
+    const watched = setUp();
+    const distanceM = land(watched);
+    watched.runs.controls.watchReplay();
+    expect(watched.finished).toHaveLength(1);
+    expect(watched.playOut().state.logic.distanceM).toBe(distanceM);
+  });
+});
 
 describe("a competition jump", () => {
   it("is not jumped again, and its replay ends in the next jumper's turn", () => {
@@ -312,7 +383,7 @@ describe("training and its replay", () => {
     // Let the notes come up: the replay is over when a press may start a new jump.
     for (let f = 0; f < 1000 && t.replay() !== null; f++) {
       t.runs.current().step(1);
-      t.runs.current().settle();
+      t.runs.current().settle(false);
       t.runs.press();
       if (t.replay()?.paused === true) t.runs.press();
     }
@@ -342,7 +413,7 @@ describe("training and its replay", () => {
     t.playOut();
     for (let f = 0; f < 1000 && t.menuOpened() === 0; f++) {
       t.runs.current().step(1);
-      t.runs.current().settle();
+      t.runs.current().settle(false);
       t.runs.press();
       if (t.replay()?.paused === true) t.runs.press();
     }
@@ -367,7 +438,7 @@ describe("training and its replay", () => {
     t.playOut();
     for (let f = 0; f < 1000; f++) {
       t.runs.current().step(1);
-      t.runs.current().settle();
+      t.runs.current().settle(false);
     }
     const over = t.heard.filter((text) => text.includes(UI_TEXT.announcement.replayOver.own));
     expect(over).toHaveLength(1);
@@ -386,13 +457,13 @@ describe("training and its replay", () => {
     t.runs.controls.seekReplay(middle);
     expect(t.runs.controls.replayPosition()?.frame).toBe(middle);
     expect(t.runs.current().now().jump.state.logic.frame).toBe(middle);
-    expect(t.runs.current().settle().over).toBe(false);
+    expect(t.runs.current().settle(false).over).toBe(false);
     expect(t.playOut().state).toEqual(live.state);
     // Beyond its end it stops at the end; what was passed in silence is not told at once.
     const heard = t.heard.length;
     t.runs.controls.seekReplay(1e6);
     expect(t.runs.controls.replayPosition()?.frame).toBe(live.state.logic.frame);
-    t.runs.current().settle();
+    t.runs.current().settle(false);
     expect(t.heard.slice(heard).filter((text) => text.includes(UI_TEXT.announcement.replayOver.own))).toHaveLength(0);
   });
 
