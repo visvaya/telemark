@@ -172,6 +172,18 @@ describe("original sound player", () => {
     expect(Math.max(...thud.slice(-100).map(Math.abs))).toBeLessThan(0.001);
   });
 
+  it("plays the end of the scoring at two fifths of the volume in the improved set only", () => {
+    const samples = new Map([...SAMPLES, [411, withTail([227])] as const]);
+    const played = (improved: boolean) => {
+      const { context, buffers } = fakeContext();
+      createOriginalSoundPlayer(context, OUT, { samples, volume: 40, improved }).start(411, 1000, 1);
+      return buffers[0]?.[0];
+    };
+    // 100 steps above the middle (127) as recorded, and 40.
+    expect(played(false)).toBe(99 / 128);
+    expect(played(true)).toBe(39 / 128);
+  });
+
   it("never drives the sum of a loud contact and its thud past full scale", () => {
     const loud = withThud(new Float32Array(2000).fill(0.99), 13_000, 10_000, 2.5);
     expect(Math.max(...loud)).toBe(1);
