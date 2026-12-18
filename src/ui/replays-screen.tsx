@@ -34,7 +34,7 @@ import { useFocusRescue } from "./use-focus-rescue";
 import { TOUCH_QUERY, useMediaQuery } from "./use-media-query";
 import { useLatest } from "./use-latest";
 import { useOnScreen } from "./use-on-screen";
-import { cleanupOf } from "./use-replay-shelf";
+import { cleanupOf, type useReplayShelf } from "./use-replay-shelf";
 
 const T = UI_TEXT.replays;
 /** How long a first press of "remove" waits for the second. */
@@ -51,7 +51,7 @@ interface Props {
   /** The hills read from the player's Dsj.exe; a replay of the original plays on one of them. */
   originalHills: readonly HillChoice[];
   onPlay: (hill: HillChoice, source: ReplaySource) => void;
-  onChangeShelf: (change: (current: Shelf) => Shelf) => void;
+  onChangeShelf: ReturnType<typeof useReplayShelf>["change"];
   /** The player's settings: what is kept of the replays, what goes on its own, the slider of a replay. */
   settings: Settings;
   onSettings: (change: Partial<Settings>) => void;
@@ -278,12 +278,13 @@ function useReplayActions(p: Props, setMessage: (message: Message) => void, head
         // The file may have been slow to read: a player who has left the screen is not taken back to a replay.
         return onScreen.current ? onPlay(read.hill, read.source) : undefined;
       }
-      // The file took its time: the shelf and the settings are those of now, as the change below finds the shelf.
+      // The file took its time: the message tells of the shelf and the settings of now. The change gets both anew, for
+      // a player who left the screen and changed the settings since.
       const here = latest.current;
       const check = checkAgainst(here.hills);
       const rules = cleanupOf(here.settings.replays);
       const outcome = importedShelf(here.shelf, read.entries, now, check, rules);
-      onChangeShelf((current) => importedShelf(current, read.entries, now, check, rules).shelf);
+      onChangeShelf((current, cleanup) => importedShelf(current, read.entries, now, check, cleanup).shelf);
       return importNote(say, read, outcome, addedAfterCleanup(here.shelf, outcome.shelf, rules, now));
     },
   };
