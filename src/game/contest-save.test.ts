@@ -17,7 +17,7 @@ import {
   type CompetitionRun,
 } from "./competition-run";
 import { keptOf, parseSavedContest, runOfKept, type SavedContest } from "./contest-save";
-import { cupPhase } from "./cup";
+import { competitionCupPoints, cupPhase } from "./cup";
 import { OWN_HILLS, type HillChoice } from "./hill-choice";
 
 const seeds = () => {
@@ -201,6 +201,39 @@ describe.runIf(first && second)("a kept competition", () => {
         changed(["cup", "competition", "scores", roundIndex, jumped], { distanceM: 90, points: Infinity, fell: false }),
       ),
     ).toBeNull();
+  });
+
+  it("refuses a state between the rounds that is not at the start of the second round", () => {
+    expect(parseSavedContest(changed(["roundStarted"], false))).toBeNull();
+  });
+
+  it("refuses a second round whose order does not follow from the first", () => {
+    const secondStart = cup.find((c) => c.cup.competition.round === 2 && c.cup.competition.position === 0);
+    if (secondStart === undefined) throw new Error("no second round");
+    const order = [...secondStart.cup.competition.order];
+    expect(order.length).toBeGreaterThan(1);
+    expect(parseSavedContest(json(secondStart))).toEqual(json(secondStart));
+    const [a, b] = order;
+    const swapped = order.with(0, b ?? 0).with(1, a ?? 0);
+    const state = { ...secondStart.cup.competition, order: swapped };
+    expect(parseSavedContest({ ...secondStart, cup: { ...secondStart.cup, competition: state } })).toBeNull();
+  });
+
+  it("refuses a first round marked finished while jumpers are left for the second", () => {
+    // The first round as it stands when the last jumper has jumped, but marked as the end of the competition.
+    const between = cup.find((c) => c.cup.index === 0 && c.cup.competition.round === 2 && !c.roundStarted);
+    if (between === undefined) throw new Error("no start of the second round");
+    const { competition } = between.cup;
+    const ended = {
+      ...competition,
+      round: 1,
+      order: competition.startOrder,
+      position: competition.startOrder.length,
+      finished: true,
+    };
+    const whole = { ...between, roundStarted: true, place: "standings", cup: { ...between.cup, competition: ended } };
+    const points = [competitionCupPoints(ended)];
+    expect(parseSavedContest({ ...whole, cup: { ...whole.cup, points } })).toBeNull();
   });
 
   it("refuses a place the cup is not at", () => {

@@ -196,8 +196,10 @@ export function MenuScreen({
     input.value = "";
     if (files.length === 0) return;
     // Files may come one at a time (some pickers allow only one), so new ones join those chosen before.
-    const exe = (await bytesOf(files, "dsj.exe")) ?? gameFiles.exe;
-    const dat = (await bytesOf(files, "dsj.dat")) ?? gameFiles.dat;
+    const chosen = await Promise.all([bytesOf(files, "dsj.exe"), bytesOf(files, "dsj.dat")]).catch(() => null);
+    if (chosen === null) return setMessage({ text: UI_TEXT.fileNotRead, error: true });
+    const exe = chosen[0] ?? gameFiles.exe;
+    const dat = chosen[1] ?? gameFiles.dat;
     const outcome = gameFilesOutcome({ ...(exe ? { exe } : {}), ...(dat ? { dat } : {}) }, (exeBytes, datBytes) =>
       originalHillChoices(readOriginalHills(exeBytes, datBytes)),
     );

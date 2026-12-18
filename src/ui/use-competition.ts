@@ -62,7 +62,7 @@ interface ShownJump {
 export function useCompetition(show: Show, ownOutfit: Outfit, keep: (contest: SavedContest | null) => void) {
   const [run, setRun] = useState<CompetitionRun | null>(null);
   const [jump, setJump] = useState<ShownJump | null>(null);
-  /** The run after the jump on the screen, once the player's jump is over. */
+  /** The run after the jump on the screen, once the player's jump counts. */
   const playerNext = useRef<CompetitionRun | null>(null);
 
   const board = (next: CompetitionRun) => {
@@ -176,7 +176,7 @@ export function useCompetition(show: Show, ownOutfit: Outfit, keep: (contest: Sa
       }
       jumpOf(withoutLog(run));
     },
-    /** The player's jump is over: its run is kept at once, so leaving before going on loses nothing. */
+    /** The player's jump counts: its run is kept at once, so leaving before going on loses nothing. */
     onPlayerResult: (result: JumpScore) => {
       if (run === null) return;
       playerNext.current = afterScore(run, result);

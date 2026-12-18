@@ -1,5 +1,13 @@
 import type { HillChoice } from "../game/hill-choice";
-import { ENGINE_REVISION, withLoaded, type Shelf, type ShelfEntry, type ShelfRefusal } from "../storage/replay-shelf";
+import {
+  ENGINE_REVISION,
+  pastAge,
+  withLoaded,
+  type Shelf,
+  type ShelfCleanup,
+  type ShelfEntry,
+  type ShelfRefusal,
+} from "../storage/replay-shelf";
 import type { ReplaySource } from "./jump-replay";
 import { entryPlaysTrue, playedResult, sourceOfEntry } from "./shelf-replays";
 
@@ -10,6 +18,8 @@ export interface ImportOutcome {
   alreadyKept: number;
   /** Replays whose stored result is not what they play to: left out. */
   untrue: number;
+  /** Replays the age rule of the settings would remove at once: left out, so they take no place from the others. */
+  cleanedAway: number;
   /** Why the rest could not be added: no room left. */
   refused: Exclude<ShelfRefusal, "alreadyKept"> | null;
 }
@@ -21,17 +31,22 @@ export interface ImportOutcome {
  */
 export type ImportCheck = (entry: ShelfEntry) => ShelfEntry | "untrue";
 
-/** Puts the replays of a file among the read ones, each once and checked, until there is no room left. */
+/**
+ * Puts the replays of a file among the read ones, each once and checked, until there is no room left; those the age
+ * rule `rules` would remove at once are left out first.
+ */
 export function importedShelf(
   shelf: Shelf,
   entries: readonly ShelfEntry[],
   now: Date,
   check: ImportCheck,
+  rules: ShelfCleanup,
 ): ImportOutcome {
   let current = shelf;
   let added = 0;
   let alreadyKept = 0;
   let untrue = 0;
+  let cleanedAway = 0;
   const stamp = now.toISOString();
   for (const [i, entry] of entries.entries()) {
     const checked = check(entry);
@@ -39,15 +54,21 @@ export function importedShelf(
       untrue++;
       continue;
     }
-    const outcome = withLoaded(current, { ...checked, kind: "loaded", id: `import:${stamp}:${i}` });
+    const loaded: ShelfEntry = { ...checked, kind: "loaded", id: `import:${stamp}:${i}` };
+    if (pastAge(loaded, rules, now)) {
+      cleanedAway++;
+      continue;
+    }
+    const outcome = withLoaded(current, loaded);
     if (outcome.refused === "alreadyKept") alreadyKept++;
-    else if (outcome.refused !== null) return { shelf: current, added, alreadyKept, untrue, refused: outcome.refused };
-    else {
+    else if (outcome.refused !== null) {
+      return { shelf: current, added, alreadyKept, untrue, cleanedAway, refused: outcome.refused };
+    } else {
       current = outcome.shelf;
       added++;
     }
   }
-  return { shelf: current, added, alreadyKept, untrue, refused: null };
+  return { shelf: current, added, alreadyKept, untrue, cleanedAway, refused: null };
 }
 
 /** The check of an imported replay against the hills of this game. */
