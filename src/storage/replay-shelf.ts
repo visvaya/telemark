@@ -278,7 +278,7 @@ export function cleanedShelf(shelf: Shelf, rules: ShelfCleanup, now: Date): Shel
 }
 
 /** Why a replay could not be kept by hand: the shelf has no room for it, or the clean-up would remove it at once. */
-export type KeepRefusal = ShelfRefusal | "cleanedAway";
+type KeepRefusal = ShelfRefusal | "cleanedAway";
 
 /**
  * What keeping a replay by hand comes to: why it cannot be kept, or how many other jumps the clean-up removes for it
