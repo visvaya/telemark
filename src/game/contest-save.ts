@@ -12,6 +12,7 @@ import {
 } from "./competition";
 import type { CompetitionRun } from "./competition-run";
 import { competitionCupPoints, cupPhase, type CupState } from "./cup";
+import { field } from "./field";
 import type { HillChoice } from "./hill-choice";
 import { RIVAL_LANDINGS } from "./rival-landing";
 
@@ -54,9 +55,6 @@ const CONTEST_LIMITS = {
 } as const;
 const L = CONTEST_LIMITS;
 
-const fieldOf = (v: unknown, key: string): unknown =>
-  typeof v === "object" && v !== null && !Array.isArray(v) ? Reflect.get(v, key) : undefined;
-
 const isWhole = (v: unknown, min: number, max: number): v is number =>
   typeof v === "number" && Number.isInteger(v) && v >= min && v <= max;
 
@@ -78,40 +76,40 @@ function listOf<T>(v: unknown, min: number, max: number, read: (item: unknown) =
 const booleanOf = (v: unknown): boolean | null => (typeof v === "boolean" ? v : null);
 
 function settingsOf(v: unknown): CompetitionSettings | null {
-  const rawHillIds = fieldOf(v, "hillIds");
+  const rawHillIds = field(v, "hillIds");
   const hillIds =
     rawHillIds === null ? null : listOf(rawHillIds, 0, MAX_CHOSEN_HILL_COUNT, (id) => (isHillId(id) ? id : null));
   if (rawHillIds !== null && hillIds === null) return null;
-  const players = listOf(fieldOf(v, "players"), L.SLOT_COUNT, L.SLOT_COUNT, booleanOf);
-  const cpus = listOf(fieldOf(v, "cpus"), L.SLOT_COUNT, L.SLOT_COUNT, (slot) => {
-    const on = fieldOf(slot, "on");
-    const level = CPU_LEVEL_SETTINGS.find((l) => l === fieldOf(slot, "level"));
+  const players = listOf(field(v, "players"), L.SLOT_COUNT, L.SLOT_COUNT, booleanOf);
+  const cpus = listOf(field(v, "cpus"), L.SLOT_COUNT, L.SLOT_COUNT, (slot) => {
+    const on = field(slot, "on");
+    const level = CPU_LEVEL_SETTINGS.find((l) => l === field(slot, "level"));
     return typeof on === "boolean" && level !== undefined ? { on, level } : null;
   });
-  const doubleCup = fieldOf(v, "doubleCup");
-  const watchCpu = fieldOf(v, "watchCpu");
-  const disqualification = DISQUALIFICATION_RULES.find((r) => r === fieldOf(v, "disqualification"));
+  const doubleCup = field(v, "doubleCup");
+  const watchCpu = field(v, "watchCpu");
+  const disqualification = DISQUALIFICATION_RULES.find((r) => r === field(v, "disqualification"));
   if (players === null || cpus === null || disqualification === undefined) return null;
   if (typeof doubleCup !== "boolean" || typeof watchCpu !== "boolean") return null;
   // Competitions kept before the landing of computer jumpers could be chosen ran with the original's.
-  const rawLanding = fieldOf(v, "rivalLanding");
+  const rawLanding = field(v, "rivalLanding");
   const rivalLanding = rawLanding === undefined ? "original" : RIVAL_LANDINGS.find((l) => l === rawLanding);
   if (rivalLanding === undefined) return null;
   return { hillIds, doubleCup, players, cpus, watchCpu, disqualification, rivalLanding };
 }
 
 function competitorOf(v: unknown): Competitor | null {
-  const kind = fieldOf(v, "kind");
-  const slot = fieldOf(v, "slot");
+  const kind = field(v, "kind");
+  const slot = field(v, "slot");
   if (!isWhole(slot, 0, L.SLOT_COUNT - 1)) return null;
   if (kind === "player") return { kind, slot };
   if (kind !== "cpu") return null;
-  const r = fieldOf(v, "record");
-  const form1 = fieldOf(r, "form1");
-  const form2 = fieldOf(r, "form2");
-  const talent1 = fieldOf(r, "talent1");
-  const talent2 = fieldOf(r, "talent2");
-  const level = fieldOf(r, "level");
+  const r = field(v, "record");
+  const form1 = field(r, "form1");
+  const form2 = field(r, "form2");
+  const talent1 = field(r, "talent1");
+  const talent2 = field(r, "talent2");
+  const level = field(r, "level");
   const trait = (t: unknown): t is number => isFiniteWithin(t, L.MAX_CPU_TRAIT);
   if (!trait(form1) || !trait(form2) || !trait(talent1) || !trait(talent2)) return null;
   if (!isWhole(level, 0, L.MAX_CPU_LEVEL)) return null;
@@ -133,9 +131,9 @@ function entrantsMatch(entrants: readonly Competitor[], settings: CompetitionSet
 }
 
 function scoreOf(v: unknown): JumpScore | null {
-  const distanceM = fieldOf(v, "distanceM");
-  const points = fieldOf(v, "points");
-  const fell = fieldOf(v, "fell");
+  const distanceM = field(v, "distanceM");
+  const points = field(v, "points");
+  const fell = field(v, "fell");
   if (!isFiniteWithin(distanceM, L.MAX_DISTANCE_M) || distanceM < 0) return null;
   if (Math.abs(distanceM * 100 - Math.round(distanceM * 100)) > L.CENTIMETRE_TOLERANCE) return null;
   if (!isFiniteWithin(points, L.MAX_ABS_POINTS) || typeof fell !== "boolean") return null;
@@ -161,18 +159,18 @@ function competitionOf(
   rule: DisqualificationRule,
 ): CompetitionState | null {
   const n = entrants.length;
-  const competitors = listOf(fieldOf(v, "competitors"), n, n, competitorOf);
+  const competitors = listOf(field(v, "competitors"), n, n, competitorOf);
   if (competitors === null || JSON.stringify(competitors) !== JSON.stringify(entrants)) return null;
-  const round = fieldOf(v, "round");
-  const finished = fieldOf(v, "finished");
-  const disqualification = fieldOf(v, "disqualification");
+  const round = field(v, "round");
+  const finished = field(v, "finished");
+  const disqualification = field(v, "disqualification");
   if (!isWhole(round, 1, L.ROUND_COUNT) || typeof finished !== "boolean" || disqualification !== rule) return null;
-  const startOrder = indexesOf(fieldOf(v, "startOrder"), n, n);
-  const order = indexesOf(fieldOf(v, "order"), n, round === 1 ? n : 1);
-  const position = fieldOf(v, "position");
+  const startOrder = indexesOf(field(v, "startOrder"), n, n);
+  const order = indexesOf(field(v, "order"), n, round === 1 ? n : 1);
+  const position = field(v, "position");
   if (startOrder === null || order === null || !isWhole(position, 0, order.length)) return null;
   if (finished !== (position === order.length)) return null;
-  const scores = listOf(fieldOf(v, "scores"), L.ROUND_COUNT, L.ROUND_COUNT, (r) =>
+  const scores = listOf(field(v, "scores"), L.ROUND_COUNT, L.ROUND_COUNT, (r) =>
     listOf(r, n, n, (s) => (s === null ? false : scoreOf(s))),
   )?.map((r) => r.map((s) => (s === false ? null : s)));
   // A jump not made yet is null; `false` only stands for it while the list is read, as null means unreadable there.
@@ -201,23 +199,23 @@ function competitionOf(
 }
 
 function cupOf(v: unknown, settings: CompetitionSettings): CupState | null {
-  const schedule = listOf(fieldOf(v, "schedule"), 1, L.MAX_COMPETITIONS, (id) => (isHillId(id) ? id : null));
+  const schedule = listOf(field(v, "schedule"), 1, L.MAX_COMPETITIONS, (id) => (isHillId(id) ? id : null));
   if (schedule === null) return null;
-  const index = fieldOf(v, "index");
+  const index = field(v, "index");
   if (!isWhole(index, 0, schedule.length - 1)) return null;
-  const entrants = listOf(fieldOf(v, "entrants"), 1, L.MAX_COMPETITORS, competitorOf);
+  const entrants = listOf(field(v, "entrants"), 1, L.MAX_COMPETITORS, competitorOf);
   if (entrants === null || !entrantsMatch(entrants, settings)) return null;
-  const competition = competitionOf(fieldOf(v, "competition"), entrants, settings.disqualification);
+  const competition = competitionOf(field(v, "competition"), entrants, settings.disqualification);
   if (competition === null) return null;
   const finishedCount = index + (competition.finished ? 1 : 0);
   const n = entrants.length;
-  const points = listOf(fieldOf(v, "points"), finishedCount, finishedCount, (row) =>
+  const points = listOf(field(v, "points"), finishedCount, finishedCount, (row) =>
     listOf(row, n, n, (p) => (isWhole(p, 0, L.MAX_ABS_POINTS) ? p : null)),
   );
   if (points === null) return null;
   const last = points.at(-1);
   if (competition.finished && (last === undefined || !sameList(last, competitionCupPoints(competition)))) return null;
-  const rawLots = fieldOf(v, "lots");
+  const rawLots = field(v, "lots");
   // A cup kept before the lots were drawn (0.22.1 and earlier) ranks its ties in entrant order.
   const lots = rawLots === undefined ? entrants.map((_e, i) => i) : indexesOf(rawLots, n, n);
   if (lots === null) return null;
@@ -227,11 +225,11 @@ function cupOf(v: unknown, settings: CompetitionSettings): CupState | null {
 /** A saved competition, or null for anything that is not a consistent one. Never throws; extra fields are ignored. */
 export function parseSavedContest(v: unknown): SavedContest | null {
   try {
-    const settings = settingsOf(fieldOf(v, "settings"));
+    const settings = settingsOf(field(v, "settings"));
     if (settings === null) return null;
-    const cup = cupOf(fieldOf(v, "cup"), settings);
-    const roundStarted = fieldOf(v, "roundStarted");
-    const place = CONTEST_PLACES.find((p) => p === fieldOf(v, "place"));
+    const cup = cupOf(field(v, "cup"), settings);
+    const roundStarted = field(v, "roundStarted");
+    const place = CONTEST_PLACES.find((p) => p === field(v, "place"));
     if (cup === null || typeof roundStarted !== "boolean" || place === undefined) return null;
     const state = cup.competition;
     // Between rounds: the second round is due and nobody has jumped in it.

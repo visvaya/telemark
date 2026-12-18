@@ -8,7 +8,6 @@ import {
   jumpCanvas,
   list,
   openCompetitionSetup,
-  openJumpControls,
   openMenu,
   press,
   SAVE_KEY,
@@ -19,7 +18,7 @@ import { audioState, installAudioProbe, noFirefoxSound, SILENT_LEVEL } from "./s
 import { expect, test, type DeviceTraits } from "./support/fixtures";
 import { loadToneDat, ORIGINAL_LEVEL } from "./support/original-sounds";
 import { box, hillBox, ownHill, setUp, startCpuCup, twoOwnHills } from "./support/competition";
-import { centerOf, playJump } from "./support/jump";
+import { centerOf, jumpToTouchdown, playJump } from "./support/jump";
 import { layoutProblems } from "./support/layout-audit";
 
 const FINAL = "Klasyfikacja końcowa";
@@ -468,21 +467,34 @@ const KEPT_LINE = "Puchar Świata · konkurs 1 z 2 · 2. seria";
 /** The way out of a competition jump that keeps the competition. */
 const LEAVE_KEPT = "Wyjdź do menu (zawody zostaną zapisane)";
 
-test("a finished jump is kept when the player leaves before going on", async ({ page, traits }) => {
-  await openMenu(page);
-  await openCompetitionSetup(page, traits);
-  await press(button(page, TEXT.contestStart), traits);
-  await press(button(page, /^Dalej: skacze Gracz 1/), traits);
-  await expect(jumpCanvas(page)).toBeVisible();
-  await playJump(page, traits);
-  // Out through the menu without going on to the next jumper, then back in.
-  await openJumpControls(page, traits);
-  await press(button(page, TEXT.toMainMenu), traits);
-  await press(button(page, LEAVE_KEPT), traits);
-  await expect(page.getByRole("heading", { name: TEXT.menuHeading })).toBeVisible();
-  await press(button(page, RESUME), traits);
-  await expect(rowOf(page, "Gracz 1").locator(".contest-distance").nth(0)).toHaveText(DISTANCE);
-});
+/** The mouse may still be captured while the jumper slides out, so no click reaches a button: the key opens the menu. */
+async function openMenuInSlide(page: Page, traits: DeviceTraits): Promise<void> {
+  if (traits.desktop) await page.keyboard.press("Escape");
+  else await press(button(page, TEXT.pause), traits);
+  await expect(button(page, TEXT.resume)).toBeVisible();
+}
+
+for (const { moment, jump } of [
+  { moment: "a finished jump", jump: playJump },
+  // Should a loaded machine open the menu only once the jumper has stopped, this is the case above.
+  { moment: "a landed jump, the jumper still sliding out,", jump: jumpToTouchdown },
+]) {
+  test(`${moment} is kept when the player leaves before going on`, async ({ page, traits }) => {
+    await openMenu(page);
+    await openCompetitionSetup(page, traits);
+    await press(button(page, TEXT.contestStart), traits);
+    await press(button(page, /^Dalej: skacze Gracz 1/), traits);
+    await expect(jumpCanvas(page)).toBeVisible();
+    await jump(page, traits);
+    // Out through the menu without going on to the next jumper, then back in.
+    await openMenuInSlide(page, traits);
+    await press(button(page, TEXT.toMainMenu), traits);
+    await press(button(page, LEAVE_KEPT), traits);
+    await expect(page.getByRole("heading", { name: TEXT.menuHeading })).toBeVisible();
+    await press(button(page, RESUME), traits);
+    await expect(rowOf(page, "Gracz 1").locator(".contest-distance").nth(0)).toHaveText(DISTANCE);
+  });
+}
 
 test("the answer to the question about replacing a kept competition starts the setup as it is then", async ({
   page,
@@ -563,7 +575,8 @@ test("a cup goes on after the page is loaded again, and a new one asks first", a
   await expect(button(page, RESUME)).toHaveCount(0);
 });
 
-test("a cup saved to a file goes on from it on a page without it", async ({ page, traits }) => {
+/** A cup started and saved to a file; the page then has no competition kept, and the setup screen is open. */
+async function openSetupWithCupFile(page: Page, traits: DeviceTraits) {
   // The file comes as a download on every device, so the test can take it.
   await page.addInitScript(() => Object.defineProperty(navigator, "canShare", { value: undefined }));
   await openMenu(page);
@@ -580,12 +593,43 @@ test("a cup saved to a file goes on from it on a page without it", async ({ page
   await page.reload();
   await expect(button(page, RESUME)).toHaveCount(0);
   await openCompetitionSetup(page, traits);
-  const input = page.getByLabel("Wczytaj zawody z pliku");
+  const file = { name: download.suggestedFilename(), mimeType: "application/json", buffer: text };
+  return { board, file, input: page.getByLabel("Wczytaj zawody z pliku") };
+}
+
+test("a cup saved to a file goes on from it on a page without it", async ({ page, traits }) => {
+  const { board, file, input } = await openSetupWithCupFile(page, traits);
   await input.setInputFiles({ name: "broken.json", mimeType: "application/json", buffer: Buffer.from("{") });
   await expect(page.getByText("To nie jest plik zawodów Telemarku.")).toBeVisible();
-  await input.setInputFiles({ name: download.suggestedFilename(), mimeType: "application/json", buffer: text });
+  await input.setInputFiles(file);
   await expect(page.getByText("Konkurs 1 z 2")).toBeVisible();
   expect(await page.locator(".contest-table").innerText()).toBe(board);
+});
+
+test("a competition file that is slow to read does not start the competition once the setup is left", async ({
+  page,
+  traits,
+}) => {
+  const { file, input } = await openSetupWithCupFile(page, traits);
+  // The file arrives only when the test lets it, as one from a slow source does.
+  await page.evaluate(() => {
+    Blob.prototype.text = function slow(this: Blob) {
+      return new Promise<string>((resolve) => {
+        Reflect.set(window, "releaseFile", () => resolve(new Response(this).text()));
+      });
+    };
+  });
+  await input.setInputFiles(file);
+  await press(button(page, TEXT.back), traits);
+  await press(button(page, TEXT.training), traits);
+  await expect(page.getByRole("heading", { name: TEXT.hillListTitle })).toBeVisible();
+  await page.evaluate(() => {
+    const release: unknown = Reflect.get(window, "releaseFile");
+    if (typeof release === "function") Reflect.apply(release, undefined, []);
+  });
+  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+  await expect(page.getByRole("heading", { name: TEXT.hillListTitle })).toBeVisible();
+  await expect(page.getByText("Konkurs 1 z 2")).toHaveCount(0);
 });
 
 test("every name of a full field keeps one line, whole, at every width from 375 px", async ({ page, traits }) => {

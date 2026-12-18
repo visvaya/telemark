@@ -3,6 +3,8 @@ import type { HillChoice } from "../game/hill-choice";
 import { REPLAY_FILE_MAX_BYTES } from "../storage/replay-file";
 import {
   REPLAY_LIMITS,
+  addedAfterCleanup,
+  keepRefusal,
   oldestRemovable,
   shelfBytes,
   withKept,
@@ -21,7 +23,7 @@ import { formatSize } from "./number-text";
 import { exportedReplaysFile, readChosenFile } from "./replay-files";
 import { FramedNote, ReplayList } from "./replay-list";
 import { ReplaySettingsControls } from "./replay-settings";
-import { checkAgainst, importedShelf } from "./replay-import";
+import { checkAgainst, importedShelf, type ImportOutcome } from "./replay-import";
 import { RPL_EXPORT_OFFERED, rplExportable } from "./rpl-export";
 import { missingHillNote } from "./replay-hill";
 import { entryPlaysTrue, sourceOfEntry } from "./shelf-replays";
@@ -30,6 +32,9 @@ import { typedCount } from "./typed-number";
 import { useEntryFocus } from "./use-entry-focus";
 import { useFocusRescue } from "./use-focus-rescue";
 import { TOUCH_QUERY, useMediaQuery } from "./use-media-query";
+import { useLatest } from "./use-latest";
+import { useOnScreen } from "./use-on-screen";
+import { cleanupOf, type useReplayShelf } from "./use-replay-shelf";
 
 const T = UI_TEXT.replays;
 /** How long a first press of "remove" waits for the second. */
@@ -46,7 +51,7 @@ interface Props {
   /** The hills read from the player's Dsj.exe; a replay of the original plays on one of them. */
   originalHills: readonly HillChoice[];
   onPlay: (hill: HillChoice, source: ReplaySource) => void;
-  onChangeShelf: (change: (current: Shelf) => Shelf) => void;
+  onChangeShelf: ReturnType<typeof useReplayShelf>["change"];
   /** The player's settings: what is kept of the replays, what goes on its own, the slider of a replay. */
   settings: Settings;
   onSettings: (change: Partial<Settings>) => void;
@@ -136,6 +141,22 @@ const rowBox = (id: string): HTMLElement | null =>
     .find((row) => row.dataset["replayId"] === id)
     ?.querySelector("input") ?? null;
 
+/**
+ * What the player is told of the replays of a file: how many are on the list now (`onList`), and why the others are
+ * not. What the clean-up of the settings removes at once is told apart, so the import is not a clean success then.
+ */
+function importNote(say: Say, read: { unreadable: number; skipped: number }, outcome: ImportOutcome, onList: number) {
+  const cleanedAway = outcome.cleanedAway + outcome.added - onList;
+  const lines = [T.imported(onList, outcome.alreadyKept)];
+  if (read.unreadable > 0) lines.push(T.importUnreadable(read.unreadable));
+  if (read.skipped > 0) lines.push(T.importSkipped(read.skipped));
+  if (outcome.untrue > 0) lines.push(T.importUntrue(outcome.untrue));
+  if (cleanedAway > 0) lines.push(T.importCleanedAway(cleanedAway));
+  if (outcome.refused !== null) lines.push(T[outcome.refused]);
+  const error = outcome.refused !== null || read.unreadable + read.skipped + outcome.untrue + cleanedAway > 0;
+  return say(lines.join(" "), error);
+}
+
 /** What the replay screen does with the replays and with a chosen file. */
 function useReplayActions(p: Props, setMessage: (message: Message) => void, heading: RefObject<HTMLElement | null>) {
   const { shelf, hills, originalHills, onPlay, onChangeShelf } = p;
@@ -145,6 +166,8 @@ function useReplayActions(p: Props, setMessage: (message: Message) => void, head
   const preferShare = useMediaQuery(TOUCH_QUERY);
   /** A check of a .rpl file is running; another press waits for it. */
   const checking = useRef(false);
+  const onScreen = useOnScreen();
+  const latest = useLatest(p);
   const sayAt =
     (at: string): Say =>
     (text, error = false) =>
@@ -207,8 +230,8 @@ function useReplayActions(p: Props, setMessage: (message: Message) => void, head
     keep: (entry: ShelfEntry) => {
       confirm.disarm();
       const copy = { ...entry, id: `kept:${entry.id}` };
-      const outcome = withKept(shelf, copy);
-      if (outcome.refused !== null) return sayAt(entry.id)(T[outcome.refused], true);
+      const refused = keepRefusal(shelf, copy, cleanupOf(p.settings.replays), new Date());
+      if (refused !== null) return sayAt(entry.id)(T[refused], true);
       onChangeShelf((current) => withKept(current, copy).shelf);
       // The button of a kept replay is gone: the focus stays on its row.
       rescueFocus(() => rowBox(entry.id));
@@ -245,23 +268,24 @@ function useReplayActions(p: Props, setMessage: (message: Message) => void, head
       // Nothing larger than a full shelf is read at all: it is not a file of this game.
       if (file.size > REPLAY_FILE_MAX_BYTES) return say(T.notReplayFile, true);
       const now = new Date();
-      const read = await readChosenFile(new Uint8Array(await file.arrayBuffer()), originalHills, now);
+      const buffer = await file.arrayBuffer().catch(() => null);
+      if (buffer === null) return say(UI_TEXT.fileNotRead, true);
+      const read = await readChosenFile(new Uint8Array(buffer), originalHills, now);
       if (read.kind === "refused") return say(read.message, true);
       if (read.kind === "original") {
         const { entry } = read;
         if (entry) onChangeShelf((current) => withLoaded(current, entry).shelf);
-        return onPlay(read.hill, read.source);
+        // The file may have been slow to read: a player who has left the screen is not taken back to a replay.
+        return onScreen.current ? onPlay(read.hill, read.source) : undefined;
       }
-      const check = checkAgainst(hills);
-      const outcome = importedShelf(shelf, read.entries, now, check);
-      onChangeShelf((current) => importedShelf(current, read.entries, now, check).shelf);
-      const lines = [T.imported(outcome.added, outcome.alreadyKept)];
-      if (read.unreadable > 0) lines.push(T.importUnreadable(read.unreadable));
-      if (read.skipped > 0) lines.push(T.importSkipped(read.skipped));
-      if (outcome.untrue > 0) lines.push(T.importUntrue(outcome.untrue));
-      if (outcome.refused !== null) lines.push(T[outcome.refused]);
-      const error = outcome.refused !== null || read.unreadable + read.skipped + outcome.untrue > 0;
-      return say(lines.join(" "), error);
+      // The file took its time: the message tells of the shelf and the settings of now. The change gets both anew, for
+      // a player who left the screen and changed the settings since.
+      const here = latest.current;
+      const check = checkAgainst(here.hills);
+      const rules = cleanupOf(here.settings.replays);
+      const outcome = importedShelf(here.shelf, read.entries, now, check, rules);
+      onChangeShelf((current, cleanup) => importedShelf(current, read.entries, now, check, cleanup).shelf);
+      return importNote(say, read, outcome, addedAfterCleanup(here.shelf, outcome.shelf, rules, now));
     },
   };
 }

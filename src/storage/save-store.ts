@@ -1,4 +1,5 @@
-import { field, mergedSave, parseSave, readableSave, type SaveData } from "./save-data";
+import { field } from "../game/field";
+import { mergedSave, parseSave, readableSave, type SaveData } from "./save-data";
 
 /** Where saves live; chosen at run time by `detectBackend`. */
 export interface StorageBackend {
