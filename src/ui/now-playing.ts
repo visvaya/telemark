@@ -8,12 +8,12 @@ const ARTWORK: readonly MediaImage[] = [
 ];
 
 /**
- * What the phone shows of the game's sound, for training on a hill: the game, the hill and, where the page has
- * them, the game's icons.
+ * What the phone shows of the game's sound: the game, what is being jumped and, where the page has them, the
+ * game's icons.
  * @internal Exported for tests and tools; the game does not import it.
  */
-export function nowPlayingFor(hillLabel: string, withIcons: boolean): MediaMetadataInit {
-  const named = { title: UI_TEXT.appName, artist: UI_TEXT.nowPlaying.training(hillLabel) };
+export function nowPlayingFor(artist: string, withIcons: boolean): MediaMetadataInit {
+  const named = { title: UI_TEXT.appName, artist };
   return withIcons ? { ...named, artwork: [...ARTWORK] } : named;
 }
 
@@ -21,16 +21,16 @@ export function nowPlayingFor(hillLabel: string, withIcons: boolean): MediaMetad
  * Names the game's sound for the phone while the jump screen is up. Without it a phone shows the bare address of
  * the page on its lock screen; where the browser has no Media Session, nothing happens.
  */
-export function useNowPlaying(hillLabel: string): void {
+export function useNowPlaying(artist: string): void {
   useEffect(() => {
     // Both are missing in browsers without Media Session, which the types do not allow for.
     if (!("mediaSession" in navigator) || !("MediaMetadata" in window)) return undefined;
     const session = navigator.mediaSession;
     // The icons come with the web app manifest; the single-file page has neither and must fetch nothing.
     const withIcons = document.querySelector('link[rel="manifest"]') !== null;
-    session.metadata = new MediaMetadata(nowPlayingFor(hillLabel, withIcons));
+    session.metadata = new MediaMetadata(nowPlayingFor(artist, withIcons));
     return () => {
       session.metadata = null;
     };
-  }, [hillLabel]);
+  }, [artist]);
 }

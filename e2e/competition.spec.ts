@@ -8,6 +8,7 @@ import {
   jumpCanvas,
   list,
   openCompetitionSetup,
+  openJumpControls,
   openMenu,
   press,
   SAVE_KEY,
@@ -464,6 +465,67 @@ test("the standings of a cup have no column of wins, read out or not, where the 
 
 const RESUME = "Wznów zawody";
 const KEPT_LINE = "Puchar Świata · konkurs 1 z 2 · 2. seria";
+/** The way out of a competition jump that keeps the competition. */
+const LEAVE_KEPT = "Wyjdź do menu (zawody zostaną zapisane)";
+
+test("a finished jump is kept when the player leaves before going on", async ({ page, traits }) => {
+  await openMenu(page);
+  await openCompetitionSetup(page, traits);
+  await press(button(page, TEXT.contestStart), traits);
+  await press(button(page, /^Dalej: skacze Gracz 1/), traits);
+  await expect(jumpCanvas(page)).toBeVisible();
+  await playJump(page, traits);
+  // Out through the menu without going on to the next jumper, then back in.
+  await openJumpControls(page, traits);
+  await press(button(page, TEXT.toMainMenu), traits);
+  await press(button(page, LEAVE_KEPT), traits);
+  await expect(page.getByRole("heading", { name: TEXT.menuHeading })).toBeVisible();
+  await press(button(page, RESUME), traits);
+  await expect(rowOf(page, "Gracz 1").locator(".contest-distance").nth(0)).toHaveText(DISTANCE);
+});
+
+test("the answer to the question about replacing a kept competition starts the setup as it is then", async ({
+  page,
+  traits,
+}) => {
+  await openMenu(page);
+  await startCpuCup(page, traits);
+  await press(button(page, TEXT.contestAbandon), traits);
+  await press(button(page, LEAVE_KEPT), traits);
+  await openCompetitionSetup(page, traits);
+  await press(button(page, TEXT.contestStart), traits);
+  await expect(button(page, "Tak, rozpocznij nowe")).toBeVisible();
+  // The question does not lock the setup: a player taken on while it shows takes part.
+  await setUp(page, traits, { "Gracz 2": true });
+  await press(button(page, "Tak, rozpocznij nowe"), traits);
+  await expect(rowOf(page, "Gracz 2")).toBeVisible();
+});
+
+test("the menu of a watched computer jump shows the stored settings, offers nothing to keep and ignores Enter", async ({
+  page,
+  traits,
+}) => {
+  test.skip(!traits.desktop, "Enter is a key of the keyboard");
+  await openMenu(page);
+  await startWatchedCompetition(page, traits);
+  // Enter held on the board's button opens the jump, and its repeat does not skip it.
+  await button(page, /^Dalej: skacze Aatu Lehtovaara/).focus();
+  await page.keyboard.down("Enter");
+  await expect(jumpCanvas(page)).toBeVisible();
+  await page.keyboard.down("Enter");
+  await page.keyboard.up("Enter");
+  await press(button(page, TEXT.pause), traits);
+  await expect(button(page, TEXT.replayResume)).toBeVisible();
+  // Hints are on by default, though the picture of a computer jumper's jump goes without them.
+  await expect(button(page, UI_TEXT.settings.hintsOn)).toBeVisible();
+  await expect(button(page, TEXT.keepLast)).toHaveCount(0);
+  // A click beside the buttons leaves the focus on the page: Enter then does not skip the jump behind the menu.
+  await page.evaluate(() => {
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+  });
+  await page.keyboard.press("Enter");
+  await expect(button(page, TEXT.replayResume)).toBeVisible();
+});
 
 test("a cup goes on after the page is loaded again, and a new one asks first", async ({ page, traits }) => {
   await openMenu(page);

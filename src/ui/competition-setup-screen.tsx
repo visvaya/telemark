@@ -290,16 +290,24 @@ function RivalsChoice({
   );
 }
 
+/** What waits for the answer to the question: the start of the setup as it is then, or a chosen file. */
+type Pending = { kind: "start" } | { kind: "file"; go: () => void };
+
 /**
  * What starts a competition while another is kept: the question first. Also reads a chosen competition file, which
- * goes on as a kept one does once the question is answered.
+ * goes on as a kept one does once the question is answered. `begin` starts the setup as it is when it is called, so
+ * a change made while the question shows counts.
  */
-function useReplacing(kept: string | null, onReadFile: (file: File) => Promise<ChosenContest>) {
-  /** What waits for the answer to the question before the kept competition is replaced. */
-  const [pending, setPending] = useState<(() => void) | null>(null);
+function useReplacing(kept: string | null, onReadFile: (file: File) => Promise<ChosenContest>, begin: () => void) {
+  const [pending, setPending] = useState<Pending | null>(null);
   const [fileMessage, setFileMessage] = useState("");
+  const go = (what: Pending) => (what.kind === "start" ? begin() : what.go());
   /** Goes on at once without a kept competition, else after the question. */
-  const replacing = (go: () => void) => (kept === null ? go() : setPending(() => go));
+  const replacing = (what: Pending) => (kept === null ? go(what) : setPending(what));
+  const answerYes = () => {
+    setPending(null);
+    if (pending) go(pending);
+  };
   const onFile = async (e: ChangeEvent<HTMLInputElement>) => {
     const input = e.currentTarget;
     const file = input.files?.[0];
@@ -308,9 +316,9 @@ function useReplacing(kept: string | null, onReadFile: (file: File) => Promise<C
     // The same file may be chosen again after a change.
     input.value = "";
     setFileMessage(chosen.kind === "refused" ? chosen.message : "");
-    if (chosen.kind === "ready") replacing(chosen.go);
+    if (chosen.kind === "ready") replacing({ kind: "file", go: chosen.go });
   };
-  return { pending, setPending, replacing, fileMessage, onFile };
+  return { pending, setPending, replacing, answerYes, fileMessage, onFile };
 }
 
 /** Why the competition cannot start: the ids are what the start button is described by. */
@@ -346,7 +354,6 @@ export function CompetitionSetupScreen({
   const headingRef = useRef<HTMLHeadingElement>(null);
   useEntryFocus(headingRef, focusOnEntry);
   const startRef = useRef<HTMLButtonElement>(null);
-  const { pending, setPending, replacing, fileMessage, onFile } = useReplacing(kept, onReadFile);
   const ticked = tickedIds(hills, settings.hillIds);
   const schedule = cupSchedule(
     ticked,
@@ -357,7 +364,12 @@ export function CompetitionSetupScreen({
   const nobody = participantCount(settings) === 0;
   const noHill = scheduled.length === 0;
   const ready = !nobody && !noHill;
-  const start = ready ? () => replacing(() => onStart(scheduled)) : undefined;
+  const { pending, setPending, replacing, answerYes, fileMessage, onFile } = useReplacing(kept, onReadFile, () => {
+    if (ready) onStart(scheduled);
+    // The question is gone with its button: the focus goes to the one that says why it cannot start.
+    else startRef.current?.focus();
+  });
+  const start = ready ? () => replacing({ kind: "start" }) : undefined;
   // The summary says what the button starts; each reason it cannot start is linked too.
   const describedBy = [!noHill && "contest-summary", nobody && NOBODY_ID, noHill && NO_HILL_ID]
     .filter(Boolean)
@@ -416,10 +428,7 @@ export function CompetitionSetupScreen({
         {pending !== null && kept !== null && (
           <ReplaceQuestion
             kept={kept}
-            onYes={() => {
-              setPending(null);
-              pending();
-            }}
+            onYes={answerYes}
             onNo={() => {
               setPending(null);
               startRef.current?.focus();

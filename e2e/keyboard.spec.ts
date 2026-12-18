@@ -3,7 +3,7 @@ import { OWN_HILL_SPECS } from "../src/hills/own-hills";
 import { announcement, button, jumpCanvas, list, openJumpFromStart, openMenu, TEXT } from "./support/app";
 import { expect, test, type DeviceTraits } from "./support/fixtures";
 import { expectVisibleFocus, tabThrough, tabTo } from "./support/focus";
-import { playJump } from "./support/jump";
+import { playJump, startWithMouse } from "./support/jump";
 import { UI_TEXT } from "../src/text/ui-text";
 import { UPDATE_CHECK } from "./support/pwa";
 
@@ -177,6 +177,23 @@ test("after a jump P watches it again and S keeps it, as the original's (P)owtó
   await expect(page.getByRole("status").filter({ hasText: "Ostatni skok jest zachowany" })).toBeVisible();
   await page.keyboard.press("KeyP");
   await expect(announcement(page)).toHaveText(/^Powtórka skoku\./);
+});
+
+test("the note that the last jump is kept does not come back for a later jump", async ({ page, traits }) => {
+  await openJumpFromStart(page, traits);
+  await playJump(page, traits);
+  const note = page.getByRole("status").filter({ hasText: "Ostatni skok jest zachowany" });
+  // At the gate of the next jump the last one is kept, and the note says so until the jump says something new.
+  await page.keyboard.press("KeyR");
+  await expect(announcement(page)).toHaveText("");
+  await page.keyboard.press("KeyS");
+  await expect(note).toBeVisible();
+  await startWithMouse(page);
+  await expect(note).toBeHidden();
+  // The gate of a later jump says the same words as the first one did, and the note stays away.
+  await page.keyboard.press("KeyR");
+  await expect(announcement(page)).toHaveText("");
+  await expect(note).toBeHidden();
 });
 
 test("Escape in the instructions goes back to the menu, like the back button, and keeps the menu open", async ({

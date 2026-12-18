@@ -2,7 +2,9 @@ import type { Page } from "@playwright/test";
 import {
   button,
   closeJumpControls,
+  jumpCanvas,
   list,
+  openCompetitionSetup,
   openHillList,
   openJump,
   openJumpControls,
@@ -127,21 +129,34 @@ test("the sound stops while the page is hidden and comes back with it", async ({
   await expect.poll(level(page)).toBeGreaterThan(AUDIBLE_LEVEL);
 });
 
+const hasMediaSession = (page: Page) => page.evaluate(() => "mediaSession" in navigator && "MediaMetadata" in window);
+
+/** What the phone shows of the game's sound, null when nothing. */
+const shownOnPhone = (page: Page) =>
+  page.evaluate(() => {
+    const metadata = "mediaSession" in navigator ? navigator.mediaSession.metadata : null;
+    return metadata === null ? null : { title: metadata.title, artist: metadata.artist };
+  });
+
 test("the phone is told the name of the game and of the hill while the jump screen is up", async ({ page, traits }) => {
-  const shown = () =>
-    page.evaluate(() => {
-      const metadata = "mediaSession" in navigator ? navigator.mediaSession.metadata : null;
-      return metadata === null ? null : { title: metadata.title, artist: metadata.artist };
-    });
   await openJumpFromStart(page, traits);
-  const supported = await page.evaluate(() => "mediaSession" in navigator && "MediaMetadata" in window);
-  test.skip(!supported, "this engine has no Media Session");
-  expect(await shown()).toEqual({ title: "Telemark", artist: "Trening: Ćwiczebna K90" });
+  test.skip(!(await hasMediaSession(page)), "this engine has no Media Session");
+  expect(await shownOnPhone(page)).toEqual({ title: "Telemark", artist: "Trening: Ćwiczebna K90" });
 
   await openJumpControls(page, traits);
   await press(button(page, TEXT.toMainMenu), traits);
   await expect(page.getByRole("heading", { name: TEXT.menuHeading })).toBeVisible();
-  expect(await shown()).toBeNull();
+  expect(await shownOnPhone(page)).toBeNull();
+});
+
+test("the phone is told that a jump belongs to a competition", async ({ page, traits }) => {
+  await openMenu(page);
+  test.skip(!(await hasMediaSession(page)), "this engine has no Media Session");
+  await openCompetitionSetup(page, traits);
+  await press(button(page, TEXT.contestStart), traits);
+  await press(button(page, /^Dalej: skacze Gracz 1/), traits);
+  await expect(jumpCanvas(page)).toBeVisible();
+  expect((await shownOnPhone(page))?.artist).toMatch(/^Zawody: /);
 });
 
 /**
