@@ -291,8 +291,8 @@ jobs:
       - name: The game keeps its time and memory budgets
         if: matrix.suite == 'perf'
         run: pnpm test:browser:perf
-      # A test that failed and then passed on its retry leaves the run green; the trace of the failed attempt is
-      # the only record of what went wrong, so it is kept as well, after a secret scan of what it holds.
+      # A measurement that failed and then passed on its retry leaves the run green; the trace of the failed attempt
+      # is the only record of what went wrong, so it is kept as well, after a secret scan of what it holds.
       - name: No secrets in the test reports
         id: report-scan
         if: ${{ !cancelled() && (failure() || hashFiles('test-results/**/trace.zip', 'test-results-perf/**/trace.zip') != '') }}
