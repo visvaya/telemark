@@ -276,6 +276,8 @@ export const UI_TEXT = {
     noHill: (hillNumber: number) =>
       `Wczy|ta|ny Dsj.exe nie ma skocz|ni nr ${hillNumber}, z~któ|rej jest ta po|wtór|ka.`,
     groups: { record: "Rekordy skoczni", kept: "Zachowane", recent: "Ostatnie skoki", loaded: "Wczytane" },
+    /** The heading of a group that folds: its name and how many replays it holds. */
+    groupTitle: (name: string, count: number) => `${name} (${count})`,
     empty: "Nie ma jeszcze zapisanych powtórek.",
     /** One replay of the list: its result, its date and what it weighs. */
     row: (distance: string, points: string, date: string, size: string) =>

@@ -8,6 +8,7 @@ import {
   withRecord,
   type Shelf,
   type ShelfCleanup,
+  type ShelfKind,
   type KeepResult,
 } from "../storage/replay-shelf";
 import { detectReplayStore, type ReplayStore } from "../storage/replay-store";
@@ -17,6 +18,7 @@ import type { ReplaySource } from "./jump-replay";
 import type { FinishedJump } from "./jump-runs";
 import { ownEntry, recordReplayOf, slimRecording } from "./shelf-replays";
 import { shelfSync } from "./shelf-sync";
+import { foldedAfterChange } from "./replay-order";
 
 const BYTES_PER_KB = 1000;
 
@@ -40,6 +42,14 @@ export function useReplayShelf(settings: ReplaySettings) {
   const [storeName, setStoreName] = useState(store.name);
   // Whether the browser offers a store at all; where it does not, the replays screen says so on its own.
   const [offered] = useState(() => store.name !== "memory");
+  // The groups of the replays screen the player folded: kept while the game is open, not stored.
+  const [folded, setFolded] = useState<ReadonlySet<ShelfKind>>(new Set());
+  const [seenShelf, setSeenShelf] = useState<Shelf>(shelf);
+  // A group that gets a replay opens, whichever screen the player is on when it arrives.
+  if (seenShelf !== shelf) {
+    setSeenShelf(shelf);
+    setFolded(foldedAfterChange(folded, seenShelf, shelf));
+  }
   const { maxAgeDays, maxSizeKb } = settings;
   const cleanup = useRef(cleanupOf(settings));
   // oxlint-disable-next-line react/refs -- the clean-up reads the ref when a shelf is taken from the store, not in a render
@@ -130,13 +140,21 @@ export function useReplayShelf(settings: ReplaySettings) {
     return result;
   };
 
+  const setGroupFolded = (kind: ShelfKind, fold: boolean) =>
+    setFolded((current) => {
+      const next = new Set(current);
+      if (fold) next.add(kind);
+      else next.delete(kind);
+      return next;
+    });
   const recordHillIds = new Set(shelf.filter((e) => e.kind === "record").map((e) => e.hill.id));
   return {
     shelf,
     change,
+    /** What the replays screen takes: the shelf, its changes, the groups folded and how to fold one. */
+    forReplaysScreen: { shelf, onChangeShelf: change, storeName, folded, onFold: setGroupFolded },
     onJumpFinished,
     keepJump,
-    storeName,
     /** The browser offers a store, but writes to it keep failing: the replays of this visit may not outlast it. */
     notStored: offered && storeName === "memory",
     recordHillIds,
