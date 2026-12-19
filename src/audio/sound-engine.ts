@@ -205,7 +205,7 @@ interface FlutterNodes {
   depth: GainLike;
 }
 
-const LAYER_KEYS = ["rumble", "skis", "air", "whistle", "wind"] as const;
+const LAYER_KEYS = ["rumble", "skis", "air", "wind"] as const;
 
 /** The nodes the engine builds once per context: the master gain, the noise, the continuous layers. */
 interface SoundGraph {
@@ -256,9 +256,8 @@ function buildGraph(c: ContextLike, volume: number): SoundGraph {
     noise,
     layers: {
       rumble: layer(deepNoise, "lowpass", bus),
-      skis: layer(noise, "bandpass", bus),
+      skis: layer(noise, "lowpass", bus),
       air: layer(noise, "lowpass", master),
-      whistle: layer(noise, "bandpass", master),
       wind: layer(noise, "lowpass", master),
     },
     flutter: { bus, wave, depth },
@@ -330,7 +329,7 @@ function playCue({ burst, tone }: Voices, t: number, cue: SoundCue, pitch: numbe
       // Only felt: the gust of the push is still sounding.
       break;
     case "landing":
-      tone(t, "sine", 100, 45, 0.45, 0.22);
+      tone(t, "sine", 100, 45, 0.2, 0.22);
       burst(t, "lowpass", 600, 600, 0.28, 0.18);
       // Snow thrown up by the skis.
       burst(t, "bandpass", 3200, 1400, 0.14, 0.45);
