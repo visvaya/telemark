@@ -28,8 +28,8 @@ export interface AudioState {
   level: number;
 }
 
-/** Above this level the output is a sound; the quietest continuous layer (wind at the gate) is far louder. */
-export const AUDIBLE_LEVEL = 0.001;
+/** Above this level the output is a sound; the quietest continuous layer (a calm at the gate) is over twice as loud. */
+export const AUDIBLE_LEVEL = 0.0005;
 /** Below this level the output is silence: a faded-out gain keeps decaying towards zero and never reaches it. */
 export const SILENT_LEVEL = 0.0001;
 

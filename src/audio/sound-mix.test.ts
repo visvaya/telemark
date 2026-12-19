@@ -35,28 +35,25 @@ describe("sound mix", () => {
     expect(fast.flutter.rateHz).toBeGreaterThan(slow.flutter.rateHz);
     const snow = soundMix({ ...base, onTrack: false, groundSpeedMPerS: 24 });
     expect(snow.flutter.depth).toBe(0);
-    // Snow hisses: a wider, higher band than the narrow note of skis on the icy track, over a softer rumble.
-    expect(snow.skis.q).toBeLessThan(fast.skis.q);
-    expect(snow.skis.freqHz).toBeGreaterThan(fast.skis.freqHz);
-    expect(snow.rumble.gain).toBeLessThan(fast.rumble.gain);
-    expect(snow.skis.gain).toBeGreaterThan(0);
+    // The snow is one deep rush, without the edge of the skis on the icy track.
+    expect(snow.skis.gain).toBe(0);
+    expect(snow.rumble.gain).toBeGreaterThan(0);
   });
 
   it("brings in the rushing air in flight and keeps a faint wind that grows with the wind", () => {
     const flying = soundMix({ ...base, airborne: true, airSpeedMPerS: 25 });
     expect(flying.air.gain).toBeGreaterThan(0);
-    expect(flying.whistle.gain).toBeGreaterThan(0);
     const faster = soundMix({ ...base, airborne: true, airSpeedMPerS: 27 });
-    expect(faster.whistle.freqHz).toBeGreaterThan(flying.whistle.freqHz);
-    expect([soundMix(base).air.gain, soundMix(base).whistle.gain]).toEqual([0, 0]);
+    expect(faster.air.freqHz).toBeGreaterThan(flying.air.freqHz);
+    expect(soundMix(base).air.gain).toBe(0);
     expect(soundMix({ ...base, windMPerS: 4 }).wind.gain).toBeGreaterThan(soundMix(base).wind.gain);
     expect(soundMix(base).wind.gain).toBeGreaterThan(0);
   });
 
   it("goes quiet when paused", () => {
     const mix = soundMix({ ...base, airborne: true, airSpeedMPerS: 25, windMPerS: 4, paused: true });
-    const gains = [mix.rumble.gain, mix.skis.gain, mix.air.gain, mix.whistle.gain, mix.wind.gain];
-    expect(gains).toEqual([0, 0, 0, 0, 0]);
+    const gains = [mix.rumble.gain, mix.skis.gain, mix.air.gain, mix.wind.gain];
+    expect(gains).toEqual([0, 0, 0, 0]);
     const sliding = soundMix({ ...base, groundSpeedMPerS: 24, paused: true });
     expect([sliding.rumble.gain, sliding.skis.gain]).toEqual([0, 0]);
   });
