@@ -329,10 +329,10 @@ function playCue({ burst, tone }: Voices, t: number, cue: SoundCue, pitch: numbe
       // Only felt: after a press its gust is still sounding, and without one the skis leave in silence.
       break;
     case "landing":
-      tone(t, "sine", 100, 45, 0.2, 0.22);
-      burst(t, "lowpass", 600, 600, 0.28, 0.18);
-      // Snow thrown up by the skis.
-      burst(t, "bandpass", 3200, 1400, 0.14, 0.45);
+      // A light blow over a low tone, and a long, soft rustle of the snow.
+      burst(t, "lowpass", 1217, 456, 0.085, 0.116, 0.002);
+      tone(t, "sine", 120, 60, 0.1, 0.2);
+      burst(t + 0.02, "lowpass", 814, 444, 0.115, 0.865, 0.092);
       break;
     case "crash":
       // One short blow.
@@ -340,9 +340,10 @@ function playCue({ burst, tone }: Voices, t: number, cue: SoundCue, pitch: numbe
       tone(t, "sine", 280, 120, 0.398, 0.16);
       break;
     case "secondTouch":
-      // The other ski, lighter than the landing.
-      tone(t, "sine", 130, 65, 0.3, 0.12);
-      burst(t, "bandpass", 2600, 1400, 0.12, 0.15);
+      // The other ski: the landing, lighter and shorter.
+      burst(t, "lowpass", 1217, 456, 0.09, 0.1, 0.002);
+      tone(t, "sine", 130, 70, 0.09, 0.14);
+      burst(t + 0.02, "lowpass", 900, 500, 0.12, 0.3, 0.05);
       break;
     case "crashContact":
       // The body hits the snow again: a dull thud.
