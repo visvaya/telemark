@@ -1,7 +1,7 @@
 import type { HillLook } from "../render/hill-look";
 import { buildHillProfile } from "../sim/hill-setup";
 import type { HillProfile } from "../sim/hill-profile";
-import { HILL_NAME_TEXT_BASE, TEXT_RESOURCE_ID, readResource, readText } from "./dsj-dat";
+import { HILL_NAME_TEXT_BASE, readPolishTexts, readText } from "./dsj-dat";
 import { readHillLook } from "./hill-look-reader";
 import { readHillTable, type HillDefinition } from "./hill-table";
 import { readMzImage } from "./mz-image";
@@ -24,7 +24,7 @@ export interface OriginalHill {
  */
 export function readOriginalHills(exe: Uint8Array, dat?: Uint8Array): OriginalHill[] {
   const table = readHillTable(readMzImage(exe).image);
-  const texts = dat ? readResource(dat, TEXT_RESOURCE_ID) : null;
+  const texts = dat ? readPolishTexts(dat) : null;
   return table.map((definition) => ({
     number: definition.number,
     name: texts ? readText(texts, HILL_NAME_TEXT_BASE + definition.number) : null,

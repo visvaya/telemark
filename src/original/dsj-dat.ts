@@ -9,8 +9,10 @@
  */
 
 const DIRECTORY_ENTRY_BYTES = 4;
-/** Polish user-interface texts of v2.10P. */
-export const TEXT_RESOURCE_ID = 220;
+/** The Polish user-interface texts of v2.10P. */
+const TEXT_RESOURCE_ID = 220;
+/** The Polish texts of the v2.1 demo, which holds one resource per language. */
+const DEMO_TEXT_RESOURCE_ID = 206;
 /** Text index of the name of hill 1; hill n uses HILL_NAME_TEXT_BASE + n. */
 export const HILL_NAME_TEXT_BASE = 198;
 
@@ -47,6 +49,20 @@ export function readResource(dat: Uint8Array, id: number): Uint8Array | null {
     throw new Error(`resource ${id}: length past the end of the file`);
   }
   return dat.subarray(offset + 2, offset + 2 + length);
+}
+
+/**
+ * The resource with the Polish texts of either version, or null when the file has none. The demo's is only a
+ * fallback for the hill names: when it is damaged the hills come without names, as from a file without it.
+ */
+export function readPolishTexts(dat: Uint8Array): Uint8Array | null {
+  const full = readResource(dat, TEXT_RESOURCE_ID);
+  if (full !== null) return full;
+  try {
+    return readResource(dat, DEMO_TEXT_RESOURCE_ID);
+  } catch {
+    return null;
+  }
 }
 
 // Code page 852 (Central European DOS), bytes 0x80..0xFF.
