@@ -22,9 +22,9 @@ export interface MixInput {
 /** One continuous layer: a filtered noise at a gain. */
 export interface Layer {
   gain: number;
-  /** Centre (band-pass) or cut-off (low-pass) frequency of the layer's filter. */
+  /** Cut-off frequency of the layer's low-pass filter. */
   freqHz: number;
-  /** Sharpness of the filter: a high value gives a band-pass a pitch, a low one leaves a hiss. */
+  /** Resonance of the filter at the cut-off. */
   q: number;
 }
 

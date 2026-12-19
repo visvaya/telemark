@@ -237,12 +237,12 @@ function buildGraph(c: ContextLike, volume: number): SoundGraph {
   wave.connect(depth);
   depth.connect(bus.gain);
   wave.start();
-  const layer = (buffer: BufferLike, type: BiquadFilterType, out: NodeLike): ContinuousLayer => {
+  const layer = (buffer: BufferLike, out: NodeLike): ContinuousLayer => {
     const source = c.createBufferSource();
     source.buffer = buffer;
     source.loop = true;
     const filter = c.createBiquadFilter();
-    filter.type = type;
+    filter.type = "lowpass";
     const gain = c.createGain();
     gain.gain.setValueAtTime(0, c.currentTime);
     source.connect(filter);
@@ -255,10 +255,10 @@ function buildGraph(c: ContextLike, volume: number): SoundGraph {
     master,
     noise,
     layers: {
-      rumble: layer(deepNoise, "lowpass", bus),
-      skis: layer(noise, "lowpass", bus),
-      air: layer(noise, "lowpass", master),
-      wind: layer(noise, "lowpass", master),
+      rumble: layer(deepNoise, bus),
+      skis: layer(noise, bus),
+      air: layer(noise, master),
+      wind: layer(noise, master),
     },
     flutter: { bus, wave, depth },
   };
@@ -326,7 +326,7 @@ function playCue({ burst, tone }: Voices, t: number, cue: SoundCue, pitch: numbe
       burst(t, "lowpass", 900, 2200, 0.675, 0.4, 0.14);
       break;
     case "takeoff":
-      // Only felt: the gust of the push is still sounding.
+      // Only felt: after a press its gust is still sounding, and without one the skis leave in silence.
       break;
     case "landing":
       tone(t, "sine", 100, 45, 0.2, 0.22);
