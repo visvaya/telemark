@@ -108,6 +108,7 @@ function fakeContext({ startState = "suspended", settle = true, refusals = 0 } =
       return {
         buffer: null,
         loop: false,
+        playbackRate: fakeParam(),
         connect: () => undefined,
         start: () => {
           started++;
@@ -191,9 +192,9 @@ describe("sound engine", () => {
     engine.unlock();
     expect(made).toBe(1);
     expect(fake.resumed).toBe(1);
-    // Rumble, skis, air and wind loop from the start (made louder or quieter afterwards), plus one silent tick
+    // Rumble, skis, air, whistle and wind loop from the start (made louder or quieter afterwards), plus one silent tick
     // that unlocks iOS; once running, further gestures start nothing.
-    expect(fake.started).toBe(5);
+    expect(fake.started).toBe(6);
   });
 
   it("is prepared before any gesture, so that a gesture only resumes it", () => {
@@ -206,12 +207,12 @@ describe("sound engine", () => {
     engine.prepare();
     // The context and the continuous layers exist, still silent.
     expect(made).toBe(1);
-    expect(fake.started).toBe(4);
+    expect(fake.started).toBe(5);
     expect(fake.resumed).toBe(0);
     engine.unlock();
     expect(made).toBe(1);
     expect(fake.resumed).toBe(1);
-    expect(fake.started).toBe(5);
+    expect(fake.started).toBe(6);
   });
 
   it("on a page not touched before, keeps a context that the browser started on its own silent until a gesture", () => {

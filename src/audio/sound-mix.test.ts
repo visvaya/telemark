@@ -45,14 +45,18 @@ describe("sound mix", () => {
   it("brings in the rushing air in flight and keeps a faint wind that grows with the wind", () => {
     const flying = soundMix({ ...base, airborne: true, airSpeedMPerS: 25 });
     expect(flying.air.gain).toBeGreaterThan(0);
-    expect(soundMix(base).air.gain).toBe(0);
+    expect(flying.whistle.gain).toBeGreaterThan(0);
+    const faster = soundMix({ ...base, airborne: true, airSpeedMPerS: 27 });
+    expect(faster.whistle.freqHz).toBeGreaterThan(flying.whistle.freqHz);
+    expect([soundMix(base).air.gain, soundMix(base).whistle.gain]).toEqual([0, 0]);
     expect(soundMix({ ...base, windMPerS: 4 }).wind.gain).toBeGreaterThan(soundMix(base).wind.gain);
     expect(soundMix(base).wind.gain).toBeGreaterThan(0);
   });
 
   it("goes quiet when paused", () => {
     const mix = soundMix({ ...base, airborne: true, airSpeedMPerS: 25, windMPerS: 4, paused: true });
-    expect([mix.rumble.gain, mix.skis.gain, mix.air.gain, mix.wind.gain]).toEqual([0, 0, 0, 0]);
+    const gains = [mix.rumble.gain, mix.skis.gain, mix.air.gain, mix.whistle.gain, mix.wind.gain];
+    expect(gains).toEqual([0, 0, 0, 0, 0]);
     const sliding = soundMix({ ...base, groundSpeedMPerS: 24, paused: true });
     expect([sliding.rumble.gain, sliding.skis.gain]).toEqual([0, 0]);
   });

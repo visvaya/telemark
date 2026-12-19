@@ -35,6 +35,7 @@ export interface BufferLike {
 export interface SourceLike extends NodeLike {
   buffer: BufferLike | null;
   loop: boolean;
+  readonly playbackRate: ParamLike;
   start(when?: number, offset?: number, duration?: number): void;
   stop(when?: number): void;
 }
@@ -48,6 +49,8 @@ export interface OscillatorLike extends NodeLike {
 /** The parts of a buffer source that the player of the original's samples uses. */
 export interface PlayerSource extends NodeLike {
   buffer: BufferLike | null;
+  loop: boolean;
+  readonly playbackRate: ParamLike;
   start(when: number): void;
   stop(when: number): void;
 }
@@ -202,7 +205,7 @@ interface FlutterNodes {
   depth: GainLike;
 }
 
-const LAYER_KEYS = ["rumble", "skis", "air", "wind"] as const;
+const LAYER_KEYS = ["rumble", "skis", "air", "whistle", "wind"] as const;
 
 /** The nodes the engine builds once per context: the master gain, the noise, the continuous layers. */
 interface SoundGraph {
@@ -254,7 +257,8 @@ function buildGraph(c: ContextLike, volume: number): SoundGraph {
     layers: {
       rumble: layer(deepNoise, "lowpass", bus),
       skis: layer(noise, "bandpass", bus),
-      air: layer(noise, "bandpass", master),
+      air: layer(noise, "lowpass", master),
+      whistle: layer(noise, "bandpass", master),
       wind: layer(noise, "lowpass", master),
     },
     flutter: { bus, wave, depth },
@@ -351,10 +355,9 @@ function playCue({ burst, tone }: Voices, t: number, cue: SoundCue, pitch: numbe
       tone(t, "sine", 1390, 1380, 0.036, 0.35);
       break;
     case "closing":
-      // The bell of a till: the drawer, then two notes.
-      burst(t, "highpass", 2500, 2500, 0.165, 0.03);
-      tone(t + 0.05, "triangle", 1319, 1319, 0.155, 0.12);
-      tone(t + 0.15, "triangle", 1760, 1760, 0.18, 0.6);
+      // Two calm notes down.
+      tone(t, "triangle", 784, 784, 0.187, 0.16);
+      tone(t + 0.16, "triangle", 587, 587, 0.187, 0.5);
       break;
     case "menuClick":
       tone(t, "sine", 700, 480, 0.25, 0.08);
@@ -380,7 +383,9 @@ function playCue({ burst, tone }: Voices, t: number, cue: SoundCue, pitch: numbe
       tone(t, "square", 587, 587, 0.12, 0.07);
       break;
     case "record":
-      [523.25, 659.25, 783.99, 1046.5].forEach((hz, i) => tone(t + i * 0.11, "square", hz, hz, 0.13, 0.1));
+      // A fanfare: three short notes and a chord.
+      [0, 0.1, 0.2].forEach((at) => tone(t + at, "square", 523.25, 523.25, 0.072, 0.07));
+      [523.25, 659.25, 783.99].forEach((hz) => tone(t + 0.32, "triangle", hz, hz, 0.101, 0.9));
       break;
   }
 }

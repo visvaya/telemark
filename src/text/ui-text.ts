@@ -464,7 +464,7 @@ export const UI_TEXT = {
     originalImprovedOn: "Ulepszenia oryginalnych dźwięków: wł.",
     originalImprovedOff: "Ulepszenia oryginalnych dźwięków: wył.",
     originalImprovedNote:
-      "Słychać mruganie zielonego światła na belce, a upadki są głośniejsze i słychać je od zderzenia z ziemią. Po wyłączeniu gra brzmi jak DSJ2.",
+      "Słychać mruganie zielonego światła na belce, a upadki są głośniejsze i słychać je od zderzenia z ziemią. Szum jazdy i lotu jest czystszy. Po wyłączeniu gra brzmi jak DSJ2.",
     hintsOn: "Podpowiedzi na skoczni: wł.",
     hintsOff: "Podpowiedzi na skoczni: wył.",
     /** The switch of the single-letter keys of the jump screen, which names them. */

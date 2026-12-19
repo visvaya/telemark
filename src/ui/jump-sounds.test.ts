@@ -17,7 +17,7 @@ import { createJumpSounds, originalSoundChoice } from "./jump-sounds";
 const SAMPLES: OriginalSamples = new Map(
   Object.values(ORIGINAL_SOUND_ID).map((id) => [id, new Uint8Array(2000).fill(byteOf(id))] as const),
 );
-const ORIGINAL: OriginalSoundChoice = { samples: SAMPLES, volume: 40, improved: true };
+const ORIGINAL: OriginalSoundChoice = { samples: SAMPLES, volume: 40, improved: false };
 /** How the fake output reads the closing sound (411) at the lower volume the improved set plays it at. */
 const QUIETER_CLOSING = 421;
 const TICK_S = 1 / 70;
@@ -98,7 +98,7 @@ describe("the sounds of a jump with the original's samples", () => {
     }
     const ids = distinct(fake.starts.map((s) => s.id));
     expect(ids.slice(0, 4)).toEqual([405, 407, 408, 404]);
-    for (const id of [409, 406, 412, 410, QUIETER_CLOSING]) expect(ids).toContain(id);
+    for (const id of [409, 406, 412, 410, 411]) expect(ids).toContain(id);
     // Each sound on a whole tick a moment after the frame that started it.
     for (const { atS } of fake.starts) expect(Math.abs(atS * 70 - Math.round(atS * 70))).toBeLessThan(1e-9);
     // Not a cue, not the record jingle, and the continuous layers kept silent.

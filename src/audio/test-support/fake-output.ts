@@ -1,5 +1,12 @@
 import type { OriginalSoundId } from "../original-sound";
-import type { BufferLike, SoundOutput } from "../sound-engine";
+import type { BufferLike, ParamLike, SoundOutput } from "../sound-engine";
+
+const SILENT_PARAM: ParamLike = {
+  setValueAtTime: () => undefined,
+  linearRampToValueAtTime: () => undefined,
+  exponentialRampToValueAtTime: () => undefined,
+  setTargetAtTime: () => undefined,
+};
 
 /** The byte a test's sample of `id` is filled with, so a rendering tells which sample it is (at volume 40). */
 export const byteOf = (id: OriginalSoundId): number => id - 300;
@@ -33,6 +40,8 @@ export function fakeOutput() {
           set buffer(b: BufferLike | null) {
             buffer = b;
           },
+          loop: false,
+          playbackRate: SILENT_PARAM,
           connect: () => undefined,
           start: (atS: number) => {
             const first = buffer?.getChannelData(0)[0] ?? 0;
