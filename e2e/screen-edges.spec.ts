@@ -1,8 +1,8 @@
-import type { Locator, Page } from "@playwright/test";
+import type { Locator } from "@playwright/test";
 import {
   builtInHill,
-  BUILT_IN_HILL_ID,
   button,
+  keepRecord,
   leaveJumpForHills,
   onEachMenuScreen,
   openCompetitionSetup,
@@ -10,7 +10,6 @@ import {
   openJump,
   openMenu,
   press,
-  SAVE_KEY,
   storedSave,
   TEXT,
 } from "./support/app";
@@ -33,19 +32,6 @@ const inkLeft = (locator: Locator): Promise<number> =>
   });
 
 const colourOf = (locator: Locator): Promise<string> => locator.evaluate((element) => getComputedStyle(element).color);
-
-/** A record on the built-in hill, as a jump there would keep it. */
-async function keepRecord(page: Page): Promise<void> {
-  await page.evaluate(
-    ({ key, id }) => {
-      const parsed: unknown = JSON.parse(localStorage.getItem(key) ?? "{}");
-      const save = typeof parsed === "object" && parsed !== null ? parsed : {};
-      const record = { distanceM: 123.5, points: 120, dateIso: "2026-10-20T08:00:00.000Z" };
-      localStorage.setItem(key, JSON.stringify({ ...save, records: { [id]: record } }));
-    },
-    { key: SAVE_KEY, id: BUILT_IN_HILL_ID },
-  );
-}
 
 test("choices and lists start at the edge of the label above them", async ({ page, traits }) => {
   await openMenu(page);

@@ -139,6 +139,19 @@ export async function storedSave(page: Page): Promise<unknown> {
   return json === null ? null : (JSON.parse(json) as unknown);
 }
 
+/** A record on the built-in hill, as a jump there would keep it; the save must exist already (a change writes it). */
+export async function keepRecord(page: Page): Promise<void> {
+  await page.evaluate(
+    ({ key, id }) => {
+      const parsed: unknown = JSON.parse(localStorage.getItem(key) ?? "{}");
+      const save = typeof parsed === "object" && parsed !== null ? parsed : {};
+      const record = { distanceM: 123.5, points: 120, dateIso: "2026-10-20T08:00:00.000Z" };
+      localStorage.setItem(key, JSON.stringify({ ...save, records: { [id]: record } }));
+    },
+    { key: SAVE_KEY, id: BUILT_IN_HILL_ID },
+  );
+}
+
 type ScreenCheck = (screen: string) => Promise<void>;
 
 /**

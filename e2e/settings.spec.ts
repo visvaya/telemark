@@ -119,15 +119,22 @@ test("the lists of the jump menu and of the settings screen have the frame of th
   expect(onScreen.font, "font of the list on the screen is the menu's").toBe(inMenu.font);
 });
 
-test("distances in half metres, as DSJ2 writes them, are off until switched on in the settings", async ({
+test("distances in half metres, as DSJ2 writes them, are off until chosen in the settings", async ({
   page,
   traits,
 }) => {
   await openMenu(page);
   await press(button(page, TEXT.settings), traits);
-  const off = button(page, UI_TEXT.settings.halfMetresOff);
-  await expect(off).toHaveAccessibleDescription(UI_TEXT.settings.halfMetresNote);
-  await press(off, traits);
-  await expect(button(page, UI_TEXT.settings.halfMetresOn)).toBeVisible();
+  const precision = list(page, UI_TEXT.settings.distancePrecision);
+  await expect(precision).toHaveValue("cm");
+  await expect(precision.locator("option")).toHaveText(["1 cm", "0,5 m, jak w DSJ2"]);
+  await expect(precision).toHaveAccessibleDescription(UI_TEXT.settings.halfMetresNote);
+  await precision.selectOption({ label: "0,5 m, jak w DSJ2" });
   await expect.poll(() => storedSave(page)).toMatchObject({ settings: { halfMetreDistances: true } });
+
+  await openMenu(page);
+  await press(button(page, TEXT.settings), traits);
+  await expect(precision).toHaveValue("half");
+  await precision.selectOption({ label: "1 cm" });
+  await expect.poll(() => storedSave(page)).toMatchObject({ settings: { halfMetreDistances: false } });
 });
