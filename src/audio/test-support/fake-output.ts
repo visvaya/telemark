@@ -14,7 +14,7 @@ export const byteOf = (id: OriginalSoundId): number => id - 300;
 /** An output that records what is started and stopped on it, with a clock and a state that the test moves. */
 export function fakeOutput() {
   const clock = { nowS: 0, state: "running" };
-  const starts: { id: number; atS: number; stoppedAtS?: number }[] = [];
+  const starts: { id: number; atS: number; loop: boolean; stoppedAtS?: number }[] = [];
   const stops: number[] = [];
   const output: SoundOutput = {
     node: { connect: () => undefined },
@@ -31,7 +31,7 @@ export function fakeOutput() {
         return { getChannelData: () => data };
       },
       createBufferSource: () => {
-        const started: (typeof starts)[number] = { id: 0, atS: 0 };
+        const started: (typeof starts)[number] = { id: 0, atS: 0, loop: false };
         let buffer: BufferLike | null = null;
         return {
           get buffer() {
@@ -43,9 +43,9 @@ export function fakeOutput() {
           loop: false,
           playbackRate: SILENT_PARAM,
           connect: () => undefined,
-          start: (atS: number) => {
+          start(atS: number) {
             const first = buffer?.getChannelData(0)[0] ?? 0;
-            starts.push(Object.assign(started, { id: Math.round(first * 128 + 128) + 300, atS }));
+            starts.push(Object.assign(started, { id: Math.round(first * 128 + 128) + 300, atS, loop: this.loop }));
           },
           stop: (atS: number) => {
             started.stoppedAtS = atS;

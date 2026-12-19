@@ -1,5 +1,6 @@
 import {
   ORIGINAL_SOUND_ID,
+  PCM_SILENCE,
   playedBytes,
   scaleVolume,
   volumeGain,
@@ -8,9 +9,6 @@ import {
 } from "./original-sound";
 import { smoothLoop } from "./smooth-loop";
 import type { BufferLike, NodeLike, PlayerContext, PlayerSource, SoundOutput } from "./sound-engine";
-
-/** Unsigned 8-bit silence; also the distance from it to either end of the -1..1 signal. */
-const PCM_SILENCE = 128;
 
 /**
  * A sample as the original's card plays it: its bytes up to the unplayed tail, each held for as long as it lasts at
@@ -62,12 +60,21 @@ const LOOP_IDS: readonly OriginalSoundId[] = [
   ORIGINAL_SOUND_ID.flightLoop,
   ORIGINAL_SOUND_ID.outrunLoop,
 ];
-/** The rate of a cleaned loop's buffer, the lowest every browser takes; the source plays it faster. */
-const LOOP_BUFFER_HZ = 8000;
 /** How quickly a loop's pitch follows the speed. */
 const LOOP_FOLLOW_S = 0.1;
-/** A loop sounds this long after the original's sample would end, so that the next start finds it still playing. */
-const LOOP_OVERHANG_S = 0.05;
+/**
+ * A loop sounds this long after the original's sample would end, so that the next start finds it still playing, also
+ * on a slow display and in slow motion.
+ */
+const LOOP_OVERHANG_S = 0.1;
+
+const cleaned = new WeakMap<Uint8Array, Float32Array>();
+/** A sample's cleaned loop, made once per sample: every new volume takes a new player. */
+function cleanedLoop(sample: Uint8Array): Float32Array {
+  const loop = cleaned.get(sample) ?? smoothLoop(sample.subarray(0, playedBytes(sample.length)));
+  cleaned.set(sample, loop);
+  return loop;
+}
 
 /** The original's single channel: a start cuts whatever plays. Times are on the context's clock. */
 export interface OriginalSoundPlayer {
@@ -98,8 +105,9 @@ export function createOriginalSoundPlayer(
     LOOP_IDS.flatMap((id) => {
       const bytes = improved ? samples.get(id) : undefined;
       if (!bytes || playedBytes(bytes.length) <= 0) return [];
-      const signal = smoothLoop(bytes.subarray(0, playedBytes(bytes.length)), volumeGain(volume));
-      const buffer = context.createBuffer(1, signal.length, LOOP_BUFFER_HZ);
+      const signal = cleanedLoop(bytes).map((sample) => sample * volumeGain(volume));
+      // At the context's own rate, which every browser takes; the source plays it at the rate asked for.
+      const buffer = context.createBuffer(1, signal.length, context.sampleRate);
       buffer.getChannelData(0).set(signal);
       return [[id, { buffer, bytes: playedBytes(bytes.length) }] as const];
     }),
@@ -138,7 +146,7 @@ export function createOriginalSoundPlayer(
     atTime: number,
   ) => {
     const endS = atTime + loop.bytes / rateHz + LOOP_OVERHANG_S;
-    const playbackRate = rateHz / LOOP_BUFFER_HZ;
+    const playbackRate = rateHz / context.sampleRate;
     const playing = sounding.find((one) => one.loop === id && one.endS > atTime);
     if (playing) {
       playing.source.playbackRate.setTargetAtTime(playbackRate, atTime, LOOP_FOLLOW_S);

@@ -71,6 +71,9 @@ export function busyTicks(lengthBytes: number, rateHz: number): number {
   return Math.ceil((TICKS_PER_S * playedBytes(lengthBytes) * microsecondsPerByte(rateHz)) / MICROSECONDS_PER_S);
 }
 
+/** Unsigned 8-bit silence; also the distance from it to either end of the -1..1 signal. */
+export const PCM_SILENCE = 128;
+
 /** The volume that leaves the samples at their recorded level; 100 (the default) is x2.5. */
 const UNIT_GAIN_VOLUME = 40;
 /** How many times louder than recorded the samples play at a volume. */

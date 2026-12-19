@@ -1,12 +1,11 @@
+import { PCM_SILENCE } from "./original-sound";
+
 /**
  * The original's noise loops (inrun, flight, outrun) without their dirt. They are recorded so quietly that they use a
  * handful of the 256 levels: above a point the recording holds only its rounding noise, which is taken out here, and
  * the end is faded into the start, so the loop has no joint.
  */
 
-/** The level of silence the original scales its samples around. */
-const PCM_PIVOT = 127;
-const PCM_FULL_SCALE = 128;
 /** What the filter keeps, as a share of the sample's rate; above it there is mostly rounding noise. */
 const CUTOFF_PER_RATE = 0.17;
 const FILTER_HALF_SAMPLES = 24;
@@ -22,18 +21,16 @@ const FILTER = Float32Array.from({ length: 2 * FILTER_HALF_SAMPLES + 1 }, (_, i)
   return sinc * (0.5 + 0.5 * Math.cos((Math.PI * n) / FILTER_HALF_SAMPLES));
 });
 
-/** The loop of the sample's `bytes` (its unplayed tail left out), `gain` times as loud as recorded. */
-export function smoothLoop(bytes: Uint8Array, gain: number): Float32Array {
+/** The loop of the sample's `bytes` (its unplayed tail left out), as loud as recorded. */
+export function smoothLoop(bytes: Uint8Array): Float32Array {
   const length = bytes.length;
-  const mean = bytes.reduce((sum, b) => sum + b - PCM_PIVOT, 0) / length;
-  const scale = (gain * MAKE_UP_GAIN) / PCM_FULL_SCALE;
+  const mean = bytes.reduce((sum, b) => sum + b, 0) / length;
   const smooth = Float32Array.from(bytes, (_, at) => {
     let sum = 0;
     for (let i = 0; i < FILTER.length; i++) {
-      const from = (at + i - FILTER_HALF_SAMPLES + length * FILTER.length) % length;
-      sum += (FILTER[i] ?? 0) * ((bytes[from] ?? PCM_PIVOT) - PCM_PIVOT - mean);
+      sum += (FILTER[i] ?? 0) * ((bytes[at + i - FILTER_HALF_SAMPLES] ?? mean) - mean);
     }
-    return sum * scale;
+    return (sum * MAKE_UP_GAIN) / PCM_SILENCE;
   });
   const fade = Math.floor(length * FADE_SHARE);
   const kept = length - fade;

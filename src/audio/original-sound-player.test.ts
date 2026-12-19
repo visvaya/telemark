@@ -103,15 +103,17 @@ const tone = (turnsPerSample: number) =>
 
 describe("a cleaned noise loop", () => {
   it("takes the quick steps of a quiet recording out and keeps its slow part", () => {
-    expect(loudnessOf(smoothLoop(tone(0.05), 1))).toBeCloseTo((1.094 * 40) / 128 / Math.SQRT2, 1);
-    expect(loudnessOf(smoothLoop(tone(0.35), 1))).toBeLessThan(0.01);
+    expect(loudnessOf(smoothLoop(tone(0.05)))).toBeCloseTo((1.094 * 40) / 128 / Math.SQRT2, 1);
+    expect(loudnessOf(smoothLoop(tone(0.35)))).toBeLessThan(0.01);
   });
 
   it("joins its end to its start without a jump and without a steady offset", () => {
-    const loop = smoothLoop(Uint8Array.from(hiss(4000)), 2.5);
+    // The level climbs all the way, so the raw end is far from the start.
+    const loop = smoothLoop(Uint8Array.from({ length: 4000 }, (_, i) => 100 + Math.round(i / 80)));
     const steps = loop.slice(1).map((v, i) => Math.abs(v - (loop[i] ?? 0)));
     expect(Math.abs((loop[0] ?? 0) - (loop.at(-1) ?? 0))).toBeLessThanOrEqual(Math.max(...steps));
-    expect(Math.abs(loop.reduce((sum, v) => sum + v, 0) / loop.length)).toBeLessThan(0.001);
+    const hissing = smoothLoop(Uint8Array.from(hiss(4000)));
+    expect(Math.abs(hissing.reduce((sum, v) => sum + v, 0) / hissing.length)).toBeLessThan(0.001);
   });
 });
 
@@ -227,7 +229,7 @@ describe("original sound player", () => {
   });
 
   describe("with the noise loops", () => {
-    // 800 bytes played at 8000 Hz last 0.1 s; a cleaned loop sounds 0.05 s longer.
+    // 800 bytes played at 8000 Hz last 0.1 s; a cleaned loop sounds 0.1 s longer.
     const samples = new Map([...SAMPLES, [408, withTail(hiss(800))] as const, [409, withTail(hiss(800))] as const]);
     const playing = (improved: boolean) => {
       const { context, sources } = fakeContext();
@@ -239,9 +241,9 @@ describe("original sound player", () => {
       improved.player.start(408, 8000, 1);
       improved.player.start(408, 16_000, 1.1);
       expect(improved.sources).toHaveLength(1);
-      expect(improved.sources[0]).toMatchObject({ loop: true, starts: [1], rates: [1, 2] });
-      expect(improved.sources[0]?.stops[0]).toBeCloseTo(1.15);
-      expect(improved.sources[0]?.stops[1]).toBeCloseTo(1.2);
+      expect(improved.sources[0]).toMatchObject({ loop: true, starts: [1], rates: [8000 / 3000, 16_000 / 3000] });
+      expect(improved.sources[0]?.stops[0]).toBeCloseTo(1.2);
+      expect(improved.sources[0]?.stops[1]).toBeCloseTo(1.25);
       const faithful = playing(false);
       faithful.player.start(408, 8000, 1);
       faithful.player.start(408, 16_000, 1.1);

@@ -66,11 +66,11 @@ function botJump(landingHeightM = 2) {
 const distinct = (ids: readonly number[]) => ids.filter((id, i) => id !== ids[i - 1]);
 
 /** The original's sounds of a bot jump on a fake engine, driven one simulation frame per tick of its clock. */
-function originalJump() {
+function originalJump(choice = ORIGINAL) {
   const fake = fakeEngine();
   const sounds = createJumpSounds(
     () => fake.engine,
-    () => ORIGINAL,
+    () => choice,
   );
   const jump = botJump();
   const toFrame = (frame: number) => {
@@ -133,6 +133,18 @@ describe("the sounds of a jump with the original's samples", () => {
     const before = fake.starts.length;
     sounds.step(jump.step().frames);
     expect(fake.starts.slice(before).map((s) => s.id)).toEqual([408]);
+  });
+
+  it("stop a cleaned loop of the improved set at the pause menu too, and start a new one after it", () => {
+    const { fake, sounds, jump, toFrame } = originalJump({ ...ORIGINAL, improved: true });
+    toFrame(100);
+    const loops = () => fake.starts.filter((one) => one.loop);
+    expect(loops()).toHaveLength(1);
+    sounds.play(jump.now().state, false, "menu");
+    expect(loops()[0]?.stoppedAtS).toBeCloseTo(Math.ceil((fake.clock.nowS + 0.01) * 70) / 70, 9);
+    sounds.play(jump.now().state, false, null);
+    toFrame(101);
+    expect(loops()).toHaveLength(2);
   });
 
   it("stop the channel for a hidden page and for a seek in a replay", () => {
