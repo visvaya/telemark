@@ -21,3 +21,17 @@ test("the instructions open with the steering in hand and let the player read th
   await steering.selectOption({ label: "pola L i P" });
   await expect(steps).toContainText("pola P");
 });
+
+test("a touch screen lets go of a list after a choice, which would keep its frame; a keyboard keeps its place", async ({
+  page,
+  traits,
+}) => {
+  await openMenu(page);
+  await press(button(page, TEXT.howTo), traits);
+  const steering = list(page, "Sterowanie");
+  await steering.focus();
+  await expect(steering).toBeFocused();
+  await steering.selectOption({ label: "przechylanie telefonu" });
+  await expect(steering.locator("option:checked")).toHaveText("przechylanie telefonu");
+  expect(await steering.evaluate((select) => select === document.activeElement)).toBe(!traits.touch);
+});
