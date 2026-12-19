@@ -340,7 +340,7 @@ function playCue({ burst, tone }: Voices, t: number, cue: SoundCue, pitch: numbe
       tone(t, "sine", 280, 120, 0.398, 0.16);
       break;
     case "secondTouch":
-      // The other ski: the landing, lighter and shorter.
+      // The other ski: the landing, shorter.
       burst(t, "lowpass", 1217, 456, 0.09, 0.1, 0.002);
       tone(t, "sine", 130, 70, 0.09, 0.14);
       burst(t + 0.02, "lowpass", 900, 500, 0.12, 0.3, 0.05);
@@ -380,10 +380,10 @@ function playCue({ burst, tone }: Voices, t: number, cue: SoundCue, pitch: numbe
       tone(t, "square", 165, 55, 0.08, 0.7);
       break;
     case "noteCounted":
-      tone(t, "square", 880, 880, 0.14, 0.07);
+      tone(t, "square", 880, 880, 0.088, 0.07);
       break;
     case "noteDropped":
-      tone(t, "square", 587, 587, 0.12, 0.07);
+      tone(t, "square", 587, 587, 0.076, 0.07);
       break;
     case "record":
       // A fanfare: three short notes and a chord.
