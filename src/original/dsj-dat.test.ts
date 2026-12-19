@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { decodeCp852, readResource, readText } from "./dsj-dat";
+import { decodeCp852, readPolishTexts, readResource, readText } from "./dsj-dat";
 import { resourceFile } from "./test-support/resource-file";
 import { seededBytes } from "./test-support/seeded-bytes";
 
@@ -57,6 +57,20 @@ describe("resource file", () => {
   it("decodes Polish letters of code page 852", () => {
     expect(decodeCp852(Uint8Array.from([0xa5, 0x86, 0xa9, 0x88, 0xe4, 0xa2, 0x98, 0xab, 0xbe]))).toBe("ąćęłńóśźż");
     expect(decodeCp852(Uint8Array.from([0xa4, 0x8f, 0xa8, 0x9d, 0xe3, 0xe0, 0x97, 0x8d, 0xbd]))).toBe("ĄĆĘŁŃÓŚŹŻ");
+  });
+});
+
+/** A resource file with the directory long enough for the texts of either version. */
+const fileOf = (...entries: [number, Uint8Array][]) => resourceFile(new Map(entries), 221);
+
+describe("the Polish texts", () => {
+  const full = Uint8Array.from([1]);
+  const demo = Uint8Array.from([2]);
+
+  it("come from the resource of v2.10P, or from that of the v2.1 demo where the file lacks it", () => {
+    expect(readPolishTexts(fileOf([206, demo], [220, full]))).toEqual(full);
+    expect(readPolishTexts(fileOf([206, demo]))).toEqual(demo);
+    expect(readPolishTexts(fileOf([202, demo]))).toBeNull();
   });
 });
 
