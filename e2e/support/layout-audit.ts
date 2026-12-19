@@ -116,7 +116,8 @@ export function targetProblems(page: Page): Promise<string[]> {
     for (const control of controls) {
       const rect = control.getBoundingClientRect();
       const centre = middle(rect);
-      const onScreen = centre.x >= 0 && centre.y >= 0 && centre.x <= innerWidth && centre.y <= innerHeight;
+      // The window's right and bottom edges are outside it: nothing is hit there.
+      const onScreen = centre.x >= 0 && centre.y >= 0 && centre.x < innerWidth && centre.y < innerHeight;
       const hit = document.elementFromPoint(centre.x, centre.y);
       if (onScreen && (hit === null || !control.contains(hit))) {
         problems.push(`${name(control)} is covered in its middle by <${hit?.tagName.toLowerCase() ?? "nothing"}>`);

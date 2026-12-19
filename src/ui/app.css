@@ -316,12 +316,7 @@ h2 {
  * end of the record's line (frame and padding of the row below it), so the line keeps the height of the button.
  */
 .hill-row {
-  --hill-pad: var(--hill-item-pad-x);
   display: grid;
-}
-
-.screen .hill-row {
-  --hill-pad: var(--item-pad);
 }
 
 .hill-row > * {
@@ -333,13 +328,18 @@ h2 {
   justify-self: end;
   min-height: 24px;
   height: 24px;
-  margin: 0 calc(var(--hill-pad) - 6px) 5px 0;
+  margin: 0 calc(var(--item-pad) - 6px) 5px 0;
   padding: 0 6px;
 }
 
-/* The line is as high as the button that stands in it (24 px at 13 px letters; a number, so the line scales with each part). */
-.hill-row-watchable .hill-item-record {
-  line-height: 1.85;
+/*
+ * The record's line of a hill with the button: as high as the button, and with room for it after the text (the
+ * word "Powtórka" is 6.5 em wide in the button's letters, then its padding and a gap), so the row is as wide as
+ * both need.
+ */
+.hill-row .hill-item:not(:last-child) .hill-item-record {
+  padding-right: calc(6.5 * var(--quiet-item-size) + 20px);
+  line-height: 24px;
 }
 
 /* A choice like the hills themselves: its frame shows only with the focus. */
@@ -418,29 +418,11 @@ h2 {
 
 /* The colour of values, as the K point; in the text font, which reads small where the screens' font does not. */
 .hill-item-record {
-  --record-px: 13px;
   grid-area: record;
   font-family: var(--font-body);
-  font-size: var(--record-px);
+  font-size: 13px;
   line-height: 1.3;
   color: var(--tone-white);
-}
-
-/*
- * A narrow screen writes "R." for the word. The word stays in the page at no size, so a screen reader says it; the
- * short form is drawn with a text alternative that is empty (a browser that does not know that shows the word).
- */
-@media (max-width: 480px) {
-  @supports (content: "a" / "") {
-    .record-word {
-      font-size: 0;
-    }
-
-    .record-word::before {
-      content: attr(data-short) / "";
-      font-size: var(--record-px);
-    }
-  }
 }
 
 .hill-item:focus-visible {
@@ -1318,20 +1300,17 @@ h2 {
 }
 
 /*
- * The buttons of the list have 10 px of room above and below their text inside their own height, and the gap
- * between them comes on top. A list to choose from is framed, so it gets that room itself, and a note takes
- * the room of the button above it back: it stands close to what it explains and apart from the next choice.
+ * The text of a button has about 10 px of room above and below it inside the button's own height, and the gap
+ * between buttons comes on top. A list to choose from is framed, so it gets room of its own (12 px, measured so
+ * that the visible gaps between lists and buttons agree), and a note takes the room of the button above it back:
+ * it stands close to what it explains and apart from the next choice.
  */
 .screen .settings-list .settings-select {
-  padding-bottom: 10px;
+  padding-block: 12px;
 }
 
 .screen :is(.settings-list, .settings-group) > :is(.pixel-button, .settings-check, .settings-select) + .note {
   margin-top: -10px;
-}
-
-.screen .settings-list .note + .settings-select {
-  margin-top: 10px;
 }
 
 /*

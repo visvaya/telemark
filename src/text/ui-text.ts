@@ -400,10 +400,9 @@ export const UI_TEXT = {
     own: "Skocznie własne",
     original: "Skocznie z DSJ2",
     kPoint: (kPointM: number) => `K${kPointM}`,
-    /** The record under a hill: the word, its short form for a narrow screen (a screen reader still gets the word), the distance. */
+    /** The word before a record's distance, and its short form for a narrow screen (a screen reader still gets the word). */
     recordWord: "rekord",
     recordShort: "R.",
-    recordDistance: (distance: string) => `${distance}\u00a0m`,
     watchRecord: "Powtórka",
     watchRecordLabel: (hillLabel: string) => `Powtórka rekordu: ${hillLabel}`,
   },

@@ -42,14 +42,15 @@ test("a whole jump ends in a record that the hill list shows and a reload keeps"
   expect(heard).toContain(`Lądowanie: ${landed.distance ?? ""} metra. Nowy rekord na tym urządzeniu.`);
 
   // The list writes the same distance with a decimal point, as the picture does.
-  const record = `rekord ${landed.distance ?? ""} m`;
+  const record = `rekord ${landed.distance ?? ""}${String.fromCharCode(0xa0)}m`;
   await leaveJumpForHills(page, traits);
-  await expect(builtInHill(page)).toContainText(record);
+  const named = new RegExp(` ${record}$`);
+  await expect(builtInHill(page)).toHaveAccessibleName(named);
   expect(await storedSave(page)).toMatchObject({
     records: { [BUILT_IN_HILL_ID]: { distanceM: expect.any(Number), points: expect.any(Number) } },
   });
 
   await openMenu(page);
   await openHillList(page, traits);
-  await expect(builtInHill(page)).toContainText(record);
+  await expect(builtInHill(page)).toHaveAccessibleName(named);
 });

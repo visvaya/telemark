@@ -10,6 +10,7 @@ import { competitorCountry, competitorName, competitorShortName } from "./compet
 import { AbandonChoice } from "./abandon-question";
 import { ContestFileButton } from "./contest-file-button";
 import { FlagIcon } from "./flag-icon";
+import { Fitted } from "./fitted";
 import { formatDecimal, formatDistance } from "./number-text";
 import { useEntryFocus } from "./use-entry-focus";
 
@@ -38,18 +39,6 @@ interface Props {
   focusOnEntry: boolean;
   /** Whether the board writes distances in half metres, as DSJ2 does. */
   halfMetres: boolean;
-}
-
-/** Text with a shorter form for a narrow table: the long one is read out, the short one only shown there. */
-function Fitted({ long, short }: { long: string; short: string }) {
-  return (
-    <>
-      <span className="contest-long">{long}</span>
-      <span className="contest-short" aria-hidden="true">
-        {short}
-      </span>
-    </>
-  );
 }
 
 /** The next jumper's mark under the name; a shorter word where the table has least room. */
