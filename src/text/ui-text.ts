@@ -630,7 +630,8 @@ export const UI_TEXT = {
 
   howTo: {
     title: "Jak skakać",
-    steering: (name: string) => `Sterowanie: ${name}`,
+    /** The label of the list to choose the way of steering from. */
+    steering: "Sterowanie",
     steeringName: { mouse: "mysz i klawiatura", touch: "pola L i P", tilt: "przechylanie telefonu" },
     /** The moments of a jump, in the order they come, and what belongs to the screen around it. */
     stepTitles: ["Start", "Wybicie", "Lot", "Telemark", "Lądowanie na dwie nogi", "Następny skok", "Menu"],
