@@ -38,7 +38,7 @@ interface Flutter {
 export interface Mix {
   /** The low body of the skis' sound, on the track and on the snow. */
   rumble: Layer;
-  /** The skis' edge: ice under the skis on the track, a hiss on the snow. */
+  /** The skis' edge: ice under the skis on the track, nothing on the snow. */
   skis: Layer;
   flutter: Flutter;
   /** Air rushing past in flight. */
@@ -67,7 +67,7 @@ export type SoundCue =
   | "record";
 
 const GROUND_FULL_SPEED_M_PER_S = 26;
-const RUMBLE_Q = 0.7;
+const TRACK_RUMBLE_Q = 0.7;
 const TRACK_RUMBLE_MAX_GAIN = 0.183;
 const TRACK_RUMBLE_BASE_HZ = 250;
 const TRACK_RUMBLE_HZ_PER_M_PER_S = 20;
@@ -78,13 +78,10 @@ const TRACK_SKIS_Q = 1.2;
 const TRACK_FLUTTER_BASE_HZ = 5;
 const TRACK_FLUTTER_HZ_PER_M_PER_S = 0.5;
 const TRACK_FLUTTER_DEPTH = 0.15;
-const SNOW_RUMBLE_MAX_GAIN = 0.14;
-const SNOW_RUMBLE_BASE_HZ = 140;
+const SNOW_RUMBLE_MAX_GAIN = 0.318;
+const SNOW_RUMBLE_BASE_HZ = 420;
 const SNOW_RUMBLE_HZ_PER_M_PER_S = 12;
-const SNOW_SKIS_MAX_GAIN = 0.12;
-const SNOW_SKIS_BASE_HZ = 2600;
-const SNOW_SKIS_HZ_PER_M_PER_S = 55;
-const SNOW_SKIS_Q = 0.9;
+const SNOW_RUMBLE_Q = 0.5;
 const AIR_MAX_GAIN = 0.319;
 const AIR_FULL_SPEED_M_PER_S = 28;
 const AIR_BASE_HZ = 350;
@@ -114,7 +111,7 @@ function groundLayers(i: MixInput, loudness: number): Pick<Mix, "rumble" | "skis
       rumble: {
         gain: loudness * TRACK_RUMBLE_MAX_GAIN * speed,
         freqHz: TRACK_RUMBLE_BASE_HZ + v * TRACK_RUMBLE_HZ_PER_M_PER_S,
-        q: RUMBLE_Q,
+        q: TRACK_RUMBLE_Q,
       },
       // The ice comes in late: quiet while the skis are slow, clear near the takeoff.
       skis: {
@@ -129,13 +126,10 @@ function groundLayers(i: MixInput, loudness: number): Pick<Mix, "rumble" | "skis
     rumble: {
       gain: loudness * SNOW_RUMBLE_MAX_GAIN * speed,
       freqHz: SNOW_RUMBLE_BASE_HZ + v * SNOW_RUMBLE_HZ_PER_M_PER_S,
-      q: RUMBLE_Q,
+      q: SNOW_RUMBLE_Q,
     },
-    skis: {
-      gain: loudness * SNOW_SKIS_MAX_GAIN * speed,
-      freqHz: SNOW_SKIS_BASE_HZ + v * SNOW_SKIS_HZ_PER_M_PER_S,
-      q: SNOW_SKIS_Q,
-    },
+    // The snow is one deep, calm rush.
+    skis: { gain: 0, freqHz: TRACK_SKIS_BASE_HZ, q: TRACK_SKIS_Q },
     flutter: { rateHz: TRACK_FLUTTER_BASE_HZ, depth: 0 },
   };
 }

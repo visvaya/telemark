@@ -183,7 +183,7 @@ describe("sound engine", () => {
       made++;
       return fake;
     });
-    engine.play("takeoff");
+    engine.play("start");
     engine.update(
       soundMix({ airborne: false, onTrack: true, groundSpeedMPerS: 20, airSpeedMPerS: 0, windMPerS: 2, paused: false }),
     );
@@ -427,7 +427,7 @@ describe("sound engine", () => {
     expect(fake.closed).toBe(true);
   });
 
-  it("has a sound for every cue", () => {
+  it("has a sound for every cue but the takeoff, which is only felt", () => {
     const cues = [
       "start",
       "push",
@@ -455,7 +455,7 @@ describe("sound engine", () => {
       engine.play(cue);
       return fake.started + fake.oscillators === before;
     });
-    expect(silent).toEqual([]);
+    expect(silent).toEqual(["takeoff"]);
   });
 
   it("does nothing where the browser has no Web Audio", () => {

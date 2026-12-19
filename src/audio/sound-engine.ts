@@ -265,17 +265,28 @@ function buildGraph(c: ContextLike, volume: number): SoundGraph {
   };
 }
 
+/** How quickly a sound of a cue is at its peak, unless it says otherwise. */
+const ATTACK_S = 0.005;
+
 /** The two voices the cues are made of, at time `t` on the graph's master gain. */
 interface Voices {
-  /** A short piece of noise through a filter that may sweep from one frequency to another. */
-  burst: (t: number, type: BiquadFilterType, fromHz: number, toHz: number, peak: number, seconds: number) => void;
+  /** A piece of noise through a filter that may sweep from one frequency to another, at its peak after `attackS`. */
+  burst: (
+    t: number,
+    type: BiquadFilterType,
+    fromHz: number,
+    toHz: number,
+    peak: number,
+    seconds: number,
+    attackS?: number,
+  ) => void;
   /** A short tone that may glide from one frequency to another. */
   tone: (t: number, type: OscillatorType, fromHz: number, toHz: number, peak: number, seconds: number) => void;
 }
 
 function voicesOf(c: ContextLike, graph: SoundGraph): Voices {
   return {
-    burst(t, type, fromHz, toHz, peak, seconds) {
+    burst(t, type, fromHz, toHz, peak, seconds, attackS = ATTACK_S) {
       const source = c.createBufferSource();
       source.buffer = graph.noise;
       const filter = c.createBiquadFilter();
@@ -283,11 +294,11 @@ function voicesOf(c: ContextLike, graph: SoundGraph): Voices {
       filter.frequency.setValueAtTime(fromHz, t);
       if (toHz !== fromHz) filter.frequency.exponentialRampToValueAtTime(toHz, t + seconds);
       const gain = c.createGain();
-      envelope(gain.gain, t, peak, 0.005, seconds);
+      envelope(gain.gain, t, peak, attackS, seconds);
       source.connect(filter);
       filter.connect(gain);
       gain.connect(graph.master);
-      source.start(t, (t * 0.37) % (NOISE_SECONDS - 1), seconds + 0.05);
+      source.start(t, (t * 0.37) % (NOISE_SECONDS - 1), attackS + seconds + 0.05);
     },
     tone(t, type, fromHz, toHz, peak, seconds) {
       const osc = c.createOscillator();
@@ -295,7 +306,7 @@ function voicesOf(c: ContextLike, graph: SoundGraph): Voices {
       osc.frequency.setValueAtTime(fromHz, t);
       if (toHz !== fromHz) osc.frequency.exponentialRampToValueAtTime(toHz, t + seconds);
       const gain = c.createGain();
-      envelope(gain.gain, t, peak, 0.005, seconds);
+      envelope(gain.gain, t, peak, ATTACK_S, seconds);
       osc.connect(gain);
       gain.connect(graph.master);
       osc.start(t);
@@ -308,19 +319,15 @@ function voicesOf(c: ContextLike, graph: SoundGraph): Voices {
 function playCue({ burst, tone }: Voices, t: number, cue: SoundCue, pitch: number): void {
   switch (cue) {
     case "start":
-      // The bar lets go: a click and a short wooden knock.
-      burst(t, "highpass", 2500, 2500, 0.12, 0.03);
-      tone(t, "sine", 190, 95, 0.16, 0.09);
+      // The skis slide off the bar.
+      burst(t, "lowpass", 700, 1500, 0.508, 0.45, 0.16);
       break;
     case "push":
-      // The legs straighten: a rising swish over a short thump.
-      burst(t, "bandpass", 450, 1900, 0.24, 0.14);
-      tone(t, "sine", 170, 85, 0.3, 0.1);
+      // The legs straighten: a gust that lasts until the skis are off the track.
+      burst(t, "lowpass", 900, 2200, 0.675, 0.4, 0.14);
       break;
     case "takeoff":
-      // The skis leave the track: the air closes in.
-      burst(t, "bandpass", 1400, 500, 0.2, 0.32);
-      tone(t, "sine", 120, 60, 0.14, 0.1);
+      // Only felt: the gust of the push is still sounding.
       break;
     case "landing":
       tone(t, "sine", 100, 45, 0.45, 0.22);
@@ -329,13 +336,9 @@ function playCue({ burst, tone }: Voices, t: number, cue: SoundCue, pitch: numbe
       burst(t, "bandpass", 3200, 1400, 0.14, 0.45);
       break;
     case "crash":
-      // The blow itself, high enough for the speaker of a phone and above the rush of the flight.
-      burst(t, "lowpass", 5000, 500, 0.6, 0.4);
-      tone(t, "triangle", 520, 190, 0.2, 0.14);
-      tone(t, "sine", 100, 40, 0.25, 0.25);
-      tone(t + 0.15, "sine", 80, 35, 0.45, 0.3);
-      // The slide on the snow.
-      burst(t + 0.1, "bandpass", 900, 300, 0.2, 0.7);
+      // One short blow.
+      burst(t, "lowpass", 1300, 450, 0.796, 0.14);
+      tone(t, "sine", 280, 120, 0.398, 0.16);
       break;
     case "secondTouch":
       // The other ski, lighter than the landing.

@@ -35,11 +35,9 @@ describe("sound mix", () => {
     expect(fast.flutter.rateHz).toBeGreaterThan(slow.flutter.rateHz);
     const snow = soundMix({ ...base, onTrack: false, groundSpeedMPerS: 24 });
     expect(snow.flutter.depth).toBe(0);
-    // Snow hisses: a wider, higher band than the narrow note of skis on the icy track, over a softer rumble.
-    expect(snow.skis.q).toBeLessThan(fast.skis.q);
-    expect(snow.skis.freqHz).toBeGreaterThan(fast.skis.freqHz);
-    expect(snow.rumble.gain).toBeLessThan(fast.rumble.gain);
-    expect(snow.skis.gain).toBeGreaterThan(0);
+    // The snow is one deep rush, without the edge of the skis on the icy track.
+    expect(snow.skis.gain).toBe(0);
+    expect(snow.rumble.gain).toBeGreaterThan(0);
   });
 
   it("brings in the rushing air in flight and keeps a faint wind that grows with the wind", () => {
