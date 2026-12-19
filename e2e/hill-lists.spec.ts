@@ -25,8 +25,8 @@ const PHONE_UPRIGHT = { name: "phone upright", width: 390, height: 844 };
 const PHONE_SIDEWAYS = { name: "phone sideways", width: 844, height: 390 };
 const DESKTOP = { name: "desktop", width: 1200, height: 900 };
 const SIZES = [PHONE_UPRIGHT, PHONE_SIDEWAYS, DESKTOP];
-/** Widths at which two lists stand side by side with the whole word "rekord" in the record's line. */
-const TWO_LISTS_WITH_WORD = [520, 600, 640].map((width) => ({ name: `${width} px`, width, height: 900 }));
+/** Widths at which two lists stand side by side with little room, the last with the whole word "rekord". */
+const TIGHT_LISTS = [520, 600, 640, 768].map((width) => ({ name: `${width} px`, width, height: 900 }));
 /** A name longer than those of the game's own hills; the original's hills read from the player's files may be this long. */
 const LONG_NAME = "Oberstdorf Heini";
 /** Where the style sheet of the competition table, which has the short forms, takes over from the long ones. */
@@ -162,7 +162,7 @@ test("the button for a record's replay does not lie over the record's text, in t
     },
     { key: SAVE_KEY, id: LAST_HILL.id },
   );
-  for (const size of [PHONE_UPRIGHT, ...TWO_LISTS_WITH_WORD, PHONE_SIDEWAYS, DESKTOP]) {
+  for (const size of [PHONE_UPRIGHT, ...TIGHT_LISTS, PHONE_SIDEWAYS, DESKTOP]) {
     await page.setViewportSize(size);
     await openMenu(page);
     await openHillList(page, traits);

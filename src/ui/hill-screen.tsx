@@ -27,7 +27,7 @@ function HillRow({ hill, records, onPick, recordReplays }: Omit<ListProps, "hill
   const record = records[hill.id];
   const watchable = recordReplays?.hillIds.has(hill.id) === true;
   return (
-    <li className={watchable ? "hill-row hill-row-watchable" : "hill-row"}>
+    <li className="hill-row">
       <button type="button" className="hill-item" onClick={() => onPick(hill)}>
         <FlagIcon country={hill.country} />
         <span className="hill-item-name">{hill.name}</span>
