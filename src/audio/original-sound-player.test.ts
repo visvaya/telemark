@@ -7,7 +7,8 @@ import {
   type OriginalSoundChoice,
 } from "./original-sound-player";
 import type { OriginalSamples } from "./original-sound";
-import type { BufferLike, NodeLike, PlayerContext } from "./sound-engine";
+import { smoothLoop } from "./smooth-loop";
+import type { BufferLike, NodeLike, ParamLike, PlayerContext } from "./sound-engine";
 
 /** A sample with `played` bytes to play and the 16-byte tail the card never plays (filled with 255). */
 const withTail = (played: readonly number[]) => Uint8Array.from([...played, ...Array.from({ length: 16 }, () => 255)]);
@@ -31,6 +32,9 @@ describe("rendering an original sample", () => {
 
 interface FakeSource extends NodeLike {
   buffer: BufferLike | null;
+  loop: boolean;
+  readonly playbackRate: ParamLike;
+  readonly rates: number[];
   readonly starts: number[];
   readonly stops: number[];
   start(when: number): void;
@@ -51,8 +55,18 @@ function fakeContext() {
     createBufferSource: () => {
       const starts: number[] = [];
       const stops: number[] = [];
+      const rates: number[] = [];
+      const follow = (rate: number) => rates.push(rate);
       const source: FakeSource = {
         buffer: null,
+        loop: false,
+        rates,
+        playbackRate: {
+          setValueAtTime: follow,
+          linearRampToValueAtTime: follow,
+          exponentialRampToValueAtTime: follow,
+          setTargetAtTime: follow,
+        },
         starts,
         stops,
         connect: () => undefined,
@@ -72,6 +86,36 @@ const SAMPLES: OriginalSamples = new Map([
   [410, withTail([128])],
 ]);
 const at = (volume: number): OriginalSoundChoice => ({ samples: SAMPLES, volume, improved: false });
+
+/** Noise of a few levels around the middle, as the original's loops are recorded: the same every time. */
+function hiss(length: number): number[] {
+  let s = 1;
+  return Array.from({ length }, () => {
+    s = (Math.imul(s, 1_664_525) + 1_013_904_223) >>> 0;
+    return 124 + (s >>> 29);
+  });
+}
+
+const loudnessOf = (x: Float32Array) => Math.sqrt(x.reduce((sum, v) => sum + v * v, 0) / x.length);
+/** A recorded tone of so many turns per sample, 40 steps high. */
+const tone = (turnsPerSample: number) =>
+  Uint8Array.from({ length: 4000 }, (_, i) => 127 + Math.round(40 * Math.sin(2 * Math.PI * turnsPerSample * i)));
+
+describe("a cleaned noise loop", () => {
+  it("takes the quick steps of a quiet recording out and keeps its slow part", () => {
+    expect(loudnessOf(smoothLoop(tone(0.05)))).toBeCloseTo((1.094 * 40) / 128 / Math.SQRT2, 1);
+    expect(loudnessOf(smoothLoop(tone(0.35)))).toBeLessThan(0.01);
+  });
+
+  it("joins its end to its start without a jump and without a steady offset", () => {
+    // The level climbs all the way, so the raw end is far from the start.
+    const loop = smoothLoop(Uint8Array.from({ length: 4000 }, (_, i) => 100 + Math.round(i / 80)));
+    const steps = loop.slice(1).map((v, i) => Math.abs(v - (loop[i] ?? 0)));
+    expect(Math.abs((loop[0] ?? 0) - (loop.at(-1) ?? 0))).toBeLessThanOrEqual(Math.max(...steps));
+    const hissing = smoothLoop(Uint8Array.from(hiss(4000)));
+    expect(Math.abs(hissing.reduce((sum, v) => sum + v, 0) / hissing.length)).toBeLessThan(0.001);
+  });
+});
 
 describe("the player kept for an output", () => {
   it("stays while the choice does, and gives way to a new one when the improvements are switched", () => {
@@ -182,6 +226,44 @@ describe("original sound player", () => {
     // 100 steps above the middle (127) as recorded, and 40.
     expect(played(false)).toBe(99 / 128);
     expect(played(true)).toBe(39 / 128);
+  });
+
+  describe("with the noise loops", () => {
+    // 800 bytes played at 8000 Hz last 0.1 s; a cleaned loop sounds 0.1 s longer.
+    const samples = new Map([...SAMPLES, [408, withTail(hiss(800))] as const, [409, withTail(hiss(800))] as const]);
+    const playing = (improved: boolean) => {
+      const { context, sources } = fakeContext();
+      return { sources, player: createOriginalSoundPlayer(context, OUT, { samples, volume: 40, improved }) };
+    };
+
+    it("keeps one source going at a new pitch in the improved set, and starts it again in the faithful one", () => {
+      const improved = playing(true);
+      improved.player.start(408, 8000, 1);
+      improved.player.start(408, 16_000, 1.1);
+      expect(improved.sources).toHaveLength(1);
+      expect(improved.sources[0]).toMatchObject({ loop: true, starts: [1], rates: [8000 / 3000, 16_000 / 3000] });
+      expect(improved.sources[0]?.stops[0]).toBeCloseTo(1.2);
+      expect(improved.sources[0]?.stops[1]).toBeCloseTo(1.25);
+      const faithful = playing(false);
+      faithful.player.start(408, 8000, 1);
+      faithful.player.start(408, 16_000, 1.1);
+      expect(faithful.sources.map((s) => [s.loop, s.starts, s.stops])).toEqual([
+        [false, [1], [1.1]],
+        [false, [1.1], []],
+      ]);
+    });
+
+    it("cuts a cleaned loop for any other sound and starts it anew after it, or after it ran out", () => {
+      const { player, sources } = playing(true);
+      player.start(408, 8000, 1);
+      player.start(404, 8000, 1.05);
+      player.start(408, 8000, 1.08);
+      player.start(409, 8000, 1.1);
+      player.start(409, 8000, 2);
+      expect(sources.map((s) => s.starts)).toEqual([[1], [1.05], [1.08], [1.1], [2]]);
+      expect(sources[0]?.stops.at(-1)).toBe(1.05);
+      expect(sources[2]?.stops.at(-1)).toBe(1.1);
+    });
   });
 
   it("never drives the sum of a loud contact and its thud past full scale", () => {

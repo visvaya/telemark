@@ -38,11 +38,13 @@ interface Flutter {
 export interface Mix {
   /** The low body of the skis' sound, on the track and on the snow. */
   rumble: Layer;
-  /** The skis' edge: a rising note on the icy track, a hiss on the snow. */
+  /** The skis' edge: ice under the skis on the track, a hiss on the snow. */
   skis: Layer;
   flutter: Flutter;
   /** Air rushing past in flight. */
   air: Layer;
+  /** The note the air makes over that rush, rising with the speed. */
+  whistle: Layer;
   /** Wind in the background, always faintly there. */
   wind: Layer;
 }
@@ -66,16 +68,16 @@ export type SoundCue =
 
 const GROUND_FULL_SPEED_M_PER_S = 26;
 const RUMBLE_Q = 0.7;
-const TRACK_RUMBLE_MAX_GAIN = 0.22;
-const TRACK_RUMBLE_BASE_HZ = 160;
+const TRACK_RUMBLE_MAX_GAIN = 0.183;
+const TRACK_RUMBLE_BASE_HZ = 250;
 const TRACK_RUMBLE_HZ_PER_M_PER_S = 20;
-const TRACK_SKIS_MAX_GAIN = 0.2;
-const TRACK_SKIS_BASE_HZ = 700;
-const TRACK_SKIS_HZ_PER_M_PER_S = 70;
-const TRACK_SKIS_Q = 3;
-const TRACK_FLUTTER_BASE_HZ = 4;
-const TRACK_FLUTTER_HZ_PER_M_PER_S = 0.9;
-const TRACK_FLUTTER_DEPTH = 0.35;
+const TRACK_SKIS_MAX_GAIN = 0.165;
+const TRACK_SKIS_BASE_HZ = 1200;
+const TRACK_SKIS_HZ_PER_M_PER_S = 55;
+const TRACK_SKIS_Q = 1.2;
+const TRACK_FLUTTER_BASE_HZ = 5;
+const TRACK_FLUTTER_HZ_PER_M_PER_S = 0.5;
+const TRACK_FLUTTER_DEPTH = 0.15;
 const SNOW_RUMBLE_MAX_GAIN = 0.14;
 const SNOW_RUMBLE_BASE_HZ = 140;
 const SNOW_RUMBLE_HZ_PER_M_PER_S = 12;
@@ -83,16 +85,21 @@ const SNOW_SKIS_MAX_GAIN = 0.12;
 const SNOW_SKIS_BASE_HZ = 2600;
 const SNOW_SKIS_HZ_PER_M_PER_S = 55;
 const SNOW_SKIS_Q = 0.9;
-const AIR_MAX_GAIN = 0.2;
+const AIR_MAX_GAIN = 0.319;
 const AIR_FULL_SPEED_M_PER_S = 28;
-const AIR_BASE_HZ = 600;
-const AIR_HZ_PER_M_PER_S = 30;
+const AIR_BASE_HZ = 350;
+const AIR_HZ_PER_M_PER_S = 20;
 const AIR_Q = 0.5;
-const WIND_BASE_GAIN = 0.025;
-const WIND_EXTRA_GAIN = 0.06;
+const WHISTLE_MAX_GAIN = 0.294;
+const WHISTLE_BASE_HZ = 500;
+const WHISTLE_HZ_PER_M_PER_S = 26;
+const WHISTLE_Q = 6;
+const WIND_BASE_GAIN = 0.031;
+const WIND_EXTRA_GAIN = 0.072;
 const WIND_FULL_M_PER_S = 5;
-const WIND_BASE_HZ = 220;
-const WIND_HZ_PER_M_PER_S = 40;
+// High enough for the speaker of a phone.
+const WIND_BASE_HZ = 450;
+const WIND_HZ_PER_M_PER_S = 60;
 const WIND_Q = 0.7;
 /** Below this the skis are standing still. */
 const MOVING_M_PER_S = 0.3;
@@ -109,9 +116,9 @@ function groundLayers(i: MixInput, loudness: number): Pick<Mix, "rumble" | "skis
         freqHz: TRACK_RUMBLE_BASE_HZ + v * TRACK_RUMBLE_HZ_PER_M_PER_S,
         q: RUMBLE_Q,
       },
-      // The note comes in late: quiet while the skis are slow, clear near the takeoff.
+      // The ice comes in late: quiet while the skis are slow, clear near the takeoff.
       skis: {
-        gain: loudness * TRACK_SKIS_MAX_GAIN * speed ** 1.5,
+        gain: loudness * TRACK_SKIS_MAX_GAIN * speed ** 1.2,
         freqHz: TRACK_SKIS_BASE_HZ + v * TRACK_SKIS_HZ_PER_M_PER_S,
         q: TRACK_SKIS_Q,
       },
@@ -137,12 +144,18 @@ function groundLayers(i: MixInput, loudness: number): Pick<Mix, "rumble" | "skis
 export function soundMix(i: MixInput): Mix {
   const quiet = i.paused ? 0 : 1;
   const sliding = !i.airborne && i.groundSpeedMPerS > MOVING_M_PER_S;
+  const rush = i.airborne ? quiet * share(i.airSpeedMPerS, AIR_FULL_SPEED_M_PER_S) : 0;
   return {
     ...groundLayers(i, sliding ? quiet : 0),
     air: {
-      gain: i.airborne ? quiet * AIR_MAX_GAIN * share(i.airSpeedMPerS, AIR_FULL_SPEED_M_PER_S) : 0,
+      gain: AIR_MAX_GAIN * rush,
       freqHz: AIR_BASE_HZ + i.airSpeedMPerS * AIR_HZ_PER_M_PER_S,
       q: AIR_Q,
+    },
+    whistle: {
+      gain: WHISTLE_MAX_GAIN * rush,
+      freqHz: WHISTLE_BASE_HZ + i.airSpeedMPerS * WHISTLE_HZ_PER_M_PER_S,
+      q: WHISTLE_Q,
     },
     wind: {
       gain: quiet * (WIND_BASE_GAIN + WIND_EXTRA_GAIN * share(i.windMPerS, WIND_FULL_M_PER_S)),

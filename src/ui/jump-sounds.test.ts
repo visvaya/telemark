@@ -17,7 +17,7 @@ import { createJumpSounds, originalSoundChoice } from "./jump-sounds";
 const SAMPLES: OriginalSamples = new Map(
   Object.values(ORIGINAL_SOUND_ID).map((id) => [id, new Uint8Array(2000).fill(byteOf(id))] as const),
 );
-const ORIGINAL: OriginalSoundChoice = { samples: SAMPLES, volume: 40, improved: true };
+const ORIGINAL: OriginalSoundChoice = { samples: SAMPLES, volume: 40, improved: false };
 /** How the fake output reads the closing sound (411) at the lower volume the improved set plays it at. */
 const QUIETER_CLOSING = 421;
 const TICK_S = 1 / 70;
@@ -66,11 +66,11 @@ function botJump(landingHeightM = 2) {
 const distinct = (ids: readonly number[]) => ids.filter((id, i) => id !== ids[i - 1]);
 
 /** The original's sounds of a bot jump on a fake engine, driven one simulation frame per tick of its clock. */
-function originalJump() {
+function originalJump(choice = ORIGINAL) {
   const fake = fakeEngine();
   const sounds = createJumpSounds(
     () => fake.engine,
-    () => ORIGINAL,
+    () => choice,
   );
   const jump = botJump();
   const toFrame = (frame: number) => {
@@ -98,7 +98,7 @@ describe("the sounds of a jump with the original's samples", () => {
     }
     const ids = distinct(fake.starts.map((s) => s.id));
     expect(ids.slice(0, 4)).toEqual([405, 407, 408, 404]);
-    for (const id of [409, 406, 412, 410, QUIETER_CLOSING]) expect(ids).toContain(id);
+    for (const id of [409, 406, 412, 410, 411]) expect(ids).toContain(id);
     // Each sound on a whole tick a moment after the frame that started it.
     for (const { atS } of fake.starts) expect(Math.abs(atS * 70 - Math.round(atS * 70))).toBeLessThan(1e-9);
     // Not a cue, not the record jingle, and the continuous layers kept silent.
@@ -133,6 +133,18 @@ describe("the sounds of a jump with the original's samples", () => {
     const before = fake.starts.length;
     sounds.step(jump.step().frames);
     expect(fake.starts.slice(before).map((s) => s.id)).toEqual([408]);
+  });
+
+  it("stop a cleaned loop of the improved set at the pause menu too, and start a new one after it", () => {
+    const { fake, sounds, jump, toFrame } = originalJump({ ...ORIGINAL, improved: true });
+    toFrame(100);
+    const loops = () => fake.starts.filter((one) => one.loop);
+    expect(loops()).toHaveLength(1);
+    sounds.play(jump.now().state, false, "menu");
+    expect(loops()[0]?.stoppedAtS).toBeCloseTo(Math.ceil((fake.clock.nowS + 0.01) * 70) / 70, 9);
+    sounds.play(jump.now().state, false, null);
+    toFrame(101);
+    expect(loops()).toHaveLength(2);
   });
 
   it("stop the channel for a hidden page and for a seek in a replay", () => {

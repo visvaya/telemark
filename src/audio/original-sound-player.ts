@@ -1,15 +1,14 @@
 import {
   ORIGINAL_SOUND_ID,
+  PCM_SILENCE,
   playedBytes,
   scaleVolume,
   volumeGain,
   type OriginalSamples,
   type OriginalSoundId,
 } from "./original-sound";
+import { smoothLoop } from "./smooth-loop";
 import type { BufferLike, NodeLike, PlayerContext, PlayerSource, SoundOutput } from "./sound-engine";
-
-/** Unsigned 8-bit silence; also the distance from it to either end of the -1..1 signal. */
-const PCM_SILENCE = 128;
 
 /**
  * A sample as the original's card plays it: its bytes up to the unplayed tail, each held for as long as it lasts at
@@ -55,6 +54,28 @@ export function withThud(signal: Float32Array, rateHz: number, contextRateHz: nu
   });
 }
 
+/** The noise loops, which the improved set plays cleaned and without a break. */
+const LOOP_IDS: readonly OriginalSoundId[] = [
+  ORIGINAL_SOUND_ID.inrunLoop,
+  ORIGINAL_SOUND_ID.flightLoop,
+  ORIGINAL_SOUND_ID.outrunLoop,
+];
+/** How quickly a loop's pitch follows the speed. */
+const LOOP_FOLLOW_S = 0.1;
+/**
+ * A loop sounds this long after the original's sample would end, so that the next start finds it still playing, also
+ * on a slow display and in slow motion.
+ */
+const LOOP_OVERHANG_S = 0.1;
+
+const cleaned = new WeakMap<Uint8Array, Float32Array>();
+/** A sample's cleaned loop, made once per sample: every new volume takes a new player. */
+function cleanedLoop(sample: Uint8Array): Float32Array {
+  const loop = cleaned.get(sample) ?? smoothLoop(sample.subarray(0, playedBytes(sample.length)));
+  cleaned.set(sample, loop);
+  return loop;
+}
+
 /** The original's single channel: a start cuts whatever plays. Times are on the context's clock. */
 export interface OriginalSoundPlayer {
   start(id: OriginalSoundId, rateHz: number, atTime: number): void;
@@ -78,7 +99,19 @@ export function createOriginalSoundPlayer(
   // rate would grow by megabytes over a session.
   const buffers = new Map<OriginalSoundId, { rateHz: number; buffer: BufferLike }>();
   /** What was started and may still sound, with when it stops (never asked yet: Infinity). */
-  let sounding: { source: PlayerSource; endS: number }[] = [];
+  let sounding: { source: PlayerSource; endS: number; loop?: OriginalSoundId }[] = [];
+  // Made with the player, not at a loop's first start, which falls in the jump.
+  const loops = new Map(
+    LOOP_IDS.flatMap((id) => {
+      const bytes = improved ? samples.get(id) : undefined;
+      if (!bytes || playedBytes(bytes.length) <= 0) return [];
+      const signal = cleanedLoop(bytes).map((sample) => sample * volumeGain(volume));
+      // At the context's own rate, which every browser takes; the source plays it at the rate asked for.
+      const buffer = context.createBuffer(1, signal.length, context.sampleRate);
+      buffer.getChannelData(0).set(signal);
+      return [[id, { buffer, bytes: playedBytes(bytes.length) }] as const];
+    }),
+  );
 
   const bufferOf = (id: OriginalSoundId, rateHz: number): BufferLike | null => {
     const cached = buffers.get(id);
@@ -105,8 +138,40 @@ export function createOriginalSoundPlayer(
     });
   };
 
+  /** Starts a cleaned loop, or lets the one that plays go on at the new pitch, where the original starts it again. */
+  const startLoop = (
+    id: OriginalSoundId,
+    loop: { buffer: BufferLike; bytes: number },
+    rateHz: number,
+    atTime: number,
+  ) => {
+    const endS = atTime + loop.bytes / rateHz + LOOP_OVERHANG_S;
+    const playbackRate = rateHz / context.sampleRate;
+    const playing = sounding.find((one) => one.loop === id && one.endS > atTime);
+    if (playing) {
+      playing.source.playbackRate.setTargetAtTime(playbackRate, atTime, LOOP_FOLLOW_S);
+      playing.source.stop(endS);
+      playing.endS = endS;
+      return;
+    }
+    stop(atTime);
+    const source = context.createBufferSource();
+    source.buffer = loop.buffer;
+    source.loop = true;
+    source.playbackRate.setValueAtTime(playbackRate, atTime);
+    source.connect(out);
+    source.start(atTime);
+    source.stop(endS);
+    sounding.push({ source, endS, loop: id });
+  };
+
   return {
     start(id, rateHz, atTime) {
+      const loop = loops.get(id);
+      if (loop) {
+        startLoop(id, loop, rateHz, atTime);
+        return;
+      }
       // Every start cuts what plays, also one of a sample that is not there.
       stop(atTime);
       const buffer = bufferOf(id, rateHz);
@@ -125,7 +190,7 @@ export function createOriginalSoundPlayer(
 export interface OriginalSoundChoice {
   readonly samples: OriginalSamples;
   readonly volume: number;
-  /** Told flashes of the green light, louder falls and a quieter closing sound; without it exactly what the original plays. */
+  /** Told flashes of the green light, louder falls, a quieter closing sound and clean loops; without it exactly what the original plays. */
   readonly improved: boolean;
 }
 
