@@ -275,26 +275,35 @@ h2 {
   color: var(--muted);
 }
 
-.hill-grid {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
-  align-items: start;
+/*
+ * The hills in two lists, the second under the first when the two do not fit side by side. A list is as wide as
+ * its longest row (flag, whole name, K point), so the width follows the names whatever they are.
+ */
+.hill-columns {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
   column-gap: 18px;
 }
 
+.hill-grid {
+  flex: 1 0 auto;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-width: 100%;
+}
+
 /*
- * One hill per row: flag, name (shortened if it must be), K point; the record in small type under the name. A
- * name takes up to 14 characters, so the K points of all rows stand in one column.
+ * One hill per row: flag, name, K point at the end of the row; the record in small type under the name. The
+ * name wraps only where the screen is narrower than the row.
  */
 .hill-item {
   all: unset;
   box-sizing: border-box;
   width: 100%;
   min-height: 44px;
-  padding: 6px var(--hill-item-pad-x);
+  padding: 6px var(--hill-item-pad-x) 2px;
   font-family: inherit;
   font-size: clamp(16px, 4.4vw, 22px);
   color: var(--text);
@@ -303,19 +312,34 @@ h2 {
 }
 
 /*
- * A hill and, when its record can be watched again, the button for that under the record, in the column of the
- * name (frame and padding of the row, the flag and its gap), so the name keeps its width.
+ * A hill and, when its record can be watched again, the button for that: in the cell of the hill's row, at the
+ * end of the record's line (frame and padding of the row below it), so the line keeps the height of the button.
  */
 .hill-row {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
+  display: grid;
+}
+
+.hill-row > * {
+  grid-area: 1 / 1;
 }
 
 .hill-row .hill-replay {
-  align-self: flex-start;
-  margin: -6px 0 6px 44px;
-  padding: 8px 6px;
+  align-self: end;
+  justify-self: end;
+  min-height: 24px;
+  height: 24px;
+  margin: 0 calc(var(--item-pad) - 6px) 5px 0;
+  padding: 0 6px;
+}
+
+/*
+ * The record's line of a hill with the button: as high as the button, and with room for it after the text (the
+ * word "Powtórka" is 6.5 em wide in the button's letters, then its padding and a gap), so the row is as wide as
+ * both need.
+ */
+.hill-row .hill-item:not(:last-child) .hill-item-record {
+  padding-right: calc(6.5 * var(--quiet-item-size) + 20px);
+  line-height: 24px;
 }
 
 /* A choice like the hills themselves: its frame shows only with the focus. */
@@ -324,8 +348,8 @@ h2 {
 }
 
 /*
- * It belongs to the hill above it, so it stands back from the hill's name: the smaller letters of the notes in the
- * quieter yellow, white when pointed at or focused.
+ * It belongs to the hill it stands in, so it stands back from the hill's name: the smaller letters of the notes in
+ * the quieter yellow, white when pointed at or focused.
  */
 .screen .hill-row .hill-replay {
   font-family: var(--font-body);
@@ -342,11 +366,6 @@ h2 {
   }
 }
 
-.hill-row .hill-item {
-  flex: 1 1 auto;
-  min-width: 0;
-}
-
 /*
  * The row of a hill, as a button of the hill list or the text of a box in the competition setup (where the span
  * that names the box lets its parts into the grid).
@@ -354,13 +373,24 @@ h2 {
 .hill-item,
 .contest-hill-group .settings-check > span {
   display: grid;
-  grid-template-columns: auto min(10.5em, 100% - 7em) auto;
-  justify-content: start;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   grid-template-areas:
     "flag name k"
     ". record record";
   align-items: center;
+  align-content: center;
   column-gap: 12px;
+}
+
+/* The boxes are as wide as the longest row, so the K points stand at one edge. */
+.contest-hill-group {
+  width: fit-content;
+  max-width: 100%;
+}
+
+/* A box with a record keeps less room under it than a plain one. */
+.contest-hill-group .settings-check {
+  padding-bottom: 4px;
 }
 
 .contest-hill-group .settings-check > span {
@@ -378,9 +408,7 @@ h2 {
 
 .hill-item-name {
   grid-area: name;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
 }
 
 .hill-item-k {
@@ -388,10 +416,12 @@ h2 {
   color: var(--tone-white);
 }
 
-/* The colour of values, as the K point. */
+/* The colour of values, as the K point; in the text font, which reads small where the screens' font does not. */
 .hill-item-record {
   grid-area: record;
-  font-size: 0.7em;
+  font-family: var(--font-body);
+  font-size: 13px;
+  line-height: 1.3;
   color: var(--tone-white);
 }
 
@@ -1270,6 +1300,20 @@ h2 {
 }
 
 /*
+ * The text of a button has about 10 px of room above and below it inside the button's own height, and the gap
+ * between buttons comes on top. A list to choose from is framed, so it gets room of its own (12 px, measured so
+ * that the visible gaps between lists and buttons agree), and a note takes the room of the button above it back:
+ * it stands close to what it explains and apart from the next choice.
+ */
+.screen .settings-list .settings-select {
+  padding-block: 12px;
+}
+
+.screen :is(.settings-list, .settings-group) > :is(.pixel-button, .settings-check, .settings-select) + .note {
+  margin-top: -10px;
+}
+
+/*
  * The framed notes: the note under the button that could not close the tab, the notes of a new release and the
  * notes of the replays. Framed, so they are seen; all set one way.
  */
@@ -1308,7 +1352,7 @@ h2 {
   width: min(100%, 560px);
 }
 
-.menu-hills .hill-grid {
+.menu-hills .hill-columns {
   margin-left: calc(-3px - var(--hill-item-pad-x));
 }
 
@@ -1598,7 +1642,7 @@ h2 {
 .screen :is(.menu, .settings-list, .settings-group) > .pixel-button,
 .screen > div > .pixel-button,
 .screen .settings-list > .stepper,
-.screen .hill-grid,
+.screen .hill-columns,
 .screen .replay-row-actions,
 .screen .replay-remove-oldest {
   margin-left: var(--frame-outset);
@@ -1631,11 +1675,6 @@ h2 {
   min-width: 0;
 }
 
-.screen .hill-item-record {
-  font-family: var(--font-screen);
-  font-size: 16px;
-}
-
 /*
  * Forced colours (Windows contrast themes) repaint every background with one system colour. The swatches are the
  * colours being chosen, so they keep their own.
@@ -1643,19 +1682,7 @@ h2 {
 @media (forced-colors: active) {
   /* A contrast theme recolours the letters but not the shadow layer of a colour font: the screens go back to the
      plain pixel font, which it shows in its own colours. */
-  .screen
-    :is(
-      .title,
-      .screen-title,
-      h2,
-      legend,
-      dt,
-      .pixel-button,
-      .hill-item,
-      .hill-item-record,
-      .settings-check,
-      .stepper-value
-    ) {
+  .screen :is(.title, .screen-title, h2, legend, dt, .pixel-button, .hill-item, .settings-check, .stepper-value) {
     font-family: var(--font-body);
   }
 
@@ -2067,8 +2094,15 @@ h2 {
 .contest-hill-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-  margin-left: var(--frame-outset);
+  gap: 12px;
+}
+
+/* Framed, unlike the plain choices around them, with the text in the middle of the frame. */
+.contest-hill-actions .pixel-button {
+  justify-content: center;
+  text-align: center;
+  background: var(--control-bg);
+  border-color: var(--control-frame);
 }
 
 /* Own and original hills apart: labels in the screens' font, white as the values, under the section label. */

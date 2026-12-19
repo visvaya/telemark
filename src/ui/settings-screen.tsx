@@ -4,9 +4,13 @@ import type { Settings } from "../storage/save-data";
 import { UI_TEXT } from "../text/ui-text";
 import type { Steering } from "./how-to-jump-text";
 import { RecordGhostToggle } from "./replay-settings";
-import { SettingsControls, SoundSetControls, type OriginalSoundFiles } from "./settings-controls";
+import { ChoiceList, SettingsControls, SoundSetControls, type OriginalSoundFiles } from "./settings-controls";
 import { useEntryFocus } from "./use-entry-focus";
 import { TOUCH_QUERY, useMediaQuery } from "./use-media-query";
+
+/** The precision of the distances shown: to the centimetre, or to the half metre as DSJ2 writes them. */
+type DistancePrecision = "cm" | "half";
+const DISTANCE_PRECISIONS: readonly DistancePrecision[] = ["cm", "half"];
 
 interface Props {
   settings: Settings;
@@ -60,14 +64,14 @@ export function SettingsScreen({ settings, onSettings, onBack, focusOnEntry, ori
           onTestSound={onTestSound}
         />
         <RecordGhostToggle recordGhost={settings.recordGhost} onSettings={onSettings} />
-        <button
-          type="button"
-          className="pixel-button"
-          aria-describedby="half-metres-note"
-          onClick={() => onSettings({ halfMetreDistances: !settings.halfMetreDistances })}
-        >
-          {settings.halfMetreDistances ? UI_TEXT.settings.halfMetresOn : UI_TEXT.settings.halfMetresOff}
-        </button>
+        <ChoiceList<DistancePrecision>
+          label={UI_TEXT.settings.distancePrecision}
+          choices={DISTANCE_PRECISIONS}
+          names={UI_TEXT.settings.distancePrecisionName}
+          value={settings.halfMetreDistances ? "half" : "cm"}
+          onChange={(precision) => onSettings({ halfMetreDistances: precision === "half" })}
+          describedBy="half-metres-note"
+        />
         <p className="note" id="half-metres-note">
           {UI_TEXT.settings.halfMetresNote}
         </p>

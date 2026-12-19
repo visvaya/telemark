@@ -72,7 +72,7 @@ function FullscreenControl({ touch }: { touch: boolean }) {
 }
 
 /** A list to choose from under its label, in the style of the other settings. */
-function ChoiceList<Choice extends string>(p: {
+export function ChoiceList<Choice extends string>(p: {
   label: string;
   choices: readonly Choice[];
   names: Readonly<Record<Choice, string>>;

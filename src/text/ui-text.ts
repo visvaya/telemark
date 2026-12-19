@@ -400,7 +400,9 @@ export const UI_TEXT = {
     own: "Skocznie własne",
     original: "Skocznie z DSJ2",
     kPoint: (kPointM: number) => `K${kPointM}`,
-    record: (distance: string) => `rekord ${distance}\u00a0m`,
+    /** The word before a record's distance, and its short form for a narrow screen (a screen reader still gets the word). */
+    recordWord: "rekord",
+    recordShort: "R.",
     watchRecord: "Powtórka",
     watchRecordLabel: (hillLabel: string) => `Powtórka rekordu: ${hillLabel}`,
   },
@@ -474,8 +476,8 @@ export const UI_TEXT = {
     fullscreenOff: "Pełny ekran: wył.",
     vibrationOn: "Wibracje: wł.",
     vibrationOff: "Wibracje: wył.",
-    halfMetresOn: "Dokładność odległości: 0,5 m, jak w DSJ2",
-    halfMetresOff: "Dokładność odległości: 1 cm",
+    distancePrecision: "Dokładność odległości",
+    distancePrecisionName: { cm: "1 cm", half: "0,5 m, jak w DSJ2" },
     halfMetresNote:
       "Przykład: skok na 100,37 m. Przy 1 cm pasek skoku i tabela zawodów pokazują 100,37 m, przy 0,5 m pokazują 100,0 m. Rekordy i lista powtórek zawsze podają centymetry, a punkty zawsze liczą się od pół metra, jak w DSJ2.",
     countVisitsOn: "Licz moje odwiedziny: wł.",

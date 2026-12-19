@@ -43,3 +43,42 @@ export async function ageStoredReplays(page: Page, days: number, { records = fal
   await expect.poll(() => page.evaluate(aged, { back: days, withRecords: records })).toBeGreaterThan(0);
   await page.reload();
 }
+
+/** Gives the replay of the hill record in the browser's store to another hill (with its record), then loads the game again. */
+export async function moveRecordReplay(page: Page, hill: { id: string; name: string; kPointM: number }): Promise<void> {
+  await expect
+    .poll(() =>
+      page.evaluate(
+        (moved) =>
+          new Promise<number>((resolve, reject) => {
+            const open = indexedDB.open("telemark-replays");
+            open.addEventListener("error", () => reject(new Error("The database of the replays did not open")));
+            open.addEventListener("success", () => {
+              const db = open.result;
+              const tx = db.transaction("replays", "readwrite");
+              const store = tx.objectStore("replays");
+              const read = store.get("shelf");
+              read.addEventListener("success", () => {
+                const shelf: unknown = read.result;
+                const found: unknown = typeof shelf === "object" && shelf !== null ? Reflect.get(shelf, "entries") : [];
+                const entries: unknown[] = Array.isArray(found) ? found : [];
+                const records = entries.filter(
+                  (e) => typeof e === "object" && e !== null && Reflect.get(e, "kind") === "record",
+                );
+                const put = entries.map((e) =>
+                  records.includes(e) && typeof e === "object" ? { ...e, hill: moved } : e,
+                );
+                if (typeof shelf === "object" && shelf !== null) store.put({ ...shelf, entries: put }, "shelf");
+                tx.addEventListener("complete", () => {
+                  db.close();
+                  resolve(records.length);
+                });
+              });
+            });
+          }),
+        hill,
+      ),
+    )
+    .toBeGreaterThan(0);
+  await page.reload();
+}

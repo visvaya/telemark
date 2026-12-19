@@ -15,6 +15,7 @@ import { formatDistance } from "./number-text";
 import { UI_TEXT } from "../text/ui-text";
 import { ChoiceSelect } from "./choice-select";
 import { FlagIcon } from "./flag-icon";
+import { RecordText } from "./record-text";
 import { useEntryFocus } from "./use-entry-focus";
 import { useLatest } from "./use-latest";
 import { useOnScreen } from "./use-on-screen";
@@ -86,7 +87,7 @@ function Check({
   onChange,
 }: {
   label: ReactNode;
-  note?: string | undefined;
+  note?: ReactNode;
   checked: boolean;
   onChange: (on: boolean) => void;
 }) {
@@ -169,7 +170,7 @@ function HillGroup({
                 <span className="hill-item-k">{UI_TEXT.hills.kPoint(h.kPointM)}</span>
               </>
             }
-            note={record === undefined ? undefined : UI_TEXT.hills.record(formatDistance(record.distanceM, false))}
+            note={record === undefined ? undefined : <RecordText distance={formatDistance(record.distanceM, false)} />}
             checked={ticked.includes(h.id)}
             onChange={(on) => onTick(h.id, on)}
           />

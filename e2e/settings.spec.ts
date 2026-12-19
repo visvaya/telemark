@@ -119,15 +119,71 @@ test("the lists of the jump menu and of the settings screen have the frame of th
   expect(onScreen.font, "font of the list on the screen is the menu's").toBe(inMenu.font);
 });
 
-test("distances in half metres, as DSJ2 writes them, are off until switched on in the settings", async ({
+test("distances in half metres, as DSJ2 writes them, are off until chosen in the settings", async ({
   page,
   traits,
 }) => {
   await openMenu(page);
   await press(button(page, TEXT.settings), traits);
-  const off = button(page, UI_TEXT.settings.halfMetresOff);
-  await expect(off).toHaveAccessibleDescription(UI_TEXT.settings.halfMetresNote);
-  await press(off, traits);
-  await expect(button(page, UI_TEXT.settings.halfMetresOn)).toBeVisible();
+  const precision = list(page, UI_TEXT.settings.distancePrecision);
+  await expect(precision).toHaveValue("cm");
+  await expect(precision.locator("option")).toHaveText(["1 cm", "0,5 m, jak w DSJ2"]);
+  await expect(precision).toHaveAccessibleDescription(UI_TEXT.settings.halfMetresNote);
+  await precision.selectOption({ label: "0,5 m, jak w DSJ2" });
   await expect.poll(() => storedSave(page)).toMatchObject({ settings: { halfMetreDistances: true } });
+
+  await openMenu(page);
+  await press(button(page, TEXT.settings), traits);
+  await expect(precision).toHaveValue("half");
+  await precision.selectOption({ label: "1 cm" });
+  await expect.poll(() => storedSave(page)).toMatchObject({ settings: { halfMetreDistances: false } });
+});
+
+/** The part of a control of the settings screen that shows: the label and the frame of a list, the text of a button or a note. */
+const visibleSpan = (control: Locator): Promise<{ top: number; bottom: number }> =>
+  control.evaluate((element) => {
+    const textOf = (node: Element) => {
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      return range.getBoundingClientRect();
+    };
+    const select = element.querySelector("select");
+    if (select === null) return { top: textOf(element).top, bottom: textOf(element).bottom };
+    return {
+      top: textOf(element.querySelector("label") ?? element).top,
+      bottom: select.getBoundingClientRect().bottom,
+    };
+  });
+
+test("the room between neighbouring controls of the settings is the same, and a note stands closer to its control", async ({
+  page,
+  traits,
+}) => {
+  await openMenu(page);
+  await press(button(page, TEXT.settings), traits);
+  const settings = page.locator(".settings-list");
+  const scenery = visibleSpan(settings.locator(".settings-select").nth(0));
+  const weather = visibleSpan(settings.locator(".settings-select").nth(1));
+  const sound = visibleSpan(button(page, TEXT.sound));
+  const hints = visibleSpan(button(page, /^Podpowiedzi na skoczni/));
+  const [a, b, c, d] = await Promise.all([scenery, weather, sound, hints]);
+  const selectToSelect = b.top - a.bottom;
+  const selectToButton = c.top - b.bottom;
+  const buttonToButton = d.top - c.bottom;
+  expect(
+    Math.abs(selectToSelect - buttonToButton),
+    `select to select ${selectToSelect}, button to button ${buttonToButton}`,
+  ).toBeLessThanOrEqual(2);
+  expect(
+    Math.abs(selectToButton - buttonToButton),
+    `select to button ${selectToButton}, button to button ${buttonToButton}`,
+  ).toBeLessThanOrEqual(2);
+
+  // The note under "Duch rekordu" explains that switch: it is nearer to it than to the list after it.
+  const ghost = await visibleSpan(button(page, /^Duch rekordu/));
+  const ghostNote = await visibleSpan(settings.locator(".note").filter({ hasText: "półprzezroczysty duch" }));
+  const next = await visibleSpan(
+    settings.locator(".settings-select").filter({ hasText: UI_TEXT.settings.distancePrecision }),
+  );
+  expect(ghostNote.top - ghost.bottom, "note to its switch").toBeLessThan(next.top - ghostNote.bottom);
 });
