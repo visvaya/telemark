@@ -72,6 +72,14 @@ describe("the Polish texts", () => {
     expect(readPolishTexts(fileOf([206, demo]))).toEqual(demo);
     expect(readPolishTexts(fileOf([202, demo]))).toBeNull();
   });
+
+  it("are left out, not refused, when only the demo's resource is there and it is damaged", () => {
+    const file = fileOf([206, demo]);
+    // Resource 206 declares a length past the end of the file.
+    const view = new DataView(file.buffer);
+    view.setUint16(view.getUint32(206 * 4, true), 0xffff, true);
+    expect(readPolishTexts(file)).toBeNull();
+  });
 });
 
 describe("any bytes a player may pick as the resource file", () => {

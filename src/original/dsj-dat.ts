@@ -51,9 +51,18 @@ export function readResource(dat: Uint8Array, id: number): Uint8Array | null {
   return dat.subarray(offset + 2, offset + 2 + length);
 }
 
-/** The resource with the Polish texts of either version, or null when the file has none. */
+/**
+ * The resource with the Polish texts of either version, or null when the file has none. The demo's is only a
+ * fallback for the hill names: when it is damaged the hills come without names, as from a file without it.
+ */
 export function readPolishTexts(dat: Uint8Array): Uint8Array | null {
-  return readResource(dat, TEXT_RESOURCE_ID) ?? readResource(dat, DEMO_TEXT_RESOURCE_ID);
+  const full = readResource(dat, TEXT_RESOURCE_ID);
+  if (full !== null) return full;
+  try {
+    return readResource(dat, DEMO_TEXT_RESOURCE_ID);
+  } catch {
+    return null;
+  }
 }
 
 // Code page 852 (Central European DOS), bytes 0x80..0xFF.
