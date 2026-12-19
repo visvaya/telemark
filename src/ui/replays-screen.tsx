@@ -14,6 +14,7 @@ import {
   type Shelf,
   type ShelfCleanup,
   type ShelfEntry,
+  type ShelfKind,
 } from "../storage/replay-shelf";
 import type { Settings } from "../storage/save-data";
 import { UI_TEXT } from "../text/ui-text";
@@ -54,6 +55,9 @@ interface Props {
   originalHills: readonly HillChoice[];
   onPlay: (hill: HillChoice, source: ReplaySource) => void;
   onChangeShelf: ReturnType<typeof useReplayShelf>["change"];
+  /** The groups of the list that are folded; kept by the game while it is open. */
+  folded: ReadonlySet<ShelfKind>;
+  onFold: (kind: ShelfKind, fold: boolean) => void;
   /** The player's settings: what is kept of the replays, what goes on its own, the slider of a replay. */
   settings: Settings;
   onSettings: (change: Partial<Settings>) => void;
@@ -197,7 +201,7 @@ function useReplayActions(p: Props, setMessage: (message: Message) => void, head
   };
   /** `from` is the replay whose own button was pressed: the focus goes to its neighbour, else to the heading. */
   const remove = (ids: ReadonlySet<string>, from?: string) => {
-    const next = from === undefined ? null : replayAfterRemoval(shelf, ids, from);
+    const next = from === undefined ? null : replayAfterRemoval(shelf, ids, from, p.folded);
     rescueFocus(() => (next === null ? null : rowBox(next)) ?? heading.current);
     onChangeShelf((current) => withoutEntries(current, ids));
     setSelected((current) => new Set([...current].filter((id) => !ids.has(id))));
@@ -361,6 +365,14 @@ export function ReplaysScreen(props: Props) {
   const a = useReplayActions(props, setMessage, headingRef);
   // The note that asks for the second press goes when the question does: after it timed out the remove button reads as before.
   const shown = a.confirming === null && message?.text === T.removeArmed ? null : message;
+  // A note under a replay of a group goes when the group is folded, and so does the question of a removal it asks.
+  const onFold = (kind: ShelfKind, fold: boolean) => {
+    if (fold && shelf.find((e) => e.id === message?.at)?.kind === kind) {
+      setMessage(null);
+      a.disarm();
+    }
+    props.onFold(kind, fold);
+  };
   const onFile = (e: ChangeEvent<HTMLInputElement>) => {
     const input = e.currentTarget;
     const file = input.files?.[0];
@@ -383,6 +395,8 @@ export function ReplaysScreen(props: Props) {
         selected={a.selected}
         confirming={a.confirming}
         note={shown}
+        folded={props.folded}
+        onFold={onFold}
         onToggle={a.toggle}
         onWatch={a.watch}
         onKeep={a.keep}

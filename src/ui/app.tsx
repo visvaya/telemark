@@ -474,10 +474,8 @@ export function App({ diagnostics }: AppProps) {
   if (screen.kind === "replays") {
     return (
       <ReplaysScreen
-        shelf={replays.shelf}
+        {...replays.forReplaysScreen}
         hills={[...OWN_HILLS, ...originalHills]}
-        onChangeShelf={replays.change}
-        storeName={replays.storeName}
         originalHills={originalHills}
         onPlay={(hill, replay) => show({ kind: "jump", hill, replay })}
         {...side}
