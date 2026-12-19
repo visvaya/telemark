@@ -124,6 +124,29 @@ describe("a window's shelf kept in step with the store", () => {
     await settle();
     expect(ids(window.state())).toEqual(["kept"]);
   });
+
+  it("stores a change that a write under way meets before the window shows it", async () => {
+    const store = replayStoreWithFallback(recordReplayStore(storedRecord()));
+    let state: Shelf = [entry("first")];
+    const sync = shelfSync(store, {
+      setShelf: (update) => {
+        state = update(state);
+      },
+      setStoreName: () => undefined,
+      clean: (shelf) => shelf,
+    });
+    sync.changed([], state);
+    sync.shown(state);
+    // The second replay is taken in a render; the effect that shows the shelf comes only after the write has run.
+    const withSecond = [...state, entry("second")];
+    sync.changed(state, withSecond);
+    state = withSecond;
+    await settle();
+    sync.shown(state);
+    await settle();
+    expect(ids(state)).toEqual(["first", "second"]);
+    expect(ids(await store.load())).toEqual(["first", "second"]);
+  });
 });
 
 describe("a window's save kept in step with the other windows", () => {

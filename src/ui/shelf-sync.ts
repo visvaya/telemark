@@ -116,9 +116,13 @@ export function shelfSync(store: ReplayStore, target: ShelfSyncTarget) {
     readLater: () => {
       setTimeout(() => read(SHELF_SYNC.READ_RETRIES - 1), SHELF_SYNC.READ_RETRY_MS);
     },
-    /** A change made in this window, from `before` to `after`. */
+    /**
+     * A change made in this window, from `before` to `after`. The shelf to store changes with the journal: a write
+     * that runs before the window shows the change would send the one without the other, and the change be lost.
+     */
     changed: (before: Shelf, after: Shelf) => {
       journal = journalAfter(journal, before, after);
+      latest = after;
       unwritten = true;
       changes += 1;
     },
