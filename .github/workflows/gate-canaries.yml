@@ -57,8 +57,8 @@ jobs:
       # archive from the release's checksum file.
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
-          version: "0.13.13" # uv
-          checksum: f5721ccf97321af0b405ca7d615a830a332848e3dfb293bcd93e95c829ab37a9
+          version: "0.13.14" # uv
+          checksum: 7102a7a85acbd33cd847451ead0b1e955ce28029e17ddb6bcc2bbc35f8fa2595
           require-checksums: "true"
       - run: pnpm install --frozen-lockfile
       - run: uv sync --locked
