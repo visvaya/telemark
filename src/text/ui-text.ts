@@ -477,9 +477,9 @@ export const UI_TEXT = {
     vibrationOn: "Wibracje: wł.",
     vibrationOff: "Wibracje: wył.",
     distancePrecision: "Dokładność odległości",
-    distancePrecisionName: { cm: "1 cm", half: "0,5 m, jak w DSJ2" },
+    distancePrecisionName: { cm: "0,01 m", half: "0,5 m, jak w DSJ2" },
     halfMetresNote:
-      "Przykład: skok na 100,37 m. Przy 1 cm pasek skoku i tabela zawodów pokazują 100,37 m, przy 0,5 m pokazują 100,0 m. Rekordy i lista powtórek zawsze podają centymetry, a punkty zawsze liczą się od pół metra, jak w DSJ2.",
+      "Przykład: skok na 100,37 m. Przy 0,01 m pasek skoku i tabela zawodów pokazują 100,37 m, przy 0,5 m pokazują 100,0 m. Rekordy i lista powtórek zawsze podają centymetry, a punkty zawsze liczą się od pół metra, jak w DSJ2.",
     countVisitsOn: "Licz moje odwiedziny: wł.",
     countVisitsOff: "Licz moje odwiedziny: wył.",
     countVisitsNote: "Zmiana działa od następnego wczytania gry. Szczegóły: „O grze”, część „Prywatność”.",

@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useState, type ReactElement } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactElement } from "react";
 import { OWN_HILLS, originalHillChoices, type HillChoice } from "../game/hill-choice";
 import { MARK_FIRST_SCREEN, markOnce } from "../game/performance-marks";
 import { tiltSupported } from "../game/tilt-input";
@@ -48,6 +48,7 @@ import { CupEndScreen, CupStandingsScreen } from "./cup-screens";
 import { contestDescription, missingHillsMessage } from "./contest-description";
 import type { ChosenContest } from "./competition-setup-screen";
 import { CONTEST_FILE_MAX_BYTES, readContestFile } from "../storage/contest-file";
+import { backMove, historyState, readHistoryState, type HistoryScreen } from "./back-history";
 
 type Screen =
   | { kind: "menu" }
@@ -110,15 +111,140 @@ function SideScreen({ kind, settings, onSettings, onBack, focusOnEntry, original
   );
 }
 
-/** The screen shown, and how to show another one. */
-function useScreens(): { screen: Screen; navigated: boolean; show: (next: Screen) => void } {
+/** Screens built from a history entry alone; the ones with a hill or a run come from the one shown before. */
+const SCREENS_FROM_HISTORY: Partial<Record<HistoryScreen, Screen>> = {
+  menu: { kind: "menu" },
+  hills: { kind: "hills" },
+  outfit: { kind: "outfit" },
+  howto: { kind: "howto" },
+  install: { kind: "install" },
+  about: { kind: "about" },
+  settings: { kind: "settings" },
+  replays: { kind: "replays" },
+  "contest-setup": { kind: "contest-setup" },
+  "cup-standings": { kind: "cup-standings" },
+  "cup-end": { kind: "cup-end" },
+};
+
+function screenFromHistory(name: HistoryScreen, remembered: Partial<Record<HistoryScreen, Screen>>): Screen | null {
+  if (name === "jump" || name === "contest" || name === "contest-jump") return remembered[name] ?? null;
+  return SCREENS_FROM_HISTORY[name] ?? null;
+}
+
+const historyBack = (): void => window.history.back();
+
+/**
+ * The screen shown, how to show another one, and the history behind the browser's back gesture. Leaving the menu
+ * for a screen adds an entry; a screen opened from another adds one more. The screen's own back goes through the
+ * history, and a popstate takes the screen's back action: the jump screen toggles its menu (what Escape does), and
+ * every other screen goes back to the entry behind it. The menu keeps one entry of the game's own under it.
+ */
+function useScreens(): {
+  screen: Screen;
+  navigated: boolean;
+  show: (next: Screen) => void;
+  back: () => void;
+  setEscapeAction: (action: (() => void) | null) => void;
+} {
   const [screen, setScreen] = useState<Screen>({ kind: "menu" });
   // The first screen leaves the focus where the browser put it; every later one takes it (see useEntryFocus).
   const [navigated, setNavigated] = useState(false);
-  const show = (next: Screen) => {
+  const current = useRef(screen);
+  const depth = useRef(0);
+  const remembered = useRef<Partial<Record<HistoryScreen, Screen>>>({});
+  const pending = useRef<{ screen: Screen; depth: number } | null>(null);
+  /** What Escape does on the jump screen, registered while it is shown. */
+  const escapeRef = useRef<(() => void) | null>(null);
+  const setEscapeAction = useCallback((action: (() => void) | null) => {
+    escapeRef.current = action;
+  }, []);
+
+  const display = useCallback((next: Screen) => {
+    current.current = next;
+    remembered.current[next.kind] = next;
     setNavigated(true);
     setScreen(next);
+  }, []);
+
+  const show = (next: Screen) => {
+    const previous = current.current;
+    if (next.kind === "menu") {
+      // The menu entry is already under the screens opened from it: go back to it, clearing the way to it.
+      if (previous.kind !== "menu" && depth.current > 0) {
+        pending.current = { screen: next, depth: 0 };
+        display(next);
+        window.history.go(-depth.current);
+      } else {
+        window.history.replaceState(historyState("menu", 0), "");
+        display(next);
+      }
+      return;
+    }
+    if (next.kind === previous.kind) {
+      window.history.replaceState(historyState(next.kind, depth.current), "");
+      display(next);
+      return;
+    }
+    // The board after one of its jumps or standings takes the place of the jump entry it came from.
+    const returns =
+      (previous.kind === "contest-jump" || previous.kind === "cup-standings") &&
+      next.kind === "contest" &&
+      depth.current > 1;
+    if (returns) {
+      pending.current = { screen: next, depth: depth.current - 1 };
+      display(next);
+      window.history.back();
+      return;
+    }
+    depth.current += 1;
+    window.history.pushState(historyState(next.kind, depth.current), "");
+    display(next);
   };
+
+  useEffect(() => {
+    // Start with a menu entry of the game's own under the menu, whatever state a reload left on the entry.
+    window.history.replaceState(historyState("menu", 0), "");
+    window.history.pushState(historyState("menu", 0), "");
+    depth.current = 0;
+    const onPop = (event: PopStateEvent) => {
+      const waiting = pending.current;
+      if (waiting !== null) {
+        pending.current = null;
+        depth.current = waiting.depth;
+        display(waiting.screen);
+        return;
+      }
+      const move = backMove({ screen: current.current.kind, depth: depth.current }, event.state);
+      switch (move.kind) {
+        case "escape":
+          escapeRef.current?.();
+          window.history.pushState(historyState(current.current.kind, depth.current), "");
+          break;
+        case "stay":
+          window.history.pushState(historyState(current.current.kind, depth.current), "");
+          break;
+        case "stale":
+          historyBack();
+          break;
+        case "go": {
+          const next = screenFromHistory(move.screen, remembered.current);
+          if (next === null) {
+            historyBack();
+            break;
+          }
+          const landed = readHistoryState(event.state);
+          depth.current = landed?.depth ?? 0;
+          display(next);
+          break;
+        }
+        case "ignore":
+          break;
+      }
+    };
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, [display]);
+
   // What follows the screen: the title of the page, and the scroll position. A new screen starts at its top; the
   // page would otherwise keep the scroll position of the screen before it, so a screen opened from the end of a
   // long one would show its middle. Before the paint, so the old position never shows.
@@ -127,7 +253,8 @@ function useScreens(): { screen: Screen; navigated: boolean; show: (next: Screen
     window.scrollTo(0, 0);
   }, [screen]);
   useFirstScreenMark();
-  return { screen, navigated, show };
+  useRevealFocus();
+  return { screen, navigated, show, back: historyBack, setEscapeAction };
 }
 
 /** Marks when the first screen reaches the display, for whoever measures the start of the game. */
@@ -261,7 +388,8 @@ interface ContestContext {
   diagnostics: boolean;
   offline: OfflineState | null;
   sounds: PageSounds;
-  show: (next: Screen) => void;
+  back: () => void;
+  setEscapeAction: (action: (() => void) | null) => void;
   /** The line that tells the kept competition; null when none is kept. */
   kept: string | null;
   readContest: (file: File) => Promise<ChosenContest>;
@@ -299,6 +427,7 @@ function contestScreen(screen: Screen, c: ContestContext): ReactElement | null {
         offline={c.offline}
         contest={c.contest.jump.contest}
         sounds={c.sounds}
+        setEscapeAction={c.setEscapeAction}
       />
     );
   }
@@ -344,7 +473,7 @@ function contestScreen(screen: Screen, c: ContestContext): ReactElement | null {
         settings={c.save.settings.competition}
         onChange={(competition) => c.onSettings({ competition })}
         onStart={(hills) => c.contest.start(hills, c.save.settings.competition)}
-        onBack={() => c.show({ kind: "menu" })}
+        onBack={c.back}
         focusOnEntry={c.navigated}
         kept={c.kept}
         onReadFile={c.readContest}
@@ -413,8 +542,7 @@ interface AppProps {
 }
 
 export function App({ diagnostics }: AppProps) {
-  const { screen, navigated, show } = useScreens();
-  useRevealFocus();
+  const { screen, navigated, show, back, setEscapeAction } = useScreens();
   const offline = useOfflineState();
   const { originalHills, ...files } = useGameFiles();
   const stored = useStoredSave();
@@ -440,22 +568,22 @@ export function App({ diagnostics }: AppProps) {
     diagnostics,
     offline: offline.state,
     sounds,
-    show,
+    back,
+    setEscapeAction,
   });
   if (contestShown) return contestShown;
   if (screen.kind === "jump") {
-    const hill = screen.hill;
     return (
       <JumpScreen
         // A replay opens a screen of its own, even on the hill being jumped.
-        key={screen.replay ? `${hill.id}-replay` : hill.id}
-        hill={hill}
-        record={save.records[hill.id]}
+        key={screen.replay ? `${screen.hill.id}-replay` : screen.hill.id}
+        hill={screen.hill}
+        record={save.records[screen.hill.id]}
         recordSave={recordSave}
         settings={save.settings}
         onSettings={onSettings}
-        onFinished={(result, recording) => onFinished(hill, result, recording)}
-        onKeepJump={(jump) => replays.keepJump(hill, jump)}
+        onFinished={(result, recording) => onFinished(screen.hill, result, recording)}
+        onKeepJump={(jump) => replays.keepJump(screen.hill, jump)}
         hills={[...OWN_HILLS, ...originalHills]}
         records={save.records}
         onPickHill={(picked) => show({ kind: "jump", hill: picked })}
@@ -467,10 +595,11 @@ export function App({ diagnostics }: AppProps) {
         recordGhost={ghost}
         offline={offline.state}
         sounds={sounds}
+        setEscapeAction={setEscapeAction}
       />
     );
   }
-  const side = { settings: save.settings, onSettings, onBack: () => show({ kind: "menu" }), focusOnEntry: navigated };
+  const side = { settings: save.settings, onSettings, onBack: back, focusOnEntry: navigated };
   if (screen.kind === "replays") {
     return (
       <ReplaysScreen
@@ -492,7 +621,7 @@ export function App({ diagnostics }: AppProps) {
       <OutfitScreen
         outfit={save.settings.outfit}
         onChange={(outfit) => onSettings({ outfit })}
-        onBack={() => show({ kind: "menu" })}
+        onBack={back}
         focusOnEntry={navigated}
       />
     );
@@ -511,7 +640,7 @@ export function App({ diagnostics }: AppProps) {
             return replay ? null : typeset(UI_TEXT.replays.notTrue);
           },
         }}
-        onBack={() => show({ kind: "menu" })}
+        onBack={back}
         focusOnEntry={navigated}
       />
     );

@@ -57,6 +57,8 @@ interface Props {
   /** A jump of a competition, in place of the training; absent in training. */
   contest?: ContestJump;
   sounds: PageSounds;
+  /** Receives what Escape does on this screen, for the browser's back gesture; null when it leaves. */
+  setEscapeAction?: (action: (() => void) | null) => void;
 }
 
 /** A jump of a competition: who jumps, in which colours, and what happens after it. */
@@ -325,6 +327,15 @@ function gameClass(c: { touch: boolean; controls: string; menuOpen: boolean; rep
   return classes.filter(Boolean).join(" ");
 }
 
+/** Hands the jump screen's Escape action to the app's back gesture while the screen is shown. */
+function useEscapeAction(register: ((action: (() => void) | null) => void) | undefined, escape: () => void): void {
+  useEffect(() => {
+    if (register === undefined) return undefined;
+    register(escape);
+    return () => register(null);
+  }, [register, escape]);
+}
+
 /** The training on one hill: the picture of the jump, the touch zones on a phone, and the menu. */
 export function JumpScreen(props: Props) {
   const { hill, onSettings } = props;
@@ -337,6 +348,7 @@ export function JumpScreen(props: Props) {
   const steering = useSteering(touch, settings, onSettings);
   const { controls, tiltOn } = steering;
   const { pausedRef, panelHeadingRef, pauseButtonRef, resumeButtonRef, ...menu } = usePauseMenu();
+  useEscapeAction(props.setEscapeAction, menu.escapeMenu);
   const look = useVisitScenery(settings.scenery, settings.weather);
   const ghost = props.recordGhost;
   const {
