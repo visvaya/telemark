@@ -20,6 +20,8 @@ const QUIT_NOTE_AFTER_MS = 300;
 interface Props {
   originalCount: number;
   gameFiles: GameFiles;
+  /** A message shown as the screen appears, such as the game files kept from an earlier visit being unreadable. */
+  initialMessage?: { text: string; error: boolean } | null;
   /** Whether chosen files are kept for the next visit (false: only until the page closes). */
   filesRemembered: boolean;
   onGameFiles: (files: GameFiles) => void;
@@ -169,6 +171,7 @@ function QuitChoice() {
 export function MenuScreen({
   originalCount,
   gameFiles,
+  initialMessage = null,
   filesRemembered,
   onGameFiles,
   onForgetFiles,
@@ -186,6 +189,9 @@ export function MenuScreen({
   useEntryFocus(headingRef, focusOnEntry);
   const touch = useMediaQuery(TOUCH_QUERY);
   const [message, setMessage] = useState<{ text: string; error: boolean } | null>(null);
+  // The game files kept from an earlier visit load after the menu first appears; until another message replaces it,
+  // their message is shown like one the menu set itself.
+  const shown = message ?? initialMessage;
   const filesInputRef = useRef<HTMLInputElement>(null);
   const rescueFocus = useFocusRescue();
 
@@ -263,9 +269,9 @@ export function MenuScreen({
       )}
       {!persistent && <p className="note error">{UI_TEXT.menu.notPersistent}</p>}
       {replaysNotStored && <p className="note error">{UI_TEXT.menu.replaysNotStored}</p>}
-      {message && (
-        <p className={message.error ? "note error" : "note"} role="status">
-          {message.text}
+      {shown && (
+        <p className={shown.error ? "note error" : "note"} role="status">
+          {shown.text}
         </p>
       )}
       <OfflineNotice
