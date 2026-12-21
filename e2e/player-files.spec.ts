@@ -1,5 +1,14 @@
 import type { Page } from "@playwright/test";
-import { builtInHill, openCompetitionSetup, openHillList, openMenu, openReplays } from "./support/app";
+import {
+  TEXT,
+  builtInHill,
+  button,
+  openCompetitionSetup,
+  openHillList,
+  openMenu,
+  openReplays,
+  press,
+} from "./support/app";
 import { expect, test } from "./support/fixtures";
 import { asSet } from "./support/typeset-text";
 
@@ -123,7 +132,10 @@ function storeDamagedGameFiles(page: Page): Promise<void> {
   );
 }
 
-test("game files from an earlier visit that cannot be read are dropped, and the menu says so", async ({ page }) => {
+test("game files from an earlier visit that cannot be read are dropped, and the menu says so", async ({
+  page,
+  traits,
+}) => {
   await openMenu(page);
   await storeDamagedGameFiles(page);
   await openMenu(page);
@@ -131,4 +143,10 @@ test("game files from an earlier visit that cannot be read are dropped, and the 
   await expect(status).toHaveText(UNREADABLE_GAME_FILE);
   await expect(status).toHaveClass(/error/);
   await expect.poll(() => storedGameFiles(page)).toEqual([]);
+
+  // Said once: it does not come back after the menu has been left.
+  await press(button(page, TEXT.replays), traits);
+  await press(button(page, "Wstecz"), traits);
+  await expect(page.getByRole("heading", { name: TEXT.menuHeading })).toBeVisible();
+  await expect(page.getByText(UNREADABLE_GAME_FILE)).toHaveCount(0);
 });

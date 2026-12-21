@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactElement } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactElement } from "react";
 import { OWN_HILLS, type HillChoice } from "../game/hill-choice";
 import { MARK_FIRST_SCREEN, markOnce } from "../game/performance-marks";
 import { tiltSupported } from "../game/tilt-input";
@@ -183,10 +183,10 @@ function useGameFiles() {
       cancelled = true;
     };
   }, [filesStore]);
-  const clearFilesMessage = useCallback(() => {
+  const clearFilesMessage = () => {
     menuLeft.current = true;
     setFilesMessage(null);
-  }, []);
+  };
 
   const onGameFiles = (files: GameFiles) => {
     filesChosen.current = true;
