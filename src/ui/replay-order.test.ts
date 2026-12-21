@@ -3,8 +3,8 @@ import type { ShelfKind } from "../storage/replay-shelf";
 import { replayAfterRemoval } from "./replay-order";
 
 const entry = (id: string, kind: ShelfKind) => ({ id, kind });
-// Shown: record r1, then the kept k2 and k1 (the newest first), then the last jump j1.
 const NONE_FOLDED: ReadonlySet<ShelfKind> = new Set();
+// Shown: record r1, then the kept k2 and k1 (the newest first), then the last jump j1.
 const SHELF = [entry("r1", "record"), entry("k1", "kept"), entry("k2", "kept"), entry("j1", "recent")];
 
 describe("replayAfterRemoval", () => {

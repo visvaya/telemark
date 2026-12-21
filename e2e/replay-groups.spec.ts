@@ -113,6 +113,21 @@ test("the focus of a removed row does not go into a folded group, and a question
   await expect(remove).toHaveText("Usuń", { timeout: QUESTION_GONE_MS });
 });
 
+test("folding a group drops the question about removing the selection", async ({ page, traits }) => {
+  await openJumpFromStart(page, traits);
+  await playCleanJump(page, traits);
+  await openReplays(page, traits);
+  await replayRows(page, "Ostatnie skoki").getByRole("checkbox").check();
+  const removeSelected = button(page, /^(Usuń zaznaczone|Na pewno usunąć) /);
+  await press(removeSelected, traits);
+  await expect(removeSelected).toHaveText(/^Na pewno usunąć /);
+
+  // The second press must not remove rows that are no longer shown.
+  await press(toggleOf(page, "Ostatnie skoki"), traits);
+  await expect(removeSelected).toHaveText("Usuń zaznaczone (1)", { timeout: QUESTION_GONE_MS });
+  await expect(page.locator(".framed-note")).toHaveCount(0);
+});
+
 test("a group that got a replay while it was folded opens, and so shows the replay", async ({ page, traits }) => {
   await openJumpFromStart(page, traits);
   await playCleanJump(page, traits);
