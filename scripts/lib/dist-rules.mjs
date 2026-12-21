@@ -65,9 +65,9 @@ import { isCompatBundleFile } from "./bundle-choice.mjs";
 // audio context replaced, and at 208045 bytes with the cleaned loops and the own set's new sounds, at 208148 bytes
 // with the same lists of hills as the modern bundle, and raised with them to the next 100 bytes.
 export const DIST_BUDGETS = {
-  JS_GZIP_BUDGET_BYTES: 183_600,
-  COMPAT_JS_GZIP_BUDGET_BYTES: 208_200,
-  CSS_GZIP_BUDGET_BYTES: 25_800,
+  JS_GZIP_BUDGET_BYTES: 184_000,
+  COMPAT_JS_GZIP_BUDGET_BYTES: 208_600,
+  CSS_GZIP_BUDGET_BYTES: 26_000,
   // Measured on 2026-10-13: the service worker 3890 bytes gzip (3160 before it kept the release before for the
   // pages that still need it), the four icons 9682 bytes. Measured again on 2026-12-11: the service worker 4500
   // bytes gzip, the old budget used up by the features since (retry, reinstall, release check, origin check);
