@@ -151,7 +151,7 @@ function code(source: string): string {
       skipTemplateText();
     } else if (ch === "/" && (last === "" || BEFORE_REGEX.has(last) || /(?:return|typeof|case)\s*$/.test(out))) {
       skipRegex();
-    } else if (ch === "}" && templates.length > 0 && templates[templates.length - 1] === depth - 1) {
+    } else if (ch === "}" && templates.length > 0 && templates.at(-1) === depth - 1) {
       // The end of a template's `${...}`: its text goes on.
       depth--;
       templates.pop();
@@ -204,7 +204,7 @@ describe("placement of world things", () => {
     // A `//` or `/*` inside a string or a regular expression hides nothing after it.
     expect(broken("x.ts", 'const a = "//"; const b = viewColumn(view, 1);')).toEqual(call);
     expect(broken("x.ts", "const a = '/*'; const b = viewColumn(view, 1); // */")).toEqual(call);
-    expect(broken("x.ts", "const r = /[/]x\\//g; const b = viewColumn(view, 1);")).toEqual(call);
+    expect(broken("x.ts", String.raw`const r = /[/]x\//g; const b = viewColumn(view, 1);`)).toEqual(call);
     expect(broken("x.ts", "const a = `//`; const b = viewColumn(view, 1);")).toEqual(call);
     // Names inside a template's text or a regular expression are not calls; code inside `${...}` is.
     expect(broken("x.ts", "const a = `viewColumn(view, 1)`;\nconst r = /layerRows\\(/;")).toEqual([]);

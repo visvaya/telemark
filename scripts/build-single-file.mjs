@@ -46,7 +46,9 @@ if (browserNote === undefined || browserCheck === undefined) {
 }
 
 // An inline script ends at the first "</script", wherever it appears.
-const js = asset(scriptPath).toString("utf8").replaceAll("</script", "<\\/script");
+const js = asset(scriptPath)
+  .toString("utf8")
+  .replaceAll("</script", String.raw`<\/script`);
 const css = stylePaths.map((p) => inlineUrls(asset(p).toString("utf8"))).join("\n");
 
 // The doctype keeps the page out of quirks mode, and the charset makes the Polish text read right where no

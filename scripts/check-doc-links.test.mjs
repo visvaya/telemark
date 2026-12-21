@@ -4,9 +4,8 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { after, test } from "node:test";
-import { fileURLToPath } from "node:url";
 
-const SCRIPT = join(dirname(fileURLToPath(import.meta.url)), "check-doc-links.mjs");
+const SCRIPT = join(import.meta.dirname, "check-doc-links.mjs");
 const directories = [];
 
 /** Runs the check in a new git repository that tracks the given files. */
@@ -39,7 +38,7 @@ test("links and paths that exist pass", () => {
 test("dead links are reported with file and line, wherever the Markdown parser finds them", () => {
   const { status, stderr } = checkRepository({
     "README.md": [
-      String.raw`a \` ` + "`b` [escaped](gone-escaped.md) `c`",
+      `a \\\` \`b\` [escaped](gone-escaped.md) \`c\``,
       "| x | y |",
       "| - | - |",
       "| [cell](gone-cell.md) | `docs/gone.md` |",

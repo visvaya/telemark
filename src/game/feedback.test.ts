@@ -72,8 +72,8 @@ describe("tilt steering", () => {
   });
 
   it("asks for permission only where required", async () => {
-    expect(await requestTiltPermission(function DeviceOrientationEvent() {})).toBe(true);
-    const ios = Object.assign(function DeviceOrientationEvent() {}, {
+    expect(await requestTiltPermission(() => {})).toBe(true);
+    const ios = Object.assign(() => {}, {
       requestPermission: () => Promise.resolve("denied"),
     });
     expect(await requestTiltPermission(ios)).toBe(false);
@@ -81,7 +81,7 @@ describe("tilt steering", () => {
   });
 
   it("tells a browser without the sensor and one that asks first from one that gives it at once", () => {
-    const ios = Object.assign(function DeviceOrientationEvent() {}, {
+    const ios = Object.assign(() => {}, {
       requestPermission: () => Promise.resolve("granted"),
     });
     expect([tiltSupported(undefined), tiltAsksFirst(undefined)]).toEqual([false, false]);

@@ -9,7 +9,9 @@ const SPECIAL = /[.*+?^${}()|[\]\\]/g;
 
 /** The source of a pattern that matches `text` with a soft hyphen after any character and any kind of space. */
 export function setPatternSource(text: string): string {
-  return Array.from(text, (ch) => (ch === " " ? "[  ]" : `${ch.replace(SPECIAL, "\\$&")}${SOFT_HYPHEN}?`)).join("");
+  return Array.from(text, (ch) =>
+    ch === " " ? "[  ]" : `${ch.replaceAll(SPECIAL, String.raw`\$&`)}${SOFT_HYPHEN}?`,
+  ).join("");
 }
 
 /** The whole of `text` as a framed note shows it. */
