@@ -11,10 +11,7 @@ import { expect, test } from "./support/fixtures";
 import { playCleanJump } from "./support/jump";
 
 declare global {
-  interface Window {
-    /** Every text the jump screen gave the screen reader, in order. */
-    heardAnnouncements?: string[];
-  }
+  /** Every text the jump screen gave the screen reader, in order. */
   var heardAnnouncements: string[] | undefined;
 }
 

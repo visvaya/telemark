@@ -34,9 +34,6 @@ interface PressProbe {
 }
 
 declare global {
-  interface Window {
-    pressProbe?: PressProbe;
-  }
   var pressProbe: PressProbe | undefined;
 }
 

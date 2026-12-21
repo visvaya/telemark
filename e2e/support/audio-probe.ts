@@ -11,9 +11,6 @@ interface AudioProbe {
 }
 
 declare global {
-  interface Window {
-    audioProbe?: AudioProbe;
-  }
   var audioProbe: AudioProbe | undefined;
 }
 

@@ -117,9 +117,6 @@ export interface LongTask {
 }
 
 declare global {
-  interface Window {
-    telemarkTestLongTasks?: LongTask[];
-  }
   var telemarkTestLongTasks: LongTask[] | undefined;
 }
 

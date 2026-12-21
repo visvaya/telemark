@@ -147,7 +147,9 @@
       "files": ["src/sim/**", "src/original/**"],
       "rules": {
         "unicorn/prefer-negative-index": "off",
-        "unicorn/prefer-modern-math-apis": "off"
+        "unicorn/prefer-modern-math-apis": "off",
+        "eslint/prefer-exponentiation-operator": "off",
+        "unicorn/prefer-global-this": "off"
       }
     },
     {

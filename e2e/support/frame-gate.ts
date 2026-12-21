@@ -15,9 +15,6 @@ interface FrameGate {
 }
 
 declare global {
-  interface Window {
-    telemarkFrameGate?: FrameGate;
-  }
   var telemarkFrameGate: FrameGate | undefined;
 }
 

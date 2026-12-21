@@ -20,9 +20,6 @@ export interface JumpProbe {
 }
 
 declare global {
-  interface Window {
-    telemarkJumpProbe?: JumpProbe;
-  }
   var telemarkJumpProbe: JumpProbe | undefined;
 }
 
