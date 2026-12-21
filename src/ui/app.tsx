@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useState, type ReactElement } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactElement } from "react";
 import { OWN_HILLS, type HillChoice } from "../game/hill-choice";
 import { MARK_FIRST_SCREEN, markOnce } from "../game/performance-marks";
 import { tiltSupported } from "../game/tilt-input";
@@ -160,6 +160,10 @@ function useGameFiles() {
   const [filesMessage, setFilesMessage] = useState<{ text: string; error: boolean } | null>(null);
   const [filesStore] = useState<GameFilesStore>(detectGameFilesStore);
   const [filesStoreName, setFilesStoreName] = useState(filesStore.name);
+  // A startup restore that settles late gives way: to files the player chose or forgot meanwhile, and its note to
+  // a menu already left (the note belongs to the first menu only).
+  const filesChosen = useRef(false);
+  const menuLeft = useRef(false);
 
   // Game files kept from an earlier visit bring their hills back without asking again; unreadable ones are dropped
   // and the player is told so as at a failed import.
@@ -168,10 +172,10 @@ function useGameFiles() {
     void restoreGameFiles(filesStore, () => !cancelled).then((restored) => {
       if (cancelled) return;
       setFilesStoreName(filesStore.name);
-      if (restored.kind === "loaded") {
+      if (restored.kind === "loaded" && !filesChosen.current) {
         setOriginalHills(restored.hills);
         setGameFiles(restored.files);
-      } else if (restored.kind === "dropped") {
+      } else if (restored.kind === "dropped" && !menuLeft.current) {
         setFilesMessage({ text: UI_TEXT.gameFiles.unreadable, error: true });
       }
     });
@@ -179,13 +183,18 @@ function useGameFiles() {
       cancelled = true;
     };
   }, [filesStore]);
-  const clearFilesMessage = useCallback(() => setFilesMessage(null), []);
+  const clearFilesMessage = useCallback(() => {
+    menuLeft.current = true;
+    setFilesMessage(null);
+  }, []);
 
   const onGameFiles = (files: GameFiles) => {
+    filesChosen.current = true;
     setGameFiles(files);
     void filesStore.save(files).then(() => setFilesStoreName(filesStore.name));
   };
   const onForgetFiles = () => {
+    filesChosen.current = true;
     setGameFiles({});
     setOriginalHills([]);
     void filesStore.clear();

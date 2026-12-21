@@ -49,7 +49,7 @@ import { isCompatBundleFile } from "./bundle-choice.mjs";
 // kept and the older replays a clean-up removes told, at 182907 bytes with a stuck audio context replaced, and on
 // 2026-12-19 at 183407 bytes with the cleaned loops of the original's sounds and the own set's new inrun, flight and
 // record, and at 183525 bytes with the lists of hills that never cut a name, the short word of a record and the
-// list for the precision of distances, and on 2026-12-21 at 183890 bytes with the note in the menu when stored game
+// list for the precision of distances, and on 2026-12-21 at 183915 bytes with the note in the menu when stored game
 // files cannot be read; the budget is that rounded up to the next 100 bytes.
 // JS_GZIP_BUDGET_BYTES is the modern bundle, the one current browsers load. The compatibility bundle, which
 // only older browsers load (scripts/lib/bundle-choice.mjs), has its own budget, set the same way from its first
@@ -67,7 +67,7 @@ import { isCompatBundleFile } from "./bundle-choice.mjs";
 // with the same lists of hills as the modern bundle, at 208451 bytes on 2026-12-21 with the same note in the menu,
 // and raised with them to the next 100 bytes.
 export const DIST_BUDGETS = {
-  JS_GZIP_BUDGET_BYTES: 183_900,
+  JS_GZIP_BUDGET_BYTES: 184_000,
   COMPAT_JS_GZIP_BUDGET_BYTES: 208_500,
   CSS_GZIP_BUDGET_BYTES: 25_800,
   // Measured on 2026-10-13: the service worker 3890 bytes gzip (3160 before it kept the release before for the
