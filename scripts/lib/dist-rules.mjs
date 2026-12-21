@@ -111,8 +111,6 @@ const MZ_SIGNATURE = [0x4d, 0x5a];
 // The host never serves `_headers`, only crawlers read `robots.txt` and only security researchers
 // `security.txt`: none of them is a file the browser gets.
 const NOT_DOWNLOADED_PATHS = new Set(["_headers", "robots.txt", ".well-known/security.txt"]);
-// Already compressed: sent as stored.
-const STORED_AS_SENT_PATTERN = /\.png$/;
 
 function isBundle(path) {
   return BUNDLE_PATTERN.test(path);
@@ -162,9 +160,9 @@ export function measureDist(files) {
       bytesOf,
     ),
     // What a first visit transfers before the game works without a network: everything, compressed where
-    // the host compresses.
+    // the host compresses. PNG files are already compressed and are sent as stored.
     offlineTransferBytes: sum(downloaded, (file) =>
-      STORED_AS_SENT_PATTERN.test(file.path) ? file.bytes : file.gzipBytes,
+      file.path.endsWith(".png") === true ? file.bytes : file.gzipBytes,
     ),
   };
 }

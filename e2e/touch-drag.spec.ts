@@ -15,7 +15,7 @@ const MIN_TURN_RAD = 0.3;
 const TURN_FRAMES = 4;
 
 const bodyAngle = (page: Page): Promise<number> =>
-  page.evaluate(() => window.telemarkJumpProbe?.bodyAngleRad ?? Number.NaN);
+  page.evaluate(() => globalThis.telemarkJumpProbe?.bodyAngleRad ?? Number.NaN);
 
 // Playwright's touchscreen only taps; a finger held down and moved is sent through the DevTools protocol, which
 // only Chromium has.

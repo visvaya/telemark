@@ -41,7 +41,7 @@ test("the single-file page fetches nothing else, registers no worker and plays w
   await page.goto(`${running().origin}/${SINGLE_FILE_NAME}`);
   await expect(page.getByRole("heading", { name: TEXT.menuHeading })).toBeVisible();
   // The address counts as secure, as HTTPS does: that alone must not make the page register a worker.
-  expect(await page.evaluate(() => window.isSecureContext)).toBe(true);
+  expect(await page.evaluate(() => globalThis.isSecureContext)).toBe(true);
   const registrations = await page.evaluate(async () =>
     "serviceWorker" in navigator ? (await navigator.serviceWorker.getRegistrations()).length : 0,
   );

@@ -15,9 +15,7 @@ interface FrameGate {
 }
 
 declare global {
-  interface Window {
-    telemarkFrameGate?: FrameGate;
-  }
+  var telemarkFrameGate: FrameGate | undefined;
 }
 
 const PROBE_POLL_MS = 10;
@@ -33,9 +31,9 @@ const PROBE_TIMEOUT_MS = 40_000;
 export async function gateFrames(page: Page, stops = true): Promise<void> {
   await page.evaluate(
     ([started, stopsAtAim]) => {
-      if (window.telemarkFrameGate) return;
-      const nativeRequest = window.requestAnimationFrame.bind(window);
-      const nativeCancel = window.cancelAnimationFrame.bind(window);
+      if (globalThis.telemarkFrameGate) return;
+      const nativeRequest = globalThis.requestAnimationFrame.bind(globalThis);
+      const nativeCancel = globalThis.cancelAnimationFrame.bind(globalThis);
       const waiting = new Map<number, FrameRequestCallback>();
       let lastId = 0;
       const gate: FrameGate = {
@@ -48,7 +46,7 @@ export async function gateFrames(page: Page, stops = true): Promise<void> {
           const said = document.querySelector("p[aria-live]")?.textContent ?? null;
           const ended = said === null || (said !== "" && said !== started);
           const { kind, target } = gate.aim;
-          const probe = window.telemarkJumpProbe;
+          const probe = globalThis.telemarkJumpProbe;
           const there =
             probe !== undefined &&
             ((kind === "edge" && probe.toEdgeM <= target) ||
@@ -72,17 +70,17 @@ export async function gateFrames(page: Page, stops = true): Promise<void> {
         gate.look();
       };
       // Ids below zero, so a frame asked for before the gate stood is still cancelled by its own id.
-      window.requestAnimationFrame = (callback) => {
+      globalThis.requestAnimationFrame = (callback) => {
         lastId -= 1;
         const id = lastId;
         waiting.set(id, callback);
         nativeRequest((now) => run(id, now));
         return id;
       };
-      window.cancelAnimationFrame = (id) => {
+      globalThis.cancelAnimationFrame = (id) => {
         if (!waiting.delete(id)) nativeCancel(id);
       };
-      window.telemarkFrameGate = gate;
+      globalThis.telemarkFrameGate = gate;
     },
     [STARTED, stops] as const,
   );
@@ -97,7 +95,7 @@ export async function runTo(page: Page, kind: Aim, target = 0): Promise<number |
   await gateFrames(page);
   await page.evaluate(
     ([aimKind, aimTarget]) => {
-      const gate = window.telemarkFrameGate;
+      const gate = globalThis.telemarkFrameGate;
       if (!gate) return;
       gate.aim = { kind: aimKind, target: aimTarget };
       gate.reached = undefined;
@@ -108,8 +106,8 @@ export async function runTo(page: Page, kind: Aim, target = 0): Promise<number |
   const handle = await page.waitForFunction(
     () => {
       // Also looked at here: a screen that was left draws no more frames.
-      window.telemarkFrameGate?.look();
-      const reached = window.telemarkFrameGate?.reached;
+      globalThis.telemarkFrameGate?.look();
+      const reached = globalThis.telemarkFrameGate?.reached;
       return reached === undefined ? false : { frame: reached };
     },
     undefined,
@@ -123,6 +121,6 @@ export async function runTo(page: Page, kind: Aim, target = 0): Promise<number |
 /** Lets the jump run on by itself, once nothing more has to come in a given frame. */
 export async function letGo(page: Page): Promise<void> {
   await page.evaluate(() => {
-    if (window.telemarkFrameGate) window.telemarkFrameGate.held = false;
+    if (globalThis.telemarkFrameGate) globalThis.telemarkFrameGate.held = false;
   });
 }

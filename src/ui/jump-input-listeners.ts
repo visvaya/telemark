@@ -170,19 +170,19 @@ export function listenToPlayerInput(canvas: PictureTarget, input: PlayerInput, h
   const onKeyUp = (e: KeyboardEvent) => onKey(e, false);
 
   canvas.addEventListener("pointerdown", onPointerDown);
-  window.addEventListener("pointerup", onPointerUp);
+  globalThis.addEventListener("pointerup", onPointerUp);
   canvas.addEventListener("pointermove", onPointerMove);
   canvas.addEventListener("contextmenu", onContextMenu);
-  window.addEventListener("keydown", onKeyDown);
-  window.addEventListener("keyup", onKeyUp);
-  window.addEventListener("blur", onBlur);
+  globalThis.addEventListener("keydown", onKeyDown);
+  globalThis.addEventListener("keyup", onKeyUp);
+  globalThis.addEventListener("blur", onBlur);
   return () => {
     canvas.removeEventListener("pointerdown", onPointerDown);
-    window.removeEventListener("pointerup", onPointerUp);
+    globalThis.removeEventListener("pointerup", onPointerUp);
     canvas.removeEventListener("pointermove", onPointerMove);
     canvas.removeEventListener("contextmenu", onContextMenu);
-    window.removeEventListener("keydown", onKeyDown);
-    window.removeEventListener("keyup", onKeyUp);
-    window.removeEventListener("blur", onBlur);
+    globalThis.removeEventListener("keydown", onKeyDown);
+    globalThis.removeEventListener("keyup", onKeyUp);
+    globalThis.removeEventListener("blur", onBlur);
   };
 }

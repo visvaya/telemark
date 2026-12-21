@@ -53,8 +53,8 @@ const REFUSE_MOUSE_CAPTURE = Boolean(process.env["BROWSER_TESTS_EDGE"]) && (proc
 /** Runs in the page before its scripts: replaces the browser's motion sensor with the one the test asks for. */
 function fakeMotionSensor(kind: MotionSensor): void {
   if (kind === "none") {
-    Reflect.deleteProperty(window, "DeviceOrientationEvent");
-    Object.defineProperty(window, "DeviceOrientationEvent", { value: undefined, configurable: true });
+    Reflect.deleteProperty(globalThis, "DeviceOrientationEvent");
+    Object.defineProperty(globalThis, "DeviceOrientationEvent", { value: undefined, configurable: true });
     return;
   }
   const sensor = function DeviceOrientationEvent() {};
@@ -68,10 +68,10 @@ function fakeMotionSensor(kind: MotionSensor): void {
       },
     });
   }
-  Object.defineProperty(window, "DeviceOrientationEvent", { value: sensor, configurable: true });
+  Object.defineProperty(globalThis, "DeviceOrientationEvent", { value: sensor, configurable: true });
   if (kind === "silent") return;
   setInterval(() => {
-    window.dispatchEvent(Object.assign(new Event("deviceorientation"), { alpha: 0, beta: 30, gamma: 0 }));
+    globalThis.dispatchEvent(Object.assign(new Event("deviceorientation"), { alpha: 0, beta: 30, gamma: 0 }));
   }, 50);
 }
 
@@ -109,7 +109,7 @@ function watchFocusLoss(settleMs: number): void {
     });
   };
   // The end of a test waits for the verdict of a loss in its last moments (`focusVerdict`).
-  Object.defineProperty(window, "focusWatchSettled", { value: () => settled, configurable: true });
+  Object.defineProperty(globalThis, "focusWatchSettled", { value: () => settled, configurable: true });
   document.addEventListener("focusin", (e) => {
     last = e.target instanceof Element && e.target !== document.body ? e.target : null;
   });
@@ -125,7 +125,7 @@ async function focusVerdict(page: Page): Promise<void> {
   if (page.isClosed()) return;
   await page
     .evaluate(async () => {
-      const settled: unknown = Reflect.get(window, "focusWatchSettled");
+      const settled: unknown = Reflect.get(globalThis, "focusWatchSettled");
       if (typeof settled === "function") await Reflect.apply(settled, undefined, []);
     })
     .catch(() => undefined);
@@ -177,4 +177,4 @@ export const test = base.extend<Fixtures & Options>({
   ],
 });
 
-export { expect };
+export { expect } from "@playwright/test";

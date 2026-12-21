@@ -10,7 +10,6 @@
 import { execFileSync } from "node:child_process";
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 
 import {
@@ -24,7 +23,7 @@ import {
   sha256Hex,
 } from "./lib/release-rules.mjs";
 
-const PROJECT_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const PROJECT_ROOT = resolve(import.meta.dirname, "..");
 const WORKER_TEMPLATE_FILE = join(PROJECT_ROOT, "scripts", "lib", "service-worker-template.js");
 // The fonts are distributed inside the stylesheet, so their licence goes out with them.
 const FONT_LICENCE_SOURCE = join(PROJECT_ROOT, "src", "ui", "fonts", "OFL.txt");
