@@ -374,12 +374,12 @@ export function ReplaysScreen(props: Props) {
   const a = useReplayActions(props, setMessage, headingRef);
   // The note that asks for the second press goes when the question does: after it timed out the remove button reads as before.
   const shown = a.confirming === null && message?.text === T.removeArmed ? null : message;
-  // A note under a replay of a group goes when the group is folded, and so does the question of a removal it asks.
+  // A note under a replay of a group goes when the group is folded, and so does an armed removal of one of its
+  // replays, whatever note is shown by then.
+  const inGroup = (id: string | null | undefined, kind: ShelfKind) => shelf.find((e) => e.id === id)?.kind === kind;
   const onFold = (kind: ShelfKind, fold: boolean) => {
-    if (fold && shelf.find((e) => e.id === message?.at)?.kind === kind) {
-      setMessage(null);
-      a.disarm();
-    }
+    if (fold && inGroup(message?.at, kind)) setMessage(null);
+    if (fold && inGroup(a.confirming, kind)) a.disarm();
     props.onFold(kind, fold);
   };
   const onFile = (e: ChangeEvent<HTMLInputElement>) => {
