@@ -202,6 +202,8 @@ function useScreens(): {
   };
 
   useEffect(() => {
+    // Every screen starts at its top (below); a step through the history would bring back an old scroll position.
+    window.history.scrollRestoration = "manual";
     // Start with a menu entry of the game's own under the menu, whatever state a reload left on the entry.
     window.history.replaceState(historyState("menu", 0), "");
     window.history.pushState(historyState("menu", 0), "");
