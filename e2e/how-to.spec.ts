@@ -36,10 +36,16 @@ test("a touch screen lets go of a list after a choice by touch, which would keep
   await steering.focus();
   await expect(steering).toBeFocused();
   // The press that opens the system's list, then the choice.
-  await steering.dispatchEvent("pointerdown");
+  await steering.dispatchEvent("pointerdown", { pointerType: "touch" });
   await steering.selectOption({ label: "przechylanie telefonu" });
   await expect(steering.locator("option:checked")).toHaveText("przechylanie telefonu");
   expect(await hasFocus(steering)).toBe(!traits.touch);
+  // A mouse on the same screen, as a phone or a tablet may have one.
+  await steering.focus();
+  await steering.dispatchEvent("pointerdown", { pointerType: "mouse" });
+  await steering.selectOption({ label: "pola L i P" });
+  await expect(steering.locator("option:checked")).toHaveText("pola L i P");
+  expect(await hasFocus(steering)).toBe(true);
 });
 
 test.describe("on a touch screen with a keyboard", () => {
@@ -59,7 +65,7 @@ test.describe("on a touch screen with a keyboard", () => {
     await expect(steering.locator("option:checked")).toHaveText("przechylanie telefonu");
     expect(await hasFocus(steering)).toBe(true);
     // A choice by touch after that lets go again.
-    await steering.dispatchEvent("pointerdown");
+    await steering.dispatchEvent("pointerdown", { pointerType: "touch" });
     await steering.selectOption({ label: "pola L i P" });
     await expect(steering.locator("option:checked")).toHaveText("pola L i P");
     expect(await hasFocus(steering)).toBe(false);

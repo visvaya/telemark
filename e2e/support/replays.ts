@@ -89,7 +89,7 @@ export async function moveRecordReplay(page: Page, hill: { id: string; name: str
 const seededReplay = (id: string, kind: string, hoursAgo: number) => ({
   id,
   kind,
-  hill: { id: "own-3", name: "Ćwiczebna K90", kPointM: 90 },
+  hill: { id: "own-3", name: "Ćwiczebna", kPointM: 90 },
   dateIso: new Date(Date.now() - hoursAgo * 3_600_000).toISOString(),
   result: { distanceM: 91.5, points: 118.5, fell: false },
   newRecord: false,
@@ -140,6 +140,7 @@ export async function openSeededReplays(page: Page, traits: DeviceTraits): Promi
 /** Folds every group of the replays screen. */
 export async function foldAllGroups(page: Page, traits: DeviceTraits): Promise<void> {
   const toggles = page.getByRole("heading", { level: 2 }).getByRole("button");
-  for (const toggle of await toggles.all()) await press(toggle, traits);
-  await expect(toggles.first()).toHaveAttribute("aria-expanded", "false");
+  const all = await toggles.all();
+  for (const toggle of all) await press(toggle, traits);
+  for (const toggle of all) await expect(toggle).toHaveAttribute("aria-expanded", "false");
 }

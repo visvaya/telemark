@@ -79,12 +79,13 @@ test("every screen passes an axe WCAG 2.2 AA scan", async ({ page, traits }, tes
 test("the replays screen with its groups, open and folded, passes an axe WCAG 2.2 AA scan", async ({
   page,
   traits,
-}) => {
+}, testInfo) => {
   const result: Scan = { scanned: [], unverified: [] };
   await openSeededReplays(page, traits);
   await scan(page, "replays with groups open", result);
   await foldAllGroups(page, traits);
   await scan(page, "replays with groups folded", result);
+  await recordUnverified(testInfo, result.unverified);
   expect(result.scanned).toEqual(["replays with groups open", "replays with groups folded"]);
 });
 
