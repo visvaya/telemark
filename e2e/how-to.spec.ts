@@ -43,17 +43,19 @@ test("a touch screen lets go of a list after a choice by touch, which would keep
 });
 
 test.describe("on a touch screen with a keyboard", () => {
-  test.skip(({ traits }) => traits.project !== "android-portrait", "the arrow keys change a closed list in Chromium");
+  test.skip(({ traits }) => traits.project !== "android-portrait", "a touch screen in Chromium, with its styled list");
 
-  test("choosing with the arrow keys keeps the focus, one choice after another", async ({ page, traits }) => {
+  test("choosing with the keys keeps the focus, one choice after another", async ({ page, traits }) => {
     await openMenu(page);
     await press(button(page, TEXT.howTo), traits);
     const steering = list(page, "Sterowanie");
     await steering.selectOption({ label: "mysz i klawiatura" });
     await steering.focus();
-    // Each press on a closed list is a choice, and the next press must find the focus where it was.
-    await page.keyboard.press("ArrowDown");
-    await page.keyboard.press("ArrowDown");
+    // An arrow opens the styled list, the next moves to the following entry and Enter chooses it; the next choice must
+    // find the focus where it was.
+    for (let choice = 0; choice < 2; choice += 1) {
+      for (const key of ["ArrowDown", "ArrowDown", "Enter"]) await page.keyboard.press(key);
+    }
     await expect(steering.locator("option:checked")).toHaveText("przechylanie telefonu");
     expect(await hasFocus(steering)).toBe(true);
     // A choice by touch after that lets go again.
