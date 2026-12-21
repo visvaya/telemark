@@ -23,7 +23,7 @@ import { HowToScreen } from "./how-to-jump";
 import { AboutScreen } from "./about-screen";
 import { InstallScreen } from "./install-screen";
 import type { JumpResult } from "./jump-round";
-import { JumpScreen } from "./jump-screen";
+import { JumpScreen, type BackAction } from "./jump-screen";
 import type { JumpRecording, ReplaySource } from "./jump-replay";
 import type { FinishedJump } from "./jump-runs";
 import type { OfflineState } from "../pwa/offline-state";
@@ -48,7 +48,7 @@ import { CupEndScreen, CupStandingsScreen } from "./cup-screens";
 import { contestDescription, missingHillsMessage } from "./contest-description";
 import type { ChosenContest } from "./competition-setup-screen";
 import { CONTEST_FILE_MAX_BYTES, readContestFile } from "../storage/contest-file";
-import { backMove, historyState, readHistoryState, type HistoryScreen } from "./back-history";
+import { BASE_ENTRY, backMove, historyState, readHistoryState, showMove, type HistoryScreen } from "./back-history";
 
 type Screen =
   | { kind: "menu" }
@@ -111,141 +111,144 @@ function SideScreen({ kind, settings, onSettings, onBack, focusOnEntry, original
   );
 }
 
-/** Screens built from a history entry alone; the ones with a hill or a run come from the one shown before. */
-const SCREENS_FROM_HISTORY: Partial<Record<HistoryScreen, Screen>> = {
-  menu: { kind: "menu" },
-  hills: { kind: "hills" },
-  outfit: { kind: "outfit" },
-  howto: { kind: "howto" },
-  install: { kind: "install" },
-  about: { kind: "about" },
-  settings: { kind: "settings" },
-  replays: { kind: "replays" },
-  "contest-setup": { kind: "contest-setup" },
-  "cup-standings": { kind: "cup-standings" },
-  "cup-end": { kind: "cup-end" },
-};
-
-function screenFromHistory(name: HistoryScreen, remembered: Partial<Record<HistoryScreen, Screen>>): Screen | null {
-  if (name === "jump" || name === "contest" || name === "contest-jump") return remembered[name] ?? null;
-  return SCREENS_FROM_HISTORY[name] ?? null;
-}
+const MENU: Screen = { kind: "menu" };
 
 const historyBack = (): void => window.history.back();
 
 /**
- * The screen shown, how to show another one, and the history behind the browser's back gesture. Leaving the menu
- * for a screen adds an entry; a screen opened from another adds one more. The screen's own back goes through the
- * history, and a popstate takes the screen's back action: the jump screen toggles its menu (what Escape does), and
- * every other screen goes back to the entry behind it. The menu keeps one entry of the game's own under it.
+ * The history behind the browser's back gesture. Leaving the menu for a screen adds an entry; a screen opened from
+ * another adds one more. The screen's own back goes through the history, and a popstate takes the screen's back
+ * action: the jump screen opens or closes its menu, and every other screen goes back to the entry behind it. The
+ * menu keeps one entry of the game's own under it.
+ *
+ * No entry is added inside a popstate: without a tap or key since, Chromium would then pass over every entry of the
+ * game on the next back. The entry is owed until the next activation; a further back lands one entry lower.
  */
-function useScreens(): {
-  screen: Screen;
-  navigated: boolean;
-  show: (next: Screen) => void;
-  back: () => void;
-  setEscapeAction: (action: (() => void) | null) => void;
-} {
-  const [screen, setScreen] = useState<Screen>({ kind: "menu" });
-  // The first screen leaves the focus where the browser put it; every later one takes it (see useEntryFocus).
-  const [navigated, setNavigated] = useState(false);
-  const current = useRef(screen);
+function useBackHistory(display: (next: Screen) => void) {
+  const current = useRef(MENU);
   const depth = useRef(0);
-  const remembered = useRef<Partial<Record<HistoryScreen, Screen>>>({});
-  const pending = useRef<{ screen: Screen; depth: number } | null>(null);
-  /** What Escape does on the jump screen, registered while it is shown. */
-  const escapeRef = useRef<(() => void) | null>(null);
-  const setEscapeAction = useCallback((action: (() => void) | null) => {
+  /** Whether the page is one entry below the one of the screen shown, to be added at the next activation. */
+  const owed = useRef(false);
+  /** Set by a step through the history of the game's own: the depth it lands at. Its popstate does nothing else. */
+  const pending = useRef<number | null>(null);
+  const remembered = useRef<Partial<Record<HistoryScreen, Screen>>>({ menu: MENU });
+  /** What the back gesture does on the jump screen, registered while it is shown. */
+  const escapeRef = useRef<BackAction | null>(null);
+  const setEscapeAction = useCallback((action: BackAction | null) => {
     escapeRef.current = action;
   }, []);
 
-  const display = useCallback((next: Screen) => {
-    current.current = next;
-    remembered.current[next.kind] = next;
-    setNavigated(true);
-    setScreen(next);
+  const turnTo = useCallback(
+    (next: Screen) => {
+      current.current = next;
+      remembered.current[next.kind] = next;
+      display(next);
+    },
+    [display],
+  );
+
+  const settle = useCallback(() => {
+    if (!owed.current) return;
+    owed.current = false;
+    window.history.pushState(historyState(current.current.kind, depth.current), "");
   }, []);
 
   const show = (next: Screen) => {
-    const previous = current.current;
-    if (next.kind === "menu") {
-      // The menu entry is already under the screens opened from it: go back to it, clearing the way to it.
-      if (previous.kind !== "menu" && depth.current > 0) {
-        pending.current = { screen: next, depth: 0 };
-        display(next);
-        window.history.go(-depth.current);
-      } else {
-        window.history.replaceState(historyState("menu", 0), "");
-        display(next);
-      }
-      return;
+    settle();
+    const move = showMove(current.current.kind, next.kind, depth.current);
+    if (move.kind === "return") {
+      pending.current = move.depth;
+      window.history.go(move.depth - depth.current);
+    } else {
+      depth.current = move.depth;
+      const write = move.kind === "push" ? "pushState" : "replaceState";
+      window.history[write](historyState(next.kind, move.depth), "");
     }
-    if (next.kind === previous.kind) {
-      window.history.replaceState(historyState(next.kind, depth.current), "");
-      display(next);
-      return;
-    }
-    // The board after one of its jumps or standings takes the place of the jump entry it came from.
-    const returns =
-      (previous.kind === "contest-jump" || previous.kind === "cup-standings") &&
-      next.kind === "contest" &&
-      depth.current > 1;
-    if (returns) {
-      pending.current = { screen: next, depth: depth.current - 1 };
-      display(next);
-      window.history.back();
-      return;
-    }
-    depth.current += 1;
-    window.history.pushState(historyState(next.kind, depth.current), "");
-    display(next);
+    turnTo(next);
   };
 
   useEffect(() => {
     // Every screen starts at its top (below); a step through the history would bring back an old scroll position.
     window.history.scrollRestoration = "manual";
-    // Start with a menu entry of the game's own under the menu, whatever state a reload left on the entry.
-    window.history.replaceState(historyState("menu", 0), "");
-    window.history.pushState(historyState("menu", 0), "");
-    depth.current = 0;
+    const entry = readHistoryState(window.history.state);
+    if (entry === null) {
+      // A first load: the entry under the menu, then the menu's own.
+      window.history.replaceState(BASE_ENTRY, "");
+      window.history.pushState(historyState("menu", 0), "");
+    } else if (entry.depth > 0 && pending.current === null) {
+      // A reload deeper in the game starts on the menu again: go back to its entry.
+      pending.current = 0;
+      window.history.go(-entry.depth);
+    } else {
+      owed.current = entry.depth === BASE_ENTRY.depth;
+    }
     const onPop = (event: PopStateEvent) => {
-      const waiting = pending.current;
-      if (waiting !== null) {
+      if (pending.current !== null) {
+        depth.current = pending.current;
         pending.current = null;
-        depth.current = waiting.depth;
-        display(waiting.screen);
         return;
       }
       const move = backMove({ screen: current.current.kind, depth: depth.current }, event.state);
       switch (move.kind) {
         case "escape":
-          escapeRef.current?.();
-          window.history.pushState(historyState(current.current.kind, depth.current), "");
+          // A second back before any activation keeps the menu open, whatever the first one did.
+          escapeRef.current?.(owed.current);
+          depth.current = move.depth;
+          owed.current = true;
           break;
         case "stay":
-          window.history.pushState(historyState(current.current.kind, depth.current), "");
+          depth.current = 0;
+          owed.current = true;
+          if (current.current.kind !== "menu") turnTo(MENU);
           break;
         case "stale":
-          historyBack();
+          pending.current = depth.current;
+          window.history.go(-Math.max(1, move.ahead + Number(owed.current)));
           break;
         case "go": {
-          const next = screenFromHistory(move.screen, remembered.current);
-          if (next === null) {
+          const next = remembered.current[move.screen];
+          if (next === undefined) {
             historyBack();
             break;
           }
-          const landed = readHistoryState(event.state);
-          depth.current = landed?.depth ?? 0;
-          display(next);
+          depth.current = move.depth;
+          turnTo(next);
           break;
         }
         case "ignore":
+          owed.current = false;
           break;
       }
     };
+    const onActivation = (event: Event) => {
+      // Escape and the browser's shortcuts give a page no activation.
+      if (event instanceof KeyboardEvent && (event.key === "Escape" || event.altKey || event.ctrlKey || event.metaKey))
+        return;
+      settle();
+    };
     window.addEventListener("popstate", onPop);
-    return () => window.removeEventListener("popstate", onPop);
-  }, [display]);
+    window.addEventListener("pointerup", onActivation, true);
+    window.addEventListener("keydown", onActivation, true);
+    return () => {
+      window.removeEventListener("popstate", onPop);
+      window.removeEventListener("pointerup", onActivation, true);
+      window.removeEventListener("keydown", onActivation, true);
+    };
+  }, [turnTo, settle]);
+
+  return { show, back: historyBack, setEscapeAction };
+}
+
+/** The screen shown, and the ways to another one. */
+function useScreens() {
+  const [screen, setScreen] = useState(MENU);
+  // The first screen leaves the focus where the browser put it; every later one takes it (see useEntryFocus).
+  const [navigated, setNavigated] = useState(false);
+  const display = useCallback((next: Screen) => {
+    setNavigated(true);
+    setScreen(next);
+  }, []);
+  const backHistory = useBackHistory(display);
 
   // What follows the screen: the title of the page, and the scroll position. A new screen starts at its top; the
   // page would otherwise keep the scroll position of the screen before it, so a screen opened from the end of a
@@ -256,7 +259,7 @@ function useScreens(): {
   }, [screen]);
   useFirstScreenMark();
   useRevealFocus();
-  return { screen, navigated, show, back: historyBack, setEscapeAction };
+  return { screen, navigated, ...backHistory };
 }
 
 /** Marks when the first screen reaches the display, for whoever measures the start of the game. */
@@ -391,7 +394,7 @@ interface ContestContext {
   offline: OfflineState | null;
   sounds: PageSounds;
   back: () => void;
-  setEscapeAction: (action: (() => void) | null) => void;
+  setEscapeAction: (action: BackAction | null) => void;
   /** The line that tells the kept competition; null when none is kept. */
   kept: string | null;
   readContest: (file: File) => Promise<ChosenContest>;

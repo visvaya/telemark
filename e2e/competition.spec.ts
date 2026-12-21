@@ -27,6 +27,7 @@ const DISTANCE = /^(\d+,\d{1,2}\s*m|dyskw\.\s*dyskwalifikacja)$/;
 const NEXT_ROUND = /^Rozpocznij 2\. serię/;
 const SKIP = /^Pomiń/;
 const PRESS_LIMIT = 40;
+const RESUME = "Wznów zawody";
 /** From this width of the window the start list has a column for the start numbers. */
 const WIDE_TABLE_PX = 760;
 /** From this width of the window the standings of a cup have a column of wins. */
@@ -438,6 +439,42 @@ test("a world cup of two hills runs from the start list to its podium", async ({
   await expect(page.getByText("Konkurs 1 z 2")).toBeVisible();
 });
 
+test("back after the same cup is started again returns to the setup and keeps the new cup", async ({
+  page,
+  traits,
+}) => {
+  const [first, second] = twoOwnHills();
+  await openMenu(page);
+  await startCpuCup(page, traits);
+  await playCupCompetition(page, traits, 0, first.name);
+  await openCupStandings(page, traits);
+  await press(button(page, new RegExp(String.raw`^Dalej: ${second.name} `)), traits);
+  await playCupCompetition(page, traits, 1, second.name);
+  await press(button(page, "Wyniki końcowe"), traits);
+  await press(button(page, "Powtórz zawody"), traits);
+  await expect(page.getByText("Konkurs 1 z 2")).toBeVisible();
+  await page.goBack();
+  await expect(page.getByRole("heading", { name: TEXT.competition, exact: true })).toBeVisible();
+  await expect(page.getByRole("list", { name: "Podium" })).toHaveCount(0);
+  await press(button(page, TEXT.back), traits);
+  await expect(button(page, RESUME)).toBeVisible();
+});
+
+test("back after going on from cup standings resumed from the menu returns to the menu", async ({ page, traits }) => {
+  await openMenu(page);
+  await startCpuCup(page, traits);
+  await playCupCompetition(page, traits, 0, twoOwnHills()[0].name);
+  await openCupStandings(page, traits);
+  await page.reload();
+  await expect.poll(() => page.evaluate(() => history.state as unknown)).toEqual({ screen: "menu", depth: 0 });
+  await press(button(page, RESUME), traits);
+  await press(button(page, /\(konkurs 2 z 2\)$/), traits);
+  await expect(page.getByText("Konkurs 2 z 2")).toBeVisible();
+  await page.goBack();
+  await expect(page.getByRole("heading", { name: TEXT.menuHeading })).toBeVisible();
+  await expect(page.getByRole("table")).toHaveCount(0);
+});
+
 test("the standings of a cup have a column of wins where the screen is wide enough", async ({
   page,
   traits,
@@ -465,7 +502,6 @@ test("the standings of a cup have no column of wins, read out or not, where the 
   await expect(page.getByRole("columnheader", { name: "Zwycięstwa" })).toHaveCount(0);
 });
 
-const RESUME = "Wznów zawody";
 const KEPT_LINE = "Puchar Świata · konkurs 1 z 2 · 2. seria";
 /** The way out of a competition jump that keeps the competition. */
 const LEAVE_KEPT = "Wyjdź do menu (zawody zostaną zapisane)";

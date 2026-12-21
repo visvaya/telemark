@@ -57,9 +57,12 @@ interface Props {
   /** A jump of a competition, in place of the training; absent in training. */
   contest?: ContestJump;
   sounds: PageSounds;
-  /** Receives what Escape does on this screen, for the browser's back gesture; null when it leaves. */
-  setEscapeAction?: (action: (() => void) | null) => void;
+  /** Receives what the browser's back gesture does on this screen; null when the screen leaves. */
+  setEscapeAction: (action: BackAction | null) => void;
 }
+
+/** What a back gesture does: what Escape does, or with `keepOpen` only makes sure the menu is open. */
+export type BackAction = (keepOpen: boolean) => void;
 
 /** A jump of a competition: who jumps, in which colours, and what happens after it. */
 export interface ContestJump {
@@ -327,13 +330,12 @@ function gameClass(c: { touch: boolean; controls: string; menuOpen: boolean; rep
   return classes.filter(Boolean).join(" ");
 }
 
-/** Hands the jump screen's Escape action to the app's back gesture while the screen is shown. */
-function useEscapeAction(register: ((action: (() => void) | null) => void) | undefined, escape: () => void): void {
+/** Hands the jump screen's back action to the app's back gesture while the screen is shown. */
+function useBackAction(register: Props["setEscapeAction"], openMenu: () => void, escapeMenu: () => void): void {
   useEffect(() => {
-    if (register === undefined) return undefined;
-    register(escape);
+    register((keepOpen) => (keepOpen ? openMenu() : escapeMenu()));
     return () => register(null);
-  }, [register, escape]);
+  }, [register, openMenu, escapeMenu]);
 }
 
 /** The training on one hill: the picture of the jump, the touch zones on a phone, and the menu. */
@@ -348,7 +350,7 @@ export function JumpScreen(props: Props) {
   const steering = useSteering(touch, settings, onSettings);
   const { controls, tiltOn } = steering;
   const { pausedRef, panelHeadingRef, pauseButtonRef, resumeButtonRef, ...menu } = usePauseMenu();
-  useEscapeAction(props.setEscapeAction, menu.escapeMenu);
+  useBackAction(props.setEscapeAction, menu.openMenu, menu.escapeMenu);
   const look = useVisitScenery(settings.scenery, settings.weather);
   const ghost = props.recordGhost;
   const {
