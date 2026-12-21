@@ -89,7 +89,7 @@ export function showMove(
   next: HistoryScreen,
   depth: number,
 ): { readonly kind: "push" | "replace" | "return"; readonly depth: number } {
-  // The menu's entry is already under the screens opened from it, the only ones deeper than 0.
+  // Deeper than 0 there is an entry under the screen shown for the menu; at 0 the page is on it already.
   if (next === "menu") return { kind: depth > 0 ? "return" : "replace", depth: 0 };
   if (next === previous) return { kind: "replace", depth };
   // The board after one of its jumps, the cup standings or the end of a cup takes their place: a back must never

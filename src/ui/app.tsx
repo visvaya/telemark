@@ -186,6 +186,8 @@ function useBackHistory(display: (next: Screen) => void) {
       if (pending.current !== null) {
         depth.current = pending.current;
         pending.current = null;
+        // The entry at this depth may name another screen, left there after a back over several entries.
+        if (!owed.current) window.history.replaceState(historyState(current.current.kind, depth.current), "");
         return;
       }
       const move = backMove({ screen: current.current.kind, depth: depth.current }, event.state);

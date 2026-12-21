@@ -76,6 +76,10 @@ test("after a back over several entries at once, the way to the menu keeps an en
   await page.goBack();
   await expect(page).toHaveURL(address);
   await expect(page.getByRole("heading", { name: TEXT.menuHeading })).toBeVisible();
+  // A tap or key adds the menu's entry back, and a side screen opened from it returns to it.
+  await openOutfit(page, traits);
+  await page.goBack();
+  await expect(page.getByRole("heading", { name: TEXT.menuHeading })).toBeVisible();
 });
 
 test("a reload adds no entry, on the menu or deeper", async ({ page, traits }) => {

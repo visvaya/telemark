@@ -98,8 +98,11 @@ async function skipWatchedJump(page: Page, traits: DeviceTraits, round: number, 
   ).toHaveText(DISTANCE);
 }
 
-/** From the menu, starts a competition of the one computer jumper Aatu Lehtovaara, whose jumps are watched. */
-async function startWatchedCompetition(page: Page, traits: DeviceTraits): Promise<void> {
+/**
+ * From the menu, starts a competition of the one computer jumper Aatu Lehtovaara, whose jumps are watched; on the
+ * hills named, a cup, or else on the hill chosen already.
+ */
+async function startWatchedCompetition(page: Page, traits: DeviceTraits, hills: string[] = []): Promise<void> {
   await openCompetitionSetup(page, traits);
   await setUp(page, traits, {
     "Gracz 1": false,
@@ -108,6 +111,8 @@ async function startWatchedCompetition(page: Page, traits: DeviceTraits): Promis
     "Kenji Morioka": false,
     "Oglądaj skoki rywali": true,
   });
+  if (hills.length > 0) await press(button(page, "Wyczyść"), traits);
+  for (const hill of hills) await press(hillBox(page, hill), traits);
   await press(button(page, TEXT.contestStart), traits);
   // Before the first jump the table is the start list.
   await expect(page.getByRole("table", { name: "Lista startowa" })).toBeVisible();
@@ -473,6 +478,30 @@ test("back after going on from cup standings resumed from the menu returns to th
   await page.goBack();
   await expect(page.getByRole("heading", { name: TEXT.menuHeading })).toBeVisible();
   await expect(page.getByRole("table")).toHaveCount(0);
+});
+
+test("after a back over several entries in a competition jump, back from the standings shows the board", async ({
+  page,
+  traits,
+}) => {
+  await openMenu(page);
+  await startWatchedCompetition(
+    page,
+    traits,
+    twoOwnHills().map((hill) => hill.name),
+  );
+  await press(button(page, TEXT.contestNext), traits);
+  await expect(jumpCanvas(page)).toBeVisible();
+  // A back over two entries without a tap: the board then returns onto the entry the setup left.
+  await page.evaluate(() => history.go(-2));
+  await press(button(page, TEXT.replayResume), traits);
+  await press(button(page, SKIP), traits);
+  await press(button(page, NEXT_ROUND), traits);
+  await press(button(page, SKIP), traits);
+  await press(button(page, "Dalej: klasyfikacja Pucharu"), traits);
+  await expect(page.getByRole("table", { name: "Klasyfikacja po 1 z 2 konkursów" })).toBeVisible();
+  await page.goBack();
+  await expect(page.getByRole("table", { name: FINAL })).toBeVisible();
 });
 
 test("the standings of a cup have a column of wins where the screen is wide enough", async ({
