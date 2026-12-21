@@ -132,6 +132,7 @@ export function ReplayList(p: ListProps) {
     const entries = groupEntries(p.shelf, kind);
     if (entries.length === 0) return null;
     const open = !p.folded.has(kind);
+    const ticked = entries.filter((entry) => p.selected.has(entry.id)).length;
     return (
       <section key={kind} className="replay-group" aria-label={T.groups[kind]}>
         <h2 className="hill-section-title replay-group-title">
@@ -140,6 +141,7 @@ export function ReplayList(p: ListProps) {
             {T.groupTitle(T.groups[kind], entries.length)}
           </button>
         </h2>
+        {!open && ticked > 0 && <p className="note">{T.foldedSelected(ticked)}</p>}
         {open && (
           <ul className="replay-list">
             {entries.map((entry) => (

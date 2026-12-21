@@ -311,6 +311,8 @@ export const UI_TEXT = {
     select: (replay: string) => `Zaznacz: ${replay}`,
     /** The name of a button of a replay's row: what it does, and to which replay. */
     rowAction: (action: string, replay: string) => `${action}: ${replay}`,
+    /** Under the heading of a folded group, whose ticked replays are out of sight. */
+    foldedSelected: (count: number) => `Zaznaczone: ${count}`,
     selectAll: "Zaznacz wszystkie",
     selectNone: "Odznacz wszystkie",
     exportSelected: (count: number) => `Eksportuj zaznaczone (${count})`,
