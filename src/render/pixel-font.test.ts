@@ -31,7 +31,7 @@ function lastBodyRow(ch: string): number {
 /** The first column right of a number's digit "0" where a unit after the thin gap has a body pixel. */
 function firstBodyAfterNumber(unit: string): number {
   const fb = new FrameBuffer(64, 14);
-  drawText(fb, 0, 3, "0\u2009" + unit, INK);
+  drawText(fb, 0, 3, `0\u2009${unit}`, INK);
   for (let x = 5; x < fb.width; x++) {
     for (let y = 0; y < fb.height; y++) if (fb.pixels[y * fb.width + x] === INK) return x;
   }
@@ -87,7 +87,7 @@ describe("pixel font", () => {
 
   it("has a glyph for every letter, digit and sign, lower-case letters drawn as capitals", () => {
     const unknown = render(UNKNOWN).join("|");
-    for (const ch of "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789" + SIGNS) {
+    for (const ch of `ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789${SIGNS}`) {
       expect(render(ch).join("|")).not.toBe(unknown);
     }
     for (const ch of "abcdefghijklmnopqrstuvwxyz") expect(render(ch)).toEqual(render(ch.toUpperCase()));

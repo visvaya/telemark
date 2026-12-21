@@ -173,8 +173,7 @@ function withShadow(rows: readonly string[]): number[][] {
 
 /** Combining marks draw nothing and take no room; the lower-case dotted I (i and a combining dot) is drawn as İ. */
 const COMBINING = /^\p{M}$/u;
-const DOTTED_I = /i̇/gu;
-const letters = (text: string) => Array.from(text.replace(DOTTED_I, "İ"));
+const letters = (text: string) => Array.from(text.replaceAll("i̇", "İ"));
 
 /** The body of a character with a glyph of its own; null for one the font has no glyph for. */
 function ownBodyOf(ch: string): { rows: readonly string[]; top: number } | null {

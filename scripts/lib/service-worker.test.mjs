@@ -144,7 +144,7 @@ function startWorker(
     precache: precacheFor(release),
     compat: compatOf(filesOf(release)),
   });
-  compileFunction(source, ["self", "caches", "fetch"])(scope, caches, network.fetch);
+  compileFunction(source, ["globalThis", "caches", "fetch"])(scope, caches, network.fetch);
 
   const lifecycle = async (type) => {
     const pending = [];

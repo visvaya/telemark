@@ -151,7 +151,7 @@ function fakeContext({ startState = "suspended", settle = true, refusals = 0 } =
   };
 }
 
-const gainOf = (g: FakeGain | undefined) => g?.gain.target ?? NaN;
+const gainOf = (g: FakeGain | undefined) => g?.gain.target ?? Number.NaN;
 
 /** An engine on contexts of its own making, with the time of the page the test moves. */
 function engineOfContexts(...options: Parameters<typeof fakeContext>) {

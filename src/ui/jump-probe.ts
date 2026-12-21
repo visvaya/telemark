@@ -20,9 +20,7 @@ export interface JumpProbe {
 }
 
 declare global {
-  interface Window {
-    telemarkJumpProbe?: JumpProbe;
-  }
+  var telemarkJumpProbe: JumpProbe | undefined;
 }
 
 /** @internal Exported for tests and tools; the game does not import it. */
@@ -42,6 +40,6 @@ export const probeOf = (state: JumpSimState, takeoffXM: number): JumpProbe => ({
 export function jumpProbePublisher(takeoffXM: number): ((state: JumpSimState) => void) | null {
   if (!navigator.webdriver) return null;
   return (state) => {
-    window.telemarkJumpProbe = probeOf(state, takeoffXM);
+    globalThis.telemarkJumpProbe = probeOf(state, takeoffXM);
   };
 }
