@@ -144,3 +144,9 @@ export async function foldAllGroups(page: Page, traits: DeviceTraits): Promise<v
   for (const toggle of all) await press(toggle, traits);
   for (const toggle of all) await expect(toggle).toHaveAttribute("aria-expanded", "false");
 }
+
+/** The button that removes one replay, by its name: what it does, then the replay. */
+export const REMOVE_OF_A_REPLAY = /^(Usuń: |Na pewno usunąć powtórkę )/;
+
+/** Well under the 5 s after which an unanswered question of a removal lapses, so a check cannot pass by waiting it out. */
+export const QUESTION_GONE_MS = 2000;

@@ -16,14 +16,8 @@ import {
 import { encodeInputs } from "../src/storage/input-codec";
 import { expect, test, type DeviceTraits } from "./support/fixtures";
 import { jumpAndGoOnEarly, playCleanJump } from "./support/jump";
-import { ageStoredReplays } from "./support/replays";
+import { ageStoredReplays, QUESTION_GONE_MS, REMOVE_OF_A_REPLAY } from "./support/replays";
 import { asSet, setPatternSource } from "./support/typeset-text";
-
-/** The button that removes one replay, by its name: what it does, then the replay. */
-const REMOVE_OF_A_REPLAY = /^(Usuń: |Na pewno usunąć powtórkę )/;
-
-/** Well under the 5 s after which an unanswered question of a removal lapses on its own. */
-const QUESTION_GONE_MS = 2000;
 
 /** The landing of a jump followed by an early start of the next one, tried up to three times. */
 async function earlyStartLanding(page: Page, traits: DeviceTraits): Promise<string | null> {

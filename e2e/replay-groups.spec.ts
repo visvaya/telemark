@@ -12,16 +12,12 @@ import {
 } from "./support/app";
 import { expect, test, type DeviceTraits } from "./support/fixtures";
 import { playCleanJump } from "./support/jump";
+import { QUESTION_GONE_MS, REMOVE_OF_A_REPLAY } from "./support/replays";
 import { asSet } from "./support/typeset-text";
 
 /** The button in the heading of a group, which folds it. */
 const toggleOf = (page: Page, group: string) =>
   page.getByRole("heading", { level: 2, name: group }).getByRole("button");
-
-const REMOVE_OF_A_REPLAY = /^(Usuń: |Na pewno usunąć powtórkę )/;
-
-/** Shorter than the five seconds a question of a removal lasts, so a check cannot pass by waiting it out. */
-const BEFORE_THE_QUESTION_ENDS_MS = 2_000;
 
 /** Keeps the last jump by hand, so that the group of the kept ones is there. */
 const keepRecent = (page: Page, traits: DeviceTraits) =>
@@ -104,7 +100,7 @@ test("the focus of a removed row does not go into a folded group, and a question
   await press(toggleOf(page, "Ostatnie skoki"), traits);
   await expect(page.locator(".framed-note")).toHaveCount(0);
   await press(toggleOf(page, "Ostatnie skoki"), traits);
-  await expect(remove).toHaveText("Usuń", { timeout: BEFORE_THE_QUESTION_ENDS_MS });
+  await expect(remove).toHaveText("Usuń", { timeout: QUESTION_GONE_MS });
 
   // The same when another note has replaced the question's own by then: an export of the selection says it is done.
   await replayRows(page, "Ostatnie skoki").getByRole("checkbox").check();
@@ -114,7 +110,7 @@ test("the focus of a removed row does not go into a folded group, and a question
   await exported;
   await press(toggleOf(page, "Ostatnie skoki"), traits);
   await press(toggleOf(page, "Ostatnie skoki"), traits);
-  await expect(remove).toHaveText("Usuń", { timeout: BEFORE_THE_QUESTION_ENDS_MS });
+  await expect(remove).toHaveText("Usuń", { timeout: QUESTION_GONE_MS });
 });
 
 test("a group that got a replay while it was folded opens, and so shows the replay", async ({ page, traits }) => {
