@@ -55,7 +55,7 @@ describe("countsVisits", () => {
 
 describe("addVisitCounter", () => {
   it("adds Cloudflare's script as a module with the site's token", () => {
-    const created = { type: "", src: "", attributes: new Map<string, string>() };
+    const created = { type: "", src: "", dataset: {} as { cfBeacon?: string } };
     const appended: unknown[] = [];
     addVisitCounter({
       createElement: () => ({
@@ -65,14 +65,14 @@ describe("addVisitCounter", () => {
         set src(value: string) {
           created.src = value;
         },
-        setAttribute: (name: string, value: string) => created.attributes.set(name, value),
+        dataset: created.dataset,
       }),
-      body: { appendChild: (element) => appended.push(element) },
+      body: { append: (element) => appended.push(element) },
     });
     expect(appended).toHaveLength(1);
     expect(created.type).toBe("module");
     expect(created.src).toBe("https://static.cloudflareinsights.com/beacon.min.js");
-    expect(JSON.parse(created.attributes.get("data-cf-beacon") ?? "null")).toEqual({
+    expect(JSON.parse(created.dataset.cfBeacon ?? "null")).toEqual({
       token: "a4ffe9422e08431d883abd2b2c99cfd1",
     });
   });

@@ -77,7 +77,7 @@ export const whenReached = (page: Page, frame: number): Promise<number | null> =
 export const inFlight = (page: Page): Promise<number | null> => runTo(page, "flight");
 
 /** The frame the simulation is in now. */
-export const frameNow = (page: Page): Promise<number> => page.evaluate(() => window.telemarkJumpProbe?.frame ?? -1);
+export const frameNow = (page: Page): Promise<number> => page.evaluate(() => globalThis.telemarkJumpProbe?.frame ?? -1);
 
 interface Hands {
   takeoff: () => Promise<void>;

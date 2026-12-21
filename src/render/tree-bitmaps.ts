@@ -159,13 +159,13 @@ function spruce(width: number, height: number, seed: number): TreeBitmap {
     for (const side of [-1, 1] as const) {
       const r = unit(seed, k * 2 + (side > 0 ? 1 : 0) + 100);
       const tip = Math.min(1, (base + tierRows * 0.9) / crown);
-      const reach = Math.max(1, (mid + 0.5) * Math.pow(tip, 0.95) * (0.68 + 0.38 * r));
+      const reach = Math.max(1, (mid + 0.5) * tip ** 0.95 * (0.68 + 0.38 * r));
       const droop = tierRows * (0.7 + 0.5 * unit(seed, k + 300 + side));
       const thick = Math.max(1, tierRows * 0.45);
       const hang = tierRows * (0.35 + 0.3 * unit(seed, k + 500 - side));
       for (let dx = 0; dx <= Math.ceil(reach); dx++) {
         const u = dx / reach;
-        const centre = base + droop * Math.pow(u, 1.7);
+        const centre = base + droop * u ** 1.7;
         const top = centre - thick * (1 - 0.6 * u);
         const bottom = centre + thick * 0.3 + hang * Math.sin(Math.PI * Math.min(1, u * 1.15));
         branchColumn(b, { seed, k, side, dx, u, top, bottom, mid });
@@ -242,7 +242,7 @@ function pine(width: number, height: number, seed: number): TreeBitmap {
   const crownTop = height * 0.03;
   const crownBottom = height * (0.55 + 0.1 * unit(seed, 1));
   const tilt = (unit(seed, 3) - 0.5) * width * 0.16;
-  const lean = (y: number) => tilt * Math.pow(1 - y / height, 1.6);
+  const lean = (y: number) => tilt * (1 - y / height) ** 1.6;
   const mid = (y: number) => centre + lean(y);
   const favoured = unit(seed, 4) < 0.5 ? -1 : 1;
   trunk(

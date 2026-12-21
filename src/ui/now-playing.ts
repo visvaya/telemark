@@ -24,7 +24,7 @@ export function nowPlayingFor(artist: string, withIcons: boolean): MediaMetadata
 export function useNowPlaying(artist: string): void {
   useEffect(() => {
     // Both are missing in browsers without Media Session, which the types do not allow for.
-    if (!("mediaSession" in navigator) || !("MediaMetadata" in window)) return undefined;
+    if (!("mediaSession" in navigator) || !("MediaMetadata" in globalThis)) return undefined;
     const session = navigator.mediaSession;
     // The icons come with the web app manifest; the single-file page has neither and must fetch nothing.
     const withIcons = document.querySelector('link[rel="manifest"]') !== null;

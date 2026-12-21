@@ -151,8 +151,8 @@ function QuitChoice() {
    * in (the installed game, a tab opened for it); where it refuses, the player is told how to close the tab.
    */
   const quit = () => {
-    window.close();
-    window.setTimeout(() => setQuitRefused(true), QUIT_NOTE_AFTER_MS);
+    globalThis.close();
+    globalThis.setTimeout(() => setQuitRefused(true), QUIT_NOTE_AFTER_MS);
   };
   return (
     <>

@@ -34,9 +34,7 @@ interface PressProbe {
 }
 
 declare global {
-  interface Window {
-    pressProbe?: PressProbe;
-  }
+  var pressProbe: PressProbe | undefined;
 }
 
 test.skip(({ traits }) => !traits.desktop, "mouse chords and the Escape key belong to the desktop");
@@ -151,7 +149,7 @@ async function quickClick(page: Page): Promise<{ pressMs: number; started: boole
   // Sent together, so the release follows the press without waiting for the test runner in between.
   await Promise.all([page.mouse.down(), page.mouse.up()]);
   const started = (await startAnnouncedAt(page, 1000)) !== null;
-  const pressMs = (await page.evaluate(() => window.pressProbe?.lastLeftPressMs)) ?? Number.POSITIVE_INFINITY;
+  const pressMs = (await page.evaluate(() => globalThis.pressProbe?.lastLeftPressMs)) ?? Number.POSITIVE_INFINITY;
   // A click that was lost leaves the jumper at the gate; a held press starts the jump so the next round can
   // ask for a new one in the same way.
   if (!started) await startWithMouse(page);
@@ -161,15 +159,15 @@ async function quickClick(page: Page): Promise<{ pressMs: number; started: boole
 test("a press shorter than one simulation step still starts the jump", async ({ page, traits }) => {
   await page.addInitScript(() => {
     const probe: PressProbe = { lastLeftPressMs: null, leftDownAt: null };
-    window.pressProbe = probe;
-    window.addEventListener(
+    globalThis.pressProbe = probe;
+    globalThis.addEventListener(
       "pointerdown",
       (event) => {
         if (event.button === 0) probe.leftDownAt = event.timeStamp;
       },
       { capture: true },
     );
-    window.addEventListener(
+    globalThis.addEventListener(
       "pointerup",
       (event) => {
         if (event.button === 0 && probe.leftDownAt !== null) probe.lastLeftPressMs = event.timeStamp - probe.leftDownAt;

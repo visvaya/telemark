@@ -8,6 +8,8 @@ let page: { window: EventTarget; document: EventTarget & { pointerLockElement: n
 beforeEach(() => {
   page = { window: new EventTarget(), document: Object.assign(new EventTarget(), { pointerLockElement: null }) };
   vi.stubGlobal("window", page.window);
+  vi.stubGlobal("addEventListener", page.window.addEventListener.bind(page.window));
+  vi.stubGlobal("removeEventListener", page.window.removeEventListener.bind(page.window));
   vi.stubGlobal("document", page.document);
 });
 

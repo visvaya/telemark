@@ -345,7 +345,7 @@ test("a file slow to read follows the clean-up as it is set when the file arrive
   await page.evaluate(() => {
     Blob.prototype.arrayBuffer = function slow(this: Blob) {
       return new Promise<ArrayBuffer>((resolve) => {
-        Reflect.set(window, "releaseFile", () => resolve(new Response(this).arrayBuffer()));
+        Reflect.set(globalThis, "releaseFile", () => resolve(new Response(this).arrayBuffer()));
       });
     };
   });
@@ -355,7 +355,7 @@ test("a file slow to read follows the clean-up as it is set when the file arrive
   await press(button(page, TEXT.replays), traits);
   await page.getByRole("checkbox", { name: AGE }).uncheck();
   await page.evaluate(() => {
-    const release: unknown = Reflect.get(window, "releaseFile");
+    const release: unknown = Reflect.get(globalThis, "releaseFile");
     if (typeof release === "function") Reflect.apply(release, undefined, []);
   });
   await expect(replayRows(page, "Wczytane")).toHaveCount(1);

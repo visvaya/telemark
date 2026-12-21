@@ -248,7 +248,7 @@ const asRead = (text: string): string =>
   text
     .replaceAll("|", "")
     .replaceAll("~", " ")
-    .replace(/„[^”]*”/gu, "„”");
+    .replaceAll(/„[^”]*”/gu, "„”");
 
 /** Imperatives that give the player an order when they stand in a sentence (docs/voice.md). */
 const ORDER =
@@ -267,7 +267,7 @@ const ANSWER = /^(?:Tak|Nie), /u;
 const actionOf = (read: string): string =>
   read
     .replace(ANSWER, "")
-    .replace(/\s*\([^)]*\)/gu, "")
+    .replaceAll(/\s*\([^)]*\)/gu, "")
     .split(": ")[0] ?? "";
 
 /**

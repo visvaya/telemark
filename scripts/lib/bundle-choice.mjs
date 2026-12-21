@@ -88,7 +88,7 @@ export function pageWithBundleChoice(html) {
   if (inlineTags.length !== 3) {
     throw new Error(`bundle choice: expected the plugin's 3 inline scripts, found ${inlineTags.length}`);
   }
-  const rest = compat.html.replace(PLUGIN_INLINE_TAGS, "");
+  const rest = compat.html.replaceAll(PLUGIN_INLINE_TAGS, "");
   /** @type {string[]} */
   const ownScripts = inlineScriptTexts(rest);
   const outsideOwnScripts = ownScripts.reduce((page, text) => page.replace(text, ""), rest);

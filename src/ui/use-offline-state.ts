@@ -32,7 +32,7 @@ function serviceWorkerContainer(): ServiceWorkerContainer | null {
   const container = "serviceWorker" in navigator ? navigator.serviceWorker : null;
   const wanted = offlineSupportWanted({
     production: import.meta.env.PROD,
-    secureContext: window.isSecureContext,
+    secureContext: globalThis.isSecureContext,
     supported: container !== null,
     marked: document.querySelector(`meta[name="${PWA_CONFIG.MARKER_META_NAME}"]`) !== null,
   });
