@@ -105,7 +105,9 @@ function storeDamagedGameFiles(page: Page): Promise<void> {
   return page.evaluate(
     () =>
       new Promise<void>((resolve, reject) => {
-        const open = indexedDB.open("telemark");
+        // The game may not have opened its database yet: make the store as the game does, at version 1.
+        const open = indexedDB.open("telemark", 1);
+        open.addEventListener("upgradeneeded", () => open.result.createObjectStore("files"));
         open.addEventListener("error", () => reject(new Error("The database of the game files did not open")));
         open.addEventListener("success", () => {
           const db = open.result;
