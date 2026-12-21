@@ -14,6 +14,7 @@ declare global {
   interface Window {
     audioProbe?: AudioProbe;
   }
+  var audioProbe: AudioProbe | undefined;
 }
 
 export interface AudioState {
@@ -63,9 +64,9 @@ export function silenceOutput(): void {
 export async function installAudioProbe(page: Page): Promise<void> {
   await page.addInitScript(() => {
     const probe: AudioProbe = { contexts: [], taps: [] };
-    window.audioProbe = probe;
+    globalThis.audioProbe = probe;
     if (typeof AudioContext === "undefined") return;
-    window.AudioContext = new Proxy(AudioContext, {
+    globalThis.AudioContext = new Proxy(AudioContext, {
       construct(target, parameters: ConstructorParameters<typeof AudioContext>) {
         const context = new target(...parameters);
         probe.contexts.push(context);
@@ -93,7 +94,7 @@ export async function installAudioProbe(page: Page): Promise<void> {
 
 export function audioState(page: Page): Promise<AudioState> {
   return page.evaluate(() => {
-    const probe = window.audioProbe ?? { contexts: [], taps: [] };
+    const probe = globalThis.audioProbe ?? { contexts: [], taps: [] };
     let level = 0;
     for (const tap of probe.taps) {
       if (tap.context.state !== "running") continue;

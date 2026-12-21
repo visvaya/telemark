@@ -644,7 +644,7 @@ test("a competition file that is slow to read does not start the competition onc
   await page.evaluate(() => {
     Blob.prototype.text = function slow(this: Blob) {
       return new Promise<string>((resolve) => {
-        Reflect.set(window, "releaseFile", () => resolve(new Response(this).text()));
+        Reflect.set(globalThis, "releaseFile", () => resolve(new Response(this).text()));
       });
     };
   });
@@ -653,7 +653,7 @@ test("a competition file that is slow to read does not start the competition onc
   await press(button(page, TEXT.training), traits);
   await expect(page.getByRole("heading", { name: TEXT.hillListTitle })).toBeVisible();
   await page.evaluate(() => {
-    const release: unknown = Reflect.get(window, "releaseFile");
+    const release: unknown = Reflect.get(globalThis, "releaseFile");
     if (typeof release === "function") Reflect.apply(release, undefined, []);
   });
   await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
@@ -675,15 +675,15 @@ test("every name of a full field keeps one line, whole, at every width from 375 
   const cut: string[] = [];
   for (const width of [375, 412, 599, 600, 700, 759, 760, 844, 1280]) {
     await page.setViewportSize({ width, height: 900 });
-    const names = await page
-      .locator(".contest-row .contest-who")
-      .evaluateAll((all) =>
-        all
-          .filter(
-            (n) => n.scrollWidth > n.clientWidth || n.clientHeight > 1.5 * parseFloat(getComputedStyle(n).lineHeight),
-          )
-          .map((n) => n.textContent),
-      );
+    const names = await page.locator(".contest-row .contest-who").evaluateAll((all) =>
+      all
+        .filter((n) => {
+          // oxlint-disable-next-line unicorn/prefer-number-coercion -- lineHeight is a CSS string ("18px"); Number() would give NaN
+          const lineHeight = Number.parseFloat(getComputedStyle(n).lineHeight);
+          return n.scrollWidth > n.clientWidth || n.clientHeight > 1.5 * lineHeight;
+        })
+        .map((n) => n.textContent),
+    );
     cut.push(...names.map((name) => `${width} px: ${name}`));
   }
   expect(cut, "names cut or broken").toEqual([]);
@@ -711,14 +711,14 @@ test("the widest usual distance and points fit their column, so the board does n
         .first()
         .locator("> *")
         .evaluateAll((row) => row.map((c) => Math.round(c.getBoundingClientRect().width)));
-      const broken = await page
-        .locator(".contest-row .contest-who")
-        .evaluateAll(
-          (names) =>
-            names.filter(
-              (n) => n.scrollWidth > n.clientWidth || n.clientHeight > 1.5 * parseFloat(getComputedStyle(n).lineHeight),
-            ).length,
-        );
+      const broken = await page.locator(".contest-row .contest-who").evaluateAll(
+        (names) =>
+          names.filter((n) => {
+            // oxlint-disable-next-line unicorn/prefer-number-coercion -- lineHeight is a CSS string ("18px"); Number() would give NaN
+            const lineHeight = Number.parseFloat(getComputedStyle(n).lineHeight);
+            return n.scrollWidth > n.clientWidth || n.clientHeight > 1.5 * lineHeight;
+          }).length,
+      );
       // The text itself against its box, as the layout audit measures it: a block span keeps its box when text spills.
       const spilled = await layoutProblems(page);
       all.push(

@@ -120,13 +120,14 @@ declare global {
   interface Window {
     telemarkTestLongTasks?: LongTask[];
   }
+  var telemarkTestLongTasks: LongTask[] | undefined;
 }
 
 /** Collects the long tasks (over 50 ms) of every page the context opens from now on. */
 export async function watchLongTasks(context: BrowserContext): Promise<void> {
   await context.addInitScript(() => {
     const tasks: LongTask[] = [];
-    window.telemarkTestLongTasks = tasks;
+    globalThis.telemarkTestLongTasks = tasks;
     new PerformanceObserver((list) => {
       for (const entry of list.getEntries()) tasks.push({ startMs: entry.startTime, durationMs: entry.duration });
     }).observe({ type: "longtask", buffered: true });
@@ -135,7 +136,7 @@ export async function watchLongTasks(context: BrowserContext): Promise<void> {
 
 /** The long tasks that began at or after the given time of the page's clock. */
 export async function longTasksSince(page: Page, sinceMs: number): Promise<LongTask[]> {
-  const tasks = await page.evaluate(() => window.telemarkTestLongTasks ?? null);
+  const tasks = await page.evaluate(() => globalThis.telemarkTestLongTasks ?? null);
   if (tasks === null) throw new Error("Long tasks are not watched on this page");
   return tasks.filter((task) => task.startMs >= sinceMs);
 }

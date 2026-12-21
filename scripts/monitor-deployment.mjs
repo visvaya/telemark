@@ -13,9 +13,8 @@
 import { execFileSync } from "node:child_process";
 import { appendFileSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join, resolve } from "node:path";
+import { join, resolve } from "node:path";
 import { connect } from "node:tls";
-import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 
 import {
@@ -27,7 +26,7 @@ import {
   releaseOfAddress,
 } from "./lib/monitor-rules.mjs";
 
-const PROJECT_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const PROJECT_ROOT = resolve(import.meta.dirname, "..");
 const CHECK_SCRIPT = join(PROJECT_ROOT, "scripts", "check-deployment.mjs");
 // Copied into the package as it is, so the file of a commit is what its release has to be served under.
 const HEADERS_SOURCE_PATH = "public/_headers";

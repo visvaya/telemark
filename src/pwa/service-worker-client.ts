@@ -464,17 +464,17 @@ export function browserOfflineEnvironment(container: ServiceWorkerContainer): Of
       const onVisibility = () => {
         if (!document.hidden) listener();
       };
-      window.addEventListener("online", listener);
+      globalThis.addEventListener("online", listener);
       document.addEventListener("visibilitychange", onVisibility);
       return () => {
-        window.removeEventListener("online", listener);
+        globalThis.removeEventListener("online", listener);
         document.removeEventListener("visibilitychange", onVisibility);
       };
     },
     nowMs: () => performance.now(),
     controlled: () => container.controller !== null,
     askToTakeOver: (worker) => worker.postMessage({ type: PWA_CONFIG.TAKE_OVER_MESSAGE_TYPE }, []),
-    reload: () => window.location.reload(),
+    reload: () => globalThis.location.reload(),
     cacheNames: () => caches.keys(),
     deleteCache: (name) => caches.delete(name),
   };

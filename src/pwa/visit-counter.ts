@@ -35,11 +35,11 @@ export function countsVisits(visitor: Visitor, countVisitsSetting: boolean): boo
 interface CounterScript {
   type: string;
   src: string;
-  setAttribute(name: string, value: string): void;
+  dataset: { cfBeacon?: string };
 }
 interface CounterPage<Script extends CounterScript> {
   createElement(tagName: "script"): Script;
-  body: { appendChild(element: Script): unknown };
+  body: { append(element: Script): unknown };
 }
 
 /**
@@ -51,6 +51,6 @@ export function addVisitCounter<Script extends CounterScript>(page: CounterPage<
   script.type = "module";
   script.src = VISIT_COUNTER.SCRIPT_URL;
   // The script finds its settings through this attribute (script[data-cf-beacon]).
-  script.setAttribute("data-cf-beacon", JSON.stringify({ token: VISIT_COUNTER.SITE_TOKEN }));
-  page.body.appendChild(script);
+  script.dataset.cfBeacon = JSON.stringify({ token: VISIT_COUNTER.SITE_TOKEN });
+  page.body.append(script);
 }

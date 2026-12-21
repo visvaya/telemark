@@ -143,7 +143,7 @@ test("a touch brings the sound back when the context came back saying it runs bu
   // What iOS does now and then (WebKit bugs 276016 and 263627): after the return the state says "running", the
   // clock stands still, and a resume changes nothing.
   await page.evaluate(async () => {
-    const context = window.audioProbe?.contexts[0];
+    const context = globalThis.audioProbe?.contexts[0];
     if (!context) throw new Error("no audio context");
     await context.suspend();
     const state = Object.getOwnPropertyDescriptor(BaseAudioContext.prototype, "state");
@@ -163,7 +163,8 @@ test("a touch brings the sound back when the context came back saying it runs bu
   await expect.poll(level(page)).toBeGreaterThan(AUDIBLE_LEVEL);
 });
 
-const hasMediaSession = (page: Page) => page.evaluate(() => "mediaSession" in navigator && "MediaMetadata" in window);
+const hasMediaSession = (page: Page) =>
+  page.evaluate(() => "mediaSession" in navigator && "MediaMetadata" in globalThis);
 
 /** What the phone shows of the game's sound, null when nothing. */
 const shownOnPhone = (page: Page) =>
@@ -344,7 +345,7 @@ test("a menu item sounds under the mouse again once the sound is switched off an
 });
 
 /** The clock of the page's first audio context, in seconds. */
-const audioClock = (page: Page) => page.evaluate(() => window.audioProbe?.contexts[0]?.currentTime ?? 0);
+const audioClock = (page: Page) => page.evaluate(() => globalThis.audioProbe?.contexts[0]?.currentTime ?? 0);
 
 test("with the original's sounds chosen, the menu items sound when the mouse comes over them", async ({
   page,

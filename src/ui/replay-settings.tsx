@@ -128,8 +128,8 @@ export function RecordGhostToggle({
 /** What is kept of the replays besides the hill records, what goes on its own, and the slider of a replay. */
 export function ReplaySettingsControls({ replays, onSettings }: Props) {
   const set = (change: Partial<ReplaySettings>) => onSettings({ replays: { ...replays, ...change } });
-  const counts = R.RECENT_COUNTS;
-  const next = counts[(counts.findIndex((c) => c === replays.recentCount) + 1) % counts.length] ?? 0;
+  const counts: readonly number[] = R.RECENT_COUNTS;
+  const next = counts[(counts.indexOf(replays.recentCount) + 1) % counts.length] ?? 0;
   return (
     <section className="settings-group" aria-label={T.group}>
       <h2 className="hill-section-title">{T.group}</h2>

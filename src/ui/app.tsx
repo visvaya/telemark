@@ -282,7 +282,7 @@ function contestScreen(screen: Screen, c: ContestContext): ReactElement | null {
         onFinished={(result, recording) => {
           // A player's competition jump counts for the hill record as a training jump does; a computer's never.
           const jump = c.contest.jump;
-          if (jump === null || jump.contest.cpu !== null) return;
+          if (jump?.contest.cpu !== null) return;
           c.contest.onPlayerResult(result);
           c.onFinished(hill, result, recording, jump.contest.holder);
         }}

@@ -13,7 +13,7 @@ test("a current browser starts the game and never sees the note", async ({ page 
   await page.goto("/");
   await expect(page.getByRole("heading", { name: TEXT.menuHeading })).toBeVisible();
   await expect(page.getByText(NOTE)).toBeHidden();
-  expect(await page.evaluate(() => document.documentElement.hasAttribute("data-unsupported-browser"))).toBe(false);
+  expect(await page.evaluate(() => document.documentElement.dataset["unsupportedBrowser"] !== undefined)).toBe(false);
 });
 
 /** Paths of the game's scripts the page asks for while it opens and shows the main menu. */

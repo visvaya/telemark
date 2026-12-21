@@ -15,6 +15,7 @@ declare global {
     /** Every text the jump screen gave the screen reader, in order. */
     heardAnnouncements?: string[];
   }
+  var heardAnnouncements: string[] | undefined;
 }
 
 test("a whole jump ends in a record that the hill list shows and a reload keeps", async ({ page, traits }) => {
@@ -24,7 +25,7 @@ test("a whole jump ends in a record that the hill list shows and a reload keeps"
     const region = document.querySelector("p[aria-live]");
     if (region === null) throw new Error("The jump screen has no live region");
     const heard: string[] = [];
-    window.heardAnnouncements = heard;
+    globalThis.heardAnnouncements = heard;
     new MutationObserver(() => heard.push(region.textContent)).observe(region, {
       childList: true,
       characterData: true,
@@ -38,7 +39,7 @@ test("a whole jump ends in a record that the hill list shows and a reload keeps"
     /Noty: (\d+,\d; ){4}\d+,\d\. Wynik: -?\d+,\d punktu\. Nowy rekord na tym urządzeniu\./,
   );
   // The record is told together with the distance, while the jumper still slides out, before the notes.
-  const heard = await page.evaluate(() => window.heardAnnouncements ?? []);
+  const heard = await page.evaluate(() => globalThis.heardAnnouncements ?? []);
   expect(heard).toContain(`Lądowanie: ${landed.distance ?? ""} metra. Nowy rekord na tym urządzeniu.`);
 
   // The list writes the same distance with a decimal point, as the picture does.
