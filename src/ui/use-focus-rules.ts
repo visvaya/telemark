@@ -19,7 +19,7 @@ export function useFocusRules(): void {
       if (event.target instanceof Element) event.target.scrollIntoView({ block: "nearest" });
     };
     const letGoOfList = (event: Event): void => {
-      if (event.target instanceof HTMLSelectElement && byTouch && window.matchMedia(TOUCH_QUERY).matches) {
+      if (event.target instanceof HTMLSelectElement && byTouch && globalThis.matchMedia(TOUCH_QUERY).matches) {
         event.target.blur();
       }
     };
