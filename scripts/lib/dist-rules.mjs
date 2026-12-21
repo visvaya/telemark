@@ -50,7 +50,7 @@ import { isCompatBundleFile } from "./bundle-choice.mjs";
 // 2026-12-19 at 183407 bytes with the cleaned loops of the original's sounds and the own set's new inrun, flight and
 // record, and at 183525 bytes with the lists of hills that never cut a name, the short word of a record and the
 // list for the precision of distances, and on 2026-12-21 at 184371 bytes with the browser's back gesture across the
-// screens; the budget is that rounded up to the next 100 bytes.
+// screens and at 184542 bytes with that gesture kept inside the jump and the current cup; the budget is that rounded up to the next 100 bytes.
 // JS_GZIP_BUDGET_BYTES is the modern bundle, the one current browsers load. The compatibility bundle, which
 // only older browsers load (scripts/lib/bundle-choice.mjs), has its own budget, set the same way from its first
 // measurement on 2026-12-13 (0.26.18 with it): 195959 bytes gzip, the polyfills and the entry; the margin of
@@ -64,11 +64,12 @@ import { isCompatBundleFile } from "./bundle-choice.mjs";
 // 206986 bytes with the checks of what is kept and read, at 207014 bytes with a landed jump counted when the
 // player leaves, at 207305 bytes with the kept rival draw and the told removals, at 207467 bytes with a stuck
 // audio context replaced, and at 208045 bytes with the cleaned loops and the own set's new sounds, at 208148 bytes
-// with the same lists of hills as the modern bundle, at 208978 bytes on 2026-12-21 with the same back gesture, and
+// with the same lists of hills as the modern bundle, at 208978 bytes on 2026-12-21 with the same back gesture and at
+// 209183 bytes with it kept inside the jump and the current cup, and
 // raised with them to the next 100 bytes.
 export const DIST_BUDGETS = {
-  JS_GZIP_BUDGET_BYTES: 184_400,
-  COMPAT_JS_GZIP_BUDGET_BYTES: 209_000,
+  JS_GZIP_BUDGET_BYTES: 184_600,
+  COMPAT_JS_GZIP_BUDGET_BYTES: 209_200,
   CSS_GZIP_BUDGET_BYTES: 25_800,
   // Measured on 2026-10-13: the service worker 3890 bytes gzip (3160 before it kept the release before for the
   // pages that still need it), the four icons 9682 bytes. Measured again on 2026-12-11: the service worker 4500
