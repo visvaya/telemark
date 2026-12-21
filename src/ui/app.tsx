@@ -38,7 +38,7 @@ import { SettingsScreen } from "./settings-screen";
 import { useOfflineState } from "./use-offline-state";
 import { usePageSounds, type PageSounds } from "./use-sound-engine";
 import { saveSync } from "./save-sync";
-import { useBlurSelectOnTouch } from "./use-select-blur";
+import { useFocusRules } from "./use-focus-rules";
 import { useRecordGhost, useReplayShelf } from "./use-replay-shelf";
 import { useCompetition } from "./use-competition";
 import { recordSaveOf, type RecordWrite } from "./record-save";
@@ -136,22 +136,6 @@ function useFirstScreenMark(): void {
   useEffect(() => {
     const raf = requestAnimationFrame(() => markOnce(MARK_FIRST_SCREEN));
     return () => cancelAnimationFrame(raf);
-  }, []);
-}
-
-/**
- * Brings whatever takes the focus wholly onto the screen. Firefox does not scroll an element that is partly visible
- * when Tab moves the focus to it, so a choice at the bottom edge of the window stayed half hidden. Also lets go of a
- * list after a choice on a touch screen.
- */
-function useRevealFocus(): void {
-  useBlurSelectOnTouch();
-  useEffect(() => {
-    const reveal = (event: FocusEvent): void => {
-      if (event.target instanceof Element) event.target.scrollIntoView({ block: "nearest" });
-    };
-    document.addEventListener("focusin", reveal);
-    return () => document.removeEventListener("focusin", reveal);
   }, []);
 }
 
@@ -417,7 +401,7 @@ interface AppProps {
 
 export function App({ diagnostics }: AppProps) {
   const { screen, navigated, show } = useScreens();
-  useRevealFocus();
+  useFocusRules();
   const offline = useOfflineState();
   const { originalHills, ...files } = useGameFiles();
   const stored = useStoredSave();

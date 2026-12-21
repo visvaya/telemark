@@ -1,5 +1,7 @@
 import type { Page } from "@playwright/test";
-import { expect } from "./fixtures";
+import { encodeInputs } from "../../src/storage/input-codec";
+import { TEXT, button, fontsReady, openMenu, press } from "./app";
+import { expect, type DeviceTraits } from "./fixtures";
 
 /**
  * Moves the date of every replay in the browser's store that is not a hill record back by `days`, then loads the
@@ -81,4 +83,63 @@ export async function moveRecordReplay(page: Page, hill: { id: string; name: str
     )
     .toBeGreaterThan(0);
   await page.reload();
+}
+
+/** One replay of the built-in hill as the shelf stores it; only the list shows it, so its jump need not be a real one. */
+const seededReplay = (id: string, kind: string, hoursAgo: number) => ({
+  id,
+  kind,
+  hill: { id: "own-3", name: "Ćwiczebna K90", kPointM: 90 },
+  dateIso: new Date(Date.now() - hoursAgo * 3_600_000).toISOString(),
+  result: { distanceM: 91.5, points: 118.5, fell: false },
+  newRecord: false,
+  engineRevision: 1,
+  replay: { kind: "own", seed: 1, inputs: encodeInputs([]) },
+});
+
+/**
+ * Puts replays of every group on the shelf in the browser's store, then loads the game again: the replays screen
+ * shows the headings of its groups, which it does not on a fresh page.
+ */
+export async function seedReplayShelf(page: Page): Promise<void> {
+  const entries = [
+    seededReplay("seed-record", "record", 5),
+    seededReplay("seed-kept-1", "kept", 4),
+    seededReplay("seed-kept-2", "kept", 3),
+    seededReplay("seed-recent", "recent", 2),
+    seededReplay("seed-loaded", "loaded", 1),
+  ];
+  const put = (shelf: unknown[]) =>
+    new Promise<void>((resolve, reject) => {
+      const open = indexedDB.open("telemark-replays", 1);
+      open.addEventListener("upgradeneeded", () => open.result.createObjectStore("replays"));
+      open.addEventListener("error", () => reject(new Error("The database of the replays did not open")));
+      open.addEventListener("success", () => {
+        const db = open.result;
+        const tx = db.transaction("replays", "readwrite");
+        tx.objectStore("replays").put({ schemaVersion: 1, entries: shelf }, "shelf");
+        tx.addEventListener("complete", () => {
+          db.close();
+          resolve();
+        });
+      });
+    });
+  await page.evaluate(put, entries);
+  await page.reload();
+  await fontsReady(page);
+}
+
+/** The replays screen with a seeded shelf: its four groups, open. */
+export async function openSeededReplays(page: Page, traits: DeviceTraits): Promise<void> {
+  await openMenu(page);
+  await seedReplayShelf(page);
+  await press(button(page, TEXT.replays), traits);
+  await expect(page.getByRole("heading", { level: 2, name: /^Wczytane/ })).toBeVisible();
+}
+
+/** Folds every group of the replays screen. */
+export async function foldAllGroups(page: Page, traits: DeviceTraits): Promise<void> {
+  const toggles = page.getByRole("heading", { level: 2 }).getByRole("button");
+  for (const toggle of await toggles.all()) await press(toggle, traits);
+  await expect(toggles.first()).toHaveAttribute("aria-expanded", "false");
 }

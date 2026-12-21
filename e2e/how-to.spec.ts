@@ -1,3 +1,4 @@
+import type { Locator } from "@playwright/test";
 import { TEXT, button, list, openMenu, press } from "./support/app";
 import { expect, test } from "./support/fixtures";
 
@@ -22,7 +23,10 @@ test("the instructions open with the steering in hand and let the player read th
   await expect(steps).toContainText("pola P");
 });
 
-test("a touch screen lets go of a list after a choice, which would keep its frame; a keyboard keeps its place", async ({
+/** Whether the list has the keyboard focus. */
+const hasFocus = (select: Locator): Promise<boolean> => select.evaluate((el) => el === document.activeElement);
+
+test("a touch screen lets go of a list after a choice by touch, which would keep its frame; a mouse keeps it", async ({
   page,
   traits,
 }) => {
@@ -31,7 +35,31 @@ test("a touch screen lets go of a list after a choice, which would keep its fram
   const steering = list(page, "Sterowanie");
   await steering.focus();
   await expect(steering).toBeFocused();
+  // The press that opens the system's list, then the choice.
+  await steering.dispatchEvent("pointerdown");
   await steering.selectOption({ label: "przechylanie telefonu" });
   await expect(steering.locator("option:checked")).toHaveText("przechylanie telefonu");
-  expect(await steering.evaluate((select) => select === document.activeElement)).toBe(!traits.touch);
+  expect(await hasFocus(steering)).toBe(!traits.touch);
+});
+
+test.describe("on a touch screen with a keyboard", () => {
+  test.skip(({ traits }) => traits.project !== "android-portrait", "the arrow keys change a closed list in Chromium");
+
+  test("choosing with the arrow keys keeps the focus, one choice after another", async ({ page, traits }) => {
+    await openMenu(page);
+    await press(button(page, TEXT.howTo), traits);
+    const steering = list(page, "Sterowanie");
+    await steering.selectOption({ label: "mysz i klawiatura" });
+    await steering.focus();
+    // Each press on a closed list is a choice, and the next press must find the focus where it was.
+    await page.keyboard.press("ArrowDown");
+    await page.keyboard.press("ArrowDown");
+    await expect(steering.locator("option:checked")).toHaveText("przechylanie telefonu");
+    expect(await hasFocus(steering)).toBe(true);
+    // A choice by touch after that lets go again.
+    await steering.dispatchEvent("pointerdown");
+    await steering.selectOption({ label: "pola L i P" });
+    await expect(steering.locator("option:checked")).toHaveText("pola L i P");
+    expect(await hasFocus(steering)).toBe(false);
+  });
 });

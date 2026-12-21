@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ShelfKind } from "../storage/replay-shelf";
-import { foldedAfterChange, replayAfterRemoval } from "./replay-order";
+import { replayAfterRemoval } from "./replay-order";
 
 const entry = (id: string, kind: ShelfKind) => ({ id, kind });
 // Shown: record r1, then the kept k2 and k1 (the newest first), then the last jump j1.
@@ -35,22 +35,5 @@ describe("replayAfterRemoval with folded groups", () => {
 
   it("goes nowhere when only folded groups are left", () => {
     expect(replayAfterRemoval(SHELF, new Set(["r1"]), "r1", new Set(["kept", "recent"]))).toBeNull();
-  });
-});
-
-describe("foldedAfterChange", () => {
-  const folded: ReadonlySet<ShelfKind> = new Set(["kept", "recent"]);
-
-  it("opens a folded group that got a replay, so the new one is seen, and leaves the other groups folded", () => {
-    const after = [...SHELF, entry("k3", "kept")];
-    expect([...foldedAfterChange(folded, SHELF, after)]).toEqual(["recent"]);
-  });
-
-  it("keeps the groups folded when replays only went", () => {
-    expect(foldedAfterChange(folded, SHELF, SHELF.slice(0, 2))).toBe(folded);
-  });
-
-  it("keeps the groups folded when the same replays are on the shelf again", () => {
-    expect(foldedAfterChange(folded, SHELF, [...SHELF].toReversed())).toBe(folded);
   });
 });

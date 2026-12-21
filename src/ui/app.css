@@ -452,60 +452,42 @@ h2 {
   align-items: center;
   margin-left: var(--frame-outset);
   font-size: inherit;
-  color: var(--muted);
 }
 
-.screen .replay-group-title .pixel-button:focus-visible {
-  color: var(--accent);
-}
-
-@media (hover: hover) {
-  .screen .replay-group-title .pixel-button:hover {
-    color: var(--accent);
-  }
-}
-
-/* A stepped triangle in the game's pixels: pointing right when the group is folded, down when it is open. */
+/*
+ * A stepped triangle in the game's pixels, pointing right when the group is folded and turned to point down when it
+ * is open. The box is square and as wide in both states, so the text beside it does not move.
+ */
 .fold-marker {
   flex: none;
-  width: calc(3 * var(--fold-marker-unit-px));
+  width: calc(5 * var(--fold-marker-unit-px));
   height: calc(5 * var(--fold-marker-unit-px));
   background: currentColor;
   clip-path: polygon(
-    0 0,
-    33.34% 0,
-    33.34% 20%,
-    66.67% 20%,
-    66.67% 40%,
-    100% 40%,
-    100% 60%,
-    66.67% 60%,
-    66.67% 80%,
-    33.34% 80%,
-    33.34% 100%,
-    0 100%
+    20% 0,
+    40% 0,
+    40% 20%,
+    60% 20%,
+    60% 40%,
+    80% 40%,
+    80% 60%,
+    60% 60%,
+    60% 80%,
+    40% 80%,
+    40% 100%,
+    20% 100%
   );
-  /* A contrast theme repaints backgrounds with its own colour; the marker is a shape of the text's colour. */
-  forced-color-adjust: none;
 }
 
 [aria-expanded="true"] > .fold-marker {
-  width: calc(5 * var(--fold-marker-unit-px));
-  height: calc(3 * var(--fold-marker-unit-px));
-  clip-path: polygon(
-    0 0,
-    100% 0,
-    100% 33.34%,
-    80% 33.34%,
-    80% 66.67%,
-    60% 66.67%,
-    60% 100%,
-    40% 100%,
-    40% 66.67%,
-    20% 66.67%,
-    20% 33.34%,
-    0 33.34%
-  );
+  transform: rotate(90deg);
+}
+
+/* A contrast theme repaints backgrounds with its own colour: the marker takes the system colour of buttons' text. */
+@media (forced-colors: active) {
+  .fold-marker {
+    background: ButtonText;
+  }
 }
 
 .replay-row {

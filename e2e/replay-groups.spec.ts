@@ -1,5 +1,15 @@
 import type { Page } from "@playwright/test";
-import { TEXT, button, openJumpFromStart, openReplays, press, replayRows } from "./support/app";
+import {
+  TEXT,
+  button,
+  openHillList,
+  openJump,
+  openJumpControls,
+  openJumpFromStart,
+  openReplays,
+  press,
+  replayRows,
+} from "./support/app";
 import { expect, test, type DeviceTraits } from "./support/fixtures";
 import { playCleanJump } from "./support/jump";
 import { asSet } from "./support/typeset-text";
@@ -131,4 +141,25 @@ test("a group that got a replay while it was folded opens, and so shows the repl
   await chooser.setInputFiles(path);
   await expect(toggleOf(page, "Wczytane")).toHaveAttribute("aria-expanded", "true");
   await expect(replayRows(page, "Wczytane")).toHaveCount(1);
+});
+
+test("a jump in training or a new record does not open the groups the player folded", async ({ page, traits }) => {
+  await openJumpFromStart(page, traits);
+  await playCleanJump(page, traits);
+  await openReplays(page, traits);
+  await press(toggleOf(page, "Rekordy skoczni"), traits);
+  await press(toggleOf(page, "Ostatnie skoki"), traits);
+  await press(button(page, TEXT.back), traits);
+
+  // Another jump on the same hill, then back to the replays without a reload.
+  await openHillList(page, traits);
+  await openJump(page, traits);
+  await playCleanJump(page, traits);
+  await openJumpControls(page, traits);
+  await press(button(page, TEXT.toMainMenu), traits);
+  await press(button(page, TEXT.replays), traits);
+  await expect(toggleOf(page, "Ostatnie skoki")).toHaveText(/^Ostatnie skoki \(2\)/);
+  await expect(toggleOf(page, "Ostatnie skoki")).toHaveAttribute("aria-expanded", "false");
+  await expect(toggleOf(page, "Rekordy skoczni")).toHaveAttribute("aria-expanded", "false");
+  await expect(replayRows(page, "Ostatnie skoki")).toHaveCount(0);
 });

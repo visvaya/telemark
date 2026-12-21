@@ -18,7 +18,6 @@ import type { ReplaySource } from "./jump-replay";
 import type { FinishedJump } from "./jump-runs";
 import { ownEntry, recordReplayOf, slimRecording } from "./shelf-replays";
 import { shelfSync } from "./shelf-sync";
-import { foldedAfterChange } from "./replay-order";
 
 const BYTES_PER_KB = 1000;
 
@@ -44,12 +43,6 @@ export function useReplayShelf(settings: ReplaySettings) {
   const [offered] = useState(() => store.name !== "memory");
   // The groups of the replays screen the player folded: kept while the game is open, not stored.
   const [folded, setFolded] = useState<ReadonlySet<ShelfKind>>(new Set());
-  const [seenShelf, setSeenShelf] = useState<Shelf>(shelf);
-  // A group that gets a replay opens, whichever screen the player is on when it arrives.
-  if (seenShelf !== shelf) {
-    setSeenShelf(shelf);
-    setFolded(foldedAfterChange(folded, seenShelf, shelf));
-  }
   const { maxAgeDays, maxSizeKb } = settings;
   const cleanup = useRef(cleanupOf(settings));
   // oxlint-disable-next-line react/refs -- the clean-up reads the ref when a shelf is taken from the store, not in a render

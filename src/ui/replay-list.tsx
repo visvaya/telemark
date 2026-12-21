@@ -124,16 +124,14 @@ function ReplayRow({ entry, p, keepable }: { entry: ShelfEntry; p: ListProps; ke
 
 /**
  * The replays in groups (hill records, kept, last and read jumps, the newest first in each), each folding from its
- * heading. The heading stays a heading for a screen reader: the button is inside it. The group a note points into
- * stays open, so the note is seen.
+ * heading. The heading stays a heading for a screen reader: the button is inside it.
  */
 export function ReplayList(p: ListProps) {
   const kept = p.shelf.filter((e) => e.kind === "kept");
-  const noteKind = p.shelf.find((e) => e.id === p.note?.at)?.kind;
   return GROUPS.map((kind) => {
     const entries = groupEntries(p.shelf, kind);
     if (entries.length === 0) return null;
-    const open = !p.folded.has(kind) || noteKind === kind;
+    const open = !p.folded.has(kind);
     return (
       <section key={kind} className="replay-group" aria-label={T.groups[kind]}>
         <h2 className="hill-section-title replay-group-title">

@@ -172,17 +172,10 @@ function importNote(
   return say(lines.join(" "), error);
 }
 
-/** What the replay screen does with the replays and with a chosen file. */
-function useReplayActions(p: Props, setMessage: (message: Message) => void, heading: RefObject<HTMLElement | null>) {
-  const { shelf, hills, originalHills, onPlay, onChangeShelf } = p;
-  const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
-  const confirm = useConfirm();
-  const rescueFocus = useFocusRescue();
-  const preferShare = useMediaQuery(TOUCH_QUERY);
+/** Notes under a row or a part of the screen, and the long check of .rpl files that ends in one. */
+function useNotes(setMessage: (message: Message) => void) {
   /** A check of a .rpl file is running; another press waits for it. */
   const checking = useRef(false);
-  const onScreen = useOnScreen();
-  const latest = useLatest(p);
   const sayAt =
     (at: string): Say =>
     (text, error = false) =>
@@ -199,6 +192,19 @@ function useReplayActions(p: Props, setMessage: (message: Message) => void, head
       checking.current = false;
     }
   };
+  return { sayAt, checkRpl };
+}
+
+/** What the replay screen does with the replays and with a chosen file. */
+function useReplayActions(p: Props, setMessage: (message: Message) => void, heading: RefObject<HTMLElement | null>) {
+  const { shelf, hills, originalHills, onPlay, onChangeShelf } = p;
+  const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
+  const confirm = useConfirm();
+  const rescueFocus = useFocusRescue();
+  const preferShare = useMediaQuery(TOUCH_QUERY);
+  const onScreen = useOnScreen();
+  const latest = useLatest(p);
+  const { sayAt, checkRpl } = useNotes(setMessage);
   /** `from` is the replay whose own button was pressed: the focus goes to its neighbour, else to the heading. */
   const remove = (ids: ReadonlySet<string>, from?: string) => {
     const next = from === undefined ? null : replayAfterRemoval(shelf, ids, from, p.folded);
@@ -248,6 +254,7 @@ function useReplayActions(p: Props, setMessage: (message: Message) => void, head
       const kept = keepResult(shelf, copy, cleanupOf(p.settings.replays), new Date());
       if (kept.refused !== null) return sayAt(entry.id)(T[kept.refused], true);
       onChangeShelf((current) => withKept(current, copy).shelf);
+      p.onFold("kept", false);
       // The button of a kept replay is gone: the focus stays on its row, or goes to the copy's if the clean-up took it.
       const row = kept.shelf.some((e) => e.id === entry.id) ? entry.id : copy.id;
       rescueFocus(() => rowBox(row));
@@ -290,6 +297,7 @@ function useReplayActions(p: Props, setMessage: (message: Message) => void, head
       if (read.kind === "original") {
         const { entry } = read;
         if (entry) onChangeShelf((current) => withLoaded(current, entry).shelf);
+        if (entry) p.onFold("loaded", false);
         // The file may have been slow to read: a player who has left the screen is not taken back to a replay.
         return onScreen.current ? onPlay(read.hill, read.source) : undefined;
       }
@@ -301,6 +309,7 @@ function useReplayActions(p: Props, setMessage: (message: Message) => void, head
       const rules = cleanupOf(here.settings.replays);
       const outcome = importedShelf(here.shelf, read.entries, now, check, rules);
       onChangeShelf((current, cleanup) => importedShelf(current, read.entries, now, check, cleanup).shelf);
+      if (outcome.added > 0) p.onFold("loaded", false);
       return importNote(say, read, outcome, { before: here.shelf, rules, now });
     },
   };
