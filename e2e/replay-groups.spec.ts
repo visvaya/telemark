@@ -122,11 +122,15 @@ test("folding a group drops the question about removing the selection", async ({
   await press(removeSelected, traits);
   await expect(removeSelected).toHaveText(/^Na pewno usunąć /);
 
+  const group = page.getByRole("region", { name: "Ostatnie skoki" });
+  const ticked = group.getByText("Zaznaczone: 1", { exact: true });
+  await expect(ticked).toHaveCount(0);
+
   // The second press must not remove rows that are no longer shown.
   await press(toggleOf(page, "Ostatnie skoki"), traits);
   // The folded group still says that the selection takes from it.
-  const group = page.getByRole("region", { name: "Ostatnie skoki" });
-  await expect(group.getByText("Zaznaczone: 1", { exact: true })).toBeVisible();
+  await expect(ticked).toBeVisible();
+  await expect(toggleOf(page, "Ostatnie skoki")).toHaveAccessibleDescription("Zaznaczone: 1");
   await expect(removeSelected).toHaveText("Usuń zaznaczone (1)", { timeout: QUESTION_GONE_MS });
   await expect(page.locator(".framed-note")).toHaveCount(0);
 });

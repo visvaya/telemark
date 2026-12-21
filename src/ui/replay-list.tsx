@@ -133,15 +133,26 @@ export function ReplayList(p: ListProps) {
     if (entries.length === 0) return null;
     const open = !p.folded.has(kind);
     const ticked = entries.filter((entry) => p.selected.has(entry.id)).length;
+    const tickedId = !open && ticked > 0 ? `ticked-${kind}` : undefined;
     return (
       <section key={kind} className="replay-group" aria-label={T.groups[kind]}>
         <h2 className="hill-section-title replay-group-title">
-          <button type="button" className="pixel-button" aria-expanded={open} onClick={() => p.onFold(kind, open)}>
+          <button
+            type="button"
+            className="pixel-button"
+            aria-expanded={open}
+            aria-describedby={tickedId}
+            onClick={() => p.onFold(kind, open)}
+          >
             <span className="fold-marker" aria-hidden="true" />
             {T.groupTitle(T.groups[kind], entries.length)}
           </button>
         </h2>
-        {!open && ticked > 0 && <p className="note">{T.foldedSelected(ticked)}</p>}
+        {tickedId !== undefined && (
+          <p className="note" id={tickedId}>
+            {T.foldedSelected(ticked)}
+          </p>
+        )}
         {open && (
           <ul className="replay-list">
             {entries.map((entry) => (
