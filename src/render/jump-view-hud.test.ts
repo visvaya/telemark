@@ -83,7 +83,12 @@ describe("the wind box", () => {
 
 describe("the bar of a disqualified jump", () => {
   const state = gateState();
-  const model = (phase: number, contestDisqualification?: DisqualificationRule, playerName = "GRACZ 1") => {
+  const model = (
+    phase: number,
+    contestDisqualification?: DisqualificationRule,
+    playerName = "GRACZ 1",
+    points = -199.2,
+  ) => {
     const hill = OWN_HILLS[0];
     if (!hill) throw new Error("no hill");
     return {
@@ -91,7 +96,7 @@ describe("the bar of a disqualified jump", () => {
       kPointM: hill.kPointM,
       hillName: hill.name,
       playerName,
-      state: withLogic(state, { finished: true, distanceM: 0, points: -199.2, phase }),
+      state: withLogic(state, { finished: true, distanceM: 0, points, phase }),
       controls: "mouse" as const,
       frame: 1,
       over: true,
@@ -103,9 +108,10 @@ describe("the bar of a disqualified jump", () => {
     rule?: DisqualificationRule,
     width: number = WIDTH_PX,
     playerName = "GRACZ 1",
+    points = -199.2,
   ): FrameBuffer => {
     const fb = new FrameBuffer(width, VIEW_HEIGHT_PX);
-    drawBar(fb, model(phase, rule, playerName), HEIGHT_PX - BAR_HEIGHT_PX, false);
+    drawBar(fb, model(phase, rule, playerName, points), HEIGHT_PX - BAR_HEIGHT_PX, false);
     return fb;
   };
   const nameInk = new Set(Array.from({ length: 13 }, (_, i) => hudColour(INK.bar - 6 + i)));
@@ -124,9 +130,22 @@ describe("the bar of a disqualified jump", () => {
     }
     return false;
   };
+  const warningInsideMargins = (fb: FrameBuffer): boolean => {
+    for (let y = HEIGHT_PX - BAR_HEIGHT_PX; y < HEIGHT_PX; y++) {
+      for (let x = 0; x < fb.width; x++) {
+        if (x >= 5 && x < fb.width - 5) continue;
+        if (warningInk.has(fb.pixels[y * fb.width + x] ?? -1)) return false;
+      }
+    }
+    return true;
+  };
 
-  it("says why, and in a competition what it counts, within the narrowest picture", () => {
-    const counts = [null, UI_TEXT.hud.points(formatDecimal(0, 1)), UI_TEXT.hud.points(formatDecimal(-199.2, 1))];
+  it("says why, and what it counts, within the narrowest picture", () => {
+    const counts = [
+      UI_TEXT.hud.points(formatDecimal(0, 1)),
+      UI_TEXT.hud.points(formatDecimal(-199.2, 1)),
+      UI_TEXT.hud.points(formatDecimal(199.2, 1)),
+    ];
     for (const reason of Object.values(UI_TEXT.disqualificationReasons)) {
       for (const value of counts) {
         expect(textWidth(UI_TEXT.hud.disqualified(reason, value))).toBeLessThanOrEqual(VIEW_MIN_WIDTH_PX - 10);
@@ -134,18 +153,28 @@ describe("the bar of a disqualified jump", () => {
     }
   });
 
-  it("draws a different reason for a timeout and for a takeoff before the edge, and the count in a competition", () => {
+  it("draws a different reason for a timeout and for a takeoff before the edge, and the points as the rule counts them", () => {
     expect(image(PHASE.gate).pixels).not.toEqual(image(PHASE.outrun).pixels);
     expect(image(PHASE.gate, "fis").pixels).not.toEqual(image(PHASE.gate, "original").pixels);
-    // Training names only the reason; a competition adds what the jump counts.
-    expect(image(PHASE.gate).pixels).not.toEqual(image(PHASE.gate, "fis").pixels);
+    // Training shows the jump's points in the same form a competition does under the original's rule.
+    expect(image(PHASE.gate).pixels).toEqual(image(PHASE.gate, "original").pixels);
+    expect(image(PHASE.gate, undefined, WIDTH_PX, "GRACZ 1", 0).pixels).not.toEqual(image(PHASE.gate).pixels);
   });
 
-  it("keeps the jumper's name beside the reason in training on the narrowest picture", () => {
+  it("keeps a short jumper's name beside the reason and its points on the narrowest picture", () => {
     for (const phase of [PHASE.gate, PHASE.outrun]) {
-      const fb = image(phase, undefined, VIEW_MIN_WIDTH_PX);
-      expect(nameShown(fb)).toBe(true);
+      const fb = image(phase, undefined, VIEW_MIN_WIDTH_PX, "G1");
+      expect(nameShown(fb, "G1")).toBe(true);
       expect(warningShown(fb)).toBe(true);
+    }
+  });
+
+  it("shows the reason and its points inside the margins of the narrowest picture, leaving out a name with no room", () => {
+    for (const phase of [PHASE.gate, PHASE.outrun]) {
+      const narrow = image(phase, undefined, VIEW_MIN_WIDTH_PX);
+      expect(warningShown(narrow)).toBe(true);
+      expect(warningInsideMargins(narrow)).toBe(true);
+      expect(nameShown(narrow)).toBe(false);
     }
   });
 

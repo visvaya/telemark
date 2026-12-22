@@ -78,6 +78,6 @@ export interface JumpViewModel {
    * line, and what the bar needs for the total and the place after the jump.
    */
   contest?: ContestJumpHud;
-  /** In a competition: its rule for a disqualified jump; absent in training. */
+  /** In a competition: its scoring rule; absent in training. */
   contestDisqualification?: DisqualificationRule;
 }

@@ -273,14 +273,11 @@ export function drawBar(fb: FrameBuffer, m: JumpViewModel, top: number, notesSho
   fb.rect(0, top + 1, 1, BAR_HEIGHT_PX - 2, hudColour(BAR.left));
   fb.rect(0, top + BAR_HEIGHT_PX - 1, fb.width, 1, hudColour(BAR.bottom));
   const middle = Math.round(fb.width * 0.47);
+  const rule = m.contestDisqualification;
+  const points = rule === undefined ? L.points : countedPoints(L, rule);
   if (L.finished && L.distanceM === 0) {
     const reason = UI_TEXT.disqualificationReasons[disqualificationCause(L)];
-    const rule = m.contestDisqualification;
-    const count =
-      rule === undefined
-        ? null
-        : UI_TEXT.hud.points(formatDecimal(countedPoints({ distanceM: L.distanceM, points: L.points }, rule), 1));
-    const text = UI_TEXT.hud.disqualified(reason, count);
+    const text = UI_TEXT.hud.disqualified(reason, UI_TEXT.hud.points(formatDecimal(points, 1)));
     const centred = Math.max(BAR_TEXT_SIDE_PX, Math.round((fb.width - textWidth(text)) / 2));
     const right = fb.width - BAR_TEXT_SIDE_PX - textWidth(text);
     const nameEnd = BAR_TEXT_SIDE_PX + textWidth(m.playerName);
@@ -294,7 +291,7 @@ export function drawBar(fb: FrameBuffer, m: JumpViewModel, top: number, notesSho
   const nameEnd = drawText(fb, BAR_TEXT_SIDE_PX, top + BAR_TEXT_TOP_PX, m.playerName, { ramp: INK.bar });
   if (L.finished) {
     // In a competition the right field holds the total and the place after this jump, as the original's does.
-    const right = notesShown ? barRightText(m, L.points) : "";
+    const right = notesShown ? barRightText(m, points) : "";
     // The original writes it from column 248 of its 320; here it ends at the right edge where the speed did,
     // so on a wider picture it does not hang in the middle of the bar.
     const rightAt = fb.width - BAR_TEXT_SIDE_PX - textWidth(right);

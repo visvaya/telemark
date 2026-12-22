@@ -57,9 +57,8 @@ export const hud = {
   neededToLead: (points: string, distance: string) => `DO PROWADZENIA: ${points} ｐｋｔ (= ${distance} ｍ)`,
   /** In a competition, after the jump: the total so far and the place after this jump. */
   contestTotal: (points: string, place: number) => `${points} (${place})`,
-  /** The bar's word for a disqualified jump: why, and in a competition what it counts. */
-  disqualified: (reason: string, points: string | null) =>
-    points === null ? `DYSKW. ${reason}` : `DYSKW. ${reason} · ${points}`,
+  /** The bar's word for a disqualified jump: why, and what it counts. */
+  disqualified: (reason: string, points: string) => `DYSKW. ${reason} · ${points}`,
   /**
    * Units in small letters, signs of their own in the picture's font (full-width forms): the original's small
    * "m" after a distance, and in its style "km/h" and "pkt"; a thin space (U+2009) parts each from its number.

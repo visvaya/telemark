@@ -87,7 +87,7 @@ export interface ContestJump {
   hud: ContestJumpHud;
   /** The jumper's name as a hill record keeps it. */
   holder: string;
-  /** The competition's rule for a disqualified jump. */
+  /** The competition's scoring rule. */
   disqualification: DisqualificationRule;
 }
 

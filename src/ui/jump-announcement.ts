@@ -21,7 +21,7 @@ interface ResultContext {
   contest?: boolean;
   /** Whether the single-letter keys act; with the mouse steering they are named only if they do (default: they do). */
   letterShortcuts?: boolean;
-  /** The competition's rule for a disqualified jump, when this is a competition jump. */
+  /** The competition's scoring rule, when this is a competition jump. */
   disqualification?: DisqualificationRule;
 }
 

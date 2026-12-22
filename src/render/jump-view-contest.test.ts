@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import type { DisqualificationRule } from "../game/competition";
 import type { ContestJumpHud } from "../game/competition-board";
 import { OWN_HILLS } from "../game/hill-choice";
 import { startTrainingJump } from "../game/training-session";
@@ -24,7 +25,7 @@ const HUD: ContestJumpHud = {
   otherTotalsPoints: [100, 50.4, 30],
 };
 
-function modelOf(state: JumpSimState, contest?: ContestJumpHud): JumpViewModel {
+function modelOf(state: JumpSimState, contest?: ContestJumpHud, rule?: DisqualificationRule): JumpViewModel {
   if (!hill) throw new Error("no hill");
   return {
     profile: hill.profile,
@@ -38,6 +39,7 @@ function modelOf(state: JumpSimState, contest?: ContestJumpHud): JumpViewModel {
     over: false,
     hints: false,
     ...(contest === undefined ? {} : { contest }),
+    ...(rule === undefined ? {} : { contestDisqualification: rule }),
   };
 }
 
@@ -134,6 +136,31 @@ describe("the bar after a competition jump", () => {
     expect(differs(contest, training, top, bottom, fieldAt, WIDTH_PX)).toBe(true);
     // The distance and the name stay where training has them.
     expect(differs(contest, training, top, bottom, 0, fieldAt)).toBe(false);
+  });
+
+  it("counts no jump below zero in the total and place after it under the fis rule", () => {
+    const hud: ContestJumpHud = { ...HUD, totalBeforePoints: 20.1, otherTotalsPoints: [10, 0] };
+    const short = { ...finished(), logic: { ...finished().logic, distanceM: 22.5, points: -41.5 } };
+    const withPoints = (points: number, rule: DisqualificationRule): FrameBuffer => {
+      const state = { ...short, logic: { ...short.logic, points } };
+      const fb = new FrameBuffer(WIDTH_PX, HEIGHT_PX);
+      drawBar(fb, modelOf(state, hud, rule), HEIGHT_PX - BAR_HEIGHT_PX, true);
+      return fb;
+    };
+    // Under fis the short jump counts as 0, so the bar matches a 0-point jump; under the original's rule it does not.
+    expect(withPoints(-41.5, "fis").pixels).toEqual(withPoints(0, "fis").pixels);
+    expect(withPoints(-41.5, "original").pixels).not.toEqual(withPoints(0, "original").pixels);
+  });
+
+  it("counts no jump below zero in a player's replay, which has no totals, under the fis rule", () => {
+    const jump = finished();
+    const withPoints = (points: number): FrameBuffer => {
+      const state = { ...jump, logic: { ...jump.logic, distanceM: 22.5, points } };
+      const fb = new FrameBuffer(WIDTH_PX, HEIGHT_PX);
+      drawBar(fb, modelOf(state, undefined, "fis"), HEIGHT_PX - BAR_HEIGHT_PX, true);
+      return fb;
+    };
+    expect(withPoints(-41.5).pixels).toEqual(withPoints(0).pixels);
   });
 
   it("holds both distances in the second round, the first left of this one", () => {

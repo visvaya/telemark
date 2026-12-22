@@ -10,6 +10,7 @@ import {
 import { notesShownBy, type FrameInput } from "../sim/jump-logic";
 import type { JumpSimState } from "../sim/jump-sim";
 import { makeBot } from "../sim/test-support/synthetic";
+import { formatDecimal } from "../text/decimal";
 import { UI_TEXT } from "../text/ui-text";
 import { FrameBuffer } from "./frame-buffer";
 import { drawJumpView, VIEW_HEIGHT_PX } from "./jump-view";
@@ -146,7 +147,7 @@ describe("texts in the picture of the jump", { timeout: TIMEOUT_MS }, () => {
       phase.flight,
       phase.landing,
       newRecord,
-      disqualified(UI_TEXT.disqualificationReasons.timeout, null),
+      disqualified(UI_TEXT.disqualificationReasons.timeout, UI_TEXT.hud.points(formatDecimal(-120, 1))),
     ];
     reached.push(replay("1/2"), replayPaused("1/4"));
     for (const text of [...reached, playerName, ...Object.values(prompts).flatMap((scheme) => Object.values(scheme))]) {

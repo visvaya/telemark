@@ -19,8 +19,8 @@ const ROUND_COUNT = 2;
 
 /**
  * What a disqualified jump costs. "original": as in DSJ2, the jump scores its penalty points (60 less the K point
- * times the points per metre), counted in the total. "fis": as in real competitions (FIS ICR 441.7), 0 points for
- * that round only, and the jumper goes on to the next round.
+ * times the points per metre), counted in the total. "fis": as in real competitions (FIS ICR 441.7 and 433.3), 0
+ * points for that round only, the jumper goes on to the next round, and a negative sum for a jump counts as 0.
  */
 export const DISQUALIFICATION_RULES = ["original", "fis"] as const;
 export type DisqualificationRule = (typeof DISQUALIFICATION_RULES)[number];
@@ -147,9 +147,12 @@ export interface CompetitionState {
 /** A jump with no distance: the jumper did not leave the gate in time or landed before the takeoff. */
 export const isDisqualified = (s: Pick<JumpScore, "distanceM">): boolean => s.distanceM === 0;
 
-/** Points a jump counts in its round: under the rule of real competitions a disqualified jump counts 0. */
+/**
+ * Points a jump counts in its round: under the rule of real competitions a disqualified jump counts 0 and a jump
+ * never counts fewer than 0 points (FIS ICR 433.3).
+ */
 export const countedPoints = (score: Pick<JumpScore, "distanceM" | "points">, rule: DisqualificationRule): number =>
-  rule === "fis" && isDisqualified(score) ? 0 : score.points;
+  rule === "fis" ? (isDisqualified(score) ? 0 : Math.max(0, score.points)) : score.points;
 
 /** Fisher-Yates over 0..count-1 with the original's generator. */
 export function shuffled(count: number, rng: BorlandRandom): number[] {

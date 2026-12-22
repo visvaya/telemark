@@ -3,6 +3,7 @@ import {
   DEFAULT_COMPETITION_SETTINGS,
   MAX_CHOSEN_HILL_COUNT,
   competitionReducer,
+  countedPoints,
   currentJumper,
   parseCompetitionSettings,
   participantCount,
@@ -170,6 +171,27 @@ describe("a competition", () => {
     s = scored(s, Math.fround(120.3));
     s = scored(s, 120.3);
     expect(standings(s).map((r) => r.place)).toEqual([1, 1]);
+  });
+
+  it("counts no jump below zero under the rule of real competitions, and leaves the original's alone", () => {
+    const short = { distanceM: 12.5, points: -41.5 };
+    const disqualified = { distanceM: 0, points: -120 };
+    const positivePenalty = { distanceM: 0, points: 20 };
+    expect(countedPoints(short, "fis")).toBe(0);
+    expect(countedPoints(disqualified, "fis")).toBe(0);
+    expect(countedPoints(positivePenalty, "fis")).toBe(0);
+    expect(countedPoints({ distanceM: 90, points: 20 }, "fis")).toBe(20);
+    expect(countedPoints(short, "original")).toBe(-41.5);
+    expect(countedPoints(disqualified, "original")).toBe(-120);
+    expect(countedPoints(positivePenalty, "original")).toBe(20);
+  });
+
+  it("counts a short negative jump as 0 under the rule of real competitions", () => {
+    let s = startCompetition({ ...settings, disqualification: "fis" }, 5);
+    const [a] = s.order;
+    s = competitionReducer(s, { type: "scored", score: { distanceM: 12.5, points: -41.5, fell: false } });
+    expect(s.scores[0]?.[a ?? -1]?.points).toBe(0);
+    expect(standings(s)).toMatchObject([{ competitor: a, totalPoints: 0, place: 1 }]);
   });
 
   it("counts a disqualification's penalty points and keeps the jumper in, as the original does", () => {
