@@ -42,6 +42,15 @@ export interface ReplayView {
 /** A replay as it starts: at full tempo, playing. */
 export const replayStart = (origin: ReplayOrigin): ReplayView => ({ speed: REPLAY_SPEEDS[0], paused: false, origin });
 
+/**
+ * The note over the picture: the latest kept note, else the note of a replay opened on the replay screen. The
+ * opening note belongs to the opening replay only, so the player's own replay after it shows none.
+ */
+export function replayNote(replay: ReplayView | null, openingNote: string, keptNote: string): string {
+  if (keptNote !== "") return keptNote;
+  return replay?.origin === "original" ? openingNote : "";
+}
+
 /** The tempo after `speed`, from the slowest back to the first. */
 export function nextReplaySpeed(speed: ReplaySpeed): ReplaySpeed {
   const at = REPLAY_SPEEDS.indexOf(speed);

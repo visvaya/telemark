@@ -24,11 +24,8 @@ export function originalReplayOutcome(file: Uint8Array, hills: readonly HillChoi
     parts = decodeReplayFile(file);
   } catch (error) {
     // The decoder's own messages are in English and name the format; the player needs the conclusion.
-    return {
-      ok: false,
-      reason: error instanceof RangeError ? "notReplay" : "damaged",
-      message: error instanceof RangeError ? T.notReplay : T.damaged,
-    };
+    const reason = error instanceof RangeError ? "notReplay" : "damaged";
+    return { ok: false, reason, message: reason === "notReplay" ? T.notReplay : T.damaged };
   }
   const record = parseReplayRecord(parts.header, parts.record);
   if (!Object.values(record.wind).every(Number.isFinite))

@@ -163,7 +163,6 @@ describe("an archive read from the player's disk", () => {
     const BombStream = function () {
       return bomb;
     };
-    const original = globalThis.DecompressionStream;
     vi.stubGlobal("DecompressionStream", BombStream);
     try {
       // The central directory claims a size within the limit; the stream keeps unpacking past it.
@@ -172,7 +171,7 @@ describe("an archive read from the player's disk", () => {
       expect(cancelled).toBe(true);
       expect(pulled).toBeLessThan(chunks);
     } finally {
-      vi.stubGlobal("DecompressionStream", original);
+      vi.unstubAllGlobals();
     }
   });
 });

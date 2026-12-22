@@ -26,7 +26,7 @@ import { formatSize } from "./number-text";
 import { exportedReplaysFile, readChosenFile } from "./replay-files";
 import { FramedNote, ReplayList } from "./replay-list";
 import { ReplaySettingsControls } from "./replay-settings";
-import { checkAgainst, importedShelf, type ImportOutcome } from "./replay-import";
+import { checkAgainst, importedShelf, placeOriginal, type ImportOutcome } from "./replay-import";
 import { RPL_EXPORT_OFFERED, rplExportable } from "./rpl-export";
 import { missingHillNote } from "./replay-hill";
 import { entryPlaysTrue, sourceOfEntry } from "./shelf-replays";
@@ -64,6 +64,8 @@ interface Props {
   onSettings: (change: Partial<Settings>) => void;
   /** Where the replays are kept: "memory" means only until the page closes. */
   storeName: string;
+  /** Whether the stored replays have been read in; until then nothing is put on the shelf. */
+  loaded: boolean;
   onBack: () => void;
   /** Whether the heading takes the keyboard focus when the screen appears. */
   focusOnEntry: boolean;
@@ -155,7 +157,7 @@ const rowBox = (id: string): HTMLElement | null =>
  */
 function importNote(
   say: Say,
-  read: { unreadable: number; skipped: number; unplaceable: number; unplaceableReasons: readonly string[] },
+  read: { unreadable: number; skipped: number; unplaceable: readonly string[] },
   outcome: ImportOutcome,
   { before, rules, now }: { before: Shelf; rules: ShelfCleanup; now: Date },
 ) {
@@ -165,13 +167,15 @@ function importNote(
   const lines = [T.imported(onList, outcome.alreadyKept)];
   if (read.unreadable > 0) lines.push(T.importUnreadable(read.unreadable));
   if (read.skipped > 0) lines.push(T.importSkipped(read.skipped));
-  if (read.unplaceable > 0) lines.push(T.importUnplaceable(read.unplaceable, read.unplaceableReasons));
+  if (read.unplaceable.length > 0)
+    lines.push(T.importUnplaceable(read.unplaceable.length, [...new Set(read.unplaceable)]));
   if (outcome.untrue > 0) lines.push(T.importUntrue(outcome.untrue));
   if (cleanedAway > 0) lines.push(T.importCleanedAway(cleanedAway));
   if (olderRemoved > 0) lines.push(T.olderRemoved(olderRemoved));
   if (outcome.refused !== null) lines.push(T[outcome.refused]);
   const error =
-    outcome.refused !== null || read.unreadable + read.skipped + read.unplaceable + outcome.untrue + cleanedAway > 0;
+    outcome.refused !== null ||
+    read.unreadable + read.skipped + read.unplaceable.length + outcome.untrue + cleanedAway > 0;
   return say(lines.join(" "), error);
 }
 
@@ -291,6 +295,7 @@ function useReplayActions(p: Props, setMessage: (message: Message) => void, head
     exportRpl: (entry: ShelfEntry) => checkRpl(entry.id, (say) => handOverRpl(entry, hills, preferShare, say)),
     readFile: async (file: File) => {
       const say = sayAt(AT_FILE);
+      if (!latest.current.loaded) return say(T.notReady, true);
       // Nothing larger than a full shelf is read at all: it is not a file of this game.
       if (file.size > REPLAY_FILE_MAX_BYTES) return say(T.notReplayFile, true);
       const buffer = await file.arrayBuffer().catch(() => null);
@@ -301,13 +306,14 @@ function useReplayActions(p: Props, setMessage: (message: Message) => void, head
         const { entry } = read;
         let note: string | undefined;
         if (entry) {
-          const outcome = withLoaded(latest.current.shelf, entry);
-          if (outcome.refused === null) {
+          const here = latest.current;
+          const placed = placeOriginal(here.shelf, entry, cleanupOf(here.settings.replays), new Date());
+          if (placed === "added" || placed === "cleanedAway") {
             onChangeShelf((current) => withLoaded(current, entry).shelf);
             p.onFold("loaded", false);
-          } else if (outcome.refused === "loadedFull" || outcome.refused === "budgetFull") {
-            note = T.notSavedFull;
           }
+          if (placed === "cleanedAway") note = T.cleanedAway;
+          else if (placed === "loadedFull" || placed === "budgetFull") note = T[placed];
         }
         // The file may have been slow to read: a player who has left the screen is not taken back to a replay.
         return onScreen.current ? onPlay(read.hill, read.source, note) : undefined;

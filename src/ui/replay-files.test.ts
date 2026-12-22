@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import { OWN_HILLS, originalHillId, type HillChoice } from "../game/hill-choice";
 import { isJumpOver, startTrainingJump, type TrainingJump } from "../game/training-session";
 import type { FrameInput } from "../sim/jump-logic";
+import { decodeReplayFile } from "../sim/replay";
+import { encodeReplayFile } from "../storage/original-replay-file";
 import { REPLAY_FILE_MAX_ENTRIES, replayFileText } from "../storage/replay-file";
 import { readZip, zipFile } from "../storage/zip-file";
 import { UI_TEXT } from "../text/ui-text";
@@ -102,12 +104,39 @@ describe("an archive chosen to read", () => {
     ]);
     // No Dsj.exe was read: the replay has no hill to play on.
     const noGame = await readChosenFile(zip, [], NOW);
-    expect(noGame).toMatchObject({ kind: "replays", entries: [], skipped: 1, unplaceable: 1 });
-    expect(noGame.kind === "replays" ? noGame.unplaceableReasons : []).toEqual([UI_TEXT.replays.needsGame]);
+    expect(noGame).toMatchObject({
+      kind: "replays",
+      entries: [],
+      skipped: 1,
+      unplaceable: [UI_TEXT.replays.needsGame],
+    });
     // Another hill was read: the replay's hill is not among them.
     const noHill = await readChosenFile(zip, [{ ...hill, id: originalHillId(2) }], NOW);
-    expect(noHill).toMatchObject({ kind: "replays", entries: [], skipped: 1, unplaceable: 1 });
-    expect(noHill.kind === "replays" ? noHill.unplaceableReasons : []).toEqual([UI_TEXT.replays.noHill(1)]);
+    expect(noHill).toMatchObject({
+      kind: "replays",
+      entries: [],
+      skipped: 1,
+      unplaceable: [UI_TEXT.replays.noHill(1)],
+    });
+  });
+
+  it("counts a damaged replay of the original, or one with bad values, as unreadable", async () => {
+    const hill = hillOne();
+    const made = rplExport(kept(3), [hill]);
+    if (!made.ok) throw new Error(made.message);
+    const damaged = made.file.slice();
+    damaged[200] = (damaged[200] ?? 0) ^ 0xff;
+    const { header, record } = decodeReplayFile(made.file);
+    const badRecord = record.slice();
+    new DataView(badRecord.buffer, badRecord.byteOffset, badRecord.byteLength).setFloat32(0, Number.NaN, true);
+    const badValues = encodeReplayFile(header, badRecord);
+    const zip = zipFile([
+      { name: "15080300.rpl", bytes: damaged },
+      { name: "15080301.rpl", bytes: badValues },
+      { name: "notes.txt", bytes: new TextEncoder().encode("hello") },
+    ]);
+    const read = await readChosenFile(zip, [hill], NOW);
+    expect(read).toMatchObject({ kind: "replays", entries: [], unreadable: 2, skipped: 1, unplaceable: [] });
   });
 
   it("reads an empty archive as no replays and no files left out", async () => {
@@ -117,8 +146,7 @@ describe("an archive chosen to read", () => {
       entries: [],
       unreadable: 0,
       skipped: 0,
-      unplaceable: 0,
-      unplaceableReasons: [],
+      unplaceable: [],
     });
   });
 

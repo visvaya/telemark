@@ -324,8 +324,6 @@ export const UI_TEXT = {
       downloaded: "Plik z~po|wtór|ka|mi jest go|to|wy: prze|glą|dar|ka go za|pi|sze albo za|py|ta, gdzie go za|pi|sać.",
       cancelled: "",
     },
-    notSavedFull:
-      "Nie za|pi|sa|no po|wtór|ki: li|sta jest peł|na. Po|wtór|ka za|gra, ale że|by ją za|pi|sać, wy|star|czy usu|nąć star|sze.",
     imported: (added: number, already: number) =>
       already === 0
         ? `Wczy|ta|no po|wtó|rek: ${added}.`

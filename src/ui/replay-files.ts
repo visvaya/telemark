@@ -48,15 +48,14 @@ export function exportedReplaysFile(entries: readonly ShelfEntry[], now: Date): 
 export type ReadFile =
   /**
    * Replays of this game and files of the original (from an archive): to be put among the read ones. `unplaceable`
-   * counts replays of the original that could not be added, with the reason each one was left out.
+   * holds the message of each replay of the original that could not be added.
    */
   | {
       kind: "replays";
       entries: ShelfEntry[];
       unreadable: number;
       skipped: number;
-      unplaceable: number;
-      unplaceableReasons: string[];
+      unplaceable: string[];
     }
   /** One file of the original: put among the read ones and played at once. */
   | { kind: "original"; entry: ShelfEntry | null; hill: HillChoice; source: ReplaySource }
@@ -69,10 +68,9 @@ async function readArchive(bytes: Uint8Array<ArrayBuffer>, originalHills: readon
   const files = await readZip(bytes);
   if (files === null) return { kind: "refused", message: T.notReplayFile } as const;
   const entries: ShelfEntry[] = [];
-  const unplaceableReasons: string[] = [];
+  const unplaceable: string[] = [];
   let unreadable = 0;
   let skipped = 0;
-  let unplaceable = 0;
   for (const file of files) {
     const replays = isReplayFile(file.name) ? readReplayFile(new TextDecoder().decode(file.bytes)) : null;
     const original = replays === null ? originalReplayOutcome(file.bytes, originalHills) : null;
@@ -81,9 +79,10 @@ async function readArchive(bytes: Uint8Array<ArrayBuffer>, originalHills: readon
       entries.push(...replays.entries);
       unreadable += replays.unreadable;
     } else if (entry) entries.push(entry);
-    else if (original?.ok === false && (original.reason === "needsGame" || original.reason === "noHill")) {
-      unplaceable++;
-      if (!unplaceableReasons.includes(original.message)) unplaceableReasons.push(original.message);
+    else if (original?.ok === false && (original.reason === "damaged" || original.reason === "badValues")) {
+      unreadable++;
+    } else if (original?.ok === false && (original.reason === "needsGame" || original.reason === "noHill")) {
+      unplaceable.push(original.message);
     } else skipped++;
   }
   // Every replay is played through to check it, so the archive as a whole gives no more than one file may.
@@ -94,7 +93,6 @@ async function readArchive(bytes: Uint8Array<ArrayBuffer>, originalHills: readon
     unreadable: unreadable + extra,
     skipped,
     unplaceable,
-    unplaceableReasons,
   } as const;
 }
 
@@ -115,8 +113,7 @@ export async function readChosenFile(
       entries: replays.entries,
       unreadable: replays.unreadable,
       skipped: 0,
-      unplaceable: 0,
-      unplaceableReasons: [],
+      unplaceable: [],
     };
   }
   const original = originalReplayOutcome(bytes, originalHills);

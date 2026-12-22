@@ -3,7 +3,7 @@ import { OWN_HILLS } from "../game/hill-choice";
 import { encodeInputs } from "../storage/input-codec";
 import { ENGINE_REVISION, REPLAY_LIMITS, type Shelf, type ShelfEntry } from "../storage/replay-shelf";
 import { recordingSource } from "./jump-replay";
-import { base64Of, checkAgainst, importedShelf, originalEntry } from "./replay-import";
+import { base64Of, checkAgainst, importedShelf, originalEntry, placeOriginal } from "./replay-import";
 import { playedResult } from "./shelf-replays";
 
 const NOW = new Date("2026-10-14T12:00:00.000Z");
@@ -52,6 +52,11 @@ describe("replays from a file under an age rule", () => {
     const outcome = importedShelf([], files, NOW, (e) => e, { maxAgeDays: 30, maxBytes: null });
     expect(outcome).toMatchObject({ added: 1, cleanedAway: REPLAY_LIMITS.LOADED_MAX_COUNT, refused: null });
     expect(outcome.shelf.map((e) => e.replay.kind === "own" && e.replay.seed)).toEqual([1]);
+  });
+
+  it("tell when the clean-up removes a single replay of the original at once", () => {
+    expect(placeOriginal([], entry(1, "loaded"), OFF, NOW)).toBe("added");
+    expect(placeOriginal([], entry(1, "loaded"), { maxAgeDays: null, maxBytes: 1 }, NOW)).toBe("cleanedAway");
   });
 });
 

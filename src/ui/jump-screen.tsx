@@ -12,7 +12,7 @@ import { typeset } from "./typeset";
 import { AbandonChoice } from "./abandon-question";
 import { JumpMenu } from "./jump-menu";
 import { ReplayBar } from "./replay-bar";
-import { nextReplaySpeed, type JumpRecording, type ReplaySource, type ReplayView } from "./jump-replay";
+import { nextReplaySpeed, replayNote, type JumpRecording, type ReplaySource, type ReplayView } from "./jump-replay";
 import type { FinishedJump, JumpLoopControls } from "./jump-runs";
 import type { KeepOutcome } from "./use-replay-shelf";
 import type { JumpResult } from "./jump-round";
@@ -209,7 +209,8 @@ function useVisitScenery(choice: Settings["scenery"], weather: Settings["weather
 
 /**
  * Keeps the last jump that ended and leaves a note of what became of it. The note stays, for as long as the player
- * needs to read it, until the next thing happens: the menu opens or closes, or the jump says something new.
+ * needs to read it, until the next thing happens: the menu opens or closes, or the jump says something new. An
+ * opening note stays for the whole opening replay, and is not shown over the player's own replay after it.
  */
 function useKeepLastJump(
   loop: JumpLoopControls,
@@ -229,8 +230,8 @@ function useKeepLastJump(
     const jump = loop.lastJump();
     if (jump) setKept({ text: keepNoteOf(onKeepJump(jump)), scene });
   };
-  const opening = replay === null ? "" : typeset(openingNote);
-  return { keepNote: (kept.scene === scene ? kept.text : "") || opening, onKeepLast };
+  const keptNote = kept.scene === scene ? kept.text : "";
+  return { keepNote: replayNote(replay, typeset(openingNote), keptNote), onKeepLast };
 }
 
 const JUMP_TEXT = UI_TEXT.jumpScreen;
@@ -253,9 +254,12 @@ function replayHandlers(
   };
 }
 
-/** What became of a jump kept with the S key, over the picture; with the menu open the menu says it. */
+/**
+ * What became of a jump kept with the S key, over the picture; with the menu open the menu says it. It stays
+ * mounted while empty, so the live region exists before its text (screen readers miss a region added with it).
+ */
 function KeepNote({ text }: { text: string }) {
-  return text === "" ? null : (
+  return (
     <p className="keep-note" role="status">
       {text}
     </p>
@@ -422,7 +426,7 @@ export function JumpScreen(props: Props) {
       </button>
       <div className="game-stage" ref={stageRef} inert={menu.menuOpen}>
         <canvas ref={canvasRef} tabIndex={-1} role="img" aria-label={pictureLabel} />
-        {!menu.menuOpen && <KeepNote text={keepLast.keepNote} />}
+        <KeepNote text={menu.menuOpen ? "" : keepLast.keepNote} />
         {cpu && contestNext && !menu.menuOpen && <SkipButton onSkip={contestNext} touch={touch} />}
         {props.diagnostics && <pre className="jump-diagnostics" aria-hidden="true" ref={diagnosticsRef} />}
       </div>

@@ -1,6 +1,7 @@
 import type { HillChoice } from "../game/hill-choice";
 import {
   ENGINE_REVISION,
+  addedAfterCleanup,
   pastAge,
   withLoaded,
   type Shelf,
@@ -69,6 +70,18 @@ export function importedShelf(
     }
   }
   return { shelf: current, added, alreadyKept, untrue, cleanedAway, refused: null };
+}
+
+/** What became of one replay of the original put on the shelf: added, removed at once by the clean-up, or refused. */
+export function placeOriginal(
+  shelf: Shelf,
+  entry: ShelfEntry,
+  rules: ShelfCleanup,
+  now: Date,
+): "added" | "cleanedAway" | ShelfRefusal {
+  const outcome = withLoaded(shelf, entry);
+  if (outcome.refused !== null) return outcome.refused;
+  return addedAfterCleanup(shelf, outcome.shelf, rules, now) === 0 ? "cleanedAway" : "added";
 }
 
 /** The check of an imported replay against the hills of this game. */
