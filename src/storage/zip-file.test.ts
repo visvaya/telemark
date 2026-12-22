@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { deflateRawSync } from "node:zlib";
 import { ZIP_READ_LIMITS, crc32, looksLikeZip, readZip, zipFile } from "./zip-file";
 
@@ -117,5 +117,62 @@ describe("an archive read from the player's disk", () => {
     expect(await readZip(deflatedZip("big.json", big))).toBeNull();
     // A size that lies about what the file unpacks to.
     expect(await readZip(deflatedZip("x.json", ascii("abcdef"), { size: 3 }))).toBeNull();
+  });
+
+  it("refuses an archive with more files than the limit", async () => {
+    const entries = Array.from({ length: ZIP_READ_LIMITS.MAX_FILES + 1 }, (_, i) => ({
+      name: `${i}.json`,
+      bytes: ascii("x"),
+    }));
+    expect(await readZip(zipFile(entries))).toBeNull();
+  });
+
+  it("refuses a stored file larger than the file limit", async () => {
+    const big = new Uint8Array(ZIP_READ_LIMITS.MAX_FILE_BYTES + 1);
+    expect(await readZip(zipFile([{ name: "big.json", bytes: big }]))).toBeNull();
+  });
+
+  it("refuses an archive whose files together pass the total byte limit", async () => {
+    const size = Math.floor(ZIP_READ_LIMITS.MAX_TOTAL_BYTES / 3) + 1;
+    expect(size).toBeLessThanOrEqual(ZIP_READ_LIMITS.MAX_FILE_BYTES);
+    const entries = Array.from({ length: 3 }, (_, i) => ({ name: `${i}.json`, bytes: new Uint8Array(size) }));
+    expect(await readZip(zipFile(entries))).toBeNull();
+  });
+
+  it("stops unpacking a deflated file once it passes the file limit", async () => {
+    const chunkBytes = 1_000_000;
+    const chunks = 10;
+    let pulled = 0;
+    let at = 0;
+    let cancelled = false;
+    const readable = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        if (at >= chunks) {
+          controller.close();
+          return;
+        }
+        at++;
+        pulled++;
+        controller.enqueue(new Uint8Array(chunkBytes));
+      },
+      cancel() {
+        cancelled = true;
+      },
+    });
+    const bomb = { readable, writable: new WritableStream<Uint8Array>() };
+    const BombStream = function () {
+      return bomb;
+    };
+    const original = globalThis.DecompressionStream;
+    vi.stubGlobal("DecompressionStream", BombStream);
+    try {
+      // The central directory claims a size within the limit; the stream keeps unpacking past it.
+      const zip = deflatedZip("bomb.json", ascii("x"), { size: chunkBytes });
+      expect(await readZip(zip)).toBeNull();
+      expect(cancelled).toBe(true);
+      expect(pulled).toBeLessThan(chunks);
+    } finally {
+      vi.stubGlobal("DecompressionStream", original);
+    }
   });
 });

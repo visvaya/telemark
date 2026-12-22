@@ -182,6 +182,9 @@ export async function readZip(zip: Uint8Array<ArrayBuffer>): Promise<ZipEntry[] 
   return files;
 }
 
-/** Whether bytes begin like a ZIP archive. */
+/** Whether bytes begin like a ZIP archive: a file's local header, or the end record of an empty archive. */
 export const looksLikeZip = (bytes: Uint8Array): boolean =>
-  bytes.length >= 4 && bytes[0] === 0x50 && bytes[1] === 0x4b && bytes[2] === 0x03 && bytes[3] === 0x04;
+  bytes.length >= 4 &&
+  bytes[0] === 0x50 &&
+  bytes[1] === 0x4b &&
+  ((bytes[2] === 0x03 && bytes[3] === 0x04) || (bytes[2] === 0x05 && bytes[3] === 0x06));

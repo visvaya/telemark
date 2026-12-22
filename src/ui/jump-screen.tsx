@@ -48,6 +48,8 @@ interface Props {
   diagnostics: boolean;
   /** A replay of the original game to play as the screen opens; the training on the hill follows it. */
   openingReplay: ReplaySource | null;
+  /** A note shown over the opening replay, such as why it was not added to the list. */
+  openingNote: string;
   /** Keeps the last jump on the shelf of replays; says what became of it. */
   onKeepJump: (jump: FinishedJump) => KeepOutcome;
   /** The replay of the hill's record, run beside each training jump as a ghost; null for none. */
@@ -209,7 +211,14 @@ function useVisitScenery(choice: Settings["scenery"], weather: Settings["weather
  * Keeps the last jump that ended and leaves a note of what became of it. The note stays, for as long as the player
  * needs to read it, until the next thing happens: the menu opens or closes, or the jump says something new.
  */
-function useKeepLastJump(loop: JumpLoopControls, onKeepJump: Props["onKeepJump"], menuOpen: boolean, said: string) {
+function useKeepLastJump(
+  loop: JumpLoopControls,
+  onKeepJump: Props["onKeepJump"],
+  menuOpen: boolean,
+  said: string,
+  replay: ReplayView | null,
+  openingNote: string,
+) {
   const [kept, setKept] = useState({ text: "", scene: -1 });
   // Each opening and closing of the menu and each new announcement is a new scene, so neither a menu opened again
   // nor a later jump that says the same words brings the note back.
@@ -220,7 +229,8 @@ function useKeepLastJump(loop: JumpLoopControls, onKeepJump: Props["onKeepJump"]
     const jump = loop.lastJump();
     if (jump) setKept({ text: keepNoteOf(onKeepJump(jump)), scene });
   };
-  return { keepNote: kept.scene === scene ? kept.text : "", onKeepLast };
+  const opening = replay === null ? "" : typeset(openingNote);
+  return { keepNote: (kept.scene === scene ? kept.text : "") || opening, onKeepLast };
 }
 
 const JUMP_TEXT = UI_TEXT.jumpScreen;
@@ -392,7 +402,7 @@ export function JumpScreen(props: Props) {
   useNowPlaying(nowPlaying(UI_TEXT.hillLabel(hill.name, hill.kPointM)));
   // Not behind the open menu, where Enter is meant for its buttons.
   useSkipKey(cpu && !menu.menuOpen ? contestNext : null);
-  const keepLast = useKeepLastJump(loop, props.onKeepJump, menu.menuOpen, announcement);
+  const keepLast = useKeepLastJump(loop, props.onKeepJump, menu.menuOpen, announcement, replay, props.openingNote);
   // A computer jumper's competition jump is shown as a jump, without the slider of a replay.
   const bar = replay !== null && settings.replays.slider && cpu === null;
   const tiltAsk = useAskAboutTilt(steering, replay === null, menu);

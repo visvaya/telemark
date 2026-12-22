@@ -81,21 +81,25 @@ describe("a replay file of the original", () => {
 
   it("is refused when it is not a replay or is damaged", () => {
     const { file } = recordedJump(1);
-    expect(originalReplayOutcome(file.subarray(0, 100), [hillOne()])).toEqual({ ok: false, message: T.notReplay });
+    expect(originalReplayOutcome(file.subarray(0, 100), [hillOne()])).toEqual({
+      ok: false,
+      reason: "notReplay",
+      message: T.notReplay,
+    });
     const damaged = file.slice();
     damaged[200] = (damaged[200] ?? 0) ^ 0xff;
-    expect(originalReplayOutcome(damaged, [hillOne()])).toEqual({ ok: false, message: T.damaged });
+    expect(originalReplayOutcome(damaged, [hillOne()])).toEqual({ ok: false, reason: "damaged", message: T.damaged });
   });
 
   it("is refused with a wind that is not a number", () => {
     const { file } = recordedJump(1, (record) => new DataView(record.buffer).setFloat32(0, Number.NaN, true));
-    expect(originalReplayOutcome(file, [hillOne()])).toEqual({ ok: false, message: T.badValues });
+    expect(originalReplayOutcome(file, [hillOne()])).toEqual({ ok: false, reason: "badValues", message: T.badValues });
   });
 
   it("needs the hills of the player's Dsj.exe, and the one it was jumped on", () => {
     const { file } = recordedJump(1);
-    expect(originalReplayOutcome(file, [])).toEqual({ ok: false, message: T.needsGame });
+    expect(originalReplayOutcome(file, [])).toEqual({ ok: false, reason: "needsGame", message: T.needsGame });
     const other = { ...hillOne(), id: originalHillId(2) };
-    expect(originalReplayOutcome(file, [other])).toEqual({ ok: false, message: T.noHill(1) });
+    expect(originalReplayOutcome(file, [other])).toEqual({ ok: false, reason: "noHill", message: T.noHill(1) });
   });
 });

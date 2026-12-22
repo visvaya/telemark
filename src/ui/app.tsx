@@ -60,8 +60,8 @@ type Screen =
   | { kind: "about" }
   | { kind: "settings" }
   | { kind: "replays" }
-  /** A jump screen; with a replay of the original, it plays that first. */
-  | { kind: "jump"; hill: HillChoice; replay?: ReplaySource }
+  /** A jump screen; with a replay of the original, it plays that first and says what is to be known of it. */
+  | { kind: "jump"; hill: HillChoice; replay?: ReplaySource; replayNote?: string | undefined }
   | { kind: "contest-setup" }
   /** The board of the competition between its jumps. */
   | { kind: "contest"; hill: HillChoice }
@@ -448,6 +448,7 @@ function contestScreen(screen: Screen, c: ContestContext): ReactElement | null {
         focusOnEntry={c.navigated}
         diagnostics={c.diagnostics}
         openingReplay={null}
+        openingNote=""
         recordGhost={null}
         offline={c.offline}
         contest={c.contest.jump.contest}
@@ -617,6 +618,7 @@ export function App({ diagnostics }: AppProps) {
         focusOnEntry={navigated}
         diagnostics={diagnostics}
         openingReplay={screen.replay ?? null}
+        openingNote={screen.replayNote ?? ""}
         recordGhost={ghost}
         offline={offline.state}
         sounds={sounds}
@@ -631,7 +633,7 @@ export function App({ diagnostics }: AppProps) {
         {...replays.forReplaysScreen}
         hills={[...OWN_HILLS, ...originalHills]}
         originalHills={originalHills}
-        onPlay={(hill, replay) => show({ kind: "jump", hill, replay })}
+        onPlay={(hill, replay, replayNote) => show({ kind: "jump", hill, replay, replayNote })}
         {...side}
       />
     );

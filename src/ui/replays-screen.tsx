@@ -53,7 +53,8 @@ interface Props {
   hills: readonly HillChoice[];
   /** The hills read from the player's Dsj.exe; a replay of the original plays on one of them. */
   originalHills: readonly HillChoice[];
-  onPlay: (hill: HillChoice, source: ReplaySource) => void;
+  /** Plays a replay; a note, when given, is shown over the jump screen as it opens. */
+  onPlay: (hill: HillChoice, source: ReplaySource, note?: string) => void;
   onChangeShelf: ReturnType<typeof useReplayShelf>["change"];
   /** The groups of the list that are folded; kept by the game while it is open. */
   folded: ReadonlySet<ShelfKind>;
@@ -154,7 +155,7 @@ const rowBox = (id: string): HTMLElement | null =>
  */
 function importNote(
   say: Say,
-  read: { unreadable: number; skipped: number },
+  read: { unreadable: number; skipped: number; unplaceable: number; unplaceableReasons: readonly string[] },
   outcome: ImportOutcome,
   { before, rules, now }: { before: Shelf; rules: ShelfCleanup; now: Date },
 ) {
@@ -164,11 +165,13 @@ function importNote(
   const lines = [T.imported(onList, outcome.alreadyKept)];
   if (read.unreadable > 0) lines.push(T.importUnreadable(read.unreadable));
   if (read.skipped > 0) lines.push(T.importSkipped(read.skipped));
+  if (read.unplaceable > 0) lines.push(T.importUnplaceable(read.unplaceable, read.unplaceableReasons));
   if (outcome.untrue > 0) lines.push(T.importUntrue(outcome.untrue));
   if (cleanedAway > 0) lines.push(T.importCleanedAway(cleanedAway));
   if (olderRemoved > 0) lines.push(T.olderRemoved(olderRemoved));
   if (outcome.refused !== null) lines.push(T[outcome.refused]);
-  const error = outcome.refused !== null || read.unreadable + read.skipped + outcome.untrue + cleanedAway > 0;
+  const error =
+    outcome.refused !== null || read.unreadable + read.skipped + read.unplaceable + outcome.untrue + cleanedAway > 0;
   return say(lines.join(" "), error);
 }
 
@@ -296,10 +299,18 @@ function useReplayActions(p: Props, setMessage: (message: Message) => void, head
       if (read.kind === "refused") return say(read.message, true);
       if (read.kind === "original") {
         const { entry } = read;
-        if (entry) onChangeShelf((current) => withLoaded(current, entry).shelf);
-        if (entry) p.onFold("loaded", false);
+        let note: string | undefined;
+        if (entry) {
+          const outcome = withLoaded(latest.current.shelf, entry);
+          if (outcome.refused === null) {
+            onChangeShelf((current) => withLoaded(current, entry).shelf);
+            p.onFold("loaded", false);
+          } else if (outcome.refused === "loadedFull" || outcome.refused === "budgetFull") {
+            note = T.notSavedFull;
+          }
+        }
         // The file may have been slow to read: a player who has left the screen is not taken back to a replay.
-        return onScreen.current ? onPlay(read.hill, read.source) : undefined;
+        return onScreen.current ? onPlay(read.hill, read.source, note) : undefined;
       }
       // The file took its time: the message tells of the shelf and the settings of now. The change gets both anew, for
       // a player who left the screen and changed the settings since.

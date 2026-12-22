@@ -388,6 +388,7 @@ const FRAMED_TEXTS: readonly string[] = (() => {
     r.imported(2, 1),
     r.importUnreadable(1),
     r.importSkipped(1),
+    r.importUnplaceable(1, [r.needsGame]),
     r.importUntrue(1),
     r.importCleanedAway(1),
     r.notReplayFile,
