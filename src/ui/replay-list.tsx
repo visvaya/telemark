@@ -1,4 +1,4 @@
-import { entryBytes, sameReplay, type Shelf, type ShelfEntry } from "../storage/replay-shelf";
+import { entryBytes, sameReplay, type Shelf, type ShelfEntry, type ShelfKind } from "../storage/replay-shelf";
 import { UI_TEXT } from "../text/ui-text";
 import { typeset } from "./typeset";
 import { formatDecimal, formatDistance, formatSize } from "./number-text";
@@ -52,6 +52,10 @@ interface ListProps {
   confirming: string | null;
   /** What the screen tells, shown under the replay it is about. */
   note: { text: string; error: boolean; at: string } | null;
+  /** The groups the player folded. */
+  folded: ReadonlySet<ShelfKind>;
+  /** Folds a group, or opens it. */
+  onFold: (kind: ShelfKind, fold: boolean) => void;
   onToggle: (entry: ShelfEntry) => void;
   onWatch: (entry: ShelfEntry) => void;
   onKeep: (entry: ShelfEntry) => void;
@@ -118,25 +122,49 @@ function ReplayRow({ entry, p, keepable }: { entry: ShelfEntry; p: ListProps; ke
   );
 }
 
-/** The replays in three groups: hill records, kept and last jumps, the newest first in each. */
+/**
+ * The replays in groups (hill records, kept, last and read jumps, the newest first in each), each folding from its
+ * heading. The heading stays a heading for a screen reader: the button is inside it.
+ */
 export function ReplayList(p: ListProps) {
   const kept = p.shelf.filter((e) => e.kind === "kept");
   return GROUPS.map((kind) => {
     const entries = groupEntries(p.shelf, kind);
     if (entries.length === 0) return null;
+    const open = !p.folded.has(kind);
+    const ticked = entries.filter((entry) => p.selected.has(entry.id)).length;
+    const tickedId = !open && ticked > 0 ? `ticked-${kind}` : undefined;
     return (
       <section key={kind} className="replay-group" aria-label={T.groups[kind]}>
-        <h2 className="hill-section-title">{T.groups[kind]}</h2>
-        <ul className="replay-list">
-          {entries.map((entry) => (
-            <ReplayRow
-              key={entry.id}
-              entry={entry}
-              p={p}
-              keepable={kind !== "kept" && !kept.some((k) => sameReplay(k, entry))}
-            />
-          ))}
-        </ul>
+        <h2 className="hill-section-title replay-group-title">
+          <button
+            type="button"
+            className="pixel-button"
+            aria-expanded={open}
+            aria-describedby={tickedId}
+            onClick={() => p.onFold(kind, open)}
+          >
+            <span className="fold-marker" aria-hidden="true" />
+            {T.groupTitle(T.groups[kind], entries.length)}
+          </button>
+        </h2>
+        {tickedId !== undefined && (
+          <p className="note" id={tickedId}>
+            {T.foldedSelected(ticked)}
+          </p>
+        )}
+        {open && (
+          <ul className="replay-list">
+            {entries.map((entry) => (
+              <ReplayRow
+                key={entry.id}
+                entry={entry}
+                p={p}
+                keepable={kind !== "kept" && !kept.some((k) => sameReplay(k, entry))}
+              />
+            ))}
+          </ul>
+        )}
       </section>
     );
   });

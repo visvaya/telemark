@@ -21,7 +21,8 @@ import { isCompatBundleFile } from "./bundle-choice.mjs";
 // again the same day at 140468 bytes, with the preview and the icon on the new scene and the earlier drawing gone.
 // CSS measured again on 2026-10-16: 22425 bytes, with the screens' font (the jump picture's letters, 4788 bytes
 // of woff2, 4763 bytes of the stylesheet's gzip as base64) and the rules that set the screens in it; the same
-// stylesheet without that font is 17271 bytes. The budget keeps a margin of about 15%.
+// stylesheet without that font is 17271 bytes. The budget keeps a margin of about 15%. Raised on 2026-12-21 to
+// 26000 bytes at 25918 bytes with the headings that fold the groups of the replays screen.
 // JavaScript measured again on 2026-10-16: 145996 bytes on master (0.15.0), after the night light on the hill, the
 // moon and the props kept in place, and the check and install of a new release; the budget keeps a margin of
 // about 4%, as before.
@@ -50,7 +51,8 @@ import { isCompatBundleFile } from "./bundle-choice.mjs";
 // 2026-12-19 at 183407 bytes with the cleaned loops of the original's sounds and the own set's new inrun, flight and
 // record, and at 183525 bytes with the lists of hills that never cut a name, the short word of a record and the
 // list for the precision of distances, and on 2026-12-21 at 183915 bytes with the note in the menu when stored game
-// files cannot be read; the budget is that rounded up to the next 100 bytes.
+// files cannot be read, and at 184271 bytes with the folding groups of the replays screen on top of it; the budget is
+// that rounded up to the next 100 bytes.
 // JS_GZIP_BUDGET_BYTES is the modern bundle, the one current browsers load. The compatibility bundle, which
 // only older browsers load (scripts/lib/bundle-choice.mjs), has its own budget, set the same way from its first
 // measurement on 2026-12-13 (0.26.18 with it): 195959 bytes gzip, the polyfills and the entry; the margin of
@@ -65,11 +67,11 @@ import { isCompatBundleFile } from "./bundle-choice.mjs";
 // player leaves, at 207305 bytes with the kept rival draw and the told removals, at 207467 bytes with a stuck
 // audio context replaced, and at 208045 bytes with the cleaned loops and the own set's new sounds, at 208148 bytes
 // with the same lists of hills as the modern bundle, at 208451 bytes on 2026-12-21 with the same note in the menu,
-// and raised with them to the next 100 bytes.
+// at 208813 bytes with the folding groups, and raised with them to the next 100 bytes.
 export const DIST_BUDGETS = {
-  JS_GZIP_BUDGET_BYTES: 184_000,
-  COMPAT_JS_GZIP_BUDGET_BYTES: 208_500,
-  CSS_GZIP_BUDGET_BYTES: 25_800,
+  JS_GZIP_BUDGET_BYTES: 184_300,
+  COMPAT_JS_GZIP_BUDGET_BYTES: 208_900,
+  CSS_GZIP_BUDGET_BYTES: 26_000,
   // Measured on 2026-10-13: the service worker 3890 bytes gzip (3160 before it kept the release before for the
   // pages that still need it), the four icons 9682 bytes. Measured again on 2026-12-11: the service worker 4500
   // bytes gzip, the old budget used up by the features since (retry, reinstall, release check, origin check);

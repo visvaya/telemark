@@ -37,6 +37,7 @@ import { SettingsScreen } from "./settings-screen";
 import { useOfflineState } from "./use-offline-state";
 import { usePageSounds, type PageSounds } from "./use-sound-engine";
 import { saveSync } from "./save-sync";
+import { useFocusRules } from "./use-focus-rules";
 import { useRecordGhost, useReplayShelf } from "./use-replay-shelf";
 import { restoreGameFiles } from "./game-files-startup";
 import { useCompetition } from "./use-competition";
@@ -136,20 +137,6 @@ function useFirstScreenMark(): void {
   useEffect(() => {
     const raf = requestAnimationFrame(() => markOnce(MARK_FIRST_SCREEN));
     return () => cancelAnimationFrame(raf);
-  }, []);
-}
-
-/**
- * Brings whatever takes the focus wholly onto the screen. Firefox does not scroll an element that is partly visible
- * when Tab moves the focus to it, so a choice at the bottom edge of the window stayed half hidden.
- */
-function useRevealFocus(): void {
-  useEffect(() => {
-    const reveal = (event: FocusEvent): void => {
-      if (event.target instanceof Element) event.target.scrollIntoView({ block: "nearest" });
-    };
-    document.addEventListener("focusin", reveal);
-    return () => document.removeEventListener("focusin", reveal);
   }, []);
 }
 
@@ -439,7 +426,7 @@ export function App({ diagnostics }: AppProps) {
   // The startup message belongs to the first menu: leaving the menu drops it, as the menu drops its own messages.
   const { originalHills, filesMessage, clearFilesMessage, ...files } = useGameFiles();
   const { screen, navigated, show } = useScreens(clearFilesMessage);
-  useRevealFocus();
+  useFocusRules();
   const offline = useOfflineState();
   const stored = useStoredSave();
   const { save, persistent, update } = stored;
@@ -496,10 +483,8 @@ export function App({ diagnostics }: AppProps) {
   if (screen.kind === "replays") {
     return (
       <ReplaysScreen
-        shelf={replays.shelf}
+        {...replays.forReplaysScreen}
         hills={[...OWN_HILLS, ...originalHills]}
-        onChangeShelf={replays.change}
-        storeName={replays.storeName}
         originalHills={originalHills}
         onPlay={(hill, replay) => show({ kind: "jump", hill, replay })}
         {...side}
