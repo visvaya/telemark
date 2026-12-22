@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type Dispatch, type RefObject, type SetStateAction } from "react";
+import type { DisqualificationRule } from "../game/competition";
 import type { ContestJumpHud } from "../game/competition-board";
 import type { HillChoice } from "../game/hill-choice";
 import { pickScenery } from "../game/scenery";
@@ -86,6 +87,8 @@ export interface ContestJump {
   hud: ContestJumpHud;
   /** The jumper's name as a hill record keeps it. */
   holder: string;
+  /** The competition's rule for a disqualified jump. */
+  disqualification: DisqualificationRule;
 }
 
 /** The competition's way on, which acts once however many presses or keys ask for it. */
@@ -158,6 +161,7 @@ function useContestJump(props: Props) {
     jumperName: contest?.hudName ?? null,
     contestCpu: cpu !== null,
     contestHud: contest?.hud ?? null,
+    contestDisqualification: contest?.disqualification ?? null,
     contestLeader: contest?.leader ?? false,
   };
   return { settings, contestNext, cpu, menuProps, live };

@@ -1,6 +1,6 @@
 # The game's voice
 
-How Telemark talks to players. Every text a player reads or hears lives in `src/text/ui-text.ts`, in Polish; this
+How Telemark talks to players. Every text a player reads or hears lives in `src/text/`, in Polish; this
 guide is for anyone who writes or reviews one. Examples are written exactly as the game shows them. General rules
 for interface text and Polish typography that hold in any project are not repeated here; this file records only
 what is particular to Telemark. `src/text/ui-text.test.ts` checks the rules that a machine can check ("the voice of

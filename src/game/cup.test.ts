@@ -111,13 +111,14 @@ describe("cup points", () => {
     expect(competitionCupPoints(s)).toEqual(CUP_POINTS);
   });
 
-  it("give nothing to an entrant out under the rule of real competitions", () => {
+  it("give the points of the place to an entrant disqualified for a round under the rule of real competitions", () => {
     let s = startCompetition({ ...settings, disqualification: "fis" }, 5);
     const [a] = s.order;
     s = jumpState(s, -120, 0);
     while (!s.finished) s = jumpState(s, 100);
     const cup = competitionCupPoints(s);
-    expect(cup[a ?? -1]).toBe(0);
+    // 120 lost only in the first jump: still last, with the points of place 6.
+    expect(cup[a ?? -1]).toBe(CUP_POINTS[5]);
     expect(cup.filter((p) => p === 100)).toHaveLength(5);
   });
 });
@@ -386,13 +387,13 @@ describe("wins", () => {
     expect(cupStandings(s).every((r) => r.wins === 1)).toBe(true);
   });
 
-  it("are not counted for an entrant out under the rule of real competitions", () => {
+  it("count a win for an entrant disqualified for one round under the rule of real competitions", () => {
     let s = startCup({ ...settings, disqualification: "fis" }, ["a", "b"], 5);
     const [a] = s.competition.order;
     s = scored(s, -120, 0);
-    s = runCompetition(s, () => 100);
-    expect(s.points[0]?.[a ?? -1]).toBe(0);
-    expect(cupStandings(s).find((r) => r.entrant === a)?.wins).toBe(0);
+    s = runCompetition(s, (c) => (c === a ? 300 : 100));
+    expect(s.points[0]?.[a ?? -1]).toBe(100);
+    expect(cupStandings(s).find((r) => r.entrant === a)?.wins).toBe(1);
   });
 });
 

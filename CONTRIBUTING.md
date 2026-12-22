@@ -20,7 +20,7 @@ come as time allows.
 - **Nothing from the original game is committed or distributed.** No `Dsj.exe`, `Dsj.dat`, `.rpl` files, traces,
   listings or data cut from them, in any form. The game reads the player's own files in the browser.
 - **The simulation is deterministic.** Rendering, sound and the interface only read its state.
-- **Text for players is Polish** and lives in `src/text/ui-text.ts`; code, comments, commit messages, pull
+- **Text for players is Polish** and lives in `src/text/`; code, comments, commit messages, pull
   requests and the documentation in the repository are English. How the game talks to players: `docs/voice.md`.
 - **No em dash and no emoji** in sources and documentation (CI checks it).
 

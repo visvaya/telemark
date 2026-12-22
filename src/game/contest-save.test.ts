@@ -129,6 +129,148 @@ describe.runIf(first && second)("a kept competition", () => {
     for (const bad of [-1, 0.5, 2 ** 32, "7"]) expect(parseSavedContest(changed(["rivalSeed"], bad))).toBeNull();
   });
 
+  const threePlayers: CompetitionSettings = {
+    ...players,
+    players: [true, true, true, false, false, false, false, false],
+    cpus: players.cpus.map((c) => ({ ...c, on: false })),
+    watchCpu: true,
+    disqualification: "fis",
+  };
+
+  /**
+   * A save as the released version wrote it under fis: the disqualified jump keeps its penalty points and its
+   * jumper is left out of the second round's order.
+   */
+  function legacyFis(
+    hills: readonly HillChoice[],
+    stage: "running" | "between" | "finished" | "allOut",
+  ): { old: SavedContest; out: number; others: readonly [number, number] } {
+    const original = { ...threePlayers, disqualification: "original" as const };
+    const started = startRun(hills, original, 4321, seeds());
+    if (started === null) throw new Error("no run");
+    let run = started;
+    const [a, b, c] = competitionOf(run).startOrder;
+    if (a === undefined || b === undefined || c === undefined) throw new Error("no jumpers");
+    const disqualified: JumpScore = { distanceM: 0, points: -120, fell: false };
+    const firstScores: Record<number, JumpScore> =
+      stage === "allOut"
+        ? { [a]: disqualified, [b]: disqualified, [c]: disqualified }
+        : {
+            [a]: disqualified,
+            [b]: { distanceM: 90, points: 100, fell: false },
+            [c]: { distanceM: 80, points: 80, fell: false },
+          };
+    while (competitionOf(run).round === 1 && !competitionOf(run).finished) {
+      const jumper = currentJumper(competitionOf(run));
+      const score = jumper === null ? undefined : firstScores[jumper];
+      if (score === undefined) throw new Error("no score");
+      run = withScore(run, score);
+    }
+    const state = competitionOf(run);
+    const firstRoundScores = state.scores[0] ?? [];
+    const emptySecond = state.scores[1]?.map(() => null);
+    if (emptySecond === undefined) throw new Error("no second round");
+    if (stage === "allOut") {
+      const oldState = {
+        ...state,
+        disqualification: "fis" as const,
+        round: 1,
+        order: state.startOrder,
+        position: state.startOrder.length,
+        scores: [firstRoundScores, emptySecond],
+        finished: true,
+      };
+      return {
+        old: {
+          ...keptOf(run, "board"),
+          settings: threePlayers,
+          cup: { ...run.cup, competition: oldState, points: [oldState.competitors.map(() => 0)] },
+          roundStarted: true,
+          place: "board",
+        },
+        out: a,
+        others: [b, c],
+      };
+    }
+    const secondRoundScores = emptySecond.map((_s, i) => {
+      if (stage === "between") return null;
+      if (i === c) return { distanceM: 90, points: 90, fell: false };
+      if (stage === "finished" && i === b) return { distanceM: 90, points: 60, fell: false };
+      return null;
+    });
+    const order = [c, b];
+    const position = stage === "running" ? 1 : stage === "between" ? 0 : order.length;
+    const oldState = {
+      ...state,
+      disqualification: "fis" as const,
+      order,
+      position,
+      scores: [firstRoundScores, secondRoundScores],
+      finished: stage === "finished",
+    };
+    const points =
+      stage === "finished" ? [oldState.competitors.map((_x, i) => (i === a ? 0 : i === b ? 80 : 100))] : [];
+    return {
+      old: {
+        ...keptOf(run, "board"),
+        settings: threePlayers,
+        cup: { ...run.cup, competition: oldState, points },
+        roundStarted: stage !== "between",
+        place: "board",
+      },
+      out: a,
+      others: [b, c],
+    };
+  }
+
+  it("loads and finishes a competition or cup saved with the fis rule and a jumper already out in the second round", () => {
+    for (const hills of [[first], [first, second]]) {
+      const { old, out } = legacyFis(hills, "running");
+      const read = parseSavedContest(json(old));
+      expect(read).not.toBeNull();
+      let run = runOfKept(read ?? old, [first, second]);
+      if (run === null) throw new Error("not read");
+      const state = competitionOf(run);
+      expect(state.order).toContain(out);
+      expect(state.scores[0]?.[out]?.points).toBe(0);
+      // A save again after going on with the jumper back in the order reads as it is.
+      const again = parseSavedContest(json(keptOf(run, "board")));
+      expect(again).not.toBeNull();
+      while (!competitionOf(run).finished) run = withScore(run, { distanceM: 90, points: 50, fell: false });
+      expect(competitionOf(run).scores[1]?.[out]?.points).toBe(50);
+      expect(run.cup.points[0]?.[out]).toBeGreaterThan(0);
+    }
+  });
+
+  it("puts a jumper left out back into the second round of a save between the rounds", () => {
+    const { old, out } = legacyFis([first], "between");
+    const read = parseSavedContest(json(old));
+    expect(read).not.toBeNull();
+    const run = runOfKept(read ?? old, [first, second]);
+    if (run === null) throw new Error("not read");
+    expect(read?.roundStarted).toBe(false);
+    expect(competitionOf(run).order[0]).toBe(out);
+    expect(competitionOf(run).order).toHaveLength(3);
+  });
+
+  it("reads a finished fis save and its cup points by place, as the fis rule now counts them", () => {
+    const { old, out } = legacyFis([first], "finished");
+    const read = parseSavedContest(json(old));
+    expect(read).not.toBeNull();
+    const run = runOfKept(read ?? old, [first, second]);
+    expect(run !== null && competitionOf(run).finished).toBe(true);
+    expect(read?.cup.points[0]?.[out]).toBe(60);
+  });
+
+  it("reads a first round ended with everyone out under the released fis rule", () => {
+    const { old } = legacyFis([first], "allOut");
+    const read = parseSavedContest(json(old));
+    expect(read).not.toBeNull();
+    const run = runOfKept(read ?? old, [first, second]);
+    expect(run !== null && competitionOf(run).finished).toBe(true);
+    expect(read?.cup.points[0]?.every((p) => p === 100)).toBe(true);
+  });
+
   it("ignores fields it does not know", () => {
     const extra = { ...sample, note: "x", cup: { ...sample.cup, more: [1] } };
     expect(parseSavedContest(extra)).toEqual(json(sample));

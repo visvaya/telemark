@@ -50,7 +50,7 @@ function parseOutcome(text: string): JumpOutcome {
   if (landed) return { kind: "landed", distance: landed[1] ?? null, announcement: text };
   const fell = /^Upadek: (\d+,\d{1,2}) metra\./.exec(text);
   if (fell) return { kind: "fell", distance: fell[1] ?? null, announcement: text };
-  if (text.startsWith("Dyskwalifikacja.")) return { kind: "disqualified", distance: null, announcement: text };
+  if (text.startsWith("Dyskwalifikacja: ")) return { kind: "disqualified", distance: null, announcement: text };
   throw new Error(`Not an announcement of a result: "${text}"`);
 }
 
@@ -225,7 +225,7 @@ export async function playJump(page: Page, traits: DeviceTraits, options: JumpOp
 /** One jump up to the touchdown: the page has announced the landing, and the jumper still slides out. */
 export async function jumpToTouchdown(page: Page, traits: DeviceTraits): Promise<void> {
   await (traits.touch ? driveWithTouch(page, {}) : driveWithMouse(page, {}));
-  await expect(announcement(page)).toHaveText(/^(Lądowanie|Upadek): |^Dyskwalifikacja\./, {
+  await expect(announcement(page)).toHaveText(/^(Lądowanie|Upadek): |^Dyskwalifikacja: /, {
     timeout: RESULT_TIMEOUT_MS,
   });
 }

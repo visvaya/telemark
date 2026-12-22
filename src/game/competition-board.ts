@@ -1,6 +1,6 @@
-import { isOut, standings, tenths, type CompetitionState, type JumpScore } from "./competition";
+import { standings, tenths, type CompetitionState, type JumpScore } from "./competition";
 
-/** One row of the board: a place once the competitor has jumped, null before and once out of the competition. */
+/** One row of the board: a place once the competitor has jumped, null before. */
 export interface BoardRow {
   competitor: number;
   /** The place in the first round's start list, from 1; the same for the whole competition, as in FIS lists. */
@@ -8,35 +8,29 @@ export interface BoardRow {
   place: number | null;
   totalPoints: number | null;
   scores: readonly (JumpScore | null)[];
-  /** Disqualified under the rule of real competitions: out, with no place and no total. */
-  out: boolean;
 }
 
 /**
  * Every competitor, as the board lists them: those who have jumped by the classification, the others below in
- * the order of the first round's start list, without a place (as the original's table does), and those out of
- * the competition last, in the same order.
+ * the order of the first round's start list, without a place (as the original's table does).
  */
 export function boardRows(state: CompetitionState): BoardRow[] {
   const startNumber = (competitor: number) => state.startOrder.indexOf(competitor) + 1;
   const ranked: BoardRow[] = standings(state).map((r) => ({
     ...r,
     startNumber: startNumber(r.competitor),
-    out: false,
   }));
   const shown = new Set(ranked.map((r) => r.competitor));
-  const unranked = (out: boolean): BoardRow[] =>
-    state.startOrder
-      .filter((c) => !shown.has(c) && isOut(state, c) === out)
-      .map((competitor) => ({
-        competitor,
-        startNumber: startNumber(competitor),
-        place: null,
-        totalPoints: null,
-        scores: state.scores.map((round) => round[competitor] ?? null),
-        out,
-      }));
-  return [...ranked, ...unranked(false), ...unranked(true)];
+  const unranked: BoardRow[] = state.startOrder
+    .filter((c) => !shown.has(c))
+    .map((competitor) => ({
+      competitor,
+      startNumber: startNumber(competitor),
+      place: null,
+      totalPoints: null,
+      scores: state.scores.map((round) => round[competitor] ?? null),
+    }));
+  return [...ranked, ...unranked];
 }
 
 /** A competitor's total so far, in tenths of a point. */

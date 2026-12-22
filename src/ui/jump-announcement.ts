@@ -1,3 +1,5 @@
+import type { DisqualificationRule } from "../game/competition";
+import { disqualificationCause } from "../game/training-session";
 import type { JumpLogicState } from "../sim/jump-logic";
 import { UI_TEXT } from "../text/ui-text";
 import type { ReplayOrigin } from "./jump-replay";
@@ -8,8 +10,8 @@ const T = UI_TEXT.announcement;
 /** What a screen reader hears when the jumper leaves the gate. */
 export const JUMP_STARTED_ANNOUNCEMENT = T.jumpStarted;
 
-type Touchdown = Pick<JumpLogicState, "distanceM" | "fallType">;
-type ScoredJump = Pick<JumpLogicState, "distanceM" | "fallType" | "points" | "judges">;
+type Touchdown = Pick<JumpLogicState, "distanceM" | "fallType" | "phase">;
+type ScoredJump = Pick<JumpLogicState, "distanceM" | "fallType" | "phase" | "points" | "judges">;
 
 interface ResultContext {
   newRecord: boolean;
@@ -19,11 +21,13 @@ interface ResultContext {
   contest?: boolean;
   /** Whether the single-letter keys act; with the mouse steering they are named only if they do (default: they do). */
   letterShortcuts?: boolean;
+  /** The competition's rule for a disqualified jump, when this is a competition jump. */
+  disqualification?: DisqualificationRule;
 }
 
 /** A jump without a distance is a disqualification: the start time ran out, or the jumper never left the inrun. */
 function outcome(jump: Touchdown): string {
-  if (jump.distanceM === 0) return T.disqualified;
+  if (jump.distanceM === 0) return T.disqualified(UI_TEXT.disqualificationReasons[disqualificationCause(jump)]);
   const distance = T.distance(formatDistance(jump.distanceM, false));
   return jump.fallType === 0 ? T.landing(distance) : T.fall(distance);
 }
@@ -34,12 +38,13 @@ export function touchdownAnnouncement(jump: Touchdown, newRecord = false): strin
 }
 
 /** The outcome again, the five notes, the points and a new record. */
-function resultParts(jump: ScoredJump, newRecord: boolean): string[] {
+function resultParts(jump: ScoredJump, newRecord: boolean, disqualification?: DisqualificationRule): string[] {
   const notes = jump.judges.map((judge) => formatDecimal(judge.note, 1)).join("; ");
+  const points = jump.distanceM === 0 && disqualification === "fis" ? 0 : jump.points;
   return [
     `${outcome(jump)}.`,
     ...(jump.distanceM === 0 ? [] : [T.notes(notes)]),
-    T.points(formatDecimal(jump.points, 1)),
+    T.points(formatDecimal(points, 1)),
     ...(newRecord ? [T.record] : []),
   ];
 }
@@ -52,10 +57,18 @@ export function resultAnnouncement(jump: ScoredJump, context: ResultContext): st
   const ready = T.replayReady[lettersNamed ? controls : "touch"];
   const next =
     context.contest === true ? T.contestNext[controls] : T.nextJump[lettersNamed ? controls : "mouseWithoutLetters"];
-  return [...resultParts(jump, context.newRecord), ready, next].join(" ");
+  return [...resultParts(jump, context.newRecord, context.disqualification), ready, next].join(" ");
 }
 
 /** Said once a replay is over: the result as the jump had it, and what a press of the picture does now. */
-export function replayOverAnnouncement(jump: ScoredJump, newRecord: boolean, origin: ReplayOrigin | "contest"): string {
-  return [...resultParts(jump, newRecord), origin === "contest" ? T.contestOver : T.replayOver[origin]].join(" ");
+export function replayOverAnnouncement(
+  jump: ScoredJump,
+  newRecord: boolean,
+  origin: ReplayOrigin | "contest",
+  disqualification?: DisqualificationRule,
+): string {
+  return [
+    ...resultParts(jump, newRecord, disqualification),
+    origin === "contest" ? T.contestOver : T.replayOver[origin],
+  ].join(" ");
 }

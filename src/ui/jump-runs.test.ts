@@ -116,6 +116,7 @@ function setUp({ bot = false, touch = false }: { bot?: boolean; touch?: boolean 
       jumperName: null,
       contestCpu: false,
       contestHud: null,
+      contestDisqualification: null,
       contestLeader: false,
     },
     inputRef: {

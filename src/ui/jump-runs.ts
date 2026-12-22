@@ -1,6 +1,7 @@
 import type { RefObject } from "react";
 import type { JumpSoundFrame } from "../audio/jump-sound-events";
 import { ownCues } from "../audio/sound-mix";
+import type { DisqualificationRule } from "../game/competition";
 import type { ContestJumpHud } from "../game/competition-board";
 import { vibrate } from "../game/haptics";
 import type { HillChoice } from "../game/hill-choice";
@@ -56,6 +57,8 @@ export interface LiveProps {
   contestCpu: boolean;
   /** What the picture shows of the competition in a competition jump; null in training. */
   contestHud: ContestJumpHud | null;
+  /** The competition's rule for a disqualified jump; null in training. */
+  contestDisqualification: DisqualificationRule | null;
   /** The jumper leads the World Cup (the original's yellow torso); false in training. */
   contestLeader: boolean;
 }
@@ -209,12 +212,14 @@ function createTrainingRun(
     toldOver = true;
     releaseMouse();
     const contest = c().live.contestNext !== null;
+    const disqualification = c().live.contestDisqualification;
     c().announce(
       resultAnnouncement(jump.state.logic, {
         newRecord,
         controls: c().live.controls,
         contest,
         letterShortcuts: c().live.settings.letterShortcuts,
+        ...(disqualification === null ? {} : { disqualification }),
       }),
     );
   };
@@ -346,7 +351,9 @@ function createReplayRun(hill: HillChoice, source: ReplaySource, c: () => RunCon
       if (!toldOver && ended()) {
         toldOver = true;
         const origin = c().live.contestNext === null ? source.origin : "contest";
-        c().announce(replayOverAnnouncement(jump.state.logic, newRecord, origin));
+        c().announce(
+          replayOverAnnouncement(jump.state.logic, newRecord, origin, c().live.contestDisqualification ?? undefined),
+        );
       }
       return { over: isJumpOver(jump), clock: presentationFrame(jump) };
     },

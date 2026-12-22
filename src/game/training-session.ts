@@ -1,6 +1,6 @@
 import { BorlandRandom } from "../sim/borland-random";
 import { ORIGINAL_POSES } from "../sim/data/pose-table";
-import { notesShownBy, type FrameInput, type JumpLogicState } from "../sim/jump-logic";
+import { PHASE, notesShownBy, type FrameInput, type JumpLogicState } from "../sim/jump-logic";
 import { createJump, jumpRunning, stepFrame, type JumpSetup, type JumpSimState } from "../sim/jump-sim";
 import { createStartWind } from "../sim/training-wind";
 import type { WindState } from "../sim/wind";
@@ -91,6 +91,12 @@ export function nextJumpAllowed(logic: JumpLogicState, clock: number): boolean {
   const disqualifiedAt = logic.endFrame + DISQUALIFICATION_END_LEAD_FRAMES;
   return clock - disqualifiedAt >= Math.round(NEXT_JUMP_AFTER_DISQUALIFICATION_S / FRAME_S);
 }
+
+/** Why a jump with no distance was disqualified: the start time ran out at the gate, or it ended before the edge. */
+export type DisqualificationCause = "timeout" | "earlyTakeoff";
+
+export const disqualificationCause = (logic: Pick<JumpLogicState, "phase">): DisqualificationCause =>
+  logic.phase === PHASE.gate ? "timeout" : "earlyTakeoff";
 
 export function isJumpOver(jump: TrainingJump): boolean {
   return !jumpRunning(jump.state);

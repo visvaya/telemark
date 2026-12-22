@@ -168,7 +168,7 @@ test("the setup of a competition is remembered after the page is loaded again", 
   // The rule of a disqualification: the original's by default, the one of real competitions to choose.
   const rule = page.getByRole("combobox", { name: "Dyskwalifikacja" });
   await expect(rule).toHaveValue("original");
-  await rule.selectOption({ label: "odpada z konkursu" });
+  await rule.selectOption({ label: "0 punktów za serię (FIS)" });
   // The landing of the computer jumpers: the original's pilot by default, a later landing to choose.
   const landing = page.getByRole("combobox", { name: "Lądowanie rywali komputerowych" });
   await expect(landing).toHaveValue("original");

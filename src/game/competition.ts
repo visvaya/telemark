@@ -19,8 +19,8 @@ const ROUND_COUNT = 2;
 
 /**
  * What a disqualified jump costs. "original": as in DSJ2, the jump scores its penalty points (60 less the K point
- * times the points per metre), counted in the total, and the jumper stays in the competition. "fis": as in real
- * competitions, no points and out of the competition (no second round, no place).
+ * times the points per metre), counted in the total. "fis": as in real competitions (FIS ICR 441.7), 0 points for
+ * that round only, and the jumper goes on to the next round.
  */
 export const DISQUALIFICATION_RULES = ["original", "fis"] as const;
 export type DisqualificationRule = (typeof DISQUALIFICATION_RULES)[number];
@@ -147,15 +147,6 @@ export interface CompetitionState {
 /** A jump with no distance: the jumper did not leave the gate in time or landed before the takeoff. */
 export const isDisqualified = (s: JumpScore): boolean => s.distanceM === 0;
 
-/** Whether a competitor is out of the competition: disqualified under the rule of real competitions. */
-export function isOut(state: CompetitionState, competitor: number): boolean {
-  if (state.disqualification !== "fis") return false;
-  return state.scores.some((round) => {
-    const s = round[competitor] ?? null;
-    return s !== null && isDisqualified(s);
-  });
-}
-
 /** Fisher-Yates over 0..count-1 with the original's generator. */
 export function shuffled(count: number, rng: BorlandRandom): number[] {
   const out = Array.from({ length: count }, (_v, i) => i);
@@ -243,8 +234,7 @@ export interface StandingRow {
 
 /**
  * The classification after the jumps made so far: by total points, the higher first; competitors on the same
- * points share a place and keep the order of the first round's start list. Only competitors with a jump appear,
- * and none who is out of the competition.
+ * points share a place and keep the order of the first round's start list. Only competitors with a jump appear.
  */
 export function standings(state: CompetitionState): StandingRow[] {
   const startRank = new Map(state.startOrder.map((c, i) => [c, i]));
@@ -254,7 +244,7 @@ export function standings(state: CompetitionState): StandingRow[] {
       const total = scores.reduce((sum, s) => sum + (s === null ? 0 : tenths(s.points)), 0);
       return { competitor, scores, total, jumped: scores.some((s) => s !== null) };
     })
-    .filter((r) => r.jumped && !isOut(state, r.competitor))
+    .filter((r) => r.jumped)
     .toSorted((a, b) => b.total - a.total || (startRank.get(a.competitor) ?? 0) - (startRank.get(b.competitor) ?? 0));
   return rows.map((r) => ({
     competitor: r.competitor,
@@ -278,16 +268,16 @@ export function competitionReducer(state: CompetitionState, action: CompetitionA
   const jumper = currentJumper(state);
   if (jumper === null) return state;
   const roundIndex = state.round - 1;
+  // Under the rule of real competitions a disqualified jump scores 0 points for that round only.
+  const score =
+    state.disqualification === "fis" && isDisqualified(action.score) ? { ...action.score, points: 0 } : action.score;
   const scores = state.scores.map((round, i) =>
-    i === roundIndex ? round.map((s, c) => (c === jumper ? action.score : s)) : round,
+    i === roundIndex ? round.map((s, c) => (c === jumper ? score : s)) : round,
   );
   const next = { ...state, scores, position: state.position + 1 };
   if (next.position < next.order.length) return next;
   if (state.round < ROUND_COUNT) {
-    const order = secondRoundOrder(next);
-    // Everybody out of the competition: nobody is left for the second round.
-    if (order.length === 0) return { ...next, finished: true };
-    return { ...next, round: state.round + 1, order, position: 0 };
+    return { ...next, round: state.round + 1, order: secondRoundOrder(next), position: 0 };
   }
   return { ...next, finished: true };
 }

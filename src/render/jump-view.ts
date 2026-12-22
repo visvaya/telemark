@@ -237,7 +237,7 @@ function drawScene(fb: FrameBuffer, m: JumpViewModel, scenery: Scenery): void {
       drawText(fb, x, firstLineY + i * PROMPT_LINE_PX, line, color("white"), color("black"));
     });
   }
-  // A disqualified jump (no takeoff) is never scored, so there are no notes to show.
+  // A disqualified jump (no distance) has no judges' notes to show.
   if (finished && s.logic.distanceM > 0) drawNotes(fb, s, m.frame);
   if (m.newRecord === true && finished) drawNewRecord(fb, m, s.logic.distanceM, m.frame - s.logic.landedFrame);
   drawBar(fb, m, groundBottom, notesShown);

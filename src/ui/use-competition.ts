@@ -121,6 +121,7 @@ export function useCompetition(show: Show, ownOutfit: Outfit, keep: (contest: Sa
         onEnd: finish,
         hud: contestJumpHud(state, index, current.hill.kPointM),
         holder: competitorShortName(competitor),
+        disqualification: state.disqualification,
       },
     });
     show({ kind: "contest-jump", hill: current.hill });

@@ -3,6 +3,7 @@ import { OWN_HILLS } from "./hill-choice";
 import { PHASE, notesShownBy } from "../sim/jump-logic";
 import type { WindState } from "../sim/wind";
 import {
+  disqualificationCause,
   isJumpOver,
   nextJumpAllowed,
   presentationFrame,
@@ -69,6 +70,19 @@ describe("training jump", () => {
     expect(nextJumpAllowed(jump.state.logic, disqualifiedAt)).toBe(false);
     expect(nextJumpAllowed(jump.state.logic, disqualifiedAt + 34)).toBe(false);
     expect(nextJumpAllowed(jump.state.logic, disqualifiedAt + 35)).toBe(true);
+  });
+
+  it("tells a disqualification at the gate from one before the takeoff edge by the phase it ended in", () => {
+    if (!hill) throw new Error("no hill");
+    // Nobody presses start: the countdown runs out in the gate.
+    let jump = startTrainingJump(hill, 3);
+    for (let f = 0; f < 4000 && !jump.state.logic.finished; f++)
+      jump = stepTrainingJump(jump, { left: false, right: false, dy: 0 });
+    expect(jump.state.logic.phase).toBe(PHASE.gate);
+    expect(disqualificationCause(jump.state.logic)).toBe("timeout");
+    // A jump that ended after leaving the gate, before the takeoff edge, ended later in the phases.
+    expect(disqualificationCause({ phase: PHASE.outrun })).toBe("earlyTakeoff");
+    expect(disqualificationCause({ phase: PHASE.crash })).toBe("earlyTakeoff");
   });
 
   it("allows the next jump once every note of a scored jump is up, not before", () => {

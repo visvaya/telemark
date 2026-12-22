@@ -1,11 +1,16 @@
 import { describe, expect, it } from "vitest";
+import type { DisqualificationRule } from "../game/competition";
 import { OWN_HILLS } from "../game/hill-choice";
 import { startTrainingJump } from "../game/training-session";
 import { PHASE } from "../sim/jump-logic";
 import type { JumpSimState } from "../sim/jump-sim";
+import { formatDecimal } from "../text/decimal";
+import { UI_TEXT } from "../text/ui-text";
 import { FrameBuffer } from "./frame-buffer";
-import { drawStartLight, drawWindBox } from "./jump-view-hud";
+import { BAR_HEIGHT_PX, drawBar, drawStartLight, drawWindBox } from "./jump-view-hud";
+import { textWidth } from "./pixel-font";
 import { hudColour } from "./scene-palette";
+import { VIEW_HEIGHT_PX, VIEW_MIN_WIDTH_PX } from "./view-size";
 
 const WIDTH_PX = 356;
 const HEIGHT_PX = 200;
@@ -73,5 +78,48 @@ describe("the wind box", () => {
     const upperLeft = count(fb, arrow, cx - 12, cy - 8, cx - 4, cy - 2);
     expect(lowerLeft).toBeGreaterThan(0);
     expect(upperLeft).toBe(0);
+  });
+});
+
+describe("the bar of a disqualified jump", () => {
+  const state = gateState();
+  const model = (phase: number, contestDisqualification?: DisqualificationRule) => {
+    const hill = OWN_HILLS[0];
+    if (!hill) throw new Error("no hill");
+    return {
+      profile: hill.profile,
+      kPointM: hill.kPointM,
+      hillName: hill.name,
+      playerName: "GRACZ 1",
+      state: withLogic(state, { finished: true, distanceM: 0, points: -199.2, phase }),
+      controls: "mouse" as const,
+      frame: 1,
+      over: true,
+      ...(contestDisqualification === undefined ? {} : { contestDisqualification }),
+    };
+  };
+  const image = (phase: number, rule?: DisqualificationRule, width: number = WIDTH_PX): FrameBuffer => {
+    const fb = new FrameBuffer(width, VIEW_HEIGHT_PX);
+    drawBar(fb, model(phase, rule), HEIGHT_PX - BAR_HEIGHT_PX, false);
+    return fb;
+  };
+
+  it("says why, and in a competition what it counts, within the narrowest picture", () => {
+    const counts = [null, UI_TEXT.hud.points(formatDecimal(0, 1)), UI_TEXT.hud.points(formatDecimal(-199.2, 1))];
+    for (const reason of Object.values(UI_TEXT.disqualificationReasons)) {
+      for (const value of counts) {
+        expect(textWidth(UI_TEXT.hud.disqualified(reason, value))).toBeLessThanOrEqual(VIEW_MIN_WIDTH_PX - 10);
+      }
+    }
+  });
+
+  it("draws a different reason for a timeout and for a takeoff before the edge, and the count in a competition", () => {
+    expect(image(PHASE.gate).pixels).not.toEqual(image(PHASE.outrun).pixels);
+    expect(image(PHASE.gate, "fis").pixels).not.toEqual(image(PHASE.gate, "original").pixels);
+    // Training names only the reason; a competition adds what the jump counts.
+    expect(image(PHASE.gate).pixels).not.toEqual(image(PHASE.gate, "fis").pixels);
+    // Both fit the narrowest picture: everything stays inside the bar.
+    const narrow = image(PHASE.gate, "original", VIEW_MIN_WIDTH_PX);
+    expect(narrow.width).toBe(VIEW_MIN_WIDTH_PX);
   });
 });

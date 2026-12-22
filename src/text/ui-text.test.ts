@@ -110,6 +110,14 @@ describe("interface texts", () => {
     for (const path of Object.keys(ALLOWED)) expect(DIACRITIC.test(readFileSync(join(SRC, path), "utf8"))).toBe(true);
   });
 
+  it("says that the fis rule gives no points for the round and names why a jump was disqualified", () => {
+    expect(UI_TEXT.competition.disqualificationRules.fis).toBe("0 punktów za serię (FIS)");
+    expect(UI_TEXT.disqualificationReasons).toEqual({
+      timeout: "minął czas na start",
+      earlyTakeoff: "za wczesne wybicie",
+    });
+  });
+
   it("writes texts with a value the way the screens showed them", () => {
     expect(UI_TEXT.hillLabel("Ćwiczebna", 90)).toBe("Ćwiczebna K90");
     expect(UI_TEXT.hud.distance("98,5")).toBe("98,5\u2009ｍ");

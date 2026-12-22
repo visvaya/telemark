@@ -183,30 +183,33 @@ describe("a competition", () => {
     expect(placeOf(s, b ?? -1)).toBe(1);
   });
 
-  it("puts a disqualified jumper out of the competition under the rule of real competitions", () => {
+  it("gives a disqualified jump 0 points and keeps the jumper in under the rule of real competitions", () => {
     let s = startCompetition({ ...settings, disqualification: "fis" }, 5);
-    const [a] = s.order;
+    const [a, b] = s.order;
     s = competitionReducer(s, { type: "scored", score: { distanceM: 0, points: -120, fell: true } });
-    expect(standings(s)).toEqual([]);
-    expect(placeOf(s, a ?? -1)).toBeNull();
+    expect(s.scores[0]?.[a ?? -1]?.points).toBe(0);
+    expect(standings(s)).toMatchObject([{ competitor: a, totalPoints: 0, place: 1 }]);
+    expect(placeOf(s, a ?? -1)).toBe(1);
     for (let i = 1; i < 6; i++) s = scored(s, 100);
-    expect(standings(s)).toHaveLength(5);
-    // The second round goes on without the disqualified jumper.
+    // The second round goes on with the disqualified jumper, first after the zero-point round.
     expect(s.round).toBe(2);
-    expect(s.order).toHaveLength(5);
-    expect(s.order).not.toContain(a);
-    // Out in the second round too: the first round's result no longer counts.
-    s = competitionReducer(s, { type: "scored", score: { distanceM: 0, points: -120, fell: true } });
-    expect(standings(s)).toHaveLength(4);
+    expect(s.order).toHaveLength(6);
+    expect(s.order[0]).toBe(a);
+    expect(s.order).toContain(b);
+    expect(placeOf(s, b ?? -1)).toBe(1);
   });
 
-  it("ends after the first round when every jumper is out", () => {
+  it("has a total and a place after both rounds even when both jumps are disqualified under fis", () => {
     let s = startCompetition({ ...settings, disqualification: "fis" }, 5);
-    for (let i = 0; i < 6; i++) {
-      s = competitionReducer(s, { type: "scored", score: { distanceM: 0, points: -120, fell: true } });
-    }
+    const disqualified = { type: "scored", score: { distanceM: 0, points: -120, fell: true } } as const;
+    while (!s.finished) s = competitionReducer(s, disqualified);
     expect(s.finished).toBe(true);
     expect(currentJumper(s)).toBeNull();
+    // Everyone has 0 points and shares the first place.
+    const rows = standings(s);
+    expect(rows).toHaveLength(s.competitors.length);
+    expect(rows.every((r) => r.totalPoints === 0 && r.place === 1)).toBe(true);
+    expect(rows.every((r) => r.scores.every((jump) => jump?.points === 0))).toBe(true);
   });
 
   it("does not change the state it was given", () => {
