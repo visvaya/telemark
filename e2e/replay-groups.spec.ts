@@ -8,6 +8,7 @@ import {
   openJumpFromStart,
   openReplays,
   press,
+  reloadGame,
   replayRows,
   TEXT,
 } from "./support/app";
@@ -74,7 +75,7 @@ test("a group folds from its heading and stays folded after the screen is left; 
 
   // Folded again, it is open again at the next visit of the page: the state is not saved.
   await press(toggleOf(page, "Ostatnie skoki"), traits);
-  await page.reload();
+  await reloadGame(page);
   await press(button(page, TEXT.replays), traits);
   await expect(toggleOf(page, "Ostatnie skoki")).toHaveAttribute("aria-expanded", "true");
 });
