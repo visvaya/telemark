@@ -260,7 +260,9 @@ const BAR_DISTANCE_GAP = "  ";
 /** The bar's right field after the notes: the jump's points, or in a competition the total and the place. */
 function barRightText(m: JumpViewModel, points: number): string {
   if (m.contest === undefined) return UI_TEXT.hud.points(formatDecimal(points, 1));
-  const after = resultAfterJump(m.contest, points);
+  const rule = m.contestDisqualification;
+  const counted = rule === undefined ? points : countedPoints({ distanceM: m.state.logic.distanceM, points }, rule);
+  const after = resultAfterJump(m.contest, counted);
   return UI_TEXT.hud.contestTotal(formatDecimal(after.totalPoints, 1), after.place);
 }
 
@@ -276,11 +278,8 @@ export function drawBar(fb: FrameBuffer, m: JumpViewModel, top: number, notesSho
   if (L.finished && L.distanceM === 0) {
     const reason = UI_TEXT.disqualificationReasons[disqualificationCause(L)];
     const rule = m.contestDisqualification;
-    const count =
-      rule === undefined
-        ? null
-        : UI_TEXT.hud.points(formatDecimal(countedPoints({ distanceM: L.distanceM, points: L.points }, rule), 1));
-    const text = UI_TEXT.hud.disqualified(reason, count);
+    const points = rule === undefined ? L.points : countedPoints({ distanceM: L.distanceM, points: L.points }, rule);
+    const text = UI_TEXT.hud.disqualified(reason, UI_TEXT.hud.points(formatDecimal(points, 1)));
     const centred = Math.max(BAR_TEXT_SIDE_PX, Math.round((fb.width - textWidth(text)) / 2));
     const right = fb.width - BAR_TEXT_SIDE_PX - textWidth(text);
     const nameEnd = BAR_TEXT_SIDE_PX + textWidth(m.playerName);

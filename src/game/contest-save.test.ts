@@ -272,6 +272,19 @@ describe.runIf(first && second)("a kept competition", () => {
     expect(read?.cup.points[0]?.every((p) => p === 100)).toBe(true);
   });
 
+  it("keeps a negative sum a fis save already scored, so that the save stays readable", () => {
+    const run = startRun([first], threePlayers, 4321, seeds());
+    if (run === null) throw new Error("no run");
+    const jumper = competitionOf(run).order[0] ?? 0;
+    const kept = keptOf(withScore(run, { distanceM: 12.5, points: 10, fell: false }), "board");
+    const state = kept.cup.competition;
+    const scores = state.scores.map((round, i) =>
+      i === 0 ? round.map((s, c) => (c === jumper && s !== null ? { ...s, points: -41.5 } : s)) : round,
+    );
+    const read = parseSavedContest({ ...kept, cup: { ...kept.cup, competition: { ...state, scores } } });
+    expect(read?.cup.competition.scores[0]?.[jumper]?.points).toBe(-41.5);
+  });
+
   it("ignores fields it does not know", () => {
     const extra = { ...sample, note: "x", cup: { ...sample.cup, more: [1] } };
     expect(parseSavedContest(extra)).toEqual(json(sample));

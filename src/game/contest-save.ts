@@ -167,12 +167,9 @@ function scoresOf(v: unknown, n: number, rule: DisqualificationRule): (JumpScore
   // `false` only stands for a jump not made while the list is read, as null means unreadable there.
   if (read === undefined) return null;
   if (rule !== "fis") return read;
+  // Only disqualified jumps are recounted: a negative sum already scored stays, as the order and cup points follow it.
   return read.map((r) =>
-    r.map((s) => {
-      if (s === null) return s;
-      const points = countedPoints(s, rule);
-      return points === s.points ? s : { ...s, points };
-    }),
+    r.map((s) => (s !== null && isDisqualified(s) ? { ...s, points: countedPoints(s, rule) } : s)),
   );
 }
 

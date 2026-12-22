@@ -105,4 +105,15 @@ describe("jump announcements", () => {
       "Dyskwalifikacja: minął czas na start. Wynik: 0,0 punktu. Skok obejrzysz klawiszem P i zachowasz klawiszem S. Lewy przycisk: dalej.",
     );
   });
+
+  it("announces no negative points for a short jump under the fis rule, and keeps them in training", () => {
+    const short = { ...clean, distanceM: 22.5, points: -41.5 };
+    expect(resultAnnouncement(short, { ...mouse, contest: true, disqualification: "fis" })).toContain(
+      "Wynik: 0,0 punktu.",
+    );
+    expect(resultAnnouncement(short, { ...mouse, contest: true, disqualification: "original" })).toContain(
+      "Wynik: -41,5 punktu.",
+    );
+    expect(resultAnnouncement(short, mouse)).toContain("Wynik: -41,5 punktu.");
+  });
 });
