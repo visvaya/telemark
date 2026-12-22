@@ -65,6 +65,15 @@ export async function backToMenu(page: Page, traits: DeviceTraits): Promise<void
   await expect(page.getByRole("heading", { name: TEXT.menuHeading })).toBeVisible();
 }
 
+/**
+ * A reload of the game, settled: a page reloaded on a screen deeper than the menu goes back through its own history
+ * a moment after the load, and a navigation or a press that did not wait could run into it.
+ */
+export async function reloadGame(page: Page): Promise<void> {
+  await page.reload();
+  await expect.poll(() => page.evaluate(() => history.state as unknown)).toEqual({ screen: "menu", depth: 0 });
+}
+
 /** Geometry is measured only after the web fonts are in, or the text boxes still have fallback metrics. */
 export async function fontsReady(page: Page): Promise<void> {
   await page.evaluate(async () => {

@@ -11,6 +11,7 @@ import {
   openCompetitionSetup,
   openMenu,
   press,
+  reloadGame,
   SAVE_KEY,
   storedSave,
   TEXT,
@@ -471,7 +472,7 @@ test("back after going on from cup standings resumed from the menu returns to th
   await startCpuCup(page, traits);
   await playCupCompetition(page, traits, 0, twoOwnHills()[0].name);
   await openCupStandings(page, traits);
-  await page.reload();
+  await reloadGame(page);
   await expect.poll(() => page.evaluate(() => history.state as unknown)).toEqual({ screen: "menu", depth: 0 });
   await press(button(page, RESUME), traits);
   await press(button(page, /\(konkurs 2 z 2\)$/), traits);
@@ -585,7 +586,7 @@ test("a watched computer jump left halfway is the same jump when the player come
   // The same point of the competition again, twice: three draws of their own would hardly give one distance.
   for (let again = 0; again < 2; again++) {
     await page.evaluate(([key, save]) => localStorage.setItem(key, save ?? ""), [SAVE_KEY, left] as const);
-    await page.reload();
+    await reloadGame(page);
     distances.push(await comeBack());
   }
   expect(new Set(distances).size).toBe(1);
@@ -639,7 +640,7 @@ test("a cup goes on after the page is loaded again, and a new one asks first", a
   await expect(button(page, RESUME)).toHaveCount(0);
   await startCpuCup(page, traits);
   const board = await page.locator(".contest-table").innerText();
-  await page.reload();
+  await reloadGame(page);
   await expect(page.getByRole("heading", { name: TEXT.menuHeading })).toBeVisible();
   await expect(button(page, RESUME)).toBeVisible();
   await expect(page.getByText(KEPT_LINE)).toBeVisible();
@@ -689,7 +690,7 @@ async function openSetupWithCupFile(page: Page, traits: DeviceTraits, goOn = asy
   const text = await readFile(await download.path());
 
   await page.evaluate(() => localStorage.clear());
-  await page.reload();
+  await reloadGame(page);
   await expect(button(page, RESUME)).toHaveCount(0);
   await openCompetitionSetup(page, traits);
   const file = { name: download.suggestedFilename(), mimeType: "application/json", buffer: text };

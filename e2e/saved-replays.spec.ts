@@ -10,6 +10,7 @@ import {
   openMenu,
   openReplays,
   press,
+  reloadGame,
   replayRows,
   storedSave,
   TEXT,
@@ -53,7 +54,7 @@ test("a record keeps its replay, a jump can be kept by hand, and both stay after
   await closeJumpControls(page, traits);
 
   // A reload reads the replays back from the browser's store.
-  await page.reload();
+  await reloadGame(page);
   await openReplays(page, traits);
   const distance = landed.distance ?? "";
   await expect(replayRows(page, "Rekordy skoczni")).toHaveCount(1);
@@ -148,7 +149,7 @@ test("a record whose next jump was started before the jumper stopped keeps its r
   expect(distance, "a clean landing followed by an early start of the next jump").not.toBeNull();
 
   // The jump that set the record was left while its jumper still slid out; its replay is stored all the same.
-  await page.reload();
+  await reloadGame(page);
   await openReplays(page, traits);
   await expect(replayRows(page, "Rekordy skoczni")).toHaveCount(1);
   await expect(replayRows(page, "Rekordy skoczni")).toContainText(`${distance ?? ""} m`);
@@ -263,7 +264,7 @@ test("a replay that the clean-up would remove at once is not kept, and the scree
   await expect(page.getByRole("status")).toHaveText(asSet(note));
   await expect(page.getByRole("region", { name: "Zachowane" })).toHaveCount(0);
   // The copy that was refused is not on the shelf after a reload either.
-  await page.reload();
+  await reloadGame(page);
   await expect(page.getByRole("region", { name: "Zachowane" })).toHaveCount(0);
 });
 

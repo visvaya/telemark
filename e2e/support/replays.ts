@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { encodeInputs } from "../../src/storage/input-codec";
-import { TEXT, button, fontsReady, openMenu, press } from "./app";
+import { button, fontsReady, openMenu, press, reloadGame, TEXT } from "./app";
 import { expect, type DeviceTraits } from "./fixtures";
 
 /**
@@ -43,7 +43,7 @@ export async function ageStoredReplays(page: Page, days: number, { records = fal
     });
   // The jump is stored a moment after it ends.
   await expect.poll(() => page.evaluate(aged, { back: days, withRecords: records })).toBeGreaterThan(0);
-  await page.reload();
+  await reloadGame(page);
 }
 
 /** Gives the replay of the hill record in the browser's store to another hill (with its record), then loads the game again. */
@@ -82,7 +82,7 @@ export async function moveRecordReplay(page: Page, hill: { id: string; name: str
       ),
     )
     .toBeGreaterThan(0);
-  await page.reload();
+  await reloadGame(page);
 }
 
 /** One replay of the built-in hill as the shelf stores it; only the list shows it, so its jump need not be a real one. */
@@ -125,7 +125,7 @@ async function seedReplayShelf(page: Page): Promise<void> {
       });
     });
   await page.evaluate(put, entries);
-  await page.reload();
+  await reloadGame(page);
   await fontsReady(page);
 }
 
