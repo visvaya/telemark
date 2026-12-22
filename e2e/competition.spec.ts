@@ -3,6 +3,7 @@ import type { Page } from "@playwright/test";
 import { OWN_HILL_SPECS } from "../src/hills/own-hills";
 import { UI_TEXT } from "../src/text/ui-text";
 import {
+  backToMenu,
   BUILT_IN_HILL_ID,
   button,
   jumpCanvas,
@@ -267,7 +268,7 @@ test("the original's sounds of a watched jump end with its screen", async ({ pag
   await loadToneDat(page);
   await press(button(page, TEXT.settings), traits);
   await list(page, "Dźwięki").selectOption({ label: "oryginalne" });
-  await press(button(page, TEXT.back), traits);
+  await backToMenu(page, traits);
   await startWatchedCompetition(page, traits);
   // On to the jump with the key too, once the click before it has sounded out, and with the mouse away from the items.
   await page.mouse.move(0, 0);
@@ -730,7 +731,7 @@ test("a competition file that is slow to read does not start the competition onc
     };
   });
   await input.setInputFiles(file);
-  await press(button(page, TEXT.back), traits);
+  await backToMenu(page, traits);
   await press(button(page, TEXT.training), traits);
   await expect(page.getByRole("heading", { name: TEXT.hillListTitle })).toBeVisible();
   await page.evaluate(() => {

@@ -1,8 +1,8 @@
 import { readFile } from "node:fs/promises";
 import type { Locator, Page } from "@playwright/test";
 import {
-  TEXT,
   announcement,
+  backToMenu,
   button,
   closeJumpControls,
   openJumpControls,
@@ -12,6 +12,7 @@ import {
   press,
   replayRows,
   storedSave,
+  TEXT,
 } from "./support/app";
 import { encodeInputs } from "../src/storage/input-codec";
 import { expect, test, type DeviceTraits } from "./support/fixtures";
@@ -61,7 +62,7 @@ test("a record keeps its replay, a jump can be kept by hand, and both stay after
   await expect(replayRows(page, "Zachowane")).toHaveCount(1);
 
   // The hill list offers the record's replay beside the hill.
-  await press(button(page, TEXT.back), traits);
+  await backToMenu(page, traits);
   await press(button(page, TEXT.training), traits);
   await press(button(page, "Powtórka rekordu: Ćwiczebna K90"), traits);
   await expect(announcement(page)).toHaveText(/^Powtórka skoku\./);
@@ -151,7 +152,7 @@ test("a record whose next jump was started before the jumper stopped keeps its r
   await openReplays(page, traits);
   await expect(replayRows(page, "Rekordy skoczni")).toHaveCount(1);
   await expect(replayRows(page, "Rekordy skoczni")).toContainText(`${distance ?? ""} m`);
-  await press(button(page, TEXT.back), traits);
+  await backToMenu(page, traits);
   await press(button(page, TEXT.training), traits);
   await expect(button(page, "Powtórka rekordu: Ćwiczebna K90")).toBeVisible();
 });
@@ -345,7 +346,7 @@ test("a file slow to read follows the clean-up as it is set when the file arrive
   });
   await page.locator('input[type="file"]').setInputFiles(file);
   // Left and opened again without loading the page, which would drop the file.
-  await press(button(page, TEXT.back), traits);
+  await backToMenu(page, traits);
   await press(button(page, TEXT.replays), traits);
   await page.getByRole("checkbox", { name: AGE }).uncheck();
   await page.evaluate(() => {
