@@ -60,6 +60,10 @@ export interface FakeHill {
   takeoff: number;
   /** Width of the landing hill; the original hills use 52. */
   width?: number;
+  /** Centre x of the landing hill; the original hills use 132. */
+  center?: number;
+  /** Where the outrun starts; the original hills use 220. */
+  outrunStart?: number;
   /** Trees the branch takes out of sight, as hills 4 and 9 of v2.10P do. */
   hide?: { layer: number; first: number; last: number };
 }
@@ -77,11 +81,11 @@ function emitHill(c: CodeBuilder, h: FakeHill): void {
   c.single(3.5).single(9).single(23).single(h.takeoff).single(10).word(0xffa3);
   c.single(-1.1).single(221).single(0.017).word(12).word(30).word(0xffc0);
   c.callFar(0x1eee, 0x051f);
-  c.single(132)
+  c.single(h.center ?? 132)
     .single(130)
     .single(48)
     .single(h.width ?? 52)
-    .single(220)
+    .single(h.outrunStart ?? 220)
     .single(0.003);
   c.word(95).word(2).word(h.k).word(0).word(0x60).single(0).single(0.6);
   c.callFar(0x1eee, 0x06e1);

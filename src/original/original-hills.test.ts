@@ -9,7 +9,7 @@ describe("hills read from the player's Dsj.exe", () => {
     expect(readOriginalHills(exe).map((hill) => hill.number)).toEqual([1]);
   });
 
-  it("refuses a Dsj.dat that holds no texts instead of leaving the hills without names", () => {
-    expect(() => readOriginalHills(exe, new Uint8Array(16))).toThrow("Dsj.dat");
+  it("leaves the hills without names when Dsj.dat holds no texts", () => {
+    expect(readOriginalHills(exe, new Uint8Array(16)).map((hill) => hill.name)).toEqual([null]);
   });
 });

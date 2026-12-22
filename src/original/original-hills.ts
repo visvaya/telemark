@@ -25,8 +25,6 @@ export interface OriginalHill {
 export function readOriginalHills(exe: Uint8Array, dat?: Uint8Array): OriginalHill[] {
   const table = readHillTable(readMzImage(exe).image);
   const texts = dat ? readPolishTexts(dat) : null;
-  // A Dsj.dat without the hill names is refused, so the caller can read Dsj.exe alone and say so.
-  if (dat && !texts) throw new Error("Dsj.dat has no texts");
   return table.map((definition) => ({
     number: definition.number,
     name: texts ? readText(texts, HILL_NAME_TEXT_BASE + definition.number) : null,

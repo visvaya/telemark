@@ -69,6 +69,13 @@ describe("hill table in the executable", () => {
     // A width so small that 1 / width overflows to infinity leaves the landing hill with NaN heights.
     expect(() => readHillTable(buildImage([{ k: 105, takeoff: 52.3, width: 1e-40 }], false))).toThrow("hill 1");
   });
+
+  it("rejects a hill whose finite profile has a non-finite height at takeoff", () => {
+    // The profile's fields are finite, but the exponential at the takeoff overflows to infinity.
+    expect(() =>
+      readHillTable(buildImage([{ k: 105, takeoff: 52.3, width: 0.1, center: 200, outrunStart: 220 }], false)),
+    ).toThrow("hill 1");
+  });
 });
 
 describe("the hill table in any bytes a player may pick as the executable", () => {

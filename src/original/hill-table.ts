@@ -1,3 +1,4 @@
+import { landingYM } from "../sim/hill-profile";
 import { buildHillProfile, type InrunSpec, type LandingSpec } from "../sim/hill-setup";
 
 /**
@@ -214,9 +215,11 @@ function readChain(img: Uint8Array, first: number): HillDefinition[] {
 function plausible(h: HillDefinition): boolean {
   const inrunValues: unknown[] = Object.values(h.inrun);
   const landingValues: unknown[] = Object.values(h.landing);
-  const profileValues: unknown[] = Object.values(buildHillProfile(h.inrun, h.landing));
+  const profile = buildHillProfile(h.inrun, h.landing);
+  const profileValues: unknown[] = Object.values(profile);
   return (
     [...inrunValues, ...landingValues, ...profileValues].every(Number.isFinite) &&
+    Number.isFinite(landingYM(profile, profile.takeoffXM)) &&
     h.kPointM > 0 &&
     h.kPointM < 400 &&
     h.inrun.takeoffXM > h.inrun.lineEndXM &&

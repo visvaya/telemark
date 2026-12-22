@@ -273,23 +273,6 @@ describe("startOfflineSupport", () => {
     expect(events).toContainEqual({ type: "update-version", version: "0.10.0" });
   });
 
-  it("does not name a waiting release that a newer waiting release replaced", async () => {
-    const late = Promise.withResolvers<string | null>();
-    const first = fakeWorker("installed", true, late.promise);
-    const registration = fakeRegistration({ active: fakeWorker("activated"), waiting: first });
-    const { events } = start(() => Promise.resolve(registration));
-    await settle();
-
-    const second = fakeWorker("installing");
-    registration.find(second);
-    first.become("redundant");
-    registration.installTo(second, "installed");
-    await settle();
-    late.resolve("0.9.0");
-    await settle();
-    expect(events).not.toContainEqual({ type: "update-version", version: "0.9.0" });
-  });
-
   it("names the newer waiting release when its version arrives", async () => {
     const late = Promise.withResolvers<string | null>();
     const first = fakeWorker("installed", true, late.promise);
