@@ -44,7 +44,7 @@ test("the page opens in Polish, the screens connect and the picture fills its ar
     .toBeGreaterThanOrEqual(MIN_COLOURS_IN_A_FRAME);
 
   const fit = await canvas.evaluate((element) => {
-    if (!(element instanceof HTMLCanvasElement)) throw new Error("The picture is not a canvas");
+    if (!(element instanceof HTMLCanvasElement)) throw new TypeError("The picture is not a canvas");
     const shown = element.getBoundingClientRect();
     const stage = element.parentElement?.getBoundingClientRect();
     return {

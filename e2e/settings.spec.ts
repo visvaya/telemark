@@ -127,7 +127,7 @@ test("distances in half metres, as DSJ2 writes them, are off until chosen in the
   await press(button(page, TEXT.settings), traits);
   const precision = list(page, UI_TEXT.settings.distancePrecision);
   await expect(precision).toHaveValue("cm");
-  await expect(precision.locator("option")).toHaveText(["1 cm", "0,5 m, jak w DSJ2"]);
+  await expect(precision.locator("option")).toHaveText(["0,01 m", "0,5 m, jak w DSJ2"]);
   await expect(precision).toHaveAccessibleDescription(UI_TEXT.settings.halfMetresNote);
   await precision.selectOption({ label: "0,5 m, jak w DSJ2" });
   await expect.poll(() => storedSave(page)).toMatchObject({ settings: { halfMetreDistances: true } });
@@ -135,7 +135,7 @@ test("distances in half metres, as DSJ2 writes them, are off until chosen in the
   await openMenu(page);
   await press(button(page, TEXT.settings), traits);
   await expect(precision).toHaveValue("half");
-  await precision.selectOption({ label: "1 cm" });
+  await precision.selectOption({ label: "0,01 m" });
   await expect.poll(() => storedSave(page)).toMatchObject({ settings: { halfMetreDistances: false } });
 });
 

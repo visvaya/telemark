@@ -1,8 +1,11 @@
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { UI_TEXT } from "../text/ui-text";
 import { howToJump, type Steering } from "./how-to-jump-text";
+import { ChoiceList } from "./settings-controls";
 import { useEntryFocus } from "./use-entry-focus";
 import { TOUCH_QUERY, useMediaQuery } from "./use-media-query";
+
+const STEERINGS: readonly Steering[] = ["mouse", "touch", "tilt"];
 
 /** The steps of a jump in the words of one way of steering. */
 export function HowToJump({ steering, letterShortcuts }: { steering: Steering; letterShortcuts: boolean }) {
@@ -30,9 +33,10 @@ interface Props {
 
 /** The instructions as a screen of their own, opened from the main menu. */
 export function HowToScreen({ tilt, letterShortcuts, onBack, focusOnEntry }: Props) {
-  // The instructions speak of what the player has in hand.
+  // The instructions open with what the player has in hand; the other ways of steering can be read too.
   const touch = useMediaQuery(TOUCH_QUERY);
-  const steering: Steering = touch ? (tilt ? "tilt" : "touch") : "mouse";
+  const [chosen, setChosen] = useState<Steering | null>(null);
+  const steering: Steering = chosen ?? (touch ? (tilt ? "tilt" : "touch") : "mouse");
   const headingRef = useRef<HTMLHeadingElement>(null);
   useEntryFocus(headingRef, focusOnEntry);
   return (
@@ -41,7 +45,13 @@ export function HowToScreen({ tilt, letterShortcuts, onBack, focusOnEntry }: Pro
         {UI_TEXT.howTo.title}
       </h1>
       <hr className="rule" />
-      <p className="note">{UI_TEXT.howTo.steering(UI_TEXT.howTo.steeringName[steering])}</p>
+      <ChoiceList
+        label={UI_TEXT.howTo.steering}
+        choices={STEERINGS}
+        names={UI_TEXT.howTo.steeringName}
+        value={steering}
+        onChange={setChosen}
+      />
       <HowToJump steering={steering} letterShortcuts={letterShortcuts} />
       <h2 className="hill-section-title">{UI_TEXT.howTo.competitionTitle}</h2>
       <dl className="how-to">

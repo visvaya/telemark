@@ -21,7 +21,7 @@
 //   a newer release is being stored or waits for its turn: that cache is the one it will answer from. Only
 //   caches with this game's prefix are touched; the player's records and files live in localStorage and
 //   IndexedDB, which the worker never reads or writes.
-const RELEASE = self.TELEMARK_RELEASE_PLACEHOLDER;
+const RELEASE = globalThis.TELEMARK_RELEASE_PLACEHOLDER;
 
 const CACHE_NAME = `${RELEASE.cachePrefix}${RELEASE.cacheId}`;
 const START_URL = "/";
@@ -29,7 +29,7 @@ const START_URL = "/";
 const START_PATHS = new Set(["/", "/index.html"]);
 // A browser without the built-ins of the modern bundle loads the compatibility bundle (index.html). The worker
 // runs in the same engine, so it finds the same built-ins missing, and keeps that bundle as part of the release.
-const hasBuiltIn = (path) => typeof path.split(".").reduce((owner, name) => owner?.[name], self) === "function";
+const hasBuiltIn = (path) => typeof path.split(".").reduce((owner, name) => owner?.[name], globalThis) === "function";
 const KEPT =
   RELEASE.modernBuiltIns.every(hasBuiltIn) === true ? RELEASE.precache : [...RELEASE.precache, ...RELEASE.compat];
 const KEPT_URLS = new Set(KEPT.map((entry) => entry.url));
@@ -49,7 +49,7 @@ async function sha256Hex(buffer) {
 async function fetchVerified(entry) {
   // "no-cache": the browser's own cache may answer only after asking the server. "error": a redirect is not
   // the file, wherever it leads.
-  const response = await fetch(new URL(entry.url, self.location.origin), {
+  const response = await fetch(new URL(entry.url, globalThis.location.origin), {
     cache: "no-cache",
     credentials: "same-origin",
     redirect: "error",
@@ -72,7 +72,7 @@ async function isComplete() {
 
 async function install() {
   // The same release installed again (after a rollback, or a retry): what is complete is left alone.
-  if ((await isComplete()) === true) return;
+  if (await isComplete()) return;
   try {
     const responses = await Promise.all(KEPT.map(fetchVerified));
     // Stored only after every file has arrived and matched.
@@ -82,7 +82,7 @@ async function install() {
       await cache.put(entry.url, responses[index]);
     }
     // Another worker of the game, tidying up meanwhile, removes every cache but its own.
-    if ((await isComplete()) !== true) throw new Error("the stored release was removed while it was written");
+    if (!(await isComplete())) throw new Error("the stored release was removed while it was written");
   } catch (error) {
     await caches.delete(CACHE_NAME);
     throw error;
@@ -98,7 +98,7 @@ async function otherReleaseCaches() {
 }
 
 // Whether a release is being stored or waits for its turn.
-const nextReleaseComing = () => self.registration.installing !== null || self.registration.waiting !== null;
+const nextReleaseComing = () => globalThis.registration.installing !== null || globalThis.registration.waiting !== null;
 
 async function removeOtherReleases() {
   if (onlyThisReleaseIsStored) return;
@@ -117,7 +117,7 @@ async function removeOtherReleases() {
 function ownPathOf(request) {
   if (request.method !== "GET") return null;
   const url = new URL(request.url);
-  return url.origin === self.location.origin ? url.pathname : null;
+  return url.origin === globalThis.location.origin ? url.pathname : null;
 }
 
 // The network's answer, or a network error when the network fails (a reload stops the requests of the page it
@@ -150,7 +150,7 @@ async function describeRelease() {
   };
 }
 
-self.addEventListener("install", (event) => {
+globalThis.addEventListener("install", (event) => {
   event.waitUntil(install());
 });
 
@@ -158,11 +158,11 @@ self.addEventListener("install", (event) => {
 // found it whole (a return to a release still stored). The specification stops it before this event, so what is
 // checked here stays: a cache with a file gone is stored again. Without a network the release still takes over,
 // and its pages come from the network until it is stored.
-self.addEventListener("activate", (event) => {
+globalThis.addEventListener("activate", (event) => {
   event.waitUntil(install().catch(() => undefined));
 });
 
-self.addEventListener("fetch", (event) => {
+globalThis.addEventListener("fetch", (event) => {
   const request = event.request;
   const path = ownPathOf(request);
   if (path === null) return;
@@ -188,10 +188,10 @@ self.addEventListener("fetch", (event) => {
 
 // A page asks which release this worker holds and whether all of it is stored, or asks a waiting worker to
 // take over now. For an active worker the request to take over changes nothing.
-self.addEventListener("message", (event) => {
-  if (event.origin !== self.location.origin) return;
+globalThis.addEventListener("message", (event) => {
+  if (event.origin !== globalThis.location.origin) return;
   if (event.data?.type === TAKE_OVER_MESSAGE) {
-    event.waitUntil(self.skipWaiting());
+    event.waitUntil(globalThis.skipWaiting());
     return;
   }
   const port = event.ports.at(0);

@@ -2,9 +2,9 @@ import { useEffect, useState } from "react";
 
 /** Whether a media query matches, kept up to date while the component lives. */
 export function useMediaQuery(query: string): boolean {
-  const [matches, setMatches] = useState(() => window.matchMedia(query).matches);
+  const [matches, setMatches] = useState(() => globalThis.matchMedia(query).matches);
   useEffect(() => {
-    const mql = window.matchMedia(query);
+    const mql = globalThis.matchMedia(query);
     const onChange = () => setMatches(mql.matches);
     mql.addEventListener("change", onChange);
     return () => mql.removeEventListener("change", onChange);

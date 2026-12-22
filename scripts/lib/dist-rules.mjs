@@ -21,7 +21,8 @@ import { isCompatBundleFile } from "./bundle-choice.mjs";
 // again the same day at 140468 bytes, with the preview and the icon on the new scene and the earlier drawing gone.
 // CSS measured again on 2026-10-16: 22425 bytes, with the screens' font (the jump picture's letters, 4788 bytes
 // of woff2, 4763 bytes of the stylesheet's gzip as base64) and the rules that set the screens in it; the same
-// stylesheet without that font is 17271 bytes. The budget keeps a margin of about 15%.
+// stylesheet without that font is 17271 bytes. The budget keeps a margin of about 15%. Raised on 2026-12-21 to
+// 26000 bytes at 25918 bytes with the headings that fold the groups of the replays screen.
 // JavaScript measured again on 2026-10-16: 145996 bytes on master (0.15.0), after the night light on the hill, the
 // moon and the props kept in place, and the check and install of a new release; the budget keeps a margin of
 // about 4%, as before.
@@ -49,7 +50,10 @@ import { isCompatBundleFile } from "./bundle-choice.mjs";
 // kept and the older replays a clean-up removes told, at 182907 bytes with a stuck audio context replaced, and on
 // 2026-12-19 at 183407 bytes with the cleaned loops of the original's sounds and the own set's new inrun, flight and
 // record, and at 183525 bytes with the lists of hills that never cut a name, the short word of a record and the
-// list for the precision of distances; the budget is that rounded up to the next 100 bytes.
+// list for the precision of distances, and on 2026-12-21 at 183915 bytes with the note in the menu when stored game
+// files cannot be read, at 184271 bytes with the folding groups of the replays screen, and at 185309 bytes with the browser's
+// back gesture across the screens, kept inside the jump and the current cup; the budget is that rounded up to the
+// next 100 bytes.
 // JS_GZIP_BUDGET_BYTES is the modern bundle, the one current browsers load. The compatibility bundle, which
 // only older browsers load (scripts/lib/bundle-choice.mjs), has its own budget, set the same way from its first
 // measurement on 2026-12-13 (0.26.18 with it): 195959 bytes gzip, the polyfills and the entry; the margin of
@@ -63,11 +67,12 @@ import { isCompatBundleFile } from "./bundle-choice.mjs";
 // 206986 bytes with the checks of what is kept and read, at 207014 bytes with a landed jump counted when the
 // player leaves, at 207305 bytes with the kept rival draw and the told removals, at 207467 bytes with a stuck
 // audio context replaced, and at 208045 bytes with the cleaned loops and the own set's new sounds, at 208148 bytes
-// with the same lists of hills as the modern bundle, and raised with them to the next 100 bytes.
+// with the same lists of hills as the modern bundle, at 208451 bytes on 2026-12-21 with the same note in the menu,
+// at 208813 bytes with the folding groups, at 209871 bytes with the back gesture, and raised with them to the next 100 bytes.
 export const DIST_BUDGETS = {
-  JS_GZIP_BUDGET_BYTES: 183_600,
-  COMPAT_JS_GZIP_BUDGET_BYTES: 208_200,
-  CSS_GZIP_BUDGET_BYTES: 25_800,
+  JS_GZIP_BUDGET_BYTES: 185_400,
+  COMPAT_JS_GZIP_BUDGET_BYTES: 209_900,
+  CSS_GZIP_BUDGET_BYTES: 26_000,
   // Measured on 2026-10-13: the service worker 3890 bytes gzip (3160 before it kept the release before for the
   // pages that still need it), the four icons 9682 bytes. Measured again on 2026-12-11: the service worker 4500
   // bytes gzip, the old budget used up by the features since (retry, reinstall, release check, origin check);
@@ -111,8 +116,6 @@ const MZ_SIGNATURE = [0x4d, 0x5a];
 // The host never serves `_headers`, only crawlers read `robots.txt` and only security researchers
 // `security.txt`: none of them is a file the browser gets.
 const NOT_DOWNLOADED_PATHS = new Set(["_headers", "robots.txt", ".well-known/security.txt"]);
-// Already compressed: sent as stored.
-const STORED_AS_SENT_PATTERN = /\.png$/;
 
 function isBundle(path) {
   return BUNDLE_PATTERN.test(path);
@@ -162,9 +165,9 @@ export function measureDist(files) {
       bytesOf,
     ),
     // What a first visit transfers before the game works without a network: everything, compressed where
-    // the host compresses.
+    // the host compresses. PNG files are already compressed and are sent as stored.
     offlineTransferBytes: sum(downloaded, (file) =>
-      STORED_AS_SENT_PATTERN.test(file.path) ? file.bytes : file.gzipBytes,
+      file.path.endsWith(".png") === true ? file.bytes : file.gzipBytes,
     ),
   };
 }

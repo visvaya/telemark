@@ -1,0 +1,103 @@
+/** The screens a history entry can name: the kind of every screen of the game. */
+const HISTORY_SCREENS = [
+  "menu",
+  "hills",
+  "outfit",
+  "howto",
+  "install",
+  "about",
+  "settings",
+  "replays",
+  "jump",
+  "contest-setup",
+  "contest",
+  "contest-jump",
+  "cup-standings",
+  "cup-end",
+] as const;
+
+export type HistoryScreen = (typeof HISTORY_SCREENS)[number];
+
+/** What a history entry carries: the screen it belongs to and how many screens deep from the main menu it is. */
+export interface BackHistoryState {
+  readonly screen: HistoryScreen;
+  readonly depth: number;
+}
+
+/** The history entry for a screen at this depth; the menu is at depth 0 and each screen opened from one deeper. */
+export function historyState(screen: HistoryScreen, depth: number): BackHistoryState {
+  return { screen, depth };
+}
+
+/** The entry under the menu's own: a back that lands there still has the game open. */
+export const BASE_ENTRY = historyState("menu", -1);
+
+const isHistoryScreen = (value: unknown): value is HistoryScreen => HISTORY_SCREENS.some((name) => name === value);
+
+/** Reads the state of a history entry; null when it is missing or not one of the game's own. */
+export function readHistoryState(value: unknown): BackHistoryState | null {
+  if (typeof value !== "object" || value === null) return null;
+  const screen: unknown = Reflect.get(value, "screen");
+  const depth: unknown = Reflect.get(value, "depth");
+  if (!isHistoryScreen(screen)) return null;
+  if (typeof depth !== "number" || !Number.isInteger(depth) || depth < BASE_ENTRY.depth) return null;
+  return { screen, depth };
+}
+
+/** What a popstate does on the screen shown: the same as its own back action, or a correction of the history. */
+export type BackMove =
+  /** The jump screen: open or close its menu; the jump's own entry belongs at this depth, above the one landed on. */
+  | { readonly kind: "escape"; readonly depth: number }
+  /** Show the screen named by the entry behind, at its depth. */
+  | { readonly kind: "go"; readonly screen: HistoryScreen; readonly depth: number }
+  /** A back landed under the menu's entry: show the menu, whose entry belongs above this one. */
+  | { readonly kind: "stay" }
+  /** Landing on the entry of the screen already shown: nothing to do. */
+  | { readonly kind: "ignore" }
+  /** An entry this many levels ahead of the screen (forward over a visit already left): step back over it. */
+  | { readonly kind: "stale"; readonly ahead: number };
+
+/**
+ * What back does, from the screen shown and the state of the history entry landed on. The jump screen keeps its
+ * jump and works its menu; every other screen goes to the entry behind it, never to an entry ahead, and the menu
+ * stays open.
+ */
+export function backMove(
+  current: { readonly screen: HistoryScreen; readonly depth: number },
+  state: unknown,
+): BackMove {
+  const landed = readHistoryState(state);
+  if (landed === null) return { kind: "ignore" };
+  if (landed.depth >= current.depth) {
+    return landed.depth === current.depth && landed.screen === current.screen
+      ? { kind: "ignore" }
+      : { kind: "stale", ahead: landed.depth - current.depth };
+  }
+  if (current.screen === "jump" || current.screen === "contest-jump") {
+    return { kind: "escape", depth: landed.depth + 1 };
+  }
+  if (landed.depth === BASE_ENTRY.depth) return { kind: "stay" };
+  return { kind: "go", screen: landed.screen, depth: landed.depth };
+}
+
+/**
+ * How showing another screen changes the history, with the depth of its entry: a new entry, the same one, or a
+ * step back to an entry already there. `below` is the screen of the entry under the one shown, if it is known.
+ */
+export function showMove(
+  previous: HistoryScreen,
+  next: HistoryScreen,
+  depth: number,
+  below: HistoryScreen | undefined,
+): { readonly kind: "push" | "replace" | "return"; readonly depth: number } {
+  // Deeper than 0 there is an entry under the screen shown for the menu; at 0 the page is on it already.
+  if (next === "menu") return { kind: depth > 0 ? "return" : "replace", depth: 0 };
+  if (next === previous) return { kind: "replace", depth };
+  // The board after one of its jumps, the cup standings or the end of a cup takes their place: a back must never
+  // show those screens with the run that has moved on. A step back only onto a board: a cup read from a file in the
+  // setup has the setup under it, which stays.
+  if (next === "contest" && (previous === "contest-jump" || previous === "cup-standings" || previous === "cup-end")) {
+    return below === "contest" ? { kind: "return", depth: depth - 1 } : { kind: "replace", depth };
+  }
+  return { kind: "push", depth: depth + 1 };
+}

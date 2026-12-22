@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
 import {
+  backToMenu,
   button,
   closeJumpControls,
   jumpCanvas,
@@ -143,7 +144,7 @@ test("a touch brings the sound back when the context came back saying it runs bu
   // What iOS does now and then (WebKit bugs 276016 and 263627): after the return the state says "running", the
   // clock stands still, and a resume changes nothing.
   await page.evaluate(async () => {
-    const context = window.audioProbe?.contexts[0];
+    const context = globalThis.audioProbe?.contexts[0];
     if (!context) throw new Error("no audio context");
     await context.suspend();
     const state = Object.getOwnPropertyDescriptor(BaseAudioContext.prototype, "state");
@@ -163,7 +164,8 @@ test("a touch brings the sound back when the context came back saying it runs bu
   await expect.poll(level(page)).toBeGreaterThan(AUDIBLE_LEVEL);
 });
 
-const hasMediaSession = (page: Page) => page.evaluate(() => "mediaSession" in navigator && "MediaMetadata" in window);
+const hasMediaSession = (page: Page) =>
+  page.evaluate(() => "mediaSession" in navigator && "MediaMetadata" in globalThis);
 
 /** What the phone shows of the game's sound, null when nothing. */
 const shownOnPhone = (page: Page) =>
@@ -239,7 +241,7 @@ test("the original's sounds play the jump once its Dsj.dat is loaded and they ar
   await press(button(page, "Ulepszenia oryginalnych dźwięków: wł."), traits);
   await expect(button(page, "Ulepszenia oryginalnych dźwięków: wył.")).toBeVisible();
 
-  await press(button(page, TEXT.back), traits);
+  await backToMenu(page, traits);
   await openHillList(page, traits);
   await openJump(page, traits);
   // The sound of the gate (frame 25) plays before anything on the jump screen is touched, as in the original.
@@ -284,7 +286,7 @@ test("with the original's sounds chosen, the menus sound under the pointer and n
   expect((await audioState(page)).level).toBeLessThan(SILENT_LEVEL);
 
   // The menu over the jump sounds too, on the page's one audio context.
-  await press(button(page, TEXT.back), traits);
+  await backToMenu(page, traits);
   await openHillList(page, traits);
   await openJump(page, traits);
   await expect.poll(level(page)).toBeGreaterThan(ORIGINAL_LEVEL);
@@ -344,7 +346,7 @@ test("a menu item sounds under the mouse again once the sound is switched off an
 });
 
 /** The clock of the page's first audio context, in seconds. */
-const audioClock = (page: Page) => page.evaluate(() => window.audioProbe?.contexts[0]?.currentTime ?? 0);
+const audioClock = (page: Page) => page.evaluate(() => globalThis.audioProbe?.contexts[0]?.currentTime ?? 0);
 
 test("with the original's sounds chosen, the menu items sound when the mouse comes over them", async ({
   page,
@@ -378,7 +380,7 @@ test("with the original's sounds chosen, the menu items sound when the mouse com
   await expect.poll(level(page)).toBeGreaterThan(MENU_HOVER_LEVEL);
 
   // A colour of the outfit is a field inside its label.
-  await press(button(page, TEXT.back), traits);
+  await backToMenu(page, traits);
   await openOutfit(page, traits);
   await expect.poll(level(page)).toBeLessThan(SILENT_LEVEL);
   await page.locator("label.swatch").nth(3).click();
@@ -407,7 +409,7 @@ test("without the Dsj.dat the choice of the original's sounds is kept and the ow
   await expect(page.getByRole("group", { name: "Głośność nowych dźwięków" })).toBeVisible();
   await expect(page.getByRole("group", { name: "Głośność oryginalnych dźwięków" })).toHaveCount(0);
 
-  await press(button(page, TEXT.back), traits);
+  await backToMenu(page, traits);
   await openHillList(page, traits);
   await openJump(page, traits);
   await firstGesture(page, traits);

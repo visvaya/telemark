@@ -11,7 +11,7 @@ export function parseVitestSnapshot(source: string): Map<string, unknown> {
   for (const match of source.matchAll(ENTRY)) {
     const [, name, body] = match;
     if (name === undefined || body === undefined) continue;
-    entries.set(name, JSON.parse(body.replace(TRAILING_COMMA, "$1")) as unknown);
+    entries.set(name, JSON.parse(body.replaceAll(TRAILING_COMMA, "$1")) as unknown);
   }
   return entries;
 }

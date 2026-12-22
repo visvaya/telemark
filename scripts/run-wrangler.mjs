@@ -10,12 +10,11 @@
 // a deployment that did not happen must not look like one that did.
 import { spawnSync } from "node:child_process";
 import { appendFileSync, existsSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { join, resolve } from "node:path";
 
 import { redactOutput, versionIdOf } from "./lib/wrangler-output.mjs";
 
-const DEPLOY_DIR = resolve(dirname(fileURLToPath(import.meta.url)), "..", "deploy");
+const DEPLOY_DIR = resolve(import.meta.dirname, "..", "deploy");
 const TOOL = join(DEPLOY_DIR, "node_modules", "wrangler", "bin", "wrangler.js");
 const CREDENTIALS = ["CLOUDFLARE_API_TOKEN", "CLOUDFLARE_ACCOUNT_ID"];
 

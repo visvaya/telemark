@@ -14,6 +14,7 @@ import {
   type Shelf,
   type ShelfCleanup,
   type ShelfEntry,
+  type ShelfKind,
 } from "../storage/replay-shelf";
 import type { Settings } from "../storage/save-data";
 import { UI_TEXT } from "../text/ui-text";
@@ -54,6 +55,9 @@ interface Props {
   originalHills: readonly HillChoice[];
   onPlay: (hill: HillChoice, source: ReplaySource) => void;
   onChangeShelf: ReturnType<typeof useReplayShelf>["change"];
+  /** The groups of the list that are folded; kept by the game while it is open. */
+  folded: ReadonlySet<ShelfKind>;
+  onFold: (kind: ShelfKind, fold: boolean) => void;
   /** The player's settings: what is kept of the replays, what goes on its own, the slider of a replay. */
   settings: Settings;
   onSettings: (change: Partial<Settings>) => void;
@@ -168,17 +172,10 @@ function importNote(
   return say(lines.join(" "), error);
 }
 
-/** What the replay screen does with the replays and with a chosen file. */
-function useReplayActions(p: Props, setMessage: (message: Message) => void, heading: RefObject<HTMLElement | null>) {
-  const { shelf, hills, originalHills, onPlay, onChangeShelf } = p;
-  const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
-  const confirm = useConfirm();
-  const rescueFocus = useFocusRescue();
-  const preferShare = useMediaQuery(TOUCH_QUERY);
+/** Notes under a row or a part of the screen, and the long check of .rpl files that ends in one. */
+function useNotes(setMessage: (message: Message) => void) {
   /** A check of a .rpl file is running; another press waits for it. */
   const checking = useRef(false);
-  const onScreen = useOnScreen();
-  const latest = useLatest(p);
   const sayAt =
     (at: string): Say =>
     (text, error = false) =>
@@ -195,9 +192,22 @@ function useReplayActions(p: Props, setMessage: (message: Message) => void, head
       checking.current = false;
     }
   };
+  return { sayAt, checkRpl };
+}
+
+/** What the replay screen does with the replays and with a chosen file. */
+function useReplayActions(p: Props, setMessage: (message: Message) => void, heading: RefObject<HTMLElement | null>) {
+  const { shelf, hills, originalHills, onPlay, onChangeShelf } = p;
+  const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
+  const confirm = useConfirm();
+  const rescueFocus = useFocusRescue();
+  const preferShare = useMediaQuery(TOUCH_QUERY);
+  const onScreen = useOnScreen();
+  const latest = useLatest(p);
+  const { sayAt, checkRpl } = useNotes(setMessage);
   /** `from` is the replay whose own button was pressed: the focus goes to its neighbour, else to the heading. */
   const remove = (ids: ReadonlySet<string>, from?: string) => {
-    const next = from === undefined ? null : replayAfterRemoval(shelf, ids, from);
+    const next = from === undefined ? null : replayAfterRemoval(shelf, ids, from, p.folded);
     rescueFocus(() => (next === null ? null : rowBox(next)) ?? heading.current);
     onChangeShelf((current) => withoutEntries(current, ids));
     setSelected((current) => new Set([...current].filter((id) => !ids.has(id))));
@@ -244,6 +254,7 @@ function useReplayActions(p: Props, setMessage: (message: Message) => void, head
       const kept = keepResult(shelf, copy, cleanupOf(p.settings.replays), new Date());
       if (kept.refused !== null) return sayAt(entry.id)(T[kept.refused], true);
       onChangeShelf((current) => withKept(current, copy).shelf);
+      p.onFold("kept", false);
       // The button of a kept replay is gone: the focus stays on its row, or goes to the copy's if the clean-up took it.
       const row = kept.shelf.some((e) => e.id === entry.id) ? entry.id : copy.id;
       rescueFocus(() => rowBox(row));
@@ -286,6 +297,7 @@ function useReplayActions(p: Props, setMessage: (message: Message) => void, head
       if (read.kind === "original") {
         const { entry } = read;
         if (entry) onChangeShelf((current) => withLoaded(current, entry).shelf);
+        if (entry) p.onFold("loaded", false);
         // The file may have been slow to read: a player who has left the screen is not taken back to a replay.
         return onScreen.current ? onPlay(read.hill, read.source) : undefined;
       }
@@ -297,6 +309,7 @@ function useReplayActions(p: Props, setMessage: (message: Message) => void, head
       const rules = cleanupOf(here.settings.replays);
       const outcome = importedShelf(here.shelf, read.entries, now, check, rules);
       onChangeShelf((current, cleanup) => importedShelf(current, read.entries, now, check, cleanup).shelf);
+      if (outcome.added > 0) p.onFold("loaded", false);
       return importNote(say, read, outcome, { before: here.shelf, rules, now });
     },
   };
@@ -361,6 +374,14 @@ export function ReplaysScreen(props: Props) {
   const a = useReplayActions(props, setMessage, headingRef);
   // The note that asks for the second press goes when the question does: after it timed out the remove button reads as before.
   const shown = a.confirming === null && message?.text === T.removeArmed ? null : message;
+  // A note under a replay of a group goes when the group is folded. So does any armed removal: that of the selection
+  // or of the oldest ones may take rows of this group.
+  const inGroup = (id: string | null | undefined, kind: ShelfKind) => shelf.find((e) => e.id === id)?.kind === kind;
+  const onFold = (kind: ShelfKind, fold: boolean) => {
+    if (fold && inGroup(message?.at, kind)) setMessage(null);
+    if (fold) a.disarm();
+    props.onFold(kind, fold);
+  };
   const onFile = (e: ChangeEvent<HTMLInputElement>) => {
     const input = e.currentTarget;
     const file = input.files?.[0];
@@ -383,6 +404,8 @@ export function ReplaysScreen(props: Props) {
         selected={a.selected}
         confirming={a.confirming}
         note={shown}
+        folded={props.folded}
+        onFold={onFold}
         onToggle={a.toggle}
         onWatch={a.watch}
         onKeep={a.keep}

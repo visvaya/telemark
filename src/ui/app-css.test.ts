@@ -88,7 +88,7 @@ describe("app.css", () => {
   // In an older browser such a rule is dropped without a word: a chosen colour without its frame, a list without
   // its columns. It goes behind `@supports` with a layout the older browsers keep, or is written another way.
   it("uses nothing the oldest supported browsers lack outside an @supports block", () => {
-    const css = outsideSupports(STYLESHEET.replace(/\/\*[\s\S]*?\*\//g, ""));
+    const css = outsideSupports(STYLESHEET.replaceAll(/\/\*[\s\S]*?\*\//g, ""));
     const found = ABOVE_THE_FLOOR.filter(({ pattern }) => css.includes(pattern)).map(
       ({ feature, firstIn }) => `${feature} (${firstIn})`,
     );
