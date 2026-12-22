@@ -54,6 +54,11 @@ describe("reduceOffline", () => {
     });
   });
 
+  it("forgets the version of the waiting release when a newer one replaces it", () => {
+    const named = { ...INITIAL_OFFLINE_STATE, updateWaiting: true, updateVersion: "0.9.0" };
+    expect(reduceOffline(named, "update-waiting")).toMatchObject({ updateWaiting: true, updateVersion: null });
+  });
+
   it("returns a new state and leaves the one it was given", () => {
     const before = { ...INITIAL_OFFLINE_STATE };
     const after = reduceOffline(INITIAL_OFFLINE_STATE, "ready");

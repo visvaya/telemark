@@ -206,8 +206,10 @@ export function MenuScreen({
     if (chosen === null) return setMessage({ text: UI_TEXT.fileNotRead, error: true });
     const exe = chosen[0] ?? gameFiles.exe;
     const dat = chosen[1] ?? gameFiles.dat;
-    const outcome = gameFilesOutcome({ ...(exe ? { exe } : {}), ...(dat ? { dat } : {}) }, (exeBytes, datBytes) =>
-      originalHillChoices(readOriginalHills(exeBytes, datBytes)),
+    const outcome = gameFilesOutcome(
+      { ...(exe ? { exe } : {}), ...(dat ? { dat } : {}) },
+      (exeBytes, datBytes) => originalHillChoices(readOriginalHills(exeBytes, datBytes)),
+      gameFiles,
     );
     if (outcome.keep) onGameFiles(outcome.keep);
     if (outcome.hills) onOriginalHills(outcome.hills);

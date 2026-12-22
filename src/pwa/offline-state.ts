@@ -62,7 +62,8 @@ export function reduceOffline(state: OfflineState, event: OfflineEvent): Offline
     return { ...state, readiness: "unavailable", unavailable: { cause: event.cause, detail: event.detail } };
   }
   if (typeof event === "object") return { ...state, updateVersion: event.version };
-  if (event === "update-waiting") return { ...state, updateWaiting: true };
+  // A newer release that replaces the waiting one has no version yet; the old one must not be named for it.
+  if (event === "update-waiting") return { ...state, updateWaiting: true, updateVersion: null };
   if (event === "update-failed") return { ...state, updateFailures: state.updateFailures + 1 };
   if (event === "update-elsewhere") return { ...state, updatedElsewhere: true };
   if (event === "update-active") return { ...state, updateWaiting: false, updateVersion: null };
