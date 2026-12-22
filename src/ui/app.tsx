@@ -130,6 +130,8 @@ function useBackHistory(display: (next: Screen) => void) {
   const depth = useRef(0);
   /** Whether the page is one entry below the one of the screen shown, to be added at the next activation. */
   const owed = useRef(false);
+  /** The screen of the entry at each depth, as this page wrote it. */
+  const entries = useRef<HistoryScreen[]>([]);
   /** Set by a step through the history of the game's own: the depth it lands at. Its popstate does nothing else. */
   const pending = useRef<number | null>(null);
   const remembered = useRef<Partial<Record<HistoryScreen, Screen>>>({ menu: MENU });
@@ -151,12 +153,14 @@ function useBackHistory(display: (next: Screen) => void) {
   const settle = useCallback(() => {
     if (!owed.current) return;
     owed.current = false;
+    entries.current[depth.current] = current.current.kind;
     globalThis.history.pushState(historyState(current.current.kind, depth.current), "");
   }, []);
 
   const show = (next: Screen) => {
     settle();
-    const move = showMove(current.current.kind, next.kind, depth.current);
+    const move = showMove(current.current.kind, next.kind, depth.current, entries.current[depth.current - 1]);
+    entries.current[move.depth] = next.kind;
     if (move.kind === "return") {
       pending.current = move.depth;
       globalThis.history.go(move.depth - depth.current);

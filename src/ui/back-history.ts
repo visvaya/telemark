@@ -82,20 +82,22 @@ export function backMove(
 
 /**
  * How showing another screen changes the history, with the depth of its entry: a new entry, the same one, or a
- * step back to an entry already there.
+ * step back to an entry already there. `below` is the screen of the entry under the one shown, if it is known.
  */
 export function showMove(
   previous: HistoryScreen,
   next: HistoryScreen,
   depth: number,
+  below: HistoryScreen | undefined,
 ): { readonly kind: "push" | "replace" | "return"; readonly depth: number } {
   // Deeper than 0 there is an entry under the screen shown for the menu; at 0 the page is on it already.
   if (next === "menu") return { kind: depth > 0 ? "return" : "replace", depth: 0 };
   if (next === previous) return { kind: "replace", depth };
   // The board after one of its jumps, the cup standings or the end of a cup takes their place: a back must never
-  // show those screens with the run that has moved on.
+  // show those screens with the run that has moved on. A step back only onto a board: a cup read from a file in the
+  // setup has the setup under it, which stays.
   if (next === "contest" && (previous === "contest-jump" || previous === "cup-standings" || previous === "cup-end")) {
-    return depth > 1 ? { kind: "return", depth: depth - 1 } : { kind: "replace", depth };
+    return below === "contest" ? { kind: "return", depth: depth - 1 } : { kind: "replace", depth };
   }
   return { kind: "push", depth: depth + 1 };
 }

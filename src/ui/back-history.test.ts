@@ -67,25 +67,29 @@ describe("what the back gesture does", () => {
 
 describe("how another screen changes the history", () => {
   it("adds an entry for a screen opened from another", () => {
-    expect(showMove("menu", "hills", 0)).toEqual({ kind: "push", depth: 1 });
-    expect(showMove("contest", "cup-standings", 2)).toEqual({ kind: "push", depth: 3 });
+    expect(showMove("menu", "hills", 0, undefined)).toEqual({ kind: "push", depth: 1 });
+    expect(showMove("contest", "cup-standings", 2, undefined)).toEqual({ kind: "push", depth: 3 });
   });
 
   it("keeps the entry for another screen of the same kind", () => {
-    expect(showMove("jump", "jump", 2)).toEqual({ kind: "replace", depth: 2 });
+    expect(showMove("jump", "jump", 2, undefined)).toEqual({ kind: "replace", depth: 2 });
   });
 
   it("goes back to the menu's own entry for the menu", () => {
-    expect(showMove("jump", "menu", 2)).toEqual({ kind: "return", depth: 0 });
-    expect(showMove("jump", "menu", 0)).toEqual({ kind: "replace", depth: 0 });
-    expect(showMove("menu", "menu", 0)).toEqual({ kind: "replace", depth: 0 });
+    expect(showMove("jump", "menu", 2, undefined)).toEqual({ kind: "return", depth: 0 });
+    expect(showMove("jump", "menu", 0, undefined)).toEqual({ kind: "replace", depth: 0 });
+    expect(showMove("menu", "menu", 0, undefined)).toEqual({ kind: "replace", depth: 0 });
   });
 
   it.each(["contest-jump", "cup-standings", "cup-end"] as const)(
     "never adds an entry for the board shown after %s",
     (previous) => {
-      expect(showMove(previous, "contest", 3)).toEqual({ kind: "return", depth: 2 });
-      expect(showMove(previous, "contest", 1)).toEqual({ kind: "replace", depth: 1 });
+      expect(showMove(previous, "contest", 3, "contest")).toEqual({ kind: "return", depth: 2 });
+      expect(showMove(previous, "contest", 1, "menu")).toEqual({ kind: "replace", depth: 1 });
     },
   );
+
+  it("keeps the setup under a board shown after standings read there from a file", () => {
+    expect(showMove("cup-standings", "contest", 2, "contest-setup")).toEqual({ kind: "replace", depth: 2 });
+  });
 });

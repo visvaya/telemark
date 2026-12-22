@@ -669,13 +669,17 @@ test("a cup goes on after the page is loaded again, and a new one asks first", a
   await expect(button(page, RESUME)).toHaveCount(0);
 });
 
-/** A cup started and saved to a file; the page then has no competition kept, and the setup screen is open. */
-async function openSetupWithCupFile(page: Page, traits: DeviceTraits) {
+/**
+ * A cup started, taken on by `goOn` and saved to a file; the page then has no competition kept, and the setup screen
+ * is open.
+ */
+async function openSetupWithCupFile(page: Page, traits: DeviceTraits, goOn = async (): Promise<void> => {}) {
   // The file comes as a download on every device, so the test can take it.
   await page.addInitScript(() => Object.defineProperty(navigator, "canShare", { value: undefined }));
   await openMenu(page);
   await startCpuCup(page, traits);
   const board = await page.locator(".contest-table").innerText();
+  await goOn();
   const [download] = await Promise.all([
     page.waitForEvent("download"),
     press(button(page, "Zapisz zawody do pliku"), traits),
@@ -698,6 +702,18 @@ test("a cup saved to a file goes on from it on a page without it", async ({ page
   await input.setInputFiles(file);
   await expect(page.getByText("Konkurs 1 z 2")).toBeVisible();
   expect(await page.locator(".contest-table").innerText()).toBe(board);
+});
+
+test("back after going on from cup standings read in the setup returns to the setup", async ({ page, traits }) => {
+  const { file, input } = await openSetupWithCupFile(page, traits, async () => {
+    await playCupCompetition(page, traits, 0, twoOwnHills()[0].name);
+    await openCupStandings(page, traits);
+  });
+  await input.setInputFiles(file);
+  await press(button(page, /\(konkurs 2 z 2\)$/), traits);
+  await expect(page.getByText("Konkurs 2 z 2")).toBeVisible();
+  await page.goBack();
+  await expect(input).toBeAttached();
 });
 
 test("a competition file that is slow to read does not start the competition once the setup is left", async ({
