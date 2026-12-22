@@ -118,6 +118,13 @@ export async function openJumpFromStart(page: Page, traits: DeviceTraits, addres
   await openJump(page, traits);
 }
 
+/**
+ * A notification or another window takes the focus while the page stays visible. Its event is all the game gets,
+ * so this sends that event.
+ */
+export const loseFocus = (page: Page): Promise<boolean> =>
+  page.evaluate(() => globalThis.dispatchEvent(new Event("blur")));
+
 /** The rows of one group of the replays screen. */
 export const replayRows = (page: Page, group: string): Locator =>
   page.getByRole("region", { name: group }).getByRole("listitem");

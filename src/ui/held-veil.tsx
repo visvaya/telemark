@@ -30,14 +30,20 @@ interface WaitingMenu {
   closeMenu: () => void;
 }
 
+/** What the ways back need of the player's hands on the jump (`useSteering`). */
+interface Hands {
+  controls: ControlScheme;
+  resetHands: () => void;
+}
+
 /**
  * The ways back into a jump: the press on the veil, and the menu's own button, which is such a press too. Each
  * gives the mouse back to the picture, so the player need not press the picture for it, which would be a press of
- * the game's.
+ * the game's. Each also drops what the hands did meanwhile: a finger on a zone drags on while the jump waits.
  */
-export function useGoOn(menu: WaitingMenu, controls: ControlScheme, picture: RefObject<HTMLCanvasElement | null>) {
+export function useGoOn(menu: WaitingMenu, hands: Hands, picture: RefObject<HTMLCanvasElement | null>) {
   const takeMouse = () => {
-    if (controls === "mouse" && picture.current) requestMouseCapture(picture.current);
+    if (hands.controls === "mouse" && picture.current) requestMouseCapture(picture.current);
   };
   return {
     /** Whether the veil is up. */
@@ -45,10 +51,12 @@ export function useGoOn(menu: WaitingMenu, controls: ControlScheme, picture: Ref
     goOn: (byPointer: boolean) => {
       picture.current?.focus();
       if (byPointer) takeMouse();
+      hands.resetHands();
       menu.release();
     },
     resume: () => {
       if (menu.held) takeMouse();
+      hands.resetHands();
       menu.closeMenu();
     },
   };

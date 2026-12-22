@@ -2,8 +2,8 @@ import { mouseButtons, type PlayerInput } from "../game/player-input";
 import { lockLossAction, requestMouseCapture } from "../game/pointer-lock";
 
 export interface PointerLockWatch {
-  /** Frees the mouse when the canvas holds it, as the game's own doing (no menu follows). */
-  release: () => void;
+  /** Frees the mouse when the canvas holds it, as the game's own doing (no menu follows); says whether it did. */
+  release: () => boolean;
   /** Stops watching, and frees the mouse if the canvas still holds it. */
   dispose: () => void;
 }
@@ -37,9 +37,10 @@ export function watchPointerLock(canvas: PictureTarget, input: PlayerInput, on: 
   document.addEventListener("pointerlockchange", onLockChange);
   return {
     release() {
-      if (document.pointerLockElement !== canvas) return;
+      if (document.pointerLockElement !== canvas) return false;
       releasing = true;
       document.exitPointerLock();
+      return true;
     },
     dispose() {
       document.removeEventListener("pointerlockchange", onLockChange);

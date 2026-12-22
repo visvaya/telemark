@@ -267,7 +267,7 @@ function KeepNote({ text }: { text: string }) {
   );
 }
 
-/** What the pause button shows: the sign of a pause, or with a mouse the key that opens the menu. */
+/** The button that opens the menu: a pause sign, or with a mouse the key that does the same. */
 function PauseButton(props: {
   touch: boolean;
   menuOpen: boolean;
@@ -431,7 +431,7 @@ export function JumpScreen(props: Props) {
   const bar = replay !== null && settings.replays.slider && cpu === null;
   const tiltAsk = useAskAboutTilt(steering, replay === null, menu);
   const pictureLabel = pictureLabelOf(hill, controls, props.contest !== undefined, settings.letterShortcuts);
-  const { waiting, goOn, resume } = useGoOn(menu, controls, canvasRef);
+  const { waiting, goOn, resume } = useGoOn(menu, steering, canvasRef);
   return (
     <div className={gameClass({ touch, controls, menuOpen: menu.menuOpen, replaying: replay !== null, bar })}>
       <PauseButton touch={touch} menuOpen={menu.menuOpen} buttonRef={pauseButtonRef} onPause={menu.openMenu} />

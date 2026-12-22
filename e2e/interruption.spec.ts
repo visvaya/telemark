@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { button, openJumpFromStart, press, TEXT } from "./support/app";
+import { button, loseFocus, openJumpControls, openJumpFromStart, press, TEXT } from "./support/app";
 import { AUDIBLE_LEVEL, audioState, installAudioProbe, SILENT_LEVEL } from "./support/audio-probe";
 import { expect, test } from "./support/fixtures";
 import { scrollState } from "./support/geometry";
@@ -91,10 +91,6 @@ test.describe("hiding the page in the middle of a jump", () => {
 });
 
 test.describe("something taking the page's focus in the middle of a jump", () => {
-  // A notification or another window takes the focus while the page stays visible. Its event is all the game
-  // gets, so the test sends that event.
-  const loseFocus = (page: Page) => page.evaluate(() => globalThis.dispatchEvent(new Event("blur")));
-
   test("makes the jump wait, and a click goes on from there without pressing anything", async ({ page, traits }) => {
     await openJumpFromStart(page, traits);
     const veil = button(page, TEXT.held);
@@ -115,6 +111,14 @@ test.describe("something taking the page's focus in the middle of a jump", () =>
     // The result is final, so there is nothing left to wait with.
     await loseFocus(page);
     await expect(veil).toHaveCount(0);
+    // A replay needs no hands, so it goes on too.
+    await openJumpControls(page, traits);
+    await press(button(page, TEXT.watchReplay), traits);
+    await expect(page.locator(".game.replaying")).toBeVisible();
+    await loseFocus(page);
+    const frameInReplay = await frameNow(page);
+    await expect.poll(() => frameNow(page), "the replay goes on").toBeGreaterThan(frameInReplay + FRAMES_AROUND_HIDING);
+    await expect(veil).toHaveCount(0);
   });
 
   test("by taking the captured mouse opens the menu, and the way back to the jump takes the mouse again", async ({
@@ -130,6 +134,23 @@ test.describe("something taking the page's focus in the middle of a jump", () =>
         await page.evaluate(() => document.exitPointerLock());
         await button(page, TEXT.resume).click();
         await expect(button(page, TEXT.held)).toHaveCount(0);
+        await expect.poll(captured).toBe(true);
+      },
+    });
+  });
+
+  test("by Escape as a key while the mouse is captured is the same as taking the mouse", async ({ page, traits }) => {
+    test.skip(!traits.desktop, "the capture of the mouse belongs to the desktop");
+    await openJumpFromStart(page, traits);
+    const captured = () => page.evaluate(() => document.pointerLockElement !== null);
+    await playCleanJump(page, traits, {
+      afterStart: async () => {
+        test.skip(!(await captured()), "this engine refused to capture the mouse");
+        await page.keyboard.press("Escape");
+        await expect(button(page, TEXT.resume)).toBeVisible();
+        await page.keyboard.press("Escape");
+        await expect(button(page, TEXT.held)).toBeFocused();
+        await button(page, TEXT.held).click();
         await expect.poll(captured).toBe(true);
       },
     });

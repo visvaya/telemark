@@ -241,6 +241,7 @@ describe("player input on the jump screen", () => {
     const t = setUp(false);
     t.pointer("pointerdown", { buttons: 1 });
     key("keydown", "KeyX");
+    key("keydown", "ArrowDown");
     page.window.dispatchEvent(new Event("blur"));
     expect(t.calls.interrupted).toBe(1);
     expect(t.input.takeFrame()).toMatchObject({ dy: 0 });
@@ -283,7 +284,8 @@ describe("the capture of the mouse during a jump", () => {
 
   it("let go by the game interrupts nothing", () => {
     const t = capturedPicture();
-    t.watch.release();
+    expect(t.watch.release()).toBe(true);
+    expect(t.watch.release()).toBe(false);
     expect(page.document.pointerLockElement).toBeNull();
     expect(t.calls).toEqual({ menu: 0, interrupted: 0 });
     t.watch.dispose();

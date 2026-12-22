@@ -144,7 +144,8 @@ function inputHandlers(o: () => JumpLoopOptions, runs: RunSwitch, lock: PointerL
     replaying: runs.replaying,
     replayPress: runs.press,
     escape: () => {
-      lock.release();
+      // A key that frees a captured mouse takes it from the jump, as the browser's own Escape does.
+      if (lock.release()) interrupted();
       o().escapeMenu();
     },
     hasLastJump: () => runs.controls.lastJump() !== null,

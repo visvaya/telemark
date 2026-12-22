@@ -1,7 +1,7 @@
 import { writeFile } from "node:fs/promises";
 import { AxeBuilder } from "@axe-core/playwright";
 import type { Page, TestInfo } from "@playwright/test";
-import { button, onEveryScreen, openMenu, press } from "./support/app";
+import { button, loseFocus, onEveryScreen, openJumpFromStart, openMenu, press, TEXT } from "./support/app";
 import { startCpuCup } from "./support/competition";
 import { expect, test } from "./support/fixtures";
 import { foldAllGroups, openSeededReplays } from "./support/replays";
@@ -87,6 +87,16 @@ test("the replays screen with its groups, open and folded, passes an axe WCAG 2.
   await scan(page, "replays with groups folded", result);
   await recordUnverified(testInfo, result.unverified);
   expect(result.scanned).toEqual(["replays with groups open", "replays with groups folded"]);
+});
+
+test("the jump that waits for the player passes an axe WCAG 2.2 AA scan", async ({ page, traits }, testInfo) => {
+  const result: Scan = { scanned: [], unverified: [] };
+  await openJumpFromStart(page, traits);
+  await loseFocus(page);
+  await expect(button(page, TEXT.held)).toBeFocused();
+  await scan(page, "jump that waits", result);
+  await recordUnverified(testInfo, result.unverified);
+  expect(result.scanned).toEqual(["jump that waits"]);
 });
 
 /** The button that starts the second round of a competition. */
