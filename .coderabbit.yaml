@@ -93,7 +93,7 @@ reviews:
         object it received as a parameter: return a new value.
     - path: "src/{ui,render}/**"
       instructions: >-
-        Interface text only in src/text/ui-text.ts (Polish). Accessible markup; the content security policy in
+        Interface text only in src/text/ (Polish). Accessible markup; the content security policy in
         public/_headers applies.
     - path: "src/text/**"
       instructions: >-
