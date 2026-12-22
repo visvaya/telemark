@@ -376,6 +376,7 @@ const FRAMED_TEXTS: readonly string[] = (() => {
     r.removed(3),
     r.keptFull,
     r.loadedFull,
+    r.notReady,
     r.budgetFull,
     r.keptDone,
     r.cleanedAway,

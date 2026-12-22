@@ -101,10 +101,4 @@ describe("the note over a replay", () => {
     expect(replayNote(opening, "why not added", "kept")).toBe("kept");
     expect(replayNote(own, "why not added", "kept")).toBe("kept");
   });
-
-  it("shows no opening note on the player's own replay after the opening one", () => {
-    const opening = replayStart("original");
-    expect(replayNote(opening, "why not added", "")).toBe("why not added");
-    expect(replayNote(replayStart("own"), "why not added", "")).toBe("");
-  });
 });

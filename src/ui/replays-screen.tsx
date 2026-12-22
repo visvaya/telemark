@@ -308,7 +308,7 @@ function useReplayActions(p: Props, setMessage: (message: Message) => void, head
         if (entry) {
           const here = latest.current;
           const placed = placeOriginal(here.shelf, entry, cleanupOf(here.settings.replays), new Date());
-          if (placed === "added" || placed === "cleanedAway") {
+          if (placed === "added") {
             onChangeShelf((current) => withLoaded(current, entry).shelf);
             p.onFold("loaded", false);
           }
