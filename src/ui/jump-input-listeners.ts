@@ -8,11 +8,18 @@ export interface PointerLockWatch {
   dispose: () => void;
 }
 
+interface LockLossHandlers {
+  /** The browser took the mouse from the game, whatever for: the hands are off the jump. */
+  interrupted: () => void;
+  /** It did so as the Escape key does, on a page that keeps the focus. */
+  openMenu: () => void;
+}
+
 /**
  * Watches the capture of the mouse: it is captured during a jump and free between jumps, so the buttons around
- * the picture can be reached. A capture lost to the browser rather than to the game calls `onLost`.
+ * the picture can be reached. A capture lost to the browser rather than to the game is told to `on`.
  */
-export function watchPointerLock(canvas: HTMLCanvasElement, input: PlayerInput, onLost: () => void): PointerLockWatch {
+export function watchPointerLock(canvas: PictureTarget, input: PlayerInput, on: LockLossHandlers): PointerLockWatch {
   let releasing = false;
   const onLockChange = () => {
     if (document.pointerLockElement === canvas) {
@@ -23,7 +30,9 @@ export function watchPointerLock(canvas: HTMLCanvasElement, input: PlayerInput, 
     input.release("mouse");
     const loss = { releasedByGame: releasing, focused: document.hasFocus(), hidden: document.hidden };
     releasing = false;
-    if (lockLossAction(loss) === "menu") onLost();
+    if (loss.releasedByGame) return;
+    on.interrupted();
+    if (lockLossAction(loss) === "menu") on.openMenu();
   };
   document.addEventListener("pointerlockchange", onLockChange);
   return {
@@ -43,7 +52,12 @@ export function watchPointerLock(canvas: HTMLCanvasElement, input: PlayerInput, 
 type PictureTarget = Pick<HTMLCanvasElement, "addEventListener" | "removeEventListener" | "requestPointerLock">;
 
 interface InputHandlers {
-  /** Whether the menu is open: the mouse then does not lean, and keys other than Escape belong to the menu. */
+  /** The window lost the focus: to another one, or to a notification over the page. */
+  interrupted: () => void;
+  /**
+   * Whether the menu is open or the jump waits for a click: the mouse then does not lean, and keys other than
+   * Escape belong to the buttons.
+   */
   paused: () => boolean;
   /** Lean per mickey of vertical mouse motion. */
   mouseGain: () => number;
@@ -134,6 +148,7 @@ export function listenToPlayerInput(canvas: PictureTarget, input: PlayerInput, h
     input.release("mouse");
     input.release("keys");
     input.setLeanKeys(0);
+    handlers.interrupted();
   };
   const onKey = (e: KeyboardEvent, down: boolean) => {
     // While the menu is open the keys belong to its buttons; Escape still closes it (or goes back from a panel), and a key let go still

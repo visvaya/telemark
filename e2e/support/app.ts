@@ -22,6 +22,8 @@ export const TEXT = {
   builtInHill: "Ćwiczebna",
   pause: "Pauza i ustawienia",
   resume: "Wróć do gry",
+  /** The button over the whole screen while the jump waits for a click. */
+  held: /^Pauza\. Po (kliknięciu|dotknięciu) skaczesz dalej\.$/,
   jumpAgain: /^Skocz jeszcze raz/,
   watchReplay: /^Obejrzyj ostatni skok/,
   replaySpeed: /^Tempo: /,

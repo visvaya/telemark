@@ -22,11 +22,14 @@ export function afterEscape(state: MenuState): MenuState {
  */
 export function usePauseMenu() {
   const [{ open: menuOpen, panel }, setState] = useState<MenuState>({ open: false, panel: "menu" });
+  /** The jump waits for a click: the mouse or the focus was taken from the player in the middle of it. */
+  const [held, setHeld] = useState(false);
   /** For the jump loop, which outlives a render. */
   const pausedRef = useRef(false);
   const panelHeadingRef = useRef<HTMLHeadingElement>(null);
   const pauseButtonRef = useRef<HTMLButtonElement>(null);
   const resumeButtonRef = useRef<HTMLButtonElement>(null);
+  const heldButtonRef = useRef<HTMLButtonElement>(null);
   const menuWasOpenRef = useRef(false);
   const shownPanelRef = useRef<MenuPanel>("menu");
 
@@ -44,17 +47,31 @@ export function usePauseMenu() {
     (opener ?? resumeButtonRef.current)?.focus();
   }, [panel]);
   useEffect(() => {
-    pausedRef.current = menuOpen;
-    // The controls cover everything else, so the focus goes into them and returns to the pause button after.
+    pausedRef.current = menuOpen || held;
+  }, [menuOpen, held]);
+  useEffect(() => {
+    // The controls cover everything else, so the focus goes into them and returns to the pause button after; a
+    // jump that waits has one thing to press, which takes it.
     if (menuOpen) resumeButtonRef.current?.focus();
+    else if (held) heldButtonRef.current?.focus();
     else if (menuWasOpenRef.current) pauseButtonRef.current?.focus();
     menuWasOpenRef.current = menuOpen;
-  }, [menuOpen]);
+  }, [menuOpen, held]);
 
   const setPanel = useCallback((next: MenuPanel) => setState((state) => ({ ...state, panel: next })), []);
   const openMenu = useCallback(() => setState({ open: true, panel: "menu" }), []);
   const escapeMenu = useCallback(() => setState(afterEscape), []);
-  const closeMenu = () => setState({ open: false, panel: "menu" });
+  /** At once, so no frame of the jump runs without the player's hands on it. */
+  const hold = useCallback(() => {
+    pausedRef.current = true;
+    setHeld(true);
+  }, []);
+  const release = () => setHeld(false);
+  /** Closes the menu by one of its own buttons, which also ends the waiting; Escape leaves the jump waiting. */
+  const closeMenu = () => {
+    setState({ open: false, panel: "menu" });
+    release();
+  };
 
   return {
     menuOpen,
@@ -63,6 +80,10 @@ export function usePauseMenu() {
     openMenu,
     escapeMenu,
     closeMenu,
+    held,
+    hold,
+    release,
+    heldButtonRef,
     pausedRef,
     panelHeadingRef,
     pauseButtonRef,
