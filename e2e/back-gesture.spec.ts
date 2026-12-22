@@ -94,6 +94,14 @@ test("a reload adds no entry, on the menu or deeper", async ({ page, traits }) =
   expect((await historyAt(page)).length).toBe(atMenu.length + 1);
 });
 
+test("a reload on the menu's entry names it the menu's again", async ({ page }) => {
+  await openMenu(page);
+  // What a back over several entries can leave: the menu's depth under the name of a screen since left.
+  await page.evaluate(() => history.replaceState({ screen: "contest", depth: 0 }, ""));
+  await page.reload();
+  await expect.poll(() => entryOf(page)).toEqual(MENU_ENTRY);
+});
+
 test("back on the main menu leaves the game on the main menu", async ({ page }) => {
   await openMenu(page);
   const address = page.url();

@@ -186,6 +186,8 @@ function useBackHistory(display: (next: Screen) => void) {
       globalThis.history.go(-entry.depth);
     } else {
       owed.current = entry.depth === BASE_ENTRY.depth;
+      // A back over several entries can leave the menu's entry under the name of a screen since left.
+      if (entry.depth === 0) globalThis.history.replaceState(historyState("menu", 0), "");
     }
     const onPop = (event: PopStateEvent) => {
       if (pending.current !== null) {
