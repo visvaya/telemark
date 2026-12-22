@@ -107,3 +107,15 @@ test("the last jump plays again to the same landing, pauses on a press of the pi
   await expect(button(page, TEXT.jumpAgain)).toBeVisible();
   await expect(button(page, TEXT.watchReplay)).toBeEnabled();
 });
+
+test("P after a jump by touch takes the focus from the zone the replay hides to the picture", async ({
+  page,
+  traits,
+}) => {
+  test.skip(!traits.touch, "only a touch screen has zones for the replay to hide");
+  await openJumpFromStart(page, traits);
+  await playCleanJump(page, traits);
+  await expect(page.locator(".touch-pad:focus")).toHaveCount(1);
+  await page.keyboard.press("KeyP");
+  await expect(jumpCanvas(page)).toBeFocused();
+});
