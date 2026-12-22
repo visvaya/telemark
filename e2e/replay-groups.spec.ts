@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import {
-  TEXT,
+  backToMenu,
   button,
   openHillList,
   openJump,
@@ -9,6 +9,7 @@ import {
   openReplays,
   press,
   replayRows,
+  TEXT,
 } from "./support/app";
 import { expect, test, type DeviceTraits } from "./support/fixtures";
 import { playCleanJump } from "./support/jump";
@@ -32,7 +33,7 @@ async function removeRowOf(page: Page, group: string, traits: DeviceTraits) {
 
 /** Back to the menu and into the replays again, without a reload: what the game remembers stays. */
 async function leaveAndReturn(page: Page, traits: DeviceTraits) {
-  await press(button(page, TEXT.back), traits);
+  await backToMenu(page, traits);
   await press(button(page, TEXT.replays), traits);
   await expect(page.getByRole("heading", { name: TEXT.replays })).toBeVisible();
 }
@@ -180,7 +181,7 @@ test("a jump in training or a new record does not open the groups the player fol
   await openReplays(page, traits);
   await press(toggleOf(page, "Rekordy skoczni"), traits);
   await press(toggleOf(page, "Ostatnie skoki"), traits);
-  await press(button(page, TEXT.back), traits);
+  await backToMenu(page, traits);
 
   // Another jump on the same hill, then back to the replays without a reload.
   await openHillList(page, traits);

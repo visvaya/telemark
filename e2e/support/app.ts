@@ -56,6 +56,15 @@ export async function press(target: Locator, traits: DeviceTraits): Promise<void
   await (traits.touch ? target.tap() : target.click());
 }
 
+/**
+ * A screen's own back to the main menu. It goes through the browser's history, so the menu arrives a moment after
+ * the press; a press on the menu that did not wait could still hit the screen left.
+ */
+export async function backToMenu(page: Page, traits: DeviceTraits): Promise<void> {
+  await press(button(page, TEXT.back), traits);
+  await expect(page.getByRole("heading", { name: TEXT.menuHeading })).toBeVisible();
+}
+
 /** Geometry is measured only after the web fonts are in, or the text boxes still have fallback metrics. */
 export async function fontsReady(page: Page): Promise<void> {
   await page.evaluate(async () => {
@@ -164,27 +173,27 @@ export async function onEachMenuScreen(page: Page, traits: DeviceTraits, check: 
   await check("menu");
   await openOutfit(page, traits);
   await check("outfit");
-  await press(button(page, TEXT.back), traits);
+  await backToMenu(page, traits);
   await press(button(page, TEXT.howTo), traits);
   await expect(page.getByRole("heading", { name: TEXT.howTo })).toBeVisible();
   await check("how to jump");
-  await press(button(page, TEXT.back), traits);
+  await backToMenu(page, traits);
   await press(button(page, TEXT.install), traits);
   await expect(page.getByRole("heading", { name: TEXT.install })).toBeVisible();
   await check("install");
-  await press(button(page, TEXT.back), traits);
+  await backToMenu(page, traits);
   await press(button(page, TEXT.about), traits);
   await expect(page.getByRole("heading", { name: TEXT.about })).toBeVisible();
   await check("about");
-  await press(button(page, TEXT.back), traits);
+  await backToMenu(page, traits);
   await press(button(page, TEXT.settings), traits);
   await expect(page.getByRole("heading", { name: TEXT.settings })).toBeVisible();
   await check("settings");
-  await press(button(page, TEXT.back), traits);
+  await backToMenu(page, traits);
   await press(button(page, TEXT.replays), traits);
   await expect(page.getByRole("heading", { name: TEXT.replays })).toBeVisible();
   await check("replays");
-  await press(button(page, TEXT.back), traits);
+  await backToMenu(page, traits);
   await openCompetitionSetup(page, traits);
   await check("competition setup");
   await press(button(page, TEXT.contestStart), traits);
