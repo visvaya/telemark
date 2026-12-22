@@ -13,6 +13,7 @@ import { AbandonChoice } from "./abandon-question";
 import { JumpMenu } from "./jump-menu";
 import { ReplayBar } from "./replay-bar";
 import { nextReplaySpeed, replayNote, type JumpRecording, type ReplaySource, type ReplayView } from "./jump-replay";
+import { HeldVeil, useGoOn } from "./held-veil";
 import type { FinishedJump, JumpLoopControls } from "./jump-runs";
 import type { KeepOutcome } from "./use-replay-shelf";
 import type { JumpResult } from "./jump-round";
@@ -266,16 +267,34 @@ function KeepNote({ text }: { text: string }) {
   );
 }
 
-/** What the pause button shows: the sign of a pause, or with a mouse the key that opens the menu. */
-function PauseSign({ touch }: { touch: boolean }) {
-  return touch ? (
-    <svg viewBox="0 0 6 6" width="18" height="18" shapeRendering="crispEdges" aria-hidden="true">
-      <rect x="0" y="0" width="2" height="6" fill="currentColor" />
-      <rect x="4" y="0" width="2" height="6" fill="currentColor" />
-    </svg>
-  ) : (
-    // With the mouse captured, or in full screen, the key is the way out: it is what the button says.
-    <span aria-hidden="true">{JUMP_TEXT.pauseKey}</span>
+/** The button that opens the menu: a pause sign, or with a mouse the key that does the same. */
+function PauseButton(props: {
+  touch: boolean;
+  menuOpen: boolean;
+  buttonRef: RefObject<HTMLButtonElement | null>;
+  onPause: () => void;
+}) {
+  const { touch, menuOpen } = props;
+  return (
+    <button
+      type="button"
+      className="pause-button"
+      aria-label={touch ? JUMP_TEXT.pause : JUMP_TEXT.pauseKeyName}
+      aria-expanded={menuOpen}
+      inert={menuOpen}
+      ref={props.buttonRef}
+      onClick={props.onPause}
+    >
+      {touch ? (
+        <svg viewBox="0 0 6 6" width="18" height="18" shapeRendering="crispEdges" aria-hidden="true">
+          <rect x="0" y="0" width="2" height="6" fill="currentColor" />
+          <rect x="4" y="0" width="2" height="6" fill="currentColor" />
+        </svg>
+      ) : (
+        // With the mouse captured, or in full screen, the key is the way out: it is what the button says.
+        <span aria-hidden="true">{JUMP_TEXT.pauseKey}</span>
+      )}
+    </button>
   );
 }
 
@@ -363,7 +382,7 @@ export function JumpScreen(props: Props) {
   const touch = useMediaQuery(TOUCH_QUERY);
   const steering = useSteering(touch, settings, onSettings);
   const { controls, tiltOn } = steering;
-  const { pausedRef, panelHeadingRef, pauseButtonRef, resumeButtonRef, ...menu } = usePauseMenu();
+  const { pausedRef, panelHeadingRef, pauseButtonRef, resumeButtonRef, heldButtonRef, ...menu } = usePauseMenu();
   useBackAction(props.setEscapeAction, menu.openMenu, menu.escapeMenu);
   const look = useVisitScenery(settings.scenery, settings.weather);
   const ghost = props.recordGhost;
@@ -391,6 +410,7 @@ export function JumpScreen(props: Props) {
     soundRef: props.sounds.soundRef,
     originalSounds: props.sounds.original,
     pausedRef,
+    hold: menu.hold,
     pauseButtonRef,
     openMenu: menu.openMenu,
     escapeMenu: menu.escapeMenu,
@@ -411,19 +431,10 @@ export function JumpScreen(props: Props) {
   const bar = replay !== null && settings.replays.slider && cpu === null;
   const tiltAsk = useAskAboutTilt(steering, replay === null, menu);
   const pictureLabel = pictureLabelOf(hill, controls, props.contest !== undefined, settings.letterShortcuts);
+  const { waiting, goOn, resume } = useGoOn(menu, steering, canvasRef);
   return (
     <div className={gameClass({ touch, controls, menuOpen: menu.menuOpen, replaying: replay !== null, bar })}>
-      <button
-        type="button"
-        className="pause-button"
-        aria-label={touch ? JUMP_TEXT.pause : JUMP_TEXT.pauseKeyName}
-        aria-expanded={menu.menuOpen}
-        inert={menu.menuOpen}
-        ref={pauseButtonRef}
-        onClick={menu.openMenu}
-      >
-        <PauseSign touch={touch} />
-      </button>
+      <PauseButton touch={touch} menuOpen={menu.menuOpen} buttonRef={pauseButtonRef} onPause={menu.openMenu} />
       <div className="game-stage" ref={stageRef} inert={menu.menuOpen}>
         <canvas ref={canvasRef} tabIndex={-1} role="img" aria-label={pictureLabel} />
         <KeepNote text={menu.menuOpen ? "" : keepLast.keepNote} />
@@ -448,7 +459,7 @@ export function JumpScreen(props: Props) {
             menu.closeMenu();
             props.onPickHill(picked);
           }}
-          onResume={menu.closeMenu}
+          onResume={resume}
           onAgain={() => {
             loop.restart();
             menu.closeMenu();
@@ -470,9 +481,10 @@ export function JumpScreen(props: Props) {
           onOtherReplay={props.onOpenReplays}
         />
       </div>
-      {touch && <Zone side="left" steering={steering} inert={menu.menuOpen} replaying={replay !== null} />}
-      {touch && <Zone side="right" steering={steering} inert={menu.menuOpen} replaying={replay !== null} />}
+      {touch && <Zone side="left" steering={steering} inert={menu.menuOpen || waiting} replaying={replay !== null} />}
+      {touch && <Zone side="right" steering={steering} inert={menu.menuOpen || waiting} replaying={replay !== null} />}
       <ScreenNote touch={touch} jumping={replay === null} tiltNote={steering.tiltNote} hidden={menu.menuOpen} />
+      {waiting && <HeldVeil touch={touch} buttonRef={heldButtonRef} onGoOn={goOn} />}
       <p className="sr-only" aria-live="polite">
         {announcement}
       </p>

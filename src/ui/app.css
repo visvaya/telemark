@@ -1229,6 +1229,36 @@ h2 {
 /* The buttons open from the pause button (and from Escape), so the picture keeps its space. */
 .game .pause-button {
   display: flex;
+  /* Over the button that covers the screen while the jump waits, so the menu stays in reach. */
+  position: relative;
+  z-index: 1;
+}
+
+/* The jump waits after the mouse or the focus was taken from it: a press anywhere goes on. */
+.held-veil {
+  all: unset;
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--overlay-gap);
+  cursor: pointer;
+}
+
+/* Solid: on an upright phone it lies across the bar and the touch zones. */
+.held-note {
+  padding: 12px 16px;
+  border: 3px solid var(--control-frame);
+  background: var(--bg);
+  color: var(--text);
+  font-size: 16px;
+  line-height: 1.6;
+  text-align: center;
+}
+
+.held-veil:focus-visible .held-note {
+  border-color: var(--accent);
 }
 
 .game .game-toolbar {
@@ -1760,6 +1790,7 @@ h2 {
   .file-label:focus-within,
   .hill-item:focus-visible,
   .pause-button:focus-visible,
+  .held-veil:focus-visible .held-note,
   .replay-remove-oldest input:focus-visible,
   .settings-rule input[type="number"]:focus-visible,
   .settings-check input[type="checkbox"]:focus-visible {

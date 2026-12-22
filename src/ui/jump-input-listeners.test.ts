@@ -1,12 +1,32 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createPlayerInput } from "../game/player-input";
-import { listenToPlayerInput } from "./jump-input-listeners";
+import { listenToPlayerInput, watchPointerLock } from "./jump-input-listeners";
+
+/** The document as the listeners see it: what holds the mouse, and whether the page has the focus and is seen. */
+type FakeDocument = EventTarget & {
+  pointerLockElement: object | null;
+  hidden: boolean;
+  focused: boolean;
+  hasFocus: () => boolean;
+  exitPointerLock: () => void;
+};
 
 /** The page as the listeners see it, without a browser: a window and a document that pass events on. */
-let page: { window: EventTarget; document: EventTarget & { pointerLockElement: null } };
+let page: { window: EventTarget; document: FakeDocument };
 
 beforeEach(() => {
-  page = { window: new EventTarget(), document: Object.assign(new EventTarget(), { pointerLockElement: null }) };
+  const document: FakeDocument = Object.assign(new EventTarget(), {
+    pointerLockElement: null,
+    hidden: false,
+    focused: true,
+    hasFocus: (): boolean => document.focused,
+    // The browser lets the mouse go and reports it.
+    exitPointerLock: (): void => {
+      document.pointerLockElement = null;
+      document.dispatchEvent(new Event("pointerlockchange"));
+    },
+  });
+  page = { window: new EventTarget(), document };
   vi.stubGlobal("window", page.window);
   vi.stubGlobal("addEventListener", page.window.addEventListener.bind(page.window));
   vi.stubGlobal("removeEventListener", page.window.removeEventListener.bind(page.window));
@@ -51,7 +71,7 @@ function setUp(replaying: boolean, lastJump = false, letterShortcuts: () => bool
     },
   });
   const input = createPlayerInput();
-  const calls = { restart: 0, escape: 0, replayPress: 0, watchLast: 0, keepLast: 0 };
+  const calls = { restart: 0, escape: 0, replayPress: 0, watchLast: 0, keepLast: 0, interrupted: 0 };
   const stop = listenToPlayerInput(picture, input, {
     paused: () => false,
     mouseGain: () => 1,
@@ -63,6 +83,7 @@ function setUp(replaying: boolean, lastJump = false, letterShortcuts: () => bool
     watchLast: () => calls.watchLast++,
     keepLast: () => calls.keepLast++,
     letterShortcuts,
+    interrupted: () => calls.interrupted++,
   });
   const pointer = (type: "pointerdown" | "pointermove", extra: Record<string, number>): void => {
     picture.dispatchEvent(Object.assign(new Event(type, { cancelable: true }), { pointerType: "mouse", ...extra }));
@@ -214,5 +235,59 @@ describe("player input on the jump screen", () => {
     expect(t.captured()).toBe(1);
     expect(t.input.left).toBe(true);
     t.stop();
+  });
+
+  it("a window that loses the focus interrupts the jump and lets go of the keys and the mouse", () => {
+    const t = setUp(false);
+    t.pointer("pointerdown", { buttons: 1 });
+    key("keydown", "KeyX");
+    key("keydown", "ArrowDown");
+    page.window.dispatchEvent(new Event("blur"));
+    expect(t.calls.interrupted).toBe(1);
+    expect(t.input.takeFrame()).toMatchObject({ dy: 0 });
+    expect(t.input.left).toBe(false);
+    expect(t.input.right).toBe(false);
+    t.stop();
+    page.window.dispatchEvent(new Event("blur"));
+    expect(t.calls.interrupted).toBe(1);
+  });
+});
+
+/** A picture that holds the mouse, and what the game is told when that changes. */
+function capturedPicture() {
+  const canvas = Object.assign(new EventTarget(), { requestPointerLock: () => Promise.resolve() });
+  const calls = { menu: 0, interrupted: 0 };
+  const watch = watchPointerLock(canvas, createPlayerInput(), {
+    openMenu: () => calls.menu++,
+    interrupted: () => calls.interrupted++,
+  });
+  page.document.pointerLockElement = canvas;
+  page.document.dispatchEvent(new Event("pointerlockchange"));
+  return { calls, watch };
+}
+
+describe("the capture of the mouse during a jump", () => {
+  it("taken away while the page keeps the focus interrupts the jump and opens the menu, as Escape does", () => {
+    const t = capturedPicture();
+    page.document.exitPointerLock();
+    expect(t.calls).toEqual({ menu: 1, interrupted: 1 });
+    t.watch.dispose();
+  });
+
+  it("taken away with the focus interrupts the jump", () => {
+    const t = capturedPicture();
+    page.document.focused = false;
+    page.document.exitPointerLock();
+    expect(t.calls).toEqual({ menu: 0, interrupted: 1 });
+    t.watch.dispose();
+  });
+
+  it("let go by the game interrupts nothing", () => {
+    const t = capturedPicture();
+    expect(t.watch.release()).toBe(true);
+    expect(t.watch.release()).toBe(false);
+    expect(page.document.pointerLockElement).toBeNull();
+    expect(t.calls).toEqual({ menu: 0, interrupted: 0 });
+    t.watch.dispose();
   });
 });

@@ -96,6 +96,9 @@ export interface PlayerInput {
   setLeanKeys: (direction: -1 | 0 | 1) => void;
   /** Input for the next simulation frame; consumes the pending motion. */
   takeFrame: () => FrameInput;
+  /** Nothing held and no motion pending, for a jump that goes on: the rules of the touch zones stay. */
+  letGo: () => void;
+  /** As `letGo`, with the rules of the touch zones forgotten, for a new jump. */
   reset: () => void;
 }
 
@@ -121,6 +124,15 @@ export function createPlayerInput(): PlayerInput {
     if (source === "touch" && !state.left && !leansOnly) leftTouchMuted = false;
     const leftPressed = state.left && !(source === "touch" && leftTouchMuted);
     pressed = { left: pressed.left || leftPressed || secondRightTouch, right: pressed.right || state.right };
+  };
+
+  const letGo = (): void => {
+    held = nothingHeld();
+    pressed = { left: false, right: false };
+    pendingDy = 0;
+    leanKeys = 0;
+    leftTouchMuted = leansOnly;
+    mutedLeftTouchAgeFrames = Number.POSITIVE_INFINITY;
   };
 
   return {
@@ -165,15 +177,11 @@ export function createPlayerInput(): PlayerInput {
       mutedLeftTouchAgeFrames += 1;
       return frame;
     },
+    letGo,
     reset() {
-      held = nothingHeld();
-      pressed = { left: false, right: false };
-      pendingDy = 0;
-      leanKeys = 0;
-      leftTouchMuted = false;
       leansOnly = false;
-      mutedLeftTouchAgeFrames = Number.POSITIVE_INFINITY;
       rightTouchIsBoth = false;
+      letGo();
     },
   };
 }

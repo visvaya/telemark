@@ -774,6 +774,8 @@ export const UI_TEXT = {
       return `Skok na skoczni ${hillLabel}. ${how[controls]}`;
     },
     resume: "Wróć do gry",
+    /** Over the screen while the jump waits: the mouse or the focus was taken in the middle of it. */
+    held: (touch: boolean) => `Pauza. Po ${touch ? "dotknięciu" : "kliknięciu"} skaczesz dalej.`,
     resumeKey: " (Esc)",
     again: "Skocz jeszcze raz",
     againKey: " (R)",

@@ -127,6 +127,8 @@ test("the sound stops while the page is hidden and comes back with it", async ({
   await expect.poll(async () => (await audioState(page)).running).toBe(0);
   await setPageHidden(page, false);
   await expect.poll(async () => (await audioState(page)).running).toBe(1);
+  // The jump waits after the page was hidden, silent until the player goes on.
+  await press(button(page, TEXT.held), traits);
   await expect.poll(level(page)).toBeGreaterThan(AUDIBLE_LEVEL);
 });
 
@@ -157,7 +159,8 @@ test("a touch brings the sound back when the context came back saying it runs bu
   await setPageHidden(page, false);
   // oxlint-disable-next-line playwright/no-wait-for-timeout -- only a clock that stood still for a while is stuck
   await page.waitForTimeout(SETTLE_MS);
-  await firstGesture(page, traits);
+  // The gesture is the press that ends the waiting of the jump.
+  await press(button(page, TEXT.held), traits);
 
   await expect.poll(async () => (await audioState(page)).created).toBe(2);
   await expect.poll(async () => (await audioState(page)).running).toBe(1);

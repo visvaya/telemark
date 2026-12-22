@@ -30,6 +30,8 @@ interface JumpLoopOptions extends RunContext {
   hill: HillChoice;
   tiltRef: RefObject<TiltReading>;
   pausedRef: RefObject<boolean>;
+  /** Makes the jump wait for a click of the player's. */
+  hold: () => void;
   pauseButtonRef: RefObject<HTMLElement | null>;
   soundRef: RefObject<SoundEngine | null>;
   /** The original's samples the jumps play with; null for the own set. */
@@ -104,20 +106,55 @@ function drawFrame(picture: JumpPicture, hill: HillChoice, live: LiveProps, v: F
   });
 }
 
+/**
+ * The runs of jumps on the hill, the capture of the mouse, and what happens when something takes the player's
+ * hands off the screen (another window, a notification, or the browser taking the mouse): a jump of the player's
+ * that is not decided yet waits for a click, so the jumper does not fly on unsteered; a replay and a jump with its
+ * result go on.
+ */
+function startRuns(
+  hill: HillChoice,
+  o: () => JumpLoopOptions,
+  canvas: HTMLCanvasElement,
+  sounds: ReturnType<typeof createJumpSounds>,
+) {
+  const lock: PointerLockWatch = watchPointerLock(canvas, o().inputRef.current, {
+    interrupted: () => interrupt(),
+    openMenu: () => o().openMenu(),
+  });
+  const runs = createRunSwitch(hill, o, sounds, lock.release);
+  const interrupt = () => {
+    const { pausedRef, hold, resetHands } = o();
+    if (pausedRef.current || runs.replaying() || runs.current().now().jump.state.logic.finished) return;
+    hold();
+    resetHands();
+    // A captured mouse would not reach the button that waits for it.
+    lock.release();
+  };
+  return { lock, runs, interrupt };
+}
+
 /** What the mouse and the keys do on the jump screen, acting on the runs and the options of the time. */
-function inputHandlers(o: () => JumpLoopOptions, runs: RunSwitch, lock: PointerLockWatch) {
+function inputHandlers(o: () => JumpLoopOptions, loop: ReturnType<typeof startRuns>, canvas: HTMLCanvasElement) {
+  const { lock, runs, interrupt } = loop;
   return {
+    interrupted: interrupt,
     paused: () => o().pausedRef.current,
     mouseGain: () => mouseGain(o().live.settings.sensitivity.mouse),
     restart: runs.controls.restart,
     replaying: runs.replaying,
     replayPress: runs.press,
     escape: () => {
-      lock.release();
+      // A key that frees a captured mouse takes it from the jump, as the browser's own Escape does.
+      if (lock.release()) interrupt();
       o().escapeMenu();
     },
     hasLastJump: () => runs.controls.lastJump() !== null,
-    watchLast: runs.controls.watchReplay,
+    watchLast: () => {
+      // The replay hides the touch zones, and a focus one of them holds would be lost with them.
+      if (document.activeElement?.closest(".touch-pad")) canvas.focus();
+      runs.controls.watchReplay();
+    },
     keepLast: () => o().keepLast(),
     letterShortcuts: () => o().live.settings.letterShortcuts,
   };
@@ -169,8 +206,8 @@ export function useJumpLoop(options: JumpLoopOptions) {
       () => o().soundRef.current,
       () => o().originalSounds,
     );
-    const lock = watchPointerLock(canvas, input, () => o().openMenu());
-    const runs = createRunSwitch(hill, o, sounds, lock.release);
+    const loop = startRuns(hill, o, canvas, sounds);
+    const { lock, runs, interrupt } = loop;
     const publishProbe = jumpProbePublisher(hill.profile.takeoffXM);
     controlsRef.current = runs.controls;
     // Another hill: nothing to watch again yet.
@@ -198,7 +235,9 @@ export function useJumpLoop(options: JumpLoopOptions) {
     // A hidden tab stops animation frames, so the continuous sounds are hushed right away.
     const onVisibility = () => {
       meter?.discardNext();
-      if (document.hidden) sounds.hush();
+      if (!document.hidden) return;
+      sounds.hush();
+      interrupt();
     };
     document.addEventListener("visibilitychange", onVisibility);
 
@@ -243,7 +282,7 @@ export function useJumpLoop(options: JumpLoopOptions) {
     };
     raf = requestAnimationFrame(frame);
 
-    const stopInput = listenToPlayerInput(canvas, input, inputHandlers(o, runs, lock));
+    const stopInput = listenToPlayerInput(canvas, input, inputHandlers(o, loop, canvas));
     return () => {
       document.removeEventListener("visibilitychange", onVisibility);
       cancelAnimationFrame(raf);

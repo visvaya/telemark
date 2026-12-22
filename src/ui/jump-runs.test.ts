@@ -58,6 +58,7 @@ function scriptedInput(hands: (frame: number) => FrameInput = handsAt): PlayerIn
     setButton: noop,
     setButtons: noop,
     setLeftTouchLeansOnly: noop,
+    letGo: noop,
     setRightTouchIsBothButtons: noop,
     release: noop,
     addMotion: noop,
@@ -124,7 +125,7 @@ function setUp({ bot = false, touch = false }: { bot?: boolean; touch?: boolean 
           ? scriptedInput(makeBot(hill.profile, BOT, () => runs.current().now().jump.state))
           : scriptedInput(),
     },
-    resetHands: () => context.inputRef.current.reset(),
+    resetHands: () => context.inputRef.current.letGo(),
     announce: (text) => heard.push(text),
     onReplayAvailable: (value) => {
       available = value;
@@ -478,29 +479,35 @@ describe("training and its replay", () => {
 /** Metres before the edge of the takeoff at which the touch takeoff is tapped. */
 const TAKEOFF_LEAD_M = 4;
 
+/** A training steered by finger, taken off and in flight, with what taps the zones and steps it on from there. */
+function inFlight() {
+  if (!hill) throw new Error("no hill");
+  const edgeXM = hill.profile.takeoffXM;
+  const t = setUp({ touch: true });
+  const input = t.input();
+  const run = t.runs.current();
+  const logic = () => run.now().jump.state.logic;
+  const stepUntil = (reached: () => boolean) => {
+    for (let f = 0; f < MAX_FRAMES && !reached(); f++) run.step(1);
+    if (!reached()) throw new Error(`the jump did not get there; phase ${logic().phase}`);
+  };
+  const tap = (side: "left" | "right") => {
+    input.setButton("touch", side, true);
+    input.setButton("touch", side, false);
+  };
+  input.setButton("touch", "left", true);
+  stepUntil(() => logic().phase === PHASE.inrun);
+  input.setButton("touch", "left", false);
+  stepUntil(() => logic().phase === PHASE.crouch && run.now().jump.state.jumper.xM > edgeXM - TAKEOFF_LEAD_M);
+  tap("left");
+  tap("right");
+  stepUntil(() => logic().phase >= PHASE.flightHold);
+  return { t, input, run, logic, stepUntil, tap };
+}
+
 describe("the touch zones", () => {
   it("lean in flight on the left zone, and land with it once the right one has prepared the landing", () => {
-    if (!hill) throw new Error("no hill");
-    const edgeXM = hill.profile.takeoffXM;
-    const t = setUp({ touch: true });
-    const input = t.input();
-    const run = t.runs.current();
-    const logic = () => run.now().jump.state.logic;
-    const stepUntil = (reached: () => boolean) => {
-      for (let f = 0; f < MAX_FRAMES && !reached(); f++) run.step(1);
-      if (!reached()) throw new Error(`the jump did not get there; phase ${logic().phase}`);
-    };
-    const tap = (side: "left" | "right") => {
-      input.setButton("touch", side, true);
-      input.setButton("touch", side, false);
-    };
-    input.setButton("touch", "left", true);
-    stepUntil(() => logic().phase === PHASE.inrun);
-    input.setButton("touch", "left", false);
-    stepUntil(() => logic().phase === PHASE.crouch && run.now().jump.state.jumper.xM > edgeXM - TAKEOFF_LEAD_M);
-    tap("left");
-    tap("right");
-    stepUntil(() => logic().phase >= PHASE.flightHold);
+    const { input, run, logic, stepUntil, tap } = inFlight();
     // The step that took the jumper into the air ended in flight: the left zone only leans from here on.
     expect(logic().phase).toBe(PHASE.flight);
     input.setButton("touch", "left", true);
@@ -517,5 +524,13 @@ describe("the touch zones", () => {
     tap("left");
     run.step(1);
     expect(logic().phase).toBe(PHASE.landing);
+  });
+
+  it("press with the left one at the gate of a jump started again in flight", () => {
+    const { t, input, logic, stepUntil } = inFlight();
+    t.runs.controls.restart();
+    input.setButton("touch", "left", true);
+    stepUntil(() => logic().phase !== PHASE.gate);
+    expect(logic().phase).toBe(PHASE.inrun);
   });
 });
