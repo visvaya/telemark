@@ -59,6 +59,7 @@ describe("game files kept from an earlier visit", () => {
     if (restored.kind !== "loaded") throw new Error("not loaded");
     expect(restored.files).toEqual({ exe: gameExe });
     expect(restored.hills.map((hill) => hill.kPointM)).toEqual([105]);
+    expect(await store.load()).toEqual({ exe: gameExe, dat: brokenDat });
   });
 
   it("keeps a stored Dsj.dat with sounds but no texts and loads its hills", async () => {
@@ -69,13 +70,18 @@ describe("game files kept from an earlier visit", () => {
     if (restored.kind !== "loaded") throw new Error("not loaded");
     expect(restored.files).toEqual({ exe: gameExe, dat: soundDat });
     expect(restored.hills.map((hill) => hill.kPointM)).toEqual([105]);
+    expect(await store.load()).toEqual({ exe: gameExe, dat: soundDat });
   });
 
-  it("does nothing for a lone Dsj.dat kept from an earlier visit", async () => {
+  it("returns a lone Dsj.dat kept from an earlier visit as loaded with no hills", async () => {
     const store = memoryGameFilesStore();
-    await store.save({ dat });
-    expect(await restoreGameFiles(store, () => true)).toEqual({ kind: "none" });
-    expect(await store.load()).toEqual({ dat });
+    await store.save({ dat: soundDat });
+    expect(await restoreGameFiles(store, () => true)).toEqual({
+      kind: "loaded",
+      files: { dat: soundDat },
+      hills: [],
+    });
+    expect(await store.load()).toEqual({ dat: soundDat });
   });
 
   it("goes on in memory when the store fails to forget the files", async () => {

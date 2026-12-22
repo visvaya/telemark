@@ -13,12 +13,13 @@ export type RestoredGameFiles =
 /**
  * Reads the hills of the files kept from an earlier visit. Files that cannot be read are forgotten, but only while
  * they are still the ones that were loaded (see `forgetIfStill`), so a good pair another tab stored meanwhile
- * stays. A tab closed meanwhile (`wanted` false) leaves the stored files alone. A lone Dsj.dat waits for its
- * Dsj.exe, as it does at import.
+ * stays. A tab closed meanwhile (`wanted` false) leaves the stored files alone. A lone Dsj.dat comes back with no
+ * hills so the app keeps it until Dsj.exe is chosen.
  */
 export async function restoreGameFiles(store: GameFilesStore, wanted: () => boolean): Promise<RestoredGameFiles> {
   const files = await store.load();
-  if (!wanted() || !files.exe) return { kind: "none" };
+  if (!wanted()) return { kind: "none" };
+  if (!files.exe) return files.dat ? { kind: "loaded", files, hills: [] } : { kind: "none" };
   const read = readHillsWithDats(files.exe, [files.dat], (exe, dat) =>
     originalHillChoices(readOriginalHills(exe, dat)),
   );

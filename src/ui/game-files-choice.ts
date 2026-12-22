@@ -38,25 +38,32 @@ function datUse(dat: Uint8Array): { names: boolean } | null {
 
 /**
  * Reads the hills of Dsj.exe with the first usable Dsj.dat among `dats`, or with Dsj.exe alone. A dat that gives
- * neither the Polish texts nor the original sounds, or that cannot be read with Dsj.exe, is skipped. Null when
- * Dsj.exe itself cannot be read.
+ * neither the Polish texts nor the original sounds is skipped. Only a dat with readable texts is passed to
+ * `readHills`; a dat with only sounds still counts as used. Null when the hills cannot be read.
  */
 export function readHillsWithDats(
   exe: Uint8Array,
   dats: readonly (Uint8Array | undefined)[],
   readHills: HillReader,
 ): HillsRead | null {
-  const chosen = dats.filter((dat): dat is Uint8Array => dat !== undefined);
-  for (const dat of [...chosen, undefined]) {
-    const use = dat === undefined ? { names: false } : datUse(dat);
-    if (use === null) continue;
-    try {
-      return { hills: readHills(exe, dat), dat, names: use.names };
-    } catch {
-      // This dat does not go with Dsj.exe; try the next one.
+  let chosen: { dat: Uint8Array; names: boolean } | null = null;
+  for (const dat of dats) {
+    if (dat === undefined) continue;
+    const use = datUse(dat);
+    if (use !== null) {
+      chosen = { dat, names: use.names };
+      break;
     }
   }
-  return null;
+  try {
+    return {
+      hills: readHills(exe, chosen?.names === true ? chosen.dat : undefined),
+      dat: chosen?.dat,
+      names: chosen?.names === true,
+    };
+  } catch {
+    return null;
+  }
 }
 
 function loadedMessage(read: HillsRead, chosenDat: Uint8Array | undefined): { text: string; error: boolean } {
@@ -70,21 +77,17 @@ function loadedMessage(read: HillsRead, chosenDat: Uint8Array | undefined): { te
 
 /**
  * Decides what to keep and what to tell the player. Only files that were read as the game are kept: a file that
- * merely has the right name must not come back on the next visit. A lone Dsj.dat is kept, because files may be
- * chosen one at a time and it is checked together with Dsj.exe once that arrives. A Dsj.dat that gives neither
- * texts nor sounds, or cannot be read with Dsj.exe, does not block Dsj.exe: the hills load without it, a kept
- * Dsj.dat is tried before giving it up, and only the dat actually used is kept.
+ * merely has the right name must not come back on the next visit. A lone Dsj.dat is kept when it gives the
+ * texts or the sounds, because files may be chosen one at a time and it is checked together with Dsj.exe once
+ * that arrives. A Dsj.dat that gives neither texts nor sounds does not block Dsj.exe: the hills load without it,
+ * a kept Dsj.dat is used instead when it gives something, and only the dat actually used is kept.
  */
 export function gameFilesOutcome(files: GameFiles, readHills: HillReader, kept: GameFiles = {}): GameFilesOutcome {
   const { exe, dat } = files;
   if (!exe) {
-    return dat
-      ? {
-          keep: { dat },
-          hills: null,
-          message: { text: T.datOnly, error: false },
-        }
-      : { keep: null, hills: null, message: { text: T.noExe, error: true } };
+    if (!dat) return { keep: null, hills: null, message: { text: T.noExe, error: true } };
+    if (datUse(dat) === null) return { keep: null, hills: null, message: { text: T.unreadable, error: true } };
+    return { keep: { dat }, hills: null, message: { text: T.datOnly, error: false } };
   }
   const read = readHillsWithDats(exe, [dat, kept.dat], readHills);
   if (read === null) {
