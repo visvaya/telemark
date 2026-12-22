@@ -107,7 +107,7 @@ describe("choosing the files of the original game", () => {
     expect(seen).toEqual([textsDat]);
     expect(outcome.keep).toEqual({ exe, dat: textsDat });
     expect(outcome.hills).toHaveLength(2);
-    expect(outcome.message).toEqual({ text: "Wczytano skocznie: 2. Dsj.dat nie został użyty.", error: false });
+    expect(outcome.message).toEqual({ text: "Wczytano skocznie: 2. Wybrany Dsj.dat nie został użyty.", error: false });
   });
 
   it("loads the hills from Dsj.exe alone when neither Dsj.dat can be used", () => {
@@ -123,7 +123,7 @@ describe("choosing the files of the original game", () => {
     expect(seen).toEqual([undefined]);
     expect(outcome.keep).toEqual({ exe });
     expect(outcome.hills).toHaveLength(2);
-    expect(outcome.message).toEqual({ text: "Wczytano skocznie: 2. Dsj.dat nie został użyty.", error: false });
+    expect(outcome.message).toEqual({ text: "Wczytano skocznie: 2. Wybrany Dsj.dat nie został użyty.", error: false });
   });
 
   it("loads the hills of a valid Dsj.exe even when the chosen Dsj.dat is not a game file", () => {
@@ -134,7 +134,7 @@ describe("choosing the files of the original game", () => {
     );
     expect(outcome.hills?.map((choice) => choice.kPointM)).toEqual([105]);
     expect(outcome.keep).toEqual({ exe: gameExe });
-    expect(outcome.message).toEqual({ text: "Wczytano skocznie: 1. Dsj.dat nie został użyty.", error: false });
+    expect(outcome.message).toEqual({ text: "Wczytano skocznie: 1. Wybrany Dsj.dat nie został użyty.", error: false });
   });
 
   it("keeps nothing of files that cannot be read and says so in Polish", () => {
