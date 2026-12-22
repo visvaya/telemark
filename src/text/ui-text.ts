@@ -398,7 +398,7 @@ export const UI_TEXT = {
     noExe: "Wśród wybranych plików nie ma Dsj.exe.",
     loaded: (count: number) => `Wczytano skocznie: ${count}.`,
     loadedWithNames: (count: number) => `Wczytano skocznie: ${count} (nazwy z Dsj.dat).`,
-    loadedWithoutDat: (count: number) => `Wczytano skocznie: ${count}. Dsj.dat nie został użyty.`,
+    loadedWithoutDat: (count: number) => `Wczytano skocznie: ${count}. Wybrany Dsj.dat nie został użyty.`,
     unreadable: "Nie udało się odczytać plików: to nie są pliki DSJ2 w wersji 2.10P albo są uszkodzone.",
   },
 
