@@ -2,10 +2,10 @@ import {
   CPU_LEVEL_SETTINGS,
   DISQUALIFICATION_RULES,
   MAX_CHOSEN_HILL_COUNT,
+  countedPoints,
   isDisqualified,
   isHillId,
   secondRoundOrder,
-  tenths,
   type CompetitionSettings,
   type CompetitionState,
   type Competitor,
@@ -13,7 +13,7 @@ import {
   type JumpScore,
 } from "./competition";
 import type { CompetitionRun } from "./competition-run";
-import { CUP_POINTS, competitionCupPoints, cupPhase, type CupState } from "./cup";
+import { competitionCupPoints, cupPhase, type CupState } from "./cup";
 import { field } from "./field";
 import type { HillChoice } from "./hill-choice";
 import { RIVAL_LANDINGS } from "./rival-landing";
@@ -167,7 +167,13 @@ function scoresOf(v: unknown, n: number, rule: DisqualificationRule): (JumpScore
   // `false` only stands for a jump not made while the list is read, as null means unreadable there.
   if (read === undefined) return null;
   if (rule !== "fis") return read;
-  return read.map((r) => r.map((s) => (s !== null && isDisqualified(s) && s.points !== 0 ? { ...s, points: 0 } : s)));
+  return read.map((r) =>
+    r.map((s) => {
+      if (s === null) return s;
+      const points = countedPoints(s, rule);
+      return points === s.points ? s : { ...s, points };
+    }),
+  );
 }
 
 /**
@@ -179,7 +185,6 @@ function secondRoundOrderOf(
   first: readonly (JumpScore | null)[],
   second: readonly (JumpScore | null)[],
   order: readonly number[],
-  position: number,
 ): readonly number[] | null {
   const firstRound = { ...state, round: 1, scores: [first, second.map(() => null)] };
   const full = secondRoundOrder(firstRound);
@@ -198,8 +203,7 @@ function secondRoundOrderOf(
   const appended = [...kept, ...leftOut];
   if (sameList(order, appended)) return order;
   if (!sameList(order, kept)) return null;
-  if (state.finished) return order;
-  return position === 0 ? full : appended;
+  return state.finished ? order : appended;
 }
 
 function competitionOf(
@@ -241,7 +245,7 @@ function competitionOf(
     return state;
   }
   if (!jumpsAre(first, new Set(startOrder))) return null;
-  const finalOrder = secondRoundOrderOf(state, first, second, order, position);
+  const finalOrder = secondRoundOrderOf(state, first, second, order);
   if (finalOrder === null || !jumpsAre(second, new Set(finalOrder.slice(0, position)))) return null;
   return { ...state, order: finalOrder };
 }
@@ -258,21 +262,9 @@ function legacyFisCupPoints(state: CompetitionState): number[] {
         : [],
     ),
   );
-  const startRank = new Map(state.startOrder.map((c, i) => [c, i]));
-  const rows = state.competitors
-    .map((_c, competitor) => {
-      const scores = state.scores.map((round) => round[competitor] ?? null);
-      const total = scores.reduce((sum, s) => sum + (s === null ? 0 : tenths(s.points)), 0);
-      return { competitor, total, jumped: scores.some((s) => s !== null) };
-    })
-    .filter((r) => r.jumped && !out.has(r.competitor))
-    .toSorted((a, b) => b.total - a.total || (startRank.get(a.competitor) ?? 0) - (startRank.get(b.competitor) ?? 0));
-  return state.competitors.map((_c, competitor) => {
-    const row = rows.find((r) => r.competitor === competitor);
-    if (row === undefined) return 0;
-    const place = rows.findIndex((r) => r.total === row.total) + 1;
-    return CUP_POINTS[place - 1] ?? 0;
-  });
+  // standings() skips anyone without a jump, so blanking the out jumpers' scores leaves them unranked.
+  const scores = state.scores.map((round) => round.map((s, competitor) => (out.has(competitor) ? null : s)));
+  return competitionCupPoints({ ...state, scores });
 }
 
 function cupOf(v: unknown, settings: CompetitionSettings): CupState | null {

@@ -1,3 +1,4 @@
+import { countedPoints } from "../game/competition";
 import { resultAfterJump } from "../game/competition-board";
 import { startLight } from "../game/start-light";
 import { disqualificationCause } from "../game/training-session";
@@ -275,9 +276,18 @@ export function drawBar(fb: FrameBuffer, m: JumpViewModel, top: number, notesSho
   if (L.finished && L.distanceM === 0) {
     const reason = UI_TEXT.disqualificationReasons[disqualificationCause(L)];
     const rule = m.contestDisqualification;
-    const count = rule === undefined ? null : UI_TEXT.hud.points(formatDecimal(rule === "fis" ? 0 : L.points, 1));
+    const count =
+      rule === undefined
+        ? null
+        : UI_TEXT.hud.points(formatDecimal(countedPoints({ distanceM: L.distanceM, points: L.points }, rule), 1));
     const text = UI_TEXT.hud.disqualified(reason, count);
-    const x = Math.max(BAR_TEXT_SIDE_PX, Math.round((fb.width - textWidth(text)) / 2));
+    const centred = Math.max(BAR_TEXT_SIDE_PX, Math.round((fb.width - textWidth(text)) / 2));
+    const right = fb.width - BAR_TEXT_SIDE_PX - textWidth(text);
+    const nameEnd = BAR_TEXT_SIDE_PX + textWidth(m.playerName);
+    // Move the reason to the right edge when that leaves room for the name; otherwise keep it centred.
+    let x = centred;
+    if (nameEnd >= x && nameEnd < right) x = right;
+    if (nameEnd < x) drawText(fb, BAR_TEXT_SIDE_PX, top + BAR_TEXT_TOP_PX, m.playerName, { ramp: INK.bar });
     drawText(fb, x, top + BAR_TEXT_TOP_PX, text, { ramp: INK.warning });
     return;
   }

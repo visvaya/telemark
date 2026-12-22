@@ -7,7 +7,7 @@ import type { JumpSimState } from "../sim/jump-sim";
 import { formatDecimal } from "../text/decimal";
 import { UI_TEXT } from "../text/ui-text";
 import { FrameBuffer } from "./frame-buffer";
-import { BAR_HEIGHT_PX, drawBar, drawStartLight, drawWindBox } from "./jump-view-hud";
+import { BAR_HEIGHT_PX, INK, drawBar, drawStartLight, drawWindBox } from "./jump-view-hud";
 import { textWidth } from "./pixel-font";
 import { hudColour } from "./scene-palette";
 import { VIEW_HEIGHT_PX, VIEW_MIN_WIDTH_PX } from "./view-size";
@@ -83,14 +83,14 @@ describe("the wind box", () => {
 
 describe("the bar of a disqualified jump", () => {
   const state = gateState();
-  const model = (phase: number, contestDisqualification?: DisqualificationRule) => {
+  const model = (phase: number, contestDisqualification?: DisqualificationRule, playerName = "GRACZ 1") => {
     const hill = OWN_HILLS[0];
     if (!hill) throw new Error("no hill");
     return {
       profile: hill.profile,
       kPointM: hill.kPointM,
       hillName: hill.name,
-      playerName: "GRACZ 1",
+      playerName,
       state: withLogic(state, { finished: true, distanceM: 0, points: -199.2, phase }),
       controls: "mouse" as const,
       frame: 1,
@@ -98,10 +98,31 @@ describe("the bar of a disqualified jump", () => {
       ...(contestDisqualification === undefined ? {} : { contestDisqualification }),
     };
   };
-  const image = (phase: number, rule?: DisqualificationRule, width: number = WIDTH_PX): FrameBuffer => {
+  const image = (
+    phase: number,
+    rule?: DisqualificationRule,
+    width: number = WIDTH_PX,
+    playerName = "GRACZ 1",
+  ): FrameBuffer => {
     const fb = new FrameBuffer(width, VIEW_HEIGHT_PX);
-    drawBar(fb, model(phase, rule), HEIGHT_PX - BAR_HEIGHT_PX, false);
+    drawBar(fb, model(phase, rule, playerName), HEIGHT_PX - BAR_HEIGHT_PX, false);
     return fb;
+  };
+  const nameInk = new Set(Array.from({ length: 13 }, (_, i) => hudColour(INK.bar - 6 + i)));
+  const warningInk = new Set(Array.from({ length: 13 }, (_, i) => hudColour(INK.warning - 6 + i)));
+  const nameShown = (fb: FrameBuffer, playerName = "GRACZ 1"): boolean => {
+    for (let y = HEIGHT_PX - BAR_HEIGHT_PX; y < HEIGHT_PX; y++) {
+      for (let x = 5; x < 5 + textWidth(playerName); x++) {
+        if (nameInk.has(fb.pixels[y * fb.width + x] ?? -1)) return true;
+      }
+    }
+    return false;
+  };
+  const warningShown = (fb: FrameBuffer): boolean => {
+    for (let y = HEIGHT_PX - BAR_HEIGHT_PX; y < HEIGHT_PX; y++) {
+      for (let x = 0; x < fb.width; x++) if (warningInk.has(fb.pixels[y * fb.width + x] ?? -1)) return true;
+    }
+    return false;
   };
 
   it("says why, and in a competition what it counts, within the narrowest picture", () => {
@@ -118,8 +139,27 @@ describe("the bar of a disqualified jump", () => {
     expect(image(PHASE.gate, "fis").pixels).not.toEqual(image(PHASE.gate, "original").pixels);
     // Training names only the reason; a competition adds what the jump counts.
     expect(image(PHASE.gate).pixels).not.toEqual(image(PHASE.gate, "fis").pixels);
-    // Both fit the narrowest picture: everything stays inside the bar.
-    const narrow = image(PHASE.gate, "original", VIEW_MIN_WIDTH_PX);
-    expect(narrow.width).toBe(VIEW_MIN_WIDTH_PX);
+  });
+
+  it("keeps the jumper's name beside the reason in training on the narrowest picture", () => {
+    for (const phase of [PHASE.gate, PHASE.outrun]) {
+      const fb = image(phase, undefined, VIEW_MIN_WIDTH_PX);
+      expect(nameShown(fb)).toBe(true);
+      expect(warningShown(fb)).toBe(true);
+    }
+  });
+
+  it("shows the name in a competition when it fits, moving the reason right if that makes room", () => {
+    expect(nameShown(image(PHASE.gate, "fis"))).toBe(true);
+    const narrowEarly = image(PHASE.outrun, "fis", VIEW_MIN_WIDTH_PX);
+    expect(nameShown(narrowEarly)).toBe(true);
+    expect(warningShown(narrowEarly)).toBe(true);
+  });
+
+  it("leaves a long name out of a competition on the narrowest picture", () => {
+    const longName = "BARDZO DŁUGI SKOCZEK";
+    const narrow = image(PHASE.gate, "original", VIEW_MIN_WIDTH_PX, longName);
+    expect(nameShown(narrow, longName)).toBe(false);
+    expect(warningShown(narrow)).toBe(true);
   });
 });

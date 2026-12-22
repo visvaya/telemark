@@ -249,8 +249,9 @@ describe.runIf(first && second)("a kept competition", () => {
     const run = runOfKept(read ?? old, [first, second]);
     if (run === null) throw new Error("not read");
     expect(read?.roundStarted).toBe(false);
-    expect(competitionOf(run).order[0]).toBe(out);
-    expect(competitionOf(run).order).toHaveLength(3);
+    const order = competitionOf(run).order;
+    expect(order.at(-1)).toBe(out);
+    expect(order).toHaveLength(3);
   });
 
   it("reads a finished fis save and its cup points by place, as the fis rule now counts them", () => {

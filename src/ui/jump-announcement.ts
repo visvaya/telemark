@@ -1,4 +1,4 @@
-import type { DisqualificationRule } from "../game/competition";
+import { countedPoints, type DisqualificationRule } from "../game/competition";
 import { disqualificationCause } from "../game/training-session";
 import type { JumpLogicState } from "../sim/jump-logic";
 import { UI_TEXT } from "../text/ui-text";
@@ -40,7 +40,7 @@ export function touchdownAnnouncement(jump: Touchdown, newRecord = false): strin
 /** The outcome again, the five notes, the points and a new record. */
 function resultParts(jump: ScoredJump, newRecord: boolean, disqualification?: DisqualificationRule): string[] {
   const notes = jump.judges.map((judge) => formatDecimal(judge.note, 1)).join("; ");
-  const points = jump.distanceM === 0 && disqualification === "fis" ? 0 : jump.points;
+  const points = disqualification === undefined ? jump.points : countedPoints(jump, disqualification);
   return [
     `${outcome(jump)}.`,
     ...(jump.distanceM === 0 ? [] : [T.notes(notes)]),

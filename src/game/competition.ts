@@ -145,7 +145,11 @@ export interface CompetitionState {
 }
 
 /** A jump with no distance: the jumper did not leave the gate in time or landed before the takeoff. */
-export const isDisqualified = (s: JumpScore): boolean => s.distanceM === 0;
+export const isDisqualified = (s: Pick<JumpScore, "distanceM">): boolean => s.distanceM === 0;
+
+/** Points a jump counts in its round: under the rule of real competitions a disqualified jump counts 0. */
+export const countedPoints = (score: Pick<JumpScore, "distanceM" | "points">, rule: DisqualificationRule): number =>
+  rule === "fis" && isDisqualified(score) ? 0 : score.points;
 
 /** Fisher-Yates over 0..count-1 with the original's generator. */
 export function shuffled(count: number, rng: BorlandRandom): number[] {
@@ -268,9 +272,8 @@ export function competitionReducer(state: CompetitionState, action: CompetitionA
   const jumper = currentJumper(state);
   if (jumper === null) return state;
   const roundIndex = state.round - 1;
-  // Under the rule of real competitions a disqualified jump scores 0 points for that round only.
-  const score =
-    state.disqualification === "fis" && isDisqualified(action.score) ? { ...action.score, points: 0 } : action.score;
+  const points = countedPoints(action.score, state.disqualification);
+  const score = points === action.score.points ? action.score : { ...action.score, points };
   const scores = state.scores.map((round, i) =>
     i === roundIndex ? round.map((s, c) => (c === jumper ? score : s)) : round,
   );

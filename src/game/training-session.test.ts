@@ -85,6 +85,20 @@ describe("training jump", () => {
     expect(disqualificationCause({ phase: PHASE.crash })).toBe("earlyTakeoff");
   });
 
+  it("tells a real early takeoff from a timeout", () => {
+    if (!hill) throw new Error("no hill");
+    let jump = startTrainingJump(hill, 3);
+    for (let f = 0; f < 4000 && !jump.state.logic.finished; f++) {
+      const logic = jump.state.logic;
+      const start = logic.phase === PHASE.gate && logic.frame >= 70;
+      const takeoff = logic.phase === PHASE.crouch;
+      jump = stepTrainingJump(jump, { left: start || takeoff, right: takeoff, dy: 0 });
+    }
+    expect(jump.state.logic.finished).toBe(true);
+    expect(jump.state.logic.distanceM).toBe(0);
+    expect(disqualificationCause(jump.state.logic)).toBe("earlyTakeoff");
+  });
+
   it("allows the next jump once every note of a scored jump is up, not before", () => {
     if (!hill) throw new Error("no hill");
     let jump = startTrainingJump(hill, 12345);

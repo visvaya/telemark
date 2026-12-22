@@ -74,7 +74,8 @@ import { isCompatBundleFile } from "./bundle-choice.mjs";
 // that were not saved (185699 bytes for the modern bundle), at 210502 bytes with a broken Dsj.dat left out (185923),
 // at 211005 bytes with the waiting jump (186515), and raised with them to the next 100 bytes. Measured again on
 // 2026-12-22 at 211519 bytes (187054 for the modern bundle) with the fis rule and the reason in the jump view, and
-// raised with it to the next 100 bytes.
+// raised with it to the next 100 bytes; measured again the same day at 211541 bytes (187033 for the modern bundle)
+// with the jumper's name kept in the bar beside the reason, both still under the same budgets.
 export const DIST_BUDGETS = {
   JS_GZIP_BUDGET_BYTES: 187_100,
   COMPAT_JS_GZIP_BUDGET_BYTES: 211_600,
