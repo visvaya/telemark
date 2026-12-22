@@ -276,6 +276,8 @@ export const UI_TEXT = {
     noHill: (hillNumber: number) =>
       `Wczy|ta|ny Dsj.exe nie ma skocz|ni nr ${hillNumber}, z~któ|rej jest ta po|wtór|ka.`,
     groups: { record: "Rekordy skoczni", kept: "Zachowane", recent: "Ostatnie skoki", loaded: "Wczytane" },
+    /** The heading of a group that folds: its name and how many replays it holds. */
+    groupTitle: (name: string, count: number) => `${name} (${count})`,
     empty: "Nie ma jeszcze zapisanych powtórek.",
     /** One replay of the list: its result, its date and what it weighs. */
     row: (distance: string, points: string, date: string, size: string) =>
@@ -309,6 +311,8 @@ export const UI_TEXT = {
     select: (replay: string) => `Zaznacz: ${replay}`,
     /** The name of a button of a replay's row: what it does, and to which replay. */
     rowAction: (action: string, replay: string) => `${action}: ${replay}`,
+    /** Under the heading of a folded group, whose ticked replays are out of sight. */
+    foldedSelected: (count: number) => `Zaznaczone: ${count}`,
     selectAll: "Zaznacz wszystkie",
     selectNone: "Odznacz wszystkie",
     exportSelected: (count: number) => `Eksportuj zaznaczone (${count})`,
@@ -477,9 +481,9 @@ export const UI_TEXT = {
     vibrationOn: "Wibracje: wł.",
     vibrationOff: "Wibracje: wył.",
     distancePrecision: "Dokładność odległości",
-    distancePrecisionName: { cm: "1 cm", half: "0,5 m, jak w DSJ2" },
+    distancePrecisionName: { cm: "0,01 m", half: "0,5 m, jak w DSJ2" },
     halfMetresNote:
-      "Przykład: skok na 100,37 m. Przy 1 cm pasek skoku i tabela zawodów pokazują 100,37 m, przy 0,5 m pokazują 100,0 m. Rekordy i lista powtórek zawsze podają centymetry, a punkty zawsze liczą się od pół metra, jak w DSJ2.",
+      "Przykład: skok na 100,37 m. Przy 0,01 m pasek skoku i tabela zawodów pokazują 100,37 m, przy 0,5 m pokazują 100,0 m. Rekordy i lista powtórek zawsze podają centymetry, a punkty zawsze liczą się od pół metra, jak w DSJ2.",
     countVisitsOn: "Licz moje odwiedziny: wł.",
     countVisitsOff: "Licz moje odwiedziny: wył.",
     countVisitsNote: "Zmiana działa od następnego wczytania gry. Szczegóły: „O grze”, część „Prywatność”.",
@@ -628,7 +632,8 @@ export const UI_TEXT = {
 
   howTo: {
     title: "Jak skakać",
-    steering: (name: string) => `Sterowanie: ${name}`,
+    /** The label of the list to choose the way of steering from. */
+    steering: "Sterowanie",
     steeringName: { mouse: "mysz i klawiatura", touch: "pola L i P", tilt: "przechylanie telefonu" },
     /** The moments of a jump, in the order they come, and what belongs to the screen around it. */
     stepTitles: ["Start", "Wybicie", "Lot", "Telemark", "Lądowanie na dwie nogi", "Następny skok", "Menu"],

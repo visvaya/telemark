@@ -4,6 +4,7 @@ import type { Page, TestInfo } from "@playwright/test";
 import { button, onEveryScreen, openMenu, press } from "./support/app";
 import { startCpuCup } from "./support/competition";
 import { expect, test } from "./support/fixtures";
+import { foldAllGroups, openSeededReplays } from "./support/replays";
 
 const WCAG_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 /** One desktop and one phone layout: the markup is the same in every engine, the layout differs by pointer. */
@@ -73,6 +74,19 @@ test("every screen passes an axe WCAG 2.2 AA scan", async ({ page, traits }, tes
   await onEveryScreen(page, traits, (screen) => scan(page, screen, result));
   await recordUnverified(testInfo, result.unverified);
   expect(result.scanned.toSorted()).toEqual([...SCREENS].toSorted());
+});
+
+test("the replays screen with its groups, open and folded, passes an axe WCAG 2.2 AA scan", async ({
+  page,
+  traits,
+}, testInfo) => {
+  const result: Scan = { scanned: [], unverified: [] };
+  await openSeededReplays(page, traits);
+  await scan(page, "replays with groups open", result);
+  await foldAllGroups(page, traits);
+  await scan(page, "replays with groups folded", result);
+  await recordUnverified(testInfo, result.unverified);
+  expect(result.scanned).toEqual(["replays with groups open", "replays with groups folded"]);
 });
 
 /** The button that starts the second round of a competition. */

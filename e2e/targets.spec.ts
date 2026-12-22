@@ -3,6 +3,7 @@ import { button, onEveryScreen, openJumpControls, openJumpFromStart, TEXT } from
 import { expect, test } from "./support/fixtures";
 import { focusReport } from "./support/focus";
 import { targetProblems } from "./support/layout-audit";
+import { foldAllGroups, openSeededReplays } from "./support/replays";
 
 test("every control is a large enough target and nothing covers it", async ({ page, traits }) => {
   const checked: string[] = [];
@@ -11,6 +12,13 @@ test("every control is a large enough target and nothing covers it", async ({ pa
     checked.push(screen);
   });
   expect(checked.length).toBe(12);
+});
+
+test("the headings of the replay groups are large enough targets, open and folded", async ({ page, traits }) => {
+  await openSeededReplays(page, traits);
+  expect(await targetProblems(page), "targets with the groups open").toEqual([]);
+  await foldAllGroups(page, traits);
+  expect(await targetProblems(page), "targets with the groups folded").toEqual([]);
 });
 
 /** Presses Tab through the open controls `presses` times; which buttons took the focus and which were covered. */

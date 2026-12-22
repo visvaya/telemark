@@ -3,6 +3,7 @@ import type { Page } from "@playwright/test";
 import { OWN_HILL_SPECS } from "../src/hills/own-hills";
 import { UI_TEXT } from "../src/text/ui-text";
 import {
+  backToMenu,
   BUILT_IN_HILL_ID,
   button,
   jumpCanvas,
@@ -27,6 +28,7 @@ const DISTANCE = /^(\d+,\d{1,2}\s*m|dyskw\.\s*dyskwalifikacja)$/;
 const NEXT_ROUND = /^Rozpocznij 2\. serię/;
 const SKIP = /^Pomiń/;
 const PRESS_LIMIT = 40;
+const RESUME = "Wznów zawody";
 /** From this width of the window the start list has a column for the start numbers. */
 const WIDE_TABLE_PX = 760;
 /** From this width of the window the standings of a cup have a column of wins. */
@@ -97,8 +99,11 @@ async function skipWatchedJump(page: Page, traits: DeviceTraits, round: number, 
   ).toHaveText(DISTANCE);
 }
 
-/** From the menu, starts a competition of the one computer jumper Aatu Lehtovaara, whose jumps are watched. */
-async function startWatchedCompetition(page: Page, traits: DeviceTraits): Promise<void> {
+/**
+ * From the menu, starts a competition of the one computer jumper Aatu Lehtovaara, whose jumps are watched; on the
+ * hills named, a cup, or else on the hill chosen already.
+ */
+async function startWatchedCompetition(page: Page, traits: DeviceTraits, hills: string[] = []): Promise<void> {
   await openCompetitionSetup(page, traits);
   await setUp(page, traits, {
     "Gracz 1": false,
@@ -107,6 +112,8 @@ async function startWatchedCompetition(page: Page, traits: DeviceTraits): Promis
     "Kenji Morioka": false,
     "Oglądaj skoki rywali": true,
   });
+  if (hills.length > 0) await press(button(page, "Wyczyść"), traits);
+  for (const hill of hills) await press(hillBox(page, hill), traits);
   await press(button(page, TEXT.contestStart), traits);
   // Before the first jump the table is the start list.
   await expect(page.getByRole("table", { name: "Lista startowa" })).toBeVisible();
@@ -261,7 +268,7 @@ test("the original's sounds of a watched jump end with its screen", async ({ pag
   await loadToneDat(page);
   await press(button(page, TEXT.settings), traits);
   await list(page, "Dźwięki").selectOption({ label: "oryginalne" });
-  await press(button(page, TEXT.back), traits);
+  await backToMenu(page, traits);
   await startWatchedCompetition(page, traits);
   // On to the jump with the key too, once the click before it has sounded out, and with the mouse away from the items.
   await page.mouse.move(0, 0);
@@ -438,6 +445,66 @@ test("a world cup of two hills runs from the start list to its podium", async ({
   await expect(page.getByText("Konkurs 1 z 2")).toBeVisible();
 });
 
+test("back after the same cup is started again returns to the setup and keeps the new cup", async ({
+  page,
+  traits,
+}) => {
+  const [first, second] = twoOwnHills();
+  await openMenu(page);
+  await startCpuCup(page, traits);
+  await playCupCompetition(page, traits, 0, first.name);
+  await openCupStandings(page, traits);
+  await press(button(page, new RegExp(String.raw`^Dalej: ${second.name} `)), traits);
+  await playCupCompetition(page, traits, 1, second.name);
+  await press(button(page, "Wyniki końcowe"), traits);
+  await press(button(page, "Powtórz zawody"), traits);
+  await expect(page.getByText("Konkurs 1 z 2")).toBeVisible();
+  await page.goBack();
+  await expect(page.getByRole("heading", { name: TEXT.competition, exact: true })).toBeVisible();
+  await expect(page.getByRole("list", { name: "Podium" })).toHaveCount(0);
+  await press(button(page, TEXT.back), traits);
+  await expect(button(page, RESUME)).toBeVisible();
+});
+
+test("back after going on from cup standings resumed from the menu returns to the menu", async ({ page, traits }) => {
+  await openMenu(page);
+  await startCpuCup(page, traits);
+  await playCupCompetition(page, traits, 0, twoOwnHills()[0].name);
+  await openCupStandings(page, traits);
+  await page.reload();
+  await expect.poll(() => page.evaluate(() => history.state as unknown)).toEqual({ screen: "menu", depth: 0 });
+  await press(button(page, RESUME), traits);
+  await press(button(page, /\(konkurs 2 z 2\)$/), traits);
+  await expect(page.getByText("Konkurs 2 z 2")).toBeVisible();
+  await page.goBack();
+  await expect(page.getByRole("heading", { name: TEXT.menuHeading })).toBeVisible();
+  await expect(page.getByRole("table")).toHaveCount(0);
+});
+
+test("after a back over several entries in a competition jump, back from the standings shows the board", async ({
+  page,
+  traits,
+}) => {
+  await openMenu(page);
+  await startWatchedCompetition(
+    page,
+    traits,
+    twoOwnHills().map((hill) => hill.name),
+  );
+  await press(button(page, TEXT.contestNext), traits);
+  await expect(jumpCanvas(page)).toBeVisible();
+  // A back over two entries without a tap: the board then returns onto the entry the setup left.
+  await page.evaluate(() => history.go(-2));
+  await press(button(page, TEXT.replayResume), traits);
+  await press(button(page, SKIP), traits);
+  await press(button(page, NEXT_ROUND), traits);
+  await press(button(page, SKIP), traits);
+  await press(button(page, "Dalej: klasyfikacja Pucharu"), traits);
+  await expect(page.getByRole("table", { name: "Klasyfikacja po 1 z 2 konkursów" })).toBeVisible();
+  await page.goBack();
+  await expect(page.getByRole("table", { name: FINAL })).toBeVisible();
+});
+
 test("the standings of a cup have a column of wins where the screen is wide enough", async ({
   page,
   traits,
@@ -465,7 +532,6 @@ test("the standings of a cup have no column of wins, read out or not, where the 
   await expect(page.getByRole("columnheader", { name: "Zwycięstwa" })).toHaveCount(0);
 });
 
-const RESUME = "Wznów zawody";
 const KEPT_LINE = "Puchar Świata · konkurs 1 z 2 · 2. seria";
 /** The way out of a competition jump that keeps the competition. */
 const LEAVE_KEPT = "Wyjdź do menu (zawody zostaną zapisane)";
@@ -604,13 +670,17 @@ test("a cup goes on after the page is loaded again, and a new one asks first", a
   await expect(button(page, RESUME)).toHaveCount(0);
 });
 
-/** A cup started and saved to a file; the page then has no competition kept, and the setup screen is open. */
-async function openSetupWithCupFile(page: Page, traits: DeviceTraits) {
+/**
+ * A cup started, taken on by `goOn` and saved to a file; the page then has no competition kept, and the setup screen
+ * is open.
+ */
+async function openSetupWithCupFile(page: Page, traits: DeviceTraits, goOn = async (): Promise<void> => {}) {
   // The file comes as a download on every device, so the test can take it.
   await page.addInitScript(() => Object.defineProperty(navigator, "canShare", { value: undefined }));
   await openMenu(page);
   await startCpuCup(page, traits);
   const board = await page.locator(".contest-table").innerText();
+  await goOn();
   const [download] = await Promise.all([
     page.waitForEvent("download"),
     press(button(page, "Zapisz zawody do pliku"), traits),
@@ -635,6 +705,18 @@ test("a cup saved to a file goes on from it on a page without it", async ({ page
   expect(await page.locator(".contest-table").innerText()).toBe(board);
 });
 
+test("back after going on from cup standings read in the setup returns to the setup", async ({ page, traits }) => {
+  const { file, input } = await openSetupWithCupFile(page, traits, async () => {
+    await playCupCompetition(page, traits, 0, twoOwnHills()[0].name);
+    await openCupStandings(page, traits);
+  });
+  await input.setInputFiles(file);
+  await press(button(page, /\(konkurs 2 z 2\)$/), traits);
+  await expect(page.getByText("Konkurs 2 z 2")).toBeVisible();
+  await page.goBack();
+  await expect(input).toBeAttached();
+});
+
 test("a competition file that is slow to read does not start the competition once the setup is left", async ({
   page,
   traits,
@@ -649,7 +731,7 @@ test("a competition file that is slow to read does not start the competition onc
     };
   });
   await input.setInputFiles(file);
-  await press(button(page, TEXT.back), traits);
+  await backToMenu(page, traits);
   await press(button(page, TEXT.training), traits);
   await expect(page.getByRole("heading", { name: TEXT.hillListTitle })).toBeVisible();
   await page.evaluate(() => {

@@ -3,6 +3,7 @@ import { TEXT, button, onEachMenuScreen, press } from "./support/app";
 import { expect, test, type DeviceTraits } from "./support/fixtures";
 import { focusReport } from "./support/focus";
 import { layoutProblems } from "./support/layout-audit";
+import { foldAllGroups, openSeededReplays } from "./support/replays";
 
 /** The three desktop engines and one phone. */
 const PROJECTS = ["desktop-chromium", "desktop-firefox", "desktop-webkit", "android-portrait"];
@@ -33,6 +34,17 @@ async function expectSoundLayouts(page: Page, traits: DeviceTraits, prepare?: ()
 test("at a width of 320 CSS pixels nothing scrolls sideways, is cut off or overlaps", async ({ page, traits }) => {
   await page.setViewportSize(NARROW_VIEWPORT);
   await expectSoundLayouts(page, traits);
+});
+
+test("at a width of 320 CSS pixels the replay groups, open and folded, do not scroll sideways or overlap", async ({
+  page,
+  traits,
+}) => {
+  await page.setViewportSize(NARROW_VIEWPORT);
+  await openSeededReplays(page, traits);
+  expect(await layoutProblems(page), "layout with the groups open").toEqual([]);
+  await foldAllGroups(page, traits);
+  expect(await layoutProblems(page), "layout with the groups folded").toEqual([]);
 });
 
 test("at 200% zoom nothing scrolls sideways, is cut off or overlaps", async ({ page, traits }) => {
