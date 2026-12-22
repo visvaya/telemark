@@ -49,15 +49,16 @@ describe("the board's rows", () => {
     expect(rows[3]?.scores).toEqual([null, null]);
   });
 
-  it("list those out of the competition last, without a place", () => {
+  it("rank a disqualified jump under fis with its 0 points and a place", () => {
     let s = startCompetition({ ...settings, disqualification: "fis" }, 7);
-    const [first] = s.startOrder;
+    const first = currentJumper(s) ?? -1;
     s = competitionReducer(s, { type: "scored", score: { distanceM: 0, points: -120, fell: true } });
+    const second = currentJumper(s) ?? -1;
     s = scored(s, 80);
     const rows = boardRows(s);
-    expect(rows.at(-1)).toMatchObject({ competitor: first, place: null, totalPoints: null, out: true });
-    expect(rows[0]).toMatchObject({ competitor: s.startOrder[1], place: 1, out: false });
-    expect(rows.slice(1, -1).every((r) => r.place === null && !r.out)).toBe(true);
+    expect(rows.find((r) => r.competitor === first)).toMatchObject({ place: 2, totalPoints: 0 });
+    expect(rows.find((r) => r.competitor === second)).toMatchObject({ place: 1, totalPoints: 80 });
+    expect(rows.slice(2).every((r) => r.place === null && r.totalPoints === null)).toBe(true);
   });
 });
 

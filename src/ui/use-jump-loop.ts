@@ -93,6 +93,7 @@ function drawFrame(picture: JumpPicture, hill: HillChoice, live: LiveProps, v: F
     ...(v.ghost === null ? {} : { ghost: v.ghost }),
     // The competition's values belong to the jump being made, not to a replay of it.
     ...(live.contestHud === null || (v.replay !== null && !live.contestCpu) ? {} : { contest: live.contestHud }),
+    ...(live.contestDisqualification === null ? {} : { contestDisqualification: live.contestDisqualification }),
     // A computer jumper's competition jump plays as a replay, but the picture shows it as a jump.
     ...(v.replay === null || live.contestCpu
       ? {}

@@ -2,6 +2,8 @@ import {
   CPU_LEVEL_SETTINGS,
   DISQUALIFICATION_RULES,
   MAX_CHOSEN_HILL_COUNT,
+  countedPoints,
+  isDisqualified,
   isHillId,
   secondRoundOrder,
   type CompetitionSettings,
@@ -157,6 +159,53 @@ const sameList = (a: readonly unknown[], b: readonly unknown[]): boolean =>
 const jumpsAre = (round: readonly (JumpScore | null)[], jumped: ReadonlySet<number>): boolean =>
   round.every((s, c) => (s !== null) === jumped.has(c));
 
+/** The saves' scores: a jump not made yet is null; under fis a disqualified jump scores 0 (released saves kept a penalty). */
+function scoresOf(v: unknown, n: number, rule: DisqualificationRule): (JumpScore | null)[][] | null {
+  const read = listOf(v, L.ROUND_COUNT, L.ROUND_COUNT, (r) =>
+    listOf(r, n, n, (s) => (s === null ? false : scoreOf(s))),
+  )?.map((r) => r.map((s) => (s === false ? null : s)));
+  // `false` only stands for a jump not made while the list is read, as null means unreadable there.
+  if (read === undefined) return null;
+  if (rule !== "fis") return read;
+  return read.map((r) =>
+    r.map((s) => {
+      if (s === null) return s;
+      const points = countedPoints(s, rule);
+      return points === s.points ? s : { ...s, points };
+    }),
+  );
+}
+
+/**
+ * The second round's order as the save has it, or null when it cannot follow from the first round. Released fis
+ * saves left disqualified jumpers out: a finished one is read as it was, a running one goes on with them back.
+ */
+function secondRoundOrderOf(
+  state: CompetitionState,
+  first: readonly (JumpScore | null)[],
+  second: readonly (JumpScore | null)[],
+  order: readonly number[],
+): readonly number[] | null {
+  const firstRound = { ...state, round: 1, scores: [first, second.map(() => null)] };
+  const full = secondRoundOrder(firstRound);
+  if (sameList(order, full)) return order;
+  const out = new Set(
+    state.disqualification === "fis"
+      ? state.startOrder.filter((c) => {
+          const s = first[c] ?? null;
+          return s !== null && isDisqualified(s);
+        })
+      : [],
+  );
+  if (out.size === 0) return null;
+  const kept = full.filter((c) => !out.has(c));
+  const leftOut = full.filter((c) => out.has(c));
+  const appended = [...kept, ...leftOut];
+  if (sameList(order, appended)) return order;
+  if (!sameList(order, kept)) return null;
+  return state.finished ? order : appended;
+}
+
 function competitionOf(
   v: unknown,
   entrants: readonly Competitor[],
@@ -174,11 +223,8 @@ function competitionOf(
   const position = field(v, "position");
   if (startOrder === null || order === null || !isWhole(position, 0, order.length)) return null;
   if (finished !== (position === order.length)) return null;
-  const scores = listOf(field(v, "scores"), L.ROUND_COUNT, L.ROUND_COUNT, (r) =>
-    listOf(r, n, n, (s) => (s === null ? false : scoreOf(s))),
-  )?.map((r) => r.map((s) => (s === false ? null : s)));
-  // A jump not made yet is null; `false` only stands for it while the list is read, as null means unreadable there.
-  if (scores === undefined) return null;
+  const scores = scoresOf(field(v, "scores"), n, rule);
+  if (scores === null) return null;
   const state: CompetitionState = {
     competitors,
     round,
@@ -194,12 +240,31 @@ function competitionOf(
   const done = new Set(order.slice(0, position));
   if (round === 1) {
     if (!sameList(order, startOrder) || !jumpsAre(first, done) || !jumpsAre(second, new Set())) return null;
-    // A first round ends the competition only when nobody is left for the second.
-    return finished && secondRoundOrder(state).length > 0 ? null : state;
+    // A first round ends the competition only when everybody was disqualified under the released fis rule.
+    if (finished) return rule === "fis" && first.every((s) => s !== null && isDisqualified(s)) ? state : null;
+    return state;
   }
-  if (!jumpsAre(first, new Set(startOrder)) || !jumpsAre(second, done)) return null;
-  const firstRound = { ...state, round: 1, scores: [first, second.map(() => null)] };
-  return sameList(order, secondRoundOrder(firstRound)) ? state : null;
+  if (!jumpsAre(first, new Set(startOrder))) return null;
+  const finalOrder = secondRoundOrderOf(state, first, second, order);
+  if (finalOrder === null || !jumpsAre(second, new Set(finalOrder.slice(0, position)))) return null;
+  return { ...state, order: finalOrder };
+}
+
+/** Cup points as released versions gave them under the fis rule: an out jumper scored none. */
+function legacyFisCupPoints(state: CompetitionState): number[] {
+  const out = new Set(
+    state.competitors.flatMap((_c, competitor) =>
+      state.scores.some((round) => {
+        const s = round[competitor] ?? null;
+        return s !== null && isDisqualified(s);
+      })
+        ? [competitor]
+        : [],
+    ),
+  );
+  // standings() skips anyone without a jump, so blanking the out jumpers' scores leaves them unranked.
+  const scores = state.scores.map((round) => round.map((s, competitor) => (out.has(competitor) ? null : s)));
+  return competitionCupPoints({ ...state, scores });
 }
 
 function cupOf(v: unknown, settings: CompetitionSettings): CupState | null {
@@ -218,7 +283,14 @@ function cupOf(v: unknown, settings: CompetitionSettings): CupState | null {
   );
   if (points === null) return null;
   const last = points.at(-1);
-  if (competition.finished && (last === undefined || !sameList(last, competitionCupPoints(competition)))) return null;
+  if (competition.finished && last !== undefined) {
+    const current = competitionCupPoints(competition);
+    if (!sameList(last, current)) {
+      // A cup saved by a released version under fis gave the out jumper no points; read it, now by place.
+      if (settings.disqualification !== "fis" || !sameList(last, legacyFisCupPoints(competition))) return null;
+      points[points.length - 1] = current;
+    }
+  }
   const rawLots = field(v, "lots");
   // A cup kept before the lots were drawn (0.22.1 and earlier) ranks its ties in entrant order.
   const lots = rawLots === undefined ? entrants.map((_e, i) => i) : indexesOf(rawLots, n, n);

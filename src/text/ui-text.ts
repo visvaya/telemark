@@ -1,12 +1,13 @@
 import type { CountryCode } from "../render/flags";
 import type { ControlScheme } from "../render/jump-view-model";
+import { announcement, hud } from "./jump-text";
 import { pluralForm } from "./plural";
 
 /**
- * Every text the player sees or hears, in Polish, grouped by where it appears. Texts with a value in them are
- * functions; how the value itself is written (decimal comma, digits) stays with the code that shows it. Texts shown
- * in a frame carry the marks of `typeset` (src/ui/typeset.ts): "|" where a word may be divided, "~" after a
- * one-letter word; ui-text.test.ts lists them.
+ * Every text the player sees or hears, in Polish, grouped by where it appears (the jump's texts in jump-text.ts).
+ * Texts with a value in them are functions; how the value itself is written (decimal comma, digits) stays with the
+ * code that shows it. Texts shown in a frame carry the marks of `typeset` (src/ui/typeset.ts): "|" where a word
+ * may be divided, "~" after a one-letter word; ui-text.test.ts lists them.
  */
 const COMPETITION_WORD = { one: "konkurs", few: "konkursy", many: "konkursów" } as const;
 const competitions = (count: number): string => `${count} ${COMPETITION_WORD[pluralForm(count)]}`;
@@ -58,6 +59,12 @@ export const UI_TEXT = {
     jump: (hillLabel: string) => `Skok: ${hillLabel}`,
     /** The screen first, the name of the game after it. */
     withApp: (screen: string, app: string) => `${screen} · ${app}`,
+  },
+
+  /** Why a jump with no distance was disqualified, as the picture and the screen reader say it. */
+  disqualificationReasons: {
+    timeout: "minął czas na start",
+    earlyTakeoff: "za wczesne wybicie",
   },
 
   menu: {
@@ -145,7 +152,7 @@ export const UI_TEXT = {
     disqualificationRule: "Dyskwalifikacja",
     disqualificationRules: {
       original: "punkty karne (DSJ2)",
-      fis: "odpada z konkursu",
+      fis: "0 punktów za serię (FIS)",
     },
     /** How the computer jumpers land, chosen in the setup; the original's pilot first, as the default. */
     rivalLanding: "Lądowanie rywali komputerowych",
@@ -820,124 +827,8 @@ export const UI_TEXT = {
     rightPad: "Prawy przycisk: wybicie razem z lewym; w locie telemark, a razem z lewym lądowanie na dwie nogi",
   },
 
-  /** What a screen reader hears during a jump. */
-  announcement: {
-    jumpStarted: "Skok rozpoczęty.",
-    replayStarted: "Powtórka skoku. Kliknięcie albo dotknięcie obrazu: pauza, Esc: menu.",
-    /** Once a replay is over: what a press of the picture does now, after the player's own jump or a file. */
-    replayOver: {
-      own: "Koniec powtórki. Kliknięcie albo dotknięcie obrazu: nowy skok.",
-      original: "Koniec powtórki. Kliknięcie albo dotknięcie obrazu: menu.",
-    },
-    /** Said once the jumper stands still: from then on the jump can be watched again and kept. */
-    replayReady: {
-      mouse: "Skok obejrzysz klawiszem P i zachowasz klawiszem S.",
-      touch: "Skok obejrzysz i zachowasz w menu.",
-      tilt: "Skok obejrzysz i zachowasz w menu.",
-    },
-    nextJump: {
-      mouse: "Lewy przycisk albo R: jeszcze raz.",
-      /** With the letter shortcuts off. */
-      mouseWithoutLetters: "Lewy przycisk: jeszcze raz.",
-      touch: "Pole L: jeszcze raz.",
-      tilt: "Dotknięcie ekranu: jeszcze raz.",
-    },
-    /** In a competition: what moves on to the next jumper once the jump is over. */
-    contestNext: {
-      mouse: "Lewy przycisk: dalej.",
-      touch: "Pole L: dalej.",
-      tilt: "Dotknięcie ekranu: dalej.",
-    },
-    /** Once a competition jump shown again, or a computer jumper's watched jump, is over. */
-    contestOver: "Kliknięcie albo dotknięcie obrazu: dalej.",
-    record: "Nowy rekord na tym urządzeniu.",
-    disqualified: "Dyskwalifikacja",
-    distance: (distance: string) => `${distance} metra`,
-    landing: (distance: string) => `Lądowanie: ${distance}`,
-    fall: (distance: string) => `Upadek: ${distance}`,
-    notes: (notes: string) => `Noty: ${notes}.`,
-    points: (points: string) => `Wynik: ${points} punktu.`,
-  },
-
-  /** Drawn in the picture of the jump with the pixel font. */
-  hud: {
-    playerName: "GRACZ 1",
-    newRecord: "NOWY REKORD NA TYM URZĄDZENIU!",
-    /** Under the line about a new record, as the original writes them: the new distance and the one it beat. */
-    recordNew: (distance: string) => `NOWY: ${distance} ｍ`,
-    recordOld: (distance: string) => `STARY: ${distance} ｍ`,
-    /** Under the distances: whether the record is stored on the device. */
-    recordSave: {
-      saving: "ZAPISUJĘ...",
-      saved: "ZAPISANY",
-      visit: "ZNIKNIE PO ZAMKNIĘCIU STRONY",
-      failed: "NIE UDAŁO SIĘ GO ZAPISAĆ",
-    },
-    /** In a competition, on the gate: the points that would equal the leader, and the distance they take. */
-    neededToLead: (points: string, distance: string) => `DO PROWADZENIA: ${points} ｐｋｔ (= ${distance} ｍ)`,
-    /** In a competition, after the jump: the total so far and the place after this jump. */
-    contestTotal: (points: string, place: number) => `${points} (${place})`,
-    disqualified: "DYSKWALIFIKACJA",
-    /**
-     * Units in small letters, signs of their own in the picture's font (full-width forms): the original's small
-     * "m" after a distance, and in its style "km/h" and "pkt"; a thin space (U+2009) parts each from its number.
-     */
-    distance: (distance: string) => `${distance}\u2009ｍ`,
-    speed: (speed: string) => `${speed}\u2009ｋｍ／ｈ`,
-    /** Points after a jump, named so the number in the bar is not taken for another distance. */
-    points: (points: string) => `${points}\u2009ｐｋｔ`,
-    /** A replay, with its tempo (1, 1/2, 1/4); the second while it is paused. */
-    replay: (speed: string) => `POWTÓRKA ${speed}`,
-    replayPaused: (speed: string) => `POWTÓRKA ${speed}: PAUZA`,
-    phase: {
-      crash: "UPADEK",
-      gate: "BELKA",
-      inrun: "NAJAZD",
-      takeoff: "WYBICIE",
-      flight: "LOT",
-      landing: "LĄDOWANIE",
-      outrun: "WYBIEG",
-    },
-    prompts: {
-      mouse: {
-        replay: "KLIKNIJ: PAUZA   ESC: MENU",
-        replayMenu: "KLIKNIJ: MENU",
-        nextJump: "KLIKNIJ: JESZCZE RAZ   ESC: MENU",
-        /** Under the prompt for the next jump, once the jumper stands still and the jump can be watched and kept. */
-        replayReady: "P: OBEJRZYJ · S: ZACHOWAJ",
-        start: "LEWY PRZYCISK: START",
-        takeoff: "OBA PRZYCISKI NA PROGU",
-        lean: "MYSZ: POCHYLENIE",
-        telemark: "PRZYCISK TUŻ NAD ZIEMIĄ: TELEMARK",
-        width: "SZYBKO DRUGI PRZYCISK: WĄSKI TELEMARK",
-        twoFeet: "OBA NARAZ: NA DWIE NOGI",
-      },
-      touch: {
-        replay: "DOTKNIJ OBRAZU: PAUZA",
-        replayMenu: "DOTKNIJ OBRAZU: MENU",
-        nextJump: "L: JESZCZE RAZ",
-        replayReady: "W MENU: OBEJRZYJ ALBO ZACHOWAJ SKOK",
-        start: "L: START",
-        takeoff: "L+P NA PROGU: WYBICIE",
-        lean: "PRZECIĄGAJ W POLU L: POCHYLENIE",
-        telemark: "P TUŻ NAD ZIEMIĄ: TELEMARK",
-        width: "SZYBKO ZNOWU P: WĄSKI TELEMARK",
-        twoFeet: "L+P: NA DWIE NOGI",
-      },
-      tilt: {
-        replay: "DOTKNIJ OBRAZU: PAUZA",
-        replayMenu: "DOTKNIJ OBRAZU: MENU",
-        nextJump: "DOTKNIJ EKRANU: JESZCZE RAZ",
-        replayReady: "W MENU: OBEJRZYJ LUB ZACHOWAJ SKOK",
-        start: "DOTKNIJ EKRANU: START",
-        takeoff: "DWA KCIUKI NA PROGU: WYBICIE",
-        lean: "PRZECHYLAJ TELEFON: POCHYLENIE",
-        telemark: "KCIUK TUŻ NAD ZIEMIĄ: TELEMARK",
-        width: "SZYBKO DRUGI: WĄSKI TELEMARK",
-        twoFeet: "DWA KCIUKI NARAZ: NA DWIE NOGI",
-      },
-    },
-  },
+  announcement,
+  hud,
 
   /** The `?diag` overlay over the jump. */
   diagnostics: {

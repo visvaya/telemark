@@ -57,7 +57,7 @@ one are errors. Only plain objects, arrays and finite numbers are allowed. The r
 allowed fields. Too long a list and too long a text are reported without reading the excess, so the size of the
 data does not raise the cost of the check. The check collects all problems at once; each has a fixed rule
 identifier (`format.…`), a field path and a short description in English for the logs. The texts for the player
-will come in `src/text/ui-text.ts`.
+will come in `src/text/`.
 
 The format limits (`src/hills/hill-spec-limits.ts`) say what the engine and the drawing accept, not what makes a
 good hill:

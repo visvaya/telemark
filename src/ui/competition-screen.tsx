@@ -76,10 +76,9 @@ function Disqualified() {
 /**
  * A jump in its round's cell: the distance over the points, two lines. A fall sets the distance in slanted letters
  * and is read out as a word; a disqualified jump (no distance) says so in place of the distance, in the red the jump
- * view writes it in, over the points it costs where they count (the original's rule) and alone where it puts the
- * jumper out.
+ * view writes it in, over the points it costs (the original's penalty, or 0 under the fis rule).
  */
-function JumpCell({ score, penalty, halfMetres }: { score: JumpScore | null; penalty: boolean; halfMetres: boolean }) {
+function JumpCell({ score, halfMetres }: { score: JumpScore | null; halfMetres: boolean }) {
   if (score === null) return <td className="contest-jump">{T.noJump}</td>;
   const disqualified = isDisqualified(score);
   const fell = score.fell && !disqualified;
@@ -90,12 +89,10 @@ function JumpCell({ score, penalty, halfMetres }: { score: JumpScore | null; pen
       ) : (
         <span className="contest-distance">{T.distance(formatDistance(score.distanceM, halfMetres))}</span>
       )}
-      {(!disqualified || penalty) && (
-        <span className="contest-points">
-          <Points points={score.points} />
-          {fell && <span className="sr-only">{`, ${T.fell}`}</span>}
-        </span>
-      )}
+      <span className="contest-points">
+        <Points points={score.points} />
+        {fell && <span className="sr-only">{`, ${T.fell}`}</span>}
+      </span>
     </td>
   );
 }
@@ -186,10 +183,10 @@ function Board({ run, halfMetres }: { run: CompetitionRun; halfMetres: boolean }
               <NameCell competitor={c} next={row.competitor === next} />
               {row.scores.map((s, i) => (
                 // oxlint-disable-next-line react/no-array-index-key -- one cell per round, in round order
-                <JumpCell key={i} score={s} penalty={state.disqualification === "original"} halfMetres={halfMetres} />
+                <JumpCell key={i} score={s} halfMetres={halfMetres} />
               ))}
               <td className="contest-total">
-                {row.out ? <Disqualified /> : row.totalPoints === null ? T.noJump : <Points points={row.totalPoints} />}
+                {row.totalPoints === null ? T.noJump : <Points points={row.totalPoints} />}
               </td>
             </tr>
           );

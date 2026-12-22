@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { PHASE } from "../sim/jump-logic";
 import {
   JUMP_STARTED_ANNOUNCEMENT,
   replayOverAnnouncement,
@@ -7,7 +8,7 @@ import {
 } from "./jump-announcement";
 
 const judges = [16, 16.5, 16, 15.5, 16].map((note) => ({ note, counted: true, showFrame: 0 }));
-const clean = { distanceM: 67.37999725341797, fallType: 0, points: 62, judges };
+const clean = { distanceM: 67.37999725341797, fallType: 0, points: 62, judges, phase: PHASE.flight };
 const mouse = { newRecord: false, controls: "mouse" } as const;
 
 describe("jump announcements", () => {
@@ -25,12 +26,19 @@ describe("jump announcements", () => {
   });
 
   it("announces a fall with its distance", () => {
-    expect(touchdownAnnouncement({ distanceM: 67.31, fallType: 4 })).toBe("Upadek: 67,31 metra.");
+    expect(touchdownAnnouncement({ distanceM: 67.31, fallType: 4, phase: PHASE.flight })).toBe("Upadek: 67,31 metra.");
   });
 
-  it("announces a disqualification when there is no distance, fall or not", () => {
-    expect(touchdownAnnouncement({ distanceM: 0, fallType: 0 })).toBe("Dyskwalifikacja.");
-    expect(touchdownAnnouncement({ distanceM: 0, fallType: 2 })).toBe("Dyskwalifikacja.");
+  it("announces a disqualification when there is no distance, with why it happened", () => {
+    expect(touchdownAnnouncement({ distanceM: 0, fallType: 0, phase: PHASE.gate })).toBe(
+      "Dyskwalifikacja: minął czas na start.",
+    );
+    expect(touchdownAnnouncement({ distanceM: 0, fallType: 2, phase: PHASE.gate })).toBe(
+      "Dyskwalifikacja: minął czas na start.",
+    );
+    expect(touchdownAnnouncement({ distanceM: 0, fallType: 2, phase: PHASE.crash })).toBe(
+      "Dyskwalifikacja: za wczesne wybicie.",
+    );
   });
 
   it("reads the outcome, the notes, the points and the way to jump again", () => {
@@ -81,9 +89,20 @@ describe("jump announcements", () => {
     );
   });
 
-  it("leaves the notes out of a disqualification", () => {
-    expect(resultAnnouncement({ ...clean, distanceM: 0, points: -120 }, mouse)).toBe(
-      "Dyskwalifikacja. Wynik: -120,0 punktu. Skok obejrzysz klawiszem P i zachowasz klawiszem S. Lewy przycisk albo R: jeszcze raz.",
+  it("leaves the notes out of a disqualification and says why", () => {
+    const timedOut = { ...clean, distanceM: 0, points: -120, phase: PHASE.gate };
+    expect(resultAnnouncement(timedOut, mouse)).toBe(
+      "Dyskwalifikacja: minął czas na start. Wynik: -120,0 punktu. Skok obejrzysz klawiszem P i zachowasz klawiszem S. Lewy przycisk albo R: jeszcze raz.",
+    );
+    expect(resultAnnouncement({ ...timedOut, phase: PHASE.outrun }, mouse)).toContain(
+      "Dyskwalifikacja: za wczesne wybicie.",
+    );
+  });
+
+  it("announces 0 points for a disqualified competition jump under the fis rule", () => {
+    const timedOut = { ...clean, distanceM: 0, points: -120, phase: PHASE.gate };
+    expect(resultAnnouncement(timedOut, { ...mouse, contest: true, disqualification: "fis" })).toBe(
+      "Dyskwalifikacja: minął czas na start. Wynik: 0,0 punktu. Skok obejrzysz klawiszem P i zachowasz klawiszem S. Lewy przycisk: dalej.",
     );
   });
 });
