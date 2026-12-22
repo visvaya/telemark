@@ -113,8 +113,11 @@ test.describe("something taking the page's focus in the middle of a jump", () =>
     await expect(veil).toHaveCount(0);
     // A replay needs no hands, so it goes on too.
     await openJumpControls(page, traits);
+    const jumpEndFrame = await frameNow(page);
     await press(button(page, TEXT.watchReplay), traits);
     await expect(page.locator(".game.replaying")).toBeVisible();
+    // The probe holds the jump's last frame until the replay steps for the first time.
+    await expect.poll(() => frameNow(page), "the replay has started").toBeLessThan(jumpEndFrame);
     await loseFocus(page);
     const frameInReplay = await frameNow(page);
     await expect.poll(() => frameNow(page), "the replay goes on").toBeGreaterThan(frameInReplay + FRAMES_AROUND_HIDING);
