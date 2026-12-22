@@ -47,6 +47,9 @@ overrides:
   typed-rest-client>qs: 6.16.1
   "@stryker-mutator/core>minimatch": 11.0.10
   "@lhci/cli>chrome-launcher": 1.2.3
+  # GHSA-238p-pmpm-9mq7: micromark-extension-math 3.1.0 accepts only katex 0.16; markdownlint parses with it and
+  # never renders through katex. Remove when a release accepts katex 0.18.2 or newer.
+  micromark-extension-math>katex: 0.18.2
 
 # eslint-plugin-playwright declares eslint as a peer, but oxlint loads it as a JS plugin and the plugin itself
 # imports only `globals`; marked optional, the peer is not auto-installed (about 70 packages of ESLint).
