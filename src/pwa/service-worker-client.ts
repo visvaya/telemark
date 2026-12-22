@@ -99,7 +99,7 @@ export function startOfflineSupport<W extends WorkerLike>(
   };
   const unavailable = (cause: UnavailableCause, error?: unknown) =>
     emit({ type: "unavailable", cause, detail: errorDetail(error) });
-  const tellVersion = (worker: W | null) => announceVersion(env, worker, emit);
+  const tellVersion = (worker: W | null) => announceVersion(env, worker, (w) => current?.waiting === w, emit);
   const confirm = (worker: W): Promise<ReadinessOutcome> => {
     const answered = readiness.next();
     void env.holdsWholeRelease(worker).then(
@@ -280,12 +280,14 @@ function activated<W extends WorkerLike>(registration: RegistrationLike<W>): Pro
 function announceVersion<W extends WorkerLike>(
   env: Pick<OfflineEnvironment<W>, "versionOf">,
   worker: W | null,
+  stillWaiting: (worker: W) => boolean,
   emit: (event: OfflineEvent) => void,
 ): void {
   if (worker === null) return;
   void env.versionOf(worker).then(
     (version) => {
-      if (version !== null) emit({ type: "update-version", version });
+      // A newer release may have replaced this one while its answer was on the way.
+      if (version !== null && stillWaiting(worker)) emit({ type: "update-version", version });
     },
     () => undefined,
   );

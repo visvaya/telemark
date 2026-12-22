@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { OWN_HILLS } from "../game/hill-choice";
+import { OWN_HILLS, originalHillChoices } from "../game/hill-choice";
+import { readOriginalHills } from "../original/original-hills";
+import { buildImage, mzExecutable } from "../original/test-support/hill-table-image";
 import { gameFilesOutcome } from "./game-files-choice";
 
 const exe = new Uint8Array([1, 2, 3]);
@@ -45,6 +47,27 @@ describe("choosing the files of the original game", () => {
     expect(seen).toEqual([dat]);
     expect(outcome.keep).toEqual({ exe, dat });
     expect(outcome.message.text).toBe("Wczytano skocznie: 2 (nazwy z Dsj.dat).");
+  });
+
+  it("loads the hills without a Dsj.dat that cannot be read and says it was not used", () => {
+    const outcome = gameFilesOutcome({ exe, dat }, (_exe, givenDat) => {
+      if (givenDat) throw new Error("not a resource file");
+      return twoHills();
+    });
+    expect(outcome.hills).toHaveLength(2);
+    expect(outcome.keep).toEqual({ exe });
+    expect(outcome.message).toEqual({ text: "Wczytano skocznie: 2. Dsj.dat nie został użyty.", error: false });
+  });
+
+  it("loads the hills of a valid Dsj.exe even when the chosen Dsj.dat is not a game file", () => {
+    const gameExe = mzExecutable(buildImage([{ k: 105, takeoff: 52.3 }], false));
+    const notADat = new Uint8Array(16);
+    const outcome = gameFilesOutcome({ exe: gameExe, dat: notADat }, (exeBytes, datBytes) =>
+      originalHillChoices(readOriginalHills(exeBytes, datBytes)),
+    );
+    expect(outcome.hills?.map((choice) => choice.kPointM)).toEqual([105]);
+    expect(outcome.keep).toEqual({ exe: gameExe });
+    expect(outcome.message).toEqual({ text: "Wczytano skocznie: 1. Dsj.dat nie został użyty.", error: false });
   });
 
   it("keeps nothing of files that cannot be read and says so in Polish", () => {

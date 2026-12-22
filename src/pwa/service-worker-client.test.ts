@@ -13,8 +13,8 @@ interface FakeWorker {
   state: ServiceWorkerState;
   /** What the worker answers when asked whether it holds its whole release; null: no answer in time. */
   whole: boolean | null;
-  /** The version of the game it names, when it is of a release that names one. */
-  version: string | null;
+  /** The version of the game it names, when it is of a release that names one; may arrive later. */
+  version: string | null | Promise<string | null>;
   addEventListener(type: "statechange", listener: () => void): void;
   removeEventListener(type: "statechange", listener: () => void): void;
   become(state: ServiceWorkerState): void;
@@ -25,7 +25,7 @@ interface FakeWorker {
 function fakeWorker(
   state: ServiceWorkerState,
   whole: boolean | null = true,
-  version: string | null = null,
+  version: string | null | Promise<string | null> = null,
 ): FakeWorker {
   const listeners: (() => void)[] = [];
   const worker: FakeWorker = {
@@ -271,6 +271,41 @@ describe("startOfflineSupport", () => {
     const { events } = start(() => Promise.resolve(registration));
     await settle();
     expect(events).toContainEqual({ type: "update-version", version: "0.10.0" });
+  });
+
+  it("does not name a waiting release that a newer waiting release replaced", async () => {
+    const late = Promise.withResolvers<string | null>();
+    const first = fakeWorker("installed", true, late.promise);
+    const registration = fakeRegistration({ active: fakeWorker("activated"), waiting: first });
+    const { events } = start(() => Promise.resolve(registration));
+    await settle();
+
+    const second = fakeWorker("installing");
+    registration.find(second);
+    first.become("redundant");
+    registration.installTo(second, "installed");
+    await settle();
+    late.resolve("0.9.0");
+    await settle();
+    expect(events).not.toContainEqual({ type: "update-version", version: "0.9.0" });
+  });
+
+  it("names the newer waiting release when its version arrives", async () => {
+    const late = Promise.withResolvers<string | null>();
+    const first = fakeWorker("installed", true, late.promise);
+    const registration = fakeRegistration({ active: fakeWorker("activated"), waiting: first });
+    const { events } = start(() => Promise.resolve(registration));
+    await settle();
+
+    const second = fakeWorker("installing", true, "0.10.0");
+    registration.find(second);
+    first.become("redundant");
+    registration.installTo(second, "installed");
+    await settle();
+    late.resolve("0.9.0");
+    await settle();
+    expect(events).toContainEqual({ type: "update-version", version: "0.10.0" });
+    expect(events).not.toContainEqual({ type: "update-version", version: "0.9.0" });
   });
 
   it("reports an update found while the page is open, once it is stored and waiting", async () => {
