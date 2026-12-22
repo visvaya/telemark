@@ -145,7 +145,7 @@ export function useReplayShelf(settings: ReplaySettings) {
     shelf,
     change,
     /** What the replays screen takes: the shelf, its changes, the groups folded and how to fold one. */
-    forReplaysScreen: { shelf, onChangeShelf: change, storeName, folded, onFold: setGroupFolded },
+    forReplaysScreen: { shelf, onChangeShelf: change, storeName, loaded, folded, onFold: setGroupFolded },
     onJumpFinished,
     keepJump,
     /** The browser offers a store, but writes to it keep failing: the replays of this visit may not outlast it. */

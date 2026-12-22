@@ -330,6 +330,8 @@ export const UI_TEXT = {
         : `Wczy|ta|no po|wtó|rek: ${added}; już za|cho|wa|nych: ${already}.`,
     importUnreadable: (count: number) => `Nie dało się od|czy|tać po|wtó|rek: ${count}.`,
     importSkipped: (count: number) => `Po|mi|nię|te pli|ki, któ|re nie są po|wtór|ka|mi: ${count}.`,
+    importUnplaceable: (count: number, reasons: readonly string[]) =>
+      `Nie do|da|no po|wtó|rek z~DSJ2: ${count}. ${reasons.join(" ")}`,
     importCleanedAway: (count: number) =>
       `Po|mi|nię|te, bo za|sa|da usu|wa|nia po|wtó|rek z~usta|wień usu|nę|ła|by je od ra|zu: ${count}.`,
     importUntrue: (count: number) =>

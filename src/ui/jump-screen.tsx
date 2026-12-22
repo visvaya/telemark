@@ -12,7 +12,7 @@ import { typeset } from "./typeset";
 import { AbandonChoice } from "./abandon-question";
 import { JumpMenu } from "./jump-menu";
 import { ReplayBar } from "./replay-bar";
-import { nextReplaySpeed, type JumpRecording, type ReplaySource, type ReplayView } from "./jump-replay";
+import { nextReplaySpeed, replayNote, type JumpRecording, type ReplaySource, type ReplayView } from "./jump-replay";
 import type { FinishedJump, JumpLoopControls } from "./jump-runs";
 import type { KeepOutcome } from "./use-replay-shelf";
 import type { JumpResult } from "./jump-round";
@@ -48,6 +48,8 @@ interface Props {
   diagnostics: boolean;
   /** A replay of the original game to play as the screen opens; the training on the hill follows it. */
   openingReplay: ReplaySource | null;
+  /** A note shown over the opening replay, such as why it was not added to the list. */
+  openingNote: string;
   /** Keeps the last jump on the shelf of replays; says what became of it. */
   onKeepJump: (jump: FinishedJump) => KeepOutcome;
   /** The replay of the hill's record, run beside each training jump as a ghost; null for none. */
@@ -207,9 +209,17 @@ function useVisitScenery(choice: Settings["scenery"], weather: Settings["weather
 
 /**
  * Keeps the last jump that ended and leaves a note of what became of it. The note stays, for as long as the player
- * needs to read it, until the next thing happens: the menu opens or closes, or the jump says something new.
+ * needs to read it, until the next thing happens: the menu opens or closes, or the jump says something new. An
+ * opening note stays for the whole opening replay, and is not shown over the player's own replay after it.
  */
-function useKeepLastJump(loop: JumpLoopControls, onKeepJump: Props["onKeepJump"], menuOpen: boolean, said: string) {
+function useKeepLastJump(
+  loop: JumpLoopControls,
+  onKeepJump: Props["onKeepJump"],
+  menuOpen: boolean,
+  said: string,
+  replay: ReplayView | null,
+  openingNote: string,
+) {
   const [kept, setKept] = useState({ text: "", scene: -1 });
   // Each opening and closing of the menu and each new announcement is a new scene, so neither a menu opened again
   // nor a later jump that says the same words brings the note back.
@@ -220,7 +230,8 @@ function useKeepLastJump(loop: JumpLoopControls, onKeepJump: Props["onKeepJump"]
     const jump = loop.lastJump();
     if (jump) setKept({ text: keepNoteOf(onKeepJump(jump)), scene });
   };
-  return { keepNote: kept.scene === scene ? kept.text : "", onKeepLast };
+  const keptNote = kept.scene === scene ? kept.text : "";
+  return { keepNote: replayNote(replay, typeset(openingNote), keptNote), onKeepLast };
 }
 
 const JUMP_TEXT = UI_TEXT.jumpScreen;
@@ -243,9 +254,12 @@ function replayHandlers(
   };
 }
 
-/** What became of a jump kept with the S key, over the picture; with the menu open the menu says it. */
+/**
+ * What became of a jump kept with the S key, over the picture; with the menu open the menu says it. It stays
+ * mounted while empty, so the live region exists before its text (screen readers miss a region added with it).
+ */
 function KeepNote({ text }: { text: string }) {
-  return text === "" ? null : (
+  return (
     <p className="keep-note" role="status">
       {text}
     </p>
@@ -392,7 +406,7 @@ export function JumpScreen(props: Props) {
   useNowPlaying(nowPlaying(UI_TEXT.hillLabel(hill.name, hill.kPointM)));
   // Not behind the open menu, where Enter is meant for its buttons.
   useSkipKey(cpu && !menu.menuOpen ? contestNext : null);
-  const keepLast = useKeepLastJump(loop, props.onKeepJump, menu.menuOpen, announcement);
+  const keepLast = useKeepLastJump(loop, props.onKeepJump, menu.menuOpen, announcement, replay, props.openingNote);
   // A computer jumper's competition jump is shown as a jump, without the slider of a replay.
   const bar = replay !== null && settings.replays.slider && cpu === null;
   const tiltAsk = useAskAboutTilt(steering, replay === null, menu);
@@ -412,7 +426,7 @@ export function JumpScreen(props: Props) {
       </button>
       <div className="game-stage" ref={stageRef} inert={menu.menuOpen}>
         <canvas ref={canvasRef} tabIndex={-1} role="img" aria-label={pictureLabel} />
-        {!menu.menuOpen && <KeepNote text={keepLast.keepNote} />}
+        <KeepNote text={menu.menuOpen ? "" : keepLast.keepNote} />
         {cpu && contestNext && !menu.menuOpen && <SkipButton onSkip={contestNext} touch={touch} />}
         {props.diagnostics && <pre className="jump-diagnostics" aria-hidden="true" ref={diagnosticsRef} />}
       </div>

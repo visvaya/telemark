@@ -3,7 +3,15 @@ import type { JumpSoundEvent } from "../audio/jump-sound-events";
 import { OWN_HILLS } from "../game/hill-choice";
 import { isJumpOver, startTrainingJump, type TrainingJump } from "../game/training-session";
 import type { FrameInput } from "../sim/jump-logic";
-import { REPLAY_SPEEDS, nextReplaySpeed, recordedInput, type JumpRecording, type ReplaySpeed } from "./jump-replay";
+import {
+  REPLAY_SPEEDS,
+  nextReplaySpeed,
+  recordedInput,
+  replayNote,
+  replayStart,
+  type JumpRecording,
+  type ReplaySpeed,
+} from "./jump-replay";
 import { stepJump } from "./jump-round";
 
 const hill = OWN_HILLS[0];
@@ -80,5 +88,17 @@ describe("replay tempo", () => {
     const seen: ReplaySpeed[] = [REPLAY_SPEEDS[0]];
     for (let i = 1; i < REPLAY_SPEEDS.length + 1; i++) seen.push(nextReplaySpeed(seen[i - 1] ?? REPLAY_SPEEDS[0]));
     expect(seen).toEqual([...REPLAY_SPEEDS, REPLAY_SPEEDS[0]]);
+  });
+});
+
+describe("the note over a replay", () => {
+  it("shows the opening note only on the opening replay of the original, under a kept note", () => {
+    const opening = replayStart("original");
+    const own = replayStart("own");
+    expect(replayNote(opening, "why not added", "")).toBe("why not added");
+    expect(replayNote(own, "why not added", "")).toBe("");
+    expect(replayNote(null, "why not added", "")).toBe("");
+    expect(replayNote(opening, "why not added", "kept")).toBe("kept");
+    expect(replayNote(own, "why not added", "kept")).toBe("kept");
   });
 });

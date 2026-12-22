@@ -46,8 +46,17 @@ export function exportedReplaysFile(entries: readonly ShelfEntry[], now: Date): 
 
 /** What a chosen file holds, before any of it is put on the shelf. */
 export type ReadFile =
-  /** Replays of this game and files of the original (from an archive): to be put among the read ones. */
-  | { kind: "replays"; entries: ShelfEntry[]; unreadable: number; skipped: number }
+  /**
+   * Replays of this game and files of the original (from an archive): to be put among the read ones. `unplaceable`
+   * holds the message of each replay of the original that could not be added.
+   */
+  | {
+      kind: "replays";
+      entries: ShelfEntry[];
+      unreadable: number;
+      skipped: number;
+      unplaceable: string[];
+    }
   /** One file of the original: put among the read ones and played at once. */
   | { kind: "original"; entry: ShelfEntry | null; hill: HillChoice; source: ReplaySource }
   | { kind: "refused"; message: string };
@@ -59,6 +68,7 @@ async function readArchive(bytes: Uint8Array<ArrayBuffer>, originalHills: readon
   const files = await readZip(bytes);
   if (files === null) return { kind: "refused", message: T.notReplayFile } as const;
   const entries: ShelfEntry[] = [];
+  const unplaceable: string[] = [];
   let unreadable = 0;
   let skipped = 0;
   for (const file of files) {
@@ -69,7 +79,11 @@ async function readArchive(bytes: Uint8Array<ArrayBuffer>, originalHills: readon
       entries.push(...replays.entries);
       unreadable += replays.unreadable;
     } else if (entry) entries.push(entry);
-    else skipped++;
+    else if (original?.ok === false && (original.reason === "damaged" || original.reason === "badValues")) {
+      unreadable++;
+    } else if (original?.ok === false && (original.reason === "needsGame" || original.reason === "noHill")) {
+      unplaceable.push(original.message);
+    } else skipped++;
   }
   // Every replay is played through to check it, so the archive as a whole gives no more than one file may.
   const extra = Math.max(0, entries.length - REPLAY_FILE_MAX_ENTRIES);
@@ -78,6 +92,7 @@ async function readArchive(bytes: Uint8Array<ArrayBuffer>, originalHills: readon
     entries: entries.slice(0, REPLAY_FILE_MAX_ENTRIES),
     unreadable: unreadable + extra,
     skipped,
+    unplaceable,
   } as const;
 }
 
@@ -92,7 +107,15 @@ export async function readChosenFile(
 ): Promise<ReadFile> {
   if (looksLikeZip(bytes)) return readArchive(bytes, originalHills, now);
   const replays = readReplayFile(new TextDecoder().decode(bytes));
-  if (replays) return { kind: "replays", entries: replays.entries, unreadable: replays.unreadable, skipped: 0 };
+  if (replays) {
+    return {
+      kind: "replays",
+      entries: replays.entries,
+      unreadable: replays.unreadable,
+      skipped: 0,
+      unplaceable: [],
+    };
+  }
   const original = originalReplayOutcome(bytes, originalHills);
   if (!original.ok) {
     return { kind: "refused", message: original.message === T.notReplay ? T.notReplayFile : original.message };

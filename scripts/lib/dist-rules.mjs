@@ -68,10 +68,11 @@ import { isCompatBundleFile } from "./bundle-choice.mjs";
 // player leaves, at 207305 bytes with the kept rival draw and the told removals, at 207467 bytes with a stuck
 // audio context replaced, and at 208045 bytes with the cleaned loops and the own set's new sounds, at 208148 bytes
 // with the same lists of hills as the modern bundle, at 208451 bytes on 2026-12-21 with the same note in the menu,
-// at 208813 bytes with the folding groups, at 209871 bytes with the back gesture, and raised with them to the next 100 bytes.
+// at 208813 bytes with the folding groups, at 209871 bytes with the back gesture, at 210235 bytes with the notes on replays
+// that were not saved (185699 bytes for the modern bundle), and raised with them to the next 100 bytes.
 export const DIST_BUDGETS = {
-  JS_GZIP_BUDGET_BYTES: 185_400,
-  COMPAT_JS_GZIP_BUDGET_BYTES: 209_900,
+  JS_GZIP_BUDGET_BYTES: 185_700,
+  COMPAT_JS_GZIP_BUDGET_BYTES: 210_300,
   CSS_GZIP_BUDGET_BYTES: 26_000,
   // Measured on 2026-10-13: the service worker 3890 bytes gzip (3160 before it kept the release before for the
   // pages that still need it), the four icons 9682 bytes. Measured again on 2026-12-11: the service worker 4500

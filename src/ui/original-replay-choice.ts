@@ -5,10 +5,13 @@ import { originalReplaySource, type ReplaySource } from "./jump-replay";
 
 const T = UI_TEXT.replays;
 
+/** Why a file of the original cannot be played. */
+type OriginalReplayRefusal = "notReplay" | "damaged" | "badValues" | "needsGame" | "noHill";
+
 /** What a chosen file gives: a replay to play on one of the hills, or what to tell the player. */
 export type OriginalReplayOutcome =
   | { ok: true; hill: HillChoice; source: ReplaySource }
-  | { ok: false; message: string };
+  | { ok: false; reason: OriginalReplayRefusal; message: string };
 
 /**
  * Reads a replay file of the original game against the hills read from the player's Dsj.exe. The file comes from
@@ -21,12 +24,14 @@ export function originalReplayOutcome(file: Uint8Array, hills: readonly HillChoi
     parts = decodeReplayFile(file);
   } catch (error) {
     // The decoder's own messages are in English and name the format; the player needs the conclusion.
-    return { ok: false, message: error instanceof RangeError ? T.notReplay : T.damaged };
+    const reason = error instanceof RangeError ? "notReplay" : "damaged";
+    return { ok: false, reason, message: reason === "notReplay" ? T.notReplay : T.damaged };
   }
   const record = parseReplayRecord(parts.header, parts.record);
-  if (!Object.values(record.wind).every(Number.isFinite)) return { ok: false, message: T.badValues };
-  if (hills.length === 0) return { ok: false, message: T.needsGame };
+  if (!Object.values(record.wind).every(Number.isFinite))
+    return { ok: false, reason: "badValues", message: T.badValues };
+  if (hills.length === 0) return { ok: false, reason: "needsGame", message: T.needsGame };
   const hill = hills.find((h) => h.id === originalHillId(record.hillIndex));
-  if (!hill) return { ok: false, message: T.noHill(record.hillIndex) };
+  if (!hill) return { ok: false, reason: "noHill", message: T.noHill(record.hillIndex) };
   return { ok: true, hill, source: originalReplaySource(record) };
 }
