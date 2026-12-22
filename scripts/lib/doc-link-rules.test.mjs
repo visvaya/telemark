@@ -52,7 +52,7 @@ test("paths in fenced code blocks are not checked", () => {
 });
 
 test("an escaped backtick opens no code span, so the span after it is read", () => {
-  assert.deepEqual(check("README.md", String.raw`a \` ` + "`src/sim/replay.ts` `src/gone.ts`"), [
+  assert.deepEqual(check("README.md", `a \\\` \`src/sim/replay.ts\` \`src/gone.ts\``), [
     "README.md:1: `src/gone.ts` does not exist",
   ]);
 });

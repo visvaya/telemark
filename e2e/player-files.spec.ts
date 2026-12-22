@@ -1,5 +1,14 @@
 import type { Page } from "@playwright/test";
-import { builtInHill, openCompetitionSetup, openHillList, openMenu, openReplays } from "./support/app";
+import {
+  TEXT,
+  builtInHill,
+  button,
+  openCompetitionSetup,
+  openHillList,
+  openMenu,
+  openReplays,
+  press,
+} from "./support/app";
 import { expect, test } from "./support/fixtures";
 import { asSet } from "./support/typeset-text";
 
@@ -98,4 +107,46 @@ test("a file the browser cannot read is told on every screen that reads one", as
   await expect(page.getByText(told)).toBeVisible();
   // The chosen file is let go, so choosing the same one again raises a change again.
   await expect(page.getByLabel("Wczytaj zawody z pliku")).toHaveValue("");
+});
+
+/** Stores a record as an earlier visit would have left it: the game's own schema, with bytes that are no game. */
+function storeDamagedGameFiles(page: Page): Promise<void> {
+  return page.evaluate(
+    () =>
+      new Promise<void>((resolve, reject) => {
+        // The game may not have opened its database yet: make the store as the game does, at version 1.
+        const open = indexedDB.open("telemark", 1);
+        open.addEventListener("upgradeneeded", () => open.result.createObjectStore("files"));
+        open.addEventListener("error", () => reject(new Error("The database of the game files did not open")));
+        open.addEventListener("success", () => {
+          const db = open.result;
+          const tx = db.transaction("files", "readwrite");
+          tx.objectStore("files").put({ schemaVersion: 1, exe: new Uint8Array([77, 90, 0, 0, 1, 2, 3]) }, "game");
+          tx.addEventListener("error", () => reject(new Error("The damaged game files could not be stored")));
+          tx.addEventListener("complete", () => {
+            db.close();
+            resolve();
+          });
+        });
+      }),
+  );
+}
+
+test("game files from an earlier visit that cannot be read are dropped, and the menu says so", async ({
+  page,
+  traits,
+}) => {
+  await openMenu(page);
+  await storeDamagedGameFiles(page);
+  await openMenu(page);
+  const status = page.getByRole("status");
+  await expect(status).toHaveText(UNREADABLE_GAME_FILE);
+  await expect(status).toHaveClass(/error/);
+  await expect.poll(() => storedGameFiles(page)).toEqual([]);
+
+  // Said once: it does not come back after the menu has been left.
+  await press(button(page, TEXT.replays), traits);
+  await press(button(page, "Wstecz"), traits);
+  await expect(page.getByRole("heading", { name: TEXT.menuHeading })).toBeVisible();
+  await expect(page.getByText(UNREADABLE_GAME_FILE)).toHaveCount(0);
 });

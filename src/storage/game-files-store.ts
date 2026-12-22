@@ -17,6 +17,11 @@ export interface GameFilesStore {
   load(): Promise<GameFiles>;
   save(files: GameFiles): Promise<void>;
   clear(): Promise<void>;
+  /**
+   * Removes the stored files only while they still hold exactly the bytes of `files` (the same exe and the same
+   * dat, byte for byte; a missing dat matches only a missing dat), so files another tab stored meanwhile stay.
+   */
+  forgetIfStill(files: GameFiles): Promise<void>;
 }
 
 function bytes(v: unknown): Uint8Array | undefined {
@@ -44,6 +49,15 @@ function record(files: GameFiles): object {
   };
 }
 
+function sameBytes(a: Uint8Array | undefined, b: Uint8Array | undefined): boolean {
+  if (a === undefined || b === undefined) return a === b;
+  return a.length === b.length && a.every((byte, i) => byte === b[i]);
+}
+
+function sameGameFiles(a: GameFiles, b: GameFiles): boolean {
+  return sameBytes(a.exe, b.exe) && sameBytes(a.dat, b.dat);
+}
+
 /** @internal Exported for tests and tools; the game does not import it. */
 export function memoryGameFilesStore(): GameFilesStore {
   let stored: object | null = null;
@@ -56,6 +70,10 @@ export function memoryGameFilesStore(): GameFilesStore {
     },
     clear: () => {
       stored = null;
+      return Promise.resolve();
+    },
+    forgetIfStill: (files) => {
+      if (sameGameFiles(parseStoredGameFiles(stored), files)) stored = null;
       return Promise.resolve();
     },
   };
@@ -71,6 +89,11 @@ function indexedDbStore(idb: IDBFactory): GameFilesStore {
     load: async () => parseStoredGameFiles(await stored.get()),
     save: (files) => stored.put(record(files)),
     clear: () => stored.delete(),
+    // Compared and replaced in one transaction, so no other tab writes between. A record that reads as no files
+    // (null) counts as removed; a record that is not the failed pair is written back as it was.
+    forgetIfStill: async (files) => {
+      await stored.update((current) => (sameGameFiles(parseStoredGameFiles(current), files) ? null : current));
+    },
   };
 }
 
@@ -109,5 +132,6 @@ export function withFallback(primary: GameFilesStore): GameFilesStore {
     load: () => run((s) => s.load()),
     save: (files) => run((s) => s.save(files)),
     clear: () => run((s) => s.clear()),
+    forgetIfStill: (files) => run((s) => s.forgetIfStill(files)),
   };
 }

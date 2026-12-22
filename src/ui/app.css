@@ -59,6 +59,8 @@
   --screen-char: calc(0.75 * var(--screen-item-px));
   /* The arrow of a list to choose from, two of the font's pixels to a line at the size of the choices. */
   --select-arrow-px: 10px;
+  /* One square of the fold marker of a group of replays. */
+  --fold-marker-unit-px: 3px;
   /*
    * Choices and their notes start at the edge of the headings; a button framed with the focus starts its frame
    * (3 px) and its padding so far before that edge.
@@ -437,6 +439,55 @@ h2 {
   display: flex;
   flex-direction: column;
   gap: 10px;
+}
+
+/* The heading of a group of replays is the button that folds it. */
+.screen .replay-group .replay-group-title {
+  /* The button is a finger tall already, and the screen's gap separates the groups. */
+  margin-top: 0;
+}
+
+.screen .replay-group-title .pixel-button {
+  justify-content: flex-start;
+  align-items: center;
+  margin-left: var(--frame-outset);
+  font-size: inherit;
+}
+
+/*
+ * A stepped triangle in the game's pixels, pointing right when the group is folded and turned to point down when it
+ * is open. The box is square and as wide in both states, so the text beside it does not move.
+ */
+.fold-marker {
+  flex: none;
+  width: calc(5 * var(--fold-marker-unit-px));
+  height: calc(5 * var(--fold-marker-unit-px));
+  background: currentColor;
+  clip-path: polygon(
+    20% 0,
+    40% 0,
+    40% 20%,
+    60% 20%,
+    60% 40%,
+    80% 40%,
+    80% 60%,
+    60% 60%,
+    60% 80%,
+    40% 80%,
+    40% 100%,
+    20% 100%
+  );
+}
+
+[aria-expanded="true"] > .fold-marker {
+  transform: rotate(90deg);
+}
+
+/* A contrast theme repaints backgrounds with its own colour: the marker takes the system colour of buttons' text. */
+@media (forced-colors: active) {
+  .fold-marker {
+    background: ButtonText;
+  }
 }
 
 .replay-row {

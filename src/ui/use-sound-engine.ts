@@ -35,11 +35,11 @@ function useSoundEngine(wanted: boolean, early: boolean, volume: number): RefObj
     // Browsers start audio only after a gesture. On iOS a touch counts when the finger lifts (touchend,
     // pointerup), not when it lands, so all of these are listened to.
     const gestures = ["pointerdown", "pointerup", "touchend", "click", "keydown"] as const;
-    for (const g of gestures) window.addEventListener(g, unlock, { capture: true });
+    for (const g of gestures) globalThis.addEventListener(g, unlock, { capture: true });
     const unfollow = followPageVisibility(engine);
     return () => {
       unfollow();
-      for (const g of gestures) window.removeEventListener(g, unlock, { capture: true });
+      for (const g of gestures) globalThis.removeEventListener(g, unlock, { capture: true });
       soundRef.current = null;
       engine.dispose();
     };

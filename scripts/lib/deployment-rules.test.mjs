@@ -190,7 +190,7 @@ test("an address serves the package's content when its release.json names that c
   assert.equal(servesContent("", "c".repeat(64)), false);
 });
 
-const TEMPLATE = "const RELEASE = self.TELEMARK_RELEASE_PLACEHOLDER;\n\nconst CACHE_NAME = RELEASE.cacheId;\n";
+const TEMPLATE = "const RELEASE = globalThis.TELEMARK_RELEASE_PLACEHOLDER;\n\nconst CACHE_NAME = RELEASE.cacheId;\n";
 
 test("the release a worker carries can be read back from its source", () => {
   const precache = precacheOf(FILES);

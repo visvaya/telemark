@@ -39,7 +39,7 @@ export function encodeInputs(inputs: readonly FrameInput[]): string {
     const buttons = buttonsOf(input);
     const last = presses.at(-1);
     if (buttons === 0) return;
-    if (last && last.buttons === buttons && last.from + last.length === frame) last.length++;
+    if (last?.buttons === buttons && last.from + last.length === frame) last.length++;
     else presses.push({ from: frame, length: 1, buttons });
   });
   writeNumber(out, presses.length);

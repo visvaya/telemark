@@ -107,8 +107,8 @@ export function useSteering(touch: boolean, settings: Settings, onSettings: (cha
       // A browser without the sensor may still send an event, with no angles in it.
       if (e.beta !== null) sensedRef.current = true;
     };
-    window.addEventListener("deviceorientation", onOrientation);
-    return () => window.removeEventListener("deviceorientation", onOrientation);
+    globalThis.addEventListener("deviceorientation", onOrientation);
+    return () => globalThis.removeEventListener("deviceorientation", onOrientation);
   }, []);
 
   /** Lets go of the touch buttons when the way of steering changes under the player's fingers. */

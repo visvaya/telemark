@@ -32,7 +32,7 @@ const NOT_PRECACHED_PATHS = new Set([
 ]);
 
 // The one place in the worker's source that the release is written into.
-export const RELEASE_PLACEHOLDER = "self.TELEMARK_RELEASE_PLACEHOLDER";
+export const RELEASE_PLACEHOLDER = "globalThis.TELEMARK_RELEASE_PLACEHOLDER";
 export const CACHE_PREFIX = "telemark-shell-";
 const CACHE_ID_LENGTH_CHARS = 16;
 const SOURCE_SHA_PATTERN = /^[0-9a-f]{40}$/;

@@ -21,8 +21,8 @@ test("with storage refused the game warns, and plays and keeps its settings for 
     const refuse = () => {
       throw new DOMException("The operation is insecure.", "SecurityError");
     };
-    Object.defineProperty(window, "localStorage", { get: refuse });
-    Object.defineProperty(window, "indexedDB", { get: refuse });
+    Object.defineProperty(globalThis, "localStorage", { get: refuse });
+    Object.defineProperty(globalThis, "indexedDB", { get: refuse });
   });
 
   await openMenu(page);

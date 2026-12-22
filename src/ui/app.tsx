@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactElement } from "react";
-import { OWN_HILLS, originalHillChoices, type HillChoice } from "../game/hill-choice";
+import { OWN_HILLS, type HillChoice } from "../game/hill-choice";
 import { MARK_FIRST_SCREEN, markOnce } from "../game/performance-marks";
 import { tiltSupported } from "../game/tilt-input";
 import {
@@ -14,7 +14,6 @@ import {
 } from "../storage/save-data";
 import { detectGameFilesStore, type GameFiles, type GameFilesStore } from "../storage/game-files-store";
 import { detectBackend, loadSave, saveSave, type StorageBackend } from "../storage/save-store";
-import { readOriginalHills } from "../original/original-hills";
 import { readOriginalSounds } from "../original/dsj-sounds";
 import { UI_TEXT } from "../text/ui-text";
 import { typeset } from "./typeset";
@@ -38,7 +37,9 @@ import { SettingsScreen } from "./settings-screen";
 import { useOfflineState } from "./use-offline-state";
 import { usePageSounds, type PageSounds } from "./use-sound-engine";
 import { saveSync } from "./save-sync";
+import { useFocusRules } from "./use-focus-rules";
 import { useRecordGhost, useReplayShelf } from "./use-replay-shelf";
+import { restoreGameFiles } from "./game-files-startup";
 import { useCompetition } from "./use-competition";
 import { recordSaveOf, type RecordWrite } from "./record-save";
 import type { RecordSave } from "../render/jump-view";
@@ -113,7 +114,7 @@ function SideScreen({ kind, settings, onSettings, onBack, focusOnEntry, original
 
 const MENU: Screen = { kind: "menu" };
 
-const historyBack = (): void => window.history.back();
+const historyBack = (): void => globalThis.history.back();
 
 /**
  * The history behind the browser's back gesture. Leaving the menu for a screen adds an entry; a screen opened from
@@ -150,7 +151,7 @@ function useBackHistory(display: (next: Screen) => void) {
   const settle = useCallback(() => {
     if (!owed.current) return;
     owed.current = false;
-    window.history.pushState(historyState(current.current.kind, depth.current), "");
+    globalThis.history.pushState(historyState(current.current.kind, depth.current), "");
   }, []);
 
   const show = (next: Screen) => {
@@ -158,27 +159,27 @@ function useBackHistory(display: (next: Screen) => void) {
     const move = showMove(current.current.kind, next.kind, depth.current);
     if (move.kind === "return") {
       pending.current = move.depth;
-      window.history.go(move.depth - depth.current);
+      globalThis.history.go(move.depth - depth.current);
     } else {
       depth.current = move.depth;
       const write = move.kind === "push" ? "pushState" : "replaceState";
-      window.history[write](historyState(next.kind, move.depth), "");
+      globalThis.history[write](historyState(next.kind, move.depth), "");
     }
     turnTo(next);
   };
 
   useEffect(() => {
     // Every screen starts at its top (below); a step through the history would bring back an old scroll position.
-    window.history.scrollRestoration = "manual";
-    const entry = readHistoryState(window.history.state);
+    globalThis.history.scrollRestoration = "manual";
+    const entry = readHistoryState(globalThis.history.state);
     if (entry === null) {
       // A first load: the entry under the menu, then the menu's own.
-      window.history.replaceState(BASE_ENTRY, "");
-      window.history.pushState(historyState("menu", 0), "");
+      globalThis.history.replaceState(BASE_ENTRY, "");
+      globalThis.history.pushState(historyState("menu", 0), "");
     } else if (entry.depth > 0 && pending.current === null) {
       // A reload deeper in the game starts on the menu again: go back to its entry.
       pending.current = 0;
-      window.history.go(-entry.depth);
+      globalThis.history.go(-entry.depth);
     } else {
       owed.current = entry.depth === BASE_ENTRY.depth;
     }
@@ -187,7 +188,7 @@ function useBackHistory(display: (next: Screen) => void) {
         depth.current = pending.current;
         pending.current = null;
         // The entry at this depth may name another screen, left there after a back over several entries.
-        if (!owed.current) window.history.replaceState(historyState(current.current.kind, depth.current), "");
+        if (!owed.current) globalThis.history.replaceState(historyState(current.current.kind, depth.current), "");
         return;
       }
       const move = backMove({ screen: current.current.kind, depth: depth.current }, event.state);
@@ -205,7 +206,7 @@ function useBackHistory(display: (next: Screen) => void) {
           break;
         case "stale":
           pending.current = depth.current;
-          window.history.go(-Math.max(1, move.ahead + Number(owed.current)));
+          globalThis.history.go(-Math.max(1, move.ahead + Number(owed.current)));
           break;
         case "go": {
           const next = remembered.current[move.screen];
@@ -228,21 +229,21 @@ function useBackHistory(display: (next: Screen) => void) {
         return;
       settle();
     };
-    window.addEventListener("popstate", onPop);
-    window.addEventListener("pointerup", onActivation, true);
-    window.addEventListener("keydown", onActivation, true);
+    globalThis.addEventListener("popstate", onPop);
+    globalThis.addEventListener("pointerup", onActivation, true);
+    globalThis.addEventListener("keydown", onActivation, true);
     return () => {
-      window.removeEventListener("popstate", onPop);
-      window.removeEventListener("pointerup", onActivation, true);
-      window.removeEventListener("keydown", onActivation, true);
+      globalThis.removeEventListener("popstate", onPop);
+      globalThis.removeEventListener("pointerup", onActivation, true);
+      globalThis.removeEventListener("keydown", onActivation, true);
     };
   }, [turnTo, settle]);
 
   return { show, back: historyBack, setEscapeAction };
 }
 
-/** The screen shown, and the ways to another one. */
-function useScreens() {
+/** The screen shown, and the ways to another one; `onLeaveMenu` hears that the menu is being left. */
+function useScreens(onLeaveMenu: () => void) {
   const [screen, setScreen] = useState(MENU);
   // The first screen leaves the focus where the browser put it; every later one takes it (see useEntryFocus).
   const [navigated, setNavigated] = useState(false);
@@ -260,8 +261,11 @@ function useScreens() {
     window.scrollTo(0, 0);
   }, [screen]);
   useFirstScreenMark();
-  useRevealFocus();
-  return { screen, navigated, ...backHistory };
+  const show = (next: Screen) => {
+    if (next.kind !== "menu") onLeaveMenu();
+    backHistory.show(next);
+  };
+  return { screen, navigated, ...backHistory, show };
 }
 
 /** Marks when the first screen reaches the display, for whoever measures the start of the game. */
@@ -272,50 +276,48 @@ function useFirstScreenMark(): void {
   }, []);
 }
 
-/**
- * Brings whatever takes the focus wholly onto the screen. Firefox does not scroll an element that is partly visible
- * when Tab moves the focus to it, so a choice at the bottom edge of the window stayed half hidden.
- */
-function useRevealFocus(): void {
-  useEffect(() => {
-    const reveal = (event: FocusEvent): void => {
-      if (event.target instanceof Element) event.target.scrollIntoView({ block: "nearest" });
-    };
-    document.addEventListener("focusin", reveal);
-    return () => document.removeEventListener("focusin", reveal);
-  }, []);
-}
-
 /** The player's game files and the hills read from them, kept for the next visit where the browser allows it. */
 function useGameFiles() {
   const [originalHills, setOriginalHills] = useState<HillChoice[]>([]);
   const [gameFiles, setGameFiles] = useState<GameFiles>({});
+  const [filesMessage, setFilesMessage] = useState<{ text: string; error: boolean } | null>(null);
   const [filesStore] = useState<GameFilesStore>(detectGameFilesStore);
   const [filesStoreName, setFilesStoreName] = useState(filesStore.name);
+  // A startup restore that settles late gives way: to files the player chose or forgot meanwhile, and its note to
+  // a menu already left (the note belongs to the first menu only).
+  const filesChosen = useRef(false);
+  const menuLeft = useRef(false);
 
-  // Game files kept from an earlier visit bring their hills back without asking again.
+  // Game files kept from an earlier visit bring their hills back without asking again; unreadable ones are dropped
+  // and the player is told so as at a failed import.
   useEffect(() => {
     let cancelled = false;
-    void filesStore.load().then((files) => {
+    void restoreGameFiles(filesStore, () => !cancelled).then((restored) => {
+      if (cancelled) return;
       setFilesStoreName(filesStore.name);
-      if (cancelled || !files.exe) return;
-      try {
-        setOriginalHills(originalHillChoices(readOriginalHills(files.exe, files.dat)));
-        setGameFiles(files);
-      } catch {
-        void filesStore.clear();
+      if (restored.kind === "loaded" && !filesChosen.current) {
+        setOriginalHills(restored.hills);
+        setGameFiles(restored.files);
+      } else if (restored.kind === "dropped" && !menuLeft.current) {
+        setFilesMessage({ text: UI_TEXT.gameFiles.unreadable, error: true });
       }
     });
     return () => {
       cancelled = true;
     };
   }, [filesStore]);
+  const clearFilesMessage = () => {
+    menuLeft.current = true;
+    setFilesMessage(null);
+  };
 
   const onGameFiles = (files: GameFiles) => {
+    filesChosen.current = true;
     setGameFiles(files);
     void filesStore.save(files).then(() => setFilesStoreName(filesStore.name));
   };
   const onForgetFiles = () => {
+    filesChosen.current = true;
     setGameFiles({});
     setOriginalHills([]);
     void filesStore.clear();
@@ -326,7 +328,17 @@ function useGameFiles() {
     const read = dat === undefined ? null : readOriginalSounds(dat);
     return { samples: read?.ok === true ? read.samples : null, datChosen: dat !== undefined };
   }, [dat]);
-  return { originalHills, setOriginalHills, gameFiles, filesStoreName, onGameFiles, onForgetFiles, originalSounds };
+  return {
+    originalHills,
+    setOriginalHills,
+    gameFiles,
+    filesStoreName,
+    filesMessage,
+    clearFilesMessage,
+    onGameFiles,
+    onForgetFiles,
+    originalSounds,
+  };
 }
 
 /**
@@ -417,7 +429,7 @@ function contestScreen(screen: Screen, c: ContestContext): ReactElement | null {
         onFinished={(result, recording) => {
           // A player's competition jump counts for the hill record as a training jump does; a computer's never.
           const jump = c.contest.jump;
-          if (jump === null || jump.contest.cpu !== null) return;
+          if (jump?.contest.cpu !== null) return;
           c.contest.onPlayerResult(result);
           c.onFinished(hill, result, recording, jump.contest.holder);
         }}
@@ -525,22 +537,22 @@ function useKeptContest(
 }
 
 /**
- * What becomes of a finished jump: its replay kept, and the hill record taken when it beats it, by `holder`
- * (training: player 1); and how the write of the latest new record went.
+ * The replays of the visit, the ghost of their record on the hill being jumped, and what becomes of a finished
+ * jump: its replay kept, and the hill record taken when it beats it, by `holder` (training: player 1); and how
+ * the write of the latest new record went.
  */
-function useFinishedJumps(
-  { save, kept, update }: ReturnType<typeof useStoredSave>,
-  keepReplay: ReturnType<typeof useReplayShelf>["onJumpFinished"],
-) {
+function useJumps({ save, kept, update }: ReturnType<typeof useStoredSave>, screen: Screen) {
+  const replays = useReplayShelf(save.settings.replays);
+  const ghost = useRecordGhost(replays.shelf, screen.kind === "jump" ? screen.hill : null, save.settings.recordGhost);
   const [recordWrite, setRecordWrite] = useState<RecordWrite>("stored");
   const onFinished = (hill: HillChoice, result: JumpResult, recording: JumpRecording, holder?: string) => {
     const beats = beatsRecord(result, save.records[hill.id]);
-    keepReplay(hill, { recording, result }, beats);
+    replays.onJumpFinished(hill, { recording, result }, beats);
     const by = holder ?? UI_TEXT.competition.playerName(1);
     if (beats) setRecordWrite("saving");
     update((prev) => withJump(prev, hill.id, result, new Date(), by), beats ? setRecordWrite : undefined);
   };
-  return { onFinished, recordSave: recordSaveOf(recordWrite, kept) };
+  return { replays, ghost, onFinished, recordSave: recordSaveOf(recordWrite, kept) };
 }
 
 interface AppProps {
@@ -549,14 +561,14 @@ interface AppProps {
 }
 
 export function App({ diagnostics }: AppProps) {
-  const { screen, navigated, show, back, setEscapeAction } = useScreens();
+  // The startup message belongs to the first menu: leaving the menu drops it, as the menu drops its own messages.
+  const { originalHills, filesMessage, clearFilesMessage, ...files } = useGameFiles();
+  const { screen, navigated, show, back, setEscapeAction } = useScreens(clearFilesMessage);
+  useFocusRules();
   const offline = useOfflineState();
-  const { originalHills, ...files } = useGameFiles();
   const stored = useStoredSave();
   const { save, persistent, update } = stored;
-  const replays = useReplayShelf(save.settings.replays);
-  const ghost = useRecordGhost(replays.shelf, screen.kind === "jump" ? screen.hill : null, save.settings.recordGhost);
-  const { onFinished, recordSave } = useFinishedJumps(stored, replays.onJumpFinished);
+  const { replays, ghost, onFinished, recordSave } = useJumps(stored, screen);
 
   const sounds = usePageSounds(screen.kind, save.settings, files.originalSounds.samples);
   const onSettings = (change: Partial<Settings>) => update((prev) => withSettings(prev, change));
@@ -610,10 +622,8 @@ export function App({ diagnostics }: AppProps) {
   if (screen.kind === "replays") {
     return (
       <ReplaysScreen
-        shelf={replays.shelf}
+        {...replays.forReplaysScreen}
         hills={[...OWN_HILLS, ...originalHills]}
-        onChangeShelf={replays.change}
-        storeName={replays.storeName}
         originalHills={originalHills}
         onPlay={(hill, replay) => show({ kind: "jump", hill, replay })}
         {...side}
@@ -656,6 +666,7 @@ export function App({ diagnostics }: AppProps) {
     <MenuScreen
       originalCount={originalHills.length}
       gameFiles={files.gameFiles}
+      initialMessage={filesMessage}
       filesRemembered={files.filesStoreName !== "memory"}
       onGameFiles={files.onGameFiles}
       onForgetFiles={files.onForgetFiles}
