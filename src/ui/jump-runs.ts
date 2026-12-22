@@ -180,6 +180,8 @@ function createTrainingRun(
     jump = startTrainingJump(hill, newSeed());
     ghosts.restart();
     inputs = [];
+    // A new jump takes none of the zone rules of the one before.
+    input.reset();
     c().resetHands();
     finished = false;
     toldOver = false;

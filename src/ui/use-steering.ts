@@ -176,9 +176,9 @@ export function useSteering(touch: boolean, settings: Settings, onSettings: (cha
     if (yes) askForTilt();
     else fingerFromNowOn("");
   };
-  /** Nothing held and the phone taken as it is now, for a jump that starts again. */
+  /** Nothing held and the phone taken as it is now, for a jump that starts again or goes on after waiting. */
   const resetHands = useCallback(() => {
-    inputRef.current.reset();
+    inputRef.current.letGo();
     thumbsRef.current = [];
     tiltRef.current.follow = TILT_AT_REST;
   }, []);

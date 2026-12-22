@@ -52,7 +52,7 @@ import { isCompatBundleFile } from "./bundle-choice.mjs";
 // record, and at 183525 bytes with the lists of hills that never cut a name, the short word of a record and the
 // list for the precision of distances, and on 2026-12-21 at 183915 bytes with the note in the menu when stored game
 // files cannot be read, at 184271 bytes with the folding groups of the replays screen, and at 185309 bytes with the browser's
-// back gesture across the screens, kept inside the jump and the current cup, and on 2026-12-22 at 186487 bytes with
+// back gesture across the screens, kept inside the jump and the current cup, and on 2026-12-22 at 186515 bytes with
 // the jump that waits after the mouse or the focus is taken from it; the budget is that rounded up to the next 100
 // bytes.
 // JS_GZIP_BUDGET_BYTES is the modern bundle, the one current browsers load. The compatibility bundle, which
@@ -71,10 +71,10 @@ import { isCompatBundleFile } from "./bundle-choice.mjs";
 // with the same lists of hills as the modern bundle, at 208451 bytes on 2026-12-21 with the same note in the menu,
 // at 208813 bytes with the folding groups, at 209871 bytes with the back gesture, at 210235 bytes with the notes on replays
 // that were not saved (185699 bytes for the modern bundle), at 210502 bytes with a broken Dsj.dat left out (185923),
-// at 210985 bytes with the waiting jump (186487), and raised with them to the next 100 bytes.
+// at 211005 bytes with the waiting jump (186515), and raised with them to the next 100 bytes.
 export const DIST_BUDGETS = {
-  JS_GZIP_BUDGET_BYTES: 186_500,
-  COMPAT_JS_GZIP_BUDGET_BYTES: 211_000,
+  JS_GZIP_BUDGET_BYTES: 186_600,
+  COMPAT_JS_GZIP_BUDGET_BYTES: 211_100,
   CSS_GZIP_BUDGET_BYTES: 26_000,
   // Measured on 2026-10-13: the service worker 3890 bytes gzip (3160 before it kept the release before for the
   // pages that still need it), the four icons 9682 bytes. Measured again on 2026-12-11: the service worker 4500
