@@ -57,7 +57,7 @@ export interface LiveProps {
   contestCpu: boolean;
   /** What the picture shows of the competition in a competition jump; null in training. */
   contestHud: ContestJumpHud | null;
-  /** The competition's rule for a disqualified jump; null in training. */
+  /** The competition's scoring rule; null in training. */
   contestDisqualification: DisqualificationRule | null;
   /** The jumper leads the World Cup (the original's yellow torso); false in training. */
   contestLeader: boolean;

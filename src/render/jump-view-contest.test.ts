@@ -152,6 +152,17 @@ describe("the bar after a competition jump", () => {
     expect(withPoints(-41.5, "original").pixels).not.toEqual(withPoints(0, "original").pixels);
   });
 
+  it("counts no jump below zero in a player's replay, which has no totals, under the fis rule", () => {
+    const jump = finished();
+    const withPoints = (points: number): FrameBuffer => {
+      const state = { ...jump, logic: { ...jump.logic, distanceM: 22.5, points } };
+      const fb = new FrameBuffer(WIDTH_PX, HEIGHT_PX);
+      drawBar(fb, modelOf(state, undefined, "fis"), HEIGHT_PX - BAR_HEIGHT_PX, true);
+      return fb;
+    };
+    expect(withPoints(-41.5).pixels).toEqual(withPoints(0).pixels);
+  });
+
   it("holds both distances in the second round, the first left of this one", () => {
     const first = bar(HUD);
     const one = bar({ ...HUD, firstDistanceM: null });
