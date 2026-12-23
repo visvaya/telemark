@@ -17,6 +17,8 @@ import { asSet } from "./support/typeset-text";
 
 // No file of the original game is available to the tests: stand-ins built as the unit tests build them are used.
 
+const FORGET_FILES = "Usuń z gry zapamiętane pliki DSJ2";
+const FORGOTTEN = "Usunięto z gry zapamiętane pliki DSJ2.";
 const NOT_A_GAME_FILE = "Wśród wybranych plików nie ma Dsj.exe.";
 const UNREADABLE_GAME_FILE = "Nie udało się odczytać plików: to nie są pliki DSJ2 w wersji 2.10P albo są uszkodzone.";
 
@@ -209,7 +211,7 @@ test("a Dsj.dat kept without a Dsj.exe is listed by its own name and can be remo
   const listed = page.getByText("Pliki (Dsj.dat) zapamiętane w tej przeglądarce.", { exact: true });
   await expect(listed).toBeVisible();
 
-  await press(button(page, "Usuń z gry zapamiętane pliki DSJ2"), traits);
+  await press(button(page, FORGET_FILES), traits);
   await expect(listed).toHaveCount(0);
   await expect.poll(() => storedGameFiles(page)).toEqual([]);
 });
@@ -224,4 +226,76 @@ test("hills of a Dsj.exe another window forgot go once this window takes in a lo
   await input.setInputFiles(chosenFile("Dsj.dat", standInDat(2)));
   await expect(page.getByText("Pliki (Dsj.dat) zapamiętane w tej przeglądarce.", { exact: true })).toBeVisible();
   await expect(page.getByText(/Skocznie z DSJ2: \d/)).toHaveCount(0);
+});
+
+/**
+ * Keeps a write transaction on the game files open, so what the game asks of them afterwards waits until
+ * `release`; `asked` counts those askings.
+ */
+const holdGameFiles = (page: Page) =>
+  page.evaluateHandle(
+    () =>
+      new Promise<{ asked: number; release: () => void }>((resolve, reject) => {
+        const open = indexedDB.open("telemark");
+        open.addEventListener("error", () => reject(new Error("The database of the game files did not open")));
+        open.addEventListener("success", () => {
+          const db = open.result;
+          const files = db.transaction("files", "readwrite").objectStore("files");
+          let held = true;
+          const keep = () => {
+            if (held) files.get("game").addEventListener("success", keep);
+          };
+          keep();
+          const hold = {
+            asked: 0,
+            release: () => {
+              held = false;
+              db.close();
+            },
+          };
+          const openAsGame = indexedDB.open.bind(indexedDB);
+          indexedDB.open = (name, version) => {
+            hold.asked += 1;
+            return openAsGame(name, version);
+          };
+          resolve(hold);
+        });
+      }),
+  );
+
+test("files removed while newly chosen ones are still being read do not come back", async ({ page, traits }) => {
+  await openMenu(page);
+  const input = page.locator('input[type="file"]');
+  await input.setInputFiles([chosenFile("Dsj.exe", standInExe(105)), chosenFile("Dsj.dat", standInDat(1))]);
+  await expect.poll(() => storedGameFiles(page)).toEqual(["exe", "dat"]);
+
+  const held = await holdGameFiles(page);
+  await input.setInputFiles(chosenFile("Dsj.dat", standInDat(2)));
+  await expect.poll(() => held.evaluate(({ asked }) => asked)).toBeGreaterThan(0);
+  await press(button(page, FORGET_FILES), traits);
+  await held.evaluate(({ release }) => release());
+
+  // oxlint-disable-next-line playwright/no-wait-for-timeout -- the point is that nothing comes back in this time
+  await page.waitForTimeout(500);
+  await expect(page.getByRole("status")).toHaveText(FORGOTTEN);
+  await expect(page.getByText(/zapamiętane w tej przeglądarce/)).toHaveCount(0);
+  expect(await storedGameFiles(page)).toEqual([]);
+});
+
+test("a removal the browser refuses is told rather than claimed", async ({ page, traits }) => {
+  await openMenu(page);
+  await page.locator('input[type="file"]').setInputFiles(chosenFile("Dsj.exe", standInExe(105)));
+  await expect.poll(() => storedGameFiles(page)).toEqual(["exe"]);
+
+  await page.evaluate(() => {
+    IDBObjectStore.prototype.delete = () => {
+      throw new DOMException("The record could not be removed.", "UnknownError");
+    };
+  });
+  await press(button(page, FORGET_FILES), traits);
+  const status = page.getByRole("status");
+  await expect(status).toHaveText(
+    "Przeglądarka nie usunęła zapamiętanych plików DSJ2. Po ponownym wczytaniu gry można spróbować jeszcze raz.",
+  );
+  await expect(status).toHaveClass(/error/);
 });

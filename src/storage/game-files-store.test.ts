@@ -90,3 +90,18 @@ describe("game files store", () => {
     expect(await store.load()).toEqual({ exe });
   });
 });
+
+describe("removing the files for good", () => {
+  const working = memoryGameFilesStore();
+
+  it("says so when the stored record is gone", async () => {
+    await expect(withFallback(working).clear()).resolves.toBe(true);
+  });
+
+  it("says when the browser store could not remove it, though the visit goes on without the files", async () => {
+    const store = withFallback({ ...working, clear: () => Promise.reject(new Error("blocked")) });
+    await store.save({ exe: new Uint8Array([7]) });
+    await expect(store.clear()).resolves.toBe(false);
+    expect(await store.load()).toEqual({});
+  });
+});

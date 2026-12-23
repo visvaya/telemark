@@ -15,9 +15,10 @@ export interface GameFilesStore {
   /** "indexedDB" or "memory" (gone on reload). */
   readonly name: string;
   load(): Promise<GameFiles>;
-  /** Stores the files given; a file not given stays as it is stored. */
-  save(files: GameFiles): Promise<void>;
-  clear(): Promise<void>;
+  /** Stores the files given; a file not given stays as it is stored. Gives back what is stored then. */
+  save(files: GameFiles): Promise<GameFiles>;
+  /** Removes the files; false when the browser would not remove the stored ones, which then return on a later visit. */
+  clear(): Promise<boolean>;
   /**
    * Removes the stored Dsj.exe only while it still is `exe`, byte for byte, so one another tab stored meanwhile
    * stays. A stored Dsj.dat stays either way.
@@ -74,11 +75,11 @@ export function memoryGameFilesStore(): GameFilesStore {
     load: () => Promise.resolve(parseStoredGameFiles(stored)),
     save: (files) => {
       stored = withFiles(stored, files);
-      return Promise.resolve();
+      return Promise.resolve(parseStoredGameFiles(stored));
     },
     clear: () => {
       stored = null;
-      return Promise.resolve();
+      return Promise.resolve(true);
     },
     forgetExeIfStill: (exe) => {
       stored = withoutExe(stored, exe);
@@ -96,10 +97,11 @@ function indexedDbStore(idb: IDBFactory): GameFilesStore {
     name: "indexedDB",
     load: async () => parseStoredGameFiles(await stored.get()),
     // Read and written in one transaction, here and below, so no other tab writes between.
-    save: async (files) => {
-      await stored.update((current) => withFiles(current, files));
+    save: async (files) => parseStoredGameFiles(await stored.update((current) => withFiles(current, files))),
+    clear: async () => {
+      await stored.delete();
+      return true;
     },
-    clear: () => stored.delete(),
     forgetExeIfStill: async (exe) => {
       await stored.update((current) => withoutExe(current, exe));
     },
@@ -140,7 +142,12 @@ export function withFallback(primary: GameFilesStore): GameFilesStore {
     },
     load: () => run((s) => s.load()),
     save: (files) => run((s) => s.save(files)),
-    clear: () => run((s) => s.clear()),
+    clear: async () => {
+      const before = active;
+      await run((s) => s.clear());
+      // Removed only from memory when the store that held the files failed to remove them.
+      return active === before;
+    },
     forgetExeIfStill: (exe) => run((s) => s.forgetExeIfStill(exe)),
   };
 }

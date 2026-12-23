@@ -293,6 +293,8 @@ function useGameFiles() {
   // a menu already left (the note belongs to the first menu only).
   const filesChosen = useRef(false);
   const menuLeft = useRef(false);
+  // How many times the files were removed: an import begun before a removal brings nothing back.
+  const removals = useRef(0);
 
   // Game files kept from an earlier visit bring their hills back without asking again; an unreadable Dsj.exe is
   // dropped and the player is told so as at a failed import.
@@ -318,10 +320,12 @@ function useGameFiles() {
     setFilesMessage(null);
   };
 
-  /** Takes in the chosen files; gives back what to tell the player. */
+  /** Takes in the chosen files; gives back what to tell the player, or null when they were removed meanwhile. */
   const onChooseFiles = async (chosen: GameFiles) => {
-    const taken = await importGameFiles(filesStore, chosen, gameFiles);
+    const removed = removals.current;
+    const taken = await importGameFiles(filesStore, chosen, gameFiles, () => removals.current === removed);
     setFilesStoreName(filesStore.name);
+    if (taken === null) return null;
     if (taken.files) {
       filesChosen.current = true;
       setGameFiles(taken.files);
@@ -330,11 +334,13 @@ function useGameFiles() {
     }
     return taken.message;
   };
+  /** Removes the files; false when the browser would not remove the stored ones. */
   const onForgetFiles = () => {
     filesChosen.current = true;
+    removals.current += 1;
     setGameFiles({});
     setOriginalHills([]);
-    void filesStore.clear();
+    return filesStore.clear();
   };
   // The original's sounds, from a Dsj.dat whose samples are all there.
   const dat = gameFiles.dat;
@@ -365,11 +371,10 @@ function useStoredSave() {
     let cancelled = false;
     void loadSave(backend).then((read) => {
       if (cancelled) return;
-      // With the changes made while it was being read.
-      const loaded = sync.loaded(read);
-      // Counted from the save the game starts with: a later change in the settings takes effect on the next load.
+      sync.loaded(read);
+      // Counted by the setting as stored: a change in the settings takes effect on the next load.
       const visitor = { hostname: location.hostname, userAgent: navigator.userAgent, webdriver: navigator.webdriver };
-      if (countsVisits(visitor, loaded.settings.countVisits)) addVisitCounter<HTMLScriptElement>(document);
+      if (countsVisits(visitor, read.settings.countVisits)) addVisitCounter<HTMLScriptElement>(document);
     });
     const disconnect = sync.connect();
     return () => {
@@ -562,7 +567,9 @@ function useJumps({ save, kept, update }: ReturnType<typeof useStoredSave>, scre
     replays.onJumpFinished(hill, { recording, result }, beats);
     const by = holder ?? UI_TEXT.competition.playerName(1);
     if (beats) setRecordWrite("saving");
-    update((prev) => withJump(prev, hill.id, result, new Date(), by), beats ? setRecordWrite : undefined);
+    // Taken once: a change made while the save is still being read is made again later.
+    const at = new Date();
+    update((prev) => withJump(prev, hill.id, result, at, by), beats ? setRecordWrite : undefined);
   };
   return { replays, ghost, onFinished, recordSave: recordSaveOf(recordWrite, kept) };
 }

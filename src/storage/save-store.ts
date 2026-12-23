@@ -117,8 +117,15 @@ export async function loadSave(backend: StorageBackend): Promise<SaveData> {
  * nothing of its key, so the window's own data stands for it: a competition it holds unread stays. The team
  * competition is written first, so one moved out of the save is never in neither place; its key is not emptied
  * after a read that failed, as what it holds is then not known.
+ *
+ * With `change`, it is made to the save as read just now, so nothing else of the window's save goes over a newer
+ * one; `data` then stands for the save only when its read fails.
  */
-export async function saveSave(backend: StorageBackend, data: SaveData): Promise<SaveData> {
+export async function saveSave(
+  backend: StorageBackend,
+  data: SaveData,
+  change?: (stored: SaveData) => SaveData,
+): Promise<SaveData> {
   const teamStored = await readText(backend, TEAM_CONTEST_KEY);
   const saveStored = await readText(backend, SAVE_KEY);
   const stored = parseSave(saveStored ?? null, teamStored ?? null);
@@ -126,7 +133,8 @@ export async function saveSave(backend: StorageBackend, data: SaveData): Promise
     individual: (saveStored === undefined ? data : stored).unreadContests?.individual,
     team: (teamStored === undefined ? data : stored).unreadContests?.team,
   };
-  const merged = mergedSave(stored, data, { ...stored, unreadContests });
+  const mine = change === undefined ? data : change(saveStored === undefined ? data : stored);
+  const merged = mergedSave(stored, mine, { ...stored, unreadContests });
   const texts = saveTexts(merged);
   if (teamStored !== undefined || texts.team !== "null") await backend.set(TEAM_CONTEST_KEY, texts.team);
   await backend.set(SAVE_KEY, texts.save);

@@ -100,6 +100,8 @@ export const UI_TEXT = {
     filesNotRemembered:
       "Ta przeglądarka nie pozwala ich zapamiętać: po zamknięciu strony trzeba będzie wybrać je ponownie.",
     filesForgotten: "Usunięto z gry zapamiętane pliki DSJ2.",
+    filesNotForgotten:
+      "Przeglądarka nie usunęła zapamiętanych plików DSJ2. Po ponownym wczytaniu gry można spróbować jeszcze raz.",
     forgetFiles: "Usuń z gry zapamiętane pliki DSJ2",
     notPersistent: "Przeglądarka nie pozwala zapisywać danych: rekordy znikną po zamknięciu strony.",
     replaysNotStored: "Nie udało się zapisać powtórek: nowe mogą zniknąć po zamknięciu strony.",

@@ -26,8 +26,8 @@ function tellUnchanged(onStored: SaveChange["onStored"]): void {
 
 /**
  * Keeps one window's save in step with the storage and with the other windows of the game. Every change is stored;
- * a change made before the stored save was read is applied to it once it is in (see `loaded`), so nothing is
- * written over a save not yet seen. A write is merged with what another window stored meanwhile (see mergedSave),
+ * a change made before the stored save was read is shown at once and, once that save is in, made to what is stored
+ * by then (see `loaded`), so nothing is written over a save not yet seen. A write is merged with what another window stored meanwhile (see mergedSave),
  * and what it stored comes back into this window. After a write it tells the other windows, and it reads
  * the save again when another window wrote and when the page is shown again, so the hill list and the check for a
  * new record work on the records of every window. What is read comes in by the same rule as a write (mergedSave):
@@ -54,20 +54,6 @@ export function saveSync(backend: StorageBackend, setSave: (update: (current: Sa
       if (stored) channel?.postMessage("written");
     };
   };
-  const write = (data: SaveData, told: readonly SaveChange["onStored"][]) => {
-    const done = saving();
-    saveSave(backend, data).then(
-      (stored) => {
-        done(true);
-        setSave((current) => mergedSave(stored, current));
-        for (const onStored of told) onStored("stored");
-      },
-      () => {
-        done(false);
-        for (const onStored of told) onStored("failed");
-      },
-    );
-  };
   const refresh = () => {
     const begunBefore = begun;
     const read = ++reads;
@@ -75,16 +61,33 @@ export function saveSync(backend: StorageBackend, setSave: (update: (current: Sa
       // Nothing readable (no save, a broken one, a failing storage), or older than what came in: nothing to take in.
       if (result === null || read < taken) return;
       taken = read;
-      // A save of this window under way, or begun since the read, may hold settings newer than the ones read: then
-      // only the records come in, and this window's settings stay until its save is stored. The read may also be
-      // older than that save, so an unread competition comes in only if this window still holds one.
-      const ownSettings = inFlight > 0 || begun !== begunBefore;
+      // A save of this window under way, begun since the read, or waiting for the startup read may hold settings newer
+      // than the ones read: then only the records come in, and this window's settings stay until its save is stored.
+      // The read may also be older than that save, so an unread competition comes in only if this window still holds
+      // one.
+      const ownSettings = inFlight > 0 || begun !== begunBefore || Boolean(early?.length);
       setSave((current) => {
         const stored = result.teamRead ? result.save : withTeamOf(result.save, current);
         if (!ownSettings) return mergedSave(current, stored, stored);
         return mergedSave(stored, current, stillUnread(stored, current));
       });
     });
+  };
+  const write = (data: SaveData, told: readonly SaveChange["onStored"][], change?: (stored: SaveData) => SaveData) => {
+    const done = saving();
+    saveSave(backend, data, change).then(
+      (stored) => {
+        done(true);
+        setSave((current) => mergedSave(stored, current));
+        // A change made to what was stored by then may have met what this window has not seen: take that in.
+        if (change !== undefined) refresh();
+        for (const onStored of told) onStored("stored");
+      },
+      () => {
+        done(false);
+        for (const onStored of told) onStored("failed");
+      },
+    );
   };
   return {
     refresh,
@@ -103,13 +106,14 @@ export function saveSync(backend: StorageBackend, setSave: (update: (current: Sa
       });
     },
     /**
-     * The stored save has been read: applies the changes made meanwhile to it, stores the result when they changed
-     * anything, and gives it back.
+     * The stored save has been read: shows it with the changes made meanwhile and, when they changed anything, makes
+     * them again to what is stored by now, as another window may have stored since the read.
      */
-    loaded: (read: SaveData): SaveData => {
+    loaded: (read: SaveData) => {
       let save = read;
       const told: SaveChange["onStored"][] = [];
-      for (const { next, onStored } of early ?? []) {
+      const changes = early ?? [];
+      for (const { next, onStored } of changes) {
         const changed = next(save);
         if (changed === save) tellUnchanged(onStored);
         else told.push(onStored);
@@ -117,8 +121,7 @@ export function saveSync(backend: StorageBackend, setSave: (update: (current: Sa
       }
       early = null;
       setSave(() => save);
-      if (save !== read) write(save, told);
-      return save;
+      if (save !== read) write(read, told, (stored) => changes.reduce((now, { next }) => next(now), stored));
     },
     /** Listens for the other windows and for the page being shown again; gives back the means to stop. */
     connect: () => {

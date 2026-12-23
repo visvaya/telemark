@@ -35,18 +35,31 @@ export async function restoreGameFiles(store: GameFilesStore, wanted: () => bool
  * Takes in the files the player has just chosen. They join what is stored now rather than what the window holds:
  * the startup load may not be over, and another window may have stored newer files. Only the chosen files that
  * were read are written. `files` is what the window holds from now on, null when nothing was taken; `held` is
- * what it holds so far.
+ * what it holds so far. What is told follows what is stored once written, as another window or another choice may
+ * have stored or removed files since the read. Null when the player removed the files meanwhile (`wanted` false):
+ * nothing more is written and nothing is left to tell.
  */
-export async function importGameFiles(store: GameFilesStore, chosen: GameFiles, held: GameFiles) {
-  const restored = await restoreGameFiles(store, () => true);
+export async function importGameFiles(
+  store: GameFilesStore,
+  chosen: GameFiles,
+  held: GameFiles,
+  wanted: () => boolean,
+) {
+  const restored = await restoreGameFiles(store, wanted);
+  if (!wanted()) return null;
   const stored = restored.kind === "none" ? {} : restored.files;
   // A store that has fallen back to memory may lack what the window loaded before.
   const kept = store.name === "memory" ? { ...held, ...stored } : stored;
   const exe = chosen.exe ?? kept.exe;
-  const { keep, hills, message } = gameFilesOutcome({ ...chosen, ...(exe ? { exe } : {}) }, hillsOfFiles, kept);
-  if (keep === null) return { files: null, hills, message };
+  const checked = gameFilesOutcome({ ...chosen, ...(exe ? { exe } : {}) }, hillsOfFiles, kept);
+  const { keep } = checked;
+  if (keep === null) return { files: null, hills: checked.hills, message: checked.message };
   // Every chosen exe was read by now; a chosen dat only when it is the one to keep.
   const dat = keep.dat === chosen.dat ? chosen.dat : undefined;
-  await store.save({ ...(chosen.exe ? { exe: chosen.exe } : {}), ...(dat ? { dat } : {}) });
-  return { files: { ...kept, ...keep }, hills, message };
+  const written = await store.save({ ...(chosen.exe ? { exe: chosen.exe } : {}), ...(dat ? { dat } : {}) });
+  if (!wanted()) return null;
+  const files = store.name === "memory" ? { ...kept, ...written } : written;
+  const read = { ...(files.exe ? { exe: files.exe } : {}), ...(chosen.dat ? { dat: chosen.dat } : {}) };
+  const { hills, message } = gameFilesOutcome(read, hillsOfFiles, files);
+  return { files, hills, message };
 }

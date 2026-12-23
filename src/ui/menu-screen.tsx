@@ -23,8 +23,10 @@ interface Props {
   /** Whether chosen files are kept for the next visit (false: only until the page closes). */
   filesRemembered: boolean;
   /** Takes in the chosen files; gives back what to tell the player. */
-  onChooseFiles: (files: GameFiles) => Promise<{ text: string; error: boolean }>;
-  onForgetFiles: () => void;
+  /** Null when the files were removed meanwhile: there is nothing to tell. */
+  onChooseFiles: (files: GameFiles) => Promise<{ text: string; error: boolean } | null>;
+  /** False when the browser would not remove the stored files. */
+  onForgetFiles: () => Promise<boolean>;
   persistent: boolean;
   /** Whether replays can be stored only for this visit: the browser store keeps failing. */
   replaysNotStored: boolean;
@@ -215,7 +217,8 @@ export function MenuScreen({
     if (chosen === null) return setMessage({ text: UI_TEXT.fileNotRead, error: true });
     const [exe, dat] = chosen;
     // Files may come one at a time (some pickers allow only one), so new ones join those chosen before.
-    setMessage(await onChooseFiles({ ...(exe ? { exe } : {}), ...(dat ? { dat } : {}) }));
+    const told = await onChooseFiles({ ...(exe ? { exe } : {}), ...(dat ? { dat } : {}) });
+    if (told !== null) setMessage(told);
   };
 
   return (
@@ -260,8 +263,12 @@ export function MenuScreen({
               onClick={() => {
                 // The button goes with the files it forgets: the focus goes to the choice of new ones.
                 rescueFocus(() => filesInputRef.current);
-                onForgetFiles();
-                setMessage({ text: UI_TEXT.menu.filesForgotten, error: false });
+                void onForgetFiles().then((removed) =>
+                  setMessage({
+                    text: removed ? UI_TEXT.menu.filesForgotten : UI_TEXT.menu.filesNotForgotten,
+                    error: !removed,
+                  }),
+                );
               }}
             >
               {UI_TEXT.menu.forgetFiles}

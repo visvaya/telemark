@@ -171,8 +171,7 @@ describe("changing the save while the stored one is being read", () => {
     expect(shown().settings.countVisits).toBe(!early);
     await settled();
     expect(writes).toEqual([]);
-    // The visit counter goes by what comes back: an early opt-out has to be in it.
-    expect(sync.loaded(read).settings.countVisits).toBe(!early);
+    sync.loaded(read);
     if (!early) change();
     await settled();
     expect(writes).toEqual(["stored"]);
@@ -180,8 +179,48 @@ describe("changing the save while the stored one is being read", () => {
     expect(await loadSave(backend)).toMatchObject(kept);
   });
 
+  const soundOff = { next: (save: SaveData) => withSettings(save, { sound: false }), onStored: () => undefined };
+
+  it("makes an early change to what another window has stored since the read", async () => {
+    const { backend, sync, shown } = await windowOverStored();
+    const read = await loadSave(backend);
+    sync.update(soundOff);
+    // Before this window's startup is over, another one stores a setting and the competition it has begun.
+    const hill = OWN_HILLS[0];
+    const run = hill ? startRun([hill], DEFAULT_COMPETITION_SETTINGS, 3, () => 1) : null;
+    if (!run) throw new Error("no run");
+    const begun = keptOf(run, "board");
+    await saveSave(backend, withContest(withSettings(read, { vibration: true }), "individual", begun));
+    sync.loaded(read);
+    await settled();
+    const both = { settings: { sound: false, vibration: true }, contests: { individual: begun } };
+    expect(await loadSave(backend)).toMatchObject(both);
+    expect(shown()).toMatchObject(both);
+  });
+
+  it("stores an early change with the save read at startup when storage cannot be read for the write", async () => {
+    const { backend } = await windowOverStored();
+    const read = await loadSave(backend);
+    const sync = saveSync({ ...backend, get: () => Promise.reject(new Error("blocked")) }, () => undefined);
+    sync.update(soundOff);
+    sync.loaded(read);
+    await settled();
+    expect(await loadSave(backend)).toMatchObject({
+      settings: { sound: false, vibration: false },
+      records: { "own-3": { holder: "A" } },
+    });
+  });
+
+  it("keeps an early change on screen when the stored save is read again meanwhile", async () => {
+    const { sync, shown } = await windowOverStored();
+    sync.update(soundOff);
+    sync.refresh();
+    await settled();
+    expect(shown().settings.sound).toBe(false);
+  });
+
   it("writes nothing for an early change that leaves the stored save as it was", async () => {
-    const { backend, sync } = await windowOverStored();
+    const { backend, sync, shown } = await windowOverStored();
     const writes: RecordWrite[] = [];
     // A shorter jump than the stored record.
     sync.update({
@@ -189,9 +228,9 @@ describe("changing the save while the stored one is being read", () => {
       onStored: (write) => writes.push(write),
     });
     const read = await loadSave(backend);
-    const loaded = sync.loaded(read);
+    sync.loaded(read);
     await settled();
-    expect(loaded).toBe(read);
+    expect(shown()).toBe(read);
     expect(writes).toEqual(["unchanged"]);
   });
 });
