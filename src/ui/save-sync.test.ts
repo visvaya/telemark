@@ -20,4 +20,20 @@ describe("reading the save another window stored", () => {
     });
     expect(next.unreadContest).toBeUndefined();
   });
+
+  it("ignores a read that arrives after the one of a later read", async () => {
+    // A host storage may answer out of order.
+    const answers: ((json: string) => void)[] = [];
+    const backend = { ...memoryBackend(), get: () => new Promise<string>((resolve) => answers.push(resolve)) };
+    let window = emptySave();
+    const sync = saveSync(backend, (update) => {
+      window = update(window);
+    });
+    sync.refresh();
+    sync.refresh();
+    answers[1]?.(JSON.stringify(emptySave()));
+    answers[0]?.(JSON.stringify({ ...emptySave(), contest: { of: "a newer game" } }));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(window.unreadContest).toBeUndefined();
+  });
 });

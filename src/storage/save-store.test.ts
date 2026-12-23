@@ -216,6 +216,19 @@ describe("save store", () => {
     expect(mergedSave(written, window).unreadContest).toEqual(newer ?? undefined);
   });
 
+  it("writes back an unread competition the window holds when the storage cannot be read", async () => {
+    const backend = memoryBackend();
+    await putContest(backend, { of: "a newer game" });
+    const window = await loadSave(backend);
+    const failing: StorageBackend = { ...backend, get: () => Promise.reject(new Error("read failed")) };
+    const written = await saveSave(failing, withSettings(window, { vibration: false }));
+    expect(written.unreadContest).toEqual({ of: "a newer game" });
+    expect(JSON.parse((await backend.get(SAVE_KEY)) ?? "null")).toMatchObject({
+      contest: { of: "a newer game" },
+      settings: { vibration: false },
+    });
+  });
+
   it("round-trips through a backend", async () => {
     const backend = memoryBackend();
     const save = withJump(emptySave(), "own-1", { distanceM: 70, points: 60, fell: false }, NOW);

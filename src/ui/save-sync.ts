@@ -16,11 +16,16 @@ export function saveSync(backend: StorageBackend, setSave: (update: (current: Sa
   // Saves of this window begun and not yet ended, and how many were begun in all.
   let inFlight = 0;
   let begun = 0;
+  // Reads begun, and the latest of them taken in: a storage may answer them out of order.
+  let reads = 0;
+  let taken = 0;
   const refresh = () => {
     const begunBefore = begun;
+    const read = ++reads;
     void readSave(backend).then((stored) => {
-      // Nothing readable (no save, a broken one, a failing storage): nothing to take in.
-      if (stored === null) return;
+      // Nothing readable (no save, a broken one, a failing storage), or older than what came in: nothing to take in.
+      if (stored === null || read < taken) return;
+      taken = read;
       // A save of this window under way, or begun since the read, may hold settings newer than the ones read: then
       // only the records come in, and this window's settings stay until its save is stored.
       const ownSettings = inFlight > 0 || begun !== begunBefore;
