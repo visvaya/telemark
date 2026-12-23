@@ -5,6 +5,12 @@ import { EMPTY_JOURNAL, journalAfter, journalAfterWrite, mergedShelf } from "./s
 
 const ids = (shelf: readonly ShelfEntry[]) => shelf.map((e) => e.id);
 
+/** Entries of one and the same jump, whatever their ids. */
+const sameJump = (id: string, kind: ShelfEntry["kind"] = "kept") =>
+  entry(id, { kind, replay: { kind: "own", seed: 7, inputs: "" } });
+const loaded = (id: string) => sameJump(id, "loaded");
+const journalOfAdded = (e: ShelfEntry) => journalAfter(EMPTY_JOURNAL, [], [e]);
+
 describe("merging the shelf of a window with the stored one", () => {
   it("keeps what another window stored and adds what this window added", () => {
     const journal = journalAfter(EMPTY_JOURNAL, [], [entry("mine")]);
@@ -30,6 +36,20 @@ describe("merging the shelf of a window with the stored one", () => {
     const deleted = journalAfter(EMPTY_JOURNAL, [entry("a")], []);
     const again = journalAfter(deleted, [], [entry("a")]);
     expect(ids(mergedShelf([], [entry("a")], again))).toEqual(["a"]);
+  });
+
+  // A file read while the stored list was not in yet is checked against a list without it.
+  it("does not store a second time a jump that is stored among the kept or the read ones", () => {
+    expect(ids(mergedShelf([loaded("old")], [loaded("new")], journalOfAdded(loaded("new"))))).toEqual(["old"]);
+    expect(ids(mergedShelf([sameJump("old")], [loaded("new")], journalOfAdded(loaded("new"))))).toEqual(["old"]);
+    expect(ids(mergedShelf([sameJump("old")], [sameJump("new")], journalOfAdded(sameJump("new"))))).toEqual(["old"]);
+    // A read one may still be kept by hand, and the last jumps may hold the same jump.
+    expect(ids(mergedShelf([loaded("old")], [sameJump("new")], journalOfAdded(sameJump("new"))))).toEqual([
+      "new",
+      "old",
+    ]);
+    const recent = sameJump("new", "recent");
+    expect(ids(mergedShelf([sameJump("old")], [recent], journalOfAdded(recent)))).toEqual(["new", "old"]);
   });
 
   it("keeps one replay of a record per hill: the longer jump, then the newer", () => {
