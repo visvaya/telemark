@@ -226,6 +226,9 @@ test("the original's sounds play the jump once its Dsj.dat is loaded and they ar
   await expect(sounds).toHaveValue("own");
   // The own set made silent leaves the original's sounds as loud as they are set.
   for (let step = 0; step < 10; step++) await press(button(page, "Ciszej"), traits);
+  // A player who picks from the list has the focus on it; `selectOption` alone would leave the focus on a button
+  // that goes away with the volume of the other set.
+  await sounds.focus();
   await sounds.selectOption({ label: "oryginalne" });
   const volume = page.getByRole("group", { name: "Głośność oryginalnych dźwięków" });
   await expect(volume).toContainText("Głośność: 100%");
