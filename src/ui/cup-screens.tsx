@@ -65,20 +65,13 @@ function whoOf(cup: CupState): (entrant: number) => CupWho {
   };
 }
 
-function Flag({ who }: { who: CupWho }) {
-  if (who.country === null) return null;
-  return (
-    <span aria-hidden={who.team || undefined}>
-      <FlagIcon country={who.country} />
-    </span>
-  );
-}
+const flagOf = (who: CupWho) => who.country !== null && <FlagIcon country={who.country} />;
 
 /** A name in a table, with its flag. */
 function Who({ who }: { who: CupWho }) {
   return (
     <span className="contest-who" data-ellipsis="">
-      <Flag who={who} />
+      {who.team ? <span aria-hidden="true">{flagOf(who)}</span> : flagOf(who)}
       <span>{who.name}</span>
     </span>
   );
@@ -252,7 +245,7 @@ export function CupEndScreen({ run, onAgain, onMenu, focusOnEntry }: EndProps) {
                     <span className="sr-only">{T.podiumEntry(step.place, entry.shortName, r.totalPoints, r.wins)}</span>
                     {/* The flag over the name, so the name has the whole width of its step. */}
                     <span aria-hidden="true">
-                      <Flag who={entry} />
+                      {flagOf(entry)}
                       <span className="cup-step-name">{entry.shortName}</span>
                       <span className="cup-step-points">{T.cupPointsText(r.totalPoints)}</span>
                       <span className="cup-step-points">{T.podiumWins(r.wins)}</span>

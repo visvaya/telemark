@@ -4,9 +4,9 @@ import { classify, drawCpuJumpers, levelOf, shuffled, type CpuLevelSetting } fro
 import { field } from "./field";
 
 /**
- * A team competition on one hill: up to four teams of four players and computer jumpers. It is a `CompetitionState`
- * with a `team` part, run by `competitionReducer`; here are its settings, its draw, its start lists and its
- * classification.
+ * A team competition: up to four teams of four players and computer jumpers on one hill; several of them make a team
+ * cup (`cup.ts`). It is a `CompetitionState` with a `team` part, run by `competitionReducer`; here are its settings,
+ * its draw, its start lists and its classification.
  */
 
 export const TEAM_COUNT = 4;
@@ -36,8 +36,9 @@ export interface TeamSettings {
 /** What a team competition has on top of an individual one. */
 export interface TeamContest {
   /**
-   * The teams taking part, in the order drawn by lot, which also settles the order of tied teams: the team's place in
-   * the settings and its members as indexes into `competitors`.
+   * The teams taking part in start order (drawn by lot, or in a team cup after its first competition the reverse of
+   * the standings), which also settles the order of tied teams: the team's place in the settings and its members as
+   * indexes into `competitors`.
    */
   teams: readonly { slot: number; members: readonly number[] }[];
   secondRound: SecondRoundRule;
@@ -157,7 +158,7 @@ type TeamStandingRow = Omit<StandingRow, "competitor"> & {
 
 /**
  * The classification of the teams after the jumps made so far, by the points of their members' jumps; tied teams keep
- * the drawn order. Only teams with a jump appear.
+ * the start order. Only teams with a jump appear.
  */
 export function teamStandings(state: CompetitionState): TeamStandingRow[] {
   return classify(

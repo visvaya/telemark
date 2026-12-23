@@ -286,7 +286,7 @@ function competitionOf(
   return { ...state, order: finalOrder };
 }
 
-/** The teams of a team competition: every team of the settings once, with its members, in the drawn order. */
+/** The teams of a team competition: every team of the settings once, with its members, in start order. */
 function teamsOf(v: unknown, settings: CompetitionSettings): TeamContest | null {
   const { teams } = teamEntry(settings.team);
   const drawn = listOf(field(v, "teams"), teams.length, teams.length, (item) => {

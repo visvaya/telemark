@@ -607,7 +607,7 @@ describe.runIf(first && second)("a kept team cup", () => {
       [
         [
           ["cup", "points", 0],
-          [200, 200, 160, 100],
+          [120, 200, 100, 120],
         ],
       ],
     ],
