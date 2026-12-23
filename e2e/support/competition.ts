@@ -1,8 +1,11 @@
 import type { Page } from "@playwright/test";
 import type { HillSpec } from "../../src/hills/hill-spec";
 import { OWN_HILL_SPECS } from "../../src/hills/own-hills";
-import { button, openCompetitionSetup, press, TEXT } from "./app";
+import { button, jumpCanvas, openCompetitionSetup, press, TEXT } from "./app";
 import { expect, type DeviceTraits } from "./fixtures";
+import { centerOf } from "./jump";
+
+const PRESS_LIMIT = 40;
 
 /** A box of the setup by the name after the flag (a computer jumper's box is named with the country first). */
 export const box = (page: Page, name: string) => page.getByRole("checkbox", { name: new RegExp(`(^| )${name}$`) });
@@ -43,4 +46,27 @@ export async function startCpuCup(page: Page, traits: DeviceTraits): Promise<voi
   await press(hillBox(page, second.name), traits);
   await press(button(page, TEXT.contestStart), traits);
   await expect(page.getByRole("table", { name: "Wyniki po 1. serii" })).toBeVisible();
+}
+
+/** After a player's jump: presses of the left button, as a player goes on, until the board is back. */
+export async function goOnAfterJump(page: Page, traits: DeviceTraits): Promise<void> {
+  const board = page.getByRole("heading", { name: /^(Konkurs|Klasyfikacja końcowa)$/, level: 1 });
+  for (let attempt = 0; attempt < PRESS_LIMIT && !(await board.isVisible()); attempt++) {
+    if (traits.touch) {
+      const left = await centerOf(button(page, TEXT.leftPad));
+      await page.touchscreen.tap(left.x, left.y);
+    } else {
+      const middle = await centerOf(jumpCanvas(page));
+      await page.mouse.click(middle.x, middle.y);
+    }
+    // oxlint-disable-next-line playwright/no-wait-for-timeout -- paces the presses for the game's frame clock; the board is checked before each press
+    await page.waitForTimeout(250);
+  }
+  await expect(board).toBeVisible();
+}
+
+/** From the menu to the setup of a team competition. */
+export async function openTeamSetup(page: Page, traits: DeviceTraits): Promise<void> {
+  await openCompetitionSetup(page, traits);
+  await page.getByRole("combobox", { name: "Rodzaj zawodów" }).selectOption({ label: "Drużynowe" });
 }

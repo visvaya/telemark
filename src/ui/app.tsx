@@ -417,6 +417,8 @@ interface ContestContext {
   setEscapeAction: (action: BackAction | null) => void;
   /** The line that tells the kept competition; null when none is kept. */
   kept: string | null;
+  /** The line of what a new competition would replace: the kept one, or one this game cannot read. */
+  replaced: string | null;
   readContest: (file: File) => Promise<ChosenContest>;
 }
 
@@ -501,7 +503,7 @@ function contestScreen(screen: Screen, c: ContestContext): ReactElement | null {
         onStart={(hills) => c.contest.start(hills, c.save.settings.competition)}
         onBack={c.back}
         focusOnEntry={c.navigated}
-        kept={c.kept}
+        kept={c.replaced}
         onReadFile={c.readContest}
       />
     );
@@ -540,7 +542,8 @@ function useKeptContest(
     if (missing !== null) return refused(missing);
     return { kind: "ready", go: () => contest.resume(read.contest, allHills) };
   };
-  return { contest, kept, resumeKept, readContest };
+  const replaced = kept ?? (save.unreadContest === undefined ? null : UI_TEXT.competition.keptUnreadable);
+  return { contest, kept, replaced, resumeKept, readContest };
 }
 
 /**

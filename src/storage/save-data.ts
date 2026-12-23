@@ -132,6 +132,11 @@ export interface SaveData {
    * 2 was introduced; older saves read it as null, and so does one that is not consistent).
    */
   contest: SavedContest | null;
+  /**
+   * A stored competition this game cannot read (a newer game's, or damaged), as it is stored: every write puts it
+   * back, until a competition of this game takes its place. Absent otherwise; then `contest` is null.
+   */
+  unreadContest?: unknown;
 }
 
 export function emptySave(): SaveData {
@@ -173,12 +178,16 @@ export function readableSave(json: string): SaveData | null {
       if (rec) records[id] = rec;
     }
   }
-  return {
-    schemaVersion: SAVE_SCHEMA_VERSION,
-    records,
-    settings: parseSettings(field(raw, "settings")),
-    contest: parseSavedContest(field(raw, "contest")),
-  };
+  const storedContest = field(raw, "contest") ?? null;
+  const contest = parseSavedContest(storedContest);
+  const settings = parseSettings(field(raw, "settings"));
+  const save: SaveData = { schemaVersion: SAVE_SCHEMA_VERSION, records, settings, contest };
+  return contest === null && storedContest !== null ? { ...save, unreadContest: storedContest } : save;
+}
+
+/** The text a save is stored as: a competition it could not read goes back where it was. */
+export function saveText({ unreadContest, ...save }: SaveData): string {
+  return JSON.stringify(unreadContest === undefined ? save : { ...save, contest: unreadContest });
 }
 
 function parseSettings(v: unknown): Settings {
@@ -274,14 +283,17 @@ export function betterRecordOf(
   return first.dateIso >= second.dateIso ? "first" : "second";
 }
 
-/** The save with the competition kept, or with none. */
+/** The save with the competition kept, or with none. A competition kept takes the place of an unread one. */
 export function withContest(save: SaveData, contest: SavedContest | null): SaveData {
-  return save.contest === contest ? save : { ...save, contest };
+  if (save.contest === contest) return save;
+  const { unreadContest: _unread, ...readable } = save;
+  return contest === null ? { ...save, contest } : { ...readable, contest };
 }
 
 /**
  * The save to store when a window writes `mine` over `stored` (another window may have stored since): per hill the
- * record that stands (betterRecordOf), and the settings and the competition of `mine`, as the last written.
+ * record that stands (betterRecordOf), and the settings and the competition of `mine`, as the last written. A stored
+ * competition `mine` cannot know of, being unreadable, stays unless `mine` keeps one.
  */
 export function mergedSave(stored: SaveData, mine: SaveData): SaveData {
   const records: Record<string, HillRecord> = { ...stored.records };
@@ -289,5 +301,6 @@ export function mergedSave(stored: SaveData, mine: SaveData): SaveData {
     const held = records[hillId];
     if (held === undefined || betterRecordOf(record, held) === "first") records[hillId] = record;
   }
-  return { ...mine, records };
+  const unread = mine.contest === null ? (mine.unreadContest ?? stored.unreadContest) : undefined;
+  return unread === undefined ? { ...mine, records } : { ...mine, records, unreadContest: unread };
 }

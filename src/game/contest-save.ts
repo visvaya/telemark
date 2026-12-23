@@ -1,10 +1,15 @@
 import {
+  COMPETITION_KINDS,
   CPU_LEVEL_SETTINGS,
   DISQUALIFICATION_RULES,
   MAX_CHOSEN_HILL_COUNT,
+  competitionReducer,
   countedPoints,
+  currentJumper,
   isDisqualified,
   isHillId,
+  openTeamCompetition,
+  parseTeamCompetitionSettings,
   secondRoundOrder,
   type CompetitionSettings,
   type CompetitionState,
@@ -17,6 +22,7 @@ import { competitionCupPoints, cupPhase, type CupState } from "./cup";
 import { field } from "./field";
 import type { HillChoice } from "./hill-choice";
 import { RIVAL_LANDINGS } from "./rival-landing";
+import { TEAM_COUNT, TEAM_SIZE, teamEntry, type TeamContest } from "./team-competition";
 
 /**
  * A competition kept between visits: everything needed to go on where the player was between two jumps. A jump in
@@ -42,7 +48,10 @@ export interface SavedContest {
 
 /** Bounds of what a saved competition may hold; beyond them it is refused. */
 const CONTEST_LIMITS = {
+  /** The places of players, and of computer jumpers, in an individual competition. */
   SLOT_COUNT: 8,
+  /** A team competition's slots: a player's number, or a computer jumper's team place and member. */
+  TEAM_SLOT_COUNT: TEAM_COUNT * TEAM_SIZE,
   MAX_COMPETITORS: 16,
   /** A double cup over every hill the setup lets a player choose. */
   MAX_COMPETITIONS: 2 * MAX_CHOSEN_HILL_COUNT,
@@ -81,6 +90,24 @@ function listOf<T>(v: unknown, min: number, max: number, read: (item: unknown) =
 
 const booleanOf = (v: unknown): boolean | null => (typeof v === "boolean" ? v : null);
 
+/** Whether `raw` holds everything of `read` as it is, arrays at their length: a lenient read that changed nothing. */
+function asRead(read: unknown, raw: unknown): boolean {
+  if (typeof read !== "object" || read === null) return read === raw;
+  if (Array.isArray(read)) {
+    return Array.isArray(raw) && raw.length === read.length && read.every((item, i) => asRead(item, raw[i]));
+  }
+  return Object.entries(read).every(([key, value]) => asRead(value, field(raw, key)));
+}
+
+/**
+ * The choices of a team competition. A team competition runs by them, so they must be whole; an individual one only
+ * carries them, and takes what it can read.
+ */
+function teamSettingsOf(v: unknown, kind: CompetitionSettings["kind"]): CompetitionSettings["team"] | null {
+  const read = parseTeamCompetitionSettings(v);
+  return kind !== "team" || asRead(read, v) ? read : null;
+}
+
 function settingsOf(v: unknown): CompetitionSettings | null {
   const rawHillIds = field(v, "hillIds");
   const hillIds =
@@ -97,17 +124,23 @@ function settingsOf(v: unknown): CompetitionSettings | null {
   const disqualification = DISQUALIFICATION_RULES.find((r) => r === field(v, "disqualification"));
   if (players === null || cpus === null || disqualification === undefined) return null;
   if (typeof doubleCup !== "boolean" || typeof watchCpu !== "boolean") return null;
+  // Competitions kept before there were team competitions have no kind: they are individual.
+  const rawKind = field(v, "kind");
+  const kind = rawKind === undefined ? "individual" : COMPETITION_KINDS.find((k) => k === rawKind);
+  if (kind === undefined) return null;
+  const team = teamSettingsOf(field(v, "team"), kind);
+  if (team === null) return null;
   // Competitions kept before the landing of computer jumpers could be chosen ran with the original's.
   const rawLanding = field(v, "rivalLanding");
   const rivalLanding = rawLanding === undefined ? "original" : RIVAL_LANDINGS.find((l) => l === rawLanding);
   if (rivalLanding === undefined) return null;
-  return { hillIds, doubleCup, players, cpus, watchCpu, disqualification, rivalLanding };
+  return { kind, team, hillIds, doubleCup, players, cpus, watchCpu, disqualification, rivalLanding };
 }
 
-function competitorOf(v: unknown): Competitor | null {
+function competitorOf(v: unknown, slots: number): Competitor | null {
   const kind = field(v, "kind");
   const slot = field(v, "slot");
-  if (!isWhole(slot, 0, L.SLOT_COUNT - 1)) return null;
+  if (!isWhole(slot, 0, slots - 1)) return null;
   if (kind === "player") return { kind, slot };
   if (kind !== "cpu") return null;
   const r = field(v, "record");
@@ -124,8 +157,11 @@ function competitorOf(v: unknown): Competitor | null {
 
 /** The entrants agree with the settings: the players and the computer jumpers switched on, in slot order. */
 function entrantsMatch(entrants: readonly Competitor[], settings: CompetitionSettings): boolean {
-  const players = settings.players.flatMap((on, slot) => (on ? [slot] : []));
-  const cpus = settings.cpus.flatMap((cpu, slot) => (cpu.on ? [{ slot, level: cpu.level }] : []));
+  const entry = settings.kind === "team" ? teamEntry(settings.team) : null;
+  const players = entry
+    ? Array.from({ length: entry.players }, (_v, slot) => slot)
+    : settings.players.flatMap((on, slot) => (on ? [slot] : []));
+  const cpus = entry?.cpus ?? settings.cpus.flatMap((cpu, slot) => (cpu.on ? [{ slot, level: cpu.level }] : []));
   if (entrants.length !== players.length + cpus.length) return false;
   return entrants.every((e, i) => {
     if (i < players.length) return e.kind === "player" && e.slot === players[i];
@@ -159,14 +195,19 @@ const sameList = (a: readonly unknown[], b: readonly unknown[]): boolean =>
 const jumpsAre = (round: readonly (JumpScore | null)[], jumped: ReadonlySet<number>): boolean =>
   round.every((s, c) => (s !== null) === jumped.has(c));
 
-/** The saves' scores: a jump not made yet is null; under fis a disqualified jump scores 0 (released saves kept a penalty). */
-function scoresOf(v: unknown, n: number, rule: DisqualificationRule): (JumpScore | null)[][] | null {
+/** The scores of both rounds as written, a jump not made yet as null. */
+function writtenScoresOf(v: unknown, n: number): (JumpScore | null)[][] | null {
   const read = listOf(v, L.ROUND_COUNT, L.ROUND_COUNT, (r) =>
     listOf(r, n, n, (s) => (s === null ? false : scoreOf(s))),
   )?.map((r) => r.map((s) => (s === false ? null : s)));
   // `false` only stands for a jump not made while the list is read, as null means unreadable there.
-  if (read === undefined) return null;
-  if (rule !== "fis") return read;
+  return read ?? null;
+}
+
+/** The saves' scores; under fis a disqualified jump scores 0 (released saves kept a penalty). */
+function scoresOf(v: unknown, n: number, rule: DisqualificationRule): (JumpScore | null)[][] | null {
+  const read = writtenScoresOf(v, n);
+  if (read === null || rule !== "fis") return read;
   // Only disqualified jumps are recounted: a negative sum already scored stays, as the order and cup points follow it.
   return read.map((r) =>
     r.map((s) => (s !== null && isDisqualified(s) ? { ...s, points: countedPoints(s, rule) } : s)),
@@ -205,12 +246,10 @@ function secondRoundOrderOf(
 
 function competitionOf(
   v: unknown,
-  entrants: readonly Competitor[],
+  competitors: readonly Competitor[],
   rule: DisqualificationRule,
 ): CompetitionState | null {
-  const n = entrants.length;
-  const competitors = listOf(field(v, "competitors"), n, n, competitorOf);
-  if (competitors === null || JSON.stringify(competitors) !== JSON.stringify(entrants)) return null;
+  const n = competitors.length;
   const round = field(v, "round");
   const finished = field(v, "finished");
   const disqualification = field(v, "disqualification");
@@ -247,6 +286,57 @@ function competitionOf(
   return { ...state, order: finalOrder };
 }
 
+/** The teams of a team competition: every team of the settings once, with its members, in the drawn order. */
+function teamsOf(v: unknown, settings: CompetitionSettings): TeamContest | null {
+  const { teams } = teamEntry(settings.team);
+  const drawn = listOf(field(v, "teams"), teams.length, teams.length, (item) => {
+    const team = teams.find((t) => t.slot === field(item, "slot"));
+    return team !== undefined && asRead(team.members, field(item, "members")) ? team : null;
+  });
+  if (drawn === null || new Set(drawn).size !== drawn.length) return null;
+  const { secondRound } = settings.team;
+  return field(v, "secondRound") === secondRound ? { teams: drawn, secondRound } : null;
+}
+
+/**
+ * The team competition the jumps made so far give, run again from its draw: a saved one must be exactly it, so no
+ * start list, round or score passes that the rules could not produce.
+ */
+function teamCompetitionOf(
+  v: unknown,
+  entrants: readonly Competitor[],
+  settings: CompetitionSettings,
+): CompetitionState | null {
+  const team = teamsOf(field(v, "team"), settings);
+  const scores = writtenScoresOf(field(v, "scores"), entrants.length);
+  if (team === null || scores === null) return null;
+  let state = openTeamCompetition(entrants, team, settings.disqualification);
+  for (;;) {
+    const jumper = currentJumper(state);
+    const score = jumper === null ? null : (scores[state.round - 1]?.[jumper] ?? null);
+    if (score === null) break;
+    state = competitionReducer(state, { type: "scored", score });
+  }
+  const { round, order, position, startOrder, disqualification, finished } = state;
+  const same = asRead({ round, order, position, startOrder, disqualification, finished }, v);
+  return same && JSON.stringify(state.scores) === JSON.stringify(scores) ? state : null;
+}
+
+/** The current competition of a cup, of its kind, with these entrants as its competitors. */
+function currentCompetitionOf(
+  v: unknown,
+  entrants: readonly Competitor[],
+  settings: CompetitionSettings,
+  slots: number,
+): CompetitionState | null {
+  const n = entrants.length;
+  const competitors = listOf(field(v, "competitors"), n, n, (c) => competitorOf(c, slots));
+  if (competitors === null || JSON.stringify(competitors) !== JSON.stringify(entrants)) return null;
+  return settings.kind === "team"
+    ? teamCompetitionOf(v, competitors, settings)
+    : competitionOf(v, competitors, settings.disqualification);
+}
+
 /** Cup points as released versions gave them under the fis rule: an out jumper scored none. */
 function legacyFisCupPoints(state: CompetitionState): number[] {
   const out = new Set(
@@ -265,13 +355,15 @@ function legacyFisCupPoints(state: CompetitionState): number[] {
 }
 
 function cupOf(v: unknown, settings: CompetitionSettings): CupState | null {
-  const schedule = listOf(field(v, "schedule"), 1, L.MAX_COMPETITIONS, (id) => (isHillId(id) ? id : null));
+  // A team competition is run on one hill.
+  const [hills, slots] = settings.kind === "team" ? [1, L.TEAM_SLOT_COUNT] : [L.MAX_COMPETITIONS, L.SLOT_COUNT];
+  const schedule = listOf(field(v, "schedule"), 1, hills, (id) => (isHillId(id) ? id : null));
   if (schedule === null) return null;
   const index = field(v, "index");
   if (!isWhole(index, 0, schedule.length - 1)) return null;
-  const entrants = listOf(field(v, "entrants"), 1, L.MAX_COMPETITORS, competitorOf);
+  const entrants = listOf(field(v, "entrants"), 1, L.MAX_COMPETITORS, (c) => competitorOf(c, slots));
   if (entrants === null || !entrantsMatch(entrants, settings)) return null;
-  const competition = competitionOf(field(v, "competition"), entrants, settings.disqualification);
+  const competition = currentCompetitionOf(field(v, "competition"), entrants, settings, slots);
   if (competition === null) return null;
   const finishedCount = index + (competition.finished ? 1 : 0);
   const n = entrants.length;

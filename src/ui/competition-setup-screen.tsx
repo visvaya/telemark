@@ -1,5 +1,6 @@
-import { useEffect, useId, useRef, useState, type ChangeEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import {
+  COMPETITION_KINDS,
   CPU_LEVEL_SETTINGS,
   DISQUALIFICATION_RULES,
   participantCount,
@@ -13,9 +14,10 @@ import { RIVAL_LANDINGS } from "../game/rival-landing";
 import type { HillRecord } from "../storage/save-data";
 import { formatDistance } from "./number-text";
 import { UI_TEXT } from "../text/ui-text";
-import { ChoiceSelect } from "./choice-select";
 import { FlagIcon } from "./flag-icon";
 import { RecordText } from "./record-text";
+import { Check, RuleChoice } from "./setup-controls";
+import { TeamSetup } from "./team-setup";
 import { useEntryFocus } from "./use-entry-focus";
 import { useLatest } from "./use-latest";
 import { useOnScreen } from "./use-on-screen";
@@ -35,7 +37,7 @@ interface Props {
   onStart: (hills: HillChoice[]) => void;
   onBack: () => void;
   focusOnEntry: boolean;
-  /** The line that tells the competition kept to be resumed; null when none is kept. */
+  /** The line that tells the competition a new one would replace; null when none is kept. */
   kept: string | null;
   /** Reads a chosen competition file: why it cannot go on, or the way to go on with it. */
   onReadFile: (file: File) => Promise<ChosenContest>;
@@ -75,71 +77,6 @@ const tickedIds = (hills: readonly HillChoice[], hillIds: readonly string[] | nu
   );
 
 const replaced = <T,>(list: readonly T[], at: number, value: T): T[] => list.map((v, i) => (i === at ? value : v));
-
-/**
- * A box with its text, framed like the boxes of the settings; a note after the text (a hill's record) describes the
- * box without becoming part of its name.
- */
-function Check({
-  label,
-  note,
-  checked,
-  onChange,
-}: {
-  label: ReactNode;
-  note?: ReactNode;
-  checked: boolean;
-  onChange: (on: boolean) => void;
-}) {
-  const id = useId();
-  const named = note === undefined ? {} : { "aria-labelledby": `${id}-label`, "aria-describedby": `${id}-note` };
-  return (
-    <label className="settings-check">
-      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.currentTarget.checked)} {...named} />
-      {/* A hill's record: the grid of the row sets it under the name. */}
-      <span>
-        <span id={`${id}-label`}>{label}</span>
-        {note !== undefined && (
-          <>
-            {" "}
-            <span id={`${id}-note`} className="hill-item-record">
-              {note}
-            </span>
-          </>
-        )}
-      </span>
-    </label>
-  );
-}
-
-/**
- * One rule of the competition chosen from a list, the original's first: the rule for a disqualified jump, or how
- * the computer jumpers land.
- */
-function RuleChoice<Rule extends string>({
-  id,
-  title,
-  rules,
-  names,
-  value,
-  onChange,
-}: {
-  id: string;
-  title: string;
-  rules: readonly Rule[];
-  names: Readonly<Record<Rule, string>>;
-  value: Rule;
-  onChange: (rule: Rule) => void;
-}) {
-  return (
-    <section className="settings-group" aria-labelledby={id}>
-      <h2 className="hill-section-title" id={id}>
-        {title}
-      </h2>
-      <ChoiceSelect labelledBy={id} choices={rules} names={names} value={value} onChange={onChange} />
-    </section>
-  );
-}
 
 /** One group of hills, each with its box, under a small heading when there are two groups. */
 function HillGroup({
@@ -293,6 +230,44 @@ function RivalsChoice({
   );
 }
 
+/** The hills, players and computer jumpers of an individual competition. */
+function IndividualSetup({
+  hills,
+  records,
+  settings,
+  ticked,
+  onChange,
+}: {
+  hills: readonly HillChoice[];
+  records: Readonly<Record<string, HillRecord>>;
+  settings: CompetitionSettings;
+  ticked: readonly string[];
+  onChange: (settings: CompetitionSettings) => void;
+}) {
+  return (
+    <>
+      <HillsChoice hills={hills} records={records} settings={settings} ticked={ticked} onChange={onChange} />
+      <section className="settings-group" aria-labelledby="contest-players">
+        <h2 className="hill-section-title" id="contest-players">
+          {T.players}
+        </h2>
+        <div className="contest-slots">
+          {settings.players.map((on, i) => (
+            <Check
+              // oxlint-disable-next-line react/no-array-index-key -- the places are fixed, eight of them
+              key={i}
+              label={T.playerName(i + 1)}
+              checked={on}
+              onChange={(next) => onChange({ ...settings, players: replaced(settings.players, i, next) })}
+            />
+          ))}
+        </div>
+      </section>
+      <RivalsChoice settings={settings} onChange={onChange} />
+    </>
+  );
+}
+
 /** What waits for the answer to the question: the start of the setup as it is then, or a chosen file. */
 type Pending = { kind: "start" } | { kind: "file"; go: () => void };
 
@@ -346,7 +321,10 @@ function StartProblems({ nobody, noHill }: { nobody: boolean; noHill: boolean })
   );
 }
 
-/** The setup of a competition: the hill, who takes part, and whether the computer jumpers are watched. */
+/**
+ * The setup of a competition: individual or team, the hill, who takes part, and whether the computer jumpers are
+ * watched.
+ */
 export function CompetitionSetupScreen({
   hills,
   records,
@@ -367,8 +345,13 @@ export function CompetitionSetupScreen({
     hills.map((h) => h.id),
     settings.doubleCup,
   );
-  const scheduled = schedule.flatMap((id) => hills.filter((h) => h.id === id));
-  const nobody = participantCount(settings) === 0;
+  const team = settings.kind === "team";
+  // A team competition is run on one hill: the chosen one, or the first of the list.
+  const teamHillId = settings.team.hillId;
+  const [teamHill] = tickedIds(hills, teamHillId === null ? null : [teamHillId]);
+  const chosen = team ? [teamHill] : schedule;
+  const scheduled = chosen.flatMap((id) => hills.filter((h) => h.id === id));
+  const nobody = !team && participantCount(settings) === 0;
   const noHill = scheduled.length === 0;
   const ready = !nobody && !noHill;
   const { pending, setPending, replacing, answerYes, fileMessage, onFile } = useReplacing(kept, onReadFile, () => {
@@ -387,24 +370,19 @@ export function CompetitionSetupScreen({
         {T.setupTitle}
       </h1>
       <hr className="rule" />
-      <HillsChoice hills={hills} records={records} settings={settings} ticked={ticked} onChange={onChange} />
-      <section className="settings-group" aria-labelledby="contest-players">
-        <h2 className="hill-section-title" id="contest-players">
-          {T.players}
-        </h2>
-        <div className="contest-slots">
-          {settings.players.map((on, i) => (
-            <Check
-              // oxlint-disable-next-line react/no-array-index-key -- the places are fixed, eight of them
-              key={i}
-              label={T.playerName(i + 1)}
-              checked={on}
-              onChange={(next) => onChange({ ...settings, players: replaced(settings.players, i, next) })}
-            />
-          ))}
-        </div>
-      </section>
-      <RivalsChoice settings={settings} onChange={onChange} />
+      <RuleChoice
+        id="contest-kind"
+        title={T.kind}
+        rules={COMPETITION_KINDS}
+        names={T.kinds}
+        value={settings.kind}
+        onChange={(kind) => onChange({ ...settings, kind })}
+      />
+      {team ? (
+        <TeamSetup hills={hills} hillId={teamHill ?? ""} settings={settings} onChange={onChange} />
+      ) : (
+        <IndividualSetup hills={hills} records={records} settings={settings} ticked={ticked} onChange={onChange} />
+      )}
       <RuleChoice
         id="contest-dq"
         title={T.disqualificationRule}
@@ -444,7 +422,7 @@ export function CompetitionSetupScreen({
         )}
         {!noHill && (
           <p className="note" id="contest-summary">
-            {T.summary(schedule.length)}
+            {team ? T.teamSummary : T.summary(schedule.length)}
           </p>
         )}
         <StartProblems nobody={nobody} noHill={noHill} />

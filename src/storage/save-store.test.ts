@@ -79,6 +79,8 @@ describe("save data", () => {
       replays: { recentCount: 10, maxAgeDays: 30, maxSizeKb: 2000, slider: false },
       recordGhost: false,
       competition: {
+        kind: "team",
+        team: { ...DEFAULT_SETTINGS.competition.team, hillId: "own-5", watchCpu: true, secondRound: "original" },
         hillIds: ["own-3", "own-5"],
         doubleCup: true,
         players: [true, true, false, false, false, false, false, true],
@@ -167,6 +169,30 @@ describe("save data", () => {
     const backend = memoryBackend();
     await saveSave(backend, save);
     expect((await saveSave(backend, withContest(save, null))).contest).toBeNull();
+  });
+
+  it("keeps a stored competition it cannot read until a new one replaces it", async () => {
+    const unread = { settings: { kind: "of a newer game" } };
+    const backend = memoryBackend();
+    await backend.set(SAVE_KEY, JSON.stringify({ ...emptySave(), contest: unread }));
+    const stored = async (): Promise<unknown> => JSON.parse((await backend.get(SAVE_KEY)) ?? "null");
+    const loaded = await loadSave(backend);
+    expect(loaded.contest).toBeNull();
+    expect(loaded.unreadContest).toEqual(unread);
+    // A save of something else, also by a window that never read it.
+    await saveSave(backend, withSettings(loaded, { vibration: false }));
+    expect(await stored()).toMatchObject({ contest: unread, settings: { vibration: false } });
+    await saveSave(backend, emptySave());
+    expect(await stored()).toMatchObject({ contest: unread });
+    expect(await stored()).not.toHaveProperty("unreadContest");
+    const hill = OWN_HILLS[0];
+    const run = hill ? startRun([hill], DEFAULT_COMPETITION_SETTINGS, 3, () => 1) : null;
+    if (!run) throw new Error("no run");
+    const replaced = await saveSave(backend, withContest(await loadSave(backend), keptOf(run, "board")));
+    expect(replaced.unreadContest).toBeUndefined();
+    expect((await loadSave(backend)).contest).not.toBeNull();
+    await saveSave(backend, withContest(replaced, null));
+    expect(await stored()).toMatchObject({ contest: null });
   });
 });
 

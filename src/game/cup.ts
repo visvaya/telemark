@@ -6,6 +6,7 @@ import {
   openCompetition,
   openDrawnCompetition,
   standings,
+  startTeamCompetition,
   type CompetitionSettings,
   type CompetitionState,
   type Competitor,
@@ -77,9 +78,14 @@ export function cupSchedule(
 
 /**
  * A new cup drawn from `seed`: the computer jumpers' talents once, then the first competition as a single one, then
- * the lots.
+ * the lots. A team competition is run on one hill and ranks no cup, so it draws no lots.
  */
 export function startCup(settings: CompetitionSettings, schedule: readonly string[], seed: number): CupState {
+  if (settings.kind === "team") {
+    const competition = startTeamCompetition(settings.team, settings.disqualification, seed);
+    const entrants = competition.competitors;
+    return { schedule, index: 0, entrants, competition, points: [], lots: entrants.map((_e, i) => i) };
+  }
   const rng = new BorlandRandom(seed);
   const entrants = drawEntrants(settings, rng);
   const competition = openDrawnCompetition(entrants, settings.disqualification, rng);

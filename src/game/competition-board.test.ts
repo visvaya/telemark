@@ -1,7 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { boardRows, contestJumpHud, neededDistanceM, neededToLead, resultAfterJump } from "./competition-board";
+import {
+  boardRows,
+  contestJumpHud,
+  neededDistanceM,
+  neededToLead,
+  placeBeforeJump,
+  resultAfterJump,
+  teamBoardRows,
+} from "./competition-board";
 import {
   DEFAULT_COMPETITION_SETTINGS,
+  startTeamCompetition,
   competitionReducer,
   currentJumper,
   startCompetition,
@@ -108,6 +117,49 @@ describe("the distance needed", () => {
     expect(neededDistanceM(178.2, 145)).toBe(146);
     expect(neededDistanceM(57, 90)).toBe(60);
     expect(neededDistanceM(1, 20)).toBe(0);
+  });
+});
+
+describe("a team competition on the board and in the jump view", () => {
+  const start = startTeamCompetition(DEFAULT_COMPETITION_SETTINGS.team, "original", 1);
+
+  /** `count` jumps, each worth its place in the start list: 1, 2, 3 and so on points. */
+  const jumped = (count: number) =>
+    Array.from({ length: count }, (_v, i) => i).reduce(
+      (s, i) => competitionReducer(s, { type: "scored", score: { distanceM: 90, points: i + 1, fell: false } }),
+      start,
+    );
+
+  it("lists every team before its first jump, in the drawn order, with its jumpers in member order", () => {
+    const blocks = teamBoardRows(start);
+    expect(blocks.map((b) => b.slot)).toEqual(start.team?.teams.map((t) => t.slot));
+    expect(blocks.map((b) => [b.place, b.totalPoints])).toEqual(Array.from({ length: 4 }, () => [null, null]));
+    expect(blocks[0]?.members.map((m) => m.competitor)).toEqual(start.team?.teams[0]?.members);
+    expect(blocks[0]?.members.map((m) => m.startNumber)).toEqual([1, 5, 9, 13]);
+  });
+
+  it("orders the teams by their totals and adds up each jumper", () => {
+    const state = jumped(5);
+    const blocks = teamBoardRows(state);
+    // The first drawn team has jumped twice (1 and 5 points), the others once (2, 3, 4).
+    expect(blocks.map((b) => [b.place, b.totalPoints])).toEqual([
+      [1, 6],
+      [2, 4],
+      [3, 3],
+      [4, 2],
+    ]);
+    expect(blocks[0]?.members.map((m) => m.totalPoints)).toEqual([1, 5, null, null]);
+    expect(blocks[0]?.members.every((m) => m.place === null)).toBe(true);
+  });
+
+  it("gives the jump view the team's total, and what it needs from the leading team", () => {
+    const state = jumped(5);
+    const jumper = currentJumper(state) ?? -1;
+    const hud = contestJumpHud(state, jumper, 105);
+    expect(hud.totalBeforePoints).toBe(2);
+    expect(hud.neededPoints).toBe(4);
+    expect([...hud.otherTotalsPoints].toSorted((a, b) => a - b)).toEqual([3, 4, 6]);
+    expect(placeBeforeJump(state, jumper)).toBe(4);
   });
 });
 

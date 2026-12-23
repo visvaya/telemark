@@ -6,7 +6,8 @@ import { field } from "../game/field";
  * own, so a file of anything else is told apart.
  */
 const CONTEST_FILE_KIND = "telemark-zawody";
-const CONTEST_FILE_VERSION = 1;
+/** Version 2 added team competitions. An individual one is still written as version 1, which older games read. */
+const CONTEST_FILE_VERSION = 2;
 /**
  * A cup of the most competitions with the most competitors is under 100 KB of JSON; anything larger is not a file
  * of this game and is not read at all.
@@ -16,7 +17,7 @@ export const CONTEST_FILE_MAX_BYTES = 1_000_000;
 export function contestFileText(contest: SavedContest, now: Date): string {
   return JSON.stringify({
     kind: CONTEST_FILE_KIND,
-    schemaVersion: CONTEST_FILE_VERSION,
+    schemaVersion: contest.settings.kind === "team" ? CONTEST_FILE_VERSION : 1,
     savedAt: now.toISOString(),
     contest,
   });
@@ -49,7 +50,7 @@ export function readContestFile(text: string): ReadContestFile {
   if (typeof version === "number" && Number.isInteger(version) && version > CONTEST_FILE_VERSION) {
     return { ok: false, refusal: "newer" };
   }
-  if (version !== CONTEST_FILE_VERSION) return { ok: false, refusal: "damaged" };
+  if (version !== 1 && version !== CONTEST_FILE_VERSION) return { ok: false, refusal: "damaged" };
   const contest = parseSavedContest(field(raw, "contest"));
   return contest === null ? { ok: false, refusal: "damaged" } : { ok: true, contest };
 }

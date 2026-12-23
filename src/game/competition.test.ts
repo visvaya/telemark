@@ -63,6 +63,15 @@ describe("competition settings", () => {
     expect(parseCompetitionSettings({ rivalLanding: "improved" }).rivalLanding).toBe("improved");
     expect(parseCompetitionSettings({ rivalLanding: "late" }).rivalLanding).toBe("original");
     expect(parseCompetitionSettings(undefined)).toEqual(DEFAULT_COMPETITION_SETTINGS);
+    expect(DEFAULT_COMPETITION_SETTINGS.kind).toBe("individual");
+    const team = { hillId: "a", watchCpu: true, secondRound: "original" };
+    const read = parseCompetitionSettings({ kind: "team", team });
+    expect(read.kind).toBe("team");
+    expect(read.team).toMatchObject(team);
+    expect(read.team.teams).toEqual(DEFAULT_COMPETITION_SETTINGS.team.teams);
+    expect(parseCompetitionSettings({ kind: "cup", team: { hillId: 3, watchCpu: 1 } })).toEqual(
+      DEFAULT_COMPETITION_SETTINGS,
+    );
   });
 
   it("read the chosen hills and the double cup, and drop what is not a hill id", () => {
