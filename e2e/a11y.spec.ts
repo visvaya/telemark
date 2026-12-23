@@ -2,7 +2,7 @@ import { writeFile } from "node:fs/promises";
 import { AxeBuilder } from "@axe-core/playwright";
 import type { Page, TestInfo } from "@playwright/test";
 import { button, loseFocus, onEveryScreen, openJumpFromStart, openMenu, press, TEXT } from "./support/app";
-import { openTeamSetup, startCpuCup } from "./support/competition";
+import { openTeamMembers, openTeamSetup, startCpuCup, teamBox } from "./support/competition";
 import { expect, test } from "./support/fixtures";
 import { foldAllGroups, openSeededReplays } from "./support/replays";
 
@@ -107,11 +107,20 @@ test("the setup and the board of a team competition pass an axe WCAG 2.2 AA scan
   await openMenu(page);
   await openTeamSetup(page, traits);
   await scan(page, "team competition setup", result);
+  // The lists of a team's jumpers shown, one of them a player, and the one team left on, which is locked.
+  await openTeamMembers(page, traits, "Finlandia");
+  await page.getByRole("combobox", { name: "Sterowanie: Aatu Lehtovaara" }).selectOption({ label: "gracz" });
+  for (const team of ["Drużyna 1", "Norwegia", "Austria"]) await press(teamBox(page, team), traits);
+  await scan(page, "team competition setup with a team's jumpers", result);
   await press(button(page, TEXT.contestStart), traits);
   await expect(button(page, TEXT.contestNext)).toBeVisible();
   await scan(page, "team competition board", result);
   await recordUnverified(testInfo, result.unverified);
-  expect(result.scanned).toEqual(["team competition setup", "team competition board"]);
+  expect(result.scanned).toEqual([
+    "team competition setup",
+    "team competition setup with a team's jumpers",
+    "team competition board",
+  ]);
 });
 
 /** The button that starts the second round of a competition. */

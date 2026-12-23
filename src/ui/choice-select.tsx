@@ -4,6 +4,8 @@ export function ChoiceSelect<Choice extends string>(p: {
   id?: string | undefined;
   /** The id of the heading that names the list, when it has one. */
   labelledBy?: string | undefined;
+  /** The name of a list with no text of its own beside it. */
+  label?: string | undefined;
   /** The id of a note that says more about the list, such as why a choice is not offered. */
   describedBy?: string | undefined;
   /** Choices shown but not offered. */
@@ -17,6 +19,7 @@ export function ChoiceSelect<Choice extends string>(p: {
     <select
       id={p.id}
       aria-labelledby={p.labelledBy}
+      aria-label={p.label}
       aria-describedby={p.describedBy}
       className="pixel-select"
       value={p.value}

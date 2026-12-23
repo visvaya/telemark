@@ -113,6 +113,15 @@ export const UI_TEXT = {
     teamHill: "Skocznia",
     teams: "Drużyny",
     teamName: (number: number) => `Drużyna ${number}`,
+    lastTeam: "W zawodach musi startować co najmniej jedna drużyna.",
+    /** Who controls all four jumpers of a team; "mieszane" shows when they differ and cannot be chosen. */
+    teamControl: "Cała drużyna",
+    teamControls: { player: "gracze", cpu: "komputer", mixed: "mieszane" },
+    /** Who controls one jumper of a team. */
+    memberControls: { player: "gracz", cpu: "komputer" },
+    controlLabel: (who: string) => `Sterowanie: ${who}`,
+    setMembers: "Ustaw zawodników",
+    setMembersOf: (team: string) => `Ustaw zawodników: ${team}`,
     teamWatchCpu: "Oglądaj skoki komputera",
     teamSummary: "1 konkurs drużynowy",
     /** The order the teams jump in during the second round: the one of real competitions first, as the default. */
