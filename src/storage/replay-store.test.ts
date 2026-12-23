@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { Shelf } from "./replay-shelf";
+import { encodeInputs } from "./input-codec";
+import { ENGINE_REVISION, type Shelf, type ShelfEntry } from "./replay-shelf";
 import type { IdbRecord } from "./idb-record";
 import {
   REPLAY_STORE,
@@ -10,7 +11,6 @@ import {
   type ReplayStore,
 } from "./replay-store";
 import { EMPTY_JOURNAL, journalAfter, journalAfterWrite, type ShelfJournal } from "./shelf-merge";
-import { entry } from "./test-support/shelf-entries";
 
 const copy = (v: unknown): unknown => (v === undefined ? undefined : JSON.parse(JSON.stringify(v)));
 
@@ -47,6 +47,20 @@ function storedRecord(initial: unknown): IdbRecord & { value: () => unknown; fai
     failNext: (count) => {
       failing = count;
     },
+  };
+}
+
+function entry(id: string, over: Partial<ShelfEntry> = {}): ShelfEntry {
+  return {
+    id,
+    kind: "kept",
+    hill: { id: "own-1", name: "Ćwiczebna", kPointM: 90 },
+    dateIso: "2026-10-14T12:00:00.000Z",
+    result: { distanceM: 88.5, points: 101.5, fell: false },
+    newRecord: false,
+    engineRevision: ENGINE_REVISION,
+    replay: { kind: "own", seed: 42, inputs: encodeInputs([{ left: true, right: false, dy: 3 }]) },
+    ...over,
   };
 }
 

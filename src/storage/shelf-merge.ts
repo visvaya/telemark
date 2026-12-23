@@ -1,4 +1,4 @@
-import { alreadyHeld, type Shelf, type ShelfEntry } from "./replay-shelf";
+import type { Shelf, ShelfEntry } from "./replay-shelf";
 import { betterRecordOf } from "./save-data";
 
 /**
@@ -59,19 +59,14 @@ function betterRecord(a: ShelfEntry, b: ShelfEntry): ShelfEntry {
 /**
  * The shelf to store when a window writes `mine` over `stored`: what is stored stays unless this window deleted
  * it; of the window's own entries that are not stored, only those it added and has not stored yet go in (any
- * other was stored once and deleted by another window since). An added one whose jump is stored already (see
- * alreadyHeld) stays out: it may have been checked against a list that was not the stored one yet. One replay of a
- * record per hill stays, the better.
+ * other was stored once and deleted by another window since). One replay of a record per hill stays, the better.
  */
 export function mergedShelf(stored: Shelf, mine: Shelf, journal: ShelfJournal): Shelf {
   const storedIds = new Set(stored.map((e) => e.id));
   const mineIds = new Set(mine.map((e) => e.id));
-  const left = stored.filter((e) => !journal.deleted.has(e.id));
   const union = [
-    ...mine.filter((e) =>
-      storedIds.has(e.id) ? !journal.deleted.has(e.id) : journal.added.has(e.id) && !alreadyHeld(left, e),
-    ),
-    ...left.filter((e) => !mineIds.has(e.id)),
+    ...mine.filter((e) => (storedIds.has(e.id) ? !journal.deleted.has(e.id) : journal.added.has(e.id))),
+    ...stored.filter((e) => !mineIds.has(e.id) && !journal.deleted.has(e.id)),
   ];
   const records = new Map<string, ShelfEntry>();
   for (const e of union) {

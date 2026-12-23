@@ -86,19 +86,10 @@ export function sameReplay(a: ShelfEntry, b: ShelfEntry): boolean {
   return a.replay.kind === "original" && b.replay.kind === "original" && a.replay.rpl === b.replay.rpl;
 }
 
-/**
- * Whether the jump of `entry` is on the shelf already where a replay of its kind would double it: among the kept ones
- * for one kept by hand, among the kept or the read ones for one read from a file. Never for the other kinds.
- */
-export function alreadyHeld(shelf: Shelf, entry: ShelfEntry): boolean {
-  if (entry.kind !== "kept" && entry.kind !== "loaded") return false;
-  return shelf.some((e) => (e.kind === "kept" || e.kind === entry.kind) && sameReplay(e, entry));
-}
-
 /** A replay kept by hand; refused once the kept ones or the budget are full, so nothing goes on its own. */
 export function withKept(shelf: Shelf, entry: ShelfEntry): ShelfOutcome {
   const kept = shelf.filter((e) => e.kind === "kept");
-  if (alreadyHeld(shelf, { ...entry, kind: "kept" })) return { shelf, refused: "alreadyKept" };
+  if (kept.some((e) => sameReplay(e, entry))) return { shelf, refused: "alreadyKept" };
   if (kept.length >= REPLAY_LIMITS.KEPT_MAX_COUNT) return { shelf, refused: "keptFull" };
   const next = [...shelf, { ...entry, kind: "kept" as const }];
   return fits(next) ? { shelf: next, refused: null } : { shelf, refused: "budgetFull" };
@@ -109,7 +100,8 @@ export function withKept(shelf: Shelf, entry: ShelfEntry): ShelfOutcome {
  * ones or the budget are full.
  */
 export function withLoaded(shelf: Shelf, entry: ShelfEntry): ShelfOutcome {
-  if (alreadyHeld(shelf, { ...entry, kind: "loaded" })) return { shelf, refused: "alreadyKept" };
+  const held = shelf.filter((e) => e.kind === "kept" || e.kind === "loaded");
+  if (held.some((e) => sameReplay(e, entry))) return { shelf, refused: "alreadyKept" };
   if (shelf.filter((e) => e.kind === "loaded").length >= REPLAY_LIMITS.LOADED_MAX_COUNT) {
     return { shelf, refused: "loadedFull" };
   }

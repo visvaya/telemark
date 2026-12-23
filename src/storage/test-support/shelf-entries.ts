@@ -1,9 +1,5 @@
 import { ENGINE_REVISION, type ShelfEntry } from "../replay-shelf";
 
-/** A seed of its own for each id, so that entries of different ids are different jumps. */
-const seedOf = (id: string): number =>
-  Array.from(id, (c) => c.charCodeAt(0)).reduce((sum, code) => (sum * 31 + code) % 1_000_003, 0);
-
 /** A replay on the shelf for the tests, kept by hand unless `over` says otherwise. */
 export function entry(id: string, over: Partial<ShelfEntry> = {}): ShelfEntry {
   return {
@@ -14,7 +10,7 @@ export function entry(id: string, over: Partial<ShelfEntry> = {}): ShelfEntry {
     result: { distanceM: 88.5, points: 101.5, fell: false },
     newRecord: false,
     engineRevision: ENGINE_REVISION,
-    replay: { kind: "own", seed: seedOf(id), inputs: "" },
+    replay: { kind: "own", seed: 42, inputs: "" },
     ...over,
   };
 }
