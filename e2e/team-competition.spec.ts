@@ -17,6 +17,7 @@ import {
   openTeamMembers,
   openTeamSetup,
   setUp,
+  startCpuCup,
   startCpuTeamCup,
   teamBox,
   teamControl,
@@ -556,4 +557,33 @@ test("a team cup goes on with Enter alone, and its standings and end hold at 320
   await expectTeamPodium(page);
   await expect(page.getByRole("heading", { name: CUP_TITLE, level: 1 })).toBeFocused();
   expect(await layoutProblems(page), "end").toEqual([]);
+});
+
+test("an individual and a team competition are kept side by side, each replaced by its own kind alone", async ({
+  page,
+  traits,
+}) => {
+  const resumeOf = (kind: string) => button(page, `${RESUME} ${kind}`);
+  await openMenu(page);
+  await startCpuCup(page, traits);
+  await reloadGame(page);
+  await openCompetitionSetup(page, traits);
+  await page.getByRole("combobox", { name: "Rodzaj zawodów" }).selectOption({ label: "Drużynowe" });
+  // The kept individual cup is not in the way of a team competition: no question.
+  await press(button(page, TEXT.contestStart), traits);
+  await expectTeamBoard(page);
+
+  await reloadGame(page);
+  await expect(resumeOf("indywidualne")).toHaveAccessibleDescription(/^Puchar Świata · konkurs 1 z 2/);
+  await expect(resumeOf("drużynowe")).toHaveAccessibleDescription(/^drużynowe · /);
+  await press(resumeOf("drużynowe"), traits);
+  await expectTeamBoard(page);
+
+  await reloadGame(page);
+  await openCompetitionSetup(page, traits);
+  await press(button(page, TEXT.contestStart), traits);
+  await expect(page.getByText("Masz zapisane zawody (drużynowe · ", { exact: false })).toBeVisible();
+  // The question follows the kind chosen while it shows.
+  await page.getByRole("combobox", { name: "Rodzaj zawodów" }).selectOption({ label: "Indywidualne" });
+  await expect(page.getByText("Masz zapisane zawody (Puchar Świata · ", { exact: false })).toBeVisible();
 });

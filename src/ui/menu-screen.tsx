@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, type ChangeEvent, type RefObject } from "react";
+import { Fragment, useEffect, useRef, useState, type ChangeEvent, type RefObject } from "react";
+import type { CompetitionKind } from "../game/competition";
 import { originalHillChoices, type HillChoice } from "../game/hill-choice";
 import { ORIGINAL_GAME_URL, SOURCE_CODE_URL, versionLabel } from "../game/version";
 import { readOriginalHills } from "../original/original-hills";
@@ -38,10 +39,10 @@ interface Props {
     screen: "hills" | "contest-setup" | "replays" | "outfit" | "settings" | "howto" | "install" | "about",
   ) => void;
   onOriginalHills: (hills: HillChoice[]) => void;
-  /** The line that tells the kept competition; null when none is kept. */
-  kept: string | null;
-  /** Goes on with the kept competition; gives back why it cannot instead. */
-  onResume: () => string | null;
+  /** The kept competitions, one of each kind at most. */
+  kept: readonly KeptContest[];
+  /** Goes on with the kept competition of the kind; gives back why it cannot instead. */
+  onResume: (kind: CompetitionKind) => string | null;
   /** Whether the heading takes the keyboard focus when the screen appears. */
   focusOnEntry: boolean;
 }
@@ -108,32 +109,45 @@ function SourceLink() {
   );
 }
 
-/** The button that resumes the kept competition, with the line that tells it under it; a refusal goes to `onRefused`. */
-function ResumeChoice({
+/** A kept competition as the menu shows it: its kind and the line that tells it. */
+interface KeptContest {
+  kind: CompetitionKind;
+  line: string;
+}
+
+/**
+ * The buttons that resume the kept competitions, each with the line that tells it under it; a refusal goes to
+ * `onRefused`. The buttons name the kind only while there are two to tell apart.
+ */
+function ResumeChoices({
   kept,
   onResume,
   onRefused,
 }: {
-  kept: string;
-  onResume: () => string | null;
+  kept: readonly KeptContest[];
+  onResume: (kind: CompetitionKind) => string | null;
   onRefused: (text: string) => void;
 }) {
   return (
     <>
-      <button
-        type="button"
-        className="pixel-button"
-        aria-describedby="kept-contest"
-        onClick={() => {
-          const refused = onResume();
-          if (refused !== null) onRefused(refused);
-        }}
-      >
-        {UI_TEXT.menu.resumeCompetition}
-      </button>
-      <p className="note" id="kept-contest">
-        {kept}
-      </p>
+      {kept.map(({ kind, line }) => (
+        <Fragment key={kind}>
+          <button
+            type="button"
+            className="pixel-button"
+            aria-describedby={`kept-contest-${kind}`}
+            onClick={() => {
+              const refused = onResume(kind);
+              if (refused !== null) onRefused(refused);
+            }}
+          >
+            {kept.length > 1 ? UI_TEXT.menu.resumeCompetitionOf[kind] : UI_TEXT.menu.resumeCompetition}
+          </button>
+          <p className="note" id={`kept-contest-${kind}`}>
+            {line}
+          </p>
+        </Fragment>
+      ))}
     </>
   );
 }
@@ -222,9 +236,7 @@ export function MenuScreen({
       <hr className="rule" />
       <nav className="menu" aria-label={UI_TEXT.menu.navigation}>
         <h2>{UI_TEXT.menu.navigation}</h2>
-        {kept !== null && (
-          <ResumeChoice kept={kept} onResume={onResume} onRefused={(text) => setMessage({ text, error: true })} />
-        )}
+        <ResumeChoices kept={kept} onResume={onResume} onRefused={(text) => setMessage({ text, error: true })} />
         {FIRST_CHOICES.map(([kind, label]) => (
           <button key={kind} type="button" className="pixel-button" onClick={() => onOpen(kind)}>
             {label}

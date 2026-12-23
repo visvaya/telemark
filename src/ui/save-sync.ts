@@ -1,8 +1,16 @@
-import { mergedSave, type SaveData } from "../storage/save-data";
+import type { CompetitionKind } from "../game/competition";
+import { mergedSave, withTeamOf, type SaveData } from "../storage/save-data";
 import { readSave, type StorageBackend } from "../storage/save-store";
 
 /** Where the windows of the game tell each other that the stored save changed. */
 const SAVE_CHANNEL = "telemark-save";
+
+/** What was read, with an unread competition only of the kinds the window still holds as unread. */
+function stillUnread(stored: SaveData, current: SaveData): SaveData {
+  const of = (kind: CompetitionKind): unknown =>
+    current.unreadContests?.[kind] === undefined ? undefined : stored.unreadContests?.[kind];
+  return { ...stored, unreadContests: { individual: of("individual"), team: of("team") } };
+}
 
 /**
  * Keeps one window's save in step with the other windows of the game: after a write it tells them, and it reads
@@ -22,17 +30,18 @@ export function saveSync(backend: StorageBackend, setSave: (update: (current: Sa
   const refresh = () => {
     const begunBefore = begun;
     const read = ++reads;
-    void readSave(backend).then((stored) => {
+    void readSave(backend).then((result) => {
       // Nothing readable (no save, a broken one, a failing storage), or older than what came in: nothing to take in.
-      if (stored === null || read < taken) return;
+      if (result === null || read < taken) return;
       taken = read;
       // A save of this window under way, or begun since the read, may hold settings newer than the ones read: then
       // only the records come in, and this window's settings stay until its save is stored. The read may also be
       // older than that save, so an unread competition comes in only if this window still holds one.
       const ownSettings = inFlight > 0 || begun !== begunBefore;
       setSave((current) => {
+        const stored = result.teamRead ? result.save : withTeamOf(result.save, current);
         if (!ownSettings) return mergedSave(current, stored, stored);
-        return mergedSave(stored, current, current.unreadContest === undefined ? current : stored);
+        return mergedSave(stored, current, stillUnread(stored, current));
       });
     });
   };

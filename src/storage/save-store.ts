@@ -1,5 +1,5 @@
 import { field } from "../game/field";
-import { mergedSave, parseSave, readableSave, saveText, type SaveData } from "./save-data";
+import { mergedSave, parseSave, readableSave, saveTexts, type SaveData } from "./save-data";
 
 /** Where saves live; chosen at run time by `detectBackend`. */
 export interface StorageBackend {
@@ -10,6 +10,12 @@ export interface StorageBackend {
 
 /** @internal Exported for tests and tools; the game does not import it. */
 export const SAVE_KEY = "telemark.save";
+/**
+ * The team competition under way, apart from the save: released versions that know one competition write the whole
+ * save and would drop it there.
+ * @internal Exported for tests and tools; the game does not import it.
+ */
+export const TEAM_CONTEST_KEY = "telemark.team-contest";
 
 /** The synchronous part of the Web Storage API that the game uses. */
 export interface SyncKeyValue {
@@ -79,36 +85,50 @@ export function detectBackend(scope: { storage?: unknown; localStorage?: SyncKey
   return memoryBackend();
 }
 
-/** The stored save, or null when there is none, it cannot be read, or the storage fails: nothing to take in. */
-export async function readSave(backend: StorageBackend): Promise<SaveData | null> {
+/** The text under a key, or undefined when the read fails, as some hosts do for a key never written. */
+async function readText(backend: StorageBackend, key: string): Promise<string | null | undefined> {
   try {
-    const json = await backend.get(SAVE_KEY);
-    return json === null ? null : readableSave(json);
+    return await backend.get(key);
   } catch {
-    return null;
+    return undefined;
   }
 }
 
+/**
+ * The stored save, or null when there is none, it cannot be read, or the storage fails: nothing to take in.
+ * `teamRead` is false when the team competition's key could not be read, so what it holds is not known.
+ */
+export async function readSave(backend: StorageBackend): Promise<{ save: SaveData; teamRead: boolean } | null> {
+  const json = await readText(backend, SAVE_KEY);
+  if (typeof json !== "string") return null;
+  const team = await readText(backend, TEAM_CONTEST_KEY);
+  const save = readableSave(json, team ?? null);
+  return save === null ? null : { save, teamRead: team !== undefined };
+}
+
 export async function loadSave(backend: StorageBackend): Promise<SaveData> {
-  try {
-    return parseSave(await backend.get(SAVE_KEY));
-  } catch {
-    return parseSave(null);
-  }
+  const save = await readText(backend, SAVE_KEY);
+  return parseSave(save ?? null, (await readText(backend, TEAM_CONTEST_KEY)) ?? null);
 }
 
 /**
  * Stores the save merged with the stored one (see mergedSave), so a window holding an older save never writes over
  * a record another window stored; gives back what was stored, for the window to go on from. A read that fails shows
- * nothing of the storage, so the window's own data stands for it: a competition it holds unread stays.
+ * nothing of its key, so the window's own data stands for it: a competition it holds unread stays. The team
+ * competition is written first, so one moved out of the save is never in neither place; its key is not emptied
+ * after a read that failed, as what it holds is then not known.
  */
 export async function saveSave(backend: StorageBackend, data: SaveData): Promise<SaveData> {
-  let merged: SaveData;
-  try {
-    merged = mergedSave(parseSave(await backend.get(SAVE_KEY)), data);
-  } catch {
-    merged = mergedSave(parseSave(null), data, data);
-  }
-  await backend.set(SAVE_KEY, saveText(merged));
+  const teamStored = await readText(backend, TEAM_CONTEST_KEY);
+  const saveStored = await readText(backend, SAVE_KEY);
+  const stored = parseSave(saveStored ?? null, teamStored ?? null);
+  const unreadContests = {
+    individual: (saveStored === undefined ? data : stored).unreadContests?.individual,
+    team: (teamStored === undefined ? data : stored).unreadContests?.team,
+  };
+  const merged = mergedSave(stored, data, { ...stored, unreadContests });
+  const texts = saveTexts(merged);
+  if (teamStored !== undefined || texts.team !== "null") await backend.set(TEAM_CONTEST_KEY, texts.team);
+  await backend.set(SAVE_KEY, texts.save);
   return merged;
 }

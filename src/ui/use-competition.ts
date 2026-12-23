@@ -1,8 +1,8 @@
 import { useRef, useState } from "react";
-import { currentJumper, type CompetitionSettings, type JumpScore } from "../game/competition";
+import { currentJumper, type CompetitionKind, type CompetitionSettings, type JumpScore } from "../game/competition";
 import { contestJumpHud } from "../game/competition-board";
 import { cpuCompetitionJump, type CpuJumpOutcome } from "../game/competition-jump";
-import { keptOf, runOfKept, type SavedContest } from "../game/contest-save";
+import { keptOf, runOfKept, type ContestPlace, type SavedContest } from "../game/contest-save";
 import { cupLeaders } from "../game/cup";
 import {
   competitionOf,
@@ -64,18 +64,24 @@ interface ShownJump {
 /**
  * The competition being run, and the way through it: the board, the jumps (a computer jumper's only when
  * watched), the results. Each board, the player's finished jump, the cup standings and the end are handed to
- * `keep`, so a competition goes on after the page is closed; null when it is over or ended.
+ * `keep` under the kind of the competition, so it goes on after the page is closed; null when it is over or ended.
  */
-export function useCompetition(show: Show, ownOutfit: Outfit, keep: (contest: SavedContest | null) => void) {
+export function useCompetition(
+  show: Show,
+  ownOutfit: Outfit,
+  keep: (kind: CompetitionKind, contest: SavedContest | null) => void,
+) {
   const [run, setRun] = useState<CompetitionRun | null>(null);
   const [jump, setJump] = useState<ShownJump | null>(null);
   /** The run after the jump on the screen, once the player's jump counts. */
   const playerNext = useRef<CompetitionRun | null>(null);
 
+  const store = (current: CompetitionRun, place: ContestPlace) => keep(current.settings.kind, keptOf(current, place));
+
   const board = (next: CompetitionRun) => {
     setRun(next);
     setJump(null);
-    keep(keptOf(next, "board"));
+    store(next, "board");
     show({ kind: "contest", hill: next.hill });
   };
 
@@ -88,7 +94,7 @@ export function useCompetition(show: Show, ownOutfit: Outfit, keep: (contest: Sa
 
   /** To the menu, with the competition no longer kept: ended by the player, or over. */
   const finish = () => {
-    keep(null);
+    if (run) keep(run.settings.kind, null);
     leave();
   };
 
@@ -116,7 +122,7 @@ export function useCompetition(show: Show, ownOutfit: Outfit, keep: (contest: Sa
     setRun(current);
     // The state before this jump, with the computer jumps since the last board: leaving during the jump comes back
     // to it, so those jumps are not drawn again, nor is a watched one, whose seed is kept with it.
-    keep(keptOf(current, "board"));
+    store(current, "board");
     setJump({
       key: `${current.cup.index}-${state.round}-${state.position}`,
       contest: {
@@ -152,12 +158,12 @@ export function useCompetition(show: Show, ownOutfit: Outfit, keep: (contest: Sa
     /** After a competition of a cup: its standings, or the end screen after the last. */
     standings: () => {
       if (!run) return;
-      keep(keptOf(run, "standings"));
+      store(run, "standings");
       show(cupScreen("cup-standings", run));
     },
     end: () => {
       if (!run) return;
-      keep(keptOf(run, "end"));
+      store(run, "end");
       show(cupScreen("cup-end", run));
     },
     /** Goes on with a kept competition where it was left, on these hills; false when one of them is missing. */
@@ -166,7 +172,7 @@ export function useCompetition(show: Show, ownOutfit: Outfit, keep: (contest: Sa
       if (resumed === null) return false;
       setRun(resumed);
       setJump(null);
-      keep(contest);
+      keep(contest.settings.kind, contest);
       if (contest.place === "standings") show(cupScreen("cup-standings", resumed));
       else if (contest.place === "end") show(cupScreen("cup-end", resumed));
       else show({ kind: "contest", hill: resumed.hill });
@@ -191,7 +197,7 @@ export function useCompetition(show: Show, ownOutfit: Outfit, keep: (contest: Sa
     onPlayerResult: (result: JumpScore) => {
       if (run === null) return;
       playerNext.current = afterScore(run, result);
-      keep(keptOf(playerNext.current, "board"));
+      store(playerNext.current, "board");
     },
     leave,
     finish,

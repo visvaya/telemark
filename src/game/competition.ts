@@ -39,7 +39,7 @@ interface CpuSlotSetting {
 }
 
 export const COMPETITION_KINDS = ["individual", "team"] as const;
-type CompetitionKind = (typeof COMPETITION_KINDS)[number];
+export type CompetitionKind = (typeof COMPETITION_KINDS)[number];
 
 /**
  * The choices of a team competition. The disqualification rule and the landing of computer jumpers are those of the

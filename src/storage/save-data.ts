@@ -1,4 +1,10 @@
-import { DEFAULT_COMPETITION_SETTINGS, parseCompetitionSettings, type CompetitionSettings } from "../game/competition";
+import {
+  COMPETITION_KINDS,
+  DEFAULT_COMPETITION_SETTINGS,
+  parseCompetitionSettings,
+  type CompetitionKind,
+  type CompetitionSettings,
+} from "../game/competition";
 import { parseSavedContest, type SavedContest } from "../game/contest-save";
 import { field } from "../game/field";
 import { DEFAULT_OUTFIT, parseOutfit, type Outfit } from "../game/outfit";
@@ -128,19 +134,21 @@ export interface SaveData {
   records: Record<string, HillRecord>;
   settings: Settings;
   /**
-   * The competition under way, kept to go on with on the next visit; null when there is none (added after version
-   * 2 was introduced; older saves read it as null, and so does one that is not consistent).
+   * The competition under way of each kind, kept to go on with on the next visit; null when there is none (added
+   * after version 2 was introduced; older saves read it as null, and so does one that is not consistent).
    */
-  contest: SavedContest | null;
+  contests: Readonly<Record<CompetitionKind, SavedContest | null>>;
   /**
-   * A stored competition this game cannot read (a newer game's, or damaged), as it is stored: every write puts it
-   * back, until a competition of this game takes its place. Absent otherwise; then `contest` is null.
+   * Stored competitions this game cannot read (a newer game's, or damaged), as they are stored: every write puts
+   * them back, until a competition of this game takes their place. Absent when there is none; a kind listed here
+   * has null in `contests`.
    */
-  unreadContest?: unknown;
+  unreadContests?: Readonly<Partial<Record<CompetitionKind, unknown>>>;
 }
 
 export function emptySave(): SaveData {
-  return { schemaVersion: SAVE_SCHEMA_VERSION, records: {}, settings: { ...DEFAULT_SETTINGS }, contest: null };
+  const contests = { individual: null, team: null };
+  return { schemaVersion: SAVE_SCHEMA_VERSION, records: {}, settings: { ...DEFAULT_SETTINGS }, contests };
 }
 
 function asRecord(v: unknown): HillRecord | null {
@@ -154,19 +162,47 @@ function asRecord(v: unknown): HillRecord | null {
   return { distanceM, points, dateIso, ...(typeof holder === "string" ? { holder } : {}) };
 }
 
-/** Reads stored JSON; anything unreadable or from an unknown version yields an empty save. */
-export function parseSave(json: string | null): SaveData {
-  return json === null ? emptySave() : (readableSave(json) ?? emptySave());
+/** The value of stored JSON; a text that is not JSON stands for itself, so it is kept as one that cannot be read. */
+function storedValue(json: string): unknown {
+  try {
+    return JSON.parse(json) as unknown;
+  } catch {
+    return json;
+  }
+}
+
+/**
+ * The competitions from what the save holds and what the team competition's own key holds. Individual competitions
+ * stay in the save, where released versions look for them; team ones have a key those versions leave alone. A team
+ * competition in the save was written there by 0.38.0 or older and no write since has moved it, so it is the newer.
+ */
+function storedContests(inSave: unknown, teamJson: string | null): Pick<SaveData, "contests" | "unreadContests"> {
+  const own = parseSavedContest(inSave);
+  const released = own?.settings.kind === "team" ? own : null;
+  const teamStored = released ?? (teamJson === null ? null : storedValue(teamJson));
+  const apart = parseSavedContest(teamStored);
+  const contests = {
+    individual: released ? null : own,
+    team: released ?? (apart?.settings.kind === "team" ? apart : null),
+  };
+  const unread: Partial<Record<CompetitionKind, unknown>> = {};
+  if (own === null && inSave !== null) unread.individual = inSave;
+  if (contests.team === null && teamStored !== null) unread.team = teamStored;
+  return Object.keys(unread).length === 0 ? { contests } : { contests, unreadContests: unread };
+}
+
+/**
+ * Reads the stored save and team competition; anything unreadable or from an unknown version of the save yields an
+ * empty one.
+ */
+export function parseSave(json: string | null, teamJson: string | null = null): SaveData {
+  const read = json === null ? null : readableSave(json, teamJson);
+  return read ?? { ...emptySave(), ...storedContests(null, teamJson) };
 }
 
 /** Reads stored JSON; null when it is not a save of a version this game knows. */
-export function readableSave(json: string): SaveData | null {
-  let raw: unknown;
-  try {
-    raw = JSON.parse(json);
-  } catch {
-    return null;
-  }
+export function readableSave(json: string, teamJson: string | null = null): SaveData | null {
+  const raw = storedValue(json);
   const version = field(raw, "schemaVersion");
   // Version 1 had records only; version 2 adds settings.
   if (version !== 1 && version !== SAVE_SCHEMA_VERSION) return null;
@@ -178,16 +214,18 @@ export function readableSave(json: string): SaveData | null {
       if (rec) records[id] = rec;
     }
   }
-  const storedContest = field(raw, "contest") ?? null;
-  const contest = parseSavedContest(storedContest);
   const settings = parseSettings(field(raw, "settings"));
-  const save: SaveData = { schemaVersion: SAVE_SCHEMA_VERSION, records, settings, contest };
-  return contest === null && storedContest !== null ? { ...save, unreadContest: storedContest } : save;
+  const contests = storedContests(field(raw, "contest") ?? null, teamJson);
+  return { schemaVersion: SAVE_SCHEMA_VERSION, records, settings, ...contests };
 }
 
-/** The text a save is stored as: a competition it could not read goes back where it was. */
-export function saveText({ unreadContest, ...save }: SaveData): string {
-  return JSON.stringify(unreadContest === undefined ? save : { ...save, contest: unreadContest });
+/** The texts a save is stored as, under its two keys; a competition it could not read goes back where it was. */
+export function saveTexts({ contests, unreadContests, ...save }: SaveData): { save: string; team: string } {
+  const stored = (kind: CompetitionKind): unknown => unreadContests?.[kind] ?? contests[kind];
+  return {
+    save: JSON.stringify({ ...save, contest: stored("individual") }),
+    team: JSON.stringify(stored("team")),
+  };
 }
 
 function parseSettings(v: unknown): Settings {
@@ -283,18 +321,46 @@ export function betterRecordOf(
   return first.dateIso >= second.dateIso ? "first" : "second";
 }
 
-/** The save with the competition kept, or with none. A competition kept takes the place of an unread one. */
-export function withContest(save: SaveData, contest: SavedContest | null): SaveData {
-  if (save.contest === contest) return save;
-  const { unreadContest: _unread, ...readable } = save;
-  return contest === null ? { ...save, contest } : { ...readable, contest };
+/** The unread competitions of `from` that stay: those of the kinds `keeps` names. */
+function unreadOf(from: SaveData, keeps: (kind: CompetitionKind) => boolean): Pick<SaveData, "unreadContests"> {
+  const left = COMPETITION_KINDS.flatMap((kind) => {
+    const unread = from.unreadContests?.[kind];
+    return unread !== undefined && keeps(kind) ? [[kind, unread] as const] : [];
+  });
+  return left.length === 0 ? {} : { unreadContests: Object.fromEntries(left) };
+}
+
+/**
+ * The save with the competition of this kind kept, or with none of it. A competition kept takes the place of an
+ * unread one.
+ */
+export function withContest(save: SaveData, kind: CompetitionKind, contest: SavedContest | null): SaveData {
+  if (save.contests[kind] === contest) return save;
+  const { unreadContests: _unread, ...readable } = save;
+  const unread = unreadOf(save, (other) => contest === null || other !== kind);
+  return { ...readable, contests: { ...save.contests, [kind]: contest }, ...unread };
+}
+
+/**
+ * A save read while the team competition's key could not be: the window's team competition stands in for it,
+ * unless the save itself holds one.
+ */
+export function withTeamOf(read: SaveData, window: SaveData): SaveData {
+  if (read.contests.team !== null) return read;
+  const { unreadContests: _unread, ...rest } = read;
+  const unread = window.unreadContests?.team;
+  return {
+    ...rest,
+    contests: { ...read.contests, team: window.contests.team },
+    ...unreadOf({ ...read, unreadContests: { ...read.unreadContests, team: unread } }, () => true),
+  };
 }
 
 /**
  * The save to store when a window writes `mine` over `stored` (another window may have stored since): per hill the
- * record that stands (betterRecordOf), and the settings and the competition of `mine`, as the last written. An
- * unreadable competition stays unless `mine` keeps one, and only as `disk`, the one of the two just read from the
- * storage, has it: what a window remembers may have been ended or changed by another one since.
+ * record that stands (betterRecordOf), and the settings and the competitions of `mine`, as the last written. An
+ * unreadable competition stays unless `mine` keeps one of its kind, and only as `disk`, the one of the two just read
+ * from the storage, has it: what a window remembers may have been ended or changed by another one since.
  */
 export function mergedSave(stored: SaveData, mine: SaveData, disk: SaveData = stored): SaveData {
   const records: Record<string, HillRecord> = { ...stored.records };
@@ -302,7 +368,6 @@ export function mergedSave(stored: SaveData, mine: SaveData, disk: SaveData = st
     const held = records[hillId];
     if (held === undefined || betterRecordOf(record, held) === "first") records[hillId] = record;
   }
-  const { unreadContest: _remembered, ...own } = mine;
-  const unread = own.contest === null ? disk.unreadContest : undefined;
-  return unread === undefined ? { ...own, records } : { ...own, records, unreadContest: unread };
+  const { unreadContests: _remembered, ...own } = mine;
+  return { ...own, records, ...unreadOf(disk, (kind) => own.contests[kind] === null) };
 }

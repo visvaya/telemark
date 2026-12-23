@@ -46,11 +46,13 @@ test.skip(({ traits }) => !traits.desktop, "the first visit is measured once per
  * the settings of the teams. Raised again on 2026-12-23 to 225 200 bytes: Firefox measured 225 140 bytes with the
  * editing of team names and colours, and to 225 300 bytes with the reset of a team's colours (225 242 bytes), and to 225 500 bytes with the country of a renamed team read
  * out (225 402 bytes).
+ * Raised on 2026-12-23 for a kept competition of each kind: Firefox measured 225 948 bytes until the first screen and
+ * Chromium 242 004 bytes until the game is stored.
  */
 const FIRST_VISIT_BUDGET = {
-  FIRST_SCREEN_BYTES: 225_500,
+  FIRST_SCREEN_BYTES: 226_200,
   READY_REQUESTS: 17,
-  READY_BYTES: 242_000,
+  READY_BYTES: 242_700,
 } as const;
 
 /** Requests until the first screen, as measured in each engine; 15% of four requests is less than one request. */
