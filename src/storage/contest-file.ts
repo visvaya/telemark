@@ -33,12 +33,23 @@ function versionOf({ settings, cup }: SavedContest): number {
   return settings.kind === "team" || settings.disqualification === "fis" ? 2 : 1;
 }
 
+/** The contest without the teams' names and colours, which an individual competition carries but does not use. */
+function forFile(contest: SavedContest): SavedContest {
+  const { settings } = contest;
+  if (settings.kind === "team") return contest;
+  const teams = settings.team.teams.map(({ on, members }) => ({
+    on,
+    members: members.map(({ control, level }) => ({ control, level })),
+  }));
+  return { ...contest, settings: { ...settings, team: { ...settings.team, teams } } };
+}
+
 export function contestFileText(contest: SavedContest, now: Date): string {
   return JSON.stringify({
     kind: CONTEST_FILE_KIND,
     schemaVersion: versionOf(contest),
     savedAt: now.toISOString(),
-    contest,
+    contest: forFile(contest),
   });
 }
 

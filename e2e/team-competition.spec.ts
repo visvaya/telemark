@@ -58,6 +58,8 @@ const boardNames = (page: Page): Promise<string[][]> =>
 
 /** A team's group of rows on the board, as a screen reader finds it: by the team's name. */
 const teamRows = (page: Page, team: string) => page.getByRole("rowgroup", { name: team, exact: true });
+/** A renamed team keeps its flag, which a screen reader then reads with the name. */
+const RENAMED = "Finlandia Orły";
 const playerRow = (page: Page) => page.getByRole("row", { name: /Gracz 1/ });
 
 /**
@@ -346,12 +348,12 @@ test("a team's name, jumpers and colours are edited, shown on the board and kept
   await teamName.fill("Or@ły");
   await teamName.press("Tab");
   await expect(teamName).toHaveValue("Orły");
-  await expect(page.getByRole("heading", { name: "Orły", exact: true, level: 3 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: RENAMED, exact: true, level: 3 })).toBeVisible();
   await openTeamMembers(page, traits, "Orły");
-  const jumper = teamGroup(page, "Orły").getByRole("textbox", { name: MEMBER_NAME("Aatu Lehtovaara") });
+  const jumper = teamGroup(page, RENAMED).getByRole("textbox", { name: MEMBER_NAME("Aatu Lehtovaara") });
   await jumper.fill("Bolek");
   await jumper.press("Tab");
-  await expect(teamGroup(page, "Orły").getByText("Bolek · średni")).toBeVisible();
+  await expect(teamGroup(page, RENAMED).getByText("Bolek · średni")).toBeVisible();
 
   const ownName = page.getByRole("textbox", { name: TEAM_NAME("Drużyna 1") });
   await ownName.fill("Domowi");
@@ -361,7 +363,7 @@ test("a team's name, jumpers and colours are edited, shown on the board and kept
   await player.fill("Ala");
   await player.press("Tab");
 
-  await press(teamGroup(page, "Orły").getByRole("button", { name: "Edycja kolorów drużyny: Orły" }), traits);
+  await press(teamGroup(page, RENAMED).getByRole("button", { name: "Edycja kolorów drużyny: Orły" }), traits);
   const colours = page.getByRole("group", { name: "Kolory drużyny: Orły" });
   const redSwatch = colours.getByRole("radio", { name: "Orły, Spodnie: czerwony" }).locator("xpath=ancestor::label");
   await press(redSwatch, traits);
@@ -379,22 +381,22 @@ test("a team's name, jumpers and colours are edited, shown on the board and kept
 
   await reloadGame(page);
   await openTeamSetup(page, traits);
-  await expect(teamGroup(page, "Orły").getByRole("textbox", { name: TEAM_NAME("Finlandia") })).toHaveValue("Orły");
+  await expect(teamGroup(page, RENAMED).getByRole("textbox", { name: TEAM_NAME("Finlandia") })).toHaveValue("Orły");
   await expect(teamGroup(page, "Domowi").getByRole("textbox", { name: TEAM_NAME("Drużyna 1") })).toHaveValue("Domowi");
   await openTeamMembers(page, traits, "Orły");
-  await expect(teamGroup(page, "Orły").getByRole("textbox", { name: MEMBER_NAME("Aatu Lehtovaara") })).toHaveValue(
+  await expect(teamGroup(page, RENAMED).getByRole("textbox", { name: MEMBER_NAME("Aatu Lehtovaara") })).toHaveValue(
     "Bolek",
   );
-  await press(teamGroup(page, "Orły").getByRole("button", { name: "Edycja kolorów drużyny: Orły" }), traits);
+  await press(teamGroup(page, RENAMED).getByRole("button", { name: "Edycja kolorów drużyny: Orły" }), traits);
   await expect(
     page.getByRole("group", { name: "Kolory drużyny: Orły" }).getByRole("radio", { name: "Orły, Spodnie: czerwony" }),
   ).toBeChecked();
 
   await press(button(page, TEXT.contestStart), traits);
-  await expect(teamRows(page, "Orły").getByRole("row", { name: /Bolek/ })).toBeVisible();
+  await expect(teamRows(page, RENAMED).getByRole("row", { name: /Bolek/ })).toBeVisible();
   await expect(teamRows(page, "Domowi").getByRole("row", { name: /Ala/ })).toBeVisible();
   await resume(page, traits);
-  await expect(teamRows(page, "Orły").getByRole("row", { name: /Bolek/ })).toBeVisible();
+  await expect(teamRows(page, RENAMED).getByRole("row", { name: /Bolek/ })).toBeVisible();
   await expect(teamRows(page, "Domowi").getByRole("row", { name: /Ala/ })).toBeVisible();
 
   // Editing the setup afterwards does not change the started competition.
@@ -406,7 +408,7 @@ test("a team's name, jumpers and colours are edited, shown on the board and kept
   await renamed.press("Tab");
   await backToMenu(page, traits);
   await press(button(page, RESUME), traits);
-  await expect(teamRows(page, "Orły").getByRole("row", { name: /Bolek/ })).toBeVisible();
+  await expect(teamRows(page, RENAMED).getByRole("row", { name: /Bolek/ })).toBeVisible();
 });
 
 test("the settings of the teams hold at 320 px", async ({ page, traits }) => {

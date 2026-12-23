@@ -733,7 +733,7 @@ export const UI_TEXT = {
       },
       {
         title: "Drużyny",
-        text: "W zawodach drużynowych każdą z czterech drużyn można nazwać, nadać imiona jej czterem skoczkom i wybrać barwy stroju: każdą z pięciu części stroju z dwunastu odcieni, z podglądem skoczka. Nazwa może mieć najwyżej 16 znaków, które rysuje gra; znaki spoza tej listy są pomijane, a pusta nazwa wraca do domyślnej. Zawody rozpoczęte zachowują nazwy i barwy z chwili startu.",
+        text: "W zawodach drużynowych każdą z czterech drużyn można nazwać, nadać imiona jej czterem skoczkom i wybrać barwy stroju: każdą z pięciu części stroju z dwunastu odcieni, z podglądem skoczka. Nazwa może mieć najwyżej 16 znaków, które rysuje gra; znaki spoza tej listy są pomijane, a pusta nazwa wraca do domyślnej. Zawody rozpoczęte zachowują nazwy i wybrane barwy z chwili startu; drużyna gracza bez własnych barw skacze w stroju gracza.",
       },
       {
         title: "Równe punkty w Pucharze",

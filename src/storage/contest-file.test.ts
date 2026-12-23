@@ -81,7 +81,10 @@ describe("a competition file", () => {
     const hill = OWN_HILLS[0];
     const run = hill ? startRun([hill], { ...everybody, team: { ...everybody.team, teams } }, 7, () => 1) : null;
     if (run === null) throw new Error("no run");
-    expect(JSON.parse(contestFileText(keptOf(run, "board"), now))).toMatchObject({ schemaVersion: 1 });
+    const text = contestFileText(keptOf(run, "board"), now);
+    expect(JSON.parse(text)).toMatchObject({ schemaVersion: 1 });
+    // What the player wrote for their teams does not leave the device with a competition that has none.
+    expect(text).not.toContain("Orły");
   });
 
   it("writes a team with names and colours under a newer version, and reads it back", () => {

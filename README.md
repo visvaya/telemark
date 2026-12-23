@@ -25,7 +25,8 @@ teams' colours, is the newest feature.
   podium. Each of the four teams can be named, its jumpers given names of their own and its kit colours chosen from
   the twelve colours of each of the five parts, with a preview of the jumper.
 - A competition is kept on the device between visits and can be saved to a file and read on another device; a started
-  competition keeps the team names and colours it started with.
+  competition keeps the team names and chosen colours it started with; a player's team without colours of its own
+  wears the player's outfit.
 - Playable at <https://telemark.visvaya.workers.dev> since 2026-10-13. The page can be installed and works
   offline after the first visit; every change on the default branch is published there once its checks pass
   (`docs/deployment.md`). Checked by hand on one iPhone and in one desktop browser; not yet on Android.
