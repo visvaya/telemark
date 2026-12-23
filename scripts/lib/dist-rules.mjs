@@ -84,9 +84,11 @@ import { isCompatBundleFile } from "./bundle-choice.mjs";
 // (191260 for the modern bundle) with the team cup, and both raised with it to the next 1000 bytes. Measured on
 // 2026-12-23 again at 217077 bytes (192610 for the modern bundle, 26281 of CSS) with the editing of team names and
 // colours in the setup and the team competition; all three raised to just above the measurement.
+// Measured on 2026-12-23 at 218121 bytes with the replay list checked as it is at the moment of a change; the
+// compatibility budget raised to the next 100 bytes.
 export const DIST_BUDGETS = {
   JS_GZIP_BUDGET_BYTES: 193_700,
-  COMPAT_JS_GZIP_BUDGET_BYTES: 218_100,
+  COMPAT_JS_GZIP_BUDGET_BYTES: 218_200,
   CSS_GZIP_BUDGET_BYTES: 26_300,
   // Measured on 2026-10-13: the service worker 3890 bytes gzip (3160 before it kept the release before for the
   // pages that still need it), the four icons 9682 bytes. Measured again on 2026-12-11: the service worker 4500
