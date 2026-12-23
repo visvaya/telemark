@@ -124,9 +124,7 @@ export const UI_TEXT = {
     setMembers: "Ustaw zawodników",
     setMembersOf: (team: string) => `Ustaw zawodników: ${team}`,
     /** Editing the names of a team and its jumpers. */
-    teamNameField: "Nazwa drużyny",
     teamNameLabel: (team: string) => `Nazwa drużyny: ${team}`,
-    memberNameField: "Imię zawodnika",
     memberNameLabel: (who: string) => `Imię zawodnika: ${who}`,
     editTeam: "Edycja Drużyny",
     editColours: "Edycja kolorów drużyny",
