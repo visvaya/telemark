@@ -80,8 +80,8 @@ import { isCompatBundleFile } from "./bundle-choice.mjs";
 // and raised with it to the next 100 bytes. Measured again the same day at 214345 bytes (189934 for the modern
 // bundle, 26104 of CSS) with the team competition on the screens and in the save, and all three raised with it to
 // the next 100 bytes. Measured on 2026-12-23 at 215052 bytes (190718 for the modern bundle) with the settings of
-// the teams in the setup, and both raised with them to the next 500 bytes. Measured on 2026-12-23 at 215751 bytes
-// (191283 for the modern bundle) with the team cup, and both raised with it to the next 1000 bytes.
+// the teams in the setup, and both raised with them to the next 500 bytes. Measured on 2026-12-23 at 215713 bytes
+// (191260 for the modern bundle) with the team cup, and both raised with it to the next 1000 bytes.
 export const DIST_BUDGETS = {
   JS_GZIP_BUDGET_BYTES: 192_000,
   COMPAT_JS_GZIP_BUDGET_BYTES: 216_000,
