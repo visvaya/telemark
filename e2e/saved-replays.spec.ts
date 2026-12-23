@@ -30,6 +30,16 @@ async function earlyStartLanding(page: Page, traits: DeviceTraits): Promise<stri
   return null;
 }
 
+// A second press that comes before the screen is drawn again is told what the first one did.
+test("a jump asked to be kept twice at once is told as kept already", async ({ page, traits }) => {
+  await openJumpFromStart(page, traits);
+  await playCleanJump(page, traits);
+  await page.evaluate(() => {
+    for (let i = 0; i < 2; i++) globalThis.dispatchEvent(new KeyboardEvent("keydown", { key: "s", code: "KeyS" }));
+  });
+  await expect(page.locator(".keep-note")).toHaveText("Ten skok jest już zachowany.");
+});
+
 test("a record keeps its replay, a jump can be kept by hand, and both stay after a reload", async ({
   page,
   traits,

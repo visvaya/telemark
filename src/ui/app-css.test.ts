@@ -77,6 +77,15 @@ describe("app.css", () => {
     expect(Math.min(...ratios)).toBeGreaterThanOrEqual(4.5);
   });
 
+  // A live region taken off the accessibility tree may not be heard when text is put into it.
+  it("keeps the silent live regions of the jump screen in the accessibility tree", () => {
+    for (const region of [".keep-note", ".screen-note"]) {
+      const empty = new RegExp(`\\${region}:empty[^{}]*[{][^}]*[}]`, "u").exec(STYLESHEET)?.[0];
+      expect(empty).toBeDefined();
+      expect(empty).not.toMatch(/display:\s*none|visibility:\s*hidden/u);
+    }
+  });
+
   it("names every colour as a token in :root", () => {
     const lines = outsideRoot(STYLESHEET)
       .split("\n")

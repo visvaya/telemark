@@ -1,4 +1,7 @@
-import { TEXT, button, openMenu, press } from "./support/app";
+import { encodeInputs } from "../src/storage/input-codec";
+import { replayFileText } from "../src/storage/replay-file";
+import { ENGINE_REVISION } from "../src/storage/replay-shelf";
+import { TEXT, button, openMenu, press, replayRows } from "./support/app";
 import { expect, test } from "./support/fixtures";
 import { asSet, setWithin } from "./support/typeset-text";
 
@@ -7,6 +10,43 @@ import { asSet, setWithin } from "./support/typeset-text";
 
 /** The size of a replay of the original: 13 bytes of header, the 1205-byte record and its checksum. */
 const REPLAY_FILE_BYTES = 1222;
+
+// The list on the screen is not yet drawn again when the second file is read: it must be checked against the
+// list as it is by then. Both reads are let go at once, so nothing is drawn between them.
+test("the same file chosen twice before the list is drawn again is told as already there", async ({ page, traits }) => {
+  await openMenu(page);
+  await press(button(page, TEXT.replays), traits);
+  const entry = {
+    id: "kept:1",
+    kind: "kept" as const,
+    hill: { id: "gone", name: "Nieznana", kPointM: 90 },
+    dateIso: "2026-10-14T12:00:00.000Z",
+    result: { distanceM: 88.5, points: 101.5, fell: false },
+    newRecord: false,
+    engineRevision: ENGINE_REVISION,
+    replay: { kind: "own" as const, seed: 1, inputs: encodeInputs([{ left: true, right: false, dy: -5 }]) },
+  };
+  await page.evaluate(
+    (text) => {
+      const input = document.querySelector('input[type="file"]');
+      const bytes = new TextEncoder().encode(text).buffer;
+      let release = () => {};
+      const held = new Promise<void>((resolve) => (release = resolve));
+      File.prototype.arrayBuffer = () => held.then(() => bytes.slice(0));
+      for (let i = 0; i < 2; i++) {
+        const files = new DataTransfer();
+        files.items.add(new File([text], "powtorka.json"));
+        Object.assign(input ?? {}, { files: files.files });
+        input?.dispatchEvent(new Event("change", { bubbles: true }));
+      }
+      release();
+    },
+    replayFileText([entry], new Date()),
+  );
+
+  await expect(page.getByRole("status")).toHaveText(asSet("Wczytano powtórek: 0; już zachowanych: 1."));
+  await expect(replayRows(page, "Wczytane")).toHaveCount(1);
+});
 
 test("the replay screen explains what it needs and refuses a file that is not a sound replay", async ({
   page,
