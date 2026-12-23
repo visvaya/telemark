@@ -51,8 +51,6 @@ function usePreviewStacked(
 interface Props {
   outfit: Outfit;
   onChange: (outfit: Outfit) => void;
-  /** The name of a part's group of colours; the outfit screen's part names by default. */
-  partLabel?: (part: OutfitPart) => string;
   /** The name of a colour swatch; the colour's own name by default, as on the outfit screen. */
   swatchLabel?: (part: OutfitPart, colour: number) => string;
   /** The name of the preview picture. */
@@ -60,7 +58,7 @@ interface Props {
 }
 
 /** The colours of the five parts of an outfit, each of twelve swatches, beside the preview of the jumper. */
-export function OutfitEditor({ outfit, onChange, partLabel, swatchLabel, previewLabel }: Props) {
+export function OutfitEditor({ outfit, onChange, swatchLabel, previewLabel }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const editorRef = useRef<HTMLDivElement>(null);
   const rowsRef = useRef<HTMLDivElement>(null);
@@ -83,7 +81,7 @@ export function OutfitEditor({ outfit, onChange, partLabel, swatchLabel, preview
       <div className="outfit-rows" ref={rowsRef}>
         {OUTFIT_PARTS.map((part) => (
           <fieldset key={part} className="outfit-row">
-            <legend>{partLabel?.(part) ?? UI_TEXT.outfit.part[part]}</legend>
+            <legend>{UI_TEXT.outfit.part[part]}</legend>
             <div className="swatches">
               {SWATCH_HALVES.map((half) => (
                 <div key={half[0]?.i} className="swatch-half">

@@ -28,7 +28,7 @@ function hasTeamEdits(settings: CompetitionSettings): boolean {
 }
 
 function versionOf({ settings, cup }: SavedContest): number {
-  if (hasTeamEdits(settings)) return CONTEST_FILE_VERSION;
+  if (settings.kind === "team" && hasTeamEdits(settings)) return CONTEST_FILE_VERSION;
   if (settings.kind === "team" && cup.schedule.length > 1) return 3;
   return settings.kind === "team" || settings.disqualification === "fis" ? 2 : 1;
 }

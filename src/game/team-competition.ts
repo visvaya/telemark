@@ -28,7 +28,7 @@ export type NameDraws = (ch: string) => boolean;
  * written.
  */
 export function filterTeamName(text: string, draws: NameDraws = fontDraws): string {
-  const drawable = Array.from(text)
+  const drawable = Array.from(text.normalize("NFC"))
     .filter((ch) => draws(ch))
     .join("");
   return Array.from(drawable.trimStart()).slice(0, MAX_TEAM_NAME_CHARS).join("");
@@ -40,7 +40,7 @@ export function filterTeamName(text: string, draws: NameDraws = fontDraws): stri
  */
 export function cleanTeamName(v: unknown, draws: NameDraws = fontDraws): string | undefined {
   if (typeof v !== "string") return undefined;
-  const trimmed = Array.from(v)
+  const trimmed = Array.from(v.normalize("NFC"))
     .filter((ch) => draws(ch))
     .join("")
     .trim();
@@ -195,9 +195,13 @@ export function teamsWithMemberName(
   });
 }
 
-/** The teams with the colours of the team in this place changed. */
-export function teamsWithTeamOutfit(teams: Teams, slot: number, outfit: Outfit): Teams {
-  return teams.map((team, i) => (i === slot ? { ...team, outfit } : team));
+/** The teams with the colours of the team in this place changed; undefined takes the default colours back. */
+export function teamsWithTeamOutfit(teams: Teams, slot: number, outfit: Outfit | undefined): Teams {
+  return teams.map((team, i) => {
+    if (i !== slot) return team;
+    const { outfit: _old, ...rest } = team;
+    return outfit === undefined ? rest : { ...rest, outfit };
+  });
 }
 
 /** The start list of the member groups from `first` on: that member of every team, then the next of every team. */

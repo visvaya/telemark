@@ -129,6 +129,8 @@ export const UI_TEXT = {
     editTeam: "Edycja Drużyny",
     editColours: "Edycja kolorów drużyny",
     editColoursOf: (team: string) => `Edycja kolorów drużyny: ${team}`,
+    defaultColours: "Barwy domyślne",
+    defaultColoursOf: (team: string) => `Barwy domyślne: ${team}`,
     teamColours: (team: string) => `Kolory drużyny: ${team}`,
     teamSwatch: (team: string, part: string, colour: string) => `${team}, ${part}: ${colour}`,
     teamPreview: (team: string) => `Podgląd skoczka w wybranym stroju: ${team}`,

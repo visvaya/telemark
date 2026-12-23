@@ -164,6 +164,16 @@ function TeamOutfit({
             swatchLabel={(part, i) => T.teamSwatch(team, partName(part), colourName(i))}
             previewLabel={T.teamPreview(team)}
           />
+          {teams[slot]?.outfit !== undefined && (
+            <button
+              type="button"
+              className="pixel-button"
+              aria-label={T.defaultColoursOf(team)}
+              onClick={() => onChange(teamsWithTeamOutfit(teams, slot, undefined))}
+            >
+              {T.defaultColours}
+            </button>
+          )}
         </div>
       )}
     </>

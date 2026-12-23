@@ -76,6 +76,14 @@ describe("a competition file", () => {
     expect(readContestFile(text)).toEqual({ ok: true, contest: structuredClone(fis) });
   });
 
+  it("keeps version 1 for an individual competition that only carries edited teams", () => {
+    const teams = teamsWithTeamName(DEFAULT_TEAM_SETTINGS.teams, 1, "Orły");
+    const hill = OWN_HILLS[0];
+    const run = hill ? startRun([hill], { ...everybody, team: { ...everybody.team, teams } }, 7, () => 1) : null;
+    if (run === null) throw new Error("no run");
+    expect(JSON.parse(contestFileText(keptOf(run, "board"), now))).toMatchObject({ schemaVersion: 1 });
+  });
+
   it("writes a team with names and colours under a newer version, and reads it back", () => {
     const hill = OWN_HILLS[0];
     if (!hill) throw new Error("no hill");

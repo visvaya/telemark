@@ -1768,7 +1768,19 @@ h2 {
 @media (forced-colors: active) {
   /* A contrast theme recolours the letters but not the shadow layer of a colour font: the screens go back to the
      plain pixel font, which it shows in its own colours. */
-  .screen :is(.title, .screen-title, h2, legend, dt, .pixel-button, .hill-item, .settings-check, .stepper-value) {
+  .screen
+    :is(
+      .title,
+      .screen-title,
+      h2,
+      legend,
+      dt,
+      .pixel-button,
+      .hill-item,
+      .settings-check,
+      .stepper-value,
+      .contest-team-part-title
+    ) {
     font-family: var(--font-body);
   }
 
@@ -2269,8 +2281,9 @@ h2 {
   border-radius: 0;
 }
 
+/* The transparent outline is what a contrast theme paints in its own colour. */
 .contest-name-input:focus-visible {
-  outline: none;
+  outline: 3px solid transparent;
   border-color: var(--accent);
 }
 
