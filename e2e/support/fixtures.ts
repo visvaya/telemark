@@ -80,15 +80,15 @@ const FOCUS_SETTLE_MS = 300;
 
 /**
  * Runs in the page before its scripts: reports, as a console error the test then fails on, a focus lost to the
- * page's body because the element holding it was removed or hidden (a button replaced by a question, a panel
- * closed) and nothing took the focus within `FOCUS_SETTLE_MS`. A click on the background, which moves the focus to
+ * page's body because the element holding it was removed, hidden or made inert (a button replaced by a question, a
+ * panel closed) and nothing took the focus within `FOCUS_SETTLE_MS`. A click on the background, which moves the focus to
  * the body on purpose, leaves its element in place and is not reported.
  */
 function watchFocusLoss(settleMs: number): void {
   let last: Element | null = null;
   let pending = false;
   let settled: Promise<void> = Promise.resolve();
-  const gone = (el: Element) => !el.isConnected || el.getClientRects().length === 0;
+  const gone = (el: Element) => !el.isConnected || el.getClientRects().length === 0 || el.closest("[inert]") !== null;
   const describe = (el: Element) =>
     `<${el.tagName.toLowerCase()}> "${(el.getAttribute("aria-label") ?? el.textContent).trim().slice(0, 40)}"`;
   const check = () => {
@@ -101,7 +101,7 @@ function watchFocusLoss(settleMs: number): void {
         const active = document.activeElement;
         if (last === lost && (active === null || active === document.body)) {
           // oxlint-disable-next-line no-console -- the test's watch on console errors turns this into a failure
-          console.error(`focus lost: ${describe(lost)} was removed or hidden while it had the focus`);
+          console.error(`focus lost: ${describe(lost)} was removed, hidden or made inert while it had the focus`);
           last = null;
         }
         done();

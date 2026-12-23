@@ -22,7 +22,19 @@ test("the tests' watch reports a focus lost with a removed element, and not a cl
     button.remove();
   });
   await expect.poll(() => pageProblems.length).toBe(1);
-  expect(pageProblems[0]).toMatch(/focus lost: <button> "Do usunięcia" was removed or hidden/);
+  expect(pageProblems[0]).toMatch(/focus lost: <button> "Do usunięcia" was removed, hidden or made inert/);
+});
+
+test("the tests' watch reports a focus lost with an element made inert", async ({ page, pageProblems }) => {
+  await openMenu(page);
+  await page.evaluate(() => {
+    const button = document.createElement("button");
+    button.textContent = "Do usunięcia";
+    document.body.append(button);
+    button.focus();
+    button.inert = true;
+  });
+  await expect.poll(() => pageProblems.length).toBe(1);
 });
 
 // The watch judges a loss after its settle time; the end of a test waits for that, so a test that ends with the
