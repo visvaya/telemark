@@ -1,7 +1,10 @@
+import { fontDraws } from "../render/pixel-font";
 import type { BorlandRandom } from "../sim/borland-random";
 import type { CompetitionState, Competitor, StandingRow } from "./competition";
 import { classify, drawCpuJumpers, levelOf, shuffled, type CpuLevelSetting } from "./competition-common";
+import { TEAM_LEADS } from "./competition-rivals";
 import { field } from "./field";
+import { DEFAULT_OUTFIT, parseOutfit, type Outfit } from "./outfit";
 
 /**
  * A team competition: up to four teams of four players and computer jumpers on one hill; several of them make a team
@@ -11,6 +14,39 @@ import { field } from "./field";
 
 export const TEAM_COUNT = 4;
 export const TEAM_SIZE = 4;
+/**
+ * Longest name of a team or a jumper, counted in code points.
+ * @internal Exported for tests and tools; the game filters and cleans names through the functions below.
+ */
+export const MAX_TEAM_NAME_CHARS = 16;
+
+export type NameDraws = (ch: string) => boolean;
+
+/**
+ * The characters of a typed name that the game font draws, the leading spaces taken off, cut to the longest name.
+ * Invalid characters are dropped as they are typed; the trailing spaces stay so a name of several words can be
+ * written.
+ */
+export function filterTeamName(text: string, draws: NameDraws = fontDraws): string {
+  const drawable = Array.from(text.normalize("NFC"))
+    .filter((ch) => draws(ch))
+    .join("");
+  return Array.from(drawable.trimStart()).slice(0, MAX_TEAM_NAME_CHARS).join("");
+}
+
+/**
+ * A stored name as it is kept: only characters the font draws, spaces at the ends trimmed, cut to 16 code points;
+ * undefined when nothing is left, so the name falls back to its default. Anything but a string is undefined too.
+ */
+export function cleanTeamName(v: unknown, draws: NameDraws = fontDraws): string | undefined {
+  if (typeof v !== "string") return undefined;
+  const trimmed = Array.from(v.normalize("NFC"))
+    .filter((ch) => draws(ch))
+    .join("")
+    .trim();
+  const cut = Array.from(trimmed).slice(0, MAX_TEAM_NAME_CHARS).join("").trim();
+  return cut === "" ? undefined : cut;
+}
 
 export const CONTROLS = ["player", "cpu"] as const;
 
@@ -25,11 +61,22 @@ interface TeamMemberSetting {
   control: (typeof CONTROLS)[number];
   /** The level of a computer jumper; a player's is kept for when the computer takes the member over. */
   level: CpuLevelSetting;
+  /** A name of the player's own; absent for the default name of the place. */
+  name?: string;
+}
+
+interface TeamSetting {
+  on: boolean;
+  /** A name of the player's own; absent for the default name of the place. */
+  name?: string;
+  /** Colours of the player's own; absent for the team's default colours. */
+  outfit?: Outfit;
+  members: readonly TeamMemberSetting[];
 }
 
 export interface TeamSettings {
   /** The four team places. */
-  teams: readonly { on: boolean; members: readonly TeamMemberSetting[] }[];
+  teams: readonly TeamSetting[];
   secondRound: SecondRoundRule;
 }
 
@@ -57,6 +104,22 @@ export const DEFAULT_TEAM_SETTINGS: TeamSettings = {
 
 const itemOf = (v: unknown, i: number): unknown => (Array.isArray(v) ? (v[i] as unknown) : undefined);
 
+/** Reads a member of a team: its control and level, and its name when one of its own is stored. */
+function parseTeamMember(read: unknown, member: TeamMemberSetting): TeamMemberSetting {
+  const name = cleanTeamName(field(read, "name"));
+  return {
+    control: CONTROLS.find((control) => control === field(read, "control")) ?? member.control,
+    level: levelOf(field(read, "level")) ?? member.level,
+    ...(name === undefined ? {} : { name }),
+  };
+}
+
+/** Reads a team's own colours; undefined when none are stored, each bad part taking the team's default colour. */
+function parseTeamOutfit(v: unknown, slot: number): Outfit | undefined {
+  if (typeof v !== "object" || v === null || Array.isArray(v)) return undefined;
+  return parseOutfit(v, TEAM_LEADS[slot]?.outfit ?? DEFAULT_OUTFIT);
+}
+
 /**
  * Reads stored team settings; whatever is missing or unreadable takes its default, and with no team on, the default
  * teams are on again.
@@ -68,15 +131,13 @@ export function parseTeamSettings(v: unknown): TeamSettings {
     const team = itemOf(stored, i);
     const on = field(team, "on");
     const members = field(team, "members");
+    const name = cleanTeamName(field(team, "name"));
+    const outfit = parseTeamOutfit(field(team, "outfit"), i);
     return {
       on: typeof on === "boolean" ? on : dflt.on,
-      members: dflt.members.map((member, m) => {
-        const read = itemOf(members, m);
-        return {
-          control: CONTROLS.find((control) => control === field(read, "control")) ?? member.control,
-          level: levelOf(field(read, "level")) ?? member.level,
-        };
-      }),
+      ...(name === undefined ? {} : { name }),
+      ...(outfit === undefined ? {} : { outfit }),
+      members: dflt.members.map((member, m) => parseTeamMember(itemOf(members, m), member)),
     };
   });
   return {
@@ -104,6 +165,43 @@ export function teamsWithMembers(
       ? { ...team, members: team.members.map((m, j) => ((member ?? j) === j ? { ...m, ...change } : m)) }
       : team,
   );
+}
+
+/** The teams with the name of the team in this place changed; undefined takes the default name back. */
+export function teamsWithTeamName(teams: Teams, slot: number, name: string | undefined): Teams {
+  return teams.map((team, i) => {
+    if (i !== slot) return team;
+    const { name: _old, ...rest } = team;
+    return name === undefined ? rest : { ...rest, name };
+  });
+}
+
+/** The teams with the name of one member of a team changed; undefined takes the default name back. */
+export function teamsWithMemberName(
+  teams: Teams,
+  { slot, member }: { slot: number; member: number },
+  name: string | undefined,
+): Teams {
+  return teams.map((team, i) => {
+    if (i !== slot) return team;
+    return {
+      ...team,
+      members: team.members.map((m, j) => {
+        if (j !== member) return m;
+        const { name: _old, ...rest } = m;
+        return name === undefined ? rest : { ...rest, name };
+      }),
+    };
+  });
+}
+
+/** The teams with the colours of the team in this place changed; undefined takes the default colours back. */
+export function teamsWithTeamOutfit(teams: Teams, slot: number, outfit: Outfit | undefined): Teams {
+  return teams.map((team, i) => {
+    if (i !== slot) return team;
+    const { outfit: _old, ...rest } = team;
+    return outfit === undefined ? rest : { ...rest, outfit };
+  });
 }
 
 /** The start list of the member groups from `first` on: that member of every team, then the next of every team. */

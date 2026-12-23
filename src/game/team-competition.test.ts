@@ -15,12 +15,19 @@ import {
 import { shuffled } from "./competition-common";
 import {
   DEFAULT_TEAM_SETTINGS,
+  MAX_TEAM_NAME_CHARS,
+  cleanTeamName,
+  filterTeamName,
   parseTeamSettings,
   teamStandings,
+  teamsWithMemberName,
   teamsWithMembers,
+  teamsWithTeamName,
   teamsWithTeamOn,
+  teamsWithTeamOutfit,
   type TeamSettings,
 } from "./team-competition";
+import { DEFAULT_OUTFIT } from "./outfit";
 
 type Member = TeamSettings["teams"][number]["members"][number];
 
@@ -372,5 +379,68 @@ describe("a team competition", () => {
     const copy = structuredClone(s);
     jumps(s, 1, () => 500);
     expect(s).toEqual(copy);
+  });
+});
+
+const drawsForTest = (ch: string): boolean => ch !== "@" && ch !== "\u0000" && ch !== "\u202e";
+
+describe("team names and colours", () => {
+  it("drops characters the font does not draw, trims the ends and cuts to 16 code points", () => {
+    const draws = drawsForTest;
+    expect(filterTeamName("A@B\u0000C\u202eD", draws)).toBe("ABCD");
+    expect(filterTeamName("  Jan   Kowalski  ", draws)).toBe("Jan   Kowalski  ");
+    expect(filterTeamName("12345678901234567", draws)).toBe("1234567890123456");
+    expect(cleanTeamName("  Jan   Kowalski  ", draws)).toBe("Jan   Kowalski");
+    expect(cleanTeamName("@ \u0000 \u202e", draws)).toBeUndefined();
+    expect(cleanTeamName("  \u0105\u0107\u0119\u0142\u0144\u00f3\u015b\u017a\u017c0123456789", (_ch) => true)).toBe(
+      "ąćęłńóśźż0123456",
+    );
+    expect(Array.from(cleanTeamName("x".repeat(100), draws) ?? "")).toHaveLength(MAX_TEAM_NAME_CHARS);
+    expect(cleanTeamName(7, draws)).toBeUndefined();
+    // A letter and a combining mark are one letter, typed or stored.
+    expect(filterTeamName("a\u0328")).toBe("\u0105");
+    expect(cleanTeamName("a\u0328")).toBe("\u0105");
+  });
+
+  it("reads stored names and colours, with the default for each bad field", () => {
+    const stored = {
+      teams: [
+        {
+          name: "  Orzeł @ 1  ",
+          outfit: { pants: 0, sleeves: 11, gloves: 3, helmet: 99, skis: "4" },
+          members: [
+            { name: "  Jan  ", control: "player" },
+            { name: "@", control: "cpu", level: 4 },
+          ],
+        },
+      ],
+      secondRound: "original",
+    };
+    const s = parseTeamSettings(stored);
+    expect(s.teams[0]?.name).toBe("Orzeł  1");
+    expect(s.teams[0]?.outfit).toEqual({ pants: 0, sleeves: 11, gloves: 3, helmet: 9, skis: 4 });
+    expect(s.teams[0]?.members[0]).toEqual({ control: "player", level: 2, name: "Jan" });
+    expect(s.teams[0]?.members[1]).toEqual({ control: "cpu", level: 4 });
+    expect(s.teams[1]).toEqual(DEFAULT_TEAM_SETTINGS.teams[1]);
+    // A wrong type for the whole outfit is no colours of its own at all.
+    expect(parseTeamSettings({ teams: [{ outfit: "red" }] }).teams[0]?.outfit).toBeUndefined();
+    expect(parseTeamSettings({ teams: [{ outfit: null }] }).teams[0]?.outfit).toBeUndefined();
+  });
+
+  it("changes one name or outfit without mutating the settings, and takes a default back", () => {
+    const teams = DEFAULT_TEAM_SETTINGS.teams;
+    const named = teamsWithTeamName(teams, 1, "Orzeł");
+    expect(named[1]?.name).toBe("Orzeł");
+    expect(teams[1]).not.toHaveProperty("name");
+    expect(teamsWithTeamName(named, 1, undefined)[1]).not.toHaveProperty("name");
+    const member = teamsWithMemberName(named, { slot: 1, member: 2 }, "Nowak");
+    expect(member[1]?.members[2]?.name).toBe("Nowak");
+    expect(member[1]?.members[1]).toBe(teams[1]?.members[1]);
+    expect(teamsWithMemberName(member, { slot: 1, member: 2 }, undefined)[1]?.members[2]).not.toHaveProperty("name");
+    const outfit = { ...DEFAULT_OUTFIT, pants: 2 };
+    const dressed = teamsWithTeamOutfit(named, 2, outfit);
+    expect(dressed[2]?.outfit).toEqual(outfit);
+    expect(teamsWithTeamOutfit(dressed, 2, undefined)[2]).not.toHaveProperty("outfit");
+    expect(teams[2]?.outfit).toBeUndefined();
   });
 });

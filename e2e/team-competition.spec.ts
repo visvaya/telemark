@@ -39,6 +39,8 @@ const TO_END = "Wyniki końcowe";
 const SECOND_HILL = /\(konkurs 2 z 2\)$/;
 const AFTER_ONE_HILL = "Klasyfikacja po 1 z 2 konkursów";
 const LAST_TEAM = "W zawodach musi startować co najmniej jedna drużyna.";
+const TEAM_NAME = (team: string) => `Nazwa drużyny: ${team}`;
+const MEMBER_NAME = (who: string) => `Imię zawodnika: ${who}`;
 
 /** The list that says who controls a jumper, or the one of a computer jumper's level. */
 const control = (page: Page, who: string) => page.getByRole("combobox", { name: `Sterowanie: ${who}`, exact: true });
@@ -56,6 +58,8 @@ const boardNames = (page: Page): Promise<string[][]> =>
 
 /** A team's group of rows on the board, as a screen reader finds it: by the team's name. */
 const teamRows = (page: Page, team: string) => page.getByRole("rowgroup", { name: team, exact: true });
+/** A renamed team keeps its flag, which a screen reader then reads with the name. */
+const RENAMED = "Finlandia Orły";
 const playerRow = (page: Page) => page.getByRole("row", { name: /Gracz 1/ });
 
 /**
@@ -334,6 +338,79 @@ test("the teams are set up with the keyboard", async ({ page, traits }) => {
   await expect(control(page, "Gracz 2")).toHaveValue("player");
 });
 
+test("a team's name, jumpers and colours are edited, shown on the board and kept over a reload", async ({
+  page,
+  traits,
+}) => {
+  await openMenu(page);
+  await openTeamSetup(page, traits);
+  const teamName = page.getByRole("textbox", { name: TEAM_NAME("Finlandia") });
+  await teamName.fill("Or@ły");
+  await teamName.press("Tab");
+  await expect(teamName).toHaveValue("Orły");
+  await expect(page.getByRole("heading", { name: RENAMED, exact: true, level: 3 })).toBeVisible();
+  await openTeamMembers(page, traits, "Orły");
+  const jumper = teamGroup(page, RENAMED).getByRole("textbox", { name: MEMBER_NAME("Aatu Lehtovaara") });
+  await jumper.fill("Bolek");
+  await jumper.press("Tab");
+  await expect(teamGroup(page, RENAMED).getByText("Bolek · średni")).toBeVisible();
+
+  const ownName = page.getByRole("textbox", { name: TEAM_NAME("Drużyna 1") });
+  await ownName.fill("Domowi");
+  await ownName.press("Tab");
+  await openTeamMembers(page, traits, "Domowi");
+  const player = teamGroup(page, "Domowi").getByRole("textbox", { name: MEMBER_NAME("Gracz 1") });
+  await player.fill("Ala");
+  await player.press("Tab");
+
+  await press(teamGroup(page, RENAMED).getByRole("button", { name: "Edycja kolorów drużyny: Orły" }), traits);
+  const colours = page.getByRole("group", { name: "Kolory drużyny: Orły" });
+  const redSwatch = colours.getByRole("radio", { name: "Orły, Spodnie: czerwony" }).locator("xpath=ancestor::label");
+  await press(redSwatch, traits);
+  await expect(colours.getByRole("radio", { name: "Orły, Spodnie: czerwony" })).toBeChecked();
+  await expect(page.getByRole("img", { name: "Podgląd skoczka w wybranym stroju: Orły" })).toBeVisible();
+
+  // The reset takes its own button away: the focus goes back to the button that opened the colours.
+  await teamGroup(page, "Domowi").getByRole("button", { name: "Edycja kolorów drużyny: Domowi" }).press("Enter");
+  const own = page.getByRole("group", { name: "Kolory drużyny: Domowi" });
+  await press(own.getByRole("radio", { name: "Domowi, Spodnie: czerwony" }).locator("xpath=ancestor::label"), traits);
+  await own.getByRole("button", { name: "Barwy domyślne: Domowi" }).press("Enter");
+  await expect(own.getByRole("button", { name: "Barwy domyślne: Domowi" })).toHaveCount(0);
+  await expect(own.getByRole("radio", { name: "Domowi, Spodnie: czerwony" })).not.toBeChecked();
+  await expect(teamGroup(page, "Domowi").getByRole("button", { name: "Edycja kolorów drużyny: Domowi" })).toBeFocused();
+
+  await reloadGame(page);
+  await openTeamSetup(page, traits);
+  await expect(teamGroup(page, RENAMED).getByRole("textbox", { name: TEAM_NAME("Finlandia") })).toHaveValue("Orły");
+  await expect(teamGroup(page, "Domowi").getByRole("textbox", { name: TEAM_NAME("Drużyna 1") })).toHaveValue("Domowi");
+  await openTeamMembers(page, traits, "Orły");
+  await expect(teamGroup(page, RENAMED).getByRole("textbox", { name: MEMBER_NAME("Aatu Lehtovaara") })).toHaveValue(
+    "Bolek",
+  );
+  await press(teamGroup(page, RENAMED).getByRole("button", { name: "Edycja kolorów drużyny: Orły" }), traits);
+  await expect(
+    page.getByRole("group", { name: "Kolory drużyny: Orły" }).getByRole("radio", { name: "Orły, Spodnie: czerwony" }),
+  ).toBeChecked();
+
+  await press(button(page, TEXT.contestStart), traits);
+  await expect(teamRows(page, RENAMED).getByRole("row", { name: /Bolek/ })).toBeVisible();
+  await expect(teamRows(page, "Domowi").getByRole("row", { name: /Ala/ })).toBeVisible();
+  await resume(page, traits);
+  await expect(teamRows(page, RENAMED).getByRole("row", { name: /Bolek/ })).toBeVisible();
+  await expect(teamRows(page, "Domowi").getByRole("row", { name: /Ala/ })).toBeVisible();
+
+  // Editing the setup afterwards does not change the started competition.
+  await press(button(page, "Przerwij zawody"), traits);
+  await press(button(page, "Wyjdź do menu (zawody zostaną zapisane)"), traits);
+  await openTeamSetup(page, traits);
+  const renamed = page.getByRole("textbox", { name: TEAM_NAME("Finlandia") });
+  await renamed.fill("Zmiana");
+  await renamed.press("Tab");
+  await backToMenu(page, traits);
+  await press(button(page, RESUME), traits);
+  await expect(teamRows(page, RENAMED).getByRole("row", { name: /Bolek/ })).toBeVisible();
+});
+
 test("the settings of the teams hold at 320 px", async ({ page, traits }) => {
   test.skip(!traits.desktop, "the width is set by the test");
   await page.setViewportSize({ width: 320, height: 640 });
@@ -348,6 +425,9 @@ test("the settings of the teams hold at 320 px", async ({ page, traits }) => {
   expect(await layoutProblems(page), "sixteen players").toEqual([]);
   for (const team of ["Finlandia", "Norwegia", "Austria"]) await press(teamBox(page, team), traits);
   expect(await layoutProblems(page), "one team").toEqual([]);
+  await press(teamGroup(page, "Drużyna 1").getByRole("button", { name: "Edycja kolorów drużyny: Drużyna 1" }), traits);
+  await expect(page.getByRole("group", { name: "Kolory drużyny: Drużyna 1" })).toBeVisible();
+  expect(await layoutProblems(page), "team colours").toEqual([]);
 });
 
 /** From the board after the first round to the player's second jump, which follows at once when their team is first. */

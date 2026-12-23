@@ -202,8 +202,7 @@ function bodyOf(ch: string): { rows: readonly string[]; top: number } {
 /**
  * Whether the font draws a character with a glyph of its own (lower case as its capital), rather than the question
  * mark it puts for any other; marks that combine with the letter before and the thin space before units draw
- * nothing, so they do not count.
- * @internal Exported for tests and tools; the game does not import it.
+ * nothing, so they do not count. Also tells which characters stored names may keep.
  */
 export function fontDraws(ch: string): boolean {
   return !COMBINING.test(ch) && ch !== UNIT_GAP && ownBodyOf(ch) !== null;

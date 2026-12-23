@@ -140,6 +140,59 @@ describe("save data", () => {
     expect(parseSave(JSON.stringify(broken)).settings).toEqual(DEFAULT_SETTINGS);
   });
 
+  it("keeps team names and colours in the stored settings, with defaults for bad fields", () => {
+    const teams = [
+      {
+        on: true,
+        name: "Orły",
+        outfit: { pants: 1, sleeves: 2, gloves: 3, helmet: 4, skis: 5 },
+        members: [{ control: "player", level: 2, name: "Ala" }],
+      },
+    ];
+    const stored = {
+      ...emptySave(),
+      settings: {
+        ...DEFAULT_SETTINGS,
+        competition: { ...DEFAULT_SETTINGS.competition, team: { ...DEFAULT_SETTINGS.competition.team, teams } },
+      },
+    };
+    const read = parseSave(JSON.stringify(stored));
+    expect(read.settings.competition.team.teams[0]).toMatchObject({
+      name: "Orły",
+      outfit: { pants: 1, sleeves: 2, gloves: 3, helmet: 4, skis: 5 },
+    });
+    expect(read.settings.competition.team.teams[0]?.members[0]).toEqual({ control: "player", level: 2, name: "Ala" });
+    const broken = {
+      ...stored,
+      settings: {
+        ...stored.settings,
+        competition: {
+          ...stored.settings.competition,
+          team: {
+            ...stored.settings.competition.team,
+            teams: [
+              {
+                name: "  Al@a  ",
+                outfit: { pants: 99, sleeves: 2 },
+                members: [{ name: "@ \u202e", control: "player" }],
+              },
+            ],
+          },
+        },
+      },
+    };
+    const repaired = parseSave(JSON.stringify(broken));
+    expect(repaired.settings.competition.team.teams[0]?.name).toBe("Ala");
+    expect(repaired.settings.competition.team.teams[0]?.outfit).toEqual({
+      pants: 8,
+      sleeves: 2,
+      gloves: 0,
+      helmet: 9,
+      skis: 4,
+    });
+    expect(repaired.settings.competition.team.teams[0]?.members[0]).toEqual({ control: "player", level: 2 });
+  });
+
   it("reads the volume of the original sounds as a whole number from 0 to 100", () => {
     expect(volume(77)).toBe(77);
     expect(volume(-1)).toBe(100);

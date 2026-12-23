@@ -1,17 +1,21 @@
+import type { TeamSettings } from "../game/team-competition";
 import { teamCountry, teamName } from "./competition-names";
 import { FlagIcon } from "./flag-icon";
 
-/** A team's flag and name; the flag is for the eye alone, as the name says the country. */
-export function TeamTitle({ slot }: { slot: number }) {
+/**
+ * A team's flag and name. Under its default name the flag is for the eye alone, as the name says the country; a
+ * renamed team's flag is the only thing that says it.
+ */
+export function TeamTitle({ slot, teams }: { slot: number; teams?: TeamSettings["teams"] }) {
   const country = teamCountry(slot);
   return (
     <>
       {country !== null && (
-        <span aria-hidden="true">
+        <span aria-hidden={teams?.[slot]?.name === undefined ? true : undefined}>
           <FlagIcon country={country} />{" "}
         </span>
       )}
-      {teamName(slot)}
+      {teamName(slot, teams)}
     </>
   );
 }
