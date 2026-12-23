@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { BorlandRandom } from "../sim/borland-random";
+import { drawCpuForm, drawCpuTalents } from "../sim/cpu-pilot";
 import {
   DEFAULT_COMPETITION_SETTINGS,
   competitionReducer,
@@ -10,6 +12,7 @@ import {
   type DisqualificationRule,
   type JumpScore,
 } from "./competition";
+import { shuffled } from "./competition-common";
 import { DEFAULT_TEAM_SETTINGS, parseTeamSettings, teamStandings, type TeamSettings } from "./team-competition";
 
 type Member = TeamSettings["teams"][number]["members"][number];
@@ -150,6 +153,27 @@ describe("a team competition", () => {
     const one = { on: true, members: [random, random, random, random] };
     const team = start({ ...cpuTeams(1), teams: [one] }, 321);
     expect(team.competitors).toEqual(individual.competitors);
+  });
+
+  it("draws all talents, then all forms, then the lot of the teams", () => {
+    const random: Member = { control: "cpu", level: 5 };
+    const members = [random, random, random, random];
+    const rng = new BorlandRandom(321);
+    const talents = Array.from({ length: 8 }, () => drawCpuTalents(5, rng));
+    const records = talents.map((drawn) => ({ ...drawCpuForm(rng), ...drawn }));
+    const lot = shuffled(2, rng);
+    const team = start(
+      {
+        ...cpuTeams(2),
+        teams: [
+          { on: true, members },
+          { on: true, members },
+        ],
+      },
+      321,
+    );
+    expect(team.competitors).toEqual(records.map((record, slot) => ({ kind: "cpu", slot, record })));
+    expect(teamsOf(team).map((t) => t.slot)).toEqual(lot);
   });
 
   it("draws the same competition from the same seed, and the teams' order by lot", () => {
