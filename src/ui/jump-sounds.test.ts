@@ -20,6 +20,8 @@ const SAMPLES: OriginalSamples = new Map(
 const ORIGINAL: OriginalSoundChoice = { samples: SAMPLES, volume: 40, improved: false };
 /** How the fake output reads the closing sound (411) at the lower volume the improved set plays it at. */
 const QUIETER_CLOSING = 421;
+/** How it reads a crash contact (413) with the thud the improved set adds to it. */
+const THUDDED_CRASH = 399;
 const TICK_S = 1 / 70;
 
 /** An engine whose output records what the player starts and stops, and whose clock the test moves. */
@@ -394,9 +396,9 @@ describe("the sounds of a jump with the original's samples", () => {
   });
 
   it.each([
-    ["sound at the touchdown of a fall in the improved set", true],
-    ["wait for the next contact of a fall, as the original does, without the improvements", false],
-  ])("%s", (_, improved) => {
+    ["sound the fall at once at its touchdown in the improved set", true, THUDDED_CRASH],
+    ["sound the landing at the touchdown of a fall, as the original does, without the improvements", false, 406],
+  ])("%s", (_, improved, id) => {
     const fake = fakeEngine();
     const sounds = createJumpSounds(
       () => fake.engine,
@@ -414,7 +416,8 @@ describe("the sounds of a jump with the original's samples", () => {
     if (touchdownS === null) throw new Error("no fall");
     const touchedS = touchdownS;
     const first = fake.starts.find((one) => one.id !== 412 && one.atS > touchedS);
-    expect((first?.atS ?? Infinity) - touchedS < 0.1).toBe(improved);
+    expect(first?.id).toBe(id);
+    expect((first?.atS ?? Infinity) - touchedS).toBeLessThan(0.1);
   });
 
   it("play the own set when the original's are not chosen", () => {

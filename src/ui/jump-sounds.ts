@@ -77,11 +77,16 @@ function send(player: OriginalSoundPlayer, commands: readonly DirectorCommand[])
   }
 }
 
-/** The frames without the moments the original is silent at, for the set that plays exactly as it does. */
+/**
+ * The frames as the original hears them, for the set that plays exactly as it does: no flashes of the green light, and
+ * the touchdown of a fall like a clean one, because the original sounds the contact before it decides the fall.
+ */
 const asInOriginal = (frames: readonly JumpSoundFrame[]): JumpSoundFrame[] =>
   frames.map((f) => ({
     ...f,
-    events: f.events.filter((e) => e.kind !== "greenFlash" && !(e.kind === "touchdown" && e.fell)),
+    events: f.events
+      .filter((e) => e.kind !== "greenFlash")
+      .map((e) => (e.kind === "touchdown" ? { ...e, fell: false } : e)),
   }));
 
 /** The tick of sounds asked for now: as far ahead of the context's clock as the own set's cues. */
