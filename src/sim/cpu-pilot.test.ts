@@ -114,6 +114,10 @@ describe("setup of a computer jumper (0baf:8aeb)", () => {
     expect(blunders).toBeLessThan(150);
   });
 
+  it("clamps a negative telemark delay to zero", () => {
+    expect(pilotOf({ ...AVERAGE, level: 0 }, 599).telemarkDelayS).toBe(0);
+  });
+
   it("aims the body angle lower for a weaker second talent", () => {
     expect(pilotOf({ ...AVERAGE, talent2: -2 }, 5).targetBodyRad).toBeLessThan(
       pilotOf({ ...AVERAGE, talent2: 2 }, 5).targetBodyRad,
@@ -173,6 +177,27 @@ describe("pilot of a computer jumper (0baf:8ee4)", () => {
       flightView({ heightM: 0.5, vxMPerS: 10, vyMPerS: 25, speedMPerS: 27 }),
     );
     expect(steep.pilot.telemarkDelayS).toBeLessThan(pilot.telemarkDelayS);
+  });
+
+  it("estimates the impact at zero forward speed from pi minus the slope", () => {
+    const slopeAngleRad = f32(-0.3);
+    const before = {
+      ...pilot,
+      flightHoldS: 0,
+      impactPending: true,
+      landingLeadS: 11,
+      telemarkDelayS: f32(0.42),
+    };
+    const landed = run(before, {
+      ...flightView({ heightM: 10 }),
+      phase: PHASE.landingPrep,
+      vxMPerS: 0,
+      vyMPerS: 15,
+      speedMPerS: 15,
+      slopeAngleRad,
+    });
+    expect(landed.pilot.impactPending).toBe(false);
+    expect(landed.pilot.telemarkDelayS).toBe(0.23551061749458313);
   });
 
   it("lets go of both buttons high above the hill", () => {

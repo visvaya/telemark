@@ -156,7 +156,7 @@ function eventSound(state: DirectorState, input: DirectorFrame, event: JumpSound
     case "takeoffPress":
       return oneShot(state, input, ID.takeoff, f + LOOP_AFTER_FRAMES.takeoff);
     case "touchdown":
-      // Silent in the original, whose fall sounds only from the next contact: only the improved set is given it.
+      // The original sounds this contact as a clean one; only the improved set is told that it is a fall.
       if (event.fell) return crashContact(state, input, FALL_TOUCHDOWN_DRAW);
       return play({ ...landed(state, f, event.landingPrepS), nominalRateHz: BASE_RATE_HZ }, input, ID.touchdown);
     case "gateCue":

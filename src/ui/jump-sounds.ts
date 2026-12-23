@@ -77,11 +77,16 @@ function send(player: OriginalSoundPlayer, commands: readonly DirectorCommand[])
   }
 }
 
-/** The frames without the moments the original is silent at, for the set that plays exactly as it does. */
+/**
+ * The frames as the original hears them, for the set that plays exactly as it does: no flashes of the green light, and
+ * the touchdown of a fall like a clean one, because the original sounds the contact before it decides the fall.
+ */
 const asInOriginal = (frames: readonly JumpSoundFrame[]): JumpSoundFrame[] =>
   frames.map((f) => ({
     ...f,
-    events: f.events.filter((e) => e.kind !== "greenFlash" && !(e.kind === "touchdown" && e.fell)),
+    events: f.events
+      .filter((e) => e.kind !== "greenFlash")
+      .map((e) => (e.kind === "touchdown" ? { ...e, fell: false } : e)),
   }));
 
 /** The tick of sounds asked for now: as far ahead of the context's clock as the own set's cues. */
@@ -247,8 +252,9 @@ export function createJumpSounds(
     },
     skipTo(newRecord, at) {
       recordPlayed = newRecord;
-      const reached = channel.skipTo(at);
       const choice = original();
+      // The set that plays as the original does keeps the silent frames as the original hears them, too.
+      const reached = channel.skipTo(choice && !choice.improved ? { ...at, passed: asInOriginal(at.passed) } : at);
       // Started and stopped on the same tick: not heard, but the loop waits for it as if it was.
       if (choice) channel.step(output(), choice, reached);
       stopOriginal(false);

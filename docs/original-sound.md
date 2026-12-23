@@ -156,7 +156,9 @@ play 406 at 15160. Then, with `p` = landingPrepS `[0x4cde]` (0..0.6 s):
 
 Phase := 11. Second touch: `0baf:9e03..9e1e`, every frame with no-draw == 0: frame == `[0x29e8]` -> play 406 again
 (rate: `[0xcc]`, still 15160). Observed: 406 at frames 618 and 620 (replay 5), 627 and 630 (replay 0).
-A landing with fall type != 0 jumps to `0baf:aced` without 406; the crash sounds are 3.10.
+A contact whose fall type is already != 0 jumps to `0baf:aced` without 406; the crash sounds are 3.10. The fall of
+the first contact is decided after this block, so its touchdown plays 406 as above, with the second touch of a
+telemark (replay 0: 406 at 627 and 630, then 413 from 730).
 
 ### 3.7 Outrun and crash slide loop, 412 (phases 11-12)
 
