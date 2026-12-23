@@ -24,8 +24,8 @@ export const BAR_HEIGHT_PX = 13;
 /** Where the capitals of the bar start, from its top line, and the margin of its texts from the sides. */
 const BAR_TEXT_TOP_PX = 3;
 const BAR_TEXT_SIDE_PX = 5;
-/** The bar's frame: palette indices of its fill, top line, left column and bottom line. */
-const BAR = { fill: 0x05, top: 0x11, left: 0x0a, bottom: 0x08 } as const;
+/** The bar's frame: palette indices of its fill, top line, side columns, bottom line and top corners. */
+const BAR = { fill: 0x05, top: 0x11, side: 0x0a, bottom: 0x08, topCorner: 0x0f } as const;
 /** Notes under the wind box: the first box's row, the step between boxes, a box's size and its text's inset. */
 const NOTES_TOP_PX = 57;
 const NOTES_STEP_PX = 12;
@@ -270,8 +270,12 @@ export function drawBar(fb: FrameBuffer, m: JumpViewModel, top: number, notesSho
   const L = s.logic;
   fb.rect(0, top, fb.width, BAR_HEIGHT_PX, hudColour(BAR.fill));
   fb.rect(0, top, fb.width, 1, hudColour(BAR.top));
-  fb.rect(0, top + 1, 1, BAR_HEIGHT_PX - 2, hudColour(BAR.left));
   fb.rect(0, top + BAR_HEIGHT_PX - 1, fb.width, 1, hudColour(BAR.bottom));
+  // The sides run over the bottom line; the two top corners are lighter, as in the original.
+  for (const x of [0, fb.width - 1]) {
+    fb.put(x, top, hudColour(BAR.topCorner));
+    fb.rect(x, top + 1, 1, BAR_HEIGHT_PX - 1, hudColour(BAR.side));
+  }
   const middle = Math.round(fb.width * 0.47);
   const rule = m.contestDisqualification;
   const points = rule === undefined ? L.points : countedPoints(L, rule);

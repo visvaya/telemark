@@ -114,8 +114,9 @@ and 13 from `Dsj.dat`), drawn by the port (`jump-view-hud.ts`):
 - Judges' notes: 27x11 frames from row 57 every 12 rows, text 2 pixels from the left edge of the frame,
   right-aligned in a 4-character field like `Str(note:4:1)` (8.0 stands under the 0 and 5 of 10.0); up to 45
   frames after the last one all dimmed (0xC7), then the counted ones bright (0xCC), the discarded ones dimmed.
-- Bar: 13 rows (top line 0x11, left column 0x0A, fill 0x05, bottom line 0x08), texts 5 pixels from the edge and
-  3 rows below the top line, in colour 0x79; after the jump the distance with a small "m" from 47% of the width
+- Bar: 13 rows (top line 0x11 with corners 0x0F, side columns 0x0A down to the bottom corners, fill 0x05, bottom
+  line 0x08), texts 5 pixels from the edge and 3 rows below the top line, in colour 0x79; after the jump the
+  distance with a small "m" from 47% of the width
   (column 150 of 320) in a right-aligned 5-character field, like the original's `Str(x:5:1)` (on its screenshot
   89.5 m begins in column 156). The original writes the points from column 248 in a 7-character field (128.5
   begins in column 260); the port ends them at the right edge of the bar, 5 pixels from it, where the speed stood
