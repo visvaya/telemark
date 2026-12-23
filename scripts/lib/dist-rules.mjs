@@ -84,7 +84,7 @@ import { isCompatBundleFile } from "./bundle-choice.mjs";
 // (191260 for the modern bundle) with the team cup, and both raised with it to the next 1000 bytes. Measured on
 // 2026-12-23 again at 217077 bytes (192610 for the modern bundle, 26281 of CSS) with the editing of team names and
 // colours in the setup and the team competition; all three raised to just above the measurement. CSS measured the
-// same day at 27146 bytes with the fallback font holding every character of a name that Silkscreen lacks, and raised
+// same day at 27164 bytes with the fallback font holding every character of a name that Silkscreen lacks, and raised
 // to just above it.
 export const DIST_BUDGETS = {
   JS_GZIP_BUDGET_BYTES: 193_700,

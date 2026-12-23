@@ -11,7 +11,8 @@ alone, for a browser that does not draw colour fonts.
 Pixel grid: 8 pixels to the em, from the two mark rows above the capitals down
 to the baseline, which the body's last row stands on; the shadow and the marks
 below a capital go under it. Every character advances 6 pixels, as in the
-picture. Lower-case letters map to the capitals' glyphs.
+picture. Lower-case letters map to the capitals' glyphs, as do the dotless i
+and the long s.
 
 Usage, after a change to src/render/pixel-font.ts:
   node scripts/export-screen-glyphs.mjs <glyphs.json>
@@ -41,6 +42,9 @@ PX = UNITS_PER_EM // PIXELS_PER_EM
 DEFAULT_SHADOW = (0x74 / 255, 0x74 / 255, 0x1E / 255, 1.0)
 FOREGROUND = 0xFFFF
 NO_BREAK_SPACE = 0x00A0
+# Lower-case letters whose capital the picture draws, but which are not that capital's lower case: the dotless i
+# and the long s. Names may hold them.
+OTHER_LOWER_CASE = {"I": chr(0x0131), "S": chr(0x017F)}
 # The font's first build, 2026-10-15 23:53:17, in seconds from 1904 as the
 # format counts; fixed, so a build from the same inputs gives the same file.
 BUILT_S_SINCE_1904 = 3874953197
@@ -106,7 +110,7 @@ def build(glyphs_path: str, out_path: str) -> None:
         outlines[shade] = outline(rows, "o", baseline_row)
         if any("#" in row or "o" in row for row in rows):
             layers[name] = [(shade, 0), (body, FOREGROUND)]
-        for c in {char, char.lower()}:
+        for c in {char, char.lower(), OTHER_LOWER_CASE.get(char, char)}:
             if len(c) == 1:
                 cmap.setdefault(ord(c), name)
         if char == " ":

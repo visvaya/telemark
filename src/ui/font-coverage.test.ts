@@ -4,9 +4,11 @@ import { describe, expect, it } from "vitest";
 import { fontDraws } from "../render/pixel-font";
 
 /**
- * Names keep every character the picture's font draws (`fontDraws`), and the menus set them in the text font. So the
- * faces of `--font-body` have to hold each of those characters, or the browser draws it in a font of the system, off
- * the pixel grid. The faces are read from the stylesheets and their characters from the font files themselves.
+ * Names keep every character the picture's font draws (`fontDraws`), and the menus set them in the text font and in
+ * the headings' font. So the faces of `--font-body` have to hold each of those characters, or the browser draws it in
+ * a font of the system, off the pixel grid; and the headings' font itself has to, or a letter of a heading comes from
+ * the text font, thin and without a shadow. The faces are read from the stylesheets and their characters from the
+ * font files themselves.
  */
 const read = (path: string) => readFileSync(new URL(path, import.meta.url));
 
@@ -114,15 +116,23 @@ function facesOf(families: readonly string[]) {
 const nameCharacters = () =>
   Array.from({ length: 0x110000 }, (_, code) => code).filter((code) => fontDraws(String.fromCodePoint(code)));
 
-describe("text font", () => {
-  it("holds every character a name can hold", () => {
+/** The characters of names that none of the families' faces draws, as "U+0041 A". */
+function missingFrom(families: readonly string[]): string[] {
+  const faces = facesOf(families);
+  const characters = nameCharacters();
+  expect(characters.length).toBeGreaterThan(100);
+  return characters
+    .filter((code) => !faces.some((face) => face.covers(code)))
+    .map((code) => `U+${code.toString(16).toUpperCase().padStart(4, "0")} ${String.fromCodePoint(code)}`);
+}
+
+describe("fonts of names", () => {
+  it("hold every character a name can hold in the stack of the text", () => {
     const stack = /--font-body:([^;]+);/u.exec(read("app.css").toString("utf8"))?.[1] ?? "";
-    const faces = facesOf([...stack.matchAll(/"([^"]+)"/gu)].map(([, family = ""]) => family));
-    const characters = nameCharacters();
-    expect(characters.length).toBeGreaterThan(100);
-    const missing = characters
-      .filter((code) => !faces.some((face) => face.covers(code)))
-      .map((code) => `U+${code.toString(16).toUpperCase().padStart(4, "0")} ${String.fromCodePoint(code)}`);
-    expect(missing).toEqual([]);
+    expect(missingFrom([...stack.matchAll(/"([^"]+)"/gu)].map(([, family = ""]) => family))).toEqual([]);
+  });
+
+  it("hold every character a name can hold in the headings' own font", () => {
+    expect(missingFrom(["Telemark Screen"])).toEqual([]);
   });
 });
