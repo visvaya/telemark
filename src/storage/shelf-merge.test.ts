@@ -52,6 +52,11 @@ describe("merging the shelf of a window with the stored one", () => {
     expect(ids(mergedShelf([sameJump("old")], [recent], journalOfAdded(recent)))).toEqual(["new", "old"]);
   });
 
+  it("keeps a jump added again after this window deleted the stored entry of it, before the write", () => {
+    const journal = journalAfter(journalAfter(EMPTY_JOURNAL, [sameJump("old")], []), [], [sameJump("new")]);
+    expect(ids(mergedShelf([sameJump("old")], [sameJump("new")], journal))).toEqual(["new"]);
+  });
+
   it("keeps one replay of a record per hill: the longer jump, then the newer", () => {
     const longer = record("longer", 214.5);
     const shorter = record("shorter", 210, "2026-10-15T12:00:00.000Z");
