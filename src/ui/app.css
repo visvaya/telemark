@@ -1068,11 +1068,6 @@ h2 {
   pointer-events: none;
 }
 
-/* Kept on the page while silent, so a screen reader hears what comes into it. */
-.keep-note:empty {
-  display: none;
-}
-
 /* Measurements of the jump loop, shown on request over the corner of the picture area; never in the way. */
 .jump-diagnostics {
   position: absolute;
@@ -1212,9 +1207,13 @@ h2 {
   pointer-events: none;
 }
 
-/* Kept on the page while silent, so a screen reader hears what comes into it. */
+/*
+ * Without its padding a silent note has no height, so nothing of it is painted, yet it stays in the accessibility
+ * tree and a screen reader hears what comes into it. Both notes are out of the flow, so this moves nothing.
+ */
+.keep-note:empty,
 .screen-note:empty {
-  display: none;
+  padding: 0;
 }
 
 /* During a replay the zones keep their place but are not there for the fingers. */

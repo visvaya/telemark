@@ -49,6 +49,8 @@ const SELECTED = "selected";
 
 interface Props {
   shelf: Shelf;
+  /** The list as it is now, which may be ahead of the drawn one: what is put on it is checked against this. */
+  currentShelf: () => Shelf;
   /** Every hill of the game; a replay plays on the hill it was jumped on. */
   hills: readonly HillChoice[];
   /** The hills read from the player's Dsj.exe; a replay of the original plays on one of them. */
@@ -258,7 +260,7 @@ function useReplayActions(p: Props, setMessage: (message: Message) => void, head
     keep: (entry: ShelfEntry) => {
       confirm.disarm();
       const copy = { ...entry, id: `kept:${entry.id}` };
-      const kept = keepResult(shelf, copy, cleanupOf(p.settings.replays), new Date());
+      const kept = keepResult(p.currentShelf(), copy, cleanupOf(p.settings.replays), new Date());
       if (kept.refused !== null) return sayAt(entry.id)(T[kept.refused], true);
       onChangeShelf((current) => withKept(current, copy).shelf);
       p.onFold("kept", false);
@@ -307,7 +309,7 @@ function useReplayActions(p: Props, setMessage: (message: Message) => void, head
         let note: string | undefined;
         if (entry) {
           const here = latest.current;
-          const placed = placeOriginal(here.shelf, entry, cleanupOf(here.settings.replays), new Date());
+          const placed = placeOriginal(here.currentShelf(), entry, cleanupOf(here.settings.replays), new Date());
           if (placed === "added") {
             onChangeShelf((current) => withLoaded(current, entry).shelf);
             p.onFold("loaded", false);
@@ -324,10 +326,11 @@ function useReplayActions(p: Props, setMessage: (message: Message) => void, head
       const now = new Date();
       const check = checkAgainst(here.hills);
       const rules = cleanupOf(here.settings.replays);
-      const outcome = importedShelf(here.shelf, read.entries, now, check, rules);
+      const before = here.currentShelf();
+      const outcome = importedShelf(before, read.entries, now, check, rules);
       onChangeShelf((current, cleanup) => importedShelf(current, read.entries, now, check, cleanup).shelf);
       if (outcome.added > 0) p.onFold("loaded", false);
-      return importNote(say, read, outcome, { before: here.shelf, rules, now });
+      return importNote(say, read, outcome, { before, rules, now });
     },
   };
 }
