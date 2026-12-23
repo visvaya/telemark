@@ -70,3 +70,16 @@ export async function openTeamSetup(page: Page, traits: DeviceTraits): Promise<v
   await openCompetitionSetup(page, traits);
   await page.getByRole("combobox", { name: "Rodzaj zawodów" }).selectOption({ label: "Drużynowe" });
 }
+
+/** A team's part of the setup, its box, and the list that controls all four of its jumpers. */
+export const teamGroup = (page: Page, team: string) => page.getByRole("group", { name: team, exact: true });
+export const teamBox = (page: Page, team: string) => page.getByRole("checkbox", { name: team, exact: true });
+export const teamControl = (page: Page, team: string) =>
+  teamGroup(page, team).getByRole("combobox", { name: "Cała drużyna" });
+
+/** Shows the lists of a team's jumpers in the setup. */
+export async function openTeamMembers(page: Page, traits: DeviceTraits, team: string): Promise<void> {
+  const members = page.getByRole("button", { name: `Ustaw zawodników: ${team}` });
+  await press(members, traits);
+  await expect(members).toHaveAttribute("aria-expanded", "true");
+}

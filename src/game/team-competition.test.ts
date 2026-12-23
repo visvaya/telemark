@@ -13,7 +13,14 @@ import {
   type JumpScore,
 } from "./competition";
 import { shuffled } from "./competition-common";
-import { DEFAULT_TEAM_SETTINGS, parseTeamSettings, teamStandings, type TeamSettings } from "./team-competition";
+import {
+  DEFAULT_TEAM_SETTINGS,
+  parseTeamSettings,
+  teamStandings,
+  teamsWithMembers,
+  teamsWithTeamOn,
+  type TeamSettings,
+} from "./team-competition";
 
 type Member = TeamSettings["teams"][number]["members"][number];
 
@@ -114,6 +121,59 @@ describe("team settings", () => {
     const s = parseTeamSettings({ teams: [off, off, off, off] });
     expect(s.teams.map((t) => t.on)).toEqual([true, true, true, true]);
     expect(s.teams[2]?.members).toEqual([player, player, cpu, cpu]);
+  });
+});
+
+const onOf = (list: TeamSettings["teams"]) => list.map((t) => t.on);
+
+describe("setting up the teams", () => {
+  const teams = DEFAULT_TEAM_SETTINGS.teams;
+  it("switches a team off and on again, keeping its members", () => {
+    const off = teamsWithTeamOn(teams, 2, false);
+    expect(onOf(off)).toEqual([true, true, false, true]);
+    expect(off[2]?.members).toBe(teams[2]?.members);
+    expect(teamsWithTeamOn(off, 2, true)).toEqual(teams);
+  });
+
+  it("keeps the last team on", () => {
+    const one = [1, 2, 3].reduce((list, slot) => teamsWithTeamOn(list, slot, false), teams);
+    expect(onOf(one)).toEqual([true, false, false, false]);
+    expect(teamsWithTeamOn(one, 0, false)).toBe(one);
+  });
+
+  it("changes one member of one team, or all four of them", () => {
+    const one = teamsWithMembers(teams, { slot: 1, member: 2 }, { control: "player" });
+    expect(one.map((t) => t.members.map((m) => m.control))).toEqual([
+      ["player", "cpu", "cpu", "cpu"],
+      ["cpu", "cpu", "player", "cpu"],
+      ["cpu", "cpu", "cpu", "cpu"],
+      ["cpu", "cpu", "cpu", "cpu"],
+    ]);
+    const levelled = teamsWithMembers(one, { slot: 1, member: 2 }, { level: 4 });
+    expect(levelled[1]?.members[2]).toEqual({ control: "player", level: 4 });
+    const all = teamsWithMembers(levelled, { slot: 1 }, { control: "player" });
+    expect(all[1]?.members.map((m) => m.control)).toEqual(["player", "player", "player", "player"]);
+    // The levels stay for when the computer takes the members over again.
+    expect(all[1]?.members.map((m) => m.level)).toEqual([2, 2, 4, 2]);
+    expect(all[0]).toBe(teams[0]);
+  });
+
+  it("runs sixteen players, numbered team after team, to the end", () => {
+    let settings = DEFAULT_TEAM_SETTINGS.teams;
+    for (const slot of [0, 1, 2, 3]) settings = teamsWithMembers(settings, { slot }, { control: "player" });
+    let s = start({ ...DEFAULT_TEAM_SETTINGS, teams: settings });
+    expect(s.competitors).toEqual(Array.from({ length: 16 }, (_v, slot) => ({ kind: "player", slot })));
+    const bySlot = teamsOf(s).toSorted((a, b) => a.slot - b.slot);
+    expect(bySlot.map((t) => t.members)).toEqual([
+      [0, 1, 2, 3],
+      [4, 5, 6, 7],
+      [8, 9, 10, 11],
+      [12, 13, 14, 15],
+    ]);
+    // Every team's first member, then every second, in the drawn order of the teams.
+    expect(s.order).toEqual([0, 1, 2, 3].flatMap((m) => teamsOf(s).map((t) => t.members[m])));
+    for (let jump = 0; jump < 32; jump++) s = scored(s, { points: jump });
+    expect(s.finished).toBe(true);
   });
 });
 

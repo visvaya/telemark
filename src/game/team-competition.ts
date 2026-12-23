@@ -12,7 +12,7 @@ import { field } from "./field";
 export const TEAM_COUNT = 4;
 export const TEAM_SIZE = 4;
 
-const CONTROLS = ["player", "cpu"] as const;
+export const CONTROLS = ["player", "cpu"] as const;
 
 /**
  * The start list of the second round. "fis": before each group (one member of every team) the teams are ordered in
@@ -82,6 +82,27 @@ export function parseTeamSettings(v: unknown): TeamSettings {
     teams: teams.some((team) => team.on) ? teams : teams.map((team) => ({ ...team, on: true })),
     secondRound: SECOND_ROUND_RULES.find((rule) => rule === field(v, "secondRound")) ?? D.secondRound,
   };
+}
+
+type Teams = TeamSettings["teams"];
+
+/** The teams with the one in this place switched on or off; the last one that is on stays on. */
+export function teamsWithTeamOn(teams: Teams, slot: number, on: boolean): Teams {
+  const next = teams.map((team, i) => (i === slot ? { ...team, on } : team));
+  return next.some((team) => team.on) ? next : teams;
+}
+
+/** The teams with a change to one member of the team in this place, or to all four of them when none is named. */
+export function teamsWithMembers(
+  teams: Teams,
+  { slot, member }: { slot: number; member?: number },
+  change: Partial<TeamMemberSetting>,
+): Teams {
+  return teams.map((team, i) =>
+    i === slot
+      ? { ...team, members: team.members.map((m, j) => ((member ?? j) === j ? { ...m, ...change } : m)) }
+      : team,
+  );
 }
 
 /** The start list of the member groups from `first` on: that member of every team, then the next of every team. */

@@ -1,11 +1,9 @@
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import {
   COMPETITION_KINDS,
-  CPU_LEVEL_SETTINGS,
   DISQUALIFICATION_RULES,
   participantCount,
   type CompetitionSettings,
-  type CpuLevelSetting,
 } from "../game/competition";
 import { RIVALS } from "../game/competition-rivals";
 import { cupSchedule } from "../game/cup";
@@ -16,7 +14,7 @@ import { formatDistance } from "./number-text";
 import { UI_TEXT } from "../text/ui-text";
 import { FlagIcon } from "./flag-icon";
 import { RecordText } from "./record-text";
-import { Check, RuleChoice } from "./setup-controls";
+import { Check, LevelSelect, RuleChoice } from "./setup-controls";
 import { TeamSetup } from "./team-setup";
 import { useEntryFocus } from "./use-entry-focus";
 import { useLatest } from "./use-latest";
@@ -201,22 +199,11 @@ function RivalsChoice({
                 checked={cpu.on}
                 onChange={(on) => onChange({ ...settings, cpus: replaced(settings.cpus, i, { ...cpu, on }) })}
               />
-              <select
-                className="pixel-select"
-                aria-label={T.levelLabel(rival.name)}
+              <LevelSelect
+                name={rival.name}
                 value={cpu.level}
-                onChange={(e) => {
-                  const level = CPU_LEVEL_SETTINGS.find((l) => String(l) === e.currentTarget.value);
-                  if (level !== undefined)
-                    onChange({ ...settings, cpus: replaced(settings.cpus, i, { ...cpu, level }) });
-                }}
-              >
-                {CPU_LEVEL_SETTINGS.map((level: CpuLevelSetting) => (
-                  <option key={level} value={level}>
-                    {T.levels[level]}
-                  </option>
-                ))}
-              </select>
+                onChange={(level) => onChange({ ...settings, cpus: replaced(settings.cpus, i, { ...cpu, level }) })}
+              />
             </li>
           );
         })}

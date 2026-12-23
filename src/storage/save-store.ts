@@ -99,10 +99,16 @@ export async function loadSave(backend: StorageBackend): Promise<SaveData> {
 
 /**
  * Stores the save merged with the stored one (see mergedSave), so a window holding an older save never writes over
- * a record another window stored; gives back what was stored, for the window to go on from.
+ * a record another window stored; gives back what was stored, for the window to go on from. A read that fails shows
+ * nothing of the storage, so the window's own data stands for it: a competition it holds unread stays.
  */
 export async function saveSave(backend: StorageBackend, data: SaveData): Promise<SaveData> {
-  const merged = mergedSave(await loadSave(backend), data);
+  let merged: SaveData;
+  try {
+    merged = mergedSave(parseSave(await backend.get(SAVE_KEY)), data);
+  } catch {
+    merged = mergedSave(parseSave(null), data, data);
+  }
   await backend.set(SAVE_KEY, saveText(merged));
   return merged;
 }

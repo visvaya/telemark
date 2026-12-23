@@ -1,9 +1,17 @@
 import type { Page } from "@playwright/test";
-import { button, jumpCanvas, list, openMenu, press, reloadGame, TEXT } from "./support/app";
-import { goOnAfterJump, openTeamSetup, setUp } from "./support/competition";
+import { backToMenu, button, jumpCanvas, list, openMenu, press, reloadGame, TEXT } from "./support/app";
+import {
+  goOnAfterJump,
+  openTeamMembers,
+  openTeamSetup,
+  setUp,
+  teamBox,
+  teamControl,
+  teamGroup,
+} from "./support/competition";
 import { expect, test, type DeviceTraits } from "./support/fixtures";
-import { playJump } from "./support/jump";
-import { layoutProblems } from "./support/layout-audit";
+import { playCleanJump, playJump } from "./support/jump";
+import { layoutProblems, targetProblems } from "./support/layout-audit";
 
 const TEAMS = ["Drużyna 1", "Finlandia", "Norwegia", "Austria"];
 const FINAL = "Klasyfikacja końcowa";
@@ -11,6 +19,21 @@ const RESUME = "Wznów zawody";
 const NEXT_ROUND = /^Rozpocznij 2\. serię/;
 const PLAYER_NEXT = /^Dalej: skacze Gracz 1/;
 const SKIP = /^Pomiń/;
+const LAST_TEAM = "W zawodach musi startować co najmniej jedna drużyna.";
+
+/** The list that says who controls a jumper, or the one of a computer jumper's level. */
+const control = (page: Page, who: string) => page.getByRole("combobox", { name: `Sterowanie: ${who}`, exact: true });
+const level = (page: Page, name: string) => page.getByRole("combobox", { name: `Poziom: ${name}`, exact: true });
+
+/** The names of the jumpers on the board of a team competition, team by team as the board lists them. */
+const boardNames = (page: Page): Promise<string[][]> =>
+  page
+    .locator(".contest-table tbody")
+    .evaluateAll((teams) =>
+      teams.map((team) =>
+        Array.from(team.querySelectorAll("tr:not(.contest-team) .contest-who"), (who) => who.textContent),
+      ),
+    );
 
 /** A team's group of rows on the board, as a screen reader finds it: by the team's name. */
 const teamRows = (page: Page, team: string) => page.getByRole("rowgroup", { name: team, exact: true });
@@ -167,4 +190,143 @@ test("the setup and the board of a team competition hold at 320 px", async ({ pa
   await press(button(page, TEXT.contestStart), traits);
   await expectTeamBoard(page);
   expect(await layoutProblems(page), "board").toEqual([]);
+});
+
+test("the last team stays on, one team runs alone, and the setup is kept over a reload", async ({ page, traits }) => {
+  await openMenu(page);
+  await openTeamSetup(page, traits);
+  for (const team of ["Finlandia", "Norwegia", "Austria"]) await press(teamBox(page, team), traits);
+  const last = teamBox(page, "Drużyna 1");
+  await expect(last).toHaveAttribute("aria-disabled", "true");
+  await expect(last).toHaveAccessibleDescription(LAST_TEAM);
+  await last.focus();
+  await page.keyboard.press("Space");
+  await expect(last).toBeChecked();
+
+  await reloadGame(page);
+  await openTeamSetup(page, traits);
+  await expect(last).toBeChecked();
+  await expect(teamBox(page, "Finlandia")).not.toBeChecked();
+  // A team switched on again takes the lock off the first one.
+  await press(teamBox(page, "Austria"), traits);
+  await expect(last).not.toHaveAttribute("aria-disabled");
+  await expect(page.getByText(LAST_TEAM)).toHaveCount(0);
+  // By the keyboard: WebKit on a phone can land a second tap right after the page changed height on a neighbour.
+  await teamBox(page, "Austria").focus();
+  await page.keyboard.press("Space");
+  await expect(teamBox(page, "Austria")).not.toBeChecked();
+
+  await press(button(page, TEXT.contestStart), traits);
+  await expect(teamRows(page, "Drużyna 1").getByRole("row")).toHaveCount(5);
+  await expect(page.locator(".contest-table tbody")).toHaveCount(1);
+  await press(button(page, PLAYER_NEXT), traits);
+  await playerJump(page, traits, 1);
+  await press(button(page, NEXT_ROUND), traits);
+  // The player's team is alone, so its jump follows at once.
+  await playerJump(page, traits, 2);
+  await expect(page.getByRole("table", { name: FINAL })).toBeVisible();
+});
+
+test("a mixed team keeps its choices over a reload, and a started competition keeps its teams", async ({
+  page,
+  traits,
+}) => {
+  await openMenu(page);
+  await openTeamSetup(page, traits);
+  await openTeamMembers(page, traits, "Finlandia");
+  await control(page, "Aatu Lehtovaara").selectOption({ label: "gracz" });
+  await expect(teamGroup(page, "Finlandia").getByText("Gracz 2 · Aatu Lehtovaara")).toBeVisible();
+  await expect(level(page, "Aatu Lehtovaara")).toHaveCount(0);
+  await expect(teamControl(page, "Finlandia")).toHaveValue("mixed");
+  await level(page, "Eero Nurmikallio").selectOption({ label: "super" });
+  await level(page, "Veikko Saarenheimo").selectOption({ label: "losowo" });
+  await press(teamBox(page, "Norwegia"), traits);
+
+  await reloadGame(page);
+  await openTeamSetup(page, traits);
+  await openTeamMembers(page, traits, "Finlandia");
+  await expect(control(page, "Gracz 2")).toHaveValue("player");
+  await expect(level(page, "Eero Nurmikallio")).toHaveValue("4");
+  await expect(level(page, "Veikko Saarenheimo")).toHaveValue("5");
+  await expect(teamBox(page, "Norwegia")).not.toBeChecked();
+
+  await press(button(page, TEXT.contestStart), traits);
+  await expect(page.locator(".contest-table tbody")).toHaveCount(3);
+  await expect(teamRows(page, "Norwegia")).toHaveCount(0);
+  await expect(teamRows(page, "Finlandia").getByRole("row", { name: /Gracz 2/ })).toBeVisible();
+
+  // The setup changes after the start; the kept competition goes on with the teams it started with.
+  await press(button(page, "Przerwij zawody"), traits);
+  await press(button(page, "Wyjdź do menu (zawody zostaną zapisane)"), traits);
+  await openTeamSetup(page, traits);
+  await press(teamBox(page, "Norwegia"), traits);
+  await teamControl(page, "Finlandia").selectOption({ label: "komputer" });
+  await backToMenu(page, traits);
+  await press(button(page, RESUME), traits);
+  await expect(page.locator(".contest-table tbody")).toHaveCount(3);
+  await expect(teamRows(page, "Finlandia").getByRole("row", { name: /Gracz 2/ })).toBeVisible();
+});
+
+test("sixteen players take their turns team after team", async ({ page, traits }) => {
+  await openMenu(page);
+  await openTeamSetup(page, traits);
+  for (const team of TEAMS) await teamControl(page, team).selectOption({ label: "gracze" });
+  await expect(teamGroup(page, "Finlandia").getByText("Gracz 5 · Aatu Lehtovaara")).toBeVisible();
+  await openTeamMembers(page, traits, "Austria");
+  await expect(control(page, "Gracz 16")).toHaveValue("player");
+
+  await press(button(page, TEXT.contestStart), traits);
+  await expect(page.getByRole("row", { name: /Gracz \d+/ })).toHaveCount(16);
+  // Before anyone has jumped, the board lists the teams in the drawn order, which is the order they jump in.
+  const firsts = (await boardNames(page)).map(([first]) => first ?? "");
+  const next = (turn: number) => button(page, `Dalej: skacze ${firsts[turn] ?? ""}`);
+  for (const turn of [0, 1]) {
+    await press(next(turn), traits);
+    await expect(jumpCanvas(page)).toBeVisible();
+    await playCleanJump(page, traits);
+    await goOnAfterJump(page, traits);
+    await expect(page.getByRole("row", { name: new RegExp(`${firsts[turn] ?? ""}(\\D|$)`) })).toContainText(
+      /\d,\d+\s*m/,
+    );
+  }
+  await expect(
+    page.getByText(new RegExp(`^Rekord na tym urządzeniu: .* · (${firsts.slice(0, 2).join("|")})$`)),
+  ).toBeVisible();
+
+  await reloadGame(page);
+  await press(button(page, RESUME), traits);
+  await expect(next(2)).toBeVisible();
+});
+
+test("the teams are set up with the keyboard", async ({ page, traits }) => {
+  test.skip(!traits.desktop, "a phone has no keyboard");
+  await openMenu(page);
+  await openTeamSetup(page, traits);
+  await teamBox(page, "Norwegia").focus();
+  await page.keyboard.press("Space");
+  await expect(teamBox(page, "Norwegia")).not.toBeChecked();
+  const members = page.getByRole("button", { name: "Ustaw zawodników: Finlandia" });
+  await members.focus();
+  await page.keyboard.press("Enter");
+  await expect(members).toHaveAttribute("aria-expanded", "true");
+  await control(page, "Aatu Lehtovaara").focus();
+  await page.keyboard.press("g");
+  await expect(control(page, "Gracz 2")).toBeFocused();
+  await expect(control(page, "Gracz 2")).toHaveValue("player");
+});
+
+test("the settings of the teams hold at 320 px", async ({ page, traits }) => {
+  test.skip(!traits.desktop, "the width is set by the test");
+  await page.setViewportSize({ width: 320, height: 640 });
+  await openMenu(page);
+  await openTeamSetup(page, traits);
+  for (const team of TEAMS) await openTeamMembers(page, traits, team);
+  await control(page, "Aatu Lehtovaara").selectOption({ label: "gracz" });
+  await level(page, "Eero Nurmikallio").selectOption({ label: "najsłabszy" });
+  expect(await layoutProblems(page), "mixed team").toEqual([]);
+  expect(await targetProblems(page), "targets").toEqual([]);
+  for (const team of TEAMS) await teamControl(page, team).selectOption({ label: "gracze" });
+  expect(await layoutProblems(page), "sixteen players").toEqual([]);
+  for (const team of ["Finlandia", "Norwegia", "Austria"]) await press(teamBox(page, team), traits);
+  expect(await layoutProblems(page), "one team").toEqual([]);
 });

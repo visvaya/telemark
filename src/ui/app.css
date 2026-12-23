@@ -2203,7 +2203,7 @@ h2 {
   margin-top: 4px;
 }
 
-/* The teams of the setup, read only: each name over its jumpers, the level of a computer jumper quieter. */
+/* The teams of the setup: each box over the lists of its jumpers, what a jumper is beside the name quieter. */
 .contest-teams,
 .contest-teams ul {
   margin: 0;
@@ -2220,6 +2220,46 @@ h2 {
 
 .contest-team-level {
   color: var(--muted);
+}
+
+/* A team's lists and jumpers stand under the text of its box. */
+.contest-team-setup {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.contest-team-setup > h3 {
+  margin: 0;
+}
+
+.contest-team-setup > :not(h3) {
+  margin-left: var(--check-text-x);
+}
+
+/* The button's frame shows with the focus: its marker stands at the edge of the text above it. */
+.screen .contest-team-setup > .pixel-button {
+  justify-content: flex-start;
+  align-items: center;
+  margin-left: calc(var(--check-text-x) + var(--frame-outset));
+}
+
+/* A jumper's lists under the name, side by side where there is room. */
+.contest-team-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  padding-block: 4px 8px;
+}
+
+/* The last team on cannot be switched off: its box is quieter and takes no press. */
+.settings-check input[type="checkbox"][aria-disabled="true"] {
+  cursor: default;
+}
+
+.settings-check input[type="checkbox"][aria-disabled="true"]::before {
+  background: var(--muted);
 }
 
 /* The hills of the setup: two buttons for the whole list, then a box per hill, own and original apart. */
