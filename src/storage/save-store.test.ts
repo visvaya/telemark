@@ -9,12 +9,21 @@ import {
   emptySave,
   mergedSave,
   parseSave,
+  saveTexts,
   withContest,
   withJump,
   withSettings,
   type Settings,
 } from "./save-data";
-import { SAVE_KEY, detectBackend, loadSave, memoryBackend, saveSave, type StorageBackend } from "./save-store";
+import {
+  SAVE_KEY,
+  TEAM_CONTEST_KEY,
+  detectBackend,
+  loadSave,
+  memoryBackend,
+  saveSave,
+  type StorageBackend,
+} from "./save-store";
 
 const NOW = new Date("2026-10-11T10:00:00Z");
 /** The volume of the original sounds read from a save that stores `originalVolume`. */
@@ -208,7 +217,7 @@ describe("save data", () => {
       vibration: false,
     });
     // Written before competitions were kept: none is.
-    expect(parseSave(JSON.stringify(older)).contest).toBeNull();
+    expect(parseSave(JSON.stringify(older)).contests.individual).toBeNull();
   });
 
   it("keeps a competition, reads a broken one as none, and writes the last one stored", async () => {
@@ -216,13 +225,15 @@ describe("save data", () => {
     const run = hill ? startRun([hill], DEFAULT_COMPETITION_SETTINGS, 3, () => 1) : null;
     if (!run) throw new Error("no run");
     const contest = keptOf(run, "board");
-    const save = withContest(emptySave(), contest);
-    expect(parseSave(JSON.stringify(save)).contest).toEqual(JSON.parse(JSON.stringify(contest)));
-    expect(parseSave(JSON.stringify({ ...save, contest: { ...contest, place: "jump" } })).contest).toBeNull();
-    expect(withContest(save, contest)).toBe(save);
+    const save = withContest(emptySave(), "individual", contest);
+    expect(parseSave(saveTexts(save).save).contests.individual).toEqual(JSON.parse(JSON.stringify(contest)));
+    expect(
+      parseSave(JSON.stringify({ ...emptySave(), contest: { ...contest, place: "jump" } })).contests.individual,
+    ).toBeNull();
+    expect(withContest(save, "individual", contest)).toBe(save);
     const backend = memoryBackend();
     await saveSave(backend, save);
-    expect((await saveSave(backend, withContest(save, null))).contest).toBeNull();
+    expect((await saveSave(backend, withContest(save, "individual", null))).contests.individual).toBeNull();
   });
 
   it("keeps a stored competition it cannot read until a new one replaces it", async () => {
@@ -231,21 +242,21 @@ describe("save data", () => {
     await backend.set(SAVE_KEY, JSON.stringify({ ...emptySave(), contest: unread }));
     const stored = async (): Promise<unknown> => JSON.parse((await backend.get(SAVE_KEY)) ?? "null");
     const loaded = await loadSave(backend);
-    expect(loaded.contest).toBeNull();
-    expect(loaded.unreadContest).toEqual(unread);
+    expect(loaded.contests.individual).toBeNull();
+    expect(loaded.unreadContests?.individual).toEqual(unread);
     // A save of something else, also by a window that never read it.
     await saveSave(backend, withSettings(loaded, { vibration: false }));
     expect(await stored()).toMatchObject({ contest: unread, settings: { vibration: false } });
     await saveSave(backend, emptySave());
     expect(await stored()).toMatchObject({ contest: unread });
-    expect(await stored()).not.toHaveProperty("unreadContest");
+    expect(await stored()).not.toHaveProperty("unreadContests");
     const hill = OWN_HILLS[0];
     const run = hill ? startRun([hill], DEFAULT_COMPETITION_SETTINGS, 3, () => 1) : null;
     if (!run) throw new Error("no run");
-    const replaced = await saveSave(backend, withContest(await loadSave(backend), keptOf(run, "board")));
-    expect(replaced.unreadContest).toBeUndefined();
-    expect((await loadSave(backend)).contest).not.toBeNull();
-    await saveSave(backend, withContest(replaced, null));
+    const replaced = await saveSave(backend, withContest(await loadSave(backend), "individual", keptOf(run, "board")));
+    expect(replaced.unreadContests).toBeUndefined();
+    expect((await loadSave(backend)).contests.individual).not.toBeNull();
+    await saveSave(backend, withContest(replaced, "individual", null));
     expect(await stored()).toMatchObject({ contest: null });
   });
 });
@@ -263,10 +274,10 @@ describe("save store", () => {
     const window = await loadSave(backend);
     await putContest(backend, newer);
     const written = await saveSave(backend, withSettings(window, { vibration: false }));
-    expect(written.unreadContest).toEqual(newer ?? undefined);
+    expect(written.unreadContests?.individual).toEqual(newer ?? undefined);
     expect(JSON.parse((await backend.get(SAVE_KEY)) ?? "null")).toMatchObject({ contest: newer });
     // The window that goes on from the write holds what was written, not what it remembered.
-    expect(mergedSave(written, window).unreadContest).toEqual(newer ?? undefined);
+    expect(mergedSave(written, window).unreadContests?.individual).toEqual(newer ?? undefined);
   });
 
   it.each<[string, StorageBackend["get"]]>([
@@ -283,7 +294,7 @@ describe("save store", () => {
     const window = await loadSave(backend);
     const failing: StorageBackend = { ...backend, get };
     const written = await saveSave(failing, withSettings(window, { vibration: false }));
-    expect(written.unreadContest).toEqual({ of: "a newer game" });
+    expect(written.unreadContests?.individual).toEqual({ of: "a newer game" });
     expect(JSON.parse((await backend.get(SAVE_KEY)) ?? "null")).toMatchObject({
       contest: { of: "a newer game" },
       settings: { vibration: false },
@@ -353,5 +364,55 @@ describe("save store", () => {
       removeItem: () => undefined,
     };
     expect(detectBackend({ localStorage: broken }).name).toBe("memory");
+  });
+});
+
+const keptOfKind = (kind: "individual" | "team") => {
+  const hill = OWN_HILLS[0];
+  const run = hill ? startRun([hill], { ...DEFAULT_COMPETITION_SETTINGS, kind }, 3, () => 1) : null;
+  if (!run) throw new Error("no run");
+  return keptOf(run, "board");
+};
+const json = async (backend: StorageBackend, key: string): Promise<unknown> =>
+  JSON.parse((await backend.get(key)) ?? "null");
+const plain = (value: unknown): unknown => JSON.parse(JSON.stringify(value));
+
+describe("a competition of each kind", () => {
+  it("keeps both, the team one under a key released versions leave alone", async () => {
+    const backend = memoryBackend();
+    const individual = keptOfKind("individual");
+    const team = keptOfKind("team");
+    await saveSave(backend, withContest(withContest(emptySave(), "individual", individual), "team", team));
+    expect(await json(backend, SAVE_KEY)).toMatchObject({ contest: plain(individual) });
+    expect(await json(backend, TEAM_CONTEST_KEY)).toEqual(plain(team));
+    const loaded = await loadSave(backend);
+    expect(plain(loaded.contests)).toEqual(plain({ individual, team }));
+    await saveSave(backend, withContest(loaded, "team", null));
+    expect(await json(backend, TEAM_CONTEST_KEY)).toBeNull();
+    expect(await json(backend, SAVE_KEY)).toMatchObject({ contest: plain(individual) });
+  });
+
+  it("moves a team competition a released version kept in the save, which is the newer one", async () => {
+    const backend = memoryBackend();
+    const released = keptOfKind("team");
+    await backend.set(TEAM_CONTEST_KEY, JSON.stringify({ ...released, roundStarted: false, place: "board" }));
+    await backend.set(SAVE_KEY, JSON.stringify({ schemaVersion: 2, records: {}, settings: {}, contest: released }));
+    const loaded = await loadSave(backend);
+    expect(plain(loaded.contests)).toEqual(plain({ individual: null, team: released }));
+    await saveSave(backend, loaded);
+    expect(await json(backend, SAVE_KEY)).toMatchObject({ contest: null });
+    expect(await json(backend, TEAM_CONTEST_KEY)).toEqual(plain(released));
+  });
+
+  it("keeps a team competition it cannot read until a new team competition replaces it", async () => {
+    const backend = memoryBackend();
+    const unread = { of: "a newer game" };
+    await backend.set(TEAM_CONTEST_KEY, JSON.stringify(unread));
+    const loaded = await loadSave(backend);
+    expect(loaded.unreadContests?.team).toEqual(unread);
+    const written = await saveSave(backend, withContest(loaded, "individual", keptOfKind("individual")));
+    expect(await json(backend, TEAM_CONTEST_KEY)).toEqual(unread);
+    await saveSave(backend, withContest(written, "team", keptOfKind("team")));
+    expect((await loadSave(backend)).unreadContests).toBeUndefined();
   });
 });

@@ -86,6 +86,8 @@ export const UI_TEXT = {
     loadFiles: "Wczytaj pliki DSJ2",
     /** Above "Zawody" while a competition is kept, with a line under it that tells which one. */
     resumeCompetition: "Wznów zawody",
+    /** The same buttons while a competition of each kind is kept. */
+    resumeCompetitionOf: { individual: "Wznów zawody indywidualne", team: "Wznów zawody drużynowe" },
     quit: "Wyłącz grę",
     /** A framed note: "|" and "~" are the marks of `typeset` (src/ui/typeset.ts). */
     quitRefused: (mac: boolean) =>

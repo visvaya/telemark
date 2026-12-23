@@ -32,7 +32,7 @@ export function saveSync(backend: StorageBackend, setSave: (update: (current: Sa
       const ownSettings = inFlight > 0 || begun !== begunBefore;
       setSave((current) => {
         if (!ownSettings) return mergedSave(current, stored, stored);
-        return mergedSave(stored, current, current.unreadContest === undefined ? current : stored);
+        return mergedSave(stored, current, current.unreadContests === undefined ? current : stored);
       });
     });
   };

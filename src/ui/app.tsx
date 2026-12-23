@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import { OWN_HILLS, type HillChoice } from "../game/hill-choice";
 import { MARK_FIRST_SCREEN, markOnce } from "../game/performance-marks";
 import { tiltSupported } from "../game/tilt-input";
+import { COMPETITION_KINDS, type CompetitionKind } from "../game/competition";
 import {
   beatsRecord,
   emptySave,
@@ -415,10 +416,8 @@ interface ContestContext {
   sounds: PageSounds;
   back: () => void;
   setEscapeAction: (action: BackAction | null) => void;
-  /** The line that tells the kept competition; null when none is kept. */
-  kept: string | null;
-  /** The line of what a new competition would replace: the kept one, or one this game cannot read. */
-  replaced: string | null;
+  /** For each kind, the line of what a new competition would replace: the kept one, or one this game cannot read. */
+  replaced: Readonly<Record<CompetitionKind, string | null>>;
   readContest: (file: File) => Promise<ChosenContest>;
 }
 
@@ -525,12 +524,18 @@ function useKeptContest(
   update: (next: (current: SaveData) => SaveData) => void,
   allHills: readonly HillChoice[],
 ) {
-  const contest = useCompetition(show, save.settings.outfit, (kept) => update((prev) => withContest(prev, kept)));
-  const kept = save.contest === null ? null : contestDescription(save.contest, allHills);
+  const contest = useCompetition(show, save.settings.outfit, (kind, kept) =>
+    update((prev) => withContest(prev, kind, kept)),
+  );
+  const kept = COMPETITION_KINDS.flatMap((kind) => {
+    const saved = save.contests[kind];
+    return saved === null ? [] : [{ kind, line: contestDescription(saved, allHills) }];
+  });
   /** Goes on with the kept competition; a message instead when this device lacks one of its hills. */
-  const resumeKept = (): string | null => {
-    if (save.contest === null) return null;
-    return contest.resume(save.contest, allHills) ? null : missingHillsMessage(save.contest, allHills);
+  const resumeKept = (kind: CompetitionKind): string | null => {
+    const saved = save.contests[kind];
+    if (saved === null) return null;
+    return contest.resume(saved, allHills) ? null : missingHillsMessage(saved, allHills);
   };
   /** A chosen competition file: refused with the reason, or ready to go on with as a kept one is. */
   const readContest = async (file: File): Promise<ChosenContest> => {
@@ -541,9 +546,17 @@ function useKeptContest(
     if (!read.ok) return refused(UI_TEXT.competition.fileRefused[read.refusal]);
     const missing = missingHillsMessage(read.contest, allHills);
     if (missing !== null) return refused(missing);
-    return { kind: "ready", go: () => contest.resume(read.contest, allHills) };
+    return {
+      kind: "ready",
+      contestKind: read.contest.settings.kind,
+      go: () => contest.resume(read.contest, allHills),
+    };
   };
-  const replaced = kept ?? (save.unreadContest === undefined ? null : UI_TEXT.competition.keptUnreadable);
+  /** The line of what a new competition of the kind would replace; null for nothing. */
+  const replacedBy = (kind: CompetitionKind): string | null =>
+    kept.find((entry) => entry.kind === kind)?.line ??
+    (save.unreadContests?.[kind] === undefined ? null : UI_TEXT.competition.keptUnreadable);
+  const replaced = { individual: replacedBy("individual"), team: replacedBy("team") };
   return { contest, kept, replaced, resumeKept, readContest };
 }
 

@@ -18,7 +18,7 @@ describe("reading the save another window stored", () => {
       if (storing) sync.saving();
       sync.refresh();
     });
-    expect(next.unreadContest).toBeUndefined();
+    expect(next.unreadContests).toBeUndefined();
   });
 
   it("does not bring back an unread competition this window dropped after the read began", async () => {
@@ -30,13 +30,15 @@ describe("reading the save another window stored", () => {
       sync.refresh();
       sync.saving()(true);
     });
-    expect(next.unreadContest).toBeUndefined();
+    expect(next.unreadContests).toBeUndefined();
   });
 
   it("ignores a read that arrives after the one of a later read", async () => {
     // A host storage may answer out of order.
     const answers: ((json: string) => void)[] = [];
-    const backend = { ...memoryBackend(), get: () => new Promise<string>((resolve) => answers.push(resolve)) };
+    const get = (key: string) =>
+      key === SAVE_KEY ? new Promise<string>((resolve) => answers.push(resolve)) : Promise.resolve(null);
+    const backend = { ...memoryBackend(), get };
     let window = emptySave();
     const sync = saveSync(backend, (update) => {
       window = update(window);
@@ -46,6 +48,6 @@ describe("reading the save another window stored", () => {
     answers[1]?.(JSON.stringify(emptySave()));
     answers[0]?.(JSON.stringify({ ...emptySave(), contest: { of: "a newer game" } }));
     await new Promise((resolve) => setTimeout(resolve, 0));
-    expect(window.unreadContest).toBeUndefined();
+    expect(window.unreadContests).toBeUndefined();
   });
 });
