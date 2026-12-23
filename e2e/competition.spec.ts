@@ -19,8 +19,8 @@ import {
 import { audioState, installAudioProbe, noFirefoxSound, SILENT_LEVEL } from "./support/audio-probe";
 import { expect, test, type DeviceTraits } from "./support/fixtures";
 import { loadToneDat, ORIGINAL_LEVEL } from "./support/original-sounds";
-import { box, hillBox, ownHill, setUp, startCpuCup, twoOwnHills } from "./support/competition";
-import { centerOf, jumpToTouchdown, playJump } from "./support/jump";
+import { box, goOnAfterJump, hillBox, ownHill, setUp, startCpuCup, twoOwnHills } from "./support/competition";
+import { jumpToTouchdown, playJump } from "./support/jump";
 import { layoutProblems } from "./support/layout-audit";
 
 const FINAL = "Klasyfikacja końcowa";
@@ -28,7 +28,6 @@ const FINAL = "Klasyfikacja końcowa";
 const DISTANCE = /^(\d+,\d{1,2}\s*m|dyskw\.\s*dyskwalifikacja)$/;
 const NEXT_ROUND = /^Rozpocznij 2\. serię/;
 const SKIP = /^Pomiń/;
-const PRESS_LIMIT = 40;
 const RESUME = "Wznów zawody";
 /** From this width of the window the start list has a column for the start numbers. */
 const WIDE_TABLE_PX = 760;
@@ -55,23 +54,6 @@ const columnWidths = (page: Page): Promise<number[]> =>
   page
     .getByRole("columnheader")
     .evaluateAll((headers) => headers.map((h) => Math.round(h.getBoundingClientRect().width)));
-
-/** After a player's jump: presses of the left button, as a player goes on, until the board is back. */
-async function goOnAfterJump(page: Page, traits: DeviceTraits): Promise<void> {
-  const board = page.getByRole("heading", { name: /^(Konkurs|Klasyfikacja końcowa)$/, level: 1 });
-  for (let attempt = 0; attempt < PRESS_LIMIT && !(await board.isVisible()); attempt++) {
-    if (traits.touch) {
-      const left = await centerOf(button(page, TEXT.leftPad));
-      await page.touchscreen.tap(left.x, left.y);
-    } else {
-      const middle = await centerOf(jumpCanvas(page));
-      await page.mouse.click(middle.x, middle.y);
-    }
-    // oxlint-disable-next-line playwright/no-wait-for-timeout -- paces the presses for the game's frame clock; the board is checked before each press
-    await page.waitForTimeout(250);
-  }
-  await expect(board).toBeVisible();
-}
 
 /** A player's jump of a competition from the gate: played, gone on from, and its distance in the row. */
 async function playerJump(page: Page, traits: DeviceTraits, jumps: number): Promise<void> {

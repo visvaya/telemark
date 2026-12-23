@@ -1,12 +1,13 @@
 import { useRef } from "react";
 import type { Competitor } from "../game/competition";
+import type { Rival } from "../game/competition-rivals";
 import type { CompetitionRun } from "../game/competition-run";
 import { keptOf } from "../game/contest-save";
 import { cupStandings, tiedOnPoints, type CupStandingRow } from "../game/cup";
 import { cupPodium, cupRest } from "../game/cup-podium";
 import { UI_TEXT } from "../text/ui-text";
 import { AbandonChoice } from "./abandon-question";
-import { competitorCountry, competitorName, competitorShortName } from "./competition-names";
+import { competitorCountry, competitorName, competitorShortName, rivalsOf } from "./competition-names";
 import { ContestFileButton } from "./contest-file-button";
 import { FlagIcon } from "./flag-icon";
 import { useEntryFocus } from "./use-entry-focus";
@@ -22,11 +23,11 @@ const MANY_ENTRANTS = 10;
 const tableClass = (count: number): string => (count >= MANY_ENTRANTS ? "contest-table contest-many" : "contest-table");
 
 /** A competitor's name with the flag of a computer jumper. */
-function Who({ competitor }: { competitor: Competitor | undefined }) {
+function Who({ competitor, rivals }: { competitor: Competitor | undefined; rivals: readonly Rival[] }) {
   return (
     <span className="contest-who" data-ellipsis="">
-      {competitor?.kind === "cpu" && <FlagIcon country={competitorCountry(competitor)} />}
-      <span>{competitorName(competitor)}</span>
+      {competitor?.kind === "cpu" && <FlagIcon country={competitorCountry(competitor, rivals)} />}
+      <span>{competitorName(competitor, rivals)}</span>
     </span>
   );
 }
@@ -75,6 +76,7 @@ export function CupStandingsScreen({ run, onNext, onLeave, onFinish, focusOnEntr
   useEntryFocus(primaryRef, focusOnEntry);
   const { cup } = run;
   const rows = cupStandings(cup);
+  const rivals = rivalsOf(cup.competition);
   const total = cup.schedule.length;
   // The standings show only between competitions, so a next hill is always there.
   const nextHill = run.hills[cup.index + 1] ?? run.hill;
@@ -108,7 +110,7 @@ export function CupStandingsScreen({ run, onNext, onLeave, onFinish, focusOnEntr
                 <tr key={row.entrant} className={rowClass(c)}>
                   <td className="contest-place">{T.place(row.place)}</td>
                   <th scope="row" className="contest-name">
-                    <Who competitor={c} />
+                    <Who competitor={c} rivals={rivals} />
                     {row.place === 1 && <span className="contest-mark">{T.leader}</span>}
                   </th>
                   <td className="contest-total">{row.totalPoints}</td>
@@ -173,6 +175,7 @@ export function CupEndScreen({ run, onAgain, onMenu, focusOnEntry }: EndProps) {
   const { cup } = run;
   const rows = cupStandings(cup);
   const rest = cupRest(rows);
+  const rivals = rivalsOf(cup.competition);
   return (
     <main className="screen">
       <header className="contest-header">
@@ -194,12 +197,12 @@ export function CupEndScreen({ run, onAgain, onMenu, focusOnEntry }: EndProps) {
                 return (
                   <li key={r.entrant} className={c?.kind === "player" ? "cup-step-who contest-player" : "cup-step-who"}>
                     <span className="sr-only">
-                      {T.podiumEntry(step.place, competitorShortName(c), r.totalPoints, r.wins)}
+                      {T.podiumEntry(step.place, competitorShortName(c, rivals), r.totalPoints, r.wins)}
                     </span>
                     {/* The flag over the name, so the name has the whole width of its step. */}
                     <span aria-hidden="true">
-                      {c?.kind === "cpu" && <FlagIcon country={competitorCountry(c)} />}
-                      <span className="cup-step-name">{competitorShortName(c)}</span>
+                      {c?.kind === "cpu" && <FlagIcon country={competitorCountry(c, rivals)} />}
+                      <span className="cup-step-name">{competitorShortName(c, rivals)}</span>
                       <span className="cup-step-points">{T.cupPointsText(r.totalPoints)}</span>
                       <span className="cup-step-points">{T.podiumWins(r.wins)}</span>
                     </span>
@@ -236,7 +239,7 @@ export function CupEndScreen({ run, onAgain, onMenu, focusOnEntry }: EndProps) {
                 <tr key={r.entrant} className={rowClass(c)}>
                   <td className="contest-place">{T.place(r.place)}</td>
                   <th scope="row" className="contest-name">
-                    <Who competitor={c} />
+                    <Who competitor={c} rivals={rivals} />
                   </th>
                   <td className="contest-total">{T.cupPointsText(r.totalPoints)}</td>
                   <td className="contest-total cup-wins">{r.wins}</td>

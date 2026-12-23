@@ -1,4 +1,11 @@
-import { currentJumper, placeOf, type CompetitionSettings, type CompetitionState, type JumpScore } from "./competition";
+import {
+  currentJumper,
+  placeOf,
+  watchesCpu,
+  type CompetitionSettings,
+  type CompetitionState,
+  type JumpScore,
+} from "./competition";
 import { cpuCompetitionJump } from "./competition-jump";
 import { cupReducer, startCup, type CupState } from "./cup";
 import type { HillChoice } from "./hill-choice";
@@ -64,7 +71,7 @@ export function cpuNext(run: CompetitionRun): boolean {
  */
 export function withUnwatchedJumps(run: CompetitionRun, nextSeed: () => number): CompetitionRun {
   let out = run;
-  while (!out.settings.watchCpu && cpuNext(out) && out.roundStarted) {
+  while (!watchesCpu(out.settings) && cpuNext(out) && out.roundStarted) {
     const state = competitionOf(out);
     const competitor = state.competitors[currentJumper(state) ?? -1];
     if (competitor?.kind !== "cpu") break;

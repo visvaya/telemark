@@ -62,6 +62,19 @@ const inside = (o: unknown, key: string | number): unknown =>
 
 const json = <T>(v: T): T => structuredClone(v);
 
+type Change = readonly [path: readonly (string | number)[], value: unknown];
+
+/** A saved competition as JSON with a value at each path changed. */
+function withChanges(base: SavedContest, changes: readonly Change[]): unknown {
+  const copy: unknown = json(base);
+  for (const [path, value] of changes) {
+    const at = path.slice(0, -1).reduce(inside, copy);
+    const last = path.at(-1);
+    if (typeof at === "object" && at !== null && last !== undefined) Reflect.set(at, last, value);
+  }
+  return copy;
+}
+
 const [first, second] = OWN_HILLS;
 const players: CompetitionSettings = {
   ...DEFAULT_COMPETITION_SETTINGS,
@@ -101,13 +114,7 @@ describe.runIf(first && second)("a kept competition", () => {
   });
 
   /** The sample as JSON with one change at a path. */
-  function changed(path: readonly (string | number)[], value: unknown): unknown {
-    const copy: unknown = json(sample);
-    const at = path.slice(0, -1).reduce(inside, copy);
-    const last = path.at(-1);
-    if (typeof at === "object" && at !== null && last !== undefined) Reflect.set(at, last, value);
-    return copy;
-  }
+  const changed = (path: Change[0], value: unknown): unknown => withChanges(sample, [[path, value]]);
 
   it("keeps the lots, and ranks ties in entrant order in a cup kept before lots were drawn", () => {
     const reversed = sample.cup.entrants.map((_e, i, list) => list.length - 1 - i);
@@ -434,5 +441,112 @@ describe.runIf(first && second)("a kept competition", () => {
       },
     ];
     for (const v of hostile) expect(parseSavedContest(v)).toBeNull();
+  });
+});
+
+/** The default teams: "Gracz 1" and three computer jumpers against three teams of computer jumpers. */
+const teamSettings: CompetitionSettings = { ...DEFAULT_COMPETITION_SETTINGS, kind: "team" };
+
+const swapped = <T>(list: readonly T[], a: number, b: number): (T | undefined)[] =>
+  list.map((v, i) => (i === a ? list[b] : i === b ? list[a] : v));
+
+describe.runIf(first && second)("a kept team competition", () => {
+  if (!first || !second) return;
+  const fisOrder = keptStates([first], teamSettings);
+  const dsj = keptStates([first], {
+    ...teamSettings,
+    disqualification: "fis",
+    team: { ...teamSettings.team, secondRound: "original", watchCpu: true },
+  });
+  // Halfway through the second round.
+  const sample = fisOrder.find((c) => c.cup.competition.round === 2 && c.cup.competition.position > 5);
+  const team = sample?.cup.competition.team;
+  const [drawnFirst, drawnSecond] = team?.teams ?? [];
+  if (sample === undefined || team === undefined || drawnFirst === undefined || drawnSecond === undefined) {
+    throw new Error("no states");
+  }
+
+  it("reads back every state of real runs, through JSON, as it was", () => {
+    expect(team.teams).toHaveLength(4);
+    expect(sample.cup.entrants).toHaveLength(16);
+    for (const state of [...fisOrder, ...dsj]) expect(parseSavedContest(json(state))).toEqual(json(state));
+  });
+
+  it("goes on in the middle of either round with the jumper it left at", () => {
+    for (const round of [1, 2]) {
+      const kept = fisOrder.find((c) => c.cup.competition.round === round && c.cup.competition.position > 2);
+      if (kept === undefined) throw new Error("no state");
+      const read = parseSavedContest(json(kept));
+      const run = read === null ? null : runOfKept(read, [first]);
+      expect(run && currentJumper(competitionOf(run))).toBe(currentJumper(kept.cup.competition));
+      expect(run && competitionOf(run).round).toBe(round);
+    }
+  });
+
+  it("reads a competition kept before there were kinds as an individual one", () => {
+    const run = startRun([first], players, 7, seeds());
+    if (run === null) throw new Error("no run");
+    const kept = keptOf(run, "board");
+    const { kind: _kind, team: _team, ...older } = kept.settings;
+    expect(parseSavedContest(json({ ...kept, settings: older }))).toEqual(json(kept));
+  });
+
+  it("keeps no cup points of single jumpers, also once the competition is over", () => {
+    const done = fisOrder.at(-1);
+    if (done === undefined) throw new Error("no state");
+    expect(done.cup.competition.finished).toBe(true);
+    expect(done.cup.points).toEqual([]);
+    expect(parseSavedContest(json(done))).toEqual(json(done));
+    const row = Array.from({ length: 16 }, () => 0);
+    expect(parseSavedContest(withChanges(done, [[["cup", "points"], [row]]]))).toBeNull();
+  });
+
+  it("reads a team competition kept without a setting the run does not need, with its default", () => {
+    const { hillId: _hill, watchCpu: _watch, ...needed } = sample.settings.team;
+    const read = parseSavedContest(json({ ...sample, settings: { ...sample.settings, team: needed } }));
+    expect(read?.settings.team).toEqual({ ...needed, hillId: null, watchCpu: false });
+  });
+
+  const teams = ["cup", "competition", "team", "teams"] as const;
+  const member = ["settings", "team", "teams", 1, "members", 0] as const;
+  const { startOrder, order, scores } = sample.cup.competition;
+
+  it.each<[string, readonly Change[]]>([
+    ["a kind of competition it does not know", [[["settings", "kind"], "doubles"]]],
+    ["five teams", [[teams, [...team.teams, drawnFirst]]]],
+    ["a team twice", [[[...teams, 1], drawnFirst]]],
+    ["a member in two teams", [[[...teams, 1, "members", 0], drawnFirst.members[0]]]],
+    ["a member in no team", [[[...teams, 0, "members"], drawnFirst.members.slice(1)]]],
+    ["a team place out of range", [[[...teams, 0, "slot"], drawnFirst.slot + 4]]],
+    [
+      "a slot out of range",
+      [
+        [["cup", "entrants", 9, "slot"], 16],
+        [["cup", "competition", "competitors", 9, "slot"], 16],
+      ],
+    ],
+    ["a second round order the rules do not give", [[["cup", "competition", "order"], swapped(order, 0, 1)]]],
+    ["a first round order the rules do not give", [[["cup", "competition", "startOrder"], swapped(startOrder, 0, 1)]]],
+    ["the other rule of the second round", [[["cup", "competition", "team", "secondRound"], "original"]]],
+    ["a jump nobody has reached", [[["cup", "competition", "scores", 1], scores[0]]]],
+    ["no teams in the competition", [[["cup", "competition", "team"], undefined]]],
+    ["a control it does not know", [[[...member, "control"], "robot"]]],
+    ["a level it does not know", [[[...member, "level"], 9]]],
+    [
+      "a team of five in the settings",
+      [[["settings", "team", "teams", 0, "members", 4], { control: "cpu", level: 2 }]],
+    ],
+    [
+      "two hills",
+      [
+        [
+          ["cup", "schedule"],
+          [first.id, second.id],
+        ],
+      ],
+    ],
+  ])("refuses %s", (_name, changes) => {
+    expect(parseSavedContest(withChanges(sample, []))).not.toBeNull();
+    expect(parseSavedContest(withChanges(sample, changes))).toBeNull();
   });
 });

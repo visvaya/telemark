@@ -1,5 +1,6 @@
 import { standings, type CompetitionState, type JumpScore } from "./competition";
 import { tenths } from "./competition-common";
+import { teamStandings } from "./team-competition";
 
 /** One row of the board: a place once the competitor has jumped, null before. */
 export interface BoardRow {
@@ -34,24 +35,69 @@ export function boardRows(state: CompetitionState): BoardRow[] {
   return [...ranked, ...unranked];
 }
 
-/** A competitor's total so far, in tenths of a point. */
-function totalTenthsOf(state: CompetitionState, competitor: number): number {
-  return state.scores.reduce((sum, round) => {
-    const s = round[competitor] ?? null;
-    return sum + (s === null ? 0 : tenths(s.points));
-  }, 0);
+/** A team's block of the board: its jumpers under its own place and total, null before any of them has jumped. */
+export interface TeamBoardRow {
+  /** The team's place in the settings, which tells who it is. */
+  slot: number;
+  place: number | null;
+  totalPoints: number | null;
+  /** In member order, which is the order they jump in; a jumper of a team has no place of their own. */
+  members: BoardRow[];
+}
+
+/** Every team, as the board lists them: ranked once one of its jumpers has jumped, the others below as drawn. */
+export function teamBoardRows(state: CompetitionState): TeamBoardRow[] {
+  const teams = state.team?.teams ?? [];
+  const ranked = teamStandings(state);
+  const order = [
+    ...ranked.map((r) => r.team),
+    ...teams.map((_t, i) => i).filter((i) => !ranked.some((r) => r.team === i)),
+  ];
+  const jumpers = new Map(boardRows(state).map((r) => [r.competitor, { ...r, place: null }]));
+  return order.flatMap((team) => {
+    const entry = teams[team];
+    if (entry === undefined) return [];
+    const row = ranked.find((r) => r.team === team);
+    return [
+      {
+        slot: entry.slot,
+        place: row?.place ?? null,
+        totalPoints: row?.totalPoints ?? null,
+        members: entry.members.flatMap((competitor) => jumpers.get(competitor) ?? []),
+      },
+    ];
+  });
 }
 
 /**
- * The points a competitor needs to equal the leader before a jump: the leader's total less the competitor's own.
+ * The classification a jump counts in, of the competitors or in a team competition of the teams, with the row of
+ * `competitor` or their team; no row before its first jump.
+ */
+function rankingOf(state: CompetitionState, competitor: number) {
+  const team = state.team?.teams.findIndex((t) => t.members.includes(competitor));
+  const rows =
+    team === undefined
+      ? standings(state).map((r) => ({ ...r, own: r.competitor === competitor }))
+      : teamStandings(state).map((r) => ({ ...r, own: r.team === team }));
+  return { rows, own: rows.find((r) => r.own) };
+}
+
+/** The place `competitor`, or their team, holds before a jump; null before the first. */
+export function placeBeforeJump(state: CompetitionState, competitor: number): number | null {
+  return rankingOf(state, competitor).own?.place ?? null;
+}
+
+/**
+ * The points a competitor, or their team, needs to equal the leader before a jump: the leader's total less the own.
  * Nothing when nobody has jumped, when the leader has no points above zero, or when the competitor leads.
  * @internal Exported for tests and tools; the game does not import it.
  */
 export function neededToLead(state: CompetitionState, competitor: number): number | null {
-  const leader = standings(state)[0];
+  const { rows, own } = rankingOf(state, competitor);
+  const leader = rows[0];
   if (leader === undefined) return null;
   const leaderTenths = tenths(leader.totalPoints);
-  const needed = leaderTenths - totalTenthsOf(state, competitor);
+  const needed = leaderTenths - tenths(own?.totalPoints ?? 0);
   return leaderTenths > 0 && needed > 0 ? needed / 10 : null;
 }
 
@@ -86,7 +132,10 @@ export function neededDistanceM(neededPoints: number, kPointM: number): number {
   return Math.floor(Math.max(0, d) + 0.5);
 }
 
-/** What the jump view shows of a competition: what leads, the total so far, and what the bar needs after it. */
+/**
+ * What the jump view shows of a competition: what leads, the total so far, and what the bar needs after it. In a team
+ * competition the totals are the teams'; the first jump stays the jumper's.
+ */
 export interface ContestJumpHud {
   neededPoints: number | null;
   neededDistanceM: number | null;
@@ -101,15 +150,14 @@ export interface ContestJumpHud {
 /** The competition values for the jump of `competitor`, on a hill with its K point at `kPointM`. */
 export function contestJumpHud(state: CompetitionState, competitor: number, kPointM: number): ContestJumpHud {
   const neededPoints = neededToLead(state, competitor);
+  const { rows, own } = rankingOf(state, competitor);
   const first = state.round > 1 ? (state.scores[0]?.[competitor] ?? null) : null;
   return {
     neededPoints,
     neededDistanceM: neededPoints === null ? null : neededDistanceM(neededPoints, kPointM),
-    totalBeforePoints: totalTenthsOf(state, competitor) / 10,
+    totalBeforePoints: own?.totalPoints ?? 0,
     firstDistanceM: first === null ? null : first.distanceM,
-    otherTotalsPoints: standings(state)
-      .filter((r) => r.competitor !== competitor)
-      .map((r) => r.totalPoints),
+    otherTotalsPoints: rows.filter((r) => !r.own).map((r) => r.totalPoints),
   };
 }
 

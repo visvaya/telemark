@@ -1,5 +1,5 @@
 import { field } from "../game/field";
-import { mergedSave, parseSave, readableSave, type SaveData } from "./save-data";
+import { mergedSave, parseSave, readableSave, saveText, type SaveData } from "./save-data";
 
 /** Where saves live; chosen at run time by `detectBackend`. */
 export interface StorageBackend {
@@ -103,6 +103,6 @@ export async function loadSave(backend: StorageBackend): Promise<SaveData> {
  */
 export async function saveSave(backend: StorageBackend, data: SaveData): Promise<SaveData> {
   const merged = mergedSave(await loadSave(backend), data);
-  await backend.set(SAVE_KEY, JSON.stringify(merged));
+  await backend.set(SAVE_KEY, saveText(merged));
   return merged;
 }

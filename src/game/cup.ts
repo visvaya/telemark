@@ -6,6 +6,7 @@ import {
   openCompetition,
   openDrawnCompetition,
   standings,
+  startTeamCompetition,
   type CompetitionSettings,
   type CompetitionState,
   type Competitor,
@@ -35,7 +36,7 @@ export interface CupState {
    */
   entrants: readonly Competitor[];
   competition: CompetitionState;
-  /** Cup points of every finished competition, per entrant. */
+  /** Cup points of every finished competition, per entrant; none of a team competition. */
   points: readonly (readonly number[])[];
   /**
    * The lots drawn with the cup: every entrant index once, the first ranked highest. They order entrants equal on
@@ -77,9 +78,14 @@ export function cupSchedule(
 
 /**
  * A new cup drawn from `seed`: the computer jumpers' talents once, then the first competition as a single one, then
- * the lots.
+ * the lots. A team competition is run on one hill and ranks no cup, so it draws no lots.
  */
 export function startCup(settings: CompetitionSettings, schedule: readonly string[], seed: number): CupState {
+  if (settings.kind === "team") {
+    const competition = startTeamCompetition(settings.team, settings.disqualification, seed);
+    const entrants = competition.competitors;
+    return { schedule, index: 0, entrants, competition, points: [], lots: entrants.map((_e, i) => i) };
+  }
   const rng = new BorlandRandom(seed);
   const entrants = drawEntrants(settings, rng);
   const competition = openDrawnCompetition(entrants, settings.disqualification, rng);
@@ -187,7 +193,9 @@ export function cupReducer(state: CupState, action: CupAction): CupState {
     if (state.competition.finished) return state;
     const competition = competitionReducer(state.competition, action);
     if (!competition.finished) return { ...state, competition };
-    return { ...state, competition, points: [...state.points, competitionCupPoints(competition)] };
+    // A team competition ranks no jumper alone: cup points will be for the teams of a team cup.
+    const points = competition.team ? state.points : [...state.points, competitionCupPoints(competition)];
+    return { ...state, competition, points };
   }
   if (cupPhase(state) !== "standings") return state;
   const entrants = withNewForms(state.entrants, new BorlandRandom(action.seed));

@@ -2014,6 +2014,27 @@ h2 {
   --number-w: 2em;
 }
 
+/* A board of teams: the places are the teams', 1 to 4, and a jumper's start number there has no dot. */
+.contest-table.contest-teams-table {
+  --number-w: 2em;
+}
+
+/* A team's row heads its jumpers: a rule over it sets the teams apart, and its name stands in the screens' font. */
+.contest-team > * {
+  border-top: 2px solid var(--line);
+}
+
+.contest-team .contest-who {
+  font-family: var(--font-screen);
+}
+
+/* The next jumper of a team competition, framed among the sixteen; over the panel of a player's row. */
+.contest-row.contest-next > * {
+  box-shadow:
+    inset 0 2px var(--accent),
+    inset 0 -2px var(--accent);
+}
+
 /* What the table is, as the screens' section labels look, so it does not run into the column headers under it. */
 .contest-table caption {
   margin-bottom: 12px;
@@ -2127,6 +2148,11 @@ h2 {
   vertical-align: -0.15em;
 }
 
+/* A team's flag is followed by a space, which is the gap. */
+.contest-team .contest-who .flag-icon {
+  margin-right: 0;
+}
+
 /* A text with a shorter form: the long one where there is room, the short one (shown, not read) where not. */
 .contest-short {
   display: none;
@@ -2175,6 +2201,25 @@ h2 {
 
 .contest-record {
   margin-top: 4px;
+}
+
+/* The teams of the setup, read only: each name over its jumpers, the level of a computer jumper quieter. */
+.contest-teams,
+.contest-teams ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  line-height: 1.6;
+}
+
+.contest-teams {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(22em, 100%), 1fr));
+  gap: 12px 24px;
+}
+
+.contest-team-level {
+  color: var(--muted);
 }
 
 /* The hills of the setup: two buttons for the whole list, then a box per hill, own and original apart. */
@@ -2412,6 +2457,15 @@ h2 {
 
   .contest-table .flag-icon {
     display: none;
+  }
+
+  /*
+   * A team's name has the room of three columns, so it keeps its flag, taller than the line of this small text: hung
+   * from the top, it leaves the name on one line with the place and the total.
+   */
+  .contest-table .contest-team .flag-icon {
+    display: inline;
+    vertical-align: top;
   }
 
   /* The start number has no column of its own here; it stands in the place's cell until the first jump. */

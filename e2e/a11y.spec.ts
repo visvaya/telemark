@@ -2,7 +2,7 @@ import { writeFile } from "node:fs/promises";
 import { AxeBuilder } from "@axe-core/playwright";
 import type { Page, TestInfo } from "@playwright/test";
 import { button, loseFocus, onEveryScreen, openJumpFromStart, openMenu, press, TEXT } from "./support/app";
-import { startCpuCup } from "./support/competition";
+import { openTeamSetup, startCpuCup } from "./support/competition";
 import { expect, test } from "./support/fixtures";
 import { foldAllGroups, openSeededReplays } from "./support/replays";
 
@@ -97,6 +97,21 @@ test("the jump that waits for the player passes an axe WCAG 2.2 AA scan", async 
   await scan(page, "jump that waits", result);
   await recordUnverified(testInfo, result.unverified);
   expect(result.scanned).toEqual(["jump that waits"]);
+});
+
+test("the setup and the board of a team competition pass an axe WCAG 2.2 AA scan", async ({
+  page,
+  traits,
+}, testInfo) => {
+  const result: Scan = { scanned: [], unverified: [] };
+  await openMenu(page);
+  await openTeamSetup(page, traits);
+  await scan(page, "team competition setup", result);
+  await press(button(page, TEXT.contestStart), traits);
+  await expect(button(page, TEXT.contestNext)).toBeVisible();
+  await scan(page, "team competition board", result);
+  await recordUnverified(testInfo, result.unverified);
+  expect(result.scanned).toEqual(["team competition setup", "team competition board"]);
 });
 
 /** The button that starts the second round of a competition. */

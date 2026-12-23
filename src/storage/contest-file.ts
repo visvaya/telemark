@@ -6,7 +6,12 @@ import { field } from "../game/field";
  * own, so a file of anything else is told apart.
  */
 const CONTEST_FILE_KIND = "telemark-zawody";
-const CONTEST_FILE_VERSION = 1;
+/**
+ * Version 2 is for the competitions an older game would not read right: a team competition, and one under the FIS
+ * disqualification rule, whose cup points older games count differently. So they say "newer", not "damaged"; the
+ * others are still written as version 1, which older games read.
+ */
+const CONTEST_FILE_VERSION = 2;
 /**
  * A cup of the most competitions with the most competitors is under 100 KB of JSON; anything larger is not a file
  * of this game and is not read at all.
@@ -14,9 +19,10 @@ const CONTEST_FILE_VERSION = 1;
 export const CONTEST_FILE_MAX_BYTES = 1_000_000;
 
 export function contestFileText(contest: SavedContest, now: Date): string {
+  const { kind, disqualification } = contest.settings;
   return JSON.stringify({
     kind: CONTEST_FILE_KIND,
-    schemaVersion: CONTEST_FILE_VERSION,
+    schemaVersion: kind === "team" || disqualification === "fis" ? CONTEST_FILE_VERSION : 1,
     savedAt: now.toISOString(),
     contest,
   });
@@ -46,10 +52,10 @@ export function readContestFile(text: string): ReadContestFile {
   }
   if (field(raw, "kind") !== CONTEST_FILE_KIND) return { ok: false, refusal: "notContest" };
   const version = field(raw, "schemaVersion");
-  if (typeof version === "number" && Number.isInteger(version) && version > CONTEST_FILE_VERSION) {
-    return { ok: false, refusal: "newer" };
+  if (typeof version !== "number" || !Number.isInteger(version) || version < 1) {
+    return { ok: false, refusal: "damaged" };
   }
-  if (version !== CONTEST_FILE_VERSION) return { ok: false, refusal: "damaged" };
+  if (version > CONTEST_FILE_VERSION) return { ok: false, refusal: "newer" };
   const contest = parseSavedContest(field(raw, "contest"));
   return contest === null ? { ok: false, refusal: "damaged" } : { ok: true, contest };
 }

@@ -9,8 +9,8 @@ import { field } from "./field";
  * classification.
  */
 
-const TEAM_COUNT = 4;
-const TEAM_SIZE = 4;
+export const TEAM_COUNT = 4;
+export const TEAM_SIZE = 4;
 
 const CONTROLS = ["player", "cpu"] as const;
 
@@ -18,7 +18,7 @@ const CONTROLS = ["player", "cpu"] as const;
  * The start list of the second round. "fis": before each group (one member of every team) the teams are ordered in
  * reverse of the classification at that moment. "original": as in DSJ2, the start list of the first round.
  */
-const SECOND_ROUND_RULES = ["fis", "original"] as const;
+export const SECOND_ROUND_RULES = ["fis", "original"] as const;
 type SecondRoundRule = (typeof SECOND_ROUND_RULES)[number];
 
 interface TeamMemberSetting {
@@ -43,7 +43,6 @@ export interface TeamContest {
   secondRound: SecondRoundRule;
 }
 
-/** @internal Exported for tests and tools; the game does not import it. */
 export const DEFAULT_TEAM_SETTINGS: TeamSettings = {
   teams: Array.from({ length: TEAM_COUNT }, (_t, team) => ({
     on: true,
@@ -60,7 +59,6 @@ const itemOf = (v: unknown, i: number): unknown => (Array.isArray(v) ? (v[i] as 
 /**
  * Reads stored team settings; whatever is missing or unreadable takes its default, and with no team on, the default
  * teams are on again.
- * @internal Exported for tests and tools; the game does not import it.
  */
 export function parseTeamSettings(v: unknown): TeamSettings {
   const D = DEFAULT_TEAM_SETTINGS;
@@ -87,38 +85,48 @@ export function parseTeamSettings(v: unknown): TeamSettings {
 }
 
 /** The start list of the member groups from `first` on: that member of every team, then the next of every team. */
-function memberGroups(teams: TeamContest["teams"], first: number): number[] {
+export function memberGroups(teams: TeamContest["teams"], first: number): number[] {
   return Array.from({ length: TEAM_SIZE - first }, (_v, i) =>
     teams.flatMap((team) => team.members[first + i] ?? []),
   ).flat();
 }
 
 /**
- * The entrants, teams and first start list of a team competition, drawn from `rng`: the computer jumpers, then the lot
- * of the teams. Players are numbered in team order, then member order, and come first in `competitors`, as in an
- * individual competition; a computer jumper's slot tells its team place and member.
+ * Who the settings enter in a team competition: how many players, numbered in team order, then member order; the
+ * computer jumpers, whose slot tells their team place and member; and the teams taking part, in the order of their
+ * places, each with its members as indexes into the competitors, players first as in an individual competition.
  */
-export function drawTeamCompetition(
-  settings: TeamSettings,
-  rng: BorlandRandom,
-): { competitors: Competitor[]; order: number[]; team: TeamContest } {
+export function teamEntry(settings: TeamSettings): {
+  players: number;
+  cpus: { slot: number; level: CpuLevelSetting }[];
+  teams: TeamContest["teams"];
+} {
   const on = settings.teams.flatMap(({ on: taking, members }, slot) =>
     taking ? [{ slot, members: members.map((m, i) => ({ ...m, cpuSlot: slot * TEAM_SIZE + i })) }] : [],
   );
   const members = on.flatMap((team) => team.members);
   const players = members.filter((m) => m.control === "player");
   const cpus = members.filter((m) => m.control === "cpu");
-  const competitors: Competitor[] = [
-    ...players.map((_m, slot): Competitor => ({ kind: "player", slot })),
-    ...drawCpuJumpers(
-      cpus.map((m) => ({ slot: m.cpuSlot, level: m.level })),
-      rng,
-    ),
-  ];
   const entered = [...players, ...cpus];
-  const teams = on.map((team) => ({ slot: team.slot, members: team.members.map((m) => entered.indexOf(m)) }));
+  return {
+    players: players.length,
+    cpus: cpus.map((m) => ({ slot: m.cpuSlot, level: m.level })),
+    teams: on.map((team) => ({ slot: team.slot, members: team.members.map((m) => entered.indexOf(m)) })),
+  };
+}
+
+/** The entrants and teams of a team competition, drawn from `rng`: the computer jumpers, then the lot of the teams. */
+export function drawTeamCompetition(
+  settings: TeamSettings,
+  rng: BorlandRandom,
+): { competitors: Competitor[]; team: TeamContest } {
+  const { players, cpus, teams } = teamEntry(settings);
+  const competitors: Competitor[] = [
+    ...Array.from({ length: players }, (_v, slot): Competitor => ({ kind: "player", slot })),
+    ...drawCpuJumpers(cpus, rng),
+  ];
   const lot = shuffled(teams.length, rng).flatMap((i) => teams[i] ?? []);
-  return { competitors, order: memberGroups(lot, 0), team: { teams: lot, secondRound: settings.secondRound } };
+  return { competitors, team: { teams: lot, secondRound: settings.secondRound } };
 }
 
 type TeamStandingRow = Omit<StandingRow, "competitor"> & {
@@ -129,7 +137,6 @@ type TeamStandingRow = Omit<StandingRow, "competitor"> & {
 /**
  * The classification of the teams after the jumps made so far, by the points of their members' jumps; tied teams keep
  * the drawn order. Only teams with a jump appear.
- * @internal Exported for tests and tools; the game does not import it.
  */
 export function teamStandings(state: CompetitionState): TeamStandingRow[] {
   return classify(

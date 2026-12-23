@@ -43,5 +43,6 @@ export function contestDescription(contest: SavedContest, hills: readonly HillCh
   }
   const id = cup.schedule[cup.index] ?? "";
   const hill = hills.find((h) => h.id === id);
-  return T.keptLine([hill ? UI_TEXT.hillLabel(hill.name, hill.kPointM) : unnamedHills([id]), round]);
+  const line = [hill ? UI_TEXT.hillLabel(hill.name, hill.kPointM) : unnamedHills([id]), round];
+  return T.keptLine(state.team === undefined ? line : [T.keptTeams, ...line]);
 }

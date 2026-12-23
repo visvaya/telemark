@@ -3,7 +3,15 @@ import type { CpuJumperRecord } from "../sim/cpu-pilot";
 import { classify, drawCpuJumpers, levelOf, shuffled, type CpuLevelSetting } from "./competition-common";
 import { field } from "./field";
 import { RIVAL_LANDINGS, type RivalLanding } from "./rival-landing";
-import { drawTeamCompetition, withTeamGroupOrder, type TeamContest, type TeamSettings } from "./team-competition";
+import {
+  DEFAULT_TEAM_SETTINGS,
+  drawTeamCompetition,
+  memberGroups,
+  parseTeamSettings,
+  withTeamGroupOrder,
+  type TeamContest,
+  type TeamSettings,
+} from "./team-competition";
 
 export { CPU_LEVEL_SETTINGS, type CpuLevelSetting } from "./competition-common";
 
@@ -30,7 +38,22 @@ interface CpuSlotSetting {
   level: CpuLevelSetting;
 }
 
+export const COMPETITION_KINDS = ["individual", "team"] as const;
+type CompetitionKind = (typeof COMPETITION_KINDS)[number];
+
+/**
+ * The choices of a team competition. The disqualification rule and the landing of computer jumpers are those of the
+ * competition settings, shared with the individual one.
+ */
+export interface TeamCompetitionSettings extends TeamSettings {
+  /** The chosen hill, by HillChoice.id; null or a hill no longer on the list means the first one. */
+  hillId: string | null;
+  watchCpu: boolean;
+}
+
 export interface CompetitionSettings {
+  kind: CompetitionKind;
+  team: TeamCompetitionSettings;
   /**
    * The chosen hills, by HillChoice.id: one for a single competition, more for a cup. Null means never chosen (the
    * first hill on the list); a hill no longer on the list is left out.
@@ -51,6 +74,8 @@ export interface CompetitionSettings {
 const DEFAULT_CPU_LEVELS: readonly CpuLevelSetting[] = [2, 3, 1, 4, 2, 2, 2, 2];
 
 export const DEFAULT_COMPETITION_SETTINGS: CompetitionSettings = {
+  kind: "individual",
+  team: { ...DEFAULT_TEAM_SETTINGS, hillId: null, watchCpu: false },
   hillIds: null,
   doubleCup: false,
   players: Array.from({ length: COMPETITION_SLOT_COUNT }, (_v, i) => i === 0),
@@ -82,6 +107,20 @@ function parseHillIds(hillIds: unknown, hillId: unknown): string[] | null {
   return null;
 }
 
+/** Reads the stored choices of a team competition; whatever is missing or unreadable takes its default. */
+export function parseTeamCompetitionSettings(v: unknown): TeamCompetitionSettings {
+  const hillId = field(v, "hillId");
+  const watchCpu = field(v, "watchCpu");
+  return {
+    ...parseTeamSettings(v),
+    hillId: isHillId(hillId) ? hillId : null,
+    watchCpu: typeof watchCpu === "boolean" ? watchCpu : DEFAULT_COMPETITION_SETTINGS.team.watchCpu,
+  };
+}
+
+/** Whether the computer jumpers' jumps of a competition with these settings are shown. */
+export const watchesCpu = (s: CompetitionSettings): boolean => (s.kind === "team" ? s.team.watchCpu : s.watchCpu);
+
 /** Reads stored competition settings; whatever is missing or unreadable takes its default. */
 export function parseCompetitionSettings(v: unknown): CompetitionSettings {
   const D = DEFAULT_COMPETITION_SETTINGS;
@@ -92,6 +131,8 @@ export function parseCompetitionSettings(v: unknown): CompetitionSettings {
   const disqualification = DISQUALIFICATION_RULES.find((rule) => rule === field(v, "disqualification"));
   const rivalLanding = RIVAL_LANDINGS.find((landing) => landing === field(v, "rivalLanding"));
   const parsed: CompetitionSettings = {
+    kind: COMPETITION_KINDS.find((kind) => kind === field(v, "kind")) ?? D.kind,
+    team: parseTeamCompetitionSettings(field(v, "team")),
     hillIds: parseHillIds(field(v, "hillIds"), field(v, "hillId")),
     doubleCup: typeof doubleCup === "boolean" ? doubleCup : D.doubleCup,
     players: D.players.map((dflt, i) => {
@@ -204,17 +245,23 @@ export function startCompetition(settings: CompetitionSettings, seed: number): C
   return openDrawnCompetition(drawEntrants(settings, rng), settings.disqualification, rng);
 }
 
-/**
- * A new team competition from the settings, drawn from `seed`.
- * @internal Exported for tests and tools; the game does not import it.
- */
+/** A team competition of these competitors in these teams, whose first round runs member group by member group. */
+export function openTeamCompetition(
+  competitors: readonly Competitor[],
+  team: TeamContest,
+  disqualification: DisqualificationRule,
+): CompetitionState {
+  return { ...openCompetition(competitors, memberGroups(team.teams, 0), disqualification), team };
+}
+
+/** A new team competition from the settings, drawn from `seed`. */
 export function startTeamCompetition(
   settings: TeamSettings,
   disqualification: DisqualificationRule,
   seed: number,
 ): CompetitionState {
-  const { competitors, order, team } = drawTeamCompetition(settings, new BorlandRandom(seed));
-  return { ...openCompetition(competitors, order, disqualification), team };
+  const { competitors, team } = drawTeamCompetition(settings, new BorlandRandom(seed));
+  return openTeamCompetition(competitors, team, disqualification);
 }
 
 /** The index of the competitor who jumps next; null once the competition is over. */

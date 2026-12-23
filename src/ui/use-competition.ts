@@ -20,7 +20,7 @@ import type { HillChoice } from "../game/hill-choice";
 import type { Outfit } from "../game/outfit";
 import { newSeed, startComputedJump } from "../game/training-session";
 import { UI_TEXT } from "../text/ui-text";
-import { competitorName, competitorOutfit, competitorShortName } from "./competition-names";
+import { competitorName, competitorOutfit, competitorShortName, rivalsOf } from "./competition-names";
 import { recordedInput, type ReplaySource } from "./jump-replay";
 import type { ContestJump } from "./jump-screen";
 
@@ -93,7 +93,8 @@ export function useCompetition(show: Show, ownOutfit: Outfit, keep: (contest: Sa
     const index = currentJumper(state);
     const competitor = state.competitors[index ?? -1];
     if (index === null || competitor === undefined) return;
-    const hudName = UI_TEXT.competition.hudName(competitorName(competitor), state.round);
+    const rivals = rivalsOf(state);
+    const hudName = UI_TEXT.competition.hudName(competitorName(competitor, rivals), state.round);
     const outcome =
       competitor.kind === "cpu" && current.rivalSeed !== null
         ? cpuCompetitionJump(current.hill, competitor.record, current.rivalSeed, current.settings.rivalLanding)
@@ -113,14 +114,14 @@ export function useCompetition(show: Show, ownOutfit: Outfit, keep: (contest: Sa
       key: `${current.cup.index}-${state.round}-${state.position}`,
       contest: {
         hudName,
-        outfit: competitorOutfit(competitor, ownOutfit),
+        outfit: competitorOutfit(state, index, ownOutfit),
         leader: cupLeaders(current.cup).includes(index),
         cpu: outcome ? cpuSource(outcome, hudName) : null,
         onNext: afterJump,
         onLeave: leave,
         onEnd: finish,
         hud: contestJumpHud(state, index, current.hill.kPointM),
-        holder: competitorShortName(competitor),
+        holder: competitorShortName(competitor, rivals),
         disqualification: state.disqualification,
       },
     });

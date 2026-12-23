@@ -106,6 +106,21 @@ export const UI_TEXT = {
   /** Competitions: the setup, the board between jumps, the results, and a world cup of several. */
   competition: {
     setupTitle: "Zawody",
+    /** Whether the jumpers compete on their own or in teams of four. */
+    kind: "Rodzaj zawodów",
+    kinds: { individual: "Indywidualne", team: "Drużynowe" },
+    /** The team competition's one hill, and its teams as they are set. */
+    teamHill: "Skocznia",
+    teams: "Drużyny",
+    teamName: (number: number) => `Drużyna ${number}`,
+    teamWatchCpu: "Oglądaj skoki komputera",
+    teamSummary: "1 konkurs drużynowy",
+    /** The order the teams jump in during the second round: the one of real competitions first, as the default. */
+    secondRound: "Kolejność w drugiej serii",
+    secondRounds: {
+      fis: "od ostatniej drużyny do pierwszej (FIS)",
+      original: "jak w pierwszej serii (DSJ2)",
+    },
     hills: "Skocznie",
     ownHills: "Własne",
     originalHills: "Z DSJ2",
@@ -180,6 +195,9 @@ export const UI_TEXT = {
     keptStandings: (n: number, of: number) => `klasyfikacja po ${n} z ${of}`,
     keptOver: "wyniki końcowe",
     keptFinal: "klasyfikacja końcowa",
+    keptTeams: "drużynowe",
+    /** Told in the question before a new competition replaces one this game cannot read. */
+    keptUnreadable: "nie da się ich odczytać w tej wersji gry",
     /** A hill of the original by its number, when its name is not known on this device. */
     originalHillsByNumber: (numbers: readonly number[]) =>
       numbers.length === 1 ? `skocznia z DSJ2 nr ${numbers.join("")}` : `skocznie z DSJ2 nr ${numbers.join(", ")}`,

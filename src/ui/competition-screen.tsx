@@ -1,18 +1,21 @@
-import { useRef } from "react";
-import { currentJumper, isDisqualified, placeOf, type Competitor, type JumpScore } from "../game/competition";
-import { boardRows, type BoardRow } from "../game/competition-board";
+import { useEffect, useRef, type RefObject } from "react";
+import { currentJumper, isDisqualified, type Competitor, type JumpScore } from "../game/competition";
+import { boardRows, placeBeforeJump, teamBoardRows, type BoardRow, type TeamBoardRow } from "../game/competition-board";
+import type { Rival } from "../game/competition-rivals";
 import { competitionOf, isCup, roundJustEnded, type CompetitionRun } from "../game/competition-run";
 import { keptOf } from "../game/contest-save";
 import { cupPhase } from "../game/cup";
 import type { HillRecord } from "../storage/save-data";
 import { UI_TEXT } from "../text/ui-text";
-import { competitorCountry, competitorName, competitorShortName } from "./competition-names";
+import { competitorCountry, competitorName, competitorShortName, rivalsOf } from "./competition-names";
 import { AbandonChoice } from "./abandon-question";
 import { ContestFileButton } from "./contest-file-button";
 import { FlagIcon } from "./flag-icon";
 import { Fitted } from "./fitted";
 import { formatDecimal, formatDistance } from "./number-text";
+import { TeamTitle } from "./team-title";
 import { useEntryFocus } from "./use-entry-focus";
+import { TOUCH_QUERY } from "./use-media-query";
 
 const T = UI_TEXT.competition;
 /** The table's caption, which describes the board's way on and, with the heading, the screen's result. */
@@ -98,14 +101,15 @@ function JumpCell({ score, halfMetres }: { score: JumpScore | null; halfMetres: 
 }
 
 /** The competitor's name: the full one, and the short one that takes its place on a narrow screen. */
-function NameCell({ competitor, next }: { competitor: Competitor | undefined; next: boolean }) {
-  const full = competitorName(competitor);
-  const short = competitorShortName(competitor);
+function NameCell(p: { competitor: Competitor | undefined; rivals: readonly Rival[]; next: boolean }) {
+  const { competitor, rivals, next } = p;
+  const full = competitorName(competitor, rivals);
+  const short = competitorShortName(competitor, rivals);
   return (
     <th scope="row" className="contest-name">
       {/* Narrow, the name may end in an ellipsis; its full form stays in the row's name for screen readers. */}
       <span className="contest-who" data-ellipsis="">
-        {competitor?.kind === "cpu" && <FlagIcon country={competitorCountry(competitor)} />}
+        {competitor?.kind === "cpu" && <FlagIcon country={competitorCountry(competitor, rivals)} />}
         {short === full ? <span>{full}</span> : <Fitted long={full} short={short} />}
       </span>
       {next && <Mark long={T.nextJumper} short={T.nextJumperShort} />}
@@ -115,10 +119,12 @@ function NameCell({ competitor, next }: { competitor: Competitor | undefined; ne
 
 /**
  * The place, or before a competitor's first jump their start number where the table has no column for it (as the
- * original's table does): without the dot of a place, so it does not read as one, and read out as what it is.
+ * original's table does): without the dot of a place, so it does not read as one, and read out as what it is. A
+ * jumper of a team has no place, so after a jump the cell is empty.
  */
 function PlaceCell({ row }: { row: BoardRow }) {
-  return <td className="contest-place">{row.place === null ? <EarlyNumber row={row} /> : T.place(row.place)}</td>;
+  const early = row.totalPoints === null ? <EarlyNumber row={row} /> : null;
+  return <td className="contest-place">{row.place === null ? early : T.place(row.place)}</td>;
 }
 
 function EarlyNumber({ row }: { row: BoardRow }) {
@@ -139,16 +145,101 @@ function captionOf(run: CompetitionRun): string {
   return jumped ? T.duringRound(state.round) : T.startList;
 }
 
+/** A competitor's row. The next jumper's row of a team competition takes `nextRef`, and stands out. */
+function CompetitorRow({
+  run,
+  row,
+  halfMetres,
+  nextRef,
+}: {
+  run: CompetitionRun;
+  row: BoardRow;
+  halfMetres: boolean;
+  nextRef?: RefObject<HTMLTableRowElement | null>;
+}) {
+  const state = competitionOf(run);
+  const competitor = state.competitors[row.competitor];
+  const next = row.competitor === currentJumper(state);
+  const highlighted = next && nextRef !== undefined;
+  const classes = ["contest-row", competitor?.kind === "player" && "contest-player", highlighted && "contest-next"];
+  return (
+    <tr className={classes.filter(Boolean).join(" ")} ref={highlighted ? nextRef : undefined}>
+      <PlaceCell row={row} />
+      <td className="contest-number">{row.startNumber}</td>
+      <NameCell competitor={competitor} rivals={rivalsOf(state)} next={next} />
+      {row.scores.map((s, i) => (
+        // oxlint-disable-next-line react/no-array-index-key -- one cell per round, in round order
+        <JumpCell key={i} score={s} halfMetres={halfMetres} />
+      ))}
+      <td className="contest-total">{row.totalPoints === null ? T.noJump : <Points points={row.totalPoints} />}</td>
+    </tr>
+  );
+}
+
+/**
+ * A team as a group of rows of its own, named by the team: its place and total, and its jumpers under them. The group
+ * and its header carry the team's name to a screen reader.
+ */
+function TeamRows({
+  run,
+  team,
+  halfMetres,
+  nextRef,
+}: {
+  run: CompetitionRun;
+  team: TeamBoardRow;
+  halfMetres: boolean;
+  nextRef: RefObject<HTMLTableRowElement | null>;
+}) {
+  const nameId = `contest-team-${team.slot}`;
+  const competitors = competitionOf(run).competitors;
+  const played = team.members.some((m) => competitors[m.competitor]?.kind === "player");
+  return (
+    <tbody aria-labelledby={nameId}>
+      <tr className={played ? "contest-row contest-team contest-player" : "contest-row contest-team"}>
+        <td className="contest-place">{team.place === null ? null : T.place(team.place)}</td>
+        {/* oxlint-disable-next-line jsx-a11y/control-has-associated-label -- an empty cell of the table: a team has no start number */}
+        <td className="contest-number" />
+        {/* The name takes the columns of the jumpers' names and jumps. */}
+        <th scope="rowgroup" colSpan={3} className="contest-name">
+          <span className="contest-who" id={nameId}>
+            <TeamTitle slot={team.slot} />
+          </span>
+        </th>
+        <td className="contest-total">{team.totalPoints === null ? T.noJump : <Points points={team.totalPoints} />}</td>
+      </tr>
+      {team.members.map((row) => (
+        <CompetitorRow key={row.competitor} run={run} row={row} halfMetres={halfMetres} nextRef={nextRef} />
+      ))}
+    </tbody>
+  );
+}
+
+/** The width of the places: two digits from ten competitors on; the places of teams take one. */
+function tableClass(run: CompetitionRun): string {
+  const state = competitionOf(run);
+  if (state.team !== undefined) return "contest-table contest-teams-table";
+  return state.competitors.length >= MANY_COMPETITORS ? "contest-table contest-many" : "contest-table";
+}
+
 /**
  * Every competitor in one table: place, start number (where the table is wide enough), name, a column per round
- * and the total; those still to jump below with no place. The jumps since the board was last shown and the next jumper are marked in words, not colour alone.
+ * and the total; those still to jump below with no place. A team competition groups the rows by team, the teams in
+ * the order of their places. The jumps since the board was last shown and the next jumper are marked in words, not
+ * colour alone.
  */
-function Board({ run, halfMetres }: { run: CompetitionRun; halfMetres: boolean }) {
+function Board({
+  run,
+  halfMetres,
+  nextRef,
+}: {
+  run: CompetitionRun;
+  halfMetres: boolean;
+  nextRef: RefObject<HTMLTableRowElement | null>;
+}) {
   const state = competitionOf(run);
-  const next = currentJumper(state);
-  const rows = boardRows(state);
   return (
-    <table className={state.competitors.length >= MANY_COMPETITORS ? "contest-table contest-many" : "contest-table"}>
+    <table className={tableClass(run)}>
       <caption id={CAPTION_ID}>{captionOf(run)}</caption>
       <thead>
         <tr>
@@ -172,26 +263,17 @@ function Board({ run, halfMetres }: { run: CompetitionRun; halfMetres: boolean }
           </th>
         </tr>
       </thead>
-      <tbody>
-        {rows.map((row) => {
-          const c = state.competitors[row.competitor];
-          const classes = ["contest-row", c?.kind === "player" && "contest-player"];
-          return (
-            <tr key={row.competitor} className={classes.filter(Boolean).join(" ")}>
-              <PlaceCell row={row} />
-              <td className="contest-number">{row.startNumber}</td>
-              <NameCell competitor={c} next={row.competitor === next} />
-              {row.scores.map((s, i) => (
-                // oxlint-disable-next-line react/no-array-index-key -- one cell per round, in round order
-                <JumpCell key={i} score={s} halfMetres={halfMetres} />
-              ))}
-              <td className="contest-total">
-                {row.totalPoints === null ? T.noJump : <Points points={row.totalPoints} />}
-              </td>
-            </tr>
-          );
-        })}
-      </tbody>
+      {state.team === undefined ? (
+        <tbody>
+          {boardRows(state).map((row) => (
+            <CompetitorRow key={row.competitor} run={run} row={row} halfMetres={halfMetres} />
+          ))}
+        </tbody>
+      ) : (
+        teamBoardRows(state).map((team) => (
+          <TeamRows key={team.slot} run={run} team={team} halfMetres={halfMetres} nextRef={nextRef} />
+        ))
+      )}
     </table>
   );
 }
@@ -201,8 +283,8 @@ function nextLabel(run: CompetitionRun): string {
   const state = competitionOf(run);
   if (roundJustEnded(run)) return T.nextRound(state.round);
   const next = currentJumper(state);
-  const name = competitorName(state.competitors[next ?? -1]);
-  const place = state.round > 1 && next !== null ? placeOf(state, next) : null;
+  const name = competitorName(state.competitors[next ?? -1], rivalsOf(state));
+  const place = state.round > 1 && next !== null ? placeBeforeJump(state, next) : null;
   return place === null ? T.next(name) : T.nextWithPlace(name, place);
 }
 
@@ -233,6 +315,12 @@ export function CompetitionScreen({
   // them, as a button that replaces them would give them up on one press of Enter.
   const resultsFirst = state.finished && !isCup(run);
   useEntryFocus(resultsFirst ? headingRef : primaryRef, focusOnEntry);
+  // On a phone the board of teams is taller than the screen: the next jumper's row comes into view, after the focus
+  // has brought the button under the board there.
+  const nextRef = useRef<HTMLTableRowElement>(null);
+  useEffect(() => {
+    if (globalThis.matchMedia(TOUCH_QUERY).matches) nextRef.current?.scrollIntoView({ block: "center" });
+  }, []);
   const cupNext = cupPhase(cup) === "standings";
   return (
     <main className="screen">
@@ -245,7 +333,7 @@ export function CompetitionScreen({
       </header>
       <hr className="rule" />
       <section className="contest-section">
-        <Board run={run} halfMetres={halfMetres} />
+        <Board run={run} halfMetres={halfMetres} nextRef={nextRef} />
         <p className="note contest-record">
           {record === undefined ? T.noHillRecord : T.hillRecord(formatDistance(record.distanceM, false), record.holder)}
         </p>
