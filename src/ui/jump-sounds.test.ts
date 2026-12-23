@@ -307,11 +307,12 @@ describe("the sounds of a jump with the original's samples", () => {
   });
 
   it.each([
-    ["back to", true],
-    ["forward from the flight to", false],
+    ["back to", true, false],
+    ["forward from the flight to", false, false],
+    ["back into a fall to", true, true],
   ])(
     "after a seek %s between the two touches of a telemark play the second one, the loop 10 frames later",
-    (_, rewound) => {
+    (_, rewound, fell) => {
       const { fake, sounds, jump, toFrame } = originalJump();
       toFrame(3);
       const heardTo = rewound ? PHASE.inrun : PHASE.flight;
@@ -324,7 +325,14 @@ describe("the sounds of a jump with the original's samples", () => {
       // A preparation above 0.25 s puts the second touch at least two frames after the first.
       const first = touchdown()?.frame ?? 0;
       expect(first).toBeGreaterThan(0);
-      sounds.skipTo(false, { frame: first, rewound, passed });
+      // One frame more, so that the touchdown is among the silent frames and not the one the seek ends on.
+      passed.push(...jump.step().frames);
+      // The sounds read the fall from the event alone, so the same jump stands for one that ends in a fall.
+      const told = passed.map((f) => ({
+        ...f,
+        events: f.events.map((e) => (e.kind === "touchdown" ? { ...e, fell } : e)),
+      }));
+      sounds.skipTo(false, { frame: first + 1, rewound, passed: told });
       const before = fake.starts.length;
       toFrame(first + 20);
       const played = fake.starts.slice(before);

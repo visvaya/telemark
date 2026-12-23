@@ -252,8 +252,9 @@ export function createJumpSounds(
     },
     skipTo(newRecord, at) {
       recordPlayed = newRecord;
-      const reached = channel.skipTo(at);
       const choice = original();
+      // The set that plays as the original does keeps the silent frames as the original hears them, too.
+      const reached = channel.skipTo(choice && !choice.improved ? { ...at, passed: asInOriginal(at.passed) } : at);
       // Started and stopped on the same tick: not heard, but the loop waits for it as if it was.
       if (choice) channel.step(output(), choice, reached);
       stopOriginal(false);
