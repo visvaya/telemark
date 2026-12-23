@@ -1,8 +1,16 @@
+import type { CompetitionKind } from "../game/competition";
 import { mergedSave, withTeamOf, type SaveData } from "../storage/save-data";
 import { readSave, type StorageBackend } from "../storage/save-store";
 
 /** Where the windows of the game tell each other that the stored save changed. */
 const SAVE_CHANNEL = "telemark-save";
+
+/** What was read, with an unread competition only of the kinds the window still holds as unread. */
+function stillUnread(stored: SaveData, current: SaveData): SaveData {
+  const of = (kind: CompetitionKind): unknown =>
+    current.unreadContests?.[kind] === undefined ? undefined : stored.unreadContests?.[kind];
+  return { ...stored, unreadContests: { individual: of("individual"), team: of("team") } };
+}
 
 /**
  * Keeps one window's save in step with the other windows of the game: after a write it tells them, and it reads
@@ -33,7 +41,7 @@ export function saveSync(backend: StorageBackend, setSave: (update: (current: Sa
       setSave((current) => {
         const stored = result.teamRead ? result.save : withTeamOf(result.save, current);
         if (!ownSettings) return mergedSave(current, stored, stored);
-        return mergedSave(stored, current, current.unreadContests === undefined ? current : stored);
+        return mergedSave(stored, current, stillUnread(stored, current));
       });
     });
   };
