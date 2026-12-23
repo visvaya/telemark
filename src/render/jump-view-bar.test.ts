@@ -31,11 +31,33 @@ function barWith(playerName: string): { fb: FrameBuffer; top: number } {
 const row = (fb: FrameBuffer, y: number): number[] => Array.from(fb.pixels.subarray(y * fb.width, (y + 1) * fb.width));
 
 describe("the bar of the picture", () => {
+  it("has the original's edges: both sides, two lighter top corners, bottom corners as the sides", () => {
+    const { fb, top } = barWith("");
+    const last = HEIGHT_PX - 1;
+    for (const x of [0, WIDTH_PX - 1]) {
+      expect(fb.pixels[top * WIDTH_PX + x]).toBe(hudColour(0x0f));
+      for (let y = top + 1; y <= last; y++) expect(fb.pixels[y * WIDTH_PX + x]).toBe(hudColour(0x0a));
+    }
+    expect(
+      row(fb, top)
+        .slice(1, -1)
+        .every((p) => p === hudColour(0x11)),
+    ).toBe(true);
+    expect(
+      row(fb, last)
+        .slice(1, -1)
+        .every((p) => p === hudColour(0x08)),
+    ).toBe(true);
+  });
   it("holds Polish capitals with their accents and ogonki inside it, under its top line", () => {
     const { fb, top } = barWith("ŚĆŃÓŹŻ ĄĘŁ");
     // Nothing above the bar, and its top line unbroken: an accent would show over the picture.
     for (let y = 0; y < top; y++) expect(row(fb, y).every((p) => p === 0)).toBe(true);
-    expect(row(fb, top).every((p) => p === hudColour(0x11))).toBe(true);
+    expect(
+      row(fb, top)
+        .slice(1, -1)
+        .every((p) => p === hudColour(0x11)),
+    ).toBe(true);
     // The name is drawn, down to its lowest row (the ogonki) inside the picture.
     // The name's colours: the bar's ramp, from its edges to its body.
     const ink = new Set(Array.from({ length: 8 }, (_, i) => hudColour(INK.bar - 6 + i)));
