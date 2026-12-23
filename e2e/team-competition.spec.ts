@@ -368,6 +368,15 @@ test("a team's name, jumpers and colours are edited, shown on the board and kept
   await expect(colours.getByRole("radio", { name: "Orły, Spodnie: czerwony" })).toBeChecked();
   await expect(page.getByRole("img", { name: "Podgląd skoczka w wybranym stroju: Orły" })).toBeVisible();
 
+  // The reset takes its own button away: the focus goes back to the button that opened the colours.
+  await teamGroup(page, "Domowi").getByRole("button", { name: "Edycja kolorów drużyny: Domowi" }).press("Enter");
+  const own = page.getByRole("group", { name: "Kolory drużyny: Domowi" });
+  await press(own.getByRole("radio", { name: "Domowi, Spodnie: czerwony" }).locator("xpath=ancestor::label"), traits);
+  await own.getByRole("button", { name: "Barwy domyślne: Domowi" }).press("Enter");
+  await expect(own.getByRole("button", { name: "Barwy domyślne: Domowi" })).toHaveCount(0);
+  await expect(own.getByRole("radio", { name: "Domowi, Spodnie: czerwony" })).not.toBeChecked();
+  await expect(teamGroup(page, "Domowi").getByRole("button", { name: "Edycja kolorów drużyny: Domowi" })).toBeFocused();
+
   await reloadGame(page);
   await openTeamSetup(page, traits);
   await expect(teamGroup(page, "Orły").getByRole("textbox", { name: TEAM_NAME("Finlandia") })).toHaveValue("Orły");

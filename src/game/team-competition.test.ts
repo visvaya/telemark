@@ -397,6 +397,9 @@ describe("team names and colours", () => {
     );
     expect(Array.from(cleanTeamName("x".repeat(100), draws) ?? "")).toHaveLength(MAX_TEAM_NAME_CHARS);
     expect(cleanTeamName(7, draws)).toBeUndefined();
+    // A letter and a combining mark are one letter, typed or stored.
+    expect(filterTeamName("a\u0328")).toBe("\u0105");
+    expect(cleanTeamName("a\u0328")).toBe("\u0105");
   });
 
   it("reads stored names and colours, with the default for each bad field", () => {
@@ -437,6 +440,7 @@ describe("team names and colours", () => {
     const outfit = { ...DEFAULT_OUTFIT, pants: 2 };
     const dressed = teamsWithTeamOutfit(named, 2, outfit);
     expect(dressed[2]?.outfit).toEqual(outfit);
+    expect(teamsWithTeamOutfit(dressed, 2, undefined)[2]).not.toHaveProperty("outfit");
     expect(teams[2]?.outfit).toBeUndefined();
   });
 });

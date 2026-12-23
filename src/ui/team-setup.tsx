@@ -1,4 +1,4 @@
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 import type { CompetitionSettings } from "../game/competition";
 import { TEAM_RIVALS } from "../game/competition-rivals";
 import { DEFAULT_OUTFIT, type Outfit, type OutfitPart } from "../game/outfit";
@@ -23,6 +23,7 @@ import { OutfitEditor } from "./outfit-editor";
 import { Check, LevelSelect, RuleChoice } from "./setup-controls";
 import { ChoiceList } from "./settings-controls";
 import { TeamTitle } from "./team-title";
+import { useFocusRescue } from "./use-focus-rescue";
 
 const T = UI_TEXT.competition;
 
@@ -143,9 +144,12 @@ function TeamOutfit({
   const [open, setOpen] = useState(false);
   const id = useId();
   const team = teamName(slot, teams);
+  const toggleRef = useRef<HTMLButtonElement>(null);
+  const rescueFocus = useFocusRescue();
   return (
     <>
       <button
+        ref={toggleRef}
         type="button"
         className="pixel-button"
         aria-expanded={open}
@@ -169,7 +173,11 @@ function TeamOutfit({
               type="button"
               className="pixel-button"
               aria-label={T.defaultColoursOf(team)}
-              onClick={() => onChange(teamsWithTeamOutfit(teams, slot, undefined))}
+              onClick={() => {
+                // The button goes with the colours it resets.
+                rescueFocus(() => toggleRef.current);
+                onChange(teamsWithTeamOutfit(teams, slot, undefined));
+              }}
             >
               {T.defaultColours}
             </button>
