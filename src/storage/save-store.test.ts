@@ -416,3 +416,31 @@ describe("a competition of each kind", () => {
     expect((await loadSave(backend)).unreadContests).toBeUndefined();
   });
 });
+
+const failingFor = (backend: StorageBackend, failed: string): StorageBackend => ({
+  ...backend,
+  get: (key) => (key === failed ? Promise.reject(new Error("read failed")) : backend.get(key)),
+});
+
+describe("a failing read of one of the two keys", () => {
+  it.each([
+    ["the save", SAVE_KEY],
+    ["the team competition", TEAM_CONTEST_KEY],
+  ])("leaves an unread team competition in place when the read of %s fails", async (_name, failed) => {
+    const backend = memoryBackend();
+    const unread = { of: "a newer game" };
+    await backend.set(TEAM_CONTEST_KEY, JSON.stringify(unread));
+    const window = await loadSave(backend);
+    await saveSave(failingFor(backend, failed), withSettings(window, { vibration: false }));
+    expect(await json(backend, TEAM_CONTEST_KEY)).toEqual(unread);
+  });
+
+  it("does not take an individual competition under the team key for a team one", async () => {
+    const backend = memoryBackend();
+    const individual = keptOfKind("individual");
+    await backend.set(TEAM_CONTEST_KEY, JSON.stringify(individual));
+    const loaded = await loadSave(backend);
+    expect(loaded.contests.team).toBeNull();
+    expect(loaded.unreadContests?.team).toEqual(plain(individual));
+  });
+});

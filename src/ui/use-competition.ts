@@ -132,10 +132,7 @@ export function useCompetition(
         cpu: outcome ? cpuSource(outcome, hudName) : null,
         onNext: afterJump,
         onLeave: leave,
-        onEnd: () => {
-          keep(current.settings.kind, null);
-          leave();
-        },
+        onEnd: finish,
         hud: contestJumpHud(state, index, current.hill.kPointM),
         holder: competitorShortName(competitor, rivals, teams),
         disqualification: state.disqualification,

@@ -288,6 +288,8 @@ function useReplacing(
     if (chosen.kind === "ready") replacing({ kind: "file", contestKind: chosen.contestKind, go: chosen.go });
   };
   const asked = pending === null ? null : kept[kindOf(pending)];
+  // Nothing of the chosen kind to replace: the question is dropped, so it does not come back by itself.
+  if (pending !== null && asked === null) setPending(null);
   return { asked, setPending, replacing, answerYes, fileMessage, onFile };
 }
 

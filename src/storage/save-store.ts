@@ -85,7 +85,10 @@ export function detectBackend(scope: { storage?: unknown; localStorage?: SyncKey
   return memoryBackend();
 }
 
-/** The stored save, or null when there is none, it cannot be read, or the storage fails: nothing to take in. */
+/**
+ * The stored save, or null when there is none, it cannot be read, or the storage fails: nothing to take in. A failed
+ * read of either key counts, as taking in the save alone would drop the window's team competition.
+ */
 export async function readSave(backend: StorageBackend): Promise<SaveData | null> {
   try {
     const [json, team] = await Promise.all([backend.get(SAVE_KEY), backend.get(TEAM_CONTEST_KEY)]);
@@ -95,42 +98,38 @@ export async function readSave(backend: StorageBackend): Promise<SaveData | null
   }
 }
 
-/** The team competition's text, or undefined when the read fails, as some hosts do for a key never written. */
-async function readTeamText(backend: StorageBackend): Promise<string | null | undefined> {
+/** The text under a key, or undefined when the read fails, as some hosts do for a key never written. */
+async function readText(backend: StorageBackend, key: string): Promise<string | null | undefined> {
   try {
-    return await backend.get(TEAM_CONTEST_KEY);
+    return await backend.get(key);
   } catch {
     return undefined;
   }
 }
 
 export async function loadSave(backend: StorageBackend): Promise<SaveData> {
-  const team = (await readTeamText(backend)) ?? null;
-  try {
-    return parseSave(await backend.get(SAVE_KEY), team);
-  } catch {
-    return parseSave(null, team);
-  }
+  const save = await readText(backend, SAVE_KEY);
+  return parseSave(save ?? null, (await readText(backend, TEAM_CONTEST_KEY)) ?? null);
 }
 
 /**
  * Stores the save merged with the stored one (see mergedSave), so a window holding an older save never writes over
  * a record another window stored; gives back what was stored, for the window to go on from. A read that fails shows
- * nothing of the storage, so the window's own data stands for it: a competition it holds unread stays. The team
- * competition is written first, so one moved out of the save is never in neither place.
+ * nothing of its key, so the window's own data stands for it: a competition it holds unread stays. The team
+ * competition is written first, so one moved out of the save is never in neither place; its key is not emptied
+ * after a read that failed, as what it holds is then not known.
  */
 export async function saveSave(backend: StorageBackend, data: SaveData): Promise<SaveData> {
-  const teamStored = await readTeamText(backend);
-  let merged: SaveData;
-  try {
-    merged = mergedSave(parseSave(await backend.get(SAVE_KEY), teamStored ?? null), data);
-  } catch {
-    merged = mergedSave(parseSave(null), data, data);
-  }
+  const teamStored = await readText(backend, TEAM_CONTEST_KEY);
+  const saveStored = await readText(backend, SAVE_KEY);
+  const stored = parseSave(saveStored ?? null, teamStored ?? null);
+  const unreadContests = {
+    individual: (saveStored === undefined ? data : stored).unreadContests?.individual,
+    team: (teamStored === undefined ? data : stored).unreadContests?.team,
+  };
+  const merged = mergedSave(stored, data, { ...stored, unreadContests });
   const texts = saveTexts(merged);
-  if (teamStored === undefined || texts.team !== (teamStored ?? "null")) {
-    await backend.set(TEAM_CONTEST_KEY, texts.team);
-  }
+  if (teamStored !== undefined || texts.team !== "null") await backend.set(TEAM_CONTEST_KEY, texts.team);
   await backend.set(SAVE_KEY, texts.save);
   return merged;
 }

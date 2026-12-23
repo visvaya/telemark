@@ -180,9 +180,10 @@ function storedContests(inSave: unknown, teamJson: string | null): Pick<SaveData
   const own = parseSavedContest(inSave);
   const released = own?.settings.kind === "team" ? own : null;
   const teamStored = released ?? (teamJson === null ? null : storedValue(teamJson));
+  const apart = parseSavedContest(teamStored);
   const contests = {
     individual: released ? null : own,
-    team: released ?? parseSavedContest(teamStored),
+    team: released ?? (apart?.settings.kind === "team" ? apart : null),
   };
   const unread: Partial<Record<CompetitionKind, unknown>> = {};
   if (own === null && inSave !== null) unread.individual = inSave;
