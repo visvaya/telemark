@@ -75,10 +75,12 @@ import { isCompatBundleFile } from "./bundle-choice.mjs";
 // at 211005 bytes with the waiting jump (186515), and raised with them to the next 100 bytes. Measured again on
 // 2026-12-22 at 211519 bytes (187054 for the modern bundle) with the fis rule and the reason in the jump view, and
 // raised with it to the next 100 bytes; measured again the same day at 211541 bytes (187033 for the modern bundle)
-// with the jumper's name kept in the bar beside the reason, both still under the same budgets.
+// with the jumper's name kept in the bar beside the reason, both still under the same budgets. Measured on
+// 2026-12-23 at 211726 bytes (187250 for the modern bundle) with the team competition in the competition reducer,
+// and raised with it to the next 100 bytes.
 export const DIST_BUDGETS = {
-  JS_GZIP_BUDGET_BYTES: 187_100,
-  COMPAT_JS_GZIP_BUDGET_BYTES: 211_600,
+  JS_GZIP_BUDGET_BYTES: 187_300,
+  COMPAT_JS_GZIP_BUDGET_BYTES: 211_800,
   CSS_GZIP_BUDGET_BYTES: 26_000,
   // Measured on 2026-10-13: the service worker 3890 bytes gzip (3160 before it kept the release before for the
   // pages that still need it), the four icons 9682 bytes. Measured again on 2026-12-11: the service worker 4500
