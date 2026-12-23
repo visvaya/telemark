@@ -1,9 +1,12 @@
-"""Builds the Polish letters missing from Silkscreen as a small fallback font.
+"""Builds the letters and signs missing from Silkscreen as a small fallback font.
 
-Silkscreen covers only "ó" of the Polish alphabet. This script takes the base
-letters from Silkscreen and adds the marks on the same 125-unit pixel grid,
-so text set in Silkscreen falls back to these glyphs for the other letters.
-Silkscreen draws lower and upper case alike, so both share one glyph.
+Names keep every character the picture's font draws (`fontDraws` in
+src/render/pixel-font.ts), and Silkscreen lacks some of them, most of the Polish
+alphabet included. This script takes the base letters from Silkscreen and adds
+the marks on the same 125-unit pixel grid, so text set in Silkscreen falls back
+to these glyphs; src/ui/font-coverage.test.ts fails when a character is missing.
+Silkscreen draws lower and upper case alike, so both share one glyph. The family
+keeps the name it got when it held only the Polish letters.
 
 Usage: uv run python tools/font/make_polish_font.py <silkscreen-latin-400-normal.woff2> <out.woff2>
 
@@ -35,15 +38,60 @@ BUILT_S_SINCE_1904 = 3874562690
 # (glyph name, code points, base glyph, base shift in px, advance change in px,
 #  extra pixels as (column, row) with row 0 on the baseline, acute shift in px)
 Rect = tuple[int, int]
+# Marks two rows high over the body, one empty row above it, as Silkscreen sets its own. The caron comes in two
+# widths, for letters four and three pixels wide.
+CARON: list[Rect] = [(1, 7), (4, 7), (2, 6), (3, 6)]
+NARROW_CARON: list[Rect] = [(1, 7), (3, 7), (2, 6)]
+# Wider at the bottom than the mark of Silkscreen's "Å", which is shaped like a caron.
+BREVE: list[Rect] = [(1, 7), (4, 7), (1, 6), (2, 6), (3, 6), (4, 6)]
+# Two separate strokes: closer together they would be Silkscreen's tilde.
+DOUBLE_ACUTE: list[Rect] = [(1, 6), (2, 7), (4, 6), (5, 7)]
+# Attached to the letter, as Silkscreen's "Ç"; the comma below stands apart.
+CEDILLA: list[Rect] = [(2, -1), (1, -2)]
+COMMA_BELOW: list[Rect] = [(2, -2)]
 LETTERS: list[tuple[str, tuple[int, ...], str, int, int, list[Rect], int | None]] = [
+    ("abreve", (0x0103, 0x0102), "a", 0, 0, BREVE, None),
     ("aogonek", (0x0105, 0x0104), "a", 0, 0, [(4, -1), (5, -2)], None),
     ("cacute", (0x0107, 0x0106), "c", 0, 0, [], 1),
+    ("ccaron", (0x010D, 0x010C), "c", 0, 0, CARON, None),
+    ("dcaron", (0x010F, 0x010E), "d", 0, 0, CARON, None),
+    ("dcroat", (0x0111, 0x0110), "d", 1, 1, [(1, 2), (3, 2)], None),
+    ("edotaccent", (0x0117, 0x0116), "e", 0, 0, [(2, 6)], None),
     ("eogonek", (0x0119, 0x0118), "e", 0, 0, [(3, -1), (4, -2)], None),
+    ("ecaron", (0x011B, 0x011A), "e", 0, 0, NARROW_CARON, None),
+    ("gbreve", (0x011F, 0x011E), "g", 0, 0, BREVE, None),
+    ("iogonek", (0x012F, 0x012E), "i", 0, 0, [(1, -1), (2, -2)], None),
+    ("idotaccent", (0x0130,), "i", 0, 0, [(1, 6)], None),
+    ("dotlessi", (0x0131,), "i", 0, 0, [], None),
+    ("lacute", (0x013A, 0x0139), "l", 0, 0, [], 1),
+    # An apostrophe beside the stem, as the letter is written.
+    ("lcaron", (0x013E, 0x013D), "l", 0, 0, [(3, 4), (3, 3)], None),
     ("lslash", (0x0142, 0x0141), "l", 1, 1, [(1, 2), (3, 3)], None),
     ("nacute", (0x0144, 0x0143), "n", 0, 0, [], 2),
+    ("ncaron", (0x0148, 0x0147), "n", 0, 0, [(2, 7), (4, 7), (3, 6)], None),
+    ("ohungarumlaut", (0x0151, 0x0150), "o", 0, 0, DOUBLE_ACUTE, None),
+    ("racute", (0x0155, 0x0154), "r", 0, 0, [], 1),
+    ("rcaron", (0x0159, 0x0158), "r", 0, 0, CARON, None),
     ("sacute", (0x015B, 0x015A), "s", 0, 0, [], 1),
+    ("scedilla", (0x015F, 0x015E), "s", 0, 0, CEDILLA, None),
+    # Kinked: straight under the stem, a cedilla turns the letter into a "J".
+    ("tcedilla", (0x0163, 0x0162), "t", 0, 0, [(3, -1), (2, -2)], None),
+    ("tcaron", (0x0165, 0x0164), "t", 0, 0, NARROW_CARON, None),
+    ("uring", (0x016F, 0x016E), "u", 0, 0, [(2, 6), (3, 6), (2, 7), (3, 7)], None),
+    ("uhungarumlaut", (0x0171, 0x0170), "u", 0, 0, DOUBLE_ACUTE, None),
+    ("uogonek", (0x0173, 0x0172), "u", 0, 0, [(3, -1), (4, -2)], None),
     ("zacute", (0x017A, 0x0179), "z", 0, 0, [], 1),
     ("zdotaccent", (0x017C, 0x017B), "z", 0, 0, [(2, 6)], None),
+    ("longs", (0x017F,), "s", 0, 0, [], None),
+    ("scommaaccent", (0x0219, 0x0218), "s", 0, 0, COMMA_BELOW, None),
+    ("tcommaaccent", (0x021B, 0x021A), "t", 0, 0, COMMA_BELOW, None),
+    # The full-width signs of units, small letters in the picture, as Silkscreen's own.
+    ("fullwidthslash", (0xFF0F,), "slash", 0, 0, [], None),
+    ("fullwidthh", (0xFF48,), "h", 0, 0, [], None),
+    ("fullwidthk", (0xFF4B,), "k", 0, 0, [], None),
+    ("fullwidthm", (0xFF4D,), "m", 0, 0, [], None),
+    ("fullwidthp", (0xFF50,), "p", 0, 0, [], None),
+    ("fullwidtht", (0xFF54,), "t", 0, 0, [], None),
 ]
 
 
