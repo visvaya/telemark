@@ -48,9 +48,11 @@ test.skip(({ traits }) => !traits.desktop, "the first visit is measured once per
  * out (225 402 bytes).
  * Raised on 2026-12-23 for a kept competition of each kind: Firefox measured 225 948 bytes until the first screen and
  * Chromium 242 004 bytes until the game is stored.
+ * Raised on 2026-12-23 to 226 600 bytes for the stored game files and early save changes kept safe around startup:
+ * Firefox measured 226 571 bytes (226 062 before, all of the growth in the script).
  */
 const FIRST_VISIT_BUDGET = {
-  FIRST_SCREEN_BYTES: 226_200,
+  FIRST_SCREEN_BYTES: 226_600,
   READY_REQUESTS: 17,
   READY_BYTES: 242_700,
 } as const;
