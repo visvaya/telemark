@@ -346,7 +346,7 @@ export function withContest(save: SaveData, kind: CompetitionKind, contest: Save
  * unless the save itself holds one.
  */
 export function withTeamOf(read: SaveData, window: SaveData): SaveData {
-  if (read.contests.team !== null || read.unreadContests?.team !== undefined) return read;
+  if (read.contests.team !== null) return read;
   const { unreadContests: _unread, ...rest } = read;
   const unread = window.unreadContests?.team;
   return {
