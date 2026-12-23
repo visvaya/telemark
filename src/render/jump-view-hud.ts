@@ -24,7 +24,7 @@ export const BAR_HEIGHT_PX = 13;
 /** Where the capitals of the bar start, from its top line, and the margin of its texts from the sides. */
 const BAR_TEXT_TOP_PX = 3;
 const BAR_TEXT_SIDE_PX = 5;
-/** The bar's frame: palette indices of its fill, top line, left column and bottom line. */
+/** The bar's frame: palette indices of its fill, top line, side columns, bottom line and top corners. */
 const BAR = { fill: 0x05, top: 0x11, side: 0x0a, bottom: 0x08, topCorner: 0x0f } as const;
 /** Notes under the wind box: the first box's row, the step between boxes, a box's size and its text's inset. */
 const NOTES_TOP_PX = 57;

@@ -48,6 +48,10 @@ describe("the bar of the picture", () => {
         .slice(1, -1)
         .every((p) => p === hudColour(0x08)),
     ).toBe(true);
+    // With no name the columns next to the sides hold no text, only the fill.
+    for (let y = top + 1; y < last; y++) {
+      for (const p of [...row(fb, y).slice(1, 5), ...row(fb, y).slice(-5, -1)]) expect(p).toBe(hudColour(0x05));
+    }
   });
   it("holds Polish capitals with their accents and ogonki inside it, under its top line", () => {
     const { fb, top } = barWith("ŚĆŃÓŹŻ ĄĘŁ");
