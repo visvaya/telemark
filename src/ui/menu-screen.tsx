@@ -245,12 +245,12 @@ export function MenuScreen({
         {!touch && <QuitChoice />}
       </nav>
       <p className="note">{UI_TEXT.menu.filesHelp}</p>
-      {gameFiles.exe && (
+      {(gameFiles.exe ?? gameFiles.dat) && (
         <div className="files-status">
           <p className="note">
-            {UI_TEXT.menu.originalCount(originalCount)}
+            {originalCount > 0 && UI_TEXT.menu.originalCount(originalCount)}
             {filesRemembered
-              ? UI_TEXT.menu.filesRemembered(gameFiles.dat !== undefined)
+              ? UI_TEXT.menu.filesRemembered(gameFiles.exe !== undefined, gameFiles.dat !== undefined)
               : UI_TEXT.menu.filesNotRemembered}
           </p>
           {filesRemembered && (

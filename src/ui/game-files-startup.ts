@@ -46,7 +46,7 @@ export async function importGameFiles(store: GameFilesStore, chosen: GameFiles, 
   const { keep, hills, message } = gameFilesOutcome({ ...chosen, ...(exe ? { exe } : {}) }, hillsOfFiles, kept);
   if (keep === null) return { files: null, hills, message };
   // Every chosen exe was read by now; a chosen dat only when it is the one to keep.
-  const dat = chosen.dat !== undefined && keep.dat === chosen.dat ? chosen.dat : undefined;
+  const dat = keep.dat === chosen.dat ? chosen.dat : undefined;
   await store.save({ ...(chosen.exe ? { exe: chosen.exe } : {}), ...(dat ? { dat } : {}) });
   return { files: { ...kept, ...keep }, hills, message };
 }

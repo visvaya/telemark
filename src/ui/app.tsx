@@ -325,8 +325,9 @@ function useGameFiles() {
     if (taken.files) {
       filesChosen.current = true;
       setGameFiles(taken.files);
+      // None without a Dsj.exe, as after another window forgot the one this window read.
+      setOriginalHills(taken.hills ?? []);
     }
-    if (taken.hills) setOriginalHills(taken.hills);
     return taken.message;
   };
   const onForgetFiles = () => {

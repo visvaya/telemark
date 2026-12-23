@@ -88,7 +88,6 @@ export function saveSync(backend: StorageBackend, setSave: (update: (current: Sa
   };
   return {
     refresh,
-    saving,
     /** Changes the save and stores it; a change made before the stored save is in is stored with it. */
     update: ({ next, onStored }: SaveChange) => {
       if (early !== null) {

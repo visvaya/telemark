@@ -95,8 +95,8 @@ export const UI_TEXT = {
     filesHelp:
       "Skocznie z DSJ2 są w pliku Dsj.exe z twojej kopii gry: wystarczy go wybrać. Dsj.dat nie jest konieczny, ale daje nazwy skoczni z twojej wersji gry. Pliki zostają w przeglądarce, nic nie jest wysyłane.",
     originalCount: (count: number) => `Skocznie z DSJ2: ${count}. `,
-    filesRemembered: (withDat: boolean) =>
-      `Pliki (${withDat ? "Dsj.exe, Dsj.dat" : "Dsj.exe"}) zapamiętane w tej przeglądarce.`,
+    filesRemembered: (withExe: boolean, withDat: boolean) =>
+      `Pliki (${[withExe && "Dsj.exe", withDat && "Dsj.dat"].filter(Boolean).join(", ")}) zapamiętane w tej przeglądarce.`,
     filesNotRemembered:
       "Ta przeglądarka nie pozwala ich zapamiętać: po zamknięciu strony trzeba będzie wybrać je ponownie.",
     filesForgotten: "Usunięto z gry zapamiętane pliki DSJ2.",

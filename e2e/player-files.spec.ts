@@ -199,3 +199,29 @@ test("choosing Dsj.exe alone keeps the Dsj.dat another window stored meanwhile",
   await expect.poll(() => storedRecord(page)).toEqual({ exe: standInExe(120), dat: standInDat(2) });
   await expect(page.getByText(/Pliki \(Dsj\.exe, Dsj\.dat\) zapamiętane/)).toBeVisible();
 });
+
+test("a Dsj.dat kept without a Dsj.exe is listed by its own name and can be removed", async ({ page, traits }) => {
+  await openMenu(page);
+  // Bytes that are no game, beside a Dsj.dat of use.
+  await storeGameFiles(page, { exe: [77, 90, 0, 0, 1, 2, 3], dat: standInDat(1) });
+  await openMenu(page);
+  await expect(page.getByRole("status")).toHaveText(UNREADABLE_GAME_FILE);
+  const listed = page.getByText("Pliki (Dsj.dat) zapamiętane w tej przeglądarce.", { exact: true });
+  await expect(listed).toBeVisible();
+
+  await press(button(page, "Usuń z gry zapamiętane pliki DSJ2"), traits);
+  await expect(listed).toHaveCount(0);
+  await expect.poll(() => storedGameFiles(page)).toEqual([]);
+});
+
+test("hills of a Dsj.exe another window forgot go once this window takes in a lone Dsj.dat", async ({ page }) => {
+  await openMenu(page);
+  const input = page.locator('input[type="file"]');
+  await input.setInputFiles([chosenFile("Dsj.exe", standInExe(105)), chosenFile("Dsj.dat", standInDat(1))]);
+  await expect(page.getByText(/Skocznie z DSJ2: 1\./)).toBeVisible();
+
+  await storeGameFiles(page, {});
+  await input.setInputFiles(chosenFile("Dsj.dat", standInDat(2)));
+  await expect(page.getByText("Pliki (Dsj.dat) zapamiętane w tej przeglądarce.", { exact: true })).toBeVisible();
+  await expect(page.getByText(/Skocznie z DSJ2: \d/)).toHaveCount(0);
+});
