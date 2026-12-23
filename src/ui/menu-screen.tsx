@@ -1,11 +1,8 @@
 import { Fragment, useEffect, useRef, useState, type ChangeEvent, type RefObject } from "react";
 import type { CompetitionKind } from "../game/competition";
-import { originalHillChoices, type HillChoice } from "../game/hill-choice";
 import { ORIGINAL_GAME_URL, SOURCE_CODE_URL, versionLabel } from "../game/version";
-import { readOriginalHills } from "../original/original-hills";
 import type { GameFiles } from "../storage/game-files-store";
 import { UI_TEXT } from "../text/ui-text";
-import { gameFilesOutcome } from "./game-files-choice";
 import { OfflineNotice, Subtitle, UpdateCheck, UpdateNotice, useLastingWait } from "./offline-notice";
 import { typeset } from "./typeset";
 import { useEntryFocus } from "./use-entry-focus";
@@ -25,7 +22,8 @@ interface Props {
   initialMessage?: { text: string; error: boolean } | null;
   /** Whether chosen files are kept for the next visit (false: only until the page closes). */
   filesRemembered: boolean;
-  onGameFiles: (files: GameFiles) => void;
+  /** Takes in the chosen files; gives back what to tell the player. */
+  onChooseFiles: (files: GameFiles) => Promise<{ text: string; error: boolean }>;
   onForgetFiles: () => void;
   persistent: boolean;
   /** Whether replays can be stored only for this visit: the browser store keeps failing. */
@@ -38,7 +36,6 @@ interface Props {
   onOpen: (
     screen: "hills" | "contest-setup" | "replays" | "outfit" | "settings" | "howto" | "install" | "about",
   ) => void;
-  onOriginalHills: (hills: HillChoice[]) => void;
   /** The kept competitions, one of each kind at most. */
   kept: readonly KeptContest[];
   /** Goes on with the kept competition of the kind; gives back why it cannot instead. */
@@ -187,14 +184,13 @@ export function MenuScreen({
   gameFiles,
   initialMessage = null,
   filesRemembered,
-  onGameFiles,
+  onChooseFiles,
   onForgetFiles,
   persistent,
   replaysNotStored,
   offline,
   diagnostics,
   onOpen,
-  onOriginalHills,
   kept,
   onResume,
   focusOnEntry,
@@ -215,19 +211,11 @@ export function MenuScreen({
     // The same files chosen again must still raise a change.
     input.value = "";
     if (files.length === 0) return;
-    // Files may come one at a time (some pickers allow only one), so new ones join those chosen before.
     const chosen = await Promise.all([bytesOf(files, "dsj.exe"), bytesOf(files, "dsj.dat")]).catch(() => null);
     if (chosen === null) return setMessage({ text: UI_TEXT.fileNotRead, error: true });
-    const exe = chosen[0] ?? gameFiles.exe;
-    const dat = chosen[1] ?? gameFiles.dat;
-    const outcome = gameFilesOutcome(
-      { ...(exe ? { exe } : {}), ...(dat ? { dat } : {}) },
-      (exeBytes, datBytes) => originalHillChoices(readOriginalHills(exeBytes, datBytes)),
-      gameFiles,
-    );
-    if (outcome.keep) onGameFiles(outcome.keep);
-    if (outcome.hills) onOriginalHills(outcome.hills);
-    setMessage(outcome.message);
+    const [exe, dat] = chosen;
+    // Files may come one at a time (some pickers allow only one), so new ones join those chosen before.
+    setMessage(await onChooseFiles({ ...(exe ? { exe } : {}), ...(dat ? { dat } : {}) }));
   };
 
   return (

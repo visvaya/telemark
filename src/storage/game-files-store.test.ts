@@ -27,26 +27,35 @@ describe("game files store", () => {
     expect(parseStoredGameFiles(null)).toEqual({});
   });
 
-  it("forgets the stored files only while they are still the files given, byte for byte", async () => {
+  it("keeps the stored file that a save does not give", async () => {
     const store = memoryGameFilesStore();
     const exe = new Uint8Array([77, 90, 1]);
     const dat = new Uint8Array([9, 8]);
     await store.save({ exe, dat });
-    await store.forgetIfStill({ exe: new Uint8Array([77, 90, 2]), dat });
-    await store.forgetIfStill({ exe, dat: new Uint8Array([9, 7]) });
-    await store.forgetIfStill({ exe });
-    await store.forgetIfStill({ exe, dat: new Uint8Array([9]) });
+    const newer = new Uint8Array([77, 90, 2]);
+    await store.save({ exe: newer });
+    expect(await store.load()).toEqual({ exe: newer, dat });
+    const newerDat = new Uint8Array([9, 7]);
+    await store.save({ dat: newerDat });
+    expect(await store.load()).toEqual({ exe: newer, dat: newerDat });
+  });
+
+  it("forgets the stored Dsj.exe only while it is still the one given, byte for byte, and keeps Dsj.dat", async () => {
+    const store = memoryGameFilesStore();
+    const exe = new Uint8Array([77, 90, 1]);
+    const dat = new Uint8Array([9, 8]);
+    await store.save({ exe, dat });
+    await store.forgetExeIfStill(new Uint8Array([77, 90, 2]));
+    await store.forgetExeIfStill(new Uint8Array([77, 90]));
     expect(await store.load()).toEqual({ exe, dat });
-    await store.forgetIfStill({ exe: new Uint8Array(exe), dat: new Uint8Array(dat) });
-    expect(await store.load()).toEqual({});
+    await store.forgetExeIfStill(new Uint8Array(exe));
+    expect(await store.load()).toEqual({ dat });
     // Nothing left to forget is no error.
-    await store.forgetIfStill({ exe, dat });
-    expect(await store.load()).toEqual({});
-    // A missing dat matches only a missing dat.
+    await store.forgetExeIfStill(exe);
+    expect(await store.load()).toEqual({ dat });
+    await store.clear();
     await store.save({ exe });
-    await store.forgetIfStill({ exe, dat });
-    expect(await store.load()).toEqual({ exe });
-    await store.forgetIfStill({ exe });
+    await store.forgetExeIfStill(exe);
     expect(await store.load()).toEqual({});
   });
 
@@ -56,7 +65,7 @@ describe("game files store", () => {
       load: () => Promise.reject(new Error("blocked")),
       save: () => Promise.reject(new Error("blocked")),
       clear: () => Promise.reject(new Error("blocked")),
-      forgetIfStill: () => Promise.reject(new Error("blocked")),
+      forgetExeIfStill: () => Promise.reject(new Error("blocked")),
     };
     const store = withFallback(failing);
     const exe = new Uint8Array([7]);
@@ -71,11 +80,11 @@ describe("game files store", () => {
       load: () => Promise.resolve({ exe: new Uint8Array([1]) }),
       save: () => Promise.reject(new Error("blocked")),
       clear: () => Promise.reject(new Error("blocked")),
-      forgetIfStill: () => Promise.reject(new Error("blocked")),
+      forgetExeIfStill: () => Promise.reject(new Error("blocked")),
     };
     const store = withFallback(failing);
     const exe = new Uint8Array([7]);
-    await expect(store.forgetIfStill({ exe })).resolves.toBeUndefined();
+    await expect(store.forgetExeIfStill(exe)).resolves.toBeUndefined();
     expect(store.name).toBe("memory");
     await store.save({ exe });
     expect(await store.load()).toEqual({ exe });

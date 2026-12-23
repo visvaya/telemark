@@ -1,4 +1,7 @@
 import type { Page } from "@playwright/test";
+import { ORIGINAL_SOUND_ID } from "../src/audio/original-sound";
+import { buildImage, mzExecutable } from "../src/original/test-support/hill-table-image";
+import { resourceFile } from "../src/original/test-support/resource-file";
 import {
   TEXT,
   builtInHill,
@@ -12,16 +15,21 @@ import {
 import { expect, test } from "./support/fixtures";
 import { asSet } from "./support/typeset-text";
 
-// No file of the original game is available to the tests, so only the refusals are covered.
+// No file of the original game is available to the tests: stand-ins built as the unit tests build them are used.
 
 const NOT_A_GAME_FILE = "Wśród wybranych plików nie ma Dsj.exe.";
 const UNREADABLE_GAME_FILE = "Nie udało się odczytać plików: to nie są pliki DSJ2 w wersji 2.10P albo są uszkodzone.";
 
-/** What the game keeps of the player's files in IndexedDB: the names of the stored parts. */
-function storedGameFiles(page: Page): Promise<string[]> {
+interface GameRecord {
+  exe?: number[];
+  dat?: number[];
+}
+
+/** What the game keeps of the player's files in IndexedDB. */
+function storedRecord(page: Page): Promise<GameRecord> {
   return page.evaluate(
     () =>
-      new Promise<string[]>((resolve, reject) => {
+      new Promise<GameRecord>((resolve, reject) => {
         // The game has opened the database by now, so opening it here does not create it without its store.
         const open = indexedDB.open("telemark");
         open.addEventListener("error", () => reject(new Error("The database of the game files did not open")));
@@ -32,13 +40,20 @@ function storedGameFiles(page: Page): Promise<string[]> {
           read.addEventListener("success", () => {
             const record: unknown = read.result;
             db.close();
-            const parts = typeof record === "object" && record !== null ? Object.keys(record) : [];
-            resolve(parts.filter((part) => part === "exe" || part === "dat"));
+            const parts = typeof record === "object" && record !== null ? Object.entries(record) : [];
+            resolve(
+              Object.fromEntries(
+                parts.flatMap(([part, bytes]) => (bytes instanceof Uint8Array ? [[part, [...bytes]]] : [])),
+              ),
+            );
           });
         });
       }),
   );
 }
+
+/** The names of the stored parts. */
+const storedGameFiles = async (page: Page): Promise<string[]> => Object.keys(await storedRecord(page));
 
 async function expectRefusal(page: Page, message: string): Promise<void> {
   const status = page.getByRole("status");
@@ -109,10 +124,10 @@ test("a file the browser cannot read is told on every screen that reads one", as
   await expect(page.getByLabel("Wczytaj zawody z pliku")).toHaveValue("");
 });
 
-/** Stores a record as an earlier visit would have left it: the game's own schema, with bytes that are no game. */
-function storeDamagedGameFiles(page: Page): Promise<void> {
+/** Stores a record as an earlier visit or another window would have left it, in the game's own schema. */
+function storeGameFiles(page: Page, files: GameRecord): Promise<void> {
   return page.evaluate(
-    () =>
+    ({ exe, dat }) =>
       new Promise<void>((resolve, reject) => {
         // The game may not have opened its database yet: make the store as the game does, at version 1.
         const open = indexedDB.open("telemark", 1);
@@ -121,14 +136,20 @@ function storeDamagedGameFiles(page: Page): Promise<void> {
         open.addEventListener("success", () => {
           const db = open.result;
           const tx = db.transaction("files", "readwrite");
-          tx.objectStore("files").put({ schemaVersion: 1, exe: new Uint8Array([77, 90, 0, 0, 1, 2, 3]) }, "game");
-          tx.addEventListener("error", () => reject(new Error("The damaged game files could not be stored")));
+          const record = {
+            schemaVersion: 1,
+            ...(exe ? { exe: new Uint8Array(exe) } : {}),
+            ...(dat ? { dat: new Uint8Array(dat) } : {}),
+          };
+          tx.objectStore("files").put(record, "game");
+          tx.addEventListener("error", () => reject(new Error("The game files could not be stored")));
           tx.addEventListener("complete", () => {
             db.close();
             resolve();
           });
         });
       }),
+    files,
   );
 }
 
@@ -137,7 +158,8 @@ test("game files from an earlier visit that cannot be read are dropped, and the 
   traits,
 }) => {
   await openMenu(page);
-  await storeDamagedGameFiles(page);
+  // Bytes that are no game.
+  await storeGameFiles(page, { exe: [77, 90, 0, 0, 1, 2, 3] });
   await openMenu(page);
   const status = page.getByRole("status");
   await expect(status).toHaveText(UNREADABLE_GAME_FILE);
@@ -149,4 +171,31 @@ test("game files from an earlier visit that cannot be read are dropped, and the 
   await press(button(page, "Wstecz"), traits);
   await expect(page.getByRole("heading", { name: TEXT.menuHeading })).toBeVisible();
   await expect(page.getByText(UNREADABLE_GAME_FILE)).toHaveCount(0);
+});
+
+/** A stand-in for Dsj.exe with one hill, and a Dsj.dat with a sample for every sound of the original. */
+const standInExe = (k: number) => [...mzExecutable(buildImage([{ k, takeoff: 52.3 }], false))];
+const standInDat = (level: number) => [
+  ...resourceFile(
+    new Map(Object.values(ORIGINAL_SOUND_ID).map((id) => [id, new Uint8Array(32).fill(level)] as const)),
+    Math.max(...Object.values(ORIGINAL_SOUND_ID)) + 1,
+  ),
+];
+
+const chosenFile = (name: string, bytes: number[]) => ({
+  name,
+  mimeType: "application/octet-stream",
+  buffer: Buffer.from(bytes),
+});
+
+test("choosing Dsj.exe alone keeps the Dsj.dat another window stored meanwhile", async ({ page }) => {
+  await openMenu(page);
+  const input = page.locator('input[type="file"]');
+  await input.setInputFiles([chosenFile("Dsj.exe", standInExe(105)), chosenFile("Dsj.dat", standInDat(1))]);
+  await expect.poll(() => storedGameFiles(page)).toEqual(["exe", "dat"]);
+
+  await storeGameFiles(page, { exe: standInExe(105), dat: standInDat(2) });
+  await input.setInputFiles(chosenFile("Dsj.exe", standInExe(120)));
+  await expect.poll(() => storedRecord(page)).toEqual({ exe: standInExe(120), dat: standInDat(2) });
+  await expect(page.getByText(/Pliki \(Dsj\.exe, Dsj\.dat\) zapamiętane/)).toBeVisible();
 });

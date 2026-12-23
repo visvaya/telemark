@@ -3,7 +3,7 @@ import { ORIGINAL_SOUND_ID } from "../audio/original-sound";
 import { buildImage, mzExecutable } from "../original/test-support/hill-table-image";
 import { resourceFile } from "../original/test-support/resource-file";
 import { memoryGameFilesStore, withFallback, type GameFiles, type GameFilesStore } from "../storage/game-files-store";
-import { restoreGameFiles } from "./game-files-startup";
+import { importGameFiles, restoreGameFiles } from "./game-files-startup";
 
 const unreadableExe = new Uint8Array([1, 2, 3]);
 const dat = new Uint8Array([4, 5]);
@@ -28,18 +28,18 @@ function storeWithLoadMeanwhile(inner: GameFilesStore, meanwhile: () => Promise<
 }
 
 describe("game files kept from an earlier visit", () => {
-  it("forgets them when they are still the files that failed to read", async () => {
+  it("forgets only the Dsj.exe that failed to read and keeps the Dsj.dat", async () => {
     const store = memoryGameFilesStore();
     await store.save({ exe: unreadableExe, dat });
-    expect(await restoreGameFiles(store, () => true)).toEqual({ kind: "dropped" });
-    expect(await store.load()).toEqual({});
+    expect(await restoreGameFiles(store, () => true)).toEqual({ kind: "dropped", files: { dat } });
+    expect(await store.load()).toEqual({ dat });
   });
 
   it("leaves the pair another tab stored meanwhile, which loads on the next visit", async () => {
     const inner = memoryGameFilesStore();
     await inner.save({ exe: unreadableExe, dat });
     const store = storeWithLoadMeanwhile(inner, () => inner.save(goodPair));
-    expect(await restoreGameFiles(store, () => true)).toEqual({ kind: "dropped" });
+    expect(await restoreGameFiles(store, () => true)).toEqual({ kind: "dropped", files: { dat } });
     expect(await inner.load()).toEqual(goodPair);
   });
 
@@ -47,17 +47,17 @@ describe("game files kept from an earlier visit", () => {
     const inner = memoryGameFilesStore();
     await inner.save({ exe: unreadableExe });
     const store = storeWithLoadMeanwhile(inner, () => inner.clear());
-    expect(await restoreGameFiles(store, () => true)).toEqual({ kind: "dropped" });
+    expect(await restoreGameFiles(store, () => true)).toEqual({ kind: "dropped", files: {} });
     expect(await inner.load()).toEqual({});
   });
 
-  it("loads a valid stored Dsj.exe alone when the stored Dsj.dat cannot be read", async () => {
+  it("loads the hills without a stored Dsj.dat that cannot be read, and shows it as stored", async () => {
     const store = memoryGameFilesStore();
     await store.save({ exe: gameExe, dat: brokenDat });
     const restored = await restoreGameFiles(store, () => true);
     expect(restored.kind).toBe("loaded");
     if (restored.kind !== "loaded") throw new Error("not loaded");
-    expect(restored.files).toEqual({ exe: gameExe });
+    expect(restored.files).toEqual({ exe: gameExe, dat: brokenDat });
     expect(restored.hills.map((hill) => hill.kPointM)).toEqual([105]);
     expect(await store.load()).toEqual({ exe: gameExe, dat: brokenDat });
   });
@@ -90,10 +90,10 @@ describe("game files kept from an earlier visit", () => {
       load: () => Promise.resolve({ exe: unreadableExe }),
       save: () => Promise.reject(new Error("blocked")),
       clear: () => Promise.reject(new Error("blocked")),
-      forgetIfStill: () => Promise.reject(new Error("blocked")),
+      forgetExeIfStill: () => Promise.reject(new Error("blocked")),
     };
     const store = withFallback(failing);
-    expect(await restoreGameFiles(store, () => true)).toEqual({ kind: "dropped" });
+    expect(await restoreGameFiles(store, () => true)).toEqual({ kind: "dropped", files: {} });
     expect(store.name).toBe("memory");
     await store.save(goodPair);
     expect(await store.load()).toEqual(goodPair);
@@ -116,5 +116,78 @@ describe("game files kept from an earlier visit", () => {
     loading.resolve();
     expect(await restored).toEqual({ kind: "none" });
     expect(await inner.load()).toEqual({ exe: unreadableExe });
+  });
+});
+
+describe("game files chosen by the player", () => {
+  const newerExe = mzExecutable(buildImage([{ k: 120, takeoff: 60 }], false));
+  const otherSoundDat = resourceFile(
+    new Map(Object.values(ORIGINAL_SOUND_ID).map((id): [number, Uint8Array] => [id, new Uint8Array(33)])),
+    415,
+  );
+
+  // The window holds nothing: the stored files have not loaded yet, or another window stored them since.
+  it("join the stored files, though the window does not hold them yet", async () => {
+    const store = memoryGameFilesStore();
+    await store.save({ exe: gameExe, dat: soundDat });
+    const taken = await importGameFiles(store, { exe: newerExe }, {});
+    expect(taken.files).toEqual({ exe: newerExe, dat: soundDat });
+    expect(taken.hills?.map((hill) => hill.kPointM)).toEqual([120]);
+    expect(await store.load()).toEqual({ exe: newerExe, dat: soundDat });
+  });
+
+  it("leave a newer Dsj.dat of another window stored, over the one this window holds", async () => {
+    const store = memoryGameFilesStore();
+    await store.save({ exe: gameExe, dat: otherSoundDat });
+    const taken = await importGameFiles(store, { exe: newerExe }, { exe: gameExe, dat: soundDat });
+    expect(taken.files).toEqual({ exe: newerExe, dat: otherSoundDat });
+    expect(await store.load()).toEqual({ exe: newerExe, dat: otherSoundDat });
+  });
+
+  it("write only what was chosen, when another window stores meanwhile", async () => {
+    const inner = memoryGameFilesStore();
+    await inner.save({ exe: gameExe, dat: soundDat });
+    const store = storeWithLoadMeanwhile(inner, () => inner.save({ dat: otherSoundDat }));
+    await importGameFiles(store, { exe: newerExe }, {});
+    expect(await inner.load()).toEqual({ exe: newerExe, dat: otherSoundDat });
+  });
+
+  it("do not write a chosen Dsj.dat that gives nothing", async () => {
+    const store = memoryGameFilesStore();
+    await store.save({ exe: gameExe, dat: soundDat });
+    const taken = await importGameFiles(store, { dat: brokenDat }, {});
+    expect(taken.files).toEqual({ exe: gameExe, dat: soundDat });
+    expect(await store.load()).toEqual({ exe: gameExe, dat: soundDat });
+  });
+
+  it("change nothing when they cannot be read", async () => {
+    const store = memoryGameFilesStore();
+    await store.save({ exe: gameExe, dat: soundDat });
+    const taken = await importGameFiles(store, { exe: unreadableExe }, {});
+    expect(taken.files).toBeNull();
+    expect(taken.hills).toBeNull();
+    expect(taken.message.error).toBe(true);
+    expect(await store.load()).toEqual({ exe: gameExe, dat: soundDat });
+  });
+
+  it("are taken although the stored Dsj.exe cannot be read", async () => {
+    const store = memoryGameFilesStore();
+    await store.save({ exe: unreadableExe });
+    const taken = await importGameFiles(store, { dat: soundDat }, {});
+    expect(taken.files).toEqual({ dat: soundDat });
+    expect(await store.load()).toEqual({ dat: soundDat });
+  });
+
+  it("join those the window holds when the store has fallen back to memory", async () => {
+    const store = withFallback({
+      name: "indexedDB",
+      load: () => Promise.reject(new Error("blocked")),
+      save: () => Promise.reject(new Error("blocked")),
+      clear: () => Promise.reject(new Error("blocked")),
+      forgetExeIfStill: () => Promise.reject(new Error("blocked")),
+    });
+    const taken = await importGameFiles(store, { dat: soundDat }, { exe: gameExe });
+    expect(taken.files).toEqual({ exe: gameExe, dat: soundDat });
+    expect(taken.hills?.map((hill) => hill.kPointM)).toEqual([105]);
   });
 });

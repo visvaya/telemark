@@ -40,7 +40,7 @@ import { usePageSounds, type PageSounds } from "./use-sound-engine";
 import { saveSync } from "./save-sync";
 import { useFocusRules } from "./use-focus-rules";
 import { useRecordGhost, useReplayShelf } from "./use-replay-shelf";
-import { restoreGameFiles } from "./game-files-startup";
+import { importGameFiles, restoreGameFiles } from "./game-files-startup";
 import { useCompetition } from "./use-competition";
 import { recordSaveOf, type RecordWrite } from "./record-save";
 import type { RecordSave } from "../render/jump-view";
@@ -295,17 +295,18 @@ function useGameFiles() {
   const filesChosen = useRef(false);
   const menuLeft = useRef(false);
 
-  // Game files kept from an earlier visit bring their hills back without asking again; unreadable ones are dropped
-  // and the player is told so as at a failed import.
+  // Game files kept from an earlier visit bring their hills back without asking again; an unreadable Dsj.exe is
+  // dropped and the player is told so as at a failed import.
   useEffect(() => {
     let cancelled = false;
     void restoreGameFiles(filesStore, () => !cancelled).then((restored) => {
       if (cancelled) return;
       setFilesStoreName(filesStore.name);
-      if (restored.kind === "loaded" && !filesChosen.current) {
-        setOriginalHills(restored.hills);
+      if (restored.kind !== "none" && !filesChosen.current) {
+        setOriginalHills(restored.kind === "loaded" ? restored.hills : []);
         setGameFiles(restored.files);
-      } else if (restored.kind === "dropped" && !menuLeft.current) {
+      }
+      if (restored.kind === "dropped" && !menuLeft.current) {
         setFilesMessage({ text: UI_TEXT.gameFiles.unreadable, error: true });
       }
     });
@@ -318,10 +319,16 @@ function useGameFiles() {
     setFilesMessage(null);
   };
 
-  const onGameFiles = (files: GameFiles) => {
-    filesChosen.current = true;
-    setGameFiles(files);
-    void filesStore.save(files).then(() => setFilesStoreName(filesStore.name));
+  /** Takes in the chosen files; gives back what to tell the player. */
+  const onChooseFiles = async (chosen: GameFiles) => {
+    const taken = await importGameFiles(filesStore, chosen, gameFiles);
+    setFilesStoreName(filesStore.name);
+    if (taken.files) {
+      filesChosen.current = true;
+      setGameFiles(taken.files);
+    }
+    if (taken.hills) setOriginalHills(taken.hills);
+    return taken.message;
   };
   const onForgetFiles = () => {
     filesChosen.current = true;
@@ -337,22 +344,17 @@ function useGameFiles() {
   }, [dat]);
   return {
     originalHills,
-    setOriginalHills,
     gameFiles,
     filesStoreName,
     filesMessage,
     clearFilesMessage,
-    onGameFiles,
+    onChooseFiles,
     onForgetFiles,
     originalSounds,
   };
 }
 
-/**
- * The save: read once, then changed through `update`, which stores every change. A write is merged with what
- * another window stored meanwhile (see mergedSave), and what it stored comes back into this window; what other
- * windows store comes in too (see saveSync).
- */
+/** The save: read once, then changed through `update`, which stores every change (see saveSync). */
 function useStoredSave() {
   const [save, setSave] = useState<SaveData>(emptySave);
   const [backend] = useState<StorageBackend>(detectBackend);
@@ -693,7 +695,7 @@ export function App({ diagnostics }: AppProps) {
       gameFiles={files.gameFiles}
       initialMessage={filesMessage}
       filesRemembered={files.filesStoreName !== "memory"}
-      onGameFiles={files.onGameFiles}
+      onChooseFiles={files.onChooseFiles}
       onForgetFiles={files.onForgetFiles}
       persistent={persistent}
       replaysNotStored={replays.notStored}
@@ -703,7 +705,6 @@ export function App({ diagnostics }: AppProps) {
       kept={keptContest.kept}
       onResume={keptContest.resumeKept}
       focusOnEntry={navigated}
-      onOriginalHills={files.setOriginalHills}
     />
   );
 }

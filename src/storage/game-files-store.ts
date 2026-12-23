@@ -15,13 +15,14 @@ export interface GameFilesStore {
   /** "indexedDB" or "memory" (gone on reload). */
   readonly name: string;
   load(): Promise<GameFiles>;
+  /** Stores the files given; a file not given stays as it is stored. */
   save(files: GameFiles): Promise<void>;
   clear(): Promise<void>;
   /**
-   * Removes the stored files only while they still hold exactly the bytes of `files` (the same exe and the same
-   * dat, byte for byte; a missing dat matches only a missing dat), so files another tab stored meanwhile stay.
+   * Removes the stored Dsj.exe only while it still is `exe`, byte for byte, so one another tab stored meanwhile
+   * stays. A stored Dsj.dat stays either way.
    */
-  forgetIfStill(files: GameFiles): Promise<void>;
+  forgetExeIfStill(exe: Uint8Array): Promise<void>;
 }
 
 function bytes(v: unknown): Uint8Array | undefined {
@@ -54,26 +55,33 @@ function sameBytes(a: Uint8Array | undefined, b: Uint8Array | undefined): boolea
   return a.length === b.length && a.every((byte, i) => byte === b[i]);
 }
 
-function sameGameFiles(a: GameFiles, b: GameFiles): boolean {
-  return sameBytes(a.exe, b.exe) && sameBytes(a.dat, b.dat);
+/** The record with the given files put over the stored ones. */
+function withFiles(current: unknown, files: GameFiles): object {
+  return record({ ...parseStoredGameFiles(current), ...files });
+}
+
+/** The record without its Dsj.exe when that is `exe`; any other record as it was. */
+function withoutExe(current: unknown, exe: Uint8Array): unknown {
+  const { exe: held, dat } = parseStoredGameFiles(current);
+  return sameBytes(held, exe) ? record(dat ? { dat } : {}) : current;
 }
 
 /** @internal Exported for tests and tools; the game does not import it. */
 export function memoryGameFilesStore(): GameFilesStore {
-  let stored: object | null = null;
+  let stored: unknown = null;
   return {
     name: "memory",
     load: () => Promise.resolve(parseStoredGameFiles(stored)),
     save: (files) => {
-      stored = record(files);
+      stored = withFiles(stored, files);
       return Promise.resolve();
     },
     clear: () => {
       stored = null;
       return Promise.resolve();
     },
-    forgetIfStill: (files) => {
-      if (sameGameFiles(parseStoredGameFiles(stored), files)) stored = null;
+    forgetExeIfStill: (exe) => {
+      stored = withoutExe(stored, exe);
       return Promise.resolve();
     },
   };
@@ -87,12 +95,13 @@ function indexedDbStore(idb: IDBFactory): GameFilesStore {
   return {
     name: "indexedDB",
     load: async () => parseStoredGameFiles(await stored.get()),
-    save: (files) => stored.put(record(files)),
+    // Read and written in one transaction, here and below, so no other tab writes between.
+    save: async (files) => {
+      await stored.update((current) => withFiles(current, files));
+    },
     clear: () => stored.delete(),
-    // Compared and replaced in one transaction, so no other tab writes between. A record that reads as no files
-    // (null) counts as removed; a record that is not the failed pair is written back as it was.
-    forgetIfStill: async (files) => {
-      await stored.update((current) => (sameGameFiles(parseStoredGameFiles(current), files) ? null : current));
+    forgetExeIfStill: async (exe) => {
+      await stored.update((current) => withoutExe(current, exe));
     },
   };
 }
@@ -132,6 +141,6 @@ export function withFallback(primary: GameFilesStore): GameFilesStore {
     load: () => run((s) => s.load()),
     save: (files) => run((s) => s.save(files)),
     clear: () => run((s) => s.clear()),
-    forgetIfStill: (files) => run((s) => s.forgetIfStill(files)),
+    forgetExeIfStill: (exe) => run((s) => s.forgetExeIfStill(exe)),
   };
 }
