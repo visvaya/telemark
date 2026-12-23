@@ -85,19 +85,6 @@ export function detectBackend(scope: { storage?: unknown; localStorage?: SyncKey
   return memoryBackend();
 }
 
-/**
- * The stored save, or null when there is none, it cannot be read, or the storage fails: nothing to take in. A failed
- * read of either key counts, as taking in the save alone would drop the window's team competition.
- */
-export async function readSave(backend: StorageBackend): Promise<SaveData | null> {
-  try {
-    const [json, team] = await Promise.all([backend.get(SAVE_KEY), backend.get(TEAM_CONTEST_KEY)]);
-    return json === null ? null : readableSave(json, team);
-  } catch {
-    return null;
-  }
-}
-
 /** The text under a key, or undefined when the read fails, as some hosts do for a key never written. */
 async function readText(backend: StorageBackend, key: string): Promise<string | null | undefined> {
   try {
@@ -105,6 +92,18 @@ async function readText(backend: StorageBackend, key: string): Promise<string | 
   } catch {
     return undefined;
   }
+}
+
+/**
+ * The stored save, or null when there is none, it cannot be read, or the storage fails: nothing to take in.
+ * `teamRead` is false when the team competition's key could not be read, so what it holds is not known.
+ */
+export async function readSave(backend: StorageBackend): Promise<{ save: SaveData; teamRead: boolean } | null> {
+  const json = await readText(backend, SAVE_KEY);
+  if (typeof json !== "string") return null;
+  const team = await readText(backend, TEAM_CONTEST_KEY);
+  const save = readableSave(json, team ?? null);
+  return save === null ? null : { save, teamRead: team !== undefined };
 }
 
 export async function loadSave(backend: StorageBackend): Promise<SaveData> {

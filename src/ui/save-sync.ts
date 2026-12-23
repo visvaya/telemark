@@ -1,4 +1,4 @@
-import { mergedSave, type SaveData } from "../storage/save-data";
+import { mergedSave, withTeamOf, type SaveData } from "../storage/save-data";
 import { readSave, type StorageBackend } from "../storage/save-store";
 
 /** Where the windows of the game tell each other that the stored save changed. */
@@ -22,15 +22,16 @@ export function saveSync(backend: StorageBackend, setSave: (update: (current: Sa
   const refresh = () => {
     const begunBefore = begun;
     const read = ++reads;
-    void readSave(backend).then((stored) => {
+    void readSave(backend).then((result) => {
       // Nothing readable (no save, a broken one, a failing storage), or older than what came in: nothing to take in.
-      if (stored === null || read < taken) return;
+      if (result === null || read < taken) return;
       taken = read;
       // A save of this window under way, or begun since the read, may hold settings newer than the ones read: then
       // only the records come in, and this window's settings stay until its save is stored. The read may also be
       // older than that save, so an unread competition comes in only if this window still holds one.
       const ownSettings = inFlight > 0 || begun !== begunBefore;
       setSave((current) => {
+        const stored = result.teamRead ? result.save : withTeamOf(result.save, current);
         if (!ownSettings) return mergedSave(current, stored, stored);
         return mergedSave(stored, current, current.unreadContests === undefined ? current : stored);
       });

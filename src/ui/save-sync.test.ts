@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { emptySave, type SaveData } from "../storage/save-data";
-import { SAVE_KEY, loadSave, memoryBackend } from "../storage/save-store";
+import { DEFAULT_COMPETITION_SETTINGS } from "../game/competition";
+import { startRun } from "../game/competition-run";
+import { keptOf } from "../game/contest-save";
+import { OWN_HILLS } from "../game/hill-choice";
+import { emptySave, withContest, type SaveData } from "../storage/save-data";
+import { SAVE_KEY, loadSave, memoryBackend, saveSave } from "../storage/save-store";
 import { saveSync } from "./save-sync";
 
 describe("reading the save another window stored", () => {
@@ -31,6 +35,29 @@ describe("reading the save another window stored", () => {
       sync.saving()(true);
     });
     expect(next.unreadContests).toBeUndefined();
+  });
+
+  it("takes in another window's competition from a host that rejects a key never written", async () => {
+    const memory = memoryBackend();
+    const backend = {
+      ...memory,
+      get: async (key: string) => {
+        const value = await memory.get(key);
+        if (value === null) throw new Error("no such key");
+        return value;
+      },
+    };
+    const hill = OWN_HILLS[0];
+    const run = hill ? startRun([hill], DEFAULT_COMPETITION_SETTINGS, 3, () => 1) : null;
+    if (!run) throw new Error("no run");
+    await saveSave(backend, withContest(emptySave(), "individual", keptOf(run, "board")));
+    const held = withContest(emptySave(), "team", keptOf(run, "board"));
+    const next = await new Promise<SaveData>((resolve) => {
+      saveSync(backend, (update) => resolve(update(held))).refresh();
+    });
+    expect(next.contests.individual).not.toBeNull();
+    // Its team competition stays: the failed read says nothing about it.
+    expect(next.contests.team).toBe(held.contests.team);
   });
 
   it("ignores a read that arrives after the one of a later read", async () => {

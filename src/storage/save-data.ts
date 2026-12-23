@@ -342,6 +342,21 @@ export function withContest(save: SaveData, kind: CompetitionKind, contest: Save
 }
 
 /**
+ * A save read while the team competition's key could not be: the window's team competition stands in for it,
+ * unless the save itself holds one.
+ */
+export function withTeamOf(read: SaveData, window: SaveData): SaveData {
+  if (read.contests.team !== null || read.unreadContests?.team !== undefined) return read;
+  const { unreadContests: _unread, ...rest } = read;
+  const unread = window.unreadContests?.team;
+  return {
+    ...rest,
+    contests: { ...read.contests, team: window.contests.team },
+    ...unreadOf({ ...read, unreadContests: { ...read.unreadContests, team: unread } }, () => true),
+  };
+}
+
+/**
  * The save to store when a window writes `mine` over `stored` (another window may have stored since): per hill the
  * record that stands (betterRecordOf), and the settings and the competitions of `mine`, as the last written. An
  * unreadable competition stays unless `mine` keeps one of its kind, and only as `disk`, the one of the two just read
