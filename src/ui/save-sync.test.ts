@@ -3,8 +3,9 @@ import { DEFAULT_COMPETITION_SETTINGS } from "../game/competition";
 import { startRun } from "../game/competition-run";
 import { keptOf } from "../game/contest-save";
 import { OWN_HILLS } from "../game/hill-choice";
-import { emptySave, withContest, type SaveData } from "../storage/save-data";
+import { emptySave, withContest, withJump, withSettings, type SaveData } from "../storage/save-data";
 import { SAVE_KEY, TEAM_CONTEST_KEY, loadSave, memoryBackend, saveSave } from "../storage/save-store";
+import type { RecordWrite } from "./record-save";
 import { saveSync } from "./save-sync";
 
 describe("reading the save another window stored", () => {
@@ -91,5 +92,66 @@ describe("reading the save another window stored", () => {
     answers[0]?.(JSON.stringify({ ...emptySave(), contest: { of: "a newer game" } }));
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(window.unreadContests).toBeUndefined();
+  });
+});
+
+/** Lets the writes and notices under way finish. */
+const settled = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+describe("changing the save while the stored one is being read", () => {
+  const jump = { distanceM: 30, points: 40, fell: false };
+
+  /** A window over a stored save with a setting and a record of its own. */
+  async function windowOverStored() {
+    const backend = memoryBackend();
+    const stored = withSettings(withJump(emptySave(), "own-3", jump, new Date(0), "A"), { vibration: false });
+    await saveSave(backend, stored);
+    let window = emptySave();
+    const sync = saveSync(backend, (update) => {
+      window = update(window);
+    });
+    return { backend, sync, shown: () => window };
+  }
+
+  const kept = { settings: { sound: false, vibration: false }, records: { "own-3": { holder: "A" } } };
+
+  it.each([
+    ["before the read ends", true],
+    ["after the read ends", false],
+  ])("keeps what was stored and the change made %s", async (_name, early) => {
+    const { backend, sync, shown } = await windowOverStored();
+    const read = await loadSave(backend);
+    const writes: RecordWrite[] = [];
+    const change = () =>
+      sync.update({
+        next: (current) => withSettings(current, { sound: false }),
+        onStored: (write) => writes.push(write),
+      });
+    if (early) change();
+    // Shown at once, and nothing is written over the stored save before it is read.
+    expect(shown().settings.sound).toBe(!early);
+    await settled();
+    expect(writes).toEqual([]);
+    sync.loaded(read);
+    if (!early) change();
+    await settled();
+    expect(writes).toEqual(["stored"]);
+    expect(shown()).toMatchObject(kept);
+    expect(await loadSave(backend)).toMatchObject(kept);
+  });
+
+  it("writes nothing for an early change that leaves the stored save as it was", async () => {
+    const { backend, sync } = await windowOverStored();
+    const writes: RecordWrite[] = [];
+    // A shorter jump than the stored record.
+    sync.update({
+      next: (current) => withJump(current, "own-3", { distanceM: 10, points: 5, fell: false }, new Date(1), "B"),
+      onStored: (write) => writes.push(write),
+    });
+    const read = await loadSave(backend);
+    const loaded = sync.loaded(read);
+    await settled();
+    expect(loaded).toBe(read);
+    expect(writes).toEqual(["unchanged"]);
   });
 });

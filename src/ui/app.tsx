@@ -6,7 +6,6 @@ import { COMPETITION_KINDS, type CompetitionKind } from "../game/competition";
 import {
   beatsRecord,
   emptySave,
-  mergedSave,
   withContest,
   withJump,
   withSettings,
@@ -14,7 +13,7 @@ import {
   type Settings,
 } from "../storage/save-data";
 import { detectGameFilesStore, type GameFiles, type GameFilesStore } from "../storage/game-files-store";
-import { detectBackend, loadSave, saveSave, type StorageBackend } from "../storage/save-store";
+import { detectBackend, loadSave, type StorageBackend } from "../storage/save-store";
 import { readOriginalSounds } from "../original/dsj-sounds";
 import { UI_TEXT } from "../text/ui-text";
 import { typeset } from "./typeset";
@@ -363,10 +362,11 @@ function useStoredSave() {
 
   useEffect(() => {
     let cancelled = false;
-    void loadSave(backend).then((loaded) => {
+    void loadSave(backend).then((read) => {
       if (cancelled) return;
-      setSave(loaded);
-      // Counted from the save as it was read: a change in the settings takes effect on the next load of the game.
+      // With the changes made while it was being read.
+      const loaded = sync.loaded(read);
+      // Counted from the save the game starts with: a later change in the settings takes effect on the next load.
       const visitor = { hostname: location.hostname, userAgent: navigator.userAgent, webdriver: navigator.webdriver };
       if (countsVisits(visitor, loaded.settings.countVisits)) addVisitCounter<HTMLScriptElement>(document);
     });
@@ -379,27 +379,12 @@ function useStoredSave() {
 
   /** Stores the change; `onStored` hears how the write went, or that the change left the save as it was. */
   const update = (next: (current: SaveData) => SaveData, onStored?: (write: RecordWrite) => void) =>
-    setSave((prev) => {
-      const changed = next(prev);
-      if (changed === prev) {
-        // Told after this update, never inside it.
-        if (onStored) void Promise.resolve().then(() => onStored("unchanged"));
-        return prev;
-      }
-      const done = sync.saving();
-      saveSave(backend, changed).then(
-        (stored) => {
-          done(true);
-          setSave((current) => mergedSave(stored, current));
-          onStored?.("stored");
-        },
-        () => {
-          done(false);
-          setSaveFailed(true);
-          onStored?.("failed");
-        },
-      );
-      return changed;
+    sync.update({
+      next,
+      onStored: (write) => {
+        if (write === "failed") setSaveFailed(true);
+        onStored?.(write);
+      },
     });
   return { save, persistent: backend.name !== "memory" && !saveFailed, kept: backend.name !== "memory", update };
 }

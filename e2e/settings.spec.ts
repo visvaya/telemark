@@ -8,6 +8,7 @@ import {
   openJumpFromStart,
   openMenu,
   press,
+  SAVE_KEY,
   storedSave,
   TEXT,
 } from "./support/app";
@@ -186,4 +187,34 @@ test("the room between neighbouring controls of the settings is the same, and a 
     settings.locator(".settings-select").filter({ hasText: UI_TEXT.settings.distancePrecision }),
   );
   expect(ghostNote.top - ghost.bottom, "note to its switch").toBeLessThan(next.top - ghostNote.bottom);
+});
+
+test("a setting changed while the stored save is still being read is kept with the rest", async ({ page, traits }) => {
+  // A storage the host of the page provides may answer late: this one waits until the test lets it.
+  await page.addInitScript(
+    ({ key, planted }) => {
+      localStorage.setItem(key, planted);
+      const released = new Promise((resolve) => addEventListener("release-storage", resolve, { once: true }));
+      Object.defineProperty(globalThis, "storage", {
+        value: {
+          get: async (name: string) => {
+            await released;
+            return localStorage.getItem(name);
+          },
+          set: (name: string, value: string) => Promise.resolve(localStorage.setItem(name, value)),
+        },
+      });
+    },
+    { key: SAVE_KEY, planted: JSON.stringify({ schemaVersion: 2, records: {}, settings: { hillHints: false } }) },
+  );
+  await openMenu(page);
+  await press(button(page, TEXT.settings), traits);
+  const sound = button(page, TEXT.sound);
+  await press(sound, traits);
+  await expect(sound).toHaveText("Dźwięk: wył.");
+
+  await page.evaluate(() => dispatchEvent(new Event("release-storage")));
+  await expect(button(page, /^Podpowiedzi na skoczni/)).toHaveText("Podpowiedzi na skoczni: wył.");
+  await expect(sound).toHaveText("Dźwięk: wył.");
+  await expect.poll(() => storedSave(page)).toMatchObject({ settings: { sound: false, hillHints: false } });
 });
