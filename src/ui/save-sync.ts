@@ -27,9 +27,13 @@ export function saveSync(backend: StorageBackend, setSave: (update: (current: Sa
       if (stored === null || read < taken) return;
       taken = read;
       // A save of this window under way, or begun since the read, may hold settings newer than the ones read: then
-      // only the records come in, and this window's settings stay until its save is stored.
+      // only the records come in, and this window's settings stay until its save is stored. The read may also be
+      // older than that save, so an unread competition comes in only if this window still holds one.
       const ownSettings = inFlight > 0 || begun !== begunBefore;
-      setSave((current) => (ownSettings ? mergedSave(stored, current) : mergedSave(current, stored, stored)));
+      setSave((current) => {
+        if (!ownSettings) return mergedSave(current, stored, stored);
+        return mergedSave(stored, current, current.unreadContest === undefined ? current : stored);
+      });
     });
   };
   return {

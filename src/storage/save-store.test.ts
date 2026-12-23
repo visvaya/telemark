@@ -216,11 +216,19 @@ describe("save store", () => {
     expect(mergedSave(written, window).unreadContest).toEqual(newer ?? undefined);
   });
 
-  it("writes back an unread competition the window holds when the storage cannot be read", async () => {
+  it.each<[string, StorageBackend["get"]]>([
+    ["rejects", () => Promise.reject(new Error("read failed"))],
+    [
+      "throws",
+      () => {
+        throw new Error("read failed");
+      },
+    ],
+  ])("writes back an unread competition the window holds when the read %s", async (_name, get) => {
     const backend = memoryBackend();
     await putContest(backend, { of: "a newer game" });
     const window = await loadSave(backend);
-    const failing: StorageBackend = { ...backend, get: () => Promise.reject(new Error("read failed")) };
+    const failing: StorageBackend = { ...backend, get };
     const written = await saveSave(failing, withSettings(window, { vibration: false }));
     expect(written.unreadContest).toEqual({ of: "a newer game" });
     expect(JSON.parse((await backend.get(SAVE_KEY)) ?? "null")).toMatchObject({

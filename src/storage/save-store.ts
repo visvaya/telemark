@@ -103,10 +103,12 @@ export async function loadSave(backend: StorageBackend): Promise<SaveData> {
  * nothing of the storage, so the window's own data stands for it: a competition it holds unread stays.
  */
 export async function saveSave(backend: StorageBackend, data: SaveData): Promise<SaveData> {
-  const merged = await backend.get(SAVE_KEY).then(
-    (json) => mergedSave(parseSave(json), data),
-    () => mergedSave(parseSave(null), data, data),
-  );
+  let merged: SaveData;
+  try {
+    merged = mergedSave(parseSave(await backend.get(SAVE_KEY)), data);
+  } catch {
+    merged = mergedSave(parseSave(null), data, data);
+  }
   await backend.set(SAVE_KEY, saveText(merged));
   return merged;
 }
