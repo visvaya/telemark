@@ -15,8 +15,10 @@ describe("page title of a screen", () => {
     expect(screenTitle({ kind: "outfit" })).toBe("Strój · Telemark");
     expect(screenTitle({ kind: "replays" })).toBe("Powtórki · Telemark");
     expect(screenTitle({ kind: "contest-setup" })).toBe("Zawody · Telemark");
-    expect(screenTitle({ kind: "cup-standings" })).toBe("Puchar Świata: klasyfikacja · Telemark");
-    expect(screenTitle({ kind: "cup-end" })).toBe("Puchar Świata: wyniki końcowe · Telemark");
+    expect(screenTitle({ kind: "cup-standings", teams: false })).toBe("Puchar Świata: klasyfikacja · Telemark");
+    expect(screenTitle({ kind: "cup-end", teams: false })).toBe("Puchar Świata: wyniki końcowe · Telemark");
+    expect(screenTitle({ kind: "cup-standings", teams: true })).toBe("Puchar Drużynowy: klasyfikacja · Telemark");
+    expect(screenTitle({ kind: "cup-end", teams: true })).toBe("Puchar Drużynowy: wyniki końcowe · Telemark");
   });
 
   it("names the hill of a jump with its K point", () => {

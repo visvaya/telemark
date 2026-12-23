@@ -68,9 +68,9 @@ type Screen =
   /** A jump of the competition. */
   | { kind: "contest-jump"; hill: HillChoice }
   /** The cup standings between two competitions of a world cup. */
-  | { kind: "cup-standings" }
+  | { kind: "cup-standings"; teams: boolean }
   /** The end of a world cup: the podium and the final standings. */
-  | { kind: "cup-end" };
+  | { kind: "cup-end"; teams: boolean };
 
 interface SideProps {
   kind: "howto" | "install" | "about" | "settings";

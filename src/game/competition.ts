@@ -46,8 +46,9 @@ type CompetitionKind = (typeof COMPETITION_KINDS)[number];
  * competition settings, shared with the individual one.
  */
 export interface TeamCompetitionSettings extends TeamSettings {
-  /** The chosen hill, by HillChoice.id; null or a hill no longer on the list means the first one. */
-  hillId: string | null;
+  /** The hills and the double cup of the team cup, as `hillIds` and `doubleCup` of the individual competition. */
+  hillIds: readonly string[] | null;
+  doubleCup: boolean;
   watchCpu: boolean;
 }
 
@@ -75,7 +76,7 @@ const DEFAULT_CPU_LEVELS: readonly CpuLevelSetting[] = [2, 3, 1, 4, 2, 2, 2, 2];
 
 export const DEFAULT_COMPETITION_SETTINGS: CompetitionSettings = {
   kind: "individual",
-  team: { ...DEFAULT_TEAM_SETTINGS, hillId: null, watchCpu: false },
+  team: { ...DEFAULT_TEAM_SETTINGS, hillIds: null, doubleCup: false, watchCpu: false },
   hillIds: null,
   doubleCup: false,
   players: Array.from({ length: COMPETITION_SLOT_COUNT }, (_v, i) => i === 0),
@@ -109,12 +110,15 @@ function parseHillIds(hillIds: unknown, hillId: unknown): string[] | null {
 
 /** Reads the stored choices of a team competition; whatever is missing or unreadable takes its default. */
 export function parseTeamCompetitionSettings(v: unknown): TeamCompetitionSettings {
-  const hillId = field(v, "hillId");
+  const D = DEFAULT_COMPETITION_SETTINGS.team;
+  const doubleCup = field(v, "doubleCup");
   const watchCpu = field(v, "watchCpu");
   return {
     ...parseTeamSettings(v),
-    hillId: isHillId(hillId) ? hillId : null,
-    watchCpu: typeof watchCpu === "boolean" ? watchCpu : DEFAULT_COMPETITION_SETTINGS.team.watchCpu,
+    // The one team hill stored before there was a team cup is the one chosen hill.
+    hillIds: parseHillIds(field(v, "hillIds"), field(v, "hillId")),
+    doubleCup: typeof doubleCup === "boolean" ? doubleCup : D.doubleCup,
+    watchCpu: typeof watchCpu === "boolean" ? watchCpu : D.watchCpu,
   };
 }
 
@@ -254,7 +258,10 @@ export function openTeamCompetition(
   return { ...openCompetition(competitors, memberGroups(team.teams, 0), disqualification), team };
 }
 
-/** A new team competition from the settings, drawn from `seed`. */
+/**
+ * A new team competition from the settings, drawn from `seed`.
+ * @internal Exported for tests and tools; the game does not import it.
+ */
 export function startTeamCompetition(
   settings: TeamSettings,
   disqualification: DisqualificationRule,

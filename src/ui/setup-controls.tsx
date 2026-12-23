@@ -81,7 +81,7 @@ export function LevelSelect({
   );
 }
 
-/** One choice of the competition from a list under its own heading: its kind, the hill of a team one, or a rule. */
+/** One choice of the competition from a list under its own heading: its kind, or a rule. */
 export function RuleChoice<Rule extends string>({
   id,
   title,

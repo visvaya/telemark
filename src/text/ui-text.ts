@@ -56,6 +56,8 @@ export const UI_TEXT = {
     competition: (hillLabel: string) => `Zawody: ${hillLabel}`,
     cupStandings: "Puchar Świata: klasyfikacja",
     cupEnd: "Puchar Świata: wyniki końcowe",
+    teamCupStandings: "Puchar Drużynowy: klasyfikacja",
+    teamCupEnd: "Puchar Drużynowy: wyniki końcowe",
     jump: (hillLabel: string) => `Skok: ${hillLabel}`,
     /** The screen first, the name of the game after it. */
     withApp: (screen: string, app: string) => `${screen} · ${app}`,
@@ -109,8 +111,7 @@ export const UI_TEXT = {
     /** Whether the jumpers compete on their own or in teams of four. */
     kind: "Rodzaj zawodów",
     kinds: { individual: "Indywidualne", team: "Drużynowe" },
-    /** The team competition's one hill, and its teams as they are set. */
-    teamHill: "Skocznia",
+    /** The teams of a team competition, as they are set. */
     teams: "Drużyny",
     teamName: (number: number) => `Drużyna ${number}`,
     lastTeam: "W zawodach musi startować co najmniej jedna drużyna.",
@@ -123,7 +124,8 @@ export const UI_TEXT = {
     setMembers: "Ustaw zawodników",
     setMembersOf: (team: string) => `Ustaw zawodników: ${team}`,
     teamWatchCpu: "Oglądaj skoki komputera",
-    teamSummary: "1 konkurs drużynowy",
+    /** What the start button starts in a team competition: one competition, or a team cup of several. */
+    teamSummary: (count: number) => (count === 1 ? "1 konkurs drużynowy" : `Puchar Drużynowy: ${competitions(count)}`),
     /** The order the teams jump in during the second round: the one of real competitions first, as the default. */
     secondRound: "Kolejność w drugiej serii",
     secondRounds: {
@@ -148,6 +150,7 @@ export const UI_TEXT = {
     toCupStandings: "Dalej: klasyfikacja Pucharu",
     toCupEnd: "Wyniki końcowe",
     cupTitle: "Puchar Świata",
+    teamCupTitle: "Puchar Drużynowy",
     cupAfter: (n: number, of: number) => `Klasyfikacja po ${n} z ${of} konkursów`,
     cupEndSubtitle: (count: number) => `Wyniki końcowe · ${competitions(count)}`,
     cupNext: (hillLabel: string, n: number, of: number) => `Dalej: ${hillLabel} (konkurs ${n} z ${of})`,
@@ -246,6 +249,8 @@ export const UI_TEXT = {
       startNumber: "Numer startowy",
       startNumberShort: "Nr",
       name: "Zawodnik",
+      /** The name column of the team cup's tables. */
+      team: "Drużyna",
       jump: (round: number) => `${round}. seria`,
       total: "Razem",
       /** The cup tables' competitions won. */
@@ -254,6 +259,8 @@ export const UI_TEXT = {
     /** Under cup standings in which entrants are on the same points: how they were ordered (FIS rules). */
     cupTieRule:
       "Przy równych punktach wyżej jest zawodnik z większą liczbą zwycięstw, potem drugich miejsc i kolejnych; przy pełnej równości decyduje losowanie.",
+    teamCupTieRule:
+      "Przy równych punktach wyżej jest drużyna z większą liczbą zwycięstw, potem drugich miejsc i kolejnych; przy pełnej równości decyduje losowanie.",
     /** Added to the note above on a narrow screen, where the table has no column of wins. */
     cupTieNarrow: "Zwycięstwa widać w tabeli na szerszym ekranie, na przykład po obróceniu telefonu.",
     /** A plain space: a reader's wider text spacing may break the unit to a line of its own in the board's column. */
@@ -710,8 +717,12 @@ export const UI_TEXT = {
         text: "Kilka konkursów na zaznaczonych skoczniach. Miejsce w konkursie daje punkty Pucharu: 100, 80, 60, 50, 45, 40 i tak dalej, aż do 15 punktów za 16. miejsce. Pierwszy konkurs ma losową kolejność startu, następne odwrotną do klasyfikacji Pucharu: lider startuje ostatni i skacze w żółtym plastronie.",
       },
       {
+        title: "Puchar Drużynowy",
+        text: "Kilka konkursów drużynowych na zaznaczonych skoczniach. Miejsce drużyny daje punkty Pucharu: 200, 160, 120 i 100. Na pierwszej skoczni kolejność drużyn jest losowa, na następnych odwrotna do klasyfikacji Pucharu, a skoczkowie drużyny prowadzącej skaczą w żółtych plastronach.",
+      },
+      {
         title: "Równe punkty w Pucharze",
-        text: "Wyżej jest zawodnik z większą liczbą zwycięstw, potem drugich miejsc i kolejnych; przy pełnej równości decyduje losowanie, jak w zasadach FIS. W trakcie Pucharu tacy zawodnicy dzielą miejsce, w klasyfikacji końcowej każdy ma własne.",
+        text: "Wyżej jest zawodnik albo drużyna z większą liczbą zwycięstw, potem drugich miejsc i kolejnych; przy pełnej równości decyduje losowanie, jak w zasadach FIS. W trakcie Pucharu równi punktami dzielą miejsce, w klasyfikacji końcowej każdy ma własne.",
       },
       {
         title: "Lądowanie rywali",

@@ -1,7 +1,6 @@
 import { useId, useState } from "react";
 import type { CompetitionSettings } from "../game/competition";
 import { TEAM_RIVALS } from "../game/competition-rivals";
-import type { HillChoice } from "../game/hill-choice";
 import {
   CONTROLS,
   SECOND_ROUND_RULES,
@@ -167,16 +166,11 @@ function Teams({ settings, onChange }: { settings: TeamSettings; onChange: (team
   );
 }
 
-/** The hill, the teams and the choices of a team competition. */
+/** The teams and the choices of a team competition. */
 export function TeamSetup({
-  hills,
-  hillId,
   settings,
   onChange,
 }: {
-  hills: readonly HillChoice[];
-  /** The hill the competition would start on. */
-  hillId: string;
   settings: CompetitionSettings;
   onChange: (settings: CompetitionSettings) => void;
 }) {
@@ -184,14 +178,6 @@ export function TeamSetup({
   const change = (part: Partial<CompetitionSettings["team"]>) => onChange({ ...settings, team: { ...team, ...part } });
   return (
     <>
-      <RuleChoice
-        id="contest-team-hill"
-        title={T.teamHill}
-        rules={hills.map((h) => h.id)}
-        names={Object.fromEntries(hills.map((h) => [h.id, UI_TEXT.hillLabel(h.name, h.kPointM)]))}
-        value={hillId}
-        onChange={(chosen) => change({ hillId: chosen })}
-      />
       <section className="settings-group" aria-labelledby="contest-teams">
         <h2 className="hill-section-title" id="contest-teams">
           {T.teams}

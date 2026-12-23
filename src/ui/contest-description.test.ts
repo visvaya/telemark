@@ -42,6 +42,17 @@ describe("the line of a kept competition", () => {
     expect(contestDescription({ ...cup, place: "end" }, OWN_HILLS)).toBe("Puchar Świata · wyniki końcowe");
   });
 
+  it("tells a team cup by its own name", () => {
+    const run = startRun([hill, hill], { ...DEFAULT_COMPETITION_SETTINGS, kind: "team" }, 5, () => 1);
+    if (!run) throw new Error("no run");
+    const cup = keptOf(run, "board");
+    expect(contestDescription(cup, OWN_HILLS)).toBe("Puchar Drużynowy · konkurs 1 z 2 · 1. seria");
+    expect(contestDescription({ ...cup, place: "standings", cup: { ...cup.cup, points: [[]] } }, OWN_HILLS)).toBe(
+      "Puchar Drużynowy · klasyfikacja po 1 z 2",
+    );
+    expect(contestDescription({ ...cup, place: "end" }, OWN_HILLS)).toBe("Puchar Drużynowy · wyniki końcowe");
+  });
+
   it("tells a hill this device lacks by its number, or its id", () => {
     expect(contestDescription(contest(["original-5"]), OWN_HILLS)).toBe("skocznia z DSJ2 nr 5 · 1. seria");
     const cup = contest(["original-3", hill.id, "original-12", "original-3", "custom-x"]);

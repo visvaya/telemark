@@ -1,13 +1,27 @@
+import { readFile } from "node:fs/promises";
 import type { Page } from "@playwright/test";
-import { backToMenu, button, jumpCanvas, list, openMenu, press, reloadGame, TEXT } from "./support/app";
 import {
+  backToMenu,
+  button,
+  jumpCanvas,
+  list,
+  openCompetitionSetup,
+  openMenu,
+  press,
+  reloadGame,
+  TEXT,
+} from "./support/app";
+import {
+  chooseHills,
   goOnAfterJump,
   openTeamMembers,
   openTeamSetup,
   setUp,
+  startCpuTeamCup,
   teamBox,
   teamControl,
   teamGroup,
+  twoOwnHills,
 } from "./support/competition";
 import { expect, test, type DeviceTraits } from "./support/fixtures";
 import { playCleanJump, playJump } from "./support/jump";
@@ -19,6 +33,11 @@ const RESUME = "Wznów zawody";
 const NEXT_ROUND = /^Rozpocznij 2\. serię/;
 const PLAYER_NEXT = /^Dalej: skacze Gracz 1/;
 const SKIP = /^Pomiń/;
+const CUP_TITLE = "Puchar Drużynowy";
+const TO_STANDINGS = "Dalej: klasyfikacja Pucharu";
+const TO_END = "Wyniki końcowe";
+const SECOND_HILL = /\(konkurs 2 z 2\)$/;
+const AFTER_ONE_HILL = "Klasyfikacja po 1 z 2 konkursów";
 const LAST_TEAM = "W zawodach musi startować co najmniej jedna drużyna.";
 
 /** The list that says who controls a jumper, or the one of a computer jumper's level. */
@@ -329,4 +348,132 @@ test("the settings of the teams hold at 320 px", async ({ page, traits }) => {
   expect(await layoutProblems(page), "sixteen players").toEqual([]);
   for (const team of ["Finlandia", "Norwegia", "Austria"]) await press(teamBox(page, team), traits);
   expect(await layoutProblems(page), "one team").toEqual([]);
+});
+
+/** From the board after the first round to the player's second jump, which follows at once when their team is first. */
+async function playSecondRound(page: Page, traits: DeviceTraits): Promise<void> {
+  await press(button(page, NEXT_ROUND), traits);
+  await expect(button(page, PLAYER_NEXT).or(jumpCanvas(page))).toBeVisible();
+  if (await button(page, PLAYER_NEXT).isVisible()) await press(button(page, PLAYER_NEXT), traits);
+  await playerJump(page, traits, 2);
+}
+
+/** The player's two jumps of one competition. */
+async function playCompetition(page: Page, traits: DeviceTraits): Promise<void> {
+  await press(button(page, PLAYER_NEXT), traits);
+  await playerJump(page, traits, 1);
+  await playSecondRound(page, traits);
+}
+
+/** The standings after the first of two hills: every team once, by name, the leader on top and marked. */
+async function expectTeamStandings(page: Page): Promise<void> {
+  await expect(page.getByRole("heading", { name: CUP_TITLE, level: 1 })).toBeVisible();
+  const table = page.getByRole("table", { name: AFTER_ONE_HILL });
+  await expect(table.getByRole("columnheader", { name: "Drużyna", exact: true })).toBeVisible();
+  for (const team of TEAMS) {
+    // The flag beside a name is not read out: the name says the country.
+    await expect(table.getByRole("rowheader", { name: new RegExp(`^${team}( lider)?$`) })).toBeVisible();
+  }
+  await expect(table.getByRole("row").nth(1)).toContainText("lider");
+  await expect(table.getByRole("row").nth(1)).toContainText("+200");
+}
+
+/** The end of a team cup: the three teams of the podium and the fourth under it. */
+async function expectTeamPodium(page: Page): Promise<void> {
+  await expect(page.getByRole("heading", { name: CUP_TITLE, level: 1 })).toBeVisible();
+  const podium = page.getByRole("list", { name: "Podium" });
+  await expect(podium.getByText(new RegExp(`^1\\. miejsce: (${TEAMS.join("|")}), \\d+ pkt, `))).toBeAttached();
+  await expect(podium.getByText(/^\d\. miejsce: /)).toHaveCount(3);
+  await expect(page.locator(".contest-row")).toHaveCount(1);
+}
+
+test("a team cup of two hills runs to its podium, over reloads at the standings and in a competition", async ({
+  page,
+  traits,
+}) => {
+  await openMenu(page);
+  await openTeamSetup(page, traits);
+  await chooseHills(page, traits, twoOwnHills());
+  await expect(button(page, TEXT.contestStart)).toHaveAccessibleDescription(`${CUP_TITLE}: 2 konkursy`);
+  await press(button(page, TEXT.contestStart), traits);
+  await expect(page.getByText("Konkurs 1 z 2")).toBeVisible();
+  await playCompetition(page, traits);
+
+  await press(button(page, TO_STANDINGS), traits);
+  await expectTeamStandings(page);
+  const standings = await page.locator(".contest-table").innerText();
+  await reloadGame(page);
+  await expect(page.getByText(`${CUP_TITLE} · klasyfikacja po 1 z 2`)).toBeVisible();
+  await press(button(page, RESUME), traits);
+  await expectTeamStandings(page);
+  expect(await page.locator(".contest-table").innerText()).toBe(standings);
+
+  await press(button(page, SECOND_HILL), traits);
+  await expect(page.getByText("Konkurs 2 z 2")).toBeVisible();
+  await press(button(page, PLAYER_NEXT), traits);
+  await playerJump(page, traits, 1);
+  await expect(page.getByRole("table", { name: "Wyniki po 1. serii" })).toBeVisible();
+  const board = await page.locator(".contest-table").innerText();
+  await reloadGame(page);
+  await expect(page.getByText(`${CUP_TITLE} · konkurs 2 z 2 · 2. seria`)).toBeVisible();
+  await press(button(page, RESUME), traits);
+  expect(await page.locator(".contest-table").innerText()).toBe(board);
+  await playSecondRound(page, traits);
+
+  await press(button(page, TO_END), traits);
+  await expectTeamPodium(page);
+  await press(button(page, "Menu"), traits);
+  await expect(button(page, RESUME)).toHaveCount(0);
+});
+
+test("a double team cup on one hill goes on from a file saved at its standings", async ({ page, traits }) => {
+  // The file comes as a download on every device, so the test can take it.
+  await page.addInitScript(() => Object.defineProperty(navigator, "canShare", { value: undefined }));
+  await openMenu(page);
+  await openTeamSetup(page, traits);
+  await teamControl(page, "Drużyna 1").selectOption({ label: "komputer" });
+  await setUp(page, traits, { "Podwójny Puchar": true });
+  await expect(button(page, TEXT.contestStart)).toHaveAccessibleDescription(`${CUP_TITLE}: 2 konkursy`);
+  await press(button(page, TEXT.contestStart), traits);
+  await press(button(page, NEXT_ROUND), traits);
+  await press(button(page, TO_STANDINGS), traits);
+  await expectTeamStandings(page);
+  const standings = await page.locator(".contest-table").innerText();
+  const [download] = await Promise.all([
+    page.waitForEvent("download"),
+    press(button(page, "Zapisz zawody do pliku"), traits),
+  ]);
+  const buffer = await readFile(await download.path());
+
+  await press(button(page, "Przerwij zawody"), traits);
+  await press(button(page, "Zakończ zawody (zapis zostanie usunięty)"), traits);
+  await openCompetitionSetup(page, traits);
+  const file = { name: download.suggestedFilename(), mimeType: "application/json", buffer };
+  await page.getByLabel("Wczytaj zawody z pliku").setInputFiles(file);
+  await expectTeamStandings(page);
+  expect(await page.locator(".contest-table").innerText()).toBe(standings);
+  await press(button(page, SECOND_HILL), traits);
+  await press(button(page, NEXT_ROUND), traits);
+  await press(button(page, TO_END), traits);
+  await expectTeamPodium(page);
+});
+
+test("a team cup goes on with Enter alone, and its standings and end hold at 320 px", async ({ page, traits }) => {
+  test.skip(!traits.desktop, "the width is set by the test, and a phone has no keyboard");
+  await page.setViewportSize({ width: 320, height: 640 });
+  await openMenu(page);
+  await startCpuTeamCup(page, traits);
+  for (const way of [NEXT_ROUND, TO_STANDINGS]) {
+    await expect(button(page, way)).toBeFocused();
+    await page.keyboard.press("Enter");
+  }
+  await expectTeamStandings(page);
+  expect(await layoutProblems(page), "standings").toEqual([]);
+  for (const way of [SECOND_HILL, NEXT_ROUND, TO_END]) {
+    await expect(button(page, way)).toBeFocused();
+    await page.keyboard.press("Enter");
+  }
+  await expectTeamPodium(page);
+  await expect(page.getByRole("heading", { name: CUP_TITLE, level: 1 })).toBeFocused();
+  expect(await layoutProblems(page), "end").toEqual([]);
 });

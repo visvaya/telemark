@@ -64,7 +64,7 @@ describe("competition settings", () => {
     expect(parseCompetitionSettings({ rivalLanding: "late" }).rivalLanding).toBe("original");
     expect(parseCompetitionSettings(undefined)).toEqual(DEFAULT_COMPETITION_SETTINGS);
     expect(DEFAULT_COMPETITION_SETTINGS.kind).toBe("individual");
-    const team = { hillId: "a", watchCpu: true, secondRound: "original" };
+    const team = { hillIds: ["b", "a"], doubleCup: true, watchCpu: true, secondRound: "original" };
     const read = parseCompetitionSettings({ kind: "team", team });
     expect(read.kind).toBe("team");
     expect(read.team).toMatchObject(team);
@@ -248,5 +248,21 @@ describe("a competition", () => {
     const copy = structuredClone(s);
     scored(s, 10);
     expect(s).toEqual(copy);
+  });
+});
+
+const teamOf = (team: unknown) => parseCompetitionSettings({ team }).team;
+
+describe("the hills of a team competition", () => {
+  it("keeps the one hill chosen before there was a team cup", () => {
+    expect(teamOf({ hillId: "a" })).toMatchObject({ hillIds: ["a"], doubleCup: false });
+    expect(teamOf({ hillId: null }).hillIds).toBeNull();
+  });
+
+  it("is chosen apart from the individual one, double cup included", () => {
+    const s = parseCompetitionSettings({ hillIds: ["x"], team: { hillIds: ["a", "a", 3], doubleCup: true } });
+    expect(s).toMatchObject({ hillIds: ["x"], doubleCup: false, team: { hillIds: ["a"], doubleCup: true } });
+    expect(teamOf({ hillIds: [], hillId: "a" }).hillIds).toEqual([]);
+    expect(teamOf({ doubleCup: "yes" }).doubleCup).toBe(false);
   });
 });

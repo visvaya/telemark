@@ -115,23 +115,26 @@ function HillGroup({
   );
 }
 
+/** The hills and the double cup, which individual and team competitions each choose for themselves. */
+type HillsSettings = Pick<CompetitionSettings, "hillIds" | "doubleCup">;
+
 /** The hills of the competitions, own and original apart, with the buttons for the whole list and the double cup. */
 function HillsChoice({
   hills,
   records,
-  settings,
+  doubled,
   ticked,
   onChange,
 }: {
   hills: readonly HillChoice[];
   records: Readonly<Record<string, HillRecord>>;
-  settings: CompetitionSettings;
+  doubled: boolean;
   ticked: readonly string[];
-  onChange: (settings: CompetitionSettings) => void;
+  onChange: (change: Partial<HillsSettings>) => void;
 }) {
   const tick = (id: string, on: boolean) => {
     const next = on ? [...ticked, id] : ticked.filter((t) => t !== id);
-    onChange({ ...settings, hillIds: hills.map((h) => h.id).filter((h) => next.includes(h)) });
+    onChange({ hillIds: hills.map((h) => h.id).filter((h) => next.includes(h)) });
   };
   const own = hills.filter((h) => h.source === "own");
   const original = hills.filter((h) => h.source === "original");
@@ -142,14 +145,10 @@ function HillsChoice({
         {T.hills}
       </h2>
       <div className="contest-hill-actions">
-        <button
-          type="button"
-          className="pixel-button"
-          onClick={() => onChange({ ...settings, hillIds: hills.map((h) => h.id) })}
-        >
+        <button type="button" className="pixel-button" onClick={() => onChange({ hillIds: hills.map((h) => h.id) })}>
           {T.selectAllHills}
         </button>
-        <button type="button" className="pixel-button" onClick={() => onChange({ ...settings, hillIds: [] })}>
+        <button type="button" className="pixel-button" onClick={() => onChange({ hillIds: [] })}>
           {T.clearHills}
         </button>
       </div>
@@ -161,12 +160,8 @@ function HillsChoice({
         ticked={ticked}
         onTick={tick}
       />
-      <Check
-        label={T.doubleCup}
-        checked={settings.doubleCup}
-        onChange={(doubleCup) => onChange({ ...settings, doubleCup })}
-      />
-      <p className="note contest-hill-note">{T.doubleCupNote(settings.doubleCup)}</p>
+      <Check label={T.doubleCup} checked={doubled} onChange={(doubleCup) => onChange({ doubleCup })} />
+      <p className="note contest-hill-note">{T.doubleCupNote(doubled)}</p>
     </section>
   );
 }
@@ -217,23 +212,16 @@ function RivalsChoice({
   );
 }
 
-/** The hills, players and computer jumpers of an individual competition. */
+/** The players and computer jumpers of an individual competition. */
 function IndividualSetup({
-  hills,
-  records,
   settings,
-  ticked,
   onChange,
 }: {
-  hills: readonly HillChoice[];
-  records: Readonly<Record<string, HillRecord>>;
   settings: CompetitionSettings;
-  ticked: readonly string[];
   onChange: (settings: CompetitionSettings) => void;
 }) {
   return (
     <>
-      <HillsChoice hills={hills} records={records} settings={settings} ticked={ticked} onChange={onChange} />
       <section className="settings-group" aria-labelledby="contest-players">
         <h2 className="hill-section-title" id="contest-players">
           {T.players}
@@ -309,7 +297,7 @@ function StartProblems({ nobody, noHill }: { nobody: boolean; noHill: boolean })
 }
 
 /**
- * The setup of a competition: individual or team, the hill, who takes part, and whether the computer jumpers are
+ * The setup of a competition: individual or team, the hills, who takes part, and whether the computer jumpers are
  * watched.
  */
 export function CompetitionSetupScreen({
@@ -326,18 +314,17 @@ export function CompetitionSetupScreen({
   const headingRef = useRef<HTMLHeadingElement>(null);
   useEntryFocus(headingRef, focusOnEntry);
   const startRef = useRef<HTMLButtonElement>(null);
-  const ticked = tickedIds(hills, settings.hillIds);
+  const team = settings.kind === "team";
+  const choice: HillsSettings = team ? settings.team : settings;
+  const ticked = tickedIds(hills, choice.hillIds);
   const schedule = cupSchedule(
     ticked,
     hills.map((h) => h.id),
-    settings.doubleCup,
+    choice.doubleCup,
   );
-  const team = settings.kind === "team";
-  // A team competition is run on one hill: the chosen one, or the first of the list.
-  const teamHillId = settings.team.hillId;
-  const [teamHill] = tickedIds(hills, teamHillId === null ? null : [teamHillId]);
-  const chosen = team ? [teamHill] : schedule;
-  const scheduled = chosen.flatMap((id) => hills.filter((h) => h.id === id));
+  const chooseHills = (change: Partial<HillsSettings>) =>
+    onChange(team ? { ...settings, team: { ...settings.team, ...change } } : { ...settings, ...change });
+  const scheduled = schedule.flatMap((id) => hills.filter((h) => h.id === id));
   const nobody = !team && participantCount(settings) === 0;
   const noHill = scheduled.length === 0;
   const ready = !nobody && !noHill;
@@ -365,10 +352,11 @@ export function CompetitionSetupScreen({
         value={settings.kind}
         onChange={(kind) => onChange({ ...settings, kind })}
       />
+      <HillsChoice hills={hills} records={records} doubled={choice.doubleCup} ticked={ticked} onChange={chooseHills} />
       {team ? (
-        <TeamSetup hills={hills} hillId={teamHill ?? ""} settings={settings} onChange={onChange} />
+        <TeamSetup settings={settings} onChange={onChange} />
       ) : (
-        <IndividualSetup hills={hills} records={records} settings={settings} ticked={ticked} onChange={onChange} />
+        <IndividualSetup settings={settings} onChange={onChange} />
       )}
       <RuleChoice
         id="contest-dq"
@@ -409,7 +397,7 @@ export function CompetitionSetupScreen({
         )}
         {!noHill && (
           <p className="note" id="contest-summary">
-            {team ? T.teamSummary : T.summary(schedule.length)}
+            {team ? T.teamSummary(schedule.length) : T.summary(schedule.length)}
           </p>
         )}
         <StartProblems nobody={nobody} noHill={noHill} />
