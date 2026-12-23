@@ -36,7 +36,7 @@ export interface CupState {
    */
   entrants: readonly Competitor[];
   competition: CompetitionState;
-  /** Cup points of every finished competition, per entrant. */
+  /** Cup points of every finished competition, per entrant; none of a team competition. */
   points: readonly (readonly number[])[];
   /**
    * The lots drawn with the cup: every entrant index once, the first ranked highest. They order entrants equal on
@@ -193,7 +193,9 @@ export function cupReducer(state: CupState, action: CupAction): CupState {
     if (state.competition.finished) return state;
     const competition = competitionReducer(state.competition, action);
     if (!competition.finished) return { ...state, competition };
-    return { ...state, competition, points: [...state.points, competitionCupPoints(competition)] };
+    // A team competition ranks no jumper alone: cup points will be for the teams of a team cup.
+    const points = competition.team ? state.points : [...state.points, competitionCupPoints(competition)];
+    return { ...state, competition, points };
   }
   if (cupPhase(state) !== "standings") return state;
   const entrants = withNewForms(state.entrants, new BorlandRandom(action.seed));

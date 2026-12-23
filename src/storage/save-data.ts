@@ -292,15 +292,17 @@ export function withContest(save: SaveData, contest: SavedContest | null): SaveD
 
 /**
  * The save to store when a window writes `mine` over `stored` (another window may have stored since): per hill the
- * record that stands (betterRecordOf), and the settings and the competition of `mine`, as the last written. A stored
- * competition `mine` cannot know of, being unreadable, stays unless `mine` keeps one.
+ * record that stands (betterRecordOf), and the settings and the competition of `mine`, as the last written. An
+ * unreadable competition stays unless `mine` keeps one, and only as `disk`, the one of the two just read from the
+ * storage, has it: what a window remembers may have been ended or changed by another one since.
  */
-export function mergedSave(stored: SaveData, mine: SaveData): SaveData {
+export function mergedSave(stored: SaveData, mine: SaveData, disk: SaveData = stored): SaveData {
   const records: Record<string, HillRecord> = { ...stored.records };
   for (const [hillId, record] of Object.entries(mine.records)) {
     const held = records[hillId];
     if (held === undefined || betterRecordOf(record, held) === "first") records[hillId] = record;
   }
-  const unread = mine.contest === null ? (mine.unreadContest ?? stored.unreadContest) : undefined;
-  return unread === undefined ? { ...mine, records } : { ...mine, records, unreadContest: unread };
+  const { unreadContest: _remembered, ...own } = mine;
+  const unread = own.contest === null ? disk.unreadContest : undefined;
+  return unread === undefined ? { ...own, records } : { ...own, records, unreadContest: unread };
 }

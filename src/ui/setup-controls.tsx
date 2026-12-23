@@ -37,10 +37,7 @@ export function Check({
   );
 }
 
-/**
- * One rule of the competition chosen from a list, the original's first: the rule for a disqualified jump, or how
- * the computer jumpers land.
- */
+/** One choice of the competition from a list under its own heading: its kind, the hill of a team one, or a rule. */
 export function RuleChoice<Rule extends string>({
   id,
   title,

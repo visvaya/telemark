@@ -100,12 +100,12 @@ function asRead(read: unknown, raw: unknown): boolean {
 }
 
 /**
- * The choices of a team competition. A team competition runs by them, so they must be whole; an individual one only
- * carries them, and takes what it can read.
+ * The choices of a team competition. A team competition runs by its teams and the rule of its second round, so those
+ * must be whole; the rest, and everything an individual competition only carries, takes its default where unreadable.
  */
 function teamSettingsOf(v: unknown, kind: CompetitionSettings["kind"]): CompetitionSettings["team"] | null {
   const read = parseTeamCompetitionSettings(v);
-  return kind !== "team" || asRead(read, v) ? read : null;
+  return kind !== "team" || asRead({ teams: read.teams, secondRound: read.secondRound }, v) ? read : null;
 }
 
 function settingsOf(v: unknown): CompetitionSettings | null {
@@ -365,7 +365,8 @@ function cupOf(v: unknown, settings: CompetitionSettings): CupState | null {
   if (entrants === null || !entrantsMatch(entrants, settings)) return null;
   const competition = currentCompetitionOf(field(v, "competition"), entrants, settings, slots);
   if (competition === null) return null;
-  const finishedCount = index + (competition.finished ? 1 : 0);
+  // A team competition gives no jumper cup points of their own.
+  const finishedCount = settings.kind === "team" ? 0 : index + (competition.finished ? 1 : 0);
   const n = entrants.length;
   const points = listOf(field(v, "points"), finishedCount, finishedCount, (row) =>
     listOf(row, n, n, (p) => (isWhole(p, 0, L.MAX_ABS_POINTS) ? p : null)),

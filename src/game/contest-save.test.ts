@@ -491,6 +491,22 @@ describe.runIf(first && second)("a kept team competition", () => {
     expect(parseSavedContest(json({ ...kept, settings: older }))).toEqual(json(kept));
   });
 
+  it("keeps no cup points of single jumpers, also once the competition is over", () => {
+    const done = fisOrder.at(-1);
+    if (done === undefined) throw new Error("no state");
+    expect(done.cup.competition.finished).toBe(true);
+    expect(done.cup.points).toEqual([]);
+    expect(parseSavedContest(json(done))).toEqual(json(done));
+    const row = Array.from({ length: 16 }, () => 0);
+    expect(parseSavedContest(withChanges(done, [[["cup", "points"], [row]]]))).toBeNull();
+  });
+
+  it("reads a team competition kept without a setting the run does not need, with its default", () => {
+    const { hillId: _hill, watchCpu: _watch, ...needed } = sample.settings.team;
+    const read = parseSavedContest(json({ ...sample, settings: { ...sample.settings, team: needed } }));
+    expect(read?.settings.team).toEqual({ ...needed, hillId: null, watchCpu: false });
+  });
+
   const teams = ["cup", "competition", "team", "teams"] as const;
   const member = ["settings", "team", "teams", 1, "members", 0] as const;
   const { startOrder, order, scores } = sample.cup.competition;

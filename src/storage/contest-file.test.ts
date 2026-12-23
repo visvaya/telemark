@@ -49,6 +49,16 @@ describe("a competition file", () => {
     expect(readContestFile(text)).toEqual({ ok: true, contest: structuredClone(team) });
   });
 
+  it("writes a competition under the FIS rule under the newer version too, and reads it back", () => {
+    const hill = OWN_HILLS[0];
+    const run = hill ? startRun([hill], { ...everybody, disqualification: "fis" }, 7, () => 1) : null;
+    if (!run) throw new Error("no run");
+    const fis = keptOf(run, "board");
+    const text = contestFileText(fis, now);
+    expect(text.startsWith('{"kind":"telemark-zawody","schemaVersion":2,')).toBe(true);
+    expect(readContestFile(text)).toEqual({ ok: true, contest: structuredClone(fis) });
+  });
+
   it("is named by the local day and time to the second", () => {
     expect(contestFileName(now)).toBe("telemark-zawody_2026-10-19_08-05-30.json");
   });
@@ -68,6 +78,8 @@ describe("a competition file", () => {
     ["another kind", JSON.stringify({ kind: "telemark-replays", schemaVersion: 1, contest }), "notContest"],
     ["no kind", JSON.stringify({ schemaVersion: 1, contest }), "notContest"],
     ["a newer version", JSON.stringify({ kind: "telemark-zawody", schemaVersion: 3, contest }), "newer"],
+    ["a version of zero", JSON.stringify({ kind: "telemark-zawody", schemaVersion: 0, contest }), "damaged"],
+    ["a version between two", JSON.stringify({ kind: "telemark-zawody", schemaVersion: 1.5, contest }), "damaged"],
     ["a version as a string", JSON.stringify({ kind: "telemark-zawody", schemaVersion: "1", contest }), "damaged"],
     ["no contest", JSON.stringify({ kind: "telemark-zawody", schemaVersion: 1 }), "damaged"],
     [

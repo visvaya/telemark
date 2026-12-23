@@ -24,7 +24,7 @@ export function saveSync(backend: StorageBackend, setSave: (update: (current: Sa
       // A save of this window under way, or begun since the read, may hold settings newer than the ones read: then
       // only the records come in, and this window's settings stay until its save is stored.
       const ownSettings = inFlight > 0 || begun !== begunBefore;
-      setSave((current) => (ownSettings ? mergedSave(stored, current) : mergedSave(current, stored)));
+      setSave((current) => (ownSettings ? mergedSave(stored, current) : mergedSave(current, stored, stored)));
     });
   };
   return {

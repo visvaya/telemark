@@ -16,12 +16,32 @@ const SKIP = /^Pomiń/;
 const teamRows = (page: Page, team: string) => page.getByRole("rowgroup", { name: team, exact: true });
 const playerRow = (page: Page) => page.getByRole("row", { name: /Gracz 1/ });
 
+/**
+ * How far, in pixels, each team's name stands above or below the line of its total, by their baselines; a flag
+ * beside the name must not push it down.
+ */
+const nameOffsets = (page: Page): Promise<number[]> =>
+  page.locator(".contest-team").evaluateAll((rows) =>
+    rows.map((row) => {
+      const baseline = (cell: string): number => {
+        const mark = document.createElement("span");
+        mark.style.display = "inline-block";
+        row.querySelector(cell)?.append(mark);
+        const { bottom } = mark.getBoundingClientRect();
+        mark.remove();
+        return bottom;
+      };
+      return Math.abs(baseline(".contest-who") - baseline(".contest-total"));
+    }),
+  );
+
 /** Every team heads its own four jumpers, before anyone has jumped too. */
 async function expectTeamBoard(page: Page): Promise<void> {
   for (const team of TEAMS) {
     await expect(teamRows(page, team).getByRole("row")).toHaveCount(5);
     await expect(teamRows(page, team).getByRole("rowheader", { name: team, exact: true })).toBeVisible();
   }
+  expect(Math.max(...(await nameOffsets(page)))).toBeLessThanOrEqual(1);
 }
 
 /** Reloads the game and goes on with the kept competition. */

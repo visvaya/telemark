@@ -11,7 +11,7 @@ export const rivalsOf = (state: Pick<CompetitionState, "team">): readonly Rival[
   state.team === undefined ? RIVALS : TEAM_RIVALS;
 
 /** The name of a competitor: "Gracz n" for a player, the made-up name of a computer jumper among `rivals`. */
-export function competitorName(c: Competitor | undefined, rivals = RIVALS): string {
+export function competitorName(c: Competitor | undefined, rivals: readonly Rival[]): string {
   if (c === undefined) return "";
   return c.kind === "player" ? T.playerName(c.slot + 1) : (rivals[c.slot]?.name ?? "");
 }
@@ -20,7 +20,7 @@ export function competitorName(c: Competitor | undefined, rivals = RIVALS): stri
  * The name where room is short, and of a hill record's holder: a computer jumper's initial and surname
  * ("K. Morioka"), a player's name as it is.
  */
-export function competitorShortName(c: Competitor | undefined, rivals = RIVALS): string {
+export function competitorShortName(c: Competitor | undefined, rivals: readonly Rival[]): string {
   const name = competitorName(c, rivals);
   if (c?.kind !== "cpu") return name;
   const [first, ...rest] = name.split(" ");
@@ -28,7 +28,7 @@ export function competitorShortName(c: Competitor | undefined, rivals = RIVALS):
 }
 
 /** The country of a computer jumper; none for a player. */
-export function competitorCountry(c: Competitor | undefined, rivals = RIVALS): CountryCode | null {
+export function competitorCountry(c: Competitor | undefined, rivals: readonly Rival[]): CountryCode | null {
   return c?.kind === "cpu" ? (rivals[c.slot]?.country ?? null) : null;
 }
 

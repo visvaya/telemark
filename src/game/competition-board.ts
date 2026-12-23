@@ -53,17 +53,7 @@ export function teamBoardRows(state: CompetitionState): TeamBoardRow[] {
     ...ranked.map((r) => r.team),
     ...teams.map((_t, i) => i).filter((i) => !ranked.some((r) => r.team === i)),
   ];
-  const member = (competitor: number): BoardRow => {
-    const scores = state.scores.map((round) => round[competitor] ?? null);
-    const jumped = scores.some((s) => s !== null);
-    return {
-      competitor,
-      startNumber: state.startOrder.indexOf(competitor) + 1,
-      place: null,
-      totalPoints: jumped ? scores.reduce((sum, s) => sum + (s === null ? 0 : tenths(s.points)), 0) / 10 : null,
-      scores,
-    };
-  };
+  const jumpers = new Map(boardRows(state).map((r) => [r.competitor, { ...r, place: null }]));
   return order.flatMap((team) => {
     const entry = teams[team];
     if (entry === undefined) return [];
@@ -73,7 +63,7 @@ export function teamBoardRows(state: CompetitionState): TeamBoardRow[] {
         slot: entry.slot,
         place: row?.place ?? null,
         totalPoints: row?.totalPoints ?? null,
-        members: entry.members.map(member),
+        members: entry.members.flatMap((competitor) => jumpers.get(competitor) ?? []),
       },
     ];
   });

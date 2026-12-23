@@ -2459,9 +2459,13 @@ h2 {
     display: none;
   }
 
-  /* A team's name has the room of three columns, so it keeps its flag. */
+  /*
+   * A team's name has the room of three columns, so it keeps its flag, taller than the line of this small text: hung
+   * from the top, it leaves the name on one line with the place and the total.
+   */
   .contest-table .contest-team .flag-icon {
     display: inline;
+    vertical-align: top;
   }
 
   /* The start number has no column of its own here; it stands in the place's cell until the first jump. */

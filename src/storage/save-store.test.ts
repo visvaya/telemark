@@ -7,13 +7,14 @@ import {
   DEFAULT_SETTINGS,
   beatsRecord,
   emptySave,
+  mergedSave,
   parseSave,
   withContest,
   withJump,
   withSettings,
   type Settings,
 } from "./save-data";
-import { SAVE_KEY, detectBackend, loadSave, memoryBackend, saveSave } from "./save-store";
+import { SAVE_KEY, detectBackend, loadSave, memoryBackend, saveSave, type StorageBackend } from "./save-store";
 
 const NOW = new Date("2026-10-11T10:00:00Z");
 /** The volume of the original sounds read from a save that stores `originalVolume`. */
@@ -196,7 +197,25 @@ describe("save data", () => {
   });
 });
 
+const putContest = (backend: StorageBackend, contest: unknown) =>
+  backend.set(SAVE_KEY, JSON.stringify({ ...emptySave(), contest }));
+
 describe("save store", () => {
+  it.each([
+    ["ended", null],
+    ["advanced", { of: "a newer game", jumps: 2 }],
+  ])("never writes back an unread competition another window has since %s", async (_name, newer) => {
+    const backend = memoryBackend();
+    await putContest(backend, { of: "a newer game", jumps: 1 });
+    const window = await loadSave(backend);
+    await putContest(backend, newer);
+    const written = await saveSave(backend, withSettings(window, { vibration: false }));
+    expect(written.unreadContest).toEqual(newer ?? undefined);
+    expect(JSON.parse((await backend.get(SAVE_KEY)) ?? "null")).toMatchObject({ contest: newer });
+    // The window that goes on from the write holds what was written, not what it remembered.
+    expect(mergedSave(written, window).unreadContest).toEqual(newer ?? undefined);
+  });
+
   it("round-trips through a backend", async () => {
     const backend = memoryBackend();
     const save = withJump(emptySave(), "own-1", { distanceM: 70, points: 60, fell: false }, NOW);
