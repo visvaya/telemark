@@ -8,6 +8,7 @@ import {
 import { RIVALS } from "../game/competition-rivals";
 import { cupSchedule } from "../game/cup";
 import type { HillChoice } from "../game/hill-choice";
+import type { Outfit } from "../game/outfit";
 import { RIVAL_LANDINGS } from "../game/rival-landing";
 import type { HillRecord } from "../storage/save-data";
 import { formatDistance } from "./number-text";
@@ -29,6 +30,8 @@ interface Props {
   hills: readonly HillChoice[];
   /** The hill records kept on this device, by hill id. */
   records: Readonly<Record<string, HillRecord>>;
+  /** The player's own colours, which their team wears until given colours of its own. */
+  playerOutfit?: Outfit | undefined;
   settings: CompetitionSettings;
   onChange: (settings: CompetitionSettings) => void;
   /** Starts a competition on each of the hills, in this order. */
@@ -303,6 +306,7 @@ function StartProblems({ nobody, noHill }: { nobody: boolean; noHill: boolean })
 export function CompetitionSetupScreen({
   hills,
   records,
+  playerOutfit,
   settings,
   onChange,
   onStart,
@@ -354,7 +358,7 @@ export function CompetitionSetupScreen({
       />
       <HillsChoice hills={hills} records={records} doubled={choice.doubleCup} ticked={ticked} onChange={chooseHills} />
       {team ? (
-        <TeamSetup settings={settings} onChange={onChange} />
+        <TeamSetup settings={settings} playerOutfit={playerOutfit} onChange={onChange} />
       ) : (
         <IndividualSetup settings={settings} onChange={onChange} />
       )}

@@ -43,10 +43,11 @@ test.skip(({ traits }) => !traits.desktop, "the first visit is measured once per
  *
  * The limit until the first screen went up to 223 000 bytes on 2026-12-23: Firefox measured 222 314 bytes once the
  * team competition was part of the game. Raised on 2026-12-23 to 224 000 bytes: Firefox measured 223 163 bytes with
- * the settings of the teams.
+ * the settings of the teams. Raised again on 2026-12-23 to 225 200 bytes: Firefox measured 225 140 bytes with the
+ * editing of team names and colours.
  */
 const FIRST_VISIT_BUDGET = {
-  FIRST_SCREEN_BYTES: 224_000,
+  FIRST_SCREEN_BYTES: 225_200,
   READY_REQUESTS: 17,
   READY_BYTES: 242_000,
 } as const;

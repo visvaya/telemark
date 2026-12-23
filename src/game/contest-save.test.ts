@@ -20,6 +20,8 @@ import {
 import { keptOf, parseSavedContest, runOfKept, type SavedContest } from "./contest-save";
 import { competitionCupPoints, cupPhase, cupReducer } from "./cup";
 import { OWN_HILLS, type HillChoice } from "./hill-choice";
+import { DEFAULT_OUTFIT } from "./outfit";
+import { DEFAULT_TEAM_SETTINGS, teamsWithMemberName, teamsWithTeamName, teamsWithTeamOutfit } from "./team-competition";
 
 const seeds = () => {
   let n = 0;
@@ -647,5 +649,38 @@ describe.runIf(first && second)("a kept team cup", () => {
     expect(parseSavedContest(json(started))).toEqual(json(started));
     const competition = openTeamCompetition(competitors, { ...team, teams: [b, a, ...rest] }, disqualification);
     expect(parseSavedContest(json({ ...started, cup: { ...next, competition } }))).toBeNull();
+  });
+
+  it("keeps the names and colours of the teams a competition started with, and repairs hostile ones", () => {
+    let teams = teamsWithTeamName(DEFAULT_TEAM_SETTINGS.teams, 1, "Orły");
+    teams = teamsWithMemberName(teams, { slot: 1, member: 0 }, "Bolek");
+    teams = teamsWithMemberName(teams, { slot: 0, member: 0 }, "Ala");
+    teams = teamsWithTeamOutfit(teams, 0, { ...DEFAULT_OUTFIT, pants: 3 });
+    const editedSettings: CompetitionSettings = {
+      ...DEFAULT_COMPETITION_SETTINGS,
+      kind: "team",
+      team: { ...DEFAULT_COMPETITION_SETTINGS.team, teams },
+    };
+    const run = startRun([first], editedSettings, 4321, seeds());
+    if (run === null) throw new Error("no run");
+    const kept = keptOf(run, "board");
+    const read = parseSavedContest(json(kept));
+    expect(read).toEqual(json(kept));
+    expect(read?.settings.team.teams[1]?.name).toBe("Orły");
+    expect(read?.settings.team.teams[1]?.members[0]?.name).toBe("Bolek");
+    expect(read?.settings.team.teams[0]?.outfit).toEqual({ ...DEFAULT_OUTFIT, pants: 3 });
+
+    const hostile = withChanges(kept, [
+      [["settings", "team", "teams", 0, "name"], "  @\u202eAla  "],
+      [["settings", "team", "teams", 0, "members", 0, "name"], 42],
+      [["settings", "team", "teams", 0, "outfit"], { pants: 99, sleeves: "2", gloves: 7 }],
+      [["settings", "team", "teams", 1, "name"], "x".repeat(5000)],
+    ]);
+    const repaired = parseSavedContest(hostile);
+    expect(repaired).not.toBeNull();
+    expect(repaired?.settings.team.teams[0]?.name).toBe("Ala");
+    expect(repaired?.settings.team.teams[0]?.members[0]).not.toHaveProperty("name");
+    expect(repaired?.settings.team.teams[0]?.outfit).toEqual({ ...DEFAULT_OUTFIT, gloves: 7 });
+    expect(repaired?.settings.team.teams[1]?.name).toBe("x".repeat(16));
   });
 });

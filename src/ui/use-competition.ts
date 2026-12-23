@@ -100,7 +100,8 @@ export function useCompetition(show: Show, ownOutfit: Outfit, keep: (contest: Sa
     const competitor = state.competitors[index ?? -1];
     if (index === null || competitor === undefined) return;
     const rivals = rivalsOf(state);
-    const hudName = UI_TEXT.competition.hudName(competitorName(competitor, rivals), state.round);
+    const teams = state.team === undefined ? undefined : current.settings.team.teams;
+    const hudName = UI_TEXT.competition.hudName(competitorName(competitor, rivals, teams), state.round);
     const outcome =
       competitor.kind === "cpu" && current.rivalSeed !== null
         ? cpuCompetitionJump(current.hill, competitor.record, current.rivalSeed, current.settings.rivalLanding)
@@ -120,14 +121,14 @@ export function useCompetition(show: Show, ownOutfit: Outfit, keep: (contest: Sa
       key: `${current.cup.index}-${state.round}-${state.position}`,
       contest: {
         hudName,
-        outfit: competitorOutfit(state, index, ownOutfit),
+        outfit: competitorOutfit(state, index, ownOutfit, teams),
         leader: cupLeaders(current.cup).includes(index),
         cpu: outcome ? cpuSource(outcome, hudName) : null,
         onNext: afterJump,
         onLeave: leave,
         onEnd: finish,
         hud: contestJumpHud(state, index, current.hill.kPointM),
-        holder: competitorShortName(competitor, rivals),
+        holder: competitorShortName(competitor, rivals, teams),
         disqualification: state.disqualification,
       },
     });

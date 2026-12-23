@@ -107,18 +107,23 @@ test("the setup and the board of a team competition pass an axe WCAG 2.2 AA scan
   await openMenu(page);
   await openTeamSetup(page, traits);
   await scan(page, "team competition setup", result);
-  // The lists of a team's jumpers shown, one of them a player, and the one team left on, which is locked.
+  // The name fields of the team and its jumpers, the lists of a team's jumpers shown with one of them a player,
+  // the team's colours open, and the one team left on, which is locked.
+  await expect(page.getByRole("textbox", { name: "Nazwa drużyny: Finlandia" })).toBeVisible();
   await openTeamMembers(page, traits, "Finlandia");
+  await expect(page.getByRole("textbox", { name: "Imię zawodnika: Aatu Lehtovaara" })).toBeVisible();
   await page.getByRole("combobox", { name: "Sterowanie: Aatu Lehtovaara" }).selectOption({ label: "gracz" });
+  await press(page.getByRole("button", { name: "Edycja kolorów drużyny: Finlandia" }), traits);
+  await expect(page.getByRole("group", { name: "Kolory drużyny: Finlandia" })).toBeVisible();
   for (const team of ["Drużyna 1", "Norwegia", "Austria"]) await press(teamBox(page, team), traits);
-  await scan(page, "team competition setup with a team's jumpers", result);
+  await scan(page, "team competition setup with a team's jumpers and colours", result);
   await press(button(page, TEXT.contestStart), traits);
   await expect(button(page, TEXT.contestNext)).toBeVisible();
   await scan(page, "team competition board", result);
   await recordUnverified(testInfo, result.unverified);
   expect(result.scanned).toEqual([
     "team competition setup",
-    "team competition setup with a team's jumpers",
+    "team competition setup with a team's jumpers and colours",
     "team competition board",
   ]);
 });

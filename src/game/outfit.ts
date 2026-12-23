@@ -17,13 +17,16 @@ export const OUTFIT_COLOR_COUNT = 12;
 /** "Drużyna gracza 1" in the original: violet suit and sleeves, black gloves, blue helmet, brown skis. */
 export const DEFAULT_OUTFIT: Outfit = { pants: 8, sleeves: 8, gloves: 0, helmet: 9, skis: 4 };
 
-/** Reads an outfit from stored data, keeping the default for any part that is missing or out of range. */
-export function parseOutfit(v: unknown): Outfit {
+/**
+ * Reads an outfit from stored data, keeping the fallback for any part that is missing or out of range; the fallback
+ * is the default outfit unless a caller names another, as a team has its own default colours.
+ */
+export function parseOutfit(v: unknown, fallback: Outfit = DEFAULT_OUTFIT): Outfit {
   const read = (part: OutfitPart): number => {
     const value = field(v, part);
     return Number.isInteger(value) && typeof value === "number" && value >= 0 && value < OUTFIT_COLOR_COUNT
       ? value
-      : DEFAULT_OUTFIT[part];
+      : fallback[part];
   };
   return {
     pants: read("pants"),

@@ -123,6 +123,17 @@ export const UI_TEXT = {
     controlLabel: (who: string) => `Sterowanie: ${who}`,
     setMembers: "Ustaw zawodników",
     setMembersOf: (team: string) => `Ustaw zawodników: ${team}`,
+    /** Editing the names of a team and its jumpers. */
+    teamNameField: "Nazwa drużyny",
+    teamNameLabel: (team: string) => `Nazwa drużyny: ${team}`,
+    memberNameField: "Imię zawodnika",
+    memberNameLabel: (who: string) => `Imię zawodnika: ${who}`,
+    editTeam: "Edycja Drużyny",
+    editColours: "Edycja kolorów drużyny",
+    editColoursOf: (team: string) => `Edycja kolorów drużyny: ${team}`,
+    teamColours: (team: string) => `Kolory drużyny: ${team}`,
+    teamSwatch: (team: string, part: string, colour: string) => `${team}, ${part}: ${colour}`,
+    teamPreview: (team: string) => `Podgląd skoczka w wybranym stroju: ${team}`,
     teamWatchCpu: "Oglądaj skoki komputera",
     /** What the start button starts in a team competition: one competition, or a team cup of several. */
     teamSummary: (count: number) => (count === 1 ? "1 konkurs drużynowy" : `Puchar Drużynowy: ${competitions(count)}`),
@@ -719,6 +730,10 @@ export const UI_TEXT = {
       {
         title: "Puchar Drużynowy",
         text: "Kilka konkursów drużynowych na zaznaczonych skoczniach. Miejsce drużyny daje punkty Pucharu: 200, 160, 120 i 100. Na pierwszej skoczni kolejność drużyn jest losowa, na następnych odwrotna do klasyfikacji Pucharu, a skoczkowie drużyny prowadzącej skaczą w żółtych plastronach.",
+      },
+      {
+        title: "Drużyny",
+        text: "W zawodach drużynowych każdą z czterech drużyn można nazwać, nadać imiona jej czterem skoczkom i wybrać barwy stroju: każdą z pięciu części stroju z dwunastu odcieni, z podglądem skoczka. Nazwa może mieć najwyżej 16 znaków, które rysuje gra; znaki spoza tej listy są pomijane, a pusta nazwa wraca do domyślnej. Zawody rozpoczęte zachowują nazwy i barwy z chwili startu.",
       },
       {
         title: "Równe punkty w Pucharze",

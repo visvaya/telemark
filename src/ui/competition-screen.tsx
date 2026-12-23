@@ -5,6 +5,7 @@ import type { Rival } from "../game/competition-rivals";
 import { competitionOf, isCup, roundJustEnded, type CompetitionRun } from "../game/competition-run";
 import { keptOf } from "../game/contest-save";
 import { cupPhase } from "../game/cup";
+import type { TeamSettings } from "../game/team-competition";
 import type { HillRecord } from "../storage/save-data";
 import { UI_TEXT } from "../text/ui-text";
 import { competitorCountry, competitorName, competitorShortName, rivalsOf } from "./competition-names";
@@ -101,10 +102,15 @@ function JumpCell({ score, halfMetres }: { score: JumpScore | null; halfMetres: 
 }
 
 /** The competitor's name: the full one, and the short one that takes its place on a narrow screen. */
-function NameCell(p: { competitor: Competitor | undefined; rivals: readonly Rival[]; next: boolean }) {
-  const { competitor, rivals, next } = p;
-  const full = competitorName(competitor, rivals);
-  const short = competitorShortName(competitor, rivals);
+function NameCell(p: {
+  competitor: Competitor | undefined;
+  rivals: readonly Rival[];
+  teams: TeamSettings["teams"] | undefined;
+  next: boolean;
+}) {
+  const { competitor, rivals, teams, next } = p;
+  const full = competitorName(competitor, rivals, teams);
+  const short = competitorShortName(competitor, rivals, teams);
   return (
     <th scope="row" className="contest-name">
       {/* Narrow, the name may end in an ellipsis; its full form stays in the row's name for screen readers. */}
@@ -166,7 +172,12 @@ function CompetitorRow({
     <tr className={classes.filter(Boolean).join(" ")} ref={highlighted ? nextRef : undefined}>
       <PlaceCell row={row} />
       <td className="contest-number">{row.startNumber}</td>
-      <NameCell competitor={competitor} rivals={rivalsOf(state)} next={next} />
+      <NameCell
+        competitor={competitor}
+        rivals={rivalsOf(state)}
+        teams={state.team === undefined ? undefined : run.settings.team.teams}
+        next={next}
+      />
       {row.scores.map((s, i) => (
         // oxlint-disable-next-line react/no-array-index-key -- one cell per round, in round order
         <JumpCell key={i} score={s} halfMetres={halfMetres} />
@@ -203,7 +214,7 @@ function TeamRows({
         {/* The name takes the columns of the jumpers' names and jumps. */}
         <th scope="rowgroup" colSpan={3} className="contest-name">
           <span className="contest-who" id={nameId}>
-            <TeamTitle slot={team.slot} />
+            <TeamTitle slot={team.slot} teams={run.settings.team.teams} />
           </span>
         </th>
         <td className="contest-total">{team.totalPoints === null ? T.noJump : <Points points={team.totalPoints} />}</td>
@@ -283,7 +294,8 @@ function nextLabel(run: CompetitionRun): string {
   const state = competitionOf(run);
   if (roundJustEnded(run)) return T.nextRound(state.round);
   const next = currentJumper(state);
-  const name = competitorName(state.competitors[next ?? -1], rivalsOf(state));
+  const teams = state.team === undefined ? undefined : run.settings.team.teams;
+  const name = competitorName(state.competitors[next ?? -1], rivalsOf(state), teams);
   const place = state.round > 1 && next !== null ? placeBeforeJump(state, next) : null;
   return place === null ? T.next(name) : T.nextWithPlace(name, place);
 }

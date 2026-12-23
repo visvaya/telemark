@@ -3,6 +3,7 @@ import type { CompetitionRun } from "../game/competition-run";
 import { keptOf } from "../game/contest-save";
 import { cupStandings, cupTeams, tiedOnPoints, type CupStandingRow, type CupState } from "../game/cup";
 import { cupPodium, cupRest } from "../game/cup-podium";
+import type { TeamSettings } from "../game/team-competition";
 import type { CountryCode } from "../render/flags";
 import { UI_TEXT } from "../text/ui-text";
 import { AbandonChoice } from "./abandon-question";
@@ -41,14 +42,14 @@ interface CupWho {
 }
 
 /** Tells who the `entrant` of a row of the standings is. */
-function whoOf(cup: CupState): (entrant: number) => CupWho {
+function whoOf(cup: CupState, teamSettings: TeamSettings["teams"]): (entrant: number) => CupWho {
   const { competition, entrants } = cup;
   const rivals = rivalsOf(competition);
   if (competition.team !== undefined) {
     const teams = cupTeams(competition);
     return (entrant) => {
       const slot = teams[entrant]?.slot ?? 0;
-      const name = teamName(slot);
+      const name = teamName(slot, teamSettings);
       const player = teams[entrant]?.members.some((m) => entrants[m]?.kind === "player") ?? false;
       return { name, shortName: name, country: teamCountry(slot), team: true, player };
     };
@@ -120,7 +121,7 @@ export function CupStandingsScreen({ run, onNext, onLeave, onFinish, focusOnEntr
   useEntryFocus(primaryRef, focusOnEntry);
   const { cup } = run;
   const rows = cupStandings(cup);
-  const who = whoOf(cup);
+  const who = whoOf(cup, run.settings.team.teams);
   const teams = cup.competition.team !== undefined;
   const total = cup.schedule.length;
   // The standings show only between competitions, so a next hill is always there.
@@ -220,7 +221,7 @@ export function CupEndScreen({ run, onAgain, onMenu, focusOnEntry }: EndProps) {
   const { cup } = run;
   const rows = cupStandings(cup);
   const rest = cupRest(rows);
-  const who = whoOf(cup);
+  const who = whoOf(cup, run.settings.team.teams);
   const teams = cup.competition.team !== undefined;
   return (
     <main className="screen">

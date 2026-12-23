@@ -99,13 +99,25 @@ function asRead(read: unknown, raw: unknown): boolean {
   return Object.entries(read).every(([key, value]) => asRead(value, field(raw, key)));
 }
 
+/** The parts of the team settings that decide who takes part: their names and colours are read leniently. */
+function teamRulesOf(read: CompetitionSettings["team"]): unknown {
+  return {
+    teams: read.teams.map(({ on, members }) => ({
+      on,
+      members: members.map(({ control, level }) => ({ control, level })),
+    })),
+    secondRound: read.secondRound,
+  };
+}
+
 /**
  * The choices of a team competition. A team competition runs by its teams and the rule of its second round, so those
  * must be whole; the rest, and everything an individual competition only carries, takes its default where unreadable.
+ * Names and colours of a team may be repaired while reading without refusing the save.
  */
 function teamSettingsOf(v: unknown, kind: CompetitionSettings["kind"]): CompetitionSettings["team"] | null {
   const read = parseTeamCompetitionSettings(v);
-  return kind !== "team" || asRead({ teams: read.teams, secondRound: read.secondRound }, v) ? read : null;
+  return kind !== "team" || asRead(teamRulesOf(read), v) ? read : null;
 }
 
 function settingsOf(v: unknown): CompetitionSettings | null {

@@ -10,8 +10,8 @@ Telemark is a working title.
 
 ## Status
 
-As of 2026-12-23: in active development. The team cup is the newest feature; editing the teams' names and colours
-is still to come (see "Plans").
+As of 2026-12-23: in active development. The team cup, with editing the teams' names, the jumpers' names and the
+teams' colours, is the newest feature.
 
 - Playable: training mode on 23 built-in hills (K50 to K300) and on the 37 original hills, a replay of the last jump
   (pause, half and quarter speed), the original's `.rpl` replays from your own copy of the game, and competitions
@@ -22,9 +22,10 @@ is still to come (see "Plans").
   computer jumper with a level of its own; at first the player's team with computer jumpers against three computer
   teams. The second round runs in the order of the standings (FIS) or as in the original. One hill, or a team cup
   over several hills (also the double cup) with the original's cup points (200, 160, 120, 100), standings and a
-  podium.
-- A competition is kept on the device between visits and can be saved to a file and read on another device.
-- Not there yet: editing the teams' names and colours.
+  podium. Each of the four teams can be named, its jumpers given names of their own and its kit colours chosen from
+  the twelve colours of each of the five parts, with a preview of the jumper.
+- A competition is kept on the device between visits and can be saved to a file and read on another device; a started
+  competition keeps the team names and colours it started with.
 - Playable at <https://telemark.visvaya.workers.dev> since 2026-10-13. The page can be installed and works
   offline after the first visit; every change on the default branch is published there once its checks pass
   (`docs/deployment.md`). Checked by hand on one iPhone and in one desktop browser; not yet on Android.
@@ -51,7 +52,7 @@ is still to come (see "Plans").
   weather its jump had. The export of a jump to a `.rpl` file of the original game is written but not offered
   for now: some jumps are still refused although the format could hold them.
 - A ghost of the hill record: the record's jump runs beside each training jump, leaving the gate with you.
-- Hill records, outfit colours and settings saved locally.
+- Hill records, outfit and team colours and settings saved locally.
 - Installable on a phone's home screen; after the first visit it starts and plays without a network.
 
 ## Supported browsers
@@ -66,8 +67,6 @@ Safari 18.4), a compatibility build with polyfills in the older browsers above
 
 As of 2026-12-23. These are plans, not promises, and their order can change.
 
-- **The rest of the team competitions** of the original: editing the teams' names, their jumpers' names and their
-  colours.
 - **Players and records:** names, outfits and nationality for each player and computer jumper, as the original's
   editor allows; hill records that count only in competitions, with a table of local records that can be cleared.
 - **Competition options beyond the original:** optional points for wind and for the starting gate next to the
