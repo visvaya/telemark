@@ -1,20 +1,20 @@
 import { BorlandRandom } from "../sim/borland-random";
-import { CPU_LEVEL_COUNT, drawCpuForm, drawCpuTalents, type CpuJumperRecord } from "../sim/cpu-pilot";
+import type { CpuJumperRecord } from "../sim/cpu-pilot";
+import { classify, drawCpuJumpers, levelOf, shuffled, type CpuLevelSetting } from "./competition-common";
 import { field } from "./field";
 import { RIVAL_LANDINGS, type RivalLanding } from "./rival-landing";
+import { drawTeamCompetition, withTeamGroupOrder, type TeamContest, type TeamSettings } from "./team-competition";
+
+export { CPU_LEVEL_SETTINGS, type CpuLevelSetting } from "./competition-common";
 
 /**
- * A single competition: two rounds on one hill, players and computer jumpers. The state changes only through
- * `competitionReducer`; everything here is a pure function of its arguments.
+ * A single competition: two rounds on one hill, players and computer jumpers, on their own or in teams
+ * (`team-competition.ts`). The state changes only through `competitionReducer`; everything here is a pure function of
+ * its arguments.
  */
 
 /** Places for players and for computer jumpers, as in the original. */
 const COMPETITION_SLOT_COUNT = 8;
-/** The level setting that draws a level for each competition (the original's "random"). */
-const CPU_LEVEL_RANDOM = CPU_LEVEL_COUNT;
-/** Level settings in the order the setup offers them: weakest, weak, average, good, super, random. */
-export const CPU_LEVEL_SETTINGS = [0, 1, 2, 3, 4, CPU_LEVEL_RANDOM] as const;
-export type CpuLevelSetting = (typeof CPU_LEVEL_SETTINGS)[number];
 const ROUND_COUNT = 2;
 
 /**
@@ -82,8 +82,6 @@ function parseHillIds(hillIds: unknown, hillId: unknown): string[] | null {
   return null;
 }
 
-const levelOf = (v: unknown): CpuLevelSetting | undefined => CPU_LEVEL_SETTINGS.find((level) => level === v);
-
 /** Reads stored competition settings; whatever is missing or unreadable takes its default. */
 export function parseCompetitionSettings(v: unknown): CompetitionSettings {
   const D = DEFAULT_COMPETITION_SETTINGS;
@@ -142,6 +140,8 @@ export interface CompetitionState {
   startOrder: readonly number[];
   disqualification: DisqualificationRule;
   finished: boolean;
+  /** Present in a team competition only. */
+  team?: TeamContest;
 }
 
 /** A jump with no distance: the jumper did not leave the gate in time or landed before the takeoff. */
@@ -154,36 +154,17 @@ export const isDisqualified = (s: Pick<JumpScore, "distanceM">): boolean => s.di
 export const countedPoints = (score: Pick<JumpScore, "distanceM" | "points">, rule: DisqualificationRule): number =>
   rule === "fis" ? (isDisqualified(score) ? 0 : Math.max(0, score.points)) : score.points;
 
-/** Fisher-Yates over 0..count-1 with the original's generator. */
-export function shuffled(count: number, rng: BorlandRandom): number[] {
-  const out = Array.from({ length: count }, (_v, i) => i);
-  for (let i = count - 1; i > 0; i--) {
-    const j = rng.below(i + 1);
-    const a = out[i] ?? 0;
-    out[i] = out[j] ?? 0;
-    out[j] = a;
-  }
-  return out;
-}
-
 /**
- * The entrants of a competition or a cup, drawn from `rng`: players first, then the computer jumpers with their
- * talents (as at the start of a cup in the original), then their forms (as at the start of a competition).
+ * The entrants of a competition or a cup, drawn from `rng`: players first, then the computer jumpers (see
+ * `drawCpuJumpers`).
  */
 export function drawEntrants(settings: CompetitionSettings, rng: BorlandRandom): Competitor[] {
   const players: Competitor[] = [];
   settings.players.forEach((on, slot) => {
     if (on) players.push({ kind: "player", slot });
   });
-  const talents = settings.cpus.flatMap((cpu, slot) =>
-    cpu.on ? [{ slot, talents: drawCpuTalents(cpu.level, rng) }] : [],
-  );
-  const cpus: Competitor[] = talents.map(({ slot, talents: t }) => ({
-    kind: "cpu",
-    slot,
-    record: { ...drawCpuForm(rng), ...t },
-  }));
-  return [...players, ...cpus];
+  const cpus = settings.cpus.flatMap((cpu, slot) => (cpu.on ? [{ slot, level: cpu.level }] : []));
+  return [...players, ...drawCpuJumpers(cpus, rng)];
 }
 
 /** A competition of these competitors, whose first round runs in `order` (indexes into `competitors`). */
@@ -223,13 +204,23 @@ export function startCompetition(settings: CompetitionSettings, seed: number): C
   return openDrawnCompetition(drawEntrants(settings, rng), settings.disqualification, rng);
 }
 
+/**
+ * A new team competition from the settings, drawn from `seed`.
+ * @internal Exported for tests and tools; the game does not import it.
+ */
+export function startTeamCompetition(
+  settings: TeamSettings,
+  disqualification: DisqualificationRule,
+  seed: number,
+): CompetitionState {
+  const { competitors, order, team } = drawTeamCompetition(settings, new BorlandRandom(seed));
+  return { ...openCompetition(competitors, order, disqualification), team };
+}
+
 /** The index of the competitor who jumps next; null once the competition is over. */
 export function currentJumper(state: CompetitionState): number | null {
   return state.finished ? null : (state.order[state.position] ?? null);
 }
-
-/** Total points kept to a tenth, so sums of the simulation's single-precision points compare as shown. */
-export const tenths = (points: number): number => Math.round(points * 10);
 
 export interface StandingRow {
   competitor: number;
@@ -244,21 +235,12 @@ export interface StandingRow {
  * points share a place and keep the order of the first round's start list. Only competitors with a jump appear.
  */
 export function standings(state: CompetitionState): StandingRow[] {
-  const startRank = new Map(state.startOrder.map((c, i) => [c, i]));
-  const rows = state.competitors
-    .map((_c, competitor) => {
-      const scores = state.scores.map((round) => round[competitor] ?? null);
-      const total = scores.reduce((sum, s) => sum + (s === null ? 0 : tenths(s.points)), 0);
-      return { competitor, scores, total, jumped: scores.some((s) => s !== null) };
-    })
-    .filter((r) => r.jumped)
-    .toSorted((a, b) => b.total - a.total || (startRank.get(a.competitor) ?? 0) - (startRank.get(b.competitor) ?? 0));
-  return rows.map((r) => ({
-    competitor: r.competitor,
-    place: rows.findIndex((o) => o.total === r.total) + 1,
-    totalPoints: r.total / 10,
-    scores: r.scores,
-  }));
+  return classify(
+    state.startOrder.map((competitor) => ({
+      competitor,
+      scores: state.scores.map((round) => round[competitor] ?? null),
+    })),
+  );
 }
 
 /** The start list of the second round: the classification after the first, from the last to the leader. */
@@ -281,9 +263,10 @@ export function competitionReducer(state: CompetitionState, action: CompetitionA
     i === roundIndex ? round.map((s, c) => (c === jumper ? score : s)) : round,
   );
   const next = { ...state, scores, position: state.position + 1 };
-  if (next.position < next.order.length) return next;
+  if (next.position < next.order.length) return withTeamGroupOrder(next);
   if (state.round < ROUND_COUNT) {
-    return { ...next, round: state.round + 1, order: secondRoundOrder(next), position: 0 };
+    const second = { ...next, round: state.round + 1, position: 0 };
+    return second.team === undefined ? { ...second, order: secondRoundOrder(next) } : withTeamGroupOrder(second);
   }
   return { ...next, finished: true };
 }

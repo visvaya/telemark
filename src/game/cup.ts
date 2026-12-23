@@ -5,13 +5,13 @@ import {
   drawEntrants,
   openCompetition,
   openDrawnCompetition,
-  shuffled,
   standings,
   type CompetitionSettings,
   type CompetitionState,
   type Competitor,
   type JumpScore,
 } from "./competition";
+import { shuffled } from "./competition-common";
 
 /**
  * A World Cup: a series of competitions on the chosen hills, with cup points per competition and cup standings.

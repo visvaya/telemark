@@ -1,4 +1,5 @@
-import { standings, tenths, type CompetitionState, type JumpScore } from "./competition";
+import { standings, type CompetitionState, type JumpScore } from "./competition";
+import { tenths } from "./competition-common";
 
 /** One row of the board: a place once the competitor has jumped, null before. */
 export interface BoardRow {

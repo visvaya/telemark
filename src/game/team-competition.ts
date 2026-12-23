@@ -1,0 +1,154 @@
+import type { BorlandRandom } from "../sim/borland-random";
+import type { CompetitionState, Competitor, StandingRow } from "./competition";
+import { classify, drawCpuJumpers, levelOf, shuffled, type CpuLevelSetting } from "./competition-common";
+import { field } from "./field";
+
+/**
+ * A team competition on one hill: up to four teams of four players and computer jumpers. It is a `CompetitionState`
+ * with a `team` part, run by `competitionReducer`; here are its settings, its draw, its start lists and its
+ * classification.
+ */
+
+const TEAM_COUNT = 4;
+const TEAM_SIZE = 4;
+
+const CONTROLS = ["player", "cpu"] as const;
+
+/**
+ * The start list of the second round. "fis": before each group (one member of every team) the teams are ordered in
+ * reverse of the classification at that moment. "original": as in DSJ2, the start list of the first round.
+ */
+const SECOND_ROUND_RULES = ["fis", "original"] as const;
+type SecondRoundRule = (typeof SECOND_ROUND_RULES)[number];
+
+interface TeamMemberSetting {
+  control: (typeof CONTROLS)[number];
+  /** The level of a computer jumper; a player's is kept for when the computer takes the member over. */
+  level: CpuLevelSetting;
+}
+
+export interface TeamSettings {
+  /** The four team places. */
+  teams: readonly { on: boolean; members: readonly TeamMemberSetting[] }[];
+  secondRound: SecondRoundRule;
+}
+
+/** What a team competition has on top of an individual one. */
+export interface TeamContest {
+  /**
+   * The teams taking part, in the order drawn by lot, which also settles the order of tied teams: the team's place in
+   * the settings and its members as indexes into `competitors`.
+   */
+  teams: readonly { slot: number; members: readonly number[] }[];
+  secondRound: SecondRoundRule;
+}
+
+/** @internal Exported for tests and tools; the game does not import it. */
+export const DEFAULT_TEAM_SETTINGS: TeamSettings = {
+  teams: Array.from({ length: TEAM_COUNT }, (_t, team) => ({
+    on: true,
+    members: Array.from({ length: TEAM_SIZE }, (_m, member): TeamMemberSetting => ({
+      control: team === 0 && member === 0 ? "player" : "cpu",
+      level: 2,
+    })),
+  })),
+  secondRound: "fis",
+};
+
+const itemOf = (v: unknown, i: number): unknown => (Array.isArray(v) ? (v[i] as unknown) : undefined);
+
+/**
+ * Reads stored team settings; whatever is missing or unreadable takes its default, and with no team on, the default
+ * teams are on again.
+ * @internal Exported for tests and tools; the game does not import it.
+ */
+export function parseTeamSettings(v: unknown): TeamSettings {
+  const D = DEFAULT_TEAM_SETTINGS;
+  const stored = field(v, "teams");
+  const teams = D.teams.map((dflt, i) => {
+    const team = itemOf(stored, i);
+    const on = field(team, "on");
+    const members = field(team, "members");
+    return {
+      on: typeof on === "boolean" ? on : dflt.on,
+      members: dflt.members.map((member, m) => {
+        const read = itemOf(members, m);
+        return {
+          control: CONTROLS.find((control) => control === field(read, "control")) ?? member.control,
+          level: levelOf(field(read, "level")) ?? member.level,
+        };
+      }),
+    };
+  });
+  return {
+    teams: teams.some((team) => team.on) ? teams : teams.map((team) => ({ ...team, on: true })),
+    secondRound: SECOND_ROUND_RULES.find((rule) => rule === field(v, "secondRound")) ?? D.secondRound,
+  };
+}
+
+/** The start list of the member groups from `first` on: that member of every team, then the next of every team. */
+function memberGroups(teams: TeamContest["teams"], first: number): number[] {
+  return Array.from({ length: TEAM_SIZE - first }, (_v, i) =>
+    teams.flatMap((team) => team.members[first + i] ?? []),
+  ).flat();
+}
+
+/**
+ * The entrants, teams and first start list of a team competition, drawn from `rng`: the computer jumpers, then the lot
+ * of the teams. Players are numbered in team order, then member order, and come first in `competitors`, as in an
+ * individual competition; a computer jumper's slot tells its team place and member.
+ */
+export function drawTeamCompetition(
+  settings: TeamSettings,
+  rng: BorlandRandom,
+): { competitors: Competitor[]; order: number[]; team: TeamContest } {
+  const on = settings.teams.flatMap(({ on: taking, members }, slot) =>
+    taking ? [{ slot, members: members.map((m, i) => ({ ...m, cpuSlot: slot * TEAM_SIZE + i })) }] : [],
+  );
+  const members = on.flatMap((team) => team.members);
+  const players = members.filter((m) => m.control === "player");
+  const cpus = members.filter((m) => m.control === "cpu");
+  const competitors: Competitor[] = [
+    ...players.map((_m, slot): Competitor => ({ kind: "player", slot })),
+    ...drawCpuJumpers(
+      cpus.map((m) => ({ slot: m.cpuSlot, level: m.level })),
+      rng,
+    ),
+  ];
+  const entered = [...players, ...cpus];
+  const teams = on.map((team) => ({ slot: team.slot, members: team.members.map((m) => entered.indexOf(m)) }));
+  const lot = shuffled(teams.length, rng).flatMap((i) => teams[i] ?? []);
+  return { competitors, order: memberGroups(lot, 0), team: { teams: lot, secondRound: settings.secondRound } };
+}
+
+type TeamStandingRow = Omit<StandingRow, "competitor"> & {
+  /** The index in `team.teams`. */
+  team: number;
+};
+
+/**
+ * The classification of the teams after the jumps made so far, by the points of their members' jumps; tied teams keep
+ * the drawn order. Only teams with a jump appear.
+ * @internal Exported for tests and tools; the game does not import it.
+ */
+export function teamStandings(state: CompetitionState): TeamStandingRow[] {
+  return classify(
+    (state.team?.teams ?? []).map(({ members }, team) => ({
+      team,
+      scores: state.scores.flatMap((round) => members.map((c) => round[c] ?? null)),
+    })),
+  );
+}
+
+/**
+ * The state with the start list the team rules give from its position on. Under the "fis" rule each group of the
+ * second round is ordered as it starts; otherwise, and within a group, the start list stays.
+ */
+export function withTeamGroupOrder(state: CompetitionState): CompetitionState {
+  const { team, round, order, position } = state;
+  if (team?.secondRound !== "fis" || round !== 2 || position % team.teams.length !== 0) return state;
+  const reversed = teamStandings(state)
+    .toReversed()
+    .flatMap((row) => team.teams[row.team] ?? []);
+  return { ...state, order: [...order.slice(0, position), ...memberGroups(reversed, position / team.teams.length)] };
+}
