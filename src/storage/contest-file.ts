@@ -7,22 +7,26 @@ import { field } from "../game/field";
  */
 const CONTEST_FILE_KIND = "telemark-zawody";
 /**
- * Version 2 is for the competitions an older game would not read right: a team competition, and one under the FIS
- * disqualification rule, whose cup points older games count differently. So they say "newer", not "damaged"; the
- * others are still written as version 1, which older games read.
+ * A file is written under the lowest version whose games read it right, so an older one says "newer", not
+ * "damaged": 3 for a team cup; 2 for a team competition on one hill, and for one under the FIS disqualification rule,
+ * whose cup points older games count differently; 1 for everything else.
  */
-const CONTEST_FILE_VERSION = 2;
+const CONTEST_FILE_VERSION = 3;
 /**
  * A cup of the most competitions with the most competitors is under 100 KB of JSON; anything larger is not a file
  * of this game and is not read at all.
  */
 export const CONTEST_FILE_MAX_BYTES = 1_000_000;
 
+function versionOf({ settings, cup }: SavedContest): number {
+  if (settings.kind === "team" && cup.schedule.length > 1) return CONTEST_FILE_VERSION;
+  return settings.kind === "team" || settings.disqualification === "fis" ? 2 : 1;
+}
+
 export function contestFileText(contest: SavedContest, now: Date): string {
-  const { kind, disqualification } = contest.settings;
   return JSON.stringify({
     kind: CONTEST_FILE_KIND,
-    schemaVersion: kind === "team" || disqualification === "fis" ? CONTEST_FILE_VERSION : 1,
+    schemaVersion: versionOf(contest),
     savedAt: now.toISOString(),
     contest,
   });

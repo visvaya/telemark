@@ -37,9 +37,10 @@ export function contestDescription(contest: SavedContest, hills: readonly HillCh
   const state = cup.competition;
   const round = state.finished ? T.keptFinal : T.round(state.round);
   if (total > 1) {
-    if (place === "end") return T.keptLine([T.cupTitle, T.keptOver]);
-    if (place === "standings") return T.keptLine([T.cupTitle, T.keptStandings(cup.points.length, total)]);
-    return T.keptLine([T.cupTitle, T.keptCompetition(cup.index + 1, total), round]);
+    const title = state.team === undefined ? T.cupTitle : T.teamCupTitle;
+    if (place === "end") return T.keptLine([title, T.keptOver]);
+    if (place === "standings") return T.keptLine([title, T.keptStandings(cup.points.length, total)]);
+    return T.keptLine([title, T.keptCompetition(cup.index + 1, total), round]);
   }
   const id = cup.schedule[cup.index] ?? "";
   const hill = hills.find((h) => h.id === id);

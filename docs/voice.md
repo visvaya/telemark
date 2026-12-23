@@ -98,10 +98,10 @@ the texts").
 | noty, noty za styl | the judges' style marks; "wynik" or "punkty" ("pkt") is the total |
 | powtórka | a replay; "zachować" keeps it for good, "wczytać" reads one from a file, "obejrzeć" plays it |
 | rekord na tym urządzeniu | the hill record the game keeps; never a world record |
-| zawody | what the player sets up in "Zawody": one competition or a world cup |
+| zawody | what the player sets up in "Zawody": one competition, a world cup or a team cup |
 | konkurs, seria | one competition of two rounds; "1. seria", "2. seria" |
-| Puchar Świata, Podwójny Puchar | the cup of several competitions; "Pucharu", "Pucharze" with a capital |
-| plastron | the bib over the jumper's suit; the leader of a World Cup jumps in a yellow one ("w żółtym plastronie") |
+| Puchar Świata, Puchar Drużynowy, Podwójny Puchar | the cups of several competitions; "Pucharu", "Pucharze" with a capital |
+| plastron | the bib over the jumper's suit; the leader of a World Cup, or every jumper of the leading team, jumps in a yellow one ("w żółtym plastronie") |
 | duch rekordu | the see-through jumper that repeats the hill record on this device beside a training jump |
 | suwak powtórki | the slider under the picture of a replay that moves it to any moment |
 | zawodnik, skoczek, gracz, rywale komputerowi | anyone on a list, the figure on the hill, a human player, the computer jumpers |

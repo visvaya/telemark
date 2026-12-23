@@ -2,7 +2,7 @@ import { writeFile } from "node:fs/promises";
 import { AxeBuilder } from "@axe-core/playwright";
 import type { Page, TestInfo } from "@playwright/test";
 import { button, loseFocus, onEveryScreen, openJumpFromStart, openMenu, press, TEXT } from "./support/app";
-import { openTeamMembers, openTeamSetup, startCpuCup, teamBox } from "./support/competition";
+import { openTeamMembers, openTeamSetup, startCpuCup, startCpuTeamCup, teamBox } from "./support/competition";
 import { expect, test } from "./support/fixtures";
 import { foldAllGroups, openSeededReplays } from "./support/replays";
 
@@ -126,22 +126,27 @@ test("the setup and the board of a team competition pass an axe WCAG 2.2 AA scan
 /** The button that starts the second round of a competition. */
 const NEXT_ROUND = /^Rozpocznij 2. serię/;
 
-test("the screens between and after the competitions of a cup pass an axe WCAG 2.2 AA scan", async ({
-  page,
-  traits,
-}, testInfo) => {
-  const result: Scan = { scanned: [], unverified: [] };
-  await openMenu(page);
-  await startCpuCup(page, traits);
-  await press(button(page, NEXT_ROUND), traits);
-  await press(button(page, "Dalej: klasyfikacja Pucharu"), traits);
-  await expect(page.getByRole("heading", { name: "Puchar Świata", level: 1 })).toBeVisible();
-  await scan(page, "cup standings", result);
-  await press(button(page, /konkurs 2 z 2/), traits);
-  await press(button(page, NEXT_ROUND), traits);
-  await press(button(page, "Wyniki końcowe"), traits);
-  await expect(page.getByRole("list", { name: "Podium" })).toBeVisible();
-  await scan(page, "cup end", result);
-  await recordUnverified(testInfo, result.unverified);
-  expect(result.scanned).toEqual([...CUP_SCREENS]);
-});
+for (const { cup, title, startCup } of [
+  { cup: "a cup", title: "Puchar Świata", startCup: startCpuCup },
+  { cup: "a team cup", title: "Puchar Drużynowy", startCup: startCpuTeamCup },
+]) {
+  test(`the screens between and after the competitions of ${cup} pass an axe WCAG 2.2 AA scan`, async ({
+    page,
+    traits,
+  }, testInfo) => {
+    const result: Scan = { scanned: [], unverified: [] };
+    await openMenu(page);
+    await startCup(page, traits);
+    await press(button(page, NEXT_ROUND), traits);
+    await press(button(page, "Dalej: klasyfikacja Pucharu"), traits);
+    await expect(page.getByRole("heading", { name: title, level: 1 })).toBeVisible();
+    await scan(page, "cup standings", result);
+    await press(button(page, /konkurs 2 z 2/), traits);
+    await press(button(page, NEXT_ROUND), traits);
+    await press(button(page, "Wyniki końcowe"), traits);
+    await expect(page.getByRole("list", { name: "Podium" })).toBeVisible();
+    await scan(page, "cup end", result);
+    await recordUnverified(testInfo, result.unverified);
+    expect(result.scanned).toEqual([...CUP_SCREENS]);
+  });
+}

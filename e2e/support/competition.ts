@@ -36,16 +36,31 @@ export function ownHill(id: string): HillSpec {
   return hill;
 }
 
-/** Sets up a cup of the first two own hills with the computer jumpers alone, and starts it. */
-export async function startCpuCup(page: Page, traits: DeviceTraits): Promise<void> {
-  const [first, second] = twoOwnHills();
-  await openCompetitionSetup(page, traits);
-  await setUp(page, traits, { "Gracz 1": false });
+/** Ticks these hills alone, in a setup on the screen. */
+export async function chooseHills(page: Page, traits: DeviceTraits, hills: readonly HillSpec[]): Promise<void> {
   await press(button(page, "Wyczyść"), traits);
-  await press(hillBox(page, first.name), traits);
-  await press(hillBox(page, second.name), traits);
+  for (const hill of hills) await press(hillBox(page, hill.name), traits);
+}
+
+/** From a setup of computer jumpers alone to the first board of a cup of the first two own hills. */
+async function startCupOfTwoHills(page: Page, traits: DeviceTraits): Promise<void> {
+  await chooseHills(page, traits, twoOwnHills());
   await press(button(page, TEXT.contestStart), traits);
   await expect(page.getByRole("table", { name: "Wyniki po 1. serii" })).toBeVisible();
+}
+
+/** Sets up a cup of the first two own hills with the computer jumpers alone, and starts it. */
+export async function startCpuCup(page: Page, traits: DeviceTraits): Promise<void> {
+  await openCompetitionSetup(page, traits);
+  await setUp(page, traits, { "Gracz 1": false });
+  await startCupOfTwoHills(page, traits);
+}
+
+/** Sets up a team cup of the first two own hills with the computer jumpers alone, and starts it. */
+export async function startCpuTeamCup(page: Page, traits: DeviceTraits): Promise<void> {
+  await openTeamSetup(page, traits);
+  await teamControl(page, "Drużyna 1").selectOption({ label: "komputer" });
+  await startCupOfTwoHills(page, traits);
 }
 
 /** After a player's jump: presses of the left button, as a player goes on, until the board is back. */

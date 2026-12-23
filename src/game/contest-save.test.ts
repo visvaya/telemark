@@ -4,6 +4,7 @@ import {
   MAX_CHOSEN_HILL_COUNT,
   MAX_HILL_ID_CHARS,
   currentJumper,
+  openTeamCompetition,
   type CompetitionSettings,
   type JumpScore,
 } from "./competition";
@@ -17,7 +18,7 @@ import {
   type CompetitionRun,
 } from "./competition-run";
 import { keptOf, parseSavedContest, runOfKept, type SavedContest } from "./contest-save";
-import { competitionCupPoints, cupPhase } from "./cup";
+import { competitionCupPoints, cupPhase, cupReducer } from "./cup";
 import { OWN_HILLS, type HillChoice } from "./hill-choice";
 
 const seeds = () => {
@@ -502,9 +503,21 @@ describe.runIf(first && second)("a kept team competition", () => {
   });
 
   it("reads a team competition kept without a setting the run does not need, with its default", () => {
-    const { hillId: _hill, watchCpu: _watch, ...needed } = sample.settings.team;
+    const { hillIds: _hills, doubleCup: _double, watchCpu: _watch, ...needed } = sample.settings.team;
     const read = parseSavedContest(json({ ...sample, settings: { ...sample.settings, team: needed } }));
-    expect(read?.settings.team).toEqual({ ...needed, hillId: null, watchCpu: false });
+    expect(read?.settings.team).toEqual({ ...needed, hillIds: null, doubleCup: false, watchCpu: false });
+  });
+
+  it("reads a team competition on one hill as released versions kept it, under way and finished", () => {
+    for (const kept of [sample, fisOrder.at(-1)]) {
+      if (kept === undefined) throw new Error("no state");
+      // Released versions kept the one team hill, and no cup points of teams.
+      const { hillIds: _hills, doubleCup: _double, ...rest } = kept.settings.team;
+      const released = { ...kept, settings: { ...kept.settings, team: { ...rest, hillId: first.id } } };
+      const read = parseSavedContest(json(released));
+      expect(read?.cup).toEqual(json(kept.cup));
+      expect(read?.settings.team.hillIds).toEqual([first.id]);
+    }
   });
 
   const teams = ["cup", "competition", "team", "teams"] as const;
@@ -537,7 +550,7 @@ describe.runIf(first && second)("a kept team competition", () => {
       [[["settings", "team", "teams", 0, "members", 4], { control: "cpu", level: 2 }]],
     ],
     [
-      "two hills",
+      "a second hill with the lots of a single competition",
       [
         [
           ["cup", "schedule"],
@@ -548,5 +561,91 @@ describe.runIf(first && second)("a kept team competition", () => {
   ])("refuses %s", (_name, changes) => {
     expect(parseSavedContest(withChanges(sample, []))).not.toBeNull();
     expect(parseSavedContest(withChanges(sample, changes))).toBeNull();
+  });
+});
+
+describe.runIf(first && second)("a kept team cup", () => {
+  if (!first || !second) return;
+  const twoHills = keptStates([first, second], teamSettings);
+  const doubled = keptStates([first, second, first, second], {
+    ...teamSettings,
+    disqualification: "fis",
+    team: { ...teamSettings.team, secondRound: "original", doubleCup: true },
+  });
+  const standingsAt = twoHills.find((c) => c.place === "standings");
+  // Some way into the second competition.
+  const sample = twoHills.find((c) => c.cup.index === 1 && c.cup.competition.position > 2);
+  const done = twoHills.at(-1);
+  if (standingsAt === undefined || sample === undefined || done === undefined) throw new Error("no states");
+
+  it("reads back every state of real cups, through JSON, as it was", () => {
+    expect(done.place).toBe("end");
+    expect(done.cup.points).toHaveLength(2);
+    expect(doubled.at(-1)?.cup.points).toHaveLength(4);
+    for (const state of [...twoHills, ...doubled]) expect(parseSavedContest(json(state))).toEqual(json(state));
+  });
+
+  it("goes on from the standings and in the middle of a later competition", () => {
+    for (const kept of [standingsAt, sample]) {
+      const read = parseSavedContest(json(kept));
+      const run = read === null ? null : runOfKept(read, [first, second]);
+      expect(run?.hill.id).toBe([first, second][kept.cup.index]?.id);
+      expect(run && currentJumper(competitionOf(run))).toBe(currentJumper(kept.cup.competition));
+    }
+  });
+
+  const [row = []] = sample.cup.points;
+  const { lots } = sample.cup;
+  /** The row with the points of its winner changed, which leaves the order of the teams as it was. */
+  const notByRules = row.map((p) => (p === 200 ? 190 : p));
+
+  it.each<[string, SavedContest, readonly Change[]]>([
+    ["points no competition gives", sample, [[["cup", "points", 0], notByRules]]],
+    [
+      "points of a place two teams did not take",
+      sample,
+      [
+        [
+          ["cup", "points", 0],
+          [200, 200, 160, 100],
+        ],
+      ],
+    ],
+    ["no points of the finished competition", sample, [[["cup", "points"], []]]],
+    [
+      "points of a competition not finished",
+      sample,
+      [
+        [
+          ["cup", "points"],
+          [row, row],
+        ],
+      ],
+    ],
+    ["points by jumper", sample, [[["cup", "points", 0], sample.cup.entrants.map(() => 0)]]],
+    [
+      "a last row the competition does not give",
+      standingsAt,
+      [[["cup", "points", 0], swapped(standingsAt.cup.points[0] ?? [], 0, 1)]],
+    ],
+    ["no lots", sample, [[["cup", "lots"], undefined]]],
+    ["a lot twice", sample, [[["cup", "lots"], lots.with(0, lots[1] ?? 0)]]],
+    ["lots of the jumpers", sample, [[["cup", "lots"], sample.cup.entrants.map((_e, i) => i)]]],
+  ])("refuses %s", (_name, base, changes) => {
+    expect(parseSavedContest(json(base))).not.toBeNull();
+    expect(parseSavedContest(withChanges(base, changes))).toBeNull();
+  });
+
+  it("refuses a later competition whose teams do not start in the reverse of the standings", () => {
+    const next = cupReducer(standingsAt.cup, { type: "nextCompetition", seed: 1 });
+    const team = next.competition.team;
+    if (team === undefined) throw new Error("no teams");
+    const [a, b, ...rest] = team.teams;
+    if (a === undefined || b === undefined) throw new Error("two teams expected");
+    const { competitors, disqualification } = next.competition;
+    const started = { ...standingsAt, place: "board", cup: next };
+    expect(parseSavedContest(json(started))).toEqual(json(started));
+    const competition = openTeamCompetition(competitors, { ...team, teams: [b, a, ...rest] }, disqualification);
+    expect(parseSavedContest(json({ ...started, cup: { ...next, competition } }))).toBeNull();
   });
 });

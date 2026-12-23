@@ -18,7 +18,7 @@ import {
   type JumpScore,
 } from "./competition";
 import type { CompetitionRun } from "./competition-run";
-import { competitionCupPoints, cupPhase, type CupState } from "./cup";
+import { competitionCupPoints, cupPhase, cupStandings, cupTeams, TEAM_CUP_POINTS, type CupState } from "./cup";
 import { field } from "./field";
 import type { HillChoice } from "./hill-choice";
 import { RIVAL_LANDINGS } from "./rival-landing";
@@ -354,10 +354,65 @@ function legacyFisCupPoints(state: CompetitionState): number[] {
   return competitionCupPoints({ ...state, scores });
 }
 
+/** Cup points a competition can give its teams: each the points of its place, tied teams those of the higher one. */
+const isTeamResult = (row: readonly number[]): boolean =>
+  row.every((points) => points === TEAM_CUP_POINTS[row.filter((other) => other > points).length]);
+
+/** Whether the teams of a later competition of a team cup start in the reverse of the standings before it. */
+function startsByStandings(cup: CupState): boolean {
+  const teams = cupTeams(cup.competition);
+  const before = cupStandings({ ...cup, points: cup.points.slice(0, cup.index) });
+  return sameList(
+    cup.competition.team?.teams.map((t) => t.slot) ?? [],
+    before.map((r) => teams[r.entrant]?.slot).toReversed(),
+  );
+}
+
+/**
+ * The cup points and lots of a cup: of its entrants, or in a team cup of its teams. A team competition on one hill is
+ * no cup: it has no points, and lots of its jumpers.
+ */
+function rankingOf(
+  v: unknown,
+  competition: CompetitionState,
+  index: number,
+  hillCount: number,
+): Pick<CupState, "points" | "lots"> | null {
+  const teams = competition.team?.teams.length;
+  const teamCup = teams !== undefined && hillCount > 1;
+  const n = teamCup ? teams : competition.competitors.length;
+  const finishedCount = teams !== undefined && !teamCup ? 0 : index + (competition.finished ? 1 : 0);
+  const points = listOf(field(v, "points"), finishedCount, finishedCount, (row) =>
+    listOf(row, n, n, (p) => (isWhole(p, 0, L.MAX_ABS_POINTS) ? p : null)),
+  );
+  if (points === null || (teamCup && !points.every(isTeamResult))) return null;
+  const rawLots = field(v, "lots");
+  // A cup kept before the lots were drawn (0.22.1 and earlier) ranks its ties in entrant order; no team cup is as old.
+  const lots = rawLots === undefined && !teamCup ? competition.competitors.map((_c, i) => i) : indexesOf(rawLots, n, n);
+  return lots === null ? null : { points, lots };
+}
+
+/**
+ * The cup points, the last of which follow from the current competition when that one is finished; null when they
+ * do not.
+ */
+function pointsOfFinished(
+  points: CupState["points"],
+  competition: CompetitionState,
+  rule: DisqualificationRule,
+): CupState["points"] | null {
+  const last = points.at(-1);
+  if (!competition.finished || last === undefined) return points;
+  const current = competitionCupPoints(competition);
+  if (sameList(last, current)) return points;
+  // An individual cup saved by a released version under fis gave the out jumper no points; read it, now by place.
+  const released = competition.team === undefined && rule === "fis";
+  return released && sameList(last, legacyFisCupPoints(competition)) ? points.with(points.length - 1, current) : null;
+}
+
 function cupOf(v: unknown, settings: CompetitionSettings): CupState | null {
-  // A team competition is run on one hill.
-  const [hills, slots] = settings.kind === "team" ? [1, L.TEAM_SLOT_COUNT] : [L.MAX_COMPETITIONS, L.SLOT_COUNT];
-  const schedule = listOf(field(v, "schedule"), 1, hills, (id) => (isHillId(id) ? id : null));
+  const slots = settings.kind === "team" ? L.TEAM_SLOT_COUNT : L.SLOT_COUNT;
+  const schedule = listOf(field(v, "schedule"), 1, L.MAX_COMPETITIONS, (id) => (isHillId(id) ? id : null));
   if (schedule === null) return null;
   const index = field(v, "index");
   if (!isWhole(index, 0, schedule.length - 1)) return null;
@@ -365,27 +420,13 @@ function cupOf(v: unknown, settings: CompetitionSettings): CupState | null {
   if (entrants === null || !entrantsMatch(entrants, settings)) return null;
   const competition = currentCompetitionOf(field(v, "competition"), entrants, settings, slots);
   if (competition === null) return null;
-  // A team competition gives no jumper cup points of their own.
-  const finishedCount = settings.kind === "team" ? 0 : index + (competition.finished ? 1 : 0);
-  const n = entrants.length;
-  const points = listOf(field(v, "points"), finishedCount, finishedCount, (row) =>
-    listOf(row, n, n, (p) => (isWhole(p, 0, L.MAX_ABS_POINTS) ? p : null)),
-  );
+  const ranking = rankingOf(v, competition, index, schedule.length);
+  if (ranking === null) return null;
+  const points = pointsOfFinished(ranking.points, competition, settings.disqualification);
   if (points === null) return null;
-  const last = points.at(-1);
-  if (competition.finished && last !== undefined) {
-    const current = competitionCupPoints(competition);
-    if (!sameList(last, current)) {
-      // A cup saved by a released version under fis gave the out jumper no points; read it, now by place.
-      if (settings.disqualification !== "fis" || !sameList(last, legacyFisCupPoints(competition))) return null;
-      points[points.length - 1] = current;
-    }
-  }
-  const rawLots = field(v, "lots");
-  // A cup kept before the lots were drawn (0.22.1 and earlier) ranks its ties in entrant order.
-  const lots = rawLots === undefined ? entrants.map((_e, i) => i) : indexesOf(rawLots, n, n);
-  if (lots === null) return null;
-  return { schedule, index, entrants, competition, points, lots };
+  const cup = { schedule, index, entrants, competition, points, lots: ranking.lots };
+  const laterTeams = competition.team !== undefined && index > 0;
+  return !laterTeams || startsByStandings(cup) ? cup : null;
 }
 
 /** A saved competition, or null for anything that is not a consistent one. Never throws; extra fields are ignored. */

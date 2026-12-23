@@ -29,8 +29,8 @@ type Show = (
     | { kind: "menu" }
     | { kind: "contest"; hill: HillChoice }
     | { kind: "contest-jump"; hill: HillChoice }
-    | { kind: "cup-standings" }
-    | { kind: "cup-end" },
+    | { kind: "cup-standings"; teams: boolean }
+    | { kind: "cup-end"; teams: boolean },
 ) => void;
 
 /** A computer jumper's competition jump, played in the picture from the pilot's inputs. */
@@ -48,6 +48,12 @@ function cpuSource(outcome: CpuJumpOutcome, hudName: string): ReplaySource {
 /** The run after a jump: the jumper's score is in, and the computer jumpers who follow have jumped unwatched. */
 const afterScore = (current: CompetitionRun, score: JumpScore): CompetitionRun =>
   withUnwatchedJumps(withScore(current, score), newSeed);
+
+/** The screen of the standings of a cup, or of its end; the title of the page tells a team cup apart. */
+const cupScreen = <Kind extends "cup-standings" | "cup-end">(kind: Kind, run: CompetitionRun) => ({
+  kind,
+  teams: competitionOf(run).team !== undefined,
+});
 
 /** The jump being shown: its key for the screen, and what the jump screen needs of it. */
 interface ShownJump {
@@ -146,12 +152,12 @@ export function useCompetition(show: Show, ownOutfit: Outfit, keep: (contest: Sa
     standings: () => {
       if (!run) return;
       keep(keptOf(run, "standings"));
-      show({ kind: "cup-standings" });
+      show(cupScreen("cup-standings", run));
     },
     end: () => {
       if (!run) return;
       keep(keptOf(run, "end"));
-      show({ kind: "cup-end" });
+      show(cupScreen("cup-end", run));
     },
     /** Goes on with a kept competition where it was left, on these hills; false when one of them is missing. */
     resume: (contest: SavedContest, hills: readonly HillChoice[]): boolean => {
@@ -160,8 +166,8 @@ export function useCompetition(show: Show, ownOutfit: Outfit, keep: (contest: Sa
       setRun(resumed);
       setJump(null);
       keep(contest);
-      if (contest.place === "standings") show({ kind: "cup-standings" });
-      else if (contest.place === "end") show({ kind: "cup-end" });
+      if (contest.place === "standings") show(cupScreen("cup-standings", resumed));
+      else if (contest.place === "end") show(cupScreen("cup-end", resumed));
       else show({ kind: "contest", hill: resumed.hill });
       return true;
     },

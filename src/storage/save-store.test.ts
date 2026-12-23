@@ -81,7 +81,7 @@ describe("save data", () => {
       recordGhost: false,
       competition: {
         kind: "team",
-        team: { ...DEFAULT_SETTINGS.competition.team, hillId: "own-5", watchCpu: true, secondRound: "original" },
+        team: { ...DEFAULT_SETTINGS.competition.team, hillIds: ["own-5"], doubleCup: true, watchCpu: true },
         hillIds: ["own-3", "own-5"],
         doubleCup: true,
         players: [true, true, false, false, false, false, false, true],

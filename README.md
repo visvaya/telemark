@@ -10,19 +10,21 @@ Telemark is a working title.
 
 ## Status
 
-As of 2026-12-23: in active development. Team competitions on one hill are the newest feature; a team World Cup
-and editing the teams' names and colours are still to come (see "Plans").
+As of 2026-12-23: in active development. The team cup is the newest feature; editing the teams' names and colours
+is still to come (see "Plans").
 
 - Playable: training mode on 23 built-in hills (K50 to K300) and on the 37 original hills, a replay of the last jump
   (pause, half and quarter speed), the original's `.rpl` replays from your own copy of the game, and competitions
   of two rounds against up to eight computer jumpers with the original's levels and steering (or, as an option, the
   same jumpers landing later and falling less often): one hill, or a World Cup over several hills (also the
   original's double cup) with cup points, standings and a podium.
-- Playable too: a team competition on one hill, one to four teams of four jumpers, each jumper a player (up to
-  sixteen) or a computer jumper with a level of its own; at first the player's team with computer jumpers against
-  three computer teams. The second round runs in the order of the standings (FIS) or as in the original.
+- Playable too: team competitions, one to four teams of four jumpers, each jumper a player (up to sixteen) or a
+  computer jumper with a level of its own; at first the player's team with computer jumpers against three computer
+  teams. The second round runs in the order of the standings (FIS) or as in the original. One hill, or a team cup
+  over several hills (also the double cup) with the original's cup points (200, 160, 120, 100), standings and a
+  podium.
 - A competition is kept on the device between visits and can be saved to a file and read on another device.
-- Not there yet: a team World Cup over several hills, and editing the teams' names and colours.
+- Not there yet: editing the teams' names and colours.
 - Playable at <https://telemark.visvaya.workers.dev> since 2026-10-13. The page can be installed and works
   offline after the first visit; every change on the default branch is published there once its checks pass
   (`docs/deployment.md`). Checked by hand on one iPhone and in one desktop browser; not yet on Android.
@@ -64,8 +66,8 @@ Safari 18.4), a compatibility build with polyfills in the older browsers above
 
 As of 2026-12-23. These are plans, not promises, and their order can change.
 
-- **The rest of the team competitions** of the original: a team World Cup over several hills, and editing the
-  teams' names, their jumpers' names and their colours.
+- **The rest of the team competitions** of the original: editing the teams' names, their jumpers' names and their
+  colours.
 - **Players and records:** names, outfits and nationality for each player and computer jumper, as the original's
   editor allows; hill records that count only in competitions, with a table of local records that can be cleared.
 - **Competition options beyond the original:** optional points for wind and for the starting gate next to the

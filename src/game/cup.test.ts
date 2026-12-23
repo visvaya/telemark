@@ -13,6 +13,7 @@ import {
 } from "./competition";
 import {
   CUP_POINTS,
+  TEAM_CUP_POINTS,
   competitionCupPoints,
   tiedOnPoints,
   cupLeaders,
@@ -411,5 +412,139 @@ describe("the lots of a cup", () => {
     const lots = s.lots;
     s = cupReducer(s, { type: "nextCompetition", seed: 3 });
     expect(s.lots).toBe(lots);
+  });
+});
+
+/** The default teams: "Gracz 1" and three computer jumpers against three teams of computer jumpers. */
+const teamSettings: CompetitionSettings = { ...DEFAULT_COMPETITION_SETTINGS, kind: "team" };
+
+/** The places in the settings of the teams of the current competition, in its start order. */
+const slotsOf = (s: CupState): number[] => (s.competition.team?.teams ?? []).map((t) => t.slot);
+
+/** The current competition of a team cup, every jump of a team scoring what `pointsOfSlot` gives its place. */
+const runTeams = (s: CupState, pointsOfSlot: readonly number[]): CupState =>
+  runCompetition(s, (c) => {
+    const team = s.competition.team?.teams.find((t) => t.members.includes(c));
+    return pointsOfSlot[team?.slot ?? -1] ?? 0;
+  });
+
+const teamCup = (hills = ["a", "b"], seed = 5): CupState => startCup(teamSettings, hills, seed);
+
+const nextHill = (s: CupState, seed = 11): CupState => cupReducer(s, { type: "nextCompetition", seed });
+
+/** The computer jumpers' records of one kind, by entrant. */
+const traitsOf = (s: CupState, key: "talent1" | "form1") =>
+  s.entrants.map((e) => (e.kind === "cpu" ? e.record[key] : null));
+
+/** The teams of the standings as places in the settings, with their place and total. */
+const teamRanked = (s: CupState) => cupStandings(s).map((r) => [r.entrant, r.place, r.totalPoints]);
+
+describe("a team cup", () => {
+  it("gives the teams cup points by their place in each competition", () => {
+    expect(TEAM_CUP_POINTS).toEqual([200, 160, 120, 100]);
+    expect(runTeams(teamCup(), [40, 30, 20, 10]).points).toEqual([[200, 160, 120, 100]]);
+    expect(runTeams(teamCup(), [10, 20, 30, 40]).points).toEqual([[100, 120, 160, 200]]);
+  });
+
+  it("gives tied teams the higher points of the place they share", () => {
+    expect(runTeams(teamCup(), [40, 40, 20, 20]).points).toEqual([[200, 200, 120, 120]]);
+  });
+
+  it("indexes points and lots by the teams that are on, in the order of their places", () => {
+    const teams = teamSettings.team.teams.map((t, i) => ({ ...t, on: i === 1 || i === 3 }));
+    const s = runTeams(
+      startCup({ ...teamSettings, team: { ...teamSettings.team, teams } }, ["a", "b"], 3),
+      [0, 9, 0, 40],
+    );
+    expect(s.points).toEqual([[160, 200]]);
+    expect(s.lots.toSorted((a, b) => a - b)).toEqual([0, 1]);
+    expect(teamRanked(s)).toEqual([
+      [1, 1, 200],
+      [0, 2, 160],
+    ]);
+  });
+
+  it("ranks no teams and draws no lots of its own on one hill", () => {
+    const s = runTeams(teamCup(["a"]), [40, 30, 20, 10]);
+    expect(cupPhase(s)).toBe("over");
+    expect(s.points).toEqual([]);
+    expect(s.lots).toEqual(s.entrants.map((_e, i) => i));
+    expect(cupLeaders(s)).toEqual([]);
+  });
+
+  it("starts a later hill in the reverse of the standings, the leader last", () => {
+    const after = runTeams(teamCup(), [20, 40, 10, 30]);
+    const next = nextHill(after);
+    expect(next.index).toBe(1);
+    expect(slotsOf(next)).toEqual([2, 0, 3, 1]);
+    // The members of each team jump group by group, as on the first hill.
+    const teams = next.competition.team?.teams ?? [];
+    expect(next.competition.order.slice(0, 5)).toEqual([...teams.map((t) => t.members[0]), teams[0]?.members[1]]);
+    expect(next.competition.position).toBe(0);
+    expect(next.competition.team?.secondRound).toBe("fis");
+  });
+
+  it("starts tied teams as the individual cup does: the one the standings rank higher jumps later", () => {
+    const after = runTeams(teamCup(), [40, 40, 20, 20]);
+    const [first, second, third, fourth] = cupStandings(after).map((r) => r.entrant);
+    expect(slotsOf(nextHill(after))).toEqual([fourth, third, second, first]);
+    expect(after.lots.indexOf(first ?? -1)).toBeLessThan(after.lots.indexOf(second ?? -1));
+  });
+
+  it("lets tied teams share a place during the cup and ranks them in the end by places and the lots", () => {
+    const one = runTeams(teamCup(), [40, 30, 20, 10]);
+    expect(teamRanked(runTeams(teamCup(), [40, 40, 20, 20])).map(([, place]) => place)).toEqual([1, 1, 3, 3]);
+    // Teams 0 and 1 win a hill and are second on one, 2 and 3 likewise third and fourth: only the lots tell them.
+    const two = runTeams(nextHill(one), [30, 40, 10, 20]);
+    expect(cupPhase(two)).toBe("over");
+    expect(two.points).toEqual([
+      [200, 160, 120, 100],
+      [160, 200, 100, 120],
+    ]);
+    const byLots = (a: number, b: number) => two.lots.indexOf(a) - two.lots.indexOf(b);
+    expect(cupStandings(two).map((r) => [r.entrant, r.place, r.totalPoints, r.wins])).toEqual([
+      ...[0, 1].toSorted(byLots).map((team, at) => [team, at + 1, 360, 1]),
+      ...[2, 3].toSorted(byLots).map((team, at) => [team, at + 3, 220, 0]),
+    ]);
+  });
+
+  it("draws the lots of the teams once, from the seed", () => {
+    const s = teamCup();
+    expect(s.lots.toSorted((a, b) => a - b)).toEqual([0, 1, 2, 3]);
+    expect(teamCup().lots).toEqual(s.lots);
+    expect(new Set(Array.from({ length: 8 }, (_v, i) => teamCup(["a", "b"], i).lots.join())).size).toBeGreaterThan(1);
+    expect(nextHill(runTeams(s, [1, 2, 3, 4])).lots).toBe(s.lots);
+  });
+
+  it("keeps the players, the teams and the talents, and draws new forms for each hill", () => {
+    const first = teamCup();
+    const next = nextHill(runTeams(first, [1, 2, 3, 4]));
+    expect(next.entrants.map((e) => [e.kind, e.slot])).toEqual(first.entrants.map((e) => [e.kind, e.slot]));
+    expect(next.competition.competitors).toBe(next.entrants);
+    expect(traitsOf(next, "talent1")).toEqual(traitsOf(first, "talent1"));
+    expect(traitsOf(next, "form1")).not.toEqual(traitsOf(first, "form1"));
+  });
+
+  it("marks every jumper of the teams leading the cup, once a competition has finished", () => {
+    const s = teamCup();
+    expect(cupLeaders(s)).toEqual([]);
+    const after = runTeams(s, [40, 40, 20, 20]);
+    const members = (after.competition.team?.teams ?? []).filter((t) => t.slot < 2).flatMap((t) => t.members);
+    expect(members).toHaveLength(8);
+    expect(cupLeaders(after).toSorted((a, b) => a - b)).toEqual(members.toSorted((a, b) => a - b));
+    expect(cupLeaders(nextHill(after))).toHaveLength(8);
+  });
+
+  it("runs a double cup over one hill as a cup of two competitions", () => {
+    const one = runTeams(teamCup(["a", "a"]), [40, 30, 20, 10]);
+    expect(cupPhase(one)).toBe("standings");
+    const two = runTeams(nextHill(one), [40, 30, 20, 10]);
+    expect(cupPhase(two)).toBe("over");
+    expect(teamRanked(two)).toEqual([
+      [0, 1, 400],
+      [1, 2, 320],
+      [2, 3, 240],
+      [3, 4, 200],
+    ]);
   });
 });
