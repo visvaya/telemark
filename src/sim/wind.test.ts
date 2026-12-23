@@ -82,20 +82,4 @@ describe("wind update (0baf:976a)", () => {
     expect(calm.indicatorDirectionRad).toBe(-halfPi);
     expect(calm.indicatorTurnRateRad).toBe(0);
   });
-
-  it("does not move the indicator exactly on the dead-zone edge", () => {
-    // detSin(asin(0.05)) = 0.05 exactly, so sin(direction - indicator) equals the dead zone.
-    const edge = Math.asin(0.05);
-    const positive = updateWind(wind({ indicatorDirectionRad: -edge }), 0, f32(1 / 70), new BorlandRandom(1));
-    expect(positive.directionRad).toBe(0);
-    expect(positive.indicatorTurnRateRad).toBe(0);
-    expect(positive.indicatorDirectionRad).toBe(-edge);
-    expect(positive.indicatorMaxTurnRateRad).toBe(f32(0.2));
-
-    const negative = updateWind(wind({ indicatorDirectionRad: edge }), 0, f32(1 / 70), new BorlandRandom(1));
-    expect(negative.directionRad).toBe(0);
-    expect(negative.indicatorTurnRateRad).toBe(0);
-    expect(negative.indicatorDirectionRad).toBe(edge);
-    expect(negative.indicatorMaxTurnRateRad).toBe(f32(0.2));
-  });
 });

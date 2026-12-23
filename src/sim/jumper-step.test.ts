@@ -55,7 +55,7 @@ function controls(over: Partial<JumperControls> = {}): JumperControls {
 }
 
 describe("jumper step (1c06:02a1)", () => {
-  it("treats still air as a right angle of flow and lands a jumper with no forward speed", () => {
+  it("treats a vertical flow as a right angle and lands a jumper with no forward speed", () => {
     const slopeAngleRad = f32(-0.3);
     const state = jumperState({
       xM: 90,
