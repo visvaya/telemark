@@ -211,7 +211,10 @@ test("the last team stays on, one team runs alone, and the setup is kept over a 
   await press(teamBox(page, "Austria"), traits);
   await expect(last).not.toHaveAttribute("aria-disabled");
   await expect(page.getByText(LAST_TEAM)).toHaveCount(0);
-  await press(teamBox(page, "Austria"), traits);
+  // By the keyboard: WebKit on a phone can land a second tap right after the page changed height on a neighbour.
+  await teamBox(page, "Austria").focus();
+  await page.keyboard.press("Space");
+  await expect(teamBox(page, "Austria")).not.toBeChecked();
 
   await press(button(page, TEXT.contestStart), traits);
   await expect(teamRows(page, "Drużyna 1").getByRole("row")).toHaveCount(5);
