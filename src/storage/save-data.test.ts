@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_SETTINGS, emptySave, parseSave, withJump } from "./save-data";
+import { DEFAULT_SETTINGS, emptySave, parseSave, saveTexts, withJump } from "./save-data";
 
 const NOW = new Date("2026-10-11T10:00:00Z");
 const stored = (settings: object, records: object = {}) =>
@@ -33,6 +33,14 @@ describe("the holder of a record", () => {
     const read = stored({}, { a: { ...record, holder: "Gracz 3" }, b: { ...record, holder: "Gracz Trzeci" } });
     expect(read.records["a"]?.holder).toBe(3);
     expect(read.records["b"]?.holder).toBe("Gracz Trzeci");
+  });
+
+  it("is stored for a player by number as the name released versions read, so that they keep it", () => {
+    // An older release takes a holder that is not a string for none, and drops it on its next write.
+    const save = withJump(withJump(emptySave(), "own-3", jump, NOW, 2), "own-14", jump, NOW);
+    const written = saveTexts(save).save;
+    expect(written).toContain('"holder":"Gracz 2"');
+    expect(parseSave(written)).toEqual(save);
   });
 
   it("drops a holder that is neither a name nor a number of a player", () => {

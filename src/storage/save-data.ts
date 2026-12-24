@@ -173,7 +173,10 @@ function asRecord(v: unknown): HillRecord | null {
   return { distanceM, points, dateIso, ...(holder === undefined ? {} : { holder }) };
 }
 
-/** A player without a name of their own, as versions up to 0.39 stored one in a record. */
+/**
+ * A player without a name of their own, as a record stores one (see `saveTexts`): the name versions up to 0.39
+ * wrote, which they still read.
+ */
 const STORED_PLAYER_NAME = /^Gracz ([1-9]\d*)$/;
 
 function parseHolder(v: unknown): string | number | undefined {
@@ -243,8 +246,15 @@ export function readableSave(json: string, teamJson: string | null = null): Save
 /** The texts a save is stored as, under its two keys; a competition it could not read goes back where it was. */
 export function saveTexts({ contests, unreadContests, ...save }: SaveData): { save: string; team: string } {
   const stored = (kind: CompetitionKind): unknown => unreadContests?.[kind] ?? contests[kind];
+  // A number would be dropped by an older release still open in another tab, or one rolled back to.
+  const records = Object.fromEntries(
+    Object.entries(save.records).map(([hillId, record]) => [
+      hillId,
+      typeof record.holder === "number" ? { ...record, holder: `Gracz ${record.holder}` } : record,
+    ]),
+  );
   return {
-    save: JSON.stringify({ ...save, contest: stored("individual") }),
+    save: JSON.stringify({ ...save, records, contest: stored("individual") }),
     team: JSON.stringify(stored("team")),
   };
 }
