@@ -8,6 +8,7 @@ import { describe, expect, it } from "vitest";
  */
 const UI = fileURLToPath(new URL(".", import.meta.url));
 const FIELD = /<(input|textarea)\b/g;
+const COMMENT = /\/\*[\s\S]*?\*\/|\/\/.*/g;
 const REQUIRED = ["spellCheck={false}", 'autoCorrect="off"'];
 /** The input types that take no words. Any other input, also one without a type, is checked. */
 const WORDLESS_TYPES = new Set(
@@ -30,7 +31,7 @@ function openingTag(source: string, from: number): string {
 /** The text fields of a source, each with its line and the attributes it lacks. */
 function textFields(source: string): { line: number; missing: string[] }[] {
   return [...source.matchAll(FIELD)].flatMap((match) => {
-    const tag = openingTag(source, match.index);
+    const tag = openingTag(source, match.index).replaceAll(COMMENT, "");
     const type = /\stype=("[^"]*"|\{)/.exec(tag)?.[1];
     // A type given as an expression may be one that takes words at run time, so it is checked too.
     if (match[1] === "input" && type !== undefined && WORDLESS_TYPES.has(type)) return [];
@@ -56,5 +57,13 @@ describe("text fields", () => {
         .filter((field) => field.missing.length > 0)
         .map((field) => `src/ui/${field.file}:${field.line}: add ${field.missing.join(" ")} to the text field`),
     ).toEqual([]);
+  });
+
+  it("do not count an attribute that is commented out", () => {
+    const source = `<input
+      // spellCheck={false}
+      {/* autoCorrect="off" */}
+    />`;
+    expect(textFields(source)).toEqual([{ line: 1, missing: REQUIRED }]);
   });
 });
