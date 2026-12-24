@@ -2239,6 +2239,8 @@ h2 {
   flex-direction: column;
   align-items: flex-start;
   gap: 8px;
+  /* A long name breaks rather than widen the team past the screen. */
+  overflow-wrap: anywhere;
 }
 
 .contest-team-setup > h3 {
@@ -2247,6 +2249,12 @@ h2 {
 
 .contest-team-setup > :not(h3) {
   margin-left: var(--check-text-x);
+  max-width: calc(100% - var(--check-text-x));
+}
+
+/* The jumpers take the width there is: sized by their content, a name field would push past a narrow screen. */
+.contest-team-setup > ul {
+  align-self: stretch;
 }
 
 /* The button's frame shows with the focus: its marker stands at the edge of the text above it. */
@@ -2299,7 +2307,6 @@ h2 {
 /* The colours of a team under its button: the preview stays with the colours in the scrolling setup. */
 .contest-team-outfit {
   width: calc(100% - var(--check-text-x));
-  max-width: calc(100% - var(--check-text-x));
   min-width: 0;
 }
 
