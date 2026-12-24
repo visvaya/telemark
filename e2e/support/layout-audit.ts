@@ -8,7 +8,46 @@ import type { Page } from "@playwright/test";
  * has no room (a name in the competition table): it keeps its full form for screen readers, and the full name shows
  * elsewhere in the game.
  */
-export function layoutProblems(page: Page): Promise<string[]> {
+export async function layoutProblems(page: Page): Promise<string[]> {
+  return [...(await boxProblems(page)), ...(await headerProblems(page))];
+}
+
+/**
+ * Column headers that run into each other, as drawn. Their texts can sit in spans, which the measures of the boxes
+ * hold against themselves, so a header too long for its column would pass them.
+ */
+function headerProblems(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    /** Two headers nearer than this read as one word. */
+    const GAP_PX = 2;
+    const drawn = (cell: Element): DOMRect[] => {
+      const walker = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT);
+      const rects: DOMRect[] = [];
+      for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
+        // A text kept for screen readers alone sits in a box of one pixel.
+        const holder = node.parentElement?.getBoundingClientRect();
+        if (holder === undefined || holder.width <= 1 || (node.textContent ?? "").trim() === "") continue;
+        const range = document.createRange();
+        range.selectNodeContents(node);
+        rects.push(...range.getClientRects());
+      }
+      return rects;
+    };
+    const meet = (a: DOMRect, b: DOMRect): boolean =>
+      b.left - a.right < GAP_PX && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1;
+    const name = (cell: Element): string => `"${cell.textContent.trim()}"`;
+    return Array.from(document.querySelectorAll("thead tr")).flatMap((row) => {
+      const cells = Array.from(row.children).filter((cell) => drawn(cell).length > 0);
+      return cells.slice(1).flatMap((second, index) => {
+        const first = cells[index] ?? second;
+        const touching = drawn(first).some((a) => drawn(second).some((b) => meet(a, b)));
+        return touching ? [`the headers ${name(first)} and ${name(second)} run into each other`] : [];
+      });
+    });
+  });
+}
+
+function boxProblems(page: Page): Promise<string[]> {
   return page.evaluate(() => {
     const SLACK_PX = 1;
     const problems: string[] = [];

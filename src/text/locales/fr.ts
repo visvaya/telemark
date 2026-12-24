@@ -284,7 +284,8 @@ export const messages: Messages = {
     fell: "chute",
     disqualifiedShort: "disq.",
     disqualified: "disqualification",
-    place: (place) => ordinal(place),
+    // A bare number under "Pl.": "1re" would take from the name beside it on a phone.
+    place: (place) => `${place}`,
     startNumberSpoken: (n) => `dossard ${n}`,
     noJump: "-",
     nextJumper: "saute maintenant",

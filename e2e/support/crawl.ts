@@ -411,13 +411,16 @@ const tour = (name: string, steps: (walk: Walk) => Promise<void>, sensor?: Tour[
   walk: (stop) => steps({ ...stop, t: CATALOGS[stop.language] }),
 });
 
+/** The tour of the boards with the most names: those of four teams. */
+export const TEAM_CUP = tour("a team cup", (walk) => cup(walk, "team"));
+
 export const TOURS: readonly Tour[] = [
   tour("the menu and its screens", menuAndItsScreens),
   tour("the replay screen", replaysScreen),
   tour("the setup of a competition", competitionSetup),
   tour("a jump of a competition", competitionJump),
   tour("a cup", (walk) => cup(walk, "individual")),
-  tour("a team cup", (walk) => cup(walk, "team")),
+  TEAM_CUP,
   tour("a training jump and its replays", trainingJump),
   tour("a jump steered by tilting", tiltedJump, "asks-grant"),
   tour("a refused motion sensor", refusedSensor, "asks-deny"),

@@ -267,7 +267,8 @@ export const messages: Messages = {
     fell: "転倒",
     disqualifiedShort: "失格",
     disqualified: "失格",
-    place: (place) => `${place}位`,
+    // A bare number under the header of places: with its counter it does not fit the column of a phone.
+    place: (place) => `${place}`,
     startNumberSpoken: (n) => `スタート番号${n}`,
     noJump: "-",
     nextJumper: "次に飛ぶ",

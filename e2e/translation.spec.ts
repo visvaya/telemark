@@ -5,7 +5,7 @@ import { join } from "node:path";
 import type { Page } from "@playwright/test";
 import { TEAM_RIVALS, RIVALS } from "../src/game/competition-rivals";
 import { LANGUAGE_IDS, LANGUAGE_NAMES, type LanguageId } from "../src/text/language";
-import { TOURS, type Tour } from "./support/crawl";
+import { TEAM_CUP, TOURS, type Tour } from "./support/crawl";
 import { expect, test } from "./support/fixtures";
 import { clippedChoices, layoutProblems } from "./support/layout-audit";
 import { foreignWords } from "./support/words";
@@ -117,6 +117,33 @@ for (const language of ["de", "fi"] as const) {
         await tour.walk({ page, traits, language, visit });
         expect([...problems]).toEqual([]);
       });
+    });
+  });
+}
+
+/** The names of a board that end in an ellipsis. */
+const cutNames = (page: Page): Promise<string[]> =>
+  page
+    .locator(".contest-who")
+    .evaluateAll((names) =>
+      names.filter((name) => name.scrollWidth > name.clientWidth).map((name) => name.textContent.trim()),
+    );
+
+// The longest names of the boards are the computer jumpers'. French and Japanese have their own forms of a place,
+// which leave the name beside it the least room on a phone.
+for (const language of ["fr", "ja"] as const) {
+  test.describe(`the boards of a team cup on a phone in ${language}`, () => {
+    test.skip(({ traits }) => !PHONE_PROJECTS.has(traits.project), "the phones, and Firefox at their size");
+    test.use({ locale: LOCALES[language], viewport: PHONE });
+
+    test("show every name whole", async ({ page, traits }) => {
+      test.slow();
+      const cut = new Set<string>();
+      const visit = async (): Promise<void> => {
+        for (const name of await cutNames(page)) cut.add(name);
+      };
+      await TEAM_CUP.walk({ page, traits, language, visit });
+      expect([...cut]).toEqual([]);
     });
   });
 }
