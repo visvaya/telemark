@@ -22,8 +22,10 @@ interface Props {
   initialMessage?: { text: string; error: boolean } | null;
   /** Whether chosen files are kept for the next visit (false: only until the page closes). */
   filesRemembered: boolean;
-  /** Takes in the chosen files; gives back what to tell the player. */
-  /** Null when the files were removed meanwhile: there is nothing to tell. */
+  /**
+   * Takes in the chosen files; gives back what to tell the player, or null when the files were removed meanwhile:
+   * there is nothing to tell.
+   */
   onChooseFiles: (files: GameFiles) => Promise<{ text: string; error: boolean } | null>;
   /** False when the browser would not remove the stored files. */
   onForgetFiles: () => Promise<boolean>;

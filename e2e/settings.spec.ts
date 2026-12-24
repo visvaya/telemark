@@ -7,6 +7,7 @@ import {
   button,
   jumpCanvas,
   list,
+  openCompetitionSetup,
   openJumpControls,
   openJumpFromStart,
   openMenu,
@@ -234,6 +235,23 @@ test("a setting changed while the stored save is still being read is kept with t
   await expect(button(page, /^Podpowiedzi na skoczni/)).toHaveText("Podpowiedzi na skoczni: wył.");
   await expect(sound).toHaveText("Dźwięk: wył.");
   await expect.poll(() => storedSave(page)).toMatchObject({ settings: { sound: false, hillHints: false } });
+});
+
+test("a change in a group of settings made before the stored save is read keeps the rest of the group", async ({
+  page,
+  traits,
+}) => {
+  const release = await holdStorage(page, { settings: { competition: { doubleCup: true } } });
+  await openMenu(page);
+  await openCompetitionSetup(page, traits);
+  const watch = page.getByLabel(UI_TEXT.competition.watchCpu);
+  await press(watch, traits);
+  await expect(watch).toBeChecked();
+
+  await release();
+  await expect
+    .poll(() => storedSave(page))
+    .toMatchObject({ settings: { competition: { doubleCup: true, watchCpu: true } } });
 });
 
 test("a record jumped while the stored save is still being read keeps the time of the jump", async ({

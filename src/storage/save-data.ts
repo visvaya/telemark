@@ -282,8 +282,37 @@ function parseReplaySettings(v: unknown): ReplaySettings {
   };
 }
 
-export function withSettings(save: SaveData, change: Partial<Settings>): SaveData {
-  return { ...save, settings: { ...save.settings, ...change } };
+const isGroup = (value: unknown): value is object => typeof value === "object" && value !== null;
+
+const isListOf = (value: unknown, length: number): boolean => Array.isArray(value) && value.length === length;
+
+/**
+ * `stored` with what differs between `shown` and `next`, in a group of settings at any depth. A list whose length
+ * differs is another list, taken whole.
+ */
+function edited<T>(stored: T, shown: T, next: T): T;
+function edited(stored: unknown, shown: unknown, next: unknown): unknown {
+  if (Object.is(shown, next)) return stored;
+  if (!isGroup(stored) || !isGroup(shown) || !isGroup(next)) return next;
+  const length = Array.isArray(next) ? next.length : null;
+  if (length !== null && !(isListOf(stored, length) && isListOf(shown, length))) return next;
+  const entries = Object.keys({ ...stored, ...next }).flatMap((key): [string, unknown][] => {
+    const value: unknown = edited<unknown>(Reflect.get(stored, key), Reflect.get(shown, key), Reflect.get(next, key));
+    return value === undefined ? [] : [[key, value]];
+  });
+  return length === null ? Object.fromEntries(entries) : entries.map(([, value]) => value);
+}
+
+/**
+ * The save with the settings changed. `shown` are the settings the player changed them from: in a group, only what
+ * was changed there goes in, so an edit made before the stored save was read keeps the rest of the stored group.
+ */
+export function withSettings(save: SaveData, change: Partial<Settings>, shown: Settings = save.settings): SaveData {
+  const groups = Object.entries(change).map(([key, next]: [string, unknown]): [string, unknown] => {
+    const stored: unknown = Reflect.get(save.settings, key);
+    return [key, isGroup(next) ? edited(stored, Reflect.get(shown, key), next) : next];
+  });
+  return { ...save, settings: { ...save.settings, ...Object.fromEntries(groups) } };
 }
 
 /** True when the jump beats the hill record: a clean jump with a distance beyond the stored one (falls never count). */

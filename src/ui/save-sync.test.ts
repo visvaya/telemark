@@ -211,6 +211,42 @@ describe("changing the save while the stored one is being read", () => {
     });
   });
 
+  it("does not leave an older startup read over a newer save a refresh has taken in", async () => {
+    const { backend, sync, shown } = await windowOverStored();
+    const read = await loadSave(backend);
+    // Another window stores between the startup read and its end, and this one reads that again first.
+    await saveSave(backend, withSettings(read, { vibration: true }));
+    sync.refresh();
+    await settled();
+    sync.loaded(read);
+    await settled();
+    expect(shown().settings.vibration).toBe(true);
+  });
+
+  it("keeps the rest of a stored group when an early change edits one value of it", async () => {
+    const backend = memoryBackend();
+    const { competition, outfit } = emptySave().settings;
+    const cpus = competition.cpus.map((cpu, i) => (i === 7 ? { ...cpu, on: true } : cpu));
+    await saveSave(backend, withSettings(emptySave(), { competition: { ...competition, doubleCup: true, cpus } }));
+    let window = emptySave();
+    const sync = saveSync(backend, (update) => {
+      window = update(window);
+    });
+    // Edited on a screen that shows the defaults, as the stored save is not in yet.
+    const shown = window.settings;
+    const players = shown.competition.players.map((on, i) => (i === 1 ? true : on));
+    const change = { competition: { ...shown.competition, players }, outfit: { ...outfit, helmet: 3 } };
+    sync.update({ next: (current) => withSettings(current, change, shown), onStored: () => undefined });
+    sync.loaded(await loadSave(backend));
+    await settled();
+    const edited = {
+      competition: { ...competition, doubleCup: true, cpus, players },
+      outfit: { ...outfit, helmet: 3 },
+    };
+    expect(window.settings).toMatchObject(edited);
+    expect((await loadSave(backend)).settings).toMatchObject(edited);
+  });
+
   it("keeps an early change on screen when the stored save is read again meanwhile", async () => {
     const { sync, shown } = await windowOverStored();
     sync.update(soundOff);

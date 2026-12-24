@@ -27,9 +27,9 @@ function tellUnchanged(onStored: SaveChange["onStored"]): void {
 /**
  * Keeps one window's save in step with the storage and with the other windows of the game. Every change is stored;
  * a change made before the stored save was read is shown at once and, once that save is in, made to what is stored
- * by then (see `loaded`), so nothing is written over a save not yet seen. A write is merged with what another window stored meanwhile (see mergedSave),
- * and what it stored comes back into this window. After a write it tells the other windows, and it reads
- * the save again when another window wrote and when the page is shown again, so the hill list and the check for a
+ * by then (see `loaded`), so nothing is written over a save not yet seen. A write is merged with what another window
+ * stored meanwhile (see mergedSave), and what it stored comes back into this window. After a write it tells the other
+ * windows, and it reads the save again when another window wrote and when the page is shown again, so the hill list and the check for a
  * new record work on the records of every window. What is read comes in by the same rule as a write (mergedSave):
  * per hill the record that stands, and the settings as stored, the last written, unless this window is storing
  * its own meanwhile.
@@ -122,6 +122,8 @@ export function saveSync(backend: StorageBackend, setSave: (update: (current: Sa
       early = null;
       setSave(() => save);
       if (save !== read) write(read, told, (stored) => changes.reduce((now, { next }) => next(now), stored));
+      // What a refresh took in before now may be newer than the save just shown: read it again.
+      else if (taken > 0) refresh();
     },
     /** Listens for the other windows and for the page being shown again; gives back the means to stop. */
     connect: () => {

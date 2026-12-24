@@ -590,7 +590,7 @@ export function App({ diagnostics }: AppProps) {
   const { replays, ghost, onFinished, recordSave } = useJumps(stored, screen);
 
   const sounds = usePageSounds(screen.kind, save.settings, files.originalSounds.samples);
-  const onSettings = (change: Partial<Settings>) => update((prev) => withSettings(prev, change));
+  const onSettings = (change: Partial<Settings>) => update((prev) => withSettings(prev, change, save.settings));
   const allHills = [...OWN_HILLS, ...originalHills];
   const keptContest = useKeptContest(show, save, update, allHills);
 
