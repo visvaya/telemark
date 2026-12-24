@@ -66,8 +66,6 @@ reviews:
     - "!**/__snapshots__/**"
     - "!src/sim/data/pose-table.ts"
     - "!tools/font/*.build.sha256"
-    - "!src/text/locales/**"
-    - "!**/*.test.{ts,tsx,mjs}"
   path_instructions:
     - path: "**"
       instructions: >-
