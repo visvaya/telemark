@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
+import { OWN_HILL_SPECS } from "../hills/own-hills";
 import { UI_TEXT } from "./ui-text";
 
 const SRC = fileURLToPath(new URL("..", import.meta.url));
@@ -198,6 +199,22 @@ describe("interface texts", () => {
     expect(UI_TEXT.replays.confirmRemoveRow("Ćwiczebna K90")).toBe("Na pewno usunąć powtórkę Ćwiczebna K90?");
   });
 
+  it("names every own hill as its spec does", () => {
+    expect(UI_TEXT.ownHills).toEqual(Object.fromEntries(OWN_HILL_SPECS.map((hill) => [hill.id, hill.name])));
+  });
+
+  it("holds the notes of the page a player can see before the game starts, as index.html has them", () => {
+    const page = readFileSync(join(SRC, "..", "index.html"), "utf8").replaceAll(/\s+/g, " ");
+    const { loading, reload, oldBrowser, noScript } = UI_TEXT.page;
+    expect(page).toContain(`<p class="boot-note"> ${loading} <a href="/">${reload}</a>. </p>`);
+    expect(page).toContain(`role="status" hidden> ${oldBrowser} </p>`);
+    expect(page).toContain(`<p class="boot-note browser-note">${noScript}</p>`);
+  });
+
+  it("keeps the words of the names of downloaded files in ASCII", () => {
+    for (const word of Object.values(UI_TEXT.fileNames)) expect(word).toMatch(/^[a-z]+$/u);
+  });
+
   it("asks about several replays with the right form of the word", () => {
     expect(UI_TEXT.replays.confirmRemoveSelected(1)).toBe("Na pewno usunąć 1 powtórkę?");
     expect(UI_TEXT.replays.confirmRemoveSelected(3)).toBe("Na pewno usunąć 3 powtórki?");
@@ -301,7 +318,9 @@ describe("the voice of the texts (docs/voice.md)", () => {
     const platformSteps = new Set<string>(
       [...UI_TEXT.install.steps, ...UI_TEXT.install.removal].map((step) => step.text),
     );
-    expect(texts.filter((text) => !platformSteps.has(text) && givesOrder(text))).toEqual([]);
+    // The page's note to an old browser is held word for word as index.html has it, where it gives an order.
+    const asOnThePage = UI_TEXT.page.oldBrowser;
+    expect(texts.filter((text) => !platformSteps.has(text) && text !== asOnThePage && givesOrder(text))).toEqual([]);
   });
 
   it("tells a label from a sentence that gives an order", () => {

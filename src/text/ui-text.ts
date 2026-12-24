@@ -43,6 +43,50 @@ export const UI_TEXT = {
   fileNotRead: "Nie udało się odczytać wybranego pliku. Można go wybrać jeszcze raz.",
   /** A hill as the jump view and the page title name it. */
   hillLabel: (name: string, kPointM: number) => `${name} K${kPointM}`,
+  /** A hill of the original whose name is not known. */
+  fallbackHill: (number: number) => `Skocznia ${number}`,
+  /** The names of the game's own hills, by their ids. */
+  ownHills: {
+    "own-3": "Ćwiczebna",
+    "own-14": "Zajęcza",
+    "own-15": "Polana",
+    "own-16": "Wrzosowa",
+    "own-17": "Mroźna",
+    "own-18": "Słoneczna",
+    "own-19": "Wieczorna",
+    "own-20": "Lodowa",
+    "own-21": "Halna",
+    "own-22": "Sokola",
+    "own-23": "Orla",
+    "own-24": "Jodłowa",
+    "own-25": "Grań",
+    "own-26": "Turnia",
+    "own-27": "Kozica",
+    "own-28": "Przełęcz",
+    "own-29": "Smrekowa",
+    "own-30": "Szczyt",
+    "own-31": "Lawina",
+    "own-32": "Wichura",
+    "own-33": "Lodowiec",
+    "own-34": "Grzmot",
+    "own-35": "Olbrzym",
+  },
+
+  /** How a number and a date are written. */
+  format: { decimalSeparator: ",", dateLocale: "pl-PL" },
+  /** What joins the parts of a line or a spoken message put together from several texts. */
+  punctuation: { list: ", ", notes: "; ", sentenceEnd: ".", sentenceGap: " ", parts: " · " },
+  /** The words in the names of downloaded files; ASCII, as the names must be. */
+  fileNames: { replay: "powtorka", replays: "powtorki", contest: "zawody" },
+  /** What index.html shows before the game starts, held here word for word as the page has it. */
+  page: {
+    /** Followed by the link `reload` and a full stop. */
+    loading: "Telemark: wczytywanie gry. Jeśli ten napis nie znika,",
+    reload: "wczytaj stronę ponownie",
+    oldBrowser:
+      "Ta przeglądarka jest za stara dla gry Telemark. Gra działa w Chrome i Edge od wersji 109, w Firefoksie od wersji 113 i w Safari od wersji 16.4: zaktualizuj przeglądarkę albo otwórz grę w innej.",
+    noScript: "Telemark potrzebuje JavaScriptu, a w tej przeglądarce jest wyłączony.",
+  },
 
   pageTitle: {
     hills: "Wybór skoczni",
@@ -484,6 +528,9 @@ export const UI_TEXT = {
 
   settings: {
     title: "Ustawienia",
+    language: "Język",
+    /** The choice that follows the languages of the browser. */
+    languageAuto: "z przeglądarki",
     leanTilt: "Pochylanie: przechył",
     leanFinger: "Pochylanie: palec",
     sensitivityGroup: "Czułość sterowania",
