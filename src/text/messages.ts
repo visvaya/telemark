@@ -1,4 +1,4 @@
-import type { UI_TEXT } from "./ui-text";
+import type { messages } from "./locales/pl";
 
 /** A part of the Polish catalog with any words in place of its own; keys, lengths and parameters stay. */
 type Translated<T> = T extends string
@@ -8,4 +8,4 @@ type Translated<T> = T extends string
     : { readonly [Key in keyof T]: Translated<T[Key]> };
 
 /** What the catalog of every language holds. */
-export type Messages = Translated<typeof UI_TEXT>;
+export type Messages = Translated<typeof messages>;

@@ -18,7 +18,7 @@ import { UI_TEXT } from "../text/ui-text";
 import { originalReplaySource, type ReplaySource } from "./jump-replay";
 import { bytesOfBase64, entryPlaysTrue, sourceOfEntry } from "./shelf-replays";
 
-const T = UI_TEXT.replays;
+const T = () => UI_TEXT.replays;
 /** The longest a replay may run before it counts as one that never ends (a jump is 900 to 1600 frames). */
 const MAX_REPLAY_FRAMES = 6000;
 const NO_INPUT: FrameInput = { left: false, right: false, dy: 0 };
@@ -38,6 +38,9 @@ export type RplExport =
  * still refused although the format could hold them, so the export waits until it works for every jump.
  */
 export const RPL_EXPORT_OFFERED: boolean = false;
+
+/** The jumper's name in a file made here: the file holds bytes of the original, which has plain letters only. */
+const RPL_PLAYER_NAME = "GRACZ 1";
 
 /** Whether a replay can become a file of the original: it is one, or it was jumped on one of the original's hills. */
 export const rplExportable = (entry: ShelfEntry): boolean =>
@@ -74,7 +77,7 @@ function labelsOf(entry: ShelfEntry): ReplayLabels {
   const day = new Date(entry.dateIso);
   return {
     distanceText: entry.result.distanceM.toFixed(2),
-    jumperName: UI_TEXT.hud.playerName,
+    jumperName: RPL_PLAYER_NAME,
     date: `${day.getFullYear()}/${pad2(day.getMonth() + 1)}/${pad2(day.getDate())}`,
   };
 }
@@ -290,11 +293,11 @@ function motionSpan(inputs: readonly FrameInput[]): number {
   return first === -1 ? 0 : inputs.findLastIndex((input) => input.dy !== 0) - first + 1;
 }
 
-const UNFIT_MESSAGE: Readonly<Record<Unfit, string>> = {
-  motion: T.rplUnfitMotion,
-  presses: T.rplUnfit,
-  differs: T.rplUnfitDiffers,
-};
+const UNFIT_MESSAGE = {
+  motion: "rplUnfitMotion",
+  presses: "rplUnfit",
+  differs: "rplUnfitDiffers",
+} as const satisfies Record<Unfit, string>;
 
 /** The plan that gives back this input frame by frame; null when the format cannot hold it. */
 function planOf(byFrame: readonly FrameInput[], base: Parameters<typeof planFromInputs>[1]) {
@@ -315,14 +318,14 @@ function planOf(byFrame: readonly FrameInput[], base: Parameters<typeof planFrom
 export function rplExport(entry: ShelfEntry, hills: readonly HillChoice[]): RplExport {
   if (entry.replay.kind === "original") {
     const file = bytesOfBase64(entry.replay.rpl);
-    return file === null ? { ok: false, message: T.notTrue } : { ok: true, file, approximate: false };
+    return file === null ? { ok: false, message: T().notTrue } : { ok: true, file, approximate: false };
   }
   const hillNumber = originalHillNumber(entry.hill.id);
   const hill = hills.find((h) => h.id === entry.hill.id);
-  if (hillNumber === null || hill === undefined) return { ok: false, message: T.hillMissing };
+  if (hillNumber === null || hill === undefined) return { ok: false, message: T().hillMissing };
   const source = sourceOfEntry(entry);
   const jump = source && entryPlaysTrue(entry, source, hill) ? playedThrough(source, hill) : null;
-  if (source === null || jump === null) return { ok: false, message: T.notTrue };
+  if (source === null || jump === null) return { ok: false, message: T().notTrue };
   const file = ownJumpFile(entry, hill, hillNumber, jump);
-  return typeof file === "string" ? { ok: false, message: UNFIT_MESSAGE[file] } : { ok: true, ...file };
+  return typeof file === "string" ? { ok: false, message: T()[UNFIT_MESSAGE[file]] } : { ok: true, ...file };
 }

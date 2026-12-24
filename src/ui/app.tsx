@@ -15,7 +15,7 @@ import {
 import { detectGameFilesStore, type GameFiles, type GameFilesStore } from "../storage/game-files-store";
 import { detectBackend, loadSave, type StorageBackend } from "../storage/save-store";
 import { readOriginalSounds } from "../original/dsj-sounds";
-import { UI_TEXT } from "../text/ui-text";
+import { UI_LANGUAGE, UI_TEXT } from "../text/ui-text";
 import { typeset } from "./typeset";
 import { HillScreen } from "./hill-screen";
 import { HowToScreen } from "./how-to-jump";
@@ -38,6 +38,7 @@ import { useOfflineState } from "./use-offline-state";
 import { usePageSounds, type PageSounds } from "./use-sound-engine";
 import { saveSync } from "./save-sync";
 import { useFocusRules } from "./use-focus-rules";
+import { useLanguage } from "./use-language";
 import { useRecordGhost, useReplayShelf } from "./use-replay-shelf";
 import { importGameFiles, restoreGameFiles } from "./game-files-startup";
 import { useCompetition } from "./use-competition";
@@ -262,10 +263,15 @@ function useScreens(onLeaveMenu: () => void) {
   // What follows the screen: the title of the page, and the scroll position. A new screen starts at its top; the
   // page would otherwise keep the scroll position of the screen before it, so a screen opened from the end of a
   // long one would show its middle. Before the paint, so the old position never shows.
+  const title = screenTitle(screen.kind === "contest-jump" ? { kind: "jump", hill: screen.hill } : screen);
+  // The screen last brought to its top: another language changes the title and leaves the page where it is.
+  const atTop = useRef<Screen | null>(null);
   useLayoutEffect(() => {
-    document.title = screenTitle(screen.kind === "contest-jump" ? { kind: "jump", hill: screen.hill } : screen);
+    document.title = title;
+    if (atTop.current === screen) return;
+    atTop.current = screen;
     window.scrollTo(0, 0);
-  }, [screen]);
+  }, [screen, title]);
   useFirstScreenMark();
   const show = (next: Screen) => {
     if (next.kind !== "menu") onLeaveMenu();
@@ -286,7 +292,8 @@ function useFirstScreenMark(): void {
 function useGameFiles() {
   const [originalHills, setOriginalHills] = useState<HillChoice[]>([]);
   const [gameFiles, setGameFiles] = useState<GameFiles>({});
-  const [filesMessage, setFilesMessage] = useState<{ text: string; error: boolean } | null>(null);
+  // Whether to say that the kept files were dropped; the words are those of the language shown.
+  const [filesDropped, setFilesDropped] = useState(false);
   const [filesStore] = useState<GameFilesStore>(detectGameFilesStore);
   const [filesStoreName, setFilesStoreName] = useState(filesStore.name);
   // A startup restore that settles late gives way: to files the player chose or forgot meanwhile, and its note to
@@ -308,7 +315,7 @@ function useGameFiles() {
         setGameFiles(restored.files);
       }
       if (restored.kind === "dropped" && !menuLeft.current) {
-        setFilesMessage({ text: UI_TEXT.gameFiles.unreadable, error: true });
+        setFilesDropped(true);
       }
     });
     return () => {
@@ -317,7 +324,7 @@ function useGameFiles() {
   }, [filesStore]);
   const clearFilesMessage = () => {
     menuLeft.current = true;
-    setFilesMessage(null);
+    setFilesDropped(false);
   };
 
   /** Takes in the chosen files; gives back what to tell the player, or null when they were removed meanwhile. */
@@ -352,7 +359,7 @@ function useGameFiles() {
     originalHills,
     gameFiles,
     filesStoreName,
-    filesMessage,
+    filesMessage: filesDropped ? { text: UI_TEXT.gameFiles.unreadable, error: true } : null,
     clearFilesMessage,
     onChooseFiles,
     onForgetFiles,
@@ -593,6 +600,7 @@ export function App({ diagnostics }: AppProps) {
   const onSettings = (change: Partial<Settings>) => update((prev) => withSettings(prev, change));
   const allHills = [...OWN_HILLS, ...originalHills];
   const keptContest = useKeptContest(show, save, update, allHills);
+  useLanguage(save.settings.language);
 
   const contestShown = contestScreen(screen, {
     ...keptContest,
@@ -684,6 +692,8 @@ export function App({ diagnostics }: AppProps) {
   }
   return (
     <MenuScreen
+      // A message it holds is in the language it was said in: another language starts the menu afresh.
+      key={UI_LANGUAGE}
       originalCount={originalHills.length}
       gameFiles={files.gameFiles}
       initialMessage={filesMessage}

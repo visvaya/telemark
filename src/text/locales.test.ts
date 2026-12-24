@@ -1,13 +1,16 @@
 import { describe, expect, it } from "vitest";
+import { ORIGINAL_HILL_COUNTRY } from "../game/hill-choice";
+import { HILL_TITLE_MAX_WIDTH_PX } from "../hills/hill-title";
+import { OWN_HILL_SPECS } from "../hills/own-hills";
 import { JAPANESE_GLYPHS } from "../render/japanese-glyphs";
 import { fontDraws, setWideGlyphs, textWidth } from "../render/pixel-font";
 import { LANGUAGE_IDS } from "./language";
 import type { Messages } from "./messages";
 import { catalogProblems } from "./test-support/catalog-rules";
 import { ASCII_IN_JAPANESE, SAME_IN_EVERY_LANGUAGE, SAME_IN_LANGUAGES } from "./test-support/same-as-polish";
-import { UI_TEXT } from "./ui-text";
+import { messages as polish } from "./locales/pl";
 
-const CATALOGS = import.meta.glob<{ messages: Messages }>("./locales/*.ts", { eager: true });
+const CATALOGS = import.meta.glob<{ messages: Messages }>(["./locales/*.ts", "!./locales/pl.ts"], { eager: true });
 
 /** Widths the picture of the jump has for a prompt, in game pixels (jump-view.test.ts has the same). */
 const PROMPT_MAX_PX = { mouse: 316, touch: 252, tilt: 252 } as const;
@@ -21,6 +24,29 @@ function strings(part: unknown, path: string): [string, string][] {
   if (typeof part !== "object" || part === null) return [];
   return Object.entries(part).flatMap(([key, value]) => strings(value, `${path}.${key}`));
 }
+
+/** An original hill's K point, with as many digits as the longest has. */
+const LONG_K_POINT_M = 200;
+
+describe("the hill titles of the picture", () => {
+  const catalogs: [string, Messages][] = [
+    ["pl", polish],
+    ...Object.entries(CATALOGS).map(([path, { messages }]): [string, Messages] => [idOf(path), messages]),
+  ];
+
+  it.each(catalogs)("fit their room in %s", (id, messages) => {
+    setWideGlyphs(id === "ja" ? JAPANESE_GLYPHS : {});
+    const names: Readonly<Record<string, string | undefined>> = messages.ownHills;
+    const titles = [
+      ...OWN_HILL_SPECS.map((spec) => messages.hillLabel(names[spec.id] ?? spec.name, spec.kPointM)),
+      // Hills of the original that have no name of their own are named after their countries.
+      ...ORIGINAL_HILL_COUNTRY.map((country) =>
+        messages.hillLabel(messages.flags.countryName[country], LONG_K_POINT_M),
+      ),
+    ];
+    expect(titles.filter((title) => textWidth(title) > HILL_TITLE_MAX_WIDTH_PX)).toEqual([]);
+  });
+});
 
 describe("the catalogs of the other languages", () => {
   it("are named after a language of the game", () => {
@@ -40,11 +66,11 @@ describe("the catalogs of the other languages", () => {
         const japanese = id === "ja";
         const allowSame = [...SAME_IN_EVERY_LANGUAGE, ...listed, ...(japanese ? ASCII_IN_JAPANESE : [])];
         const rules = { allowSame, japanese };
-        expect(catalogProblems(UI_TEXT, messages, rules)).toEqual([]);
+        expect(catalogProblems(polish, messages, rules)).toEqual([]);
       });
 
       it("needs each exception listed for it", () => {
-        const problems = catalogProblems(UI_TEXT, messages, { allowSame: [] });
+        const problems = catalogProblems(polish, messages, { allowSame: [] });
         expect(listed.filter((at) => !problems.includes(`${at}: same as Polish`))).toEqual([]);
       });
 

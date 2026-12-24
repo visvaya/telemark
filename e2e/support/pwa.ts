@@ -7,7 +7,7 @@ import { TEXT } from "./app";
 import { expect, test } from "./fixtures";
 import { asSet, setPatternSource } from "./typeset-text";
 
-/** What the menu says about playing without a network and about a waiting release (src/text/ui-text.ts). */
+/** What the menu says about playing without a network and about a waiting release (src/text/locales/pl.ts). */
 export const OFFLINE_NOTE = {
   ready: "Gotowe do gry bez internetu.",
   unavailable: "Gra bez internetu nie jest jeszcze gotowa.",

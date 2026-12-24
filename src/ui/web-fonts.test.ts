@@ -32,6 +32,18 @@ describe("webFontsReady", () => {
     ]);
   });
 
+  it("asks for the Japanese face too when the screen is Japanese", async () => {
+    const asked: string[] = [];
+    const fonts: FontLoader = {
+      load: (font) => {
+        asked.push(font);
+        return Promise.resolve([]);
+      },
+    };
+    await webFontsReady(fonts, FONT_WAIT_LIMIT_MS, neverWait, "ja");
+    expect(asked).toContain('1em "Telemark Japanese"');
+  });
+
   it("waits until the fonts have loaded", async () => {
     const finishLoading: (() => void)[] = [];
     const loading = new Promise<void>((resolve) => {

@@ -50,12 +50,12 @@ interface Props {
 
 /** The choices at the top of the menu, in order, with what each opens. */
 const FIRST_CHOICES = [
-  ["contest-setup", UI_TEXT.menu.competition],
-  ["hills", UI_TEXT.menu.training],
-  ["replays", UI_TEXT.menu.replays],
-  ["outfit", UI_TEXT.menu.outfit],
-  ["settings", UI_TEXT.menu.settings],
-  ["howto", UI_TEXT.menu.howTo],
+  ["contest-setup", "competition"],
+  ["hills", "training"],
+  ["replays", "replays"],
+  ["outfit", "outfit"],
+  ["settings", "settings"],
+  ["howto", "howTo"],
 ] as const;
 
 async function bytesOf(files: readonly File[], name: string): Promise<Uint8Array | undefined> {
@@ -232,7 +232,7 @@ export function MenuScreen({
         <ResumeChoices kept={kept} onResume={onResume} onRefused={(text) => setMessage({ text, error: true })} />
         {FIRST_CHOICES.map(([kind, label]) => (
           <button key={kind} type="button" className="pixel-button" onClick={() => onOpen(kind)}>
-            {label}
+            {UI_TEXT.menu[label]}
           </button>
         ))}
         {/* Also in the installed game: the screen tells the room the game takes and how to remove it. */}

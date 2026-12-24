@@ -6,7 +6,7 @@ import { UI_TEXT } from "../text/ui-text";
 import { handOverFile } from "./hand-over-file";
 import { rplExport, rplExportable, rplFileName } from "./rpl-export";
 
-const T = UI_TEXT.replays;
+const T = () => UI_TEXT.replays;
 
 /** Tells the player what came of it, next to what was pressed. */
 export type Say = (text: string, error?: boolean) => void;
@@ -28,9 +28,10 @@ export async function handOverRpl(
   const made = rplExport(entry, hills);
   if (!made.ok) return say(made.message, true);
   const file = new File([made.file], rplFileName(entry), { type: "application/octet-stream" });
-  const outcome = await handOverFile(file, T.rplTitle, preferShare);
+  const outcome = await handOverFile(file, T().rplTitle, preferShare);
   if (outcome === "cancelled") return say("");
-  return say(made.approximate ? `${T.rplExported[outcome]} ${T.rplApproximate}` : T.rplExported[outcome]);
+  const done = T().rplExported[outcome];
+  return say(made.approximate ? [done, T().rplApproximate].join(UI_TEXT.punctuation.sentenceGap) : done);
 }
 
 /** File names of DOS are eight characters: a second file of the same second ends in a letter instead. */
@@ -51,7 +52,7 @@ async function checkedFiles(entries: readonly ShelfEntry[], hills: readonly Hill
   let approximate = 0;
   for (const [i, entry] of entries.entries()) {
     // A single replay is checked in a moment; a count for it would only flicker before the answer.
-    if (entries.length > 1) say(T.rplCheckingMany(i + 1, entries.length));
+    if (entries.length > 1) say(T().rplCheckingMany(i + 1, entries.length));
     // One replay at a time, each after a paint: the page keeps telling how far the check is.
     // oxlint-disable-next-line no-await-in-loop
     await nextPaint();
@@ -77,12 +78,12 @@ export async function handOverManyRpl(
   const ownHills = entries.length - exportable.length;
   const { files, unfit, approximate } = await checkedFiles(exportable, hills, say);
   const [single] = files;
-  if (single === undefined) return say(T.rplNoneFit(unfit, ownHills), true);
+  if (single === undefined) return say(T().rplNoneFit(unfit, ownHills), true);
   const file =
     files.length === 1
       ? new File([single.bytes], single.name, { type: "application/octet-stream" })
       : new File([zipFile(files)], `telemark-rpl_${fileStamp(new Date())}.zip`, { type: "application/zip" });
-  const outcome = await handOverFile(file, T.rplTitle, preferShare);
+  const outcome = await handOverFile(file, T().rplTitle, preferShare);
   if (outcome === "cancelled") return say("");
-  return say(T.rplExportedMany(files.length, outcome, { approximate, unfit, ownHills }), unfit + ownHills > 0);
+  return say(T().rplExportedMany(files.length, outcome, { approximate, unfit, ownHills }), unfit + ownHills > 0);
 }

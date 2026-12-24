@@ -1,7 +1,7 @@
 import type { Locator, Page } from "@playwright/test";
 import { VISIT_COUNTER } from "../src/pwa/visit-counter";
 import { parseSave } from "../src/storage/save-data";
-import { UI_TEXT } from "../src/text/ui-text";
+import { messages as UI_TEXT } from "../src/text/locales/pl";
 import {
   BUILT_IN_HILL_ID,
   button,

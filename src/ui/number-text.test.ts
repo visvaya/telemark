@@ -1,7 +1,23 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
+import { messages as en } from "../text/locales/en";
+import { messages as pl } from "../text/locales/pl";
+import { setTexts } from "../text/ui-text";
 import { formatDecimal, formatDistance, formatSize } from "./number-text";
 
 describe("numbers as the player reads them", () => {
+  afterEach(() => {
+    setTexts("pl", pl);
+  });
+
+  it("take the decimal separator of the language shown", () => {
+    setTexts("en", en);
+    expect([formatDecimal(62, 1), formatDistance(100.37, false), formatSize(2048)]).toEqual([
+      "62.0",
+      "100.37",
+      en.size.kb("2.0"),
+    ]);
+  });
+
   it("are written with a decimal comma and a fixed number of digits", () => {
     expect(formatDecimal(67.37999725341797, 2)).toBe("67,38");
     expect(formatDecimal(62, 1)).toBe("62,0");

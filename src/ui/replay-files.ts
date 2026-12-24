@@ -13,7 +13,7 @@ import type { ReplaySource } from "./jump-replay";
 import { originalReplayOutcome } from "./original-replay-choice";
 import { originalEntry } from "./replay-import";
 
-const T = UI_TEXT.replays;
+const T = () => UI_TEXT.replays;
 const encoder = new TextEncoder();
 
 /** A second file of the same name in an archive gets "-2", "-3"... before its extension. */
@@ -66,7 +66,7 @@ const isReplayFile = (name: string): boolean => name.toLowerCase().endsWith(".js
 /** The files of an archive: the replays of this game in it, and the files of the original that play. */
 async function readArchive(bytes: Uint8Array<ArrayBuffer>, originalHills: readonly HillChoice[], now: Date) {
   const files = await readZip(bytes);
-  if (files === null) return { kind: "refused", message: T.notReplayFile } as const;
+  if (files === null) return { kind: "refused", message: T().notReplayFile } as const;
   const entries: ShelfEntry[] = [];
   const unplaceable: string[] = [];
   let unreadable = 0;
@@ -118,7 +118,7 @@ export async function readChosenFile(
   }
   const original = originalReplayOutcome(bytes, originalHills);
   if (!original.ok) {
-    return { kind: "refused", message: original.message === T.notReplay ? T.notReplayFile : original.message };
+    return { kind: "refused", message: original.reason === "notReplay" ? T().notReplayFile : original.message };
   }
   const entry = originalEntry(original.hill, bytes, original.source, now);
   return { kind: "original", entry, hill: original.hill, source: original.source };

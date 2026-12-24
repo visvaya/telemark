@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 import type { Page } from "@playwright/test";
 import { OWN_HILL_SPECS } from "../src/hills/own-hills";
-import { UI_TEXT } from "../src/text/ui-text";
+import { messages as UI_TEXT } from "../src/text/locales/pl";
 import {
   backToMenu,
   BUILT_IN_HILL_ID,

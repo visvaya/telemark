@@ -3,7 +3,7 @@ import { REPLAY_SETTING_RANGES, type ReplaySettings, type Settings } from "../st
 import { UI_TEXT } from "../text/ui-text";
 import { typedPositive } from "./typed-number";
 
-const T = UI_TEXT.settings.replays;
+const T = () => UI_TEXT.settings.replays;
 const R = REPLAY_SETTING_RANGES;
 const KB_PER_MB = 1000;
 /** What a clean-up starts at when the player switches it on. */
@@ -88,11 +88,11 @@ export function ReplaySliderToggle({ replays, onSettings, note = true }: Props &
         aria-describedby={note ? noteId : undefined}
         onClick={() => onSettings({ replays: { ...replays, slider: !replays.slider } })}
       >
-        {replays.slider ? T.sliderOn : T.sliderOff}
+        {replays.slider ? T().sliderOn : T().sliderOff}
       </button>
       {note && (
         <p className="note" id={noteId}>
-          {T.sliderNote}
+          {T().sliderNote}
         </p>
       )}
     </>
@@ -114,11 +114,11 @@ export function RecordGhostToggle({
         aria-describedby={note ? noteId : undefined}
         onClick={() => onSettings({ recordGhost: !recordGhost })}
       >
-        {recordGhost ? T.ghostOn : T.ghostOff}
+        {recordGhost ? T().ghostOn : T().ghostOff}
       </button>
       {note && (
         <p className="note" id={noteId}>
-          {T.ghostNote}
+          {T().ghostNote}
         </p>
       )}
     </>
@@ -131,14 +131,14 @@ export function ReplaySettingsControls({ replays, onSettings }: Props) {
   const counts: readonly number[] = R.RECENT_COUNTS;
   const next = counts[(counts.indexOf(replays.recentCount) + 1) % counts.length] ?? 0;
   return (
-    <section className="settings-group" aria-label={T.group}>
-      <h2 className="hill-section-title">{T.group}</h2>
+    <section className="settings-group" aria-label={T().group}>
+      <h2 className="hill-section-title">{T().group}</h2>
       <button type="button" className="pixel-button" onClick={() => set({ recentCount: next })}>
-        {T.recent(replays.recentCount)}
+        {T().recent(replays.recentCount)}
       </button>
       <ReplaySliderToggle replays={replays} onSettings={onSettings} />
       <CleanupRule
-        label={T.maxAge}
+        label={T().maxAge}
         value={replays.maxAgeDays}
         shown={(days) => days}
         stored={(days) => Math.round(days)}
@@ -149,7 +149,7 @@ export function ReplaySettingsControls({ replays, onSettings }: Props) {
         onChange={(maxAgeDays) => set({ maxAgeDays })}
       />
       <CleanupRule
-        label={T.maxSize}
+        label={T().maxSize}
         value={replays.maxSizeKb}
         shown={(kb) => kb / KB_PER_MB}
         stored={(mb) => Math.round(mb * KB_PER_MB)}
@@ -159,7 +159,7 @@ export function ReplaySettingsControls({ replays, onSettings }: Props) {
         step={0.1}
         onChange={(maxSizeKb) => set({ maxSizeKb })}
       />
-      <p className="note">{T.recordsStay}</p>
+      <p className="note">{T().recordsStay}</p>
     </section>
   );
 }

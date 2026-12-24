@@ -2,7 +2,7 @@ import type { SavedContest } from "../game/contest-save";
 import { originalHillNumber, type HillChoice } from "../game/hill-choice";
 import { UI_TEXT } from "../text/ui-text";
 
-const T = UI_TEXT.competition;
+const T = () => UI_TEXT.competition;
 
 /**
  * The hill ids of the kept competition that this device does not have, each once, in schedule order.
@@ -20,14 +20,16 @@ function unnamedHills(ids: readonly string[]): string {
     return n === null ? [] : [n];
   });
   const others = ids.filter((id) => originalHillNumber(id) === null);
-  return [...(numbers.length > 0 ? [T.originalHillsByNumber(numbers)] : []), ...others].join(", ");
+  return [...(numbers.length > 0 ? [T().originalHillsByNumber(numbers)] : []), ...others].join(
+    UI_TEXT.punctuation.list,
+  );
 }
 
 /** Why the kept competition cannot go on here: the hills it lacks; null when it can. */
 export function missingHillsMessage(contest: SavedContest, hills: readonly HillChoice[]): string | null {
   const missing = missingHillIds(contest, hills);
   const originalOnly = missing.every((id) => originalHillNumber(id) !== null);
-  return missing.length === 0 ? null : T.missingHills(unnamedHills(missing), originalOnly);
+  return missing.length === 0 ? null : T().missingHills(unnamedHills(missing), originalOnly);
 }
 
 /** One line that tells the kept competition: the cup and which competition, or the hill; and the round. */
@@ -35,15 +37,15 @@ export function contestDescription(contest: SavedContest, hills: readonly HillCh
   const { cup, place } = contest;
   const total = cup.schedule.length;
   const state = cup.competition;
-  const round = state.finished ? T.keptFinal : T.round(state.round);
+  const round = state.finished ? T().keptFinal : T().round(state.round);
   if (total > 1) {
-    const title = state.team === undefined ? T.cupTitle : T.teamCupTitle;
-    if (place === "end") return T.keptLine([title, T.keptOver]);
-    if (place === "standings") return T.keptLine([title, T.keptStandings(cup.points.length, total)]);
-    return T.keptLine([title, T.keptCompetition(cup.index + 1, total), round]);
+    const title = state.team === undefined ? T().cupTitle : T().teamCupTitle;
+    if (place === "end") return T().keptLine([title, T().keptOver]);
+    if (place === "standings") return T().keptLine([title, T().keptStandings(cup.points.length, total)]);
+    return T().keptLine([title, T().keptCompetition(cup.index + 1, total), round]);
   }
   const id = cup.schedule[cup.index] ?? "";
   const hill = hills.find((h) => h.id === id);
   const line = [hill ? UI_TEXT.hillLabel(hill.name, hill.kPointM) : unnamedHills([id]), round];
-  return T.keptLine(state.team === undefined ? line : [T.keptTeams, ...line]);
+  return T().keptLine(state.team === undefined ? line : [T().keptTeams, ...line]);
 }

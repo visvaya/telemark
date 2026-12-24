@@ -3,8 +3,10 @@ import { createRoot } from "react-dom/client";
 import "./ui/fonts.css";
 import { diagnosticsRequested } from "./game/diagnostics";
 import { nudgeViewport } from "./pwa/viewport-nudge";
+import { detectLanguage } from "./text/language";
 import { App } from "./ui/app";
 import "./ui/app.css";
+import { showFirstLanguage } from "./ui/language-loading";
 import { webFontsReady } from "./ui/web-fonts";
 
 const root = document.querySelector("#root");
@@ -25,9 +27,17 @@ if (Reflect.get(navigator, "standalone") === true && viewportTag !== null && pag
     if (document.visibilityState === "visible") nudgeViewport(viewportTag, pageViewport, requestAnimationFrame);
   });
 }
-// The first screen is drawn once its fonts can be, so nothing is laid out in the fallback font and moved later.
+// The first screen is drawn once its texts are there and its fonts can be, so nothing is laid out in the fallback
+// font and moved later. It speaks the browser's language; one saved in the settings replaces it (src/ui/app.tsx).
 if (browserSupported) {
-  void webFontsReady(document.fonts).then(() => {
+  const wanted = detectLanguage(navigator.languages);
+  // Where the files of that language cannot be fetched: English, then Polish. With none of them the note of
+  // index.html stays, which offers to load the page again.
+  void Promise.all([
+    showFirstLanguage([wanted, "en", "pl"]),
+    webFontsReady(document.fonts, undefined, undefined, wanted),
+  ]).then(([shown]) => {
+    if (!shown) return;
     createRoot(root).render(
       <StrictMode>
         <App diagnostics={diagnostics} />

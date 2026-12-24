@@ -121,8 +121,8 @@ function Zone(p: {
       // A replay takes no hands: the zones keep their place, so the picture does not move, and a touch goes
       // through to the picture, which pauses the replay.
       idle={p.replaying}
-      hints={steering.tiltOn ? [] : JUMP_TEXT[side === "left" ? "leftPadHints" : "rightPadHints"]}
-      label={steering.tiltOn ? JUMP_TEXT[`${side}PadTilt`] : JUMP_TEXT[`${side}Pad`]}
+      hints={steering.tiltOn ? [] : JUMP_TEXT()[side === "left" ? "leftPadHints" : "rightPadHints"]}
+      label={steering.tiltOn ? JUMP_TEXT()[`${side}PadTilt`] : JUMP_TEXT()[`${side}Pad`]}
       onPress={(down) => steering.pressZone(side, down)}
       onDrag={side === "left" ? steering.dragZone : () => undefined}
     />
@@ -154,7 +154,9 @@ function useContestJump(props: Props) {
   const menuProps = {
     onExit: props.onExit,
     contest: contest !== undefined,
-    abandon: contest ? <AbandonChoice label={JUMP_TEXT.exit} onLeave={contest.onLeave} onEnd={contest.onEnd} /> : null,
+    abandon: contest ? (
+      <AbandonChoice label={JUMP_TEXT().exit} onLeave={contest.onLeave} onEnd={contest.onEnd} />
+    ) : null,
   };
   const live = {
     contestNext,
@@ -184,21 +186,20 @@ function useSkipKey(skip: (() => void) | null): void {
 }
 
 /** Why the last jump was not kept, as the player is told. */
-const KEEP_REFUSED: Readonly<Record<NonNullable<KeepOutcome["refused"]>, string>> = {
-  notReady: UI_TEXT.replays.notReady,
-  alreadyKept: UI_TEXT.jumpScreen.replay.alreadyKept,
+function keepRefusedText(refused: NonNullable<KeepOutcome["refused"]>): string {
+  if (refused === "notReady") return UI_TEXT.replays.notReady;
+  if (refused === "alreadyKept") return UI_TEXT.jumpScreen.replay.alreadyKept;
   // Shared with the framed notes of the replays screen, so they carry the marks of those notes.
-  keptFull: typeset(UI_TEXT.replays.keptFull),
-  loadedFull: typeset(UI_TEXT.replays.loadedFull),
-  budgetFull: typeset(UI_TEXT.replays.budgetFull),
-  cleanedAway: typeset(UI_TEXT.replays.cleanedAway),
-};
+  return typeset(UI_TEXT.replays[refused]);
+}
 
 /** What the player is told after asking to keep the last jump. */
 function keepNoteOf(outcome: KeepOutcome): string {
-  if (outcome.refused !== null) return KEEP_REFUSED[outcome.refused];
+  if (outcome.refused !== null) return keepRefusedText(outcome.refused);
   const { keptLast } = UI_TEXT.jumpScreen.replay;
-  return outcome.removed === 0 ? keptLast : `${keptLast} ${typeset(UI_TEXT.replays.olderRemoved(outcome.removed))}`;
+  return outcome.removed === 0
+    ? keptLast
+    : [keptLast, typeset(UI_TEXT.replays.olderRemoved(outcome.removed))].join(UI_TEXT.punctuation.sentenceGap);
 }
 
 /**
@@ -239,7 +240,7 @@ function useKeepLastJump(
   return { keepNote: replayNote(replay, typeset(openingNote), keptNote), onKeepLast };
 }
 
-const JUMP_TEXT = UI_TEXT.jumpScreen;
+const JUMP_TEXT = () => UI_TEXT.jumpScreen;
 
 /** What the replay buttons of the menu do; each closes the menu, apart from the tempo. */
 function replayHandlers(
@@ -283,7 +284,7 @@ function PauseButton(props: {
     <button
       type="button"
       className="pause-button"
-      aria-label={touch ? JUMP_TEXT.pause : JUMP_TEXT.pauseKeyName}
+      aria-label={touch ? JUMP_TEXT().pause : JUMP_TEXT().pauseKeyName}
       aria-expanded={menuOpen}
       inert={menuOpen}
       ref={props.buttonRef}
@@ -296,7 +297,7 @@ function PauseButton(props: {
         </svg>
       ) : (
         // With the mouse captured, or in full screen, the key is the way out: it is what the button says.
-        <span aria-hidden="true">{JUMP_TEXT.pauseKey}</span>
+        <span aria-hidden="true">{JUMP_TEXT().pauseKey}</span>
       )}
     </button>
   );
@@ -329,7 +330,7 @@ function useAskAboutTilt(
 
 /** The open menu covers the screen: it is a dialog with a name, and what is behind it is inert. */
 const dialogProps = (menuOpen: boolean) =>
-  menuOpen ? { role: "dialog", "aria-modal": true, "aria-label": JUMP_TEXT.menuName } : {};
+  menuOpen ? { role: "dialog", "aria-modal": true, "aria-label": JUMP_TEXT().menuName } : {};
 
 /**
  * The picture takes the focus when the screen appears (`entry`), and when the menu closes over a replay where there

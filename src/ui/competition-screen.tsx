@@ -18,12 +18,12 @@ import { TeamTitle } from "./team-title";
 import { useEntryFocus } from "./use-entry-focus";
 import { TOUCH_QUERY } from "./use-media-query";
 
-const T = UI_TEXT.competition;
+const T = () => UI_TEXT.competition;
 
 /** The record of the hill, with its holder when one was kept. */
 function recordLine({ distanceM, holder }: HillRecord): string {
-  const name = typeof holder === "number" ? T.playerName(holder) : holder;
-  return T.hillRecord(formatDistance(distanceM, false), name);
+  const name = typeof holder === "number" ? T().playerName(holder) : holder;
+  return T().hillRecord(formatDistance(distanceM, false), name);
 }
 /** The table's caption, which describes the board's way on and, with the heading, the screen's result. */
 const CAPTION_ID = "contest-caption";
@@ -68,7 +68,7 @@ function Points({ points }: { points: number }) {
   return (
     <>
       {`${formatDecimal(points, 1)} `}
-      <Fitted long={T.pointsUnit} short={T.pointsUnitShort} />
+      <Fitted long={T().pointsUnit} short={T().pointsUnitShort} />
     </>
   );
 }
@@ -77,8 +77,8 @@ function Points({ points }: { points: number }) {
 function Disqualified() {
   return (
     <span className="contest-distance contest-dq-word">
-      <span aria-hidden="true">{T.disqualifiedShort}</span>
-      <span className="sr-only">{T.disqualified}</span>
+      <span aria-hidden="true">{T().disqualifiedShort}</span>
+      <span className="sr-only">{T().disqualified}</span>
     </span>
   );
 }
@@ -89,7 +89,7 @@ function Disqualified() {
  * view writes it in, over the points it costs (the original's penalty, or 0 under the fis rule).
  */
 function JumpCell({ score, halfMetres }: { score: JumpScore | null; halfMetres: boolean }) {
-  if (score === null) return <td className="contest-jump">{T.noJump}</td>;
+  if (score === null) return <td className="contest-jump">{T().noJump}</td>;
   const disqualified = isDisqualified(score);
   const fell = score.fell && !disqualified;
   return (
@@ -97,11 +97,11 @@ function JumpCell({ score, halfMetres }: { score: JumpScore | null; halfMetres: 
       {disqualified ? (
         <Disqualified />
       ) : (
-        <span className="contest-distance">{T.distance(formatDistance(score.distanceM, halfMetres))}</span>
+        <span className="contest-distance">{T().distance(formatDistance(score.distanceM, halfMetres))}</span>
       )}
       <span className="contest-points">
         <Points points={score.points} />
-        {fell && <span className="sr-only">{`, ${T.fell}`}</span>}
+        {fell && <span className="sr-only">{`${UI_TEXT.punctuation.list}${T().fell}`}</span>}
       </span>
     </td>
   );
@@ -124,7 +124,7 @@ function NameCell(p: {
         {competitor?.kind === "cpu" && <FlagIcon country={competitorCountry(competitor, rivals)} />}
         {short === full ? <span>{full}</span> : <Fitted long={full} short={short} />}
       </span>
-      {next && <Mark long={T.nextJumper} short={T.nextJumperShort} />}
+      {next && <Mark long={T().nextJumper} short={T().nextJumperShort} />}
     </th>
   );
 }
@@ -136,14 +136,14 @@ function NameCell(p: {
  */
 function PlaceCell({ row }: { row: BoardRow }) {
   const early = row.totalPoints === null ? <EarlyNumber row={row} /> : null;
-  return <td className="contest-place">{row.place === null ? early : T.place(row.place)}</td>;
+  return <td className="contest-place">{row.place === null ? early : T().place(row.place)}</td>;
 }
 
 function EarlyNumber({ row }: { row: BoardRow }) {
   return (
     <span className="contest-early-number">
       <span aria-hidden="true">{row.startNumber}</span>
-      <span className="sr-only">{T.startNumberSpoken(row.startNumber)}</span>
+      <span className="sr-only">{T().startNumberSpoken(row.startNumber)}</span>
     </span>
   );
 }
@@ -151,10 +151,10 @@ function EarlyNumber({ row }: { row: BoardRow }) {
 /** What the table is: the start list, the results during or after a round, or the final classification. */
 function captionOf(run: CompetitionRun): string {
   const state = competitionOf(run);
-  if (state.finished) return T.finalTitle;
-  if (roundJustEnded(run)) return T.afterRound(state.round - 1);
+  if (state.finished) return T().finalTitle;
+  if (roundJustEnded(run)) return T().afterRound(state.round - 1);
   const jumped = state.scores.some((round) => round.some((s) => s !== null));
-  return jumped ? T.duringRound(state.round) : T.startList;
+  return jumped ? T().duringRound(state.round) : T().startList;
 }
 
 /** A competitor's row. The next jumper's row of a team competition takes `nextRef`, and stands out. */
@@ -188,7 +188,7 @@ function CompetitorRow({
         // oxlint-disable-next-line react/no-array-index-key -- one cell per round, in round order
         <JumpCell key={i} score={s} halfMetres={halfMetres} />
       ))}
-      <td className="contest-total">{row.totalPoints === null ? T.noJump : <Points points={row.totalPoints} />}</td>
+      <td className="contest-total">{row.totalPoints === null ? T().noJump : <Points points={row.totalPoints} />}</td>
     </tr>
   );
 }
@@ -214,7 +214,7 @@ function TeamRows({
   return (
     <tbody aria-labelledby={nameId}>
       <tr className={played ? "contest-row contest-team contest-player" : "contest-row contest-team"}>
-        <td className="contest-place">{team.place === null ? null : T.place(team.place)}</td>
+        <td className="contest-place">{team.place === null ? null : T().place(team.place)}</td>
         {/* oxlint-disable-next-line jsx-a11y/control-has-associated-label -- an empty cell of the table: a team has no start number */}
         <td className="contest-number" />
         {/* The name takes the columns of the jumpers' names and jumps. */}
@@ -223,7 +223,9 @@ function TeamRows({
             <TeamTitle slot={team.slot} teams={run.settings.team.teams} />
           </span>
         </th>
-        <td className="contest-total">{team.totalPoints === null ? T.noJump : <Points points={team.totalPoints} />}</td>
+        <td className="contest-total">
+          {team.totalPoints === null ? T().noJump : <Points points={team.totalPoints} />}
+        </td>
       </tr>
       {team.members.map((row) => (
         <CompetitorRow key={row.competitor} run={run} row={row} halfMetres={halfMetres} nextRef={nextRef} />
@@ -261,22 +263,22 @@ function Board({
       <thead>
         <tr>
           <th scope="col" className="contest-place">
-            <span aria-hidden="true">{T.columns.placeShort}</span>
-            <span className="sr-only">{T.columns.place}</span>
+            <span aria-hidden="true">{T().columns.placeShort}</span>
+            <span className="sr-only">{T().columns.place}</span>
           </th>
           <th scope="col" className="contest-number">
-            <span aria-hidden="true">{T.columns.startNumberShort}</span>
-            <span className="sr-only">{T.columns.startNumber}</span>
+            <span aria-hidden="true">{T().columns.startNumberShort}</span>
+            <span className="sr-only">{T().columns.startNumber}</span>
           </th>
-          <th scope="col">{T.columns.name}</th>
+          <th scope="col">{T().columns.name}</th>
           <th scope="col" className="contest-jump">
-            {T.columns.jump(1)}
+            {T().columns.jump(1)}
           </th>
           <th scope="col" className="contest-jump">
-            {T.columns.jump(2)}
+            {T().columns.jump(2)}
           </th>
           <th scope="col" className="contest-total">
-            {T.columns.total}
+            {T().columns.total}
           </th>
         </tr>
       </thead>
@@ -298,12 +300,12 @@ function Board({
 /** The label of the board's button: the next round, or the next jumper with the place in the second round. */
 function nextLabel(run: CompetitionRun): string {
   const state = competitionOf(run);
-  if (roundJustEnded(run)) return T.nextRound(state.round);
+  if (roundJustEnded(run)) return T().nextRound(state.round);
   const next = currentJumper(state);
   const teams = state.team === undefined ? undefined : run.settings.team.teams;
   const name = competitorName(state.competitors[next ?? -1], rivalsOf(state), teams);
   const place = state.round > 1 && next !== null ? placeBeforeJump(state, next) : null;
-  return place === null ? T.next(name) : T.nextWithPlace(name, place);
+  return place === null ? T().next(name) : T().nextWithPlace(name, place);
 }
 
 /**
@@ -344,15 +346,15 @@ export function CompetitionScreen({
     <main className="screen">
       <header className="contest-header">
         <h1 className="screen-title" tabIndex={-1} ref={headingRef} aria-describedby={CAPTION_ID}>
-          {T.boardTitle}
+          {T().boardTitle}
         </h1>
         <p className="note">{UI_TEXT.hillLabel(hill.name, hill.kPointM)}</p>
-        {isCup(run) && <p className="note">{T.competitionOf(cup.index + 1, cup.schedule.length)}</p>}
+        {isCup(run) && <p className="note">{T().competitionOf(cup.index + 1, cup.schedule.length)}</p>}
       </header>
       <hr className="rule" />
       <section className="contest-section">
         <Board run={run} halfMetres={halfMetres} nextRef={nextRef} />
-        <p className="note contest-record">{record === undefined ? T.noHillRecord : recordLine(record)}</p>
+        <p className="note contest-record">{record === undefined ? T().noHillRecord : recordLine(record)}</p>
       </section>
       <div className="menu">
         {state.finished && isCup(run) ? (
@@ -364,18 +366,18 @@ export function CompetitionScreen({
               ref={primaryRef}
               aria-describedby={CAPTION_ID}
             >
-              {cupNext ? T.toCupStandings : T.toCupEnd}
+              {cupNext ? T().toCupStandings : T().toCupEnd}
             </button>
             {/* After the last competition nothing is left to abandon: the way on is the end screen. */}
-            {cupNext && <AbandonChoice label={T.abandon} onLeave={onLeave} onEnd={onFinish} />}
+            {cupNext && <AbandonChoice label={T().abandon} onLeave={onLeave} onEnd={onFinish} />}
           </>
         ) : state.finished ? (
           <>
             <button type="button" className="pixel-button" onClick={onAgain}>
-              {T.repeat}
+              {T().repeat}
             </button>
             <button type="button" className="pixel-button" onClick={onMenu}>
-              {T.menu}
+              {T().menu}
             </button>
           </>
         ) : (
@@ -389,7 +391,7 @@ export function CompetitionScreen({
             >
               {nextLabel(run)}
             </button>
-            <AbandonChoice label={T.abandon} onLeave={onLeave} onEnd={onFinish} />
+            <AbandonChoice label={T().abandon} onLeave={onLeave} onEnd={onFinish} />
           </>
         )}
         <ContestFileButton contest={keptOf(run, "board")} />

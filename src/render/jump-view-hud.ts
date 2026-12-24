@@ -14,8 +14,6 @@ import { drawText, textWidth } from "./pixel-font";
 import { formatDecimal, formatDistance } from "../text/decimal";
 import { UI_TEXT } from "../text/ui-text";
 
-const PHASE_LABEL = UI_TEXT.hud.phase;
-
 /**
  * The bar at the foot of the picture, 13 rows as in the original: its top line, two rows for a mark over a capital,
  * the capitals, and three rows for an ogonek or the tail of a letter and the bottom line.
@@ -192,13 +190,14 @@ export function drawNotes(fb: FrameBuffer, s: JumpSimState, frame: number): void
 
 function phaseLabel(s: JumpSimState): string {
   const phase = s.logic.phase;
-  if (phase === PHASE.crash) return PHASE_LABEL.crash;
-  if (phase === PHASE.gate) return PHASE_LABEL.gate;
-  if (phase <= PHASE.crouch) return PHASE_LABEL.inrun;
-  if (phase <= PHASE.afterTakeoff) return PHASE_LABEL.takeoff;
-  if (phase <= PHASE.flight) return PHASE_LABEL.flight;
-  if (phase <= PHASE.landing) return PHASE_LABEL.landing;
-  return PHASE_LABEL.outrun;
+  const label = UI_TEXT.hud.phase;
+  if (phase === PHASE.crash) return label.crash;
+  if (phase === PHASE.gate) return label.gate;
+  if (phase <= PHASE.crouch) return label.inrun;
+  if (phase <= PHASE.afterTakeoff) return label.takeoff;
+  if (phase <= PHASE.flight) return label.flight;
+  if (phase <= PHASE.landing) return label.landing;
+  return label.outrun;
 }
 
 /**
@@ -222,10 +221,9 @@ interface Prompts {
   twoFeet: string;
 }
 
-const PROMPTS: Readonly<Record<ControlScheme, Prompts>> = UI_TEXT.hud.prompts;
-
 export function prompt(m: JumpViewModel, nextJumpAllowed: boolean): readonly string[] {
-  const text = PROMPTS[m.controls];
+  const prompts: Readonly<Record<ControlScheme, Prompts>> = UI_TEXT.hud.prompts;
+  const text = prompts[m.controls];
   if (m.replay) {
     // The replay is always named, so it is not taken for a jump; once it is over a press starts a new jump.
     const { speedLabel, paused, menuAtEnd } = m.replay;
@@ -240,7 +238,7 @@ export function prompt(m: JumpViewModel, nextJumpAllowed: boolean): readonly str
   // The next jump can start as soon as the notes are up; the jumper may still be sliding out. Once the jumper
   // stands still the jump can be watched again and kept (keys P and S, or the menu).
   // Without the letter keys the mouse is told what a touch screen is: the menu watches and keeps the jump.
-  const ready = m.letterShortcuts === false ? PROMPTS.touch.replayReady : text.replayReady;
+  const ready = m.letterShortcuts === false ? prompts.touch.replayReady : text.replayReady;
   if (nextJumpAllowed) return m.over ? [text.nextJump, ready] : [text.nextJump];
   if (phase === PHASE.gate) return [text.start];
   if (phase === PHASE.inrun || phase === PHASE.crouch) return [text.takeoff];

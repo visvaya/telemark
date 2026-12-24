@@ -1,19 +1,32 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import { PHASE } from "../sim/jump-logic";
-import {
-  JUMP_STARTED_ANNOUNCEMENT,
-  replayOverAnnouncement,
-  resultAnnouncement,
-  touchdownAnnouncement,
-} from "./jump-announcement";
+import { messages as ja } from "../text/locales/ja";
+import { messages as pl } from "../text/locales/pl";
+import { setTexts } from "../text/ui-text";
+import { replayOverAnnouncement, resultAnnouncement, touchdownAnnouncement } from "./jump-announcement";
 
 const judges = [16, 16.5, 16, 15.5, 16].map((note) => ({ note, counted: true, showFrame: 0 }));
 const clean = { distanceM: 67.37999725341797, fallType: 0, points: 62, judges, phase: PHASE.flight };
 const mouse = { newRecord: false, controls: "mouse" } as const;
 
 describe("jump announcements", () => {
-  it("announces the start", () => {
-    expect(JUMP_STARTED_ANNOUNCEMENT).toBe("Skok rozpoczęty.");
+  afterEach(() => {
+    setTexts("pl", pl);
+  });
+
+  it("joins the parts with the punctuation of the language shown", () => {
+    setTexts("ja", ja);
+    const { notes, sentenceEnd, sentenceGap } = ja.punctuation;
+    const marks = ["16.0", "16.5", "16.0", "15.5", "16.0"].join(notes);
+    expect(resultAnnouncement(clean, mouse)).toBe(
+      [
+        `${ja.announcement.landing(ja.announcement.distance("67.38"))}${sentenceEnd}`,
+        ja.announcement.notes(marks),
+        ja.announcement.points("62.0"),
+        ja.announcement.replayReady.mouse,
+        ja.announcement.nextJump.mouse,
+      ].join(sentenceGap),
+    );
   });
 
   it("announces a clean landing with its distance", () => {

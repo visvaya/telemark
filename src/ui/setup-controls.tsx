@@ -3,7 +3,7 @@ import { CPU_LEVEL_SETTINGS, type CpuLevelSetting } from "../game/competition";
 import { UI_TEXT } from "../text/ui-text";
 import { ChoiceSelect } from "./choice-select";
 
-const T = UI_TEXT.competition;
+const T = () => UI_TEXT.competition;
 
 /**
  * A box with its text, framed like the boxes of the settings; a note after the text (a hill's record) describes the
@@ -65,7 +65,7 @@ export function LevelSelect({
   return (
     <select
       className="pixel-select"
-      aria-label={T.levelLabel(name)}
+      aria-label={T().levelLabel(name)}
       value={value}
       onChange={(e) => {
         const level = CPU_LEVEL_SETTINGS.find((l) => String(l) === e.currentTarget.value);
@@ -74,7 +74,7 @@ export function LevelSelect({
     >
       {CPU_LEVEL_SETTINGS.map((level) => (
         <option key={level} value={level}>
-          {T.levels[level]}
+          {T().levels[level]}
         </option>
       ))}
     </select>

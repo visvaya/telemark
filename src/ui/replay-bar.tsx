@@ -3,7 +3,6 @@ import { UI_TEXT } from "../text/ui-text";
 import type { ReplayPosition } from "./jump-runs";
 import { formatDecimal } from "./number-text";
 
-const T = UI_TEXT.jumpScreen.replay;
 /** Simulation frames per second, for the time a moment of a replay is told in. */
 const FRAMES_PER_S = 70;
 /** How far an arrow key moves the slider: a second, where one frame would show nothing while the replay plays. */
@@ -31,14 +30,15 @@ function show(
   inputRef: RefObject<HTMLInputElement | null>,
   timeRef: RefObject<HTMLSpanElement | null>,
   at: ReplayPosition,
+  text: typeof UI_TEXT.jumpScreen.replay,
 ): void {
   const input = inputRef.current;
   const time = timeRef.current;
   if (input === null) return;
   input.max = String(at.length);
   input.value = String(at.frame);
-  input.setAttribute("aria-valuetext", T.positionValue(secondsOf(at.frame), secondsOf(at.length)));
-  if (time) time.textContent = T.positionShort(secondsOf(at.frame), secondsOf(at.length));
+  input.setAttribute("aria-valuetext", text.positionValue(secondsOf(at.frame), secondsOf(at.length)));
+  if (time) time.textContent = text.positionShort(secondsOf(at.frame), secondsOf(at.length));
 }
 
 /**
@@ -49,6 +49,7 @@ export function ReplayBar({ position, onSeek, inert }: Props) {
   const inputRef = useRef<HTMLInputElement>(null);
   const timeRef = useRef<HTMLSpanElement>(null);
   const held = useRef(false);
+  const text = UI_TEXT.jumpScreen.replay;
   useEffect(() => {
     let frameId = 0;
     let shown: ReplayPosition | null = null;
@@ -57,19 +58,19 @@ export function ReplayBar({ position, onSeek, inert }: Props) {
       const moved = at !== null && (shown === null || at.frame !== shown.frame || at.length !== shown.length);
       if (at !== null && moved && !held.current) {
         shown = at;
-        show(inputRef, timeRef, at);
+        show(inputRef, timeRef, at, text);
       }
       frameId = requestAnimationFrame(follow);
     };
     frameId = requestAnimationFrame(follow);
     return () => cancelAnimationFrame(frameId);
-  }, [position]);
+  }, [position, text]);
   const release = () => {
     held.current = false;
   };
   const seek = (frame: number, length: number) => {
     onSeek(frame);
-    show(inputRef, timeRef, { frame, length });
+    show(inputRef, timeRef, { frame, length }, text);
   };
   return (
     <div className="replay-bar" inert={inert}>
@@ -79,7 +80,7 @@ export function ReplayBar({ position, onSeek, inert }: Props) {
         min={1}
         max={1}
         defaultValue={1}
-        aria-label={T.position}
+        aria-label={text.position}
         onPointerDown={() => {
           held.current = true;
         }}

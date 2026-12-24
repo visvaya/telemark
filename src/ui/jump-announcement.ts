@@ -5,10 +5,7 @@ import { UI_TEXT } from "../text/ui-text";
 import type { ReplayOrigin } from "./jump-replay";
 import { formatDecimal, formatDistance } from "./number-text";
 
-const T = UI_TEXT.announcement;
-
-/** What a screen reader hears when the jumper leaves the gate. */
-export const JUMP_STARTED_ANNOUNCEMENT = T.jumpStarted;
+const T = () => UI_TEXT.announcement;
 
 type Touchdown = Pick<JumpLogicState, "distanceM" | "fallType" | "phase">;
 type ScoredJump = Pick<JumpLogicState, "distanceM" | "fallType" | "phase" | "points" | "judges">;
@@ -27,25 +24,28 @@ interface ResultContext {
 
 /** A jump without a distance is a disqualification: the start time ran out, or the jumper never left the inrun. */
 function outcome(jump: Touchdown): string {
-  if (jump.distanceM === 0) return T.disqualified(UI_TEXT.disqualificationReasons[disqualificationCause(jump)]);
-  const distance = T.distance(formatDistance(jump.distanceM, false));
-  return jump.fallType === 0 ? T.landing(distance) : T.fall(distance);
+  if (jump.distanceM === 0) return T().disqualified(UI_TEXT.disqualificationReasons[disqualificationCause(jump)]);
+  const distance = T().distance(formatDistance(jump.distanceM, false));
+  return jump.fallType === 0 ? T().landing(distance) : T().fall(distance);
 }
+
+/** The outcome as a sentence of its own. */
+const outcomeSaid = (jump: Touchdown): string => `${outcome(jump)}${UI_TEXT.punctuation.sentenceEnd}`;
 
 /** Said in the frame the jump is scored, while the jumper is still moving; a new record is known by then. */
 export function touchdownAnnouncement(jump: Touchdown, newRecord = false): string {
-  return newRecord ? `${outcome(jump)}. ${T.record}` : `${outcome(jump)}.`;
+  return newRecord ? [outcomeSaid(jump), T().record].join(UI_TEXT.punctuation.sentenceGap) : outcomeSaid(jump);
 }
 
 /** The outcome again, the five notes, the points and a new record. */
 function resultParts(jump: ScoredJump, newRecord: boolean, disqualification?: DisqualificationRule): string[] {
-  const notes = jump.judges.map((judge) => formatDecimal(judge.note, 1)).join("; ");
+  const notes = jump.judges.map((judge) => formatDecimal(judge.note, 1)).join(UI_TEXT.punctuation.notes);
   const points = disqualification === undefined ? jump.points : countedPoints(jump, disqualification);
   return [
-    `${outcome(jump)}.`,
-    ...(jump.distanceM === 0 ? [] : [T.notes(notes)]),
-    T.points(formatDecimal(points, 1)),
-    ...(newRecord ? [T.record] : []),
+    outcomeSaid(jump),
+    ...(jump.distanceM === 0 ? [] : [T().notes(notes)]),
+    T().points(formatDecimal(points, 1)),
+    ...(newRecord ? [T().record] : []),
   ];
 }
 
@@ -54,10 +54,13 @@ export function resultAnnouncement(jump: ScoredJump, context: ResultContext): st
   const { controls } = context;
   const lettersNamed = controls !== "mouse" || context.letterShortcuts !== false;
   // Without the letter keys the mouse is told what a touch screen is: the menu watches and keeps the jump.
-  const ready = T.replayReady[lettersNamed ? controls : "touch"];
+  const ready = T().replayReady[lettersNamed ? controls : "touch"];
   const next =
-    context.contest === true ? T.contestNext[controls] : T.nextJump[lettersNamed ? controls : "mouseWithoutLetters"];
-  return [...resultParts(jump, context.newRecord, context.disqualification), ready, next].join(" ");
+    context.contest === true
+      ? T().contestNext[controls]
+      : T().nextJump[lettersNamed ? controls : "mouseWithoutLetters"];
+  const parts = [...resultParts(jump, context.newRecord, context.disqualification), ready, next];
+  return parts.join(UI_TEXT.punctuation.sentenceGap);
 }
 
 /** Said once a replay is over: the result as the jump had it, and what a press of the picture does now. */
@@ -69,6 +72,6 @@ export function replayOverAnnouncement(
 ): string {
   return [
     ...resultParts(jump, newRecord, disqualification),
-    origin === "contest" ? T.contestOver : T.replayOver[origin],
-  ].join(" ");
+    origin === "contest" ? T().contestOver : T().replayOver[origin],
+  ].join(UI_TEXT.punctuation.sentenceGap);
 }

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { UI_TEXT } from "../text/ui-text";
 
-const T = UI_TEXT.competition;
+const T = () => UI_TEXT.competition;
 
 interface Props {
   label: string;
@@ -38,13 +38,13 @@ export function AbandonChoice({ label, onLeave, onEnd }: Props) {
   return (
     <div className="tilt-question" role="group" aria-labelledby="abandon-question-text">
       <p className="note" id="abandon-question-text">
-        {T.abandonQuestion}
+        {T().abandonQuestion}
       </p>
       <button type="button" className="pixel-button" onClick={onLeave}>
-        {T.abandonLeave}
+        {T().abandonLeave}
       </button>
       <button type="button" className="pixel-button" onClick={onEnd}>
-        {T.abandonEnd}
+        {T().abandonEnd}
       </button>
       <button
         type="button"
@@ -55,7 +55,7 @@ export function AbandonChoice({ label, onLeave, onEnd }: Props) {
           setAsking(false);
         }}
       >
-        {T.abandonBack}
+        {T().abandonBack}
       </button>
     </div>
   );

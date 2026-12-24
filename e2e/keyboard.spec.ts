@@ -4,7 +4,7 @@ import { announcement, button, jumpCanvas, list, openJumpFromStart, openMenu, TE
 import { expect, test, type DeviceTraits } from "./support/fixtures";
 import { expectVisibleFocus, tabThrough, tabTo } from "./support/focus";
 import { playJump, startWithMouse } from "./support/jump";
-import { UI_TEXT } from "../src/text/ui-text";
+import { messages as UI_TEXT } from "../src/text/locales/pl";
 import { UPDATE_CHECK } from "./support/pwa";
 
 test.skip(({ traits }) => !traits.desktop, "keyboard operation is checked where there is a keyboard");

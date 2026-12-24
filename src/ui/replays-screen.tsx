@@ -39,7 +39,7 @@ import { useLatest } from "./use-latest";
 import { useOnScreen } from "./use-on-screen";
 import { cleanupOf, type useReplayShelf } from "./use-replay-shelf";
 
-const T = UI_TEXT.replays;
+const T = () => UI_TEXT.replays;
 /** How long a first press of "remove" waits for the second. */
 const CONFIRM_MS = 5000;
 /** How many of the oldest replays the clean-up offers to remove at first. */
@@ -102,7 +102,7 @@ function RemoveOldest(p: {
   return (
     <div className="replay-remove-oldest">
       <label>
-        {T.removeOldestCount}
+        {T().removeOldestCount}
         <input
           type="number"
           min={1}
@@ -120,7 +120,7 @@ function RemoveOldest(p: {
         aria-disabled={none}
         onClick={none ? undefined : () => p.onRemove(asked)}
       >
-        {!none && p.armed(asked) ? T.confirmRemoveSelected(Math.min(asked, p.removable)) : T.removeOldest}
+        {!none && p.armed(asked) ? T().confirmRemoveSelected(Math.min(asked, p.removable)) : T().removeOldest}
       </button>
     </div>
   );
@@ -166,19 +166,19 @@ function importNote(
   const onList = addedAfterCleanup(before, outcome.shelf, rules, now);
   const olderRemoved = removedByCleanup(before, outcome.shelf, rules, now);
   const cleanedAway = outcome.cleanedAway + outcome.added - onList;
-  const lines = [T.imported(onList, outcome.alreadyKept)];
-  if (read.unreadable > 0) lines.push(T.importUnreadable(read.unreadable));
-  if (read.skipped > 0) lines.push(T.importSkipped(read.skipped));
+  const lines = [T().imported(onList, outcome.alreadyKept)];
+  if (read.unreadable > 0) lines.push(T().importUnreadable(read.unreadable));
+  if (read.skipped > 0) lines.push(T().importSkipped(read.skipped));
   if (read.unplaceable.length > 0)
-    lines.push(T.importUnplaceable(read.unplaceable.length, [...new Set(read.unplaceable)]));
-  if (outcome.untrue > 0) lines.push(T.importUntrue(outcome.untrue));
-  if (cleanedAway > 0) lines.push(T.importCleanedAway(cleanedAway));
-  if (olderRemoved > 0) lines.push(T.olderRemoved(olderRemoved));
-  if (outcome.refused !== null) lines.push(T[outcome.refused]);
+    lines.push(T().importUnplaceable(read.unplaceable.length, [...new Set(read.unplaceable)]));
+  if (outcome.untrue > 0) lines.push(T().importUntrue(outcome.untrue));
+  if (cleanedAway > 0) lines.push(T().importCleanedAway(cleanedAway));
+  if (olderRemoved > 0) lines.push(T().olderRemoved(olderRemoved));
+  if (outcome.refused !== null) lines.push(T()[outcome.refused]);
   const error =
     outcome.refused !== null ||
     read.unreadable + read.skipped + read.unplaceable.length + outcome.untrue + cleanedAway > 0;
-  return say(lines.join(" "), error);
+  return say(lines.join(UI_TEXT.punctuation.sentenceGap), error);
 }
 
 /** Notes under a row or a part of the screen, and the long check of .rpl files that ends in one. */
@@ -196,7 +196,7 @@ function useNotes(setMessage: (message: Message) => void) {
     try {
       await run(sayAt(at));
     } catch {
-      sayAt(at)(T.notTrue, true);
+      sayAt(at)(T().notTrue, true);
     } finally {
       checking.current = false;
     }
@@ -253,7 +253,7 @@ function useReplayActions(p: Props, setMessage: (message: Message) => void, head
       const hill = hills.find((h) => h.id === entry.hill.id);
       if (!hill) return sayAt(entry.id)(missingHillNote(entry), true);
       const source = sourceOfEntry(entry);
-      if (!source || !entryPlaysTrue(entry, source, hill)) return sayAt(entry.id)(T.notTrue, true);
+      if (!source || !entryPlaysTrue(entry, source, hill)) return sayAt(entry.id)(T().notTrue, true);
       // Opened here, the replay leads back here.
       return onPlay(hill, { ...source, origin: "original" });
     },
@@ -261,45 +261,46 @@ function useReplayActions(p: Props, setMessage: (message: Message) => void, head
       confirm.disarm();
       const copy = { ...entry, id: `kept:${entry.id}` };
       const kept = keepResult(p.currentShelf(), copy, cleanupOf(p.settings.replays), new Date());
-      if (kept.refused !== null) return sayAt(entry.id)(T[kept.refused], true);
+      if (kept.refused !== null) return sayAt(entry.id)(T()[kept.refused], true);
       onChangeShelf((current) => withKept(current, copy).shelf);
       p.onFold("kept", false);
       // The button of a kept replay is gone: the focus stays on its row, or goes to the copy's if the clean-up took it.
       const row = kept.shelf.some((e) => e.id === entry.id) ? entry.id : copy.id;
       rescueFocus(() => rowBox(row));
-      return sayAt(row)(kept.removed === 0 ? T.keptDone : `${T.keptDone} ${T.olderRemoved(kept.removed)}`);
+      const done = kept.removed === 0 ? [T().keptDone] : [T().keptDone, T().olderRemoved(kept.removed)];
+      return sayAt(row)(done.join(UI_TEXT.punctuation.sentenceGap));
     },
     removeOne: (entry: ShelfEntry) => {
-      if (!confirm.confirmed(entry.id)) return sayAt(entry.id)(T.removeArmed);
+      if (!confirm.confirmed(entry.id)) return sayAt(entry.id)(T().removeArmed);
       remove(new Set([entry.id]), entry.id);
-      return sayAt(AT_SELECTION)(T.removed(1));
+      return sayAt(AT_SELECTION)(T().removed(1));
     },
     removeSelected: () => {
       // The second press confirms these replays only: another selection asks again.
-      if (!confirm.confirmed(selectedKey)) return sayAt(AT_SELECTION)(T.removeArmed);
+      if (!confirm.confirmed(selectedKey)) return sayAt(AT_SELECTION)(T().removeArmed);
       remove(new Set(chosen.map((e) => e.id)));
-      return sayAt(AT_SELECTION)(T.removed(chosen.length));
+      return sayAt(AT_SELECTION)(T().removed(chosen.length));
     },
     oldestArmed: (count: number) => confirm.confirming === oldestKey(count),
     removeOldest: (count: number) => {
-      if (!confirm.confirmed(oldestKey(count))) return sayAt(AT_CLEANUP)(T.removeArmed);
+      if (!confirm.confirmed(oldestKey(count))) return sayAt(AT_CLEANUP)(T().removeArmed);
       const ids = oldestRemovable(shelf, count);
       remove(ids);
-      sayAt(AT_CLEANUP)(T.removed(ids.size));
+      sayAt(AT_CLEANUP)(T().removed(ids.size));
     },
     exportSelected: async () => {
       const now = new Date();
       const file = exportedReplaysFile(chosen, now);
-      const outcome = await handOverFile(file, T.exportTitle, preferShare);
-      sayAt(AT_SELECTION)(outcome === "cancelled" ? "" : T.exported[outcome]);
+      const outcome = await handOverFile(file, T().exportTitle, preferShare);
+      sayAt(AT_SELECTION)(outcome === "cancelled" ? "" : T().exported[outcome]);
     },
     exportSelectedRpl: () => checkRpl(AT_SELECTION, (say) => handOverManyRpl(chosen, hills, preferShare, say)),
     exportRpl: (entry: ShelfEntry) => checkRpl(entry.id, (say) => handOverRpl(entry, hills, preferShare, say)),
     readFile: async (file: File) => {
       const say = sayAt(AT_FILE);
-      if (!latest.current.loaded) return say(T.notReady, true);
+      if (!latest.current.loaded) return say(T().notReady, true);
       // Nothing larger than a full shelf is read at all: it is not a file of this game.
-      if (file.size > REPLAY_FILE_MAX_BYTES) return say(T.notReplayFile, true);
+      if (file.size > REPLAY_FILE_MAX_BYTES) return say(T().notReplayFile, true);
       const buffer = await file.arrayBuffer().catch(() => null);
       if (buffer === null) return say(UI_TEXT.fileNotRead, true);
       const read = await readChosenFile(new Uint8Array(buffer), originalHills, new Date());
@@ -314,8 +315,8 @@ function useReplayActions(p: Props, setMessage: (message: Message) => void, head
             onChangeShelf((current) => withLoaded(current, entry).shelf);
             p.onFold("loaded", false);
           }
-          if (placed === "cleanedAway") note = T.cleanedAway;
-          else if (placed === "loadedFull" || placed === "budgetFull") note = T[placed];
+          if (placed === "cleanedAway") note = T().cleanedAway;
+          else if (placed === "loadedFull" || placed === "budgetFull") note = T()[placed];
         }
         // The file may have been slow to read: a player who has left the screen is not taken back to a replay.
         return onScreen.current ? onPlay(read.hill, read.source, note) : undefined;
@@ -351,7 +352,7 @@ function SelectionActions({ a, message }: { a: ReturnType<typeof useReplayAction
           className="pixel-button small-button"
           onClick={a.allSelected ? a.selectNone : a.selectAll}
         >
-          {a.allSelected ? T.selectNone : T.selectAll}
+          {a.allSelected ? T().selectNone : T().selectAll}
         </button>
         <button
           type="button"
@@ -359,7 +360,7 @@ function SelectionActions({ a, message }: { a: ReturnType<typeof useReplayAction
           aria-disabled={none}
           onClick={none ? undefined : () => void a.exportSelected()}
         >
-          {T.exportSelected(a.chosen.length)}
+          {T().exportSelected(a.chosen.length)}
         </button>
         {RPL_EXPORT_OFFERED && (
           <button
@@ -368,7 +369,7 @@ function SelectionActions({ a, message }: { a: ReturnType<typeof useReplayAction
             aria-disabled={rplCount === 0}
             onClick={rplCount === 0 ? undefined : () => void a.exportSelectedRpl()}
           >
-            {T.rplExportSelected(rplCount)}
+            {T().rplExportSelected(rplCount)}
           </button>
         )}
         <button
@@ -377,7 +378,7 @@ function SelectionActions({ a, message }: { a: ReturnType<typeof useReplayAction
           aria-disabled={none}
           onClick={none ? undefined : a.removeSelected}
         >
-          {a.selectedArmed ? T.confirmRemoveSelected(a.chosen.length) : T.removeSelected(a.chosen.length)}
+          {a.selectedArmed ? T().confirmRemoveSelected(a.chosen.length) : T().removeSelected(a.chosen.length)}
         </button>
       </div>
       {noteAt(message, AT_SELECTION)}
@@ -393,7 +394,7 @@ export function ReplaysScreen(props: Props) {
   const [message, setMessage] = useState<Message>(null);
   const a = useReplayActions(props, setMessage, headingRef);
   // The note that asks for the second press goes when the question does: after it timed out the remove button reads as before.
-  const shown = a.confirming === null && message?.text === T.removeArmed ? null : message;
+  const shown = a.confirming === null && message?.text === T().removeArmed ? null : message;
   // A note under a replay of a group goes when the group is folded. So does any armed removal: that of the selection
   // or of the oldest ones may take rows of this group.
   const inGroup = (id: string | null | undefined, kind: ShelfKind) => shelf.find((e) => e.id === id)?.kind === kind;
@@ -413,12 +414,12 @@ export function ReplaysScreen(props: Props) {
   return (
     <main className="screen">
       <h1 className="screen-title" tabIndex={-1} ref={headingRef}>
-        {T.title}
+        {T().title}
       </h1>
       <hr className="rule" />
-      <p className="note">{T.intro}</p>
-      {storeName === "memory" && <p className="note error">{T.onlyForVisit}</p>}
-      {shelf.length === 0 && <p className="note">{T.empty}</p>}
+      <p className="note">{T().intro}</p>
+      {storeName === "memory" && <p className="note error">{T().onlyForVisit}</p>}
+      {shelf.length === 0 && <p className="note">{T().empty}</p>}
       <ReplayList
         shelf={shelf}
         selected={a.selected}
@@ -436,7 +437,7 @@ export function ReplaysScreen(props: Props) {
       {shelf.length > 0 && (
         <>
           <p className="note">
-            {T.usage(shelf.length, formatSize(shelfBytes(shelf)), formatSize(REPLAY_LIMITS.BUDGET_BYTES))}
+            {T().usage(shelf.length, formatSize(shelfBytes(shelf)), formatSize(REPLAY_LIMITS.BUDGET_BYTES))}
           </p>
           <RemoveOldest
             onRemove={a.removeOldest}
@@ -447,10 +448,10 @@ export function ReplaysScreen(props: Props) {
           {noteAt(shown, AT_CLEANUP)}
         </>
       )}
-      {originalHills.length === 0 && <p className="note">{typeset(T.needsGame)}</p>}
+      {originalHills.length === 0 && <p className="note">{typeset(T().needsGame)}</p>}
       <div className="menu">
         <label className="pixel-button file-label">
-          {T.load}
+          {T().load}
           {/* No accept filter: a phone may not know .rpl and grey such files out. The file is checked instead. */}
           <input type="file" onChange={onFile} />
         </label>

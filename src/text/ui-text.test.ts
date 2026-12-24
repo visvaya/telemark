@@ -1,7 +1,8 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
-import { describe, expect, it } from "vitest";
+import { parseSync } from "oxc-parser";
+import { describe, expect, it, vi } from "vitest";
 import { OWN_HILL_SPECS } from "../hills/own-hills";
 import { UI_TEXT } from "./ui-text";
 
@@ -449,5 +450,55 @@ describe("texts of the framed notes", () => {
 
   it("bind with the mark, not with a no-break space typed in", () => {
     expect(FRAMED_TEXTS.filter((t) => t.includes("\u00a0"))).toEqual([]);
+  });
+});
+
+/** What is read only later: the body of a function, and the types, which are not read at all. */
+const READ_LATER =
+  /^(?:ArrowFunctionExpression|FunctionExpression|FunctionDeclaration|ImportDeclaration|TSType.*|TSInterfaceDeclaration)$/;
+
+/** The places a module reads the texts while it is imported, as offsets into its source. */
+function readsAtImport(node: unknown): number[] {
+  if (Array.isArray(node)) return node.flatMap(readsAtImport);
+  if (typeof node !== "object" || node === null) return [];
+  const type: unknown = Reflect.get(node, "type");
+  if (typeof type === "string" && READ_LATER.test(type)) return [];
+  if (type === "Identifier" && Reflect.get(node, "name") === "UI_TEXT") return [Number(Reflect.get(node, "start"))];
+  return Object.values(node).flatMap(readsAtImport);
+}
+
+const textReadsAtImport = (file: string, source: string): number[] => readsAtImport(parseSync(file, source).program);
+
+/** The modules the game imports, apart from the entry, which needs a page. */
+const MODULES = import.meta.glob(["../**/*.{ts,tsx}", "!../**/*.test.ts", "!../**/test-support/**", "!../main.tsx"]);
+
+// The language is set when the game starts and changes while it runs: a text read once, at the top of a module,
+// would be read before there is any, or stay in the language of then.
+describe("texts read when a module is imported", () => {
+  it("are told apart from texts read later", () => {
+    const source = `import { UI_TEXT } from "./ui-text";
+      const a = UI_TEXT.menu;
+      const b: typeof UI_TEXT.menu | null = null;
+      const c = () => UI_TEXT.menu;
+      function d() { return UI_TEXT.menu; }
+      export const e = { title: UI_TEXT.back, get back() { return UI_TEXT.back; } };`;
+    expect(textReadsAtImport("sample.ts", source)).toHaveLength(2);
+  });
+
+  it("are none in any source file", () => {
+    const files = readdirSync(SRC, { recursive: true, encoding: "utf8" }).filter(
+      // The module of the texts declares them; nothing there reads one.
+      (file) => /\.tsx?$/u.test(file) && !/\.test\.tsx?$/u.test(file) && file !== join("text", "ui-text.ts"),
+    );
+    expect(files).toContain(join("ui", "app.tsx"));
+    expect(files.filter((file) => textReadsAtImport(file, readFileSync(join(SRC, file), "utf8")).length > 0)).toEqual(
+      [],
+    );
+  });
+
+  it("are none through a function called there: every module imports with no texts set", async () => {
+    vi.resetModules();
+    expect(Object.keys(MODULES).length).toBeGreaterThan(100);
+    await expect(Promise.all(Object.values(MODULES).map((load) => load()))).resolves.toBeDefined();
   });
 });

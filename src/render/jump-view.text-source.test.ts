@@ -11,7 +11,8 @@ import { notesShownBy, type FrameInput } from "../sim/jump-logic";
 import type { JumpSimState } from "../sim/jump-sim";
 import { makeBot } from "../sim/test-support/synthetic";
 import { formatDecimal } from "../text/decimal";
-import { UI_TEXT } from "../text/ui-text";
+import { messages } from "../text/locales/pl";
+import { setTexts, UI_TEXT } from "../text/ui-text";
 import { FrameBuffer } from "./frame-buffer";
 import { drawJumpView, VIEW_HEIGHT_PX } from "./jump-view";
 import { prompt } from "./jump-view-hud";
@@ -19,11 +20,12 @@ import type { ControlScheme } from "./jump-view-model";
 import type { drawText } from "./pixel-font";
 
 /**
- * Every text drawn into the picture of the jump must come from the text module. The module is replaced by a
+ * Every text drawn into the picture of the jump must come from the catalog. The catalog shown is a
  * pseudo-language that wraps each of its texts in brackets, and every string handed to drawText is recorded:
  * one without the brackets was typed into the drawing code. Numbers (wind, notes, points) are the only exception.
  */
-/** Each text of the module in brackets; a text with a value in it is wrapped after the value is put in. */
+/** Each text of the catalog in brackets; a text with a value in it is wrapped after the value is put in. */
+function pseudo<T>(value: T): T;
 function pseudo(value: unknown): unknown {
   if (typeof value === "string") return `[${value}]`;
   if (typeof value === "function") {
@@ -32,7 +34,7 @@ function pseudo(value: unknown): unknown {
       return `[${String(text)}]`;
     };
   }
-  if (Array.isArray(value)) return value.map(pseudo);
+  if (Array.isArray(value)) return value.map((item: unknown) => pseudo(item));
   if (typeof value === "object" && value !== null) {
     return Object.fromEntries(Object.entries(value).map(([key, inner]) => [key, pseudo(inner)]));
   }
@@ -41,10 +43,8 @@ function pseudo(value: unknown): unknown {
 
 const drawn = vi.hoisted(() => new Set<string>());
 
-vi.mock("../text/ui-text", async (importOriginal) => {
-  const actual = await importOriginal<{ UI_TEXT: typeof UI_TEXT }>();
-  return { UI_TEXT: pseudo(actual.UI_TEXT) };
-});
+// How a number is written is not a text: it keeps its decimal comma.
+setTexts("pl", { ...pseudo(messages), format: messages.format });
 
 vi.mock("./pixel-font", async (importOriginal) => {
   const actual = await importOriginal<Record<string, unknown> & { drawText: typeof drawText }>();
