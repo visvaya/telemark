@@ -6,14 +6,14 @@ const competitions = (count: number): string => `${count} renn`;
 const wins = (count: number): string => `${count} ${plural(count, { one: "seier", other: "seire" })}`;
 const replayCount = (count: number): string => `${count} ${plural(count, { one: "reprise", other: "repriser" })}`;
 
-const TELEMARK = "Telemark er et nedslag med det ene benet foran det andre.";
+const TELEMARK = "Telemark er et nedslag med det ene beinet foran det andre.";
 
 const mouseSteps = (letters: boolean): readonly string[] => [
   `Når vinden passer deg, klikker du med venstre museknapp${letters ? " (eller trykker Z)" : ""}, og hopperen setter utfor. Du har 16 sekunder på deg til å starte.`,
   `Rett før hoppkanten trykker du begge museknappene samtidig${letters ? " (eller Z og X)" : ""} og slipper dem etter satsen. Én knapp gir en svakere sats.`,
   "Du drar musen mot deg og skyver den fra deg for å lene hopperen; det samme gjør du med piltastene opp og ned.",
   `${TELEMARK} Rett over bakken trykker du venstre eller høyre knapp, helst omtrent 0,4 sekunder før nedslaget. Trykker du den andre knappen rett etter den første, blir telemarken smal; jo lengre pause, desto bredere.`,
-  "Trykker du begge knappene samtidig, lander hopperen på to ben. Det er tryggere i svært lange hopp, men stilkarakterene blir lavere.",
+  "Trykker du begge knappene samtidig, lander hopperen på to bein. Det er tryggere i svært lange hopp, men stilkarakterene blir lavere.",
   `Når stilkarakterene kommer, klikker du med venstre knapp${letters ? " (eller trykker R)" : ""} og går videre til neste hopp. Når hopperen har stanset på sletta, ${letters ? "viser tasten P reprisen av hoppet, og S beholder det" : "kan du se og beholde hoppet i menyen"}. I reprisen kan Mellomrom eller et klikk på bildet sette den på pause og starte den igjen.`,
   "Esc åpner menyen med innstillingene og denne veiledningen; spillet står da stille. Fullskjerm slår du på i menyen eller med F11 i nettleseren.",
 ];
@@ -36,7 +36,7 @@ export const messages: Messages = {
     "own-18": "Solsiden",
     "own-19": "Kvelden",
     "own-20": "Isen",
-    "own-21": "Fønen",
+    "own-21": "Fønvinden",
     "own-22": "Falken",
     "own-23": "Ørnen",
     "own-24": "Edelgrana",
@@ -198,7 +198,7 @@ export const messages: Messages = {
     boardTitle: "Renn",
     round: (round) => `${round}. omgang`,
     afterRound: (round) => `Resultater etter ${round}. omgang`,
-    finalTitle: "Sluttresultat",
+    finalTitle: "Sluttstilling",
     next: (name) => `Neste: ${name} hopper`,
     nextRound: (round) => `Start ${round}. omgang`,
     menu: "Meny",
@@ -539,7 +539,7 @@ export const messages: Messages = {
       },
       {
         title: "Et uavhengig prosjekt",
-        text: "Telemark er et uavhengig prosjekt uten tilknytning til skaperne eller utgiverne av Deluxe Ski Jump. DSJ2-filene er ikke en del av Telemark: bakkene fra DSJ2 leser spillet fra spillerens egen kopi.",
+        text: "Telemark er et uavhengig prosjekt uten tilknytning til skaperne eller utgiverne av Deluxe Ski Jump. DSJ2-filene er ikke en del av Telemark: bakkene fra DSJ2 leses av spillet fra spillerens egen kopi.",
       },
       {
         title: "Personvern",
@@ -566,7 +566,7 @@ export const messages: Messages = {
       },
       {
         title: "Datamaskin: Edge",
-        text: "Åpne «Innstillinger og mer», velg «Flere verktøy», deretter «Apps» og «Installer dette området som en app».",
+        text: "Åpne «Innstillinger og mer», velg «Flere verktøy», deretter «Apper» og «Installer dette området som en app».",
       },
       {
         title: "Datamaskin: Brave",
@@ -635,7 +635,7 @@ export const messages: Messages = {
     title: "Slik hopper du",
     steering: "Styring",
     steeringName: { mouse: "mus og tastatur", touch: "feltene V og H", tilt: "vipping av telefonen" },
-    stepTitles: ["Start", "Sats", "Svev", "Telemark", "Nedslag på to ben", "Neste hopp", "Meny"],
+    stepTitles: ["Start", "Sats", "Svev", "Telemark", "Nedslag på to bein", "Neste hopp", "Meny"],
     steps: {
       mouse: mouseSteps(true),
       touch: [
@@ -643,7 +643,7 @@ export const messages: Messages = {
         "Rett før hoppkanten trykker du på feltene V og H samtidig og løfter fingrene etter satsen. Ett felt gir en svakere sats.",
         "Du drar fingeren opp og ned på felt V, og hopperen lener seg. Fingeren kan ligge der under hele svevet; du kan også løfte den og legge den ned igjen.",
         `${TELEMARK} Rett over bakken trykker du på felt H, helst omtrent 0,4 sekunder før nedslaget. Et nytt trykk på H rett etter det første gir en smal telemark; jo lengre pause, desto bredere.`,
-        "Trykker du på feltene V og H samtidig, lander hopperen på to ben. Det er tryggere i svært lange hopp, men stilkarakterene blir lavere.",
+        "Trykker du på feltene V og H samtidig, lander hopperen på to bein. Det er tryggere i svært lange hopp, men stilkarakterene blir lavere.",
         "Når stilkarakterene kommer, trykker du på felt V og går videre til neste hopp.",
         "Pauseknappen i hjørnet av skjermen åpner menyen med innstillingene og denne veiledningen; spillet står da stille.",
       ],
@@ -652,7 +652,7 @@ export const messages: Messages = {
         "Rett før hoppkanten trykker du på skjermen med begge tomlene samtidig og løfter dem etter satsen. Én tommel gir en svakere sats.",
         "Du vipper telefonen mot deg og fra deg, og hopperen lener seg like mye som du vipper den. Holder du telefonen i ro, blir hopperen i samme stilling.",
         `${TELEMARK} Rett over bakken trykker du på skjermen med én tommel, helst omtrent 0,4 sekunder før nedslaget. Legger du den andre tommelen til rett etter den første, blir telemarken smal; jo lengre pause, desto bredere.`,
-        "Legger du begge tomlene til samtidig, lander hopperen på to ben. Det er tryggere i svært lange hopp, men stilkarakterene blir lavere.",
+        "Legger du begge tomlene til samtidig, lander hopperen på to bein. Det er tryggere i svært lange hopp, men stilkarakterene blir lavere.",
         "Når stilkarakterene kommer, trykker du på skjermen og går videre til neste hopp.",
         "Pauseknappen i hjørnet av skjermen åpner menyen med innstillingene og denne veiledningen; spillet står da stille.",
       ],
@@ -678,7 +678,7 @@ export const messages: Messages = {
       },
       {
         title: "Poenglikhet i cupen",
-        text: "Hopperen eller laget med flest seire står øverst, deretter teller andreplasser og så videre; er alt likt, avgjør loddtrekning, som i FIS-reglene. Underveis i cupen deler de med like poeng plassen, i sluttresultatet får alle sin egen.",
+        text: "Hopperen eller laget med flest seire står øverst, deretter teller andreplasser og så videre; er alt likt, avgjør loddtrekning, som i FIS-reglene. Underveis i cupen deler de med like poeng plassen, i sluttstillingen får alle sin egen.",
       },
       {
         title: "Motstandernes nedslag",
@@ -689,7 +689,7 @@ export const messages: Messages = {
 
   offline: {
     readiness: {
-      preparing: "Gjør spillet klart til bruk uten internett.",
+      preparing: "Jeg gjør spillet klart til bruk uten internett.",
       ready: "Klart til å spille uten internett.",
       unavailable: "Spillet er ikke klart til bruk uten internett ennå.",
     },
@@ -747,9 +747,9 @@ export const messages: Messages = {
     canvas: (hillLabel, controls, contest = false, letters = true) => {
       const next = contest ? "videre" : "en gang til";
       const how = {
-        mouse: `Venstre museknapp${letters ? " eller Z" : ""}: start; begge knappene${letters ? " eller Z og X" : ""}: sats; mus eller piltaster: lening; knapp rett over bakken: telemark; raskt den andre knappen: smal telemark; begge samtidig: nedslag på to ben; etter hoppet venstre knapp${contest || !letters ? "" : " eller R"}: ${next}${letters ? "; P: reprise; S: behold hoppet" : ""}; i reprisen Mellomrom eller klikk: pause; Esc: meny med innstillinger og veiledning.`,
-        touch: `Felt V: start, og lening ved å dra fingeren; feltene V og H samtidig: sats; felt H rett over bakken: telemark; raskt H en gang til: smal telemark; feltene V og H samtidig: nedslag på to ben; etter hoppet felt V: ${next}; i reprisen trykk på bildet: pause; pauseknappen: meny med innstillinger og veiledning.`,
-        tilt: `Trykk på skjermen: start; begge tomlene samtidig: sats; vipping av telefonen: lening; én tommel rett over bakken: telemark; raskt den andre tommelen: smal telemark; begge tomlene samtidig: nedslag på to ben; etter hoppet trykk på skjermen: ${next}; i reprisen trykk på bildet: pause; pauseknappen: meny med innstillinger og veiledning.`,
+        mouse: `Venstre museknapp${letters ? " eller Z" : ""}: start; begge knappene${letters ? " eller Z og X" : ""}: sats; mus eller piltaster: lening; knapp rett over bakken: telemark; raskt den andre knappen: smal telemark; begge samtidig: nedslag på to bein; etter hoppet venstre knapp${contest || !letters ? "" : " eller R"}: ${next}${letters ? "; P: reprise; S: behold hoppet" : ""}; i reprisen Mellomrom eller klikk: pause; Esc: meny med innstillinger og veiledning.`,
+        touch: `Felt V: start, og lening ved å dra fingeren; feltene V og H samtidig: sats; felt H rett over bakken: telemark; raskt H en gang til: smal telemark; feltene V og H samtidig: nedslag på to bein; etter hoppet felt V: ${next}; i reprisen trykk på bildet: pause; pauseknappen: meny med innstillinger og veiledning.`,
+        tilt: `Trykk på skjermen: start; begge tomlene samtidig: sats; vipping av telefonen: lening; én tommel rett over bakken: telemark; raskt den andre tommelen: smal telemark; begge tomlene samtidig: nedslag på to bein; etter hoppet trykk på skjermen: ${next}; i reprisen trykk på bildet: pause; pauseknappen: meny med innstillinger og veiledning.`,
       };
       return `Hopp i bakken ${hillLabel}. ${how[controls]}`;
     },
@@ -786,11 +786,11 @@ export const messages: Messages = {
     padKey: { left: "V", right: "H" },
     padName: (label, shown) => `${label}. ${shown.join(", ")}`,
     leftPadHints: ["dra: lening"],
-    rightPadHints: ["V+H: sats", "H: telemark", "raskt H igjen: smal telemark", "V+H i svevet: to ben"],
+    rightPadHints: ["V+H: sats", "H: telemark", "raskt H igjen: smal telemark", "V+H i svevet: to bein"],
     leftPadTilt: "Venstre halvdel av skjermen: første tommel på skjermen er venstre knapp, den andre er høyre",
     leftPad: "Venstre knapp: start og sats; i svevet lener du hopperen ved å dra opp og ned",
     rightPadTilt: "Høyre halvdel av skjermen: første tommel på skjermen er venstre knapp, den andre er høyre",
-    rightPad: "Høyre knapp: sats sammen med venstre; i svevet telemark, og sammen med venstre nedslag på to ben",
+    rightPad: "Høyre knapp: sats sammen med venstre; i svevet telemark, og sammen med venstre nedslag på to bein",
   },
 
   announcement: {
@@ -837,7 +837,7 @@ export const messages: Messages = {
       visit: "FORSVINNER NÅR SIDEN LUKKES",
       failed: "KUNNE IKKE LAGRES",
     },
-    neededToLead: (points, distance) => `FOR LEDELSE: ${points} ｐ (= ${distance} ｍ)`,
+    neededToLead: (points, distance) => `FOR LEDELSEN: ${points} ｐ (= ${distance} ｍ)`,
     contestTotal: (points, place) => `${points} (${place})`,
     disqualified: (reason, points) => `DISK. ${reason} · ${points}`,
     distance: (distance) => `${distance}\u2009ｍ`,
@@ -865,7 +865,7 @@ export const messages: Messages = {
         lean: "MUS: LENING",
         telemark: "KNAPP RETT OVER BAKKEN: TELEMARK",
         width: "RASKT DEN ANDRE KNAPPEN: SMAL TELEMARK",
-        twoFeet: "BEGGE SAMTIDIG: PÅ TO BEN",
+        twoFeet: "BEGGE SAMTIDIG: PÅ TO BEIN",
       },
       touch: {
         replay: "TRYKK PÅ BILDET: PAUSE",
@@ -877,7 +877,7 @@ export const messages: Messages = {
         lean: "DRA I FELT V: LENING",
         telemark: "H RETT OVER BAKKEN: TELEMARK",
         width: "RASKT H IGJEN: SMAL TELEMARK",
-        twoFeet: "V+H: PÅ TO BEN",
+        twoFeet: "V+H: PÅ TO BEIN",
       },
       tilt: {
         replay: "TRYKK PÅ BILDET: PAUSE",
@@ -889,7 +889,7 @@ export const messages: Messages = {
         lean: "VIPP TELEFONEN: LENING",
         telemark: "TOMMEL RETT OVER BAKKEN: TELEMARK",
         width: "RASKT DEN ANDRE: SMAL TELEMARK",
-        twoFeet: "TO TOMLER SAMTIDIG: PÅ TO BEN",
+        twoFeet: "TO TOMLER SAMTIDIG: PÅ TO BEIN",
       },
     },
   },

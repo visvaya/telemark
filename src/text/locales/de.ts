@@ -14,7 +14,7 @@ const TELEMARK = "Telemark ist die Landung, bei der ein Fuß vor dem anderen ste
 
 const mouseSteps = (letters: boolean): readonly string[] => [
   `Wenn dir der Wind passt, klickst du mit der linken Maustaste${letters ? " (oder drückst Z)" : ""}, und der Springer fährt los. Für den Start bleiben 16 Sekunden.`,
-  `Kurz vor der Schanzenkante drückst du beide Maustasten zugleich${letters ? " (oder Z und X)" : ""} und lässt sie nach dem Absprung los. Mit nur einer Taste wird der Absprung schwächer.`,
+  `Kurz vor der Tischkante drückst du beide Maustasten zugleich${letters ? " (oder Z und X)" : ""} und lässt sie nach dem Absprung los. Mit nur einer Taste wird der Absprung schwächer.`,
   "Du bewegst die Maus zu dir und von dir weg, um die Vorlage des Springers zu ändern; dasselbe geht mit den Pfeiltasten nach oben und unten.",
   `${TELEMARK} Kurz über dem Boden drückst du die linke oder rechte Taste, am besten etwa 0,4 Sekunden vor der Landung. Folgt die zweite Taste sofort auf die erste, wird der Telemark schmal; je länger die Pause, desto breiter.`,
   "Wenn du beide Tasten zugleich drückst, landet der Springer auf beiden Beinen. Bei sehr weiten Sprüngen ist das sicherer, aber die Haltungsnoten sind niedriger.",
@@ -167,7 +167,7 @@ export const messages: Messages = {
         : "Auf jeder ausgewählten Schanze gibt es ein Springen. Mit dem Doppelcup sind es zwei, in derselben Reihenfolge der Schanzen.",
     summary: (count: number) => (count === 1 ? "1 Springen" : `Weltcup: ${competitions(count)}`),
     competitionOf: (n: number, of: number) => `Springen ${n} von ${of}`,
-    toCupStandings: "Weiter: Cupwertung",
+    toCupStandings: "Weiter: Gesamtwertung",
     toCupEnd: "Endstand",
     cupTitle: "Weltcup",
     teamCupTitle: "Teamcup",
@@ -177,7 +177,7 @@ export const messages: Messages = {
     cupPoints: "Punkte",
     cupLastPoints: "Zuletzt",
     cupGained: (gained: number) => `+${gained}`,
-    leader: "Führung",
+    leader: "Führender",
     repeat: "Wettkampf wiederholen",
     podium: "Podium",
     podiumEntry: (place: number, name: string, total: number, won: number) =>
@@ -213,7 +213,7 @@ export const messages: Messages = {
     abandon: "Wettkampf abbrechen",
     abandonQuestion: "Wettkampf verlassen?",
     abandonLeave: "Zum Menü (Wettkampf wird gespeichert)",
-    abandonEnd: "Wettkampf beenden (Speicherstand wird gelöscht)",
+    abandonEnd: "Wettkampf beenden (Spielstand wird gelöscht)",
     abandonBack: "Zurück",
     keptLine: (parts: readonly string[]) => parts.join(" · "),
     keptCompetition: (n: number, of: number) => `Springen ${n} von ${of}`,
@@ -334,7 +334,7 @@ export const messages: Messages = {
       "Nicht ge|spei|chert. Die Lösch|re|gel für Wie|der|ho|lun|gen aus den Ein|stel|lun|gen wür|de ihn so|fort ent|fer|nen.",
     olderRemoved: (count: number) =>
       `Die Lösch|re|gel für Wie|der|ho|lun|gen aus den Ein|stel|lun|gen hat äl|te|re Wie|der|ho|lun|gen ge|löscht: ${count}.`,
-    notReady: "Die Wiederholungen werden noch geladen; gleich kannst du es erneut versuchen.",
+    notReady: "Die Wie|der|ho|lun|gen wer|den noch ge|la|den; gleich kannst du es er|neut ver|su|chen.",
     removeArmed: `Du löschst, wenn du noch einmal „${CONFIRM_REMOVE}“ wählst.`,
     select: (replay: string) => `Auswählen: ${replay}`,
     rowAction: (action: string, replay: string) => `${action}: ${replay}`,
@@ -380,7 +380,7 @@ export const messages: Messages = {
     rplApproximate:
       "In DSJ2 hat die|ser Sprung das|sel|be Er|geb|nis, aber die Be|we|gun|gen des Sprin|gers (zum Bei|spiel nach ei|nem Sturz) kön|nen et|was an|ders aus|se|hen.",
     rplExportSelected: (count: number) => `Auswahl als .rpl exportieren (${count})`,
-    rplCheckingMany: (done: number, all: number) => `Sprün|ge wer|den für DSJ2-Da|tei|en ge|prüft: ${done} von ${all}…`,
+    rplCheckingMany: (done: number, all: number) => `Ich prü|fe Sprün|ge für DSJ2-Da|tei|en: ${done} von ${all}…`,
     rplExportedMany: (
       files: number,
       outcome: "shared" | "downloaded",
@@ -494,7 +494,7 @@ export const messages: Messages = {
     soundSetName: { own: "neu", original: "original" },
     originalNeedsDat: (loadButton: string) =>
       `Die Originalklänge stecken in der Datei Dsj.dat, die du im Hauptmenü lädst („${loadButton}“). Ohne sie spielen die neuen.`,
-    originalDatIncomplete: "Der geladenen Dsj.dat fehlen Originalklänge. Ohne sie spielen die neuen.",
+    originalDatIncomplete: "Der geladenen Dsj.dat fehlen einige Originalklänge. Ohne sie spielen die neuen.",
     ownVolumeGroup: "Lautstärke der neuen Klänge",
     originalVolumeGroup: "Lautstärke der Originalklänge",
     volumeDown: "Leiser",
@@ -666,7 +666,7 @@ export const messages: Messages = {
       mouse: mouseSteps(true),
       touch: [
         "Wenn dir der Wind passt, tippst du auf Feld L, und der Springer fährt los. Für den Start bleiben 16 Sekunden.",
-        "Kurz vor der Schanzenkante tippst du auf die Felder L und R zugleich und hebst die Finger nach dem Absprung. Mit nur einem Feld wird der Absprung schwächer.",
+        "Kurz vor der Tischkante tippst du auf die Felder L und R zugleich und hebst die Finger nach dem Absprung. Mit nur einem Feld wird der Absprung schwächer.",
         "Du ziehst den Finger auf Feld L nach oben und unten, und der Springer ändert seine Vorlage. Der Finger kann den ganzen Flug dort bleiben; du kannst ihn auch heben und wieder auflegen.",
         `${TELEMARK} Kurz über dem Boden tippst du auf Feld R, am besten etwa 0,4 Sekunden vor der Landung. Folgt der zweite Tipp auf R sofort auf den ersten, wird der Telemark schmal; je länger die Pause, desto breiter.`,
         "Wenn du die Felder L und R zugleich berührst, landet der Springer auf beiden Beinen. Bei sehr weiten Sprüngen ist das sicherer, aber die Haltungsnoten sind niedriger.",
@@ -675,7 +675,7 @@ export const messages: Messages = {
       ],
       tilt: [
         "Wenn dir der Wind passt, tippst du auf den Bildschirm, und der Springer fährt los. Für den Start bleiben 16 Sekunden.",
-        "Kurz vor der Schanzenkante tippst du mit beiden Daumen zugleich auf den Bildschirm und hebst sie nach dem Absprung. Mit nur einem Daumen wird der Absprung schwächer.",
+        "Kurz vor der Tischkante tippst du mit beiden Daumen zugleich auf den Bildschirm und hebst sie nach dem Absprung. Mit nur einem Daumen wird der Absprung schwächer.",
         "Du kippst das Handy zu dir und von dir weg, und der Springer ändert seine Vorlage genau so weit, wie du kippst. Hältst du das Handy still, bleibt die Vorlage gleich.",
         `${TELEMARK} Kurz über dem Boden tippst du mit einem Daumen auf den Bildschirm, am besten etwa 0,4 Sekunden vor der Landung. Folgt der zweite Daumen sofort auf den ersten, wird der Telemark schmal; je länger die Pause, desto breiter.`,
         "Wenn du beide Daumen zugleich auflegst, landet der Springer auf beiden Beinen. Bei sehr weiten Sprüngen ist das sicherer, aber die Haltungsnoten sind niedriger.",
@@ -692,11 +692,11 @@ export const messages: Messages = {
       },
       {
         title: "Weltcup",
-        text: "Mehrere Springen auf den ausgewählten Schanzen. Die Platzierung bringt Cuppunkte: 100, 80, 60, 50, 45, 40 und so weiter, bis 15 Punkte für den 16. Platz. Das erste Springen hat eine ausgeloste Startreihenfolge, die folgenden die umgekehrte Cupwertung: Der Führende startet zuletzt und springt im gelben Trikot.",
+        text: "Mehrere Springen auf den ausgewählten Schanzen. Die Platzierung bringt Weltcuppunkte: 100, 80, 60, 50, 45, 40 und so weiter, bis 15 Punkte für den 16. Platz. Das erste Springen hat eine ausgeloste Startreihenfolge, die folgenden die umgekehrte Weltcupwertung: Der Führende startet zuletzt und springt mit der gelben Startnummer.",
       },
       {
         title: "Teamcup",
-        text: "Mehrere Teamspringen auf den ausgewählten Schanzen. Die Platzierung des Teams bringt Cuppunkte: 200, 160, 120 und 100. Auf der ersten Schanze ist die Reihenfolge der Teams ausgelost, auf den folgenden ist sie die umgekehrte Cupwertung, und die Springer des führenden Teams springen in gelben Trikots.",
+        text: "Mehrere Teamspringen auf den ausgewählten Schanzen. Die Platzierung des Teams bringt Punkte für den Teamcup: 200, 160, 120 und 100. Auf der ersten Schanze ist die Reihenfolge der Teams ausgelost, auf den folgenden ist sie die umgekehrte Gesamtwertung, und die Springer des führenden Teams springen mit gelben Startnummern.",
       },
       {
         title: "Teams",
@@ -744,7 +744,7 @@ export const messages: Messages = {
     updateWaiting: (version: string | null) =>
       `${version === null ? "Es gibt ei|ne neue Spiel|ver|si|on." : `Es gibt ei|ne neue Spiel|ver|si|on: ${version}.`} Sie wird in|stal|liert, wenn du das Spiel ganz schließt (al|le Fens|ter, auf dem Han|dy auch die App im App-Um|schal|ter) und neu star|test.`,
     updateFound: (version: string | null) =>
-      version === null ? "Es gibt eine neue Spielversion." : `Es gibt eine neue Spielversion: ${version}.`,
+      version === null ? "Es gibt ei|ne neue Spiel|ver|si|on." : `Es gibt ei|ne neue Spiel|ver|si|on: ${version}.`,
     slowWay: "Du kannst auch al|le Fens|ter des Spiels schlie|ßen und es neu star|ten.",
     updatedElsewhere:
       "Das Spiel wur|de in ei|nem an|de|ren Fens|ter ak|tu|a|li|siert: In die|sem Fens|ter gilt die neue Ver|si|on nach dem Neu|la|den.",
@@ -798,7 +798,7 @@ export const messages: Messages = {
       other: "Zurück zu den Wiederholungen",
       jumpHere: "Auf dieser Schanze springen",
       keepLast: "Letzten Sprung speichern",
-      notYet: "Ansehen und speichern geht, sobald der Springer im Auslauf stehen bleibt.",
+      notYet: "Den Sprung kannst du ansehen und speichern, sobald der Springer im Auslauf stehen bleibt.",
       position: "Zeitpunkt der Wiederholung",
       positionValue: (now: string, total: string) => `${now} s von ${total} s`,
       positionShort: (now: string, total: string) => `${now} / ${total}\u00a0s`,

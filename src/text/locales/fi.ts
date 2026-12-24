@@ -130,7 +130,7 @@ export const messages: Messages = {
     teamControl: "Koko joukkue",
     teamControls: { player: "pelaajat", cpu: "tietokone", mixed: "sekaisin" },
     memberControls: { player: "pelaaja", cpu: "tietokone" },
-    controlLabel: (who: string) => `Ohjaaja: ${who}`,
+    controlLabel: (who: string) => `Ohjaus: ${who}`,
     setMembers: "Aseta hyppääjät",
     setMembersOf: (team: string) => `Aseta hyppääjät: ${team}`,
     teamNameLabel: (team: string) => `Joukkueen nimi: ${team}`,
@@ -177,7 +177,7 @@ export const messages: Messages = {
     repeat: "Uusi samat kilpailut",
     podium: "Palkintokoroke",
     podiumEntry: (place: number, name: string, points: number, wins: number) =>
-      `${place}. sija: ${name}, ${points} p, ${wins} ${plural(wins, { one: "voitto", other: "voittoa" })}`,
+      `${place}. sija: ${name}, ${points} pist., ${wins} ${plural(wins, { one: "voitto", other: "voittoa" })}`,
     podiumWins: (wins: number) => `${wins} voit.`,
     cupPointsText: (points: number) => `${points} p`,
     players: "Pelaajat",
@@ -404,7 +404,7 @@ export const messages: Messages = {
   },
 
   gameFiles: {
-    datOnly: "Dsj.dat ladattiin. Mäet ovat tiedostossa Dsj.exe: valitse vielä se.",
+    datOnly: "Dsj.dat ladattiin. Mäet ovat tiedostossa Dsj.exe: voit valita vielä sen.",
     noExe: "Valituissa tiedostoissa ei ole tiedostoa Dsj.exe.",
     loaded: (count: number) => `Mäkiä ladattu: ${count}.`,
     loadedWithNames: (count: number) => `Mäkiä ladattu: ${count} (nimet tiedostosta Dsj.dat).`,
@@ -542,12 +542,12 @@ export const messages: Messages = {
         text: "Maciej Budzyński. Koodin lisenssi on GPL-3.0-or-later; Silkscreen-fontin lisenssi on SIL Open Font License 1.1.",
       },
       {
-        title: "It|se|näi|nen hanke",
+        title: "Itsenäinen hanke",
         text: "Telemark on it|se|näi|nen hanke, joka ei liity Deluxe Ski Jumpin te|ki|jöi|hin eikä jul|kai|si|joi|hin. DSJ2:n tiedostot eivät kuulu Te|le|mar|kiin: peli lukee DSJ2:n mäet pelaajan omasta kopiosta.",
       },
       {
-        title: "Tie|to|suo|ja",
-        text: "Verkossa julkaistu peli laskee käynnit Cloudflare Web Analytics -pal|ve|lul|la. Joka kerta kun sivu ladataan, Cloudflaren ko|men|to|sar|ja lukee se|lai|mes|ta sivun osoitteen, sivun, jolta tulit, la|tau|sa|jat sekä selaimen ja käyt|tö|jär|jes|tel|män nimen ja version ja lähettää ne Cloudflarelle; Cloudflare päättelee maan IP-osoitteen pe|rus|teel|la. Ko|men|to|sar|ja ei tallenna lait|teel|le mitään, ja Cloudflare ilmoittaa, ettei se seuraa kävijöitä si|vus|tol|ta toiselle. Voit poistaa laskennan käytöstä ase|tuk|sis|sa (”Laske käyntini”); muutos tulee voimaan, kun peli ladataan seuraavan kerran. Ko|men|to|sar|jan pois|ta|mi|nen käytöstä tai estäminen ei muuta pelissä mitään. Asetukset, en|nä|tyk|set, uusinnat ja DSJ2-tiedostot pysyvät se|lai|mes|sa, eikä niitä lähetetä minnekään.",
+        title: "Tietosuoja",
+        text: "Verkossa julkaistu peli laskee käynnit Cloudflare Web Analytics -pal|ve|lul|la. Joka kerta kun sivu ladataan, Cloudflaren ko|men|to|sar|ja lukee se|lai|mes|ta sivun osoitteen, sivun, jolta tulit, la|taus|ajat sekä selaimen ja käyt|tö|jär|jes|tel|män nimen ja version ja lähettää ne Cloudflarelle; Cloudflare päättelee maan IP-osoitteen pe|rus|teel|la. Ko|men|to|sar|ja ei tallenna lait|teel|le mitään, ja Cloudflare ilmoittaa, ettei se seuraa kävijöitä si|vus|tol|ta toiselle. Voit poistaa laskennan käytöstä ase|tuk|sis|sa (”Laske käyntini”); muutos tulee voimaan, kun peli ladataan seuraavan kerran. Ko|men|to|sar|jan pois|ta|mi|nen käytöstä tai estäminen ei muuta pelissä mitään. Asetukset, en|nä|tyk|set, uusinnat ja DSJ2-tiedostot pysyvät se|lai|mes|sa, eikä niitä lähetetä minnekään.",
       },
     ],
   },
@@ -738,7 +738,7 @@ export const messages: Messages = {
       downloadFailed: "Uuden version lataus ei onnistunut: voit yrittää myöhemmin.",
       saving: "Peliä tallennetaan vielä.",
       unreachable: "Ei yhteyttä: tarkistus ei onnistu nyt.",
-      unsaved: "Peliä ei ole vielä tallennettu: valitse ensin ”Yritä uudelleen”.",
+      unsaved: "Peliä ei ole vielä tallennettu: ensin ”Yritä uudelleen”.",
       unavailable: "Tämä selain ei anna tarkistaa.",
     },
   },

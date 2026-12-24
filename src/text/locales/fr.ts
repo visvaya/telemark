@@ -23,7 +23,7 @@ const mouseSteps = (letters: boolean): readonly string[] => [
   `Juste avant le bout de la table, tu appuies sur les deux boutons de la souris en même temps${letters ? " (ou sur Z et X)" : ""} et tu les relâches après l'impulsion. Un seul bouton donne une impulsion plus faible.`,
   "Tu déplaces la souris vers toi ou loin de toi pour incliner le sauteur\u00a0; les flèches haut et bas font la même chose.",
   `${TELEMARK} Juste avant de toucher le sol, tu appuies sur le bouton gauche ou droit, de préférence environ 0,4 seconde avant la réception. L'autre bouton enfoncé tout de suite après le premier donne un télémark serré\u00a0; plus l'intervalle est long, plus le télémark est large.`,
-  "Si tu appuies sur les deux boutons en même temps, le sauteur se reçoit sur les deux pieds. C'est plus sûr après un très long saut, mais les notes de style sont plus basses.",
+  "Si tu appuies sur les deux boutons en même temps, le sauteur se réceptionne sur les deux pieds. C'est plus sûr après un très long saut, mais les notes de style sont plus basses.",
   `Quand les notes apparaissent, tu cliques avec le bouton gauche${letters ? " (ou tu appuies sur R)" : ""} pour passer au saut suivant. Quand le sauteur s'arrête dans la zone de dégagement, ${letters ? "la touche P montre le replay du saut et la touche S le garde" : "tu peux revoir et garder le saut depuis le menu"}. Pendant un replay, la touche Espace ou un clic sur l'image met en pause ou reprend.`,
   "La touche Esc ouvre le menu avec les réglages et cette aide\u00a0; le jeu s'arrête alors. Tu actives le plein écran dans le menu ou avec la touche F11 du navigateur.",
 ];
@@ -38,7 +38,7 @@ export const messages: Messages = {
   hillLabel: (name, kPointM) => `${name} K${kPointM}`,
   fallbackHill: (number) => `Tremplin ${number}`,
   ownHills: {
-    "own-3": "École",
+    "own-3": "Exercice",
     "own-14": "Lièvre",
     "own-15": "Clairière",
     "own-16": "Bruyère",
@@ -93,12 +93,12 @@ export const messages: Messages = {
   },
 
   disqualificationReasons: {
-    timeout: "temps écoulé",
+    timeout: "temps de départ écoulé",
     earlyTakeoff: "impulsion anticipée",
   },
 
   menu: {
-    tagline: "Du saut à ski comme sous DOS",
+    tagline: "Saut à ski comme sous DOS",
     homage: { before: "Inspiré de ", original: "Deluxe Ski Jump 2", after: " (Mediamond, Jussi Koskela)" },
     navigation: "Menu principal",
     training: "Entraînement",
@@ -117,7 +117,7 @@ export const messages: Messages = {
     },
     quit: "Quitter le jeu",
     quitRefused: (mac) =>
-      `Le jeu ne peut pas fer|mer cet onglet tout seul. Tu peux le fer|mer avec la croix ou avec les tou|ches ${mac ? "Cmd+W" : "Ctrl+W"}\u00a0; pour quit|ter le plein écran, utilise ${mac ? "les tou|ches Ctrl+Cmd+F" : "la tou|che F11"}.`,
+      `Le jeu ne peut pas fer|mer cet onglet tout seul. Tu peux le fer|mer avec la croix ou avec les tou|ches ${mac ? "Cmd+W" : "Ctrl+W"}~; tu quit|tes le plein écran avec ${mac ? "les tou|ches Ctrl+Cmd+F" : "la tou|che F11"}.`,
     filesHelp:
       "Les tremplins de DSJ2 se trouvent dans le fichier Dsj.exe de ta copie du jeu\u00a0: il suffit de le choisir. Dsj.dat n'est pas indispensable, mais il donne les noms des tremplins de ta version du jeu. Les fichiers restent dans le navigateur, rien n'est envoyé.",
     originalCount: (count) => `Tremplins de DSJ2\u00a0: ${count}. `,
@@ -273,9 +273,9 @@ export const messages: Messages = {
       wins: "Victoires",
     },
     cupTieRule:
-      "À égalité de points, le sauteur qui a le plus de victoires est devant, puis de deuxièmes places et ainsi de suite\u00a0; en cas d'égalité parfaite, le tirage au sort décide.",
+      "À égalité de points, le sauteur qui a le plus de victoires est devant, puis celui qui a le plus de deuxièmes places et ainsi de suite\u00a0; en cas d'égalité parfaite, le tirage au sort décide.",
     teamCupTieRule:
-      "À égalité de points, l'équipe qui a le plus de victoires est devant, puis de deuxièmes places et ainsi de suite\u00a0; en cas d'égalité parfaite, le tirage au sort décide.",
+      "À égalité de points, l'équipe qui a le plus de victoires est devant, puis celle qui a le plus de deuxièmes places et ainsi de suite\u00a0; en cas d'égalité parfaite, le tirage au sort décide.",
     cupTieNarrow: "Les victoires s'affichent sur un écran plus large, par exemple en tournant le téléphone.",
     distance: (distance) => `${distance} m`,
     pointsUnit: "pts",
@@ -309,7 +309,7 @@ export const messages: Messages = {
   replays: {
     title: "Replays",
     intro:
-      "Ici se trouvent les replays des records de tremplin, les sauts gardés, les derniers sauts et les replays chargés\u00a0: fichiers .rpl de DSJ2 et fichiers de replays de ce jeu. Un record de tremplin s'enregistre tout seul\u00a0; pour garder un autre saut, choisis «\u00a0Garder le dernier saut\u00a0» dans le menu du saut ou du replay.",
+      "Ici se trouvent les replays des records de tremplin, les sauts gardés, les derniers sauts et les replays chargés\u00a0: fichiers .rpl de DSJ2 et fichiers de replays de ce jeu. Un record de tremplin s'enregistre tout seul\u00a0; pour garder un autre saut, tu choisis «\u00a0Garder le dernier saut\u00a0» dans le menu du saut ou du replay.",
     load: "Charger des replays (*.rpl, fichier de replays *.json ou archive *.zip)",
     needsGame:
       "Les replays de DSJ2 de|man|dent les trem|plins de DSJ2, qui ap|pa|raî|tront après le char|ge|ment des fi|chiers DSJ2 dans le menu prin|ci|pal.",
@@ -331,7 +331,7 @@ export const messages: Messages = {
     confirmRemoveRow: (replay) => `Vraiment supprimer le replay ${replay}\u00a0?`,
     usage: (count, used, budget) => `Replays\u00a0: ${count}\u00a0; ${used} occupés sur ${budget}.`,
     removeOldest: "Supprimer les plus anciens",
-    removeOldestCount: "Nombre de replays anciens à supprimer (les records restent)",
+    removeOldestCount: "Nombre de replays les plus anciens à supprimer (les records restent)",
     removed: (count) => `Re|plays sup|pri|més~: ${count}.`,
     keptFull:
       "La pla|ce pour les replays gar|dés (100) est plei|ne. Pour en gar|der de nou|veaux, il suf|fit d'en sup|pri|mer d'an|ciens.",
@@ -342,7 +342,7 @@ export const messages: Messages = {
     cleanedAway: "Non gar|dé. La rè|gle de sup|pres|sion des replays des ré|gla|ges l'au|rait sup|pri|mé aus|si|tôt.",
     olderRemoved: (count) =>
       `La rè|gle de sup|pres|sion des replays des ré|gla|ges a sup|pri|mé des replays plus an|ciens~: ${count}.`,
-    notReady: "Les replays sont encore en cours de chargement\u00a0; tu peux réessayer dans un instant.",
+    notReady: "Les replays sont encore en cours de char|ge|ment~; tu peux réessayer dans un instant.",
     removeArmed: `La sup|pres|sion se fera si tu choi|sis en|co|re «\u00a0${CONFIRM_REMOVE}\u00a0».`,
     select: (replay) => `Cocher\u00a0: ${replay}`,
     rowAction: (action, replay) => `${action}\u00a0: ${replay}`,
@@ -468,7 +468,7 @@ export const messages: Messages = {
       recent: (count) =>
         count === 0 ? "Enregistrer les derniers sauts\u00a0: non" : `Enregistrer les derniers sauts\u00a0: ${count}`,
       maxAge: "Supprimer les replays de plus de (jours)",
-      maxSize: "Supprimer les plus anciens au-delà de (Mo)",
+      maxSize: "Supprimer les plus anciens quand les replays dépassent (Mo)",
       recordsStay:
         "Les deux règles suppriment les replays gardés et chargés ainsi que les derniers sauts\u00a0; l'âge se compte à partir du jour du saut. Elles ne suppriment pas les records de tremplin.",
       sliderOn: "Curseur de replay\u00a0: oui",
@@ -492,7 +492,7 @@ export const messages: Messages = {
     },
     soundOn: "Son\u00a0: oui",
     soundOff: "Son\u00a0: non",
-    soundSet: "Bruitages",
+    soundSet: "Sons",
     soundSetName: { own: "nouveaux", original: "d'origine" },
     originalNeedsDat: (loadButton) =>
       `Les sons d'origine sont dans le fichier Dsj.dat, à charger dans le menu principal («\u00a0${loadButton}\u00a0»). Sans lui, ce sont les nouveaux qui jouent.`,
@@ -542,7 +542,7 @@ export const messages: Messages = {
       "pourpre",
       "violet",
       "bleu",
-      "bleu marine",
+      "turquoise",
       "vert",
     ],
     preview: "Aperçu du sauteur dans la tenue choisie",
@@ -674,7 +674,7 @@ export const messages: Messages = {
         "Juste avant le bout de la table, tu touches les zones G et D en même temps et tu lèves les doigts après l'impulsion. Une seule zone donne une impulsion plus faible.",
         "Tu fais glisser le doigt vers le haut et le bas dans la zone G, et le sauteur s'incline. Le doigt peut y rester pendant tout le vol\u00a0; tu peux aussi le lever et le reposer.",
         `${TELEMARK} Juste avant de toucher le sol, tu touches la zone D, de préférence environ 0,4 seconde avant la réception. Un second toucher de D tout de suite après le premier donne un télémark serré\u00a0; plus l'intervalle est long, plus le télémark est large.`,
-        "Si tu touches les zones G et D en même temps, le sauteur se reçoit sur les deux pieds. C'est plus sûr après un très long saut, mais les notes de style sont plus basses.",
+        "Si tu touches les zones G et D en même temps, le sauteur se réceptionne sur les deux pieds. C'est plus sûr après un très long saut, mais les notes de style sont plus basses.",
         "Quand les notes apparaissent, tu touches la zone G pour passer au saut suivant.",
         "Le bouton pause dans le coin de l'écran ouvre le menu avec les réglages et cette aide\u00a0; le jeu s'arrête alors.",
       ],
@@ -683,7 +683,7 @@ export const messages: Messages = {
         "Juste avant le bout de la table, tu touches l'écran avec les deux pouces en même temps et tu les lèves après l'impulsion. Un seul pouce donne une impulsion plus faible.",
         "Tu fais basculer le téléphone vers toi ou loin de toi, et le sauteur s'incline d'autant. Si le téléphone ne bouge plus, le sauteur garde cette inclinaison.",
         `${TELEMARK} Juste avant de toucher le sol, tu touches l'écran avec un pouce, de préférence environ 0,4 seconde avant la réception. L'autre pouce posé tout de suite après le premier donne un télémark serré\u00a0; plus l'intervalle est long, plus le télémark est large.`,
-        "Si tu poses les deux pouces en même temps, le sauteur se reçoit sur les deux pieds. C'est plus sûr après un très long saut, mais les notes de style sont plus basses.",
+        "Si tu poses les deux pouces en même temps, le sauteur se réceptionne sur les deux pieds. C'est plus sûr après un très long saut, mais les notes de style sont plus basses.",
         "Quand les notes apparaissent, tu touches l'écran pour passer au saut suivant.",
         "Le bouton pause dans le coin de l'écran ouvre le menu avec les réglages et cette aide\u00a0; le jeu s'arrête alors.",
       ],
@@ -709,11 +709,11 @@ export const messages: Messages = {
       },
       {
         title: "Égalité de points en Coupe",
-        text: "Le sauteur ou l'équipe qui a le plus de victoires est devant, puis de deuxièmes places et ainsi de suite\u00a0; en cas d'égalité parfaite, le tirage au sort décide, comme dans les règles de la FIS. Pendant la Coupe, les ex æquo partagent la place\u00a0; au classement final, chacun a la sienne.",
+        text: "Le sauteur ou l'équipe qui a le plus de victoires est devant, puis celui qui a le plus de deuxièmes places et ainsi de suite\u00a0; en cas d'égalité parfaite, le tirage au sort décide, comme dans les règles de la FIS. Pendant la Coupe, les ex æquo partagent la place\u00a0; au classement final, chacun a la sienne.",
       },
       {
         title: "Réception des adversaires",
-        text: "Dans les réglages de la compétition\u00a0: avec «\u00a0comme dans DSJ2\u00a0», les adversaires préparent leur réception tôt, comme dans l'original, et chutent donc plus souvent. Avec «\u00a0améliorée\u00a0», ils se reçoivent plus tard, comme un bon joueur\u00a0: ils chutent moins et sautent un peu plus loin.",
+        text: "Dans les réglages de la compétition\u00a0: avec «\u00a0comme dans DSJ2\u00a0», les adversaires préparent leur réception tôt, comme dans l'original, et chutent donc plus souvent. Avec «\u00a0améliorée\u00a0», ils se réceptionnent plus tard, comme un bon joueur\u00a0: ils chutent moins et sautent un peu plus loin.",
       },
     ],
   },
@@ -788,7 +788,7 @@ export const messages: Messages = {
       return `Saut sur le tremplin ${hillLabel}. ${how[controls]}`;
     },
     resume: "Revenir au jeu",
-    held: (touch) => `Pause. ${touch ? "Touche l'écran" : "Clique"} pour continuer à sauter.`,
+    held: (touch) => `Pause. Quand tu ${touch ? "touches l'écran" : "cliques"}, tu continues à sauter.`,
     resumeKey: " (Esc)",
     again: "Sauter encore une fois",
     againKey: " (R)",

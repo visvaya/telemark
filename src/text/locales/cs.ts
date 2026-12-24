@@ -14,7 +14,7 @@ const mouseSteps = (letters: boolean): readonly string[] => [
   `Když ti vítr vyhovuje, klikneš levým tlačítkem myši${letters ? " (nebo stiskneš Z)" : ""} a skokan se rozjede. Na start je 16 sekund.`,
   `Těsně před hranou stolu stiskneš obě tlačítka myši najednou${letters ? " (nebo Z a X)" : ""} a po odrazu je pustíš. Jedno tlačítko dává slabší odraz.`,
   "Posouváním myši k sobě a od sebe nakláníš skokana; totéž dělají šipky nahoru a dolů.",
-  `${TELEMARK} Těsně nad zemí stiskneš levé nebo pravé tlačítko, nejlépe asi 0,4 sekundy před dopadem. Druhé tlačítko stisknuté hned po prvním dá úzký telemark; čím delší pauza, tím širší.`,
+  `${TELEMARK} Těsně nad zemí stiskneš levé nebo pravé tlačítko, nejlépe asi 0,4 sekundy před doskokem. Druhé tlačítko stisknuté hned po prvním dá úzký telemark; čím delší pauza, tím širší.`,
   "Když stiskneš obě tlačítka najednou, skokan doskočí na obě nohy. U velmi dlouhého skoku je to jistější doskok, ale známky za styl jsou nižší.",
   `Až se objeví známky, klikneš levým tlačítkem${letters ? " (nebo stiskneš R)" : ""} a přejdeš k dalšímu skoku. Až se skokan zastaví na dojezdu, ${letters ? "klávesa P přehraje záznam skoku a S ho uloží" : "skok si přehraješ a uložíš v menu"}. V záznamu ho mezerník nebo kliknutí na obraz pozastaví a znovu spustí.`,
   "Esc otevře menu s nastavením a tímto návodem; hra mezitím stojí. Celou obrazovku zapneš v menu nebo klávesou F11 v prohlížeči.",
@@ -106,7 +106,7 @@ export const messages: Messages = {
     resumeCompetitionOf: { individual: "Pokračovat v závodech jednotlivců", team: "Pokračovat v závodech družstev" },
     quit: "Vypnout hru",
     quitRefused: (mac) =>
-      `Hra ne|mů|že tu|to kar|tu za|vřít. Za|vřeš ji kří|ž|kem ne|bo klá|ve|sa|mi ${mac ? "Cmd+W" : "Ctrl+W"} a~z~re|ži|mu ce|lé obra|zov|ky odej|deš ${mac ? "klá|ve|sa|mi Ctrl+Cmd+F" : "klá|ve|sou F11"}.`,
+      `Hra ne|mů|že sa|ma tu|to kar|tu za|vřít. Za|vřeš ji kříž|kem ne|bo klá|ve|sa|mi ${mac ? "Cmd+W" : "Ctrl+W"} a~z~re|ži|mu ce|lé obra|zov|ky odej|deš ${mac ? "klá|ve|sa|mi Ctrl+Cmd+F" : "klá|ve|sou F11"}.`,
     filesHelp:
       "Můstky z DSJ2 jsou v souboru Dsj.exe z tvé kopie hry: stačí ho vybrat. Dsj.dat není nutný, ale přidá názvy můstků z tvé verze hry. Soubory zůstávají v prohlížeči, nic se neodesílá.",
     originalCount: (count) => `Můstky z DSJ2: ${count}. `,
@@ -352,7 +352,7 @@ export const messages: Messages = {
     hillMissing:
       "Můs|tek to|ho|to zá|zna|mu ve hře ne|ní: můst|ky z~DSJ2 se ob|je|ví po na|čte|ní sou|bo|rů DSJ2 v~hlav|ním me|nu.",
     hillRetired:
-      "Ten|to skok byl sko|čen na dří|věj|ším tva|ru to|ho|to můst|ku, kte|rý už ve hře ne|ní, tak|že zá|znam ne|lze pře|hrát. Mů|žeš ho sma|zat.",
+      "Ten|to skok je z~dří|věj|ší|ho tva|ru to|ho|to můst|ku, kte|rý už ve hře ne|ní, tak|že zá|znam ne|lze pře|hrát. Mů|žeš ho sma|zat.",
     retiredHill: (hillLabel) => `${hillLabel} (dřívější tvar)`,
     rplExport: "Exportovat .rpl",
     rplExportLabel: (replay) => `Exportovat do souboru DSJ2 (.rpl): ${replay}`,
@@ -490,7 +490,7 @@ export const messages: Messages = {
     distancePrecision: "Přesnost délky skoku",
     distancePrecisionName: { cm: "0,01 m", half: "0,5 m jako v DSJ2" },
     halfMetresNote:
-      "Příklad: skok 100,37 m. Při přesnosti 0,01 m ukazuje lišta skoku a tabulka závodů 100,37 m, při 0,5 m ukazují 100,0 m. Rekordy a seznam záznamů vždy uvádějí centimetry a body se vždy počítají po půl metru jako v DSJ2.",
+      "Příklad: skok 100,37 m. Při přesnosti 0,01 m ukazují lišta skoku a tabulka závodů 100,37 m, při 0,5 m ukazují 100,0 m. Rekordy a seznam záznamů vždy uvádějí centimetry a body se vždy počítají po půl metru jako v DSJ2.",
     countVisitsOn: "Počítat moje návštěvy: zap.",
     countVisitsOff: "Počítat moje návštěvy: vyp.",
     countVisitsNote: "Změna platí od příštího načtení hry. Podrobnosti: „O hře“, část „Soukromí“.",
@@ -566,7 +566,7 @@ export const messages: Messages = {
       },
       {
         title: "Počítač: Edge",
-        text: "Otevři „Nastavení a další“, vyber „Další nástroje“, potom aplikace a „Nainstalujte tento web jako aplikaci“.",
+        text: "Otevři „Nastavení a další“, vyber „Další nástroje“, potom „Aplikace“ a „Nainstalovat tento web jako aplikaci“.",
       },
       {
         title: "Počítač: Brave",
@@ -586,7 +586,7 @@ export const messages: Messages = {
       },
       {
         title: "Po instalaci",
-        text: "Hra se spouští vlastní ikonou, bez adresního řádku, a funguje bez internetu. Poprvé potřebuje připojení, aby se stáhla celá.",
+        text: "Hra se spouští z vlastní ikony, bez adresního řádku, a funguje bez internetu. Poprvé potřebuje připojení, aby se stáhla celá.",
       },
     ],
     storageTitle: "Místo v zařízení",
@@ -642,7 +642,7 @@ export const messages: Messages = {
         "Když ti vítr vyhovuje, klepneš na pole L a skokan se rozjede. Na start je 16 sekund.",
         "Těsně před hranou stolu klepneš na pole L a P najednou a po odrazu zvedneš prsty. Jedno pole dává slabší odraz.",
         "Posouváš prst po poli L nahoru a dolů a skokan se naklání. Prst tam může ležet celý let; můžeš ho také zvednout a znovu přiložit.",
-        `${TELEMARK} Těsně nad zemí klepneš na pole P, nejlépe asi 0,4 sekundy před dopadem. Druhé klepnutí na P hned po prvním dá úzký telemark; čím delší pauza, tím širší.`,
+        `${TELEMARK} Těsně nad zemí klepneš na pole P, nejlépe asi 0,4 sekundy před doskokem. Druhé klepnutí na P hned po prvním dá úzký telemark; čím delší pauza, tím širší.`,
         "Když klepneš na pole L a P najednou, skokan doskočí na obě nohy. U velmi dlouhého skoku je to jistější doskok, ale známky za styl jsou nižší.",
         "Až se objeví známky, klepneš na pole L a přejdeš k dalšímu skoku.",
         "Tlačítko pauzy v rohu obrazovky otevře menu s nastavením a tímto návodem; hra mezitím stojí.",
@@ -651,7 +651,7 @@ export const messages: Messages = {
         "Když ti vítr vyhovuje, klepneš na displej a skokan se rozjede. Na start je 16 sekund.",
         "Těsně před hranou stolu klepneš na displej dvěma palci najednou a po odrazu je zvedneš. Jeden palec dává slabší odraz.",
         "Telefon otáčíš k sobě a od sebe a skokan se nakloní o tolik, o kolik telefon otočíš. Když držíš telefon bez pohybu, skokan zůstane takto nakloněný.",
-        `${TELEMARK} Těsně nad zemí klepneš na displej jedním palcem, nejlépe asi 0,4 sekundy před dopadem. Druhý palec přiložený hned po prvním dá úzký telemark; čím delší pauza, tím širší.`,
+        `${TELEMARK} Těsně nad zemí klepneš na displej jedním palcem, nejlépe asi 0,4 sekundy před doskokem. Druhý palec přiložený hned po prvním dá úzký telemark; čím delší pauza, tím širší.`,
         "Když přiložíš oba palce najednou, skokan doskočí na obě nohy. U velmi dlouhého skoku je to jistější doskok, ale známky za styl jsou nižší.",
         "Až se objeví známky, klepneš na displej a přejdeš k dalšímu skoku.",
         "Tlačítko pauzy v rohu obrazovky otevře menu s nastavením a tímto návodem; hra mezitím stojí.",

@@ -14,7 +14,7 @@ const TELEMARK = "Telemark je dopad s jednou nohou vysunutou pred druhou.";
 
 const mouseSteps = (letters: boolean): readonly string[] => [
   `Keď ti vietor vyhovuje, klikáš ľavým tlačidlom myši${letters ? " (alebo stláčaš Z)" : ""} a skokan sa rozbehne. Na štart je 16 sekúnd.`,
-  `Tesne pred hranou mostíka stláčaš obe tlačidlá myši naraz${letters ? " (alebo Z a X)" : ""} a po odraze ich púšťaš. S jedným tlačidlom je odraz slabší.`,
+  `Tesne pred hranou stola stláčaš obe tlačidlá myši naraz${letters ? " (alebo Z a X)" : ""} a po odraze ich púšťaš. S jedným tlačidlom je odraz slabší.`,
   "Myš posúvaš k sebe a od seba a tým nakláňaš skokana; to isté robia šípky hore a dole.",
   `${TELEMARK} Tesne nad zemou stláčaš ľavé alebo pravé tlačidlo, najlepšie asi 0,4 sekundy pred dopadom. Druhé tlačidlo stlačené hneď po prvom dáva úzky telemark; čím dlhšia prestávka, tým širší.`,
   "Keď stlačíš obe tlačidlá naraz, skokan dopadne na obe nohy. Pri veľmi dlhom skoku je to istejší dopad, ale známky za štýl sú nižšie.",
@@ -40,7 +40,7 @@ export const messages: Messages = {
     "own-18": "Slnečný",
     "own-19": "Večerný",
     "own-20": "Ľadový",
-    "own-21": "Halný",
+    "own-21": "Fénový",
     "own-22": "Sokolí",
     "own-23": "Orlí",
     "own-24": "Jedľový",
@@ -440,7 +440,7 @@ export const messages: Messages = {
       AT: "Rakúsko", AU: "Austrália", BE: "Belgicko", BY: "Bielorusko", CA: "Kanada", CH: "Švajčiarsko", CN: "Čína",
       CZ: "Česko", DE: "Nemecko", DK: "Dánsko", EE: "Estónsko", ENG: "Anglicko", FI: "Fínsko", FR: "Francúzsko",
       HU: "Maďarsko", IE: "Írsko", IS: "Island", IT: "Taliansko", JP: "Japonsko", KR: "Kórea", KZ: "Kazachstan",
-      LT: "Litva", LV: "Lotyšsko", NL: "Holandsko", NO: "Nórsko", PL: "Poľsko", RU: "Rusko", SE: "Švédsko",
+      LT: "Litva", LV: "Lotyšsko", NL: "Nizozemsko", NO: "Nórsko", PL: "Poľsko", RU: "Rusko", SE: "Švédsko",
       SI: "Slovinsko", SK: "Slovensko", UA: "Ukrajina", US: "USA",
     },
   },
@@ -541,7 +541,7 @@ export const messages: Messages = {
     sections: [
       {
         title: "Čo je Telemark",
-        text: "Telemark je hra v~skokoch na lyžiach do prehliadača. Fyzika skoku verne napodobňuje Deluxe Ski Jump~2 (verzia 2.10P pre DOS, 2001): vznikla na základe rozboru pôvodnej hry a~overuje sa oproti nej snímku po snímke. Grafika, rozhranie a~zvuk vznikli nanovo, v~duchu originálu.",
+        text: "Telemark je hra v~skokoch na lyžiach do prehliadača. Fyzika skoku verne napodobňuje Deluxe Ski Jump~2 (verzia 2.10P pre DOS, 2001): vznikla na základe rozboru pôvodnej hry a~overuje sa oproti nej snímka po snímke. Grafika, rozhranie a~zvuk vznikli nanovo, v~duchu originálu.",
       },
       {
         title: "Poďakovanie",
@@ -658,7 +658,7 @@ export const messages: Messages = {
       mouse: mouseSteps(true),
       touch: [
         "Keď ti vietor vyhovuje, ťukáš na pole Ľ a skokan sa rozbehne. Na štart je 16 sekúnd.",
-        "Tesne pred hranou mostíka ťukáš na polia Ľ a P naraz a po odraze prsty zdvihneš. S jedným poľom je odraz slabší.",
+        "Tesne pred hranou stola ťukáš na polia Ľ a P naraz a po odraze prsty zdvihneš. S jedným poľom je odraz slabší.",
         "Posúvaš prst hore a dole po poli Ľ a skokan sa nakláňa. Prst tam môže zostať počas celého letu; môžeš ho aj zdvihnúť a priložiť znova.",
         `${TELEMARK} Tesne nad zemou ťukáš na pole P, najlepšie asi 0,4 sekundy pred dopadom. Druhé ťuknutie na P hneď po prvom dáva úzky telemark; čím dlhšia prestávka, tým širší.`,
         "Keď ťukneš na polia Ľ a P naraz, skokan dopadne na obe nohy. Pri veľmi dlhom skoku je to istejší dopad, ale známky za štýl sú nižšie.",
@@ -667,7 +667,7 @@ export const messages: Messages = {
       ],
       tilt: [
         "Keď ti vietor vyhovuje, ťukáš na displej a skokan sa rozbehne. Na štart je 16 sekúnd.",
-        "Tesne pred hranou mostíka ťukáš na displej dvoma palcami naraz a po odraze ich zdvihneš. S jedným palcom je odraz slabší.",
+        "Tesne pred hranou stola ťukáš na displej dvoma palcami naraz a po odraze ich zdvihneš. S jedným palcom je odraz slabší.",
         "Telefón otáčaš k sebe a od seba a skokan sa nakloní o toľko, o koľko otočíš telefón. Keď telefón držíš nehybne, skokan zostane takto naklonený.",
         `${TELEMARK} Tesne nad zemou ťukáš na displej jedným palcom, najlepšie asi 0,4 sekundy pred dopadom. Druhý palec priložený hneď po prvom dáva úzky telemark; čím dlhšia prestávka, tým širší.`,
         "Keď priložíš dva palce naraz, skokan dopadne na obe nohy. Pri veľmi dlhom skoku je to istejší dopad, ale známky za štýl sú nižšie.",
@@ -803,7 +803,7 @@ export const messages: Messages = {
     padKey: { left: "Ľ", right: "P" },
     padName: (label: string, shown: readonly string[]) => `${label}. ${shown.join(", ")}`,
     leftPadHints: ["potiahni: náklon"],
-    rightPadHints: ["Ľ+P: odraz", "P: telemark", "rýchlo druhé P: úzky telemark", "Ľ+P v lete: obe nohy"],
+    rightPadHints: ["Ľ+P: odraz", "P: telemark", "rýchlo druhé P: úzky telemark", "Ľ+P počas letu: obe nohy"],
     leftPadTilt: "Ľavá polovica displeja: prvý palec na displeji je ľavé tlačidlo, druhý je pravé",
     leftPad: "Ľavé tlačidlo: štart a odraz; počas letu posúvanie hore a dole nakláňa skokana",
     rightPadTilt: "Pravá polovica displeja: prvý palec na displeji je ľavé tlačidlo, druhý je pravé",
@@ -876,9 +876,9 @@ export const messages: Messages = {
         replay: "KLIKNI: PAUZA   ESC: MENU",
         replayMenu: "KLIKNI: MENU",
         nextJump: "KLIKNI: EŠTE RAZ   ESC: MENU",
-        replayReady: "P: POZRIEŤ · S: ULOŽIŤ",
+        replayReady: "P: POZRI · S: ULOŽ",
         start: "ĽAVÉ TLAČIDLO: ŠTART",
-        takeoff: "OBE TLAČIDLÁ NA HRANE",
+        takeoff: "OBE TLAČIDLÁ NA HRANE STOLA",
         lean: "MYŠ: NÁKLON",
         telemark: "TLAČIDLO TESNE NAD ZEMOU: TELEMARK",
         width: "RÝCHLO DRUHÉ TLAČIDLO: ÚZKY TELEMARK",

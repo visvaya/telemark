@@ -21,13 +21,13 @@ const mouseSteps = (letters: boolean): readonly string[] => [
   `Ko ti veter ustreza, klikneš z levim gumbom miške${letters ? " (ali pritisneš Z)" : ""} in skakalec se spusti. Za štart je na voljo 16 sekund.`,
   `Tik pred robom odskočne mize pritisneš oba gumba miške hkrati${letters ? " (ali Z in X)" : ""} in ju po odskoku spustiš. En sam gumb da šibkejši odskok.`,
   "Miško premikaš k sebi in od sebe, da nagibaš skakalca; enako delujeta puščici gor in dol.",
-  `${TELEMARK} Tik nad tlemi pritisneš levi ali desni gumb, najbolje približno 0,4 sekunde pred doskokom. Če takoj za prvim pritisneš še drugi gumb, je telemark ozek; daljši ko je premor, širši je.`,
-  "Če pritisneš oba gumba hkrati, skakalec doskoči sonožno. Pri zelo dolgem skoku je tak doskok varnejši, a so slogovne ocene nižje.",
+  `${TELEMARK} Tik nad tlemi pritisneš levi ali desni gumb, najbolje približno 0,4 sekunde pred doskokom. Če takoj za prvim pritisneš še drugi gumb, je telemark ozek; čim daljši je premor, tem širši je.`,
+  "Če pritisneš oba gumba hkrati, skakalec doskoči sonožno. Pri zelo dolgem skoku je tak doskok varnejši, a so ocene za slog nižje.",
   `Ko se pojavijo ocene, klikneš z levim gumbom${letters ? " (ali pritisneš R)" : ""} in greš na naslednji skok. Ko se skakalec ustavi v izteku, ${letters ? "tipka P pokaže posnetek skoka, tipka S pa ga shrani" : "si skok ogledaš in ga shraniš v meniju"}. Med posnetkom ga preslednica ali klik na sliko ustavi in nadaljuje.`,
   "Esc odpre meni z nastavitvami in temi navodili; igra takrat stoji. Celozaslonski način vklopiš v meniju ali v brskalniku s tipko F11.",
 ];
 
-const CONFIRM_REMOVE = "Res izbrišem?";
+const CONFIRM_REMOVE = "Res izbrisati?";
 
 export const messages: Messages = {
   appName: "Telemark",
@@ -93,7 +93,7 @@ export const messages: Messages = {
 
   disqualificationReasons: {
     timeout: "potekel čas za štart",
-    earlyTakeoff: "prezgoden odskok",
+    earlyTakeoff: "prezgodnji odskok",
   },
 
   menu: {
@@ -113,7 +113,7 @@ export const messages: Messages = {
     resumeCompetitionOf: { individual: "Nadaljuj posamično tekmovanje", team: "Nadaljuj ekipno tekmovanje" },
     quit: "Zapri igro",
     quitRefused: (mac: boolean) =>
-      `Igra sama ne more zapreti tega za|vih|ka. Zapreš ga s križ|cem ali s tipkami ${mac ? "Cmd+W" : "Ctrl+W"}, iz ce|lo|za|slon|ske|ga načina pa iz|sto|piš ${mac ? "s tipkami Ctrl+Cmd+F" : "s tipko F11"}.`,
+      `Igra sama ne more zapreti tega za|vih|ka. Zapreš ga s~križ|cem ali s~tipkami ${mac ? "Cmd+W" : "Ctrl+W"}, iz ce|lo|za|slon|ske|ga načina pa iz|sto|piš ${mac ? "s~tipkami Ctrl+Cmd+F" : "s~tipko F11"}.`,
     filesHelp:
       "Skakalnice iz DSJ2 so v datoteki Dsj.exe iz tvoje kopije igre: dovolj je, da jo izbereš. Dsj.dat ni nujen, doda pa imena skakalnic iz tvoje različice igre. Datoteke ostanejo v brskalniku, nič se ne pošilja.",
     originalCount: (count: number) => `Skakalnice iz DSJ2: ${count}. `,
@@ -233,8 +233,7 @@ export const messages: Messages = {
           ? "Skakalnice iz DSJ2 se pojavijo, ko v glavnem meniju naložiš datoteke DSJ2; shranjeno tekmovanje počaka."
           : "Lastnih skakalnic s tega seznama v tej različici igre ni, zato tega tekmovanja tu ni mogoče dokončati."
       }`,
-    replaceQuestion: (kept: string) =>
-      `Shranjeno je tekmovanje (${kept}). Ali začnem novo? Novo bo zamenjalo shranjeno.`,
+    replaceQuestion: (kept: string) => `Shranjeno je tekmovanje (${kept}). Začeti novo? Novo bo zamenjalo shranjeno.`,
     replaceYes: "Da, začni novo",
     replaceNo: "Ne, vrni se",
     saveToFile: "Shrani tekmovanje v datoteko",
@@ -303,11 +302,11 @@ export const messages: Messages = {
       "Tu so posnetki rekordov skakalnic, shranjeni in zadnji skoki ter naloženi posnetki: datoteke .rpl iz DSJ2 in datoteke posnetkov te igre. Rekord skakalnice se shrani sam; drug skok shraniš v meniju skoka ali posnetka: »Shrani zadnji skok«.",
     load: "Naloži posnetke (*.rpl, datoteka posnetkov *.json ali arhiv *.zip)",
     needsGame:
-      "Po|snet|ki iz DSJ2 po|tre|bu|je|jo ska|kal|ni|ce iz DSJ2, te pa se po|ja|vi|jo, ko v glavnem meniju naložiš datoteke DSJ2.",
+      "Po|snet|ki iz DSJ2 po|tre|bu|je|jo ska|kal|ni|ce iz DSJ2, te pa se po|ja|vi|jo, ko v~glavnem meniju naložiš datoteke DSJ2.",
     notReplay: "To ni datoteka posnetka DSJ2 (.rpl).",
     damaged: "Datoteka posnetka je po|ško|do|va|na: kon|trol|na vsota se ne ujema.",
     badValues: "Posnetek ima na|pač|ne podatke in ga ni mogoče pred|va|ja|ti.",
-    noHill: (hillNumber: number) => `Naloženi Dsj.exe nima ska|kal|ni|ce št. ${hillNumber}, s katere je ta posnetek.`,
+    noHill: (hillNumber: number) => `Naloženi Dsj.exe nima ska|kal|ni|ce št. ${hillNumber}, s~katere je ta posnetek.`,
     groups: { record: "Rekordi skakalnic", kept: "Shranjeni", recent: "Zadnji skoki", loaded: "Naloženi" },
     groupTitle: (name: string, count: number) => `${name} (${count})`,
     empty: "Shranjenih posnetkov še ni.",
@@ -320,7 +319,7 @@ export const messages: Messages = {
     kept: "Shranjen",
     remove: "Izbriši",
     confirmRemove: CONFIRM_REMOVE,
-    confirmRemoveRow: (replay: string) => `Res izbrišem posnetek ${replay}?`,
+    confirmRemoveRow: (replay: string) => `Res izbrisati posnetek ${replay}?`,
     usage: (count: number, used: string, budget: string) => `Posnetki: ${count}; zasedeno ${used} od ${budget}.`,
     removeOldest: "Izbriši najstarejše",
     removeOldestCount: "Koliko najstarejših izbrisati (rekordi ostanejo)",
@@ -329,9 +328,9 @@ export const messages: Messages = {
     loadedFull: "Prostor za naložene posnetke (100) je poln. Za nove je dovolj iz|bri|sa|ti starejše.",
     alreadyKept: "Ta skok je že shranjen.",
     keptDone: "Shra|nje|no.",
-    cleanedAway: "Ni shra|nje|no. Pravilo za bri|sa|nje posnetkov v na|sta|vi|tvah bi ga takoj iz|bri|sa|lo.",
+    cleanedAway: "Ni shra|nje|no. Pravilo za bri|sa|nje posnetkov v~na|sta|vi|tvah bi ga takoj iz|bri|sa|lo.",
     olderRemoved: (count: number) =>
-      `Pravilo za bri|sa|nje posnetkov v na|sta|vi|tvah je iz|bri|sa|lo starejše posnetke: ${count}.`,
+      `Pravilo za bri|sa|nje posnetkov v~na|sta|vi|tvah je iz|bri|sa|lo starejše posnetke: ${count}.`,
     notReady: "Posnetki se še nalagajo; čez trenutek lahko poskusiš znova.",
     removeArmed: `Izbrišeš, ko še enkrat izbereš »${CONFIRM_REMOVE}«.`,
     select: (replay: string) => `Izberi: ${replay}`,
@@ -341,11 +340,11 @@ export const messages: Messages = {
     selectNone: "Počisti izbiro",
     exportSelected: (count: number) => `Izvozi izbrane (${count})`,
     removeSelected: (count: number) => `Izbriši izbrane (${count})`,
-    confirmRemoveSelected: (count: number) => `Res izbrišem ${count} ${replayObject(count)}?`,
+    confirmRemoveSelected: (count: number) => `Res izbrisati ${count} ${replayObject(count)}?`,
     exportTitle: "Posnetki iz igre Telemark",
     exported: {
-      shared: "Datoteka s posnetki je deljena.",
-      downloaded: "Datoteka s posnetki je pri|prav|lje|na: br|skal|nik jo shrani ali vpraša, kam naj jo shrani.",
+      shared: "Datoteka s~posnetki je deljena.",
+      downloaded: "Datoteka s~posnetki je pri|prav|lje|na: br|skal|nik jo shrani ali vpraša, kam naj jo shrani.",
       cancelled: "",
     },
     imported: (added: number, already: number) =>
@@ -355,23 +354,23 @@ export const messages: Messages = {
     importUnplaceable: (count: number, reasons: readonly string[]) =>
       `Nedodani posnetki iz DSJ2: ${count}. ${reasons.join(" ")}`,
     importCleanedAway: (count: number) =>
-      `Pre|sko|če|ni, ker bi jih pravilo za bri|sa|nje posnetkov v na|sta|vi|tvah takoj iz|bri|sa|lo: ${count}.`,
+      `Pre|sko|če|ni, ker bi jih pravilo za bri|sa|nje posnetkov v~na|sta|vi|tvah takoj iz|bri|sa|lo: ${count}.`,
     importUntrue: (count: number) =>
-      `Pre|sko|če|ni, ker se ne ujemajo z re|zul|ta|tom, zapisanim v datoteki: ${count}.`,
+      `Pre|sko|če|ni, ker se ne ujemajo z~re|zul|ta|tom, zapisanim v~datoteki: ${count}.`,
     notReplayFile: "To ni datoteka posnetka DSJ2 (.rpl) niti datoteka posnetkov te igre.",
     onlyForVisit: "Ta brskalnik ne dovoli trajnega shranjevanja posnetkov: po zaprtju strani bodo izginili.",
     budgetFull: "Posnetki zasedajo že ves pred|vi|de|ni prostor. Za nove je dovolj iz|bri|sa|ti starejše.",
-    notTrue: "Ta posnetek se ne ujema s to raz|li|či|co igre ali je po|ško|do|van, zato si ga ni mogoče ogledati.",
+    notTrue: "Ta posnetek se ne ujema s~to raz|li|či|co igre ali je po|ško|do|van, zato si ga ni mogoče ogledati.",
     hillMissing:
-      "Ska|kal|ni|ce tega posnetka v igri ni: ska|kal|ni|ce iz DSJ2 se po|ja|vi|jo, ko v glavnem meniju naložiš datoteke DSJ2.",
+      "Ska|kal|ni|ce tega posnetka v~igri ni: ska|kal|ni|ce iz DSJ2 se po|ja|vi|jo, ko v~glavnem meniju naložiš datoteke DSJ2.",
     hillRetired:
-      "Ta skok je bil opravljen na prejšnji obliki te ska|kal|ni|ce, ki je v igri ni več, zato si posnetka ni mogoče ogledati. Lahko ga iz|bri|šeš.",
+      "Ta skok je bil opravljen na prejšnji obliki te ska|kal|ni|ce, ki ni več v~igri, zato si posnetka ni mogoče ogledati. Lahko ga iz|bri|šeš.",
     retiredHill: (hillLabel: string) => `${hillLabel} (nekdanja oblika)`,
     rplExport: "Izvozi .rpl",
     rplExportLabel: (replay: string) => `Izvozi v datoteko DSJ2 (.rpl): ${replay}`,
     rplTitle: "Posnetek za DSJ2",
     rplApproximate:
-      "V DSJ2 da ta skok enak re|zul|tat, gibi skakalca (na primer po padcu) pa so lahko nekoliko drugačni.",
+      "V~DSJ2 da ta skok enak re|zul|tat, gibi skakalca (na primer po padcu) pa so lahko nekoliko drugačni.",
     rplExportSelected: (count: number) => `Izvozi izbrane v .rpl (${count})`,
     rplCheckingMany: (done: number, all: number) => `Pre|ver|jam skoke za datoteke DSJ2: ${done} od ${all}…`,
     rplExportedMany: (
@@ -380,35 +379,35 @@ export const messages: Messages = {
       counts: { approximate: number; unfit: number; ownHills: number },
     ) =>
       [
-        `${outcome === "shared" ? "Deljene datoteke .rpl" : "Pri|prav|lje|ne datoteke .rpl"}: ${files}${files > 1 ? " (v arhivu .zip)" : ""}.${outcome === "shared" ? "" : " Br|skal|nik jih shrani ali vpraša, kam naj jih shrani."}`,
+        `${outcome === "shared" ? "Deljene datoteke .rpl" : "Pri|prav|lje|ne datoteke .rpl"}: ${files}${files > 1 ? " (v~arhivu .zip)" : ""}.${outcome === "shared" ? "" : " Br|skal|nik jih shrani ali vpraša, kam naj jih shrani."}`,
         counts.approximate > 0
-          ? `Z majhno razliko v gibih skakalca, z enakim re|zul|ta|tom: ${counts.approximate}.`
+          ? `Z~majhno razliko v~gibih skakalca, z~enakim re|zul|ta|tom: ${counts.approximate}.`
           : "",
         counts.unfit > 0 ? `Teh ni bilo mogoče shraniti: ${counts.unfit}.` : "",
-        counts.ownHills > 0 ? `Pre|sko|če|ni, ker so z lastnih ska|kal|nic: ${counts.ownHills}.` : "",
-        "V DSJ2 jih odpreš, ko so v mapi igre.",
+        counts.ownHills > 0 ? `Pre|sko|če|ni, ker so z~lastnih ska|kal|nic: ${counts.ownHills}.` : "",
+        "V~DSJ2 jih odpreš, ko so v~mapi igre.",
       ]
         .filter((part) => part !== "")
         .join(" "),
     rplNoneFit: (unfit: number, ownHills: number) =>
       [
         "Nobenega od izbranih skokov ni mogoče shraniti kot .rpl.",
-        unfit > 0 ? `Ne gredo v datoteko DSJ2: ${unfit}.` : "",
-        ownHills > 0 ? `Z lastnih ska|kal|nic, ki jih DSJ2 ne pozna: ${ownHills}.` : "",
+        unfit > 0 ? `Ne gredo v~datoteko DSJ2: ${unfit}.` : "",
+        ownHills > 0 ? `Z~lastnih ska|kal|nic, ki jih DSJ2 ne pozna: ${ownHills}.` : "",
       ]
         .filter((part) => part !== "")
         .join(" "),
     keepForGood: "Shrani trajno",
     rplExported: {
-      shared: "Datoteka .rpl je deljena. V DSJ2 jo odpreš, ko je v mapi igre.",
+      shared: "Datoteka .rpl je deljena. V~DSJ2 jo odpreš, ko je v~mapi igre.",
       downloaded:
-        "Datoteka .rpl je pri|prav|lje|na: br|skal|nik jo shrani ali vpraša, kam naj jo shrani. V DSJ2 jo odpreš, ko je v mapi igre.",
+        "Datoteka .rpl je pri|prav|lje|na: br|skal|nik jo shrani ali vpraša, kam naj jo shrani. V~DSJ2 jo odpreš, ko je v~mapi igre.",
       cancelled: "",
     },
     rplUnfit:
-      "Tega skoka ni mogoče shraniti kot .rpl: v datoteko DSJ2 ne gredo vsi pritiski, na katere se je skok odzval (na primer odskok samo z desnim gumbom ali dva ločena pritiska pri od|sko|ku).",
+      "Tega skoka ni mogoče shraniti kot .rpl: v~datoteko DSJ2 ne gredo vsi pritiski, na katere se je skok odzval (na primer odskok samo z~desnim gumbom ali dva ločena pritiska pri od|sko|ku).",
     rplUnfitMotion:
-      "Tega skoka ni mogoče shraniti kot .rpl. V datoteko DSJ2 gre pri|bliž|no 15 s na|gi|ba|nja (z miško, prstom ali nagibom), v tem skoku pa je trajalo dlje, na primer po padcu.",
+      "Tega skoka ni mogoče shraniti kot .rpl. V~datoteko DSJ2 gre pri|bliž|no 15 s na|gi|ba|nja (z~miško, prstom ali nagibom), v~tem skoku pa je trajalo dlje, na primer po padcu.",
     rplUnfitDiffers: "Tega skoka ni mogoče shraniti kot .rpl: datoteka DSJ2 bi pred|va|ja|la drugačen skok.",
   },
 
@@ -540,11 +539,11 @@ export const messages: Messages = {
     sections: [
       {
         title: "Kaj je Telemark",
-        text: "Telemark je brskalniška igra smučarskih skokov. Fizika skoka zvesto posnema Deluxe Ski Jump 2 (različica 2.10P za DOS, 2001): nastala je z analizo izvirne igre in je z njo preverjena sličico za sličico. Grafika, vmesnik in zvok so narejeni na novo, v duhu izvirnika.",
+        text: "Telemark je brskalniška igra smučarskih skokov. Fizika skoka zvesto posnema Deluxe Ski Jump 2 (različica 2.10P za DOS, 2001): nastala je z~analizo izvirne igre in je z~njo preverjena sličico za sličico. Grafika, vmesnik in zvok so narejeni na novo, v~duhu izvirnika.",
       },
       {
         title: "Zahvala",
-        text: "Te igre brez Deluxe Ski Jumpa ne bi bilo. Jussi Koskela je ustvaril igro, v kateri je dovolj nekaj gibov miške, da začutiš let, za vsak meter pa se je treba boriti. Na njegovih skakalnicah je zrasla generacija igralcev, tudi na Poljskem. Hvala.",
+        text: "Te igre brez Deluxe Ski Jumpa ne bi bilo. Jussi Koskela je ustvaril igro, v~kateri je dovolj nekaj gibov miške, da začutiš let, za vsak meter pa se je treba boriti. Na njegovih skakalnicah je zrasla generacija igralcev, tudi na Poljskem. Hvala.",
       },
       {
         title: "Deluxe Ski Jump 2",
@@ -556,11 +555,11 @@ export const messages: Messages = {
       },
       {
         title: "Neodvisen projekt",
-        text: "Telemark je neodvisen projekt, ki ni povezan z avtorji ali založniki igre Deluxe Ski Jump. Datoteke DSJ2 niso del Telemarka: skakalnice iz DSJ2 igra prebere iz igralčeve lastne kopije.",
+        text: "Telemark je neodvisen projekt, ki ni povezan z~avtorji ali založniki igre Deluxe Ski Jump. Datoteke DSJ2 niso del Telemarka: skakalnice iz DSJ2 igra prebere iz igralčeve lastne kopije.",
       },
       {
         title: "Zasebnost",
-        text: "Igra, objavljena na spletu, šteje obiske s storitvijo Cloudflare Web Analytics. Ob vsakem nalaganju strani skript Cloudflare v brskalniku prebere njen naslov, stran, s katere je prišel obisk, čase nalaganja ter ime in različico brskalnika in sistema, nato pa jih pošlje Cloudflare; Cloudflare iz naslova IP določi državo. Skript na napravo ne zapiše ničesar, Cloudflare pa navaja, da obiskovalcem ne sledi med stranmi. Štetje izklopiš v nastavitvah (»Štej moje obiske«); sprememba velja od naslednjega nalaganja igre. Izklop ali blokiranje skripta v igri ničesar ne spremeni. Nastavitve, rekordi, posnetki in datoteke DSJ2 ostanejo v brskalniku in se nikamor ne pošiljajo.",
+        text: "Igra, objavljena na spletu, šteje obiske s~storitvijo Cloudflare Web Analytics. Ob vsakem nalaganju strani skript Cloudflare v~brskalniku prebere njen naslov, stran, s~katere je prišel obisk, čase nalaganja ter ime in različico brskalnika in sistema, nato pa jih pošlje Cloudflare; Cloudflare iz naslova IP določi državo. Skript na napravo ne zapiše ničesar, Cloudflare pa navaja, da obiskovalcem ne sledi med stranmi. Štetje izklopiš v~nastavitvah (»Štej moje obiske«); sprememba velja od naslednjega nalaganja igre. Izklop ali blokiranje skripta v~igri ničesar ne spremeni. Nastavitve, rekordi, posnetki in datoteke DSJ2 ostanejo v~brskalniku in se nikamor ne pošiljajo.",
       },
     ],
   },
@@ -659,8 +658,8 @@ export const messages: Messages = {
         "Ko ti veter ustreza, tapneš polje L in skakalec se spusti. Za štart je na voljo 16 sekund.",
         "Tik pred robom odskočne mize tapneš polji L in D hkrati in po odskoku dvigneš prsta. Eno samo polje da šibkejši odskok.",
         "S prstom drsiš po polju L gor in dol in skakalec se nagiba. Prst lahko tam ostane ves let; lahko ga tudi dvigneš in znova položiš.",
-        `${TELEMARK} Tik nad tlemi tapneš polje D, najbolje približno 0,4 sekunde pred doskokom. Če takoj za prvim dotikom še enkrat tapneš D, je telemark ozek; daljši ko je premor, širši je.`,
-        "Če tapneš polji L in D hkrati, skakalec doskoči sonožno. Pri zelo dolgem skoku je tak doskok varnejši, a so slogovne ocene nižje.",
+        `${TELEMARK} Tik nad tlemi tapneš polje D, najbolje približno 0,4 sekunde pred doskokom. Če takoj za prvim dotikom še enkrat tapneš D, je telemark ozek; čim daljši je premor, tem širši je.`,
+        "Če tapneš polji L in D hkrati, skakalec doskoči sonožno. Pri zelo dolgem skoku je tak doskok varnejši, a so ocene za slog nižje.",
         "Ko se pojavijo ocene, tapneš polje L in greš na naslednji skok.",
         "Gumb za pavzo v kotu zaslona odpre meni z nastavitvami in temi navodili; igra takrat stoji.",
       ],
@@ -668,8 +667,8 @@ export const messages: Messages = {
         "Ko ti veter ustreza, tapneš zaslon in skakalec se spusti. Za štart je na voljo 16 sekund.",
         "Tik pred robom odskočne mize tapneš zaslon z dvema palcema hkrati in ju po odskoku dvigneš. En palec da šibkejši odskok.",
         "Telefon obračaš k sebi in od sebe, skakalec pa se nagne toliko, kolikor obrneš telefon. Če telefon držiš pri miru, skakalec ostane tako nagnjen.",
-        `${TELEMARK} Tik nad tlemi tapneš zaslon z enim palcem, najbolje približno 0,4 sekunde pred doskokom. Če takoj za prvim položiš še drugi palec, je telemark ozek; daljši ko je premor, širši je.`,
-        "Če položiš oba palca hkrati, skakalec doskoči sonožno. Pri zelo dolgem skoku je tak doskok varnejši, a so slogovne ocene nižje.",
+        `${TELEMARK} Tik nad tlemi tapneš zaslon z enim palcem, najbolje približno 0,4 sekunde pred doskokom. Če takoj za prvim položiš še drugi palec, je telemark ozek; čim daljši je premor, tem širši je.`,
+        "Če položiš oba palca hkrati, skakalec doskoči sonožno. Pri zelo dolgem skoku je tak doskok varnejši, a so ocene za slog nižje.",
         "Ko se pojavijo ocene, tapneš zaslon in greš na naslednji skok.",
         "Gumb za pavzo v kotu zaslona odpre meni z nastavitvami in temi navodili; igra takrat stoji.",
       ],
@@ -732,11 +731,11 @@ export const messages: Messages = {
     },
     detail: (detail: string) => `Podrobnosti: ${detail}`,
     updateWaiting: (version: string | null) =>
-      `${version === null ? "Na voljo je nova različica igre." : `Na voljo je nova različica igre: ${version}.`} Na|me|sti|la se bo, ko igro po|pol|no|ma zapreš (vsa okna, na telefonu pa tudi apli|ka|ci|jo v pre|klop|ni|ku aplikacij) in jo znova zaženeš.`,
+      `${version === null ? "Na voljo je nova različica igre." : `Na voljo je nova različica igre: ${version}.`} Na|me|sti|la se bo, ko igro po|pol|no|ma zapreš (vsa okna, na telefonu pa tudi apli|ka|ci|jo v~pre|klop|ni|ku aplikacij) in jo znova zaženeš.`,
     updateFound: (version: string | null) =>
       version === null ? "Na voljo je nova različica igre." : `Na voljo je nova različica igre: ${version}.`,
     slowWay: "Lahko pa tudi zapreš vsa okna igre in jo znova zaženeš.",
-    updatedElsewhere: "Igra se je po|so|do|bi|la v drugem oknu: v tem oknu bo nova različica po po|nov|nem nalaganju.",
+    updatedElsewhere: "Igra se je po|so|do|bi|la v~drugem oknu: v~tem oknu bo nova različica po po|nov|nem nalaganju.",
     reload: "Znova naloži",
     installNow: "Namesti zdaj",
     installing: "Na|me|ščam…",
@@ -875,7 +874,7 @@ export const messages: Messages = {
         replay: "KLIKNI: PAVZA   ESC: MENI",
         replayMenu: "KLIKNI: MENI",
         nextJump: "KLIKNI: ŠE ENKRAT   ESC: MENI",
-        replayReady: "P: OGLED · S: SHRANI",
+        replayReady: "P: OGLEJ SI · S: SHRANI",
         start: "LEVI GUMB: ŠTART",
         takeoff: "OBA GUMBA NA ROBU MIZE",
         lean: "MIŠKA: NAGIB",
