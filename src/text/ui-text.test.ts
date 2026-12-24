@@ -121,7 +121,8 @@ describe("interface texts", () => {
   it("writes texts with a value the way the screens showed them", () => {
     expect(UI_TEXT.hillLabel("Ćwiczebna", 90)).toBe("Ćwiczebna K90");
     expect(UI_TEXT.hud.distance("98,5")).toBe("98,5\u2009ｍ");
-    expect(UI_TEXT.menu.filesRemembered(true)).toBe("Pliki (Dsj.exe, Dsj.dat) zapamiętane w tej przeglądarce.");
+    expect(UI_TEXT.menu.filesRemembered(true, true)).toBe("Pliki (Dsj.exe, Dsj.dat) zapamiętane w tej przeglądarce.");
+    expect(UI_TEXT.menu.filesRemembered(false, true)).toBe("Pliki (Dsj.dat) zapamiętane w tej przeglądarce.");
   });
 
   it("names the keys that close the tab and leave the full screen the way the platform has them", () => {

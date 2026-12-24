@@ -6,7 +6,6 @@ import { COMPETITION_KINDS, type CompetitionKind } from "../game/competition";
 import {
   beatsRecord,
   emptySave,
-  mergedSave,
   withContest,
   withJump,
   withSettings,
@@ -14,7 +13,7 @@ import {
   type Settings,
 } from "../storage/save-data";
 import { detectGameFilesStore, type GameFiles, type GameFilesStore } from "../storage/game-files-store";
-import { detectBackend, loadSave, saveSave, type StorageBackend } from "../storage/save-store";
+import { detectBackend, loadSave, type StorageBackend } from "../storage/save-store";
 import { readOriginalSounds } from "../original/dsj-sounds";
 import { UI_TEXT } from "../text/ui-text";
 import { typeset } from "./typeset";
@@ -40,7 +39,7 @@ import { usePageSounds, type PageSounds } from "./use-sound-engine";
 import { saveSync } from "./save-sync";
 import { useFocusRules } from "./use-focus-rules";
 import { useRecordGhost, useReplayShelf } from "./use-replay-shelf";
-import { restoreGameFiles } from "./game-files-startup";
+import { importGameFiles, restoreGameFiles } from "./game-files-startup";
 import { useCompetition } from "./use-competition";
 import { recordSaveOf, type RecordWrite } from "./record-save";
 import type { RecordSave } from "../render/jump-view";
@@ -294,18 +293,21 @@ function useGameFiles() {
   // a menu already left (the note belongs to the first menu only).
   const filesChosen = useRef(false);
   const menuLeft = useRef(false);
+  // How many times the files were removed: an import begun before a removal brings nothing back.
+  const removals = useRef(0);
 
-  // Game files kept from an earlier visit bring their hills back without asking again; unreadable ones are dropped
-  // and the player is told so as at a failed import.
+  // Game files kept from an earlier visit bring their hills back without asking again; an unreadable Dsj.exe is
+  // dropped and the player is told so as at a failed import.
   useEffect(() => {
     let cancelled = false;
     void restoreGameFiles(filesStore, () => !cancelled).then((restored) => {
       if (cancelled) return;
       setFilesStoreName(filesStore.name);
-      if (restored.kind === "loaded" && !filesChosen.current) {
-        setOriginalHills(restored.hills);
+      if (restored.kind !== "none" && !filesChosen.current) {
+        setOriginalHills(restored.kind === "loaded" ? restored.hills : []);
         setGameFiles(restored.files);
-      } else if (restored.kind === "dropped" && !menuLeft.current) {
+      }
+      if (restored.kind === "dropped" && !menuLeft.current) {
         setFilesMessage({ text: UI_TEXT.gameFiles.unreadable, error: true });
       }
     });
@@ -318,16 +320,27 @@ function useGameFiles() {
     setFilesMessage(null);
   };
 
-  const onGameFiles = (files: GameFiles) => {
-    filesChosen.current = true;
-    setGameFiles(files);
-    void filesStore.save(files).then(() => setFilesStoreName(filesStore.name));
+  /** Takes in the chosen files; gives back what to tell the player, or null when they were removed meanwhile. */
+  const onChooseFiles = async (chosen: GameFiles) => {
+    const removed = removals.current;
+    const taken = await importGameFiles(filesStore, chosen, gameFiles, () => removals.current === removed);
+    setFilesStoreName(filesStore.name);
+    if (taken === null) return null;
+    if (taken.files) {
+      filesChosen.current = true;
+      setGameFiles(taken.files);
+      // None without a Dsj.exe, as after another window forgot the one this window read.
+      setOriginalHills(taken.hills ?? []);
+    }
+    return taken.message;
   };
+  /** Removes the files; false when the browser would not remove the stored ones. */
   const onForgetFiles = () => {
     filesChosen.current = true;
+    removals.current += 1;
     setGameFiles({});
     setOriginalHills([]);
-    void filesStore.clear();
+    return filesStore.clear();
   };
   // The original's sounds, from a Dsj.dat whose samples are all there.
   const dat = gameFiles.dat;
@@ -337,22 +350,17 @@ function useGameFiles() {
   }, [dat]);
   return {
     originalHills,
-    setOriginalHills,
     gameFiles,
     filesStoreName,
     filesMessage,
     clearFilesMessage,
-    onGameFiles,
+    onChooseFiles,
     onForgetFiles,
     originalSounds,
   };
 }
 
-/**
- * The save: read once, then changed through `update`, which stores every change. A write is merged with what
- * another window stored meanwhile (see mergedSave), and what it stored comes back into this window; what other
- * windows store comes in too (see saveSync).
- */
+/** The save: read once, then changed through `update`, which stores every change (see saveSync). */
 function useStoredSave() {
   const [save, setSave] = useState<SaveData>(emptySave);
   const [backend] = useState<StorageBackend>(detectBackend);
@@ -361,12 +369,12 @@ function useStoredSave() {
 
   useEffect(() => {
     let cancelled = false;
-    void loadSave(backend).then((loaded) => {
+    void loadSave(backend).then((read) => {
       if (cancelled) return;
-      setSave(loaded);
-      // Counted from the save as it was read: a change in the settings takes effect on the next load of the game.
+      sync.loaded(read);
+      // Counted by the setting as stored: a change in the settings takes effect on the next load.
       const visitor = { hostname: location.hostname, userAgent: navigator.userAgent, webdriver: navigator.webdriver };
-      if (countsVisits(visitor, loaded.settings.countVisits)) addVisitCounter<HTMLScriptElement>(document);
+      if (countsVisits(visitor, read.settings.countVisits)) addVisitCounter<HTMLScriptElement>(document);
     });
     const disconnect = sync.connect();
     return () => {
@@ -377,27 +385,12 @@ function useStoredSave() {
 
   /** Stores the change; `onStored` hears how the write went, or that the change left the save as it was. */
   const update = (next: (current: SaveData) => SaveData, onStored?: (write: RecordWrite) => void) =>
-    setSave((prev) => {
-      const changed = next(prev);
-      if (changed === prev) {
-        // Told after this update, never inside it.
-        if (onStored) void Promise.resolve().then(() => onStored("unchanged"));
-        return prev;
-      }
-      const done = sync.saving();
-      saveSave(backend, changed).then(
-        (stored) => {
-          done(true);
-          setSave((current) => mergedSave(stored, current));
-          onStored?.("stored");
-        },
-        () => {
-          done(false);
-          setSaveFailed(true);
-          onStored?.("failed");
-        },
-      );
-      return changed;
+    sync.update({
+      next,
+      onStored: (write) => {
+        if (write === "failed") setSaveFailed(true);
+        onStored?.(write);
+      },
     });
   return { save, persistent: backend.name !== "memory" && !saveFailed, kept: backend.name !== "memory", update };
 }
@@ -574,7 +567,9 @@ function useJumps({ save, kept, update }: ReturnType<typeof useStoredSave>, scre
     replays.onJumpFinished(hill, { recording, result }, beats);
     const by = holder ?? UI_TEXT.competition.playerName(1);
     if (beats) setRecordWrite("saving");
-    update((prev) => withJump(prev, hill.id, result, new Date(), by), beats ? setRecordWrite : undefined);
+    // Taken once: a change made while the save is still being read is made again later.
+    const at = new Date();
+    update((prev) => withJump(prev, hill.id, result, at, by), beats ? setRecordWrite : undefined);
   };
   return { replays, ghost, onFinished, recordSave: recordSaveOf(recordWrite, kept) };
 }
@@ -693,7 +688,7 @@ export function App({ diagnostics }: AppProps) {
       gameFiles={files.gameFiles}
       initialMessage={filesMessage}
       filesRemembered={files.filesStoreName !== "memory"}
-      onGameFiles={files.onGameFiles}
+      onChooseFiles={files.onChooseFiles}
       onForgetFiles={files.onForgetFiles}
       persistent={persistent}
       replaysNotStored={replays.notStored}
@@ -703,7 +698,6 @@ export function App({ diagnostics }: AppProps) {
       kept={keptContest.kept}
       onResume={keptContest.resumeKept}
       focusOnEntry={navigated}
-      onOriginalHills={files.setOriginalHills}
     />
   );
 }

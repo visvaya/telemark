@@ -80,7 +80,8 @@ function loadedMessage(read: HillsRead, chosenDat: Uint8Array | undefined): { te
  * merely has the right name must not come back on the next visit. A lone Dsj.dat is kept when it gives the
  * texts or the sounds, because files may be chosen one at a time and it is checked together with Dsj.exe once
  * that arrives. A Dsj.dat that gives neither texts nor sounds does not block Dsj.exe: the hills load without it,
- * a kept Dsj.dat is used instead when it gives something, and only the dat actually used is kept.
+ * a kept Dsj.dat is used instead when it gives something. `keep` holds only a dat that was used; a stored one of no
+ * use stays stored (see importGameFiles).
  */
 export function gameFilesOutcome(files: GameFiles, readHills: HillReader, kept: GameFiles = {}): GameFilesOutcome {
   const { exe, dat } = files;
