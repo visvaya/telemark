@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { catalogProblems } from "./catalog-rules";
+import { catalogProblems } from "./test-support/catalog-rules";
 import { UI_TEXT } from "./ui-text";
 
 const polish = {
