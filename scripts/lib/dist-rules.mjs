@@ -93,16 +93,24 @@ import { isCompatBundleFile } from "./bundle-choice.mjs";
 // bytes, and its budget raised to just above it.
 // Measured on 2026-12-24 at 218758 bytes with player places marked and spelling check off in the name fields, and
 // the compatibility budget raised to the next 100 bytes.
+// Measured on 2026-12-24 with the interface in ten languages. Each catalog, and the glyphs of the Japanese picture,
+// is a chunk of its own with a budget per chunk, outside the two sums of the game: a player downloads one language,
+// not ten, at first. The game came to 182523 bytes (206557 for the compatibility bundle) and the largest catalog to
+// 14812 bytes (French, compatibility bundle; 14750 modern), and all three budgets are set to the next 100 bytes
+// above: the two of the game came down. CSS grew to 27270 bytes with the Japanese font's declaration and the rules
+// of particular languages, and its budget with it.
 export const DIST_BUDGETS = {
-  JS_GZIP_BUDGET_BYTES: 194_300,
-  COMPAT_JS_GZIP_BUDGET_BYTES: 218_800,
-  CSS_GZIP_BUDGET_BYTES: 27_200,
+  JS_GZIP_BUDGET_BYTES: 182_600,
+  COMPAT_JS_GZIP_BUDGET_BYTES: 206_600,
+  LANGUAGE_GZIP_BUDGET_BYTES: 14_900,
+  CSS_GZIP_BUDGET_BYTES: 27_300,
   // Measured on 2026-10-13: the service worker 3890 bytes gzip (3160 before it kept the release before for the
   // pages that still need it), the four icons 9682 bytes. Measured again on 2026-12-11: the service worker 4500
   // bytes gzip, the old budget used up by the features since (retry, reinstall, release check, origin check);
   // the budget keeps a margin of about 6%. Measured again on 2026-12-14: 4895 bytes gzip, once the worker lists
-  // the compatibility bundle and the built-ins that decide whether it keeps that bundle; same margin.
-  SERVICE_WORKER_GZIP_BUDGET_BYTES: 5_200,
+  // the compatibility bundle and the built-ins that decide whether it keeps that bundle; same margin. Measured on
+  // 2026-12-24: 6462 bytes, the list of what it keeps offline naming the chunk of every language in both bundles.
+  SERVICE_WORKER_GZIP_BUDGET_BYTES: 6_500,
   // The icons are PNG, which gzip does not shrink, so their budget is in stored bytes. Measured again on
   // 2026-10-15: 11363 bytes, drawn from the jump scene as the original draws it (a fence and a snowy tree in the
   // picture compress less than the earlier plain backdrop); the budget keeps a margin of about 13%.
@@ -160,6 +168,12 @@ function startsWithMzSignature(head) {
 
 const isModernBundle = (file) => isBundle(file.path) && !isCompatBundleFile(file.path);
 
+// The catalog of a language, and the glyphs the Japanese picture draws with: chunks of their own, of which a page
+// loads only those of the languages it shows (the service worker keeps them all).
+const LANGUAGE_CHUNK_PATTERN = /^assets\/(?:pl|en|de|nb|sl|fi|fr|ja|cs|sk|japanese-glyphs)(?:-legacy)?-[\w-]{8}\.js$/;
+
+const isLanguageChunk = (file) => LANGUAGE_CHUNK_PATTERN.test(file.path);
+
 function sum(files, sizeOf) {
   return files.reduce((total, file) => total + sizeOf(file), 0);
 }
@@ -174,13 +188,14 @@ export function measureDist(files) {
   const downloaded = files.filter((file) => !NOT_DOWNLOADED_PATHS.has(file.path) && !isCompatBundleFile(file.path));
   return {
     jsGzipBytes: sum(
-      bundles.filter((file) => file.path.endsWith(".js")),
+      bundles.filter((file) => file.path.endsWith(".js") === true && !isLanguageChunk(file)),
       gzipOf,
     ),
     compatJsGzipBytes: sum(
-      files.filter((file) => isCompatBundleFile(file.path)),
+      files.filter((file) => isCompatBundleFile(file.path) && !isLanguageChunk(file)),
       gzipOf,
     ),
+    largestLanguageGzipBytes: Math.max(0, ...files.filter(isLanguageChunk).map(gzipOf)),
     cssGzipBytes: sum(
       bundles.filter((file) => file.path.endsWith(".css")),
       gzipOf,
@@ -217,6 +232,11 @@ function findBudgetProblems(files, budgets) {
       budgetBytes: budgets.SERVICE_WORKER_GZIP_BUDGET_BYTES,
     },
     { label: "Icons size", bytes: sizes.iconsBytes, budgetBytes: budgets.ICONS_BUDGET_BYTES },
+    ...files.filter(isLanguageChunk).map((file) => ({
+      label: `Language chunk ${file.path} gzip size`,
+      bytes: file.gzipBytes,
+      budgetBytes: budgets.LANGUAGE_GZIP_BUDGET_BYTES,
+    })),
   ];
   return sums
     .filter((entry) => entry.bytes > entry.budgetBytes)
@@ -256,6 +276,7 @@ export function formatDistSummary(files, budgets) {
   return (
     `${files.length} files; JavaScript gzip ${sizes.jsGzipBytes} of ${budgets.JS_GZIP_BUDGET_BYTES} bytes; ` +
     `compatibility JavaScript gzip ${sizes.compatJsGzipBytes} of ${budgets.COMPAT_JS_GZIP_BUDGET_BYTES} bytes; ` +
+    `largest language chunk gzip ${sizes.largestLanguageGzipBytes} of ${budgets.LANGUAGE_GZIP_BUDGET_BYTES} bytes; ` +
     `CSS gzip ${sizes.cssGzipBytes} of ${budgets.CSS_GZIP_BUDGET_BYTES} bytes; ` +
     `service worker gzip ${sizes.serviceWorkerGzipBytes} of ${budgets.SERVICE_WORKER_GZIP_BUDGET_BYTES} bytes; ` +
     `icons ${sizes.iconsBytes} of ${budgets.ICONS_BUDGET_BYTES} bytes; ` +
