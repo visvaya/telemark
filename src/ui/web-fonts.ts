@@ -18,8 +18,8 @@ const WEB_FONT_REQUESTS = [
 
 /**
  * How long the first screen waits for the fonts. They are inside the stylesheet, so loading them is decoding
- * them, all but the face of a language's own signs, a file of its own; the limit keeps a slow network, or a browser that never
- * answers, from holding the game back.
+ * them, all but the face of a language's own signs, a file of its own; the limit keeps a slow network, or a
+ * browser that never answers, from holding the game back.
  * @internal Exported for tests and tools; the game does not import it.
  */
 export const FONT_WAIT_LIMIT_MS = 1000;
