@@ -75,6 +75,8 @@ export async function backToMenu(page: Page, traits: DeviceTraits): Promise<void
 export async function reloadGame(page: Page): Promise<void> {
   await page.reload();
   await expect.poll(() => page.evaluate(() => history.state as unknown)).toEqual({ screen: "menu", depth: 0 });
+  // The state outlives a reload of the menu, and the game is drawn only once its language has arrived.
+  await expect(page.getByRole("heading", { name: TEXT.menuHeading })).toBeVisible();
 }
 
 /** Geometry is measured only after the web fonts are in, or the text boxes still have fallback metrics. */
