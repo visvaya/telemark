@@ -110,10 +110,12 @@ export const messages: Messages = {
     filesHelp:
       "DSJ2:n mäet ovat oman pelikopiosi tiedostossa Dsj.exe: sen valitseminen riittää. Dsj.dat ei ole välttämätön, mutta siitä saadaan mäkien nimet sinun peliversiostasi. Tiedostot pysyvät selaimessa, mitään ei lähetetä.",
     originalCount: (count: number) => `DSJ2:n mäkiä: ${count}. `,
-    filesRemembered: (withDat: boolean) =>
-      `Tiedostot (${withDat ? "Dsj.exe, Dsj.dat" : "Dsj.exe"}) on tallennettu tähän selaimeen.`,
+    filesRemembered: (withExe: boolean, withDat: boolean) =>
+      `Tiedostot (${[withExe && "Dsj.exe", withDat && "Dsj.dat"].filter(Boolean).join(", ")}) on tallennettu tähän selaimeen.`,
     filesNotRemembered: "Tämä selain ei anna tallentaa niitä: kun sivu on suljettu, ne täytyy valita uudelleen.",
     filesForgotten: "Tallennetut DSJ2-tiedostot poistettiin pelistä.",
+    filesNotForgotten:
+      "Selain ei poistanut tallennettuja DSJ2-tiedostoja. Kun peli on ladattu uudelleen, voi yrittää uudestaan.",
     forgetFiles: "Poista tallennetut DSJ2-tiedostot pelistä",
     notPersistent: "Selain ei anna tallentaa tietoja: ennätykset häviävät, kun sivu suljetaan.",
     replaysNotStored: "Uusintojen tallennus ei onnistunut: uudet voivat hävitä, kun sivu suljetaan.",

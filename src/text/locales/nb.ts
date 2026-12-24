@@ -108,9 +108,12 @@ export const messages: Messages = {
     filesHelp:
       "Bakkene fra DSJ2 ligger i filen Dsj.exe i din kopi av spillet: det holder å velge den. Dsj.dat er ikke nødvendig, men gir navnene på bakkene i din versjon av spillet. Filene blir værende i nettleseren, ingenting sendes noe sted.",
     originalCount: (count) => `Bakker fra DSJ2: ${count}. `,
-    filesRemembered: (withDat) => `Filene (${withDat ? "Dsj.exe, Dsj.dat" : "Dsj.exe"}) er husket i denne nettleseren.`,
+    filesRemembered: (withExe: boolean, withDat: boolean) =>
+      `Filene (${[withExe && "Dsj.exe", withDat && "Dsj.dat"].filter(Boolean).join(", ")}) er husket i denne nettleseren.`,
     filesNotRemembered: "Denne nettleseren kan ikke huske dem: når siden lukkes, må du velge dem på nytt.",
     filesForgotten: "De huskede DSJ2-filene er fjernet fra spillet.",
+    filesNotForgotten:
+      "Nettleseren fjernet ikke de huskede DSJ2-filene. Du kan prøve igjen etter at spillet er lastet inn på nytt.",
     forgetFiles: "Fjern de huskede DSJ2-filene fra spillet",
     notPersistent: "Nettleseren tillater ikke lagring av data: rekordene forsvinner når siden lukkes.",
     replaysNotStored: "Reprisene kunne ikke lagres: nye repriser kan forsvinne når siden lukkes.",

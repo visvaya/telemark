@@ -110,10 +110,12 @@ export const messages: Messages = {
     filesHelp:
       "DSJ2のジャンプ台は、お手持ちのゲームのDsj.exeに入っています。このファイルを選ぶだけで使えます。Dsj.datは必須ではありませんが、お手持ちのバージョンのジャンプ台名が表示されます。ファイルはブラウザの中に残り、どこにも送信されません。",
     originalCount: (count) => `DSJ2のジャンプ台：${count}。`,
-    filesRemembered: (withDat) =>
-      `ファイル（${withDat ? "Dsj.exe、Dsj.dat" : "Dsj.exe"}）はこのブラウザに保存されています。`,
+    filesRemembered: (withExe: boolean, withDat: boolean) =>
+      `ファイル（${[withExe && "Dsj.exe", withDat && "Dsj.dat"].filter(Boolean).join("、")}）はこのブラウザに保存されています。`,
     filesNotRemembered: "このブラウザはファイルを保存できません。ページを閉じると、もう一度選ぶ必要があります。",
     filesForgotten: "保存していたDSJ2ファイルをゲームから削除しました。",
+    filesNotForgotten:
+      "ブラウザは保存されたDSJ2ファイルを削除できませんでした。ゲームを再読み込みすると、もう一度試せます。",
     forgetFiles: "保存したDSJ2ファイルを削除",
     notPersistent: "このブラウザはデータを保存できません。ページを閉じると記録は消えます。",
     replaysNotStored: "リプレイを保存できませんでした。新しいリプレイは、ページを閉じると消えることがあります。",

@@ -112,11 +112,13 @@ export const messages: Messages = {
     filesHelp:
       "Die Schanzen aus DSJ2 stecken in der Datei Dsj.exe aus deiner Kopie des Spiels: Es genügt, sie auszuwählen. Dsj.dat ist nicht nötig, liefert aber die Schanzennamen deiner Spielversion. Die Dateien bleiben im Browser, nichts wird verschickt.",
     originalCount: (count: number) => `Schanzen aus DSJ2: ${count}. `,
-    filesRemembered: (withDat: boolean) =>
-      `Dateien (${withDat ? "Dsj.exe, Dsj.dat" : "Dsj.exe"}) in diesem Browser gemerkt.`,
+    filesRemembered: (withExe: boolean, withDat: boolean) =>
+      `Dateien (${[withExe && "Dsj.exe", withDat && "Dsj.dat"].filter(Boolean).join(", ")}) in diesem Browser gemerkt.`,
     filesNotRemembered:
       "Dieser Browser kann sie sich nicht merken: Nach dem Schließen der Seite musst du sie erneut wählen.",
     filesForgotten: "Die gemerkten DSJ2-Dateien wurden aus dem Spiel entfernt.",
+    filesNotForgotten:
+      "Der Browser hat die gemerkten DSJ2-Dateien nicht entfernt. Nach erneutem Laden des Spiels kann man es noch einmal versuchen.",
     forgetFiles: "Gemerkte DSJ2-Dateien aus dem Spiel entfernen",
     notPersistent: "Der Browser lässt kein Speichern zu: Rekorde verschwinden beim Schließen der Seite.",
     replaysNotStored:

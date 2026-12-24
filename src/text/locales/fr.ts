@@ -121,11 +121,13 @@ export const messages: Messages = {
     filesHelp:
       "Les tremplins de DSJ2 se trouvent dans le fichier Dsj.exe de ta copie du jeu\u00a0: il suffit de le choisir. Dsj.dat n'est pas indispensable, mais il donne les noms des tremplins de ta version du jeu. Les fichiers restent dans le navigateur, rien n'est envoyé.",
     originalCount: (count) => `Tremplins de DSJ2\u00a0: ${count}. `,
-    filesRemembered: (withDat) =>
-      `Fichiers (${withDat ? "Dsj.exe, Dsj.dat" : "Dsj.exe"}) mémorisés dans ce navigateur.`,
+    filesRemembered: (withExe: boolean, withDat: boolean) =>
+      `Fichiers (${[withExe && "Dsj.exe", withDat && "Dsj.dat"].filter(Boolean).join(", ")}) mémorisés dans ce navigateur.`,
     filesNotRemembered:
       "Ce navigateur ne permet pas de les mémoriser\u00a0: après la fermeture de la page, il faudra les choisir à nouveau.",
     filesForgotten: "Les fichiers DSJ2 mémorisés ont été retirés du jeu.",
+    filesNotForgotten:
+      "Le navigateur n'a pas supprimé les fichiers DSJ2 mémorisés. Il est possible de réessayer après avoir rechargé le jeu.",
     forgetFiles: "Retirer du jeu les fichiers DSJ2 mémorisés",
     notPersistent:
       "Le navigateur ne permet pas d'enregistrer des données\u00a0: les records disparaîtront à la fermeture de la page.",

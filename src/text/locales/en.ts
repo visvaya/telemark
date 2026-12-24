@@ -123,10 +123,13 @@ export const messages: Messages = {
     filesHelp:
       "The DSJ2 hills are in the Dsj.exe file from your copy of the game: choosing it is enough. Dsj.dat is not required, but it gives the hill names from your version of the game. The files stay in the browser, nothing is sent anywhere.",
     originalCount: (count) => `DSJ2 hills: ${count}. `,
-    filesRemembered: (withDat) => `Files (${withDat ? "Dsj.exe, Dsj.dat" : "Dsj.exe"}) remembered in this browser.`,
+    filesRemembered: (withExe: boolean, withDat: boolean) =>
+      `Files (${[withExe && "Dsj.exe", withDat && "Dsj.dat"].filter(Boolean).join(", ")}) remembered in this browser.`,
     filesNotRemembered:
       "This browser does not allow them to be remembered: after closing the page you will need to choose them again.",
     filesForgotten: "The remembered DSJ2 files have been removed from the game.",
+    filesNotForgotten:
+      "The browser did not remove the remembered DSJ2 files. You can try again after reloading the game.",
     forgetFiles: "Remove remembered DSJ2 files from the game",
     notPersistent: "The browser does not allow data to be saved: records will be lost when the page is closed.",
     replaysNotStored: "The replays could not be saved: new ones may be lost when the page is closed.",

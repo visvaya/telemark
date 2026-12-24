@@ -110,10 +110,11 @@ export const messages: Messages = {
     filesHelp:
       "Můstky z DSJ2 jsou v souboru Dsj.exe z tvé kopie hry: stačí ho vybrat. Dsj.dat není nutný, ale přidá názvy můstků z tvé verze hry. Soubory zůstávají v prohlížeči, nic se neodesílá.",
     originalCount: (count) => `Můstky z DSJ2: ${count}. `,
-    filesRemembered: (withDat) =>
-      `Soubory (${withDat ? "Dsj.exe, Dsj.dat" : "Dsj.exe"}) jsou zapamatované v tomto prohlížeči.`,
+    filesRemembered: (withExe: boolean, withDat: boolean) =>
+      `Soubory (${[withExe && "Dsj.exe", withDat && "Dsj.dat"].filter(Boolean).join(", ")}) jsou zapamatované v tomto prohlížeči.`,
     filesNotRemembered: "Tento prohlížeč je nedovolí zapamatovat: po zavření stránky je bude třeba vybrat znovu.",
     filesForgotten: "Zapamatované soubory DSJ2 byly ze hry odstraněny.",
+    filesNotForgotten: "Prohlížeč neodstranil zapamatované soubory DSJ2. Po opětovném načtení hry to lze zkusit znovu.",
     forgetFiles: "Odstranit ze hry zapamatované soubory DSJ2",
     notPersistent: "Prohlížeč nedovolí ukládat data: rekordy po zavření stránky zmizí.",
     replaysNotStored: "Záznamy se nepodařilo uložit: nové mohou po zavření stránky zmizet.",

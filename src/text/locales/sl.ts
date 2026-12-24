@@ -117,10 +117,12 @@ export const messages: Messages = {
     filesHelp:
       "Skakalnice iz DSJ2 so v datoteki Dsj.exe iz tvoje kopije igre: dovolj je, da jo izbereš. Dsj.dat ni nujen, doda pa imena skakalnic iz tvoje različice igre. Datoteke ostanejo v brskalniku, nič se ne pošilja.",
     originalCount: (count: number) => `Skakalnice iz DSJ2: ${count}. `,
-    filesRemembered: (withDat: boolean) =>
-      `Datoteke (${withDat ? "Dsj.exe, Dsj.dat" : "Dsj.exe"}) so shranjene v tem brskalniku.`,
+    filesRemembered: (withExe: boolean, withDat: boolean) =>
+      `Datoteke (${[withExe && "Dsj.exe", withDat && "Dsj.dat"].filter(Boolean).join(", ")}) so shranjene v tem brskalniku.`,
     filesNotRemembered: "Ta brskalnik jih ne dovoli shraniti: po zaprtju strani jih bo treba izbrati znova.",
     filesForgotten: "Shranjene datoteke DSJ2 so odstranjene iz igre.",
+    filesNotForgotten:
+      "Brskalnik ni odstranil shranjenih datotek DSJ2. Po ponovnem nalaganju igre je mogoče poskusiti znova.",
     forgetFiles: "Odstrani shranjene datoteke DSJ2 iz igre",
     notPersistent: "Brskalnik ne dovoli shranjevanja podatkov: rekordi bodo po zaprtju strani izginili.",
     replaysNotStored: "Posnetkov ni bilo mogoče shraniti: novi lahko po zaprtju strani izginejo.",
