@@ -1,0 +1,164 @@
+// The translation as a player meets it, on a walk through every screen and state (support/crawl.ts): no word left
+// untranslated, nothing cut off on a phone, and on request a picture of each state in each language.
+import { mkdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import type { Page } from "@playwright/test";
+import { TEAM_RIVALS, RIVALS } from "../src/game/competition-rivals";
+import { LANGUAGE_IDS, LANGUAGE_NAMES, type LanguageId } from "../src/text/language";
+import { TOURS, type Tour } from "./support/crawl";
+import { expect, test } from "./support/fixtures";
+import { clippedChoices, layoutProblems } from "./support/layout-audit";
+import { foreignWords } from "./support/words";
+
+const LOCALES: Readonly<Record<LanguageId, string>> = {
+  pl: "pl-PL",
+  en: "en-GB",
+  de: "de-DE",
+  nb: "nb-NO",
+  sl: "sl-SI",
+  fi: "fi-FI",
+  fr: "fr-FR",
+  ja: "ja-JP",
+  cs: "cs-CZ",
+  sk: "sk-SK",
+};
+const PHONE = { width: 390, height: 844 };
+const DESKTOP = { width: 1280, height: 720 };
+
+/** Words that are not translated in any language, each written exactly as it may stand. */
+const KEPT = [
+  // The game, the one it follows, their makers and the people the screen about the game names.
+  "Telemark DSJ DOS Deluxe Ski Jump Mediamond Jussi Kalevi Koskela Piotr V car Wikarek Maciej Budzyński FIS",
+  // The files of the original and the game's own, and the version 2.10P.
+  "Dsj exe dat rpl json zip P",
+  // Keys.
+  "Esc ESC Ctrl Cmd F L R S W X Z",
+  // Browsers, systems and their addresses (edge://apps, brave://apps).
+  "iPhone iPad Android Safari Chrome Edge Brave Firefox Opera Windows Microsoft Store Mac macOS Dock Finder",
+  "edge brave apps GitHub",
+  // The licence, the fonts and the counting of visits.
+  "GPL or later Silkscreen Fusion Pixel SIL Open Font License Cloudflare Web Analytics IP",
+  // Units, and the K point of a hill's name.
+  "m cm KB MB K",
+].flatMap((line) => line.split(" "));
+
+/** The computer jumpers by their names, whole and as an initial before the surname. */
+const COMPETITORS = [...RIVALS, ...TEAM_RIVALS].flatMap(({ name }) => [name.charAt(0), ...name.split(" ")]);
+
+/**
+ * The only words in Latin letters that a Japanese player is meant to read. Exact words, so that no sentence left in
+ * another language passes among them.
+ */
+const ALLOWED: ReadonlySet<string> = new Set([
+  ...KEPT,
+  ...COMPETITORS,
+  ...Object.values(LANGUAGE_NAMES).flatMap((name) => name.split(" ")),
+]);
+
+/** The engines on a computer, and one phone of each engine that has them, with the states only a finger reaches. */
+const WORD_PROJECTS = new Set([
+  "desktop-chromium",
+  "desktop-firefox",
+  "desktop-webkit",
+  "android-portrait",
+  "iphone-portrait",
+]);
+const PHONE_PROJECTS = new Set(["desktop-firefox", "android-portrait", "iphone-portrait"]);
+
+/** A group of tests for each tour, with the motion sensor it needs. */
+function describeTours(body: (tour: Tour) => void): void {
+  for (const tour of TOURS) {
+    const { name, sensor } = tour;
+    test.describe(name, () => {
+      if (sensor !== undefined) {
+        test.skip(({ traits }) => !traits.touch, "tilt steering exists only on touch screens");
+        test.use({ motionSensor: sensor });
+      }
+      body(tour);
+    });
+  }
+}
+
+test.describe("every word of a screen is translated", () => {
+  test.skip(({ traits }) => !WORD_PROJECTS.has(traits.project), "one computer and one phone of each engine");
+  test.use({ locale: LOCALES.ja });
+
+  describeTours((tour) => {
+    test("holds no word of another language", async ({ page, traits }) => {
+      test.slow();
+      const leaks = new Set<string>();
+      const visit = async (state: string): Promise<void> => {
+        for (const word of await foreignWords(page, ALLOWED)) leaks.add(`${state}: ${word}`);
+      };
+      await tour.walk({ page, traits, language: "ja", visit });
+      expect([...leaks]).toEqual([]);
+    });
+  });
+});
+
+/** What does not fit in the state the page is in. */
+const misfits = async (page: Page): Promise<string[]> => [
+  ...(await layoutProblems(page)),
+  ...(await clippedChoices(page)),
+];
+
+for (const language of ["de", "fi"] as const) {
+  test.describe(`on a phone in ${language}`, () => {
+    test.skip(({ traits }) => !PHONE_PROJECTS.has(traits.project), "the phones, and Firefox at their size");
+    test.use({ locale: LOCALES[language], viewport: PHONE });
+
+    describeTours((tour) => {
+      test("fits the screen", async ({ page, traits }) => {
+        test.slow();
+        const problems = new Set<string>();
+        const visit = async (state: string): Promise<void> => {
+          for (const problem of await misfits(page)) problems.add(`${state}: ${problem}`);
+        };
+        await tour.walk({ page, traits, language, visit });
+        expect([...problems]).toEqual([]);
+      });
+    });
+  });
+}
+
+// Pictures of every state in every language, for a person who reads the translations beside the screens: taken only
+// when a folder for them is named, such as
+//   SHOTS_DIR=~/shots pnpm test:browser e2e/translation.spec.ts --project=desktop-chromium -g picture
+const SHOTS_DIR = process.env["SHOTS_DIR"];
+const SIZES = [
+  { size: "phone", use: { viewport: PHONE, hasTouch: true, isMobile: true } },
+  { size: "desktop", use: { viewport: DESKTOP, hasTouch: false, isMobile: false } },
+];
+
+/** Saves the state the page is in as a picture and notes beside it what does not fit. */
+async function picture(page: Page, folder: string, name: string): Promise<void> {
+  await page.screenshot({ path: join(folder, `${name}.png`), fullPage: true });
+  const problems = await misfits(page);
+  if (problems.length > 0) writeFileSync(join(folder, `${name}.misfits.txt`), `${problems.join("\n")}\n`);
+}
+
+for (const language of LANGUAGE_IDS) {
+  for (const { size, use } of SIZES) {
+    test.describe(`pictures in ${language} on a ${size}`, () => {
+      test.skip(({ traits }) => SHOTS_DIR === undefined || traits.project !== "desktop-chromium", "on request");
+      test.use({ ...use, locale: LOCALES[language] });
+
+      describeTours((tour) => {
+        test("is pictured", async ({ page, traits }) => {
+          test.slow();
+          const folder = join(SHOTS_DIR ?? "", language);
+          mkdirSync(folder, { recursive: true });
+          let taken = 0;
+          const visit = async (state: string): Promise<void> => {
+            taken += 1;
+            const slug = state.replaceAll(/[^a-z0-9]+/g, "-");
+            const at = `${TOURS.indexOf(tour) + 1}-${String(taken).padStart(2, "0")}`;
+            await picture(page, folder, `${size}-${at}-${slug}`);
+          };
+          await tour.walk({ page, traits, language, visit });
+          expect(taken).toBeGreaterThan(0);
+        });
+      });
+    });
+  }
+}

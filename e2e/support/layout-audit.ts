@@ -64,7 +64,12 @@ export function layoutProblems(page: Page): Promise<string[]> {
       }
     }
 
-    const blocks = Array.from(document.querySelectorAll("h1, h2, p, legend, button, label, canvas")).filter(shown);
+    // An open modal dialog, and the veil of a held jump, cover the screen under them on purpose: only what they hold
+    // is compared. With tilt steering the two halves of the screen are buttons that lie over everything.
+    const cover = document.querySelector('[aria-modal="true"], .held-veil') ?? document;
+    const blocks = Array.from(cover.querySelectorAll("h1, h2, p, legend, button, label, canvas")).filter(
+      (block) => shown(block) && !block.matches(".tilt .touch-pad"),
+    );
     for (const [index, first] of blocks.entries()) {
       for (const second of blocks.slice(index + 1)) {
         if (first.contains(second) || second.contains(first)) continue;
@@ -136,5 +141,37 @@ export function targetProblems(page: Page): Promise<string[]> {
       }
     }
     return problems;
+  });
+}
+
+/**
+ * Lists with a value that does not fit when chosen: the box of a select cuts its text without scrolling, which the
+ * measures of `layoutProblems` do not see. Each value is put in the box in turn, because in some engines the box
+ * takes its width from the chosen one; no event is sent, and the list is left as it was.
+ */
+export function clippedChoices(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    const measure = document.createElement("canvas").getContext("2d");
+    if (measure === null) throw new Error("no canvas to measure text with");
+    const pixels = (length: string): number => Number(length.replace("px", ""));
+    const clipped: string[] = [];
+    for (const select of document.querySelectorAll("select")) {
+      if (select.clientWidth === 0) continue;
+      const style = getComputedStyle(select);
+      measure.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+      const padding = pixels(style.paddingLeft) + pixels(style.paddingRight);
+      const chosen = select.selectedIndex;
+      for (const [index, { textContent }] of Array.from(select.options).entries()) {
+        select.selectedIndex = index;
+        const room = select.clientWidth - padding;
+        const needed = measure.measureText(textContent).width;
+        if (needed <= room + 1) continue;
+        clipped.push(
+          `the list showing "${textContent}" has ${Math.round(room)} px for ${Math.round(needed)} px of text`,
+        );
+      }
+      select.selectedIndex = chosen;
+    }
+    return clipped;
   });
 }

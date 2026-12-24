@@ -1,0 +1,425 @@
+// A walk through the screens and states of the game that a player reaches without the files of the original, in a
+// chosen language. A test of the translation stops at each one (`visit`): to read its words, to measure its layout
+// or to take a picture of it. The words to press come from the catalog of the language.
+import { expect, type Locator, type Page } from "@playwright/test";
+import type { LanguageId } from "../../src/text/language";
+import type { Messages } from "../../src/text/messages";
+import { press } from "./app";
+import { CATALOGS } from "./catalogs";
+import type { DeviceTraits } from "./fixtures";
+import { pageNow, waitForPageTime } from "./jump";
+import { seedReplayShelf } from "./replays";
+
+export interface Stop {
+  page: Page;
+  traits: DeviceTraits;
+  language: LanguageId;
+  /** Looks at the state the page is in, under this name. */
+  visit: (state: string) => Promise<void>;
+}
+
+/** A stop with the words of its language. */
+type Walk = Stop & { t: Messages };
+
+/** How long a jump may take from the gate until the jumper has stopped. */
+const JUMP_TIMEOUT_MS = 45_000;
+/** How long a press at the gate is given to start the jump. */
+const START_WAIT_MS = 1000;
+/** Into the jump far enough for the picture to show the inrun or the flight. */
+const UNDER_WAY_MS = 1500;
+/** Presses that take a competition on: after a jump, then over the boards of a whole cup. */
+const PRESS_LIMIT = 60;
+
+/** A name as a pattern. Playwright reads every run of white space in a name, a no-break space too, as one space. */
+const escaped = (text: string): string =>
+  text.replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`).replaceAll(/\s+/g, String.raw`\s+`);
+
+const button = ({ page }: Walk, name: string): Locator => page.getByRole("button", { name, exact: true });
+/** A button whose name goes on after its words, such as with the key that does the same. */
+const startingWith = ({ page }: Walk, name: string): Locator =>
+  page.getByRole("button", { name: new RegExp(`^${escaped(name)}`) });
+const tap = (walk: Walk, target: Locator): Promise<void> => press(target, walk.traits);
+const heading = ({ page }: Walk, name: string): Locator => page.getByRole("heading", { name, exact: true });
+
+/** Loads the game, which starts in the browser's language. */
+async function start(walk: Walk): Promise<void> {
+  await walk.page.goto("/");
+  await expect(button(walk, walk.t.menu.training)).toBeVisible();
+  await walk.page.evaluate(() => document.fonts.ready);
+}
+
+/** Opens a screen from the menu, looks at it and goes back. */
+async function screenOfMenu(walk: Walk, item: string, title: string, state: string): Promise<void> {
+  await tap(walk, button(walk, item));
+  await expect(heading(walk, title)).toBeVisible();
+  await walk.visit(state);
+  await tap(walk, button(walk, walk.t.back));
+  await expect(button(walk, walk.t.menu.training)).toBeVisible();
+}
+
+/** Chooses files in the menu that are not the original's and looks at what the menu says about each. */
+async function wrongFiles(walk: Walk): Promise<void> {
+  const { page, t, visit } = walk;
+  const input = page.locator('input[type="file"]');
+  const file = (name: string) => ({ name, mimeType: "application/octet-stream", buffer: Buffer.from("x") });
+  await input.setInputFiles(file("notes.txt"));
+  await expect(page.getByText(t.gameFiles.noExe)).toBeVisible();
+  await visit("menu, the chosen file is not the game's");
+  await input.setInputFiles(file("Dsj.exe"));
+  await expect(page.getByText(t.gameFiles.unreadable)).toBeVisible();
+  await visit("menu, the chosen file cannot be read");
+}
+
+async function menuAndItsScreens(walk: Walk): Promise<void> {
+  const { t, traits, visit, page } = walk;
+  await start(walk);
+  await visit("menu");
+  await wrongFiles(walk);
+  await screenOfMenu(walk, t.menu.outfit, t.outfit.title, "outfit");
+  await screenOfMenu(walk, t.menu.howTo, t.howTo.title, "how to jump");
+  await screenOfMenu(walk, t.menu.install, t.install.title, "install");
+  await screenOfMenu(walk, t.menu.about, t.about.title, "about");
+  await screenOfMenu(walk, t.menu.settings, t.settings.title, "settings");
+  await screenOfMenu(walk, t.menu.training, t.hills.title, "hill list");
+  await screenOfMenu(walk, t.menu.replays, t.replays.title, "replays, none yet");
+  // Last: a browser may close the page, which ends the walk.
+  if (traits.desktop) {
+    await tap(walk, button(walk, t.menu.quit));
+    await expect(page.locator(".quit-note")).toBeVisible();
+    await visit("menu, the game cannot close its tab");
+  }
+}
+
+/** A file for the replay screen, with the message it brings. */
+async function refusedImport(walk: Walk, name: string, state: string): Promise<void> {
+  const { page } = walk;
+  const status = page.getByRole("status");
+  await page.locator('input[type="file"]').setInputFiles({ name, mimeType: "", buffer: Buffer.from("{}") });
+  await expect(status).not.toHaveText("");
+  await walk.visit(state);
+}
+
+async function replaysScreen(walk: Walk): Promise<void> {
+  const { t, page, visit } = walk;
+  await start(walk);
+  await seedReplayShelf(page);
+  await tap(walk, button(walk, t.menu.replays));
+  await expect(heading(walk, t.replays.title)).toBeVisible();
+  await expect(page.getByRole("region", { name: t.replays.groups.loaded })).toBeVisible();
+  await visit("replays");
+  await tap(walk, button(walk, t.replays.selectAll));
+  await visit("replays, all selected");
+  await tap(walk, startingWith(walk, t.replays.removeSelected(5).split("(")[0] ?? ""));
+  await visit("replays, the question before removing");
+  await tap(walk, button(walk, t.replays.selectNone));
+  await tap(walk, button(walk, t.replays.removeOldest));
+  await visit("replays, the question before removing the oldest");
+  // The seeded jumps are not real ones: watching one finds that out.
+  await tap(walk, page.getByRole("listitem").first().getByRole("button").first());
+  await expect(page.getByRole("status")).not.toHaveText("");
+  await visit("replays, a replay that does not play");
+  await refusedImport(walk, "jump.rpl", "replays, a damaged file of the original");
+  await refusedImport(walk, "jump.json", "replays, a file that is no replay");
+}
+
+/** The setup of a competition, from the menu. */
+async function openSetup(walk: Walk): Promise<void> {
+  await tap(walk, button(walk, walk.t.menu.competition));
+  await expect(heading(walk, walk.t.competition.setupTitle)).toBeVisible();
+}
+
+/** Chooses the kind of the competition on its setup screen. */
+async function chooseKind({ page, t }: Walk, kind: "individual" | "team"): Promise<void> {
+  await page.getByRole("combobox", { name: t.competition.kind }).selectOption(kind);
+}
+
+async function competitionSetup(walk: Walk): Promise<void> {
+  const { t, page, visit } = walk;
+  await start(walk);
+  await openSetup(walk);
+  await visit("competition setup");
+  await tap(walk, button(walk, t.competition.clearHills));
+  await tap(walk, page.getByRole("checkbox", { name: t.competition.playerName(1), exact: true }));
+  await visit("competition setup, nobody and no hill");
+  await tap(walk, button(walk, t.competition.selectAllHills));
+  await tap(walk, page.getByRole("checkbox", { name: t.competition.doubleCup, exact: true }));
+  await visit("competition setup, a double cup of every hill");
+  await page.locator('input[type="file"]').setInputFiles({ name: "c.json", mimeType: "", buffer: Buffer.from("{}") });
+  await expect(page.getByRole("status")).not.toHaveText("");
+  await visit("competition setup, a file that is no competition");
+  await chooseKind(walk, "team");
+  await visit("team setup");
+  const team = t.competition.teamName(1);
+  await tap(walk, button(walk, t.competition.setMembersOf(team)));
+  await tap(walk, button(walk, t.competition.editColoursOf(team)));
+  await visit("team setup, jumpers and colours open");
+}
+
+/** The button that takes the competition on: the first of the screen's menu. */
+const wayOn = ({ page }: Walk): Locator => page.locator(".menu > button").first();
+
+/** Leaves the competition on the board for the menu, looking at the question first. */
+async function leaveCompetition(walk: Walk): Promise<void> {
+  const { t, visit } = walk;
+  await tap(walk, button(walk, t.competition.abandon));
+  await visit("competition board, the question before leaving");
+  await tap(walk, button(walk, t.competition.abandonLeave));
+  await expect(button(walk, t.menu.training)).toBeVisible();
+}
+
+/** A competition of one player against nobody, up to the player's first jump. */
+async function playersBoard(walk: Walk): Promise<void> {
+  const { t, page, visit } = walk;
+  await start(walk);
+  await openSetup(walk);
+  await tap(walk, button(walk, t.competition.start));
+  await expect(wayOn(walk)).toBeVisible();
+  await visit("competition board, start list");
+  await leaveCompetition(walk);
+  await visit("menu, with a kept competition");
+  await openSetup(walk);
+  await tap(walk, button(walk, t.competition.start));
+  await visit("competition setup, the question before replacing");
+  await tap(walk, button(walk, t.competition.replaceNo));
+  await tap(walk, button(walk, t.back));
+  await tap(walk, button(walk, t.menu.resumeCompetition));
+  await expect(page.getByRole("table")).toBeVisible();
+}
+
+/** A press that the jump takes: on the left pad of a touch screen (with tilt, its half), else on the picture. */
+async function pressPicture(walk: Walk): Promise<void> {
+  const { page, traits } = walk;
+  const pad = page.locator(".touch-pad-left");
+  const box = await ((await pad.isVisible()) ? pad : page.locator("canvas")).boundingBox();
+  if (box === null) throw new Error("the picture of the jump has no box");
+  const at = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  await (traits.touch ? page.touchscreen.tap(at.x, at.y) : page.mouse.click(at.x, at.y));
+}
+
+const said = async ({ page }: Walk): Promise<string> => (await page.locator("p[aria-live]").textContent()) ?? "";
+
+/** Starts a jump and lets it run with no more presses until the jumper has stopped. */
+async function jump(walk: Walk, state: string): Promise<void> {
+  const { page, traits, t } = walk;
+  // Seeing the start announced, and not just anything, keeps a press that misses from passing as a jump.
+  const started = (timeout?: number) =>
+    expect.poll(() => said(walk), timeout === undefined ? {} : { timeout }).toBe(t.announcement.jumpStarted);
+  if (traits.touch) {
+    // Spaced so that a press is not repeated while its start is on the way.
+    await expect(async () => {
+      await pressPicture(walk);
+      await started(START_WAIT_MS);
+    }).toPass();
+  } else {
+    const box = await page.locator("canvas").boundingBox();
+    if (box === null) throw new Error("the picture of the jump has no box");
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await started();
+    await page.mouse.up();
+  }
+  // The picture runs on the page's clock: a moment of it shows the inrun or the flight.
+  await waitForPageTime(page, (await pageNow(page)) + UNDER_WAY_MS);
+  await walk.visit(`${state}, under way`);
+  await expect.poll(() => said(walk), { timeout: JUMP_TIMEOUT_MS }).not.toBe(t.announcement.jumpStarted);
+  await walk.visit(`${state}, over`);
+}
+
+/** The button of the jump screen's menu that goes back to the picture, whatever it is called there. */
+const backToPicture = ({ page }: Walk): Locator => page.locator(".resume-button");
+
+/** Opens the menu of the jump screen. */
+async function openJumpMenu(walk: Walk): Promise<void> {
+  const { pause, pauseKeyName } = walk.t.jumpScreen;
+  await tap(walk, button(walk, walk.traits.touch ? pause : pauseKeyName));
+  await expect(backToPicture(walk)).toBeVisible();
+}
+
+/** The player's jump of a competition, with its menu, and the results after it. */
+async function competitionJump(walk: Walk): Promise<void> {
+  const { t, visit } = walk;
+  await playersBoard(walk);
+  await tap(walk, wayOn(walk));
+  await expect(walk.page.locator("canvas")).toBeVisible();
+  await visit("competition jump");
+  await openJumpMenu(walk);
+  await visit("competition jump, menu");
+  await tap(walk, backToPicture(walk));
+  await jump(walk, "competition jump");
+  const board = heading(walk, t.competition.boardTitle);
+  await expect(async () => {
+    if (!(await board.isVisible())) await pressPicture(walk);
+    await expect(board).toBeVisible({ timeout: 500 });
+  }).toPass();
+  await visit("competition board, after a jump");
+}
+
+/** A cup of computer jumpers alone over two hills: every board, the standings and the end. */
+async function cup(walk: Walk, kind: "individual" | "team"): Promise<void> {
+  const { t, page, visit } = walk;
+  await start(walk);
+  await openSetup(walk);
+  await chooseKind(walk, kind);
+  await tap(walk, button(walk, t.competition.clearHills));
+  const hillBoxes = page.locator(".contest-hill-group").getByRole("checkbox");
+  await tap(walk, hillBoxes.nth(0));
+  await tap(walk, hillBoxes.nth(1));
+  if (kind === "individual") {
+    await tap(walk, page.getByRole("checkbox", { name: t.competition.playerName(1), exact: true }));
+  } else {
+    const control = page.getByRole("combobox", { name: t.competition.teamControl, exact: true }).first();
+    await control.selectOption("cpu");
+  }
+  await tap(walk, button(walk, t.competition.start));
+  await expect(page.getByRole("table")).toBeVisible();
+  await visit(`${kind} cup, first results`);
+  const title = kind === "team" ? t.competition.teamCupTitle : t.competition.cupTitle;
+  for (let presses = 0; presses < PRESS_LIMIT && !(await heading(walk, title).isVisible()); presses++) {
+    await tap(walk, wayOn(walk));
+  }
+  await expect(heading(walk, title)).toBeVisible();
+  await visit(`${kind} cup, standings`);
+  await tap(walk, wayOn(walk));
+  for (let presses = 0; presses < PRESS_LIMIT && !(await page.locator(".cup-podium").isVisible()); presses++) {
+    await tap(walk, wayOn(walk));
+  }
+  await expect(page.locator(".cup-podium")).toBeVisible();
+  await visit(`${kind} cup, end`);
+}
+
+/** The jump screen of the built-in hill, from the menu. */
+async function openBuiltInHill(walk: Walk): Promise<void> {
+  const { t, page } = walk;
+  await tap(walk, button(walk, t.menu.training));
+  await tap(walk, page.getByRole("button", { name: new RegExp(escaped(t.ownHills["own-3"])) }).first());
+  await expect(page.locator("canvas")).toBeVisible();
+}
+
+/** The jump screen before a jump: its menu, the panels of the menu and the pause over the picture. */
+async function beforeJump(walk: Walk): Promise<void> {
+  const { t, page, visit } = walk;
+  await visit("jump at the gate");
+  await openJumpMenu(walk);
+  await visit("jump menu");
+  for (const [item, state] of [
+    [t.menu.howTo, "jump menu, how to jump"],
+    [t.jumpScreen.changeHill, "jump menu, the list of hills"],
+  ] as const) {
+    await tap(walk, button(walk, item));
+    await visit(state);
+    await tap(walk, button(walk, t.back));
+  }
+  await tap(walk, backToPicture(walk));
+  // What another window taking the focus sends to the game.
+  await page.evaluate(() => globalThis.dispatchEvent(new Event("blur")));
+  const held = button(walk, t.jumpScreen.held(walk.traits.touch));
+  await expect(held).toBeVisible();
+  await visit("jump held");
+  await tap(walk, held);
+}
+
+/** After a jump: the menu, keeping it, its replay and that replay's menu. */
+async function replayOfJump(walk: Walk): Promise<void> {
+  const { t, visit } = walk;
+  await openJumpMenu(walk);
+  await visit("jump menu, after a jump");
+  await tap(walk, startingWith(walk, t.jumpScreen.replay.keepLast));
+  await expect(walk.page.getByRole("status").filter({ hasText: t.jumpScreen.replay.keptLast })).toBeVisible();
+  await visit("jump menu, the jump kept");
+  await tap(walk, startingWith(walk, t.jumpScreen.replay.watch));
+  await expect(walk.page.locator("canvas")).toBeVisible();
+  await visit("replay of the last jump");
+  await openJumpMenu(walk);
+  await visit("replay of the last jump, menu");
+  await tap(walk, button(walk, t.jumpScreen.replay.end));
+}
+
+/** The replay screen with a kept jump of this walk, and that replay opened from there. */
+async function keptReplay(walk: Walk): Promise<void> {
+  const { t, page, visit } = walk;
+  await start(walk);
+  await tap(walk, button(walk, t.menu.replays));
+  const kept = page.getByRole("region", { name: t.replays.groups.kept });
+  await expect(kept).toBeVisible();
+  await visit("replays, with a kept jump");
+  await tap(walk, kept.getByRole("button", { name: new RegExp(`^${escaped(t.replays.watch)}`) }));
+  await expect(page.locator("canvas")).toBeVisible();
+  await visit("replay from the replay screen");
+  await openJumpMenu(walk);
+  await visit("replay from the replay screen, menu");
+}
+
+async function trainingJump(walk: Walk): Promise<void> {
+  await start(walk);
+  await openBuiltInHill(walk);
+  await beforeJump(walk);
+  await jump(walk, "jump");
+  await replayOfJump(walk);
+  await keptReplay(walk);
+}
+
+/** Tilt steering where the browser asks first and gives the sensor: the question, then a jump steered by tilting. */
+async function tiltedJump(walk: Walk): Promise<void> {
+  const { t, page, visit } = walk;
+  await start(walk);
+  await screenOfMenu(walk, t.menu.settings, t.settings.title, "settings, with a motion sensor");
+  await screenOfMenu(walk, t.menu.howTo, t.howTo.title, "how to jump by tilting");
+  await openBuiltInHill(walk);
+  await expect(page.getByText(t.jumpScreen.tiltQuestion)).toBeVisible();
+  await visit("jump, the question about tilting");
+  await tap(walk, button(walk, t.jumpScreen.tiltYes));
+  await expect(startingWith(walk, t.jumpScreen.leftPadTilt)).toBeVisible();
+  await visit("jump at the gate, tilting");
+  await openJumpMenu(walk);
+  await visit("jump menu, tilting");
+  await tap(walk, button(walk, t.menu.howTo));
+  await visit("jump menu, how to jump by tilting");
+  await tap(walk, button(walk, t.back));
+  await tap(walk, backToPicture(walk));
+  await jump(walk, "jump, tilting");
+}
+
+/** What the jump screen says when the player allows tilting and the browser refuses the sensor. */
+async function refusedSensor(walk: Walk): Promise<void> {
+  const { t, page, visit } = walk;
+  await start(walk);
+  await openBuiltInHill(walk);
+  await tap(walk, button(walk, t.jumpScreen.tiltYes));
+  await expect(page.getByRole("status").filter({ hasText: t.settings.tiltRefused })).toBeVisible();
+  await visit("jump, the motion sensor refused");
+}
+
+/** What the jump screen says when the sensor gives no readings. */
+async function silentSensor(walk: Walk): Promise<void> {
+  const { t, page, visit } = walk;
+  await start(walk);
+  await openBuiltInHill(walk);
+  await expect(page.getByRole("status").filter({ hasText: t.jumpScreen.tiltNoSensor })).toBeVisible();
+  await visit("jump, the motion sensor silent");
+}
+
+export interface Tour {
+  name: string;
+  /** For a tour of tilt steering, which only a touch screen has: the motion sensor of its browser. */
+  sensor?: "asks-grant" | "asks-deny" | "silent";
+  walk: (stop: Stop) => Promise<void>;
+}
+
+const tour = (name: string, steps: (walk: Walk) => Promise<void>, sensor?: Tour["sensor"]): Tour => ({
+  name,
+  ...(sensor === undefined ? {} : { sensor }),
+  walk: (stop) => steps({ ...stop, t: CATALOGS[stop.language] }),
+});
+
+export const TOURS: readonly Tour[] = [
+  tour("the menu and its screens", menuAndItsScreens),
+  tour("the replay screen", replaysScreen),
+  tour("the setup of a competition", competitionSetup),
+  tour("a jump of a competition", competitionJump),
+  tour("a cup", (walk) => cup(walk, "individual")),
+  tour("a team cup", (walk) => cup(walk, "team")),
+  tour("a training jump and its replays", trainingJump),
+  tour("a jump steered by tilting", tiltedJump, "asks-grant"),
+  tour("a refused motion sensor", refusedSensor, "asks-deny"),
+  tour("a silent motion sensor", silentSensor, "silent"),
+];

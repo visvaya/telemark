@@ -101,7 +101,7 @@ const seededReplay = (id: string, kind: string, hoursAgo: number) => ({
  * Puts replays of every group on the shelf in the browser's store, then loads the game again: the replays screen
  * shows the headings of its groups, which it does not on a fresh page.
  */
-async function seedReplayShelf(page: Page): Promise<void> {
+export async function seedReplayShelf(page: Page): Promise<void> {
   const entries = [
     seededReplay("seed-record", "record", 5),
     seededReplay("seed-kept-1", "kept", 4),
