@@ -23,7 +23,7 @@ export { CPU_LEVEL_SETTINGS, type CpuLevelSetting } from "./competition-common";
 
 /** Places for players and for computer jumpers, as in the original. */
 const COMPETITION_SLOT_COUNT = 8;
-const ROUND_COUNT = 2;
+export const ROUND_COUNT = 2;
 
 /**
  * What a disqualified jump costs. "original": as in DSJ2, the jump scores its penalty points (60 less the K point
