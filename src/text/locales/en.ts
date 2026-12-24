@@ -172,7 +172,7 @@ export const messages: Messages = {
     doubleCup: "Double Cup",
     doubleCupNote: (on) =>
       on
-        ? "Each selected hill will host two events: first one on every hill in turn, then another round of them in the same order."
+        ? "Each selected hill will host two events: first one on every hill in turn, then again in the same order."
         : "Each selected hill will host one event. With the Double Cup on there will be two, with the hills in the same order.",
     summary: (count) => (count === 1 ? "1 event" : `World Cup: ${events(count)}`),
     competitionOf: (n, of) => `Event ${n} of ${of}`,
@@ -190,7 +190,7 @@ export const messages: Messages = {
     repeat: "Repeat competition",
     podium: "Podium",
     podiumEntry: (place, name, points, wins) =>
-      `${ordinal(place)} place: ${name}, ${points} points, ${counted(wins, "win", "wins")}`,
+      `${ordinal(place)} place: ${name}, ${counted(points, "point", "points")}, ${counted(wins, "win", "wins")}`,
     podiumWins: (wins) => counted(wins, "win", "wins"),
     cupPointsText: (points) => `${points} pts`,
     players: "Players",
@@ -219,7 +219,7 @@ export const messages: Messages = {
     next: (name) => `Next: ${name} jumps`,
     nextRound: (round) => `Start round ${round}`,
     menu: "Menu",
-    abandon: "Leave competition",
+    abandon: "Abandon competition",
     abandonQuestion: "Leave the competition?",
     abandonLeave: "Exit to menu (the competition will be saved)",
     abandonEnd: "End competition (the save will be deleted)",
@@ -237,7 +237,7 @@ export const messages: Messages = {
       `Hills of this competition are missing: ${hills}. ${
         originalOnly
           ? "The DSJ2 hills will appear once the DSJ2 files are loaded in the main menu; the saved competition will wait."
-          : "This version of the game does not have the own hills on this list, so this competition cannot be finished here."
+          : "The game's own hills on this list are not in this version of the game, so this competition cannot be finished here."
       }`,
     replaceQuestion: (kept) =>
       `You have a saved competition (${kept}). Start a new one? It will replace the saved one.`,
@@ -270,9 +270,9 @@ export const messages: Messages = {
       wins: "Wins",
     },
     cupTieRule:
-      "On equal points, the jumper with more wins ranks higher, then with more second places and so on; if they are level on all of these, lots decide.",
+      "On equal points, the jumper with more wins ranks higher, then with more second places and so on; if they are level on all of these, lots are drawn.",
     teamCupTieRule:
-      "On equal points, the team with more wins ranks higher, then with more second places and so on; if they are level on all of these, lots decide.",
+      "On equal points, the team with more wins ranks higher, then with more second places and so on; if they are level on all of these, lots are drawn.",
     cupTieNarrow: "Wins are shown in the table on a wider screen, for example after turning your phone.",
     distance: (distance) => `${distance} m`,
     pointsUnit: "pts",
@@ -329,14 +329,14 @@ export const messages: Messages = {
     removeOldest: "Remove oldest",
     removeOldestCount: "How many of the oldest to remove (records stay)",
     removed: (count) => `Replays removed: ${count}.`,
-    keptFull: "The space for kept replays (100) is full. To keep new ones, just remove older ones.",
-    loadedFull: "The space for loaded replays (100) is full. To load new ones, just remove older ones.",
+    keptFull: "The space for kept replays (100) is full. To keep new ones, removing older ones is enough.",
+    loadedFull: "The space for loaded replays (100) is full. To load new ones, removing older ones is enough.",
     alreadyKept: "This jump is already kept.",
     keptDone: "Kept.",
     cleanedAway: "Not kept. The replay clean-up rule in the settings would remove it at once.",
     olderRemoved: (count) => `The replay clean-up rule in the settings removed older replays: ${count}.`,
     notReady: "Replays are still loading; you can try again in a moment.",
-    removeArmed: `To remove, choose “${CONFIRM_REMOVE}” once more.`,
+    removeArmed: `You will remove it when you choose “${CONFIRM_REMOVE}” once more.`,
     select: (replay) => `Select: ${replay}`,
     rowAction: (action, replay) => `${action}: ${replay}`,
     foldedSelected: (count) => `Selected: ${count}`,
@@ -362,7 +362,8 @@ export const messages: Messages = {
     notReplayFile: "This is neither a DSJ2 replay file (.rpl) nor a replay file of this game.",
     onlyForVisit:
       "This browser does not allow replays to be saved for good: they will be lost when the page is closed.",
-    budgetFull: "Replays already fill all the space set aside for them. To save new ones, just remove older ones.",
+    budgetFull:
+      "Replays already fill all the space set aside for them. To save new ones, removing older ones is enough.",
     notTrue: "This replay does not fit this version of the game or is damaged, so it cannot be watched.",
     hillMissing:
       "The hill of this replay is not in the game: the DSJ2 hills will appear once the DSJ2 files are loaded in the main menu.",
@@ -383,7 +384,7 @@ export const messages: Messages = {
           ? `With small dif|ferences in the jumper's movements, but the same result: ${counts.approximate}.`
           : "",
         counts.unfit > 0 ? `Could not be saved: ${counts.unfit}.` : "",
-        counts.ownHills > 0 ? `Skipped because they are from own hills: ${counts.ownHills}.` : "",
+        counts.ownHills > 0 ? `Skipped because they are from the game's own hills: ${counts.ownHills}.` : "",
         "You can open them in DSJ2 once they are in the game's folder.",
       ]
         .filter((part) => part !== "")
@@ -391,8 +392,8 @@ export const messages: Messages = {
     rplNoneFit: (unfit, ownHills) =>
       [
         "None of the selected jumps can be saved as .rpl.",
-        unfit > 0 ? `Too much for a DSJ2 file: ${unfit}.` : "",
-        ownHills > 0 ? `From own hills, which DSJ2 does not know: ${ownHills}.` : "",
+        unfit > 0 ? `They do not fit in a DSJ2 file: ${unfit}.` : "",
+        ownHills > 0 ? `From the game's own hills, which DSJ2 does not know: ${ownHills}.` : "",
       ]
         .filter((part) => part !== "")
         .join(" "),
@@ -411,7 +412,7 @@ export const messages: Messages = {
   },
 
   gameFiles: {
-    datOnly: "Dsj.dat loaded. The hills are in Dsj.exe: just choose that file as well.",
+    datOnly: "Dsj.dat loaded. The hills are in Dsj.exe: choosing that file as well is enough.",
     noExe: "Dsj.exe is not among the chosen files.",
     loaded: (count) => `Hills loaded: ${count}.`,
     loadedWithNames: (count) => `Hills loaded: ${count} (names from Dsj.dat).`,
@@ -543,7 +544,7 @@ export const messages: Messages = {
       },
       {
         title: "Thanks",
-        text: "This game would not exist without Deluxe Ski Jump. Jussi Koskela made a game in which a few moves of the mouse are enough to feel the flight, and every metre has to be fought for. A generation of players grew up on his hills, in Poland too. Thank you.",
+        text: "This game would not exist without Deluxe Ski Jump. Jussi Koskela made a game in which a few moves with the mouse are enough to feel the flight, and every metre has to be fought for. A generation of players grew up on his hills, in Poland too. Thank you.",
       },
       {
         title: "Deluxe Ski Jump 2",
@@ -559,7 +560,7 @@ export const messages: Messages = {
       },
       {
         title: "Privacy",
-        text: "The game published online counts visits with Cloudflare Web Analytics. Each time the page loads, a Cloudflare script reads in the browser its address, the page you came from, loading times, and the name and version of the browser and system, and then sends them to Cloudflare; Cloudflare works out the country from the IP address. The script stores nothing on the device, and Cloudflare states that it does not track visitors between sites. You can turn counting off in the settings (“Count my visits”); the change takes effect the next time the game loads. Turning the script off or blocking it changes nothing in the game. Settings, records, replays and DSJ2 files stay in the browser and are not sent anywhere.",
+        text: "The game published online counts visits with Cloudflare Web Analytics. Each time the page loads, a Cloudflare script in the browser reads its address, the page you came from, loading times, and the name and version of the browser and system, and then sends them to Cloudflare; Cloudflare works out the country from the IP address. The script stores nothing on the device, and Cloudflare states that it does not track visitors between sites. You can turn counting off in the settings (“Count my visits”); the change takes effect the next time the game loads. Turning the script off or blocking it changes nothing in the game. Settings, records, replays and DSJ2 files stay in the browser and are not sent anywhere.",
       },
     ],
   },
@@ -598,7 +599,7 @@ export const messages: Messages = {
       },
       {
         title: "Computer: other browsers",
-        text: "Not every computer browser installs sites: Opera, for example, does not. The game also works in an ordinary tab, without installing.",
+        text: "Not every browser on a computer installs sites: Opera, for example, does not. The game also works in an ordinary tab, without installing.",
       },
       {
         title: "After installing",
@@ -626,7 +627,7 @@ export const messages: Messages = {
       },
       {
         title: "Computer: Edge",
-        text: "Open the address edge://apps, choose “Details” by the game, and then “Uninstall”.",
+        text: "Open the address edge://apps, choose “Details” next to the game, and then “Uninstall”.",
       },
       {
         title: "Computer: Brave",
@@ -694,7 +695,7 @@ export const messages: Messages = {
       },
       {
         title: "Equal points in a Cup",
-        text: "The jumper or team with more wins ranks higher, then with more second places and so on; if they are level on all of these, lots decide, as in the FIS rules. During a Cup those on equal points share a place; in the final standings each has their own.",
+        text: "The jumper or team with more wins ranks higher, then with more second places and so on; if they are level on all of these, lots are drawn, as in the FIS rules. During a Cup those on equal points share a place; in the final standings each has their own.",
       },
       {
         title: "Rivals' landing",
@@ -764,9 +765,9 @@ export const messages: Messages = {
       const how = {
         mouse: `Left mouse button${letters ? " or Z" : ""}: start; both buttons${letters ? " or Z and X" : ""}: takeoff; mouse or arrows: lean; a button just above the ground: telemark; the other button quickly: narrow telemark; both at once: two-footed landing; after the jump, left button${contest || !letters ? "" : " or R"}: ${next}${letters ? "; P: replay; S: keep the jump" : ""}; in a replay, Space or a click: pause; Esc: menu with settings and instructions.`,
         touch: `Pad L: start, and lean by sliding your finger; pads L and R at once: takeoff; pad R just above the ground: telemark; a second R quickly: narrow telemark; pads L and R at once: two-footed landing; after the jump, pad L: ${next}; in a replay, a tap on the picture: pause; pause button: menu with settings and instructions.`,
-        tilt: `Tap on the screen: start; two thumbs at once: takeoff; tilting the phone: lean; one thumb just above the ground: telemark; a second thumb quickly: narrow telemark; two thumbs at once: two-footed landing; after the jump, a tap on the screen: ${next}; in a replay, a tap on the picture: pause; pause button: menu with settings and instructions.`,
+        tilt: `A tap on the screen: start; two thumbs at once: takeoff; tilting the phone: lean; one thumb just above the ground: telemark; a second thumb quickly: narrow telemark; two thumbs at once: two-footed landing; after the jump, a tap on the screen: ${next}; in a replay, a tap on the picture: pause; pause button: menu with settings and instructions.`,
       };
-      return `Jump on the hill ${hillLabel}. ${how[controls]}`;
+      return `Jump on ${hillLabel}. ${how[controls]}`;
     },
     resume: "Back to the game",
     held: (touch) => `Paused. You jump on after a ${touch ? "tap" : "click"}.`,
@@ -794,7 +795,7 @@ export const messages: Messages = {
       alreadyKept: "This jump is already kept.",
     },
     tiltQuestion:
-      "Lean the jumper by tilting your phone? The browser will ask for permission to use the motion sensor.",
+      "Do you lean the jumper by tilting your phone? The browser will ask for permission to use the motion sensor.",
     tiltYes: "Yes, by tilting",
     tiltNo: "No, with a finger",
     tiltNoSensor: "The phone does not report tilt: this time you lean with your finger.",
@@ -802,7 +803,7 @@ export const messages: Messages = {
     padKey: { left: "L", right: "R" },
     padName: (label, shown) => `${label}. ${shown.join(", ")}`,
     leftPadHints: ["drag: lean"],
-    rightPadHints: ["L+R: takeoff", "R: telemark", "second R fast: narrow telemark", "L+R in flight: two feet"],
+    rightPadHints: ["L+R: takeoff", "R: telemark", "second R quickly: narrow telemark", "L+R in flight: two feet"],
     leftPadTilt:
       "Left half of the screen: the first thumb on the screen is the left button, the second is the right one",
     leftPad: "Left button: start and takeoff; in flight, sliding up and down leans the jumper",
@@ -814,10 +815,10 @@ export const messages: Messages = {
 
   announcement: {
     jumpStarted: "Jump started.",
-    replayStarted: "Replay of the jump. Click or tap the picture: pause, Esc: menu.",
+    replayStarted: "Replay of the jump. A click or a tap on the picture: pause, Esc: menu.",
     replayOver: {
-      own: "End of the replay. Click or tap the picture: new jump.",
-      original: "End of the replay. Click or tap the picture: menu.",
+      own: "End of the replay. A click or a tap on the picture: new jump.",
+      original: "End of the replay. A click or a tap on the picture: menu.",
     },
     replayReady: {
       mouse: "You can watch the jump with the P key and keep it with the S key.",
@@ -828,14 +829,14 @@ export const messages: Messages = {
       mouse: "Left button or R: jump again.",
       mouseWithoutLetters: "Left button: jump again.",
       touch: "Pad L: jump again.",
-      tilt: "Tap the screen: jump again.",
+      tilt: "A tap on the screen: jump again.",
     },
     contestNext: {
       mouse: "Left button: continue.",
       touch: "Pad L: continue.",
-      tilt: "Tap the screen: continue.",
+      tilt: "A tap on the screen: continue.",
     },
-    contestOver: "Click or tap the picture: continue.",
+    contestOver: "A click or a tap on the picture: continue.",
     record: "New record on this device.",
     disqualified: (reason) => `Disqualification: ${reason}`,
     distance: (distance) => `${distance} metres`,
