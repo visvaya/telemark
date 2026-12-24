@@ -204,14 +204,6 @@ describe("interface texts", () => {
     expect(UI_TEXT.ownHills).toEqual(Object.fromEntries(OWN_HILL_SPECS.map((hill) => [hill.id, hill.name])));
   });
 
-  it("holds the notes of the page a player can see before the game starts, as index.html has them", () => {
-    const page = readFileSync(join(SRC, "..", "index.html"), "utf8").replaceAll(/\s+/g, " ");
-    const { loading, reload, oldBrowser, noScript } = UI_TEXT.page;
-    expect(page).toContain(`<p class="boot-note"> ${loading} <a href="/">${reload}</a>. </p>`);
-    expect(page).toContain(`role="status" hidden> ${oldBrowser} </p>`);
-    expect(page).toContain(`<p class="boot-note browser-note">${noScript}</p>`);
-  });
-
   it("keeps the words of the names of downloaded files in ASCII", () => {
     for (const word of Object.values(UI_TEXT.fileNames)) expect(word).toMatch(/^[a-z]+$/u);
   });

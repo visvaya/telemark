@@ -7,6 +7,7 @@ import { asBrowserBelowTheFloor } from "./support/old-browser";
 // comes from a classic script in index.html, outside the game, so it works even where the game's own scripts
 // cannot run, and the host's policy has to allow that script. The old browser is simulated: the feature that
 // sets the supported versions is taken away before any script of the page runs (support/old-browser.ts).
+// The page holds the note in every language of the game and the script shows the browser's one.
 const NOTE = /Ta przeglądarka jest za stara dla gry Telemark/;
 
 test("a current browser starts the game and never sees the note", async ({ page }) => {
@@ -30,8 +31,10 @@ async function scriptsLoadedToMenu(page: Page): Promise<string[]> {
 
 test("a current browser loads only the modern bundle", async ({ page }) => {
   const scripts = await scriptsLoadedToMenu(page);
-  expect(scripts).toHaveLength(1);
-  expect(scripts[0]).not.toContain("-legacy");
+  // The game and the chunks of the one language it shows.
+  expect(scripts.filter((path) => path.startsWith("/assets/index-"))).toHaveLength(1);
+  expect(scripts.filter((path) => path.startsWith("/assets/pl-"))).toHaveLength(1);
+  expect(scripts.filter((path) => path.includes("-legacy"))).toEqual([]);
 });
 
 // A browser that runs the game but lacks a built-in of ECMAScript 2025, such as Chrome before 136 or Safari
@@ -41,8 +44,9 @@ test("a browser without a built-in of ECMAScript 2025 plays from the compatibili
     Reflect.deleteProperty(RegExp, "escape");
   });
   const scripts = await scriptsLoadedToMenu(page);
-  expect(scripts).toHaveLength(2);
-  expect(scripts.every((path) => path.includes("-legacy"))).toBe(true);
+  expect(scripts.filter((path) => path.startsWith("/assets/index-legacy-"))).toHaveLength(1);
+  expect(scripts.filter((path) => path.startsWith("/assets/polyfills-legacy-"))).toHaveLength(1);
+  expect(scripts.filter((path) => !path.includes("-legacy"))).toEqual([]);
   await expect(page.getByText(NOTE)).toBeHidden();
 });
 
@@ -59,6 +63,24 @@ test("a browser without a required feature gets the note and the game does not s
   await expect(page.getByText(/Telemark: wczytywanie gry\./)).toHaveCount(0);
 });
 
+// The note of one language only: every other one stays hidden.
+for (const [locale, shown, note] of [
+  ["de-DE", "de", /Dieser Browser ist zu alt für Telemark/],
+  ["nn-NO", "nb", /Denne nettleseren er for gammel for Telemark/],
+  ["ru-RU", "en", /This browser is too old for Telemark/],
+] as const) {
+  test.describe(`an old browser set to ${locale}`, () => {
+    test.use({ locale });
+
+    test(`gets the note in ${shown}`, async ({ page }) => {
+      await asBrowserBelowTheFloor(page);
+      await page.goto("/");
+      await expect(page.getByRole("status").getByText(note)).toBeVisible();
+      await expect(page.locator("#browser-note > span:not([hidden])")).toHaveAttribute("lang", shown);
+    });
+  });
+}
+
 test.describe("when the game's scripts cannot run at all", () => {
   test.use({ expectedProblems: /Failed to load resource|Loading (?:failed for the )?module|net::ERR_FAILED/ });
 
@@ -68,5 +90,17 @@ test.describe("when the game's scripts cannot run at all", () => {
     await page.route(/\/assets\/.+\.js$/, (route) => route.abort());
     await page.goto("/");
     await expect(page.getByRole("status").filter({ hasText: NOTE })).toBeVisible();
+  });
+
+  test.describe("in a Japanese browser", () => {
+    test.use({ locale: "ja-JP" });
+
+    test("the note of a game that does not start is Japanese and offers to load the page again", async ({ page }) => {
+      await page.route(/\/assets\/.+\.js$/, (route) => route.abort());
+      await page.goto("/");
+      await expect(page.locator('#root .boot-note > span[lang="ja"]')).toBeVisible();
+      await expect(page.locator("#root .boot-note > span:not([hidden])")).toHaveCount(1);
+      await expect(page.getByRole("link", { name: "ページを再読み込みしてください" })).toBeVisible();
+    });
   });
 });
