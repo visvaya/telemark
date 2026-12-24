@@ -8,7 +8,6 @@ export interface IdbPlace {
 /** One record under a fixed key in IndexedDB. */
 export interface IdbRecord {
   get: () => Promise<unknown>;
-  put: (value: unknown) => Promise<void>;
   /**
    * Reads the record and writes what `change` makes of it, in one transaction, so no other window writes between;
    * gives back what was written. A throw in `change` leaves the record as it was.
@@ -93,9 +92,6 @@ export function idbRecord(idb: IDBFactory, place: IdbPlace): IdbRecord {
   };
   return {
     get: () => withStore("readonly", (s) => request(s.get(place.key))),
-    put: async (value) => {
-      await withStore("readwrite", (s) => request(s.put(value, place.key)));
-    },
     update: (change) =>
       withStore("readwrite", async (s, tx) => {
         const current: unknown = await request(s.get(place.key));

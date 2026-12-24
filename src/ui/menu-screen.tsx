@@ -1,11 +1,8 @@
 import { Fragment, useEffect, useRef, useState, type ChangeEvent, type RefObject } from "react";
 import type { CompetitionKind } from "../game/competition";
-import { originalHillChoices, type HillChoice } from "../game/hill-choice";
 import { ORIGINAL_GAME_URL, SOURCE_CODE_URL, versionLabel } from "../game/version";
-import { readOriginalHills } from "../original/original-hills";
 import type { GameFiles } from "../storage/game-files-store";
 import { UI_TEXT } from "../text/ui-text";
-import { gameFilesOutcome } from "./game-files-choice";
 import { OfflineNotice, Subtitle, UpdateCheck, UpdateNotice, useLastingWait } from "./offline-notice";
 import { typeset } from "./typeset";
 import { useEntryFocus } from "./use-entry-focus";
@@ -25,8 +22,11 @@ interface Props {
   initialMessage?: { text: string; error: boolean } | null;
   /** Whether chosen files are kept for the next visit (false: only until the page closes). */
   filesRemembered: boolean;
-  onGameFiles: (files: GameFiles) => void;
-  onForgetFiles: () => void;
+  /** Takes in the chosen files; gives back what to tell the player. */
+  /** Null when the files were removed meanwhile: there is nothing to tell. */
+  onChooseFiles: (files: GameFiles) => Promise<{ text: string; error: boolean } | null>;
+  /** False when the browser would not remove the stored files. */
+  onForgetFiles: () => Promise<boolean>;
   persistent: boolean;
   /** Whether replays can be stored only for this visit: the browser store keeps failing. */
   replaysNotStored: boolean;
@@ -38,7 +38,6 @@ interface Props {
   onOpen: (
     screen: "hills" | "contest-setup" | "replays" | "outfit" | "settings" | "howto" | "install" | "about",
   ) => void;
-  onOriginalHills: (hills: HillChoice[]) => void;
   /** The kept competitions, one of each kind at most. */
   kept: readonly KeptContest[];
   /** Goes on with the kept competition of the kind; gives back why it cannot instead. */
@@ -187,14 +186,13 @@ export function MenuScreen({
   gameFiles,
   initialMessage = null,
   filesRemembered,
-  onGameFiles,
+  onChooseFiles,
   onForgetFiles,
   persistent,
   replaysNotStored,
   offline,
   diagnostics,
   onOpen,
-  onOriginalHills,
   kept,
   onResume,
   focusOnEntry,
@@ -215,19 +213,12 @@ export function MenuScreen({
     // The same files chosen again must still raise a change.
     input.value = "";
     if (files.length === 0) return;
-    // Files may come one at a time (some pickers allow only one), so new ones join those chosen before.
     const chosen = await Promise.all([bytesOf(files, "dsj.exe"), bytesOf(files, "dsj.dat")]).catch(() => null);
     if (chosen === null) return setMessage({ text: UI_TEXT.fileNotRead, error: true });
-    const exe = chosen[0] ?? gameFiles.exe;
-    const dat = chosen[1] ?? gameFiles.dat;
-    const outcome = gameFilesOutcome(
-      { ...(exe ? { exe } : {}), ...(dat ? { dat } : {}) },
-      (exeBytes, datBytes) => originalHillChoices(readOriginalHills(exeBytes, datBytes)),
-      gameFiles,
-    );
-    if (outcome.keep) onGameFiles(outcome.keep);
-    if (outcome.hills) onOriginalHills(outcome.hills);
-    setMessage(outcome.message);
+    const [exe, dat] = chosen;
+    // Files may come one at a time (some pickers allow only one), so new ones join those chosen before.
+    const told = await onChooseFiles({ ...(exe ? { exe } : {}), ...(dat ? { dat } : {}) });
+    if (told !== null) setMessage(told);
   };
 
   return (
@@ -257,12 +248,12 @@ export function MenuScreen({
         {!touch && <QuitChoice />}
       </nav>
       <p className="note">{UI_TEXT.menu.filesHelp}</p>
-      {gameFiles.exe && (
+      {(gameFiles.exe ?? gameFiles.dat) && (
         <div className="files-status">
           <p className="note">
-            {UI_TEXT.menu.originalCount(originalCount)}
+            {originalCount > 0 && UI_TEXT.menu.originalCount(originalCount)}
             {filesRemembered
-              ? UI_TEXT.menu.filesRemembered(gameFiles.dat !== undefined)
+              ? UI_TEXT.menu.filesRemembered(gameFiles.exe !== undefined, gameFiles.dat !== undefined)
               : UI_TEXT.menu.filesNotRemembered}
           </p>
           {filesRemembered && (
@@ -272,8 +263,12 @@ export function MenuScreen({
               onClick={() => {
                 // The button goes with the files it forgets: the focus goes to the choice of new ones.
                 rescueFocus(() => filesInputRef.current);
-                onForgetFiles();
-                setMessage({ text: UI_TEXT.menu.filesForgotten, error: false });
+                void onForgetFiles().then((removed) =>
+                  setMessage({
+                    text: removed ? UI_TEXT.menu.filesForgotten : UI_TEXT.menu.filesNotForgotten,
+                    error: !removed,
+                  }),
+                );
               }}
             >
               {UI_TEXT.menu.forgetFiles}
