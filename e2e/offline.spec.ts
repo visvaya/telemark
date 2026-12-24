@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Page } from "@playwright/test";
 import { startStaticServer, type StaticServer } from "../scripts/lib/static-server.mjs";
+import { LANGUAGE_IDS, type LanguageId } from "../src/text/language";
 import { RELEASE_A, RELEASE_B, RELEASE_COMPAT } from "./releases/paths";
 import {
   BUILT_IN_HILL_ID,
@@ -14,6 +15,7 @@ import {
   storedSave,
   TEXT,
 } from "./support/app";
+import { CATALOGS, chooseLanguage } from "./support/catalogs";
 import { expect, test } from "./support/fixtures";
 import { playCleanJump } from "./support/jump";
 import {
@@ -189,8 +191,27 @@ test.describe("without a network", () => {
     });
     await openGame(launched, server.origin);
     expect(await controlled(launched)).toBe(true);
-    expect(scripts).toHaveLength(2);
-    expect(scripts.every((path) => path.includes("-legacy"))).toBe(true);
+    expect(scripts.filter((path) => path.startsWith("/assets/index-legacy-"))).toHaveLength(1);
+    expect(scripts.filter((path) => !path.includes("-legacy"))).toEqual([]);
+  });
+
+  test("after one visit every language can be chosen without a network", async ({ page, context }) => {
+    const server = testServer();
+    await openGame(page, server.origin);
+    await requireServiceWorkers(page);
+    await expect(page.getByText(OFFLINE_NOTE.ready)).toBeVisible();
+    await page.close();
+
+    server.setOffline(true);
+    const launched = await context.newPage();
+    await openGame(launched, server.origin);
+    await button(launched, CATALOGS.pl.menu.settings).click();
+    // None of the other languages was ever asked for: each comes from what the worker stored.
+    let shown: LanguageId = "pl";
+    for (const id of LANGUAGE_IDS) {
+      await chooseLanguage(launched, shown, id);
+      shown = id;
+    }
   });
 
   test("a check for a new release without a network says it could not check", async ({ page, context }) => {

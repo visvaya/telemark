@@ -2,10 +2,10 @@ import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { startStaticServer, type StaticServer } from "../scripts/lib/static-server.mjs";
-import { LANGUAGE_IDS } from "../src/text/language";
+import { LANGUAGE_IDS, type LanguageId } from "../src/text/language";
 import { SINGLE_FILE_DIR, SINGLE_FILE_NAME } from "./releases/paths";
 import { builtInHill, button, jumpCanvas, TEXT } from "./support/app";
-import { CATALOGS } from "./support/catalogs";
+import { CATALOGS, chooseLanguage } from "./support/catalogs";
 import { expect, test } from "./support/fixtures";
 import { asBrowserBelowTheFloor } from "./support/old-browser";
 import { OFFLINE_NOTE, UPDATE_CHECK } from "./support/pwa";
@@ -86,16 +86,13 @@ test.describe("the single-file page in a Japanese browser", () => {
 
   test("holds every language and changes between them with nothing to fetch", async ({ page }) => {
     await page.goto(`${running().origin}/${SINGLE_FILE_NAME}`);
-    let shown = CATALOGS.ja;
-    await button(page, shown.menu.settings).click();
-    for (const id of LANGUAGE_IDS) {
-      await page.getByRole("combobox", { name: shown.settings.language, exact: true }).selectOption(id);
-      shown = CATALOGS[id];
-      await expect(page.getByRole("heading", { level: 1, name: shown.settings.title, exact: true })).toBeVisible();
+    await button(page, CATALOGS.ja.menu.settings).click();
+    let shown: LanguageId = "ja";
+    for (const id of [...LANGUAGE_IDS, "ja" as const]) {
+      await chooseLanguage(page, shown, id);
       await expect(page.locator("html")).toHaveAttribute("lang", id);
+      shown = id;
     }
-    await page.getByRole("combobox", { name: shown.settings.language, exact: true }).selectOption("ja");
-    await expect(page.getByRole("heading", { level: 1, name: CATALOGS.ja.settings.title })).toBeVisible();
     await page.evaluate(() => document.fonts.ready);
     expect(pageRequests()).toEqual([`/${SINGLE_FILE_NAME}`]);
   });
