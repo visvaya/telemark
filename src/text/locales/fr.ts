@@ -344,7 +344,7 @@ export const messages: Messages = {
     cleanedAway: "Non gar|dé. La rè|gle de sup|pres|sion des replays des ré|gla|ges l'au|rait sup|pri|mé aus|si|tôt.",
     olderRemoved: (count) =>
       `La rè|gle de sup|pres|sion des replays des ré|gla|ges a sup|pri|mé des replays plus an|ciens~: ${count}.`,
-    notReady: "Les replays sont encore en cours de char|ge|ment~; tu peux réessayer dans un instant.",
+    notReady: "Les replays sont encore en cours de chargement\u00a0; tu peux réessayer dans un instant.",
     removeArmed: `La sup|pres|sion se fera si tu choi|sis en|co|re «\u00a0${CONFIRM_REMOVE}\u00a0».`,
     select: (replay) => `Cocher\u00a0: ${replay}`,
     rowAction: (action, replay) => `${action}\u00a0: ${replay}`,

@@ -154,13 +154,13 @@ export const messages: Messages = {
     ownHills: "Egne",
     originalHills: "Fra DSJ2",
     selectAllHills: "Velg alle",
-    clearHills: "Fjern alle",
+    clearHills: "Velg ingen",
     noHill: "Rennet trenger minst én bakke.",
     doubleCup: "Dobbel cup",
     doubleCupNote: (on) =>
       on
-        ? "Hver valgte bakke får to renn: først ett i alle bakkene etter tur, deretter en runde til i samme rekkefølge."
-        : "Hver valgte bakke får ett renn. Med dobbel cup blir det to, med bakkene i samme rekkefølge.",
+        ? "Hver valgt bakke får to renn: først ett i alle bakkene etter tur, deretter en runde til i samme rekkefølge."
+        : "Hver valgt bakke får ett renn. Med dobbel cup blir det to, med bakkene i samme rekkefølge.",
     summary: (count) => (count === 1 ? "1 renn" : `Verdenscupen: ${competitions(count)}`),
     competitionOf: (n, of) => `Renn ${n} av ${of}`,
     toCupStandings: "Videre: cupen sammenlagt",
@@ -274,7 +274,7 @@ export const messages: Messages = {
       `Rekord på denne enheten: ${distance} m${holder === undefined ? "" : ` · ${holder}`}`,
     noHillRecord: "Rekord på denne enheten: -",
     nextWithPlace: (name, place) => `Neste: ${name} hopper (${place}.)`,
-    hudName: (name, round) => `${name.toUpperCase()} · ${round}. OMGANG`,
+    hudName: (name, round) => `${name.toUpperCase()} · ${round}. OMG.`,
     skip: "Hopp over",
     skipKey: " (Enter)",
   },
@@ -314,7 +314,7 @@ export const messages: Messages = {
     confirmRemoveRow: (replay) => `Vil du virkelig slette reprisen ${replay}?`,
     usage: (count, used, budget) => `Repriser: ${count}; ${used} av ${budget} er brukt.`,
     removeOldest: "Slett de eldste",
-    removeOldestCount: "Hvor mange av de eldste skal slettes (rekordene blir)",
+    removeOldestCount: "Hvor mange av de eldste skal slettes (rekordene beholdes)",
     removed: (count) => `Re|pri|ser slet|tet: ${count}.`,
     keptFull:
       "Det er ikke mer plass til be|hold|te re|pri|ser (100). Vil du be|hol|de nye, hol|der det å slet|te eld|re.",
@@ -493,7 +493,7 @@ export const messages: Messages = {
     distancePrecision: "Nøyaktighet for lengden",
     distancePrecisionName: { cm: "0,01 m", half: "0,5 m, som i DSJ2" },
     halfMetresNote:
-      "Eksempel: et hopp på 100,37 m. Med 0,01 m viser hopplinjen og resultattabellen 100,37 m, med 0,5 m viser de 100,0 m. Rekordene og reprisebiblioteket viser alltid centimeter, og poengene regnes alltid fra halvmeteren, som i DSJ2.",
+      "Eksempel: et hopp på 100,37 m. Med 0,01 m viser linjen under hoppet og resultattabellen 100,37 m, med 0,5 m viser de 100,0 m. Rekordene og listen over repriser viser alltid centimeter, og poengene regnes alltid ut fra halve metere, som i DSJ2.",
     countVisitsOn: "Tell mine besøk: på",
     countVisitsOff: "Tell mine besøk: av",
     countVisitsNote:

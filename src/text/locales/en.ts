@@ -167,7 +167,7 @@ export const messages: Messages = {
       original: "as in the first round (DSJ2)",
     },
     hills: "Hills",
-    ownHills: "Own",
+    ownHills: "The game's own",
     originalHills: "From DSJ2",
     selectAllHills: "Select all",
     clearHills: "Clear",
@@ -187,7 +187,7 @@ export const messages: Messages = {
     cupEndSubtitle: (count) => `Final results · ${events(count)}`,
     cupNext: (hillLabel, n, of) => `Next: ${hillLabel} (event ${n} of ${of})`,
     cupPoints: "Points",
-    cupLastPoints: "Last",
+    cupLastPoints: "Latest",
     cupGained: (points) => `+${points}`,
     leader: "leader",
     repeat: "Repeat competition",
@@ -225,7 +225,7 @@ export const messages: Messages = {
     abandon: "Abandon competition",
     abandonQuestion: "Leave the competition?",
     abandonLeave: "Exit to menu (the competition will be saved)",
-    abandonEnd: "End competition (the save will be deleted)",
+    abandonEnd: "End competition (the saved competition will be deleted)",
     abandonBack: "Go back",
     keptLine: (parts) => parts.join(" · "),
     keptCompetition: (n, of) => `event ${n} of ${of}`,
@@ -235,7 +235,7 @@ export const messages: Messages = {
     keptTeams: "team",
     keptUnreadable: "this version of the game cannot read it",
     originalHillsByNumber: (numbers) =>
-      numbers.length === 1 ? `DSJ2 hill no. ${numbers.join("")}` : `DSJ2 hills nos. ${numbers.join(", ")}`,
+      numbers.length === 1 ? `DSJ2 hill no. ${numbers.join("")}` : `DSJ2 hills no. ${numbers.join(", ")}`,
     missingHills: (hills, originalOnly) =>
       `Hills of this competition are missing: ${hills}. ${
         originalOnly
@@ -268,7 +268,7 @@ export const messages: Messages = {
       startNumberShort: "Bib",
       name: "Jumper",
       team: "Team",
-      jump: (round) => `Round ${round}`,
+      jump: (round) => `Rd ${round}`,
       total: "Total",
       wins: "Wins",
     },
@@ -339,7 +339,7 @@ export const messages: Messages = {
     cleanedAway: "Not kept. The replay clean-up rule in the settings would remove it at once.",
     olderRemoved: (count) => `The replay clean-up rule in the settings removed older replays: ${count}.`,
     notReady: "Replays are still loading; you can try again in a moment.",
-    removeArmed: `You will remove it when you choose “${CONFIRM_REMOVE}” once more.`,
+    removeArmed: `Nothing is removed until you choose “${CONFIRM_REMOVE}” once more.`,
     select: (replay) => `Select: ${replay}`,
     rowAction: (action, replay) => `${action}: ${replay}`,
     foldedSelected: (count) => `Selected: ${count}`,
@@ -425,7 +425,7 @@ export const messages: Messages = {
 
   hills: {
     title: "Choose a hill for training",
-    own: "Own hills",
+    own: "The game's own",
     original: "DSJ2 hills",
     kPoint: (kPointM) => `K${kPointM}`,
     recordWord: "record",
@@ -510,7 +510,7 @@ export const messages: Messages = {
     distancePrecision: "Distance precision",
     distancePrecisionName: { cm: "0.01 m", half: "0.5 m, as in DSJ2" },
     halfMetresNote:
-      "Example: a jump of 100.37 m. At 0.01 m the jump bar and the competition table show 100.37 m, at 0.5 m they show 100.0 m. Records and the replay list always give centimetres, and points are always counted from half a metre, as in DSJ2.",
+      "Example: a jump of 100.37 m. At 0.01 m the jump bar and the competition table show 100.37 m, at 0.5 m they show 100.0 m. Records and the replay list always give centimetres, and points are always worked out from half metres, as in DSJ2.",
     countVisitsOn: "Count my visits: on",
     countVisitsOff: "Count my visits: off",
     countVisitsNote:
@@ -774,7 +774,7 @@ export const messages: Messages = {
       return `Jump on ${hillLabel}. ${how[controls]}`;
     },
     resume: "Back to the game",
-    held: (touch) => `Paused. You jump on after a ${touch ? "tap" : "click"}.`,
+    held: (touch) => `Paused. A ${touch ? "tap" : "click"} continues the jump.`,
     resumeKey: " (Esc)",
     again: "Jump again",
     againKey: " (R)",
@@ -799,7 +799,7 @@ export const messages: Messages = {
       alreadyKept: "This jump is already kept.",
     },
     tiltQuestion:
-      "Do you lean the jumper by tilting your phone? The browser will ask for permission to use the motion sensor.",
+      "Do you want to lean the jumper by tilting your phone? The browser will ask for permission to use the motion sensor.",
     tiltYes: "Yes, by tilting",
     tiltNo: "No, with a finger",
     tiltNoSensor: "The phone does not report tilt: this time you lean with your finger.",
@@ -885,7 +885,7 @@ export const messages: Messages = {
         nextJump: "CLICK: JUMP AGAIN   ESC: MENU",
         replayReady: "P: WATCH · S: KEEP",
         start: "LEFT BUTTON: START",
-        takeoff: "BOTH BUTTONS AT THE TABLE END",
+        takeoff: "BOTH BUTTONS AT THE EDGE",
         lean: "MOUSE: LEAN",
         telemark: "BUTTON JUST ABOVE GROUND: TELEMARK",
         width: "OTHER BUTTON FAST: NARROW TELEMARK",
@@ -897,7 +897,7 @@ export const messages: Messages = {
         nextJump: "L: JUMP AGAIN",
         replayReady: "IN THE MENU: WATCH OR KEEP THE JUMP",
         start: "L: START",
-        takeoff: "L+R AT THE TABLE END: TAKEOFF",
+        takeoff: "L+R AT THE EDGE: TAKEOFF",
         lean: "DRAG ON PAD L: LEAN",
         telemark: "R JUST ABOVE GROUND: TELEMARK",
         width: "R AGAIN FAST: NARROW TELEMARK",
@@ -909,7 +909,7 @@ export const messages: Messages = {
         nextJump: "TAP THE SCREEN: JUMP AGAIN",
         replayReady: "IN THE MENU: WATCH OR KEEP THE JUMP",
         start: "TAP THE SCREEN: START",
-        takeoff: "TWO THUMBS AT THE TABLE END: TAKEOFF",
+        takeoff: "TWO THUMBS AT THE EDGE: TAKEOFF",
         lean: "TILT THE PHONE: LEAN",
         telemark: "THUMB JUST ABOVE GROUND: TELEMARK",
         width: "SECOND THUMB FAST: NARROW TELEMARK",

@@ -26,7 +26,7 @@ export const messages: Messages = {
   appName: "Telemark",
   version: (version) => `verze ${version}`,
   back: "Zpět",
-  fileNotRead: "Vybraný soubor se ne|po|da|ři|lo přečíst. Lze ho vybrat znovu.",
+  fileNotRead: "Vybraný soubor se nepodařilo přečíst. Lze ho vybrat znovu.",
   hillLabel: (name, kPointM) => `${name} K${kPointM}`,
   fallbackHill: (number) => `Můstek ${number}`,
   ownHills: {
@@ -432,7 +432,7 @@ export const messages: Messages = {
     title: "Nastavení",
     language: "Jazyk",
     languageAuto: "podle prohlížeče",
-    languageFailed: "Tento jazyk se nepodařilo stáhnout. S~připojením pomůže načíst stránku znovu.",
+    languageFailed: "Tento jazyk se nepodařilo stáhnout. S\u00a0připojením pomůže načíst stránku znovu.",
     leanTilt: "Náklon: naklápění",
     leanFinger: "Náklon: prst",
     sensitivityGroup: "Citlivost ovládání",

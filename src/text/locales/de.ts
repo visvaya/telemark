@@ -108,7 +108,7 @@ export const messages: Messages = {
     resumeCompetitionOf: { individual: "Einzelwettkampf fortsetzen", team: "Teamwettkampf fortsetzen" },
     quit: "Spiel beenden",
     quitRefused: (mac: boolean) =>
-      `Das Spiel kann die|sen Tab nicht selbst schlie|ßen. Du schließt ihn mit dem Kreuz oder mit ${mac ? "Cmd+W" : "Ctrl+W"}, und den Voll|bild|mo|dus ver|lässt du mit ${mac ? "Ctrl+Cmd+F" : "F11"}.`,
+      `Das Spiel kann die|sen Tab nicht selbst schlie|ßen. Du schließt ihn mit dem Kreuz oder mit ${mac ? "Cmd+W" : "Strg+W"}, und den Voll|bild|mo|dus ver|lässt du mit ${mac ? "Ctrl+Cmd+F" : "F11"}.`,
     filesHelp:
       "Die Schanzen aus DSJ2 stecken in der Datei Dsj.exe aus deiner Kopie des Spiels: Es genügt, sie auszuwählen. Dsj.dat ist nicht nötig, liefert aber die Schanzennamen deiner Spielversion. Die Dateien bleiben im Browser, nichts wird verschickt.",
     originalCount: (count: number) => `Schanzen aus DSJ2: ${count}. `,
@@ -160,7 +160,7 @@ export const messages: Messages = {
     ownHills: "Eigene",
     originalHills: "Aus DSJ2",
     selectAllHills: "Alle auswählen",
-    clearHills: "Leeren",
+    clearHills: "Abwählen",
     noHill: "Für einen Wettkampf braucht es mindestens eine Schanze.",
     doubleCup: "Doppelcup",
     doubleCupNote: (on: boolean) =>
@@ -179,12 +179,12 @@ export const messages: Messages = {
     cupPoints: "Punkte",
     cupLastPoints: "Zuletzt",
     cupGained: (gained: number) => `+${gained}`,
-    leader: "Führender",
+    leader: "führend",
     repeat: "Wettkampf wiederholen",
     podium: "Podium",
     podiumEntry: (place: number, name: string, total: number, won: number) =>
       `${place}. Platz: ${name}, ${total} ${points(total)}, ${wins(won)}`,
-    podiumWins: (won: number) => `${won} S.`,
+    podiumWins: (won: number) => wins(won),
     cupPointsText: (total: number) => `${total} Pkt.`,
     players: "Spieler",
     playerName: (number: number) => `Spieler ${number}`,
@@ -283,7 +283,7 @@ export const messages: Messages = {
       `Rekord auf diesem Gerät: ${distance} m${holder === undefined ? "" : ` · ${holder}`}`,
     noHillRecord: "Rekord auf diesem Gerät: -",
     nextWithPlace: (name: string, place: number) => `Weiter: ${name} springt (${place}.)`,
-    hudName: (name: string, round: number) => `${name.toUpperCase()} · ${round}. DURCHGANG`,
+    hudName: (name: string, round: number) => `${name.toUpperCase()} · ${round}. DG`,
     skip: "Überspringen",
     skipKey: " (Enter)",
   },
@@ -336,7 +336,7 @@ export const messages: Messages = {
       "Nicht ge|spei|chert. Die Lösch|re|gel für Wie|der|ho|lun|gen aus den Ein|stel|lun|gen wür|de ihn so|fort ent|fer|nen.",
     olderRemoved: (count: number) =>
       `Die Lösch|re|gel für Wie|der|ho|lun|gen aus den Ein|stel|lun|gen hat äl|te|re Wie|der|ho|lun|gen ge|löscht: ${count}.`,
-    notReady: "Die Wie|der|ho|lun|gen wer|den noch ge|la|den; gleich kannst du es er|neut ver|su|chen.",
+    notReady: "Die Wiederholungen werden noch geladen; gleich kannst du es erneut versuchen.",
     removeArmed: `Du löschst, wenn du noch einmal „${CONFIRM_REMOVE}“ wählst.`,
     select: (replay: string) => `Auswählen: ${replay}`,
     rowAction: (action: string, replay: string) => `${action}: ${replay}`,
@@ -496,8 +496,8 @@ export const messages: Messages = {
     soundSet: "Klänge",
     soundSetName: { own: "neu", original: "original" },
     originalNeedsDat: (loadButton: string) =>
-      `Die Originalklänge stecken in der Datei Dsj.dat, die du im Hauptmenü lädst („${loadButton}“). Ohne sie spielen die neuen.`,
-    originalDatIncomplete: "Der geladenen Dsj.dat fehlen einige Originalklänge. Ohne sie spielen die neuen.",
+      `Die Originalklänge stecken in der Datei Dsj.dat, die du im Hauptmenü lädst („${loadButton}“). Ohne sie erklingen die neuen.`,
+    originalDatIncomplete: "Der geladenen Dsj.dat fehlen einige Originalklänge. Ohne sie erklingen die neuen.",
     ownVolumeGroup: "Lautstärke der neuen Klänge",
     originalVolumeGroup: "Lautstärke der Originalklänge",
     volumeDown: "Leiser",
@@ -519,7 +519,7 @@ export const messages: Messages = {
     distancePrecision: "Genauigkeit der Weite",
     distancePrecisionName: { cm: "0,01 m", half: "0,5 m, wie in DSJ2" },
     halfMetresNote:
-      "Beispiel: ein Sprung auf 100,37 m. Bei 0,01 m zeigen Sprungleiste und Wettkampftabelle 100,37 m, bei 0,5 m zeigen sie 100,0 m. Rekorde und die Liste der Wiederholungen nennen immer Zentimeter, und die Punkte zählen immer ab halben Metern, wie in DSJ2.",
+      "Beispiel: ein Sprung auf 100,37 m. Bei 0,01 m zeigen Sprungleiste und Wettkampftabelle 100,37 m, bei 0,5 m zeigen sie 100,0 m. Rekorde und die Liste der Wiederholungen nennen immer Zentimeter, und die Punkte werden immer nach halben Metern berechnet, wie in DSJ2.",
     countVisitsOn: "Meine Besuche zählen: an",
     countVisitsOff: "Meine Besuche zählen: aus",
     countVisitsNote: "Die Änderung gilt ab dem nächsten Laden des Spiels. Mehr: „Über das Spiel“, Teil „Datenschutz“.",
@@ -674,7 +674,7 @@ export const messages: Messages = {
         `${TELEMARK} Kurz über dem Boden tippst du auf Feld R, am besten etwa 0,4 Sekunden vor der Landung. Folgt der zweite Tipp auf R sofort auf den ersten, wird der Telemark schmal; je länger die Pause, desto breiter.`,
         "Wenn du die Felder L und R zugleich berührst, landet der Springer auf beiden Beinen. Bei sehr weiten Sprüngen ist das sicherer, aber die Haltungsnoten sind niedriger.",
         "Wenn die Noten erscheinen, tippst du auf Feld L und kommst zum nächsten Sprung.",
-        "Die Pausentaste in der Ecke des Bildschirms öffnet das Menü mit den Einstellungen und dieser Anleitung; das Spiel steht dann still.",
+        "Der Pause-Knopf in der Ecke des Bildschirms öffnet das Menü mit den Einstellungen und dieser Anleitung; das Spiel steht dann still.",
       ],
       tilt: [
         "Wenn dir der Wind passt, tippst du auf den Bildschirm, und der Springer fährt los. Für den Start bleiben 16 Sekunden.",
@@ -683,7 +683,7 @@ export const messages: Messages = {
         `${TELEMARK} Kurz über dem Boden tippst du mit einem Daumen auf den Bildschirm, am besten etwa 0,4 Sekunden vor der Landung. Folgt der zweite Daumen sofort auf den ersten, wird der Telemark schmal; je länger die Pause, desto breiter.`,
         "Wenn du beide Daumen zugleich auflegst, landet der Springer auf beiden Beinen. Bei sehr weiten Sprüngen ist das sicherer, aber die Haltungsnoten sind niedriger.",
         "Wenn die Noten erscheinen, tippst du auf den Bildschirm und kommst zum nächsten Sprung.",
-        "Die Pausentaste in der Ecke des Bildschirms öffnet das Menü mit den Einstellungen und dieser Anleitung; das Spiel steht dann still.",
+        "Der Pause-Knopf in der Ecke des Bildschirms öffnet das Menü mit den Einstellungen und dieser Anleitung; das Spiel steht dann still.",
       ],
     },
     mouseWithoutLetters: mouseSteps(false),
@@ -720,7 +720,7 @@ export const messages: Messages = {
     readiness: {
       preparing: "Ich bereite das Spiel für die Nutzung ohne Internet vor.",
       ready: "Bereit zum Spielen ohne Internet.",
-      unavailable: "Das Spielen ohne Internet ist noch nicht bereit.",
+      unavailable: "Das Spiel ist noch nicht für die Nutzung ohne Internet bereit.",
     },
     cause: {
       "registration-refused":
@@ -778,8 +778,8 @@ export const messages: Messages = {
       const next = contest ? "weiter" : "noch einmal";
       const how = {
         mouse: `Linke Maustaste${letters ? " oder Z" : ""}: Start; beide Tasten${letters ? " oder Z und X" : ""}: Absprung; Maus oder Pfeiltasten: Vorlage; Taste kurz über dem Boden: Telemark; schnell die zweite Taste: schmaler Telemark; beide zugleich: Landung auf beiden Beinen; nach dem Sprung linke Taste${contest || !letters ? "" : " oder R"}: ${next}${letters ? "; P: Wiederholung; S: Sprung speichern" : ""}; in der Wiederholung Leertaste oder Klick: Pause; Esc: Menü mit Einstellungen und Anleitung.`,
-        touch: `Feld L: Start und Vorlage durch Ziehen des Fingers; Felder L und R zugleich: Absprung; Feld R kurz über dem Boden: Telemark; schnell noch einmal R: schmaler Telemark; Felder L und R zugleich: Landung auf beiden Beinen; nach dem Sprung Feld L: ${next}; in der Wiederholung Antippen des Bildes: Pause; Pausentaste: Menü mit Einstellungen und Anleitung.`,
-        tilt: `Bildschirm antippen: Start; beide Daumen zugleich: Absprung; Handy kippen: Vorlage; ein Daumen kurz über dem Boden: Telemark; schnell der zweite Daumen: schmaler Telemark; beide Daumen zugleich: Landung auf beiden Beinen; nach dem Sprung Bildschirm antippen: ${next}; in der Wiederholung Antippen des Bildes: Pause; Pausentaste: Menü mit Einstellungen und Anleitung.`,
+        touch: `Feld L: Start und Vorlage durch Ziehen des Fingers; Felder L und R zugleich: Absprung; Feld R kurz über dem Boden: Telemark; schnell noch einmal R: schmaler Telemark; Felder L und R zugleich: Landung auf beiden Beinen; nach dem Sprung Feld L: ${next}; in der Wiederholung Antippen des Bildes: Pause; Pause-Knopf: Menü mit Einstellungen und Anleitung.`,
+        tilt: `Bildschirm antippen: Start; beide Daumen zugleich: Absprung; Handy kippen: Vorlage; ein Daumen kurz über dem Boden: Telemark; schnell der zweite Daumen: schmaler Telemark; beide Daumen zugleich: Landung auf beiden Beinen; nach dem Sprung Bildschirm antippen: ${next}; in der Wiederholung Antippen des Bildes: Pause; Pause-Knopf: Menü mit Einstellungen und Anleitung.`,
       };
       return `Sprung von der Schanze ${hillLabel}. ${how[controls]}`;
     },

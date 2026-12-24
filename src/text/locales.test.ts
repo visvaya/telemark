@@ -40,6 +40,10 @@ function strings(part: unknown, path: string): [string, string][] {
 /** An original hill's K point, with as many digits as the longest has. */
 const LONG_K_POINT_M = 200;
 
+/** The paths of the plain texts that carry a break mark. */
+const marked = (catalog: Messages): string[] =>
+  strings(catalog, "").flatMap(([at, text]) => (/[|~]/u.test(text) ? [at] : []));
+
 /** Every catalog of the game, the Polish one first. */
 const ALL_CATALOGS: [string, Messages][] = [
   ["pl", polish],
@@ -89,6 +93,14 @@ describe("the catalogs of the other languages", () => {
       it("needs each exception listed for it", () => {
         const problems = catalogProblems(polish, messages, { allowSame: [] });
         expect(listed.filter((at) => !problems.includes(`${at}: same as the source`))).toEqual([]);
+      });
+
+      // "|" and "~" are marks only where the page sets a text (src/ui/typeset.ts); anywhere else they are shown.
+      it("marks breaks only in texts the page sets, which the Polish catalog marks too", () => {
+        const set = new Set(marked(polish));
+        // The About screen sets every section, also one whose Polish text needs no mark.
+        const stray = marked(messages).filter((at) => !set.has(at) && !at.startsWith(".about.sections."));
+        expect(stray).toEqual([]);
       });
 
       it("writes the picture's texts in letters its font has, within its width", () => {

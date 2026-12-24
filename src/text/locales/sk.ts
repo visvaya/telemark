@@ -28,7 +28,7 @@ export const messages: Messages = {
   appName: "Telemark",
   version: (version: string) => `verzia ${version}`,
   back: "Späť",
-  fileNotRead: "Vybraný súbor sa ne|po|da|ri|lo prečítať. Môžeš ho vybrať znova.",
+  fileNotRead: "Vybraný súbor sa nepodarilo prečítať. Môžeš ho vybrať znova.",
   hillLabel: (name: string, kPointM: number) => `${name} K${kPointM}`,
   fallbackHill: (number: number) => `Mostík ${number}`,
   ownHills: {
@@ -333,7 +333,7 @@ export const messages: Messages = {
     cleanedAway: "Ne|ulo|že|né. Pra|vid|lo ma|za|nia zá|zna|mov z~na|sta|ve|ní by ho hneď vy|ma|za|lo.",
     olderRemoved: (count: number) =>
       `Pra|vid|lo ma|za|nia zá|zna|mov z~na|sta|ve|ní vy|ma|za|lo star|šie zá|zna|my: ${count}.`,
-    notReady: "Zá|zna|my sa ešte na|čí|ta|va|jú; o~chví|ľu to mô|žeš skú|siť zno|va.",
+    notReady: "Záznamy sa ešte načítavajú; o\u00a0chvíľu to môžeš skúsiť znova.",
     removeArmed: `Vy|ma|žeš, keď ešte raz zvo|líš „${CONFIRM_REMOVE.replace(" ", "~")}“.`,
     select: (replay: string) => `Označiť: ${replay}`,
     rowAction: (action: string, replay: string) => `${action}: ${replay}`,
@@ -451,7 +451,7 @@ export const messages: Messages = {
     title: "Nastavenia",
     language: "Jazyk",
     languageAuto: "podľa prehliadača",
-    languageFailed: "Tento jazyk sa nepodarilo stiahnuť. S~pripojením pomôže načítať stránku znova.",
+    languageFailed: "Tento jazyk sa nepodarilo stiahnuť. S\u00a0pripojením pomôže načítať stránku znova.",
     leanTilt: "Nakláňanie: telefónom",
     leanFinger: "Nakláňanie: prstom",
     sensitivityGroup: "Citlivosť ovládania",
