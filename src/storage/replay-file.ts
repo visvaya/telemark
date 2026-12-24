@@ -32,6 +32,15 @@ export function fileStamp(now: Date): string {
   return `${day}_${[now.getHours(), now.getMinutes(), now.getSeconds()].map(pad2).join("-")}`;
 }
 
+/** Letters of the hill names that no accent can be taken off, as a file name spells them. */
+const PLAIN_LETTERS: Readonly<Record<string, string>> = {
+  "\u0142": "l",
+  "\u00f8": "o",
+  "\u00e6": "ae",
+  "\u0111": "d",
+  "\u00df": "ss",
+};
+
 /**
  * A name as plain lower-case letters and digits joined by hyphens, for a file name on any system.
  * @internal Exported for tests and tools; the game does not import it.
@@ -41,22 +50,23 @@ export function fileNamePart(text: string): string {
     .toLowerCase()
     .normalize("NFD")
     .replaceAll(/\p{M}/gu, "")
-    .replaceAll("\u0142", "l")
+    .replaceAll(/[\u0142\u00f8\u00e6\u0111\u00df]/g, (letter) => PLAIN_LETTERS[letter] ?? letter)
     .replaceAll(/[^a-z0-9]+/g, "-")
     .replaceAll(/^-|-$/g, "");
 }
 
 /**
- * The name the file of one replay is offered under, in sections joined by "_": the game, the local day and time of
- * the jump to the second, and the hill. The jumper's name is to join them once players can name themselves.
+ * The name the file of one replay is offered under, in sections joined by "_": the game with the word for a replay,
+ * the local day and time of the jump to the second, and the hill, by its id where no file name can spell its name.
+ * The jumper's name is to join them once players can name themselves.
  */
-export function replayFileName(entry: ShelfEntry): string {
-  const hill = fileNamePart(`${entry.hill.name} K${entry.hill.kPointM}`);
-  return `telemark-powtorka_${fileStamp(new Date(entry.dateIso))}_${hill}.json`;
+export function replayFileName(entry: ShelfEntry, word: string, hillName: string): string {
+  const hill = `${fileNamePart(hillName) || fileNamePart(entry.hill.id)}-k${entry.hill.kPointM}`;
+  return `telemark-${word}_${fileStamp(new Date(entry.dateIso))}_${hill}.json`;
 }
 
-/** The name an archive of several replays is offered under: the local day and time of the export. */
-export const replayArchiveName = (now: Date): string => `telemark-powtorki_${fileStamp(now)}.zip`;
+/** The name an archive of several replays is offered under: the word for them and the local time of the export. */
+export const replayArchiveName = (now: Date, word: string): string => `telemark-${word}_${fileStamp(now)}.zip`;
 
 /** What a file of replays holds: the replays that could be read, and how many could not. */
 export interface ReadReplayFile {

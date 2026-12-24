@@ -55,10 +55,10 @@ export function contestFileText(contest: SavedContest, now: Date): string {
 
 const pad2 = (n: number): string => String(n).padStart(2, "0");
 
-/** The name the file is offered under: the local day and time, to the second. */
-export function contestFileName(now: Date): string {
+/** The name the file is offered under: the word for a competition, the local day and time, to the second. */
+export function contestFileName(now: Date, word: string): string {
   const day = `${now.getFullYear()}-${pad2(now.getMonth() + 1)}-${pad2(now.getDate())}`;
-  return `telemark-zawody_${day}_${pad2(now.getHours())}-${pad2(now.getMinutes())}-${pad2(now.getSeconds())}.json`;
+  return `telemark-${word}_${day}_${pad2(now.getHours())}-${pad2(now.getMinutes())}-${pad2(now.getSeconds())}.json`;
 }
 
 /** Why a file was not read: not a competition file, a file of a newer game, or a damaged one. */

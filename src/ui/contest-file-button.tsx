@@ -16,7 +16,9 @@ export function ContestFileButton({ contest }: { contest: SavedContest }) {
   const [said, setSaid] = useState("");
   const save = async () => {
     const now = new Date();
-    const file = new File([contestFileText(contest, now)], contestFileName(now), { type: "application/json" });
+    const file = new File([contestFileText(contest, now)], contestFileName(now, UI_TEXT.fileNames.contest), {
+      type: "application/json",
+    });
     setSaid(T().fileSaved[await handOverFile(file, T().fileTitle, preferShare)]);
   };
   return (

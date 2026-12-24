@@ -27,13 +27,28 @@ describe("a file of replays", () => {
   it("reads back the replays it was written with", () => {
     const entries = [entry("a"), entry("b")];
     expect(readReplayFile(replayFileText(entries, NOW))).toEqual({ entries, unreadable: 0 });
-    expect(replayArchiveName(new Date(2026, 9, 14, 8, 5, 9))).toBe("telemark-powtorki_2026-10-14_08-05-09.zip");
+    expect(replayArchiveName(new Date(2026, 9, 14, 8, 5, 9), "powtorki")).toBe(
+      "telemark-powtorki_2026-10-14_08-05-09.zip",
+    );
   });
 
   it("is named in sections: the game, the moment of the jump to the second and the hill", () => {
     const jumped = { ...entry("a"), dateIso: new Date(2026, 9, 14, 8, 5, 9).toISOString() };
-    expect(replayFileName(jumped)).toBe("telemark-powtorka_2026-10-14_08-05-09_cwiczebna-k90.json");
+    expect(replayFileName(jumped, "powtorka", "\u0106wiczebna")).toBe(
+      "telemark-powtorka_2026-10-14_08-05-09_cwiczebna-k90.json",
+    );
     expect(fileNamePart("Zakopane 1 · Łódź!")).toBe("zakopane-1-lodz");
+  });
+
+  it("names a hill that no file name can spell by its id", () => {
+    const jumped = { ...entry("a"), dateIso: new Date(2026, 9, 14, 8, 5, 9).toISOString() };
+    expect(replayFileName(jumped, "replay", "\u7df4\u7fd2\u53f0")).toBe(
+      "telemark-replay_2026-10-14_08-05-09_own-1-k90.json",
+    );
+  });
+
+  it("spells the letters that no accent can be taken off", () => {
+    expect(fileNamePart("\u00d8vre \u00c6ren \u0110akovo Stra\u00dfe")).toBe("ovre-aeren-dakovo-strasse");
   });
 
   it("reads no more replays than the shelf holds, and counts the rest as unread", () => {

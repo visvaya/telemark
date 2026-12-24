@@ -33,15 +33,17 @@ function distinctNames(files: readonly ZipEntry[]): ZipEntry[] {
  * for each, so each one can be passed on alone.
  */
 export function exportedReplaysFile(entries: readonly ShelfEntry[], now: Date): File {
+  const words = UI_TEXT.fileNames;
+  const nameOf = (entry: ShelfEntry) => replayFileName(entry, words.replay, entry.hill.name);
   const [single] = entries;
   if (entries.length === 1 && single) {
-    return new File([replayFileText([single], now)], replayFileName(single), { type: "application/json" });
+    return new File([replayFileText([single], now)], nameOf(single), { type: "application/json" });
   }
   const files = entries.map((entry) => ({
-    name: replayFileName(entry),
+    name: nameOf(entry),
     bytes: encoder.encode(replayFileText([entry], now)),
   }));
-  return new File([zipFile(distinctNames(files))], replayArchiveName(now), { type: "application/zip" });
+  return new File([zipFile(distinctNames(files))], replayArchiveName(now, words.replays), { type: "application/zip" });
 }
 
 /** What a chosen file holds, before any of it is put on the shelf. */
