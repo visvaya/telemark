@@ -1,9 +1,13 @@
 // The language of the game while it runs: the choice on the settings screen, what a reload keeps and what a player
 // sees when the files of a language cannot be fetched.
-import type { Page } from "@playwright/test";
-import { button, SAVE_KEY } from "./support/app";
+import type { BrowserContext, Page } from "@playwright/test";
+import type { LanguageId } from "../src/text/language";
+import { button, openMenu, press, SAVE_KEY } from "./support/app";
 import { CATALOGS, chooseLanguage, pageTitle } from "./support/catalogs";
+import { startCpuCup } from "./support/competition";
 import { expect, test } from "./support/fixtures";
+import { openSeededReplays, REMOVE_OF_A_REPLAY } from "./support/replays";
+import { setWithin } from "./support/typeset-text";
 
 // The saved language is Polish's rival here, so the browser asks for German.
 test.use({ locale: "de-DE" });
@@ -139,5 +143,71 @@ test.describe("when the files of a language cannot be fetched", () => {
     await page.goto("/");
     await expect(page.getByRole("link", { name: de.page.reload })).toBeVisible();
     await expect(page.getByRole("button", { name: pl.menu.settings })).toHaveCount(0);
+  });
+});
+
+test.describe("a saved language that cannot be fetched, with a browser whose language has signs of its own", () => {
+  test.use({
+    locale: "ja-JP",
+    expectedProblems: /Failed to load resource|net::ERR_FAILED|dynamically imported module|Importing a module script/,
+  });
+
+  test("the first screen waits for the font of the language shown", async ({ page }) => {
+    await page.route(/\/assets\/de-[^/]+\.js$/, (route) => route.abort());
+    // Late enough to miss a first screen that does not wait for it.
+    await page.route(/telemark-japanese[^/]*\.woff2$/, async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      await route.continue();
+    });
+    await page.addInitScript(({ key, save }) => localStorage.setItem(key, save), {
+      key: SAVE_KEY,
+      save: JSON.stringify({ schemaVersion: 2, records: {}, settings: { language: "de" } }),
+    });
+    const drawings = await recordDrawings(page);
+    await page.goto("/");
+    await expect(button(page, ja.menu.settings)).toBeVisible();
+    const [first] = await drawings();
+    expect(first).toMatchObject({ lang: "ja", japaneseReady: true });
+  });
+});
+
+/** A second window of the game chooses another language, which this one then shows too. */
+async function chooseInAnotherWindow(context: BrowserContext, from: LanguageId, to: LanguageId): Promise<void> {
+  const other = await context.newPage();
+  await other.goto("/");
+  await button(other, CATALOGS[from].menu.settings).click();
+  await chooseLanguage(other, from, to);
+}
+
+/** A note of a catalog as the screen shows it: the catalog marks with "|" where a word may break. */
+const noteShowing = (text: string): RegExp => setWithin(text.replaceAll("|", ""));
+
+test.describe("what a screen has said, after another window has changed the language", () => {
+  test.use({ locale: "pl-PL" });
+
+  test("what became of a saved competition is told in the new language", async ({ page, context, traits }) => {
+    // The file comes as a download on every device.
+    await page.addInitScript(() => Object.defineProperty(navigator, "canShare", { value: undefined }));
+    await openMenu(page);
+    await startCpuCup(page, traits);
+    await Promise.all([page.waitForEvent("download"), press(button(page, pl.competition.saveToFile), traits)]);
+    await expect(page.getByRole("status").filter({ hasText: pl.competition.fileSaved.downloaded })).toBeVisible();
+    await chooseInAnotherWindow(context, "pl", "en");
+    await expect(button(page, en.competition.saveToFile)).toBeVisible();
+    await expect(page.getByRole("status").filter({ hasText: en.competition.fileSaved.downloaded })).toBeVisible();
+  });
+
+  test("a question about a removal that lapsed does not come back", async ({ page, context, traits }) => {
+    await openSeededReplays(page, traits);
+    await press(page.getByRole("button", { name: REMOVE_OF_A_REPLAY }).first(), traits);
+    const question = page.getByText(noteShowing(pl.replays.removeArmed));
+    // Shown in its place and read out, so the note stands twice.
+    await expect(question).toHaveCount(2);
+    // The question lapses after its 5 s.
+    await expect(question).toHaveCount(0, { timeout: 10_000 });
+    await chooseInAnotherWindow(context, "pl", "en");
+    await expect(page.getByRole("heading", { level: 1, name: en.replays.title, exact: true })).toBeVisible();
+    await expect(question).toHaveCount(0);
+    await expect(page.getByText(noteShowing(en.replays.removeArmed))).toHaveCount(0);
   });
 });

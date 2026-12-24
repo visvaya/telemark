@@ -44,6 +44,9 @@ async function start(container: Element): Promise<void> {
     webFontsReady(document.fonts, undefined, undefined, signFont === "pixel" ? EXTRA_SIGNS[wanted] : undefined),
   ]);
   if (!shown) return;
+  // Another language than the wanted one is shown where its files are missing: its signs may need a font of their own.
+  if (signFont === "pixel" && UI_LANGUAGE !== wanted)
+    await webFontsReady(document.fonts, undefined, undefined, EXTRA_SIGNS[UI_LANGUAGE]);
   showSignFaces(UI_LANGUAGE, signFont, document.documentElement.style);
   createRoot(container).render(
     <StrictMode>

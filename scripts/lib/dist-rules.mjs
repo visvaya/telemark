@@ -105,8 +105,10 @@ import { isCompatBundleFile } from "./bundle-choice.mjs";
 // Measured on 2026-12-24 at 182994 bytes (207126 for the compatibility bundle) with the hills of the original
 // named by number outside Polish and the choice of the font of a language's own signs, and both raised to the
 // next 100 bytes.
+// Measured on 2026-12-24 at 183032 bytes with the font of a fallback language awaited and the notes of a screen
+// following a change of language; the JavaScript budget raised to the next 100 bytes.
 export const DIST_BUDGETS = {
-  JS_GZIP_BUDGET_BYTES: 183_000,
+  JS_GZIP_BUDGET_BYTES: 183_100,
   COMPAT_JS_GZIP_BUDGET_BYTES: 207_200,
   LANGUAGE_GZIP_BUDGET_BYTES: 14_900,
   CSS_GZIP_BUDGET_BYTES: 27_300,

@@ -77,7 +77,8 @@ interface Props {
  * What the screen tells the player, and next to what: a replay's id, the selected ones, the clean-up or the file
  * that was read. It shows there, where the press was; a screen reader hears it from one place for all.
  */
-type Message = { text: string; error: boolean; at: string } | null;
+/** `asks`: the note asks for the second press of a removal. */
+type Message = { text: string; error: boolean; at: string; asks: boolean } | null;
 const AT_SELECTION = "selection";
 const AT_CLEANUP = "cleanup";
 const AT_FILE = "file";
@@ -188,7 +189,7 @@ function useNotes(setMessage: (message: Message) => void) {
   const sayAt =
     (at: string): Say =>
     (text, error = false) =>
-      setMessage(text === "" ? null : { text, error, at });
+      setMessage(text === "" ? null : { text, error, at, asks: text === T().removeArmed });
   /** A long check of .rpl files, one at a time; a failure of the game's own is told, not left unsaid. */
   const checkRpl = async (at: string, run: (say: Say) => Promise<void>) => {
     if (checking.current) return;
@@ -394,7 +395,7 @@ export function ReplaysScreen(props: Props) {
   const [message, setMessage] = useState<Message>(null);
   const a = useReplayActions(props, setMessage, headingRef);
   // The note that asks for the second press goes when the question does: after it timed out the remove button reads as before.
-  const shown = a.confirming === null && message?.text === T().removeArmed ? null : message;
+  const shown = a.confirming === null && message?.asks === true ? null : message;
   // A note under a replay of a group goes when the group is folded. So does any armed removal: that of the selection
   // or of the oldest ones may take rows of this group.
   const inGroup = (id: string | null | undefined, kind: ShelfKind) => shelf.find((e) => e.id === id)?.kind === kind;

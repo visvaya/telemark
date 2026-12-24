@@ -2,7 +2,7 @@ import { useState } from "react";
 import type { SavedContest } from "../game/contest-save";
 import { contestFileName, contestFileText } from "../storage/contest-file";
 import { UI_TEXT } from "../text/ui-text";
-import { handOverFile } from "./hand-over-file";
+import { handOverFile, type HandOver } from "./hand-over-file";
 import { TOUCH_QUERY, useMediaQuery } from "./use-media-query";
 
 const T = () => UI_TEXT.competition;
@@ -13,13 +13,13 @@ const T = () => UI_TEXT.competition;
  */
 export function ContestFileButton({ contest }: { contest: SavedContest }) {
   const preferShare = useMediaQuery(TOUCH_QUERY);
-  const [said, setSaid] = useState("");
+  const [said, setSaid] = useState<HandOver | null>(null);
   const save = async () => {
     const now = new Date();
     const file = new File([contestFileText(contest, now)], contestFileName(now, UI_TEXT.fileNames.contest), {
       type: "application/json",
     });
-    setSaid(T().fileSaved[await handOverFile(file, T().fileTitle, preferShare)]);
+    setSaid(await handOverFile(file, T().fileTitle, preferShare));
   };
   return (
     <>
@@ -27,7 +27,7 @@ export function ContestFileButton({ contest }: { contest: SavedContest }) {
         {T().saveToFile}
       </button>
       <p className="note" role="status">
-        {said}
+        {said && T().fileSaved[said]}
       </p>
     </>
   );
