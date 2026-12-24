@@ -465,9 +465,6 @@ function readsAtImport(node: unknown): number[] {
 
 const textReadsAtImport = (file: string, source: string): number[] => readsAtImport(parseSync(file, source).program);
 
-/** The modules the game imports, apart from the entry, which needs a page. */
-const MODULES = import.meta.glob(["../**/*.{ts,tsx}", "!../**/*.test.ts", "!../**/test-support/**", "!../main.tsx"]);
-
 // The language is set when the game starts and changes while it runs: a text read once, at the top of a module,
 // would be read before there is any, or stay in the language of then.
 describe("texts read when a module is imported", () => {
@@ -481,11 +478,12 @@ describe("texts read when a module is imported", () => {
     expect(textReadsAtImport("sample.ts", source)).toHaveLength(2);
   });
 
+  const files = readdirSync(SRC, { recursive: true, encoding: "utf8" }).filter(
+    // The module of the texts declares them; nothing there reads one.
+    (file) => /\.tsx?$/u.test(file) && !/\.test\.tsx?$/u.test(file) && file !== join("text", "ui-text.ts"),
+  );
+
   it("are none in any source file", () => {
-    const files = readdirSync(SRC, { recursive: true, encoding: "utf8" }).filter(
-      // The module of the texts declares them; nothing there reads one.
-      (file) => /\.tsx?$/u.test(file) && !/\.test\.tsx?$/u.test(file) && file !== join("text", "ui-text.ts"),
-    );
     expect(files).toContain(join("ui", "app.tsx"));
     expect(files.filter((file) => textReadsAtImport(file, readFileSync(join(SRC, file), "utf8")).length > 0)).toEqual(
       [],
@@ -494,7 +492,9 @@ describe("texts read when a module is imported", () => {
 
   it("are none through a function called there: every module imports with no texts set", async () => {
     vi.resetModules();
-    expect(Object.keys(MODULES).length).toBeGreaterThan(100);
-    await expect(Promise.all(Object.values(MODULES).map((load) => load()))).resolves.toBeDefined();
+    // The entry needs a page. Imported by path, not by a glob, which would count every file as used (knip).
+    const modules = files.filter((file) => !file.includes("test-support") && file !== "main.tsx");
+    expect(modules.length).toBeGreaterThan(100);
+    await expect(Promise.all(modules.map((file) => import(/* @vite-ignore */ join(SRC, file))))).resolves.toBeDefined();
   });
 });

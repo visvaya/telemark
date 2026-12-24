@@ -41,6 +41,7 @@ const noHolder = (holder: string, shown: boolean) => (shown ? "Record" : `No rec
 const broken = () => {
   throw new Error("broken");
 };
+const oneBranch = (holder: string, shown: boolean) => (shown ? `Record: ${holder}` : broken());
 
 describe("the rules of a translated catalog", () => {
   it("accept a full translation", () => {
@@ -75,6 +76,10 @@ describe("the rules of a translated catalog", () => {
 
   it("report a function that gives no text", () => {
     expect(problems({ count: broken })).toEqual(["count: gives no text"]);
+  });
+
+  it("report a function that gives no text for one of the values", () => {
+    expect(problems({ record: oneBranch })).toEqual(["record: gives no text"]);
   });
 
   it("report English left in the Japanese catalog, on request", () => {

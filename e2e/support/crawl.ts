@@ -8,7 +8,8 @@ import { press } from "./app";
 import { CATALOGS } from "./catalogs";
 import type { DeviceTraits } from "./fixtures";
 import { pageNow, waitForPageTime } from "./jump";
-import { seedReplayShelf } from "./replays";
+import { REPLAY_FILE_BYTES, seedReplayShelf } from "./replays";
+import { asSet } from "./typeset-text";
 
 interface Stop {
   page: Page;
@@ -90,12 +91,11 @@ async function menuAndItsScreens(walk: Walk): Promise<void> {
   }
 }
 
-/** A file for the replay screen, with the message it brings. */
-async function refusedImport(walk: Walk, name: string, state: string): Promise<void> {
+/** A file for the replay screen that brings `message`, which a catalog holds with "|" where a word may break. */
+async function refusedImport(walk: Walk, name: string, buffer: Buffer, message: string, state: string): Promise<void> {
   const { page } = walk;
-  const status = page.getByRole("status");
-  await page.locator('input[type="file"]').setInputFiles({ name, mimeType: "", buffer: Buffer.from("{}") });
-  await expect(status).not.toHaveText("");
+  await page.locator('input[type="file"]').setInputFiles({ name, mimeType: "", buffer });
+  await expect(page.getByRole("status")).toHaveText(asSet(message.replaceAll("|", "")));
   await walk.visit(state);
 }
 
@@ -118,8 +118,10 @@ async function replaysScreen(walk: Walk): Promise<void> {
   await tap(walk, page.getByRole("listitem").first().getByRole("button").first());
   await expect(page.getByRole("status")).not.toHaveText("");
   await visit("replays, a replay that does not play");
-  await refusedImport(walk, "jump.rpl", "replays, a damaged file of the original");
-  await refusedImport(walk, "jump.json", "replays, a file that is no replay");
+  const damaged = Buffer.alloc(REPLAY_FILE_BYTES);
+  await refusedImport(walk, "jump.rpl", damaged, t.replays.damaged, "replays, a damaged file of the original");
+  const other = Buffer.from("{}");
+  await refusedImport(walk, "jump.json", other, t.replays.notReplayFile, "replays, a file that is no replay");
 }
 
 /** The setup of a competition, from the menu. */

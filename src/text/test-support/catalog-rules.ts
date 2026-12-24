@@ -53,13 +53,13 @@ const ARGUMENTS: readonly (readonly unknown[])[] = FILLS.flatMap((fill) => {
   return [fill, ...[...singles, ...pairs].map(({ args }) => args)];
 });
 
-/** What a text function gives, or nothing where the sample values do not fit it. */
-function textOf(give: Function, args: readonly unknown[]): string | undefined {
+/** What a text function gives: nothing where it gives no text for the sample values, null where it throws on them. */
+function textOf(give: Function, args: readonly unknown[]): string | null | undefined {
   try {
     const text: unknown = Reflect.apply(give, undefined, args);
     return typeof text === "string" ? text : undefined;
   } catch {
-    return undefined;
+    return null;
   }
 }
 
@@ -83,10 +83,12 @@ function functionProblems(polish: Function, other: Function, path: string, rules
   let otherGives = false;
   for (const args of ARGUMENTS) {
     const source = textOf(polish, args);
-    if (source === undefined) continue;
+    if (typeof source !== "string") continue;
     polishGives = true;
     const text = textOf(other, args);
-    if (text === undefined) continue;
+    // A branch that breaks on values the Polish text takes: another branch would hide it.
+    if (text === null) problems.add("gives no text");
+    if (typeof text !== "string") continue;
     otherGives = true;
     const words = /\p{L}/u.test(wordsOf(source));
     for (const problem of textProblems(source, text, words, path, rules)) problems.add(problem);

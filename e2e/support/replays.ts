@@ -145,6 +145,9 @@ export async function foldAllGroups(page: Page, traits: DeviceTraits): Promise<v
   for (const toggle of all) await expect(toggle).toHaveAttribute("aria-expanded", "false");
 }
 
+/** The size of a replay file of the original: a file of this size with no real content is told to be damaged. */
+export const REPLAY_FILE_BYTES = 1222;
+
 /** The button that removes one replay, by its name: what it does, then the replay. */
 export const REMOVE_OF_A_REPLAY = /^(Usuń: |Na pewno usunąć powtórkę )/;
 
