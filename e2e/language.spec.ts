@@ -114,6 +114,8 @@ test.describe("when the files of a language cannot be fetched", () => {
     await page.goto("/");
     await expect(button(page, en.menu.settings)).toBeVisible();
     await expect(page.locator("html")).toHaveAttribute("lang", "en");
+    await button(page, en.menu.settings).click();
+    await expect(page.getByRole("status").filter({ hasText: en.settings.languageFailed })).toBeVisible();
   });
 
   test("a chosen language that is missing leaves the one shown, and the settings say so", async ({ page }) => {
