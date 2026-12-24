@@ -87,7 +87,7 @@ test.describe("when the files of a language cannot be fetched", () => {
     await expect(page.locator("html")).toHaveAttribute("lang", "en");
   });
 
-  test("a chosen language that is missing leaves the one shown", async ({ page }) => {
+  test("a chosen language that is missing leaves the one shown, and the settings say so", async ({ page }) => {
     await page.route(/\/assets\/fi-[^/]+\.js$/, (route) => route.abort());
     await page.goto("/");
     await button(page, de.menu.settings).click();
@@ -95,6 +95,12 @@ test.describe("when the files of a language cannot be fetched", () => {
     await page.getByRole("combobox", { name: de.settings.language, exact: true }).selectOption("fi");
     await refused;
     await expect(page.getByRole("heading", { level: 1, name: de.settings.title, exact: true })).toBeVisible();
+    const note = page.getByRole("status").filter({ hasText: de.settings.languageFailed });
+    await expect(note).toBeVisible();
+    // Another choice takes the note with it.
+    await page.getByRole("combobox", { name: de.settings.language, exact: true }).selectOption("en");
+    await expect(page.getByRole("heading", { level: 1, name: en.settings.title, exact: true })).toBeVisible();
+    await expect(page.getByText(en.settings.languageFailed)).toHaveCount(0);
   });
 
   test("with no language at all the page keeps its note and offers to load again", async ({ page }) => {

@@ -439,6 +439,7 @@ export const messages: Messages = {
     title: "Innstillinger",
     language: "Språk",
     languageAuto: "fra nettleseren",
+    languageFailed: "Språket kunne ikke lastes ned. Det hjelper å laste siden på nytt med nett.",
     leanTilt: "Lening: vipping",
     leanFinger: "Lening: finger",
     sensitivityGroup: "Følsomhet i styringen",

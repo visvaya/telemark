@@ -651,6 +651,8 @@ export const messages = {
     language: "Język",
     /** The choice that follows the languages of the browser. */
     languageAuto: "z przeglądarki",
+    /** Under the list of languages, when the files of the chosen one could not be fetched. */
+    languageFailed: "Nie udało się pobrać tego języka. Przy połączeniu z internetem pomoże ponowne wczytanie strony.",
     leanTilt: "Pochylanie: przechył",
     leanFinger: "Pochylanie: palec",
     sensitivityGroup: "Czułość sterowania",

@@ -449,6 +449,7 @@ export const messages: Messages = {
     title: "Nastavitve",
     language: "Jezik",
     languageAuto: "iz brskalnika",
+    languageFailed: "Tega jezika ni bilo mogoče prenesti. S povezavo pomaga ponovno nalaganje strani.",
     leanTilt: "Nagibanje: telefon",
     leanFinger: "Nagibanje: prst",
     sensitivityGroup: "Občutljivost upravljanja",

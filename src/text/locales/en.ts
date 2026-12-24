@@ -450,6 +450,7 @@ export const messages: Messages = {
     title: "Settings",
     language: "Language",
     languageAuto: "from the browser",
+    languageFailed: "This language could not be downloaded. Reloading the page while online should help.",
     leanTilt: "Leaning: tilt",
     leanFinger: "Leaning: finger",
     sensitivityGroup: "Control sensitivity",

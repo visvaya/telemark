@@ -459,6 +459,7 @@ export const messages: Messages = {
     title: "Einstellungen",
     language: "Sprache",
     languageAuto: "wie im Browser",
+    languageFailed: "Diese Sprache konnte nicht geladen werden. Mit Internet hilft es, die Seite neu zu laden.",
     leanTilt: "Vorlage: Kippen",
     leanFinger: "Vorlage: Finger",
     sensitivityGroup: "Empfindlichkeit der Steuerung",

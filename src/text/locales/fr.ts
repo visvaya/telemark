@@ -460,6 +460,7 @@ export const messages: Messages = {
     title: "Réglages",
     language: "Langue",
     languageAuto: "celle du navigateur",
+    languageFailed: "Cette langue n'a pas pu être téléchargée. En ligne, recharger la page devrait aider.",
     leanTilt: "Inclinaison\u00a0: en penchant",
     leanFinger: "Inclinaison\u00a0: au doigt",
     sensitivityGroup: "Sensibilité des commandes",

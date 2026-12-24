@@ -78,6 +78,8 @@ interface SideProps {
   settings: Settings;
   originalSounds: OriginalSoundFiles;
   sounds: PageSounds;
+  /** The chosen language could not be fetched. */
+  languageFailed: boolean;
   onSettings: (change: Partial<Settings>) => void;
   onBack: () => void;
   focusOnEntry: boolean;
@@ -87,7 +89,8 @@ interface SideProps {
  * The screens beside the game itself: the two with instructions, the one about the game and the settings; each
  * leads back to the menu.
  */
-function SideScreen({ kind, settings, onSettings, onBack, focusOnEntry, originalSounds, sounds }: SideProps) {
+function SideScreen(props: SideProps) {
+  const { kind, settings, onSettings, onBack, focusOnEntry, originalSounds, sounds, languageFailed } = props;
   if (kind === "settings") {
     return (
       <SettingsScreen
@@ -97,6 +100,7 @@ function SideScreen({ kind, settings, onSettings, onBack, focusOnEntry, original
         focusOnEntry={focusOnEntry}
         originalSounds={originalSounds}
         onTestSound={sounds.onTest}
+        languageFailed={languageFailed}
       />
     );
   }
@@ -402,6 +406,12 @@ function useStoredSave() {
   return { save, persistent: backend.name !== "memory" && !saveFailed, kept: backend.name !== "memory", update };
 }
 
+/** The change of a setting, and the chosen language put on the screen, which may fail. */
+function useSettings(language: Settings["language"], update: ReturnType<typeof useStoredSave>["update"]) {
+  const onSettings = (change: Partial<Settings>) => update((prev) => withSettings(prev, change));
+  return { onSettings, languageFailed: useLanguage(language) };
+}
+
 interface ContestContext {
   contest: ReturnType<typeof useCompetition>;
   save: SaveData;
@@ -597,10 +607,9 @@ export function App({ diagnostics }: AppProps) {
   const { replays, ghost, onFinished, recordSave } = useJumps(stored, screen);
 
   const sounds = usePageSounds(screen.kind, save.settings, files.originalSounds.samples);
-  const onSettings = (change: Partial<Settings>) => update((prev) => withSettings(prev, change));
+  const { onSettings, languageFailed } = useSettings(save.settings.language, update);
   const allHills = [...OWN_HILLS, ...originalHills];
   const keptContest = useKeptContest(show, save, update, allHills);
-  useLanguage(save.settings.language);
 
   const contestShown = contestScreen(screen, {
     ...keptContest,
@@ -659,7 +668,8 @@ export function App({ diagnostics }: AppProps) {
     );
   }
   if (screen.kind === "howto" || screen.kind === "install" || screen.kind === "about" || screen.kind === "settings") {
-    return <SideScreen kind={screen.kind} {...side} originalSounds={files.originalSounds} sounds={sounds} />;
+    const shared = { ...side, originalSounds: files.originalSounds, sounds, languageFailed };
+    return <SideScreen kind={screen.kind} {...shared} />;
   }
   if (screen.kind === "outfit") {
     return (

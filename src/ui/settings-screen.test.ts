@@ -18,6 +18,7 @@ function screen(): string {
       focusOnEntry: false,
       originalSounds: { samples: null, datChosen: false },
       onTestSound: () => undefined,
+      languageFailed: false,
     }),
   );
 }

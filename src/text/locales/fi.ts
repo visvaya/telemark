@@ -441,6 +441,7 @@ export const messages: Messages = {
     title: "Asetukset",
     language: "Kieli",
     languageAuto: "selaimen mukaan",
+    languageFailed: "Kielen lataaminen ei onnistunut. Sivun lataaminen uudelleen verkossa auttaa.",
     leanTilt: "Noja: kallistamalla",
     leanFinger: "Noja: sormella",
     sensitivityGroup: "Ohjauksen herkkyys",

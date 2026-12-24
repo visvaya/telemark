@@ -15,6 +15,8 @@ const page = { documentElement: { lang: "" } };
 
 beforeEach(() => {
   vi.stubGlobal("document", page);
+  // A browser has it; Node does not.
+  vi.stubGlobal("reportError", () => undefined);
 });
 
 afterEach(() => {
@@ -37,8 +39,11 @@ describe("loading a language", () => {
     expect(textWidth("\u3042")).toBeGreaterThan(unknown);
   });
 
-  it("gives nothing to show when the language cannot be fetched", async () => {
+  it("gives nothing to show when the language cannot be fetched, and reports why", async () => {
+    const report = vi.fn<(error: unknown) => void>();
+    vi.stubGlobal("reportError", report);
     await expect(loadLanguage("fr")).resolves.toBeNull();
+    expect(report).toHaveBeenCalledExactlyOnceWith(expect.any(Error));
   });
 
   it("shows the first of the languages that loads, and tells when none does", async () => {

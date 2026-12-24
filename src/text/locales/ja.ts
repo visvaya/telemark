@@ -433,6 +433,7 @@ export const messages: Messages = {
     title: "設定",
     language: "言語",
     languageAuto: "ブラウザに合わせる",
+    languageFailed: "この言語を読み込めませんでした。接続してページを再読み込みすると、もう一度試せます。",
     leanTilt: "前傾の操作：傾き",
     leanFinger: "前傾の操作：指",
     sensitivityGroup: "操作の感度",

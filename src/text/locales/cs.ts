@@ -432,6 +432,7 @@ export const messages: Messages = {
     title: "Nastavení",
     language: "Jazyk",
     languageAuto: "podle prohlížeče",
+    languageFailed: "Tento jazyk se nepodařilo stáhnout. S~připojením pomůže načíst stránku znovu.",
     leanTilt: "Náklon: naklápění",
     leanFinger: "Náklon: prst",
     sensitivityGroup: "Citlivost ovládání",

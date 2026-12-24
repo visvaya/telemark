@@ -21,10 +21,13 @@ interface Props {
   focusOnEntry: boolean;
   originalSounds: OriginalSoundFiles;
   onTestSound: () => void;
+  /** The chosen language could not be fetched, so the one shown stays. */
+  languageFailed: boolean;
 }
 
 /** The settings of the game on a screen of their own, opened from the main menu. */
-export function SettingsScreen({ settings, onSettings, onBack, focusOnEntry, originalSounds, onTestSound }: Props) {
+export function SettingsScreen(props: Props) {
+  const { settings, onSettings, onBack, focusOnEntry, originalSounds, onTestSound, languageFailed } = props;
   const headingRef = useRef<HTMLHeadingElement>(null);
   useEntryFocus(headingRef, focusOnEntry);
   const touch = useMediaQuery(TOUCH_QUERY);
@@ -60,6 +63,11 @@ export function SettingsScreen({ settings, onSettings, onBack, focusOnEntry, ori
           value={settings.language}
           onChange={(language) => onSettings({ language })}
         />
+        {languageFailed && (
+          <p className="note error" role="status">
+            {UI_TEXT.settings.languageFailed}
+          </p>
+        )}
         <SettingsControls
           settings={settings}
           onSettings={onSettings}

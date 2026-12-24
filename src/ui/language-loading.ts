@@ -24,7 +24,8 @@ const CATALOGS: Readonly<Record<LanguageId, () => Promise<{ readonly messages: M
 
 /**
  * Fetches a language. What it gives puts that language on the screen: the texts, the glyphs the picture's font
- * needs for them and the language of the page. Null when its files cannot be fetched.
+ * needs for them and the language of the page. Null when its files cannot be fetched; why is reported, as the
+ * cause may be more than a lost network.
  */
 export async function loadLanguage(id: LanguageId): Promise<(() => void) | null> {
   try {
@@ -37,7 +38,8 @@ export async function loadLanguage(id: LanguageId): Promise<(() => void) | null>
       setTexts(id, messages);
       document.documentElement.lang = id;
     };
-  } catch {
+  } catch (error) {
+    reportError(error);
     return null;
   }
 }
