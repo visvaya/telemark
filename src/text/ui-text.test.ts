@@ -7,6 +7,7 @@ import { OWN_HILL_SPECS } from "../hills/own-hills";
 import { UI_TEXT } from "./ui-text";
 
 const SRC = fileURLToPath(new URL("..", import.meta.url));
+const repositoryFile = (path: string): string => readFileSync(join(SRC, "..", path), "utf8");
 
 /**
  * Where Polish letters with diacritics may stay outside the text module. The simulation, the reading of the
@@ -75,6 +76,13 @@ describe("interface texts", () => {
       .filter((path) => !SKIPPED.some((pattern) => pattern.test(path)) && !(path in ALLOWED))
       .filter((path) => DIACRITIC.test(readFileSync(join(SRC, path), "utf8")));
     expect(offenders).toEqual([]);
+  });
+
+  it("stay out of the page and the manifest, but for the page's Polish notes", () => {
+    // The page holds its notes in every language; the Polish ones are marked as such.
+    const page = repositoryFile("index.html").replaceAll(/<span lang="pl"[^>]*>[^]*?<\/span\s*>/g, "");
+    expect(page).not.toMatch(DIACRITIC);
+    expect(repositoryFile("public/manifest.webmanifest")).not.toMatch(DIACRITIC);
   });
 
   it("are not typed into the attributes of JSX that a player reads or hears", () => {
