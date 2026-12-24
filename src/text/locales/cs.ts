@@ -91,7 +91,7 @@ export const messages: Messages = {
 
   menu: {
     tagline: "Skoky jako z DOSu",
-    homage: { before: "Navazuje na ", original: "Deluxe Ski Jump 2", after: " (Mediamond, Jussi Koskela)" },
+    homage: { before: "Inspirováno hrou ", original: "Deluxe Ski Jump 2", after: " (Mediamond, Jussi Koskela)" },
     navigation: "Hlavní menu",
     training: "Trénink",
     competition: "Závody",
@@ -170,7 +170,7 @@ export const messages: Messages = {
     teamCupTitle: "Pohár družstev",
     cupAfter: (n, of) => `Pořadí po ${n} z ${of} závodů`,
     cupEndSubtitle: (count) => `Konečné výsledky · ${competitions(count)}`,
-    cupNext: (hillLabel, n, of) => `Dál: ${hillLabel} (závod ${n} z ${of})`,
+    cupNext: (hillLabel, n, of) => `Dál: ${hillLabel} (závod\u00a0${n}\u00a0z\u00a0${of})`,
     cupPoints: "Body",
     cupLastPoints: "Posl.",
     cupGained: (points) => `+${points}`,
@@ -246,7 +246,7 @@ export const messages: Messages = {
     duringRound: (round) => `Výsledky během ${round}. kola`,
     columns: {
       place: "Místo",
-      placeShort: "Poř.",
+      placeShort: "M.",
       startNumber: "Startovní číslo",
       startNumberShort: "Č.",
       name: "Závodník",
@@ -433,8 +433,8 @@ export const messages: Messages = {
     language: "Jazyk",
     languageAuto: "podle prohlížeče",
     languageFailed: "Tento jazyk se nepodařilo stáhnout. S\u00a0připojením pomůže načíst stránku znovu.",
-    leanTilt: "Náklon: naklápění",
-    leanFinger: "Náklon: prst",
+    leanTilt: "Náklon: telefonem",
+    leanFinger: "Náklon: prstem",
     sensitivityGroup: "Citlivost ovládání",
     sensitivityDown: "Menší citlivost",
     sensitivityUp: "Větší citlivost",
@@ -497,7 +497,7 @@ export const messages: Messages = {
     countVisitsOff: "Počítat moje návštěvy: vyp.",
     countVisitsNote: "Změna platí od příštího načtení hry. Podrobnosti: „O hře“, část „Soukromí“.",
     tiltRefused: "Přístup k pohybovému senzoru není povolen: skokana nakláníš prstem.",
-    browserFullscreen: "Tuto celou obrazovku zapnul prohlížeč. Vypneš ji klávesou F11.",
+    browserFullscreen: "Režim celé obrazovky zapnul prohlížeč. Vypneš ho klávesou F11.",
   },
 
   outfit: {

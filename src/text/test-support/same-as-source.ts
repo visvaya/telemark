@@ -38,7 +38,7 @@ export const SAME_IN_EVERY_LANGUAGE: readonly string[] = [
 
 export const SAME_IN_LANGUAGES: Readonly<Record<string, readonly LanguageId[]>> = {
   "announcement.distance": ["sk", "sl"],
-  "competition.columns.placeShort": ["sk", "sl"],
+  "competition.columns.placeShort": ["cs", "sk", "sl"],
   "competition.menu": ["cs", "en", "fr", "sk"],
   "competition.originalHills": ["cs", "sk"],
   "competition.podium": ["de", "en"],

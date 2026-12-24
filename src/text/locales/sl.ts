@@ -136,7 +136,7 @@ export const messages: Messages = {
     teams: "Ekipe",
     teamName: (number: number) => `Ekipa ${number}`,
     lastTeam: "Na tekmovanju mora nastopati vsaj ena ekipa.",
-    teamControl: "Vsa ekipa",
+    teamControl: "Celotna ekipa",
     teamControls: { player: "igralci", cpu: "računalnik", mixed: "mešano" },
     memberControls: { player: "igralec", cpu: "računalnik" },
     controlLabel: (who: string) => `Upravljanje: ${who}`,
@@ -178,11 +178,12 @@ export const messages: Messages = {
     teamCupTitle: "Ekipni pokal",
     cupAfter: (n: number, of: number) => `Skupni seštevek po ${n}. tekmi od ${of}`,
     cupEndSubtitle: (count: number) => `Končni rezultati · ${competitions(count)}`,
-    cupNext: (hillLabel: string, n: number, of: number) => `Naprej: ${hillLabel} (tekma ${n} od ${of})`,
+    cupNext: (hillLabel: string, n: number, of: number) =>
+      `Naprej: ${hillLabel} (tekma${NBSP}${n}${NBSP}od${NBSP}${of})`,
     cupPoints: "Točke",
     cupLastPoints: "Zadnja",
     cupGained: (points: number) => `+${points}`,
-    leader: "vodilni",
+    leader: "v vodstvu",
     repeat: "Ponovi tekmovanje",
     podium: "Zmagovalni oder",
     podiumEntry: (place: number, name: string, points: number, wins: number) =>
@@ -241,7 +242,7 @@ export const messages: Messages = {
     saveToFile: "Shrani tekmovanje v datoteko",
     fileTitle: "Tekmovanje iz igre Telemark",
     fileSaved: {
-      shared: "Datoteka tekmovanja je deljena.",
+      shared: "Datoteka tekmovanja je bila deljena.",
       downloaded: "Datoteka tekmovanja je pripravljena: brskalnik jo shrani ali vpraša, kam naj jo shrani.",
       cancelled: "",
     },
@@ -284,7 +285,7 @@ export const messages: Messages = {
       `Rekord na tej napravi: ${distance} m${holder === undefined ? "" : ` · ${holder}`}`,
     noHillRecord: "Rekord na tej napravi: -",
     nextWithPlace: (name: string, place: number) => `Naprej: skače ${name} (${place}.)`,
-    hudName: (name: string, round: number) => `${name.toUpperCase()} · ${round}. SERIJA`,
+    hudName: (name: string, round: number) => `${name.toUpperCase()} · ${round}. SER.`,
     skip: "Preskoči",
     skipKey: " (Enter)",
   },
@@ -345,7 +346,7 @@ export const messages: Messages = {
     confirmRemoveSelected: (count: number) => `Res izbrisati ${count} ${replayObject(count)}?`,
     exportTitle: "Posnetki iz igre Telemark",
     exported: {
-      shared: "Datoteka s~posnetki je deljena.",
+      shared: "Datoteka s~posnetki je bila deljena.",
       downloaded: "Datoteka s~posnetki je pri|prav|lje|na: br|skal|nik jo shrani ali vpraša, kam naj jo shrani.",
       cancelled: "",
     },
@@ -381,7 +382,7 @@ export const messages: Messages = {
       counts: { approximate: number; unfit: number; ownHills: number },
     ) =>
       [
-        `${outcome === "shared" ? "Deljene datoteke .rpl" : "Pri|prav|lje|ne datoteke .rpl"}: ${files}${files > 1 ? " (v~arhivu .zip)" : ""}.${outcome === "shared" ? "" : " Br|skal|nik jih shrani ali vpraša, kam naj jih shrani."}`,
+        `${outcome === "shared" ? "Datoteke .rpl, dane v~skupno rabo" : "Pri|prav|lje|ne datoteke .rpl"}: ${files}${files > 1 ? " (v~arhivu .zip)" : ""}.${outcome === "shared" ? "" : " Br|skal|nik jih shrani ali vpraša, kam naj jih shrani."}`,
         counts.approximate > 0
           ? `Z~majhno razliko v~gibih skakalca, z~enakim re|zul|ta|tom: ${counts.approximate}.`
           : "",
@@ -401,7 +402,7 @@ export const messages: Messages = {
         .join(" "),
     keepForGood: "Shrani trajno",
     rplExported: {
-      shared: "Datoteka .rpl je deljena. V~DSJ2 jo odpreš, ko je v~mapi igre.",
+      shared: "Datoteka .rpl je bila deljena. V~DSJ2 jo odpreš, ko je v~mapi igre.",
       downloaded:
         "Datoteka .rpl je pri|prav|lje|na: br|skal|nik jo shrani ali vpraša, kam naj jo shrani. V~DSJ2 jo odpreš, ko je v~mapi igre.",
       cancelled: "",
@@ -458,8 +459,8 @@ export const messages: Messages = {
     replays: {
       group: "Nastavitve posnetkov",
       recent: (count: number) => (count === 0 ? "Shranjuj zadnje skoke: izkl." : `Shranjuj zadnje skoke: ${count}`),
-      maxAge: "Izbriši posnetke, starejše od (dni)",
-      maxSize: "Izbriši najstarejše, ko posnetki presežejo (MB)",
+      maxAge: "Briši posnetke, starejše od (dni)",
+      maxSize: "Briši najstarejše, ko posnetki presežejo (MB)",
       recordsStay:
         "Obe pravili brišeta shranjene in naložene posnetke ter zadnje skoke; starost se šteje od dneva skoka. Rekordov skakalnic ne brišeta.",
       sliderOn: "Drsnik posnetka: vkl.",
@@ -497,7 +498,7 @@ export const messages: Messages = {
     originalImprovedOn: "Izboljšave izvirnih zvokov: vkl.",
     originalImprovedOff: "Izboljšave izvirnih zvokov: izkl.",
     originalImprovedNote:
-      "Sliši se utripanje zelene luči na zapornici, padci pa so glasnejši in slišni od trka ob tla. Šum vožnje in leta je čistejši. Ko so izboljšave izklopljene, igra zveni kot DSJ2.",
+      "Sliši se utripanje zelene luči pri klopi, padci pa so glasnejši in slišni od trka ob tla. Šum vožnje in leta je čistejši. Ko so izboljšave izklopljene, igra zveni kot DSJ2.",
     hintsOn: "Namigi na skakalnici: vkl.",
     hintsOff: "Namigi na skakalnici: izkl.",
     shortcuts: (keys: readonly string[], on: boolean) =>
@@ -697,7 +698,7 @@ export const messages: Messages = {
       },
       {
         title: "Enake točke v pokalu",
-        text: "Višje je skakalec ali ekipa z več zmagami, nato z več drugimi in nadaljnjimi mesti; pri popolni izenačenosti odloča žreb, kot po pravilih FIS. Med pokalom si izenačeni po točkah delijo mesto, v končni razvrstitvi ima vsak svojega.",
+        text: "Višje je skakalec ali ekipa z več zmagami, nato z več drugimi in nadaljnjimi mesti; pri popolni izenačenosti odloča žreb, kot po pravilih FIS. Med pokalom si izenačeni po točkah delijo mesto, v končni razvrstitvi ima vsak svoje.",
       },
       {
         title: "Doskok tekmecev",
@@ -865,7 +866,7 @@ export const messages: Messages = {
     replayPaused: (speed: string) => `POSNETEK ${speed}: PAVZA`,
     phase: {
       crash: "PADEC",
-      gate: "ZAPORNICA",
+      gate: "KLOP",
       inrun: "ZALET",
       takeoff: "ODSKOK",
       flight: "LET",

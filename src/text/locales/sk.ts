@@ -13,12 +13,12 @@ const replayWord = (count: number): string => plural(count, { one: "záznam", fe
 const TELEMARK = "Telemark je dopad s jednou nohou vysunutou pred druhou.";
 
 const mouseSteps = (letters: boolean): readonly string[] => [
-  `Keď ti vietor vyhovuje, klikáš ľavým tlačidlom myši${letters ? " (alebo stláčaš Z)" : ""} a skokan sa rozbehne. Na štart je 16 sekúnd.`,
-  `Tesne pred hranou stola stláčaš obe tlačidlá myši naraz${letters ? " (alebo Z a X)" : ""} a po odraze ich púšťaš. S jedným tlačidlom je odraz slabší.`,
+  `Keď ti vietor vyhovuje, klikneš ľavým tlačidlom myši${letters ? " (alebo stlačíš Z)" : ""} a skokan sa rozíde. Na štart je 16 sekúnd.`,
+  `Tesne pred hranou stola stlačíš obe tlačidlá myši naraz${letters ? " (alebo Z a X)" : ""} a po odraze ich pustíš. S jedným tlačidlom je odraz slabší.`,
   "Myš posúvaš k sebe a od seba a tým nakláňaš skokana; to isté robia šípky hore a dole.",
-  `${TELEMARK} Tesne nad zemou stláčaš ľavé alebo pravé tlačidlo, najlepšie asi 0,4 sekundy pred dopadom. Druhé tlačidlo stlačené hneď po prvom dáva úzky telemark; čím dlhšia prestávka, tým širší.`,
+  `${TELEMARK} Tesne nad zemou stlačíš ľavé alebo pravé tlačidlo, najlepšie asi 0,4 sekundy pred dopadom. Druhé tlačidlo stlačené hneď po prvom dáva úzky telemark; čím dlhšia prestávka, tým širší.`,
   "Keď stlačíš obe tlačidlá naraz, skokan dopadne na obe nohy. Pri veľmi dlhom skoku je to istejší dopad, ale známky za štýl sú nižšie.",
-  `Keď sa objavia známky, klikáš ľavým tlačidlom${letters ? " (alebo stláčaš R)" : ""} a ideš na ďalší skok. Keď skokan zastane v dojazde, ${letters ? "kláves P ukáže záznam skoku a S ho uloží" : "skok si môžeš pozrieť a uložiť v menu"}. V zázname ho medzerník alebo kliknutie na obraz zastaví a znova spustí.`,
+  `Keď sa objavia známky, klikneš ľavým tlačidlom${letters ? " (alebo stlačíš R)" : ""} a ideš na ďalší skok. Keď skokan zastane v dojazde, ${letters ? "kláves P ukáže záznam skoku a S ho uloží" : "skok si môžeš pozrieť a uložiť v menu"}. V zázname ho medzerník alebo kliknutie na obraz zastaví a znova spustí.`,
   "Esc otvára menu s nastaveniami a týmto návodom; hra vtedy stojí. Celú obrazovku zapneš v menu alebo klávesom F11 v prehliadači.",
 ];
 
@@ -93,7 +93,7 @@ export const messages: Messages = {
 
   menu: {
     tagline: "Skoky ako z DOS-u",
-    homage: { before: "Nadväzuje na ", original: "Deluxe Ski Jump 2", after: " (Mediamond, Jussi Koskela)" },
+    homage: { before: "Inšpirované hrou ", original: "Deluxe Ski Jump 2", after: " (Mediamond, Jussi Koskela)" },
     navigation: "Hlavné menu",
     training: "Tréning",
     competition: "Preteky",
@@ -176,7 +176,7 @@ export const messages: Messages = {
     teamCupTitle: "Pohár družstiev",
     cupAfter: (n: number, of: number) => `Poradie po ${n} z ${of} súťaží`,
     cupEndSubtitle: (count: number) => `Konečné výsledky · ${competitions(count)}`,
-    cupNext: (hillLabel: string, n: number, of: number) => `Ďalej: ${hillLabel} (súťaž ${n} z ${of})`,
+    cupNext: (hillLabel: string, n: number, of: number) => `Ďalej: ${hillLabel} (súťaž\u00a0${n}\u00a0z\u00a0${of})`,
     cupPoints: "Body",
     cupLastPoints: "Posl.",
     cupGained: (points: number) => `+${points}`,
@@ -304,7 +304,7 @@ export const messages: Messages = {
     needsGame:
       "Zá|zna|my z~DSJ2 po|tre|bu|jú mos|tí|ky z~DSJ2 a~tie sa ob|ja|via po na|čí|ta|ní sú|bo|rov DSJ2 v~hlav|nom me|nu.",
     notReplay: "To|to nie je sú|bor so zá|zna|mom DSJ2 (.rpl).",
-    damaged: "Sú|bor so zá|zna|mom je po|ško|de|ný: kon|trol|ný sú|čet ne|sed|í.",
+    damaged: "Sú|bor so zá|zna|mom je po|ško|de|ný: kon|trol|ný sú|čet ne|se|dí.",
     badValues: "Zá|znam má ne|správ|ne úda|je a~ne|dá sa pre|hrať.",
     noHill: (hillNumber: number) =>
       `Na|čí|ta|ný Dsj.exe ne|má mos|tík č. ${hillNumber}, z~kto|ré|ho je ten|to zá|znam.`,
@@ -345,8 +345,8 @@ export const messages: Messages = {
     confirmRemoveSelected: (count: number) => `Naozaj vymazať ${count} ${replayWord(count)}?`,
     exportTitle: "Záznamy z hry Telemark",
     exported: {
-      shared: "Sú|bor so zá|znam|mi je zdie|ľa|ný.",
-      downloaded: "Sú|bor so zá|znam|mi je pri|pra|ve|ný: pre|hlia|dač ho ulo|ží ale|bo sa opý|ta, kam ho ulo|žiť.",
+      shared: "Sú|bor so zá|zna|ma|mi je zdie|ľa|ný.",
+      downloaded: "Sú|bor so zá|zna|ma|mi je pri|pra|ve|ný: pre|hlia|dač ho ulo|ží ale|bo sa opý|ta, kam ho ulo|žiť.",
       cancelled: "",
     },
     imported: (added: number, already: number) =>
@@ -364,7 +364,7 @@ export const messages: Messages = {
     notReplayFile: "To|to nie je sú|bor so zá|zna|mom DSJ2 (.rpl) ani sú|bor zá|zna|mov tej|to hry.",
     onlyForVisit: "Tento prehliadač nedovolí uložiť záznamy natrvalo: po zatvorení stránky zmiznú.",
     budgetFull: "Zá|zna|my už za|be|ra|jú ce|lé vy|hra|de|né mies|to. Na ulo|že|nie no|vých sta|čí vy|ma|zať star|šie.",
-    notTrue: "Ten|to zá|znam ne|sed|í s~tou|to ver|ziou hry ale|bo je po|ško|de|ný, tak|že sa ne|dá po|zrieť.",
+    notTrue: "Ten|to zá|znam ne|se|dí s~tou|to ver|ziou hry ale|bo je po|ško|de|ný, tak|že sa ne|dá po|zrieť.",
     hillMissing:
       "Mos|tík z~toh|to zá|zna|mu v~hre nie je: mos|tí|ky z~DSJ2 sa ob|ja|via po na|čí|ta|ní sú|bo|rov DSJ2 v~hlav|nom me|nu.",
     hillRetired:
@@ -511,12 +511,12 @@ export const messages: Messages = {
     distancePrecision: "Presnosť dĺžky skoku",
     distancePrecisionName: { cm: "0,01 m", half: "0,5 m, ako v DSJ2" },
     halfMetresNote:
-      "Príklad: skok dlhý 100,37 m. Pri 0,01 m ukazujú lišta skoku a tabuľka pretekov 100,37 m, pri 0,5 m ukazujú 100,0 m. Rekordy a zoznam záznamov vždy uvádzajú centimetre a body sa vždy počítajú od pol metra, ako v DSJ2.",
+      "Príklad: skok dlhý 100,37 m. Pri 0,01 m ukazujú lišta skoku a tabuľka pretekov 100,37 m, pri 0,5 m ukazujú 100,0 m. Rekordy a zoznam záznamov vždy uvádzajú centimetre a body sa vždy počítajú s presnosťou na pol metra, ako v DSJ2.",
     countVisitsOn: "Počítať moje návštevy: zap.",
     countVisitsOff: "Počítať moje návštevy: vyp.",
     countVisitsNote: "Zmena platí od ďalšieho načítania hry. Podrobnosti: „O hre“, časť „Súkromie“.",
-    tiltRefused: "Chýba súhlas so senzorom pohybu: skokana nakláňaš prstom.",
-    browserFullscreen: "Túto celú obrazovku zapol prehliadač. Vypneš ju klávesom F11.",
+    tiltRefused: "Chýba súhlas s použitím senzora pohybu: skokana nakláňaš prstom.",
+    browserFullscreen: "Režim celej obrazovky zapol prehliadač. Vypneš ho klávesom F11.",
   },
 
   outfit: {
@@ -660,21 +660,21 @@ export const messages: Messages = {
     steps: {
       mouse: mouseSteps(true),
       touch: [
-        "Keď ti vietor vyhovuje, ťukáš na pole Ľ a skokan sa rozbehne. Na štart je 16 sekúnd.",
-        "Tesne pred hranou stola ťukáš na polia Ľ a P naraz a po odraze prsty zdvihneš. S jedným poľom je odraz slabší.",
+        "Keď ti vietor vyhovuje, ťukneš na pole Ľ a skokan sa rozíde. Na štart je 16 sekúnd.",
+        "Tesne pred hranou stola ťukneš na polia Ľ a P naraz a po odraze prsty zdvihneš. S jedným poľom je odraz slabší.",
         "Posúvaš prst hore a dole po poli Ľ a skokan sa nakláňa. Prst tam môže zostať počas celého letu; môžeš ho aj zdvihnúť a priložiť znova.",
-        `${TELEMARK} Tesne nad zemou ťukáš na pole P, najlepšie asi 0,4 sekundy pred dopadom. Druhé ťuknutie na P hneď po prvom dáva úzky telemark; čím dlhšia prestávka, tým širší.`,
+        `${TELEMARK} Tesne nad zemou ťukneš na pole P, najlepšie asi 0,4 sekundy pred dopadom. Druhé ťuknutie na P hneď po prvom dáva úzky telemark; čím dlhšia prestávka, tým širší.`,
         "Keď ťukneš na polia Ľ a P naraz, skokan dopadne na obe nohy. Pri veľmi dlhom skoku je to istejší dopad, ale známky za štýl sú nižšie.",
-        "Keď sa objavia známky, ťukáš na pole Ľ a ideš na ďalší skok.",
+        "Keď sa objavia známky, ťukneš na pole Ľ a ideš na ďalší skok.",
         "Tlačidlo pauzy v rohu obrazovky otvára menu s nastaveniami a týmto návodom; hra vtedy stojí.",
       ],
       tilt: [
-        "Keď ti vietor vyhovuje, ťukáš na displej a skokan sa rozbehne. Na štart je 16 sekúnd.",
-        "Tesne pred hranou stola ťukáš na displej dvoma palcami naraz a po odraze ich zdvihneš. S jedným palcom je odraz slabší.",
+        "Keď ti vietor vyhovuje, ťukneš na displej a skokan sa rozíde. Na štart je 16 sekúnd.",
+        "Tesne pred hranou stola ťukneš na displej dvoma palcami naraz a po odraze ich zdvihneš. S jedným palcom je odraz slabší.",
         "Telefón otáčaš k sebe a od seba a skokan sa nakloní o toľko, o koľko otočíš telefón. Keď telefón držíš nehybne, skokan zostane takto naklonený.",
-        `${TELEMARK} Tesne nad zemou ťukáš na displej jedným palcom, najlepšie asi 0,4 sekundy pred dopadom. Druhý palec priložený hneď po prvom dáva úzky telemark; čím dlhšia prestávka, tým širší.`,
+        `${TELEMARK} Tesne nad zemou ťukneš na displej jedným palcom, najlepšie asi 0,4 sekundy pred dopadom. Druhý palec priložený hneď po prvom dáva úzky telemark; čím dlhšia prestávka, tým širší.`,
         "Keď priložíš dva palce naraz, skokan dopadne na obe nohy. Pri veľmi dlhom skoku je to istejší dopad, ale známky za štýl sú nižšie.",
-        "Keď sa objavia známky, ťukáš na displej a ideš na ďalší skok.",
+        "Keď sa objavia známky, ťukneš na displej a ideš na ďalší skok.",
         "Tlačidlo pauzy v rohu obrazovky otvára menu s nastaveniami a týmto návodom; hra vtedy stojí.",
       ],
     },
@@ -798,10 +798,10 @@ export const messages: Messages = {
       keptLast: "Posledný skok je uložený na obrazovke „Záznamy“.",
       alreadyKept: "Tento skok je už uložený.",
     },
-    tiltQuestion: "Nakláňať skokana nakláňaním telefónu? Prehliadač si vypýta súhlas so senzorom pohybu.",
+    tiltQuestion: "Nakláňať skokana nakláňaním telefónu? Prehliadač požiada o prístup k senzoru pohybu.",
     tiltYes: "Áno, telefónom",
     tiltNo: "Nie, prstom",
-    tiltNoSensor: "Telefón neposkytuje náklon: tentoraz nakláňaš prstom.",
+    tiltNoSensor: "Telefón neudáva náklon: tentoraz nakláňaš prstom.",
     turnLandscape: "Keď otočíš telefón na šírku, bude na skok viac miesta.",
     padKey: { left: "Ľ", right: "P" },
     padName: (label: string, shown: readonly string[]) => `${label}. ${shown.join(", ")}`,
