@@ -9,8 +9,12 @@ import { describe, expect, it } from "vitest";
 const UI = fileURLToPath(new URL(".", import.meta.url));
 const FIELD = /<(input|textarea)\b/g;
 const REQUIRED = ["spellCheck={false}", 'autoCorrect="off"'];
-/** The input types that take words; an input without a type is one of them. */
-const TEXT_TYPES = new Set(['"text"', '"search"']);
+/** The input types that take no words. Any other input, also one without a type, is checked. */
+const WORDLESS_TYPES = new Set(
+  "button checkbox color date datetime-local file hidden image month number radio range reset submit time week"
+    .split(" ")
+    .map((type) => `"${type}"`),
+);
 
 /** The opening tag that starts at `from`: up to the first `>` outside the braces of its attributes. */
 function openingTag(source: string, from: number): string {
@@ -28,9 +32,8 @@ function textFields(source: string): { line: number; missing: string[] }[] {
   return [...source.matchAll(FIELD)].flatMap((match) => {
     const tag = openingTag(source, match.index);
     const type = /\stype=("[^"]*"|\{)/.exec(tag)?.[1];
-    // A type given as an expression may be a text type at run time.
-    const words = match[1] === "textarea" || type === undefined || type === "{" || TEXT_TYPES.has(type);
-    if (!words) return [];
+    // A type given as an expression may be one that takes words at run time, so it is checked too.
+    if (match[1] === "input" && type !== undefined && WORDLESS_TYPES.has(type)) return [];
     return [
       {
         line: source.slice(0, match.index).split("\n").length,
