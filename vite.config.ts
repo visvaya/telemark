@@ -95,7 +95,8 @@ export default defineConfig(({ mode }) => ({
   define: { "import.meta.env.GAME_VERSION": JSON.stringify(packageVersion()) },
   build: {
     // One stylesheet for both bundles. Split per chunk, the compatibility bundle would carry the CSS again and add
-    // it as a <style> element, which the page's policy refuses; the game is one chunk, so the split gains nothing.
+    // it as a <style> element, which the page's policy refuses; all the styles are the game's, which is one chunk
+    // (the others are the language files, with no styles), so the split gains nothing.
     cssCodeSplit: false,
     // The stylesheet is written for the oldest browsers of the compatibility bundle; the plugin would set
     // Chrome 61, and the CSS would carry rewrites that no supported browser needs.

@@ -212,10 +212,6 @@ describe("interface texts", () => {
     expect(UI_TEXT.ownHills).toEqual(Object.fromEntries(OWN_HILL_SPECS.map((hill) => [hill.id, hill.name])));
   });
 
-  it("keeps the words of the names of downloaded files in ASCII", () => {
-    for (const word of Object.values(UI_TEXT.fileNames)) expect(word).toMatch(/^[a-z]+$/u);
-  });
-
   it("asks about several replays with the right form of the word", () => {
     expect(UI_TEXT.replays.confirmRemoveSelected(1)).toBe("Na pewno usunąć 1 powtórkę?");
     expect(UI_TEXT.replays.confirmRemoveSelected(3)).toBe("Na pewno usunąć 3 powtórki?");

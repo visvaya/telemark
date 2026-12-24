@@ -40,13 +40,20 @@ function strings(part: unknown, path: string): [string, string][] {
 /** An original hill's K point, with as many digits as the longest has. */
 const LONG_K_POINT_M = 200;
 
-describe("the hill titles of the picture", () => {
-  const catalogs: [string, Messages][] = [
-    ["pl", polish],
-    ...Object.entries(CATALOGS).map(([path, { messages }]): [string, Messages] => [idOf(path), messages]),
-  ];
+/** Every catalog of the game, the Polish one first. */
+const ALL_CATALOGS: [string, Messages][] = [
+  ["pl", polish],
+  ...Object.entries(CATALOGS).map(([path, { messages }]): [string, Messages] => [idOf(path), messages]),
+];
 
-  it.each(catalogs)("fit their room in %s", (id, messages) => {
+describe("the words of the names of downloaded files", () => {
+  it.each(ALL_CATALOGS)("are ASCII in %s", (_id, messages) => {
+    expect(Object.values(messages.fileNames).filter((word) => !/^[a-z]+$/u.test(word))).toEqual([]);
+  });
+});
+
+describe("the hill titles of the picture", () => {
+  it.each(ALL_CATALOGS)("fit their room in %s", (id, messages) => {
     setWideGlyphs(id === "ja" ? JAPANESE_GLYPHS : {});
     const names: Readonly<Record<string, string | undefined>> = messages.ownHills;
     const titles = [
