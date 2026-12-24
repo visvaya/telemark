@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { brotliDecompressSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
 import { JAPANESE_GLYPHS } from "../render/japanese-glyphs";
-import { fontDraws, setWideGlyphs } from "../render/pixel-font";
+import { fontDraws } from "../render/pixel-font";
 
 /**
  * Names keep every character the picture's font draws (`fontDraws`), and the menus set them in the text font and in
@@ -167,12 +167,10 @@ describe("fonts of the Japanese texts", () => {
   });
 
   it("hold every Japanese character of the catalog in the picture", () => {
-    setWideGlyphs(JAPANESE_GLYPHS);
-    expect(wide.filter((ch) => !fontDraws(ch))).toEqual([]);
-    setWideGlyphs({});
+    expect(wide.filter((ch) => !(ch in JAPANESE_GLYPHS) && !fontDraws(ch))).toEqual([]);
   });
 
-  it("hold on the screens every character the picture can then draw, as a name may hold it", () => {
+  it("hold on the screens every character of the picture's table", () => {
     expect(missingOnJapaneseScreens(Object.keys(JAPANESE_GLYPHS))).toEqual([]);
   });
 });

@@ -245,14 +245,14 @@ describe("wide glyphs given to the font", () => {
     expect(fb.pixels[3 * fb.width + 2 + 8 + 1]).toBe(INK);
   });
 
-  it("counts the table's characters as drawn once it is given, and not before", () => {
+  it("draws the table's characters once it is given, and lets no name keep them", () => {
     const unknown = render("?", 10);
     expect(fontDraws(HIRAGANA_A)).toBe(false);
     expect(render(HIRAGANA_A, 10)).toEqual(unknown);
     expect(textWidth(HIRAGANA_A)).toBe(5);
 
     setWideGlyphs(TABLE);
-    expect(fontDraws(HIRAGANA_A)).toBe(true);
+    expect(fontDraws(HIRAGANA_A)).toBe(false);
     expect(render(HIRAGANA_A, 10)).not.toEqual(unknown);
     expect(textWidth(HIRAGANA_A)).toBe(7);
   });

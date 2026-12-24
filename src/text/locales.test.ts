@@ -50,11 +50,12 @@ describe("the catalogs of the other languages", () => {
 
       it("writes the picture's texts in letters its font has, within its width", () => {
         // Japanese is written with the glyphs the game gives the font along with that language.
-        setWideGlyphs(id === "ja" ? JAPANESE_GLYPHS : {});
+        const wideGlyphs = id === "ja" ? JAPANESE_GLYPHS : {};
+        setWideGlyphs(wideGlyphs);
         const drawn = [...strings(messages.hud, "hud"), ...strings(messages.ownHills, "ownHills")];
         const unknown = drawn.flatMap(([at, text]) =>
           Array.from(text)
-            .filter((ch) => ch !== "\u2009" && !/\p{M}/u.test(ch) && !fontDraws(ch))
+            .filter((ch) => ch !== "\u2009" && !/\p{M}/u.test(ch) && !fontDraws(ch) && !(ch in wideGlyphs))
             .map((ch) => `${at}: ${ch}`),
         );
         expect(unknown).toEqual([]);

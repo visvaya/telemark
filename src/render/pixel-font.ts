@@ -216,20 +216,25 @@ function ownBodyOf(ch: string): { rows: readonly string[]; top: number } | null 
     return BELOW.has(markName) ? { rows: [...rows, ...mark], top: 0 } : { rows: [...mark, ...rows], top: -MARK_ROWS };
   }
   const plain = GLYPHS[up];
-  if (plain) return { rows: plain, top: 0 };
+  return plain ? { rows: plain, top: 0 } : null;
+}
+
+/** The body of a character the font was given a wide glyph for; null for one it was not. */
+function wideBodyOf(ch: string): { rows: readonly string[]; top: number } | null {
   const wide = wideGlyphs[ch];
   return wide === undefined ? null : { rows: wideRows(wide), top: 0 };
 }
 
 function bodyOf(ch: string): { rows: readonly string[]; top: number } {
   if (COMBINING.test(ch) || ch === UNIT_GAP) return { rows: [], top: 0 };
-  return ownBodyOf(ch) ?? { rows: GLYPHS["?"] ?? [], top: 0 };
+  return ownBodyOf(ch) ?? wideBodyOf(ch) ?? { rows: GLYPHS["?"] ?? [], top: 0 };
 }
 
 /**
  * Whether the font draws a character with a glyph of its own (lower case as its capital), rather than the question
  * mark it puts for any other; marks that combine with the letter before and the thin space before units draw
- * nothing, so they do not count. Also tells which characters stored names may keep.
+ * nothing, so they do not count. Also tells which characters names may keep, so the wide glyphs given to the
+ * font do not count either: a name stays whole whatever language the game is in.
  */
 export function fontDraws(ch: string): boolean {
   return !COMBINING.test(ch) && ch !== UNIT_GAP && ownBodyOf(ch) !== null;
