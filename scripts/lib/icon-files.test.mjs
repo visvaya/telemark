@@ -60,7 +60,7 @@ test("the manifest starts the game at the root of its address and does not force
   );
   assert.equal(MANIFEST.name, "Telemark");
   assert.equal(MANIFEST.short_name, "Telemark");
-  assert.equal(MANIFEST.lang, "pl");
+  assert.equal(MANIFEST.lang, "en");
   assert.equal(MANIFEST.display, "fullscreen");
   assert.equal(MANIFEST.background_color, "#000000");
   assert.equal(MANIFEST.theme_color, "#000000");
