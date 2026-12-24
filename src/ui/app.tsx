@@ -406,10 +406,10 @@ function useStoredSave() {
   return { save, persistent: backend.name !== "memory" && !saveFailed, kept: backend.name !== "memory", update };
 }
 
-/** The change of a setting, and the chosen language put on the screen, which may fail. */
-function useSettings(language: Settings["language"], update: ReturnType<typeof useStoredSave>["update"]) {
+/** The change of a setting, and the chosen language and font put on the screen; the language may fail. */
+function useSettings({ language, signFont }: Settings, update: ReturnType<typeof useStoredSave>["update"]) {
   const onSettings = (change: Partial<Settings>) => update((prev) => withSettings(prev, change));
-  return { onSettings, languageFailed: useLanguage(language) };
+  return { onSettings, languageFailed: useLanguage(language, signFont) };
 }
 
 interface ContestContext {
@@ -607,7 +607,7 @@ export function App({ diagnostics }: AppProps) {
   const { replays, ghost, onFinished, recordSave } = useJumps(stored, screen);
 
   const sounds = usePageSounds(screen.kind, save.settings, files.originalSounds.samples);
-  const { onSettings, languageFailed } = useSettings(save.settings.language, update);
+  const { onSettings, languageFailed } = useSettings(save.settings, update);
   const allHills = [...OWN_HILLS, ...originalHills];
   const keptContest = useKeptContest(show, save, update, allHills);
 

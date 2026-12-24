@@ -443,6 +443,8 @@ export const messages: Messages = {
     language: "Kieli",
     languageAuto: "selaimen mukaan",
     languageFailed: "Kielen lataaminen ei onnistunut. Sivun lataaminen uudelleen verkossa auttaa.",
+    signFont: "Merkkien fontti",
+    signFontName: { pixel: "pikselifontti", system: "laitteen fontti" },
     leanTilt: "Noja: kallistamalla",
     leanFinger: "Noja: sormella",
     sensitivityGroup: "Ohjauksen herkkyys",

@@ -451,6 +451,8 @@ export const messages: Messages = {
     language: "Jezik",
     languageAuto: "iz brskalnika",
     languageFailed: "Tega jezika ni bilo mogoče prenesti. S povezavo pomaga ponovno nalaganje strani.",
+    signFont: "Pisava znakov",
+    signFontName: { pixel: "pikselna", system: "iz naprave" },
     leanTilt: "Nagibanje: telefon",
     leanFinger: "Nagibanje: prst",
     sensitivityGroup: "Občutljivost upravljanja",

@@ -1,8 +1,8 @@
 /*
  * The fonts are part of this stylesheet (vite.config.ts inlines them), so no screen is ever laid out in the
  * fallback font first and then moved when the web font arrives. Only the woff2 files: every browser that runs
- * the game reads them. The Japanese font alone stays a file of its own, so that only a page showing Japanese
- * fetches it.
+ * the game reads them. The Japanese font alone stays a file of its own, so that only a page that draws with
+ * it fetches it.
  */
 
 /* Silkscreen 400, the unicode ranges of its two files as @fontsource/silkscreen declares them. */

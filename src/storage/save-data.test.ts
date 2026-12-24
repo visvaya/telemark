@@ -18,6 +18,18 @@ describe("the language of the save", () => {
   });
 });
 
+describe("the font of the signs in the save", () => {
+  it("is the pixel one until the player chooses, also in a save from before the choice", () => {
+    expect(DEFAULT_SETTINGS.signFont).toBe("pixel");
+    expect(stored({ language: "ja" }).settings.signFont).toBe("pixel");
+  });
+
+  it("keeps a chosen one and drops one the game does not have", () => {
+    expect(stored({ signFont: "system" }).settings.signFont).toBe("system");
+    expect(stored({ signFont: "serif" }).settings.signFont).toBe("pixel");
+  });
+});
+
 describe("the holder of a record", () => {
   const jump = { distanceM: 80, points: 100, fell: false };
   const record = { distanceM: 80, points: 100, dateIso: NOW.toISOString() };

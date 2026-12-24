@@ -460,6 +460,8 @@ export const messages: Messages = {
     language: "Sprache",
     languageAuto: "wie im Browser",
     languageFailed: "Diese Sprache konnte nicht geladen werden. Mit Internet hilft es, die Seite neu zu laden.",
+    signFont: "Zeichenschrift",
+    signFontName: { pixel: "Pixelschrift", system: "vom Gerät" },
     leanTilt: "Vorlage: Kippen",
     leanFinger: "Vorlage: Finger",
     sensitivityGroup: "Empfindlichkeit der Steuerung",

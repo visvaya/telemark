@@ -1,4 +1,4 @@
-import type { LanguageId } from "../text/language";
+import type { ExtraSigns } from "./language-signs";
 
 /** The part of `document.fonts` that loading needs. */
 export interface FontLoader {
@@ -16,14 +16,9 @@ const WEB_FONT_REQUESTS = [
   { font: '1em "Telemark Screen"', text: "Telemark" },
 ] as const;
 
-/** The face a language needs on top of those, with a text of its own range. */
-const LANGUAGE_FONT_REQUESTS: Partial<Record<LanguageId, { font: string; text: string }>> = {
-  ja: { font: '1em "Telemark Japanese"', text: "\u3042" },
-};
-
 /**
  * How long the first screen waits for the fonts. They are inside the stylesheet, so loading them is decoding
- * them, all but the Japanese one, a file of its own; the limit keeps a slow network, or a browser that never
+ * them, all but the face of a language's own signs, a file of its own; the limit keeps a slow network, or a browser that never
  * answers, from holding the game back.
  * @internal Exported for tests and tools; the game does not import it.
  */
@@ -44,11 +39,12 @@ export async function webFontsReady(
   fonts: FontLoader | undefined,
   limitMs: number = FONT_WAIT_LIMIT_MS,
   wait: Wait = waitWithTimer,
-  language?: LanguageId,
+  signs?: Pick<ExtraSigns, "face" | "sample">,
 ): Promise<void> {
   if (!fonts) return;
-  const own = language === undefined ? undefined : LANGUAGE_FONT_REQUESTS[language];
-  const requests = own ? [...WEB_FONT_REQUESTS, own] : WEB_FONT_REQUESTS;
+  const requests = signs
+    ? [...WEB_FONT_REQUESTS, { font: `1em "${signs.face}"`, text: signs.sample }]
+    : WEB_FONT_REQUESTS;
   const loaded = Promise.allSettled(requests.map(async ({ font, text }) => fonts.load(font, text)));
   await Promise.race([loaded, wait(limitMs)]);
 }

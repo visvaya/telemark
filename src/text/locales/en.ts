@@ -451,6 +451,8 @@ export const messages: Messages = {
     language: "Language",
     languageAuto: "from the browser",
     languageFailed: "This language could not be downloaded. Reloading the page while online should help.",
+    signFont: "Character font",
+    signFontName: { pixel: "pixel", system: "from the device" },
     leanTilt: "Leaning: tilt",
     leanFinger: "Leaning: finger",
     sensitivityGroup: "Control sensitivity",

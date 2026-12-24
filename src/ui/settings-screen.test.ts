@@ -3,7 +3,9 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { DEFAULT_SETTINGS } from "../storage/save-data";
 import { LANGUAGE_IDS, LANGUAGE_NAMES } from "../text/language";
-import { UI_TEXT } from "../text/ui-text";
+import { messages as ja } from "../text/locales/ja";
+import { messages as pl } from "../text/locales/pl";
+import { setTexts, UI_TEXT } from "../text/ui-text";
 import { SettingsScreen } from "./settings-screen";
 
 /** The settings screen as a desktop browser first draws it. */
@@ -22,6 +24,25 @@ function screen(): string {
     }),
   );
 }
+
+describe("the choice of the font of the signs", () => {
+  afterEach(() => {
+    setTexts("pl", pl);
+    vi.unstubAllGlobals();
+  });
+
+  it("is under the list of languages in a language with signs the game's fonts lack", () => {
+    setTexts("ja", ja);
+    const [, second = ""] = screen().match(/<div class="settings-select">.*?<\/select>/gu) ?? [];
+    expect(second).toContain(ja.settings.signFont);
+    const values = [...second.matchAll(/<option value="([^"]*)"/gu)].map(([, value]) => value);
+    expect(values).toEqual(["pixel", "system"]);
+  });
+
+  it("is not there in a language the game's own fonts draw", () => {
+    expect(screen()).not.toContain(UI_TEXT.settings.signFont);
+  });
+});
 
 describe("the choice of the language", () => {
   afterEach(() => {

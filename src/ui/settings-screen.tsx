@@ -1,9 +1,10 @@
 import { useRef, useState } from "react";
 import { requestTiltPermission, tiltSupported } from "../game/tilt-input";
-import { LANGUAGE_CHOICES, type LanguageChoice, type Settings } from "../storage/save-data";
+import { LANGUAGE_CHOICES, SIGN_FONTS, type LanguageChoice, type Settings, type SignFont } from "../storage/save-data";
 import { LANGUAGE_NAMES } from "../text/language";
-import { UI_TEXT } from "../text/ui-text";
+import { UI_LANGUAGE, UI_TEXT } from "../text/ui-text";
 import type { Steering } from "./how-to-jump-text";
+import { EXTRA_SIGNS } from "./language-signs";
 import { RecordGhostToggle } from "./replay-settings";
 import { ChoiceList, SettingsControls, SoundSetControls, type OriginalSoundFiles } from "./settings-controls";
 import { useEntryFocus } from "./use-entry-focus";
@@ -67,6 +68,15 @@ export function SettingsScreen(props: Props) {
           <p className="note error" role="status">
             {UI_TEXT.settings.languageFailed}
           </p>
+        )}
+        {EXTRA_SIGNS[UI_LANGUAGE] && (
+          <ChoiceList<SignFont>
+            label={UI_TEXT.settings.signFont}
+            choices={SIGN_FONTS}
+            names={UI_TEXT.settings.signFontName}
+            value={settings.signFont}
+            onChange={(signFont) => onSettings({ signFont })}
+          />
         )}
         <SettingsControls
           settings={settings}

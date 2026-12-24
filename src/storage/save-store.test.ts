@@ -107,6 +107,7 @@ describe("save data", () => {
       ownVolume: 30,
       originalImproved: false,
       language: "ja",
+      signFont: "system",
     };
     const save = withSettings(emptySave(), chosen);
     expect(parseSave(JSON.stringify(save)).settings).toEqual(chosen);

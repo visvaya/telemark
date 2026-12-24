@@ -1,8 +1,9 @@
 import { readFileSync } from "node:fs";
 import { brotliDecompressSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
-import { JAPANESE_GLYPHS } from "../render/japanese-glyphs";
 import { fontDraws } from "../render/pixel-font";
+import { LANGUAGE_IDS, type LanguageId } from "../text/language";
+import { EXTRA_SIGNS } from "./language-signs";
 
 /**
  * Names keep every character the picture's font draws (`fontDraws`), and the menus set them in the text font and in
@@ -151,34 +152,75 @@ describe("fonts of names", () => {
   });
 });
 
-/** The characters that neither the faces of the text's stack nor the Japanese one draw on the screens. */
-function missingOnJapaneseScreens(characters: readonly string[]): string[] {
-  const faces = facesOf(textStack());
+/** The family of `--font-signs`, which both stacks of app.css name after the game's own faces. */
+function signFamilies(): string[] {
+  const value = /--font-signs:([^;]+);/u.exec(read("app.css").toString("utf8"))?.[1] ?? "";
+  return [...value.matchAll(/"([^"]+)"/gu)].map(([, family = ""]) => family);
+}
+
+/**
+ * The characters a catalog has screens or the picture draw, past ASCII. The source is read, so a text built by a
+ * function counts too, and an escape counts as what it writes. Spaces and format characters draw nothing.
+ */
+function catalogCharacters(language: LanguageId): string[] {
+  const source = read(`../text/locales/${language}.ts`)
+    .toString("utf8")
+    .replaceAll(/\\u([0-9a-f]{4})/giu, (_escape, code: string) => String.fromCharCode(Number.parseInt(code, 16)));
+  return [...new Set(source)].filter((ch) => ch > "~" && !/[\s\p{Cf}]/u.test(ch));
+}
+
+/** The characters of the list that none of the families' faces draws on the screens. */
+function missingOnScreens(families: readonly string[], characters: readonly string[]): string[] {
+  const faces = facesOf(families);
   return characters.filter((ch) => !faces.some((face) => face.covers(ch.codePointAt(0) ?? 0)));
 }
 
 /**
- * The Japanese texts are drawn with a subset of a pixel font (tools/font/make_japanese_font.py): a WOFF2 file for
- * the screens and a table of glyph rows for the picture. A changed text may use a character neither has; the font
- * is then built again. The source of the catalog is read, so a text built by a function counts too.
+ * The characters of a catalog the game's own fonts lack: on the screens any the text's stack has no face for, and in
+ * the picture, which draws names and no punctuation of the screens', any letter its font has no glyph for.
  */
-describe("fonts of the Japanese texts", () => {
-  /** Format characters (the zero-width space, the word joiner) draw nothing. */
-  const catalog = [...new Set(read("../text/locales/ja.ts").toString("utf8"))].filter(
-    (ch) => ch > "~" && !/\p{Cf}/u.test(ch),
+function lackedBy(language: LanguageId): string[] {
+  const characters = catalogCharacters(language);
+  const letters = characters.filter((ch) => /\p{L}/u.test(ch) && !fontDraws(ch));
+  return [...new Set([...missingOnScreens(textStack(), characters), ...letters])];
+}
+
+const WITH_SIGNS = LANGUAGE_IDS.filter((id) => EXTRA_SIGNS[id] !== undefined);
+
+/**
+ * A language whose characters the game's own fonts lack states what draws them (language-signs.ts): a face for the
+ * screens, glyphs for the picture, and a choice of the device's own faces on the settings screen.
+ */
+describe("fonts of the catalogs", () => {
+  it.each(LANGUAGE_IDS.filter((id) => !WITH_SIGNS.includes(id)))(
+    "the game's own draw every character of %s, which therefore offers no choice",
+    (language) => {
+      expect(catalogCharacters(language).length).toBeGreaterThan(0);
+      expect(lackedBy(language)).toEqual([]);
+    },
   );
-  /** Kana, CJK and the full-width forms: what the Latin fonts and the picture's own glyphs do not have. */
-  const wide = catalog.filter((ch) => /[\u3000-\u9fff\uff00-\uffef]/u.test(ch));
-  it("hold every character of the catalog on the screens", () => {
-    expect(wide.length).toBeGreaterThan(300);
-    expect(missingOnJapaneseScreens(catalog)).toEqual([]);
-  });
 
-  it("hold every Japanese character of the catalog in the picture", () => {
-    expect(wide.filter((ch) => !(ch in JAPANESE_GLYPHS) && !fontDraws(ch))).toEqual([]);
-  });
+  describe.each(WITH_SIGNS)("the signs of %s", (language) => {
+    const signs = EXTRA_SIGNS[language];
+    if (signs === undefined) return;
 
-  it("hold on the screens every character of the picture's table", () => {
-    expect(missingOnJapaneseScreens(Object.keys(JAPANESE_GLYPHS))).toEqual([]);
+    it("are ones the game's own fonts lack, with a face that both stacks name", () => {
+      expect(lackedBy(language).length).toBeGreaterThan(0);
+      expect(signFamilies()).toContain(signs.face);
+    });
+
+    it("are all drawn on the screens", () => {
+      expect(missingOnScreens([...textStack(), signs.face], catalogCharacters(language))).toEqual([]);
+    });
+
+    // A changed text may use a character neither has; the font is then built again (tools/font).
+    it("are all drawn in the picture", async () => {
+      const glyphs = await signs.glyphs();
+      expect(lackedBy(language).filter((ch) => !(ch in glyphs) && !fontDraws(ch))).toEqual([]);
+    });
+
+    it("include on the screens every character of the picture's table", async () => {
+      expect(missingOnScreens([...textStack(), signs.face], Object.keys(await signs.glyphs()))).toEqual([]);
+    });
   });
 });

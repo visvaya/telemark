@@ -435,6 +435,8 @@ export const messages: Messages = {
     language: "言語",
     languageAuto: "ブラウザに合わせる",
     languageFailed: "この言語を読み込めませんでした。接続してページを再読み込みすると、もう一度試せます。",
+    signFont: "文字のフォント",
+    signFontName: { pixel: "ドット文字", system: "端末のフォント" },
     leanTilt: "前傾の操作：傾き",
     leanFinger: "前傾の操作：指",
     sensitivityGroup: "操作の感度",

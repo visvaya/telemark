@@ -461,6 +461,8 @@ export const messages: Messages = {
     language: "Langue",
     languageAuto: "celle du navigateur",
     languageFailed: "Cette langue n'a pas pu être téléchargée. En ligne, recharger la page devrait aider.",
+    signFont: "Police des caractères",
+    signFontName: { pixel: "en pixels", system: "celle de l'appareil" },
     leanTilt: "Inclinaison\u00a0: téléphone",
     leanFinger: "Inclinaison\u00a0: au doigt",
     sensitivityGroup: "Sensibilité des commandes",

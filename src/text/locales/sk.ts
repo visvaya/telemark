@@ -452,6 +452,8 @@ export const messages: Messages = {
     language: "Jazyk",
     languageAuto: "podľa prehliadača",
     languageFailed: "Tento jazyk sa nepodarilo stiahnuť. S\u00a0pripojením pomôže načítať stránku znova.",
+    signFont: "Písmo znakov",
+    signFontName: { pixel: "pixelové", system: "zo zariadenia" },
     leanTilt: "Nakláňanie: telefónom",
     leanFinger: "Nakláňanie: prstom",
     sensitivityGroup: "Citlivosť ovládania",

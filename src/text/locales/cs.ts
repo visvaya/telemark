@@ -433,6 +433,8 @@ export const messages: Messages = {
     language: "Jazyk",
     languageAuto: "podle prohlížeče",
     languageFailed: "Tento jazyk se nepodařilo stáhnout. S\u00a0připojením pomůže načíst stránku znovu.",
+    signFont: "Písmo znaků",
+    signFontName: { pixel: "pixelové", system: "ze zařízení" },
     leanTilt: "Náklon: telefonem",
     leanFinger: "Náklon: prstem",
     sensitivityGroup: "Citlivost ovládání",

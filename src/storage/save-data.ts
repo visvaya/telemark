@@ -46,6 +46,9 @@ export const VOLUME_MAX = 100;
 /** The language of the game: a chosen one, or the one the browser asks for. */
 export type LanguageChoice = LanguageId | "auto";
 export const LANGUAGE_CHOICES: readonly LanguageChoice[] = ["auto", ...LANGUAGE_IDS];
+/** The font of the signs the game's own fonts lack (kana, kanji): the game's pixel one, or the device's. */
+export type SignFont = "pixel" | "system";
+export const SIGN_FONTS: readonly SignFont[] = ["pixel", "system"];
 
 export interface Settings {
   /**
@@ -91,6 +94,8 @@ export interface Settings {
   originalImproved: boolean;
   /** The language of the texts (added after version 2 too; the browser's). */
   language: LanguageChoice;
+  /** The font of a language's own signs on the screens (added after version 2 too; pixel). */
+  signFont: SignFont;
 }
 
 /** The replays the game keeps besides the hill records, and the clean-up the player asked for. */
@@ -116,7 +121,6 @@ export const REPLAY_SETTING_RANGES = {
 
 const DEFAULT_REPLAY_SETTINGS: ReplaySettings = { recentCount: 5, maxAgeDays: null, maxSizeKb: null, slider: true };
 
-/** @internal Exported for tests and tools; the game does not import it. */
 export const DEFAULT_SETTINGS: Settings = {
   leanControl: "tilt",
   vibration: true,
@@ -137,6 +141,7 @@ export const DEFAULT_SETTINGS: Settings = {
   ownVolume: VOLUME_MAX,
   originalImproved: true,
   language: "auto",
+  signFont: "pixel",
 };
 
 export interface SaveData {
@@ -272,6 +277,7 @@ function parseSettings(v: unknown): Settings {
   const soundSet = field(v, "soundSet");
   const originalImproved = field(v, "originalImproved");
   const language = field(v, "language");
+  const signFont = field(v, "signFont");
   // The name the setting had for a day, when it covered the flight only.
   const hillHints = field(v, "hillHints") ?? field(v, "flightHints");
   return {
@@ -295,6 +301,7 @@ function parseSettings(v: unknown): Settings {
     ownVolume: wholeWithin(field(v, "ownVolume"), 0, VOLUME_MAX) ?? DEFAULT_SETTINGS.ownVolume,
     originalImproved: typeof originalImproved === "boolean" ? originalImproved : DEFAULT_SETTINGS.originalImproved,
     language: LANGUAGE_CHOICES.find((choice) => choice === language) ?? DEFAULT_SETTINGS.language,
+    signFont: SIGN_FONTS.find((choice) => choice === signFont) ?? DEFAULT_SETTINGS.signFont,
   };
 }
 

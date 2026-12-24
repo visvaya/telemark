@@ -1,8 +1,9 @@
 import { setWideGlyphs } from "../render/pixel-font";
-import type { LanguageChoice } from "../storage/save-data";
+import { DEFAULT_SETTINGS, type LanguageChoice, type Settings, type SignFont } from "../storage/save-data";
 import { detectLanguage, type LanguageId } from "../text/language";
 import type { Messages } from "../text/messages";
 import { setTexts } from "../text/ui-text";
+import { EXTRA_SIGNS } from "./language-signs";
 import { waitWithTimer } from "./web-fonts";
 
 /**
@@ -29,12 +30,9 @@ const CATALOGS: Readonly<Record<LanguageId, () => Promise<{ readonly messages: M
  */
 export async function loadLanguage(id: LanguageId): Promise<(() => void) | null> {
   try {
-    const [{ messages }, japanese] = await Promise.all([
-      CATALOGS[id](),
-      id === "ja" ? import("../render/japanese-glyphs") : null,
-    ]);
+    const [{ messages }, glyphs] = await Promise.all([CATALOGS[id](), EXTRA_SIGNS[id]?.glyphs()]);
     return () => {
-      if (japanese) setWideGlyphs(japanese.JAPANESE_GLYPHS);
+      if (glyphs) setWideGlyphs(glyphs);
       setTexts(id, messages);
       document.documentElement.lang = id;
     };
@@ -59,18 +57,21 @@ export const languageFor = (choice: LanguageChoice, browser: readonly string[]):
 
 /** How long the first screen waits for the stored save, which only a slow storage of the page's host needs. */
 const SAVE_WAIT_LIMIT_MS = 1000;
-const followBrowser = (): LanguageChoice => "auto";
+
+/** What of the settings the first screen is drawn by. */
+type ScreenChoices = Pick<Settings, "language" | "signFont">;
+const byDefault = (): ScreenChoices => DEFAULT_SETTINGS;
 
 /**
- * The language of the first screen, by the choice saved in the settings. A save that cannot be read, or not in
- * time, counts as "auto": the screen does not wait for it, and the choice is shown once it is read
- * (use-language.ts).
+ * The language of the first screen and the font of its signs, by the choices saved in the settings. A save that
+ * cannot be read, or not in time, counts as the default settings: the screen does not wait for it, and the choices
+ * are shown once it is read (use-language.ts).
  */
-export async function startLanguage(
-  saved: Promise<LanguageChoice>,
+export async function startChoices(
+  saved: Promise<ScreenChoices>,
   browser: readonly string[],
   wait: (ms: number) => Promise<void> = waitWithTimer,
-): Promise<LanguageId> {
-  const choice = await Promise.race([saved.catch(followBrowser), wait(SAVE_WAIT_LIMIT_MS).then(followBrowser)]);
-  return languageFor(choice, browser);
+): Promise<{ language: LanguageId; signFont: SignFont }> {
+  const { language, signFont } = await Promise.race([saved.catch(byDefault), wait(SAVE_WAIT_LIMIT_MS).then(byDefault)]);
+  return { language: languageFor(language, browser), signFont };
 }

@@ -5,9 +5,11 @@ import { diagnosticsRequested } from "./game/diagnostics";
 import { nudgeViewport } from "./pwa/viewport-nudge";
 import { detectBackend, loadSave } from "./storage/save-store";
 import { detectLanguage } from "./text/language";
+import { UI_LANGUAGE } from "./text/ui-text";
 import { App } from "./ui/app";
 import "./ui/app.css";
-import { showFirstLanguage, startLanguage } from "./ui/language-loading";
+import { showFirstLanguage, startChoices } from "./ui/language-loading";
+import { EXTRA_SIGNS, showSignFaces } from "./ui/language-signs";
 import { webFontsReady } from "./ui/web-fonts";
 
 const root = document.querySelector("#root");
@@ -29,17 +31,20 @@ if (Reflect.get(navigator, "standalone") === true && viewportTag !== null && pag
   });
 }
 // The first screen is drawn once its texts are there and its fonts can be, so nothing is laid out in the fallback
-// font and moved later. It speaks the language saved in the settings, or else the browser's.
+// font and moved later. It speaks the language saved in the settings, or else the browser's, with the signs in the
+// font saved there.
 async function start(container: Element): Promise<void> {
-  const saved = loadSave(detectBackend()).then((save) => save.settings.language);
-  const wanted = await startLanguage(saved, navigator.languages);
+  const saved = loadSave(detectBackend()).then((save) => save.settings);
+  const { language: wanted, signFont } = await startChoices(saved, navigator.languages);
   // Where the files of that language cannot be fetched: the browser's, then English, then Polish. With none of them
   // the note of index.html stays, which offers to load the page again.
   const [shown] = await Promise.all([
     showFirstLanguage([wanted, detectLanguage(navigator.languages), "en", "pl"]),
-    webFontsReady(document.fonts, undefined, undefined, wanted),
+    // The device's own faces need no file of the game's.
+    webFontsReady(document.fonts, undefined, undefined, signFont === "pixel" ? EXTRA_SIGNS[wanted] : undefined),
   ]);
   if (!shown) return;
+  showSignFaces(UI_LANGUAGE, signFont, document.documentElement.style);
   createRoot(container).render(
     <StrictMode>
       <App diagnostics={diagnostics} />

@@ -1,10 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { textWidth } from "../render/pixel-font";
+import type { LanguageChoice, SignFont } from "../storage/save-data";
 import { messages as en } from "../text/locales/en";
 import { messages as ja } from "../text/locales/ja";
 import { messages as pl } from "../text/locales/pl";
 import { setTexts, UI_LANGUAGE, UI_TEXT } from "../text/ui-text";
-import { loadLanguage, showFirstLanguage, startLanguage } from "./language-loading";
+import { loadLanguage, showFirstLanguage, startChoices } from "./language-loading";
 
 // A chunk the browser cannot fetch.
 vi.mock("../text/locales/fr", () => {
@@ -57,20 +58,26 @@ describe("loading a language", () => {
 /** A wait that never ends: the save is read in time. */
 const inTime = () => new Promise<void>(() => undefined);
 
-describe("the language of the first screen", () => {
+const saved = (language: LanguageChoice, signFont: SignFont = "pixel") => Promise.resolve({ language, signFont });
+
+describe("what the first screen is drawn by", () => {
   const browser = ["de-DE"];
+  const byDefault = { language: "de", signFont: "pixel" };
 
-  it('is the one saved in the settings, and the browser\'s for "auto"', async () => {
-    await expect(startLanguage(Promise.resolve("fi"), browser, inTime)).resolves.toBe("fi");
-    await expect(startLanguage(Promise.resolve("auto"), browser, inTime)).resolves.toBe("de");
+  it('is what the settings saved, the browser\'s language for "auto"', async () => {
+    await expect(startChoices(saved("fi", "system"), browser, inTime)).resolves.toEqual({
+      language: "fi",
+      signFont: "system",
+    });
+    await expect(startChoices(saved("auto"), browser, inTime)).resolves.toEqual(byDefault);
   });
 
-  it("is the browser's when the save cannot be read", async () => {
-    await expect(startLanguage(Promise.reject(new Error("no storage")), browser, inTime)).resolves.toBe("de");
+  it("is the default when the save cannot be read", async () => {
+    await expect(startChoices(Promise.reject(new Error("no storage")), browser, inTime)).resolves.toEqual(byDefault);
   });
 
-  it("is the browser's when the save takes too long, so the game is not held back", async () => {
+  it("is the default when the save takes too long, so the game is not held back", async () => {
     const stuck = new Promise<never>(() => undefined);
-    await expect(startLanguage(stuck, browser, () => Promise.resolve())).resolves.toBe("de");
+    await expect(startChoices(stuck, browser, () => Promise.resolve())).resolves.toEqual(byDefault);
   });
 });

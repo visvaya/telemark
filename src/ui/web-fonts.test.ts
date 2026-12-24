@@ -32,7 +32,7 @@ describe("webFontsReady", () => {
     ]);
   });
 
-  it("asks for the Japanese face too when the screen is Japanese", async () => {
+  it("asks for the face of a language's own signs too when it is given one", async () => {
     const asked: string[] = [];
     const fonts: FontLoader = {
       load: (font) => {
@@ -40,7 +40,7 @@ describe("webFontsReady", () => {
         return Promise.resolve([]);
       },
     };
-    await webFontsReady(fonts, FONT_WAIT_LIMIT_MS, neverWait, "ja");
+    await webFontsReady(fonts, FONT_WAIT_LIMIT_MS, neverWait, { face: "Telemark Japanese", sample: "\u3042" });
     expect(asked).toContain('1em "Telemark Japanese"');
   });
 

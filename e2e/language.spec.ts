@@ -74,6 +74,35 @@ test("a saved language with a font of its own is drawn with it from the first sc
   expect(first).toMatchObject({ lang: "ja", japaneseReady: true });
 });
 
+test("the device's own faces can be chosen for the signs, without the file of the game's", async ({ page }) => {
+  const fetched: string[] = [];
+  page.on("request", (request) => {
+    if (/telemark-japanese[^/]*\.woff2$/.test(request.url())) fetched.push(request.url());
+  });
+  // Written once: a later load reads what the game has saved.
+  await page.addInitScript(({ key, save }) => localStorage.getItem(key) ?? localStorage.setItem(key, save), {
+    key: SAVE_KEY,
+    save: JSON.stringify({ schemaVersion: 2, records: {}, settings: { language: "ja", signFont: "system" } }),
+  });
+  const faces = () => button(page, ja.menu.settings).evaluate((element) => getComputedStyle(element).fontFamily);
+  await page.goto("/");
+  expect(await faces()).toContain("Hiragino Sans");
+  expect(await faces()).not.toContain("Telemark Japanese");
+  await button(page, ja.menu.settings).click();
+  await expect(page.getByRole("heading", { level: 1, name: ja.settings.title, exact: true })).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  expect(fetched).toEqual([]);
+
+  const choice = page.getByRole("combobox", { name: ja.settings.signFont, exact: true });
+  await choice.selectOption("pixel");
+  await expect.poll(() => fetched.length).toBeGreaterThan(0);
+  await choice.selectOption("system");
+  await page.reload();
+  expect(await faces()).toContain("Hiragino Sans");
+  await button(page, ja.menu.settings).click();
+  await expect(choice).toHaveValue("system");
+});
+
 test.describe("when the files of a language cannot be fetched", () => {
   // Each test is a first visit: no worker answers for its page yet, so the test can refuse a request of the page.
   test.use({

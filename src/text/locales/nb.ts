@@ -440,6 +440,8 @@ export const messages: Messages = {
     language: "Språk",
     languageAuto: "fra nettleseren",
     languageFailed: "Språket kunne ikke lastes ned. Det hjelper å laste siden på nytt med nett.",
+    signFont: "Skrift for tegnene",
+    signFontName: { pixel: "pikselskrift", system: "fra enheten" },
     leanTilt: "Lening: vipping",
     leanFinger: "Lening: finger",
     sensitivityGroup: "Følsomhet i styringen",
