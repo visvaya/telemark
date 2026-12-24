@@ -27,14 +27,17 @@
     U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
-/* Polish letters missing from Silkscreen, drawn on its pixel grid (tools/font). */
+/* Letters and signs of names that Silkscreen lacks, most Polish letters included, on its pixel grid (tools/font). */
 @font-face {
   font-family: "Telemark Polish";
   font-style: normal;
   font-weight: 400;
   font-display: block;
   src: url("./fonts/telemark-polish.woff2") format("woff2");
-  unicode-range: U+0104-0107, U+0118-0119, U+0141-0144, U+015A-015B, U+0179-017C;
+  unicode-range:
+    U+0102-0107, U+010C-0111, U+0116-011B, U+011E-011F, U+012E-0131, U+0139-013A, U+013D-013E, U+0141-0144, U+0147-0148,
+    U+0150-0151, U+0154-0155, U+0158-015B, U+015E-0165, U+016E-0173, U+0179-017C, U+017F, U+0218-021B, U+FF0F, U+FF48,
+    U+FF4B, U+FF4D, U+FF50, U+FF54;
 }
 
 /*
