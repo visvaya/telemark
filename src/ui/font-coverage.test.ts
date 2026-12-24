@@ -133,6 +133,9 @@ function textStack(): string[] {
   return [...stack.matchAll(/"([^"]+)"/gu)].map(([, family = ""]) => family);
 }
 
+/** The family of the text's stack that draws a character: the first with a face that covers it. */
+const drawnBy = (code: number) => textStack().find((family) => facesOf([family]).some((face) => face.covers(code)));
+
 describe("fonts of names", () => {
   it("hold every character a name can hold in the stack of the text", () => {
     expect(missingFrom(textStack())).toEqual([]);
@@ -140,6 +143,11 @@ describe("fonts of names", () => {
 
   it("hold every character a name can hold in the headings' own font", () => {
     expect(missingFrom(["Telemark Screen"])).toEqual([]);
+  });
+
+  // Silkscreen's mark over its "A" with a ring is shaped like a caron, so it reads as the breve of "\u0102".
+  it("draw the A with a ring in the text from this project's font, not from Silkscreen", () => {
+    expect([0xc5, 0xe5].map(drawnBy)).toEqual(["Telemark Polish", "Telemark Polish"]);
   });
 });
 

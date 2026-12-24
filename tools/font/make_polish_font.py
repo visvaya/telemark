@@ -1,5 +1,9 @@
 """Builds the letters and signs missing from Silkscreen as a small fallback font.
 
+It also draws the A with a ring, which Silkscreen has with a mark shaped like a
+caron, so that it reads as a breve; the stylesheet leaves it out of Silkscreen's
+face.
+
 Names keep every character the picture's font draws (`fontDraws` in
 src/render/pixel-font.ts), and Silkscreen lacks some of them, most of the Polish
 alphabet included. This script takes the base letters from Silkscreen and adds
@@ -42,6 +46,8 @@ CARON: list[Rect] = [(1, 7), (4, 7), (2, 6), (3, 6)]
 NARROW_CARON: list[Rect] = [(1, 7), (3, 7), (2, 6)]
 # Wider at the bottom than the mark of Silkscreen's "Å", which is shaped like a caron.
 BREVE: list[Rect] = [(1, 7), (4, 7), (1, 6), (2, 6), (3, 6), (4, 6)]
+# A ring whose lowest pixels are the apex of the "A": it stays as high as the other marks' letters.
+RING: list[Rect] = [(2, 6), (3, 6), (1, 5), (4, 5)]
 # Two separate strokes: closer together they would be Silkscreen's tilde.
 DOUBLE_ACUTE: list[Rect] = [(1, 6), (2, 7), (4, 6), (5, 7)]
 # Attached to the letter, as Silkscreen's "Ç"; the comma below stands apart.
@@ -51,6 +57,7 @@ COMMA_BELOW: list[Rect] = [(2, -2)]
 #  extra pixels as (column, row) with row 0 on the baseline, acute shift in px)
 LETTERS: list[tuple[str, tuple[int, ...], str, int, int, list[Rect], int | None]] = [
     ("abreve", (0x0103, 0x0102), "a", 0, 0, BREVE, None),
+    ("aring", (0x00E5, 0x00C5), "a", 0, 0, RING, None),
     ("aogonek", (0x0105, 0x0104), "a", 0, 0, [(4, -1), (5, -2)], None),
     ("cacute", (0x0107, 0x0106), "c", 0, 0, [], 1),
     ("ccaron", (0x010D, 0x010C), "c", 0, 0, CARON, None),
