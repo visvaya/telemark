@@ -1,7 +1,7 @@
 import type { CompetitionState, Competitor } from "../game/competition";
 import { PLAYER_OUTFITS, RIVALS, TEAM_LEADS, TEAM_RIVALS, type Rival } from "../game/competition-rivals";
 import { DEFAULT_OUTFIT, type Outfit } from "../game/outfit";
-import { TEAM_SIZE, teamOutfit, type TeamSettings } from "../game/team-competition";
+import { TEAM_SIZE, type TeamSettings } from "../game/team-competition";
 import type { CountryCode } from "../render/flags";
 import { UI_TEXT } from "../text/ui-text";
 
@@ -65,6 +65,11 @@ export function teamName(slot: number, teams?: Teams): string {
   if (custom !== undefined) return custom;
   const country = teamCountry(slot);
   return country === null ? T.teamName(slot + 1) : UI_TEXT.flags.countryName[country];
+}
+
+/** The colours of a team: its own when edited, otherwise the player's own or those of its leading jumper. */
+export function teamOutfit(teams: Teams | undefined, slot: number, own: Outfit): Outfit {
+  return teams?.[slot]?.outfit ?? TEAM_LEADS[slot]?.outfit ?? own;
 }
 
 /**

@@ -126,7 +126,6 @@ export async function openJumpFromStart(page: Page, traits: DeviceTraits, addres
 export const loseFocus = (page: Page): Promise<boolean> =>
   page.evaluate(() => globalThis.dispatchEvent(new Event("blur")));
 
-/** The rows of one group of the replays screen. */
 /**
  * Chooses a file on the replay screen. One chosen before the stored replays are read is only answered with a request
  * to wait, so it is chosen again until it is looked at.
@@ -141,6 +140,7 @@ export async function chooseReplayFile(page: Page, file: Parameters<Locator["set
   }).toPass();
 }
 
+/** The rows of one group of the replays screen. */
 export const replayRows = (page: Page, group: string): Locator =>
   page.getByRole("region", { name: group }).getByRole("listitem");
 

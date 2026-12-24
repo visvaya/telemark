@@ -9,7 +9,6 @@ import { parseSavedContest, type SavedContest } from "../game/contest-save";
 import { field } from "../game/field";
 import { DEFAULT_OUTFIT, parseOutfit, type Outfit } from "../game/outfit";
 import { DEFAULT_SENSITIVITY, parseSensitivity, type Sensitivity } from "../game/sensitivity";
-import { teamOutfit } from "../game/team-competition";
 
 /** Persistent data of the game, versioned so older saves can be migrated. */
 const SAVE_SCHEMA_VERSION = 2;
@@ -283,65 +282,8 @@ function parseReplaySettings(v: unknown): ReplaySettings {
   };
 }
 
-const isGroup = (value: unknown): value is object => typeof value === "object" && value !== null;
-
-const isListOf = (value: unknown, length: number): boolean => Array.isArray(value) && value.length === length;
-
-/**
- * `stored` with what differs between `shown` and `next`, in a group of settings at any depth. A list whose length
- * differs is another list, taken whole.
- */
-function edited<T>(stored: T, shown: T, next: T): T;
-function edited(stored: unknown, shown: unknown, next: unknown): unknown {
-  if (Object.is(shown, next)) return stored;
-  if (!isGroup(stored) || !isGroup(shown) || !isGroup(next)) return next;
-  const length = Array.isArray(next) ? next.length : null;
-  if (length !== null && !(isListOf(stored, length) && isListOf(shown, length))) return next;
-  const entries = Object.keys({ ...stored, ...next }).flatMap((key): [string, unknown][] => {
-    const value: unknown = edited<unknown>(Reflect.get(stored, key), Reflect.get(shown, key), Reflect.get(next, key));
-    return value === undefined ? [] : [[key, value]];
-  });
-  return length === null ? Object.fromEntries(entries) : entries.map(([, value]) => value);
-}
-
-/**
- * A competition setup changed on the `shown` settings, made to the stored one. A team without colours of its own is
- * shown in its default ones, so a first change of them is told against those; the result is read as a stored setup
- * is, as the two together can break its rules.
- */
-function editedCompetition(
-  stored: CompetitionSettings,
-  shown: Settings,
-  next: CompetitionSettings,
-): CompetitionSettings {
-  const { team } = shown.competition;
-  const teams = team.teams.map((entry, slot) =>
-    next.team.teams[slot]?.outfit === undefined
-      ? entry
-      : { ...entry, outfit: teamOutfit(team.teams, slot, shown.outfit) },
-  );
-  const before = { ...shown.competition, team: { ...team, teams } };
-  return parseCompetitionSettings(edited(stored, before, next));
-}
-
-/**
- * The save with the settings changed. `shown` are the settings the player changed them from: in a group, only what
- * was changed there goes in, so an edit made before the stored save was read keeps the rest of the stored group.
- */
-export function withSettings(save: SaveData, change: Partial<Settings>, shown: Settings = save.settings): SaveData {
-  // Changed from what is stored: the change as it is.
-  if (shown === save.settings) return { ...save, settings: { ...save.settings, ...change } };
-  const groups = Object.entries(change).map(([key, next]: [string, unknown]): [string, unknown] => {
-    const stored: unknown = Reflect.get(save.settings, key);
-    return [key, isGroup(next) ? edited(stored, Reflect.get(shown, key), next) : next];
-  });
-  const { competition } = change;
-  const settings: Settings = { ...save.settings, ...Object.fromEntries(groups) };
-  if (competition === undefined) return { ...save, settings };
-  return {
-    ...save,
-    settings: { ...settings, competition: editedCompetition(save.settings.competition, shown, competition) },
-  };
+export function withSettings(save: SaveData, change: Partial<Settings>): SaveData {
+  return { ...save, settings: { ...save.settings, ...change } };
 }
 
 /** True when the jump beats the hill record: a clean jump with a distance beyond the stored one (falls never count). */

@@ -56,16 +56,11 @@ test.skip(({ traits }) => !traits.desktop, "the first visit is measured once per
  * and Firefox measured 243 663).
  * Raised on 2026-12-24 to 243 800 until the game is stored: Chromium and Firefox measured 243 721 bytes with player
  * places marked and spelling check off in the name fields.
- * Raised on 2026-12-24 for a change in a group of settings kept apart from the rest of the group, all of the growth
- * in the script: to 227 900 bytes until the first screen (Firefox measured 227 785) and to 243 900 until the game is
- * stored (Chromium and Firefox measured 243 839).
- * Measured again on 2026-12-24 with both of the last two changes together: to 228 000 bytes until the first screen
- * (Firefox measured 227 996) and to 244 100 until the game is stored (Chromium and Firefox measured 244 049).
  */
 const FIRST_VISIT_BUDGET = {
-  FIRST_SCREEN_BYTES: 228_000,
+  FIRST_SCREEN_BYTES: 227_700,
   READY_REQUESTS: 17,
-  READY_BYTES: 244_100,
+  READY_BYTES: 243_800,
 } as const;
 
 /** Requests until the first screen, as measured in each engine; 15% of four requests is less than one request. */
