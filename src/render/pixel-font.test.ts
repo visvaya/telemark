@@ -1,20 +1,20 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import { FrameBuffer } from "./frame-buffer";
-import { drawText, fontCharacters, fontDraws, GLYPH_FRAME, glyphPixels, textWidth } from "./pixel-font";
+import { drawText, fontCharacters, fontDraws, GLYPH_FRAME, glyphPixels, setWideGlyphs, textWidth } from "./pixel-font";
 import { hudColour } from "./scene-palette";
 
 const INK = 0xff00c8f0;
 /** A character the font has no glyph for. */
 const UNKNOWN = "~";
 
-/** One character drawn at (1, 3) in a flat colour: `#` body, `o` shadow, `.` empty. */
-function render(text: string): string[] {
+/** A text drawn at (1, 3) in a flat colour, the first `columns`: `#` body, `o` shadow, `.` empty. */
+function render(text: string, columns = 7): string[] {
   const fb = new FrameBuffer(64, 14);
   drawText(fb, 1, 3, text, INK);
   const rows: string[] = [];
   for (let y = 0; y < fb.height; y++) {
     let r = "";
-    for (let x = 0; x < 7; x++) {
+    for (let x = 0; x < columns; x++) {
       const p = fb.pixels[y * fb.width + x];
       r += p === INK ? "#" : p === 0 ? "." : "o";
     }
@@ -206,5 +206,61 @@ describe("characters the font draws", () => {
 
   it("agrees with the pictures drawn: a character it rejects looks like the question mark", () => {
     for (const ch of ["\u2603", "@", "\u4e00"]) expect(glyphPixels(ch)).toEqual(glyphPixels("?"));
+  });
+});
+
+describe("wide glyphs given to the font", () => {
+  /** Made-up glyphs in the table's form: seven rows from the cap height, the left pixel the top bit of each byte. */
+  const HIRAGANA_A = String.fromCodePoint(0x3042);
+  const IDEOGRAPHIC_SPACE = String.fromCodePoint(0x3000);
+  const TABLE = { [HIRAGANA_A]: "fe8282828282fe", [IDEOGRAPHIC_SPACE]: "00000000000000" };
+
+  afterEach(() => setWideGlyphs({}));
+
+  it("draws a glyph seven rows tall from the cap height with its shadow one row down", () => {
+    setWideGlyphs(TABLE);
+    // The text starts at column 1 and row 3, as `render` draws it.
+    expect(render(HIRAGANA_A, 10).slice(3, 11)).toEqual([
+      ".#######..",
+      ".#ooooo#..",
+      ".#.....#..",
+      ".#.....#..",
+      ".#.....#..",
+      ".#.....#..",
+      ".#######..",
+      ".ooooooo..",
+    ]);
+    expect(render(HIRAGANA_A, 10).slice(0, 3).join("")).not.toMatch(/[#o]/);
+  });
+
+  it("gives a wide glyph eight pixels, the gap after it included, and a narrow one its six", () => {
+    setWideGlyphs(TABLE);
+    expect(textWidth(HIRAGANA_A)).toBe(7);
+    expect(textWidth(HIRAGANA_A.repeat(3))).toBe(3 * 8 - 1);
+    expect(textWidth(`A${HIRAGANA_A}A`)).toBe(6 + 8 + 5);
+    // The empty ideographic space takes its room too.
+    expect(textWidth(`A${IDEOGRAPHIC_SPACE}A`)).toBe(6 + 8 + 5);
+    const fb = new FrameBuffer(64, 14);
+    expect(drawText(fb, 2, 3, `${HIRAGANA_A}A`, INK)).toBe(2 + 8 + 6);
+    expect(fb.pixels[3 * fb.width + 2 + 8 + 1]).toBe(INK);
+  });
+
+  it("counts the table's characters as drawn once it is given, and not before", () => {
+    const unknown = render("?", 10);
+    expect(fontDraws(HIRAGANA_A)).toBe(false);
+    expect(render(HIRAGANA_A, 10)).toEqual(unknown);
+    expect(textWidth(HIRAGANA_A)).toBe(5);
+
+    setWideGlyphs(TABLE);
+    expect(fontDraws(HIRAGANA_A)).toBe(true);
+    expect(render(HIRAGANA_A, 10)).not.toEqual(unknown);
+    expect(textWidth(HIRAGANA_A)).toBe(7);
+  });
+
+  it("keeps its own glyphs where the table has one for the same character", () => {
+    const own = render("A", 10);
+    setWideGlyphs({ A: "fe8282828282fe" });
+    expect(render("A", 10)).toEqual(own);
+    expect(textWidth("A")).toBe(5);
   });
 });

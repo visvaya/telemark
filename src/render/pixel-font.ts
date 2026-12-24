@@ -8,7 +8,7 @@ import { hudColour } from "./scene-palette";
  * onto the empty pixels under it (inside counters, in inner corners and in a row under the letter), which gives the
  * letters their relief. Letters with diacritics (Latin Extended capitals) are a base letter with a mark in two rows
  * above it, or below it for ogonek, cedilla and comma; lower-case letters are drawn as capitals. Every glyph takes
- * the same advance, as in the original.
+ * the same advance, as in the original; only the wide glyphs given to the font (kana and kanji) take a wider one.
  */
 // oxfmt-ignore
 const GLYPHS: Readonly<Record<string, readonly string[]>> = {
@@ -143,7 +143,31 @@ const OWN: Readonly<Record<string, readonly string[]>> = {
   ß: ["###..", "##.#.", "####.", "##..#", "##.##", "##.#."],
 };
 
-/** Columns of every glyph and the gap after it. */
+/**
+ * Glyphs of a script this font does not draw, given to it with the language that needs them, so that other players
+ * do not download them: a character to its rows from the cap height down, a byte in two hex digits each, the left
+ * pixel the top bit. A glyph is 8 pixels wide with the gap after it included, and one row taller than a capital.
+ */
+export type WideGlyphs = Readonly<Record<string, string>>;
+const WIDE_WIDTH_PX = 8;
+let wideGlyphs: WideGlyphs = {};
+
+/** Gives the font its wide glyphs in place of any it had; the font's own glyphs come first. */
+export function setWideGlyphs(glyphs: WideGlyphs): void {
+  wideGlyphs = glyphs;
+  glyphCache.clear();
+}
+
+function wideRows(glyph: string): string[] {
+  return Array.from({ length: glyph.length / 2 }, (_row, y) =>
+    Number.parseInt(glyph.slice(2 * y, 2 * y + 2), 16)
+      .toString(2)
+      .padStart(WIDE_WIDTH_PX, "0")
+      .replaceAll("1", "#"),
+  );
+}
+
+/** Columns of every glyph of the font's own and the gap after it. */
 const GLYPH_WIDTH_PX = 5;
 const LETTER_SPACING_PX = 1;
 const ADVANCE_PX = GLYPH_WIDTH_PX + LETTER_SPACING_PX;
@@ -166,8 +190,9 @@ interface Glyph {
 /** A glyph's body rows with its shadow cast one row down onto the empty pixels under it (and one row below). */
 function withShadow(rows: readonly string[]): number[][] {
   const body = (x: number, y: number) => rows[y]?.[x] === "#";
+  const width = rows[0]?.length ?? 0;
   return Array.from({ length: rows.length === 0 ? 0 : rows.length + 1 }, (_row, y) =>
-    Array.from({ length: GLYPH_WIDTH_PX }, (_cell, x) => (body(x, y) ? BODY : body(x, y - 1) ? SHADE : 0)),
+    Array.from({ length: width }, (_cell, x) => (body(x, y) ? BODY : body(x, y - 1) ? SHADE : 0)),
   );
 }
 
@@ -191,7 +216,9 @@ function ownBodyOf(ch: string): { rows: readonly string[]; top: number } | null 
     return BELOW.has(markName) ? { rows: [...rows, ...mark], top: 0 } : { rows: [...mark, ...rows], top: -MARK_ROWS };
   }
   const plain = GLYPHS[up];
-  return plain ? { rows: plain, top: 0 } : null;
+  if (plain) return { rows: plain, top: 0 };
+  const wide = wideGlyphs[ch];
+  return wide === undefined ? null : { rows: wideRows(wide), top: 0 };
 }
 
 function bodyOf(ch: string): { rows: readonly string[]; top: number } {
@@ -211,7 +238,7 @@ export function fontDraws(ch: string): boolean {
 function advanceOf(ch: string, rows: readonly string[]): number {
   if (ch === UNIT_GAP) return UNIT_GAP_PX;
   if (rows.length === 0) return 0;
-  if (UNIT_GLYPHS[ch] === undefined) return ADVANCE_PX;
+  if (UNIT_GLYPHS[ch] === undefined) return rows[0]?.length === WIDE_WIDTH_PX ? WIDE_WIDTH_PX : ADVANCE_PX;
   return Math.max(...rows.map((row) => row.lastIndexOf("#"))) + 1 + LETTER_SPACING_PX;
 }
 

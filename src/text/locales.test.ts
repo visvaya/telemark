@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { fontDraws, textWidth } from "../render/pixel-font";
+import { JAPANESE_GLYPHS } from "../render/japanese-glyphs";
+import { fontDraws, setWideGlyphs, textWidth } from "../render/pixel-font";
 import { LANGUAGE_IDS } from "./language";
 import type { Messages } from "./messages";
 import { catalogProblems } from "./test-support/catalog-rules";
@@ -13,9 +14,6 @@ const PROMPT_MAX_PX = { mouse: 316, touch: 252, tilt: 252 } as const;
 const SCHEMES = ["mouse", "touch", "tilt"] as const;
 
 const idOf = (path: string): string => path.replace(/^\.\/locales\/(.*)\.ts$/u, "$1");
-
-/** The languages the picture's own font writes; Japanese has a font of its own. */
-const drawnByTheFont = (language: string) => language !== "ja";
 
 /** Every string of a part of a catalog, with its path. */
 function strings(part: unknown, path: string): [string, string][] {
@@ -50,7 +48,9 @@ describe("the catalogs of the other languages", () => {
         expect(listed.filter((at) => !problems.includes(`${at}: same as Polish`))).toEqual([]);
       });
 
-      it.runIf(drawnByTheFont(id))("writes the picture's texts in letters its font has, within its width", () => {
+      it("writes the picture's texts in letters its font has, within its width", () => {
+        // Japanese is written with the glyphs the game gives the font along with that language.
+        setWideGlyphs(id === "ja" ? JAPANESE_GLYPHS : {});
         const drawn = [...strings(messages.hud, "hud"), ...strings(messages.ownHills, "ownHills")];
         const unknown = drawn.flatMap(([at, text]) =>
           Array.from(text)

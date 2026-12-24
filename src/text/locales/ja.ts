@@ -517,7 +517,7 @@ export const messages: Messages = {
       },
       {
         title: "Telemark",
-        text: "Maciej Budzyński。コードはGPL-3.0-or-laterライセンス、フォントのSilkscreenはSIL Open Font License 1.1です。",
+        text: "Maciej Budzyński。コードはGPL-3.0-or-laterライセンス、フォントのSilkscreenとFusion PixelはSIL Open Font License 1.1です。",
       },
       {
         title: "独立したプロジェクト",

@@ -110,8 +110,8 @@ export const DIST_BUDGETS = {
 };
 
 // What the build produces, by exact name: the page, what makes it installable and usable without a network,
-// the host's headers file, the rules for crawlers, the security contact and the licence of the fonts. Fonts
-// themselves are inside the stylesheet, so a font file is unexpected. Every one of these must be there.
+// the host's headers file, the rules for crawlers, the security contact and the licences of the fonts. Every one
+// of these must be there.
 export const REQUIRED_PATHS = [
   "index.html",
   "_headers",
@@ -125,11 +125,16 @@ export const REQUIRED_PATHS = [
   "robots.txt",
   ".well-known/security.txt",
   "licenses/silkscreen-ofl.txt",
+  "licenses/fusion-pixel-ofl.txt",
 ];
 
 // Bundles with a content hash in their name; at least one of each kind must be there.
 const BUNDLE_PATTERN = /^assets\/[\w.-]+-[\w-]{8}\.(?:js|css)$/;
 const REQUIRED_BUNDLE_EXTENSIONS = [".js", ".css"];
+
+// The fonts are inside the stylesheet, so a font file is unexpected, but for the Japanese one: a file of its own,
+// which only a page showing Japanese fetches.
+const JAPANESE_FONT_PATTERN = /^assets\/telemark-japanese-[\w-]{8}\.woff2$/;
 
 // Files of the original game and data derived from it are never shipped. Traces may be gzip-compressed.
 const GAME_FILE_PATTERN = /\.(?:exe|dat|rpl|(?:trace|hilltrace)(?:\.gz)?)$/i;
@@ -146,7 +151,7 @@ function isBundle(path) {
 }
 
 function isAllowedPath(path) {
-  return REQUIRED_PATHS.includes(path) || isBundle(path);
+  return REQUIRED_PATHS.includes(path) || isBundle(path) || JAPANESE_FONT_PATTERN.test(path);
 }
 
 function startsWithMzSignature(head) {
@@ -224,9 +229,11 @@ function findMissing(files) {
   const missingBundles = REQUIRED_BUNDLE_EXTENSIONS.filter(
     (extension) => files.some((file) => isBundle(file.path) && file.path.endsWith(extension) === true) !== true,
   );
+  const hasJapaneseFont = files.some((file) => JAPANESE_FONT_PATTERN.test(file.path)) === true;
   return [
     ...missingPaths.map((path) => `missing: ${path}`),
     ...missingBundles.map((extension) => `missing: a hashed ${extension} bundle under assets/`),
+    ...(hasJapaneseFont ? [] : ["missing: the hashed Japanese font under assets/"]),
   ];
 }
 

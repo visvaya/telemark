@@ -538,7 +538,7 @@ export const messages: Messages = {
       },
       {
         title: "Telemark",
-        text: "Maciej Budzyński. Koden har lisensen GPL-3.0-or-later; skrifttypen Silkscreen har lisensen SIL Open Font License 1.1.",
+        text: "Maciej Budzyński. Koden har lisensen GPL-3.0-or-later; skrifttypene Silkscreen og Fusion Pixel har lisensen SIL Open Font License 1.1.",
       },
       {
         title: "Et uavhengig prosjekt",

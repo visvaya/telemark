@@ -1,7 +1,8 @@
 import { readFileSync } from "node:fs";
 import { brotliDecompressSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
-import { fontDraws } from "../render/pixel-font";
+import { JAPANESE_GLYPHS } from "../render/japanese-glyphs";
+import { fontDraws, setWideGlyphs } from "../render/pixel-font";
 
 /**
  * Names keep every character the picture's font draws (`fontDraws`), and the menus set them in the text font and in
@@ -126,13 +127,52 @@ function missingFrom(families: readonly string[]): string[] {
   );
 }
 
+/** The families of the text's stack, as app.css names them. */
+function textStack(): string[] {
+  const stack = /--font-body:([^;]+);/u.exec(read("app.css").toString("utf8"))?.[1] ?? "";
+  return [...stack.matchAll(/"([^"]+)"/gu)].map(([, family = ""]) => family);
+}
+
 describe("fonts of names", () => {
   it("hold every character a name can hold in the stack of the text", () => {
-    const stack = /--font-body:([^;]+);/u.exec(read("app.css").toString("utf8"))?.[1] ?? "";
-    expect(missingFrom([...stack.matchAll(/"([^"]+)"/gu)].map(([, family = ""]) => family))).toEqual([]);
+    expect(missingFrom(textStack())).toEqual([]);
   });
 
   it("hold every character a name can hold in the headings' own font", () => {
     expect(missingFrom(["Telemark Screen"])).toEqual([]);
+  });
+});
+
+/** The characters that neither the faces of the text's stack nor the Japanese one draw on the screens. */
+function missingOnJapaneseScreens(characters: readonly string[]): string[] {
+  const faces = facesOf([...textStack(), "Telemark Japanese"]);
+  return characters.filter((ch) => !faces.some((face) => face.covers(ch.codePointAt(0) ?? 0)));
+}
+
+/**
+ * The Japanese texts are drawn with a subset of a pixel font (tools/font/make_japanese_font.py): a WOFF2 file for
+ * the screens and a table of glyph rows for the picture. A changed text may use a character neither has; the font
+ * is then built again. The source of the catalog is read, so a text built by a function counts too.
+ */
+describe("fonts of the Japanese texts", () => {
+  /** Format characters (the zero-width space, the word joiner) draw nothing. */
+  const catalog = [...new Set(read("../text/locales/ja.ts").toString("utf8"))].filter(
+    (ch) => ch > "~" && !/\p{Cf}/u.test(ch),
+  );
+  /** Kana, CJK and the full-width forms: what the Latin fonts and the picture's own glyphs do not have. */
+  const wide = catalog.filter((ch) => /[\u3000-\u9fff\uff00-\uffef]/u.test(ch));
+  it("hold every character of the catalog on the screens", () => {
+    expect(wide.length).toBeGreaterThan(300);
+    expect(missingOnJapaneseScreens(catalog)).toEqual([]);
+  });
+
+  it("hold every Japanese character of the catalog in the picture", () => {
+    setWideGlyphs(JAPANESE_GLYPHS);
+    expect(wide.filter((ch) => !fontDraws(ch))).toEqual([]);
+    setWideGlyphs({});
+  });
+
+  it("hold on the screens every character the picture can then draw, as a name may hold it", () => {
+    expect(missingOnJapaneseScreens(Object.keys(JAPANESE_GLYPHS))).toEqual([]);
   });
 });

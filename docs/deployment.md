@@ -13,8 +13,9 @@ deployed:
 | File | Role |
 | --- | --- |
 | `index.html`, `assets/*.js`, `assets/*.css` | the page and the bundles with a content hash in the name; the fonts are in the style sheet |
+| `assets/telemark-japanese-*.woff2` | the Japanese font, a file of its own: a page fetches it only to show Japanese, the worker keeps it for offline use |
 | `manifest.webmanifest`, `icons/*.png` | installation on the home screen; the icons are drawn by the game's renderer (`scripts/make-icons.mjs`) |
-| `licenses/silkscreen-ofl.txt` | licence of the fonts distributed in the style sheet |
+| `licenses/silkscreen-ofl.txt`, `licenses/fusion-pixel-ofl.txt` | licences of the Latin fonts and of the Japanese font |
 | `release.json` | version (`version`), source commit (`sourceSha`) and content identifier (`contentId`) |
 | `sw.js` | service worker with the list of the release's files and their SHA-256 hashes |
 | `_headers` | response headers for the hosting; the host does not serve this file |

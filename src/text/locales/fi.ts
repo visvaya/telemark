@@ -541,7 +541,7 @@ export const messages: Messages = {
       },
       {
         title: "Telemark",
-        text: "Maciej Budzyński. Koodin lisenssi on GPL-3.0-or-later; Silkscreen-fontin lisenssi on SIL Open Font License 1.1.",
+        text: "Maciej Budzyński. Koodin lisenssi on GPL-3.0-or-later; Silkscreen- ja Fusion Pixel -fonttien lisenssi on SIL Open Font License 1.1.",
       },
       {
         title: "Itsenäinen hanke",

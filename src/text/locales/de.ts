@@ -563,7 +563,7 @@ export const messages: Messages = {
       },
       {
         title: "Telemark",
-        text: "Maciej Budzyński. Code unter der Lizenz GPL-3.0-or-later; Schrift Silkscreen unter der SIL Open Font License 1.1.",
+        text: "Maciej Budzyński. Code unter der Lizenz GPL-3.0-or-later; Schriften Silkscreen und Fusion Pixel unter der SIL Open Font License 1.1.",
       },
       {
         title: "Unabhängiges Projekt",

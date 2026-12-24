@@ -71,8 +71,10 @@ export default defineConfig({
     // the plugin would set Chrome 61, and the CSS would carry rewrites that no supported browser needs.
     cssTarget: BUNDLE_TARGETS.COMPAT.map((query) => query.replace(" >= ", "").replace("ios_saf", "ios")),
     // The fonts go into the stylesheet instead of separate files: a font fetched on its own arrives after the
-    // first screen has been laid out in the fallback font, and moves that screen when it replaces it.
-    assetsInlineLimit: (filePath) => (filePath.endsWith(".woff2") ? true : undefined),
+    // first screen has been laid out in the fallback font, and moves that screen when it replaces it. The Japanese
+    // font stays a file: inlined, every player would download it with the stylesheet.
+    assetsInlineLimit: (filePath) =>
+      filePath.endsWith(".woff2") ? !filePath.endsWith("/telemark-japanese.woff2") : undefined,
   },
   test: {
     include: TEST_PART === "measured" ? MEASURED_DIRS.map((dir) => `${dir}/**/*.test.ts`) : ["src/**/*.test.ts"],

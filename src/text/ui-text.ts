@@ -639,7 +639,7 @@ export const UI_TEXT = {
       },
       {
         title: "Telemark",
-        text: "Maciej Budzyński. Kod na licencji GPL-3.0-or-later; czcionka Silkscreen na licencji SIL Open Font License 1.1.",
+        text: "Maciej Budzyński. Kod na licencji GPL-3.0-or-later; czcionki Silkscreen i Fusion Pixel na licencji SIL Open Font License 1.1.",
       },
       {
         title: "Niezależny projekt",
