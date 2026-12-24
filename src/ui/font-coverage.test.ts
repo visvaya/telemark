@@ -113,17 +113,17 @@ function facesOf(families: readonly string[]) {
 }
 
 /** Every character the picture's font draws, as code points. */
-const nameCharacters = () =>
-  Array.from({ length: 0x110000 }, (_, code) => code).filter((code) => fontDraws(String.fromCodePoint(code)));
+const NAME_CHARACTERS = Array.from({ length: 0x110000 }, (_, code) => code).filter((code) =>
+  fontDraws(String.fromCodePoint(code)),
+);
 
 /** The characters of names that none of the families' faces draws, as "U+0041 A". */
 function missingFrom(families: readonly string[]): string[] {
   const faces = facesOf(families);
-  const characters = nameCharacters();
-  expect(characters.length).toBeGreaterThan(100);
-  return characters
-    .filter((code) => !faces.some((face) => face.covers(code)))
-    .map((code) => `U+${code.toString(16).toUpperCase().padStart(4, "0")} ${String.fromCodePoint(code)}`);
+  expect(NAME_CHARACTERS.length).toBeGreaterThan(100);
+  return NAME_CHARACTERS.filter((code) => !faces.some((face) => face.covers(code))).map(
+    (code) => `U+${code.toString(16).toUpperCase().padStart(4, "0")} ${String.fromCodePoint(code)}`,
+  );
 }
 
 describe("fonts of names", () => {

@@ -35,8 +35,6 @@ COMMITTED_FONT = "src/ui/fonts/telemark-polish.woff2"
 # format counts; fixed, so a build from the same inputs gives the same file.
 BUILT_S_SINCE_1904 = 3874562690
 
-# (glyph name, code points, base glyph, base shift in px, advance change in px,
-#  extra pixels as (column, row) with row 0 on the baseline, acute shift in px)
 Rect = tuple[int, int]
 # Marks two rows high over the body, one empty row above it, as Silkscreen sets its own. The caron comes in two
 # widths, for letters four and three pixels wide.
@@ -49,6 +47,8 @@ DOUBLE_ACUTE: list[Rect] = [(1, 6), (2, 7), (4, 6), (5, 7)]
 # Attached to the letter, as Silkscreen's "Ç"; the comma below stands apart.
 CEDILLA: list[Rect] = [(2, -1), (1, -2)]
 COMMA_BELOW: list[Rect] = [(2, -2)]
+# (glyph name, code points, base glyph, base shift in px, advance change in px,
+#  extra pixels as (column, row) with row 0 on the baseline, acute shift in px)
 LETTERS: list[tuple[str, tuple[int, ...], str, int, int, list[Rect], int | None]] = [
     ("abreve", (0x0103, 0x0102), "a", 0, 0, BREVE, None),
     ("aogonek", (0x0105, 0x0104), "a", 0, 0, [(4, -1), (5, -2)], None),
