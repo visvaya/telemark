@@ -1,43 +1,27 @@
-// Packs the production build (dist/) into one self-contained HTML file, for
-// hosts that accept a single page without separate assets (preview links).
+// Packs the game into one self-contained HTML file, for hosts that accept a single page without separate
+// assets (preview links).
 // Usage: node scripts/build-single-file.mjs [out-file]  (run after `vite build`)
 //
-// The page is written outside dist/, which holds exactly what is deployed. It takes only the title, the
-// stylesheet and the script from the build: no manifest, no icons and no marker of the regular build, so
-// the single-file page never registers a service worker and fetches nothing.
+// The page is written outside dist/, which holds exactly what is deployed. The script and the stylesheet come from
+// a build of their own (vite.config.ts, mode "single-file"): the served game fetches its languages as chunks,
+// which a single page has nowhere to fetch from. The title, the viewport, the note for an old browser and the
+// classic script come from dist/index.html. No manifest, no icons and no marker of the regular build, so the
+// single-file page never registers a service worker and fetches nothing.
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
-import { BUNDLE_META } from "./lib/bundle-choice.mjs";
 import { inlineScriptTexts } from "./lib/page-scripts.mjs";
 
-const DIST_DIR = "dist";
+// Loaded at run time, for the reason given in lib/load-typescript.mjs.
+const { build } = createRequire(import.meta.url)("vite");
+
 const out = process.argv[2] ?? join("dist-single", "telemark.html");
-const html = readFileSync(join(DIST_DIR, "index.html"), "utf8");
+const html = readFileSync(join("dist", "index.html"), "utf8");
 
-const MIME_BY_EXT = { woff2: "font/woff2", woff: "font/woff", png: "image/png", svg: "image/svg+xml" };
-
-function asset(path) {
-  return readFileSync(join(DIST_DIR, path.replace(/^\//, "")));
-}
-
-function inlineUrls(css) {
-  return css.replaceAll(/url\((\/assets\/[^)]+)\)/g, (_, path) => {
-    const ext = path.split(".").pop() ?? "";
-    const mime = MIME_BY_EXT[ext];
-    if (mime === undefined) throw new Error(`no MIME type for ${path}`);
-    return `url(data:${mime};base64,${asset(path).toString("base64")})`;
-  });
-}
-
-// Only the modern bundle: the page has no room for the other, and its script, without the bundles' meta tags,
-// loads none and leaves the inline module below to start.
-const scriptPath = new RegExp(`<meta name="${BUNDLE_META.MODERN_ENTRY}" content="([^"]+)"`).exec(html)?.[1];
-const stylePaths = [...html.matchAll(/<link rel="stylesheet" crossorigin href="([^"]+)">/g)].map((m) => m[1]);
 const title = /<title>([^<]*)<\/title>/.exec(html)?.[1] ?? "Telemark";
 const lang = /<html lang="([^"]+)">/.exec(html)?.[1];
 const viewport = /<meta name="viewport"[^>]*>/.exec(html)?.[0];
 if (lang === undefined || viewport === undefined) throw new Error("language or viewport not found in dist/index.html");
-if (scriptPath === undefined) throw new Error("modern entry not found in dist/index.html");
 // The note for a browser too old for the game and the classic script that shows it, as in the regular build.
 const browserNote = /<p id="browser-note"[^]*?<\/p>/.exec(html)?.[0];
 const [browserCheck] = inlineScriptTexts(html);
@@ -45,13 +29,19 @@ if (browserNote === undefined || browserCheck === undefined) {
   throw new Error("note for an old browser or its script not found in dist/index.html");
 }
 
+const { output } = await build({ mode: "single-file", logLevel: "warn", build: { write: false } });
+const chunks = output.filter((part) => part.type === "chunk");
+const styles = output.filter((part) => part.type === "asset" && part.fileName.endsWith(".css"));
+// Anything else the build wrote would be a file for the page to fetch.
+const others = output.filter((part) => part.type === "asset" && !/\.(?:css|html)$/.test(part.fileName));
+if (chunks.length !== 1 || styles.length !== 1 || others.length > 0) {
+  throw new Error(`not one script and one stylesheet: ${output.map((part) => part.fileName).join(", ")}`);
+}
 // An inline script ends at the first "</script", wherever it appears.
-const js = asset(scriptPath)
-  .toString("utf8")
-  .replaceAll("</script", String.raw`<\/script`);
-const css = stylePaths.map((p) => inlineUrls(asset(p).toString("utf8"))).join("\n");
+const js = chunks[0].code.replaceAll("</script", String.raw`<\/script`);
+const css = String(styles[0].source);
 
-// The doctype keeps the page out of quirks mode, and the charset makes the Polish text read right where no
+// The doctype keeps the page out of quirks mode, and the charset makes the letters of the languages read right where no
 // header names the encoding, such as a page opened from disk. Language and viewport as in the regular build.
 const page = [
   `<!doctype html>`,
