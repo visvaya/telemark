@@ -23,7 +23,8 @@ const LANGUAGE_FONT_REQUESTS: Partial<Record<LanguageId, { font: string; text: s
 
 /**
  * How long the first screen waits for the fonts. They are inside the stylesheet, so loading them is decoding
- * them; the limit only keeps a browser that never answers from holding the game back.
+ * them, all but the Japanese one, a file of its own; the limit keeps a slow network, or a browser that never
+ * answers, from holding the game back.
  * @internal Exported for tests and tools; the game does not import it.
  */
 export const FONT_WAIT_LIMIT_MS = 1000;
