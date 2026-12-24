@@ -97,7 +97,7 @@ export const messages: Messages = {
   },
 
   menu: {
-    tagline: "Ski jumping, DOS style",
+    tagline: "DOS ski jumping",
     homage: {
       before: "Inspired by ",
       original: "Deluxe Ski Jump 2",
@@ -440,9 +440,9 @@ export const messages: Messages = {
     countryName: {
       AT: "Austria", AU: "Australia", BE: "Belgium", BY: "Belarus", CA: "Canada", CH: "Switzerland", CN: "China",
       CZ: "Czechia", DE: "Germany", DK: "Denmark", EE: "Estonia", ENG: "England", FI: "Finland", FR: "France",
-      HU: "Hungary", IE: "Ireland", IS: "Iceland", IT: "Italy", JP: "Japan", KR: "Korea", KZ: "Kazakhstan",
-      LT: "Lithuania", LV: "Latvia", NL: "Netherlands", NO: "Norway", PL: "Poland", RU: "Russia", SE: "Sweden",
-      SI: "Slovenia", SK: "Slovakia", UA: "Ukraine", US: "USA",
+      GB: "United Kingdom", HU: "Hungary", IE: "Ireland", IS: "Iceland", IT: "Italy", JP: "Japan", KR: "Korea",
+      KZ: "Kazakhstan", LT: "Lithuania", LV: "Latvia", NL: "Netherlands", NO: "Norway", PL: "Poland", RU: "Russia",
+      SE: "Sweden", SI: "Slovenia", SK: "Slovakia", UA: "Ukraine", US: "USA",
     },
   },
 
@@ -865,7 +865,7 @@ export const messages: Messages = {
     },
     neededToLead: (points, distance) => `TO LEAD: ${points} ｐｔ (= ${distance} ｍ)`,
     contestTotal: (points, place) => `${points} (${place})`,
-    disqualified: (reason, points) => `DSQ: ${reason} · ${points}`,
+    disqualified: (reason, points) => `DSQ: ${reason} ${points}`,
     distance: (distance) => `${distance}\u2009ｍ`,
     speed: (speed) => `${speed}\u2009ｋｍ／ｈ`,
     points: (points) => `${points}\u2009ｐｔ`,

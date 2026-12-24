@@ -422,11 +422,10 @@ export const messages: Messages = {
     unknownCountry: "国不明",
     // oxfmt-ignore
     countryName: {
-      AT: "オーストリア", AU: "オーストラリア", BE: "ベルギー", BY: "ベラルーシ", CA: "カナダ", CH: "スイス", CN: "中国",
-      CZ: "チェコ", DE: "ドイツ", DK: "デンマーク", EE: "エストニア", ENG: "イングランド", FI: "フィンランド", FR: "フランス",
-      HU: "ハンガリー", IE: "アイルランド", IS: "アイスランド", IT: "イタリア", JP: "日本", KR: "韓国", KZ: "カザフスタン",
-      LT: "リトアニア", LV: "ラトビア", NL: "オランダ", NO: "ノルウェー", PL: "ポーランド", RU: "ロシア", SE: "スウェーデン",
-      SI: "スロベニア", SK: "スロバキア", UA: "ウクライナ", US: "アメリカ",
+      AT: "オーストリア", AU: "オーストラリア", BE: "ベルギー", BY: "ベラルーシ", CA: "カナダ", CH: "スイス", CN: "中国", CZ: "チェコ", DE: "ドイツ",
+      DK: "デンマーク", EE: "エストニア", ENG: "イングランド", FI: "フィンランド", FR: "フランス", GB: "イギリス", HU: "ハンガリー", IE: "アイルランド",
+      IS: "アイスランド", IT: "イタリア", JP: "日本", KR: "韓国", KZ: "カザフスタン", LT: "リトアニア", LV: "ラトビア", NL: "オランダ", NO: "ノルウェー",
+      PL: "ポーランド", RU: "ロシア", SE: "スウェーデン", SI: "スロベニア", SK: "スロバキア", UA: "ウクライナ", US: "アメリカ",
     },
   },
 
@@ -826,7 +825,7 @@ export const messages: Messages = {
     },
     neededToLead: (points, distance) => `首位まで：${points}点 (= ${distance} ｍ)`,
     contestTotal: (points, place) => `${points} (${place})`,
-    disqualified: (reason, points) => `失格 ${reason}・${points}`,
+    disqualified: (reason, points) => `失格 ${reason} ${points}`,
     distance: (distance) => `${distance}${THIN_SPACE}ｍ`,
     speed: (speed) => `${speed}${THIN_SPACE}ｋｍ／ｈ`,
     points: (points) => `${points}点`,

@@ -93,7 +93,7 @@ const hud = {
   /** In a competition, after the jump: the total so far and the place after this jump. */
   contestTotal: (points: string, place: number) => `${points} (${place})`,
   /** The bar's word for a disqualified jump: why, and what it counts. */
-  disqualified: (reason: string, points: string) => `DYSKW. ${reason} · ${points}`,
+  disqualified: (reason: string, points: string) => `DYSKW. ${reason} ${points}`,
   /**
    * Units in small letters, signs of their own in the picture's font (full-width forms): the original's small
    * "m" after a distance, and in its style "km/h" and "pkt"; a thin space (U+2009) parts each from its number.
@@ -641,9 +641,9 @@ export const messages = {
     countryName: {
       AT: "Austria", AU: "Australia", BE: "Belgia", BY: "Białoruś", CA: "Kanada", CH: "Szwajcaria", CN: "Chiny",
       CZ: "Czechy", DE: "Niemcy", DK: "Dania", EE: "Estonia", ENG: "Anglia", FI: "Finlandia", FR: "Francja",
-      HU: "Węgry", IE: "Irlandia", IS: "Islandia", IT: "Włochy", JP: "Japonia", KR: "Korea", KZ: "Kazachstan",
-      LT: "Litwa", LV: "Łotwa", NL: "Holandia", NO: "Norwegia", PL: "Polska", RU: "Rosja", SE: "Szwecja",
-      SI: "Słowenia", SK: "Słowacja", UA: "Ukraina", US: "USA",
+      GB: "Wielka Brytania", HU: "Węgry", IE: "Irlandia", IS: "Islandia", IT: "Włochy", JP: "Japonia", KR: "Korea",
+      KZ: "Kazachstan", LT: "Litwa", LV: "Łotwa", NL: "Holandia", NO: "Norwegia", PL: "Polska", RU: "Rosja",
+      SE: "Szwecja", SI: "Słowenia", SK: "Słowacja", UA: "Ukraina", US: "USA",
     } satisfies Readonly<Record<CountryCode, string>>,
   },
 

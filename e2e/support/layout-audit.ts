@@ -186,7 +186,8 @@ export function targetProblems(page: Page): Promise<string[]> {
 /**
  * Lists with a value that does not fit when chosen: the box of a select cuts its text without scrolling, which the
  * measures of `layoutProblems` do not see. Each value is put in the box in turn, because in some engines the box
- * takes its width from the chosen one; no event is sent, and the list is left as it was.
+ * takes its width from the chosen one; no event is sent, and the list is left as it was. A list that lies unseen over
+ * a picture (the flag of the menu) shows no text, so it cuts none.
  */
 export function clippedChoices(page: Page): Promise<string[]> {
   return page.evaluate(() => {
@@ -195,8 +196,8 @@ export function clippedChoices(page: Page): Promise<string[]> {
     const pixels = (length: string): number => Number(length.replace("px", ""));
     const clipped: string[] = [];
     for (const select of document.querySelectorAll("select")) {
-      if (select.clientWidth === 0) continue;
       const style = getComputedStyle(select);
+      if (select.clientWidth === 0 || style.opacity === "0") continue;
       measure.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
       const padding = pixels(style.paddingLeft) + pixels(style.paddingRight);
       const chosen = select.selectedIndex;

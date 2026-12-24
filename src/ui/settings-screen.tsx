@@ -1,9 +1,9 @@
 import { useRef, useState } from "react";
 import { requestTiltPermission, tiltSupported } from "../game/tilt-input";
-import { LANGUAGE_CHOICES, SIGN_FONTS, type LanguageChoice, type Settings, type SignFont } from "../storage/save-data";
-import { LANGUAGE_NAMES } from "../text/language";
+import { SIGN_FONTS, type LanguageChoice, type Settings, type SignFont } from "../storage/save-data";
 import { UI_LANGUAGE, UI_TEXT } from "../text/ui-text";
 import type { Steering } from "./how-to-jump-text";
+import { LanguageFailedNote, languageOptions } from "./language-choice";
 import { EXTRA_SIGNS } from "./language-signs";
 import { RecordGhostToggle } from "./replay-settings";
 import { ChoiceList, SettingsControls, SoundSetControls, type OriginalSoundFiles } from "./settings-controls";
@@ -57,18 +57,11 @@ export function SettingsScreen(props: Props) {
         {/* First, where someone who cannot read the language shown finds it. */}
         <ChoiceList<LanguageChoice>
           label={UI_TEXT.settings.language}
-          choices={LANGUAGE_CHOICES}
-          names={{ auto: UI_TEXT.settings.languageAuto, ...LANGUAGE_NAMES }}
-          // Each language is named in itself.
-          langOf={(choice) => (choice === "auto" ? undefined : choice)}
+          {...languageOptions()}
           value={settings.language}
           onChange={(language) => onSettings({ language })}
         />
-        {languageFailed && (
-          <p className="note error" role="status">
-            {UI_TEXT.settings.languageFailed}
-          </p>
-        )}
+        {languageFailed && <LanguageFailedNote />}
         {EXTRA_SIGNS[UI_LANGUAGE] && (
           <ChoiceList<SignFont>
             label={UI_TEXT.settings.signFont}

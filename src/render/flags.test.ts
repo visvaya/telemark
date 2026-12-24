@@ -13,9 +13,9 @@ const pictureHash = (px: FlagPixels): string => fnv(new Uint8ClampedArray(new Te
 const FLAG_HASH = {
   AT: "8fedaed3", AU: "8edffda0", BE: "ff529d23", BY: "d92c49cf", CA: "6b15029f", CH: "b7c6b967", CN: "6eba25d3",
   CZ: "d983168", DE: "c16130cf", DK: "a4ac748f", EE: "30f351c7", ENG: "8b707a0b", FI: "ed012c0f", FR: "6b947ef3",
-  HU: "a88567f5", IE: "1d39316b", IS: "f611b02b", IT: "8663de93", JP: "8ed5ef63", KR: "8ddace0a", KZ: "b3a37c6c",
-  LT: "6da45713", LV: "d86072cf", NL: "26a56e25", NO: "7f63a277", PL: "38be343c", RU: "5dcb7110", SE: "82d21ffb",
-  SI: "1b5e731", SK: "58b2d7f", UA: "6cfe3f7d", US: "29ca8cb5",
+  GB: "b63d8aeb", HU: "a88567f5", IE: "1d39316b", IS: "f611b02b", IT: "8663de93", JP: "8ed5ef63", KR: "8ddace0a",
+  KZ: "b3a37c6c", LT: "6da45713", LV: "d86072cf", NL: "26a56e25", NO: "7f63a277", PL: "38be343c", RU: "5dcb7110",
+  SE: "82d21ffb", SI: "1b5e731", SK: "58b2d7f", UA: "6cfe3f7d", US: "29ca8cb5",
 } as const;
 const UNKNOWN_FLAG_HASH = "e65613e7";
 

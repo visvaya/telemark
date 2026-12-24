@@ -15,7 +15,7 @@ import {
 import { detectGameFilesStore, type GameFiles, type GameFilesStore } from "../storage/game-files-store";
 import { detectBackend, loadSave, type StorageBackend } from "../storage/save-store";
 import { readOriginalSounds } from "../original/dsj-sounds";
-import { UI_LANGUAGE, UI_TEXT } from "../text/ui-text";
+import { UI_TEXT } from "../text/ui-text";
 import { typeset } from "./typeset";
 import { HillScreen } from "./hill-screen";
 import { HowToScreen } from "./how-to-jump";
@@ -406,10 +406,15 @@ function useStoredSave() {
   return { save, persistent: backend.name !== "memory" && !saveFailed, kept: backend.name !== "memory", update };
 }
 
-/** The change of a setting, and the chosen language and font put on the screen; the language may fail. */
+/**
+ * The change of a setting, and the chosen language and font put on the screen; the language may fail, and the menu
+ * offers it too.
+ */
 function useSettings({ language, signFont }: Settings, update: ReturnType<typeof useStoredSave>["update"]) {
   const onSettings = (change: Partial<Settings>) => update((prev) => withSettings(prev, change));
-  return { onSettings, languageFailed: useLanguage(language, signFont) };
+  const failed = useLanguage(language, signFont);
+  const choice = { value: language, failed, onChange: (next: Settings["language"]) => onSettings({ language: next }) };
+  return { onSettings, languageFailed: failed, languageChoice: choice };
 }
 
 interface ContestContext {
@@ -607,7 +612,7 @@ export function App({ diagnostics }: AppProps) {
   const { replays, ghost, onFinished, recordSave } = useJumps(stored, screen);
 
   const sounds = usePageSounds(screen.kind, save.settings, files.originalSounds.samples);
-  const { onSettings, languageFailed } = useSettings(save.settings, update);
+  const { onSettings, languageFailed, languageChoice } = useSettings(save.settings, update);
   const allHills = [...OWN_HILLS, ...originalHills];
   const keptContest = useKeptContest(show, save, update, allHills);
 
@@ -702,8 +707,6 @@ export function App({ diagnostics }: AppProps) {
   }
   return (
     <MenuScreen
-      // A message it holds is in the language it was said in: another language starts the menu afresh.
-      key={UI_LANGUAGE}
       originalCount={originalHills.length}
       gameFiles={files.gameFiles}
       initialMessage={filesMessage}
@@ -718,6 +721,7 @@ export function App({ diagnostics }: AppProps) {
       kept={keptContest.kept}
       onResume={keptContest.resumeKept}
       focusOnEntry={navigated}
+      language={languageChoice}
     />
   );
 }
