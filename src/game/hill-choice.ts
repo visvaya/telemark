@@ -41,6 +41,15 @@ export const RETIRED_OWN_HILL_IDS: ReadonlySet<string> = new Set([
 ]);
 
 /**
+ * The name of a hill as the player sees it: a hill of this project in the language shown, by its id; any other, and
+ * one the catalog no longer holds, as `name` has it.
+ */
+export function shownHillName({ id, name }: { id: string; name: string }): string {
+  const own: Readonly<Record<string, string>> = UI_TEXT.ownHills;
+  return Object.hasOwn(own, id) ? (own[id] ?? name) : name;
+}
+
+/**
  * A hill of this project, built from its data.
  * @internal Exported for tests and tools; the game does not import it.
  */
@@ -50,7 +59,10 @@ export function hillChoiceOf(spec: HillSpec): HillChoice {
   markOwnHillProfile(profile);
   return {
     id: spec.id,
-    name: spec.name,
+    // Read when shown, so that it follows the language.
+    get name() {
+      return shownHillName(spec);
+    },
     kPointM: spec.kPointM,
     source: "own",
     country: "PL",
@@ -86,7 +98,7 @@ const POLISH_HILL_NAMES: readonly string[] = ["Zakopane 1", "Zakopane 2", "Karpa
 export function fallbackHillName(number: number): string {
   const country = ORIGINAL_HILL_COUNTRY[number - 1];
   if (number <= 32 && country !== undefined) return UI_TEXT.flags.countryName[country];
-  return POLISH_HILL_NAMES[number - 33] ?? `Skocznia ${number}`;
+  return POLISH_HILL_NAMES[number - 33] ?? UI_TEXT.fallbackHill(number);
 }
 
 /** The id under which a hill of the original, by its number (1 to 37), is offered. */
@@ -98,10 +110,12 @@ export function originalHillNumber(id: string): number | null {
   return match ? Number(match[1]) : null;
 }
 
-export function originalHillChoices(hills: readonly OriginalHill[]): HillChoice[] {
+export function originalHillChoices(hills: readonly Omit<OriginalHill, "definition">[]): HillChoice[] {
   return hills.map((h) => ({
     id: originalHillId(h.number),
-    name: h.name ?? fallbackHillName(h.number),
+    get name() {
+      return h.name ?? fallbackHillName(h.number);
+    },
     kPointM: h.kPointM,
     profile: h.profile,
     look: h.look ?? DEFAULT_HILL_LOOK,

@@ -1,6 +1,9 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import { DEFAULT_HILL_LOOK } from "../render/hill-look";
-import { OWN_HILLS, RETIRED_OWN_HILL_IDS } from "./hill-choice";
+import { OWN_HILLS, originalHillChoices, RETIRED_OWN_HILL_IDS } from "./hill-choice";
+import { messages as ja } from "../text/locales/ja";
+import { messages as pl } from "../text/locales/pl";
+import { setTexts } from "../text/ui-text";
 
 describe("own hills", () => {
   it("builds the training hill with the profile it always had", () => {
@@ -40,5 +43,30 @@ describe("own hills", () => {
     const ids = OWN_HILLS.map((hill) => hill.id);
     expect(new Set(ids).size).toBe(ids.length);
     expect(ids.filter((id) => RETIRED_OWN_HILL_IDS.has(id))).toEqual([]);
+  });
+});
+
+describe("the name of a hill", () => {
+  afterEach(() => {
+    setTexts("pl", pl);
+  });
+
+  it("is the one of the language shown for an own hill", () => {
+    const [hill] = OWN_HILLS;
+    setTexts("ja", ja);
+    expect(hill?.name).toBe(ja.ownHills["own-3"]);
+  });
+
+  it("is the file's own for an original hill, and follows the language without one", () => {
+    const profile = OWN_HILLS[0]?.profile;
+    if (!profile) throw new Error("no hill");
+    const hills = originalHillChoices([
+      { number: 1, name: "Suomi", kPointM: 90, profile, look: null },
+      { number: 1, name: null, kPointM: 90, profile, look: null },
+      { number: 40, name: null, kPointM: 90, profile, look: null },
+    ]);
+    expect(hills.map((hill) => hill.name)).toEqual(["Suomi", "Finlandia", "Skocznia 40"]);
+    setTexts("ja", ja);
+    expect(hills.map((hill) => hill.name)).toEqual(["Suomi", ja.flags.countryName.FI, ja.fallbackHill(40)]);
   });
 });

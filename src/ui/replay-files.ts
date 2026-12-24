@@ -1,4 +1,4 @@
-import type { HillChoice } from "../game/hill-choice";
+import { shownHillName, type HillChoice } from "../game/hill-choice";
 import {
   REPLAY_FILE_MAX_ENTRIES,
   readReplayFile,
@@ -34,7 +34,7 @@ function distinctNames(files: readonly ZipEntry[]): ZipEntry[] {
  */
 export function exportedReplaysFile(entries: readonly ShelfEntry[], now: Date): File {
   const words = UI_TEXT.fileNames;
-  const nameOf = (entry: ShelfEntry) => replayFileName(entry, words.replay, entry.hill.name);
+  const nameOf = (entry: ShelfEntry) => replayFileName(entry, words.replay, shownHillName(entry.hill));
   const [single] = entries;
   if (entries.length === 1 && single) {
     return new File([replayFileText([single], now)], nameOf(single), { type: "application/json" });
