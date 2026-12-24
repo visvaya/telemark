@@ -69,11 +69,13 @@ test.skip(({ traits }) => !traits.desktop, "the first visit is measured once per
  * settings offer the font of a language's own signs.
  * Raised on 2026-12-24 to 233 500 bytes until the first screen (Firefox measured 233 404): the settings also say so
  * when the browser's language could not be fetched at the start.
+ * Raised on 2026-12-24 to 400 800 until the game is stored (Chromium and Firefox measured 400 614, before the save
+ * was also read on the storage event): the notes of a screen follow a change of language.
  */
 const FIRST_VISIT_BUDGET = {
   FIRST_SCREEN_BYTES: 233_500,
   READY_REQUESTS: 32,
-  READY_BYTES: 400_600,
+  READY_BYTES: 400_800,
 } as const;
 
 /** Requests until the first screen, as measured in each engine; 15% of four requests is less than one request. */
