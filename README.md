@@ -10,8 +10,11 @@ Telemark is a working title.
 
 ## Status
 
-As of 2026-12-23: in active development. The team cup, with editing the teams' names, the jumpers' names and the
-teams' colours, is the newest feature.
+As of 2026-12-24: in active development. The game in ten languages is the newest feature.
+
+- The interface is in Polish, English, German, Norwegian, Slovene, Finnish, French, Japanese, Czech and Slovak,
+  after the browser's language or as chosen in Settings. No native speaker has read the translations yet;
+  corrections are welcome.
 
 - Playable: training mode on 23 built-in hills (K50 to K300) and on the 37 original hills, a replay of the last jump
   (pause, half and quarter speed), the original's `.rpl` replays from your own copy of the game, and competitions
