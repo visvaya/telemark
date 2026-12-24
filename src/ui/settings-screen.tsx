@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { requestTiltPermission, tiltSupported } from "../game/tilt-input";
-import type { Settings } from "../storage/save-data";
+import { LANGUAGE_CHOICES, type LanguageChoice, type Settings } from "../storage/save-data";
+import { LANGUAGE_NAMES } from "../text/language";
 import { UI_TEXT } from "../text/ui-text";
 import type { Steering } from "./how-to-jump-text";
 import { RecordGhostToggle } from "./replay-settings";
@@ -49,6 +50,16 @@ export function SettingsScreen({ settings, onSettings, onBack, focusOnEntry, ori
       </h1>
       <hr className="rule" />
       <div className="settings-list">
+        {/* First, where someone who cannot read the language shown finds it. */}
+        <ChoiceList<LanguageChoice>
+          label={UI_TEXT.settings.language}
+          choices={LANGUAGE_CHOICES}
+          names={{ auto: UI_TEXT.settings.languageAuto, ...LANGUAGE_NAMES }}
+          // Each language is named in itself.
+          langOf={(choice) => (choice === "auto" ? undefined : choice)}
+          value={settings.language}
+          onChange={(language) => onSettings({ language })}
+        />
         <SettingsControls
           settings={settings}
           onSettings={onSettings}

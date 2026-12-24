@@ -6,8 +6,8 @@
   --muted: #a0a8c0;
   --accent: #f8d038;
   /* The pixel font of the menus and of the body text; the screens' headings and choices use a finer one (below). */
-  --font-body: "Silkscreen", "Telemark Polish", ui-monospace, monospace;
-  --font-screen: "Telemark Screen", "Silkscreen", "Telemark Polish", ui-monospace, monospace;
+  --font-body: "Silkscreen", "Telemark Polish", "Telemark Japanese", ui-monospace, monospace;
+  --font-screen: "Telemark Screen", "Silkscreen", "Telemark Polish", "Telemark Japanese", ui-monospace, monospace;
   /* Text and frame of what went wrong: the red that reads on black and on the panel (4.5:1). */
   --danger: var(--tone-red);
   --overlay-bg: rgb(0 0 0 / 55%);

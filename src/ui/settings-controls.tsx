@@ -76,6 +76,7 @@ export function ChoiceList<Choice extends string>(p: {
   label: string;
   choices: readonly Choice[];
   names: Readonly<Record<Choice, string>>;
+  langOf?: ((choice: Choice) => string | undefined) | undefined;
   value: Choice;
   onChange: (choice: Choice) => void;
   describedBy?: string | undefined;
@@ -90,6 +91,7 @@ export function ChoiceList<Choice extends string>(p: {
         id={id}
         choices={p.choices}
         names={p.names}
+        langOf={p.langOf}
         value={p.value}
         onChange={p.onChange}
         describedBy={p.describedBy}

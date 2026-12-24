@@ -145,7 +145,7 @@ describe("fonts of names", () => {
 
 /** The characters that neither the faces of the text's stack nor the Japanese one draw on the screens. */
 function missingOnJapaneseScreens(characters: readonly string[]): string[] {
-  const faces = facesOf([...textStack(), "Telemark Japanese"]);
+  const faces = facesOf(textStack());
   return characters.filter((ch) => !faces.some((face) => face.covers(ch.codePointAt(0) ?? 0)));
 }
 
