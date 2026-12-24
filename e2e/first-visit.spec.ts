@@ -54,11 +54,13 @@ test.skip(({ traits }) => !traits.desktop, "the first visit is measured once per
  * Raised on 2026-12-24 for the fonts that hold every character of a name, all of the growth in the stylesheet: to
  * 227 700 bytes until the first screen (Firefox measured 227 613) and to 243 700 until the game is stored (Chromium
  * and Firefox measured 243 663).
+ * Raised on 2026-12-24 to 243 800 until the game is stored: Chromium and Firefox measured 243 721 bytes with player
+ * places marked and spelling check off in the name fields.
  */
 const FIRST_VISIT_BUDGET = {
   FIRST_SCREEN_BYTES: 227_700,
   READY_REQUESTS: 17,
-  READY_BYTES: 243_700,
+  READY_BYTES: 243_800,
 } as const;
 
 /** Requests until the first screen, as measured in each engine; 15% of four requests is less than one request. */

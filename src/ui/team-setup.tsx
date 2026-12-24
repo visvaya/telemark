@@ -52,6 +52,11 @@ function NameField({
       type="text"
       className="contest-name-input"
       aria-label={label}
+      // A proper name: the browser neither marks it as misspelt nor changes it.
+      spellCheck={false}
+      autoCorrect="off"
+      autoComplete="off"
+      autoCapitalize="words"
       value={draft ?? value ?? fallback}
       onChange={(e) => {
         const typed = filterTeamName(e.currentTarget.value);
@@ -66,7 +71,7 @@ function NameField({
 
 /**
  * A jumper of a team: who it is, and, once the team's lists are shown, its name and who controls it and how good
- * the computer is. A player goes by number, beside the name of the computer jumper whose place it takes.
+ * the computer is. A player goes by number and is marked as a player.
  */
 function TeamMember({
   member,
@@ -89,7 +94,7 @@ function TeamMember({
   return (
     <li>
       {who}
-      <span className="contest-team-level">{` · ${cpu ? T.levels[member.level] : rivalName}`}</span>
+      <span className="contest-team-level">{` · ${cpu ? T.levels[member.level] : T.memberControls.player}`}</span>
       {open && (
         <div className="contest-team-controls">
           <NameField

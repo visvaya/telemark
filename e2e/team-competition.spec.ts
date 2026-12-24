@@ -216,6 +216,51 @@ test("the setup and the board of a team competition hold at 320 px", async ({ pa
   expect(await layoutProblems(page), "board").toEqual([]);
 });
 
+/**
+ * What reaches past the screen's right margin, or scrolls the page sideways. The window's edge alone is not enough:
+ * a field too wide by less than the margin shows as broken and only starts to scroll on a narrower screen.
+ */
+const pastRightMargin = (page: Page): Promise<string[]> =>
+  page.locator("main.screen").evaluate((screen) => {
+    const root = document.documentElement;
+    const edge = screen.getBoundingClientRect().right - Number(getComputedStyle(screen).paddingRight.replace("px", ""));
+    const past = [...screen.querySelectorAll("*:not(.sr-only)")]
+      .filter((element) => element.getBoundingClientRect().right > edge + 1)
+      .map((element) => `<${element.tagName.toLowerCase()} class="${element.getAttribute("class") ?? ""}">`);
+    return root.scrollWidth > root.clientWidth ? [`the page scrolls sideways`, ...past] : past;
+  });
+
+/** A phone set to larger text, as its browser shows it: every font size of the page as it is, times `factor`. */
+const enlargeText = (page: Page, factor: number): Promise<void> =>
+  page.evaluate((by) => {
+    const elements = [...document.querySelectorAll<HTMLElement>("body *")];
+    const sizes = elements.map((element) => Number(getComputedStyle(element).fontSize.replace("px", "")));
+    elements.forEach((element, i) => element.style.setProperty("font-size", `${(sizes[i] ?? 0) * by}px`));
+  }, factor);
+
+test("the setup of a team competition, all of it open, keeps to the margins of a phone", async ({ page, traits }) => {
+  test.skip(!traits.desktop, "the width is set by the test");
+  await openMenu(page);
+  await openTeamSetup(page, traits);
+  for (const team of TEAMS) {
+    await openTeamMembers(page, traits, team);
+    await press(button(page, `Edycja kolorów drużyny: ${team}`), traits);
+  }
+  // The longest names, of the widest letter and without a space to break at.
+  for (const field of await page.getByRole("textbox").all()) await field.fill("W".repeat(16));
+
+  const expectWithinMargins = async (widths: readonly number[], text: string): Promise<void> => {
+    for (const width of widths) {
+      await page.setViewportSize({ width, height: 700 });
+      expect(await pastRightMargin(page), `${width} px, ${text}`).toEqual([]);
+    }
+  };
+  // 280: a small phone set to show everything larger.
+  await expectWithinMargins([280, 320, 360, 390, 430], "text as designed");
+  await enlargeText(page, 1.3);
+  await expectWithinMargins([320, 360, 390, 430], "text a third larger");
+});
+
 test("the last team stays on, one team runs alone, and the setup is kept over a reload", async ({ page, traits }) => {
   await openMenu(page);
   await openTeamSetup(page, traits);
@@ -259,7 +304,7 @@ test("a mixed team keeps its choices over a reload, and a started competition ke
   await openTeamSetup(page, traits);
   await openTeamMembers(page, traits, "Finlandia");
   await control(page, "Aatu Lehtovaara").selectOption({ label: "gracz" });
-  await expect(teamGroup(page, "Finlandia").getByText("Gracz 2 · Aatu Lehtovaara")).toBeVisible();
+  await expect(teamGroup(page, "Finlandia").getByText("Gracz 2 · gracz")).toBeVisible();
   await expect(level(page, "Aatu Lehtovaara")).toHaveCount(0);
   await expect(teamControl(page, "Finlandia")).toHaveValue("mixed");
   await level(page, "Eero Nurmikallio").selectOption({ label: "super" });
@@ -295,7 +340,7 @@ test("sixteen players take their turns team after team", async ({ page, traits }
   await openMenu(page);
   await openTeamSetup(page, traits);
   for (const team of TEAMS) await teamControl(page, team).selectOption({ label: "gracze" });
-  await expect(teamGroup(page, "Finlandia").getByText("Gracz 5 · Aatu Lehtovaara")).toBeVisible();
+  await expect(teamGroup(page, "Finlandia").getByText("Gracz 5 · gracz")).toBeVisible();
   await openTeamMembers(page, traits, "Austria");
   await expect(control(page, "Gracz 16")).toHaveValue("player");
 
@@ -346,6 +391,11 @@ test("a team's name, jumpers and colours are edited, shown on the board and kept
   await openMenu(page);
   await openTeamSetup(page, traits);
   const teamName = page.getByRole("textbox", { name: TEAM_NAME("Finlandia") });
+  // A proper name: no spelling check, no autocorrection, no suggestions from other forms.
+  await expect(teamName).toHaveAttribute("spellcheck", "false");
+  await expect(teamName).toHaveAttribute("autocorrect", "off");
+  await expect(teamName).toHaveAttribute("autocomplete", "off");
+  await expect(teamName).toHaveAttribute("autocapitalize", "words");
   await teamName.fill("Or@ły");
   await teamName.press("Tab");
   await expect(teamName).toHaveValue("Orły");

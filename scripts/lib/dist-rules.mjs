@@ -91,9 +91,11 @@ import { isCompatBundleFile } from "./bundle-choice.mjs";
 // changes made again to the newest save and the chosen files told as stored, and both raised with it to the next 100
 // bytes. CSS measured with the fallback font holding every character of a name that Silkscreen lacks: 27164
 // bytes, and its budget raised to just above it.
+// Measured on 2026-12-24 at 218758 bytes with player places marked and spelling check off in the name fields, and
+// the compatibility budget raised to the next 100 bytes.
 export const DIST_BUDGETS = {
   JS_GZIP_BUDGET_BYTES: 194_300,
-  COMPAT_JS_GZIP_BUDGET_BYTES: 218_700,
+  COMPAT_JS_GZIP_BUDGET_BYTES: 218_800,
   CSS_GZIP_BUDGET_BYTES: 27_200,
   // Measured on 2026-10-13: the service worker 3890 bytes gzip (3160 before it kept the release before for the
   // pages that still need it), the four icons 9682 bytes. Measured again on 2026-12-11: the service worker 4500
