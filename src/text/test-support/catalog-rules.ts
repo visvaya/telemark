@@ -1,11 +1,12 @@
 /**
- * The checks a translated catalog has to pass against the Polish one, beyond its type (messages.ts). Each problem
- * is reported as "path: what is wrong". A text function is called with sample values, the same ones for both
- * catalogs, and the texts it gives are judged like any other.
+ * The checks a translated catalog has to pass against the one it is compared with, beyond its type (messages.ts):
+ * against Polish, the source, and against English. Each problem is reported as "path: what is wrong". A text
+ * function is called with sample values, the same ones for both catalogs, and the texts it gives are judged like
+ * any other.
  */
 
 interface Rules {
-  /** Paths whose text may stay as in Polish, or without Japanese: proper names, key names, units. */
+  /** Paths whose text may stay as in the source, or without Japanese: proper names, key names, units. */
   allowSame: readonly string[];
   /** The catalog is the Japanese one: a text in Latin words alone was left untranslated. */
   japanese?: boolean;
@@ -71,7 +72,7 @@ function textProblems(polish: string, other: string, words: boolean, path: strin
   if (rules.allowSame.includes(path)) return [];
   const own = wordsOf(other);
   return [
-    ...(polish === other && words ? ["same as Polish"] : []),
+    ...(polish === other && words ? ["same as the source"] : []),
     ...(rules.japanese === true && LATIN_WORD.test(own) && !JAPANESE.test(own) ? ["no Japanese"] : []),
   ];
 }

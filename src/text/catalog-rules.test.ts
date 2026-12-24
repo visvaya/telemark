@@ -60,10 +60,10 @@ describe("the rules of a translated catalog", () => {
   });
 
   it("report a text left in Polish unless its path is allowed", () => {
-    expect(problems({ title: "Skocznie" })).toEqual(["title: same as Polish"]);
-    expect(problems({ count: polish.count })).toEqual(["count: same as Polish"]);
-    expect(problems({ record: half })).toEqual(["record: same as Polish"]);
-    expect(catalogProblems(polish, english, { allowSame: [] })).toEqual(["app: same as Polish"]);
+    expect(problems({ title: "Skocznie" })).toEqual(["title: same as the source"]);
+    expect(problems({ count: polish.count })).toEqual(["count: same as the source"]);
+    expect(problems({ record: half })).toEqual(["record: same as the source"]);
+    expect(catalogProblems(polish, english, { allowSame: [] })).toEqual(["app: same as the source"]);
   });
 
   it("report a value the Polish text shows and the translation leaves out", () => {
@@ -88,7 +88,7 @@ describe("the rules of a translated catalog", () => {
 
   it("finds in the Polish catalog against itself only texts that are the same", () => {
     const found = catalogProblems(UI_TEXT, UI_TEXT, { allowSame: [] });
-    expect(found.filter((problem) => !problem.endsWith(": same as Polish"))).toEqual([]);
-    expect(found).toContain("competition.summary: same as Polish");
+    expect(found.filter((problem) => !problem.endsWith(": same as the source"))).toEqual([]);
+    expect(found).toContain("competition.summary: same as the source");
   });
 });

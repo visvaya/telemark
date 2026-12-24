@@ -7,7 +7,13 @@ import { fontDraws, setWideGlyphs, textWidth } from "../render/pixel-font";
 import { LANGUAGE_IDS } from "./language";
 import type { Messages } from "./messages";
 import { catalogProblems } from "./test-support/catalog-rules";
-import { ASCII_IN_JAPANESE, SAME_IN_EVERY_LANGUAGE, SAME_IN_LANGUAGES } from "./test-support/same-as-polish";
+import {
+  ASCII_IN_JAPANESE,
+  SAME_AS_ENGLISH_IN_LANGUAGES,
+  SAME_IN_EVERY_LANGUAGE,
+  SAME_IN_LANGUAGES,
+} from "./test-support/same-as-source";
+import { messages as english } from "./locales/en";
 import { messages as polish } from "./locales/pl";
 
 const CATALOGS = import.meta.glob<{ messages: Messages }>(["./locales/*.ts", "!./locales/pl.ts"], { eager: true });
@@ -17,6 +23,12 @@ const PROMPT_MAX_PX = { mouse: 316, touch: 252, tilt: 252 } as const;
 const SCHEMES = ["mouse", "touch", "tilt"] as const;
 
 const idOf = (path: string): string => path.replace(/^\.\/locales\/(.*)\.ts$/u, "$1");
+
+/** The paths of an exception list that name this language. */
+const listedFor = (list: typeof SAME_IN_LANGUAGES, id: string): string[] =>
+  Object.entries(list)
+    .filter(([, languages]) => languages.some((language) => language === id))
+    .map(([at]) => at);
 
 /** Every string of a part of a catalog, with its path. */
 function strings(part: unknown, path: string): [string, string][] {
@@ -58,9 +70,7 @@ describe("the catalogs of the other languages", () => {
     const id = idOf(path);
 
     describe(`language ${id}`, () => {
-      const listed = Object.entries(SAME_IN_LANGUAGES)
-        .filter(([, languages]) => languages.some((language) => language === id))
-        .map(([at]) => at);
+      const listed = listedFor(SAME_IN_LANGUAGES, id);
 
       it("translates every text and keeps every value", () => {
         const japanese = id === "ja";
@@ -71,7 +81,7 @@ describe("the catalogs of the other languages", () => {
 
       it("needs each exception listed for it", () => {
         const problems = catalogProblems(polish, messages, { allowSame: [] });
-        expect(listed.filter((at) => !problems.includes(`${at}: same as Polish`))).toEqual([]);
+        expect(listed.filter((at) => !problems.includes(`${at}: same as the source`))).toEqual([]);
       });
 
       it("writes the picture's texts in letters its font has, within its width", () => {
@@ -92,6 +102,29 @@ describe("the catalogs of the other languages", () => {
             .map(([key, text]) => `${scheme}.${key}: ${textWidth(text)} px`),
         );
         expect(wide).toEqual([]);
+      });
+    });
+  }
+});
+
+// Where a text differs from Polish it can still be the English one, left in place.
+describe("the catalogs translated besides English", () => {
+  const others = Object.entries(CATALOGS).filter(([path]) => idOf(path) !== "en");
+
+  for (const [path, { messages }] of others) {
+    const id = idOf(path);
+
+    describe(`language ${id}`, () => {
+      const asEnglish = listedFor(SAME_AS_ENGLISH_IN_LANGUAGES, id);
+
+      it("leaves no text in English", () => {
+        const allowSame = [...SAME_IN_EVERY_LANGUAGE, ...asEnglish];
+        expect(catalogProblems(english, messages, { allowSame })).toEqual([]);
+      });
+
+      it("needs each English exception listed for it", () => {
+        const problems = catalogProblems(english, messages, { allowSame: [] });
+        expect(asEnglish.filter((at) => !problems.includes(`${at}: same as the source`))).toEqual([]);
       });
     });
   }
