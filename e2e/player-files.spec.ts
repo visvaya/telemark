@@ -6,6 +6,7 @@ import {
   TEXT,
   builtInHill,
   button,
+  chooseReplayFile,
   openCompetitionSetup,
   openHillList,
   openMenu,
@@ -114,7 +115,7 @@ test("a file the browser cannot read is told on every screen that reads one", as
   await expect(page.getByRole("status")).toHaveClass(/error/);
 
   await openReplays(page, traits);
-  await input.setInputFiles({ ...file, name: "powtorka.rpl" });
+  await chooseReplayFile(page, { ...file, name: "powtorka.rpl" });
   await expect(page.getByRole("status")).toHaveText(told);
   await expect(page.locator(".framed-note")).toHaveClass(/error-frame/);
 

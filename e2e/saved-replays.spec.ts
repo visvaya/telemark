@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 import type { Locator, Page } from "@playwright/test";
 import {
+  chooseReplayFile,
   announcement,
   backToMenu,
   button,
@@ -325,7 +326,7 @@ test("the screen tells of older replays the size rule removed, but not of a copy
   await page.getByRole("spinbutton", { name: size }).fill("0.1");
   await page.getByRole("spinbutton", { name: size }).press("Enter");
   // Nine of about 11 kB fit under 100 kB, a tenth does not.
-  await chooser.setInputFiles(fileOfLargeReplays("Stara", 9, 1));
+  await chooseReplayFile(page, fileOfLargeReplays("Stara", 9, 1));
   const loaded = replayRows(page, "Wczytane");
   await expect(loaded).toHaveCount(9);
 

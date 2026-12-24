@@ -32,6 +32,18 @@ function storeWithLoadMeanwhile(inner: GameFilesStore, meanwhile: () => Promise<
   };
 }
 
+describe("a choice without Dsj.exe or Dsj.dat", () => {
+  it("is refused also while a Dsj.exe is stored", async () => {
+    const store = memoryGameFilesStore();
+    await store.save({ exe: gameExe });
+    expect(await importGameFiles(store, {}, { exe: gameExe }, wanted)).toEqual({
+      files: null,
+      hills: null,
+      message: { text: UI_TEXT.gameFiles.noExe, error: true },
+    });
+  });
+});
+
 describe("game files kept from an earlier visit", () => {
   it("forgets only the Dsj.exe that failed to read and keeps the Dsj.dat", async () => {
     const store = memoryGameFilesStore();

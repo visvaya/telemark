@@ -45,6 +45,10 @@ export async function importGameFiles(
   held: GameFiles,
   wanted: () => boolean,
 ) {
+  // Other files only: what is stored says nothing about this choice.
+  if (!chosen.exe && !chosen.dat) {
+    return { files: null, hills: null, message: gameFilesOutcome(chosen, hillsOfFiles).message };
+  }
   const restored = await restoreGameFiles(store, wanted);
   if (!wanted()) return null;
   const stored = restored.kind === "none" ? {} : restored.files;
