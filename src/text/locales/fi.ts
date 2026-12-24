@@ -149,7 +149,7 @@ export const messages: Messages = {
     teamSummary: (count: number) => (count === 1 ? "1 joukkuekilpailu" : `Joukkuecup: ${competitions(count)}`),
     secondRound: "Järjestys toisella kierroksella",
     secondRounds: {
-      fis: "viimeisestä joukkueesta ensimmäiseen (FIS)",
+      fis: "viimeinen ensin (FIS)",
       original: "kuten ensimmäisellä (DSJ2)",
     },
     hills: "Mäet",
@@ -173,7 +173,7 @@ export const messages: Messages = {
     cupEndSubtitle: (count: number) => `Lopputulokset · ${competitions(count)}`,
     cupNext: (hillLabel: string, n: number, of: number) => `Seuraavaksi: ${hillLabel} (kilpailu ${n}/${of})`,
     cupPoints: "Pisteet",
-    cupLastPoints: "Viimeisin",
+    cupLastPoints: "Viim.",
     cupGained: (points: number) => `+${points}`,
     leader: "johtaja",
     repeat: "Uusi samat kilpailut",
@@ -255,7 +255,7 @@ export const messages: Messages = {
       name: "Hyppääjä",
       team: "Joukkue",
       jump: (round: number) => `${round}. kierr.`,
-      total: "Yhteensä",
+      total: "Yht.",
       wins: "Voitot",
     },
     cupTieRule:

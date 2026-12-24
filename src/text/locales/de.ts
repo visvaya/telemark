@@ -153,8 +153,8 @@ export const messages: Messages = {
     teamSummary: (count: number) => (count === 1 ? "1 Teamspringen" : `Teamcup: ${teamCompetitions(count)}`),
     secondRound: "Reihenfolge im zweiten Durchgang",
     secondRounds: {
-      fis: "vom letzten zum ersten Team (FIS)",
-      original: "wie im ersten Durchgang (DSJ2)",
+      fis: "letztes Team zuerst (FIS)",
+      original: "wie im 1. Durchgang (DSJ2)",
     },
     hills: "Schanzen",
     ownHills: "Eigene",
@@ -196,7 +196,7 @@ export const messages: Messages = {
     disqualificationRule: "Disqualifikation",
     disqualificationRules: {
       original: "Strafpunkte (DSJ2)",
-      fis: "0 Punkte für den Durchgang (FIS)",
+      fis: "0 Punkte im Durchgang (FIS)",
     },
     rivalLanding: "Landung der Computergegner",
     rivalLandings: {

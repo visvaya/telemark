@@ -164,8 +164,8 @@ export const messages: Messages = {
       count === 1 ? "1 concours par équipes" : `Coupe par équipes\u00a0: ${competitions(count)}`,
     secondRound: "Ordre de la deuxième manche",
     secondRounds: {
-      fis: "de la dernière équipe à la première (FIS)",
-      original: "comme à la première manche (DSJ2)",
+      fis: "dernière d'abord (FIS)",
+      original: "comme en 1re manche (DSJ2)",
     },
     hills: "Tremplins",
     ownHills: "Maison",

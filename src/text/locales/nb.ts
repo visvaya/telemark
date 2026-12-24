@@ -147,7 +147,7 @@ export const messages: Messages = {
     teamSummary: (count) => (count === 1 ? "1 lagrenn" : `Lagcupen: ${competitions(count)}`),
     secondRound: "Rekkefølge i andre omgang",
     secondRounds: {
-      fis: "fra siste lag til første (FIS)",
+      fis: "siste lag først (FIS)",
       original: "som i første omgang (DSJ2)",
     },
     hills: "Bakker",

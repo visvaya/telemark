@@ -2084,8 +2084,14 @@ h2 {
 }
 
 .contest-table .contest-place {
-  width: calc(var(--place-w) + var(--cell-pad-start) + var(--cell-pad-end));
+  width: calc(var(--place-w) + var(--place-suffix-w, 0em) + var(--cell-pad-start) + var(--cell-pad-end));
   white-space: nowrap;
+}
+
+/* A place written longer than "1.": "1er" in French, "1位" in Japanese. */
+.contest-table:lang(fr),
+.contest-table:lang(ja) {
+  --place-suffix-w: 0.5em;
 }
 
 /* The start number, right after the place as in FIS lists, from 760 px; narrower, it stands in the place's cell. */

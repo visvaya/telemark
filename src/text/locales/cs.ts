@@ -148,7 +148,7 @@ export const messages: Messages = {
     teamSummary: (count) => (count === 1 ? "1 závod družstev" : `Pohár družstev: ${competitions(count)}`),
     secondRound: "Pořadí ve druhém kole",
     secondRounds: {
-      fis: "od posledního družstva k prvnímu (FIS)",
+      fis: "od posledního (FIS)",
       original: "jako v prvním kole (DSJ2)",
     },
     hills: "Můstky",
@@ -172,7 +172,7 @@ export const messages: Messages = {
     cupEndSubtitle: (count) => `Konečné výsledky · ${competitions(count)}`,
     cupNext: (hillLabel, n, of) => `Dál: ${hillLabel} (závod ${n} z ${of})`,
     cupPoints: "Body",
-    cupLastPoints: "Poslední",
+    cupLastPoints: "Posl.",
     cupGained: (points) => `+${points}`,
     leader: "lídr",
     repeat: "Opakovat závody",

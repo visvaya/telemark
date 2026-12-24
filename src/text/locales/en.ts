@@ -163,7 +163,7 @@ export const messages: Messages = {
     teamSummary: (count) => (count === 1 ? "1 team event" : `Team Cup: ${events(count)}`),
     secondRound: "Order in the second round",
     secondRounds: {
-      fis: "from the last team to the first (FIS)",
+      fis: "last team first (FIS)",
       original: "as in the first round (DSJ2)",
     },
     hills: "Hills",

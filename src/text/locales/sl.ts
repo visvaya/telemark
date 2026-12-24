@@ -156,7 +156,7 @@ export const messages: Messages = {
     teamSummary: (count: number) => (count === 1 ? "1 ekipna tekma" : `Ekipni pokal: ${competitions(count)}`),
     secondRound: "Vrstni red v drugi seriji",
     secondRounds: {
-      fis: "od zadnje ekipe do prve (FIS)",
+      fis: "najprej zadnja ekipa (FIS)",
       original: "kot v prvi seriji (DSJ2)",
     },
     hills: "Skakalnice",
