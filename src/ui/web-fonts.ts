@@ -31,7 +31,7 @@ export const FONT_WAIT_LIMIT_MS = 1000;
 
 type Wait = (ms: number) => Promise<void>;
 
-const waitWithTimer: Wait = (ms) =>
+export const waitWithTimer: Wait = (ms) =>
   new Promise((resolve) => {
     setTimeout(resolve, ms);
   });

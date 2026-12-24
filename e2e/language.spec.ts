@@ -1,13 +1,40 @@
 // The language of the game while it runs: the choice on the settings screen, what a reload keeps and what a player
 // sees when the files of a language cannot be fetched.
-import { button } from "./support/app";
+import type { Page } from "@playwright/test";
+import { button, SAVE_KEY } from "./support/app";
 import { CATALOGS, chooseLanguage, pageTitle } from "./support/catalogs";
 import { expect, test } from "./support/fixtures";
 
 // The saved language is Polish's rival here, so the browser asks for German.
 test.use({ locale: "de-DE" });
 
-const { de, en, fi, pl } = CATALOGS;
+const { de, en, fi, ja, pl } = CATALOGS;
+
+/** One drawing of the game: the language of the page, its text and whether the Japanese face can be drawn. */
+interface Drawing {
+  lang: string;
+  text: string;
+  japaneseReady: boolean;
+}
+
+/** Keeps every drawing of the game from the first one, on each load of the page from now on. */
+async function recordDrawings(page: Page): Promise<() => Promise<Drawing[]>> {
+  await page.addInitScript(() => {
+    const drawings: object[] = [];
+    Object.assign(globalThis, { drawings });
+    new MutationObserver(() => {
+      // The notes before the game have a link and no button.
+      const root = document.querySelector("#root");
+      if (!root?.querySelector("button")) return;
+      drawings.push({
+        lang: document.documentElement.lang,
+        text: root.textContent,
+        japaneseReady: document.fonts.check('1em "Telemark Japanese"', "\u3042"),
+      });
+    }).observe(document, { subtree: true, childList: true, characterData: true, attributeFilter: ["lang"] });
+  });
+  return () => page.evaluate<Drawing[]>("drawings");
+}
 
 test("a language chosen on the settings screen is shown at once and kept after a reload", async ({ page }) => {
   await page.goto("/");
@@ -20,9 +47,31 @@ test("a language chosen on the settings screen is shown at once and kept after a
   await expect(page).toHaveTitle(pageTitle("fi", fi.pageTitle.settings));
   await expect(page.locator("html")).toHaveAttribute("lang", "fi");
 
+  const drawings = await recordDrawings(page);
   await page.reload();
   await expect(button(page, fi.menu.settings)).toBeVisible();
   await expect(page.locator("html")).toHaveAttribute("lang", "fi");
+  // From the first drawing on: the saved language is there before the game is shown.
+  const drawn = await drawings();
+  expect([...new Set(drawn.map(({ lang }) => lang))]).toEqual(["fi"]);
+  expect(drawn.filter(({ text }) => text.includes(de.menu.settings))).toEqual([]);
+});
+
+test("a saved language with a font of its own is drawn with it from the first screen", async ({ page }) => {
+  // Late enough to miss a first screen that does not wait for it.
+  await page.route(/telemark-japanese[^/]*\.woff2$/, async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    await route.continue();
+  });
+  await page.addInitScript(({ key, save }) => localStorage.setItem(key, save), {
+    key: SAVE_KEY,
+    save: JSON.stringify({ schemaVersion: 2, records: {}, settings: { language: "ja" } }),
+  });
+  const drawings = await recordDrawings(page);
+  await page.goto("/");
+  await expect(button(page, ja.menu.settings)).toBeVisible();
+  const [first] = await drawings();
+  expect(first).toMatchObject({ lang: "ja", japaneseReady: true });
 });
 
 test.describe("when the files of a language cannot be fetched", () => {

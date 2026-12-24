@@ -4,7 +4,7 @@ import { messages as en } from "../text/locales/en";
 import { messages as ja } from "../text/locales/ja";
 import { messages as pl } from "../text/locales/pl";
 import { setTexts, UI_LANGUAGE, UI_TEXT } from "../text/ui-text";
-import { loadLanguage, showFirstLanguage } from "./language-loading";
+import { loadLanguage, showFirstLanguage, startLanguage } from "./language-loading";
 
 // A chunk the browser cannot fetch.
 vi.mock("../text/locales/fr", () => {
@@ -46,5 +46,26 @@ describe("loading a language", () => {
     expect(UI_LANGUAGE).toBe("en");
     await expect(showFirstLanguage(["fr"])).resolves.toBe(false);
     expect(UI_LANGUAGE).toBe("en");
+  });
+});
+
+/** A wait that never ends: the save is read in time. */
+const inTime = () => new Promise<void>(() => undefined);
+
+describe("the language of the first screen", () => {
+  const browser = ["de-DE"];
+
+  it('is the one saved in the settings, and the browser\'s for "auto"', async () => {
+    await expect(startLanguage(Promise.resolve("fi"), browser, inTime)).resolves.toBe("fi");
+    await expect(startLanguage(Promise.resolve("auto"), browser, inTime)).resolves.toBe("de");
+  });
+
+  it("is the browser's when the save cannot be read", async () => {
+    await expect(startLanguage(Promise.reject(new Error("no storage")), browser, inTime)).resolves.toBe("de");
+  });
+
+  it("is the browser's when the save takes too long, so the game is not held back", async () => {
+    const stuck = new Promise<never>(() => undefined);
+    await expect(startLanguage(stuck, browser, () => Promise.resolve())).resolves.toBe("de");
   });
 });

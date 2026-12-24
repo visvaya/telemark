@@ -3,10 +3,11 @@ import { createRoot } from "react-dom/client";
 import "./ui/fonts.css";
 import { diagnosticsRequested } from "./game/diagnostics";
 import { nudgeViewport } from "./pwa/viewport-nudge";
+import { detectBackend, loadSave } from "./storage/save-store";
 import { detectLanguage } from "./text/language";
 import { App } from "./ui/app";
 import "./ui/app.css";
-import { showFirstLanguage } from "./ui/language-loading";
+import { showFirstLanguage, startLanguage } from "./ui/language-loading";
 import { webFontsReady } from "./ui/web-fonts";
 
 const root = document.querySelector("#root");
@@ -28,20 +29,21 @@ if (Reflect.get(navigator, "standalone") === true && viewportTag !== null && pag
   });
 }
 // The first screen is drawn once its texts are there and its fonts can be, so nothing is laid out in the fallback
-// font and moved later. It speaks the browser's language; one saved in the settings replaces it (src/ui/app.tsx).
-if (browserSupported) {
-  const wanted = detectLanguage(navigator.languages);
-  // Where the files of that language cannot be fetched: English, then Polish. With none of them the note of
-  // index.html stays, which offers to load the page again.
-  void Promise.all([
-    showFirstLanguage([wanted, "en", "pl"]),
+// font and moved later. It speaks the language saved in the settings, or else the browser's.
+async function start(container: Element): Promise<void> {
+  const saved = loadSave(detectBackend()).then((save) => save.settings.language);
+  const wanted = await startLanguage(saved, navigator.languages);
+  // Where the files of that language cannot be fetched: the browser's, then English, then Polish. With none of them
+  // the note of index.html stays, which offers to load the page again.
+  const [shown] = await Promise.all([
+    showFirstLanguage([wanted, detectLanguage(navigator.languages), "en", "pl"]),
     webFontsReady(document.fonts, undefined, undefined, wanted),
-  ]).then(([shown]) => {
-    if (!shown) return;
-    createRoot(root).render(
-      <StrictMode>
-        <App diagnostics={diagnostics} />
-      </StrictMode>,
-    );
-  });
+  ]);
+  if (!shown) return;
+  createRoot(container).render(
+    <StrictMode>
+      <App diagnostics={diagnostics} />
+    </StrictMode>,
+  );
 }
+if (browserSupported) void start(root);
