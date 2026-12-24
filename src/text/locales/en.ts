@@ -35,6 +35,7 @@ export const messages: Messages = {
   fileNotRead: "The chosen file could not be read. You can choose it again.",
   hillLabel: (name, kPointM) => `${name} K${kPointM}`,
   fallbackHill: (number) => `Hill ${number}`,
+  townHills: ["Zakopane 1", "Zakopane 2", "Karpacz", "Wisła", "Szczyrk"],
   ownHills: {
     "own-3": "Practice",
     "own-14": "Hare",
@@ -121,7 +122,7 @@ export const messages: Messages = {
     quitRefused: (mac) =>
       `The game cannot close this tab by itself. You can close it with the cross or with ${mac ? "Cmd+W" : "Ctrl+W"}, and leave full screen with ${mac ? "Ctrl+Cmd+F" : "the F11 key"}.`,
     filesHelp:
-      "The DSJ2 hills are in the Dsj.exe file from your copy of the game: choosing it is enough. Dsj.dat is not required, but it gives the hill names from your version of the game. The files stay in the browser, nothing is sent anywhere.",
+      "The DSJ2 hills are in the Dsj.exe file from your copy of the game: choosing it is enough. Dsj.dat is not required; it brings the original's sounds. The files stay in the browser, nothing is sent anywhere.",
     originalCount: (count) => `DSJ2 hills: ${count}. `,
     filesRemembered: (withExe: boolean, withDat: boolean) =>
       `Files (${[withExe && "Dsj.exe", withDat && "Dsj.dat"].filter(Boolean).join(", ")}) remembered in this browser.`,
@@ -417,7 +418,7 @@ export const messages: Messages = {
     datOnly: "Dsj.dat loaded. The hills are in Dsj.exe: choosing that file as well is enough.",
     noExe: "Dsj.exe is not among the chosen files.",
     loaded: (count) => `Hills loaded: ${count}.`,
-    loadedWithNames: (count) => `Hills loaded: ${count} (names from Dsj.dat).`,
+    loadedWithNames: (count) => `Hills loaded: ${count}.`,
     loadedWithoutDat: (count) => `Hills loaded: ${count}. The chosen Dsj.dat was not used.`,
     unreadable: "The files could not be read: they are not DSJ2 version 2.10P files, or they are damaged.",
   },

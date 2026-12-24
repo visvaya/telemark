@@ -36,6 +36,7 @@ export const messages: Messages = {
   fileNotRead: "Izbrane datoteke ni bilo mogoče prebrati. Lahko jo izbereš še enkrat.",
   hillLabel: (name: string, kPointM: number) => `${name} K${kPointM}`,
   fallbackHill: (number: number) => `Skakalnica ${number}`,
+  townHills: ["Zakopane 1", "Zakopane 2", "Karpacz", "Wisła", "Szczyrk"],
   ownHills: {
     "own-3": "Vadbena",
     "own-14": "Zajčja",
@@ -115,7 +116,7 @@ export const messages: Messages = {
     quitRefused: (mac: boolean) =>
       `Igra sama ne more zapreti tega za|vih|ka. Zapreš ga s~križ|cem ali s~tipkami ${mac ? "Cmd+W" : "Ctrl+W"}, iz ce|lo|za|slon|ske|ga načina pa iz|sto|piš ${mac ? "s~tipkami Ctrl+Cmd+F" : "s~tipko F11"}.`,
     filesHelp:
-      "Skakalnice iz DSJ2 so v datoteki Dsj.exe iz tvoje kopije igre: dovolj je, da jo izbereš. Dsj.dat ni nujen, doda pa imena skakalnic iz tvoje različice igre. Datoteke ostanejo v brskalniku, nič se ne pošilja.",
+      "Skakalnice iz DSJ2 so v datoteki Dsj.exe iz tvoje kopije igre: dovolj je, da jo izbereš. Dsj.dat ni nujen, doda pa izvirne zvoke. Datoteke ostanejo v brskalniku, nič se ne pošilja.",
     originalCount: (count: number) => `Skakalnice iz DSJ2: ${count}. `,
     filesRemembered: (withExe: boolean, withDat: boolean) =>
       `Datoteke (${[withExe && "Dsj.exe", withDat && "Dsj.dat"].filter(Boolean).join(", ")}) so shranjene v tem brskalniku.`,
@@ -417,7 +418,7 @@ export const messages: Messages = {
     datOnly: "Dsj.dat je naložen. Skakalnice so v Dsj.exe: dovolj je, da izbereš še to datoteko.",
     noExe: "Med izbranimi datotekami ni datoteke Dsj.exe.",
     loaded: (count: number) => `Naložene skakalnice: ${count}.`,
-    loadedWithNames: (count: number) => `Naložene skakalnice: ${count} (imena iz Dsj.dat).`,
+    loadedWithNames: (count: number) => `Naložene skakalnice: ${count}.`,
     loadedWithoutDat: (count: number) => `Naložene skakalnice: ${count}. Izbrani Dsj.dat ni bil uporabljen.`,
     unreadable: "Datotek ni bilo mogoče prebrati: to niso datoteke DSJ2 različice 2.10P ali pa so poškodovane.",
   },

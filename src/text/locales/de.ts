@@ -31,6 +31,7 @@ export const messages: Messages = {
   fileNotRead: "Die gewählte Datei ließ sich nicht lesen. Du kannst sie noch einmal wählen.",
   hillLabel: (name: string, kPointM: number) => `${name} K${kPointM}`,
   fallbackHill: (number: number) => `Schanze ${number}`,
+  townHills: ["Zakopane 1", "Zakopane 2", "Karpacz", "Wisła", "Szczyrk"],
   ownHills: {
     "own-3": "Übung",
     "own-14": "Hasenberg",
@@ -110,7 +111,7 @@ export const messages: Messages = {
     quitRefused: (mac: boolean) =>
       `Das Spiel kann die|sen Tab nicht selbst schlie|ßen. Du schließt ihn mit dem Kreuz oder mit ${mac ? "Cmd+W" : "Strg+W"}, und den Voll|bild|mo|dus ver|lässt du mit ${mac ? "Ctrl+Cmd+F" : "F11"}.`,
     filesHelp:
-      "Die Schanzen aus DSJ2 stecken in der Datei Dsj.exe aus deiner Kopie des Spiels: Es genügt, sie auszuwählen. Dsj.dat ist nicht nötig, liefert aber die Schanzennamen deiner Spielversion. Die Dateien bleiben im Browser, nichts wird verschickt.",
+      "Die Schanzen aus DSJ2 stecken in der Datei Dsj.exe aus deiner Kopie des Spiels: Es genügt, sie auszuwählen. Dsj.dat ist nicht nötig, sie bringt die Originalklänge. Die Dateien bleiben im Browser, nichts wird verschickt.",
     originalCount: (count: number) => `Schanzen aus DSJ2: ${count}. `,
     filesRemembered: (withExe: boolean, withDat: boolean) =>
       `Dateien (${[withExe && "Dsj.exe", withDat && "Dsj.dat"].filter(Boolean).join(", ")}) in diesem Browser gemerkt.`,
@@ -425,7 +426,7 @@ export const messages: Messages = {
     datOnly: "Dsj.dat geladen. Die Schanzen stecken in Dsj.exe: Es genügt, noch diese Datei zu wählen.",
     noExe: "Unter den gewählten Dateien ist keine Dsj.exe.",
     loaded: (count: number) => `Geladene Schanzen: ${count}.`,
-    loadedWithNames: (count: number) => `Geladene Schanzen: ${count} (Namen aus Dsj.dat).`,
+    loadedWithNames: (count: number) => `Geladene Schanzen: ${count}.`,
     loadedWithoutDat: (count: number) => `Geladene Schanzen: ${count}. Die gewählte Dsj.dat wurde nicht verwendet.`,
     unreadable:
       "Die Dateien ließen sich nicht lesen: Es sind keine DSJ2-Dateien der Version 2.10P, oder sie sind beschädigt.",

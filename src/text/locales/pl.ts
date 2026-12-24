@@ -165,6 +165,8 @@ export const messages = {
   hillLabel: (name: string, kPointM: number) => `${name} K${kPointM}`,
   /** A hill of the original whose name is not known. */
   fallbackHill: (number: number) => `Skocznia ${number}`,
+  /** Hills 33 to 37 of the original, named after Polish towns. */
+  townHills: ["Zakopane 1", "Zakopane 2", "Karpacz", "Wisła", "Szczyrk"],
   /** The names of the game's own hills, by their ids. */
   ownHills: {
     "own-3": "Ćwiczebna",

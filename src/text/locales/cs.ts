@@ -29,6 +29,7 @@ export const messages: Messages = {
   fileNotRead: "Vybraný soubor se nepodařilo přečíst. Lze ho vybrat znovu.",
   hillLabel: (name, kPointM) => `${name} K${kPointM}`,
   fallbackHill: (number) => `Můstek ${number}`,
+  townHills: ["Zakopane 1", "Zakopane 2", "Karpacz", "Wisła", "Szczyrk"],
   ownHills: {
     "own-3": "Cvičný",
     "own-14": "Zaječí",
@@ -108,7 +109,7 @@ export const messages: Messages = {
     quitRefused: (mac) =>
       `Hra ne|mů|že sa|ma tu|to kar|tu za|vřít. Za|vřeš ji kříž|kem ne|bo klá|ve|sa|mi ${mac ? "Cmd+W" : "Ctrl+W"} a~z~re|ži|mu ce|lé obra|zov|ky odej|deš ${mac ? "klá|ve|sa|mi Ctrl+Cmd+F" : "klá|ve|sou F11"}.`,
     filesHelp:
-      "Můstky z DSJ2 jsou v souboru Dsj.exe z tvé kopie hry: stačí ho vybrat. Dsj.dat není nutný, ale přidá názvy můstků z tvé verze hry. Soubory zůstávají v prohlížeči, nic se neodesílá.",
+      "Můstky z DSJ2 jsou v souboru Dsj.exe z tvé kopie hry: stačí ho vybrat. Dsj.dat není nutný, ale přidá původní zvuky. Soubory zůstávají v prohlížeči, nic se neodesílá.",
     originalCount: (count) => `Můstky z DSJ2: ${count}. `,
     filesRemembered: (withExe: boolean, withDat: boolean) =>
       `Soubory (${[withExe && "Dsj.exe", withDat && "Dsj.dat"].filter(Boolean).join(", ")}) jsou zapamatované v tomto prohlížeči.`,
@@ -399,7 +400,7 @@ export const messages: Messages = {
     datOnly: "Dsj.dat je načtený. Můstky jsou v Dsj.exe: stačí vybrat ještě tento soubor.",
     noExe: "Mezi vybranými soubory není Dsj.exe.",
     loaded: (count) => `Načtené můstky: ${count}.`,
-    loadedWithNames: (count) => `Načtené můstky: ${count} (názvy z Dsj.dat).`,
+    loadedWithNames: (count) => `Načtené můstky: ${count}.`,
     loadedWithoutDat: (count) => `Načtené můstky: ${count}. Vybraný Dsj.dat se nepoužil.`,
     unreadable: "Soubory se nepodařilo přečíst: nejsou to soubory DSJ2 ve verzi 2.10P nebo jsou poškozené.",
   },

@@ -31,6 +31,7 @@ export const messages: Messages = {
   fileNotRead: "Vybraný súbor sa nepodarilo prečítať. Môžeš ho vybrať znova.",
   hillLabel: (name: string, kPointM: number) => `${name} K${kPointM}`,
   fallbackHill: (number: number) => `Mostík ${number}`,
+  townHills: ["Zakopane 1", "Zakopane 2", "Karpacz", "Wisła", "Szczyrk"],
   ownHills: {
     "own-3": "Cvičný",
     "own-14": "Zajačí",
@@ -113,7 +114,7 @@ export const messages: Messages = {
     quitRefused: (mac: boolean) =>
       `Hra ne|mô|že sa|ma za|tvo|riť tú|to kar|tu. Za|tvo|ríš ju krí|ži|kom ale|bo klá|ve|sa|mi ${mac ? "Cmd+W" : "Ctrl+W"} a~z~re|ži|mu ce|lej ob|ra|zov|ky odí|deš ${mac ? "klá|ve|sa|mi Ctrl+Cmd+F" : "klá|ve|som F11"}.`,
     filesHelp:
-      "Mostíky z DSJ2 sú v súbore Dsj.exe z tvojej kópie hry: stačí ho vybrať. Dsj.dat nie je nutný, ale pridá názvy mostíkov z tvojej verzie hry. Súbory zostávajú v prehliadači, nič sa neodosiela.",
+      "Mostíky z DSJ2 sú v súbore Dsj.exe z tvojej kópie hry: stačí ho vybrať. Dsj.dat nie je nutný, ale pridá pôvodné zvuky. Súbory zostávajú v prehliadači, nič sa neodosiela.",
     originalCount: (count: number) => `Mostíky z DSJ2: ${count}. `,
     filesRemembered: (withExe: boolean, withDat: boolean) =>
       `Súbory (${[withExe && "Dsj.exe", withDat && "Dsj.dat"].filter(Boolean).join(", ")}) sú zapamätané v tomto prehliadači.`,
@@ -418,7 +419,7 @@ export const messages: Messages = {
     datOnly: "Dsj.dat je načítaný. Mostíky sú v Dsj.exe: stačí vybrať ešte tento súbor.",
     noExe: "Medzi vybranými súbormi nie je Dsj.exe.",
     loaded: (count: number) => `Počet načítaných mostíkov: ${count}.`,
-    loadedWithNames: (count: number) => `Počet načítaných mostíkov: ${count} (názvy z Dsj.dat).`,
+    loadedWithNames: (count: number) => `Počet načítaných mostíkov: ${count}.`,
     loadedWithoutDat: (count: number) => `Počet načítaných mostíkov: ${count}. Vybraný Dsj.dat sa nepoužil.`,
     unreadable: "Súbory sa nepodarilo prečítať: nie sú to súbory DSJ2 verzie 2.10P alebo sú poškodené.",
   },

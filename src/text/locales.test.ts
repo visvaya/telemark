@@ -56,6 +56,13 @@ describe("the words of the names of downloaded files", () => {
   });
 });
 
+// Only the Polish game names the original's hills as the player's Dsj.dat does; every other names them by number.
+describe("the message of hills loaded with a Dsj.dat", () => {
+  it.each(ALL_CATALOGS.filter(([id]) => id !== "pl"))("claims no names from it in %s", (_id, messages) => {
+    expect(messages.gameFiles.loadedWithNames(7)).toBe(messages.gameFiles.loaded(7));
+  });
+});
+
 describe("the hill titles of the picture", () => {
   it.each(ALL_CATALOGS)("fit their room in %s", (id, messages) => {
     setWideGlyphs(id === "ja" ? JAPANESE_GLYPHS : {});
@@ -66,6 +73,7 @@ describe("the hill titles of the picture", () => {
       ...ORIGINAL_HILL_COUNTRY.map((country) =>
         messages.hillLabel(messages.flags.countryName[country], LONG_K_POINT_M),
       ),
+      ...messages.townHills.map((name) => messages.hillLabel(name, LONG_K_POINT_M)),
     ];
     expect(titles.filter((title) => textWidth(title) > HILL_TITLE_MAX_WIDTH_PX)).toEqual([]);
   });

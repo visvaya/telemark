@@ -28,6 +28,7 @@ export const messages: Messages = {
   fileNotRead: "選んだファイルを読み込めませんでした。もう一度選び直せます。",
   hillLabel: (name, kPointM) => `${name} K${kPointM}`,
   fallbackHill: (number) => `ジャンプ台${number}`,
+  townHills: ["ザコパネ1", "ザコパネ2", "カルパチ", "ヴィスワ", "シュチルク"],
   ownHills: {
     "own-3": "練習用",
     "own-14": "うさぎ山",
@@ -108,7 +109,7 @@ export const messages: Messages = {
     quitRefused: (mac) =>
       `ゲームからはこのタブを閉じられません。×ボタンか${mac ? "Cmd+W" : "Ctrl+W"}キーで閉じられます。全画面表示は${mac ? "Ctrl+Cmd+Fキー" : "F11キー"}で終了できます。`,
     filesHelp:
-      "DSJ2のジャンプ台は、お手持ちのゲームのDsj.exeに入っています。このファイルを選ぶだけで使えます。Dsj.datは必須ではありませんが、お手持ちのバージョンのジャンプ台名が表示されます。ファイルはブラウザの中に残り、どこにも送信されません。",
+      "DSJ2のジャンプ台は、お手持ちのゲームのDsj.exeに入っています。このファイルを選ぶだけで使えます。Dsj.datは必須ではありませんが、読み込むとDSJ2の音が使えます。ファイルはブラウザの中に残り、どこにも送信されません。",
     originalCount: (count) => `DSJ2のジャンプ台：${count}。`,
     filesRemembered: (withExe: boolean, withDat: boolean) =>
       `ファイル（${[withExe && "Dsj.exe", withDat && "Dsj.dat"].filter(Boolean).join("、")}）はこのブラウザに保存されています。`,
@@ -400,7 +401,7 @@ export const messages: Messages = {
     datOnly: "Dsj.datを読み込みました。ジャンプ台はDsj.exeに入っています。そのファイルも選ぶと使えます。",
     noExe: "選んだファイルの中にDsj.exeがありません。",
     loaded: (count) => `読み込んだジャンプ台：${count}。`,
-    loadedWithNames: (count) => `読み込んだジャンプ台：${count}（名前はDsj.datから）。`,
+    loadedWithNames: (count) => `読み込んだジャンプ台：${count}。`,
     loadedWithoutDat: (count) => `読み込んだジャンプ台：${count}。選んだDsj.datは使われませんでした。`,
     unreadable:
       "ファイルを読み込めませんでした。DSJ2のバージョン2.10Pのファイルではないか、壊れている可能性があります。",

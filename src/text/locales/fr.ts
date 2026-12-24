@@ -37,6 +37,7 @@ export const messages: Messages = {
   fileNotRead: "Le fichier choisi est illisible. Tu peux le choisir à nouveau.",
   hillLabel: (name, kPointM) => `${name} K${kPointM}`,
   fallbackHill: (number) => `Tremplin ${number}`,
+  townHills: ["Zakopane 1", "Zakopane 2", "Karpacz", "Wisła", "Szczyrk"],
   ownHills: {
     "own-3": "Exercice",
     "own-14": "Lièvre",
@@ -119,7 +120,7 @@ export const messages: Messages = {
     quitRefused: (mac) =>
       `Le jeu ne peut pas fer|mer cet onglet tout seul. Tu peux le fer|mer avec la croix ou avec les tou|ches ${mac ? "Cmd+W" : "Ctrl+W"}~; tu quit|tes le plein écran avec ${mac ? "les tou|ches Ctrl+Cmd+F" : "la tou|che F11"}.`,
     filesHelp:
-      "Les tremplins de DSJ2 se trouvent dans le fichier Dsj.exe de ta copie du jeu\u00a0: il suffit de le choisir. Dsj.dat n'est pas indispensable, mais il donne les noms des tremplins de ta version du jeu. Les fichiers restent dans le navigateur, rien n'est envoyé.",
+      "Les tremplins de DSJ2 se trouvent dans le fichier Dsj.exe de ta copie du jeu\u00a0: il suffit de le choisir. Dsj.dat n'est pas indispensable, mais il apporte les sons d'origine. Les fichiers restent dans le navigateur, rien n'est envoyé.",
     originalCount: (count) => `Tremplins de DSJ2\u00a0: ${count}. `,
     filesRemembered: (withExe: boolean, withDat: boolean) =>
       `Fichiers (${[withExe && "Dsj.exe", withDat && "Dsj.dat"].filter(Boolean).join(", ")}) mémorisés dans ce navigateur.`,
@@ -426,7 +427,7 @@ export const messages: Messages = {
     datOnly: "Dsj.dat chargé. Les tremplins sont dans Dsj.exe\u00a0: il suffit de choisir aussi ce fichier.",
     noExe: "Dsj.exe ne figure pas parmi les fichiers choisis.",
     loaded: (count) => `Tremplins chargés\u00a0: ${count}.`,
-    loadedWithNames: (count) => `Tremplins chargés\u00a0: ${count} (noms tirés de Dsj.dat).`,
+    loadedWithNames: (count) => `Tremplins chargés\u00a0: ${count}.`,
     loadedWithoutDat: (count) => `Tremplins chargés\u00a0: ${count}. Le Dsj.dat choisi n'a pas été utilisé.`,
     unreadable:
       "Impossible de lire les fichiers\u00a0: ce ne sont pas des fichiers DSJ2 version 2.10P, ou ils sont endommagés.",

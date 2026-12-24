@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { DEFAULT_HILL_LOOK } from "../render/hill-look";
 import { OWN_HILLS, originalHillChoices, RETIRED_OWN_HILL_IDS } from "./hill-choice";
+import { messages as en } from "../text/locales/en";
 import { messages as ja } from "../text/locales/ja";
 import { messages as pl } from "../text/locales/pl";
 import { setTexts } from "../text/ui-text";
@@ -46,6 +47,14 @@ describe("own hills", () => {
   });
 });
 
+const originals = () => {
+  const profile = OWN_HILLS[0]?.profile;
+  if (!profile) throw new Error("no hill");
+  return originalHillChoices(
+    [1, 1, 33, 40].map((number, at) => ({ number, name: at === 0 ? "Suomi" : null, kPointM: 90, profile, look: null })),
+  );
+};
+
 describe("the name of a hill", () => {
   afterEach(() => {
     setTexts("pl", pl);
@@ -57,16 +66,19 @@ describe("the name of a hill", () => {
     expect(hill?.name).toBe(ja.ownHills["own-3"]);
   });
 
-  it("is the file's own for an original hill, and follows the language without one", () => {
-    const profile = OWN_HILLS[0]?.profile;
-    if (!profile) throw new Error("no hill");
-    const hills = originalHillChoices([
-      { number: 1, name: "Suomi", kPointM: 90, profile, look: null },
-      { number: 1, name: null, kPointM: 90, profile, look: null },
-      { number: 40, name: null, kPointM: 90, profile, look: null },
-    ]);
-    expect(hills.map((hill) => hill.name)).toEqual(["Suomi", "Finlandia", "Skocznia 40"]);
+  it("is the file's own for an original hill in Polish, and by its number without one", () => {
+    expect(originals().map((hill) => hill.name)).toEqual(["Suomi", "Finlandia", "Zakopane 1", "Skocznia 40"]);
+  });
+
+  it("is by its number for an original hill in any other language, and follows a change of language", () => {
+    const hills = originals();
+    const names = () => hills.map((hill) => hill.name);
+    setTexts("en", en);
+    expect(names()).toEqual(["Finland", "Finland", "Zakopane 1", "Hill 40"]);
     setTexts("ja", ja);
-    expect(hills.map((hill) => hill.name)).toEqual(["Suomi", ja.flags.countryName.FI, ja.fallbackHill(40)]);
+    const finland = ja.flags.countryName.FI;
+    expect(names()).toEqual([finland, finland, "\u30b6\u30b3\u30d1\u30cd1", ja.fallbackHill(40)]);
+    setTexts("pl", pl);
+    expect(names()[0]).toBe("Suomi");
   });
 });

@@ -6,7 +6,7 @@ import type { OriginalHill } from "../original/original-hills";
 import type { CountryCode } from "../render/flags";
 import { markOwnHillProfile } from "../render/hill-layer-tables";
 import { DEFAULT_HILL_LOOK, type HillLook } from "../render/hill-look";
-import { UI_TEXT } from "../text/ui-text";
+import { UI_LANGUAGE, UI_TEXT } from "../text/ui-text";
 
 /** A hill the player can pick, from this project or from the player's original files. */
 export interface HillChoice {
@@ -41,10 +41,12 @@ export const RETIRED_OWN_HILL_IDS: ReadonlySet<string> = new Set([
 ]);
 
 /**
- * The name of a hill as the player sees it: a hill of this project in the language shown, by its id; any other, and
- * one the catalog no longer holds, as `name` has it.
+ * The name of a hill as the player sees it, in the language shown: a hill of this project by its id, a hill of the
+ * original by its number; any other, and one the catalog no longer holds, as `name` has it.
  */
 export function shownHillName({ id, name }: { id: string; name: string }): string {
+  const number = originalHillNumber(id);
+  if (number !== null) return fallbackHillName(number);
   const own: Readonly<Record<string, string>> = UI_TEXT.ownHills;
   return Object.hasOwn(own, id) ? (own[id] ?? name) : name;
 }
@@ -87,18 +89,16 @@ export const ORIGINAL_HILL_COUNTRY: readonly CountryCode[] = [
   "PL", "PL", "PL", "PL", "PL",
 ];
 
-/** Names of hills 33-37 (Polish hills); hills 1-32 are named after their country. */
-const POLISH_HILL_NAMES: readonly string[] = ["Zakopane 1", "Zakopane 2", "Karpacz", "Wisła", "Szczyrk"];
-
 /**
- * Name of an original hill when Dsj.dat is not loaded: the same names the Polish v2.10P stores there
- * (checked against the file in the golden test), so the .dat file is optional.
+ * Name of an original hill by its number: hills 1-32 are named after their country, 33-37 after a town. In Polish
+ * these are the names the Polish v2.10P stores in Dsj.dat (checked against the file in the golden test), so the .dat
+ * file is optional.
  * @internal Exported for tests and tools; the game does not import it.
  */
 export function fallbackHillName(number: number): string {
   const country = ORIGINAL_HILL_COUNTRY[number - 1];
   if (number <= 32 && country !== undefined) return UI_TEXT.flags.countryName[country];
-  return POLISH_HILL_NAMES[number - 33] ?? UI_TEXT.fallbackHill(number);
+  return UI_TEXT.townHills[number - 33] ?? UI_TEXT.fallbackHill(number);
 }
 
 /** The id under which a hill of the original, by its number (1 to 37), is offered. */
@@ -113,8 +113,9 @@ export function originalHillNumber(id: string): number | null {
 export function originalHillChoices(hills: readonly Omit<OriginalHill, "definition">[]): HillChoice[] {
   return hills.map((h) => ({
     id: originalHillId(h.number),
+    // The names in the player's Dsj.dat are Polish: only the Polish game shows them.
     get name() {
-      return h.name ?? fallbackHillName(h.number);
+      return (UI_LANGUAGE === "pl" ? h.name : null) ?? fallbackHillName(h.number);
     },
     kPointM: h.kPointM,
     profile: h.profile,

@@ -30,6 +30,7 @@ export const messages: Messages = {
   fileNotRead: "Valittua tiedostoa ei voitu lukea. Voit valita sen uudelleen.",
   hillLabel: (name: string, kPointM: number) => `${name} K${kPointM}`,
   fallbackHill: (number: number) => `Mäki ${number}`,
+  townHills: ["Zakopane 1", "Zakopane 2", "Karpacz", "Wisła", "Szczyrk"],
   ownHills: {
     "own-3": "Harjoitus",
     "own-14": "Jänis",
@@ -109,7 +110,7 @@ export const messages: Messages = {
     quitRefused: (mac: boolean) =>
       `Peli ei voi itse sulkea tätä vä|li|leh|teä. Voit sulkea sen rastista tai näp|päi|mil|lä ${mac ? "Cmd+W" : "Ctrl+W"}, ja koko näytön tilasta pääset pois ${mac ? "näp|päi|mil|lä Ctrl+Cmd+F" : "näp|päi|mel|lä F11"}.`,
     filesHelp:
-      "DSJ2:n mäet ovat oman pelikopiosi tiedostossa Dsj.exe: sen valitseminen riittää. Dsj.dat ei ole välttämätön, mutta siitä saadaan mäkien nimet sinun peliversiostasi. Tiedostot pysyvät selaimessa, mitään ei lähetetä.",
+      "DSJ2:n mäet ovat oman pelikopiosi tiedostossa Dsj.exe: sen valitseminen riittää. Dsj.dat ei ole välttämätön, mutta siitä saadaan alkuperäiset äänet. Tiedostot pysyvät selaimessa, mitään ei lähetetä.",
     originalCount: (count: number) => `DSJ2:n mäkiä: ${count}. `,
     filesRemembered: (withExe: boolean, withDat: boolean) =>
       `Tiedostot (${[withExe && "Dsj.exe", withDat && "Dsj.dat"].filter(Boolean).join(", ")}) on tallennettu tähän selaimeen.`,
@@ -409,7 +410,7 @@ export const messages: Messages = {
     datOnly: "Dsj.dat ladattiin. Mäet ovat tiedostossa Dsj.exe: voit valita vielä sen.",
     noExe: "Valituissa tiedostoissa ei ole tiedostoa Dsj.exe.",
     loaded: (count: number) => `Mäkiä ladattu: ${count}.`,
-    loadedWithNames: (count: number) => `Mäkiä ladattu: ${count} (nimet tiedostosta Dsj.dat).`,
+    loadedWithNames: (count: number) => `Mäkiä ladattu: ${count}.`,
     loadedWithoutDat: (count: number) => `Mäkiä ladattu: ${count}. Valittua Dsj.dat-tiedostoa ei käytetty.`,
     unreadable: "Tiedostoja ei voitu lukea: ne eivät ole DSJ2:n version 2.10P tiedostoja tai ne ovat vioittuneita.",
   },

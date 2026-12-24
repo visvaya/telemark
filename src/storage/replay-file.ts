@@ -61,7 +61,9 @@ export function fileNamePart(text: string): string {
  * The jumper's name is to join them once players can name themselves.
  */
 export function replayFileName(entry: ShelfEntry, word: string, hillName: string): string {
-  const hill = `${fileNamePart(hillName) || fileNamePart(entry.hill.id)}-k${entry.hill.kPointM}`;
+  // A name with no Latin letter (Japanese) leaves at most a digit, which names no hill: the id does then.
+  const named = fileNamePart(hillName);
+  const hill = `${/[a-z]/.test(named) ? named : fileNamePart(entry.hill.id)}-k${entry.hill.kPointM}`;
   return `telemark-${word}_${fileStamp(new Date(entry.dateIso))}_${hill}.json`;
 }
 

@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import { OWN_HILLS, originalHillId, type HillChoice } from "../game/hill-choice";
 import { isJumpOver, startTrainingJump, type TrainingJump } from "../game/training-session";
 import type { FrameInput } from "../sim/jump-logic";
@@ -6,7 +6,10 @@ import { decodeReplayFile } from "../sim/replay";
 import { encodeReplayFile } from "../storage/original-replay-file";
 import { REPLAY_FILE_MAX_ENTRIES, replayFileText } from "../storage/replay-file";
 import { readZip, zipFile } from "../storage/zip-file";
-import { UI_TEXT } from "../text/ui-text";
+import { messages as en } from "../text/locales/en";
+import { messages as ja } from "../text/locales/ja";
+import { messages as pl } from "../text/locales/pl";
+import { setTexts, UI_TEXT } from "../text/ui-text";
 import { jumpResult, stepJump } from "./jump-round";
 import { exportedReplaysFile, readChosenFile } from "./replay-files";
 import { rplExport } from "./rpl-export";
@@ -46,7 +49,7 @@ const bytesOf = async (file: File): Promise<Uint8Array<ArrayBuffer>> => new Uint
 describe("replays handed over as files", () => {
   it("are one file for one replay, named after its jump", async () => {
     const file = exportedReplaysFile([kept(1)], NOW);
-    expect(file.name).toBe("telemark-powtorka_2026-10-15_08-01-00_cwiczebna-k90.json");
+    expect(file.name).toBe("telemark-powtorka_2026-10-15_08-01-00_finlandia-k90.json");
     const read = await readChosenFile(await bytesOf(file), [], NOW);
     expect(read).toMatchObject({ kind: "replays", unreadable: 0, skipped: 0 });
     expect(read.kind === "replays" ? read.entries : []).toHaveLength(1);
@@ -57,12 +60,35 @@ describe("replays handed over as files", () => {
     expect(file.name).toBe("telemark-powtorki_2026-10-15_09-00-00.zip");
     const names = ((await readZip(await bytesOf(file))) ?? []).map((f) => f.name);
     expect(names).toEqual([
-      "telemark-powtorka_2026-10-15_08-01-00_cwiczebna-k90.json",
-      "telemark-powtorka_2026-10-15_08-02-00_cwiczebna-k90.json",
-      "telemark-powtorka_2026-10-15_08-02-00_cwiczebna-k90-2.json",
+      "telemark-powtorka_2026-10-15_08-01-00_finlandia-k90.json",
+      "telemark-powtorka_2026-10-15_08-02-00_finlandia-k90.json",
+      "telemark-powtorka_2026-10-15_08-02-00_finlandia-k90-2.json",
     ]);
     const read = await readChosenFile(await bytesOf(file), [], NOW);
     expect(read.kind === "replays" ? read.entries : []).toHaveLength(3);
+  });
+});
+
+const nameAt = (id: string) => {
+  const entry = kept(1);
+  return exportedReplaysFile([{ ...entry, hill: { ...entry.hill, id } }], NOW).name;
+};
+
+describe("the name of a downloaded replay of an original hill", () => {
+  afterEach(() => {
+    setTexts("pl", pl);
+  });
+
+  it("names the hill by its number in the language shown", () => {
+    setTexts("en", en);
+    expect(nameAt(originalHillId(1))).toBe("telemark-replay_2026-10-15_08-01-00_finland-k90.json");
+  });
+
+  it("names it by its id where the language shown writes no Latin letters", () => {
+    setTexts("ja", ja);
+    expect(nameAt(originalHillId(1))).toBe("telemark-replay_2026-10-15_08-01-00_original-1-k90.json");
+    // Not by the digit that the name of a town ends in.
+    expect(nameAt(originalHillId(33))).toBe("telemark-replay_2026-10-15_08-01-00_original-33-k90.json");
   });
 });
 

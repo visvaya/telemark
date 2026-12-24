@@ -27,6 +27,7 @@ export const messages: Messages = {
   fileNotRead: "Den valgte filen kunne ikke leses. Du kan velge den en gang til.",
   hillLabel: (name, kPointM) => `${name} K${kPointM}`,
   fallbackHill: (number) => `Bakke ${number}`,
+  townHills: ["Zakopane 1", "Zakopane 2", "Karpacz", "Wisła", "Szczyrk"],
   ownHills: {
     "own-3": "Øvingen",
     "own-14": "Haren",
@@ -106,7 +107,7 @@ export const messages: Messages = {
     quitRefused: (mac) =>
       `Spil|let kan ikke lukke den|ne fa|nen selv. Du lukker den med kryss|et el|ler med ${mac ? "Cmd+W" : "Ctrl+W"}, og full|skjer|men går du ut av med ${mac ? "Ctrl+Cmd+F" : "F11"}.`,
     filesHelp:
-      "Bakkene fra DSJ2 ligger i filen Dsj.exe i din kopi av spillet: det holder å velge den. Dsj.dat er ikke nødvendig, men gir navnene på bakkene i din versjon av spillet. Filene blir værende i nettleseren, ingenting sendes noe sted.",
+      "Bakkene fra DSJ2 ligger i filen Dsj.exe i din kopi av spillet: det holder å velge den. Dsj.dat er ikke nødvendig, men gir de originale lydene. Filene blir værende i nettleseren, ingenting sendes noe sted.",
     originalCount: (count) => `Bakker fra DSJ2: ${count}. `,
     filesRemembered: (withExe: boolean, withDat: boolean) =>
       `Filene (${[withExe && "Dsj.exe", withDat && "Dsj.dat"].filter(Boolean).join(", ")}) er husket i denne nettleseren.`,
@@ -406,7 +407,7 @@ export const messages: Messages = {
     datOnly: "Dsj.dat er lastet inn. Bakkene ligger i Dsj.exe: det holder å velge den filen også.",
     noExe: "Dsj.exe er ikke blant de valgte filene.",
     loaded: (count) => `Bakker lastet inn: ${count}.`,
-    loadedWithNames: (count) => `Bakker lastet inn: ${count} (med navn fra Dsj.dat).`,
+    loadedWithNames: (count) => `Bakker lastet inn: ${count}.`,
     loadedWithoutDat: (count) => `Bakker lastet inn: ${count}. Den valgte Dsj.dat ble ikke brukt.`,
     unreadable: "Filene kunne ikke leses: de er ikke DSJ2-filer i versjon 2.10P, eller de er skadet.",
   },
