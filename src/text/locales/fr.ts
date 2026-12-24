@@ -13,8 +13,8 @@ const wins = (count: number): string =>
 /** Replays as the object of a verb: "supprimer 1 replay, 2 replays". */
 const replaysCounted = (count: number): string =>
   `${count} ${plural(count, { one: "replay", many: "de replays", other: "replays" })}`;
-const ordinal = (n: number): string => (n === 1 ? "1er" : `${n}e`);
-const ordinalFeminine = (n: number): string => (n === 1 ? "1re" : `${n}e`);
+/** Feminine, as "place" and "manche" are. */
+const ordinal = (n: number): string => (n === 1 ? "1re" : `${n}e`);
 
 const TELEMARK = "Le télémark est une réception avec un pied avancé devant l'autre.";
 
@@ -147,8 +147,8 @@ export const messages: Messages = {
     teamControls: { player: "joueurs", cpu: "ordinateur", mixed: "mixte" },
     memberControls: { player: "joueur", cpu: "ordinateur" },
     controlLabel: (who) => `Contrôle\u00a0: ${who}`,
-    setMembers: "Régler les sauteurs",
-    setMembersOf: (team) => `Régler les sauteurs\u00a0: ${team}`,
+    setMembers: "Choisir les sauteurs",
+    setMembersOf: (team) => `Choisir les sauteurs\u00a0: ${team}`,
     teamNameLabel: (team) => `Nom de l'équipe\u00a0: ${team}`,
     memberNameLabel: (who) => `Nom du sauteur\u00a0: ${who}`,
     editTeam: "Modifier l'équipe",
@@ -168,7 +168,7 @@ export const messages: Messages = {
       original: "comme en 1re manche (DSJ2)",
     },
     hills: "Tremplins",
-    ownHills: "Maison",
+    ownHills: "Tremplins du jeu",
     originalHills: "De DSJ2",
     selectAllHills: "Tout cocher",
     clearHills: "Tout décocher",
@@ -193,13 +193,12 @@ export const messages: Messages = {
     leader: "leader",
     repeat: "Recommencer la compétition",
     podium: "Le podium",
-    podiumEntry: (place, name, points, won) =>
-      `${ordinalFeminine(place)} place\u00a0: ${name}, ${points} pts, ${wins(won)}`,
-    podiumWins: (won) => `${won} v.`,
+    podiumEntry: (place, name, points, won) => `${ordinal(place)} place\u00a0: ${name}, ${points} pts, ${wins(won)}`,
+    podiumWins: (won) => `${won} vict.`,
     cupPointsText: (points) => `${points} pts`,
     players: "Joueurs",
     playerName: (number) => `Joueur ${number}`,
-    cpus: "Adversaires ordinateur",
+    cpus: "Adversaires virtuels",
     levels: ["très faible", "faible", "moyen", "bon", "super", "au hasard"],
     levelLabel: (name) => `Niveau\u00a0: ${name}`,
     takesPart: (name) => `${name} participe`,
@@ -209,7 +208,7 @@ export const messages: Messages = {
       original: "points de pénalité (DSJ2)",
       fis: "0 point pour la manche (FIS)",
     },
-    rivalLanding: "Réception des adversaires ordinateur",
+    rivalLanding: "Réception des adversaires virtuels",
     rivalLandings: {
       original: "comme dans DSJ2",
       improved: "améliorée",
@@ -217,11 +216,11 @@ export const messages: Messages = {
     start: "Lancer la compétition",
     nobody: "La compétition demande au moins un sauteur.",
     boardTitle: "Concours",
-    round: (round) => `${ordinalFeminine(round)} manche`,
-    afterRound: (round) => `Résultats après la ${ordinalFeminine(round)} manche`,
+    round: (round) => `${ordinal(round)} manche`,
+    afterRound: (round) => `Résultats après la ${ordinal(round)} manche`,
     finalTitle: "Classement final",
     next: (name) => `Suite\u00a0: au tour de ${name}`,
-    nextRound: (round) => `Lancer la ${ordinalFeminine(round)} manche`,
+    nextRound: (round) => `Lancer la ${ordinal(round)} manche`,
     menu: "Menu",
     abandon: "Interrompre la compétition",
     abandonQuestion: "Quitter la compétition\u00a0?",
@@ -241,7 +240,7 @@ export const messages: Messages = {
       `Il manque des tremplins à cette compétition\u00a0: ${hills}. ${
         originalOnly
           ? "Les tremplins de DSJ2 apparaîtront après le chargement des fichiers DSJ2 dans le menu principal\u00a0; la compétition enregistrée attendra."
-          : "Les tremplins maison de cette liste n'existent pas dans cette version du jeu, la compétition ne peut donc pas être terminée ici."
+          : "Les tremplins du jeu de cette liste n'existent pas dans cette version du jeu, la compétition ne peut donc pas être terminée ici."
       }`,
     replaceQuestion: (kept) =>
       `Une compétition est enregistrée (${kept}). En lancer une nouvelle\u00a0? La nouvelle la remplacera.`,
@@ -262,7 +261,7 @@ export const messages: Messages = {
       damaged: "Le fichier de compétition est endommagé ou incomplet.",
     },
     startList: "Liste de départ",
-    duringRound: (round) => `Résultats pendant la ${ordinalFeminine(round)} manche`,
+    duringRound: (round) => `Résultats pendant la ${ordinal(round)} manche`,
     columns: {
       place: "Place",
       placeShort: "Pl.",
@@ -270,7 +269,7 @@ export const messages: Messages = {
       startNumberShort: "N°",
       name: "Sauteur",
       team: "Équipe",
-      jump: (round) => `${ordinalFeminine(round)} manche`,
+      jump: (round) => `${ordinal(round)} manche`,
       total: "Total",
       wins: "Victoires",
     },
@@ -300,7 +299,7 @@ export const messages: Messages = {
   },
 
   size: {
-    kb: (amount) => `${amount}\u00a0Ko`,
+    kb: (amount) => `${amount}\u00a0ko`,
     mb: (amount) => `${amount}\u00a0Mo`,
   },
 
@@ -395,7 +394,7 @@ export const messages: Messages = {
           ? `Avec une pe|ti|te dif|fé|ren|ce dans les mou|ve|ments du sau|teur, pour le même ré|sul|tat~: ${counts.approximate}.`
           : "",
         counts.unfit > 0 ? `Im|pos|si|bles à en|re|gis|trer~: ${counts.unfit}.` : "",
-        counts.ownHills > 0 ? `Igno|rés, car faits sur des trem|plins mai|son~: ${counts.ownHills}.` : "",
+        counts.ownHills > 0 ? `Igno|rés, car faits sur des trem|plins du jeu~: ${counts.ownHills}.` : "",
         "Tu pour|ras les ou|vrir dans DSJ2 quand ils se|ront dans le dos|sier du jeu.",
       ]
         .filter((part) => part !== "")
@@ -404,7 +403,7 @@ export const messages: Messages = {
       [
         "Au|cun des sauts co|chés ne peut être en|re|gis|tré en .rpl.",
         unfit > 0 ? `Ne tien|nent pas dans un fi|chier DSJ2~: ${unfit}.` : "",
-        ownHills > 0 ? `Faits sur des trem|plins mai|son, in|con|nus de DSJ2~: ${ownHills}.` : "",
+        ownHills > 0 ? `Faits sur des trem|plins du jeu, in|con|nus de DSJ2~: ${ownHills}.` : "",
       ]
         .filter((part) => part !== "")
         .join(" "),
@@ -435,7 +434,7 @@ export const messages: Messages = {
 
   hills: {
     title: "Choisir un tremplin d'entraînement",
-    own: "Tremplins maison",
+    own: "Tremplins du jeu",
     original: "Tremplins de DSJ2",
     kPoint: (kPointM) => `K${kPointM}`,
     recordWord: "record",
@@ -461,7 +460,7 @@ export const messages: Messages = {
     language: "Langue",
     languageAuto: "celle du navigateur",
     languageFailed: "Cette langue n'a pas pu être téléchargée. En ligne, recharger la page devrait aider.",
-    leanTilt: "Inclinaison\u00a0: en penchant",
+    leanTilt: "Inclinaison\u00a0: téléphone",
     leanFinger: "Inclinaison\u00a0: au doigt",
     sensitivityGroup: "Sensibilité des commandes",
     sensitivityDown: "Moins sensible",
@@ -510,7 +509,7 @@ export const messages: Messages = {
     originalImprovedOn: "Sons d'origine améliorés\u00a0: oui",
     originalImprovedOff: "Sons d'origine améliorés\u00a0: non",
     originalImprovedNote:
-      "On entend le clignotement du feu vert à la porte de départ, et les chutes sont plus fortes et s'entendent dès le choc avec le sol. Le bruit de la glisse et du vol est plus net. Sans cette option, le jeu sonne comme DSJ2.",
+      "On entend le clignotement du feu vert à la barre de départ, et les chutes sont plus fortes et s'entendent dès le choc avec le sol. Le bruit de la glisse et du vol est plus net. Sans cette option, le jeu sonne comme DSJ2.",
     hintsOn: "Aides sur le tremplin\u00a0: oui",
     hintsOff: "Aides sur le tremplin\u00a0: non",
     shortcuts: (keys, on) =>
@@ -791,7 +790,7 @@ export const messages: Messages = {
       return `Saut sur le tremplin ${hillLabel}. ${how[controls]}`;
     },
     resume: "Revenir au jeu",
-    held: (touch) => `Pause. Quand tu ${touch ? "touches l'écran" : "cliques"}, tu continues à sauter.`,
+    held: (touch) => `Pause. ${touch ? "Touche l'écran" : "Clique"} pour continuer.`,
     resumeKey: " (Esc)",
     again: "Sauter encore une fois",
     againKey: " (R)",
@@ -893,7 +892,7 @@ export const messages: Messages = {
     replayPaused: (speed) => `REPLAY ${speed} : PAUSE`,
     phase: {
       crash: "CHUTE",
-      gate: "PORTE",
+      gate: "BARRE",
       inrun: "ÉLAN",
       takeoff: "IMPULSION",
       flight: "VOL",

@@ -4,6 +4,7 @@ import { pluralIn } from "../plural";
 
 const plural = pluralIn("fi");
 const competitions = (count: number): string => `${count} ${plural(count, { one: "kilpailu", other: "kilpailua" })}`;
+const winsText = (count: number): string => `${count} ${plural(count, { one: "voitto", other: "voittoa" })}`;
 
 /** What a telemark is, said first in the step of the telemark for every way of steering. */
 const TELEMARK = "Telemark on alastulo, jossa toinen jalka on toisen edellä.";
@@ -42,7 +43,7 @@ export const messages: Messages = {
     "own-22": "Haukka",
     "own-23": "Kotka",
     "own-24": "Jalokuusi",
-    "own-25": "Harju",
+    "own-25": "Harjanne",
     "own-26": "Jyrkänne",
     "own-27": "Gemssi",
     "own-28": "Sola",
@@ -101,7 +102,7 @@ export const messages: Messages = {
     howTo: "Näin hypätään",
     install: "Peli sovelluksena",
     about: "Tietoja pelistä",
-    loadFiles: "Lataa DSJ2-tiedostot",
+    loadFiles: "Tuo DSJ2-tiedostot",
     resumeCompetition: "Jatka kilpailua",
     resumeCompetitionOf: { individual: "Jatka henkilökilpailua", team: "Jatka joukkuekilpailua" },
     quit: "Sulje peli",
@@ -130,11 +131,11 @@ export const messages: Messages = {
     teamName: (number: number) => `Joukkue ${number}`,
     lastTeam: "Kilpailussa täytyy olla mukana vähintään yksi joukkue.",
     teamControl: "Koko joukkue",
-    teamControls: { player: "pelaajat", cpu: "tietokone", mixed: "sekaisin" },
+    teamControls: { player: "pelaajat", cpu: "tietokone", mixed: "molemmat" },
     memberControls: { player: "pelaaja", cpu: "tietokone" },
     controlLabel: (who: string) => `Ohjaus: ${who}`,
-    setMembers: "Aseta hyppääjät",
-    setMembersOf: (team: string) => `Aseta hyppääjät: ${team}`,
+    setMembers: "Muokkaa hyppääjiä",
+    setMembersOf: (team: string) => `Muokkaa hyppääjiä: ${team}`,
     teamNameLabel: (team: string) => `Joukkueen nimi: ${team}`,
     memberNameLabel: (who: string) => `Hyppääjän nimi: ${who}`,
     editTeam: "Joukkueen muokkaus",
@@ -153,7 +154,7 @@ export const messages: Messages = {
       original: "kuten ensimmäisellä (DSJ2)",
     },
     hills: "Mäet",
-    ownHills: "Omat",
+    ownHills: "Pelin mäet",
     originalHills: "DSJ2:n",
     selectAllHills: "Valitse kaikki",
     clearHills: "Tyhjennä",
@@ -175,12 +176,12 @@ export const messages: Messages = {
     cupPoints: "Pisteet",
     cupLastPoints: "Viim.",
     cupGained: (points: number) => `+${points}`,
-    leader: "johtaja",
-    repeat: "Uusi samat kilpailut",
+    leader: "kärjessä",
+    repeat: "Kilpaile uudelleen",
     podium: "Palkintokoroke",
     podiumEntry: (place: number, name: string, points: number, wins: number) =>
-      `${place}. sija: ${name}, ${points} pist., ${wins} ${plural(wins, { one: "voitto", other: "voittoa" })}`,
-    podiumWins: (wins: number) => `${wins} voit.`,
+      `${place}. sija: ${name}, ${points} pist., ${winsText(wins)}`,
+    podiumWins: (wins: number) => winsText(wins),
     cupPointsText: (points: number) => `${points} p`,
     players: "Pelaajat",
     playerName: (number: number) => `Pelaaja ${number}`,
@@ -239,7 +240,7 @@ export const messages: Messages = {
       downloaded: "Kilpailutiedosto on valmis: selain tallentaa sen tai kysyy, minne se tallennetaan.",
       cancelled: "",
     },
-    loadFromFile: "Lataa kilpailu tiedostosta",
+    loadFromFile: "Tuo kilpailu tiedostosta",
     fileRefused: {
       notContest: "Tämä ei ole Telemarkin kilpailutiedosto.",
       newer: "Tiedoston on tallentanut pelin uudempi versio.",
@@ -249,7 +250,7 @@ export const messages: Messages = {
     duringRound: (round: number) => `Tulokset ${round}. kierroksen aikana`,
     columns: {
       place: "Sija",
-      placeShort: "Sij.",
+      placeShort: "S.",
       startNumber: "Lähtönumero",
       startNumberShort: "Nro",
       name: "Hyppääjä",
@@ -278,7 +279,7 @@ export const messages: Messages = {
       `Ennätys tällä laitteella: ${distance} m${holder === undefined ? "" : ` · ${holder}`}`,
     noHillRecord: "Ennätys tällä laitteella: -",
     nextWithPlace: (name: string, place: number) => `Seuraavana hyppää ${name} (${place}.)`,
-    hudName: (name: string, round: number) => `${name.toUpperCase()} · ${round}. KIERROS`,
+    hudName: (name: string, round: number) => `${name.toUpperCase()} · ${round}. KRS`,
     skip: "Ohita",
     skipKey: " (Enter)",
   },
@@ -296,7 +297,7 @@ export const messages: Messages = {
     title: "Uusinnat",
     intro:
       "Täällä ovat mäkiennätysten uusinnat, säilytetyt ja viimeisimmät hypyt sekä ladatut uusinnat: DSJ2:n .rpl-tiedostot ja tämän pelin uusintatiedostot. Mäkiennätys tallentuu itsestään; muun hypyn säilytät hypyn tai uusinnan valikossa: ”Säilytä viimeisin hyppy”.",
-    load: "Lataa uusintoja (*.rpl, uusintatiedosto *.json tai arkisto *.zip)",
+    load: "Tuo uusintoja (*.rpl, uusintatiedosto *.json tai arkisto *.zip)",
     needsGame:
       "DSJ2-uusinnat tar|vit|se|vat DSJ2:n mäet, ja ne tulevat näkyviin, kun DSJ2-tiedostot on ladattu pää|va|li|kos|sa.",
     notReplay: "Tämä ei ole DSJ2:n uu|sin|ta|tie|dos|to (.rpl).",
@@ -416,7 +417,7 @@ export const messages: Messages = {
 
   hills: {
     title: "Valitse harjoitusmäki",
-    own: "Omat mäet",
+    own: "Pelin mäet",
     original: "DSJ2:n mäet",
     kPoint: (kPointM: number) => `K${kPointM}`,
     recordWord: "ennätys",
@@ -665,7 +666,7 @@ export const messages: Messages = {
       ],
     },
     mouseWithoutLetters: mouseSteps(false),
-    competitionTitle: "Kilpailu",
+    competitionTitle: "Kilpailut",
     competition: [
       {
         title: "Kilpailu",
