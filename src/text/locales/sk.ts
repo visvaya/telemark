@@ -317,7 +317,6 @@ export const messages: Messages = {
     distance: (metres: string, fell: boolean) => (fell ? `${metres}\u00a0m (pád)` : `${metres}\u00a0m`),
     watch: "Pozrieť",
     keep: "Uložiť",
-    kept: "Uložené",
     remove: "Vymazať",
     confirmRemove: CONFIRM_REMOVE,
     confirmRemoveRow: (replay: string) => `Naozaj vymazať záznam ${replay}?`,

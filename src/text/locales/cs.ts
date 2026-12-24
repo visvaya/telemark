@@ -308,7 +308,6 @@ export const messages: Messages = {
     distance: (metres, fell) => (fell ? `${metres}\u00a0m (pád)` : `${metres}\u00a0m`),
     watch: "Přehrát",
     keep: "Uložit",
-    kept: "Uložené",
     remove: "Smazat",
     confirmRemove: CONFIRM_REMOVE,
     confirmRemoveRow: (replay) => `Opravdu smazat záznam ${replay}?`,

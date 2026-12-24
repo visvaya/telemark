@@ -309,7 +309,6 @@ export const messages: Messages = {
     distance: (metres, fell) => (fell ? `${metres}m（転倒）` : `${metres}m`),
     watch: "再生",
     keep: "保存",
-    kept: "保存済み",
     remove: "削除",
     confirmRemove: CONFIRM_REMOVE,
     confirmRemoveRow: (replay) => `リプレイ「${replay}」を削除しますか？`,

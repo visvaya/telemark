@@ -318,7 +318,6 @@ export const messages: Messages = {
     distance: (metres: string, fell: boolean) => (fell ? `${metres}\u00a0m (Sturz)` : `${metres}\u00a0m`),
     watch: "Ansehen",
     keep: "Speichern",
-    kept: "Gespeichert",
     remove: "Löschen",
     confirmRemove: CONFIRM_REMOVE,
     confirmRemoveRow: (replay: string) => `Wirklich die Wiederholung ${replay} löschen?`,

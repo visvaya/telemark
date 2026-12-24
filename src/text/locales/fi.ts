@@ -314,7 +314,6 @@ export const messages: Messages = {
     distance: (metres: string, fell: boolean) => (fell ? `${metres}\u00a0m (kaatui)` : `${metres}\u00a0m`),
     watch: "Katso",
     keep: "Säilytä",
-    kept: "Säilytetyt",
     remove: "Poista",
     confirmRemove: CONFIRM_REMOVE,
     confirmRemoveRow: (replay: string) => `Poistetaanko varmasti uusinta ${replay}?`,

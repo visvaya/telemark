@@ -308,7 +308,6 @@ export const messages: Messages = {
     distance: (metres, fell) => (fell ? `${metres}\u00a0m (fall)` : `${metres}\u00a0m`),
     watch: "Se",
     keep: "Behold",
-    kept: "Beholdt",
     remove: "Slett",
     confirmRemove: CONFIRM_REMOVE,
     confirmRemoveRow: (replay) => `Vil du virkelig slette reprisen ${replay}?`,

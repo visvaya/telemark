@@ -326,7 +326,6 @@ export const messages: Messages = {
     distance: (metres, fell) => (fell ? `${metres}\u00a0m (chute)` : `${metres}\u00a0m`),
     watch: "Regarder",
     keep: "Garder",
-    kept: "Gardé",
     remove: "Supprimer",
     confirmRemove: CONFIRM_REMOVE,
     confirmRemoveRow: (replay) => `Vraiment supprimer le replay ${replay}\u00a0?`,

@@ -319,7 +319,6 @@ export const messages: Messages = {
     distance: (metres: string, fell: boolean) => (fell ? `${metres}${NBSP}m (padec)` : `${metres}${NBSP}m`),
     watch: "Oglej si",
     keep: "Shrani",
-    kept: "Shranjen",
     remove: "Izbriši",
     confirmRemove: CONFIRM_REMOVE,
     confirmRemoveRow: (replay: string) => `Res izbrisati posnetek ${replay}?`,

@@ -507,7 +507,6 @@ export const messages = {
     distance: (metres: string, fell: boolean) => (fell ? `${metres}\u00a0m (upadek)` : `${metres}\u00a0m`),
     watch: "Obejrzyj",
     keep: "Zachowaj",
-    kept: "Zachowane",
     remove: "Usuń",
     confirmRemove: CONFIRM_REMOVE,
     /** The name of a replay's remove button while it asks: the question, about that replay. */
