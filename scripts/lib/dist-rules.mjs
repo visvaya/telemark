@@ -90,12 +90,15 @@ import { isCompatBundleFile } from "./bundle-choice.mjs";
 // with it to the next 100 bytes. Measured the same day at 218661 bytes (194201 for the modern bundle) with the early
 // changes made again to the newest save and the chosen files told as stored, and both raised with it to the next 100
 // bytes. CSS measured with the fallback font holding every character of a name that Silkscreen lacks: 27164
-// bytes, and its budget raised to just above it. Measured on 2026-12-24 at 218957 bytes (194374 for the modern bundle)
-// with a change in a group of settings kept apart from the rest of the group, and both JavaScript budgets raised with
-// it to the next 100 bytes.
+// bytes, and its budget raised to just above it.
+// Measured on 2026-12-24 at 218758 bytes with player places marked and spelling check off in the name fields, and
+// the compatibility budget raised to the next 100 bytes.
+// Measured on 2026-12-24 at 219118 bytes (194578 for the modern bundle) with a change in a group of settings made
+// before the save is read kept apart from the rest of the group, and both JavaScript budgets raised with it to the
+// next 100 bytes.
 export const DIST_BUDGETS = {
-  JS_GZIP_BUDGET_BYTES: 194_400,
-  COMPAT_JS_GZIP_BUDGET_BYTES: 219_000,
+  JS_GZIP_BUDGET_BYTES: 194_600,
+  COMPAT_JS_GZIP_BUDGET_BYTES: 219_200,
   CSS_GZIP_BUDGET_BYTES: 27_200,
   // Measured on 2026-10-13: the service worker 3890 bytes gzip (3160 before it kept the release before for the
   // pages that still need it), the four icons 9682 bytes. Measured again on 2026-12-11: the service worker 4500
