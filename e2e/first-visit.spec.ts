@@ -56,15 +56,20 @@ test.skip(({ traits }) => !traits.desktop, "the first visit is measured once per
  * and Firefox measured 243 663).
  * Raised on 2026-12-24 to 243 800 until the game is stored: Chromium and Firefox measured 243 721 bytes with player
  * places marked and spelling check off in the name fields.
+ * Measured again on 2026-12-24 with the interface in ten languages. The first screen asks for two files more (the
+ * catalog of the page's language and the plural rules it shares), and the worker then fetches the other nine
+ * catalogs, so a language can be changed without a network: to 7 requests and 232 800 bytes until the first screen
+ * (Firefox measured 232 784; Chromium 6 and 231 202), and to 32 requests and 399 200 bytes until the game is stored
+ * (Firefox 32, Chromium and Firefox 399 109).
  */
 const FIRST_VISIT_BUDGET = {
-  FIRST_SCREEN_BYTES: 227_700,
-  READY_REQUESTS: 17,
-  READY_BYTES: 243_800,
+  FIRST_SCREEN_BYTES: 232_800,
+  READY_REQUESTS: 32,
+  READY_BYTES: 399_200,
 } as const;
 
 /** Requests until the first screen, as measured in each engine; 15% of four requests is less than one request. */
-const FIRST_SCREEN_REQUESTS = { chromium: 4, firefox: 5, webkit: 4 } as const;
+const FIRST_SCREEN_REQUESTS = { chromium: 6, firefox: 7, webkit: 6 } as const;
 
 /**
  * What the worker may get as whole files again for what the page already has, in bytes: nothing, except in the
