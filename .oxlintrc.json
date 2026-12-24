@@ -143,6 +143,14 @@
   },
   "overrides": [
     {
+      // A language catalog is one table of texts, kept in one file so that it can be read beside the Polish one;
+      // translations run longer than their source and wrap into more lines.
+      "files": ["src/text/locales/**"],
+      "rules": {
+        "max-lines": "off"
+      }
+    },
+    {
       // The simulation is a frame-exact port checked against recorded traces: it may not call Math.hypot and similar.
       "files": ["src/sim/**", "src/original/**"],
       "rules": {

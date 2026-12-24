@@ -3,12 +3,10 @@ import { fontDraws, textWidth } from "../render/pixel-font";
 import { LANGUAGE_IDS } from "./language";
 import type { Messages } from "./messages";
 import { catalogProblems } from "./test-support/catalog-rules";
+import { SAME_IN_EVERY_LANGUAGE, SAME_IN_LANGUAGES } from "./test-support/same-as-polish";
 import { UI_TEXT } from "./ui-text";
 
 const CATALOGS = import.meta.glob<{ messages: Messages }>("./locales/*.ts", { eager: true });
-
-/** Texts that may stay as in Polish in any language: proper names, key names, units, format values. */
-const SAME_IN_EVERY_LANGUAGE: readonly string[] = ["appName"];
 
 /** Widths the picture of the jump has for a prompt, in game pixels (jump-view.test.ts has the same). */
 const PROMPT_MAX_PX = { mouse: 316, touch: 252, tilt: 252 } as const;
@@ -36,9 +34,18 @@ describe("the catalogs of the other languages", () => {
     const id = idOf(path);
 
     describe(`language ${id}`, () => {
+      const listed = Object.entries(SAME_IN_LANGUAGES)
+        .filter(([, languages]) => languages.some((language) => language === id))
+        .map(([at]) => at);
+
       it("translates every text and keeps every value", () => {
-        const rules = { allowSame: SAME_IN_EVERY_LANGUAGE, japanese: id === "ja" };
+        const rules = { allowSame: [...SAME_IN_EVERY_LANGUAGE, ...listed], japanese: id === "ja" };
         expect(catalogProblems(UI_TEXT, messages, rules)).toEqual([]);
+      });
+
+      it("needs each exception listed for it", () => {
+        const problems = catalogProblems(UI_TEXT, messages, { allowSame: [] });
+        expect(listed.filter((at) => !problems.includes(`${at}: same as Polish`))).toEqual([]);
       });
 
       it.runIf(drawnByTheFont(id))("writes the picture's texts in letters its font has, within its width", () => {

@@ -1,0 +1,902 @@
+import type { Messages } from "../messages";
+import { pluralIn } from "../plural";
+
+const plural = pluralIn("cs");
+
+const competitions = (count: number): string =>
+  `${count} ${plural(count, { one: "závod", few: "závody", other: "závodů" })}`;
+/** Replays as the object of a verb: "smazat 1 záznam, 2 záznamy, 5 záznamů". */
+const replayWord = (count: number): string => plural(count, { one: "záznam", few: "záznamy", other: "záznamů" });
+
+const TELEMARK = "Telemark je doskok s jednou nohou vysunutou před druhou.";
+
+const mouseSteps = (letters: boolean): readonly string[] => [
+  `Když ti vítr vyhovuje, klikneš levým tlačítkem myši${letters ? " (nebo stiskneš Z)" : ""} a skokan se rozjede. Na start je 16 sekund.`,
+  `Těsně před hranou stolu stiskneš obě tlačítka myši najednou${letters ? " (nebo Z a X)" : ""} a po odrazu je pustíš. Jedno tlačítko dává slabší odraz.`,
+  "Posouváním myši k sobě a od sebe nakláníš skokana; totéž dělají šipky nahoru a dolů.",
+  `${TELEMARK} Těsně nad zemí stiskneš levé nebo pravé tlačítko, nejlépe asi 0,4 sekundy před dopadem. Druhé tlačítko stisknuté hned po prvním dá úzký telemark; čím delší pauza, tím širší.`,
+  "Když stiskneš obě tlačítka najednou, skokan doskočí na obě nohy. U velmi dlouhého skoku je to jistější doskok, ale známky za styl jsou nižší.",
+  `Až se objeví známky, klikneš levým tlačítkem${letters ? " (nebo stiskneš R)" : ""} a přejdeš k dalšímu skoku. Až se skokan zastaví na dojezdu, ${letters ? "klávesa P přehraje záznam skoku a S ho uloží" : "skok si přehraješ a uložíš v menu"}. V záznamu ho mezerník nebo kliknutí na obraz pozastaví a znovu spustí.`,
+  "Esc otevře menu s nastavením a tímto návodem; hra mezitím stojí. Celou obrazovku zapneš v menu nebo klávesou F11 v prohlížeči.",
+];
+
+const CONFIRM_REMOVE = "Opravdu smazat?";
+
+export const messages: Messages = {
+  appName: "Telemark",
+  version: (version) => `verze ${version}`,
+  back: "Zpět",
+  fileNotRead: "Vybraný soubor se ne|po|da|ři|lo přečíst. Lze ho vybrat znovu.",
+  hillLabel: (name, kPointM) => `${name} K${kPointM}`,
+  fallbackHill: (number) => `Můstek ${number}`,
+  ownHills: {
+    "own-3": "Cvičný",
+    "own-14": "Zaječí",
+    "own-15": "Paseka",
+    "own-16": "Vřesový",
+    "own-17": "Mrazivý",
+    "own-18": "Slunečný",
+    "own-19": "Večerní",
+    "own-20": "Ledový",
+    "own-21": "Fénový",
+    "own-22": "Sokolí",
+    "own-23": "Orlí",
+    "own-24": "Jedlový",
+    "own-25": "Hřeben",
+    "own-26": "Skalisko",
+    "own-27": "Kamzík",
+    "own-28": "Sedlo",
+    "own-29": "Smrkový",
+    "own-30": "Vrchol",
+    "own-31": "Lavina",
+    "own-32": "Vichřice",
+    "own-33": "Ledovec",
+    "own-34": "Hrom",
+    "own-35": "Obr",
+  },
+
+  format: { decimalSeparator: ",", dateLocale: "cs-CZ" },
+  punctuation: { list: ", ", notes: "; ", sentenceEnd: ".", sentenceGap: " ", parts: " · " },
+  fileNames: { replay: "zaznam", replays: "zaznamy", contest: "zavody" },
+  page: {
+    loading: "Telemark: hra se načítá. Pokud tento nápis nezmizí,",
+    reload: "načti stránku znovu",
+    oldBrowser:
+      "Tento prohlížeč je pro hru Telemark příliš starý. Hra funguje v Chromu a Edgi od verze 109, ve Firefoxu od verze 113 a v Safari od verze 16.4: aktualizuj prohlížeč nebo otevři hru v jiném.",
+    noScript: "Telemark potřebuje JavaScript a v tomto prohlížeči je vypnutý.",
+  },
+
+  pageTitle: {
+    hills: "Výběr můstku",
+    outfit: "Výstroj",
+    howTo: "Jak skákat",
+    install: "Hra jako aplikace",
+    about: "O hře",
+    settings: "Nastavení",
+    replays: "Záznamy",
+    competitionSetup: "Závody",
+    competition: (hillLabel) => `Závody: ${hillLabel}`,
+    cupStandings: "Světový pohár: pořadí",
+    cupEnd: "Světový pohár: konečné výsledky",
+    teamCupStandings: "Pohár družstev: pořadí",
+    teamCupEnd: "Pohár družstev: konečné výsledky",
+    jump: (hillLabel) => `Skok: ${hillLabel}`,
+    withApp: (screen, app) => `${screen} · ${app}`,
+  },
+
+  disqualificationReasons: {
+    timeout: "vypršel čas na start",
+    earlyTakeoff: "předčasný odraz",
+  },
+
+  menu: {
+    tagline: "Skoky jako z DOSu",
+    homage: { before: "Navazuje na ", original: "Deluxe Ski Jump 2", after: " (Mediamond, Jussi Koskela)" },
+    navigation: "Hlavní menu",
+    training: "Trénink",
+    competition: "Závody",
+    replays: "Záznamy",
+    outfit: "Výstroj",
+    settings: "Nastavení",
+    howTo: "Jak skákat",
+    install: "Hra jako aplikace",
+    about: "O hře",
+    loadFiles: "Načíst soubory DSJ2",
+    resumeCompetition: "Pokračovat v závodech",
+    resumeCompetitionOf: { individual: "Pokračovat v závodech jednotlivců", team: "Pokračovat v závodech družstev" },
+    quit: "Vypnout hru",
+    quitRefused: (mac) =>
+      `Hra ne|mů|že tu|to kar|tu za|vřít. Za|vřeš ji kří|ž|kem ne|bo klá|ve|sa|mi ${mac ? "Cmd+W" : "Ctrl+W"} a~z~re|ži|mu ce|lé obra|zov|ky odej|deš ${mac ? "klá|ve|sa|mi Ctrl+Cmd+F" : "klá|ve|sou F11"}.`,
+    filesHelp:
+      "Můstky z DSJ2 jsou v souboru Dsj.exe z tvé kopie hry: stačí ho vybrat. Dsj.dat není nutný, ale přidá názvy můstků z tvé verze hry. Soubory zůstávají v prohlížeči, nic se neodesílá.",
+    originalCount: (count) => `Můstky z DSJ2: ${count}. `,
+    filesRemembered: (withDat) =>
+      `Soubory (${withDat ? "Dsj.exe, Dsj.dat" : "Dsj.exe"}) jsou zapamatované v tomto prohlížeči.`,
+    filesNotRemembered: "Tento prohlížeč je nedovolí zapamatovat: po zavření stránky je bude třeba vybrat znovu.",
+    filesForgotten: "Zapamatované soubory DSJ2 byly ze hry odstraněny.",
+    forgetFiles: "Odstranit ze hry zapamatované soubory DSJ2",
+    notPersistent: "Prohlížeč nedovolí ukládat data: rekordy po zavření stránky zmizí.",
+    replaysNotStored: "Záznamy se nepodařilo uložit: nové mohou po zavření stránky zmizet.",
+    sourceCode: "Zdrojový kód na GitHubu (nová karta)",
+  },
+
+  competition: {
+    setupTitle: "Závody",
+    kind: "Druh závodů",
+    kinds: { individual: "Jednotlivci", team: "Družstva" },
+    teams: "Družstva",
+    teamName: (number) => `Družstvo ${number}`,
+    lastTeam: "V závodech musí startovat aspoň jedno družstvo.",
+    teamControl: "Celé družstvo",
+    teamControls: { player: "hráči", cpu: "počítač", mixed: "smíšené" },
+    memberControls: { player: "hráč", cpu: "počítač" },
+    controlLabel: (who) => `Ovládání: ${who}`,
+    setMembers: "Nastavit závodníky",
+    setMembersOf: (team) => `Nastavit závodníky: ${team}`,
+    teamNameLabel: (team) => `Název družstva: ${team}`,
+    memberNameLabel: (who) => `Jméno závodníka: ${who}`,
+    editTeam: "Úprava družstva",
+    editColours: "Úprava barev družstva",
+    editColoursOf: (team) => `Úprava barev družstva: ${team}`,
+    defaultColours: "Výchozí barvy",
+    defaultColoursOf: (team) => `Výchozí barvy: ${team}`,
+    teamColours: (team) => `Barvy družstva: ${team}`,
+    teamSwatch: (team, part, colour) => `${team}, ${part}: ${colour}`,
+    teamPreview: (team) => `Náhled skokana ve zvolené výstroji: ${team}`,
+    teamWatchCpu: "Sledovat skoky počítače",
+    teamSummary: (count) => (count === 1 ? "1 závod družstev" : `Pohár družstev: ${competitions(count)}`),
+    secondRound: "Pořadí ve druhém kole",
+    secondRounds: {
+      fis: "od posledního družstva k prvnímu (FIS)",
+      original: "jako v prvním kole (DSJ2)",
+    },
+    hills: "Můstky",
+    ownHills: "Vlastní",
+    originalHills: "Z DSJ2",
+    selectAllHills: "Vybrat všechny",
+    clearHills: "Zrušit výběr",
+    noHill: "K závodům je potřeba aspoň jeden můstek.",
+    doubleCup: "Dvojitý pohár",
+    doubleCupNote: (on) =>
+      on
+        ? "Na každém vybraném můstku se budou konat dva závody: nejdřív na všech po řadě a potom znovu ve stejném pořadí."
+        : "Na každém vybraném můstku se bude konat jeden závod. Po zapnutí Dvojitého poháru budou dva, se stejným pořadím můstků.",
+    summary: (count) => (count === 1 ? "1 závod" : `Světový pohár: ${competitions(count)}`),
+    competitionOf: (n, of) => `Závod ${n} z ${of}`,
+    toCupStandings: "Dál: pořadí poháru",
+    toCupEnd: "Konečné výsledky",
+    cupTitle: "Světový pohár",
+    teamCupTitle: "Pohár družstev",
+    cupAfter: (n, of) => `Pořadí po ${n} z ${of} závodů`,
+    cupEndSubtitle: (count) => `Konečné výsledky · ${competitions(count)}`,
+    cupNext: (hillLabel, n, of) => `Dál: ${hillLabel} (závod ${n} z ${of})`,
+    cupPoints: "Body",
+    cupLastPoints: "Poslední",
+    cupGained: (points) => `+${points}`,
+    leader: "lídr",
+    repeat: "Opakovat závody",
+    podium: "Stupně vítězů",
+    podiumEntry: (place, name, points, wins) => `${place}. místo: ${name}, ${points} b., ${wins} vítězství`,
+    podiumWins: (wins) => `${wins} vít.`,
+    cupPointsText: (points) => `${points} b.`,
+    players: "Hráči",
+    playerName: (number) => `Hráč ${number}`,
+    cpus: "Počítačoví soupeři",
+    levels: ["nejslabší", "slabý", "střední", "dobrý", "super", "náhodně"],
+    levelLabel: (name) => `Úroveň: ${name}`,
+    takesPart: (name) => `${name} startuje`,
+    watchCpu: "Sledovat skoky soupeřů",
+    disqualificationRule: "Diskvalifikace",
+    disqualificationRules: {
+      original: "trestné body (DSJ2)",
+      fis: "0 bodů za kolo (FIS)",
+    },
+    rivalLanding: "Doskok počítačových soupeřů",
+    rivalLandings: {
+      original: "jako v DSJ2",
+      improved: "vylepšený",
+    },
+    start: "Zahájit závody",
+    nobody: "V závodech musí startovat aspoň jeden závodník.",
+    boardTitle: "Závod",
+    round: (round) => `${round}. kolo`,
+    afterRound: (round) => `Výsledky po ${round}. kole`,
+    finalTitle: "Konečné pořadí",
+    next: (name) => `Dál: skáče ${name}`,
+    nextRound: (round) => `Zahájit ${round}. kolo`,
+    menu: "Menu",
+    abandon: "Přerušit závody",
+    abandonQuestion: "Odejít ze závodů?",
+    abandonLeave: "Do menu (závody se uloží)",
+    abandonEnd: "Ukončit závody (uložená pozice se smaže)",
+    abandonBack: "Vrátit se",
+    keptLine: (parts) => parts.join(" · "),
+    keptCompetition: (n, of) => `závod ${n} z ${of}`,
+    keptStandings: (n, of) => `pořadí po ${n} z ${of}`,
+    keptOver: "konečné výsledky",
+    keptFinal: "konečné pořadí",
+    keptTeams: "družstva",
+    keptUnreadable: "v této verzi hry je nelze přečíst",
+    originalHillsByNumber: (numbers) =>
+      numbers.length === 1 ? `můstek z DSJ2 č. ${numbers.join("")}` : `můstky z DSJ2 č. ${numbers.join(", ")}`,
+    missingHills: (hills, originalOnly) =>
+      `Chybí můstky těchto závodů: ${hills}. ${
+        originalOnly
+          ? "Můstky z DSJ2 se objeví po načtení souborů DSJ2 v hlavním menu; uložené závody počkají."
+          : "Vlastní můstky z tohoto seznamu v této verzi hry nejsou, takže tyto závody tu nelze dokončit."
+      }`,
+    replaceQuestion: (kept) => `Máš uložené závody (${kept}). Zahájit nové? Nové nahradí uložené.`,
+    replaceYes: "Ano, zahájit nové",
+    replaceNo: "Ne, zpět",
+    saveToFile: "Uložit závody do souboru",
+    fileTitle: "Závody ze hry Telemark",
+    fileSaved: {
+      shared: "Soubor se závody byl nasdílen.",
+      downloaded: "Soubor se závody je připravený: prohlížeč ho uloží nebo se zeptá, kam ho uložit.",
+      cancelled: "",
+    },
+    loadFromFile: "Načíst závody ze souboru",
+    fileRefused: {
+      notContest: "Tohle není soubor se závody hry Telemark.",
+      newer: "Tento soubor uložila novější verze hry.",
+      damaged: "Soubor se závody je poškozený nebo neúplný.",
+    },
+    startList: "Startovní listina",
+    duringRound: (round) => `Výsledky během ${round}. kola`,
+    columns: {
+      place: "Místo",
+      placeShort: "Poř.",
+      startNumber: "Startovní číslo",
+      startNumberShort: "Č.",
+      name: "Závodník",
+      team: "Družstvo",
+      jump: (round) => `${round}. kolo`,
+      total: "Celkem",
+      wins: "Vítězství",
+    },
+    cupTieRule:
+      "Při rovnosti bodů je výš závodník s více vítězstvími, potom druhými místy a dalšími; při úplné shodě rozhoduje los.",
+    teamCupTieRule:
+      "Při rovnosti bodů je výš družstvo s více vítězstvími, potom druhými místy a dalšími; při úplné shodě rozhoduje los.",
+    cupTieNarrow: "Vítězství jsou vidět v tabulce na širší obrazovce, například po otočení telefonu.",
+    distance: (distance) => `${distance} m`,
+    pointsUnit: "b.",
+    pointsUnitShort: "b",
+    fell: "pád",
+    disqualifiedShort: "diskv.",
+    disqualified: "diskvalifikace",
+    place: (place) => `${place}.`,
+    startNumberSpoken: (n) => `startovní číslo ${n}`,
+    noJump: "-",
+    nextJumper: "právě skáče",
+    nextJumperShort: "skáče",
+    hillRecord: (distance, holder) =>
+      `Rekord na tomto zařízení: ${distance} m${holder === undefined ? "" : ` · ${holder}`}`,
+    noHillRecord: "Rekord na tomto zařízení: -",
+    nextWithPlace: (name, place) => `Dál: skáče ${name} (${place}.)`,
+    hudName: (name, round) => `${name.toUpperCase()} · ${round}. KOLO`,
+    skip: "Přeskočit",
+    skipKey: " (Enter)",
+  },
+
+  size: {
+    kb: (amount) => `${amount}\u00a0KB`,
+    mb: (amount) => `${amount}\u00a0MB`,
+  },
+
+  nowPlaying: {
+    training: (hillLabel) => `Trénink: ${hillLabel}`,
+  },
+
+  replays: {
+    title: "Záznamy",
+    intro:
+      "Tady jsou záznamy rekordů můstků, uložené a poslední skoky a načtené záznamy: soubory .rpl z DSJ2 a soubory záznamů této hry. Rekord můstku se ukládá sám; jiný skok uložíš v menu skoku nebo záznamu volbou „Uložit poslední skok“.",
+    load: "Načíst záznamy (*.rpl, soubor záznamů *.json nebo archiv *.zip)",
+    needsGame:
+      "Zá|zna|my z~DSJ2 po|tře|bu|jí můst|ky z~DSJ2 a~ty se ob|je|ví po na|čte|ní sou|bo|rů DSJ2 v~hlav|ním me|nu.",
+    notReplay: "Toh|le ne|ní sou|bor se zá|zna|mem DSJ2 (.rpl).",
+    damaged: "Sou|bor se zá|zna|mem je po|ško|ze|ný: kon|trol|ní sou|čet ne|sou|hla|sí.",
+    badValues: "Zá|znam má ne|správ|ná da|ta a~ne|lze ho pře|hrát.",
+    noHill: (hillNumber) => `Na|čte|ný Dsj.exe ne|má můs|tek č. ${hillNumber}, ze kte|ré|ho ten|to zá|znam je.`,
+    groups: { record: "Rekordy můstků", kept: "Uložené", recent: "Poslední skoky", loaded: "Načtené" },
+    groupTitle: (name, count) => `${name} (${count})`,
+    empty: "Zatím tu nejsou žádné uložené záznamy.",
+    row: (distance, points, date, size) => `${distance} · ${points}\u00a0b. · ${date} · ${size}`,
+    when: (day, time) => `${day}\u00a0${time}`,
+    distance: (metres, fell) => (fell ? `${metres}\u00a0m (pád)` : `${metres}\u00a0m`),
+    watch: "Přehrát",
+    keep: "Uložit",
+    kept: "Uložené",
+    remove: "Smazat",
+    confirmRemove: CONFIRM_REMOVE,
+    confirmRemoveRow: (replay) => `Opravdu smazat záznam ${replay}?`,
+    usage: (count, used, budget) => `Záznamů: ${count}; obsazeno ${used} z ${budget}.`,
+    removeOldest: "Smazat nejstarší",
+    removeOldestCount: "Kolik nejstarších smazat (rekordy zůstanou)",
+    removed: (count) => `Sma|za|né zá|zna|my: ${count}.`,
+    keptFull: "Mís|to pro ulo|že|né zá|zna|my (100) do|šlo. Pro ulo|že|ní no|vých sta|čí sma|zat star|ší.",
+    loadedFull: "Mís|to pro na|čte|né zá|zna|my (100) do|šlo. Pro na|čte|ní no|vých sta|čí sma|zat star|ší.",
+    alreadyKept: "Tento skok už je uložený.",
+    keptDone: "Ulo|že|no.",
+    cleanedAway: "Ne|ulo|že|no. Pra|vi|dlo ma|zá|ní zá|zna|mů z~na|sta|ve|ní by ho hned sma|za|lo.",
+    olderRemoved: (count) => `Pra|vi|dlo ma|zá|ní zá|zna|mů z~na|sta|ve|ní sma|za|lo star|ší zá|zna|my: ${count}.`,
+    notReady: "Záznamy se ještě načítají; za chvíli to můžeš zkusit znovu.",
+    removeArmed: `Sma|že se, až zno|vu vy|be|reš „${CONFIRM_REMOVE}“.`,
+    select: (replay) => `Vybrat: ${replay}`,
+    rowAction: (action, replay) => `${action}: ${replay}`,
+    foldedSelected: (count) => `Vybrané: ${count}`,
+    selectAll: "Vybrat všechny",
+    selectNone: "Zrušit výběr všech",
+    exportSelected: (count) => `Exportovat vybrané (${count})`,
+    removeSelected: (count) => `Smazat vybrané (${count})`,
+    confirmRemoveSelected: (count) => `Opravdu smazat ${count} ${replayWord(count)}?`,
+    exportTitle: "Záznamy ze hry Telemark",
+    exported: {
+      shared: "Sou|bor se zá|zna|my byl na|sdí|len.",
+      downloaded: "Sou|bor se zá|zna|my je při|pra|ve|ný: pro|hlí|žeč ho ulo|ží ne|bo se ze|ptá, kam ho ulo|žit.",
+      cancelled: "",
+    },
+    imported: (added, already) =>
+      already === 0 ? `Na|čte|né zá|zna|my: ${added}.` : `Na|čte|né zá|zna|my: ${added}; už ulo|že|né: ${already}.`,
+    importUnreadable: (count) => `Zá|zna|my, kte|ré se ne|po|da|ři|lo pře|číst: ${count}.`,
+    importSkipped: (count) => `Vy|ne|cha|né sou|bo|ry, kte|ré ne|jsou zá|zna|my: ${count}.`,
+    importUnplaceable: (count, reasons) => `Ne|při|da|né zá|zna|my z~DSJ2: ${count}. ${reasons.join(" ")}`,
+    importCleanedAway: (count) =>
+      `Vy|ne|cha|né, pro|to|že by je pra|vi|dlo ma|zá|ní zá|zna|mů z~na|sta|ve|ní hned sma|za|lo: ${count}.`,
+    importUntrue: (count) => `Vy|ne|cha|né, pro|to|že ne|od|po|ví|da|jí vý|sled|ku za|psa|né|mu v~sou|bo|ru: ${count}.`,
+    notReplayFile: "Toh|le ne|ní sou|bor se zá|zna|mem DSJ2 (.rpl) ani sou|bor se zá|zna|my té|to hry.",
+    onlyForVisit: "Tento prohlížeč nedovolí záznamy uložit natrvalo: po zavření stránky zmizí.",
+    budgetFull: "Zá|zna|my už za|bí|ra|jí ce|lé vy|hra|ze|né mís|to. Pro ulo|že|ní no|vých sta|čí sma|zat star|ší.",
+    notTrue: "Ten|to zá|znam ne|od|po|ví|dá té|to ver|zi hry ne|bo je po|ško|ze|ný, tak|že ho ne|lze pře|hrát.",
+    hillMissing:
+      "Můs|tek to|ho|to zá|zna|mu ve hře ne|ní: můst|ky z~DSJ2 se ob|je|ví po na|čte|ní sou|bo|rů DSJ2 v~hlav|ním me|nu.",
+    hillRetired:
+      "Ten|to skok byl sko|čen na dří|věj|ším tva|ru to|ho|to můst|ku, kte|rý už ve hře ne|ní, tak|že zá|znam ne|lze pře|hrát. Mů|žeš ho sma|zat.",
+    retiredHill: (hillLabel) => `${hillLabel} (dřívější tvar)`,
+    rplExport: "Exportovat .rpl",
+    rplExportLabel: (replay) => `Exportovat do souboru DSJ2 (.rpl): ${replay}`,
+    rplTitle: "Záznam pro DSJ2",
+    rplApproximate:
+      "V~DSJ2 ten|to skok dá stej|ný vý|sle|dek, ale po|hy|by sko|ka|na (na|pří|klad po pá|du) mo|hou vy|pa|dat tro|chu ji|nak.",
+    rplExportSelected: (count) => `Exportovat vybrané do .rpl (${count})`,
+    rplCheckingMany: (done, all) => `Kon|tro|lu|ji sko|ky pro sou|bo|ry DSJ2: ${done} z~${all}…`,
+    rplExportedMany: (files, outcome, counts) =>
+      [
+        `${outcome === "shared" ? "Na|sdí|le|né sou|bo|ry .rpl" : "Při|pra|ve|né sou|bo|ry .rpl"}: ${files}${files > 1 ? " (v~ar|chi|vu .zip)" : ""}.${outcome === "shared" ? "" : " Pro|hlí|žeč je ulo|ží ne|bo se ze|ptá, kam je ulo|žit."}`,
+        counts.approximate > 0
+          ? `S~drob|ným roz|dí|lem v~po|hy|bech sko|ka|na, při stej|ném vý|sled|ku: ${counts.approximate}.`
+          : "",
+        counts.unfit > 0 ? `Ne|po|da|ři|lo se ulo|žit: ${counts.unfit}.` : "",
+        counts.ownHills > 0 ? `Vy|ne|cha|né, pro|to|že jsou z~vlast|ních můst|ků: ${counts.ownHills}.` : "",
+        "V~DSJ2 je ote|vřeš, až bu|dou ve slož|ce hry.",
+      ]
+        .filter((part) => part !== "")
+        .join(" "),
+    rplNoneFit: (unfit, ownHills) =>
+      [
+        "Žád|ný z~vy|bra|ných sko|ků ne|lze ulo|žit jako .rpl.",
+        unfit > 0 ? `Ne|ve|jdou se do sou|bo|ru DSJ2: ${unfit}.` : "",
+        ownHills > 0 ? `Z~vlast|ních můst|ků, kte|ré DSJ2 ne|zná: ${ownHills}.` : "",
+      ]
+        .filter((part) => part !== "")
+        .join(" "),
+    keepForGood: "Uložit natrvalo",
+    rplExported: {
+      shared: "Sou|bor .rpl byl na|sdí|len. V~DSJ2 ho ote|vřeš, až bu|de ve slož|ce hry.",
+      downloaded:
+        "Sou|bor .rpl je při|pra|ve|ný: pro|hlí|žeč ho ulo|ží ne|bo se ze|ptá, kam ho ulo|žit. V~DSJ2 ho ote|vřeš, až bu|de ve slož|ce hry.",
+      cancelled: "",
+    },
+    rplUnfit:
+      "Ten|to skok ne|lze ulo|žit jako .rpl: sou|bor DSJ2 ne|po|jme všech|na stisk|nu|tí, na kte|rá skok re|a|go|val (na|pří|klad od|raz je|nom pra|vým tla|čít|kem ne|bo dvě sa|mo|stat|ná stisk|nu|tí při od|ra|zu).",
+    rplUnfitMotion:
+      "Ten|to skok ne|lze ulo|žit jako .rpl. Sou|bor DSJ2 po|jme asi 15 s~na|klá|ně|ní (my|ší, prs|tem ne|bo ná|klo|nem) a~v~tom|to sko|ku tr|va|lo dé|le, na|pří|klad po pá|du.",
+    rplUnfitDiffers: "Ten|to skok ne|lze ulo|žit jako .rpl: sou|bor DSJ2 by pře|hrál ji|ný skok.",
+  },
+
+  gameFiles: {
+    datOnly: "Dsj.dat je načtený. Můstky jsou v Dsj.exe: stačí vybrat ještě tento soubor.",
+    noExe: "Mezi vybranými soubory není Dsj.exe.",
+    loaded: (count) => `Načtené můstky: ${count}.`,
+    loadedWithNames: (count) => `Načtené můstky: ${count} (názvy z Dsj.dat).`,
+    loadedWithoutDat: (count) => `Načtené můstky: ${count}. Vybraný Dsj.dat se nepoužil.`,
+    unreadable: "Soubory se nepodařilo přečíst: nejsou to soubory DSJ2 ve verzi 2.10P nebo jsou poškozené.",
+  },
+
+  hills: {
+    title: "Vyber můstek pro trénink",
+    own: "Vlastní můstky",
+    original: "Můstky z DSJ2",
+    kPoint: (kPointM) => `K${kPointM}`,
+    recordWord: "rekord",
+    recordShort: "R.",
+    watchRecord: "Záznam",
+    watchRecordLabel: (hillLabel) => `Záznam rekordu: ${hillLabel}`,
+  },
+
+  flags: {
+    unknownCountry: "Neznámá země",
+    // oxfmt-ignore
+    countryName: {
+      AT: "Rakousko", AU: "Austrálie", BE: "Belgie", BY: "Bělorusko", CA: "Kanada", CH: "Švýcarsko", CN: "Čína",
+      CZ: "Česko", DE: "Německo", DK: "Dánsko", EE: "Estonsko", ENG: "Anglie", FI: "Finsko", FR: "Francie",
+      HU: "Maďarsko", IE: "Irsko", IS: "Island", IT: "Itálie", JP: "Japonsko", KR: "Korea", KZ: "Kazachstán",
+      LT: "Litva", LV: "Lotyšsko", NL: "Nizozemsko", NO: "Norsko", PL: "Polsko", RU: "Rusko", SE: "Švédsko",
+      SI: "Slovinsko", SK: "Slovensko", UA: "Ukrajina", US: "USA",
+    },
+  },
+
+  settings: {
+    title: "Nastavení",
+    language: "Jazyk",
+    languageAuto: "podle prohlížeče",
+    leanTilt: "Náklon: naklápění",
+    leanFinger: "Náklon: prst",
+    sensitivityGroup: "Citlivost ovládání",
+    sensitivityDown: "Menší citlivost",
+    sensitivityUp: "Větší citlivost",
+    replays: {
+      group: "Nastavení záznamů",
+      recent: (count) => (count === 0 ? "Ukládat poslední skoky: vyp." : `Ukládat poslední skoky: ${count}`),
+      maxAge: "Mazat záznamy starší než (dny)",
+      maxSize: "Mazat nejstarší, když záznamy zaberou víc než (MB)",
+      recordsStay:
+        "Obě pravidla mažou uložené a načtené záznamy i poslední skoky; stáří se počítá ode dne skoku. Rekordy můstků nemažou.",
+      sliderOn: "Posuvník záznamu: zap.",
+      sliderOff: "Posuvník záznamu: vyp.",
+      sliderNote: "Posuvník pod obrazem záznamu umožňuje přetočit ho na libovolný okamžik.",
+      ghostOn: "Duch rekordu: zap.",
+      ghostOff: "Duch rekordu: vyp.",
+      ghostNote:
+        "V tréninku skáče vedle tvého skokana poloprůhledný duch, který opakuje rekord můstku uložený na tomto zařízení.",
+    },
+    sensitivity: "Citlivost: ",
+    scenery: "Denní doba",
+    sceneryName: { varied: "proměnlivá", day: "den", dusk: "soumrak", night: "noc" },
+    weather: "Počasí",
+    weatherName: {
+      varied: "proměnlivé",
+      clear: "bez srážek",
+      snow: "sníh",
+      fog: "mlha",
+      snowFog: "sníh a mlha",
+    },
+    soundOn: "Zvuk: zap.",
+    soundOff: "Zvuk: vyp.",
+    soundSet: "Zvuky",
+    soundSetName: { own: "nové", original: "původní" },
+    originalNeedsDat: (loadButton) =>
+      `Původní zvuky jsou v souboru Dsj.dat, který načteš v hlavním menu („${loadButton}“). Bez něj hrají nové.`,
+    originalDatIncomplete: "V načteném Dsj.dat nejsou všechny původní zvuky. Bez nich hrají nové.",
+    ownVolumeGroup: "Hlasitost nových zvuků",
+    originalVolumeGroup: "Hlasitost původních zvuků",
+    volumeDown: "Tišeji",
+    volumeUp: "Hlasitěji",
+    volume: (volume) => `Hlasitost: ${volume}\u00a0%`,
+    volumeTest: "Vyzkoušet hlasitost",
+    originalImprovedOn: "Vylepšení původních zvuků: zap.",
+    originalImprovedOff: "Vylepšení původních zvuků: vyp.",
+    originalImprovedNote:
+      "Je slyšet blikání zeleného světla na lavičce a pády jsou hlasitější a slyšet už od nárazu na zem. Šum jízdy a letu je čistší. Po vypnutí hra zní jako DSJ2.",
+    hintsOn: "Nápovědy na můstku: zap.",
+    hintsOff: "Nápovědy na můstku: vyp.",
+    shortcuts: (keys, on) =>
+      `Klávesy ${keys.slice(0, -1).join(", ")} a ${keys.at(-1) ?? ""} při skoku: ${on ? "zap." : "vyp."}`,
+    fullscreenOn: "Celá obrazovka: zap.",
+    fullscreenOff: "Celá obrazovka: vyp.",
+    vibrationOn: "Vibrace: zap.",
+    vibrationOff: "Vibrace: vyp.",
+    distancePrecision: "Přesnost délky skoku",
+    distancePrecisionName: { cm: "0,01 m", half: "0,5 m jako v DSJ2" },
+    halfMetresNote:
+      "Příklad: skok 100,37 m. Při přesnosti 0,01 m ukazuje lišta skoku a tabulka závodů 100,37 m, při 0,5 m ukazují 100,0 m. Rekordy a seznam záznamů vždy uvádějí centimetry a body se vždy počítají po půl metru jako v DSJ2.",
+    countVisitsOn: "Počítat moje návštěvy: zap.",
+    countVisitsOff: "Počítat moje návštěvy: vyp.",
+    countVisitsNote: "Změna platí od příštího načtení hry. Podrobnosti: „O hře“, část „Soukromí“.",
+    tiltRefused: "Přístup k pohybovému senzoru není povolen: skokana nakláníš prstem.",
+    browserFullscreen: "Tuto celou obrazovku zapnul prohlížeč. Vypneš ji klávesou F11.",
+  },
+
+  outfit: {
+    title: "Úprava barev výstroje",
+    part: { pants: "Kalhoty", sleeves: "Rukávy", gloves: "Rukavice", helmet: "Helma", skis: "Lyže" },
+    swatch: [
+      "černá",
+      "šedá",
+      "olivová",
+      "oranžová",
+      "hnědá",
+      "červená",
+      "karmínová",
+      "purpurová",
+      "fialová",
+      "modrá",
+      "mořská",
+      "zelená",
+    ],
+    preview: "Náhled skokana ve zvolené výstroji",
+  },
+
+  about: {
+    title: "O hře",
+    sections: [
+      {
+        title: "Co je Telemark",
+        text: "Telemark je hra o~skocích na lyžích v~prohlížeči. Fyzika skoku věrně napodobuje Deluxe Ski Jump~2 (verze 2.10P pro DOS, 2001): vznikla rozborem původní hry a~je s~ní porovnávána snímek po snímku. Grafika, rozhraní a~zvuk vznikly nově, v~duchu originálu.",
+      },
+      {
+        title: "Poděkování",
+        text: "Tato hra by nevznikla bez Deluxe Ski Jump. Jussi Koskela vytvořil hru, ve které pár pohybů myší stačí k~pocitu letu a~o~každý metr je třeba bojovat. Na jeho můstcích vyrostla generace hráčů, také v~Polsku. Děkujeme.",
+      },
+      {
+        title: "Deluxe Ski Jump 2",
+        text: "Hra: Jussi Koskela (Mediamond). Fotografie: Kalevi Koskela. Polský překlad verze 2.10P: Piotr „V-\u2060car“ Wikarek.",
+      },
+      {
+        title: "Telemark",
+        text: "Maciej Budzyński. Kód pod licencí GPL-3.0-or-later; písmo Silkscreen pod licencí SIL Open Font License 1.1.",
+      },
+      {
+        title: "Nezávislý projekt",
+        text: "Telemark je nezávislý projekt, který není spojen s~autory ani vydavateli hry Deluxe Ski Jump. Soubory DSJ2 nejsou součástí hry Telemark: můstky z~DSJ2 čte hra z~hráčovy vlastní kopie.",
+      },
+      {
+        title: "Soukromí",
+        text: "Hra zveřejněná na internetu počítá návštěvy pomocí Cloudflare Web Analytics. Při každém načtení stránky skript Cloudflare v~prohlížeči přečte její adresu, stránku, ze které návštěva přišla, časy načítání a~název a~verzi prohlížeče a~systému a~pak je odešle do Cloudflare; Cloudflare určí zemi podle IP adresy. Skript na zařízení nic neukládá a~Cloudflare uvádí, že návštěvníky nesleduje mezi stránkami. Počítání vypneš v~nastavení („Počítat moje návštěvy“); změna platí od příštího načtení hry. Vypnutí ani zablokování skriptu na hře nic nemění. Nastavení, rekordy, záznamy a~soubory DSJ2 zůstávají v~prohlížeči a~nikam se neodesílají.",
+      },
+    ],
+  },
+
+  install: {
+    title: "Hra jako aplikace",
+    intro: "Telemark lze přidat na plochu telefonu nebo nainstalovat do počítače.",
+    steps: [
+      {
+        title: "iPhone a iPad",
+        text: "Otevři hru v Safari, klepni na tlačítko Sdílet (čtverec se šipkou nahoru), vyber „Přidat na plochu“ a potvrď „Přidat“.",
+      },
+      {
+        title: "Android",
+        text: "Otevři v Chromu menu (tři tečky), vyber „Nainstalovat a vytvořit zástupce“ a potom „Nainstalovat“.",
+      },
+      {
+        title: "Počítač: Chrome",
+        text: "Klikni na ikonu instalace v adresním řádku nebo otevři menu prohlížeče, vyber „Odeslat, uložit a sdílet“ a potom „Nainstalovat stránku jako aplikaci“.",
+      },
+      {
+        title: "Počítač: Edge",
+        text: "Otevři „Nastavení a další“, vyber „Další nástroje“, potom aplikace a „Nainstalujte tento web jako aplikaci“.",
+      },
+      {
+        title: "Počítač: Brave",
+        text: "Klikni na ikonu instalace v adresním řádku.",
+      },
+      {
+        title: "Počítač: Firefox (Windows: od verze 143, vydání z obchodu Microsoft od 150)",
+        text: "Klikni na ikonu webových aplikací v adresním řádku a přidej hru na hlavní panel.",
+      },
+      {
+        title: "Počítač: Safari (Mac, od macOS 14)",
+        text: "V menu vyber „Soubor“ a potom „Přidat do Docku“.",
+      },
+      {
+        title: "Počítač: jiné prohlížeče",
+        text: "Ne každý prohlížeč v počítači instaluje stránky: například Opera to neumožňuje. Hra funguje i v obyčejné kartě, bez instalace.",
+      },
+      {
+        title: "Po instalaci",
+        text: "Hra se spouští vlastní ikonou, bez adresního řádku, a funguje bez internetu. Poprvé potřebuje připojení, aby se stáhla celá.",
+      },
+    ],
+    storageTitle: "Místo v zařízení",
+    storageUsed: (size) =>
+      `Hra spolu s rekordy, záznamy a načtenými soubory teď zabírá asi ${size} (podle prohlížeče).`,
+    storageUnknown: "Tento prohlížeč neuvádí, kolik místa hra zabírá.",
+    storageChecking: "Zjišťuji…",
+    removalTitle: "Odstranění hry",
+    removal: [
+      {
+        title: "iPhone a iPad",
+        text: "Podrž ikonu hry na ploše a odstraň ji.",
+      },
+      {
+        title: "Android",
+        text: "Podrž ikonu hry a odinstaluj ji.",
+      },
+      {
+        title: "Počítač: Chrome",
+        text: "Otevři menu v okně hry, vyber „Odinstalovat Telemark“ a potom „Odstranit“.",
+      },
+      {
+        title: "Počítač: Edge",
+        text: "Otevři adresu edge://apps, u hry vyber „Podrobnosti“ a potom „Odinstalovat“.",
+      },
+      {
+        title: "Počítač: Brave",
+        text: "Otevři menu v okně hry a odinstaluj aplikaci, nebo otevři adresu brave://apps a odinstaluj hru tam.",
+      },
+      {
+        title: "Počítač: Firefox",
+        text: "V posledním otevřeném okně hry klikni v adresním řádku na ikonu webových aplikací: hra se vrátí do obyčejné karty Firefoxu a zmizí z hlavního panelu.",
+      },
+      {
+        title: "Počítač: Mac",
+        text: "Odstraň Telemark ze složky Aplikace ve své domovské složce.",
+      },
+      {
+        title: "Rekordy a záznamy",
+        text: "Po odstranění aplikace mohou rekordy, záznamy a načtené soubory DSJ2 zůstat. Zmizí, když v nastavení prohlížeče smažeš data této stránky.",
+      },
+    ],
+  },
+
+  howTo: {
+    title: "Jak skákat",
+    steering: "Ovládání",
+    steeringName: { mouse: "myš a klávesnice", touch: "pole L a P", tilt: "naklánění telefonu" },
+    stepTitles: ["Start", "Odraz", "Let", "Telemark", "Doskok na obě nohy", "Další skok", "Menu"],
+    steps: {
+      mouse: mouseSteps(true),
+      touch: [
+        "Když ti vítr vyhovuje, klepneš na pole L a skokan se rozjede. Na start je 16 sekund.",
+        "Těsně před hranou stolu klepneš na pole L a P najednou a po odrazu zvedneš prsty. Jedno pole dává slabší odraz.",
+        "Posouváš prst po poli L nahoru a dolů a skokan se naklání. Prst tam může ležet celý let; můžeš ho také zvednout a znovu přiložit.",
+        `${TELEMARK} Těsně nad zemí klepneš na pole P, nejlépe asi 0,4 sekundy před dopadem. Druhé klepnutí na P hned po prvním dá úzký telemark; čím delší pauza, tím širší.`,
+        "Když klepneš na pole L a P najednou, skokan doskočí na obě nohy. U velmi dlouhého skoku je to jistější doskok, ale známky za styl jsou nižší.",
+        "Až se objeví známky, klepneš na pole L a přejdeš k dalšímu skoku.",
+        "Tlačítko pauzy v rohu obrazovky otevře menu s nastavením a tímto návodem; hra mezitím stojí.",
+      ],
+      tilt: [
+        "Když ti vítr vyhovuje, klepneš na displej a skokan se rozjede. Na start je 16 sekund.",
+        "Těsně před hranou stolu klepneš na displej dvěma palci najednou a po odrazu je zvedneš. Jeden palec dává slabší odraz.",
+        "Telefon otáčíš k sobě a od sebe a skokan se nakloní o tolik, o kolik telefon otočíš. Když držíš telefon bez pohybu, skokan zůstane takto nakloněný.",
+        `${TELEMARK} Těsně nad zemí klepneš na displej jedním palcem, nejlépe asi 0,4 sekundy před dopadem. Druhý palec přiložený hned po prvním dá úzký telemark; čím delší pauza, tím širší.`,
+        "Když přiložíš oba palce najednou, skokan doskočí na obě nohy. U velmi dlouhého skoku je to jistější doskok, ale známky za styl jsou nižší.",
+        "Až se objeví známky, klepneš na displej a přejdeš k dalšímu skoku.",
+        "Tlačítko pauzy v rohu obrazovky otevře menu s nastavením a tímto návodem; hra mezitím stojí.",
+      ],
+    },
+    mouseWithoutLetters: mouseSteps(false),
+    competitionTitle: "Závody",
+    competition: [
+      {
+        title: "Závod",
+        text: "Dvě kola. Ve druhém se skáče v obráceném pořadí výsledků prvního, takže vedoucí závodník skáče poslední.",
+      },
+      {
+        title: "Světový pohár",
+        text: "Několik závodů na vybraných můstcích. Umístění v závodě dává body do poháru: 100, 80, 60, 50, 45, 40 a tak dále až po 15 bodů za 16. místo. První závod má losované startovní pořadí, další obrácené podle pořadí poháru: lídr startuje poslední a skáče ve žlutém dresu.",
+      },
+      {
+        title: "Pohár družstev",
+        text: "Několik závodů družstev na vybraných můstcích. Umístění družstva dává body do poháru: 200, 160, 120 a 100. Na prvním můstku je pořadí družstev losované, na dalších obrácené podle pořadí poháru a skokani vedoucího družstva skáčou ve žlutých dresech.",
+      },
+      {
+        title: "Družstva",
+        text: "V závodech družstev lze každé ze čtyř družstev pojmenovat, dát jména jeho čtyřem skokanům a vybrat barvy výstroje: každou z pěti částí z dvanácti odstínů, s náhledem skokana. Název může mít nejvýš 16 znaků, které hra umí nakreslit; znaky mimo tento seznam se vynechají a prázdný název se vrátí na výchozí. Zahájené závody si ponechají názvy a barvy zvolené při startu; hráčovo družstvo bez vlastních barev skáče ve výstroji hráče.",
+      },
+      {
+        title: "Rovnost bodů v poháru",
+        text: "Výš je závodník nebo družstvo s více vítězstvími, potom druhými místy a dalšími; při úplné shodě rozhoduje los, jako v pravidlech FIS. Během poháru se závodníci se stejným počtem bodů dělí o místo, v konečném pořadí má každý své.",
+      },
+      {
+        title: "Doskok soupeřů",
+        text: "V nastavení závodů: při volbě „jako v DSJ2“ se soupeři chystají k doskoku brzy, jako v originále, a proto častěji padají. Při volbě „vylepšený“ doskakují později, jako dobrý hráč: padají méně a skáčou o něco dál.",
+      },
+    ],
+  },
+
+  offline: {
+    readiness: {
+      preparing: "Připravuji hru na fungování bez internetu.",
+      ready: "Připraveno ke hře bez internetu.",
+      unavailable: "Hra bez internetu zatím není připravená.",
+    },
+    cause: {
+      "registration-refused":
+        "Prohlížeč nedovolil hru uložit (možná je to anonymní okno nebo takové nastavení prohlížeče).",
+      "install-failed": "Soubory hry se nepodařilo uložit. Možná chybí připojení nebo místo na disku.",
+      "no-answer": "Prohlížeč včas neodpověděl, jestli je hra uložená.",
+      incomplete:
+        "Část souborů hry v paměti prohlížeče chybí (možná není místo na disku nebo byla data stránky vymazána).",
+    },
+    retry: {
+      button: "Zkusit znovu",
+      checking: "Kontroluji…",
+      ready: "Povedlo se.",
+      unavailable: "Stále není připravená.",
+    },
+    reinstall: {
+      button: "Nainstalovat hru znovu",
+      explanation: "Stránka se načte znovu. Uložený postup, rekordy, záznamy a soubory DSJ2 zůstanou.",
+      reinstalling: "Instaluji hru znovu…",
+      failed: "Hru se nepodařilo znovu nainstalovat: můžeš to zkusit ještě jednou.",
+    },
+    detail: (detail) => `Podrobnosti: ${detail}`,
+    updateWaiting: (version) =>
+      `${version === null ? "Je tu no|vá ver|ze hry." : `Je tu no|vá ver|ze hry: ${version}.`} Na|in|sta|lu|je se, až hru úpl|ně za|vřeš (všech|na ok|na a~v~te|le|fo|nu i~apli|ka|ci v~pře|pí|na|či apli|ka|cí) a~zno|vu ji spu|stíš.`,
+    updateFound: (version) => (version === null ? "Je tu nová verze hry." : `Je tu nová verze hry: ${version}.`),
+    slowWay: "Mů|žeš ta|ké za|vřít všech|na ok|na hry a~zno|vu ji spu|stit.",
+    updatedElsewhere:
+      "Hra se ak|tu|a|li|zo|va|la v~ji|ném ok|ně: v~tom|to ok|ně bu|de no|vá ver|ze po zno|vu|na|čte|ní.",
+    reload: "Načíst znovu",
+    installNow: "Nainstalovat teď",
+    installing: "In|sta|lu|ji…",
+    installFailed: "In|sta|la|ce se ne|po|da|ři|la: mů|žeš to zku|sit ješ|tě jed|nou.",
+    check: {
+      button: "Hledat aktualizace",
+      checking: "Kontroluji…",
+      latest: "Máš nejnovější verzi.",
+      close: "Zavřít informaci",
+      found: "Je tu nová verze hry. Stahuji ji.",
+      downloadFailed: "Novou verzi se nepodařilo stáhnout: můžeš to zkusit později.",
+      saving: "Hra se ještě ukládá.",
+      unreachable: "Chybí připojení: teď to nelze zkontrolovat.",
+      unsaved: "Hra ještě není uložená: nejdřív „Zkusit znovu“.",
+      unavailable: "Tento prohlížeč kontrolu neumožňuje.",
+    },
+  },
+
+  jumpScreen: {
+    pause: "Pauza a nastavení",
+    menuName: "Menu skoku",
+    pauseKey: "ESC: MENU",
+    pauseKeyName: "ESC: MENU, pauza a nastavení",
+    canvas: (hillLabel, controls, contest = false, letters = true) => {
+      const next = contest ? "dál" : "ještě jednou";
+      const how = {
+        mouse: `Levé tlačítko myši${letters ? " nebo Z" : ""}: start; obě tlačítka${letters ? " nebo Z a X" : ""}: odraz; myš nebo šipky: náklon; tlačítko těsně nad zemí: telemark; rychle druhé tlačítko: úzký telemark; obě najednou: doskok na obě nohy; po skoku levé tlačítko${contest || !letters ? "" : " nebo R"}: ${next}${letters ? "; P: záznam; S: uložení skoku" : ""}; v záznamu mezerník nebo kliknutí: pauza; Esc: menu s nastavením a návodem.`,
+        touch: `Pole L: start a náklon posouváním prstu; pole L a P najednou: odraz; pole P těsně nad zemí: telemark; rychle druhé P: úzký telemark; pole L a P najednou: doskok na obě nohy; po skoku pole L: ${next}; v záznamu klepnutí na obraz: pauza; tlačítko pauzy: menu s nastavením a návodem.`,
+        tilt: `Klepnutí na displej: start; dva palce najednou: odraz; naklánění telefonu: náklon; jeden palec těsně nad zemí: telemark; rychle druhý palec: úzký telemark; dva palce najednou: doskok na obě nohy; po skoku klepnutí na displej: ${next}; v záznamu klepnutí na obraz: pauza; tlačítko pauzy: menu s nastavením a návodem.`,
+      };
+      return `Skok na můstku ${hillLabel}. ${how[controls]}`;
+    },
+    resume: "Vrátit se do hry",
+    held: (touch) => `Pauza. Po ${touch ? "klepnutí" : "kliknutí"} skáčeš dál.`,
+    resumeKey: " (Esc)",
+    again: "Skočit ještě jednou",
+    againKey: " (R)",
+    watchKey: " (P)",
+    keepKey: " (S)",
+    changeHill: "Změnit můstek",
+    exit: "Do hlavního menu",
+    replay: {
+      watch: "Přehrát poslední skok",
+      speed: (speed) => `Rychlost: ${speed}`,
+      fromStart: "Přehrát od začátku",
+      end: "Vrátit se ke skákání",
+      resume: "Vrátit se k záznamu",
+      other: "Zpět na záznamy",
+      jumpHere: "Skákat na tomto můstku",
+      keepLast: "Uložit poslední skok",
+      notYet: "Skok si přehraješ a uložíš, až se skokan zastaví na dojezdu.",
+      position: "Okamžik záznamu",
+      positionValue: (now, total) => `${now} s z ${total} s`,
+      positionShort: (now, total) => `${now} / ${total}\u00a0s`,
+      keptLast: "Poslední skok je uložený na obrazovce „Záznamy“.",
+      alreadyKept: "Tento skok už je uložený.",
+    },
+    tiltQuestion: "Naklánět skokana nakláněním telefonu? Prohlížeč požádá o přístup k pohybovému senzoru.",
+    tiltYes: "Ano, nakláněním",
+    tiltNo: "Ne, prstem",
+    tiltNoSensor: "Telefon neudává náklon: tentokrát nakláníš prstem.",
+    turnLandscape: "Když telefon otočíš na šířku, bude na skok víc místa.",
+    padKey: { left: "L", right: "P" },
+    padName: (label, shown) => `${label}. ${shown.join(", ")}`,
+    leftPadHints: ["táhni prstem: náklon"],
+    rightPadHints: ["L+P: odraz", "P: telemark", "rychle druhé P: úzký telemark", "L+P za letu: obě nohy"],
+    leftPadTilt: "Levá polovina obrazovky: první palec na obrazovce je levé tlačítko, druhý pravé",
+    leftPad: "Levé tlačítko: start a odraz; za letu svislý pohyb naklání skokana",
+    rightPadTilt: "Pravá polovina obrazovky: první palec na obrazovce je levé tlačítko, druhý pravé",
+    rightPad: "Pravé tlačítko: odraz spolu s levým; za letu telemark, spolu s levým doskok na obě nohy",
+  },
+
+  announcement: {
+    jumpStarted: "Skok začal.",
+    replayStarted: "Záznam skoku. Kliknutí nebo klepnutí na obraz: pauza, Esc: menu.",
+    replayOver: {
+      own: "Konec záznamu. Kliknutí nebo klepnutí na obraz: nový skok.",
+      original: "Konec záznamu. Kliknutí nebo klepnutí na obraz: menu.",
+    },
+    replayReady: {
+      mouse: "Skok si přehraješ klávesou P a uložíš klávesou S.",
+      touch: "Skok si přehraješ a uložíš v menu.",
+      tilt: "Skok si přehraješ a uložíš v menu.",
+    },
+    nextJump: {
+      mouse: "Levé tlačítko nebo R: ještě jednou.",
+      mouseWithoutLetters: "Levé tlačítko: ještě jednou.",
+      touch: "Pole L: ještě jednou.",
+      tilt: "Klepnutí na displej: ještě jednou.",
+    },
+    contestNext: {
+      mouse: "Levé tlačítko: dál.",
+      touch: "Pole L: dál.",
+      tilt: "Klepnutí na displej: dál.",
+    },
+    contestOver: "Kliknutí nebo klepnutí na obraz: dál.",
+    record: "Nový rekord na tomto zařízení.",
+    disqualified: (reason) => `Diskvalifikace: ${reason}`,
+    distance: (distance) => `${distance} metru`,
+    landing: (distance) => `Doskok: ${distance}`,
+    fall: (distance) => `Pád: ${distance}`,
+    notes: (notes) => `Známky: ${notes}.`,
+    points: (points) => `Výsledek: ${points} bodu.`,
+  },
+
+  hud: {
+    playerName: "HRÁČ 1",
+    newRecord: "NOVÝ REKORD NA TOMTO ZAŘÍZENÍ!",
+    recordNew: (distance) => `NOVÝ: ${distance} ｍ`,
+    recordOld: (distance) => `STARÝ: ${distance} ｍ`,
+    recordSave: {
+      saving: "UKLÁDÁM...",
+      saved: "ULOŽEN",
+      visit: "ZMIZÍ PO ZAVŘENÍ STRÁNKY",
+      failed: "NEPODAŘILO SE HO ULOŽIT",
+    },
+    neededToLead: (points, distance) => `NA VEDENÍ: ${points} ｐｔ (= ${distance} ｍ)`,
+    contestTotal: (points, place) => `${points} (${place})`,
+    disqualified: (reason, points) => `DISKV. ${reason} · ${points}`,
+    distance: (distance) => `${distance}\u2009ｍ`,
+    speed: (speed) => `${speed}\u2009ｋｍ／ｈ`,
+    points: (points) => `${points}\u2009ｐｔ`,
+    replay: (speed) => `ZÁZNAM ${speed}`,
+    replayPaused: (speed) => `ZÁZNAM ${speed}: PAUZA`,
+    phase: {
+      crash: "PÁD",
+      gate: "LAVIČKA",
+      inrun: "NÁJEZD",
+      takeoff: "ODRAZ",
+      flight: "LET",
+      landing: "DOSKOK",
+      outrun: "DOJEZD",
+    },
+    prompts: {
+      mouse: {
+        replay: "KLIKNI: PAUZA   ESC: MENU",
+        replayMenu: "KLIKNI: MENU",
+        nextJump: "KLIKNI: JEŠTĚ JEDNOU   ESC: MENU",
+        replayReady: "P: PŘEHRÁT · S: ULOŽIT",
+        start: "LEVÉ TLAČÍTKO: START",
+        takeoff: "OBĚ TLAČÍTKA NA HRANĚ STOLU",
+        lean: "MYŠ: NÁKLON",
+        telemark: "TLAČÍTKO TĚSNĚ NAD ZEMÍ: TELEMARK",
+        width: "RYCHLE DRUHÉ TLAČÍTKO: ÚZKÝ TELEMARK",
+        twoFeet: "OBĚ NAJEDNOU: NA OBĚ NOHY",
+      },
+      touch: {
+        replay: "KLEPNI NA OBRAZ: PAUZA",
+        replayMenu: "KLEPNI NA OBRAZ: MENU",
+        nextJump: "L: JEŠTĚ JEDNOU",
+        replayReady: "V MENU: PŘEHRÁT NEBO ULOŽIT SKOK",
+        start: "L: START",
+        takeoff: "L+P NA HRANĚ: ODRAZ",
+        lean: "TÁHNI PRSTEM V POLI L: NÁKLON",
+        telemark: "P TĚSNĚ NAD ZEMÍ: TELEMARK",
+        width: "RYCHLE ZNOVU P: ÚZKÝ TELEMARK",
+        twoFeet: "L+P: NA OBĚ NOHY",
+      },
+      tilt: {
+        replay: "KLEPNI NA OBRAZ: PAUZA",
+        replayMenu: "KLEPNI NA OBRAZ: MENU",
+        nextJump: "KLEPNI NA DISPLEJ: JEŠTĚ JEDNOU",
+        replayReady: "V MENU: PŘEHRÁT NEBO ULOŽIT SKOK",
+        start: "KLEPNI NA DISPLEJ: START",
+        takeoff: "DVA PALCE NA HRANĚ: ODRAZ",
+        lean: "NAKLÁNĚJ TELEFON: NÁKLON",
+        telemark: "PALEC TĚSNĚ NAD ZEMÍ: TELEMARK",
+        width: "RYCHLE DRUHÝ: ÚZKÝ TELEMARK",
+        twoFeet: "DVA PALCE NAJEDNOU: NA OBĚ NOHY",
+      },
+    },
+  },
+
+  diagnostics: {
+    rate: (framesPerS, versionLabel) => `${framesPerS} sn./s · ${versionLabel}`,
+    interval: (spread) => `snímek ${spread} ms`,
+    cost: (sim, draw) => `sim. ${sim} · vykr. ${draw} ms`,
+    losses: (dropped, long) => `ztracené kroky ${dropped} · dlouhé snímky ${long}`,
+  },
+};

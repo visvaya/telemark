@@ -1,0 +1,946 @@
+import type { Messages } from "../messages";
+import { pluralIn } from "../plural";
+
+/**
+ * French. "tu" for the player, no agreement with the player's gender. French punctuation takes a no-break space:
+ * "~" in the texts set by `typeset`, the escape in all others.
+ */
+const plural = pluralIn("fr");
+
+const competitions = (count: number): string => `${count} concours`;
+const wins = (count: number): string =>
+  `${count} ${plural(count, { one: "victoire", many: "de victoires", other: "victoires" })}`;
+/** Replays as the object of a verb: "supprimer 1 replay, 2 replays". */
+const replaysCounted = (count: number): string =>
+  `${count} ${plural(count, { one: "replay", many: "de replays", other: "replays" })}`;
+const ordinal = (n: number): string => (n === 1 ? "1er" : `${n}e`);
+const ordinalFeminine = (n: number): string => (n === 1 ? "1re" : `${n}e`);
+
+const TELEMARK = "Le télémark est une réception avec un pied avancé devant l'autre.";
+
+const mouseSteps = (letters: boolean): readonly string[] => [
+  `Quand le vent te convient, tu cliques avec le bouton gauche de la souris${letters ? " (ou tu appuies sur Z)" : ""} et le sauteur s'élance. Tu as 16 secondes pour partir.`,
+  `Juste avant le bout de la table, tu appuies sur les deux boutons de la souris en même temps${letters ? " (ou sur Z et X)" : ""} et tu les relâches après l'impulsion. Un seul bouton donne une impulsion plus faible.`,
+  "Tu déplaces la souris vers toi ou loin de toi pour incliner le sauteur\u00a0; les flèches haut et bas font la même chose.",
+  `${TELEMARK} Juste avant de toucher le sol, tu appuies sur le bouton gauche ou droit, de préférence environ 0,4 seconde avant la réception. L'autre bouton enfoncé tout de suite après le premier donne un télémark serré\u00a0; plus l'intervalle est long, plus le télémark est large.`,
+  "Si tu appuies sur les deux boutons en même temps, le sauteur se reçoit sur les deux pieds. C'est plus sûr après un très long saut, mais les notes de style sont plus basses.",
+  `Quand les notes apparaissent, tu cliques avec le bouton gauche${letters ? " (ou tu appuies sur R)" : ""} pour passer au saut suivant. Quand le sauteur s'arrête dans la zone de dégagement, ${letters ? "la touche P montre le replay du saut et la touche S le garde" : "tu peux revoir et garder le saut depuis le menu"}. Pendant un replay, la touche Espace ou un clic sur l'image met en pause ou reprend.`,
+  "La touche Esc ouvre le menu avec les réglages et cette aide\u00a0; le jeu s'arrête alors. Tu actives le plein écran dans le menu ou avec la touche F11 du navigateur.",
+];
+
+const CONFIRM_REMOVE = "Vraiment supprimer\u00a0?";
+
+export const messages: Messages = {
+  appName: "Telemark",
+  version: (version) => `version ${version}`,
+  back: "Retour",
+  fileNotRead: "Le fichier choisi est illisible. Tu peux le choisir à nouveau.",
+  hillLabel: (name, kPointM) => `${name} K${kPointM}`,
+  fallbackHill: (number) => `Tremplin ${number}`,
+  ownHills: {
+    "own-3": "École",
+    "own-14": "Lièvre",
+    "own-15": "Clairière",
+    "own-16": "Bruyère",
+    "own-17": "Givre",
+    "own-18": "Soleil",
+    "own-19": "Soirée",
+    "own-20": "Glace",
+    "own-21": "Foehn",
+    "own-22": "Faucon",
+    "own-23": "Aigle",
+    "own-24": "Sapin",
+    "own-25": "Arête",
+    "own-26": "Aiguille",
+    "own-27": "Chamois",
+    "own-28": "Col",
+    "own-29": "Épicéa",
+    "own-30": "Sommet",
+    "own-31": "Avalanche",
+    "own-32": "Bourrasque",
+    "own-33": "Glacier",
+    "own-34": "Tonnerre",
+    "own-35": "Géant",
+  },
+
+  format: { decimalSeparator: ",", dateLocale: "fr-FR" },
+  punctuation: { list: ", ", notes: "\u00a0; ", sentenceEnd: ".", sentenceGap: " ", parts: " · " },
+  fileNames: { replay: "replay", replays: "replays", contest: "competition" },
+  page: {
+    loading: "Telemark\u00a0: chargement du jeu. Si ce message ne disparaît pas,",
+    reload: "recharge la page",
+    oldBrowser:
+      "Ce navigateur est trop ancien pour Telemark. Le jeu fonctionne dans Chrome et Edge à partir de la version 109, dans Firefox à partir de la version 113 et dans Safari à partir de la version 16.4\u00a0: mets ton navigateur à jour ou ouvre le jeu dans un autre.",
+    noScript: "Telemark a besoin de JavaScript, qui est désactivé dans ce navigateur.",
+  },
+
+  pageTitle: {
+    hills: "Choix du tremplin",
+    outfit: "Tenue",
+    howTo: "Comment sauter",
+    install: "Le jeu en application",
+    about: "À propos du jeu",
+    settings: "Réglages",
+    replays: "Replays",
+    competitionSetup: "Compétition",
+    competition: (hillLabel) => `Compétition\u00a0: ${hillLabel}`,
+    cupStandings: "Coupe du monde\u00a0: classement",
+    cupEnd: "Coupe du monde\u00a0: résultats finaux",
+    teamCupStandings: "Coupe par équipes\u00a0: classement",
+    teamCupEnd: "Coupe par équipes\u00a0: résultats finaux",
+    jump: (hillLabel) => `Saut\u00a0: ${hillLabel}`,
+    withApp: (screen, app) => `${screen} · ${app}`,
+  },
+
+  disqualificationReasons: {
+    timeout: "temps écoulé",
+    earlyTakeoff: "impulsion anticipée",
+  },
+
+  menu: {
+    tagline: "Du saut à ski comme sous DOS",
+    homage: { before: "Inspiré de ", original: "Deluxe Ski Jump 2", after: " (Mediamond, Jussi Koskela)" },
+    navigation: "Menu principal",
+    training: "Entraînement",
+    competition: "Compétition",
+    replays: "Replays",
+    outfit: "Tenue",
+    settings: "Réglages",
+    howTo: "Comment sauter",
+    install: "Le jeu en application",
+    about: "À propos du jeu",
+    loadFiles: "Charger les fichiers DSJ2",
+    resumeCompetition: "Reprendre la compétition",
+    resumeCompetitionOf: {
+      individual: "Reprendre la compétition individuelle",
+      team: "Reprendre la compétition par équipes",
+    },
+    quit: "Quitter le jeu",
+    quitRefused: (mac) =>
+      `Le jeu ne peut pas fer|mer cet onglet tout seul. Tu peux le fer|mer avec la croix ou avec les tou|ches ${mac ? "Cmd+W" : "Ctrl+W"}\u00a0; pour quit|ter le plein écran, utilise ${mac ? "les tou|ches Ctrl+Cmd+F" : "la tou|che F11"}.`,
+    filesHelp:
+      "Les tremplins de DSJ2 se trouvent dans le fichier Dsj.exe de ta copie du jeu\u00a0: il suffit de le choisir. Dsj.dat n'est pas indispensable, mais il donne les noms des tremplins de ta version du jeu. Les fichiers restent dans le navigateur, rien n'est envoyé.",
+    originalCount: (count) => `Tremplins de DSJ2\u00a0: ${count}. `,
+    filesRemembered: (withDat) =>
+      `Fichiers (${withDat ? "Dsj.exe, Dsj.dat" : "Dsj.exe"}) mémorisés dans ce navigateur.`,
+    filesNotRemembered:
+      "Ce navigateur ne permet pas de les mémoriser\u00a0: après la fermeture de la page, il faudra les choisir à nouveau.",
+    filesForgotten: "Les fichiers DSJ2 mémorisés ont été retirés du jeu.",
+    forgetFiles: "Retirer du jeu les fichiers DSJ2 mémorisés",
+    notPersistent:
+      "Le navigateur ne permet pas d'enregistrer des données\u00a0: les records disparaîtront à la fermeture de la page.",
+    replaysNotStored:
+      "Impossible d'enregistrer les replays\u00a0: les nouveaux risquent de disparaître à la fermeture de la page.",
+    sourceCode: "Code source sur GitHub (nouvel onglet)",
+  },
+
+  competition: {
+    setupTitle: "Compétition",
+    kind: "Type de compétition",
+    kinds: { individual: "Individuelle", team: "Par équipes" },
+    teams: "Équipes",
+    teamName: (number) => `Équipe ${number}`,
+    lastTeam: "La compétition demande au moins une équipe.",
+    teamControl: "Toute l'équipe",
+    teamControls: { player: "joueurs", cpu: "ordinateur", mixed: "mixte" },
+    memberControls: { player: "joueur", cpu: "ordinateur" },
+    controlLabel: (who) => `Contrôle\u00a0: ${who}`,
+    setMembers: "Régler les sauteurs",
+    setMembersOf: (team) => `Régler les sauteurs\u00a0: ${team}`,
+    teamNameLabel: (team) => `Nom de l'équipe\u00a0: ${team}`,
+    memberNameLabel: (who) => `Nom du sauteur\u00a0: ${who}`,
+    editTeam: "Modifier l'équipe",
+    editColours: "Modifier les couleurs de l'équipe",
+    editColoursOf: (team) => `Modifier les couleurs de l'équipe\u00a0: ${team}`,
+    defaultColours: "Couleurs par défaut",
+    defaultColoursOf: (team) => `Couleurs par défaut\u00a0: ${team}`,
+    teamColours: (team) => `Couleurs de l'équipe\u00a0: ${team}`,
+    teamSwatch: (team, part, colour) => `${team}, ${part}\u00a0: ${colour}`,
+    teamPreview: (team) => `Aperçu du sauteur dans la tenue choisie\u00a0: ${team}`,
+    teamWatchCpu: "Regarder les sauts de l'ordinateur",
+    teamSummary: (count) =>
+      count === 1 ? "1 concours par équipes" : `Coupe par équipes\u00a0: ${competitions(count)}`,
+    secondRound: "Ordre de la deuxième manche",
+    secondRounds: {
+      fis: "de la dernière équipe à la première (FIS)",
+      original: "comme à la première manche (DSJ2)",
+    },
+    hills: "Tremplins",
+    ownHills: "Maison",
+    originalHills: "De DSJ2",
+    selectAllHills: "Tout cocher",
+    clearHills: "Tout décocher",
+    noHill: "La compétition demande au moins un tremplin.",
+    doubleCup: "Double Coupe",
+    doubleCupNote: (on) =>
+      on
+        ? "Chaque tremplin coché accueille deux concours\u00a0: d'abord tous les tremplins à la suite, puis une seconde fois dans le même ordre."
+        : "Chaque tremplin coché accueille un concours. Avec la Double Coupe, il y en a deux, dans le même ordre des tremplins.",
+    summary: (count) => (count === 1 ? "1 concours" : `Coupe du monde\u00a0: ${competitions(count)}`),
+    competitionOf: (n, of) => `Concours ${n} sur ${of}`,
+    toCupStandings: "Suite\u00a0: classement de la Coupe",
+    toCupEnd: "Résultats finaux",
+    cupTitle: "Coupe du monde",
+    teamCupTitle: "Coupe par équipes",
+    cupAfter: (n, of) => `Classement après ${n} concours sur ${of}`,
+    cupEndSubtitle: (count) => `Résultats finaux · ${competitions(count)}`,
+    cupNext: (hillLabel, n, of) => `Suite\u00a0: ${hillLabel} (concours ${n} sur ${of})`,
+    cupPoints: "Points",
+    cupLastPoints: "Dernier",
+    cupGained: (points) => `+${points}`,
+    leader: "leader",
+    repeat: "Recommencer la compétition",
+    podium: "Le podium",
+    podiumEntry: (place, name, points, won) =>
+      `${ordinalFeminine(place)} place\u00a0: ${name}, ${points} pts, ${wins(won)}`,
+    podiumWins: (won) => `${won} v.`,
+    cupPointsText: (points) => `${points} pts`,
+    players: "Joueurs",
+    playerName: (number) => `Joueur ${number}`,
+    cpus: "Adversaires ordinateur",
+    levels: ["très faible", "faible", "moyen", "bon", "super", "au hasard"],
+    levelLabel: (name) => `Niveau\u00a0: ${name}`,
+    takesPart: (name) => `${name} participe`,
+    watchCpu: "Regarder les sauts des adversaires",
+    disqualificationRule: "Disqualification",
+    disqualificationRules: {
+      original: "points de pénalité (DSJ2)",
+      fis: "0 point pour la manche (FIS)",
+    },
+    rivalLanding: "Réception des adversaires ordinateur",
+    rivalLandings: {
+      original: "comme dans DSJ2",
+      improved: "améliorée",
+    },
+    start: "Lancer la compétition",
+    nobody: "La compétition demande au moins un sauteur.",
+    boardTitle: "Concours",
+    round: (round) => `${ordinalFeminine(round)} manche`,
+    afterRound: (round) => `Résultats après la ${ordinalFeminine(round)} manche`,
+    finalTitle: "Classement final",
+    next: (name) => `Suite\u00a0: au tour de ${name}`,
+    nextRound: (round) => `Lancer la ${ordinalFeminine(round)} manche`,
+    menu: "Menu",
+    abandon: "Interrompre la compétition",
+    abandonQuestion: "Quitter la compétition\u00a0?",
+    abandonLeave: "Aller au menu (la compétition sera enregistrée)",
+    abandonEnd: "Terminer la compétition (la sauvegarde sera supprimée)",
+    abandonBack: "Revenir",
+    keptLine: (parts) => parts.join(" · "),
+    keptCompetition: (n, of) => `concours ${n} sur ${of}`,
+    keptStandings: (n, of) => `classement après ${n} sur ${of}`,
+    keptOver: "résultats finaux",
+    keptFinal: "classement final",
+    keptTeams: "par équipes",
+    keptUnreadable: "impossible à lire dans cette version du jeu",
+    originalHillsByNumber: (numbers) =>
+      numbers.length === 1 ? `tremplin DSJ2 n° ${numbers.join("")}` : `tremplins DSJ2 n° ${numbers.join(", ")}`,
+    missingHills: (hills, originalOnly) =>
+      `Il manque des tremplins à cette compétition\u00a0: ${hills}. ${
+        originalOnly
+          ? "Les tremplins de DSJ2 apparaîtront après le chargement des fichiers DSJ2 dans le menu principal\u00a0; la compétition enregistrée attendra."
+          : "Les tremplins maison de cette liste n'existent pas dans cette version du jeu, la compétition ne peut donc pas être terminée ici."
+      }`,
+    replaceQuestion: (kept) =>
+      `Une compétition est enregistrée (${kept}). En lancer une nouvelle\u00a0? La nouvelle la remplacera.`,
+    replaceYes: "Oui, en lancer une nouvelle",
+    replaceNo: "Non, revenir",
+    saveToFile: "Enregistrer la compétition dans un fichier",
+    fileTitle: "Compétition du jeu Telemark",
+    fileSaved: {
+      shared: "Fichier de la compétition partagé.",
+      downloaded:
+        "Le fichier de la compétition est prêt\u00a0: le navigateur va l'enregistrer ou demander où l'enregistrer.",
+      cancelled: "",
+    },
+    loadFromFile: "Charger une compétition depuis un fichier",
+    fileRefused: {
+      notContest: "Ce n'est pas un fichier de compétition Telemark.",
+      newer: "Ce fichier a été enregistré par une version plus récente du jeu.",
+      damaged: "Le fichier de compétition est endommagé ou incomplet.",
+    },
+    startList: "Liste de départ",
+    duringRound: (round) => `Résultats pendant la ${ordinalFeminine(round)} manche`,
+    columns: {
+      place: "Place",
+      placeShort: "Pl.",
+      startNumber: "Dossard",
+      startNumberShort: "N°",
+      name: "Sauteur",
+      team: "Équipe",
+      jump: (round) => `${ordinalFeminine(round)} manche`,
+      total: "Total",
+      wins: "Victoires",
+    },
+    cupTieRule:
+      "À égalité de points, le sauteur qui a le plus de victoires est devant, puis de deuxièmes places et ainsi de suite\u00a0; en cas d'égalité parfaite, le tirage au sort décide.",
+    teamCupTieRule:
+      "À égalité de points, l'équipe qui a le plus de victoires est devant, puis de deuxièmes places et ainsi de suite\u00a0; en cas d'égalité parfaite, le tirage au sort décide.",
+    cupTieNarrow: "Les victoires s'affichent sur un écran plus large, par exemple en tournant le téléphone.",
+    distance: (distance) => `${distance} m`,
+    pointsUnit: "pts",
+    pointsUnitShort: "p",
+    fell: "chute",
+    disqualifiedShort: "disq.",
+    disqualified: "disqualification",
+    place: (place) => ordinal(place),
+    startNumberSpoken: (n) => `dossard ${n}`,
+    noJump: "-",
+    nextJumper: "saute maintenant",
+    nextJumperShort: "saute",
+    hillRecord: (distance, holder) =>
+      `Record sur cet appareil\u00a0: ${distance} m${holder === undefined ? "" : ` · ${holder}`}`,
+    noHillRecord: "Record sur cet appareil\u00a0: -",
+    nextWithPlace: (name, place) => `Suite\u00a0: au tour de ${name} (${ordinal(place)})`,
+    hudName: (name, round) => `${name.toUpperCase()} · MANCHE ${round}`,
+    skip: "Passer",
+    skipKey: " (Entrée)",
+  },
+
+  size: {
+    kb: (amount) => `${amount}\u00a0Ko`,
+    mb: (amount) => `${amount}\u00a0Mo`,
+  },
+
+  nowPlaying: {
+    training: (hillLabel) => `Entraînement\u00a0: ${hillLabel}`,
+  },
+
+  replays: {
+    title: "Replays",
+    intro:
+      "Ici se trouvent les replays des records de tremplin, les sauts gardés, les derniers sauts et les replays chargés\u00a0: fichiers .rpl de DSJ2 et fichiers de replays de ce jeu. Un record de tremplin s'enregistre tout seul\u00a0; pour garder un autre saut, choisis «\u00a0Garder le dernier saut\u00a0» dans le menu du saut ou du replay.",
+    load: "Charger des replays (*.rpl, fichier de replays *.json ou archive *.zip)",
+    needsGame:
+      "Les replays de DSJ2 de|man|dent les trem|plins de DSJ2, qui ap|pa|raî|tront après le char|ge|ment des fi|chiers DSJ2 dans le menu prin|ci|pal.",
+    notReplay: "Ce n'est pas un fi|chier de replay DSJ2 (.rpl).",
+    damaged: "Le fi|chier de replay est en|dom|ma|gé~: la somme de con|trô|le ne cor|res|pond pas.",
+    badValues: "Le replay con|tient des don|nées in|cor|rec|tes et ne peut pas être re|cons|ti|tué.",
+    noHill: (hillNumber) => `Le Dsj.exe char|gé n'a pas le trem|plin n° ${hillNumber}, ce|lui de ce replay.`,
+    groups: { record: "Records des tremplins", kept: "Gardés", recent: "Derniers sauts", loaded: "Chargés" },
+    groupTitle: (name, count) => `${name} (${count})`,
+    empty: "Aucun replay enregistré pour le moment.",
+    row: (distance, points, date, size) => `${distance} · ${points}\u00a0pts · ${date} · ${size}`,
+    when: (day, time) => `${day}\u00a0${time}`,
+    distance: (metres, fell) => (fell ? `${metres}\u00a0m (chute)` : `${metres}\u00a0m`),
+    watch: "Regarder",
+    keep: "Garder",
+    kept: "Gardé",
+    remove: "Supprimer",
+    confirmRemove: CONFIRM_REMOVE,
+    confirmRemoveRow: (replay) => `Vraiment supprimer le replay ${replay}\u00a0?`,
+    usage: (count, used, budget) => `Replays\u00a0: ${count}\u00a0; ${used} occupés sur ${budget}.`,
+    removeOldest: "Supprimer les plus anciens",
+    removeOldestCount: "Nombre de replays anciens à supprimer (les records restent)",
+    removed: (count) => `Re|plays sup|pri|més~: ${count}.`,
+    keptFull:
+      "La pla|ce pour les replays gar|dés (100) est plei|ne. Pour en gar|der de nou|veaux, il suf|fit d'en sup|pri|mer d'an|ciens.",
+    loadedFull:
+      "La pla|ce pour les replays char|gés (100) est plei|ne. Pour en char|ger de nou|veaux, il suf|fit d'en sup|pri|mer d'an|ciens.",
+    alreadyKept: "Ce saut est déjà gardé.",
+    keptDone: "Saut gar|dé.",
+    cleanedAway: "Non gar|dé. La rè|gle de sup|pres|sion des replays des ré|gla|ges l'au|rait sup|pri|mé aus|si|tôt.",
+    olderRemoved: (count) =>
+      `La rè|gle de sup|pres|sion des replays des ré|gla|ges a sup|pri|mé des replays plus an|ciens~: ${count}.`,
+    notReady: "Les replays sont encore en cours de chargement\u00a0; tu peux réessayer dans un instant.",
+    removeArmed: `La sup|pres|sion se fera si tu choi|sis en|co|re «\u00a0${CONFIRM_REMOVE}\u00a0».`,
+    select: (replay) => `Cocher\u00a0: ${replay}`,
+    rowAction: (action, replay) => `${action}\u00a0: ${replay}`,
+    foldedSelected: (count) => `Cochés\u00a0: ${count}`,
+    selectAll: "Tout cocher",
+    selectNone: "Tout décocher",
+    exportSelected: (count) => `Exporter la sélection (${count})`,
+    removeSelected: (count) => `Supprimer la sélection (${count})`,
+    confirmRemoveSelected: (count) => `Vraiment supprimer ${replaysCounted(count)}\u00a0?`,
+    exportTitle: "Replays du jeu Telemark",
+    exported: {
+      shared: "Fi|chier de replays par|ta|gé.",
+      downloaded:
+        "Le fi|chier de replays est prêt~: le na|vi|ga|teur va l'en|re|gis|trer ou de|man|der où l'en|re|gis|trer.",
+      cancelled: "",
+    },
+    imported: (added, already) =>
+      already === 0 ? `Re|plays char|gés~: ${added}.` : `Re|plays char|gés~: ${added}~; déjà gar|dés~: ${already}.`,
+    importUnreadable: (count) => `Re|plays il|li|si|bles~: ${count}.`,
+    importSkipped: (count) => `Fi|chiers igno|rés, car ce ne sont pas des replays~: ${count}.`,
+    importUnplaceable: (count, reasons) => `Re|plays de DSJ2 non ajou|tés~: ${count}. ${reasons.join(" ")}`,
+    importCleanedAway: (count) =>
+      `Igno|rés, car la rè|gle de sup|pres|sion des replays des ré|gla|ges les au|rait sup|pri|més aus|si|tôt~: ${count}.`,
+    importUntrue: (count) =>
+      `Igno|rés, car ils ne cor|res|pon|dent pas au ré|sul|tat ins|crit dans le fi|chier~: ${count}.`,
+    notReplayFile: "Ce n'est ni un fi|chier de replay DSJ2 (.rpl) ni un fi|chier de replays de ce jeu.",
+    onlyForVisit:
+      "Ce navigateur ne permet pas d'enregistrer durablement les replays\u00a0: ils disparaîtront à la fermeture de la page.",
+    budgetFull:
+      "Les replays oc|cu|pent déjà tou|te la pla|ce pré|vue. Pour en en|re|gis|trer de nou|veaux, il suf|fit d'en sup|pri|mer d'an|ciens.",
+    notTrue:
+      "Ce replay ne cor|res|pond pas à cet|te ver|sion du jeu ou il est en|dom|ma|gé, il est donc im|pos|si|ble de le re|gar|der.",
+    hillMissing:
+      "Le trem|plin de ce replay n'est pas dans le jeu~: les trem|plins de DSJ2 ap|pa|raî|tront après le char|ge|ment des fi|chiers DSJ2 dans le menu prin|ci|pal.",
+    hillRetired:
+      "Ce saut a été fait sur une an|cien|ne for|me de ce trem|plin, que le jeu n'a plus, le replay ne peut donc pas être re|gar|dé. Tu peux le sup|pri|mer.",
+    retiredHill: (hillLabel) => `${hillLabel} (ancienne forme)`,
+    rplExport: "Exporter en .rpl",
+    rplExportLabel: (replay) => `Exporter vers un fichier DSJ2 (.rpl)\u00a0: ${replay}`,
+    rplTitle: "Replay pour DSJ2",
+    rplApproximate:
+      "Dans DSJ2, ce saut don|ne|ra le même ré|sul|tat, mais les mou|ve|ments du sau|teur (par exem|ple après une chu|te) pour|ront être un peu dif|fé|rents.",
+    rplCheckingMany: (done, all) => `Vé|ri|fi|ca|tion des sauts pour les fi|chiers DSJ2~: ${done} sur ${all}…`,
+    rplExportedMany: (files, outcome, counts) =>
+      [
+        `${outcome === "shared" ? "Fi|chiers .rpl par|ta|gés" : "Fi|chiers .rpl prêts"}~: ${files}${files > 1 ? " (dans une ar|chi|ve .zip)" : ""}.${outcome === "shared" ? "" : " Le na|vi|ga|teur va les en|re|gis|trer ou de|man|der où les en|re|gis|trer."}`,
+        counts.approximate > 0
+          ? `Avec une pe|ti|te dif|fé|ren|ce dans les mou|ve|ments du sau|teur, pour le même ré|sul|tat~: ${counts.approximate}.`
+          : "",
+        counts.unfit > 0 ? `Im|pos|si|bles à en|re|gis|trer~: ${counts.unfit}.` : "",
+        counts.ownHills > 0 ? `Igno|rés, car faits sur des trem|plins mai|son~: ${counts.ownHills}.` : "",
+        "Tu pour|ras les ou|vrir dans DSJ2 quand ils se|ront dans le dos|sier du jeu.",
+      ]
+        .filter((part) => part !== "")
+        .join(" "),
+    rplNoneFit: (unfit, ownHills) =>
+      [
+        "Au|cun des sauts co|chés ne peut être en|re|gis|tré en .rpl.",
+        unfit > 0 ? `Ne tien|nent pas dans un fi|chier DSJ2~: ${unfit}.` : "",
+        ownHills > 0 ? `Faits sur des trem|plins mai|son, in|con|nus de DSJ2~: ${ownHills}.` : "",
+      ]
+        .filter((part) => part !== "")
+        .join(" "),
+    rplExportSelected: (count) => `Exporter la sélection en .rpl (${count})`,
+    keepForGood: "Garder pour de bon",
+    rplExported: {
+      shared: "Fi|chier .rpl par|ta|gé. Tu pour|ras l'ou|vrir dans DSJ2 quand il sera dans le dos|sier du jeu.",
+      downloaded:
+        "Le fi|chier .rpl est prêt~: le na|vi|ga|teur va l'en|re|gis|trer ou de|man|der où l'en|re|gis|trer. Tu pour|ras l'ou|vrir dans DSJ2 quand il sera dans le dos|sier du jeu.",
+      cancelled: "",
+    },
+    rplUnfit:
+      "Ce saut ne peut pas être en|re|gis|tré en .rpl~: un fi|chier DSJ2 ne peut pas con|te|nir tous les ap|puis aux|quels le saut a ré|agi (par exem|ple une im|pul|sion avec le seul bou|ton droit ou avec deux ap|puis sé|pa|rés).",
+    rplUnfitMotion:
+      "Ce saut ne peut pas être en|re|gis|tré en .rpl. Un fi|chier DSJ2 con|tient en|vi|ron 15 s d'in|cli|nai|son (à la sou|ris, au doigt ou en pen|chant le té|lé|pho|ne), et elle a duré plus long|temps dans ce saut, par exem|ple après une chu|te.",
+    rplUnfitDiffers: "Ce saut ne peut pas être en|re|gis|tré en .rpl~: le fi|chier DSJ2 re|joue|rait un au|tre saut.",
+  },
+
+  gameFiles: {
+    datOnly: "Dsj.dat chargé. Les tremplins sont dans Dsj.exe\u00a0: il suffit de choisir aussi ce fichier.",
+    noExe: "Dsj.exe ne figure pas parmi les fichiers choisis.",
+    loaded: (count) => `Tremplins chargés\u00a0: ${count}.`,
+    loadedWithNames: (count) => `Tremplins chargés\u00a0: ${count} (noms tirés de Dsj.dat).`,
+    loadedWithoutDat: (count) => `Tremplins chargés\u00a0: ${count}. Le Dsj.dat choisi n'a pas été utilisé.`,
+    unreadable:
+      "Impossible de lire les fichiers\u00a0: ce ne sont pas des fichiers DSJ2 version 2.10P, ou ils sont endommagés.",
+  },
+
+  hills: {
+    title: "Choisir un tremplin d'entraînement",
+    own: "Tremplins maison",
+    original: "Tremplins de DSJ2",
+    kPoint: (kPointM) => `K${kPointM}`,
+    recordWord: "record",
+    recordShort: "R.",
+    watchRecord: "Replay",
+    watchRecordLabel: (hillLabel) => `Replay du record\u00a0: ${hillLabel}`,
+  },
+
+  flags: {
+    unknownCountry: "Pays inconnu",
+    // oxfmt-ignore
+    countryName: {
+      AT: "Autriche", AU: "Australie", BE: "Belgique", BY: "Biélorussie", CA: "Canada", CH: "Suisse", CN: "Chine",
+      CZ: "Tchéquie", DE: "Allemagne", DK: "Danemark", EE: "Estonie", ENG: "Angleterre", FI: "Finlande",
+      FR: "France", HU: "Hongrie", IE: "Irlande", IS: "Islande", IT: "Italie", JP: "Japon", KR: "Corée",
+      KZ: "Kazakhstan", LT: "Lituanie", LV: "Lettonie", NL: "Pays-Bas", NO: "Norvège", PL: "Pologne",
+      RU: "Russie", SE: "Suède", SI: "Slovénie", SK: "Slovaquie", UA: "Ukraine", US: "États-Unis",
+    },
+  },
+
+  settings: {
+    title: "Réglages",
+    language: "Langue",
+    languageAuto: "celle du navigateur",
+    leanTilt: "Inclinaison\u00a0: en penchant",
+    leanFinger: "Inclinaison\u00a0: au doigt",
+    sensitivityGroup: "Sensibilité des commandes",
+    sensitivityDown: "Moins sensible",
+    sensitivityUp: "Plus sensible",
+    replays: {
+      group: "Réglages des replays",
+      recent: (count) =>
+        count === 0 ? "Enregistrer les derniers sauts\u00a0: non" : `Enregistrer les derniers sauts\u00a0: ${count}`,
+      maxAge: "Supprimer les replays de plus de (jours)",
+      maxSize: "Supprimer les plus anciens au-delà de (Mo)",
+      recordsStay:
+        "Les deux règles suppriment les replays gardés et chargés ainsi que les derniers sauts\u00a0; l'âge se compte à partir du jour du saut. Elles ne suppriment pas les records de tremplin.",
+      sliderOn: "Curseur de replay\u00a0: oui",
+      sliderOff: "Curseur de replay\u00a0: non",
+      sliderNote: "Le curseur sous l'image du replay permet d'aller à n'importe quel moment.",
+      ghostOn: "Fantôme du record\u00a0: oui",
+      ghostOff: "Fantôme du record\u00a0: non",
+      ghostNote:
+        "À l'entraînement, un fantôme à demi transparent saute à côté de ton sauteur et refait le record du tremplin enregistré sur cet appareil.",
+    },
+    sensitivity: "Sensibilité\u00a0: ",
+    scenery: "Moment de la journée",
+    sceneryName: { varied: "variable", day: "jour", dusk: "crépuscule", night: "nuit" },
+    weather: "Météo",
+    weatherName: {
+      varied: "variable",
+      clear: "temps sec",
+      snow: "neige",
+      fog: "brouillard",
+      snowFog: "neige et brouillard",
+    },
+    soundOn: "Son\u00a0: oui",
+    soundOff: "Son\u00a0: non",
+    soundSet: "Bruitages",
+    soundSetName: { own: "nouveaux", original: "d'origine" },
+    originalNeedsDat: (loadButton) =>
+      `Les sons d'origine sont dans le fichier Dsj.dat, à charger dans le menu principal («\u00a0${loadButton}\u00a0»). Sans lui, ce sont les nouveaux qui jouent.`,
+    originalDatIncomplete:
+      "Le Dsj.dat chargé ne contient pas tous les sons d'origine. Sans eux, ce sont les nouveaux qui jouent.",
+    ownVolumeGroup: "Volume des nouveaux sons",
+    originalVolumeGroup: "Volume des sons d'origine",
+    volumeDown: "Moins fort",
+    volumeUp: "Plus fort",
+    volume: (volume) => `Volume\u00a0: ${volume}\u00a0%`,
+    volumeTest: "Tester le volume",
+    originalImprovedOn: "Sons d'origine améliorés\u00a0: oui",
+    originalImprovedOff: "Sons d'origine améliorés\u00a0: non",
+    originalImprovedNote:
+      "On entend le clignotement du feu vert à la porte de départ, et les chutes sont plus fortes et s'entendent dès le choc avec le sol. Le bruit de la glisse et du vol est plus net. Sans cette option, le jeu sonne comme DSJ2.",
+    hintsOn: "Aides sur le tremplin\u00a0: oui",
+    hintsOff: "Aides sur le tremplin\u00a0: non",
+    shortcuts: (keys, on) =>
+      `Touches ${keys.slice(0, -1).join(", ")} et ${keys.at(-1) ?? ""} pendant le saut\u00a0: ${on ? "oui" : "non"}`,
+    fullscreenOn: "Plein écran\u00a0: oui",
+    fullscreenOff: "Plein écran\u00a0: non",
+    vibrationOn: "Vibrations\u00a0: oui",
+    vibrationOff: "Vibrations\u00a0: non",
+    distancePrecision: "Précision des distances",
+    distancePrecisionName: { cm: "0,01 m", half: "0,5 m, comme dans DSJ2" },
+    halfMetresNote:
+      "Exemple\u00a0: un saut de 100,37 m. Avec 0,01 m, la barre du saut et le tableau de la compétition affichent 100,37 m\u00a0; avec 0,5 m, ils affichent 100,0 m. Les records et la liste des replays donnent toujours les centimètres, et les points se comptent toujours au demi-mètre, comme dans DSJ2.",
+    countVisitsOn: "Compter mes visites\u00a0: oui",
+    countVisitsOff: "Compter mes visites\u00a0: non",
+    countVisitsNote:
+      "Le changement agit au prochain chargement du jeu. Détails\u00a0: «\u00a0À propos du jeu\u00a0», partie «\u00a0Confidentialité\u00a0».",
+    tiltRefused: "Accès au capteur de mouvement refusé\u00a0: tu inclines le sauteur au doigt.",
+    browserFullscreen: "Ce plein écran vient du navigateur. Tu peux le quitter avec la touche F11.",
+  },
+
+  outfit: {
+    title: "Couleurs de la tenue",
+    part: { pants: "Pantalon", sleeves: "Manches", gloves: "Gants", helmet: "Casque", skis: "Skis" },
+    swatch: [
+      "noir",
+      "gris",
+      "olive",
+      "orange",
+      "brun",
+      "rouge",
+      "cramoisi",
+      "pourpre",
+      "violet",
+      "bleu",
+      "bleu marine",
+      "vert",
+    ],
+    preview: "Aperçu du sauteur dans la tenue choisie",
+  },
+
+  about: {
+    title: "À propos du jeu",
+    sections: [
+      {
+        title: "Qu'est-ce que Telemark",
+        text: "Telemark est un jeu de saut à ski dans le navigateur. La physique du saut reproduit fidèlement Deluxe Ski Jump~2 (version 2.10P pour DOS, 2001)~: elle vient de l'analyse du jeu d'origine et elle est comparée avec lui image par image. Les graphismes, l'interface et le son sont nouveaux, dans l'esprit de l'original.",
+      },
+      {
+        title: "Remerciements",
+        text: "Ce jeu n'existerait pas sans Deluxe Ski Jump. Jussi Koskela a créé un jeu où quelques gestes de souris suffisent pour sentir le vol, et où chaque mètre se gagne. Toute une génération de joueurs a grandi sur ses tremplins, notamment en Pologne. Merci.",
+      },
+      {
+        title: "Deluxe Ski Jump 2",
+        text: "Jeu~: Jussi Koskela (Mediamond). Photos~: Kalevi Koskela. Traduction polonaise de la version 2.10P~: Piotr «~V-\u2060car~» Wikarek.",
+      },
+      {
+        title: "Telemark",
+        text: "Maciej Budzyński. Code sous licence GPL-3.0-or-later~; police Silkscreen sous licence SIL Open Font License 1.1.",
+      },
+      {
+        title: "Projet indépendant",
+        text: "Telemark est un projet indépendant, sans lien avec les auteurs ou les éditeurs de Deluxe Ski Jump. Les fichiers DSJ2 ne font pas partie de Telemark~: le jeu lit les tremplins de DSJ2 dans la copie du joueur.",
+      },
+      {
+        title: "Confidentialité",
+        text: "Le jeu publié sur le web compte les visites avec Cloudflare Web Analytics. À chaque chargement de la page, un script de Cloudflare lit dans le navigateur son adresse, la page d'où vient la visite, les temps de chargement ainsi que le nom et la version du navigateur et du système, puis les envoie à Cloudflare~; Cloudflare détermine le pays à partir de l'adresse IP. Le script n'enregistre rien sur l'appareil, et Cloudflare déclare ne pas suivre les visiteurs d'un site à l'autre. Tu peux arrêter le comptage dans les réglages («~Compter mes visites~»)~; le changement agit au prochain chargement du jeu. Désactiver ou bloquer le script ne change rien au jeu. Les réglages, les records, les replays et les fichiers DSJ2 restent dans le navigateur et ne sont envoyés nulle part.",
+      },
+    ],
+  },
+
+  install: {
+    title: "Le jeu en application",
+    intro: "Telemark peut être ajouté à l'écran d'accueil du téléphone ou installé sur l'ordinateur.",
+    steps: [
+      {
+        title: "iPhone et iPad",
+        text: "Ouvre le jeu dans Safari, touche le bouton Partager (un carré avec une flèche vers le haut), choisis «\u00a0Sur l'écran d'accueil\u00a0» et confirme avec «\u00a0Ajouter\u00a0».",
+      },
+      {
+        title: "Android",
+        text: "Ouvre le menu de Chrome (trois points) et choisis «\u00a0Ajouter à l'écran d'accueil\u00a0» ou «\u00a0Installer l'application\u00a0».",
+      },
+      {
+        title: "Ordinateur\u00a0: Chrome",
+        text: "Clique sur l'icône d'installation dans la barre d'adresse, ou ouvre le menu du navigateur, choisis «\u00a0Caster, enregistrer et partager\u00a0», puis «\u00a0Installer la page en tant qu'application…\u00a0».",
+      },
+      {
+        title: "Ordinateur\u00a0: Edge",
+        text: "Ouvre «\u00a0Paramètres et plus\u00a0», choisis «\u00a0Autres outils\u00a0», puis «\u00a0Applications\u00a0» et «\u00a0Installer ce site en tant qu'application\u00a0».",
+      },
+      {
+        title: "Ordinateur\u00a0: Brave",
+        text: "Clique sur l'icône d'installation dans la barre d'adresse.",
+      },
+      {
+        title:
+          "Ordinateur\u00a0: Firefox (Windows\u00a0: à partir de la version 143, version du Microsoft Store à partir de la 150)",
+        text: "Clique sur l'icône des applications web dans la barre d'adresse et ajoute le jeu à la barre des tâches.",
+      },
+      {
+        title: "Ordinateur\u00a0: Safari (Mac, à partir de macOS 14)",
+        text: "Choisis le menu «\u00a0Fichier\u00a0», puis «\u00a0Ajouter au Dock\u00a0».",
+      },
+      {
+        title: "Ordinateur\u00a0: autres navigateurs",
+        text: "Tous les navigateurs sur ordinateur n'installent pas les sites\u00a0: Opera, par exemple, ne le permet pas. Le jeu fonctionne aussi dans un onglet ordinaire, sans installation.",
+      },
+      {
+        title: "Après l'installation",
+        text: "Le jeu se lance depuis sa propre icône, sans barre d'adresse, et fonctionne sans internet. La première fois, il a besoin d'une connexion pour se télécharger en entier.",
+      },
+    ],
+    storageTitle: "Espace sur l'appareil",
+    storageUsed: (size) =>
+      `Le jeu, avec les records, les replays et les fichiers chargés, occupe maintenant environ ${size} (d'après le navigateur).`,
+    storageUnknown: "Ce navigateur n'indique pas la place occupée par le jeu.",
+    storageChecking: "Vérification…",
+    removalTitle: "Suppression du jeu",
+    removal: [
+      {
+        title: "iPhone et iPad",
+        text: "Maintiens le doigt sur l'icône du jeu sur l'écran d'accueil et supprime-le.",
+      },
+      {
+        title: "Android",
+        text: "Maintiens le doigt sur l'icône du jeu et désinstalle-le.",
+      },
+      {
+        title: "Ordinateur\u00a0: Chrome",
+        text: "Ouvre le menu dans la fenêtre du jeu, choisis «\u00a0Désinstaller Telemark\u00a0», puis «\u00a0Supprimer\u00a0».",
+      },
+      {
+        title: "Ordinateur\u00a0: Edge",
+        text: "Ouvre l'adresse edge://apps, choisis «\u00a0Détails\u00a0» à côté du jeu, puis «\u00a0Désinstaller\u00a0».",
+      },
+      {
+        title: "Ordinateur\u00a0: Brave",
+        text: "Ouvre le menu dans la fenêtre du jeu et désinstalle l'application, ou ouvre l'adresse brave://apps et désinstalle le jeu depuis là.",
+      },
+      {
+        title: "Ordinateur\u00a0: Firefox",
+        text: "Dans la dernière fenêtre ouverte du jeu, clique sur l'icône des applications web dans la barre d'adresse\u00a0: le jeu revient dans un onglet ordinaire de Firefox et quitte la barre des tâches.",
+      },
+      {
+        title: "Ordinateur\u00a0: Mac",
+        text: "Supprime Telemark du dossier Applications de ton dossier de départ (dans le Finder\u00a0: «\u00a0Aller\u00a0», «\u00a0Départ\u00a0»).",
+      },
+      {
+        title: "Records et replays",
+        text: "Après la suppression de l'application, les records, les replays et les fichiers DSJ2 chargés peuvent rester. Ils disparaissent quand tu supprimes les données de ce site dans les réglages du navigateur.",
+      },
+    ],
+  },
+
+  howTo: {
+    title: "Comment sauter",
+    steering: "Commandes",
+    steeringName: { mouse: "souris et clavier", touch: "zones G et D", tilt: "en penchant le téléphone" },
+    stepTitles: ["Départ", "Impulsion", "Vol", "Télémark", "Réception sur les deux pieds", "Saut suivant", "Menu"],
+    steps: {
+      mouse: mouseSteps(true),
+      touch: [
+        "Quand le vent te convient, tu touches la zone G et le sauteur s'élance. Tu as 16 secondes pour partir.",
+        "Juste avant le bout de la table, tu touches les zones G et D en même temps et tu lèves les doigts après l'impulsion. Une seule zone donne une impulsion plus faible.",
+        "Tu fais glisser le doigt vers le haut et le bas dans la zone G, et le sauteur s'incline. Le doigt peut y rester pendant tout le vol\u00a0; tu peux aussi le lever et le reposer.",
+        `${TELEMARK} Juste avant de toucher le sol, tu touches la zone D, de préférence environ 0,4 seconde avant la réception. Un second toucher de D tout de suite après le premier donne un télémark serré\u00a0; plus l'intervalle est long, plus le télémark est large.`,
+        "Si tu touches les zones G et D en même temps, le sauteur se reçoit sur les deux pieds. C'est plus sûr après un très long saut, mais les notes de style sont plus basses.",
+        "Quand les notes apparaissent, tu touches la zone G pour passer au saut suivant.",
+        "Le bouton pause dans le coin de l'écran ouvre le menu avec les réglages et cette aide\u00a0; le jeu s'arrête alors.",
+      ],
+      tilt: [
+        "Quand le vent te convient, tu touches l'écran et le sauteur s'élance. Tu as 16 secondes pour partir.",
+        "Juste avant le bout de la table, tu touches l'écran avec les deux pouces en même temps et tu les lèves après l'impulsion. Un seul pouce donne une impulsion plus faible.",
+        "Tu fais basculer le téléphone vers toi ou loin de toi, et le sauteur s'incline d'autant. Si le téléphone ne bouge plus, le sauteur garde cette inclinaison.",
+        `${TELEMARK} Juste avant de toucher le sol, tu touches l'écran avec un pouce, de préférence environ 0,4 seconde avant la réception. L'autre pouce posé tout de suite après le premier donne un télémark serré\u00a0; plus l'intervalle est long, plus le télémark est large.`,
+        "Si tu poses les deux pouces en même temps, le sauteur se reçoit sur les deux pieds. C'est plus sûr après un très long saut, mais les notes de style sont plus basses.",
+        "Quand les notes apparaissent, tu touches l'écran pour passer au saut suivant.",
+        "Le bouton pause dans le coin de l'écran ouvre le menu avec les réglages et cette aide\u00a0; le jeu s'arrête alors.",
+      ],
+    },
+    mouseWithoutLetters: mouseSteps(false),
+    competitionTitle: "Compétition",
+    competition: [
+      {
+        title: "Concours",
+        text: "Deux manches. Dans la seconde, l'ordre de départ est l'inverse du classement de la première\u00a0: le premier du classement saute en dernier.",
+      },
+      {
+        title: "Coupe du monde",
+        text: "Plusieurs concours sur les tremplins cochés. La place dans un concours donne des points de Coupe\u00a0: 100, 80, 60, 50, 45, 40 et ainsi de suite, jusqu'à 15 points pour la 16e place. Au premier concours, l'ordre de départ est tiré au sort\u00a0; ensuite, c'est l'inverse du classement de la Coupe\u00a0: le leader part en dernier et saute avec un dossard jaune.",
+      },
+      {
+        title: "Coupe par équipes",
+        text: "Plusieurs concours par équipes sur les tremplins cochés. La place d'une équipe donne des points de Coupe\u00a0: 200, 160, 120 et 100. Sur le premier tremplin, l'ordre des équipes est tiré au sort\u00a0; sur les suivants, c'est l'inverse du classement de la Coupe, et les sauteurs de l'équipe en tête portent un dossard jaune.",
+      },
+      {
+        title: "Équipes",
+        text: "Dans une compétition par équipes, chacune des quatre équipes peut recevoir un nom, ses quatre sauteurs aussi, et des couleurs\u00a0: chacune des cinq parties de la tenue parmi douze teintes, avec un aperçu du sauteur. Un nom compte au plus 16 caractères que le jeu sait dessiner\u00a0; les autres sont ignorés, et un nom vide reprend le nom par défaut. Une compétition commencée garde les noms et les couleurs du moment du départ\u00a0; l'équipe d'un joueur sans couleurs à elle saute avec la tenue du joueur.",
+      },
+      {
+        title: "Égalité de points en Coupe",
+        text: "Le sauteur ou l'équipe qui a le plus de victoires est devant, puis de deuxièmes places et ainsi de suite\u00a0; en cas d'égalité parfaite, le tirage au sort décide, comme dans les règles de la FIS. Pendant la Coupe, les ex æquo partagent la place\u00a0; au classement final, chacun a la sienne.",
+      },
+      {
+        title: "Réception des adversaires",
+        text: "Dans les réglages de la compétition\u00a0: avec «\u00a0comme dans DSJ2\u00a0», les adversaires préparent leur réception tôt, comme dans l'original, et chutent donc plus souvent. Avec «\u00a0améliorée\u00a0», ils se reçoivent plus tard, comme un bon joueur\u00a0: ils chutent moins et sautent un peu plus loin.",
+      },
+    ],
+  },
+
+  offline: {
+    readiness: {
+      preparing: "Je prépare le jeu pour fonctionner sans internet.",
+      ready: "Prêt à jouer sans internet.",
+      unavailable: "Le jeu sans internet n'est pas encore prêt.",
+    },
+    cause: {
+      "registration-refused":
+        "Le navigateur n'a pas permis d'enregistrer le jeu (fenêtre privée ou réglage du navigateur, peut-être).",
+      "install-failed":
+        "Impossible d'enregistrer les fichiers du jeu. La connexion ou la place sur le disque manque peut-être.",
+      "no-answer": "Le navigateur n'a pas dit à temps si le jeu est enregistré.",
+      incomplete:
+        "Une partie des fichiers du jeu manque dans la mémoire du navigateur (la place sur le disque manque peut-être, ou les données du site ont été effacées).",
+    },
+    retry: {
+      button: "Réessayer",
+      checking: "Vérification…",
+      ready: "C'est réussi.",
+      unavailable: "Toujours pas prêt.",
+    },
+    reinstall: {
+      button: "Réinstaller le jeu",
+      explanation: "La page se rechargera. La sauvegarde, les records, les replays et les fichiers DSJ2 resteront.",
+      reinstalling: "Je réinstalle le jeu…",
+      failed: "Impossible de réinstaller le jeu\u00a0: tu peux essayer à nouveau.",
+    },
+    detail: (detail) => `Détails\u00a0: ${detail}`,
+    updateWaiting: (version) =>
+      `${version === null ? "Une nou|vel|le ver|sion du jeu est là." : `Une nou|vel|le ver|sion du jeu est là~: ${version}.`} Elle s'ins|tal|le|ra quand tu au|ras fer|mé com|plè|te|ment le jeu (tou|tes les fe|nê|tres, et sur té|lé|pho|ne aus|si l'ap|pli|ca|tion dans le sé|lec|teur d'ap|pli|ca|tions) puis que tu l'au|ras re|lan|cé.`,
+    updateFound: (version) =>
+      version === null
+        ? "Une nou|vel|le ver|sion du jeu est là."
+        : `Une nou|vel|le ver|sion du jeu est là~: ${version}.`,
+    slowWay: "Tu peux aus|si fer|mer tou|tes les fe|nê|tres du jeu et le re|lan|cer.",
+    updatedElsewhere:
+      "Le jeu a été mis à jour dans une au|tre fe|nê|tre~: ici, la nou|vel|le ver|sion arrivera après le re|char|ge|ment.",
+    reload: "Recharger",
+    installNow: "Installer maintenant",
+    installing: "Ins|tal|la|tion…",
+    installFailed: "L'ins|tal|la|tion a échoué~: tu peux es|sayer à nou|veau.",
+    check: {
+      button: "Chercher une mise à jour",
+      checking: "Vérification…",
+      latest: "Tu as la dernière version.",
+      close: "Fermer le message",
+      found: "Une nouvelle version du jeu est là. Je la télécharge.",
+      downloadFailed: "Impossible de télécharger la nouvelle version\u00a0: tu peux essayer plus tard.",
+      saving: "Le jeu est encore en cours d'enregistrement.",
+      unreachable: "Pas de connexion\u00a0: vérification impossible pour le moment.",
+      unsaved: "Le jeu n'est pas encore enregistré\u00a0: d'abord «\u00a0Réessayer\u00a0».",
+      unavailable: "Ce navigateur ne permet pas de vérifier.",
+    },
+  },
+
+  jumpScreen: {
+    pause: "Pause et réglages",
+    menuName: "Menu du saut",
+    pauseKey: "ESC\u00a0: MENU",
+    pauseKeyName: "ESC\u00a0: MENU, pause et réglages",
+    canvas: (hillLabel, controls, contest = false, letters = true) => {
+      const next = contest ? "suite" : "encore une fois";
+      const how = {
+        mouse: `Bouton gauche de la souris${letters ? " ou Z" : ""}\u00a0: départ\u00a0; les deux boutons${letters ? " ou Z et X" : ""}\u00a0: impulsion\u00a0; souris ou flèches\u00a0: inclinaison\u00a0; un bouton juste avant le sol\u00a0: télémark\u00a0; vite l'autre bouton\u00a0: télémark serré\u00a0; les deux à la fois\u00a0: réception sur les deux pieds\u00a0; après le saut, bouton gauche${contest || !letters ? "" : " ou R"}\u00a0: ${next}${letters ? "\u00a0; P\u00a0: replay\u00a0; S\u00a0: garder le saut" : ""}\u00a0; pendant le replay, Espace ou un clic\u00a0: pause\u00a0; Esc\u00a0: menu avec les réglages et l'aide.`,
+        touch: `Zone G\u00a0: départ et inclinaison en faisant glisser le doigt\u00a0; zones G et D à la fois\u00a0: impulsion\u00a0; zone D juste avant le sol\u00a0: télémark\u00a0; vite D encore\u00a0: télémark serré\u00a0; zones G et D à la fois\u00a0: réception sur les deux pieds\u00a0; après le saut, zone G\u00a0: ${next}\u00a0; pendant le replay, toucher l'image\u00a0: pause\u00a0; bouton pause\u00a0: menu avec les réglages et l'aide.`,
+        tilt: `Toucher l'écran\u00a0: départ\u00a0; deux pouces à la fois\u00a0: impulsion\u00a0; pencher le téléphone\u00a0: inclinaison\u00a0; un pouce juste avant le sol\u00a0: télémark\u00a0; vite l'autre pouce\u00a0: télémark serré\u00a0; deux pouces à la fois\u00a0: réception sur les deux pieds\u00a0; après le saut, toucher l'écran\u00a0: ${next}\u00a0; pendant le replay, toucher l'image\u00a0: pause\u00a0; bouton pause\u00a0: menu avec les réglages et l'aide.`,
+      };
+      return `Saut sur le tremplin ${hillLabel}. ${how[controls]}`;
+    },
+    resume: "Revenir au jeu",
+    held: (touch) => `Pause. ${touch ? "Touche l'écran" : "Clique"} pour continuer à sauter.`,
+    resumeKey: " (Esc)",
+    again: "Sauter encore une fois",
+    againKey: " (R)",
+    watchKey: " (P)",
+    keepKey: " (S)",
+    changeHill: "Changer de tremplin",
+    exit: "Aller au menu principal",
+    replay: {
+      watch: "Revoir le dernier saut",
+      speed: (speed) => `Vitesse\u00a0: ${speed}`,
+      fromStart: "Revoir depuis le début",
+      end: "Revenir aux sauts",
+      resume: "Revenir au replay",
+      other: "Revenir aux replays",
+      jumpHere: "Sauter sur ce tremplin",
+      keepLast: "Garder le dernier saut",
+      notYet: "Tu pourras revoir et garder le saut quand le sauteur s'arrêtera dans la zone de dégagement.",
+      position: "Moment du replay",
+      positionValue: (now, total) => `${now} s sur ${total} s`,
+      positionShort: (now, total) => `${now} / ${total}\u00a0s`,
+      keptLast: "Le dernier saut est gardé sur l'écran «\u00a0Replays\u00a0».",
+      alreadyKept: "Ce saut est déjà gardé.",
+    },
+    tiltQuestion:
+      "Incliner le sauteur en penchant le téléphone\u00a0? Le navigateur demandera l'accès au capteur de mouvement.",
+    tiltYes: "Oui, en penchant",
+    tiltNo: "Non, au doigt",
+    tiltNoSensor: "Le téléphone ne donne pas l'inclinaison\u00a0: cette fois, tu inclines au doigt.",
+    turnLandscape: "En tournant le téléphone à l'horizontale, tu auras plus de place pour le saut.",
+    padKey: { left: "G", right: "D" },
+    padName: (label, shown) => `${label}. ${shown.join(", ")}`,
+    leftPadHints: ["glisser\u00a0: inclinaison"],
+    rightPadHints: [
+      "G+D\u00a0: impulsion",
+      "D\u00a0: télémark",
+      "vite D encore\u00a0: télémark serré",
+      "G+D en vol\u00a0: deux pieds",
+    ],
+    leftPadTilt:
+      "Moitié gauche de l'écran\u00a0: le premier pouce posé est le bouton gauche, le second le bouton droit",
+    leftPad: "Bouton gauche\u00a0: départ et impulsion\u00a0; en vol, glisser verticalement incline le sauteur",
+    rightPadTilt:
+      "Moitié droite de l'écran\u00a0: le premier pouce posé est le bouton gauche, le second le bouton droit",
+    rightPad:
+      "Bouton droit\u00a0: impulsion avec le gauche\u00a0; en vol, télémark, et avec le gauche, réception sur les deux pieds",
+  },
+
+  announcement: {
+    jumpStarted: "Saut commencé.",
+    replayStarted: "Replay du saut. Clic ou toucher sur l'image\u00a0: pause, Esc\u00a0: menu.",
+    replayOver: {
+      own: "Fin du replay. Clic ou toucher sur l'image\u00a0: nouveau saut.",
+      original: "Fin du replay. Clic ou toucher sur l'image\u00a0: menu.",
+    },
+    replayReady: {
+      mouse: "Tu peux revoir le saut avec la touche P et le garder avec la touche S.",
+      touch: "Tu peux revoir et garder le saut depuis le menu.",
+      tilt: "Tu peux revoir et garder le saut depuis le menu.",
+    },
+    nextJump: {
+      mouse: "Bouton gauche ou R\u00a0: encore une fois.",
+      mouseWithoutLetters: "Bouton gauche\u00a0: encore une fois.",
+      touch: "Zone G\u00a0: encore une fois.",
+      tilt: "Toucher l'écran\u00a0: encore une fois.",
+    },
+    contestNext: {
+      mouse: "Bouton gauche\u00a0: suite.",
+      touch: "Zone G\u00a0: suite.",
+      tilt: "Toucher l'écran\u00a0: suite.",
+    },
+    contestOver: "Clic ou toucher sur l'image\u00a0: suite.",
+    record: "Nouveau record sur cet appareil.",
+    disqualified: (reason) => `Disqualification\u00a0: ${reason}`,
+    distance: (distance) => `${distance} mètres`,
+    landing: (distance) => `Réception\u00a0: ${distance}`,
+    fall: (distance) => `Chute\u00a0: ${distance}`,
+    notes: (notes) => `Notes\u00a0: ${notes}.`,
+    points: (points) => `Résultat\u00a0: ${points} points.`,
+  },
+
+  hud: {
+    playerName: "JOUEUR 1",
+    newRecord: "NOUVEAU RECORD SUR CET APPAREIL !",
+    recordNew: (distance) => `NOUVEAU : ${distance} ｍ`,
+    recordOld: (distance) => `ANCIEN : ${distance} ｍ`,
+    recordSave: {
+      saving: "ENREGISTREMENT...",
+      saved: "ENREGISTRÉ",
+      visit: "PERDU À LA FERMETURE DE LA PAGE",
+      failed: "ÉCHEC DE L'ENREGISTREMENT",
+    },
+    neededToLead: (points, distance) => `POUR MENER : ${points} ｐｔ (= ${distance} ｍ)`,
+    contestTotal: (points, place) => `${points} (${place})`,
+    disqualified: (reason, points) => `DISQ. ${reason} · ${points}`,
+    distance: (distance) => `${distance}\u2009ｍ`,
+    speed: (speed) => `${speed}\u2009ｋｍ／ｈ`,
+    points: (points) => `${points}\u2009ｐｔ`,
+    replay: (speed) => `REPLAY ${speed}`,
+    replayPaused: (speed) => `REPLAY ${speed} : PAUSE`,
+    phase: {
+      crash: "CHUTE",
+      gate: "PORTE",
+      inrun: "ÉLAN",
+      takeoff: "IMPULSION",
+      flight: "VOL",
+      landing: "RÉCEPTION",
+      outrun: "DÉGAGEMENT",
+    },
+    prompts: {
+      mouse: {
+        replay: "CLIC : PAUSE   ESC : MENU",
+        replayMenu: "CLIC : MENU",
+        nextJump: "CLIC : ENCORE UNE FOIS   ESC : MENU",
+        replayReady: "P : REVOIR · S : GARDER",
+        start: "BOUTON GAUCHE : DÉPART",
+        takeoff: "LES DEUX BOUTONS AU BOUT DE LA TABLE",
+        lean: "SOURIS : INCLINAISON",
+        telemark: "BOUTON JUSTE AVANT LE SOL : TÉLÉMARK",
+        width: "VITE L'AUTRE BOUTON : TÉLÉMARK SERRÉ",
+        twoFeet: "LES DEUX : SUR LES DEUX PIEDS",
+      },
+      touch: {
+        replay: "TOUCHE L'IMAGE : PAUSE",
+        replayMenu: "TOUCHE L'IMAGE : MENU",
+        nextJump: "G : ENCORE UNE FOIS",
+        replayReady: "MENU : REVOIR OU GARDER LE SAUT",
+        start: "G : DÉPART",
+        takeoff: "G+D À LA TABLE : IMPULSION",
+        lean: "GLISSE DANS LA ZONE G : INCLINAISON",
+        telemark: "D JUSTE AVANT LE SOL : TÉLÉMARK",
+        width: "VITE ENCORE D : TÉLÉMARK SERRÉ",
+        twoFeet: "G+D : SUR LES DEUX PIEDS",
+      },
+      tilt: {
+        replay: "TOUCHE L'IMAGE : PAUSE",
+        replayMenu: "TOUCHE L'IMAGE : MENU",
+        nextJump: "TOUCHE L'ÉCRAN : ENCORE UNE FOIS",
+        replayReady: "MENU : REVOIR OU GARDER LE SAUT",
+        start: "TOUCHE L'ÉCRAN : DÉPART",
+        takeoff: "DEUX POUCES À LA TABLE : IMPULSION",
+        lean: "PENCHE LE TÉLÉPHONE : INCLINAISON",
+        telemark: "POUCE JUSTE AVANT LE SOL : TÉLÉMARK",
+        width: "VITE L'AUTRE : TÉLÉMARK SERRÉ",
+        twoFeet: "DEUX POUCES : SUR LES DEUX PIEDS",
+      },
+    },
+  },
+
+  diagnostics: {
+    rate: (framesPerS, versionLabel) => `${framesPerS} img/s · ${versionLabel}`,
+    interval: (spread) => `image ${spread} ms`,
+    cost: (sim, draw) => `sim. ${sim} · dessin ${draw} ms`,
+    losses: (dropped, long) => `pas perdus ${dropped} · images longues ${long}`,
+  },
+};

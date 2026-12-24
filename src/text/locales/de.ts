@@ -1,0 +1,934 @@
+import type { ControlScheme } from "../../render/jump-view-model";
+import type { Messages } from "../messages";
+import { pluralIn } from "../plural";
+
+const plural = pluralIn("de");
+const competitions = (count: number): string => `${count} Springen`;
+const teamCompetitions = (count: number): string =>
+  plural(count, { one: `${count} Teamspringen`, other: `${count} Teamspringen` });
+const wins = (count: number): string => `${count} ${plural(count, { one: "Sieg", other: "Siege" })}`;
+const points = (count: number): string => plural(count, { one: "Punkt", other: "Punkte" });
+const replayWord = (count: number): string => plural(count, { one: "Wiederholung", other: "Wiederholungen" });
+
+const TELEMARK = "Telemark ist die Landung, bei der ein Fuß vor dem anderen steht.";
+
+const mouseSteps = (letters: boolean): readonly string[] => [
+  `Wenn dir der Wind passt, klickst du mit der linken Maustaste${letters ? " (oder drückst Z)" : ""}, und der Springer fährt los. Für den Start bleiben 16 Sekunden.`,
+  `Kurz vor der Schanzenkante drückst du beide Maustasten zugleich${letters ? " (oder Z und X)" : ""} und lässt sie nach dem Absprung los. Mit nur einer Taste wird der Absprung schwächer.`,
+  "Du bewegst die Maus zu dir und von dir weg, um die Vorlage des Springers zu ändern; dasselbe geht mit den Pfeiltasten nach oben und unten.",
+  `${TELEMARK} Kurz über dem Boden drückst du die linke oder rechte Taste, am besten etwa 0,4 Sekunden vor der Landung. Folgt die zweite Taste sofort auf die erste, wird der Telemark schmal; je länger die Pause, desto breiter.`,
+  "Wenn du beide Tasten zugleich drückst, landet der Springer auf beiden Beinen. Bei sehr weiten Sprüngen ist das sicherer, aber die Haltungsnoten sind niedriger.",
+  `Wenn die Noten erscheinen, klickst du mit der linken Taste${letters ? " (oder drückst R)" : ""} und kommst zum nächsten Sprung. Wenn der Springer im Auslauf stehen bleibt, ${letters ? "zeigt die Taste P die Wiederholung, und S speichert sie" : "kannst du den Sprung im Menü ansehen und speichern"}. In der Wiederholung hält die Leertaste oder ein Klick ins Bild sie an und setzt sie fort.`,
+  "Esc öffnet das Menü mit den Einstellungen und dieser Anleitung; das Spiel steht dann still. Den Vollbildmodus schaltest du im Menü oder mit F11 im Browser ein.",
+];
+
+const CONFIRM_REMOVE = "Wirklich löschen?";
+
+export const messages: Messages = {
+  appName: "Telemark",
+  version: (version: string) => `Version ${version}`,
+  back: "Zurück",
+  fileNotRead: "Die gewählte Datei ließ sich nicht lesen. Du kannst sie noch einmal wählen.",
+  hillLabel: (name: string, kPointM: number) => `${name} K${kPointM}`,
+  fallbackHill: (number: number) => `Schanze ${number}`,
+  ownHills: {
+    "own-3": "Übung",
+    "own-14": "Hasenberg",
+    "own-15": "Lichtung",
+    "own-16": "Heide",
+    "own-17": "Frost",
+    "own-18": "Sonnenhang",
+    "own-19": "Abendrot",
+    "own-20": "Eishang",
+    "own-21": "Föhn",
+    "own-22": "Falke",
+    "own-23": "Adler",
+    "own-24": "Tanne",
+    "own-25": "Grat",
+    "own-26": "Felsturm",
+    "own-27": "Gämse",
+    "own-28": "Joch",
+    "own-29": "Fichte",
+    "own-30": "Gipfel",
+    "own-31": "Lawine",
+    "own-32": "Sturm",
+    "own-33": "Gletscher",
+    "own-34": "Donner",
+    "own-35": "Riese",
+  },
+
+  format: { decimalSeparator: ",", dateLocale: "de-DE" },
+  punctuation: { list: ", ", notes: "; ", sentenceEnd: ".", sentenceGap: " ", parts: " · " },
+  fileNames: { replay: "wiederholung", replays: "wiederholungen", contest: "wettkampf" },
+  page: {
+    loading: "Telemark: Das Spiel wird geladen. Falls diese Meldung nicht verschwindet,",
+    reload: "lade die Seite neu",
+    oldBrowser:
+      "Dieser Browser ist zu alt für Telemark. Das Spiel läuft in Chrome und Edge ab Version 109, in Firefox ab Version 113 und in Safari ab Version 16.4: Aktualisiere den Browser oder öffne das Spiel in einem anderen.",
+    noScript: "Telemark braucht JavaScript, und in diesem Browser ist es ausgeschaltet.",
+  },
+
+  pageTitle: {
+    hills: "Schanzenwahl",
+    outfit: "Outfit",
+    howTo: "So wird gesprungen",
+    install: "Spiel als App",
+    about: "Über das Spiel",
+    settings: "Einstellungen",
+    replays: "Wiederholungen",
+    competitionSetup: "Wettkampf",
+    competition: (hillLabel: string) => `Wettkampf: ${hillLabel}`,
+    cupStandings: "Weltcup: Gesamtwertung",
+    cupEnd: "Weltcup: Endstand",
+    teamCupStandings: "Teamcup: Gesamtwertung",
+    teamCupEnd: "Teamcup: Endstand",
+    jump: (hillLabel: string) => `Sprung: ${hillLabel}`,
+    withApp: (screen: string, app: string) => `${screen} · ${app}`,
+  },
+
+  disqualificationReasons: {
+    timeout: "Startzeit vorbei",
+    earlyTakeoff: "Absprung zu früh",
+  },
+
+  menu: {
+    tagline: "Skispringen wie unter DOS",
+    homage: { before: "Nach dem Vorbild von ", original: "Deluxe Ski Jump 2", after: " (Mediamond, Jussi Koskela)" },
+    navigation: "Hauptmenü",
+    training: "Training",
+    competition: "Wettkampf",
+    replays: "Wiederholungen",
+    outfit: "Outfit",
+    settings: "Einstellungen",
+    howTo: "So wird gesprungen",
+    install: "Spiel als App",
+    about: "Über das Spiel",
+    loadFiles: "DSJ2-Dateien laden",
+    resumeCompetition: "Wettkampf fortsetzen",
+    resumeCompetitionOf: { individual: "Einzelwettkampf fortsetzen", team: "Teamwettkampf fortsetzen" },
+    quit: "Spiel beenden",
+    quitRefused: (mac: boolean) =>
+      `Das Spiel kann die|sen Tab nicht selbst schlie|ßen. Du schließt ihn mit dem Kreuz oder mit ${mac ? "Cmd+W" : "Ctrl+W"}, und den Voll|bild|mo|dus ver|lässt du mit ${mac ? "Ctrl+Cmd+F" : "F11"}.`,
+    filesHelp:
+      "Die Schanzen aus DSJ2 stecken in der Datei Dsj.exe aus deiner Kopie des Spiels: Es genügt, sie auszuwählen. Dsj.dat ist nicht nötig, liefert aber die Schanzennamen deiner Spielversion. Die Dateien bleiben im Browser, nichts wird verschickt.",
+    originalCount: (count: number) => `Schanzen aus DSJ2: ${count}. `,
+    filesRemembered: (withDat: boolean) =>
+      `Dateien (${withDat ? "Dsj.exe, Dsj.dat" : "Dsj.exe"}) in diesem Browser gemerkt.`,
+    filesNotRemembered:
+      "Dieser Browser kann sie sich nicht merken: Nach dem Schließen der Seite musst du sie erneut wählen.",
+    filesForgotten: "Die gemerkten DSJ2-Dateien wurden aus dem Spiel entfernt.",
+    forgetFiles: "Gemerkte DSJ2-Dateien aus dem Spiel entfernen",
+    notPersistent: "Der Browser lässt kein Speichern zu: Rekorde verschwinden beim Schließen der Seite.",
+    replaysNotStored:
+      "Die Wiederholungen ließen sich nicht speichern: Neue können beim Schließen der Seite verschwinden.",
+    sourceCode: "Quellcode auf GitHub (neuer Tab)",
+  },
+
+  competition: {
+    setupTitle: "Wettkampf",
+    kind: "Art des Wettkampfs",
+    kinds: { individual: "Einzel", team: "Team" },
+    teams: "Teams",
+    teamName: (number: number) => `Team ${number}`,
+    lastTeam: "Im Wettkampf muss mindestens ein Team starten.",
+    teamControl: "Ganzes Team",
+    teamControls: { player: "Spieler", cpu: "Computer", mixed: "gemischt" },
+    memberControls: { player: "Spieler", cpu: "Computer" },
+    controlLabel: (who: string) => `Steuerung: ${who}`,
+    setMembers: "Springer festlegen",
+    setMembersOf: (team: string) => `Springer festlegen: ${team}`,
+    teamNameLabel: (team: string) => `Name des Teams: ${team}`,
+    memberNameLabel: (who: string) => `Name des Springers: ${who}`,
+    editTeam: "Team bearbeiten",
+    editColours: "Teamfarben bearbeiten",
+    editColoursOf: (team: string) => `Teamfarben bearbeiten: ${team}`,
+    defaultColours: "Standardfarben",
+    defaultColoursOf: (team: string) => `Standardfarben: ${team}`,
+    teamColours: (team: string) => `Farben des Teams: ${team}`,
+    teamSwatch: (team: string, part: string, colour: string) => `${team}, ${part}: ${colour}`,
+    teamPreview: (team: string) => `Vorschau des Springers im gewählten Outfit: ${team}`,
+    teamWatchCpu: "Computersprünge ansehen",
+    teamSummary: (count: number) => (count === 1 ? "1 Teamspringen" : `Teamcup: ${teamCompetitions(count)}`),
+    secondRound: "Reihenfolge im zweiten Durchgang",
+    secondRounds: {
+      fis: "vom letzten zum ersten Team (FIS)",
+      original: "wie im ersten Durchgang (DSJ2)",
+    },
+    hills: "Schanzen",
+    ownHills: "Eigene",
+    originalHills: "Aus DSJ2",
+    selectAllHills: "Alle auswählen",
+    clearHills: "Leeren",
+    noHill: "Für einen Wettkampf braucht es mindestens eine Schanze.",
+    doubleCup: "Doppelcup",
+    doubleCupNote: (on: boolean) =>
+      on
+        ? "Auf jeder ausgewählten Schanze gibt es zwei Springen: zuerst auf allen der Reihe nach, dann noch einmal in derselben Reihenfolge."
+        : "Auf jeder ausgewählten Schanze gibt es ein Springen. Mit dem Doppelcup sind es zwei, in derselben Reihenfolge der Schanzen.",
+    summary: (count: number) => (count === 1 ? "1 Springen" : `Weltcup: ${competitions(count)}`),
+    competitionOf: (n: number, of: number) => `Springen ${n} von ${of}`,
+    toCupStandings: "Weiter: Cupwertung",
+    toCupEnd: "Endstand",
+    cupTitle: "Weltcup",
+    teamCupTitle: "Teamcup",
+    cupAfter: (n: number, of: number) => `Gesamtwertung nach ${n} von ${of} Springen`,
+    cupEndSubtitle: (count: number) => `Endstand · ${competitions(count)}`,
+    cupNext: (hillLabel: string, n: number, of: number) => `Weiter: ${hillLabel} (Springen ${n} von ${of})`,
+    cupPoints: "Punkte",
+    cupLastPoints: "Zuletzt",
+    cupGained: (gained: number) => `+${gained}`,
+    leader: "Führung",
+    repeat: "Wettkampf wiederholen",
+    podium: "Podium",
+    podiumEntry: (place: number, name: string, total: number, won: number) =>
+      `${place}. Platz: ${name}, ${total} ${points(total)}, ${wins(won)}`,
+    podiumWins: (won: number) => `${won} S.`,
+    cupPointsText: (total: number) => `${total} Pkt.`,
+    players: "Spieler",
+    playerName: (number: number) => `Spieler ${number}`,
+    cpus: "Computergegner",
+    levels: ["am schwächsten", "schwach", "mittel", "gut", "super", "zufällig"],
+    levelLabel: (name: string) => `Stufe: ${name}`,
+    takesPart: (name: string) => `${name} startet`,
+    watchCpu: "Sprünge der Gegner ansehen",
+    disqualificationRule: "Disqualifikation",
+    disqualificationRules: {
+      original: "Strafpunkte (DSJ2)",
+      fis: "0 Punkte für den Durchgang (FIS)",
+    },
+    rivalLanding: "Landung der Computergegner",
+    rivalLandings: {
+      original: "wie in DSJ2",
+      improved: "verbessert",
+    },
+    start: "Wettkampf starten",
+    nobody: "Im Wettkampf muss mindestens ein Springer starten.",
+    boardTitle: "Springen",
+    round: (round: number) => `${round}. Durchgang`,
+    afterRound: (round: number) => `Ergebnisse nach dem ${round}. Durchgang`,
+    finalTitle: "Endwertung",
+    next: (name: string) => `Weiter: ${name} springt`,
+    nextRound: (round: number) => `${round}. Durchgang starten`,
+    menu: "Menü",
+    abandon: "Wettkampf abbrechen",
+    abandonQuestion: "Wettkampf verlassen?",
+    abandonLeave: "Zum Menü (Wettkampf wird gespeichert)",
+    abandonEnd: "Wettkampf beenden (Speicherstand wird gelöscht)",
+    abandonBack: "Zurück",
+    keptLine: (parts: readonly string[]) => parts.join(" · "),
+    keptCompetition: (n: number, of: number) => `Springen ${n} von ${of}`,
+    keptStandings: (n: number, of: number) => `Wertung nach ${n} von ${of}`,
+    keptOver: "Endstand",
+    keptFinal: "Endwertung",
+    keptTeams: "Teams",
+    keptUnreadable: "in dieser Spielversion nicht lesbar",
+    originalHillsByNumber: (numbers: readonly number[]) =>
+      numbers.length === 1 ? `Schanze Nr. ${numbers.join("")} aus DSJ2` : `Schanzen Nr. ${numbers.join(", ")} aus DSJ2`,
+    missingHills: (hills: string, originalOnly: boolean) =>
+      `Für diesen Wettkampf fehlen Schanzen: ${hills}. ${
+        originalOnly
+          ? "Die Schanzen aus DSJ2 erscheinen, sobald die DSJ2-Dateien im Hauptmenü geladen sind; der gespeicherte Wettkampf wartet."
+          : "Die eigenen Schanzen aus dieser Liste gibt es in dieser Spielversion nicht, daher lässt sich der Wettkampf hier nicht beenden."
+      }`,
+    replaceQuestion: (kept: string) =>
+      `Du hast einen gespeicherten Wettkampf (${kept}). Einen neuen beginnen? Der neue ersetzt den gespeicherten.`,
+    replaceYes: "Ja, neu beginnen",
+    replaceNo: "Nein, zurück",
+    saveToFile: "Wettkampf in Datei speichern",
+    fileTitle: "Wettkampf aus Telemark",
+    fileSaved: {
+      shared: "Wettkampfdatei geteilt.",
+      downloaded: "Die Wettkampfdatei ist bereit: Der Browser speichert sie oder fragt, wohin.",
+      cancelled: "",
+    },
+    loadFromFile: "Wettkampf aus Datei laden",
+    fileRefused: {
+      notContest: "Das ist keine Wettkampfdatei von Telemark.",
+      newer: "Diese Datei stammt aus einer neueren Spielversion.",
+      damaged: "Die Wettkampfdatei ist beschädigt oder unvollständig.",
+    },
+    startList: "Startliste",
+    duringRound: (round: number) => `Stand im ${round}. Durchgang`,
+    columns: {
+      place: "Platz",
+      placeShort: "Pl.",
+      startNumber: "Startnummer",
+      startNumberShort: "Nr.",
+      name: "Springer",
+      team: "Team",
+      jump: (round: number) => `${round}. DG`,
+      total: "Gesamt",
+      wins: "Siege",
+    },
+    cupTieRule:
+      "Bei Punktgleichheit liegt vorn, wer mehr Siege hat, dann mehr zweite Plätze und so weiter; bei völligem Gleichstand entscheidet das Los.",
+    teamCupTieRule:
+      "Bei Punktgleichheit liegt das Team mit mehr Siegen vorn, dann mit mehr zweiten Plätzen und so weiter; bei völligem Gleichstand entscheidet das Los.",
+    cupTieNarrow:
+      "Die Siege zeigt die Tabelle auf einem breiteren Bildschirm, zum Beispiel nach dem Drehen des Handys.",
+    distance: (distance: string) => `${distance} m`,
+    pointsUnit: "Pkt.",
+    pointsUnitShort: "P",
+    fell: "Sturz",
+    disqualifiedShort: "disq.",
+    disqualified: "Disqualifikation",
+    place: (place: number) => `${place}.`,
+    startNumberSpoken: (n: number) => `Startnummer ${n}`,
+    noJump: "-",
+    nextJumper: "springt jetzt",
+    nextJumperShort: "springt",
+    hillRecord: (distance: string, holder: string | undefined) =>
+      `Rekord auf diesem Gerät: ${distance} m${holder === undefined ? "" : ` · ${holder}`}`,
+    noHillRecord: "Rekord auf diesem Gerät: -",
+    nextWithPlace: (name: string, place: number) => `Weiter: ${name} springt (${place}.)`,
+    hudName: (name: string, round: number) => `${name.toUpperCase()} · ${round}. DURCHGANG`,
+    skip: "Überspringen",
+    skipKey: " (Enter)",
+  },
+
+  size: {
+    kb: (amount: string) => `${amount}\u00a0KB`,
+    mb: (amount: string) => `${amount}\u00a0MB`,
+  },
+
+  nowPlaying: {
+    training: (hillLabel: string) => `Training: ${hillLabel}`,
+  },
+
+  replays: {
+    title: "Wiederholungen",
+    intro:
+      "Hier liegen die Wiederholungen der Schanzenrekorde, gespeicherte und letzte Sprünge sowie geladene Wiederholungen: .rpl-Dateien aus DSJ2 und Wiederholungsdateien dieses Spiels. Ein Schanzenrekord wird von selbst gespeichert; einen anderen Sprung speicherst du im Sprung- oder Wiederholungsmenü: „Letzten Sprung speichern“.",
+    load: "Wiederholungen laden (*.rpl, Wiederholungsdatei *.json oder Archiv *.zip)",
+    needsGame:
+      "Wie|der|ho|lun|gen aus DSJ2 brau|chen Schan|zen aus DSJ2, und die er|schei|nen, so|bald die DSJ2-Da|tei|en im Haupt|me|nü ge|la|den sind.",
+    notReplay: "Das ist kei|ne DSJ2-Wie|der|ho|lungs|da|tei (.rpl).",
+    damaged: "Die Wie|der|ho|lungs|da|tei ist be|schä|digt: Die Prüf|sum|me stimmt nicht.",
+    badValues: "Die Wie|der|ho|lung ent|hält feh|ler|haf|te Da|ten und lässt sich nicht ab|spie|len.",
+    noHill: (hillNumber: number) =>
+      `Die ge|la|de|ne Dsj.exe hat kei|ne Schan|ze Nr. ${hillNumber}, von der die|se Wie|der|ho|lung stammt.`,
+    groups: { record: "Schanzenrekorde", kept: "Gespeichert", recent: "Letzte Sprünge", loaded: "Geladen" },
+    groupTitle: (name: string, count: number) => `${name} (${count})`,
+    empty: "Noch keine Wiederholungen gespeichert.",
+    row: (distance: string, total: string, date: string, size: string) =>
+      `${distance} · ${total}\u00a0Pkt. · ${date} · ${size}`,
+    when: (day: string, time: string) => `${day}\u00a0${time}`,
+    distance: (metres: string, fell: boolean) => (fell ? `${metres}\u00a0m (Sturz)` : `${metres}\u00a0m`),
+    watch: "Ansehen",
+    keep: "Speichern",
+    kept: "Gespeichert",
+    remove: "Löschen",
+    confirmRemove: CONFIRM_REMOVE,
+    confirmRemoveRow: (replay: string) => `Wirklich die Wiederholung ${replay} löschen?`,
+    usage: (count: number, used: string, budget: string) => `Wiederholungen: ${count}; belegt: ${used} von ${budget}.`,
+    removeOldest: "Älteste löschen",
+    removeOldestCount: "Wie viele der ältesten löschen (Rekorde bleiben)",
+    removed: (count: number) => `Ge|lösch|te Wie|der|ho|lun|gen: ${count}.`,
+    keptFull:
+      "Der Platz für ge|spei|cher|te Wie|der|ho|lun|gen (100) ist voll. Um neue zu spei|chern, ge|nügt es, äl|te|re zu lö|schen.",
+    loadedFull:
+      "Der Platz für ge|la|de|ne Wie|der|ho|lun|gen (100) ist voll. Um neue zu la|den, ge|nügt es, äl|te|re zu lö|schen.",
+    alreadyKept: "Dieser Sprung ist schon gespeichert.",
+    keptDone: "Ge|spei|chert.",
+    cleanedAway:
+      "Nicht ge|spei|chert. Die Lösch|re|gel für Wie|der|ho|lun|gen aus den Ein|stel|lun|gen wür|de ihn so|fort ent|fer|nen.",
+    olderRemoved: (count: number) =>
+      `Die Lösch|re|gel für Wie|der|ho|lun|gen aus den Ein|stel|lun|gen hat äl|te|re Wie|der|ho|lun|gen ge|löscht: ${count}.`,
+    notReady: "Die Wiederholungen werden noch geladen; gleich kannst du es erneut versuchen.",
+    removeArmed: `Du löschst, wenn du noch einmal „${CONFIRM_REMOVE}“ wählst.`,
+    select: (replay: string) => `Auswählen: ${replay}`,
+    rowAction: (action: string, replay: string) => `${action}: ${replay}`,
+    foldedSelected: (count: number) => `Ausgewählt: ${count}`,
+    selectAll: "Alle auswählen",
+    selectNone: "Auswahl aufheben",
+    exportSelected: (count: number) => `Auswahl exportieren (${count})`,
+    removeSelected: (count: number) => `Auswahl löschen (${count})`,
+    confirmRemoveSelected: (count: number) => `Wirklich ${count} ${replayWord(count)} löschen?`,
+    exportTitle: "Wiederholungen aus Telemark",
+    exported: {
+      shared: "Wie|der|ho|lungs|da|tei ge|teilt.",
+      downloaded: "Die Wie|der|ho|lungs|da|tei ist be|reit: Der Brow|ser spei|chert sie oder fragt, wo|hin.",
+      cancelled: "",
+    },
+    imported: (added: number, already: number) =>
+      already === 0
+        ? `Ge|la|de|ne Wie|der|ho|lun|gen: ${added}.`
+        : `Ge|la|de|ne Wie|der|ho|lun|gen: ${added}; schon ge|spei|chert: ${already}.`,
+    importUnreadable: (count: number) => `Nicht les|ba|re Wie|der|ho|lun|gen: ${count}.`,
+    importSkipped: (count: number) => `Über|sprun|ge|ne Da|tei|en, die kei|ne Wie|der|ho|lun|gen sind: ${count}.`,
+    importUnplaceable: (count: number, reasons: readonly string[]) =>
+      `Nicht hin|zu|ge|füg|te Wie|der|ho|lun|gen aus DSJ2: ${count}. ${reasons.join(" ")}`,
+    importCleanedAway: (count: number) =>
+      `Über|sprun|gen, weil die Lösch|re|gel für Wie|der|ho|lun|gen aus den Ein|stel|lun|gen sie so|fort ent|fer|nen wür|de: ${count}.`,
+    importUntrue: (count: number) => `Über|sprun|gen, weil sie nicht zum Er|geb|nis in der Da|tei pas|sen: ${count}.`,
+    notReplayFile:
+      "Das ist we|der ei|ne DSJ2-Wie|der|ho|lungs|da|tei (.rpl) noch ei|ne Wie|der|ho|lungs|da|tei die|ses Spiels.",
+    onlyForVisit:
+      "Dieser Browser kann Wiederholungen nicht dauerhaft speichern: Sie verschwinden beim Schließen der Seite.",
+    budgetFull:
+      "Die Wie|der|ho|lun|gen be|le|gen schon den gan|zen vor|ge|se|he|nen Platz. Um neue zu spei|chern, ge|nügt es, äl|te|re zu lö|schen.",
+    notTrue:
+      "Die|se Wie|der|ho|lung passt nicht zu die|ser Spiel|ver|si|on oder ist be|schä|digt und lässt sich da|her nicht an|se|hen.",
+    hillMissing:
+      "Die Schan|ze die|ser Wie|der|ho|lung fehlt im Spiel: Schan|zen aus DSJ2 er|schei|nen, so|bald die DSJ2-Da|tei|en im Haupt|me|nü ge|la|den sind.",
+    hillRetired:
+      "Die|ser Sprung wur|de auf ei|ner frü|he|ren Form der Schan|ze ge|macht, die es im Spiel nicht mehr gibt, da|her lässt sich die Wie|der|ho|lung nicht an|se|hen. Du kannst sie lö|schen.",
+    retiredHill: (hillLabel: string) => `${hillLabel} (alte Form)`,
+    rplExport: ".rpl exportieren",
+    rplExportLabel: (replay: string) => `Als DSJ2-Datei (.rpl) exportieren: ${replay}`,
+    rplTitle: "Wiederholung für DSJ2",
+    rplApproximate:
+      "In DSJ2 hat die|ser Sprung das|sel|be Er|geb|nis, aber die Be|we|gun|gen des Sprin|gers (zum Bei|spiel nach ei|nem Sturz) kön|nen et|was an|ders aus|se|hen.",
+    rplExportSelected: (count: number) => `Auswahl als .rpl exportieren (${count})`,
+    rplCheckingMany: (done: number, all: number) => `Sprün|ge wer|den für DSJ2-Da|tei|en ge|prüft: ${done} von ${all}…`,
+    rplExportedMany: (
+      files: number,
+      outcome: "shared" | "downloaded",
+      counts: { approximate: number; unfit: number; ownHills: number },
+    ) =>
+      [
+        `${outcome === "shared" ? "Ge|teil|te .rpl-Da|tei|en" : "Fer|ti|ge .rpl-Da|tei|en"}: ${files}${files > 1 ? " (in ei|nem .zip-Ar|chiv)" : ""}.${outcome === "shared" ? "" : " Der Brow|ser spei|chert sie oder fragt, wo|hin."}`,
+        counts.approximate > 0
+          ? `Mit klei|nem Un|ter|schied in den Be|we|gun|gen des Sprin|gers, bei glei|chem Er|geb|nis: ${counts.approximate}.`
+          : "",
+        counts.unfit > 0 ? `Nicht spei|cher|bar: ${counts.unfit}.` : "",
+        counts.ownHills > 0 ? `Über|sprun|gen, weil von ei|ge|nen Schan|zen: ${counts.ownHills}.` : "",
+        "In DSJ2 öff|nest du sie, wenn sie im Spiel|ord|ner lie|gen.",
+      ]
+        .filter((part) => part !== "")
+        .join(" "),
+    rplNoneFit: (unfit: number, ownHills: number) =>
+      [
+        "Kei|ner der aus|ge|wähl|ten Sprün|ge lässt sich als .rpl spei|chern.",
+        unfit > 0 ? `Pas|sen nicht in ei|ne DSJ2-Da|tei: ${unfit}.` : "",
+        ownHills > 0 ? `Von ei|ge|nen Schan|zen, die DSJ2 nicht kennt: ${ownHills}.` : "",
+      ]
+        .filter((part) => part !== "")
+        .join(" "),
+    keepForGood: "Dauerhaft speichern",
+    rplExported: {
+      shared: ".rpl-Da|tei ge|teilt. In DSJ2 öff|nest du sie, wenn sie im Spiel|ord|ner liegt.",
+      downloaded:
+        "Die .rpl-Da|tei ist be|reit: Der Brow|ser spei|chert sie oder fragt, wo|hin. In DSJ2 öff|nest du sie, wenn sie im Spiel|ord|ner liegt.",
+      cancelled: "",
+    },
+    rplUnfit:
+      "Die|ser Sprung lässt sich nicht als .rpl spei|chern: Ei|ne DSJ2-Da|tei fasst nicht al|le Ein|ga|ben, auf die der Sprung re|agiert hat (zum Bei|spiel ei|nen Ab|sprung nur mit der rech|ten Tas|te oder zwei ein|zel|ne Klicks beim Ab|sprung).",
+    rplUnfitMotion:
+      "Die|ser Sprung lässt sich nicht als .rpl spei|chern. Ei|ne DSJ2-Da|tei fasst et|wa 15 s Ver|än|de|rung der Vor|la|ge (mit Maus, Fin|ger oder Kip|pen), und in die|sem Sprung hat sie län|ger ge|dau|ert, zum Bei|spiel nach ei|nem Sturz.",
+    rplUnfitDiffers:
+      "Die|ser Sprung lässt sich nicht als .rpl spei|chern: Die DSJ2-Da|tei wür|de ei|nen an|de|ren Sprung ab|spie|len.",
+  },
+
+  gameFiles: {
+    datOnly: "Dsj.dat geladen. Die Schanzen stecken in Dsj.exe: Es genügt, noch diese Datei zu wählen.",
+    noExe: "Unter den gewählten Dateien ist keine Dsj.exe.",
+    loaded: (count: number) => `Geladene Schanzen: ${count}.`,
+    loadedWithNames: (count: number) => `Geladene Schanzen: ${count} (Namen aus Dsj.dat).`,
+    loadedWithoutDat: (count: number) => `Geladene Schanzen: ${count}. Die gewählte Dsj.dat wurde nicht verwendet.`,
+    unreadable:
+      "Die Dateien ließen sich nicht lesen: Es sind keine DSJ2-Dateien der Version 2.10P, oder sie sind beschädigt.",
+  },
+
+  hills: {
+    title: "Schanze für das Training wählen",
+    own: "Eigene Schanzen",
+    original: "Schanzen aus DSJ2",
+    kPoint: (kPointM: number) => `K${kPointM}`,
+    recordWord: "Rekord",
+    recordShort: "R.",
+    watchRecord: "Wiederholung",
+    watchRecordLabel: (hillLabel: string) => `Wiederholung des Rekords: ${hillLabel}`,
+  },
+
+  flags: {
+    unknownCountry: "Unbekanntes Land",
+    // oxfmt-ignore
+    countryName: {
+      AT: "Österreich", AU: "Australien", BE: "Belgien", BY: "Belarus", CA: "Kanada", CH: "Schweiz", CN: "China",
+      CZ: "Tschechien", DE: "Deutschland", DK: "Dänemark", EE: "Estland", ENG: "England", FI: "Finnland",
+      FR: "Frankreich", HU: "Ungarn", IE: "Irland", IS: "Island", IT: "Italien", JP: "Japan", KR: "Korea",
+      KZ: "Kasachstan", LT: "Litauen", LV: "Lettland", NL: "Niederlande", NO: "Norwegen", PL: "Polen",
+      RU: "Russland", SE: "Schweden", SI: "Slowenien", SK: "Slowakei", UA: "Ukraine", US: "USA",
+    },
+  },
+
+  settings: {
+    title: "Einstellungen",
+    language: "Sprache",
+    languageAuto: "wie im Browser",
+    leanTilt: "Vorlage: Kippen",
+    leanFinger: "Vorlage: Finger",
+    sensitivityGroup: "Empfindlichkeit der Steuerung",
+    sensitivityDown: "Weniger empfindlich",
+    sensitivityUp: "Empfindlicher",
+    replays: {
+      group: "Einstellungen der Wiederholungen",
+      recent: (count: number) => (count === 0 ? "Letzte Sprünge speichern: aus" : `Letzte Sprünge speichern: ${count}`),
+      maxAge: "Wiederholungen löschen, die älter sind als (Tage)",
+      maxSize: "Älteste löschen, wenn die Wiederholungen größer sind als (MB)",
+      recordsStay:
+        "Beide Regeln löschen gespeicherte und geladene Wiederholungen sowie letzte Sprünge; das Alter zählt ab dem Tag des Sprungs. Schanzenrekorde bleiben erhalten.",
+      sliderOn: "Wiederholungsregler: an",
+      sliderOff: "Wiederholungsregler: aus",
+      sliderNote: "Mit dem Regler unter dem Bild springst du zu jedem Moment der Wiederholung.",
+      ghostOn: "Rekordgeist: an",
+      ghostOff: "Rekordgeist: aus",
+      ghostNote:
+        "Im Training springt neben deinem Springer ein halb durchsichtiger Geist, der den auf diesem Gerät gespeicherten Schanzenrekord wiederholt.",
+    },
+    sensitivity: "Empfindlichkeit: ",
+    scenery: "Tageszeit",
+    sceneryName: { varied: "wechselnd", day: "Tag", dusk: "Dämmerung", night: "Nacht" },
+    weather: "Wetter",
+    weatherName: {
+      varied: "wechselnd",
+      clear: "ohne Niederschlag",
+      snow: "Schnee",
+      fog: "Nebel",
+      snowFog: "Schnee und Nebel",
+    },
+    soundOn: "Ton: an",
+    soundOff: "Ton: aus",
+    soundSet: "Klänge",
+    soundSetName: { own: "neu", original: "original" },
+    originalNeedsDat: (loadButton: string) =>
+      `Die Originalklänge stecken in der Datei Dsj.dat, die du im Hauptmenü lädst („${loadButton}“). Ohne sie spielen die neuen.`,
+    originalDatIncomplete: "Der geladenen Dsj.dat fehlen Originalklänge. Ohne sie spielen die neuen.",
+    ownVolumeGroup: "Lautstärke der neuen Klänge",
+    originalVolumeGroup: "Lautstärke der Originalklänge",
+    volumeDown: "Leiser",
+    volumeUp: "Lauter",
+    volume: (volume: number) => `Lautstärke: ${volume}%`,
+    volumeTest: "Lautstärke testen",
+    originalImprovedOn: "Verbesserte Originalklänge: an",
+    originalImprovedOff: "Verbesserte Originalklänge: aus",
+    originalImprovedNote:
+      "Das Blinken der grünen Ampel am Balken ist hörbar, Stürze sind lauter und schon ab dem Aufprall zu hören. Das Rauschen von Anlauf und Flug ist sauberer. Ausgeschaltet klingt das Spiel wie DSJ2.",
+    hintsOn: "Hinweise an der Schanze: an",
+    hintsOff: "Hinweise an der Schanze: aus",
+    shortcuts: (keys: readonly string[], on: boolean) =>
+      `Tasten ${keys.slice(0, -1).join(", ")} und ${keys.at(-1) ?? ""} beim Sprung: ${on ? "an" : "aus"}`,
+    fullscreenOn: "Vollbild: an",
+    fullscreenOff: "Vollbild: aus",
+    vibrationOn: "Vibration: an",
+    vibrationOff: "Vibration: aus",
+    distancePrecision: "Genauigkeit der Weite",
+    distancePrecisionName: { cm: "0,01 m", half: "0,5 m, wie in DSJ2" },
+    halfMetresNote:
+      "Beispiel: ein Sprung auf 100,37 m. Bei 0,01 m zeigen Sprungleiste und Wettkampftabelle 100,37 m, bei 0,5 m zeigen sie 100,0 m. Rekorde und die Liste der Wiederholungen nennen immer Zentimeter, und die Punkte zählen immer ab halben Metern, wie in DSJ2.",
+    countVisitsOn: "Meine Besuche zählen: an",
+    countVisitsOff: "Meine Besuche zählen: aus",
+    countVisitsNote: "Die Änderung gilt ab dem nächsten Laden des Spiels. Mehr: „Über das Spiel“, Teil „Datenschutz“.",
+    tiltRefused: "Kein Zugriff auf den Bewegungssensor: Die Vorlage steuerst du mit dem Finger.",
+    browserFullscreen: "Diesen Vollbildmodus hat der Browser eingeschaltet. Du beendest ihn mit F11.",
+  },
+
+  outfit: {
+    title: "Farben des Outfits bearbeiten",
+    part: { pants: "Hose", sleeves: "Ärmel", gloves: "Handschuhe", helmet: "Helm", skis: "Ski" },
+    swatch: [
+      "schwarz",
+      "grau",
+      "oliv",
+      "orange",
+      "braun",
+      "rot",
+      "karminrot",
+      "purpur",
+      "violett",
+      "blau",
+      "petrol",
+      "grün",
+    ],
+    preview: "Vorschau des Springers im gewählten Outfit",
+  },
+
+  about: {
+    title: "Über das Spiel",
+    sections: [
+      {
+        title: "Was ist Telemark",
+        text: "Telemark ist ein Skisprungspiel für den Browser. Die Sprungphysik bildet Deluxe Ski Jump 2 (Version 2.10P für DOS, 2001) getreu nach: Sie entstand aus der Analyse des Originalspiels und wird Bild für Bild damit verglichen. Grafik, Oberfläche und Ton sind neu, im Geist des Originals.",
+      },
+      {
+        title: "Danksagung",
+        text: "Ohne Deluxe Ski Jump gäbe es dieses Spiel nicht. Jussi Koskela hat ein Spiel geschaffen, in dem ein paar Mausbewegungen genügen, um den Flug zu spüren, und in dem um jeden Meter gekämpft wird. Auf seinen Schanzen ist eine Generation von Spielern groß geworden, auch in Polen. Vielen Dank.",
+      },
+      {
+        title: "Deluxe Ski Jump 2",
+        text: "Spiel: Jussi Koskela (Mediamond). Fotos: Kalevi Koskela. Polnische Übersetzung der Version 2.10P: Piotr „V-\u2060car“ Wikarek.",
+      },
+      {
+        title: "Telemark",
+        text: "Maciej Budzyński. Code unter der Lizenz GPL-3.0-or-later; Schrift Silkscreen unter der SIL Open Font License 1.1.",
+      },
+      {
+        title: "Unabhängiges Projekt",
+        text: "Telemark ist ein unabhängiges Projekt ohne Verbindung zu den Autoren oder Verlegern von Deluxe Ski Jump. Die DSJ2-Dateien gehören nicht zu Telemark: Die Schanzen aus DSJ2 liest das Spiel aus der eigenen Kopie des Spielers.",
+      },
+      {
+        title: "Datenschutz",
+        text: "Das im Netz veröffentlichte Spiel zählt Besuche mit Cloudflare Web Analytics. Bei jedem Laden der Seite liest ein Skript von Cloudflare im Browser die Adresse der Seite, die Seite, von der der Aufruf kam, die Ladezeiten sowie Name und Version von Browser und System und sendet sie an Cloudflare; das Land bestimmt Cloudflare anhand der IP-Adresse. Das Skript speichert nichts auf dem Gerät, und Cloudflare erklärt, Besucher nicht über Websites hinweg zu verfolgen. Das Zählen schaltest du in den Einstellungen aus („Meine Besuche zählen“); die Änderung gilt ab dem nächsten Laden des Spiels. Ausschalten oder Blockieren des Skripts ändert nichts am Spiel. Einstellungen, Rekorde, Wiederholungen und DSJ2-Dateien bleiben im Browser und werden nirgendwohin gesendet.",
+      },
+    ],
+  },
+
+  install: {
+    title: "Spiel als App",
+    intro: "Telemark lässt sich zum Startbildschirm des Handys hinzufügen oder auf dem Computer installieren.",
+    steps: [
+      {
+        title: "iPhone und iPad",
+        text: "Öffne das Spiel in Safari, tippe auf „Teilen“ (Quadrat mit Pfeil nach oben), wähle „Zum Home-Bildschirm“ und bestätige mit „Hinzufügen“.",
+      },
+      {
+        title: "Android",
+        text: "Öffne in Chrome das Menü (drei Punkte) und wähle „Zum Startbildschirm hinzufügen“ oder „App installieren“.",
+      },
+      {
+        title: "Computer: Chrome",
+        text: "Klicke auf das Symbol „Installieren“ in der Adressleiste oder öffne das Browsermenü, wähle „Streamen, speichern und teilen“ und dann „Seite als App installieren…“.",
+      },
+      {
+        title: "Computer: Edge",
+        text: "Öffne „Einstellungen und mehr“, wähle „Weitere Tools“, dann „Apps“ und „Diese Website als App installieren“.",
+      },
+      {
+        title: "Computer: Brave",
+        text: "Klicke auf das Installationssymbol in der Adressleiste.",
+      },
+      {
+        title: "Computer: Firefox (Windows: ab Version 143, Ausgabe aus dem Microsoft Store ab 150)",
+        text: "Klicke auf das Symbol für Web-Apps in der Adressleiste und füge das Spiel zur Taskleiste hinzu.",
+      },
+      {
+        title: "Computer: Safari (Mac, ab macOS 14)",
+        text: "Wähle im Menü „Ablage“ und dann „Zum Dock hinzufügen“.",
+      },
+      {
+        title: "Computer: andere Browser",
+        text: "Nicht jeder Browser auf dem Computer installiert Websites: Opera bietet das zum Beispiel nicht. Das Spiel läuft auch in einem normalen Tab, ohne Installation.",
+      },
+      {
+        title: "Nach der Installation",
+        text: "Das Spiel startet über sein eigenes Symbol, ohne Adressleiste, und läuft ohne Internet. Beim ersten Mal braucht es eine Verbindung, um sich vollständig herunterzuladen.",
+      },
+    ],
+    storageTitle: "Speicherplatz auf dem Gerät",
+    storageUsed: (size: string) =>
+      `Das Spiel belegt mit Rekorden, Wiederholungen und geladenen Dateien jetzt etwa ${size} (laut Browser).`,
+    storageUnknown: "Dieser Browser verrät nicht, wie viel Platz das Spiel belegt.",
+    storageChecking: "Ich prüfe…",
+    removalTitle: "Spiel entfernen",
+    removal: [
+      {
+        title: "iPhone und iPad",
+        text: "Halte das Spielsymbol auf dem Home-Bildschirm gedrückt und entferne es.",
+      },
+      {
+        title: "Android",
+        text: "Halte das Spielsymbol gedrückt und deinstalliere es.",
+      },
+      {
+        title: "Computer: Chrome",
+        text: "Öffne das Menü im Spielfenster, wähle „Telemark deinstallieren“ und dann „Entfernen“.",
+      },
+      {
+        title: "Computer: Edge",
+        text: "Öffne die Adresse edge://apps, wähle beim Spiel „Details“ und dann „Deinstallieren“.",
+      },
+      {
+        title: "Computer: Brave",
+        text: "Öffne das Menü im Spielfenster und deinstalliere die App, oder öffne die Adresse brave://apps und deinstalliere das Spiel dort.",
+      },
+      {
+        title: "Computer: Firefox",
+        text: "Klicke im letzten offenen Spielfenster auf das Symbol für Web-Apps in der Adressleiste: Das Spiel kehrt in einen normalen Firefox-Tab zurück und verschwindet aus der Taskleiste.",
+      },
+      {
+        title: "Computer: Mac",
+        text: "Lösche Telemark aus dem Ordner „Programme“ in deinem Benutzerordner (im Finder: „Gehe zu“, „Benutzerordner“).",
+      },
+      {
+        title: "Rekorde und Wiederholungen",
+        text: "Nach dem Entfernen der App können Rekorde, Wiederholungen und geladene DSJ2-Dateien bleiben. Sie verschwinden, wenn du die Daten dieser Website in den Browsereinstellungen löschst.",
+      },
+    ],
+  },
+
+  howTo: {
+    title: "So wird gesprungen",
+    steering: "Steuerung",
+    steeringName: { mouse: "Maus und Tastatur", touch: "Felder L und R", tilt: "Handy kippen" },
+    stepTitles: ["Start", "Absprung", "Flug", "Telemark", "Landung auf beiden Beinen", "Nächster Sprung", "Menü"],
+    steps: {
+      mouse: mouseSteps(true),
+      touch: [
+        "Wenn dir der Wind passt, tippst du auf Feld L, und der Springer fährt los. Für den Start bleiben 16 Sekunden.",
+        "Kurz vor der Schanzenkante tippst du auf die Felder L und R zugleich und hebst die Finger nach dem Absprung. Mit nur einem Feld wird der Absprung schwächer.",
+        "Du ziehst den Finger auf Feld L nach oben und unten, und der Springer ändert seine Vorlage. Der Finger kann den ganzen Flug dort bleiben; du kannst ihn auch heben und wieder auflegen.",
+        `${TELEMARK} Kurz über dem Boden tippst du auf Feld R, am besten etwa 0,4 Sekunden vor der Landung. Folgt der zweite Tipp auf R sofort auf den ersten, wird der Telemark schmal; je länger die Pause, desto breiter.`,
+        "Wenn du die Felder L und R zugleich berührst, landet der Springer auf beiden Beinen. Bei sehr weiten Sprüngen ist das sicherer, aber die Haltungsnoten sind niedriger.",
+        "Wenn die Noten erscheinen, tippst du auf Feld L und kommst zum nächsten Sprung.",
+        "Die Pausentaste in der Ecke des Bildschirms öffnet das Menü mit den Einstellungen und dieser Anleitung; das Spiel steht dann still.",
+      ],
+      tilt: [
+        "Wenn dir der Wind passt, tippst du auf den Bildschirm, und der Springer fährt los. Für den Start bleiben 16 Sekunden.",
+        "Kurz vor der Schanzenkante tippst du mit beiden Daumen zugleich auf den Bildschirm und hebst sie nach dem Absprung. Mit nur einem Daumen wird der Absprung schwächer.",
+        "Du kippst das Handy zu dir und von dir weg, und der Springer ändert seine Vorlage genau so weit, wie du kippst. Hältst du das Handy still, bleibt die Vorlage gleich.",
+        `${TELEMARK} Kurz über dem Boden tippst du mit einem Daumen auf den Bildschirm, am besten etwa 0,4 Sekunden vor der Landung. Folgt der zweite Daumen sofort auf den ersten, wird der Telemark schmal; je länger die Pause, desto breiter.`,
+        "Wenn du beide Daumen zugleich auflegst, landet der Springer auf beiden Beinen. Bei sehr weiten Sprüngen ist das sicherer, aber die Haltungsnoten sind niedriger.",
+        "Wenn die Noten erscheinen, tippst du auf den Bildschirm und kommst zum nächsten Sprung.",
+        "Die Pausentaste in der Ecke des Bildschirms öffnet das Menü mit den Einstellungen und dieser Anleitung; das Spiel steht dann still.",
+      ],
+    },
+    mouseWithoutLetters: mouseSteps(false),
+    competitionTitle: "Wettkampf",
+    competition: [
+      {
+        title: "Springen",
+        text: "Zwei Durchgänge. Im zweiten wird in umgekehrter Reihenfolge der Ergebnisse des ersten gesprungen, der Führende springt also zuletzt.",
+      },
+      {
+        title: "Weltcup",
+        text: "Mehrere Springen auf den ausgewählten Schanzen. Die Platzierung bringt Cuppunkte: 100, 80, 60, 50, 45, 40 und so weiter, bis 15 Punkte für den 16. Platz. Das erste Springen hat eine ausgeloste Startreihenfolge, die folgenden die umgekehrte Cupwertung: Der Führende startet zuletzt und springt im gelben Trikot.",
+      },
+      {
+        title: "Teamcup",
+        text: "Mehrere Teamspringen auf den ausgewählten Schanzen. Die Platzierung des Teams bringt Cuppunkte: 200, 160, 120 und 100. Auf der ersten Schanze ist die Reihenfolge der Teams ausgelost, auf den folgenden ist sie die umgekehrte Cupwertung, und die Springer des führenden Teams springen in gelben Trikots.",
+      },
+      {
+        title: "Teams",
+        text: "Im Teamwettkampf kannst du jedes der vier Teams benennen, seinen vier Springern Namen geben und die Farben wählen: jedes der fünf Teile des Outfits aus zwölf Tönen, mit Vorschau des Springers. Der Name darf höchstens 16 Zeichen haben, die das Spiel darstellen kann; andere Zeichen werden weggelassen, und ein leerer Name wird wieder zum Standardnamen. Ein begonnener Wettkampf behält die Namen und Farben vom Start; das Team eines Spielers ohne eigene Farben springt im Outfit des Spielers.",
+      },
+      {
+        title: "Punktgleichheit im Cup",
+        text: "Vorn liegt der Springer oder das Team mit mehr Siegen, dann mit mehr zweiten Plätzen und so weiter; bei völligem Gleichstand entscheidet das Los, wie in den FIS-Regeln. Während des Cups teilen sich Punktgleiche den Platz, in der Endwertung hat jeder seinen eigenen.",
+      },
+      {
+        title: "Landung der Gegner",
+        text: "In den Wettkampfeinstellungen: Bei „wie in DSJ2“ bereiten die Gegner die Landung früh vor, wie im Original, und stürzen deshalb öfter. Bei „verbessert“ landen sie später, wie ein guter Spieler: Sie stürzen seltener und springen etwas weiter.",
+      },
+    ],
+  },
+
+  offline: {
+    readiness: {
+      preparing: "Ich bereite das Spiel für die Nutzung ohne Internet vor.",
+      ready: "Bereit zum Spielen ohne Internet.",
+      unavailable: "Das Spielen ohne Internet ist noch nicht bereit.",
+    },
+    cause: {
+      "registration-refused":
+        "Der Browser hat das Speichern des Spiels nicht erlaubt (vielleicht ein privates Fenster oder eine Browsereinstellung).",
+      "install-failed":
+        "Die Spieldateien ließen sich nicht speichern. Vielleicht fehlt die Verbindung oder der Speicherplatz.",
+      "no-answer": "Der Browser hat nicht rechtzeitig geantwortet, ob das Spiel gespeichert ist.",
+      incomplete:
+        "Im Browserspeicher fehlt ein Teil der Spieldateien (vielleicht ist der Speicherplatz knapp oder die Websitedaten wurden gelöscht).",
+    },
+    retry: {
+      button: "Erneut versuchen",
+      checking: "Ich prüfe…",
+      ready: "Geschafft.",
+      unavailable: "Immer noch nicht bereit.",
+    },
+    reinstall: {
+      button: "Spiel neu installieren",
+      explanation: "Die Seite wird neu geladen. Spielstand, Rekorde, Wiederholungen und DSJ2-Dateien bleiben.",
+      reinstalling: "Ich installiere das Spiel neu…",
+      failed: "Die Neuinstallation ist nicht gelungen: Du kannst es noch einmal versuchen.",
+    },
+    detail: (detail: string) => `Details: ${detail}`,
+    updateWaiting: (version: string | null) =>
+      `${version === null ? "Es gibt ei|ne neue Spiel|ver|si|on." : `Es gibt ei|ne neue Spiel|ver|si|on: ${version}.`} Sie wird in|stal|liert, wenn du das Spiel ganz schließt (al|le Fens|ter, auf dem Han|dy auch die App im App-Um|schal|ter) und neu star|test.`,
+    updateFound: (version: string | null) =>
+      version === null ? "Es gibt eine neue Spielversion." : `Es gibt eine neue Spielversion: ${version}.`,
+    slowWay: "Du kannst auch al|le Fens|ter des Spiels schlie|ßen und es neu star|ten.",
+    updatedElsewhere:
+      "Das Spiel wur|de in ei|nem an|de|ren Fens|ter ak|tu|a|li|siert: In die|sem Fens|ter gilt die neue Ver|si|on nach dem Neu|la|den.",
+    reload: "Neu laden",
+    installNow: "Jetzt installieren",
+    installing: "Ich in|stal|lie|re…",
+    installFailed: "Die In|stal|la|ti|on ist nicht ge|lun|gen: Du kannst es noch ein|mal ver|su|chen.",
+    check: {
+      button: "Nach Updates suchen",
+      checking: "Ich prüfe…",
+      latest: "Du hast die neueste Version.",
+      close: "Meldung schließen",
+      found: "Es gibt eine neue Spielversion. Ich lade sie herunter.",
+      downloadFailed: "Die neue Version ließ sich nicht herunterladen: Du kannst es später versuchen.",
+      saving: "Das Spiel wird noch gespeichert.",
+      unreachable: "Keine Verbindung: Eine Prüfung ist gerade nicht möglich.",
+      unsaved: "Das Spiel ist noch nicht gespeichert: zuerst „Erneut versuchen“.",
+      unavailable: "Dieser Browser erlaubt keine Prüfung.",
+    },
+  },
+
+  jumpScreen: {
+    pause: "Pause und Einstellungen",
+    menuName: "Sprungmenü",
+    pauseKey: "ESC: MENÜ",
+    pauseKeyName: "ESC: MENÜ, Pause und Einstellungen",
+    canvas: (hillLabel: string, controls: ControlScheme, contest = false, letters = true) => {
+      const next = contest ? "weiter" : "noch einmal";
+      const how = {
+        mouse: `Linke Maustaste${letters ? " oder Z" : ""}: Start; beide Tasten${letters ? " oder Z und X" : ""}: Absprung; Maus oder Pfeiltasten: Vorlage; Taste kurz über dem Boden: Telemark; schnell die zweite Taste: schmaler Telemark; beide zugleich: Landung auf beiden Beinen; nach dem Sprung linke Taste${contest || !letters ? "" : " oder R"}: ${next}${letters ? "; P: Wiederholung; S: Sprung speichern" : ""}; in der Wiederholung Leertaste oder Klick: Pause; Esc: Menü mit Einstellungen und Anleitung.`,
+        touch: `Feld L: Start und Vorlage durch Ziehen des Fingers; Felder L und R zugleich: Absprung; Feld R kurz über dem Boden: Telemark; schnell noch einmal R: schmaler Telemark; Felder L und R zugleich: Landung auf beiden Beinen; nach dem Sprung Feld L: ${next}; in der Wiederholung Antippen des Bildes: Pause; Pausentaste: Menü mit Einstellungen und Anleitung.`,
+        tilt: `Bildschirm antippen: Start; beide Daumen zugleich: Absprung; Handy kippen: Vorlage; ein Daumen kurz über dem Boden: Telemark; schnell der zweite Daumen: schmaler Telemark; beide Daumen zugleich: Landung auf beiden Beinen; nach dem Sprung Bildschirm antippen: ${next}; in der Wiederholung Antippen des Bildes: Pause; Pausentaste: Menü mit Einstellungen und Anleitung.`,
+      };
+      return `Sprung von der Schanze ${hillLabel}. ${how[controls]}`;
+    },
+    resume: "Zurück zum Spiel",
+    held: (touch: boolean) => `Pause. Nach einem ${touch ? "Tipp" : "Klick"} springst du weiter.`,
+    resumeKey: " (Esc)",
+    again: "Noch einmal springen",
+    againKey: " (R)",
+    watchKey: " (P)",
+    keepKey: " (S)",
+    changeHill: "Schanze wechseln",
+    exit: "Zum Hauptmenü",
+    replay: {
+      watch: "Letzten Sprung ansehen",
+      speed: (speed: string) => `Tempo: ${speed}`,
+      fromStart: "Von Anfang an ansehen",
+      end: "Weiterspringen",
+      resume: "Zurück zur Wiederholung",
+      other: "Zurück zu den Wiederholungen",
+      jumpHere: "Auf dieser Schanze springen",
+      keepLast: "Letzten Sprung speichern",
+      notYet: "Ansehen und speichern geht, sobald der Springer im Auslauf stehen bleibt.",
+      position: "Zeitpunkt der Wiederholung",
+      positionValue: (now: string, total: string) => `${now} s von ${total} s`,
+      positionShort: (now: string, total: string) => `${now} / ${total}\u00a0s`,
+      keptLast: "Der letzte Sprung ist unter „Wiederholungen“ gespeichert.",
+      alreadyKept: "Dieser Sprung ist schon gespeichert.",
+    },
+    tiltQuestion:
+      "Vorlage durch Kippen des Handys steuern? Der Browser fragt nach dem Zugriff auf den Bewegungssensor.",
+    tiltYes: "Ja, durch Kippen",
+    tiltNo: "Nein, mit dem Finger",
+    tiltNoSensor: "Das Handy meldet keine Neigung: Diesmal steuerst du mit dem Finger.",
+    turnLandscape: "Wenn du das Handy quer drehst, gibt es mehr Platz für den Sprung.",
+    padKey: { left: "L", right: "R" },
+    padName: (label: string, shown: readonly string[]) => `${label}. ${shown.join(", ")}`,
+    leftPadHints: ["ziehen: Vorlage"],
+    rightPadHints: ["L+R: Absprung", "R: Telemark", "schnell 2x R: schmaler Telemark", "L+R im Flug: zwei Beine"],
+    leftPadTilt:
+      "Linke Bildschirmhälfte: Der erste Daumen auf dem Bildschirm ist die linke Taste, der zweite die rechte",
+    leftPad: "Linke Taste: Start und Absprung; im Flug ändert senkrechtes Ziehen die Vorlage",
+    rightPadTilt:
+      "Rechte Bildschirmhälfte: Der erste Daumen auf dem Bildschirm ist die linke Taste, der zweite die rechte",
+    rightPad:
+      "Rechte Taste: Absprung zusammen mit der linken; im Flug Telemark, zusammen mit der linken Landung auf beiden Beinen",
+  },
+
+  announcement: {
+    jumpStarted: "Sprung gestartet.",
+    replayStarted: "Wiederholung des Sprungs. Klick oder Tipp ins Bild: Pause, Esc: Menü.",
+    replayOver: {
+      own: "Ende der Wiederholung. Klick oder Tipp ins Bild: neuer Sprung.",
+      original: "Ende der Wiederholung. Klick oder Tipp ins Bild: Menü.",
+    },
+    replayReady: {
+      mouse: "Mit der Taste P siehst du den Sprung an, mit S speicherst du ihn.",
+      touch: "Im Menü kannst du den Sprung ansehen und speichern.",
+      tilt: "Im Menü kannst du den Sprung ansehen und speichern.",
+    },
+    nextJump: {
+      mouse: "Linke Taste oder R: noch einmal.",
+      mouseWithoutLetters: "Linke Taste: noch einmal.",
+      touch: "Feld L: noch einmal.",
+      tilt: "Bildschirm antippen: noch einmal.",
+    },
+    contestNext: {
+      mouse: "Linke Taste: weiter.",
+      touch: "Feld L: weiter.",
+      tilt: "Bildschirm antippen: weiter.",
+    },
+    contestOver: "Klick oder Tipp ins Bild: weiter.",
+    record: "Neuer Rekord auf diesem Gerät.",
+    disqualified: (reason: string) => `Disqualifikation: ${reason}`,
+    distance: (distance: string) => `${distance} Meter`,
+    landing: (distance: string) => `Landung: ${distance}`,
+    fall: (distance: string) => `Sturz: ${distance}`,
+    notes: (notes: string) => `Noten: ${notes}.`,
+    points: (total: string) => `Ergebnis: ${total} Punkte.`,
+  },
+
+  hud: {
+    playerName: "SPIELER 1",
+    newRecord: "NEUER REKORD AUF DIESEM GERÄT!",
+    recordNew: (distance: string) => `NEU: ${distance} ｍ`,
+    recordOld: (distance: string) => `ALT: ${distance} ｍ`,
+    recordSave: {
+      saving: "SPEICHERE...",
+      saved: "GESPEICHERT",
+      visit: "WEG, SOBALD DIE SEITE ZU IST",
+      failed: "SPEICHERN FEHLGESCHLAGEN",
+    },
+    neededToLead: (total: string, distance: string) => `FÜR PLATZ 1: ${total} ｐｋｔ (= ${distance} ｍ)`,
+    contestTotal: (total: string, place: number) => `${total} (${place})`,
+    disqualified: (reason: string, total: string) => `DISQ. ${reason} · ${total}`,
+    distance: (distance: string) => `${distance}\u2009ｍ`,
+    speed: (speed: string) => `${speed}\u2009ｋｍ／ｈ`,
+    points: (total: string) => `${total}\u2009ｐｋｔ`,
+    replay: (speed: string) => `WIEDERHOLUNG ${speed}`,
+    replayPaused: (speed: string) => `WIEDERHOLUNG ${speed}: PAUSE`,
+    phase: {
+      crash: "STURZ",
+      gate: "BALKEN",
+      inrun: "ANLAUF",
+      takeoff: "ABSPRUNG",
+      flight: "FLUG",
+      landing: "LANDUNG",
+      outrun: "AUSLAUF",
+    },
+    prompts: {
+      mouse: {
+        replay: "KLICK: PAUSE   ESC: MENÜ",
+        replayMenu: "KLICK: MENÜ",
+        nextJump: "KLICK: NOCHMAL   ESC: MENÜ",
+        replayReady: "P: ANSEHEN · S: SPEICHERN",
+        start: "LINKE TASTE: START",
+        takeoff: "BEIDE TASTEN AN DER KANTE",
+        lean: "MAUS: VORLAGE",
+        telemark: "TASTE KURZ VOR DEM BODEN: TELEMARK",
+        width: "SCHNELL ZWEITE TASTE: SCHMALER TELEMARK",
+        twoFeet: "BEIDE ZUGLEICH: AUF BEIDEN BEINEN",
+      },
+      touch: {
+        replay: "BILD ANTIPPEN: PAUSE",
+        replayMenu: "BILD ANTIPPEN: MENÜ",
+        nextJump: "L: NOCHMAL",
+        replayReady: "IM MENÜ: SPRUNG ANSEHEN ODER SPEICHERN",
+        start: "L: START",
+        takeoff: "L+R AN DER KANTE: ABSPRUNG",
+        lean: "IN FELD L ZIEHEN: VORLAGE",
+        telemark: "R KURZ VOR DEM BODEN: TELEMARK",
+        width: "GLEICH NOCHMAL R: SCHMALER TELEMARK",
+        twoFeet: "L+R: AUF BEIDEN BEINEN",
+      },
+      tilt: {
+        replay: "BILD ANTIPPEN: PAUSE",
+        replayMenu: "BILD ANTIPPEN: MENÜ",
+        nextJump: "BILDSCHIRM ANTIPPEN: NOCHMAL",
+        replayReady: "IM MENÜ: SPRUNG ANSEHEN ODER SPEICHERN",
+        start: "BILDSCHIRM ANTIPPEN: START",
+        takeoff: "ZWEI DAUMEN AN DER KANTE: ABSPRUNG",
+        lean: "HANDY KIPPEN: VORLAGE",
+        telemark: "DAUMEN KURZ VOR DEM BODEN: TELEMARK",
+        width: "GLEICH 2. DAUMEN: SCHMALER TELEMARK",
+        twoFeet: "2 DAUMEN ZUGLEICH: AUF BEIDEN BEINEN",
+      },
+    },
+  },
+
+  diagnostics: {
+    rate: (framesPerS: string, versionLabel: string) => `${framesPerS} B/s · ${versionLabel}`,
+    interval: (spread: string) => `Frame ${spread} ms`,
+    cost: (sim: string, draw: string) => `Sim. ${sim} · Zeichn. ${draw} ms`,
+    losses: (dropped: string, long: number) => `verlorene Schritte ${dropped} · lange Frames ${long}`,
+  },
+};
