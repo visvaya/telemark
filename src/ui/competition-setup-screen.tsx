@@ -20,6 +20,7 @@ import { Check, LevelSelect, RuleChoice } from "./setup-controls";
 import { TeamSetup } from "./team-setup";
 import { useEntryFocus } from "./use-entry-focus";
 import { useLatest } from "./use-latest";
+import { useNote } from "./use-note";
 import { useOnScreen } from "./use-on-screen";
 
 const T = () => UI_TEXT.competition;
@@ -264,7 +265,7 @@ function useReplacing(
   begin: () => void,
 ) {
   const [pending, setPending] = useState<Pending | null>(null);
-  const [fileMessage, setFileMessage] = useState("");
+  const [fileMessage, setFileMessage] = useNote("");
   const onScreen = useOnScreen();
   // A file read slowly goes on with the competition kept by then, not the one kept when it was chosen.
   const keptNow = useLatest(kept);

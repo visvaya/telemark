@@ -22,6 +22,7 @@ import { useNowPlaying } from "./now-playing";
 import { TouchPad } from "./touch-pad";
 import { useEntryFocus } from "./use-entry-focus";
 import { useJumpLoop } from "./use-jump-loop";
+import { useNote } from "./use-note";
 import { TOUCH_QUERY, useMediaQuery } from "./use-media-query";
 import { usePauseMenu } from "./use-pause-menu";
 import { ScreenNote } from "./screen-note";
@@ -213,6 +214,8 @@ function useVisitScenery(choice: Settings["scenery"], weather: Settings["weather
   return { scenery, sceneryChosen: choice !== entry.choice || weather !== entry.weather };
 }
 
+const NOTHING_KEPT = { text: "", scene: -1 };
+
 /**
  * Keeps the last jump that ended and leaves a note of what became of it. The note stays, for as long as the player
  * needs to read it, until the next thing happens: the menu opens or closes, or the jump says something new. An
@@ -226,7 +229,7 @@ function useKeepLastJump(
   replay: ReplayView | null,
   openingNote: string,
 ) {
-  const [kept, setKept] = useState({ text: "", scene: -1 });
+  const [kept, setKept] = useNote(NOTHING_KEPT);
   // Each opening and closing of the menu and each new announcement is a new scene, so neither a menu opened again
   // nor a later jump that says the same words brings the note back.
   const [seen, setSeen] = useState({ menuOpen, said, scene: 0 });

@@ -9,8 +9,6 @@ import { asSet, setWithin } from "./support/typeset-text";
 // No file of the original game is available to the tests: playing a replay of the original is covered by
 // src/ui/original-replay-choice.test.ts, and here only the screen and its refusals.
 
-/** The size of a replay of the original: 13 bytes of header, the 1205-byte record and its checksum. */
-
 // The list on the screen is not yet drawn again when the second file is read: it must be checked against the
 // list as it is by then. Both reads are let go at once, so nothing is drawn between them.
 test("the same file chosen twice before the list is drawn again is told as already there", async ({ page, traits }) => {

@@ -36,6 +36,8 @@ export function useLanguage(choice: LanguageChoice, signFont: SignFont): boolean
   useEffect(() => {
     if (choice === last.current) return undefined;
     last.current = choice;
+    // The last failure says nothing about a language only now asked for.
+    setFailed(null);
     const wanted = languageFor(choice, navigator.languages);
     let cancelled = false;
     if (wanted !== UI_LANGUAGE) {

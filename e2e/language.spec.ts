@@ -210,4 +210,40 @@ test.describe("what a screen has said, after another window has changed the lang
     await expect(question).toHaveCount(0);
     await expect(page.getByText(noteShowing(en.replays.removeArmed))).toHaveCount(0);
   });
+
+  test("a note about a refused file is not left in the language left behind", async ({ page, context, traits }) => {
+    await openSeededReplays(page, traits);
+    const file = { name: "notes.txt", mimeType: "application/octet-stream", buffer: Buffer.from("x") };
+    await page.locator('input[type="file"]').setInputFiles(file);
+    // Shown in its place and read out, so the note stands twice.
+    const note = page.getByText(noteShowing(pl.replays.notReplayFile));
+    await expect(note.first()).toBeVisible();
+    await chooseInAnotherWindow(context, "pl", "en");
+    await expect(page.getByRole("heading", { level: 1, name: en.replays.title, exact: true })).toBeVisible();
+    await expect(note).toHaveCount(0);
+  });
+});
+
+test.describe("a language that is still on its way", () => {
+  test.use({ locale: "pl-PL" });
+
+  test("is not said to be missing", async ({ page }) => {
+    const held = Promise.withResolvers<void>();
+    await page.route(/\/assets\/pl-[^/]+\.js$/, async (route) => {
+      await held.promise;
+      await route.continue();
+    });
+    await page.addInitScript(({ key, save }) => localStorage.setItem(key, save), {
+      key: SAVE_KEY,
+      save: JSON.stringify({ schemaVersion: 2, records: {}, settings: { language: "en" } }),
+    });
+    await page.goto("/");
+    await button(page, en.menu.settings).click();
+    const asked = page.waitForRequest(/\/assets\/pl-[^/]+\.js$/);
+    await page.getByRole("combobox", { name: en.settings.language, exact: true }).selectOption("pl");
+    await asked;
+    await expect(page.getByText(noteShowing(en.settings.languageFailed))).toHaveCount(0);
+    held.resolve();
+    await expect(page.getByRole("heading", { level: 1, name: pl.settings.title, exact: true })).toBeVisible();
+  });
 });

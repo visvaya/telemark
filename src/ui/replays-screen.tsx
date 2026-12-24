@@ -37,6 +37,7 @@ import { useFocusRescue } from "./use-focus-rescue";
 import { TOUCH_QUERY, useMediaQuery } from "./use-media-query";
 import { useLatest } from "./use-latest";
 import { useOnScreen } from "./use-on-screen";
+import { useNote } from "./use-note";
 import { cleanupOf, type useReplayShelf } from "./use-replay-shelf";
 
 const T = () => UI_TEXT.replays;
@@ -75,9 +76,9 @@ interface Props {
 
 /**
  * What the screen tells the player, and next to what: a replay's id, the selected ones, the clean-up or the file
- * that was read. It shows there, where the press was; a screen reader hears it from one place for all.
+ * that was read. It shows there, where the press was; a screen reader hears it from one place for all. `asks`: the
+ * note asks for the second press of a removal.
  */
-/** `asks`: the note asks for the second press of a removal. */
 type Message = { text: string; error: boolean; at: string; asks: boolean } | null;
 const AT_SELECTION = "selection";
 const AT_CLEANUP = "cleanup";
@@ -392,7 +393,7 @@ export function ReplaysScreen(props: Props) {
   const { shelf, originalHills, storeName, onBack, focusOnEntry } = props;
   const headingRef = useRef<HTMLHeadingElement>(null);
   useEntryFocus(headingRef, focusOnEntry);
-  const [message, setMessage] = useState<Message>(null);
+  const [message, setMessage] = useNote<Message>(null);
   const a = useReplayActions(props, setMessage, headingRef);
   // The note that asks for the second press goes when the question does: after it timed out the remove button reads as before.
   const shown = a.confirming === null && message?.asks === true ? null : message;
