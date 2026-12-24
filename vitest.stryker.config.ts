@@ -5,6 +5,7 @@ import { defineConfig } from "vitest/config";
 // wind through a jump, and the replay file read back and played through its input.
 export default defineConfig({
   test: {
+    setupFiles: ["src/test-support/polish-texts.ts"],
     include: [
       "src/sim/**/*.test.ts",
       "src/game/training-session.test.ts",

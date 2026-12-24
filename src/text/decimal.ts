@@ -1,6 +1,8 @@
-/** A number as Polish text writes it, with a decimal comma. */
+import { UI_TEXT } from "./ui-text";
+
+/** A number as the language shown writes it: a decimal comma or a decimal point. */
 export function formatDecimal(value: number, digits: number): string {
-  return value.toFixed(digits).replace(".", ",");
+  return value.toFixed(digits).replace(".", UI_TEXT.format.decimalSeparator);
 }
 
 /**

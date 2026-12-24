@@ -1,4 +1,4 @@
-// Finishes the production build in dist/: adds the font licence, release.json (with the version from
+// Finishes the production build in dist/: adds the font licences, release.json (with the version from
 // package.json) and the service worker, and writes the checksums of the whole package next to it. The rules
 // live in scripts/lib/release-rules.mjs.
 //
@@ -25,9 +25,11 @@ import {
 
 const PROJECT_ROOT = resolve(import.meta.dirname, "..");
 const WORKER_TEMPLATE_FILE = join(PROJECT_ROOT, "scripts", "lib", "service-worker-template.js");
-// The fonts are distributed inside the stylesheet, so their licence goes out with them.
-const FONT_LICENCE_SOURCE = join(PROJECT_ROOT, "src", "ui", "fonts", "OFL.txt");
-const FONT_LICENCE_PATH = "licenses/silkscreen-ofl.txt";
+// The fonts are distributed with the game, so their licences go out with them: file of src/ui/fonts, file of dist.
+const FONT_LICENCES = [
+  ["OFL.txt", "licenses/silkscreen-ofl.txt"],
+  ["fusion-pixel-OFL.txt", "licenses/fusion-pixel-ofl.txt"],
+];
 // How the host answers for the files: a change here is a change of the deployed game, with the same files.
 const HOST_CONFIGURATION_FILE = join(PROJECT_ROOT, "deploy", "wrangler.jsonc");
 
@@ -75,8 +77,10 @@ function main() {
   for (const generated of [RELEASE_FILES.RELEASE_JSON, RELEASE_FILES.SERVICE_WORKER]) {
     rmSync(join(distDir, generated), { force: true });
   }
-  mkdirSync(dirname(join(distDir, FONT_LICENCE_PATH)), { recursive: true });
-  copyFileSync(FONT_LICENCE_SOURCE, join(distDir, FONT_LICENCE_PATH));
+  for (const [source, path] of FONT_LICENCES) {
+    mkdirSync(dirname(join(distDir, path)), { recursive: true });
+    copyFileSync(join(PROJECT_ROOT, "src", "ui", "fonts", source), join(distDir, path));
+  }
 
   const template = readFileSync(WORKER_TEMPLATE_FILE, "utf8");
   const contentId = contentIdOf(describeFiles(distDir), template, readFileSync(HOST_CONFIGURATION_FILE, "utf8"));

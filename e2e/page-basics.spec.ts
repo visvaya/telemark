@@ -115,6 +115,10 @@ test.describe("without scripts", () => {
     // Playwright's text selectors skip the content of a noscript element, so it is found by its tag.
     await expect(page.locator("noscript > p")).toContainText("Telemark potrzebuje JavaScriptu");
     await expect(page.locator("noscript > p")).toBeVisible();
+    // Without scripts no language can be picked, so the note is there in all ten.
+    const lines = page.locator("noscript > p > span[lang]");
+    await expect(lines).toHaveCount(10);
+    for (const line of await lines.all()) await expect(line).toBeVisible();
     // The note of a game that is still loading shows after 1.5 s: it is not to show here at all.
     // oxlint-disable-next-line playwright/no-wait-for-timeout -- waits past the 1.5 s after which the note would show
     await page.waitForTimeout(2000);

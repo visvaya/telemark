@@ -1,8 +1,10 @@
 import { useRef, useState } from "react";
 import { requestTiltPermission, tiltSupported } from "../game/tilt-input";
-import type { Settings } from "../storage/save-data";
-import { UI_TEXT } from "../text/ui-text";
+import { LANGUAGE_CHOICES, SIGN_FONTS, type LanguageChoice, type Settings, type SignFont } from "../storage/save-data";
+import { LANGUAGE_NAMES } from "../text/language";
+import { UI_LANGUAGE, UI_TEXT } from "../text/ui-text";
 import type { Steering } from "./how-to-jump-text";
+import { EXTRA_SIGNS } from "./language-signs";
 import { RecordGhostToggle } from "./replay-settings";
 import { ChoiceList, SettingsControls, SoundSetControls, type OriginalSoundFiles } from "./settings-controls";
 import { useEntryFocus } from "./use-entry-focus";
@@ -20,10 +22,13 @@ interface Props {
   focusOnEntry: boolean;
   originalSounds: OriginalSoundFiles;
   onTestSound: () => void;
+  /** The chosen language could not be fetched, so the one shown stays. */
+  languageFailed: boolean;
 }
 
 /** The settings of the game on a screen of their own, opened from the main menu. */
-export function SettingsScreen({ settings, onSettings, onBack, focusOnEntry, originalSounds, onTestSound }: Props) {
+export function SettingsScreen(props: Props) {
+  const { settings, onSettings, onBack, focusOnEntry, originalSounds, onTestSound, languageFailed } = props;
   const headingRef = useRef<HTMLHeadingElement>(null);
   useEntryFocus(headingRef, focusOnEntry);
   const touch = useMediaQuery(TOUCH_QUERY);
@@ -49,6 +54,30 @@ export function SettingsScreen({ settings, onSettings, onBack, focusOnEntry, ori
       </h1>
       <hr className="rule" />
       <div className="settings-list">
+        {/* First, where someone who cannot read the language shown finds it. */}
+        <ChoiceList<LanguageChoice>
+          label={UI_TEXT.settings.language}
+          choices={LANGUAGE_CHOICES}
+          names={{ auto: UI_TEXT.settings.languageAuto, ...LANGUAGE_NAMES }}
+          // Each language is named in itself.
+          langOf={(choice) => (choice === "auto" ? undefined : choice)}
+          value={settings.language}
+          onChange={(language) => onSettings({ language })}
+        />
+        {languageFailed && (
+          <p className="note error" role="status">
+            {UI_TEXT.settings.languageFailed}
+          </p>
+        )}
+        {EXTRA_SIGNS[UI_LANGUAGE] && (
+          <ChoiceList<SignFont>
+            label={UI_TEXT.settings.signFont}
+            choices={SIGN_FONTS}
+            names={UI_TEXT.settings.signFontName}
+            value={settings.signFont}
+            onChange={(signFont) => onSettings({ signFont })}
+          />
+        )}
         <SettingsControls
           settings={settings}
           onSettings={onSettings}

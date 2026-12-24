@@ -5,7 +5,7 @@ import { TEAM_SIZE, type TeamSettings } from "../game/team-competition";
 import type { CountryCode } from "../render/flags";
 import { UI_TEXT } from "../text/ui-text";
 
-const T = UI_TEXT.competition;
+const T = () => UI_TEXT.competition;
 type Teams = TeamSettings["teams"];
 
 /** Who the computer jumpers of a competition are, by slot: a team competition has its own. */
@@ -37,7 +37,7 @@ export function competitorName(c: Competitor | undefined, rivals: readonly Rival
   if (c === undefined) return "";
   const custom = teams === undefined ? undefined : memberOf(c, teams)?.name;
   if (custom !== undefined) return custom;
-  return c.kind === "player" ? T.playerName(c.slot + 1) : (rivals[c.slot]?.name ?? "");
+  return c.kind === "player" ? T().playerName(c.slot + 1) : (rivals[c.slot]?.name ?? "");
 }
 
 /**
@@ -49,6 +49,12 @@ export function competitorShortName(c: Competitor | undefined, rivals: readonly 
   if (c?.kind !== "cpu") return name;
   const [first, ...rest] = name.split(" ");
   return rest.length === 0 || first === undefined ? name : `${first.charAt(0)}. ${rest.join(" ")}`;
+}
+
+/** Who a hill record is kept for: a name, or the number of a player who has none of their own. */
+export function competitorRecordHolder(c: Competitor, rivals: readonly Rival[], teams?: Teams): string | number {
+  const custom = teams === undefined ? undefined : memberOf(c, teams)?.name;
+  return c.kind === "player" && custom === undefined ? c.slot + 1 : competitorShortName(c, rivals, teams);
 }
 
 /** The country of a computer jumper; none for a player. */
@@ -64,7 +70,7 @@ export function teamName(slot: number, teams?: Teams): string {
   const custom = teams?.[slot]?.name;
   if (custom !== undefined) return custom;
   const country = teamCountry(slot);
-  return country === null ? T.teamName(slot + 1) : UI_TEXT.flags.countryName[country];
+  return country === null ? T().teamName(slot + 1) : UI_TEXT.flags.countryName[country];
 }
 
 /** The colours of a team: its own when edited, otherwise the player's own or those of its leading jumper. */

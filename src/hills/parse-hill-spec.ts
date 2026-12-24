@@ -1,7 +1,7 @@
 import type { HillLook, InrunSupport } from "../render/hill-look";
 import { fontDraws, textWidth } from "../render/pixel-font";
 import type { InrunSpec, LandingSpec } from "../sim/hill-setup";
-import { UI_TEXT } from "../text/ui-text";
+import { messages as polish } from "../text/locales/pl";
 import { HILL_SPEC_SCHEMA_VERSION, type HillProblem, type HillSpec } from "./hill-spec";
 import { HILL_SPEC_LIMITS, type NumberLimit } from "./hill-spec-limits";
 import { HILL_TITLE_MAX_WIDTH_PX } from "./hill-title";
@@ -309,7 +309,7 @@ export function parseHillSpec(input: unknown): HillSpecResult {
   const name = readName(r, root);
   const kPointM = r.num(root, "", "kPointM", HILL_SPEC_LIMITS.kPointM);
   if (name !== null && Number.isInteger(kPointM)) {
-    const width = textWidth(UI_TEXT.hillLabel(name, kPointM));
+    const width = textWidth(polish.hillLabel(name, kPointM));
     if (width > HILL_TITLE_MAX_WIDTH_PX) {
       r.report("name-width", "name", `title ${width} px wide, at most ${HILL_TITLE_MAX_WIDTH_PX} px`);
     }

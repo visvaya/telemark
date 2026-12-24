@@ -2,6 +2,8 @@ import { readFileSync } from "node:fs";
 import { brotliDecompressSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
 import { fontDraws } from "../render/pixel-font";
+import { LANGUAGE_IDS, type LanguageId } from "../text/language";
+import { EXTRA_SIGNS } from "./language-signs";
 
 /**
  * Names keep every character the picture's font draws (`fontDraws`), and the menus set them in the text font and in
@@ -126,13 +128,99 @@ function missingFrom(families: readonly string[]): string[] {
   );
 }
 
+/** The families of the text's stack, as app.css names them. */
+function textStack(): string[] {
+  const stack = /--font-body:([^;]+);/u.exec(read("app.css").toString("utf8"))?.[1] ?? "";
+  return [...stack.matchAll(/"([^"]+)"/gu)].map(([, family = ""]) => family);
+}
+
+/** The family of the text's stack that draws a character: the first with a face that covers it. */
+const drawnBy = (code: number) => textStack().find((family) => facesOf([family]).some((face) => face.covers(code)));
+
 describe("fonts of names", () => {
   it("hold every character a name can hold in the stack of the text", () => {
-    const stack = /--font-body:([^;]+);/u.exec(read("app.css").toString("utf8"))?.[1] ?? "";
-    expect(missingFrom([...stack.matchAll(/"([^"]+)"/gu)].map(([, family = ""]) => family))).toEqual([]);
+    expect(missingFrom(textStack())).toEqual([]);
   });
 
   it("hold every character a name can hold in the headings' own font", () => {
     expect(missingFrom(["Telemark Screen"])).toEqual([]);
+  });
+
+  // Silkscreen's mark over its "A" with a ring is shaped like a caron, so it reads as the breve of "\u0102".
+  it("draw the A with a ring in the text from this project's font, not from Silkscreen", () => {
+    expect([0xc5, 0xe5].map(drawnBy)).toEqual(["Telemark Polish", "Telemark Polish"]);
+  });
+});
+
+/** The family of `--font-signs`, which both stacks of app.css name after the game's own faces. */
+function signFamilies(): string[] {
+  const value = /--font-signs:([^;]+);/u.exec(read("app.css").toString("utf8"))?.[1] ?? "";
+  return [...value.matchAll(/"([^"]+)"/gu)].map(([, family = ""]) => family);
+}
+
+/**
+ * The characters a catalog has screens or the picture draw, past ASCII. The source is read, so a text built by a
+ * function counts too, and an escape counts as what it writes. Spaces and format characters draw nothing.
+ */
+function catalogCharacters(language: LanguageId): string[] {
+  const source = read(`../text/locales/${language}.ts`)
+    .toString("utf8")
+    .replaceAll(/\\u([0-9a-f]{4})/giu, (_escape, code: string) => String.fromCharCode(Number.parseInt(code, 16)));
+  return [...new Set(source)].filter((ch) => ch > "~" && !/[\s\p{Cf}]/u.test(ch));
+}
+
+/** The characters of the list that none of the families' faces draws on the screens. */
+function missingOnScreens(families: readonly string[], characters: readonly string[]): string[] {
+  const faces = facesOf(families);
+  return characters.filter((ch) => !faces.some((face) => face.covers(ch.codePointAt(0) ?? 0)));
+}
+
+/**
+ * The characters of a catalog the game's own fonts lack: on the screens any the text's stack has no face for, and in
+ * the picture, which draws names and no punctuation of the screens', any letter its font has no glyph for.
+ */
+function lackedBy(language: LanguageId): string[] {
+  const characters = catalogCharacters(language);
+  const letters = characters.filter((ch) => /\p{L}/u.test(ch) && !fontDraws(ch));
+  return [...new Set([...missingOnScreens(textStack(), characters), ...letters])];
+}
+
+const WITH_SIGNS = LANGUAGE_IDS.filter((id) => EXTRA_SIGNS[id] !== undefined);
+
+/**
+ * A language whose characters the game's own fonts lack states what draws them (language-signs.ts): a face for the
+ * screens, glyphs for the picture, and a choice of the device's own faces on the settings screen.
+ */
+describe("fonts of the catalogs", () => {
+  it.each(LANGUAGE_IDS.filter((id) => !WITH_SIGNS.includes(id)))(
+    "the game's own draw every character of %s, which therefore offers no choice",
+    (language) => {
+      expect(catalogCharacters(language).length).toBeGreaterThan(0);
+      expect(lackedBy(language)).toEqual([]);
+    },
+  );
+
+  describe.each(WITH_SIGNS)("the signs of %s", (language) => {
+    const signs = EXTRA_SIGNS[language];
+    if (signs === undefined) return;
+
+    it("are ones the game's own fonts lack, with a face that both stacks name", () => {
+      expect(lackedBy(language).length).toBeGreaterThan(0);
+      expect(signFamilies()).toContain(signs.face);
+    });
+
+    it("are all drawn on the screens", () => {
+      expect(missingOnScreens([...textStack(), signs.face], catalogCharacters(language))).toEqual([]);
+    });
+
+    // A changed text may use a character neither has; the font is then built again (tools/font).
+    it("are all drawn in the picture", async () => {
+      const glyphs = await signs.glyphs();
+      expect(lackedBy(language).filter((ch) => !(ch in glyphs) && !fontDraws(ch))).toEqual([]);
+    });
+
+    it("include on the screens every character of the picture's table", async () => {
+      expect(missingOnScreens([...textStack(), signs.face], Object.keys(await signs.glyphs()))).toEqual([]);
+    });
   });
 });

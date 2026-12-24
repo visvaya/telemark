@@ -2,8 +2,10 @@ import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { startStaticServer, type StaticServer } from "../scripts/lib/static-server.mjs";
+import { LANGUAGE_IDS, type LanguageId } from "../src/text/language";
 import { SINGLE_FILE_DIR, SINGLE_FILE_NAME } from "./releases/paths";
 import { builtInHill, button, jumpCanvas, TEXT } from "./support/app";
+import { CATALOGS, chooseLanguage } from "./support/catalogs";
 import { expect, test } from "./support/fixtures";
 import { asBrowserBelowTheFloor } from "./support/old-browser";
 import { OFFLINE_NOTE, UPDATE_CHECK } from "./support/pwa";
@@ -77,6 +79,23 @@ test("the single-file page tells a browser too old for the game to update, as th
   await page.goto(`${running().origin}/${SINGLE_FILE_NAME}`);
   await expect(page.getByRole("status").filter({ hasText: /za stara dla gry Telemark/ })).toBeVisible();
   await expect(page.getByRole("heading", { name: TEXT.menuHeading })).toHaveCount(0);
+});
+
+test.describe("the single-file page in a Japanese browser", () => {
+  test.use({ locale: "ja-JP" });
+
+  test("holds every language and changes between them with nothing to fetch", async ({ page }) => {
+    await page.goto(`${running().origin}/${SINGLE_FILE_NAME}`);
+    await button(page, CATALOGS.ja.menu.settings).click();
+    let shown: LanguageId = "ja";
+    for (const id of [...LANGUAGE_IDS, "ja" as const]) {
+      await chooseLanguage(page, shown, id);
+      await expect(page.locator("html")).toHaveAttribute("lang", id);
+      shown = id;
+    }
+    await page.evaluate(() => document.fonts.ready);
+    expect(pageRequests()).toEqual([`/${SINGLE_FILE_NAME}`]);
+  });
 });
 
 test("the single-file page works inside a frame", async ({ page }) => {

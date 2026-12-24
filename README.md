@@ -10,8 +10,11 @@ Telemark is a working title.
 
 ## Status
 
-As of 2026-12-23: in active development. The team cup, with editing the teams' names, the jumpers' names and the
-teams' colours, is the newest feature.
+As of 2026-12-24: in active development. The game in ten languages is the newest feature.
+
+- The interface is in Polish, English, German, Norwegian, Slovene, Finnish, French, Japanese, Czech and Slovak,
+  after the browser's language or as chosen in Settings. No native speaker has read the translations yet;
+  corrections are welcome.
 
 - Playable: training mode on 23 built-in hills (K50 to K300) and on the 37 original hills, a replay of the last jump
   (pause, half and quarter speed), the original's `.rpl` replays from your own copy of the game, and competitions
@@ -127,7 +130,7 @@ skipped. See `docs/testing.md`.
 | `src/pwa` | service worker registration, offline state, the picture the icons are made of |
 | `public` | web manifest, icons, the host's headers file |
 | `tools/re` | reverse-engineering tools (disassembler, headless DOS emulator, trace capture) |
-| `tools/font` | generators of the screens' font (from the jump picture's own glyphs) and of the letters that the Silkscreen font lacks |
+| `tools/font` | generators of the screens' font (from the jump picture's own glyphs), of the letters that the Silkscreen font lacks and of the Japanese font |
 | `scripts` | the release step and service worker, checks of the build and of a deployment, the test server, the single-file build |
 | `deploy` | the pinned deployment tool and its configuration |
 | `docs` | specifications and guides, see below |
@@ -189,7 +192,10 @@ Deluxe Ski Jump is a name of its respective owner and is used here only to descr
 contains no files from the original game; the game reads them from the player's own copy, locally.
 
 The pixel font is Silkscreen with added letters and signs, under the SIL Open Font License 1.1 (`src/ui/fonts/OFL.txt`;
-the built game carries the same text as `licenses/silkscreen-ofl.txt`). The screens' headings and choices use the
+the built game carries the same text as `licenses/silkscreen-ofl.txt`). Japanese kana and kanji come from a subset of
+[Fusion Pixel Font](https://github.com/TakWolf/fusion-pixel-font), built by `tools/font/make_japanese_font.py`, under
+the SIL Open Font License 1.1 and the licences of its source fonts (`src/ui/fonts/fusion-pixel-OFL.txt`, in the built
+game `licenses/fusion-pixel-ofl.txt`). The screens' headings and choices use the
 jump picture's own font, generated from `src/render/pixel-font.ts` by `tools/font/make_screen_font.py` and licensed
 with the rest of the game.
 
@@ -201,5 +207,5 @@ This program is free software: you can redistribute it and/or modify it under th
 License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any
 later version. It is distributed without any warranty. See `LICENSE` for the full text.
 
-The license covers this project's own code and documentation. It does not cover the original game, and the font
-keeps its own license (see Legal).
+The license covers this project's own code and documentation. It does not cover the original game, and the fonts from
+others keep their own licenses (see Legal).

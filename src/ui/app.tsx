@@ -15,7 +15,7 @@ import {
 import { detectGameFilesStore, type GameFiles, type GameFilesStore } from "../storage/game-files-store";
 import { detectBackend, loadSave, type StorageBackend } from "../storage/save-store";
 import { readOriginalSounds } from "../original/dsj-sounds";
-import { UI_TEXT } from "../text/ui-text";
+import { UI_LANGUAGE, UI_TEXT } from "../text/ui-text";
 import { typeset } from "./typeset";
 import { HillScreen } from "./hill-screen";
 import { HowToScreen } from "./how-to-jump";
@@ -38,6 +38,7 @@ import { useOfflineState } from "./use-offline-state";
 import { usePageSounds, type PageSounds } from "./use-sound-engine";
 import { saveSync } from "./save-sync";
 import { useFocusRules } from "./use-focus-rules";
+import { useLanguage } from "./use-language";
 import { useRecordGhost, useReplayShelf } from "./use-replay-shelf";
 import { importGameFiles, restoreGameFiles } from "./game-files-startup";
 import { useCompetition } from "./use-competition";
@@ -77,6 +78,8 @@ interface SideProps {
   settings: Settings;
   originalSounds: OriginalSoundFiles;
   sounds: PageSounds;
+  /** The chosen language could not be fetched. */
+  languageFailed: boolean;
   onSettings: (change: Partial<Settings>) => void;
   onBack: () => void;
   focusOnEntry: boolean;
@@ -86,7 +89,8 @@ interface SideProps {
  * The screens beside the game itself: the two with instructions, the one about the game and the settings; each
  * leads back to the menu.
  */
-function SideScreen({ kind, settings, onSettings, onBack, focusOnEntry, originalSounds, sounds }: SideProps) {
+function SideScreen(props: SideProps) {
+  const { kind, settings, onSettings, onBack, focusOnEntry, originalSounds, sounds, languageFailed } = props;
   if (kind === "settings") {
     return (
       <SettingsScreen
@@ -96,6 +100,7 @@ function SideScreen({ kind, settings, onSettings, onBack, focusOnEntry, original
         focusOnEntry={focusOnEntry}
         originalSounds={originalSounds}
         onTestSound={sounds.onTest}
+        languageFailed={languageFailed}
       />
     );
   }
@@ -262,10 +267,15 @@ function useScreens(onLeaveMenu: () => void) {
   // What follows the screen: the title of the page, and the scroll position. A new screen starts at its top; the
   // page would otherwise keep the scroll position of the screen before it, so a screen opened from the end of a
   // long one would show its middle. Before the paint, so the old position never shows.
+  const title = screenTitle(screen.kind === "contest-jump" ? { kind: "jump", hill: screen.hill } : screen);
+  // The screen last brought to its top: another language changes the title and leaves the page where it is.
+  const atTop = useRef<Screen | null>(null);
   useLayoutEffect(() => {
-    document.title = screenTitle(screen.kind === "contest-jump" ? { kind: "jump", hill: screen.hill } : screen);
+    document.title = title;
+    if (atTop.current === screen) return;
+    atTop.current = screen;
     window.scrollTo(0, 0);
-  }, [screen]);
+  }, [screen, title]);
   useFirstScreenMark();
   const show = (next: Screen) => {
     if (next.kind !== "menu") onLeaveMenu();
@@ -286,7 +296,8 @@ function useFirstScreenMark(): void {
 function useGameFiles() {
   const [originalHills, setOriginalHills] = useState<HillChoice[]>([]);
   const [gameFiles, setGameFiles] = useState<GameFiles>({});
-  const [filesMessage, setFilesMessage] = useState<{ text: string; error: boolean } | null>(null);
+  // Whether to say that the kept files were dropped; the words are those of the language shown.
+  const [filesDropped, setFilesDropped] = useState(false);
   const [filesStore] = useState<GameFilesStore>(detectGameFilesStore);
   const [filesStoreName, setFilesStoreName] = useState(filesStore.name);
   // A startup restore that settles late gives way: to files the player chose or forgot meanwhile, and its note to
@@ -308,7 +319,7 @@ function useGameFiles() {
         setGameFiles(restored.files);
       }
       if (restored.kind === "dropped" && !menuLeft.current) {
-        setFilesMessage({ text: UI_TEXT.gameFiles.unreadable, error: true });
+        setFilesDropped(true);
       }
     });
     return () => {
@@ -317,7 +328,7 @@ function useGameFiles() {
   }, [filesStore]);
   const clearFilesMessage = () => {
     menuLeft.current = true;
-    setFilesMessage(null);
+    setFilesDropped(false);
   };
 
   /** Takes in the chosen files; gives back what to tell the player, or null when they were removed meanwhile. */
@@ -352,7 +363,7 @@ function useGameFiles() {
     originalHills,
     gameFiles,
     filesStoreName,
-    filesMessage,
+    filesMessage: filesDropped ? { text: UI_TEXT.gameFiles.unreadable, error: true } : null,
     clearFilesMessage,
     onChooseFiles,
     onForgetFiles,
@@ -395,12 +406,18 @@ function useStoredSave() {
   return { save, persistent: backend.name !== "memory" && !saveFailed, kept: backend.name !== "memory", update };
 }
 
+/** The change of a setting, and the chosen language and font put on the screen; the language may fail. */
+function useSettings({ language, signFont }: Settings, update: ReturnType<typeof useStoredSave>["update"]) {
+  const onSettings = (change: Partial<Settings>) => update((prev) => withSettings(prev, change));
+  return { onSettings, languageFailed: useLanguage(language, signFont) };
+}
+
 interface ContestContext {
   contest: ReturnType<typeof useCompetition>;
   save: SaveData;
   recordSave: RecordSave;
   onSettings: (change: Partial<Settings>) => void;
-  onFinished: (hill: HillChoice, result: JumpResult, recording: JumpRecording, holder?: string) => void;
+  onFinished: (hill: HillChoice, result: JumpResult, recording: JumpRecording, holder?: string | number) => void;
   keepJump: (hill: HillChoice, jump: FinishedJump) => KeepOutcome;
   hills: readonly HillChoice[];
   navigated: boolean;
@@ -562,10 +579,10 @@ function useJumps({ save, kept, update }: ReturnType<typeof useStoredSave>, scre
   const replays = useReplayShelf(save.settings.replays);
   const ghost = useRecordGhost(replays.shelf, screen.kind === "jump" ? screen.hill : null, save.settings.recordGhost);
   const [recordWrite, setRecordWrite] = useState<RecordWrite>("stored");
-  const onFinished = (hill: HillChoice, result: JumpResult, recording: JumpRecording, holder?: string) => {
+  const onFinished = (hill: HillChoice, result: JumpResult, recording: JumpRecording, holder?: string | number) => {
     const beats = beatsRecord(result, save.records[hill.id]);
     replays.onJumpFinished(hill, { recording, result }, beats);
-    const by = holder ?? UI_TEXT.competition.playerName(1);
+    const by = holder ?? 1;
     if (beats) setRecordWrite("saving");
     // Taken once: a change made while the save is still being read is made again later.
     const at = new Date();
@@ -590,7 +607,7 @@ export function App({ diagnostics }: AppProps) {
   const { replays, ghost, onFinished, recordSave } = useJumps(stored, screen);
 
   const sounds = usePageSounds(screen.kind, save.settings, files.originalSounds.samples);
-  const onSettings = (change: Partial<Settings>) => update((prev) => withSettings(prev, change));
+  const { onSettings, languageFailed } = useSettings(save.settings, update);
   const allHills = [...OWN_HILLS, ...originalHills];
   const keptContest = useKeptContest(show, save, update, allHills);
 
@@ -651,7 +668,8 @@ export function App({ diagnostics }: AppProps) {
     );
   }
   if (screen.kind === "howto" || screen.kind === "install" || screen.kind === "about" || screen.kind === "settings") {
-    return <SideScreen kind={screen.kind} {...side} originalSounds={files.originalSounds} sounds={sounds} />;
+    const shared = { ...side, originalSounds: files.originalSounds, sounds, languageFailed };
+    return <SideScreen kind={screen.kind} {...shared} />;
   }
   if (screen.kind === "outfit") {
     return (
@@ -684,6 +702,8 @@ export function App({ diagnostics }: AppProps) {
   }
   return (
     <MenuScreen
+      // A message it holds is in the language it was said in: another language starts the menu afresh.
+      key={UI_LANGUAGE}
       originalCount={originalHills.length}
       gameFiles={files.gameFiles}
       initialMessage={filesMessage}

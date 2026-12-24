@@ -4,5 +4,13 @@
   "threshold": 0,
   "reporters": ["console"],
   "gitignore": true,
-  "ignore": ["**/pnpm-lock.yaml", "**/*.snap", "**/*.md", "node_modules/**", "dist/**", "coverage/**"]
+  "ignore": [
+    "**/pnpm-lock.yaml",
+    "**/*.snap",
+    "**/*.md",
+    "src/ui/fonts/fusion-pixel-OFL.txt",
+    "node_modules/**",
+    "dist/**",
+    "coverage/**"
+  ]
 }

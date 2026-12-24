@@ -13,6 +13,7 @@ import type { ControlScheme } from "../render/jump-view";
 import type { Settings } from "../storage/save-data";
 import { UI_TEXT } from "../text/ui-text";
 import { useLatest } from "./use-latest";
+import { useNote } from "./use-note";
 
 /** How long a note about the motion sensor stays on screen. */
 const TILT_NOTE_MS = 5000;
@@ -60,7 +61,7 @@ export function useSteering(touch: boolean, settings: Settings, onSettings: (cha
   /** With tilt steering: the halves of the screen being touched, in the order they were touched. */
   const thumbsRef = useRef<readonly ButtonSide[]>([]);
   const [tiltOn, setTiltOn] = useState(false);
-  const [tiltNote, setTiltNote] = useState("");
+  const [tiltNote, setTiltNote] = useNote("");
   /** Whether the player is to be asked about tilting: the browser gives the sensor only after a tap (iOS). */
   const [tiltQuestion, setTiltQuestion] = useState(false);
   /** Whether the motion sensor has given a reading since the page opened. */
@@ -74,7 +75,7 @@ export function useSteering(touch: boolean, settings: Settings, onSettings: (cha
     if (tiltNote === "") return undefined;
     const timer = setTimeout(() => setTiltNote(""), TILT_NOTE_MS);
     return () => clearTimeout(timer);
-  }, [tiltNote]);
+  }, [tiltNote, setTiltNote]);
 
   // Tilt steering (the default) is switched on where the browser gives the sensor without asking or remembers
   // the permission. Where it asks first, the player is asked, as the request needs a tap; where it has no sensor
@@ -139,7 +140,7 @@ export function useSteering(touch: boolean, settings: Settings, onSettings: (cha
       setTiltNote(note);
       onSettingsRef.current({ leanControl: "drag" });
     },
-    [releaseTouch, onSettingsRef],
+    [releaseTouch, onSettingsRef, setTiltNote],
   );
   /** Asks the browser for the sensor, from a tap; tilting from now on if it gives it. */
   const askForTilt = () => {
@@ -163,7 +164,7 @@ export function useSteering(touch: boolean, settings: Settings, onSettings: (cha
     releaseTouch();
     setTiltOn(false);
     setTiltNote(UI_TEXT.jumpScreen.tiltNoSensor);
-  }, [releaseTouch]);
+  }, [releaseTouch, setTiltNote]);
   useSensorCheck(tiltOn, sensedRef, fingerForThisVisit);
 
   /** Switches between leaning with a finger and by tilting the phone, which the browser has to allow. */

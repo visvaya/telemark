@@ -12,6 +12,8 @@ export function ChoiceSelect<Choice extends string>(p: {
   disabled?: readonly Choice[];
   choices: readonly Choice[];
   names: Readonly<Record<Choice, string>>;
+  /** The language of a choice's name, where it is not the language shown. */
+  langOf?: ((choice: Choice) => string | undefined) | undefined;
   value: Choice;
   onChange: (choice: Choice) => void;
 }) {
@@ -29,7 +31,7 @@ export function ChoiceSelect<Choice extends string>(p: {
       }}
     >
       {p.choices.map((choice) => (
-        <option key={choice} value={choice} disabled={p.disabled?.includes(choice)}>
+        <option key={choice} value={choice} lang={p.langOf?.(choice)} disabled={p.disabled?.includes(choice)}>
           {p.names[choice]}
         </option>
       ))}

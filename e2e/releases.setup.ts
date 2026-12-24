@@ -1,8 +1,8 @@
 import { execFileSync } from "node:child_process";
-import { cpSync, existsSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "@playwright/test";
-import { BUNDLE_META, isCompatBundleFile } from "../scripts/lib/bundle-choice.mjs";
+import { BUNDLE_META } from "../scripts/lib/bundle-choice.mjs";
 import {
   DIST_DIR,
   PROJECT_ROOT,
@@ -25,13 +25,15 @@ function run(script: string, args: readonly string[]): void {
 /** Gives the release another modern entry and a page that points to it; the compatibility bundle stays. */
 function changeScript(release: TestRelease): void {
   const assets = join(release.dir, "assets");
-  const script = readdirSync(assets).find((name) => name.endsWith(".js") && !isCompatBundleFile(`assets/${name}`));
+  const page = join(release.dir, "index.html");
+  const html = readFileSync(page, "utf8");
+  // The entry, not the first script of the folder: the chunks of the languages are beside it.
+  const script = new RegExp(`<meta name="${BUNDLE_META.MODERN_ENTRY}" content="/assets/([^"]+)"`).exec(html)?.[1];
   if (script === undefined) throw new Error("The build has no script to change");
   const code = readFileSync(join(assets, script), "utf8");
   renameSync(join(assets, script), join(assets, SCRIPT_B));
   writeFileSync(join(assets, SCRIPT_B), `${code}\n// release b\n`);
-  const page = join(release.dir, "index.html");
-  writeFileSync(page, readFileSync(page, "utf8").replaceAll(script, SCRIPT_B));
+  writeFileSync(page, html.replaceAll(script, SCRIPT_B));
 }
 
 // Both releases are copies of the build under test, finished by the project's own release step, so the tests

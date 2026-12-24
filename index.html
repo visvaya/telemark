@@ -1,22 +1,22 @@
 <!doctype html>
-<html lang="pl">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta
       name="description"
-      content="Skoki narciarskie w przeglądarce: trening, konkursy i Puchar Świata z rywalami komputerowymi, sterowanie myszą, klawiaturą albo dotykiem. Działa też bez sieci."
+      content="Ski jumping in the browser: practice, competitions and a World Cup against computer rivals, played with a mouse, a keyboard or touch. Works offline too."
     />
     <!-- The preview a link to the game gets when shared. The picture is the README screenshot, taken from the
          repository so that the game itself does not carry it (e2e/readme-screenshot.shot.ts). -->
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Telemark" />
-    <meta property="og:locale" content="pl_PL" />
+    <meta property="og:locale" content="en_US" />
     <meta property="og:url" content="https://telemark.visvaya.workers.dev/" />
-    <meta property="og:title" content="Telemark · skoki narciarskie w przeglądarce" />
+    <meta property="og:title" content="Telemark · ski jumping in the browser" />
     <meta
       property="og:description"
-      content="Trening, konkursy i Puchar Świata z rywalami komputerowymi. Fizyka skoku przeniesiona z Deluxe Ski Jump 2."
+      content="Practice, competitions and a World Cup against computer rivals. The jump physics is ported from Deluxe Ski Jump 2."
     />
     <meta property="og:image" content="https://raw.githubusercontent.com/visvaya/telemark/master/docs/screenshot.png" />
     <meta property="og:image:type" content="image/png" />
@@ -24,7 +24,7 @@
     <meta property="og:image:height" content="720" />
     <meta
       property="og:image:alt"
-      content="Skoczek w locie nad zeskokiem skoczni Ćwiczebna K90 o zmierzchu, w padającym śniegu; pikselowa grafika gry Telemark."
+      content="A jumper in flight above the landing slope of the Practice K90 hill at dusk, in falling snow; pixel graphics of the game Telemark."
     />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="theme-color" content="#000000" />
@@ -38,23 +38,101 @@
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="icon" type="image/png" href="/icons/icon-192.png" />
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
-    <title>Telemark · skoki narciarskie w przeglądarce</title>
+    <title>Telemark · ski jumping in the browser</title>
   </head>
   <body>
     <!-- Shown instead of the game by the script below when the browser lacks a feature the game needs. -->
     <p id="browser-note" class="boot-note browser-note" role="status" hidden>
-      Ta przeglądarka jest za stara dla gry Telemark. Gra działa w Chrome i Edge od wersji 109, w Firefoksie od wersji
-      113 i w Safari od wersji 16.4: zaktualizuj przeglądarkę albo otwórz grę w innej.
+      <span lang="pl" hidden
+        >Ta przeglądarka jest za stara dla gry Telemark. Gra działa w Chrome i Edge od wersji 109, w Firefoksie od
+        wersji 113 i w Safari od wersji 16.4: zaktualizuj przeglądarkę albo otwórz grę w innej.</span
+      >
+      <span lang="en" hidden
+        >This browser is too old for Telemark. The game works in Chrome and Edge from version 109, in Firefox from
+        version 113 and in Safari from version 16.4: update your browser or open the game in another one.</span
+      >
+      <span lang="de" hidden
+        >Dieser Browser ist zu alt für Telemark. Das Spiel läuft in Chrome und Edge ab Version 109, in Firefox ab
+        Version 113 und in Safari ab Version 16.4: Aktualisiere den Browser oder öffne das Spiel in einem anderen.</span
+      >
+      <span lang="nb" hidden
+        >Denne nettleseren er for gammel for Telemark. Spillet virker i Chrome og Edge fra versjon 109, i Firefox fra
+        versjon 113 og i Safari fra versjon 16.4: oppdater nettleseren eller åpne spillet i en annen.</span
+      >
+      <span lang="sl" hidden
+        >Ta brskalnik je za igro Telemark prestar. Igra deluje v brskalnikih Chrome in Edge od različice 109, Firefox od
+        113 in Safari od 16.4: posodobi brskalnik ali odpri igro v drugem.</span
+      >
+      <span lang="fi" hidden
+        >Tämä selain on liian vanha Telemark-pelille. Peli toimii Chromessa ja Edgessä versiosta 109, Firefoxissa
+        versiosta 113 ja Safarissa versiosta 16.4 alkaen: päivitä selain tai avaa peli toisessa.</span
+      >
+      <span lang="fr" hidden
+        >Ce navigateur est trop ancien pour Telemark. Le jeu fonctionne dans Chrome et Edge à partir de la version 109,
+        dans Firefox à partir de la version 113 et dans Safari à partir de la version 16.4&nbsp;: mets ton navigateur à
+        jour ou ouvre le jeu dans un autre.</span
+      >
+      <span lang="ja" hidden
+        >このブラウザは古いため、Telemarkで遊べません。ゲームはChromeとEdgeのバージョン109以降、Firefoxの113以降、Safariの16.4以降で動きます。ブラウザを更新するか、別のブラウザで開いてください。</span
+      >
+      <span lang="cs" hidden
+        >Tento prohlížeč je pro hru Telemark příliš starý. Hra funguje v Chromu a Edgi od verze 109, ve Firefoxu od
+        verze 113 a v Safari od verze 16.4: aktualizuj prohlížeč nebo otevři hru v jiném.</span
+      >
+      <span lang="sk" hidden
+        >Tento prehliadač je pre hru Telemark príliš starý. Hra funguje v Chrome a Edge od verzie 109, vo Firefoxe od
+        verzie 113 a v Safari od verzie 16.4: aktualizuj prehliadač alebo otvor hru v inom.</span
+      >
     </p>
     <!-- Shown where scripts are off, which the game cannot do without; the note in #root only waits for a script. -->
     <noscript>
-      <p class="boot-note browser-note">Telemark potrzebuje JavaScriptu, a w tej przeglądarce jest wyłączony.</p>
+      <p class="boot-note browser-note">
+        <span lang="pl">Telemark potrzebuje JavaScriptu, a w tej przeglądarce jest wyłączony.</span><br />
+        <span lang="en">Telemark needs JavaScript, and it is turned off in this browser.</span><br />
+        <span lang="de">Telemark braucht JavaScript, und in diesem Browser ist es ausgeschaltet.</span><br />
+        <span lang="nb">Telemark trenger JavaScript, og det er slått av i denne nettleseren.</span><br />
+        <span lang="sl">Telemark potrebuje JavaScript, v tem brskalniku pa je izklopljen.</span><br />
+        <span lang="fi">Telemark tarvitsee JavaScriptin, ja se on tässä selaimessa pois käytöstä.</span><br />
+        <span lang="fr">Telemark a besoin de JavaScript, qui est désactivé dans ce navigateur.</span><br />
+        <span lang="ja">TelemarkにはJavaScriptが必要ですが、このブラウザではオフになっています。</span><br />
+        <span lang="cs">Telemark potřebuje JavaScript a v tomto prohlížeči je vypnutý.</span><br />
+        <span lang="sk">Telemark potrebuje JavaScript a v tomto prehliadači je vypnutý.</span>
+      </p>
     </noscript>
     <div id="root">
       <!-- Shown only while the game has not started: it appears after a moment (src/ui/app.css) and the game
            replaces it. If a script of the game cannot be fetched, this is what is left instead of a blank page. -->
       <p class="boot-note">
-        Telemark: wczytywanie gry. Jeśli ten napis nie znika, <a href="/">wczytaj stronę ponownie</a>.
+        <span lang="pl" hidden
+          >Telemark: wczytywanie gry. Jeśli ten napis nie znika, <a href="/">wczytaj stronę ponownie</a>.</span
+        >
+        <span lang="en">Telemark: loading the game. If this message stays, <a href="/">reload the page</a>.</span>
+        <span lang="de" hidden
+          >Telemark: Das Spiel wird geladen. Falls diese Meldung nicht verschwindet,
+          <a href="/">lade die Seite neu</a>.</span
+        >
+        <span lang="nb" hidden
+          >Telemark: spillet lastes inn. Hvis denne teksten blir stående, <a href="/">last inn siden på nytt</a>.</span
+        >
+        <span lang="sl" hidden
+          >Telemark: igra se nalaga. Če to sporočilo ne izgine, <a href="/">znova naloži stran</a>.</span
+        >
+        <span lang="fi" hidden
+          >Telemark: peliä ladataan. Jos tämä teksti ei katoa, <a href="/">lataa sivu uudelleen</a>.</span
+        >
+        <span lang="fr" hidden
+          >Telemark&nbsp;: chargement du jeu. Si ce message ne disparaît pas, <a href="/">recharge la page</a>.</span
+        >
+        <span lang="ja" hidden
+          >Telemark：ゲームを読み込んでいます。この表示が消えないときは、<a href="/">ページを再読み込みしてください</a
+          >。</span
+        >
+        <span lang="cs" hidden
+          >Telemark: hra se načítá. Pokud tento nápis nezmizí, <a href="/">načti stránku znovu</a>.</span
+        >
+        <span lang="sk" hidden
+          >Telemark: hra sa načítava. Ak tento nápis nezmizne, <a href="/">načítaj stránku znova</a>.</span
+        >
       </p>
     </div>
     <script>
@@ -107,6 +185,24 @@
           script.src = src;
           document.body.appendChild(script);
         }
+        // The notes of a player who sees no game yet are in every language of the game, each in its own span. The
+        // first of the browser's languages that the game has is shown, English when it has none: the choice of
+        // detectLanguage (src/text/language.ts), made here without the game.
+        function showNotesOfLanguage() {
+          var wanted = navigator.languages || [navigator.language];
+          var language = "en";
+          for (var i = 0; i < wanted.length; i++) {
+            var code = String(wanted[i]).toLowerCase().split("-")[0];
+            if (code === "no" || code === "nn") code = "nb";
+            if (/^(pl|en|de|nb|sl|fi|fr|ja|cs|sk)$/.test(code)) {
+              language = code;
+              break;
+            }
+          }
+          var notes = document.querySelectorAll(".boot-note > span[lang]");
+          for (var j = 0; j < notes.length; j++) notes[j].hidden = notes[j].getAttribute("lang") !== language;
+        }
+        showNotesOfLanguage();
         if (supported()) {
           var modernEntry = bundle("telemark-modern-entry");
           var compatEntry = bundle("telemark-compat-entry");

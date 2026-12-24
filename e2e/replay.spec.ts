@@ -9,7 +9,7 @@ import {
   press,
   storedSave,
 } from "./support/app";
-import { UI_TEXT } from "../src/text/ui-text";
+import { messages as UI_TEXT } from "../src/text/locales/pl";
 import { expect, test } from "./support/fixtures";
 import { boxOf } from "./support/geometry";
 import { playCleanJump } from "./support/jump";

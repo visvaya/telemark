@@ -26,6 +26,7 @@ const CONTENT_TYPES = {
   ".json": "application/json",
   ".webmanifest": "application/manifest+json",
   ".png": "image/png",
+  ".woff2": "font/woff2",
   ".txt": "text/plain; charset=utf-8",
 };
 const FALLBACK_CONTENT_TYPE = "application/octet-stream";

@@ -9,6 +9,7 @@ import { parseSavedContest, type SavedContest } from "../game/contest-save";
 import { field } from "../game/field";
 import { DEFAULT_OUTFIT, parseOutfit, type Outfit } from "../game/outfit";
 import { DEFAULT_SENSITIVITY, parseSensitivity, type Sensitivity } from "../game/sensitivity";
+import { LANGUAGE_IDS, type LanguageId } from "../text/language";
 
 /** Persistent data of the game, versioned so older saves can be migrated. */
 const SAVE_SCHEMA_VERSION = 2;
@@ -18,8 +19,11 @@ export interface HillRecord {
   points: number;
   /** ISO 8601 time of the jump. */
   dateIso: string;
-  /** Who jumped it, as the board writes the name ("Gracz 2"); absent in records kept before it was stored. */
-  holder?: string;
+  /**
+   * Who jumped it: a name as the board writes it, or the number of a player who has none of their own, so that the
+   * name is written in the language of the moment. Absent in records kept before it was stored.
+   */
+  holder?: string | number;
 }
 
 type LeanControl = "drag" | "tilt";
@@ -38,6 +42,13 @@ export const SOUND_SETS: readonly SoundSet[] = ["own", "original"];
  * level, 100 is x2.5. For the own sounds 100 is the level they are made at.
  */
 export const VOLUME_MAX = 100;
+
+/** The language of the game: a chosen one, or the one the browser asks for. */
+export type LanguageChoice = LanguageId | "auto";
+export const LANGUAGE_CHOICES: readonly LanguageChoice[] = ["auto", ...LANGUAGE_IDS];
+/** The font of the signs the game's own fonts lack (kana, kanji): the game's pixel one, or the device's. */
+export type SignFont = "pixel" | "system";
+export const SIGN_FONTS: readonly SignFont[] = ["pixel", "system"];
 
 export interface Settings {
   /**
@@ -81,6 +92,10 @@ export interface Settings {
   ownVolume: number;
   /** Whether the original's sounds also tell the flashes of the green light and make falls louder (added after version 2 too; on). */
   originalImproved: boolean;
+  /** The language of the texts (added after version 2 too; the browser's). */
+  language: LanguageChoice;
+  /** The font of a language's own signs on the screens (added after version 2 too; pixel). */
+  signFont: SignFont;
 }
 
 /** The replays the game keeps besides the hill records, and the clean-up the player asked for. */
@@ -106,7 +121,6 @@ export const REPLAY_SETTING_RANGES = {
 
 const DEFAULT_REPLAY_SETTINGS: ReplaySettings = { recentCount: 5, maxAgeDays: null, maxSizeKb: null, slider: true };
 
-/** @internal Exported for tests and tools; the game does not import it. */
 export const DEFAULT_SETTINGS: Settings = {
   leanControl: "tilt",
   vibration: true,
@@ -126,6 +140,8 @@ export const DEFAULT_SETTINGS: Settings = {
   originalVolume: VOLUME_MAX,
   ownVolume: VOLUME_MAX,
   originalImproved: true,
+  language: "auto",
+  signFont: "pixel",
 };
 
 export interface SaveData {
@@ -158,8 +174,21 @@ function asRecord(v: unknown): HillRecord | null {
   if (typeof distanceM !== "number" || !Number.isFinite(distanceM)) return null;
   if (typeof points !== "number" || !Number.isFinite(points)) return null;
   if (typeof dateIso !== "string") return null;
-  const holder = field(v, "holder");
-  return { distanceM, points, dateIso, ...(typeof holder === "string" ? { holder } : {}) };
+  const holder = parseHolder(field(v, "holder"));
+  return { distanceM, points, dateIso, ...(holder === undefined ? {} : { holder }) };
+}
+
+/**
+ * A player without a name of their own, as a record stores one (see `saveTexts`): the name versions up to 0.39
+ * wrote, which they still read.
+ */
+const STORED_PLAYER_NAME = /^Gracz ([1-9]\d*)$/;
+
+function parseHolder(v: unknown): string | number | undefined {
+  if (typeof v === "number") return Number.isInteger(v) && v > 0 ? v : undefined;
+  if (typeof v !== "string") return undefined;
+  const player = STORED_PLAYER_NAME.exec(v)?.[1];
+  return player === undefined ? v : Number(player);
 }
 
 /** The value of stored JSON; a text that is not JSON stands for itself, so it is kept as one that cannot be read. */
@@ -222,8 +251,15 @@ export function readableSave(json: string, teamJson: string | null = null): Save
 /** The texts a save is stored as, under its two keys; a competition it could not read goes back where it was. */
 export function saveTexts({ contests, unreadContests, ...save }: SaveData): { save: string; team: string } {
   const stored = (kind: CompetitionKind): unknown => unreadContests?.[kind] ?? contests[kind];
+  // A number would be dropped by an older release still open in another tab, or one rolled back to.
+  const records = Object.fromEntries(
+    Object.entries(save.records).map(([hillId, record]) => [
+      hillId,
+      typeof record.holder === "number" ? { ...record, holder: `Gracz ${record.holder}` } : record,
+    ]),
+  );
   return {
-    save: JSON.stringify({ ...save, contest: stored("individual") }),
+    save: JSON.stringify({ ...save, records, contest: stored("individual") }),
     team: JSON.stringify(stored("team")),
   };
 }
@@ -240,6 +276,8 @@ function parseSettings(v: unknown): Settings {
   const halfMetreDistances = field(v, "halfMetreDistances");
   const soundSet = field(v, "soundSet");
   const originalImproved = field(v, "originalImproved");
+  const language = field(v, "language");
+  const signFont = field(v, "signFont");
   // The name the setting had for a day, when it covered the flight only.
   const hillHints = field(v, "hillHints") ?? field(v, "flightHints");
   return {
@@ -262,6 +300,8 @@ function parseSettings(v: unknown): Settings {
     originalVolume: wholeWithin(field(v, "originalVolume"), 0, VOLUME_MAX) ?? DEFAULT_SETTINGS.originalVolume,
     ownVolume: wholeWithin(field(v, "ownVolume"), 0, VOLUME_MAX) ?? DEFAULT_SETTINGS.ownVolume,
     originalImproved: typeof originalImproved === "boolean" ? originalImproved : DEFAULT_SETTINGS.originalImproved,
+    language: LANGUAGE_CHOICES.find((choice) => choice === language) ?? DEFAULT_SETTINGS.language,
+    signFont: SIGN_FONTS.find((choice) => choice === signFont) ?? DEFAULT_SETTINGS.signFont,
   };
 }
 
@@ -297,7 +337,7 @@ export function withJump(
   hillId: string,
   jump: { distanceM: number; points: number; fell: boolean },
   now: Date,
-  holder?: string,
+  holder?: string | number,
 ): SaveData {
   if (!beatsRecord(jump, save.records[hillId])) return save;
   const record = { distanceM: jump.distanceM, points: jump.points, dateIso: now.toISOString() };

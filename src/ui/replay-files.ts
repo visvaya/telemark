@@ -1,4 +1,4 @@
-import type { HillChoice } from "../game/hill-choice";
+import { shownHillName, type HillChoice } from "../game/hill-choice";
 import {
   REPLAY_FILE_MAX_ENTRIES,
   readReplayFile,
@@ -13,7 +13,7 @@ import type { ReplaySource } from "./jump-replay";
 import { originalReplayOutcome } from "./original-replay-choice";
 import { originalEntry } from "./replay-import";
 
-const T = UI_TEXT.replays;
+const T = () => UI_TEXT.replays;
 const encoder = new TextEncoder();
 
 /** A second file of the same name in an archive gets "-2", "-3"... before its extension. */
@@ -33,15 +33,17 @@ function distinctNames(files: readonly ZipEntry[]): ZipEntry[] {
  * for each, so each one can be passed on alone.
  */
 export function exportedReplaysFile(entries: readonly ShelfEntry[], now: Date): File {
+  const words = UI_TEXT.fileNames;
+  const nameOf = (entry: ShelfEntry) => replayFileName(entry, words.replay, shownHillName(entry.hill));
   const [single] = entries;
   if (entries.length === 1 && single) {
-    return new File([replayFileText([single], now)], replayFileName(single), { type: "application/json" });
+    return new File([replayFileText([single], now)], nameOf(single), { type: "application/json" });
   }
   const files = entries.map((entry) => ({
-    name: replayFileName(entry),
+    name: nameOf(entry),
     bytes: encoder.encode(replayFileText([entry], now)),
   }));
-  return new File([zipFile(distinctNames(files))], replayArchiveName(now), { type: "application/zip" });
+  return new File([zipFile(distinctNames(files))], replayArchiveName(now, words.replays), { type: "application/zip" });
 }
 
 /** What a chosen file holds, before any of it is put on the shelf. */
@@ -66,7 +68,7 @@ const isReplayFile = (name: string): boolean => name.toLowerCase().endsWith(".js
 /** The files of an archive: the replays of this game in it, and the files of the original that play. */
 async function readArchive(bytes: Uint8Array<ArrayBuffer>, originalHills: readonly HillChoice[], now: Date) {
   const files = await readZip(bytes);
-  if (files === null) return { kind: "refused", message: T.notReplayFile } as const;
+  if (files === null) return { kind: "refused", message: T().notReplayFile } as const;
   const entries: ShelfEntry[] = [];
   const unplaceable: string[] = [];
   let unreadable = 0;
@@ -118,7 +120,7 @@ export async function readChosenFile(
   }
   const original = originalReplayOutcome(bytes, originalHills);
   if (!original.ok) {
-    return { kind: "refused", message: original.message === T.notReplay ? T.notReplayFile : original.message };
+    return { kind: "refused", message: original.reason === "notReplay" ? T().notReplayFile : original.message };
   }
   const entry = originalEntry(original.hill, bytes, original.source, now);
   return { kind: "original", entry, hill: original.hill, source: original.source };

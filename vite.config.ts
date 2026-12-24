@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import legacy from "@vitejs/plugin-legacy";
 import react from "@vitejs/plugin-react";
-import type { Plugin } from "vite";
+import type { BuildEnvironmentOptions, Plugin } from "vite";
 import { configDefaults, defineConfig } from "vitest/config";
 import {
   BUNDLE_TARGETS,
@@ -58,21 +58,50 @@ const MEASURED_DIRS = ["src/sim", "src/storage", "src/hills", "src/original", "s
 const TEST_PART = process.env["TEST_PART"] ?? "all";
 if (!["all", "measured", "rest"].includes(TEST_PART)) throw new Error(`TEST_PART is "${TEST_PART}"`);
 
-export default defineConfig({
+/** The mode of the build behind the single-file page (scripts/build-single-file.mjs). */
+const SINGLE_FILE_MODE = "single-file";
+
+/** Browserslist queries ("chrome >= 109") in the form build.target and build.cssTarget take ("chrome109"). */
+const buildTargets = (queries: readonly string[]): string[] =>
+  queries.map((query) => query.replace(" >= ", "").replace("ios_saf", "ios"));
+
+/**
+ * What differs for the single-file page, which has nothing else to fetch: one module with every language in it,
+ * and every asset inside. Only the modern bundle, as the page has no room for two.
+ */
+const SINGLE_FILE_BUILD: BuildEnvironmentOptions = {
+  target: buildTargets(BUNDLE_TARGETS.MODERN),
+  assetsInlineLimit: () => true,
+  modulePreload: false,
+  rolldownOptions: { output: { codeSplitting: false } },
+};
+
+/** The game as it is served: two bundles for the page to choose from. */
+const SERVED_BUILD: BuildEnvironmentOptions = {
+  // The fonts go into the stylesheet instead of separate files: a font fetched on its own arrives after the
+  // first screen has been laid out in the fallback font, and moves that screen when it replaces it. The Japanese
+  // font stays a file: inlined, every player would download it with the stylesheet.
+  assetsInlineLimit: (filePath) =>
+    filePath.endsWith(".woff2") ? !filePath.endsWith("/telemark-japanese.woff2") : undefined,
+};
+
+export default defineConfig(({ mode }) => ({
   // The plugin's warning that modernTargets leaves browsers between its own threshold and these targets
   // without a working bundle does not apply: the page chooses by the targets' built-ins instead.
-  plugins: [react(), legacy({ targets: BUNDLE_TARGETS.COMPAT, modernTargets: BUNDLE_TARGETS.MODERN }), bundleChoice()],
+  plugins:
+    mode === SINGLE_FILE_MODE
+      ? [react()]
+      : [react(), legacy({ targets: BUNDLE_TARGETS.COMPAT, modernTargets: BUNDLE_TARGETS.MODERN }), bundleChoice()],
   define: { "import.meta.env.GAME_VERSION": JSON.stringify(packageVersion()) },
   build: {
     // One stylesheet for both bundles. Split per chunk, the compatibility bundle would carry the CSS again and add
-    // it as a <style> element, which the page's policy refuses; the game is one chunk, so the split gains nothing.
+    // it as a <style> element, which the page's policy refuses; all the styles are the game's, which is one chunk
+    // (the others are the language files, with no styles), so the split gains nothing.
     cssCodeSplit: false,
-    // The stylesheet is written for the oldest browsers of the compatibility bundle ("chrome >= 109" is "chrome109");
-    // the plugin would set Chrome 61, and the CSS would carry rewrites that no supported browser needs.
-    cssTarget: BUNDLE_TARGETS.COMPAT.map((query) => query.replace(" >= ", "").replace("ios_saf", "ios")),
-    // The fonts go into the stylesheet instead of separate files: a font fetched on its own arrives after the
-    // first screen has been laid out in the fallback font, and moves that screen when it replaces it.
-    assetsInlineLimit: (filePath) => (filePath.endsWith(".woff2") ? true : undefined),
+    // The stylesheet is written for the oldest browsers of the compatibility bundle; the plugin would set
+    // Chrome 61, and the CSS would carry rewrites that no supported browser needs.
+    cssTarget: buildTargets(BUNDLE_TARGETS.COMPAT),
+    ...(mode === SINGLE_FILE_MODE ? SINGLE_FILE_BUILD : SERVED_BUILD),
   },
   test: {
     include: TEST_PART === "measured" ? MEASURED_DIRS.map((dir) => `${dir}/**/*.test.ts`) : ["src/**/*.test.ts"],
@@ -84,7 +113,7 @@ export default defineConfig({
       ...(process.env["HILL_STABILITY"] === "1" ? [] : ["src/hills/hill-play.stability-*.test.ts"]),
     ],
     globals: false,
-    setupFiles: ["src/test-support/console-guard.ts"],
+    setupFiles: ["src/test-support/console-guard.ts", "src/test-support/polish-texts.ts"],
     // Tests that simulate whole jumps take 1 to 3 s alone; on a laptop shared with other work they passed 5 s and
     // failed at random (2026-10-21: six different tests, each passing alone), while a quiet run never comes close.
     // Three times the default keeps a hung test caught. Time budgets are checked by their own tests, not by this.
@@ -112,4 +141,4 @@ export default defineConfig({
       },
     },
   },
-});
+}));

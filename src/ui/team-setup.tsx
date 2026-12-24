@@ -25,7 +25,7 @@ import { ChoiceList } from "./settings-controls";
 import { TeamTitle } from "./team-title";
 import { useFocusRescue } from "./use-focus-rescue";
 
-const T = UI_TEXT.competition;
+const T = () => UI_TEXT.competition;
 
 type Team = TeamSettings["teams"][number];
 type Member = Team["members"][number];
@@ -89,24 +89,24 @@ function TeamMember({
   onRename: (name: string | undefined) => void;
 }) {
   const cpu = member.control === "cpu";
-  const defaultName = cpu ? rivalName : T.playerName(playerNumber);
+  const defaultName = cpu ? rivalName : T().playerName(playerNumber);
   const who = member.name ?? defaultName;
   return (
     <li>
       {who}
-      <span className="contest-team-level">{` · ${cpu ? T.levels[member.level] : T.memberControls.player}`}</span>
+      <span className="contest-team-level">{`${UI_TEXT.punctuation.parts}${cpu ? T().levels[member.level] : T().memberControls.player}`}</span>
       {open && (
         <div className="contest-team-controls">
           <NameField
-            label={T.memberNameLabel(defaultName)}
+            label={T().memberNameLabel(defaultName)}
             fallback={defaultName}
             value={member.name}
             onCommit={onRename}
           />
           <ChoiceSelect
-            label={T.controlLabel(who)}
+            label={T().controlLabel(who)}
             choices={CONTROLS}
-            names={T.memberControls}
+            names={T().memberControls}
             value={member.control}
             onChange={(control) => onChange({ control })}
           />
@@ -122,10 +122,10 @@ function TeamControl({ team, onChange }: { team: Team; onChange: (change: Partia
   const shared = CONTROLS.find((control) => team.members.every((m) => m.control === control)) ?? "mixed";
   return (
     <ChoiceList
-      label={T.teamControl}
+      label={T().teamControl}
       choices={shared === "mixed" ? (["mixed", ...CONTROLS] as const) : CONTROLS}
       disabled={["mixed"]}
-      names={T.teamControls}
+      names={T().teamControls}
       value={shared}
       onChange={(control) => {
         if (control !== "mixed") onChange({ control });
@@ -159,32 +159,32 @@ function TeamOutfit({
         className="pixel-button"
         aria-expanded={open}
         aria-controls={`${id}-colours`}
-        aria-label={T.editColoursOf(team)}
+        aria-label={T().editColoursOf(team)}
         onClick={() => setOpen(!open)}
       >
         <span className="fold-marker" aria-hidden="true" />
-        {T.editColours}
+        {T().editColours}
       </button>
       {open && (
-        <div id={`${id}-colours`} role="group" aria-label={T.teamColours(team)} className="contest-team-outfit">
+        <div id={`${id}-colours`} role="group" aria-label={T().teamColours(team)} className="contest-team-outfit">
           <OutfitEditor
             outfit={teamOutfit(teams, slot, own)}
             onChange={(outfit) => onChange(teamsWithTeamOutfit(teams, slot, outfit))}
-            swatchLabel={(part, i) => T.teamSwatch(team, partName(part), colourName(i))}
-            previewLabel={T.teamPreview(team)}
+            swatchLabel={(part, i) => T().teamSwatch(team, partName(part), colourName(i))}
+            previewLabel={T().teamPreview(team)}
           />
           {teams[slot]?.outfit !== undefined && (
             <button
               type="button"
               className="pixel-button"
-              aria-label={T.defaultColoursOf(team)}
+              aria-label={T().defaultColoursOf(team)}
               onClick={() => {
                 // The button goes with the colours it resets.
                 rescueFocus(() => toggleRef.current);
                 onChange(teamsWithTeamOutfit(teams, slot, undefined));
               }}
             >
-              {T.defaultColours}
+              {T().defaultColours}
             </button>
           )}
         </div>
@@ -230,14 +230,14 @@ function TeamChoice({
         </h3>
         {last && (
           <p className="note" id={`${id}-last`}>
-            {T.lastTeam}
+            {T().lastTeam}
           </p>
         )}
         {team.on && (
           <>
-            <h4 className="contest-team-part-title">{T.editTeam}</h4>
+            <h4 className="contest-team-part-title">{T().editTeam}</h4>
             <NameField
-              label={T.teamNameLabel(defaultTeam)}
+              label={T().teamNameLabel(defaultTeam)}
               fallback={defaultTeam}
               value={team.name}
               onCommit={(name) => onChange(teamsWithTeamName(teams, slot, name))}
@@ -247,11 +247,11 @@ function TeamChoice({
               type="button"
               className="pixel-button"
               aria-expanded={open}
-              aria-label={T.setMembersOf(shownTeam)}
+              aria-label={T().setMembersOf(shownTeam)}
               onClick={() => setOpen(!open)}
             >
               <span className="fold-marker" aria-hidden="true" />
-              {T.setMembers}
+              {T().setMembers}
             </button>
             <ul>
               {team.members.map((member, m) => (
@@ -320,16 +320,16 @@ export function TeamSetup({
     <>
       <section className="settings-group" aria-labelledby="contest-teams">
         <h2 className="hill-section-title" id="contest-teams">
-          {T.teams}
+          {T().teams}
         </h2>
         <Teams settings={team} ownOutfit={playerOutfit} onChange={(teams) => change({ teams })} />
-        <Check label={T.teamWatchCpu} checked={team.watchCpu} onChange={(watchCpu) => change({ watchCpu })} />
+        <Check label={T().teamWatchCpu} checked={team.watchCpu} onChange={(watchCpu) => change({ watchCpu })} />
       </section>
       <RuleChoice
         id="contest-second-round"
-        title={T.secondRound}
+        title={T().secondRound}
         rules={SECOND_ROUND_RULES}
-        names={T.secondRounds}
+        names={T().secondRounds}
         value={team.secondRound}
         onChange={(secondRound) => change({ secondRound })}
       />

@@ -1,3 +1,5 @@
+import type { ExtraSigns } from "./language-signs";
+
 /** The part of `document.fonts` that loading needs. */
 export interface FontLoader {
   load(font: string, text?: string): Promise<unknown>;
@@ -16,14 +18,15 @@ const WEB_FONT_REQUESTS = [
 
 /**
  * How long the first screen waits for the fonts. They are inside the stylesheet, so loading them is decoding
- * them; the limit only keeps a browser that never answers from holding the game back.
+ * them, all but the face of a language's own signs, a file of its own; the limit keeps a slow network, or a
+ * browser that never answers, from holding the game back.
  * @internal Exported for tests and tools; the game does not import it.
  */
 export const FONT_WAIT_LIMIT_MS = 1000;
 
 type Wait = (ms: number) => Promise<void>;
 
-const waitWithTimer: Wait = (ms) =>
+export const waitWithTimer: Wait = (ms) =>
   new Promise((resolve) => {
     setTimeout(resolve, ms);
   });
@@ -36,8 +39,12 @@ export async function webFontsReady(
   fonts: FontLoader | undefined,
   limitMs: number = FONT_WAIT_LIMIT_MS,
   wait: Wait = waitWithTimer,
+  signs?: Pick<ExtraSigns, "face" | "sample">,
 ): Promise<void> {
   if (!fonts) return;
-  const loaded = Promise.allSettled(WEB_FONT_REQUESTS.map(async ({ font, text }) => fonts.load(font, text)));
+  const requests = signs
+    ? [...WEB_FONT_REQUESTS, { font: `1em "${signs.face}"`, text: signs.sample }]
+    : WEB_FONT_REQUESTS;
+  const loaded = Promise.allSettled(requests.map(async ({ font, text }) => fonts.load(font, text)));
   await Promise.race([loaded, wait(limitMs)]);
 }

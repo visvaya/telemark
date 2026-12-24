@@ -6,26 +6,27 @@ import { replayHillLabel } from "./replay-hill";
 import { GROUPS, groupEntries } from "./replay-order";
 import { RPL_EXPORT_OFFERED, rplExportable } from "./rpl-export";
 
-const T = UI_TEXT.replays;
+const T = () => UI_TEXT.replays;
 
 /** The name of a replay: its hill, and the jumper's name for a file of the original. */
 const replayName = (entry: ShelfEntry): string => {
   const name = replayHillLabel(entry);
   const jumper = entry.replay.kind === "original" ? entry.replay.jumperName : undefined;
-  return jumper === undefined ? name : `${name} · ${jumper}`;
+  return jumper === undefined ? name : `${name}${UI_TEXT.punctuation.parts}${jumper}`;
 };
 
 /** The day and the time of a replay, to the second, so that jumps of one session are told apart. */
 function whenText(dateIso: string): string {
   const when = new Date(dateIso);
-  return T.when(when.toLocaleDateString("pl-PL"), when.toLocaleTimeString("pl-PL"));
+  const locale = UI_TEXT.format.dateLocale;
+  return T().when(when.toLocaleDateString(locale), when.toLocaleTimeString(locale));
 }
 
 /** The line under a replay's name: its result, when it was jumped and what it weighs. */
 function rowText(entry: ShelfEntry): string {
   const { distanceM, points, fell } = entry.result;
-  return T.row(
-    T.distance(formatDistance(distanceM, false), fell),
+  return T().row(
+    T().distance(formatDistance(distanceM, false), fell),
     formatDecimal(points, 1),
     whenText(entry.dateIso),
     formatSize(entryBytes(entry)),
@@ -71,7 +72,7 @@ function ReplayRow({ entry, p, keepable }: { entry: ShelfEntry; p: ListProps; ke
       <label className="settings-check replay-row-hill">
         <input
           type="checkbox"
-          aria-label={T.select(name)}
+          aria-label={T().select(name)}
           checked={p.selected.has(entry.id)}
           onChange={() => p.onToggle(entry)}
         />
@@ -82,39 +83,39 @@ function ReplayRow({ entry, p, keepable }: { entry: ShelfEntry; p: ListProps; ke
         <button
           type="button"
           className="pixel-button small-button"
-          aria-label={T.rowAction(T.watch, name)}
+          aria-label={T().rowAction(T().watch, name)}
           onClick={() => p.onWatch(entry)}
         >
-          {T.watch}
+          {T().watch}
         </button>
         {keepable && (
           <button
             type="button"
             className="pixel-button small-button"
-            aria-label={T.rowAction(entry.kind === "record" ? T.keepForGood : T.keep, name)}
+            aria-label={T().rowAction(entry.kind === "record" ? T().keepForGood : T().keep, name)}
             onClick={() => p.onKeep(entry)}
           >
             {/* A record's replay goes once the record is beaten; kept, it stays. */}
-            {entry.kind === "record" ? T.keepForGood : T.keep}
+            {entry.kind === "record" ? T().keepForGood : T().keep}
           </button>
         )}
         {RPL_EXPORT_OFFERED && rplExportable(entry) && (
           <button
             type="button"
             className="pixel-button small-button"
-            aria-label={T.rplExportLabel(name)}
+            aria-label={T().rplExportLabel(name)}
             onClick={() => p.onExportRpl(entry)}
           >
-            {T.rplExport}
+            {T().rplExport}
           </button>
         )}
         <button
           type="button"
           className="pixel-button small-button"
-          aria-label={p.confirming === entry.id ? T.confirmRemoveRow(name) : T.rowAction(T.remove, name)}
+          aria-label={p.confirming === entry.id ? T().confirmRemoveRow(name) : T().rowAction(T().remove, name)}
           onClick={() => p.onRemove(entry)}
         >
-          {p.confirming === entry.id ? T.confirmRemove : T.remove}
+          {p.confirming === entry.id ? T().confirmRemove : T().remove}
         </button>
       </span>
       {p.note?.at === entry.id && <FramedNote text={p.note.text} error={p.note.error} />}
@@ -135,7 +136,7 @@ export function ReplayList(p: ListProps) {
     const ticked = entries.filter((entry) => p.selected.has(entry.id)).length;
     const tickedId = !open && ticked > 0 ? `ticked-${kind}` : undefined;
     return (
-      <section key={kind} className="replay-group" aria-label={T.groups[kind]}>
+      <section key={kind} className="replay-group" aria-label={T().groups[kind]}>
         <h2 className="hill-section-title replay-group-title">
           <button
             type="button"
@@ -145,12 +146,12 @@ export function ReplayList(p: ListProps) {
             onClick={() => p.onFold(kind, open)}
           >
             <span className="fold-marker" aria-hidden="true" />
-            {T.groupTitle(T.groups[kind], entries.length)}
+            {T().groupTitle(T().groups[kind], entries.length)}
           </button>
         </h2>
         {tickedId !== undefined && (
           <p className="note" id={tickedId}>
-            {T.foldedSelected(ticked)}
+            {T().foldedSelected(ticked)}
           </p>
         )}
         {open && (

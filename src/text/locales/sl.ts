@@ -1,0 +1,924 @@
+import type { Messages } from "../messages";
+import { pluralIn } from "../plural";
+
+const plural = pluralIn("sl");
+
+const NBSP = String.fromCodePoint(0xa0);
+const THIN_SPACE = String.fromCodePoint(0x2009);
+const WORD_JOINER = String.fromCodePoint(0x2060);
+
+const competitions = (count: number): string =>
+  `${count} ${plural(count, { one: "tekma", two: "tekmi", few: "tekme", other: "tekem" })}`;
+const winWord = (count: number): string => plural(count, { one: "zmaga", two: "zmagi", few: "zmage", other: "zmag" });
+const pointWord = (count: number): string => plural(count, { one: "točka", two: "točki", few: "točke", other: "točk" });
+/** Replays as the object of a verb: "izbrisati 1 posnetek, 2 posnetka, 3 posnetke, 5 posnetkov". */
+const replayObject = (count: number): string =>
+  plural(count, { one: "posnetek", two: "posnetka", few: "posnetke", other: "posnetkov" });
+
+const TELEMARK = "Telemark je doskok z eno nogo pomaknjeno pred drugo.";
+
+const mouseSteps = (letters: boolean): readonly string[] => [
+  `Ko ti veter ustreza, klikneš z levim gumbom miške${letters ? " (ali pritisneš Z)" : ""} in skakalec se spusti. Za štart je na voljo 16 sekund.`,
+  `Tik pred robom odskočne mize pritisneš oba gumba miške hkrati${letters ? " (ali Z in X)" : ""} in ju po odskoku spustiš. En sam gumb da šibkejši odskok.`,
+  "Miško premikaš k sebi in od sebe, da nagibaš skakalca; enako delujeta puščici gor in dol.",
+  `${TELEMARK} Tik nad tlemi pritisneš levi ali desni gumb, najbolje približno 0,4 sekunde pred doskokom. Če takoj za prvim pritisneš še drugi gumb, je telemark ozek; čim daljši je premor, tem širši je.`,
+  "Če pritisneš oba gumba hkrati, skakalec doskoči sonožno. Pri zelo dolgem skoku je tak doskok varnejši, a so ocene za slog nižje.",
+  `Ko se pojavijo ocene, klikneš z levim gumbom${letters ? " (ali pritisneš R)" : ""} in greš na naslednji skok. Ko se skakalec ustavi v izteku, ${letters ? "tipka P pokaže posnetek skoka, tipka S pa ga shrani" : "si skok ogledaš in ga shraniš v meniju"}. Med posnetkom ga preslednica ali klik na sliko ustavi in nadaljuje.`,
+  "Esc odpre meni z nastavitvami in temi navodili; igra takrat stoji. Celozaslonski način vklopiš v meniju ali v brskalniku s tipko F11.",
+];
+
+const CONFIRM_REMOVE = "Res izbrisati?";
+
+export const messages: Messages = {
+  appName: "Telemark",
+  version: (version: string) => `različica ${version}`,
+  back: "Nazaj",
+  fileNotRead: "Izbrane datoteke ni bilo mogoče prebrati. Lahko jo izbereš še enkrat.",
+  hillLabel: (name: string, kPointM: number) => `${name} K${kPointM}`,
+  fallbackHill: (number: number) => `Skakalnica ${number}`,
+  townHills: ["Zakopane 1", "Zakopane 2", "Karpacz", "Wisła", "Szczyrk"],
+  ownHills: {
+    "own-3": "Vadbena",
+    "own-14": "Zajčja",
+    "own-15": "Jasa",
+    "own-16": "Resje",
+    "own-17": "Mrazna",
+    "own-18": "Sončna",
+    "own-19": "Večerna",
+    "own-20": "Ledena",
+    "own-21": "Fenska",
+    "own-22": "Sokolja",
+    "own-23": "Orlova",
+    "own-24": "Jelova",
+    "own-25": "Greben",
+    "own-26": "Pečina",
+    "own-27": "Gams",
+    "own-28": "Prelaz",
+    "own-29": "Smrekova",
+    "own-30": "Vrh",
+    "own-31": "Plaz",
+    "own-32": "Vihar",
+    "own-33": "Ledenik",
+    "own-34": "Grom",
+    "own-35": "Velikan",
+  },
+
+  format: { decimalSeparator: ",", dateLocale: "sl-SI" },
+  punctuation: { list: ", ", notes: "; ", sentenceEnd: ".", sentenceGap: " ", parts: " · " },
+  fileNames: { replay: "posnetek", replays: "posnetki", contest: "tekmovanje" },
+  page: {
+    loading: "Telemark: igra se nalaga. Če to sporočilo ne izgine,",
+    reload: "znova naloži stran",
+    oldBrowser:
+      "Ta brskalnik je za igro Telemark prestar. Igra deluje v brskalnikih Chrome in Edge od različice 109, Firefox od 113 in Safari od 16.4: posodobi brskalnik ali odpri igro v drugem.",
+    noScript: "Telemark potrebuje JavaScript, v tem brskalniku pa je izklopljen.",
+  },
+
+  pageTitle: {
+    hills: "Izbira skakalnice",
+    outfit: "Dres",
+    howTo: "Kako skakati",
+    install: "Igra kot aplikacija",
+    about: "O igri",
+    settings: "Nastavitve",
+    replays: "Posnetki",
+    competitionSetup: "Tekmovanje",
+    competition: (hillLabel: string) => `Tekmovanje: ${hillLabel}`,
+    cupStandings: "Svetovni pokal: skupni seštevek",
+    cupEnd: "Svetovni pokal: končni rezultati",
+    teamCupStandings: "Ekipni pokal: skupni seštevek",
+    teamCupEnd: "Ekipni pokal: končni rezultati",
+    jump: (hillLabel: string) => `Skok: ${hillLabel}`,
+    withApp: (screen: string, app: string) => `${screen} · ${app}`,
+  },
+
+  disqualificationReasons: {
+    timeout: "potekel čas za štart",
+    earlyTakeoff: "prezgodnji odskok",
+  },
+
+  menu: {
+    tagline: "Skoki kot v DOS-u",
+    homage: { before: "Po zgledu igre ", original: "Deluxe Ski Jump 2", after: " (Mediamond, Jussi Koskela)" },
+    navigation: "Glavni meni",
+    training: "Trening",
+    competition: "Tekmovanje",
+    replays: "Posnetki",
+    outfit: "Dres",
+    settings: "Nastavitve",
+    howTo: "Kako skakati",
+    install: "Igra kot aplikacija",
+    about: "O igri",
+    loadFiles: "Naloži datoteke DSJ2",
+    resumeCompetition: "Nadaljuj tekmovanje",
+    resumeCompetitionOf: { individual: "Nadaljuj posamično tekmovanje", team: "Nadaljuj ekipno tekmovanje" },
+    quit: "Zapri igro",
+    quitRefused: (mac: boolean) =>
+      `Igra sama ne more zapreti tega za|vih|ka. Zapreš ga s~križ|cem ali s~tipkami ${mac ? "Cmd+W" : "Ctrl+W"}, iz ce|lo|za|slon|ske|ga načina pa iz|sto|piš ${mac ? "s~tipkami Ctrl+Cmd+F" : "s~tipko F11"}.`,
+    filesHelp:
+      "Skakalnice iz DSJ2 so v datoteki Dsj.exe iz tvoje kopije igre: dovolj je, da jo izbereš. Dsj.dat ni nujen, doda pa izvirne zvoke. Datoteke ostanejo v brskalniku, nič se ne pošilja.",
+    originalCount: (count: number) => `Skakalnice iz DSJ2: ${count}. `,
+    filesRemembered: (withExe: boolean, withDat: boolean) =>
+      `Datoteke (${[withExe && "Dsj.exe", withDat && "Dsj.dat"].filter(Boolean).join(", ")}) so shranjene v tem brskalniku.`,
+    filesNotRemembered: "Ta brskalnik jih ne dovoli shraniti: po zaprtju strani jih bo treba izbrati znova.",
+    filesForgotten: "Shranjene datoteke DSJ2 so odstranjene iz igre.",
+    filesNotForgotten:
+      "Brskalnik ni odstranil shranjenih datotek DSJ2. Po ponovnem nalaganju igre je mogoče poskusiti znova.",
+    forgetFiles: "Odstrani shranjene datoteke DSJ2 iz igre",
+    notPersistent: "Brskalnik ne dovoli shranjevanja podatkov: rekordi bodo po zaprtju strani izginili.",
+    replaysNotStored: "Posnetkov ni bilo mogoče shraniti: novi lahko po zaprtju strani izginejo.",
+    sourceCode: "Izvorna koda na GitHubu (nov zavihek)",
+  },
+
+  competition: {
+    setupTitle: "Tekmovanje",
+    kind: "Vrsta tekmovanja",
+    kinds: { individual: "Posamično", team: "Ekipno" },
+    teams: "Ekipe",
+    teamName: (number: number) => `Ekipa ${number}`,
+    lastTeam: "Na tekmovanju mora nastopati vsaj ena ekipa.",
+    teamControl: "Celotna ekipa",
+    teamControls: { player: "igralci", cpu: "računalnik", mixed: "mešano" },
+    memberControls: { player: "igralec", cpu: "računalnik" },
+    controlLabel: (who: string) => `Upravljanje: ${who}`,
+    setMembers: "Nastavi skakalce",
+    setMembersOf: (team: string) => `Nastavi skakalce: ${team}`,
+    teamNameLabel: (team: string) => `Ime ekipe: ${team}`,
+    memberNameLabel: (who: string) => `Ime skakalca: ${who}`,
+    editTeam: "Urejanje ekipe",
+    editColours: "Urejanje barv ekipe",
+    editColoursOf: (team: string) => `Urejanje barv ekipe: ${team}`,
+    defaultColours: "Privzete barve",
+    defaultColoursOf: (team: string) => `Privzete barve: ${team}`,
+    teamColours: (team: string) => `Barve ekipe: ${team}`,
+    teamSwatch: (team: string, part: string, colour: string) => `${team}, ${part}: ${colour}`,
+    teamPreview: (team: string) => `Predogled skakalca v izbranem dresu: ${team}`,
+    teamWatchCpu: "Glej skoke računalnika",
+    teamSummary: (count: number) => (count === 1 ? "1 ekipna tekma" : `Ekipni pokal: ${competitions(count)}`),
+    secondRound: "Vrstni red v drugi seriji",
+    secondRounds: {
+      fis: "najprej zadnja ekipa (FIS)",
+      original: "kot v prvi seriji (DSJ2)",
+    },
+    hills: "Skakalnice",
+    ownHills: "Lastne",
+    originalHills: "Iz DSJ2",
+    selectAllHills: "Izberi vse",
+    clearHills: "Počisti",
+    noHill: "Za tekmovanje je potrebna vsaj ena skakalnica.",
+    doubleCup: "Dvojni pokal",
+    doubleCupNote: (on: boolean) =>
+      on
+        ? "Na vsaki izbrani skakalnici bosta dve tekmi: najprej po vrsti na vseh, nato še enkrat v istem vrstnem redu."
+        : "Na vsaki izbrani skakalnici bo ena tekma. Z vklopom Dvojnega pokala bosta dve, v istem vrstnem redu skakalnic.",
+    summary: (count: number) => (count === 1 ? "1 tekma" : `Svetovni pokal: ${competitions(count)}`),
+    competitionOf: (n: number, of: number) => `Tekma ${n} od ${of}`,
+    toCupStandings: "Naprej: skupni seštevek",
+    toCupEnd: "Končni rezultati",
+    cupTitle: "Svetovni pokal",
+    teamCupTitle: "Ekipni pokal",
+    cupAfter: (n: number, of: number) => `Skupni seštevek po ${n}. tekmi od ${of}`,
+    cupEndSubtitle: (count: number) => `Končni rezultati · ${competitions(count)}`,
+    cupNext: (hillLabel: string, n: number, of: number) =>
+      `Naprej: ${hillLabel} (tekma${NBSP}${n}${NBSP}od${NBSP}${of})`,
+    cupPoints: "Točke",
+    cupLastPoints: "Zadnja",
+    cupGained: (points: number) => `+${points}`,
+    leader: "v vodstvu",
+    repeat: "Ponovi tekmovanje",
+    podium: "Zmagovalni oder",
+    podiumEntry: (place: number, name: string, points: number, wins: number) =>
+      `${place}. mesto: ${name}, ${points} ${pointWord(points)}, ${wins} ${winWord(wins)}`,
+    podiumWins: (wins: number) => `${wins} zm.`,
+    cupPointsText: (points: number) => `${points} t.`,
+    players: "Igralci",
+    playerName: (number: number) => `Igralec ${number}`,
+    cpus: "Računalniški tekmeci",
+    levels: ["najšibkejši", "šibek", "srednji", "dober", "super", "naključno"],
+    levelLabel: (name: string) => `Raven: ${name}`,
+    takesPart: (name: string) => `${name} nastopa`,
+    watchCpu: "Glej skoke tekmecev",
+    disqualificationRule: "Diskvalifikacija",
+    disqualificationRules: {
+      original: "kazenske točke (DSJ2)",
+      fis: "0 točk za serijo (FIS)",
+    },
+    rivalLanding: "Doskok računalniških tekmecev",
+    rivalLandings: {
+      original: "kot v DSJ2",
+      improved: "izboljšan",
+    },
+    start: "Začni tekmovanje",
+    nobody: "Na tekmovanju mora nastopati vsaj en skakalec.",
+    boardTitle: "Tekma",
+    round: (round: number) => `${round}. serija`,
+    afterRound: (round: number) => `Rezultati po ${round}. seriji`,
+    finalTitle: "Končna razvrstitev",
+    next: (name: string) => `Naprej: skače ${name}`,
+    nextRound: (round: number) => `Začni ${round}. serijo`,
+    menu: "Meni",
+    abandon: "Prekini tekmovanje",
+    abandonQuestion: "Zapustiti tekmovanje?",
+    abandonLeave: "Pojdi v meni (tekmovanje se shrani)",
+    abandonEnd: "Končaj tekmovanje (shranjeno se izbriše)",
+    abandonBack: "Vrni se",
+    keptLine: (parts: readonly string[]) => parts.join(" · "),
+    keptCompetition: (n: number, of: number) => `tekma ${n} od ${of}`,
+    keptStandings: (n: number, of: number) => `seštevek po ${n}. tekmi od ${of}`,
+    keptOver: "končni rezultati",
+    keptFinal: "končna razvrstitev",
+    keptTeams: "ekipno",
+    keptUnreadable: "v tej različici igre ga ni mogoče prebrati",
+    originalHillsByNumber: (numbers: readonly number[]) =>
+      `${plural(numbers.length, { one: "skakalnica", two: "skakalnici", other: "skakalnice" })} iz DSJ2 št. ${numbers.join(", ")}`,
+    missingHills: (hills: string, originalOnly: boolean) =>
+      `Manjkajo skakalnice tega tekmovanja: ${hills}. ${
+        originalOnly
+          ? "Skakalnice iz DSJ2 se pojavijo, ko v glavnem meniju naložiš datoteke DSJ2; shranjeno tekmovanje počaka."
+          : "Lastnih skakalnic s tega seznama v tej različici igre ni, zato tega tekmovanja tu ni mogoče dokončati."
+      }`,
+    replaceQuestion: (kept: string) => `Shranjeno je tekmovanje (${kept}). Začeti novo? Novo bo zamenjalo shranjeno.`,
+    replaceYes: "Da, začni novo",
+    replaceNo: "Ne, vrni se",
+    saveToFile: "Shrani tekmovanje v datoteko",
+    fileTitle: "Tekmovanje iz igre Telemark",
+    fileSaved: {
+      shared: "Datoteka tekmovanja je bila deljena.",
+      downloaded: "Datoteka tekmovanja je pripravljena: brskalnik jo shrani ali vpraša, kam naj jo shrani.",
+      cancelled: "",
+    },
+    loadFromFile: "Naloži tekmovanje iz datoteke",
+    fileRefused: {
+      notContest: "To ni datoteka tekmovanja iz Telemarka.",
+      newer: "To datoteko je shranila novejša različica igre.",
+      damaged: "Datoteka tekmovanja je poškodovana ali nepopolna.",
+    },
+    startList: "Štartna lista",
+    duringRound: (round: number) => `Rezultati med ${round}. serijo`,
+    columns: {
+      place: "Mesto",
+      placeShort: "M.",
+      startNumber: "Štartna številka",
+      startNumberShort: "Št.",
+      name: "Skakalec",
+      team: "Ekipa",
+      jump: (round: number) => `${round}. serija`,
+      total: "Skupaj",
+      wins: "Zmage",
+    },
+    cupTieRule:
+      "Pri enakem številu točk je višje skakalec z več zmagami, nato z več drugimi in nadaljnjimi mesti; pri popolni izenačenosti odloča žreb.",
+    teamCupTieRule:
+      "Pri enakem številu točk je višje ekipa z več zmagami, nato z več drugimi in nadaljnjimi mesti; pri popolni izenačenosti odloča žreb.",
+    cupTieNarrow: "Zmage so vidne v preglednici na širšem zaslonu, na primer ko obrneš telefon.",
+    distance: (distance: string) => `${distance} m`,
+    pointsUnit: "točke",
+    pointsUnitShort: "t",
+    fell: "padec",
+    disqualifiedShort: "diskv.",
+    disqualified: "diskvalifikacija",
+    place: (place: number) => `${place}.`,
+    startNumberSpoken: (n: number) => `štartna številka ${n}`,
+    noJump: "-",
+    nextJumper: "zdaj skače",
+    nextJumperShort: "skače",
+    hillRecord: (distance: string, holder: string | undefined) =>
+      `Rekord na tej napravi: ${distance} m${holder === undefined ? "" : ` · ${holder}`}`,
+    noHillRecord: "Rekord na tej napravi: -",
+    nextWithPlace: (name: string, place: number) => `Naprej: skače ${name} (${place}.)`,
+    hudName: (name: string, round: number) => `${name.toUpperCase()} · ${round}. SER.`,
+    skip: "Preskoči",
+    skipKey: " (Enter)",
+  },
+
+  size: {
+    kb: (amount: string) => `${amount}${NBSP}KB`,
+    mb: (amount: string) => `${amount}${NBSP}MB`,
+  },
+
+  nowPlaying: {
+    training: (hillLabel: string) => `Trening: ${hillLabel}`,
+  },
+
+  replays: {
+    title: "Posnetki",
+    intro:
+      "Tu so posnetki rekordov skakalnic, shranjeni in zadnji skoki ter naloženi posnetki: datoteke .rpl iz DSJ2 in datoteke posnetkov te igre. Rekord skakalnice se shrani sam; drug skok shraniš v meniju skoka ali posnetka: »Shrani zadnji skok«.",
+    load: "Naloži posnetke (*.rpl, datoteka posnetkov *.json ali arhiv *.zip)",
+    needsGame:
+      "Po|snet|ki iz DSJ2 po|tre|bu|je|jo ska|kal|ni|ce iz DSJ2, te pa se po|ja|vi|jo, ko v~glavnem meniju naložiš datoteke DSJ2.",
+    notReplay: "To ni datoteka posnetka DSJ2 (.rpl).",
+    damaged: "Datoteka posnetka je po|ško|do|va|na: kon|trol|na vsota se ne ujema.",
+    badValues: "Posnetek ima na|pač|ne podatke in ga ni mogoče pred|va|ja|ti.",
+    noHill: (hillNumber: number) => `Naloženi Dsj.exe nima ska|kal|ni|ce št. ${hillNumber}, s~katere je ta posnetek.`,
+    groups: { record: "Rekordi skakalnic", kept: "Shranjeni", recent: "Zadnji skoki", loaded: "Naloženi" },
+    groupTitle: (name: string, count: number) => `${name} (${count})`,
+    empty: "Shranjenih posnetkov še ni.",
+    row: (distance: string, points: string, date: string, size: string) =>
+      `${distance} · ${points}${NBSP}t. · ${date} · ${size}`,
+    when: (day: string, time: string) => `${day}${NBSP}${time}`,
+    distance: (metres: string, fell: boolean) => (fell ? `${metres}${NBSP}m (padec)` : `${metres}${NBSP}m`),
+    watch: "Oglej si",
+    keep: "Shrani",
+    remove: "Izbriši",
+    confirmRemove: CONFIRM_REMOVE,
+    confirmRemoveRow: (replay: string) => `Res izbrisati posnetek ${replay}?`,
+    usage: (count: number, used: string, budget: string) => `Posnetki: ${count}; zasedeno ${used} od ${budget}.`,
+    removeOldest: "Izbriši najstarejše",
+    removeOldestCount: "Koliko najstarejših izbrisati (rekordi ostanejo)",
+    removed: (count: number) => `Iz|bri|sa|ni posnetki: ${count}.`,
+    keptFull: "Prostor za shranjene posnetke (100) je poln. Za nove je dovolj iz|bri|sa|ti starejše.",
+    loadedFull: "Prostor za naložene posnetke (100) je poln. Za nove je dovolj iz|bri|sa|ti starejše.",
+    alreadyKept: "Ta skok je že shranjen.",
+    keptDone: "Shra|nje|no.",
+    cleanedAway: "Ni shra|nje|no. Pravilo za bri|sa|nje posnetkov v~na|sta|vi|tvah bi ga takoj iz|bri|sa|lo.",
+    olderRemoved: (count: number) =>
+      `Pravilo za bri|sa|nje posnetkov v~na|sta|vi|tvah je iz|bri|sa|lo starejše posnetke: ${count}.`,
+    notReady: "Posnetki se še nalagajo; čez trenutek lahko poskusiš znova.",
+    removeArmed: `Izbrišeš, ko še enkrat izbereš »${CONFIRM_REMOVE}«.`,
+    select: (replay: string) => `Izberi: ${replay}`,
+    rowAction: (action: string, replay: string) => `${action}: ${replay}`,
+    foldedSelected: (count: number) => `Izbrani: ${count}`,
+    selectAll: "Izberi vse",
+    selectNone: "Počisti izbiro",
+    exportSelected: (count: number) => `Izvozi izbrane (${count})`,
+    removeSelected: (count: number) => `Izbriši izbrane (${count})`,
+    confirmRemoveSelected: (count: number) => `Res izbrisati ${count} ${replayObject(count)}?`,
+    exportTitle: "Posnetki iz igre Telemark",
+    exported: {
+      shared: "Datoteka s~posnetki je bila deljena.",
+      downloaded: "Datoteka s~posnetki je pri|prav|lje|na: br|skal|nik jo shrani ali vpraša, kam naj jo shrani.",
+      cancelled: "",
+    },
+    imported: (added: number, already: number) =>
+      already === 0 ? `Na|lo|že|ni posnetki: ${added}.` : `Na|lo|že|ni posnetki: ${added}; že shra|nje|ni: ${already}.`,
+    importUnreadable: (count: number) => `Posnetki, ki jih ni bilo mogoče prebrati: ${count}.`,
+    importSkipped: (count: number) => `Pre|sko|če|ne datoteke, ki niso posnetki: ${count}.`,
+    importUnplaceable: (count: number, reasons: readonly string[]) =>
+      `Nedodani posnetki iz DSJ2: ${count}. ${reasons.join(" ")}`,
+    importCleanedAway: (count: number) =>
+      `Pre|sko|če|ni, ker bi jih pravilo za bri|sa|nje posnetkov v~na|sta|vi|tvah takoj iz|bri|sa|lo: ${count}.`,
+    importUntrue: (count: number) =>
+      `Pre|sko|če|ni, ker se ne ujemajo z~re|zul|ta|tom, zapisanim v~datoteki: ${count}.`,
+    notReplayFile: "To ni datoteka posnetka DSJ2 (.rpl) niti datoteka posnetkov te igre.",
+    onlyForVisit: "Ta brskalnik ne dovoli trajnega shranjevanja posnetkov: po zaprtju strani bodo izginili.",
+    budgetFull: "Posnetki zasedajo že ves pred|vi|de|ni prostor. Za nove je dovolj iz|bri|sa|ti starejše.",
+    notTrue: "Ta posnetek se ne ujema s~to raz|li|či|co igre ali je po|ško|do|van, zato si ga ni mogoče ogledati.",
+    hillMissing:
+      "Ska|kal|ni|ce tega posnetka v~igri ni: ska|kal|ni|ce iz DSJ2 se po|ja|vi|jo, ko v~glavnem meniju naložiš datoteke DSJ2.",
+    hillRetired:
+      "Ta skok je bil opravljen na prejšnji obliki te ska|kal|ni|ce, ki ni več v~igri, zato si posnetka ni mogoče ogledati. Lahko ga iz|bri|šeš.",
+    retiredHill: (hillLabel: string) => `${hillLabel} (nekdanja oblika)`,
+    rplExport: "Izvozi .rpl",
+    rplExportLabel: (replay: string) => `Izvozi v datoteko DSJ2 (.rpl): ${replay}`,
+    rplTitle: "Posnetek za DSJ2",
+    rplApproximate:
+      "V~DSJ2 da ta skok enak re|zul|tat, gibi skakalca (na primer po padcu) pa so lahko nekoliko drugačni.",
+    rplExportSelected: (count: number) => `Izvozi izbrane v .rpl (${count})`,
+    rplCheckingMany: (done: number, all: number) => `Pre|ver|jam skoke za datoteke DSJ2: ${done} od ${all}…`,
+    rplExportedMany: (
+      files: number,
+      outcome: "shared" | "downloaded",
+      counts: { approximate: number; unfit: number; ownHills: number },
+    ) =>
+      [
+        `${outcome === "shared" ? "Datoteke .rpl, dane v~skupno rabo" : "Pri|prav|lje|ne datoteke .rpl"}: ${files}${files > 1 ? " (v~arhivu .zip)" : ""}.${outcome === "shared" ? "" : " Br|skal|nik jih shrani ali vpraša, kam naj jih shrani."}`,
+        counts.approximate > 0
+          ? `Z~majhno razliko v~gibih skakalca, z~enakim re|zul|ta|tom: ${counts.approximate}.`
+          : "",
+        counts.unfit > 0 ? `Teh ni bilo mogoče shraniti: ${counts.unfit}.` : "",
+        counts.ownHills > 0 ? `Pre|sko|če|ni, ker so z~lastnih ska|kal|nic: ${counts.ownHills}.` : "",
+        "V~DSJ2 jih odpreš, ko so v~mapi igre.",
+      ]
+        .filter((part) => part !== "")
+        .join(" "),
+    rplNoneFit: (unfit: number, ownHills: number) =>
+      [
+        "Nobenega od izbranih skokov ni mogoče shraniti kot .rpl.",
+        unfit > 0 ? `Ne gredo v~datoteko DSJ2: ${unfit}.` : "",
+        ownHills > 0 ? `Z~lastnih ska|kal|nic, ki jih DSJ2 ne pozna: ${ownHills}.` : "",
+      ]
+        .filter((part) => part !== "")
+        .join(" "),
+    keepForGood: "Shrani trajno",
+    rplExported: {
+      shared: "Datoteka .rpl je bila deljena. V~DSJ2 jo odpreš, ko je v~mapi igre.",
+      downloaded:
+        "Datoteka .rpl je pri|prav|lje|na: br|skal|nik jo shrani ali vpraša, kam naj jo shrani. V~DSJ2 jo odpreš, ko je v~mapi igre.",
+      cancelled: "",
+    },
+    rplUnfit:
+      "Tega skoka ni mogoče shraniti kot .rpl: v~datoteko DSJ2 ne gredo vsi pritiski, na katere se je skok odzval (na primer odskok samo z~desnim gumbom ali dva ločena pritiska pri od|sko|ku).",
+    rplUnfitMotion:
+      "Tega skoka ni mogoče shraniti kot .rpl. V~datoteko DSJ2 gre pri|bliž|no 15 s na|gi|ba|nja (z~miško, prstom ali nagibom), v~tem skoku pa je trajalo dlje, na primer po padcu.",
+    rplUnfitDiffers: "Tega skoka ni mogoče shraniti kot .rpl: datoteka DSJ2 bi pred|va|ja|la drugačen skok.",
+  },
+
+  gameFiles: {
+    datOnly: "Dsj.dat je naložen. Skakalnice so v Dsj.exe: dovolj je, da izbereš še to datoteko.",
+    noExe: "Med izbranimi datotekami ni datoteke Dsj.exe.",
+    loaded: (count: number) => `Naložene skakalnice: ${count}.`,
+    loadedWithNames: (count: number) => `Naložene skakalnice: ${count}.`,
+    loadedWithoutDat: (count: number) => `Naložene skakalnice: ${count}. Izbrani Dsj.dat ni bil uporabljen.`,
+    unreadable: "Datotek ni bilo mogoče prebrati: to niso datoteke DSJ2 različice 2.10P ali pa so poškodovane.",
+  },
+
+  hills: {
+    title: "Izberi skakalnico za trening",
+    own: "Lastne skakalnice",
+    original: "Skakalnice iz DSJ2",
+    kPoint: (kPointM: number) => `K${kPointM}`,
+    recordWord: "rekord",
+    recordShort: "R.",
+    watchRecord: "Posnetek",
+    watchRecordLabel: (hillLabel: string) => `Posnetek rekorda: ${hillLabel}`,
+  },
+
+  flags: {
+    unknownCountry: "Neznana država",
+    // oxfmt-ignore
+    countryName: {
+      AT: "Avstrija", AU: "Avstralija", BE: "Belgija", BY: "Belorusija", CA: "Kanada", CH: "Švica", CN: "Kitajska",
+      CZ: "Češka", DE: "Nemčija", DK: "Danska", EE: "Estonija", ENG: "Anglija", FI: "Finska", FR: "Francija",
+      HU: "Madžarska", IE: "Irska", IS: "Islandija", IT: "Italija", JP: "Japonska", KR: "Koreja", KZ: "Kazahstan",
+      LT: "Litva", LV: "Latvija", NL: "Nizozemska", NO: "Norveška", PL: "Poljska", RU: "Rusija", SE: "Švedska",
+      SI: "Slovenija", SK: "Slovaška", UA: "Ukrajina", US: "ZDA",
+    },
+  },
+
+  settings: {
+    title: "Nastavitve",
+    language: "Jezik",
+    languageAuto: "iz brskalnika",
+    languageFailed: "Tega jezika ni bilo mogoče prenesti. S povezavo pomaga ponovno nalaganje strani.",
+    signFont: "Pisava znakov",
+    signFontName: { pixel: "pikselna", system: "iz naprave" },
+    leanTilt: "Nagibanje: telefon",
+    leanFinger: "Nagibanje: prst",
+    sensitivityGroup: "Občutljivost upravljanja",
+    sensitivityDown: "Manjša občutljivost",
+    sensitivityUp: "Večja občutljivost",
+    replays: {
+      group: "Nastavitve posnetkov",
+      recent: (count: number) => (count === 0 ? "Shranjuj zadnje skoke: izkl." : `Shranjuj zadnje skoke: ${count}`),
+      maxAge: "Briši posnetke, starejše od (dni)",
+      maxSize: "Briši najstarejše, ko posnetki presežejo (MB)",
+      recordsStay:
+        "Obe pravili brišeta shranjene in naložene posnetke ter zadnje skoke; starost se šteje od dneva skoka. Rekordov skakalnic ne brišeta.",
+      sliderOn: "Drsnik posnetka: vkl.",
+      sliderOff: "Drsnik posnetka: izkl.",
+      sliderNote: "Z drsnikom pod sliko posnetka se premakneš na poljuben trenutek.",
+      ghostOn: "Duh rekorda: vkl.",
+      ghostOff: "Duh rekorda: izkl.",
+      ghostNote:
+        "Na treningu ob tvojem skakalcu skače polprosojen duh, ki ponavlja rekord skakalnice, shranjen na tej napravi.",
+    },
+    sensitivity: "Občutljivost: ",
+    scenery: "Čas dneva",
+    sceneryName: { varied: "spremenljiv", day: "dan", dusk: "mrak", night: "noč" },
+    weather: "Vreme",
+    weatherName: {
+      varied: "spremenljivo",
+      clear: "brez padavin",
+      snow: "sneg",
+      fog: "megla",
+      snowFog: "sneg in megla",
+    },
+    soundOn: "Zvok: vkl.",
+    soundOff: "Zvok: izkl.",
+    soundSet: "Zvoki",
+    soundSetName: { own: "novi", original: "izvirni" },
+    originalNeedsDat: (loadButton: string) =>
+      `Izvirni zvoki so v datoteki Dsj.dat, ki jo naložiš v glavnem meniju (»${loadButton}«). Brez nje igrajo novi.`,
+    originalDatIncomplete: "Naloženi Dsj.dat nima vseh izvirnih zvokov. Brez njih igrajo novi.",
+    ownVolumeGroup: "Glasnost novih zvokov",
+    originalVolumeGroup: "Glasnost izvirnih zvokov",
+    volumeDown: "Tišje",
+    volumeUp: "Glasneje",
+    volume: (volume: number) => `Glasnost: ${volume}%`,
+    volumeTest: "Preizkusi glasnost",
+    originalImprovedOn: "Izboljšave izvirnih zvokov: vkl.",
+    originalImprovedOff: "Izboljšave izvirnih zvokov: izkl.",
+    originalImprovedNote:
+      "Sliši se utripanje zelene luči pri klopi, padci pa so glasnejši in slišni od trka ob tla. Šum vožnje in leta je čistejši. Ko so izboljšave izklopljene, igra zveni kot DSJ2.",
+    hintsOn: "Namigi na skakalnici: vkl.",
+    hintsOff: "Namigi na skakalnici: izkl.",
+    shortcuts: (keys: readonly string[], on: boolean) =>
+      `Tipke ${keys.slice(0, -1).join(", ")} in ${keys.at(-1) ?? ""} med skokom: ${on ? "vkl." : "izkl."}`,
+    fullscreenOn: "Celozaslonski način: vkl.",
+    fullscreenOff: "Celozaslonski način: izkl.",
+    vibrationOn: "Vibriranje: vkl.",
+    vibrationOff: "Vibriranje: izkl.",
+    distancePrecision: "Natančnost dolžine",
+    distancePrecisionName: { cm: "0,01 m", half: "0,5 m, kot v DSJ2" },
+    halfMetresNote:
+      "Primer: skok, dolg 100,37 m. Pri 0,01 m vrstica skoka in preglednica tekmovanja kažeta 100,37 m, pri 0,5 m pa 100,0 m. Rekordi in seznam posnetkov vedno navajajo centimetre, točke pa se vedno štejejo na pol metra, kot v DSJ2.",
+    countVisitsOn: "Štej moje obiske: vkl.",
+    countVisitsOff: "Štej moje obiske: izkl.",
+    countVisitsNote: "Sprememba velja od naslednjega nalaganja igre. Podrobnosti: »O igri«, del »Zasebnost«.",
+    tiltRefused: "Ni dovoljenja za senzor gibanja: skakalca nagibaš s prstom.",
+    browserFullscreen: "Ta celozaslonski način je vklopil brskalnik. Izklopiš ga s tipko F11.",
+  },
+
+  outfit: {
+    title: "Urejanje barv dresa",
+    part: { pants: "Hlače", sleeves: "Rokavi", gloves: "Rokavice", helmet: "Čelada", skis: "Smuči" },
+    swatch: [
+      "črna",
+      "siva",
+      "olivna",
+      "oranžna",
+      "rjava",
+      "rdeča",
+      "karminasta",
+      "škrlatna",
+      "vijolična",
+      "modra",
+      "morska",
+      "zelena",
+    ],
+    preview: "Predogled skakalca v izbranem dresu",
+  },
+
+  about: {
+    title: "O igri",
+    sections: [
+      {
+        title: "Kaj je Telemark",
+        text: "Telemark je brskalniška igra smučarskih skokov. Fizika skoka zvesto posnema Deluxe Ski Jump 2 (različica 2.10P za DOS, 2001): nastala je z~analizo izvirne igre in je z~njo preverjena sličico za sličico. Grafika, vmesnik in zvok so narejeni na novo, v~duhu izvirnika.",
+      },
+      {
+        title: "Zahvala",
+        text: "Te igre brez Deluxe Ski Jumpa ne bi bilo. Jussi Koskela je ustvaril igro, v~kateri je dovolj nekaj gibov miške, da začutiš let, za vsak meter pa se je treba boriti. Na njegovih skakalnicah je zrasla generacija igralcev, tudi na Poljskem. Hvala.",
+      },
+      {
+        title: "Deluxe Ski Jump 2",
+        text: `Igra: Jussi Koskela (Mediamond). Fotografije: Kalevi Koskela. Poljski prevod različice 2.10P: Piotr »V-${WORD_JOINER}car« Wikarek.`,
+      },
+      {
+        title: "Telemark",
+        text: "Maciej Budzyński. Koda pod licenco GPL-3.0-or-later; pisavi Silkscreen in Fusion Pixel pod licenco SIL Open Font License 1.1.",
+      },
+      {
+        title: "Neodvisen projekt",
+        text: "Telemark je neodvisen projekt, ki ni povezan z~avtorji ali založniki igre Deluxe Ski Jump. Datoteke DSJ2 niso del Telemarka: skakalnice iz DSJ2 igra prebere iz igralčeve lastne kopije.",
+      },
+      {
+        title: "Zasebnost",
+        text: "Igra, objavljena na spletu, šteje obiske s~storitvijo Cloudflare Web Analytics. Ob vsakem nalaganju strani skript Cloudflare v~brskalniku prebere njen naslov, stran, s~katere je prišel obisk, čase nalaganja ter ime in različico brskalnika in sistema, nato pa jih pošlje Cloudflare; Cloudflare iz naslova IP določi državo. Skript na napravo ne zapiše ničesar, Cloudflare pa navaja, da obiskovalcem ne sledi med stranmi. Štetje izklopiš v~nastavitvah (»Štej moje obiske«); sprememba velja od naslednjega nalaganja igre. Izklop ali blokiranje skripta v~igri ničesar ne spremeni. Nastavitve, rekordi, posnetki in datoteke DSJ2 ostanejo v~brskalniku in se nikamor ne pošiljajo.",
+      },
+    ],
+  },
+
+  install: {
+    title: "Igra kot aplikacija",
+    intro: "Telemark lahko dodaš na začetni zaslon telefona ali namestiš v računalnik.",
+    steps: [
+      {
+        title: "iPhone in iPad",
+        text: "Odpri igro v Safariju, tapni gumb za deljenje (kvadrat s puščico navzgor), izberi možnost za dodajanje na začetni zaslon in potrdi.",
+      },
+      {
+        title: "Android",
+        text: "V Chromu odpri meni (tri pike), izberi možnost za dodajanje na začetni zaslon ali namestitev in potrdi z »Namesti«.",
+      },
+      {
+        title: "Računalnik: Chrome",
+        text: "Klikni ikono za namestitev v naslovni vrstici ali odpri meni brskalnika, izberi »Predvajanje, shranjevanje in deljenje« in nato »Namesti stran kot aplikacijo …«.",
+      },
+      {
+        title: "Računalnik: Edge",
+        text: "Odpri »Nastavitve in še več«, izberi »Več orodij«, nato »Aplikacije« in možnost za namestitev tega spletnega mesta kot aplikacije.",
+      },
+      {
+        title: "Računalnik: Brave",
+        text: "Klikni ikono za namestitev v naslovni vrstici.",
+      },
+      {
+        title: "Računalnik: Firefox (Windows: od različice 143, izdaja iz trgovine Microsoft Store od 150)",
+        text: "Klikni ikono spletnih aplikacij v naslovni vrstici in dodaj igro v opravilno vrstico.",
+      },
+      {
+        title: "Računalnik: Safari (Mac, od macOS 14)",
+        text: "V meniju za datoteke izberi možnost za dodajanje v Dock.",
+      },
+      {
+        title: "Računalnik: drugi brskalniki",
+        text: "Vsi računalniški brskalniki ne omogočajo namestitve strani: Opera je na primer ne omogoča. Igra deluje tudi v navadnem zavihku, brez namestitve.",
+      },
+      {
+        title: "Po namestitvi",
+        text: "Igra se zažene s svojo ikono, brez naslovne vrstice, in deluje brez interneta. Prvič potrebuje povezavo, da se prenese v celoti.",
+      },
+    ],
+    storageTitle: "Prostor na napravi",
+    storageUsed: (size: string) =>
+      `Igra skupaj z rekordi, posnetki in naloženimi datotekami zdaj zaseda približno ${size} (po podatkih brskalnika).`,
+    storageUnknown: "Ta brskalnik ne sporoča, koliko prostora zaseda igra.",
+    storageChecking: "Preverjam…",
+    removalTitle: "Odstranitev igre",
+    removal: [
+      {
+        title: "iPhone in iPad",
+        text: "Pridrži ikono igre na začetnem zaslonu in jo izbriši.",
+      },
+      {
+        title: "Android",
+        text: "Pridrži ikono igre in jo odstrani.",
+      },
+      {
+        title: "Računalnik: Chrome",
+        text: "Odpri meni v oknu igre, izberi »Odmesti Telemark« in nato »Odstrani«.",
+      },
+      {
+        title: "Računalnik: Edge",
+        text: "Odpri naslov edge://apps, pri igri izberi »Podrobnosti« in nato »Odstrani«.",
+      },
+      {
+        title: "Računalnik: Brave",
+        text: "Odpri meni v oknu igre in odstrani aplikacijo ali odpri naslov brave://apps in igro odstrani tam.",
+      },
+      {
+        title: "Računalnik: Firefox",
+        text: "V zadnjem odprtem oknu igre klikni ikono spletnih aplikacij v naslovni vrstici: igra se vrne v navaden zavihek Firefoxa in izgine iz opravilne vrstice.",
+      },
+      {
+        title: "Računalnik: Mac",
+        text: "Izbriši Telemark iz mape z aplikacijami v domači mapi (v Finderju jo odpreš v meniju za premikanje).",
+      },
+      {
+        title: "Rekordi in posnetki",
+        text: "Po odstranitvi aplikacije lahko rekordi, posnetki in naložene datoteke DSJ2 ostanejo. Izginejo, ko v nastavitvah brskalnika izbrišeš podatke te strani.",
+      },
+    ],
+  },
+
+  howTo: {
+    title: "Kako skakati",
+    steering: "Upravljanje",
+    steeringName: { mouse: "miška in tipkovnica", touch: "polji L in D", tilt: "nagibanje telefona" },
+    stepTitles: ["Štart", "Odskok", "Let", "Telemark", "Sonožni doskok", "Naslednji skok", "Meni"],
+    steps: {
+      mouse: mouseSteps(true),
+      touch: [
+        "Ko ti veter ustreza, tapneš polje L in skakalec se spusti. Za štart je na voljo 16 sekund.",
+        "Tik pred robom odskočne mize tapneš polji L in D hkrati in po odskoku dvigneš prsta. Eno samo polje da šibkejši odskok.",
+        "S prstom drsiš po polju L gor in dol in skakalec se nagiba. Prst lahko tam ostane ves let; lahko ga tudi dvigneš in znova položiš.",
+        `${TELEMARK} Tik nad tlemi tapneš polje D, najbolje približno 0,4 sekunde pred doskokom. Če takoj za prvim dotikom še enkrat tapneš D, je telemark ozek; čim daljši je premor, tem širši je.`,
+        "Če tapneš polji L in D hkrati, skakalec doskoči sonožno. Pri zelo dolgem skoku je tak doskok varnejši, a so ocene za slog nižje.",
+        "Ko se pojavijo ocene, tapneš polje L in greš na naslednji skok.",
+        "Gumb za pavzo v kotu zaslona odpre meni z nastavitvami in temi navodili; igra takrat stoji.",
+      ],
+      tilt: [
+        "Ko ti veter ustreza, tapneš zaslon in skakalec se spusti. Za štart je na voljo 16 sekund.",
+        "Tik pred robom odskočne mize tapneš zaslon z dvema palcema hkrati in ju po odskoku dvigneš. En palec da šibkejši odskok.",
+        "Telefon obračaš k sebi in od sebe, skakalec pa se nagne toliko, kolikor obrneš telefon. Če telefon držiš pri miru, skakalec ostane tako nagnjen.",
+        `${TELEMARK} Tik nad tlemi tapneš zaslon z enim palcem, najbolje približno 0,4 sekunde pred doskokom. Če takoj za prvim položiš še drugi palec, je telemark ozek; čim daljši je premor, tem širši je.`,
+        "Če položiš oba palca hkrati, skakalec doskoči sonožno. Pri zelo dolgem skoku je tak doskok varnejši, a so ocene za slog nižje.",
+        "Ko se pojavijo ocene, tapneš zaslon in greš na naslednji skok.",
+        "Gumb za pavzo v kotu zaslona odpre meni z nastavitvami in temi navodili; igra takrat stoji.",
+      ],
+    },
+    mouseWithoutLetters: mouseSteps(false),
+    competitionTitle: "Tekmovanje",
+    competition: [
+      {
+        title: "Tekma",
+        text: "Dve seriji. V drugi se skače v obratnem vrstnem redu rezultatov prve, zato vodilni skače zadnji.",
+      },
+      {
+        title: "Svetovni pokal",
+        text: "Več tekem na izbranih skakalnicah. Uvrstitev na tekmi prinese pokalne točke: 100, 80, 60, 50, 45, 40 in tako naprej, do 15 točk za 16. mesto. Na prvi tekmi je štartni vrstni red naključen, na naslednjih obraten od skupnega seštevka: vodilni štarta zadnji in skače v rumeni majici.",
+      },
+      {
+        title: "Ekipni pokal",
+        text: "Več ekipnih tekem na izbranih skakalnicah. Uvrstitev ekipe prinese pokalne točke: 200, 160, 120 in 100. Na prvi skakalnici je vrstni red ekip naključen, na naslednjih obraten od skupnega seštevka, skakalci vodilne ekipe pa skačejo v rumenih majicah.",
+      },
+      {
+        title: "Ekipe",
+        text: "Na ekipnem tekmovanju lahko vsako od štirih ekip poimenuješ, daš imena njenim štirim skakalcem in izbereš barve dresa: vsakega od petih delov dresa v enem od dvanajstih odtenkov, s predogledom skakalca. Ime ima lahko največ 16 znakov, ki jih igra izriše; drugi znaki se izpustijo, prazno ime pa se vrne na privzeto. Začeto tekmovanje ohrani imena in barve, izbrane ob začetku; ekipa igralca brez lastnih barv skače v igralčevem dresu.",
+      },
+      {
+        title: "Enake točke v pokalu",
+        text: "Višje je skakalec ali ekipa z več zmagami, nato z več drugimi in nadaljnjimi mesti; pri popolni izenačenosti odloča žreb, kot po pravilih FIS. Med pokalom si izenačeni po točkah delijo mesto, v končni razvrstitvi ima vsak svoje.",
+      },
+      {
+        title: "Doskok tekmecev",
+        text: "V nastavitvah tekmovanja: pri nastavitvi »kot v DSJ2« se tekmeci na doskok pripravijo zgodaj, kot v izvirniku, zato pogosteje padejo. Pri nastavitvi »izboljšan« doskočijo pozneje, kot dober igralec: redkeje padejo in skačejo nekoliko dlje.",
+      },
+    ],
+  },
+
+  offline: {
+    readiness: {
+      preparing: "Pripravljam igro za delovanje brez interneta.",
+      ready: "Pripravljeno za igranje brez interneta.",
+      unavailable: "Igra brez interneta še ni pripravljena.",
+    },
+    cause: {
+      "registration-refused":
+        "Brskalnik ni dovolil shraniti igre (morda je to zasebno okno ali takšna nastavitev brskalnika).",
+      "install-failed": "Datotek igre ni bilo mogoče shraniti. Morda ni povezave ali pa primanjkuje prostora na disku.",
+      "no-answer": "Brskalnik ni pravočasno odgovoril, ali je igra shranjena.",
+      incomplete:
+        "V pomnilniku brskalnika manjka nekaj datotek igre (morda primanjkuje prostora na disku ali pa so bili podatki strani izbrisani).",
+    },
+    retry: {
+      button: "Poskusi znova",
+      checking: "Preverjam…",
+      ready: "Uspelo je.",
+      unavailable: "Še vedno ni pripravljena.",
+    },
+    reinstall: {
+      button: "Znova namesti igro",
+      explanation: "Stran se znova naloži. Shranjeni podatki, rekordi, posnetki in datoteke DSJ2 ostanejo.",
+      reinstalling: "Znova nameščam igro…",
+      failed: "Igre ni bilo mogoče znova namestiti: lahko poskusiš še enkrat.",
+    },
+    detail: (detail: string) => `Podrobnosti: ${detail}`,
+    updateWaiting: (version: string | null) =>
+      `${version === null ? "Na voljo je nova različica igre." : `Na voljo je nova različica igre: ${version}.`} Na|me|sti|la se bo, ko igro po|pol|no|ma zapreš (vsa okna, na telefonu pa tudi apli|ka|ci|jo v~pre|klop|ni|ku aplikacij) in jo znova zaženeš.`,
+    updateFound: (version: string | null) =>
+      version === null ? "Na voljo je nova različica igre." : `Na voljo je nova različica igre: ${version}.`,
+    slowWay: "Lahko pa tudi zapreš vsa okna igre in jo znova zaženeš.",
+    updatedElsewhere: "Igra se je po|so|do|bi|la v~drugem oknu: v~tem oknu bo nova različica po po|nov|nem nalaganju.",
+    reload: "Znova naloži",
+    installNow: "Namesti zdaj",
+    installing: "Na|me|ščam…",
+    installFailed: "Na|me|sti|tev ni uspela: lahko poskusiš še enkrat.",
+    check: {
+      button: "Poišči posodobitve",
+      checking: "Preverjam…",
+      latest: "Imaš najnovejšo različico.",
+      close: "Zapri obvestilo",
+      found: "Na voljo je nova različica igre. Prenašam jo.",
+      downloadFailed: "Nove različice ni bilo mogoče prenesti: lahko poskusiš pozneje.",
+      saving: "Igra se še shranjuje.",
+      unreachable: "Ni povezave: zdaj ni mogoče preveriti.",
+      unsaved: "Igra še ni shranjena: najprej »Poskusi znova«.",
+      unavailable: "Ta brskalnik ne dovoli preverjanja.",
+    },
+  },
+
+  jumpScreen: {
+    pause: "Pavza in nastavitve",
+    menuName: "Meni skoka",
+    pauseKey: "ESC: MENI",
+    pauseKeyName: "ESC: MENI, pavza in nastavitve",
+    canvas: (hillLabel: string, controls: "mouse" | "touch" | "tilt", contest = false, letters = true) => {
+      const next = contest ? "naprej" : "še enkrat";
+      const how = {
+        mouse: `Levi gumb miške${letters ? " ali Z" : ""}: štart; oba gumba${letters ? " ali Z in X" : ""}: odskok; miška ali puščici: nagib; gumb tik nad tlemi: telemark; hitro še drugi gumb: ozek telemark; oba hkrati: sonožni doskok; po skoku levi gumb${contest || !letters ? "" : " ali R"}: ${next}${letters ? "; P: posnetek; S: shranjevanje skoka" : ""}; med posnetkom preslednica ali klik: pavza; Esc: meni z nastavitvami in navodili.`,
+        touch: `Polje L: štart in nagib z drsenjem prsta; polji L in D hkrati: odskok; polje D tik nad tlemi: telemark; hitro še enkrat D: ozek telemark; polji L in D hkrati: sonožni doskok; po skoku polje L: ${next}; med posnetkom dotik slike: pavza; gumb za pavzo: meni z nastavitvami in navodili.`,
+        tilt: `Dotik zaslona: štart; dva palca hkrati: odskok; nagibanje telefona: nagib; en palec tik nad tlemi: telemark; hitro še drugi palec: ozek telemark; dva palca hkrati: sonožni doskok; po skoku dotik zaslona: ${next}; med posnetkom dotik slike: pavza; gumb za pavzo: meni z nastavitvami in navodili.`,
+      };
+      return `Skok na skakalnici ${hillLabel}. ${how[controls]}`;
+    },
+    resume: "Vrni se v igro",
+    held: (touch: boolean) => `Pavza. Po ${touch ? "dotiku" : "kliku"} skačeš naprej.`,
+    resumeKey: " (Esc)",
+    again: "Skoči še enkrat",
+    againKey: " (R)",
+    watchKey: " (P)",
+    keepKey: " (S)",
+    changeHill: "Zamenjaj skakalnico",
+    exit: "Pojdi v glavni meni",
+    replay: {
+      watch: "Oglej si zadnji skok",
+      speed: (speed: string) => `Hitrost: ${speed}`,
+      fromStart: "Oglej si od začetka",
+      end: "Vrni se k skakanju",
+      resume: "Vrni se k posnetku",
+      other: "Vrni se k posnetkom",
+      jumpHere: "Skači na tej skakalnici",
+      keepLast: "Shrani zadnji skok",
+      notYet: "Skok si ogledaš in ga shraniš, ko se skakalec ustavi v izteku.",
+      position: "Trenutek posnetka",
+      positionValue: (now: string, total: string) => `${now} s od ${total} s`,
+      positionShort: (now: string, total: string) => `${now} / ${total}${NBSP}s`,
+      keptLast: "Zadnji skok je shranjen na zaslonu »Posnetki«.",
+      alreadyKept: "Ta skok je že shranjen.",
+    },
+    tiltQuestion: "Naj se skakalec nagiba z nagibanjem telefona? Brskalnik bo prosil za dostop do senzorja gibanja.",
+    tiltYes: "Da, z nagibanjem",
+    tiltNo: "Ne, s prstom",
+    tiltNoSensor: "Telefon ne sporoča nagiba: tokrat nagibaš s prstom.",
+    turnLandscape: "Če telefon obrneš vodoravno, bo za skok več prostora.",
+    padKey: { left: "L", right: "D" },
+    padName: (label: string, shown: readonly string[]) => `${label}. ${shown.join(", ")}`,
+    leftPadHints: ["povleci: nagib"],
+    rightPadHints: ["L+D: odskok", "D: telemark", "hitro še D: ozek telemark", "L+D v letu: sonožno"],
+    leftPadTilt: "Leva polovica zaslona: prvi palec na zaslonu je levi gumb, drugi je desni",
+    leftPad: "Levi gumb: štart in odskok; med letom drsenje gor in dol nagiba skakalca",
+    rightPadTilt: "Desna polovica zaslona: prvi palec na zaslonu je levi gumb, drugi je desni",
+    rightPad: "Desni gumb: odskok skupaj z levim; med letom telemark, skupaj z levim pa sonožni doskok",
+  },
+
+  announcement: {
+    jumpStarted: "Skok se je začel.",
+    replayStarted: "Posnetek skoka. Klik ali dotik slike: pavza, Esc: meni.",
+    replayOver: {
+      own: "Konec posnetka. Klik ali dotik slike: nov skok.",
+      original: "Konec posnetka. Klik ali dotik slike: meni.",
+    },
+    replayReady: {
+      mouse: "Skok si ogledaš s tipko P in ga shraniš s tipko S.",
+      touch: "Skok si ogledaš in ga shraniš v meniju.",
+      tilt: "Skok si ogledaš in ga shraniš v meniju.",
+    },
+    nextJump: {
+      mouse: "Levi gumb ali R: še enkrat.",
+      mouseWithoutLetters: "Levi gumb: še enkrat.",
+      touch: "Polje L: še enkrat.",
+      tilt: "Dotik zaslona: še enkrat.",
+    },
+    contestNext: {
+      mouse: "Levi gumb: naprej.",
+      touch: "Polje L: naprej.",
+      tilt: "Dotik zaslona: naprej.",
+    },
+    contestOver: "Klik ali dotik slike: naprej.",
+    record: "Nov rekord na tej napravi.",
+    disqualified: (reason: string) => `Diskvalifikacija: ${reason}`,
+    distance: (distance: string) => `${distance} metra`,
+    landing: (distance: string) => `Doskok: ${distance}`,
+    fall: (distance: string) => `Padec: ${distance}`,
+    notes: (notes: string) => `Ocene: ${notes}.`,
+    points: (points: string) => `Rezultat: ${points} točke.`,
+  },
+
+  hud: {
+    playerName: "IGRALEC 1",
+    newRecord: "NOV REKORD NA TEJ NAPRAVI!",
+    recordNew: (distance: string) => `NOVI: ${distance} ｍ`,
+    recordOld: (distance: string) => `STARI: ${distance} ｍ`,
+    recordSave: {
+      saving: "SHRANJUJEM...",
+      saved: "SHRANJEN",
+      visit: "IZGINE, KO ZAPREŠ STRAN",
+      failed: "NI GA BILO MOGOČE SHRANITI",
+    },
+    neededToLead: (points: string, distance: string) => `DO VODSTVA: ${points} ｐｔ (= ${distance} ｍ)`,
+    contestTotal: (points: string, place: number) => `${points} (${place})`,
+    disqualified: (reason: string, points: string) => `DISKV. ${reason} · ${points}`,
+    distance: (distance: string) => `${distance}${THIN_SPACE}ｍ`,
+    speed: (speed: string) => `${speed}${THIN_SPACE}ｋｍ／ｈ`,
+    points: (points: string) => `${points}${THIN_SPACE}ｐｔ`,
+    replay: (speed: string) => `POSNETEK ${speed}`,
+    replayPaused: (speed: string) => `POSNETEK ${speed}: PAVZA`,
+    phase: {
+      crash: "PADEC",
+      gate: "KLOP",
+      inrun: "ZALET",
+      takeoff: "ODSKOK",
+      flight: "LET",
+      landing: "DOSKOK",
+      outrun: "IZTEK",
+    },
+    prompts: {
+      mouse: {
+        replay: "KLIKNI: PAVZA   ESC: MENI",
+        replayMenu: "KLIKNI: MENI",
+        nextJump: "KLIKNI: ŠE ENKRAT   ESC: MENI",
+        replayReady: "P: OGLEJ SI · S: SHRANI",
+        start: "LEVI GUMB: ŠTART",
+        takeoff: "OBA GUMBA NA ROBU MIZE",
+        lean: "MIŠKA: NAGIB",
+        telemark: "GUMB TIK NAD TLEMI: TELEMARK",
+        width: "HITRO DRUGI GUMB: OZEK TELEMARK",
+        twoFeet: "OBA HKRATI: SONOŽNI DOSKOK",
+      },
+      touch: {
+        replay: "TAPNI SLIKO: PAVZA",
+        replayMenu: "TAPNI SLIKO: MENI",
+        nextJump: "L: ŠE ENKRAT",
+        replayReady: "V MENIJU: OGLED ALI SHRANJEVANJE",
+        start: "L: ŠTART",
+        takeoff: "L+D NA ROBU MIZE: ODSKOK",
+        lean: "DRSI PO POLJU L: NAGIB",
+        telemark: "D TIK NAD TLEMI: TELEMARK",
+        width: "HITRO ŠE D: OZEK TELEMARK",
+        twoFeet: "L+D: SONOŽNI DOSKOK",
+      },
+      tilt: {
+        replay: "TAPNI SLIKO: PAVZA",
+        replayMenu: "TAPNI SLIKO: MENI",
+        nextJump: "TAPNI ZASLON: ŠE ENKRAT",
+        replayReady: "V MENIJU: OGLED ALI SHRANJEVANJE",
+        start: "TAPNI ZASLON: ŠTART",
+        takeoff: "DVA PALCA NA ROBU: ODSKOK",
+        lean: "NAGIBAJ TELEFON: NAGIB",
+        telemark: "PALEC TIK NAD TLEMI: TELEMARK",
+        width: "HITRO DRUGI: OZEK TELEMARK",
+        twoFeet: "DVA PALCA HKRATI: SONOŽNO",
+      },
+    },
+  },
+
+  diagnostics: {
+    rate: (framesPerS: string, versionLabel: string) => `${framesPerS} sl./s · ${versionLabel}`,
+    interval: (spread: string) => `sličica ${spread} ms`,
+    cost: (sim: string, draw: string) => `sim. ${sim} · ris. ${draw} ms`,
+    losses: (dropped: string, long: number) => `izgubljeni koraki ${dropped} · dolge sličice ${long}`,
+  },
+};

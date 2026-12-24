@@ -56,15 +56,32 @@ test.skip(({ traits }) => !traits.desktop, "the first visit is measured once per
  * and Firefox measured 243 663).
  * Raised on 2026-12-24 to 243 800 until the game is stored: Chromium and Firefox measured 243 721 bytes with player
  * places marked and spelling check off in the name fields.
+ * Measured again on 2026-12-24 with the interface in ten languages. The first screen asks for two files more (the
+ * catalog of the page's language and the plural rules it shares), and the worker then fetches the other nine
+ * catalogs, so a language can be changed without a network: to 7 requests and 232 800 bytes until the first screen
+ * (Firefox measured 232 784; Chromium 6 and 231 202), and to 32 requests and 399 200 bytes until the game is stored
+ * (Firefox 32, Chromium and Firefox 399 109).
+ * Raised on 2026-12-24 to 233 000 bytes until the first screen (Firefox measured 232 949) and to 399 600 until the
+ * game is stored (Chromium measured 399 539): the first screen is drawn in the saved language, the settings say when
+ * a language cannot be fetched and the jump bar fits long names.
+ * Raised on 2026-12-24 to 233 400 bytes until the first screen (Firefox measured 233 399) and to 400 600 until the
+ * game is stored (Chromium measured 400 571): the hills of the original are named by number outside Polish, and the
+ * settings offer the font of a language's own signs.
+ * Raised on 2026-12-24 to 233 500 bytes until the first screen (Firefox measured 233 404): the settings also say so
+ * when the browser's language could not be fetched at the start.
+ * Raised on 2026-12-24 to 400 800 until the game is stored (Chromium and Firefox measured 400 614, before the save
+ * was also read on the storage event): the notes of a screen follow a change of language.
+ * Raised on 2026-12-24 to 233 700 bytes until the first screen (Firefox measured 233 599): every note of a screen is
+ * dropped after a change of language. The commit id in the service worker moves the figure by a few bytes.
  */
 const FIRST_VISIT_BUDGET = {
-  FIRST_SCREEN_BYTES: 227_700,
-  READY_REQUESTS: 17,
-  READY_BYTES: 243_800,
+  FIRST_SCREEN_BYTES: 233_700,
+  READY_REQUESTS: 32,
+  READY_BYTES: 400_800,
 } as const;
 
 /** Requests until the first screen, as measured in each engine; 15% of four requests is less than one request. */
-const FIRST_SCREEN_REQUESTS = { chromium: 4, firefox: 5, webkit: 4 } as const;
+const FIRST_SCREEN_REQUESTS = { chromium: 6, firefox: 7, webkit: 6 } as const;
 
 /**
  * What the worker may get as whole files again for what the page already has, in bytes: nothing, except in the

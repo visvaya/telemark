@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { pluralForm } from "./plural";
+import { LANGUAGE_IDS } from "./language";
+import { pluralForm, pluralIn } from "./plural";
 import { UI_TEXT } from "./ui-text";
 
 describe("the Polish plural form", () => {
@@ -28,5 +29,20 @@ describe("the Polish plural form", () => {
     expect(UI_TEXT.competition.summary(13)).toBe("Puchar Świata: 13 konkursów");
     expect(UI_TEXT.competition.summary(23)).toBe("Puchar Świata: 23 konkursy");
     expect(UI_TEXT.competition.cupEndSubtitle(5)).toBe("Wyniki końcowe · 5 konkursów");
+  });
+});
+
+describe("the plural forms of the other languages", () => {
+  const counts = [0, 1, 2, 3, 4, 5, 11, 12, 21, 22, 25, 101, 102];
+  const forms = { zero: "zero", one: "one", two: "two", few: "few", many: "many", other: "other" };
+
+  it.each(LANGUAGE_IDS.filter((id) => id !== "pl"))("follow the categories of Intl in %s", (id) => {
+    const rules = new Intl.PluralRules(id);
+    const plural = pluralIn(id);
+    expect(counts.map((count) => plural(count, forms))).toEqual(counts.map((count) => rules.select(count)));
+  });
+
+  it("takes the other form for a category that has none of its own", () => {
+    expect(pluralIn("cs")(2, { one: "konkurs", other: "konkursů" })).toBe("konkursů");
   });
 });

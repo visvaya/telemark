@@ -4,7 +4,7 @@ import { readOriginalSounds } from "../original/dsj-sounds";
 import type { GameFiles } from "../storage/game-files-store";
 import { UI_TEXT } from "../text/ui-text";
 
-const T = UI_TEXT.gameFiles;
+const T = () => UI_TEXT.gameFiles;
 
 /** What follows from the files the player has chosen so far. */
 export interface GameFilesOutcome {
@@ -69,10 +69,10 @@ export function readHillsWithDats(
 function loadedMessage(read: HillsRead, chosenDat: Uint8Array | undefined): { text: string; error: boolean } {
   const count = read.hills.length;
   if (chosenDat !== undefined && read.dat !== chosenDat) {
-    return { text: T.loadedWithoutDat(count), error: false };
+    return { text: T().loadedWithoutDat(count), error: false };
   }
-  if (read.dat !== undefined && read.names) return { text: T.loadedWithNames(count), error: false };
-  return { text: T.loaded(count), error: false };
+  if (read.dat !== undefined && read.names) return { text: T().loadedWithNames(count), error: false };
+  return { text: T().loaded(count), error: false };
 }
 
 /**
@@ -86,14 +86,14 @@ function loadedMessage(read: HillsRead, chosenDat: Uint8Array | undefined): { te
 export function gameFilesOutcome(files: GameFiles, readHills: HillReader, kept: GameFiles = {}): GameFilesOutcome {
   const { exe, dat } = files;
   if (!exe) {
-    if (!dat) return { keep: null, hills: null, message: { text: T.noExe, error: true } };
-    if (datUse(dat) === null) return { keep: null, hills: null, message: { text: T.unreadable, error: true } };
-    return { keep: { dat }, hills: null, message: { text: T.datOnly, error: false } };
+    if (!dat) return { keep: null, hills: null, message: { text: T().noExe, error: true } };
+    if (datUse(dat) === null) return { keep: null, hills: null, message: { text: T().unreadable, error: true } };
+    return { keep: { dat }, hills: null, message: { text: T().datOnly, error: false } };
   }
   const read = readHillsWithDats(exe, [dat, kept.dat], readHills);
   if (read === null) {
     // The reader's own message is in English and names file structures; the player needs the conclusion.
-    return { keep: null, hills: null, message: { text: T.unreadable, error: true } };
+    return { keep: null, hills: null, message: { text: T().unreadable, error: true } };
   }
   return {
     keep: read.dat === undefined ? { exe } : { exe, dat: read.dat },

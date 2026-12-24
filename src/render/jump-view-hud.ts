@@ -1,4 +1,4 @@
-import { countedPoints } from "../game/competition";
+import { countedPoints, ROUND_COUNT } from "../game/competition";
 import { resultAfterJump } from "../game/competition-board";
 import { startLight } from "../game/start-light";
 import { disqualificationCause } from "../game/training-session";
@@ -13,8 +13,6 @@ import { rowRunLine } from "./scene-lines";
 import { drawText, textWidth } from "./pixel-font";
 import { formatDecimal, formatDistance } from "../text/decimal";
 import { UI_TEXT } from "../text/ui-text";
-
-const PHASE_LABEL = UI_TEXT.hud.phase;
 
 /**
  * The bar at the foot of the picture, 13 rows as in the original: its top line, two rows for a mark over a capital,
@@ -192,13 +190,14 @@ export function drawNotes(fb: FrameBuffer, s: JumpSimState, frame: number): void
 
 function phaseLabel(s: JumpSimState): string {
   const phase = s.logic.phase;
-  if (phase === PHASE.crash) return PHASE_LABEL.crash;
-  if (phase === PHASE.gate) return PHASE_LABEL.gate;
-  if (phase <= PHASE.crouch) return PHASE_LABEL.inrun;
-  if (phase <= PHASE.afterTakeoff) return PHASE_LABEL.takeoff;
-  if (phase <= PHASE.flight) return PHASE_LABEL.flight;
-  if (phase <= PHASE.landing) return PHASE_LABEL.landing;
-  return PHASE_LABEL.outrun;
+  const label = UI_TEXT.hud.phase;
+  if (phase === PHASE.crash) return label.crash;
+  if (phase === PHASE.gate) return label.gate;
+  if (phase <= PHASE.crouch) return label.inrun;
+  if (phase <= PHASE.afterTakeoff) return label.takeoff;
+  if (phase <= PHASE.flight) return label.flight;
+  if (phase <= PHASE.landing) return label.landing;
+  return label.outrun;
 }
 
 /**
@@ -222,10 +221,9 @@ interface Prompts {
   twoFeet: string;
 }
 
-const PROMPTS: Readonly<Record<ControlScheme, Prompts>> = UI_TEXT.hud.prompts;
-
 export function prompt(m: JumpViewModel, nextJumpAllowed: boolean): readonly string[] {
-  const text = PROMPTS[m.controls];
+  const prompts: Readonly<Record<ControlScheme, Prompts>> = UI_TEXT.hud.prompts;
+  const text = prompts[m.controls];
   if (m.replay) {
     // The replay is always named, so it is not taken for a jump; once it is over a press starts a new jump.
     const { speedLabel, paused, menuAtEnd } = m.replay;
@@ -240,7 +238,7 @@ export function prompt(m: JumpViewModel, nextJumpAllowed: boolean): readonly str
   // The next jump can start as soon as the notes are up; the jumper may still be sliding out. Once the jumper
   // stands still the jump can be watched again and kept (keys P and S, or the menu).
   // Without the letter keys the mouse is told what a touch screen is: the menu watches and keeps the jump.
-  const ready = m.letterShortcuts === false ? PROMPTS.touch.replayReady : text.replayReady;
+  const ready = m.letterShortcuts === false ? prompts.touch.replayReady : text.replayReady;
   if (nextJumpAllowed) return m.over ? [text.nextJump, ready] : [text.nextJump];
   if (phase === PHASE.gate) return [text.start];
   if (phase === PHASE.inrun || phase === PHASE.crouch) return [text.takeoff];
@@ -264,6 +262,21 @@ function barRightText(m: JumpViewModel, points: number): string {
   return UI_TEXT.hud.contestTotal(formatDecimal(after.totalPoints, 1), after.place);
 }
 
+/**
+ * The bar's name within `roomPx`. A name may carry the round, as `hudName` writes it after the jumper: the round is
+ * dropped first, then the name is cut and marked with an ellipsis.
+ */
+function fittedName(name: string, roomPx: number): string {
+  if (textWidth(name) <= roomPx) return name;
+  const round = Array.from({ length: ROUND_COUNT }, (_, i) => UI_TEXT.competition.hudName("", i + 1)).find((suffix) =>
+    name.endsWith(suffix),
+  );
+  const chars = Array.from(round === undefined ? name : name.slice(0, -round.length));
+  if (textWidth(chars.join("")) <= roomPx) return chars.join("");
+  while (chars.length > 0 && textWidth(`${chars.join("")}\u2026`) > roomPx) chars.pop();
+  return `${chars.join("").trimEnd()}\u2026`;
+}
+
 /** Bottom bar: player, then the phase and speed; after the jump the distance and points, as in the original. */
 export function drawBar(fb: FrameBuffer, m: JumpViewModel, top: number, notesShown: boolean): void {
   const s = m.state;
@@ -277,6 +290,8 @@ export function drawBar(fb: FrameBuffer, m: JumpViewModel, top: number, notesSho
     fb.rect(x, top + 1, 1, BAR_HEIGHT_PX - 1, hudColour(BAR.side));
   }
   const middle = Math.round(fb.width * 0.47);
+  // No distance starts left of the middle; the name keeps this room for the whole jump, so it does not change.
+  const name = fittedName(m.playerName, middle - 2 * BAR_TEXT_SIDE_PX);
   const rule = m.contestDisqualification;
   const points = rule === undefined ? L.points : countedPoints(L, rule);
   if (L.finished && L.distanceM === 0) {
@@ -284,15 +299,15 @@ export function drawBar(fb: FrameBuffer, m: JumpViewModel, top: number, notesSho
     const text = UI_TEXT.hud.disqualified(reason, UI_TEXT.hud.points(formatDecimal(points, 1)));
     const centred = Math.max(BAR_TEXT_SIDE_PX, Math.round((fb.width - textWidth(text)) / 2));
     const right = fb.width - BAR_TEXT_SIDE_PX - textWidth(text);
-    const nameEnd = BAR_TEXT_SIDE_PX + textWidth(m.playerName);
+    const nameEnd = BAR_TEXT_SIDE_PX + textWidth(name);
     // Move the reason to the right edge when that leaves room for the name; otherwise keep it centred.
     let x = centred;
     if (nameEnd >= x && nameEnd < right) x = right;
-    if (nameEnd < x) drawText(fb, BAR_TEXT_SIDE_PX, top + BAR_TEXT_TOP_PX, m.playerName, { ramp: INK.bar });
+    if (nameEnd < x) drawText(fb, BAR_TEXT_SIDE_PX, top + BAR_TEXT_TOP_PX, name, { ramp: INK.bar });
     drawText(fb, x, top + BAR_TEXT_TOP_PX, text, { ramp: INK.warning });
     return;
   }
-  const nameEnd = drawText(fb, BAR_TEXT_SIDE_PX, top + BAR_TEXT_TOP_PX, m.playerName, { ramp: INK.bar });
+  const nameEnd = drawText(fb, BAR_TEXT_SIDE_PX, top + BAR_TEXT_TOP_PX, name, { ramp: INK.bar });
   if (L.finished) {
     // In a competition the right field holds the total and the place after this jump, as the original's does.
     const right = notesShown ? barRightText(m, points) : "";

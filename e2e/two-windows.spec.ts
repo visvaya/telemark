@@ -45,7 +45,7 @@ test("two windows of the game keep each other's replays and records", async ({ p
   const record = [first.distance ?? "", other.distance ?? ""].toSorted((a, b) => metres(b) - metres(a))[0] ?? "";
   for (const window of [page, second]) {
     await window.bringToFront();
-    await window.reload();
+    // Loads the page anew, with what the other window stored.
     await openReplays(window, traits);
     await expect(replayRows(window, "Rekordy skoczni")).toHaveCount(1);
     await expect(replayRows(window, "Rekordy skoczni")).toContainText(`${record} m`);

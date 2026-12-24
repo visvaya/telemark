@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useRef } from "react";
 import type { HillChoice } from "../game/hill-choice";
 import type { HillRecord } from "../storage/save-data";
 import { UI_TEXT } from "../text/ui-text";
@@ -6,6 +6,7 @@ import { FlagIcon } from "./flag-icon";
 import { formatDistance } from "./number-text";
 import { RecordText } from "./record-text";
 import { useEntryFocus } from "./use-entry-focus";
+import { useNote } from "./use-note";
 
 interface Props {
   hills: readonly HillChoice[];
@@ -95,7 +96,7 @@ export function HillLists({ hills, ...rest }: ListProps) {
 export function HillScreen({ hills, records, onPick, recordReplays, onBack, focusOnEntry }: Props) {
   const headingRef = useRef<HTMLHeadingElement>(null);
   useEntryFocus(headingRef, focusOnEntry);
-  const [message, setMessage] = useState("");
+  const [message, setMessage] = useNote("");
   // A replay that cannot be watched says why, under the list.
   const watching: Pick<ListProps, "recordReplays"> =
     recordReplays === undefined

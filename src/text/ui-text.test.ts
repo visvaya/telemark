@@ -1,10 +1,13 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
-import { describe, expect, it } from "vitest";
+import { parseSync } from "oxc-parser";
+import { describe, expect, it, vi } from "vitest";
+import { OWN_HILL_SPECS } from "../hills/own-hills";
 import { UI_TEXT } from "./ui-text";
 
 const SRC = fileURLToPath(new URL("..", import.meta.url));
+const repositoryFile = (path: string): string => readFileSync(join(SRC, "..", path), "utf8");
 
 /**
  * Where Polish letters with diacritics may stay outside the text module. The simulation, the reading of the
@@ -73,6 +76,13 @@ describe("interface texts", () => {
       .filter((path) => !SKIPPED.some((pattern) => pattern.test(path)) && !(path in ALLOWED))
       .filter((path) => DIACRITIC.test(readFileSync(join(SRC, path), "utf8")));
     expect(offenders).toEqual([]);
+  });
+
+  it("stay out of the page and the manifest, but for the page's Polish notes", () => {
+    // The page holds its notes in every language; the Polish ones are marked as such.
+    const page = repositoryFile("index.html").replaceAll(/<span lang="pl"[^>]*>[^]*?<\/span\s*>/g, "");
+    expect(page).not.toMatch(DIACRITIC);
+    expect(repositoryFile("public/manifest.webmanifest")).not.toMatch(DIACRITIC);
   });
 
   it("are not typed into the attributes of JSX that a player reads or hears", () => {
@@ -198,6 +208,10 @@ describe("interface texts", () => {
     expect(UI_TEXT.replays.confirmRemoveRow("Ćwiczebna K90")).toBe("Na pewno usunąć powtórkę Ćwiczebna K90?");
   });
 
+  it("names every own hill as its spec does", () => {
+    expect(UI_TEXT.ownHills).toEqual(Object.fromEntries(OWN_HILL_SPECS.map((hill) => [hill.id, hill.name])));
+  });
+
   it("asks about several replays with the right form of the word", () => {
     expect(UI_TEXT.replays.confirmRemoveSelected(1)).toBe("Na pewno usunąć 1 powtórkę?");
     expect(UI_TEXT.replays.confirmRemoveSelected(3)).toBe("Na pewno usunąć 3 powtórki?");
@@ -301,7 +315,9 @@ describe("the voice of the texts (docs/voice.md)", () => {
     const platformSteps = new Set<string>(
       [...UI_TEXT.install.steps, ...UI_TEXT.install.removal].map((step) => step.text),
     );
-    expect(texts.filter((text) => !platformSteps.has(text) && givesOrder(text))).toEqual([]);
+    // The page's note to an old browser is held word for word as index.html has it, where it gives an order.
+    const asOnThePage = UI_TEXT.page.oldBrowser;
+    expect(texts.filter((text) => !platformSteps.has(text) && text !== asOnThePage && givesOrder(text))).toEqual([]);
   });
 
   it("tells a label from a sentence that gives an order", () => {
@@ -430,5 +446,55 @@ describe("texts of the framed notes", () => {
 
   it("bind with the mark, not with a no-break space typed in", () => {
     expect(FRAMED_TEXTS.filter((t) => t.includes("\u00a0"))).toEqual([]);
+  });
+});
+
+/** What is read only later: the body of a function, and the types, which are not read at all. */
+const READ_LATER =
+  /^(?:ArrowFunctionExpression|FunctionExpression|FunctionDeclaration|ImportDeclaration|TSType.*|TSInterfaceDeclaration)$/;
+
+/** The places a module reads the texts while it is imported, as offsets into its source. */
+function readsAtImport(node: unknown): number[] {
+  if (Array.isArray(node)) return node.flatMap(readsAtImport);
+  if (typeof node !== "object" || node === null) return [];
+  const type: unknown = Reflect.get(node, "type");
+  if (typeof type === "string" && READ_LATER.test(type)) return [];
+  if (type === "Identifier" && Reflect.get(node, "name") === "UI_TEXT") return [Number(Reflect.get(node, "start"))];
+  return Object.values(node).flatMap(readsAtImport);
+}
+
+const textReadsAtImport = (file: string, source: string): number[] => readsAtImport(parseSync(file, source).program);
+
+// The language is set when the game starts and changes while it runs: a text read once, at the top of a module,
+// would be read before there is any, or stay in the language of then.
+describe("texts read when a module is imported", () => {
+  it("are told apart from texts read later", () => {
+    const source = `import { UI_TEXT } from "./ui-text";
+      const a = UI_TEXT.menu;
+      const b: typeof UI_TEXT.menu | null = null;
+      const c = () => UI_TEXT.menu;
+      function d() { return UI_TEXT.menu; }
+      export const e = { title: UI_TEXT.back, get back() { return UI_TEXT.back; } };`;
+    expect(textReadsAtImport("sample.ts", source)).toHaveLength(2);
+  });
+
+  const files = readdirSync(SRC, { recursive: true, encoding: "utf8" }).filter(
+    // The module of the texts declares them; nothing there reads one.
+    (file) => /\.tsx?$/u.test(file) && !/\.test\.tsx?$/u.test(file) && file !== join("text", "ui-text.ts"),
+  );
+
+  it("are none in any source file", () => {
+    expect(files).toContain(join("ui", "app.tsx"));
+    expect(files.filter((file) => textReadsAtImport(file, readFileSync(join(SRC, file), "utf8")).length > 0)).toEqual(
+      [],
+    );
+  });
+
+  it("are none through a function called there: every module imports with no texts set", async () => {
+    vi.resetModules();
+    // The entry needs a page. Imported by path, not by a glob, which would count every file as used (knip).
+    const modules = files.filter((file) => !file.includes("test-support") && file !== "main.tsx");
+    expect(modules.length).toBeGreaterThan(100);
+    await expect(Promise.all(modules.map((file) => import(/* @vite-ignore */ join(SRC, file))))).resolves.toBeDefined();
   });
 });

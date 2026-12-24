@@ -19,12 +19,7 @@ import { PHASE, type FrameInput, type JumpLogicState } from "../sim/jump-logic";
 import type { JumpSimState } from "../sim/jump-sim";
 import { beatsRecord, type HillRecord, type Settings } from "../storage/save-data";
 import { UI_TEXT } from "../text/ui-text";
-import {
-  JUMP_STARTED_ANNOUNCEMENT,
-  replayOverAnnouncement,
-  resultAnnouncement,
-  touchdownAnnouncement,
-} from "./jump-announcement";
+import { replayOverAnnouncement, resultAnnouncement, touchdownAnnouncement } from "./jump-announcement";
 import { recordingSource, replayStart, type JumpRecording, type ReplaySource, type ReplayView } from "./jump-replay";
 import { jumpResult, stepJump, type JumpResult } from "./jump-round";
 import type { JumpSounds } from "./jump-sounds";
@@ -107,7 +102,7 @@ function playCues(frames: readonly JumpSoundFrame[], c: RunContext, sounds: Jump
     if (feel && buzz !== null && c.live.settings.vibration) vibrate(buzz);
   }
   sounds.step(frames);
-  if (events.some((event) => event.kind === "start")) c.announce(JUMP_STARTED_ANNOUNCEMENT);
+  if (events.some((event) => event.kind === "start")) c.announce(UI_TEXT.announcement.jumpStarted);
 }
 
 /**

@@ -1,7 +1,8 @@
 /*
  * The fonts are part of this stylesheet (vite.config.ts inlines them), so no screen is ever laid out in the
  * fallback font first and then moved when the web font arrives. Only the woff2 files: every browser that runs
- * the game reads them.
+ * the game reads them. The Japanese font alone stays a file of its own, so that only a page that draws with
+ * it fetches it.
  */
 
 /* Silkscreen 400, the unicode ranges of its two files as @fontsource/silkscreen declares them. */
@@ -23,11 +24,14 @@
   font-display: block;
   src: url("@fontsource/silkscreen/files/silkscreen-latin-400-normal.woff2") format("woff2");
   unicode-range:
-    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC,
-    U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+    U+0000-00C4, U+00C6-00E4, U+00E6-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308,
+    U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
-/* Letters and signs of names that Silkscreen lacks, most Polish letters included, on its pixel grid (tools/font). */
+/*
+ * Letters and signs of names that Silkscreen lacks, most Polish letters included, on its pixel grid (tools/font),
+ * and the A with a ring, which Silkscreen's own face above leaves out.
+ */
 @font-face {
   font-family: "Telemark Polish";
   font-style: normal;
@@ -35,9 +39,19 @@
   font-display: block;
   src: url("./fonts/telemark-polish.woff2") format("woff2");
   unicode-range:
-    U+0102-0107, U+010C-0111, U+0116-011B, U+011E-011F, U+012E-0131, U+0139-013A, U+013D-013E, U+0141-0144, U+0147-0148,
-    U+0150-0151, U+0154-0155, U+0158-015B, U+015E-0165, U+016E-0173, U+0179-017C, U+017F, U+0218-021B, U+FF0F, U+FF48,
-    U+FF4B, U+FF4D, U+FF50, U+FF54;
+    U+00C5, U+00E5, U+0102-0107, U+010C-0111, U+0116-011B, U+011E-011F, U+012E-0131, U+0139-013A, U+013D-013E,
+    U+0141-0144, U+0147-0148, U+0150-0151, U+0154-0155, U+0158-015B, U+015E-0165, U+016E-0173, U+0179-017C, U+017F,
+    U+0218-021B, U+FF0F, U+FF48, U+FF4B, U+FF4D, U+FF50, U+FF54;
+}
+
+/* Kana, kanji and full-width signs, which the fonts above lack: a subset of Fusion Pixel Font (tools/font). */
+@font-face {
+  font-family: "Telemark Japanese";
+  font-style: normal;
+  font-weight: 400;
+  font-display: block;
+  src: url("./fonts/telemark-japanese.woff2") format("woff2");
+  unicode-range: U+3000-30FF, U+4E00-9FFF, U+FF00-FFEF;
 }
 
 /*

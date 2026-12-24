@@ -5,9 +5,11 @@
   --text: #f4f4f4;
   --muted: #a0a8c0;
   --accent: #f8d038;
+  /* Draws the signs the faces of the two stacks lack; a player may choose the device's (language-signs.ts). */
+  --font-signs: "Telemark Japanese";
   /* The pixel font of the menus and of the body text; the screens' headings and choices use a finer one (below). */
-  --font-body: "Silkscreen", "Telemark Polish", ui-monospace, monospace;
-  --font-screen: "Telemark Screen", "Silkscreen", "Telemark Polish", ui-monospace, monospace;
+  --font-body: "Silkscreen", "Telemark Polish", var(--font-signs), ui-monospace, monospace;
+  --font-screen: "Telemark Screen", "Silkscreen", "Telemark Polish", var(--font-signs), ui-monospace, monospace;
   /* Text and frame of what went wrong: the red that reads on black and on the panel (4.5:1). */
   --danger: var(--tone-red);
   --overlay-bg: rgb(0 0 0 / 55%);
@@ -1303,6 +1305,11 @@ h2 {
 
 .game.menu-open .game-toolbar > :last-child {
   margin-bottom: auto;
+}
+
+/* The question heads the menu, where the pause button shows through at the top left: its text stays clear of it. */
+.tilt-question .note {
+  padding-inline: 40px;
 }
 
 /* The instructions: a term and what it means, one under the other, as wide as the menu. */

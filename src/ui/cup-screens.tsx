@@ -19,7 +19,7 @@ import { ContestFileButton } from "./contest-file-button";
 import { FlagIcon } from "./flag-icon";
 import { useEntryFocus } from "./use-entry-focus";
 
-const T = UI_TEXT.competition;
+const T = () => UI_TEXT.competition;
 /** The standings table's caption, which describes the way on. */
 const STANDINGS_CAPTION_ID = "cup-caption";
 /** The line under the heading of the end screen, which describes the heading when it has the focus. */
@@ -71,7 +71,9 @@ const flagOf = (who: CupWho) => who.country !== null && <FlagIcon country={who.c
 
 /** The name read out where the flag is not: with the country when the name does not say it. */
 const spokenName = (who: CupWho): string =>
-  who.flagSaid || who.country === null ? who.shortName : `${who.shortName}, ${UI_TEXT.flags.countryName[who.country]}`;
+  who.flagSaid || who.country === null
+    ? who.shortName
+    : [who.shortName, UI_TEXT.flags.countryName[who.country]].join(UI_TEXT.punctuation.list);
 
 /** A name in a table, with its flag. */
 function Who({ who }: { who: CupWho }) {
@@ -89,7 +91,7 @@ const rowClass = (who: CupWho): string => (who.player ? "contest-row contest-pla
 function WinsHeader() {
   return (
     <th scope="col" className="contest-total cup-wins">
-      {T.columns.wins}
+      {T().columns.wins}
     </th>
   );
 }
@@ -102,8 +104,8 @@ function TieRule({ rows, table, teams }: { rows: readonly CupStandingRow[]; tabl
   if (!tiedOnPoints(rows)) return null;
   return (
     <p className="note cup-tie-rule">
-      {teams ? T.teamCupTieRule : T.cupTieRule}
-      {table && <span className="cup-tie-narrow"> {T.cupTieNarrow}</span>}
+      {teams ? T().teamCupTieRule : T().cupTieRule}
+      {table && <span className="cup-tie-narrow"> {T().cupTieNarrow}</span>}
     </p>
   );
 }
@@ -133,23 +135,23 @@ export function CupStandingsScreen({ run, onNext, onLeave, onFinish, focusOnEntr
   const nextHill = run.hills[cup.index + 1] ?? run.hill;
   return (
     <main className="screen">
-      <h1 className="screen-title">{teams ? T.teamCupTitle : T.cupTitle}</h1>
+      <h1 className="screen-title">{teams ? T().teamCupTitle : T().cupTitle}</h1>
       <hr className="rule" />
       <section className="contest-section">
         <table className={tableClass(rows.length)}>
-          <caption id={STANDINGS_CAPTION_ID}>{T.cupAfter(cup.points.length, total)}</caption>
+          <caption id={STANDINGS_CAPTION_ID}>{T().cupAfter(cup.points.length, total)}</caption>
           <thead>
             <tr>
               <th scope="col" className="contest-place">
-                <span aria-hidden="true">{T.columns.placeShort}</span>
-                <span className="sr-only">{T.columns.place}</span>
+                <span aria-hidden="true">{T().columns.placeShort}</span>
+                <span className="sr-only">{T().columns.place}</span>
               </th>
-              <th scope="col">{teams ? T.columns.team : T.columns.name}</th>
+              <th scope="col">{teams ? T().columns.team : T().columns.name}</th>
               <th scope="col" className="contest-total">
-                {T.cupPoints}
+                {T().cupPoints}
               </th>
               <th scope="col" className="contest-total">
-                {T.cupLastPoints}
+                {T().cupLastPoints}
               </th>
               <WinsHeader />
             </tr>
@@ -159,13 +161,13 @@ export function CupStandingsScreen({ run, onNext, onLeave, onFinish, focusOnEntr
               const entry = who(row.entrant);
               return (
                 <tr key={row.entrant} className={rowClass(entry)}>
-                  <td className="contest-place">{T.place(row.place)}</td>
+                  <td className="contest-place">{T().place(row.place)}</td>
                   <th scope="row" className="contest-name">
                     <Who who={entry} />
-                    {row.place === 1 && <span className="contest-mark">{T.leader}</span>}
+                    {row.place === 1 && <span className="contest-mark">{T().leader}</span>}
                   </th>
                   <td className="contest-total">{row.totalPoints}</td>
-                  <td className="contest-total cup-gained">{T.cupGained(row.lastPoints)}</td>
+                  <td className="contest-total cup-gained">{T().cupGained(row.lastPoints)}</td>
                   <td className="contest-total cup-wins">{row.wins}</td>
                 </tr>
               );
@@ -182,9 +184,9 @@ export function CupStandingsScreen({ run, onNext, onLeave, onFinish, focusOnEntr
           ref={primaryRef}
           aria-describedby={STANDINGS_CAPTION_ID}
         >
-          {T.cupNext(UI_TEXT.hillLabel(nextHill.name, nextHill.kPointM), cup.index + 2, total)}
+          {T().cupNext(UI_TEXT.hillLabel(nextHill.name, nextHill.kPointM), cup.index + 2, total)}
         </button>
-        <AbandonChoice label={T.abandon} onLeave={onLeave} onEnd={onFinish} />
+        <AbandonChoice label={T().abandon} onLeave={onLeave} onEnd={onFinish} />
         <ContestFileButton contest={keptOf(run, "standings")} />
       </div>
     </main>
@@ -232,15 +234,15 @@ export function CupEndScreen({ run, onAgain, onMenu, focusOnEntry }: EndProps) {
     <main className="screen">
       <header className="contest-header">
         <h1 className="screen-title" tabIndex={-1} ref={headingRef} aria-describedby={END_SUBTITLE_ID}>
-          {teams ? T.teamCupTitle : T.cupTitle}
+          {teams ? T().teamCupTitle : T().cupTitle}
         </h1>
         <p className="note" id={END_SUBTITLE_ID}>
-          {T.cupEndSubtitle(cup.schedule.length)}
+          {T().cupEndSubtitle(cup.schedule.length)}
         </p>
       </header>
       <hr className="rule" />
       <Trophy />
-      <ol className="cup-podium" aria-label={T.podium}>
+      <ol className="cup-podium" aria-label={T().podium}>
         {cupPodium(rows).map((step) => (
           <li key={step.place} className={`cup-step cup-step-${step.place}`}>
             <ul className="cup-step-names">
@@ -249,14 +251,14 @@ export function CupEndScreen({ run, onAgain, onMenu, focusOnEntry }: EndProps) {
                 return (
                   <li key={r.entrant} className={entry.player ? "cup-step-who contest-player" : "cup-step-who"}>
                     <span className="sr-only">
-                      {T.podiumEntry(step.place, spokenName(entry), r.totalPoints, r.wins)}
+                      {T().podiumEntry(step.place, spokenName(entry), r.totalPoints, r.wins)}
                     </span>
                     {/* The flag over the name, so the name has the whole width of its step. */}
                     <span aria-hidden="true">
                       {flagOf(entry)}
                       <span className="cup-step-name">{entry.shortName}</span>
-                      <span className="cup-step-points">{T.cupPointsText(r.totalPoints)}</span>
-                      <span className="cup-step-points">{T.podiumWins(r.wins)}</span>
+                      <span className="cup-step-points">{T().cupPointsText(r.totalPoints)}</span>
+                      <span className="cup-step-points">{T().podiumWins(r.wins)}</span>
                     </span>
                   </li>
                 );
@@ -274,12 +276,12 @@ export function CupEndScreen({ run, onAgain, onMenu, focusOnEntry }: EndProps) {
           <thead>
             <tr>
               <th scope="col" className="contest-place">
-                <span aria-hidden="true">{T.columns.placeShort}</span>
-                <span className="sr-only">{T.columns.place}</span>
+                <span aria-hidden="true">{T().columns.placeShort}</span>
+                <span className="sr-only">{T().columns.place}</span>
               </th>
-              <th scope="col">{teams ? T.columns.team : T.columns.name}</th>
+              <th scope="col">{teams ? T().columns.team : T().columns.name}</th>
               <th scope="col" className="contest-total">
-                {T.cupPoints}
+                {T().cupPoints}
               </th>
               <WinsHeader />
             </tr>
@@ -289,11 +291,11 @@ export function CupEndScreen({ run, onAgain, onMenu, focusOnEntry }: EndProps) {
               const entry = who(r.entrant);
               return (
                 <tr key={r.entrant} className={rowClass(entry)}>
-                  <td className="contest-place">{T.place(r.place)}</td>
+                  <td className="contest-place">{T().place(r.place)}</td>
                   <th scope="row" className="contest-name">
                     <Who who={entry} />
                   </th>
-                  <td className="contest-total">{T.cupPointsText(r.totalPoints)}</td>
+                  <td className="contest-total">{T().cupPointsText(r.totalPoints)}</td>
                   <td className="contest-total cup-wins">{r.wins}</td>
                 </tr>
               );
@@ -304,10 +306,10 @@ export function CupEndScreen({ run, onAgain, onMenu, focusOnEntry }: EndProps) {
       <TieRule rows={rows} table={rest.length > 0} teams={teams} />
       <div className="menu">
         <button type="button" className="pixel-button" onClick={onAgain}>
-          {T.repeat}
+          {T().repeat}
         </button>
         <button type="button" className="pixel-button" onClick={onMenu}>
-          {T.menu}
+          {T().menu}
         </button>
       </div>
     </main>

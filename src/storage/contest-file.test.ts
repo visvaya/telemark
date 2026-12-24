@@ -107,7 +107,8 @@ describe("a competition file", () => {
   });
 
   it("is named by the local day and time to the second", () => {
-    expect(contestFileName(now)).toBe("telemark-zawody_2026-10-19_08-05-30.json");
+    expect(contestFileName(now, "zawody")).toBe("telemark-zawody_2026-10-19_08-05-30.json");
+    expect(contestFileName(now, "contest")).toBe("telemark-contest_2026-10-19_08-05-30.json");
   });
 
   it("stays far under its size limit at the most competitions and competitors", () => {

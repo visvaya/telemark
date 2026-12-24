@@ -3,7 +3,7 @@ import { decodeReplayFile, parseReplayRecord } from "../sim/replay";
 import { UI_TEXT } from "../text/ui-text";
 import { originalReplaySource, type ReplaySource } from "./jump-replay";
 
-const T = UI_TEXT.replays;
+const T = () => UI_TEXT.replays;
 
 /** Why a file of the original cannot be played. */
 type OriginalReplayRefusal = "notReplay" | "damaged" | "badValues" | "needsGame" | "noHill";
@@ -25,13 +25,13 @@ export function originalReplayOutcome(file: Uint8Array, hills: readonly HillChoi
   } catch (error) {
     // The decoder's own messages are in English and name the format; the player needs the conclusion.
     const reason = error instanceof RangeError ? "notReplay" : "damaged";
-    return { ok: false, reason, message: reason === "notReplay" ? T.notReplay : T.damaged };
+    return { ok: false, reason, message: reason === "notReplay" ? T().notReplay : T().damaged };
   }
   const record = parseReplayRecord(parts.header, parts.record);
   if (!Object.values(record.wind).every(Number.isFinite))
-    return { ok: false, reason: "badValues", message: T.badValues };
-  if (hills.length === 0) return { ok: false, reason: "needsGame", message: T.needsGame };
+    return { ok: false, reason: "badValues", message: T().badValues };
+  if (hills.length === 0) return { ok: false, reason: "needsGame", message: T().needsGame };
   const hill = hills.find((h) => h.id === originalHillId(record.hillIndex));
-  if (!hill) return { ok: false, reason: "noHill", message: T.noHill(record.hillIndex) };
+  if (!hill) return { ok: false, reason: "noHill", message: T().noHill(record.hillIndex) };
   return { ok: true, hill, source: originalReplaySource(record) };
 }

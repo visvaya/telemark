@@ -20,9 +20,10 @@ import { Check, LevelSelect, RuleChoice } from "./setup-controls";
 import { TeamSetup } from "./team-setup";
 import { useEntryFocus } from "./use-entry-focus";
 import { useLatest } from "./use-latest";
+import { useNote } from "./use-note";
 import { useOnScreen } from "./use-on-screen";
 
-const T = UI_TEXT.competition;
+const T = () => UI_TEXT.competition;
 /** The notes that say why a competition cannot start; the start button is described by them. */
 const NOBODY_ID = "contest-nobody";
 const NO_HILL_ID = "contest-no-hill";
@@ -60,13 +61,13 @@ function ReplaceQuestion({ kept, onYes, onNo }: { kept: string; onYes: () => voi
   return (
     <div className="tilt-question" role="group" aria-labelledby="replace-question-text">
       <p className="note" id="replace-question-text">
-        {T.replaceQuestion(kept)}
+        {T().replaceQuestion(kept)}
       </p>
       <button type="button" className="pixel-button" onClick={onYes}>
-        {T.replaceYes}
+        {T().replaceYes}
       </button>
       <button type="button" className="pixel-button" ref={noRef} onClick={onNo}>
-        {T.replaceNo}
+        {T().replaceNo}
       </button>
     </div>
   );
@@ -148,26 +149,26 @@ function HillsChoice({
   return (
     <section className="settings-group" aria-labelledby="contest-hill">
       <h2 className="hill-section-title" id="contest-hill">
-        {T.hills}
+        {T().hills}
       </h2>
       <div className="contest-hill-actions">
         <button type="button" className="pixel-button" onClick={() => onChange({ hillIds: hills.map((h) => h.id) })}>
-          {T.selectAllHills}
+          {T().selectAllHills}
         </button>
         <button type="button" className="pixel-button" onClick={() => onChange({ hillIds: [] })}>
-          {T.clearHills}
+          {T().clearHills}
         </button>
       </div>
-      <HillGroup title={grouped ? T.ownHills : null} hills={own} records={records} ticked={ticked} onTick={tick} />
+      <HillGroup title={grouped ? T().ownHills : null} hills={own} records={records} ticked={ticked} onTick={tick} />
       <HillGroup
-        title={grouped ? T.originalHills : null}
+        title={grouped ? T().originalHills : null}
         hills={original}
         records={records}
         ticked={ticked}
         onTick={tick}
       />
-      <Check label={T.doubleCup} checked={doubled} onChange={(doubleCup) => onChange({ doubleCup })} />
-      <p className="note contest-hill-note">{T.doubleCupNote(doubled)}</p>
+      <Check label={T().doubleCup} checked={doubled} onChange={(doubleCup) => onChange({ doubleCup })} />
+      <p className="note contest-hill-note">{T().doubleCupNote(doubled)}</p>
     </section>
   );
 }
@@ -183,7 +184,7 @@ function RivalsChoice({
   return (
     <section className="settings-group" aria-labelledby="contest-cpus">
       <h2 className="hill-section-title" id="contest-cpus">
-        {T.cpus}
+        {T().cpus}
       </h2>
       <ul className="contest-rivals">
         {settings.cpus.map((cpu, i) => {
@@ -210,7 +211,7 @@ function RivalsChoice({
         })}
       </ul>
       <Check
-        label={T.watchCpu}
+        label={T().watchCpu}
         checked={settings.watchCpu}
         onChange={(watchCpu) => onChange({ ...settings, watchCpu })}
       />
@@ -230,14 +231,14 @@ function IndividualSetup({
     <>
       <section className="settings-group" aria-labelledby="contest-players">
         <h2 className="hill-section-title" id="contest-players">
-          {T.players}
+          {T().players}
         </h2>
         <div className="contest-slots">
           {settings.players.map((on, i) => (
             <Check
               // oxlint-disable-next-line react/no-array-index-key -- the places are fixed, eight of them
               key={i}
-              label={T.playerName(i + 1)}
+              label={T().playerName(i + 1)}
               checked={on}
               onChange={(next) => onChange({ ...settings, players: replaced(settings.players, i, next) })}
             />
@@ -264,7 +265,7 @@ function useReplacing(
   begin: () => void,
 ) {
   const [pending, setPending] = useState<Pending | null>(null);
-  const [fileMessage, setFileMessage] = useState("");
+  const [fileMessage, setFileMessage] = useNote("");
   const onScreen = useOnScreen();
   // A file read slowly goes on with the competition kept by then, not the one kept when it was chosen.
   const keptNow = useLatest(kept);
@@ -299,12 +300,12 @@ function StartProblems({ nobody, noHill }: { nobody: boolean; noHill: boolean })
     <>
       {nobody && (
         <p className="note error" id={NOBODY_ID}>
-          {T.nobody}
+          {T().nobody}
         </p>
       )}
       {noHill && (
         <p className="note error" id={NO_HILL_ID}>
-          {T.noHill}
+          {T().noHill}
         </p>
       )}
     </>
@@ -363,14 +364,14 @@ export function CompetitionSetupScreen({
   return (
     <main className="screen">
       <h1 className="screen-title" tabIndex={-1} ref={headingRef}>
-        {T.setupTitle}
+        {T().setupTitle}
       </h1>
       <hr className="rule" />
       <RuleChoice
         id="contest-kind"
-        title={T.kind}
+        title={T().kind}
         rules={COMPETITION_KINDS}
-        names={T.kinds}
+        names={T().kinds}
         value={settings.kind}
         onChange={(kind) => onChange({ ...settings, kind })}
       />
@@ -382,17 +383,17 @@ export function CompetitionSetupScreen({
       )}
       <RuleChoice
         id="contest-dq"
-        title={T.disqualificationRule}
+        title={T().disqualificationRule}
         rules={DISQUALIFICATION_RULES}
-        names={T.disqualificationRules}
+        names={T().disqualificationRules}
         value={settings.disqualification}
         onChange={(disqualification) => onChange({ ...settings, disqualification })}
       />
       <RuleChoice
         id="contest-landing"
-        title={T.rivalLanding}
+        title={T().rivalLanding}
         rules={RIVAL_LANDINGS}
-        names={T.rivalLandings}
+        names={T().rivalLandings}
         value={settings.rivalLanding}
         onChange={(rivalLanding) => onChange({ ...settings, rivalLanding })}
       />
@@ -405,7 +406,7 @@ export function CompetitionSetupScreen({
           onClick={start}
           ref={startRef}
         >
-          {T.start}
+          {T().start}
         </button>
         {asked !== null && (
           <ReplaceQuestion
@@ -419,12 +420,12 @@ export function CompetitionSetupScreen({
         )}
         {!noHill && (
           <p className="note" id="contest-summary">
-            {team ? T.teamSummary(schedule.length) : T.summary(schedule.length)}
+            {team ? T().teamSummary(schedule.length) : T().summary(schedule.length)}
           </p>
         )}
         <StartProblems nobody={nobody} noHill={noHill} />
         <label className="pixel-button file-label">
-          {T.loadFromFile}
+          {T().loadFromFile}
           <input type="file" accept="application/json,.json" onChange={(e) => void onFile(e)} />
         </label>
         <p className="note error" role="status">

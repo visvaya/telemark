@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { button, jumpCanvas, openJumpFromStart, storedSave, TEXT } from "./support/app";
 import { expect, test } from "./support/fixtures";
-import { boxOf, LAYOUT_SLACK_PX, receivesPointer } from "./support/geometry";
+import { boxOf, LAYOUT_SLACK_PX, overlap, receivesPointer } from "./support/geometry";
 import { startWithTouch } from "./support/jump";
 
 const TILT_OFF = "Pochylanie: palec";
@@ -103,6 +103,14 @@ test.describe("with a browser that asks first", () => {
   test("the jump waits for the answer, and yes switches tilting on", async ({ page, traits }) => {
     await openJumpFromStart(page, traits);
     await expect(page.getByText(QUESTION)).toBeVisible();
+    // The question heads the menu, where the pause button shows through at the top left: no line of it lies on it.
+    const lines = await page.getByText(QUESTION).evaluate((question) => {
+      const range = document.createRange();
+      range.selectNodeContents(question);
+      return Array.from(range.getClientRects(), ({ x, y, width, height }) => ({ x, y, width, height }));
+    });
+    const pause = await boxOf(page.locator(".pause-button"));
+    expect(lines.filter((line) => overlap(line, pause))).toEqual([]);
     await button(page, "Tak, przechylaniem").tap();
     await expect(page.getByText(QUESTION)).toBeHidden();
     await expect(button(page, LEFT_HALF)).toBeVisible();

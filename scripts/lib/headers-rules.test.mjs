@@ -165,8 +165,8 @@ test("the shipped policy allows from other origins only the visit counter, no ev
   assert.equal(INLINE_SCRIPT_SOURCES.length, 1, "the check for an old browser in index.html");
   assert.deepEqual(directives.get("script-src"), ["'self'", ...INLINE_SCRIPT_SOURCES, VISIT_COUNTER.SCRIPT]);
   assert.deepEqual(directives.get("connect-src"), ["'self'", VISIT_COUNTER.REPORTS]);
-  // The fonts are data: addresses inside the stylesheet; there is no font file to fetch.
-  assert.deepEqual(directives.get("font-src"), ["data:"]);
+  // The fonts are data: addresses inside the stylesheet, but the Japanese one, which is a file of the game itself.
+  assert.deepEqual(directives.get("font-src"), ["'self'", "data:"]);
   assert.deepEqual(directives.get("object-src"), ["'none'"]);
   assert.deepEqual(directives.get("frame-ancestors"), ["'none'"]);
   // The two directives pinned whole above may name other origins; every other one only the page's own.

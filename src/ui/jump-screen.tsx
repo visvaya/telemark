@@ -22,6 +22,7 @@ import { useNowPlaying } from "./now-playing";
 import { TouchPad } from "./touch-pad";
 import { useEntryFocus } from "./use-entry-focus";
 import { useJumpLoop } from "./use-jump-loop";
+import { useNote } from "./use-note";
 import { TOUCH_QUERY, useMediaQuery } from "./use-media-query";
 import { usePauseMenu } from "./use-pause-menu";
 import { ScreenNote } from "./screen-note";
@@ -85,8 +86,8 @@ export interface ContestJump {
   onEnd: () => void;
   /** What the picture shows of the competition: the points needed to lead, the total and the place after it. */
   hud: ContestJumpHud;
-  /** The jumper's name as a hill record keeps it. */
-  holder: string;
+  /** The jumper as a hill record keeps one. */
+  holder: string | number;
   /** The competition's scoring rule. */
   disqualification: DisqualificationRule;
 }
@@ -121,8 +122,8 @@ function Zone(p: {
       // A replay takes no hands: the zones keep their place, so the picture does not move, and a touch goes
       // through to the picture, which pauses the replay.
       idle={p.replaying}
-      hints={steering.tiltOn ? [] : JUMP_TEXT[side === "left" ? "leftPadHints" : "rightPadHints"]}
-      label={steering.tiltOn ? JUMP_TEXT[`${side}PadTilt`] : JUMP_TEXT[`${side}Pad`]}
+      hints={steering.tiltOn ? [] : JUMP_TEXT()[side === "left" ? "leftPadHints" : "rightPadHints"]}
+      label={steering.tiltOn ? JUMP_TEXT()[`${side}PadTilt`] : JUMP_TEXT()[`${side}Pad`]}
       onPress={(down) => steering.pressZone(side, down)}
       onDrag={side === "left" ? steering.dragZone : () => undefined}
     />
@@ -154,7 +155,9 @@ function useContestJump(props: Props) {
   const menuProps = {
     onExit: props.onExit,
     contest: contest !== undefined,
-    abandon: contest ? <AbandonChoice label={JUMP_TEXT.exit} onLeave={contest.onLeave} onEnd={contest.onEnd} /> : null,
+    abandon: contest ? (
+      <AbandonChoice label={JUMP_TEXT().exit} onLeave={contest.onLeave} onEnd={contest.onEnd} />
+    ) : null,
   };
   const live = {
     contestNext,
@@ -184,21 +187,20 @@ function useSkipKey(skip: (() => void) | null): void {
 }
 
 /** Why the last jump was not kept, as the player is told. */
-const KEEP_REFUSED: Readonly<Record<NonNullable<KeepOutcome["refused"]>, string>> = {
-  notReady: UI_TEXT.replays.notReady,
-  alreadyKept: UI_TEXT.jumpScreen.replay.alreadyKept,
+function keepRefusedText(refused: NonNullable<KeepOutcome["refused"]>): string {
+  if (refused === "notReady") return UI_TEXT.replays.notReady;
+  if (refused === "alreadyKept") return UI_TEXT.jumpScreen.replay.alreadyKept;
   // Shared with the framed notes of the replays screen, so they carry the marks of those notes.
-  keptFull: typeset(UI_TEXT.replays.keptFull),
-  loadedFull: typeset(UI_TEXT.replays.loadedFull),
-  budgetFull: typeset(UI_TEXT.replays.budgetFull),
-  cleanedAway: typeset(UI_TEXT.replays.cleanedAway),
-};
+  return typeset(UI_TEXT.replays[refused]);
+}
 
 /** What the player is told after asking to keep the last jump. */
 function keepNoteOf(outcome: KeepOutcome): string {
-  if (outcome.refused !== null) return KEEP_REFUSED[outcome.refused];
+  if (outcome.refused !== null) return keepRefusedText(outcome.refused);
   const { keptLast } = UI_TEXT.jumpScreen.replay;
-  return outcome.removed === 0 ? keptLast : `${keptLast} ${typeset(UI_TEXT.replays.olderRemoved(outcome.removed))}`;
+  return outcome.removed === 0
+    ? keptLast
+    : [keptLast, typeset(UI_TEXT.replays.olderRemoved(outcome.removed))].join(UI_TEXT.punctuation.sentenceGap);
 }
 
 /**
@@ -211,6 +213,8 @@ function useVisitScenery(choice: Settings["scenery"], weather: Settings["weather
   const scenery = useMemo(() => pickScenery(choice, visitSeed, weather), [choice, visitSeed, weather]);
   return { scenery, sceneryChosen: choice !== entry.choice || weather !== entry.weather };
 }
+
+const NOTHING_KEPT = { text: "", scene: -1 };
 
 /**
  * Keeps the last jump that ended and leaves a note of what became of it. The note stays, for as long as the player
@@ -225,7 +229,7 @@ function useKeepLastJump(
   replay: ReplayView | null,
   openingNote: string,
 ) {
-  const [kept, setKept] = useState({ text: "", scene: -1 });
+  const [kept, setKept] = useNote(NOTHING_KEPT);
   // Each opening and closing of the menu and each new announcement is a new scene, so neither a menu opened again
   // nor a later jump that says the same words brings the note back.
   const [seen, setSeen] = useState({ menuOpen, said, scene: 0 });
@@ -239,7 +243,7 @@ function useKeepLastJump(
   return { keepNote: replayNote(replay, typeset(openingNote), keptNote), onKeepLast };
 }
 
-const JUMP_TEXT = UI_TEXT.jumpScreen;
+const JUMP_TEXT = () => UI_TEXT.jumpScreen;
 
 /** What the replay buttons of the menu do; each closes the menu, apart from the tempo. */
 function replayHandlers(
@@ -283,7 +287,7 @@ function PauseButton(props: {
     <button
       type="button"
       className="pause-button"
-      aria-label={touch ? JUMP_TEXT.pause : JUMP_TEXT.pauseKeyName}
+      aria-label={touch ? JUMP_TEXT().pause : JUMP_TEXT().pauseKeyName}
       aria-expanded={menuOpen}
       inert={menuOpen}
       ref={props.buttonRef}
@@ -296,7 +300,7 @@ function PauseButton(props: {
         </svg>
       ) : (
         // With the mouse captured, or in full screen, the key is the way out: it is what the button says.
-        <span aria-hidden="true">{JUMP_TEXT.pauseKey}</span>
+        <span aria-hidden="true">{JUMP_TEXT().pauseKey}</span>
       )}
     </button>
   );
@@ -329,7 +333,7 @@ function useAskAboutTilt(
 
 /** The open menu covers the screen: it is a dialog with a name, and what is behind it is inert. */
 const dialogProps = (menuOpen: boolean) =>
-  menuOpen ? { role: "dialog", "aria-modal": true, "aria-label": JUMP_TEXT.menuName } : {};
+  menuOpen ? { role: "dialog", "aria-modal": true, "aria-label": JUMP_TEXT().menuName } : {};
 
 /**
  * The picture takes the focus when the screen appears (`entry`), and when the menu closes over a replay where there
@@ -379,7 +383,7 @@ function useBackAction(register: Props["setEscapeAction"], openMenu: () => void,
 export function JumpScreen(props: Props) {
   const { hill, onSettings } = props;
   const { settings, contestNext, cpu, menuProps, live: contestLive } = useContestJump(props);
-  const [announcement, setAnnouncement] = useState("");
+  const [announcement, setAnnouncement] = useNote("");
   /** How the replay is being watched; null while jumping. */
   const [replay, setReplay] = useState<ReplayView | null>(null);
   const [replayAvailable, setReplayAvailable] = useState(false);

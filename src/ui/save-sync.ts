@@ -29,7 +29,7 @@ function tellUnchanged(onStored: SaveChange["onStored"]): void {
  * a change made before the stored save was read is shown at once and, once that save is in, made to what is stored
  * by then (see `loaded`), so nothing is written over a save not yet seen. A write is merged with what another window stored meanwhile (see mergedSave),
  * and what it stored comes back into this window. After a write it tells the other windows, and it reads
- * the save again when another window wrote and when the page is shown again, so the hill list and the check for a
+ * the save again when another window wrote (told by it or by the storage) and when the page is shown again, so the hill list and the check for a
  * new record work on the records of every window. What is read comes in by the same rule as a write (mergedSave):
  * per hill the record that stands, and the settings as stored, the last written, unless this window is storing
  * its own meanwhile.
@@ -136,7 +136,12 @@ export function saveSync(backend: StorageBackend, setSave: (update: (current: Sa
       }
       channel?.addEventListener("message", refresh);
       page?.addEventListener("visibilitychange", onVisible);
+      // Chromium and WebKit can bring the message before the other window's write to localStorage; the storage
+      // event comes with the value.
+      const view = typeof addEventListener === "function" ? globalThis : null;
+      view?.addEventListener("storage", refresh);
       return () => {
+        view?.removeEventListener("storage", refresh);
         page?.removeEventListener("visibilitychange", onVisible);
         channel?.close();
         channel = null;

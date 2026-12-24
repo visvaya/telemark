@@ -6,6 +6,7 @@ import { teamsWithMemberName, teamsWithTeamName, teamsWithTeamOutfit } from "../
 import {
   competitorName,
   competitorOutfit,
+  competitorRecordHolder,
   competitorShortName,
   rivalsOf,
   teamCountry,
@@ -21,6 +22,11 @@ describe("competitor names", () => {
     expect(competitorShortName({ kind: "cpu", slot: 0, record }, RIVALS)).toBe("A. Lehtovaara");
     expect(competitorShortName({ kind: "player", slot: 1 }, RIVALS)).toBe("Gracz 2");
     expect(competitorShortName(undefined, RIVALS)).toBe("");
+  });
+
+  it("keep a record under a name, or under the number of a player who has none", () => {
+    expect(competitorRecordHolder({ kind: "cpu", slot: 3, record }, RIVALS)).toBe("K. Morioka");
+    expect(competitorRecordHolder({ kind: "player", slot: 1 }, RIVALS)).toBe(2);
   });
 
   it("name the computer jumpers of a team competition by team place and member", () => {

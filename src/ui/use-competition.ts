@@ -20,7 +20,7 @@ import type { HillChoice } from "../game/hill-choice";
 import type { Outfit } from "../game/outfit";
 import { newSeed, startComputedJump } from "../game/training-session";
 import { UI_TEXT } from "../text/ui-text";
-import { competitorName, competitorOutfit, competitorShortName, rivalsOf } from "./competition-names";
+import { competitorName, competitorOutfit, competitorRecordHolder, rivalsOf } from "./competition-names";
 import { recordedInput, type ReplaySource } from "./jump-replay";
 import type { ContestJump } from "./jump-screen";
 
@@ -134,7 +134,7 @@ export function useCompetition(
         onLeave: leave,
         onEnd: finish,
         hud: contestJumpHud(state, index, current.hill.kPointM),
-        holder: competitorShortName(competitor, rivals, teams),
+        holder: competitorRecordHolder(competitor, rivals, teams),
         disqualification: state.disqualification,
       },
     });

@@ -1,13 +1,13 @@
-import { RETIRED_OWN_HILL_IDS } from "../game/hill-choice";
+import { RETIRED_OWN_HILL_IDS, shownHillName } from "../game/hill-choice";
 import type { ShelfEntry } from "../storage/replay-shelf";
 import { UI_TEXT } from "../text/ui-text";
 
-const T = UI_TEXT.replays;
+const T = () => UI_TEXT.replays;
 
 /** The hill of a replay as its row names it; a hill whose profile was replaced says so. */
 export function replayHillLabel(entry: Pick<ShelfEntry, "hill">): string {
-  const label = UI_TEXT.hillLabel(entry.hill.name, entry.hill.kPointM);
-  return RETIRED_OWN_HILL_IDS.has(entry.hill.id) ? T.retiredHill(label) : label;
+  const label = UI_TEXT.hillLabel(shownHillName(entry.hill), entry.hill.kPointM);
+  return RETIRED_OWN_HILL_IDS.has(entry.hill.id) ? T().retiredHill(label) : label;
 }
 
 /**
@@ -15,5 +15,5 @@ export function replayHillLabel(entry: Pick<ShelfEntry, "hill">): string {
  * good, or a hill of the original, which comes back with the player's game files.
  */
 export function missingHillNote(entry: Pick<ShelfEntry, "hill">): string {
-  return RETIRED_OWN_HILL_IDS.has(entry.hill.id) ? T.hillRetired : T.hillMissing;
+  return RETIRED_OWN_HILL_IDS.has(entry.hill.id) ? T().hillRetired : T().hillMissing;
 }

@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { DEFAULT_COMPETITION_SETTINGS } from "../game/competition";
 import { startRun } from "../game/competition-run";
 import { keptOf } from "../game/contest-save";
@@ -232,5 +232,23 @@ describe("changing the save while the stored one is being read", () => {
     await settled();
     expect(shown()).toBe(read);
     expect(writes).toEqual(["unchanged"]);
+  });
+});
+
+describe("a write of another window", () => {
+  // Chromium and WebKit can bring the message of a write before the value in localStorage.
+  it("is taken in when the storage reports it", async () => {
+    const view = new EventTarget();
+    vi.stubGlobal("addEventListener", view.addEventListener.bind(view));
+    vi.stubGlobal("removeEventListener", view.removeEventListener.bind(view));
+    const backend = memoryBackend();
+    const here = windowHolding(backend, emptySave());
+    const stop = here.sync.connect();
+    await saveSave(backend, withSettings(emptySave(), { sound: false }));
+    view.dispatchEvent(new Event("storage"));
+    await settled();
+    expect(here.shown().settings.sound).toBe(false);
+    stop();
+    vi.unstubAllGlobals();
   });
 });

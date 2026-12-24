@@ -3,13 +3,11 @@ import { replayFileText } from "../src/storage/replay-file";
 import { ENGINE_REVISION } from "../src/storage/replay-shelf";
 import { TEXT, button, chooseReplayFile, openMenu, press, replayRows } from "./support/app";
 import { expect, test } from "./support/fixtures";
+import { REPLAY_FILE_BYTES } from "./support/replays";
 import { asSet, setWithin } from "./support/typeset-text";
 
 // No file of the original game is available to the tests: playing a replay of the original is covered by
 // src/ui/original-replay-choice.test.ts, and here only the screen and its refusals.
-
-/** The size of a replay of the original: 13 bytes of header, the 1205-byte record and its checksum. */
-const REPLAY_FILE_BYTES = 1222;
 
 // The list on the screen is not yet drawn again when the second file is read: it must be checked against the
 // list as it is by then. Both reads are let go at once, so nothing is drawn between them.

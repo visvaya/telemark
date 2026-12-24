@@ -17,7 +17,7 @@ const INLINE_SCRIPT_HASH = "'sha256-<inline script>'";
 const CONTENT_SECURITY_POLICY =
   `default-src 'self'; script-src 'self' ${INLINE_SCRIPT_HASH} ` +
   "https://static.cloudflareinsights.com/beacon.min.js; " +
-  "style-src 'self'; img-src 'self' data:; font-src data:; " +
+  "style-src 'self'; img-src 'self' data:; font-src 'self' data:; " +
   "connect-src 'self' https://cloudflareinsights.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; " +
   "form-action 'none'; frame-ancestors 'none'";
 

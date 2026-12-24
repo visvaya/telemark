@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
+import { LANGUAGE_IDS } from "../../src/text/language.ts";
 import { DIST_BUDGETS, REQUIRED_PATHS, findDistProblems, formatDistSummary, measureDist } from "./dist-rules.mjs";
 
 const TEXT_HEAD = Uint8Array.from([0x3c, 0x21]);
@@ -11,10 +12,12 @@ function file(path, gzipBytes = 100, head = TEXT_HEAD, bytes = gzipBytes * 3) {
 }
 
 const BUNDLES = [file("assets/index-DpkSeCJQ.js", 100_000), file("assets/index-DPSjZmzN.css", 8_000)];
-const CLEAN_LISTING = [...REQUIRED_PATHS.map((path) => file(path)), ...BUNDLES];
+const JAPANESE_FONT = "assets/telemark-japanese-Dq3kP_9a.woff2";
+const CLEAN_LISTING = [...REQUIRED_PATHS.map((path) => file(path)), ...BUNDLES, file(JAPANESE_FONT)];
 const GENEROUS = {
   JS_GZIP_BUDGET_BYTES: 1_000_000,
   COMPAT_JS_GZIP_BUDGET_BYTES: 1_000_000,
+  LANGUAGE_GZIP_BUDGET_BYTES: 1_000_000,
   CSS_GZIP_BUDGET_BYTES: 1_000_000,
   SERVICE_WORKER_GZIP_BUDGET_BYTES: 1_000_000,
   ICONS_BUDGET_BYTES: 1_000_000,
@@ -31,7 +34,7 @@ test("an unexpected file is named", () => {
   assert.deepEqual(problems, ["not on the allow-list: assets/notes.txt"]);
 });
 
-test("a font file is unexpected, because the fonts belong inside the stylesheet", () => {
+test("a font file is unexpected, because the fonts of the first screen belong inside the stylesheet", () => {
   const problems = findDistProblems(
     [...CLEAN_LISTING, file("assets/silkscreen-latin-400-normal-CtPo2yA5.woff2")],
     DIST_BUDGETS,
@@ -66,6 +69,12 @@ test("every required file is missed by name", () => {
   for (const path of REQUIRED_PATHS) {
     assert.deepEqual(findDistProblems(without(path), GENEROUS), [`missing: ${path}`], path);
   }
+});
+
+test("a package without the Japanese font, the one font outside the stylesheet, is incomplete", () => {
+  assert.deepEqual(findDistProblems(without(JAPANESE_FONT), GENEROUS), [
+    "missing: the hashed Japanese font under assets/",
+  ]);
 });
 
 test("a package without a script or a stylesheet bundle is incomplete", () => {
@@ -154,6 +163,7 @@ test("a sum equal to its budget passes", () => {
   const exact = {
     JS_GZIP_BUDGET_BYTES: sizes.jsGzipBytes,
     COMPAT_JS_GZIP_BUDGET_BYTES: sizes.compatJsGzipBytes,
+    LANGUAGE_GZIP_BUDGET_BYTES: sizes.largestLanguageGzipBytes,
     CSS_GZIP_BUDGET_BYTES: sizes.cssGzipBytes,
     SERVICE_WORKER_GZIP_BUDGET_BYTES: sizes.serviceWorkerGzipBytes,
     ICONS_BUDGET_BYTES: sizes.iconsBytes,
@@ -163,9 +173,9 @@ test("a sum equal to its budget passes", () => {
 
 test("the first visit counts every file the browser gets: text compressed, images as stored", () => {
   const sizes = measureDist(CLEAN_LISTING);
-  // Twelve required files of 100 gzip bytes each: the headers file is never served, robots.txt and security.txt
-  // are not for the browser, the four icons count 300 each.
-  assert.equal(sizes.offlineTransferBytes, 108_000 + 5 * 100 + 4 * 300);
+  // Thirteen required files and the Japanese font, 100 gzip bytes each: the headers file is never served, robots.txt
+  // and security.txt are not for the browser, the four icons count 300 each.
+  assert.equal(sizes.offlineTransferBytes, 108_000 + 7 * 100 + 4 * 300);
 });
 
 test("the compatibility bundle has its own budget and is not part of a current browser's first visit", () => {
@@ -180,13 +190,32 @@ test("the compatibility bundle has its own budget and is not part of a current b
   ]);
 });
 
+test("each language is a chunk with a budget of its own, outside the sums of the game", () => {
+  const chunks = [...LANGUAGE_IDS, "japanese-glyphs"].flatMap((name) => [
+    file(`assets/${name}-C4ZotuR1.js`, 30_000),
+    file(`assets/${name}-legacy-Bp_BGzPI.js`, 31_000),
+  ]);
+  const listing = [...CLEAN_LISTING, ...chunks];
+  const sizes = measureDist(listing);
+  assert.equal(sizes.jsGzipBytes, 100_000);
+  assert.equal(sizes.compatJsGzipBytes, 0);
+  assert.equal(sizes.largestLanguageGzipBytes, 31_000);
+  const problems = findDistProblems(listing, { ...GENEROUS, LANGUAGE_GZIP_BUDGET_BYTES: 30_999 });
+  assert.equal(problems.length, LANGUAGE_IDS.length + 1);
+  assert.equal(
+    problems[0],
+    "Language chunk assets/pl-legacy-Bp_BGzPI.js gzip size 31000 bytes exceeds the budget of 30999 bytes",
+  );
+});
+
 test("the summary gives the file count and every sum against its budget", () => {
   assert.equal(
     formatDistSummary(CLEAN_LISTING, DIST_BUDGETS),
-    `14 files; JavaScript gzip 100000 of ${DIST_BUDGETS.JS_GZIP_BUDGET_BYTES} bytes; ` +
+    `16 files; JavaScript gzip 100000 of ${DIST_BUDGETS.JS_GZIP_BUDGET_BYTES} bytes; ` +
       `compatibility JavaScript gzip 0 of ${DIST_BUDGETS.COMPAT_JS_GZIP_BUDGET_BYTES} bytes; ` +
+      `largest language chunk gzip 0 of ${DIST_BUDGETS.LANGUAGE_GZIP_BUDGET_BYTES} bytes; ` +
       `CSS gzip 8000 of ${DIST_BUDGETS.CSS_GZIP_BUDGET_BYTES} bytes; ` +
       `service worker gzip 100 of ${DIST_BUDGETS.SERVICE_WORKER_GZIP_BUDGET_BYTES} bytes; ` +
-      `icons 1200 of ${DIST_BUDGETS.ICONS_BUDGET_BYTES} bytes; first visit transfers 109700 bytes`,
+      `icons 1200 of ${DIST_BUDGETS.ICONS_BUDGET_BYTES} bytes; first visit transfers 109900 bytes`,
   );
 });

@@ -8,7 +8,9 @@ import { runScriptedJump, type JumpScript } from "../original/test-support/scrip
 import { MOTION_CAPACITY_FRAMES } from "../storage/original-replay-file";
 import { decodeInputs } from "../storage/input-codec";
 import { type ShelfEntry } from "../storage/replay-shelf";
-import { UI_TEXT } from "../text/ui-text";
+import { messages as ja } from "../text/locales/ja";
+import { messages as pl } from "../text/locales/pl";
+import { setTexts, UI_TEXT } from "../text/ui-text";
 import { jumpResult, stepJump } from "./jump-round";
 import { originalReplayOutcome } from "./original-replay-choice";
 import { approximateInputs, rplExport, rplExportable, rplFileName } from "./rpl-export";
@@ -91,14 +93,17 @@ const fileOf = (entry: ShelfEntry, hill: HillChoice): Uint8Array => {
 describe("a jump of this game as a file of the original", () => {
   it("plays to the same jump and carries what the replay studio shows", () => {
     const { hill, jump, entry } = keptJump();
+    // The file holds the name in the original's bytes: it stays the same ASCII in every language.
+    setTexts("ja", ja);
     const file = fileOf(entry, hill);
+    setTexts("pl", pl);
     expect(playedFile(file, hill).state).toEqual(jump.state);
     const { header, record } = decodeReplayFile(file);
     expect(parseReplayRecord(header, record)).toMatchObject({
       versionTag: "//DSJ_v2.00//",
       hillIndex: 1,
       distanceText: jump.state.logic.distanceM.toFixed(2),
-      jumperName: UI_TEXT.hud.playerName,
+      jumperName: "GRACZ 1",
       date: "2026/10/15",
     });
   });

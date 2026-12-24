@@ -8,7 +8,46 @@ import type { Page } from "@playwright/test";
  * has no room (a name in the competition table): it keeps its full form for screen readers, and the full name shows
  * elsewhere in the game.
  */
-export function layoutProblems(page: Page): Promise<string[]> {
+export async function layoutProblems(page: Page): Promise<string[]> {
+  return [...(await boxProblems(page)), ...(await headerProblems(page))];
+}
+
+/**
+ * Column headers that run into each other, as drawn. Their texts can sit in spans, which the measures of the boxes
+ * hold against themselves, so a header too long for its column would pass them.
+ */
+function headerProblems(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    /** Two headers nearer than this read as one word. */
+    const GAP_PX = 2;
+    const drawn = (cell: Element): DOMRect[] => {
+      const walker = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT);
+      const rects: DOMRect[] = [];
+      for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
+        // A text kept for screen readers alone sits in a box of one pixel.
+        const holder = node.parentElement?.getBoundingClientRect();
+        if (holder === undefined || holder.width <= 1 || (node.textContent ?? "").trim() === "") continue;
+        const range = document.createRange();
+        range.selectNodeContents(node);
+        rects.push(...range.getClientRects());
+      }
+      return rects;
+    };
+    const meet = (a: DOMRect, b: DOMRect): boolean =>
+      b.left - a.right < GAP_PX && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1;
+    const name = (cell: Element): string => `"${cell.textContent.trim()}"`;
+    return Array.from(document.querySelectorAll("thead tr")).flatMap((row) => {
+      const cells = Array.from(row.children).filter((cell) => drawn(cell).length > 0);
+      return cells.slice(1).flatMap((second, index) => {
+        const first = cells[index] ?? second;
+        const touching = drawn(first).some((a) => drawn(second).some((b) => meet(a, b)));
+        return touching ? [`the headers ${name(first)} and ${name(second)} run into each other`] : [];
+      });
+    });
+  });
+}
+
+function boxProblems(page: Page): Promise<string[]> {
   return page.evaluate(() => {
     const SLACK_PX = 1;
     const problems: string[] = [];
@@ -64,7 +103,12 @@ export function layoutProblems(page: Page): Promise<string[]> {
       }
     }
 
-    const blocks = Array.from(document.querySelectorAll("h1, h2, p, legend, button, label, canvas")).filter(shown);
+    // An open modal dialog, and the veil of a held jump, cover the screen under them on purpose: only what they hold
+    // is compared. With tilt steering the two halves of the screen are buttons that lie over everything.
+    const cover = document.querySelector('[aria-modal="true"], .held-veil') ?? document;
+    const blocks = Array.from(cover.querySelectorAll("h1, h2, p, legend, button, label, canvas")).filter(
+      (block) => shown(block) && !block.matches(".tilt .touch-pad"),
+    );
     for (const [index, first] of blocks.entries()) {
       for (const second of blocks.slice(index + 1)) {
         if (first.contains(second) || second.contains(first)) continue;
@@ -136,5 +180,37 @@ export function targetProblems(page: Page): Promise<string[]> {
       }
     }
     return problems;
+  });
+}
+
+/**
+ * Lists with a value that does not fit when chosen: the box of a select cuts its text without scrolling, which the
+ * measures of `layoutProblems` do not see. Each value is put in the box in turn, because in some engines the box
+ * takes its width from the chosen one; no event is sent, and the list is left as it was.
+ */
+export function clippedChoices(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    const measure = document.createElement("canvas").getContext("2d");
+    if (measure === null) throw new Error("no canvas to measure text with");
+    const pixels = (length: string): number => Number(length.replace("px", ""));
+    const clipped: string[] = [];
+    for (const select of document.querySelectorAll("select")) {
+      if (select.clientWidth === 0) continue;
+      const style = getComputedStyle(select);
+      measure.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+      const padding = pixels(style.paddingLeft) + pixels(style.paddingRight);
+      const chosen = select.selectedIndex;
+      for (const [index, { textContent }] of Array.from(select.options).entries()) {
+        select.selectedIndex = index;
+        const room = select.clientWidth - padding;
+        const needed = measure.measureText(textContent).width;
+        if (needed <= room + 1) continue;
+        clipped.push(
+          `the list showing "${textContent}" has ${Math.round(room)} px for ${Math.round(needed)} px of text`,
+        );
+      }
+      select.selectedIndex = chosen;
+    }
+    return clipped;
   });
 }
