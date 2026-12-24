@@ -10,7 +10,7 @@ import type { DeviceTraits } from "./fixtures";
 import { pageNow, waitForPageTime } from "./jump";
 import { seedReplayShelf } from "./replays";
 
-export interface Stop {
+interface Stop {
   page: Page;
   traits: DeviceTraits;
   language: LanguageId;
