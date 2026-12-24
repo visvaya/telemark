@@ -191,6 +191,8 @@ html {
   display: flex;
   align-items: center;
   gap: 12px;
+  /* Keeps the frame of the flag clear of the sign that checks for a new version under it. */
+  margin-bottom: 4px;
 }
 
 .title-line .title {

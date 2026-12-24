@@ -39,6 +39,8 @@ function measureHeader(page: Page) {
         Math.ceil(version.right - edge - 0.5),
       ),
       flagFromEdgePx: Math.round(edge - flag.right),
+      // The sign of the check stands under the flag: a finger must not take one for the other.
+      signBelowFlagPx: Math.round(box(".subtitle-version button").top - flag.bottom),
       flagOffTitleLinePx: Math.round(Math.abs(flag.top + flag.height / 2 - (title.top + title.height / 2))),
       frame: getComputedStyle(find(".language-flag span")).borderTopWidth,
       frameWidthPx: flag.width,
@@ -72,6 +74,7 @@ for (const language of LANGUAGE_IDS) {
         targetWidthPx: 44,
         targetHeightPx: 44,
       });
+      expect(header.signBelowFlagPx, `${width} px`).toBeGreaterThanOrEqual(4);
       expect(header.homageLines, `${width} px`).toBeLessThanOrEqual(2);
     }
   });
