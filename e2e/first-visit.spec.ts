@@ -61,11 +61,14 @@ test.skip(({ traits }) => !traits.desktop, "the first visit is measured once per
  * catalogs, so a language can be changed without a network: to 7 requests and 232 800 bytes until the first screen
  * (Firefox measured 232 784; Chromium 6 and 231 202), and to 32 requests and 399 200 bytes until the game is stored
  * (Firefox 32, Chromium and Firefox 399 109).
+ * Raised on 2026-12-24 to 233 000 bytes until the first screen (Firefox measured 232 949) and to 399 600 until the
+ * game is stored (Chromium measured 399 539): the first screen is drawn in the saved language, the settings say when
+ * a language cannot be fetched and the jump bar fits long names.
  */
 const FIRST_VISIT_BUDGET = {
-  FIRST_SCREEN_BYTES: 232_800,
+  FIRST_SCREEN_BYTES: 233_000,
   READY_REQUESTS: 32,
-  READY_BYTES: 399_200,
+  READY_BYTES: 399_600,
 } as const;
 
 /** Requests until the first screen, as measured in each engine; 15% of four requests is less than one request. */
