@@ -1,8 +1,7 @@
-import type { Page } from "@playwright/test";
 import { encodeInputs } from "../src/storage/input-codec";
 import { replayFileText } from "../src/storage/replay-file";
 import { ENGINE_REVISION } from "../src/storage/replay-shelf";
-import { TEXT, button, openMenu, press, replayRows } from "./support/app";
+import { TEXT, button, chooseReplayFile, openMenu, press, replayRows } from "./support/app";
 import { expect, test } from "./support/fixtures";
 import { asSet, setWithin } from "./support/typeset-text";
 
@@ -11,21 +10,6 @@ import { asSet, setWithin } from "./support/typeset-text";
 
 /** The size of a replay of the original: 13 bytes of header, the 1205-byte record and its checksum. */
 const REPLAY_FILE_BYTES = 1222;
-
-/**
- * A file chosen before the stored replays are read is only answered with a request to wait: a broken one is chosen
- * until it is looked at.
- */
-async function waitForStoredReplays(page: Page): Promise<void> {
-  const broken = { name: "broken.json", mimeType: "application/json", buffer: Buffer.from("{") };
-  await expect(async () => {
-    await page.locator('input[type="file"]').setInputFiles(broken);
-    await expect(page.getByRole("status")).toHaveText(
-      asSet("To nie jest plik powtórki DSJ2 (.rpl) ani plik powtórek tej gry."),
-      { timeout: 1000 },
-    );
-  }).toPass();
-}
 
 // The list on the screen is not yet drawn again when the second file is read: it must be checked against the
 // list as it is by then. Both reads are let go at once, so nothing is drawn between them.
@@ -42,7 +26,8 @@ test("the same file chosen twice before the list is drawn again is told as alrea
     engineRevision: ENGINE_REVISION,
     replay: { kind: "own" as const, seed: 1, inputs: encodeInputs([{ left: true, right: false, dy: -5 }]) },
   };
-  await waitForStoredReplays(page);
+  // The stored replays are read once a broken file is looked at.
+  await chooseReplayFile(page, { name: "broken.json", mimeType: "application/json", buffer: Buffer.from("{") });
   await page.evaluate(
     (text) => {
       const input = document.querySelector('input[type="file"]');
@@ -76,11 +61,10 @@ test("the replay screen explains what it needs and refuses a file that is not a 
   // Without the player's Dsj.exe there are no hills of the original to play a replay on.
   await expect(page.getByText(setWithin("a te pojawią się po wczytaniu plików DSJ2"))).toBeVisible();
 
-  const choose = (name: string, buffer: Buffer) =>
-    page.locator('input[type="file"]').setInputFiles({ name, mimeType: "application/octet-stream", buffer });
+  const file = (name: string, buffer: Buffer) => ({ name, mimeType: "application/octet-stream", buffer });
   const status = page.getByRole("status");
 
-  await choose("notatki.txt", Buffer.from("To nie jest powtórka.", "utf8"));
+  await chooseReplayFile(page, file("notatki.txt", Buffer.from("To nie jest powtórka.", "utf8")));
   await expect(status).toHaveText(asSet("To nie jest plik powtórki DSJ2 (.rpl) ani plik powtórek tej gry."));
   // Shown framed in red under the button that read the file.
   const note = page.locator(".framed-note");
@@ -88,7 +72,7 @@ test("the replay screen explains what it needs and refuses a file that is not a 
   await expect(note).toHaveClass(/error-frame/);
 
   // The right size, but not what the original writes: the checksum gives it away.
-  await choose("KARPACZ.RPL", Buffer.alloc(REPLAY_FILE_BYTES));
+  await page.locator('input[type="file"]').setInputFiles(file("KARPACZ.RPL", Buffer.alloc(REPLAY_FILE_BYTES)));
   await expect(status).toHaveText(asSet("Plik powtórki jest uszkodzony: suma kontrolna się nie zgadza."));
 
   await press(button(page, TEXT.back), traits);

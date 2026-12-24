@@ -1,5 +1,6 @@
 import type { Locator, Page } from "@playwright/test";
 import { expect, type DeviceTraits } from "./fixtures";
+import { asSet } from "./typeset-text";
 
 /** Text of the interface the tests look for, as the screens write it. */
 export const TEXT = {
@@ -126,6 +127,20 @@ export const loseFocus = (page: Page): Promise<boolean> =>
   page.evaluate(() => globalThis.dispatchEvent(new Event("blur")));
 
 /** The rows of one group of the replays screen. */
+/**
+ * Chooses a file on the replay screen. One chosen before the stored replays are read is only answered with a request
+ * to wait, so it is chosen again until it is looked at.
+ */
+export async function chooseReplayFile(page: Page, file: Parameters<Locator["setInputFiles"]>[0]): Promise<void> {
+  const status = page.getByRole("status");
+  await expect(async () => {
+    await page.locator('input[type="file"]').setInputFiles(file);
+    await expect(status).not.toHaveText("");
+    const wait = asSet("Powtórki jeszcze się wczytują; za chwilę możesz spróbować ponownie.");
+    await expect(status).not.toHaveText(wait, { timeout: 5000 });
+  }).toPass();
+}
+
 export const replayRows = (page: Page, group: string): Locator =>
   page.getByRole("region", { name: group }).getByRole("listitem");
 

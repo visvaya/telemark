@@ -223,6 +223,21 @@ describe("changing the save while the stored one is being read", () => {
     expect(shown().settings.vibration).toBe(true);
   });
 
+  it("stores a change made right after the startup read on top of what a refresh took in", async () => {
+    const { backend, sync, shown } = await windowOverStored();
+    const read = await loadSave(backend);
+    await saveSave(backend, withSettings(read, { vibration: true }));
+    sync.refresh();
+    await settled();
+    sync.loaded(read);
+    // At once, before the save is read again.
+    sync.update(soundOff);
+    await settled();
+    const both = { settings: { sound: false, vibration: true } };
+    expect(shown()).toMatchObject(both);
+    expect(await loadSave(backend)).toMatchObject(both);
+  });
+
   it("keeps the rest of a stored group when an early change edits one value of it", async () => {
     const backend = memoryBackend();
     const { competition, outfit } = emptySave().settings;

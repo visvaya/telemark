@@ -148,6 +148,11 @@ export function parseTeamSettings(v: unknown): TeamSettings {
 
 type Teams = TeamSettings["teams"];
 
+/** The colours of a team: its own when edited, otherwise the player's own or those of its leading jumper. */
+export function teamOutfit(teams: Teams | undefined, slot: number, own: Outfit): Outfit {
+  return teams?.[slot]?.outfit ?? TEAM_LEADS[slot]?.outfit ?? own;
+}
+
 /** The teams with the one in this place switched on or off; the last one that is on stays on. */
 export function teamsWithTeamOn(teams: Teams, slot: number, on: boolean): Teams {
   const next = teams.map((team, i) => (i === slot ? { ...team, on } : team));

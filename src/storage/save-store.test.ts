@@ -1,7 +1,9 @@
 import { DEFAULT_COMPETITION_SETTINGS } from "../game/competition";
 import { startRun } from "../game/competition-run";
+import { TEAM_LEADS } from "../game/competition-rivals";
 import { keptOf } from "../game/contest-save";
 import { OWN_HILLS } from "../game/hill-choice";
+import { teamsWithTeamOn, teamsWithTeamOutfit } from "../game/team-competition";
 import { describe, expect, it } from "vitest";
 import {
   DEFAULT_SETTINGS,
@@ -442,5 +444,31 @@ describe("a failing read of one of the two keys", () => {
     const loaded = await loadSave(backend);
     expect(loaded.contests.team).toBeNull();
     expect(loaded.unreadContests?.team).toEqual(plain(individual));
+  });
+});
+
+describe("a change of the competition setup made on settings shown before the stored ones were read", () => {
+  const shown = DEFAULT_SETTINGS;
+  const { competition } = shown;
+  const storedWith = (teams: typeof competition.team.teams) =>
+    withSettings(emptySave(), { competition: { ...competition, team: { ...competition.team, teams } } });
+  const changedTeams = (stored: ReturnType<typeof emptySave>, teams: typeof competition.team.teams) =>
+    withSettings(stored, { competition: { ...competition, team: { ...competition.team, teams } } }, shown);
+
+  it("keeps the other stored colours of a team when one of its colours is chosen", () => {
+    const lead = TEAM_LEADS[1]?.outfit;
+    if (!lead) throw new Error("no leading jumper");
+    const own = { ...lead, helmet: lead.helmet === 3 ? 4 : 3 };
+    const chosen = { ...lead, pants: lead.pants === 2 ? 1 : 2 };
+    const stored = storedWith(teamsWithTeamOutfit(competition.team.teams, 1, own));
+    const changed = changedTeams(stored, teamsWithTeamOutfit(competition.team.teams, 1, chosen));
+    expect(changed.settings.competition.team.teams[1]?.outfit).toEqual({ ...own, pants: chosen.pants });
+  });
+
+  it("never leaves every team off, and reads back as stored", () => {
+    const onlySecond = competition.team.teams.map((team, slot) => ({ ...team, on: slot === 1 }));
+    const changed = changedTeams(storedWith(onlySecond), teamsWithTeamOn(competition.team.teams, 1, false));
+    expect(changed.settings.competition.team.teams.some((team) => team.on)).toBe(true);
+    expect(parseSave(JSON.stringify(changed)).settings).toEqual(changed.settings);
   });
 });

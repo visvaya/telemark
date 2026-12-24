@@ -9,6 +9,7 @@ import {
   cleanTeamName,
   filterTeamName,
   teamEntry,
+  teamOutfit,
   teamsWithMemberName,
   teamsWithMembers,
   teamsWithTeamName,
@@ -18,7 +19,7 @@ import {
 } from "../game/team-competition";
 import { UI_TEXT } from "../text/ui-text";
 import { ChoiceSelect } from "./choice-select";
-import { teamName, teamOutfit } from "./competition-names";
+import { teamName } from "./competition-names";
 import { OutfitEditor } from "./outfit-editor";
 import { Check, LevelSelect, RuleChoice } from "./setup-controls";
 import { ChoiceList } from "./settings-controls";
