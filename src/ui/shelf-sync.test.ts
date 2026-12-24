@@ -13,10 +13,6 @@ function storedRecord(): IdbRecord {
   let value: unknown;
   return {
     get: () => Promise.resolve(value),
-    put: (next) => {
-      value = next;
-      return Promise.resolve();
-    },
     update: (change) => {
       value = change(value);
       return Promise.resolve(value);
@@ -156,10 +152,16 @@ describe("a window's save kept in step with the other windows", () => {
     const listening = saveSync(backend, (update) => {
       here = update(here);
     });
-    const writing = saveSync(backend, () => undefined);
+    let there: SaveData = emptySave();
+    const writing = saveSync(backend, (update) => {
+      there = update(there);
+    });
+    writing.loaded(there);
     const stops = [listening.connect(), writing.connect()];
-    await saveSave(backend, withJump(emptySave(), "own-1", { distanceM: 90, points: 80, fell: false }, new Date()));
-    writing.saving()(true);
+    writing.update({
+      next: (save) => withJump(save, "own-1", { distanceM: 90, points: 80, fell: false }, new Date()),
+      onStored: () => undefined,
+    });
     await settle();
     expect(here.records["own-1"]?.distanceM).toBe(90);
     for (const stop of stops) stop();
@@ -181,17 +183,28 @@ describe("a window's save kept in step with the other windows", () => {
     const backend = memoryBackend();
     const elsewhere = withJump(emptySave(), "own-1", { distanceM: 90, points: 80, fell: false }, new Date());
     await saveSave(backend, elsewhere);
-    let here: SaveData = withSettings(emptySave(), { sound: false });
-    const sync = saveSync(backend, (update) => {
+    const release = Promise.withResolvers<void>();
+    const slow = {
+      ...backend,
+      set: async (key: string, value: string) => {
+        await release.promise;
+        await backend.set(key, value);
+      },
+    };
+    let here: SaveData = emptySave();
+    const sync = saveSync(slow, (update) => {
       here = update(here);
     });
-    const done = sync.saving();
+    sync.loaded(here);
+    sync.update({ next: (save) => withSettings(save, { sound: false }), onStored: () => undefined });
     sync.refresh();
     await settle();
     expect(here.settings.sound).toBe(false);
     expect(here.records["own-1"]?.distanceM).toBe(90);
-    done(true);
-    // Once this window's save is stored, a read takes the stored settings again.
+    release.resolve();
+    await settle();
+    // Once this window's save is stored, a read takes the settings another window stores again.
+    await saveSave(backend, elsewhere);
     sync.refresh();
     await settle();
     expect(here.settings.sound).toBe(true);

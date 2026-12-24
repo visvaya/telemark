@@ -25,11 +25,6 @@ function storedRecord(initial: unknown): IdbRecord & { value: () => unknown; fai
   };
   return {
     get: () => Promise.resolve(copy(value)),
-    put: (next) => {
-      if (failed()) return Promise.reject(new Error("QuotaExceededError"));
-      value = copy(next);
-      return Promise.resolve();
-    },
     update: (change) => {
       if (failed()) return Promise.reject(new Error("QuotaExceededError"));
       try {
