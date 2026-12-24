@@ -113,6 +113,10 @@ test("a message of the menu is not left in the language left behind", async ({ p
   await flagOf(page, "pl").selectOption("de");
   await expect(button(page, de.menu.settings)).toBeVisible();
   await expect(page.locator('main > p[role="status"]')).toHaveCount(0);
+  // Back again, what was said before the change does not return.
+  await flagOf(page, "de").selectOption("pl");
+  await expect(button(page, pl.menu.settings)).toBeVisible();
+  await expect(page.locator('main > p[role="status"]')).toHaveCount(0);
 });
 
 test.describe("when the files of a language cannot be fetched", () => {
