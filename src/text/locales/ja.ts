@@ -11,7 +11,7 @@ const TELEMARK = "テレマークは、片足を前に出して着地する姿�
 
 const mouseSteps = (letters: boolean): readonly string[] => [
   `風がよくなったら、マウスの左ボタンをクリック${letters ? "（またはZキー）" : ""}すると、ジャンパーが滑り出します。スタートの制限時間は16秒です。`,
-  `テイクオフの直前に、マウスの左右のボタンを同時に押し${letters ? "（またはZキーとXキー）" : ""}、踏み切ったら離します。片方のボタンだけでは踏み切りが弱くなります。`,
+  `踏み切りの直前に、マウスの左右のボタンを同時に押し${letters ? "（またはZキーとXキー）" : ""}、踏み切ったら離します。片方のボタンだけでは踏み切りが弱くなります。`,
   "マウスを手前や奥に動かすと、ジャンパーの前傾が変わります。上下の矢印キーでも同じです。",
   `${TELEMARK}着地の直前に左か右のボタンを押します。着地の約0.4秒前が目安です。1つ目のすぐあとに2つ目を押すと幅のせまいテレマークになり、間があくほど幅が広くなります。`,
   "両方のボタンを同時に押すと、両足をそろえて着地します。大ジャンプではこのほうが安定しますが、飛型点は低くなります。",
@@ -29,7 +29,7 @@ export const messages: Messages = {
   hillLabel: (name, kPointM) => `${name} K${kPointM}`,
   fallbackHill: (number) => `ジャンプ台${number}`,
   ownHills: {
-    "own-3": "練習台",
+    "own-3": "練習用",
     "own-14": "うさぎ山",
     "own-15": "森の広場",
     "own-16": "ヒースの丘",
@@ -86,7 +86,7 @@ export const messages: Messages = {
 
   disqualificationReasons: {
     timeout: "スタート時間切れ",
-    earlyTakeoff: "テイクオフが早すぎる",
+    earlyTakeoff: "踏み切りが早すぎる",
   },
 
   menu: {
@@ -145,7 +145,7 @@ export const messages: Messages = {
     teamColours: (team) => `チームカラー：${team}`,
     teamSwatch: (team, part, colour) => `${team}、${part}：${colour}`,
     teamPreview: (team) => `選んだウェアのジャンパーのプレビュー：${team}`,
-    teamWatchCpu: "コンピュータのジャンプを見る",
+    teamWatchCpu: "ライバルのジャンプを見る",
     teamSummary: (count) => (count === 1 ? "団体戦1戦" : `団体カップ：${count}戦`),
     secondRound: "2回目の飛ぶ順番",
     secondRounds: {
@@ -153,7 +153,7 @@ export const messages: Messages = {
       original: "1回目と同じ順（DSJ2）",
     },
     hills: "ジャンプ台",
-    ownHills: "独自",
+    ownHills: "このゲームの台",
     originalHills: "DSJ2の台",
     selectAllHills: "すべて選択",
     clearHills: "選択解除",
@@ -183,7 +183,7 @@ export const messages: Messages = {
     cupPointsText: (points) => `${points}点`,
     players: "プレイヤー",
     playerName: (number) => `プレイヤー${number}`,
-    cpus: "コンピュータの選手",
+    cpus: "ライバル",
     levels: ["最弱", "弱い", "ふつう", "強い", "スーパー", "ランダム"],
     levelLabel: (name) => `レベル：${name}`,
     takesPart: (name) => `${name}が出場`,
@@ -193,7 +193,7 @@ export const messages: Messages = {
       original: "減点（DSJ2）",
       fis: "その回は0点（FIS）",
     },
-    rivalLanding: "コンピュータ選手の着地",
+    rivalLanding: "ライバルの着地",
     rivalLandings: {
       original: "DSJ2と同じ",
       improved: "改良版",
@@ -224,7 +224,7 @@ export const messages: Messages = {
       `この大会のジャンプ台が足りません：${hills}。${
         originalOnly
           ? "DSJ2のジャンプ台は、メインメニューでDSJ2ファイルを読み込むと使えます。保存した大会はそのまま残ります。"
-          : "一覧の独自ジャンプ台はこのバージョンのゲームにないため、この大会は最後まで行えません。"
+          : "一覧にあるこのゲームの台がこのバージョンにないため、この大会は最後まで行えません。"
       }`,
     replaceQuestion: (kept) =>
       `保存中の大会があります（${kept}）。新しい大会を始めますか？保存中の大会は上書きされます。`,
@@ -270,11 +270,11 @@ export const messages: Messages = {
     place: (place) => `${place}位`,
     startNumberSpoken: (n) => `スタート番号${n}`,
     noJump: "-",
-    nextJumper: "次の番",
+    nextJumper: "次に飛ぶ",
     nextJumperShort: "次",
     hillRecord: (distance, holder) =>
-      `この端末のヒルレコード：${distance}m${holder === undefined ? "" : `・${holder}`}`,
-    noHillRecord: "この端末のヒルレコード：-",
+      `この端末のバッケンレコード：${distance}m${holder === undefined ? "" : `・${holder}`}`,
+    noHillRecord: "この端末のバッケンレコード：-",
     nextWithPlace: (name, place) => `次：${name}のジャンプ（現在${place}位）`,
     hudName: (name, round) => `${name.toUpperCase()}・${round}回目`,
     skip: "スキップ",
@@ -293,7 +293,7 @@ export const messages: Messages = {
   replays: {
     title: "リプレイ",
     intro:
-      "ここには、ヒルレコード、保存したジャンプ、最近のジャンプ、読み込んだリプレイ（DSJ2の.rplファイルと、このゲームのリプレイファイル）があります。ヒルレコードは自動で保存されます。ほかのジャンプは、ジャンプやリプレイのメニューの「直前のジャンプを保存」で残せます。",
+      "ここには、バッケンレコード、保存したジャンプ、最近のジャンプ、読み込んだリプレイ（DSJ2の.rplファイルと、このゲームのリプレイファイル）があります。バッケンレコードは自動で保存されます。ほかのジャンプは、ジャンプやリプレイのメニューの「直前のジャンプを保存」で残せます。",
     load: "リプレイの読み込み（*.rpl、リプレイファイル *.json、圧縮ファイル *.zip）",
     needsGame:
       "DSJ2のリプレイにはDSJ2のジャンプ台が必要です。メインメニューでDSJ2ファイルを読み込むと使えるようになります。",
@@ -301,7 +301,7 @@ export const messages: Messages = {
     damaged: "リプレイファイルが壊れています。チェックサムが一致しません。",
     badValues: "リプレイに正しくないデータがあるため、再生できません。",
     noHill: (hillNumber) => `読み込んだDsj.exeには、このリプレイの${hillNumber}番のジャンプ台がありません。`,
-    groups: { record: "ヒルレコード", kept: "保存済み", recent: "最近のジャンプ", loaded: "読み込み分" },
+    groups: { record: "バッケンレコード", kept: "保存済み", recent: "最近のジャンプ", loaded: "読み込み済み" },
     groupTitle: (name, count) => `${name}（${count}）`,
     empty: "保存されたリプレイはまだありません。",
     row: (distance, points, date, size) => `${distance}・${points}点・${date}・${size}`,
@@ -315,7 +315,7 @@ export const messages: Messages = {
     confirmRemoveRow: (replay) => `リプレイ「${replay}」を削除しますか？`,
     usage: (count, used, budget) => `リプレイ：${count}件。${budget}のうち${used}を使用中。`,
     removeOldest: "古い順に削除",
-    removeOldestCount: "古いほうから削除する数（ヒルレコードは残ります）",
+    removeOldestCount: "古いほうから削除する数（バッケンレコードは残ります）",
     removed: (count) => `リプレイを${count}件削除しました。`,
     keptFull: "保存できるリプレイ（100件）がいっぱいです。古いものを削除すると、新しく保存できます。",
     loadedFull: "読み込めるリプレイ（100件）がいっぱいです。古いものを削除すると、新しく読み込めます。",
@@ -369,7 +369,7 @@ export const messages: Messages = {
         `${outcome === "shared" ? ".rplファイルを共有しました" : ".rplファイルの準備ができました"}：${files}件${files > 1 ? "（.zipにまとめてあります）" : ""}。${outcome === "shared" ? "" : "ブラウザが保存するか、保存先をたずねます。"}`,
         counts.approximate > 0 ? `結果は同じで、ジャンパーの動きが少し違うもの：${counts.approximate}件。` : "",
         counts.unfit > 0 ? `書き出せなかったもの：${counts.unfit}件。` : "",
-        counts.ownHills > 0 ? `独自ジャンプ台のため飛ばしたもの：${counts.ownHills}件。` : "",
+        counts.ownHills > 0 ? `このゲームの台のため飛ばしたもの：${counts.ownHills}件。` : "",
         "DSJ2のゲームフォルダに入れると開けます。",
       ]
         .filter((part) => part !== "")
@@ -378,7 +378,7 @@ export const messages: Messages = {
       [
         "選んだジャンプは、どれも.rplに書き出せません。",
         unfit > 0 ? `DSJ2のファイルに収まらないもの：${unfit}件。` : "",
-        ownHills > 0 ? `DSJ2にない独自ジャンプ台のもの：${ownHills}件。` : "",
+        ownHills > 0 ? `DSJ2にないこのゲームの台のもの：${ownHills}件。` : "",
       ]
         .filter((part) => part !== "")
         .join(""),
@@ -390,7 +390,7 @@ export const messages: Messages = {
       cancelled: "",
     },
     rplUnfit:
-      "このジャンプは.rplに書き出せません。ジャンプに反映された操作（右ボタンだけのテイクオフや、テイクオフで2回に分けて押した操作など）が、DSJ2のファイルには収まりきりません。",
+      "このジャンプは.rplに書き出せません。ジャンプに反映された操作（右ボタンだけの踏み切りや、踏み切りで2回に分けて押した操作など）が、DSJ2のファイルには収まりきりません。",
     rplUnfitMotion:
       "このジャンプは.rplに書き出せません。DSJ2のファイルに記録できる前傾の操作（マウス、指、傾き）は約15秒までです。このジャンプでは、転倒後などで、それより長く続きました。",
     rplUnfitDiffers: "このジャンプは.rplに書き出せません。DSJ2のファイルでは、別のジャンプになってしまいます。",
@@ -408,7 +408,7 @@ export const messages: Messages = {
 
   hills: {
     title: "練習するジャンプ台を選択",
-    own: "独自のジャンプ台",
+    own: "このゲームの台",
     original: "DSJ2のジャンプ台",
     kPoint: (kPointM) => `K${kPointM}`,
     recordWord: "記録",
@@ -445,19 +445,19 @@ export const messages: Messages = {
       maxAge: "この日数より古いリプレイを削除（日）",
       maxSize: "合計がこれを超えたら古い順に削除（MB）",
       recordsStay:
-        "どちらのルールも、保存したリプレイ、読み込んだリプレイ、最近のジャンプを削除します。日数はジャンプした日から数えます。ヒルレコードは削除しません。",
+        "どちらのルールも、保存したリプレイ、読み込んだリプレイ、最近のジャンプを削除します。日数はジャンプした日から数えます。バッケンレコードは削除しません。",
       sliderOn: "リプレイのスライダー：オン",
       sliderOff: "リプレイのスライダー：オフ",
       sliderNote: "リプレイ画面の下のスライダーで、好きな場面に移動できます。",
-      ghostOn: "記録のゴースト：オン",
-      ghostOff: "記録のゴースト：オフ",
-      ghostNote: "練習中、この端末のヒルレコードを再現する半透明のゴーストが、ジャンパーの横で一緒に飛びます。",
+      ghostOn: "バッケンレコードのゴースト：オン",
+      ghostOff: "バッケンレコードのゴースト：オフ",
+      ghostNote: "練習中、この端末のバッケンレコードを再現する半透明のゴーストが、ジャンパーの横で一緒に飛びます。",
     },
     sensitivity: "感度：",
     scenery: "時間帯",
     sceneryName: { varied: "変化する", day: "昼", dusk: "夕暮れ", night: "夜" },
     weather: "天気",
-    weatherName: { varied: "変化する", clear: "降水なし", snow: "雪", fog: "霧", snowFog: "雪と霧" },
+    weatherName: { varied: "変化する", clear: "雪なし", snow: "雪", fog: "霧", snowFog: "雪と霧" },
     soundOn: "サウンド：オン",
     soundOff: "サウンド：オフ",
     soundSet: "サウンドの種類",
@@ -485,7 +485,7 @@ export const messages: Messages = {
     distancePrecision: "飛距離の表示単位",
     distancePrecisionName: { cm: "0.01m", half: "0.5m（DSJ2と同じ）" },
     halfMetresNote:
-      "例：100.37mのジャンプ。0.01mではジャンプ画面のバーと大会の表に100.37m、0.5mでは100.0mと表示されます。ヒルレコードとリプレイ一覧はいつもcm単位です。得点はDSJ2と同じく、いつも0.5m単位で計算します。",
+      "例：100.37mのジャンプ。0.01mではジャンプ画面のバーと大会の表に100.37m、0.5mでは100.0mと表示されます。バッケンレコードとリプレイ一覧はいつもcm単位です。得点はDSJ2と同じく、いつも0.5m単位で計算します。",
     countVisitsOn: "訪問の計測：オン",
     countVisitsOff: "訪問の計測：オフ",
     countVisitsNote:
@@ -618,12 +618,12 @@ export const messages: Messages = {
     title: "飛び方",
     steering: "操作方法",
     steeringName: { mouse: "マウスとキーボード", touch: "LとRのエリア", tilt: "スマホを傾ける" },
-    stepTitles: ["スタート", "テイクオフ", "飛行", "テレマーク", "両足着地", "次のジャンプ", "メニュー"],
+    stepTitles: ["スタート", "踏み切り", "飛行", "テレマーク", "両足着地", "次のジャンプ", "メニュー"],
     steps: {
       mouse: mouseSteps(true),
       touch: [
         "風がよくなったら、Lエリアをタップすると、ジャンパーが滑り出します。スタートの制限時間は16秒です。",
-        "テイクオフの直前に、LとRのエリアを同時にタッチして、踏み切ったら指を離します。片方だけでは踏み切りが弱くなります。",
+        "踏み切りの直前に、LとRのエリアを同時にタッチして、踏み切ったら指を離します。片方だけでは踏み切りが弱くなります。",
         "Lエリアで指を上下に動かすと、ジャンパーの前傾が変わります。指は飛行中ずっと置いたままでも、いったん離して置き直してもかまいません。",
         `${TELEMARK}着地の直前にRエリアをタップします。着地の約0.4秒前が目安です。すぐにもう一度Rをタップすると幅のせまいテレマークになり、間があくほど幅が広くなります。`,
         "LとRのエリアを同時にタッチすると、両足をそろえて着地します。大ジャンプではこのほうが安定しますが、飛型点は低くなります。",
@@ -632,7 +632,7 @@ export const messages: Messages = {
       ],
       tilt: [
         "風がよくなったら、画面をタップすると、ジャンパーが滑り出します。スタートの制限時間は16秒です。",
-        "テイクオフの直前に、両手の親指2本で画面を同時にタッチして、踏み切ったら離します。親指1本では踏み切りが弱くなります。",
+        "踏み切りの直前に、両手の親指2本で画面を同時にタッチして、踏み切ったら離します。親指1本では踏み切りが弱くなります。",
         "スマホを手前や奥に傾けると、傾けた分だけジャンパーの前傾が変わります。スマホを止めていれば、その前傾のままです。",
         `${TELEMARK}着地の直前に親指1本で画面をタッチします。着地の約0.4秒前が目安です。すぐに2本目の親指を置くと幅のせまいテレマークになり、間があくほど幅が広くなります。`,
         "親指2本を同時に置くと、両足をそろえて着地します。大ジャンプではこのほうが安定しますが、飛型点は低くなります。",
@@ -731,9 +731,9 @@ export const messages: Messages = {
     canvas: (hillLabel, controls, contest = false, letters = true) => {
       const next = contest ? "次へ" : "もう一度";
       const how = {
-        mouse: `マウスの左ボタン${letters ? "かZ" : ""}：スタート。両方のボタン${letters ? "かZとX" : ""}：テイクオフ。マウスか矢印キー：前傾。着地直前にボタン：テレマーク。すぐもう一方のボタン：せまいテレマーク。両方同時：両足着地。ジャンプ後は左ボタン${contest || !letters ? "" : "かR"}：${next}。${letters ? "P：リプレイ。S：ジャンプの保存。" : ""}リプレイ中はスペースかクリック：一時停止。Esc：設定と説明のメニュー。`,
-        touch: `Lエリア：スタート、指をすべらせて前傾。LとR同時：テイクオフ。着地直前にRエリア：テレマーク。すぐもう一度R：せまいテレマーク。LとR同時：両足着地。ジャンプ後はLエリア：${next}。リプレイ中は画面タップ：一時停止。一時停止ボタン：設定と説明のメニュー。`,
-        tilt: `画面タップ：スタート。親指2本同時：テイクオフ。スマホを傾ける：前傾。着地直前に親指1本：テレマーク。すぐもう1本：せまいテレマーク。親指2本同時：両足着地。ジャンプ後は画面タップ：${next}。リプレイ中は画面タップ：一時停止。一時停止ボタン：設定と説明のメニュー。`,
+        mouse: `マウスの左ボタン${letters ? "かZ" : ""}：スタート。両方のボタン${letters ? "かZとX" : ""}：踏み切り。マウスか矢印キー：前傾。着地直前にボタン：テレマーク。すぐもう一方のボタン：せまいテレマーク。両方同時：両足着地。ジャンプ後は左ボタン${contest || !letters ? "" : "かR"}：${next}。${letters ? "P：リプレイ。S：ジャンプの保存。" : ""}リプレイ中はスペースかクリック：一時停止。Esc：設定と説明のメニュー。`,
+        touch: `Lエリア：スタート、指をすべらせて前傾。LとR同時：踏み切り。着地直前にRエリア：テレマーク。R2回：せまいテレマーク。LとR同時：両足着地。ジャンプ後はLエリア：${next}。リプレイ中は画面タップ：一時停止。一時停止ボタン：設定と説明のメニュー。`,
+        tilt: `画面タップ：スタート。親指2本同時：踏み切り。スマホを傾ける：前傾。着地直前に親指1本：テレマーク。すぐもう1本：せまいテレマーク。親指2本同時：両足着地。ジャンプ後は画面タップ：${next}。リプレイ中は画面タップ：一時停止。一時停止ボタン：設定と説明のメニュー。`,
       };
       return `${hillLabel}のジャンプ。${how[controls]}`;
     },
@@ -770,11 +770,11 @@ export const messages: Messages = {
     padKey: { left: "L", right: "R" },
     padName: (label, shown) => `${label}。${shown.join("、")}`,
     leftPadHints: ["なぞる：前傾"],
-    rightPadHints: ["L+R：テイクオフ", "R：テレマーク", "すぐもう一度R：せまいテレマーク", "空中でL+R：両足着地"],
+    rightPadHints: ["L+R：踏み切り", "R：テレマーク", "R2回：せまいテレマーク", "空中でL+R：両足着地"],
     leftPadTilt: "画面の左半分：最初に触れた親指が左ボタン、2本目が右ボタンです",
-    leftPad: "左ボタン：スタートとテイクオフ。空中では上下になぞると前傾が変わります",
+    leftPad: "左ボタン：スタートと踏み切り。空中では上下になぞると前傾が変わります",
     rightPadTilt: "画面の右半分：最初に触れた親指が左ボタン、2本目が右ボタンです",
-    rightPad: "右ボタン：左と同時でテイクオフ。空中ではテレマーク、左と同時なら両足着地",
+    rightPad: "右ボタン：左と同時で踏み切り。空中ではテレマーク、左と同時なら両足着地",
   },
 
   announcement: {
@@ -833,7 +833,7 @@ export const messages: Messages = {
       crash: "転倒",
       gate: "ゲート",
       inrun: "助走",
-      takeoff: "テイクオフ",
+      takeoff: "踏み切り",
       flight: "飛行",
       landing: "着地",
       outrun: "アウトラン",
@@ -845,8 +845,8 @@ export const messages: Messages = {
         nextJump: "クリック：もう一度　ESC：メニュー",
         replayReady: "P：リプレイ・S：保存",
         start: "左ボタン：スタート",
-        takeoff: "両方のボタンでテイクオフ",
-        lean: "マウス：前かたむき",
+        takeoff: "両方のボタンで踏み切り",
+        lean: "マウス：前傾",
         telemark: "着地の直前にボタン：テレマーク",
         width: "すぐもう一方のボタン：せまいテレマーク",
         twoFeet: "両方同時：両足で着地",
@@ -857,10 +857,10 @@ export const messages: Messages = {
         nextJump: "L：もう一度",
         replayReady: "メニューでリプレイと保存ができます",
         start: "L：スタート",
-        takeoff: "L+Rでテイクオフ",
-        lean: "Lエリアをなぞる：前かたむき",
+        takeoff: "L+Rで踏み切り",
+        lean: "Lエリアをなぞる：前傾",
         telemark: "着地の直前にR：テレマーク",
-        width: "すぐもう一度R：せまいテレマーク",
+        width: "R2回：せまいテレマーク",
         twoFeet: "L+R：両足で着地",
       },
       tilt: {
@@ -869,8 +869,8 @@ export const messages: Messages = {
         nextJump: "画面タップ：もう一度",
         replayReady: "メニューでリプレイと保存ができます",
         start: "画面タップ：スタート",
-        takeoff: "親指2本でテイクオフ",
-        lean: "スマホの角度：前かたむき",
+        takeoff: "親指2本で踏み切り",
+        lean: "スマホの角度：前傾",
         telemark: "着地の直前に親指1本：テレマーク",
         width: "すぐもう1本：せまいテレマーク",
         twoFeet: "親指2本同時：両足で着地",
