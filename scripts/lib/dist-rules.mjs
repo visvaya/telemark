@@ -99,9 +99,12 @@ import { isCompatBundleFile } from "./bundle-choice.mjs";
 // 14812 bytes (French, compatibility bundle; 14750 modern), and all three budgets are set to the next 100 bytes
 // above: the two of the game came down. CSS grew to 27270 bytes with the Japanese font's declaration and the rules
 // of particular languages, and its budget with it.
+// Measured on 2026-12-24 at 182634 bytes (206769 for the compatibility bundle) with the first screen drawn in the
+// saved language, the note about a language that cannot be fetched and long names fitted into the jump bar, and
+// both budgets of the game raised to the next 100 bytes.
 export const DIST_BUDGETS = {
-  JS_GZIP_BUDGET_BYTES: 182_200,
-  COMPAT_JS_GZIP_BUDGET_BYTES: 206_400,
+  JS_GZIP_BUDGET_BYTES: 182_700,
+  COMPAT_JS_GZIP_BUDGET_BYTES: 206_800,
   LANGUAGE_GZIP_BUDGET_BYTES: 14_900,
   CSS_GZIP_BUDGET_BYTES: 27_300,
   // Measured on 2026-10-13: the service worker 3890 bytes gzip (3160 before it kept the release before for the
