@@ -3,7 +3,7 @@ import { fontDraws, textWidth } from "../render/pixel-font";
 import { LANGUAGE_IDS } from "./language";
 import type { Messages } from "./messages";
 import { catalogProblems } from "./test-support/catalog-rules";
-import { SAME_IN_EVERY_LANGUAGE, SAME_IN_LANGUAGES } from "./test-support/same-as-polish";
+import { ASCII_IN_JAPANESE, SAME_IN_EVERY_LANGUAGE, SAME_IN_LANGUAGES } from "./test-support/same-as-polish";
 import { UI_TEXT } from "./ui-text";
 
 const CATALOGS = import.meta.glob<{ messages: Messages }>("./locales/*.ts", { eager: true });
@@ -39,7 +39,9 @@ describe("the catalogs of the other languages", () => {
         .map(([at]) => at);
 
       it("translates every text and keeps every value", () => {
-        const rules = { allowSame: [...SAME_IN_EVERY_LANGUAGE, ...listed], japanese: id === "ja" };
+        const japanese = id === "ja";
+        const allowSame = [...SAME_IN_EVERY_LANGUAGE, ...listed, ...(japanese ? ASCII_IN_JAPANESE : [])];
+        const rules = { allowSame, japanese };
         expect(catalogProblems(UI_TEXT, messages, rules)).toEqual([]);
       });
 

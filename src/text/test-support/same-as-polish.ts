@@ -60,7 +60,7 @@ export const SAME_IN_LANGUAGES: Readonly<Record<string, readonly LanguageId[]>> 
   "hud.points": ["de"],
   "hud.prompts.touch.start": ["cs", "de", "en"],
   "jumpScreen.menuName": ["cs", "sk"],
-  "jumpScreen.padKey.left": ["cs", "de", "en", "sl"],
+  "jumpScreen.padKey.left": ["cs", "de", "en", "ja", "sl"],
   "jumpScreen.padKey.right": ["cs", "sk"],
   "jumpScreen.pauseKey": ["cs", "en", "sk"],
   "jumpScreen.replay.positionValue": ["cs", "sk"],
@@ -70,6 +70,14 @@ export const SAME_IN_LANGUAGES: Readonly<Record<string, readonly LanguageId[]>> 
   "nowPlaying.training": ["nb", "sl"],
   "pageTitle.jump": ["cs", "sk", "sl"],
   "settings.sceneryName.night": ["cs", "sk"],
-  "size.kb": ["cs", "de", "en", "sk", "sl"],
-  "size.mb": ["cs", "de", "en", "nb", "sk", "sl"],
+  "size.kb": ["cs", "de", "en", "ja", "sk", "sl"],
+  "size.mb": ["cs", "de", "en", "ja", "nb", "sk", "sl"],
 };
+
+/** Values of the Japanese catalog that are ASCII by nature: a locale tag and words of file names. */
+export const ASCII_IN_JAPANESE: readonly string[] = [
+  "format.dateLocale",
+  "fileNames.replay",
+  "fileNames.replays",
+  "fileNames.contest",
+];
