@@ -183,3 +183,13 @@ test("with forced colours the focus shows on a checkbox and on a number field", 
   // Not by pixels: the caret of a focused field blinks, which alone makes two pictures differ.
   await expect(field).not.toHaveCSS("outline-style", "none");
 });
+
+test("with forced colours the focus shows around the flag of the language", async ({ page, traits, browserName }) => {
+  test.skip(!traits.desktop, "the focus is moved with the keyboard, on a desktop");
+  await openWithForcedColours(page, browserName);
+  await expect(page.getByRole("heading", { name: TEXT.menuHeading })).toBeVisible();
+  // The first stop of the menu; its list is unseen, so only the frame around the flag can show the focus.
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("combobox", { name: "Język", exact: true })).toBeFocused();
+  expect(await focusChangesPixels(page), "focus on the flag").toBe(true);
+});

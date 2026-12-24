@@ -109,11 +109,15 @@ import { isCompatBundleFile } from "./bundle-choice.mjs";
 // following a change of language; the JavaScript budget raised to the next 100 bytes.
 // Measured on 2026-12-24 at 183194 bytes (207284 for the compatibility bundle) with every note of a screen dropped
 // after a change of language and the storage event read; both budgets raised to the next 100 bytes.
+// Measured on 2026-12-24 at 183524 bytes (207564 for the compatibility bundle), 27397 bytes of CSS and 14918 bytes
+// for the largest language chunk (compatibility Slovak), with the flag in the header of the menu that changes the
+// language, the flag of the United Kingdom and its name in every language; each budget raised to the next 100 bytes.
+// CSS measured again that day at 27415 bytes, with the flag in a frame; its budget raised to the next 100 bytes.
 export const DIST_BUDGETS = {
-  JS_GZIP_BUDGET_BYTES: 183_200,
-  COMPAT_JS_GZIP_BUDGET_BYTES: 207_300,
-  LANGUAGE_GZIP_BUDGET_BYTES: 14_900,
-  CSS_GZIP_BUDGET_BYTES: 27_300,
+  JS_GZIP_BUDGET_BYTES: 183_600,
+  COMPAT_JS_GZIP_BUDGET_BYTES: 207_600,
+  LANGUAGE_GZIP_BUDGET_BYTES: 15_000,
+  CSS_GZIP_BUDGET_BYTES: 27_500,
   // Measured on 2026-10-13: the service worker 3890 bytes gzip (3160 before it kept the release before for the
   // pages that still need it), the four icons 9682 bytes. Measured again on 2026-12-11: the service worker 4500
   // bytes gzip, the old budget used up by the features since (retry, reinstall, release check, origin check);

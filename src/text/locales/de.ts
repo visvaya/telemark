@@ -93,7 +93,7 @@ export const messages: Messages = {
   },
 
   menu: {
-    tagline: "Skispringen wie unter DOS",
+    tagline: "DOS-Skispringen",
     homage: { before: "Nach dem Vorbild von ", original: "Deluxe Ski Jump 2", after: " (Mediamond, Jussi Koskela)" },
     navigation: "Hauptmenü",
     training: "Training",
@@ -449,8 +449,8 @@ export const messages: Messages = {
     countryName: {
       AT: "Österreich", AU: "Australien", BE: "Belgien", BY: "Belarus", CA: "Kanada", CH: "Schweiz", CN: "China",
       CZ: "Tschechien", DE: "Deutschland", DK: "Dänemark", EE: "Estland", ENG: "England", FI: "Finnland",
-      FR: "Frankreich", HU: "Ungarn", IE: "Irland", IS: "Island", IT: "Italien", JP: "Japan", KR: "Korea",
-      KZ: "Kasachstan", LT: "Litauen", LV: "Lettland", NL: "Niederlande", NO: "Norwegen", PL: "Polen",
+      FR: "Frankreich", GB: "Großbritannien", HU: "Ungarn", IE: "Irland", IS: "Island", IT: "Italien", JP: "Japan",
+      KR: "Korea", KZ: "Kasachstan", LT: "Litauen", LV: "Lettland", NL: "Niederlande", NO: "Norwegen", PL: "Polen",
       RU: "Russland", SE: "Schweden", SI: "Slowenien", SK: "Slowakei", UA: "Ukraine", US: "USA",
     },
   },
@@ -875,7 +875,7 @@ export const messages: Messages = {
     },
     neededToLead: (total: string, distance: string) => `FÜR PLATZ 1: ${total} ｐｋｔ (= ${distance} ｍ)`,
     contestTotal: (total: string, place: number) => `${total} (${place})`,
-    disqualified: (reason: string, total: string) => `DISQ. ${reason} · ${total}`,
+    disqualified: (reason: string, total: string) => `DISQ. ${reason} ${total}`,
     distance: (distance: string) => `${distance}\u2009ｍ`,
     speed: (speed: string) => `${speed}\u2009ｋｍ／ｈ`,
     points: (total: string) => `${total}\u2009ｐｋｔ`,

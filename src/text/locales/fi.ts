@@ -92,7 +92,7 @@ export const messages: Messages = {
   },
 
   menu: {
-    tagline: "Mäkihyppyä kuin DOS-aikaan",
+    tagline: "DOS-mäkihyppy",
     homage: { before: "Esikuvana ", original: "Deluxe Ski Jump 2", after: " (Mediamond, Jussi Koskela)" },
     navigation: "Päävalikko",
     training: "Harjoittelu",
@@ -432,9 +432,9 @@ export const messages: Messages = {
     countryName: {
       AT: "Itävalta", AU: "Australia", BE: "Belgia", BY: "Valko-Venäjä", CA: "Kanada", CH: "Sveitsi", CN: "Kiina",
       CZ: "Tšekki", DE: "Saksa", DK: "Tanska", EE: "Viro", ENG: "Englanti", FI: "Suomi", FR: "Ranska",
-      HU: "Unkari", IE: "Irlanti", IS: "Islanti", IT: "Italia", JP: "Japani", KR: "Korea", KZ: "Kazakstan",
-      LT: "Liettua", LV: "Latvia", NL: "Alankomaat", NO: "Norja", PL: "Puola", RU: "Venäjä", SE: "Ruotsi",
-      SI: "Slovenia", SK: "Slovakia", UA: "Ukraina", US: "Yhdysvallat",
+      GB: "Iso-Britannia", HU: "Unkari", IE: "Irlanti", IS: "Islanti", IT: "Italia", JP: "Japani", KR: "Korea",
+      KZ: "Kazakstan", LT: "Liettua", LV: "Latvia", NL: "Alankomaat", NO: "Norja", PL: "Puola", RU: "Venäjä",
+      SE: "Ruotsi", SI: "Slovenia", SK: "Slovakia", UA: "Ukraina", US: "Yhdysvallat",
     },
   },
 
@@ -849,7 +849,7 @@ export const messages: Messages = {
     },
     neededToLead: (points: string, distance: string) => `KÄRKEEN: ${points} ｐ (= ${distance} ｍ)`,
     contestTotal: (points: string, place: number) => `${points} (${place})`,
-    disqualified: (reason: string, points: string) => `HYL. ${reason} · ${points}`,
+    disqualified: (reason: string, points: string) => `HYL. ${reason} ${points}`,
     distance: (distance: string) => `${distance}\u2009ｍ`,
     speed: (speed: string) => `${speed}\u2009ｋｍ／ｈ`,
     points: (points: string) => `${points}\u2009ｐ`,

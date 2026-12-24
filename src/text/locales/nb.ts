@@ -89,7 +89,7 @@ export const messages: Messages = {
   },
 
   menu: {
-    tagline: "Skihopp som i DOS-tiden",
+    tagline: "DOS-skihopp",
     homage: { before: "Inspirert av ", original: "Deluxe Ski Jump 2", after: " (Mediamond, Jussi Koskela)" },
     navigation: "Hovedmeny",
     training: "Trening",
@@ -429,9 +429,9 @@ export const messages: Messages = {
     countryName: {
       AT: "Østerrike", AU: "Australia", BE: "Belgia", BY: "Belarus", CA: "Canada", CH: "Sveits", CN: "Kina",
       CZ: "Tsjekkia", DE: "Tyskland", DK: "Danmark", EE: "Estland", ENG: "England", FI: "Finland", FR: "Frankrike",
-      HU: "Ungarn", IE: "Irland", IS: "Island", IT: "Italia", JP: "Japan", KR: "Sør-Korea", KZ: "Kasakhstan",
-      LT: "Litauen", LV: "Latvia", NL: "Nederland", NO: "Norge", PL: "Polen", RU: "Russland", SE: "Sverige",
-      SI: "Slovenia", SK: "Slovakia", UA: "Ukraina", US: "USA",
+      GB: "Storbritannia", HU: "Ungarn", IE: "Irland", IS: "Island", IT: "Italia", JP: "Japan", KR: "Sør-Korea",
+      KZ: "Kasakhstan", LT: "Litauen", LV: "Latvia", NL: "Nederland", NO: "Norge", PL: "Polen", RU: "Russland",
+      SE: "Sverige", SI: "Slovenia", SK: "Slovakia", UA: "Ukraina", US: "USA",
     },
   },
 
@@ -845,7 +845,7 @@ export const messages: Messages = {
     },
     neededToLead: (points, distance) => `FOR LEDELSEN: ${points} ｐ (= ${distance} ｍ)`,
     contestTotal: (points, place) => `${points} (${place})`,
-    disqualified: (reason, points) => `DISK. ${reason} · ${points}`,
+    disqualified: (reason, points) => `DISK. ${reason} ${points}`,
     distance: (distance) => `${distance}\u2009ｍ`,
     speed: (speed) => `${speed}\u2009ｋｍ／ｈ`,
     points: (points) => `${points}\u2009ｐ`,

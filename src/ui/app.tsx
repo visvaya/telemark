@@ -15,7 +15,7 @@ import {
 import { detectGameFilesStore, type GameFiles, type GameFilesStore } from "../storage/game-files-store";
 import { detectBackend, loadSave, type StorageBackend } from "../storage/save-store";
 import { readOriginalSounds } from "../original/dsj-sounds";
-import { UI_LANGUAGE, UI_TEXT } from "../text/ui-text";
+import { UI_TEXT } from "../text/ui-text";
 import { typeset } from "./typeset";
 import { HillScreen } from "./hill-screen";
 import { HowToScreen } from "./how-to-jump";
@@ -301,9 +301,9 @@ function useGameFiles() {
   const [filesStore] = useState<GameFilesStore>(detectGameFilesStore);
   const [filesStoreName, setFilesStoreName] = useState(filesStore.name);
   // A startup restore that settles late gives way: to files the player chose or forgot meanwhile, and its note to
-  // a menu already left (the note belongs to the first menu only).
+  // a menu already left or acted in (the note belongs to the first menu only).
   const filesChosen = useRef(false);
-  const menuLeft = useRef(false);
+  const noteOutdated = useRef(false);
   // How many times the files were removed: an import begun before a removal brings nothing back.
   const removals = useRef(0);
 
@@ -318,7 +318,7 @@ function useGameFiles() {
         setOriginalHills(restored.kind === "loaded" ? restored.hills : []);
         setGameFiles(restored.files);
       }
-      if (restored.kind === "dropped" && !menuLeft.current) {
+      if (restored.kind === "dropped" && !noteOutdated.current) {
         setFilesDropped(true);
       }
     });
@@ -326,13 +326,15 @@ function useGameFiles() {
       cancelled = true;
     };
   }, [filesStore]);
+  /** The startup note no longer holds: the menu has been left, or the player has since acted on the files. */
   const clearFilesMessage = () => {
-    menuLeft.current = true;
+    noteOutdated.current = true;
     setFilesDropped(false);
   };
 
   /** Takes in the chosen files; gives back what to tell the player, or null when they were removed meanwhile. */
   const onChooseFiles = async (chosen: GameFiles) => {
+    clearFilesMessage();
     const removed = removals.current;
     const taken = await importGameFiles(filesStore, chosen, gameFiles, () => removals.current === removed);
     setFilesStoreName(filesStore.name);
@@ -347,6 +349,7 @@ function useGameFiles() {
   };
   /** Removes the files; false when the browser would not remove the stored ones. */
   const onForgetFiles = () => {
+    clearFilesMessage();
     filesChosen.current = true;
     removals.current += 1;
     setGameFiles({});
@@ -406,10 +409,15 @@ function useStoredSave() {
   return { save, persistent: backend.name !== "memory" && !saveFailed, kept: backend.name !== "memory", update };
 }
 
-/** The change of a setting, and the chosen language and font put on the screen; the language may fail. */
+/**
+ * The change of a setting, and the chosen language and font put on the screen; the language may fail, and the menu
+ * offers it too.
+ */
 function useSettings({ language, signFont }: Settings, update: ReturnType<typeof useStoredSave>["update"]) {
   const onSettings = (change: Partial<Settings>) => update((prev) => withSettings(prev, change));
-  return { onSettings, languageFailed: useLanguage(language, signFont) };
+  const failed = useLanguage(language, signFont);
+  const choice = { value: language, failed, onChange: (next: Settings["language"]) => onSettings({ language: next }) };
+  return { onSettings, languageChoice: choice };
 }
 
 interface ContestContext {
@@ -607,7 +615,7 @@ export function App({ diagnostics }: AppProps) {
   const { replays, ghost, onFinished, recordSave } = useJumps(stored, screen);
 
   const sounds = usePageSounds(screen.kind, save.settings, files.originalSounds.samples);
-  const { onSettings, languageFailed } = useSettings(save.settings, update);
+  const { onSettings, languageChoice } = useSettings(save.settings, update);
   const allHills = [...OWN_HILLS, ...originalHills];
   const keptContest = useKeptContest(show, save, update, allHills);
 
@@ -668,7 +676,7 @@ export function App({ diagnostics }: AppProps) {
     );
   }
   if (screen.kind === "howto" || screen.kind === "install" || screen.kind === "about" || screen.kind === "settings") {
-    const shared = { ...side, originalSounds: files.originalSounds, sounds, languageFailed };
+    const shared = { ...side, originalSounds: files.originalSounds, sounds, languageFailed: languageChoice.failed };
     return <SideScreen kind={screen.kind} {...shared} />;
   }
   if (screen.kind === "outfit") {
@@ -702,8 +710,6 @@ export function App({ diagnostics }: AppProps) {
   }
   return (
     <MenuScreen
-      // A message it holds is in the language it was said in: another language starts the menu afresh.
-      key={UI_LANGUAGE}
       originalCount={originalHills.length}
       gameFiles={files.gameFiles}
       initialMessage={filesMessage}
@@ -718,6 +724,7 @@ export function App({ diagnostics }: AppProps) {
       kept={keptContest.kept}
       onResume={keptContest.resumeKept}
       focusOnEntry={navigated}
+      language={languageChoice}
     />
   );
 }

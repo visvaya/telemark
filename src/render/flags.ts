@@ -9,8 +9,8 @@ export const FLAG_HEIGHT_PX = 10;
 
 // oxfmt-ignore
 export type CountryCode =
-  | "AT" | "AU" | "BE" | "BY" | "CA" | "CH" | "CN" | "CZ" | "DE" | "DK" | "EE" | "ENG" | "FI" | "FR" | "HU" | "IE"
-  | "IS" | "IT" | "JP" | "KR" | "KZ" | "LT" | "LV" | "NL" | "NO" | "PL" | "RU" | "SE" | "SI" | "SK" | "UA" | "US";
+  | "AT" | "AU" | "BE" | "BY" | "CA" | "CH" | "CN" | "CZ" | "DE" | "DK" | "EE" | "ENG" | "FI" | "FR" | "GB" | "HU"
+  | "IE" | "IS" | "IT" | "JP" | "KR" | "KZ" | "LT" | "LV" | "NL" | "NO" | "PL" | "RU" | "SE" | "SI" | "SK" | "UA" | "US";
 
 /** One CSS colour per pixel, row by row. */
 export type FlagPixels = readonly (readonly string[])[];
@@ -147,6 +147,19 @@ const FLAGS: Readonly<Record<CountryCode, () => Grid>> = {
   ENG: () => grid(C.white).rect(6, 0, 3, 10, C.red).rect(0, 4, 15, 2, C.red),
   FI: () => nordic(C.white, C.blue),
   FR: () => vertical(C.blue, C.white, C.red),
+  GB: () =>
+    pixelArt(C.navy, { W: C.white, R: C.red }, [
+      "RW....WRW....WR",
+      "WRW...WRW...WRW",
+      "..WRW.WRW.WRW..",
+      "WWWWWWWRWWWWWWW",
+      "RRRRRRRRRRRRRRR",
+      "RRRRRRRRRRRRRRR",
+      "WWWWWWWRWWWWWWW",
+      "..WRW.WRW.WRW..",
+      "WRW...WRW...WRW",
+      "RW....WRW....WR",
+    ]),
   HU: () => horizontal(C.red, C.white, C.green),
   IE: () => vertical(C.green, C.white, C.orange),
   IS: () => nordic(C.blue, C.white, C.red),
@@ -241,6 +254,6 @@ export function flagPixels(code: CountryCode): FlagPixels {
 /** @internal Exported for tests and tools; the game does not import it. */
 // oxfmt-ignore
 export const COUNTRY_CODES: readonly CountryCode[] = [
-  "AT", "AU", "BE", "BY", "CA", "CH", "CN", "CZ", "DE", "DK", "EE", "ENG", "FI", "FR", "HU", "IE",
+  "AT", "AU", "BE", "BY", "CA", "CH", "CN", "CZ", "DE", "DK", "EE", "ENG", "FI", "FR", "GB", "HU", "IE",
   "IS", "IT", "JP", "KR", "KZ", "LT", "LV", "NL", "NO", "PL", "RU", "SE", "SI", "SK", "UA", "US",
 ];

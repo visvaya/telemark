@@ -422,9 +422,9 @@ export const messages: Messages = {
     countryName: {
       AT: "Rakousko", AU: "Austrálie", BE: "Belgie", BY: "Bělorusko", CA: "Kanada", CH: "Švýcarsko", CN: "Čína",
       CZ: "Česko", DE: "Německo", DK: "Dánsko", EE: "Estonsko", ENG: "Anglie", FI: "Finsko", FR: "Francie",
-      HU: "Maďarsko", IE: "Irsko", IS: "Island", IT: "Itálie", JP: "Japonsko", KR: "Korea", KZ: "Kazachstán",
-      LT: "Litva", LV: "Lotyšsko", NL: "Nizozemsko", NO: "Norsko", PL: "Polsko", RU: "Rusko", SE: "Švédsko",
-      SI: "Slovinsko", SK: "Slovensko", UA: "Ukrajina", US: "USA",
+      GB: "Velká Británie", HU: "Maďarsko", IE: "Irsko", IS: "Island", IT: "Itálie", JP: "Japonsko", KR: "Korea",
+      KZ: "Kazachstán", LT: "Litva", LV: "Lotyšsko", NL: "Nizozemsko", NO: "Norsko", PL: "Polsko", RU: "Rusko",
+      SE: "Švédsko", SI: "Slovinsko", SK: "Slovensko", UA: "Ukrajina", US: "USA",
     },
   },
 
@@ -842,7 +842,7 @@ export const messages: Messages = {
     },
     neededToLead: (points, distance) => `NA VEDENÍ: ${points} ｐｔ (= ${distance} ｍ)`,
     contestTotal: (points, place) => `${points} (${place})`,
-    disqualified: (reason, points) => `DISKV. ${reason} · ${points}`,
+    disqualified: (reason, points) => `DISKV. ${reason} ${points}`,
     distance: (distance) => `${distance}\u2009ｍ`,
     speed: (speed) => `${speed}\u2009ｋｍ／ｈ`,
     points: (points) => `${points}\u2009ｐｔ`,

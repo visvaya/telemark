@@ -13,8 +13,8 @@ Telemark is a working title.
 As of 2026-12-24: in active development. The game in ten languages is the newest feature.
 
 - The interface is in Polish, English, German, Norwegian, Slovene, Finnish, French, Japanese, Czech and Slovak,
-  after the browser's language or as chosen in Settings. No native speaker has read the translations yet;
-  corrections are welcome.
+  after the browser's language or as chosen in Settings or with the flag at the top of the main menu. No native
+  speaker has read the translations yet; corrections are welcome.
 
 - Playable: training mode on 23 built-in hills (K50 to K300) and on the 37 original hills, a replay of the last jump
   (pause, half and quarter speed), the original's `.rpl` replays from your own copy of the game, and competitions

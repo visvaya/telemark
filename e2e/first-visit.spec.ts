@@ -73,11 +73,13 @@ test.skip(({ traits }) => !traits.desktop, "the first visit is measured once per
  * was also read on the storage event): the notes of a screen follow a change of language.
  * Raised on 2026-12-24 to 233 700 bytes until the first screen (Firefox measured 233 599): every note of a screen is
  * dropped after a change of language. The commit id in the service worker moves the figure by a few bytes.
+ * Raised on 2026-12-24 to 234 100 bytes until the first screen (Firefox measured 234 042) and to 401 400 until the
+ * game is stored (Chromium measured 401 335): the header of the menu has a flag that changes the language.
  */
 const FIRST_VISIT_BUDGET = {
-  FIRST_SCREEN_BYTES: 233_700,
+  FIRST_SCREEN_BYTES: 234_100,
   READY_REQUESTS: 32,
-  READY_BYTES: 400_800,
+  READY_BYTES: 401_400,
 } as const;
 
 /** Requests until the first screen, as measured in each engine; 15% of four requests is less than one request. */

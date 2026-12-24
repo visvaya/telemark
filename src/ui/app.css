@@ -186,6 +186,58 @@ html {
   font-weight: 400;
 }
 
+/* The title with the flag of the language at the right edge of its line. */
+.title-line {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  /* Keeps the frame of the flag clear of the sign that checks for a new version under it. */
+  margin-bottom: 4px;
+}
+
+.title-line .title {
+  flex: 1;
+}
+
+/*
+ * The flag stands in a frame, as the game's fields do, and the list of languages lies unseen over the whole of it,
+ * so the device shows its own picker.
+ */
+.language-flag {
+  position: relative;
+  flex: none;
+}
+
+.language-flag span {
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 3px solid var(--control-frame);
+}
+
+.language-flag .pixel-select {
+  /* The system's own list: a list the page draws would also widen the page from under the flag. */
+  appearance: none;
+  /* The names are never drawn here, so the one in Japanese must not fetch the game's Japanese face. */
+  font-family: sans-serif;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.language-flag select:focus-visible + span {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
 .rule {
   height: 3px;
   background: var(--accent);
@@ -614,7 +666,8 @@ h2 {
   }
 
   .settings-check:hover input[type="checkbox"]:not(:focus-visible),
-  .pixel-select:hover:not(:focus-visible) {
+  .pixel-select:hover:not(:focus-visible),
+  .language-flag select:hover:not(:focus-visible) + span {
     border-color: var(--muted);
   }
 }

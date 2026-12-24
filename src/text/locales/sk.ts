@@ -441,9 +441,9 @@ export const messages: Messages = {
     countryName: {
       AT: "Rakúsko", AU: "Austrália", BE: "Belgicko", BY: "Bielorusko", CA: "Kanada", CH: "Švajčiarsko", CN: "Čína",
       CZ: "Česko", DE: "Nemecko", DK: "Dánsko", EE: "Estónsko", ENG: "Anglicko", FI: "Fínsko", FR: "Francúzsko",
-      HU: "Maďarsko", IE: "Írsko", IS: "Island", IT: "Taliansko", JP: "Japonsko", KR: "Kórea", KZ: "Kazachstan",
-      LT: "Litva", LV: "Lotyšsko", NL: "Nizozemsko", NO: "Nórsko", PL: "Poľsko", RU: "Rusko", SE: "Švédsko",
-      SI: "Slovinsko", SK: "Slovensko", UA: "Ukrajina", US: "USA",
+      GB: "Veľká Británia", HU: "Maďarsko", IE: "Írsko", IS: "Island", IT: "Taliansko", JP: "Japonsko", KR: "Kórea",
+      KZ: "Kazachstan", LT: "Litva", LV: "Lotyšsko", NL: "Nizozemsko", NO: "Nórsko", PL: "Poľsko", RU: "Rusko",
+      SE: "Švédsko", SI: "Slovinsko", SK: "Slovensko", UA: "Ukrajina", US: "USA",
     },
   },
 
@@ -861,7 +861,7 @@ export const messages: Messages = {
     },
     neededToLead: (points: string, distance: string) => `NA VEDENIE: ${points} ｐｔ (= ${distance} ｍ)`,
     contestTotal: (points: string, place: number) => `${points} (${place})`,
-    disqualified: (reason: string, points: string) => `DISKV. ${reason} · ${points}`,
+    disqualified: (reason: string, points: string) => `DISKV. ${reason} ${points}`,
     distance: (distance: string) => `${distance}\u2009ｍ`,
     speed: (speed: string) => `${speed}\u2009ｋｍ／ｈ`,
     points: (points: string) => `${points}\u2009ｐｔ`,

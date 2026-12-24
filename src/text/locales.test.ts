@@ -134,6 +134,13 @@ describe("the catalogs of the other languages", () => {
   }
 });
 
+// A separator before the points reads as a second minus sign in the letters of the picture.
+it("puts only a space between the reason of a disqualification and its points, in every language", () => {
+  for (const messages of [polish, ...Object.values(CATALOGS).map((catalog) => catalog.messages)]) {
+    expect(messages.hud.disqualified("REASON", "-120")).toContain("REASON -120");
+  }
+});
+
 // Where a text differs from Polish it can still be the English one, left in place.
 describe("the catalogs translated besides English", () => {
   const others = Object.entries(CATALOGS).filter(([path]) => idOf(path) !== "en");

@@ -98,7 +98,7 @@ export const messages: Messages = {
   },
 
   menu: {
-    tagline: "Skoki kot v DOS-u",
+    tagline: "DOS-skoki",
     homage: { before: "Po zgledu igre ", original: "Deluxe Ski Jump 2", after: " (Mediamond, Jussi Koskela)" },
     navigation: "Glavni meni",
     training: "Trening",
@@ -440,9 +440,9 @@ export const messages: Messages = {
     countryName: {
       AT: "Avstrija", AU: "Avstralija", BE: "Belgija", BY: "Belorusija", CA: "Kanada", CH: "Švica", CN: "Kitajska",
       CZ: "Češka", DE: "Nemčija", DK: "Danska", EE: "Estonija", ENG: "Anglija", FI: "Finska", FR: "Francija",
-      HU: "Madžarska", IE: "Irska", IS: "Islandija", IT: "Italija", JP: "Japonska", KR: "Koreja", KZ: "Kazahstan",
-      LT: "Litva", LV: "Latvija", NL: "Nizozemska", NO: "Norveška", PL: "Poljska", RU: "Rusija", SE: "Švedska",
-      SI: "Slovenija", SK: "Slovaška", UA: "Ukrajina", US: "ZDA",
+      GB: "Velika Britanija", HU: "Madžarska", IE: "Irska", IS: "Islandija", IT: "Italija", JP: "Japonska",
+      KR: "Koreja", KZ: "Kazahstan", LT: "Litva", LV: "Latvija", NL: "Nizozemska", NO: "Norveška", PL: "Poljska",
+      RU: "Rusija", SE: "Švedska", SI: "Slovenija", SK: "Slovaška", UA: "Ukrajina", US: "ZDA",
     },
   },
 
@@ -860,7 +860,7 @@ export const messages: Messages = {
     },
     neededToLead: (points: string, distance: string) => `DO VODSTVA: ${points} ｐｔ (= ${distance} ｍ)`,
     contestTotal: (points: string, place: number) => `${points} (${place})`,
-    disqualified: (reason: string, points: string) => `DISKV. ${reason} · ${points}`,
+    disqualified: (reason: string, points: string) => `DISKV. ${reason} ${points}`,
     distance: (distance: string) => `${distance}${THIN_SPACE}ｍ`,
     speed: (speed: string) => `${speed}${THIN_SPACE}ｋｍ／ｈ`,
     points: (points: string) => `${points}${THIN_SPACE}ｐｔ`,

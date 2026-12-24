@@ -99,7 +99,7 @@ export const messages: Messages = {
   },
 
   menu: {
-    tagline: "Saut à ski comme sous DOS",
+    tagline: "Saut à ski DOS",
     homage: { before: "Inspiré de ", original: "Deluxe Ski Jump 2", after: " (Mediamond, Jussi Koskela)" },
     navigation: "Menu principal",
     training: "Entraînement",
@@ -449,10 +449,10 @@ export const messages: Messages = {
     // oxfmt-ignore
     countryName: {
       AT: "Autriche", AU: "Australie", BE: "Belgique", BY: "Biélorussie", CA: "Canada", CH: "Suisse", CN: "Chine",
-      CZ: "Tchéquie", DE: "Allemagne", DK: "Danemark", EE: "Estonie", ENG: "Angleterre", FI: "Finlande",
-      FR: "France", HU: "Hongrie", IE: "Irlande", IS: "Islande", IT: "Italie", JP: "Japon", KR: "Corée",
-      KZ: "Kazakhstan", LT: "Lituanie", LV: "Lettonie", NL: "Pays-Bas", NO: "Norvège", PL: "Pologne",
-      RU: "Russie", SE: "Suède", SI: "Slovénie", SK: "Slovaquie", UA: "Ukraine", US: "États-Unis",
+      CZ: "Tchéquie", DE: "Allemagne", DK: "Danemark", EE: "Estonie", ENG: "Angleterre", FI: "Finlande", FR: "France",
+      GB: "Royaume-Uni", HU: "Hongrie", IE: "Irlande", IS: "Islande", IT: "Italie", JP: "Japon", KR: "Corée",
+      KZ: "Kazakhstan", LT: "Lituanie", LV: "Lettonie", NL: "Pays-Bas", NO: "Norvège", PL: "Pologne", RU: "Russie",
+      SE: "Suède", SI: "Slovénie", SK: "Slovaquie", UA: "Ukraine", US: "États-Unis",
     },
   },
 
@@ -887,7 +887,7 @@ export const messages: Messages = {
     },
     neededToLead: (points, distance) => `POUR MENER : ${points} ｐｔ (= ${distance} ｍ)`,
     contestTotal: (points, place) => `${points} (${place})`,
-    disqualified: (reason, points) => `DISQ. ${reason} · ${points}`,
+    disqualified: (reason, points) => `DISQ. ${reason} ${points}`,
     distance: (distance) => `${distance}\u2009ｍ`,
     speed: (speed) => `${speed}\u2009ｋｍ／ｈ`,
     points: (points) => `${points}\u2009ｐｔ`,

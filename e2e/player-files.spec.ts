@@ -13,8 +13,11 @@ import {
   openReplays,
   press,
 } from "./support/app";
+import { CATALOGS } from "./support/catalogs";
 import { expect, test } from "./support/fixtures";
 import { asSet } from "./support/typeset-text";
+
+const { de, pl } = CATALOGS;
 
 // No file of the original game is available to the tests: stand-ins built as the unit tests build them are used.
 
@@ -174,6 +177,36 @@ test("game files from an earlier visit that cannot be read are dropped, and the 
   await press(button(page, "Wstecz"), traits);
   await expect(page.getByRole("heading", { name: TEXT.menuHeading })).toBeVisible();
   await expect(page.getByText(UNREADABLE_GAME_FILE)).toHaveCount(0);
+});
+
+/** The note of the dropped files must not come back with another language once it no longer holds. */
+async function expectNoUnreadableNoteInGerman(page: Page): Promise<void> {
+  await page.getByRole("combobox", { name: pl.settings.language, exact: true }).selectOption("de");
+  await expect(button(page, de.menu.settings)).toBeVisible();
+  await expect(page.getByText(de.gameFiles.unreadable)).toHaveCount(0);
+  await expect(page.getByText(UNREADABLE_GAME_FILE)).toHaveCount(0);
+}
+
+test("the note of unreadable stored files is gone for good once good files are loaded", async ({ page }) => {
+  await openMenu(page);
+  await storeGameFiles(page, { exe: [77, 90, 0, 0, 1, 2, 3] });
+  await openMenu(page);
+  await expect(page.getByRole("status")).toHaveText(UNREADABLE_GAME_FILE);
+  await page.locator('input[type="file"]').setInputFiles(chosenFile("Dsj.exe", standInExe(105)));
+  await expect.poll(() => storedGameFiles(page)).toEqual(["exe"]);
+  await expect(page.getByText(UNREADABLE_GAME_FILE)).toHaveCount(0);
+  await expectNoUnreadableNoteInGerman(page);
+});
+
+test("the note of unreadable stored files is gone for good once the files are forgotten", async ({ page, traits }) => {
+  await openMenu(page);
+  // The sounds stay when the unreadable Dsj.exe goes, so there is something left to forget.
+  await storeGameFiles(page, { exe: [77, 90, 0, 0, 1, 2, 3], dat: standInDat(1) });
+  await openMenu(page);
+  await expect(page.getByRole("status")).toHaveText(UNREADABLE_GAME_FILE);
+  await press(button(page, FORGET_FILES), traits);
+  await expect(page.getByRole("status")).toHaveText(FORGOTTEN);
+  await expectNoUnreadableNoteInGerman(page);
 });
 
 /** A stand-in for Dsj.exe with one hill, and a Dsj.dat with a sample for every sound of the original. */

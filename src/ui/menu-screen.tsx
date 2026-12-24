@@ -2,11 +2,14 @@ import { Fragment, useEffect, useRef, useState, type ChangeEvent, type RefObject
 import type { CompetitionKind } from "../game/competition";
 import { ORIGINAL_GAME_URL, SOURCE_CODE_URL, versionLabel } from "../game/version";
 import type { GameFiles } from "../storage/game-files-store";
+import type { LanguageChoice } from "../storage/save-data";
 import { UI_TEXT } from "../text/ui-text";
 import { OfflineNotice, Subtitle, UpdateCheck, UpdateNotice, useLastingWait } from "./offline-notice";
+import { LanguageFailedNote, LanguageFlag } from "./language-choice";
 import { typeset } from "./typeset";
 import { useEntryFocus } from "./use-entry-focus";
 import { useFocusRescue } from "./use-focus-rescue";
+import { useNote } from "./use-note";
 import { TOUCH_QUERY, useMediaQuery } from "./use-media-query";
 import type { OfflineSupportView } from "./use-offline-state";
 
@@ -46,6 +49,15 @@ interface Props {
   onResume: (kind: CompetitionKind) => string | null;
   /** Whether the heading takes the keyboard focus when the screen appears. */
   focusOnEntry: boolean;
+  language: LanguageSetting;
+}
+
+/** The language of the settings, as the header of the menu shows and changes it. */
+interface LanguageSetting {
+  value: LanguageChoice;
+  /** The chosen language could not be fetched, so the one shown stays. */
+  failed: boolean;
+  onChange: (choice: LanguageChoice) => void;
 }
 
 /** The choices at the top of the menu, in order, with what each opens. */
@@ -64,24 +76,30 @@ async function bytesOf(files: readonly File[], name: string): Promise<Uint8Array
 }
 
 /**
- * The name of the game, its version with the check for a new one, the game it follows, and the note of a waiting
- * release.
+ * The name of the game with the choice of its language, its version with the check for a new one, the game it
+ * follows, and the note of a waiting release.
  */
 function MenuHeader({
   headingRef,
   offline: { state, updates },
+  language,
 }: {
   headingRef: RefObject<HTMLHeadingElement | null>;
   offline: OfflineSupportView;
+  language: LanguageSetting;
 }) {
   // The same moment the note of a waiting release appears: from then on the note alone says it.
   const noteShown = useLastingWait(state?.updateWaiting === true);
   const version = versionLabel();
   return (
     <header>
-      <h1 className="title" tabIndex={-1} ref={headingRef}>
-        {UI_TEXT.appName}
-      </h1>
+      <div className="title-line">
+        <h1 className="title" tabIndex={-1} ref={headingRef}>
+          {UI_TEXT.appName}
+        </h1>
+        <LanguageFlag value={language.value} onChange={language.onChange} />
+      </div>
+      {language.failed && <LanguageFailedNote />}
       {updates ? (
         <UpdateCheck version={version} updates={updates} noteShown={noteShown} failures={state?.updateFailures ?? 0} />
       ) : (
@@ -198,11 +216,12 @@ export function MenuScreen({
   kept,
   onResume,
   focusOnEntry,
+  language,
 }: Props) {
   const headingRef = useRef<HTMLHeadingElement>(null);
   useEntryFocus(headingRef, focusOnEntry);
   const touch = useMediaQuery(TOUCH_QUERY);
-  const [message, setMessage] = useState<{ text: string; error: boolean } | null>(null);
+  const [message, setMessage] = useNote<{ text: string; error: boolean } | null>(null);
   // The game files kept from an earlier visit load after the menu first appears; until another message replaces it,
   // their message is shown like one the menu set itself.
   const shown = message ?? initialMessage;
@@ -225,7 +244,7 @@ export function MenuScreen({
 
   return (
     <main className="screen">
-      <MenuHeader headingRef={headingRef} offline={offline} />
+      <MenuHeader headingRef={headingRef} offline={offline} language={language} />
       <hr className="rule" />
       <nav className="menu" aria-label={UI_TEXT.menu.navigation}>
         <h2>{UI_TEXT.menu.navigation}</h2>
