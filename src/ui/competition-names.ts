@@ -51,6 +51,12 @@ export function competitorShortName(c: Competitor | undefined, rivals: readonly 
   return rest.length === 0 || first === undefined ? name : `${first.charAt(0)}. ${rest.join(" ")}`;
 }
 
+/** Who a hill record is kept for: a name, or the number of a player who has none of their own. */
+export function competitorRecordHolder(c: Competitor, rivals: readonly Rival[], teams?: Teams): string | number {
+  const custom = teams === undefined ? undefined : memberOf(c, teams)?.name;
+  return c.kind === "player" && custom === undefined ? c.slot + 1 : competitorShortName(c, rivals, teams);
+}
+
 /** The country of a computer jumper; none for a player. */
 export function competitorCountry(c: Competitor | undefined, rivals: readonly Rival[]): CountryCode | null {
   return c?.kind === "cpu" ? (rivals[c.slot]?.country ?? null) : null;

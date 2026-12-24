@@ -400,7 +400,7 @@ interface ContestContext {
   save: SaveData;
   recordSave: RecordSave;
   onSettings: (change: Partial<Settings>) => void;
-  onFinished: (hill: HillChoice, result: JumpResult, recording: JumpRecording, holder?: string) => void;
+  onFinished: (hill: HillChoice, result: JumpResult, recording: JumpRecording, holder?: string | number) => void;
   keepJump: (hill: HillChoice, jump: FinishedJump) => KeepOutcome;
   hills: readonly HillChoice[];
   navigated: boolean;
@@ -562,10 +562,10 @@ function useJumps({ save, kept, update }: ReturnType<typeof useStoredSave>, scre
   const replays = useReplayShelf(save.settings.replays);
   const ghost = useRecordGhost(replays.shelf, screen.kind === "jump" ? screen.hill : null, save.settings.recordGhost);
   const [recordWrite, setRecordWrite] = useState<RecordWrite>("stored");
-  const onFinished = (hill: HillChoice, result: JumpResult, recording: JumpRecording, holder?: string) => {
+  const onFinished = (hill: HillChoice, result: JumpResult, recording: JumpRecording, holder?: string | number) => {
     const beats = beatsRecord(result, save.records[hill.id]);
     replays.onJumpFinished(hill, { recording, result }, beats);
-    const by = holder ?? UI_TEXT.competition.playerName(1);
+    const by = holder ?? 1;
     if (beats) setRecordWrite("saving");
     // Taken once: a change made while the save is still being read is made again later.
     const at = new Date();

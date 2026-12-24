@@ -85,8 +85,8 @@ export interface ContestJump {
   onEnd: () => void;
   /** What the picture shows of the competition: the points needed to lead, the total and the place after it. */
   hud: ContestJumpHud;
-  /** The jumper's name as a hill record keeps it. */
-  holder: string;
+  /** The jumper as a hill record keeps one. */
+  holder: string | number;
   /** The competition's scoring rule. */
   disqualification: DisqualificationRule;
 }

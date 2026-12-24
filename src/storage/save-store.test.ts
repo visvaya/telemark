@@ -58,11 +58,11 @@ describe("save data", () => {
   });
 
   it("keeps who holds a record, and reads a record without one or with a broken one", () => {
-    const save = withJump(emptySave(), "own-1", { distanceM: 80, points: 100, fell: false }, NOW, "Gracz 2");
-    expect(save.records["own-1"]?.holder).toBe("Gracz 2");
+    const save = withJump(emptySave(), "own-1", { distanceM: 80, points: 100, fell: false }, NOW, "K. Morioka");
+    expect(save.records["own-1"]?.holder).toBe("K. Morioka");
     expect(parseSave(JSON.stringify(save))).toEqual(save);
     const old = { distanceM: 80, points: 100, dateIso: NOW.toISOString() };
-    const broken = { ...old, holder: 7 };
+    const broken = { ...old, holder: false };
     const read = parseSave(JSON.stringify({ schemaVersion: 2, records: { a: old, b: broken } }));
     expect(read.records).toEqual({ a: old, b: old });
   });
@@ -106,6 +106,7 @@ describe("save data", () => {
       originalVolume: 0,
       ownVolume: 30,
       originalImproved: false,
+      language: "ja",
     };
     const save = withSettings(emptySave(), chosen);
     expect(parseSave(JSON.stringify(save)).settings).toEqual(chosen);

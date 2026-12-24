@@ -19,6 +19,12 @@ import { useEntryFocus } from "./use-entry-focus";
 import { TOUCH_QUERY } from "./use-media-query";
 
 const T = UI_TEXT.competition;
+
+/** The record of the hill, with its holder when one was kept. */
+function recordLine({ distanceM, holder }: HillRecord): string {
+  const name = typeof holder === "number" ? T.playerName(holder) : holder;
+  return T.hillRecord(formatDistance(distanceM, false), name);
+}
 /** The table's caption, which describes the board's way on and, with the heading, the screen's result. */
 const CAPTION_ID = "contest-caption";
 /** From this many competitors places take two digits, and their column is wider. */
@@ -346,9 +352,7 @@ export function CompetitionScreen({
       <hr className="rule" />
       <section className="contest-section">
         <Board run={run} halfMetres={halfMetres} nextRef={nextRef} />
-        <p className="note contest-record">
-          {record === undefined ? T.noHillRecord : T.hillRecord(formatDistance(record.distanceM, false), record.holder)}
-        </p>
+        <p className="note contest-record">{record === undefined ? T.noHillRecord : recordLine(record)}</p>
       </section>
       <div className="menu">
         {state.finished && isCup(run) ? (
