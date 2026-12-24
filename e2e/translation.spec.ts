@@ -129,21 +129,22 @@ const cutNames = (page: Page): Promise<string[]> =>
       names.filter((name) => name.scrollWidth > name.clientWidth).map((name) => name.textContent.trim()),
     );
 
-// The longest names of the boards are the computer jumpers'. French and Japanese have their own forms of a place,
-// which leave the name beside it the least room on a phone.
+// The longest names of the boards are the computer jumpers'. A place written longer than "1." ("1re", "1位") takes
+// from the name beside it on a phone, so the boards of French and Japanese are walked besides the languages above.
 for (const language of ["fr", "ja"] as const) {
   test.describe(`the boards of a team cup on a phone in ${language}`, () => {
     test.skip(({ traits }) => !PHONE_PROJECTS.has(traits.project), "the phones, and Firefox at their size");
     test.use({ locale: LOCALES[language], viewport: PHONE });
 
-    test("show every name whole", async ({ page, traits }) => {
+    test("fit the screen and show every name whole", async ({ page, traits }) => {
       test.slow();
-      const cut = new Set<string>();
-      const visit = async (): Promise<void> => {
-        for (const name of await cutNames(page)) cut.add(name);
+      const problems = new Set<string>();
+      const visit = async (state: string): Promise<void> => {
+        for (const problem of await misfits(page)) problems.add(`${state}: ${problem}`);
+        for (const cut of await cutNames(page)) problems.add(`${state}: the name "${cut}" is cut off`);
       };
       await TEAM_CUP.walk({ page, traits, language, visit });
-      expect([...cut]).toEqual([]);
+      expect([...problems]).toEqual([]);
     });
   });
 }
