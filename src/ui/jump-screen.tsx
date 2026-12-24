@@ -383,7 +383,7 @@ function useBackAction(register: Props["setEscapeAction"], openMenu: () => void,
 export function JumpScreen(props: Props) {
   const { hill, onSettings } = props;
   const { settings, contestNext, cpu, menuProps, live: contestLive } = useContestJump(props);
-  const [announcement, setAnnouncement] = useState("");
+  const [announcement, setAnnouncement] = useNote("");
   /** How the replay is being watched; null while jumping. */
   const [replay, setReplay] = useState<ReplayView | null>(null);
   const [replayAvailable, setReplayAvailable] = useState(false);
