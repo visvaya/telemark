@@ -167,8 +167,9 @@ test("the room between neighbouring controls of the settings is the same, and a 
   await openMenu(page);
   await press(button(page, TEXT.settings), traits);
   const settings = page.locator(".settings-list");
-  const scenery = visibleSpan(settings.locator(".settings-select").nth(0));
-  const weather = visibleSpan(settings.locator(".settings-select").nth(1));
+  const listNamed = (label: string) => visibleSpan(settings.locator(".settings-select").filter({ hasText: label }));
+  const scenery = listNamed(TEXT.scenery);
+  const weather = listNamed(TEXT.weather);
   const sound = visibleSpan(button(page, TEXT.sound));
   const hints = visibleSpan(button(page, /^Podpowiedzi na skoczni/));
   const [a, b, c, d] = await Promise.all([scenery, weather, sound, hints]);
@@ -182,6 +183,18 @@ test("the room between neighbouring controls of the settings is the same, and a 
   expect(
     Math.abs(selectToButton - buttonToButton),
     `select to button ${selectToButton}, button to button ${buttonToButton}`,
+  ).toBeLessThanOrEqual(2);
+
+  // The list of languages, first on the screen, keeps the same room to what follows it: the switch of the finger or
+  // the tilt on a touch screen, the sensitivity on a desktop.
+  const language = await listNamed(UI_TEXT.settings.language);
+  const under = await visibleSpan(
+    traits.desktop ? settings.locator(".stepper-value").first() : button(page, /^Pochylanie/),
+  );
+  const languageToNext = under.top - language.bottom;
+  expect(
+    Math.abs(languageToNext - buttonToButton),
+    `language list to the next control ${languageToNext}, button to button ${buttonToButton}`,
   ).toBeLessThanOrEqual(2);
 
   // The note under "Duch rekordu" explains that switch: it is nearer to it than to the list after it.
