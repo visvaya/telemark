@@ -198,17 +198,21 @@ html {
 }
 
 /*
- * The list of languages lies unseen over the flag, so the device shows its own picker; it is larger than the flag,
- * a target of 44 px that ends at the same edge.
+ * The flag stands in a frame, as the game's fields do, and the list of languages lies unseen over the whole of it,
+ * so the device shows its own picker.
  */
 .language-flag {
   position: relative;
   flex: none;
-  padding: 2px;
 }
 
-.language-flag .flag-icon {
-  display: block;
+.language-flag span {
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 3px solid var(--control-frame);
 }
 
 .language-flag .pixel-select {
@@ -217,17 +221,19 @@ html {
   /* The names are never drawn here, so the one in Japanese must not fetch the game's Japanese face. */
   font-family: sans-serif;
   position: absolute;
-  top: 50%;
-  right: 0;
-  translate: 0 -50%;
-  width: 44px;
-  height: 44px;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  padding: 0;
+  border: 0;
   opacity: 0;
   cursor: pointer;
 }
 
-.language-flag select:focus-visible + span .flag-icon {
+.language-flag select:focus-visible + span {
   outline: 3px solid var(--accent);
+  outline-offset: 2px;
 }
 
 .rule {
@@ -658,7 +664,8 @@ h2 {
   }
 
   .settings-check:hover input[type="checkbox"]:not(:focus-visible),
-  .pixel-select:hover:not(:focus-visible) {
+  .pixel-select:hover:not(:focus-visible),
+  .language-flag select:hover:not(:focus-visible) + span {
     border-color: var(--muted);
   }
 }

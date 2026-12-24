@@ -28,7 +28,7 @@ function measureHeader(page: Page) {
     const tagline = box(".subtitle > span:first-child");
     const version = box(".subtitle-version");
     const title = box("h1");
-    const flag = box(".language-flag");
+    const flag = box(".language-flag span");
     const target = box("select");
     return {
       taglineLines: lines(".subtitle > span:first-child", ".subtitle"),
@@ -39,8 +39,11 @@ function measureHeader(page: Page) {
         Math.ceil(version.right - edge - 0.5),
       ),
       flagFromEdgePx: Math.round(edge - flag.right),
-      flagOnTitleLine: flag.top >= title.top && flag.bottom <= title.bottom,
-      targetPx: Math.min(target.width, target.height),
+      flagOffTitleLinePx: Math.round(Math.abs(flag.top + flag.height / 2 - (title.top + title.height / 2))),
+      frame: getComputedStyle(find(".language-flag span")).borderTopWidth,
+      frameWidthPx: flag.width,
+      targetWidthPx: target.width,
+      targetHeightPx: target.height,
     };
   });
 }
@@ -63,10 +66,13 @@ for (const language of LANGUAGE_IDS) {
         versionBesideTagline: true,
         overflowPx: 0,
         flagFromEdgePx: 0,
-        flagOnTitleLine: true,
+        flagOffTitleLinePx: 0,
+        frame: "3px",
+        frameWidthPx: 44,
+        targetWidthPx: 44,
+        targetHeightPx: 44,
       });
       expect(header.homageLines, `${width} px`).toBeLessThanOrEqual(2);
-      expect(header.targetPx, `${width} px`).toBeGreaterThanOrEqual(44);
     }
   });
 }
@@ -75,7 +81,7 @@ test("the flag changes the language at once, keeps the focus and is kept after a
   await openMenu(page);
   const flag = flagOf(page, "pl");
   await expect(flag).toHaveValue("auto");
-  const frame = page.locator(".language-flag .flag-icon");
+  const frame = page.locator(".language-flag span");
   const outline = () => frame.evaluate((element) => getComputedStyle(element).outlineColor);
   const unfocused = await outline();
   // The key makes the browser count the focus as the keyboard's.

@@ -11,8 +11,9 @@ test.skip(({ traits }) => !traits.desktop, "keyboard operation is checked where 
 
 test("the menu and the hill list are operated with the keyboard alone", async ({ page }) => {
   await openMenu(page);
-  // The flag of the language, beside the title, comes first, then the check for a new release under it. The link to the original game's page
-  // follows where the browser takes links into the order of Tab (Safari does not by default), so it is left out.
+  // The flag of the language, beside the title, comes first, then the check for a new release under it. The link to
+  // the original game's page follows where the browser takes links into the order of Tab (Safari does not by
+  // default), so it is left out.
   const menuOrder = await tabThrough(page, 12);
   expect(menuOrder.filter((name) => name !== UI_TEXT.menu.homage.original).slice(0, 11)).toEqual([
     UI_TEXT.settings.language,

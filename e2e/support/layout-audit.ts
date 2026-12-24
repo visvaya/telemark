@@ -79,7 +79,8 @@ function boxProblems(page: Page): Promise<string[]> {
         );
       }
       const style = getComputedStyle(element);
-      const cuts = style.overflowX !== "visible" || style.overflowY !== "visible";
+      // An unseen box (the list over the flag of the menu) draws nothing that could be cut.
+      const cuts = style.opacity !== "0" && (style.overflowX !== "visible" || style.overflowY !== "visible");
       const scrolls = style.overflowY === "auto" || style.overflowY === "scroll";
       const tooWide = element.scrollWidth > element.clientWidth + SLACK_PX;
       const tooTall = element.scrollHeight > element.clientHeight + SLACK_PX;
