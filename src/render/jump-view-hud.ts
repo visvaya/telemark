@@ -313,7 +313,8 @@ export function drawBar(fb: FrameBuffer, m: JumpViewModel, top: number, notesSho
   const nameEnd = drawText(fb, BAR_TEXT_SIDE_PX, top + BAR_TEXT_TOP_PX, name, { ramp: INK.bar });
   if (L.finished) {
     // In a competition the right field holds the total and the place after this jump, as the original's does.
-    const right = notesShown ? barRightText(m, points) : "";
+    const total = barRightText(m, points);
+    const right = notesShown ? total : "";
     // The original writes it from column 248 of its 320; here it ends at the right edge where the speed did,
     // so on a wider picture it does not hang in the middle of the bar.
     const rightAt = fb.width - BAR_TEXT_SIDE_PX - textWidth(right);
@@ -323,7 +324,8 @@ export function drawBar(fb: FrameBuffer, m: JumpViewModel, top: number, notesSho
     const firstText = first === null ? "" : `${UI_TEXT.hud.distance(formatDistance(first, half))}${BAR_DISTANCE_GAP}`;
     const firstWidth = textWidth(firstText);
     // The original writes it from column 150 of its 320, so a short distance stands right of the middle; here it is
-    // centred, and moves right only for what stands before it: the name, and in the second round the first distance.
+    // centred. Where what stands before it keeps it off the middle (the name, and in the second round the first
+    // distance), it stands with equal gaps between the name and the total, which is known before it is shown.
     const centred = Math.round((fb.width - textWidth(distance)) / 2);
     const besideName = Math.max(centred, nameEnd + BAR_TEXT_SIDE_PX);
     const besideFirst = Math.max(centred, nameEnd + BAR_TEXT_SIDE_PX + firstWidth);
@@ -332,7 +334,11 @@ export function drawBar(fb: FrameBuffer, m: JumpViewModel, top: number, notesSho
     const widest = UI_TEXT.hud.contestTotal(WIDEST_TOTAL.points, WIDEST_TOTAL.place);
     const totalAt = fb.width - BAR_TEXT_SIDE_PX - textWidth(widest);
     const showFirst = firstText !== "" && besideFirst + textWidth(distance) + BAR_TEXT_SIDE_PX <= totalAt;
-    const distanceAt = showFirst ? besideFirst : besideName;
+    const earliest = showFirst ? besideFirst : besideName;
+    const lead = showFirst ? firstWidth : 0;
+    const totalRoom = BAR_TEXT_SIDE_PX + textWidth(total);
+    const evenly = Math.round((nameEnd + fb.width - totalRoom - lead - textWidth(distance)) / 2) + lead;
+    const distanceAt = earliest > centred ? evenly : earliest;
     if (showFirst) drawText(fb, distanceAt - firstWidth, top + BAR_TEXT_TOP_PX, firstText, { ramp: INK.bar });
     drawText(fb, distanceAt, top + BAR_TEXT_TOP_PX, distance, { ramp: INK.bar });
     if (right !== "") drawText(fb, rightAt, top + BAR_TEXT_TOP_PX, right, { ramp: INK.bar });

@@ -118,9 +118,10 @@ and 13 from `Dsj.dat`), drawn by the port (`jump-view-hud.ts`):
   line 0x08), texts 5 pixels from the edge and 3 rows below the top line, in colour 0x79. The original writes the
   distance after the jump with a small "m" from column 150 of 320 in a right-aligned 5-character field, like its
   `Str(x:5:1)` (on its screenshot 89.5 m begins in column 156), and the points from column 248 in a 7-character
-  field (128.5 begins in column 260). The port centres the distance. It moves right for a name that reaches the
-  middle and, in the second round of a competition, for the first distance, which stands to its left and is left
-  out where the two would reach the room kept for the total and place. The port ends the points at the right edge of
+  field (128.5 begins in column 260). The port centres the distance. In the second round of a competition the first
+  distance stands to its left, and is left out where the two would reach the room kept for the total and place.
+  Where the name, or the first distance beside it, keeps the distance off the middle, the distances stand with equal
+  gaps between the name and the points or total. The port ends the points at the right edge of
   the bar, 5 pixels from it, where the speed stood before the landing, because on the wider view column 248 of 320
   left them in the middle of the empty part of the bar. After a disqualification the points stand in the same place
   and the reason stands left of them, in the middle of the picture while it fits there; on a picture with no room

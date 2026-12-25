@@ -225,6 +225,23 @@ describe("where the bar after a jump writes the distance", () => {
     expect(left).toBeGreaterThanOrEqual(SIDE_PX + textWidth(name) + SIDE_PX);
   });
 
+  it.each([
+    ["a jump of its own", "W".repeat(18), undefined, UI_TEXT.hud.points("30,3")],
+    ["the second round", "JANNE AHONEN", HUD, UI_TEXT.hud.contestTotal("50,4", 2)],
+  ])("leaves equal gaps before and after a distance the name keeps off the middle, in %s", (_, name, hud, total) => {
+    const state = finished();
+    const shown = (notes: boolean): FrameBuffer => {
+      const fb = new FrameBuffer(VIEW_MIN_WIDTH_PX, HEIGHT_PX);
+      drawBar(fb, { ...modelOf(state, hud), playerName: name }, top, notes);
+      return fb;
+    };
+    const totalAt = VIEW_MIN_WIDTH_PX - SIDE_PX - textWidth(total);
+    const [left, right] = writtenFrom(shown(false), afterName(name));
+    expect(Math.abs(left - (SIDE_PX + textWidth(name)) - (totalAt - right - 1))).toBeLessThanOrEqual(2);
+    // The total comes with the notes; the distance does not move for it.
+    expect(differs(shown(false), shown(true), top + 1, HEIGHT_PX - 2, 0, totalAt)).toBe(false);
+  });
+
   it("moves it right of the middle when the first distance of the round needs the room", () => {
     const firstWidth = textWidth(`${UI_TEXT.hud.distance("27,5")}  `);
     const centredAt = Math.round((WIDTH_PX - textWidth(UI_TEXT.hud.distance("95,6"))) / 2);
