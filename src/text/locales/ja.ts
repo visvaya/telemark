@@ -825,7 +825,7 @@ export const messages: Messages = {
     },
     neededToLead: (points, distance) => `首位まで：${points}点 (= ${distance} ｍ)`,
     contestTotal: (points, place) => `${points} (${place})`,
-    disqualified: (reason, points) => `失格 ${reason} ${points}`,
+    disqualified: (reason) => `失格 ${reason}`,
     distance: (distance) => `${distance}${THIN_SPACE}ｍ`,
     speed: (speed) => `${speed}${THIN_SPACE}ｋｍ／ｈ`,
     points: (points) => `${points}点`,

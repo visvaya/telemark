@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { OWN_HILLS } from "../game/hill-choice";
 import { startTrainingJump } from "../game/training-session";
+import { formatDecimal } from "../text/decimal";
 import { PHASE } from "../sim/jump-logic";
 import { LANGUAGE_IDS, type LanguageId } from "../text/language";
 import type { Messages } from "../text/messages";
@@ -92,6 +93,14 @@ describe.each(LANGUAGE_IDS)("the name in the bar in %s", (language) => {
     const speedLeftPx = VIEW_MIN_WIDTH_PX - 5 - textWidth(UI_TEXT.hud.speed("100.8"));
     expect(rightOf(distanceLeftPx, name, "landed")).toEqual(rightOf(distanceLeftPx, "", "landed"));
     expect(rightOf(speedLeftPx, name, "flight")).toEqual(rightOf(speedLeftPx, "", "flight"));
+  });
+
+  it("has room for every reason of a disqualification left of its points", () => {
+    const points = UI_TEXT.hud.points(formatDecimal(-199.2, 1));
+    for (const reason of Object.values(UI_TEXT.disqualificationReasons)) {
+      const widthPx = textWidth(UI_TEXT.hud.disqualified(reason)) + 5 + textWidth(points);
+      expect(widthPx).toBeLessThanOrEqual(VIEW_MIN_WIDTH_PX - 10);
+    }
   });
 
   it("keeps the round while it has room, drops it next, and cuts the name last", () => {

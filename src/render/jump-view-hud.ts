@@ -296,15 +296,20 @@ export function drawBar(fb: FrameBuffer, m: JumpViewModel, top: number, notesSho
   const points = rule === undefined ? L.points : countedPoints(L, rule);
   if (L.finished && L.distanceM === 0) {
     const reason = UI_TEXT.disqualificationReasons[disqualificationCause(L)];
-    const text = UI_TEXT.hud.disqualified(reason, UI_TEXT.hud.points(formatDecimal(points, 1)));
+    const text = UI_TEXT.hud.disqualified(reason);
+    // The points end at the right edge, as after a jump that counted; the reason stands left of them, in the middle
+    // of the picture while it fits there.
+    const value = UI_TEXT.hud.points(formatDecimal(points, 1));
+    const valueAt = fb.width - BAR_TEXT_SIDE_PX - textWidth(value);
+    const latest = valueAt - BAR_TEXT_SIDE_PX - textWidth(text);
     const centred = Math.max(BAR_TEXT_SIDE_PX, Math.round((fb.width - textWidth(text)) / 2));
-    const right = fb.width - BAR_TEXT_SIDE_PX - textWidth(text);
     const nameEnd = BAR_TEXT_SIDE_PX + textWidth(name);
-    // Move the reason to the right edge when that leaves room for the name; otherwise keep it centred.
-    let x = centred;
-    if (nameEnd >= x && nameEnd < right) x = right;
+    // The reason moves right when that leaves room for the name; otherwise the name is left out.
+    let x = Math.min(centred, latest);
+    if (nameEnd >= x && nameEnd < latest) x = latest;
     if (nameEnd < x) drawText(fb, BAR_TEXT_SIDE_PX, top + BAR_TEXT_TOP_PX, name, { ramp: INK.bar });
     drawText(fb, x, top + BAR_TEXT_TOP_PX, text, { ramp: INK.warning });
+    drawText(fb, valueAt, top + BAR_TEXT_TOP_PX, value, { ramp: INK.warning });
     return;
   }
   const nameEnd = drawText(fb, BAR_TEXT_SIDE_PX, top + BAR_TEXT_TOP_PX, name, { ramp: INK.bar });

@@ -849,7 +849,7 @@ export const messages: Messages = {
     },
     neededToLead: (points: string, distance: string) => `KÄRKEEN: ${points} ｐ (= ${distance} ｍ)`,
     contestTotal: (points: string, place: number) => `${points} (${place})`,
-    disqualified: (reason: string, points: string) => `HYL. ${reason} ${points}`,
+    disqualified: (reason: string) => `HYL. ${reason}`,
     distance: (distance: string) => `${distance}\u2009ｍ`,
     speed: (speed: string) => `${speed}\u2009ｋｍ／ｈ`,
     points: (points: string) => `${points}\u2009ｐ`,

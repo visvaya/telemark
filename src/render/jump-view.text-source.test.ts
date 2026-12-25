@@ -167,7 +167,8 @@ describe("texts in the picture of the jump", { timeout: TIMEOUT_MS }, () => {
       phase.flight,
       phase.landing,
       newRecord,
-      disqualified(UI_TEXT.disqualificationReasons.timeout, UI_TEXT.hud.points(formatDecimal(-120, 1))),
+      disqualified(UI_TEXT.disqualificationReasons.timeout),
+      UI_TEXT.hud.points(formatDecimal(-120, 1)),
     ];
     reached.push(replay("1/2"), replayPaused("1/4"), UI_TEXT.hillLabel(hill?.name ?? "", hill?.kPointM ?? 0));
     reached.push(recordOld(formatDistance(79, false)), ...RECORD_SAVES.map((save) => recordSave[save]));

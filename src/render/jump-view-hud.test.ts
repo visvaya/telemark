@@ -140,16 +140,18 @@ describe("the bar of a disqualified jump", () => {
     return true;
   };
 
-  it("says why, and what it counts, within the narrowest picture", () => {
-    const counts = [
-      UI_TEXT.hud.points(formatDecimal(0, 1)),
-      UI_TEXT.hud.points(formatDecimal(-199.2, 1)),
-      UI_TEXT.hud.points(formatDecimal(199.2, 1)),
-    ];
-    for (const reason of Object.values(UI_TEXT.disqualificationReasons)) {
-      for (const value of counts) {
-        expect(textWidth(UI_TEXT.hud.disqualified(reason, value))).toBeLessThanOrEqual(VIEW_MIN_WIDTH_PX - 10);
-      }
+  it("draws the points at the right edge, where they stay whatever the reason says", () => {
+    const value = UI_TEXT.hud.points(formatDecimal(-199.2, 1));
+    for (const width of [WIDTH_PX, VIEW_MIN_WIDTH_PX]) {
+      const from = width - 5 - textWidth(value);
+      const field = (fb: FrameBuffer): number[][] =>
+        Array.from({ length: BAR_HEIGHT_PX }, (_, i) => {
+          const y = HEIGHT_PX - BAR_HEIGHT_PX + i;
+          return Array.from(fb.pixels.subarray(y * width + from, (y + 1) * width));
+        });
+      const early = field(image(PHASE.outrun, undefined, width));
+      expect(early.flat().some((p) => warningInk.has(p))).toBe(true);
+      expect(field(image(PHASE.gate, undefined, width))).toEqual(early);
     }
   });
 
