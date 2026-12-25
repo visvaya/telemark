@@ -288,7 +288,7 @@ function useReplayActions(p: Props, setMessage: (message: Message) => void, head
       if (!confirm.confirmed(oldestKey(count))) return sayAt(AT_CLEANUP)(T().removeArmed);
       const ids = oldestRemovable(shelf, count);
       remove(ids);
-      sayAt(AT_CLEANUP)(T().removed(ids.size));
+      return sayAt(AT_CLEANUP)(T().removed(ids.size));
     },
     exportSelected: async () => {
       const now = new Date();

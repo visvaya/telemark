@@ -577,7 +577,7 @@ Limitations of the tools (as of 2026-11):
 
 - Stryker before 10.1 switched mutants correctly only with Vitest 4; with Vitest 5 the tests passed, but mutants inside
   `describe` ran no tests. Stryker 10.1 fixed this, and the project moved to Vitest 5.
-- Stryker rewrites project references in `tsconfig` through TypeScript's JavaScript API, which TypeScript 7 does
-  not have. `tsconfigFile` in `stryker.config.json` deliberately points to a non-existent file, which skips this
+- Stryker rewrites project references in `tsconfig` through TypeScript's classic JavaScript API at the package
+  root, which TypeScript 7 does not have. `tsconfigFile` in `stryker.config.json` deliberately points to a non-existent file, which skips this
   step (the project does not use project references).
 - Stryker uses a separate, minimal configuration `vitest.stryker.config.ts`.
