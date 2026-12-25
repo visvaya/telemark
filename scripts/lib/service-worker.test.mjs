@@ -543,6 +543,11 @@ test("a file of the release is answered from the store, whatever its query", asy
   assert.equal(world.caches.stores.get(cacheNameOf(RELEASE_A)).size, Object.keys(RELEASE_A).length);
 });
 
+test("the requests of the daily challenge are never answered from a cache", async () => {
+  const { workerB } = await afterTakeover();
+  assert.equal(await workerB.fetch("/api/challenge/today"), null);
+});
+
 test("requests that are not files of the release are left to the browser", async () => {
   const world = { caches: makeCacheStorage(), network: makeNetwork(RELEASE_A) };
   const worker = await installed(RELEASE_A, world);
