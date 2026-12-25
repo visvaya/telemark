@@ -35,6 +35,7 @@ function modelOf(state: JumpSimState, contest?: ContestJumpHud, rule?: Disqualif
     hillName: hill.name,
     playerName: "GRACZ 1",
     state,
+    pointsRule: "dsj2",
     controls: "mouse",
     frame: state.logic.frame,
     over: false,

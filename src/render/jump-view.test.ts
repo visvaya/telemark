@@ -71,7 +71,13 @@ describe("jump view", { timeout: WHOLE_JUMP_TIMEOUT_MS }, () => {
       jump = stepTrainingJump(jump, bot(jump.state.logic.frame + 1));
       const frame = presentationFrame(jump);
       const notesShown = notesShownBy(jump.state.logic, frame);
-      const model = { profile: hill.profile, kPointM: hill.kPointM, hillName: hill.name, playerName: "GRACZ 1" };
+      const model = {
+        profile: hill.profile,
+        kPointM: hill.kPointM,
+        hillName: hill.name,
+        playerName: "GRACZ 1",
+        pointsRule: "dsj2" as const,
+      };
       const flying = jump.state.logic.phase === PHASE.flight;
       for (const controls of schemes) {
         const lines = prompt({ ...model, state: jump.state, controls, frame, over: false }, notesShown);
@@ -114,6 +120,7 @@ describe("jump view", { timeout: WHOLE_JUMP_TIMEOUT_MS }, () => {
       hillName: hill.name,
       playerName: "GRACZ 1",
       state: startTrainingJump(hill, 7, "dsj2").state,
+      pointsRule: "dsj2",
       controls: "mouse",
       frame: 0,
       over: true,
@@ -141,6 +148,7 @@ describe("jump view", { timeout: WHOLE_JUMP_TIMEOUT_MS }, () => {
       hillName: hill.name,
       playerName: "GRACZ 1",
       state: jump.state,
+      pointsRule: "dsj2" as const,
     };
     drawJumpView(fb, { ...model, controls: "mouse", frame: presentationFrame(jump), over: true });
     // The column of notes under the wind box: no note box (the boxes' dark fill) in it.
@@ -161,6 +169,7 @@ describe("jump view", { timeout: WHOLE_JUMP_TIMEOUT_MS }, () => {
       hillName: hill.name,
       playerName: "GRACZ 1",
       state: jump.state,
+      pointsRule: "dsj2" as const,
     };
     const draw = (scenery: Scenery) => {
       const fb = new FrameBuffer(356, VIEW_HEIGHT_PX);
@@ -186,7 +195,13 @@ describe("jump view", { timeout: WHOLE_JUMP_TIMEOUT_MS }, () => {
     };
     const draw = (frame: number, newRecord: boolean) => {
       const fb = new FrameBuffer(356, VIEW_HEIGHT_PX);
-      const model = { profile: hill.profile, kPointM: hill.kPointM, hillName: hill.name, playerName: "GRACZ 1" };
+      const model = {
+        profile: hill.profile,
+        kPointM: hill.kPointM,
+        hillName: hill.name,
+        playerName: "GRACZ 1",
+        pointsRule: "dsj2" as const,
+      };
       drawJumpView(fb, { ...model, state, controls: "mouse", frame, over: false, newRecord });
       return fnv(fb.bytes);
     };
@@ -199,7 +214,13 @@ describe("jump view", { timeout: WHOLE_JUMP_TIMEOUT_MS }, () => {
     const hill = OWN_HILLS[0];
     if (!hill) throw new Error("no hill");
     const start = startTrainingJump(hill, 7, "dsj2").state;
-    const model = { profile: hill.profile, kPointM: hill.kPointM, hillName: hill.name, playerName: "GRACZ 1" };
+    const model = {
+      profile: hill.profile,
+      kPointM: hill.kPointM,
+      hillName: hill.name,
+      playerName: "GRACZ 1",
+      pointsRule: "dsj2" as const,
+    };
     const bar = (distanceM: number, halfMetres: boolean) => {
       const state = { ...start, logic: { ...start.logic, finished: true, distanceM, landedFrame: 0 } };
       const fb = new FrameBuffer(356, VIEW_HEIGHT_PX);
@@ -221,7 +242,13 @@ describe("jump view", { timeout: WHOLE_JUMP_TIMEOUT_MS }, () => {
       ...start,
       logic: { ...start.logic, finished: true, distanceM: 91.37, distanceHalfM: 91, landedFrame },
     };
-    const model = { profile: hill.profile, kPointM: hill.kPointM, hillName: hill.name, playerName: "GRACZ 1" };
+    const model = {
+      profile: hill.profile,
+      kPointM: hill.kPointM,
+      hillName: hill.name,
+      playerName: "GRACZ 1",
+      pointsRule: "dsj2" as const,
+    };
     const rows = (extra: object) => {
       const fb = new FrameBuffer(356, VIEW_HEIGHT_PX);
       drawJumpView(fb, {
@@ -253,7 +280,13 @@ describe("jump view", { timeout: WHOLE_JUMP_TIMEOUT_MS }, () => {
       const judges = logic.judges.map((judge) => ({ ...judge, showFrame: 0, note: 20 }));
       // The widest distances: three digits before the decimal point.
       const state = { ...start, logic: { ...logic, distanceM: 299.99, distanceHalfM: 300, judges } };
-      const model = { profile: hill.profile, kPointM: hill.kPointM, hillName: hill.name, playerName: "GRACZ 1" };
+      const model = {
+        profile: hill.profile,
+        kPointM: hill.kPointM,
+        hillName: hill.name,
+        playerName: "GRACZ 1",
+        pointsRule: "dsj2" as const,
+      };
       const draw = (newRecord: boolean) => {
         const fb = new FrameBuffer(NARROWEST_PHONE_PX, VIEW_HEIGHT_PX);
         const frame = { state, controls: "mouse", frame: landedFrame, over: false } as const;

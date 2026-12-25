@@ -3,7 +3,7 @@ import { OWN_HILLS } from "../game/hill-choice";
 import { isJumpOver, startTrainingJump } from "../game/training-session";
 import type { FrameInput, PointsRule } from "../sim/jump-logic";
 import { jumpResult, stepJump } from "./jump-round";
-import { entryBytes } from "../storage/replay-shelf";
+import { entryBytes, pointsRuleOf, readShelf } from "../storage/replay-shelf";
 import { recordingSource, type JumpRecording } from "./jump-replay";
 import { entryPlaysTrue, ownEntry, playedResult, recordReplayOf, slimRecording, sourceOfEntry } from "./shelf-replays";
 
@@ -17,9 +17,9 @@ const handsAt = (frame: number): FrameInput => ({
 });
 
 /** A whole training jump with what the run keeps of it. */
-function trainingJump(pointsRule: PointsRule = "dsj2") {
+function trainingJump(pointsRule: PointsRule = "dsj2", seed = 2024) {
   if (!hill) throw new Error("no hill");
-  let jump = startTrainingJump(hill, 2024, pointsRule);
+  let jump = startTrainingJump(hill, seed, pointsRule);
   const inputs: FrameInput[] = [];
   for (let f = 0; f < 4000 && !isJumpOver(jump); f++) {
     const stepped = stepJump(jump, { steps: 1, leftHeld: false, record: undefined }, (logic) => handsAt(logic.frame));
@@ -41,6 +41,22 @@ describe("the rule of the points of a replay on the shelf", () => {
     expect(result.points).not.toBe(trainingJump().result.points);
   });
 
+  it("is worked out from the points when an older game has written the replay back without it", () => {
+    const { hill: on, recording, result } = trainingJump("centimetre", 1);
+    // Not a whole tenth, so only counting to the centimetre gives these points.
+    expect(Math.abs(Math.round(result.points * 100) % 10)).toBeGreaterThan(0);
+    const entry = ownEntry("kept", on, { recording, result }, NOW);
+    if (entry.replay.kind !== "own") throw new Error("not own");
+    // As a game that does not know the field reads an entry and stores it again.
+    const { pointsRule: _dropped, ...replay } = entry.replay;
+    const read = readShelf({ schemaVersion: 1, entries: [{ ...entry, replay }] }).shelf[0];
+    const source = read && sourceOfEntry(read);
+    if (!read || !source) throw new Error("not read");
+    expect(pointsRuleOf(read)).toBe("centimetre");
+    expect(source.start(on).setup.pointsRule).toBe("centimetre");
+    expect(entryPlaysTrue(read, source, on)).toBe(true);
+  });
+
   it("is DSJ2's for a replay kept before it could be chosen", () => {
     const { hill: on, recording, result } = trainingJump();
     const kept = ownEntry("kept", on, { recording, result }, NOW);
@@ -49,6 +65,7 @@ describe("the rule of the points of a replay on the shelf", () => {
     const before = { ...kept, replay: { kind: "own" as const, seed, inputs } };
     const source = sourceOfEntry(before);
     if (!source) throw new Error("no source");
+    expect(pointsRuleOf(before)).toBe("dsj2");
     expect(source.start(on).setup.pointsRule).toBe("dsj2");
     expect(entryPlaysTrue(before, source, on)).toBe(true);
   });

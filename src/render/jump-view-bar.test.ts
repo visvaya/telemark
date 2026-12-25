@@ -44,6 +44,7 @@ function barWith(
     hillName: hill.name,
     playerName,
     state: stateOf(moment),
+    pointsRule: "dsj2" as const,
     controls: "mouse" as const,
     frame: 1,
     over: false,

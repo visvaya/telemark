@@ -253,10 +253,9 @@ const BAR_DISTANCE_GAP = "  ";
 
 /** The bar's right field after the notes: the jump's points, or in a competition the total and the place. */
 function barRightText(m: JumpViewModel, points: number): string {
-  const counting = m.pointsRule ?? "dsj2";
-  if (m.contest === undefined) return UI_TEXT.hud.points(formatPoints(points, counting));
+  if (m.contest === undefined) return UI_TEXT.hud.points(formatPoints(points, m.pointsRule));
   const after = resultAfterJump(m.contest, points);
-  return UI_TEXT.hud.contestTotal(formatPoints(after.totalPoints, counting), after.place);
+  return UI_TEXT.hud.contestTotal(formatPoints(after.totalPoints, m.pointsRule), after.place);
 }
 
 /**
@@ -296,7 +295,7 @@ export function drawBar(fb: FrameBuffer, m: JumpViewModel, top: number, notesSho
     const text = UI_TEXT.hud.disqualified(reason);
     // The points end at the right edge, as after a jump that counted; the reason stands left of them, in the middle
     // of the picture while it fits there.
-    const value = UI_TEXT.hud.points(formatPoints(points, m.pointsRule ?? "dsj2"));
+    const value = UI_TEXT.hud.points(formatPoints(points, m.pointsRule));
     const valueAt = fb.width - BAR_TEXT_SIDE_PX - textWidth(value);
     const latest = valueAt - BAR_TEXT_SIDE_PX - textWidth(text);
     const centred = Math.max(BAR_TEXT_SIDE_PX, Math.round((fb.width - textWidth(text)) / 2));
@@ -332,7 +331,7 @@ export function drawBar(fb: FrameBuffer, m: JumpViewModel, top: number, notesSho
     const besideFirst = Math.max(centred, nameEnd + BAR_TEXT_SIDE_PX + firstWidth);
     // In the second round both distances, while this one then ends before the widest total the right field may hold.
     // The total is not there until the notes are in, so the room for it is kept from the start and nothing jumps.
-    const widest = UI_TEXT.hud.contestTotal(WIDEST_TOTAL.points[m.pointsRule ?? "dsj2"], WIDEST_TOTAL.place);
+    const widest = UI_TEXT.hud.contestTotal(WIDEST_TOTAL.points[m.pointsRule], WIDEST_TOTAL.place);
     const totalAt = fb.width - BAR_TEXT_SIDE_PX - textWidth(widest);
     const showFirst = firstText !== "" && besideFirst + textWidth(distance) + BAR_TEXT_SIDE_PX <= totalAt;
     const earliest = showFirst ? besideFirst : besideName;

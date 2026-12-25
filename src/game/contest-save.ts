@@ -18,7 +18,7 @@ import {
   type JumpScore,
 } from "./competition";
 import type { CompetitionRun } from "./competition-run";
-import { POINTS_RULES, type PointsRule } from "../sim/jump-logic";
+import { POINTS_RULES, ruleOfStoredPoints, type PointsRule } from "../sim/jump-logic";
 import { competitionCupPoints, cupPhase, cupStandings, cupTeams, TEAM_CUP_POINTS, type CupState } from "./cup";
 import { field } from "./field";
 import type { HillChoice } from "./hill-choice";
@@ -444,6 +444,15 @@ function cupOf(v: unknown, settings: CompetitionSettings): CupState | null {
   return !laterTeams || startsByStandings(cup) ? cup : null;
 }
 
+/**
+ * How a kept competition counts points; without the stored rule, as its scores tell, so that one from before the
+ * counting could be chosen is DSJ2's. Undefined for a rule the game does not have.
+ */
+function pointsRuleOfKept(raw: unknown, scores: CompetitionState["scores"]): PointsRule | undefined {
+  if (raw !== undefined) return POINTS_RULES.find((rule) => rule === raw);
+  return ruleOfStoredPoints(scores.flat().flatMap((score) => (score === null ? [] : [score.points])));
+}
+
 /** A saved competition, or null for anything that is not a consistent one. Never throws; extra fields are ignored. */
 export function parseSavedContest(v: unknown): SavedContest | null {
   try {
@@ -456,12 +465,10 @@ export function parseSavedContest(v: unknown): SavedContest | null {
     // Competitions kept before 0.32.6 have none: the watched jump is drawn when it is shown.
     const rivalSeed = rawRivalSeed === undefined ? null : rawRivalSeed;
     if (rivalSeed !== null && !isWhole(rivalSeed, 0, L.MAX_SEED)) return null;
-    // Competitions kept before the counting of points could be chosen counted them as DSJ2 does.
-    const rawRule = field(v, "pointsRule");
-    const pointsRule = rawRule === undefined ? "dsj2" : POINTS_RULES.find((r) => r === rawRule);
-    if (pointsRule === undefined) return null;
     if (cup === null || typeof roundStarted !== "boolean" || place === undefined) return null;
     const state = cup.competition;
+    const pointsRule = pointsRuleOfKept(field(v, "pointsRule"), state.scores);
+    if (pointsRule === undefined) return null;
     // Between rounds: the second round is due and nobody has jumped in it.
     if (!roundStarted && (state.round !== 2 || state.position !== 0 || state.finished)) return null;
     const phase = cupPhase(cup);

@@ -44,8 +44,8 @@ export interface JumpViewModel {
   letterShortcuts?: boolean;
   /** Whether the bar writes distances in half metres, as DSJ2 does; it writes them as measured unless this is true. */
   halfMetres?: boolean;
-  /** How the jump or its competition counts points, which sets the decimals written; absent means `dsj2`. */
-  pointsRule?: PointsRule;
+  /** How the jump or its competition counts points, which sets the decimals written. */
+  pointsRule: PointsRule;
   /**
    * Presentation clock in simulation frames; keeps running after the simulation stops,
    * so the judges' notes still appear one by one.

@@ -688,7 +688,8 @@ describe.runIf(first && second)("a kept team cup", () => {
 describe("the rule of the points of a kept competition", () => {
   const hill = OWN_HILLS[0];
   if (!hill) return;
-  const run = startRun([hill], DEFAULT_COMPETITION_SETTINGS, 4321, seeds(), "centimetre");
+  // A draw with computer jumpers ahead of the player, so scores are in as the competition starts.
+  const run = startRun([hill], DEFAULT_COMPETITION_SETTINGS, 3, seeds(), "centimetre");
   if (run === null) throw new Error("no run");
   const kept = keptOf(run, "board");
 
@@ -698,8 +699,16 @@ describe("the rule of the points of a kept competition", () => {
     expect(read === null ? null : runOfKept(read, [hill])?.pointsRule).toBe("centimetre");
   });
 
+  it("is worked out from the scores when an older game has written the competition back without it", () => {
+    const written = parseSavedContest(withChanges(kept, [[["pointsRule"], undefined]]));
+    expect(written?.pointsRule).toBe("centimetre");
+  });
+
   it("is DSJ2's for a competition kept before it could be chosen", () => {
-    expect(parseSavedContest(withChanges(kept, [[["pointsRule"], undefined]]))?.pointsRule).toBe("dsj2");
+    const before = startRun([hill], DEFAULT_COMPETITION_SETTINGS, 3, seeds(), "dsj2");
+    if (before === null) throw new Error("no run");
+    const old = withChanges(keptOf(before, "board"), [[["pointsRule"], undefined]]);
+    expect(parseSavedContest(old)?.pointsRule).toBe("dsj2");
   });
 
   it("refuses a rule the game does not have", () => {

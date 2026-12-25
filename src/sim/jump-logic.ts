@@ -111,6 +111,13 @@ export interface FrameInput {
 export const POINTS_RULES = ["centimetre", "dsj2"] as const;
 export type PointsRule = (typeof POINTS_RULES)[number];
 
+/**
+ * The rule behind stored points that come without one, which a game that does not know the field leaves out when it
+ * stores them again: only `centimetre` gives points that are not a whole tenth.
+ */
+export const ruleOfStoredPoints = (points: readonly number[]): PointsRule =>
+  points.some((p) => Math.round(p * 100) % 10 !== 0) ? "centimetre" : "dsj2";
+
 export interface LogicContext {
   hill: HillProfile;
   /** K point of the hill in metres (integer in the original). */

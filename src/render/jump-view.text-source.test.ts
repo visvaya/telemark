@@ -108,6 +108,7 @@ function drawJump(controls: ControlScheme, seed: number, player: Player, extra: 
       hillName: hill.name,
       playerName: UI_TEXT.hud.playerName,
       state: jump.state,
+      pointsRule: "dsj2",
       controls,
       hints: true,
       frame,

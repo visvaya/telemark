@@ -489,7 +489,14 @@ function contestScreen(screen: Screen, c: ContestContext): ReactElement | null {
     );
   }
   if (screen.kind === "cup-end" && run) {
-    return <CupEndScreen run={run} onAgain={c.contest.again} onMenu={c.contest.finish} focusOnEntry={c.navigated} />;
+    return (
+      <CupEndScreen
+        run={run}
+        onAgain={() => c.contest.again(c.save.settings.pointsRule)}
+        onMenu={c.contest.finish}
+        focusOnEntry={c.navigated}
+      />
+    );
   }
   if (screen.kind === "contest" && run) {
     const state = run.cup.competition;
@@ -499,7 +506,7 @@ function contestScreen(screen: Screen, c: ContestContext): ReactElement | null {
         run={run}
         record={c.save.records[run.hill.id]}
         onNext={c.contest.next}
-        onAgain={c.contest.again}
+        onAgain={() => c.contest.again(c.save.settings.pointsRule)}
         onStandings={c.contest.standings}
         onEnd={c.contest.end}
         onMenu={c.contest.finish}

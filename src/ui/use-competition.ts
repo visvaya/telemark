@@ -162,9 +162,9 @@ export function useCompetition(
     jump,
     /** Starts a competition on each of the hills, in this order: one hill is a single competition. */
     start: begin,
-    /** The same competitions again, with the same settings, the same rule of the points and a new draw. */
-    again: () => {
-      if (run) begin(run.hills, run.settings, run.pointsRule);
+    /** New competitions with the same hills and settings, counting points by the rule chosen now, and a new draw. */
+    again: (pointsRule: PointsRule) => {
+      if (run) begin(run.hills, run.settings, pointsRule);
     },
     /** After a competition of a cup: its standings, or the end screen after the last. */
     standings: () => {
