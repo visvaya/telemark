@@ -77,6 +77,31 @@ const rankedJump = (row: Record<string, unknown>): RankedJump => ({
   fell: row["fell"] === 1,
 });
 
+/** Keeps the start of an attempt in the player's open row, or in a new one; false when the day takes no more rows. */
+function keepStart(sql: Sql, player: string, attempt: string, revision: number, nowMs: number): boolean {
+  const open = sql("SELECT id FROM attempts WHERE player = ? AND used = 0", player)[0]?.["id"];
+  if (open !== undefined) {
+    sql(
+      "UPDATE OR IGNORE attempts SET attempt = ?, revision = ?, issued_ms = ? WHERE id = ?",
+      attempt,
+      revision,
+      nowMs,
+      Number(open),
+    );
+    return true;
+  }
+  // No row goes while the day lasts, so the last id is their number, without reading them all.
+  if (Number(sql("SELECT MAX(id) AS n FROM attempts")[0]?.["n"] ?? 0) >= MAX_ATTEMPTS_PER_DAY) return false;
+  sql(
+    "INSERT OR IGNORE INTO attempts (player, attempt, revision, issued_ms) VALUES (?, ?, ?, ?)",
+    player,
+    attempt,
+    revision,
+    nowMs,
+  );
+  return true;
+}
+
 /**
  * One day of the challenge over its own database. The calls are synchronous from the first read to the last write, so
  * two requests cannot both take a player's last attempt.
@@ -123,16 +148,7 @@ export function createDayStore({ sql, startMs, randomSeed }: DayDeps) {
     const { hillId, seed } = openedConditions();
     const left = attemptsLeft(player);
     if (left <= 0) return { ok: false, error: "noAttempts" };
-    const total = Number(sql("SELECT MAX(id) AS n FROM attempts")[0]?.["n"] ?? 0);
-    if (total >= MAX_ATTEMPTS_PER_DAY) return { ok: false, error: "dayFull" };
-    sql("DELETE FROM attempts WHERE player = ? AND used = 0", player);
-    sql(
-      "INSERT OR IGNORE INTO attempts (player, attempt, revision, issued_ms) VALUES (?, ?, ?, ?)",
-      player,
-      attempt,
-      revision,
-      nowMs,
-    );
+    if (!keepStart(sql, player, attempt, revision, nowMs)) return { ok: false, error: "dayFull" };
     return { ok: true, started: { hillId, seed, attemptsLeft: left } };
   }
 

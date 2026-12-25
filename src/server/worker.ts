@@ -5,9 +5,14 @@ import { answerChallenge, refusal, type RemoteDay } from "./challenge-api";
 import { createDayStore, type DayStore, type IssueOutcome, type JumpToRecord, type RecordOutcome } from "./day-store";
 import type { DayTable, Replay } from "../challenge/protocol";
 
+interface RateLimit {
+  limit: (options: { key: string }) => Promise<{ success: boolean }>;
+}
+
 interface Env {
   CHALLENGE_DAYS: { getByName: (day: string) => RemoteDay };
-  API_LIMIT: { limit: (options: { key: string }) => Promise<{ success: boolean }> };
+  API_LIMIT: RateLimit;
+  START_LIMIT: RateLimit;
 }
 
 /** One day of the challenge with its database. A class because the host keeps state only in instances of one. */
@@ -68,7 +73,10 @@ export default {
       const response = await answerChallenge(request, {
         dayStore: (day) => env.CHALLENGE_DAYS.getByName(day),
         nowMs: () => Date.now(),
-        withinLimit: async (address) => (await env.API_LIMIT.limit({ key: address })).success,
+        withinLimit: async (limit, network) => {
+          const limiter = limit === "start" ? env.START_LIMIT : env.API_LIMIT;
+          return (await limiter.limit({ key: network })).success;
+        },
       });
       return response ?? new Response(null, { status: 404 });
     } catch (error) {

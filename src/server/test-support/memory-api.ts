@@ -9,7 +9,8 @@ export function memoryApi(startMs: number) {
   const days = new Map<string, RemoteDay>();
   const asked: string[] = [];
   const players = new Set<string>();
-  const state = { nowMs: startMs, withinLimit: true };
+  const limited: string[] = [];
+  const state = { nowMs: startMs, refused: new Set<Parameters<ApiDeps["withinLimit"]>[0]>() };
   const deps: ApiDeps = {
     dayStore: (day) => {
       asked.push(day);
@@ -34,7 +35,10 @@ export function memoryApi(startMs: number) {
       return remote;
     },
     nowMs: () => state.nowMs,
-    withinLimit: async () => Promise.resolve(state.withinLimit),
+    withinLimit: async (limit, network) => {
+      limited.push(`${limit} ${network}`);
+      return Promise.resolve(!state.refused.has(limit));
+    },
   };
   const send = async (path: string, init: RequestInit = {}) => {
     const response = await answerChallenge(new Request(`https://game.example${path}`, init), deps);
@@ -54,5 +58,5 @@ export function memoryApi(startMs: number) {
     send(`/api/challenge/${path}`, key === undefined ? {} : { headers: { Authorization: `Bearer ${key}` } });
   const start = async (key: string, day: string, attempt: string) =>
     post("attempt", key, { day, attempt, revision: CHALLENGE_REVISION });
-  return { state, asked, players, send, post, get, start };
+  return { state, asked, limited, players, send, post, get, start };
 }

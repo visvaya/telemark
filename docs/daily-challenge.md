@@ -32,7 +32,8 @@ The same jump sent again, as after a lost connection, gets the same answer and d
 result would differ from what the player saw. `challenge-revision.test.ts` fails when the jumps change and the
 revision does not.
 
-The check proves that the input gives the result. It does not prove that a person pressed the keys.
+The check proves that the input gives the result. It does not prove that a person pressed the keys, or that the
+player did not practise in the same conditions on their own.
 
 ## Server
 
@@ -53,7 +54,8 @@ The check proves that the input gives the result. It does not prove that a perso
 | `POST forget` | deletes the player's jumps and name of the given days |
 
 An error is a word from `CHALLENGE_ERRORS` (`src/challenge/protocol.ts`) with its HTTP status. Answers are never
-cached. An address may ask 60 times a minute, a message has a size limit, and a day takes a limited number of attempts.
+cached. A network (an IPv4 address or an IPv6 /64) may ask 60 times and start 20 attempts a minute, a message has a size
+limit, and a day takes a limited number of attempts.
 
 ## Data
 

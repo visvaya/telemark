@@ -165,8 +165,29 @@ describe("the challenge's API", () => {
 
   it("answers an address that asks too often with nothing but that", async () => {
     const api = memoryApi(NOON_MS);
-    api.state.withinLimit = false;
+    api.state.refused.add("ask");
     expect(await api.get("today")).toMatchObject({ status: 429, body: { error: "tooMany" } });
     expect(api.asked).toEqual([]);
+  });
+
+  it("limits the starts of attempts on their own", async () => {
+    const api = memoryApi(NOON_MS);
+    api.state.refused.add("start");
+    expect(await api.start(ALA, TEST_DAY, attemptId(1))).toMatchObject({ status: 429, body: { error: "tooMany" } });
+    expect(api.asked).toEqual([]);
+    expect(await api.get("today")).toMatchObject({ status: 200 });
+  });
+
+  it.each([
+    ["203.0.113.7", "203.0.113.7"],
+    ["2001:db8:1:2:3:4:5:6", "2001:db8:1:2"],
+    ["2001:db8:1:2::6", "2001:db8:1:2"],
+    ["2001:db8::6", "2001:db8:0:0"],
+    ["2001:db8::4:5:6:7:8", "2001:db8:0:4"],
+    ["::1", "0:0:0:0"],
+  ])("counts the requests of %s under %s: a home has a whole IPv6 network", async (address, network) => {
+    const api = memoryApi(NOON_MS);
+    await api.send("/api/challenge/today", { headers: { "CF-Connecting-IP": address } });
+    expect(api.limited).toEqual([`ask ${network}`]);
   });
 });

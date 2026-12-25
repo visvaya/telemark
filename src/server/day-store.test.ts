@@ -71,6 +71,20 @@ describe("a day of the challenge", () => {
     expect(store.record({ ...sent, attempt: "20" }, NOON_MS + MINUTE_MS)).toMatchObject({ ok: true });
   });
 
+  it("fills the day with players, never with one player starting again", () => {
+    const { store, startMs, database } = memoryDay();
+    const rowCount = () => Number(database.prepare("SELECT MAX(id) AS n FROM attempts").get()?.["n"]);
+    for (let i = 0; i < 5; i++) {
+      store.issue("a", `a${i}`, 1, startMs);
+      store.issue("b", `b${i}`, 1, startMs);
+    }
+    expect(rowCount()).toBe(2);
+    database.exec(`WITH RECURSIVE n (i) AS (SELECT 3 UNION ALL SELECT i + 1 FROM n WHERE i < 30000)
+      INSERT INTO attempts (id, player, attempt, revision, issued_ms) SELECT i, 'p' || i, 'x', 1, 0 FROM n`);
+    expect(store.issue("c", "c0", 1, startMs)).toEqual({ ok: false, error: "dayFull" });
+    expect(store.issue("a", "a9", 1, startMs)).toMatchObject({ ok: true });
+  });
+
   it("counts a jump that is sent, also when its use was never told", () => {
     const { store, jump } = openDay();
     jump("a", "1", 0);

@@ -20,9 +20,12 @@ export type RemoteDay = {
 export interface ApiDeps {
   dayStore: (day: string) => RemoteDay;
   nowMs: () => number;
-  /** False when this address has asked too often lately. */
-  withinLimit: (address: string) => Promise<boolean>;
+  /** False when this network has asked too often lately. */
+  withinLimit: (limit: Limit, network: string) => Promise<boolean>;
 }
+
+/** Any request, and the start of an attempt, which alone adds to what a day stores. */
+type Limit = "ask" | "start";
 
 /** The input of a jump, and room for the rest of the message. */
 const MAX_BODY_BYTES = MAX_INPUTS_CHARS + 1000;
@@ -136,15 +139,26 @@ async function read({ dayStore, nowMs }: ApiDeps, request: Request, path: string
   return replay === null ? refusal("notFound") : answer(replay);
 }
 
+/** What requests are counted under: an IPv4 address, or the /64 network of an IPv6 one, all of which one home has. */
+function networkOf(address: string): string {
+  if (!address.includes(":")) return address;
+  const [head = [], tail] = address.split("::").map((part) => part.split(":").filter((group) => group !== ""));
+  if (tail === undefined) return address.split(":").slice(0, 4).join(":");
+  const zeros = Array.from({ length: 8 - head.length - tail.length }, () => "0");
+  return [...head, ...zeros, ...tail].slice(0, 4).join(":");
+}
+
 /** Answers a request of the daily challenge; null when the address is not one of the challenge. */
 export async function answerChallenge(request: Request, deps: ApiDeps): Promise<Response | null> {
   const { pathname } = new URL(request.url);
   if (!pathname.startsWith(`${CHALLENGE_API_PATH}/`)) return null;
   const path = pathname.slice(CHALLENGE_API_PATH.length + 1);
-  if (!(await deps.withinLimit(request.headers.get("CF-Connecting-IP") ?? ""))) return refusal("tooMany");
+  const network = networkOf(request.headers.get("CF-Connecting-IP") ?? "");
+  if (!(await deps.withinLimit("ask", network))) return refusal("tooMany");
   if (request.method === "GET") return read(deps, request, path);
   const handler = request.method === "POST" ? POST_HANDLERS.get(path) : undefined;
   if (handler === undefined) return refusal("notFound");
+  if (handler === startAttempt && !(await deps.withinLimit("start", network))) return refusal("tooMany");
   const player = await playerOf(request);
   if (player === null) return refusal("noKey");
   const body = await bodyOf(request);

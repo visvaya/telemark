@@ -14,8 +14,12 @@
   // One object with its own database for each day of the challenge (src/server/worker.ts).
   "durable_objects": { "bindings": [{ "name": "CHALLENGE_DAYS", "class_name": "ChallengeDay" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["ChallengeDay"] }],
-  // Requests of one address to the challenge, per minute and in each location of the host.
-  "ratelimits": [{ "name": "API_LIMIT", "namespace_id": "4201", "simple": { "limit": 60, "period": 60 } }],
+  // Requests of one network to the challenge, and the attempts it starts, per minute and in each location of the host.
+  // At 20 starts a minute one network cannot fill a day (MAX_ATTEMPTS_PER_DAY in src/server/day-store.ts).
+  "ratelimits": [
+    { "name": "API_LIMIT", "namespace_id": "4201", "simple": { "limit": 60, "period": 60 } },
+    { "name": "START_LIMIT", "namespace_id": "4202", "simple": { "limit": 20, "period": 60 } },
+  ],
   "assets": {
     "directory": "../dist",
     // "/" serves index.html and "/index.html" redirects to "/". With "none" the root would not be served at all.
