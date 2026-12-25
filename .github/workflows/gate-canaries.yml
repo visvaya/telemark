@@ -21,6 +21,7 @@ on:
       - "scripts/check-comment-language.mjs"
       - "scripts/comment-language.json"
       - "scripts/gate-canaries.mjs"
+      - "scripts/lib/pnpm-command.mjs"
       - "tsconfig.json"
       - "uv.lock"
   workflow_dispatch:

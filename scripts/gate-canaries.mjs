@@ -17,20 +17,16 @@ import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { parseArgs } from "node:util";
 
+import { pnpmCommand } from "./lib/pnpm-command.mjs";
+
 const USAGE = "Usage: pnpm gate:canaries";
 const MARK = "gate_canary";
 const EM_DASH = String.fromCodePoint(0x2014);
 const DUPLICATED_TS = Array.from({ length: 16 }, (_, index) => `  total += values[${index}] * ${index + 3} - offset;`);
 const DUPLICATED_PY = Array.from({ length: 14 }, (_, index) => `    total += values[${index}] * ${index + 3} - offset`);
 
-/**
- * The command of a package script, run by the pnpm that runs this script: its entry is a JavaScript file for
- * Node, or a native executable (pnpm's own binary, as Corepack installs it on Windows).
- */
-const pnpm = (...args) => {
-  const entry = process.env.npm_execpath ?? "";
-  return /[.][cm]?js$/.test(entry) ? [process.execPath, [entry, ...args]] : [entry, args];
-};
+/** The command of a package script, run by the pnpm that runs this script. */
+const pnpm = (...args) => pnpmCommand(process.env.npm_execpath ?? "", args);
 const uv = (...args) => ["uv", ["run", "--locked", ...args]];
 
 const tsBlock = (name) =>
