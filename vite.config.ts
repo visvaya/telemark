@@ -46,9 +46,17 @@ function bundleChoice(): Plugin {
 /**
  * Where coverage is measured: where a wrong value does not crash anything but silently gives wrong results. The
  * simulation, the save with records and replays, the hill format with its checks, the reading of the player's files
- * of the original game, and the game logic around the jump.
+ * of the original game, the game logic around the jump, and the daily challenge with its server.
  */
-const MEASURED_DIRS = ["src/sim", "src/storage", "src/hills", "src/original", "src/game"];
+const MEASURED_DIRS = [
+  "src/sim",
+  "src/storage",
+  "src/hills",
+  "src/original",
+  "src/game",
+  "src/challenge",
+  "src/server",
+];
 
 /**
  * `pnpm test:coverage` runs the tests in two parts, as measuring slows every test down, those of the pictures three
@@ -131,6 +139,9 @@ export default defineConfig(({ mode }) => ({
       // The player's game files and the game logic since 2026-11-02, measured the same way before the test of the
       // MZ reader was added: original statements 88.26, branches 75, functions 89.65, lines 88.71; game statements
       // 96.73, branches 91.23, functions 97, lines 98.28.
+      // The daily challenge and its server since 2026-12-25: challenge statements 98.08, branches 97.37, functions
+      // 100, lines 100; server statements 84.33, branches 84.35, functions 69.57, lines 85.96, as its entry runs only
+      // in the host's runtime (scripts/check-challenge-server.mjs).
       // Raise them when coverage improves; never lower them to make a run pass.
       thresholds: {
         "src/sim/**": { statements: 94, branches: 80, functions: 96, lines: 95 },
@@ -138,6 +149,8 @@ export default defineConfig(({ mode }) => ({
         "src/hills/**": { statements: 97, branches: 91, functions: 98, lines: 97 },
         "src/original/**": { statements: 86, branches: 73, functions: 87, lines: 86 },
         "src/game/**": { statements: 94, branches: 89, functions: 95, lines: 96 },
+        "src/challenge/**": { statements: 96, branches: 95, functions: 98, lines: 98 },
+        "src/server/**": { statements: 82, branches: 82, functions: 67, lines: 83 },
       },
     },
   },

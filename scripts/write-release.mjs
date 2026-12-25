@@ -32,6 +32,8 @@ const FONT_LICENCES = [
 ];
 // How the host answers for the files: a change here is a change of the deployed game, with the same files.
 const HOST_CONFIGURATION_FILE = join(PROJECT_ROOT, "deploy", "wrangler.jsonc");
+// The server of the daily challenge, published with the files but served to nobody.
+const SERVER_DIR = join(PROJECT_ROOT, "dist-server");
 
 function listFiles(dir, prefix = "") {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
@@ -83,7 +85,12 @@ function main() {
   }
 
   const template = readFileSync(WORKER_TEMPLATE_FILE, "utf8");
-  const contentId = contentIdOf(describeFiles(distDir), template, readFileSync(HOST_CONFIGURATION_FILE, "utf8"));
+  const contentId = contentIdOf(
+    describeFiles(distDir),
+    template,
+    readFileSync(HOST_CONFIGURATION_FILE, "utf8"),
+    readFileSync(join(SERVER_DIR, "worker.js")),
+  );
   const { version } = JSON.parse(readFileSync(join(PROJECT_ROOT, "package.json"), "utf8"));
   writeFileSync(join(distDir, RELEASE_FILES.RELEASE_JSON), releaseJsonText({ version, sourceSha, contentId }));
 
@@ -95,7 +102,10 @@ function main() {
   );
 
   const files = describeFiles(distDir);
-  writeFileSync(checksumsFile, checksumText(files, basename(distDir)));
+  writeFileSync(
+    checksumsFile,
+    checksumText(files, basename(distDir)) + checksumText(describeFiles(SERVER_DIR), basename(SERVER_DIR)),
+  );
   console.log(
     `write-release: ${files.length} files, ${precache.length} kept offline; version ${version}; commit ${sourceSha}; content ${contentId}`,
   );

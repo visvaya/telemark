@@ -146,7 +146,7 @@ function writePackage(name, sourceSha) {
     { path: "assets/index-AAAAAAAA.js", sha256: sha256Hex(SCRIPT) },
     { path: "_headers", sha256: sha256Hex(HEADERS_TEXT) },
   ];
-  const contentId = contentIdOf(files, TEMPLATE, "{}");
+  const contentId = contentIdOf(files, TEMPLATE, "{}", "");
   const releaseJson = releaseJsonText({ version: "0.1.0", sourceSha, contentId });
   writeFileSync(join(distDir, "release.json"), releaseJson);
   const precache = precacheOf([...files, { path: "release.json", sha256: sha256Hex(releaseJson) }]);

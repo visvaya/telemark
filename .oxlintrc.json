@@ -306,6 +306,31 @@
       }
     },
     {
+      // The rules of the daily challenge and its server decide from what they are given: the clock and the draws
+      // come in as parameters, and only the entry of the host (worker.ts) reads them.
+      "files": ["src/challenge/**", "src/server/**"],
+      "excludeFiles": ["src/server/worker.ts", "**/*.test.ts", "**/test-support/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["../audio/*", "../original/*", "../pwa/*", "../ui/*", "react", "react-dom"],
+                "message": "The server runs this without a screen: move what both need out of the interface."
+              }
+            ]
+          }
+        ],
+        "no-restricted-properties": [
+          "error",
+          { "object": "Date", "property": "now", "message": "Take the time as a parameter (nowMs)." },
+          { "object": "Math", "property": "random", "message": "Take the draw as a parameter (randomSeed)." },
+          { "object": "crypto", "property": "getRandomValues", "message": "Take the draw as a parameter." }
+        ]
+      }
+    },
+    {
       // The deterministic functions themselves, and the tests that compare them with the engine's.
       "files": ["src/sim/**/*.test.ts", "src/sim/test-support/**", "src/sim/deterministic-math.ts"],
       "rules": {
@@ -370,6 +395,7 @@
   ],
   "ignorePatterns": [
     "dist",
+    "dist-server",
     "node_modules",
     "tools",
     "re-out",

@@ -11,6 +11,7 @@
     "src/ui/fonts/fusion-pixel-OFL.txt",
     "node_modules/**",
     "dist/**",
+    "dist-server/**",
     "coverage/**"
   ]
 }

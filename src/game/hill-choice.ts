@@ -51,10 +51,7 @@ export function shownHillName({ id, name }: { id: string; name: string }): strin
   return Object.hasOwn(own, id) ? (own[id] ?? name) : name;
 }
 
-/**
- * A hill of this project, built from its data.
- * @internal Exported for tests and tools; the game does not import it.
- */
+/** A hill of this project, built from its data. */
 export function hillChoiceOf(spec: HillSpec): HillChoice {
   const profile = buildHillProfile(spec.profile.inrun, spec.profile.landing);
   // An own hill's scene reaches as far as its outrun needs; the original's hills keep the original's.

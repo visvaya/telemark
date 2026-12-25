@@ -28,6 +28,7 @@ const INPUT = [
 ];
 const TEMPLATE = `const RELEASE = ${RELEASE_PLACEHOLDER};\n`;
 const HOST = '{ "name": "game" }\n';
+const SERVER = "export default {};\n";
 const SHA_A = "a".repeat(40);
 const SHA_B = "b".repeat(40);
 
@@ -36,28 +37,29 @@ test("the SHA-256 helper gives lowercase hex", () => {
 });
 
 test("the content identifier does not depend on the order of the listing", () => {
-  assert.equal(contentIdOf(INPUT, TEMPLATE, HOST), contentIdOf(INPUT.toReversed(), TEMPLATE, HOST));
-  assert.match(contentIdOf(INPUT, TEMPLATE, HOST), /^[0-9a-f]{64}$/);
+  assert.equal(contentIdOf(INPUT, TEMPLATE, HOST, SERVER), contentIdOf(INPUT.toReversed(), TEMPLATE, HOST, SERVER));
+  assert.match(contentIdOf(INPUT, TEMPLATE, HOST, SERVER), /^[0-9a-f]{64}$/);
 });
 
 test("the content identifier follows every input: a file, a name, the headers, the worker, the host", () => {
-  const base = contentIdOf(INPUT, TEMPLATE, HOST);
+  const base = contentIdOf(INPUT, TEMPLATE, HOST, SERVER);
   const changedFile = INPUT.map((entry) => (entry.path === "index.html" ? file("index.html", "<html> ") : entry));
   const renamed = INPUT.map((entry) =>
     entry.path === "assets/index-AAAAAAAA.js" ? { ...entry, path: "assets/index-CCCCCCCC.js" } : entry,
   );
   const changedHeaders = INPUT.map((entry) => (entry.path === "_headers" ? file("_headers", "/*\n  X-A: c\n") : entry));
-  assert.notEqual(contentIdOf(changedFile, TEMPLATE, HOST), base);
-  assert.notEqual(contentIdOf(renamed, TEMPLATE, HOST), base);
-  assert.notEqual(contentIdOf(changedHeaders, TEMPLATE, HOST), base);
-  assert.notEqual(contentIdOf(INPUT, `${TEMPLATE}// changed\n`, HOST), base);
+  assert.notEqual(contentIdOf(changedFile, TEMPLATE, HOST, SERVER), base);
+  assert.notEqual(contentIdOf(renamed, TEMPLATE, HOST, SERVER), base);
+  assert.notEqual(contentIdOf(changedHeaders, TEMPLATE, HOST, SERVER), base);
+  assert.notEqual(contentIdOf(INPUT, `${TEMPLATE}// changed\n`, HOST, SERVER), base);
   // A change of the host's configuration alone has to be published too.
-  assert.notEqual(contentIdOf(INPUT, TEMPLATE, '{ "name": "game", "preview_urls": true }\n'), base);
+  assert.notEqual(contentIdOf(INPUT, TEMPLATE, '{ "name": "game", "preview_urls": true }\n', SERVER), base);
+  assert.notEqual(contentIdOf(INPUT, TEMPLATE, HOST, `${SERVER}// changed\n`), base);
 });
 
 test("the content identifier ignores the files the release step writes itself", () => {
   const withGenerated = [...INPUT, file("release.json", "{}"), file("sw.js", "worker")];
-  assert.equal(contentIdOf(withGenerated, TEMPLATE, HOST), contentIdOf(INPUT, TEMPLATE, HOST));
+  assert.equal(contentIdOf(withGenerated, TEMPLATE, HOST, SERVER), contentIdOf(INPUT, TEMPLATE, HOST, SERVER));
 });
 
 test("release.json names the game, its version, the commit and the content", () => {

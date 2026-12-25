@@ -1,0 +1,81 @@
+import { DurableObject } from "cloudflare:workers";
+import { DAY_MS, dayStartMs } from "../challenge/challenge-day";
+import { CHALLENGE } from "../challenge/challenge-rules";
+import { answerChallenge, refusal, type RemoteDay } from "./challenge-api";
+import { createDayStore, type DayStore, type IssueOutcome, type JumpToRecord, type RecordOutcome } from "./day-store";
+import type { DayTable, Replay } from "../challenge/protocol";
+
+interface Env {
+  CHALLENGE_DAYS: { getByName: (day: string) => RemoteDay };
+  API_LIMIT: { limit: (options: { key: string }) => Promise<{ success: boolean }> };
+}
+
+/** One day of the challenge with its database. A class because the host keeps state only in instances of one. */
+export class ChallengeDay extends DurableObject {
+  readonly #store: DayStore;
+  readonly #deleteAtMs: number;
+
+  constructor(...args: ConstructorParameters<typeof DurableObject>) {
+    super(...args);
+    const { id, storage } = this.ctx;
+    const startMs = dayStartMs(id.name ?? "");
+    if (startMs === null) throw new Error("a day of the challenge is named after its date");
+    this.#deleteAtMs = startMs + (1 + CHALLENGE.RETENTION_DAYS) * DAY_MS;
+    this.#store = createDayStore({
+      sql: (query, ...params) => storage.sql.exec(query, ...params).toArray(),
+      startMs,
+      randomSeed: () => crypto.getRandomValues(new Uint32Array(1))[0] ?? 0,
+    });
+  }
+
+  async issue(player: string, attempt: string, revision: number, nowMs: number): Promise<IssueOutcome> {
+    // Set before anything is stored, so no day can be left without its end.
+    if ((await this.ctx.storage.getAlarm()) === null) await this.ctx.storage.setAlarm(this.#deleteAtMs);
+    return this.#store.issue(player, attempt, revision, nowMs);
+  }
+
+  use(player: string, attempt: string): { attemptsLeft: number } {
+    return this.#store.use(player, attempt);
+  }
+
+  record(jump: JumpToRecord, nowMs: number): RecordOutcome {
+    return this.#store.record(jump, nowMs);
+  }
+
+  table(player: string | null): DayTable {
+    return this.#store.table(player);
+  }
+
+  replay(id: number, nowMs: number): Replay | null {
+    return this.#store.replay(id, nowMs);
+  }
+
+  forget(player: string, nowMs: number): void {
+    this.#store.forget(player, nowMs);
+  }
+
+  /** The day's time to be kept is over. */
+  async alarm(): Promise<void> {
+    await this.ctx.storage.deleteAll();
+  }
+}
+
+// The host calls the default export.
+// oxlint-disable-next-line import/no-default-export
+export default {
+  async fetch(request: Request, env: Env): Promise<Response> {
+    try {
+      const response = await answerChallenge(request, {
+        dayStore: (day) => env.CHALLENGE_DAYS.getByName(day),
+        nowMs: () => Date.now(),
+        withinLimit: async (address) => (await env.API_LIMIT.limit({ key: address })).success,
+      });
+      return response ?? new Response(null, { status: 404 });
+    } catch (error) {
+      // Kept in the host's log: the player gets an answer the game can explain, without the details.
+      // oxlint-disable-next-line no-console -- the log of the server is its console
+      console.error(error);
+      return refusal("failed");
+    }
+  },
+};
