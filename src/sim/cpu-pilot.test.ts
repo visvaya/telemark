@@ -239,6 +239,7 @@ const setupFor = (presentation: boolean): JumpSetup => ({
   wind: calmWind(),
   randomSeed: 4242,
   points: 0,
+  pointsRule: "dsj2",
   presentation,
 });
 

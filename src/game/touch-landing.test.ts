@@ -15,7 +15,7 @@ function touchJump() {
   const hill = OWN_HILLS[0];
   if (!hill) throw new Error("no hill");
   const input = createPlayerInput();
-  let jump: TrainingJump = startTrainingJump(hill, 7);
+  let jump: TrainingJump = startTrainingJump(hill, 7, "dsj2");
   const phase = () => jump.state.logic.phase;
   const followPhase = () => input.setLeftTouchLeansOnly(leftTouchLeansOnly(phase()));
   const step = () => {

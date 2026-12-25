@@ -203,7 +203,7 @@ function capture(
   hill: HillChoice = practiceHill(),
   variants: readonly Variant[] = VARIANTS,
 ): Record<string, Record<string, string>> {
-  let jump = startTrainingJump(hill, sc.seed);
+  let jump = startTrainingJump(hill, sc.seed, "dsj2");
   const bot = sc.bot === null ? () => NO_INPUT : makeBot(hill.profile, sc.bot, () => jump.state);
   const buffers = new Map(variants.map((v) => [v.widthPx, new FrameBuffer(v.widthPx, VIEW_HEIGHT_PX)]));
   const frames: Record<string, Record<string, string>> = {};
@@ -255,7 +255,7 @@ describe("jump view pixels", () => {
 
   it("scenery is drawn without the optional parts of the model", () => {
     const hill = practiceHill();
-    const jump = startTrainingJump(hill, 9);
+    const jump = startTrainingJump(hill, 9, "dsj2");
     const fb = new FrameBuffer(356, VIEW_HEIGHT_PX);
     drawJumpView(fb, {
       profile: hill.profile,

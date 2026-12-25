@@ -18,7 +18,7 @@ const HEIGHT_PX = 200;
 function gateState(): JumpSimState {
   const hill = OWN_HILLS[0];
   if (!hill) throw new Error("no hill");
-  return startTrainingJump(hill, 1).state;
+  return startTrainingJump(hill, 1, "dsj2").state;
 }
 
 function withLogic(s: JumpSimState, logic: Partial<JumpSimState["logic"]>): JumpSimState {

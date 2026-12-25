@@ -45,6 +45,27 @@ const dated = (id: string, day: number, kind: ShelfEntry["kind"] = "kept"): Shel
 
 const parseShelf = (v: unknown) => readShelf(v).shelf;
 
+/** A stored list of one replay with this rule of the points, or with none. */
+const shelfWithRule = (pointsRule?: string) =>
+  readShelf({
+    schemaVersion: 1,
+    entries: [{ ...entry("a"), replay: { ...entry("a").replay, ...(pointsRule === undefined ? {} : { pointsRule }) } }],
+  });
+
+describe("the rule of the points of a stored replay", () => {
+  it("is read as stored, and left out of a replay from before it could be chosen", () => {
+    expect(shelfWithRule("centimetre").shelf[0]?.replay).toMatchObject({ pointsRule: "centimetre" });
+    expect(shelfWithRule("dsj2").shelf[0]?.replay).toMatchObject({ pointsRule: "dsj2" });
+    expect(shelfWithRule().shelf[0]?.replay).not.toHaveProperty("pointsRule");
+  });
+
+  it("keeps a replay with a rule the game does not have as it was, unread", () => {
+    const read = shelfWithRule("metre");
+    expect(read.shelf).toEqual([]);
+    expect(read.unreadable).toHaveLength(1);
+  });
+});
+
 describe("inputs of a stored replay", () => {
   it("come back exactly as they went in, motion to the ends of its range", () => {
     expect(decodeInputs(encodeInputs(inputs))).toEqual(inputs);

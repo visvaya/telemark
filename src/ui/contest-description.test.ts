@@ -10,7 +10,7 @@ const score: JumpScore = { distanceM: 90, points: 60, fell: false };
 function contest(schedule: readonly string[], step: (run: CompetitionRun) => CompetitionRun = (r) => r): SavedContest {
   const hill = OWN_HILLS[0];
   if (!hill) throw new Error("no hill");
-  const run = startRun([hill], DEFAULT_COMPETITION_SETTINGS, 5, () => 1);
+  const run = startRun([hill], DEFAULT_COMPETITION_SETTINGS, 5, () => 1, "dsj2");
   if (!run) throw new Error("no run");
   const moved = step(run);
   return keptOf({ ...moved, cup: { ...moved.cup, schedule } }, "board");
@@ -43,7 +43,7 @@ describe("the line of a kept competition", () => {
   });
 
   it("tells a team cup by its own name", () => {
-    const run = startRun([hill, hill], { ...DEFAULT_COMPETITION_SETTINGS, kind: "team" }, 5, () => 1);
+    const run = startRun([hill, hill], { ...DEFAULT_COMPETITION_SETTINGS, kind: "team" }, 5, () => 1, "dsj2");
     if (!run) throw new Error("no run");
     const cup = keptOf(run, "board");
     expect(contestDescription(cup, OWN_HILLS)).toBe("Puchar Drużynowy · konkurs 1 z 2 · 1. seria");

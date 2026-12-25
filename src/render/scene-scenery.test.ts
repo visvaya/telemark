@@ -427,7 +427,7 @@ describe("the floodlights' light on the hill at night", () => {
     ({ hill: choice }) => {
       const h = choice.profile;
       // The jumper 10 m before the takeoff, with the hill under the inrun in the lower rows.
-      const start = startTrainingJump(choice, 3).state;
+      const start = startTrainingJump(choice, 3, "dsj2").state;
       const xM = h.takeoffXM - 10;
       const state = { ...start, jumper: { ...start.jumper, xM, yM: inrunYM(h, xM) } };
       const draw = (floodlights: "dusk" | "night" | undefined) => {

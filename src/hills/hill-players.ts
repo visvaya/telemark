@@ -242,7 +242,7 @@ function run(hill: HillChoice, seed: number, decide: Decide): JumpOutcome {
 
 /** A jump from `seed`, one `step` per frame, until it is over or stuck, with what the checks measure of it. */
 function runSteps(hill: HillChoice, seed: number, step: (jump: TrainingJump) => TrainingJump): JumpOutcome {
-  let jump = startTrainingJump(hill, seed);
+  let jump = startTrainingJump(hill, seed, "dsj2");
   let track: Track = {
     takeoffSpeedKmPerH: 0,
     highestAboveTerrainM: 0,

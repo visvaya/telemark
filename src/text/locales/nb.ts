@@ -495,7 +495,11 @@ export const messages: Messages = {
     distancePrecision: "Nøyaktighet for lengden",
     distancePrecisionName: { cm: "0,01 m", half: "0,5 m, som i DSJ2" },
     halfMetresNote:
-      "Eksempel: et hopp på 100,37 m. Med 0,01 m viser linjen under hoppet og resultattabellen 100,37 m, med 0,5 m viser de 100,0 m. Rekordene og listen over repriser viser alltid centimeter, og poengene regnes alltid ut fra halve metere, som i DSJ2.",
+      "Eksempel: et hopp på 100,37 m. Med 0,01 m viser linjen under hoppet og resultattabellen 100,37 m, med 0,5 m viser de 100,0 m. Rekordene og listen over repriser viser alltid centimeter.",
+    pointsRule: "Poengberegning",
+    pointsRuleName: { centimetre: "for hver 1 cm", dsj2: "for hver 0,5 m, som i DSJ2" },
+    pointsRuleNote:
+      "Eksempel: et hopp på 100,37 m i en K90-bakke. Regnet for hver 1 cm gir lengden 80,74 poeng, for hver 0,5 m som i DSJ2 gir den 80,0 poeng. Et renn som er i gang, regnes ferdig slik det begynte.",
     countVisitsOn: "Tell mine besøk: på",
     countVisitsOff: "Tell mine besøk: av",
     countVisitsNote:

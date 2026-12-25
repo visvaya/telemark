@@ -51,6 +51,7 @@ describe.skipIf(!golden.requested)("whole jump from a replay file against the or
         randomSeed: replay.randomSeed,
         points: 0,
         presentation: true,
+        pointsRule: "dsj2",
       };
       let state = createJump(setup);
       const failures: string[] = [];

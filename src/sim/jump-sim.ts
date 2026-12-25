@@ -7,6 +7,7 @@ import {
   type FrameInput,
   type JumpLogicState,
   type LogicContext,
+  type PointsRule,
 } from "./jump-logic";
 import { stepJumperDetailed, type JumperState } from "./jumper-step";
 import { FRAME_DT_S, JUMPER_MASS_KG, f32 } from "./physics-constants";
@@ -41,6 +42,7 @@ export interface JumpSetup {
   points: number;
   /** Mirrors the original's normal display mode; see LogicContext.presentation. */
   presentation: boolean;
+  pointsRule: PointsRule;
 }
 
 /**
@@ -229,6 +231,7 @@ export function stepFrame(prev: JumpSimState, setup: JumpSetup, input: InputSour
     poses: setup.poses,
     dtS: FRAME_DT_S,
     presentation: setup.presentation,
+    pointsRule: setup.pointsRule,
   };
   stepLogic(
     {

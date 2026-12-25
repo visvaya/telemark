@@ -30,6 +30,18 @@ describe("the font of the signs in the save", () => {
   });
 });
 
+describe("the counting of points in the save", () => {
+  it("is to the centimetre until the player chooses, also in a save from before the choice", () => {
+    expect(DEFAULT_SETTINGS.pointsRule).toBe("centimetre");
+    expect(stored({ halfMetreDistances: true }).settings.pointsRule).toBe("centimetre");
+  });
+
+  it("keeps a chosen one and drops one the game does not have", () => {
+    expect(stored({ pointsRule: "dsj2" }).settings.pointsRule).toBe("dsj2");
+    expect(stored({ pointsRule: "metre" }).settings.pointsRule).toBe("centimetre");
+  });
+});
+
 describe("the holder of a record", () => {
   const jump = { distanceM: 80, points: 100, fell: false };
   const record = { distanceM: 80, points: 100, dateIso: NOW.toISOString() };

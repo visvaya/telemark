@@ -18,16 +18,16 @@ describe.runIf(hill)("a computer jump in a competition", () => {
       it(`is the run of the ported pilot and jump loop (jumper ${i}, seed ${seed})`, () => {
         // The reference: the loop of the comparison tests with the original, stepCpuFrame until cpuJumpRunning ends.
         const { start, pilot } = cpuJumpStart(hill, record, seed);
-        const jump = startComputedJump(hill, start);
+        const jump = startComputedJump(hill, start, "dsj2");
         let ref: CpuJumpState = { sim: jump.state, pilot };
         while (cpuJumpRunning(ref, jump.setup)) ref = stepCpuFrame(ref, jump.setup);
-        const out = cpuCompetitionJump(hill, record, seed, "original");
+        const out = cpuCompetitionJump(hill, record, seed, "original", "dsj2");
         const L = ref.sim.logic;
         expect(out.score).toEqual({ distanceM: L.distanceM, points: L.points, fell: L.fallType !== 0 });
         expect(out.start).toEqual(start);
 
         // Watched: the recorded inputs, looked up by frame as a replay looks them up, play the same frames to the touchdown, and the same score.
-        let sim = startComputedJump(hill, out.start).state;
+        let sim = startComputedJump(hill, out.start, "dsj2").state;
 
         while (!sim.logic.finished) {
           sim = stepFrame(

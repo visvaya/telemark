@@ -521,7 +521,11 @@ export const messages: Messages = {
     distancePrecision: "Genauigkeit der Weite",
     distancePrecisionName: { cm: "0,01 m", half: "0,5 m, wie in DSJ2" },
     halfMetresNote:
-      "Beispiel: ein Sprung auf 100,37 m. Bei 0,01 m zeigen Sprungleiste und Wettkampftabelle 100,37 m, bei 0,5 m zeigen sie 100,0 m. Rekorde und die Liste der Wiederholungen nennen immer Zentimeter, und die Punkte werden immer nach halben Metern berechnet, wie in DSJ2.",
+      "Beispiel: ein Sprung auf 100,37 m. Bei 0,01 m zeigen Sprungleiste und Wettkampftabelle 100,37 m, bei 0,5 m zeigen sie 100,0 m. Rekorde und die Liste der Wiederholungen nennen immer Zentimeter.",
+    pointsRule: "Zählung der Punkte",
+    pointsRuleName: { centimetre: "auf 1 cm", dsj2: "auf 0,5 m, wie in DSJ2" },
+    pointsRuleNote:
+      "Beispiel: ein Sprung auf 100,37 m auf einer K90-Schanze. Auf 1 cm gezählt bringt die Weite 80,74 Punkte, auf 0,5 m wie in DSJ2 80,0 Punkte. Ein laufender Wettkampf zählt bis zum Ende so, wie er begonnen hat.",
     countVisitsOn: "Meine Besuche zählen: an",
     countVisitsOff: "Meine Besuche zählen: aus",
     countVisitsNote: "Die Änderung gilt ab dem nächsten Laden des Spiels. Mehr: „Über das Spiel“, Teil „Datenschutz“.",

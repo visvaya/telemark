@@ -512,7 +512,11 @@ export const messages: Messages = {
     distancePrecision: "Natančnost dolžine",
     distancePrecisionName: { cm: "0,01 m", half: "0,5 m, kot v DSJ2" },
     halfMetresNote:
-      "Primer: skok, dolg 100,37 m. Pri 0,01 m vrstica skoka in preglednica tekmovanja kažeta 100,37 m, pri 0,5 m pa 100,0 m. Rekordi in seznam posnetkov vedno navajajo centimetre, točke pa se vedno štejejo na pol metra, kot v DSJ2.",
+      "Primer: skok, dolg 100,37 m. Pri 0,01 m vrstica skoka in preglednica tekmovanja kažeta 100,37 m, pri 0,5 m pa 100,0 m. Rekordi in seznam posnetkov vedno navajajo centimetre.",
+    pointsRule: "Štetje točk",
+    pointsRuleName: { centimetre: "na 1 cm", dsj2: "na 0,5 m, kot v DSJ2" },
+    pointsRuleNote:
+      "Primer: skok, dolg 100,37 m, na skakalnici K90. Pri štetju na 1 cm dolžina prinese 80,74 točke, na 0,5 m, kot v DSJ2, pa 80,0 točke. Začeto tekmovanje se do konca šteje tako, kot se je začelo.",
     countVisitsOn: "Štej moje obiske: vkl.",
     countVisitsOff: "Štej moje obiske: izkl.",
     countVisitsNote: "Sprememba velja od naslednjega nalaganja igre. Podrobnosti: »O igri«, del »Zasebnost«.",

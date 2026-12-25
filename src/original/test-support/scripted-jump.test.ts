@@ -19,6 +19,7 @@ const SETUP: JumpSetup = {
   randomSeed: 0x1234_5678,
   points: 0,
   presentation: true,
+  pointsRule: "dsj2",
 };
 
 const BASE: PlanBase = { hillNumber: 7, randomSeed: SETUP.randomSeed, wind: SETUP.wind };

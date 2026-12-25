@@ -1,6 +1,6 @@
 import { BorlandRandom } from "../sim/borland-random";
 import { ORIGINAL_POSES } from "../sim/data/pose-table";
-import { PHASE, notesShownBy, type FrameInput, type JumpLogicState } from "../sim/jump-logic";
+import { PHASE, notesShownBy, type FrameInput, type JumpLogicState, type PointsRule } from "../sim/jump-logic";
 import { createJump, jumpRunning, stepFrame, type JumpSetup, type JumpSimState } from "../sim/jump-sim";
 import { createStartWind } from "../sim/training-wind";
 import type { WindState } from "../sim/wind";
@@ -22,10 +22,10 @@ export interface TrainingJump {
   windDriftM: { x: number; y: number };
 }
 
-export function startTrainingJump(hill: HillChoice, seed: number): TrainingJump {
+export function startTrainingJump(hill: HillChoice, seed: number, pointsRule: PointsRule): TrainingJump {
   const rng = new BorlandRandom(seed);
   const wind = createStartWind(rng);
-  return jumpFrom(hill, { wind, randomSeed: rng.seed }, seed >>> 0);
+  return jumpFrom(hill, { wind, randomSeed: rng.seed }, seed >>> 0, pointsRule);
 }
 
 /** How a recorded jump of the original starts: its wind and the state of its generator, as a replay keeps them. */
@@ -34,20 +34,29 @@ export interface RecordedStart {
   randomSeed: number;
 }
 
-/** A jump that starts as a replay of the original says (the original's replays keep no seed of their own). */
+/**
+ * A jump that starts as a replay of the original says (the original's replays keep no seed of their own), with its
+ * points counted as the original counts them.
+ */
 export function startRecordedJump(hill: HillChoice, start: RecordedStart): TrainingJump {
-  return jumpFrom(hill, start, start.randomSeed >>> 0);
+  return jumpFrom(hill, start, start.randomSeed >>> 0, "dsj2");
 }
 
 /**
  * A jump the original computes without drawing (a computer jumper's, not watched): the same start, but the
  * simulation skips what the original does only while it draws.
  */
-export function startComputedJump(hill: HillChoice, start: RecordedStart): TrainingJump {
-  return jumpFrom(hill, start, start.randomSeed >>> 0, false);
+export function startComputedJump(hill: HillChoice, start: RecordedStart, pointsRule: PointsRule): TrainingJump {
+  return jumpFrom(hill, start, start.randomSeed >>> 0, pointsRule, false);
 }
 
-function jumpFrom(hill: HillChoice, start: RecordedStart, seed: number, presentation = true): TrainingJump {
+function jumpFrom(
+  hill: HillChoice,
+  start: RecordedStart,
+  seed: number,
+  pointsRule: PointsRule,
+  presentation = true,
+): TrainingJump {
   const setup: JumpSetup = {
     hill: hill.profile,
     kPointM: hill.kPointM,
@@ -56,6 +65,7 @@ function jumpFrom(hill: HillChoice, start: RecordedStart, seed: number, presenta
     randomSeed: start.randomSeed,
     points: 0,
     presentation,
+    pointsRule,
   };
   return { hill, setup, state: createJump(setup), seed, framesAfterEnd: 0, windDriftM: { x: 0, y: 0 } };
 }

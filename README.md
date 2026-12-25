@@ -39,6 +39,8 @@ As of 2026-12-24: in active development. The game in ten languages is the newest
 ## Features
 
 - Jump physics, wind, landing and judges' notes identical to DSJ2 v2.10P (deterministic on every device).
+- Points are counted from the distance to the centimetre, with two decimals. This departs from DSJ2 on purpose,
+  which first rounds the distance down to half a metre; DSJ2's way is a choice in Settings.
 - 23 built-in hills, from K50 to ski flying hills of K300; the 37 hills of the original become available when you load `Dsj.exe` from your own copy
   of the game. The file is read in the browser and kept only there; nothing from the original is distributed.
 - Mouse, keyboard and touch controls; on phones tilt steering by default, with the finger as the fallback and the

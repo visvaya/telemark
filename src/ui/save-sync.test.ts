@@ -106,7 +106,7 @@ describe("reading the save another window stored", () => {
       },
     };
     const hill = OWN_HILLS[0];
-    const run = hill ? startRun([hill], DEFAULT_COMPETITION_SETTINGS, 3, () => 1) : null;
+    const run = hill ? startRun([hill], DEFAULT_COMPETITION_SETTINGS, 3, () => 1, "dsj2") : null;
     if (!run) throw new Error("no run");
     await saveSave(backend, withContest(emptySave(), "individual", keptOf(run, "board")));
     const held = withContest(emptySave(), "team", keptOf(run, "board"));
@@ -187,7 +187,7 @@ describe("changing the save while the stored one is being read", () => {
     sync.update(soundOff);
     // Before this window's startup is over, another one stores a setting and the competition it has begun.
     const hill = OWN_HILLS[0];
-    const run = hill ? startRun([hill], DEFAULT_COMPETITION_SETTINGS, 3, () => 1) : null;
+    const run = hill ? startRun([hill], DEFAULT_COMPETITION_SETTINGS, 3, () => 1, "dsj2") : null;
     if (!run) throw new Error("no run");
     const begun = keptOf(run, "board");
     await saveSave(backend, withContest(withSettings(read, { vibration: true }), "individual", begun));

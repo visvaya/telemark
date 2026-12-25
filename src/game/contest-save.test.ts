@@ -40,7 +40,7 @@ function scoreOf(n: number): JumpScore {
  * competition, the end.
  */
 function keptStates(hills: readonly HillChoice[], settings: CompetitionSettings): SavedContest[] {
-  let run: CompetitionRun | null = startRun(hills, settings, 4321, seeds());
+  let run: CompetitionRun | null = startRun(hills, settings, 4321, seeds(), "dsj2");
   if (run === null) throw new Error("no run");
   const out: SavedContest[] = [keptOf(run, "board")];
   let n = 0;
@@ -156,7 +156,7 @@ describe.runIf(first && second)("a kept competition", () => {
     stage: "running" | "between" | "finished" | "allOut",
   ): { old: SavedContest; out: number; others: readonly [number, number] } {
     const original = { ...threePlayers, disqualification: "original" as const };
-    const started = startRun(hills, original, 4321, seeds());
+    const started = startRun(hills, original, 4321, seeds(), "dsj2");
     if (started === null) throw new Error("no run");
     let run = started;
     const [a, b, c] = competitionOf(run).startOrder;
@@ -283,7 +283,7 @@ describe.runIf(first && second)("a kept competition", () => {
   });
 
   it("keeps a negative sum a fis save already scored, so that the save stays readable", () => {
-    const run = startRun([first], threePlayers, 4321, seeds());
+    const run = startRun([first], threePlayers, 4321, seeds(), "dsj2");
     if (run === null) throw new Error("no run");
     const jumper = competitionOf(run).order[0] ?? 0;
     const kept = keptOf(withScore(run, { distanceM: 12.5, points: 10, fell: false }), "board");
@@ -487,7 +487,7 @@ describe.runIf(first && second)("a kept team competition", () => {
   });
 
   it("reads a competition kept before there were kinds as an individual one", () => {
-    const run = startRun([first], players, 7, seeds());
+    const run = startRun([first], players, 7, seeds(), "dsj2");
     if (run === null) throw new Error("no run");
     const kept = keptOf(run, "board");
     const { kind: _kind, team: _team, ...older } = kept.settings;
@@ -661,7 +661,7 @@ describe.runIf(first && second)("a kept team cup", () => {
       kind: "team",
       team: { ...DEFAULT_COMPETITION_SETTINGS.team, teams },
     };
-    const run = startRun([first], editedSettings, 4321, seeds());
+    const run = startRun([first], editedSettings, 4321, seeds(), "dsj2");
     if (run === null) throw new Error("no run");
     const kept = keptOf(run, "board");
     const read = parseSavedContest(json(kept));
@@ -682,5 +682,27 @@ describe.runIf(first && second)("a kept team cup", () => {
     expect(repaired?.settings.team.teams[0]?.members[0]).not.toHaveProperty("name");
     expect(repaired?.settings.team.teams[0]?.outfit).toEqual({ ...DEFAULT_OUTFIT, gloves: 7 });
     expect(repaired?.settings.team.teams[1]?.name).toBe("x".repeat(16));
+  });
+});
+
+describe("the rule of the points of a kept competition", () => {
+  const hill = OWN_HILLS[0];
+  if (!hill) return;
+  const run = startRun([hill], DEFAULT_COMPETITION_SETTINGS, 4321, seeds(), "centimetre");
+  if (run === null) throw new Error("no run");
+  const kept = keptOf(run, "board");
+
+  it("is kept with the competition and goes on once it is read back", () => {
+    const read = parseSavedContest(json(kept));
+    expect(read?.pointsRule).toBe("centimetre");
+    expect(read === null ? null : runOfKept(read, [hill])?.pointsRule).toBe("centimetre");
+  });
+
+  it("is DSJ2's for a competition kept before it could be chosen", () => {
+    expect(parseSavedContest(withChanges(kept, [[["pointsRule"], undefined]]))?.pointsRule).toBe("dsj2");
+  });
+
+  it("refuses a rule the game does not have", () => {
+    expect(parseSavedContest(withChanges(kept, [[["pointsRule"], "metre"]]))).toBeNull();
   });
 });

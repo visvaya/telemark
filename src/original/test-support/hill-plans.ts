@@ -51,6 +51,7 @@ export function hillSetup(hill: PlannedHill, seed: number): JumpSetup {
     randomSeed: rng.seed,
     points: 0,
     presentation: true,
+    pointsRule: "dsj2",
   };
 }
 

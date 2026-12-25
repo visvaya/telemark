@@ -8,7 +8,7 @@ import { displayedWindMPerS } from "./wind-display";
 function withWind(directionRad: number, speedMPerS: number): JumpSimState {
   const hill = OWN_HILLS[0];
   if (!hill) throw new Error("no hill");
-  const state = startTrainingJump(hill, 1).state;
+  const state = startTrainingJump(hill, 1, "dsj2").state;
   return { ...state, wind: { ...state.wind, indicatorDirectionRad: directionRad, speedMPerS } };
 }
 
@@ -62,7 +62,7 @@ describe("wind on screen", () => {
   it("drifts the snow by the wind the box shows, frame by frame", () => {
     const hill = OWN_HILLS[0];
     if (!hill) throw new Error("no hill");
-    let jump = startTrainingJump(hill, 5);
+    let jump = startTrainingJump(hill, 5, "dsj2");
     let x = 0;
     let y = 0;
     for (let f = 0; f < 300; f++) {

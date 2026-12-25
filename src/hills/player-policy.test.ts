@@ -44,7 +44,7 @@ const policy: PlayerPolicy = {
 
 describe("player view", () => {
   it("sees the jump at the gate: no takeoff yet, the edge ahead, the wind as the indicator shows it", () => {
-    const jump = startTrainingJump(training, 14);
+    const jump = startTrainingJump(training, 14, "dsj2");
     const v = playerView(jump, 1, null);
     expect(v.framesSinceTakeoff).toBeNull();
     expect(v.phase).toBe(jump.state.logic.phase);

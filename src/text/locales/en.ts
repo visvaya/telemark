@@ -512,7 +512,11 @@ export const messages: Messages = {
     distancePrecision: "Distance precision",
     distancePrecisionName: { cm: "0.01 m", half: "0.5 m, as in DSJ2" },
     halfMetresNote:
-      "Example: a jump of 100.37 m. At 0.01 m the jump bar and the competition table show 100.37 m, at 0.5 m they show 100.0 m. Records and the replay list always give centimetres, and points are always worked out from half metres, as in DSJ2.",
+      "Example: a jump of 100.37 m. At 0.01 m the jump bar and the competition table show 100.37 m, at 0.5 m they show 100.0 m. Records and the replay list always give centimetres.",
+    pointsRule: "Counting points",
+    pointsRuleName: { centimetre: "every 1 cm", dsj2: "every 0.5 m, as in DSJ2" },
+    pointsRuleNote:
+      "Example: a jump of 100.37 m on a K90 hill. Counted every 1 cm, the distance gives 80.74 points; every 0.5 m, as in DSJ2, it gives 80.0 points. A competition under way keeps the way it started with.",
     countVisitsOn: "Count my visits: on",
     countVisitsOff: "Count my visits: off",
     countVisitsNote:

@@ -89,7 +89,7 @@ describe.each(HILLS)("on $id", ({ hill }) => {
   describe("props on the far fence and the inrun's rail", { timeout: PROPS_TIMEOUT_MS }, () => {
     it("wind socks stand on the fence top under their pole in every frame as the picture scrolls", () => {
       const h = hill.profile;
-      const state = startTrainingJump(hill, 3).state;
+      const state = startTrainingJump(hill, 3, "dsj2").state;
       const table = hillLayerTables(h).farEdge;
       // The third sock, or the last one on a hill whose outrun comes sooner: socks stand only up to the outrun.
       const sockXM = h.takeoffXM + 15 + 25 * Math.min(2, Math.floor((h.outrunStartXM - h.takeoffXM - 15) / 25));

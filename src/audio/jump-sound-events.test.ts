@@ -8,7 +8,7 @@ import { jumpSoundEvents, jumpSoundLoop } from "./jump-sound-events";
 
 const hill = OWN_HILLS[0];
 if (!hill) throw new Error("no hill");
-const GATE: JumpSimState = startTrainingJump(hill, 1).state;
+const GATE: JumpSimState = startTrainingJump(hill, 1, "dsj2").state;
 
 /** The state at the gate with parts of the logic and the jumper replaced. */
 const at = (logic: Partial<JumpLogicState> = {}, jumper: Partial<JumperState> = {}): JumpSimState => ({

@@ -36,7 +36,7 @@ const SCENERY: Scenery = { lighting: "night", snowfall: true, fog: true };
 
 /** A jump on a hill with a scripted player who takes off and lands. */
 function scriptedJump(hill: HillChoice, seed: number): { jump: () => TrainingJump; step: () => void } {
-  let jump = startTrainingJump(hill, seed);
+  let jump = startTrainingJump(hill, seed, "dsj2");
   const bot = makeBot(
     hill.profile,
     { startFrame: 70, takeoffLeadM: 3, landingHeightM: 2.5, leanPattern: () => 0 },

@@ -161,7 +161,7 @@ function createTrainingRun(
   releaseMouse: () => void,
 ): TrainingRun {
   const input = c().inputRef.current;
-  let jump: TrainingJump = startTrainingJump(hill, newSeed());
+  let jump: TrainingJump = startTrainingJump(hill, newSeed(), c().live.settings.pointsRule);
   let inputs: FrameInput[] = [];
   let last: FinishedJump | null = null;
   /** Whether the jump is counted, and whether the player was told that it is over. */
@@ -175,7 +175,7 @@ function createTrainingRun(
 
   const restart = () => {
     settleLanded();
-    jump = startTrainingJump(hill, newSeed());
+    jump = startTrainingJump(hill, newSeed(), c().live.settings.pointsRule);
     ghosts.restart();
     inputs = [];
     // A new jump takes none of the zone rules of the one before.
@@ -197,7 +197,8 @@ function createTrainingRun(
     previousRecordM = newRecord ? (c().live.record?.distanceM ?? null) : null;
     // A jump left while the jumper still slides out is kept as far as it went; the replay plays the rest with
     // no hands, after the result was settled.
-    const recording = { seed: jump.seed, inputs, newRecord, scenery: c().live.scenery };
+    const { pointsRule } = jump.setup;
+    const recording = { seed: jump.seed, inputs, newRecord, pointsRule, scenery: c().live.scenery };
     last = { recording, result };
     c().live.onFinished(result, recording);
     c().onReplayAvailable(true);
@@ -210,6 +211,7 @@ function createTrainingRun(
     const disqualification = c().live.contestDisqualification;
     c().announce(
       resultAnnouncement(jump.state.logic, {
+        pointsRule: jump.setup.pointsRule,
         newRecord,
         controls: c().live.controls,
         contest,
@@ -346,9 +348,8 @@ function createReplayRun(hill: HillChoice, source: ReplaySource, c: () => RunCon
       if (!toldOver && ended()) {
         toldOver = true;
         const origin = c().live.contestNext === null ? source.origin : "contest";
-        c().announce(
-          replayOverAnnouncement(jump.state.logic, newRecord, origin, c().live.contestDisqualification ?? undefined),
-        );
+        const rule = c().live.contestDisqualification ?? undefined;
+        c().announce(replayOverAnnouncement(jump.state.logic, newRecord, origin, jump.setup.pointsRule, rule));
       }
       return { over: isJumpOver(jump), clock: presentationFrame(jump) };
     },

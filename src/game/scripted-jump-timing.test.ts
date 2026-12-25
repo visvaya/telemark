@@ -100,7 +100,7 @@ const HANDS = {
  */
 function landsClean(hill: HillChoice, seed: number, late: Lateness, hand: keyof typeof HANDS): boolean {
   const { holdFrames, rightAfterLeftFrames, telemarkApart, telemarkAfterLanding } = HANDS[hand];
-  let jump = startTrainingJump(hill, seed);
+  let jump = startTrainingJump(hill, seed, "dsj2");
   // The frame in which the test sees the moment of the takeoff; the press reaches the page `late.takeoff` later.
   let takeoffSeen = -1;
   for (let f = 0; f < FRAME_LIMIT && !isJumpOver(jump); f++) {
@@ -179,7 +179,7 @@ const { CHORD_HOLD_FRAMES } = JUMP_TIMING;
  * false loses the left button of the landing chord, as a page that drops the second button of a chord would.
  */
 function chordJump(hill: HillChoice, seed: number, late: number, secondCounts: boolean) {
-  let jump = startTrainingJump(hill, seed);
+  let jump = startTrainingJump(hill, seed, "dsj2");
   let takeoffAt = -1;
   for (let f = 0; f < FRAME_LIMIT && !isJumpOver(jump); f++) {
     const { logic, jumper } = jump.state;

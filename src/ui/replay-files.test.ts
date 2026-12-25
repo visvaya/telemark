@@ -33,14 +33,14 @@ const handsAt = (frame: number): FrameInput => ({
 /** A training jump kept on the shelf, jumped at the given minute. */
 function kept(minute: number) {
   const hill = hillOne();
-  let jump: TrainingJump = startTrainingJump(hill, 100 + minute);
+  let jump: TrainingJump = startTrainingJump(hill, 100 + minute, "dsj2");
   const inputs: FrameInput[] = [];
   for (let f = 0; f < 4000 && !isJumpOver(jump); f++) {
     const step = stepJump(jump, { steps: 1, leftHeld: false, record: undefined }, (l) => handsAt(l.frame));
     jump = step.jump;
     inputs.push(...step.taken);
   }
-  const recording = { seed: 100 + minute, inputs, newRecord: false };
+  const recording = { seed: 100 + minute, inputs, newRecord: false, pointsRule: "dsj2" as const };
   return ownEntry("kept", hill, { recording, result: jumpResult(jump) }, new Date(2026, 9, 15, 8, minute, 0));
 }
 

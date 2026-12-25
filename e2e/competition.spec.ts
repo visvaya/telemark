@@ -793,14 +793,18 @@ test("the widest usual distance and points fit their column, so the board does n
     return all;
   };
   const empty = await columns();
-  // The widest usual cell of both rounds, written into the first row as the board shows a jump.
-  const cell = `<span class="contest-distance">${UI_TEXT.competition.distance("999,99")}</span><span class="contest-points">-156,0 <span class="contest-long">${UI_TEXT.competition.pointsUnit}</span><span class="contest-short" aria-hidden="true">${UI_TEXT.competition.pointsUnitShort}</span></span>`;
-  await page
-    .locator(".contest-row")
-    .first()
-    .locator(".contest-jump")
-    .evaluateAll((cells, html) => {
-      for (const td of cells) td.innerHTML = html;
-    }, cell);
+  // The widest usual cell of both rounds and the widest total, written into the first row as the board shows them.
+  const unit = `<span class="sr-only">${UI_TEXT.competition.pointsUnit}</span><span aria-hidden="true">${UI_TEXT.competition.pointsUnitShort}</span>`;
+  const cell = `<span class="contest-distance">${UI_TEXT.competition.distance("999,99")}</span><span class="contest-points">-156,00 ${unit}</span>`;
+  const write = (selector: string, html: string) =>
+    page
+      .locator(".contest-row")
+      .first()
+      .locator(selector)
+      .evaluateAll((cells, content) => {
+        for (const td of cells) td.innerHTML = content;
+      }, html);
+  await write(".contest-jump", cell);
+  await write(".contest-total", `<span class="contest-total-value">1234,56 ${unit}</span>`);
   expect(await columns(), "the board with the widest jumps").toEqual(empty);
 });

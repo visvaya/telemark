@@ -6,6 +6,7 @@ import { competitionOf, isCup, roundJustEnded, type CompetitionRun } from "../ga
 import { keptOf } from "../game/contest-save";
 import { cupPhase } from "../game/cup";
 import type { TeamSettings } from "../game/team-competition";
+import type { PointsRule } from "../sim/jump-logic";
 import type { HillRecord } from "../storage/save-data";
 import { UI_TEXT } from "../text/ui-text";
 import { competitorCountry, competitorName, competitorShortName, rivalsOf } from "./competition-names";
@@ -13,7 +14,7 @@ import { AbandonChoice } from "./abandon-question";
 import { ContestFileButton } from "./contest-file-button";
 import { FlagIcon } from "./flag-icon";
 import { Fitted } from "./fitted";
-import { formatDecimal, formatDistance } from "./number-text";
+import { formatDistance, formatPoints } from "./number-text";
 import { TeamTitle } from "./team-title";
 import { useEntryFocus } from "./use-entry-focus";
 import { TOUCH_QUERY } from "./use-media-query";
@@ -63,13 +64,38 @@ function Mark({ long, short }: { long: string; short: string }) {
   );
 }
 
-/** Points with their unit, kept on one line. */
-function Points({ points }: { points: number }) {
+/**
+ * Points with their unit, kept on one line. Points to the hundredth are a digit longer and take the short unit at
+ * every width, so they stay in their columns.
+ */
+function Points({ points, rule }: { points: number; rule: PointsRule }) {
   return (
     <>
-      {`${formatDecimal(points, 1)} `}
-      <Fitted long={T().pointsUnit} short={T().pointsUnitShort} />
+      {`${formatPoints(points, rule)} `}
+      {rule === "centimetre" ? (
+        <>
+          <span className="sr-only">{T().pointsUnit}</span>
+          <span aria-hidden="true">{T().pointsUnitShort}</span>
+        </>
+      ) : (
+        <Fitted long={T().pointsUnit} short={T().pointsUnitShort} />
+      )}
     </>
+  );
+}
+
+/** A total in its cell; a dash before the first jump. */
+function TotalCell({ points, rule }: { points: number | null; rule: PointsRule }) {
+  return (
+    <td className="contest-total">
+      {points === null ? (
+        T().noJump
+      ) : (
+        <span className="contest-total-value">
+          <Points points={points} rule={rule} />
+        </span>
+      )}
+    </td>
   );
 }
 
@@ -88,7 +114,7 @@ function Disqualified() {
  * and is read out as a word; a disqualified jump (no distance) says so in place of the distance, in the red the jump
  * view writes it in, over the points it costs (the original's penalty, or 0 under the fis rule).
  */
-function JumpCell({ score, halfMetres }: { score: JumpScore | null; halfMetres: boolean }) {
+function JumpCell({ score, rule, halfMetres }: { score: JumpScore | null; rule: PointsRule; halfMetres: boolean }) {
   if (score === null) return <td className="contest-jump">{T().noJump}</td>;
   const disqualified = isDisqualified(score);
   const fell = score.fell && !disqualified;
@@ -100,7 +126,7 @@ function JumpCell({ score, halfMetres }: { score: JumpScore | null; halfMetres: 
         <span className="contest-distance">{T().distance(formatDistance(score.distanceM, halfMetres))}</span>
       )}
       <span className="contest-points">
-        <Points points={score.points} />
+        <Points points={score.points} rule={rule} />
         {fell && <span className="sr-only">{`${UI_TEXT.punctuation.list}${T().fell}`}</span>}
       </span>
     </td>
@@ -186,9 +212,9 @@ function CompetitorRow({
       />
       {row.scores.map((s, i) => (
         // oxlint-disable-next-line react/no-array-index-key -- one cell per round, in round order
-        <JumpCell key={i} score={s} halfMetres={halfMetres} />
+        <JumpCell key={i} score={s} rule={run.pointsRule} halfMetres={halfMetres} />
       ))}
-      <td className="contest-total">{row.totalPoints === null ? T().noJump : <Points points={row.totalPoints} />}</td>
+      <TotalCell points={row.totalPoints} rule={run.pointsRule} />
     </tr>
   );
 }
@@ -223,9 +249,7 @@ function TeamRows({
             <TeamTitle slot={team.slot} teams={run.settings.team.teams} />
           </span>
         </th>
-        <td className="contest-total">
-          {team.totalPoints === null ? T().noJump : <Points points={team.totalPoints} />}
-        </td>
+        <TotalCell points={team.totalPoints} rule={run.pointsRule} />
       </tr>
       {team.members.map((row) => (
         <CompetitorRow key={row.competitor} run={run} row={row} halfMetres={halfMetres} nextRef={nextRef} />
@@ -237,8 +261,9 @@ function TeamRows({
 /** The width of the places: two digits from ten competitors on; the places of teams take one. */
 function tableClass(run: CompetitionRun): string {
   const state = competitionOf(run);
-  if (state.team !== undefined) return "contest-table contest-teams-table";
-  return state.competitors.length >= MANY_COMPETITORS ? "contest-table contest-many" : "contest-table";
+  const size = state.competitors.length >= MANY_COMPETITORS ? " contest-many" : "";
+  const layout = state.team === undefined ? size : " contest-teams-table";
+  return `contest-table${layout}${run.pointsRule === "centimetre" ? " contest-hundredths" : ""}`;
 }
 
 /**

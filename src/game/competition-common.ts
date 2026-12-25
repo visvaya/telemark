@@ -38,8 +38,11 @@ export function shuffled(count: number, rng: BorlandRandom): number[] {
   return out;
 }
 
-/** Total points kept to a tenth, so sums of the simulation's single-precision points compare as shown. */
-export const tenths = (points: number): number => Math.round(points * 10);
+/**
+ * Points in whole hundredths, the finest either rule counts in, so sums of the simulation's single-precision points
+ * compare as shown.
+ */
+export const hundredths = (points: number): number => Math.round(points * 100);
 
 /**
  * The classification of entries given in the order that settles their ties: by the total of their jumps, the higher
@@ -50,11 +53,14 @@ export function classify<T extends { scores: readonly (JumpScore | null)[] }>(
 ): (T & { place: number; totalPoints: number })[] {
   const rows = entries
     .filter((entry) => entry.scores.some((s) => s !== null))
-    .map((entry) => ({ entry, total: entry.scores.reduce((sum, s) => sum + (s === null ? 0 : tenths(s.points)), 0) }))
+    .map((entry) => ({
+      entry,
+      total: entry.scores.reduce((sum, s) => sum + (s === null ? 0 : hundredths(s.points)), 0),
+    }))
     .toSorted((a, b) => b.total - a.total);
   return rows.map(({ entry, total }) => ({
     ...entry,
     place: rows.findIndex((o) => o.total === total) + 1,
-    totalPoints: total / 10,
+    totalPoints: total / 100,
   }));
 }

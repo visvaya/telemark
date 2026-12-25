@@ -16,6 +16,7 @@ import {
 } from "./competition-run";
 import { cupPhase } from "./cup";
 import { OWN_HILLS, type HillChoice } from "./hill-choice";
+import type { PointsRule } from "../sim/jump-logic";
 
 const hill = OWN_HILLS[0];
 const other = OWN_HILLS[1];
@@ -25,7 +26,7 @@ const seeds = () => {
 };
 
 function started(hills: readonly HillChoice[], settings: CompetitionSettings, seed: number): CompetitionRun {
-  const run = startRun(hills, settings, seed, seeds());
+  const run = startRun(hills, settings, seed, seeds(), "dsj2");
   if (run === null) throw new Error("no run");
   return run;
 }
@@ -36,6 +37,29 @@ function finished(run: CompetitionRun): CompetitionRun {
   while (!competitionOf(out).finished) out = withUnwatchedJumps(withNextRound(out), seeds());
   return out;
 }
+
+describe.runIf(hill && other)("the rule of the points of a competition", () => {
+  if (!hill || !other) return;
+  const players = DEFAULT_COMPETITION_SETTINGS.players.map(() => false);
+  const cpusOnly = { ...DEFAULT_COMPETITION_SETTINGS, players };
+
+  /** Every score of a cup of two competitions counting by `rule`. */
+  const scores = (rule: PointsRule) => {
+    const run = startRun([hill, other], cpusOnly, 42, seeds(), rule);
+    if (run === null) throw new Error("no run");
+    const next = withNextCompetition(finished(run), 7, seeds());
+    expect(next.cup.index).toBe(1);
+    expect(next.pointsRule).toBe(rule);
+    return [run, next].flatMap((r) => r.log.map((jump) => jump.score));
+  };
+
+  it("counts every computer jumper's jump by the rule the competition started with, and keeps it for the cup", () => {
+    const exact = scores("centimetre");
+    const original = scores("dsj2");
+    expect(exact.map((s) => s.distanceM)).toEqual(original.map((s) => s.distanceM));
+    expect(exact.map((s) => s.points)).not.toEqual(original.map((s) => s.points));
+  });
+});
 
 describe.runIf(hill && other)("a competition run", () => {
   if (!hill || !other) return;
@@ -95,7 +119,7 @@ describe.runIf(hill && other)("a competition run", () => {
   });
 
   it("starts nothing without a hill", () => {
-    expect(startRun([], settings, 1, seeds())).toBeNull();
+    expect(startRun([], settings, 1, seeds(), "dsj2")).toBeNull();
   });
 
   it("goes from one competition of a cup to the next on its hill", () => {

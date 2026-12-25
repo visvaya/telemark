@@ -18,7 +18,7 @@ const handsAt = (frame: number): FrameInput => ({
 
 const start = (): TrainingJump => {
   if (!hill) throw new Error("no hill");
-  return startTrainingJump(hill, SEED);
+  return startTrainingJump(hill, SEED, "dsj2");
 };
 
 /** The jump played in chunks of `chunk` frames, as picture frames take them, with what each chunk reported. */

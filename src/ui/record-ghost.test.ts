@@ -15,7 +15,12 @@ const pressAt = (frame: number, frames: number): FrameInput[] =>
 describe("the ghost of a record", () => {
   it("waits at the gate until its jumper leaves it, then keeps level with the player's jump", () => {
     if (!hill) throw new Error("no hill");
-    const source = recordingSource({ seed: 7, inputs: pressAt(RECORD_START_FRAME, 400), newRecord: true });
+    const source = recordingSource({
+      seed: 7,
+      inputs: pressAt(RECORD_START_FRAME, 400),
+      newRecord: true,
+      pointsRule: "dsj2",
+    });
     const ghost = ghostAtGate(hill, source);
     if (!ghost) throw new Error("no ghost");
     expect(ghost.jump.state.logic.phase).toBe(PHASE.inrun);
@@ -33,6 +38,8 @@ describe("the ghost of a record", () => {
   it("is not there when the record's jumper never leaves the gate", () => {
     if (!hill) throw new Error("no hill");
     // No hands: the start time runs out and the jump is disqualified at the gate.
-    expect(ghostAtGate(hill, recordingSource({ seed: 7, inputs: [], newRecord: false }))).toBeNull();
+    expect(
+      ghostAtGate(hill, recordingSource({ seed: 7, inputs: [], newRecord: false, pointsRule: "dsj2" })),
+    ).toBeNull();
   });
 });

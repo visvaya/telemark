@@ -29,7 +29,7 @@ const handsAt = (frame: number): FrameInput => ({
 
 /** A training jump, and the same jump as the original would keep it in a replay file. */
 function recordedJump(seed: number, change: (record: Uint8Array) => void = () => undefined) {
-  let jump: TrainingJump = startTrainingJump(hillOne(), seed);
+  let jump: TrainingJump = startTrainingJump(hillOne(), seed, "dsj2");
   const first = jump;
   const inputs: FrameInput[] = [];
   for (let f = 0; f < MAX_FRAMES && !isJumpOver(jump); f++) {

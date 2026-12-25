@@ -518,7 +518,7 @@ function contestScreen(screen: Screen, c: ContestContext): ReactElement | null {
         playerOutfit={c.save.settings.outfit}
         settings={c.save.settings.competition}
         onChange={(competition) => c.onSettings({ competition })}
-        onStart={(hills) => c.contest.start(hills, c.save.settings.competition)}
+        onStart={(hills) => c.contest.start(hills, c.save.settings.competition, c.save.settings.pointsRule)}
         onBack={c.back}
         focusOnEntry={c.navigated}
         kept={c.replaced}

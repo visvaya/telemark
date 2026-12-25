@@ -18,6 +18,7 @@ import {
   type JumpScore,
 } from "./competition";
 import type { CompetitionRun } from "./competition-run";
+import { POINTS_RULES, type PointsRule } from "../sim/jump-logic";
 import { competitionCupPoints, cupPhase, cupStandings, cupTeams, TEAM_CUP_POINTS, type CupState } from "./cup";
 import { field } from "./field";
 import type { HillChoice } from "./hill-choice";
@@ -38,6 +39,8 @@ export type ContestPlace = (typeof CONTEST_PLACES)[number];
 export interface SavedContest {
   /** The settings the competition started with; later changes in the setup do not touch it. */
   settings: CompetitionSettings;
+  /** How the competition counts points, fixed when it started. */
+  pointsRule: PointsRule;
   /** The cup, with the hill id of every competition in order (`schedule`) and the current competition in it. */
   cup: CupState;
   roundStarted: boolean;
@@ -453,6 +456,10 @@ export function parseSavedContest(v: unknown): SavedContest | null {
     // Competitions kept before 0.32.6 have none: the watched jump is drawn when it is shown.
     const rivalSeed = rawRivalSeed === undefined ? null : rawRivalSeed;
     if (rivalSeed !== null && !isWhole(rivalSeed, 0, L.MAX_SEED)) return null;
+    // Competitions kept before the counting of points could be chosen counted them as DSJ2 does.
+    const rawRule = field(v, "pointsRule");
+    const pointsRule = rawRule === undefined ? "dsj2" : POINTS_RULES.find((r) => r === rawRule);
+    if (pointsRule === undefined) return null;
     if (cup === null || typeof roundStarted !== "boolean" || place === undefined) return null;
     const state = cup.competition;
     // Between rounds: the second round is due and nobody has jumped in it.
@@ -460,7 +467,7 @@ export function parseSavedContest(v: unknown): SavedContest | null {
     const phase = cupPhase(cup);
     if (place === "standings" && phase !== "standings") return null;
     if (place === "end" && (phase !== "over" || cup.schedule.length < 2)) return null;
-    return { settings, cup, roundStarted, rivalSeed, place };
+    return { settings, pointsRule, cup, roundStarted, rivalSeed, place };
   } catch {
     return null;
   }
@@ -469,6 +476,7 @@ export function parseSavedContest(v: unknown): SavedContest | null {
 /** What is kept of a run, with where the player is: never the jump in progress, nor the board's log. */
 export const keptOf = (run: CompetitionRun, place: ContestPlace): SavedContest => ({
   settings: run.settings,
+  pointsRule: run.pointsRule,
   cup: run.cup,
   roundStarted: run.roundStarted,
   rivalSeed: run.rivalSeed,
@@ -485,6 +493,7 @@ export function runOfKept(contest: SavedContest, hills: readonly HillChoice[]): 
     hills: known,
     hill,
     settings: contest.settings,
+    pointsRule: contest.pointsRule,
     cup: contest.cup,
     log: [],
     roundStarted: contest.roundStarted,

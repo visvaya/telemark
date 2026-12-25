@@ -1,7 +1,7 @@
 import { BorlandRandom } from "../sim/borland-random";
 import { pilotView } from "../sim/cpu-jump";
 import { cpuPilotInput, setupCpuPilot, type CpuJumperRecord, type CpuPilotState } from "../sim/cpu-pilot";
-import type { FrameInput } from "../sim/jump-logic";
+import type { FrameInput, PointsRule } from "../sim/jump-logic";
 import { jumpRunning, stepFrame } from "../sim/jump-sim";
 import { FRAME_DT_S } from "../sim/physics-constants";
 import { createStartWind } from "../sim/training-wind";
@@ -41,16 +41,18 @@ export function cpuJumpStart(
  * A computer jumper's jump, computed without drawing as the original computes an unwatched one: the score is the
  * one of the frame the result is ready in (the touchdown). The jump then goes on to where the jumper stops, so a
  * watched jump plays the same frames from the same inputs. `landing` is the competition's landing of computer
- * jumpers: the original's pilot, or the same pilot with a later landing.
+ * jumpers: the original's pilot, or the same pilot with a later landing; `pointsRule` is how the competition counts
+ * points.
  */
 export function cpuCompetitionJump(
   hill: HillChoice,
   record: CpuJumperRecord,
   seed: number,
   landing: RivalLanding,
+  pointsRule: PointsRule,
 ): CpuJumpOutcome {
   const { start, pilot: firstPilot } = cpuJumpStart(hill, record, seed);
-  const jump = startComputedJump(hill, start);
+  const jump = startComputedJump(hill, start, pointsRule);
   let sim = jump.state;
   let pilot = firstPilot;
   const inputs: FrameInput[] = [];

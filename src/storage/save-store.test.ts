@@ -88,6 +88,7 @@ describe("save data", () => {
       hillHints: false,
       replays: { recentCount: 10, maxAgeDays: 30, maxSizeKb: 2000, slider: false },
       recordGhost: false,
+      pointsRule: "dsj2",
       competition: {
         kind: "team",
         team: { ...DEFAULT_SETTINGS.competition.team, hillIds: ["own-5"], doubleCup: true, watchCpu: true },
@@ -224,7 +225,7 @@ describe("save data", () => {
 
   it("keeps a competition, reads a broken one as none, and writes the last one stored", async () => {
     const hill = OWN_HILLS[0];
-    const run = hill ? startRun([hill], DEFAULT_COMPETITION_SETTINGS, 3, () => 1) : null;
+    const run = hill ? startRun([hill], DEFAULT_COMPETITION_SETTINGS, 3, () => 1, "dsj2") : null;
     if (!run) throw new Error("no run");
     const contest = keptOf(run, "board");
     const save = withContest(emptySave(), "individual", contest);
@@ -253,7 +254,7 @@ describe("save data", () => {
     expect(await stored()).toMatchObject({ contest: unread });
     expect(await stored()).not.toHaveProperty("unreadContests");
     const hill = OWN_HILLS[0];
-    const run = hill ? startRun([hill], DEFAULT_COMPETITION_SETTINGS, 3, () => 1) : null;
+    const run = hill ? startRun([hill], DEFAULT_COMPETITION_SETTINGS, 3, () => 1, "dsj2") : null;
     if (!run) throw new Error("no run");
     const replaced = await saveSave(backend, withContest(await loadSave(backend), "individual", keptOf(run, "board")));
     expect(replaced.unreadContests).toBeUndefined();
@@ -371,7 +372,7 @@ describe("save store", () => {
 
 const keptOfKind = (kind: "individual" | "team") => {
   const hill = OWN_HILLS[0];
-  const run = hill ? startRun([hill], { ...DEFAULT_COMPETITION_SETTINGS, kind }, 3, () => 1) : null;
+  const run = hill ? startRun([hill], { ...DEFAULT_COMPETITION_SETTINGS, kind }, 3, () => 1, "dsj2") : null;
   if (!run) throw new Error("no run");
   return keptOf(run, "board");
 };

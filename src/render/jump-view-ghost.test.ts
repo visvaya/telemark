@@ -13,7 +13,7 @@ const GHOST_TIMEOUT_MS = 30_000;
 /** A jump some frames down the inrun: pressed off the gate at once, then no hands. */
 function jumpAt(frames: number): TrainingJump {
   if (!hill) throw new Error("no hill");
-  let jump = startTrainingJump(hill, 3);
+  let jump = startTrainingJump(hill, 3, "dsj2");
   for (let f = 1; f <= frames; f++) jump = stepTrainingJump(jump, { left: f === 70, right: false, dy: 0 });
   return jump;
 }

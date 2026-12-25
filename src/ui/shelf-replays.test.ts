@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { OWN_HILLS } from "../game/hill-choice";
 import { isJumpOver, startTrainingJump } from "../game/training-session";
-import type { FrameInput } from "../sim/jump-logic";
+import type { FrameInput, PointsRule } from "../sim/jump-logic";
 import { jumpResult, stepJump } from "./jump-round";
 import { entryBytes } from "../storage/replay-shelf";
 import { recordingSource, type JumpRecording } from "./jump-replay";
@@ -17,17 +17,42 @@ const handsAt = (frame: number): FrameInput => ({
 });
 
 /** A whole training jump with what the run keeps of it. */
-function trainingJump() {
+function trainingJump(pointsRule: PointsRule = "dsj2") {
   if (!hill) throw new Error("no hill");
-  let jump = startTrainingJump(hill, 2024);
+  let jump = startTrainingJump(hill, 2024, pointsRule);
   const inputs: FrameInput[] = [];
   for (let f = 0; f < 4000 && !isJumpOver(jump); f++) {
     const stepped = stepJump(jump, { steps: 1, leftHeld: false, record: undefined }, (logic) => handsAt(logic.frame));
     jump = stepped.jump;
     inputs.push(...stepped.taken);
   }
-  return { hill, recording: { seed: jump.seed, inputs, newRecord: true }, result: jumpResult(jump) };
+  return { hill, recording: { seed: jump.seed, inputs, newRecord: true, pointsRule }, result: jumpResult(jump) };
 }
+
+describe("the rule of the points of a replay on the shelf", () => {
+  it("is stored with the replay, which plays by it", () => {
+    const { hill: on, recording, result } = trainingJump("centimetre");
+    const entry = ownEntry("kept", on, { recording, result }, NOW);
+    expect(entry.replay).toMatchObject({ pointsRule: "centimetre" });
+    const source = sourceOfEntry(entry);
+    if (!source) throw new Error("no source");
+    expect(source.start(on).setup.pointsRule).toBe("centimetre");
+    expect(entryPlaysTrue(entry, source, on)).toBe(true);
+    expect(result.points).not.toBe(trainingJump().result.points);
+  });
+
+  it("is DSJ2's for a replay kept before it could be chosen", () => {
+    const { hill: on, recording, result } = trainingJump();
+    const kept = ownEntry("kept", on, { recording, result }, NOW);
+    if (kept.replay.kind !== "own") throw new Error("not own");
+    const { seed, inputs } = kept.replay;
+    const before = { ...kept, replay: { kind: "own" as const, seed, inputs } };
+    const source = sourceOfEntry(before);
+    if (!source) throw new Error("no source");
+    expect(source.start(on).setup.pointsRule).toBe("dsj2");
+    expect(entryPlaysTrue(before, source, on)).toBe(true);
+  });
+});
 
 describe("a replay on the shelf", () => {
   it("plays back to the result it was kept with", () => {

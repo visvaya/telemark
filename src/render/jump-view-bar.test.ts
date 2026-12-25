@@ -20,7 +20,7 @@ const HEIGHT_PX = 200;
 /** The state a jump starts in, moved into the air at some 100 km/h or to the end of the jump. */
 function stateOf(moment: "gate" | "flight" | "landed") {
   if (!hill) throw new Error("no hill");
-  const start = startTrainingJump(hill, 1).state;
+  const start = startTrainingJump(hill, 1, "dsj2").state;
   if (moment === "gate") return start;
   if (moment === "flight") {
     const jumper = { ...start.jumper, airborne: false, speedMPerS: 28 };

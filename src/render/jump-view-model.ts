@@ -1,6 +1,7 @@
 import type { DisqualificationRule } from "../game/competition";
 import type { ContestJumpHud } from "../game/competition-board";
 import type { Outfit } from "../game/outfit";
+import type { PointsRule } from "../sim/jump-logic";
 import type { HillProfile } from "../sim/hill-profile";
 import type { JumpSimState } from "../sim/jump-sim";
 import type { HillLook } from "./hill-look";
@@ -43,6 +44,8 @@ export interface JumpViewModel {
   letterShortcuts?: boolean;
   /** Whether the bar writes distances in half metres, as DSJ2 does; it writes them as measured unless this is true. */
   halfMetres?: boolean;
+  /** How the jump or its competition counts points, which sets the decimals written; absent means `dsj2`. */
+  pointsRule?: PointsRule;
   /**
    * Presentation clock in simulation frames; keeps running after the simulation stops,
    * so the judges' notes still appear one by one.

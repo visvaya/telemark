@@ -3,7 +3,7 @@ import type { DisqualificationRule } from "../game/competition";
 import type { ContestJumpHud } from "../game/competition-board";
 import { OWN_HILLS } from "../game/hill-choice";
 import { startTrainingJump } from "../game/training-session";
-import { PHASE } from "../sim/jump-logic";
+import { PHASE, type PointsRule } from "../sim/jump-logic";
 import type { JumpSimState } from "../sim/jump-sim";
 import { formatDistance } from "../text/decimal";
 import { UI_TEXT } from "../text/ui-text";
@@ -46,7 +46,7 @@ function modelOf(state: JumpSimState, contest?: ContestJumpHud, rule?: Disqualif
 
 const gateState = (): JumpSimState => {
   if (!hill) throw new Error("no hill");
-  return startTrainingJump(hill, 1).state;
+  return startTrainingJump(hill, 1, "dsj2").state;
 };
 
 const draw = (m: JumpViewModel, width = WIDTH_PX): FrameBuffer => {
@@ -93,6 +93,16 @@ describe("the points needed to lead, on the gate", () => {
     expect(differs(plain, shown, 0, NEEDED_TOP_PX - 3)).toBe(false);
     const narrow = draw(modelOf(state, HUD), VIEW_MIN_WIDTH_PX);
     expect(differs(draw(modelOf(state), VIEW_MIN_WIDTH_PX), narrow, 0, NEEDED_TOP_PX - 3)).toBe(false);
+  });
+
+  it("are written to the hundredth in a jump that counts its points so", () => {
+    const state = gateState();
+    const needed = (neededPoints: number, pointsRule: PointsRule) =>
+      draw({ ...modelOf(state, { ...HUD, neededPoints }), pointsRule });
+    const rows = [NEEDED_TOP_PX - 2, NEEDED_TOP_PX + 9] as const;
+    // A hundredth more shows where the rule counts hundredths, and not where it counts tenths.
+    expect(differs(needed(156.41, "centimetre"), needed(156.44, "centimetre"), ...rows)).toBe(true);
+    expect(differs(needed(156.41, "dsj2"), needed(156.44, "dsj2"), ...rows)).toBe(false);
   });
 
   it("are not written without a value, once the gate opens, or after the countdown", () => {

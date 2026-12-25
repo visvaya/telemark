@@ -35,7 +35,7 @@ const wave = (frame: number) => ((frame * 7) % 11) - 5;
 function heardIn(s: Scenario, chunk: number) {
   const hill = OWN_HILLS[s.hill];
   if (!hill) throw new Error("no hill");
-  let jump = startTrainingJump(hill, s.seed);
+  let jump = startTrainingJump(hill, s.seed, "dsj2");
   const bot = makeBot(
     hill.profile,
     {

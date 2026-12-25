@@ -33,7 +33,7 @@ test("a whole jump ends in a record that the hill list shows and a reload keeps"
   const landed = await playCleanJump(page, traits);
   // The announcement reads the notes and the points with a decimal comma, like the distance.
   expect(landed.announcement).toMatch(
-    /Noty: (\d+,\d; ){4}\d+,\d\. Wynik: -?\d+,\d punktu\. Nowy rekord na tym urządzeniu\./,
+    /Noty: (\d+,\d; ){4}\d+,\d\. Wynik: -?\d+,\d\d punktu\. Nowy rekord na tym urządzeniu\./,
   );
   // The record is told together with the distance, while the jumper still slides out, before the notes.
   const heard = await page.evaluate(() => globalThis.heardAnnouncements ?? []);

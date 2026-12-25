@@ -2069,7 +2069,7 @@ h2 {
    * test checks that the widest of them leaves the board as it is.
    */
   --jump-w: 5.3em;
-  /* "263,5 pkt" */
+  /* "263,5 pkt", or "1234,56 p": points to the hundredth take the short unit, under a distance too. */
   --total-w: 6.25em;
   /* "Nr" and "8" */
   --number-w: 1.5em;
@@ -2611,6 +2611,11 @@ h2 {
     --jump-w: 5em;
     /* "263,5 p" */
     --total-w: 4.75em;
+  }
+
+  /* A total to the hundredth is up to two digits longer ("1234,56 p"): smaller letters keep it in the column. */
+  .contest-hundredths .contest-total-value {
+    font-size: 0.77em;
   }
 
   .contest-table tr > :last-child {

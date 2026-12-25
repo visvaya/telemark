@@ -49,7 +49,7 @@ const hill = OWN_HILLS[0];
 /** A clean jump with a telemark by the bot of the pixel tests, one simulation frame per tick of the clock. */
 function botJump(landingHeightM = 2) {
   if (!hill) throw new Error("no hill");
-  let jump: TrainingJump = startTrainingJump(hill, 3);
+  let jump: TrainingJump = startTrainingJump(hill, 3, "dsj2");
   const bot = makeBot(
     hill.profile,
     { startFrame: 70, takeoffLeadM: 3, landingHeightM, leanPattern: () => 0 },
@@ -387,7 +387,7 @@ describe("the sounds of a jump with the original's samples", () => {
       () => fake.engine,
       () => ({ ...ORIGINAL, improved }),
     );
-    let jump = startTrainingJump(hill, 3);
+    let jump = startTrainingJump(hill, 3, "dsj2");
     // The jumper stays on the gate until the time is up.
     while (!isJumpOver(jump)) {
       const stepped = stepJump(jump, { steps: 1, leftHeld: false, record: undefined }, () => ({

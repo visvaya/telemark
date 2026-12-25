@@ -95,7 +95,7 @@ const RECORD_SAVES: readonly RecordSave[] = ["saving", "saved", "visit", "failed
 /** Draws a jump of a player; `extra` is what the screen adds to the picture in the case at hand. */
 function drawJump(controls: ControlScheme, seed: number, player: Player, extra: Partial<JumpViewModel> = {}): void {
   if (!hill) throw new Error("no hill");
-  let jump = startTrainingJump(hill, seed);
+  let jump = startTrainingJump(hill, seed, "dsj2");
   const input = player(() => jump.state);
   const fb = new FrameBuffer(356, VIEW_HEIGHT_PX);
   let shownBefore = "";

@@ -55,7 +55,7 @@ const OTHER_HILL_FRAME_STEP = 8;
 
 /** A bot's jump with a landing, frame by frame (every `frameStep`-th), to the end of the outrun. */
 function botJump(c: HillChoice, frameStep: number): { frame: number; state: JumpSimState }[] {
-  let jump: TrainingJump = startTrainingJump(c, 7);
+  let jump: TrainingJump = startTrainingJump(c, 7, "dsj2");
   const bot = makeBot(
     c.profile,
     { startFrame: 70, takeoffLeadM: 3, landingHeightM: 2, leanPattern: () => 0 },
