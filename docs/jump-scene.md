@@ -131,7 +131,8 @@ and 13 from `Dsj.dat`), drawn by the port (`jump-view-hud.ts`):
   that they are not taken for a second distance, and the speed has the unit "km/h"; both in lower case, like the
   original's small "m" after the distance. Each unit is separated from the number by the same thin space (space
   U+2009, 2 pixels), and lower-case letters stand tighter than capitals (letter width and a pixel of spacing); the
-  original writes "m" right after the number.
+  original writes "m" right after the number. The points, the total and the points needed to lead have two
+  decimals where the jump counts its points to the centimetre, and one under DSJ2's rule (`docs/physics-spec.md`).
 
 The font (`pixel-font.ts`) is our own, in the style of the original, and every shape is designed anew (a
 comparison with the original's font at every offset within the cell: only the space, the full stop and the colon

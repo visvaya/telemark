@@ -184,6 +184,59 @@ describe("the bar after a competition jump", () => {
   });
 });
 
+describe("the points on the bar of a jump counted to the centimetre", () => {
+  const top = HEIGHT_PX - BAR_HEIGHT_PX;
+
+  /** The bar of a jump that is over, on the narrowest picture unless told otherwise. */
+  function bar(model: JumpViewModel, notes = true, widthPx = VIEW_MIN_WIDTH_PX): FrameBuffer {
+    const fb = new FrameBuffer(widthPx, HEIGHT_PX);
+    drawBar(fb, model, top, notes);
+    return fb;
+  }
+
+  it.each([
+    ["the points of a jump of its own", undefined],
+    ["the total of a competition", { ...HUD, firstDistanceM: null }],
+  ])("are written to the hundredth: %s", (_, contest) => {
+    const shown = (points: number, pointsRule: PointsRule) =>
+      bar({ ...modelOf({ ...finished(), logic: { ...finished().logic, points } }, contest), pointsRule }).pixels;
+    expect(shown(30.31, "centimetre")).not.toEqual(shown(30.34, "centimetre"));
+    expect(shown(30.31, "dsj2")).toEqual(shown(30.34, "dsj2"));
+  });
+
+  it("keep a total of four digits clear of the name and both distances, up to the right edge", () => {
+    // 1034,57 before this jump of 199,99, behind 87 others: "1234,56 (88)".
+    const hud = { ...HUD, totalBeforePoints: 1034.57, otherTotalsPoints: Array.from({ length: 87 }, () => 2000) };
+    const total = textWidth(UI_TEXT.hud.contestTotal("1234,56", 88));
+    for (const widthPx of [VIEW_MIN_WIDTH_PX, 320])
+      for (const playerName of ["GRACZ 1", "W".repeat(25)])
+        for (const [firstDistanceM, distanceM] of [
+          [null, 95.63],
+          [195.25, 195.25],
+        ] as const) {
+          const state = { ...finished(), logic: { ...finished().logic, distanceM, points: 199.99 } };
+          const model: JumpViewModel = {
+            ...modelOf(state, { ...hud, firstDistanceM }),
+            playerName,
+            pointsRule: "centimetre",
+          };
+          const totalAt = widthPx - SIDE_PX - total;
+          const before = bar(model, false, widthPx);
+          const after = bar(model, true, widthPx);
+          const rows = [top + 1, HEIGHT_PX - 2] as const;
+          // Nothing stands in the total's room or right before it until the total is written there.
+          const empty = bar(
+            { ...modelOf({ ...state, logic: { ...state.logic, distanceM: 0.01 } }), playerName: "" },
+            false,
+            widthPx,
+          );
+          expect(differs(before, empty, ...rows, totalAt - 4, widthPx)).toBe(false);
+          expect(differs(before, after, ...rows, 0, totalAt)).toBe(false);
+          expect(differs(before, after, ...rows, totalAt, totalAt + 3)).toBe(true);
+        }
+  });
+});
+
 /** Widths, names and distances of the two rounds the bar is tried with. */
 const ROUND_CASES: { widthPx: number; name: string; firstM: number; distanceM: number }[] = [];
 for (const widthPx of [VIEW_MIN_WIDTH_PX, 320, WIDTH_PX, 480])
