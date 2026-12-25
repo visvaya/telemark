@@ -1,10 +1,11 @@
 import { dayStartMs } from "../challenge/challenge-day";
+import { CHALLENGE } from "../challenge/challenge-rules";
 import { isAttemptId, isPlayerKey } from "../challenge/protocol";
 import { field } from "../game/field";
 import { cleanTeamName } from "../game/team-competition";
 
 /** The most days kept: as many as the server can still hold jumps of. */
-const MAX_CHALLENGE_DAYS = 31;
+const MAX_CHALLENGE_DAYS = CHALLENGE.RETENTION_DAYS + 1;
 
 /** A finished jump the server has not confirmed. */
 export interface PendingJump {
