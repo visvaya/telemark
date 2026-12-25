@@ -115,9 +115,11 @@ import { isCompatBundleFile } from "./bundle-choice.mjs";
 // CSS measured again that day at 27415 bytes, with the flag in a frame; its budget raised to the next 100 bytes.
 // Measured on 2026-12-25 at 183637 bytes (207685 for the compatibility bundle) with the bar after a jump laying out
 // the distance, the points of a disqualified jump and the gaps around a pushed distance; both raised to the next 100.
+// Measured on 2026-12-25 at 184312 bytes (208419 for the compatibility bundle) with points counted to the centimetre,
+// DSJ2's counting as a setting and the rule kept with replays and competitions; both raised to the next 100.
 export const DIST_BUDGETS = {
-  JS_GZIP_BUDGET_BYTES: 183_700,
-  COMPAT_JS_GZIP_BUDGET_BYTES: 207_700,
+  JS_GZIP_BUDGET_BYTES: 184_400,
+  COMPAT_JS_GZIP_BUDGET_BYTES: 208_500,
   LANGUAGE_GZIP_BUDGET_BYTES: 15_000,
   CSS_GZIP_BUDGET_BYTES: 27_500,
   // Measured on 2026-10-13: the service worker 3890 bytes gzip (3160 before it kept the release before for the
