@@ -280,7 +280,7 @@ the trace of the first attempt shows the cause. Only a measurement may pass on i
 
 The picture at the top of the README is taken by `e2e/readme-screenshot.shot.ts`, which runs only with the variable
 `BROWSER_TESTS_SCREENSHOTS` set: it plays a jump on the built-in hill at dusk in snowfall and writes the jump
-picture in flight to `docs/screenshot.png`. It is not a test and nothing in CI runs it; it is refreshed by hand when
+picture in flight to `docs/readme-screenshot.png`. It is not a test and nothing in CI runs it; it is refreshed by hand when
 a visible change makes the old picture misleading. The wind is drawn at random, so two runs differ in details.
 
 ```sh
