@@ -7,6 +7,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
+import { pnpmCommand } from "./pnpm-command.mjs";
 import { RELEASE_FILES } from "./release-rules.mjs";
 import { withVersion } from "./version-rules.mjs";
 
@@ -30,8 +31,8 @@ const git = (cwd, ...args) => execFileSync("git", args, { cwd, encoding: "utf8" 
 // script, which only a shell runs. The arguments are fixed here, never from input.
 function pnpm(cwd, args) {
   const entry = process.env["npm_execpath"];
-  if (entry !== undefined && entry !== "" && /pnpm/.test(entry)) {
-    execFileSync(process.execPath, [entry, ...args], { cwd, stdio: "inherit" });
+  if (entry !== undefined && /pnpm/.test(entry)) {
+    execFileSync(...pnpmCommand(entry, args), { cwd, stdio: "inherit" });
     return;
   }
   execFileSync("pnpm", args, { cwd, stdio: "inherit", shell: process.platform === "win32" });
