@@ -182,6 +182,9 @@ describe("the bar of a disqualified jump", () => {
 
   it("shows the name in a competition when it fits, moving the reason right if that makes room", () => {
     expect(nameShown(image(PHASE.gate, "fis"))).toBe(true);
+    // A long name fits only once the reason has moved out of the middle.
+    const longName = "BARDZO DŁUGI SKOCZEK";
+    expect(nameShown(image(PHASE.gate, "fis", WIDTH_PX, longName), longName)).toBe(true);
     const narrowEarly = image(PHASE.outrun, "fis", VIEW_MIN_WIDTH_PX);
     expect(nameShown(narrowEarly)).toBe(true);
     expect(warningShown(narrowEarly)).toBe(true);
