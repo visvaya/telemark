@@ -861,7 +861,7 @@ export const messages: Messages = {
     },
     neededToLead: (points: string, distance: string) => `NA VEDENIE: ${points} ｐｔ (= ${distance} ｍ)`,
     contestTotal: (points: string, place: number) => `${points} (${place})`,
-    disqualified: (reason: string, points: string) => `DISKV. ${reason} ${points}`,
+    disqualified: (reason: string) => `DISKV. ${reason}`,
     distance: (distance: string) => `${distance}\u2009ｍ`,
     speed: (speed: string) => `${speed}\u2009ｋｍ／ｈ`,
     points: (points: string) => `${points}\u2009ｐｔ`,

@@ -140,17 +140,37 @@ describe("the bar of a disqualified jump", () => {
     return true;
   };
 
-  it("says why, and what it counts, within the narrowest picture", () => {
-    const counts = [
-      UI_TEXT.hud.points(formatDecimal(0, 1)),
-      UI_TEXT.hud.points(formatDecimal(-199.2, 1)),
-      UI_TEXT.hud.points(formatDecimal(199.2, 1)),
-    ];
-    for (const reason of Object.values(UI_TEXT.disqualificationReasons)) {
-      for (const value of counts) {
-        expect(textWidth(UI_TEXT.hud.disqualified(reason, value))).toBeLessThanOrEqual(VIEW_MIN_WIDTH_PX - 10);
+  it("draws the points at the right edge, where they stay whatever the reason says", () => {
+    const value = UI_TEXT.hud.points(formatDecimal(-199.2, 1));
+    for (const width of [WIDTH_PX, VIEW_MIN_WIDTH_PX]) {
+      const from = width - 5 - textWidth(value);
+      const field = (fb: FrameBuffer): number[][] =>
+        Array.from({ length: BAR_HEIGHT_PX }, (_, i) => {
+          const y = HEIGHT_PX - BAR_HEIGHT_PX + i;
+          return Array.from(fb.pixels.subarray(y * width + from, (y + 1) * width));
+        });
+      const early = field(image(PHASE.outrun, undefined, width));
+      expect(early.flat().some((p) => warningInk.has(p))).toBe(true);
+      expect(field(image(PHASE.gate, undefined, width))).toEqual(early);
+    }
+  });
+
+  it("leaves a gap between the name and the reason on every width, or gives the reason the name's place", () => {
+    const name = "MACIEJ B.";
+    const nameEnd = 5 + textWidth(name);
+    const glued: string[] = [];
+    // With no points the field at the right is narrow, so the middle reaches the name before the latest place does.
+    for (const points of [-199.2, 0]) {
+      for (let width = VIEW_MIN_WIDTH_PX; width <= 480; width++) {
+        const fb = image(PHASE.outrun, undefined, width, name, points);
+        if (!nameShown(fb, name)) continue;
+        for (let y = HEIGHT_PX - BAR_HEIGHT_PX; y < HEIGHT_PX; y++) {
+          const gap = fb.pixels.subarray(y * width + nameEnd + 1, y * width + nameEnd + 5);
+          if (gap.some((p) => warningInk.has(p))) glued.push(`${points}: ${width}`);
+        }
       }
     }
+    expect([...new Set(glued)]).toEqual([]);
   });
 
   it("draws a different reason for a timeout and for a takeoff before the edge, and the points as the rule counts them", () => {
@@ -175,11 +195,18 @@ describe("the bar of a disqualified jump", () => {
       expect(warningShown(narrow)).toBe(true);
       expect(warningInsideMargins(narrow)).toBe(true);
       expect(nameShown(narrow)).toBe(false);
+      // With no name the reason starts where the name would.
+      const rows = Array.from({ length: BAR_HEIGHT_PX }, (_, i) => HEIGHT_PX - BAR_HEIGHT_PX + i);
+      const inkedAt = (x: number) => rows.some((y) => warningInk.has(narrow.pixels[y * narrow.width + x] ?? -1));
+      expect([5, 6, 7].some((x) => inkedAt(x))).toBe(true);
     }
   });
 
   it("shows the name in a competition when it fits, moving the reason right if that makes room", () => {
     expect(nameShown(image(PHASE.gate, "fis"))).toBe(true);
+    // A long name fits only once the reason has moved out of the middle.
+    const longName = "BARDZO DŁUGI SKOCZEK";
+    expect(nameShown(image(PHASE.gate, "fis", WIDTH_PX, longName), longName)).toBe(true);
     const narrowEarly = image(PHASE.outrun, "fis", VIEW_MIN_WIDTH_PX);
     expect(nameShown(narrowEarly)).toBe(true);
     expect(warningShown(narrowEarly)).toBe(true);

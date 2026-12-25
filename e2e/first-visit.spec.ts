@@ -75,11 +75,14 @@ test.skip(({ traits }) => !traits.desktop, "the first visit is measured once per
  * dropped after a change of language. The commit id in the service worker moves the figure by a few bytes.
  * Raised on 2026-12-24 to 234 100 bytes until the first screen (Firefox measured 234 042) and to 401 400 until the
  * game is stored (Chromium measured 401 335): the header of the menu has a flag that changes the language.
+ * Raised on 2026-12-25 to 234 200 bytes until the first screen (Firefox measured 234 174) and to 401 500 until the
+ * game is stored (Chromium measured 401 408): the bar after a jump centres the distance, keeps a disqualified jump's
+ * points at its edge and leaves equal gaps around a distance a long name pushes aside.
  */
 const FIRST_VISIT_BUDGET = {
-  FIRST_SCREEN_BYTES: 234_100,
+  FIRST_SCREEN_BYTES: 234_200,
   READY_REQUESTS: 32,
-  READY_BYTES: 401_400,
+  READY_BYTES: 401_500,
 } as const;
 
 /** Requests until the first screen, as measured in each engine; 15% of four requests is less than one request. */

@@ -29,12 +29,8 @@ const NOTES_TOP_PX = 57;
 const NOTES_STEP_PX = 12;
 const NOTE_BOX = { width: 27, height: 11, inset: 2 } as const;
 const NOTE_CHARS = 4;
-/**
- * Characters of the field the distance is written in, right-aligned as the original's `Str(x:5:1)` writes it in half
- * metres (a distance under 100 m starts one character further right); the centimetres take one more.
- */
-const BAR_DISTANCE_CHARS = { halfMetres: 5, centimetres: 6 } as const;
-
+/** The widest total and place the right field is expected to hold in a competition. */
+const WIDEST_TOTAL = { points: "0000,0", place: 88 } as const;
 /** How far right a number starts in a field `chars` characters wide, right-aligned in it. */
 const fieldInsetPx = (text: string, chars: number) => Math.max(0, textWidth("0".repeat(chars)) - textWidth(text));
 /**
@@ -290,42 +286,61 @@ export function drawBar(fb: FrameBuffer, m: JumpViewModel, top: number, notesSho
     fb.rect(x, top + 1, 1, BAR_HEIGHT_PX - 1, hudColour(BAR.side));
   }
   const middle = Math.round(fb.width * 0.47);
-  // No distance starts left of the middle; the name keeps this room for the whole jump, so it does not change.
+  // The name keeps this room for the whole jump, so it does not change when the distance appears.
   const name = fittedName(m.playerName, middle - 2 * BAR_TEXT_SIDE_PX);
   const rule = m.contestDisqualification;
   const points = rule === undefined ? L.points : countedPoints(L, rule);
   if (L.finished && L.distanceM === 0) {
     const reason = UI_TEXT.disqualificationReasons[disqualificationCause(L)];
-    const text = UI_TEXT.hud.disqualified(reason, UI_TEXT.hud.points(formatDecimal(points, 1)));
+    const text = UI_TEXT.hud.disqualified(reason);
+    // The points end at the right edge, as after a jump that counted; the reason stands left of them, in the middle
+    // of the picture while it fits there.
+    const value = UI_TEXT.hud.points(formatDecimal(points, 1));
+    const valueAt = fb.width - BAR_TEXT_SIDE_PX - textWidth(value);
+    const latest = valueAt - BAR_TEXT_SIDE_PX - textWidth(text);
     const centred = Math.max(BAR_TEXT_SIDE_PX, Math.round((fb.width - textWidth(text)) / 2));
-    const right = fb.width - BAR_TEXT_SIDE_PX - textWidth(text);
     const nameEnd = BAR_TEXT_SIDE_PX + textWidth(name);
-    // Move the reason to the right edge when that leaves room for the name; otherwise keep it centred.
-    let x = centred;
-    if (nameEnd >= x && nameEnd < right) x = right;
-    if (nameEnd < x) drawText(fb, BAR_TEXT_SIDE_PX, top + BAR_TEXT_TOP_PX, name, { ramp: INK.bar });
+    // The reason moves right when that leaves room for the name; with no room it takes the name's place.
+    const nameFits = nameEnd + BAR_TEXT_SIDE_PX <= latest;
+    let x = Math.min(centred, latest);
+    if (!nameFits) x = BAR_TEXT_SIDE_PX;
+    else if (nameEnd + BAR_TEXT_SIDE_PX > x) x = latest;
+    if (nameFits) drawText(fb, BAR_TEXT_SIDE_PX, top + BAR_TEXT_TOP_PX, name, { ramp: INK.bar });
     drawText(fb, x, top + BAR_TEXT_TOP_PX, text, { ramp: INK.warning });
+    drawText(fb, valueAt, top + BAR_TEXT_TOP_PX, value, { ramp: INK.warning });
     return;
   }
   const nameEnd = drawText(fb, BAR_TEXT_SIDE_PX, top + BAR_TEXT_TOP_PX, name, { ramp: INK.bar });
   if (L.finished) {
     // In a competition the right field holds the total and the place after this jump, as the original's does.
-    const right = notesShown ? barRightText(m, points) : "";
+    const total = barRightText(m, points);
+    const right = notesShown ? total : "";
     // The original writes it from column 248 of its 320; here it ends at the right edge where the speed did,
     // so on a wider picture it does not hang in the middle of the bar.
     const rightAt = fb.width - BAR_TEXT_SIDE_PX - textWidth(right);
     const half = m.halfMetres === true;
-    const distance = formatDistance(L.distanceM, half);
-    const distanceAt =
-      middle + fieldInsetPx(distance, half ? BAR_DISTANCE_CHARS.halfMetres : BAR_DISTANCE_CHARS.centimetres);
+    const distance = UI_TEXT.hud.distance(formatDistance(L.distanceM, half));
     const first = m.contest?.firstDistanceM ?? null;
-    // In the second round both distances, the first one before the field of this one, where there is room.
     const firstText = first === null ? "" : `${UI_TEXT.hud.distance(formatDistance(first, half))}${BAR_DISTANCE_GAP}`;
-    const firstAt = distanceAt - textWidth(firstText);
-    if (firstText !== "" && firstAt > nameEnd + BAR_TEXT_SIDE_PX) {
-      drawText(fb, firstAt, top + BAR_TEXT_TOP_PX, firstText, { ramp: INK.bar });
-    }
-    drawText(fb, distanceAt, top + BAR_TEXT_TOP_PX, UI_TEXT.hud.distance(distance), { ramp: INK.bar });
+    const firstWidth = textWidth(firstText);
+    // The original writes it from column 150 of its 320, so a short distance stands right of the middle; here it is
+    // centred. Where what stands before it keeps it off the middle (the name, and in the second round the first
+    // distance), it stands with equal gaps between the name and the total, which is known before it is shown.
+    const centred = Math.round((fb.width - textWidth(distance)) / 2);
+    const besideName = Math.max(centred, nameEnd + BAR_TEXT_SIDE_PX);
+    const besideFirst = Math.max(centred, nameEnd + BAR_TEXT_SIDE_PX + firstWidth);
+    // In the second round both distances, while this one then ends before the widest total the right field may hold.
+    // The total is not there until the notes are in, so the room for it is kept from the start and nothing jumps.
+    const widest = UI_TEXT.hud.contestTotal(WIDEST_TOTAL.points, WIDEST_TOTAL.place);
+    const totalAt = fb.width - BAR_TEXT_SIDE_PX - textWidth(widest);
+    const showFirst = firstText !== "" && besideFirst + textWidth(distance) + BAR_TEXT_SIDE_PX <= totalAt;
+    const earliest = showFirst ? besideFirst : besideName;
+    const lead = showFirst ? firstWidth : 0;
+    const totalRoom = BAR_TEXT_SIDE_PX + textWidth(total);
+    const evenly = Math.round((nameEnd + fb.width - totalRoom - lead - textWidth(distance)) / 2) + lead;
+    const distanceAt = earliest > centred ? evenly : earliest;
+    if (showFirst) drawText(fb, distanceAt - firstWidth, top + BAR_TEXT_TOP_PX, firstText, { ramp: INK.bar });
+    drawText(fb, distanceAt, top + BAR_TEXT_TOP_PX, distance, { ramp: INK.bar });
     if (right !== "") drawText(fb, rightAt, top + BAR_TEXT_TOP_PX, right, { ramp: INK.bar });
     return;
   }
