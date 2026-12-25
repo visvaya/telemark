@@ -177,6 +177,10 @@ describe("the bar of a disqualified jump", () => {
       expect(warningShown(narrow)).toBe(true);
       expect(warningInsideMargins(narrow)).toBe(true);
       expect(nameShown(narrow)).toBe(false);
+      // With no name the reason starts where the name would.
+      const rows = Array.from({ length: BAR_HEIGHT_PX }, (_, i) => HEIGHT_PX - BAR_HEIGHT_PX + i);
+      const inkedAt = (x: number) => rows.some((y) => warningInk.has(narrow.pixels[y * narrow.width + x] ?? -1));
+      expect([5, 6, 7].some((x) => inkedAt(x))).toBe(true);
     }
   });
 

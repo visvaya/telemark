@@ -304,10 +304,12 @@ export function drawBar(fb: FrameBuffer, m: JumpViewModel, top: number, notesSho
     const latest = valueAt - BAR_TEXT_SIDE_PX - textWidth(text);
     const centred = Math.max(BAR_TEXT_SIDE_PX, Math.round((fb.width - textWidth(text)) / 2));
     const nameEnd = BAR_TEXT_SIDE_PX + textWidth(name);
-    // The reason moves right when that leaves room for the name; otherwise the name is left out.
+    // The reason moves right when that leaves room for the name; with no room it takes the name's place.
+    const nameFits = nameEnd < latest;
     let x = Math.min(centred, latest);
-    if (nameEnd >= x && nameEnd < latest) x = latest;
-    if (nameEnd < x) drawText(fb, BAR_TEXT_SIDE_PX, top + BAR_TEXT_TOP_PX, name, { ramp: INK.bar });
+    if (!nameFits) x = BAR_TEXT_SIDE_PX;
+    else if (nameEnd >= x) x = latest;
+    if (nameFits) drawText(fb, BAR_TEXT_SIDE_PX, top + BAR_TEXT_TOP_PX, name, { ramp: INK.bar });
     drawText(fb, x, top + BAR_TEXT_TOP_PX, text, { ramp: INK.warning });
     drawText(fb, valueAt, top + BAR_TEXT_TOP_PX, value, { ramp: INK.warning });
     return;
