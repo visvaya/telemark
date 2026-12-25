@@ -166,8 +166,65 @@ describe("the bar after a competition jump", () => {
   it("holds both distances in the second round, the first left of this one", () => {
     const first = bar(HUD);
     const one = bar({ ...HUD, firstDistanceM: null });
-    const middle = Math.round(WIDTH_PX * 0.47);
-    expect(differs(first, one, top, bottom, middle - textWidth(UI_TEXT.hud.distance("27,5")) - 12, middle)).toBe(true);
-    expect(differs(first, one, top, bottom, middle, WIDTH_PX)).toBe(false);
+    const distanceAt = Math.round((WIDTH_PX - textWidth(UI_TEXT.hud.distance("95,6"))) / 2);
+    const room = textWidth(UI_TEXT.hud.distance("27,5")) + 12;
+    expect(differs(first, one, top, bottom, distanceAt - room, distanceAt)).toBe(true);
+    expect(differs(first, one, top, bottom, distanceAt, WIDTH_PX)).toBe(false);
+  });
+});
+
+/** The first column after a name on the bar. */
+const afterName = (name: string) => SIDE_PX + textWidth(name) + 1;
+
+describe("where the bar after a jump writes the distance", () => {
+  const top = HEIGHT_PX - BAR_HEIGHT_PX;
+
+  /** The bar of a jump that is over, before the notes: the name and the distances, with an empty right field. */
+  function barOf(widthPx: number, distanceM: number, playerName = "GRACZ 1", contest?: ContestJumpHud): FrameBuffer {
+    const state = { ...finished(), logic: { ...finished().logic, distanceM } };
+    const fb = new FrameBuffer(widthPx, HEIGHT_PX);
+    drawBar(fb, { ...modelOf(state, contest), playerName }, top, false);
+    return fb;
+  }
+
+  /** The first and last column with anything written from `fromPx` on. */
+  function writtenFrom(fb: FrameBuffer, fromPx: number): [number, number] {
+    const fill = fb.pixels[(top + 1) * fb.width + 1];
+    const columns: number[] = [];
+    for (let x = fromPx; x < fb.width - 1; x += 1)
+      for (let y = top + 1; y < HEIGHT_PX - 1; y += 1) {
+        if (fb.pixels[y * fb.width + x] !== fill) columns.push(x);
+      }
+    return [Math.min(...columns), Math.max(...columns)];
+  }
+
+  it.each([VIEW_MIN_WIDTH_PX, WIDTH_PX, 640])("centres it on a picture %i wide, whatever its length", (widthPx) => {
+    for (const distanceM of [9.8, 19.8, 95.6, 195.25]) {
+      const [left, right] = writtenFrom(barOf(widthPx, distanceM), afterName("GRACZ 1"));
+      expect(Math.abs((left + right + 1) / 2 - widthPx / 2)).toBeLessThanOrEqual(1.5);
+    }
+  });
+
+  it("starts it after a name that reaches the middle of the narrowest picture", () => {
+    const name = "W".repeat(17);
+    expect(textWidth(name)).toBeLessThanOrEqual(Math.round(VIEW_MIN_WIDTH_PX * 0.47) - 2 * SIDE_PX);
+    const centredAt = (VIEW_MIN_WIDTH_PX - textWidth(UI_TEXT.hud.distance("195,25"))) / 2;
+    expect(afterName(name)).toBeGreaterThan(centredAt - SIDE_PX);
+    const [left] = writtenFrom(barOf(VIEW_MIN_WIDTH_PX, 195.25, name), afterName(name));
+    expect(left).toBeGreaterThanOrEqual(SIDE_PX + textWidth(name) + SIDE_PX);
+  });
+
+  it("moves it right of the middle when the first distance of the round needs the room", () => {
+    const firstWidth = textWidth(`${UI_TEXT.hud.distance("27,5")}  `);
+    const centredAt = Math.round((WIDTH_PX - textWidth(UI_TEXT.hud.distance("95,6"))) / 2);
+    // The first name under which the first distance no longer fits before a centred one.
+    const length = Array.from({ length: 30 }, (_, i) => i + 1).find(
+      (n) => SIDE_PX + textWidth("I".repeat(n)) + SIDE_PX + firstWidth > centredAt + 2,
+    );
+    const name = "I".repeat(length ?? 0);
+    const both = barOf(WIDTH_PX, 95.6, name, HUD);
+    const one = barOf(WIDTH_PX, 95.6, name, { ...HUD, firstDistanceM: null });
+    expect(both.pixels).not.toEqual(one.pixels);
+    expect(writtenFrom(both, afterName(name))[1]).toBeGreaterThan(writtenFrom(one, afterName(name))[1]);
   });
 });

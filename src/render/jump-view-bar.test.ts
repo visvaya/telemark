@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { OWN_HILLS } from "../game/hill-choice";
 import { startTrainingJump } from "../game/training-session";
-import { formatDecimal } from "../text/decimal";
+import { formatDecimal, formatDistance } from "../text/decimal";
 import { PHASE } from "../sim/jump-logic";
 import { LANGUAGE_IDS, type LanguageId } from "../text/language";
 import type { Messages } from "../text/messages";
@@ -71,6 +71,18 @@ function rightOf(fromPx: number, name: string, moment: "flight" | "landed"): num
   return Array.from({ length: BAR_HEIGHT_PX }, (_, y) => row(fb, top + y).slice(fromPx));
 }
 
+/** The distance after a jump as written on the narrowest bar, and whether a gap stands before it. */
+function distanceOf(name: string, widthPx: number): { written: number[][]; clear: boolean } {
+  const rows = rightOf(0, name, "landed").slice(1, -1);
+  const fill = hudColour(0x05);
+  const last = Math.max(...rows.map((pixels) => pixels.slice(0, -1).findLastIndex((p) => p !== fill)));
+  const from = last + 1 - widthPx;
+  return {
+    written: rows.map((pixels) => pixels.slice(from, last + 1)),
+    clear: rows.every((pixels) => pixels.slice(from - 3, from).every((p) => p === fill)),
+  };
+}
+
 /** As many characters as the longest name there is: that of a jumper in a replay of the original. */
 const LONGEST_NAME = "W".repeat(25);
 /** As many characters as have room before the distance on the narrowest picture, without the round. */
@@ -88,10 +100,12 @@ describe.each(LANGUAGE_IDS)("the name in the bar in %s", (language) => {
 
   it.each([1, 2])("stays clear of the distance and of the speed, however long, in round %i", (round) => {
     const name = UI_TEXT.competition.hudName(LONGEST_NAME, round);
-    // The distance starts in the middle of the bar; the speed ends at its right edge.
-    const distanceLeftPx = Math.round(VIEW_MIN_WIDTH_PX * 0.47) - 4;
+    // The distance stands after the name; the speed ends at the right edge of the bar.
+    const widthPx = textWidth(UI_TEXT.hud.distance(formatDistance(100.37, false)));
+    const beside = distanceOf(name, widthPx);
+    expect(beside.written).toEqual(distanceOf("", widthPx).written);
+    expect(beside.clear).toBe(true);
     const speedLeftPx = VIEW_MIN_WIDTH_PX - 5 - textWidth(UI_TEXT.hud.speed("100.8"));
-    expect(rightOf(distanceLeftPx, name, "landed")).toEqual(rightOf(distanceLeftPx, "", "landed"));
     expect(rightOf(speedLeftPx, name, "flight")).toEqual(rightOf(speedLeftPx, "", "flight"));
   });
 

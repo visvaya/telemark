@@ -29,12 +29,6 @@ const NOTES_TOP_PX = 57;
 const NOTES_STEP_PX = 12;
 const NOTE_BOX = { width: 27, height: 11, inset: 2 } as const;
 const NOTE_CHARS = 4;
-/**
- * Characters of the field the distance is written in, right-aligned as the original's `Str(x:5:1)` writes it in half
- * metres (a distance under 100 m starts one character further right); the centimetres take one more.
- */
-const BAR_DISTANCE_CHARS = { halfMetres: 5, centimetres: 6 } as const;
-
 /** How far right a number starts in a field `chars` characters wide, right-aligned in it. */
 const fieldInsetPx = (text: string, chars: number) => Math.max(0, textWidth("0".repeat(chars)) - textWidth(text));
 /**
@@ -290,7 +284,7 @@ export function drawBar(fb: FrameBuffer, m: JumpViewModel, top: number, notesSho
     fb.rect(x, top + 1, 1, BAR_HEIGHT_PX - 1, hudColour(BAR.side));
   }
   const middle = Math.round(fb.width * 0.47);
-  // No distance starts left of the middle; the name keeps this room for the whole jump, so it does not change.
+  // The name keeps this room for the whole jump, so it does not change when the distance appears.
   const name = fittedName(m.playerName, middle - 2 * BAR_TEXT_SIDE_PX);
   const rule = m.contestDisqualification;
   const points = rule === undefined ? L.points : countedPoints(L, rule);
@@ -322,17 +316,20 @@ export function drawBar(fb: FrameBuffer, m: JumpViewModel, top: number, notesSho
     // so on a wider picture it does not hang in the middle of the bar.
     const rightAt = fb.width - BAR_TEXT_SIDE_PX - textWidth(right);
     const half = m.halfMetres === true;
-    const distance = formatDistance(L.distanceM, half);
-    const distanceAt =
-      middle + fieldInsetPx(distance, half ? BAR_DISTANCE_CHARS.halfMetres : BAR_DISTANCE_CHARS.centimetres);
+    const distance = UI_TEXT.hud.distance(formatDistance(L.distanceM, half));
     const first = m.contest?.firstDistanceM ?? null;
-    // In the second round both distances, the first one before the field of this one, where there is room.
     const firstText = first === null ? "" : `${UI_TEXT.hud.distance(formatDistance(first, half))}${BAR_DISTANCE_GAP}`;
-    const firstAt = distanceAt - textWidth(firstText);
-    if (firstText !== "" && firstAt > nameEnd + BAR_TEXT_SIDE_PX) {
-      drawText(fb, firstAt, top + BAR_TEXT_TOP_PX, firstText, { ramp: INK.bar });
-    }
-    drawText(fb, distanceAt, top + BAR_TEXT_TOP_PX, UI_TEXT.hud.distance(distance), { ramp: INK.bar });
+    const firstWidth = textWidth(firstText);
+    // The original writes it from column 150 of its 320, so a short distance stands right of the middle; here it is
+    // centred, and moves right only for what stands before it: the name, and in the second round the first distance.
+    const centred = Math.round((fb.width - textWidth(distance)) / 2);
+    const besideName = Math.max(centred, nameEnd + BAR_TEXT_SIDE_PX);
+    const besideFirst = Math.max(centred, nameEnd + BAR_TEXT_SIDE_PX + 1 + firstWidth);
+    // In the second round both distances, where this one then still starts in the left half of the bar.
+    const showFirst = firstText !== "" && besideFirst <= Math.max(centred, Math.round(fb.width / 2));
+    const distanceAt = showFirst ? besideFirst : besideName;
+    if (showFirst) drawText(fb, distanceAt - firstWidth, top + BAR_TEXT_TOP_PX, firstText, { ramp: INK.bar });
+    drawText(fb, distanceAt, top + BAR_TEXT_TOP_PX, distance, { ramp: INK.bar });
     if (right !== "") drawText(fb, rightAt, top + BAR_TEXT_TOP_PX, right, { ramp: INK.bar });
     return;
   }
