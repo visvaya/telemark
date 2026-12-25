@@ -51,11 +51,14 @@ export function checkJump(hill: HillChoice, seed: number, inputsText: string): J
   const inputs = inputsText.length > MAX_INPUTS_CHARS ? null : decodeInputs(inputsText);
   if (inputs === null || inputs.length > MAX_JUMP_FRAMES) return BAD;
   let jump = startChallengeJump(hill, seed);
-  for (const input of inputs) {
+  for (const [i, input] of inputs.entries()) {
     if (!isAllowed(jump, input)) return BAD;
     jump = stepTrainingJump(jump, input);
     const { finished, distanceM, points, fallType, frame } = jump.state.logic;
-    if (finished) return { ok: true, jump: { distanceM, points, fell: fallType !== 0, frames: frame } };
+    if (!finished) continue;
+    // Input after the score would only take room in the database.
+    if (i !== inputs.length - 1) return BAD;
+    return { ok: true, jump: { distanceM, points, fell: fallType !== 0, frames: frame } };
   }
   return BAD;
 }

@@ -94,7 +94,7 @@ const useAttempt: Handler = async ({ dayStore, nowMs }, player, body) => {
   const [day, attempt] = [field(body, "day"), field(body, "attempt")];
   if (typeof day !== "string" || !isAttemptId(attempt)) return refusal("badRequest");
   if (keptDayStartMs(day, nowMs()) === null) return refusal("unknownAttempt");
-  const outcome = await dayStore(day).use(player, attempt);
+  const outcome = await dayStore(day).use(player, attempt, nowMs());
   return outcome.ok ? answer({ attemptsLeft: outcome.attemptsLeft }) : refusal(outcome.error);
 };
 

@@ -24,10 +24,6 @@ describe("the check of a jump", () => {
     });
   });
 
-  it("reads nothing after the score", () => {
-    expect(check([...inputs, START, START])).toEqual(check(inputs));
-  });
-
   it("refuses a start later than the first frame that allows it, which would meet another wind", () => {
     expect(check(inputs.toSpliced(startIndex, 0, IDLE))).toEqual({ ok: false, error: "badInputs" });
   });
@@ -38,6 +34,7 @@ describe("the check of a jump", () => {
 
   it.each([
     ["ends before the score", inputs.slice(0, -1)],
+    ["goes on after the score", [...inputs, IDLE]],
     ["is empty", []],
     ["never starts", Array.from({ length: 3000 }, () => IDLE)],
     ["is longer than any jump", Array.from({ length: 6001 }, () => IDLE)],

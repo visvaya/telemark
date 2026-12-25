@@ -7,6 +7,11 @@ export const CHALLENGE = {
    * 14 ms. A jump left before, on the gate or on the inrun, costs nothing. A jump that ends counts wherever it ends.
    */
   COUNTS_FROM_FRAME_PAST_EDGE: 1,
+  /**
+   * How long after its start an open attempt takes another jump without asking the server. Asked later, the server
+   * starts the attempt anew, so a jump always has most of the lifetime ahead of it.
+   */
+  ATTEMPT_REUSE_MS: 5 * 60_000,
   /** How long after its start an attempt still takes a jump: the jump, the wait on the gate and a lost connection. */
   ATTEMPT_LIFETIME_MS: 15 * 60_000,
   /** How long a day and everything in it is kept after its end. */

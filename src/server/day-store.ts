@@ -5,6 +5,8 @@ import { challengeHill, checkJump } from "../challenge/jump-check";
 import { TABLE_SCHEMA, nameOfListed, putJump, removePlayer, tableRows, type Sql } from "./day-table";
 
 export interface DayDeps {
+  /** Runs a change of the database as one: when it fails halfway, nothing of it stays. */
+  atomically: <T>(change: () => T) => T;
   sql: Sql;
   startMs: number;
   /** 32 random bits, from a source nobody can predict: the seed of the day is a secret until an attempt starts. */
@@ -14,7 +16,7 @@ export interface DayDeps {
 type Refused<E extends string> = { ok: false; error: E };
 type StartRefusal = "noAttempts" | "alreadySent" | "dayFull";
 export type IssueOutcome = { ok: true; started: StartedAttempt } | Refused<StartRefusal | "dayOver">;
-export type UseOutcome = { ok: true; attemptsLeft: number } | Refused<"unknownAttempt">;
+export type UseOutcome = { ok: true; attemptsLeft: number } | Refused<"unknownAttempt" | "expired">;
 export type RecordOutcome =
   | { ok: true; result: JumpResult }
   | Refused<"unknownAttempt" | "alreadySent" | "expired" | "tooFast" | "badInputs">;
@@ -28,9 +30,9 @@ export interface JumpToRecord {
 
 /**
  * Bounds what a flood of made-up players can write in a day: an attempt writes at most 7 rows, from its start to its
- * place in the table, and the host allows 100 000 a day on its free plan.
+ * place in the table, and 3 more when it is deleted. The host allows 100 000 a day on its free plan.
  */
-const MAX_ATTEMPTS_PER_DAY = 12_000;
+const MAX_ATTEMPTS_PER_DAY = 9000;
 /** A jump cannot be over sooner than it lasts; the allowance is for clocks and the first frames of a slow device. */
 const CLOCK_ALLOWANCE_MS = 2000;
 const FRAMES_PER_SECOND = 70;
@@ -66,7 +68,7 @@ const isExpired = (issuedMs: number, nowMs: number): boolean => nowMs - issuedMs
 
 /**
  * Keeps the start of an attempt in the player's open row, or in a new one. Told twice, as after a lost answer, it
- * changes nothing: the attempt goes on from its first start.
+ * changes nothing while the attempt still has time for a jump.
  */
 function keepStart(
   sql: Sql,
@@ -78,7 +80,7 @@ function keepStart(
   if (same?.used === true) return { ok: false, error: "alreadySent" };
   const attemptsLeft = CHALLENGE.ATTEMPTS_PER_DAY - attempts.filter((known) => known.used).length;
   if (attemptsLeft <= 0) return { ok: false, error: "noAttempts" };
-  if (same !== undefined && !isExpired(same.issuedMs, nowMs)) return { ok: true, attemptsLeft };
+  if (same !== undefined && nowMs - same.issuedMs <= CHALLENGE.ATTEMPT_REUSE_MS) return { ok: true, attemptsLeft };
   const open = attempts.find((known) => !known.used);
   if (open !== undefined) {
     sql("UPDATE attempts SET attempt = ?, revision = ?, issued_ms = ? WHERE id = ?", attempt, revision, nowMs, open.id);
@@ -102,7 +104,7 @@ function keepStart(
  * One day of the challenge over its own database. The calls are synchronous from the first read to the last write, so
  * two requests cannot both take a player's last attempt.
  */
-export function createDayStore({ sql, startMs, randomSeed }: DayDeps) {
+export function createDayStore({ sql, atomically, startMs, randomSeed }: DayDeps) {
   const endMs = startMs + DAY_MS;
   const exists = (): boolean => sql("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'day'").length > 0;
 
@@ -135,10 +137,14 @@ export function createDayStore({ sql, startMs, randomSeed }: DayDeps) {
     return kept.ok ? { ok: true, started: { ...conditionsOfDay, attemptsLeft: kept.attemptsLeft } } : kept;
   }
 
-  /** Counts a started attempt: its jumper has left the edge. Told again, it changes nothing. */
-  function use(player: string, attempt: string): UseOutcome {
+  /**
+   * Counts a started attempt: its jumper has left the edge. Told again, it changes nothing. An attempt too old to take
+   * the jump is not counted.
+   */
+  function use(player: string, attempt: string, nowMs: number): UseOutcome {
     const known = exists() ? attemptsOf(sql, player).find((of) => of.attempt === attempt) : undefined;
     if (known === undefined) return { ok: false, error: "unknownAttempt" };
+    if (!known.used && isExpired(known.issuedMs, nowMs)) return { ok: false, error: "expired" };
     if (!known.used) sql("UPDATE attempts SET used = 1 WHERE id = ?", known.id);
     return { ok: true, attemptsLeft: attemptsLeft(player) };
   }
@@ -232,7 +238,18 @@ export function createDayStore({ sql, startMs, randomSeed }: DayDeps) {
     );
   }
 
-  return { issue, use, record, table, replay, forget };
+  return {
+    issue: (...args: Parameters<typeof issue>) => atomically(() => issue(...args)),
+    use,
+    record: (...args: Parameters<typeof record>) => atomically(() => record(...args)),
+    table,
+    replay,
+    forget: (...args: Parameters<typeof forget>) => {
+      atomically(() => {
+        forget(...args);
+      });
+    },
+  };
 }
 
 export type DayStore = ReturnType<typeof createDayStore>;

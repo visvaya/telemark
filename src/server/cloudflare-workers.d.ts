@@ -6,6 +6,8 @@ declare module "cloudflare:workers" {
       readonly sql: {
         exec: (query: string, ...params: (string | number)[]) => { toArray: () => Record<string, unknown>[] };
       };
+      /** Rolls back what `change` has written when it throws. */
+      transactionSync: <T>(change: () => T) => T;
       getAlarm: () => Promise<number | null>;
       setAlarm: (atMs: number) => Promise<void>;
       deleteAll: () => Promise<void>;

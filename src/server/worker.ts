@@ -35,6 +35,7 @@ export class ChallengeDay extends DurableObject {
     this.#deleteAtMs = startMs + (1 + CHALLENGE.RETENTION_DAYS) * DAY_MS;
     this.#store = createDayStore({
       sql: (query, ...params) => storage.sql.exec(query, ...params).toArray(),
+      atomically: (change) => storage.transactionSync(change),
       startMs,
       randomSeed: () => crypto.getRandomValues(new Uint32Array(1))[0] ?? 0,
     });
@@ -46,8 +47,8 @@ export class ChallengeDay extends DurableObject {
     return this.#store.issue(player, attempt, revision, nowMs);
   }
 
-  use(player: string, attempt: string): UseOutcome {
-    return this.#store.use(player, attempt);
+  use(player: string, attempt: string, nowMs: number): UseOutcome {
+    return this.#store.use(player, attempt, nowMs);
   }
 
   record(jump: JumpToRecord, nowMs: number): RecordOutcome {

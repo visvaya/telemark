@@ -57,8 +57,8 @@ describe("a day of the challenge", () => {
       expect(store.issue("a", `${used}`, CHALLENGE_REVISION, NOON_MS)).toMatchObject({ ok: true });
       expect(store.table("a").attemptsLeft).toBe(CHALLENGE.ATTEMPTS_PER_DAY - used + 1);
       const left = { ok: true, attemptsLeft: CHALLENGE.ATTEMPTS_PER_DAY - used };
-      expect(store.use("a", `${used}`)).toEqual(left);
-      expect(store.use("a", `${used}`)).toEqual(left);
+      expect(store.use("a", `${used}`, NOON_MS)).toEqual(left);
+      expect(store.use("a", `${used}`, NOON_MS)).toEqual(left);
     }
     expect(store.issue("a", "9", CHALLENGE_REVISION, NOON_MS)).toEqual({ ok: false, error: "noAttempts" });
     expect(store.table("b").attemptsLeft).toBe(CHALLENGE.ATTEMPTS_PER_DAY);
@@ -66,26 +66,36 @@ describe("a day of the challenge", () => {
 
   it("counts no attempt it does not know", () => {
     const { store } = openDay();
-    expect(store.use("a", "1")).toEqual({ ok: false, error: "unknownAttempt" });
+    expect(store.use("a", "1", NOON_MS)).toEqual({ ok: false, error: "unknownAttempt" });
     store.issue("a", "1", CHALLENGE_REVISION, NOON_MS);
-    expect(store.use("b", "1")).toEqual({ ok: false, error: "unknownAttempt" });
+    expect(store.use("b", "1", NOON_MS)).toEqual({ ok: false, error: "unknownAttempt" });
   });
 
-  it("answers a start told twice the same and lets the attempt go on from its first start", () => {
+  it("answers a start told twice the same and starts the attempt anew only when it has grown old", () => {
     const { store, database } = openDay();
     const issuedMs = () => database.prepare("SELECT issued_ms FROM attempts").all();
     const first = store.issue("a", "1", CHALLENGE_REVISION, NOON_MS);
     expect(store.issue("a", "1", CHALLENGE_REVISION, NOON_MS + MINUTE_MS)).toEqual(first);
     expect(issuedMs()).toEqual([{ issued_ms: NOON_MS }]);
-    const lateMs = NOON_MS + CHALLENGE.ATTEMPT_LIFETIME_MS + 1;
+    const lateMs = NOON_MS + CHALLENGE.ATTEMPT_REUSE_MS + 1;
     expect(store.issue("a", "1", CHALLENGE_REVISION, lateMs)).toEqual(first);
     expect(issuedMs()).toEqual([{ issued_ms: lateMs }]);
+  });
+
+  it("does not count an attempt too old to take the jump, unless it counts already", () => {
+    const { store } = openDay();
+    const lateMs = NOON_MS + CHALLENGE.ATTEMPT_LIFETIME_MS + 1;
+    store.issue("a", "1", CHALLENGE_REVISION, NOON_MS);
+    expect(store.use("a", "1", lateMs)).toEqual({ ok: false, error: "expired" });
+    expect(store.table("a").attemptsLeft).toBe(CHALLENGE.ATTEMPTS_PER_DAY);
+    store.use("a", "1", NOON_MS);
+    expect(store.use("a", "1", lateMs)).toEqual({ ok: true, attemptsLeft: CHALLENGE.ATTEMPTS_PER_DAY - 1 });
   });
 
   it("starts no attempt again once it is used", () => {
     const { store } = openDay();
     store.issue("a", "1", CHALLENGE_REVISION, NOON_MS);
-    store.use("a", "1");
+    store.use("a", "1", NOON_MS);
     expect(store.issue("a", "1", CHALLENGE_REVISION, NOON_MS)).toEqual({ ok: false, error: "alreadySent" });
     expect(store.table("a").attemptsLeft).toBe(CHALLENGE.ATTEMPTS_PER_DAY - 1);
   });
@@ -108,7 +118,7 @@ describe("a day of the challenge", () => {
       store.issue("b", `b${i}`, 1, startMs);
     }
     expect(rowCount()).toBe(2);
-    database.exec(`WITH RECURSIVE n (i) AS (SELECT 3 UNION ALL SELECT i + 1 FROM n WHERE i < 12000)
+    database.exec(`WITH RECURSIVE n (i) AS (SELECT 3 UNION ALL SELECT i + 1 FROM n WHERE i < 9000)
       INSERT INTO attempts (id, player, attempt, revision, issued_ms) SELECT i, 'p' || i, 'x', 1, 0 FROM n`);
     expect(store.issue("c", "c0", 1, startMs)).toEqual({ ok: false, error: "dayFull" });
     expect(store.issue("a", "a9", 1, startMs)).toMatchObject({ ok: true });
@@ -273,11 +283,30 @@ describe("a day of the challenge", () => {
     expect(store.table("b")).toMatchObject({ playerCount: 2, attemptsLeft: 2 });
   });
 
+  it("keeps nothing of a jump whose last write fails, so that it can be sent again", () => {
+    const { store, jump, database } = openDay();
+    jump("b", "1", 1);
+    const before = store.table(null);
+    store.issue("a", "1", CHALLENGE_REVISION, NOON_MS);
+    const send = () =>
+      store.record({ player: "a", attempt: "1", name: "A", inputs: jumpNumber(0).inputs }, NOON_MS + MINUTE_MS);
+    database.exec("CREATE TRIGGER full BEFORE UPDATE ON top BEGIN SELECT RAISE(ABORT, 'full'); END");
+    expect(send).toThrow("full");
+    expect(() => {
+      store.forget("b", NOON_MS);
+    }).toThrow("full");
+    expect(store.table(null)).toEqual(before);
+    database.exec("DROP TRIGGER full");
+    expect(send()).toMatchObject({ ok: true });
+    expect(store.table("a")).toMatchObject({ playerCount: 2, attemptsLeft: 2 });
+    expect(store.table("a").rows).toHaveLength(2);
+  });
+
   it("reads through no table of all players or attempts, only the top of one in order", () => {
     const { store, startMs, jump, database, statements } = openDay();
     jump("a", "1", 0);
     jump("a", "2", 1);
-    store.use("a", "2");
+    store.use("a", "2", NOON_MS);
     store.table("a");
     store.replay(1, startMs + 2 * DAY_MS);
     store.forget("a", NOON_MS);
@@ -295,7 +324,7 @@ describe("a day of the challenge", () => {
     jump("a", "1", 0);
     statements.length = 0;
     store.table("a");
-    store.use("a", "1");
+    store.use("a", "1", NOON_MS);
     store.record({ player: "a", attempt: "1", name: "A", inputs: jumpNumber(0).inputs }, NOON_MS + 2 * MINUTE_MS);
     expect(statements.filter((query) => !query.startsWith("SELECT"))).toEqual([]);
   });

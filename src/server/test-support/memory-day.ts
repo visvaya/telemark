@@ -23,6 +23,17 @@ export function memoryDay(day = TEST_DAY): {
       statements.push(query);
       return database.prepare(query).all(...params);
     },
+    atomically: (change) => {
+      database.exec("BEGIN");
+      try {
+        const result = change();
+        database.exec("COMMIT");
+        return result;
+      } catch (error) {
+        database.exec("ROLLBACK");
+        throw error;
+      }
+    },
     startMs,
     randomSeed: () => TEST_SEED,
   });

@@ -23,11 +23,13 @@ The game sends no result. It sends what the player pressed in each frame, and th
 with the same code (`src/sim`), which gives the same result in every engine. What the server accepts:
 
 - an attempt it has started itself, for the player who asks, at most 15 minutes ago;
-- input that the game could have produced: nothing before the gate opens, then the start at once, and a jump that ends;
+- input that the game could have produced: nothing before the gate opens, then the start at once, and a jump that ends, with nothing
+  after its score;
 - a jump sent no sooner than it lasts.
 
 A request sent again, as after a lost connection, changes nothing: the same start gives the same conditions and the
-same jump the same answer. An attempt left before the takeoff can be used again without asking the server.
+same jump the same answer. An attempt left before the takeoff can be used again for five minutes without asking the server; asked later, the
+server starts it anew.
 
 `CHALLENGE_REVISION` names the version of the jumps. The server takes no attempt from a game with another one, whose
 result would differ from what the player saw. `challenge-revision.test.ts` fails when the jumps change and the
@@ -56,7 +58,7 @@ player did not practise in the same conditions on their own.
 | `POST forget` | deletes the player's jumps and name of the given day |
 
 An error is a word from `CHALLENGE_ERRORS` (`src/challenge/protocol.ts`) with its HTTP status. Answers are never
-cached. A network (an IPv4 address or an IPv6 /64) may ask 60 times and start 8 attempts a minute, a message has a size
+cached. A network (an IPv4 address or an IPv6 /64) may ask 60 times and start 6 attempts a minute, a message has a size
 limit, and a day takes a limited number of attempts.
 
 A day's table is kept ready in one row, so that a look at it reads a few rows however many have jumped. The host's free

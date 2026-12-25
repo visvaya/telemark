@@ -138,10 +138,10 @@ A single source: `public/_headers` (the Cloudflare static assets format). The te
 - All responses: `Content-Security-Policy` (own address only, apart from the visit counter's script and report
   address, README "Privacy"; no styles inlined in the page and one inline script, the check for an old browser,
   allowed by its hash; fonts only as `data:`), `Permissions-Policy`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`.
-- `/assets/*`: `Cache-Control: no-cache`, like the other files. The long cache (`immutable`) was removed: the host
-  also attaches the header to 404 responses, and for a few seconds after a deployment a file of the new release
-  can be unavailable on the server that happens to answer (observed); the browser would keep such a response for
-  a year. After the first visit these files are served by the service worker anyway.
+- `/assets/*`: `Cache-Control: no-cache`, like the other files. The long cache (`immutable`) was removed: for a
+  few seconds after a deployment a file of the new release can be unavailable on the server that happens to answer
+  (observed), and the host attached the header to that 404 too, which the browser would keep for a year. The game's
+  own server now answers unknown addresses, with `no-store`. After the first visit these files are served by the service worker anyway.
 - The page, `sw.js`, `release.json`, manifest, icons, licence: `Cache-Control: no-cache`.
 - Rules matching the same path add up, and the same header from two rules would be joined with a comma, so no two
   rules set the same header for one path (a test enforces this).
