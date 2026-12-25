@@ -12,7 +12,10 @@ export async function ageStoredReplays(page: Page, days: number, { records = fal
     new Promise<number>((resolve, reject) => {
       // The game creates the database with its first write; opening it earlier would leave it without its store.
       void indexedDB.databases().then((known) => {
-        if (!known.some((db) => db.name === "telemark-replays")) return resolve(0);
+        if (!known.some((db) => db.name === "telemark-replays")) {
+          resolve(0);
+          return;
+        }
         const open = indexedDB.open("telemark-replays");
         open.addEventListener("error", () => reject(new Error("The database of the replays did not open")));
         open.addEventListener("success", () => {

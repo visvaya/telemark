@@ -235,7 +235,10 @@ export function MenuScreen({
     input.value = "";
     if (files.length === 0) return;
     const chosen = await Promise.all([bytesOf(files, "dsj.exe"), bytesOf(files, "dsj.dat")]).catch(() => null);
-    if (chosen === null) return setMessage({ text: UI_TEXT.fileNotRead, error: true });
+    if (chosen === null) {
+      setMessage({ text: UI_TEXT.fileNotRead, error: true });
+      return;
+    }
     const [exe, dat] = chosen;
     // Files may come one at a time (some pickers allow only one), so new ones join those chosen before.
     const told = await onChooseFiles({ ...(exe ? { exe } : {}), ...(dat ? { dat } : {}) });
