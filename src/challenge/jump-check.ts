@@ -27,7 +27,8 @@ export function challengeHill(hillId: string): HillChoice | null {
 }
 
 /** @internal Exported for tests and tools; the game does not import it. */
-export const startChallengeJump = (hill: HillChoice, seed: number): TrainingJump => startTrainingJump(hill, seed);
+export const startChallengeJump = (hill: HillChoice, seed: number): TrainingJump =>
+  startTrainingJump(hill, seed, "centimetre");
 
 const isIdle = (input: FrameInput): boolean => !input.left && !input.right && input.dy === 0;
 
