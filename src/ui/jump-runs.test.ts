@@ -1,12 +1,15 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { SoundEngine } from "../audio/sound-engine";
+import { challengeHill, checkJump } from "../challenge/jump-check";
 import { OWN_HILLS } from "../game/hill-choice";
 import { createPlayerInput, type PlayerInput } from "../game/player-input";
 import type { Scenery } from "../render/jump-view";
 import { PHASE, type FrameInput } from "../sim/jump-logic";
 import { makeBot } from "../sim/test-support/synthetic";
+import { encodeInputs } from "../storage/input-codec";
 import { DEFAULT_SETTINGS, type HillRecord } from "../storage/save-data";
 import { UI_TEXT } from "../text/ui-text";
+import type { ChallengeHooks } from "./challenge-run";
 import { recordingSource, type ReplaySource, type ReplayView } from "./jump-replay";
 import type { JumpResult } from "./jump-round";
 import { createRunSwitch, type RunContext } from "./jump-runs";
@@ -70,6 +73,15 @@ function scriptedInput(hands: (frame: number) => FrameInput = handsAt): PlayerIn
   };
 }
 
+interface SetUp {
+  bot?: boolean;
+  touch?: boolean;
+  /** Hands that take the place of the ones above. */
+  player?: PlayerInput;
+  /** A jump of the daily challenge. */
+  challenge?: ChallengeHooks | null;
+}
+
 /** The bot of the pixel tests' telemark landing. */
 const BOT = { startFrame: 70, takeoffLeadM: 3, landingHeightM: 2, leanPattern: () => 0 };
 
@@ -78,7 +90,7 @@ const BOT = { startFrame: 70, takeoffLeadM: 3, landingHeightM: 2, leanPattern: (
  * land (src/sim/test-support/synthetic.ts); with `touch` they are the touch zones of finger steering, pressed by the
  * test; otherwise they keep to `handsAt`.
  */
-function setUp({ bot = false, touch = false }: { bot?: boolean; touch?: boolean } = {}) {
+function setUp({ bot = false, touch = false, player, challenge = null }: SetUp = {}) {
   /** Set by `freeze`: the screen renders no more, so the live view stays as it was (React applies later). */
   let stale = false;
   if (!hill) throw new Error("no hill");
@@ -118,13 +130,16 @@ function setUp({ bot = false, touch = false }: { bot?: boolean; touch?: boolean 
       contestHud: null,
       contestDisqualification: null,
       contestLeader: false,
+      challenge,
     },
     inputRef: {
-      current: touch
-        ? createPlayerInput()
-        : bot
-          ? scriptedInput(makeBot(hill.profile, BOT, () => runs.current().now().jump.state))
-          : scriptedInput(),
+      current:
+        player ??
+        (touch
+          ? createPlayerInput()
+          : bot
+            ? scriptedInput(makeBot(hill.profile, BOT, () => runs.current().now().jump.state))
+            : scriptedInput()),
     },
     resetHands: () => context.inputRef.current.letGo(),
     announce: (text) => heard.push(text),
@@ -533,5 +548,115 @@ describe("the touch zones", () => {
     input.setButton("touch", "left", true);
     stepUntil(() => logic().phase !== PHASE.gate);
     expect(logic().phase).toBe(PHASE.inrun);
+  });
+});
+
+/** The challenge's jump of the day on the test hill, with what the run tells the screen. */
+function challengeGame(player: PlayerInput) {
+  const SEED = 77;
+  const used: string[] = [];
+  const scored: { result: JumpResult; inputs: readonly FrameInput[] }[] = [];
+  const t = setUp({
+    player,
+    challenge: {
+      seed: SEED,
+      onUsed: () => used.push("used"),
+      onScored: (result, inputs) => scored.push({ result, inputs }),
+    },
+  });
+  const logic = () => t.runs.current().now().jump.state.logic;
+  const step = (frames: number) => {
+    for (let f = 0; f < frames; f++) t.runs.current().step(1);
+  };
+  /** What the server makes of the input the run has given. */
+  const checked = () => {
+    const [sent] = scored;
+    const ofDay = hill && challengeHill(hill.id);
+    if (!sent || !ofDay) throw new Error("no jump was scored");
+    return { sent, check: checkJump(ofDay, SEED, encodeInputs(sent.inputs)) };
+  };
+  return { ...t, used, scored, logic, step, checked };
+}
+
+const press =
+  (from: number, frames = 10) =>
+  (frame: number): FrameInput => ({
+    left: frame >= from && frame < from + frames,
+    right: false,
+    dy: 0,
+  });
+
+describe("a jump of the daily challenge", () => {
+  it("waits on the gate without stepping, and records nothing of the wait", () => {
+    const soon = challengeGame(scriptedInput(press(70)));
+    const late = challengeGame(scriptedInput(press(1000)));
+    late.step(500);
+    expect(late.logic().frame).toBe(64);
+    const drift = late.runs.current().now().jump.windDriftM;
+    late.step(499);
+    expect(late.runs.current().now().jump.windDriftM).not.toEqual(drift);
+    // The jump begins in frame 1, so 63 frames lead to the gate's 64th.
+    expect(late.runs.current().now().jump.heldFrames).toBe(999 - 63);
+    soon.playOut();
+    late.playOut();
+    expect(late.scored[0]).toEqual(soon.scored[0]);
+  });
+
+  it("is what the server computes from the input it sends, mouse moved on the gate or not", () => {
+    const moving = challengeGame(scriptedInput((frame) => ({ ...press(400)(frame), dy: frame < 400 ? 25 : 0 })));
+    moving.playOut();
+    const { sent, check } = moving.checked();
+    expect(check).toMatchObject({ ok: true, jump: { distanceM: sent.result.distanceM, points: sent.result.points } });
+    expect(moving.scored).toHaveLength(1);
+  });
+
+  it("takes a start press held from before the gate as soon as the gate opens", () => {
+    const held = challengeGame(scriptedInput(press(1, 200)));
+    held.step(65);
+    expect(held.logic().phase).toBe(PHASE.inrun);
+    held.playOut();
+    expect(held.checked().check.ok).toBe(true);
+  });
+
+  it("sends the input up to the frame the jump is scored in, and none after it", () => {
+    const t = challengeGame(scriptedInput(press(70)));
+    // Many frames a picture, as on a slow device, so that the frames of one go on past the score.
+    for (let f = 0; f < MAX_FRAMES / 50; f++) t.runs.current().step(50);
+    const { sent, check } = t.checked();
+    expect(check.ok).toBe(true);
+    const ofDay = hill && challengeHill(hill.id);
+    expect(ofDay && checkJump(ofDay, 77, encodeInputs(sent.inputs.slice(0, -1))).ok).toBe(false);
+  });
+
+  it("takes a press shorter than a step", () => {
+    const input = createPlayerInput();
+    const tapped = challengeGame(input);
+    tapped.step(200);
+    input.setButton("keys", "left", true);
+    input.setButton("keys", "left", false);
+    tapped.step(1);
+    expect(tapped.logic()).toMatchObject({ frame: 65, phase: PHASE.inrun });
+    tapped.playOut();
+    expect(tapped.checked().check.ok).toBe(true);
+  });
+
+  it("tells that the attempt is used once, on the first frame past the edge", () => {
+    const t = challengeGame(scriptedInput(press(70)));
+    const pastEdge = () => t.runs.current().now().jump.state.jumper.xM > (hill?.profile.takeoffXM ?? 0);
+    while (!pastEdge()) {
+      expect(t.used).toEqual([]);
+      t.step(1);
+    }
+    expect(t.used).toHaveLength(1);
+    t.playOut();
+    expect(t.used).toHaveLength(1);
+  });
+
+  it("is kept and counted like any jump, and its replay plays the same jump", () => {
+    const t = challengeGame(scriptedInput(press(300)));
+    const jumped = t.playOut();
+    expect(t.finished).toHaveLength(1);
+    t.runs.controls.watchReplay();
+    expect(t.playOut().state.logic.distanceM).toBe(jumped.state.logic.distanceM);
   });
 });

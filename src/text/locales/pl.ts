@@ -119,6 +119,7 @@ const hud = {
       replay: "KLIKNIJ: PAUZA   ESC: MENU",
       replayMenu: "KLIKNIJ: MENU",
       nextJump: "KLIKNIJ: JESZCZE RAZ   ESC: MENU",
+      onward: "KLIKNIJ: DALEJ   ESC: MENU",
       /** Under the prompt for the next jump, once the jumper stands still and the jump can be watched and kept. */
       replayReady: "P: OBEJRZYJ · S: ZACHOWAJ",
       start: "LEWY PRZYCISK: START",
@@ -132,6 +133,7 @@ const hud = {
       replay: "DOTKNIJ OBRAZU: PAUZA",
       replayMenu: "DOTKNIJ OBRAZU: MENU",
       nextJump: "L: JESZCZE RAZ",
+      onward: "L: DALEJ",
       replayReady: "W MENU: OBEJRZYJ ALBO ZACHOWAJ SKOK",
       start: "L: START",
       takeoff: "L+P NA PROGU: WYBICIE",
@@ -144,6 +146,7 @@ const hud = {
       replay: "DOTKNIJ OBRAZU: PAUZA",
       replayMenu: "DOTKNIJ OBRAZU: MENU",
       nextJump: "DOTKNIJ EKRANU: JESZCZE RAZ",
+      onward: "DOTKNIJ EKRANU: DALEJ",
       replayReady: "W MENU: OBEJRZYJ LUB ZACHOWAJ SKOK",
       start: "DOTKNIJ EKRANU: START",
       takeoff: "DWA KCIUKI NA PROGU: WYBICIE",

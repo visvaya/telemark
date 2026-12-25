@@ -202,6 +202,8 @@ function phaseLabel(s: JumpSimState): string {
  */
 interface Prompts {
   nextJump: string;
+  /** In its place where the jump is not jumped again: what goes on. */
+  onward: string;
   /** Under the next jump's prompt once the jumper stands still: how to watch and keep the jump. */
   replayReady: string;
   /** What pauses a replay, and how to reach the menu. */
@@ -220,13 +222,14 @@ interface Prompts {
 export function prompt(m: JumpViewModel, nextJumpAllowed: boolean): readonly string[] {
   const prompts: Readonly<Record<ControlScheme, Prompts>> = UI_TEXT.hud.prompts;
   const text = prompts[m.controls];
+  const next = m.onwards === true ? text.onward : text.nextJump;
   if (m.replay) {
     // The replay is always named, so it is not taken for a jump; once it is over a press starts a new jump.
     const { speedLabel, paused, menuAtEnd } = m.replay;
     const title = paused ? UI_TEXT.hud.replayPaused(speedLabel) : UI_TEXT.hud.replay(speedLabel);
     if (m.hints === false) return [title];
     if (!nextJumpAllowed) return [title, text.replay];
-    return [title, menuAtEnd ? text.replayMenu : text.nextJump];
+    return [title, menuAtEnd ? text.replayMenu : next];
   }
   // A player who knows the game can switch every prompt on the hill off.
   if (m.hints === false) return [];
@@ -235,7 +238,7 @@ export function prompt(m: JumpViewModel, nextJumpAllowed: boolean): readonly str
   // stands still the jump can be watched again and kept (keys P and S, or the menu).
   // Without the letter keys the mouse is told what a touch screen is: the menu watches and keeps the jump.
   const ready = m.letterShortcuts === false ? prompts.touch.replayReady : text.replayReady;
-  if (nextJumpAllowed) return m.over ? [text.nextJump, ready] : [text.nextJump];
+  if (nextJumpAllowed) return m.over ? [next, ready] : [next];
   if (phase === PHASE.gate) return [text.start];
   if (phase === PHASE.inrun || phase === PHASE.crouch) return [text.takeoff];
   // The original starts the landing (telemark) on a press of either button; about 0.4 s before touchdown scores

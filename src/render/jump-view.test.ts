@@ -133,6 +133,48 @@ describe("jump view", { timeout: WHOLE_JUMP_TIMEOUT_MS }, () => {
     ]);
   });
 
+  it("asks a challenge jump to go on instead of jumping again", () => {
+    const hill = OWN_HILLS[0];
+    if (!hill) throw new Error("no hill");
+    const model = {
+      profile: hill.profile,
+      kPointM: hill.kPointM,
+      hillName: hill.name,
+      playerName: "GRACZ 1",
+      state: startTrainingJump(hill, 7, "centimetre").state,
+      controls: "mouse",
+      frame: 0,
+      over: false,
+      onwards: true,
+    } as const;
+    expect(prompt(model, true)).toEqual(["KLIKNIJ: DALEJ   ESC: MENU"]);
+    const replay = { speedLabel: "1x", paused: false, menuAtEnd: false };
+    expect(prompt({ ...model, replay }, true)[1]).toBe("KLIKNIJ: DALEJ   ESC: MENU");
+  });
+
+  it("moves the scenery of a held jump by its own clock", () => {
+    const hill = OWN_HILLS[0];
+    if (!hill) throw new Error("no hill");
+    const model = {
+      profile: hill.profile,
+      kPointM: hill.kPointM,
+      hillName: hill.name,
+      playerName: "GRACZ 1",
+      state: startTrainingJump(hill, 7, "centimetre").state,
+      controls: "mouse",
+      frame: 64,
+      over: false,
+      scenery: { lighting: "day", snowfall: true, fog: false },
+    } as const;
+    const drawn = (sceneFrame?: number) => {
+      const fb = new FrameBuffer(320, VIEW_HEIGHT_PX);
+      drawJumpView(fb, sceneFrame === undefined ? model : { ...model, sceneFrame });
+      return fnv(new Uint8ClampedArray(fb.pixels.buffer));
+    };
+    expect(drawn(64)).toBe(drawn());
+    expect(drawn(264)).not.toBe(drawn());
+  });
+
   it("shows no judges' notes after a disqualification", () => {
     const hill = OWN_HILLS[0];
     if (!hill) throw new Error("no hill");

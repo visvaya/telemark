@@ -142,6 +142,10 @@ describe("texts in the picture of the jump", { timeout: TIMEOUT_MS }, () => {
     // A record that beat another, however its storing went; in half metres once.
     for (const recordSave of RECORD_SAVES) drawJump("mouse", 7, botPlayer(2.5), { previousRecordM: 79, recordSave });
     drawJump("touch", 7, botPlayer(2.5), { halfMetres: true });
+    // A challenge jump, which goes on instead of being jumped again.
+    for (const controls of ["mouse", "touch", "tilt"] as const) {
+      drawJump(controls, 7, botPlayer(2.5), { onwards: true });
+    }
     // A competition jump: landed, and disqualified, which its rule scores.
     drawJump("mouse", 7, botPlayer(2.5), { contest: CONTEST, contestDisqualification: "fis" });
     drawJump("mouse", 5, idlePlayer, { contest: CONTEST, contestDisqualification: "original" });

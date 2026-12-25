@@ -11,6 +11,7 @@ import { DEFAULT_OUTFIT, parseOutfit, type Outfit } from "../game/outfit";
 import { DEFAULT_SENSITIVITY, parseSensitivity, type Sensitivity } from "../game/sensitivity";
 import { LANGUAGE_IDS, type LanguageId } from "../text/language";
 import { POINTS_RULES, type PointsRule } from "../sim/jump-logic";
+import { parseChallenge, type ChallengeSave } from "./challenge-save";
 
 /** Persistent data of the game, versioned so older saves can be migrated. */
 const SAVE_SCHEMA_VERSION = 2;
@@ -167,11 +168,14 @@ export interface SaveData {
    * has null in `contests`.
    */
   unreadContests?: Readonly<Partial<Record<CompetitionKind, unknown>>>;
+  /** The daily challenge's part (added like `contests`); null until the first attempt, and when it is damaged. */
+  challenge: ChallengeSave | null;
 }
 
 export function emptySave(): SaveData {
   const contests = { individual: null, team: null };
-  return { schemaVersion: SAVE_SCHEMA_VERSION, records: {}, settings: { ...DEFAULT_SETTINGS }, contests };
+  const settings = { ...DEFAULT_SETTINGS };
+  return { schemaVersion: SAVE_SCHEMA_VERSION, records: {}, settings, contests, challenge: null };
 }
 
 function asRecord(v: unknown): HillRecord | null {
@@ -252,7 +256,8 @@ export function readableSave(json: string, teamJson: string | null = null): Save
   }
   const settings = parseSettings(field(raw, "settings"));
   const contests = storedContests(field(raw, "contest") ?? null, teamJson);
-  return { schemaVersion: SAVE_SCHEMA_VERSION, records, settings, ...contests };
+  const challenge = parseChallenge(field(raw, "challenge"));
+  return { schemaVersion: SAVE_SCHEMA_VERSION, records, settings, challenge, ...contests };
 }
 
 /** The texts a save is stored as, under its two keys; a competition it could not read goes back where it was. */
@@ -332,6 +337,15 @@ function parseReplaySettings(v: unknown): ReplaySettings {
 
 export function withSettings(save: SaveData, change: Partial<Settings>): SaveData {
   return { ...save, settings: { ...save.settings, ...change } };
+}
+
+/** The save after a change to what the device keeps of the daily challenge; the same save when nothing changed. */
+export function withChallenge(
+  save: SaveData,
+  change: (challenge: ChallengeSave | null) => ChallengeSave | null,
+): SaveData {
+  const challenge = change(save.challenge);
+  return challenge === save.challenge ? save : { ...save, challenge };
 }
 
 /** True when the jump beats the hill record: a clean jump with a distance beyond the stored one (falls never count). */
@@ -417,5 +431,7 @@ export function mergedSave(stored: SaveData, mine: SaveData, disk: SaveData = st
     if (held === undefined || betterRecordOf(record, held) === "first") records[hillId] = record;
   }
   const { unreadContests: _remembered, ...own } = mine;
-  return { ...own, records, ...unreadOf(disk, (kind) => own.contests[kind] === null) };
+  // A window that has not heard of another one's key must not drop it, or the results under it.
+  const challenge = own.challenge ?? stored.challenge;
+  return { ...own, records, challenge, ...unreadOf(disk, (kind) => own.contests[kind] === null) };
 }

@@ -81,6 +81,9 @@ function drawFrame(picture: JumpPicture, hill: HillChoice, live: LiveProps, v: F
     ...(v.title.topPx === null ? {} : { titleTopPx: v.title.topPx }),
     hints: live.settings.hillHints,
     frame: v.clock,
+    // On the gate of a challenge jump the clock stands, and the scenery goes on.
+    sceneFrame: v.clock + v.jump.heldFrames,
+    onwards: live.challenge !== null,
     over: v.over,
     newRecord: v.newRecord,
     ...(v.previousRecordM === null ? {} : { previousRecordM: v.previousRecordM }),

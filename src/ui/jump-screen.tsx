@@ -175,6 +175,7 @@ function useContestJump(props: Props) {
     contestHud: contest?.hud ?? null,
     contestDisqualification: contest?.disqualification ?? null,
     contestLeader: contest?.leader ?? false,
+    challenge: null,
   };
   return { settings, contestNext, cpu, menuProps, live };
 }
