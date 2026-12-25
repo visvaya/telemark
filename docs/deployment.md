@@ -1,7 +1,8 @@
 # Release, offline mode and deployment
 
-The game is a set of static files: there is no application server and no accounts, visits are counted without
-cookies (README, "Privacy"), and the player's data stays in the browser. This document describes what a release
+The game is a set of static files, with a small server for the daily challenge alone (`docs/daily-challenge.md`).
+There are no accounts, visits are counted without cookies (README, "Privacy"), and the player's settings, records and
+files stay in the browser. This document describes what a release
 consists of, how the game works without a network and how it updates for the player, how a release reaches the
 hosting (Cloudflare Workers with static assets) and how to roll it back.
 
@@ -20,10 +21,11 @@ deployed:
 | `sw.js` | service worker with the list of the release's files and their SHA-256 hashes |
 | `_headers` | response headers for the hosting; the host does not serve this file |
 
-Next to it `dist.sha256` is made: the hashes of all files of the package in the `sha256sum --check` format.
+Next to it the build makes `dist-server/worker.js`, the server of the daily challenge, and `dist.sha256`: the hashes
+of all files of both directories in the `sha256sum --check` format.
 
 Order of the release step: the bundler's output and the files from `public/` are the input; from them the
-`contentId` is made (the hashes and paths of the input files and the worker's source), then `release.json`, then
+`contentId` is made (the hashes and paths of the input files, the worker's source and the server), then `release.json`, then
 the file list for the worker, and finally `sw.js`. Nothing depends on the time of the run: the same source gives
 the same bytes. A commit that does not change the game (documentation, tests) gives the same `contentId`.
 
@@ -144,9 +146,10 @@ A single source: `public/_headers` (the Cloudflare static assets format). The te
 - Rules matching the same path add up, and the same header from two rules would be joined with a comma, so no two
   rules set the same header for one path (a test enforces this).
 
-Hosting configuration (`deploy/wrangler.jsonc`): static assets only, `html_handling: "auto-trailing-slash"`
+Hosting configuration (`deploy/wrangler.jsonc`): static assets, `html_handling: "auto-trailing-slash"`
 (`/` returns the page, `/index.html` redirects to `/`; in mode `"none"` the host does not return the page at `/`),
-`not_found_handling: "none"` (an unknown path is a 404), version preview addresses disabled.
+`not_found_handling: "none"` (an unknown path is a 404), version preview addresses disabled. An address that names
+no file goes to the server, which answers under `/api/challenge/` and gives a 404 elsewhere.
 
 ## Deployment from CI
 
@@ -170,7 +173,7 @@ Workflow `CI` (`.github/workflows/ci.yml`), job `deploy`:
 5. HTTP check (`scripts/check-deployment.mjs`): every file of the package responds with the same bytes, with the
    type and the headers from `_headers`; the bundles are compressed; `release.json` points to this commit and this
    version; `/index.html` redirects to `/`; unknown paths and `_headers` give 404; the HTTP address redirects to
-   HTTPS. Exception: an address in a top-level domain that browsers open only over HTTPS (the HSTS preload list,
+   HTTPS; the server of the daily challenge names today. Exception: an address in a top-level domain that browsers open only over HTTPS (the HSTS preload list,
    e.g. `.dev`) may respond over HTTP without a redirect. `workers.dev` does this, and has no setting that forces
    the redirect; the check then records it in the report as a note.
 6. The job summary gives the commit, the `contentId`, the hash of the `dist.sha256` list and the version
@@ -188,8 +191,9 @@ Repository settings the workflow uses:
 | `PRODUCTION_URL` | repository variable | the public address of the game, without a path |
 | `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` | secrets of the `production` environment | publication and rollback; the environment is restricted to the `master` branch |
 
-A pull request that changes `deploy/` or the workflow checks the tool without credentials: installation from the
-lockfile and `wrangler deploy --dry-run` on the built package.
+A pull request that changes `deploy/`, the server, what the server is built from or the workflow checks the tool
+without credentials: installation from the lockfile, `wrangler deploy --dry-run` on the built package and one attempt
+played against the server on the runner (`scripts/check-challenge-server.mjs`).
 
 ## Rolling back a release
 
@@ -207,6 +211,12 @@ Workflow `Rollback` (`.github/workflows/rollback.yml`), run manually on `master`
 Checked by a trial on 2026-10-13 (a rollback by one version and back, each about 30 s): the host restores a
 version together with its static files. After the rollback `/release.json` gave the commit and the content of the
 earlier release, and the page pointed to its script, which responded with code 200.
+
+A rollback has a floor: the host refuses to restore a version from before a change of the Durable Object classes
+(`migrations` in `deploy/wrangler.jsonc`;
+[Rollbacks, Bindings](https://developers.cloudflare.com/workers/versions-and-deployments/rollbacks/#bindings), read
+2026-12-25). The first release with the server is therefore the oldest one a rollback can reach. To go back
+further, revert the change in the code, keep the class and its migration, and publish that as a new version.
 
 Effects for players: the save is not touched. A player who already has the newer release gets the older one as
 the next update, after closing all game windows. A rollback does not remove copies already running offline. The
@@ -266,6 +276,7 @@ pnpm check:dist
 node scripts/serve-dist.mjs             # dist/ at http://127.0.0.1:4317, with the headers from _headers
 node scripts/check-deployment.mjs http://127.0.0.1:4317   # the same check as after a deployment
 node scripts/monitor-deployment.mjs <game address>        # what the Monitor workflow does; reads only
+node scripts/check-challenge-server.mjs # one attempt against the built server, in the host's runtime
 node scripts/make-icons.mjs             # icons anew, after a change of the picture (src/pwa/icon-picture.ts)
 node scripts/export-screen-glyphs.mjs glyphs.json   # screen font anew, after a change of src/render/pixel-font.ts,
 uv run python tools/font/make_screen_font.py glyphs.json src/ui/fonts/telemark-screen.woff2   # then this step

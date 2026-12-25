@@ -15,14 +15,17 @@ published as a new version, and the report is credited unless you ask otherwise.
 
 ## Scope
 
-The game runs entirely in the browser. It has no server of its own beyond the static site and no accounts. It
-fetches its own files and, from time to time, the record of the latest release; on the published address it also
-loads Cloudflare's visit counter unless the player turns it off (README, "Privacy"). It talks to nothing else.
+The game runs in the browser and has no accounts. Beside the static site there is one small server, for the daily
+challenge (`docs/daily-challenge.md`). The game fetches its own files and, from time to time, the record of the latest
+release; on the published address it also loads Cloudflare's visit counter unless the player turns it off (README,
+"Privacy"). It talks to nothing else.
 Files of the original game picked by the player are read and stored locally (IndexedDB) and are never uploaded.
 
 In scope:
 
 - parsing of player-supplied files (`Dsj.exe`, `Dsj.dat`, `.rpl`) in `src/original` and `src/sim`;
+- the server of the daily challenge in `src/server` and `src/challenge`: results that the input does not give, attempts
+  beyond the limit, and access to another player's data;
 - the reverse-engineering tools in `tools/`, when run on untrusted files;
 - the build, the CI workflows and the dependencies;
 - the published site itself: its response headers and content security policy, the service worker and the
