@@ -1,0 +1,44 @@
+import { useState } from "react";
+import { UI_TEXT } from "../text/ui-text";
+import type { ChallengeHooks } from "./challenge-run";
+
+/** A jump of the daily challenge on the jump screen: what its run tells, under whose name, and the way back. */
+export interface ChallengeJumpView {
+  hooks: ChallengeHooks;
+  name: string;
+  onDone: () => void;
+}
+
+/** Whether leaving the jump now still costs nothing, costs the attempt, or comes after its result. */
+type Stage = "free" | "used" | "scored";
+
+/** The hooks of the jump, watched for what leaving it would cost. */
+export function useChallengeStage(view: ChallengeJumpView | undefined) {
+  const [stage, setStage] = useState<Stage>("free");
+  const hooks: ChallengeHooks | null = view
+    ? {
+        seed: view.hooks.seed,
+        onUsed: () => {
+          setStage("used");
+          view.hooks.onUsed();
+        },
+        onScored: (result, inputs) => {
+          setStage("scored");
+          view.hooks.onScored(result, inputs);
+        },
+      }
+    : null;
+  return { stage, hooks };
+}
+
+/** The way out of a jump of the challenge, with what it costs at this moment. */
+export function ChallengeExit({ stage, onDone }: { stage: Stage; onDone: () => void }) {
+  return (
+    <>
+      <button type="button" className="pixel-button" onClick={onDone}>
+        {UI_TEXT.challenge.backToChallenge}
+      </button>
+      <p className="note">{UI_TEXT.challenge.leave[stage]}</p>
+    </>
+  );
+}

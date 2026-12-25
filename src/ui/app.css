@@ -1711,7 +1711,8 @@ h2 {
     .hill-item,
     .settings-check,
     .settings-select,
-    .stepper-value
+    .stepper-value,
+    .challenge-name
   ) {
   font-family: var(--font-screen);
   font-size: var(--screen-item-px);
@@ -1741,7 +1742,7 @@ h2 {
   font-palette: --tone-yellow;
 }
 
-.screen :is(h2, legend, dt, .hill-item-k, .hill-item-record, .stepper-value) {
+.screen :is(h2, legend, dt, .hill-item-k, .hill-item-record, .stepper-value, .challenge-name) {
   color: var(--tone-white);
   font-palette: --tone-white;
 }
@@ -2354,6 +2355,33 @@ h2 {
 .contest-name-input:focus-visible {
   outline: 3px solid transparent;
   border-color: var(--accent);
+}
+
+/* The name in the challenge's table: its label over the field. */
+.challenge-name {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+/* The player's own row below the best ones stands apart from them. */
+.challenge-further {
+  padding-top: 10px;
+  border-top: 3px dashed var(--control-frame);
+}
+
+.screen .challenge-days {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-left: var(--frame-outset);
+}
+
+.challenge-outcome {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
 }
 
 .contest-team-part-title {

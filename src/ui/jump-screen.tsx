@@ -12,6 +12,7 @@ import type { ControlScheme, RecordSave } from "../render/jump-view";
 import { UI_TEXT } from "../text/ui-text";
 import { typeset } from "./typeset";
 import { AbandonChoice } from "./abandon-question";
+import { ChallengeExit, useChallengeStage, type ChallengeJumpView } from "./challenge-exit";
 import { JumpMenu } from "./jump-menu";
 import { ReplayBar } from "./replay-bar";
 import { nextReplaySpeed, replayNote, type JumpRecording, type ReplaySource, type ReplayView } from "./jump-replay";
@@ -62,6 +63,10 @@ interface Props {
   offline: OfflineState | null;
   /** A jump of a competition, in place of the training; absent in training. */
   contest?: ContestJump;
+  /** A jump of the daily challenge, in place of the training. */
+  challenge?: ChallengeJumpView;
+  /** What the menu of a replay calls its way to `onOpenReplays`, where that leads elsewhere than the replays. */
+  otherReplayLabel?: string | undefined;
   sounds: PageSounds;
   /** Receives what the browser's back gesture does on this screen; null when the screen leaves. */
   setEscapeAction: (action: BackAction | null) => void;
@@ -95,19 +100,19 @@ export interface ContestJump {
   pointsRule: PointsRule;
 }
 
-/** The competition's way on, which acts once however many presses or keys ask for it. */
-function useContestNext(contest: ContestJump | undefined): (() => void) | null {
+/** The way on after a jump, which acts once however many presses or keys ask for it; null where there is none. */
+function useNextOnce(onNext: (() => boolean) | null): (() => void) | null {
   const done = useRef(false);
-  const latest = useRef(contest);
+  const latest = useRef(onNext);
   useEffect(() => {
-    latest.current = contest;
+    latest.current = onNext;
   });
   const [next] = useState(() => () => {
     if (done.current) return;
-    // Latched only once the competition took the jump on; a press before its result is known does nothing.
-    done.current = latest.current?.onNext() ?? false;
+    // Latched only once the jump was taken on; a press before its result is known does nothing.
+    done.current = latest.current?.() ?? false;
   });
-  return contest ? next : null;
+  return onNext ? next : null;
 }
 
 /** One touch zone of the screen, a half of it for each hand. */
@@ -143,12 +148,24 @@ function SkipButton({ onSkip, touch }: { onSkip: () => void; touch: boolean }) {
   );
 }
 
+/** The way on of a competition jump, or back to the challenge after one of its jumps. */
+function onNextOf({ contest, challenge }: Props): (() => boolean) | null {
+  if (contest) return contest.onNext;
+  if (!challenge) return null;
+  return () => {
+    challenge.onDone();
+    return true;
+  };
+}
+
 /**
- * What a competition changes on the jump screen: the competitor's colours, the way on after the jump, Enter to
- * skip a computer jumper's jump, and a question before the exit. In training all of it stays as it was.
+ * What a competition or the daily challenge changes on the jump screen: the competitor's colours, the way on after
+ * the jump, Enter to skip a computer jumper's jump, and the way out with what it costs. In training all of it
+ * stays as it was.
  */
 function useContestJump(props: Props) {
-  const { contest } = props;
+  const { contest, challenge } = props;
+  const run = useChallengeStage(challenge);
   // A competitor jumps in colours of their own and by the competition's counting of points; a computer jumper needs
   // no hints on what to press.
   const settings = contest
@@ -159,25 +176,28 @@ function useContestJump(props: Props) {
         hillHints: props.settings.hillHints && contest.cpu === null,
       }
     : props.settings;
-  const contestNext = useContestNext(contest);
+  const contestNext = useNextOnce(onNextOf(props));
   const cpu = contest?.cpu ?? null;
+  const competing = contest !== undefined || challenge !== undefined;
   const menuProps = {
     onExit: props.onExit,
-    contest: contest !== undefined,
+    contest: competing,
     abandon: contest ? (
       <AbandonChoice label={JUMP_TEXT().exit} onLeave={contest.onLeave} onEnd={contest.onEnd} />
+    ) : challenge ? (
+      <ChallengeExit stage={run.stage} onDone={challenge.onDone} />
     ) : null,
   };
   const live = {
     contestNext,
-    jumperName: contest?.hudName ?? null,
+    jumperName: contest?.hudName ?? challenge?.name ?? null,
     contestCpu: cpu !== null,
     contestHud: contest?.hud ?? null,
     contestDisqualification: contest?.disqualification ?? null,
     contestLeader: contest?.leader ?? false,
-    challenge: null,
+    challenge: run.hooks,
   };
-  return { settings, contestNext, cpu, menuProps, live };
+  return { settings, contestNext, cpu, menuProps, live, competing };
 }
 
 /** Enter skips a watched computer jump, once per press, unless it is meant for a button or a field that has the focus. */
@@ -392,7 +412,7 @@ function useBackAction(register: Props["setEscapeAction"], openMenu: () => void,
 /** The training on one hill: the picture of the jump, the touch zones on a phone, and the menu. */
 export function JumpScreen(props: Props) {
   const { hill, onSettings } = props;
-  const { settings, contestNext, cpu, menuProps, live: contestLive } = useContestJump(props);
+  const { settings, contestNext, cpu, menuProps, live: contestLive, competing } = useContestJump(props);
   const [announcement, setAnnouncement] = useNote("");
   /** How the replay is being watched; null while jumping. */
   const [replay, setReplay] = useState<ReplayView | null>(null);
@@ -440,7 +460,8 @@ export function JumpScreen(props: Props) {
     initialReplay: cpu ?? props.openingReplay,
   });
   usePictureFocus(canvasRef, props.focusOnEntry, menu.menuOpen, replay !== null && !touch);
-  const nowPlaying = props.contest ? UI_TEXT.pageTitle.competition : UI_TEXT.nowPlaying.training;
+  const { training, challenge } = UI_TEXT.nowPlaying;
+  const nowPlaying = props.contest ? UI_TEXT.pageTitle.competition : props.challenge ? challenge : training;
   useNowPlaying(nowPlaying(UI_TEXT.hillLabel(hill.name, hill.kPointM)));
   // Not behind the open menu, where Enter is meant for its buttons.
   useSkipKey(cpu && !menu.menuOpen ? contestNext : null);
@@ -448,7 +469,7 @@ export function JumpScreen(props: Props) {
   // A computer jumper's competition jump is shown as a jump, without the slider of a replay.
   const bar = replay !== null && settings.replays.slider && cpu === null;
   const tiltAsk = useAskAboutTilt(steering, replay === null, menu);
-  const pictureLabel = pictureLabelOf(hill, controls, props.contest !== undefined, settings.letterShortcuts);
+  const pictureLabel = pictureLabelOf(hill, controls, competing, settings.letterShortcuts);
   const { waiting, goOn, resume } = useGoOn(menu, steering, canvasRef);
   return (
     <div className={gameClass({ touch, controls, menuOpen: menu.menuOpen, replaying: replay !== null, bar })}>
@@ -497,6 +518,7 @@ export function JumpScreen(props: Props) {
           {...menuProps}
           offline={props.offline}
           onOtherReplay={props.onOpenReplays}
+          otherReplayLabel={props.otherReplayLabel}
         />
       </div>
       {touch && <Zone side="left" steering={steering} inert={menu.menuOpen || waiting} replaying={replay !== null} />}

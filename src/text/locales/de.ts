@@ -78,6 +78,7 @@ export const messages: Messages = {
     settings: "Einstellungen",
     replays: "Wiederholungen",
     competitionSetup: "Wettkampf",
+    challenge: "Tägliche Herausforderung",
     competition: (hillLabel: string) => `Wettkampf: ${hillLabel}`,
     cupStandings: "Weltcup: Gesamtwertung",
     cupEnd: "Weltcup: Endstand",
@@ -98,6 +99,7 @@ export const messages: Messages = {
     navigation: "Hauptmenü",
     training: "Training",
     competition: "Wettkampf",
+    challenge: "Tägliche Herausforderung",
     replays: "Wiederholungen",
     outfit: "Outfit",
     settings: "Einstellungen",
@@ -296,6 +298,77 @@ export const messages: Messages = {
 
   nowPlaying: {
     training: (hillLabel: string) => `Training: ${hillLabel}`,
+    challenge: (hillLabel: string) => `Tägliche Herausforderung: ${hillLabel}`,
+  },
+
+  challenge: {
+    title: "Tägliche Herausforderung",
+    intro: (attempts: number) =>
+      `Eine Schanze und derselbe Wind für alle. Du hast ${attempts} Versuche am Tag, und der beste kommt in die Tabelle.`,
+    today: "Heute",
+    dayHeading: (day: string, hillLabel: string) => `${day}: ${hillLabel}`,
+    previousDay: "Vorheriger Tag",
+    nextDay: "Nächster Tag",
+    nextHill: (time: string) => `Neue Schanze um\u00a0${time}\u00a0Uhr.`,
+    attemptsLeft: (count: number) => `Verbleibende Versuche: ${count}`,
+    noAttempts: "Die heutigen Versuche sind aufgebraucht.",
+    name: "Name in der Tabelle",
+    nameMissing: "Für den Sprung braucht es einen Namen für die Tabelle.",
+    jump: "Springen",
+    asking: "Server wird gefragt…",
+    loading: "Tabelle wird geladen…",
+    retry: "Noch einmal versuchen",
+    errors: {
+      offline: "Keine Verbindung zum Server. Der Rest des Spiels läuft ohne Netz.",
+      tooMany: "Zu viele Anfragen in kurzer Zeit: Gleich kannst du es noch einmal versuchen.",
+      failed: "Der Server hat nicht richtig geantwortet. Du kannst es gleich noch einmal versuchen.",
+      otherRevision:
+        "Diese Version des Spiels ist älter als die Herausforderung. Sie startet nach einem Update des Spiels.",
+      dayFull: "Für heute nimmt der Server keine neuen Versuche mehr an.",
+      dayOver: "Jener Tag ist vorbei: Unten steht die neue Schanze.",
+    },
+    tableName: "Tabelle",
+    table: (players: number) => `Tabelle (${players})`,
+    placeName: (place: number, name: string) => `${place}. ${name}`,
+    ownName: (name: string) => `${name} (du)`,
+    points: (total: string) => `${total}\u00a0Pkt.`,
+    empty: "Die Tabelle ist noch leer.",
+    watch: "Ansehen",
+    watchJump: (name: string) => `Sprung ansehen: ${name}`,
+    watchLater: "Die Sprünge dieses Tages kann man nach seinem Ende ansehen.",
+    keeps: (days: number) =>
+      `Der Server speichert den Namen, den Sprung mit seinem Ergebnis und einen auf diesem Gerät erzeugten Code ${days}\u00a0Tage lang. Er fragt weder nach E-Mail noch nach Passwort.`,
+    forget: "Meine Ergebnisse löschen",
+    confirmForget: "Deine Ergebnisse wirklich löschen?",
+    confirmForgetNote: "Gelöscht wird, wenn du noch einmal „Deine Ergebnisse wirklich löschen?“ wählst.",
+    forgetting: "Wird gelöscht…",
+    forgotten: "Die Ergebnisse sind gelöscht. Die heute verbrauchten Versuche bleiben verbraucht.",
+    forgetFailed: "Nicht alle Ergebnisse konnten gelöscht werden: Du kannst es noch einmal versuchen.",
+    place: (place: number) => `Platz in der Tabelle: ${place}.`,
+    sending: "Sprung wird gesendet…",
+    waiting: {
+      kept: "Der Sprung wartet darauf, gesendet zu werden.",
+      offline:
+        "Der Sprung wartet darauf, gesendet zu werden: Es gibt keine Verbindung zum Server. Er geht nicht verloren.",
+      tooMany: "Der Sprung wartet darauf, gesendet zu werden: Der Server bekommt zu viele Anfragen.",
+      failed: "Der Sprung wartet darauf, gesendet zu werden: Der Server hat nicht richtig geantwortet.",
+    },
+    resend: "Erneut senden",
+    pendingFirst: "Zuerst muss der vorige Sprung ankommen.",
+    dropped: {
+      expired: (minutes: number) =>
+        `Der Sprung konnte nicht gespeichert werden: Seit Beginn des Versuchs sind mehr als ${minutes} Minuten vergangen.`,
+      alreadySent: "Für diesen Versuch ist schon ein Sprung gespeichert.",
+      otherRevision:
+        "Der Sprung konnte nicht gespeichert werden: Diese Version des Spiels ist älter als die Herausforderung.",
+      other: "Der Server hat den Sprung nicht angenommen.",
+    },
+    backToChallenge: "Zurück zur Herausforderung",
+    leave: {
+      free: "Wer vor dem Absprung aufhört, verbraucht keinen Versuch.",
+      used: "Der Versuch ist verbraucht: Beim Verlassen geht dieser Sprung verloren.",
+      scored: "Das Ergebnis des Sprungs zählt.",
+    },
   },
 
   replays: {
@@ -578,7 +651,7 @@ export const messages: Messages = {
       },
       {
         title: "Datenschutz",
-        text: "Das im Netz veröffentlichte Spiel zählt Besuche mit Cloudflare Web Analytics. Bei jedem Laden der Seite liest ein Skript von Cloudflare im Browser die Adresse der Seite, die Seite, von der der Aufruf kam, die Ladezeiten sowie Name und Version von Browser und System und sendet sie an Cloudflare; das Land bestimmt Cloudflare anhand der IP-Adresse. Das Skript speichert nichts auf dem Gerät, und Cloudflare erklärt, Besucher nicht über Websites hinweg zu verfolgen. Das Zählen schaltest du in den Einstellungen aus („Meine Besuche zählen“); die Änderung gilt ab dem nächsten Laden des Spiels. Ausschalten oder Blockieren des Skripts ändert nichts am Spiel. Einstellungen, Rekorde, Wiederholungen und DSJ2-Dateien bleiben im Browser und werden nirgendwohin gesendet.",
+        text: "Das im Netz veröffentlichte Spiel zählt Besuche mit Cloudflare Web Analytics. Bei jedem Laden der Seite liest ein Skript von Cloudflare im Browser die Adresse der Seite, die Seite, von der der Aufruf kam, die Ladezeiten sowie Name und Version von Browser und System und sendet sie an Cloudflare; das Land bestimmt Cloudflare anhand der IP-Adresse. Das Skript speichert nichts auf dem Gerät, und Cloudflare erklärt, Besucher nicht über Websites hinweg zu verfolgen. Das Zählen schaltest du in den Einstellungen aus („Meine Besuche zählen“); die Änderung gilt ab dem nächsten Laden des Spiels. Ausschalten oder Blockieren des Skripts ändert nichts am Spiel. Einstellungen, Rekorde, Wiederholungen und DSJ2-Dateien bleiben im Browser und werden nirgendwohin gesendet. Die tägliche Herausforderung speichert auf dem Server den Namen in der Tabelle, den Sprung mit seinem Ergebnis und einen auf dem Gerät erzeugten Code 30 Tage lang; mit „Meine Ergebnisse löschen“ auf dem Bildschirm der Herausforderung verschwinden sie früher. Die Netzwerkadresse dient nur dazu, die Zahl der Anfragen zu begrenzen, und wird nicht gespeichert. Der Server fragt weder nach E-Mail noch nach Passwort.",
       },
     ],
   },

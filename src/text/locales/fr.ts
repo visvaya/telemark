@@ -84,6 +84,7 @@ export const messages: Messages = {
     settings: "Réglages",
     replays: "Replays",
     competitionSetup: "Compétition",
+    challenge: "Défi du jour",
     competition: (hillLabel) => `Compétition\u00a0: ${hillLabel}`,
     cupStandings: "Coupe du monde\u00a0: classement",
     cupEnd: "Coupe du monde\u00a0: résultats finaux",
@@ -104,6 +105,7 @@ export const messages: Messages = {
     navigation: "Menu principal",
     training: "Entraînement",
     competition: "Compétition",
+    challenge: "Défi du jour",
     replays: "Replays",
     outfit: "Tenue",
     settings: "Réglages",
@@ -307,6 +309,76 @@ export const messages: Messages = {
 
   nowPlaying: {
     training: (hillLabel) => `Entraînement\u00a0: ${hillLabel}`,
+    challenge: (hillLabel: string) => `Défi du jour\u00a0: ${hillLabel}`,
+  },
+
+  challenge: {
+    title: "Défi du jour",
+    intro: (attempts: number) =>
+      `Un seul tremplin et le même vent pour tous. Tu as ${attempts} essais par jour, et le meilleur entre au tableau.`,
+    today: "Aujourd’hui",
+    dayHeading: (day: string, hillLabel: string) => `${day}\u00a0: ${hillLabel}`,
+    previousDay: "Jour précédent",
+    nextDay: "Jour suivant",
+    nextHill: (time: string) => `Nouveau tremplin à\u00a0${time}.`,
+    attemptsLeft: (count: number) => `Essais restants\u00a0: ${count}`,
+    noAttempts: "Les essais d’aujourd’hui sont épuisés.",
+    name: "Nom au tableau",
+    nameMissing: "Pour sauter, il faut un nom pour le tableau.",
+    jump: "Sauter",
+    asking: "Demande au serveur…",
+    loading: "Chargement du tableau…",
+    retry: "Réessayer",
+    errors: {
+      offline: "Pas de connexion au serveur. Le reste du jeu fonctionne sans réseau.",
+      tooMany: "Trop de demandes en peu de temps\u00a0: tu pourras réessayer dans un instant.",
+      failed: "Le serveur n’a pas répondu correctement. Tu peux réessayer dans un instant.",
+      otherRevision:
+        "Cette version du jeu est plus ancienne que le défi. Le défi s’ouvrira après la mise à jour du jeu.",
+      dayFull: "Le serveur n’accepte plus de nouveaux essais aujourd’hui.",
+      dayOver: "Cette journée est terminée\u00a0: le nouveau tremplin est ci-dessous.",
+    },
+    tableName: "Tableau",
+    table: (players: number) => `Tableau (${players})`,
+    placeName: (place: number, name: string) => `${place}. ${name}`,
+    ownName: (name: string) => `${name} (toi)`,
+    points: (points: string) => `${points}\u00a0pts`,
+    empty: "Le tableau est encore vide.",
+    watch: "Regarder",
+    watchJump: (name: string) => `Regarder le saut\u00a0: ${name}`,
+    watchLater: "Les sauts de ce jour pourront être regardés une fois la journée terminée.",
+    keeps: (days: number) =>
+      `Le serveur garde le nom, le saut avec son résultat et un code créé sur cet appareil pendant ${days}\u00a0jours. Il ne demande ni e-mail ni mot de passe.`,
+    forget: "Supprimer mes résultats",
+    confirmForget: "Vraiment supprimer tes résultats\u00a0?",
+    confirmForgetNote:
+      "La suppression se fait quand tu choisis encore une fois «\u00a0Vraiment supprimer tes résultats\u00a0?\u00a0».",
+    forgetting: "Suppression…",
+    forgotten: "Les résultats sont supprimés. Les essais utilisés aujourd’hui restent utilisés.",
+    forgetFailed: "Tous les résultats n’ont pas pu être supprimés\u00a0: tu peux réessayer.",
+    place: (place: number) => `Place au tableau\u00a0: ${place}.`,
+    sending: "Envoi du saut…",
+    waiting: {
+      kept: "Le saut attend d’être envoyé.",
+      offline: "Le saut attend d’être envoyé\u00a0: il n’y a pas de connexion au serveur. Il n’est pas perdu.",
+      tooMany: "Le saut attend d’être envoyé\u00a0: le serveur reçoit trop de demandes.",
+      failed: "Le saut attend d’être envoyé\u00a0: le serveur n’a pas répondu correctement.",
+    },
+    resend: "Renvoyer",
+    pendingFirst: "Le saut précédent doit d’abord arriver.",
+    dropped: {
+      expired: (minutes: number) =>
+        `Le saut n’a pas pu être enregistré\u00a0: plus de ${minutes} minutes se sont écoulées depuis le début de l’essai.`,
+      alreadySent: "Cet essai a déjà un saut enregistré.",
+      otherRevision: "Le saut n’a pas pu être enregistré\u00a0: cette version du jeu est plus ancienne que le défi.",
+      other: "Le serveur n’a pas accepté le saut.",
+    },
+    backToChallenge: "Retour au défi du jour",
+    leave: {
+      free: "Quitter avant l’envol ne coûte aucun essai.",
+      used: "L’essai est utilisé\u00a0: en quittant, tu perds ce saut.",
+      scored: "Le résultat du saut compte.",
+    },
   },
 
   replays: {
@@ -582,7 +654,7 @@ export const messages: Messages = {
       },
       {
         title: "Confidentialité",
-        text: "Le jeu publié sur le web compte les visites avec Cloudflare Web Analytics. À chaque chargement de la page, un script de Cloudflare lit dans le navigateur son adresse, la page d'où vient la visite, les temps de chargement ainsi que le nom et la version du navigateur et du système, puis les envoie à Cloudflare~; Cloudflare détermine le pays à partir de l'adresse IP. Le script n'enregistre rien sur l'appareil, et Cloudflare déclare ne pas suivre les visiteurs d'un site à l'autre. Tu peux arrêter le comptage dans les réglages («~Compter mes visites~»)~; le changement agit au prochain chargement du jeu. Désactiver ou bloquer le script ne change rien au jeu. Les réglages, les records, les replays et les fichiers DSJ2 restent dans le navigateur et ne sont envoyés nulle part.",
+        text: "Le jeu publié sur le web compte les visites avec Cloudflare Web Analytics. À chaque chargement de la page, un script de Cloudflare lit dans le navigateur son adresse, la page d'où vient la visite, les temps de chargement ainsi que le nom et la version du navigateur et du système, puis les envoie à Cloudflare~; Cloudflare détermine le pays à partir de l'adresse IP. Le script n'enregistre rien sur l'appareil, et Cloudflare déclare ne pas suivre les visiteurs d'un site à l'autre. Tu peux arrêter le comptage dans les réglages («~Compter mes visites~»)~; le changement agit au prochain chargement du jeu. Désactiver ou bloquer le script ne change rien au jeu. Les réglages, les records, les replays et les fichiers DSJ2 restent dans le navigateur et ne sont envoyés nulle part. Le défi du jour garde sur son serveur le nom au tableau, le saut avec son résultat et un code créé sur l’appareil pendant 30 jours\u00a0; «\u00a0Supprimer mes résultats\u00a0» sur l’écran du défi les efface plus tôt. L’adresse réseau sert seulement à limiter le nombre de demandes et n’est pas conservée. Le serveur ne demande ni e-mail ni mot de passe.",
       },
     ],
   },

@@ -23,10 +23,10 @@ export function sendingAfter(answer: Answer<JumpResult>): Sending {
 }
 
 /** The pauses before telling again that an attempt is used. */
-export const USE_RETRY_DELAYS_MS = [2000, 5000, 15_000] as const;
+const REPORT_RETRY_DELAYS_MS = [2000, 5000, 15_000] as const;
 
 /** How long until the next try after `failures` of them before this one; null when there is none. */
-export function useRetryDelayMs(answer: Answer<unknown>, failures: number): number | null {
+export function reportRetryDelayMs(answer: Answer<unknown>, failures: number): number | null {
   if (answer.ok || !isPassing(answer.error)) return null;
-  return USE_RETRY_DELAYS_MS[failures] ?? null;
+  return REPORT_RETRY_DELAYS_MS[failures] ?? null;
 }

@@ -7,6 +7,7 @@ import {
   type ShelfKind,
 } from "../storage/replay-shelf";
 import { UI_TEXT } from "../text/ui-text";
+import { FoldHeading } from "./fold-heading";
 import { typeset } from "./typeset";
 import { formatDistance, formatPoints, formatSize } from "./number-text";
 import { replayHillLabel } from "./replay-hill";
@@ -144,18 +145,9 @@ export function ReplayList(p: ListProps) {
     const tickedId = !open && ticked > 0 ? `ticked-${kind}` : undefined;
     return (
       <section key={kind} className="replay-group" aria-label={T().groups[kind]}>
-        <h2 className="hill-section-title replay-group-title">
-          <button
-            type="button"
-            className="pixel-button"
-            aria-expanded={open}
-            aria-describedby={tickedId}
-            onClick={() => p.onFold(kind, open)}
-          >
-            <span className="fold-marker" aria-hidden="true" />
-            {T().groupTitle(T().groups[kind], entries.length)}
-          </button>
-        </h2>
+        <FoldHeading open={open} describedBy={tickedId} onToggle={() => p.onFold(kind, open)}>
+          {T().groupTitle(T().groups[kind], entries.length)}
+        </FoldHeading>
         {tickedId !== undefined && (
           <p className="note" id={tickedId}>
             {T().foldedSelected(ticked)}

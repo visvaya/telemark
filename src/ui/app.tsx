@@ -31,6 +31,8 @@ import type { KeepOutcome } from "./use-replay-shelf";
 import { MenuScreen } from "./menu-screen";
 import { OutfitScreen } from "./outfit-screen";
 import { ReplaysScreen } from "./replays-screen";
+import { ChallengeRoute, type ChallengeRouteScreen } from "./challenge-route";
+import { useChallenge } from "./use-challenge";
 import { screenTitle } from "./screen-title";
 import type { OriginalSoundFiles } from "./settings-controls";
 import { SettingsScreen } from "./settings-screen";
@@ -62,7 +64,8 @@ type Screen =
   | { kind: "settings" }
   | { kind: "replays" }
   /** A jump screen; with a replay of the original, it plays that first and says what is to be known of it. */
-  | { kind: "jump"; hill: HillChoice; replay?: ReplaySource; replayNote?: string | undefined }
+  | { kind: "jump"; hill: HillChoice; replay?: ReplaySource; replayNote?: string | undefined; fromChallenge?: true }
+  | ChallengeRouteScreen
   | { kind: "contest-setup" }
   /** The board of the competition between its jumps. */
   | { kind: "contest"; hill: HillChoice }
@@ -267,7 +270,8 @@ function useScreens(onLeaveMenu: () => void) {
   // What follows the screen: the title of the page, and the scroll position. A new screen starts at its top; the
   // page would otherwise keep the scroll position of the screen before it, so a screen opened from the end of a
   // long one would show its middle. Before the paint, so the old position never shows.
-  const title = screenTitle(screen.kind === "contest-jump" ? { kind: "jump", hill: screen.hill } : screen);
+  const competing = screen.kind === "contest-jump" || screen.kind === "challenge-jump";
+  const title = screenTitle(competing ? { kind: "jump", hill: screen.hill } : screen);
   // The screen last brought to its top: another language changes the title and leaves the page where it is.
   const atTop = useRef<Screen | null>(null);
   useLayoutEffect(() => {
@@ -420,7 +424,8 @@ function useSettings({ language, signFont }: Settings, update: ReturnType<typeof
   return { onSettings, languageChoice: choice };
 }
 
-interface ContestContext {
+/** What the screens with a jump, and those of a competition and the challenge, take from the application. */
+interface PlayContext {
   contest: ReturnType<typeof useCompetition>;
   save: SaveData;
   recordSave: RecordSave;
@@ -440,7 +445,7 @@ interface ContestContext {
 }
 
 /** The screens of a competition: its setup, the board between its jumps, and its jumps; null for other screens. */
-function contestScreen(screen: Screen, c: ContestContext): ReactElement | null {
+function contestScreen(screen: Screen, c: PlayContext): ReactElement | null {
   if (screen.kind === "contest-jump" && c.contest.jump) {
     const hill = screen.hill;
     return (
@@ -537,6 +542,43 @@ function contestScreen(screen: Screen, c: ContestContext): ReactElement | null {
   return null;
 }
 
+/** A jump screen outside a competition: training, or a replay opened on another screen. */
+function jumpScreen(
+  screen: Extract<Screen, { kind: "jump" }>,
+  c: PlayContext,
+  ghost: ReplaySource | null,
+  show: (next: Screen) => void,
+): ReactElement {
+  const { hill, fromChallenge } = screen;
+  return (
+    <JumpScreen
+      // A replay opens a screen of its own, even on the hill being jumped.
+      key={screen.replay ? `${hill.id}-replay` : hill.id}
+      hill={hill}
+      record={c.save.records[hill.id]}
+      recordSave={c.recordSave}
+      settings={c.save.settings}
+      onSettings={c.onSettings}
+      onFinished={(result, recording) => c.onFinished(hill, result, recording)}
+      onKeepJump={(jump) => c.keepJump(hill, jump)}
+      hills={c.hills}
+      records={c.save.records}
+      onPickHill={(picked) => show({ kind: "jump", hill: picked })}
+      onExit={() => show({ kind: "menu" })}
+      onOpenReplays={() => show({ kind: fromChallenge ? "challenge" : "replays" })}
+      otherReplayLabel={fromChallenge && UI_TEXT.challenge.backToChallenge}
+      focusOnEntry={c.navigated}
+      diagnostics={c.diagnostics}
+      openingReplay={screen.replay ?? null}
+      openingNote={screen.replayNote ?? ""}
+      recordGhost={ghost}
+      offline={c.offline}
+      sounds={c.sounds}
+      setEscapeAction={c.setEscapeAction}
+    />
+  );
+}
+
 const refused = (message: string): ChosenContest => ({ kind: "refused", message });
 
 /**
@@ -625,8 +667,9 @@ export function App({ diagnostics }: AppProps) {
   const { onSettings, languageChoice } = useSettings(save.settings, update);
   const allHills = [...OWN_HILLS, ...originalHills];
   const keptContest = useKeptContest(show, save, update, allHills);
+  const challenge = useChallenge(save, update, screen.kind);
 
-  const contestShown = contestScreen(screen, {
+  const context: PlayContext = {
     ...keptContest,
     save,
     recordSave,
@@ -640,36 +683,13 @@ export function App({ diagnostics }: AppProps) {
     sounds,
     back,
     setEscapeAction,
-  });
+  };
+  const contestShown = contestScreen(screen, context);
   if (contestShown) return contestShown;
-  if (screen.kind === "jump") {
-    return (
-      <JumpScreen
-        // A replay opens a screen of its own, even on the hill being jumped.
-        key={screen.replay ? `${screen.hill.id}-replay` : screen.hill.id}
-        hill={screen.hill}
-        record={save.records[screen.hill.id]}
-        recordSave={recordSave}
-        settings={save.settings}
-        onSettings={onSettings}
-        onFinished={(result, recording) => onFinished(screen.hill, result, recording)}
-        onKeepJump={(jump) => replays.keepJump(screen.hill, jump)}
-        hills={[...OWN_HILLS, ...originalHills]}
-        records={save.records}
-        onPickHill={(picked) => show({ kind: "jump", hill: picked })}
-        onExit={() => show({ kind: "menu" })}
-        onOpenReplays={() => show({ kind: "replays" })}
-        focusOnEntry={navigated}
-        diagnostics={diagnostics}
-        openingReplay={screen.replay ?? null}
-        openingNote={screen.replayNote ?? ""}
-        recordGhost={ghost}
-        offline={offline.state}
-        sounds={sounds}
-        setEscapeAction={setEscapeAction}
-      />
-    );
+  if (screen.kind === "challenge" || screen.kind === "challenge-jump") {
+    return <ChallengeRoute {...context} screen={screen} challenge={challenge} show={show} updates={offline.updates} />;
   }
+  if (screen.kind === "jump") return jumpScreen(screen, context, ghost, show);
   const side = { settings: save.settings, onSettings, onBack: back, focusOnEntry: navigated };
   if (screen.kind === "replays") {
     return (

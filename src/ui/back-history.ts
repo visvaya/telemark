@@ -14,6 +14,8 @@ const HISTORY_SCREENS = [
   "contest-jump",
   "cup-standings",
   "cup-end",
+  "challenge",
+  "challenge-jump",
 ] as const;
 
 export type HistoryScreen = (typeof HISTORY_SCREENS)[number];
@@ -73,7 +75,7 @@ export function backMove(
       ? { kind: "ignore" }
       : { kind: "stale", ahead: landed.depth - current.depth };
   }
-  if (current.screen === "jump" || current.screen === "contest-jump") {
+  if (current.screen === "jump" || current.screen === "contest-jump" || current.screen === "challenge-jump") {
     return { kind: "escape", depth: landed.depth + 1 };
   }
   if (landed.depth === BASE_ENTRY.depth) return { kind: "stay" };
@@ -98,6 +100,10 @@ export function showMove(
   // setup has the setup under it, which stays.
   if (next === "contest" && (previous === "contest-jump" || previous === "cup-standings" || previous === "cup-end")) {
     return below === "contest" ? { kind: "return", depth: depth - 1 } : { kind: "replace", depth };
+  }
+  // The challenge after one of its jumps or a replay opened there: back to the entry it was left from.
+  if (next === "challenge" && below === "challenge" && (previous === "challenge-jump" || previous === "jump")) {
+    return { kind: "return", depth: depth - 1 };
   }
   return { kind: "push", depth: depth + 1 };
 }
