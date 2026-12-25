@@ -2613,9 +2613,17 @@ h2 {
     --total-w: 4.75em;
   }
 
-  /* A total to the hundredth is up to two digits longer ("1234,56 p"): smaller letters keep it in the column. */
+  /*
+   * A total to the hundredth is up to two digits longer ("1234,56 p"). Set as small as the points under a distance,
+   * with its cell's left padding dropped, it fits with the unit of every language (the Japanese is the widest), and
+   * the names keep their room.
+   */
+  .contest-table.contest-hundredths tr > .contest-total {
+    padding-left: 0;
+  }
+
   .contest-hundredths .contest-total-value {
-    font-size: 0.77em;
+    font-size: 0.8em;
   }
 
   .contest-table tr > :last-child {
