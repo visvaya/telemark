@@ -26,7 +26,8 @@ with the same code (`src/sim`), which gives the same result in every engine. Wha
 - input that the game could have produced: nothing before the gate opens, then the start at once, and a jump that ends;
 - a jump sent no sooner than it lasts.
 
-The same jump sent again, as after a lost connection, gets the same answer and does not count twice.
+A request sent again, as after a lost connection, changes nothing: the same start gives the same conditions and the
+same jump the same answer. An attempt left before the takeoff can be used again without asking the server.
 
 `CHALLENGE_REVISION` names the version of the jumps. The server takes no attempt from a game with another one, whose
 result would differ from what the player saw. `challenge-revision.test.ts` fails when the jumps change and the
@@ -40,7 +41,8 @@ player did not practise in the same conditions on their own.
 | Module | Role |
 | --- | --- |
 | `src/challenge` | the rules, the day and its hill, the check of a jump and the messages; shared by the game and the server |
-| `src/server/day-store.ts` | one day over its own database: attempts, results, the table, replays |
+| `src/server/day-store.ts` | one day over its own database: attempts, results, replays |
+| `src/server/day-table.ts` | the table of a day: each player's best jump, and the top kept ready to read |
 | `src/server/challenge-api.ts` | requests and answers under `/api/challenge/` |
 | `src/server/worker.ts` | the entry the host calls; each day is a Durable Object with a SQLite database |
 
@@ -51,11 +53,15 @@ player did not practise in the same conditions on their own.
 | `POST attempt` | starts an attempt and gives its conditions |
 | `POST use` | the jumper has left the edge: the attempt counts |
 | `POST jump` | the input of a jump; the answer is its result and the place |
-| `POST forget` | deletes the player's jumps and name of the given days |
+| `POST forget` | deletes the player's jumps and name of the given day |
 
 An error is a word from `CHALLENGE_ERRORS` (`src/challenge/protocol.ts`) with its HTTP status. Answers are never
-cached. A network (an IPv4 address or an IPv6 /64) may ask 60 times and start 20 attempts a minute, a message has a size
+cached. A network (an IPv4 address or an IPv6 /64) may ask 60 times and start 8 attempts a minute, a message has a size
 limit, and a day takes a limited number of attempts.
+
+A day's table is kept ready in one row, so that a look at it reads a few rows however many have jumped. The host's free
+plan answers a limited number of requests a day; a flood of them can stop the challenge until midnight UTC, while the
+rest of the game, which is static files, still loads.
 
 ## Data
 

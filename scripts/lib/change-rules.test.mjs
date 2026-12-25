@@ -57,6 +57,7 @@ test("the deployment tool is tried only by a pull request that changes it, the s
   assert.equal(pr(["src/server/worker.ts"]).deployTool, true);
   assert.equal(pr(["src/sim/jump-logic.ts"]).deployTool, true);
   assert.equal(pr(["vite.server.config.ts"]).deployTool, true);
+  assert.equal(pr(["pnpm-lock.yaml"]).deployTool, true);
   assert.equal(pr(["src/main.tsx"]).deployTool, false);
   assert.equal(
     classifyChanges({ event: "push", changed: ["deploy/x"], versionOnlyInPackageJson: false }).deployTool,

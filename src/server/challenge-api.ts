@@ -1,5 +1,5 @@
 import { dayAt, keptDayStartMs } from "../challenge/challenge-day";
-import { CHALLENGE, CHALLENGE_REVISION } from "../challenge/challenge-rules";
+import { CHALLENGE_REVISION } from "../challenge/challenge-rules";
 import { MAX_INPUTS_CHARS } from "../challenge/jump-check";
 import {
   CHALLENGE_API_PATH,
@@ -30,7 +30,7 @@ type Limit = "ask" | "start";
 /** The input of a jump, and room for the rest of the message. */
 const MAX_BODY_BYTES = MAX_INPUTS_CHARS + 1000;
 
-const HEADERS = {
+export const HEADERS = {
   "Cache-Control": "no-store",
   "Content-Security-Policy": "default-src 'none'; frame-ancestors 'none'",
   "Cross-Origin-Resource-Policy": "same-origin",
@@ -94,7 +94,8 @@ const useAttempt: Handler = async ({ dayStore, nowMs }, player, body) => {
   const [day, attempt] = [field(body, "day"), field(body, "attempt")];
   if (typeof day !== "string" || !isAttemptId(attempt)) return refusal("badRequest");
   if (keptDayStartMs(day, nowMs()) === null) return refusal("unknownAttempt");
-  return answer(await dayStore(day).use(player, attempt));
+  const outcome = await dayStore(day).use(player, attempt);
+  return outcome.ok ? answer({ attemptsLeft: outcome.attemptsLeft }) : refusal(outcome.error);
 };
 
 const sendJump: Handler = async ({ dayStore, nowMs }, player, body) => {
@@ -111,13 +112,11 @@ const sendJump: Handler = async ({ dayStore, nowMs }, player, body) => {
 };
 
 const forgetPlayer: Handler = async ({ dayStore, nowMs }, player, body) => {
-  const days = field(body, "days");
+  const day = field(body, "day");
+  if (typeof day !== "string") return refusal("badRequest");
   const now = nowMs();
-  if (!Array.isArray(days) || days.length > CHALLENGE.RETENTION_DAYS + 1) return refusal("badRequest");
-  const kept = [...new Set(days as unknown[])].filter(
-    (day): day is string => typeof day === "string" && keptDayStartMs(day, now) !== null,
-  );
-  await Promise.all(kept.map((day) => dayStore(day).forget(player, now)));
+  // A day that is not kept holds nothing of the player.
+  if (keptDayStartMs(day, now) !== null) await dayStore(day).forget(player, now);
   return answer({});
 };
 

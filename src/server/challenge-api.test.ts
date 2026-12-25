@@ -140,16 +140,15 @@ describe("the challenge's API", () => {
     expect(await api.get(path)).toMatchObject({ status: 200, body: { inputs: jump.inputs, seed: TEST_SEED } });
   });
 
-  it("forgets a player on the days asked for, and asks no day that cannot hold them", async () => {
+  it("forgets a player on the day asked for, and asks no day that cannot hold them", async () => {
     const { api } = await afterOneJump();
     api.asked.length = 0;
-    const days = [TEST_DAY, TEST_DAY, "2020-01-01", "x", 5];
-    expect(await api.post("forget", ALA, { days })).toMatchObject({ status: 200 });
+    expect(await api.post("forget", ALA, { day: "2020-01-01" })).toMatchObject({ status: 200 });
+    expect(await api.post("forget", ALA, { day: 5 })).toMatchObject({ status: 400 });
+    expect(api.asked).toEqual([]);
+    expect(await api.post("forget", ALA, { day: TEST_DAY })).toMatchObject({ status: 200 });
     expect(api.asked).toEqual([TEST_DAY]);
     expect((await api.get("today")).body).toMatchObject({ rows: [] });
-    expect(await api.post("forget", ALA, { days: Array.from({ length: 99 }, () => TEST_DAY) })).toMatchObject({
-      status: 400,
-    });
   });
 
   it.each(["", "tomorrow", dayAt(START_MS + DAY_MS), dayAt(START_MS - 40 * DAY_MS), `${TEST_DAY}/x/1`])(

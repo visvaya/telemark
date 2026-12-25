@@ -1,8 +1,15 @@
 import { DurableObject } from "cloudflare:workers";
 import { DAY_MS, dayStartMs } from "../challenge/challenge-day";
 import { CHALLENGE } from "../challenge/challenge-rules";
-import { answerChallenge, refusal, type RemoteDay } from "./challenge-api";
-import { createDayStore, type DayStore, type IssueOutcome, type JumpToRecord, type RecordOutcome } from "./day-store";
+import { HEADERS, answerChallenge, refusal, type RemoteDay } from "./challenge-api";
+import {
+  createDayStore,
+  type DayStore,
+  type IssueOutcome,
+  type JumpToRecord,
+  type RecordOutcome,
+  type UseOutcome,
+} from "./day-store";
 import type { DayTable, Replay } from "../challenge/protocol";
 
 interface RateLimit {
@@ -39,7 +46,7 @@ export class ChallengeDay extends DurableObject {
     return this.#store.issue(player, attempt, revision, nowMs);
   }
 
-  use(player: string, attempt: string): { attemptsLeft: number } {
+  use(player: string, attempt: string): UseOutcome {
     return this.#store.use(player, attempt);
   }
 
@@ -78,9 +85,9 @@ export default {
           return (await limiter.limit({ key: network })).success;
         },
       });
-      return response ?? new Response(null, { status: 404 });
+      return response ?? new Response(null, { status: 404, headers: HEADERS });
     } catch (error) {
-      // Kept in the host's log: the player gets an answer the game can explain, without the details.
+      // For whoever follows the server's log: the player gets an answer the game can explain, without the details.
       // oxlint-disable-next-line no-console -- the log of the server is its console
       console.error(error);
       return refusal("failed");

@@ -9,6 +9,10 @@ export default defineConfig({
     // Readable stack traces in the host's log matter more than a few kilobytes that no player downloads.
     minify: false,
     lib: { entry: "src/server/worker.ts", formats: ["es"], fileName: () => "worker.js" },
-    rolldownOptions: { external: ["cloudflare:workers"] },
+    rolldownOptions: {
+      external: ["cloudflare:workers"],
+      // A reworded comment does not make another server, and so no publication.
+      output: { comments: false },
+    },
   },
 });

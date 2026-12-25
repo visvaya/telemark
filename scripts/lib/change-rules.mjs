@@ -8,7 +8,7 @@ const BROWSER_RELEVANT =
 const BROWSER_IRRELEVANT = /(\.test\.ts$|\.snap$|^src\/sim\/test-support\/|^src\/original\/test-support\/)/;
 // The deployment tool, its configuration and the way it is run, and what makes the server that it publishes.
 const DEPLOY_TOOL =
-  /^(deploy\/|src\/(server|challenge|sim|hills|game|storage)\/|vite\.server\.config\.ts$|scripts\/check-challenge-server\.mjs$|\.github\/workflows\/|\.github\/actions\/|scripts\/run-wrangler\.mjs$)/;
+  /^(deploy\/|src\/(server|challenge|sim|hills|game|storage|render|text)\/|pnpm-lock\.yaml$|vite\.server\.config\.ts$|scripts\/check-challenge-server\.mjs$|\.github\/workflows\/|\.github\/actions\/|scripts\/run-wrangler\.mjs$)/;
 // What the verdicts of the own hills depend on: the hills, the simulation, the game and the way the check runs.
 const HILL_RELEVANT = /^(src\/hills\/|src\/sim\/|src\/game\/|\.github\/workflows\/|package\.json$|vite\.config\.ts$)/;
 
