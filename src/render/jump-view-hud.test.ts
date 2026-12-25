@@ -158,13 +158,16 @@ describe("the bar of a disqualified jump", () => {
   it("leaves a gap between the name and the reason on every width, or gives the reason the name's place", () => {
     const name = "MACIEJ B.";
     const nameEnd = 5 + textWidth(name);
-    const glued: number[] = [];
-    for (let width = VIEW_MIN_WIDTH_PX; width <= 480; width++) {
-      const fb = image(PHASE.outrun, undefined, width, name);
-      if (!nameShown(fb, name)) continue;
-      for (let y = HEIGHT_PX - BAR_HEIGHT_PX; y < HEIGHT_PX; y++) {
-        const gap = fb.pixels.subarray(y * width + nameEnd + 1, y * width + nameEnd + 5);
-        if (gap.some((p) => warningInk.has(p))) glued.push(width);
+    const glued: string[] = [];
+    // With no points the field at the right is narrow, so the middle reaches the name before the latest place does.
+    for (const points of [-199.2, 0]) {
+      for (let width = VIEW_MIN_WIDTH_PX; width <= 480; width++) {
+        const fb = image(PHASE.outrun, undefined, width, name, points);
+        if (!nameShown(fb, name)) continue;
+        for (let y = HEIGHT_PX - BAR_HEIGHT_PX; y < HEIGHT_PX; y++) {
+          const gap = fb.pixels.subarray(y * width + nameEnd + 1, y * width + nameEnd + 5);
+          if (gap.some((p) => warningInk.has(p))) glued.push(`${points}: ${width}`);
+        }
       }
     }
     expect([...new Set(glued)]).toEqual([]);
