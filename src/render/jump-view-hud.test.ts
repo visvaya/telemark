@@ -155,6 +155,21 @@ describe("the bar of a disqualified jump", () => {
     }
   });
 
+  it("leaves a gap between the name and the reason on every width, or gives the reason the name's place", () => {
+    const name = "MACIEJ B.";
+    const nameEnd = 5 + textWidth(name);
+    const glued: number[] = [];
+    for (let width = VIEW_MIN_WIDTH_PX; width <= 480; width++) {
+      const fb = image(PHASE.outrun, undefined, width, name);
+      if (!nameShown(fb, name)) continue;
+      for (let y = HEIGHT_PX - BAR_HEIGHT_PX; y < HEIGHT_PX; y++) {
+        const gap = fb.pixels.subarray(y * width + nameEnd + 1, y * width + nameEnd + 5);
+        if (gap.some((p) => warningInk.has(p))) glued.push(width);
+      }
+    }
+    expect([...new Set(glued)]).toEqual([]);
+  });
+
   it("draws a different reason for a timeout and for a takeoff before the edge, and the points as the rule counts them", () => {
     expect(image(PHASE.gate).pixels).not.toEqual(image(PHASE.outrun).pixels);
     expect(image(PHASE.gate, "fis").pixels).not.toEqual(image(PHASE.gate, "original").pixels);

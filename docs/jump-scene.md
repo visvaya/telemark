@@ -115,13 +115,16 @@ and 13 from `Dsj.dat`), drawn by the port (`jump-view-hud.ts`):
   right-aligned in a 4-character field like `Str(note:4:1)` (8.0 stands under the 0 and 5 of 10.0); up to 45
   frames after the last one all dimmed (0xC7), then the counted ones bright (0xCC), the discarded ones dimmed.
 - Bar: 13 rows (top line 0x11 with corners 0x0F, side columns 0x0A down to the bottom corners, fill 0x05, bottom
-  line 0x08), texts 5 pixels from the edge and 3 rows below the top line, in colour 0x79; after the jump the
-  distance with a small "m" from 47% of the width
-  (column 150 of 320) in a right-aligned 5-character field, like the original's `Str(x:5:1)` (on its screenshot
-  89.5 m begins in column 156). The original writes the points from column 248 in a 7-character field (128.5
-  begins in column 260); the port ends them at the right edge of the bar, 5 pixels from it, where the speed stood
-  before the landing, because on the wider view column 248 of 320 left them in the middle of the empty part of
-  the bar.
+  line 0x08), texts 5 pixels from the edge and 3 rows below the top line, in colour 0x79. The original writes the
+  distance after the jump with a small "m" from column 150 of 320 in a right-aligned 5-character field, like its
+  `Str(x:5:1)` (on its screenshot 89.5 m begins in column 156), and the points from column 248 in a 7-character
+  field (128.5 begins in column 260). The port centres the distance. It moves right for a name that reaches the
+  middle and, in the second round of a competition, for the first distance, which stands to its left and is left
+  out where the two would reach the room kept for the total and place. The port ends the points at the right edge of
+  the bar, 5 pixels from it, where the speed stood before the landing, because on the wider view column 248 of 320
+  left them in the middle of the empty part of the bar. After a disqualification the points stand in the same place
+  and the reason stands left of them, in the middle of the picture while it fits there; on a picture with no room
+  for the name beside it the reason takes the name's place.
 - The port writes numbers in the picture (distance, points, judges' notes, speed, wind) with a decimal comma,
   like the game's screens and Polish spelling; the original writes a point. The points are followed by "pkt", so
   that they are not taken for a second distance, and the speed has the unit "km/h"; both in lower case, like the

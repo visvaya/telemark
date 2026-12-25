@@ -5,6 +5,7 @@ import { OWN_HILLS } from "../game/hill-choice";
 import { startTrainingJump } from "../game/training-session";
 import { PHASE } from "../sim/jump-logic";
 import type { JumpSimState } from "../sim/jump-sim";
+import { formatDistance } from "../text/decimal";
 import { UI_TEXT } from "../text/ui-text";
 import { FrameBuffer } from "./frame-buffer";
 import { NEEDED_TOP_PX, VIEW_MIN_WIDTH_PX, drawJumpView, type JumpViewModel } from "./jump-view";
@@ -173,6 +174,16 @@ describe("the bar after a competition jump", () => {
   });
 });
 
+/** Widths, names and distances of the two rounds the bar is tried with. */
+const ROUND_CASES: { widthPx: number; name: string; firstM: number; distanceM: number }[] = [];
+for (const widthPx of [VIEW_MIN_WIDTH_PX, 320, WIDTH_PX, 480])
+  for (const name of ["GRACZ 1", "JANNE AHONEN", "MACIEJ B."])
+    for (const firstM of [9.5, 90.5, 98.63, 195.25])
+      for (const distanceM of [9.8, 95.6, 98.63, 195.25]) ROUND_CASES.push({ widthPx, name, firstM, distanceM });
+
+/** The width of a distance as the bar writes it. */
+const writtenWidth = (distanceM: number) => textWidth(UI_TEXT.hud.distance(formatDistance(distanceM, false)));
+
 /** The first column after a name on the bar. */
 const afterName = (name: string) => SIDE_PX + textWidth(name) + 1;
 
@@ -226,5 +237,33 @@ describe("where the bar after a jump writes the distance", () => {
     const one = barOf(WIDTH_PX, 95.6, name, { ...HUD, firstDistanceM: null });
     expect(both.pixels).not.toEqual(one.pixels);
     expect(writtenFrom(both, afterName(name))[1]).toBeGreaterThan(writtenFrom(one, afterName(name))[1]);
+  });
+
+  it("keeps the first distance of the round wherever both fit between the name and the widest total", () => {
+    const widest = textWidth(UI_TEXT.hud.contestTotal("0000,0", 88));
+    const dropped = ROUND_CASES.filter(({ widthPx, name, firstM, distanceM }) => {
+      const needed =
+        4 * SIDE_PX + textWidth(name) + writtenWidth(firstM) + textWidth("  ") + writtenWidth(distanceM) + widest;
+      if (needed > widthPx) return false;
+      const hud = { ...HUD, firstDistanceM: firstM };
+      const both = barOf(widthPx, distanceM, name, hud);
+      const one = barOf(widthPx, distanceM, name, { ...hud, firstDistanceM: null });
+      return !differs(both, one, top + 1, HEIGHT_PX - 2);
+    });
+    expect(dropped).toEqual([]);
+  });
+
+  it("keeps both distances of the longest name clear of the total on the narrowest picture", () => {
+    const state = { ...finished(), logic: { ...finished().logic, distanceM: 195.25, points: 199.9 } };
+    const hud = { ...HUD, firstDistanceM: 195.25, totalBeforePoints: 888.8, otherTotalsPoints: [1] };
+    const shown = (playerName: string, contest: ContestJumpHud): FrameBuffer => {
+      const fb = new FrameBuffer(VIEW_MIN_WIDTH_PX, HEIGHT_PX);
+      drawBar(fb, { ...modelOf(state, contest), playerName }, top, true);
+      return fb;
+    };
+    const totalAt = VIEW_MIN_WIDTH_PX - SIDE_PX - textWidth(UI_TEXT.hud.contestTotal("1088,7", 1));
+    const long = shown("W".repeat(25), hud);
+    const alone = shown("", { ...hud, firstDistanceM: null });
+    expect(differs(long, alone, top + 1, HEIGHT_PX - 2, totalAt - 4, VIEW_MIN_WIDTH_PX)).toBe(false);
   });
 });

@@ -29,6 +29,8 @@ const NOTES_TOP_PX = 57;
 const NOTES_STEP_PX = 12;
 const NOTE_BOX = { width: 27, height: 11, inset: 2 } as const;
 const NOTE_CHARS = 4;
+/** The widest total and place the right field is expected to hold in a competition. */
+const WIDEST_TOTAL = { points: "0000,0", place: 88 } as const;
 /** How far right a number starts in a field `chars` characters wide, right-aligned in it. */
 const fieldInsetPx = (text: string, chars: number) => Math.max(0, textWidth("0".repeat(chars)) - textWidth(text));
 /**
@@ -299,10 +301,10 @@ export function drawBar(fb: FrameBuffer, m: JumpViewModel, top: number, notesSho
     const centred = Math.max(BAR_TEXT_SIDE_PX, Math.round((fb.width - textWidth(text)) / 2));
     const nameEnd = BAR_TEXT_SIDE_PX + textWidth(name);
     // The reason moves right when that leaves room for the name; with no room it takes the name's place.
-    const nameFits = nameEnd < latest;
+    const nameFits = nameEnd + BAR_TEXT_SIDE_PX <= latest;
     let x = Math.min(centred, latest);
     if (!nameFits) x = BAR_TEXT_SIDE_PX;
-    else if (nameEnd >= x) x = latest;
+    else if (nameEnd + BAR_TEXT_SIDE_PX > x) x = latest;
     if (nameFits) drawText(fb, BAR_TEXT_SIDE_PX, top + BAR_TEXT_TOP_PX, name, { ramp: INK.bar });
     drawText(fb, x, top + BAR_TEXT_TOP_PX, text, { ramp: INK.warning });
     drawText(fb, valueAt, top + BAR_TEXT_TOP_PX, value, { ramp: INK.warning });
@@ -324,9 +326,12 @@ export function drawBar(fb: FrameBuffer, m: JumpViewModel, top: number, notesSho
     // centred, and moves right only for what stands before it: the name, and in the second round the first distance.
     const centred = Math.round((fb.width - textWidth(distance)) / 2);
     const besideName = Math.max(centred, nameEnd + BAR_TEXT_SIDE_PX);
-    const besideFirst = Math.max(centred, nameEnd + BAR_TEXT_SIDE_PX + 1 + firstWidth);
-    // In the second round both distances, where this one then still starts in the left half of the bar.
-    const showFirst = firstText !== "" && besideFirst <= Math.max(centred, Math.round(fb.width / 2));
+    const besideFirst = Math.max(centred, nameEnd + BAR_TEXT_SIDE_PX + firstWidth);
+    // In the second round both distances, while this one then ends before the widest total the right field may hold.
+    // The total is not there until the notes are in, so the room for it is kept from the start and nothing jumps.
+    const widest = UI_TEXT.hud.contestTotal(WIDEST_TOTAL.points, WIDEST_TOTAL.place);
+    const totalAt = fb.width - BAR_TEXT_SIDE_PX - textWidth(widest);
+    const showFirst = firstText !== "" && besideFirst + textWidth(distance) + BAR_TEXT_SIDE_PX <= totalAt;
     const distanceAt = showFirst ? besideFirst : besideName;
     if (showFirst) drawText(fb, distanceAt - firstWidth, top + BAR_TEXT_TOP_PX, firstText, { ramp: INK.bar });
     drawText(fb, distanceAt, top + BAR_TEXT_TOP_PX, distance, { ramp: INK.bar });
