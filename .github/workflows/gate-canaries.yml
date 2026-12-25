@@ -21,6 +21,8 @@ on:
       - "scripts/check-comment-language.mjs"
       - "scripts/comment-language.json"
       - "scripts/gate-canaries.mjs"
+      - "scripts/lib/commit-rules.mjs"
+      - "scripts/lib/no-arguments.mjs"
       - "scripts/lib/pnpm-command.mjs"
       - "tsconfig.json"
       - "uv.lock"
@@ -58,8 +60,8 @@ jobs:
       # archive from the release's checksum file.
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
-          version: "0.13.15" # uv
-          checksum: 0bfe1e1319fcf977189b2cae1e39de6525f9412714a580b5c6d209d03e7dceab
+          version: "0.14.0" # uv
+          checksum: 5ef099434875a9c9178db4c6d058b829f9b0619aaf9258ee38dec848acc216b9
           require-checksums: "true"
       - run: pnpm install --frozen-lockfile
       - run: uv sync --locked
