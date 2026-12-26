@@ -15,5 +15,5 @@ export function useMediaQuery(query: string): boolean {
 /** The query for screens played with fingers rather than a mouse. */
 export const TOUCH_QUERY = "(pointer: coarse)";
 
-/** The query for a phone, upright or on its side: the widths and heights at which app.css changes the layout. */
-export const PHONE_QUERY = "(max-width: 599px), (max-height: 520px)";
+/** The query for a phone: a screen as narrow as one upright, or as low as one on its side and played with fingers. */
+export const PHONE_QUERY = `(max-width: 599px), (max-height: 520px) and ${TOUCH_QUERY}`;
