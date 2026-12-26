@@ -8,7 +8,7 @@ import { JUMP_TIMING } from "./support/jump-timing";
 // BROWSER_TESTS_SCREENSHOTS set (playwright.config.ts). Only the jump picture is taken: it is drawn in the game's
 // own pixel font, so the picture does not depend on the fonts of the machine that takes it.
 
-const SCREENSHOT_PATH = "docs/screenshot.png";
+const SCREENSHOT_PATH = "docs/readme-screenshot.png";
 /** A fixed look, without the hints over the picture and without sound. */
 const LOOK = {
   scenery: "dusk",
