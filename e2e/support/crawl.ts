@@ -410,12 +410,8 @@ async function dailyChallenge(walk: Walk): Promise<void> {
   await tap(walk, button(walk, t.menu.challenge));
   await expect(page.getByText(texts.empty)).toBeVisible();
   await visit("daily challenge");
-  // On a phone the calendar with the buttons between the days starts folded.
-  const calendar = button(walk, texts.calendar);
-  if ((await calendar.getAttribute("aria-expanded")) === "false") {
-    await tap(walk, calendar);
-    await visit("daily challenge, the calendar unfolded");
-  }
+  await tap(walk, button(walk, texts.calendar));
+  await visit("daily challenge, the calendar unfolded");
   await tap(walk, button(walk, texts.jump));
   await expect(page.getByText(texts.nameMissing)).toBeVisible();
   await visit("daily challenge, no name");

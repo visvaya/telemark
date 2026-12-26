@@ -2462,6 +2462,11 @@ h2 {
   cursor: pointer;
 }
 
+.calendar-day-off {
+  color: var(--muted);
+  cursor: default;
+}
+
 .calendar-day-chosen {
   border-color: var(--tone-white);
   color: var(--tone-white);

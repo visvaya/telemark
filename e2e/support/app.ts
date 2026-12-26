@@ -198,7 +198,7 @@ export async function keepChallenge(page: Page, challenge: ChallengeSave): Promi
   await reloadGame(page);
 }
 
-/** Unfolds the calendar with its buttons where it starts folded: on a phone. */
+/** Unfolds the calendar with its buttons, which starts folded and stays as left. */
 export async function unfoldCalendar(page: Page, traits: DeviceTraits): Promise<void> {
   const fold = button(page, "Kalendarz");
   if ((await fold.getAttribute("aria-expanded")) === "false") await press(fold, traits);

@@ -2,7 +2,7 @@
 import type { Page } from "@playwright/test";
 import { DAY_MS, dayAt, dayStartMs } from "../src/challenge/challenge-day";
 import { memoryApi } from "../src/server/test-support/memory-api";
-import { button, keepChallenge, openMenu, press, unfoldCalendar } from "./support/app";
+import { button, keepChallenge, openMenu, press } from "./support/app";
 import {
   calendarDays,
   nameField,
@@ -82,7 +82,7 @@ test("the sections stand equally far from each other", async ({ page, traits }) 
         });
       return seen.slice(1).map((section, i) => Math.round(section.top - (seen[i]?.bottom ?? 0)));
     });
-  const SECTIONS = ["the day", "the ways to other days", "the table", "the kept data", "the way back"];
+  const SECTIONS = ["the day", "the table", "the ways to other days", "the kept data", "the way back"];
   await serveChallenge(page, await apiWithYesterdaysJump());
   await openMenu(page);
   await openChallengeCalendar(page, traits);
@@ -100,16 +100,11 @@ test("the sections stand equally far from each other", async ({ page, traits }) 
   }
 });
 
-test("the calendar folds from its heading and stays folded until the game is closed", async ({ page, traits }) => {
+test("the calendar starts folded and stays as left until the game is closed", async ({ page, traits }) => {
   await serveChallenge(page);
   await openMenu(page);
   await openChallenge(page, traits);
   const fold = button(page, "Kalendarz");
-  // On a phone, whose first screen it would fill, it starts folded; on a computer and a tablet unfolded.
-  const phone = /^(android|iphone)-/.test(traits.project);
-  await expect(fold).toHaveAttribute("aria-expanded", String(!phone));
-  await unfoldCalendar(page, traits);
-  await press(fold, traits);
   await expect(fold).toHaveAttribute("aria-expanded", "false");
   await expect(calendarDays(page)).toHaveCount(0);
   await expect(button(page, "Poprzedni dzień")).toHaveCount(0);
@@ -119,6 +114,10 @@ test("the calendar folds from its heading and stays folded until the game is clo
   await expect(fold).toHaveAttribute("aria-expanded", "false");
   await press(fold, traits);
   await expect(calendarDays(page)).toHaveCount(31);
+
+  await press(button(page, "Wstecz"), traits);
+  await openChallenge(page, traits);
+  await expect(calendarDays(page)).toHaveCount(31);
 });
 
 test("no day before the challenge began is offered", async ({ page, traits }) => {
@@ -126,6 +125,10 @@ test("no day before the challenge began is offered", async ({ page, traits }) =>
   await openMenu(page);
   await openChallengeCalendar(page, traits);
   await expect(calendarDays(page)).toHaveCount(2);
+  // The days of the month before the first one stand there too, not to be chosen.
+  const firstDate = Number(dayAt(Date.now() - DAY_MS).slice(-2));
+  const off = page.locator(".calendar-day-off");
+  await expect(off).toHaveText(Array.from({ length: firstDate - 1 }, (_, i) => String(i + 1)));
   await press(button(page, "Pierwszy dzień"), traits);
   await expect(calendarDays(page).first()).toBeChecked();
   await expect(button(page, "Poprzedni dzień")).toHaveAttribute("aria-disabled", "true");
