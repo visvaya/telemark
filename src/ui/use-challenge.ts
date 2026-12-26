@@ -11,7 +11,6 @@ import {
   type ClientError,
   type Send,
 } from "../challenge/challenge-client";
-import { dayAt } from "../challenge/challenge-day";
 import { CHALLENGE_REVISION } from "../challenge/challenge-rules";
 import type { DayTable } from "../challenge/protocol";
 import { reportRetryDelayMs, sendingAfter, type Sending } from "../challenge/sending";
@@ -97,7 +96,7 @@ export function useDayTable(day: string | null, key: string | null, revision: nu
   return { table: shown?.table ?? null, atMs: shown?.atMs ?? 0, chosen, pending, error, reload };
 }
 
-/** Where the sending is, and the day that its news belongs to. */
+/** Where the sending is, and the day of the jump that a result belongs to. */
 type News = Sending & { day?: string };
 
 /**
@@ -111,8 +110,7 @@ function useSending(saved: RefObject<ChallengeSave | null>, known: boolean, keep
     setSending({ at: "sending" });
     const next = sendingAfter(await sendJump(send, key, jump));
     if (next.at !== "waiting") keep((challenge) => withoutPendingJump(challenge, jump.attempt));
-    // A result belongs to the day of its jump; a refusal is news of the day it is heard on.
-    setSending({ ...next, day: next.at === "dropped" ? dayAt(Date.now()) : jump.day });
+    setSending({ ...next, day: jump.day });
     if (next.at === "sent") changed();
     return next;
   };
@@ -192,8 +190,8 @@ export function useChallenge(save: SaveData, update: Update, screenKind: string)
   const [name, setName] = useState<string | null>(null);
   /** The jump made last, as this device computed it, and its day. */
   const [last, setLast] = useState<{ day: string; result: JumpResult } | null>(null);
-  /** The day of an attempt whose jumper stayed on the gate too long. */
-  const [lapsedDay, setLapsedDay] = useState<string | null>(null);
+  /** The jumper of the last attempt stayed on the gate too long. */
+  const [lapsed, setLapsed] = useState(false);
   const memory = useRef<AttemptMemory>(NO_ATTEMPT);
   /** A start is on its way, also after the screen that asked for it has been left. */
   const [starting, setStarting] = useState(false);
@@ -212,7 +210,7 @@ export function useChallenge(save: SaveData, update: Update, screenKind: string)
     update((prev) =>
       withChallenge(prev, (challenge) => ({ ...withAttemptDay(withKey(challenge, key), today), name: jumper })),
     );
-    setLapsedDay(null);
+    setLapsed(false);
     const answer = await startAttempt(today, {
       nowMs: Date.now,
       newId: () => crypto.randomUUID(),
@@ -242,8 +240,7 @@ export function useChallenge(save: SaveData, update: Update, screenKind: string)
     nowMs: Date.now,
     lastStartMs: lastStartMs(askedAtMs),
     onLapsed: () => {
-      // News of the day it is heard on, which the screen opens on: the day of the attempt may be over.
-      setLapsedDay(dayAt(Date.now()));
+      setLapsed(true);
       leave();
     },
     onUsed: () => {
@@ -274,7 +271,7 @@ export function useChallenge(save: SaveData, update: Update, screenKind: string)
     name,
     setName,
     last,
-    lapsedDay,
+    lapsed,
     sending,
     resend,
     starting,
@@ -287,7 +284,7 @@ export function useChallenge(save: SaveData, update: Update, screenKind: string)
       // The field shows the stored name again, which goes with the results.
       setName(null);
       setLast(null);
-      setLapsedDay(null);
+      setLapsed(false);
       reset();
       await forget();
     },

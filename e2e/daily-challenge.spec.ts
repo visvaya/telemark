@@ -330,6 +330,9 @@ test.describe("without the server", () => {
     await expect(page.getByRole("region", { name: "Tabela" })).toBeVisible();
     await press(button(page, "Wyślij ponownie"), traits);
     await expect(said(page, "Miejsce w tabeli: 1.")).toBeFocused();
+    // On that day only: the place is one in the table of the jump's own day.
+    await press(button(page, "Poprzedni dzień"), traits);
+    await expect(said(page, "Miejsce w tabeli: 1.")).toHaveCount(0);
   });
 
   test.describe("and with a refusal", () => {
@@ -509,9 +512,10 @@ test("an attempt left open goes with the deleted results, and the next jump take
   expect(net.posts.filter((post) => post.action === "attempt")).toHaveLength(2);
 });
 
-for (const [when, aheadMs] of [
-  ["", 14 * 60_000],
-  [", also when the day has ended meanwhile", DAY_MS],
+for (const [when, aheadMs, deviceAheadMs] of [
+  ["", 14 * 60_000, 14 * 60_000],
+  [", also when the day has ended meanwhile", DAY_MS, DAY_MS],
+  [", also on a device with another date than the server", 14 * 60_000, DAY_MS],
 ] as const) {
   test(`a jumper who stays on the gate too long is led back with no attempt used${when}`, async ({ page, traits }) => {
     // The device's clock, which the test puts ahead while the jumper waits.
@@ -525,7 +529,7 @@ for (const [when, aheadMs] of [
     await nameField(page).fill("Ala");
     await startAttempt(page, traits);
     net.aheadMs = aheadMs;
-    await page.evaluate((ms) => Reflect.set(globalThis, "aheadMs", ms), aheadMs);
+    await page.evaluate((ms) => Reflect.set(globalThis, "aheadMs", ms), deviceAheadMs);
 
     await expect(heading(page)).toBeVisible();
     await expect(said(page, /Próba nie została zużyta\./)).toBeVisible();
@@ -578,6 +582,22 @@ test.describe("when the server refuses", () => {
     }
     await press(startButton(page), traits);
     await expect(page.getByText("Dzisiejsze próby są już wykorzystane.")).toBeFocused();
+  });
+
+  test("a jump, a device with another date than the server says so too", async ({ page, traits }) => {
+    await page.addInitScript((ms) => {
+      const now = Date.now.bind(Date);
+      Date.now = () => now() + ms;
+    }, DAY_MS);
+    await serveChallenge(page);
+    await openMenu(page);
+    await openChallenge(page, traits);
+    await nameField(page).fill("Ala");
+    await startAttempt(page, traits);
+    await refuse(page, "jump", "alreadySent");
+    await playJump(page, traits);
+    await goOn(page, traits);
+    await expect(said(page, "Ta próba ma już zapisany skok.")).toBeVisible();
   });
 
   test("a replay, it is said in a region that was there before", async ({ page, traits }) => {

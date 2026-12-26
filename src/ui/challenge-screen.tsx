@@ -237,7 +237,7 @@ function droppedText(sending: Sending): string {
 type OutcomeProps = Pick<Props, "challenge" | "halfMetres"> & {
   /** The id of the text, which describes the screen's title after a jump. */
   id: string;
-  /** The day shown: a result or a refusal of another day is not told on it. */
+  /** The day shown: a result of another day is not told on it. */
   day: string;
   /** Why the table did not come, said above: the same reason is not said twice. */
   tableError: ClientError | null;
@@ -250,13 +250,16 @@ type OutcomeProps = Pick<Props, "challenge" | "halfMetres"> & {
 function JumpOutcome({ id, day, tableError, challenge, halfMetres }: OutcomeProps) {
   const { last, saved } = challenge;
   const news = challenge.sending;
-  /** Set once the jump has been shown waiting here: what becomes of it is then told whatever the day. */
-  const [followed, setFollowed] = useState(false);
-  const otherDay = !followed && (news.at === "sent" || news.at === "dropped") && news.day !== day;
+  /** The day the jump has been shown waiting on: what becomes of it is then told there too. */
+  const [followedOn, setFollowedOn] = useState<string | null>(null);
+  const followed = followedOn === day;
+  // A result belongs to the day of its jump; a refusal is told with today, whichever that is by now.
+  const elsewhere = news.at === "sent" ? news.day !== day : news.at === "dropped" && challenge.day !== null;
+  const otherDay = elsewhere && !followed;
   const sending: Sending = otherDay ? { at: "idle" } : news;
   const pending = saved?.pending ?? null;
   const waiting = sending.at === "waiting" || (sending.at === "idle" && pending !== null);
-  if (waiting && !followed) setFollowed(true);
+  if (waiting && !followed) setFollowedOn(day);
   const computed = last?.day === day && news.at !== "dropped" ? last.result : null;
   const own = sending.at === "sent" ? sending.result : computed;
   const outcomeRef = useRef<HTMLDivElement>(null);
@@ -280,7 +283,8 @@ function JumpOutcome({ id, day, tableError, challenge, halfMetres }: OutcomeProp
           <p className="note">{T().errors[sending.error]}</p>
         )}
         {sending.at === "dropped" && <p className="note error">{droppedText(sending)}</p>}
-        {challenge.lapsedDay === day && <p className="note">{T().lapsed}</p>}
+        {/* Told with today, whichever that is by now: the day of the attempt may be over. */}
+        {challenge.lapsed && challenge.day === null && <p className="note">{T().lapsed}</p>}
       </div>
       {/* It stays while it sends, so that the focus stays with it. */}
       {(waiting || (followed && busy)) && (
