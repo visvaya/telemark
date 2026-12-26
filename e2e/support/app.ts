@@ -1,5 +1,7 @@
 import type { Locator, Page } from "@playwright/test";
 import { DAY_MS, dayAt } from "../../src/challenge/challenge-day";
+import type { ChallengeSave } from "../../src/storage/challenge-save";
+import { CHALLENGE_KEY } from "../../src/storage/save-store";
 import { apiWithYesterdaysJump, OTHER_PLAYER_KEY, serveChallenge } from "./challenge-server";
 import { expect, type DeviceTraits } from "./fixtures";
 import { asSet } from "./typeset-text";
@@ -182,9 +184,18 @@ export async function openCompetitionSetup(page: Page, traits: DeviceTraits): Pr
 }
 
 /** The save as stored, or null before the first write. */
-export async function storedSave(page: Page): Promise<unknown> {
-  const json = await page.evaluate((key) => localStorage.getItem(key), SAVE_KEY);
+export async function storedSave(page: Page, storageKey: string = SAVE_KEY): Promise<unknown> {
+  const json = await page.evaluate((key) => localStorage.getItem(key), storageKey);
   return json === null ? null : (JSON.parse(json) as unknown);
+}
+
+/** Gives the device a part of the daily challenge, as jumps of earlier visits would have, and loads the game anew. */
+export async function keepChallenge(page: Page, challenge: ChallengeSave): Promise<void> {
+  await page.evaluate(({ key, json }) => localStorage.setItem(key, json), {
+    key: CHALLENGE_KEY,
+    json: JSON.stringify(challenge),
+  });
+  await reloadGame(page);
 }
 
 /**
@@ -195,16 +206,7 @@ export async function openPastChallengeDay(page: Page, traits: DeviceTraits): Pr
   await serveChallenge(page, await apiWithYesterdaysJump());
   await openMenu(page);
   const challenge = { key: OTHER_PLAYER_KEY, name: "Jussi", days: [dayAt(Date.now() - DAY_MS)], pending: null };
-  await page.evaluate(
-    ({ key, kept }) => {
-      const parsed: unknown = JSON.parse(localStorage.getItem(key) ?? "{}");
-      const save = typeof parsed === "object" && parsed !== null ? parsed : {};
-      // A device that has changed nothing has no save yet, and one without its version is not read.
-      localStorage.setItem(key, JSON.stringify({ schemaVersion: 2, records: {}, ...save, challenge: kept }));
-    },
-    { key: SAVE_KEY, kept: challenge },
-  );
-  await reloadGame(page);
+  await keepChallenge(page, challenge);
   await press(button(page, TEXT.challenge), traits);
   await press(button(page, "Poprzedni dzień"), traits);
   await expect(page.getByRole("region", { name: "Tabela" }).getByRole("listitem")).toContainText("Jussi (ty)");

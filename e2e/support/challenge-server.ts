@@ -13,13 +13,16 @@ const API = "/api/challenge/";
 /** The player whose jump of yesterday the server is given. */
 export const OTHER_PLAYER_KEY = playerKeyFrom(new Uint8Array(32).fill(7));
 
-/** The challenge's server under the page's address, with the real clock; `down` cuts the page off from it. */
+/**
+ * The challenge's server under the page's address, with the real clock; `down` cuts the page off from it, and
+ * `aheadMs` puts its clock ahead.
+ */
 export async function serveChallenge(page: Page, prepared?: ReturnType<typeof memoryApi>) {
   const api = prepared ?? memoryApi(Date.now());
-  const net = { down: false, posts: [] as { action: string; body: unknown }[] };
+  const net = { down: false, aheadMs: 0, posts: [] as { action: string; body: unknown }[] };
   await page.route(`**${API}**`, async (route) => {
     if (net.down) return route.abort("internetdisconnected");
-    api.state.nowMs = Date.now();
+    api.state.nowMs = Date.now() + net.aheadMs;
     const request = route.request();
     const { pathname } = new URL(request.url());
     const body = request.postData();
