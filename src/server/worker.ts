@@ -1,6 +1,5 @@
 import { DurableObject } from "cloudflare:workers";
-import { DAY_MS, dayStartMs } from "../challenge/challenge-day";
-import { CHALLENGE } from "../challenge/challenge-rules";
+import { dayStartMs } from "../challenge/challenge-day";
 import { HEADERS, answerChallenge, refusal, type RemoteDay } from "./challenge-api";
 import {
   createDayStore,
@@ -10,6 +9,7 @@ import {
   type RecordOutcome,
   type UseOutcome,
 } from "./day-store";
+import { dayEnds, endDay } from "./day-end";
 import type { DayTable, Replay } from "../challenge/protocol";
 
 interface RateLimit {
@@ -25,16 +25,14 @@ interface Env {
 /** One day of the challenge with its database. A class because the host keeps state only in instances of one. */
 export class ChallengeDay extends DurableObject {
   readonly #store: DayStore;
-  readonly #lastJumpMs: number;
-  readonly #deleteAtMs: number;
+  readonly #startMs: number;
 
   constructor(...args: ConstructorParameters<typeof DurableObject>) {
     super(...args);
     const { id, storage } = this.ctx;
     const startMs = dayStartMs(id.name ?? "");
     if (startMs === null) throw new Error("a day of the challenge is named after its date");
-    this.#lastJumpMs = startMs + DAY_MS + CHALLENGE.ATTEMPT_LIFETIME_MS;
-    this.#deleteAtMs = startMs + (1 + CHALLENGE.RETENTION_DAYS) * DAY_MS;
+    this.#startMs = startMs;
     this.#store = createDayStore({
       sql: (query, ...params) => storage.sql.exec(query, ...params).toArray(),
       atomically: (change) => storage.transactionSync(change),
@@ -45,7 +43,8 @@ export class ChallengeDay extends DurableObject {
 
   async issue(player: string, attempt: string, revision: number, nowMs: number): Promise<IssueOutcome> {
     // Set before anything is stored, so no day can be left without its end.
-    if ((await this.ctx.storage.getAlarm()) === null) await this.ctx.storage.setAlarm(this.#lastJumpMs);
+    const { storage } = this.ctx;
+    if ((await storage.getAlarm()) === null) await storage.setAlarm(dayEnds(this.#startMs).lastJumpMs);
     return this.#store.issue(player, attempt, revision, nowMs);
   }
 
@@ -71,12 +70,17 @@ export class ChallengeDay extends DurableObject {
 
   /** Rings after the last jump of the day, and again when the day's time to be kept is over. */
   async alarm(): Promise<void> {
-    if (Date.now() >= this.#deleteAtMs) {
-      await this.ctx.storage.deleteAll();
-      return;
-    }
-    this.#store.dropEmptyAttempts();
-    await this.ctx.storage.setAlarm(this.#deleteAtMs);
+    const { storage } = this.ctx;
+    await endDay(this.#startMs, {
+      nowMs: Date.now(),
+      dropEmptyAttempts: () => {
+        this.#store.dropEmptyAttempts();
+      },
+      deleteAll: () => storage.deleteAll(),
+      setAlarm: (atMs) => storage.setAlarm(atMs),
+      // oxlint-disable-next-line no-console -- the log of the server is its console
+      report: (error) => console.error(error),
+    });
   }
 }
 
