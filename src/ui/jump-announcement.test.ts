@@ -7,7 +7,7 @@ import { replayOverAnnouncement, resultAnnouncement, touchdownAnnouncement } fro
 
 const judges = [16, 16.5, 16, 15.5, 16].map((note) => ({ note, counted: true, showFrame: 0 }));
 const clean = { distanceM: 67.37999725341797, fallType: 0, points: 62, judges, phase: PHASE.flight };
-const mouse = { newRecord: false, controls: "mouse" } as const;
+const mouse = { newRecord: false, controls: "mouse", pointsRule: "dsj2" } as const;
 
 describe("jump announcements", () => {
   afterEach(() => {
@@ -68,11 +68,11 @@ describe("jump announcements", () => {
   });
 
   it("mentions a new record and names the touch zone on touch screens", () => {
-    expect(resultAnnouncement(clean, { newRecord: true, controls: "touch" })).toBe(
+    expect(resultAnnouncement(clean, { newRecord: true, controls: "touch", pointsRule: "dsj2" })).toBe(
       "Lądowanie: 67,38 metra. Noty: 16,0; 16,5; 16,0; 15,5; 16,0. Wynik: 62,0 punktu. Nowy rekord na tym urządzeniu. Skok obejrzysz i zachowasz w menu. Pole L: jeszcze raz.",
     );
     // With tilt steering there are no zones to name.
-    expect(resultAnnouncement(clean, { newRecord: false, controls: "tilt" })).toBe(
+    expect(resultAnnouncement(clean, { newRecord: false, controls: "tilt", pointsRule: "dsj2" })).toBe(
       "Lądowanie: 67,38 metra. Noty: 16,0; 16,5; 16,0; 15,5; 16,0. Wynik: 62,0 punktu. Skok obejrzysz i zachowasz w menu. Dotknięcie ekranu: jeszcze raz.",
     );
   });
@@ -85,10 +85,10 @@ describe("jump announcements", () => {
   });
 
   it("reads a replay that is over with the result it had and what a press of the picture does now", () => {
-    expect(replayOverAnnouncement(clean, true, "own")).toBe(
+    expect(replayOverAnnouncement(clean, true, "own", "dsj2")).toBe(
       "Lądowanie: 67,38 metra. Noty: 16,0; 16,5; 16,0; 15,5; 16,0. Wynik: 62,0 punktu. Nowy rekord na tym urządzeniu. Koniec powtórki. Kliknięcie albo dotknięcie obrazu: nowy skok.",
     );
-    expect(replayOverAnnouncement(clean, false, "original")).toBe(
+    expect(replayOverAnnouncement(clean, false, "original", "dsj2")).toBe(
       "Lądowanie: 67,38 metra. Noty: 16,0; 16,5; 16,0; 15,5; 16,0. Wynik: 62,0 punktu. Koniec powtórki. Kliknięcie albo dotknięcie obrazu: menu.",
     );
   });
@@ -97,9 +97,15 @@ describe("jump announcements", () => {
     expect(resultAnnouncement(clean, { ...mouse, contest: true })).toBe(
       "Lądowanie: 67,38 metra. Noty: 16,0; 16,5; 16,0; 15,5; 16,0. Wynik: 62,0 punktu. Skok obejrzysz klawiszem P i zachowasz klawiszem S. Lewy przycisk: dalej.",
     );
-    expect(replayOverAnnouncement(clean, false, "contest")).toBe(
+    expect(replayOverAnnouncement(clean, false, "contest", "dsj2")).toBe(
       "Lądowanie: 67,38 metra. Noty: 16,0; 16,5; 16,0; 15,5; 16,0. Wynik: 62,0 punktu. Kliknięcie albo dotknięcie obrazu: dalej.",
     );
+  });
+
+  it("reads the points to the hundredth where the jump counts them so", () => {
+    const exact = { ...clean, points: Math.fround(101.53) };
+    expect(resultAnnouncement(exact, { ...mouse, pointsRule: "centimetre" })).toContain("Wynik: 101,53 punktu.");
+    expect(replayOverAnnouncement(exact, false, "own", "centimetre")).toContain("Wynik: 101,53 punktu.");
   });
 
   it("leaves the notes out of a disqualification and says why", () => {

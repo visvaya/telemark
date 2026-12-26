@@ -62,3 +62,18 @@ describe("the choice of the language", () => {
     ]);
   });
 });
+
+describe("the choice of how points are counted", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("stands right below the precision of distances, to the centimetre until changed", () => {
+    const shown = screen();
+    const { distancePrecision, pointsRule, pointsRuleName, pointsRuleNote } = UI_TEXT.settings;
+    expect(shown.indexOf(pointsRule)).toBeGreaterThan(shown.indexOf(distancePrecision));
+    expect(shown).toContain(`<option value="centimetre" selected="">${pointsRuleName.centimetre}</option>`);
+    expect(shown).toContain(`<option value="dsj2">${pointsRuleName.dsj2}</option>`);
+    expect(shown).toContain(pointsRuleNote);
+  });
+});

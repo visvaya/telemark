@@ -2,13 +2,15 @@ import type { HillChoice } from "../game/hill-choice";
 import type { Scenery } from "../render/jump-view";
 import { decodeCp852 } from "../original/dsj-dat";
 import { startRecordedJump, startTrainingJump, type TrainingJump } from "../game/training-session";
-import type { FrameInput, JumpLogicState } from "../sim/jump-logic";
+import type { FrameInput, JumpLogicState, PointsRule } from "../sim/jump-logic";
 import { replayInputForFrame, type ReplayRecord } from "../sim/replay";
 
 /** A jump as it can be played again: the seed it started from and the input of every frame the simulation ran. */
 export interface JumpRecording {
   seed: number;
   inputs: readonly FrameInput[];
+  /** How the jump counted its points. */
+  pointsRule: PointsRule;
   /** Whether the jump set a new hill record, as it was told then. */
   newRecord: boolean;
   /** The look of the hill during the jump; absent for a jump kept before it was recorded. */
@@ -84,7 +86,7 @@ export interface ReplaySource {
 /** A training jump of this game, from its seed and the inputs it was given. */
 export function recordingSource(recording: JumpRecording): ReplaySource {
   return {
-    start: (hill) => startTrainingJump(hill, recording.seed),
+    start: (hill) => startTrainingJump(hill, recording.seed, recording.pointsRule),
     input: (logic) => recordedInput(recording, logic),
     newRecord: recording.newRecord,
     origin: "own",

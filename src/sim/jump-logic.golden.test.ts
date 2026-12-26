@@ -50,7 +50,14 @@ describe.skipIf(!golden.requested)("frame logic against original game traces", (
         stepLogic(
           frame,
           decodeInput(v),
-          { hill: decodeHill(v), kPointM: decodeKPoint(v), poses: ORIGINAL_POSES, dtS: FRAME_DT_S, presentation: true },
+          {
+            hill: decodeHill(v),
+            kPointM: decodeKPoint(v),
+            poses: ORIGINAL_POSES,
+            dtS: FRAME_DT_S,
+            presentation: true,
+            pointsRule: "dsj2",
+          },
           rng,
         );
         const want = {

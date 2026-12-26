@@ -6,6 +6,7 @@ import { pickScenery } from "../game/scenery";
 import { newSeed } from "../game/training-session";
 import type { OfflineState } from "../pwa/offline-state";
 import type { Outfit } from "../game/outfit";
+import type { PointsRule } from "../sim/jump-logic";
 import type { HillRecord, Settings } from "../storage/save-data";
 import type { ControlScheme, RecordSave } from "../render/jump-view";
 import { UI_TEXT } from "../text/ui-text";
@@ -90,6 +91,8 @@ export interface ContestJump {
   holder: string | number;
   /** The competition's scoring rule. */
   disqualification: DisqualificationRule;
+  /** How the competition counts its points, whatever the setting says since it started. */
+  pointsRule: PointsRule;
 }
 
 /** The competition's way on, which acts once however many presses or keys ask for it. */
@@ -146,9 +149,15 @@ function SkipButton({ onSkip, touch }: { onSkip: () => void; touch: boolean }) {
  */
 function useContestJump(props: Props) {
   const { contest } = props;
-  // A competitor jumps in colours of their own; a computer jumper needs no hints on what to press.
+  // A competitor jumps in colours of their own and by the competition's counting of points; a computer jumper needs
+  // no hints on what to press.
   const settings = contest
-    ? { ...props.settings, outfit: contest.outfit, hillHints: props.settings.hillHints && contest.cpu === null }
+    ? {
+        ...props.settings,
+        outfit: contest.outfit,
+        pointsRule: contest.pointsRule,
+        hillHints: props.settings.hillHints && contest.cpu === null,
+      }
     : props.settings;
   const contestNext = useContestNext(contest);
   const cpu = contest?.cpu ?? null;

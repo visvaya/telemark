@@ -324,8 +324,11 @@ export function rplExport(entry: ShelfEntry, hills: readonly HillChoice[]): RplE
   const hill = hills.find((h) => h.id === entry.hill.id);
   if (hillNumber === null || hill === undefined) return { ok: false, message: T().hillMissing };
   const source = sourceOfEntry(entry);
-  const jump = source && entryPlaysTrue(entry, source, hill) ? playedThrough(source, hill) : null;
-  if (source === null || jump === null) return { ok: false, message: T().notTrue };
+  if (source === null || !entryPlaysTrue(entry, source, hill)) return { ok: false, message: T().notTrue };
+  // A file of the original keeps no rule of the points, so it is compared with the jump counted as DSJ2 counts it.
+  const counted = sourceOfEntry({ ...entry, replay: { ...entry.replay, pointsRule: "dsj2" } });
+  const jump = counted && playedThrough(counted, hill);
+  if (jump === null) return { ok: false, message: T().notTrue };
   const file = ownJumpFile(entry, hill, hillNumber, jump);
   return typeof file === "string" ? { ok: false, message: T()[UNFIT_MESSAGE[file]] } : { ok: true, ...file };
 }

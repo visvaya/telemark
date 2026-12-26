@@ -96,6 +96,17 @@ mouse moving the whole time about two to three times less than in the first form
 `telemark-powtorki_<dzień>_<godzina>.zip` with a separate file per jump. A file, an archive (stored or deflate
 compressed, with limits on the number and size of files) and an `.rpl` file can be loaded.
 
+An entry also keeps the rule its jump counted its points by (`pointsRule`: `centimetre` or `dsj2`, see
+`docs/physics-spec.md`) and is played by it. A game that does not know the field leaves it out when it writes an entry
+again, so an entry without it is read from its stored points: a whole tenth counts as `dsj2`, as every entry saved
+before the field existed does, and anything else as `centimetre`. A `centimetre` jump whose points happen to be a
+whole tenth is then read as `dsj2`. A kept competition without the field is read the same way, from its scores, so one
+without a score goes on as `dsj2`. A game that does not know the field ranks by tenths: a `centimetre` competition
+continued in it can come back with an order the hundredths contradict, and is then kept as unreadable. An
+entry with a value the game does not know is kept as unreadable. The file version stays 2: a game that does not know
+the field plays a `centimetre` entry as `dsj2`, usually gets other points than the stored ones and says the replay
+does not play true.
+
 ## Storing the replay list
 
 The list is kept in IndexedDB, in the database `telemark-replays` (store `replays`, a single record `shelf` with
@@ -144,7 +155,8 @@ tests stay; the description below applies to the export once it is enabled again
 The "Powtórki" screen writes a jump made on a hill from the original as an `.rpl` file (`src/ui/rpl-export.ts`,
 encoder: `src/storage/original-replay-file.ts`). The fields as with `from-plan`: the header marker the game would
 write, zeros in fields 21 and 449, an empty licensee; in addition the distance with two digits after the point,
-the name `GRACZ 1` and the date of the jump. A player's `.rpl` file kept on the list is exported unchanged. The
+the name `GRACZ 1` and the date of the jump. A player's `.rpl` file kept on the list is exported unchanged. An
+`.rpl` file keeps no rule of the points, so a jump counted to the centimetre is checked and played as `dsj2`. The
 file name is the day, hour, minute and second of the jump (eight characters, as in DOS; the month and the year are
 in the file); a second file from the same second gets a letter in the eighth position. Several selected replays
 are exported in one uncompressed ZIP archive (`src/storage/zip-file.ts`), because browsers ask for permission for

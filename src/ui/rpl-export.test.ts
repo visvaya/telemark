@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { OWN_HILLS, originalHillId, type HillChoice } from "../game/hill-choice";
-import { isJumpOver, type TrainingJump } from "../game/training-session";
+import { isJumpOver, startTrainingJump, type TrainingJump } from "../game/training-session";
 import { startTestJump } from "../game/test-support/test-jump";
-import type { FrameInput } from "../sim/jump-logic";
+import type { FrameInput, PointsRule } from "../sim/jump-logic";
 import { decodeReplayFile, parseReplayRecord } from "../sim/replay";
 import { ORDINARY_JUMP } from "../original/test-support/hill-plans";
 import { runScriptedJump, type JumpScript } from "../original/test-support/scripted-jump";
@@ -36,11 +36,12 @@ const hillOne = (): HillChoice => {
 function keptJump(
   change: (frame: number, input: FrameInput) => FrameInput = (_, input) => input,
   script: JumpScript = ORDINARY_JUMP,
+  pointsRule: PointsRule = "dsj2",
 ) {
   const hill = hillOne();
   const planned = runScriptedJump(startTestJump(hill, SEED).setup, script).inputs;
   const inputs = planned.map((input, frame) => change(frame, input));
-  let jump: TrainingJump = startTestJump(hill, SEED);
+  let jump: TrainingJump = startTrainingJump(hill, SEED, pointsRule);
   const taken: FrameInput[] = [];
   for (let f = 0; f < 4000 && !isJumpOver(jump); f++) {
     const step = stepJump(
@@ -51,7 +52,7 @@ function keptJump(
     jump = step.jump;
     taken.push(...step.taken);
   }
-  const recording = { seed: SEED, inputs: taken, newRecord: false };
+  const recording = { seed: SEED, inputs: taken, newRecord: false, pointsRule };
   return { hill, jump, entry: ownEntry("kept", hill, { recording, result: jumpResult(jump) }, JUMPED_AT) };
 }
 
@@ -107,6 +108,13 @@ describe("a jump of this game as a file of the original", () => {
       jumperName: "GRACZ 1",
       date: "2026/10/15",
     });
+  });
+
+  it("takes a jump counted to the centimetre, whose file plays the same jump with the points of DSJ2", () => {
+    const { hill, jump, entry } = keptJump((_, input) => input, ORDINARY_JUMP, "centimetre");
+    const played = playedFile(fileOf(entry, hill), hill).state;
+    expect({ ...played.logic, points: 0 }).toEqual({ ...jump.state.logic, points: 0 });
+    expect(played.logic.points).not.toBe(jump.state.logic.points);
   });
 
   it("leaves out a press the jump did not react to", () => {

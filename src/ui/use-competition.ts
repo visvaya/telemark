@@ -1,5 +1,11 @@
 import { useRef, useState } from "react";
-import { currentJumper, type CompetitionKind, type CompetitionSettings, type JumpScore } from "../game/competition";
+import {
+  currentJumper,
+  type CompetitionKind,
+  type CompetitionSettings,
+  type Competitor,
+  type JumpScore,
+} from "../game/competition";
 import { contestJumpHud } from "../game/competition-board";
 import { cpuCompetitionJump, type CpuJumpOutcome } from "../game/competition-jump";
 import { keptOf, runOfKept, type ContestPlace, type SavedContest } from "../game/contest-save";
@@ -19,6 +25,7 @@ import {
 import type { HillChoice } from "../game/hill-choice";
 import type { Outfit } from "../game/outfit";
 import { newSeed, startComputedJump } from "../game/training-session";
+import type { PointsRule } from "../sim/jump-logic";
 import { UI_TEXT } from "../text/ui-text";
 import { competitorName, competitorOutfit, competitorRecordHolder, rivalsOf } from "./competition-names";
 import { recordedInput, type ReplaySource } from "./jump-replay";
@@ -34,16 +41,22 @@ type Show = (
 ) => void;
 
 /** A computer jumper's competition jump, played in the picture from the pilot's inputs. */
-function cpuSource(outcome: CpuJumpOutcome, hudName: string): ReplaySource {
-  const recording = { seed: 0, inputs: outcome.inputs, newRecord: false };
+function cpuSource(outcome: CpuJumpOutcome, hudName: string, pointsRule: PointsRule): ReplaySource {
+  const recording = { seed: 0, inputs: outcome.inputs, newRecord: false, pointsRule };
   return {
-    start: (hill) => startComputedJump(hill, outcome.start),
+    start: (hill) => startComputedJump(hill, outcome.start, pointsRule),
     input: (logic) => recordedInput(recording, logic),
     newRecord: false,
     origin: "own",
     jumperName: hudName,
   };
 }
+
+/** A computer jumper's competition jump, worked out ahead of being watched; null for a player's turn. */
+const computedOutcome = ({ hill, rivalSeed, settings, pointsRule }: CompetitionRun, competitor: Competitor) =>
+  competitor.kind === "cpu" && rivalSeed !== null
+    ? cpuCompetitionJump(hill, competitor.record, rivalSeed, settings.rivalLanding, pointsRule)
+    : null;
 
 /** The run after a jump: the jumper's score is in, and the computer jumpers who follow have jumped unwatched. */
 const afterScore = (current: CompetitionRun, score: JumpScore): CompetitionRun =>
@@ -108,10 +121,7 @@ export function useCompetition(
     const rivals = rivalsOf(state);
     const teams = state.team === undefined ? undefined : current.settings.team.teams;
     const hudName = UI_TEXT.competition.hudName(competitorName(competitor, rivals, teams), state.round);
-    const outcome =
-      competitor.kind === "cpu" && current.rivalSeed !== null
-        ? cpuCompetitionJump(current.hill, competitor.record, current.rivalSeed, current.settings.rivalLanding)
-        : null;
+    const outcome = computedOutcome(current, competitor);
     playerNext.current = null;
     const afterJump = (): boolean => {
       const next = outcome ? afterScore(current, outcome.score) : playerNext.current;
@@ -129,20 +139,21 @@ export function useCompetition(
         hudName,
         outfit: competitorOutfit(state, index, ownOutfit, teams),
         leader: cupLeaders(current.cup).includes(index),
-        cpu: outcome ? cpuSource(outcome, hudName) : null,
+        cpu: outcome ? cpuSource(outcome, hudName, current.pointsRule) : null,
         onNext: afterJump,
         onLeave: leave,
         onEnd: finish,
         hud: contestJumpHud(state, index, current.hill.kPointM),
         holder: competitorRecordHolder(competitor, rivals, teams),
         disqualification: state.disqualification,
+        pointsRule: current.pointsRule,
       },
     });
     show({ kind: "contest-jump", hill: current.hill });
   };
 
-  const begin = (hills: readonly HillChoice[], settings: CompetitionSettings) => {
-    const started = startRun(hills, settings, newSeed(), newSeed);
+  const begin = (hills: readonly HillChoice[], settings: CompetitionSettings, pointsRule: PointsRule) => {
+    const started = startRun(hills, settings, newSeed(), newSeed, pointsRule);
     if (started) board(started);
   };
 
@@ -151,9 +162,9 @@ export function useCompetition(
     jump,
     /** Starts a competition on each of the hills, in this order: one hill is a single competition. */
     start: begin,
-    /** The same competitions again, with the same settings and a new draw. */
-    again: () => {
-      if (run) begin(run.hills, run.settings);
+    /** New competitions with the same hills and settings, counting points by the rule chosen now, and a new draw. */
+    again: (pointsRule: PointsRule) => {
+      if (run) begin(run.hills, run.settings, pointsRule);
     },
     /** After a competition of a cup: its standings, or the end screen after the last. */
     standings: () => {

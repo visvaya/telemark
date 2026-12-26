@@ -1,11 +1,13 @@
 import { readFile } from "node:fs/promises";
 import type { Page } from "@playwright/test";
 import { OWN_HILL_SPECS } from "../src/hills/own-hills";
+import type { LanguageId } from "../src/text/language";
 import { messages as UI_TEXT } from "../src/text/locales/pl";
 import {
   backToMenu,
   BUILT_IN_HILL_ID,
   button,
+  fontsReady,
   jumpCanvas,
   list,
   openCompetitionSetup,
@@ -17,6 +19,7 @@ import {
   TEXT,
 } from "./support/app";
 import { audioState, installAudioProbe, noFirefoxSound, SILENT_LEVEL } from "./support/audio-probe";
+import { CATALOGS } from "./support/catalogs";
 import { expect, test, type DeviceTraits } from "./support/fixtures";
 import { loadToneDat, ORIGINAL_LEVEL } from "./support/original-sounds";
 import { box, goOnAfterJump, hillBox, ownHill, setUp, startCpuCup, twoOwnHills } from "./support/competition";
@@ -754,6 +757,26 @@ test("every name of a full field keeps one line, whole, at every width from 375 
   expect(cut, "names cut or broken").toEqual([]);
 });
 
+/** Totals wider than the room between their cell's paddings, or set smaller than the points under a distance. */
+const totalProblems = (page: Page): Promise<string[]> =>
+  page.locator(".contest-row .contest-total-value").evaluateAll((values) =>
+    values.flatMap((value) => {
+      const cell = value.closest("td");
+      const points = value.closest("table")?.querySelector(".contest-points");
+      if (!cell || !points) return [];
+      // oxlint-disable-next-line unicorn/prefer-number-coercion -- a CSS length is a string ("6px"); Number() would give NaN
+      const pixels = (length: string) => Number.parseFloat(length);
+      const size = (element: Element) => pixels(getComputedStyle(element).fontSize);
+      const { paddingLeft, paddingRight } = getComputedStyle(cell);
+      const room = cell.clientWidth - pixels(paddingLeft) - pixels(paddingRight);
+      const over = value.getBoundingClientRect().width - room;
+      return [
+        ...(over > 0.5 ? [`a total is ${over.toFixed(1)} px wider than its column`] : []),
+        ...(size(value) < size(points) - 0.01 ? ["a total is smaller than the points under a distance"] : []),
+      ];
+    }),
+  );
+
 test("the widest usual distance and points fit their column, so the board does not move when jumps come in", async ({
   page,
   traits,
@@ -766,7 +789,7 @@ test("the widest usual distance and points fit their column, so the board does n
   await setUp(page, traits, Object.fromEntries([...players, ...rivals].map((name) => [name, true])));
   await press(button(page, TEXT.contestStart), traits);
   await expect(page.locator(".contest-row")).toHaveCount(16);
-  const widths = [375, 412, 599, 600, 759, 760, 1280];
+  const widths = [320, 360, 375, 412, 599, 600, 759, 760, 1280];
   const columns = async (): Promise<string[]> => {
     const all: string[] = [];
     for (const width of widths) {
@@ -785,22 +808,45 @@ test("the widest usual distance and points fit their column, so the board does n
           }).length,
       );
       // The text itself against its box, as the layout audit measures it: a block span keeps its box when text spills.
-      const spilled = await layoutProblems(page);
+      const spilled = [...(await layoutProblems(page)), ...(await totalProblems(page))];
       all.push(
         `${width} px: ${cells.join(" ")}${broken > 0 ? `, ${broken} names cut or broken` : ""}${spilled.map((p) => `, ${p}`).join("")}`,
       );
     }
     return all;
   };
-  const empty = await columns();
-  // The widest usual cell of both rounds, written into the first row as the board shows a jump.
-  const cell = `<span class="contest-distance">${UI_TEXT.competition.distance("999,99")}</span><span class="contest-points">-156,0 <span class="contest-long">${UI_TEXT.competition.pointsUnit}</span><span class="contest-short" aria-hidden="true">${UI_TEXT.competition.pointsUnitShort}</span></span>`;
-  await page
-    .locator(".contest-row")
-    .first()
-    .locator(".contest-jump")
-    .evaluateAll((cells, html) => {
-      for (const td of cells) td.innerHTML = html;
-    }, cell);
-  expect(await columns(), "the board with the widest jumps").toEqual(empty);
+  /** The board as it stands in one language, against the same board with the widest texts written into it. */
+  const staysPut = async (language: LanguageId): Promise<void> => {
+    const { competition, format } = CATALOGS[language];
+    const number = (whole: string, decimals: string) => `${whole}${format.decimalSeparator}${decimals}`;
+    const empty = await columns();
+    // The widest usual cell of both rounds and the widest total, written into the first row as the board shows them.
+    const unit = `<span class="sr-only">${competition.pointsUnit}</span><span aria-hidden="true">${competition.pointsUnitShort}</span>`;
+    const cell = `<span class="contest-distance">${competition.distance(number("999", "99"))}</span><span class="contest-points">${number("-156", "00")} ${unit}</span>`;
+    const write = (selector: string, html: string) =>
+      page
+        .locator(".contest-row")
+        .first()
+        .locator(selector)
+        .evaluateAll((cells, content) => {
+          for (const td of cells) td.innerHTML = content;
+        }, html);
+    await write(".contest-jump", cell);
+    await write(".contest-total", `<span class="contest-total-value">${number("1234", "56")} ${unit}</span>`);
+    expect(await columns(), `the board with the widest jumps, in ${language}`).toEqual(empty);
+  };
+  await staysPut("pl");
+  // The unit is widest in Japanese. The competition is kept, so the game reads it again in the other language.
+  await page.evaluate((key) => {
+    const save: unknown = JSON.parse(localStorage.getItem(key) ?? "{}");
+    if (typeof save !== "object" || save === null) throw new Error("no save");
+    const settings: unknown = Reflect.get(save, "settings");
+    if (typeof settings !== "object") throw new TypeError("no settings");
+    localStorage.setItem(key, JSON.stringify({ ...save, settings: { ...settings, language: "ja" } }));
+  }, SAVE_KEY);
+  await reloadGame(page);
+  await press(button(page, CATALOGS.ja.menu.resumeCompetition), traits);
+  await expect(page.locator(".contest-row")).toHaveCount(16);
+  await fontsReady(page);
+  await staysPut("ja");
 });

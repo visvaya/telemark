@@ -11,7 +11,7 @@ import { color } from "./palette";
 import { hudColour } from "./scene-palette";
 import { rowRunLine } from "./scene-lines";
 import { drawText, textWidth } from "./pixel-font";
-import { formatDecimal, formatDistance } from "../text/decimal";
+import { formatDecimal, formatDistance, formatPoints } from "../text/decimal";
 import { UI_TEXT } from "../text/ui-text";
 
 /**
@@ -29,8 +29,8 @@ const NOTES_TOP_PX = 57;
 const NOTES_STEP_PX = 12;
 const NOTE_BOX = { width: 27, height: 11, inset: 2 } as const;
 const NOTE_CHARS = 4;
-/** The widest total and place the right field is expected to hold in a competition. */
-const WIDEST_TOTAL = { points: "0000,0", place: 88 } as const;
+/** The widest total and place the right field is expected to hold in a competition, by the rule of the points. */
+const WIDEST_TOTAL = { points: { centimetre: "0000,00", dsj2: "0000,0" }, place: 88 } as const;
 /** How far right a number starts in a field `chars` characters wide, right-aligned in it. */
 const fieldInsetPx = (text: string, chars: number) => Math.max(0, textWidth("0".repeat(chars)) - textWidth(text));
 /**
@@ -253,9 +253,9 @@ const BAR_DISTANCE_GAP = "  ";
 
 /** The bar's right field after the notes: the jump's points, or in a competition the total and the place. */
 function barRightText(m: JumpViewModel, points: number): string {
-  if (m.contest === undefined) return UI_TEXT.hud.points(formatDecimal(points, 1));
+  if (m.contest === undefined) return UI_TEXT.hud.points(formatPoints(points, m.pointsRule));
   const after = resultAfterJump(m.contest, points);
-  return UI_TEXT.hud.contestTotal(formatDecimal(after.totalPoints, 1), after.place);
+  return UI_TEXT.hud.contestTotal(formatPoints(after.totalPoints, m.pointsRule), after.place);
 }
 
 /**
@@ -295,7 +295,7 @@ export function drawBar(fb: FrameBuffer, m: JumpViewModel, top: number, notesSho
     const text = UI_TEXT.hud.disqualified(reason);
     // The points end at the right edge, as after a jump that counted; the reason stands left of them, in the middle
     // of the picture while it fits there.
-    const value = UI_TEXT.hud.points(formatDecimal(points, 1));
+    const value = UI_TEXT.hud.points(formatPoints(points, m.pointsRule));
     const valueAt = fb.width - BAR_TEXT_SIDE_PX - textWidth(value);
     const latest = valueAt - BAR_TEXT_SIDE_PX - textWidth(text);
     const centred = Math.max(BAR_TEXT_SIDE_PX, Math.round((fb.width - textWidth(text)) / 2));
@@ -331,7 +331,7 @@ export function drawBar(fb: FrameBuffer, m: JumpViewModel, top: number, notesSho
     const besideFirst = Math.max(centred, nameEnd + BAR_TEXT_SIDE_PX + firstWidth);
     // In the second round both distances, while this one then ends before the widest total the right field may hold.
     // The total is not there until the notes are in, so the room for it is kept from the start and nothing jumps.
-    const widest = UI_TEXT.hud.contestTotal(WIDEST_TOTAL.points, WIDEST_TOTAL.place);
+    const widest = UI_TEXT.hud.contestTotal(WIDEST_TOTAL.points[m.pointsRule], WIDEST_TOTAL.place);
     const totalAt = fb.width - BAR_TEXT_SIDE_PX - textWidth(widest);
     const showFirst = firstText !== "" && besideFirst + textWidth(distance) + BAR_TEXT_SIDE_PX <= totalAt;
     const earliest = showFirst ? besideFirst : besideName;

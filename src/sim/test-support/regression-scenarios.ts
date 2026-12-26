@@ -59,6 +59,7 @@ export function regressionSetup(sc: RegressionScenario): JumpSetup {
     randomSeed: sc.seed,
     points: 0,
     presentation: true,
+    pointsRule: "dsj2",
   };
 }
 

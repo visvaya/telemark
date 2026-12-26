@@ -1,5 +1,5 @@
 import { standings, type CompetitionState, type JumpScore } from "./competition";
-import { tenths } from "./competition-common";
+import { hundredths } from "./competition-common";
 import { teamStandings } from "./team-competition";
 
 /** One row of the board: a place once the competitor has jumped, null before. */
@@ -96,9 +96,9 @@ export function neededToLead(state: CompetitionState, competitor: number): numbe
   const { rows, own } = rankingOf(state, competitor);
   const leader = rows[0];
   if (leader === undefined) return null;
-  const leaderTenths = tenths(leader.totalPoints);
-  const needed = leaderTenths - tenths(own?.totalPoints ?? 0);
-  return leaderTenths > 0 && needed > 0 ? needed / 10 : null;
+  const leaderPoints = hundredths(leader.totalPoints);
+  const needed = leaderPoints - hundredths(own?.totalPoints ?? 0);
+  return leaderPoints > 0 && needed > 0 ? needed / 100 : null;
 }
 
 /**
@@ -166,7 +166,7 @@ export function resultAfterJump(
   hud: Pick<ContestJumpHud, "totalBeforePoints" | "otherTotalsPoints">,
   points: number,
 ): { totalPoints: number; place: number } {
-  const total = tenths(hud.totalBeforePoints) + tenths(points);
-  const ahead = hud.otherTotalsPoints.filter((p) => tenths(p) > total).length;
-  return { totalPoints: total / 10, place: ahead + 1 };
+  const total = hundredths(hud.totalBeforePoints) + hundredths(points);
+  const ahead = hud.otherTotalsPoints.filter((p) => hundredths(p) > total).length;
+  return { totalPoints: total / 100, place: ahead + 1 };
 }

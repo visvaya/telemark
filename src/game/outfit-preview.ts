@@ -15,7 +15,7 @@ const PREVIEW_SEED = 2001;
 
 /** A jumper in flight on the given hill, from a fixed seed and fixed inputs, for the outfit preview. */
 export function previewFlightState(hill: HillChoice): JumpSimState {
-  let jump = startTrainingJump(hill, PREVIEW_SEED);
+  let jump = startTrainingJump(hill, PREVIEW_SEED, "dsj2");
   let flying = 0;
   for (let f = 0; f < 3000 && !isJumpOver(jump); f++) {
     const s = jump.state;

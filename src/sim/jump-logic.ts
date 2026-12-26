@@ -104,6 +104,20 @@ export interface FrameInput {
   dy: number;
 }
 
+/**
+ * How a jump's distance points are counted: from the distance to the centimetre, with the points kept to the
+ * hundredth, or as DSJ2 does it, from the distance cut down to half a metre, with the points cut to the tenth.
+ */
+export const POINTS_RULES = ["centimetre", "dsj2"] as const;
+export type PointsRule = (typeof POINTS_RULES)[number];
+
+/**
+ * The rule behind stored points that come without one, which a game that does not know the field leaves out when it
+ * stores them again: only `centimetre` gives points that are not a whole tenth.
+ */
+export const ruleOfStoredPoints = (points: readonly number[]): PointsRule =>
+  points.some((p) => Math.round(p * 100) % 10 !== 0) ? "centimetre" : "dsj2";
+
 export interface LogicContext {
   hill: HillProfile;
   /** K point of the hill in metres (integer in the original). */
@@ -112,6 +126,7 @@ export interface LogicContext {
   dtS: number;
   /** The original only draws (and draws a random sound pitch) outside fast-forward. */
   presentation: boolean;
+  pointsRule: PointsRule;
 }
 
 export interface SimFrame {
@@ -131,6 +146,19 @@ function distancePoints(points: number, half: number, k: number): number {
   if (k <= 90) return f32(points + 60 + (half - k) * 2);
   if (k < 145) return f32(points + 60 + (half - k) * 1.8);
   return f32(points + 120 + (half - k) * 1.2);
+}
+
+/**
+ * `distancePoints` from the distance to the centimetre, the third decimal of the points cut. It is worked out in
+ * whole thousandths of a point, because cutting a single-precision value to hundredths loses one now and then.
+ */
+function centimetrePoints(points: number, distanceM: number, k: number): number {
+  const base = k < 145 ? 60 : 120;
+  /** Thousandths of a point for every centimetre past the K point. */
+  const perCm = k <= 90 ? 20 : k < 145 ? 18 : 12;
+  const pastKCm = Math.round(distanceM * 100) - Math.round(k * 100);
+  const thousandths = Math.round(points * 100) * 10 + base * 1000 + pastKCm * perCm;
+  return f32(truncToInt(thousandths / 10) / 100);
 }
 
 function disqualificationPoints(points: number, k: number): number {
@@ -528,7 +556,11 @@ function scoreJump(s: SimFrame, ctx: LogicContext, rng: BorlandRandom): void {
     L.endFrame = L.frame - 30;
     L.finished = true;
   }
-  L.points = distancePoints(L.points, L.distanceHalfM, ctx.kPointM);
+  // A jump without a distance is a disqualification, whose points are DSJ2's under both rules.
+  const toCentimetre = ctx.pointsRule === "centimetre" && L.distanceM > 0;
+  L.points = toCentimetre
+    ? centimetrePoints(L.points, L.distanceM, ctx.kPointM)
+    : distancePoints(L.points, L.distanceHalfM, ctx.kPointM);
   if (!L.finished) {
     L.finished = true;
     L.flightStyle = f32((L.flightStyle / (0.1 + L.flightTimeS)) * 3.5 - 0.4);
@@ -589,7 +621,8 @@ function scoreJump(s: SimFrame, ctx: LogicContext, rng: BorlandRandom): void {
   L.landedFrame = L.frame;
   L.liftFactor = 1;
   L.bodyAngleRad = 1;
-  L.points = f32(truncToInt(L.points * 10) / 10);
+  // The notes are halves, so to the centimetre the sum is whole hundredths but for the error of single precision.
+  L.points = f32(toCentimetre ? Math.round(L.points * 100) / 100 : truncToInt(L.points * 10) / 10);
 }
 
 function randomCenteredFromRng(rng: BorlandRandom, samples: number): number {

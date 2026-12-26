@@ -95,6 +95,16 @@ describe("points needed to lead", () => {
     expect(neededToLead(s, s.startOrder[0] ?? -1)).toBeNull();
   });
 
+  it("are counted to the hundredth, as the totals are", () => {
+    let s = scored(fresh(), Math.fround(114.93));
+    s = scored(s, Math.fround(60.01));
+    expect(neededToLead(s, currentJumper(s) ?? -1)).toBe(114.93);
+    expect(resultAfterJump({ totalBeforePoints: 60.01, otherTotalsPoints: [114.93] }, Math.fround(54.91))).toEqual({
+      totalPoints: 114.92,
+      place: 2,
+    });
+  });
+
   it("are nothing when the leader has no points above zero", () => {
     let s = scored(fresh(), -41.5);
     expect(neededToLead(s, currentJumper(s) ?? -1)).toBeNull();

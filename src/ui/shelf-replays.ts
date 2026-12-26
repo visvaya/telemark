@@ -3,7 +3,7 @@ import { isJumpOver, stepTrainingJump } from "../game/training-session";
 import { PHASE } from "../sim/jump-logic";
 import { decodeReplayFile, parseReplayRecord } from "../sim/replay";
 import { decodeInputs, encodeInputs } from "../storage/input-codec";
-import { ENGINE_REVISION, type ShelfEntry, type ShelfKind } from "../storage/replay-shelf";
+import { ENGINE_REVISION, pointsRuleOf, type ShelfEntry, type ShelfKind } from "../storage/replay-shelf";
 import { originalReplaySource, recordingSource, type JumpRecording, type ReplaySource } from "./jump-replay";
 import { jumpResult, stepJump, type JumpResult } from "./jump-round";
 
@@ -37,6 +37,7 @@ export function ownEntry(
       kind: "own",
       seed: jump.recording.seed,
       inputs: encodeInputs(jump.recording.inputs),
+      pointsRule: jump.recording.pointsRule,
       ...(jump.recording.scenery === undefined ? {} : { scenery: jump.recording.scenery }),
     },
   };
@@ -58,7 +59,13 @@ export function sourceOfEntry(entry: ShelfEntry): ReplaySource | null {
     const inputs = decodeInputs(replay.inputs);
     if (inputs === null) return null;
     const { seed, scenery } = replay;
-    return recordingSource({ seed, inputs, newRecord: entry.newRecord, ...(scenery === undefined ? {} : { scenery }) });
+    return recordingSource({
+      seed,
+      inputs,
+      newRecord: entry.newRecord,
+      pointsRule: pointsRuleOf(entry),
+      ...(scenery === undefined ? {} : { scenery }),
+    });
   }
   const file = bytesOfBase64(replay.rpl);
   if (file === null) return null;

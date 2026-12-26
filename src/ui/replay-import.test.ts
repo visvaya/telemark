@@ -70,7 +70,7 @@ describe("the check of replays from a file", () => {
       result: { distanceM: 0, points: 0, fell: false },
       replay: { kind: "own" as const, seed: 9, inputs: "" },
     };
-    const played = playedResult(recordingSource({ seed: 9, inputs: [], newRecord: false }), hill);
+    const played = playedResult(recordingSource({ seed: 9, inputs: [], newRecord: false, pointsRule: "dsj2" }), hill);
     const honest = { ...idle, result: played ?? idle.result, hill: { id: hill.id, name: "Wrong name", kPointM: 999 } };
     const madeUp = { ...honest, result: { distanceM: 250, points: 300, fell: false } };
     const elsewhere = {
@@ -94,7 +94,7 @@ describe("a replay file of the original kept on the shelf", () => {
     if (!hill) throw new Error("no hill");
     // No hands: a disqualified jump, which ends soon; the source stands in for a file of the original.
     const source = {
-      ...recordingSource({ seed: 5, inputs: [], newRecord: false }),
+      ...recordingSource({ seed: 5, inputs: [], newRecord: false, pointsRule: "dsj2" }),
       origin: "original" as const,
       jumperName: "X",
     };

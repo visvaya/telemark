@@ -2,7 +2,7 @@ import { DEFAULT_OUTFIT, type Outfit } from "../game/outfit";
 import { nextJumpAllowed } from "../game/training-session";
 import type { HillProfile } from "../sim/hill-profile";
 import { PHASE, notesShownBy } from "../sim/jump-logic";
-import { formatDecimal, formatDistance } from "../text/decimal";
+import { formatDistance, formatPoints } from "../text/decimal";
 import type { JumpSimState } from "../sim/jump-sim";
 import { FrameBuffer } from "./frame-buffer";
 import { drawSnowfall } from "./jump-view-snowfall";
@@ -157,7 +157,7 @@ function drawNeededToLead(fb: FrameBuffer, m: JumpViewModel): void {
   const distance = m.contest?.neededDistanceM ?? null;
   const L = m.state.logic;
   if (needed === null || distance === null || L.phase !== PHASE.gate || L.startCountdown <= 0) return;
-  const text = UI_TEXT.hud.neededToLead(formatDecimal(needed, 1), String(distance));
+  const text = UI_TEXT.hud.neededToLead(formatPoints(needed, m.pointsRule), String(distance));
   drawText(fb, Math.max(TITLE_AT_PX.x, m.titleInsetPx ?? 0), NEEDED_TOP_PX, text, { ramp: NEEDED_INK });
 }
 

@@ -494,7 +494,11 @@ export const messages: Messages = {
     distancePrecision: "Přesnost délky skoku",
     distancePrecisionName: { cm: "0,01 m", half: "0,5 m jako v DSJ2" },
     halfMetresNote:
-      "Příklad: skok 100,37 m. Při přesnosti 0,01 m ukazují lišta skoku a tabulka závodů 100,37 m, při 0,5 m ukazují 100,0 m. Rekordy a seznam záznamů vždy uvádějí centimetry a body se vždy počítají po půl metru jako v DSJ2.",
+      "Příklad: skok 100,37 m. Při přesnosti 0,01 m ukazují lišta skoku a tabulka závodů 100,37 m, při 0,5 m ukazují 100,0 m. Rekordy a seznam záznamů vždy uvádějí centimetry.",
+    pointsRule: "Počítání bodů",
+    pointsRuleName: { centimetre: "po 1 cm", dsj2: "po 0,5 m jako v DSJ2" },
+    pointsRuleNote:
+      "Příklad: skok 100,37 m na můstku K90. Po 1 cm je za délku 80,74 bodu, po 0,5 m jako v DSJ2 80,0 bodu. Rozjeté závody se dopočítají tak, jak začaly.",
     countVisitsOn: "Počítat moje návštěvy: zap.",
     countVisitsOff: "Počítat moje návštěvy: vyp.",
     countVisitsNote: "Změna platí od příštího načtení hry. Podrobnosti: „O hře“, část „Soukromí“.",

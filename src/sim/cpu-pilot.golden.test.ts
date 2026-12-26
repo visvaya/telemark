@@ -127,6 +127,7 @@ describe.skipIf(!golden.requested)("computer jumpers against the original game",
         wind: decodeWind(exit),
         randomSeed: decodeRandSeed(exit),
         points: decodeLogic(first.view).points,
+        pointsRule: "dsj2",
         presentation: !decodeNoDraw(first.view),
       };
       const end = only(snaps, TRACE_POINT.jumpEnd);

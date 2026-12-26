@@ -409,7 +409,7 @@ describe("training and its replay", () => {
   it("after a replay of the original, a press opens the menu instead of starting a jump", () => {
     const t = setUp();
     // No hands at all: the countdown runs out and the jump is disqualified, which ends it soon.
-    const idle = recordingSource({ seed: 1, inputs: [], newRecord: false });
+    const idle = recordingSource({ seed: 1, inputs: [], newRecord: false, pointsRule: "dsj2" });
     t.runs.play({ ...idle, origin: "original" });
     expect(t.replay()).toEqual({ speed: 1, paused: false, origin: "original" });
     t.playOut();

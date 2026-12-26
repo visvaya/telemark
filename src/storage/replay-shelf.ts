@@ -1,6 +1,7 @@
 import type { Scenery } from "../render/jump-view";
 import { decodeInputs } from "./input-codec";
 import { field } from "../game/field";
+import { POINTS_RULES, ruleOfStoredPoints, type PointsRule } from "../sim/jump-logic";
 
 /**
  * The player's replays, kept between visits: the replay of each hill record, the replays kept by hand and,
@@ -33,7 +34,8 @@ export type ShelfKind = "record" | "kept" | "recent" | "loaded";
 
 /** What a replay plays: a jump of this game from its seed and inputs, or a file of the original as it was. */
 type ShelfReplay =
-  | { kind: "own"; seed: number; inputs: string; scenery?: Scenery }
+  /** `pointsRule` is how the jump counted its points; `pointsRuleOf` reads it, also where it is missing. */
+  | { kind: "own"; seed: number; inputs: string; scenery?: Scenery; pointsRule?: PointsRule }
   | { kind: "original"; rpl: string; jumperName?: string };
 
 export interface ShelfEntry {
@@ -48,6 +50,14 @@ export interface ShelfEntry {
 }
 
 export type Shelf = readonly ShelfEntry[];
+
+/**
+ * How the points of a replay's jump are counted: DSJ2's way for a file of the original; for a jump of this game the
+ * stored rule, or without one the rule its stored points tell.
+ */
+export function pointsRuleOf({ replay, result }: ShelfEntry): PointsRule {
+  return replay.kind === "own" ? (replay.pointsRule ?? ruleOfStoredPoints([result.points])) : "dsj2";
+}
 
 /** Why a replay was not put on the shelf. */
 export type ShelfRefusal = "alreadyKept" | "keptFull" | "loadedFull" | "budgetFull";
@@ -161,7 +171,17 @@ function asReplay(v: unknown): ShelfReplay | null {
     if (!isNumber(seed) || !Number.isInteger(seed) || seed < 0 || seed > 0xffffffff) return null;
     if (!isText(inputs) || inputs.length > MAX_TEXT_CHARS.inputs || decodeInputs(inputs) === null) return null;
     const scenery = asScenery(field(v, "scenery"));
-    return scenery === undefined ? { kind, seed, inputs } : { kind, seed, inputs, scenery };
+    const rawRule = field(v, "pointsRule");
+    const pointsRule = POINTS_RULES.find((rule) => rule === rawRule);
+    // A rule of a newer game: the replay stays as it is, unread.
+    if (rawRule !== undefined && pointsRule === undefined) return null;
+    return {
+      kind,
+      seed,
+      inputs,
+      ...(scenery === undefined ? {} : { scenery }),
+      ...(pointsRule === undefined ? {} : { pointsRule }),
+    };
   }
   if (kind === "original") {
     const rpl = field(v, "rpl");

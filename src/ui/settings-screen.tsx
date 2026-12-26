@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import { requestTiltPermission, tiltSupported } from "../game/tilt-input";
+import { POINTS_RULES, type PointsRule } from "../sim/jump-logic";
 import { SIGN_FONTS, type LanguageChoice, type Settings, type SignFont } from "../storage/save-data";
 import { UI_LANGUAGE, UI_TEXT } from "../text/ui-text";
 import type { Steering } from "./how-to-jump-text";
@@ -96,6 +97,17 @@ export function SettingsScreen(props: Props) {
         />
         <p className="note" id="half-metres-note">
           {UI_TEXT.settings.halfMetresNote}
+        </p>
+        <ChoiceList<PointsRule>
+          label={UI_TEXT.settings.pointsRule}
+          choices={POINTS_RULES}
+          names={UI_TEXT.settings.pointsRuleName}
+          value={settings.pointsRule}
+          onChange={(pointsRule) => onSettings({ pointsRule })}
+          describedBy="points-rule-note"
+        />
+        <p className="note" id="points-rule-note">
+          {UI_TEXT.settings.pointsRuleNote}
         </p>
         <button
           type="button"

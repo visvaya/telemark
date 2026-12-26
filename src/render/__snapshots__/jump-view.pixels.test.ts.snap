@@ -551,6 +551,49 @@ exports[`jump view pixels > outfit preview 1`] = `
 }
 `;
 
+exports[`jump view pixels > points to the centimetre 1`] = `
+{
+  "after the jump, notes shown": {
+    "day, clear, 256 px, mouse": "fdc9a585",
+    "day, clear, 356 px, touch": "71df3e7",
+    "day, clear, 480 px, tilt": "8b06f43c",
+    "day, clear, fog, 256 px, touch": "70937cff",
+    "day, clear, fog, 356 px, tilt": "5f5d3580",
+    "day, clear, fog, 480 px, mouse": "4d435daa",
+    "day, snow, 256 px, tilt": "51aa0207",
+    "day, snow, 356 px, mouse": "75ecf1ab",
+    "day, snow, 480 px, touch": "1663418a",
+    "day, snow, fog, 256 px, mouse": "662fdccf",
+    "day, snow, fog, 356 px, touch": "74cc0996",
+    "day, snow, fog, 480 px, tilt": "3217c174",
+    "dusk, clear, 256 px, touch": "a6d2da16",
+    "dusk, clear, 356 px, tilt": "9567dda9",
+    "dusk, clear, 480 px, mouse": "96dba845",
+    "dusk, clear, fog, 256 px, tilt": "530c181a",
+    "dusk, clear, fog, 356 px, mouse": "9cf8cfdf",
+    "dusk, clear, fog, 480 px, touch": "2b2c2a75",
+    "dusk, snow, 256 px, mouse": "42bafc5b",
+    "dusk, snow, 356 px, touch": "70d9a6d",
+    "dusk, snow, 480 px, tilt": "3b327f46",
+    "dusk, snow, fog, 256 px, touch": "fa8bb508",
+    "dusk, snow, fog, 356 px, tilt": "ea25ffcc",
+    "dusk, snow, fog, 480 px, mouse": "d26d201e",
+    "night, clear, 256 px, tilt": "7678c728",
+    "night, clear, 356 px, mouse": "88121909",
+    "night, clear, 480 px, touch": "704cabd5",
+    "night, clear, fog, 256 px, mouse": "426429b9",
+    "night, clear, fog, 356 px, touch": "73fef59",
+    "night, clear, fog, 480 px, tilt": "701be167",
+    "night, snow, 256 px, touch": "5a28de26",
+    "night, snow, 356 px, tilt": "abf80aa7",
+    "night, snow, 480 px, mouse": "d61f5565",
+    "night, snow, fog, 256 px, tilt": "b25b79ab",
+    "night, snow, fog, 356 px, mouse": "d7375419",
+    "night, snow, fog, 480 px, touch": "16be7a15",
+  },
+}
+`;
+
 exports[`jump view pixels > scenery is drawn without the optional parts of the model 1`] = `"92d5f763"`;
 
 exports[`jump view pixels > start never pressed 1`] = `

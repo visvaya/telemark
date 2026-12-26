@@ -44,6 +44,7 @@ function barWith(
     hillName: hill.name,
     playerName,
     state: stateOf(moment),
+    pointsRule: "dsj2" as const,
     controls: "mouse" as const,
     frame: 1,
     over: false,
@@ -110,7 +111,8 @@ describe.each(LANGUAGE_IDS)("the name in the bar in %s", (language) => {
   });
 
   it("has room for every reason of a disqualification left of its points", () => {
-    const points = UI_TEXT.hud.points(formatDecimal(-199.2, 1));
+    // The lowest a disqualified jump gets on the largest hill, written to the hundredth.
+    const points = UI_TEXT.hud.points(formatDecimal(-240, 2));
     for (const reason of Object.values(UI_TEXT.disqualificationReasons)) {
       const widthPx = textWidth(UI_TEXT.hud.disqualified(reason)) + 5 + textWidth(points);
       expect(widthPx).toBeLessThanOrEqual(VIEW_MIN_WIDTH_PX - 10);

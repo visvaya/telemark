@@ -41,7 +41,7 @@ function kept(minute: number) {
     jump = step.jump;
     inputs.push(...step.taken);
   }
-  const recording = { seed: 100 + minute, inputs, newRecord: false };
+  const recording = { seed: 100 + minute, inputs, newRecord: false, pointsRule: "dsj2" as const };
   return ownEntry("kept", hill, { recording, result: jumpResult(jump) }, new Date(2026, 9, 15, 8, minute, 0));
 }
 

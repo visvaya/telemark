@@ -79,6 +79,7 @@ function drawTimesMs(hill: HillChoice): number[] {
       hillName: hill.name,
       playerName: "GRACZ 1",
       state: current.state,
+      pointsRule: "dsj2",
       controls: "touch",
       frame: presentationFrame(current),
       over: isJumpOver(current),

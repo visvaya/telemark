@@ -1,9 +1,9 @@
 import { countedPoints, type DisqualificationRule } from "../game/competition";
 import { disqualificationCause } from "../game/training-session";
-import type { JumpLogicState } from "../sim/jump-logic";
+import type { JumpLogicState, PointsRule } from "../sim/jump-logic";
 import { UI_TEXT } from "../text/ui-text";
 import type { ReplayOrigin } from "./jump-replay";
-import { formatDecimal, formatDistance } from "./number-text";
+import { formatDecimal, formatDistance, formatPoints } from "./number-text";
 
 const T = () => UI_TEXT.announcement;
 
@@ -11,6 +11,8 @@ type Touchdown = Pick<JumpLogicState, "distanceM" | "fallType" | "phase">;
 type ScoredJump = Pick<JumpLogicState, "distanceM" | "fallType" | "phase" | "points" | "judges">;
 
 interface ResultContext {
+  /** How the jump counted its points. */
+  pointsRule: PointsRule;
   newRecord: boolean;
   /** How the game is played: it decides what starts the next jump. */
   controls: "mouse" | "touch" | "tilt";
@@ -38,13 +40,18 @@ export function touchdownAnnouncement(jump: Touchdown, newRecord = false): strin
 }
 
 /** The outcome again, the five notes, the points and a new record. */
-function resultParts(jump: ScoredJump, newRecord: boolean, disqualification?: DisqualificationRule): string[] {
+function resultParts(
+  jump: ScoredJump,
+  newRecord: boolean,
+  pointsRule: PointsRule,
+  disqualification?: DisqualificationRule,
+): string[] {
   const notes = jump.judges.map((judge) => formatDecimal(judge.note, 1)).join(UI_TEXT.punctuation.notes);
   const points = disqualification === undefined ? jump.points : countedPoints(jump, disqualification);
   return [
     outcomeSaid(jump),
     ...(jump.distanceM === 0 ? [] : [T().notes(notes)]),
-    T().points(formatDecimal(points, 1)),
+    T().points(formatPoints(points, pointsRule)),
     ...(newRecord ? [T().record] : []),
   ];
 }
@@ -59,7 +66,8 @@ export function resultAnnouncement(jump: ScoredJump, context: ResultContext): st
     context.contest === true
       ? T().contestNext[controls]
       : T().nextJump[lettersNamed ? controls : "mouseWithoutLetters"];
-  const parts = [...resultParts(jump, context.newRecord, context.disqualification), ready, next];
+  const result = resultParts(jump, context.newRecord, context.pointsRule, context.disqualification);
+  const parts = [...result, ready, next];
   return parts.join(UI_TEXT.punctuation.sentenceGap);
 }
 
@@ -68,10 +76,11 @@ export function replayOverAnnouncement(
   jump: ScoredJump,
   newRecord: boolean,
   origin: ReplayOrigin | "contest",
+  pointsRule: PointsRule,
   disqualification?: DisqualificationRule,
 ): string {
   return [
-    ...resultParts(jump, newRecord, disqualification),
+    ...resultParts(jump, newRecord, pointsRule, disqualification),
     origin === "contest" ? T().contestOver : T().replayOver[origin],
   ].join(UI_TEXT.punctuation.sentenceGap);
 }

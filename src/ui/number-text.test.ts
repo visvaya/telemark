@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { messages as en } from "../text/locales/en";
 import { messages as pl } from "../text/locales/pl";
 import { setTexts } from "../text/ui-text";
-import { formatDecimal, formatDistance, formatSize } from "./number-text";
+import { formatDecimal, formatDistance, formatPoints, formatSize } from "./number-text";
 
 describe("numbers as the player reads them", () => {
   afterEach(() => {
@@ -22,6 +22,14 @@ describe("numbers as the player reads them", () => {
     expect(formatDecimal(67.37999725341797, 2)).toBe("67,38");
     expect(formatDecimal(62, 1)).toBe("62,0");
     expect(formatDecimal(-17.5, 1)).toBe("-17,5");
+  });
+
+  it("give points to the hundredth, and to the tenth where DSJ2 counts them", () => {
+    // Single-precision values, as the simulation keeps them.
+    expect(formatPoints(Math.fround(101.53), "centimetre")).toBe("101,53");
+    expect(formatPoints(Math.fround(-105.6), "centimetre")).toBe("-105,60");
+    expect(formatPoints(62, "centimetre")).toBe("62,00");
+    expect(formatPoints(Math.fround(101.5), "dsj2")).toBe("101,5");
   });
 
   it("give a distance to the centimetre, with the zero of the hundredths dropped", () => {

@@ -2,11 +2,17 @@ import { describe, expect, it } from "vitest";
 import { OWN_HILLS, hillChoiceOf, type HillChoice } from "../game/hill-choice";
 import { DEFAULT_OUTFIT, type Outfit } from "../game/outfit";
 import { previewFlightState } from "../game/outfit-preview";
-import { isJumpOver, presentationFrame, stepTrainingJump, type TrainingJump } from "../game/training-session";
+import {
+  isJumpOver,
+  presentationFrame,
+  startTrainingJump,
+  stepTrainingJump,
+  type TrainingJump,
+} from "../game/training-session";
 import { startTestJump } from "../game/test-support/test-jump";
 import { parseHillSpec } from "../hills/parse-hill-spec";
 import { OWN_HILL_SPECS } from "../hills/own-hills";
-import { PHASE, notesShownBy, type FrameInput } from "../sim/jump-logic";
+import { PHASE, notesShownBy, type FrameInput, type PointsRule } from "../sim/jump-logic";
 import { makeBot, type BotOptions } from "../sim/test-support/synthetic";
 import { FrameBuffer } from "./frame-buffer";
 import {
@@ -82,6 +88,8 @@ interface Moment {
 interface Scenario {
   name: string;
   seed: number;
+  /** Left out: the way of DSJ2. */
+  pointsRule?: PointsRule;
   /** Scripted player; null presses nothing at all. */
   bot: BotOptions | null;
   recordM?: number;
@@ -154,6 +162,18 @@ const SCENARIOS: readonly Scenario[] = [
     ],
   },
   {
+    name: "points to the centimetre",
+    seed: 7,
+    pointsRule: "centimetre",
+    bot: { startFrame: 70, takeoffLeadM: 3, landingHeightM: 2, leanPattern: () => 0 },
+    moments: [
+      {
+        name: "after the jump, notes shown",
+        when: (j, f) => isJumpOver(j) && allNotesShown(j, f) && blinkOn(f),
+      },
+    ],
+  },
+  {
     name: "jump without a landing",
     seed: 11,
     bot: { startFrame: 70, takeoffLeadM: 3, landingHeightM: null, leanPattern: () => 0 },
@@ -198,7 +218,8 @@ function capture(
   hill: HillChoice = practiceHill(),
   variants: readonly Variant[] = VARIANTS,
 ): Record<string, Record<string, string>> {
-  let jump = startTestJump(hill, sc.seed);
+  const pointsRule = sc.pointsRule ?? "dsj2";
+  let jump = startTrainingJump(hill, sc.seed, pointsRule);
   const bot = sc.bot === null ? () => NO_INPUT : makeBot(hill.profile, sc.bot, () => jump.state);
   const buffers = new Map(variants.map((v) => [v.widthPx, new FrameBuffer(v.widthPx, VIEW_HEIGHT_PX)]));
   const frames: Record<string, Record<string, string>> = {};
@@ -219,6 +240,7 @@ function capture(
           hillName: hill.name,
           playerName: "GRACZ 1",
           state: jump.state,
+          pointsRule,
           controls: v.controls,
           frame,
           over: isJumpOver(jump),
@@ -258,6 +280,7 @@ describe("jump view pixels", () => {
       hillName: hill.name,
       playerName: "GRACZ 1",
       state: jump.state,
+      pointsRule: "dsj2",
       controls: "mouse",
       frame: 1,
       over: false,

@@ -97,6 +97,7 @@ describe("the bar of a disqualified jump", () => {
       hillName: hill.name,
       playerName,
       state: withLogic(state, { finished: true, distanceM: 0, points, phase }),
+      pointsRule: "dsj2" as const,
       controls: "mouse" as const,
       frame: 1,
       over: true,

@@ -9,6 +9,7 @@ import {
 import { cpuCompetitionJump } from "./competition-jump";
 import { cupReducer, startCup, type CupState } from "./cup";
 import type { HillChoice } from "./hill-choice";
+import type { PointsRule } from "../sim/jump-logic";
 
 /** A jump as the board between jumps tells it: who, the score, and the place after it. */
 interface LoggedJump {
@@ -28,6 +29,8 @@ export interface CompetitionRun {
   /** The hill of the current competition. */
   hill: HillChoice;
   settings: CompetitionSettings;
+  /** How every jump counts its points, from the start of the run to its end. */
+  pointsRule: PointsRule;
   cup: CupState;
   log: readonly LoggedJump[];
   /** False from the end of a round until the board starts the next one. */
@@ -75,7 +78,9 @@ export function withUnwatchedJumps(run: CompetitionRun, nextSeed: () => number):
     const state = competitionOf(out);
     const competitor = state.competitors[currentJumper(state) ?? -1];
     if (competitor?.kind !== "cpu") break;
-    out = withScore(out, cpuCompetitionJump(out.hill, competitor.record, nextSeed(), out.settings.rivalLanding).score);
+    const { rivalLanding } = out.settings;
+    const jump = cpuCompetitionJump(out.hill, competitor.record, nextSeed(), rivalLanding, out.pointsRule);
+    out = withScore(out, jump.score);
   }
   return out;
 }
@@ -104,6 +109,7 @@ export function startRun(
   settings: CompetitionSettings,
   seed: number,
   nextSeed: () => number,
+  pointsRule: PointsRule,
 ): CompetitionRun | null {
   const hill = hills[0];
   if (hill === undefined) return null;
@@ -112,7 +118,8 @@ export function startRun(
     hills.map((h) => h.id),
     seed,
   );
-  return withUnwatchedJumps({ hills, hill, settings, cup, log: [], roundStarted: true, rivalSeed: null }, nextSeed);
+  const run = { hills, hill, settings, pointsRule, cup, log: [], roundStarted: true, rivalSeed: null };
+  return withUnwatchedJumps(run, nextSeed);
 }
 
 /**

@@ -78,11 +78,13 @@ test.skip(({ traits }) => !traits.desktop, "the first visit is measured once per
  * Raised on 2026-12-25 to 234 200 bytes until the first screen (Firefox measured 234 174) and to 401 500 until the
  * game is stored (Chromium measured 401 408): the bar after a jump centres the distance, keeps a disqualified jump's
  * points at its edge and leaves equal gaps around a distance a long name pushes aside.
+ * Raised on 2026-12-25 to 235 000 bytes until the first screen (Firefox measured 234 970) and to 403 100 until the
+ * game is stored (Chromium measured 403 023): points are counted to the centimetre, or as in DSJ2 by a setting.
  */
 const FIRST_VISIT_BUDGET = {
-  FIRST_SCREEN_BYTES: 234_200,
+  FIRST_SCREEN_BYTES: 235_000,
   READY_REQUESTS: 32,
-  READY_BYTES: 401_500,
+  READY_BYTES: 403_100,
 } as const;
 
 /** Requests until the first screen, as measured in each engine; 15% of four requests is less than one request. */

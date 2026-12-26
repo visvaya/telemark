@@ -3,7 +3,7 @@ import type { DisqualificationRule } from "../game/competition";
 import type { ContestJumpHud } from "../game/competition-board";
 import { OWN_HILLS } from "../game/hill-choice";
 import { startTestJump } from "../game/test-support/test-jump";
-import { PHASE } from "../sim/jump-logic";
+import { PHASE, type PointsRule } from "../sim/jump-logic";
 import type { JumpSimState } from "../sim/jump-sim";
 import { formatDistance } from "../text/decimal";
 import { UI_TEXT } from "../text/ui-text";
@@ -35,6 +35,7 @@ function modelOf(state: JumpSimState, contest?: ContestJumpHud, rule?: Disqualif
     hillName: hill.name,
     playerName: "GRACZ 1",
     state,
+    pointsRule: "dsj2",
     controls: "mouse",
     frame: state.logic.frame,
     over: false,
@@ -93,6 +94,16 @@ describe("the points needed to lead, on the gate", () => {
     expect(differs(plain, shown, 0, NEEDED_TOP_PX - 3)).toBe(false);
     const narrow = draw(modelOf(state, HUD), VIEW_MIN_WIDTH_PX);
     expect(differs(draw(modelOf(state), VIEW_MIN_WIDTH_PX), narrow, 0, NEEDED_TOP_PX - 3)).toBe(false);
+  });
+
+  it("are written to the hundredth in a jump that counts its points so", () => {
+    const state = gateState();
+    const needed = (neededPoints: number, pointsRule: PointsRule) =>
+      draw({ ...modelOf(state, { ...HUD, neededPoints }), pointsRule });
+    const rows = [NEEDED_TOP_PX - 2, NEEDED_TOP_PX + 9] as const;
+    // A hundredth more shows where the rule counts hundredths, and not where it counts tenths.
+    expect(differs(needed(156.41, "centimetre"), needed(156.44, "centimetre"), ...rows)).toBe(true);
+    expect(differs(needed(156.41, "dsj2"), needed(156.44, "dsj2"), ...rows)).toBe(false);
   });
 
   it("are not written without a value, once the gate opens, or after the countdown", () => {
@@ -171,6 +182,59 @@ describe("the bar after a competition jump", () => {
     const room = textWidth(UI_TEXT.hud.distance("27,5")) + 12;
     expect(differs(first, one, top, bottom, distanceAt - room, distanceAt)).toBe(true);
     expect(differs(first, one, top, bottom, distanceAt, WIDTH_PX)).toBe(false);
+  });
+});
+
+describe("the points on the bar of a jump counted to the centimetre", () => {
+  const top = HEIGHT_PX - BAR_HEIGHT_PX;
+
+  /** The bar of a jump that is over, on the narrowest picture unless told otherwise. */
+  function bar(model: JumpViewModel, notes = true, widthPx = VIEW_MIN_WIDTH_PX): FrameBuffer {
+    const fb = new FrameBuffer(widthPx, HEIGHT_PX);
+    drawBar(fb, model, top, notes);
+    return fb;
+  }
+
+  it.each([
+    ["the points of a jump of its own", undefined],
+    ["the total of a competition", { ...HUD, firstDistanceM: null }],
+  ])("are written to the hundredth: %s", (_, contest) => {
+    const shown = (points: number, pointsRule: PointsRule) =>
+      bar({ ...modelOf({ ...finished(), logic: { ...finished().logic, points } }, contest), pointsRule }).pixels;
+    expect(shown(30.31, "centimetre")).not.toEqual(shown(30.34, "centimetre"));
+    expect(shown(30.31, "dsj2")).toEqual(shown(30.34, "dsj2"));
+  });
+
+  it("keep a total of four digits clear of the name and both distances, up to the right edge", () => {
+    // 1034,57 before this jump of 199,99, behind 87 others: "1234,56 (88)".
+    const hud = { ...HUD, totalBeforePoints: 1034.57, otherTotalsPoints: Array.from({ length: 87 }, () => 2000) };
+    const total = textWidth(UI_TEXT.hud.contestTotal("1234,56", 88));
+    for (const widthPx of [VIEW_MIN_WIDTH_PX, 320])
+      for (const playerName of ["GRACZ 1", "W".repeat(25)])
+        for (const [firstDistanceM, distanceM] of [
+          [null, 95.63],
+          [195.25, 195.25],
+        ] as const) {
+          const state = { ...finished(), logic: { ...finished().logic, distanceM, points: 199.99 } };
+          const model: JumpViewModel = {
+            ...modelOf(state, { ...hud, firstDistanceM }),
+            playerName,
+            pointsRule: "centimetre",
+          };
+          const totalAt = widthPx - SIDE_PX - total;
+          const before = bar(model, false, widthPx);
+          const after = bar(model, true, widthPx);
+          const rows = [top + 1, HEIGHT_PX - 2] as const;
+          // Nothing stands in the total's room or right before it until the total is written there.
+          const empty = bar(
+            { ...modelOf({ ...state, logic: { ...state.logic, distanceM: 0.01 } }), playerName: "" },
+            false,
+            widthPx,
+          );
+          expect(differs(before, empty, ...rows, totalAt - 4, widthPx)).toBe(false);
+          expect(differs(before, after, ...rows, 0, totalAt)).toBe(false);
+          expect(differs(before, after, ...rows, totalAt, totalAt + 3)).toBe(true);
+        }
   });
 });
 

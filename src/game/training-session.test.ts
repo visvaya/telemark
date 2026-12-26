@@ -7,17 +7,29 @@ import {
   isJumpOver,
   nextJumpAllowed,
   presentationFrame,
+  startComputedJump,
+  startRecordedJump,
   startTrainingJump,
   stepTrainingJump,
 } from "./training-session";
 
 const hill = OWN_HILLS[0];
 
+describe("the rule a jump counts its points by", () => {
+  it("is the one asked for, and DSJ2's for a replay of the original", () => {
+    if (!hill) throw new Error("no hill");
+    const jump = startTrainingJump(hill, 1, "centimetre");
+    expect(jump.setup.pointsRule).toBe("centimetre");
+    expect(startComputedJump(hill, jump.setup, "centimetre").setup.pointsRule).toBe("centimetre");
+    expect(startRecordedJump(hill, jump.setup).setup.pointsRule).toBe("dsj2");
+  });
+});
+
 describe("training jump", () => {
   it("is fully determined by the seed and the inputs", () => {
     if (!hill) throw new Error("no hill");
     const run = () => {
-      let jump = startTrainingJump(hill, 12345);
+      let jump = startTrainingJump(hill, 12345, "dsj2");
       for (let f = 0; f < 4000 && !isJumpOver(jump); f++) {
         const frame = jump.state.logic.frame + 1;
         jump = stepTrainingJump(jump, {
@@ -35,7 +47,7 @@ describe("training jump", () => {
 
   it("starts with the wind of the training setup", () => {
     if (!hill) throw new Error("no hill");
-    const jump = startTrainingJump(hill, 1);
+    const jump = startTrainingJump(hill, 1, "dsj2");
     expect(jump.setup.wind.speedMPerS).toBeGreaterThanOrEqual(0);
     expect(jump.setup.wind.speedMPerS).toBeLessThanOrEqual(4.5);
     expect(jump.state.logic.frame).toBe(1);
@@ -46,7 +58,7 @@ describe("training jump", () => {
     // This record of its values guards the wind code where they are not, as in CI and in the mutation tests.
     if (!hill) throw new Error("no hill");
     const winds = [1, 2, 3, 0xdeadbeef].map((seed) => {
-      let jump = startTrainingJump(hill, seed);
+      let jump = startTrainingJump(hill, seed, "dsj2");
       const start = jump.setup.wind;
       const during: WindState[] = [];
       for (let f = 1; f <= 600; f++) {
@@ -61,7 +73,7 @@ describe("training jump", () => {
   it("allows the next jump half a second after a disqualification", () => {
     if (!hill) throw new Error("no hill");
     // Nobody presses start: the countdown runs out.
-    let jump = startTrainingJump(hill, 3);
+    let jump = startTrainingJump(hill, 3, "dsj2");
     for (let f = 0; f < 4000 && !jump.state.logic.finished; f++)
       jump = stepTrainingJump(jump, { left: false, right: false, dy: 0 });
     expect(jump.state.logic.finished).toBe(true);
@@ -75,7 +87,7 @@ describe("training jump", () => {
   it("tells a disqualification at the gate from one before the takeoff edge by the phase it ended in", () => {
     if (!hill) throw new Error("no hill");
     // Nobody presses start: the countdown runs out in the gate.
-    let jump = startTrainingJump(hill, 3);
+    let jump = startTrainingJump(hill, 3, "dsj2");
     for (let f = 0; f < 4000 && !jump.state.logic.finished; f++)
       jump = stepTrainingJump(jump, { left: false, right: false, dy: 0 });
     expect(jump.state.logic.phase).toBe(PHASE.gate);
@@ -87,7 +99,7 @@ describe("training jump", () => {
 
   it("tells a real early takeoff from a timeout", () => {
     if (!hill) throw new Error("no hill");
-    let jump = startTrainingJump(hill, 3);
+    let jump = startTrainingJump(hill, 3, "dsj2");
     for (let f = 0; f < 4000 && !jump.state.logic.finished; f++) {
       const logic = jump.state.logic;
       const start = logic.phase === PHASE.gate && logic.frame >= 70;
@@ -101,7 +113,7 @@ describe("training jump", () => {
 
   it("allows the next jump once every note of a scored jump is up, not before", () => {
     if (!hill) throw new Error("no hill");
-    let jump = startTrainingJump(hill, 12345);
+    let jump = startTrainingJump(hill, 12345, "dsj2");
     let allowedAt: number | null = null;
     let scoredAt: number | null = null;
     for (let f = 0; f < 6000 && !isJumpOver(jump); f++) {
@@ -122,7 +134,7 @@ describe("training jump", () => {
 
   it("keeps the presentation clock running after the jump is over", () => {
     if (!hill) throw new Error("no hill");
-    let jump = startTrainingJump(hill, 3);
+    let jump = startTrainingJump(hill, 3, "dsj2");
     for (let f = 0; f < 4000 && !isJumpOver(jump); f++)
       jump = stepTrainingJump(jump, { left: false, right: false, dy: 0 });
     expect(isJumpOver(jump)).toBe(true);

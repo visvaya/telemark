@@ -90,8 +90,8 @@ describe.runIf(hill)("the improved landing of a computer jumper", () => {
   it("makes the same jump, with the same inputs, from the same seed", () => {
     const record = { ...drawCpuTalents(2, new BorlandRandom(7)), form1: 0.1, form2: -0.1 };
     for (const seed of [0x1234abcd, 0x9e3779b1, 0xdeadbeef]) {
-      expect(cpuCompetitionJump(hill, record, seed, "improved")).toEqual(
-        cpuCompetitionJump(hill, record, seed, "improved"),
+      expect(cpuCompetitionJump(hill, record, seed, "improved", "dsj2")).toEqual(
+        cpuCompetitionJump(hill, record, seed, "improved", "dsj2"),
       );
     }
   });
@@ -112,8 +112,8 @@ describe.runIf(hill)("the improved landing of a computer jumper", () => {
     for (const [r, record] of records.entries()) {
       for (const k of seeds) {
         const seed = Math.imul(r * seeds.length + k, 0x9e3779b1) >>> 0;
-        const a = cpuCompetitionJump(hill, record, seed, "original");
-        const b = cpuCompetitionJump(hill, record, seed, "improved");
+        const a = cpuCompetitionJump(hill, record, seed, "original", "dsj2");
+        const b = cpuCompetitionJump(hill, record, seed, "improved", "dsj2");
         expect(b.start).toEqual(a.start);
         // A blundered jump is the original's in both; it falls nearly always.
         if (cpuJumpStart(hill, record, seed).pilot.blunder) {

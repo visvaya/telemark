@@ -9,11 +9,11 @@ import { field } from "../game/field";
 const CONTEST_FILE_KIND = "telemark-zawody";
 /**
  * A file is written under the lowest version whose games read it right, so an older one says "newer", not
- * "damaged": 4 for a team with names or colours of its own; 3 for a team cup; 2 for a team competition on one hill,
- * and for one under the FIS disqualification rule, whose cup points older games count differently; 1 for everything
- * else.
+ * "damaged": 5 for points counted to the centimetre, which older games would go on counting as DSJ2 does; 4 for a
+ * team with names or colours of its own; 3 for a team cup; 2 for a team competition on one hill, and for one under
+ * the FIS disqualification rule, whose cup points older games count differently; 1 for everything else.
  */
-const CONTEST_FILE_VERSION = 4;
+const CONTEST_FILE_VERSION = 5;
 /**
  * A cup of the most competitions with the most competitors is under 100 KB of JSON; anything larger is not a file
  * of this game and is not read at all.
@@ -27,8 +27,9 @@ function hasTeamEdits(settings: CompetitionSettings): boolean {
   );
 }
 
-function versionOf({ settings, cup }: SavedContest): number {
-  if (settings.kind === "team" && hasTeamEdits(settings)) return CONTEST_FILE_VERSION;
+function versionOf({ settings, pointsRule, cup }: SavedContest): number {
+  if (pointsRule === "centimetre") return CONTEST_FILE_VERSION;
+  if (settings.kind === "team" && hasTeamEdits(settings)) return 4;
   if (settings.kind === "team" && cup.schedule.length > 1) return 3;
   return settings.kind === "team" || settings.disqualification === "fis" ? 2 : 1;
 }

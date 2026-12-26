@@ -234,6 +234,13 @@ other joints serve drawing and the style assessment.
   K <= 90, `* 1.8` for K < 145, `120 + (d - K) * 1.2` above.
 - Five judges: note 20 minus penalties (leg spread, fall, late preparation, takeoff time, flight style) with random
   weights and noise, rounded to half a point; the extreme notes are discarded.
+- Points of the jump: those for distance and the three counted notes, cut to one decimal.
+- **The port counts two ways** (`PointsRule` in `src/sim/jump-logic.ts`). `dsj2` is the rule above. The game's
+  default, `centimetre`, departs from DSJ2 on purpose: the points for distance come from the distance to the
+  centimetre, without rounding it down to half a metre, and are cut to two decimals before the notes are added.
+  They are worked out in whole thousandths, so single precision loses no hundredth. Nothing else of the jump differs
+  between the two, and a disqualified jump gets the points of DSJ2 under both. Replays of the original, the hill checks
+  and the comparison with the original always count as `dsj2`.
 
 ## Verification
 

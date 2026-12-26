@@ -1,7 +1,14 @@
-import { entryBytes, sameReplay, type Shelf, type ShelfEntry, type ShelfKind } from "../storage/replay-shelf";
+import {
+  entryBytes,
+  pointsRuleOf,
+  sameReplay,
+  type Shelf,
+  type ShelfEntry,
+  type ShelfKind,
+} from "../storage/replay-shelf";
 import { UI_TEXT } from "../text/ui-text";
 import { typeset } from "./typeset";
-import { formatDecimal, formatDistance, formatSize } from "./number-text";
+import { formatDistance, formatPoints, formatSize } from "./number-text";
 import { replayHillLabel } from "./replay-hill";
 import { GROUPS, groupEntries } from "./replay-order";
 import { RPL_EXPORT_OFFERED, rplExportable } from "./rpl-export";
@@ -27,7 +34,7 @@ function rowText(entry: ShelfEntry): string {
   const { distanceM, points, fell } = entry.result;
   return T().row(
     T().distance(formatDistance(distanceM, false), fell),
-    formatDecimal(points, 1),
+    formatPoints(points, pointsRuleOf(entry)),
     whenText(entry.dateIso),
     formatSize(entryBytes(entry)),
   );

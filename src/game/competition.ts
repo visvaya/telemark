@@ -163,8 +163,9 @@ export type Competitor = { kind: "player"; slot: number } | { kind: "cpu"; slot:
 
 export interface JumpScore {
   /**
-   * As measured, to the centimetre (the simulation's `distanceM`); the points were computed from it cut down to half
-   * metres. Competitions saved by earlier versions hold half metres, which are valid measured distances too.
+   * As measured, to the centimetre (the simulation's `distanceM`); under the `dsj2` rule of the points they were
+   * computed from it cut down to half metres. Competitions saved by earlier versions hold half metres, which are
+   * valid measured distances too.
    */
   distanceM: number;
   points: number;

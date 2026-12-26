@@ -487,7 +487,11 @@ export const messages: Messages = {
     distancePrecision: "飛距離の表示単位",
     distancePrecisionName: { cm: "0.01m", half: "0.5m（DSJ2と同じ）" },
     halfMetresNote:
-      "例：100.37mのジャンプ。0.01mではジャンプ画面のバーと大会の表に100.37m、0.5mでは100.0mと表示されます。バッケンレコードとリプレイ一覧はいつもcm単位です。得点はDSJ2と同じく、いつも0.5m単位で計算します。",
+      "例：100.37mのジャンプ。0.01mではジャンプ画面のバーと大会の表に100.37m、0.5mでは100.0mと表示されます。バッケンレコードとリプレイ一覧はいつもcm単位です。",
+    pointsRule: "得点の計算",
+    pointsRuleName: { centimetre: "1cm単位", dsj2: "0.5m単位（DSJ2と同じ）" },
+    pointsRuleNote:
+      "例：K90のジャンプ台で100.37mのジャンプ。飛距離の得点は、1cm単位では80.74点、DSJ2と同じ0.5m単位では80.0点です。進行中の大会は、始めたときの計算方法のままです。",
     countVisitsOn: "訪問の計測：オン",
     countVisitsOff: "訪問の計測：オフ",
     countVisitsNote:

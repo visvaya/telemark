@@ -714,7 +714,11 @@ export const messages = {
     distancePrecision: "Dokładność odległości",
     distancePrecisionName: { cm: "0,01 m", half: "0,5 m, jak w DSJ2" },
     halfMetresNote:
-      "Przykład: skok na 100,37 m. Przy 0,01 m pasek skoku i tabela zawodów pokazują 100,37 m, przy 0,5 m pokazują 100,0 m. Rekordy i lista powtórek zawsze podają centymetry, a punkty zawsze liczą się od pół metra, jak w DSJ2.",
+      "Przykład: skok na 100,37 m. Przy 0,01 m pasek skoku i tabela zawodów pokazują 100,37 m, przy 0,5 m pokazują 100,0 m. Rekordy i lista powtórek zawsze podają centymetry.",
+    pointsRule: "Liczenie punktów",
+    pointsRuleName: { centimetre: "co 1 cm", dsj2: "co 0,5 m, jak w DSJ2" },
+    pointsRuleNote:
+      "Przykład: skok na 100,37 m na skoczni K90. Liczone co 1 cm dają za odległość 80,74 pkt, a co 0,5 m, jak w DSJ2, 80,0 pkt. Rozpoczęte zawody liczą się do końca tak, jak się zaczęły.",
     countVisitsOn: "Licz moje odwiedziny: wł.",
     countVisitsOff: "Licz moje odwiedziny: wył.",
     countVisitsNote: "Zmiana działa od następnego wczytania gry. Szczegóły: „O grze”, część „Prywatność”.",

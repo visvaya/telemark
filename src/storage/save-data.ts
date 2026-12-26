@@ -10,6 +10,7 @@ import { field } from "../game/field";
 import { DEFAULT_OUTFIT, parseOutfit, type Outfit } from "../game/outfit";
 import { DEFAULT_SENSITIVITY, parseSensitivity, type Sensitivity } from "../game/sensitivity";
 import { LANGUAGE_IDS, type LanguageId } from "../text/language";
+import { POINTS_RULES, type PointsRule } from "../sim/jump-logic";
 
 /** Persistent data of the game, versioned so older saves can be migrated. */
 const SAVE_SCHEMA_VERSION = 2;
@@ -82,6 +83,11 @@ export interface Settings {
   /** Whether the jump view's bar and the competition board show distances in half metres, as DSJ2 does (added after version 2 too; off). */
   halfMetreDistances: boolean;
   /**
+   * How training jumps and new competitions count points (added after version 2 too; to the centimetre). A
+   * competition under way and a stored replay keep the rule they started with.
+   */
+  pointsRule: PointsRule;
+  /**
    * Which sounds the game makes (added after version 2 too; own). The original's need its Dsj.dat; without it the
    * own play and the choice is kept.
    */
@@ -136,6 +142,7 @@ export const DEFAULT_SETTINGS: Settings = {
   countVisits: true,
   letterShortcuts: true,
   halfMetreDistances: false,
+  pointsRule: "centimetre",
   soundSet: "own",
   originalVolume: VOLUME_MAX,
   ownVolume: VOLUME_MAX,
@@ -296,6 +303,7 @@ function parseSettings(v: unknown): Settings {
     letterShortcuts: typeof letterShortcuts === "boolean" ? letterShortcuts : DEFAULT_SETTINGS.letterShortcuts,
     halfMetreDistances:
       typeof halfMetreDistances === "boolean" ? halfMetreDistances : DEFAULT_SETTINGS.halfMetreDistances,
+    pointsRule: POINTS_RULES.find((rule) => rule === field(v, "pointsRule")) ?? DEFAULT_SETTINGS.pointsRule,
     soundSet: SOUND_SETS.find((set) => set === soundSet) ?? DEFAULT_SETTINGS.soundSet,
     originalVolume: wholeWithin(field(v, "originalVolume"), 0, VOLUME_MAX) ?? DEFAULT_SETTINGS.originalVolume,
     ownVolume: wholeWithin(field(v, "ownVolume"), 0, VOLUME_MAX) ?? DEFAULT_SETTINGS.ownVolume,

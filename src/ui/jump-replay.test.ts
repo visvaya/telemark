@@ -49,7 +49,12 @@ describe("replay of a training jump", () => {
     it(`gives back the same jump, frame for frame, at another pace (seed ${seed})`, () => {
       const live = play(start(seed), 3, (logic) => handsAt(logic.frame));
       expect(live.jump.state.logic.finished).toBe(true);
-      const recording: JumpRecording = { seed: live.jump.seed, inputs: live.taken, newRecord: false };
+      const recording: JumpRecording = {
+        seed: live.jump.seed,
+        inputs: live.taken,
+        newRecord: false,
+        pointsRule: "dsj2",
+      };
       const again = play(start(recording.seed), 1, (logic) => recordedInput(recording, logic));
       expect(again.jump.state).toEqual(live.jump.state);
       expect(again.cues).toEqual(live.cues);
@@ -66,7 +71,7 @@ describe("replay of a training jump", () => {
       taken.push(...stepped.taken);
     }
     expect(jump.state.logic.finished).toBe(true);
-    const recording: JumpRecording = { seed: jump.seed, inputs: taken, newRecord: false };
+    const recording: JumpRecording = { seed: jump.seed, inputs: taken, newRecord: false, pointsRule: "dsj2" };
     const again = play(start(recording.seed), 2, (logic) => recordedInput(recording, logic));
     expect(again.jump.state.logic.distanceM).toBe(jump.state.logic.distanceM);
     expect(again.jump.state.logic.points).toBe(jump.state.logic.points);
@@ -78,7 +83,12 @@ describe("replay of a training jump", () => {
   });
 
   it("gives no input past the end of the recording", () => {
-    const recording: JumpRecording = { seed: 1, inputs: [{ left: true, right: true, dy: 3 }], newRecord: false };
+    const recording: JumpRecording = {
+      seed: 1,
+      inputs: [{ left: true, right: true, dy: 3 }],
+      newRecord: false,
+      pointsRule: "dsj2",
+    };
     expect(recordedInput(recording, { frame: 1 })).toEqual({ left: true, right: true, dy: 3 });
     expect(recordedInput(recording, { frame: 2 })).toEqual({ left: false, right: false, dy: 0 });
   });

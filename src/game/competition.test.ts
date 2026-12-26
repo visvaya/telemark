@@ -182,6 +182,17 @@ describe("a competition", () => {
     expect(standings(s).map((r) => r.place)).toEqual([1, 1]);
   });
 
+  it("tells totals apart by a hundredth, and adds the hundredths up", () => {
+    let s = startCompetition(settings, 11);
+    const [a, b] = s.order;
+    s = scored(s, Math.fround(120.31));
+    s = scored(s, Math.fround(120.34));
+    expect(standings(s).map((r) => [r.competitor, r.place, r.totalPoints])).toEqual([
+      [b, 1, 120.34],
+      [a, 2, 120.31],
+    ]);
+  });
+
   it("counts no jump below zero under the rule of real competitions, and leaves the original's alone", () => {
     const short = { distanceM: 12.5, points: -41.5 };
     const disqualified = { distanceM: 0, points: -120 };
