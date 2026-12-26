@@ -400,7 +400,8 @@ test.describe("without the server", () => {
   test("a jump sent again while another day is looked at is told there", async ({ page, traits }) => {
     await keepAJump(page, traits);
     await press(button(page, "Poprzedni dzień"), traits);
-    await expect(page.getByRole("region", { name: "Tabela" })).toBeVisible();
+    // Today's table stays until the other day's is here.
+    await expect(startButton(page)).toHaveCount(0);
     await press(button(page, "Wyślij ponownie"), traits);
     await expect(said(page, "Miejsce w tabeli: 1.")).toBeFocused();
     // On that day only: the place is one in the table of the jump's own day.
