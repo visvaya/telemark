@@ -298,7 +298,7 @@ export const messages: Messages = {
       `Jeden můstek a~stejný vítr pro všechny. Denně máš ${attempts} pokusy a~do tabulky se počítá nejlepší. Pokus se počítá až po odrazu.`,
     today: "Dnes",
     dayHeading: (day: string, hillLabel: string) => `${day}: ${hillLabel}`,
-    calendar: "Kalendář výzev",
+    calendar: "Kalendář",
     firstDay: "První den",
     previousDay: "Předchozí den",
     nextDay: "Následující den",

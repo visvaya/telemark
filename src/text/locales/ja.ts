@@ -300,7 +300,7 @@ export const messages: Messages = {
       `全員が同じジャンプ台、同じ風で飛びます。挑戦は1日${attempts}回で、いちばん良い結果が順位表に載ります。踏み切るまで、挑戦は減りません。`,
     today: "今日",
     dayHeading: (day: string, hillLabel: string) => `${day}：${hillLabel}`,
-    calendar: "チャレンジのカレンダー",
+    calendar: "カレンダー",
     firstDay: "最初の日",
     previousDay: "前の日",
     nextDay: "次の日",

@@ -306,7 +306,7 @@ export const messages: Messages = {
       `Eine Schanze und derselbe Wind für alle. Du hast ${attempts} Versuche am Tag, und der beste kommt in die Tabelle. Ein Versuch zählt erst nach dem Absprung.`,
     today: "Heute",
     dayHeading: (day: string, hillLabel: string) => `${day}: ${hillLabel}`,
-    calendar: "Kalender der Herausforderungen",
+    calendar: "Kalender",
     firstDay: "Erster Tag",
     previousDay: "Vorheriger Tag",
     nextDay: "Nächster Tag",

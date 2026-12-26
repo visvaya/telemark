@@ -197,7 +197,7 @@ export function useChallenge(save: SaveData, update: Update, screenKind: string)
   const [day, setDay] = useState<string | null>(null);
   // From the menu the challenge opens on today; a day looked at is kept only for the way back from a replay.
   if (screenKind === "menu" && day !== null) setDay(null);
-  const [folded, setFolded] = useState(false);
+  const [folded, setFolded] = useState({ calendar: false, table: false });
   /** The name as typed; null until it is, and the stored one shows. */
   const [name, setName] = useState<string | null>(null);
   /** The jump made last, as this device computed it, and its day. */

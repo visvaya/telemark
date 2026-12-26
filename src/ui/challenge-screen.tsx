@@ -475,8 +475,8 @@ export function ChallengeScreen(props: Props) {
         <ChallengeTable
           table={table}
           watchable={view.atMs >= table.replaysFromMs}
-          folded={challenge.folded}
-          onFold={challenge.setFolded}
+          folded={challenge.folded.table}
+          onFold={(folded) => challenge.setFolded((now) => ({ ...now, table: folded }))}
           halfMetres={props.halfMetres}
           onWatch={props.onWatch}
         />

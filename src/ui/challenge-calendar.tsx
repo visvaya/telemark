@@ -3,6 +3,7 @@ import { daysBetween, dayStartMs, hillOfDay } from "../challenge/challenge-day";
 import type { DayTable } from "../challenge/protocol";
 import { OWN_HILLS } from "../game/hill-choice";
 import { UI_TEXT } from "../text/ui-text";
+import { FoldHeading } from "./fold-heading";
 import type { Challenge } from "./use-challenge";
 
 const T = () => UI_TEXT.challenge;
@@ -83,7 +84,10 @@ interface NavProps {
   shownDay: string | undefined;
 }
 
-/** The ways to the other days: a step back or on, the first and today at once, and the calendar. */
+/**
+ * The ways to the other days: a step back or on, the first and today at once, and the calendar. A long section, so
+ * it folds from its heading.
+ */
 export function DayNav({ challenge, firstDay, today, shownDay }: NavProps) {
   /** The control used and the day shown at that moment; null once the screen has followed the choice. */
   const chosenOn = useRef<{ day: string | undefined; control: Element | null } | null>(null);
@@ -97,6 +101,7 @@ export function DayNav({ challenge, firstDay, today, shownDay }: NavProps) {
     chosenOn.current = { day: shownDay, control };
     challenge.setDay(day === today ? null : day);
   };
+  const folded = challenge.folded.calendar;
   const chosen = challenge.day ?? today;
   const days = daysBetween(firstDay, today);
   const at = days.indexOf(chosen);
@@ -107,24 +112,31 @@ export function DayNav({ challenge, firstDay, today, shownDay }: NavProps) {
     { label: T().today, day: today },
   ];
   return (
-    <section className="challenge-days">
-      <div className="challenge-steps">
-        {steps.map(({ label, day }) => {
-          const off = day === undefined || day === chosen;
-          return (
-            <button
-              key={label}
-              type="button"
-              className="pixel-button small-button"
-              aria-disabled={off}
-              onClick={(e) => !off && turn(day, e.currentTarget)}
-            >
-              {label}
-            </button>
-          );
-        })}
-      </div>
-      <DayCalendar days={days} today={today} chosen={chosen} onChoose={turn} />
+    <section className="replay-group" aria-label={T().calendar}>
+      <FoldHeading open={!folded} onToggle={() => challenge.setFolded((now) => ({ ...now, calendar: !folded }))}>
+        {T().calendar}
+      </FoldHeading>
+      {!folded && (
+        <>
+          <div className="challenge-steps">
+            {steps.map(({ label, day }) => {
+              const off = day === undefined || day === chosen;
+              return (
+                <button
+                  key={label}
+                  type="button"
+                  className="pixel-button small-button"
+                  aria-disabled={off}
+                  onClick={(e) => !off && turn(day, e.currentTarget)}
+                >
+                  {label}
+                </button>
+              );
+            })}
+          </div>
+          <DayCalendar days={days} today={today} chosen={chosen} onChoose={turn} />
+        </>
+      )}
     </section>
   );
 }

@@ -317,7 +317,7 @@ export const messages: Messages = {
       `Un seul tremplin et le même vent pour tous. Tu as ${attempts} essais par jour, et le meilleur entre au tableau. Un essai ne compte qu’après l’envol.`,
     today: "Aujourd’hui",
     dayHeading: (day: string, hillLabel: string) => `${day}\u00a0: ${hillLabel}`,
-    calendar: "Calendrier des défis",
+    calendar: "Calendrier",
     firstDay: "Premier jour",
     previousDay: "Jour précédent",
     nextDay: "Jour suivant",

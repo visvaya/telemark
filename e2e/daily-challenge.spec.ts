@@ -40,7 +40,7 @@ test.beforeEach(({ page }) => page.addInitScript(() => Reflect.deleteProperty(Na
 const heading = (page: Page) => page.getByRole("heading", { name: TEXT.challenge, level: 1 });
 const nameField = (page: Page) => page.getByRole("textbox", { name: "Imię w tabeli" });
 const rows = (page: Page) => page.getByRole("region", { name: "Tabela" }).getByRole("listitem");
-const calendarDays = (page: Page) => page.getByRole("group", { name: "Kalendarz wyzwań" }).getByRole("radio");
+const calendarDays = (page: Page) => page.getByRole("group", { name: "Kalendarz" }).getByRole("radio");
 const attemptsLeft = (page: Page, count: number) => page.getByText(`Pozostałe próby: ${count}`, { exact: true });
 const startButton = (page: Page) => page.getByRole("button", { name: START, exact: true });
 const said = (page: Page, text: string | RegExp) => page.getByRole("status").filter({ hasText: text });
@@ -548,10 +548,32 @@ test("the sections stand equally far from each other", async ({ page, traits }) 
   const today = await gaps();
   await press(button(page, "Poprzedni dzień"), traits);
   await expect(rows(page)).toContainText("1. Jussi");
-  for (const found of [today, await gaps()]) {
+  const past = await gaps();
+  await press(button(page, "Kalendarz"), traits);
+  await press(button(page, "Tabela (1)"), traits);
+  await expect(rows(page)).toHaveCount(0);
+  for (const found of [today, past, await gaps()]) {
     expect(found).toHaveLength(SECTIONS.length - 1);
     expect(Math.max(...found) - Math.min(...found), `gaps of ${found.join(", ")} px`).toBeLessThan(TOLERANCE_PX);
   }
+});
+
+test("the calendar folds from its heading and stays folded until the game is closed", async ({ page, traits }) => {
+  await serveChallenge(page);
+  await openMenu(page);
+  await openChallenge(page, traits);
+  const fold = button(page, "Kalendarz");
+  await expect(fold).toHaveAttribute("aria-expanded", "true");
+  await press(fold, traits);
+  await expect(fold).toHaveAttribute("aria-expanded", "false");
+  await expect(calendarDays(page)).toHaveCount(0);
+  await expect(button(page, "Poprzedni dzień")).toHaveCount(0);
+
+  await press(button(page, "Wstecz"), traits);
+  await openChallenge(page, traits);
+  await expect(fold).toHaveAttribute("aria-expanded", "false");
+  await press(fold, traits);
+  await expect(calendarDays(page)).toHaveCount(31);
 });
 
 test("no day before the challenge began is offered", async ({ page, traits }) => {
