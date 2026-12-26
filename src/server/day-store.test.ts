@@ -340,7 +340,7 @@ describe("a day of the challenge", () => {
       .filter((query) => /^(SELECT|UPDATE|DELETE)/.test(query))
       .flatMap((query) => database.prepare(`EXPLAIN QUERY PLAN ${query}`).all())
       .map((step) => String(step["detail"]))
-      .filter((detail) => /^SCAN (attempts|best)|TEMP B-TREE/.test(detail));
+      .filter((detail) => /^(SCAN (attempts|best)|.*TEMP B-TREE)/.test(detail));
     expect(scans).toEqual(["SCAN best USING INDEX best_order"]);
   });
 

@@ -28,7 +28,8 @@ with the same code (`src/sim`), which gives the same result in every engine. Wha
 - a jump sent no sooner than it lasts.
 
 A request sent again, as after a lost connection, changes nothing: the same start gives the same conditions and the
-same jump the same answer. An attempt left before the takeoff can be used again for five minutes without asking the server; asked later, the
+same jump the same answer. A player has one open attempt, so a start repeated after a newer one takes the newer one's
+place. An attempt left before the takeoff can be used again for five minutes without asking the server; asked later, the
 server starts it anew.
 
 `CHALLENGE_REVISION` names the version of the jumps. The server takes no attempt from a game with another one, whose
@@ -74,8 +75,9 @@ rest of the game, which is static files, still loads.
 ## Data
 
 There are no accounts. The game makes a random key on the device, and whoever holds it is the player. The database of
-a day keeps, for each attempt: the SHA-256 hash of the key, a random identifier of the attempt, the times it was
-started and sent, the name the player gave, the input of the jump, and its result. The address of the player serves
+a day keeps, for each attempt: the SHA-256 hash of the key, a random identifier of the attempt, the time it was started,
+the input of the jump, and its result. For each player's best jump, the one in the table, it also keeps the name the
+player gave and the time the jump was sent. The address of the player serves
 the limit of requests and is not stored with the attempts.
 
 A day is deleted with everything in it 30 days after its end. `forget` deletes a player's data sooner; while the day

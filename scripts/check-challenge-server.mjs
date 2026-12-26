@@ -75,7 +75,7 @@ async function playAttempt(origin, today) {
   const { inputs, logic } = pilotJump(hillId, seed, 1);
   await wait((logic.frame / FRAMES_PER_SECOND) * 1000);
   const result = await post("jump", { ...attempt, name: "Test", inputs: encodeInputs(inputs) });
-  const table = await (await fetch(`${origin}/api/challenge/today`)).json();
+  const table = await (await fetch(`${origin}/api/challenge/${attempt.day}`)).json();
   return { hillId, logic, result, table };
 }
 

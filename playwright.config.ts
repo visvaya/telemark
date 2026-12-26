@@ -24,7 +24,8 @@ import { defineConfig, devices, type PlaywrightTestProject as Project } from "@p
  */
 const PORT = 4317;
 const BASE_URL = `http://127.0.0.1:${PORT}`;
-const BUILD = "node node_modules/vite/bin/vite.js build && node scripts/write-release.mjs";
+const VITE_BUILD = "node node_modules/vite/bin/vite.js build";
+const BUILD = `${VITE_BUILD} && ${VITE_BUILD} --config vite.server.config.ts && node scripts/write-release.mjs`;
 const SERVE = `node scripts/serve-dist.mjs --port ${PORT}`;
 const inCi = Boolean(process.env["CI"]);
 const inEdge = Boolean(process.env["BROWSER_TESTS_EDGE"]);
