@@ -63,8 +63,8 @@ feature.
 - A ghost of the hill record: the record's jump runs beside each training jump, leaving the gate with you.
 - A daily challenge: one hill and one wind a day for everyone, three attempts a day, the best jump goes to the table.
   An attempt counts once the jumper has left the edge. The server recomputes each jump from the player's input
-  instead of trusting a reported result. No account is needed, and the jumps of past days can be watched for 30 days
-  (`docs/daily-challenge.md`).
+  instead of trusting a reported result. No account is needed. A calendar leads to the past days, whose tables
+  and jumps stay for 30 days (`docs/daily-challenge.md`).
 - Hill records, outfit and team colours and settings saved locally.
 - Installable on a phone's home screen; after the first visit it starts and plays without a network.
 

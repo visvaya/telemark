@@ -523,7 +523,10 @@ test("days passed quickly in the calendar are not asked for", async ({ page, tra
   await openChallenge(page, traits);
   await expect(calendarDays(page)).toHaveCount(31);
   const asked: string[] = [];
-  page.on("request", (request) => asked.push(new URL(request.url()).pathname));
+  page.on("request", (request) => {
+    const path = new URL(request.url()).pathname;
+    if (path.startsWith("/api/challenge/")) asked.push(path);
+  });
   // All in one turn of the page, faster than any key repeats.
   await calendarDays(page).evaluateAll((days: HTMLElement[]) => {
     for (const day of days.slice(5, 25)) day.click();
