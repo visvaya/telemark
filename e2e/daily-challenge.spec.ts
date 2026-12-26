@@ -674,6 +674,34 @@ test.describe("when the server refuses", () => {
     await expect(page.getByText("Dzisiejsze próby są już wykorzystane.")).toBeFocused();
   });
 
+  test("a name that the kept jump has brought already, the focus goes to what is said of it", async ({
+    page,
+    traits,
+  }) => {
+    const day = dayAt(Date.now());
+    const seeded = { key: OTHER_PLAYER_KEY, name: "Jussi", startMs: dayStartMs(day) ?? 0 };
+    const { api } = await serveChallenge(page, await apiWithJumps([seeded]));
+    await page.route("**/api/challenge/jump", async (route) => {
+      await api.post("name", OTHER_PLAYER_KEY, { day, name: "Ala" });
+      await route.fulfill({ json: { distanceM: 10, points: 5, fell: false, place: 1, attemptsLeft: 1 } });
+    });
+    const sendJump = await hold(page, "jump");
+    await refuse(page, "name", "failed");
+    const answerName = await hold(page, "name");
+    await openMenu(page);
+    const attempt = "00000000-0000-4000-8000-000000000002";
+    const pending = { day, attempt, name: "Ala", inputs: "", revision: CHALLENGE_REVISION };
+    await keepChallenge(page, { key: OTHER_PLAYER_KEY, name: "Ala", days: [day], pending });
+    await openChallenge(page, traits);
+    await press(button(page, "Zmień imię"), traits);
+    sendJump();
+    await expect(rows(page)).toContainText("1. Ala (ty)");
+    await expect(button(page, "Pytam serwer…")).toBeVisible();
+    answerName();
+    await expect(page.getByText("Serwer nie odpowiedział poprawnie. Możesz spróbować za chwilę.")).toBeFocused();
+    await expect(button(page, "Zmień imię")).toHaveCount(0);
+  });
+
   test("a jump, a device with another date than the server says so too", async ({ page, traits }) => {
     await page.addInitScript((ms) => {
       const now = Date.now.bind(Date);

@@ -120,6 +120,7 @@ function StartForm(props: DayProps) {
   const renamedRef = useRef<HTMLParagraphElement>(null);
   const tooOldRef = useRef<HTMLParagraphElement>(null);
   const noneLeftRef = useRef<HTMLParagraphElement>(null);
+  const problemRef = useRef<HTMLParagraphElement>(null);
   const rescueFocus = useFocusRescue();
   const onScreen = useOnScreen();
   const typed = challenge.name ?? challenge.saved?.name ?? "";
@@ -135,10 +136,10 @@ function StartForm(props: DayProps) {
   const isNew = own !== undefined && written !== undefined && written !== own.name;
 
   const refused = (error: StartFailure) => {
-    // These answers take the button away: the focus goes to what is said instead.
+    // The answer can take the button away, and so can the table: the focus goes to what is said instead.
     if (error === "dayOver") props.keepFocus();
-    if (error === "noAttempts") rescueFocus(() => noneLeftRef.current);
-    if (error === "otherRevision") rescueFocus(() => tooOldRef.current);
+    else if (error === "noAttempts") rescueFocus(() => noneLeftRef.current);
+    else rescueFocus(() => tooOldRef.current ?? problemRef.current);
     // The table as it is now says both of these.
     if (error === "dayOver" || error === "noAttempts") props.reload();
     else setProblem(error);
@@ -204,7 +205,8 @@ function StartForm(props: DayProps) {
           />
         </label>
       )}
-      {isNew && (
+      {/* It stays while it asks: a kept jump that goes first can bring the same name. */}
+      {(isNew || asking === "name") && (
         <button type="button" className="pixel-button" aria-disabled={waits} onClick={() => void rename()}>
           {asking === "name" ? T().asking : T().changeName}
         </button>
@@ -225,7 +227,7 @@ function StartForm(props: DayProps) {
           </p>
         )}
         {problem !== null && (
-          <p className="note error" id="challenge-problem">
+          <p className="note error" id="challenge-problem" tabIndex={-1} ref={problemRef}>
             {problem === "nameMissing" ? T().nameMissing : failureText(problem)}
           </p>
         )}
