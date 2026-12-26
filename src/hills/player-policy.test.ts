@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { OWN_HILLS } from "../game/hill-choice";
-import { startTrainingJump } from "../game/training-session";
+import { startTestJump } from "../game/test-support/test-jump";
 import { PHASE } from "../sim/jump-logic";
 import {
   LEAN_LIMITS_RAD,
@@ -44,7 +44,7 @@ const policy: PlayerPolicy = {
 
 describe("player view", () => {
   it("sees the jump at the gate: no takeoff yet, the edge ahead, the wind as the indicator shows it", () => {
-    const jump = startTrainingJump(training, 14);
+    const jump = startTestJump(training, 14);
     const v = playerView(jump, 1, null);
     expect(v.framesSinceTakeoff).toBeNull();
     expect(v.phase).toBe(jump.state.logic.phase);

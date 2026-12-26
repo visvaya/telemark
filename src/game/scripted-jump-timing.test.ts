@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import { JUMP_TIMING } from "../../e2e/support/jump-timing";
 import { PHASE } from "../sim/jump-logic";
 import { OWN_HILLS, type HillChoice } from "./hill-choice";
-import { isJumpOver, startTrainingJump, stepTrainingJump } from "./training-session";
+import { isJumpOver, stepTrainingJump } from "./training-session";
+import { startTestJump } from "./test-support/test-jump";
 
 /**
  * The browser tests press by the state of the jump on the built-in hill (e2e/support/jump-timing.ts). A change of
@@ -100,7 +101,7 @@ const HANDS = {
  */
 function landsClean(hill: HillChoice, seed: number, late: Lateness, hand: keyof typeof HANDS): boolean {
   const { holdFrames, rightAfterLeftFrames, telemarkApart, telemarkAfterLanding } = HANDS[hand];
-  let jump = startTrainingJump(hill, seed);
+  let jump = startTestJump(hill, seed);
   // The frame in which the test sees the moment of the takeoff; the press reaches the page `late.takeoff` later.
   let takeoffSeen = -1;
   for (let f = 0; f < FRAME_LIMIT && !isJumpOver(jump); f++) {
@@ -179,7 +180,7 @@ const { CHORD_HOLD_FRAMES } = JUMP_TIMING;
  * false loses the left button of the landing chord, as a page that drops the second button of a chord would.
  */
 function chordJump(hill: HillChoice, seed: number, late: number, secondCounts: boolean) {
-  let jump = startTrainingJump(hill, seed);
+  let jump = startTestJump(hill, seed);
   let takeoffAt = -1;
   for (let f = 0; f < FRAME_LIMIT && !isJumpOver(jump); f++) {
     const { logic, jumper } = jump.state;

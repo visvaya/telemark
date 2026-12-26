@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { OWN_HILLS, type HillChoice } from "../game/hill-choice";
-import { startTrainingJump } from "../game/training-session";
+import { startTestJump } from "../game/test-support/test-jump";
 import { inrunYM, landingYM, type HillProfile } from "../sim/hill-profile";
 import { FrameBuffer } from "./frame-buffer";
 import { hillLayerTables, rowsAt, type LayerTable } from "./hill-layer-tables";
@@ -89,7 +89,7 @@ describe.each(HILLS)("on $id", ({ hill }) => {
   describe("props on the far fence and the inrun's rail", { timeout: PROPS_TIMEOUT_MS }, () => {
     it("wind socks stand on the fence top under their pole in every frame as the picture scrolls", () => {
       const h = hill.profile;
-      const state = startTrainingJump(hill, 3).state;
+      const state = startTestJump(hill, 3).state;
       const table = hillLayerTables(h).farEdge;
       // The third sock, or the last one on a hill whose outrun comes sooner: socks stand only up to the outrun.
       const sockXM = h.takeoffXM + 15 + 25 * Math.min(2, Math.floor((h.outrunStartXM - h.takeoffXM - 15) / 25));
