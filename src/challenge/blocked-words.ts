@@ -12,35 +12,34 @@ export const BLOCKED_PARTS: readonly string[] = [
   ...listed("fuck, nigger, nigga, faggot, bitch, whore, hitler, sieg heil"),
   // Polish
   ...listed("kurw, chuj, pierdol, pierdal, spierd, pizd, dziwk"),
-  ...listed("zajeb, pojeb, wyjeb, rozjeb, dojeb, odjeb"),
+  ...listed("zjeb, zajeb, pojeb, wyjeb, rozjeb, dojeb, odjeb"),
   // Czech, Slovak and Slovenian
   ...listed("zmrd, skurv, kurvysyn, buzerant"),
   // German
   ...listed("fotze, hurensohn, arschloch, wichser, schwuchtel, missgeburt"),
   // French
-  ...listed("encul, connard, connasse, salope"),
+  ...listed("connard, connasse"),
   // Finnish and Norwegian
   ...listed("neekeri, kusipaa, runkkari, drittsekk"),
-  // Japanese
-  ...listed("ちんこ, チンコ, ちんぽ, チンポ, 死ね, くたばれ"),
 ];
 
 /** Refused only as whole words, as they are part of harmless ones or of names. */
 export const BLOCKED_WORDS: ReadonlySet<string> = new Set([
   // English
-  ...listed("cunt, cunts, wank, wanker, paki, nazi, nazis, penis, porn, porno, rapist"),
+  ...listed("cunt, cunts, shit, asshole, wank, wanker, paki, nazi, nazis, penis, porn, porno, rapist"),
   // Polish
   ...listed("huj, huja, huje, cwel, cwele, ciota, cioty, cipa, cipy, fiut, fiuty, kutas, kutasy"),
-  ...listed("jebac, jebany, jebana, jebane, jebani, jebie, jebal, pedal, pedaly, ruchac"),
+  ...listed("jebac, jebany, jebana, jebane, jebani, jebaniec, jebie, jebal, pedal, pedaly, ruchac"),
   // Czech, Slovak and Slovenian
-  ...listed("kurva, kurvy, kurvo, kurba, kokot, kokoti, curak, curaci, jebat, jebem, jebi, jebote"),
-  ...listed("mrdat, mrdka, picus, hovno, kurac, peder"),
+  ...listed("kurva, kurvy, kurvo, kurba, jebat, jebem, jebi, jebote"),
+  ...listed("mrdat, mrdka, hovno, kurac"),
   // German
-  ...listed("kanake, neger, nutte, fick, ficken, schlampe"),
+  ...listed("kanake, neger, nutte, hure, ficken, scheisse, schlampe"),
   // French
-  ...listed("pute, putain, negre, pede"),
+  ...listed("pute, putes, putain, merde, salope, salopes, encule, encules, enculer"),
   // Finnish and Norwegian
-  ...listed("vittu, vitun, huora, kyrpa, mulkku, fitte, hore, kuk, pikk"),
-  // Japanese
-  ...listed("まんこ, マンコ"),
+  ...listed("vittu, vitun, huora, kyrpa, mulkku, fitte, pikk"),
 ]);
+
+/** Real names that hold a blocked part. */
+export const ALLOWED_NAMES: ReadonlySet<string> = new Set(["chujo"]);

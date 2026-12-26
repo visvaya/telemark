@@ -1,4 +1,4 @@
-import { BLOCKED_PARTS, BLOCKED_WORDS } from "./blocked-words";
+import { ALLOWED_NAMES, BLOCKED_PARTS, BLOCKED_WORDS } from "./blocked-words";
 
 /** Letters that do not come apart into a plain one and its mark. */
 const PLAIN: Readonly<Record<string, string>> = {
@@ -10,7 +10,7 @@ const PLAIN: Readonly<Record<string, string>> = {
   œ: "oe",
   ß: "ss",
 };
-/** Digits and signs written for the letters they look like. */
+/** Digits and signs written for the letters they look like, when a letter follows: a number after a name stays one. */
 const LOOKALIKES: Readonly<Record<string, string>> = {
   "0": "o",
   "1": "i",
@@ -18,27 +18,25 @@ const LOOKALIKES: Readonly<Record<string, string>> = {
   "4": "a",
   "5": "s",
   "7": "t",
-  "@": "a",
-  $: "s",
   "!": "i",
 };
+
+const LOOKALIKE = /[013457!](?=[013457!]*[a-z])/g;
 
 const replaced = (text: string, by: Readonly<Record<string, string>>): string =>
   Array.from(text, (ch) => by[ch] ?? ch).join("");
 
 /**
- * A name in small letters without diacritics; the marks of Japanese stay, as they make other sounds.
+ * A name in small letters without diacritics.
  * @internal Exported for tests; the game does not import it.
  */
 export const foldName = (name: string): string =>
-  replaced(name.normalize("NFKD").toLowerCase(), PLAIN)
-    .replaceAll(/([a-z])\p{M}+/gu, "$1")
-    .normalize("NFC");
+  replaced(name.normalize("NFKD").toLowerCase(), PLAIN).replaceAll(/\p{M}+/gu, "");
 
 /** The words of a folded name, one space apart; letters written one by one ("a b c") come together as a word. */
 const wordsOf = (folded: string): string =>
   folded
-    .replaceAll(/[^\p{L}\p{M}ー]+/gu, " ")
+    .replaceAll(/\P{L}+/gu, " ")
     .replaceAll(/(?:^| )\p{L}(?: \p{L})+(?= |$)/gu, (letters) => ` ${letters.replaceAll(" ", "")}`)
     .trim();
 
@@ -51,7 +49,8 @@ const PARTS = new RegExp(
 /** Whether a name may stand in the public table. It is a filter against the plain cases, not against effort. */
 export function isNameAllowed(name: string): boolean {
   const folded = foldName(name);
-  return [folded, replaced(folded, LOOKALIKES)]
+  return [folded, folded.replaceAll(LOOKALIKE, (ch) => LOOKALIKES[ch] ?? ch)]
     .map(wordsOf)
-    .every((words) => !PARTS.test(words) && !words.split(" ").some((word) => BLOCKED_WORDS.has(word)));
+    .map((words) => words.split(" ").filter((word) => !ALLOWED_NAMES.has(word)))
+    .every((words) => !PARTS.test(words.join(" ")) && !words.some((word) => BLOCKED_WORDS.has(word)));
 }
