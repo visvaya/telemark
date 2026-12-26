@@ -59,8 +59,8 @@ player did not practise in the same conditions on their own.
 | `POST forget` | deletes the player's jumps and name of the given day |
 
 A jump is refused under a name with a vulgar or hateful word (`src/challenge/name-check.ts`, the words in
-`blocked-words.ts`). The game is to ask for another name before the attempt starts. The filter stops the plain cases
-and nobody reads the names, so the list is short and leaves out words that are also real names.
+`blocked-words.ts`). The game asks for another name before the attempt starts. The filter stops the plain cases and
+nobody reads the names, so the list is short and leaves out words that are also real names.
 
 An error is a word from `CHALLENGE_ERRORS` (`src/challenge/protocol.ts`) with its HTTP status. Answers are never
 cached. A network (an IPv4 address or an IPv6 /64) may ask 60 times and start 4 attempts a minute, a message has a size
