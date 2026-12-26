@@ -334,7 +334,8 @@ export const messages: Messages = {
     empty: "Taulukko on vielä tyhjä.",
     watch: "Katso",
     watchJump: (name: string) => `Katso hyppy: ${name}`,
-    watchLater: "Tämän päivän hypyt voi katsoa 15\u00a0minuuttia päivän päättymisen jälkeen.",
+    watchLater: (minutes: number) =>
+      `Tämän päivän hypyt voi katsoa ${minutes}\u00a0minuuttia päivän päättymisen jälkeen.`,
     keeps: (days: number) =>
       `Palvelin säilyttää nimen, hypyn tuloksineen, sen alkamis- ja lähetysajan sekä tällä laitteella luodun koodin ${days}\u00a0päivää hyppypäivän jälkeen. Kaikki näkevät nimen ja tuloksen taulukossa, saman nimen toistuessa myös kolme koodista muodostettua merkkiä, ja päivän päätyttyä kuka tahansa voi katsoa hypyn. Päivän aikana palvelin laskee koodilla käytetyt yritykset. Se ei kysy sähköpostia eikä salasanaa.`,
     forget: "Poista tulokseni",

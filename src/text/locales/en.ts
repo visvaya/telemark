@@ -348,7 +348,7 @@ export const messages: Messages = {
     empty: "The table is still empty.",
     watch: "Watch",
     watchJump: (name: string) => `Watch the jump: ${name}`,
-    watchLater: "The jumps of this day can be watched 15\u00a0minutes after it ends.",
+    watchLater: (minutes: number) => `The jumps of this day can be watched ${minutes}\u00a0minutes after it ends.`,
     keeps: (days: number) =>
       `The server keeps the name, the jump with its result, the times it started and was sent, and a code made on this device for ${days}\u00a0days after the day of the jump. Everyone sees the name and the result in the table, with three characters made from the code when a name repeats, and can watch the jump once the day is over. During the day the server counts the attempts used with the code. It asks for no e-mail and no password.`,
     forget: "Delete my results",

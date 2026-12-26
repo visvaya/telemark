@@ -528,7 +528,7 @@ export const messages = {
     empty: "Tabela jest jeszcze pusta.",
     watch: "Obejrzyj",
     watchJump: (name: string) => `Obejrzyj skok: ${name}`,
-    watchLater: "Skoki z tego dnia można obejrzeć 15\u00a0minut po jego zakończeniu.",
+    watchLater: (minutes: number) => `Skoki z tego dnia można obejrzeć ${minutes}\u00a0minut po jego zakończeniu.`,
     keeps: (days: number) =>
       `Serwer przechowuje jeszcze ${days}\u00a0dni po dniu skoku imię, skok z~jego wynikiem, godziny jego rozpoczęcia i~wysłania oraz kod utworzony na tym urządzeniu. Imię i~wynik widzą w~tabeli wszyscy, przy powtórzonym imieniu także trzy znaki utworzone z~kodu, a~po skończonym dniu każdy może obejrzeć skok. Do końca dnia serwer pamięta też, ile prób masz za sobą. Nie pyta o~e-mail ani hasło.`,
     forget: "Usuń moje wyniki",

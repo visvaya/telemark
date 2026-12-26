@@ -330,7 +330,7 @@ export const messages: Messages = {
     empty: "Tabellen er fortsatt tom.",
     watch: "Se",
     watchJump: (name: string) => `Se hoppet: ${name}`,
-    watchLater: "Hoppene fra denne dagen kan ses 15\u00a0minutter etter at dagen er over.",
+    watchLater: (minutes: number) => `Hoppene fra denne dagen kan ses ${minutes}\u00a0minutter etter at dagen er over.`,
     keeps: (days: number) =>
       `Serveren lagrer navnet, hoppet med resultatet, tidspunktene for når det startet og ble sendt, og en kode laget på denne enheten i ${days}\u00a0dager etter hoppdagen. Alle ser navnet og resultatet i tabellen, ved like navn også tre tegn laget av koden, og kan se hoppet når dagen er over. I løpet av dagen teller serveren forsøkene som er brukt med koden. Den spør ikke om e-post eller passord.`,
     forget: "Slett resultatene mine",
