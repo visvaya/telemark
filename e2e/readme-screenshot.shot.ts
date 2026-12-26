@@ -1,7 +1,7 @@
 import type { Settings } from "../src/storage/save-data";
 import { jumpCanvas, openJumpFromStart, SAVE_KEY } from "./support/app";
 import { expect, test } from "./support/fixtures";
-import { holdFor, nearTheEdge, startWithMouse, whenReached } from "./support/jump";
+import { holdFor, nearTheEdge, startWithMouse, stopNearTheEdge, whenReached } from "./support/jump";
 import { JUMP_TIMING } from "./support/jump-timing";
 
 // The picture at the top of the README: a jump on the built-in hill, taken in flight, only with
@@ -25,6 +25,7 @@ test("the README picture: a jump in flight", async ({ page, context, traits }) =
     { key: SAVE_KEY, settings: LOOK },
   );
   await openJumpFromStart(page, traits);
+  await stopNearTheEdge(page);
   await startWithMouse(page);
   const takeoff = await nearTheEdge(page);
   expect(takeoff, "the jump ended before the takeoff").not.toBeNull();

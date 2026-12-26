@@ -1,7 +1,16 @@
 import type { Page } from "@playwright/test";
 import { button, openJumpFromStart, TEXT } from "./support/app";
 import { expect, test } from "./support/fixtures";
-import { centerOf, holdFor, inFlight, nearTheEdge, startWithTouch, touchTakeoff, type Point } from "./support/jump";
+import {
+  centerOf,
+  holdFor,
+  inFlight,
+  nearTheEdge,
+  startWithTouch,
+  stopNearTheEdge,
+  touchTakeoff,
+  type Point,
+} from "./support/jump";
 
 /** How far the finger moves, in CSS pixels, and in how many moves. */
 const DRAG_PX = 60;
@@ -29,6 +38,7 @@ test("a finger dragged on the left zone leans the jumper in flight, down one way
   traits,
 }) => {
   await openJumpFromStart(page, traits);
+  await stopNearTheEdge(page);
   await startWithTouch(page, await centerOf(button(page, TEXT.leftPad)));
   expect(await nearTheEdge(page), "the jumper reaches the edge").not.toBeNull();
   const left = await centerOf(button(page, TEXT.leftPad));

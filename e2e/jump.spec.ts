@@ -8,7 +8,10 @@ import {
   storedSave,
 } from "./support/app";
 import { expect, test } from "./support/fixtures";
-import { playCleanJump } from "./support/jump";
+import { playCleanJump, playJump } from "./support/jump";
+
+/** Longer than the inrun of the built-in hill, about 5 s. */
+const STALL_MS = 7000;
 
 declare global {
   /** Every text the jump screen gave the screen reader, in order. */
@@ -51,4 +54,14 @@ test("a whole jump ends in a record that the hill list shows and a reload keeps"
   await openMenu(page);
   await openHillList(page, traits);
   await expect(builtInHill(page)).toHaveAccessibleName(named);
+});
+
+// A runner that stalled for seconds after the start let the jumper pass the edge before the press of the takeoff.
+test("the presses of a test find the jump at the edge also when they come late", async ({ page, traits }) => {
+  await openJumpFromStart(page, traits);
+  const jump = await playJump(page, traits, {
+    // oxlint-disable-next-line playwright/no-wait-for-timeout -- stands for a stalled test runner, longer than the inrun
+    afterStart: () => page.waitForTimeout(STALL_MS),
+  });
+  expect(jump.kind, jump.announcement).toBe("landed");
 });

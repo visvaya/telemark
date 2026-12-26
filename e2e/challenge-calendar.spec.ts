@@ -40,6 +40,8 @@ test("the calendar and the buttons go straight to a day, to the first one and ba
 
   await press(button(page, "Pierwszy dzień"), traits);
   await expect(days.first()).toBeChecked();
+  // Today's table, empty too, stays until the first day's is here and moves the calendar under the next press.
+  await expect(startButton(page)).toHaveCount(0);
   await expect(page.getByText("Tabela jest jeszcze pusta.")).toBeVisible();
   await expect(button(page, "Pierwszy dzień")).toHaveAttribute("aria-disabled", "true");
   await expect(button(page, "Poprzedni dzień")).toHaveAttribute("aria-disabled", "true");

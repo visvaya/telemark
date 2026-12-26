@@ -1,7 +1,7 @@
 import { errors, type Locator, type Page } from "@playwright/test";
 import { announcement, button, jumpCanvas, openJumpControls, press, TEXT } from "./app";
 import { expect, type DeviceTraits } from "./fixtures";
-import { gateFrames, letGo, runTo } from "./frame-gate";
+import { aimBeforeStart, gateFrames, letGo, runTo } from "./frame-gate";
 import { STARTED } from "./jump-texts";
 import { JUMP_TIMING } from "./jump-timing";
 
@@ -65,6 +65,9 @@ const tellsTheEnd = (said: string | null): boolean => said === null || (said !==
 
 /** Runs the jump on to where the jumper is close enough to the edge to take off; null once the jump has ended. */
 export const nearTheEdge = (page: Page): Promise<number | null> => runTo(page, "edge", TAKEOFF_LEAD_M);
+
+/** Before the start: the jump will stop where `nearTheEdge` waits for it, however late that call comes. */
+export const stopNearTheEdge = (page: Page): Promise<void> => aimBeforeStart(page, "edge", TAKEOFF_LEAD_M);
 
 /** Runs the jump on to `frame`, where it stops; null once the jump has ended. */
 export const whenReached = (page: Page, frame: number): Promise<number | null> => runTo(page, "frame", frame);
@@ -162,6 +165,7 @@ async function mouseChord(page: Page): Promise<void> {
  * window of 28 frames, and the jumper fell.
  */
 async function driveWithMouse(page: Page, options: JumpOptions): Promise<void> {
+  await stopNearTheEdge(page);
   await startWithMouse(page);
   await options.afterStart?.();
   await pressThroughJump(page, { takeoff: () => mouseChord(page), landing: () => mouseChord(page) });
@@ -188,6 +192,7 @@ export async function startWithTouch(page: Page, left: Point): Promise<void> {
 }
 
 async function driveWithTouch(page: Page, options: JumpOptions): Promise<void> {
+  await stopNearTheEdge(page);
   await startWithTouch(page, await centerOf(button(page, TEXT.leftPad)));
   await options.afterStart?.();
   // Measured after the start: what happens right after it may move the zones (a turn of the phone).
