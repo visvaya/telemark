@@ -31,4 +31,8 @@ describe("the day of the challenge", () => {
     expect(new Set(ids).size).toBe(OWN_HILL_SPECS.length);
     expect(hillOfDay(START_MS + OWN_HILL_SPECS.length * DAY_MS).id).toBe(ids[0]);
   });
+
+  it("fails loudly when there is no hill to jump on", () => {
+    expect(() => hillOfDay(START_MS, [])).toThrow("no hill");
+  });
 });

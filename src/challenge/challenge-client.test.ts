@@ -137,6 +137,38 @@ describe("an answer the game cannot use", () => {
     expect(await fetchDay(answering(body, status), "today", null)).toEqual({ ok: false, error: "offline" });
   });
 
+  /** Every request with an answer that has all its parts. */
+  const attempt = { day: TEST_DAY, attempt: ATTEMPT };
+  const requests: [string, Record<string, unknown>, (send: Send) => Promise<unknown>][] = [
+    ["a table", table, async (send) => fetchDay(send, "today", null)],
+    ["a start", { hillId: "own-15", seed: 7, attemptsLeft: 3 }, async (send) => requestAttempt(send, KEY, attempt)],
+    ["a use", { attemptsLeft: 2 }, async (send) => reportUse(send, KEY, attempt)],
+    [
+      "a result",
+      { distanceM: 10, points: 5, fell: false, place: null, attemptsLeft: 2 },
+      async (send) => sendJump(send, KEY, { ...attempt, name: "Ola", inputs: "", revision: CHALLENGE_REVISION }),
+    ],
+    [
+      "a replay",
+      { hillId: "own-15", seed: 7, inputs: "", revision: CHALLENGE_REVISION, name: "Ola" },
+      async (send) => fetchReplay(send, TEST_DAY, 1),
+    ],
+  ];
+
+  it.each(requests)("%s counts as no network when any part of it is missing", async (_name, whole, request) => {
+    expect(await request(answering(JSON.stringify(whole)))).toEqual({ ok: true, value: whole });
+    for (const part of Object.keys(whole)) {
+      // oxlint-disable-next-line no-await-in-loop -- one request at a time
+      const answer = await request(answering(JSON.stringify({ ...whole, [part]: undefined })));
+      expect({ part, answer }).toEqual({ part, answer: { ok: false, error: "offline" } });
+    }
+  });
+
+  it("does not take results for deleted when the server refused", async () => {
+    const send = answering(JSON.stringify({ error: "tooMany" }), 429);
+    expect(await forgetDay(send, KEY, TEST_DAY)).toEqual({ ok: false, error: "tooMany" });
+  });
+
   it("takes the table when every part of it is there", async () => {
     const whole = { ...table, rows: [row] };
     expect(await fetchDay(answering(JSON.stringify(whole)), "today", null)).toEqual({ ok: true, value: whole });
