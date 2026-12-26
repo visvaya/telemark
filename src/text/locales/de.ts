@@ -306,9 +306,12 @@ export const messages: Messages = {
       `Eine Schanze und derselbe Wind für alle. Du hast ${attempts} Versuche am Tag, und der beste kommt in die Tabelle. Ein Versuch zählt erst nach dem Absprung.`,
     today: "Heute",
     dayHeading: (day: string, hillLabel: string) => `${day}: ${hillLabel}`,
+    calendar: "Kalender",
+    firstDay: "Erster Tag",
     previousDay: "Vorheriger Tag",
     nextDay: "Nächster Tag",
     nextHill: (time: string) => `Neue Schanze um\u00a0${time}\u00a0Uhr.`,
+    dayPast: "Dieser Tag ist vorbei. Du kannst dir die Tabelle und die Sprünge ansehen.",
     attemptsLeft: (count: number) => `Verbleibende Versuche: ${count}`,
     noAttempts: "Die heutigen Versuche sind aufgebraucht.",
     name: "Name in der Tabelle",
@@ -336,7 +339,8 @@ export const messages: Messages = {
     empty: "Die Tabelle ist noch leer.",
     watch: "Ansehen",
     watchJump: (name: string) => `Sprung ansehen: ${name}`,
-    watchLater: "Die Sprünge dieses Tages kann man nach seinem Ende ansehen.",
+    watchLater: (minutes: number) =>
+      `Die Sprünge dieses Tages kann man ${minutes}\u00a0Minuten nach seinem Ende ansehen.`,
     keeps: (days: number) =>
       `Der Server speichert noch ${days}\u00a0Tage nach dem Tag des Sprungs den Namen, den Sprung mit seinem Ergebnis, die Zeiten seines Starts und Sendens und einen auf diesem Gerät erzeugten Code. Den Namen und das Ergebnis sehen in der Tabelle alle, bei gleichen Namen auch drei aus dem Code gebildete Zeichen, und nach Ablauf des Tages kann jeder den Sprung ansehen. Im Lauf des Tages zählt der Server beim Code die verbrauchten Versuche. Er fragt weder nach E-Mail noch nach Passwort.`,
     forget: "Meine Ergebnisse löschen",

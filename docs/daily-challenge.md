@@ -56,7 +56,7 @@ player did not practise in the same conditions on their own.
 
 | Request | Answer |
 | --- | --- |
-| `GET today`, `GET <day>` | the hill, the end of the day and the table; with a key also the player's own row and attempts left |
+| `GET today`, `GET <day>` | the hill, the end of the day, the first day to look at and the table; with a key also the player's own row and attempts left |
 | `GET <day>/replay/<id>` | the conditions and the input of a jump, once the day is over |
 | `POST attempt` | starts an attempt and gives its conditions |
 | `POST use` | the jumper has left the edge: the attempt counts |
@@ -81,9 +81,12 @@ rest of the game, which is static files, still loads.
 ## In the game
 
 "Wyzwanie dnia" in the main menu shows the hill of the day, the name in the table, the jump, the table of today and of
-past days with their replays, what the server keeps and its removal. A button that changes the name comes up once the
-name typed differs from the player's in the table. The single-file page does not offer the challenge, as it has no
-server.
+past days with their replays, what the server keeps and its removal. Buttons go to the first day, a day back or on and
+to today, and a calendar to any day between. The first day is the one the challenge began on (`CHALLENGE.FIRST_DAY`)
+or, later, the oldest one kept; the server names it with every table.
+A past day says that it is over. The calendar with its buttons and the table fold from their headings. A button that
+changes the name comes up once the name typed differs from the player's in the table. The single-file page does not
+offer the challenge, as it has no server.
 
 The jump is the competition jump without a restart or another hill. While the gate waits, the simulation takes no step
 and nothing is recorded; the snow and the light of the start keep moving. A jumper still on the gate 13 minutes after
@@ -97,7 +100,7 @@ it has in the table.
 | `src/challenge/attempt.ts` | which attempt a press takes: one left before the edge is used again for 5 minutes, an id without an answer is sent again, and the time until which a jumper may leave the gate |
 | `src/challenge/sending.ts` | what becomes of a finished jump and how often a used attempt is told |
 | `src/storage/challenge-save.ts` | what the device keeps |
-| `src/ui/challenge-run.ts`, `src/ui/use-challenge.ts`, `src/ui/challenge-screen.tsx` | the run of the jump, the requests of the screen and the screen |
+| `src/ui/challenge-run.ts`, `src/ui/use-challenge.ts`, `src/ui/challenge-screen.tsx`, `src/ui/challenge-calendar.tsx` | the run of the jump, the requests of the screen, the screen and the ways between its days |
 
 A finished jump is kept on the device before it is sent. Without a network, after too many requests or after a failure
 of the server it stays there and is sent again when the game starts, when the screen opens, before the next attempt

@@ -302,9 +302,12 @@ export const messages: Messages = {
       `Sama mäki ja sama tuuli kaikille. Sinulla on ${attempts} yritystä päivässä, ja paras niistä pääsee taulukkoon. Yritys lasketaan vasta ponnistuksen jälkeen.`,
     today: "Tänään",
     dayHeading: (day: string, hillLabel: string) => `${day}: ${hillLabel}`,
+    calendar: "Kalenteri",
+    firstDay: "Ensimmäinen päivä",
     previousDay: "Edellinen päivä",
     nextDay: "Seuraava päivä",
     nextHill: (time: string) => `Uusi mäki kello\u00a0${time}.`,
+    dayPast: "Tämä päivä on päättynyt. Voit katsoa taulukkoa ja hyppyjä.",
     attemptsLeft: (count: number) => `Yrityksiä jäljellä: ${count}`,
     noAttempts: "Tämän päivän yritykset on käytetty.",
     name: "Nimi taulukossa",
@@ -331,7 +334,8 @@ export const messages: Messages = {
     empty: "Taulukko on vielä tyhjä.",
     watch: "Katso",
     watchJump: (name: string) => `Katso hyppy: ${name}`,
-    watchLater: "Tämän päivän hypyt voi katsoa, kun päivä on päättynyt.",
+    watchLater: (minutes: number) =>
+      `Tämän päivän hypyt voi katsoa ${minutes}\u00a0minuuttia päivän päättymisen jälkeen.`,
     keeps: (days: number) =>
       `Palvelin säilyttää nimen, hypyn tuloksineen, sen alkamis- ja lähetysajan sekä tällä laitteella luodun koodin ${days}\u00a0päivää hyppypäivän jälkeen. Kaikki näkevät nimen ja tuloksen taulukossa, saman nimen toistuessa myös kolme koodista muodostettua merkkiä, ja päivän päätyttyä kuka tahansa voi katsoa hypyn. Päivän aikana palvelin laskee koodilla käytetyt yritykset. Se ei kysy sähköpostia eikä salasanaa.`,
     forget: "Poista tulokseni",

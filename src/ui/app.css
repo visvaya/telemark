@@ -75,6 +75,8 @@
   --hill-item-pad-x: 8px;
   /* Section labels, a step above the choices under them. */
   --screen-section-px: 20px;
+  /* Between the parts of a screen. */
+  --screen-gap: clamp(18px, 4vw, 28px);
 
   /*
    * Parts of the screen the device covers: a camera cut-out, rounded corners, the bar of system gestures.
@@ -127,7 +129,7 @@ html {
     calc(clamp(32px, 8vw, 64px) + var(--safe-bottom)) calc(clamp(20px, 6vw, 48px) + var(--safe-left));
   display: flex;
   flex-direction: column;
-  gap: clamp(18px, 4vw, 28px);
+  gap: var(--screen-gap);
 }
 
 /*
@@ -2373,19 +2375,108 @@ h2 {
 }
 
 /* The player's own row below the best ones stands apart from them. */
-.challenge-tag {
-  color: var(--muted);
-}
-
 .challenge-further {
   padding-top: 10px;
   border-top: 3px dashed var(--control-frame);
 }
 
-.challenge-days {
+.challenge-tag {
+  color: var(--muted);
+}
+
+/*
+ * Every section stands as far from the one before it as a section with a heading does on the other screens: the gap
+ * of the screen and a blank row. What is empty takes no gap, and the empty height of a button without a frame counts
+ * as a part of it.
+ */
+.challenge-screen {
+  --button-inset: 11px;
+  gap: calc(var(--screen-gap) + var(--screen-section-px));
+}
+
+.challenge-screen > :is(.rule, .rule + .note) {
+  margin-top: calc(-1 * var(--screen-section-px));
+}
+
+.challenge-quiet,
+.challenge-screen [role="status"]:empty {
+  position: absolute;
+}
+
+.challenge-screen .pixel-button + [role="status"]:empty {
+  position: static;
+  margin-top: calc(-8px - var(--button-inset));
+}
+
+.challenge-screen .menu > .pixel-button:last-child,
+.challenge-screen [aria-expanded="false"] {
+  margin-bottom: calc(-1 * var(--button-inset));
+}
+
+.challenge-screen > :is(.replay-group, :last-child) {
+  margin-top: calc(-1 * var(--button-inset));
+}
+
+.screen.challenge-screen h2 {
+  margin-top: 0;
+}
+
+.challenge-screen .replay-list {
+  margin-bottom: 0;
+}
+
+.challenge-steps {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
+}
+
+.challenge-calendar {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  margin: 12px 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.calendar-days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 44px));
+  gap: 4px;
+  text-align: center;
+}
+
+.calendar-weekday {
+  font-size: 0.8em;
+  color: var(--muted);
+}
+
+.calendar-day {
+  display: grid;
+  place-items: center;
+  min-height: 40px;
+  border: 2px solid var(--control-frame);
+  color: var(--tone-yellow);
+  cursor: pointer;
+}
+
+.calendar-day-chosen {
+  border-color: var(--tone-white);
+  color: var(--tone-white);
+}
+
+@media (forced-colors: active) {
+  .calendar-day-chosen {
+    border-color: Highlight;
+  }
+}
+
+/* The radio button sits hidden inside the day, as in a swatch of the outfit. */
+.calendar-day:focus-within {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
 }
 
 /* A frame that always shows starts at the edge of the content, as the field above it does. */

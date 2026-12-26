@@ -50,6 +50,9 @@ export interface ChallengeJumpRef extends AttemptRef {
   askedAtMs: number;
 }
 
+/** How long another day has to stay chosen before it is asked for: an arrow key held in the calendar passes many. */
+const DAY_CHOICE_MS = 200;
+
 type Update = (next: (current: SaveData) => SaveData) => void;
 type Keep = (change: (challenge: ChallengeSave) => ChallengeSave) => void;
 
@@ -72,16 +75,27 @@ export function useDayTable(day: string | null, key: string | null, revision: nu
   const reload = () => setTries((count) => count + 1);
   // Both only grow, so their sum names what the table has to be asked for again.
   const version = revision + tries;
+  /** The day chosen last, and whether it has stayed chosen long enough to be asked for. */
+  const last = useRef({ day, asked: true });
   useEffect(() => {
     let current = true;
-    void fetchDay(send, day ?? "today", key).then((answer) => {
-      if (!current) return;
-      const got = answer.ok ? { day, table: answer.value, atMs: Date.now() } : null;
-      const error = answer.ok ? null : answer.error;
-      setLoaded((before) => ({ day, version, error, good: got ?? before?.good ?? null }));
-    });
+    const asked = last.current.day === day && last.current.asked;
+    last.current = { day, asked };
+    const timer = setTimeout(
+      () => {
+        last.current = { day, asked: true };
+        void fetchDay(send, day ?? "today", key).then((answer) => {
+          if (!current) return;
+          const got = answer.ok ? { day, table: answer.value, atMs: Date.now() } : null;
+          const error = answer.ok ? null : answer.error;
+          setLoaded((before) => ({ day, version, error, good: got ?? before?.good ?? null }));
+        });
+      },
+      asked ? 0 : DAY_CHOICE_MS,
+    );
     return () => {
       current = false;
+      clearTimeout(timer);
     };
   }, [day, key, version]);
   const good = loaded?.good ?? null;
@@ -174,6 +188,17 @@ function useForget(saved: RefObject<ChallengeSave | null>, keep: Keep, changed: 
   return { forgetState: state, forget, resetForget: () => setState("idle") };
 }
 
+/** The day looked at and today, kept only for the way back from a replay: from the menu the challenge opens on today. */
+function useDayChoice(screenKind: string) {
+  /** The past day looked at; null for today. */
+  const [day, setDay] = useState<string | null>(null);
+  /** Today as the server last named it: the clock of the device can be wrong. */
+  const [serverToday, setServerToday] = useState<string | null>(null);
+  if (screenKind === "menu" && day !== null) setDay(null);
+  if (screenKind === "menu" && serverToday !== null) setServerToday(null);
+  return { day, setDay, serverToday, setServerToday };
+}
+
 /**
  * The daily challenge for as long as the game is open: what its screen shows, the attempt left open, the jump on
  * its way to the server and the removal of the player's results. What outlives the page is in the save.
@@ -184,11 +209,8 @@ export function useChallenge(save: SaveData, update: Update, screenKind: string)
   /** Moves on with everything that changes a table. */
   const [revision, setRevision] = useState(0);
   const changed = () => setRevision((count) => count + 1);
-  /** The past day looked at; null for today. */
-  const [day, setDay] = useState<string | null>(null);
-  // From the menu the challenge opens on today; a day looked at is kept only for the way back from a replay.
-  if (screenKind === "menu" && day !== null) setDay(null);
-  const [folded, setFolded] = useState(false);
+  const dayChoice = useDayChoice(screenKind);
+  const [folded, setFolded] = useState({ calendar: false, table: false });
   /** The name as typed; null until it is, and the stored one shows. */
   const [name, setName] = useState<string | null>(null);
   /** The jump made last, as this device computed it, and its day. */
@@ -283,8 +305,7 @@ export function useChallenge(save: SaveData, update: Update, screenKind: string)
   return {
     saved: save.challenge,
     revision,
-    day,
-    setDay,
+    ...dayChoice,
     folded,
     setFolded,
     name,

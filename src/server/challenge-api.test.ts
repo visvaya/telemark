@@ -41,7 +41,13 @@ describe("the challenge's API", () => {
     expect(sent).toMatchObject({ status: 200, body: { place: 1, attemptsLeft: 2, fell: false } });
     const table = await api.get("today", OLA);
     expect(table.status).toBe(200);
-    expect(table.body).toMatchObject({ day: TEST_DAY, playerCount: 1, attemptsLeft: 3, rows: [{ name: "Ala" }] });
+    expect(table.body).toMatchObject({
+      day: TEST_DAY,
+      firstDay: "2026-12-16",
+      playerCount: 1,
+      attemptsLeft: 3,
+      rows: [{ name: "Ala" }],
+    });
     expect(field(sent.body, "points")).toBeCloseTo(logic.points, 3);
     expect((await api.get("today", ALA)).body).toMatchObject({ rows: [{ own: true }], attemptsLeft: 2 });
   });

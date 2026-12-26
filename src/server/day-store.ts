@@ -201,7 +201,7 @@ export function createDayStore({ sql, atomically, startMs, randomSeed }: DayDeps
   }
 
   /** The table as one player sees it; `player` is null for someone who has not taken part yet. */
-  function table(player: string | null): DayTable {
+  function table(player: string | null): Omit<DayTable, "firstDay"> {
     const { playerCount, rows } = exists() ? tableRows(sql, player) : { playerCount: 0, rows: [] };
     return {
       day: dayAt(startMs),

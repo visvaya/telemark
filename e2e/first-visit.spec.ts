@@ -85,11 +85,13 @@ test.skip(({ traits }) => !traits.desktop, "the first visit is measured once per
  * the server has them, and its texts in every language, of which the first screen loads one.
  * Raised that day to 245 200 bytes until the first screen (Firefox measured 245 133) and to 426 400 until the game is
  * stored (measured at 426 301): the name in the table can be changed, and a name that repeats has a tag.
+ * Raised that day to 246 600 bytes until the first screen (Firefox measured 246 512) and to 428 300 until the game is
+ * stored (measured at 428 188): the calendar of the challenge and its buttons between days.
  */
 const FIRST_VISIT_BUDGET = {
-  FIRST_SCREEN_BYTES: 245_200,
+  FIRST_SCREEN_BYTES: 246_600,
   READY_REQUESTS: 32,
-  READY_BYTES: 426_400,
+  READY_BYTES: 428_300,
 } as const;
 
 /** Requests until the first screen, as measured in each engine; 15% of four requests is less than one request. */

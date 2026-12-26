@@ -77,7 +77,9 @@ function TableRows({ table, watchable, folded, halfMetres, onWatch }: Props) {
         {problem?.text}
       </p>
       {!folded && rows.length === 0 && <p className="note">{T().empty}</p>}
-      {!folded && rows.length > 0 && !watchable && <p className="note">{T().watchLater}</p>}
+      {!folded && rows.length > 0 && !watchable && (
+        <p className="note">{T().watchLater(CHALLENGE.ATTEMPT_LIFETIME_MS / 60_000)}</p>
+      )}
       {!folded && rows.length > 0 && (
         <ul className="replay-list">
           {rows.map((row, at) => {

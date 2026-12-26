@@ -16,6 +16,8 @@ export const CHALLENGE = {
   ATTEMPT_LIFETIME_MS: 15 * 60_000,
   /** How long a day and everything in it is kept after its end. */
   RETENTION_DAYS: 30,
+  /** The day the challenge began: no day before it can be looked at. Of no use once it is no longer kept. */
+  FIRST_DAY: "2026-12-26",
   /** Rows of the table that are sent; the player's own row comes on top of them. */
   TABLE_ROW_COUNT: 100,
 } as const;

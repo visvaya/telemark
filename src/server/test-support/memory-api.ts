@@ -4,8 +4,8 @@ import { memoryDay } from "./memory-day";
 
 const jsonOf = async (response: Response): Promise<unknown> => response.json();
 
-/** The API over days kept in memory, with a clock the test sets. */
-export function memoryApi(startMs: number) {
+/** The API over days kept in memory, with a clock the test sets; the challenge began long before any day of a test. */
+export function memoryApi(startMs: number, firstDay = "2000-01-01") {
   const days = new Map<string, RemoteDay>();
   const asked: string[] = [];
   const players = new Set<string>();
@@ -36,6 +36,7 @@ export function memoryApi(startMs: number) {
       return remote;
     },
     nowMs: () => state.nowMs,
+    firstDay,
     withinLimit: async (limit, network) => {
       limited.push(`${limit} ${network}`);
       return Promise.resolve(!state.refused.has(limit));
