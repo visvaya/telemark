@@ -37,8 +37,8 @@ import {
   startButton,
 } from "./support/challenge-screen";
 import { expect, test, type DeviceTraits } from "./support/fixtures";
-import { letGo, runTo } from "./support/frame-gate";
-import { centerOf, frameNow, playJump, startWithMouse, startWithTouch, whenReached } from "./support/jump";
+import { aimBeforeStart, letGo, runTo } from "./support/frame-gate";
+import { centerOf, nearTheEdge, playJump, startWithMouse, startWithTouch, stopNearTheEdge } from "./support/jump";
 import { CHALLENGE_KEY } from "../src/storage/save-store";
 
 const BACK_TO_CHALLENGE = "Wróć do wyzwania dnia";
@@ -83,6 +83,7 @@ async function leaveJump(page: Page, traits: DeviceTraits, cost: string): Promis
 /** One attempt left in the air, which uses it up. */
 async function useAttempt(page: Page, traits: DeviceTraits): Promise<void> {
   await startAttempt(page, traits);
+  await aimBeforeStart(page, "edge", PAST_EDGE_M);
   await leaveTheGate(page, traits);
   await runTo(page, "edge", PAST_EDGE_M);
   await leaveJump(page, traits, "Próba jest już zużyta: po wyjściu ten skok przepadnie.");
@@ -148,8 +149,9 @@ test("leaving on the inrun costs nothing and leaving in the air costs the attemp
   await nameField(page).fill("Ala");
 
   await startAttempt(page, traits);
+  await stopNearTheEdge(page);
   await leaveTheGate(page, traits);
-  await whenReached(page, (await frameNow(page)) + 5);
+  await nearTheEdge(page);
   await leaveJump(page, traits, "Wyjście przed progiem nie zużywa próby.");
   await expect(attemptsLeft(page, 3)).toBeVisible();
 

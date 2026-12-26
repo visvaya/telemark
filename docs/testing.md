@@ -230,8 +230,8 @@ machine the game drops time it cannot keep up with, and the jumper falls behind 
 body); a player's browser gets nothing. The jump stands still while the test presses: `e2e/support/frame-gate.ts`
 holds the animation frames of the page, in which the simulation runs, from the moment aimed at until the press has
 arrived, so a slow machine or a slow engine (WebKit takes 130 to 250 ms for each step of the mouse) does not make
-the press late. The stop near the edge is set before the start, so a runner that stalls during the inrun does not miss
-the takeoff either. The test takes off when the jumper is close enough to the edge and counts the landing in frames of
+the press late. The stop near the edge is set before the start, so a runner that stalls on the inrun, once the start
+button is up, does not miss the takeoff either. The test takes off when the jumper is close enough to the edge and counts the landing in frames of
 the simulation from the takeoff. The mouse lands with a chord, both buttons at once; a touch screen taps the right
 zone and, a few frames later, the left one. Only the frame measurement (`e2e/perf/jump-frames.perf.ts`) lets the jump run on during
 a press. The timing is described in

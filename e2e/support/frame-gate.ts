@@ -95,7 +95,8 @@ export async function gateFrames(page: Page, stops = true): Promise<void> {
 
 /**
  * Set before the start: the coming jump stops at the moment aimed at, also when the test runner stalls between the
- * start and its `runTo`. The jump then stands there until that `runTo` for the same moment, or another, or `letGo`.
+ * start and its `runTo`. The jump then stands there until that `runTo` for the same moment, or another, or `letGo`. A
+ * start button that a stall holds down until then still spoils the takeoff.
  */
 export async function aimBeforeStart(page: Page, kind: Aim, target = 0): Promise<void> {
   await gateFrames(page);
