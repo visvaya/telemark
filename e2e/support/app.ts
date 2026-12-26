@@ -204,6 +204,8 @@ export async function keepChallenge(page: Page, challenge: ChallengeSave): Promi
  */
 export async function openPastChallengeDay(page: Page, traits: DeviceTraits): Promise<void> {
   await serveChallenge(page, await apiWithYesterdaysJump());
+  // After the reload below a service worker would send the page's requests past the router that stands for the server.
+  await page.addInitScript(() => Reflect.deleteProperty(Navigator.prototype, "serviceWorker"));
   await openMenu(page);
   const challenge = { key: OTHER_PLAYER_KEY, name: "Jussi", days: [dayAt(Date.now() - DAY_MS)], pending: null };
   await keepChallenge(page, challenge);

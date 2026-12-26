@@ -95,7 +95,7 @@ describe("how another screen changes the history", () => {
 
   it.each(["challenge-jump", "jump"] as const)("goes back to the challenge it came from after a %s", (previous) => {
     expect(showMove(previous, "challenge", 2, "challenge")).toEqual({ kind: "return", depth: 1 });
-    expect(showMove(previous, "challenge", 2, "replays")).toEqual({ kind: "push", depth: 3 });
+    expect(showMove(previous, "challenge", 1, "menu")).toEqual({ kind: "replace", depth: 1 });
   });
 
   it("keeps the setup under a board shown after standings read there from a file", () => {

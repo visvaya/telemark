@@ -334,7 +334,7 @@ export const messages: Messages = {
     watchJump: (name: string) => `Pozrieť skok: ${name}`,
     watchLater: "Skoky z tohto dňa si možno pozrieť po jeho skončení.",
     keeps: (days: number) =>
-      `Server uchováva meno, skok s~jeho výsledkom, čas jeho začiatku a~odoslania a~kód vytvorený na tomto zariadení ${days}\u00a0dní. Meno a~výsledok v~tabuľke vidia všetci a~po skončení dňa si skok môže ktokoľvek prehrať. Počas dňa server pri kóde počíta využité pokusy. Nepýta e-mail ani heslo.`,
+      `Server uchováva meno, skok s~jeho výsledkom, čas jeho začiatku a~odoslania a~kód vytvorený na tomto zariadení ešte ${days}\u00a0dní po dni skoku. Meno a~výsledok v~tabuľke vidia všetci a~po skončení dňa si skok môže ktokoľvek prehrať. Počas dňa server pri kóde počíta využité pokusy. Nepýta e-mail ani heslo.`,
     forget: "Vymazať moje výsledky",
     confirmForget: "Naozaj vymazať tvoje výsledky?",
     confirmForgetNote: "Vymažú sa, keď ešte raz vyberieš „Naozaj vymazať tvoje výsledky?“.",
@@ -639,7 +639,7 @@ export const messages: Messages = {
       },
       {
         title: "Súkromie",
-        text: "Hra zverejnená na webe počíta návštevy cez Cloudflare Web Analytics. Pri každom načítaní stránky skript Cloudflare zistí v~prehliadači jej adresu, stránku, z~ktorej návšteva prišla, časy načítania a~názov a~verziu prehliadača a~systému a~potom to odošle do Cloudflare; Cloudflare určuje krajinu podľa IP adresy. Skript na zariadení nič neukladá a~Cloudflare vyhlasuje, že nesleduje návštevníkov medzi stránkami. Počítanie vypneš v~nastaveniach („Počítať moje návštevy“); zmena platí od ďalšieho načítania hry. Vypnutie ani zablokovanie skriptu v~hre nič nemení. Nastavenia, rekordy, záznamy a~súbory DSJ2 zostávajú v~prehliadači a~nikam sa neodosielajú. Výzva dňa uchováva na serveri meno v~tabuľke, skok s~jeho výsledkom, čas jeho začiatku a~odoslania a~kód vytvorený v~zariadení 30 dní; tlačidlom „Vymazať moje výsledky“ na obrazovke výzvy ich odstrániš skôr. Meno a~výsledok v~tabuľke vidia všetci a~po skončení dňa si skok môže ktokoľvek prehrať. Počas dňa server pri kóde počíta využité pokusy. Sieťová adresa slúži iba na obmedzenie počtu požiadaviek a~neukladá sa. Server nepýta e-mail ani heslo.",
+        text: "Hra zverejnená na webe počíta návštevy cez Cloudflare Web Analytics. Pri každom načítaní stránky skript Cloudflare zistí v~prehliadači jej adresu, stránku, z~ktorej návšteva prišla, časy načítania a~názov a~verziu prehliadača a~systému a~potom to odošle do Cloudflare; Cloudflare určuje krajinu podľa IP adresy. Skript na zariadení nič neukladá a~Cloudflare vyhlasuje, že nesleduje návštevníkov medzi stránkami. Počítanie vypneš v~nastaveniach („Počítať moje návštevy“); zmena platí od ďalšieho načítania hry. Vypnutie ani zablokovanie skriptu v~hre nič nemení. Nastavenia, rekordy, záznamy a~súbory DSJ2 zostávajú v~prehliadači a~nikam sa neodosielajú. Výzva dňa uchováva na serveri meno v~tabuľke, skok s~jeho výsledkom, čas jeho začiatku a~odoslania a~kód vytvorený v~zariadení ešte 30 dní po dni skoku; tlačidlom „Vymazať moje výsledky“ na obrazovke výzvy ich odstrániš skôr. Meno a~výsledok v~tabuľke vidia všetci a~po skončení dňa si skok môže ktokoľvek prehrať. Počas dňa server pri kóde počíta využité pokusy. Sieťová adresa slúži iba na obmedzenie počtu požiadaviek a~neukladá sa. Server nepýta e-mail ani heslo.",
       },
     ],
   },

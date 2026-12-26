@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { BLOCKED_PARTS } from "../src/challenge/blocked-words";
-import { DAY_MS, dayAt } from "../src/challenge/challenge-day";
+import { DAY_MS, dayAt, dayStartMs } from "../src/challenge/challenge-day";
 import { CHALLENGE_ERRORS } from "../src/challenge/protocol";
 import {
   backToMenu,
@@ -190,7 +190,8 @@ test("the jumps of a past day can be watched, and the way back is to that day", 
   await expect(rows(page)).toContainText("1. Jussi");
   await press(button(page, "Obejrzyj skok: 1. Jussi"), traits);
   await expect(jumpCanvas(page)).toBeVisible();
-  await openMenuOfJump(page, traits);
+  // By the button: a key pressed the moment the picture is there can come before the jump listens for it.
+  await press(button(page, TEXT.pause), traits);
   await press(button(page, BACK_TO_CHALLENGE), traits);
   await expect(heading(page)).toBeVisible();
   await expect(rows(page)).toContainText("1. Jussi");
@@ -425,6 +426,25 @@ test("the table of a new day leaves the focus on its heading", async ({ page, tr
   await page.clock.fastForward(DAY_MS);
   await expect(said(page, "Tamten dzień się skończył: poniżej jest nowa skocznia.")).toBeVisible();
   await expect(fold).toBeFocused();
+});
+
+test("the jumps of a day can be watched as soon as the server gives them", async ({ page, traits }) => {
+  // Five minutes past midnight, for the page and the server: the jumps of the day before are given from 0:15.
+  const MINUTE_MS = 60_000;
+  const atMs = (dayStartMs(dayAt(Date.now())) ?? 0) + 5 * MINUTE_MS;
+  const { net } = await serveChallenge(page, await apiWithYesterdaysJump());
+  net.aheadMs = atMs - Date.now();
+  await page.clock.install({ time: atMs });
+  await openMenu(page);
+  await openChallenge(page, traits);
+  await press(button(page, "Poprzedni dzień"), traits);
+  await expect(rows(page)).toHaveCount(1);
+  const watch = rows(page).getByRole("button");
+  await expect(watch).toHaveCount(0);
+
+  net.aheadMs += 11 * MINUTE_MS;
+  await page.clock.fastForward(11 * MINUTE_MS);
+  await expect(watch).toHaveCount(1);
 });
 
 test("the results are not deleted while a start is still being asked for", async ({ page, traits }) => {

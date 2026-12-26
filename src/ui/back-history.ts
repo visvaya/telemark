@@ -101,9 +101,10 @@ export function showMove(
   if (next === "contest" && (previous === "contest-jump" || previous === "cup-standings" || previous === "cup-end")) {
     return below === "contest" ? { kind: "return", depth: depth - 1 } : { kind: "replace", depth };
   }
-  // The challenge after one of its jumps or a replay opened there: back to the entry it was left from.
-  if (next === "challenge" && below === "challenge" && (previous === "challenge-jump" || previous === "jump")) {
-    return { kind: "return", depth: depth - 1 };
+  // The challenge after one of its jumps or a replay opened there: back to the entry it was left from, or in place
+  // of the jump, which a back must not open again.
+  if (next === "challenge" && (previous === "challenge-jump" || previous === "jump")) {
+    return below === "challenge" ? { kind: "return", depth: depth - 1 } : { kind: "replace", depth };
   }
   return { kind: "push", depth: depth + 1 };
 }

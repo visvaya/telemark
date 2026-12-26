@@ -68,6 +68,13 @@ describe("starting an attempt", () => {
     expect(t.asked).toEqual(["id-1", "id-2"]);
   });
 
+  it("takes the open attempt again on a device with another date than the server", async () => {
+    const t = game(ok);
+    await t.start("2027-01-16");
+    expect((await t.start("2027-01-16")).ok).toBe(true);
+    expect(t.asked).toEqual(["id-1"]);
+  });
+
   it("asks again when the day of the open attempt is over", async () => {
     const t = game(ok, ok);
     t.clock.nowMs = (dayStartMs("2027-01-16") ?? 0) - 1000;

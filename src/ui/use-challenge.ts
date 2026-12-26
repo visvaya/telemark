@@ -62,7 +62,7 @@ interface Loaded {
 /**
  * The table of a day, `null` for today, as last loaded. While another day's is on its way the one before it stays,
  * so that the page keeps its height; `chosen` says the table is of the day asked for. Today's is asked for again
- * when its day ends.
+ * when its day ends, and a past day's when its jumps can be watched.
  */
 export function useDayTable(day: string | null, key: string | null, revision: number) {
   const [tries, setTries] = useState(0);
@@ -84,9 +84,10 @@ export function useDayTable(day: string | null, key: string | null, revision: nu
   }, [day, key, version]);
   const good = loaded?.good ?? null;
   useEffect(() => {
-    if (day !== null || good?.day !== null) return undefined;
-    const untilEndMs = good.table.endsAtMs - good.atMs;
-    const timer = setTimeout(() => setTries((count) => count + 1), Math.max(untilEndMs, ROLLOVER_MIN_WAIT_MS));
+    if (good?.day !== day) return undefined;
+    const waitMs = (day === null ? good.table.endsAtMs : good.table.replaysFromMs) - good.atMs;
+    if (day !== null && waitMs <= 0) return undefined;
+    const timer = setTimeout(() => setTries((count) => count + 1), Math.max(waitMs, ROLLOVER_MIN_WAIT_MS));
     return () => clearTimeout(timer);
   }, [day, good]);
   const pending = loaded?.day !== day || loaded.version !== version;

@@ -29,9 +29,11 @@ interface AttemptPorts {
   request: (ref: AttemptRef) => Promise<Answer<StartedAttempt>>;
 }
 
-/** Whether a jump of the attempt may still start now. */
+/** Whether a jump of the attempt may still start now. The device may have another date than the server. */
 const isFresh = (attempt: AskedAttempt, day: string, nowMs: number): boolean =>
-  attempt.day === day && dayAt(nowMs) === day && nowMs - attempt.askedAtMs < CHALLENGE.ATTEMPT_REUSE_MS;
+  attempt.day === day &&
+  dayAt(nowMs) === dayAt(attempt.askedAtMs) &&
+  nowMs - attempt.askedAtMs < CHALLENGE.ATTEMPT_REUSE_MS;
 
 /** The time kept for a whole jump and its sending. */
 const JUMP_ROOM_MS = 2 * 60_000;
