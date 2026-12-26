@@ -504,6 +504,8 @@ export const messages = {
     name: "Imię w tabeli",
     nameMissing: "Do skoku potrzebne jest imię do tabeli.",
     badName: "To imię nie może trafić do tabeli: potrzebne jest inne.",
+    changeName: "Zmień imię",
+    nameChanged: "Imię w tabeli jest zmienione.",
     jump: "Skacz",
     asking: "Pytam serwer…",
     loading: "Wczytuję tabelę…",
@@ -525,7 +527,7 @@ export const messages = {
     watchJump: (name: string) => `Obejrzyj skok: ${name}`,
     watchLater: "Skoki z tego dnia można obejrzeć po jego zakończeniu.",
     keeps: (days: number) =>
-      `Serwer przechowuje jeszcze ${days}\u00a0dni po dniu skoku imię, skok z~jego wynikiem, godziny jego rozpoczęcia i~wysłania oraz kod utworzony na tym urządzeniu. Imię i~wynik widzą w~tabeli wszyscy, a~po skończonym dniu każdy może obejrzeć skok. Do końca dnia serwer pamięta też, ile prób masz za sobą. Nie pyta o~e-mail ani hasło.`,
+      `Serwer przechowuje jeszcze ${days}\u00a0dni po dniu skoku imię, skok z~jego wynikiem, godziny jego rozpoczęcia i~wysłania oraz kod utworzony na tym urządzeniu. Imię i~wynik widzą w~tabeli wszyscy, przy powtórzonym imieniu także trzy znaki utworzone z~kodu, a~po skończonym dniu każdy może obejrzeć skok. Do końca dnia serwer pamięta też, ile prób masz za sobą. Nie pyta o~e-mail ani hasło.`,
     forget: "Usuń moje wyniki",
     confirmForget: "Na pewno usunąć twoje wyniki?",
     confirmForgetNote: "Usuniesz, gdy jeszcze raz wybierzesz „Na pewno usunąć twoje wyniki?”.",
@@ -850,7 +852,7 @@ export const messages = {
       },
       {
         title: "Prywatność",
-        text: "Gra opublikowana w~sieci liczy odwiedziny przez Cloudflare Web Analytics. Przy każdym wczytaniu strony skrypt Cloudflare odczytuje w~przeglądarce jej adres, stronę, z~której przyszło wejście, czasy wczytywania oraz nazwę i~wersję przeglądarki i~systemu, a~potem wysyła je do Cloudflare; Cloudflare ustala kraj na podstawie adresu IP. Skrypt nie zapisuje niczego na urządzeniu, a~Cloudflare deklaruje, że nie śledzi odwiedzających między stronami. Liczenie wyłączysz w~ustawieniach („Licz moje odwiedziny”); zmiana działa od następnego wczytania gry. Wyłączenie ani zablokowanie skryptu niczego w~grze nie zmienia. Ustawienia, rekordy, powtórki i~pliki DSJ2 zostają w~przeglądarce i~nie są nigdzie wysyłane. Wyzwanie dnia przechowuje na serwerze imię do tabeli, skok z~jego wynikiem, godziny jego rozpoczęcia i~wysłania oraz kod utworzony na urządzeniu jeszcze 30 dni po dniu skoku; wcześniej usuniesz je przyciskiem „Usuń moje wyniki” na ekranie wyzwania. Imię i~wynik widzą w~tabeli wszyscy, a~po skończonym dniu każdy może obejrzeć skok. Do końca dnia serwer pamięta też, ile prób masz za sobą. Adres sieciowy służy tylko do ograniczania liczby zapytań i~nie jest zapisywany. Serwer nie pyta o~e-mail ani hasło.",
+        text: "Gra opublikowana w~sieci liczy odwiedziny przez Cloudflare Web Analytics. Przy każdym wczytaniu strony skrypt Cloudflare odczytuje w~przeglądarce jej adres, stronę, z~której przyszło wejście, czasy wczytywania oraz nazwę i~wersję przeglądarki i~systemu, a~potem wysyła je do Cloudflare; Cloudflare ustala kraj na podstawie adresu IP. Skrypt nie zapisuje niczego na urządzeniu, a~Cloudflare deklaruje, że nie śledzi odwiedzających między stronami. Liczenie wyłączysz w~ustawieniach („Licz moje odwiedziny”); zmiana działa od następnego wczytania gry. Wyłączenie ani zablokowanie skryptu niczego w~grze nie zmienia. Ustawienia, rekordy, powtórki i~pliki DSJ2 zostają w~przeglądarce i~nie są nigdzie wysyłane. Wyzwanie dnia przechowuje na serwerze imię do tabeli, skok z~jego wynikiem, godziny jego rozpoczęcia i~wysłania oraz kod utworzony na urządzeniu jeszcze 30 dni po dniu skoku; wcześniej usuniesz je przyciskiem „Usuń moje wyniki” na ekranie wyzwania. Imię i~wynik widzą w~tabeli wszyscy, przy powtórzonym imieniu także trzy znaki utworzone z~kodu, a~po skończonym dniu każdy może obejrzeć skok. Do końca dnia serwer pamięta też, ile prób masz za sobą. Adres sieciowy służy tylko do ograniczania liczby zapytań i~nie jest zapisywany. Serwer nie pyta o~e-mail ani hasło.",
       },
     ],
   },

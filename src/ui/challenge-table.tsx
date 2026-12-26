@@ -82,18 +82,23 @@ function TableRows({ table, watchable, folded, halfMetres, onWatch }: Props) {
         <ul className="replay-list">
           {rows.map((row, at) => {
             const name = T().placeName(row.place, row.name);
+            const tag = row.tag === null ? "" : UI_TEXT.punctuation.parts + row.tag;
             // The server sends the player's own row after the best ones when it is further down.
             const further = at >= CHALLENGE.TABLE_ROW_COUNT;
             return (
               <li key={row.id} className={further ? "replay-row challenge-further" : "replay-row"}>
-                <span className="replay-row-hill">{row.own ? T().ownName(name) : name}</span>
+                <span className="replay-row-hill">
+                  {row.own ? T().ownName(name) : name}
+                  {/* In a colour of its own, which a name that looks like a tag cannot have. */}
+                  <span className="challenge-tag">{tag}</span>
+                </span>
                 <span className="replay-row-detail">{resultText(row, halfMetres)}</span>
                 {watchable && (
                   <span className="replay-row-actions challenge-watch">
                     <button
                       type="button"
                       className="pixel-button small-button"
-                      aria-label={T().watchJump(name)}
+                      aria-label={T().watchJump(name + tag)}
                       onClick={() => void watch(row)}
                     >
                       {T().watch}

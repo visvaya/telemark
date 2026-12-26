@@ -24,6 +24,7 @@ export function memoryApi(startMs: number) {
         },
         use: async (...args) => Promise.resolve(store.use(...args)),
         record: async (...args) => Promise.resolve(store.record(...args)),
+        rename: async (...args) => Promise.resolve(store.rename(...args)),
         table: async (...args) => Promise.resolve(store.table(...args)),
         replay: async (...args) => Promise.resolve(store.replay(...args)),
         forget: async (...args) => {

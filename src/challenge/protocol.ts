@@ -7,6 +7,8 @@ export interface TableRow {
   /** 1 for the leader; players equal on points share a place. */
   place: number;
   name: string;
+  /** Tells players of one name apart; null when nobody else in the rows has it. */
+  tag: string | null;
   distanceM: number;
   points: number;
   fell: boolean;

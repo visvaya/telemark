@@ -1,6 +1,8 @@
 import type { Page } from "@playwright/test";
 import { BLOCKED_PARTS } from "../src/challenge/blocked-words";
 import { DAY_MS, dayAt, dayStartMs } from "../src/challenge/challenge-day";
+import { playerKeyFrom } from "../src/challenge/challenge-client";
+import { CHALLENGE_REVISION } from "../src/challenge/challenge-rules";
 import { CHALLENGE_ERRORS } from "../src/challenge/protocol";
 import {
   backToMenu,
@@ -16,7 +18,7 @@ import {
   storedSave,
   TEXT,
 } from "./support/app";
-import { apiWithYesterdaysJump, OTHER_PLAYER_KEY, serveChallenge } from "./support/challenge-server";
+import { apiWithJumps, apiWithYesterdaysJump, OTHER_PLAYER_KEY, serveChallenge } from "./support/challenge-server";
 import { expect, test, type DeviceTraits } from "./support/fixtures";
 import { letGo, runTo } from "./support/frame-gate";
 import { centerOf, frameNow, playJump, startWithMouse, startWithTouch, whenReached } from "./support/jump";
@@ -179,6 +181,74 @@ test("a day has three attempts and no more", async ({ page, traits }) => {
   }
   await expect(page.getByText("Dzisiejsze próby są już wykorzystane.")).toBeVisible();
   await expect(page.getByRole("button", { name: START, exact: true })).toHaveCount(0);
+  // Nothing left to name: no jump of the day is in the table.
+  await expect(nameField(page)).toHaveCount(0);
+});
+
+test("a name in the table is changed without a jump, and tells players of one name apart", async ({ page, traits }) => {
+  const dayMs = dayStartMs(dayAt(Date.now())) ?? 0;
+  const api = await apiWithJumps([
+    { key: OTHER_PLAYER_KEY, name: "Jussi", startMs: dayMs },
+    { key: playerKeyFrom(new Uint8Array(32).fill(8)), name: "Ala", startMs: dayMs },
+  ]);
+  // The other attempts are used as well: the name can be changed when there is no jump left to bring it.
+  for (const attempt of ["00000000-0000-4000-8000-000000000002", "00000000-0000-4000-8000-000000000003"]) {
+    await api.start(OTHER_PLAYER_KEY, dayAt(dayMs), attempt);
+    await api.post("use", OTHER_PLAYER_KEY, { day: dayAt(dayMs), attempt });
+  }
+  const { net } = await serveChallenge(page, api);
+  await openMenu(page);
+  await keepChallenge(page, { key: OTHER_PLAYER_KEY, name: "Jussi", days: [dayAt(dayMs)], pending: null });
+  await openChallenge(page, traits);
+  const change = button(page, "Zmień imię");
+  const own = rows(page).filter({ hasText: "(ty)" });
+  await expect(own).toContainText("Jussi (ty)");
+  await expect(change).toHaveCount(0);
+
+  const [refused = ""] = BLOCKED_PARTS;
+  await nameField(page).fill(refused);
+  await press(change, traits);
+  await expect(nameField(page)).toBeFocused();
+  await expect(nameField(page)).toHaveAttribute("aria-invalid", "true");
+  expect(net.posts).toEqual([]);
+
+  await nameField(page).fill("Ala");
+  await press(change, traits);
+  await expect(own).toContainText(/Ala \(ty\) · [0-9A-F]{3}/);
+  await expect(rows(page).filter({ hasNotText: "(ty)" })).toContainText(/Ala · [0-9A-F]{3}/);
+  await expect(change).toHaveCount(0);
+  await expect(page.getByText("Imię w tabeli jest zmienione.")).toBeFocused();
+  await expect(attemptsLeft(page, 0)).toBeVisible();
+  expect(net.posts).toEqual([{ action: "name", body: { day: dayAt(dayMs), name: "Ala" } }]);
+  expect(await storedChallenge(page)).toMatchObject({ name: "Ala" });
+});
+
+test("a kept jump arrives before the name is changed, as it brings its own", async ({ page, traits }) => {
+  const dayMs = dayStartMs(dayAt(Date.now())) ?? 0;
+  const day = dayAt(dayMs);
+  await serveChallenge(page, await apiWithJumps([{ key: OTHER_PLAYER_KEY, name: "Jussi", startMs: dayMs }]));
+  const arrived: string[] = [];
+  const result = { distanceM: 10, points: 5, fell: false, place: 1, attemptsLeft: 1 };
+  await page.route("**/api/challenge/jump", (route) => {
+    arrived.push("jump");
+    return route.fulfill({ json: result });
+  });
+  const release = await hold(page, "jump");
+  await page.route("**/api/challenge/name", (route) => {
+    arrived.push("name");
+    return route.fallback();
+  });
+  await openMenu(page);
+  const attempt = "00000000-0000-4000-8000-000000000002";
+  const pending = { day, attempt, name: "Jussi", inputs: "", revision: CHALLENGE_REVISION };
+  await keepChallenge(page, { key: OTHER_PLAYER_KEY, name: "Jussi", days: [day], pending });
+  await openChallenge(page, traits);
+  await nameField(page).fill("Ala");
+  await press(button(page, "Zmień imię"), traits);
+  await expect(button(page, "Pytam serwer…")).toBeVisible();
+  release();
+  await expect(rows(page)).toContainText("1. Ala (ty)");
+  expect(arrived).toEqual(["jump", "name"]);
 });
 
 test("the jumps of a past day can be watched, and the way back is to that day", async ({ page, traits }) => {
@@ -602,6 +672,34 @@ test.describe("when the server refuses", () => {
     }
     await press(startButton(page), traits);
     await expect(page.getByText("Dzisiejsze próby są już wykorzystane.")).toBeFocused();
+  });
+
+  test("a name that the kept jump has brought already, the focus goes to what is said of it", async ({
+    page,
+    traits,
+  }) => {
+    const day = dayAt(Date.now());
+    const seeded = { key: OTHER_PLAYER_KEY, name: "Jussi", startMs: dayStartMs(day) ?? 0 };
+    const { api } = await serveChallenge(page, await apiWithJumps([seeded]));
+    await page.route("**/api/challenge/jump", async (route) => {
+      await api.post("name", OTHER_PLAYER_KEY, { day, name: "Ala" });
+      await route.fulfill({ json: { distanceM: 10, points: 5, fell: false, place: 1, attemptsLeft: 1 } });
+    });
+    const sendJump = await hold(page, "jump");
+    await refuse(page, "name", "failed");
+    const answerName = await hold(page, "name");
+    await openMenu(page);
+    const attempt = "00000000-0000-4000-8000-000000000002";
+    const pending = { day, attempt, name: "Ala", inputs: "", revision: CHALLENGE_REVISION };
+    await keepChallenge(page, { key: OTHER_PLAYER_KEY, name: "Ala", days: [day], pending });
+    await openChallenge(page, traits);
+    await press(button(page, "Zmień imię"), traits);
+    sendJump();
+    await expect(rows(page)).toContainText("1. Ala (ty)");
+    await expect(button(page, "Pytam serwer…")).toBeVisible();
+    answerName();
+    await expect(page.getByText("Serwer nie odpowiedział poprawnie. Możesz spróbować za chwilę.")).toBeFocused();
+    await expect(button(page, "Zmień imię")).toHaveCount(0);
   });
 
   test("a jump, a device with another date than the server says so too", async ({ page, traits }) => {

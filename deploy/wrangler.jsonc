@@ -14,7 +14,8 @@
   // One object with its own database for each day of the challenge (src/server/worker.ts).
   "durable_objects": { "bindings": [{ "name": "CHALLENGE_DAYS", "class_name": "ChallengeDay" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["ChallengeDay"] }],
-  // Requests of one network to the challenge, and the attempts it starts, per minute and in each location of the host.
+  // Requests of one network to the challenge, and the attempts it starts together with its changes of a name, per
+  // minute and in each location of the host.
   // Starting all day long at this rate, one network leaves room in the day (MAX_ATTEMPTS_PER_DAY in
   // src/server/day-store.ts); a test compares the two.
   "ratelimits": [

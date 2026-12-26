@@ -35,11 +35,11 @@ const isText = (v: unknown): v is string => typeof v === "string";
 const isFlag = (v: unknown): v is boolean => typeof v === "boolean";
 
 function rowOf(v: unknown): TableRow | null {
-  const [id, place, name] = [field(v, "id"), field(v, "place"), field(v, "name")];
+  const [id, place, name, tag] = [field(v, "id"), field(v, "place"), field(v, "name"), field(v, "tag")];
   const [distanceM, points, fell, own] = ["distanceM", "points", "fell", "own"].map((key) => field(v, key));
   if (!isNumber(id) || !isNumber(place) || !isText(name)) return null;
   if (!isNumber(distanceM) || !isNumber(points) || !isFlag(fell) || !isFlag(own)) return null;
-  return { id, place, name, distanceM, points, fell, own };
+  return { id, place, name, tag: isText(tag) ? tag : null, distanceM, points, fell, own };
 }
 
 function tableOf(v: unknown): DayTable | null {
@@ -155,11 +155,19 @@ export interface SentJump extends AttemptRef {
 export const sendJump = async (send: Send, key: string, jump: SentJump): Promise<Answer<JumpResult>> =>
   ask(send, { path: "jump", key, body: jump }, resultOf);
 
-/** Removes the player's jumps and name from one day. */
-export const forgetDay = async (send: Send, key: string, day: string): Promise<Answer<null>> => {
-  const answer = await ask(send, { path: "forget", key, body: { day } }, (v) => v);
+/** A request whose answer says only that it is done. */
+async function tell(send: Send, request: Ask): Promise<Answer<null>> {
+  const answer = await ask(send, request, (v) => v);
   return answer.ok ? { ok: true, value: null } : answer;
-};
+}
+
+/** Changes the player's name in the table of today, `day` being the one the game shows. */
+export const changeName = async (send: Send, key: string, day: string, name: string): Promise<Answer<null>> =>
+  tell(send, { path: "name", key, body: { day, name } });
+
+/** Removes the player's jumps and name from one day. */
+export const forgetDay = async (send: Send, key: string, day: string): Promise<Answer<null>> =>
+  tell(send, { path: "forget", key, body: { day } });
 
 /** A player's key from 32 random bytes, as base64url. */
 export const playerKeyFrom = (bytes: Uint8Array): string =>

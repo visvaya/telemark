@@ -132,6 +132,24 @@ describe("the challenge's API", () => {
     expect((await api.get("today")).body).toMatchObject({ rows: [{ name: "Żółw Żółw Żółw Ż" }] });
   });
 
+  it("renames a player in today's table", async () => {
+    const { api } = await afterOneJump();
+    expect(await api.post("name", ALA, { day: TEST_DAY, name: " Ela " })).toMatchObject({ status: 200 });
+    expect((await api.get("today")).body).toMatchObject({ rows: [{ name: "Ela" }] });
+    expect(await api.post("name", OLA, { day: TEST_DAY, name: "Ola" })).toMatchObject({ status: 404 });
+  });
+
+  it.each([
+    ["no name", { name: "   " }, 400],
+    ["a vulgar name", { name: "kurwa 1" }, 422],
+    ["a day that is over", { day: dayAt(START_MS - 1) }, 409],
+    ["a day that is not text", { day: 5 }, 409],
+  ])("renames nobody with %s", async (_what, change, status) => {
+    const { api } = await afterOneJump();
+    expect(await api.post("name", ALA, { day: TEST_DAY, name: "Ela", ...change })).toMatchObject({ status });
+    expect((await api.get("today")).body).toMatchObject({ rows: [{ name: "Ala" }] });
+  });
+
   it("gives a replay after the day, and none during it", async () => {
     const { api, jump } = await afterOneJump();
     // The first jump kept in a day.
@@ -168,6 +186,12 @@ describe("the challenge's API", () => {
     api.state.refused.add("ask");
     expect(await api.get("today")).toMatchObject({ status: 429, body: { error: "tooMany" } });
     expect(api.asked).toEqual([]);
+  });
+
+  it("limits the changes of a name together with the starts", async () => {
+    const { api } = await afterOneJump();
+    api.state.refused.add("start");
+    expect(await api.post("name", ALA, { day: TEST_DAY, name: "Ela" })).toMatchObject({ status: 429 });
   });
 
   it("limits the starts of attempts on their own", async () => {

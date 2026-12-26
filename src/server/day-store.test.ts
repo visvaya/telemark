@@ -265,6 +265,39 @@ describe("a day of the challenge", () => {
     expect(store.table("a").rows.map((row) => row.name)).toEqual(["New"]);
   });
 
+  it("renames a player in the table without a jump, and only one who is in it", () => {
+    const { store, jump, statements } = openDay();
+    jump("a", "1", 0);
+    jump("b", "1", 1);
+    const results = () => store.table(null).rows.map(({ id, place, points }) => [id, place, points]);
+    const before = results();
+    expect(store.rename("a", "New")).toBe(true);
+    expect(store.table("a").rows.find(({ own }) => own)?.name).toBe("New");
+    expect(results()).toEqual(before);
+    expect(store.table("a").attemptsLeft).toBe(2);
+    statements.length = 0;
+    expect(store.rename("a", "New")).toBe(true);
+    expect(store.rename("c", "New")).toBe(false);
+    expect(statements.filter((query) => !query.startsWith("SELECT"))).toEqual([]);
+    expect(memoryDay().store.rename("a", "New")).toBe(false);
+  });
+
+  it("tells players of one name apart by a tag, and tags no other", () => {
+    const { store, jump } = openDay();
+    for (const player of ["a1b2c3", "d4e5f6", "0718293a"]) jump(player, "1", 0);
+    const tags = () => store.table(null).rows.map(({ name, tag }) => [name, tag]);
+    store.rename("a1b2c3", "Ala");
+    store.rename("d4e5f6", "ALA");
+    store.rename("0718293a", "Ola");
+    expect(tags()).toEqual([
+      ["Ala", "A1B"],
+      ["ALA", "D4E"],
+      ["Ola", null],
+    ]);
+    store.rename("d4e5f6", "Ela");
+    expect(tags().map(([, tag]) => tag)).toEqual([null, null, null]);
+  });
+
   it("forgets a player's jumps, and during the day gives no attempts back", () => {
     const { store, startMs, jump, database } = openDay();
     jump("a", "1", 0);
@@ -332,6 +365,7 @@ describe("a day of the challenge", () => {
     jump("a", "1", 0);
     jump("a", "2", 1);
     store.use("a", "2", NOON_MS);
+    store.rename("a", "New");
     store.table("a");
     store.replay(1, startMs + 2 * DAY_MS);
     store.forget("a", NOON_MS);

@@ -314,6 +314,8 @@ export const messages: Messages = {
     name: "Name in der Tabelle",
     nameMissing: "Für den Sprung braucht es einen Namen für die Tabelle.",
     badName: "Dieser Name kann nicht in die Tabelle: Es braucht einen anderen.",
+    changeName: "Namen ändern",
+    nameChanged: "Der Name in der Tabelle ist geändert.",
     jump: "Springen",
     asking: "Server wird gefragt…",
     loading: "Tabelle wird geladen…",
@@ -336,7 +338,7 @@ export const messages: Messages = {
     watchJump: (name: string) => `Sprung ansehen: ${name}`,
     watchLater: "Die Sprünge dieses Tages kann man nach seinem Ende ansehen.",
     keeps: (days: number) =>
-      `Der Server speichert noch ${days}\u00a0Tage nach dem Tag des Sprungs den Namen, den Sprung mit seinem Ergebnis, die Zeiten seines Starts und Sendens und einen auf diesem Gerät erzeugten Code. Den Namen und das Ergebnis sehen in der Tabelle alle, und nach Ablauf des Tages kann jeder den Sprung ansehen. Im Lauf des Tages zählt der Server beim Code die verbrauchten Versuche. Er fragt weder nach E-Mail noch nach Passwort.`,
+      `Der Server speichert noch ${days}\u00a0Tage nach dem Tag des Sprungs den Namen, den Sprung mit seinem Ergebnis, die Zeiten seines Starts und Sendens und einen auf diesem Gerät erzeugten Code. Den Namen und das Ergebnis sehen in der Tabelle alle, bei gleichen Namen auch drei aus dem Code gebildete Zeichen, und nach Ablauf des Tages kann jeder den Sprung ansehen. Im Lauf des Tages zählt der Server beim Code die verbrauchten Versuche. Er fragt weder nach E-Mail noch nach Passwort.`,
     forget: "Meine Ergebnisse löschen",
     confirmForget: "Deine Ergebnisse wirklich löschen?",
     confirmForgetNote: "Gelöscht wird, wenn du noch einmal „Deine Ergebnisse wirklich löschen?“ wählst.",
@@ -651,7 +653,7 @@ export const messages: Messages = {
       },
       {
         title: "Datenschutz",
-        text: "Das im Netz veröffentlichte Spiel zählt Besuche mit Cloudflare Web Analytics. Bei jedem Laden der Seite liest ein Skript von Cloudflare im Browser die Adresse der Seite, die Seite, von der der Aufruf kam, die Ladezeiten sowie Name und Version von Browser und System und sendet sie an Cloudflare; das Land bestimmt Cloudflare anhand der IP-Adresse. Das Skript speichert nichts auf dem Gerät, und Cloudflare erklärt, Besucher nicht über Websites hinweg zu verfolgen. Das Zählen schaltest du in den Einstellungen aus („Meine Besuche zählen“); die Änderung gilt ab dem nächsten Laden des Spiels. Ausschalten oder Blockieren des Skripts ändert nichts am Spiel. Einstellungen, Rekorde, Wiederholungen und DSJ2-Dateien bleiben im Browser und werden nirgendwohin gesendet. Die tägliche Herausforderung speichert auf dem Server den Namen in der Tabelle, den Sprung mit seinem Ergebnis, die Zeiten seines Starts und Sendens und einen auf dem Gerät erzeugten Code noch 30 Tage nach dem Tag des Sprungs; mit „Meine Ergebnisse löschen“ auf dem Bildschirm der Herausforderung verschwinden sie früher. Den Namen und das Ergebnis sehen in der Tabelle alle, und nach Ablauf des Tages kann jeder den Sprung ansehen. Im Lauf des Tages zählt der Server beim Code die verbrauchten Versuche. Die Netzwerkadresse dient nur dazu, die Zahl der Anfragen zu begrenzen, und wird nicht gespeichert. Der Server fragt weder nach E-Mail noch nach Passwort.",
+        text: "Das im Netz veröffentlichte Spiel zählt Besuche mit Cloudflare Web Analytics. Bei jedem Laden der Seite liest ein Skript von Cloudflare im Browser die Adresse der Seite, die Seite, von der der Aufruf kam, die Ladezeiten sowie Name und Version von Browser und System und sendet sie an Cloudflare; das Land bestimmt Cloudflare anhand der IP-Adresse. Das Skript speichert nichts auf dem Gerät, und Cloudflare erklärt, Besucher nicht über Websites hinweg zu verfolgen. Das Zählen schaltest du in den Einstellungen aus („Meine Besuche zählen“); die Änderung gilt ab dem nächsten Laden des Spiels. Ausschalten oder Blockieren des Skripts ändert nichts am Spiel. Einstellungen, Rekorde, Wiederholungen und DSJ2-Dateien bleiben im Browser und werden nirgendwohin gesendet. Die tägliche Herausforderung speichert auf dem Server den Namen in der Tabelle, den Sprung mit seinem Ergebnis, die Zeiten seines Starts und Sendens und einen auf dem Gerät erzeugten Code noch 30 Tage nach dem Tag des Sprungs; mit „Meine Ergebnisse löschen“ auf dem Bildschirm der Herausforderung verschwinden sie früher. Den Namen und das Ergebnis sehen in der Tabelle alle, bei gleichen Namen auch drei aus dem Code gebildete Zeichen, und nach Ablauf des Tages kann jeder den Sprung ansehen. Im Lauf des Tages zählt der Server beim Code die verbrauchten Versuche. Die Netzwerkadresse dient nur dazu, die Zahl der Anfragen zu begrenzen, und wird nicht gespeichert. Der Server fragt weder nach E-Mail noch nach Passwort.",
       },
     ],
   },

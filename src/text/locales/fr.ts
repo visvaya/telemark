@@ -325,6 +325,8 @@ export const messages: Messages = {
     name: "Nom au tableau",
     nameMissing: "Pour sauter, il faut un nom pour le tableau.",
     badName: "Ce nom ne peut pas figurer dans le tableau\u00a0: il en faut un autre.",
+    changeName: "Changer le nom",
+    nameChanged: "Le nom dans le tableau est changé.",
     jump: "Sauter",
     asking: "Demande au serveur…",
     loading: "Chargement du tableau…",
@@ -347,7 +349,7 @@ export const messages: Messages = {
     watchJump: (name: string) => `Regarder le saut\u00a0: ${name}`,
     watchLater: "Les sauts de ce jour pourront être regardés une fois la journée terminée.",
     keeps: (days: number) =>
-      `Le serveur garde pendant ${days}\u00a0jours après le jour du saut le nom, le saut avec son résultat, les heures de son début et de son envoi, et un code créé sur cet appareil. Tout le monde voit le nom et le résultat dans le tableau, et peut regarder le saut une fois la journée terminée. Pendant la journée, le serveur compte les essais utilisés avec ce code. Il ne demande ni e-mail ni mot de passe.`,
+      `Le serveur garde pendant ${days}\u00a0jours après le jour du saut le nom, le saut avec son résultat, les heures de son début et de son envoi, et un code créé sur cet appareil. Tout le monde voit le nom et le résultat dans le tableau, avec trois caractères tirés du code si le nom se répète, et peut regarder le saut une fois la journée terminée. Pendant la journée, le serveur compte les essais utilisés avec ce code. Il ne demande ni e-mail ni mot de passe.`,
     forget: "Supprimer mes résultats",
     confirmForget: "Vraiment supprimer tes résultats\u00a0?",
     confirmForgetNote:
@@ -656,7 +658,7 @@ export const messages: Messages = {
       },
       {
         title: "Confidentialité",
-        text: "Le jeu publié sur le web compte les visites avec Cloudflare Web Analytics. À chaque chargement de la page, un script de Cloudflare lit dans le navigateur son adresse, la page d'où vient la visite, les temps de chargement ainsi que le nom et la version du navigateur et du système, puis les envoie à Cloudflare~; Cloudflare détermine le pays à partir de l'adresse IP. Le script n'enregistre rien sur l'appareil, et Cloudflare déclare ne pas suivre les visiteurs d'un site à l'autre. Tu peux arrêter le comptage dans les réglages («~Compter mes visites~»)~; le changement agit au prochain chargement du jeu. Désactiver ou bloquer le script ne change rien au jeu. Les réglages, les records, les replays et les fichiers DSJ2 restent dans le navigateur et ne sont envoyés nulle part. Le défi du jour garde sur son serveur le nom au tableau, le saut avec son résultat, les heures de son début et de son envoi, et un code créé sur l’appareil pendant 30 jours après le jour du saut\u00a0; «\u00a0Supprimer mes résultats\u00a0» sur l’écran du défi les efface plus tôt. Tout le monde voit le nom et le résultat dans le tableau, et peut regarder le saut une fois la journée terminée. Pendant la journée, le serveur compte les essais utilisés avec ce code. L’adresse réseau sert seulement à limiter le nombre de demandes et n’est pas conservée. Le serveur ne demande ni e-mail ni mot de passe.",
+        text: "Le jeu publié sur le web compte les visites avec Cloudflare Web Analytics. À chaque chargement de la page, un script de Cloudflare lit dans le navigateur son adresse, la page d'où vient la visite, les temps de chargement ainsi que le nom et la version du navigateur et du système, puis les envoie à Cloudflare~; Cloudflare détermine le pays à partir de l'adresse IP. Le script n'enregistre rien sur l'appareil, et Cloudflare déclare ne pas suivre les visiteurs d'un site à l'autre. Tu peux arrêter le comptage dans les réglages («~Compter mes visites~»)~; le changement agit au prochain chargement du jeu. Désactiver ou bloquer le script ne change rien au jeu. Les réglages, les records, les replays et les fichiers DSJ2 restent dans le navigateur et ne sont envoyés nulle part. Le défi du jour garde sur son serveur le nom au tableau, le saut avec son résultat, les heures de son début et de son envoi, et un code créé sur l’appareil pendant 30 jours après le jour du saut\u00a0; «\u00a0Supprimer mes résultats\u00a0» sur l’écran du défi les efface plus tôt. Tout le monde voit le nom et le résultat dans le tableau, avec trois caractères tirés du code si le nom se répète, et peut regarder le saut une fois la journée terminée. Pendant la journée, le serveur compte les essais utilisés avec ce code. L’adresse réseau sert seulement à limiter le nombre de demandes et n’est pas conservée. Le serveur ne demande ni e-mail ni mot de passe.",
       },
     ],
   },

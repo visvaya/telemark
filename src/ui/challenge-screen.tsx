@@ -110,14 +110,17 @@ function TableStatus({ view, selected, today, dayEnded, onRetry }: TableStatusPr
   );
 }
 
-/** The name in the table and the button that starts an attempt. */
+/** The name in the table with its change, and the button that starts an attempt. */
 function StartForm(props: DayProps) {
   const { challenge, table } = props;
-  const asking = challenge.starting;
+  const { asking } = challenge;
   const [problem, setProblem] = useState<StartFailure | "nameMissing" | null>(null);
+  const [renamed, setRenamed] = useState(false);
   const nameRef = useRef<HTMLInputElement>(null);
+  const renamedRef = useRef<HTMLParagraphElement>(null);
   const tooOldRef = useRef<HTMLParagraphElement>(null);
   const noneLeftRef = useRef<HTMLParagraphElement>(null);
+  const problemRef = useRef<HTMLParagraphElement>(null);
   const rescueFocus = useFocusRescue();
   const onScreen = useOnScreen();
   const typed = challenge.name ?? challenge.saved?.name ?? "";
@@ -127,26 +130,47 @@ function StartForm(props: DayProps) {
   }
   const nameProblem = problem === "nameMissing" || problem === "badName";
   // Nothing starts while results are being deleted: the server could delete the new attempt with them.
-  const waits = asking || challenge.forgetState === "busy";
+  const waits = asking !== null || challenge.forgetState === "busy";
+  const own = table.rows.find((row) => row.own);
+  const written = cleanTeamName(typed);
+  const isNew = own !== undefined && written !== undefined && written !== own.name;
 
   const refused = (error: StartFailure) => {
-    // These answers take the button away: the focus goes to what is said instead.
+    // The answer can take the button away, and so can the table: the focus goes to what is said instead.
     if (error === "dayOver") props.keepFocus();
-    if (error === "noAttempts") rescueFocus(() => noneLeftRef.current);
-    if (error === "otherRevision") rescueFocus(() => tooOldRef.current);
+    else if (error === "noAttempts") rescueFocus(() => noneLeftRef.current);
+    else rescueFocus(() => tooOldRef.current ?? problemRef.current);
     // The table as it is now says both of these.
     if (error === "dayOver" || error === "noAttempts") props.reload();
     else setProblem(error);
   };
-  const press = async () => {
-    if (waits) return;
-    const name = cleanTeamName(typed);
-    if (name === undefined || !isNameAllowed(name)) {
-      setProblem(name === undefined ? "nameMissing" : "badName");
-      nameRef.current?.focus();
+  /** The name for the table; without a good one the screen says so and hands over the field. */
+  const checkedName = (): string | null => {
+    setRenamed(false);
+    if (written !== undefined && isNameAllowed(written)) {
+      setProblem(null);
+      return written;
+    }
+    setProblem(written === undefined ? "nameMissing" : "badName");
+    nameRef.current?.focus();
+    return null;
+  };
+  const rename = async () => {
+    const name = waits ? null : checkedName();
+    if (name === null) return;
+    const error = await challenge.rename(table.day, name);
+    if (!onScreen.current) return;
+    if (error !== null) {
+      refused(error);
       return;
     }
-    setProblem(null);
+    setRenamed(true);
+    // The button goes once the table with the new name is here.
+    rescueFocus(() => renamedRef.current);
+  };
+  const press = async () => {
+    const name = waits ? null : checkedName();
+    if (name === null) return;
     const answer = await challenge.start(table.day, name);
     // Left while the server was asked: the attempt stays open for the next press.
     if (!onScreen.current) return;
@@ -157,29 +181,39 @@ function StartForm(props: DayProps) {
     <div className="menu">
       {/* Nothing to use them for once the day is full. */}
       {problem !== "dayFull" && <p className="note">{T().attemptsLeft(table.attemptsLeft)}</p>}
-      <label className="challenge-name">
-        {T().name}
-        <input
-          type="text"
-          className="contest-name-input"
-          // A proper name: the browser neither marks it as misspelt nor changes it.
-          spellCheck={false}
-          autoCorrect="off"
-          autoComplete="off"
-          autoCapitalize="words"
-          ref={nameRef}
-          value={typed}
-          aria-invalid={nameProblem}
-          aria-describedby={nameProblem ? "challenge-problem" : undefined}
-          onChange={(e) => {
-            if (nameProblem) setProblem(null);
-            challenge.setName(filterTeamName(e.currentTarget.value));
-          }}
-        />
-      </label>
+      {/* A name is for the next jump or for the one in the table. */}
+      {(table.attemptsLeft > 0 || own !== undefined) && (
+        <label className="challenge-name">
+          {T().name}
+          <input
+            type="text"
+            className="contest-name-input"
+            // A proper name: the browser neither marks it as misspelt nor changes it.
+            spellCheck={false}
+            autoCorrect="off"
+            autoComplete="off"
+            autoCapitalize="words"
+            ref={nameRef}
+            value={typed}
+            aria-invalid={nameProblem}
+            aria-describedby={nameProblem ? "challenge-problem" : undefined}
+            onChange={(e) => {
+              if (nameProblem) setProblem(null);
+              setRenamed(false);
+              challenge.setName(filterTeamName(e.currentTarget.value));
+            }}
+          />
+        </label>
+      )}
+      {/* It stays while it asks: a kept jump that goes first can bring the same name. */}
+      {(isNew || asking === "name") && (
+        <button type="button" className="pixel-button" aria-disabled={waits} onClick={() => void rename()}>
+          {asking === "name" ? T().asking : T().changeName}
+        </button>
+      )}
       {table.attemptsLeft > 0 ? (
         <button type="button" className="pixel-button" aria-disabled={waits} onClick={() => void press()}>
-          {asking ? T().asking : T().jump}
+          {asking === "start" ? T().asking : T().jump}
         </button>
       ) : (
         <p className="note" tabIndex={-1} ref={noneLeftRef}>
@@ -187,8 +221,13 @@ function StartForm(props: DayProps) {
         </p>
       )}
       <div role="status">
+        {renamed && (
+          <p className="note" tabIndex={-1} ref={renamedRef}>
+            {T().nameChanged}
+          </p>
+        )}
         {problem !== null && (
-          <p className="note error" id="challenge-problem">
+          <p className="note error" id="challenge-problem" tabIndex={-1} ref={problemRef}>
             {problem === "nameMissing" ? T().nameMissing : failureText(problem)}
           </p>
         )}
@@ -358,7 +397,7 @@ function KeptData({ challenge }: { challenge: Challenge }) {
   const rescueFocus = useFocusRescue();
   const kept = saved !== null && (saved.days.length > 0 || saved.pending !== null || saved.name !== "");
   // A jump on its way would be stored after its day had been cleared, and so would one of an attempt still asked for.
-  const busy = forgetState === "busy" || sending.at === "sending" || challenge.starting;
+  const busy = forgetState === "busy" || sending.at === "sending" || challenge.asking !== null;
   const asked = confirming !== null;
   const told = { idle: "", busy: T().forgetting, done: T().forgotten, failed: T().forgetFailed }[forgetState];
   return (

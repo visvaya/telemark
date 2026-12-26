@@ -33,20 +33,33 @@ export async function serveChallenge(page: Page, prepared?: ReturnType<typeof me
   return { api, net };
 }
 
-/** A server with a jump of yesterday by the other player, "Jussi": played by the computer, taken as any jump is. */
-export async function apiWithYesterdaysJump() {
+interface SeededJump {
+  key: string;
+  name: string;
+  startMs: number;
+}
+
+/** A server with a jump of each player given: played by the computer, taken as any jump is. */
+export async function apiWithJumps(jumps: readonly SeededJump[]) {
   const api = memoryApi(Date.now());
-  const day = dayAt(Date.now() - DAY_MS);
-  const noonMs = (dayStartMs(day) ?? 0) + DAY_MS / 2;
-  const attempt = "00000000-0000-4000-8000-000000000001";
-  api.state.nowMs = noonMs;
-  const started = await api.start(OTHER_PLAYER_KEY, day, attempt);
-  const [hillId, seed] = [field(started.body, "hillId"), field(started.body, "seed")];
-  if (typeof hillId !== "string" || typeof seed !== "number") throw new TypeError("The server gave no conditions");
-  const { inputs } = pilotJump(hillId, seed, 1);
-  api.state.nowMs = noonMs + 60_000;
-  const jump = { day, attempt, name: "Jussi", inputs: encodeInputs(inputs), revision: CHALLENGE_REVISION };
-  const taken = await api.post("jump", OTHER_PLAYER_KEY, jump);
-  expect(taken.status, "the server takes the seeded jump").toBe(200);
+  for (const { key, name, startMs } of jumps) {
+    const day = dayAt(startMs);
+    const attempt = "00000000-0000-4000-8000-000000000001";
+    api.state.nowMs = startMs;
+    const started = await api.start(key, day, attempt);
+    const [hillId, seed] = [field(started.body, "hillId"), field(started.body, "seed")];
+    if (typeof hillId !== "string" || typeof seed !== "number") throw new TypeError("The server gave no conditions");
+    const { inputs } = pilotJump(hillId, seed, 1);
+    api.state.nowMs = startMs + 60_000;
+    const jump = { day, attempt, name, inputs: encodeInputs(inputs), revision: CHALLENGE_REVISION };
+    const taken = await api.post("jump", key, jump);
+    expect(taken.status, "the server takes the seeded jump").toBe(200);
+  }
   return api;
+}
+
+/** A server with a jump of yesterday by the other player, "Jussi". */
+export async function apiWithYesterdaysJump() {
+  const yesterdayMs = dayStartMs(dayAt(Date.now() - DAY_MS)) ?? 0;
+  return apiWithJumps([{ key: OTHER_PLAYER_KEY, name: "Jussi", startMs: yesterdayMs + DAY_MS / 2 }]);
 }

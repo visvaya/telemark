@@ -3,6 +3,7 @@ import { memoryApi } from "../server/test-support/memory-api";
 import { TEST_DAY, TEST_SEED } from "../server/test-support/memory-day";
 import { encodeInputs } from "../storage/input-codec";
 import {
+  changeName,
   fetchDay,
   fetchReplay,
   forgetDay,
@@ -89,6 +90,18 @@ describe("the requests of the challenge", () => {
       expect(init.body ?? "").not.toContain(KEY);
       expect(new Headers(init.headers).get("Authorization")).toBe(`Bearer ${KEY}`);
     }
+  });
+
+  it("change the name on one day", async () => {
+    const sent: unknown[] = [];
+    const send: Send = async (url, init) => {
+      sent.push({ url, body: init.body });
+      return Promise.resolve(Response.json({}));
+    };
+    expect(await changeName(send, KEY, TEST_DAY, "Ela")).toEqual({ ok: true, value: null });
+    expect(sent).toEqual([{ url: "/api/challenge/name", body: JSON.stringify({ day: TEST_DAY, name: "Ela" }) }]);
+    // Nobody in the table has this key.
+    expect(await changeName(served().send, KEY, TEST_DAY, "Ela")).toEqual({ ok: false, error: "notFound" });
   });
 
   it("forget one day at a time", async () => {
@@ -178,7 +191,11 @@ describe("an answer the game cannot use", () => {
   });
 
   it("takes the table when every part of it is there", async () => {
-    const whole = { ...table, rows: [row] };
+    // A row without a tag is one of a release before the tags.
+    const tagged = { ...row, id: 2, tag: "4F2" };
+    const answer = await fetchDay(withRow(row), "today", null);
+    expect(answer).toEqual({ ok: true, value: { ...table, rows: [{ ...row, tag: null }] } });
+    const whole = { ...table, rows: [tagged] };
     expect(await fetchDay(answering(JSON.stringify(whole)), "today", null)).toEqual({ ok: true, value: whole });
   });
 
