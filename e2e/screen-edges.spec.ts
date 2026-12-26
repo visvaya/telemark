@@ -81,6 +81,22 @@ test("the K point and a record read alike in training, in the competition setup 
   await expect(jumpMenu.locator(".hill-item-record").first()).toHaveCSS("color", value);
 });
 
+// WebKit up to 18 lets the text of a list stick out of its box and widen the page: the menu then scrolled sideways on
+// an iPhone, by the name of the language behind the flag. The engines of these tests no longer do, so the style is read.
+test("every list to choose from cuts off a text longer than itself", async ({ page, traits }) => {
+  const lists: string[] = [];
+  const sticking: string[] = [];
+  await onEachMenuScreen(page, traits, async (screen) => {
+    const found = await page
+      .locator("select")
+      .evaluateAll((all) => all.map((list) => getComputedStyle(list).overflowX));
+    if (found.length > 0) lists.push(screen);
+    if (found.includes("visible")) sticking.push(screen);
+  });
+  expect(lists).toEqual(expect.arrayContaining(["menu", "settings", "competition setup"]));
+  expect(sticking).toEqual([]);
+});
+
 test("every menu screen sets its title off with a rule, and the link to the original reads as its line", async ({
   page,
   traits,
