@@ -164,6 +164,14 @@ describe("an answer the game cannot use", () => {
     }
   });
 
+  const withRow = (only: object) => answering(JSON.stringify({ ...table, rows: [only] }));
+
+  it.each(Object.keys(row))("a table counts as no network when a row lacks its %s", async (part) => {
+    expect((await fetchDay(withRow(row), "today", null)).ok).toBe(true);
+    const answer = await fetchDay(withRow({ ...row, [part]: undefined }), "today", null);
+    expect(answer).toEqual({ ok: false, error: "offline" });
+  });
+
   it("does not take results for deleted when the server refused", async () => {
     const send = answering(JSON.stringify({ error: "tooMany" }), 429);
     expect(await forgetDay(send, KEY, TEST_DAY)).toEqual({ ok: false, error: "tooMany" });
