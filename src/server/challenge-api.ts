@@ -15,7 +15,9 @@ import type { DayStore } from "./day-store";
 
 /** The store of a day as the API reaches it, in another object and therefore asynchronously. */
 export type RemoteDay = {
-  [K in keyof DayStore]: (...args: Parameters<DayStore[K]>) => Promise<ReturnType<DayStore[K]>>;
+  [K in Exclude<keyof DayStore, "dropEmptyAttempts">]: (
+    ...args: Parameters<DayStore[K]>
+  ) => Promise<ReturnType<DayStore[K]>>;
 };
 
 export interface ApiDeps {

@@ -77,7 +77,8 @@ started and sent, the name the player gave, the input of the jump, and its resul
 the limit of requests and is not stored with the attempts.
 
 A day is deleted with everything in it 30 days after its end. `forget` deletes a player's data sooner; while the day
-lasts, the number of attempts used stays, so that deleting does not give new ones.
+lasts, the number of attempts used stays with the hash, so that deleting does not give new ones. Once the last jump
+of the day can no longer be sent, every attempt without a jump is deleted, and with it that number.
 
 ## Checking it
 

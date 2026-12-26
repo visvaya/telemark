@@ -224,8 +224,8 @@ export function createDayStore({ sql, atomically, startMs, randomSeed }: DayDeps
   }
 
   /**
-   * Removes a player's jumps and name. While the day lasts, the attempts used stay used, with nothing in them;
-   * afterwards nothing of the player stays.
+   * Removes a player's jumps and name. While the day lasts, the attempts used stay used, with nothing in them, until
+   * `dropEmptyAttempts`; afterwards nothing of the player stays.
    */
   function forget(player: string, nowMs: number): void {
     if (!exists()) return;
@@ -239,6 +239,11 @@ export function createDayStore({ sql, atomically, startMs, randomSeed }: DayDeps
     );
   }
 
+  /** Once no jump of the day can come any more, an attempt without one only names a player: it goes. */
+  function dropEmptyAttempts(): void {
+    if (exists()) sql("DELETE FROM attempts WHERE inputs IS NULL");
+  }
+
   return {
     issue: (...args: Parameters<typeof issue>) => atomically(() => issue(...args)),
     use,
@@ -250,6 +255,7 @@ export function createDayStore({ sql, atomically, startMs, randomSeed }: DayDeps
         forget(...args);
       });
     },
+    dropEmptyAttempts,
   };
 }
 

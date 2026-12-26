@@ -25,6 +25,7 @@ interface Env {
 /** One day of the challenge with its database. A class because the host keeps state only in instances of one. */
 export class ChallengeDay extends DurableObject {
   readonly #store: DayStore;
+  readonly #lastJumpMs: number;
   readonly #deleteAtMs: number;
 
   constructor(...args: ConstructorParameters<typeof DurableObject>) {
@@ -32,6 +33,7 @@ export class ChallengeDay extends DurableObject {
     const { id, storage } = this.ctx;
     const startMs = dayStartMs(id.name ?? "");
     if (startMs === null) throw new Error("a day of the challenge is named after its date");
+    this.#lastJumpMs = startMs + DAY_MS + CHALLENGE.ATTEMPT_LIFETIME_MS;
     this.#deleteAtMs = startMs + (1 + CHALLENGE.RETENTION_DAYS) * DAY_MS;
     this.#store = createDayStore({
       sql: (query, ...params) => storage.sql.exec(query, ...params).toArray(),
@@ -43,7 +45,7 @@ export class ChallengeDay extends DurableObject {
 
   async issue(player: string, attempt: string, revision: number, nowMs: number): Promise<IssueOutcome> {
     // Set before anything is stored, so no day can be left without its end.
-    if ((await this.ctx.storage.getAlarm()) === null) await this.ctx.storage.setAlarm(this.#deleteAtMs);
+    if ((await this.ctx.storage.getAlarm()) === null) await this.ctx.storage.setAlarm(this.#lastJumpMs);
     return this.#store.issue(player, attempt, revision, nowMs);
   }
 
@@ -67,9 +69,14 @@ export class ChallengeDay extends DurableObject {
     this.#store.forget(player, nowMs);
   }
 
-  /** The day's time to be kept is over. */
+  /** Rings after the last jump of the day, and again when the day's time to be kept is over. */
   async alarm(): Promise<void> {
-    await this.ctx.storage.deleteAll();
+    if (Date.now() >= this.#deleteAtMs) {
+      await this.ctx.storage.deleteAll();
+      return;
+    }
+    this.#store.dropEmptyAttempts();
+    await this.ctx.storage.setAlarm(this.#deleteAtMs);
   }
 }
 

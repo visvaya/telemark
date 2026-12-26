@@ -267,6 +267,19 @@ describe("a day of the challenge", () => {
     expect(database.prepare("SELECT id FROM attempts WHERE player = 'b'").all()).toEqual([]);
   });
 
+  it("keeps no trace of a player without a jump once the day is over", () => {
+    const { store, jump, database } = openDay();
+    jump("a", "1", 0);
+    jump("b", "1", 1);
+    store.issue("c", "1", CHALLENGE_REVISION, NOON_MS);
+    store.use("c", "1", NOON_MS);
+    store.forget("a", NOON_MS);
+    const table = store.table(null);
+    store.dropEmptyAttempts();
+    expect(database.prepare("SELECT player FROM attempts").all()).toEqual([{ player: "b" }]);
+    expect(store.table(null)).toEqual(table);
+  });
+
   it("keeps the table right as jumps come and players leave", () => {
     const { store, jump } = openDay();
     const byPoints = [0, 1, 2, 3].toSorted((a, b) => jumpNumber(b).points - jumpNumber(a).points);
@@ -334,6 +347,7 @@ describe("a day of the challenge", () => {
     expect(store.table(null)).toMatchObject({ rows: [], hillId: HILL_ID });
     expect(store.replay(1, startMs + 3 * DAY_MS)).toBeNull();
     store.forget("a", NOON_MS);
+    store.dropEmptyAttempts();
     expect(database.prepare("SELECT name FROM sqlite_master").all()).toEqual([]);
   });
 });
