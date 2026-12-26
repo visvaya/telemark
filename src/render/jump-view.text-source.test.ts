@@ -1,12 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { OWN_HILLS } from "../game/hill-choice";
-import {
-  isJumpOver,
-  nextJumpAllowed,
-  presentationFrame,
-  startTrainingJump,
-  stepTrainingJump,
-} from "../game/training-session";
+import { isJumpOver, nextJumpAllowed, presentationFrame, stepTrainingJump } from "../game/training-session";
+import { startTestJump } from "../game/test-support/test-jump";
 import { notesShownBy, type FrameInput } from "../sim/jump-logic";
 import type { JumpSimState } from "../sim/jump-sim";
 import { makeBot } from "../sim/test-support/synthetic";
@@ -95,7 +90,7 @@ const RECORD_SAVES: readonly RecordSave[] = ["saving", "saved", "visit", "failed
 /** Draws a jump of a player; `extra` is what the screen adds to the picture in the case at hand. */
 function drawJump(controls: ControlScheme, seed: number, player: Player, extra: Partial<JumpViewModel> = {}): void {
   if (!hill) throw new Error("no hill");
-  let jump = startTrainingJump(hill, seed, "dsj2");
+  let jump = startTestJump(hill, seed);
   const input = player(() => jump.state);
   const fb = new FrameBuffer(356, VIEW_HEIGHT_PX);
   let shownBefore = "";

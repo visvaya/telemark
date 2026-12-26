@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { OWN_HILLS } from "../game/hill-choice";
 import { DEFAULT_OUTFIT, OUTFIT_COLOR_COUNT, type Outfit } from "../game/outfit";
-import { startTrainingJump } from "../game/training-session";
+import { startTestJump } from "../game/test-support/test-jump";
 import { FrameBuffer } from "./frame-buffer";
 import { drawFigure } from "./jump-view-jumper";
 import { color } from "./palette";
@@ -13,7 +13,7 @@ const ANCHOR = { x: 80, y: 150, pxPerMX: 12, pxPerMY: 12 };
 function countOf(outfit: Outfit, leader: boolean, packed: number): number {
   if (!hill) throw new Error("no hill");
   const fb = new FrameBuffer(160, 200);
-  drawFigure(fb, hill.profile, startTrainingJump(hill, 3, "dsj2").state, ANCHOR, outfit, leader);
+  drawFigure(fb, hill.profile, startTestJump(hill, 3).state, ANCHOR, outfit, leader);
   return fb.pixels.filter((p) => p === packed).length;
 }
 

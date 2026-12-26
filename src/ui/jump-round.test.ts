@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { JumpSoundEvent } from "../audio/jump-sound-events";
 import { OWN_HILLS } from "../game/hill-choice";
-import { isJumpOver, startTrainingJump, stepTrainingJump, type TrainingJump } from "../game/training-session";
+import { isJumpOver, stepTrainingJump, type TrainingJump } from "../game/training-session";
+import { startTestJump } from "../game/test-support/test-jump";
 import type { FrameInput } from "../sim/jump-logic";
 import { jumpResult, stepJump } from "./jump-round";
 
@@ -18,7 +19,7 @@ const handsAt = (frame: number): FrameInput => ({
 
 const start = (): TrainingJump => {
   if (!hill) throw new Error("no hill");
-  return startTrainingJump(hill, SEED, "dsj2");
+  return startTestJump(hill, SEED);
 };
 
 /** The jump played in chunks of `chunk` frames, as picture frames take them, with what each chunk reported. */

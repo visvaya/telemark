@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { OWN_HILLS, originalHillId, type HillChoice } from "../game/hill-choice";
-import { isJumpOver, startTrainingJump, type TrainingJump } from "../game/training-session";
+import { isJumpOver, type TrainingJump } from "../game/training-session";
+import { startTestJump } from "../game/test-support/test-jump";
 import type { FrameInput } from "../sim/jump-logic";
 import { decodeReplayFile } from "../sim/replay";
 import { encodeReplayFile } from "../storage/original-replay-file";
@@ -33,7 +34,7 @@ const handsAt = (frame: number): FrameInput => ({
 /** A training jump kept on the shelf, jumped at the given minute. */
 function kept(minute: number) {
   const hill = hillOne();
-  let jump: TrainingJump = startTrainingJump(hill, 100 + minute, "dsj2");
+  let jump: TrainingJump = startTestJump(hill, 100 + minute);
   const inputs: FrameInput[] = [];
   for (let f = 0; f < 4000 && !isJumpOver(jump); f++) {
     const step = stepJump(jump, { steps: 1, leftHeld: false, record: undefined }, (l) => handsAt(l.frame));

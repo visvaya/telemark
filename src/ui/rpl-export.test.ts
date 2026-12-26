@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { OWN_HILLS, originalHillId, type HillChoice } from "../game/hill-choice";
 import { isJumpOver, startTrainingJump, type TrainingJump } from "../game/training-session";
+import { startTestJump } from "../game/test-support/test-jump";
 import type { FrameInput, PointsRule } from "../sim/jump-logic";
 import { decodeReplayFile, parseReplayRecord } from "../sim/replay";
 import { ORDINARY_JUMP } from "../original/test-support/hill-plans";
@@ -38,7 +39,7 @@ function keptJump(
   pointsRule: PointsRule = "dsj2",
 ) {
   const hill = hillOne();
-  const planned = runScriptedJump(startTrainingJump(hill, SEED, "dsj2").setup, script).inputs;
+  const planned = runScriptedJump(startTestJump(hill, SEED).setup, script).inputs;
   const inputs = planned.map((input, frame) => change(frame, input));
   let jump: TrainingJump = startTrainingJump(hill, SEED, pointsRule);
   const taken: FrameInput[] = [];

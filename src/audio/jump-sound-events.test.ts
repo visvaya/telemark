@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { OWN_HILLS } from "../game/hill-choice";
-import { startTrainingJump } from "../game/training-session";
+import { startTestJump } from "../game/test-support/test-jump";
 import { PHASE, type JumpLogicState } from "../sim/jump-logic";
 import type { JumpSimState } from "../sim/jump-sim";
 import type { JumperState } from "../sim/jumper-step";
@@ -8,7 +8,7 @@ import { jumpSoundEvents, jumpSoundLoop } from "./jump-sound-events";
 
 const hill = OWN_HILLS[0];
 if (!hill) throw new Error("no hill");
-const GATE: JumpSimState = startTrainingJump(hill, 1, "dsj2").state;
+const GATE: JumpSimState = startTestJump(hill, 1).state;
 
 /** The state at the gate with parts of the logic and the jumper replaced. */
 const at = (logic: Partial<JumpLogicState> = {}, jumper: Partial<JumperState> = {}): JumpSimState => ({

@@ -2,13 +2,8 @@ import { describe, expect, it } from "vitest";
 import { OWN_HILLS, hillChoiceOf, type HillChoice } from "../game/hill-choice";
 import { DEFAULT_OUTFIT, type Outfit } from "../game/outfit";
 import { previewFlightState } from "../game/outfit-preview";
-import {
-  isJumpOver,
-  presentationFrame,
-  startTrainingJump,
-  stepTrainingJump,
-  type TrainingJump,
-} from "../game/training-session";
+import { isJumpOver, presentationFrame, stepTrainingJump, type TrainingJump } from "../game/training-session";
+import { startTestJump } from "../game/test-support/test-jump";
 import { parseHillSpec } from "../hills/parse-hill-spec";
 import { OWN_HILL_SPECS } from "../hills/own-hills";
 import { PHASE, notesShownBy, type FrameInput } from "../sim/jump-logic";
@@ -203,7 +198,7 @@ function capture(
   hill: HillChoice = practiceHill(),
   variants: readonly Variant[] = VARIANTS,
 ): Record<string, Record<string, string>> {
-  let jump = startTrainingJump(hill, sc.seed, "dsj2");
+  let jump = startTestJump(hill, sc.seed);
   const bot = sc.bot === null ? () => NO_INPUT : makeBot(hill.profile, sc.bot, () => jump.state);
   const buffers = new Map(variants.map((v) => [v.widthPx, new FrameBuffer(v.widthPx, VIEW_HEIGHT_PX)]));
   const frames: Record<string, Record<string, string>> = {};
@@ -256,7 +251,7 @@ describe("jump view pixels", () => {
 
   it("scenery is drawn without the optional parts of the model", () => {
     const hill = practiceHill();
-    const jump = startTrainingJump(hill, 9, "dsj2");
+    const jump = startTestJump(hill, 9);
     const fb = new FrameBuffer(356, VIEW_HEIGHT_PX);
     drawJumpView(fb, {
       profile: hill.profile,

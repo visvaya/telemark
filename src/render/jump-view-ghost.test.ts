@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { OWN_HILLS } from "../game/hill-choice";
-import { startTrainingJump, stepTrainingJump, type TrainingJump } from "../game/training-session";
+import { stepTrainingJump, type TrainingJump } from "../game/training-session";
+import { startTestJump } from "../game/test-support/test-jump";
 import { FrameBuffer } from "./frame-buffer";
 import { drawJumpView, type JumpViewModel } from "./jump-view";
 import { drawGhost } from "./jump-view-ghost";
@@ -13,7 +14,7 @@ const GHOST_TIMEOUT_MS = 30_000;
 /** A jump some frames down the inrun: pressed off the gate at once, then no hands. */
 function jumpAt(frames: number): TrainingJump {
   if (!hill) throw new Error("no hill");
-  let jump = startTrainingJump(hill, 3, "dsj2");
+  let jump = startTestJump(hill, 3);
   for (let f = 1; f <= frames; f++) jump = stepTrainingJump(jump, { left: f === 70, right: false, dy: 0 });
   return jump;
 }

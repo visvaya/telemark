@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import type { SoundEngine } from "../audio/sound-engine";
 import { ownCues } from "../audio/sound-mix";
 import { OWN_HILLS } from "../game/hill-choice";
-import { isJumpOver, presentationFrame, startTrainingJump } from "../game/training-session";
+import { isJumpOver, presentationFrame } from "../game/training-session";
+import { startTestJump } from "../game/test-support/test-jump";
 import { makeBot } from "../sim/test-support/synthetic";
 import { stepJump } from "./jump-round";
 import { createJumpSounds } from "./jump-sounds";
@@ -35,7 +36,7 @@ const wave = (frame: number) => ((frame * 7) % 11) - 5;
 function heardIn(s: Scenario, chunk: number) {
   const hill = OWN_HILLS[s.hill];
   if (!hill) throw new Error("no hill");
-  let jump = startTrainingJump(hill, s.seed, "dsj2");
+  let jump = startTestJump(hill, s.seed);
   const bot = makeBot(
     hill.profile,
     {

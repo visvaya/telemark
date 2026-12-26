@@ -6,7 +6,8 @@ import type { Mix } from "../audio/sound-mix";
 import type { SoundEngine } from "../audio/sound-engine";
 import { byteOf, fakeOutput } from "../audio/test-support/fake-output";
 import { OWN_HILLS } from "../game/hill-choice";
-import { isJumpOver, presentationFrame, startTrainingJump, type TrainingJump } from "../game/training-session";
+import { isJumpOver, presentationFrame, type TrainingJump } from "../game/training-session";
+import { startTestJump } from "../game/test-support/test-jump";
 import { PHASE } from "../sim/jump-logic";
 import { makeBot } from "../sim/test-support/synthetic";
 import { DEFAULT_SETTINGS } from "../storage/save-data";
@@ -49,7 +50,7 @@ const hill = OWN_HILLS[0];
 /** A clean jump with a telemark by the bot of the pixel tests, one simulation frame per tick of the clock. */
 function botJump(landingHeightM = 2) {
   if (!hill) throw new Error("no hill");
-  let jump: TrainingJump = startTrainingJump(hill, 3, "dsj2");
+  let jump: TrainingJump = startTestJump(hill, 3);
   const bot = makeBot(
     hill.profile,
     { startFrame: 70, takeoffLeadM: 3, landingHeightM, leanPattern: () => 0 },
@@ -387,7 +388,7 @@ describe("the sounds of a jump with the original's samples", () => {
       () => fake.engine,
       () => ({ ...ORIGINAL, improved }),
     );
-    let jump = startTrainingJump(hill, 3, "dsj2");
+    let jump = startTestJump(hill, 3);
     // The jumper stays on the gate until the time is up.
     while (!isJumpOver(jump)) {
       const stepped = stepJump(jump, { steps: 1, leftHeld: false, record: undefined }, () => ({

@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { OWN_HILLS } from "../game/hill-choice";
-import { startTrainingJump } from "../game/training-session";
+import { startTestJump } from "../game/test-support/test-jump";
 import { formatDecimal, formatDistance } from "../text/decimal";
 import { PHASE } from "../sim/jump-logic";
 import { LANGUAGE_IDS, type LanguageId } from "../text/language";
@@ -20,7 +20,7 @@ const HEIGHT_PX = 200;
 /** The state a jump starts in, moved into the air at some 100 km/h or to the end of the jump. */
 function stateOf(moment: "gate" | "flight" | "landed") {
   if (!hill) throw new Error("no hill");
-  const start = startTrainingJump(hill, 1, "dsj2").state;
+  const start = startTestJump(hill, 1).state;
   if (moment === "gate") return start;
   if (moment === "flight") {
     const jumper = { ...start.jumper, airborne: false, speedMPerS: 28 };

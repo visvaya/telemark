@@ -2,13 +2,14 @@ import { describe, expect, it } from "vitest";
 import { windSockDirection } from "../render/scene-extras";
 import type { JumpSimState } from "../sim/jump-sim";
 import { OWN_HILLS } from "./hill-choice";
-import { startTrainingJump, stepTrainingJump } from "./training-session";
+import { stepTrainingJump } from "./training-session";
+import { startTestJump } from "./test-support/test-jump";
 import { displayedWindMPerS } from "./wind-display";
 
 function withWind(directionRad: number, speedMPerS: number): JumpSimState {
   const hill = OWN_HILLS[0];
   if (!hill) throw new Error("no hill");
-  const state = startTrainingJump(hill, 1, "dsj2").state;
+  const state = startTestJump(hill, 1).state;
   return { ...state, wind: { ...state.wind, indicatorDirectionRad: directionRad, speedMPerS } };
 }
 
@@ -62,7 +63,7 @@ describe("wind on screen", () => {
   it("drifts the snow by the wind the box shows, frame by frame", () => {
     const hill = OWN_HILLS[0];
     if (!hill) throw new Error("no hill");
-    let jump = startTrainingJump(hill, 5, "dsj2");
+    let jump = startTestJump(hill, 5);
     let x = 0;
     let y = 0;
     for (let f = 0; f < 300; f++) {

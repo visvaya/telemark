@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { type HillChoice } from "../../game/hill-choice";
-import { isJumpOver, presentationFrame, startTrainingJump, stepTrainingJump } from "../../game/training-session";
+import { isJumpOver, presentationFrame, stepTrainingJump } from "../../game/training-session";
+import { startTestJump } from "../../game/test-support/test-jump";
 import { PHASE } from "../../sim/jump-logic";
 import { makeBot } from "../../sim/test-support/synthetic";
 import { FrameBuffer } from "../frame-buffer";
@@ -38,7 +39,7 @@ const TAKEOFF_SHARE = { farTooEarly: 0.4, early: 0.67, justBeforeEdge: 0.82 } as
 
 /** Frames from the start of the inrun until the jumper, never pressing takeoff, passes the edge of the takeoff. */
 function inrunFramesToEdge(hill: HillChoice): number {
-  let jump = startTrainingJump(hill, 7, "dsj2");
+  let jump = startTestJump(hill, 7);
   let start = -1;
   for (let f = 0; f < 4000 && !isJumpOver(jump); f++) {
     if (start < 0 && jump.state.logic.phase === PHASE.inrun) start = f;
@@ -86,7 +87,7 @@ export function describeJumpViewOnHills(hills: readonly HillChoice[]): void {
 
       it("draws the whole title, clear of the wind box and the start light, in the narrowest picture", () => {
         // The pause button over the title's corner pushes the title right by the most it can.
-        const state = startTrainingJump(hill, 9, "dsj2").state;
+        const state = startTestJump(hill, 9).state;
         const draw = (titleTopPx: number) => {
           const fb = new FrameBuffer(VIEW_MIN_WIDTH_PX, VIEW_HEIGHT_PX);
           drawJumpView(fb, {
@@ -125,7 +126,7 @@ export function describeJumpViewOnHills(hills: readonly HillChoice[]): void {
         "draws every phase of a jump (%s) without leaving unpainted pixels, the same way each time",
         (_name, scenery) => {
           const render = () => {
-            let jump = startTrainingJump(hill, 7, "dsj2");
+            let jump = startTestJump(hill, 7);
             const bot = makeBot(
               hill.profile,
               { startFrame: 70, takeoffLeadM: 3, landingHeightM: 2.5, leanPattern: () => 0 },
@@ -172,7 +173,7 @@ export function describeJumpViewOnHills(hills: readonly HillChoice[]): void {
 
       it("keeps the drawn figure on the snow and within the hill, even in a fall", () => {
         // No landing press at all: the jumper crashes and the pose flails.
-        let jump = startTrainingJump(hill, 11, "dsj2");
+        let jump = startTestJump(hill, 11);
         const bot = makeBot(
           hill.profile,
           { startFrame: 70, takeoffLeadM: 3, landingHeightM: null, leanPattern: () => 0 },
@@ -202,7 +203,7 @@ export function describeJumpViewOnHills(hills: readonly HillChoice[]): void {
 
       it("keeps a jumper fallen back onto the inrun inside its trough, bounces included", () => {
         // Both buttons pressed far too early: the jumper leaves the track and comes down on it before the takeoff.
-        let jump = startTrainingJump(hill, 4, "dsj2");
+        let jump = startTestJump(hill, 4);
         let start = -1;
         let checked = 0;
         for (let f = 0; f < 3000 && !isJumpOver(jump); f++) {
@@ -230,7 +231,7 @@ export function describeJumpViewOnHills(hills: readonly HillChoice[]): void {
         ["never", null],
       ] as const)("keeps the figure on the track or the snow and within the width: takeoff %s", (_, share) => {
         const takeoffAfter = share === null ? null : Math.round(share * framesToEdge);
-        let jump = startTrainingJump(hill, 7, "dsj2");
+        let jump = startTestJump(hill, 7);
         let start = -1;
         let tookOffAt: number | null = null;
         for (let f = 0; f < 4000 && !isJumpOver(jump); f++) {

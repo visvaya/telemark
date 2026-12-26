@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { DisqualificationRule } from "../game/competition";
 import type { ContestJumpHud } from "../game/competition-board";
 import { OWN_HILLS } from "../game/hill-choice";
-import { startTrainingJump } from "../game/training-session";
+import { startTestJump } from "../game/test-support/test-jump";
 import { PHASE, type PointsRule } from "../sim/jump-logic";
 import type { JumpSimState } from "../sim/jump-sim";
 import { formatDistance } from "../text/decimal";
@@ -47,7 +47,7 @@ function modelOf(state: JumpSimState, contest?: ContestJumpHud, rule?: Disqualif
 
 const gateState = (): JumpSimState => {
   if (!hill) throw new Error("no hill");
-  return startTrainingJump(hill, 1, "dsj2").state;
+  return startTestJump(hill, 1).state;
 };
 
 const draw = (m: JumpViewModel, width = WIDTH_PX): FrameBuffer => {

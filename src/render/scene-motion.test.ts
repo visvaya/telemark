@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { OWN_HILLS, type HillChoice } from "../game/hill-choice";
-import { isJumpOver, startTrainingJump, stepTrainingJump, type TrainingJump } from "../game/training-session";
+import { isJumpOver, stepTrainingJump, type TrainingJump } from "../game/training-session";
+import { startTestJump } from "../game/test-support/test-jump";
 import type { JumpSimState } from "../sim/jump-sim";
 import { makeBot } from "../sim/test-support/synthetic";
 import { FrameBuffer } from "./frame-buffer";
@@ -55,7 +56,7 @@ const OTHER_HILL_FRAME_STEP = 8;
 
 /** A bot's jump with a landing, frame by frame (every `frameStep`-th), to the end of the outrun. */
 function botJump(c: HillChoice, frameStep: number): { frame: number; state: JumpSimState }[] {
-  let jump: TrainingJump = startTrainingJump(c, 7, "dsj2");
+  let jump: TrainingJump = startTestJump(c, 7);
   const bot = makeBot(
     c.profile,
     { startFrame: 70, takeoffLeadM: 3, landingHeightM: 2, leanPattern: () => 0 },

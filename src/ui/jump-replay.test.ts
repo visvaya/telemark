@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { JumpSoundEvent } from "../audio/jump-sound-events";
 import { OWN_HILLS } from "../game/hill-choice";
-import { isJumpOver, startTrainingJump, type TrainingJump } from "../game/training-session";
+import { isJumpOver, type TrainingJump } from "../game/training-session";
+import { startTestJump } from "../game/test-support/test-jump";
 import type { FrameInput } from "../sim/jump-logic";
 import {
   REPLAY_SPEEDS,
@@ -26,7 +27,7 @@ const handsAt = (frame: number): FrameInput => ({
 
 const start = (seed: number): TrainingJump => {
   if (!hill) throw new Error("no hill");
-  return startTrainingJump(hill, seed, "dsj2");
+  return startTestJump(hill, seed);
 };
 
 /** A whole jump in chunks of a few frames, and everything the steps reported on the way. */
