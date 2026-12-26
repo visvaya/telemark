@@ -180,7 +180,7 @@ jobs:
       matrix:
         include:
           # Chromium (three profiles) is split between two machines and WebKit (four) between three, so no job
-          # takes much longer than the perf suite, which cannot be split.
+          # takes much longer than the others; the test step below holds their weights.
           - { suite: browser, engine: chromium, part: 1, parts: 2 }
           - { suite: browser, engine: chromium, part: 2, parts: 2 }
           - { suite: browser, engine: firefox, part: 1, parts: 1 }
@@ -292,6 +292,10 @@ jobs:
         env:
           BROWSER_TESTS_ENGINE: ${{ matrix.engine }}
           SHARD: ${{ matrix.part }}/${{ matrix.parts }}
+          # One value for all parts of an engine: with different weights in two parts, some tests would run in none.
+          # Playwright fills the parts profile by profile and counts the tests that a profile skips, so equal parts
+          # took 17.5 and 9.4 minutes (2026-12-25). When the times drift apart, set the weights again.
+          PWTEST_SHARD_WEIGHTS: ${{ matrix.engine == 'chromium' && '44:56' || matrix.engine == 'webkit' && '26:33:41' || '' }}
         run: pnpm test:browser --shard="$SHARD"
       - name: The game keeps its time and memory budgets
         if: matrix.suite == 'perf'
