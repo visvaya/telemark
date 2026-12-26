@@ -194,6 +194,9 @@ function setUp({ bot = false, touch = false, player, challenge = null }: SetUp =
       context.live = { ...context.live, scenery, sceneryChosen };
     },
     /** A competition jump: what moves on to the next jumper. */
+    setContestCpu: () => {
+      context.live = { ...context.live, contestCpu: true };
+    },
     setContestNext: (contestNext: () => void) => {
       context.live = { ...context.live, contestNext };
     },
@@ -407,6 +410,15 @@ describe("training and its replay", () => {
     expect(t.replay()).toBeNull();
     expect(t.runs.replaying()).toBe(false);
     expect(t.runs.current().now().jump.state.logic.frame).toBe(1);
+  });
+
+  it("does not stop a computer jumper's jump on a press", () => {
+    const t = setUp();
+    t.playOut();
+    t.setContestCpu();
+    t.runs.controls.watchReplay();
+    t.runs.press();
+    expect(t.replay()).toEqual({ speed: 1, paused: false, origin: "own" });
   });
 
   it("plays again from its start when asked while paused", () => {

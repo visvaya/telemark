@@ -235,6 +235,30 @@ describe("changing the save while the stored one is being read", () => {
   });
 });
 
+describe("a write the storage refuses", () => {
+  it("is told as failed, stays on the screen and is stored with the next change", async () => {
+    const memory = memoryBackend();
+    let full = true;
+    const backend: StorageBackend = {
+      ...memory,
+      set: (key, value) => (full ? Promise.reject(new Error("The storage is full")) : memory.set(key, value)),
+    };
+    const { sync, shown } = windowHolding(backend, emptySave());
+    const told: RecordWrite[] = [];
+    const onStored = (write: RecordWrite) => told.push(write);
+    sync.update({ next: (save) => withSettings(save, { sound: false }), onStored });
+    await settled();
+    expect(told).toEqual(["failed"]);
+    expect(shown().settings.sound).toBe(false);
+
+    full = false;
+    sync.update({ next: (save) => withSettings(save, { vibration: false }), onStored });
+    await settled();
+    expect(told).toEqual(["failed", "stored"]);
+    expect((await loadSave(backend)).settings).toMatchObject({ sound: false, vibration: false });
+  });
+});
+
 describe("a write of another window", () => {
   // Chromium and WebKit can bring the message of a write before the value in localStorage.
   it("is taken in when the storage reports it", async () => {

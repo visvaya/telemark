@@ -25,6 +25,7 @@ import {
   memoryBackend,
   readSave,
   saveSave,
+  visitsAllowed,
   type StorageBackend,
 } from "./save-store";
 
@@ -382,6 +383,25 @@ const keptOfKind = (kind: "individual" | "team") => {
 const json = async (backend: StorageBackend, key: string): Promise<unknown> =>
   JSON.parse((await backend.get(key)) ?? "null");
 const plain = (value: unknown): unknown => JSON.parse(JSON.stringify(value));
+
+const holding = (get: StorageBackend["get"]): StorageBackend => ({ ...memoryBackend(), name: "localStorage", get });
+const stored = (countVisits: boolean) => JSON.stringify(withSettings(emptySave(), { countVisits }));
+
+describe("whether visits may be counted", () => {
+  it.each([
+    ["the choice to be counted", () => Promise.resolve(stored(true)), true],
+    ["the choice not to be", () => Promise.resolve(stored(false)), false],
+    ["no save yet", () => Promise.resolve(null), true],
+    ["a broken save", () => Promise.resolve("{"), false],
+    ["a read that fails", () => Promise.reject(new Error("blocked")), false],
+  ])("goes by %s", async (_, get, allowed) => {
+    expect(await visitsAllowed(holding(get))).toBe(allowed);
+  });
+
+  it("is no when the storage is blocked", async () => {
+    expect(await visitsAllowed(memoryBackend())).toBe(false);
+  });
+});
 
 describe("a competition of each kind", () => {
   it("keeps both, the team one under a key released versions leave alone", async () => {

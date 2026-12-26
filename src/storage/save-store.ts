@@ -1,5 +1,5 @@
 import { field } from "../game/field";
-import { mergedSave, parseSave, readableSave, saveTexts, type SaveData } from "./save-data";
+import { DEFAULT_SETTINGS, mergedSave, parseSave, readableSave, saveTexts, type SaveData } from "./save-data";
 
 /** Where saves live; chosen at run time by `detectBackend`. */
 export interface StorageBackend {
@@ -116,6 +116,17 @@ export async function loadSave(backend: StorageBackend): Promise<SaveData> {
   const save = await readText(backend, SAVE_KEY);
   const team = await readText(backend, TEAM_CONTEST_KEY);
   return parseSave(save ?? null, team ?? null, (await readText(backend, CHALLENGE_KEY)) ?? null);
+}
+
+/**
+ * Whether the stored choice allows counting visits. With no save there yet the default stands; when a choice made
+ * earlier may be out of reach (the storage fails or is blocked, or the save is broken), nothing is counted.
+ */
+export async function visitsAllowed(backend: StorageBackend): Promise<boolean> {
+  if (backend.name === "memory") return false;
+  const json = await readText(backend, SAVE_KEY);
+  if (json === null) return DEFAULT_SETTINGS.countVisits;
+  return json !== undefined && (readableSave(json)?.settings.countVisits ?? false);
 }
 
 /**
