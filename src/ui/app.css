@@ -75,6 +75,8 @@
   --hill-item-pad-x: 8px;
   /* Section labels, a step above the choices under them. */
   --screen-section-px: 20px;
+  /* Between the parts of a screen. */
+  --screen-gap: clamp(18px, 4vw, 28px);
 
   /*
    * Parts of the screen the device covers: a camera cut-out, rounded corners, the bar of system gestures.
@@ -127,7 +129,7 @@ html {
     calc(clamp(32px, 8vw, 64px) + var(--safe-bottom)) calc(clamp(20px, 6vw, 48px) + var(--safe-left));
   display: flex;
   flex-direction: column;
-  gap: clamp(18px, 4vw, 28px);
+  gap: var(--screen-gap);
 }
 
 /*
@@ -2389,9 +2391,44 @@ h2 {
   gap: 12px;
 }
 
-/* With the gap of the screen, the table stands as far from the days as the days from what is above them. */
-.challenge-days {
-  margin-bottom: 14px;
+/*
+ * Every section stands as far from the one before it as a section with a heading does on the other screens: the gap
+ * of the screen and a blank row. What is empty takes no gap, and the empty height of a button without a frame counts
+ * as a part of it.
+ */
+.challenge-screen {
+  --button-inset: 11px;
+  gap: calc(var(--screen-gap) + var(--screen-section-px));
+}
+
+.challenge-screen > :is(.rule, .rule + .note) {
+  margin-top: calc(-1 * var(--screen-section-px));
+}
+
+.challenge-quiet,
+.challenge-screen [role="status"]:empty {
+  position: absolute;
+}
+
+.challenge-screen .pixel-button + [role="status"]:empty {
+  position: static;
+  margin-top: calc(-8px - var(--button-inset));
+}
+
+.challenge-screen .menu > .pixel-button:last-child {
+  margin-bottom: calc(-1 * var(--button-inset));
+}
+
+.challenge-screen > :is(.replay-group, :last-child) {
+  margin-top: calc(-1 * var(--button-inset));
+}
+
+.screen.challenge-screen h2 {
+  margin-top: 0;
+}
+
+.challenge-screen .replay-list {
+  margin-bottom: 0;
 }
 
 .challenge-steps {

@@ -80,8 +80,9 @@ function TableStatus({ view, selected, today, dayEnded, onRetry }: TableStatusPr
   // Its table is asked for anew, after it has been said.
   else if (choice.say && chosen && pending) setChoice({ day: selected, say: false });
   const missing = table === null || error !== null;
+  const quiet = !missing && !dayEnded;
   return (
-    <div className={missing ? "menu" : undefined}>
+    <div className={quiet ? "challenge-quiet" : "menu"}>
       <div role="status">
         {dayEnded && <p className="note">{T().errors.dayOver}</p>}
         {!pending && error !== null && <p className="note error">{failureText(error)}</p>}
@@ -292,6 +293,14 @@ function droppedText(sending: Sending): string {
   return sending.error === "otherRevision" ? otherRevision : other;
 }
 
+type ShownResult = Parameters<typeof resultText>[0];
+
+/** The jump as the server computed it, or as this device did until then. */
+function ownResult({ last, sending: news }: Challenge, sending: Sending, day: string): ShownResult | null {
+  if (sending.at === "sent") return sending.result;
+  return last?.day === day && news.at !== "dropped" ? last.result : null;
+}
+
 type OutcomeProps = Pick<Props, "challenge" | "halfMetres"> & {
   /** The id of the text, which describes the screen's title after a jump. */
   id: string;
@@ -306,7 +315,7 @@ type OutcomeProps = Pick<Props, "challenge" | "halfMetres"> & {
  * stayed on the gate too long.
  */
 function JumpOutcome({ id, day, tableError, challenge, halfMetres }: OutcomeProps) {
-  const { last, saved } = challenge;
+  const { saved } = challenge;
   const news = challenge.sending;
   /** The day the jump has been shown waiting on: what becomes of it is then told there too. */
   const [followedOn, setFollowedOn] = useState<string | null>(null);
@@ -318,18 +327,19 @@ function JumpOutcome({ id, day, tableError, challenge, halfMetres }: OutcomeProp
   const pending = saved?.pending ?? null;
   const waiting = sending.at === "waiting" || (sending.at === "idle" && pending !== null);
   if (waiting && !followed) setFollowedOn(day);
-  const computed = last?.day === day && news.at !== "dropped" ? last.result : null;
-  const own = sending.at === "sent" ? sending.result : computed;
+  const own = ownResult(challenge, sending, day);
+  const lapsed = challenge.lapsed && challenge.day === null;
   const outcomeRef = useRef<HTMLDivElement>(null);
   const resendRef = useRef<HTMLButtonElement>(null);
   const rescueFocus = useFocusRescue();
   const busy = sending.at === "sending";
+  const quiet = own === null && !lapsed && !waiting && sending.at === "idle";
   // The button goes once the server has the jump, whether it was pressed or the network came back.
   useEffect(() => {
     if (busy && document.activeElement === resendRef.current) rescueFocus(() => outcomeRef.current);
   });
   return (
-    <div className="menu">
+    <div className={quiet ? "challenge-quiet" : "menu"}>
       <div id={id} role="status" className="challenge-outcome" tabIndex={-1} ref={outcomeRef}>
         {own !== null && <p className="note">{T().yourJump(resultText(own, halfMetres))}</p>}
         {sending.at === "sent" && sending.result.place !== null && (
@@ -342,7 +352,7 @@ function JumpOutcome({ id, day, tableError, challenge, halfMetres }: OutcomeProp
         )}
         {sending.at === "dropped" && <p className="note error">{droppedText(sending)}</p>}
         {/* Told with today, whichever that is by now: the day of the attempt may be over. */}
-        {challenge.lapsed && challenge.day === null && <p className="note">{T().lapsed}</p>}
+        {lapsed && <p className="note">{T().lapsed}</p>}
       </div>
       {/* It stays while it sends, so that the focus stays with it. */}
       {(waiting || (followed && busy)) && (
@@ -433,7 +443,7 @@ export function ChallengeScreen(props: Props) {
     sendKept();
   }, []);
   return (
-    <main className="screen">
+    <main className="screen challenge-screen">
       <h1 className="screen-title" tabIndex={-1} ref={headingRef} aria-describedby={outcomeId}>
         {T().title}
       </h1>

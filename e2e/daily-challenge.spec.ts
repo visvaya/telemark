@@ -514,6 +514,44 @@ test("the calendar and the buttons go straight to a day, to the first one and ba
   await expect(rows(page)).toContainText("1. Jussi");
 });
 
+test("the sections stand equally far from each other", async ({ page, traits }) => {
+  /** The heights of the letters and lines of text differ by less. */
+  const TOLERANCE_PX = 12;
+  /** The space between what is seen of one section and of the next: its text, its fields and its framed buttons. */
+  const gaps = async () =>
+    page.locator("main").evaluate((main) => {
+      const seen = Array.from(main.children)
+        .slice(3)
+        .filter((section) => getComputedStyle(section).position !== "absolute")
+        .map((section) => {
+          const framed = Array.from(section.querySelectorAll("input, .small-button, .calendar-day"));
+          const texts = document.createTreeWalker(section, NodeFilter.SHOW_TEXT);
+          const boxes = framed.map((el) => el.getBoundingClientRect());
+          for (let text = texts.nextNode(); text !== null; text = texts.nextNode()) {
+            if (text.parentElement?.closest(".sr-only") !== null) continue;
+            const range = document.createRange();
+            range.selectNodeContents(text);
+            boxes.push(range.getBoundingClientRect());
+          }
+          const drawn = boxes.filter((box) => box.height > 0);
+          return { top: Math.min(...drawn.map((b) => b.top)), bottom: Math.max(...drawn.map((b) => b.bottom)) };
+        });
+      return seen.slice(1).map((section, i) => Math.round(section.top - (seen[i]?.bottom ?? 0)));
+    });
+  const SECTIONS = ["the day", "the ways to other days", "the table", "the kept data", "the way back"];
+  await serveChallenge(page, await apiWithYesterdaysJump());
+  await openMenu(page);
+  await openChallenge(page, traits);
+  await expect(startButton(page)).toBeVisible();
+  const today = await gaps();
+  await press(button(page, "Poprzedni dzień"), traits);
+  await expect(rows(page)).toContainText("1. Jussi");
+  for (const found of [today, await gaps()]) {
+    expect(found).toHaveLength(SECTIONS.length - 1);
+    expect(Math.max(...found) - Math.min(...found), `gaps of ${found.join(", ")} px`).toBeLessThan(TOLERANCE_PX);
+  }
+});
+
 test("no day before the challenge began is offered", async ({ page, traits }) => {
   await serveChallenge(page, memoryApi(Date.now(), dayAt(Date.now() - DAY_MS)));
   await openMenu(page);
