@@ -1,9 +1,12 @@
+import { readFileSync } from "node:fs";
+
 import { describe, expect, it } from "vitest";
 
 import { hillOfDay } from "../challenge/challenge-day";
 import { CHALLENGE, CHALLENGE_REVISION } from "../challenge/challenge-rules";
 import { pilotJump } from "../challenge/test-support/pilot-jump";
 import { encodeInputs } from "../storage/input-codec";
+import { MAX_ATTEMPTS_PER_DAY } from "./day-store";
 import { putJump, type Sql } from "./day-table";
 import { memoryDay, TEST_SEED } from "./test-support/memory-day";
 
@@ -118,10 +121,18 @@ describe("a day of the challenge", () => {
       store.issue("b", `b${i}`, 1, startMs);
     }
     expect(rowCount()).toBe(2);
-    database.exec(`WITH RECURSIVE n (i) AS (SELECT 3 UNION ALL SELECT i + 1 FROM n WHERE i < 7000)
+    database.exec(`WITH RECURSIVE n (i) AS (SELECT 3 UNION ALL SELECT i + 1 FROM n WHERE i < ${MAX_ATTEMPTS_PER_DAY})
       INSERT INTO attempts (id, player, attempt, revision, issued_ms) SELECT i, 'p' || i, 'x', 1, 0 FROM n`);
     expect(store.issue("c", "c0", 1, startMs)).toEqual({ ok: false, error: "dayFull" });
     expect(store.issue("a", "a9", 1, startMs)).toMatchObject({ ok: true });
+  });
+
+  it("keeps room in a day for others when one network starts attempts all day long", () => {
+    const configuration = readFileSync("deploy/wrangler.jsonc", "utf8");
+    const limit = /"START_LIMIT".*"limit": (\d+), "period": 60 /.exec(configuration)?.[1];
+    const startsPerDay = Number(limit) * (DAY_MS / MINUTE_MS);
+    expect(startsPerDay).toBeGreaterThan(0);
+    expect(startsPerDay).toBeLessThan(MAX_ATTEMPTS_PER_DAY);
   });
 
   it("counts a jump that is sent, also when its use was never told", () => {

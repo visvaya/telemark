@@ -62,8 +62,9 @@ A jump is refused under a name with a vulgar or hateful word (`src/challenge/nam
 and nobody reads the names, so the list is short and leaves out words that are also real names.
 
 An error is a word from `CHALLENGE_ERRORS` (`src/challenge/protocol.ts`) with its HTTP status. Answers are never
-cached. A network (an IPv4 address or an IPv6 /64) may ask 60 times and start 6 attempts a minute, a message has a size
-limit, and a day takes a limited number of attempts.
+cached. A network (an IPv4 address or an IPv6 /64) may ask 60 times and start 4 attempts a minute, a message has a size
+limit, and a day takes 7000 attempts. One network cannot fill a day on its own; many of them together can, and then
+nobody new can start until midnight UTC.
 
 A day's table is kept ready in one row, so that a look at it reads a few rows however many have jumped. The host's free
 plan answers a limited number of requests a day; a flood of them can stop the challenge until midnight UTC, while the

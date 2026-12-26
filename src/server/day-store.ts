@@ -32,9 +32,10 @@ export interface JumpToRecord {
  * Bounds what a flood of made-up players can write in a day: an attempt writes at most 7 rows, from its start to its
  * place in the table, up to 5 more when its player deletes it, and 2 on the next day when it goes without a jump. The
  * host allows 100 000 a day on its free plan. An open attempt started again writes 2 on top, which only the limit of
- * starts holds back.
+ * starts holds back. That limit (START_LIMIT in deploy/wrangler.jsonc) has to leave room in a day for others.
+ * @internal Exported for tests; the game does not import it.
  */
-const MAX_ATTEMPTS_PER_DAY = 7000;
+export const MAX_ATTEMPTS_PER_DAY = 7000;
 /** A jump cannot be over sooner than it lasts; the allowance is for clocks and the first frames of a slow device. */
 const CLOCK_ALLOWANCE_MS = 2000;
 const FRAMES_PER_SECOND = 70;
