@@ -100,7 +100,9 @@ An entry also keeps the rule its jump counted its points by (`pointsRule`: `cent
 `docs/physics-spec.md`) and is played by it. A game that does not know the field leaves it out when it writes an entry
 again, so an entry without it is read from its stored points: a whole tenth counts as `dsj2`, as every entry saved
 before the field existed does, and anything else as `centimetre`. A `centimetre` jump whose points happen to be a
-whole tenth is then read as `dsj2`. A kept competition without the field is read the same way, from its scores. An
+whole tenth is then read as `dsj2`. A kept competition without the field is read the same way, from its scores, so one
+without a score goes on as `dsj2`. A game that does not know the field ranks by tenths: a `centimetre` competition
+continued in it can come back with an order the hundredths contradict, and is then kept as unreadable. An
 entry with a value the game does not know is kept as unreadable. The file version stays 2: a game that does not know
 the field plays a `centimetre` entry as `dsj2`, usually gets other points than the stored ones and says the replay
 does not play true.

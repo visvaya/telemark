@@ -237,9 +237,9 @@ other joints serve drawing and the style assessment.
 - Points of the jump: those for distance and the three counted notes, cut to one decimal.
 - **The port counts two ways** (`PointsRule` in `src/sim/jump-logic.ts`). `dsj2` is the rule above. The game's
   default, `centimetre`, departs from DSJ2 on purpose: the points for distance come from the distance to the
-  centimetre, without rounding it down to half a metre, and the sum is cut to two decimals. It is worked out in
-  whole thousandths of a point, so single precision loses no hundredth. Nothing else of the jump differs between
-  the two, and a disqualified jump gets the points of DSJ2 under both. Replays of the original, the hill checks
+  centimetre, without rounding it down to half a metre, and are cut to two decimals before the notes are added.
+  They are worked out in whole thousandths, so single precision loses no hundredth. Nothing else of the jump differs
+  between the two, and a disqualified jump gets the points of DSJ2 under both. Replays of the original, the hill checks
   and the comparison with the original always count as `dsj2`.
 
 ## Verification
