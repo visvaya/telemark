@@ -75,20 +75,24 @@ export function useDayTable(day: string | null, key: string | null, revision: nu
   const reload = () => setTries((count) => count + 1);
   // Both only grow, so their sum names what the table has to be asked for again.
   const version = revision + tries;
-  /** The day asked for last: another one is asked for once it has stayed chosen. */
-  const lastDay = useRef(day);
+  /** The day chosen last, and whether it has stayed chosen long enough to be asked for. */
+  const last = useRef({ day, asked: true });
   useEffect(() => {
     let current = true;
-    const waitMs = lastDay.current === day ? 0 : DAY_CHOICE_MS;
-    const timer = setTimeout(() => {
-      lastDay.current = day;
-      void fetchDay(send, day ?? "today", key).then((answer) => {
-        if (!current) return;
-        const got = answer.ok ? { day, table: answer.value, atMs: Date.now() } : null;
-        const error = answer.ok ? null : answer.error;
-        setLoaded((before) => ({ day, version, error, good: got ?? before?.good ?? null }));
-      });
-    }, waitMs);
+    const asked = last.current.day === day && last.current.asked;
+    last.current = { day, asked };
+    const timer = setTimeout(
+      () => {
+        last.current = { day, asked: true };
+        void fetchDay(send, day ?? "today", key).then((answer) => {
+          if (!current) return;
+          const got = answer.ok ? { day, table: answer.value, atMs: Date.now() } : null;
+          const error = answer.ok ? null : answer.error;
+          setLoaded((before) => ({ day, version, error, good: got ?? before?.good ?? null }));
+        });
+      },
+      asked ? 0 : DAY_CHOICE_MS,
+    );
     return () => {
       current = false;
       clearTimeout(timer);
