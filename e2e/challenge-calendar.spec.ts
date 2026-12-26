@@ -2,7 +2,7 @@
 import type { Page } from "@playwright/test";
 import { DAY_MS, dayAt, dayStartMs } from "../src/challenge/challenge-day";
 import { memoryApi } from "../src/server/test-support/memory-api";
-import { button, keepChallenge, openMenu, press } from "./support/app";
+import { button, challengeTableHere, keepChallenge, openMenu, press } from "./support/app";
 import {
   calendarDays,
   nameField,
@@ -111,9 +111,11 @@ test("the calendar starts folded and stays as left until the game is closed", as
   await expect(calendarDays(page)).toHaveCount(0);
   await expect(button(page, "Poprzedni dzień")).toHaveCount(0);
 
+  await challengeTableHere(page);
   await press(button(page, "Wstecz"), traits);
   await openChallenge(page, traits);
   await expect(fold).toHaveAttribute("aria-expanded", "false");
+  await challengeTableHere(page);
   await press(fold, traits);
   await expect(calendarDays(page)).toHaveCount(31);
 

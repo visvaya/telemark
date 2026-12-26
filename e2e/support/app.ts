@@ -198,8 +198,14 @@ export async function keepChallenge(page: Page, challenge: ChallengeSave): Promi
   await reloadGame(page);
 }
 
+/** The table of the challenge is here: it moves what stands below it, so a press there waits for it. */
+export async function challengeTableHere(page: Page): Promise<void> {
+  await expect(page.getByRole("region", { name: "Tabela" })).toBeVisible();
+}
+
 /** Unfolds the calendar with its buttons, which starts folded and stays as left. */
 export async function unfoldCalendar(page: Page, traits: DeviceTraits): Promise<void> {
+  await challengeTableHere(page);
   const fold = button(page, "Kalendarz");
   if ((await fold.getAttribute("aria-expanded")) === "false") await press(fold, traits);
   await expect(fold).toHaveAttribute("aria-expanded", "true");
