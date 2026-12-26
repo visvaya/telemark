@@ -16,6 +16,7 @@ import {
   reloadGame,
   storedSave,
   TEXT,
+  unfoldCalendar,
 } from "./support/app";
 import {
   apiWithJumps,
@@ -25,7 +26,16 @@ import {
   refuse,
   serveChallenge,
 } from "./support/challenge-server";
-import { calendarDays, heading, nameField, openChallenge, rows, said, startButton } from "./support/challenge-screen";
+import {
+  calendarDays,
+  heading,
+  nameField,
+  openChallenge,
+  openChallengeCalendar,
+  rows,
+  said,
+  startButton,
+} from "./support/challenge-screen";
 import { expect, test, type DeviceTraits } from "./support/fixtures";
 import { letGo, runTo } from "./support/frame-gate";
 import { centerOf, frameNow, playJump, startWithMouse, startWithTouch, whenReached } from "./support/jump";
@@ -240,7 +250,7 @@ test("the jumps of a past day can be watched, and the way back is to that day", 
   await serveChallenge(page, await apiWithYesterdaysJump());
 
   await openMenu(page);
-  await openChallenge(page, traits);
+  await openChallengeCalendar(page, traits);
   await press(button(page, "Poprzedni dzień"), traits);
   await expect(rows(page)).toContainText("1. Jussi");
   await expect(page.getByText("Ten dzień już się skończył.")).toBeVisible();
@@ -259,7 +269,7 @@ test("a clock a day ahead adds no day to the calendar on the way back from a rep
   await serveChallenge(page, await apiWithYesterdaysJump());
   await page.clock.install({ time: Date.now() + DAY_MS });
   await openMenu(page);
-  await openChallenge(page, traits);
+  await openChallengeCalendar(page, traits);
   await press(button(page, "Poprzedni dzień"), traits);
   await press(button(page, "Obejrzyj skok: 1. Jussi"), traits);
   await press(button(page, TEXT.pause), traits);
@@ -357,7 +367,10 @@ test.describe("without the server", () => {
     await startAttempt(page, traits);
     net.down = true;
     await playJump(page, traits);
+    // The screen sends the jump once more as it opens; with the network back before that, no jump would be left waiting.
+    const sentAgain = page.waitForEvent("requestfailed", (request) => request.url().endsWith("/api/challenge/jump"));
     await goOn(page, traits);
+    await sentAgain;
     await expect(page.getByText(WAITING, { exact: true })).toBeVisible();
     await expect(page.getByText(OFFLINE, { exact: true })).toBeVisible();
     net.down = false;
@@ -398,6 +411,7 @@ test.describe("without the server", () => {
 
   test("a jump sent again while another day is looked at is told there", async ({ page, traits }) => {
     await keepAJump(page, traits);
+    await unfoldCalendar(page, traits);
     await press(button(page, "Poprzedni dzień"), traits);
     // Today's table stays until the other day's is here.
     await expect(startButton(page)).toHaveCount(0);
@@ -452,7 +466,7 @@ test.describe("without the server", () => {
 test("a change of day is said, and the button pressed stays on the screen", async ({ page, traits }) => {
   await serveChallenge(page, await apiWithYesterdaysJump());
   await openMenu(page);
-  await openChallenge(page, traits);
+  await openChallengeCalendar(page, traits);
   await expect(startButton(page)).toBeVisible();
   // Nothing is said of the day the screen opens on.
   await expect(said(page, "Dziś:")).toHaveCount(0);
@@ -508,7 +522,7 @@ test("the jumps of a day can be watched as soon as the server gives them", async
   net.aheadMs = atMs - Date.now();
   await page.clock.install({ time: atMs });
   await openMenu(page);
-  await openChallenge(page, traits);
+  await openChallengeCalendar(page, traits);
   await press(button(page, "Poprzedni dzień"), traits);
   await expect(rows(page)).toHaveCount(1);
   const watch = rows(page).getByRole("button");
@@ -542,7 +556,7 @@ test("the results are not deleted while a start is still being asked for", async
 test("the end of a day is said once", async ({ page, traits }) => {
   const { net } = await serveChallenge(page);
   await openMenu(page);
-  await openChallenge(page, traits);
+  await openChallengeCalendar(page, traits);
   await expect(startButton(page)).toBeVisible();
   const ended = said(page, "Tamten dzień się skończył: poniżej jest nowa skocznia.");
   const lookBack = async () => {
@@ -562,7 +576,7 @@ test("the end of a day is said once", async ({ page, traits }) => {
 test("the result of a jump is told on its own day only", async ({ page, traits }) => {
   await serveChallenge(page);
   await openMenu(page);
-  await openChallenge(page, traits);
+  await openChallengeCalendar(page, traits);
   await nameField(page).fill("Ala");
   await startAttempt(page, traits);
   await playJump(page, traits);
@@ -756,7 +770,7 @@ test.describe("when the server refuses", () => {
   test("a replay, it is said in a region that was there before", async ({ page, traits }) => {
     await serveChallenge(page, await apiWithYesterdaysJump());
     await openMenu(page);
-    await openChallenge(page, traits);
+    await openChallengeCalendar(page, traits);
     await press(button(page, "Poprzedni dzień"), traits);
     await expect(rows(page)).toContainText("1. Jussi");
     const region = page.getByRole("region", { name: "Tabela" }).getByRole("status");

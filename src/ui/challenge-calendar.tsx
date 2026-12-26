@@ -28,6 +28,8 @@ export function dayHeading(
 
 /** The column of a day, 1 for Monday. */
 const weekdayOf = (day: string): number => ((new Date(dayStartMs(day) ?? 0).getUTCDay() + 6) % 7) + 1;
+/** Where the first day of a month stands; the others follow it. */
+const columnOf = (day: string) => (day.endsWith("-01") ? { gridColumnStart: weekdayOf(day) } : undefined);
 /** Any week from a Monday on, to name its days. */
 const WEEK = daysBetween("2027-01-04", "2027-01-10");
 
@@ -50,6 +52,8 @@ function DayCalendar({ days, today, chosen, onChoose }: CalendarProps) {
       <legend className="sr-only">{T().calendar}</legend>
       {months.map((month) => {
         const ofMonth = days.filter((day) => day.startsWith(month));
+        // The days of the month before the first one to look at are shown, but cannot be chosen.
+        const inMonth = daysBetween(`${month}-01`, ofMonth.at(-1) ?? month);
         return (
           <div key={month}>
             <p className="note" aria-hidden="true">
@@ -61,11 +65,16 @@ function DayCalendar({ days, today, chosen, onChoose }: CalendarProps) {
                   {weekdayName(day)}
                 </span>
               ))}
-              {ofMonth.map((day, i) => (
+              {inMonth.slice(0, -ofMonth.length).map((day) => (
+                <span key={day} className="calendar-day calendar-day-off" style={columnOf(day)} aria-hidden="true">
+                  {Number(day.slice(-2))}
+                </span>
+              ))}
+              {ofMonth.map((day) => (
                 <label
                   key={day}
                   className={day === chosen ? "calendar-day calendar-day-chosen" : "calendar-day"}
-                  style={i === 0 ? { gridColumnStart: weekdayOf(day) } : undefined}
+                  style={columnOf(day)}
                 >
                   <input
                     type="radio"
@@ -102,7 +111,7 @@ interface NavProps {
 export function DayNav({ challenge, firstDay, today, shownDay }: NavProps) {
   /** The control used and the day shown at that moment; null once the screen has followed the choice. */
   const chosenOn = useRef<{ day: string | undefined; control: Element | null } | null>(null);
-  // The panel above changes its height with the day: the control used stays on the screen.
+  // The panel and the table above change their height with the day: the control used stays on the screen.
   useEffect(() => {
     if (chosenOn.current === null || chosenOn.current.day === shownDay) return;
     chosenOn.current.control?.scrollIntoView({ block: "nearest" });

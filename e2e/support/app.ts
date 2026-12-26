@@ -198,6 +198,13 @@ export async function keepChallenge(page: Page, challenge: ChallengeSave): Promi
   await reloadGame(page);
 }
 
+/** Unfolds the calendar with its buttons, which starts folded and stays as left. */
+export async function unfoldCalendar(page: Page, traits: DeviceTraits): Promise<void> {
+  const fold = button(page, "Kalendarz");
+  if ((await fold.getAttribute("aria-expanded")) === "false") await press(fold, traits);
+  await expect(fold).toHaveAttribute("aria-expanded", "true");
+}
+
 /**
  * The daily challenge turned to yesterday, with a jump there that is the player's own: a table with a row to watch,
  * a name in the field and results to delete.
@@ -210,6 +217,7 @@ export async function openPastChallengeDay(page: Page, traits: DeviceTraits): Pr
   const challenge = { key: OTHER_PLAYER_KEY, name: "Jussi", days: [dayAt(Date.now() - DAY_MS)], pending: null };
   await keepChallenge(page, challenge);
   await press(button(page, TEXT.challenge), traits);
+  await unfoldCalendar(page, traits);
   await press(button(page, "Poprzedni dzień"), traits);
   await expect(page.getByRole("region", { name: "Tabela" }).getByRole("listitem")).toContainText("Jussi (ty)");
 }

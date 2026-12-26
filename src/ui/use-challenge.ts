@@ -210,7 +210,7 @@ export function useChallenge(save: SaveData, update: Update, screenKind: string)
   const [revision, setRevision] = useState(0);
   const changed = () => setRevision((count) => count + 1);
   const dayChoice = useDayChoice(screenKind);
-  const [folded, setFolded] = useState({ calendar: false, table: false });
+  const [folded, setFolded] = useState({ calendar: true, table: false });
   /** The name as typed; null until it is, and the stored one shows. */
   const [name, setName] = useState<string | null>(null);
   /** The jump made last, as this device computed it, and its day. */

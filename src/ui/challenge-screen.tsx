@@ -473,7 +473,6 @@ export function ChallengeScreen(props: Props) {
         challenge={challenge}
         halfMetres={props.halfMetres}
       />
-      <DayNav challenge={challenge} firstDay={firstDay} today={today} shownDay={table?.day} />
       {table !== null && (
         <ChallengeTable
           table={table}
@@ -484,6 +483,7 @@ export function ChallengeScreen(props: Props) {
           onWatch={props.onWatch}
         />
       )}
+      <DayNav challenge={challenge} firstDay={firstDay} today={today} shownDay={table?.day} />
       <KeptData challenge={challenge} />
       <div>
         <button type="button" className="pixel-button" onClick={props.onBack}>
