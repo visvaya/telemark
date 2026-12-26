@@ -278,6 +278,20 @@ test("the jumps of a past day can be watched, and the way back is to that day", 
   await expect(button(page, "Następny dzień")).toHaveAttribute("aria-disabled", "false");
 });
 
+test("a clock a day ahead adds no day to the calendar on the way back from a replay", async ({ page, traits }) => {
+  await serveChallenge(page, await apiWithYesterdaysJump());
+  await page.clock.install({ time: Date.now() + DAY_MS });
+  await openMenu(page);
+  await openChallenge(page, traits);
+  await press(button(page, "Poprzedni dzień"), traits);
+  await press(button(page, "Obejrzyj skok: 1. Jussi"), traits);
+  await press(button(page, TEXT.pause), traits);
+  await press(button(page, BACK_TO_CHALLENGE), traits);
+  await expect(rows(page)).toContainText("1. Jussi");
+  // Today of the server and the 30 days before it.
+  await expect(calendarDays(page)).toHaveCount(31);
+});
+
 test("the player's results are deleted on a second press, and the used attempt stays used", async ({
   page,
   traits,
@@ -644,10 +658,13 @@ test("the jumps of a day can be watched as soon as the server gives them", async
   await expect(rows(page)).toHaveCount(1);
   const watch = rows(page).getByRole("button");
   await expect(watch).toHaveCount(0);
+  const over = page.getByText("Ten dzień już się skończył. Możesz obejrzeć tabelę i skoki.");
+  await expect(over).toHaveCount(0);
 
   net.aheadMs += 11 * MINUTE_MS;
   await page.clock.fastForward(11 * MINUTE_MS);
   await expect(watch).toHaveCount(1);
+  await expect(over).toBeVisible();
 });
 
 test("the results are not deleted while a start is still being asked for", async ({ page, traits }) => {

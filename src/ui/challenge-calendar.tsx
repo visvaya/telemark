@@ -8,13 +8,21 @@ import type { Challenge } from "./use-challenge";
 
 const T = () => UI_TEXT.challenge;
 
-const dateText = (day: string, options: Intl.DateTimeFormatOptions): string =>
-  new Date(dayStartMs(day) ?? 0).toLocaleDateString(UI_TEXT.format.dateLocale, { ...options, timeZone: "UTC" });
+/** Names days in one way. Made once for many days, as making it costs far more than its use. */
+const dateNamer = (options: Intl.DateTimeFormatOptions): ((day: string) => string) => {
+  const format = new Intl.DateTimeFormat(UI_TEXT.format.dateLocale, { ...options, timeZone: "UTC" });
+  return (day) => format.format(dayStartMs(day) ?? 0);
+};
+const dayNamer = () => dateNamer({ day: "numeric", month: "long" });
 
 /** The heading of a day's panel: the day, today by its name, and the hill. */
-export function dayHeading({ day, hillId }: Pick<DayTable, "day" | "hillId">, today: string): string {
+export function dayHeading(
+  { day, hillId }: Pick<DayTable, "day" | "hillId">,
+  today: string,
+  nameOf = dayNamer(),
+): string {
   const hill = OWN_HILLS.find((known) => known.id === hillId);
-  const name = day === today ? T().today : dateText(day, { day: "numeric", month: "long" });
+  const name = day === today ? T().today : nameOf(day);
   return hill === undefined ? name : T().dayHeading(name, UI_TEXT.hillLabel(hill.name, hill.kPointM));
 }
 
@@ -33,6 +41,9 @@ interface CalendarProps {
 /** The days to look at, month by month. One stop of the Tab key: the arrows go from day to day. */
 function DayCalendar({ days, today, chosen, onChoose }: CalendarProps) {
   const group = useId();
+  const nameOf = dayNamer();
+  const monthOf = dateNamer({ month: "long", year: "numeric" });
+  const weekdayName = dateNamer({ weekday: "narrow" });
   const months = [...new Set(days.map((day) => day.slice(0, 7)))];
   return (
     <fieldset className="challenge-calendar">
@@ -42,12 +53,12 @@ function DayCalendar({ days, today, chosen, onChoose }: CalendarProps) {
         return (
           <div key={month}>
             <p className="note" aria-hidden="true">
-              {dateText(`${month}-01`, { month: "long", year: "numeric" })}
+              {monthOf(`${month}-01`)}
             </p>
             <div className="calendar-days">
               {WEEK.map((day) => (
                 <span key={day} className="calendar-weekday" aria-hidden="true">
-                  {dateText(day, { weekday: "narrow" })}
+                  {weekdayName(day)}
                 </span>
               ))}
               {ofMonth.map((day, i) => (
@@ -65,7 +76,7 @@ function DayCalendar({ days, today, chosen, onChoose }: CalendarProps) {
                   />
                   <span aria-hidden="true">{Number(day.slice(-2))}</span>
                   <span className="sr-only">
-                    {dayHeading({ day, hillId: hillOfDay(dayStartMs(day) ?? 0).id }, today)}
+                    {dayHeading({ day, hillId: hillOfDay(dayStartMs(day) ?? 0).id }, today, nameOf)}
                   </span>
                 </label>
               ))}
@@ -98,7 +109,7 @@ export function DayNav({ challenge, firstDay, today, shownDay }: NavProps) {
     chosenOn.current = null;
   }, [shownDay]);
   const turn = (day: string, control: Element | null) => {
-    chosenOn.current = { day: shownDay, control };
+    chosenOn.current = day === shownDay ? null : { day: shownDay, control };
     challenge.setDay(day === today ? null : day);
   };
   const folded = challenge.folded.calendar;
@@ -112,7 +123,7 @@ export function DayNav({ challenge, firstDay, today, shownDay }: NavProps) {
     { label: T().today, day: today },
   ];
   return (
-    <section className="replay-group" aria-label={T().calendar}>
+    <section className="replay-group">
       <FoldHeading open={!folded} onToggle={() => challenge.setFolded((now) => ({ ...now, calendar: !folded }))}>
         {T().calendar}
       </FoldHeading>

@@ -183,6 +183,17 @@ function useForget(saved: RefObject<ChallengeSave | null>, keep: Keep, changed: 
   return { forgetState: state, forget, resetForget: () => setState("idle") };
 }
 
+/** The day looked at and today, kept while a replay is watched. */
+function useDayChoice(screenKind: string) {
+  /** The past day looked at; null for today. */
+  const [day, setDay] = useState<string | null>(null);
+  // From the menu the challenge opens on today; a day looked at is kept only for the way back from a replay.
+  if (screenKind === "menu" && day !== null) setDay(null);
+  /** Today as the server last named it: the clock of the device can be wrong. */
+  const [serverToday, setServerToday] = useState<string | null>(null);
+  return { day, setDay, serverToday, setServerToday };
+}
+
 /**
  * The daily challenge for as long as the game is open: what its screen shows, the attempt left open, the jump on
  * its way to the server and the removal of the player's results. What outlives the page is in the save.
@@ -193,10 +204,7 @@ export function useChallenge(save: SaveData, update: Update, screenKind: string)
   /** Moves on with everything that changes a table. */
   const [revision, setRevision] = useState(0);
   const changed = () => setRevision((count) => count + 1);
-  /** The past day looked at; null for today. */
-  const [day, setDay] = useState<string | null>(null);
-  // From the menu the challenge opens on today; a day looked at is kept only for the way back from a replay.
-  if (screenKind === "menu" && day !== null) setDay(null);
+  const dayChoice = useDayChoice(screenKind);
   const [folded, setFolded] = useState({ calendar: false, table: false });
   /** The name as typed; null until it is, and the stored one shows. */
   const [name, setName] = useState<string | null>(null);
@@ -292,8 +300,7 @@ export function useChallenge(save: SaveData, update: Update, screenKind: string)
   return {
     saved: save.challenge,
     revision,
-    day,
-    setDay,
+    ...dayChoice,
     folded,
     setFolded,
     name,

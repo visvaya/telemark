@@ -264,8 +264,8 @@ type DayProps = Pick<Props, "challenge" | "offline" | "onJump"> & {
 };
 
 /** The hill of the day shown and, today, when the next one comes and what starts an attempt. */
-function DayPanel(props: DayProps & { today: string }) {
-  const { table, today } = props;
+function DayPanel(props: DayProps & { today: string; watchable: boolean }) {
+  const { table, today, watchable } = props;
   const nextAt = new Date(table.endsAtMs).toLocaleTimeString(UI_TEXT.format.dateLocale, {
     hour: "numeric",
     minute: "2-digit",
@@ -279,7 +279,8 @@ function DayPanel(props: DayProps & { today: string }) {
           <StartForm {...props} />
         </>
       ) : (
-        <p className="note">{T().dayPast}</p>
+        // The jumps can be watched a little after the end of the day; until then the table says so.
+        watchable && <p className="note">{T().dayPast}</p>
       )}
     </section>
   );
@@ -414,14 +415,17 @@ function KeptData({ challenge }: { challenge: Challenge }) {
 }
 
 /** Today and the first day to look at, as the server last named them, and whether the day ended meanwhile. */
-function useCalendar(selected: string | null, loaded: DayTable | null) {
-  const [today, setToday] = useState(() => dayAt(Date.now()));
+function useCalendar({ day: selected, serverToday, setServerToday }: Challenge, loaded: DayTable | null) {
+  const [today, setToday] = useState(() => serverToday ?? dayAt(Date.now()));
   // Until the server has named it there is no way back to offer.
   const [firstDay, setFirstDay] = useState(selected ?? today);
   if (loaded !== null && loaded.firstDay !== firstDay) setFirstDay(loaded.firstDay);
   const [opened, setOpened] = useState<string | null>(null);
   const current = selected === null ? (loaded?.day ?? null) : null;
   if (current !== null && current !== today) setToday(current);
+  useEffect(() => {
+    if (current !== null) setServerToday(current);
+  }, [current, setServerToday]);
   if (current !== null && opened === null) setOpened(current);
   // A look at a past day comes after the end of a day has been read: it is not said again on the way back.
   if (selected !== null && opened !== null && opened !== today) setOpened(today);
@@ -438,7 +442,8 @@ export function ChallengeScreen(props: Props) {
   const keepFocus = () => rescueFocus(() => headingRef.current);
   const view = useDayTable(challenge.day, challenge.saved?.key ?? null, challenge.revision);
   const { table } = view;
-  const { today, firstDay, dayEnded } = useCalendar(challenge.day, view.chosen ? table : null);
+  const watchable = table !== null && view.atMs >= table.replaysFromMs;
+  const { today, firstDay, dayEnded } = useCalendar(challenge, view.chosen ? table : null);
   // A jump still kept on the device goes out as the screen opens.
   const sendKept = useEffectEvent(() => void challenge.resend());
   useEffect(() => {
@@ -462,7 +467,16 @@ export function ChallengeScreen(props: Props) {
           view.reload();
         }}
       />
-      {table !== null && <DayPanel {...props} table={table} today={today} reload={view.reload} keepFocus={keepFocus} />}
+      {table !== null && (
+        <DayPanel
+          {...props}
+          table={table}
+          today={today}
+          watchable={watchable}
+          reload={view.reload}
+          keepFocus={keepFocus}
+        />
+      )}
       <JumpOutcome
         id={outcomeId}
         day={table?.day ?? challenge.day ?? today}
@@ -474,7 +488,7 @@ export function ChallengeScreen(props: Props) {
       {table !== null && (
         <ChallengeTable
           table={table}
-          watchable={view.atMs >= table.replaysFromMs}
+          watchable={watchable}
           folded={challenge.folded.table}
           onFold={(folded) => challenge.setFolded((now) => ({ ...now, table: folded }))}
           halfMetres={props.halfMetres}
