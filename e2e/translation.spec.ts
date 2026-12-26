@@ -5,6 +5,8 @@ import { join } from "node:path";
 import type { Page } from "@playwright/test";
 import { TEAM_RIVALS, RIVALS } from "../src/game/competition-rivals";
 import { LANGUAGE_IDS, LANGUAGE_NAMES, type LanguageId } from "../src/text/language";
+import { openMenu, press } from "./support/app";
+import { CATALOGS, chooseLanguage } from "./support/catalogs";
 import { TEAM_CUP, TOURS, type Tour } from "./support/crawl";
 import { expect, test } from "./support/fixtures";
 import { clippedChoices, layoutProblems } from "./support/layout-audit";
@@ -120,6 +122,27 @@ for (const language of ["de", "fi"] as const) {
     });
   });
 }
+
+// The walks above take two languages of long words. The settings hold the most lists, and a value of any language can be
+// too long for its list, so that screen is looked at in all of them.
+test.describe("the settings on a phone", () => {
+  test.skip(({ traits }) => !PHONE_PROJECTS.has(traits.project), "the phones, and Firefox at their size");
+  test.use({ viewport: PHONE });
+
+  test("fit the screen in every language", async ({ page, traits }) => {
+    test.slow();
+    await openMenu(page);
+    await press(page.getByRole("button", { name: CATALOGS.pl.menu.settings, exact: true }), traits);
+    const problems: string[] = [];
+    let shown: LanguageId = "pl";
+    for (const language of LANGUAGE_IDS) {
+      await chooseLanguage(page, shown, language);
+      shown = language;
+      for (const problem of await misfits(page)) problems.push(`${language}: ${problem}`);
+    }
+    expect(problems).toEqual([]);
+  });
+});
 
 /** The names of a board that end in an ellipsis. */
 const cutNames = (page: Page): Promise<string[]> =>

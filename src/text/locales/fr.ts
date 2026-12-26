@@ -526,7 +526,7 @@ export const messages: Messages = {
     halfMetresNote:
       "Exemple\u00a0: un saut de 100,37 m. Avec 0,01 m, la barre du saut et le tableau de la compétition affichent 100,37 m\u00a0; avec 0,5 m, ils affichent 100,0 m. Les records et la liste des replays donnent toujours les centimètres.",
     pointsRule: "Calcul des points",
-    pointsRuleName: { centimetre: "au centimètre", dsj2: "au demi-mètre, comme dans DSJ2" },
+    pointsRuleName: { centimetre: "au centimètre", dsj2: "au demi-mètre, comme DSJ2" },
     pointsRuleNote:
       "Exemple\u00a0: un saut de 100,37 m sur un tremplin K90. Au centimètre, la distance vaut 80,74 points\u00a0; au demi-mètre, comme dans DSJ2, elle vaut 80,0 points. Une compétition en cours garde le calcul avec lequel elle a commencé.",
     countVisitsOn: "Compter mes visites\u00a0: oui",

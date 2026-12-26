@@ -501,9 +501,9 @@ export const messages: Messages = {
     halfMetresNote:
       "Esimerkki: hyppy 100,37 m. Tarkkuudella 0,01 m hypyn palkki ja kilpailun taulukko näyttävät 100,37 m, tarkkuudella 0,5 m ne näyttävät 100,0 m. Ennätykset ja uusintaluettelo ilmoittavat aina senttimetrit.",
     pointsRule: "Pisteiden laskenta",
-    pointsRuleName: { centimetre: "1 cm:n tarkkuudella", dsj2: "0,5 m:n tarkkuudella, kuten DSJ2:ssa" },
+    pointsRuleName: { centimetre: "1 cm:n välein", dsj2: "0,5 m:n välein, kuten DSJ2" },
     pointsRuleNote:
-      "Esimerkki: hyppy 100,37 m K90-mäessä. 1 cm:n tarkkuudella pituudesta saa 80,74 pistettä, 0,5 m:n tarkkuudella kuten DSJ2:ssa 80,0 pistettä. Kesken oleva kilpailu lasketaan loppuun samalla tavalla kuin se alkoi.",
+      "Esimerkki: hyppy 100,37 m K90-mäessä. 1 cm:n välein laskettuna pituudesta saa 80,74 pistettä, 0,5 m:n välein, kuten DSJ2:ssa, 80,0 pistettä. Kesken oleva kilpailu lasketaan loppuun samalla tavalla kuin se alkoi.",
     countVisitsOn: "Laske käyntini: päällä",
     countVisitsOff: "Laske käyntini: pois",
     countVisitsNote:
