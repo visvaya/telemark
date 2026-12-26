@@ -86,10 +86,12 @@ interface TableStatusProps {
  * day's has arrived after a change of day. Its status region is there from the start, so that all of it is heard.
  */
 function TableStatus({ view, selected, today, dayEnded, onRetry }: TableStatusProps) {
-  const [openedWith] = useState(selected);
-  const [turned, setTurned] = useState(false);
-  if (!turned && selected !== openedWith) setTurned(true);
   const { table, chosen, pending, error } = view;
+  /** The day chosen, and whether its heading is to be said: not for the day the screen opens on. */
+  const [choice, setChoice] = useState({ day: selected, say: false });
+  if (choice.day !== selected) setChoice({ day: selected, say: true });
+  // Its table is asked for anew, after it has been said.
+  else if (choice.say && chosen && pending) setChoice({ day: selected, say: false });
   const missing = table === null || error !== null;
   return (
     <div className={missing ? "menu" : undefined}>
@@ -97,7 +99,7 @@ function TableStatus({ view, selected, today, dayEnded, onRetry }: TableStatusPr
         {dayEnded && <p className="note">{T().errors.dayOver}</p>}
         {!pending && error !== null && <p className="note error">{failureText(error)}</p>}
         {pending && (missing || !chosen) && <p className={missing ? "note" : "sr-only"}>{T().loading}</p>}
-        {!pending && turned && table !== null && <p className="sr-only">{dayHeading(table, today)}</p>}
+        {!pending && choice.say && table !== null && <p className="sr-only">{dayHeading(table, today)}</p>}
       </div>
       {error !== null && (
         <button type="button" className="pixel-button" aria-disabled={pending} onClick={() => !pending && onRetry()}>
@@ -111,7 +113,7 @@ function TableStatus({ view, selected, today, dayEnded, onRetry }: TableStatusPr
 /** The name in the table and the button that starts an attempt. */
 function StartForm(props: DayProps) {
   const { challenge, table } = props;
-  const [asking, setAsking] = useState(false);
+  const asking = challenge.starting;
   const [problem, setProblem] = useState<StartFailure | "nameMissing" | null>(null);
   const nameRef = useRef<HTMLInputElement>(null);
   const tooOldRef = useRef<HTMLParagraphElement>(null);
@@ -144,12 +146,10 @@ function StartForm(props: DayProps) {
       nameRef.current?.focus();
       return;
     }
-    setAsking(true);
     setProblem(null);
     const answer = await challenge.start(table.day, name);
     // Left while the server was asked: the attempt stays open for the next press.
     if (!onScreen.current) return;
-    setAsking(false);
     if (answer?.ok === true) props.onJump(hill, answer.value, name);
     else if (answer !== null) refused(answer.error);
   };
@@ -249,17 +249,23 @@ type OutcomeProps = Pick<Props, "challenge" | "halfMetres"> & {
 function JumpOutcome({ id, day, tableError, challenge, halfMetres }: OutcomeProps) {
   const { last, saved } = challenge;
   const news = challenge.sending;
-  const otherDay = (news.at === "sent" || news.at === "dropped") && news.day !== day;
+  /** Set once the jump has been shown waiting here: what becomes of it is then told whatever the day. */
+  const [followed, setFollowed] = useState(false);
+  const otherDay = !followed && (news.at === "sent" || news.at === "dropped") && news.day !== day;
   const sending: Sending = otherDay ? { at: "idle" } : news;
   const pending = saved?.pending ?? null;
   const waiting = sending.at === "waiting" || (sending.at === "idle" && pending !== null);
+  if (waiting && !followed) setFollowed(true);
   const computed = last?.day === day && news.at !== "dropped" ? last.result : null;
   const own = sending.at === "sent" ? sending.result : computed;
   const outcomeRef = useRef<HTMLDivElement>(null);
+  const resendRef = useRef<HTMLButtonElement>(null);
   const rescueFocus = useFocusRescue();
-  /** The button pressed stays while it sends, so that the focus stays with it. */
-  const [resent, setResent] = useState(false);
   const busy = sending.at === "sending";
+  // The button goes once the server has the jump, whether it was pressed or the network came back.
+  useEffect(() => {
+    if (busy && document.activeElement === resendRef.current) rescueFocus(() => outcomeRef.current);
+  });
   return (
     <div className="menu">
       <div id={id} role="status" className="challenge-outcome" tabIndex={-1} ref={outcomeRef}>
@@ -275,17 +281,18 @@ function JumpOutcome({ id, day, tableError, challenge, halfMetres }: OutcomeProp
         {sending.at === "dropped" && <p className="note error">{droppedText(sending)}</p>}
         {challenge.lapsedDay === day && <p className="note">{T().lapsed}</p>}
       </div>
-      {(waiting || (resent && busy)) && (
+      {/* It stays while it sends, so that the focus stays with it. */}
+      {(waiting || (followed && busy)) && (
         <button
           type="button"
           className="pixel-button"
           aria-disabled={busy}
+          ref={resendRef}
           onClick={() => {
             if (busy) return;
-            setResent(true);
-            // The button goes once the server has the jump.
+            // Also for a browser that gives a pressed button no focus.
             rescueFocus(() => outcomeRef.current);
-            void challenge.resend().then(() => setResent(false));
+            void challenge.resend();
           }}
         >
           {T().resend}
@@ -345,8 +352,8 @@ function KeptData({ challenge }: { challenge: Challenge }) {
   const noteRef = useRef<HTMLParagraphElement>(null);
   const rescueFocus = useFocusRescue();
   const kept = saved !== null && (saved.days.length > 0 || saved.pending !== null || saved.name !== "");
-  // A jump on its way would be stored after its day had been cleared.
-  const busy = forgetState === "busy" || sending.at === "sending";
+  // A jump on its way would be stored after its day had been cleared, and so would one of an attempt still asked for.
+  const busy = forgetState === "busy" || sending.at === "sending" || challenge.starting;
   const asked = confirming !== null;
   const told = { idle: "", busy: T().forgetting, done: T().forgotten, failed: T().forgetFailed }[forgetState];
   return (
@@ -430,7 +437,6 @@ export function ChallengeScreen(props: Props) {
       />
       {table !== null && (
         <ChallengeTable
-          key={table.day}
           table={table}
           watchable={view.atMs >= table.replaysFromMs}
           folded={challenge.folded}

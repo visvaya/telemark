@@ -54,14 +54,24 @@ function useWatch(day: string, onWatch: Props["onWatch"]) {
 }
 
 /** The best jumps of a day, and the player's own wherever it is. A long section, so it folds from its heading. */
-export function ChallengeTable({ table, watchable, folded, onFold, halfMetres, onWatch }: Props) {
-  const { problem, watch } = useWatch(table.day, onWatch);
-  const { rows } = table;
+export function ChallengeTable(props: Props) {
+  const { table, folded, onFold } = props;
   return (
     <section className="replay-group" aria-label={T().tableName}>
       <FoldHeading open={!folded} onToggle={() => onFold(!folded)}>
         {UI_TEXT.replays.groupTitle(T().tableName, table.playerCount)}
       </FoldHeading>
+      {/* New for each day, so that nothing said of one day's row stays; the heading keeps its focus. */}
+      <TableRows key={table.day} {...props} />
+    </section>
+  );
+}
+
+function TableRows({ table, watchable, folded, halfMetres, onWatch }: Props) {
+  const { problem, watch } = useWatch(table.day, onWatch);
+  const { rows } = table;
+  return (
+    <>
       {/* There before anything goes wrong, so that a screen reader hears what the row says. */}
       <p className="sr-only" role="status">
         {problem?.text}
@@ -96,6 +106,6 @@ export function ChallengeTable({ table, watchable, folded, onFold, halfMetres, o
           })}
         </ul>
       )}
-    </section>
+    </>
   );
 }

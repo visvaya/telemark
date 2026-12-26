@@ -10,6 +10,7 @@ import {
   keepChallenge,
   openHillList,
   openMenu,
+  openPastChallengeDay,
   press,
   reloadGame,
   storedSave,
@@ -306,6 +307,30 @@ test.describe("without the server", () => {
     await expect(said(page, "Miejsce w tabeli: 1.")).toBeFocused();
   });
 
+  test("the focus stays with that button when the network's return sends the jump", async ({
+    context,
+    page,
+    traits,
+  }) => {
+    await keepAJump(page, traits);
+    const release = await hold(page, "jump");
+    await button(page, "Wyślij ponownie").focus();
+    await context.setOffline(true);
+    await context.setOffline(false);
+    await expect(button(page, "Wyślij ponownie")).toHaveAttribute("aria-disabled", "true");
+    await expect(button(page, "Wyślij ponownie")).toBeFocused();
+    release();
+    await expect(said(page, "Miejsce w tabeli: 1.")).toBeFocused();
+  });
+
+  test("a jump sent again while another day is looked at is told there", async ({ page, traits }) => {
+    await keepAJump(page, traits);
+    await press(button(page, "Poprzedni dzień"), traits);
+    await expect(page.getByRole("region", { name: "Tabela" })).toBeVisible();
+    await press(button(page, "Wyślij ponownie"), traits);
+    await expect(said(page, "Miejsce w tabeli: 1.")).toBeFocused();
+  });
+
   test.describe("and with a refusal", () => {
     test.use({ expectedProblems: /ERR_INTERNET_DISCONNECTED|status of 410/ });
 
@@ -370,6 +395,49 @@ test("a change of day is said, and the button pressed stays on the screen", asyn
   await press(button(page, "Następny dzień"), traits);
   await expect(said(page, "Dziś:")).toHaveCount(1);
   await expect(button(page, "Następny dzień")).toBeInViewport();
+});
+
+test("a day already said is not said again when its table is asked for anew", async ({ page, traits }) => {
+  await openPastChallengeDay(page, traits);
+  const past = await page.getByRole("heading", { level: 2 }).first().innerText();
+  await expect(said(page, past)).toHaveCount(1);
+  await press(button(page, "Usuń moje wyniki"), traits);
+  await press(button(page, "Na pewno usunąć twoje wyniki?"), traits);
+  await expect(rows(page)).toHaveCount(0);
+  await expect(said(page, past)).toHaveCount(0);
+});
+
+test("the table of a new day leaves the focus on its heading", async ({ page, traits }) => {
+  // The page's own clock, so that the test can bring the end of the day.
+  await page.clock.install();
+  const { net } = await serveChallenge(page);
+  await openMenu(page);
+  await openChallenge(page, traits);
+  await expect(startButton(page)).toBeVisible();
+  const fold = page.getByRole("region", { name: "Tabela" }).getByRole("button", { name: /^Tabela/ });
+  await fold.focus();
+
+  net.aheadMs = DAY_MS;
+  await page.clock.fastForward(DAY_MS);
+  await expect(said(page, "Tamten dzień się skończył: poniżej jest nowa skocznia.")).toBeVisible();
+  await expect(fold).toBeFocused();
+});
+
+test("the results are not deleted while a start is still being asked for", async ({ page, traits }) => {
+  const { net } = await serveChallenge(page);
+  await openMenu(page);
+  await keepChallenge(page, { key: OTHER_PLAYER_KEY, name: "Ala", days: [], pending: null });
+  await openChallenge(page, traits);
+  const forget = button(page, "Usuń moje wyniki");
+  const release = await hold(page, "attempt");
+  await press(startButton(page), traits);
+  await expect(forget).toHaveAttribute("aria-disabled", "true");
+  // Both presses of a deletion, sent to the button itself: one by the pointer would wait until it is available.
+  await forget.dispatchEvent("click");
+  await forget.dispatchEvent("click");
+  release();
+  await expect(jumpCanvas(page)).toBeVisible();
+  expect(net.posts.map((post) => post.action)).toEqual(["attempt"]);
 });
 
 test("the end of a day is said once", async ({ page, traits }) => {
@@ -440,25 +508,31 @@ test("an attempt left open goes with the deleted results, and the next jump take
   expect(net.posts.filter((post) => post.action === "attempt")).toHaveLength(2);
 });
 
-test("a jumper who stays on the gate too long is led back with no attempt used", async ({ page, traits }) => {
-  // The device's clock, which the test puts ahead while the jumper waits.
-  await page.addInitScript(() => {
-    const now = Date.now.bind(Date);
-    Date.now = () => now() + Number(Reflect.get(globalThis, "aheadMs") ?? 0);
-  });
-  const { net } = await serveChallenge(page);
-  await openMenu(page);
-  await openChallenge(page, traits);
-  await nameField(page).fill("Ala");
-  await startAttempt(page, traits);
-  await page.evaluate(() => Reflect.set(globalThis, "aheadMs", 14 * 60_000));
+for (const [when, aheadMs] of [
+  ["", 14 * 60_000],
+  [", also when the day has ended meanwhile", DAY_MS],
+] as const) {
+  test(`a jumper who stays on the gate too long is led back with no attempt used${when}`, async ({ page, traits }) => {
+    // The device's clock, which the test puts ahead while the jumper waits.
+    await page.addInitScript(() => {
+      const now = Date.now.bind(Date);
+      Date.now = () => now() + Number(Reflect.get(globalThis, "aheadMs") ?? 0);
+    });
+    const { net } = await serveChallenge(page);
+    await openMenu(page);
+    await openChallenge(page, traits);
+    await nameField(page).fill("Ala");
+    await startAttempt(page, traits);
+    net.aheadMs = aheadMs;
+    await page.evaluate((ms) => Reflect.set(globalThis, "aheadMs", ms), aheadMs);
 
-  await expect(heading(page)).toBeVisible();
-  await expect(said(page, /Próba nie została zużyta\./)).toBeVisible();
-  await expect(heading(page)).toHaveAccessibleDescription(/Próba nie została zużyta\./);
-  await expect(attemptsLeft(page, 3)).toBeVisible();
-  expect(net.posts.map((post) => post.action)).toEqual(["attempt"]);
-});
+    await expect(heading(page)).toBeVisible();
+    await expect(said(page, /Próba nie została zużyta\./)).toBeVisible();
+    await expect(heading(page)).toHaveAccessibleDescription(/Próba nie została zużyta\./);
+    await expect(attemptsLeft(page, 3)).toBeVisible();
+    expect(net.posts.map((post) => post.action)).toEqual(["attempt"]);
+  });
+}
 
 test.describe("when the server refuses", () => {
   test.use({ expectedProblems: /status of (409|500)/ });

@@ -195,11 +195,13 @@ export function useChallenge(save: SaveData, update: Update, screenKind: string)
   /** The day of an attempt whose jumper stayed on the gate too long. */
   const [lapsedDay, setLapsedDay] = useState<string | null>(null);
   const memory = useRef<AttemptMemory>(NO_ATTEMPT);
+  /** A start is on its way, also after the screen that asked for it has been left. */
+  const [starting, setStarting] = useState(false);
   const { sending, resend, reset } = useSending(saved, save.challenge !== null, keep, changed);
   const { forgetState, forget, resetForget } = useForget(saved, keep, changed);
 
   /** Null when the jump kept from before was refused, which the screen says: the next press starts. */
-  const start = async (today: string, jumper: string): Promise<Start | null> => {
+  const ask = async (today: string, jumper: string): Promise<Start | null> => {
     if (saved.current?.pending) {
       const { at } = await resend();
       if (at === "waiting") return { ok: false, error: "pendingFirst" };
@@ -227,6 +229,10 @@ export function useChallenge(save: SaveData, update: Update, screenKind: string)
     }
     return answer;
   };
+  const start = async (today: string, jumper: string) => {
+    setStarting(true);
+    return ask(today, jumper).finally(() => setStarting(false));
+  };
   /** `leave` goes back from the jump to the challenge. */
   const jumpHooks = (
     { seed, attempt, name: jumper, day: jumpDay, askedAtMs }: ChallengeJumpRef,
@@ -236,7 +242,8 @@ export function useChallenge(save: SaveData, update: Update, screenKind: string)
     nowMs: Date.now,
     lastStartMs: lastStartMs(askedAtMs),
     onLapsed: () => {
-      setLapsedDay(jumpDay);
+      // News of the day it is heard on, which the screen opens on: the day of the attempt may be over.
+      setLapsedDay(dayAt(Date.now()));
       leave();
     },
     onUsed: () => {
@@ -270,6 +277,7 @@ export function useChallenge(save: SaveData, update: Update, screenKind: string)
     lapsedDay,
     sending,
     resend,
+    starting,
     start,
     jumpHooks,
     forgetState,
