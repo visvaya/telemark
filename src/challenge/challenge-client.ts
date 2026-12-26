@@ -38,9 +38,8 @@ function rowOf(v: unknown): TableRow | null {
   const [id, place, name, tag] = [field(v, "id"), field(v, "place"), field(v, "name"), field(v, "tag")];
   const [distanceM, points, fell, own] = ["distanceM", "points", "fell", "own"].map((key) => field(v, key));
   if (!isNumber(id) || !isNumber(place) || !isText(name)) return null;
-  if (tag !== null && !isText(tag)) return null;
   if (!isNumber(distanceM) || !isNumber(points) || !isFlag(fell) || !isFlag(own)) return null;
-  return { id, place, name, tag, distanceM, points, fell, own };
+  return { id, place, name, tag: isText(tag) ? tag : null, distanceM, points, fell, own };
 }
 
 function tableOf(v: unknown): DayTable | null {

@@ -137,7 +137,7 @@ describe("an answer the game cannot use", () => {
     playerCount: 0,
     rows: [],
   };
-  const row = { id: 1, place: 1, name: "Ola", tag: null, distanceM: 10, points: 5, fell: false, own: false };
+  const row = { id: 1, place: 1, name: "Ola", distanceM: 10, points: 5, fell: false, own: false };
 
   it.each([
     ["a page instead of JSON", "<!doctype html>", 200],
@@ -191,7 +191,11 @@ describe("an answer the game cannot use", () => {
   });
 
   it("takes the table when every part of it is there", async () => {
-    const whole = { ...table, rows: [row, { ...row, id: 2, tag: "4F2" }] };
+    // A row without a tag is one of a release before the tags.
+    const tagged = { ...row, id: 2, tag: "4F2" };
+    const answer = await fetchDay(withRow(row), "today", null);
+    expect(answer).toEqual({ ok: true, value: { ...table, rows: [{ ...row, tag: null }] } });
+    const whole = { ...table, rows: [tagged] };
     expect(await fetchDay(answering(JSON.stringify(whole)), "today", null)).toEqual({ ok: true, value: whole });
   });
 

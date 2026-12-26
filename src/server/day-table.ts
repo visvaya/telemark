@@ -124,20 +124,21 @@ export function removePlayer(sql: Sql, player: string): void {
 /** So much of a player's hash tells apart the few who share a name, and says nothing of the key behind it. */
 const TAG_CHARS = 3;
 const tagOf = (player: string): string => player.slice(0, TAG_CHARS).toUpperCase();
-/** Names that differ only in the case of their letters count as one. */
-const sameName = (a: ScoredJump, b: ScoredJump): boolean => a.name.toLowerCase() === b.name.toLowerCase();
 
 /** The rows a player sees: the top, and their own below it when it is further down. */
 export function tableRows(sql: Sql, player: string | null): { playerCount: number; rows: readonly TableRow[] } {
   const { points, jumps } = readTop(sql);
   const own = player === null || jumps.some((jump) => jump.player === player) ? null : bestOf(sql, player);
   const shown = own === null ? jumps : [...jumps, own];
+  // Names that differ only in the case of their letters count as one.
+  const names = shown.map((jump) => jump.name.toLowerCase());
+  const repeated = new Set(names.filter((name, i) => names.indexOf(name) !== i));
   const rows = shown.map((jump) => ({
     id: jump.attemptId,
     // One more than the number of players with more points, so equal points share a place.
     place: points.indexOf(jump.pointsHundredths) + 1,
     name: jump.name,
-    tag: shown.some((other) => other !== jump && sameName(other, jump)) ? tagOf(jump.player) : null,
+    tag: repeated.has(jump.name.toLowerCase()) ? tagOf(jump.player) : null,
     distanceM: jump.distanceCm / 100,
     points: jump.pointsHundredths / 100,
     fell: jump.fell,

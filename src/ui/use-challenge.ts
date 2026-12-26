@@ -34,7 +34,10 @@ import { useLatest } from "./use-latest";
 
 export const send: Send = async (url, init) => fetch(url, init);
 
-/** Why a jump of the challenge did not start or a name did not change: the server or the network, or the jump before it still waits. */
+/**
+ * Why a jump of the challenge did not start or a name did not change: the server or the network, or the jump before it
+ * still waits.
+ */
 export type StartFailure = ClientError | "pendingFirst";
 type Start = { ok: true; value: OpenAttempt } | { ok: false; error: StartFailure };
 type ForgetState = "idle" | "busy" | "done" | "failed";

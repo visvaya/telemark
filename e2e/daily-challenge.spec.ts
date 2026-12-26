@@ -2,6 +2,7 @@ import type { Page } from "@playwright/test";
 import { BLOCKED_PARTS } from "../src/challenge/blocked-words";
 import { DAY_MS, dayAt, dayStartMs } from "../src/challenge/challenge-day";
 import { playerKeyFrom } from "../src/challenge/challenge-client";
+import { CHALLENGE_REVISION } from "../src/challenge/challenge-rules";
 import { CHALLENGE_ERRORS } from "../src/challenge/protocol";
 import {
   backToMenu,
@@ -190,6 +191,11 @@ test("a name in the table is changed without a jump, and tells players of one na
     { key: OTHER_PLAYER_KEY, name: "Jussi", startMs: dayMs },
     { key: playerKeyFrom(new Uint8Array(32).fill(8)), name: "Ala", startMs: dayMs },
   ]);
+  // The other attempts are used as well: the name can be changed when there is no jump left to bring it.
+  for (const attempt of ["00000000-0000-4000-8000-000000000002", "00000000-0000-4000-8000-000000000003"]) {
+    await api.start(OTHER_PLAYER_KEY, dayAt(dayMs), attempt);
+    await api.post("use", OTHER_PLAYER_KEY, { day: dayAt(dayMs), attempt });
+  }
   const { net } = await serveChallenge(page, api);
   await openMenu(page);
   await keepChallenge(page, { key: OTHER_PLAYER_KEY, name: "Jussi", days: [dayAt(dayMs)], pending: null });
@@ -208,13 +214,41 @@ test("a name in the table is changed without a jump, and tells players of one na
 
   await nameField(page).fill("Ala");
   await press(change, traits);
-  await expect(own).toContainText(/Ala · [0-9A-F]{3} \(ty\)/);
+  await expect(own).toContainText(/Ala \(ty\) · [0-9A-F]{3}/);
   await expect(rows(page).filter({ hasNotText: "(ty)" })).toContainText(/Ala · [0-9A-F]{3}/);
   await expect(change).toHaveCount(0);
   await expect(page.getByText("Imię w tabeli jest zmienione.")).toBeFocused();
-  await expect(attemptsLeft(page, 2)).toBeVisible();
+  await expect(attemptsLeft(page, 0)).toBeVisible();
   expect(net.posts).toEqual([{ action: "name", body: { day: dayAt(dayMs), name: "Ala" } }]);
   expect(await storedChallenge(page)).toMatchObject({ name: "Ala" });
+});
+
+test("a kept jump arrives before the name is changed, as it brings its own", async ({ page, traits }) => {
+  const dayMs = dayStartMs(dayAt(Date.now())) ?? 0;
+  const day = dayAt(dayMs);
+  await serveChallenge(page, await apiWithJumps([{ key: OTHER_PLAYER_KEY, name: "Jussi", startMs: dayMs }]));
+  const arrived: string[] = [];
+  const result = { distanceM: 10, points: 5, fell: false, place: 1, attemptsLeft: 1 };
+  await page.route("**/api/challenge/jump", (route) => {
+    arrived.push("jump");
+    return route.fulfill({ json: result });
+  });
+  const release = await hold(page, "jump");
+  await page.route("**/api/challenge/name", (route) => {
+    arrived.push("name");
+    return route.fallback();
+  });
+  await openMenu(page);
+  const attempt = "00000000-0000-4000-8000-000000000002";
+  const pending = { day, attempt, name: "Jussi", inputs: "", revision: CHALLENGE_REVISION };
+  await keepChallenge(page, { key: OTHER_PLAYER_KEY, name: "Jussi", days: [day], pending });
+  await openChallenge(page, traits);
+  await nameField(page).fill("Ala");
+  await press(button(page, "Zmień imię"), traits);
+  await expect(button(page, "Pytam serwer…")).toBeVisible();
+  release();
+  await expect(rows(page)).toContainText("1. Ala (ty)");
+  expect(arrived).toEqual(["jump", "name"]);
 });
 
 test("the jumps of a past day can be watched, and the way back is to that day", async ({ page, traits }) => {

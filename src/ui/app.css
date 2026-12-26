@@ -2373,6 +2373,10 @@ h2 {
 }
 
 /* The player's own row below the best ones stands apart from them. */
+.challenge-tag {
+  color: var(--muted);
+}
+
 .challenge-further {
   padding-top: 10px;
   border-top: 3px dashed var(--control-frame);
