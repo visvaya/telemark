@@ -390,7 +390,8 @@ function useStoredSave() {
     // Counted by the setting as stored: a change in the settings takes effect on the next load.
     void Promise.all([loadSave(backend), visitsAllowed(backend)]).then(([read, allowed]) => {
       if (cancelled) return;
-      sync.loaded(read);
+      // A choice out of reach stays "no" in what this window writes from here on.
+      sync.loaded(withSettings(read, { countVisits: allowed }));
       const visitor = { hostname: location.hostname, userAgent: navigator.userAgent, webdriver: navigator.webdriver };
       if (countsVisits(visitor, allowed)) addVisitCounter<HTMLScriptElement>(document);
     });

@@ -193,10 +193,11 @@ function setUp({ bot = false, touch = false, player, challenge = null }: SetUp =
     setScenery: (scenery: Scenery, sceneryChosen: boolean) => {
       context.live = { ...context.live, scenery, sceneryChosen };
     },
-    /** A competition jump: what moves on to the next jumper. */
+    /** The replay is a computer jumper's competition jump. */
     setContestCpu: () => {
       context.live = { ...context.live, contestCpu: true };
     },
+    /** A competition jump: what moves on to the next jumper. */
     setContestNext: (contestNext: () => void) => {
       context.live = { ...context.live, contestNext };
     },
@@ -417,6 +418,7 @@ describe("training and its replay", () => {
     t.playOut();
     t.setContestCpu();
     t.runs.controls.watchReplay();
+    expect(t.heard).not.toContain(UI_TEXT.announcement.replayStarted);
     t.runs.press();
     expect(t.replay()).toEqual({ speed: 1, paused: false, origin: "own" });
   });

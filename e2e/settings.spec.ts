@@ -273,6 +273,27 @@ test.describe("on the published address", () => {
   const published = `https://${VISIT_COUNTER.PUBLISHED_HOSTNAME}`;
 
   const { countVisitsOn: on, countVisitsOff: off } = UI_TEXT.settings;
+  /** The published address in a browser that passes for a player's. */
+  const standInForPublished = async (page: Page, baseURL: string | undefined) => {
+    await page.route(`${published}/**`, async (route) => {
+      const url = route
+        .request()
+        .url()
+        .replace(published, baseURL ?? "");
+      await route.fulfill({ response: await route.fetch({ url }) });
+    });
+    // Nothing leaves the machine: Cloudflare's script is stood in for.
+    await page.route(VISIT_COUNTER.SCRIPT_URL, (route) =>
+      route.fulfill({ contentType: "text/javascript", headers: { "access-control-allow-origin": "*" }, body: "" }),
+    );
+    // The counter skips automated browsers, which say so in these two places.
+    await page.addInitScript(() => {
+      Reflect.deleteProperty(Navigator.prototype, "serviceWorker");
+      Object.defineProperty(Navigator.prototype, "webdriver", { get: () => false });
+      Object.defineProperty(Navigator.prototype, "userAgent", { get: () => "Mozilla/5.0 (a player)" });
+    });
+  };
+
   // The switch shows the default (on) until the save is in: the player leaves it the other way than stored.
   for (const { stored, shown } of [
     { stored: true, shown: [off] },
@@ -280,23 +301,7 @@ test.describe("on the published address", () => {
   ]) {
     const name = `the visit counter goes by the stored choice (${stored}), not by a switch made while it is read`;
     test(name, async ({ page, traits, baseURL }) => {
-      await page.route(`${published}/**`, async (route) => {
-        const url = route
-          .request()
-          .url()
-          .replace(published, baseURL ?? "");
-        await route.fulfill({ response: await route.fetch({ url }) });
-      });
-      // Nothing leaves the machine: Cloudflare's script is stood in for.
-      await page.route(VISIT_COUNTER.SCRIPT_URL, (route) =>
-        route.fulfill({ contentType: "text/javascript", headers: { "access-control-allow-origin": "*" }, body: "" }),
-      );
-      // The counter skips automated browsers, which say so in these two places.
-      await page.addInitScript(() => {
-        Reflect.deleteProperty(Navigator.prototype, "serviceWorker");
-        Object.defineProperty(Navigator.prototype, "webdriver", { get: () => false });
-        Object.defineProperty(Navigator.prototype, "userAgent", { get: () => "Mozilla/5.0 (a player)" });
-      });
+      await standInForPublished(page, baseURL);
       const release = await holdStorage(page, { settings: { countVisits: stored } });
       await openMenu(page, `${published}/`);
       await press(button(page, TEXT.settings), traits);
@@ -311,4 +316,21 @@ test.describe("on the published address", () => {
       await expect(page.locator("script[data-cf-beacon]")).toHaveCount(stored ? 1 : 0);
     });
   }
+
+  test("no visit is counted after a save that cannot be read, nor later", async ({ page, traits, baseURL }) => {
+    await standInForPublished(page, baseURL);
+    await page.addInitScript((key) => {
+      if (localStorage.getItem(key) === null) localStorage.setItem(key, "{");
+    }, SAVE_KEY);
+    await openMenu(page, `${published}/`);
+    await press(button(page, TEXT.settings), traits);
+    const counting = button(page, /^Licz moje odwiedziny/);
+    await expect(counting).toHaveText(off);
+    await press(button(page, /^Podpowiedzi/), traits);
+    await expect.poll(() => storedSave(page)).toMatchObject({ settings: { countVisits: false } });
+    await page.reload();
+    await press(button(page, TEXT.settings), traits);
+    await expect(counting).toHaveText(off);
+    await expect(page.locator("script[data-cf-beacon]")).toHaveCount(0);
+  });
 });

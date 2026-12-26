@@ -330,7 +330,8 @@ function createReplayRun(hill: HillChoice, source: ReplaySource, c: () => RunCon
     newRecord = false;
     toldOver = false;
     sounds.reset();
-    c().announce(UI_TEXT.announcement.replayStarted);
+    // Shown as a jump, and no press pauses it.
+    if (!c().live.contestCpu) c().announce(UI_TEXT.announcement.replayStarted);
   };
   return {
     step(steps) {
