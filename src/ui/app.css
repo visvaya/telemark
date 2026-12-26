@@ -2476,6 +2476,10 @@ h2 {
   .calendar-day-chosen {
     border-color: Highlight;
   }
+
+  .calendar-day-off {
+    color: GrayText;
+  }
 }
 
 /* The radio button sits hidden inside the day, as in a swatch of the outfit. */
