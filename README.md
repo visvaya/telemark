@@ -192,14 +192,14 @@ the script, and neither does a browser that reports itself as automated (`naviga
 user agent. Settings, records, replays and the player's own files of the original game stay in the browser and are
 never sent anywhere.
 
-The daily challenge has a server, and only it stores anything about a player. For each attempt it keeps the name the
-player typed for the table, the jump (what the player pressed and its result), when the attempt started and when it
-was sent, and a hash of a random key made on the device. The table shows the name and the result to everyone; once
-the day is over, the jump can be watched too. There is no account, e-mail or password. A day is deleted 30 days after
-its end, and "Usuń moje wyniki" on the challenge's screen deletes the player's results sooner. The network address
-only limits how often a player may ask and is not stored with the attempts. While a day lasts, the number of attempts
-used stays with the hash, also after a deletion; once it is over, a hash with no jump is deleted. A player who does
-not start an attempt leaves nothing on the server.
+The daily challenge has a server, and only it stores anything about a player. For each attempt it keeps the jump (what
+the player pressed and its result), when the attempt started and a hash of a random key made on the device; with the
+player's best jump of the day also the name typed for the table and when the jump was sent. The table shows the name
+and the result to everyone; once the day is over, the jump can be watched too. There is no account, e-mail or
+password. A day is deleted 30 days after its end, and "Usuń moje wyniki" on the challenge's screen deletes the
+player's results sooner. The network address only limits how often a player may ask and is not stored with the
+attempts. While a day lasts, the number of attempts used stays with the hash, also after a deletion; once it is over,
+a hash with no jump is deleted. A player who does not start an attempt leaves nothing on the server.
 
 ## Legal
 
