@@ -84,7 +84,8 @@ rest of the game, which is static files, still loads.
 past days with their replays, what the server keeps and its removal. Buttons go to the first day, a day back or on and
 to today, and a calendar to any day between. The first day is the one the challenge began on (`CHALLENGE.FIRST_DAY`)
 or, later, the oldest one kept; the server names it with every table.
-A past day says that it is over. The calendar with its buttons and the table fold from their headings. A button that
+A past day says that it is over. The calendar with its buttons and the table fold from their headings; on a phone the
+calendar starts folded, so that the table is on the first screen. A button that
 changes the name comes up once the name typed differs from the player's in the table. The single-file page does not
 offer the challenge, as it has no server.
 

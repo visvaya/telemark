@@ -2,8 +2,15 @@
 import type { Page } from "@playwright/test";
 import { DAY_MS, dayAt, dayStartMs } from "../src/challenge/challenge-day";
 import { memoryApi } from "../src/server/test-support/memory-api";
-import { button, keepChallenge, openMenu, press } from "./support/app";
-import { calendarDays, nameField, openChallenge, rows, startButton } from "./support/challenge-screen";
+import { button, keepChallenge, openMenu, press, unfoldCalendar } from "./support/app";
+import {
+  calendarDays,
+  nameField,
+  openChallenge,
+  openChallengeCalendar,
+  rows,
+  startButton,
+} from "./support/challenge-screen";
 import {
   apiWithJumps,
   apiWithYesterdaysJump,
@@ -24,7 +31,7 @@ test("the calendar and the buttons go straight to a day, to the first one and ba
 }) => {
   await serveChallenge(page, await apiWithYesterdaysJump());
   await openMenu(page);
-  await openChallenge(page, traits);
+  await openChallengeCalendar(page, traits);
   const days = calendarDays(page);
   // Today and the 30 days the server keeps.
   await expect(days).toHaveCount(31);
@@ -78,7 +85,7 @@ test("the sections stand equally far from each other", async ({ page, traits }) 
   const SECTIONS = ["the day", "the ways to other days", "the table", "the kept data", "the way back"];
   await serveChallenge(page, await apiWithYesterdaysJump());
   await openMenu(page);
-  await openChallenge(page, traits);
+  await openChallengeCalendar(page, traits);
   await expect(startButton(page)).toBeVisible();
   const today = await gaps();
   await press(button(page, "Poprzedni dzień"), traits);
@@ -98,7 +105,10 @@ test("the calendar folds from its heading and stays folded until the game is clo
   await openMenu(page);
   await openChallenge(page, traits);
   const fold = button(page, "Kalendarz");
-  await expect(fold).toHaveAttribute("aria-expanded", "true");
+  // On a phone, whose first screen it would fill, it starts folded; on a computer and a tablet unfolded.
+  const phone = /^(android|iphone)-/.test(traits.project);
+  await expect(fold).toHaveAttribute("aria-expanded", String(!phone));
+  await unfoldCalendar(page, traits);
   await press(fold, traits);
   await expect(fold).toHaveAttribute("aria-expanded", "false");
   await expect(calendarDays(page)).toHaveCount(0);
@@ -114,7 +124,7 @@ test("the calendar folds from its heading and stays folded until the game is clo
 test("no day before the challenge began is offered", async ({ page, traits }) => {
   await serveChallenge(page, memoryApi(Date.now(), dayAt(Date.now() - DAY_MS)));
   await openMenu(page);
-  await openChallenge(page, traits);
+  await openChallengeCalendar(page, traits);
   await expect(calendarDays(page)).toHaveCount(2);
   await press(button(page, "Pierwszy dzień"), traits);
   await expect(calendarDays(page).first()).toBeChecked();
@@ -131,7 +141,7 @@ test("days passed quickly in the calendar are not asked for", async ({ page, tra
   await serveChallenge(page);
   await page.clock.install();
   await openMenu(page);
-  await openChallenge(page, traits);
+  await openChallengeCalendar(page, traits);
   await expect(calendarDays(page)).toHaveCount(31);
   const asked = tablesAsked(page);
   await page.clock.pauseAt(Date.now() + 1000);
@@ -150,7 +160,7 @@ test("a day just chosen is waited for also when a new name reaches the table mea
   await page.clock.install();
   await openMenu(page);
   await keepChallenge(page, { key: OTHER_PLAYER_KEY, name: "Jussi", days: [dayAt(dayMs)], pending: null });
-  await openChallenge(page, traits);
+  await openChallengeCalendar(page, traits);
   await nameField(page).fill("Ala");
   const release = await hold(page, "name");
   await press(button(page, "Zmień imię"), traits);
