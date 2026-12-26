@@ -81,7 +81,8 @@ function TableRows({ table, watchable, folded, halfMetres, onWatch }: Props) {
       {!folded && rows.length > 0 && (
         <ul className="replay-list">
           {rows.map((row, at) => {
-            const name = T().placeName(row.place, row.name);
+            const tagged = row.tag === null ? row.name : [row.name, row.tag].join(UI_TEXT.punctuation.parts);
+            const name = T().placeName(row.place, tagged);
             // The server sends the player's own row after the best ones when it is further down.
             const further = at >= CHALLENGE.TABLE_ROW_COUNT;
             return (

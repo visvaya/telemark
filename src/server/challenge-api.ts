@@ -27,7 +27,7 @@ export interface ApiDeps {
   withinLimit: (limit: Limit, network: string) => Promise<boolean>;
 }
 
-/** Any request, and the start of an attempt, which alone adds to what a day stores. */
+/** Any request, and those that make a day write without a limit of its own: a start of an attempt, a change of name. */
 type Limit = "ask" | "start";
 
 /** The input of a jump, and room for the rest of the message. */
@@ -115,6 +115,15 @@ const sendJump: Handler = async ({ dayStore, nowMs }, player, body) => {
   return outcome.ok ? answer(outcome.result) : refusal(outcome.error);
 };
 
+const renamePlayer: Handler = async ({ dayStore, nowMs }, player, body) => {
+  const name = cleanTeamName(field(body, "name"));
+  if (name === undefined) return refusal("badRequest");
+  if (!isNameAllowed(name)) return refusal("badName");
+  const day = dayAt(nowMs());
+  if (field(body, "day") !== day) return refusal("dayOver");
+  return (await dayStore(day).rename(player, name)) ? answer({}) : refusal("notFound");
+};
+
 const forgetPlayer: Handler = async ({ dayStore, nowMs }, player, body) => {
   const day = field(body, "day");
   if (typeof day !== "string") return refusal("badRequest");
@@ -128,6 +137,7 @@ const POST_HANDLERS: ReadonlyMap<string, Handler> = new Map([
   ["attempt", startAttempt],
   ["use", useAttempt],
   ["jump", sendJump],
+  ["name", renamePlayer],
   ["forget", forgetPlayer],
 ]);
 
@@ -161,7 +171,8 @@ export async function answerChallenge(request: Request, deps: ApiDeps): Promise<
   if (request.method === "GET") return read(deps, request, path);
   const handler = request.method === "POST" ? POST_HANDLERS.get(path) : undefined;
   if (handler === undefined) return refusal("notFound");
-  if (handler === startAttempt && !(await deps.withinLimit("start", network))) return refusal("tooMany");
+  const writes = handler === startAttempt || handler === renamePlayer;
+  if (writes && !(await deps.withinLimit("start", network))) return refusal("tooMany");
   const player = await playerOf(request);
   if (player === null) return refusal("noKey");
   const body = await bodyOf(request);

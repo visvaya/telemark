@@ -325,6 +325,8 @@ export const messages: Messages = {
     name: "Nom au tableau",
     nameMissing: "Pour sauter, il faut un nom pour le tableau.",
     badName: "Ce nom ne peut pas figurer dans le tableau\u00a0: il en faut un autre.",
+    changeName: "Changer le nom",
+    nameChanged: "Le nom dans le tableau est changé.",
     jump: "Sauter",
     asking: "Demande au serveur…",
     loading: "Chargement du tableau…",

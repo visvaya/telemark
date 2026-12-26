@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { lastStartMs, NO_ATTEMPT, startAttempt, type AttemptMemory, type OpenAttempt } from "../challenge/attempt";
 import {
+  changeName,
   fetchDay,
   forgetDay,
   playerKeyFrom,
@@ -33,7 +34,7 @@ import { useLatest } from "./use-latest";
 
 export const send: Send = async (url, init) => fetch(url, init);
 
-/** Why a jump of the challenge did not start: the server or the network, or the jump before it still waits. */
+/** Why a jump of the challenge did not start or a name did not change: the server or the network, or the jump before it still waits. */
 export type StartFailure = ClientError | "pendingFirst";
 type Start = { ok: true; value: OpenAttempt } | { ok: false; error: StartFailure };
 type ForgetState = "idle" | "busy" | "done" | "failed";
@@ -192,8 +193,8 @@ export function useChallenge(save: SaveData, update: Update, screenKind: string)
   /** The jumper of the last attempt stayed on the gate too long. */
   const [lapsed, setLapsed] = useState(false);
   const memory = useRef<AttemptMemory>(NO_ATTEMPT);
-  /** A start is on its way, also after the screen that asked for it has been left. */
-  const [starting, setStarting] = useState(false);
+  /** What is on its way to the server, also after the screen that asked for it has been left. */
+  const [asking, setAsking] = useState<"start" | "name" | null>(null);
   const { sending, resend, reset } = useSending(saved, save.challenge !== null, keep, changed);
   const { forgetState, forget, resetForget } = useForget(saved, keep, changed);
 
@@ -227,8 +228,24 @@ export function useChallenge(save: SaveData, update: Update, screenKind: string)
     return answer;
   };
   const start = async (today: string, jumper: string) => {
-    setStarting(true);
-    return ask(today, jumper).finally(() => setStarting(false));
+    setAsking("start");
+    return ask(today, jumper).finally(() => setAsking(null));
+  };
+  /** Changes the name in today's table; null once it is done. A jump still kept goes first: it brings its own name. */
+  const rename = async (today: string, jumper: string): Promise<StartFailure | null> => {
+    const key = saved.current?.key;
+    if (key === undefined) return "noKey";
+    setAsking("name");
+    try {
+      if (saved.current?.pending && (await resend()).at === "waiting") return "pendingFirst";
+      const answer = await changeName(send, key, today, jumper);
+      if (!answer.ok) return answer.error;
+      keep((challenge) => ({ ...challenge, name: jumper }));
+      changed();
+      return null;
+    } finally {
+      setAsking(null);
+    }
   };
   /** `leave` goes back from the jump to the challenge. */
   const jumpHooks = (
@@ -273,8 +290,9 @@ export function useChallenge(save: SaveData, update: Update, screenKind: string)
     lapsed,
     sending,
     resend,
-    starting,
+    asking,
     start,
+    rename,
     jumpHooks,
     forgetState,
     forget: async () => {

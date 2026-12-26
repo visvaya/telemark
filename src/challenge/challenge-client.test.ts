@@ -3,6 +3,7 @@ import { memoryApi } from "../server/test-support/memory-api";
 import { TEST_DAY, TEST_SEED } from "../server/test-support/memory-day";
 import { encodeInputs } from "../storage/input-codec";
 import {
+  changeName,
   fetchDay,
   fetchReplay,
   forgetDay,
@@ -91,6 +92,18 @@ describe("the requests of the challenge", () => {
     }
   });
 
+  it("change the name on one day", async () => {
+    const sent: unknown[] = [];
+    const send: Send = async (url, init) => {
+      sent.push({ url, body: init.body });
+      return Promise.resolve(Response.json({}));
+    };
+    expect(await changeName(send, KEY, TEST_DAY, "Ela")).toEqual({ ok: true, value: null });
+    expect(sent).toEqual([{ url: "/api/challenge/name", body: JSON.stringify({ day: TEST_DAY, name: "Ela" }) }]);
+    // Nobody in the table has this key.
+    expect(await changeName(served().send, KEY, TEST_DAY, "Ela")).toEqual({ ok: false, error: "notFound" });
+  });
+
   it("forget one day at a time", async () => {
     const sent: unknown[] = [];
     const send: Send = async (url, init) => {
@@ -124,7 +137,7 @@ describe("an answer the game cannot use", () => {
     playerCount: 0,
     rows: [],
   };
-  const row = { id: 1, place: 1, name: "Ola", distanceM: 10, points: 5, fell: false, own: false };
+  const row = { id: 1, place: 1, name: "Ola", tag: null, distanceM: 10, points: 5, fell: false, own: false };
 
   it.each([
     ["a page instead of JSON", "<!doctype html>", 200],
@@ -178,7 +191,7 @@ describe("an answer the game cannot use", () => {
   });
 
   it("takes the table when every part of it is there", async () => {
-    const whole = { ...table, rows: [row] };
+    const whole = { ...table, rows: [row, { ...row, id: 2, tag: "4F2" }] };
     expect(await fetchDay(answering(JSON.stringify(whole)), "today", null)).toEqual({ ok: true, value: whole });
   });
 

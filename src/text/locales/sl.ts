@@ -316,6 +316,8 @@ export const messages: Messages = {
     name: "Ime v tabeli",
     nameMissing: "Za skok je potrebno ime za tabelo.",
     badName: "To ime ne more v tabelo: potrebno je drugo.",
+    changeName: "Spremeni ime",
+    nameChanged: "Ime v tabeli je spremenjeno.",
     jump: "Skoči",
     asking: "Sprašujem strežnik…",
     loading: "Nalagam tabelo…",

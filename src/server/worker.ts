@@ -56,6 +56,10 @@ export class ChallengeDay extends DurableObject {
     return this.#store.record(jump, nowMs);
   }
 
+  rename(player: string, name: string): boolean {
+    return this.#store.rename(player, name);
+  }
+
   table(player: string | null): DayTable {
     return this.#store.table(player);
   }

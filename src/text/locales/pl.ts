@@ -504,6 +504,8 @@ export const messages = {
     name: "Imię w tabeli",
     nameMissing: "Do skoku potrzebne jest imię do tabeli.",
     badName: "To imię nie może trafić do tabeli: potrzebne jest inne.",
+    changeName: "Zmień imię",
+    nameChanged: "Imię w tabeli jest zmienione.",
     jump: "Skacz",
     asking: "Pytam serwer…",
     loading: "Wczytuję tabelę…",

@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 import { BLOCKED_PARTS } from "../src/challenge/blocked-words";
 import { DAY_MS, dayAt, dayStartMs } from "../src/challenge/challenge-day";
+import { playerKeyFrom } from "../src/challenge/challenge-client";
 import { CHALLENGE_ERRORS } from "../src/challenge/protocol";
 import {
   backToMenu,
@@ -16,7 +17,7 @@ import {
   storedSave,
   TEXT,
 } from "./support/app";
-import { apiWithYesterdaysJump, OTHER_PLAYER_KEY, serveChallenge } from "./support/challenge-server";
+import { apiWithJumps, apiWithYesterdaysJump, OTHER_PLAYER_KEY, serveChallenge } from "./support/challenge-server";
 import { expect, test, type DeviceTraits } from "./support/fixtures";
 import { letGo, runTo } from "./support/frame-gate";
 import { centerOf, frameNow, playJump, startWithMouse, startWithTouch, whenReached } from "./support/jump";
@@ -179,6 +180,41 @@ test("a day has three attempts and no more", async ({ page, traits }) => {
   }
   await expect(page.getByText("Dzisiejsze próby są już wykorzystane.")).toBeVisible();
   await expect(page.getByRole("button", { name: START, exact: true })).toHaveCount(0);
+  // Nothing left to name: no jump of the day is in the table.
+  await expect(nameField(page)).toHaveCount(0);
+});
+
+test("a name in the table is changed without a jump, and tells players of one name apart", async ({ page, traits }) => {
+  const dayMs = dayStartMs(dayAt(Date.now())) ?? 0;
+  const api = await apiWithJumps([
+    { key: OTHER_PLAYER_KEY, name: "Jussi", startMs: dayMs },
+    { key: playerKeyFrom(new Uint8Array(32).fill(8)), name: "Ala", startMs: dayMs },
+  ]);
+  const { net } = await serveChallenge(page, api);
+  await openMenu(page);
+  await keepChallenge(page, { key: OTHER_PLAYER_KEY, name: "Jussi", days: [dayAt(dayMs)], pending: null });
+  await openChallenge(page, traits);
+  const change = button(page, "Zmień imię");
+  const own = rows(page).filter({ hasText: "(ty)" });
+  await expect(own).toContainText("Jussi (ty)");
+  await expect(change).toHaveCount(0);
+
+  const [refused = ""] = BLOCKED_PARTS;
+  await nameField(page).fill(refused);
+  await press(change, traits);
+  await expect(nameField(page)).toBeFocused();
+  await expect(nameField(page)).toHaveAttribute("aria-invalid", "true");
+  expect(net.posts).toEqual([]);
+
+  await nameField(page).fill("Ala");
+  await press(change, traits);
+  await expect(own).toContainText(/Ala · [0-9A-F]{3} \(ty\)/);
+  await expect(rows(page).filter({ hasNotText: "(ty)" })).toContainText(/Ala · [0-9A-F]{3}/);
+  await expect(change).toHaveCount(0);
+  await expect(page.getByText("Imię w tabeli jest zmienione.")).toBeFocused();
+  await expect(attemptsLeft(page, 2)).toBeVisible();
+  expect(net.posts).toEqual([{ action: "name", body: { day: dayAt(dayMs), name: "Ala" } }]);
+  expect(await storedChallenge(page)).toMatchObject({ name: "Ala" });
 });
 
 test("the jumps of a past day can be watched, and the way back is to that day", async ({ page, traits }) => {

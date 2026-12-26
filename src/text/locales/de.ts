@@ -314,6 +314,8 @@ export const messages: Messages = {
     name: "Name in der Tabelle",
     nameMissing: "Für den Sprung braucht es einen Namen für die Tabelle.",
     badName: "Dieser Name kann nicht in die Tabelle: Es braucht einen anderen.",
+    changeName: "Namen ändern",
+    nameChanged: "Der Name in der Tabelle ist geändert.",
     jump: "Springen",
     asking: "Server wird gefragt…",
     loading: "Tabelle wird geladen…",

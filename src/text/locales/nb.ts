@@ -305,6 +305,8 @@ export const messages: Messages = {
     name: "Navn i tabellen",
     nameMissing: "Et hopp krever et navn til tabellen.",
     badName: "Dette navnet kan ikke stå i tabellen: det trengs et annet.",
+    changeName: "Endre navnet",
+    nameChanged: "Navnet i tabellen er endret.",
     jump: "Hopp",
     asking: "Spør serveren…",
     loading: "Laster tabellen…",

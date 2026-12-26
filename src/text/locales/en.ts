@@ -323,6 +323,8 @@ export const messages: Messages = {
     name: "Name in the table",
     nameMissing: "A jump needs a name for the table.",
     badName: "This name cannot go into the table: another one is needed.",
+    changeName: "Change the name",
+    nameChanged: "The name in the table is changed.",
     jump: "Jump",
     asking: "Asking the server…",
     loading: "Loading the table…",

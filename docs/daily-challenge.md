@@ -11,6 +11,11 @@ The numbers are in `src/challenge/challenge-rules.ts`.
 - A day runs from midnight to midnight UTC. Its hill comes from the list of the game's own hills, a different one
   each day, and its wind from a seed drawn on the server when the first attempt of the day starts.
 - A player has three attempts, and the best one goes to the table. Players equal on points share a place.
+- A name is only a label: two players may have the same one. The table then shows a tag with each of them, the first
+  three characters of the hash of the player's key, which stays the same from day to day. Names that differ only in
+  the case of their letters count as the same.
+- The table shows a player under the last name given, with a jump or with a change of the name on its own. A past day
+  keeps the name it had.
 - An attempt counts from the first frame past the edge of the takeoff (14 ms). A jump left on the gate or on the inrun
   costs nothing. A jump that ends counts wherever it ends.
 - Waiting on the gate changes nothing: the simulation stands still until the start, so nobody gets another wind by
@@ -56,17 +61,18 @@ player did not practise in the same conditions on their own.
 | `POST attempt` | starts an attempt and gives its conditions |
 | `POST use` | the jumper has left the edge: the attempt counts |
 | `POST jump` | the input of a jump; the answer is its result and the place |
+| `POST name` | changes the player's name in the table of today |
 | `POST forget` | deletes the player's jumps and name of the given day |
 
-A jump is refused under a name with a vulgar or hateful word (`src/challenge/name-check.ts`, the words in
-`blocked-words.ts`). The game asks for another name before the attempt starts. The filter stops the plain cases and
-nobody reads the names, so the list is short and leaves out words that are also real names.
+A jump or a change of the name is refused with a vulgar or hateful word in the name (`src/challenge/name-check.ts`, the
+words in `blocked-words.ts`). The game asks for another name before it asks the server. The filter stops the plain cases
+and nobody reads the names, so the list is short and leaves out words that are also real names.
 
 An error is a word from `CHALLENGE_ERRORS` (`src/challenge/protocol.ts`) with its HTTP status. Answers are never
-cached. A network (an IPv4 address or an IPv6 /64) may ask 60 times and start 4 attempts a minute, a message has a size
-limit, and a day takes 7000 attempts. At that rate one network starts at most 5760 of them. The host counts
-approximately and in each of its locations, so this is no guarantee, and two networks, such as the IPv4 and the IPv6 one
-of a home, can fill a day. Then nobody new can start until midnight UTC.
+cached. A network (an IPv4 address or an IPv6 /64) may ask 60 times a minute, 4 of them to start an attempt or change a
+name, a message has a size limit, and a day takes 7000 attempts. At that rate one network starts at most 5760 of them.
+The host counts approximately and in each of its locations, so this is no guarantee, and two networks, such as the IPv4
+and the IPv6 one of a home, can fill a day. Then nobody new can start until midnight UTC.
 
 A day's table is kept ready in one row, so that a look at it reads a few rows however many have jumped. The host's free
 plan answers a limited number of requests a day; a flood of them can stop the challenge until midnight UTC, while the
@@ -75,8 +81,9 @@ rest of the game, which is static files, still loads.
 ## In the game
 
 "Wyzwanie dnia" in the main menu shows the hill of the day, the name in the table, the jump, the table of today and of
-past days with their replays, what the server keeps and its removal. The single-file page does not offer it, as it has
-no server.
+past days with their replays, what the server keeps and its removal. A button that changes the name comes up once the
+name typed differs from the player's in the table. The single-file page does not offer the challenge, as it has no
+server.
 
 The jump is the competition jump without a restart or another hill. While the gate waits, the simulation takes no step
 and nothing is recorded; the snow and the light of the start keep moving. A jumper still on the gate 13 minutes after

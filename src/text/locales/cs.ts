@@ -306,6 +306,8 @@ export const messages: Messages = {
     name: "Jméno v tabulce",
     nameMissing: "Ke skoku je potřeba jméno do tabulky.",
     badName: "Toto jméno do tabulky nemůže: je potřeba jiné.",
+    changeName: "Změnit jméno",
+    nameChanged: "Jméno v tabulce je změněné.",
     jump: "Skočit",
     asking: "Ptám se serveru…",
     loading: "Načítám tabulku…",

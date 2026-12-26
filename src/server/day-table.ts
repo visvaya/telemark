@@ -80,6 +80,16 @@ function keepTop(sql: Sql, before: ScoredJump | null, after: ScoredJump | null):
   sql("UPDATE top SET content = ? WHERE id = 1", JSON.stringify({ points: all, jumps } satisfies Top));
 }
 
+/** Shows a player of the table under another name; false for one who is not in it. */
+export function renamePlayer(sql: Sql, player: string, name: string): boolean {
+  const before = bestOf(sql, player);
+  if (before !== null && before.name !== name) {
+    sql("UPDATE best SET name = ? WHERE player = ?", name, player);
+    keepTop(sql, before, before);
+  }
+  return before !== null;
+}
+
 /** Takes a player's jump into the table when it is their best, and their name, the last one given, in any case. */
 export function putJump(sql: Sql, jump: ScoredJump): void {
   const before = bestOf(sql, jump.player);
@@ -87,22 +97,20 @@ export function putJump(sql: Sql, jump: ScoredJump): void {
     before === null ||
     jump.pointsHundredths > before.pointsHundredths ||
     (jump.pointsHundredths === before.pointsHundredths && jump.distanceCm > before.distanceCm);
-  if (jump.distanceCm > 0 && better) {
-    sql(
-      "INSERT OR REPLACE INTO best (player, attempt_id, name, distance_cm, points_hundredths, fell, sent_ms) VALUES (?, ?, ?, ?, ?, ?, ?)",
-      jump.player,
-      jump.attemptId,
-      jump.name,
-      jump.distanceCm,
-      jump.pointsHundredths,
-      jump.fell ? 1 : 0,
-      jump.sentMs,
-    );
-  } else if (before !== null && before.name !== jump.name) {
-    sql("UPDATE best SET name = ? WHERE player = ?", jump.name, jump.player);
-  } else {
+  if (jump.distanceCm === 0 || !better) {
+    renamePlayer(sql, jump.player, jump.name);
     return;
   }
+  sql(
+    "INSERT OR REPLACE INTO best (player, attempt_id, name, distance_cm, points_hundredths, fell, sent_ms) VALUES (?, ?, ?, ?, ?, ?, ?)",
+    jump.player,
+    jump.attemptId,
+    jump.name,
+    jump.distanceCm,
+    jump.pointsHundredths,
+    jump.fell ? 1 : 0,
+    jump.sentMs,
+  );
   keepTop(sql, before, bestOf(sql, jump.player));
 }
 
@@ -113,24 +121,29 @@ export function removePlayer(sql: Sql, player: string): void {
   keepTop(sql, before, null);
 }
 
+/** So much of a player's hash tells apart the few who share a name, and says nothing of the key behind it. */
+const TAG_CHARS = 3;
+const tagOf = (player: string): string => player.slice(0, TAG_CHARS).toUpperCase();
+/** Names that differ only in the case of their letters count as one. */
+const sameName = (a: ScoredJump, b: ScoredJump): boolean => a.name.toLowerCase() === b.name.toLowerCase();
+
 /** The rows a player sees: the top, and their own below it when it is further down. */
 export function tableRows(sql: Sql, player: string | null): { playerCount: number; rows: readonly TableRow[] } {
   const { points, jumps } = readTop(sql);
-  const rowOf = (jump: ScoredJump): TableRow => ({
+  const own = player === null || jumps.some((jump) => jump.player === player) ? null : bestOf(sql, player);
+  const shown = own === null ? jumps : [...jumps, own];
+  const rows = shown.map((jump) => ({
     id: jump.attemptId,
     // One more than the number of players with more points, so equal points share a place.
     place: points.indexOf(jump.pointsHundredths) + 1,
     name: jump.name,
+    tag: shown.some((other) => other !== jump && sameName(other, jump)) ? tagOf(jump.player) : null,
     distanceM: jump.distanceCm / 100,
     points: jump.pointsHundredths / 100,
     fell: jump.fell,
     own: jump.player === player,
-  });
-  const rows = jumps.map(rowOf);
-  const playerCount = points.length;
-  if (player === null || rows.some((row) => row.own)) return { playerCount, rows };
-  const own = bestOf(sql, player);
-  return { playerCount, rows: own === null ? rows : [...rows, rowOf(own)] };
+  }));
+  return { playerCount: points.length, rows };
 }
 
 /** The name a jump of the table stands under; null for a jump that is not in it. */

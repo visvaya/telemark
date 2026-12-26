@@ -308,6 +308,8 @@ export const messages: Messages = {
     name: "順位表の名前",
     nameMissing: "ジャンプするには、順位表の名前が必要です。",
     badName: "この名前は順位表に使えません。別の名前が必要です。",
+    changeName: "名前を変更",
+    nameChanged: "順位表の名前を変更しました。",
     jump: "ジャンプする",
     asking: "サーバーに問い合わせ中…",
     loading: "順位表を読み込み中…",
