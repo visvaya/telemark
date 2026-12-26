@@ -106,6 +106,7 @@ export const messages: Messages = {
     navigation: "Main menu",
     training: "Training",
     competition: "Competition",
+    challenge: "Daily challenge",
     replays: "Replays",
     outfit: "Outfit",
     settings: "Settings",
@@ -305,6 +306,78 @@ export const messages: Messages = {
 
   nowPlaying: {
     training: (hillLabel) => `Training: ${hillLabel}`,
+    challenge: (hillLabel: string) => `Daily challenge: ${hillLabel}`,
+  },
+
+  challenge: {
+    title: "Daily challenge",
+    intro: (attempts: number) =>
+      `One hill and the same wind for everyone. You have ${attempts} attempts a day, and the best one goes into the table. An attempt counts only after the takeoff.`,
+    today: "Today",
+    dayHeading: (day: string, hillLabel: string) => `${day}: ${hillLabel}`,
+    previousDay: "Previous day",
+    nextDay: "Next day",
+    nextHill: (time: string) => `A new hill at\u00a0${time}.`,
+    attemptsLeft: (count: number) => `Attempts left: ${count}`,
+    noAttempts: "Today’s attempts are all used.",
+    name: "Name in the table",
+    nameMissing: "A jump needs a name for the table.",
+    badName: "This name cannot go into the table: another one is needed.",
+    jump: "Jump",
+    asking: "Asking the server…",
+    loading: "Loading the table…",
+    retry: "Try again",
+    errors: {
+      offline: "No connection to the server. The rest of the game works without a network.",
+      tooMany: "Too many requests in a short time: you can try again in a moment.",
+      failed: "The server did not answer correctly. You can try again in a moment.",
+      otherRevision:
+        "This version of the game is older than the challenge. The challenge opens once the game is updated.",
+      dayFull: "The server takes no more new attempts today.",
+      dayOver: "That day has ended: below is the new hill.",
+    },
+    tableName: "Table",
+    placeName: (place: number, name: string) => `${place}. ${name}`,
+    ownName: (name: string) => `${name} (you)`,
+    points: (points: string) => `${points}\u00a0pts`,
+    empty: "The table is still empty.",
+    watch: "Watch",
+    watchJump: (name: string) => `Watch the jump: ${name}`,
+    watchLater: "The jumps of this day can be watched once it ends.",
+    keeps: (days: number) =>
+      `The server keeps the name, the jump with its result, the times it started and was sent, and a code made on this device for ${days}\u00a0days after the day of the jump. Everyone sees the name and the result in the table, and can watch the jump once the day is over. During the day the server counts the attempts used with the code. It asks for no e-mail and no password.`,
+    forget: "Delete my results",
+    confirmForget: "Really delete your results?",
+    confirmForgetNote: "They are deleted when you choose “Really delete your results?” once more.",
+    forgetting: "Deleting…",
+    forgotten: "Your results are deleted. The attempts used today stay used.",
+    forgetFailed: "Not all results could be deleted: you can try again.",
+    yourJump: (result: string) => `Your jump: ${result}`,
+    place: (place: number) => `Place in the table: ${place}.`,
+    sending: "Sending the jump…",
+    waiting: {
+      kept: (minutes: number) =>
+        `The jump waits to be sent. The server takes it for ${minutes}\u00a0minutes from the start of its attempt.`,
+    },
+    resend: "Send again",
+    pendingFirst: "The previous jump has to arrive first.",
+    lapsed:
+      "The jump did not begin: the wait on the gate was so long that the server would no longer take it. No attempt is used.",
+    dropped: {
+      expired: (minutes: number) =>
+        `The jump could not be saved: more than ${minutes} minutes passed since the attempt began.`,
+      alreadySent: "This attempt already has a saved jump.",
+      otherRevision:
+        "The jump could not be saved: it comes from another version of the game than the current challenge.",
+      badName: "The jump could not be saved: this name cannot go into the table.",
+      other: "The server did not accept the jump.",
+    },
+    backToChallenge: "Back to the daily challenge",
+    leave: {
+      free: "Leaving before the takeoff costs no attempt.",
+      used: "The attempt is used: leaving now loses this jump.",
+      scored: "The result of the jump counts.",
+    },
   },
 
   replays: {
@@ -570,7 +643,7 @@ export const messages: Messages = {
       },
       {
         title: "Privacy",
-        text: "The game published online counts visits with Cloudflare Web Analytics. Each time the page loads, a Cloudflare script in the browser reads its address, the page you came from, loading times, and the name and version of the browser and system, and then sends them to Cloudflare; Cloudflare works out the country from the IP address. The script stores nothing on the device, and Cloudflare states that it does not track visitors between sites. You can turn counting off in the settings (“Count my visits”); the change takes effect the next time the game loads. Turning the script off or blocking it changes nothing in the game. Settings, records, replays and DSJ2 files stay in the browser and are not sent anywhere.",
+        text: "The game published online counts visits with Cloudflare Web Analytics. Each time the page loads, a Cloudflare script in the browser reads its address, the page you came from, loading times, and the name and version of the browser and system, and then sends them to Cloudflare; Cloudflare works out the country from the IP address. The script stores nothing on the device, and Cloudflare states that it does not track visitors between sites. You can turn counting off in the settings (“Count my visits”); the change takes effect the next time the game loads. Turning the script off or blocking it changes nothing in the game. Settings, records, replays and DSJ2 files stay in the browser and are not sent anywhere. The daily challenge keeps on its server the name in the table, the jump with its result, the times it started and was sent, and a code made on the device for 30 days after the day of the jump; “Delete my results” on the screen of the challenge removes them earlier. Everyone sees the name and the result in the table, and can watch the jump once the day is over. During the day the server counts the attempts used with the code. The network address only serves to limit the number of requests and is not stored. The server asks for no e-mail and no password.",
       },
     ],
   },
@@ -889,6 +962,7 @@ export const messages: Messages = {
         replay: "CLICK: PAUSE   ESC: MENU",
         replayMenu: "CLICK: MENU",
         nextJump: "CLICK: JUMP AGAIN   ESC: MENU",
+        onward: "CLICK: CONTINUE   ESC: MENU",
         replayReady: "P: WATCH · S: KEEP",
         start: "LEFT BUTTON: START",
         takeoff: "BOTH BUTTONS AT THE EDGE",
@@ -901,6 +975,7 @@ export const messages: Messages = {
         replay: "TAP THE PICTURE: PAUSE",
         replayMenu: "TAP THE PICTURE: MENU",
         nextJump: "L: JUMP AGAIN",
+        onward: "L: CONTINUE",
         replayReady: "IN THE MENU: WATCH OR KEEP THE JUMP",
         start: "L: START",
         takeoff: "L+R AT THE EDGE: TAKEOFF",
@@ -913,6 +988,7 @@ export const messages: Messages = {
         replay: "TAP THE PICTURE: PAUSE",
         replayMenu: "TAP THE PICTURE: MENU",
         nextJump: "TAP THE SCREEN: JUMP AGAIN",
+        onward: "TAP THE SCREEN: CONTINUE",
         replayReady: "IN THE MENU: WATCH OR KEEP THE JUMP",
         start: "TAP THE SCREEN: START",
         takeoff: "TWO THUMBS AT THE EDGE: TAKEOFF",

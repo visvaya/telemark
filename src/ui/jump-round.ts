@@ -30,6 +30,8 @@ interface StepRequest {
   leftHeld: boolean;
   /** The hill record from before this jump. */
   record: HillRecord | undefined;
+  /** How a frame of this jump is made: as a training jump's unless it says otherwise. */
+  step?: (jump: TrainingJump, input: FrameInput) => TrainingJump;
 }
 
 /**
@@ -38,7 +40,7 @@ interface StepRequest {
  */
 export function stepJump(
   start: TrainingJump,
-  { steps, leftHeld, record }: StepRequest,
+  { steps, leftHeld, record, step = stepTrainingJump }: StepRequest,
   takeFrame: (logic: JumpLogicState) => FrameInput,
 ): JumpSteps {
   let jump = start;
@@ -50,9 +52,12 @@ export function stepJump(
     const prev = jump.state;
     const input = takeFrame(prev.logic);
     leftDown ||= input.left;
+    const over = isJumpOver(jump);
+    jump = step(jump, input);
+    // A held simulation makes no frame: nothing to record, hear or feel.
+    if (!over && jump.state === prev) continue;
     // Once the jumper stands still the simulation takes no more input.
-    if (!isJumpOver(jump)) taken.push(input);
-    jump = stepTrainingJump(jump, input);
+    if (!over) taken.push(input);
     if (!prev.logic.finished && jump.state.logic.finished) {
       const L = jump.state.logic;
       touchdown = { newRecord: beatsRecord({ distanceM: L.distanceM, fell: L.fallType !== 0 }, record) };

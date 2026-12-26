@@ -20,6 +20,8 @@ export interface TrainingJump {
   framesAfterEnd: number;
   /** How far the displayed wind has carried the air so far, in metres (moves the falling snow; visual only). */
   windDriftM: { x: number; y: number };
+  /** Frames the simulation was held for (a challenge jumper on the gate); only the scenery goes on in them. */
+  heldFrames: number;
 }
 
 export function startTrainingJump(hill: HillChoice, seed: number, pointsRule: PointsRule): TrainingJump {
@@ -67,13 +69,26 @@ function jumpFrom(
     presentation,
     pointsRule,
   };
-  return { hill, setup, state: createJump(setup), seed, framesAfterEnd: 0, windDriftM: { x: 0, y: 0 } };
+  const windDriftM = { x: 0, y: 0 };
+  return { hill, setup, state: createJump(setup), seed, framesAfterEnd: 0, windDriftM, heldFrames: 0 };
 }
+
+/** How far the air has drifted one frame later. */
+function drifted(jump: TrainingJump): TrainingJump["windDriftM"] {
+  const wind = displayedWindMPerS(jump.state.wind);
+  return { x: jump.windDriftM.x + wind.x * FRAME_S, y: jump.windDriftM.y + wind.y * FRAME_S };
+}
+
+/** The session one frame later with the simulation held: the air moves, and nothing of the jump does. */
+export const holdTrainingJump = (jump: TrainingJump): TrainingJump => ({
+  ...jump,
+  windDriftM: drifted(jump),
+  heldFrames: jump.heldFrames + 1,
+});
 
 /** The session one simulation frame later; once the jump is over only the presentation clock moves. */
 export function stepTrainingJump(jump: TrainingJump, input: FrameInput): TrainingJump {
-  const wind = displayedWindMPerS(jump.state.wind);
-  const windDriftM = { x: jump.windDriftM.x + wind.x * FRAME_S, y: jump.windDriftM.y + wind.y * FRAME_S };
+  const windDriftM = drifted(jump);
   if (!jumpRunning(jump.state)) {
     return { ...jump, windDriftM, framesAfterEnd: jump.framesAfterEnd + 1 };
   }

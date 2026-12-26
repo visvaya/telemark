@@ -1,4 +1,8 @@
 import type { Locator, Page } from "@playwright/test";
+import { DAY_MS, dayAt } from "../../src/challenge/challenge-day";
+import type { ChallengeSave } from "../../src/storage/challenge-save";
+import { CHALLENGE_KEY } from "../../src/storage/save-store";
+import { apiWithYesterdaysJump, OTHER_PLAYER_KEY, serveChallenge } from "./challenge-server";
 import { expect, type DeviceTraits } from "./fixtures";
 import { asSet } from "./typeset-text";
 
@@ -7,6 +11,7 @@ export const TEXT = {
   menuHeading: "Główne menu",
   training: "Trening",
   competition: "Zawody",
+  challenge: "Wyzwanie dnia",
   contestStart: "Rozpocznij zawody",
   contestNext: /^Dalej: skacze /,
   contestAbandon: "Przerwij zawody",
@@ -179,9 +184,34 @@ export async function openCompetitionSetup(page: Page, traits: DeviceTraits): Pr
 }
 
 /** The save as stored, or null before the first write. */
-export async function storedSave(page: Page): Promise<unknown> {
-  const json = await page.evaluate((key) => localStorage.getItem(key), SAVE_KEY);
+export async function storedSave(page: Page, storageKey: string = SAVE_KEY): Promise<unknown> {
+  const json = await page.evaluate((key) => localStorage.getItem(key), storageKey);
   return json === null ? null : (JSON.parse(json) as unknown);
+}
+
+/** Gives the device a part of the daily challenge, as jumps of earlier visits would have, and loads the game anew. */
+export async function keepChallenge(page: Page, challenge: ChallengeSave): Promise<void> {
+  await page.evaluate(({ key, json }) => localStorage.setItem(key, json), {
+    key: CHALLENGE_KEY,
+    json: JSON.stringify(challenge),
+  });
+  await reloadGame(page);
+}
+
+/**
+ * The daily challenge turned to yesterday, with a jump there that is the player's own: a table with a row to watch,
+ * a name in the field and results to delete.
+ */
+export async function openPastChallengeDay(page: Page, traits: DeviceTraits): Promise<void> {
+  await serveChallenge(page, await apiWithYesterdaysJump());
+  // After the reload below a service worker would send the page's requests past the router that stands for the server.
+  await page.addInitScript(() => Reflect.deleteProperty(Navigator.prototype, "serviceWorker"));
+  await openMenu(page);
+  const challenge = { key: OTHER_PLAYER_KEY, name: "Jussi", days: [dayAt(Date.now() - DAY_MS)], pending: null };
+  await keepChallenge(page, challenge);
+  await press(button(page, TEXT.challenge), traits);
+  await press(button(page, "Poprzedni dzień"), traits);
+  await expect(page.getByRole("region", { name: "Tabela" }).getByRole("listitem")).toContainText("Jussi (ty)");
 }
 
 /** A record on the built-in hill, as a jump there would keep it; the save must exist already (a change writes it). */
@@ -201,10 +231,11 @@ type ScreenCheck = (screen: string) => Promise<void>;
 
 /**
  * Opens the menu, the outfit screen, the two screens of instructions, the one about the game, the settings, the
- * replays, the setup and the board of a competition, and the hill list
+ * replays, the daily challenge, the setup and the board of a competition, and the hill list
  * in turn and runs `check` on each; ends on the hill list.
  */
 export async function onEachMenuScreen(page: Page, traits: DeviceTraits, check: ScreenCheck): Promise<void> {
+  await serveChallenge(page);
   await openMenu(page);
   await check("menu");
   await openOutfit(page, traits);
@@ -229,6 +260,10 @@ export async function onEachMenuScreen(page: Page, traits: DeviceTraits, check: 
   await press(button(page, TEXT.replays), traits);
   await expect(page.getByRole("heading", { name: TEXT.replays })).toBeVisible();
   await check("replays");
+  await backToMenu(page, traits);
+  await press(button(page, TEXT.challenge), traits);
+  await expect(page.getByText("Tabela jest jeszcze pusta.")).toBeVisible();
+  await check("daily challenge");
   await backToMenu(page, traits);
   await openCompetitionSetup(page, traits);
   await check("competition setup");

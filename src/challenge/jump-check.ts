@@ -26,7 +26,6 @@ export function challengeHill(hillId: string): HillChoice | null {
   return spec === undefined ? null : hillChoiceOf(spec);
 }
 
-/** @internal Exported for tests and tools; the game does not import it. */
 export const startChallengeJump = (hill: HillChoice, seed: number): TrainingJump =>
   startTrainingJump(hill, seed, "centimetre");
 
@@ -38,7 +37,6 @@ const nextFrame = (jump: TrainingJump): number => jump.state.logic.frame + 1;
 /**
  * Whether the jumper waits on the gate for the start press. The simulation stands still meanwhile, so the wind a
  * player meets does not depend on how long they wait.
- * @internal Exported for tests and tools; the game does not import it.
  */
 export const waitsOnGate = (jump: TrainingJump, input: FrameInput): boolean =>
   nextFrame(jump) === START_MIN_FRAME && !input.left;

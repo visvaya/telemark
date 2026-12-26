@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ChangeEvent, type RefObject } from "react";
+import { useRef, useState, type ChangeEvent, type RefObject } from "react";
 import type { HillChoice } from "../game/hill-choice";
 import { REPLAY_FILE_MAX_BYTES } from "../storage/replay-file";
 import {
@@ -33,6 +33,7 @@ import { entryPlaysTrue, sourceOfEntry } from "./shelf-replays";
 import { replayAfterRemoval } from "./replay-order";
 import { typedCount } from "./typed-number";
 import { useEntryFocus } from "./use-entry-focus";
+import { useConfirm } from "./use-confirm";
 import { useFocusRescue } from "./use-focus-rescue";
 import { TOUCH_QUERY, useMediaQuery } from "./use-media-query";
 import { useLatest } from "./use-latest";
@@ -41,8 +42,6 @@ import { useNote } from "./use-note";
 import { cleanupOf, type useReplayShelf } from "./use-replay-shelf";
 
 const T = () => UI_TEXT.replays;
-/** How long a first press of "remove" waits for the second. */
-const CONFIRM_MS = 5000;
 /** How many of the oldest replays the clean-up offers to remove at first. */
 const REMOVE_OLDEST_DEFAULT = 10;
 /** The removal of the selected replays, as it waits for its second press. */
@@ -126,26 +125,6 @@ function RemoveOldest(p: {
       </button>
     </div>
   );
-}
-
-/** A removal asked for once and confirmed by a second press, forgotten after a while. */
-function useConfirm() {
-  const [confirming, setConfirming] = useState<string | null>(null);
-  useEffect(() => {
-    if (confirming === null) return undefined;
-    const timer = setTimeout(() => setConfirming(null), CONFIRM_MS);
-    return () => clearTimeout(timer);
-  }, [confirming]);
-  /** True on the second press for `key`; the first only arms it. */
-  const confirmed = (key: string): boolean => {
-    if (confirming === key) {
-      setConfirming(null);
-      return true;
-    }
-    setConfirming(key);
-    return false;
-  };
-  return { confirming, confirmed, disarm: () => setConfirming(null) };
 }
 
 /** The checkbox of a replay's row, which takes the focus when the button that had it is gone with its row. */

@@ -97,6 +97,8 @@ the texts").
 | lądowanie na dwie nogi | the safer landing with lower style marks; never "na dwóch nogach" |
 | noty, noty za styl | the judges' style marks; "wynik" or "punkty" ("pkt") is the total |
 | powtórka | a replay; "zachować" keeps it for good, "wczytać" reads one from a file, "obejrzeć" plays it |
+| wyzwanie dnia | one hill and the same wind for everybody for a day, with a table kept by the server; "Wyzwanie dnia" in the menu |
+| próba | one of the three jumps of a day in the challenge; it is used once the jumper leaves the takeoff |
 | rekord na tym urządzeniu | the hill record the game keeps; never a world record |
 | zawody | what the player sets up in "Zawody": one competition, a world cup or a team cup |
 | konkurs, seria | one competition of two rounds; "1. seria", "2. seria" |
@@ -106,7 +108,7 @@ the texts").
 | suwak powtórki | the slider under the picture of a replay that moves it to any moment |
 | zawodnik, skoczek, gracz, rywale komputerowi | anyone on a list, the figure on the hill, a human player, the computer jumpers |
 | pliki DSJ2 | the player's own Dsj.exe, Dsj.dat and Dsj.ver, from Deluxe Ski Jump 2 ("DSJ2"); "pliki gry" mean only Telemark's own files that the browser keeps |
-| menu główne | the start screen; its items are named as shown: "Trening", "Zawody", "Powtórki", "Strój", "Ustawienia", "Jak skakać", "Gra jako aplikacja", "O grze", "Wczytaj pliki DSJ2" |
+| menu główne | the start screen; its items are named as shown: "Zawody", "Wyzwanie dnia", "Trening", "Powtórki", "Strój", "Ustawienia", "Jak skakać", "Gra jako aplikacja", "O grze", "Wczytaj pliki DSJ2" |
 | menu skoku | the menu over the jump, opened with Esc or the pause button |
 
 Names: "Telemark" (inflected: "Telemarka", "Telemarku"), "Deluxe Ski Jump 2" or "DSJ2", "Jussi Koskela", browsers and

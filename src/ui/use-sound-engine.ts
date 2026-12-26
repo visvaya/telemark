@@ -73,7 +73,7 @@ export function usePageSounds(
   settings: Pick<Settings, "sound" | "soundSet" | "ownVolume" | "originalVolume" | "originalImproved">,
   samples: OriginalSamples | null,
 ): PageSounds {
-  const onJumpScreen = screen === "jump" || screen === "contest-jump";
+  const onJumpScreen = screen === "jump" || screen === "contest-jump" || screen === "challenge-jump";
   const original = originalSoundChoice(settings, samples);
   // The original's samples carry their own volume.
   const masterVolume = original ? 1 : settings.ownVolume / VOLUME_MAX;

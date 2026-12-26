@@ -112,12 +112,14 @@ async function removeOtherReleases() {
   onlyThisReleaseIsStored = true;
 }
 
-// The path a request asks for, or null when the request is not the worker's business: another origin or
-// another method. Query strings are left out, so they make no copies.
+// The path a request asks for, or null when the request is not the worker's business: another origin, another
+// method, or the daily challenge's server, whose answers no cache may give. Query strings are left out, so they
+// make no copies.
 function ownPathOf(request) {
   if (request.method !== "GET") return null;
   const url = new URL(request.url);
-  return url.origin === globalThis.location.origin ? url.pathname : null;
+  const own = url.origin === globalThis.location.origin && !url.pathname.startsWith("/api/challenge/");
+  return own ? url.pathname : null;
 }
 
 // The network's answer, or a network error when the network fails (a reload stops the requests of the page it

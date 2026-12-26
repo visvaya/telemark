@@ -176,6 +176,7 @@ function drawScene(fb: FrameBuffer, m: JumpViewModel, scenery: Scenery): void {
   const groundBottom = fb.height - BAR_HEIGHT_PX;
   const lightsOn = scenery.lighting !== "day";
   const targetM = m.contest?.neededDistanceM ?? null;
+  const sceneFrame = m.sceneFrame ?? m.frame;
   drawHillScene(
     fb,
     {
@@ -194,14 +195,14 @@ function drawScene(fb: FrameBuffer, m: JumpViewModel, scenery: Scenery): void {
     groundBottom - 1,
     {
       afterSky: (view, c) => {
-        if (clearNight) drawNightSky(c, h, m.look ?? DEFAULT_HILL_LOOK, view, m.frame, SKY_ROWS);
+        if (clearNight) drawNightSky(c, h, m.look ?? DEFAULT_HILL_LOOK, view, sceneFrame, SKY_ROWS);
       },
       afterBackground: (view) => {
-        if (!night) drawBirds(fb, h, view, m.frame);
+        if (!night) drawBirds(fb, h, view, sceneFrame);
       },
       afterFarFence: (view) => {
         if (lightsOn) drawFloodlights(fb, h, view);
-        drawWindSocks(fb, h, view, s, m.frame);
+        drawWindSocks(fb, h, view, s, sceneFrame);
       },
       afterInrun: (view, railPx) => {
         if (lightsOn) drawInrunLamps(fb, h, view, railPx);
@@ -210,7 +211,7 @@ function drawScene(fb: FrameBuffer, m: JumpViewModel, scenery: Scenery): void {
   );
   if (scenery.snowfall) {
     const cam = { x: s.jumper.xM, y: s.jumper.yM, cx: fb.width / 2, cy: groundBottom / 2 };
-    drawSnowfall(fb, m.windDriftM ?? { x: 0, y: 0 }, cam, m.frame, groundBottom);
+    drawSnowfall(fb, m.windDriftM ?? { x: 0, y: 0 }, cam, sceneFrame, groundBottom);
   }
   // HUD: the hill, the wind box (the only wind reading, as in the original), prompts, notes.
   drawText(

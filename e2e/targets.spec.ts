@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { button, onEveryScreen, openJumpControls, openJumpFromStart, TEXT } from "./support/app";
+import { button, onEveryScreen, openJumpControls, openJumpFromStart, openPastChallengeDay, TEXT } from "./support/app";
 import { expect, test } from "./support/fixtures";
 import { focusReport } from "./support/focus";
 import { targetProblems } from "./support/layout-audit";
@@ -11,7 +11,7 @@ test("every control is a large enough target and nothing covers it", async ({ pa
     expect(await targetProblems(page), `targets on "${screen}"`).toEqual([]);
     checked.push(screen);
   });
-  expect(checked.length).toBe(12);
+  expect(checked.length).toBe(13);
 });
 
 test("the headings of the replay groups are large enough targets, open and folded", async ({ page, traits }) => {
@@ -19,6 +19,11 @@ test("the headings of the replay groups are large enough targets, open and folde
   expect(await targetProblems(page), "targets with the groups open").toEqual([]);
   await foldAllGroups(page, traits);
   expect(await targetProblems(page), "targets with the groups folded").toEqual([]);
+});
+
+test("the controls of a past day of the daily challenge are large enough targets", async ({ page, traits }) => {
+  await openPastChallengeDay(page, traits);
+  expect(await targetProblems(page), "targets of a past day").toEqual([]);
 });
 
 /** Presses Tab through the open controls `presses` times; which buttons took the focus and which were covered. */

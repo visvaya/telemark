@@ -30,3 +30,21 @@ export function hillOfDay(startMs: number, hills: readonly HillSpec[] = OWN_HILL
   if (hill === undefined) throw new Error("the challenge has no hill for this day");
   return hill;
 }
+
+/** The shortest wait before a table is asked for again, so that a device whose clock is fast asks no faster. */
+const TABLE_MIN_WAIT_MS = 60_000;
+
+/**
+ * How long after `atMs`, by the device's clock, a table loaded then is asked for again: today's when its day ends, a
+ * past day's when its jumps can be watched, null once they can. At most a day, as a timer set for more than 24 days,
+ * which a slow clock would ask for, goes off at once.
+ */
+export function tableWaitMs(
+  table: { endsAtMs: number; replaysFromMs: number },
+  isToday: boolean,
+  atMs: number,
+): number | null {
+  if (!isToday && table.replaysFromMs <= atMs) return null;
+  const waitMs = (isToday ? table.endsAtMs : table.replaysFromMs) - atMs;
+  return Math.min(Math.max(waitMs, TABLE_MIN_WAIT_MS), DAY_MS);
+}

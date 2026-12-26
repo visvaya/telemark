@@ -1,0 +1,52 @@
+// The server of the daily challenge for the browser tests: its own rules (answerChallenge over days kept in memory),
+// answering under the page's address.
+import { expect, type Page } from "@playwright/test";
+import { playerKeyFrom } from "../../src/challenge/challenge-client";
+import { DAY_MS, dayAt, dayStartMs } from "../../src/challenge/challenge-day";
+import { CHALLENGE_REVISION } from "../../src/challenge/challenge-rules";
+import { pilotJump } from "../../src/challenge/test-support/pilot-jump";
+import { field } from "../../src/game/field";
+import { memoryApi } from "../../src/server/test-support/memory-api";
+import { encodeInputs } from "../../src/storage/input-codec";
+
+const API = "/api/challenge/";
+/** The player whose jump of yesterday the server is given. */
+export const OTHER_PLAYER_KEY = playerKeyFrom(new Uint8Array(32).fill(7));
+
+/**
+ * The challenge's server under the page's address, with the real clock; `down` cuts the page off from it, and
+ * `aheadMs` puts its clock ahead.
+ */
+export async function serveChallenge(page: Page, prepared?: ReturnType<typeof memoryApi>) {
+  const api = prepared ?? memoryApi(Date.now());
+  const net = { down: false, aheadMs: 0, posts: [] as { action: string; body: unknown }[] };
+  await page.route(`**${API}**`, async (route) => {
+    if (net.down) return route.abort("internetdisconnected");
+    api.state.nowMs = Date.now() + net.aheadMs;
+    const request = route.request();
+    const { pathname } = new URL(request.url());
+    const body = request.postData();
+    if (body !== null) net.posts.push({ action: pathname.slice(API.length), body: JSON.parse(body) });
+    const answer = await api.send(pathname, { method: request.method(), headers: await request.allHeaders(), body });
+    return route.fulfill({ status: answer.status, json: answer.body });
+  });
+  return { api, net };
+}
+
+/** A server with a jump of yesterday by the other player, "Jussi": played by the computer, taken as any jump is. */
+export async function apiWithYesterdaysJump() {
+  const api = memoryApi(Date.now());
+  const day = dayAt(Date.now() - DAY_MS);
+  const noonMs = (dayStartMs(day) ?? 0) + DAY_MS / 2;
+  const attempt = "00000000-0000-4000-8000-000000000001";
+  api.state.nowMs = noonMs;
+  const started = await api.start(OTHER_PLAYER_KEY, day, attempt);
+  const [hillId, seed] = [field(started.body, "hillId"), field(started.body, "seed")];
+  if (typeof hillId !== "string" || typeof seed !== "number") throw new TypeError("The server gave no conditions");
+  const { inputs } = pilotJump(hillId, seed, 1);
+  api.state.nowMs = noonMs + 60_000;
+  const jump = { day, attempt, name: "Jussi", inputs: encodeInputs(inputs), revision: CHALLENGE_REVISION };
+  const taken = await api.post("jump", OTHER_PLAYER_KEY, jump);
+  expect(taken.status, "the server takes the seeded jump").toBe(200);
+  return api;
+}

@@ -43,6 +43,8 @@ export const SAME_IN_EVERY_LANGUAGE: readonly string[] = [
 
 export const SAME_IN_LANGUAGES: Readonly<Record<string, readonly LanguageId[]>> = {
   "announcement.distance": ["sk", "sl"],
+  "challenge.ownName": ["cs", "sk"],
+  "challenge.tableName": ["sl"],
   "competition.columns.placeShort": ["cs", "sk", "sl"],
   "competition.menu": ["cs", "en", "fr", "sk"],
   "competition.originalHills": ["cs", "sk"],
@@ -83,6 +85,7 @@ export const SAME_IN_LANGUAGES: Readonly<Record<string, readonly LanguageId[]>> 
 /** Texts that are rightly the same as in English, in the languages listed. */
 export const SAME_AS_ENGLISH_IN_LANGUAGES: Readonly<Record<string, readonly LanguageId[]>> = {
   "announcement.fall": ["nb"],
+  "challenge.points": ["fr"],
   "competition.columns.place": ["fr"],
   "competition.columns.placeShort": ["de", "fr", "nb"],
   "competition.columns.team": ["de"],

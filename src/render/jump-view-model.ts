@@ -51,6 +51,10 @@ export interface JumpViewModel {
    * so the judges' notes still appear one by one.
    */
   frame: number;
+  /** The clock of the sky, the birds, the wind socks and the snow, where the jump's own stands; `frame` when absent. */
+  sceneFrame?: number;
+  /** A jump that is not jumped again: a press after it goes on to what follows. */
+  onwards?: boolean;
   /** The simulation has stopped (the jumper stands still). */
   over: boolean;
   /** Hill record distance, drawn as a line on the landing hill. */

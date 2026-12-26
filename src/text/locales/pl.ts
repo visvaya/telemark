@@ -119,6 +119,7 @@ const hud = {
       replay: "KLIKNIJ: PAUZA   ESC: MENU",
       replayMenu: "KLIKNIJ: MENU",
       nextJump: "KLIKNIJ: JESZCZE RAZ   ESC: MENU",
+      onward: "KLIKNIJ: DALEJ   ESC: MENU",
       /** Under the prompt for the next jump, once the jumper stands still and the jump can be watched and kept. */
       replayReady: "P: OBEJRZYJ · S: ZACHOWAJ",
       start: "LEWY PRZYCISK: START",
@@ -132,6 +133,7 @@ const hud = {
       replay: "DOTKNIJ OBRAZU: PAUZA",
       replayMenu: "DOTKNIJ OBRAZU: MENU",
       nextJump: "L: JESZCZE RAZ",
+      onward: "L: DALEJ",
       replayReady: "W MENU: OBEJRZYJ ALBO ZACHOWAJ SKOK",
       start: "L: START",
       takeoff: "L+P NA PROGU: WYBICIE",
@@ -144,6 +146,7 @@ const hud = {
       replay: "DOTKNIJ OBRAZU: PAUZA",
       replayMenu: "DOTKNIJ OBRAZU: MENU",
       nextJump: "DOTKNIJ EKRANU: JESZCZE RAZ",
+      onward: "DOTKNIJ EKRANU: DALEJ",
       replayReady: "W MENU: OBEJRZYJ LUB ZACHOWAJ SKOK",
       start: "DOTKNIJ EKRANU: START",
       takeoff: "DWA KCIUKI NA PROGU: WYBICIE",
@@ -243,6 +246,7 @@ export const messages = {
     navigation: "Główne menu",
     training: "Trening",
     competition: "Zawody",
+    challenge: "Wyzwanie dnia",
     replays: "Powtórki",
     outfit: "Strój",
     settings: "Ustawienia",
@@ -482,6 +486,76 @@ export const messages = {
 
   nowPlaying: {
     training: (hillLabel: string) => `Trening: ${hillLabel}`,
+    challenge: (hillLabel: string) => `Wyzwanie dnia: ${hillLabel}`,
+  },
+
+  /** The daily challenge: one hill and one wind for everyone, and a table of the best jumps. */
+  challenge: {
+    title: "Wyzwanie dnia",
+    intro: (attempts: number) =>
+      `Jedna skocznia i~ten sam wiatr dla wszystkich. Masz ${attempts} próby dziennie, a~do tabeli liczy się najlepsza. Próba liczy się dopiero po wybiciu.`,
+    today: "Dziś",
+    dayHeading: (day: string, hillLabel: string) => `${day}: ${hillLabel}`,
+    previousDay: "Poprzedni dzień",
+    nextDay: "Następny dzień",
+    nextHill: (time: string) => `Nowa skocznia o\u00a0${time}.`,
+    attemptsLeft: (count: number) => `Pozostałe próby: ${count}`,
+    noAttempts: "Dzisiejsze próby są już wykorzystane.",
+    name: "Imię w tabeli",
+    nameMissing: "Do skoku potrzebne jest imię do tabeli.",
+    badName: "To imię nie może trafić do tabeli: potrzebne jest inne.",
+    jump: "Skacz",
+    asking: "Pytam serwer…",
+    loading: "Wczytuję tabelę…",
+    retry: "Spróbuj ponownie",
+    errors: {
+      offline: "Brak połączenia z serwerem. Reszta gry działa bez sieci.",
+      tooMany: "Za dużo zapytań w krótkim czasie: za chwilę możesz spróbować ponownie.",
+      failed: "Serwer nie odpowiedział poprawnie. Możesz spróbować za chwilę.",
+      otherRevision: "Ta wersja gry jest starsza niż wyzwanie. Wyzwanie ruszy po aktualizacji gry.",
+      dayFull: "Na dziś serwer nie przyjmuje już nowych prób.",
+      dayOver: "Tamten dzień się skończył: poniżej jest nowa skocznia.",
+    },
+    tableName: "Tabela",
+    placeName: (place: number, name: string) => `${place}. ${name}`,
+    ownName: (name: string) => `${name} (ty)`,
+    points: (points: string) => `${points}\u00a0pkt`,
+    empty: "Tabela jest jeszcze pusta.",
+    watch: "Obejrzyj",
+    watchJump: (name: string) => `Obejrzyj skok: ${name}`,
+    watchLater: "Skoki z tego dnia można obejrzeć po jego zakończeniu.",
+    keeps: (days: number) =>
+      `Serwer przechowuje jeszcze ${days}\u00a0dni po dniu skoku imię, skok z~jego wynikiem, godziny jego rozpoczęcia i~wysłania oraz kod utworzony na tym urządzeniu. Imię i~wynik widzą w~tabeli wszyscy, a~po skończonym dniu każdy może obejrzeć skok. Do końca dnia serwer pamięta też, ile prób masz za sobą. Nie pyta o~e-mail ani hasło.`,
+    forget: "Usuń moje wyniki",
+    confirmForget: "Na pewno usunąć twoje wyniki?",
+    confirmForgetNote: "Usuniesz, gdy jeszcze raz wybierzesz „Na pewno usunąć twoje wyniki?”.",
+    forgetting: "Usuwam…",
+    forgotten: "Wyniki są usunięte. Wykorzystane dziś próby zostają wykorzystane.",
+    forgetFailed: "Nie udało się usunąć wszystkich wyników: możesz spróbować ponownie.",
+    yourJump: (result: string) => `Wynik skoku: ${result}`,
+    place: (place: number) => `Miejsce w tabeli: ${place}.`,
+    sending: "Wysyłam skok…",
+    waiting: {
+      kept: (minutes: number) =>
+        `Skok czeka na wysłanie. Serwer przyjmie go przez ${minutes}\u00a0minut od startu próby.`,
+    },
+    resend: "Wyślij ponownie",
+    pendingFirst: "Najpierw musi dotrzeć poprzedni skok.",
+    lapsed:
+      "Skok się nie rozpoczął, bo czekanie na belce trwało za długo i serwer już by go nie przyjął. Próba nie została zużyta.",
+    dropped: {
+      expired: (minutes: number) => `Skoku nie dało się zapisać: od startu próby minęło ponad ${minutes} minut.`,
+      alreadySent: "Ta próba ma już zapisany skok.",
+      otherRevision: "Skoku nie dało się zapisać: pochodzi z innej wersji gry niż obecne wyzwanie.",
+      badName: "Skoku nie dało się zapisać: to imię nie może trafić do tabeli.",
+      other: "Serwer nie przyjął skoku.",
+    },
+    backToChallenge: "Wróć do wyzwania dnia",
+    leave: {
+      free: "Wyjście przed progiem nie zużywa próby.",
+      used: "Próba jest już zużyta: po wyjściu ten skok przepadnie.",
+      scored: "Wynik skoku się liczy.",
+    },
   },
 
   /** The screen for replays of the original game. */
@@ -776,7 +850,7 @@ export const messages = {
       },
       {
         title: "Prywatność",
-        text: "Gra opublikowana w~sieci liczy odwiedziny przez Cloudflare Web Analytics. Przy każdym wczytaniu strony skrypt Cloudflare odczytuje w~przeglądarce jej adres, stronę, z~której przyszło wejście, czasy wczytywania oraz nazwę i~wersję przeglądarki i~systemu, a~potem wysyła je do Cloudflare; Cloudflare ustala kraj na podstawie adresu IP. Skrypt nie zapisuje niczego na urządzeniu, a~Cloudflare deklaruje, że nie śledzi odwiedzających między stronami. Liczenie wyłączysz w~ustawieniach („Licz moje odwiedziny”); zmiana działa od następnego wczytania gry. Wyłączenie ani zablokowanie skryptu niczego w~grze nie zmienia. Ustawienia, rekordy, powtórki i~pliki DSJ2 zostają w~przeglądarce i~nie są nigdzie wysyłane.",
+        text: "Gra opublikowana w~sieci liczy odwiedziny przez Cloudflare Web Analytics. Przy każdym wczytaniu strony skrypt Cloudflare odczytuje w~przeglądarce jej adres, stronę, z~której przyszło wejście, czasy wczytywania oraz nazwę i~wersję przeglądarki i~systemu, a~potem wysyła je do Cloudflare; Cloudflare ustala kraj na podstawie adresu IP. Skrypt nie zapisuje niczego na urządzeniu, a~Cloudflare deklaruje, że nie śledzi odwiedzających między stronami. Liczenie wyłączysz w~ustawieniach („Licz moje odwiedziny”); zmiana działa od następnego wczytania gry. Wyłączenie ani zablokowanie skryptu niczego w~grze nie zmienia. Ustawienia, rekordy, powtórki i~pliki DSJ2 zostają w~przeglądarce i~nie są nigdzie wysyłane. Wyzwanie dnia przechowuje na serwerze imię do tabeli, skok z~jego wynikiem, godziny jego rozpoczęcia i~wysłania oraz kod utworzony na urządzeniu jeszcze 30 dni po dniu skoku; wcześniej usuniesz je przyciskiem „Usuń moje wyniki” na ekranie wyzwania. Imię i~wynik widzą w~tabeli wszyscy, a~po skończonym dniu każdy może obejrzeć skok. Do końca dnia serwer pamięta też, ile prób masz za sobą. Adres sieciowy służy tylko do ograniczania liczby zapytań i~nie jest zapisywany. Serwer nie pyta o~e-mail ani hasło.",
       },
     ],
   },

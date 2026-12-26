@@ -164,9 +164,11 @@ test("a team competition with unwatched rivals runs from the setup to the final 
 
   await expect(page.getByRole("table", { name: FINAL })).toBeVisible();
   await expectTeamBoard(page);
-  for (const place of ["1.", "2."]) {
-    await expect(page.locator(".contest-team .contest-place").getByText(place).first()).toBeVisible();
-  }
+  // Teams level on points share a place.
+  const totals = await page.locator(".contest-team .contest-total-value").allInnerTexts();
+  expect(totals).toHaveLength(4);
+  const places = totals.map((total) => `${totals.indexOf(total) + 1}.`);
+  await expect(page.locator(".contest-team .contest-place")).toHaveText(places);
   // The end of a single competition: no cup to go on with.
   await expect(button(page, "Powtórz zawody")).toBeVisible();
   await press(button(page, "Menu"), traits);

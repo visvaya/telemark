@@ -27,6 +27,10 @@ describe("what the back gesture does", () => {
       kind: "escape",
       depth: 3,
     });
+    expect(backMove({ screen: "challenge-jump", depth: 2 }, historyState("challenge", 1))).toEqual({
+      kind: "escape",
+      depth: 2,
+    });
     // A step over several entries at once.
     expect(backMove({ screen: "jump", depth: 2 }, historyState("menu", 0))).toEqual({ kind: "escape", depth: 1 });
   });
@@ -88,6 +92,11 @@ describe("how another screen changes the history", () => {
       expect(showMove(previous, "contest", 1, "menu")).toEqual({ kind: "replace", depth: 1 });
     },
   );
+
+  it.each(["challenge-jump", "jump"] as const)("goes back to the challenge it came from after a %s", (previous) => {
+    expect(showMove(previous, "challenge", 2, "challenge")).toEqual({ kind: "return", depth: 1 });
+    expect(showMove(previous, "challenge", 1, "menu")).toEqual({ kind: "replace", depth: 1 });
+  });
 
   it("keeps the setup under a board shown after standings read there from a file", () => {
     expect(showMove("cup-standings", "contest", 2, "contest-setup")).toEqual({ kind: "replace", depth: 2 });

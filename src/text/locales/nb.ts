@@ -94,6 +94,7 @@ export const messages: Messages = {
     navigation: "Hovedmeny",
     training: "Trening",
     competition: "Renn",
+    challenge: "Dagens utfordring",
     replays: "Repriser",
     outfit: "Drakt",
     settings: "Innstillinger",
@@ -287,6 +288,77 @@ export const messages: Messages = {
 
   nowPlaying: {
     training: (hillLabel) => `Trening: ${hillLabel}`,
+    challenge: (hillLabel: string) => `Dagens utfordring: ${hillLabel}`,
+  },
+
+  challenge: {
+    title: "Dagens utfordring",
+    intro: (attempts: number) =>
+      `Samme bakke og samme vind for alle. Du har ${attempts} forsøk om dagen, og det beste går inn i tabellen. Et forsøk teller først etter satsen.`,
+    today: "I dag",
+    dayHeading: (day: string, hillLabel: string) => `${day}: ${hillLabel}`,
+    previousDay: "Forrige dag",
+    nextDay: "Neste dag",
+    nextHill: (time: string) => `Ny bakke kl.\u00a0${time}.`,
+    attemptsLeft: (count: number) => `Forsøk igjen: ${count}`,
+    noAttempts: "Dagens forsøk er brukt opp.",
+    name: "Navn i tabellen",
+    nameMissing: "Et hopp krever et navn til tabellen.",
+    badName: "Dette navnet kan ikke stå i tabellen: det trengs et annet.",
+    jump: "Hopp",
+    asking: "Spør serveren…",
+    loading: "Laster tabellen…",
+    retry: "Prøv igjen",
+    errors: {
+      offline: "Ingen forbindelse med serveren. Resten av spillet virker uten nett.",
+      tooMany: "For mange forespørsler på kort tid: du kan prøve igjen om litt.",
+      failed: "Serveren svarte ikke riktig. Du kan prøve igjen om litt.",
+      otherRevision:
+        "Denne versjonen av spillet er eldre enn utfordringen. Utfordringen åpner når spillet er oppdatert.",
+      dayFull: "Serveren tar ikke imot flere nye forsøk i dag.",
+      dayOver: "Den dagen er over: nedenfor er den nye bakken.",
+    },
+    tableName: "Tabell",
+    placeName: (place: number, name: string) => `${place}. ${name}`,
+    ownName: (name: string) => `${name} (deg)`,
+    points: (points: string) => `${points}\u00a0p`,
+    empty: "Tabellen er fortsatt tom.",
+    watch: "Se",
+    watchJump: (name: string) => `Se hoppet: ${name}`,
+    watchLater: "Hoppene fra denne dagen kan ses når dagen er over.",
+    keeps: (days: number) =>
+      `Serveren lagrer navnet, hoppet med resultatet, tidspunktene for når det startet og ble sendt, og en kode laget på denne enheten i ${days}\u00a0dager etter hoppdagen. Alle ser navnet og resultatet i tabellen, og kan se hoppet når dagen er over. I løpet av dagen teller serveren forsøkene som er brukt med koden. Den spør ikke om e-post eller passord.`,
+    forget: "Slett resultatene mine",
+    confirmForget: "Vil du virkelig slette resultatene dine?",
+    confirmForgetNote: "De slettes når du velger «Vil du virkelig slette resultatene dine?» en gang til.",
+    forgetting: "Sletter…",
+    forgotten: "Resultatene er slettet. Forsøkene som er brukt i dag, forblir brukt.",
+    forgetFailed: "Ikke alle resultatene kunne slettes: du kan prøve igjen.",
+    yourJump: (result: string) => `Ditt hopp: ${result}`,
+    place: (place: number) => `Plass i tabellen: ${place}.`,
+    sending: "Sender hoppet…",
+    waiting: {
+      kept: (minutes: number) =>
+        `Hoppet venter på å bli sendt. Serveren tar imot det i ${minutes}\u00a0minutter fra forsøket begynte.`,
+    },
+    resend: "Send igjen",
+    pendingFirst: "Det forrige hoppet må komme frem først.",
+    lapsed:
+      "Hoppet startet ikke: ventingen på bommen varte så lenge at serveren ikke lenger ville tatt imot det. Ingen forsøk er brukt.",
+    dropped: {
+      expired: (minutes: number) =>
+        `Hoppet kunne ikke lagres: det har gått mer enn ${minutes} minutter siden forsøket begynte.`,
+      alreadySent: "Dette forsøket har allerede et lagret hopp.",
+      otherRevision: "Hoppet kunne ikke lagres: det kommer fra en annen versjon av spillet enn utfordringen bruker nå.",
+      badName: "Hoppet kunne ikke lagres: dette navnet kan ikke stå i tabellen.",
+      other: "Serveren tok ikke imot hoppet.",
+    },
+    backToChallenge: "Tilbake til dagens utfordring",
+    leave: {
+      free: "Å gå ut før satsen koster ikke noe forsøk.",
+      used: "Forsøket er brukt: går du ut, går dette hoppet tapt.",
+      scored: "Resultatet av hoppet teller.",
+    },
   },
 
   replays: {
@@ -553,7 +625,7 @@ export const messages: Messages = {
       },
       {
         title: "Personvern",
-        text: "Spillet som ligger på nettet, teller besøk med Cloudflare Web Analytics. Hver gang siden lastes inn, leser et skript fra Cloudflare i nettleseren sidens adresse, siden besøket kom fra, lastetidene og navn og versjon på nettleseren og systemet, og sender dette til Cloudflare; Cloudflare finner landet ut fra IP-adressen. Skriptet lagrer ingenting på enheten, og Cloudflare oppgir at de ikke sporer besøkende mellom nettsteder. Tellingen slår du av i innstillingene («Tell mine besøk»); endringen gjelder fra neste gang spillet lastes inn. Å slå av eller blokkere skriptet endrer ingenting i spillet. Innstillinger, rekorder, repriser og DSJ2-filer blir værende i nettleseren og sendes ikke noe sted.",
+        text: "Spillet som ligger på nettet, teller besøk med Cloudflare Web Analytics. Hver gang siden lastes inn, leser et skript fra Cloudflare i nettleseren sidens adresse, siden besøket kom fra, lastetidene og navn og versjon på nettleseren og systemet, og sender dette til Cloudflare; Cloudflare finner landet ut fra IP-adressen. Skriptet lagrer ingenting på enheten, og Cloudflare oppgir at de ikke sporer besøkende mellom nettsteder. Tellingen slår du av i innstillingene («Tell mine besøk»); endringen gjelder fra neste gang spillet lastes inn. Å slå av eller blokkere skriptet endrer ingenting i spillet. Innstillinger, rekorder, repriser og DSJ2-filer blir værende i nettleseren og sendes ikke noe sted. Dagens utfordring lagrer navnet i tabellen, hoppet med resultatet, tidspunktene for når det startet og ble sendt, og en kode laget på enheten på serveren i 30 dager etter hoppdagen; «Slett resultatene mine» på skjermen for utfordringen fjerner dem tidligere. Alle ser navnet og resultatet i tabellen, og kan se hoppet når dagen er over. I løpet av dagen teller serveren forsøkene som er brukt med koden. Nettverksadressen brukes bare til å begrense antall forespørsler og lagres ikke. Serveren spør ikke om e-post eller passord.",
       },
     ],
   },
@@ -869,6 +941,7 @@ export const messages: Messages = {
         replay: "KLIKK: PAUSE   ESC: MENY",
         replayMenu: "KLIKK: MENY",
         nextJump: "KLIKK: EN GANG TIL   ESC: MENY",
+        onward: "KLIKK: VIDERE   ESC: MENY",
         replayReady: "P: SE · S: BEHOLD",
         start: "VENSTRE KNAPP: START",
         takeoff: "BEGGE KNAPPER PÅ KANTEN",
@@ -881,6 +954,7 @@ export const messages: Messages = {
         replay: "TRYKK PÅ BILDET: PAUSE",
         replayMenu: "TRYKK PÅ BILDET: MENY",
         nextJump: "V: EN GANG TIL",
+        onward: "V: VIDERE",
         replayReady: "I MENYEN: SE ELLER BEHOLD HOPPET",
         start: "V: START",
         takeoff: "V+H PÅ KANTEN: SATS",
@@ -893,6 +967,7 @@ export const messages: Messages = {
         replay: "TRYKK PÅ BILDET: PAUSE",
         replayMenu: "TRYKK PÅ BILDET: MENY",
         nextJump: "TRYKK PÅ SKJERMEN: EN GANG TIL",
+        onward: "TRYKK PÅ SKJERMEN: VIDERE",
         replayReady: "I MENYEN: SE ELLER BEHOLD HOPPET",
         start: "TRYKK PÅ SKJERMEN: START",
         takeoff: "TO TOMLER PÅ KANTEN: SATS",

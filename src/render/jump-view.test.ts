@@ -37,6 +37,23 @@ function barRows(fb: FrameBuffer): Uint32Array {
   return fb.pixels.slice(fb.width * (VIEW_HEIGHT_PX - 11));
 }
 
+/** What the picture is told of a jump on the first own hill, steered by mouse. */
+function ownHillModel() {
+  const hill = OWN_HILLS[0];
+  if (!hill) throw new Error("no hill");
+  return {
+    profile: hill.profile,
+    kPointM: hill.kPointM,
+    hillName: hill.name,
+    playerName: "GRACZ 1",
+    state: startTestJump(hill, 7).state,
+    pointsRule: "dsj2",
+    controls: "mouse",
+    frame: 0,
+    over: false,
+  } as const;
+}
+
 describe("jump view", { timeout: WHOLE_JUMP_TIMEOUT_MS }, () => {
   it("fits the logical width to the screen with square pixels", () => {
     expect(viewWidthFor(1920, 1080)).toBe(356);
@@ -113,24 +130,30 @@ describe("jump view", { timeout: WHOLE_JUMP_TIMEOUT_MS }, () => {
   });
 
   it("names the keys of watching and keeping a finished jump only while the letter shortcuts work", () => {
-    const hill = OWN_HILLS[0];
-    if (!hill) throw new Error("no hill");
-    const model = {
-      profile: hill.profile,
-      kPointM: hill.kPointM,
-      hillName: hill.name,
-      playerName: "GRACZ 1",
-      state: startTestJump(hill, 7).state,
-      pointsRule: "dsj2",
-      controls: "mouse",
-      frame: 0,
-      over: true,
-    } as const;
+    const model = { ...ownHillModel(), over: true } as const;
     expect(prompt(model, true)).toEqual(["KLIKNIJ: JESZCZE RAZ   ESC: MENU", "P: OBEJRZYJ · S: ZACHOWAJ"]);
     expect(prompt({ ...model, letterShortcuts: false }, true)).toEqual([
       "KLIKNIJ: JESZCZE RAZ   ESC: MENU",
       "W MENU: OBEJRZYJ ALBO ZACHOWAJ SKOK",
     ]);
+  });
+
+  it("asks a challenge jump to go on instead of jumping again", () => {
+    const model = { ...ownHillModel(), onwards: true } as const;
+    expect(prompt(model, true)).toEqual(["KLIKNIJ: DALEJ   ESC: MENU"]);
+    const replay = { speedLabel: "1x", paused: false, menuAtEnd: false };
+    expect(prompt({ ...model, replay }, true)[1]).toBe("KLIKNIJ: DALEJ   ESC: MENU");
+  });
+
+  it("moves the scenery of a held jump by its own clock", () => {
+    const model = { ...ownHillModel(), frame: 64, scenery: { lighting: "day", snowfall: true, fog: false } } as const;
+    const drawn = (sceneFrame?: number) => {
+      const fb = new FrameBuffer(320, VIEW_HEIGHT_PX);
+      drawJumpView(fb, sceneFrame === undefined ? model : { ...model, sceneFrame });
+      return fnv(new Uint8ClampedArray(fb.pixels.buffer));
+    };
+    expect(drawn(64)).toBe(drawn());
+    expect(drawn(264)).not.toBe(drawn());
   });
 
   it("shows no judges' notes after a disqualification", () => {

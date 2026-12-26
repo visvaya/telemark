@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { OWN_HILL_SPECS } from "../hills/own-hills";
-import { DAY_MS, dayAt, dayStartMs, hillOfDay, keptDayStartMs } from "./challenge-day";
+import { DAY_MS, dayAt, dayStartMs, hillOfDay, keptDayStartMs, tableWaitMs } from "./challenge-day";
 import { CHALLENGE } from "./challenge-rules";
 
 const START_MS = Date.UTC(2027, 0, 15);
@@ -30,5 +30,23 @@ describe("the day of the challenge", () => {
     const ids = OWN_HILL_SPECS.map((_hill, i) => hillOfDay(START_MS + i * DAY_MS).id);
     expect(new Set(ids).size).toBe(OWN_HILL_SPECS.length);
     expect(hillOfDay(START_MS + OWN_HILL_SPECS.length * DAY_MS).id).toBe(ids[0]);
+  });
+
+  it("has its table asked for again at its end, and later when its jumps can be watched", () => {
+    const table = { endsAtMs: START_MS + DAY_MS, replaysFromMs: START_MS + DAY_MS + 900_000 };
+    expect(tableWaitMs(table, true, table.endsAtMs - 3_600_000)).toBe(3_600_000);
+    expect(tableWaitMs(table, false, table.endsAtMs)).toBe(900_000);
+    expect(tableWaitMs(table, false, table.replaysFromMs)).toBeNull();
+  });
+
+  it("has its table asked for neither at once nor in a loop by a device with a wrong clock", () => {
+    const table = { endsAtMs: START_MS + DAY_MS, replaysFromMs: START_MS + DAY_MS + 900_000 };
+    expect(tableWaitMs(table, true, START_MS + 9 * DAY_MS)).toBe(60_000);
+    expect(tableWaitMs(table, true, START_MS - 30 * DAY_MS)).toBe(DAY_MS);
+    expect(tableWaitMs(table, false, START_MS - 30 * DAY_MS)).toBe(DAY_MS);
+  });
+
+  it("fails loudly when there is no hill to jump on", () => {
+    expect(() => hillOfDay(START_MS, [])).toThrow("no hill");
   });
 });

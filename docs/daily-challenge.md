@@ -1,8 +1,8 @@
 # Daily challenge
 
 One hill and one set of conditions a day, the same for everybody, and a table of the best jumps. This document
-describes the rules, the server that keeps them and the data it holds. The server is part of the game's own release;
-no screen of the game uses it yet.
+describes the rules, the server that keeps them, the data it holds and the side of the game. The server is part of the
+game's own release.
 
 ## Rules
 
@@ -59,8 +59,8 @@ player did not practise in the same conditions on their own.
 | `POST forget` | deletes the player's jumps and name of the given day |
 
 A jump is refused under a name with a vulgar or hateful word (`src/challenge/name-check.ts`, the words in
-`blocked-words.ts`). The game is to ask for another name before the attempt starts. The filter stops the plain cases
-and nobody reads the names, so the list is short and leaves out words that are also real names.
+`blocked-words.ts`). The game asks for another name before the attempt starts. The filter stops the plain cases and
+nobody reads the names, so the list is short and leaves out words that are also real names.
 
 An error is a word from `CHALLENGE_ERRORS` (`src/challenge/protocol.ts`) with its HTTP status. Answers are never
 cached. A network (an IPv4 address or an IPv6 /64) may ask 60 times and start 4 attempts a minute, a message has a size
@@ -71,6 +71,35 @@ of a home, can fill a day. Then nobody new can start until midnight UTC.
 A day's table is kept ready in one row, so that a look at it reads a few rows however many have jumped. The host's free
 plan answers a limited number of requests a day; a flood of them can stop the challenge until midnight UTC, while the
 rest of the game, which is static files, still loads.
+
+## In the game
+
+"Wyzwanie dnia" in the main menu shows the hill of the day, the name in the table, the jump, the table of today and of
+past days with their replays, what the server keeps and its removal. The single-file page does not offer it, as it has
+no server.
+
+The jump is the competition jump without a restart or another hill. While the gate waits, the simulation takes no step
+and nothing is recorded; the snow and the light of the start keep moving. A jumper still on the gate 13 minutes after
+the attempt was asked for stays there, as the server would refuse the jump: the game goes back to the challenge's
+screen and says that no attempt is used. A finished jump also counts for the hill record on the device, under the name
+it has in the table.
+
+| Module | Role |
+| --- | --- |
+| `src/challenge/challenge-client.ts` | one function for each request; an answer is parsed, and none within 10 s counts as no network |
+| `src/challenge/attempt.ts` | which attempt a press takes: one left before the edge is used again for 5 minutes, an id without an answer is sent again, and the time until which a jumper may leave the gate |
+| `src/challenge/sending.ts` | what becomes of a finished jump and how often a used attempt is told |
+| `src/storage/challenge-save.ts` | what the device keeps |
+| `src/ui/challenge-run.ts`, `src/ui/use-challenge.ts`, `src/ui/challenge-screen.tsx` | the run of the jump, the requests of the screen and the screen |
+
+A finished jump is kept on the device before it is sent. Without a network, after too many requests or after a failure
+of the server it stays there and is sent again when the game starts, when the screen opens, before the next attempt
+and when the browser is back online; any other refusal drops it and the screen says why. The service worker of the
+game lets the requests under `/api/challenge/` go to the network.
+
+The device keeps the key, made at the first start of an attempt, the name, the days for which an attempt was asked,
+which are what a deletion asks the server for, and the jump that waits. They are stored under a key of their own,
+`telemark.challenge`: a release without the challenge writes the whole save and would drop them.
 
 ## Data
 

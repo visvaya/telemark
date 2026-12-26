@@ -98,6 +98,7 @@ export const messages: Messages = {
     navigation: "Hauptmenü",
     training: "Training",
     competition: "Wettkampf",
+    challenge: "Tägliche Herausforderung",
     replays: "Wiederholungen",
     outfit: "Outfit",
     settings: "Einstellungen",
@@ -296,6 +297,78 @@ export const messages: Messages = {
 
   nowPlaying: {
     training: (hillLabel: string) => `Training: ${hillLabel}`,
+    challenge: (hillLabel: string) => `Tägliche Herausforderung: ${hillLabel}`,
+  },
+
+  challenge: {
+    title: "Tägliche Herausforderung",
+    intro: (attempts: number) =>
+      `Eine Schanze und derselbe Wind für alle. Du hast ${attempts} Versuche am Tag, und der beste kommt in die Tabelle. Ein Versuch zählt erst nach dem Absprung.`,
+    today: "Heute",
+    dayHeading: (day: string, hillLabel: string) => `${day}: ${hillLabel}`,
+    previousDay: "Vorheriger Tag",
+    nextDay: "Nächster Tag",
+    nextHill: (time: string) => `Neue Schanze um\u00a0${time}\u00a0Uhr.`,
+    attemptsLeft: (count: number) => `Verbleibende Versuche: ${count}`,
+    noAttempts: "Die heutigen Versuche sind aufgebraucht.",
+    name: "Name in der Tabelle",
+    nameMissing: "Für den Sprung braucht es einen Namen für die Tabelle.",
+    badName: "Dieser Name kann nicht in die Tabelle: Es braucht einen anderen.",
+    jump: "Springen",
+    asking: "Server wird gefragt…",
+    loading: "Tabelle wird geladen…",
+    retry: "Noch einmal versuchen",
+    errors: {
+      offline: "Keine Verbindung zum Server. Der Rest des Spiels läuft ohne Netz.",
+      tooMany: "Zu viele Anfragen in kurzer Zeit: Gleich kannst du es noch einmal versuchen.",
+      failed: "Der Server hat nicht richtig geantwortet. Du kannst es gleich noch einmal versuchen.",
+      otherRevision:
+        "Diese Version des Spiels ist älter als die Herausforderung. Sie startet nach einem Update des Spiels.",
+      dayFull: "Für heute nimmt der Server keine neuen Versuche mehr an.",
+      dayOver: "Jener Tag ist vorbei: Unten steht die neue Schanze.",
+    },
+    tableName: "Tabelle",
+    placeName: (place: number, name: string) => `${place}. ${name}`,
+    ownName: (name: string) => `${name} (du)`,
+    points: (total: string) => `${total}\u00a0Pkt.`,
+    empty: "Die Tabelle ist noch leer.",
+    watch: "Ansehen",
+    watchJump: (name: string) => `Sprung ansehen: ${name}`,
+    watchLater: "Die Sprünge dieses Tages kann man nach seinem Ende ansehen.",
+    keeps: (days: number) =>
+      `Der Server speichert noch ${days}\u00a0Tage nach dem Tag des Sprungs den Namen, den Sprung mit seinem Ergebnis, die Zeiten seines Starts und Sendens und einen auf diesem Gerät erzeugten Code. Den Namen und das Ergebnis sehen in der Tabelle alle, und nach Ablauf des Tages kann jeder den Sprung ansehen. Im Lauf des Tages zählt der Server beim Code die verbrauchten Versuche. Er fragt weder nach E-Mail noch nach Passwort.`,
+    forget: "Meine Ergebnisse löschen",
+    confirmForget: "Deine Ergebnisse wirklich löschen?",
+    confirmForgetNote: "Gelöscht wird, wenn du noch einmal „Deine Ergebnisse wirklich löschen?“ wählst.",
+    forgetting: "Wird gelöscht…",
+    forgotten: "Die Ergebnisse sind gelöscht. Die heute verbrauchten Versuche bleiben verbraucht.",
+    forgetFailed: "Nicht alle Ergebnisse konnten gelöscht werden: Du kannst es noch einmal versuchen.",
+    yourJump: (result: string) => `Dein Sprung: ${result}`,
+    place: (place: number) => `Platz in der Tabelle: ${place}.`,
+    sending: "Sprung wird gesendet…",
+    waiting: {
+      kept: (minutes: number) =>
+        `Der Sprung wartet darauf, gesendet zu werden. Der Server nimmt ihn ${minutes}\u00a0Minuten ab Beginn des Versuchs an.`,
+    },
+    resend: "Erneut senden",
+    pendingFirst: "Zuerst muss der vorige Sprung ankommen.",
+    lapsed:
+      "Der Sprung hat nicht begonnen: Das Warten auf dem Balken hat so lange gedauert, dass der Server ihn nicht mehr angenommen hätte. Es ist kein Versuch verbraucht.",
+    dropped: {
+      expired: (minutes: number) =>
+        `Der Sprung konnte nicht gespeichert werden: Seit Beginn des Versuchs sind mehr als ${minutes} Minuten vergangen.`,
+      alreadySent: "Für diesen Versuch ist schon ein Sprung gespeichert.",
+      otherRevision:
+        "Der Sprung konnte nicht gespeichert werden: Er stammt aus einer anderen Spielversion als die aktuelle Herausforderung.",
+      badName: "Der Sprung konnte nicht gespeichert werden: Dieser Name kann nicht in die Tabelle.",
+      other: "Der Server hat den Sprung nicht angenommen.",
+    },
+    backToChallenge: "Zurück zur Herausforderung",
+    leave: {
+      free: "Wer vor dem Absprung aufhört, verbraucht keinen Versuch.",
+      used: "Der Versuch ist verbraucht: Beim Verlassen geht dieser Sprung verloren.",
+      scored: "Das Ergebnis des Sprungs zählt.",
+    },
   },
 
   replays: {
@@ -578,7 +651,7 @@ export const messages: Messages = {
       },
       {
         title: "Datenschutz",
-        text: "Das im Netz veröffentlichte Spiel zählt Besuche mit Cloudflare Web Analytics. Bei jedem Laden der Seite liest ein Skript von Cloudflare im Browser die Adresse der Seite, die Seite, von der der Aufruf kam, die Ladezeiten sowie Name und Version von Browser und System und sendet sie an Cloudflare; das Land bestimmt Cloudflare anhand der IP-Adresse. Das Skript speichert nichts auf dem Gerät, und Cloudflare erklärt, Besucher nicht über Websites hinweg zu verfolgen. Das Zählen schaltest du in den Einstellungen aus („Meine Besuche zählen“); die Änderung gilt ab dem nächsten Laden des Spiels. Ausschalten oder Blockieren des Skripts ändert nichts am Spiel. Einstellungen, Rekorde, Wiederholungen und DSJ2-Dateien bleiben im Browser und werden nirgendwohin gesendet.",
+        text: "Das im Netz veröffentlichte Spiel zählt Besuche mit Cloudflare Web Analytics. Bei jedem Laden der Seite liest ein Skript von Cloudflare im Browser die Adresse der Seite, die Seite, von der der Aufruf kam, die Ladezeiten sowie Name und Version von Browser und System und sendet sie an Cloudflare; das Land bestimmt Cloudflare anhand der IP-Adresse. Das Skript speichert nichts auf dem Gerät, und Cloudflare erklärt, Besucher nicht über Websites hinweg zu verfolgen. Das Zählen schaltest du in den Einstellungen aus („Meine Besuche zählen“); die Änderung gilt ab dem nächsten Laden des Spiels. Ausschalten oder Blockieren des Skripts ändert nichts am Spiel. Einstellungen, Rekorde, Wiederholungen und DSJ2-Dateien bleiben im Browser und werden nirgendwohin gesendet. Die tägliche Herausforderung speichert auf dem Server den Namen in der Tabelle, den Sprung mit seinem Ergebnis, die Zeiten seines Starts und Sendens und einen auf dem Gerät erzeugten Code noch 30 Tage nach dem Tag des Sprungs; mit „Meine Ergebnisse löschen“ auf dem Bildschirm der Herausforderung verschwinden sie früher. Den Namen und das Ergebnis sehen in der Tabelle alle, und nach Ablauf des Tages kann jeder den Sprung ansehen. Im Lauf des Tages zählt der Server beim Code die verbrauchten Versuche. Die Netzwerkadresse dient nur dazu, die Zahl der Anfragen zu begrenzen, und wird nicht gespeichert. Der Server fragt weder nach E-Mail noch nach Passwort.",
       },
     ],
   },
@@ -899,6 +972,7 @@ export const messages: Messages = {
         replay: "KLICK: PAUSE   ESC: MENÜ",
         replayMenu: "KLICK: MENÜ",
         nextJump: "KLICK: NOCHMAL   ESC: MENÜ",
+        onward: "KLICK: WEITER   ESC: MENÜ",
         replayReady: "P: ANSEHEN · S: SPEICHERN",
         start: "LINKE TASTE: START",
         takeoff: "BEIDE TASTEN AN DER KANTE",
@@ -911,6 +985,7 @@ export const messages: Messages = {
         replay: "BILD ANTIPPEN: PAUSE",
         replayMenu: "BILD ANTIPPEN: MENÜ",
         nextJump: "L: NOCHMAL",
+        onward: "L: WEITER",
         replayReady: "IM MENÜ: SPRUNG ANSEHEN ODER SPEICHERN",
         start: "L: START",
         takeoff: "L+R AN DER KANTE: ABSPRUNG",
@@ -923,6 +998,7 @@ export const messages: Messages = {
         replay: "BILD ANTIPPEN: PAUSE",
         replayMenu: "BILD ANTIPPEN: MENÜ",
         nextJump: "BILDSCHIRM ANTIPPEN: NOCHMAL",
+        onward: "BILDSCHIRM ANTIPPEN: WEITER",
         replayReady: "IM MENÜ: SPRUNG ANSEHEN ODER SPEICHERN",
         start: "BILDSCHIRM ANTIPPEN: START",
         takeoff: "ZWEI DAUMEN AN DER KANTE: ABSPRUNG",

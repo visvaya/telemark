@@ -52,6 +52,8 @@ test("the single-file page fetches nothing else, registers no worker and plays w
   // Without a worker there is no release to look for: the check is not offered.
   await expect(button(page, UPDATE_CHECK.button)).toHaveCount(0);
   await expect(page.locator('link[rel="manifest"], link[rel="apple-touch-icon"]')).toHaveCount(0);
+  // There is no server to ask: the daily challenge is not offered.
+  await expect(button(page, TEXT.challenge)).toHaveCount(0);
 
   running().setOffline(true);
   await button(page, TEXT.training).click();

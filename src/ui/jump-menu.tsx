@@ -56,6 +56,8 @@ interface Props {
   onReplayEnd: () => void;
   /** Leaves a replay of the original for the replay screen, to choose another file. */
   onOtherReplay: () => void;
+  /** What that button says where it leads elsewhere. */
+  otherReplayLabel?: string | undefined;
   /** Keeps the last jump that ended on the shelf of replays; undefined where there is none to keep. */
   onKeepLast: (() => void) | undefined;
   /** What became of the last request to keep a jump, or nothing. */
@@ -98,7 +100,7 @@ function ReplayButtons(p: ReplayButtonsProps) {
       ) : (
         <>
           <button type="button" className="pixel-button" onClick={onOtherReplay}>
-            {REPLAY_TEXT().other}
+            {p.otherReplayLabel ?? REPLAY_TEXT().other}
           </button>
           <button type="button" className="pixel-button" onClick={onReplayEnd}>
             {REPLAY_TEXT().jumpHere}
@@ -113,7 +115,7 @@ function ReplayButtons(p: ReplayButtonsProps) {
 type ReplayButtonsProps = Pick<
   Props,
   "onReplaySpeed" | "onReplayFromStart" | "onReplayEnd" | "onOtherReplay" | "onKeepLast" | "settings" | "onSettings"
-> & { replay: ReplayView; keys: boolean };
+> & { otherReplayLabel?: string | undefined; replay: ReplayView; keys: boolean };
 
 /** While jumping: a new jump, the last one again, the instructions and another hill. */
 function TrainingButtons(

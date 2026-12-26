@@ -6,19 +6,13 @@ import type { ContestJumpHud } from "../game/competition-board";
 import { vibrate } from "../game/haptics";
 import type { HillChoice } from "../game/hill-choice";
 import { leftTouchLeansOnly, rightTouchEndsPreparation, type PlayerInput } from "../game/player-input";
-import {
-  isJumpOver,
-  newSeed,
-  nextJumpAllowed,
-  presentationFrame,
-  startTrainingJump,
-  type TrainingJump,
-} from "../game/training-session";
+import { isJumpOver, nextJumpAllowed, presentationFrame, type TrainingJump } from "../game/training-session";
 import type { ControlScheme, RecordSave, Scenery } from "../render/jump-view";
 import { PHASE, type FrameInput, type JumpLogicState } from "../sim/jump-logic";
 import type { JumpSimState } from "../sim/jump-sim";
 import { beatsRecord, type HillRecord, type Settings } from "../storage/save-data";
 import { UI_TEXT } from "../text/ui-text";
+import { jumpKind, type ChallengeHooks } from "./challenge-run";
 import { replayOverAnnouncement, resultAnnouncement, touchdownAnnouncement } from "./jump-announcement";
 import { recordingSource, replayStart, type JumpRecording, type ReplaySource, type ReplayView } from "./jump-replay";
 import { jumpResult, stepJump, type JumpResult } from "./jump-round";
@@ -56,6 +50,8 @@ export interface LiveProps {
   contestDisqualification: DisqualificationRule | null;
   /** The jumper leads the World Cup (the original's yellow torso); false in training. */
   contestLeader: boolean;
+  /** A jump of the daily challenge; null in training and in a competition. */
+  challenge: ChallengeHooks | null;
 }
 
 /** What the runs need from the screen. */
@@ -161,7 +157,8 @@ function createTrainingRun(
   releaseMouse: () => void,
 ): TrainingRun {
   const input = c().inputRef.current;
-  let jump: TrainingJump = startTrainingJump(hill, newSeed(), c().live.settings.pointsRule);
+  const kind = jumpKind(hill, () => c().live.challenge);
+  let jump: TrainingJump = kind.start(c().live.settings.pointsRule);
   let inputs: FrameInput[] = [];
   let last: FinishedJump | null = null;
   /** Whether the jump is counted, and whether the player was told that it is over. */
@@ -175,7 +172,7 @@ function createTrainingRun(
 
   const restart = () => {
     settleLanded();
-    jump = startTrainingJump(hill, newSeed(), c().live.settings.pointsRule);
+    jump = kind.start(c().live.settings.pointsRule);
     ghosts.restart();
     inputs = [];
     // A new jump takes none of the zone rules of the one before.
@@ -234,12 +231,13 @@ function createTrainingRun(
   const takeFrame = (logic: JumpLogicState) => {
     ghosts.see(logic);
     followPhase(logic);
-    return input.takeFrame();
+    return kind.input(logic, input.takeFrame());
   };
 
   return {
     step(steps) {
-      const stepped = stepJump(jump, { steps, leftHeld: input.left, record: c().live.record }, takeFrame);
+      const request = { steps, leftHeld: input.left, record: c().live.record, step: kind.step };
+      const stepped = stepJump(jump, request, takeFrame);
       jump = stepped.jump;
       // A touch that comes before the next frame counts by the phase the jump is in now: by the one before the
       // step, a finger put on the left zone in the frame the flight began pressed a button and started the landing.
@@ -253,6 +251,7 @@ function createTrainingRun(
         newRecord = stepped.touchdown.newRecord;
         previousRecordM = newRecord ? (c().live.record?.distanceM ?? null) : null;
         c().announce(touchdownAnnouncement(jump.state.logic, newRecord));
+        kind.scored(jump, inputs);
       }
     },
     settle(paused) {

@@ -16,6 +16,12 @@ export const SAVE_KEY = "telemark.save";
  * @internal Exported for tests and tools; the game does not import it.
  */
 export const TEAM_CONTEST_KEY = "telemark.team-contest";
+/**
+ * The daily challenge's part, apart from the save for the same reason: a release without it writes the whole save and
+ * would drop the player's key, and with it the way to delete the results.
+ * @internal Exported for tests and tools; the game does not import it.
+ */
+export const CHALLENGE_KEY = "telemark.challenge";
 
 /** The synchronous part of the Web Storage API that the game uses. */
 export interface SyncKeyValue {
@@ -102,13 +108,14 @@ export async function readSave(backend: StorageBackend): Promise<{ save: SaveDat
   const json = await readText(backend, SAVE_KEY);
   if (typeof json !== "string") return null;
   const team = await readText(backend, TEAM_CONTEST_KEY);
-  const save = readableSave(json, team ?? null);
+  const save = readableSave(json, team ?? null, (await readText(backend, CHALLENGE_KEY)) ?? null);
   return save === null ? null : { save, teamRead: team !== undefined };
 }
 
 export async function loadSave(backend: StorageBackend): Promise<SaveData> {
   const save = await readText(backend, SAVE_KEY);
-  return parseSave(save ?? null, (await readText(backend, TEAM_CONTEST_KEY)) ?? null);
+  const team = await readText(backend, TEAM_CONTEST_KEY);
+  return parseSave(save ?? null, team ?? null, (await readText(backend, CHALLENGE_KEY)) ?? null);
 }
 
 /**
@@ -116,7 +123,7 @@ export async function loadSave(backend: StorageBackend): Promise<SaveData> {
  * a record another window stored; gives back what was stored, for the window to go on from. A read that fails shows
  * nothing of its key, so the window's own data stands for it: a competition it holds unread stays. The team
  * competition is written first, so one moved out of the save is never in neither place; its key is not emptied
- * after a read that failed, as what it holds is then not known.
+ * after a read that failed, as what it holds is then not known. The daily challenge's key is treated the same way.
  *
  * With `change`, it is made to the save as read just now, so nothing else of the window's save goes over a newer
  * one; `data` then stands for the save only when its read fails.
@@ -128,15 +135,18 @@ export async function saveSave(
 ): Promise<SaveData> {
   const teamStored = await readText(backend, TEAM_CONTEST_KEY);
   const saveStored = await readText(backend, SAVE_KEY);
-  const stored = parseSave(saveStored ?? null, teamStored ?? null);
+  const challengeStored = await readText(backend, CHALLENGE_KEY);
+  const stored = parseSave(saveStored ?? null, teamStored ?? null, challengeStored ?? null);
   const unreadContests = {
     individual: (saveStored === undefined ? data : stored).unreadContests?.individual,
     team: (teamStored === undefined ? data : stored).unreadContests?.team,
   };
-  const mine = change === undefined ? data : change(saveStored === undefined ? data : stored);
+  const base = challengeStored === undefined ? { ...stored, challenge: data.challenge } : stored;
+  const mine = change === undefined ? data : change(saveStored === undefined ? data : base);
   const merged = mergedSave(stored, mine, { ...stored, unreadContests });
   const texts = saveTexts(merged);
   if (teamStored !== undefined || texts.team !== "null") await backend.set(TEAM_CONTEST_KEY, texts.team);
+  if (challengeStored !== undefined || texts.challenge !== "null") await backend.set(CHALLENGE_KEY, texts.challenge);
   await backend.set(SAVE_KEY, texts.save);
   return merged;
 }

@@ -1,7 +1,16 @@
 import { writeFile } from "node:fs/promises";
 import { AxeBuilder } from "@axe-core/playwright";
 import type { Page, TestInfo } from "@playwright/test";
-import { button, loseFocus, onEveryScreen, openJumpFromStart, openMenu, press, TEXT } from "./support/app";
+import {
+  button,
+  loseFocus,
+  onEveryScreen,
+  openJumpFromStart,
+  openMenu,
+  openPastChallengeDay,
+  press,
+  TEXT,
+} from "./support/app";
 import { openTeamMembers, openTeamSetup, startCpuCup, startCpuTeamCup, teamBox } from "./support/competition";
 import { expect, test } from "./support/fixtures";
 import { foldAllGroups, openSeededReplays } from "./support/replays";
@@ -20,6 +29,7 @@ const SCREENS = [
   "about",
   "settings",
   "replays",
+  "daily challenge",
   "competition setup",
   "competition board",
   "hill list",
@@ -87,6 +97,19 @@ test("the replays screen with its groups, open and folded, passes an axe WCAG 2.
   await scan(page, "replays with groups folded", result);
   await recordUnverified(testInfo, result.unverified);
   expect(result.scanned).toEqual(["replays with groups open", "replays with groups folded"]);
+});
+
+test("a past day of the daily challenge, also asking before it deletes, passes an axe WCAG 2.2 AA scan", async ({
+  page,
+  traits,
+}, testInfo) => {
+  const result: Scan = { scanned: [], unverified: [] };
+  await openPastChallengeDay(page, traits);
+  await scan(page, "past day of the challenge", result);
+  await press(button(page, "Usuń moje wyniki"), traits);
+  await scan(page, "question before deleting the results", result);
+  await recordUnverified(testInfo, result.unverified);
+  expect(result.scanned).toEqual(["past day of the challenge", "question before deleting the results"]);
 });
 
 test("the jump that waits for the player passes an axe WCAG 2.2 AA scan", async ({ page, traits }, testInfo) => {

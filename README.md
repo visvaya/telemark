@@ -10,7 +10,8 @@ Telemark is a working title.
 
 ## Status
 
-As of 2026-12-24: in active development. The game in ten languages is the newest feature.
+As of 2026-12-26: in active development. The daily challenge, the first online part of the game, is the newest
+feature.
 
 - The interface is in Polish, English, German, Norwegian, Slovene, Finnish, French, Japanese, Czech and Slovak,
   after the browser's language or as chosen in Settings or with the flag at the top of the main menu. No native
@@ -33,6 +34,8 @@ As of 2026-12-24: in active development. The game in ten languages is the newest
 - Playable at <https://telemark.visvaya.workers.dev> since 2026-10-13. The page can be installed and works
   offline after the first visit; every change on the default branch is published there once its checks pass
   (`docs/deployment.md`). Checked by hand on one iPhone and in one desktop browser; not yet on Android.
+- Playable online: the daily challenge, one built-in hill and one wind a day for everyone, with three attempts and
+  a table.
 - Every published change of the game gets a version number, shown in the game and listed under the
   repository's releases.
 
@@ -58,6 +61,10 @@ As of 2026-12-24: in active development. The game in ten languages is the newest
   weather its jump had. The export of a jump to a `.rpl` file of the original game is written but not offered
   for now: some jumps are still refused although the format could hold them.
 - A ghost of the hill record: the record's jump runs beside each training jump, leaving the gate with you.
+- A daily challenge: one hill and one wind a day for everyone, three attempts a day, the best jump goes to the table.
+  An attempt counts once the jumper has left the edge. The server recomputes each jump from the player's input
+  instead of trusting a reported result. No account is needed, and the jumps of past days can be watched for 30 days
+  (`docs/daily-challenge.md`).
 - Hill records, outfit and team colours and settings saved locally.
 - Installable on a phone's home screen; after the first visit it starts and plays without a network.
 
@@ -73,9 +80,6 @@ Safari 18.4), a compatibility build with polyfills in the older browsers above
 
 As of 2026-12-26. These are plans, not promises, and their order can change.
 
-- **Daily challenge, in progress:** one hill and one wind a day for everyone, three attempts, and a table with the best
-  jump of each player. The server is written and recomputes each jump from the player's input
-  (`docs/daily-challenge.md`); its screen in the game is next.
 - **Players and records:** names, outfits and nationality for each player and computer jumper, as the original's
   editor allows; hill records that count only in competitions, with a table of local records that can be cleared.
 - **Competition options beyond the original:** optional points for wind and for the starting gate next to the
@@ -187,6 +191,15 @@ blocking it changes nothing in the game. Only the published address counts: a co
 the script, and neither does a browser that reports itself as automated (`navigator.webdriver`) or as a crawler in its
 user agent. Settings, records, replays and the player's own files of the original game stay in the browser and are
 never sent anywhere.
+
+The daily challenge has a server, and only it stores anything about a player. For each attempt it keeps the jump (what
+the player pressed and its result), when the attempt started and a hash of a random key made on the device; with the
+player's best jump of the day also the name typed for the table and when the jump was sent. The table shows the name
+and the result to everyone; once the day is over, the jump can be watched too. There is no account, e-mail or
+password. A day is deleted 30 days after its end, and "Usuń moje wyniki" on the challenge's screen deletes the
+player's results sooner. The network address only limits how often a player may ask and is not stored with the
+attempts. While a day lasts, the number of attempts used stays with the hash, also after a deletion; once it is over,
+a hash with no jump is deleted. A player who does not start an attempt leaves nothing on the server.
 
 ## Legal
 

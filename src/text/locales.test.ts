@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { CHALLENGE } from "../challenge/challenge-rules";
 import { ORIGINAL_HILL_COUNTRY } from "../game/hill-choice";
 import { HILL_TITLE_MAX_WIDTH_PX } from "../hills/hill-title";
 import { OWN_HILL_SPECS } from "../hills/own-hills";
@@ -53,6 +54,13 @@ const ALL_CATALOGS: [string, Messages][] = [
 describe("the words of the names of downloaded files", () => {
   it.each(ALL_CATALOGS)("are ASCII in %s", (_id, messages) => {
     expect(Object.values(messages.fileNames).filter((word) => !/^[a-z]+$/u.test(word))).toEqual([]);
+  });
+});
+
+// The last part of "About" is the one about privacy; it tells how long the challenge keeps a jump.
+describe("the days the daily challenge keeps a jump", () => {
+  it.each(ALL_CATALOGS)("are told as the rules have them in %s", (_id, messages) => {
+    expect(messages.about.sections.at(-1)?.text).toContain(String(CHALLENGE.RETENTION_DAYS));
   });
 });
 

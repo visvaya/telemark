@@ -104,6 +104,7 @@ export const messages: Messages = {
     navigation: "Menu principal",
     training: "Entraînement",
     competition: "Compétition",
+    challenge: "Défi du jour",
     replays: "Replays",
     outfit: "Tenue",
     settings: "Réglages",
@@ -307,6 +308,79 @@ export const messages: Messages = {
 
   nowPlaying: {
     training: (hillLabel) => `Entraînement\u00a0: ${hillLabel}`,
+    challenge: (hillLabel: string) => `Défi du jour\u00a0: ${hillLabel}`,
+  },
+
+  challenge: {
+    title: "Défi du jour",
+    intro: (attempts: number) =>
+      `Un seul tremplin et le même vent pour tous. Tu as ${attempts} essais par jour, et le meilleur entre au tableau. Un essai ne compte qu’après l’envol.`,
+    today: "Aujourd’hui",
+    dayHeading: (day: string, hillLabel: string) => `${day}\u00a0: ${hillLabel}`,
+    previousDay: "Jour précédent",
+    nextDay: "Jour suivant",
+    nextHill: (time: string) => `Nouveau tremplin à\u00a0${time}.`,
+    attemptsLeft: (count: number) => `Essais restants\u00a0: ${count}`,
+    noAttempts: "Les essais d’aujourd’hui sont épuisés.",
+    name: "Nom au tableau",
+    nameMissing: "Pour sauter, il faut un nom pour le tableau.",
+    badName: "Ce nom ne peut pas figurer dans le tableau\u00a0: il en faut un autre.",
+    jump: "Sauter",
+    asking: "Demande au serveur…",
+    loading: "Chargement du tableau…",
+    retry: "Réessayer",
+    errors: {
+      offline: "Pas de connexion au serveur. Le reste du jeu fonctionne sans réseau.",
+      tooMany: "Trop de demandes en peu de temps\u00a0: tu pourras réessayer dans un instant.",
+      failed: "Le serveur n’a pas répondu correctement. Tu peux réessayer dans un instant.",
+      otherRevision:
+        "Cette version du jeu est plus ancienne que le défi. Le défi s’ouvrira après la mise à jour du jeu.",
+      dayFull: "Le serveur n’accepte plus de nouveaux essais aujourd’hui.",
+      dayOver: "Cette journée est terminée\u00a0: le nouveau tremplin est ci-dessous.",
+    },
+    tableName: "Tableau",
+    placeName: (place: number, name: string) => `${place}. ${name}`,
+    ownName: (name: string) => `${name} (toi)`,
+    points: (points: string) => `${points}\u00a0pts`,
+    empty: "Le tableau est encore vide.",
+    watch: "Regarder",
+    watchJump: (name: string) => `Regarder le saut\u00a0: ${name}`,
+    watchLater: "Les sauts de ce jour pourront être regardés une fois la journée terminée.",
+    keeps: (days: number) =>
+      `Le serveur garde pendant ${days}\u00a0jours après le jour du saut le nom, le saut avec son résultat, les heures de son début et de son envoi, et un code créé sur cet appareil. Tout le monde voit le nom et le résultat dans le tableau, et peut regarder le saut une fois la journée terminée. Pendant la journée, le serveur compte les essais utilisés avec ce code. Il ne demande ni e-mail ni mot de passe.`,
+    forget: "Supprimer mes résultats",
+    confirmForget: "Vraiment supprimer tes résultats\u00a0?",
+    confirmForgetNote:
+      "La suppression se fait quand tu choisis encore une fois «\u00a0Vraiment supprimer tes résultats\u00a0?\u00a0».",
+    forgetting: "Suppression…",
+    forgotten: "Les résultats sont supprimés. Les essais utilisés aujourd’hui restent utilisés.",
+    forgetFailed: "Tous les résultats n’ont pas pu être supprimés\u00a0: tu peux réessayer.",
+    yourJump: (result: string) => `Ton saut\u00a0: ${result}`,
+    place: (place: number) => `Place au tableau\u00a0: ${place}.`,
+    sending: "Envoi du saut…",
+    waiting: {
+      kept: (minutes: number) =>
+        `Le saut attend d’être envoyé. Le serveur l’accepte pendant ${minutes}\u00a0minutes à partir du début de l’essai.`,
+    },
+    resend: "Renvoyer",
+    pendingFirst: "Le saut précédent doit d’abord arriver.",
+    lapsed:
+      "Le saut n’a pas commencé\u00a0: l’attente sur la barre a été si longue que le serveur ne l’accepterait plus. Aucun essai n’est utilisé.",
+    dropped: {
+      expired: (minutes: number) =>
+        `Le saut n’a pas pu être enregistré\u00a0: plus de ${minutes} minutes se sont écoulées depuis le début de l’essai.`,
+      alreadySent: "Cet essai a déjà un saut enregistré.",
+      otherRevision:
+        "Le saut n’a pas pu être enregistré\u00a0: il vient d’une autre version du jeu que le défi actuel.",
+      badName: "Le saut n’a pas pu être enregistré\u00a0: ce nom ne peut pas figurer dans le tableau.",
+      other: "Le serveur n’a pas accepté le saut.",
+    },
+    backToChallenge: "Retour au défi du jour",
+    leave: {
+      free: "Quitter avant l’envol ne coûte aucun essai.",
+      used: "L’essai est utilisé\u00a0: en quittant, tu perds ce saut.",
+      scored: "Le résultat du saut compte.",
+    },
   },
 
   replays: {
@@ -582,7 +656,7 @@ export const messages: Messages = {
       },
       {
         title: "Confidentialité",
-        text: "Le jeu publié sur le web compte les visites avec Cloudflare Web Analytics. À chaque chargement de la page, un script de Cloudflare lit dans le navigateur son adresse, la page d'où vient la visite, les temps de chargement ainsi que le nom et la version du navigateur et du système, puis les envoie à Cloudflare~; Cloudflare détermine le pays à partir de l'adresse IP. Le script n'enregistre rien sur l'appareil, et Cloudflare déclare ne pas suivre les visiteurs d'un site à l'autre. Tu peux arrêter le comptage dans les réglages («~Compter mes visites~»)~; le changement agit au prochain chargement du jeu. Désactiver ou bloquer le script ne change rien au jeu. Les réglages, les records, les replays et les fichiers DSJ2 restent dans le navigateur et ne sont envoyés nulle part.",
+        text: "Le jeu publié sur le web compte les visites avec Cloudflare Web Analytics. À chaque chargement de la page, un script de Cloudflare lit dans le navigateur son adresse, la page d'où vient la visite, les temps de chargement ainsi que le nom et la version du navigateur et du système, puis les envoie à Cloudflare~; Cloudflare détermine le pays à partir de l'adresse IP. Le script n'enregistre rien sur l'appareil, et Cloudflare déclare ne pas suivre les visiteurs d'un site à l'autre. Tu peux arrêter le comptage dans les réglages («~Compter mes visites~»)~; le changement agit au prochain chargement du jeu. Désactiver ou bloquer le script ne change rien au jeu. Les réglages, les records, les replays et les fichiers DSJ2 restent dans le navigateur et ne sont envoyés nulle part. Le défi du jour garde sur son serveur le nom au tableau, le saut avec son résultat, les heures de son début et de son envoi, et un code créé sur l’appareil pendant 30 jours après le jour du saut\u00a0; «\u00a0Supprimer mes résultats\u00a0» sur l’écran du défi les efface plus tôt. Tout le monde voit le nom et le résultat dans le tableau, et peut regarder le saut une fois la journée terminée. Pendant la journée, le serveur compte les essais utilisés avec ce code. L’adresse réseau sert seulement à limiter le nombre de demandes et n’est pas conservée. Le serveur ne demande ni e-mail ni mot de passe.",
       },
     ],
   },
@@ -911,6 +985,7 @@ export const messages: Messages = {
         replay: "CLIC : PAUSE   ESC : MENU",
         replayMenu: "CLIC : MENU",
         nextJump: "CLIC : ENCORE UNE FOIS   ESC : MENU",
+        onward: "CLIC : SUITE   ESC : MENU",
         replayReady: "P : REVOIR · S : GARDER",
         start: "BOUTON GAUCHE : DÉPART",
         takeoff: "LES DEUX BOUTONS AU BOUT DE LA TABLE",
@@ -923,6 +998,7 @@ export const messages: Messages = {
         replay: "TOUCHE L'IMAGE : PAUSE",
         replayMenu: "TOUCHE L'IMAGE : MENU",
         nextJump: "G : ENCORE UNE FOIS",
+        onward: "G : SUITE",
         replayReady: "MENU : REVOIR OU GARDER LE SAUT",
         start: "G : DÉPART",
         takeoff: "G+D À LA TABLE : IMPULSION",
@@ -935,6 +1011,7 @@ export const messages: Messages = {
         replay: "TOUCHE L'IMAGE : PAUSE",
         replayMenu: "TOUCHE L'IMAGE : MENU",
         nextJump: "TOUCHE L'ÉCRAN : ENCORE UNE FOIS",
+        onward: "TOUCHE L'ÉCRAN : SUITE",
         replayReady: "MENU : REVOIR OU GARDER LE SAUT",
         start: "TOUCHE L'ÉCRAN : DÉPART",
         takeoff: "DEUX POUCES À LA TABLE : IMPULSION",

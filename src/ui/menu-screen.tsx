@@ -41,7 +41,7 @@ interface Props {
   diagnostics: boolean;
   /** Opens another screen of the game. */
   onOpen: (
-    screen: "hills" | "contest-setup" | "replays" | "outfit" | "settings" | "howto" | "install" | "about",
+    screen: "hills" | "contest-setup" | "challenge" | "replays" | "outfit" | "settings" | "howto" | "install" | "about",
   ) => void;
   /** The kept competitions, one of each kind at most. */
   kept: readonly KeptContest[];
@@ -60,9 +60,13 @@ interface LanguageSetting {
   onChange: (choice: LanguageChoice) => void;
 }
 
+/** The single-file page fetches nothing, so it offers nothing that needs the server. */
+const SERVER_REACHABLE = import.meta.env.MODE !== "single-file";
+
 /** The choices at the top of the menu, in order, with what each opens. */
 const FIRST_CHOICES = [
   ["contest-setup", "competition"],
+  ["challenge", "challenge"],
   ["hills", "training"],
   ["replays", "replays"],
   ["outfit", "outfit"],
@@ -252,7 +256,7 @@ export function MenuScreen({
       <nav className="menu" aria-label={UI_TEXT.menu.navigation}>
         <h2>{UI_TEXT.menu.navigation}</h2>
         <ResumeChoices kept={kept} onResume={onResume} onRefused={(text) => setMessage({ text, error: true })} />
-        {FIRST_CHOICES.map(([kind, label]) => (
+        {FIRST_CHOICES.filter(([kind]) => kind !== "challenge" || SERVER_REACHABLE).map(([kind, label]) => (
           <button key={kind} type="button" className="pixel-button" onClick={() => onOpen(kind)}>
             {UI_TEXT.menu[label]}
           </button>
