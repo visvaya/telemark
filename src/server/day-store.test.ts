@@ -127,6 +127,7 @@ describe("a day of the challenge", () => {
     expect(store.issue("a", "a9", 1, startMs)).toMatchObject({ ok: true });
   });
 
+  // The nominal rate in one location of the host, which counts approximately and in each location on its own.
   it("keeps room in a day for others when one network starts attempts all day long", () => {
     const configuration = readFileSync("deploy/wrangler.jsonc", "utf8");
     const limit = /"START_LIMIT".*"limit": (\d+), "period": 60 /.exec(configuration)?.[1];

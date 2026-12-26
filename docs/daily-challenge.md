@@ -63,8 +63,9 @@ and nobody reads the names, so the list is short and leaves out words that are a
 
 An error is a word from `CHALLENGE_ERRORS` (`src/challenge/protocol.ts`) with its HTTP status. Answers are never
 cached. A network (an IPv4 address or an IPv6 /64) may ask 60 times and start 4 attempts a minute, a message has a size
-limit, and a day takes 7000 attempts. One network cannot fill a day on its own; many of them together can, and then
-nobody new can start until midnight UTC.
+limit, and a day takes 7000 attempts. At that rate one network starts at most 5760 of them. The host counts
+approximately and in each of its locations, so this is no guarantee, and two networks, such as the IPv4 and the IPv6 one
+of a home, can fill a day. Then nobody new can start until midnight UTC.
 
 A day's table is kept ready in one row, so that a look at it reads a few rows however many have jumped. The host's free
 plan answers a limited number of requests a day; a flood of them can stop the challenge until midnight UTC, while the

@@ -15,8 +15,8 @@
   "durable_objects": { "bindings": [{ "name": "CHALLENGE_DAYS", "class_name": "ChallengeDay" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["ChallengeDay"] }],
   // Requests of one network to the challenge, and the attempts it starts, per minute and in each location of the host.
-  // Starting all day long, one network must not fill the day (MAX_ATTEMPTS_PER_DAY in src/server/day-store.ts); a test
-  // compares the two.
+  // Starting all day long at this rate, one network leaves room in the day (MAX_ATTEMPTS_PER_DAY in
+  // src/server/day-store.ts); a test compares the two.
   "ratelimits": [
     { "name": "API_LIMIT", "namespace_id": "4201", "simple": { "limit": 60, "period": 60 } },
     { "name": "START_LIMIT", "namespace_id": "4202", "simple": { "limit": 4, "period": 60 } },
