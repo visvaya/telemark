@@ -18,6 +18,12 @@ const ANSWER_TIMEOUT_MS = 10_000;
 export type ClientError = ChallengeError | "offline";
 export type Answer<T> = { ok: true; value: T } | { ok: false; error: ClientError };
 
+/** A failure that can pass by itself: the same request may get an answer later. */
+export type PassingError = "offline" | "tooMany" | "failed";
+
+export const isPassing = (error: ClientError): error is PassingError =>
+  error === "offline" || error === "tooMany" || error === "failed";
+
 /** The `fetch` the requests go through. */
 export type Send = (url: string, init: RequestInit) => Promise<Response>;
 

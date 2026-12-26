@@ -1,11 +1,5 @@
-import type { Answer, ClientError } from "./challenge-client";
+import { isPassing, type Answer, type PassingError } from "./challenge-client";
 import type { ChallengeError, JumpResult } from "./protocol";
-
-/** A failure that can pass by itself: the same request may get an answer later. */
-type PassingError = "offline" | "tooMany" | "failed";
-
-const isPassing = (error: ClientError): error is PassingError =>
-  error === "offline" || error === "tooMany" || error === "failed";
 
 /** Where the sending of a finished jump is. */
 export type Sending =

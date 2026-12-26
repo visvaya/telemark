@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { startAttempt, NO_ATTEMPT, type AttemptMemory } from "./attempt";
+import { lastStartMs, startAttempt, NO_ATTEMPT, type AttemptMemory } from "./attempt";
 import type { Answer } from "./challenge-client";
 import { dayStartMs } from "./challenge-day";
 import { CHALLENGE } from "./challenge-rules";
@@ -9,9 +9,11 @@ const DAY = "2027-01-15";
 const NOON_MS = (dayStartMs(DAY) ?? 0) + 12 * 3_600_000;
 const STARTED: StartedAttempt = { hillId: "own-15", seed: 77, attemptsLeft: 3 };
 
+const MINUTE_MS = 60_000;
+
 type Scripted = Answer<StartedAttempt>;
 const ok: Scripted = { ok: true, value: STARTED };
-const refused = (error: "offline" | "tooMany" | "failed" | "alreadySent" | "noAttempts"): Scripted => ({
+const refused = (error: "offline" | "tooMany" | "failed" | "noAttempts"): Scripted => ({
   ok: false,
   error,
 });
@@ -75,18 +77,12 @@ describe("starting an attempt", () => {
     expect(t.asked).toEqual(["id-1", "id-2"]);
   });
 
-  it("asks with a new id when the answer comes to a request made long ago", async () => {
-    const t = game(refused("offline"), ok, ok);
+  it("asks with a new id once the unanswered one is too old, so that one request is enough", async () => {
+    const t = game(refused("offline"), ok);
     await t.start();
     t.clock.nowMs += CHALLENGE.ATTEMPT_REUSE_MS;
     const started = await t.start();
     expect(started).toMatchObject({ ok: true, value: { id: "id-2" } });
-    expect(t.asked).toEqual(["id-1", "id-1", "id-2"]);
-  });
-
-  it("asks once more with a new id when the server has had the jump of the old one", async () => {
-    const t = game(refused("alreadySent"), ok);
-    expect((await t.start()).ok).toBe(true);
     expect(t.asked).toEqual(["id-1", "id-2"]);
   });
 
@@ -95,5 +91,11 @@ describe("starting an attempt", () => {
     expect(await t.start()).toEqual({ ok: false, error: "noAttempts" });
     await t.start();
     expect(t.asked).toEqual(["id-1", "id-2"]);
+  });
+});
+
+describe("the last moment to leave the gate", () => {
+  it("leaves room in the attempt's lifetime for a whole jump and its sending", () => {
+    expect(lastStartMs(NOON_MS)).toBe(NOON_MS + CHALLENGE.ATTEMPT_LIFETIME_MS - 2 * MINUTE_MS);
   });
 });

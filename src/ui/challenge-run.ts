@@ -2,14 +2,25 @@ import { challengeInput, stepChallengeJump } from "../challenge/challenge-jump";
 import { CHALLENGE } from "../challenge/challenge-rules";
 import { startChallengeJump } from "../challenge/jump-check";
 import type { HillChoice } from "../game/hill-choice";
-import { newSeed, startTrainingJump, stepTrainingJump, type TrainingJump } from "../game/training-session";
-import type { FrameInput, JumpLogicState, PointsRule } from "../sim/jump-logic";
+import {
+  holdTrainingJump,
+  newSeed,
+  startTrainingJump,
+  stepTrainingJump,
+  type TrainingJump,
+} from "../game/training-session";
+import { START_MIN_FRAME, type FrameInput, type JumpLogicState, type PointsRule } from "../sim/jump-logic";
 import { jumpResult, type JumpResult } from "./jump-round";
 
 /** What a jump of the daily challenge tells the screen. */
 export interface ChallengeHooks {
   /** The seed the server gave for the attempt. */
   seed: number;
+  nowMs: () => number;
+  /** Past this time the jumper stays on the gate, as the server would refuse the jump. */
+  lastStartMs: number;
+  /** Told once that the time is over for a jumper still on the gate: nothing of the attempt is used. */
+  onLapsed: () => void;
   /** The jump costs its attempt from now on; told once. */
   onUsed: () => void;
   /** The jump is scored: with the seed, the input of its frames makes it again. */
@@ -37,6 +48,7 @@ const TRAINING = (hill: HillChoice): JumpKind => ({
 function challengeKind(hill: HillChoice, hooks: () => ChallengeHooks): JumpKind {
   let framesPastEdge = 0;
   let used = false;
+  let lapsed = false;
   /** The frames simulated, and how many of them there were when the jump was scored. */
   let framesSimulated = 0;
   let framesToScore = 0;
@@ -44,6 +56,11 @@ function challengeKind(hill: HillChoice, hooks: () => ChallengeHooks): JumpKind 
     start: () => startChallengeJump(hill, hooks().seed),
     input: challengeInput,
     step(jump, input) {
+      if (jump.state.logic.frame + 1 === START_MIN_FRAME && hooks().nowMs() > hooks().lastStartMs) {
+        if (!lapsed) hooks().onLapsed();
+        lapsed = true;
+        return holdTrainingJump(jump);
+      }
       const next = stepChallengeJump(jump, input);
       if (next.state !== jump.state) {
         framesSimulated++;

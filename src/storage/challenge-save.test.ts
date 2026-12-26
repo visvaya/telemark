@@ -16,13 +16,15 @@ const ATTEMPT = "11111111-2222-4333-8444-555555555555";
 const PENDING = { day: "2027-01-15", attempt: ATTEMPT, name: "Ola", inputs: "2:abc", revision: 1 };
 const SAVED: ChallengeSave = { key: KEY, name: "Ola", days: ["2027-01-14", "2027-01-15"], pending: PENDING };
 
-/** The save read back from the text it is stored as. */
-const stored = (challenge: unknown) => readableSave(JSON.stringify({ ...emptySave(), challenge }))?.challenge;
+/** The device's part read back from the text it is stored as. */
+const stored = (challenge: unknown) =>
+  readableSave(saveTexts(emptySave()).save, null, JSON.stringify(challenge))?.challenge;
 
 describe("what the device keeps of the challenge", () => {
   it("is read back as it was stored", () => {
     const save = withChallenge(emptySave(), () => SAVED);
-    expect(readableSave(saveTexts(save).save)?.challenge).toEqual(SAVED);
+    const texts = saveTexts(save);
+    expect(readableSave(texts.save, null, texts.challenge)?.challenge).toEqual(SAVED);
   });
 
   it("is nothing in a new save and in one stored before the challenge", () => {

@@ -77,7 +77,6 @@ export const messages: Messages = {
     settings: "Asetukset",
     replays: "Uusinnat",
     competitionSetup: "Kilpailu",
-    challenge: "Päivän haaste",
     competition: (hillLabel: string) => `Kilpailu: ${hillLabel}`,
     cupStandings: "Maailmancup: kokonaistilanne",
     cupEnd: "Maailmancup: lopputulokset",
@@ -324,7 +323,6 @@ export const messages: Messages = {
       dayOver: "Se päivä on päättynyt: alla on uusi mäki.",
     },
     tableName: "Taulukko",
-    table: (players: number) => `Taulukko (${players})`,
     placeName: (place: number, name: string) => `${place}. ${name}`,
     ownName: (name: string) => `${name} (sinä)`,
     points: (points: string) => `${points}\u00a0p`,
@@ -333,7 +331,7 @@ export const messages: Messages = {
     watchJump: (name: string) => `Katso hyppy: ${name}`,
     watchLater: "Tämän päivän hypyt voi katsoa, kun päivä on päättynyt.",
     keeps: (days: number) =>
-      `Palvelin säilyttää nimen, hypyn tuloksineen ja tällä laitteella luodun koodin ${days}\u00a0päivää. Se ei kysy sähköpostia eikä salasanaa.`,
+      `Palvelin säilyttää nimen, hypyn tuloksineen, sen alkamis- ja lähetysajan sekä tällä laitteella luodun koodin ${days}\u00a0päivää. Kaikki näkevät nimen ja tuloksen taulukossa, ja päivän päätyttyä kuka tahansa voi katsoa hypyn. Päivän aikana palvelin laskee koodilla käytetyt yritykset. Se ei kysy sähköpostia eikä salasanaa.`,
     forget: "Poista tulokseni",
     confirmForget: "Poistetaanko tuloksesi varmasti?",
     confirmForgetNote: "Tulokset poistetaan, kun valitset vielä kerran ”Poistetaanko tuloksesi varmasti?”.",
@@ -343,17 +341,17 @@ export const messages: Messages = {
     place: (place: number) => `Sija taulukossa: ${place}.`,
     sending: "Lähetetään hyppyä…",
     waiting: {
-      kept: "Hyppy odottaa lähettämistä.",
-      offline: "Hyppy odottaa lähettämistä: palvelimeen ei ole yhteyttä. Se ei katoa.",
-      tooMany: "Hyppy odottaa lähettämistä: palvelin saa liikaa pyyntöjä.",
-      failed: "Hyppy odottaa lähettämistä: palvelin ei vastannut oikein.",
+      kept: (minutes: number) =>
+        `Hyppy odottaa lähettämistä. Palvelin ottaa sen vastaan ${minutes}\u00a0minuutin ajan yrityksen alusta.`,
     },
     resend: "Lähetä uudelleen",
     pendingFirst: "Edellisen hypyn on ensin päästävä perille.",
+    lapsed:
+      "Hyppy ei alkanut: odotus puomilla kesti niin kauan, ettei palvelin enää ottaisi sitä vastaan. Yritystä ei käytetty.",
     dropped: {
       expired: (minutes: number) => `Hyppyä ei voitu tallentaa: yrityksen alusta on yli ${minutes} minuuttia.`,
       alreadySent: "Tälle yritykselle on jo tallennettu hyppy.",
-      otherRevision: "Hyppyä ei voitu tallentaa: tämä pelin versio on haastetta vanhempi.",
+      otherRevision: "Hyppyä ei voitu tallentaa: se on tehty eri peliversiolla kuin nykyinen haaste.",
       badName: "Hyppyä ei voitu tallentaa: tämä nimi ei voi olla taulukossa.",
       other: "Palvelin ei hyväksynyt hyppyä.",
     },
@@ -628,7 +626,7 @@ export const messages: Messages = {
       },
       {
         title: "Tietosuoja",
-        text: "Verkossa julkaistu peli laskee käynnit Cloudflare Web Analytics -pal|ve|lul|la. Joka kerta kun sivu ladataan, Cloudflaren ko|men|to|sar|ja lukee se|lai|mes|ta sivun osoitteen, sivun, jolta tulit, la|taus|ajat sekä selaimen ja käyt|tö|jär|jes|tel|män nimen ja version ja lähettää ne Cloudflarelle; Cloudflare päättelee maan IP-osoitteen pe|rus|teel|la. Ko|men|to|sar|ja ei tallenna lait|teel|le mitään, ja Cloudflare ilmoittaa, ettei se seuraa kävijöitä si|vus|tol|ta toiselle. Voit poistaa laskennan käytöstä ase|tuk|sis|sa (”Laske käyntini”); muutos tulee voimaan, kun peli ladataan seuraavan kerran. Ko|men|to|sar|jan pois|ta|mi|nen käytöstä tai estäminen ei muuta pelissä mitään. Asetukset, en|nä|tyk|set, uusinnat ja DSJ2-tiedostot pysyvät se|lai|mes|sa, eikä niitä lähetetä minnekään. Päivän haaste säilyttää palvelimella taulukon nimen, hypyn tuloksineen ja laitteella luodun koodin 30 päivää; haasteen näytön ”Poista tulokseni” poistaa ne aiemmin. Verkko-osoitetta käytetään vain pyyntöjen määrän rajoittamiseen, eikä sitä tallenneta. Palvelin ei kysy sähköpostia eikä salasanaa.",
+        text: "Verkossa julkaistu peli laskee käynnit Cloudflare Web Analytics -pal|ve|lul|la. Joka kerta kun sivu ladataan, Cloudflaren ko|men|to|sar|ja lukee se|lai|mes|ta sivun osoitteen, sivun, jolta tulit, la|taus|ajat sekä selaimen ja käyt|tö|jär|jes|tel|män nimen ja version ja lähettää ne Cloudflarelle; Cloudflare päättelee maan IP-osoitteen pe|rus|teel|la. Ko|men|to|sar|ja ei tallenna lait|teel|le mitään, ja Cloudflare ilmoittaa, ettei se seuraa kävijöitä si|vus|tol|ta toiselle. Voit poistaa laskennan käytöstä ase|tuk|sis|sa (”Laske käyntini”); muutos tulee voimaan, kun peli ladataan seuraavan kerran. Ko|men|to|sar|jan pois|ta|mi|nen käytöstä tai estäminen ei muuta pelissä mitään. Asetukset, en|nä|tyk|set, uusinnat ja DSJ2-tiedostot pysyvät se|lai|mes|sa, eikä niitä lähetetä minnekään. Päivän haaste säilyttää palvelimella taulukon nimen, hypyn tuloksineen, sen alkamis- ja lähetysajan sekä laitteella luodun koodin 30 päivää; haasteen näytön ”Poista tulokseni” poistaa ne aiemmin. Kaikki näkevät nimen ja tuloksen taulukossa, ja päivän päätyttyä kuka tahansa voi katsoa hypyn. Päivän aikana palvelin laskee koodilla käytetyt yritykset. Verkko-osoitetta käytetään vain pyyntöjen määrän rajoittamiseen, eikä sitä tallenneta. Palvelin ei kysy sähköpostia eikä salasanaa.",
       },
     ],
   },

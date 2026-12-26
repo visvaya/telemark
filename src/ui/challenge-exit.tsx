@@ -17,7 +17,7 @@ export function useChallengeStage(view: ChallengeJumpView | undefined) {
   const [stage, setStage] = useState<Stage>("free");
   const hooks: ChallengeHooks | null = view
     ? {
-        seed: view.hooks.seed,
+        ...view.hooks,
         onUsed: () => {
           setStage("used");
           view.hooks.onUsed();

@@ -60,8 +60,12 @@ export function ChallengeTable({ table, watchable, folded, onFold, halfMetres, o
   return (
     <section className="replay-group" aria-label={T().tableName}>
       <FoldHeading open={!folded} onToggle={() => onFold(!folded)}>
-        {T().table(table.playerCount)}
+        {UI_TEXT.replays.groupTitle(T().tableName, table.playerCount)}
       </FoldHeading>
+      {/* There before anything goes wrong, so that a screen reader hears what the row says. */}
+      <p className="sr-only" role="status">
+        {problem?.text}
+      </p>
       {!folded && rows.length === 0 && <p className="note">{T().empty}</p>}
       {!folded && rows.length > 0 && !watchable && <p className="note">{T().watchLater}</p>}
       {!folded && rows.length > 0 && (
@@ -79,18 +83,14 @@ export function ChallengeTable({ table, watchable, folded, onFold, halfMetres, o
                     <button
                       type="button"
                       className="pixel-button small-button"
-                      aria-label={T().watchJump(row.name)}
+                      aria-label={T().watchJump(name)}
                       onClick={() => void watch(row)}
                     >
                       {T().watch}
                     </button>
                   </span>
                 )}
-                {problem?.id === row.id && (
-                  <p className="note error" role="status">
-                    {problem.text}
-                  </p>
-                )}
+                {problem?.id === row.id && <p className="note error">{problem.text}</p>}
               </li>
             );
           })}

@@ -83,7 +83,6 @@ export const messages: Messages = {
     settings: "Nastavitve",
     replays: "Posnetki",
     competitionSetup: "Tekmovanje",
-    challenge: "Izziv dneva",
     competition: (hillLabel: string) => `Tekmovanje: ${hillLabel}`,
     cupStandings: "Svetovni pokal: skupni seštevek",
     cupEnd: "Svetovni pokal: končni rezultati",
@@ -330,7 +329,6 @@ export const messages: Messages = {
       dayOver: "Tisti dan se je končal: spodaj je nova skakalnica.",
     },
     tableName: "Tabela",
-    table: (players: number) => `Tabela (${players})`,
     placeName: (place: number, name: string) => `${place}. ${name}`,
     ownName: (name: string) => `${name} (ti)`,
     points: (points: string) => `${points}${NBSP}t.`,
@@ -339,7 +337,7 @@ export const messages: Messages = {
     watchJump: (name: string) => `Oglej si skok: ${name}`,
     watchLater: "Skoke tega dne si je mogoče ogledati, ko se dan konča.",
     keeps: (days: number) =>
-      `Strežnik hrani ime, skok z~rezultatom in kodo, ustvarjeno na tej napravi, ${days}${NBSP}dni. Ne sprašuje po e-pošti ali geslu.`,
+      `Strežnik ${days}${NBSP}dni hrani ime, skok z~rezultatom, čas njegovega začetka in pošiljanja ter kodo, ustvarjeno na tej napravi. Ime in rezultat v~tabeli vidijo vsi, po koncu dneva pa si lahko vsak ogleda skok. Čez dan strežnik pri kodi šteje porabljene poskuse. Ne sprašuje po e-pošti ali geslu.`,
     forget: "Izbriši moje rezultate",
     confirmForget: "Res izbrisati tvoje rezultate?",
     confirmForgetNote: "Izbrisani bodo, ko še enkrat izbereš »Res izbrisati tvoje rezultate?«.",
@@ -349,18 +347,18 @@ export const messages: Messages = {
     place: (place: number) => `Mesto v tabeli: ${place}.`,
     sending: "Pošiljam skok…",
     waiting: {
-      kept: "Skok čaka na pošiljanje.",
-      offline: "Skok čaka na pošiljanje: ni povezave s strežnikom. Ne bo izgubljen.",
-      tooMany: "Skok čaka na pošiljanje: strežnik prejema preveč zahtev.",
-      failed: "Skok čaka na pošiljanje: strežnik ni pravilno odgovoril.",
+      kept: (minutes: number) =>
+        `Skok čaka na pošiljanje. Strežnik ga sprejema ${minutes}\u00a0minut od začetka poskusa.`,
     },
     resend: "Pošlji znova",
     pendingFirst: "Najprej mora prispeti prejšnji skok.",
+    lapsed:
+      "Skok se ni začel: čakanje na klopi je trajalo tako dolgo, da ga strežnik ne bi več sprejel. Poskus ni porabljen.",
     dropped: {
       expired: (minutes: number) =>
         `Skoka ni bilo mogoče shraniti: od začetka poskusa je minilo več kot ${minutes} minut.`,
       alreadySent: "Ta poskus že ima shranjen skok.",
-      otherRevision: "Skoka ni bilo mogoče shraniti: ta različica igre je starejša od izziva.",
+      otherRevision: "Skoka ni bilo mogoče shraniti: izhaja iz druge različice igre kot trenutni izziv.",
       badName: "Skoka ni bilo mogoče shraniti: to ime ne more v tabelo.",
       other: "Strežnik skoka ni sprejel.",
     },
@@ -641,7 +639,7 @@ export const messages: Messages = {
       },
       {
         title: "Zasebnost",
-        text: "Igra, objavljena na spletu, šteje obiske s~storitvijo Cloudflare Web Analytics. Ob vsakem nalaganju strani skript Cloudflare v~brskalniku prebere njen naslov, stran, s~katere je prišel obisk, čase nalaganja ter ime in različico brskalnika in sistema, nato pa jih pošlje Cloudflare; Cloudflare iz naslova IP določi državo. Skript na napravo ne zapiše ničesar, Cloudflare pa navaja, da obiskovalcem ne sledi med stranmi. Štetje izklopiš v~nastavitvah (»Štej moje obiske«); sprememba velja od naslednjega nalaganja igre. Izklop ali blokiranje skripta v~igri ničesar ne spremeni. Nastavitve, rekordi, posnetki in datoteke DSJ2 ostanejo v~brskalniku in se nikamor ne pošiljajo. Izziv dneva hrani na strežniku ime v~tabeli, skok z~rezultatom in kodo, ustvarjeno na napravi, 30 dni; z~»Izbriši moje rezultate« na zaslonu izziva jih odstraniš prej. Omrežni naslov služi le omejevanju števila zahtev in se ne shrani. Strežnik ne sprašuje po e-pošti ali geslu.",
+        text: "Igra, objavljena na spletu, šteje obiske s~storitvijo Cloudflare Web Analytics. Ob vsakem nalaganju strani skript Cloudflare v~brskalniku prebere njen naslov, stran, s~katere je prišel obisk, čase nalaganja ter ime in različico brskalnika in sistema, nato pa jih pošlje Cloudflare; Cloudflare iz naslova IP določi državo. Skript na napravo ne zapiše ničesar, Cloudflare pa navaja, da obiskovalcem ne sledi med stranmi. Štetje izklopiš v~nastavitvah (»Štej moje obiske«); sprememba velja od naslednjega nalaganja igre. Izklop ali blokiranje skripta v~igri ničesar ne spremeni. Nastavitve, rekordi, posnetki in datoteke DSJ2 ostanejo v~brskalniku in se nikamor ne pošiljajo. Izziv dneva hrani na strežniku ime v~tabeli, skok z~rezultatom, čas njegovega začetka in pošiljanja ter kodo, ustvarjeno na napravi, 30 dni; z~»Izbriši moje rezultate« na zaslonu izziva jih odstraniš prej. Ime in rezultat v~tabeli vidijo vsi, po koncu dneva pa si lahko vsak ogleda skok. Čez dan strežnik pri kodi šteje porabljene poskuse. Omrežni naslov služi le omejevanju števila zahtev in se ne shrani. Strežnik ne sprašuje po e-pošti ali geslu.",
       },
     ],
   },

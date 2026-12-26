@@ -1,4 +1,4 @@
-import type { Answer, AttemptRef } from "./challenge-client";
+import { isPassing, type Answer, type AttemptRef } from "./challenge-client";
 import { dayAt } from "./challenge-day";
 import { CHALLENGE } from "./challenge-rules";
 import type { StartedAttempt } from "./protocol";
@@ -33,30 +33,26 @@ interface AttemptPorts {
 const isFresh = (attempt: AskedAttempt, day: string, nowMs: number): boolean =>
   attempt.day === day && dayAt(nowMs) === day && nowMs - attempt.askedAtMs < CHALLENGE.ATTEMPT_REUSE_MS;
 
-/** What is kept after the answer to a request. */
-function memoryAfter(asked: AskedAttempt, answer: Answer<StartedAttempt>): AttemptMemory {
-  if (answer.ok) return { asked: null, open: { ...asked, ...answer.value } };
-  const unanswered = answer.error === "offline" || answer.error === "tooMany" || answer.error === "failed";
-  return unanswered ? { asked, open: null } : NO_ATTEMPT;
-}
+/** The time kept for a whole jump and its sending. */
+const JUMP_ROOM_MS = 2 * 60_000;
 
-/**
- * The attempt the next jump of `day` takes: the open one, or one asked of the server. An id the server answers for
- * too late, or has had the jump of, is left for a new one, once.
- */
-export async function startAttempt(day: string, ports: AttemptPorts, again = true): Promise<Answer<OpenAttempt>> {
+/** Until when a jump of an attempt asked for at `askedAtMs` may leave the gate, so that the server still takes it. */
+export const lastStartMs = (askedAtMs: number): number => askedAtMs + CHALLENGE.ATTEMPT_LIFETIME_MS - JUMP_ROOM_MS;
+
+/** The attempt the next jump of `day` takes: the open one, or one asked of the server. */
+export async function startAttempt(day: string, ports: AttemptPorts): Promise<Answer<OpenAttempt>> {
   const { asked, open } = ports.memory();
-  if (open !== null && isFresh(open, day, ports.nowMs())) return { ok: true, value: open };
-  const next = asked?.day === day ? asked : { day, id: ports.newId(), askedAtMs: ports.nowMs() };
+  const nowMs = ports.nowMs();
+  if (open !== null && isFresh(open, day, nowMs)) return { ok: true, value: open };
+  // An id asked too long ago is left: the server would renew it, and this device would still count from the start.
+  const next = asked !== null && isFresh(asked, day, nowMs) ? asked : { day, id: ports.newId(), askedAtMs: nowMs };
   ports.remember({ asked: next, open: null });
   const answer = await ports.request({ day, attempt: next.id });
-  const memory = memoryAfter(next, answer);
-  ports.remember(memory);
-  const stale = memory.open !== null && !isFresh(memory.open, day, ports.nowMs());
-  if (again && (stale || (!answer.ok && answer.error === "alreadySent"))) {
-    ports.remember(NO_ATTEMPT);
-    return startAttempt(day, ports, false);
+  if (!answer.ok) {
+    ports.remember(isPassing(answer.error) ? { asked: next, open: null } : NO_ATTEMPT);
+    return answer;
   }
-  if (!answer.ok) return answer;
-  return memory.open === null ? { ok: false, error: "offline" } : { ok: true, value: memory.open };
+  const started = { ...next, ...answer.value };
+  ports.remember({ asked: null, open: started });
+  return { ok: true, value: started };
 }

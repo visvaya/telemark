@@ -33,7 +33,7 @@ export function screenTitle(screen: TitledScreen): string {
   if (screen.kind === "about") return withApp(T().about);
   if (screen.kind === "settings") return withApp(T().settings);
   if (screen.kind === "replays") return withApp(T().replays);
-  if (screen.kind === "challenge") return withApp(T().challenge);
+  if (screen.kind === "challenge") return withApp(UI_TEXT.challenge.title);
   if (screen.kind === "contest-setup") return withApp(T().competitionSetup);
   if (screen.kind === "cup-standings") return withApp(screen.teams ? T().teamCupStandings : T().cupStandings);
   if (screen.kind === "cup-end") return withApp(screen.teams ? T().teamCupEnd : T().cupEnd);

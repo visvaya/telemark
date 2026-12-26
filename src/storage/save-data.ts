@@ -168,7 +168,7 @@ export interface SaveData {
    * has null in `contests`.
    */
   unreadContests?: Readonly<Partial<Record<CompetitionKind, unknown>>>;
-  /** The daily challenge's part (added like `contests`); null until the first attempt, and when it is damaged. */
+  /** The daily challenge's part, stored under its own key; null until the first attempt, and when it is damaged. */
   challenge: ChallengeSave | null;
 }
 
@@ -231,17 +231,29 @@ function storedContests(inSave: unknown, teamJson: string | null): Pick<SaveData
   return Object.keys(unread).length === 0 ? { contests } : { contests, unreadContests: unread };
 }
 
+function storedChallenge(json: string | null): ChallengeSave | null {
+  return json === null ? null : parseChallenge(storedValue(json));
+}
+
 /**
- * Reads the stored save and team competition; anything unreadable or from an unknown version of the save yields an
- * empty one.
+ * Reads what is stored under the three keys: the save, the team competition and the daily challenge. A save that is
+ * unreadable or from an unknown version yields an empty one.
  */
-export function parseSave(json: string | null, teamJson: string | null = null): SaveData {
-  const read = json === null ? null : readableSave(json, teamJson);
-  return read ?? { ...emptySave(), ...storedContests(null, teamJson) };
+export function parseSave(
+  json: string | null,
+  teamJson: string | null = null,
+  challengeJson: string | null = null,
+): SaveData {
+  const read = json === null ? null : readableSave(json, teamJson, challengeJson);
+  return read ?? { ...emptySave(), challenge: storedChallenge(challengeJson), ...storedContests(null, teamJson) };
 }
 
 /** Reads stored JSON; null when it is not a save of a version this game knows. */
-export function readableSave(json: string, teamJson: string | null = null): SaveData | null {
+export function readableSave(
+  json: string,
+  teamJson: string | null = null,
+  challengeJson: string | null = null,
+): SaveData | null {
   const raw = storedValue(json);
   const version = field(raw, "schemaVersion");
   // Version 1 had records only; version 2 adds settings.
@@ -256,12 +268,16 @@ export function readableSave(json: string, teamJson: string | null = null): Save
   }
   const settings = parseSettings(field(raw, "settings"));
   const contests = storedContests(field(raw, "contest") ?? null, teamJson);
-  const challenge = parseChallenge(field(raw, "challenge"));
+  const challenge = storedChallenge(challengeJson);
   return { schemaVersion: SAVE_SCHEMA_VERSION, records, settings, challenge, ...contests };
 }
 
-/** The texts a save is stored as, under its two keys; a competition it could not read goes back where it was. */
-export function saveTexts({ contests, unreadContests, ...save }: SaveData): { save: string; team: string } {
+/** The texts a save is stored as, under its three keys; a competition it could not read goes back where it was. */
+export function saveTexts({ contests, unreadContests, challenge, ...save }: SaveData): {
+  save: string;
+  team: string;
+  challenge: string;
+} {
   const stored = (kind: CompetitionKind): unknown => unreadContests?.[kind] ?? contests[kind];
   // A number would be dropped by an older release still open in another tab, or one rolled back to.
   const records = Object.fromEntries(
@@ -273,6 +289,7 @@ export function saveTexts({ contests, unreadContests, ...save }: SaveData): { sa
   return {
     save: JSON.stringify({ ...save, records, contest: stored("individual") }),
     team: JSON.stringify(stored("team")),
+    challenge: JSON.stringify(challenge),
   };
 }
 

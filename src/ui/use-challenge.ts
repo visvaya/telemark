@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
-import { NO_ATTEMPT, startAttempt, type AttemptMemory, type OpenAttempt } from "../challenge/attempt";
+import { lastStartMs, NO_ATTEMPT, startAttempt, type AttemptMemory, type OpenAttempt } from "../challenge/attempt";
 import {
   fetchDay,
   forgetDay,
@@ -7,11 +7,11 @@ import {
   reportUse,
   requestAttempt,
   sendJump,
-  type Answer,
   type AttemptRef,
   type ClientError,
   type Send,
 } from "../challenge/challenge-client";
+import { dayAt } from "../challenge/challenge-day";
 import { CHALLENGE_REVISION } from "../challenge/challenge-rules";
 import type { DayTable } from "../challenge/protocol";
 import { reportRetryDelayMs, sendingAfter, type Sending } from "../challenge/sending";
@@ -42,6 +42,8 @@ type ForgetState = "idle" | "busy" | "done" | "failed";
 export interface ChallengeJumpRef extends AttemptRef {
   seed: number;
   name: string;
+  /** When the attempt was asked for, by this device's clock. */
+  askedAtMs: number;
 }
 
 type Update = (next: (current: SaveData) => SaveData) => void;
@@ -50,52 +52,67 @@ type Keep = (change: (challenge: ChallengeSave) => ChallengeSave) => void;
 /** The shortest wait before asking for the day that should have begun, so that a fast clock asks no faster. */
 const ROLLOVER_MIN_WAIT_MS = 60_000;
 
-/** What the last request for a table brought, and when. */
-interface LoadedTable {
+/** What the last request for a table brought, and the last table any request brought. */
+interface Loaded {
   day: string | null;
   version: number;
-  answer: Answer<DayTable>;
-  atMs: number;
+  error: ClientError | null;
+  good: { day: string | null; table: DayTable; atMs: number } | null;
 }
 
 /**
- * The table of a day, `null` for today, as last loaded; null while another day's is on its way. Today's is asked
- * for again when its day ends.
+ * The table of a day, `null` for today, as last loaded. While another day's is on its way the one before it stays,
+ * so that the page keeps its height; `chosen` says the table is of the day asked for. Today's is asked for again
+ * when its day ends.
  */
 export function useDayTable(day: string | null, key: string | null, revision: number) {
   const [tries, setTries] = useState(0);
-  const [loaded, setLoaded] = useState<LoadedTable | null>(null);
+  const [loaded, setLoaded] = useState<Loaded | null>(null);
   const reload = () => setTries((count) => count + 1);
   // Both only grow, so their sum names what the table has to be asked for again.
   const version = revision + tries;
   useEffect(() => {
     let current = true;
     void fetchDay(send, day ?? "today", key).then((answer) => {
-      if (current) setLoaded({ day, version, answer, atMs: Date.now() });
+      if (!current) return;
+      const got = answer.ok ? { day, table: answer.value, atMs: Date.now() } : null;
+      const error = answer.ok ? null : answer.error;
+      setLoaded((before) => ({ day, version, error, good: got ?? before?.good ?? null }));
     });
     return () => {
       current = false;
     };
   }, [day, key, version]);
-  const shown = loaded?.day === day ? loaded : null;
+  const good = loaded?.good ?? null;
   useEffect(() => {
-    if (day !== null || shown?.answer.ok !== true) return undefined;
-    const untilEndMs = shown.answer.value.endsAtMs - shown.atMs;
+    if (day !== null || good?.day !== null) return undefined;
+    const untilEndMs = good.table.endsAtMs - good.atMs;
     const timer = setTimeout(() => setTries((count) => count + 1), Math.max(untilEndMs, ROLLOVER_MIN_WAIT_MS));
     return () => clearTimeout(timer);
-  }, [day, shown]);
-  return { answer: shown?.answer ?? null, atMs: shown?.atMs ?? 0, reload };
+  }, [day, good]);
+  const pending = loaded?.day !== day || loaded.version !== version;
+  const error = loaded?.day === day ? loaded.error : null;
+  const chosen = good?.day === day;
+  const shown = chosen || (pending && error === null) ? good : null;
+  return { table: shown?.table ?? null, atMs: shown?.atMs ?? 0, chosen, pending, error, reload };
 }
 
-/** Sends the finished jump the device keeps: once when asked for, and again when the network is back. */
-function useSending(saved: RefObject<ChallengeSave | null>, keep: Keep, changed: () => void) {
-  const [sending, setSending] = useState<Sending>({ at: "idle" });
+/** Where the sending is, and the day that its news belongs to. */
+type News = Sending & { day?: string };
+
+/**
+ * Sends the finished jump the device keeps: once the save has been read, when asked for, and again when the network
+ * is back.
+ */
+function useSending(saved: RefObject<ChallengeSave | null>, known: boolean, keep: Keep, changed: () => void) {
+  const [sending, setSending] = useState<News>({ at: "idle" });
   const inFlight = useRef<Promise<Sending> | null>(null);
   const deliver = async (key: string, jump: PendingJump): Promise<Sending> => {
     setSending({ at: "sending" });
     const next = sendingAfter(await sendJump(send, key, jump));
     if (next.at !== "waiting") keep((challenge) => withoutPendingJump(challenge, jump.attempt));
-    setSending(next);
+    // A result belongs to the day of its jump; a refusal is news of the day it is heard on.
+    setSending({ ...next, day: next.at === "dropped" ? dayAt(Date.now()) : jump.day });
     if (next.at === "sent") changed();
     return next;
   };
@@ -115,6 +132,9 @@ function useSending(saved: RefObject<ChallengeSave | null>, keep: Keep, changed:
     globalThis.addEventListener("online", onOnline);
     return () => globalThis.removeEventListener("online", onOnline);
   }, [latest]);
+  useEffect(() => {
+    if (known) void latest.current();
+  }, [known, latest]);
   return { sending, resend, reset: () => setSending({ at: "idle" }) };
 }
 
@@ -170,16 +190,27 @@ export function useChallenge(save: SaveData, update: Update, screenKind: string)
   const [folded, setFolded] = useState(false);
   /** The name as typed; null until it is, and the stored one shows. */
   const [name, setName] = useState<string | null>(null);
-  /** The jump made last, as this device computed it. */
-  const [last, setLast] = useState<JumpResult | null>(null);
+  /** The jump made last, as this device computed it, and its day. */
+  const [last, setLast] = useState<{ day: string; result: JumpResult } | null>(null);
+  /** The day of an attempt whose jumper stayed on the gate too long. */
+  const [lapsedDay, setLapsedDay] = useState<string | null>(null);
   const memory = useRef<AttemptMemory>(NO_ATTEMPT);
-  const { sending, resend, reset } = useSending(saved, keep, changed);
+  const { sending, resend, reset } = useSending(saved, save.challenge !== null, keep, changed);
   const { forgetState, forget, resetForget } = useForget(saved, keep, changed);
 
-  const start = async (today: string, jumper: string): Promise<Start> => {
-    if (saved.current?.pending && (await resend()).at === "waiting") return { ok: false, error: "pendingFirst" };
+  /** Null when the jump kept from before was refused, which the screen says: the next press starts. */
+  const start = async (today: string, jumper: string): Promise<Start | null> => {
+    if (saved.current?.pending) {
+      const { at } = await resend();
+      if (at === "waiting") return { ok: false, error: "pendingFirst" };
+      if (at === "dropped") return null;
+    }
     const key = saved.current?.key ?? playerKeyFrom(crypto.getRandomValues(new Uint8Array(32)));
-    update((prev) => withChallenge(prev, (challenge) => ({ ...withKey(challenge, key), name: jumper })));
+    // The day is kept before the server is asked: an answer that gets lost still leaves a day to delete.
+    update((prev) =>
+      withChallenge(prev, (challenge) => ({ ...withAttemptDay(withKey(challenge, key), today), name: jumper })),
+    );
+    setLapsedDay(null);
     const answer = await startAttempt(today, {
       nowMs: Date.now,
       newId: () => crypto.randomUUID(),
@@ -190,15 +221,24 @@ export function useChallenge(save: SaveData, update: Update, screenKind: string)
       request: (ref) => requestAttempt(send, key, ref),
     });
     if (answer.ok) {
-      keep((challenge) => withAttemptDay(challenge, today));
       setLast(null);
       reset();
       resetForget();
     }
     return answer;
   };
-  const jumpHooks = ({ seed, attempt, name: jumper, day: jumpDay }: ChallengeJumpRef): ChallengeHooks => ({
+  /** `leave` goes back from the jump to the challenge. */
+  const jumpHooks = (
+    { seed, attempt, name: jumper, day: jumpDay, askedAtMs }: ChallengeJumpRef,
+    leave: () => void,
+  ): ChallengeHooks => ({
     seed,
+    nowMs: Date.now,
+    lastStartMs: lastStartMs(askedAtMs),
+    onLapsed: () => {
+      setLapsedDay(jumpDay);
+      leave();
+    },
     onUsed: () => {
       memory.current = NO_ATTEMPT;
       const key = saved.current?.key;
@@ -212,7 +252,7 @@ export function useChallenge(save: SaveData, update: Update, screenKind: string)
         inputs: encodeInputs(inputs),
         revision: CHALLENGE_REVISION,
       };
-      setLast(result);
+      setLast({ day: jumpDay, result });
       keep((challenge) => withPendingJump(challenge, jump));
       void resend(jump);
     },
@@ -227,15 +267,19 @@ export function useChallenge(save: SaveData, update: Update, screenKind: string)
     name,
     setName,
     last,
+    lapsedDay,
     sending,
     resend,
     start,
     jumpHooks,
     forgetState,
     forget: async () => {
+      // The open attempt goes with the results, as the server would refuse its jump.
+      memory.current = NO_ATTEMPT;
       // The field shows the stored name again, which goes with the results.
       setName(null);
       setLast(null);
+      setLapsedDay(null);
       reset();
       await forget();
     },

@@ -2363,6 +2363,13 @@ h2 {
   flex-direction: column;
   align-items: flex-start;
   gap: 6px;
+  /* With the gap of the panel above it, as far from the notes as the groups of a screen are from each other. */
+  margin-top: 12px;
+}
+
+/* The note on the table stands apart from the first row. */
+.screen .replay-group .note + .replay-list {
+  margin-top: 12px;
 }
 
 /* The player's own row below the best ones stands apart from them. */

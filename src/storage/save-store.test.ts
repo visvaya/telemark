@@ -10,17 +10,20 @@ import {
   mergedSave,
   parseSave,
   saveTexts,
+  withChallenge,
   withContest,
   withJump,
   withSettings,
   type Settings,
 } from "./save-data";
 import {
+  CHALLENGE_KEY,
   SAVE_KEY,
   TEAM_CONTEST_KEY,
   detectBackend,
   loadSave,
   memoryBackend,
+  readSave,
   saveSave,
   type StorageBackend,
 } from "./save-store";
@@ -445,5 +448,37 @@ describe("a failing read of one of the two keys", () => {
     const loaded = await loadSave(backend);
     expect(loaded.contests.team).toBeNull();
     expect(loaded.unreadContests?.team).toEqual(plain(individual));
+  });
+});
+
+describe("the daily challenge under its own key", () => {
+  const challenge = { key: "k".repeat(43), name: "Ola", days: ["2027-01-15"], pending: null };
+  const held = withChallenge(emptySave(), () => challenge);
+
+  it("is not part of the save, which an older game open in another tab writes as a whole", async () => {
+    const backend = memoryBackend();
+    await saveSave(backend, held);
+    expect(await json(backend, SAVE_KEY)).not.toHaveProperty("challenge");
+    await backend.set(SAVE_KEY, saveTexts(emptySave()).save);
+    expect((await loadSave(backend)).challenge).toEqual(challenge);
+  });
+
+  it("comes into a window that reads the storage again", async () => {
+    const backend = memoryBackend();
+    await saveSave(backend, held);
+    expect((await readSave(backend))?.save.challenge).toEqual(challenge);
+  });
+
+  it("is read on a device with no save", async () => {
+    const backend = memoryBackend();
+    await backend.set(CHALLENGE_KEY, JSON.stringify(challenge));
+    expect((await loadSave(backend)).challenge).toEqual(challenge);
+  });
+
+  it("is left in place when its read fails", async () => {
+    const backend = memoryBackend();
+    await saveSave(backend, held);
+    await saveSave(failingFor(backend, CHALLENGE_KEY), emptySave());
+    expect(await json(backend, CHALLENGE_KEY)).toEqual(challenge);
   });
 });

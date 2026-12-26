@@ -74,7 +74,6 @@ export const messages: Messages = {
     settings: "Innstillinger",
     replays: "Repriser",
     competitionSetup: "Renn",
-    challenge: "Dagens utfordring",
     competition: (hillLabel) => `Renn: ${hillLabel}`,
     cupStandings: "Verdenscupen: sammenlagt",
     cupEnd: "Verdenscupen: sluttresultat",
@@ -320,7 +319,6 @@ export const messages: Messages = {
       dayOver: "Den dagen er over: nedenfor er den nye bakken.",
     },
     tableName: "Tabell",
-    table: (players: number) => `Tabell (${players})`,
     placeName: (place: number, name: string) => `${place}. ${name}`,
     ownName: (name: string) => `${name} (deg)`,
     points: (points: string) => `${points}\u00a0p`,
@@ -329,7 +327,7 @@ export const messages: Messages = {
     watchJump: (name: string) => `Se hoppet: ${name}`,
     watchLater: "Hoppene fra denne dagen kan ses når dagen er over.",
     keeps: (days: number) =>
-      `Serveren lagrer navnet, hoppet med resultatet og en kode laget på denne enheten i ${days}\u00a0dager. Den spør ikke om e-post eller passord.`,
+      `Serveren lagrer navnet, hoppet med resultatet, tidspunktene for når det startet og ble sendt, og en kode laget på denne enheten i ${days}\u00a0dager. Alle ser navnet og resultatet i tabellen, og kan se hoppet når dagen er over. I løpet av dagen teller serveren forsøkene som er brukt med koden. Den spør ikke om e-post eller passord.`,
     forget: "Slett resultatene mine",
     confirmForget: "Vil du virkelig slette resultatene dine?",
     confirmForgetNote: "De slettes når du velger «Vil du virkelig slette resultatene dine?» en gang til.",
@@ -339,18 +337,18 @@ export const messages: Messages = {
     place: (place: number) => `Plass i tabellen: ${place}.`,
     sending: "Sender hoppet…",
     waiting: {
-      kept: "Hoppet venter på å bli sendt.",
-      offline: "Hoppet venter på å bli sendt: det er ingen forbindelse med serveren. Det går ikke tapt.",
-      tooMany: "Hoppet venter på å bli sendt: serveren får for mange forespørsler.",
-      failed: "Hoppet venter på å bli sendt: serveren svarte ikke riktig.",
+      kept: (minutes: number) =>
+        `Hoppet venter på å bli sendt. Serveren tar imot det i ${minutes}\u00a0minutter fra forsøket begynte.`,
     },
     resend: "Send igjen",
     pendingFirst: "Det forrige hoppet må komme frem først.",
+    lapsed:
+      "Hoppet startet ikke: ventingen på bommen varte så lenge at serveren ikke lenger ville tatt imot det. Ingen forsøk er brukt.",
     dropped: {
       expired: (minutes: number) =>
         `Hoppet kunne ikke lagres: det har gått mer enn ${minutes} minutter siden forsøket begynte.`,
       alreadySent: "Dette forsøket har allerede et lagret hopp.",
-      otherRevision: "Hoppet kunne ikke lagres: denne versjonen av spillet er eldre enn utfordringen.",
+      otherRevision: "Hoppet kunne ikke lagres: det kommer fra en annen versjon av spillet enn utfordringen bruker nå.",
       badName: "Hoppet kunne ikke lagres: dette navnet kan ikke stå i tabellen.",
       other: "Serveren tok ikke imot hoppet.",
     },
@@ -626,7 +624,7 @@ export const messages: Messages = {
       },
       {
         title: "Personvern",
-        text: "Spillet som ligger på nettet, teller besøk med Cloudflare Web Analytics. Hver gang siden lastes inn, leser et skript fra Cloudflare i nettleseren sidens adresse, siden besøket kom fra, lastetidene og navn og versjon på nettleseren og systemet, og sender dette til Cloudflare; Cloudflare finner landet ut fra IP-adressen. Skriptet lagrer ingenting på enheten, og Cloudflare oppgir at de ikke sporer besøkende mellom nettsteder. Tellingen slår du av i innstillingene («Tell mine besøk»); endringen gjelder fra neste gang spillet lastes inn. Å slå av eller blokkere skriptet endrer ingenting i spillet. Innstillinger, rekorder, repriser og DSJ2-filer blir værende i nettleseren og sendes ikke noe sted. Dagens utfordring lagrer navnet i tabellen, hoppet med resultatet og en kode laget på enheten på serveren i 30 dager; «Slett resultatene mine» på skjermen for utfordringen fjerner dem tidligere. Nettverksadressen brukes bare til å begrense antall forespørsler og lagres ikke. Serveren spør ikke om e-post eller passord.",
+        text: "Spillet som ligger på nettet, teller besøk med Cloudflare Web Analytics. Hver gang siden lastes inn, leser et skript fra Cloudflare i nettleseren sidens adresse, siden besøket kom fra, lastetidene og navn og versjon på nettleseren og systemet, og sender dette til Cloudflare; Cloudflare finner landet ut fra IP-adressen. Skriptet lagrer ingenting på enheten, og Cloudflare oppgir at de ikke sporer besøkende mellom nettsteder. Tellingen slår du av i innstillingene («Tell mine besøk»); endringen gjelder fra neste gang spillet lastes inn. Å slå av eller blokkere skriptet endrer ingenting i spillet. Innstillinger, rekorder, repriser og DSJ2-filer blir værende i nettleseren og sendes ikke noe sted. Dagens utfordring lagrer navnet i tabellen, hoppet med resultatet, tidspunktene for når det startet og ble sendt, og en kode laget på enheten på serveren i 30 dager; «Slett resultatene mine» på skjermen for utfordringen fjerner dem tidligere. Alle ser navnet og resultatet i tabellen, og kan se hoppet når dagen er over. I løpet av dagen teller serveren forsøkene som er brukt med koden. Nettverksadressen brukes bare til å begrense antall forespørsler og lagres ikke. Serveren spør ikke om e-post eller passord.",
       },
     ],
   },

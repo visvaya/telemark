@@ -78,7 +78,6 @@ export const messages: Messages = {
     settings: "Einstellungen",
     replays: "Wiederholungen",
     competitionSetup: "Wettkampf",
-    challenge: "Tägliche Herausforderung",
     competition: (hillLabel: string) => `Wettkampf: ${hillLabel}`,
     cupStandings: "Weltcup: Gesamtwertung",
     cupEnd: "Weltcup: Endstand",
@@ -329,7 +328,6 @@ export const messages: Messages = {
       dayOver: "Jener Tag ist vorbei: Unten steht die neue Schanze.",
     },
     tableName: "Tabelle",
-    table: (players: number) => `Tabelle (${players})`,
     placeName: (place: number, name: string) => `${place}. ${name}`,
     ownName: (name: string) => `${name} (du)`,
     points: (total: string) => `${total}\u00a0Pkt.`,
@@ -338,7 +336,7 @@ export const messages: Messages = {
     watchJump: (name: string) => `Sprung ansehen: ${name}`,
     watchLater: "Die Sprünge dieses Tages kann man nach seinem Ende ansehen.",
     keeps: (days: number) =>
-      `Der Server speichert den Namen, den Sprung mit seinem Ergebnis und einen auf diesem Gerät erzeugten Code ${days}\u00a0Tage lang. Er fragt weder nach E-Mail noch nach Passwort.`,
+      `Der Server speichert ${days}\u00a0Tage lang den Namen, den Sprung mit seinem Ergebnis, die Zeiten seines Starts und Sendens und einen auf diesem Gerät erzeugten Code. Den Namen und das Ergebnis sehen in der Tabelle alle, und nach Ablauf des Tages kann jeder den Sprung ansehen. Im Lauf des Tages zählt der Server beim Code die verbrauchten Versuche. Er fragt weder nach E-Mail noch nach Passwort.`,
     forget: "Meine Ergebnisse löschen",
     confirmForget: "Deine Ergebnisse wirklich löschen?",
     confirmForgetNote: "Gelöscht wird, wenn du noch einmal „Deine Ergebnisse wirklich löschen?“ wählst.",
@@ -348,20 +346,19 @@ export const messages: Messages = {
     place: (place: number) => `Platz in der Tabelle: ${place}.`,
     sending: "Sprung wird gesendet…",
     waiting: {
-      kept: "Der Sprung wartet darauf, gesendet zu werden.",
-      offline:
-        "Der Sprung wartet darauf, gesendet zu werden: Es gibt keine Verbindung zum Server. Er geht nicht verloren.",
-      tooMany: "Der Sprung wartet darauf, gesendet zu werden: Der Server bekommt zu viele Anfragen.",
-      failed: "Der Sprung wartet darauf, gesendet zu werden: Der Server hat nicht richtig geantwortet.",
+      kept: (minutes: number) =>
+        `Der Sprung wartet darauf, gesendet zu werden. Der Server nimmt ihn ${minutes}\u00a0Minuten ab Beginn des Versuchs an.`,
     },
     resend: "Erneut senden",
     pendingFirst: "Zuerst muss der vorige Sprung ankommen.",
+    lapsed:
+      "Der Sprung hat nicht begonnen: Das Warten auf dem Balken hat so lange gedauert, dass der Server ihn nicht mehr angenommen hätte. Es ist kein Versuch verbraucht.",
     dropped: {
       expired: (minutes: number) =>
         `Der Sprung konnte nicht gespeichert werden: Seit Beginn des Versuchs sind mehr als ${minutes} Minuten vergangen.`,
       alreadySent: "Für diesen Versuch ist schon ein Sprung gespeichert.",
       otherRevision:
-        "Der Sprung konnte nicht gespeichert werden: Diese Version des Spiels ist älter als die Herausforderung.",
+        "Der Sprung konnte nicht gespeichert werden: Er stammt aus einer anderen Spielversion als die aktuelle Herausforderung.",
       badName: "Der Sprung konnte nicht gespeichert werden: Dieser Name kann nicht in die Tabelle.",
       other: "Der Server hat den Sprung nicht angenommen.",
     },
@@ -653,7 +650,7 @@ export const messages: Messages = {
       },
       {
         title: "Datenschutz",
-        text: "Das im Netz veröffentlichte Spiel zählt Besuche mit Cloudflare Web Analytics. Bei jedem Laden der Seite liest ein Skript von Cloudflare im Browser die Adresse der Seite, die Seite, von der der Aufruf kam, die Ladezeiten sowie Name und Version von Browser und System und sendet sie an Cloudflare; das Land bestimmt Cloudflare anhand der IP-Adresse. Das Skript speichert nichts auf dem Gerät, und Cloudflare erklärt, Besucher nicht über Websites hinweg zu verfolgen. Das Zählen schaltest du in den Einstellungen aus („Meine Besuche zählen“); die Änderung gilt ab dem nächsten Laden des Spiels. Ausschalten oder Blockieren des Skripts ändert nichts am Spiel. Einstellungen, Rekorde, Wiederholungen und DSJ2-Dateien bleiben im Browser und werden nirgendwohin gesendet. Die tägliche Herausforderung speichert auf dem Server den Namen in der Tabelle, den Sprung mit seinem Ergebnis und einen auf dem Gerät erzeugten Code 30 Tage lang; mit „Meine Ergebnisse löschen“ auf dem Bildschirm der Herausforderung verschwinden sie früher. Die Netzwerkadresse dient nur dazu, die Zahl der Anfragen zu begrenzen, und wird nicht gespeichert. Der Server fragt weder nach E-Mail noch nach Passwort.",
+        text: "Das im Netz veröffentlichte Spiel zählt Besuche mit Cloudflare Web Analytics. Bei jedem Laden der Seite liest ein Skript von Cloudflare im Browser die Adresse der Seite, die Seite, von der der Aufruf kam, die Ladezeiten sowie Name und Version von Browser und System und sendet sie an Cloudflare; das Land bestimmt Cloudflare anhand der IP-Adresse. Das Skript speichert nichts auf dem Gerät, und Cloudflare erklärt, Besucher nicht über Websites hinweg zu verfolgen. Das Zählen schaltest du in den Einstellungen aus („Meine Besuche zählen“); die Änderung gilt ab dem nächsten Laden des Spiels. Ausschalten oder Blockieren des Skripts ändert nichts am Spiel. Einstellungen, Rekorde, Wiederholungen und DSJ2-Dateien bleiben im Browser und werden nirgendwohin gesendet. Die tägliche Herausforderung speichert auf dem Server den Namen in der Tabelle, den Sprung mit seinem Ergebnis, die Zeiten seines Starts und Sendens und einen auf dem Gerät erzeugten Code 30 Tage lang; mit „Meine Ergebnisse löschen“ auf dem Bildschirm der Herausforderung verschwinden sie früher. Den Namen und das Ergebnis sehen in der Tabelle alle, und nach Ablauf des Tages kann jeder den Sprung ansehen. Im Lauf des Tages zählt der Server beim Code die verbrauchten Versuche. Die Netzwerkadresse dient nur dazu, die Zahl der Anfragen zu begrenzen, und wird nicht gespeichert. Der Server fragt weder nach E-Mail noch nach Passwort.",
       },
     ],
   },

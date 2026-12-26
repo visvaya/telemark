@@ -560,6 +560,9 @@ function challengeGame(player: PlayerInput) {
     player,
     challenge: {
       seed: SEED,
+      nowMs: () => 0,
+      lastStartMs: 0,
+      onLapsed: () => undefined,
       onUsed: () => used.push("used"),
       onScored: (result, inputs) => scored.push({ result, inputs }),
     },
