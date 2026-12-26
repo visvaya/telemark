@@ -428,7 +428,7 @@ async function dailyChallenge(walk: Walk): Promise<void> {
   await expect(page.getByRole("listitem")).toContainText("Jussi");
   await visit("daily challenge, after a jump");
   await tap(walk, button(walk, texts.previousDay));
-  await expect(button(walk, texts.watchJump("Jussi"))).toBeVisible();
+  await expect(button(walk, texts.watchJump(texts.placeName(1, "Jussi")))).toBeVisible();
   await visit("daily challenge, a past day");
   await tap(walk, button(walk, texts.forget));
   await visit("daily challenge, the question before deleting");

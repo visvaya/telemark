@@ -418,7 +418,8 @@ test("an attempt left open goes with the deleted results, and the next jump take
   await openChallenge(page, traits);
   await nameField(page).fill("Ala");
   await startAttempt(page, traits);
-  await openMenuOfJump(page, traits);
+  // By the button: on the gate the mouse is still free, and a key pressed this early can come before its listener.
+  await press(button(page, TEXT.pause), traits);
   await press(button(page, BACK_TO_CHALLENGE), traits);
 
   await press(button(page, "Usuń moje wyniki"), traits);
