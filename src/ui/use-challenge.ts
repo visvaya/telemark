@@ -11,6 +11,7 @@ import {
   type ClientError,
   type Send,
 } from "../challenge/challenge-client";
+import { tableWaitMs } from "../challenge/challenge-day";
 import { CHALLENGE_REVISION } from "../challenge/challenge-rules";
 import type { DayTable } from "../challenge/protocol";
 import { reportRetryDelayMs, sendingAfter, type Sending } from "../challenge/sending";
@@ -48,9 +49,6 @@ export interface ChallengeJumpRef extends AttemptRef {
 type Update = (next: (current: SaveData) => SaveData) => void;
 type Keep = (change: (challenge: ChallengeSave) => ChallengeSave) => void;
 
-/** The shortest wait before asking for the day that should have begun, so that a fast clock asks no faster. */
-const ROLLOVER_MIN_WAIT_MS = 60_000;
-
 /** What the last request for a table brought, and the last table any request brought. */
 interface Loaded {
   day: string | null;
@@ -85,9 +83,9 @@ export function useDayTable(day: string | null, key: string | null, revision: nu
   const good = loaded?.good ?? null;
   useEffect(() => {
     if (good?.day !== day) return undefined;
-    const waitMs = (day === null ? good.table.endsAtMs : good.table.replaysFromMs) - good.atMs;
-    if (day !== null && waitMs <= 0) return undefined;
-    const timer = setTimeout(() => setTries((count) => count + 1), Math.max(waitMs, ROLLOVER_MIN_WAIT_MS));
+    const waitMs = tableWaitMs(good.table, day === null, good.atMs);
+    if (waitMs === null) return undefined;
+    const timer = setTimeout(() => setTries((count) => count + 1), waitMs);
     return () => clearTimeout(timer);
   }, [day, good]);
   const pending = loaded?.day !== day || loaded.version !== version;

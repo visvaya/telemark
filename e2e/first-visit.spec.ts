@@ -81,7 +81,7 @@ test.skip(({ traits }) => !traits.desktop, "the first visit is measured once per
  * Raised on 2026-12-25 to 235 000 bytes until the first screen (Firefox measured 234 970) and to 403 100 until the
  * game is stored (Chromium measured 403 023): points are counted to the centimetre, or as in DSJ2 by a setting.
  * Raised on 2026-12-26 to 244 800 bytes until the first screen (Firefox measured 244 745) and to 425 500 until the
- * game is stored (Chromium and Firefox measured 425 456) with the daily challenge: its screen, its jumps kept until
+ * game is stored (Chromium and Firefox measured 425 471) with the daily challenge: its screen, its jumps kept until
  * the server has them, and its texts in every language, of which the first screen loads one.
  */
 const FIRST_VISIT_BUDGET = {

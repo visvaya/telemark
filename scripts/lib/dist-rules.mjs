@@ -117,7 +117,7 @@ import { isCompatBundleFile } from "./bundle-choice.mjs";
 // the distance, the points of a disqualified jump and the gaps around a pushed distance; both raised to the next 100.
 // Measured on 2026-12-25 at 184312 bytes (208419 for the compatibility bundle) with points counted to the centimetre,
 // DSJ2's counting as a setting and the rule kept with replays and competitions; both raised to the next 100.
-// Measured on 2026-12-26 at 192711 bytes (216803 for the compatibility bundle), 27542 bytes of CSS and 16604 bytes
+// Measured on 2026-12-26 at 192711 bytes (216822 for the compatibility bundle), 27542 bytes of CSS and 16604 bytes
 // for the largest language chunk (compatibility French) with the daily challenge: its screen, its jumps kept until
 // the server has them, the check of names and its texts in every language; each budget raised to the next 100.
 export const DIST_BUDGETS = {
