@@ -295,7 +295,7 @@ jobs:
           # One value for all parts of an engine: with different weights in two parts, some tests would run in none.
           # Playwright fills the parts profile by profile and counts the tests that a profile skips, so equal parts
           # took 17.5 and 9.4 minutes (2026-12-25). When the times drift apart, set the weights again.
-          PWTEST_SHARD_WEIGHTS: ${{ fromJSON('{"chromium":"44:56","firefox":"","webkit":"26:33:41"}')[matrix.engine] }}
+          PWTEST_SHARD_WEIGHTS: ${{ matrix.engine == 'chromium' && '44:56' || matrix.engine == 'webkit' && '26:33:41' || '' }}
         run: pnpm test:browser --shard="$SHARD"
       - name: The game keeps its time and memory budgets
         if: matrix.suite == 'perf'
