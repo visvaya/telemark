@@ -114,6 +114,7 @@ describe("the challenge's API", () => {
     ["input that ends before the jump", { inputs: encodeInputs([]) }, 422],
     ["input that is not text", { inputs: 5 }, 400],
     ["no name", { name: "   " }, 400],
+    ["a vulgar name", { name: "kurwa 1" }, 422],
     ["a day long gone", { day: "2020-01-01" }, 404],
     ["a day that is not one", { day: "2027-02-30" }, 404],
   ])("refuses a jump with %s", async (_what, change, status) => {

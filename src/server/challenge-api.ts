@@ -1,6 +1,7 @@
 import { dayAt, keptDayStartMs } from "../challenge/challenge-day";
 import { CHALLENGE_REVISION } from "../challenge/challenge-rules";
 import { MAX_INPUTS_CHARS } from "../challenge/jump-check";
+import { isNameAllowed } from "../challenge/name-check";
 import {
   CHALLENGE_API_PATH,
   CHALLENGE_ERRORS,
@@ -105,6 +106,7 @@ const sendJump: Handler = async ({ dayStore, nowMs }, player, body) => {
     return refusal("badRequest");
   }
   if (field(body, "revision") !== CHALLENGE_REVISION) return refusal("otherRevision");
+  if (!isNameAllowed(name)) return refusal("badName");
   const now = nowMs();
   if (keptDayStartMs(day, now) === null) return refusal("unknownAttempt");
   const outcome = await dayStore(day).record({ player, attempt, name, inputs }, now);
