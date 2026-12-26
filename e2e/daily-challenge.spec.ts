@@ -7,7 +7,6 @@ import {
   button,
   jumpCanvas,
   openHillList,
-  openJumpControls,
   openMenu,
   press,
   reloadGame,
@@ -19,15 +18,17 @@ import { expect, test, type DeviceTraits } from "./support/fixtures";
 import { letGo, runTo } from "./support/frame-gate";
 import { centerOf, frameNow, playJump, startWithMouse, startWithTouch, whenReached } from "./support/jump";
 
-// The server here is the page's router, which a service worker would answer past.
-test.use({ serviceWorkers: "block" });
-
 const START = "Skacz";
 const BACK_TO_CHALLENGE = "Wróć do wyzwania dnia";
 const OFFLINE = "Brak połączenia z serwerem. Reszta gry działa bez sieci.";
 const WAITING = "Skok czeka na wysłanie: brakuje połączenia z serwerem. Nie przepadnie.";
 /** Past the edge of the takeoff by this much, the attempt is used. */
 const PAST_EDGE_M = -3;
+
+// The server here is the page's router, which a service worker would answer past: blocked, and hidden from the page,
+// which otherwise meets a registration that gives nothing.
+test.use({ serviceWorkers: "block" });
+test.beforeEach(({ page }) => page.addInitScript(() => Reflect.deleteProperty(Navigator.prototype, "serviceWorker")));
 
 const heading = (page: Page) => page.getByRole("heading", { name: TEXT.challenge, level: 1 });
 const nameField = (page: Page) => page.getByRole("textbox", { name: "Imię w tabeli" });
@@ -49,10 +50,16 @@ async function leaveTheGate(page: Page, traits: DeviceTraits): Promise<void> {
   await (traits.touch ? startWithTouch(page, await centerOf(button(page, TEXT.leftPad))) : startWithMouse(page));
 }
 
+/** The menu over the jump: by key on a computer, where the mouse belongs to the jumper while one is under way. */
+async function openMenuOfJump(page: Page, traits: DeviceTraits): Promise<void> {
+  await (traits.touch ? press(button(page, TEXT.pause), traits) : page.keyboard.press("Escape"));
+}
+
 /** Leaves the jump by its menu, which says what that costs. */
 async function leaveJump(page: Page, traits: DeviceTraits, cost: string): Promise<void> {
-  await openJumpControls(page, traits);
+  await openMenuOfJump(page, traits);
   await expect(page.getByText(cost, { exact: true })).toBeVisible();
+  await expect(button(page, BACK_TO_CHALLENGE)).toHaveAccessibleDescription(cost);
   await letGo(page);
   await press(button(page, BACK_TO_CHALLENGE), traits);
   await expect(heading(page)).toBeVisible();
@@ -92,7 +99,7 @@ test("a whole jump of the challenge goes into the table under the player's name"
   await expect(attemptsLeft(page, 2).first()).toBeVisible();
   await expect(rows(page)).toHaveCount(1);
   await expect(rows(page)).toContainText("1. Ala (ty)");
-  await expect(rows(page)).toContainText((outcome.distance ?? "").replace(",", "."));
+  await expect(rows(page)).toContainText(outcome.distance ?? "");
   // The jumps of the day are not watched while it lasts.
   await expect(rows(page).getByRole("button")).toHaveCount(0);
 });
@@ -106,7 +113,7 @@ test("a name the table would not show starts no attempt", async ({ page, traits 
   await press(page.getByRole("button", { name: START, exact: true }), traits);
 
   await expect(nameField(page)).toBeFocused();
-  await expect(nameField(page)).toHaveAccessibleDescription("Wybierz inną nazwę. Tej nie pokażemy w tabeli.");
+  await expect(nameField(page)).toHaveAccessibleDescription("Ta nazwa nie może trafić do tabeli: potrzebna jest inna.");
   await expect(jumpCanvas(page)).toHaveCount(0);
   expect(net.posts).toEqual([]);
 });
@@ -151,7 +158,7 @@ test("the jumps of a past day can be watched, and the way back is to that day", 
   await expect(rows(page)).toContainText("1. Jussi");
   await press(button(page, "Obejrzyj skok: Jussi"), traits);
   await expect(jumpCanvas(page)).toBeVisible();
-  await openJumpControls(page, traits);
+  await openMenuOfJump(page, traits);
   await press(button(page, BACK_TO_CHALLENGE), traits);
   await expect(heading(page)).toBeVisible();
   await expect(rows(page)).toContainText("1. Jussi");

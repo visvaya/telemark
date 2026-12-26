@@ -75,7 +75,7 @@ export function ChallengeTable({ table, watchable, folded, onFold, halfMetres, o
                 <span className="replay-row-hill">{row.own ? T().ownName(name) : name}</span>
                 <span className="replay-row-detail">{resultText(row, halfMetres)}</span>
                 {watchable && (
-                  <span className="replay-row-actions">
+                  <span className="replay-row-actions challenge-watch">
                     <button
                       type="button"
                       className="pixel-button small-button"

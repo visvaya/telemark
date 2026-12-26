@@ -325,7 +325,7 @@ export const messages: Messages = {
     noAttempts: "Les essais d’aujourd’hui sont épuisés.",
     name: "Nom au tableau",
     nameMissing: "Pour sauter, il faut un nom pour le tableau.",
-    badName: "Choisis un autre nom. Celui-ci ne sera pas affiché dans le tableau.",
+    badName: "Ce nom ne peut pas figurer dans le tableau\u00a0: il en faut un autre.",
     jump: "Sauter",
     asking: "Demande au serveur…",
     loading: "Chargement du tableau…",

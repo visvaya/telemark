@@ -314,7 +314,7 @@ export const messages: Messages = {
     noAttempts: "Die heutigen Versuche sind aufgebraucht.",
     name: "Name in der Tabelle",
     nameMissing: "Für den Sprung braucht es einen Namen für die Tabelle.",
-    badName: "Wähle einen anderen Namen. Diesen zeigen wir nicht in der Tabelle.",
+    badName: "Dieser Name kann nicht in die Tabelle: Es braucht einen anderen.",
     jump: "Springen",
     asking: "Server wird gefragt…",
     loading: "Tabelle wird geladen…",

@@ -305,7 +305,7 @@ export const messages: Messages = {
     noAttempts: "Dagens forsøk er brukt opp.",
     name: "Navn i tabellen",
     nameMissing: "Et hopp krever et navn til tabellen.",
-    badName: "Velg et annet navn. Dette viser vi ikke i tabellen.",
+    badName: "Dette navnet kan ikke stå i tabellen: det trengs et annet.",
     jump: "Hopp",
     asking: "Spør serveren…",
     loading: "Laster tabellen…",

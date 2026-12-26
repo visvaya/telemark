@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import { UI_TEXT } from "../text/ui-text";
 import type { ChallengeHooks } from "./challenge-run";
 
@@ -33,12 +33,16 @@ export function useChallengeStage(view: ChallengeJumpView | undefined) {
 
 /** The way out of a jump of the challenge, with what it costs at this moment. */
 export function ChallengeExit({ stage, onDone }: { stage: Stage; onDone: () => void }) {
+  const costId = useId();
+  // The cost stands before the button: the last thing of a long menu would be below the screen of a phone.
   return (
     <>
-      <button type="button" className="pixel-button" onClick={onDone}>
+      <p className="note" id={costId}>
+        {UI_TEXT.challenge.leave[stage]}
+      </p>
+      <button type="button" className="pixel-button" aria-describedby={costId} onClick={onDone}>
         {UI_TEXT.challenge.backToChallenge}
       </button>
-      <p className="note">{UI_TEXT.challenge.leave[stage]}</p>
     </>
   );
 }

@@ -316,7 +316,7 @@ export const messages: Messages = {
     noAttempts: "Današnji poskusi so porabljeni.",
     name: "Ime v tabeli",
     nameMissing: "Za skok je potrebno ime za tabelo.",
-    badName: "Izberi drugo ime. Tega v tabeli ne bomo prikazali.",
+    badName: "To ime ne more v tabelo: potrebno je drugo.",
     jump: "Skoči",
     asking: "Sprašujem strežnik…",
     loading: "Nalagam tabelo…",

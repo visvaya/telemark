@@ -308,7 +308,7 @@ export const messages: Messages = {
     noAttempts: "今日の挑戦はすべて使いました。",
     name: "順位表の名前",
     nameMissing: "ジャンプするには、順位表の名前が必要です。",
-    badName: "別の名前を選んでください。この名前は順位表に表示しません。",
+    badName: "この名前は順位表に使えません。別の名前が必要です。",
     jump: "ジャンプする",
     asking: "サーバーに問い合わせ中…",
     loading: "順位表を読み込み中…",

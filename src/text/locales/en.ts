@@ -323,7 +323,7 @@ export const messages: Messages = {
     noAttempts: "Today’s attempts are all used.",
     name: "Name in the table",
     nameMissing: "A jump needs a name for the table.",
-    badName: "Choose another name. This one will not be shown in the table.",
+    badName: "This name cannot go into the table: another one is needed.",
     jump: "Jump",
     asking: "Asking the server…",
     loading: "Loading the table…",

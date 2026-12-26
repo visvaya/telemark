@@ -306,7 +306,7 @@ export const messages: Messages = {
     noAttempts: "Dnešní pokusy jsou už vyčerpané.",
     name: "Jméno v tabulce",
     nameMissing: "Ke skoku je potřeba jméno do tabulky.",
-    badName: "Vyber jiné jméno. Tohle v tabulce neukážeme.",
+    badName: "Toto jméno do tabulky nemůže: je potřeba jiné.",
     jump: "Skočit",
     asking: "Ptám se serveru…",
     loading: "Načítám tabulku…",

@@ -2371,11 +2371,15 @@ h2 {
   border-top: 3px dashed var(--control-frame);
 }
 
-.screen .challenge-days {
+.challenge-days {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  margin-left: var(--frame-outset);
+}
+
+/* A frame that always shows starts at the edge of the content, as the field above it does. */
+.screen .challenge-watch {
+  margin-left: 0;
 }
 
 .challenge-outcome {

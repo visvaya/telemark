@@ -310,7 +310,7 @@ export const messages: Messages = {
     noAttempts: "Tämän päivän yritykset on käytetty.",
     name: "Nimi taulukossa",
     nameMissing: "Hyppyyn tarvitaan nimi taulukkoa varten.",
-    badName: "Valitse toinen nimi. Tätä emme näytä taulukossa.",
+    badName: "Tämä nimi ei voi olla taulukossa: tarvitaan toinen.",
     jump: "Hyppää",
     asking: "Kysytään palvelimelta…",
     loading: "Ladataan taulukkoa…",

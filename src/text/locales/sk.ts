@@ -313,7 +313,7 @@ export const messages: Messages = {
     noAttempts: "Dnešné pokusy sú už vyčerpané.",
     name: "Meno v tabuľke",
     nameMissing: "Na skok treba meno do tabuľky.",
-    badName: "Vyber iné meno. Toto v tabuľke neukážeme.",
+    badName: "Toto meno do tabuľky nemôže: treba iné.",
     jump: "Skočiť",
     asking: "Pýtam sa servera…",
     loading: "Načítavam tabuľku…",

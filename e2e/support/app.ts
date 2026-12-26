@@ -199,7 +199,8 @@ export async function openPastChallengeDay(page: Page, traits: DeviceTraits): Pr
     ({ key, kept }) => {
       const parsed: unknown = JSON.parse(localStorage.getItem(key) ?? "{}");
       const save = typeof parsed === "object" && parsed !== null ? parsed : {};
-      localStorage.setItem(key, JSON.stringify({ ...save, challenge: kept }));
+      // A device that has changed nothing has no save yet, and one without its version is not read.
+      localStorage.setItem(key, JSON.stringify({ schemaVersion: 2, records: {}, ...save, challenge: kept }));
     },
     { key: SAVE_KEY, kept: challenge },
   );

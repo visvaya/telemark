@@ -504,7 +504,7 @@ export const messages = {
     noAttempts: "Dzisiejsze próby są już wykorzystane.",
     name: "Imię w tabeli",
     nameMissing: "Do skoku potrzebne jest imię do tabeli.",
-    badName: "Wybierz inną nazwę. Tej nie pokażemy w tabeli.",
+    badName: "Ta nazwa nie może trafić do tabeli: potrzebna jest inna.",
     jump: "Skacz",
     asking: "Pytam serwer…",
     loading: "Wczytuję tabelę…",

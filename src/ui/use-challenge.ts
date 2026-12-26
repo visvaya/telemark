@@ -233,6 +233,8 @@ export function useChallenge(save: SaveData, update: Update, screenKind: string)
     jumpHooks,
     forgetState,
     forget: async () => {
+      // The field shows the stored name again, which goes with the results.
+      setName(null);
       setLast(null);
       reset();
       await forget();
