@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import { PHASE } from "../sim/jump-logic";
 import { OWN_HILLS } from "./hill-choice";
 import { createPlayerInput, leftTouchLeansOnly } from "./player-input";
-import { startTrainingJump, stepTrainingJump, type TrainingJump } from "./training-session";
+import { stepTrainingJump, type TrainingJump } from "./training-session";
+import { startTestJump } from "./test-support/test-jump";
 
 /** Metres before the edge of the inrun at which the take-off is pressed. */
 const TAKEOFF_BEFORE_EDGE_M = 4;
@@ -15,7 +16,7 @@ function touchJump() {
   const hill = OWN_HILLS[0];
   if (!hill) throw new Error("no hill");
   const input = createPlayerInput();
-  let jump: TrainingJump = startTrainingJump(hill, 7);
+  let jump: TrainingJump = startTestJump(hill, 7);
   const phase = () => jump.state.logic.phase;
   const followPhase = () => input.setLeftTouchLeansOnly(leftTouchLeansOnly(phase()));
   const step = () => {

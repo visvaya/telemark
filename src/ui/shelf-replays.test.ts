@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { OWN_HILLS } from "../game/hill-choice";
-import { isJumpOver, startTrainingJump } from "../game/training-session";
+import { isJumpOver } from "../game/training-session";
+import { startTestJump } from "../game/test-support/test-jump";
 import type { FrameInput } from "../sim/jump-logic";
 import { jumpResult, stepJump } from "./jump-round";
 import { entryBytes } from "../storage/replay-shelf";
@@ -19,7 +20,7 @@ const handsAt = (frame: number): FrameInput => ({
 /** A whole training jump with what the run keeps of it. */
 function trainingJump() {
   if (!hill) throw new Error("no hill");
-  let jump = startTrainingJump(hill, 2024);
+  let jump = startTestJump(hill, 2024);
   const inputs: FrameInput[] = [];
   for (let f = 0; f < 4000 && !isJumpOver(jump); f++) {
     const stepped = stepJump(jump, { steps: 1, leftHeld: false, record: undefined }, (logic) => handsAt(logic.frame));

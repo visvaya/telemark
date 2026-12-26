@@ -1,13 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { spreadOf } from "../game/frame-meter";
 import { OWN_HILLS, type HillChoice } from "../game/hill-choice";
-import {
-  isJumpOver,
-  presentationFrame,
-  startTrainingJump,
-  stepTrainingJump,
-  type TrainingJump,
-} from "../game/training-session";
+import { isJumpOver, presentationFrame, stepTrainingJump, type TrainingJump } from "../game/training-session";
+import { startTestJump } from "../game/test-support/test-jump";
 import type { FrameInput } from "../sim/jump-logic";
 import { makeBot } from "../sim/test-support/synthetic";
 import { FrameBuffer } from "./frame-buffer";
@@ -36,7 +31,7 @@ const SCENERY: Scenery = { lighting: "night", snowfall: true, fog: true };
 
 /** A jump on a hill with a scripted player who takes off and lands. */
 function scriptedJump(hill: HillChoice, seed: number): { jump: () => TrainingJump; step: () => void } {
-  let jump = startTrainingJump(hill, seed);
+  let jump = startTestJump(hill, seed);
   const bot = makeBot(
     hill.profile,
     { startFrame: 70, takeoffLeadM: 3, landingHeightM: 2.5, leanPattern: () => 0 },

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { DisqualificationRule } from "../game/competition";
 import { OWN_HILLS } from "../game/hill-choice";
-import { startTrainingJump } from "../game/training-session";
+import { startTestJump } from "../game/test-support/test-jump";
 import { PHASE } from "../sim/jump-logic";
 import type { JumpSimState } from "../sim/jump-sim";
 import { formatDecimal } from "../text/decimal";
@@ -18,7 +18,7 @@ const HEIGHT_PX = 200;
 function gateState(): JumpSimState {
   const hill = OWN_HILLS[0];
   if (!hill) throw new Error("no hill");
-  return startTrainingJump(hill, 1).state;
+  return startTestJump(hill, 1).state;
 }
 
 function withLogic(s: JumpSimState, logic: Partial<JumpSimState["logic"]>): JumpSimState {

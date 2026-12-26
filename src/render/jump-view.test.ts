@@ -2,7 +2,8 @@ import { readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { OWN_HILLS } from "../game/hill-choice";
-import { isJumpOver, presentationFrame, startTrainingJump, stepTrainingJump } from "../game/training-session";
+import { isJumpOver, presentationFrame, stepTrainingJump } from "../game/training-session";
+import { startTestJump } from "../game/test-support/test-jump";
 import { PHASE, notesShownBy } from "../sim/jump-logic";
 import { makeBot } from "../sim/test-support/synthetic";
 import { FrameBuffer } from "./frame-buffer";
@@ -56,7 +57,7 @@ describe("jump view", { timeout: WHOLE_JUMP_TIMEOUT_MS }, () => {
   it("on touch prompts to land with the right zone, and for the next jump as soon as the notes are up", () => {
     const hill = OWN_HILLS[0];
     if (!hill) throw new Error("no hill");
-    let jump = startTrainingJump(hill, 7);
+    let jump = startTestJump(hill, 7);
     const bot = makeBot(
       hill.profile,
       { startFrame: 70, takeoffLeadM: 3, landingHeightM: 2.5, leanPattern: () => 0 },
@@ -113,7 +114,7 @@ describe("jump view", { timeout: WHOLE_JUMP_TIMEOUT_MS }, () => {
       kPointM: hill.kPointM,
       hillName: hill.name,
       playerName: "GRACZ 1",
-      state: startTrainingJump(hill, 7).state,
+      state: startTestJump(hill, 7).state,
       controls: "mouse",
       frame: 0,
       over: true,
@@ -129,7 +130,7 @@ describe("jump view", { timeout: WHOLE_JUMP_TIMEOUT_MS }, () => {
     const hill = OWN_HILLS[0];
     if (!hill) throw new Error("no hill");
     // Nobody presses start: the countdown runs out and the jump is disqualified.
-    let jump = startTrainingJump(hill, 5);
+    let jump = startTestJump(hill, 5);
     for (let f = 0; f < 3000 && jump.framesAfterEnd < 50; f++)
       jump = stepTrainingJump(jump, { left: false, right: false, dy: 0 });
     expect(jump.state.logic.finished).toBe(true);
@@ -154,7 +155,7 @@ describe("jump view", { timeout: WHOLE_JUMP_TIMEOUT_MS }, () => {
   it("darkens the scenery at night but keeps the interface colours", () => {
     const hill = OWN_HILLS[0];
     if (!hill) throw new Error("no hill");
-    const jump = startTrainingJump(hill, 9);
+    const jump = startTestJump(hill, 9);
     const base = {
       profile: hill.profile,
       kPointM: hill.kPointM,
@@ -177,7 +178,7 @@ describe("jump view", { timeout: WHOLE_JUMP_TIMEOUT_MS }, () => {
   it("shows a new record from the frame of the landing, blinking as the original's, for 400 frames", () => {
     const hill = OWN_HILLS[0];
     if (!hill) throw new Error("no hill");
-    const start = startTrainingJump(hill, 7).state;
+    const start = startTestJump(hill, 7).state;
     // Landed in the second half of a blink period of the clock: counted from the clock, the line would first be off.
     const landedFrame = 50 * 7 + 30;
     const state = {
@@ -198,7 +199,7 @@ describe("jump view", { timeout: WHOLE_JUMP_TIMEOUT_MS }, () => {
   it("writes the distance in the bar as measured, or cut down to half metres when asked", () => {
     const hill = OWN_HILLS[0];
     if (!hill) throw new Error("no hill");
-    const start = startTrainingJump(hill, 7).state;
+    const start = startTestJump(hill, 7).state;
     const model = { profile: hill.profile, kPointM: hill.kPointM, hillName: hill.name, playerName: "GRACZ 1" };
     const bar = (distanceM: number, halfMetres: boolean) => {
       const state = { ...start, logic: { ...start.logic, finished: true, distanceM, landedFrame: 0 } };
@@ -215,7 +216,7 @@ describe("jump view", { timeout: WHOLE_JUMP_TIMEOUT_MS }, () => {
   it("writes the new distance, the one it beat and how storing it went, each on a line of its own", () => {
     const hill = OWN_HILLS[0];
     if (!hill) throw new Error("no hill");
-    const start = startTrainingJump(hill, 7).state;
+    const start = startTestJump(hill, 7).state;
     const landedFrame = 300;
     const state = {
       ...start,
@@ -247,7 +248,7 @@ describe("jump view", { timeout: WHOLE_JUMP_TIMEOUT_MS }, () => {
     (recordSave) => {
       const hill = OWN_HILLS[0];
       if (!hill) throw new Error("no hill");
-      const start = startTrainingJump(hill, 7).state;
+      const start = startTestJump(hill, 7).state;
       const landedFrame = 300;
       const logic = { ...start.logic, phase: PHASE.outrun, frame: landedFrame, finished: true, landedFrame };
       const judges = logic.judges.map((judge) => ({ ...judge, showFrame: 0, note: 20 }));

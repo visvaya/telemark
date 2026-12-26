@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { OWN_HILLS, type HillChoice } from "../game/hill-choice";
 import { DEFAULT_OUTFIT } from "../game/outfit";
-import { startTrainingJump } from "../game/training-session";
+import { startTestJump } from "../game/test-support/test-jump";
 import { inrunYM, landingYM, type HillProfile } from "../sim/hill-profile";
 import { hillLayerTables, rowsAt } from "./hill-layer-tables";
 import { drawHillScene } from "./jump-view-scene";
@@ -427,7 +427,7 @@ describe("the floodlights' light on the hill at night", () => {
     ({ hill: choice }) => {
       const h = choice.profile;
       // The jumper 10 m before the takeoff, with the hill under the inrun in the lower rows.
-      const start = startTrainingJump(choice, 3).state;
+      const start = startTestJump(choice, 3).state;
       const xM = h.takeoffXM - 10;
       const state = { ...start, jumper: { ...start.jumper, xM, yM: inrunYM(h, xM) } };
       const draw = (floodlights: "dusk" | "night" | undefined) => {

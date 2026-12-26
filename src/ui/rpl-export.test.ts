@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { OWN_HILLS, originalHillId, type HillChoice } from "../game/hill-choice";
-import { isJumpOver, startTrainingJump, type TrainingJump } from "../game/training-session";
+import { isJumpOver, type TrainingJump } from "../game/training-session";
+import { startTestJump } from "../game/test-support/test-jump";
 import type { FrameInput } from "../sim/jump-logic";
 import { decodeReplayFile, parseReplayRecord } from "../sim/replay";
 import { ORDINARY_JUMP } from "../original/test-support/hill-plans";
@@ -37,9 +38,9 @@ function keptJump(
   script: JumpScript = ORDINARY_JUMP,
 ) {
   const hill = hillOne();
-  const planned = runScriptedJump(startTrainingJump(hill, SEED).setup, script).inputs;
+  const planned = runScriptedJump(startTestJump(hill, SEED).setup, script).inputs;
   const inputs = planned.map((input, frame) => change(frame, input));
-  let jump: TrainingJump = startTrainingJump(hill, SEED);
+  let jump: TrainingJump = startTestJump(hill, SEED);
   const taken: FrameInput[] = [];
   for (let f = 0; f < 4000 && !isJumpOver(jump); f++) {
     const step = stepJump(
