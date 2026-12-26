@@ -350,7 +350,7 @@ export const messages: Messages = {
     empty: "Le tableau est encore vide.",
     watch: "Regarder",
     watchJump: (name: string) => `Regarder le saut\u00a0: ${name}`,
-    watchLater: "Les sauts de ce jour pourront être regardés une fois la journée terminée.",
+    watchLater: "Les sauts de ce jour pourront être regardés 15\u00a0minutes après la fin de la journée.",
     keeps: (days: number) =>
       `Le serveur garde pendant ${days}\u00a0jours après le jour du saut le nom, le saut avec son résultat, les heures de son début et de son envoi, et un code créé sur cet appareil. Tout le monde voit le nom et le résultat dans le tableau, avec trois caractères tirés du code si le nom se répète, et peut regarder le saut une fois la journée terminée. Pendant la journée, le serveur compte les essais utilisés avec ce code. Il ne demande ni e-mail ni mot de passe.`,
     forget: "Supprimer mes résultats",

@@ -183,14 +183,14 @@ function useForget(saved: RefObject<ChallengeSave | null>, keep: Keep, changed: 
   return { forgetState: state, forget, resetForget: () => setState("idle") };
 }
 
-/** The day looked at and today, kept while a replay is watched. */
+/** The day looked at and today, kept only for the way back from a replay: from the menu the challenge opens on today. */
 function useDayChoice(screenKind: string) {
   /** The past day looked at; null for today. */
   const [day, setDay] = useState<string | null>(null);
-  // From the menu the challenge opens on today; a day looked at is kept only for the way back from a replay.
-  if (screenKind === "menu" && day !== null) setDay(null);
   /** Today as the server last named it: the clock of the device can be wrong. */
   const [serverToday, setServerToday] = useState<string | null>(null);
+  if (screenKind === "menu" && day !== null) setDay(null);
+  if (screenKind === "menu" && serverToday !== null) setServerToday(null);
   return { day, setDay, serverToday, setServerToday };
 }
 

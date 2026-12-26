@@ -658,13 +658,13 @@ test("the jumps of a day can be watched as soon as the server gives them", async
   await expect(rows(page)).toHaveCount(1);
   const watch = rows(page).getByRole("button");
   await expect(watch).toHaveCount(0);
-  const over = page.getByText("Ten dzień już się skończył. Możesz obejrzeć tabelę i skoki.");
-  await expect(over).toHaveCount(0);
+  const later = page.getByText("Skoki z tego dnia można obejrzeć 15 minut po jego zakończeniu.");
+  await expect(later).toBeVisible();
 
   net.aheadMs += 11 * MINUTE_MS;
   await page.clock.fastForward(11 * MINUTE_MS);
   await expect(watch).toHaveCount(1);
-  await expect(over).toBeVisible();
+  await expect(later).toHaveCount(0);
 });
 
 test("the results are not deleted while a start is still being asked for", async ({ page, traits }) => {

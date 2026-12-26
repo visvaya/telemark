@@ -340,7 +340,7 @@ export const messages: Messages = {
     empty: "Tabela je še prazna.",
     watch: "Oglej si",
     watchJump: (name: string) => `Oglej si skok: ${name}`,
-    watchLater: "Skoke tega dne si je mogoče ogledati, ko se dan konča.",
+    watchLater: "Skoke tega dne si je mogoče ogledati 15\u00a0minut po koncu dneva.",
     keeps: (days: number) =>
       `Strežnik še ${days}${NBSP}dni po dnevu skoka hrani ime, skok z~rezultatom, čas njegovega začetka in pošiljanja ter kodo, ustvarjeno na tej napravi. Ime in rezultat v~tabeli vidijo vsi, pri ponovljenem imenu tudi tri znake, narejene iz kode, po koncu dneva pa si lahko vsak ogleda skok. Čez dan strežnik pri kodi šteje porabljene poskuse. Ne sprašuje po e-pošti ali geslu.`,
     forget: "Izbriši moje rezultate",

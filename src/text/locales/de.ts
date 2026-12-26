@@ -339,7 +339,7 @@ export const messages: Messages = {
     empty: "Die Tabelle ist noch leer.",
     watch: "Ansehen",
     watchJump: (name: string) => `Sprung ansehen: ${name}`,
-    watchLater: "Die Sprünge dieses Tages kann man nach seinem Ende ansehen.",
+    watchLater: "Die Sprünge dieses Tages kann man 15\u00a0Minuten nach seinem Ende ansehen.",
     keeps: (days: number) =>
       `Der Server speichert noch ${days}\u00a0Tage nach dem Tag des Sprungs den Namen, den Sprung mit seinem Ergebnis, die Zeiten seines Starts und Sendens und einen auf diesem Gerät erzeugten Code. Den Namen und das Ergebnis sehen in der Tabelle alle, bei gleichen Namen auch drei aus dem Code gebildete Zeichen, und nach Ablauf des Tages kann jeder den Sprung ansehen. Im Lauf des Tages zählt der Server beim Code die verbrauchten Versuche. Er fragt weder nach E-Mail noch nach Passwort.`,
     forget: "Meine Ergebnisse löschen",

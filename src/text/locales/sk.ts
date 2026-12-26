@@ -337,7 +337,7 @@ export const messages: Messages = {
     empty: "Tabuľka je zatiaľ prázdna.",
     watch: "Pozrieť",
     watchJump: (name: string) => `Pozrieť skok: ${name}`,
-    watchLater: "Skoky z tohto dňa si možno pozrieť po jeho skončení.",
+    watchLater: "Skoky z tohto dňa si možno pozrieť 15\u00a0minút po jeho skončení.",
     keeps: (days: number) =>
       `Server uchováva meno, skok s~jeho výsledkom, čas jeho začiatku a~odoslania a~kód vytvorený na tomto zariadení ešte ${days}\u00a0dní po dni skoku. Meno a~výsledok v~tabuľke vidia všetci, pri opakovanom mene aj tri znaky vytvorené z~kódu, a~po skončení dňa si skok môže ktokoľvek prehrať. Počas dňa server pri kóde počíta využité pokusy. Nepýta e-mail ani heslo.`,
     forget: "Vymazať moje výsledky",
