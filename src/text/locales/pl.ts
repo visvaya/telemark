@@ -493,7 +493,7 @@ export const messages = {
   challenge: {
     title: "Wyzwanie dnia",
     intro: (attempts: number) =>
-      `Jedna skocznia i~ten sam wiatr dla wszystkich. Masz ${attempts} próby dziennie, a~do tabeli liczy się najlepsza.`,
+      `Jedna skocznia i~ten sam wiatr dla wszystkich. Masz ${attempts} próby dziennie, a~do tabeli liczy się najlepsza. Próba liczy się dopiero po wybiciu.`,
     today: "Dziś",
     dayHeading: (day: string, hillLabel: string) => `${day}: ${hillLabel}`,
     previousDay: "Poprzedni dzień",
@@ -525,13 +525,14 @@ export const messages = {
     watchJump: (name: string) => `Obejrzyj skok: ${name}`,
     watchLater: "Skoki z tego dnia można obejrzeć po jego zakończeniu.",
     keeps: (days: number) =>
-      `Serwer przechowuje przez ${days}\u00a0dni imię, skok z~jego wynikiem, godziny jego rozpoczęcia i~wysłania oraz kod utworzony na tym urządzeniu. Imię i~wynik widzą w~tabeli wszyscy, a~po skończonym dniu każdy może obejrzeć skok. W~ciągu dnia serwer liczy przy kodzie wykorzystane próby. Nie pyta o~e-mail ani hasło.`,
+      `Serwer przechowuje przez ${days}\u00a0dni imię, skok z~jego wynikiem, godziny jego rozpoczęcia i~wysłania oraz kod utworzony na tym urządzeniu. Imię i~wynik widzą w~tabeli wszyscy, a~po skończonym dniu każdy może obejrzeć skok. Do końca dnia serwer pamięta też, ile prób masz za sobą. Nie pyta o~e-mail ani hasło.`,
     forget: "Usuń moje wyniki",
     confirmForget: "Na pewno usunąć twoje wyniki?",
     confirmForgetNote: "Usuniesz, gdy jeszcze raz wybierzesz „Na pewno usunąć twoje wyniki?”.",
     forgetting: "Usuwam…",
     forgotten: "Wyniki są usunięte. Wykorzystane dziś próby zostają wykorzystane.",
     forgetFailed: "Nie udało się usunąć wszystkich wyników: możesz spróbować ponownie.",
+    yourJump: (result: string) => `Wynik skoku: ${result}`,
     place: (place: number) => `Miejsce w tabeli: ${place}.`,
     sending: "Wysyłam skok…",
     waiting: {
@@ -849,7 +850,7 @@ export const messages = {
       },
       {
         title: "Prywatność",
-        text: "Gra opublikowana w~sieci liczy odwiedziny przez Cloudflare Web Analytics. Przy każdym wczytaniu strony skrypt Cloudflare odczytuje w~przeglądarce jej adres, stronę, z~której przyszło wejście, czasy wczytywania oraz nazwę i~wersję przeglądarki i~systemu, a~potem wysyła je do Cloudflare; Cloudflare ustala kraj na podstawie adresu IP. Skrypt nie zapisuje niczego na urządzeniu, a~Cloudflare deklaruje, że nie śledzi odwiedzających między stronami. Liczenie wyłączysz w~ustawieniach („Licz moje odwiedziny”); zmiana działa od następnego wczytania gry. Wyłączenie ani zablokowanie skryptu niczego w~grze nie zmienia. Ustawienia, rekordy, powtórki i~pliki DSJ2 zostają w~przeglądarce i~nie są nigdzie wysyłane. Wyzwanie dnia przechowuje na serwerze imię do tabeli, skok z~jego wynikiem, godziny jego rozpoczęcia i~wysłania oraz kod utworzony na urządzeniu przez 30 dni; wcześniej usuniesz je przyciskiem „Usuń moje wyniki” na ekranie wyzwania. Imię i~wynik widzą w~tabeli wszyscy, a~po skończonym dniu każdy może obejrzeć skok. W~ciągu dnia serwer liczy przy kodzie wykorzystane próby. Adres sieciowy służy tylko do ograniczania liczby zapytań i~nie jest zapisywany. Serwer nie pyta o~e-mail ani hasło.",
+        text: "Gra opublikowana w~sieci liczy odwiedziny przez Cloudflare Web Analytics. Przy każdym wczytaniu strony skrypt Cloudflare odczytuje w~przeglądarce jej adres, stronę, z~której przyszło wejście, czasy wczytywania oraz nazwę i~wersję przeglądarki i~systemu, a~potem wysyła je do Cloudflare; Cloudflare ustala kraj na podstawie adresu IP. Skrypt nie zapisuje niczego na urządzeniu, a~Cloudflare deklaruje, że nie śledzi odwiedzających między stronami. Liczenie wyłączysz w~ustawieniach („Licz moje odwiedziny”); zmiana działa od następnego wczytania gry. Wyłączenie ani zablokowanie skryptu niczego w~grze nie zmienia. Ustawienia, rekordy, powtórki i~pliki DSJ2 zostają w~przeglądarce i~nie są nigdzie wysyłane. Wyzwanie dnia przechowuje na serwerze imię do tabeli, skok z~jego wynikiem, godziny jego rozpoczęcia i~wysłania oraz kod utworzony na urządzeniu przez 30 dni; wcześniej usuniesz je przyciskiem „Usuń moje wyniki” na ekranie wyzwania. Imię i~wynik widzą w~tabeli wszyscy, a~po skończonym dniu każdy może obejrzeć skok. Do końca dnia serwer pamięta też, ile prób masz za sobą. Adres sieciowy służy tylko do ograniczania liczby zapytań i~nie jest zapisywany. Serwer nie pyta o~e-mail ani hasło.",
       },
     ],
   },

@@ -314,7 +314,7 @@ export const messages: Messages = {
   challenge: {
     title: "Défi du jour",
     intro: (attempts: number) =>
-      `Un seul tremplin et le même vent pour tous. Tu as ${attempts} essais par jour, et le meilleur entre au tableau.`,
+      `Un seul tremplin et le même vent pour tous. Tu as ${attempts} essais par jour, et le meilleur entre au tableau. Un essai ne compte qu’après l’envol.`,
     today: "Aujourd’hui",
     dayHeading: (day: string, hillLabel: string) => `${day}\u00a0: ${hillLabel}`,
     previousDay: "Jour précédent",
@@ -355,6 +355,7 @@ export const messages: Messages = {
     forgetting: "Suppression…",
     forgotten: "Les résultats sont supprimés. Les essais utilisés aujourd’hui restent utilisés.",
     forgetFailed: "Tous les résultats n’ont pas pu être supprimés\u00a0: tu peux réessayer.",
+    yourJump: (result: string) => `Ton saut\u00a0: ${result}`,
     place: (place: number) => `Place au tableau\u00a0: ${place}.`,
     sending: "Envoi du saut…",
     waiting: {

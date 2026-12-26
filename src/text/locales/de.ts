@@ -303,7 +303,7 @@ export const messages: Messages = {
   challenge: {
     title: "Tägliche Herausforderung",
     intro: (attempts: number) =>
-      `Eine Schanze und derselbe Wind für alle. Du hast ${attempts} Versuche am Tag, und der beste kommt in die Tabelle.`,
+      `Eine Schanze und derselbe Wind für alle. Du hast ${attempts} Versuche am Tag, und der beste kommt in die Tabelle. Ein Versuch zählt erst nach dem Absprung.`,
     today: "Heute",
     dayHeading: (day: string, hillLabel: string) => `${day}: ${hillLabel}`,
     previousDay: "Vorheriger Tag",
@@ -343,6 +343,7 @@ export const messages: Messages = {
     forgetting: "Wird gelöscht…",
     forgotten: "Die Ergebnisse sind gelöscht. Die heute verbrauchten Versuche bleiben verbraucht.",
     forgetFailed: "Nicht alle Ergebnisse konnten gelöscht werden: Du kannst es noch einmal versuchen.",
+    yourJump: (result: string) => `Dein Sprung: ${result}`,
     place: (place: number) => `Platz in der Tabelle: ${place}.`,
     sending: "Sprung wird gesendet…",
     waiting: {

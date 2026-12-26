@@ -155,6 +155,8 @@ function StartForm(props: DayProps) {
   };
   return (
     <div className="menu">
+      {/* Nothing to use them for once the day is full. */}
+      {problem !== "dayFull" && <p className="note">{T().attemptsLeft(table.attemptsLeft)}</p>}
       <label className="challenge-name">
         {T().name}
         <input
@@ -215,7 +217,6 @@ function DayPanel(props: DayProps & { today: string }) {
       {table.day === today && (
         <>
           <p className="note">{T().nextHill(nextAt)}</p>
-          <p className="note">{T().attemptsLeft(table.attemptsLeft)}</p>
           <StartForm {...props} />
         </>
       )}
@@ -269,7 +270,7 @@ function JumpOutcome({ id, day, tableError, challenge, halfMetres }: OutcomeProp
   return (
     <div className="menu">
       <div id={id} role="status" className="challenge-outcome" tabIndex={-1} ref={outcomeRef}>
-        {own !== null && <p className="note">{resultText(own, halfMetres)}</p>}
+        {own !== null && <p className="note">{T().yourJump(resultText(own, halfMetres))}</p>}
         {sending.at === "sent" && sending.result.place !== null && (
           <p className="note">{T().place(sending.result.place)}</p>
         )}

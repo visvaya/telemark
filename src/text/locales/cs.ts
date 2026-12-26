@@ -295,7 +295,7 @@ export const messages: Messages = {
   challenge: {
     title: "Výzva dne",
     intro: (attempts: number) =>
-      `Jeden můstek a~stejný vítr pro všechny. Denně máš ${attempts} pokusy a~do tabulky se počítá nejlepší.`,
+      `Jeden můstek a~stejný vítr pro všechny. Denně máš ${attempts} pokusy a~do tabulky se počítá nejlepší. Pokus se počítá až po odrazu.`,
     today: "Dnes",
     dayHeading: (day: string, hillLabel: string) => `${day}: ${hillLabel}`,
     previousDay: "Předchozí den",
@@ -334,6 +334,7 @@ export const messages: Messages = {
     forgetting: "Mažu…",
     forgotten: "Výsledky jsou smazané. Dnes využité pokusy zůstávají využité.",
     forgetFailed: "Nepodařilo se smazat všechny výsledky: můžeš to zkusit znovu.",
+    yourJump: (result: string) => `Tvůj skok: ${result}`,
     place: (place: number) => `Místo v tabulce: ${place}.`,
     sending: "Odesílám skok…",
     waiting: {

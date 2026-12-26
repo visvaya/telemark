@@ -294,7 +294,7 @@ export const messages: Messages = {
   challenge: {
     title: "Dagens utfordring",
     intro: (attempts: number) =>
-      `Samme bakke og samme vind for alle. Du har ${attempts} forsøk om dagen, og det beste går inn i tabellen.`,
+      `Samme bakke og samme vind for alle. Du har ${attempts} forsøk om dagen, og det beste går inn i tabellen. Et forsøk teller først etter satsen.`,
     today: "I dag",
     dayHeading: (day: string, hillLabel: string) => `${day}: ${hillLabel}`,
     previousDay: "Forrige dag",
@@ -334,6 +334,7 @@ export const messages: Messages = {
     forgetting: "Sletter…",
     forgotten: "Resultatene er slettet. Forsøkene som er brukt i dag, forblir brukt.",
     forgetFailed: "Ikke alle resultatene kunne slettes: du kan prøve igjen.",
+    yourJump: (result: string) => `Ditt hopp: ${result}`,
     place: (place: number) => `Plass i tabellen: ${place}.`,
     sending: "Sender hoppet…",
     waiting: {

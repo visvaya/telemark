@@ -297,7 +297,7 @@ export const messages: Messages = {
   challenge: {
     title: "今日のチャレンジ",
     intro: (attempts: number) =>
-      `全員が同じジャンプ台、同じ風で飛びます。挑戦は1日${attempts}回で、いちばん良い結果が順位表に載ります。`,
+      `全員が同じジャンプ台、同じ風で飛びます。挑戦は1日${attempts}回で、いちばん良い結果が順位表に載ります。踏み切るまで、挑戦は減りません。`,
     today: "今日",
     dayHeading: (day: string, hillLabel: string) => `${day}：${hillLabel}`,
     previousDay: "前の日",
@@ -336,6 +336,7 @@ export const messages: Messages = {
     forgetting: "削除中…",
     forgotten: "結果は削除されました。今日使った挑戦は戻りません。",
     forgetFailed: "削除できない結果がありました。もう一度試せます。",
+    yourJump: (result: string) => `今回のジャンプ：${result}`,
     place: (place: number) => `順位表の順位：${place}位`,
     sending: "ジャンプを送信中…",
     waiting: {

@@ -120,6 +120,7 @@ test("a whole jump of the challenge goes into the table under the player's name"
   await goOn(page, traits);
 
   await expect(said(page, "Miejsce w tabeli: 1.")).toBeVisible();
+  await expect(said(page, /^Wynik skoku: /)).toBeVisible();
   await expect(heading(page)).toHaveAccessibleDescription(/Miejsce w tabeli: 1\./);
   await expect(attemptsLeft(page, 2)).toHaveCount(1);
   await expect(rows(page)).toHaveCount(1);
@@ -535,7 +536,7 @@ for (const [when, aheadMs] of [
 }
 
 test.describe("when the server refuses", () => {
-  test.use({ expectedProblems: /status of (409|500)/ });
+  test.use({ expectedProblems: /status of (409|500|503)/ });
 
   test("a start from a game too old, the focus goes to what is said of it", async ({ page, traits }) => {
     await serveChallenge(page);
@@ -547,6 +548,19 @@ test.describe("when the server refuses", () => {
     await expect(
       page.getByText("Ta wersja gry jest starsza niż wyzwanie. Wyzwanie ruszy po aktualizacji gry."),
     ).toBeFocused();
+    await expect(attemptsLeft(page, 3)).toHaveCount(0);
+  });
+
+  test("a start on a full day, no attempts are promised", async ({ page, traits }) => {
+    await serveChallenge(page);
+    await openMenu(page);
+    await openChallenge(page, traits);
+    await expect(attemptsLeft(page, 3)).toBeVisible();
+    await nameField(page).fill("Ala");
+    await refuse(page, "attempt", "dayFull");
+    await press(startButton(page), traits);
+    await expect(said(page, "Na dziś serwer nie przyjmuje już nowych prób.")).toBeVisible();
+    await expect(attemptsLeft(page, 3)).toHaveCount(0);
   });
 
   test("a start with no attempt left, the focus goes to the note that says so", async ({ page, traits }) => {

@@ -312,7 +312,7 @@ export const messages: Messages = {
   challenge: {
     title: "Daily challenge",
     intro: (attempts: number) =>
-      `One hill and the same wind for everyone. You have ${attempts} attempts a day, and the best one goes into the table.`,
+      `One hill and the same wind for everyone. You have ${attempts} attempts a day, and the best one goes into the table. An attempt counts only after the takeoff.`,
     today: "Today",
     dayHeading: (day: string, hillLabel: string) => `${day}: ${hillLabel}`,
     previousDay: "Previous day",
@@ -352,6 +352,7 @@ export const messages: Messages = {
     forgetting: "Deleting…",
     forgotten: "Your results are deleted. The attempts used today stay used.",
     forgetFailed: "Not all results could be deleted: you can try again.",
+    yourJump: (result: string) => `Your jump: ${result}`,
     place: (place: number) => `Place in the table: ${place}.`,
     sending: "Sending the jump…",
     waiting: {

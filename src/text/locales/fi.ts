@@ -299,7 +299,7 @@ export const messages: Messages = {
   challenge: {
     title: "Päivän haaste",
     intro: (attempts: number) =>
-      `Sama mäki ja sama tuuli kaikille. Sinulla on ${attempts} yritystä päivässä, ja paras niistä pääsee taulukkoon.`,
+      `Sama mäki ja sama tuuli kaikille. Sinulla on ${attempts} yritystä päivässä, ja paras niistä pääsee taulukkoon. Yritys lasketaan vasta ponnistuksen jälkeen.`,
     today: "Tänään",
     dayHeading: (day: string, hillLabel: string) => `${day}: ${hillLabel}`,
     previousDay: "Edellinen päivä",
@@ -338,6 +338,7 @@ export const messages: Messages = {
     forgetting: "Poistetaan…",
     forgotten: "Tulokset on poistettu. Tänään käytetyt yritykset pysyvät käytettyinä.",
     forgetFailed: "Kaikkia tuloksia ei voitu poistaa: voit yrittää uudelleen.",
+    yourJump: (result: string) => `Hyppysi: ${result}`,
     place: (place: number) => `Sija taulukossa: ${place}.`,
     sending: "Lähetetään hyppyä…",
     waiting: {

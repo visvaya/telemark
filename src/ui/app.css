@@ -2386,6 +2386,7 @@ h2 {
 
 /* A frame that always shows starts at the edge of the content, as the field above it does. */
 .screen .challenge-watch {
+  margin-top: 6px;
   margin-left: 0;
 }
 

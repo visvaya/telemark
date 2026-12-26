@@ -305,7 +305,7 @@ export const messages: Messages = {
   challenge: {
     title: "Izziv dneva",
     intro: (attempts: number) =>
-      `Ena skakalnica in isti veter za vse. Na dan imaš ${attempts} poskuse, v~tabelo pa gre najboljši.`,
+      `Ena skakalnica in isti veter za vse. Na dan imaš ${attempts} poskuse, v~tabelo pa gre najboljši. Poskus šteje šele po odskoku.`,
     today: "Danes",
     dayHeading: (day: string, hillLabel: string) => `${day}: ${hillLabel}`,
     previousDay: "Prejšnji dan",
@@ -344,6 +344,7 @@ export const messages: Messages = {
     forgetting: "Brišem…",
     forgotten: "Rezultati so izbrisani. Danes porabljeni poskusi ostanejo porabljeni.",
     forgetFailed: "Vseh rezultatov ni bilo mogoče izbrisati: poskusiš lahko znova.",
+    yourJump: (result: string) => `Tvoj skok: ${result}`,
     place: (place: number) => `Mesto v tabeli: ${place}.`,
     sending: "Pošiljam skok…",
     waiting: {
