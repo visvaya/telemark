@@ -49,6 +49,8 @@ jobs:
         shell: bash
         env:
           SHARD: ${{ matrix.part }}/2
+          # Equal numbers of tests took 17.3 and 7.7 minutes (2026-12-26): the second part holds more skipped tests.
+          PWTEST_SHARD_WEIGHTS: "40:60"
         run: pnpm test:browser:edge --shard="$SHARD"
       # After every run, also a green one: the scan has a Windows part of its own, which nothing else runs.
       - name: No secrets in the test reports
