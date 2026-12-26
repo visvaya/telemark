@@ -6,6 +6,7 @@ import type { LanguageId } from "../../src/text/language";
 import type { Messages } from "../../src/text/messages";
 import { press } from "./app";
 import { CATALOGS } from "./catalogs";
+import { apiWithYesterdaysJump, serveChallenge } from "./challenge-server";
 import type { DeviceTraits } from "./fixtures";
 import { pageNow, waitForPageTime } from "./jump";
 import { REPLAY_FILE_BYTES, seedReplayShelf } from "./replays";
@@ -400,6 +401,47 @@ async function silentSensor(walk: Walk): Promise<void> {
   await visit("jump, the motion sensor silent");
 }
 
+/** The daily challenge: today before and after a jump, a past day, the deletion and a server out of reach. */
+async function dailyChallenge(walk: Walk): Promise<void> {
+  const { t, page, visit } = walk;
+  const texts = t.challenge;
+  await serveChallenge(page, await apiWithYesterdaysJump());
+  await start(walk);
+  await tap(walk, button(walk, t.menu.challenge));
+  await expect(page.getByText(texts.empty)).toBeVisible();
+  await visit("daily challenge");
+  await tap(walk, button(walk, texts.jump));
+  await expect(page.getByText(texts.nameMissing)).toBeVisible();
+  await visit("daily challenge, no name");
+  await page.getByRole("textbox", { name: texts.name }).fill("Jussi");
+  await tap(walk, button(walk, texts.jump));
+  await expect(page.locator("canvas")).toBeVisible();
+  await visit("challenge jump");
+  await openJumpMenu(walk);
+  await visit("challenge jump, menu");
+  await tap(walk, backToPicture(walk));
+  await jump(walk, "challenge jump");
+  await expect(async () => {
+    if (!(await heading(walk, texts.title).isVisible())) await pressPicture(walk);
+    await expect(heading(walk, texts.title)).toBeVisible({ timeout: 500 });
+  }).toPass();
+  await expect(page.getByRole("listitem")).toContainText("Jussi");
+  await visit("daily challenge, after a jump");
+  await tap(walk, button(walk, texts.previousDay));
+  await expect(button(walk, texts.watchJump("Jussi"))).toBeVisible();
+  await visit("daily challenge, a past day");
+  await tap(walk, button(walk, texts.forget));
+  await visit("daily challenge, the question before deleting");
+  await tap(walk, button(walk, texts.confirmForget));
+  await expect(page.getByText(texts.forgetting)).toHaveCount(0);
+  await visit("daily challenge, after deleting");
+  // An answer the game cannot read counts as none, and the browser logs no error for it.
+  await page.route("**/api/challenge/**", (route) => route.fulfill({ body: "" }));
+  await tap(walk, button(walk, texts.nextDay));
+  await expect(page.getByText(texts.errors.offline)).toBeVisible();
+  await visit("daily challenge, no server");
+}
+
 export interface Tour {
   name: string;
   /** For a tour of tilt steering, which only a touch screen has: the motion sensor of its browser. */
@@ -427,4 +469,5 @@ export const TOURS: readonly Tour[] = [
   tour("a jump steered by tilting", tiltedJump, "asks-grant"),
   tour("a refused motion sensor", refusedSensor, "asks-deny"),
   tour("a silent motion sensor", silentSensor, "silent"),
+  tour("the daily challenge", dailyChallenge),
 ];

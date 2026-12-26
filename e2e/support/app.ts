@@ -1,4 +1,6 @@
 import type { Locator, Page } from "@playwright/test";
+import { DAY_MS, dayAt } from "../../src/challenge/challenge-day";
+import { apiWithYesterdaysJump, OTHER_PLAYER_KEY, serveChallenge } from "./challenge-server";
 import { expect, type DeviceTraits } from "./fixtures";
 import { asSet } from "./typeset-text";
 
@@ -7,6 +9,7 @@ export const TEXT = {
   menuHeading: "Główne menu",
   training: "Trening",
   competition: "Zawody",
+  challenge: "Wyzwanie dnia",
   contestStart: "Rozpocznij zawody",
   contestNext: /^Dalej: skacze /,
   contestAbandon: "Przerwij zawody",
@@ -184,6 +187,28 @@ export async function storedSave(page: Page): Promise<unknown> {
   return json === null ? null : (JSON.parse(json) as unknown);
 }
 
+/**
+ * The daily challenge turned to yesterday, with a jump there that is the player's own: a table with a row to watch,
+ * a name in the field and results to delete.
+ */
+export async function openPastChallengeDay(page: Page, traits: DeviceTraits): Promise<void> {
+  await serveChallenge(page, await apiWithYesterdaysJump());
+  await openMenu(page);
+  const challenge = { key: OTHER_PLAYER_KEY, name: "Jussi", days: [dayAt(Date.now() - DAY_MS)], pending: null };
+  await page.evaluate(
+    ({ key, kept }) => {
+      const parsed: unknown = JSON.parse(localStorage.getItem(key) ?? "{}");
+      const save = typeof parsed === "object" && parsed !== null ? parsed : {};
+      localStorage.setItem(key, JSON.stringify({ ...save, challenge: kept }));
+    },
+    { key: SAVE_KEY, kept: challenge },
+  );
+  await reloadGame(page);
+  await press(button(page, TEXT.challenge), traits);
+  await press(button(page, "Poprzedni dzień"), traits);
+  await expect(page.getByRole("region", { name: "Tabela" }).getByRole("listitem")).toContainText("Jussi (ty)");
+}
+
 /** A record on the built-in hill, as a jump there would keep it; the save must exist already (a change writes it). */
 export async function keepRecord(page: Page): Promise<void> {
   await page.evaluate(
@@ -201,10 +226,11 @@ type ScreenCheck = (screen: string) => Promise<void>;
 
 /**
  * Opens the menu, the outfit screen, the two screens of instructions, the one about the game, the settings, the
- * replays, the setup and the board of a competition, and the hill list
+ * replays, the daily challenge, the setup and the board of a competition, and the hill list
  * in turn and runs `check` on each; ends on the hill list.
  */
 export async function onEachMenuScreen(page: Page, traits: DeviceTraits, check: ScreenCheck): Promise<void> {
+  await serveChallenge(page);
   await openMenu(page);
   await check("menu");
   await openOutfit(page, traits);
@@ -229,6 +255,10 @@ export async function onEachMenuScreen(page: Page, traits: DeviceTraits, check: 
   await press(button(page, TEXT.replays), traits);
   await expect(page.getByRole("heading", { name: TEXT.replays })).toBeVisible();
   await check("replays");
+  await backToMenu(page, traits);
+  await press(button(page, TEXT.challenge), traits);
+  await expect(page.getByText("Tabela jest jeszcze pusta.")).toBeVisible();
+  await check("daily challenge");
   await backToMenu(page, traits);
   await openCompetitionSetup(page, traits);
   await check("competition setup");

@@ -10,6 +10,7 @@ const TITLES: Readonly<Record<string, string>> = {
   about: "O grze · Telemark",
   settings: "Ustawienia · Telemark",
   replays: "Powtórki · Telemark",
+  "daily challenge": "Wyzwanie dnia · Telemark",
   "hill list": "Wybór skoczni · Telemark",
   jump: "Skok: Ćwiczebna K90 · Telemark",
   "competition setup": "Zawody · Telemark",

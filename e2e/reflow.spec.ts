@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { TEXT, button, onEachMenuScreen, press } from "./support/app";
+import { TEXT, button, onEachMenuScreen, openPastChallengeDay, press } from "./support/app";
 import { expect, test, type DeviceTraits } from "./support/fixtures";
 import { focusReport } from "./support/focus";
 import { layoutProblems } from "./support/layout-audit";
@@ -16,7 +16,7 @@ const TEXT_SPACING_CSS = `
   * { line-height: 1.5 !important; letter-spacing: 0.12em !important; word-spacing: 0.16em !important; }
   p { margin-bottom: 2em !important; }
 `;
-const SCREEN_COUNT = 10;
+const SCREEN_COUNT = 11;
 
 test.skip(({ traits }) => !PROJECTS.includes(traits.project), `reflow is checked on ${PROJECTS.join(", ")}`);
 
@@ -45,6 +45,15 @@ test("at a width of 320 CSS pixels the replay groups, open and folded, do not sc
   expect(await layoutProblems(page), "layout with the groups open").toEqual([]);
   await foldAllGroups(page, traits);
   expect(await layoutProblems(page), "layout with the groups folded").toEqual([]);
+});
+
+test("at a width of 320 CSS pixels a past day of the daily challenge does not scroll sideways or overlap", async ({
+  page,
+  traits,
+}) => {
+  await page.setViewportSize(NARROW_VIEWPORT);
+  await openPastChallengeDay(page, traits);
+  expect(await layoutProblems(page), "layout of a past day").toEqual([]);
 });
 
 test("at 200% zoom nothing scrolls sideways, is cut off or overlaps", async ({ page, traits }) => {
