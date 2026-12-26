@@ -79,24 +79,27 @@ past days with their replays, what the server keeps and its removal. The single-
 no server.
 
 The jump is the competition jump without a restart or another hill. While the gate waits, the simulation takes no step
-and nothing is recorded; the snow and the light of the start keep moving. A finished jump also counts for the hill
-record on the device, under the name it has in the table.
+and nothing is recorded; the snow and the light of the start keep moving. A jumper still on the gate 13 minutes after
+the attempt was asked for stays there, as the server would refuse the jump: the game goes back to the challenge's
+screen and says that no attempt is used. A finished jump also counts for the hill record on the device, under the name
+it has in the table.
 
 | Module | Role |
 | --- | --- |
 | `src/challenge/challenge-client.ts` | one function for each request; an answer is parsed, and none within 10 s counts as no network |
-| `src/challenge/attempt.ts` | which attempt a press takes: one left before the edge is used again for 5 minutes, and an id without an answer is sent again |
+| `src/challenge/attempt.ts` | which attempt a press takes: one left before the edge is used again for 5 minutes, an id without an answer is sent again, and the time until which a jumper may leave the gate |
 | `src/challenge/sending.ts` | what becomes of a finished jump and how often a used attempt is told |
 | `src/storage/challenge-save.ts` | what the device keeps |
 | `src/ui/challenge-run.ts`, `src/ui/use-challenge.ts`, `src/ui/challenge-screen.tsx` | the run of the jump, the requests of the screen and the screen |
 
 A finished jump is kept on the device before it is sent. Without a network, after too many requests or after a failure
-of the server it stays there and is sent again when the screen opens and when the browser is back online; any other
-refusal drops it and the screen says why. The service worker of the game lets the requests under `/api/challenge/`
-go to the network.
+of the server it stays there and is sent again when the game starts, when the screen opens, before the next attempt
+and when the browser is back online; any other refusal drops it and the screen says why. The service worker of the
+game lets the requests under `/api/challenge/` go to the network.
 
-The save of the game keeps the key, made at the first start of an attempt, the name, the days with an attempt, which
-are what a deletion asks the server for, and the jump that waits.
+The device keeps the key, made at the first start of an attempt, the name, the days for which an attempt was asked,
+which are what a deletion asks the server for, and the jump that waits. They are stored under a key of their own,
+`telemark.challenge`: a release without the challenge writes the whole save and would drop them.
 
 ## Data
 

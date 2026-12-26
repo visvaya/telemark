@@ -197,8 +197,9 @@ player typed for the table, the jump (what the player pressed and its result), w
 was sent, and a hash of a random key made on the device. The table shows the name and the result to everyone; once
 the day is over, the jump can be watched too. There is no account, e-mail or password. A day is deleted 30 days after
 its end, and "Usuń moje wyniki" on the challenge's screen deletes the player's results sooner. The network address
-only limits how often a player may ask and is not stored with the attempts. A player who does not start an attempt
-leaves nothing on the server.
+only limits how often a player may ask and is not stored with the attempts. While a day lasts, the number of attempts
+used stays with the hash, also after a deletion; once it is over, a hash with no jump is deleted. A player who does
+not start an attempt leaves nothing on the server.
 
 ## Legal
 
