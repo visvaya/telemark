@@ -9,6 +9,8 @@ interface FrameGate {
   stops: boolean;
   held: boolean;
   aim: { kind: Aim; target: number } | null;
+  /** The aim that counts once the page has announced the start. */
+  aimFromStart: FrameGate["aim"];
   /** The moment reached: its frame, or null when the jump ended first; undefined while it is awaited. */
   reached: number | null | undefined;
   look: () => void;
@@ -40,10 +42,15 @@ export async function gateFrames(page: Page, stops = true): Promise<void> {
         stops: stopsAtAim,
         held: false,
         aim: null,
+        aimFromStart: null,
         reached: undefined,
         look() {
-          if (gate.aim === null) return;
           const said = document.querySelector("p[aria-live]")?.textContent ?? null;
+          if (gate.aimFromStart !== null && said === started) {
+            gate.aim = gate.aimFromStart;
+            gate.aimFromStart = null;
+          }
+          if (gate.aim === null) return;
           const ended = said === null || (said !== "" && said !== started);
           const { kind, target } = gate.aim;
           const probe = globalThis.telemarkJumpProbe;
@@ -87,6 +94,21 @@ export async function gateFrames(page: Page, stops = true): Promise<void> {
 }
 
 /**
+ * Set before the start: the coming jump stops at the moment aimed at, also when the test runner stalls between the
+ * start and its `runTo`. The jump then stands there until that `runTo` for the same moment, or another, or `letGo`.
+ */
+export async function aimBeforeStart(page: Page, kind: Aim, target = 0): Promise<void> {
+  await gateFrames(page);
+  await page.evaluate(
+    ([aimKind, aimTarget]) => {
+      if (globalThis.telemarkFrameGate)
+        globalThis.telemarkFrameGate.aimFromStart = { kind: aimKind, target: aimTarget };
+    },
+    [kind, target] as const,
+  );
+}
+
+/**
  * Lets the jump run to the moment aimed at and stops it there. Returns the frame it stands in, or null once the
  * page says the jump has ended: a press after that goes on to what comes next, so a jump that ended early gets no
  * more.
@@ -98,8 +120,11 @@ export async function runTo(page: Page, kind: Aim, target = 0): Promise<number |
       const gate = globalThis.telemarkFrameGate;
       if (!gate) return;
       gate.aim = { kind: aimKind, target: aimTarget };
+      gate.aimFromStart = null;
       gate.reached = undefined;
       gate.held = false;
+      // Looked at before another frame runs: the jump may stand at this moment already.
+      gate.look();
     },
     [kind, target] as const,
   );

@@ -7,6 +7,7 @@ import {
   holdFor,
   playJump,
   nearTheEdge,
+  stopNearTheEdge,
   whenReached,
   startAnnouncedAt,
   startWithMouse,
@@ -103,6 +104,7 @@ async function jumpWithChords(page: Page, keys: Chord): Promise<JumpOutcome> {
   await waitForTheGate(page);
   const middle = await centerOf(jumpCanvas(page));
   await page.mouse.move(middle.x, middle.y);
+  await stopNearTheEdge(page);
   await startWithChord(page, middle, keys);
   const takeoffSeen = await nearTheEdge(page);
   if (takeoffSeen !== null) {

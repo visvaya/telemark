@@ -346,8 +346,12 @@ test.describe("without the server", () => {
     await expect(page.getByText(WAITING, { exact: true })).toBeVisible();
 
     await reloadGame(page);
+    // The screen sends the jump as it opens. Only once that has failed is the word of the browser what sends it below.
+    const sentAgain = page.waitForEvent("requestfailed", (request) => request.url().endsWith("/api/challenge/jump"));
     await openChallenge(page, traits);
+    await sentAgain;
     await expect(page.getByText(WAITING, { exact: true })).toBeVisible();
+    await expect(button(page, "Wyślij ponownie")).not.toHaveAttribute("aria-disabled", "true");
 
     net.down = false;
     // The browser's own word that the network is back sends it, with no press.
