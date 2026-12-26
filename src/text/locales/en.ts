@@ -320,6 +320,7 @@ export const messages: Messages = {
     previousDay: "Previous day",
     nextDay: "Next day",
     nextHill: (time: string) => `A new hill at\u00a0${time}.`,
+    dayPast: "This day is over. You can look at the table and watch the jumps.",
     attemptsLeft: (count: number) => `Attempts left: ${count}`,
     noAttempts: "Today’s attempts are all used.",
     name: "Name in the table",

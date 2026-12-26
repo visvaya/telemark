@@ -313,6 +313,7 @@ export const messages: Messages = {
     previousDay: "Prejšnji dan",
     nextDay: "Naslednji dan",
     nextHill: (time: string) => `Nova skakalnica ob${NBSP}${time}.`,
+    dayPast: "Ta dan je že končan. Ogledaš si lahko tabelo in skoke.",
     attemptsLeft: (count: number) => `Preostali poskusi: ${count}`,
     noAttempts: "Današnji poskusi so porabljeni.",
     name: "Ime v tabeli",

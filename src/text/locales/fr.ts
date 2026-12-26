@@ -322,6 +322,7 @@ export const messages: Messages = {
     previousDay: "Jour précédent",
     nextDay: "Jour suivant",
     nextHill: (time: string) => `Nouveau tremplin à\u00a0${time}.`,
+    dayPast: "Cette journée est terminée. Tu peux consulter le tableau et regarder les sauts.",
     attemptsLeft: (count: number) => `Essais restants\u00a0: ${count}`,
     noAttempts: "Les essais d’aujourd’hui sont épuisés.",
     name: "Nom au tableau",

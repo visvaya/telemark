@@ -273,11 +273,13 @@ function DayPanel(props: DayProps & { today: string }) {
   return (
     <section className="hill-section">
       <h2>{dayHeading(table, today)}</h2>
-      {table.day === today && (
+      {table.day === today ? (
         <>
           <p className="note">{T().nextHill(nextAt)}</p>
           <StartForm {...props} />
         </>
+      ) : (
+        <p className="note">{T().dayPast}</p>
       )}
     </section>
   );

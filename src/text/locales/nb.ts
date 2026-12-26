@@ -302,6 +302,7 @@ export const messages: Messages = {
     previousDay: "Forrige dag",
     nextDay: "Neste dag",
     nextHill: (time: string) => `Ny bakke kl.\u00a0${time}.`,
+    dayPast: "Denne dagen er over. Du kan se på tabellen og hoppene.",
     attemptsLeft: (count: number) => `Forsøk igjen: ${count}`,
     noAttempts: "Dagens forsøk er brukt opp.",
     name: "Navn i tabellen",

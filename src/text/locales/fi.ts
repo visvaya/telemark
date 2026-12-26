@@ -307,6 +307,7 @@ export const messages: Messages = {
     previousDay: "Edellinen päivä",
     nextDay: "Seuraava päivä",
     nextHill: (time: string) => `Uusi mäki kello\u00a0${time}.`,
+    dayPast: "Tämä päivä on päättynyt. Voit katsoa taulukkoa ja hyppyjä.",
     attemptsLeft: (count: number) => `Yrityksiä jäljellä: ${count}`,
     noAttempts: "Tämän päivän yritykset on käytetty.",
     name: "Nimi taulukossa",

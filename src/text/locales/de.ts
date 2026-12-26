@@ -311,6 +311,7 @@ export const messages: Messages = {
     previousDay: "Vorheriger Tag",
     nextDay: "Nächster Tag",
     nextHill: (time: string) => `Neue Schanze um\u00a0${time}\u00a0Uhr.`,
+    dayPast: "Dieser Tag ist vorbei. Du kannst dir die Tabelle und die Sprünge ansehen.",
     attemptsLeft: (count: number) => `Verbleibende Versuche: ${count}`,
     noAttempts: "Die heutigen Versuche sind aufgebraucht.",
     name: "Name in der Tabelle",

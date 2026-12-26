@@ -266,6 +266,8 @@ test("the jumps of a past day can be watched, and the way back is to that day", 
   await openChallenge(page, traits);
   await press(button(page, "Poprzedni dzień"), traits);
   await expect(rows(page)).toContainText("1. Jussi");
+  await expect(page.getByText("Ten dzień już się skończył.")).toBeVisible();
+  await expect(startButton(page)).toHaveCount(0);
   await press(button(page, "Obejrzyj skok: 1. Jussi"), traits);
   await expect(jumpCanvas(page)).toBeVisible();
   // By the button: a key pressed the moment the picture is there can come before the jump listens for it.

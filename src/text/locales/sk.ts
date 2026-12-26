@@ -310,6 +310,7 @@ export const messages: Messages = {
     previousDay: "Predchádzajúci deň",
     nextDay: "Nasledujúci deň",
     nextHill: (time: string) => `Nový mostík o\u00a0${time}.`,
+    dayPast: "Tento deň sa už skončil. Môžeš si pozrieť tabuľku a\u00a0skoky.",
     attemptsLeft: (count: number) => `Zostávajúce pokusy: ${count}`,
     noAttempts: "Dnešné pokusy sú už vyčerpané.",
     name: "Meno v tabuľke",

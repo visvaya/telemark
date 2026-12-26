@@ -305,6 +305,7 @@ export const messages: Messages = {
     previousDay: "前の日",
     nextDay: "次の日",
     nextHill: (time: string) => `次のジャンプ台は${time}からです。`,
+    dayPast: "この日は終わりました。順位表とジャンプを見られます。",
     attemptsLeft: (count: number) => `残りの挑戦：${count}回`,
     noAttempts: "今日の挑戦はすべて使いました。",
     name: "順位表の名前",
