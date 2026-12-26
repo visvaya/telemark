@@ -50,6 +50,9 @@ export interface ChallengeJumpRef extends AttemptRef {
   askedAtMs: number;
 }
 
+/** How long another day has to stay chosen before it is asked for: an arrow key held in the calendar passes many. */
+const DAY_CHOICE_MS = 200;
+
 type Update = (next: (current: SaveData) => SaveData) => void;
 type Keep = (change: (challenge: ChallengeSave) => ChallengeSave) => void;
 
@@ -72,16 +75,22 @@ export function useDayTable(day: string | null, key: string | null, revision: nu
   const reload = () => setTries((count) => count + 1);
   // Both only grow, so their sum names what the table has to be asked for again.
   const version = revision + tries;
+  const lastDay = useRef(day);
   useEffect(() => {
     let current = true;
-    void fetchDay(send, day ?? "today", key).then((answer) => {
-      if (!current) return;
-      const got = answer.ok ? { day, table: answer.value, atMs: Date.now() } : null;
-      const error = answer.ok ? null : answer.error;
-      setLoaded((before) => ({ day, version, error, good: got ?? before?.good ?? null }));
-    });
+    const waitMs = lastDay.current === day ? 0 : DAY_CHOICE_MS;
+    lastDay.current = day;
+    const timer = setTimeout(() => {
+      void fetchDay(send, day ?? "today", key).then((answer) => {
+        if (!current) return;
+        const got = answer.ok ? { day, table: answer.value, atMs: Date.now() } : null;
+        const error = answer.ok ? null : answer.error;
+        setLoaded((before) => ({ day, version, error, good: got ?? before?.good ?? null }));
+      });
+    }, waitMs);
     return () => {
       current = false;
+      clearTimeout(timer);
     };
   }, [day, key, version]);
   const good = loaded?.good ?? null;

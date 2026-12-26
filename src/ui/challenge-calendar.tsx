@@ -7,17 +7,13 @@ import type { Challenge } from "./use-challenge";
 
 const T = () => UI_TEXT.challenge;
 
+const dateText = (day: string, options: Intl.DateTimeFormatOptions): string =>
+  new Date(dayStartMs(day) ?? 0).toLocaleDateString(UI_TEXT.format.dateLocale, { ...options, timeZone: "UTC" });
+
 /** The heading of a day's panel: the day, today by its name, and the hill. */
 export function dayHeading({ day, hillId }: Pick<DayTable, "day" | "hillId">, today: string): string {
   const hill = OWN_HILLS.find((known) => known.id === hillId);
-  const name =
-    day === today
-      ? T().today
-      : new Date(dayStartMs(day) ?? 0).toLocaleDateString(UI_TEXT.format.dateLocale, {
-          day: "numeric",
-          month: "long",
-          timeZone: "UTC",
-        });
+  const name = day === today ? T().today : dateText(day, { day: "numeric", month: "long" });
   return hill === undefined ? name : T().dayHeading(name, UI_TEXT.hillLabel(hill.name, hill.kPointM));
 }
 
@@ -26,14 +22,11 @@ const weekdayOf = (day: string): number => ((new Date(dayStartMs(day) ?? 0).getU
 /** Any week from a Monday on, to name its days. */
 const WEEK = daysBetween("2027-01-04", "2027-01-10");
 
-const dateText = (day: string, options: Intl.DateTimeFormatOptions): string =>
-  new Date(dayStartMs(day) ?? 0).toLocaleDateString(UI_TEXT.format.dateLocale, { ...options, timeZone: "UTC" });
-
 interface CalendarProps {
   days: readonly string[];
   today: string;
   chosen: string;
-  onChoose: (day: string) => void;
+  onChoose: (day: string, control: Element | null) => void;
 }
 
 /** The days to look at, month by month. One stop of the Tab key: the arrows go from day to day. */
@@ -67,7 +60,7 @@ function DayCalendar({ days, today, chosen, onChoose }: CalendarProps) {
                     className="sr-only"
                     name={group}
                     checked={day === chosen}
-                    onChange={() => onChoose(day)}
+                    onChange={(e) => onChoose(day, e.currentTarget.parentElement)}
                   />
                   <span aria-hidden="true">{Number(day.slice(-2))}</span>
                   <span className="sr-only">
@@ -92,17 +85,16 @@ interface NavProps {
 
 /** The ways to the other days: a step back or on, the first and today at once, and the calendar. */
 export function DayNav({ challenge, firstDay, today, shownDay }: NavProps) {
-  const nav = useRef<HTMLElement>(null);
-  /** The day shown when another was chosen; null once the screen has followed the choice. */
-  const chosenOn = useRef<{ day: string | undefined } | null>(null);
+  /** The control used and the day shown at that moment; null once the screen has followed the choice. */
+  const chosenOn = useRef<{ day: string | undefined; control: Element | null } | null>(null);
   // The panel above changes its height with the day: the control used stays on the screen.
   useEffect(() => {
     if (chosenOn.current === null || chosenOn.current.day === shownDay) return;
+    chosenOn.current.control?.scrollIntoView({ block: "nearest" });
     chosenOn.current = null;
-    nav.current?.scrollIntoView({ block: "nearest" });
   }, [shownDay]);
-  const turn = (day: string) => {
-    chosenOn.current = { day: shownDay };
+  const turn = (day: string, control: Element | null) => {
+    chosenOn.current = { day: shownDay, control };
     challenge.setDay(day === today ? null : day);
   };
   const chosen = challenge.day ?? today;
@@ -115,7 +107,7 @@ export function DayNav({ challenge, firstDay, today, shownDay }: NavProps) {
     { label: T().today, day: today },
   ];
   return (
-    <section className="challenge-days" ref={nav}>
+    <section className="challenge-days">
       <div className="challenge-steps">
         {steps.map(({ label, day }) => {
           const off = day === undefined || day === chosen;
@@ -125,7 +117,7 @@ export function DayNav({ challenge, firstDay, today, shownDay }: NavProps) {
               type="button"
               className="pixel-button small-button"
               aria-disabled={off}
-              onClick={() => !off && turn(day)}
+              onClick={(e) => !off && turn(day, e.currentTarget)}
             >
               {label}
             </button>

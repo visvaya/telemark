@@ -18,6 +18,7 @@ import {
   storedSave,
   TEXT,
 } from "./support/app";
+import { memoryApi } from "../src/server/test-support/memory-api";
 import { apiWithJumps, apiWithYesterdaysJump, OTHER_PLAYER_KEY, serveChallenge } from "./support/challenge-server";
 import { expect, test, type DeviceTraits } from "./support/fixtures";
 import { letGo, runTo } from "./support/frame-gate";
@@ -39,6 +40,7 @@ test.beforeEach(({ page }) => page.addInitScript(() => Reflect.deleteProperty(Na
 const heading = (page: Page) => page.getByRole("heading", { name: TEXT.challenge, level: 1 });
 const nameField = (page: Page) => page.getByRole("textbox", { name: "Imię w tabeli" });
 const rows = (page: Page) => page.getByRole("region", { name: "Tabela" }).getByRole("listitem");
+const calendarDays = (page: Page) => page.getByRole("group", { name: "Kalendarz wyzwań" }).getByRole("radio");
 const attemptsLeft = (page: Page, count: number) => page.getByText(`Pozostałe próby: ${count}`, { exact: true });
 const startButton = (page: Page) => page.getByRole("button", { name: START, exact: true });
 const said = (page: Page, text: string | RegExp) => page.getByRole("status").filter({ hasText: text });
@@ -479,7 +481,7 @@ test("the calendar and the buttons go straight to a day, to the first one and ba
   await serveChallenge(page, await apiWithYesterdaysJump());
   await openMenu(page);
   await openChallenge(page, traits);
-  const days = page.getByRole("group", { name: "Kalendarz wyzwań" }).getByRole("radio");
+  const days = calendarDays(page);
   // Today and the 30 days the server keeps.
   await expect(days).toHaveCount(31);
   await expect(days.last()).toBeChecked();
@@ -503,6 +505,32 @@ test("the calendar and the buttons go straight to a day, to the first one and ba
   await page.keyboard.press("ArrowLeft");
   await expect(days.nth(-2)).toBeFocused();
   await expect(rows(page)).toContainText("1. Jussi");
+});
+
+test("no day before the challenge began is offered", async ({ page, traits }) => {
+  await serveChallenge(page, memoryApi(Date.now(), dayAt(Date.now() - DAY_MS)));
+  await openMenu(page);
+  await openChallenge(page, traits);
+  await expect(calendarDays(page)).toHaveCount(2);
+  await press(button(page, "Pierwszy dzień"), traits);
+  await expect(calendarDays(page).first()).toBeChecked();
+  await expect(button(page, "Poprzedni dzień")).toHaveAttribute("aria-disabled", "true");
+});
+
+test("days passed quickly in the calendar are not asked for", async ({ page, traits }) => {
+  await serveChallenge(page);
+  await openMenu(page);
+  await openChallenge(page, traits);
+  await expect(calendarDays(page)).toHaveCount(31);
+  const asked: string[] = [];
+  page.on("request", (request) => asked.push(new URL(request.url()).pathname));
+  // All in one turn of the page, faster than any key repeats.
+  await calendarDays(page).evaluateAll((days: HTMLElement[]) => {
+    for (const day of days.slice(5, 25)) day.click();
+  });
+  await expect(said(page, "Wczytuję tabelę…")).toHaveCount(0);
+  await expect(calendarDays(page).nth(24)).toBeChecked();
+  await expect.poll(() => asked).toEqual([`/api/challenge/${dayAt(Date.now() - 6 * DAY_MS)}`]);
 });
 
 test("a day already said is not said again when its table is asked for anew", async ({ page, traits }) => {

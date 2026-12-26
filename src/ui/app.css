@@ -2428,6 +2428,12 @@ h2 {
   color: var(--tone-white);
 }
 
+@media (forced-colors: active) {
+  .calendar-day-chosen {
+    border-color: Highlight;
+  }
+}
+
 /* The radio button sits hidden inside the day, as in a swatch of the outfit. */
 .calendar-day:focus-within {
   outline: 3px solid var(--accent);
