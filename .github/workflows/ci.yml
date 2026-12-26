@@ -180,13 +180,15 @@ jobs:
       matrix:
         include:
           # Chromium (three profiles) is split between two machines and WebKit (four) between three, so no job
-          # takes much longer than the perf suite, which cannot be split.
-          - { suite: browser, engine: chromium, part: 1, parts: 2 }
-          - { suite: browser, engine: chromium, part: 2, parts: 2 }
+          # takes much longer than the others. The weights share out the tests, not their time: those in the first files
+          # by name take longer than the rest. Set from the times of the tests in one run (2026-12-25); when one part of
+          # an engine takes much longer than another, set them again.
+          - { suite: browser, engine: chromium, part: 1, parts: 2, weights: "44:56" }
+          - { suite: browser, engine: chromium, part: 2, parts: 2, weights: "44:56" }
           - { suite: browser, engine: firefox, part: 1, parts: 1 }
-          - { suite: browser, engine: webkit, part: 1, parts: 3 }
-          - { suite: browser, engine: webkit, part: 2, parts: 3 }
-          - { suite: browser, engine: webkit, part: 3, parts: 3 }
+          - { suite: browser, engine: webkit, part: 1, parts: 3, weights: "26:33:41" }
+          - { suite: browser, engine: webkit, part: 2, parts: 3, weights: "26:33:41" }
+          - { suite: browser, engine: webkit, part: 3, parts: 3, weights: "26:33:41" }
           - { suite: perf, engine: chromium, part: 1, parts: 1 }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -292,6 +294,7 @@ jobs:
         env:
           BROWSER_TESTS_ENGINE: ${{ matrix.engine }}
           SHARD: ${{ matrix.part }}/${{ matrix.parts }}
+          PWTEST_SHARD_WEIGHTS: ${{ matrix.weights }}
         run: pnpm test:browser --shard="$SHARD"
       - name: The game keeps its time and memory budgets
         if: matrix.suite == 'perf'
