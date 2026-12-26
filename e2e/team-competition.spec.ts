@@ -164,9 +164,9 @@ test("a team competition with unwatched rivals runs from the setup to the final 
 
   await expect(page.getByRole("table", { name: FINAL })).toBeVisible();
   await expectTeamBoard(page);
-  for (const place of ["1.", "2."]) {
-    await expect(page.locator(".contest-team .contest-place").getByText(place).first()).toBeVisible();
-  }
+  // Teams level on points share a place, so only the first one is certain.
+  const places = page.locator(".contest-team .contest-place");
+  await expect(places).toHaveText(["1.", /^[12]\.$/, /^[1-3]\.$/, /^[1-4]\.$/]);
   // The end of a single competition: no cup to go on with.
   await expect(button(page, "Powtórz zawody")).toBeVisible();
   await press(button(page, "Menu"), traits);
