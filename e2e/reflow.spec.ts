@@ -102,7 +102,7 @@ function forcedColourReport(page: Page): Promise<{ invisible: string[]; swatchCo
         return !textShows && !borderShows && !fillShows;
       })
       .map((control) => (control.getAttribute("aria-label") ?? control.textContent).trim());
-    const swatchColours = Array.from(document.querySelectorAll("fieldset:first-of-type label")).map(
+    const swatchColours = Array.from(document.querySelectorAll("fieldset:first-of-type .swatch")).map(
       (swatch) => getComputedStyle(swatch).backgroundColor,
     );
     return { invisible, swatchColours };

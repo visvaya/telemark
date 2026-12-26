@@ -2372,14 +2372,14 @@ h2 {
   margin-top: 12px;
 }
 
-.challenge-tag {
-  color: var(--muted);
-}
-
 /* The player's own row below the best ones stands apart from them. */
 .challenge-further {
   padding-top: 10px;
   border-top: 3px dashed var(--control-frame);
+}
+
+.challenge-tag {
+  color: var(--muted);
 }
 
 .challenge-days,
@@ -2387,6 +2387,11 @@ h2 {
   display: flex;
   flex-direction: column;
   gap: 12px;
+}
+
+/* With the gap of the screen, the table stands as far from the days as the days from what is above them. */
+.challenge-days {
+  margin-bottom: 14px;
 }
 
 .challenge-steps {

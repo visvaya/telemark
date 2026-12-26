@@ -97,6 +97,36 @@ function TableStatus({ view, selected, today, dayEnded, onRetry }: TableStatusPr
   );
 }
 
+interface NameFieldProps {
+  ref: Ref<HTMLInputElement>;
+  name: string;
+  /** The name is refused, for the reason said below the buttons. */
+  invalid: boolean;
+  onType: (text: string) => void;
+}
+
+function NameField({ ref, name, invalid, onType }: NameFieldProps) {
+  return (
+    <label className="challenge-name">
+      {T().name}
+      <input
+        type="text"
+        className="contest-name-input"
+        // A proper name: the browser neither marks it as misspelt nor changes it.
+        spellCheck={false}
+        autoCorrect="off"
+        autoComplete="off"
+        autoCapitalize="words"
+        ref={ref}
+        value={name}
+        aria-invalid={invalid}
+        aria-describedby={invalid ? "challenge-problem" : undefined}
+        onChange={(e) => onType(e.currentTarget.value)}
+      />
+    </label>
+  );
+}
+
 /** The name in the table with its change, and the button that starts an attempt. */
 function StartForm(props: DayProps) {
   const { challenge, table } = props;
@@ -108,9 +138,16 @@ function StartForm(props: DayProps) {
   const tooOldRef = useRef<HTMLParagraphElement>(null);
   const noneLeftRef = useRef<HTMLParagraphElement>(null);
   const problemRef = useRef<HTMLParagraphElement>(null);
+  const renameRef = useRef<HTMLButtonElement>(null);
   const rescueFocus = useFocusRescue();
   const onScreen = useOnScreen();
   const typed = challenge.name ?? challenge.saved?.name ?? "";
+  // A kept jump that brings the typed name takes the button away, pressed or not.
+  useEffect(() => {
+    if (document.activeElement === renameRef.current) {
+      rescueFocus(() => renamedRef.current ?? problemRef.current ?? nameRef.current);
+    }
+  });
   const hill = OWN_HILLS.find((known) => known.id === table.hillId);
   if (hill === undefined || problem === "otherRevision") {
     return <GameTooOld offline={props.offline} ref={tooOldRef} />;
@@ -124,11 +161,11 @@ function StartForm(props: DayProps) {
 
   const refused = (error: StartFailure) => {
     // The answer can take the button away, and so can the table: the focus goes to what is said instead.
-    if (error === "dayOver") props.keepFocus();
+    if (error === "dayOver" || error === "notFound") props.keepFocus();
     else if (error === "noAttempts") rescueFocus(() => noneLeftRef.current);
     else rescueFocus(() => tooOldRef.current ?? problemRef.current);
-    // The table as it is now says both of these.
-    if (error === "dayOver" || error === "noAttempts") props.reload();
+    // The table as it is now says each of these.
+    if (error === "dayOver" || error === "notFound" || error === "noAttempts") props.reload();
     else setProblem(error);
   };
   /** The name for the table; without a good one the screen says so and hands over the field. */
@@ -170,31 +207,26 @@ function StartForm(props: DayProps) {
       {problem !== "dayFull" && <p className="note">{T().attemptsLeft(table.attemptsLeft)}</p>}
       {/* A name is for the next jump or for the one in the table. */}
       {(table.attemptsLeft > 0 || own !== undefined) && (
-        <label className="challenge-name">
-          {T().name}
-          <input
-            type="text"
-            className="contest-name-input"
-            // A proper name: the browser neither marks it as misspelt nor changes it.
-            spellCheck={false}
-            autoCorrect="off"
-            autoComplete="off"
-            autoCapitalize="words"
-            ref={nameRef}
-            value={typed}
-            aria-invalid={nameProblem}
-            aria-describedby={nameProblem ? "challenge-problem" : undefined}
-            onChange={(e) => {
-              if (nameProblem) setProblem(null);
-              setRenamed(false);
-              challenge.setName(filterTeamName(e.currentTarget.value));
-            }}
-          />
-        </label>
+        <NameField
+          ref={nameRef}
+          name={typed}
+          invalid={nameProblem}
+          onType={(text) => {
+            if (nameProblem) setProblem(null);
+            setRenamed(false);
+            challenge.setName(filterTeamName(text));
+          }}
+        />
       )}
       {/* It stays while it asks: a kept jump that goes first can bring the same name. */}
       {(isNew || asking === "name") && (
-        <button type="button" className="pixel-button" aria-disabled={waits} onClick={() => void rename()}>
+        <button
+          type="button"
+          className="pixel-button"
+          aria-disabled={waits}
+          ref={renameRef}
+          onClick={() => void rename()}
+        >
           {asking === "name" ? T().asking : T().changeName}
         </button>
       )}
@@ -208,7 +240,7 @@ function StartForm(props: DayProps) {
         </p>
       )}
       <div role="status">
-        {renamed && (
+        {renamed && own !== undefined && (
           <p className="note" tabIndex={-1} ref={renamedRef}>
             {T().nameChanged}
           </p>

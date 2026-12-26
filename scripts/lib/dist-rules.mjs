@@ -122,11 +122,11 @@ import { isCompatBundleFile } from "./bundle-choice.mjs";
 // the server has them, the check of names and its texts in every language; each budget raised to the next 100.
 // Measured on 2026-12-26 at 193047 bytes (217202 for the compatibility bundle) with the change of a name in the table
 // of the challenge and the tag of a name that repeats; both raised to the next 100.
-// Measured that day at 193702 bytes (217886 for the compatibility bundle, 27674 of CSS) with the calendar of the
+// Measured that day at 193778 bytes (217978 for the compatibility bundle, 27682 of CSS) with the calendar of the
 // challenge and its buttons between days; each budget raised to the next 100.
 export const DIST_BUDGETS = {
   JS_GZIP_BUDGET_BYTES: 193_800,
-  COMPAT_JS_GZIP_BUDGET_BYTES: 217_900,
+  COMPAT_JS_GZIP_BUDGET_BYTES: 218_000,
   LANGUAGE_GZIP_BUDGET_BYTES: 16_700,
   CSS_GZIP_BUDGET_BYTES: 27_700,
   // Measured on 2026-10-13: the service worker 3890 bytes gzip (3160 before it kept the release before for the

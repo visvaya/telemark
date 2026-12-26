@@ -1,5 +1,6 @@
 // Runs the built server of the daily challenge in the host's own runtime on this machine and plays one attempt
-// against it: the server has to come to the result the game comes to, frame for frame, in another engine.
+// against it: the server has to come to the result the game comes to, frame for frame, in another engine. Then it
+// changes the name in the table.
 //
 // Usage: node scripts/check-challenge-server.mjs
 //   (run after `pnpm build` and `pnpm install --frozen-lockfile` in deploy/; takes about half a minute, because the
@@ -21,6 +22,8 @@ const START_TIMEOUT_MS = 60_000;
 const POLL_INTERVAL_MS = 250;
 const FRAMES_PER_SECOND = 70;
 const MAX_DIFFERENCE = 0.001;
+/** The name the jump is given once it is in the table. */
+const NEW_NAME = "Nowe";
 
 acceptNoArguments("Usage: node scripts/check-challenge-server.mjs");
 
@@ -75,6 +78,7 @@ async function playAttempt(origin, today) {
   const { inputs, logic } = pilotJump(hillId, seed, 1);
   await wait((logic.frame / FRAMES_PER_SECOND) * 1000);
   const result = await post("jump", { ...attempt, name: "Test", inputs: encodeInputs(inputs) });
+  await post("name", { day: attempt.day, name: NEW_NAME });
   const table = await (await fetch(`${origin}/api/challenge/${attempt.day}`)).json();
   return { hillId, logic, result, table };
 }
@@ -105,6 +109,10 @@ async function main() {
     }
     if (table.rows.length !== 1 || table.rows[0].points !== result.points) {
       console.error("check-challenge-server: the jump is not in the table");
+      return 1;
+    }
+    if (table.rows[0].name !== NEW_NAME) {
+      console.error(`check-challenge-server: the name in the table is still ${table.rows[0].name}`);
       return 1;
     }
     console.log(`check-challenge-server: ${hillId}, ${result.distanceM} m, ${result.points} points, as in the game`);
