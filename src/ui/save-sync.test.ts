@@ -211,6 +211,16 @@ describe("changing the save while the stored one is being read", () => {
     });
   });
 
+  it("stores no permission to count visits when the save it changes is broken", async () => {
+    const backend = memoryBackend();
+    await backend.set(SAVE_KEY, "{");
+    const sync = saveSync(backend, () => undefined);
+    sync.update({ next: (save) => withSettings(save, { sound: false }), onStored: () => undefined });
+    sync.loaded(await loadSave(backend));
+    await settled();
+    expect((await loadSave(backend)).settings).toMatchObject({ sound: false, countVisits: false });
+  });
+
   it("keeps an early change on screen when the stored save is read again meanwhile", async () => {
     const { sync, shown } = await windowOverStored();
     sync.update(soundOff);

@@ -237,7 +237,7 @@ function storedChallenge(json: string | null): ChallengeSave | null {
 
 /**
  * Reads what is stored under the three keys: the save, the team competition and the daily challenge. A save that is
- * unreadable or from an unknown version yields an empty one.
+ * unreadable or from an unknown version yields an empty one, which counts no visits: the player may have said no.
  */
 export function parseSave(
   json: string | null,
@@ -245,7 +245,9 @@ export function parseSave(
   challengeJson: string | null = null,
 ): SaveData {
   const read = json === null ? null : readableSave(json, teamJson, challengeJson);
-  return read ?? { ...emptySave(), challenge: storedChallenge(challengeJson), ...storedContests(null, teamJson) };
+  if (read !== null) return read;
+  const empty = json === null ? emptySave() : withSettings(emptySave(), { countVisits: false });
+  return { ...empty, challenge: storedChallenge(challengeJson), ...storedContests(null, teamJson) };
 }
 
 /** Reads stored JSON; null when it is not a save of a version this game knows. */

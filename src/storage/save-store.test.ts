@@ -56,8 +56,10 @@ describe("save data", () => {
   it("reads back what it writes and ignores broken or foreign data", () => {
     const save = withJump(emptySave(), "original-35", { distanceM: 89.92, points: 128.5, fell: false }, NOW);
     expect(parseSave(JSON.stringify(save))).toEqual(save);
-    expect(parseSave("not json")).toEqual(emptySave());
-    expect(parseSave(JSON.stringify({ schemaVersion: 99, records: {} }))).toEqual(emptySave());
+    // The player may have said no to counting visits in a save out of reach.
+    const unread = withSettings(emptySave(), { countVisits: false });
+    expect(parseSave("not json")).toEqual(unread);
+    expect(parseSave(JSON.stringify({ schemaVersion: 99, records: {} }))).toEqual(unread);
     expect(parseSave(JSON.stringify({ schemaVersion: 1, records: { a: { distanceM: "x" } } }))).toEqual(emptySave());
   });
 
