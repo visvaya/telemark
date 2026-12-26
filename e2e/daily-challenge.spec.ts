@@ -367,7 +367,10 @@ test.describe("without the server", () => {
     await startAttempt(page, traits);
     net.down = true;
     await playJump(page, traits);
+    // The screen sends the jump once more as it opens; with the network back before that, no jump would be left waiting.
+    const sentAgain = page.waitForEvent("requestfailed", (request) => request.url().endsWith("/api/challenge/jump"));
     await goOn(page, traits);
+    await sentAgain;
     await expect(page.getByText(WAITING, { exact: true })).toBeVisible();
     await expect(page.getByText(OFFLINE, { exact: true })).toBeVisible();
     net.down = false;
