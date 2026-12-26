@@ -496,6 +496,8 @@ export const messages = {
       `Jedna skocznia i~ten sam wiatr dla wszystkich. Masz ${attempts} próby dziennie, a~do tabeli liczy się najlepsza. Próba liczy się dopiero po wybiciu.`,
     today: "Dziś",
     dayHeading: (day: string, hillLabel: string) => `${day}: ${hillLabel}`,
+    calendar: "Kalendarz wyzwań",
+    firstDay: "Pierwszy dzień",
     previousDay: "Poprzedni dzień",
     nextDay: "Następny dzień",
     nextHill: (time: string) => `Nowa skocznia o\u00a0${time}.`,

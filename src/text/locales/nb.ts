@@ -297,6 +297,8 @@ export const messages: Messages = {
       `Samme bakke og samme vind for alle. Du har ${attempts} forsøk om dagen, og det beste går inn i tabellen. Et forsøk teller først etter satsen.`,
     today: "I dag",
     dayHeading: (day: string, hillLabel: string) => `${day}: ${hillLabel}`,
+    calendar: "Kalender for utfordringene",
+    firstDay: "Første dag",
     previousDay: "Forrige dag",
     nextDay: "Neste dag",
     nextHill: (time: string) => `Ny bakke kl.\u00a0${time}.`,

@@ -18,6 +18,8 @@ export interface TableRow {
 
 export interface DayTable {
   day: string;
+  /** The first day that can be looked at, as of now. */
+  firstDay: string;
   endsAtMs: number;
   /** From when the day's jumps can be watched. */
   replaysFromMs: number;

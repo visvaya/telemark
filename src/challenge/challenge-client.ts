@@ -54,7 +54,18 @@ function tableOf(v: unknown): DayTable | null {
   if (!isNumber(endsAtMs) || !isNumber(replaysFromMs) || !isNumber(attemptsLeft) || !isNumber(playerCount)) return null;
   const rows = stored.map(rowOf).filter((row) => row !== null);
   if (rows.length !== stored.length) return null;
-  return { day, endsAtMs, replaysFromMs, hillId, attemptsLeft, playerCount, rows };
+  const firstDay = field(v, "firstDay");
+  // A server without it, as after a return to the release before, offers no way back.
+  return {
+    day,
+    firstDay: isText(firstDay) ? firstDay : day,
+    endsAtMs,
+    replaysFromMs,
+    hillId,
+    attemptsLeft,
+    playerCount,
+    rows,
+  };
 }
 
 function startedOf(v: unknown): StartedAttempt | null {

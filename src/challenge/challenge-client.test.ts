@@ -153,7 +153,6 @@ describe("an answer the game cannot use", () => {
   /** Every request with an answer that has all its parts. */
   const attempt = { day: TEST_DAY, attempt: ATTEMPT };
   const requests: [string, Record<string, unknown>, (send: Send) => Promise<unknown>][] = [
-    ["a table", table, async (send) => fetchDay(send, "today", null)],
     ["a start", { hillId: "own-15", seed: 7, attemptsLeft: 3 }, async (send) => requestAttempt(send, KEY, attempt)],
     ["a use", { attemptsLeft: 2 }, async (send) => reportUse(send, KEY, attempt)],
     [
@@ -177,6 +176,11 @@ describe("an answer the game cannot use", () => {
     }
   });
 
+  it.each(Object.keys(table))("a table counts as no network when it lacks its %s", async (part) => {
+    const answer = await fetchDay(answering(JSON.stringify({ ...table, [part]: undefined })), "today", null);
+    expect(answer).toEqual({ ok: false, error: "offline" });
+  });
+
   const withRow = (only: object) => answering(JSON.stringify({ ...table, rows: [only] }));
 
   it.each(Object.keys(row))("a table counts as no network when a row lacks its %s", async (part) => {
@@ -191,11 +195,11 @@ describe("an answer the game cannot use", () => {
   });
 
   it("takes the table when every part of it is there", async () => {
-    // A row without a tag is one of a release before the tags.
+    // A row without a tag, and a table without its first day, are of a server of an older release.
     const tagged = { ...row, id: 2, tag: "4F2" };
     const answer = await fetchDay(withRow(row), "today", null);
-    expect(answer).toEqual({ ok: true, value: { ...table, rows: [{ ...row, tag: null }] } });
-    const whole = { ...table, rows: [tagged] };
+    expect(answer).toEqual({ ok: true, value: { ...table, firstDay: TEST_DAY, rows: [{ ...row, tag: null }] } });
+    const whole = { ...table, firstDay: "2027-01-01", rows: [tagged] };
     expect(await fetchDay(answering(JSON.stringify(whole)), "today", null)).toEqual({ ok: true, value: whole });
   });
 

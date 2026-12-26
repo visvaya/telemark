@@ -1,5 +1,6 @@
 import { DurableObject } from "cloudflare:workers";
 import { dayStartMs } from "../challenge/challenge-day";
+import { CHALLENGE } from "../challenge/challenge-rules";
 import { HEADERS, answerChallenge, refusal, type RemoteDay } from "./challenge-api";
 import {
   createDayStore,
@@ -10,7 +11,7 @@ import {
   type UseOutcome,
 } from "./day-store";
 import { dayEnds, endDay } from "./day-end";
-import type { DayTable, Replay } from "../challenge/protocol";
+import type { Replay } from "../challenge/protocol";
 
 interface RateLimit {
   limit: (options: { key: string }) => Promise<{ success: boolean }>;
@@ -60,7 +61,7 @@ export class ChallengeDay extends DurableObject {
     return this.#store.rename(player, name);
   }
 
-  table(player: string | null): DayTable {
+  table(player: string | null): ReturnType<DayStore["table"]> {
     return this.#store.table(player);
   }
 
@@ -96,6 +97,7 @@ export default {
       const response = await answerChallenge(request, {
         dayStore: (day) => env.CHALLENGE_DAYS.getByName(day),
         nowMs: () => Date.now(),
+        firstDay: CHALLENGE.FIRST_DAY,
         withinLimit: async (limit, network) => {
           const limiter = limit === "start" ? env.START_LIMIT : env.API_LIMIT;
           return (await limiter.limit({ key: network })).success;

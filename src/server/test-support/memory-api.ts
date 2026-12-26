@@ -36,6 +36,8 @@ export function memoryApi(startMs: number) {
       return remote;
     },
     nowMs: () => state.nowMs,
+    // Long before any day of a test, whenever it runs.
+    firstDay: "2000-01-01",
     withinLimit: async (limit, network) => {
       limited.push(`${limit} ${network}`);
       return Promise.resolve(!state.refused.has(limit));

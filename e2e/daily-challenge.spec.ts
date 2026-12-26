@@ -472,6 +472,39 @@ test("a change of day is said, and the button pressed stays on the screen", asyn
   await expect(button(page, "Następny dzień")).toBeInViewport();
 });
 
+test("the calendar and the buttons go straight to a day, to the first one and back to today", async ({
+  page,
+  traits,
+}) => {
+  await serveChallenge(page, await apiWithYesterdaysJump());
+  await openMenu(page);
+  await openChallenge(page, traits);
+  const days = page.getByRole("group", { name: "Kalendarz wyzwań" }).getByRole("radio");
+  // Today and the 30 days the server keeps.
+  await expect(days).toHaveCount(31);
+  await expect(days.last()).toBeChecked();
+  await expect(button(page, "Dziś")).toHaveAttribute("aria-disabled", "true");
+
+  await press(button(page, "Pierwszy dzień"), traits);
+  await expect(days.first()).toBeChecked();
+  await expect(page.getByText("Tabela jest jeszcze pusta.")).toBeVisible();
+  await expect(button(page, "Pierwszy dzień")).toHaveAttribute("aria-disabled", "true");
+  await expect(button(page, "Poprzedni dzień")).toHaveAttribute("aria-disabled", "true");
+
+  await press(page.locator(".calendar-day").nth(-2), traits);
+  await expect(days.nth(-2)).toBeChecked();
+  await expect(rows(page)).toContainText("1. Jussi");
+  await expect(days.nth(-2)).toHaveAccessibleName(await page.getByRole("heading", { level: 2 }).first().innerText());
+
+  await press(button(page, "Dziś"), traits);
+  await expect(startButton(page)).toBeVisible();
+  await expect(days.last()).toBeChecked();
+  await days.last().focus();
+  await page.keyboard.press("ArrowLeft");
+  await expect(days.nth(-2)).toBeFocused();
+  await expect(rows(page)).toContainText("1. Jussi");
+});
+
 test("a day already said is not said again when its table is asked for anew", async ({ page, traits }) => {
   await openPastChallengeDay(page, traits);
   const past = await page.getByRole("heading", { level: 2 }).first().innerText();

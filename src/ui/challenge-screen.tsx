@@ -1,7 +1,7 @@
 import { useEffect, useEffectEvent, useId, useRef, useState, type Ref } from "react";
 import type { OpenAttempt } from "../challenge/attempt";
 import type { ClientError } from "../challenge/challenge-client";
-import { DAY_MS, dayAt, dayStartMs, keptDayStartMs } from "../challenge/challenge-day";
+import { dayAt } from "../challenge/challenge-day";
 import { CHALLENGE } from "../challenge/challenge-rules";
 import { isNameAllowed } from "../challenge/name-check";
 import type { DayTable } from "../challenge/protocol";
@@ -9,6 +9,7 @@ import type { Sending } from "../challenge/sending";
 import { OWN_HILLS, type HillChoice } from "../game/hill-choice";
 import { cleanTeamName, filterTeamName } from "../game/team-competition";
 import { UI_TEXT } from "../text/ui-text";
+import { DayNav, dayHeading } from "./challenge-calendar";
 import type { ChallengeReplay } from "./challenge-replay";
 import { ChallengeTable, resultText } from "./challenge-table";
 import { UpdateNotice } from "./offline-notice";
@@ -56,20 +57,6 @@ function GameTooOld({ offline, ref }: { offline: OfflineSupportView; ref?: Ref<H
       <UpdateNotice state={offline.state} updates={offline.updates} />
     </>
   );
-}
-
-/** The heading of a day's panel: the day, today by its name, and the hill. */
-function dayHeading({ day, hillId }: DayTable, today: string): string {
-  const hill = OWN_HILLS.find((known) => known.id === hillId);
-  const name =
-    day === today
-      ? T().today
-      : new Date(dayStartMs(day) ?? 0).toLocaleDateString(UI_TEXT.format.dateLocale, {
-          day: "numeric",
-          month: "long",
-          timeZone: "UTC",
-        });
-  return hill === undefined ? name : T().dayHeading(name, UI_TEXT.hillLabel(hill.name, hill.kPointM));
 }
 
 interface TableStatusProps {
@@ -346,49 +333,6 @@ function JumpOutcome({ id, day, tableError, challenge, halfMetres }: OutcomeProp
   );
 }
 
-/** The day before and the day after, as far back as the server keeps them. */
-function DayNav({ challenge, today, shownDay }: { challenge: Challenge; today: string; shownDay: string | undefined }) {
-  const nav = useRef<HTMLElement>(null);
-  /** The day shown when a button was pressed; null once the screen has followed the press. */
-  const pressedOn = useRef<{ day: string | undefined } | null>(null);
-  // The panel above changes its height with the day: the button pressed stays on the screen.
-  useEffect(() => {
-    if (pressedOn.current === null || pressedOn.current.day === shownDay) return;
-    pressedOn.current = null;
-    nav.current?.scrollIntoView({ block: "nearest" });
-  }, [shownDay]);
-  const turn = (day: string | null) => {
-    pressedOn.current = { day: shownDay };
-    challenge.setDay(day);
-  };
-  const shownStartMs = dayStartMs(challenge.day ?? today) ?? 0;
-  const todayStartMs = dayStartMs(today) ?? 0;
-  const previous = dayAt(shownStartMs - DAY_MS);
-  const hasPrevious = keptDayStartMs(previous, todayStartMs) !== null;
-  const hasNext = challenge.day !== null;
-  const next = dayAt(shownStartMs + DAY_MS);
-  return (
-    <section className="challenge-days" ref={nav}>
-      <button
-        type="button"
-        className="pixel-button small-button"
-        aria-disabled={!hasPrevious}
-        onClick={() => hasPrevious && turn(previous)}
-      >
-        {T().previousDay}
-      </button>
-      <button
-        type="button"
-        className="pixel-button small-button"
-        aria-disabled={!hasNext}
-        onClick={() => hasNext && turn(next < today ? next : null)}
-      >
-        {T().nextDay}
-      </button>
-    </section>
-  );
-}
-
 /** What the server keeps of a player, and the removal of it. */
 function KeptData({ challenge }: { challenge: Challenge }) {
   const { saved, forgetState, sending } = challenge;
@@ -425,16 +369,19 @@ function KeptData({ challenge }: { challenge: Challenge }) {
   );
 }
 
-/** Today as the server last named it, and whether the day ended while the screen was open. */
-function useCalendar(selected: string | null, loadedDay: string | null) {
+/** Today and the first day to look at, as the server last named them, and whether the day ended meanwhile. */
+function useCalendar(selected: string | null, loaded: DayTable | null) {
   const [today, setToday] = useState(() => dayAt(Date.now()));
+  // Until the server has named it there is no way back to offer.
+  const [firstDay, setFirstDay] = useState(selected ?? today);
+  if (loaded !== null && loaded.firstDay !== firstDay) setFirstDay(loaded.firstDay);
   const [opened, setOpened] = useState<string | null>(null);
-  const current = selected === null ? loadedDay : null;
+  const current = selected === null ? (loaded?.day ?? null) : null;
   if (current !== null && current !== today) setToday(current);
   if (current !== null && opened === null) setOpened(current);
   // A look at a past day comes after the end of a day has been read: it is not said again on the way back.
   if (selected !== null && opened !== null && opened !== today) setOpened(today);
-  return { today, dayEnded: current !== null && opened !== null && current !== opened };
+  return { today, firstDay, dayEnded: current !== null && opened !== null && current !== opened };
 }
 
 /** The daily challenge: the hill of the day, the jump, the table, the past days and what the server keeps. */
@@ -447,7 +394,7 @@ export function ChallengeScreen(props: Props) {
   const keepFocus = () => rescueFocus(() => headingRef.current);
   const view = useDayTable(challenge.day, challenge.saved?.key ?? null, challenge.revision);
   const { table } = view;
-  const { today, dayEnded } = useCalendar(challenge.day, view.chosen ? (table?.day ?? null) : null);
+  const { today, firstDay, dayEnded } = useCalendar(challenge.day, view.chosen ? table : null);
   // A jump still kept on the device goes out as the screen opens.
   const sendKept = useEffectEvent(() => void challenge.resend());
   useEffect(() => {
@@ -479,6 +426,7 @@ export function ChallengeScreen(props: Props) {
         challenge={challenge}
         halfMetres={props.halfMetres}
       />
+      <DayNav challenge={challenge} firstDay={firstDay} today={today} shownDay={table?.day} />
       {table !== null && (
         <ChallengeTable
           table={table}
@@ -489,7 +437,6 @@ export function ChallengeScreen(props: Props) {
           onWatch={props.onWatch}
         />
       )}
-      <DayNav challenge={challenge} today={today} shownDay={table?.day} />
       <KeptData challenge={challenge} />
       <div>
         <button type="button" className="pixel-button" onClick={props.onBack}>

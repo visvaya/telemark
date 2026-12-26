@@ -308,6 +308,8 @@ export const messages: Messages = {
       `Ena skakalnica in isti veter za vse. Na dan imaš ${attempts} poskuse, v~tabelo pa gre najboljši. Poskus šteje šele po odskoku.`,
     today: "Danes",
     dayHeading: (day: string, hillLabel: string) => `${day}: ${hillLabel}`,
+    calendar: "Koledar izzivov",
+    firstDay: "Prvi dan",
     previousDay: "Prejšnji dan",
     nextDay: "Naslednji dan",
     nextHill: (time: string) => `Nova skakalnica ob${NBSP}${time}.`,

@@ -1,7 +1,16 @@
 import { describe, expect, it } from "vitest";
 
 import { OWN_HILL_SPECS } from "../hills/own-hills";
-import { DAY_MS, dayAt, dayStartMs, hillOfDay, keptDayStartMs, tableWaitMs } from "./challenge-day";
+import {
+  DAY_MS,
+  dayAt,
+  daysBetween,
+  dayStartMs,
+  firstKeptDay,
+  hillOfDay,
+  keptDayStartMs,
+  tableWaitMs,
+} from "./challenge-day";
 import { CHALLENGE } from "./challenge-rules";
 
 const START_MS = Date.UTC(2027, 0, 15);
@@ -24,6 +33,21 @@ describe("the day of the challenge", () => {
     expect(keptDayStartMs("2027-01-15", START_MS)).toBe(START_MS);
     expect(keptDayStartMs("2027-01-15", endMs - 1)).toBe(START_MS);
     expect(keptDayStartMs("2027-01-15", endMs)).toBeNull();
+  });
+
+  it("can be looked at from the day the challenge began, or from the oldest one kept", () => {
+    expect(firstKeptDay(START_MS, "2027-01-10")).toBe("2027-01-10");
+    const oldest = firstKeptDay(START_MS, "2026-01-01");
+    expect(oldest).toBe("2026-12-16");
+    const oldestMs = dayStartMs(oldest) ?? 0;
+    expect(keptDayStartMs(oldest, START_MS)).toBe(oldestMs);
+    expect(keptDayStartMs(dayAt(oldestMs - 1), START_MS)).toBeNull();
+  });
+
+  it("is counted from one day to another over the end of a month", () => {
+    expect(daysBetween("2026-12-30", "2027-01-02")).toEqual(["2026-12-30", "2026-12-31", "2027-01-01", "2027-01-02"]);
+    expect(daysBetween("2027-01-02", "2027-01-02")).toEqual(["2027-01-02"]);
+    expect(daysBetween("2027-01-03", "2027-01-02")).toEqual([]);
   });
 
   it("brings every hill once before any comes again", () => {

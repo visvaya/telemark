@@ -315,6 +315,8 @@ export const messages: Messages = {
       `One hill and the same wind for everyone. You have ${attempts} attempts a day, and the best one goes into the table. An attempt counts only after the takeoff.`,
     today: "Today",
     dayHeading: (day: string, hillLabel: string) => `${day}: ${hillLabel}`,
+    calendar: "Calendar of the challenges",
+    firstDay: "First day",
     previousDay: "Previous day",
     nextDay: "Next day",
     nextHill: (time: string) => `A new hill at\u00a0${time}.`,

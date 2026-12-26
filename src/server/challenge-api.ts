@@ -1,4 +1,4 @@
-import { dayAt, keptDayStartMs } from "../challenge/challenge-day";
+import { dayAt, firstKeptDay, keptDayStartMs } from "../challenge/challenge-day";
 import { CHALLENGE_REVISION } from "../challenge/challenge-rules";
 import { MAX_INPUTS_CHARS } from "../challenge/jump-check";
 import { isNameAllowed } from "../challenge/name-check";
@@ -8,6 +8,7 @@ import {
   isAttemptId,
   isPlayerKey,
   type ChallengeError,
+  type DayTable,
 } from "../challenge/protocol";
 import { field } from "../game/field";
 import { cleanTeamName } from "../game/team-competition";
@@ -23,6 +24,8 @@ export type RemoteDay = {
 export interface ApiDeps {
   dayStore: (day: string) => RemoteDay;
   nowMs: () => number;
+  /** The day the challenge began. */
+  firstDay: string;
   /** False when this network has asked too often lately. */
   withinLimit: (limit: Limit, network: string) => Promise<boolean>;
 }
@@ -141,12 +144,15 @@ const POST_HANDLERS: ReadonlyMap<string, Handler> = new Map([
   ["forget", forgetPlayer],
 ]);
 
-async function read({ dayStore, nowMs }: ApiDeps, request: Request, path: string): Promise<Response> {
+async function read({ dayStore, nowMs, firstDay }: ApiDeps, request: Request, path: string): Promise<Response> {
   const now = nowMs();
   const [first = "", replays, id, ...rest] = path.split("/");
   const day = first === "today" ? dayAt(now) : first;
   if (keptDayStartMs(day, now) === null) return refusal("notFound");
-  if (replays === undefined) return answer(await dayStore(day).table(await playerOf(request)));
+  if (replays === undefined) {
+    const table = await dayStore(day).table(await playerOf(request));
+    return answer({ ...table, firstDay: firstKeptDay(now, firstDay) } satisfies DayTable);
+  }
   if (replays !== "replay" || id === undefined || !/^\d{1,9}$/.test(id) || rest.length > 0) return refusal("notFound");
   const replay = await dayStore(day).replay(Number(id), now);
   return replay === null ? refusal("notFound") : answer(replay);

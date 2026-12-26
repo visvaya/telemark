@@ -302,6 +302,8 @@ export const messages: Messages = {
       `Sama mäki ja sama tuuli kaikille. Sinulla on ${attempts} yritystä päivässä, ja paras niistä pääsee taulukkoon. Yritys lasketaan vasta ponnistuksen jälkeen.`,
     today: "Tänään",
     dayHeading: (day: string, hillLabel: string) => `${day}: ${hillLabel}`,
+    calendar: "Haasteiden kalenteri",
+    firstDay: "Ensimmäinen päivä",
     previousDay: "Edellinen päivä",
     nextDay: "Seuraava päivä",
     nextHill: (time: string) => `Uusi mäki kello\u00a0${time}.`,

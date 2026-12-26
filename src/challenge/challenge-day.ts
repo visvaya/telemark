@@ -21,6 +21,18 @@ export function keptDayStartMs(day: string, nowMs: number): number | null {
   return nowMs < startMs + (1 + CHALLENGE.RETENTION_DAYS) * DAY_MS ? startMs : null;
 }
 
+/** The days from one to another, both of them included, the oldest first. */
+export function daysBetween(first: string, last: string): readonly string[] {
+  const [firstMs, lastMs] = [dayStartMs(first) ?? 0, dayStartMs(last) ?? 0];
+  return Array.from({ length: Math.max(0, (lastMs - firstMs) / DAY_MS + 1) }, (_, i) => dayAt(firstMs + i * DAY_MS));
+}
+
+/** The first day that can be looked at: the one the challenge began on, or the oldest one still kept. */
+export const firstKeptDay = (nowMs: number, began: string): string => {
+  const oldest = dayAt(nowMs - CHALLENGE.RETENTION_DAYS * DAY_MS);
+  return oldest > began ? oldest : began;
+};
+
 /** Hills passed from one day to the next. It shares no divisor with the number of hills, so each has its turn. */
 const HILL_STEP = 7;
 

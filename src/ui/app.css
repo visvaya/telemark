@@ -2372,20 +2372,66 @@ h2 {
   margin-top: 12px;
 }
 
-/* The player's own row below the best ones stands apart from them. */
 .challenge-tag {
   color: var(--muted);
 }
 
+/* The player's own row below the best ones stands apart from them. */
 .challenge-further {
   padding-top: 10px;
   border-top: 3px dashed var(--control-frame);
 }
 
-.challenge-days {
+.challenge-days,
+.challenge-calendar {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.challenge-steps {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
+}
+
+.challenge-calendar {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.calendar-days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 44px));
+  gap: 4px;
+  text-align: center;
+}
+
+.calendar-weekday {
+  font-size: 0.8em;
+  color: var(--muted);
+}
+
+.calendar-day {
+  display: grid;
+  place-items: center;
+  min-height: 40px;
+  border: 2px solid var(--control-frame);
+  color: var(--tone-yellow);
+  cursor: pointer;
+}
+
+.calendar-day-chosen {
+  border-color: var(--tone-white);
+  color: var(--tone-white);
+}
+
+/* The radio button sits hidden inside the day, as in a swatch of the outfit. */
+.calendar-day:focus-within {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
 }
 
 /* A frame that always shows starts at the edge of the content, as the field above it does. */

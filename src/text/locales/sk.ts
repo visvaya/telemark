@@ -305,6 +305,8 @@ export const messages: Messages = {
       `Jeden mostík a~rovnaký vietor pre všetkých. Denne máš ${attempts} pokusy a~do tabuľky sa počíta najlepší. Pokus sa počíta až po odraze.`,
     today: "Dnes",
     dayHeading: (day: string, hillLabel: string) => `${day}: ${hillLabel}`,
+    calendar: "Kalendár výziev",
+    firstDay: "Prvý deň",
     previousDay: "Predchádzajúci deň",
     nextDay: "Nasledujúci deň",
     nextHill: (time: string) => `Nový mostík o\u00a0${time}.`,
