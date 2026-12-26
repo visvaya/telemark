@@ -3,6 +3,7 @@ import type { OpenAttempt } from "../challenge/attempt";
 import type { ClientError } from "../challenge/challenge-client";
 import { DAY_MS, dayAt, dayStartMs, keptDayStartMs } from "../challenge/challenge-day";
 import { CHALLENGE } from "../challenge/challenge-rules";
+import { isNameAllowed } from "../challenge/name-check";
 import type { DayTable } from "../challenge/protocol";
 import { OWN_HILLS, type HillChoice } from "../game/hill-choice";
 import { cleanTeamName, filterTeamName } from "../game/team-competition";
@@ -34,6 +35,7 @@ interface Props {
 /** What is said of a request that failed. */
 function failureText(error: StartFailure): string {
   if (error === "pendingFirst") return T().pendingFirst;
+  if (error === "badName") return T().badName;
   const { errors } = T();
   if (error === "offline" || error === "tooMany" || error === "otherRevision") return errors[error];
   return error === "dayFull" || error === "dayOver" ? errors[error] : errors.failed;
@@ -83,8 +85,8 @@ function StartForm(props: DayProps) {
   const press = async () => {
     if (asking) return;
     const name = cleanTeamName(typed);
-    if (name === undefined) {
-      setProblem("nameMissing");
+    if (name === undefined || !isNameAllowed(name)) {
+      setProblem(name === undefined ? "nameMissing" : "badName");
       nameRef.current?.focus();
       return;
     }
@@ -118,7 +120,7 @@ function StartForm(props: DayProps) {
           autoCapitalize="words"
           ref={nameRef}
           value={typed}
-          aria-describedby={problem === "nameMissing" ? "challenge-problem" : undefined}
+          aria-describedby={problem === "nameMissing" || problem === "badName" ? "challenge-problem" : undefined}
           onChange={(e) => challenge.setName(filterTeamName(e.currentTarget.value))}
         />
       </label>
@@ -182,7 +184,8 @@ function JumpOutcome({ challenge, halfMetres }: Pick<Props, "challenge" | "halfM
   const rescueFocus = useFocusRescue();
   const dropped = () => {
     if (sending.at !== "dropped") return "";
-    const { expired, alreadySent, otherRevision, other } = T().dropped;
+    const { expired, alreadySent, otherRevision, badName, other } = T().dropped;
+    if (sending.error === "badName") return badName;
     if (sending.error === "expired") return expired(CHALLENGE.ATTEMPT_LIFETIME_MS / 60_000);
     if (sending.error === "alreadySent") return alreadySent;
     return sending.error === "otherRevision" ? otherRevision : other;

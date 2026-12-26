@@ -314,6 +314,7 @@ export const messages: Messages = {
     noAttempts: "Die heutigen Versuche sind aufgebraucht.",
     name: "Name in der Tabelle",
     nameMissing: "Für den Sprung braucht es einen Namen für die Tabelle.",
+    badName: "Wähle einen anderen Namen. Diesen zeigen wir nicht in der Tabelle.",
     jump: "Springen",
     asking: "Server wird gefragt…",
     loading: "Tabelle wird geladen…",
@@ -361,6 +362,7 @@ export const messages: Messages = {
       alreadySent: "Für diesen Versuch ist schon ein Sprung gespeichert.",
       otherRevision:
         "Der Sprung konnte nicht gespeichert werden: Diese Version des Spiels ist älter als die Herausforderung.",
+      badName: "Der Sprung konnte nicht gespeichert werden: Dieser Name kann nicht in die Tabelle.",
       other: "Der Server hat den Sprung nicht angenommen.",
     },
     backToChallenge: "Zurück zur Herausforderung",

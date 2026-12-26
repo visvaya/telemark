@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import { BLOCKED_PARTS } from "../src/challenge/blocked-words";
 import { dayAt } from "../src/challenge/challenge-day";
 import {
   backToMenu,
@@ -94,6 +95,20 @@ test("a whole jump of the challenge goes into the table under the player's name"
   await expect(rows(page)).toContainText((outcome.distance ?? "").replace(",", "."));
   // The jumps of the day are not watched while it lasts.
   await expect(rows(page).getByRole("button")).toHaveCount(0);
+});
+
+test("a name the table would not show starts no attempt", async ({ page, traits }) => {
+  const { net } = await serveChallenge(page);
+  await openMenu(page);
+  await openChallenge(page, traits);
+  const [refused = ""] = BLOCKED_PARTS;
+  await nameField(page).fill(refused);
+  await press(page.getByRole("button", { name: START, exact: true }), traits);
+
+  await expect(nameField(page)).toBeFocused();
+  await expect(nameField(page)).toHaveAccessibleDescription("Wybierz inną nazwę. Tej nie pokażemy w tabeli.");
+  await expect(jumpCanvas(page)).toHaveCount(0);
+  expect(net.posts).toEqual([]);
 });
 
 test("leaving on the inrun costs nothing and leaving in the air costs the attempt", async ({ page, traits }) => {
