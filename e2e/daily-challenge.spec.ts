@@ -3,7 +3,6 @@ import { BLOCKED_PARTS } from "../src/challenge/blocked-words";
 import { DAY_MS, dayAt, dayStartMs } from "../src/challenge/challenge-day";
 import { playerKeyFrom } from "../src/challenge/challenge-client";
 import { CHALLENGE_REVISION } from "../src/challenge/challenge-rules";
-import { CHALLENGE_ERRORS } from "../src/challenge/protocol";
 import {
   backToMenu,
   builtInHill,
@@ -19,7 +18,15 @@ import {
   TEXT,
 } from "./support/app";
 import { memoryApi } from "../src/server/test-support/memory-api";
-import { apiWithJumps, apiWithYesterdaysJump, OTHER_PLAYER_KEY, serveChallenge } from "./support/challenge-server";
+import {
+  apiWithJumps,
+  apiWithYesterdaysJump,
+  hold,
+  OTHER_PLAYER_KEY,
+  refuse,
+  serveChallenge,
+  tablesAsked,
+} from "./support/challenge-server";
 import { expect, test, type DeviceTraits } from "./support/fixtures";
 import { letGo, runTo } from "./support/frame-gate";
 import { centerOf, frameNow, playJump, startWithMouse, startWithTouch, whenReached } from "./support/jump";
@@ -45,23 +52,6 @@ const attemptsLeft = (page: Page, count: number) => page.getByText(`Pozostałe p
 const startButton = (page: Page) => page.getByRole("button", { name: START, exact: true });
 const said = (page: Page, text: string | RegExp) => page.getByRole("status").filter({ hasText: text });
 const storedChallenge = (page: Page) => storedSave(page, CHALLENGE_KEY);
-
-/** Holds the server's answers under a path until the returned call lets them go. */
-async function hold(page: Page, path: string): Promise<() => void> {
-  const { promise, resolve } = Promise.withResolvers<void>();
-  await page.route(`**/api/challenge/${path}`, async (route) => {
-    await promise;
-    await route.fallback();
-  });
-  return () => resolve();
-}
-
-/** Has the server refuse what is asked under a path. */
-async function refuse(page: Page, path: string, error: keyof typeof CHALLENGE_ERRORS): Promise<void> {
-  await page.route(`**/api/challenge/${path}`, (route) =>
-    route.fulfill({ status: CHALLENGE_ERRORS[error], json: { error } }),
-  );
-}
 
 async function openChallenge(page: Page, traits: DeviceTraits): Promise<void> {
   await press(button(page, TEXT.challenge), traits);
@@ -605,11 +595,7 @@ test("days passed quickly in the calendar are not asked for", async ({ page, tra
   await openMenu(page);
   await openChallenge(page, traits);
   await expect(calendarDays(page)).toHaveCount(31);
-  const asked: string[] = [];
-  page.on("request", (request) => {
-    const path = new URL(request.url()).pathname;
-    if (path.startsWith("/api/challenge/")) asked.push(path);
-  });
+  const asked = tablesAsked(page);
   // All in one turn of the page, faster than any key repeats.
   await calendarDays(page).evaluateAll((days: HTMLElement[]) => {
     for (const day of days.slice(5, 25)) day.click();
@@ -617,6 +603,35 @@ test("days passed quickly in the calendar are not asked for", async ({ page, tra
   await expect(said(page, "Wczytuję tabelę…")).toHaveCount(0);
   await expect(calendarDays(page).nth(24)).toBeChecked();
   await expect.poll(() => asked).toEqual([`/api/challenge/${dayAt(Date.now() - 6 * DAY_MS)}`]);
+});
+
+test("a day just chosen is waited for also when a new name reaches the table meanwhile", async ({ page, traits }) => {
+  const dayMs = dayStartMs(dayAt(Date.now())) ?? 0;
+  await serveChallenge(page, await apiWithJumps([{ key: OTHER_PLAYER_KEY, name: "Jussi", startMs: dayMs }]));
+  await page.clock.install();
+  await openMenu(page);
+  await keepChallenge(page, { key: OTHER_PLAYER_KEY, name: "Jussi", days: [dayAt(dayMs)], pending: null });
+  await openChallenge(page, traits);
+  await nameField(page).fill("Ala");
+  const release = await hold(page, "name");
+  await press(button(page, "Zmień imię"), traits);
+  const asked = tablesAsked(page);
+  // The page's timers stand still from here on, well before the one that gives the request up.
+  await page.clock.pauseAt(Date.now() + 1000);
+  await calendarDays(page).nth(-2).dispatchEvent("click");
+  const renamed = page.waitForResponse("**/api/challenge/name");
+  release();
+  await (await renamed).finished();
+  // A round trip of the page, after which it has followed the answer, and after its timers one more.
+  const settle = () => page.evaluate(() => fetch("/release.json").then((answer) => answer.ok));
+  await settle();
+  await page.clock.runFor(100);
+  await settle();
+  expect(asked).toEqual([]);
+  await page.clock.runFor(200);
+  await expect.poll(() => asked).toEqual([`/api/challenge/${dayAt(dayMs - DAY_MS)}`]);
+  // The checks after a test wait for the page's timers.
+  await page.clock.resume();
 });
 
 test("a day already said is not said again when its table is asked for anew", async ({ page, traits }) => {

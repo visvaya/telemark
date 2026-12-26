@@ -38,7 +38,8 @@ const HILL_STEP = 7;
 
 /** The hill of a day: each hill comes once before any comes again, small and large ones mixed. */
 export function hillOfDay(startMs: number, hills: readonly HillSpec[] = OWN_HILL_SPECS): HillSpec {
-  const hill = hills[(Math.floor(startMs / DAY_MS) * HILL_STEP) % hills.length];
+  // Counted from the end for a day before 1970, which a device with a wrong clock may take for today.
+  const hill = hills.at((Math.floor(startMs / DAY_MS) * HILL_STEP) % hills.length);
   if (hill === undefined) throw new Error("the challenge has no hill for this day");
   return hill;
 }

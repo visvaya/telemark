@@ -4,6 +4,7 @@ import { expect, type Page } from "@playwright/test";
 import { playerKeyFrom } from "../../src/challenge/challenge-client";
 import { DAY_MS, dayAt, dayStartMs } from "../../src/challenge/challenge-day";
 import { CHALLENGE_REVISION } from "../../src/challenge/challenge-rules";
+import { CHALLENGE_ERRORS } from "../../src/challenge/protocol";
 import { pilotJump } from "../../src/challenge/test-support/pilot-jump";
 import { field } from "../../src/game/field";
 import { memoryApi } from "../../src/server/test-support/memory-api";
@@ -31,6 +32,33 @@ export async function serveChallenge(page: Page, prepared?: ReturnType<typeof me
     return route.fulfill({ status: answer.status, json: answer.body });
   });
   return { api, net };
+}
+
+/** Holds the server's answers under a path until the returned call lets them go. */
+export async function hold(page: Page, path: string): Promise<() => void> {
+  const { promise, resolve } = Promise.withResolvers<void>();
+  await page.route(`**/api/challenge/${path}`, async (route) => {
+    await promise;
+    await route.fallback();
+  });
+  return () => resolve();
+}
+
+/** Has the server refuse what is asked under a path. */
+export async function refuse(page: Page, path: string, error: keyof typeof CHALLENGE_ERRORS): Promise<void> {
+  await page.route(`**/api/challenge/${path}`, (route) =>
+    route.fulfill({ status: CHALLENGE_ERRORS[error], json: { error } }),
+  );
+}
+
+/** The paths of the tables the page asks for from now on, as they come. */
+export function tablesAsked(page: Page): readonly string[] {
+  const asked: string[] = [];
+  page.on("request", (request) => {
+    const { pathname } = new URL(request.url());
+    if (request.method() === "GET" && pathname.startsWith(API)) asked.push(pathname);
+  });
+  return asked;
 }
 
 interface SeededJump {

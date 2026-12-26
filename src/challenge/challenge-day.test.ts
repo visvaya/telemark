@@ -70,6 +70,10 @@ describe("the day of the challenge", () => {
     expect(tableWaitMs(table, false, START_MS - 30 * DAY_MS)).toBe(DAY_MS);
   });
 
+  it("has a hill also before 1970, where a wrong clock can start", () => {
+    expect(hillOfDay(-DAY_MS)).toBe(hillOfDay((OWN_HILL_SPECS.length - 1) * DAY_MS));
+  });
+
   it("fails loudly when there is no hill to jump on", () => {
     expect(() => hillOfDay(START_MS, [])).toThrow("no hill");
   });

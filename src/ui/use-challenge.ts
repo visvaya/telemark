@@ -75,12 +75,13 @@ export function useDayTable(day: string | null, key: string | null, revision: nu
   const reload = () => setTries((count) => count + 1);
   // Both only grow, so their sum names what the table has to be asked for again.
   const version = revision + tries;
+  /** The day asked for last: another one is asked for once it has stayed chosen. */
   const lastDay = useRef(day);
   useEffect(() => {
     let current = true;
     const waitMs = lastDay.current === day ? 0 : DAY_CHOICE_MS;
-    lastDay.current = day;
     const timer = setTimeout(() => {
+      lastDay.current = day;
       void fetchDay(send, day ?? "today", key).then((answer) => {
         if (!current) return;
         const got = answer.ok ? { day, table: answer.value, atMs: Date.now() } : null;
