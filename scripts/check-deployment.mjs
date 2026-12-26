@@ -13,7 +13,7 @@
 //       package's, built from an earlier commit; with --headers (the `_headers` file of the commit the release
 //       was built from) the types, the compression and the headers of the answers are checked as well
 //
-// A plain-HTTP <url> (the local test server) skips the check of the redirect to HTTPS. An address under a
+// A plain-HTTP <url> (the local test server) skips the checks of the challenge server and of the redirect to HTTPS. An address under a
 // top-level domain that browsers open only over HTTPS may answer plain HTTP without a redirect; the report says so.
 import { createHash } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
@@ -21,8 +21,10 @@ import { join } from "node:path";
 import { parseArgs } from "node:util";
 
 import {
+  CHALLENGE_URL,
   expectedResponses,
   expectedResponsesOfRelease,
+  findChallengeProblems,
   findHttpsRedirectProblems,
   findNotServedProblems,
   findReleaseProblems,
@@ -79,7 +81,8 @@ async function waitForRelease(origin, expected, waitS) {
   }
 }
 
-// Problems common to both modes: what must not be served, the start page's alias, the redirect to HTTPS.
+// Problems common to both modes: what must not be served, the start page's alias and, where the game is published
+// (the local test server has neither), the server of the daily challenge and the redirect to HTTPS.
 async function commonProblems(origin, startPageSha256) {
   const problems = [];
   for (const url of notServedUrls()) {
@@ -88,6 +91,7 @@ async function commonProblems(origin, startPageSha256) {
   }
   problems.push(...findStartPageAliasProblems(await get(`${origin}/${RELEASE_FILES.START_PAGE}`)));
   if (origin.startsWith("https:") === true) {
+    problems.push(...findChallengeProblems(await get(`${origin}${CHALLENGE_URL}`)));
     const httpUrl = `${origin.replace(/^https:/, "http:")}/`;
     problems.push(...findHttpsRedirectProblems(httpUrl, await get(httpUrl)));
   }

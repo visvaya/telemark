@@ -48,7 +48,7 @@ function byPath(a, b) {
 // Identifies what the player gets: the built files, the headers they are served with, the worker's source
 // and the configuration of the host, which decides how the files are answered. The commit is not part of it,
 // so a commit that changes none of these keeps the identifier.
-export function contentIdOf(files, workerTemplate, hostConfiguration) {
+export function contentIdOf(files, workerTemplate, hostConfiguration, serverScript) {
   const lines = files
     .filter((file) => !GENERATED_PATHS.has(file.path))
     .toSorted(byPath)
@@ -58,6 +58,7 @@ export function contentIdOf(files, workerTemplate, hostConfiguration) {
       ...lines,
       `${sha256Hex(workerTemplate)}  <service worker source>\n`,
       `${sha256Hex(hostConfiguration)}  <host configuration>\n`,
+      `${sha256Hex(serverScript)}  <server script>\n`,
     ].join(""),
   );
 }

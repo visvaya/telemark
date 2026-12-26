@@ -133,6 +133,9 @@ jobs:
           pnpm install --frozen-lockfile
           # The arguments of the real publication, plus the one that stops short of it.
           pnpm exec wrangler deploy --dry-run --message "$GITHUB_SHA"
+      - name: The challenge server gives the game's own result in the host's runtime
+        if: steps.browser.outputs.deploy_tool == 'true'
+        run: node scripts/check-challenge-server.mjs
       - name: The package is still byte for byte what was built
         run: sha256sum --check --strict --quiet dist.sha256
       - name: No secrets in the package
@@ -140,6 +143,7 @@ jobs:
         with:
           paths: |
             dist/
+            dist-server/
             dist.sha256
       # Named after the commit, so the jobs below and the deployment job can only take the package of their own
       # run and commit. A pull request keeps it only as long as a rerun of a failed job may need it.
@@ -149,6 +153,7 @@ jobs:
           name: telemark-dist-${{ github.sha }}
           path: |
             dist/
+            dist-server/
             dist.sha256
           if-no-files-found: error
           # The package has a dotted directory (.well-known/security.txt), which the action leaves out by default.
@@ -556,7 +561,7 @@ jobs:
         run: |
           sha256sum --check --strict --quiet dist.sha256
           # Every file is on the list, and the list names nothing else.
-          test "$(find dist -type f | wc -l)" -eq "$(wc -l < dist.sha256)"
+          test "$(find dist dist-server -type f | wc -l)" -eq "$(wc -l < dist.sha256)"
           node scripts/check-dist.mjs
           test "$(node -p 'JSON.parse(require("node:fs").readFileSync("dist/release.json", "utf8")).sourceSha')" = "$GITHUB_SHA"
       - name: Install the deployment tool from its lockfile

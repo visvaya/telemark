@@ -21,6 +21,7 @@ __pycache__/
 .import_linter_cache/
 node_modules/
 dist/
+dist-server/
 dist.sha256
 dist-single/
 *.trace

@@ -10,6 +10,7 @@ import {
   browsersForceHttps,
   expectedResponses,
   expectedResponsesOfRelease,
+  findChallengeProblems,
   findHttpsRedirectProblems,
   findNotServedProblems,
   findReleaseProblems,
@@ -44,6 +45,14 @@ const FILES = [
 const GOOD_HEADERS = { "x-content-type-options": "nosniff", "referrer-policy": "strict-origin-when-cross-origin" };
 
 const expectedFor = (url) => expectedResponses(FILES, RULES).find((response) => response.url === url);
+
+test("the challenge server has to answer with its day, never from a cache", () => {
+  const good = { status: 200, headers: { "cache-control": "no-store" }, text: '{"day":"2026-12-25","rows":[]}' };
+  assert.deepEqual(findChallengeProblems(good), []);
+  assert.equal(findChallengeProblems({ ...good, status: 404 }).length, 1);
+  assert.equal(findChallengeProblems({ ...good, headers: {} }).length, 1);
+  assert.equal(findChallengeProblems({ ...good, text: PAGE }).length, 1);
+});
 
 test("every file but the headers file is expected at its address, with the headers of its rules", () => {
   const expected = expectedResponses(FILES, RULES);
@@ -231,7 +240,7 @@ before(async () => {
   writeFileSync(join(distDir, "index.html"), PAGE);
   writeFileSync(join(distDir, "assets", "index-AAAAAAAA.js"), SCRIPT);
   writeFileSync(join(distDir, "_headers"), HEADERS_TEXT);
-  const contentId = contentIdOf(FILES, TEMPLATE, "{}");
+  const contentId = contentIdOf(FILES, TEMPLATE, "{}", "");
   const releaseJson = releaseJsonText({ version: "0.1.0", sourceSha: "a".repeat(40), contentId });
   writeFileSync(join(distDir, "release.json"), releaseJson);
   const precache = precacheOf([...FILES, { path: "release.json", sha256: sha256Hex(releaseJson) }]);
@@ -262,7 +271,12 @@ test("the check passes against the release the served worker carries", async () 
 });
 
 test("the check against the served release can require the content of a package", async () => {
-  const same = await runCheck([server.origin, "--served-release", "--content-id", contentIdOf(FILES, TEMPLATE, "{}")]);
+  const same = await runCheck([
+    server.origin,
+    "--served-release",
+    "--content-id",
+    contentIdOf(FILES, TEMPLATE, "{}", ""),
+  ]);
   assert.equal(same.code, 0, same.stderr);
   const other = await runCheck([server.origin, "--served-release", "--content-id", "d".repeat(64)]);
   assert.equal(other.code, 1);

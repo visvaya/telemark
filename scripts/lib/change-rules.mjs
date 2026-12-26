@@ -3,11 +3,12 @@
 
 // Files that reach the browser or the tests of it.
 const BROWSER_RELEVANT =
-  /^(src\/|e2e\/|public\/|scripts\/|\.github\/workflows\/|\.github\/actions\/|index\.html$|package\.json$|pnpm-lock\.yaml$|pnpm-workspace\.yaml$|tsconfig\.json$|vite\.config\.ts$|playwright\.config\.ts$|lighthouserc\.yml$)/;
+  /^(src\/|e2e\/|public\/|scripts\/|\.github\/workflows\/|\.github\/actions\/|index\.html$|package\.json$|pnpm-lock\.yaml$|pnpm-workspace\.yaml$|tsconfig\.json$|vite\.config\.ts$|vite\.server\.config\.ts$|playwright\.config\.ts$|lighthouserc\.yml$)/;
 // Unit tests and their support files, which the browser never gets.
 const BROWSER_IRRELEVANT = /(\.test\.ts$|\.snap$|^src\/sim\/test-support\/|^src\/original\/test-support\/)/;
-// The deployment tool, its configuration and the way it is run.
-const DEPLOY_TOOL = /^(deploy\/|\.github\/workflows\/|\.github\/actions\/|scripts\/run-wrangler\.mjs$)/;
+// The deployment tool, its configuration and the way it is run, and what makes the server that it publishes.
+const DEPLOY_TOOL =
+  /^(deploy\/|src\/(server|challenge|sim|hills|game|storage|render|text)\/|pnpm-lock\.yaml$|vite\.server\.config\.ts$|scripts\/check-challenge-server\.mjs$|\.github\/workflows\/|\.github\/actions\/|scripts\/run-wrangler\.mjs$)/;
 // What the verdicts of the own hills depend on: the hills, the simulation, the game and the way the check runs.
 const HILL_RELEVANT = /^(src\/hills\/|src\/sim\/|src\/game\/|\.github\/workflows\/|package\.json$|vite\.config\.ts$)/;
 

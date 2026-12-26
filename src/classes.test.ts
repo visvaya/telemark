@@ -4,10 +4,15 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 /**
- * The code is functions and plain data. Two classes are the exceptions: the pixel buffer, a mutable wrapper of a
- * typed array that hundreds of drawing statements call, and the seeded generator of the port.
+ * The code is functions and plain data. Three classes are the exceptions: the pixel buffer, a mutable wrapper of a
+ * typed array that hundreds of drawing statements call, the seeded generator of the port, and a day of the challenge,
+ * as the host keeps state only in instances of a class.
  */
-const ALLOWED_CLASSES = ["render/frame-buffer.ts: FrameBuffer", "sim/borland-random.ts: BorlandRandom"];
+const ALLOWED_CLASSES = [
+  "render/frame-buffer.ts: FrameBuffer",
+  "server/worker.ts: ChallengeDay",
+  "sim/borland-random.ts: BorlandRandom",
+];
 
 /** A slash starts a regular expression after one of these, and a division anywhere else. */
 const BEFORE_REGEX = "(,=:[!&|?{};+-*%<>~^";
@@ -120,7 +125,8 @@ function sourceFiles(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
     const path = join(dir, entry.name);
     if (entry.isDirectory()) return sourceFiles(path);
-    return /\.tsx?$/.test(entry.name) ? [path] : [];
+    // Declarations describe the host's code.
+    return /(?<!\.d)\.tsx?$/.test(entry.name) ? [path] : [];
   });
 }
 
@@ -149,7 +155,7 @@ describe("classes", () => {
   });
 
   // Reads and scans every source file: seconds on a loaded machine, past vitest's default of 5 s.
-  it("are only the pixel buffer and the seeded generator", { timeout: 30_000 }, () => {
+  it("are only the ones with a reason", { timeout: 30_000 }, () => {
     const root = fileURLToPath(new URL(".", import.meta.url));
     const found = sourceFiles(root).flatMap((path) => {
       const file = relative(root, path).replaceAll("\\", "/");

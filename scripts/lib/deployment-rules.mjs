@@ -89,6 +89,18 @@ export function findNotServedProblems(url, seen, startPageSha256) {
   return seen.sha256 === startPageSha256 ? [`${url}: answered with the start page`] : [];
 }
 
+// Where the server of the daily challenge tells today's hill and table.
+export const CHALLENGE_URL = "/api/challenge/today";
+
+// The server of the daily challenge: it names its day, in an answer that nothing on the way may keep.
+export function findChallengeProblems(seen) {
+  if (seen.status !== 200) return [`${CHALLENGE_URL}: HTTP ${seen.status}, expected 200`];
+  const cached = seen.headers["cache-control"] === "no-store" ? [] : [`${CHALLENGE_URL}: the answer may be cached`];
+  return /^{"day":"[0-9]{4}-[0-9]{2}-[0-9]{2}"/.test(seen.text)
+    ? cached
+    : [...cached, `${CHALLENGE_URL}: the answer names no day`];
+}
+
 // The start page under its file name: a redirect to the root, as the host's HTML handling does.
 export function findStartPageAliasProblems(seen) {
   if (seen.status < 300 || seen.status > 399) return [`/index.html: HTTP ${seen.status}, expected a redirect to /`];

@@ -478,6 +478,7 @@ describe("texts read when a module is imported", () => {
     expect(textReadsAtImport("sample.ts", source)).toHaveLength(2);
   });
 
+  const ENTRIES = new Set(["main.tsx", join("server", "worker.ts")]);
   const files = readdirSync(SRC, { recursive: true, encoding: "utf8" }).filter(
     // The module of the texts declares them; nothing there reads one.
     (file) => /\.tsx?$/u.test(file) && !/\.test\.tsx?$/u.test(file) && file !== join("text", "ui-text.ts"),
@@ -492,8 +493,9 @@ describe("texts read when a module is imported", () => {
 
   it("are none through a function called there: every module imports with no texts set", async () => {
     vi.resetModules();
-    // The entry needs a page. Imported by path, not by a glob, which would count every file as used (knip).
-    const modules = files.filter((file) => !file.includes("test-support") && file !== "main.tsx");
+    // The game's entry needs a page, and the server's the host's runtime. Imported by path, not by a glob, which
+    // would count every file as used (knip).
+    const modules = files.filter((file) => !file.includes("test-support") && !ENTRIES.has(file));
     expect(modules.length).toBeGreaterThan(100);
     await expect(Promise.all(modules.map((file) => import(/* @vite-ignore */ join(SRC, file))))).resolves.toBeDefined();
   });

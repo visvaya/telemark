@@ -1,13 +1,26 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  // The game is static files only: no Worker script, no bindings, nothing that keeps state.
+  // The game is static files. The script answers for the daily challenge alone (/api/challenge/) and for addresses
+  // that name no file; it is built and tested with the game, so the tool publishes it as it is.
   "name": "telemark",
+  "main": "../dist-server/worker.js",
+  "no_bundle": true,
   "compatibility_date": "2026-10-01",
   // The game's address is the workers.dev one. Version preview addresses stay off: each would be another
   // origin, with a separate copy of a player's records.
   "workers_dev": true,
   "preview_urls": false,
   "send_metrics": false,
+  // One object with its own database for each day of the challenge (src/server/worker.ts).
+  "durable_objects": { "bindings": [{ "name": "CHALLENGE_DAYS", "class_name": "ChallengeDay" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["ChallengeDay"] }],
+  // Requests of one network to the challenge, and the attempts it starts, per minute and in each location of the host.
+  // Starting all day long at this rate, one network leaves room in the day (MAX_ATTEMPTS_PER_DAY in
+  // src/server/day-store.ts); a test compares the two.
+  "ratelimits": [
+    { "name": "API_LIMIT", "namespace_id": "4201", "simple": { "limit": 60, "period": 60 } },
+    { "name": "START_LIMIT", "namespace_id": "4202", "simple": { "limit": 4, "period": 60 } },
+  ],
   "assets": {
     "directory": "../dist",
     // "/" serves index.html and "/index.html" redirects to "/". With "none" the root would not be served at all.

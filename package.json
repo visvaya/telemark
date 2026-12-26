@@ -7,14 +7,14 @@
     "type": "git",
     "url": "git+https://github.com/visvaya/telemark.git"
   },
-  "version": "0.41.0",
+  "version": "0.41.1",
   "type": "module",
   "scripts": {
     "preinstall": "node scripts/check-node.mjs",
     "prepare": "node scripts/git-hook.mjs install",
     "dev": "vite",
-    "build": "tsc --noEmit && vite build && node scripts/write-release.mjs",
-    "build:single": "tsc --noEmit && vite build && node scripts/write-release.mjs && node scripts/build-single-file.mjs",
+    "build": "tsc --noEmit && vite build && vite build --config vite.server.config.ts && node scripts/write-release.mjs",
+    "build:single": "tsc --noEmit && vite build && vite build --config vite.server.config.ts && node scripts/write-release.mjs && node scripts/build-single-file.mjs",
     "typecheck": "tsc --noEmit",
     "lint": "oxlint",
     "lint:comment-language": "node scripts/check-comment-language.mjs",

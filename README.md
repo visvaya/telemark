@@ -71,23 +71,23 @@ Safari 18.4), a compatibility build with polyfills in the older browsers above
 
 ## Plans
 
-As of 2026-12-23. These are plans, not promises, and their order can change.
+As of 2026-12-26. These are plans, not promises, and their order can change.
 
+- **Daily challenge, in progress:** one hill and one wind a day for everyone, three attempts, and a table with the best
+  jump of each player. The server is written and recomputes each jump from the player's input
+  (`docs/daily-challenge.md`); its screen in the game is next.
 - **Players and records:** names, outfits and nationality for each player and computer jumper, as the original's
   editor allows; hill records that count only in competitions, with a table of local records that can be cleared.
 - **Competition options beyond the original:** optional points for wind and for the starting gate next to the
   original's scoring, and a choice of the starting gate.
-- **Training tools:** setting the wind's direction and strength, another attempt in the same conditions, distances
-  to two decimal places.
+- **Training tools:** setting the wind's direction and strength, and another attempt in the same
+  conditions.
 - **Hills inspired by real ones**, held to the same rules as the generated hills.
 - **Sound:** refined synthesised sounds.
-- **Online multiplayer across devices:** players on phones, tablets and computers, in any supported browser,
-  compete on the same hills. The jump physics gives the same result on every device, so a server can set the hill,
-  the seed and the wind and recompute each jump from the player's input instead of trusting a reported result.
-  The first step is planned as a daily or weekly challenge with one attempt, a results table and replays to watch;
-  later ideas include rivals' ghosts during a jump, online seasons, private leagues and teams.
-- **Later:** an English version (after the first multiplayer release), a list of changes inside the game, and a
-  backup of all the player's data in one file.
+- **More online play across devices:** rivals' ghosts during a jump, online seasons, private leagues and teams, on
+  phones, tablets and computers, in any supported browser. The jump physics gives the same result on every device, so the server can recompute each jump
+  instead of trusting a reported result.
+- **Later:** a list of changes inside the game, and a backup of all the player's data in one file.
 
 ## Development
 
@@ -150,6 +150,7 @@ The notes in `docs` are in English.
 | `docs/jump-scene.md` | How does the original draw the jump scene, and where does the port differ? |
 | `docs/jumper-figure.md` | How is the jumper drawn from a pose? |
 | `docs/replay-format.md` | How are the original `.rpl` replays encoded? |
+| `docs/daily-challenge.md` | What are the rules of the daily challenge, how does its server check a jump, and what does it store? |
 | `docs/testing.md` | Which tests exist, what do they need and how are they run? |
 | `docs/deployment.md` | What is in a release, how does the game work offline and update, how is it deployed and rolled back? |
 

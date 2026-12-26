@@ -18,6 +18,7 @@ const PLACEHOLDER_SHA = "0".repeat(40);
 // as a change of the game.
 export const PACKAGE_STEPS = [
   ["vite", "build"],
+  ["vite", "build", "--config", "vite.server.config.ts"],
   ["node", "scripts/write-release.mjs"],
 ];
 const LOCKFILE = "pnpm-lock.yaml";

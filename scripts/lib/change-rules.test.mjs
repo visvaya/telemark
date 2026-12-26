@@ -49,11 +49,15 @@ test("unit tests and their support files do not need the browser tests", () => {
   assert.equal(pr(["tools/re/src/a.py"]).browserTests, false);
 });
 
-test("the deployment tool is tried only by a pull request that changes it or the way it runs", () => {
+test("the deployment tool is tried only by a pull request that changes it, the server or the way it runs", () => {
   assert.equal(pr(["deploy/wrangler.jsonc"]).deployTool, true);
   assert.equal(pr(["scripts/run-wrangler.mjs"]).deployTool, true);
   assert.equal(pr([".github/workflows/ci.yml"]).deployTool, true);
   assert.equal(pr([".github/actions/gitleaks/action.yml"]).deployTool, true);
+  assert.equal(pr(["src/server/worker.ts"]).deployTool, true);
+  assert.equal(pr(["src/sim/jump-logic.ts"]).deployTool, true);
+  assert.equal(pr(["vite.server.config.ts"]).deployTool, true);
+  assert.equal(pr(["pnpm-lock.yaml"]).deployTool, true);
   assert.equal(pr(["src/main.tsx"]).deployTool, false);
   assert.equal(
     classifyChanges({ event: "push", changed: ["deploy/x"], versionOnlyInPackageJson: false }).deployTool,
