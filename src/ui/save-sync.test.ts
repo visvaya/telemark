@@ -305,24 +305,41 @@ function failingFirst(times: number, ...keys: string[]) {
   return { memory, backend: { ...memory, name: "localStorage", get }, allow };
 }
 
-/**
- * A window over the storage, started as the game starts one, with `early` changed while the save was being read;
- * `onRead` runs once that read has ended.
- */
-async function started(backend: StorageBackend, early: ((save: SaveData) => SaveData)[] = [], onRead?: () => void) {
+type Change = (save: SaveData) => SaveData;
+
+/** A window over the storage, started as the game starts one. */
+async function started(
+  backend: StorageBackend,
+  {
+    early = [],
+    paused = [],
+    onRead,
+  }: {
+    /** Changes made while the save is being read. */
+    early?: Change[];
+    /** Changes made in the pause after a failed read. */
+    paused?: Change[];
+    /** Runs once the read has ended. */
+    onRead?: () => unknown;
+  } = {},
+) {
   let shown = emptySave();
   const sync = saveSync(backend, (update) => {
     shown = update(shown);
   });
   const told: RecordWrite[] = [];
   const onStored = (write: RecordWrite) => told.push(write);
-  for (const next of early) sync.update({ next, onStored });
-  const read = await openSave(backend, () => Promise.resolve());
-  onRead?.();
+  const update = (next: Change) => sync.update({ next, onStored });
+  early.forEach(update);
+  const read = await openSave(backend, () => {
+    paused.splice(0).forEach(update);
+    return Promise.resolve();
+  });
+  await onRead?.();
   sync.loaded(read);
   await settled();
-  const change = async (next: (save: SaveData) => SaveData) => {
-    sync.update({ next, onStored });
+  const change = async (next: Change) => {
+    update(next);
     await settled();
   };
   return { change, told, shown: () => shown };
@@ -361,6 +378,15 @@ describe("a window whose first read of the stored save failed", () => {
     expect(plain(await loadSave(memory))).toEqual(plain(soundOff(stored)));
   });
 
+  it("stores a change made between a failed read and a good one on top of what is stored by then", async () => {
+    const { memory, backend } = failingFirst(1, SAVE_KEY);
+    await saveSave(memory, stored);
+    const refused = withSettings(stored, { countVisits: false });
+    const here = await started(backend, { paused: [soundOff], onRead: () => saveSave(memory, refused) });
+    expect(here.told).toEqual(["stored"]);
+    expect(plain(await loadSave(memory))).toEqual(plain(soundOff(refused)));
+  });
+
   it("stores no to counting visits with a change made while no key can be read", async () => {
     const { memory, backend } = failingFirst(Number.POSITIVE_INFINITY, SAVE_KEY, TEAM_CONTEST_KEY, CHALLENGE_KEY);
     const here = await started(backend);
@@ -371,20 +397,24 @@ describe("a window whose first read of the stored save failed", () => {
 
   it("stores no to counting visits when no save is stored and the choice was out of reach", async () => {
     const { memory, backend, allow } = failingFirst(Number.POSITIVE_INFINITY, SAVE_KEY);
-    const here = await started(backend, [soundOff], allow);
+    const here = await started(backend, { early: [soundOff], onRead: allow });
     expect(here.told).toEqual(["stored"]);
     expect((await loadSave(memory)).settings).toMatchObject({ sound: false, countVisits: false });
   });
 });
 
 describe("a save written by a later version of the game", () => {
-  it("is left in place, and the change is told as not saved", async () => {
+  it("is left in place with the keys beside it, and the change is told as not saved", async () => {
     const backend = memoryBackend();
-    const later = JSON.stringify({ ...emptySave(), schemaVersion: 3 });
-    await backend.set(SAVE_KEY, later);
+    const later = [
+      [SAVE_KEY, JSON.stringify({ ...emptySave(), schemaVersion: 3 })],
+      [TEAM_CONTEST_KEY, "a later team competition"],
+      [CHALLENGE_KEY, "a later challenge"],
+    ] as const;
+    for (const [key, text] of later) void backend.set(key, text);
     const here = await started(backend);
     await here.change(soundOff);
-    expect(await backend.get(SAVE_KEY)).toBe(later);
+    expect(await Promise.all(later.map(async ([key]) => [key, await backend.get(key)]))).toEqual(later);
     expect(here.told).toEqual(["failed"]);
     expect(here.shown().settings.sound).toBe(false);
   });
