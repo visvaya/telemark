@@ -142,8 +142,6 @@ import { isCompatBundleFile } from "./bundle-choice.mjs";
 // Measured on 2026-12-27 at 198103 bytes of JavaScript, 222483 bytes of the compatibility bundle, 16975 bytes of the
 // largest language chunk with touches on the whole screen as a setting; each of these budgets raised to a full 100 at
 // least 40 above it.
-// Measured on 2026-12-27 at 222536 bytes of the compatibility bundle with the names told apart and the hands let go
-// by Escape; each of these budgets raised to a full 100 at least 40 above it.
 export const DIST_BUDGETS = {
   JS_GZIP_BUDGET_BYTES: 198_200,
   COMPAT_JS_GZIP_BUDGET_BYTES: 222_600,
