@@ -1,9 +1,9 @@
 // The server of the daily challenge for the browser tests: its own rules (answerChallenge over days kept in memory),
 // answering under the page's address.
-import { expect, type Page } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { playerKeyFrom } from "../../src/challenge/challenge-client";
 import { DAY_MS, dayAt, dayStartMs } from "../../src/challenge/challenge-day";
-import { CHALLENGE_REVISION } from "../../src/challenge/challenge-rules";
+import { CHALLENGE, CHALLENGE_REVISION } from "../../src/challenge/challenge-rules";
 import { CHALLENGE_ERRORS } from "../../src/challenge/protocol";
 import { pilotJump } from "../../src/challenge/test-support/pilot-jump";
 import { field } from "../../src/game/field";
@@ -86,8 +86,19 @@ export async function apiWithJumps(jumps: readonly SeededJump[]) {
   return api;
 }
 
-/** A server with a jump of yesterday by the other player, "Jussi". */
+/** Longer than any test takes: one begun this near to midnight could end on the next day. */
+const MIDNIGHT_MARGIN_MS = 2 * 60_000;
+
+/**
+ * A server with a jump of yesterday by the other player, "Jussi". It can be watched only some minutes into the new
+ * day, so a test begun around midnight UTC is skipped.
+ */
 export async function apiWithYesterdaysJump() {
+  const intoDayMs = Date.now() % DAY_MS;
+  test.skip(
+    intoDayMs < CHALLENGE.ATTEMPT_LIFETIME_MS || intoDayMs > DAY_MS - MIDNIGHT_MARGIN_MS,
+    "around midnight UTC yesterday's jumps cannot be watched",
+  );
   const yesterdayMs = dayStartMs(dayAt(Date.now() - DAY_MS)) ?? 0;
   return apiWithJumps([{ key: OTHER_PLAYER_KEY, name: "Jussi", startMs: yesterdayMs + DAY_MS / 2 }]);
 }
