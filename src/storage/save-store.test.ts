@@ -23,9 +23,9 @@ import {
   detectBackend,
   loadSave,
   memoryBackend,
+  openSave,
   readSave,
   saveSave,
-  visitsAllowed,
   type StorageBackend,
 } from "./save-store";
 
@@ -388,6 +388,8 @@ const plain = (value: unknown): unknown => JSON.parse(JSON.stringify(value));
 
 const holding = (get: StorageBackend["get"]): StorageBackend => ({ ...memoryBackend(), name: "localStorage", get });
 const stored = (countVisits: boolean) => JSON.stringify(withSettings(emptySave(), { countVisits }));
+const allowedBy = async (backend: StorageBackend) =>
+  (await openSave(backend, () => Promise.resolve())).settings.countVisits;
 
 describe("whether visits may be counted", () => {
   it.each([
@@ -395,13 +397,32 @@ describe("whether visits may be counted", () => {
     ["the choice not to be", () => Promise.resolve(stored(false)), false],
     ["no save yet", () => Promise.resolve(null), true],
     ["a broken save", () => Promise.resolve("{"), false],
+    ["a save of an unknown version", () => Promise.resolve('{"schemaVersion":3}'), false],
     ["a read that fails", () => Promise.reject(new Error("blocked")), false],
   ])("goes by %s", async (_, get, allowed) => {
-    expect(await visitsAllowed(holding(get))).toBe(allowed);
+    expect(await allowedBy(holding(get))).toBe(allowed);
   });
 
   it("is no when the storage is blocked", async () => {
-    expect(await visitsAllowed(memoryBackend())).toBe(false);
+    expect(await allowedBy(memoryBackend())).toBe(false);
+  });
+});
+
+describe("the read at the start", () => {
+  it.each([
+    ["every read succeeds", 0, []],
+    ["one read fails once", 1, [100]],
+    ["a read goes on failing", Number.POSITIVE_INFINITY, [100, 100]],
+  ])("waits between its tries when %s", async (_name, failures, expected) => {
+    let left = failures;
+    const get = () => {
+      if (left === 0) return Promise.resolve(null);
+      left -= 1;
+      return Promise.reject(new Error("read failed"));
+    };
+    const waits: number[] = [];
+    await openSave(holding(get), (waitMs) => Promise.resolve(void waits.push(waitMs)));
+    expect(waits).toEqual(expected);
   });
 });
 

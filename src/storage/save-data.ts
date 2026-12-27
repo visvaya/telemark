@@ -250,6 +250,12 @@ export function parseSave(
   return { ...empty, challenge: storedChallenge(challengeJson), ...storedContests(null, teamJson) };
 }
 
+/** Whether the text is a save written by a later version of the game, which this one must not write over. */
+export function isLaterSave(json: string): boolean {
+  const version = field(storedValue(json), "schemaVersion");
+  return typeof version === "number" && version > SAVE_SCHEMA_VERSION;
+}
+
 /** Reads stored JSON; null when it is not a save of a version this game knows. */
 export function readableSave(
   json: string,
