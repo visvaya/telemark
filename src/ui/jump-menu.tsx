@@ -251,12 +251,14 @@ export function JumpMenu({ headingRef, resumeRef, ...p }: Props) {
         tiltOn={p.tiltOn}
         onToggleTilt={p.onToggleTilt}
         underSound={
-          <ChosenSoundVolume
-            settings={p.settings}
-            onSettings={p.onSettings}
-            original={p.sounds.original !== null}
-            onTestSound={p.sounds.onTest}
-          />
+          p.settings.sound && (
+            <ChosenSoundVolume
+              settings={p.settings}
+              onSettings={p.onSettings}
+              original={p.sounds.original !== null}
+              onTestSound={p.sounds.onTest}
+            />
+          )
         }
       />
       {/* The ghost runs beside training jumps only, so a replay's menu leaves it out. */}

@@ -73,6 +73,13 @@ describe("the volume in the menu of the jump", () => {
     expect(shown).toContain(UI_TEXT.settings.volume(40));
     expect(shown).not.toContain(UI_TEXT.settings.ownVolumeGroup);
   });
+
+  it("is left out while the sound is off, when its button would play nothing", () => {
+    const shown = menu({ settings: { ...PROPS.settings, sound: false } });
+    expect(shown).toContain(UI_TEXT.settings.soundOff);
+    expect(shown).not.toContain(UI_TEXT.settings.ownVolumeGroup);
+    expect(shown).not.toContain(UI_TEXT.settings.volumeTest);
+  });
 });
 
 describe("the switch of the replay's slider", () => {
