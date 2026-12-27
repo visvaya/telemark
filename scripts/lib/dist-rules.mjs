@@ -137,10 +137,11 @@ import { isCompatBundleFile } from "./bundle-choice.mjs";
 // with more letters in names: the glyphs of all of Latin Extended-A and the letters names are turned into; each of
 // these budgets raised to the next 100, the first to 196000, as its 12 bytes left are less than a commit number moves.
 // Measured on 2026-12-27 at 197507 bytes of JavaScript, 221866 bytes of the compatibility bundle, 29566 bytes of CSS
-// with the editors of jumpers and the countries of teams; each of these budgets raised to the next 100.
+// with the editors of jumpers and the countries of teams; each of these budgets raised to a full 100 at least 30
+// above it, as the number of a commit moves the size by a few bytes.
 export const DIST_BUDGETS = {
   JS_GZIP_BUDGET_BYTES: 197_600,
-  COMPAT_JS_GZIP_BUDGET_BYTES: 221_900,
+  COMPAT_JS_GZIP_BUDGET_BYTES: 222_000,
   LANGUAGE_GZIP_BUDGET_BYTES: 16_800,
   CSS_GZIP_BUDGET_BYTES: 29_600,
   // Measured on 2026-10-13: the service worker 3890 bytes gzip (3160 before it kept the release before for the

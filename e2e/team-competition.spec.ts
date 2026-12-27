@@ -410,12 +410,11 @@ test("a team takes the country chosen for it, or none, on the board and over a r
   await expect(teamCountry(page, "Orły")).toHaveValue("none");
   await press(button(page, TEXT.contestStart), traits);
 
-  // Under its default name a team's own flag is for the eye alone; every jumper of it has one that is read out.
-  for (const team of ["Japonia", "Polska"]) {
-    await expect(teamRows(page, team).getByRole("img", { name: team })).toHaveCount(4);
+  // One of the team and one of each jumper, which a narrow screen does not show.
+  for (const team of ["Japonia", "Polska", "Austria"]) {
+    await expect(teamRows(page, team).locator(`.flag-icon[aria-label="${team}"]`)).toHaveCount(5);
   }
-  await expect(teamRows(page, "Orły").getByRole("img")).toHaveCount(0);
-  await expect(teamRows(page, "Austria").getByRole("img", { name: "Austria" })).toHaveCount(4);
+  await expect(teamRows(page, "Orły").locator(".flag-icon")).toHaveCount(0);
 });
 
 test("a chosen country flies in the standings of a team cup", async ({ page, traits }) => {
@@ -429,7 +428,11 @@ test("a chosen country flies in the standings of a team cup", async ({ page, tra
   await press(button(page, TEXT.contestStart), traits);
   await press(button(page, NEXT_ROUND), traits);
   await press(button(page, TO_STANDINGS), traits);
-  await expect(page.getByRole("row", { name: /Japonia/ }).locator(".flag-icon")).toHaveAccessibleName("Japonia");
+  // Under its default name a team's flag is for the eye alone, as the name says the country.
+  await expect(page.getByRole("row", { name: /Japonia/ }).locator(".flag-icon")).toHaveAttribute(
+    "aria-label",
+    "Japonia",
+  );
   await expect(page.getByRole("row", { name: /Polska Orły/ })).toBeVisible();
 });
 
