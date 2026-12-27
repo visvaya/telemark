@@ -3,12 +3,15 @@ import { DEFAULT_COMPETITION_SETTINGS } from "../game/competition";
 import { startRun } from "../game/competition-run";
 import { keptOf } from "../game/contest-save";
 import { OWN_HILLS } from "../game/hill-choice";
-import { emptySave, withContest, withJump, withSettings, type SaveData } from "../storage/save-data";
+import { withKey } from "../storage/challenge-save";
+import { emptySave, withChallenge, withContest, withJump, withSettings, type SaveData } from "../storage/save-data";
 import {
+  CHALLENGE_KEY,
   SAVE_KEY,
   TEAM_CONTEST_KEY,
   loadSave,
   memoryBackend,
+  openSave,
   saveSave,
   type StorageBackend,
 } from "../storage/save-store";
@@ -24,7 +27,7 @@ function windowHolding(backend: StorageBackend, held: SaveData) {
   const sync = saveSync(backend, (update) => {
     shown = update(shown);
   });
-  sync.loaded(held);
+  sync.loaded(held, true);
   const change = () => sync.update({ next: (save) => withSettings(save, { sound: false }), onStored: () => undefined });
   return { sync, change, shown: () => shown };
 }
@@ -171,7 +174,7 @@ describe("changing the save while the stored one is being read", () => {
     expect(shown().settings.countVisits).toBe(!early);
     await settled();
     expect(writes).toEqual([]);
-    sync.loaded(read);
+    sync.loaded(read, true);
     if (!early) change();
     await settled();
     expect(writes).toEqual(["stored"]);
@@ -191,7 +194,7 @@ describe("changing the save while the stored one is being read", () => {
     if (!run) throw new Error("no run");
     const begun = keptOf(run, "board");
     await saveSave(backend, withContest(withSettings(read, { vibration: true }), "individual", begun));
-    sync.loaded(read);
+    sync.loaded(read, true);
     await settled();
     const both = { settings: { sound: false, vibration: true }, contests: { individual: begun } };
     expect(await loadSave(backend)).toMatchObject(both);
@@ -203,7 +206,7 @@ describe("changing the save while the stored one is being read", () => {
     const read = await loadSave(backend);
     const sync = saveSync({ ...backend, get: () => Promise.reject(new Error("blocked")) }, () => undefined);
     sync.update(soundOff);
-    sync.loaded(read);
+    sync.loaded(read, true);
     await settled();
     expect(await loadSave(backend)).toMatchObject({
       settings: { sound: false, vibration: false },
@@ -216,7 +219,7 @@ describe("changing the save while the stored one is being read", () => {
     await backend.set(SAVE_KEY, "{");
     const sync = saveSync(backend, () => undefined);
     sync.update({ next: (save) => withSettings(save, { sound: false }), onStored: () => undefined });
-    sync.loaded(await loadSave(backend));
+    sync.loaded(await loadSave(backend), true);
     await settled();
     expect((await loadSave(backend)).settings).toMatchObject({ sound: false, countVisits: false });
   });
@@ -238,7 +241,7 @@ describe("changing the save while the stored one is being read", () => {
       onStored: (write) => writes.push(write),
     });
     const read = await loadSave(backend);
-    sync.loaded(read);
+    sync.loaded(read, true);
     await settled();
     expect(shown()).toBe(read);
     expect(writes).toEqual(["unchanged"]);
@@ -284,5 +287,171 @@ describe("a write of another window", () => {
     expect(here.shown().settings.sound).toBe(false);
     stop();
     vi.unstubAllGlobals();
+  });
+});
+
+/** A storage kept by a host or the browser, unlike the memory one, whose reads of `keys` fail once when `fail` says. */
+function failingOnce() {
+  const memory = memoryBackend();
+  const waiting = new Set<string>();
+  const backend: StorageBackend = {
+    ...memory,
+    name: "localStorage",
+    get: (key) => (waiting.delete(key) ? Promise.reject(new Error("read failed")) : memory.get(key)),
+  };
+  const fail = (...keys: string[]) => keys.forEach((key) => waiting.add(key));
+  return { backend, fail };
+}
+
+/** A window over the storage, started as the game starts one, with `early` changed while the save was being read. */
+async function started(backend: StorageBackend, ...early: ((save: SaveData) => SaveData)[]) {
+  let shown = emptySave();
+  const sync = saveSync(backend, (update) => {
+    shown = update(shown);
+  });
+  const told: RecordWrite[] = [];
+  const onStored = (write: RecordWrite) => told.push(write);
+  for (const next of early) sync.update({ next, onStored });
+  const { save, complete } = await openSave(backend);
+  sync.loaded(save, complete);
+  await settled();
+  const change = async (next: (save: SaveData) => SaveData) => {
+    sync.update({ next, onStored });
+    await settled();
+  };
+  return { sync, change, told, shown: () => shown };
+}
+
+const soundOff = (save: SaveData) => withSettings(save, { sound: false });
+
+describe("a window whose read of the stored save failed", () => {
+  const [hill] = OWN_HILLS;
+  const competition = (kind: "individual" | "team") => {
+    const run = hill ? startRun([hill], { ...DEFAULT_COMPETITION_SETTINGS, kind }, 3, () => 1, "dsj2") : null;
+    if (!run) throw new Error("no run");
+    return keptOf(run, "board");
+  };
+  const individual = competition("individual");
+  const team = competition("team");
+  const challenge = { key: "k".repeat(43), name: "Ola", days: ["2027-01-15"], pending: null };
+  const jump = { distanceM: 30, points: 40, fell: false };
+  const stored = [
+    (save: SaveData) => withSettings(save, { vibration: false }),
+    (save: SaveData) => withJump(save, "own-3", jump, new Date(0), "A"),
+    (save: SaveData) => withContest(save, "individual", individual),
+    (save: SaveData) => withContest(save, "team", team),
+    (save: SaveData) => withChallenge(save, () => challenge),
+  ].reduce((save, next) => next(save), emptySave());
+  const kept = soundOff(stored);
+
+  async function overStored() {
+    const storage = failingOnce();
+    await saveSave(storage.backend, stored);
+    return storage;
+  }
+
+  it.each([
+    ["the save", [SAVE_KEY]],
+    ["the team competition", [TEAM_CONTEST_KEY]],
+    ["every key", [SAVE_KEY, TEAM_CONTEST_KEY, CHALLENGE_KEY]],
+  ])("keeps what is stored when the first read of %s failed", async (_name, keys) => {
+    const { backend, fail } = await overStored();
+    fail(...keys);
+    const here = await started(backend);
+    await here.change(soundOff);
+    expect(await loadSave(backend)).toEqual(kept);
+    expect(here.shown()).toEqual(kept);
+  });
+
+  it("keeps the stored key of the daily challenge", async () => {
+    const { backend, fail } = await overStored();
+    fail(CHALLENGE_KEY);
+    const here = await started(backend);
+    await here.change((save) => withChallenge(save, (held) => ({ ...withKey(held, "n".repeat(43)), name: "Ela" })));
+    expect((await loadSave(backend)).challenge).toEqual({ ...challenge, name: "Ela" });
+  });
+
+  it.each([
+    ["made while the save was being read", true],
+    ["made after it", false],
+  ])("stores a refused change %s with the next one", async (_name, early) => {
+    const { backend, fail } = await overStored();
+    let full = true;
+    const set = (key: string, value: string) =>
+      full ? Promise.reject(new Error("The storage is full")) : backend.set(key, value);
+    fail(SAVE_KEY);
+    const here = await started({ ...backend, set }, ...(early ? [soundOff] : []));
+    if (!early) await here.change(soundOff);
+    full = false;
+    await here.change((save) => withSettings(save, { hillHints: false }));
+    expect(here.told).toEqual(["failed", "stored"]);
+    expect((await loadSave(backend)).settings).toEqual({ ...kept.settings, hillHints: false });
+  });
+
+  it.each([
+    ["nothing is stored", null],
+    ["the host fails for a key never written", "read failed"],
+  ])("stores no permission to count visits when %s", async (_name, missing) => {
+    const { backend, fail } = failingOnce();
+    const get = async (key: string) => {
+      const value = await backend.get(key);
+      if (value === null && missing !== null) throw new Error(missing);
+      return value;
+    };
+    fail(SAVE_KEY);
+    const here = await started({ ...backend, get });
+    await here.change(soundOff);
+    await here.change((save) => withSettings(save, { vibration: false }));
+    const settings = { sound: false, vibration: false, countVisits: false };
+    expect((await loadSave(backend)).settings).toMatchObject(settings);
+  });
+
+  it("does not make a stored change again over a later one of another window", async () => {
+    const { backend } = failingOnce();
+    await saveSave(backend, emptySave());
+    // A read of the team competition's key that always fails keeps this window from writing its whole save.
+    const get = (key: string) =>
+      key === TEAM_CONTEST_KEY ? Promise.reject(new Error("no such key")) : backend.get(key);
+    const here = await started({ ...backend, get });
+    await here.change(soundOff);
+    await saveSave(backend, emptySave());
+    await here.change((save) => withSettings(save, { vibration: false }));
+    expect((await loadSave(backend)).settings).toMatchObject({ sound: true, vibration: false });
+  });
+
+  it("writes its whole save again once a read has succeeded", async () => {
+    const { backend, fail } = await overStored();
+    fail(SAVE_KEY);
+    const here = await started(backend);
+    here.sync.refresh();
+    await settled();
+    await backend.set(SAVE_KEY, "{");
+    await here.change(soundOff);
+    expect((await loadSave(backend)).settings).toEqual(kept.settings);
+  });
+
+  it("keeps a no to counting visits that another window stored before a failed read", async () => {
+    const { backend, fail } = await overStored();
+    const here = await started(backend);
+    await saveSave(backend, withSettings(stored, { countVisits: false }));
+    fail(SAVE_KEY);
+    here.sync.refresh();
+    await settled();
+    await here.change(soundOff);
+    expect((await loadSave(backend)).settings).toMatchObject({ sound: false, countVisits: false });
+  });
+});
+
+describe("a save written by a later version of the game", () => {
+  const later = JSON.stringify({ ...emptySave(), schemaVersion: 3 });
+
+  it("is left in place, and the change is told as not saved", async () => {
+    const { backend } = failingOnce();
+    await backend.set(SAVE_KEY, later);
+    const here = await started(backend);
+    await here.change(soundOff);
+    expect(await backend.get(SAVE_KEY)).toBe(later);
+    expect(here.told).toEqual(["failed"]);
+    expect(here.shown().settings.sound).toBe(false);
   });
 });

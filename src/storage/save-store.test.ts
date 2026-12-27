@@ -23,9 +23,9 @@ import {
   detectBackend,
   loadSave,
   memoryBackend,
+  openSave,
   readSave,
   saveSave,
-  visitsAllowed,
   type StorageBackend,
 } from "./save-store";
 
@@ -388,6 +388,7 @@ const plain = (value: unknown): unknown => JSON.parse(JSON.stringify(value));
 
 const holding = (get: StorageBackend["get"]): StorageBackend => ({ ...memoryBackend(), name: "localStorage", get });
 const stored = (countVisits: boolean) => JSON.stringify(withSettings(emptySave(), { countVisits }));
+const allowedBy = async (backend: StorageBackend) => (await openSave(backend)).save.settings.countVisits;
 
 describe("whether visits may be counted", () => {
   it.each([
@@ -395,13 +396,14 @@ describe("whether visits may be counted", () => {
     ["the choice not to be", () => Promise.resolve(stored(false)), false],
     ["no save yet", () => Promise.resolve(null), true],
     ["a broken save", () => Promise.resolve("{"), false],
+    ["a save of an unknown version", () => Promise.resolve('{"schemaVersion":3}'), false],
     ["a read that fails", () => Promise.reject(new Error("blocked")), false],
   ])("goes by %s", async (_, get, allowed) => {
-    expect(await visitsAllowed(holding(get))).toBe(allowed);
+    expect(await allowedBy(holding(get))).toBe(allowed);
   });
 
   it("is no when the storage is blocked", async () => {
-    expect(await visitsAllowed(memoryBackend())).toBe(false);
+    expect(await allowedBy(memoryBackend())).toBe(false);
   });
 });
 
@@ -488,7 +490,7 @@ describe("the daily challenge under its own key", () => {
   it("comes into a window that reads the storage again", async () => {
     const backend = memoryBackend();
     await saveSave(backend, held);
-    expect((await readSave(backend))?.save.challenge).toEqual(challenge);
+    expect((await readSave(backend)).save?.challenge).toEqual(challenge);
   });
 
   it("is read on a device with no save", async () => {

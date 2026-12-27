@@ -156,7 +156,7 @@ describe("a window's save kept in step with the other windows", () => {
     const writing = saveSync(backend, (update) => {
       there = update(there);
     });
-    writing.loaded(there);
+    writing.loaded(there, true);
     const stops = [listening.connect(), writing.connect()];
     writing.update({
       next: (save) => withJump(save, "own-1", { distanceM: 90, points: 80, fell: false }, new Date()),
@@ -195,7 +195,7 @@ describe("a window's save kept in step with the other windows", () => {
     const sync = saveSync(slow, (update) => {
       here = update(here);
     });
-    sync.loaded(here);
+    sync.loaded(here, true);
     sync.update({ next: (save) => withSettings(save, { sound: false }), onStored: () => undefined });
     sync.refresh();
     await settle();
