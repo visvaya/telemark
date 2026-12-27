@@ -1,4 +1,13 @@
-import { useEffect, useMemo, useRef, useState, type Dispatch, type RefObject, type SetStateAction } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type Dispatch,
+  type RefObject,
+  type SetStateAction,
+} from "react";
 import type { DisqualificationRule } from "../game/competition";
 import type { ContestJumpHud } from "../game/competition-board";
 import type { HillChoice } from "../game/hill-choice";
@@ -409,6 +418,14 @@ function useBackAction(register: Props["setEscapeAction"], openMenu: () => void,
   }, [register, openMenu, escapeMenu]);
 }
 
+/** Escape in the menu; like the menu's own button, it drops what the hands did while the jump stood still. */
+function useEscapeMenu(pausedRef: RefObject<boolean>, resetHands: () => void, escapeMenu: () => void) {
+  return useCallback(() => {
+    if (pausedRef.current) resetHands();
+    escapeMenu();
+  }, [pausedRef, resetHands, escapeMenu]);
+}
+
 /** The training on one hill: the picture of the jump, the touch zones on a phone, and the menu. */
 export function JumpScreen(props: Props) {
   const { hill, onSettings } = props;
@@ -421,7 +438,8 @@ export function JumpScreen(props: Props) {
   const steering = useSteering(touch, settings, onSettings);
   const { controls, tiltOn } = steering;
   const { pausedRef, panelHeadingRef, pauseButtonRef, resumeButtonRef, heldButtonRef, ...menu } = usePauseMenu();
-  useBackAction(props.setEscapeAction, menu.openMenu, menu.escapeMenu);
+  const escapeMenu = useEscapeMenu(pausedRef, steering.resetHands, menu.escapeMenu);
+  useBackAction(props.setEscapeAction, menu.openMenu, escapeMenu);
   const look = useVisitScenery(settings.scenery, settings.weather);
   const ghost = props.recordGhost;
   const {
@@ -451,7 +469,7 @@ export function JumpScreen(props: Props) {
     hold: menu.hold,
     pauseButtonRef,
     openMenu: menu.openMenu,
-    escapeMenu: menu.escapeMenu,
+    escapeMenu,
     // The S key; called only after this render, once the handler below exists.
     keepLast: () => keepLast.onKeepLast(),
     announce: setAnnouncement,
