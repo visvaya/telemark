@@ -112,7 +112,8 @@ const APART_FORMS = [surnameOf, middleCut, ({ full }: TableName) => full];
 
 /**
  * The short names of a table's competitors, told apart where two of them would read the same once cut: the initial
- * gives its room to the surname, and where that does not part them the middle is left out and the end kept.
+ * gives its room to the surname, and where that does not part them the middle is left out and the end kept. A form
+ * that would read as a third name does is passed over.
  */
 export function tableShortNames(competitors: readonly Place[], rivals: readonly Rival[], chosen?: Chosen): string[] {
   const names = competitors.map((c) => ({
@@ -122,9 +123,14 @@ export function tableShortNames(competitors: readonly Place[], rivals: readonly 
   return names.map((name) => {
     const alike = names.filter((other) => readAlike(name, other));
     if (alike.length === 0) return name.short;
-    const form = APART_FORMS.find((apart) =>
-      alike.every((other) => shownPart(apart(other)) !== shownPart(apart(name))),
-    );
+    const form = APART_FORMS.find((apart) => {
+      const short = apart(name);
+      return names.every((other) =>
+        alike.includes(other)
+          ? shownPart(apart(other)) !== shownPart(short)
+          : !readAlike({ full: name.full, short }, other),
+      );
+    });
     return form === undefined ? name.short : form(name);
   });
 }

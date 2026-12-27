@@ -183,6 +183,10 @@ describe("the short names of a table", () => {
     expect(shortNamesOf("Aatu Lehtovaara", "Aatu Lehtovaarinen")).toEqual(["Leht\u2026aara", "Leht\u2026inen"]);
   });
 
+  it("pass over a form that would read as a third name", () => {
+    expect(shortNamesOf("Adam Kowalski", "Adam Kowalska", "Kowalski")).toEqual(["A. Kowalski", "Kowalska", "Kowalski"]);
+  });
+
   it("go by the full names where only the first names differ", () => {
     expect(shortNamesOf("Aatu Lehtovaara", "Antti Lehtovaara")).toEqual(["Aatu Lehtovaara", "Antti Lehtovaara"]);
   });
