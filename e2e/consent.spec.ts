@@ -275,8 +275,8 @@ test.describe("the questions about data", () => {
   }
 
   test.describe("screens that fail in the middle of a jump", () => {
-    // What the engines say of the null the game then works on.
-    test.use({ expectedProblems: /properties of null|is null|null is not an object/ });
+    // What the engines say of the null the game then works on, and of the pressed button, which goes with the screens.
+    test.use({ expectedProblems: /properties of null|is null|null is not an object|focus lost/ });
 
     test("bring the question up", async ({ page, baseURL, traits }) => {
       await published(page, baseURL);
@@ -348,6 +348,8 @@ test.describe("the questions about data", () => {
   ] as const) {
     test(`opening the game leaves ${kind} in the save as it was, after a no to visits`, async ({ page }) => {
       await keptBefore(page, { [CONSENT_KEY]: JSON.stringify({ visits: answeredNow(false) }), [SAVE_KEY]: save });
+      // Blocked, it would answer the game with a registration that gives nothing.
+      await page.addInitScript(() => Reflect.deleteProperty(Navigator.prototype, "serviceWorker"));
       await openMenu(page);
       await settle(page);
       expect(await page.evaluate((key) => localStorage.getItem(key), SAVE_KEY)).toBe(save);
