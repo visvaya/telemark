@@ -9,6 +9,7 @@ const NOTHING = { reports: null, visits: null };
 const saveWith = (countVisits: boolean) => JSON.stringify(withSettings(emptySave(), { countVisits }));
 const given = (allowed: boolean) => ({ allowed, dateIso: NOW, textVersion: CONSENT_TEXT_VERSION });
 const carriedRefusal = { allowed: false, dateIso: "", textVersion: 0 };
+const older = (allowed: boolean) => ({ allowed, dateIso: NOW, textVersion: CONSENT_TEXT_VERSION - 1 });
 
 async function backendWith(entries: Record<string, string>): Promise<StorageBackend> {
   const backend = memoryBackend();
@@ -42,9 +43,19 @@ describe("reading the answers", () => {
     },
   );
 
-  it("prefers the answer given to the question over the old setting", () => {
+  it("lets a refusal in the save win over a stored yes: an older release turned the counting off", () => {
     const stored = JSON.stringify({ reports: null, visits: given(true) });
-    expect(parseConsent(stored, saveWith(false)).visits).toEqual(given(true));
+    expect(parseConsent(stored, saveWith(false)).visits).toEqual(carriedRefusal);
+  });
+
+  it("keeps the date of a no that the save agrees with", () => {
+    const stored = JSON.stringify({ reports: null, visits: given(false) });
+    expect(parseConsent(stored, saveWith(false)).visits).toEqual(given(false));
+  });
+
+  it("asks again after a yes to an older text, and keeps a no to it", () => {
+    const stored = JSON.stringify({ reports: older(true), visits: older(false) });
+    expect(parseConsent(stored, null)).toEqual({ reports: null, visits: older(false) });
   });
 
   it.each(["{", "null", "[]", JSON.stringify({ reports: { allowed: "yes" }, visits: true })])(
@@ -123,6 +134,68 @@ describe("the store", () => {
   it("takes a storage that fails to read for no answer", async () => {
     const backend: StorageBackend = { ...memoryBackend(), get: () => Promise.reject(new Error("blocked")) };
     expect((await loaded(backend)).get()).toEqual(NOTHING);
+  });
+});
+
+const LATER = "2026-05-02T10:00:00.000Z";
+const later = (allowed: boolean) => JSON.stringify({ reports: { ...given(allowed), dateIso: LATER } });
+
+describe("an answer not stored yet", () => {
+  it("gives way to a newer one stored meanwhile", async () => {
+    const inner = memoryBackend();
+    const store = await loaded({ ...inner, set: () => Promise.reject(new Error("full")) });
+    await store.answer("reports", false);
+    await inner.set(CONSENT_KEY, later(true));
+    await store.load();
+    expect(store.get()?.reports?.allowed).toBe(true);
+  });
+
+  it("is not written over a newer one stored meanwhile", async () => {
+    const backend = memoryBackend();
+    const store = await loaded(backend);
+    await backend.set(CONSENT_KEY, later(false));
+    await store.answer("reports", true);
+    expect(await backend.get(CONSENT_KEY)).toBe(later(false));
+    expect(store.get()?.reports?.allowed).toBe(false);
+  });
+
+  it("takes back a yes dated ahead, as a clock set wrong leaves it", async () => {
+    const backend = await backendWith({ [CONSENT_KEY]: later(true) });
+    const store = await loaded(backend);
+    await store.answer("reports", false);
+    expect((await loaded(backend)).get()?.reports?.allowed).toBe(false);
+  });
+});
+
+const hearing = async (backend: StorageBackend) => {
+  const store = await loaded(backend);
+  const heard = vi.fn<(topic: string, allowed: boolean) => void>();
+  store.onAnswer(heard);
+  return { store, heard };
+};
+
+describe("who keeps the answers elsewhere", () => {
+  it("hears a yes once it is stored", async () => {
+    const backend = memoryBackend();
+    const { store, heard } = await hearing(backend);
+    const written = store.answer("visits", true);
+    expect(heard).not.toHaveBeenCalled();
+    await written;
+    expect(heard.mock.calls).toEqual([["visits", true]]);
+  });
+
+  it("hears no yes that could not be stored, and every no at once", async () => {
+    const { store, heard } = await hearing({ ...memoryBackend(), set: () => Promise.reject(new Error("full")) });
+    await store.answer("visits", true);
+    expect(heard).not.toHaveBeenCalled();
+    void store.answer("visits", false);
+    expect(heard.mock.calls).toEqual([["visits", false]]);
+  });
+
+  it("hears no yes that was taken back before it was stored", async () => {
+    const { store, heard } = await hearing(memoryBackend());
+    await Promise.all([store.answer("visits", true), store.answer("visits", false)]);
+    expect(heard.mock.calls).toEqual([["visits", false]]);
   });
 });
 

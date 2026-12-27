@@ -19,6 +19,7 @@ import type { PointsRule } from "../sim/jump-logic";
 import type { HillRecord, Settings } from "../storage/save-data";
 import type { ControlScheme, RecordSave } from "../render/jump-view";
 import { UI_TEXT } from "../text/ui-text";
+import { coverConsentBar } from "./consent-bar";
 import { typeset } from "./typeset";
 import { AbandonChoice } from "./abandon-question";
 import { ChallengeExit, useChallengeStage, type ChallengeJumpView } from "./challenge-exit";
@@ -494,7 +495,10 @@ export function JumpScreen(props: Props) {
   const pictureLabel = pictureLabelOf(hill, controls, competing, settings.letterShortcuts);
   const { waiting, goOn, resume } = useGoOn(menu, steering, canvasRef);
   return (
-    <div className={gameClass({ touch, controls, menuOpen: menu.menuOpen, replaying: replay !== null, bar })}>
+    <div
+      className={gameClass({ touch, controls, menuOpen: menu.menuOpen, replaying: replay !== null, bar })}
+      ref={coverConsentBar}
+    >
       <PauseButton touch={touch} menuOpen={menu.menuOpen} buttonRef={pauseButtonRef} onPause={menu.openMenu} />
       <div className="game-stage" ref={stageRef} inert={menu.menuOpen}>
         <canvas ref={canvasRef} tabIndex={-1} role="img" aria-label={pictureLabel} />

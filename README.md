@@ -192,16 +192,17 @@ Error reports and visit counting run only for a person on the published address,
 (legal basis: consent, Article 6(1)(a) of the GDPR). The first visit asks both in a narrow frame in the main menu; no
 answer is preselected, and an unanswered question means no. An error before an answer brings the question up, also when
 the game's screens failed. Either answer can be given or taken back in the settings. It is kept only in the browser,
-with its date and the version of the text. A refusal to count visits made in an earlier release stays; its default,
-counting, is not a consent. A player under 16 has a parent or guardian decide. A copy served anywhere else, the
-single-file page, and a browser that reports itself as automated (`navigator.webdriver`) or as a crawler never ask,
-count or report.
+with its date and the version of the text; a yes to an earlier version of the text is asked again. A refusal to count
+visits made in an earlier release stays, and wins over a yes; its default, counting, is not a consent. A player under 16
+has a parent or guardian decide. A copy served anywhere else, the single-file page, and a browser that reports itself as
+automated (`navigator.webdriver`) or as a crawler never ask, count or report.
 
 ### Error reports
 
 Sent to [Sentry](https://sentry.io), when the build has an address for them (the `SENTRY_DSN` variable). Before a yes,
 nothing of Sentry's library is fetched and nothing is sent; the game only keeps the first errors of the page in memory.
-The library is fetched when there is an error to send.
+The library is fetched when there is an error to send. It is not kept for offline use, so a page still running an older
+release from the offline cache may not be able to fetch it, and then sends nothing.
 
 A report holds the error with the places in the game's own files where it happened, the version of the game, the user
 agent of the browser (which names the browser and system), the screen that was open and the time. Quoted parts of a

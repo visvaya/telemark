@@ -1,5 +1,5 @@
 // The address of the error reports (the environment variable SENTRY_DSN) goes into the built page, where the game
-// reads it (src/main.tsx). Without one the game neither asks about reports nor sends any.
+// reads it (src/start-reports.ts). Without one the game neither asks about reports nor sends any.
 import { headersForPath, parseHeadersFile } from "./headers-rules.mjs";
 
 export const ERROR_REPORTS_META = "telemark-error-reports";

@@ -1,6 +1,6 @@
 /**
- * Keeps the first errors of the page in memory, so they can be reported if the player agrees; it sends nothing. Set
- * up before React, so errors of the start are kept too, also those React's screens die of.
+ * Keeps the first errors of the page in memory, so they can be reported if the player agrees; it sends nothing.
+ * Apart from React, so it also has the errors React's screens die of (src/start-reports.ts).
  */
 import { field } from "../game/field";
 

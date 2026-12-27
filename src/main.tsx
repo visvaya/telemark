@@ -1,7 +1,8 @@
+// First, ahead of React and the game's modules: src/start-reports.ts says which errors of the start it reaches.
+import { started } from "./start-reports";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import "./ui/fonts.css";
-import { errorWatch } from "./error-reports/error-watch";
 import { diagnosticsRequested } from "./game/diagnostics";
 import { nudgeViewport } from "./pwa/viewport-nudge";
 import { detectBackend, loadSave } from "./storage/save-store";
@@ -14,8 +15,6 @@ import { startPrivacy } from "./ui/start-privacy";
 import { EXTRA_SIGNS, showSignFaces } from "./ui/language-signs";
 import { webFontsReady } from "./ui/web-fonts";
 
-// First of all, so that no error of the start is missed.
-const errors = errorWatch(globalThis, Date.now);
 const root = document.querySelector("#root");
 if (!root) {
   throw new Error("Missing #root element");
@@ -38,7 +37,7 @@ if (Reflect.get(navigator, "standalone") === true && viewportTag !== null && pag
 // font and moved later. It speaks the language saved in the settings, or else the browser's, with the signs in the
 // font saved there.
 async function start(container: Element): Promise<void> {
-  const { privacy, showQuestions } = startPrivacy(errors);
+  const { privacy, showQuestions } = startPrivacy(started);
   const saved = loadSave(detectBackend()).then((save) => save.settings);
   const { language: wanted, signFont } = await startChoices(saved, navigator.languages);
   // Where the files of that language cannot be fetched: the browser's, then English, then Polish. With none of them

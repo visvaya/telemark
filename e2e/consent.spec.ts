@@ -4,7 +4,18 @@ import { ERROR_REPORTS_META } from "../scripts/lib/error-reports.mjs";
 import { CONSENT_KEY } from "../src/storage/consent-store";
 import { messages as polish } from "../src/text/locales/pl";
 import { asSet } from "./support/typeset-text";
-import { backToMenu, button, openMenu, press, SAVE_KEY, TEXT } from "./support/app";
+import {
+  backToMenu,
+  button,
+  openHillList,
+  openJump,
+  openJumpControls,
+  openMenu,
+  press,
+  SAVE_KEY,
+  storedSave,
+  TEXT,
+} from "./support/app";
 import { expect, test } from "./support/fixtures";
 import { PUBLISHED, standInForPublished } from "./support/published";
 
@@ -79,6 +90,17 @@ async function breakOpening(page: Page, what: string): Promise<void> {
   }, `${FAILURE} ${what} 'Jan Kowalski'`);
 }
 
+const answeredNow = (allowed: boolean) => ({ allowed, dateIso: "2026-05-01T10:00:00.000Z", textVersion: 1 });
+
+/** Puts answers into the storage before the page's scripts, once: a reload keeps what the page stored since. */
+async function keptBefore(page: Page, entries: Record<string, string>): Promise<void> {
+  await page.addInitScript((kept) => {
+    for (const [key, value] of Object.entries(kept)) {
+      if (localStorage.getItem(key) === null) localStorage.setItem(key, value);
+    }
+  }, entries);
+}
+
 /** The event of a report's body: an envelope of a header, an item's header and the item, a line each. */
 const eventOf = (body: string): unknown => JSON.parse(body.split("\n")[2] ?? "null");
 
@@ -89,8 +111,8 @@ const keysOf = (value: unknown): string[] => (typeof value === "object" && value
 const settle = (page: Page) => page.waitForTimeout(500);
 
 test.describe("the questions about data", () => {
-  // The second is what the engines say of the failure the test of the start causes.
-  test.use({ serviceWorkers: "block", expectedProblems: new RegExp(`${FAILURE}|matches`) });
+  // The others are what the engines say of the failures the tests of the start cause.
+  test.use({ serviceWorkers: "block", expectedProblems: new RegExp(`${FAILURE}|matches|is not a constructor`) });
 
   test("nothing is asked for or sent before an answer", async ({ page, baseURL, traits }) => {
     const { sent, asking } = await published(page, baseURL);
@@ -189,7 +211,82 @@ test.describe("the questions about data", () => {
     await press(button(page, TEXT.settings), traits);
     await expect(button(page, settings.countVisitsOff)).toBeVisible();
     expect(asking).toEqual([]);
+
+    // A yes given now is written where earlier releases look for it, too.
+    await press(button(page, settings.countVisitsOff), traits);
+    await expect.poll(() => storedSave(page)).toMatchObject({ settings: { countVisits: true } });
+    await page.reload();
+    await expect(page.locator("script[data-cf-beacon]")).toHaveCount(1);
   });
+
+  test("a refusal made in an earlier release wins over a yes, and is not written back", async ({ page, baseURL }) => {
+    const save = JSON.stringify({ schemaVersion: 2, records: {}, settings: { countVisits: false } });
+    await keptBefore(page, { [CONSENT_KEY]: JSON.stringify({ visits: answeredNow(true) }), [SAVE_KEY]: save });
+    const { asking } = await published(page, baseURL);
+    await openMenu(page, `${PUBLISHED}/`);
+    await settle(page);
+    expect(asking).toEqual([]);
+    expect(await storedSave(page)).toMatchObject({ settings: { countVisits: false } });
+  });
+
+  test("an error during a jump asks only once the jump is left", async ({ page, baseURL, traits }) => {
+    await published(page, baseURL);
+    await openMenu(page, `${PUBLISHED}/`);
+    await openHillList(page, traits);
+    await openJump(page, traits);
+    await page.evaluate((message) => {
+      globalThis.dispatchEvent(new ErrorEvent("error", { error: new Error(message) }));
+    }, `${FAILURE} in a jump`);
+    await settle(page);
+    // Not under the picture either, where the keyboard would still reach its buttons.
+    await expect(page.locator(".consent-bar")).toHaveCount(0);
+
+    await openJumpControls(page, traits);
+    await press(button(page, polish.jumpScreen.exit), traits);
+    await press(answer(page, "reports", asked.no), traits);
+    await press(answer(page, "visits", asked.no), traits);
+    // The jump did not pass for failed screens: the answered frame goes.
+    await expect(bar(page)).toHaveCount(0);
+  });
+
+  test("an error while the screens' modules are read is reported where the player had agreed", async ({
+    page,
+    baseURL,
+  }) => {
+    await keptBefore(page, { [CONSENT_KEY]: JSON.stringify({ reports: answeredNow(true) }) });
+    const { sent } = await published(page, baseURL);
+    // A module of the screens makes a TextEncoder as it is evaluated: the first one asked for is missing.
+    await page.addInitScript(() => {
+      const real = globalThis.TextEncoder;
+      let read = false;
+      Object.defineProperty(globalThis, "TextEncoder", {
+        configurable: true,
+        get: () => {
+          const found = read ? real : undefined;
+          read = true;
+          return found;
+        },
+      });
+    });
+    await page.goto(`${PUBLISHED}/`);
+
+    await expect.poll(() => sent.length).toBe(1);
+    expect(eventOf(sent[0] ?? "")).toMatchObject({ exception: { values: [{ type: "TypeError" }] } });
+  });
+
+  // As no release writes them, so that any write would show.
+  for (const [kind, save] of [
+    ["a refusal", JSON.stringify({ schemaVersion: 2, records: {}, settings: { countVisits: false } }, null, 1)],
+    ["broken text", "{"],
+    ["a newer save", JSON.stringify({ schemaVersion: 99, records: {}, settings: {} })],
+  ] as const) {
+    test(`opening the game leaves ${kind} in the save as it was, after a no to visits`, async ({ page }) => {
+      await keptBefore(page, { [CONSENT_KEY]: JSON.stringify({ visits: answeredNow(false) }), [SAVE_KEY]: save });
+      await openMenu(page);
+      await settle(page);
+      expect(await page.evaluate((key) => localStorage.getItem(key), SAVE_KEY)).toBe(save);
+    });
+  }
 
   test("an error at the start brings the question up, though the screens failed", async ({ page, baseURL, traits }) => {
     const { sent } = await published(page, baseURL);

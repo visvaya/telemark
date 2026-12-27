@@ -74,4 +74,17 @@ describe("the reports", () => {
     await settled();
     expect(sent()).toEqual(["sent"]);
   });
+
+  it("stop trying to load the sender after a few failures, for as long as the page is open", async () => {
+    const { consent, load, fail, start } = await reporting();
+    load.mockRejectedValue(new Error("gone"));
+    await consent.answer("reports", true);
+    start();
+    for (const attempt of ["a", "b", "c", "d", "e"]) {
+      fail(attempt);
+      // oxlint-disable-next-line no-await-in-loop -- each attempt must have failed before the next error
+      await settled();
+    }
+    expect(load).toHaveBeenCalledTimes(3);
+  });
 });

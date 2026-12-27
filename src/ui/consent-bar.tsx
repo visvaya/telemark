@@ -13,13 +13,24 @@ import { typeset } from "./typeset";
 import { useConsent } from "./use-consent";
 import { useFocusRescue } from "./use-focus-rescue";
 
-// The place the menu keeps for the frame; there is none on other screens.
+// The place the menu keeps for the frame, there is none on other screens; and whether a jump covers the page.
 let place: HTMLElement | null = null;
+let covered = false;
 const placeListeners = new Set<() => void>();
+
+function tellPlace(): void {
+  for (const listener of placeListeners) listener();
+}
 
 export function placeConsentBar(element: HTMLElement | null): void {
   place = element;
-  for (const listener of placeListeners) listener();
+  tellPlace();
+}
+
+/** For the jump screen, which covers the whole page: a question under it could be answered unseen, by keyboard. */
+export function coverConsentBar(element: HTMLElement | null): void {
+  covered = element !== null;
+  tellPlace();
 }
 
 function subscribePlace(listener: () => void): () => void {
@@ -65,6 +76,7 @@ function Question({ topic, onAnswer }: { topic: ConsentTopic; onAnswer: (allowed
 export function ConsentBar({ consent, ask, errors }: Props) {
   const answers = useConsent(consent);
   const inMenu = useSyncExternalStore(subscribePlace, () => place);
+  const underJump = useSyncExternalStore(subscribePlace, () => covered);
   const failed = useSyncExternalStore(errors.subscribe, errors.failed);
   useSyncExternalStore(subscribeLanguage, () => UI_LANGUAGE);
   const rescueFocus = useFocusRescue();
@@ -73,8 +85,9 @@ export function ConsentBar({ consent, ask, errors }: Props) {
   const [raised, setRaised] = useState(false);
   if (!raised && failed && topics.includes("reports")) setRaised(true);
   // Where the screens are gone it stays after the last answer: nothing else is left to hold the focus.
-  const shown =
-    inMenu === null ? raised && (topics.length > 0 || document.querySelector("h1") === null) : topics.length > 0;
+  const screensGone = document.querySelector("#root")?.childElementCount === 0;
+  const above = !underJump && raised && (topics.length > 0 || screensGone);
+  const shown = inMenu === null ? above : topics.length > 0;
   if (!shown) return null;
 
   const onAnswer = (topic: ConsentTopic, allowed: boolean) => {

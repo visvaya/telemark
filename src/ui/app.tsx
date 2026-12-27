@@ -391,6 +391,8 @@ function useStoredSave() {
   const [saveFailed, setSaveFailed] = useState(false);
   const [sync] = useState(() => saveSync(backend, setSave));
 
+  const [loaded, setLoaded] = useState(false);
+
   useEffect(() => {
     let cancelled = false;
     void openSave(backend).then((read) => {
@@ -398,6 +400,7 @@ function useStoredSave() {
       // openSave reads an unreadable save as a "no" to visits. If this window writes it later, that "no" is
       // stored and beats a stored "yes": accepted, as the error is on the side of not counting.
       sync.loaded(read);
+      setLoaded(true);
     });
     const disconnect = sync.connect();
     return () => {
@@ -415,7 +418,8 @@ function useStoredSave() {
         onStored?.(write);
       },
     });
-  return { save, persistent: backend.name !== "memory" && !saveFailed, kept: backend.name !== "memory", update };
+  const persistent = backend.name !== "memory" && !saveFailed;
+  return { save, loaded, persistent, kept: backend.name !== "memory", update };
 }
 
 /**
@@ -660,16 +664,26 @@ function useJumps({ save, kept, update }: ReturnType<typeof useStoredSave>, scre
   return { replays, ghost, onFinished, recordSave: recordSaveOf(recordWrite, kept) };
 }
 
-/** Writes the answer about visits into the settings too, where earlier releases look for it (see save-data.ts). */
+/**
+ * Writes the answers about visits into the settings too, where earlier releases look for them (see save-data.ts): a
+ * yes as it is given, never one found stored, and a refusal also once the save is read and still says yes.
+ */
 function useVisitsAnswerInSettings(
   consent: ConsentStore,
-  stored: boolean,
+  { loaded, save }: Pick<ReturnType<typeof useStoredSave>, "loaded" | "save">,
   onSettings: (change: Partial<Settings>) => void,
 ): void {
-  const answer = useConsent(consent)?.visits?.allowed;
+  const saidNo = useConsent(consent)?.visits?.allowed === false;
+  const counted = save.settings.countVisits;
   useEffect(() => {
-    if (answer !== undefined && answer !== stored) onSettings({ countVisits: answer });
+    if (loaded && saidNo && counted) onSettings({ countVisits: false });
   });
+  // Anew after every drawing, so that the change is made to the settings as they are.
+  useEffect(() =>
+    consent.onAnswer((topic, allowed) => {
+      if (topic === "visits") onSettings({ countVisits: allowed });
+    }),
+  );
 }
 
 interface AppProps {
@@ -690,7 +704,7 @@ export function App({ diagnostics, privacy }: AppProps) {
 
   const sounds = usePageSounds(screen.kind, save.settings, files.originalSounds.samples);
   const { onSettings, languageChoice } = useSettings(save.settings, update);
-  useVisitsAnswerInSettings(privacy.consent, save.settings.countVisits, onSettings);
+  useVisitsAnswerInSettings(privacy.consent, stored, onSettings);
   // Named while drawing, so that an error of drawing a screen carries its name.
   privacy.onScreen(screen.kind);
   const allHills = [...OWN_HILLS, ...originalHills];

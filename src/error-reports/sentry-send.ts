@@ -1,9 +1,10 @@
 /**
  * Sends reports to Sentry. This module and the library are one chunk, fetched only when there is an error to send
- * and the player agreed; its file name keeps it out of the offline cache (scripts/lib/release-rules.mjs).
+ * and the player agreed; its file name keeps it out of the offline cache (scripts/lib/release-rules.mjs). Nothing of
+ * the game's code is imported here but types: the chunk must load also when the game's own failed as it was
+ * evaluated.
  */
 import { BrowserClient, defaultStackParser, makeFetchTransport, Scope } from "@sentry/browser";
-import { field } from "../game/field";
 import type { SeenError } from "./error-watch";
 import type { SendReport } from "./reporter";
 import { reportLimit, scrubbedEvent, type ReportPage } from "./scrub";
@@ -11,7 +12,8 @@ import { reportLimit, scrubbedEvent, type ReportPage } from "./scrub";
 const REPORTS_PER_LOAD_LIMIT = 5;
 
 /** What the sender below gave with the error, on its way through the library. */
-const isSeenError = (data: unknown): data is SeenError => field(data, "error") instanceof Error;
+const isSeenError = (data: unknown): data is SeenError =>
+  typeof data === "object" && data !== null && "error" in data && data.error instanceof Error;
 
 export function sentrySender(dsn: string, page: ReportPage, allowed: () => boolean): SendReport {
   const passes = reportLimit(REPORTS_PER_LOAD_LIMIT);
