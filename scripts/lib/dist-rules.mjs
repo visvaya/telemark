@@ -127,8 +127,10 @@ import { isCompatBundleFile } from "./bundle-choice.mjs";
 // next 100.
 // Measured that day at 218305 bytes for the compatibility bundle with the days of the calendar that cannot be chosen;
 // its budget raised to the next 100.
+// Measured on 2026-12-27 at 194171 bytes with a visit choice read apart from the save, so that one out of reach counts
+// as a no; the budget raised to the next 100.
 export const DIST_BUDGETS = {
-  JS_GZIP_BUDGET_BYTES: 194_100,
+  JS_GZIP_BUDGET_BYTES: 194_200,
   COMPAT_JS_GZIP_BUDGET_BYTES: 218_400,
   LANGUAGE_GZIP_BUDGET_BYTES: 16_800,
   CSS_GZIP_BUDGET_BYTES: 27_900,
