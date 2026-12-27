@@ -3,17 +3,21 @@ import { DEFAULT_COMPETITION_SETTINGS } from "../game/competition";
 import { startRun } from "../game/competition-run";
 import { keptOf } from "../game/contest-save";
 import { OWN_HILLS } from "../game/hill-choice";
-import { emptySave, withContest, withJump, withSettings, type SaveData } from "../storage/save-data";
+import { emptySave, withChallenge, withContest, withJump, withSettings, type SaveData } from "../storage/save-data";
 import {
+  CHALLENGE_KEY,
   SAVE_KEY,
   TEAM_CONTEST_KEY,
   loadSave,
   memoryBackend,
+  openSave,
   saveSave,
   type StorageBackend,
 } from "../storage/save-store";
 import type { RecordWrite } from "./record-save";
 import { saveSync } from "./save-sync";
+
+const plain = (value: unknown): unknown => JSON.parse(JSON.stringify(value));
 
 /** Lets the reads, writes and notices under way finish. */
 const settled = () => new Promise((resolve) => setTimeout(resolve, 0));
@@ -284,5 +288,104 @@ describe("a write of another window", () => {
     expect(here.shown().settings.sound).toBe(false);
     stop();
     vi.unstubAllGlobals();
+  });
+});
+
+/** A storage kept by the browser whose first `times` reads of each of `keys` fail. */
+function failingFirst(times: number, ...keys: string[]) {
+  const memory = memoryBackend();
+  const left = new Map(keys.map((key) => [key, times]));
+  const allow = () => left.clear();
+  const get = (key: string) => {
+    const failures = left.get(key) ?? 0;
+    if (failures === 0) return memory.get(key);
+    left.set(key, failures - 1);
+    return Promise.reject(new Error("read failed"));
+  };
+  return { memory, backend: { ...memory, name: "localStorage", get }, allow };
+}
+
+/**
+ * A window over the storage, started as the game starts one, with `early` changed while the save was being read;
+ * `onRead` runs once that read has ended.
+ */
+async function started(backend: StorageBackend, early: ((save: SaveData) => SaveData)[] = [], onRead?: () => void) {
+  let shown = emptySave();
+  const sync = saveSync(backend, (update) => {
+    shown = update(shown);
+  });
+  const told: RecordWrite[] = [];
+  const onStored = (write: RecordWrite) => told.push(write);
+  for (const next of early) sync.update({ next, onStored });
+  const read = await openSave(backend, () => Promise.resolve());
+  onRead?.();
+  sync.loaded(read);
+  await settled();
+  const change = async (next: (save: SaveData) => SaveData) => {
+    sync.update({ next, onStored });
+    await settled();
+  };
+  return { change, told, shown: () => shown };
+}
+
+const soundOff = (save: SaveData) => withSettings(save, { sound: false });
+
+function competition(kind: "individual" | "team") {
+  const [hill] = OWN_HILLS;
+  const run = hill ? startRun([hill], { ...DEFAULT_COMPETITION_SETTINGS, kind }, 3, () => 1, "dsj2") : null;
+  if (!run) throw new Error("no run");
+  return keptOf(run, "board");
+}
+
+describe("a window whose first read of the stored save failed", () => {
+  const stored = [
+    (save: SaveData) => withSettings(save, { vibration: false }),
+    (save: SaveData) => withJump(save, "own-3", { distanceM: 30, points: 40, fell: false }, new Date(0), "A"),
+    (save: SaveData) => withContest(save, "individual", competition("individual")),
+    (save: SaveData) => withContest(save, "team", competition("team")),
+    (save: SaveData) =>
+      withChallenge(save, () => ({ key: "k".repeat(43), name: "Ola", days: ["2027-01-15"], pending: null })),
+  ].reduce((save, next) => next(save), emptySave());
+
+  it.each([
+    ["the save", SAVE_KEY],
+    ["the team competition", TEAM_CONTEST_KEY],
+    ["the daily challenge", CHALLENGE_KEY],
+  ])("reads again and keeps what is stored when the read of %s fails once", async (_name, key) => {
+    const { memory, backend } = failingFirst(1, key);
+    await saveSave(memory, stored);
+    const here = await started(backend);
+    expect(plain(here.shown())).toEqual(plain(stored));
+    await here.change(soundOff);
+    expect(here.told).toEqual(["stored"]);
+    expect(plain(await loadSave(memory))).toEqual(plain(soundOff(stored)));
+  });
+
+  it("stores no to counting visits with a change made while no key can be read", async () => {
+    const { memory, backend } = failingFirst(Number.POSITIVE_INFINITY, SAVE_KEY, TEAM_CONTEST_KEY, CHALLENGE_KEY);
+    const here = await started(backend);
+    await here.change(soundOff);
+    expect(here.told).toEqual(["stored"]);
+    expect((await loadSave(memory)).settings).toMatchObject({ sound: false, countVisits: false });
+  });
+
+  it("stores no to counting visits when no save is stored and the choice was out of reach", async () => {
+    const { memory, backend, allow } = failingFirst(Number.POSITIVE_INFINITY, SAVE_KEY);
+    const here = await started(backend, [soundOff], allow);
+    expect(here.told).toEqual(["stored"]);
+    expect((await loadSave(memory)).settings).toMatchObject({ sound: false, countVisits: false });
+  });
+});
+
+describe("a save written by a later version of the game", () => {
+  it("is left in place, and the change is told as not saved", async () => {
+    const backend = memoryBackend();
+    const later = JSON.stringify({ ...emptySave(), schemaVersion: 3 });
+    await backend.set(SAVE_KEY, later);
+    const here = await started(backend);
+    await here.change(soundOff);
+    expect(await backend.get(SAVE_KEY)).toBe(later);
+    expect(here.told).toEqual(["failed"]);
+    expect(here.shown().settings.sound).toBe(false);
   });
 });

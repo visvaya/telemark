@@ -1,5 +1,5 @@
 import { field } from "../game/field";
-import { DEFAULT_SETTINGS, mergedSave, parseSave, readableSave, saveTexts, type SaveData } from "./save-data";
+import { isLaterSave, mergedSave, parseSave, readableSave, saveTexts, withSettings, type SaveData } from "./save-data";
 
 /** Where saves live; chosen at run time by `detectBackend`. */
 export interface StorageBackend {
@@ -112,21 +112,43 @@ export async function readSave(backend: StorageBackend): Promise<{ save: SaveDat
   return save === null ? null : { save, teamRead: team !== undefined };
 }
 
-export async function loadSave(backend: StorageBackend): Promise<SaveData> {
+async function readKeys(backend: StorageBackend) {
   const save = await readText(backend, SAVE_KEY);
   const team = await readText(backend, TEAM_CONTEST_KEY);
-  return parseSave(save ?? null, team ?? null, (await readText(backend, CHALLENGE_KEY)) ?? null);
+  return { save, team, challenge: await readText(backend, CHALLENGE_KEY) };
+}
+
+const parsedKeys = ({ save, team, challenge }: Awaited<ReturnType<typeof readKeys>>): SaveData =>
+  parseSave(save ?? null, team ?? null, challenge ?? null);
+
+export async function loadSave(backend: StorageBackend): Promise<SaveData> {
+  return parsedKeys(await readKeys(backend));
+}
+
+/** How often a start reads a storage that fails a read, and how long it waits between two reads. */
+const STARTUP_READ = { TRIES: 3, PAUSE_MS: 100 } as const;
+
+const pause = (waitMs: number) => new Promise((resolve) => setTimeout(resolve, waitMs));
+
+/** The keys as read once every read succeeds, or as read by the last of `tries`. */
+async function startupKeys(backend: StorageBackend, wait: typeof pause, tries: number) {
+  const keys = await readKeys(backend);
+  if (tries === 1 || !Object.values(keys).includes(undefined)) return keys;
+  await wait(STARTUP_READ.PAUSE_MS);
+  return startupKeys(backend, wait, tries - 1);
 }
 
 /**
- * Whether the stored choice allows counting visits. With no save there yet the default stands; when a choice made
- * earlier may be out of reach (the storage fails or is blocked, or the save is broken), nothing is counted.
+ * The save a window starts with. A failing read may pass, so it is tried again; a key that still cannot be read
+ * stands as not stored. The setting to count visits is the one to apply: the stored choice, the default with no save
+ * yet, and no where a choice made earlier may be out of reach (the storage fails or is blocked, or the save is
+ * broken).
  */
-export async function visitsAllowed(backend: StorageBackend): Promise<boolean> {
-  if (backend.name === "memory") return false;
-  const json = await readText(backend, SAVE_KEY);
-  if (json === null) return DEFAULT_SETTINGS.countVisits;
-  return json !== undefined && (readableSave(json)?.settings.countVisits ?? false);
+export async function openSave(backend: StorageBackend, wait = pause): Promise<SaveData> {
+  const keys = await startupKeys(backend, wait, STARTUP_READ.TRIES);
+  const save = parsedKeys(keys);
+  const outOfReach = backend.name === "memory" || keys.save === undefined;
+  return outOfReach ? withSettings(save, { countVisits: false }) : save;
 }
 
 /**
@@ -137,7 +159,9 @@ export async function visitsAllowed(backend: StorageBackend): Promise<boolean> {
  * after a read that failed, as what it holds is then not known. The daily challenge's key is treated the same way.
  *
  * With `change`, it is made to the save as read just now, so nothing else of the window's save goes over a newer
- * one; `data` then stands for the save only when its read fails.
+ * one; `data` then stands for the save only when its read fails, and its settings when none is stored.
+ *
+ * A save written by a later version of the game is left as it is: nothing is written, and the call rejects.
  */
 export async function saveSave(
   backend: StorageBackend,
@@ -147,12 +171,19 @@ export async function saveSave(
   const teamStored = await readText(backend, TEAM_CONTEST_KEY);
   const saveStored = await readText(backend, SAVE_KEY);
   const challengeStored = await readText(backend, CHALLENGE_KEY);
+  if (typeof saveStored === "string" && isLaterSave(saveStored))
+    throw new Error("The stored save is from a later version");
   const stored = parseSave(saveStored ?? null, teamStored ?? null, challengeStored ?? null);
   const unreadContests = {
     individual: (saveStored === undefined ? data : stored).unreadContests?.individual,
     team: (teamStored === undefined ? data : stored).unreadContests?.team,
   };
-  const base = challengeStored === undefined ? { ...stored, challenge: data.challenge } : stored;
+  const base = {
+    ...stored,
+    // With none stored the window's stand, or the default would replace its no to counting visits.
+    settings: saveStored === null ? data.settings : stored.settings,
+    challenge: challengeStored === undefined ? data.challenge : stored.challenge,
+  };
   const mine = change === undefined ? data : change(saveStored === undefined ? data : base);
   const merged = mergedSave(stored, mine, { ...stored, unreadContests });
   const texts = saveTexts(merged);
