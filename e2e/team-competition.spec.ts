@@ -428,12 +428,10 @@ test("a chosen country flies in the standings of a team cup", async ({ page, tra
   await press(button(page, TEXT.contestStart), traits);
   await press(button(page, NEXT_ROUND), traits);
   await press(button(page, TO_STANDINGS), traits);
-  // Under its default name a team's flag is for the eye alone, as the name says the country.
-  await expect(page.getByRole("row", { name: /Japonia/ }).locator(".flag-icon")).toHaveAttribute(
-    "aria-label",
-    "Japonia",
-  );
-  await expect(page.getByRole("row", { name: /Polska Orły/ })).toBeVisible();
+  // Read from the flag itself: a narrow screen does not show it here, and under a default name it is not read out.
+  const flagOf = (name: RegExp) => page.getByRole("row", { name }).locator(".flag-icon");
+  await expect(flagOf(/Japonia/)).toHaveAttribute("aria-label", "Japonia");
+  await expect(flagOf(/Orły/)).toHaveAttribute("aria-label", "Polska");
 });
 
 const NO_LETTERS = "Gra nie ma takich liter ani znaków: możesz pisać łacińskimi literami.";
