@@ -21,7 +21,7 @@ import { keptOf, parseSavedContest, runOfKept, type SavedContest } from "./conte
 import { competitionCupPoints, cupPhase, cupReducer } from "./cup";
 import { OWN_HILLS, type HillChoice } from "./hill-choice";
 import { DEFAULT_OUTFIT } from "./outfit";
-import { DEFAULT_TEAM_SETTINGS, teamsWithMemberName, teamsWithTeamName, teamsWithTeamOutfit } from "./team-competition";
+import { DEFAULT_TEAM_SETTINGS, teamsWithMemberName, teamsWithDetail } from "./team-competition";
 
 const seeds = () => {
   let n = 0;
@@ -510,6 +510,38 @@ describe.runIf(first && second)("a kept team competition", () => {
     expect(read?.settings.team).toEqual({ ...needed, hillIds: null, doubleCup: false, watchCpu: false });
   });
 
+  it("keeps the teams' countries, and reads a broken one as the team's own", () => {
+    const teams = teamsWithDetail(teamsWithDetail(DEFAULT_TEAM_SETTINGS.teams, 1, "country", "PL"), 2, "country", null);
+    const chosen = { ...sample, settings: { ...sample.settings, team: { ...sample.settings.team, teams } } };
+    expect(parseSavedContest(json(chosen))?.settings.team.teams.map((t) => t.country)).toEqual([
+      undefined,
+      "PL",
+      null,
+      undefined,
+    ]);
+    const broken = json(chosen);
+    Object.assign(broken.settings.team.teams[1] ?? {}, { country: "XX" });
+    expect(parseSavedContest(broken)?.settings.team.teams[1]).not.toHaveProperty("country");
+  });
+
+  it("keeps the jumpers' details, reads a broken one as its default, and reads a competition kept without any", () => {
+    const { playerDetails, cpus } = DEFAULT_COMPETITION_SETTINGS;
+    const settings: CompetitionSettings = {
+      ...DEFAULT_COMPETITION_SETTINGS,
+      playerDetails: playerDetails.map((none, i) => (i === 0 ? { name: "Bolek", country: "PL" } : none)),
+      cpus: cpus.map((cpu, i) => (i === 1 ? { ...cpu, name: "Lolek", outfit: DEFAULT_OUTFIT } : cpu)),
+    };
+    const run = startRun([first], settings, 7, seeds(), "dsj2");
+    if (!run) throw new Error("no run");
+    const kept = keptOf(run, "board");
+    expect(parseSavedContest(json(kept))).toEqual(json(kept));
+    const broken = json(kept);
+    Object.assign(broken.settings.playerDetails[0] ?? {}, { name: 5 });
+    expect(parseSavedContest(broken)?.settings.playerDetails[0]).toEqual({ country: "PL" });
+    const { playerDetails: _none, ...older } = kept.settings;
+    expect(parseSavedContest(json({ ...kept, settings: older }))?.settings.playerDetails).toEqual(playerDetails);
+  });
+
   it("reads a team competition on one hill as released versions kept it, under way and finished", () => {
     for (const kept of [sample, fisOrder.at(-1)]) {
       if (kept === undefined) throw new Error("no state");
@@ -652,10 +684,10 @@ describe.runIf(first && second)("a kept team cup", () => {
   });
 
   it("keeps the names and colours of the teams a competition started with, and repairs hostile ones", () => {
-    let teams = teamsWithTeamName(DEFAULT_TEAM_SETTINGS.teams, 1, "Orły");
+    let teams = teamsWithDetail(DEFAULT_TEAM_SETTINGS.teams, 1, "name", "Orły");
     teams = teamsWithMemberName(teams, { slot: 1, member: 0 }, "Bolek");
     teams = teamsWithMemberName(teams, { slot: 0, member: 0 }, "Ala");
-    teams = teamsWithTeamOutfit(teams, 0, { ...DEFAULT_OUTFIT, pants: 3 });
+    teams = teamsWithDetail(teams, 0, "outfit", { ...DEFAULT_OUTFIT, pants: 3 });
     const editedSettings: CompetitionSettings = {
       ...DEFAULT_COMPETITION_SETTINGS,
       kind: "team",

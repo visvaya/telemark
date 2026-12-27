@@ -5,6 +5,7 @@ import {
   button,
   loseFocus,
   onEveryScreen,
+  openCompetitionSetup,
   openJumpFromStart,
   openMenu,
   openPastChallengeDay,
@@ -149,6 +150,21 @@ test("the setup and the board of a team competition pass an axe WCAG 2.2 AA scan
     "team competition setup with a team's jumpers and colours",
     "team competition board",
   ]);
+});
+
+test("the setup of an individual competition with a jumper's editor open and a list folded passes an axe scan", async ({
+  page,
+  traits,
+}, testInfo) => {
+  const result: Scan = { scanned: [], unverified: [] };
+  await openMenu(page);
+  await openCompetitionSetup(page, traits);
+  await press(button(page, "Edycja zawodnika: Aatu Lehtovaara"), traits);
+  await expect(page.getByRole("group", { name: "Edycja zawodnika: Aatu Lehtovaara" })).toBeVisible();
+  await press(button(page, "Gracze"), traits);
+  await scan(page, "competition setup with a jumper's editor", result);
+  await recordUnverified(testInfo, result.unverified);
+  expect(result.scanned).toEqual(["competition setup with a jumper's editor"]);
 });
 
 /** The button that starts the second round of a competition. */

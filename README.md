@@ -21,16 +21,18 @@ feature.
   (pause, half and quarter speed), the original's `.rpl` replays from your own copy of the game, and competitions
   of two rounds against up to eight computer jumpers with the original's levels and steering (or, as an option, the
   same jumpers landing later and falling less often): one hill, or a World Cup over several hills (also the
-  original's double cup) with cup points, standings and a podium.
+  original's double cup) with cup points, standings and a podium. Every player and computer
+  jumper can be given a name, a country with its flag or none, and colours of their own.
 - Playable too: team competitions, one to four teams of four jumpers, each jumper a player (up to sixteen) or a
   computer jumper with a level of its own; at first the player's team with computer jumpers against three computer
   teams. The second round runs in the order of the standings (FIS) or as in the original. One hill, or a team cup
   over several hills (also the double cup) with the original's cup points (200, 160, 120, 100), standings and a
-  podium. Each of the four teams can be named, its jumpers given names of their own and its kit colours chosen from
-  the twelve colours of each of the five parts, with a preview of the jumper.
+  podium. Each of the four teams can be named, given a country with its flag or none (the original has no
+  countries), its jumpers given names of their own and its kit colours chosen from the twelve colours of each of the
+  five parts, with a preview of the jumper.
 - A competition is kept on the device between visits and can be saved to a file and read on another device; a started
-  competition keeps the team names and chosen colours it started with; a player's team without colours of its own
-  wears the player's outfit.
+  competition keeps the names, countries and chosen colours it started with; a player's team without colours of
+  its own wears the player's outfit.
 - Playable at <https://telemark.visvaya.workers.dev> since 2026-10-13. The page can be installed and works
   offline after the first visit; every change on the default branch is published there once its checks pass
   (`docs/deployment.md`). Checked by hand on one iPhone and in one desktop browser; not yet on Android.

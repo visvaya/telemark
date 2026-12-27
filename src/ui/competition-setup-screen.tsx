@@ -6,17 +6,17 @@ import {
   type CompetitionKind,
   type CompetitionSettings,
 } from "../game/competition";
-import { RIVALS } from "../game/competition-rivals";
 import { cupSchedule } from "../game/cup";
 import type { HillChoice } from "../game/hill-choice";
-import type { Outfit } from "../game/outfit";
+import { DEFAULT_OUTFIT, type Outfit } from "../game/outfit";
 import { RIVAL_LANDINGS } from "../game/rival-landing";
 import type { HillRecord } from "../storage/save-data";
 import { formatDistance } from "./number-text";
 import { UI_TEXT } from "../text/ui-text";
 import { FlagIcon } from "./flag-icon";
+import { IndividualSetup, type SetupFolds } from "./individual-setup";
 import { RecordText } from "./record-text";
-import { Check, LevelSelect, RuleChoice } from "./setup-controls";
+import { Check, RuleChoice } from "./setup-controls";
 import { TeamSetup } from "./team-setup";
 import { useEntryFocus } from "./use-entry-focus";
 import { useLatest } from "./use-latest";
@@ -36,6 +36,8 @@ interface Props {
   playerOutfit?: Outfit | undefined;
   settings: CompetitionSettings;
   onChange: (settings: CompetitionSettings) => void;
+  /** Which lists of the individual setup are folded; kept by the game while it is open. */
+  folds: SetupFolds;
   /** Starts a competition on each of the hills, in this order. */
   onStart: (hills: HillChoice[]) => void;
   onBack: () => void;
@@ -80,8 +82,6 @@ const tickedIds = (hills: readonly HillChoice[], hillIds: readonly string[] | nu
     hills.map((h) => h.id),
     false,
   );
-
-const replaced = <T,>(list: readonly T[], at: number, value: T): T[] => list.map((v, i) => (i === at ? value : v));
 
 /** One group of hills, each with its box, under a small heading when there are two groups. */
 function HillGroup({
@@ -173,83 +173,6 @@ function HillsChoice({
   );
 }
 
-/** The computer jumpers, each with its box and level, and whether their jumps are watched. */
-function RivalsChoice({
-  settings,
-  onChange,
-}: {
-  settings: CompetitionSettings;
-  onChange: (settings: CompetitionSettings) => void;
-}) {
-  return (
-    <section className="settings-group" aria-labelledby="contest-cpus">
-      <h2 className="hill-section-title" id="contest-cpus">
-        {T().cpus}
-      </h2>
-      <ul className="contest-rivals">
-        {settings.cpus.map((cpu, i) => {
-          const rival = RIVALS[i];
-          if (!rival) return null;
-          return (
-            <li key={rival.name} className={cpu.on ? "contest-rival" : "contest-rival contest-rival-off"}>
-              <Check
-                label={
-                  <>
-                    <FlagIcon country={rival.country} /> {rival.name}
-                  </>
-                }
-                checked={cpu.on}
-                onChange={(on) => onChange({ ...settings, cpus: replaced(settings.cpus, i, { ...cpu, on }) })}
-              />
-              <LevelSelect
-                name={rival.name}
-                value={cpu.level}
-                onChange={(level) => onChange({ ...settings, cpus: replaced(settings.cpus, i, { ...cpu, level }) })}
-              />
-            </li>
-          );
-        })}
-      </ul>
-      <Check
-        label={T().watchCpu}
-        checked={settings.watchCpu}
-        onChange={(watchCpu) => onChange({ ...settings, watchCpu })}
-      />
-    </section>
-  );
-}
-
-/** The players and computer jumpers of an individual competition. */
-function IndividualSetup({
-  settings,
-  onChange,
-}: {
-  settings: CompetitionSettings;
-  onChange: (settings: CompetitionSettings) => void;
-}) {
-  return (
-    <>
-      <section className="settings-group" aria-labelledby="contest-players">
-        <h2 className="hill-section-title" id="contest-players">
-          {T().players}
-        </h2>
-        <div className="contest-slots">
-          {settings.players.map((on, i) => (
-            <Check
-              // oxlint-disable-next-line react/no-array-index-key -- the places are fixed, eight of them
-              key={i}
-              label={T().playerName(i + 1)}
-              checked={on}
-              onChange={(next) => onChange({ ...settings, players: replaced(settings.players, i, next) })}
-            />
-          ))}
-        </div>
-      </section>
-      <RivalsChoice settings={settings} onChange={onChange} />
-    </>
-  );
-}
-
 /** What waits for the answer to the question: the start of the setup as it is then, or a chosen file. */
 type Pending = { kind: "start" } | { kind: "file"; contestKind: CompetitionKind; go: () => void };
 
@@ -294,6 +217,36 @@ function useReplacing(
   return { asked, setPending, replacing, answerYes, fileMessage, onFile };
 }
 
+/** The rules of every jump of the competition: what a disqualification costs, and how the rivals land. */
+function JumpRules({
+  settings,
+  onChange,
+}: {
+  settings: CompetitionSettings;
+  onChange: (settings: CompetitionSettings) => void;
+}) {
+  return (
+    <>
+      <RuleChoice
+        id="contest-dq"
+        title={T().disqualificationRule}
+        rules={DISQUALIFICATION_RULES}
+        names={T().disqualificationRules}
+        value={settings.disqualification}
+        onChange={(disqualification) => onChange({ ...settings, disqualification })}
+      />
+      <RuleChoice
+        id="contest-landing"
+        title={T().rivalLanding}
+        rules={RIVAL_LANDINGS}
+        names={T().rivalLandings}
+        value={settings.rivalLanding}
+        onChange={(rivalLanding) => onChange({ ...settings, rivalLanding })}
+      />
+    </>
+  );
+}
+
 /** Why the competition cannot start: the ids are what the start button is described by. */
 function StartProblems({ nobody, noHill }: { nobody: boolean; noHill: boolean }) {
   return (
@@ -322,6 +275,7 @@ export function CompetitionSetupScreen({
   playerOutfit,
   settings,
   onChange,
+  folds,
   onStart,
   onBack,
   focusOnEntry,
@@ -379,24 +333,14 @@ export function CompetitionSetupScreen({
       {team ? (
         <TeamSetup settings={settings} playerOutfit={playerOutfit} onChange={onChange} />
       ) : (
-        <IndividualSetup settings={settings} onChange={onChange} />
+        <IndividualSetup
+          settings={settings}
+          ownOutfit={playerOutfit ?? DEFAULT_OUTFIT}
+          folds={folds}
+          onChange={onChange}
+        />
       )}
-      <RuleChoice
-        id="contest-dq"
-        title={T().disqualificationRule}
-        rules={DISQUALIFICATION_RULES}
-        names={T().disqualificationRules}
-        value={settings.disqualification}
-        onChange={(disqualification) => onChange({ ...settings, disqualification })}
-      />
-      <RuleChoice
-        id="contest-landing"
-        title={T().rivalLanding}
-        rules={RIVAL_LANDINGS}
-        names={T().rivalLandings}
-        value={settings.rivalLanding}
-        onChange={(rivalLanding) => onChange({ ...settings, rivalLanding })}
-      />
+      <JumpRules settings={settings} onChange={onChange} />
       <div className="menu">
         <button
           type="button"

@@ -1,3 +1,4 @@
+import { COUNTRY_CODES, type CountryCode } from "../render/flags";
 import { fontDraws } from "../render/pixel-font";
 import type { BorlandRandom } from "../sim/borland-random";
 import type { CompetitionState, Competitor, StandingRow } from "./competition";
@@ -53,6 +54,22 @@ export const CONTROLS = ["player", "cpu"] as const;
 export const SECOND_ROUND_RULES = ["fis", "original"] as const;
 type SecondRoundRule = (typeof SECOND_ROUND_RULES)[number];
 
+/** What a player may set for a team or a jumper; a field absent takes the default of its place. */
+export interface Details {
+  name?: string;
+  /** Null for no country. */
+  country?: CountryCode | null;
+  outfit?: Outfit;
+}
+
+/** `target` with one of its details changed; undefined takes the default back. */
+export function withDetail<T extends Details, K extends keyof T>(target: T, key: K, value: T[K] | undefined): T {
+  const next = { ...target };
+  if (value === undefined) Reflect.deleteProperty(next, key);
+  else next[key] = value;
+  return next;
+}
+
 interface TeamMemberSetting {
   control: (typeof CONTROLS)[number];
   /** The level of a computer jumper; a player's is kept for when the computer takes the member over. */
@@ -61,12 +78,8 @@ interface TeamMemberSetting {
   name?: string;
 }
 
-interface TeamSetting {
+interface TeamSetting extends Details {
   on: boolean;
-  /** A name of the player's own; absent for the default name of the place. */
-  name?: string;
-  /** Colours of the player's own; absent for the team's default colours. */
-  outfit?: Outfit;
   members: readonly TeamMemberSetting[];
 }
 
@@ -110,10 +123,22 @@ function parseTeamMember(read: unknown, member: TeamMemberSetting): TeamMemberSe
   };
 }
 
-/** Reads a team's own colours; undefined when none are stored, each bad part taking the team's default colour. */
-function parseTeamOutfit(v: unknown, slot: number): Outfit | undefined {
-  if (typeof v !== "object" || v === null || Array.isArray(v)) return undefined;
-  return parseOutfit(v, TEAM_LEADS[slot]?.outfit ?? DEFAULT_OUTFIT);
+/** A stored choice of a country: a code, or null for none; undefined, the team's own, for anything else. */
+const countryChoiceOf = (v: unknown): CountryCode | null | undefined =>
+  v === null ? null : COUNTRY_CODES.find((code) => code === v);
+
+/** Reads stored details: a field missing or unreadable takes its default, a bad colour that of `outfitFallback`. */
+export function parseDetails(v: unknown, outfitFallback: Outfit): Details {
+  const name = cleanTeamName(field(v, "name"));
+  const country = countryChoiceOf(field(v, "country"));
+  const outfit = field(v, "outfit");
+  return {
+    ...(name === undefined ? {} : { name }),
+    ...(country === undefined ? {} : { country }),
+    ...(typeof outfit !== "object" || outfit === null || Array.isArray(outfit)
+      ? {}
+      : { outfit: parseOutfit(outfit, outfitFallback) }),
+  };
 }
 
 /**
@@ -127,12 +152,9 @@ export function parseTeamSettings(v: unknown): TeamSettings {
     const team = itemOf(stored, i);
     const on = field(team, "on");
     const members = field(team, "members");
-    const name = cleanTeamName(field(team, "name"));
-    const outfit = parseTeamOutfit(field(team, "outfit"), i);
     return {
       on: typeof on === "boolean" ? on : dflt.on,
-      ...(name === undefined ? {} : { name }),
-      ...(outfit === undefined ? {} : { outfit }),
+      ...parseDetails(team, TEAM_LEADS[i]?.outfit ?? DEFAULT_OUTFIT),
       members: dflt.members.map((member, m) => parseTeamMember(itemOf(members, m), member)),
     };
   });
@@ -163,13 +185,14 @@ export function teamsWithMembers(
   );
 }
 
-/** The teams with the name of the team in this place changed; undefined takes the default name back. */
-export function teamsWithTeamName(teams: Teams, slot: number, name: string | undefined): Teams {
-  return teams.map((team, i) => {
-    if (i !== slot) return team;
-    const { name: _old, ...rest } = team;
-    return name === undefined ? rest : { ...rest, name };
-  });
+/** The teams with the name, country or colours of the team in this place changed; undefined takes the default back. */
+export function teamsWithDetail<K extends keyof Details>(
+  teams: Teams,
+  slot: number,
+  key: K,
+  value: Teams[number][K] | undefined,
+): Teams {
+  return teams.map((team, i) => (i === slot ? withDetail<Teams[number], K>(team, key, value) : team));
 }
 
 /** The teams with the name of one member of a team changed; undefined takes the default name back. */
@@ -182,21 +205,8 @@ export function teamsWithMemberName(
     if (i !== slot) return team;
     return {
       ...team,
-      members: team.members.map((m, j) => {
-        if (j !== member) return m;
-        const { name: _old, ...rest } = m;
-        return name === undefined ? rest : { ...rest, name };
-      }),
+      members: team.members.map((m, j) => (j === member ? withDetail(m, "name", name) : m)),
     };
-  });
-}
-
-/** The teams with the colours of the team in this place changed; undefined takes the default colours back. */
-export function teamsWithTeamOutfit(teams: Teams, slot: number, outfit: Outfit | undefined): Teams {
-  return teams.map((team, i) => {
-    if (i !== slot) return team;
-    const { outfit: _old, ...rest } = team;
-    return outfit === undefined ? rest : { ...rest, outfit };
   });
 }
 

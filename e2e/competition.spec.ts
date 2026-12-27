@@ -749,7 +749,8 @@ test("every name of a full field keeps one line, whole, at every width from 375 
         .filter((n) => {
           // oxlint-disable-next-line unicorn/prefer-number-coercion -- lineHeight is a CSS string ("18px"); Number() would give NaN
           const lineHeight = Number.parseFloat(getComputedStyle(n).lineHeight);
-          return n.scrollWidth > n.clientWidth || n.clientHeight > 1.5 * lineHeight;
+          const head = n.querySelector(".contest-numbered-head") ?? n;
+          return head.scrollWidth > head.clientWidth || n.clientHeight > 1.5 * lineHeight;
         })
         .map((n) => n.textContent),
     );
@@ -805,7 +806,8 @@ test("the widest usual distance and points fit their column, so the board does n
           names.filter((n) => {
             // oxlint-disable-next-line unicorn/prefer-number-coercion -- lineHeight is a CSS string ("18px"); Number() would give NaN
             const lineHeight = Number.parseFloat(getComputedStyle(n).lineHeight);
-            return n.scrollWidth > n.clientWidth || n.clientHeight > 1.5 * lineHeight;
+            const head = n.querySelector(".contest-numbered-head") ?? n;
+            return head.scrollWidth > head.clientWidth || n.clientHeight > 1.5 * lineHeight;
           }).length,
       );
       // The text itself against its box, as the layout audit measures it: a block span keeps its box when text spills.

@@ -7,7 +7,7 @@ import { FlagIcon } from "./flag-icon";
  * renamed team's flag is the only thing that says it.
  */
 export function TeamTitle({ slot, teams }: { slot: number; teams?: TeamSettings["teams"] }) {
-  const country = teamCountry(slot);
+  const country = teamCountry(slot, teams);
   return (
     <>
       {country !== null && (

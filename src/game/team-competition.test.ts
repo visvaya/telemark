@@ -22,10 +22,9 @@ import {
   teamStandings,
   teamsWithMemberName,
   teamsWithMembers,
-  teamsWithTeamName,
   teamsWithTeamOn,
-  teamsWithTeamOutfit,
   type TeamSettings,
+  teamsWithDetail,
 } from "./team-competition";
 import { DEFAULT_OUTFIT } from "./outfit";
 
@@ -437,18 +436,33 @@ describe("team names and colours", () => {
 
   it("changes one name or outfit without mutating the settings, and takes a default back", () => {
     const teams = DEFAULT_TEAM_SETTINGS.teams;
-    const named = teamsWithTeamName(teams, 1, "Orzeł");
+    const named = teamsWithDetail(teams, 1, "name", "Orzeł");
     expect(named[1]?.name).toBe("Orzeł");
     expect(teams[1]).not.toHaveProperty("name");
-    expect(teamsWithTeamName(named, 1, undefined)[1]).not.toHaveProperty("name");
+    expect(teamsWithDetail(named, 1, "name", undefined)[1]).not.toHaveProperty("name");
     const member = teamsWithMemberName(named, { slot: 1, member: 2 }, "Nowak");
     expect(member[1]?.members[2]?.name).toBe("Nowak");
     expect(member[1]?.members[1]).toBe(teams[1]?.members[1]);
     expect(teamsWithMemberName(member, { slot: 1, member: 2 }, undefined)[1]?.members[2]).not.toHaveProperty("name");
     const outfit = { ...DEFAULT_OUTFIT, pants: 2 };
-    const dressed = teamsWithTeamOutfit(named, 2, outfit);
+    const dressed = teamsWithDetail(named, 2, "outfit", outfit);
     expect(dressed[2]?.outfit).toEqual(outfit);
-    expect(teamsWithTeamOutfit(dressed, 2, undefined)[2]).not.toHaveProperty("outfit");
+    expect(teamsWithDetail(dressed, 2, "outfit", undefined)[2]).not.toHaveProperty("outfit");
     expect(teams[2]?.outfit).toBeUndefined();
+  });
+});
+
+describe("the country of a team", () => {
+  it("reads a chosen country, or none, and takes the team's own for anything else", () => {
+    const stored = { teams: [{ country: "PL" }, { country: null }, { country: "XX" }, { country: 3 }] };
+    const read = parseTeamSettings(stored).teams;
+    expect(read.map((team) => team.country)).toEqual(["PL", null, undefined, undefined]);
+    expect(read[2]).not.toHaveProperty("country");
+  });
+
+  it("is chosen for one team and taken back", () => {
+    const chosen = teamsWithDetail(DEFAULT_TEAM_SETTINGS.teams, 1, "country", null);
+    expect(chosen.map((team) => team.country)).toEqual([undefined, null, undefined, undefined]);
+    expect(teamsWithDetail(chosen, 1, "country", undefined)).toEqual(DEFAULT_TEAM_SETTINGS.teams);
   });
 });

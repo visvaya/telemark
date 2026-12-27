@@ -15,6 +15,7 @@ import {
   type CompetitionState,
   type JumpScore,
 } from "./competition";
+import { PLAYER_OUTFITS } from "./competition-rivals";
 import { ORIGINAL_HILL_COUNTRY, OWN_HILLS } from "./hill-choice";
 
 const score = (points: number, distanceM = 100): JumpScore => ({ distanceM, points, fell: false });
@@ -27,6 +28,40 @@ const allOff: CompetitionSettings = {
 };
 
 describe("competition settings", () => {
+  it("keeps what is set for each jumper's place, and reads a bad field as its default", () => {
+    const read = parseCompetitionSettings({
+      playerDetails: [
+        { name: " Bolek ", country: "PL" },
+        { name: 3, country: "XX", outfit: { pants: 5 } },
+      ],
+      cpus: [
+        { on: true, level: 3, name: "", country: null, outfit: "red" },
+        { on: false, level: 1, name: "Lolek" },
+      ],
+    });
+    expect(read.playerDetails.slice(0, 3)).toEqual([
+      { name: "Bolek", country: "PL" },
+      { outfit: { ...PLAYER_OUTFITS[0], pants: 5 } },
+      {},
+    ]);
+    expect(read.cpus.slice(0, 3)).toEqual([
+      { on: true, level: 3, country: null },
+      { on: false, level: 1, name: "Lolek" },
+      DEFAULT_COMPETITION_SETTINGS.cpus[2],
+    ]);
+    expect(DEFAULT_COMPETITION_SETTINGS.playerDetails).toEqual(Array.from({ length: 8 }, () => ({})));
+  });
+
+  it("draws the same competition from a seed whatever is set for the jumpers", () => {
+    const { playerDetails, cpus } = DEFAULT_COMPETITION_SETTINGS;
+    const named: CompetitionSettings = {
+      ...DEFAULT_COMPETITION_SETTINGS,
+      playerDetails: playerDetails.map(() => ({ name: "Bolek", country: "PL" })),
+      cpus: cpus.map((cpu) => ({ ...cpu, name: "Lolek", country: null })),
+    };
+    expect(startCompetition(named, 7)).toEqual(startCompetition(DEFAULT_COMPETITION_SETTINGS, 7));
+  });
+
   it("can hold every hill the game offers, own and original, so 'select all' keeps them all", () => {
     expect(OWN_HILLS.length + ORIGINAL_HILL_COUNTRY.length).toBeLessThanOrEqual(MAX_CHOSEN_HILL_COUNT);
   });

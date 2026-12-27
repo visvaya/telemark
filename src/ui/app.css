@@ -1972,17 +1972,9 @@ h2 {
 }
 
 /*
- * The places of the players side by side, as many columns as fit (two on a phone held upright): a column holds the
- * box and a name of seven characters with a character to spare.
- */
-.contest-slots {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(calc(var(--check-text-x) + 8 * var(--screen-char)), 1fr));
-}
-
-/*
- * The computer jumpers: each a box with the flag and the name, and its level. Where the screen is narrow the level
- * stands under the name, lined up with its text and close to it, with more room before the next jumper.
+ * The players and computer jumpers: each a box with the flag and the name, a computer jumper's level and the button
+ * of the editor. Where the screen is narrow they stand under the name, lined up with its text and close to it, with
+ * more room before the next jumper.
  */
 .contest-rivals {
   display: flex;
@@ -1999,9 +1991,33 @@ h2 {
   align-items: flex-start;
 }
 
-.contest-rival .pixel-select {
+.contest-rival > .pixel-select {
   margin-left: var(--check-text-x);
   min-width: 10em;
+}
+
+/* A jumper's editor stands under its row, at the indent of what belongs to it. */
+.contest-jumper-editor {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  box-sizing: border-box;
+  padding-left: var(--check-text-x);
+  overflow-wrap: anywhere;
+}
+
+/* The columns of the list are sized by their boxes and levels, never by an editor, which takes their whole width. */
+.contest-rival > .contest-jumper-editor {
+  grid-column: 1 / -1;
+  align-self: stretch;
+  width: 0;
+  min-width: 100%;
+  padding-bottom: 14px;
+}
+
+.contest-jumper-editor > .outfit-editor {
+  align-self: stretch;
 }
 
 /* The choice of watching them belongs to all of them: it stands apart from the last jumper's level. */
@@ -2031,8 +2047,14 @@ h2 {
       align-items: center;
     }
 
-    .contest-rival .pixel-select {
+    .contest-rival > .pixel-select {
       margin-left: 0;
+    }
+
+    /* The button of the editor has a line of its own, under the name. */
+    .contest-rival > .pixel-button {
+      grid-column: 1 / -1;
+      justify-self: start;
     }
   }
 }
@@ -2323,7 +2345,8 @@ h2 {
 }
 
 /* The button's frame shows with the focus: its marker stands at the edge of the text above it. */
-.screen .contest-team-setup > .pixel-button {
+.screen .contest-team-setup > .pixel-button,
+.screen .contest-rival > .pixel-button {
   justify-content: flex-start;
   align-items: center;
   margin-left: calc(var(--check-text-x) + var(--frame-outset));
@@ -2332,6 +2355,7 @@ h2 {
 /* A name's field and what is said under it: the pair shrinks with a narrow screen, as the field alone would. */
 .name-entry {
   min-width: 0;
+  max-width: 100%;
 }
 
 .name-entry > input {
@@ -2521,17 +2545,19 @@ h2 {
 
 /* The colours of a team under its button: the preview stays with the colours in the scrolling setup. */
 .contest-team-outfit {
+  padding-bottom: 14px;
   width: calc(100% - var(--check-text-x));
   min-width: 0;
 }
 
-.contest-team-outfit .outfit-editor {
+:is(.contest-team-outfit, .contest-jumper-editor) .outfit-editor {
   gap: 12px;
 }
 
-.contest-team-outfit .outfit-preview {
+:is(.contest-team-outfit, .contest-jumper-editor) .outfit-preview {
   position: static;
   margin-top: 0;
+  margin-inline: 0;
 }
 
 /* The last team on cannot be switched off: its box is quieter and takes no press. */
@@ -2727,6 +2753,33 @@ h2 {
 
 .cup-step-who.contest-player .cup-step-name {
   color: var(--tone-cyan);
+}
+
+/* A name cut before the number it ends with: the ellipsis stands before the number. */
+.contest-numbered {
+  display: flex;
+  align-items: baseline;
+}
+
+/* A flag as a flex item of its own takes no vertical-align: this keeps it where it stands beside other names. */
+.contest-numbered > .flag-icon {
+  position: relative;
+  top: 0.15em;
+}
+
+.cup-step-name.contest-numbered {
+  justify-content: center;
+}
+
+.contest-numbered-head {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.contest-numbered-number {
+  flex: none;
+  white-space: pre;
 }
 
 .cup-step-points {
