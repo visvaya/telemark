@@ -594,7 +594,7 @@ export const messages: Messages = {
     reportsOn: "Lähetä virheraportit: päällä",
     reportsOff: "Lähetä virheraportit: pois",
     reportsNote:
-      "Päällä ollessaan peli lähettää Sentrylle lyhyitä raportteja virheistä. Muutos tulee voimaan heti. Lisätietoja: ”Tietoja pelistä”, kohta ”Tietosuoja”.",
+      "Kun asetus on päällä, peli lähettää Sentrylle lyhyitä raportteja virheistä. Muutos tulee voimaan heti. Lisätietoja: ”Tietoja pelistä”, kohta ”Tietosuoja”.",
     tiltRefused: "Liiketunnistinta ei sallittu: hyppääjän noja säädetään sormella.",
     browserFullscreen: "Selain avasi tämän koko näytön tilan. Voit poistua siitä näppäimellä F11.",
   },

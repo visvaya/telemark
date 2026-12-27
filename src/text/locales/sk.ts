@@ -605,7 +605,7 @@ export const messages: Messages = {
     reportsOn: "Posielať hlásenia chýb: zap.",
     reportsOff: "Posielať hlásenia chýb: vyp.",
     reportsNote:
-      "Keď je zapnuté, hra pošle Sentry krátke hlásenia o chybách. Zmena platí hneď. Podrobnosti: „O hre“, časť „Súkromie“.",
+      "Keď je zapnuté, hra posiela Sentry krátke hlásenia o chybách. Zmena platí hneď. Podrobnosti: „O hre“, časť „Súkromie“.",
     tiltRefused: "Chýba súhlas s použitím senzora pohybu: skokana nakláňaš prstom.",
     browserFullscreen: "Režim celej obrazovky zapol prehliadač. Vypneš ho klávesom F11.",
   },

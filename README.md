@@ -208,10 +208,10 @@ release from the offline cache may not be able to fetch it, and then sends nothi
 A report holds the error with the places in the game's own files where it happened, the version of the game, the user
 agent of the browser (which names the browser and system), the screen that was open and the time. Quoted parts of a
 message and addresses in it are removed, except the name of a property in the browser's own "Cannot read properties of
-undefined (reading 'name')" and its "Cannot set" form. It holds no saves, settings, names, replays, files, query string of the page,
-cookies, breadcrumbs, session replay or tracing. The same error is sent once per page load, and at most five errors.
-Offline, a report is dropped. The game sends no IP address and tells Sentry not to infer one; as any server, Sentry
-sees the address a request comes from.
+undefined (reading 'name')", or of null, and its "Cannot set" form. It holds no saves, settings, names, replays, files,
+query string of the page, cookies, breadcrumbs, session replay or tracing. The same error is sent once per page load,
+and at most five errors. Offline, a report is dropped. The game sends no IP address and tells Sentry not to infer one;
+as any server, Sentry sees the address a request comes from.
 
 - Recipient, processing for the controller: Functional Software, Inc. (Sentry), 45 Fremont Street, San Francisco, USA.
 - Storage: Sentry's EU region (Frankfurt, Germany), for
