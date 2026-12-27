@@ -478,7 +478,7 @@ describe("texts read when a module is imported", () => {
     expect(textReadsAtImport("sample.ts", source)).toHaveLength(2);
   });
 
-  const ENTRIES = new Set(["main.tsx", join("server", "worker.ts")]);
+  const ENTRIES = new Set(["main.tsx", "start-reports.ts", join("server", "worker.ts")]);
   const files = readdirSync(SRC, { recursive: true, encoding: "utf8" }).filter(
     // The module of the texts declares them; nothing there reads one.
     (file) => /\.tsx?$/u.test(file) && !/\.test\.tsx?$/u.test(file) && file !== join("text", "ui-text.ts"),

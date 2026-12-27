@@ -146,13 +146,15 @@ test("the page's inline script keeps to ES5, so every browser can read it", () =
   }
 });
 
-// The one thing from another origin: the visit counter (src/pwa/visit-counter.ts), its script and the address it reports to.
+// What comes from or goes to another origin: the visit counter (src/pwa/visit-counter.ts), its script and the
+// address it reports to, and the host of the error reports (scripts/lib/error-reports.mjs).
 const VISIT_COUNTER = {
   SCRIPT: "https://static.cloudflareinsights.com/beacon.min.js",
   REPORTS: "https://cloudflareinsights.com",
 };
+const ERROR_REPORTS = "https://o4510619377270784.ingest.de.sentry.io";
 
-test("the shipped policy allows from other origins only the visit counter, no evaluated script, inline only by hash", () => {
+test("the shipped policy allows from other origins only the visit counter and error reports, no evaluated script, inline only by hash", () => {
   const policy = value(headersForPath(SHIPPED, "/"), "Content-Security-Policy") ?? "";
   const directives = new Map(
     policy.split(";").map((directive) => {
@@ -164,7 +166,7 @@ test("the shipped policy allows from other origins only the visit counter, no ev
   // The page's own inline scripts and no other: a changed script is refused until its new hash is written here.
   assert.equal(INLINE_SCRIPT_SOURCES.length, 1, "the check for an old browser in index.html");
   assert.deepEqual(directives.get("script-src"), ["'self'", ...INLINE_SCRIPT_SOURCES, VISIT_COUNTER.SCRIPT]);
-  assert.deepEqual(directives.get("connect-src"), ["'self'", VISIT_COUNTER.REPORTS]);
+  assert.deepEqual(directives.get("connect-src"), ["'self'", VISIT_COUNTER.REPORTS, ERROR_REPORTS]);
   // The fonts are data: addresses inside the stylesheet, but the Japanese one, which is a file of the game itself.
   assert.deepEqual(directives.get("font-src"), ["'self'", "data:"]);
   assert.deepEqual(directives.get("object-src"), ["'none'"]);

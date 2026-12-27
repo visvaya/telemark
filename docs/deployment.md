@@ -136,8 +136,8 @@ A single source: `public/_headers` (the Cloudflare static assets format). The te
 (`scripts/serve-dist.mjs`) applies the same file, so the browser tests run under the production policy.
 
 - All responses: `Content-Security-Policy` (own address only, apart from the visit counter's script and report
-  address, README "Privacy"; no styles inlined in the page and one inline script, the check for an old browser,
-  allowed by its hash; fonts only as `data:`), `Permissions-Policy`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`.
+  address and the host of the error reports, README "Privacy"; no styles inlined in the page and one inline script, the
+  check for an old browser, allowed by its hash; fonts only as `data:`), `Permissions-Policy`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`.
 - `/assets/*`: `Cache-Control: no-cache`, like the other files. The long cache (`immutable`) was removed: for a
   few seconds after a deployment a file of the new release can be unavailable on the server that happens to answer
   (observed), and the host attached the header to that 404 too, which the browser would keep for a year. The game's
@@ -189,6 +189,7 @@ Repository settings the workflow uses:
 | --- | --- | --- |
 | `DEPLOY_ENABLED` | repository variable | `true` enables automatic publication; any other value suspends it |
 | `PRODUCTION_URL` | repository variable | the public address of the game, without a path |
+| `SENTRY_DSN` | repository variable | where the game sends error reports, a Sentry DSN; the build writes it into the page and fails when `public/_headers` does not allow its host; empty turns the reports off. A change of it changes the package, so it takes a new version |
 | `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` | secrets of the `production` environment | publication and rollback; the environment is restricted to the `master` branch |
 
 A pull request that changes `deploy/`, the server, what the server is built from or the workflow checks the tool

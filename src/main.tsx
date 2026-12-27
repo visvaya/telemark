@@ -1,3 +1,5 @@
+// First, ahead of React and the game's modules: src/start-reports.ts says which errors of the start it reaches.
+import { started } from "./start-reports";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import "./ui/fonts.css";
@@ -9,6 +11,7 @@ import { UI_LANGUAGE } from "./text/ui-text";
 import { App } from "./ui/app";
 import "./ui/app.css";
 import { showFirstLanguage, startChoices } from "./ui/language-loading";
+import { startPrivacy } from "./ui/start-privacy";
 import { EXTRA_SIGNS, showSignFaces } from "./ui/language-signs";
 import { webFontsReady } from "./ui/web-fonts";
 
@@ -34,6 +37,7 @@ if (Reflect.get(navigator, "standalone") === true && viewportTag !== null && pag
 // font and moved later. It speaks the language saved in the settings, or else the browser's, with the signs in the
 // font saved there.
 async function start(container: Element): Promise<void> {
+  const { privacy, showQuestions } = startPrivacy(started);
   const saved = loadSave(detectBackend()).then((save) => save.settings);
   const { language: wanted, signFont } = await startChoices(saved, navigator.languages);
   // Where the files of that language cannot be fetched: the browser's, then English, then Polish. With none of them
@@ -44,13 +48,14 @@ async function start(container: Element): Promise<void> {
     webFontsReady(document.fonts, undefined, undefined, signFont === "pixel" ? EXTRA_SIGNS[wanted] : undefined),
   ]);
   if (!shown) return;
+  showQuestions();
   // Another language than the wanted one is shown where its files are missing: its signs may need a font of their own.
   if (signFont === "pixel" && UI_LANGUAGE !== wanted)
     await webFontsReady(document.fonts, undefined, undefined, EXTRA_SIGNS[UI_LANGUAGE]);
   showSignFaces(UI_LANGUAGE, signFont, document.documentElement.style);
   createRoot(container).render(
     <StrictMode>
-      <App diagnostics={diagnostics} />
+      <App diagnostics={diagnostics} privacy={privacy} />
     </StrictMode>,
   );
 }

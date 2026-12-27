@@ -604,6 +604,10 @@ export const messages: Messages = {
     countVisitsOn: "Štej moje obiske: vkl.",
     countVisitsOff: "Štej moje obiske: izkl.",
     countVisitsNote: "Sprememba velja od naslednjega nalaganja igre. Podrobnosti: »O igri«, del »Zasebnost«.",
+    reportsOn: "Pošiljaj poročila o napakah: vkl.",
+    reportsOff: "Pošiljaj poročila o napakah: izkl.",
+    reportsNote:
+      "Ko je vključeno, igra pošilja Sentryju kratka poročila o napakah. Sprememba velja takoj. Podrobnosti: »O igri«, del »Zasebnost«.",
     tiltRefused: "Ni dovoljenja za senzor gibanja: skakalca nagibaš s prstom.",
     browserFullscreen: "Ta celozaslonski način je vklopil brskalnik. Izklopiš ga s tipko F11.",
   },
@@ -626,6 +630,24 @@ export const messages: Messages = {
       "zelena",
     ],
     preview: "Predogled skakalca v izbranem dresu",
+  },
+
+  consent: {
+    label: "Tvoje odločitve o podatkih",
+    summary: "Vsako od teh se zgodi šele, ko rečeš da. Če rečeš ne, igra deluje enako.",
+    underAge: "Če še nimaš 16 let, odloča eden od staršev ali skrbnik.",
+    details: "Kaj se pošlje, komu in za koliko časa",
+    reports: {
+      question: "Pošiljati poročila o~napakah?",
+      summary: "Ko gre kaj narobe, podjetje Sentry dobi kratek opis napake, brez shranjenih iger, imen in datotek.",
+    },
+    visits: {
+      question: "Šteti tvoje obiske?",
+      summary:
+        "Skript podjetja Cloudflare pošlje naslov strani, čase nalaganja ter ime brskalnika in sistema. Tako se vidi, koliko ljudi igra.",
+    },
+    yes: "Da",
+    no: "Ne",
   },
 
   about: {
@@ -651,11 +673,20 @@ export const messages: Messages = {
         title: "Neodvisen projekt",
         text: "Telemark je neodvisen projekt, ki ni povezan z~avtorji ali založniki igre Deluxe Ski Jump. Datoteke DSJ2 niso del Telemarka: skakalnice iz DSJ2 igra prebere iz igralčeve lastne kopije.",
       },
-      {
-        title: "Zasebnost",
-        text: "Igra, objavljena na spletu, šteje obiske s~storitvijo Cloudflare Web Analytics. Ob vsakem nalaganju strani skript Cloudflare v~brskalniku prebere njen naslov, stran, s~katere je prišel obisk, čase nalaganja ter ime in različico brskalnika in sistema, nato pa jih pošlje Cloudflare; Cloudflare iz naslova IP določi državo. Skript na napravo ne zapiše ničesar, Cloudflare pa navaja, da obiskovalcem ne sledi med stranmi. Štetje izklopiš v~nastavitvah (»Štej moje obiske«); sprememba velja od naslednjega nalaganja igre. Izklop ali blokiranje skripta v~igri ničesar ne spremeni. Nastavitve, rekordi, posnetki in datoteke DSJ2 ostanejo v~brskalniku in se nikamor ne pošiljajo. Izziv dneva hrani na strežniku ime v~tabeli, skok z~rezultatom, čas njegovega začetka in pošiljanja ter kodo, ustvarjeno na napravi, še 30 dni po dnevu skoka; z~»Izbriši moje rezultate« na zaslonu izziva jih odstraniš prej. Ime in rezultat v~tabeli vidijo vsi, pri ponovljenem imenu tudi tri znake, narejene iz kode, po koncu dneva pa si lahko vsak ogleda skok. Čez dan strežnik pri kodi šteje porabljene poskuse. Omrežni naslov služi le omejevanju števila zahtev in se ne shrani. Strežnik ne sprašuje po e-pošti ali geslu.",
-      },
     ],
+    privacy: {
+      title: "Zasebnost",
+      paragraphs: [
+        "Za tu opisane podatke je odgovoren Maciej Budzyński (upravljavec). Z~vsakim vprašanjem ali zahtevo piši na visvaya@disroot.org.",
+        "Nastavitve, rekordi, posnetki in datoteke DSJ2 ostanejo v~brskalniku in se nikamor ne pošiljajo. Tam se shranijo tudi tvoji odgovori o~poročilih o~napakah in štetju obiskov, z~datumom in različico tega besedila.",
+        "Poročila o~napakah in štetje obiskov obstajajo samo v~igri, objavljeni na spletu, in samo potem, ko za vsako od njih rečeš da. Pravna podlaga je ta privolitev (člen 6(1)(a) Splošne uredbe o~varstvu podatkov). Ni ti je treba dati: brez nje igra deluje enako. Če še nimaš 16 let, odloča eden od staršev ali skrbnik.",
+        "Poročilo o~napaki pomaga najti in odpraviti napako. Vsebuje napako in mesto v~kodi, kjer se je zgodila, različico igre, ime in različico brskalnika in sistema, odprti zaslon in čas. Ne vsebuje shranjenih iger, nastavitev, imen, posnetkov ali datotek, nobenih piškotkov in nobenega zapisa tega, kar počneš. Igra vanj ne doda naslova IP in Sentry prosi, naj ga ne vzame iz povezave; kot vsak strežnik pa Sentry vidi, s~katerega naslova poročilo prihaja.",
+        "Poročila prejme Sentry: Functional Software, Inc., 45 Fremont Street, San Francisco, ZDA, ki jih obdeluje po naročilu upravljavca. Hranijo se v~Evropski uniji (Frankfurt, Nemčija) 30 dni. Sentry in njegovi podobdelovalci jih lahko obdelujejo tudi v~ZDA; pri tem se opirajo na okvir za varstvo zasebnosti podatkov EU-ZDA, kjer ta ne velja, pa na standardne pogodbene klavzule Evropske komisije. Pogodba o~obdelavi podatkov: https://sentry.io/legal/dpa/",
+        "Obiske šteje Cloudflare Web Analytics, da se vidi, koliko ljudi igra. Ob vsakem nalaganju igre skript podjetja Cloudflare v~brskalniku prebere naslov strani in strani, s~katere si prišel (brez dela za vprašajem), čase nalaganja ter ime in različico brskalnika in sistema ter jih pošlje podjetju Cloudflare, Inc. v~ZDA; Cloudflare državo določi po naslovu IP. Skript na napravi ne shrani ničesar, Cloudflare pa navaja, da obiskovalcev ne spremlja med spletnimi mesti. Vsi podatki se hranijo 7 dni, njihov vzorec pa do šest mesecev. Cloudflare jih lahko obdeluje zunaj Evropskega gospodarskega prostora na podlagi okvira za varstvo zasebnosti podatkov ali standardnih pogodbenih klavzul: https://www.cloudflare.com/cloudflare-customer-dpa/",
+        "Privolitev lahko kadar koli prekličeš v~nastavitvah. Poročila se nehajo pošiljati takoj, obiski pa se ne štejejo od naslednjega nalaganja igre; kar je bilo poslano prej, ostane zakonito. Zahtevaš lahko dostop do svojih podatkov, njihov popravek ali izbris, omejitev obdelave ali kopijo za prenos drugam. Poročilo nikogar ne imenuje, zato za iskanje svojega povej, kdaj približno se je napaka zgodila in kakšna je bila. Pritožiš se lahko predsedniku poljskega urada za varstvo osebnih podatkov: Prezes Urzędu Ochrony Danych Osobowych, ul. Stanisława Moniuszki 1A, 00-014 Warszawa (uodo.gov.pl). O~tebi se nič ne odloča samodejno in profiliranja ni.",
+        "Izziv dneva hrani na strežniku ime v~tabeli, skok z~rezultatom, čas njegovega začetka in pošiljanja ter kodo, ustvarjeno na napravi, še 30 dni po dnevu skoka; z~»Izbriši moje rezultate« na zaslonu izziva jih odstraniš prej. Ime in rezultat v~tabeli vidijo vsi, pri ponovljenem imenu tudi tri znake, narejene iz kode, po koncu dneva pa si lahko vsak ogleda skok. Čez dan strežnik pri kodi šteje porabljene poskuse. Omrežni naslov služi le omejevanju števila zahtev in se ne shrani. Strežnik ne sprašuje po e-pošti ali geslu.",
+      ],
+    },
   },
 
   install: {

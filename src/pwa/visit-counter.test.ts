@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_SETTINGS } from "../storage/save-data";
 import { addVisitCounter, countsVisits, VISIT_COUNTER } from "./visit-counter";
 
 const PERSON = {
@@ -10,12 +9,11 @@ const PERSON = {
 };
 
 describe("countsVisits", () => {
-  it("counts on the published address while the player leaves it on", () => {
-    expect(DEFAULT_SETTINGS.countVisits).toBe(true);
+  it("counts on the published address with the player's consent", () => {
     expect(countsVisits(PERSON, true)).toBe(true);
   });
 
-  it("does not count when the player turned it off", () => {
+  it("does not count without it", () => {
     expect(countsVisits(PERSON, false)).toBe(false);
   });
 

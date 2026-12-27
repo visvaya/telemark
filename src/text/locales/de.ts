@@ -616,6 +616,10 @@ export const messages: Messages = {
     countVisitsOn: "Meine Besuche zählen: an",
     countVisitsOff: "Meine Besuche zählen: aus",
     countVisitsNote: "Die Änderung gilt ab dem nächsten Laden des Spiels. Mehr: „Über das Spiel“, Teil „Datenschutz“.",
+    reportsOn: "Fehlerberichte senden: an",
+    reportsOff: "Fehlerberichte senden: aus",
+    reportsNote:
+      "Wenn an, sendet das Spiel kurze Berichte über Fehler an Sentry. Die Änderung gilt sofort. Mehr: „Über das Spiel“, Teil „Datenschutz“.",
     tiltRefused: "Kein Zugriff auf den Bewegungssensor: Die Vorlage steuerst du mit dem Finger.",
     browserFullscreen: "Diesen Vollbildmodus hat der Browser eingeschaltet. Du beendest ihn mit F11.",
   },
@@ -638,6 +642,25 @@ export const messages: Messages = {
       "grün",
     ],
     preview: "Vorschau des Springers im gewählten Outfit",
+  },
+
+  consent: {
+    label: "Deine Entscheidungen zu Daten",
+    summary: "Jedes davon geschieht nur nach deinem Ja. Bei einem Nein läuft das Spiel genauso.",
+    underAge: "Wenn du unter 16 bist, entscheiden deine Eltern oder eine sorgeberechtigte Person.",
+    details: "Was gesendet wird, an wen und wie lange",
+    reports: {
+      question: "Fehlerberichte senden?",
+      summary:
+        "Wenn etwas kaputtgeht, bekommt die Firma Sentry eine kurze Beschreibung des Fehlers, ohne Spielstände, Namen oder Dateien.",
+    },
+    visits: {
+      question: "Deine Besuche zählen?",
+      summary:
+        "Ein Skript von Cloudflare sendet die Seitenadresse, Ladezeiten und die Namen von Browser und System. So sieht man, wie viele spielen.",
+    },
+    yes: "Ja",
+    no: "Nein",
   },
 
   about: {
@@ -663,11 +686,20 @@ export const messages: Messages = {
         title: "Unabhängiges Projekt",
         text: "Telemark ist ein unabhängiges Projekt ohne Verbindung zu den Autoren oder Verlegern von Deluxe Ski Jump. Die DSJ2-Dateien gehören nicht zu Telemark: Die Schanzen aus DSJ2 liest das Spiel aus der eigenen Kopie des Spielers.",
       },
-      {
-        title: "Datenschutz",
-        text: "Das im Netz veröffentlichte Spiel zählt Besuche mit Cloudflare Web Analytics. Bei jedem Laden der Seite liest ein Skript von Cloudflare im Browser die Adresse der Seite, die Seite, von der der Aufruf kam, die Ladezeiten sowie Name und Version von Browser und System und sendet sie an Cloudflare; das Land bestimmt Cloudflare anhand der IP-Adresse. Das Skript speichert nichts auf dem Gerät, und Cloudflare erklärt, Besucher nicht über Websites hinweg zu verfolgen. Das Zählen schaltest du in den Einstellungen aus („Meine Besuche zählen“); die Änderung gilt ab dem nächsten Laden des Spiels. Ausschalten oder Blockieren des Skripts ändert nichts am Spiel. Einstellungen, Rekorde, Wiederholungen und DSJ2-Dateien bleiben im Browser und werden nirgendwohin gesendet. Die tägliche Herausforderung speichert auf dem Server den Namen in der Tabelle, den Sprung mit seinem Ergebnis, die Zeiten seines Starts und Sendens und einen auf dem Gerät erzeugten Code noch 30 Tage nach dem Tag des Sprungs; mit „Meine Ergebnisse löschen“ auf dem Bildschirm der Herausforderung verschwinden sie früher. Den Namen und das Ergebnis sehen in der Tabelle alle, bei gleichen Namen auch drei aus dem Code gebildete Zeichen, und nach Ablauf des Tages kann jeder den Sprung ansehen. Im Lauf des Tages zählt der Server beim Code die verbrauchten Versuche. Die Netzwerkadresse dient nur dazu, die Zahl der Anfragen zu begrenzen, und wird nicht gespeichert. Der Server fragt weder nach E-Mail noch nach Passwort.",
-      },
     ],
+    privacy: {
+      title: "Datenschutz",
+      paragraphs: [
+        "Für die hier beschriebenen Daten ist Maciej Budzyński verantwortlich. Schreib mit jeder Frage oder Forderung an visvaya@disroot.org.",
+        "Einstellungen, Rekorde, Wiederholungen und DSJ2-Dateien bleiben im Browser und werden nirgendwohin gesendet. Dort werden auch deine Antworten zu Fehlerberichten und zum Zählen der Besuche gespeichert, mit Datum und Version dieses Textes.",
+        "Fehlerberichte und das Zählen der Besuche gibt es nur im online veröffentlichten Spiel und nur, nachdem du jedem davon zugestimmt hast. Rechtsgrundlage ist diese Einwilligung (Art. 6 Abs. 1 Buchst. a DSGVO). Du musst sie nicht geben: Ohne sie läuft das Spiel genauso. Wenn du unter 16 bist, entscheiden deine Eltern oder eine sorgeberechtigte Person.",
+        "Ein Fehlerbericht hilft, einen Fehler zu finden und zu beheben. Er enthält den Fehler und die Stelle im Code, an der er auftrat, die Version des Spiels, Namen und Version von Browser und System, den offenen Bildschirm und die Zeit. Er enthält keine Spielstände, Einstellungen, Namen, Wiederholungen oder Dateien, keine Cookies und keine Aufzeichnung deines Verhaltens. Das Spiel schreibt keine IP-Adresse hinein und bittet Sentry, keine aus der Verbindung zu übernehmen; wie jeder Server sieht Sentry aber, von welcher Adresse ein Bericht kommt.",
+        "Die Berichte gehen an Sentry: Functional Software, Inc., 45 Fremont Street, San Francisco, USA, das sie im Auftrag des Verantwortlichen verarbeitet. Sie werden 30 Tage in der Europäischen Union (Frankfurt, Deutschland) gespeichert. Sentry und seine Unterauftragnehmer können sie auch in den USA verarbeiten; dafür stützen sie sich auf den Datenschutzrahmen EU-USA und, wo er nicht gilt, auf die Standardvertragsklauseln der Europäischen Kommission. Der Auftragsverarbeitungsvertrag: https://sentry.io/legal/dpa/",
+        "Die Besuche zählt Cloudflare Web Analytics, damit man sieht, wie viele spielen. Bei jedem Laden des Spiels liest ein Skript von Cloudflare im Browser die Adresse der Seite und der Seite, von der du kamst (ohne den Teil nach einem Fragezeichen), Ladezeiten sowie Namen und Version von Browser und System, und sendet sie an Cloudflare, Inc. in den USA; Cloudflare bestimmt das Land anhand der IP-Adresse. Das Skript speichert nichts auf dem Gerät, und Cloudflare erklärt, Besucher nicht über Websites hinweg zu verfolgen. Die vollen Daten werden 7 Tage gespeichert, eine Stichprobe bis zu sechs Monate. Cloudflare kann sie außerhalb des Europäischen Wirtschaftsraums verarbeiten, auf Grundlage des Datenschutzrahmens oder der Standardvertragsklauseln: https://www.cloudflare.com/cloudflare-customer-dpa/",
+        "Ein Ja kannst du jederzeit in den Einstellungen zurücknehmen. Berichte werden sofort nicht mehr gesendet, Besuche ab dem nächsten Laden nicht mehr gezählt; was vorher gesendet wurde, bleibt rechtmäßig. Du kannst Auskunft über deine Daten verlangen, ihre Berichtigung oder Löschung, die Einschränkung der Verarbeitung oder eine Kopie zum Mitnehmen. Ein Bericht nennt niemanden, gib also ungefähr an, wann der Fehler auftrat und welcher es war, damit deiner gefunden wird. Beschweren kannst du dich beim Präsidenten des polnischen Amts für den Schutz personenbezogener Daten: Prezes Urzędu Ochrony Danych Osobowych, ul. Stanisława Moniuszki 1A, 00-014 Warszawa (uodo.gov.pl). Über dich wird nichts automatisch entschieden, und es gibt kein Profiling.",
+        "Die tägliche Herausforderung speichert auf dem Server den Namen in der Tabelle, den Sprung mit seinem Ergebnis, die Zeiten seines Starts und Sendens und einen auf dem Gerät erzeugten Code noch 30 Tage nach dem Tag des Sprungs; mit „Meine Ergebnisse löschen“ auf dem Bildschirm der Herausforderung verschwinden sie früher. Den Namen und das Ergebnis sehen in der Tabelle alle, bei gleichen Namen auch drei aus dem Code gebildete Zeichen, und nach Ablauf des Tages kann jeder den Sprung ansehen. Im Lauf des Tages zählt der Server beim Code die verbrauchten Versuche. Die Netzwerkadresse dient nur dazu, die Zahl der Anfragen zu begrenzen, und wird nicht gespeichert. Der Server fragt weder nach E-Mail noch nach Passwort.",
+      ],
+    },
   },
 
   install: {

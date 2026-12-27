@@ -1386,7 +1386,16 @@ h2 {
   font-palette: --tone-white;
 }
 
-.how-to-step dd {
+.privacy-text {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  /* The addresses are long words. */
+  overflow-wrap: anywhere;
+}
+
+.how-to-step dd,
+.privacy-text p {
   margin: 4px 0 0;
   font-size: 15px;
   line-height: 1.7;
@@ -2912,4 +2921,63 @@ h2 {
   translate: 0 -50%;
   font-size: 16px;
   background: var(--overlay-bg);
+}
+
+/* The questions about data: a quiet frame, in the menu over its choices. */
+.consent-place:empty {
+  display: none;
+}
+
+.consent-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: min(100%, 560px);
+  padding: 12px;
+  border: 3px solid var(--muted);
+  color: var(--text);
+  font-size: 15px;
+  line-height: 1.6;
+  text-align: left;
+}
+
+.consent-bar p {
+  margin: 0;
+}
+
+.consent-bar fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.consent-bar legend {
+  padding: 0;
+  font-family: var(--font-screen);
+  font-size: var(--screen-item-px);
+}
+
+/* Both answers look alike and are as easy to give. */
+.consent-answers {
+  display: flex;
+  gap: 24px;
+}
+
+.screen .consent-bar .pixel-button {
+  margin-left: var(--frame-outset);
+}
+
+.screen .consent-bar summary {
+  min-height: 44px;
+  align-content: center;
+  cursor: pointer;
+  color: var(--tone-yellow);
+  font-palette: --tone-yellow;
+}
+
+/* Above another screen, or where the game's screens failed: no page of its own, only the frame. */
+.screen.consent-host {
+  min-height: 0;
+  padding-bottom: 0;
 }

@@ -591,6 +591,10 @@ export const messages: Messages = {
     countVisitsOff: "Laske käyntini: pois",
     countVisitsNote:
       "Muutos tulee voimaan, kun peli ladataan seuraavan kerran. Lisätietoja: ”Tietoja pelistä”, kohta ”Tietosuoja”.",
+    reportsOn: "Lähetä virheraportit: päällä",
+    reportsOff: "Lähetä virheraportit: pois",
+    reportsNote:
+      "Kun asetus on päällä, peli lähettää Sentrylle lyhyitä raportteja virheistä. Muutos tulee voimaan heti. Lisätietoja: ”Tietoja pelistä”, kohta ”Tietosuoja”.",
     tiltRefused: "Liiketunnistinta ei sallittu: hyppääjän noja säädetään sormella.",
     browserFullscreen: "Selain avasi tämän koko näytön tilan. Voit poistua siitä näppäimellä F11.",
   },
@@ -613,6 +617,25 @@ export const messages: Messages = {
       "vihreä",
     ],
     preview: "Esikatselu hyppääjästä valitussa asussa",
+  },
+
+  consent: {
+    label: "Valintasi tiedoista",
+    summary: "Kumpikin näistä tapahtuu vain, jos vastaat kyllä. Jos vastaat ei, peli toimii samalla tavalla.",
+    underAge: "Jos olet alle 16-vuotias, päätöksen tekee vanhempi tai huoltaja.",
+    details: "Mitä lähetetään, kenelle ja kuinka pitkäksi ajaksi",
+    reports: {
+      question: "Lähetetäänkö virheraportit?",
+      summary:
+        "Kun jokin menee rikki, Sentry-yhtiö saa lyhyen kuvauksen virheestä, ilman tallennuksia, nimiä ja tiedostoja.",
+    },
+    visits: {
+      question: "Lasketaanko käyntisi?",
+      summary:
+        "Cloudflaren komentosarja lähettää sivun osoitteen, latausajat sekä selaimen ja järjestelmän nimen. Siitä näkee, moniko pelaa.",
+    },
+    yes: "Kyllä",
+    no: "Ei",
   },
 
   about: {
@@ -638,11 +661,20 @@ export const messages: Messages = {
         title: "Itsenäinen hanke",
         text: "Telemark on it|se|näi|nen hanke, joka ei liity Deluxe Ski Jumpin te|ki|jöi|hin eikä jul|kai|si|joi|hin. DSJ2:n tiedostot eivät kuulu Te|le|mar|kiin: peli lukee DSJ2:n mäet pelaajan omasta kopiosta.",
       },
-      {
-        title: "Tietosuoja",
-        text: "Verkossa julkaistu peli laskee käynnit Cloudflare Web Analytics -pal|ve|lul|la. Joka kerta kun sivu ladataan, Cloudflaren ko|men|to|sar|ja lukee se|lai|mes|ta sivun osoitteen, sivun, jolta tulit, la|taus|ajat sekä selaimen ja käyt|tö|jär|jes|tel|män nimen ja version ja lähettää ne Cloudflarelle; Cloudflare päättelee maan IP-osoitteen pe|rus|teel|la. Ko|men|to|sar|ja ei tallenna lait|teel|le mitään, ja Cloudflare ilmoittaa, ettei se seuraa kävijöitä si|vus|tol|ta toiselle. Voit poistaa laskennan käytöstä ase|tuk|sis|sa (”Laske käyntini”); muutos tulee voimaan, kun peli ladataan seuraavan kerran. Ko|men|to|sar|jan pois|ta|mi|nen käytöstä tai estäminen ei muuta pelissä mitään. Asetukset, en|nä|tyk|set, uusinnat ja DSJ2-tiedostot pysyvät se|lai|mes|sa, eikä niitä lähetetä minnekään. Päivän haaste säilyttää palvelimella taulukon nimen, hypyn tuloksineen, sen alkamis- ja lähetysajan sekä laitteella luodun koodin 30 päivää hyppypäivän jälkeen; haasteen näytön ”Poista tulokseni” poistaa ne aiemmin. Kaikki näkevät nimen ja tuloksen taulukossa, saman nimen toistuessa myös kolme koodista muodostettua merkkiä, ja päivän päätyttyä kuka tahansa voi katsoa hypyn. Päivän aikana palvelin laskee koodilla käytetyt yritykset. Verkko-osoitetta käytetään vain pyyntöjen määrän rajoittamiseen, eikä sitä tallenneta. Palvelin ei kysy sähköpostia eikä salasanaa.",
-      },
     ],
+    privacy: {
+      title: "Tietosuoja",
+      paragraphs: [
+        "Tässä kuvatuista tiedoista vastaa Maciej Budzyński (rekisterinpitäjä). Kaikissa kysymyksissä ja pyynnöissä kirjoita osoitteeseen visvaya@disroot.org.",
+        "Asetukset, ennätykset, uusinnat ja DSJ2-tiedostot pysyvät selaimessa, eikä niitä lähetetä minnekään. Siellä säilytetään myös vastauksesi virheraporteista ja käyntien laskemisesta, päivämäärän ja tämän tekstin version kanssa.",
+        "Virheraportit ja käyntien laskeminen ovat käytössä vain verkossa julkaistussa pelissä ja vain, kun olet vastannut kumpaankin erikseen kyllä. Niiden oikeusperuste on tämä suostumus (yleisen tietosuoja-asetuksen 6 artiklan 1 kohdan a alakohta). Sitä ei tarvitse antaa: peli toimii ilman sitä samalla tavalla. Jos olet alle 16-vuotias, päätöksen tekee vanhempi tai huoltaja.",
+        "Virheraportti auttaa löytämään ja korjaamaan virheen. Siinä on virhe ja kohta koodissa, jossa se tapahtui, pelin versio, selaimen ja järjestelmän nimi ja versio, avoinna ollut näyttö ja aika. Siinä ei ole tallennuksia, asetuksia, nimiä, uusintoja eikä tiedostoja, ei evästeitä eikä tietoja siitä, mitä teet. Peli ei lisää siihen IP-osoitetta ja pyytää Sentryä olemaan ottamatta sitä yhteydestä; kuten mikä tahansa palvelin, Sentry näkee kuitenkin, mistä osoitteesta raportti tulee.",
+        "Raportit saa Sentry: Functional Software, Inc., 45 Fremont Street, San Francisco, Yhdysvallat, joka käsittelee niitä rekisterinpitäjän lukuun. Niitä säilytetään Euroopan unionissa (Frankfurt, Saksa) 30 päivää. Sentry ja sen alikäsittelijät voivat käsitellä niitä myös Yhdysvalloissa; silloin ne nojaavat EU:n ja Yhdysvaltain tietosuojakehykseen ja, jos se ei päde, Euroopan komission vakiosopimuslausekkeisiin. Tietojenkäsittelysopimus: https://sentry.io/legal/dpa/",
+        "Käynnit laskee Cloudflare Web Analytics, jotta nähdään, moniko pelaa. Aina kun peli ladataan, Cloudflaren komentosarja lukee selaimessa sivun ja edellisen sivun osoitteen (ilman kysymysmerkin jälkeistä osaa), latausajat sekä selaimen ja järjestelmän nimen ja version ja lähettää ne Cloudflare, Inc. -yhtiölle Yhdysvaltoihin; Cloudflare päättelee maan IP-osoitteesta. Komentosarja ei tallenna laitteelle mitään, ja Cloudflare ilmoittaa, ettei se seuraa kävijöitä sivustojen välillä. Kaikki tiedot säilytetään 7 päivää ja otos niistä enintään kuusi kuukautta. Cloudflare voi käsitellä niitä Euroopan talousalueen ulkopuolella tietosuojakehyksen tai vakiosopimuslausekkeiden nojalla: https://www.cloudflare.com/cloudflare-customer-dpa/",
+        "Voit perua suostumuksen milloin tahansa asetuksissa. Raporttien lähetys loppuu heti ja käyntien laskeminen seuraavasta latauksesta; aiemmin lähetetty pysyy lainmukaisena. Voit pyytää pääsyä tietoihisi, niiden oikaisemista tai poistamista, käsittelyn rajoittamista tai kopiota siirrettäväksi muualle. Raportti ei nimeä ketään, joten kerro suunnilleen, milloin virhe tapahtui ja mikä se oli, jotta omasi löytyy. Voit valittaa Puolan henkilötietojen suojaviraston johtajalle: Prezes Urzędu Ochrony Danych Osobowych, ul. Stanisława Moniuszki 1A, 00-014 Warszawa (uodo.gov.pl). Sinua koskevia päätöksiä ei tehdä automaattisesti eikä sinua profiloida.",
+        "Päivän haaste säilyttää palvelimella taulukon nimen, hypyn tuloksineen, sen alkamis- ja lähetysajan sekä laitteella luodun koodin 30 päivää hyppypäivän jälkeen; haasteen näytön ”Poista tulokseni” poistaa ne aiemmin. Kaikki näkevät nimen ja tuloksen taulukossa, saman nimen toistuessa myös kolme koodista muodostettua merkkiä, ja päivän päätyttyä kuka tahansa voi katsoa hypyn. Päivän aikana palvelin laskee koodilla käytetyt yritykset. Verkko-osoitetta käytetään vain pyyntöjen määrän rajoittamiseen, eikä sitä tallenneta. Palvelin ei kysy sähköpostia eikä salasanaa.",
+      ],
+    },
   },
 
   install: {

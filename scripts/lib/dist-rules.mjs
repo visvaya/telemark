@@ -2,6 +2,7 @@
 // A listing entry is { path, bytes, gzipBytes, head }: the path relative to dist/ with forward
 // slashes, the size of the file, its gzip size and its first bytes.
 import { isCompatBundleFile } from "./bundle-choice.mjs";
+import { isReportSenderFile } from "./error-reports.mjs";
 
 // Budgets, about 15% above the sizes measured after `pnpm build`. Tighten them when the package shrinks;
 // raise one only together with the change that explains the growth.
@@ -142,11 +143,17 @@ import { isCompatBundleFile } from "./bundle-choice.mjs";
 // Measured on 2026-12-27 at 198103 bytes of JavaScript, 222483 bytes of the compatibility bundle, 16975 bytes of the
 // largest language chunk with touches on the whole screen as a setting; each of these budgets raised to a full 100 at
 // least 40 above it.
+// The chunk that sends error reports (the Sentry library, fetched only after a yes) has a budget of its own,
+// set on 2026-12-27.
+// Measured on 2026-12-27 at 200891 bytes of JavaScript, 226069 bytes of the compatibility bundle, 29720 bytes of CSS,
+// 18454 bytes of the largest language chunk with the question about error reports and visits; each of these budgets
+// raised to a full 100 at least 40 above it.
 export const DIST_BUDGETS = {
-  JS_GZIP_BUDGET_BYTES: 198_200,
-  COMPAT_JS_GZIP_BUDGET_BYTES: 222_600,
-  LANGUAGE_GZIP_BUDGET_BYTES: 17_100,
-  CSS_GZIP_BUDGET_BYTES: 29_600,
+  JS_GZIP_BUDGET_BYTES: 201_000,
+  COMPAT_JS_GZIP_BUDGET_BYTES: 226_200,
+  LANGUAGE_GZIP_BUDGET_BYTES: 18_500,
+  REPORT_SENDER_GZIP_BUDGET_BYTES: 21_000,
+  CSS_GZIP_BUDGET_BYTES: 29_800,
   // Measured on 2026-10-13: the service worker 3890 bytes gzip (3160 before it kept the release before for the
   // pages that still need it), the four icons 9682 bytes. Measured again on 2026-12-11: the service worker 4500
   // bytes gzip, the old budget used up by the features since (retry, reinstall, release check, origin check);
@@ -217,6 +224,9 @@ const isModernBundle = (file) => isBundle(file.path) && !isCompatBundleFile(file
 const LANGUAGE_CHUNK_PATTERN = /^assets\/(?:pl|en|de|nb|sl|fi|fr|ja|cs|sk|japanese-glyphs)(?:-legacy)?-[\w-]{8}\.js$/;
 
 const isLanguageChunk = (file) => LANGUAGE_CHUNK_PATTERN.test(file.path);
+const isReportSender = (file) => isReportSenderFile(file.path);
+// The JavaScript of the game itself: the chunks above have budgets of their own.
+const isGameChunk = (file) => !isLanguageChunk(file) && !isReportSender(file);
 
 function sum(files, sizeOf) {
   return files.reduce((total, file) => total + sizeOf(file), 0);
@@ -229,17 +239,21 @@ const bytesOf = (file) => file.bytes;
 export function measureDist(files) {
   const bundles = files.filter(isModernBundle);
   // A first visit of a current browser: the compatibility bundle is neither loaded nor kept offline.
-  const downloaded = files.filter((file) => !NOT_DOWNLOADED_PATHS.has(file.path) && !isCompatBundleFile(file.path));
+  const downloaded = files.filter(
+    (file) => !NOT_DOWNLOADED_PATHS.has(file.path) && !isCompatBundleFile(file.path) && !isReportSender(file),
+  );
   return {
     jsGzipBytes: sum(
-      bundles.filter((file) => file.path.endsWith(".js") === true && !isLanguageChunk(file)),
+      bundles.filter((file) => file.path.endsWith(".js") === true && isGameChunk(file)),
       gzipOf,
     ),
     compatJsGzipBytes: sum(
-      files.filter((file) => isCompatBundleFile(file.path) && !isLanguageChunk(file)),
+      files.filter((file) => isCompatBundleFile(file.path) && isGameChunk(file)),
       gzipOf,
     ),
     largestLanguageGzipBytes: Math.max(0, ...files.filter(isLanguageChunk).map(gzipOf)),
+    // Loaded only after consent; the larger of the two bundles' chunks.
+    reportSenderGzipBytes: Math.max(0, ...files.filter(isReportSender).map(gzipOf)),
     cssGzipBytes: sum(
       bundles.filter((file) => file.path.endsWith(".css")),
       gzipOf,
@@ -270,6 +284,11 @@ function findBudgetProblems(files, budgets) {
       budgetBytes: budgets.COMPAT_JS_GZIP_BUDGET_BYTES,
     },
     { label: "CSS gzip size", bytes: sizes.cssGzipBytes, budgetBytes: budgets.CSS_GZIP_BUDGET_BYTES },
+    {
+      label: "Report sender gzip size",
+      bytes: sizes.reportSenderGzipBytes,
+      budgetBytes: budgets.REPORT_SENDER_GZIP_BUDGET_BYTES,
+    },
     {
       label: "Service worker gzip size",
       bytes: sizes.serviceWorkerGzipBytes,
@@ -322,6 +341,7 @@ export function formatDistSummary(files, budgets) {
     `compatibility JavaScript gzip ${sizes.compatJsGzipBytes} of ${budgets.COMPAT_JS_GZIP_BUDGET_BYTES} bytes; ` +
     `largest language chunk gzip ${sizes.largestLanguageGzipBytes} of ${budgets.LANGUAGE_GZIP_BUDGET_BYTES} bytes; ` +
     `CSS gzip ${sizes.cssGzipBytes} of ${budgets.CSS_GZIP_BUDGET_BYTES} bytes; ` +
+    `report sender gzip ${sizes.reportSenderGzipBytes} of ${budgets.REPORT_SENDER_GZIP_BUDGET_BYTES} bytes; ` +
     `service worker gzip ${sizes.serviceWorkerGzipBytes} of ${budgets.SERVICE_WORKER_GZIP_BUDGET_BYTES} bytes; ` +
     `icons ${sizes.iconsBytes} of ${budgets.ICONS_BUDGET_BYTES} bytes; ` +
     `first visit transfers ${sizes.offlineTransferBytes} bytes`

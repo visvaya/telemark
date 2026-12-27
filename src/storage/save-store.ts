@@ -8,7 +8,6 @@ export interface StorageBackend {
   set(key: string, value: string): Promise<void>;
 }
 
-/** @internal Exported for tests and tools; the game does not import it. */
 export const SAVE_KEY = "telemark.save";
 /**
  * The team competition under way, apart from the save: released versions that know one competition write the whole
@@ -92,7 +91,7 @@ export function detectBackend(scope: { storage?: unknown; localStorage?: SyncKey
 }
 
 /** The text under a key, or undefined when the read fails, as some hosts do for a key never written. */
-async function readText(backend: StorageBackend, key: string): Promise<string | null | undefined> {
+export async function readText(backend: StorageBackend, key: string): Promise<string | null | undefined> {
   try {
     return await backend.get(key);
   } catch {
@@ -153,9 +152,8 @@ async function startupKeys(
 
 /**
  * The save a window starts with. A failing read may pass, so it is tried again; a key that still cannot be read
- * stands as not stored. The setting to count visits is the one to apply: the stored choice, the default with no save
- * yet, and no where a choice made earlier may be out of reach (the storage fails or is blocked, or the save is
- * broken).
+ * stands as not stored. The setting to count visits comes out as the stored choice, the default with no save yet, and
+ * no where a choice made earlier may be out of reach (the storage fails or is blocked, or the save is broken).
  */
 export async function openSave(backend: StorageBackend, wait = pause): Promise<SaveData> {
   const keys = await startupKeys(backend, wait, STARTUP_READ.TRIES);

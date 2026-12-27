@@ -9,6 +9,7 @@
 import { createHash } from "node:crypto";
 
 import { MODERN_BUILT_INS, isCompatBundleFile } from "./bundle-choice.mjs";
+import { isReportSenderFile } from "./error-reports.mjs";
 import { parseVersion } from "./version-rules.mjs";
 
 export const RELEASE_FILES = {
@@ -82,9 +83,11 @@ export function pathOfUrl(url) {
 
 // What the service worker keeps: every file the browser can ask for, release.json among them, except the
 // compatibility bundle, which only older browsers load; kept by all, it would add its size to every first visit.
+// Nor the sender of error reports, which is not to be fetched without the player's consent.
 export function precacheOf(files) {
   return files
     .filter((file) => !NOT_PRECACHED_PATHS.has(file.path) && !isCompatBundleFile(file.path))
+    .filter((file) => !isReportSenderFile(file.path))
     .toSorted(byPath)
     .map((file) => ({ url: urlOfPath(file.path), sha256: file.sha256 }));
 }
@@ -92,7 +95,7 @@ export function precacheOf(files) {
 // The compatibility bundle: kept offline only by a worker that runs in a browser which loads it.
 export function compatOf(files) {
   return files
-    .filter((file) => isCompatBundleFile(file.path))
+    .filter((file) => isCompatBundleFile(file.path) && !isReportSenderFile(file.path))
     .toSorted(byPath)
     .map((file) => ({ url: urlOfPath(file.path), sha256: file.sha256 }));
 }

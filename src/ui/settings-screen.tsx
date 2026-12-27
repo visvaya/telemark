@@ -6,8 +6,10 @@ import { UI_LANGUAGE, UI_TEXT } from "../text/ui-text";
 import { steeringOf } from "./how-to-jump-text";
 import { LanguageFailedNote, languageOptions } from "./language-choice";
 import { EXTRA_SIGNS } from "./language-signs";
+import { PrivacySwitches } from "./privacy-switches";
 import { RecordGhostToggle } from "./replay-settings";
 import { ChoiceList, SettingsControls, SoundSetControls, type OriginalSoundFiles } from "./settings-controls";
+import type { Privacy } from "./start-privacy";
 import { useEntryFocus } from "./use-entry-focus";
 import { TOUCH_QUERY, useMediaQuery } from "./use-media-query";
 
@@ -16,6 +18,7 @@ type DistancePrecision = "cm" | "half";
 const DISTANCE_PRECISIONS: readonly DistancePrecision[] = ["cm", "half"];
 
 interface Props {
+  privacy: Privacy;
   settings: Settings;
   onSettings: (change: Partial<Settings>) => void;
   onBack: () => void;
@@ -30,6 +33,7 @@ interface Props {
 /** The settings of the game on a screen of their own, opened from the main menu. */
 export function SettingsScreen(props: Props) {
   const { settings, onSettings, onBack, focusOnEntry, originalSounds, onTestSound, languageFailed } = props;
+  const { privacy } = props;
   const headingRef = useRef<HTMLHeadingElement>(null);
   useEntryFocus(headingRef, focusOnEntry);
   const touch = useMediaQuery(TOUCH_QUERY);
@@ -109,17 +113,7 @@ export function SettingsScreen(props: Props) {
         <p className="note" id="points-rule-note">
           {UI_TEXT.settings.pointsRuleNote}
         </p>
-        <button
-          type="button"
-          className="pixel-button"
-          aria-describedby="count-visits-note"
-          onClick={() => onSettings({ countVisits: !settings.countVisits })}
-        >
-          {settings.countVisits ? UI_TEXT.settings.countVisitsOn : UI_TEXT.settings.countVisitsOff}
-        </button>
-        <p className="note" id="count-visits-note">
-          {UI_TEXT.settings.countVisitsNote}
-        </p>
+        <PrivacySwitches consent={privacy.consent} reports={privacy.reports} />
         {tiltRefused && (
           <p className="note error" role="status">
             {UI_TEXT.settings.tiltRefused}

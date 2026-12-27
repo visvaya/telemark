@@ -9,6 +9,7 @@ import {
   pageWithBundleChoice,
   withoutLegacyGuard,
 } from "./scripts/lib/bundle-choice.mjs";
+import { errorReportsTag } from "./scripts/lib/error-reports.mjs";
 
 /** The version of the game has one source, package.json; the build writes it into the game (src/game/version.ts). */
 function packageVersion(): string {
@@ -41,6 +42,13 @@ function bundleChoice(): Plugin {
       }
     },
   };
+}
+
+/** The address of the error reports, from the environment, into the page; the build fails on a wrong one. */
+function errorReports(dsn: string): Plugin[] {
+  if (dsn === "") return [];
+  const tags = () => [errorReportsTag(dsn, readFileSync(new URL("public/_headers", import.meta.url), "utf8"))];
+  return [{ name: "telemark:error-reports", apply: "build", transformIndexHtml: tags }];
 }
 
 /**
@@ -99,7 +107,12 @@ export default defineConfig(({ mode }) => ({
   plugins:
     mode === SINGLE_FILE_MODE
       ? [react()]
-      : [react(), legacy({ targets: BUNDLE_TARGETS.COMPAT, modernTargets: BUNDLE_TARGETS.MODERN }), bundleChoice()],
+      : [
+          react(),
+          legacy({ targets: BUNDLE_TARGETS.COMPAT, modernTargets: BUNDLE_TARGETS.MODERN }),
+          bundleChoice(),
+          errorReports(process.env["SENTRY_DSN"] ?? ""),
+        ],
   define: { "import.meta.env.GAME_VERSION": JSON.stringify(packageVersion()) },
   build: {
     // One stylesheet for both bundles. Split per chunk, the compatibility bundle would carry the CSS again and add

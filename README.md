@@ -181,18 +181,72 @@ Telemark is made by Maciej Budzyński.
 
 ## Privacy
 
-The published game counts visits with [Cloudflare Web Analytics](https://www.cloudflare.com/web-analytics/): a
-script from Cloudflare reads in the browser the page address and the referring page, both without the query string,
-load timings, and the browser and operating system with their versions (from `navigator.userAgent` and, where the
-browser offers it, the operating system version hint), and sends them to Cloudflare with each page load; Cloudflare
-derives the country from the request's IP address. The script sets no cookies and stores nothing on the device
-(checked 2026-12-12 in Edge: no cookies, no `localStorage` or `sessionStorage` entries), and Cloudflare states that it
+Settings, records, replays and the player's own files of the original game stay in the browser and are never sent
+anywhere. The game says the same, in the player's language, under "About the game", section "Privacy".
+
+Controller of the data below: Maciej Budzyński, <visvaya@disroot.org>.
+
+### Consent
+
+Error reports and visit counting run only for a person on the published address, and only after a separate yes to each
+(legal basis: consent, Article 6(1)(a) of the GDPR). The first visit asks both in a narrow frame in the main menu; no
+answer is preselected, and an unanswered question means no. An error before an answer brings the question up, also when
+the game's screens failed. Either answer can be given or taken back in the settings. It is kept only in the browser,
+with its date and the version of the text; a yes to an earlier version of the text is asked again. A refusal to count
+visits made in an earlier release stays, and wins over a yes; its default, counting, is not a consent. While the save,
+which may hold such a refusal, cannot be read, visits are not counted. A player under 16
+has a parent or guardian decide. A copy served anywhere else, the single-file page, and a browser that reports itself as
+automated (`navigator.webdriver`) or as a crawler never ask, count or report.
+
+### Error reports
+
+Sent to [Sentry](https://sentry.io), when the build has an address for them (the `SENTRY_DSN` variable). Before a yes,
+nothing of Sentry's library is fetched and nothing is sent; the game only keeps the first errors of the page in memory.
+The library is fetched when there is an error to send. It is not kept for offline use, so a page still running an older
+release from the offline cache may not be able to fetch it, and then sends nothing.
+
+A report holds the error with the places in the game's own files where it happened, the version of the game, the user
+agent of the browser (which names the browser and system), the screen that was open and the time. Quoted parts of a
+message and addresses in it are removed, except the name of a property in the browser's own "Cannot read properties of
+undefined (reading 'name')", or of null, and its "Cannot set" form. It holds no saves, settings, names, replays, files,
+query string of the page, cookies, breadcrumbs, session replay or tracing. The same error is sent once per page load,
+and at most five errors. Offline, a report is dropped. The game sends no IP address and tells Sentry not to infer one;
+as any server, Sentry sees the address a request comes from.
+
+- Recipient, processing for the controller: Functional Software, Inc. (Sentry), 45 Fremont Street, San Francisco, USA.
+- Storage: Sentry's EU region (Frankfurt, Germany), for
+  [30 days](https://docs.sentry.io/security-legal-pii/security/data-retention-periods/).
+- Transfers: Sentry and its subprocessors may process the data in the USA, relying on the EU-US Data Privacy Framework
+  and, where it does not apply, on the standard contractual clauses
+  ([data processing agreement](https://sentry.io/legal/dpa/),
+  [subprocessors](https://sentry.io/legal/subprocessors/)).
+
+### Visit counting
+
+[Cloudflare Web Analytics](https://www.cloudflare.com/web-analytics/): a script from Cloudflare reads in the browser
+the page address and the referring page, both without the query string, load timings, and the browser and operating
+system with their versions (from `navigator.userAgent` and, where the browser offers it, the operating system version
+hint), and sends them to Cloudflare with each page load; Cloudflare derives the country from the request's IP address.
+The script sets no cookies and stores nothing on the device (checked 2026-12-12 in Edge: no cookies, no `localStorage`
+or `sessionStorage` entries), and Cloudflare states that it
 [does not track individual visitors across sites](https://developers.cloudflare.com/web-analytics/data-metrics/data-origin-and-collection/).
-The player can turn it off in the settings ("Licz moje odwiedziny", from the next load of the game); turning it off or
-blocking it changes nothing in the game. Only the published address counts: a copy served anywhere else never loads
-the script, and neither does a browser that reports itself as automated (`navigator.webdriver`) or as a crawler in its
-user agent. Settings, records, replays and the player's own files of the original game stay in the browser and are
-never sent anywhere.
+It is loaded from the next load of the game after a yes, and no longer from the next load after the yes is taken back.
+
+- Recipient, processing for the controller: Cloudflare, Inc., USA.
+- Retention: full data for 7 days, then a sample for up to
+  [six months](https://developers.cloudflare.com/web-analytics/faq/).
+- Transfers outside the European Economic Area: under the Data Privacy Framework or the standard contractual clauses
+  ([data processing addendum](https://www.cloudflare.com/cloudflare-customer-dpa/)).
+
+### Rights
+
+A player may ask the controller for access to their data, their correction or deletion, a limit on their processing or
+a portable copy, and may take back a consent at any time; what was sent before stays lawful. A report names nobody, so
+a request about one needs the approximate time of the error and what it was. Complaints go to the President of the
+Personal Data Protection Office, Prezes Urzędu Ochrony Danych Osobowych, ul. Stanisława Moniuszki 1A, 00-014 Warszawa,
+Poland (<https://uodo.gov.pl>). No decision about a player is made automatically, and there is no profiling.
+
+### Daily challenge
 
 The daily challenge has a server, and only it stores anything about a player. For each attempt it keeps the jump (what
 the player pressed and its result), when the attempt started and a hash of a random key made on the device; with the

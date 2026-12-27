@@ -81,7 +81,10 @@ export interface Settings {
   recordGhost: boolean;
   /** The last setup of a competition: hill, participants, watching (added after version 2 too). */
   competition: CompetitionSettings;
-  /** Whether the published game counts the player's visits (src/pwa/visit-counter.ts; added after version 2 too; on). */
+  /**
+   * What releases that counted visits unless refused read (added after version 2 too; on). The answer is kept apart
+   * (consent-store.ts) and written here as well, so that such a release, gone back to, honours a refusal.
+   */
   countVisits: boolean;
   /** Whether the single-letter keys of the jump screen (R, P, S, Z, X) act (added after version 2 too; on). */
   letterShortcuts: boolean;
