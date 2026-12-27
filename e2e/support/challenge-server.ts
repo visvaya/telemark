@@ -86,7 +86,7 @@ export async function apiWithJumps(jumps: readonly SeededJump[]) {
   return api;
 }
 
-/** Longer than any test takes: one begun this near to midnight could end on the next day. */
+/** Longer than these tests normally take: one begun this near to midnight could end on the next day. */
 const MIDNIGHT_MARGIN_MS = 2 * 60_000;
 
 /**

@@ -198,9 +198,12 @@ export async function keepChallenge(page: Page, challenge: ChallengeSave): Promi
   await reloadGame(page);
 }
 
+/** Longer than the longest pause between the game's own tries (src/challenge/sending.ts), one of which brings the table back. */
+const TABLE_BACK_MS = 30_000;
+
 /** The table of the challenge is here: it moves what stands below it, so a press there waits for it. */
 export async function challengeTableHere(page: Page): Promise<void> {
-  await expect(page.getByRole("region", { name: "Tabela" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Tabela" })).toBeVisible({ timeout: TABLE_BACK_MS });
 }
 
 /** Unfolds the calendar with its buttons, which starts folded and stays as left. */
