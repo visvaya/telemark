@@ -20,11 +20,9 @@ describe("the address of the error reports", () => {
 
   test("fails the build when the policy allows another host, without repeating the key", () => {
     const other = "https://public@other.example/123";
-    assert.throws(
-      () => errorReportsTag(other, HEADERS),
-      (error) =>
-        error.message.includes("https://other.example") === true && error.message.includes("public@") === false,
-    );
+    assert.throws(() => errorReportsTag(other, HEADERS), {
+      message: "SENTRY_DSN names https://other.example, which connect-src in public/_headers does not allow",
+    });
   });
 
   test("fails the build for text that is no address of a project", () => {
