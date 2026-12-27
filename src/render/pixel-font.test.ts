@@ -207,6 +207,14 @@ describe("letters of names", () => {
     // The list only gets shorter: a new or redrawn letter keeps its distance.
     expect(close).toEqual(["EF", "HK", "HO", "HU", "KR", "KX", "MN", "OU"]);
   });
+
+  it("keeps the mark of Ŵ and Ŷ off their stems, and Ŵ four pixels from Å and Â", () => {
+    // The row between the mark and the cap height stays without body, so the mark does not close a ring.
+    const above = -GLYPH_FRAME.topRow - 1;
+    expect([glyphPixels("Ŵ")[above], glyphPixels("Ŷ")[above]].join("")).not.toContain("#");
+    expect(bodyPixelsApart("Ŵ", "Å")).toBeGreaterThanOrEqual(4);
+    expect(bodyPixelsApart("Ŵ", "Â")).toBeGreaterThanOrEqual(4);
+  });
 });
 
 /** The number of pixels that are body in one character and not in the other. */

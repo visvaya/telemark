@@ -96,6 +96,8 @@ const MARKS: Readonly<Record<string, readonly string[]>> = {
   acute: ["...##", "....."],
   grave: ["##...", ".##.."],
   circumflex: ["..#..", ".#.#."],
+  // Over W and Y, whose stems the legs of a circumflex would join into a ring: its peak alone.
+  peak: ["..#..", "....."],
   caron: [".#.#.", "..#.."],
   diaeresis: ["##.##", "....."],
   ring: [".###.", ".#.#."],
@@ -136,8 +138,8 @@ const MARKED: Readonly<Record<string, readonly [string, string]>> = {
   Ť: ["T", "caron"], Ţ: ["T", "cedilla"], Ț: ["T", "commaBelow"],
   Ù: ["U", "grave"], Ú: ["U", "acute"], Û: ["U", "circumflex"], Ü: ["U", "diaeresis"], Ů: ["U", "ring"],
   Ű: ["U", "doubleAcute"], Ų: ["U", "ogonek"], Ũ: ["U", "tilde"], Ū: ["U", "macron"], Ŭ: ["U", "breve"],
-  Ŵ: ["W", "circumflex"],
-  Ý: ["Y", "acute"], Ÿ: ["Y", "diaeresis"], Ŷ: ["Y", "circumflex"],
+  Ŵ: ["W", "peak"],
+  Ý: ["Y", "acute"], Ÿ: ["Y", "diaeresis"], Ŷ: ["Y", "peak"],
   Ź: ["Z", "acute"], Ž: ["Z", "caron"], Ż: ["Z", "dot"],
 };
 const BELOW = new Set(["ogonek", "cedilla", "commaBelow", "tail"]);
