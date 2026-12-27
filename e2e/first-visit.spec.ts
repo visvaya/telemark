@@ -101,11 +101,14 @@ test.skip(({ traits }) => !traits.desktop, "the first visit is measured once per
  * Raised on 2026-12-27 to 251 800 bytes until the first screen (measured at 251 760)
  * and to 434 200 until the game is stored (measured at 434 082):
  * the editors of jumpers and the countries of teams.
+ * Raised on 2026-12-27 to 252 600 bytes until the first screen (measured at 252 476)
+ * and to 436 500 until the game is stored (measured at 436 435):
+ * touches on the whole screen as a setting.
  */
 const FIRST_VISIT_BUDGET = {
-  FIRST_SCREEN_BYTES: 251_800,
+  FIRST_SCREEN_BYTES: 252_600,
   READY_REQUESTS: 32,
-  READY_BYTES: 434_200,
+  READY_BYTES: 436_500,
 } as const;
 
 /** Requests until the first screen, as measured in each engine; 15% of four requests is less than one request. */
