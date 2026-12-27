@@ -313,12 +313,15 @@ async function started(
   {
     early = [],
     paused = [],
+    elsewhere,
     onRead,
   }: {
     /** Changes made while the save is being read. */
     early?: Change[];
     /** Changes made in the pause after a failed read. */
     paused?: Change[];
+    /** What another window stores in that pause. */
+    elsewhere?: () => Promise<unknown>;
     /** Runs once the read has ended. */
     onRead?: () => unknown;
   } = {},
@@ -333,7 +336,7 @@ async function started(
   early.forEach(update);
   const read = await openSave(backend, () => {
     paused.splice(0).forEach(update);
-    return Promise.resolve();
+    return Promise.resolve(elsewhere?.());
   });
   await onRead?.();
   sync.loaded(read);
@@ -392,6 +395,22 @@ describe("a window whose first read of the stored save failed", () => {
     const kept = await loadSave(memory);
     expect(kept.settings).toEqual(soundOff(stored).settings);
     expect(kept.contests.individual).toEqual(stored.contests.individual);
+  });
+
+  it.each([
+    ["settings", TEAM_CONTEST_KEY, (save: SaveData) => withSettings(save, { vibration: false })],
+    [
+      "individual competition",
+      TEAM_CONTEST_KEY,
+      (save: SaveData) => withContest(save, "individual", competition("individual")),
+    ],
+    ["team competition", SAVE_KEY, (save: SaveData) => withContest(save, "team", competition("team"))],
+  ])("keeps the %s another window stores before the next try", async (_name, failing, next) => {
+    const { memory, backend } = failingFirst(1, failing);
+    await saveSave(memory, emptySave());
+    const here = await started(backend, { elsewhere: () => saveSave(memory, next(emptySave())) });
+    await here.change(soundOff);
+    expect(plain(await loadSave(memory))).toEqual(plain(soundOff(next(emptySave()))));
   });
 
   it("stores a change made between a failed read and a good one on top of what is stored by then", async () => {

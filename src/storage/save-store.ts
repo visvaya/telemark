@@ -114,12 +114,16 @@ export async function readSave(backend: StorageBackend): Promise<{ save: SaveDat
 
 type KeyTexts = Record<"save" | "team" | "challenge", string | null | undefined>;
 
-/** The texts of the keys, reading only those not in `known`. */
+/** The texts of the keys; one that cannot be read now stands as in `known`. */
 async function readKeys(backend: StorageBackend, known: Partial<KeyTexts> = {}): Promise<KeyTexts> {
-  const text = (kept: string | null | undefined, key: string) => (kept === undefined ? readText(backend, key) : kept);
-  const save = await text(known.save, SAVE_KEY);
-  const team = await text(known.team, TEAM_CONTEST_KEY);
-  return { save, team, challenge: await text(known.challenge, CHALLENGE_KEY) };
+  // Null means nothing stored, which a newer read may tell; only a failed one leaves the older text.
+  const text = async (key: string, older: string | null | undefined) => {
+    const read = await readText(backend, key);
+    return read === undefined ? older : read;
+  };
+  const save = await text(SAVE_KEY, known.save);
+  const team = await text(TEAM_CONTEST_KEY, known.team);
+  return { save, team, challenge: await text(CHALLENGE_KEY, known.challenge) };
 }
 
 const parsedKeys = ({ save, team, challenge }: KeyTexts): SaveData =>
@@ -134,7 +138,7 @@ const STARTUP_READ = { TRIES: 3, PAUSE_MS: 100 } as const;
 
 const pause = (waitMs: number) => new Promise((resolve) => setTimeout(resolve, waitMs));
 
-/** The keys, each as first read; one that cannot be read is tried again, `tries` times in all. */
+/** The keys, each as last read; all are read again while one has not been read, `tries` times in all. */
 async function startupKeys(
   backend: StorageBackend,
   wait: typeof pause,

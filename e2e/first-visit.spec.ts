@@ -91,7 +91,7 @@ test.skip(({ traits }) => !traits.desktop, "the first visit is measured once per
  * game is stored (measured at 428 298, which the commit's number in a file moves by a few bytes): a visit choice that
  * cannot be read counts as a no.
  * Raised on 2026-12-27 to 246 900 bytes until the first screen (measured at 246 805)
- * and to 428 600 until the game is stored (measured at 428 466, and the build has grown by 31 bytes since):
+ * and to 428 600 until the game is stored (measured at 428 466, and the build has grown by 43 bytes since):
  * a save read again when its first read fails.
  */
 const FIRST_VISIT_BUDGET = {
