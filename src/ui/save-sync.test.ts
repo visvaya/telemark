@@ -211,6 +211,16 @@ describe("changing the save while the stored one is being read", () => {
     });
   });
 
+  it("stores no permission to count visits when the save it changes is broken", async () => {
+    const backend = memoryBackend();
+    await backend.set(SAVE_KEY, "{");
+    const sync = saveSync(backend, () => undefined);
+    sync.update({ next: (save) => withSettings(save, { sound: false }), onStored: () => undefined });
+    sync.loaded(await loadSave(backend));
+    await settled();
+    expect((await loadSave(backend)).settings).toMatchObject({ sound: false, countVisits: false });
+  });
+
   it("keeps an early change on screen when the stored save is read again meanwhile", async () => {
     const { sync, shown } = await windowOverStored();
     sync.update(soundOff);
@@ -232,6 +242,30 @@ describe("changing the save while the stored one is being read", () => {
     await settled();
     expect(shown()).toBe(read);
     expect(writes).toEqual(["unchanged"]);
+  });
+});
+
+describe("a write the storage refuses", () => {
+  it("is told as failed, stays on the screen and is stored with the next change", async () => {
+    const memory = memoryBackend();
+    let full = true;
+    const backend: StorageBackend = {
+      ...memory,
+      set: (key, value) => (full ? Promise.reject(new Error("The storage is full")) : memory.set(key, value)),
+    };
+    const { sync, shown } = windowHolding(backend, emptySave());
+    const told: RecordWrite[] = [];
+    const onStored = (write: RecordWrite) => told.push(write);
+    sync.update({ next: (save) => withSettings(save, { sound: false }), onStored });
+    await settled();
+    expect(told).toEqual(["failed"]);
+    expect(shown().settings.sound).toBe(false);
+
+    full = false;
+    sync.update({ next: (save) => withSettings(save, { vibration: false }), onStored });
+    await settled();
+    expect(told).toEqual(["failed", "stored"]);
+    expect((await loadSave(backend)).settings).toMatchObject({ sound: false, vibration: false });
   });
 });
 

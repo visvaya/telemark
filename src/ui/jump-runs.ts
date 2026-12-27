@@ -330,7 +330,8 @@ function createReplayRun(hill: HillChoice, source: ReplaySource, c: () => RunCon
     newRecord = false;
     toldOver = false;
     sounds.reset();
-    c().announce(UI_TEXT.announcement.replayStarted);
+    // Shown as a jump, and no press pauses it.
+    if (!c().live.contestCpu) c().announce(UI_TEXT.announcement.replayStarted);
   };
   return {
     step(steps) {
@@ -489,7 +490,10 @@ export function createRunSwitch(
         // After the player's own jump the next one follows; after a file of the original, the choices of the menu.
         if (replayOrigin === "original") c().openMenu();
         else endReplay();
-      } else c().onReplayChange((view) => view && { ...view, paused: !view.paused });
+      } else if (!c().live.contestCpu) {
+        // A computer jumper's jump is shown as a jump, without the title that would name the pause.
+        c().onReplayChange((view) => view && { ...view, paused: !view.paused });
+      }
     },
   };
 }

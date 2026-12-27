@@ -13,7 +13,7 @@ import {
   type Settings,
 } from "../storage/save-data";
 import { detectGameFilesStore, type GameFiles, type GameFilesStore } from "../storage/game-files-store";
-import { detectBackend, loadSave, type StorageBackend } from "../storage/save-store";
+import { detectBackend, loadSave, visitsAllowed, type StorageBackend } from "../storage/save-store";
 import { readOriginalSounds } from "../original/dsj-sounds";
 import { UI_TEXT } from "../text/ui-text";
 import { typeset } from "./typeset";
@@ -387,12 +387,13 @@ function useStoredSave() {
 
   useEffect(() => {
     let cancelled = false;
-    void loadSave(backend).then((read) => {
+    // Counted by the setting as stored: a change in the settings takes effect on the next load.
+    void Promise.all([loadSave(backend), visitsAllowed(backend)]).then(([read, allowed]) => {
       if (cancelled) return;
-      sync.loaded(read);
-      // Counted by the setting as stored: a change in the settings takes effect on the next load.
+      // A choice out of reach stays "no" in what this window writes from here on.
+      sync.loaded(withSettings(read, { countVisits: allowed }));
       const visitor = { hostname: location.hostname, userAgent: navigator.userAgent, webdriver: navigator.webdriver };
-      if (countsVisits(visitor, read.settings.countVisits)) addVisitCounter<HTMLScriptElement>(document);
+      if (countsVisits(visitor, allowed)) addVisitCounter<HTMLScriptElement>(document);
     });
     const disconnect = sync.connect();
     return () => {
