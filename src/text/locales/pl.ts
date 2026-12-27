@@ -164,6 +164,8 @@ export const messages = {
   back: "Wstecz",
   /** A file the player chose, which the browser could not read (moved, deleted, no permission, not on the device). */
   fileNotRead: "Nie udało się odczytać wybranego pliku. Można go wybrać jeszcze raz.",
+  /** Under a name field, once it left out what was typed. */
+  nameLettersMissing: "Gra nie ma takich liter ani znaków.",
   /** A hill as the jump view and the page title name it. */
   hillLabel: (name: string, kPointM: number) => `${name} K${kPointM}`,
   /** A hill of the original whose name is not known. */

@@ -175,6 +175,46 @@ describe("pixel font", () => {
   });
 });
 
+describe("letters of names", () => {
+  /** Latin Extended-A, and eth and thorn of both cases. */
+  const LETTERS = [
+    ...Array.from({ length: 0x80 }, (_, i) => String.fromCodePoint(0x100 + i)),
+    ...[0xd0, 0xf0, 0xde, 0xfe].map((code) => String.fromCodePoint(code)),
+  ];
+
+  it("draws every letter of Latin Extended-A, eth and thorn", () => {
+    expect(LETTERS.filter((ch) => !fontDraws(ch))).toEqual([]);
+  });
+
+  it("tells every capital from every other", () => {
+    const shapes = new Map<string, string[]>();
+    for (const ch of fontCharacters()) {
+      const shape = glyphPixels(ch).join("");
+      shapes.set(shape, [...(shapes.get(shape) ?? []), ch]);
+    }
+    // Eth and the D with a stroke are one capital.
+    expect([...shapes.values()].filter((same) => same.length > 1)).toEqual([["Đ", "Ð"]]);
+  });
+
+  it("keeps the capitals of the alphabet apart by four pixels of their bodies, but for the pairs listed", () => {
+    const alphabet = Array.from({ length: 26 }, (_, i) => String.fromCodePoint(0x41 + i));
+    const close = alphabet.flatMap((a, i) =>
+      alphabet
+        .slice(i + 1)
+        .filter((b) => bodyPixelsApart(a, b) < 4)
+        .map((b) => a + b),
+    );
+    // The list only gets shorter: a new or redrawn letter keeps its distance.
+    expect(close).toEqual(["EF", "HK", "HO", "HU", "KR", "KX", "MN", "OU"]);
+  });
+});
+
+/** The number of pixels that are body in one character and not in the other. */
+function bodyPixelsApart(a: string, b: string): number {
+  const other = glyphPixels(b).join("");
+  return Array.from(glyphPixels(a).join("")).filter((pixel, i) => (pixel === "#") !== (other[i] === "#")).length;
+}
+
 /** A character as `render` draws it, cut to the frame `glyphPixels` gives it in. */
 const inFrame = (text: string) =>
   render(text)

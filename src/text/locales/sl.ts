@@ -34,6 +34,7 @@ export const messages: Messages = {
   version: (version: string) => `različica ${version}`,
   back: "Nazaj",
   fileNotRead: "Izbrane datoteke ni bilo mogoče prebrati. Lahko jo izbereš še enkrat.",
+  nameLettersMissing: "Takšnih črk ali znakov igra nima.",
   hillLabel: (name: string, kPointM: number) => `${name} K${kPointM}`,
   fallbackHill: (number: number) => `Skakalnica ${number}`,
   townHills: ["Zakopane 1", "Zakopane 2", "Karpacz", "Wisła", "Szczyrk"],

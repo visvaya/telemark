@@ -29,6 +29,7 @@ export const messages: Messages = {
   version: (version: string) => `Version ${version}`,
   back: "Zurück",
   fileNotRead: "Die gewählte Datei ließ sich nicht lesen. Du kannst sie noch einmal wählen.",
+  nameLettersMissing: "Solche Buchstaben oder Zeichen hat das Spiel nicht.",
   hillLabel: (name: string, kPointM: number) => `${name} K${kPointM}`,
   fallbackHill: (number: number) => `Schanze ${number}`,
   townHills: ["Zakopane 1", "Zakopane 2", "Karpacz", "Wisła", "Szczyrk"],

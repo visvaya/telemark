@@ -1,5 +1,5 @@
 import { readFile } from "node:fs/promises";
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import {
   backToMenu,
   button,
@@ -384,6 +384,49 @@ test("the teams are set up with the keyboard", async ({ page, traits }) => {
   await page.keyboard.press("g");
   await expect(control(page, "Gracz 2")).toBeFocused();
   await expect(control(page, "Gracz 2")).toHaveValue("player");
+});
+
+const NO_LETTERS = "Gra nie ma takich liter ani znaków.";
+
+/** Puts text in a field as an input method does while it is still composing it. */
+const composing = (field: Locator, text: string) =>
+  field.evaluate((input, value) => {
+    // Past React's own record of the value, as a browser writes it.
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(input, value);
+    input.dispatchEvent(new InputEvent("input", { bubbles: true, isComposing: true }));
+  }, text);
+
+test("a name field turns letters into the game's own and says what it has none of", async ({ page, traits }) => {
+  await openMenu(page);
+  await openTeamSetup(page, traits);
+  const name = page.getByRole("textbox", { name: TEAM_NAME("Finlandia") });
+  await name.fill("Шевченко");
+  await expect(name).toHaveValue("Shevchenko");
+  await expect(page.getByText(NO_LETTERS)).toHaveCount(0);
+
+  await name.fill("Ola さ");
+  await expect(name).toHaveValue("Ola ");
+  await expect(page.getByRole("status").filter({ hasText: NO_LETTERS })).toBeVisible();
+  await expect(name).toHaveAccessibleDescription(NO_LETTERS);
+  await name.pressSequentially("Ng");
+  await expect(page.getByText(NO_LETTERS)).toHaveCount(0);
+  await expect(name).toHaveAccessibleDescription("");
+
+  // A letter that becomes four stays behind the caret.
+  await name.fill("Ab");
+  await name.evaluate((input: HTMLInputElement) => input.setSelectionRange(1, 1));
+  await name.pressSequentially("щx");
+  await expect(name).toHaveValue("Ashchxb");
+
+  await composing(name, "Ωさ");
+  await expect(name).toHaveValue("Ωさ");
+  await expect(page.getByText(NO_LETTERS)).toHaveCount(0);
+  await name.dispatchEvent("compositionend");
+  await expect(name).toHaveValue("O");
+  await expect(page.getByText(NO_LETTERS)).toBeVisible();
+  expect(await layoutProblems(page)).toEqual([]);
+  await name.press("Tab");
+  await expect(page.getByRole("heading", { name: "Finlandia O", exact: true, level: 3 })).toBeVisible();
 });
 
 test("a team's name, jumpers and colours are edited, shown on the board and kept over a reload", async ({

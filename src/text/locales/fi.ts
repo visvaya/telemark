@@ -28,6 +28,7 @@ export const messages: Messages = {
   version: (version: string) => `versio ${version}`,
   back: "Takaisin",
   fileNotRead: "Valittua tiedostoa ei voitu lukea. Voit valita sen uudelleen.",
+  nameLettersMissing: "Pelissä ei ole tällaisia kirjaimia tai merkkejä.",
   hillLabel: (name: string, kPointM: number) => `${name} K${kPointM}`,
   fallbackHill: (number: number) => `Mäki ${number}`,
   townHills: ["Zakopane 1", "Zakopane 2", "Karpacz", "Wisła", "Szczyrk"],

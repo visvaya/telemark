@@ -4,6 +4,7 @@ import type { CompetitionState, Competitor, StandingRow } from "./competition";
 import { classify, drawCpuJumpers, levelOf, shuffled, type CpuLevelSetting } from "./competition-common";
 import { TEAM_LEADS } from "./competition-rivals";
 import { field } from "./field";
+import { latinLetters, type NameDraws } from "./name-letters";
 import { DEFAULT_OUTFIT, parseOutfit, type Outfit } from "./outfit";
 
 /**
@@ -20,32 +21,27 @@ export const TEAM_SIZE = 4;
  */
 export const MAX_TEAM_NAME_CHARS = 16;
 
-export type NameDraws = (ch: string) => boolean;
+/** More than a name of the longest length can be made of; the rest of a longer text is not read. */
+const MAX_READ_CHARS = 200;
 
 /**
- * The characters of a typed name that the game font draws, the leading spaces taken off, cut to the longest name.
- * Invalid characters are dropped as they are typed; the trailing spaces stay so a name of several words can be
- * written.
+ * A name as it is typed: in the letters the game font draws (`latinLetters`), the leading spaces taken off, cut to
+ * the longest name; the trailing spaces stay so a name of several words can be written. `missing` says that the
+ * text had letters or signs the game has nothing for, which are left out.
  */
-export function filterTeamName(text: string, draws: NameDraws = fontDraws): string {
-  const drawable = Array.from(text.normalize("NFC"))
-    .filter((ch) => draws(ch))
-    .join("");
-  return Array.from(drawable.trimStart()).slice(0, MAX_TEAM_NAME_CHARS).join("");
+export function typeTeamName(text: string, draws: NameDraws = fontDraws): { name: string; missing: boolean } {
+  const { text: latin, missing } = latinLetters(text.trimStart().slice(0, MAX_READ_CHARS), draws);
+  return { name: Array.from(latin.trimStart()).slice(0, MAX_TEAM_NAME_CHARS).join(""), missing };
 }
 
 /**
- * A stored name as it is kept: only characters the font draws, spaces at the ends trimmed, cut to 16 code points;
- * undefined when nothing is left, so the name falls back to its default. Anything but a string is undefined too.
+ * A stored name as it is kept: as typed (`typeTeamName`), spaces at the ends trimmed; undefined when nothing is
+ * left, so the name falls back to its default. Anything but a string is undefined too.
  */
 export function cleanTeamName(v: unknown, draws: NameDraws = fontDraws): string | undefined {
   if (typeof v !== "string") return undefined;
-  const trimmed = Array.from(v.normalize("NFC"))
-    .filter((ch) => draws(ch))
-    .join("")
-    .trim();
-  const cut = Array.from(trimmed).slice(0, MAX_TEAM_NAME_CHARS).join("").trim();
-  return cut === "" ? undefined : cut;
+  const name = typeTeamName(v, draws).name.trim();
+  return name === "" ? undefined : name;
 }
 
 export const CONTROLS = ["player", "cpu"] as const;

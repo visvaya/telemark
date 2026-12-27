@@ -6,9 +6,10 @@ import { hudColour } from "./scene-palette";
  * columns wide and six rows tall (stems two pixels wide; the plus and the ellipsis, which stand on the middle
  * column, in strokes of one), digits and signs. Every glyph casts a shadow one row down
  * onto the empty pixels under it (inside counters, in inner corners and in a row under the letter), which gives the
- * letters their relief. Letters with diacritics (Latin Extended capitals) are a base letter with a mark in two rows
- * above it, or below it for ogonek, cedilla and comma; lower-case letters are drawn as capitals. Every glyph takes
- * the same advance, as in the original; only the wide glyphs given to the font (kana and kanji) take a wider one.
+ * letters their relief. Letters with diacritics (all of Latin Extended-A among them) are a base letter with a mark in
+ * two rows above it, or below it for ogonek, cedilla, comma and the tail of the eng; lower-case letters are drawn as
+ * capitals. Every glyph takes the same advance, as in the original; only the wide glyphs given to the font (kana and
+ * kanji) take a wider one.
  */
 // oxfmt-ignore
 const GLYPHS: Readonly<Record<string, readonly string[]>> = {
@@ -34,7 +35,7 @@ const GLYPHS: Readonly<Record<string, readonly string[]>> = {
   T: ["#####", "..##.", "..##.", "..##.", "..##.", "..##."],
   U: ["##.##", "##.##", "##.##", "##.##", "##.##", "#####"],
   V: ["##.##", "##.##", "##.##", ".###.", ".###.", "..#.."],
-  W: ["##.##", "##.##", "##.##", "#####", "#####", "##.##"],
+  W: ["##.##", "##.##", "#.#.#", "#####", "#####", "##.##"],
   X: ["##.##", "##.##", ".###.", ".###.", "##.##", "##.##"],
   Y: ["##.##", "##.##", ".####", "..##.", "..##.", "..##."],
   Z: ["#####", "...##", "..##.", ".##..", "##...", "#####"],
@@ -105,42 +106,58 @@ const MARKS: Readonly<Record<string, readonly string[]>> = {
   ogonek: ["...#.", "....#"],
   cedilla: ["..#..", ".##.."],
   commaBelow: ["..##.", ".##.."],
+  macron: [".###.", "....."],
+  apostrophe: ["##...", "#...."],
+  tail: ["...##", "..##."],
 };
 
 /** Capitals with a mark: the base letter and the mark above or below it. */
 // oxfmt-ignore
 const MARKED: Readonly<Record<string, readonly [string, string]>> = {
   À: ["A", "grave"], Á: ["A", "acute"], Â: ["A", "circumflex"], Ã: ["A", "tilde"], Ä: ["A", "diaeresis"],
-  Å: ["A", "ring"], Ą: ["A", "ogonek"], Ă: ["A", "breve"],
-  Ć: ["C", "acute"], Č: ["C", "caron"], Ç: ["C", "cedilla"],
+  Å: ["A", "ring"], Ą: ["A", "ogonek"], Ă: ["A", "breve"], Ā: ["A", "macron"],
+  Ć: ["C", "acute"], Č: ["C", "caron"], Ç: ["C", "cedilla"], Ĉ: ["C", "circumflex"], Ċ: ["C", "dot"],
   Ď: ["D", "caron"],
   È: ["E", "grave"], É: ["E", "acute"], Ê: ["E", "circumflex"], Ë: ["E", "diaeresis"], Ě: ["E", "caron"],
-  Ę: ["E", "ogonek"], Ė: ["E", "dot"],
-  Ğ: ["G", "breve"],
+  Ę: ["E", "ogonek"], Ė: ["E", "dot"], Ē: ["E", "macron"], Ĕ: ["E", "breve"],
+  Ğ: ["G", "breve"], Ĝ: ["G", "circumflex"], Ġ: ["G", "dot"], Ģ: ["G", "commaBelow"],
+  Ĥ: ["H", "circumflex"],
   Ì: ["I", "grave"], Í: ["I", "acute"], Î: ["I", "circumflex"], Ï: ["I", "diaeresis"], İ: ["I", "dot"],
-  Į: ["I", "ogonek"],
-  Ĺ: ["L", "acute"], Ľ: ["L", "caron"],
-  Ń: ["N", "acute"], Ň: ["N", "caron"], Ñ: ["N", "tilde"],
+  Į: ["I", "ogonek"], Ĩ: ["I", "tilde"], Ī: ["I", "macron"], Ĭ: ["I", "breve"],
+  Ĵ: ["J", "circumflex"],
+  Ķ: ["K", "commaBelow"],
+  Ĺ: ["L", "acute"], Ľ: ["L", "caron"], Ļ: ["L", "commaBelow"],
+  Ń: ["N", "acute"], Ň: ["N", "caron"], Ñ: ["N", "tilde"], Ņ: ["N", "commaBelow"], Ŋ: ["N", "tail"],
+  ŉ: ["N", "apostrophe"],
   Ò: ["O", "grave"], Ó: ["O", "acute"], Ô: ["O", "circumflex"], Õ: ["O", "tilde"], Ö: ["O", "diaeresis"],
-  Ő: ["O", "doubleAcute"],
-  Ŕ: ["R", "acute"], Ř: ["R", "caron"],
-  Ś: ["S", "acute"], Š: ["S", "caron"], Ş: ["S", "cedilla"], Ș: ["S", "commaBelow"],
+  Ő: ["O", "doubleAcute"], Ō: ["O", "macron"], Ŏ: ["O", "breve"],
+  Ŕ: ["R", "acute"], Ř: ["R", "caron"], Ŗ: ["R", "commaBelow"],
+  Ś: ["S", "acute"], Š: ["S", "caron"], Ş: ["S", "cedilla"], Ș: ["S", "commaBelow"], Ŝ: ["S", "circumflex"],
   Ť: ["T", "caron"], Ţ: ["T", "cedilla"], Ț: ["T", "commaBelow"],
   Ù: ["U", "grave"], Ú: ["U", "acute"], Û: ["U", "circumflex"], Ü: ["U", "diaeresis"], Ů: ["U", "ring"],
-  Ű: ["U", "doubleAcute"], Ų: ["U", "ogonek"],
-  Ý: ["Y", "acute"], Ÿ: ["Y", "diaeresis"],
+  Ű: ["U", "doubleAcute"], Ų: ["U", "ogonek"], Ũ: ["U", "tilde"], Ū: ["U", "macron"], Ŭ: ["U", "breve"],
+  Ŵ: ["W", "circumflex"],
+  Ý: ["Y", "acute"], Ÿ: ["Y", "diaeresis"], Ŷ: ["Y", "circumflex"],
   Ź: ["Z", "acute"], Ž: ["Z", "caron"], Ż: ["Z", "dot"],
 };
-const BELOW = new Set(["ogonek", "cedilla", "commaBelow"]);
+const BELOW = new Set(["ogonek", "cedilla", "commaBelow", "tail"]);
 
-/** Capitals with a stroke or of a shape of their own, and the sharp s (one glyph, not two letters). */
+/** Capitals with a stroke or of a shape of their own, the sharp s (one glyph, not two letters) and the kra. */
 // oxfmt-ignore
 const OWN: Readonly<Record<string, readonly string[]>> = {
   Ł: ["##...", "##.#.", "###..", "##...", "##...", "#####"],
+  Ŀ: ["##...", "##...", "##.##", "##.##", "##...", "#####"],
   Đ: ["###..", "##.#.", "####.", "##.##", "##.#.", "###.."],
+  Ð: ["###..", "##.#.", "####.", "##.##", "##.#.", "###.."],
+  Ħ: ["##.##", "#####", "##.##", "#####", "##.##", "##.##"],
+  Ĳ: ["#..##", "#..##", "#..##", "#..##", "#..##", "#.##."],
   Ø: [".####", "##.##", "#.#.#", "#.#.#", "##.##", "####."],
   Æ: [".####", "#.#..", "#####", "#.#..", "#.#..", "#.###"],
+  Œ: ["#####", "#.#..", "#.###", "#.#..", "#.#..", "#####"],
+  Þ: ["##...", "####.", "##.##", "##.##", "####.", "##..."],
+  Ŧ: ["#####", "..##.", "..##.", ".####", "..##.", "..##."],
   ß: ["###..", "##.#.", "####.", "##..#", "##.##", "##.#."],
+  ĸ: [".....", ".....", "##.##", "####.", "####.", "##.##"],
 };
 
 /**
@@ -204,8 +221,9 @@ const letters = (text: string) => Array.from(text.replaceAll("i̇", "İ"));
 function ownBodyOf(ch: string): { rows: readonly string[]; top: number } | null {
   const unit = UNIT_GLYPHS[ch];
   if (unit) return { rows: unit, top: 0 };
-  // The sharp s keeps a glyph of its own: its capital is two letters.
-  const up = ch === "ß" ? ch : ch.toUpperCase();
+  // The sharp s and the n after an apostrophe keep glyphs of their own: their capitals are two letters.
+  const capital = ch.toUpperCase();
+  const up = capital.length === 1 ? capital : ch;
   const own = OWN[up];
   if (own) return { rows: own, top: 0 };
   const marked = MARKED[up];

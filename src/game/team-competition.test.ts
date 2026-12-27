@@ -17,7 +17,7 @@ import {
   DEFAULT_TEAM_SETTINGS,
   MAX_TEAM_NAME_CHARS,
   cleanTeamName,
-  filterTeamName,
+  typeTeamName,
   parseTeamSettings,
   teamStandings,
   teamsWithMemberName,
@@ -387,9 +387,9 @@ const drawsForTest = (ch: string): boolean => ch !== "@" && ch !== "\u0000" && c
 describe("team names and colours", () => {
   it("drops characters the font does not draw, trims the ends and cuts to 16 code points", () => {
     const draws = drawsForTest;
-    expect(filterTeamName("A@B\u0000C\u202eD", draws)).toBe("ABCD");
-    expect(filterTeamName("  Jan   Kowalski  ", draws)).toBe("Jan   Kowalski  ");
-    expect(filterTeamName("12345678901234567", draws)).toBe("1234567890123456");
+    expect(typeTeamName("A@B\u0000C\u202eD", draws)).toEqual({ name: "ABCD", missing: true });
+    expect(typeTeamName("  Jan   Kowalski  ", draws).name).toBe("Jan   Kowalski  ");
+    expect(typeTeamName("12345678901234567", draws).name).toBe("1234567890123456");
     expect(cleanTeamName("  Jan   Kowalski  ", draws)).toBe("Jan   Kowalski");
     expect(cleanTeamName("@ \u0000 \u202e", draws)).toBeUndefined();
     expect(cleanTeamName("  \u0105\u0107\u0119\u0142\u0144\u00f3\u015b\u017a\u017c0123456789", (_ch) => true)).toBe(
@@ -398,8 +398,16 @@ describe("team names and colours", () => {
     expect(Array.from(cleanTeamName("x".repeat(100), draws) ?? "")).toHaveLength(MAX_TEAM_NAME_CHARS);
     expect(cleanTeamName(7, draws)).toBeUndefined();
     // A letter and a combining mark are one letter, typed or stored.
-    expect(filterTeamName("a\u0328")).toBe("\u0105");
+    expect(typeTeamName("a\u0328").name).toBe("\u0105");
     expect(cleanTeamName("a\u0328")).toBe("\u0105");
+  });
+
+  it("says what it left out and cuts a name a spelling made longer", () => {
+    expect(typeTeamName("Jan 佐藤")).toEqual({ name: "Jan ", missing: true });
+    expect(typeTeamName("Щ".repeat(10))).toEqual({ name: "Shch".repeat(4), missing: false });
+    expect(cleanTeamName(`${"x".repeat(15)}Щ`)).toBe(`${"x".repeat(15)}S`);
+    // The server reads the same letters as the game did.
+    expect(cleanTeamName("Шевченко")).toBe("Shevchenko");
   });
 
   it("reads stored names and colours, with the default for each bad field", () => {
