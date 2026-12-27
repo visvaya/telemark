@@ -504,6 +504,7 @@ export function JumpScreen(props: Props) {
             menu.closeMenu();
           }}
           replay={replay}
+          computerJump={cpu !== null}
           replayAvailable={replayAvailable}
           {...replayHandlers(loop, menu.closeMenu, setReplay)}
           {...keepLast}
@@ -511,6 +512,7 @@ export function JumpScreen(props: Props) {
           onKeepLast={cpu ? undefined : keepLast.onKeepLast}
           settings={props.settings}
           onSettings={onSettings}
+          sounds={props.sounds}
           tiltOn={tiltOn}
           onToggleTilt={steering.toggleTilt}
           tiltNote={steering.tiltNote}
