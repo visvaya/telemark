@@ -100,26 +100,18 @@ const readAlike = (a: TableName, b: TableName): boolean =>
 
 const surnameOf = ({ short }: TableName): string => short.replace(/^\p{L}\. /u, "");
 
-/** A name too long for `room` characters with its middle left out, so that its end still shows. */
-function middleCut(name: string, room: number): string {
-  const end = Math.floor(room / 2);
-  return name.length > room ? `${name.slice(0, room - 1 - end)}\u2026${name.slice(-end)}` : name;
-}
-
-/** The initial and the surname, whose end still shows; a name of one word as it is. */
-function initialCut({ full }: TableName): string {
-  const [, initial, surname] = /^(\p{L})\S* (\p{L}.*)$/u.exec(full) ?? [];
-  return initial === undefined || surname === undefined
-    ? full
-    : `${initial}. ${middleCut(surname, SHOWN_CHARS - "A. ".length)}`;
+/** A name too long for the column with its middle left out, so that its end still shows. */
+function middleCut(name: string): string {
+  const half = Math.floor(SHOWN_CHARS / 2);
+  return name.length > SHOWN_CHARS ? `${name.slice(0, half)}\u2026${name.slice(-half)}` : name;
 }
 
 /** The forms a short name takes to be told from another, the first that does it. */
 const APART_FORMS = [
   surnameOf,
-  (name: TableName) => middleCut(surnameOf(name), SHOWN_CHARS),
+  (name: TableName) => middleCut(surnameOf(name)),
   ({ full }: TableName) => full,
-  initialCut,
+  ({ full }: TableName) => middleCut(full),
 ];
 
 /**
