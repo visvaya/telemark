@@ -53,9 +53,13 @@ describe("reading the answers", () => {
     expect(parseConsent(stored, saveWith(false)).visits).toEqual(given(false));
   });
 
-  it("does not count visits while the save cannot be read, even after a yes: it may hold a refusal", () => {
+  it.each([
+    ["failed to read", undefined],
+    ["is broken text", "{"],
+    ["is of a later version", JSON.stringify({ schemaVersion: 99, settings: { countVisits: true } })],
+  ])("does not count visits after a yes while the save %s: it may hold a refusal", (_, save) => {
     const stored = JSON.stringify({ reports: given(true), visits: given(true) });
-    expect(parseConsent(stored, undefined)).toEqual({ reports: given(true), visits: carriedRefusal });
+    expect(parseConsent(stored, save)).toEqual({ reports: given(true), visits: carriedRefusal });
   });
 
   it("keeps a no, and a question not answered, while the save cannot be read", () => {

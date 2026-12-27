@@ -129,7 +129,7 @@ const settle = (page: Page) => page.waitForTimeout(500);
 
 test.describe("the questions about data", () => {
   // The others are what the engines say of the failures that tests cause inside the game's own code.
-  test.use({ serviceWorkers: "block", expectedProblems: new RegExp(`${FAILURE}|matches|is not a constructor|null`) });
+  test.use({ serviceWorkers: "block", expectedProblems: new RegExp(`${FAILURE}|matches|is not a constructor`) });
 
   test("nothing is asked for or sent before an answer", async ({ page, baseURL, traits }) => {
     const { sent, asking } = await published(page, baseURL);
@@ -274,20 +274,25 @@ test.describe("the questions about data", () => {
     });
   }
 
-  test("screens that fail in the middle of a jump bring the question up", async ({ page, baseURL, traits }) => {
-    await published(page, baseURL);
-    await openMenu(page, `${PUBLISHED}/`);
-    await openHillList(page, traits);
-    await openJump(page, traits);
-    await openJumpControls(page, traits);
-    // The list of hills draws its flags as SVG: with none to be had, the game's own code fails as the list opens.
-    await page.evaluate(() => {
-      Reflect.set(document, "createElementNS", () => null);
-    });
-    await press(button(page, polish.jumpScreen.changeHill), traits);
+  test.describe("screens that fail in the middle of a jump", () => {
+    // What the engines say of the null the game then works on.
+    test.use({ expectedProblems: /properties of null|is null|null is not an object/ });
 
-    await expect(question(page, "reports")).toBeVisible();
-    await expect(page.locator("canvas")).toHaveCount(0);
+    test("bring the question up", async ({ page, baseURL, traits }) => {
+      await published(page, baseURL);
+      await openMenu(page, `${PUBLISHED}/`);
+      await openHillList(page, traits);
+      await openJump(page, traits);
+      await openJumpControls(page, traits);
+      // The list of hills draws its flags as SVG: with none to be had, the game's own code fails as the list opens.
+      await page.evaluate(() => {
+        Reflect.set(document, "createElementNS", () => null);
+      });
+      await press(button(page, polish.jumpScreen.changeHill), traits);
+
+      await expect(question(page, "reports")).toBeVisible();
+      await expect(page.locator("canvas")).toHaveCount(0);
+    });
   });
 
   test("an error during a jump asks only once the jump is left", async ({ page, baseURL, traits }) => {

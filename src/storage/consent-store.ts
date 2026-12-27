@@ -53,17 +53,17 @@ function parsed(json: string | null): unknown {
 /**
  * Reads the stored answers. Counting visits used to be on by default, so a stored "on" is not an answer; a stored
  * "off" was the player's refusal and stays one, also over a yes: an earlier release may have turned it off since.
- * A save of undefined could not be read: it may hold such a refusal, so a yes to visits does not count for now.
+ * A save that failed to read (undefined), or that makes no sense here (broken, or a later version's), may hold such a
+ * refusal, so a yes to visits does not count for now.
  * @internal Exported for tests and tools; the game does not import it.
  */
 export function parseConsent(json: string | null, saveJson: string | null | undefined): Consent {
   const stored = parsed(json);
   const reports = asAnswer(field(stored, "reports"));
   const visits = asAnswer(field(stored, "visits"));
-  const refused =
-    saveJson === undefined
-      ? visits !== null
-      : saveJson !== null && readableSave(saveJson)?.settings.countVisits === false;
+  const save = typeof saveJson === "string" ? readableSave(saveJson) : null;
+  const unreadable = saveJson === undefined || (saveJson !== null && save === null);
+  const refused = unreadable ? visits !== null : save?.settings.countVisits === false;
   return { reports, visits: refused && visits?.allowed !== false ? UNANSWERED_NO : visits };
 }
 
