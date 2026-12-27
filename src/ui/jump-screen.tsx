@@ -410,20 +410,25 @@ function gameClass(c: { touch: boolean; controls: string; menuOpen: boolean; rep
   return classes.filter(Boolean).join(" ");
 }
 
-/** Hands the jump screen's back action to the app's back gesture while the screen is shown. */
-function useBackAction(register: Props["setEscapeAction"], openMenu: () => void, escapeMenu: () => void): void {
-  useEffect(() => {
-    register((keepOpen) => (keepOpen ? openMenu() : escapeMenu()));
-    return () => register(null);
-  }, [register, openMenu, escapeMenu]);
-}
-
-/** Escape in the menu; like the menu's own button, it drops what the hands did while the jump stood still. */
-function useEscapeMenu(pausedRef: RefObject<boolean>, resetHands: () => void, escapeMenu: () => void) {
-  return useCallback(() => {
+/**
+ * Escape on the jump screen, handed to the app's back gesture too while the screen is shown. Like the menu's own
+ * button, it drops what the hands did while the jump stood still.
+ */
+function useEscapeMenu(
+  register: Props["setEscapeAction"],
+  { openMenu, escapeMenu }: Pick<ReturnType<typeof usePauseMenu>, "openMenu" | "escapeMenu">,
+  pausedRef: RefObject<boolean>,
+  resetHands: () => void,
+) {
+  const escape = useCallback(() => {
     if (pausedRef.current) resetHands();
     escapeMenu();
   }, [pausedRef, resetHands, escapeMenu]);
+  useEffect(() => {
+    register((keepOpen) => (keepOpen ? openMenu() : escape()));
+    return () => register(null);
+  }, [register, openMenu, escape]);
+  return escape;
 }
 
 /** The training on one hill: the picture of the jump, the touch zones on a phone, and the menu. */
@@ -438,8 +443,7 @@ export function JumpScreen(props: Props) {
   const steering = useSteering(touch, settings, onSettings);
   const { controls, tiltOn } = steering;
   const { pausedRef, panelHeadingRef, pauseButtonRef, resumeButtonRef, heldButtonRef, ...menu } = usePauseMenu();
-  const escapeMenu = useEscapeMenu(pausedRef, steering.resetHands, menu.escapeMenu);
-  useBackAction(props.setEscapeAction, menu.openMenu, escapeMenu);
+  const escapeMenu = useEscapeMenu(props.setEscapeAction, menu, pausedRef, steering.resetHands);
   const look = useVisitScenery(settings.scenery, settings.weather);
   const ghost = props.recordGhost;
   const {
