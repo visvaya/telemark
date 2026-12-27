@@ -1,5 +1,6 @@
 import { mouseButtons, type PlayerInput } from "../game/player-input";
 import { lockLossAction, requestMouseCapture } from "../game/pointer-lock";
+import { withoutTapClicks } from "./tap-clicks";
 
 export interface PointerLockWatch {
   /** Frees the mouse when the canvas holds it, as the game's own doing (no menu follows); says whether it did. */
@@ -185,6 +186,7 @@ export function listenToPlayerInput(canvas: PictureTarget, input: PlayerInput, h
   const onKeyDown = (e: KeyboardEvent) => onKey(e, true);
   const onKeyUp = (e: KeyboardEvent) => onKey(e, false);
 
+  withoutTapClicks(canvas);
   canvas.addEventListener("pointerdown", onPointerDown);
   globalThis.addEventListener("pointerup", onPointerUp);
   canvas.addEventListener("pointermove", onPointerMove);

@@ -115,7 +115,8 @@ test("P after a jump by touch takes the focus from the zone the replay hides to 
   test.skip(!traits.touch, "only a touch screen has zones for the replay to hide");
   await openJumpFromStart(page, traits);
   await playCleanJump(page, traits);
-  await expect(page.locator(".touch-pad:focus")).toHaveCount(1);
+  // A tap leaves the focus where it was; Tab can bring it to a zone.
+  await button(page, TEXT.leftPad).focus();
   await page.keyboard.press("KeyP");
   await expect(jumpCanvas(page)).toBeFocused();
 });

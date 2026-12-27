@@ -45,6 +45,16 @@ export async function centerOf(target: Locator): Promise<Point> {
   return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
 }
 
+/** Counts the clicks the page gets from now on, wherever they land; the result reads the count. */
+export async function countClicks(page: Page): Promise<() => Promise<unknown>> {
+  await page.evaluate(() => {
+    Reflect.set(globalThis, "clickCount", 0);
+    const count = () => Reflect.set(globalThis, "clickCount", Number(Reflect.get(globalThis, "clickCount")) + 1);
+    document.addEventListener("click", count, true);
+  });
+  return () => page.evaluate(() => Reflect.get(globalThis, "clickCount") as unknown);
+}
+
 function parseOutcome(text: string): JumpOutcome {
   const landed = /^Lądowanie: (\d+,\d{1,2}) metra\./.exec(text);
   if (landed) return { kind: "landed", distance: landed[1] ?? null, announcement: text };

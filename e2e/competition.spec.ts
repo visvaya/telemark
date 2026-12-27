@@ -23,7 +23,7 @@ import { CATALOGS } from "./support/catalogs";
 import { expect, test, type DeviceTraits } from "./support/fixtures";
 import { loadToneDat, ORIGINAL_LEVEL } from "./support/original-sounds";
 import { box, goOnAfterJump, hillBox, ownHill, setUp, startCpuCup, twoOwnHills } from "./support/competition";
-import { jumpToTouchdown, playJump } from "./support/jump";
+import { centerOf, countClicks, jumpToTouchdown, playJump } from "./support/jump";
 import { layoutProblems } from "./support/layout-audit";
 
 const FINAL = "Klasyfikacja końcowa";
@@ -229,6 +229,44 @@ test("a competition of one player and computer jumpers not watched runs to its r
   await press(button(page, TEXT.contestAbandon), traits);
   await press(button(page, TEXT.contestAbandonYes), traits);
   await expect(page.getByRole("heading", { name: TEXT.menuHeading })).toBeVisible();
+});
+
+test("the tap that goes on after a jump presses nothing on the board that comes under the finger", async ({
+  page,
+  traits,
+  browserName,
+}) => {
+  test.skip(!traits.touch, "a tap");
+  test.skip(browserName !== "chromium", "a finger held down is sent through the DevTools protocol of Chromium");
+  await openMenu(page);
+  await openCompetitionSetup(page, traits);
+  await press(button(page, TEXT.contestStart), traits);
+  await press(button(page, /^Dalej: skacze Gracz 1/), traits);
+  await expect(jumpCanvas(page)).toBeVisible();
+  await playJump(page, traits);
+  const clicks = await countClicks(page);
+  const zone = await centerOf(button(page, TEXT.leftPad));
+  const devTools = await page.context().newCDPSession(page);
+  await devTools.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [zone] });
+  await expect(page.getByRole("table", { name: "Wyniki po 1. serii" })).toBeVisible();
+  await devTools.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  // This button does make a click, so by then one of the finger that lifted would have come.
+  await press(button(page, NEXT_ROUND), traits);
+  await expect(jumpCanvas(page)).toBeVisible();
+  expect(await clicks()).toBe(1);
+});
+
+test("a tap on the picture of a watched jump makes no click", async ({ page, traits }) => {
+  test.skip(!traits.touch, "a tap");
+  await openMenu(page);
+  await startWatchedCompetition(page, traits);
+  await press(button(page, /^Dalej: skacze Aatu Lehtovaara/), traits);
+  await expect(jumpCanvas(page)).toBeVisible();
+  const clicks = await countClicks(page);
+  const picture = await centerOf(jumpCanvas(page));
+  await page.touchscreen.tap(picture.x, picture.y);
+  await skipWatchedJump(page, traits, 1, false);
+  expect(await clicks()).toBe(1);
 });
 
 test("a watched computer jump is shown and can be skipped", async ({ page, traits }) => {
