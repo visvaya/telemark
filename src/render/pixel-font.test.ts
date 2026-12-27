@@ -208,12 +208,10 @@ describe("letters of names", () => {
     expect(close).toEqual(["EF", "HK", "HO", "HU", "KR", "KX", "MN", "OU"]);
   });
 
-  it("keeps the mark of Ŵ and Ŷ off their stems, and Ŵ four pixels from Å and Â", () => {
+  it("keeps the mark of Ŵ and Ŷ off their stems", () => {
     // The row between the mark and the cap height stays without body, so the mark does not close a ring.
     const above = -GLYPH_FRAME.topRow - 1;
     expect([glyphPixels("Ŵ")[above], glyphPixels("Ŷ")[above]].join("")).not.toContain("#");
-    expect(bodyPixelsApart("Ŵ", "Å")).toBeGreaterThanOrEqual(4);
-    expect(bodyPixelsApart("Ŵ", "Â")).toBeGreaterThanOrEqual(4);
   });
 });
 

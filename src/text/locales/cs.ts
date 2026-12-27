@@ -27,7 +27,7 @@ export const messages: Messages = {
   version: (version) => `verze ${version}`,
   back: "Zpět",
   fileNotRead: "Vybraný soubor se nepodařilo přečíst. Lze ho vybrat znovu.",
-  nameLettersMissing: "Taková písmena ani znaky hra nemá.",
+  nameLettersMissing: "Taková písmena ani znaky hra nemá: jméno můžeš napsat latinkou.",
   hillLabel: (name, kPointM) => `${name} K${kPointM}`,
   fallbackHill: (number) => `Můstek ${number}`,
   townHills: ["Zakopane 1", "Zakopane 2", "Karpacz", "Wisła", "Szczyrk"],

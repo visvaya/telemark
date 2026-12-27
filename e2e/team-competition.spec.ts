@@ -386,7 +386,7 @@ test("the teams are set up with the keyboard", async ({ page, traits }) => {
   await expect(control(page, "Gracz 2")).toHaveValue("player");
 });
 
-const NO_LETTERS = "Gra nie ma takich liter ani znaków.";
+const NO_LETTERS = "Gra nie ma takich liter ani znaków: możesz wpisać nazwę łacińskimi literami.";
 
 /** Puts text in a field as an input method does while it is still composing it. */
 const composing = (field: Locator, text: string) =>
