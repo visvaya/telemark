@@ -29,7 +29,7 @@ export const messages: Messages = {
   version: (version: string) => `verzia ${version}`,
   back: "Späť",
   fileNotRead: "Vybraný súbor sa nepodarilo prečítať. Môžeš ho vybrať znova.",
-  nameLettersMissing: "Také písmená ani znaky hra nemá: meno môžeš napísať latinkou.",
+  nameLettersMissing: "Také písmená ani znaky hra nemá: môžeš písať latinkou.",
   hillLabel: (name: string, kPointM: number) => `${name} K${kPointM}`,
   fallbackHill: (number: number) => `Mostík ${number}`,
   townHills: ["Zakopane 1", "Zakopane 2", "Karpacz", "Wisła", "Szczyrk"],
