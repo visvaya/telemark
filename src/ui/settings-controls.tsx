@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useState, type ReactNode } from "react";
 import type { OriginalSamples } from "../audio/original-sound";
 import { canVibrate } from "../game/haptics";
 import {
@@ -138,7 +138,7 @@ function Stepper(p: {
   );
 }
 
-/** One step of the volume of the sounds on the settings screen; the original takes any whole number. */
+/** One step of the volume of the sounds; the original takes any whole number. */
 const VOLUME_STEP = 10;
 
 /** The volume of one sound set and the button that lets the player hear it. */
@@ -165,6 +165,31 @@ function SoundVolume(p: { group: string; volume: number; onVolume: (volume: numb
   );
 }
 
+/** The volume of the sounds in use: the original's while they play, the game's own otherwise. */
+export function ChosenSoundVolume(p: {
+  settings: Settings;
+  onSettings: (change: Partial<Settings>) => void;
+  /** Whether the original's sounds play: chosen, with their samples there. */
+  original: boolean;
+  onTestSound: () => void;
+}) {
+  return p.original ? (
+    <SoundVolume
+      group={T().originalVolumeGroup}
+      volume={p.settings.originalVolume}
+      onVolume={(originalVolume) => p.onSettings({ originalVolume })}
+      onTest={p.onTestSound}
+    />
+  ) : (
+    <SoundVolume
+      group={T().ownVolumeGroup}
+      volume={p.settings.ownVolume}
+      onVolume={(ownVolume) => p.onSettings({ ownVolume })}
+      onTest={p.onTestSound}
+    />
+  );
+}
+
 /** The original's samples from the player's Dsj.dat, and whether a Dsj.dat was chosen at all. */
 export interface OriginalSoundFiles {
   /** Null without a Dsj.dat, or with one that lacks some of the sounds. */
@@ -186,6 +211,7 @@ export function SoundSetControls(p: {
   const noteId = useId();
   const improvedNoteId = useId();
   const samples = p.originalSounds.samples;
+  const original = samples !== null && p.settings.soundSet === "original";
   return (
     <>
       <ChoiceList<SoundSet>
@@ -202,21 +228,14 @@ export function SoundSetControls(p: {
           {p.originalSounds.datChosen ? T().originalDatIncomplete : T().originalNeedsDat(UI_TEXT.menu.loadFiles)}
         </p>
       )}
-      {samples === null || p.settings.soundSet === "own" ? (
-        <SoundVolume
-          group={T().ownVolumeGroup}
-          volume={p.settings.ownVolume}
-          onVolume={(ownVolume) => p.onSettings({ ownVolume })}
-          onTest={p.onTestSound}
-        />
-      ) : (
+      <ChosenSoundVolume
+        settings={p.settings}
+        onSettings={p.onSettings}
+        original={original}
+        onTestSound={p.onTestSound}
+      />
+      {original && (
         <>
-          <SoundVolume
-            group={T().originalVolumeGroup}
-            volume={p.settings.originalVolume}
-            onVolume={(originalVolume) => p.onSettings({ originalVolume })}
-            onTest={p.onTestSound}
-          />
           <button
             type="button"
             className="pixel-button"
@@ -245,6 +264,8 @@ interface Props {
   steering?: boolean;
   tiltOn: boolean;
   onToggleTilt: () => void;
+  /** Shown right under the switch of the sound, where the screen has no choice of sounds of its own. */
+  underSound?: ReactNode;
 }
 
 /** The settings of the game as a run of buttons: in the menu of the jump screen and on a screen of their own. */
@@ -256,6 +277,7 @@ export function SettingsControls({
   steering = true,
   tiltOn,
   onToggleTilt,
+  underSound,
 }: Props) {
   const sensitivity = sensitivityFor(settings.sensitivity, controls);
   const changeSensitivity = (by: -1 | 1) => {
@@ -297,6 +319,7 @@ export function SettingsControls({
       <button type="button" className="pixel-button" onClick={() => onSettings({ sound: !settings.sound })}>
         {settings.sound ? T().soundOn : T().soundOff}
       </button>
+      {underSound}
       <button type="button" className="pixel-button" onClick={() => onSettings({ hillHints: !settings.hillHints })}>
         {settings.hillHints ? T().hintsOn : T().hintsOff}
       </button>

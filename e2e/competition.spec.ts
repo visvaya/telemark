@@ -612,6 +612,7 @@ test("the menu of a watched computer jump shows the stored settings, offers noth
   // Hints are on by default, though the picture of a computer jumper's jump goes without them.
   await expect(button(page, UI_TEXT.settings.hintsOn)).toBeVisible();
   await expect(button(page, TEXT.keepLast)).toHaveCount(0);
+  await expect(button(page, /^Suwak powtórki: /)).toHaveCount(0);
   // A click beside the buttons leaves the focus on the page: Enter then does not skip the jump behind the menu.
   await page.evaluate(() => {
     if (document.activeElement instanceof HTMLElement) document.activeElement.blur();

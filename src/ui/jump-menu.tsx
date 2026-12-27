@@ -10,8 +10,9 @@ import { HowToJump } from "./how-to-jump";
 import { UpdateNotice } from "./offline-notice";
 import { REPLAY_SPEED_LABEL, type ReplayView } from "./jump-replay";
 import { RecordGhostToggle, ReplaySliderToggle } from "./replay-settings";
-import { SettingsControls } from "./settings-controls";
+import { ChosenSoundVolume, SettingsControls } from "./settings-controls";
 import type { MenuPanel } from "./use-pause-menu";
+import type { PageSounds } from "./use-sound-engine";
 
 const JUMP_TEXT = () => UI_TEXT.jumpScreen;
 
@@ -31,6 +32,8 @@ interface Props {
   onAgain: () => void;
   settings: Settings;
   onSettings: (change: Partial<Settings>) => void;
+  /** The sounds in use, for their volume and the button that plays them. */
+  sounds: Pick<PageSounds, "original" | "onTest">;
   tiltOn: boolean;
   onToggleTilt: () => void;
   /** A note about the motion sensor, or nothing. */
@@ -47,6 +50,8 @@ interface Props {
   abandon: ReactNode;
   /** How the replay is being watched; null while jumping. */
   replay: ReplayView | null;
+  /** Whether what is watched is a computer jumper's jump, which is shown without the slider of a replay. */
+  computerJump: boolean;
   /** Whether a finished jump can be watched again. */
   replayAvailable: boolean;
   onWatchReplay: () => void;
@@ -84,7 +89,7 @@ function ReplayButtons(p: ReplayButtonsProps) {
         {REPLAY_TEXT().fromStart}
         {keys ? JUMP_TEXT().againKey : ""}
       </button>
-      <ReplaySliderToggle replays={p.settings.replays} onSettings={p.onSettings} note={false} />
+      {!p.computerJump && <ReplaySliderToggle replays={p.settings.replays} onSettings={p.onSettings} note={false} />}
       {replay.origin === "own" ? (
         <>
           {p.onKeepLast && (
@@ -114,7 +119,14 @@ function ReplayButtons(p: ReplayButtonsProps) {
 /** `keys`: whether the buttons name their single-letter keys (a keyboard is in use and the keys act). */
 type ReplayButtonsProps = Pick<
   Props,
-  "onReplaySpeed" | "onReplayFromStart" | "onReplayEnd" | "onOtherReplay" | "onKeepLast" | "settings" | "onSettings"
+  | "onReplaySpeed"
+  | "onReplayFromStart"
+  | "onReplayEnd"
+  | "onOtherReplay"
+  | "onKeepLast"
+  | "settings"
+  | "onSettings"
+  | "computerJump"
 > & { otherReplayLabel?: string | undefined; replay: ReplayView; keys: boolean };
 
 /** While jumping: a new jump, the last one again, the instructions and another hill. */
@@ -238,6 +250,16 @@ export function JumpMenu({ headingRef, resumeRef, ...p }: Props) {
         steering={p.replay === null}
         tiltOn={p.tiltOn}
         onToggleTilt={p.onToggleTilt}
+        underSound={
+          p.settings.sound && (
+            <ChosenSoundVolume
+              settings={p.settings}
+              onSettings={p.onSettings}
+              original={p.sounds.original !== null}
+              onTestSound={p.sounds.onTest}
+            />
+          )
+        }
       />
       {/* The ghost runs beside training jumps only, so a replay's menu leaves it out. */}
       {p.replay === null && !p.contest && (

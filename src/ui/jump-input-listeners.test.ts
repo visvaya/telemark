@@ -62,7 +62,12 @@ const spaceOn = (target: object): Event => {
   return event;
 };
 
-function setUp(replaying: boolean, lastJump = false, letterShortcuts: () => boolean = () => true) {
+function setUp(
+  replaying: boolean,
+  lastJump = false,
+  letterShortcuts: () => boolean = () => true,
+  paused: () => boolean = () => false,
+) {
   let captured = 0;
   const picture = Object.assign(new EventTarget(), {
     requestPointerLock: () => {
@@ -73,7 +78,7 @@ function setUp(replaying: boolean, lastJump = false, letterShortcuts: () => bool
   const input = createPlayerInput();
   const calls = { restart: 0, escape: 0, replayPress: 0, watchLast: 0, keepLast: 0, interrupted: 0 };
   const stop = listenToPlayerInput(picture, input, {
-    paused: () => false,
+    paused,
     mouseGain: () => 1,
     restart: () => calls.restart++,
     escape: () => calls.escape++,
@@ -100,6 +105,15 @@ describe("player input on the jump screen", () => {
     expect(t.input.left).toBe(false);
     key("keydown", "KeyR");
     expect(t.calls.restart).toBe(1);
+    t.stop();
+  });
+
+  it("leaves the keys of the game alone while the menu is open", () => {
+    const t = setUp(false, false, undefined, () => true);
+    expect(key("keydown", "ArrowDown").defaultPrevented).toBe(false);
+    expect(t.input.takeFrame().dy).toBe(0);
+    expect(key("keydown", "KeyR").defaultPrevented).toBe(false);
+    expect(t.calls.restart).toBe(0);
     t.stop();
   });
 

@@ -93,11 +93,13 @@ test.skip(({ traits }) => !traits.desktop, "the first visit is measured once per
  * Raised on 2026-12-27 to 246 900 bytes until the first screen (measured at 246 805)
  * and to 428 600 until the game is stored (measured at 428 466, and the build has grown by 43 bytes since):
  * a save read again when its first read fails.
+ * Raised on 2026-12-27 to 247 000 bytes until the first screen (103 bytes above master's, measured one commit
+ * earlier) and to 428 700 until the game is stored (428 651 by the build's own sum): the volume in the menu of the jump.
  */
 const FIRST_VISIT_BUDGET = {
-  FIRST_SCREEN_BYTES: 246_900,
+  FIRST_SCREEN_BYTES: 247_000,
   READY_REQUESTS: 32,
-  READY_BYTES: 428_600,
+  READY_BYTES: 428_700,
 } as const;
 
 /** Requests until the first screen, as measured in each engine; 15% of four requests is less than one request. */

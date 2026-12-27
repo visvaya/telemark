@@ -131,9 +131,11 @@ import { isCompatBundleFile } from "./bundle-choice.mjs";
 // as a no; the budget raised to the next 100.
 // Measured that day at 194337 bytes (218532 for the compatibility bundle) with the first read of the save tried again
 // and a save of a later version left as it is; both raised to the next 100.
+// Measured on 2026-12-27 at 194506 bytes of JavaScript, 218672 bytes of the compatibility bundle with the volume in
+// the menu of the jump; each of these budgets raised to the next 100.
 export const DIST_BUDGETS = {
-  JS_GZIP_BUDGET_BYTES: 194_400,
-  COMPAT_JS_GZIP_BUDGET_BYTES: 218_600,
+  JS_GZIP_BUDGET_BYTES: 194_600,
+  COMPAT_JS_GZIP_BUDGET_BYTES: 218_700,
   LANGUAGE_GZIP_BUDGET_BYTES: 16_800,
   CSS_GZIP_BUDGET_BYTES: 27_900,
   // Measured on 2026-10-13: the service worker 3890 bytes gzip (3160 before it kept the release before for the
