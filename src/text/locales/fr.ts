@@ -623,7 +623,7 @@ export const messages: Messages = {
     reportsOn: "Envoyer les rapports d'erreur\u00a0: oui",
     reportsOff: "Envoyer les rapports d'erreur\u00a0: non",
     reportsNote:
-      "Si c'est oui, le jeu envoie à Sentry un court rapport pour chaque erreur. Le changement agit tout de suite. Détails\u00a0: «\u00a0À propos du jeu\u00a0», partie «\u00a0Confidentialité\u00a0».",
+      "Si c'est oui, le jeu envoie à Sentry de courts rapports sur les erreurs. Le changement agit tout de suite. Détails\u00a0: «\u00a0À propos du jeu\u00a0», partie «\u00a0Confidentialité\u00a0».",
     tiltRefused: "Accès au capteur de mouvement refusé\u00a0: tu inclines le sauteur au doigt.",
     browserFullscreen: "Ce plein écran vient du navigateur. Tu peux le quitter avec la touche F11.",
   },

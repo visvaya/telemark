@@ -821,7 +821,7 @@ export const messages = {
     reportsOn: "Wysyłaj raporty o błędach: wł.",
     reportsOff: "Wysyłaj raporty o błędach: wył.",
     reportsNote:
-      "Po włączeniu gra wysyła do Sentry krótki raport o każdym błędzie. Zmiana działa od razu. Szczegóły: „O grze”, część „Prywatność”.",
+      "Po włączeniu gra wysyła do Sentry krótkie raporty o błędach. Zmiana działa od razu. Szczegóły: „O grze”, część „Prywatność”.",
     tiltRefused: "Brak zgody na czujnik ruchu: skoczka pochylasz palcem.",
     browserFullscreen: "Ten pełny ekran włączyła przeglądarka. Wyłączysz go klawiszem F11.",
   },

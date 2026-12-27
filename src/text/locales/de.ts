@@ -619,7 +619,7 @@ export const messages: Messages = {
     reportsOn: "Fehlerberichte senden: an",
     reportsOff: "Fehlerberichte senden: aus",
     reportsNote:
-      "Wenn an, sendet das Spiel bei jedem Fehler einen kurzen Bericht an Sentry. Die Änderung gilt sofort. Mehr: „Über das Spiel“, Teil „Datenschutz“.",
+      "Wenn an, sendet das Spiel kurze Berichte über Fehler an Sentry. Die Änderung gilt sofort. Mehr: „Über das Spiel“, Teil „Datenschutz“.",
     tiltRefused: "Kein Zugriff auf den Bewegungssensor: Die Vorlage steuerst du mit dem Finger.",
     browserFullscreen: "Diesen Vollbildmodus hat der Browser eingeschaltet. Du beendest ihn mit F11.",
   },

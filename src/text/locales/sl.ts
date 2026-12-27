@@ -607,7 +607,7 @@ export const messages: Messages = {
     reportsOn: "Pošiljaj poročila o napakah: vkl.",
     reportsOff: "Pošiljaj poročila o napakah: izkl.",
     reportsNote:
-      "Ko je vključeno, igra ob vsaki napaki pošlje Sentryju kratko poročilo. Sprememba velja takoj. Podrobnosti: »O igri«, del »Zasebnost«.",
+      "Ko je vključeno, igra pošilja Sentryju kratka poročila o napakah. Sprememba velja takoj. Podrobnosti: »O igri«, del »Zasebnost«.",
     tiltRefused: "Ni dovoljenja za senzor gibanja: skakalca nagibaš s prstom.",
     browserFullscreen: "Ta celozaslonski način je vklopil brskalnik. Izklopiš ga s tipko F11.",
   },

@@ -591,7 +591,7 @@ export const messages: Messages = {
     reportsOn: "Send feilrapporter: på",
     reportsOff: "Send feilrapporter: av",
     reportsNote:
-      "Når den er på, sender spillet en kort rapport om hver feil til Sentry. Endringen gjelder med en gang. Mer om dette: «Om spillet», delen «Personvern».",
+      "Når den er på, sender spillet korte rapporter om feil til Sentry. Endringen gjelder med en gang. Mer om dette: «Om spillet», delen «Personvern».",
     tiltRefused: "Ingen tillatelse til bevegelsessensoren: du lener hopperen med fingeren.",
     browserFullscreen: "Denne fullskjermen er slått på av nettleseren. Du slår den av med F11.",
   },

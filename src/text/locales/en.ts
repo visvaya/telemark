@@ -609,7 +609,7 @@ export const messages: Messages = {
     reportsOn: "Send error reports: on",
     reportsOff: "Send error reports: off",
     reportsNote:
-      "With it on, the game sends Sentry a short report of each error. The change takes effect at once. Details: “About the game”, section “Privacy”.",
+      "With it on, the game sends Sentry short reports of errors. The change takes effect at once. Details: “About the game”, section “Privacy”.",
     tiltRefused: "No permission for the motion sensor: you lean the jumper with your finger.",
     browserFullscreen: "The browser turned on this full screen. You can leave it with the F11 key.",
   },

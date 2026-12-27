@@ -207,7 +207,8 @@ release from the offline cache may not be able to fetch it, and then sends nothi
 
 A report holds the error with the places in the game's own files where it happened, the version of the game, the user
 agent of the browser (which names the browser and system), the screen that was open and the time. Quoted parts of a
-message and addresses in it are removed. It holds no saves, settings, names, replays, files, query string of the page,
+message and addresses in it are removed, except the name of a property in the browser's own "Cannot read properties of
+undefined (reading 'name')" and its "Cannot set" form. It holds no saves, settings, names, replays, files, query string of the page,
 cookies, breadcrumbs, session replay or tracing. The same error is sent once per page load, and at most five errors.
 Offline, a report is dropped. The game sends no IP address and tells Sentry not to infer one; as any server, Sentry
 sees the address a request comes from.

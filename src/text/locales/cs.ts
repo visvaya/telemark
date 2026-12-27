@@ -585,7 +585,7 @@ export const messages: Messages = {
     reportsOn: "Posílat hlášení chyb: zap.",
     reportsOff: "Posílat hlášení chyb: vyp.",
     reportsNote:
-      "Když je zapnuto, hra pošle Sentry krátké hlášení o každé chybě. Změna platí hned. Podrobnosti: „O hře“, část „Soukromí“.",
+      "Když je zapnuto, hra pošle Sentry krátká hlášení o chybách. Změna platí hned. Podrobnosti: „O hře“, část „Soukromí“.",
     tiltRefused: "Přístup k pohybovému senzoru není povolen: skokana nakláníš prstem.",
     browserFullscreen: "Režim celé obrazovky zapnul prohlížeč. Vypneš ho klávesou F11.",
   },
