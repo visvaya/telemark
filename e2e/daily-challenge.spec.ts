@@ -7,6 +7,7 @@ import {
   backToMenu,
   builtInHill,
   button,
+  challengeTableHere,
   jumpCanvas,
   keepChallenge,
   openHillList,
@@ -291,6 +292,7 @@ test("the player's results are deleted on a second press, and the used attempt s
   await nameField(page).fill("Ala");
   await useAttempt(page, traits);
 
+  await challengeTableHere(page);
   await press(button(page, "Usuń moje wyniki"), traits);
   await press(button(page, "Na pewno usunąć twoje wyniki?"), traits);
   await expect(page.getByText("Wyniki są usunięte. Wykorzystane dziś próby zostają wykorzystane.")).toBeVisible();
@@ -609,6 +611,7 @@ test("an attempt left open goes with the deleted results, and the next jump take
   await press(button(page, TEXT.pause), traits);
   await press(button(page, BACK_TO_CHALLENGE), traits);
 
+  await challengeTableHere(page);
   await press(button(page, "Usuń moje wyniki"), traits);
   const release = await hold(page, "forget");
   await press(button(page, "Na pewno usunąć twoje wyniki?"), traits);
