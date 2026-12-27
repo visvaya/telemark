@@ -35,6 +35,7 @@ export const messages: Messages = {
   version: (version) => `version ${version}`,
   back: "Retour",
   fileNotRead: "Le fichier choisi est illisible. Tu peux le choisir à nouveau.",
+  nameLettersMissing: "Le jeu n’a pas ces lettres ni ces signes\u00a0: tu peux écrire le nom en lettres latines.",
   hillLabel: (name, kPointM) => `${name} K${kPointM}`,
   fallbackHill: (number) => `Tremplin ${number}`,
   townHills: ["Zakopane 1", "Zakopane 2", "Karpacz", "Wisła", "Szczyrk"],

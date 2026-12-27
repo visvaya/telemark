@@ -26,6 +26,7 @@ export const messages: Messages = {
   version: (version) => `バージョン${version}`,
   back: "戻る",
   fileNotRead: "選んだファイルを読み込めませんでした。もう一度選び直せます。",
+  nameLettersMissing: "この文字はゲームにありません。ローマ字で書けます。",
   hillLabel: (name, kPointM) => `${name} K${kPointM}`,
   fallbackHill: (number) => `ジャンプ台${number}`,
   townHills: ["ザコパネ1", "ザコパネ2", "カルパチ", "ヴィスワ", "シュチルク"],

@@ -9,7 +9,19 @@ const PLAIN: Readonly<Record<string, string>> = {
   æ: "ae",
   œ: "oe",
   ß: "ss",
+  ħ: "h",
+  ŧ: "t",
+  ŋ: "n",
+  ĸ: "k",
+  ı: "i",
+  ð: "d",
+  þ: "th",
 };
+/**
+ * Letters that come apart into a plain one and a sign that is not a mark: replaced before they do, so that the same
+ * sign typed on its own stays what it is.
+ */
+const WITH_SIGN: Readonly<Record<string, string>> = { ŀ: "l", Ŀ: "l", ŉ: "n" };
 /** Digits and signs written for the letters they look like, when a letter follows: a number after a name stays one. */
 const LOOKALIKES: Readonly<Record<string, string>> = {
   "0": "o",
@@ -31,7 +43,7 @@ const replaced = (text: string, by: Readonly<Record<string, string>>): string =>
  * @internal Exported for tests; the game does not import it.
  */
 export const foldName = (name: string): string =>
-  replaced(name.normalize("NFKD").toLowerCase(), PLAIN).replaceAll(/\p{M}+/gu, "");
+  replaced(replaced(name, WITH_SIGN).normalize("NFKD").toLowerCase(), PLAIN).replaceAll(/\p{M}+/gu, "");
 
 /** The words of a folded name, one space apart; letters written one by one ("a b c") come together as a word. */
 const wordsOf = (folded: string): string =>

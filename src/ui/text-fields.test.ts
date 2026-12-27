@@ -51,7 +51,7 @@ describe("text fields", () => {
       .flatMap((file) => textFields(readFileSync(`${UI}${file}`, "utf8")).map((field) => ({ file, ...field })));
 
     // The scan finds the game's name field; none found would mean it no longer reads the sources.
-    expect(fields.map((field) => field.file)).toContain("team-setup.tsx");
+    expect(fields.map((field) => field.file)).toContain("name-entry.tsx");
     expect(
       fields
         .filter((field) => field.missing.length > 0)

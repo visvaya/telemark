@@ -50,6 +50,20 @@ BREVE: list[Rect] = [(1, 7), (4, 7), (1, 6), (2, 6), (3, 6), (4, 6)]
 RING: list[Rect] = [(2, 6), (3, 6), (1, 5), (4, 5)]
 # Two separate strokes: closer together they would be Silkscreen's tilde.
 DOUBLE_ACUTE: list[Rect] = [(1, 6), (2, 7), (4, 6), (5, 7)]
+# A bar as long as the letter, a row above it: one, three or four pixels wide, as the letters are.
+MACRON: list[Rect] = [(1, 6), (2, 6), (3, 6), (4, 6)]
+NARROW_MACRON: list[Rect] = [(1, 6), (2, 6), (3, 6)]
+I_MACRON: list[Rect] = [(0, 6), (1, 6), (2, 6)]
+# Silkscreen's circumflex and tilde, and the same moved over a letter of another width or stem.
+CIRCUMFLEX: list[Rect] = [(2, 7), (3, 7), (1, 6), (4, 6)]
+WIDE_CIRCUMFLEX: list[Rect] = [(3, 7), (2, 6), (4, 6)]
+J_CIRCUMFLEX: list[Rect] = [(4, 7), (3, 6), (5, 6)]
+TILDE: list[Rect] = [(2, 7), (4, 7), (1, 6), (3, 6)]
+I_TILDE: list[Rect] = [(1, 7), (3, 7), (0, 6), (2, 6)]
+NARROW_BREVE: list[Rect] = [(1, 7), (3, 7), (1, 6), (2, 6), (3, 6)]
+I_BREVE: list[Rect] = [(0, 7), (2, 7), (0, 6), (1, 6), (2, 6)]
+# Over the middle of a letter four pixels wide.
+DOT: list[Rect] = [(2, 6), (3, 6)]
 # Attached to the letter, as Silkscreen's "Ç"; the comma below stands apart.
 CEDILLA: list[Rect] = [(2, -1), (1, -2)]
 COMMA_BELOW: list[Rect] = [(2, -2)]
@@ -92,6 +106,48 @@ LETTERS: list[tuple[str, tuple[int, ...], str, int, int, list[Rect], int | None]
     ("longs", (0x017F,), "s", 0, 0, [], None),
     ("scommaaccent", (0x0219, 0x0218), "s", 0, 0, COMMA_BELOW, None),
     ("tcommaaccent", (0x021B, 0x021A), "t", 0, 0, COMMA_BELOW, None),
+    ("amacron", (0x0101, 0x0100), "a", 0, 0, MACRON, None),
+    ("ccircumflex", (0x0109, 0x0108), "c", 0, 0, CIRCUMFLEX, None),
+    ("cdotaccent", (0x010B, 0x010A), "c", 0, 0, DOT, None),
+    ("emacron", (0x0113, 0x0112), "e", 0, 0, NARROW_MACRON, None),
+    ("ebreve", (0x0115, 0x0114), "e", 0, 0, NARROW_BREVE, None),
+    ("gcircumflex", (0x011D, 0x011C), "g", 0, 0, CIRCUMFLEX, None),
+    ("gdotaccent", (0x0121, 0x0120), "g", 0, 0, DOT, None),
+    ("gcommaaccent", (0x0123, 0x0122), "g", 0, 0, COMMA_BELOW, None),
+    ("hcircumflex", (0x0125, 0x0124), "h", 0, 0, CIRCUMFLEX, None),
+    # Ticks beside the stems, above the crossbar: a bar over them would merge with it.
+    ("hbar", (0x0127, 0x0126), "h", 0, 0, [(0, 3), (5, 3)], None),
+    ("itilde", (0x0129, 0x0128), "i", 0, 0, I_TILDE, None),
+    ("imacron", (0x012B, 0x012A), "i", 0, 0, I_MACRON, None),
+    ("ibreve", (0x012D, 0x012C), "i", 0, 0, I_BREVE, None),
+    ("ij", (0x0133, 0x0132), "i", 0, 3, [(4, 4), (4, 3), (4, 2), (4, 1), (3, 0)], None),
+    ("jcircumflex", (0x0135, 0x0134), "j", 0, 0, J_CIRCUMFLEX, None),
+    ("kcommaaccent", (0x0137, 0x0136), "k", 0, 0, COMMA_BELOW, None),
+    # A "K" without its top row, drawn from nothing: the space widened to the width of the "K".
+    (
+        "kgreenlandic",
+        (0x0138,),
+        "space",
+        0,
+        2,
+        [(1, 3), (4, 3), (1, 2), (2, 2), (3, 2), (1, 1), (3, 1), (1, 0), (4, 0)],
+        None,
+    ),
+    ("lcommaaccent", (0x013C, 0x013B), "l", 0, 0, COMMA_BELOW, None),
+    ("ldot", (0x0140, 0x013F), "l", 0, 0, [(3, 2)], None),
+    ("ncommaaccent", (0x0146, 0x0145), "n", 0, 0, [(3, -2)], None),
+    ("napostrophe", (0x0149,), "n", 1, 1, [(0, 4), (0, 3)], None),
+    ("eng", (0x014B, 0x014A), "n", 0, 0, [(5, -1), (4, -2)], None),
+    ("omacron", (0x014D, 0x014C), "o", 0, 0, MACRON, None),
+    ("obreve", (0x014F, 0x014E), "o", 0, 0, BREVE, None),
+    ("rcommaaccent", (0x0157, 0x0156), "r", 0, 0, COMMA_BELOW, None),
+    ("scircumflex", (0x015D, 0x015C), "s", 0, 0, CIRCUMFLEX, None),
+    ("tbar", (0x0167, 0x0166), "t", 0, 0, [(1, 2), (3, 2)], None),
+    ("utilde", (0x0169, 0x0168), "u", 0, 0, TILDE, None),
+    ("umacron", (0x016B, 0x016A), "u", 0, 0, MACRON, None),
+    ("ubreve", (0x016D, 0x016C), "u", 0, 0, BREVE, None),
+    ("wcircumflex", (0x0175, 0x0174), "w", 0, 0, WIDE_CIRCUMFLEX, None),
+    ("ycircumflex", (0x0177, 0x0176), "y", 0, 0, WIDE_CIRCUMFLEX, None),
     # The full-width signs of units, small letters in the picture, as Silkscreen's own.
     ("fullwidthslash", (0xFF0F,), "slash", 0, 0, [], None),
     ("fullwidthh", (0xFF48,), "h", 0, 0, [], None),

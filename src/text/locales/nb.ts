@@ -25,6 +25,7 @@ export const messages: Messages = {
   version: (version) => `versjon ${version}`,
   back: "Tilbake",
   fileNotRead: "Den valgte filen kunne ikke leses. Du kan velge den en gang til.",
+  nameLettersMissing: "Spillet har ikke slike bokstaver eller tegn: du kan skrive navnet med latinske bokstaver.",
   hillLabel: (name, kPointM) => `${name} K${kPointM}`,
   fallbackHill: (number) => `Bakke ${number}`,
   townHills: ["Zakopane 1", "Zakopane 2", "Karpacz", "Wisła", "Szczyrk"],

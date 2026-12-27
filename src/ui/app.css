@@ -2329,6 +2329,15 @@ h2 {
   margin-left: calc(var(--check-text-x) + var(--frame-outset));
 }
 
+/* A name's field and what is said under it: the pair shrinks with a narrow screen, as the field alone would. */
+.name-entry {
+  min-width: 0;
+}
+
+.name-entry > input {
+  display: block;
+}
+
 /* A jumper's lists under the name, side by side where there is room. */
 .contest-team-controls {
   display: flex;

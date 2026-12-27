@@ -1,14 +1,19 @@
 import { describe, expect, it } from "vitest";
 
 import { OWN_HILL_SPECS } from "../hills/own-hills";
+import { fontDraws } from "../render/pixel-font";
 import { BLOCKED_PARTS, BLOCKED_WORDS } from "./blocked-words";
 import { foldName, isNameAllowed } from "./name-check";
 
 describe("the names of the table", () => {
-  it.each([...BLOCKED_PARTS, ...BLOCKED_WORDS])("refuse “%s”, alone and in capitals beside another word", (word) => {
-    expect(isNameAllowed(word)).toBe(false);
-    expect(isNameAllowed(`Jan ${word.toUpperCase()}`)).toBe(false);
-  });
+  it.each([...BLOCKED_PARTS, ...BLOCKED_WORDS])(
+    "refuse “%s”, alone, in capitals beside another word and after a middle dot",
+    (word) => {
+      expect(isNameAllowed(word)).toBe(false);
+      expect(isNameAllowed(`Jan ${word.toUpperCase()}`)).toBe(false);
+      expect(isNameAllowed(`Jan·${word}`)).toBe(false);
+    },
+  );
 
   it.each([
     "KuRwA",
@@ -19,6 +24,13 @@ describe("the names of the table", () => {
     "k.u.r.w.a",
     "kurw4",
     "h1tler",
+    "ħitler",
+    "hiŧler",
+    "hıtler",
+    "hitŀer",
+    "ŉazi",
+    "Jan·Nazi",
+    "nazi·x",
     "Z J E B",
     "Fück",
     "5ieg Heil",
@@ -73,6 +85,13 @@ describe("the names of the table", () => {
 
   it("take the name of every own hill", () => {
     expect(OWN_HILL_SPECS.map((hill) => hill.name).filter((name) => !isNameAllowed(name))).toEqual([]);
+  });
+
+  it("fold every Latin letter the font draws to the letters a to z", () => {
+    const unfolded = Array.from({ length: 0x250 }, (_, code) => String.fromCodePoint(code))
+      .filter((ch) => /^\p{L}$/u.test(ch) && fontDraws(ch))
+      .filter((ch) => !/^[a-z]+$/.test(foldName(ch)));
+    expect(unfolded).toEqual([]);
   });
 
   it("are compared with words written the way a name is folded", () => {

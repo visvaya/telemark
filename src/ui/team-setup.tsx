@@ -7,7 +7,6 @@ import {
   SECOND_ROUND_RULES,
   TEAM_SIZE,
   cleanTeamName,
-  filterTeamName,
   teamEntry,
   teamsWithMemberName,
   teamsWithMembers,
@@ -19,6 +18,7 @@ import {
 import { UI_TEXT } from "../text/ui-text";
 import { ChoiceSelect } from "./choice-select";
 import { teamName, teamOutfit } from "./competition-names";
+import { NameEntry } from "./name-entry";
 import { OutfitEditor } from "./outfit-editor";
 import { Check, LevelSelect, RuleChoice } from "./setup-controls";
 import { ChoiceList } from "./settings-controls";
@@ -34,7 +34,7 @@ type Teams = TeamSettings["teams"];
 const partName = (part: OutfitPart): string => UI_TEXT.outfit.part[part];
 const colourName = (i: number): string => UI_TEXT.outfit.swatch[i] ?? "";
 
-/** A name of a team or a jumper: characters the font does not draw are dropped as they are typed. */
+/** A name of a team or a jumper, kept as it is typed; emptied, it is the default one again. */
 function NameField({
   label,
   fallback,
@@ -48,18 +48,10 @@ function NameField({
 }) {
   const [draft, setDraft] = useState<string | null>(null);
   return (
-    <input
-      type="text"
-      className="contest-name-input"
+    <NameEntry
       aria-label={label}
-      // A proper name: the browser neither marks it as misspelt nor changes it.
-      spellCheck={false}
-      autoCorrect="off"
-      autoComplete="off"
-      autoCapitalize="words"
       value={draft ?? value ?? fallback}
-      onChange={(e) => {
-        const typed = filterTeamName(e.currentTarget.value);
+      onType={(typed) => {
         setDraft(typed);
         const clean = cleanTeamName(typed);
         onCommit(clean === undefined || clean === fallback ? undefined : clean);

@@ -7,11 +7,12 @@ import { isNameAllowed } from "../challenge/name-check";
 import type { DayTable } from "../challenge/protocol";
 import type { Sending } from "../challenge/sending";
 import { OWN_HILLS, type HillChoice } from "../game/hill-choice";
-import { cleanTeamName, filterTeamName } from "../game/team-competition";
+import { cleanTeamName } from "../game/team-competition";
 import { UI_TEXT } from "../text/ui-text";
 import { DayNav, dayHeading } from "./challenge-calendar";
 import type { ChallengeReplay } from "./challenge-replay";
 import { ChallengeTable, resultText } from "./challenge-table";
+import { NameEntry } from "./name-entry";
 import { UpdateNotice } from "./offline-notice";
 import { typeset } from "./typeset";
 import { useDayTable, type Challenge, type StartFailure } from "./use-challenge";
@@ -98,36 +99,6 @@ function TableStatus({ view, selected, today, dayEnded, onRetry }: TableStatusPr
   );
 }
 
-interface NameFieldProps {
-  ref: Ref<HTMLInputElement>;
-  name: string;
-  /** The name is refused, for the reason said below the buttons. */
-  invalid: boolean;
-  onType: (text: string) => void;
-}
-
-function NameField({ ref, name, invalid, onType }: NameFieldProps) {
-  return (
-    <label className="challenge-name">
-      {T().name}
-      <input
-        type="text"
-        className="contest-name-input"
-        // A proper name: the browser neither marks it as misspelt nor changes it.
-        spellCheck={false}
-        autoCorrect="off"
-        autoComplete="off"
-        autoCapitalize="words"
-        ref={ref}
-        value={name}
-        aria-invalid={invalid}
-        aria-describedby={invalid ? "challenge-problem" : undefined}
-        onChange={(e) => onType(e.currentTarget.value)}
-      />
-    </label>
-  );
-}
-
 /** The name in the table with its change, and the button that starts an attempt. */
 function StartForm(props: DayProps) {
   const { challenge, table } = props;
@@ -208,14 +179,16 @@ function StartForm(props: DayProps) {
       {problem !== "dayFull" && <p className="note">{T().attemptsLeft(table.attemptsLeft)}</p>}
       {/* A name is for the next jump or for the one in the table. */}
       {(table.attemptsLeft > 0 || own !== undefined) && (
-        <NameField
+        <NameEntry
           ref={nameRef}
-          name={typed}
-          invalid={nameProblem}
+          label={T().name}
+          value={typed}
+          aria-invalid={nameProblem}
+          aria-describedby={nameProblem ? "challenge-problem" : undefined}
           onType={(text) => {
             if (nameProblem) setProblem(null);
             setRenamed(false);
-            challenge.setName(filterTeamName(text));
+            challenge.setName(text);
           }}
         />
       )}

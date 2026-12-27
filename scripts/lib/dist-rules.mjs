@@ -133,11 +133,14 @@ import { isCompatBundleFile } from "./bundle-choice.mjs";
 // and a save of a later version left as it is; both raised to the next 100.
 // Measured on 2026-12-27 at 194506 bytes of JavaScript, 218672 bytes of the compatibility bundle with the volume in
 // the menu of the jump; each of these budgets raised to the next 100.
+// Measured on 2026-12-27 at 195888 bytes of JavaScript, 220147 bytes of the compatibility bundle, 29448 bytes of CSS
+// with more letters in names: the glyphs of all of Latin Extended-A and the letters names are turned into; each of
+// these budgets raised to the next 100, the first to 196000, as its 12 bytes left are less than a commit number moves.
 export const DIST_BUDGETS = {
-  JS_GZIP_BUDGET_BYTES: 194_600,
-  COMPAT_JS_GZIP_BUDGET_BYTES: 218_700,
+  JS_GZIP_BUDGET_BYTES: 196_000,
+  COMPAT_JS_GZIP_BUDGET_BYTES: 220_200,
   LANGUAGE_GZIP_BUDGET_BYTES: 16_800,
-  CSS_GZIP_BUDGET_BYTES: 27_900,
+  CSS_GZIP_BUDGET_BYTES: 29_500,
   // Measured on 2026-10-13: the service worker 3890 bytes gzip (3160 before it kept the release before for the
   // pages that still need it), the four icons 9682 bytes. Measured again on 2026-12-11: the service worker 4500
   // bytes gzip, the old budget used up by the features since (retry, reinstall, release check, origin check);
