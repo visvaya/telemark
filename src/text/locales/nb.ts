@@ -588,6 +588,10 @@ export const messages: Messages = {
     countVisitsOff: "Tell mine besøk: av",
     countVisitsNote:
       "Endringen gjelder fra neste gang spillet lastes inn. Mer om dette: «Om spillet», delen «Personvern».",
+    reportsOn: "Send feilrapporter: på",
+    reportsOff: "Send feilrapporter: av",
+    reportsNote:
+      "Når den er på, sender spillet en kort rapport om hver feil til Sentry. Endringen gjelder med en gang. Mer om dette: «Om spillet», delen «Personvern».",
     tiltRefused: "Ingen tillatelse til bevegelsessensoren: du lener hopperen med fingeren.",
     browserFullscreen: "Denne fullskjermen er slått på av nettleseren. Du slår den av med F11.",
   },
@@ -610,6 +614,24 @@ export const messages: Messages = {
       "grønn",
     ],
     preview: "Forhåndsvisning av hopperen i valgt drakt",
+  },
+
+  consent: {
+    label: "Dine valg om data",
+    summary: "Hver av disse tingene skjer bare etter at du har sagt ja. Sier du nei, virker spillet like godt.",
+    underAge: "Er du under 16 år, er det en forelder eller foresatt som bestemmer.",
+    details: "Hva som sendes, til hvem og hvor lenge",
+    reports: {
+      question: "Sende feilrapporter?",
+      summary: "Når noe går galt, får firmaet Sentry en kort beskrivelse av feilen, uten lagringer, navn eller filer.",
+    },
+    visits: {
+      question: "Telle besøkene dine?",
+      summary:
+        "Et skript fra Cloudflare sender sidens adresse, lastetider og navnet på nettleseren og systemet. Det viser hvor mange som spiller.",
+    },
+    yes: "Ja",
+    no: "Nei",
   },
 
   about: {
@@ -635,11 +657,20 @@ export const messages: Messages = {
         title: "Et uavhengig prosjekt",
         text: "Telemark er et uavhengig prosjekt uten tilknytning til skaperne eller utgiverne av Deluxe Ski Jump. DSJ2-filene er ikke en del av Telemark: bakkene fra DSJ2 leses av spillet fra spillerens egen kopi.",
       },
-      {
-        title: "Personvern",
-        text: "Spillet som ligger på nettet, teller besøk med Cloudflare Web Analytics. Hver gang siden lastes inn, leser et skript fra Cloudflare i nettleseren sidens adresse, siden besøket kom fra, lastetidene og navn og versjon på nettleseren og systemet, og sender dette til Cloudflare; Cloudflare finner landet ut fra IP-adressen. Skriptet lagrer ingenting på enheten, og Cloudflare oppgir at de ikke sporer besøkende mellom nettsteder. Tellingen slår du av i innstillingene («Tell mine besøk»); endringen gjelder fra neste gang spillet lastes inn. Å slå av eller blokkere skriptet endrer ingenting i spillet. Innstillinger, rekorder, repriser og DSJ2-filer blir værende i nettleseren og sendes ikke noe sted. Dagens utfordring lagrer navnet i tabellen, hoppet med resultatet, tidspunktene for når det startet og ble sendt, og en kode laget på enheten på serveren i 30 dager etter hoppdagen; «Slett resultatene mine» på skjermen for utfordringen fjerner dem tidligere. Alle ser navnet og resultatet i tabellen, ved like navn også tre tegn laget av koden, og kan se hoppet når dagen er over. I løpet av dagen teller serveren forsøkene som er brukt med koden. Nettverksadressen brukes bare til å begrense antall forespørsler og lagres ikke. Serveren spør ikke om e-post eller passord.",
-      },
     ],
+    privacy: {
+      title: "Personvern",
+      paragraphs: [
+        "Maciej Budzyński har ansvaret for opplysningene som er beskrevet her (han er behandlingsansvarlig). Skriv til visvaya@disroot.org med alle spørsmål og krav.",
+        "Innstillinger, rekorder, repriser og DSJ2-filer blir i nettleseren og sendes ikke noe sted. Svarene dine om feilrapporter og telling av besøk lagres også der, med dato og versjonen av denne teksten.",
+        "Feilrapporter og telling av besøk finnes bare i spillet som er publisert på nett, og bare etter at du har sagt ja til hver av dem. Det rettslige grunnlaget er dette samtykket (personvernforordningen artikkel 6 nr. 1 bokstav a). Du trenger ikke å gi det: Spillet virker like godt uten. Er du under 16 år, er det en forelder eller foresatt som bestemmer.",
+        "En feilrapport hjelper til med å finne og rette en feil. Den inneholder feilen og stedet i koden der den skjedde, spillets versjon, navn og versjon på nettleseren og systemet, skjermen som var åpen, og tidspunktet. Den inneholder ingen lagringer, innstillinger, navn, repriser eller filer, ingen informasjonskapsler og ingen logg over hva du gjør. Spillet legger ikke inn noen IP-adresse og ber Sentry om ikke å hente den fra tilkoblingen; men som enhver tjener ser Sentry hvilken adresse rapporten kommer fra.",
+        "Rapportene går til Sentry: Functional Software, Inc., 45 Fremont Street, San Francisco, USA, som behandler dem på vegne av den behandlingsansvarlige. De lagres i EU (Frankfurt, Tyskland) i 30 dager. Sentry og underleverandørene kan også behandle dem i USA; da bygger de på rammeverket for personvern mellom EU og USA (Data Privacy Framework) og, der det ikke gjelder, på EU-kommisjonens standard personvernbestemmelser. Databehandleravtalen: https://sentry.io/legal/dpa/",
+        "Besøkene telles med Cloudflare Web Analytics, for å se hvor mange som spiller. Hver gang spillet lastes, leser et skript fra Cloudflare i nettleseren adressen til siden og til siden du kom fra (uten det som står etter et spørsmålstegn), lastetider og navn og versjon på nettleser og system, og sender dette til Cloudflare, Inc. i USA; Cloudflare finner landet ut fra IP-adressen. Skriptet lagrer ingenting på enheten, og Cloudflare oppgir at det ikke sporer besøkende mellom nettsteder. Alle data lagres i 7 dager, og et utvalg i opptil seks måneder. Cloudflare kan behandle dem utenfor EØS, etter Data Privacy Framework eller standard personvernbestemmelser: https://www.cloudflare.com/cloudflare-customer-dpa/",
+        "Du kan når som helst trekke et ja tilbake i innstillingene. Rapporter stopper med en gang, telling fra neste gang spillet lastes; det som er sendt før, forblir lovlig. Du kan be om innsyn i opplysningene dine, retting eller sletting, begrensning av behandlingen eller en kopi du kan ta med deg. En rapport navngir ingen, så oppgi omtrent når feilen skjedde og hva den var, så vi finner din. Du kan klage til lederen for det polske datatilsynet: Prezes Urzędu Ochrony Danych Osobowych, ul. Stanisława Moniuszki 1A, 00-014 Warszawa (uodo.gov.pl). Ingen avgjørelser om deg tas automatisk, og det lages ingen profil.",
+        "Dagens utfordring lagrer navnet i tabellen, hoppet med resultatet, tidspunktene for når det startet og ble sendt, og en kode laget på enheten på serveren i 30 dager etter hoppdagen; «Slett resultatene mine» på skjermen for utfordringen fjerner dem tidligere. Alle ser navnet og resultatet i tabellen, ved like navn også tre tegn laget av koden, og kan se hoppet når dagen er over. I løpet av dagen teller serveren forsøkene som er brukt med koden. Nettverksadressen brukes bare til å begrense antall forespørsler og lagres ikke. Serveren spør ikke om e-post eller passord.",
+      ],
+    },
   },
 
   install: {

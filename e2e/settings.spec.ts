@@ -1,5 +1,4 @@
 import type { Locator, Page } from "@playwright/test";
-import { VISIT_COUNTER } from "../src/pwa/visit-counter";
 import { parseSave } from "../src/storage/save-data";
 import { messages as UI_TEXT } from "../src/text/locales/pl";
 import {
@@ -17,6 +16,7 @@ import {
 } from "./support/app";
 import { expect, test, type DeviceTraits } from "./support/fixtures";
 import { playCleanJump } from "./support/jump";
+import { PUBLISHED, standInForPublished } from "./support/published";
 
 /** One desktop and one phone project: the save is the same code everywhere, the controls differ by pointer. */
 const PROJECTS = ["desktop-chromium", "android-portrait"];
@@ -267,62 +267,20 @@ test("a record jumped while the stored save is still being read keeps the time o
 });
 
 test.describe("on the published address", () => {
-  // The address is served from the test's own build, request by request, which a service worker would get round:
-  // blocked, and hidden from the page, which otherwise meets a registration that gives nothing.
+  // The address is served from the test's own build, which a service worker would get round (support/published.ts).
   test.use({ serviceWorkers: "block" });
-  const published = `https://${VISIT_COUNTER.PUBLISHED_HOSTNAME}`;
-
   const { countVisitsOn: on, countVisitsOff: off } = UI_TEXT.settings;
-  /** The published address in a browser that passes for a player's. */
-  const standInForPublished = async (page: Page, baseURL: string | undefined) => {
-    await page.route(`${published}/**`, async (route) => {
-      const url = route
-        .request()
-        .url()
-        .replace(published, baseURL ?? "");
-      await route.fulfill({ response: await route.fetch({ url }) });
-    });
-    // Nothing leaves the machine: Cloudflare's script is stood in for.
-    await page.route(VISIT_COUNTER.SCRIPT_URL, (route) =>
-      route.fulfill({ contentType: "text/javascript", headers: { "access-control-allow-origin": "*" }, body: "" }),
-    );
-    // The counter skips automated browsers, which say so in these two places.
-    await page.addInitScript(() => {
-      Reflect.deleteProperty(Navigator.prototype, "serviceWorker");
-      Object.defineProperty(Navigator.prototype, "webdriver", { get: () => false });
-      Object.defineProperty(Navigator.prototype, "userAgent", { get: () => "Mozilla/5.0 (a player)" });
-    });
-  };
 
-  // The switch shows the default (on) until the save is in: the player leaves it the other way than stored.
-  for (const { stored, shown } of [
-    { stored: true, shown: [off] },
-    { stored: false, shown: [off, on] },
-  ]) {
-    const name = `the visit counter goes by the stored choice (${stored}), not by a switch made while it is read`;
-    test(name, async ({ page, traits, baseURL }) => {
-      await standInForPublished(page, baseURL);
-      const release = await holdStorage(page, { settings: { countVisits: stored } });
-      await openMenu(page, `${published}/`);
-      await press(button(page, TEXT.settings), traits);
-      const counting = button(page, /^Licz moje odwiedziny/);
-      for (const label of shown) {
-        await press(counting, traits);
-        await expect(counting).toHaveText(label);
-      }
-
-      await release();
-      await expect.poll(() => storedSave(page)).toMatchObject({ settings: { countVisits: !stored } });
-      await expect(page.locator("script[data-cf-beacon]")).toHaveCount(stored ? 1 : 0);
-    });
-  }
-
-  test("no visit is counted after a save that cannot be read, nor later", async ({ page, traits, baseURL }) => {
+  test("no visit is counted by the default of earlier releases, nor after a save that cannot be read", async ({
+    page,
+    traits,
+    baseURL,
+  }) => {
     await standInForPublished(page, baseURL);
     await page.addInitScript((key) => {
       if (localStorage.getItem(key) === null) localStorage.setItem(key, "{");
     }, SAVE_KEY);
-    await openMenu(page, `${published}/`);
+    await openMenu(page, `${PUBLISHED}/`);
     await press(button(page, TEXT.settings), traits);
     const counting = button(page, /^Licz moje odwiedziny/);
     await expect(counting).toHaveText(off);
@@ -332,5 +290,17 @@ test.describe("on the published address", () => {
     await press(button(page, TEXT.settings), traits);
     await expect(counting).toHaveText(off);
     await expect(page.locator("script[data-cf-beacon]")).toHaveCount(0);
+  });
+
+  test("a yes to counting given in the settings holds from the next load", async ({ page, traits, baseURL }) => {
+    await standInForPublished(page, baseURL);
+    await openMenu(page, `${PUBLISHED}/`);
+    await press(button(page, TEXT.settings), traits);
+    const counting = button(page, /^Licz moje odwiedziny/);
+    await press(counting, traits);
+    await expect(counting).toHaveText(on);
+    await expect(page.locator("script[data-cf-beacon]")).toHaveCount(0);
+    await page.reload();
+    await expect(page.locator("script[data-cf-beacon]")).toHaveCount(1);
   });
 });

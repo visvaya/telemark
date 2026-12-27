@@ -215,7 +215,20 @@ test("the summary gives the file count and every sum against its budget", () => 
       `compatibility JavaScript gzip 0 of ${DIST_BUDGETS.COMPAT_JS_GZIP_BUDGET_BYTES} bytes; ` +
       `largest language chunk gzip 0 of ${DIST_BUDGETS.LANGUAGE_GZIP_BUDGET_BYTES} bytes; ` +
       `CSS gzip 8000 of ${DIST_BUDGETS.CSS_GZIP_BUDGET_BYTES} bytes; ` +
+      `report sender gzip 0 of ${DIST_BUDGETS.REPORT_SENDER_GZIP_BUDGET_BYTES} bytes; ` +
       `service worker gzip 100 of ${DIST_BUDGETS.SERVICE_WORKER_GZIP_BUDGET_BYTES} bytes; ` +
       `icons 1200 of ${DIST_BUDGETS.ICONS_BUDGET_BYTES} bytes; first visit transfers 109900 bytes`,
   );
+});
+
+test("the sender of error reports has a budget of its own and is no part of a first visit", () => {
+  const sender = [file("assets/sentry-send-BBBBBBBB.js", 700), file("assets/sentry-send-legacy-CCCCCCCC.js", 900)];
+  const sizes = measureDist([...CLEAN_LISTING, ...sender]);
+  const base = measureDist(CLEAN_LISTING);
+  assert.equal(sizes.reportSenderGzipBytes, 900);
+  for (const part of ["jsGzipBytes", "compatJsGzipBytes", "offlineTransferBytes"]) {
+    assert.equal(sizes[part], base[part], part);
+  }
+  const over = file("assets/sentry-send-BBBBBBBB.js", DIST_BUDGETS.REPORT_SENDER_GZIP_BUDGET_BYTES + 1);
+  assert.match(findDistProblems([...CLEAN_LISTING, over], DIST_BUDGETS).join("\n"), /report sender/i);
 });

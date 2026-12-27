@@ -4,6 +4,7 @@ import { ORIGINAL_GAME_URL, SOURCE_CODE_URL, versionLabel } from "../game/versio
 import type { GameFiles } from "../storage/game-files-store";
 import type { LanguageChoice } from "../storage/save-data";
 import { UI_TEXT } from "../text/ui-text";
+import { placeConsentBar } from "./consent-bar";
 import { OfflineNotice, Subtitle, UpdateCheck, UpdateNotice, useLastingWait } from "./offline-notice";
 import { LanguageFailedNote, LanguageFlag } from "./language-choice";
 import { typeset } from "./typeset";
@@ -253,6 +254,7 @@ export function MenuScreen({
     <main className="screen">
       <MenuHeader headingRef={headingRef} offline={offline} language={language} />
       <hr className="rule" />
+      <div className="consent-place" ref={placeConsentBar} />
       <nav className="menu" aria-label={UI_TEXT.menu.navigation}>
         <h2>{UI_TEXT.menu.navigation}</h2>
         <ResumeChoices kept={kept} onResume={onResume} onRefused={(text) => setMessage({ text, error: true })} />

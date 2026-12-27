@@ -101,6 +101,9 @@ jobs:
       - run: pnpm install --frozen-lockfile
       # The package that the jobs below test and, on the default branch, publish: built once, never rebuilt.
       - run: pnpm build
+        env:
+          # Where the game sends error reports; empty turns them off. Only this build is published.
+          SENTRY_DSN: ${{ vars.SENTRY_DSN }}
       - name: Exactly the build's own files in dist/, within the size budget
         run: pnpm check:dist
       # The checkout of a pull request is its merge into the default branch, so the first parent is the head of

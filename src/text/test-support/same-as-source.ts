@@ -51,6 +51,7 @@ export const SAME_IN_LANGUAGES: Readonly<Record<string, readonly LanguageId[]>> 
   "competition.podium": ["de", "en"],
   "competition.pointsUnitShort": ["en", "fi", "fr", "nb"],
   "competition.takesPart": ["cs"],
+  "consent.no": ["sk"],
   "flags.countryName.AT": ["en"],
   "flags.countryName.AU": ["en", "fi", "nb"],
   "flags.countryName.BE": ["fi", "nb"],

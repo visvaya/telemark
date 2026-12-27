@@ -57,10 +57,10 @@ describe("the words of the names of downloaded files", () => {
   });
 });
 
-// The last part of "About" is the one about privacy; it tells how long the challenge keeps a jump.
+// The last paragraph about privacy, in "About", is the daily challenge's; it tells how long it keeps a jump.
 describe("the days the daily challenge keeps a jump", () => {
   it.each(ALL_CATALOGS)("are told as the rules have them in %s", (_id, messages) => {
-    expect(messages.about.sections.at(-1)?.text).toContain(String(CHALLENGE.RETENTION_DAYS));
+    expect(messages.about.privacy.paragraphs.at(-1)).toContain(String(CHALLENGE.RETENTION_DAYS));
   });
 });
 
@@ -114,8 +114,8 @@ describe("the catalogs of the other languages", () => {
       // "|" and "~" are marks only where the page sets a text (src/ui/typeset.ts); anywhere else they are shown.
       it("marks breaks only in texts the page sets, which the Polish catalog marks too", () => {
         const set = new Set(marked(polish));
-        // The About screen sets every section, also one whose Polish text needs no mark.
-        const stray = marked(messages).filter((at) => !set.has(at) && !at.startsWith(".about.sections."));
+        // The About screen sets every section and paragraph, also one whose Polish text needs no mark.
+        const stray = marked(messages).filter((at) => !set.has(at) && !/^\.about\.(sections|privacy)\./u.test(at));
         expect(stray).toEqual([]);
       });
 

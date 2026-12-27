@@ -6,6 +6,8 @@ import { LANGUAGE_IDS, LANGUAGE_NAMES } from "../text/language";
 import { messages as ja } from "../text/locales/ja";
 import { messages as pl } from "../text/locales/pl";
 import { setTexts, UI_TEXT } from "../text/ui-text";
+import { consentStore } from "../storage/consent-store";
+import { memoryBackend } from "../storage/save-store";
 import { SettingsScreen } from "./settings-screen";
 
 /** The settings screen as a desktop browser first draws it. */
@@ -14,6 +16,7 @@ function screen(): string {
   vi.stubGlobal("document", { fullscreenElement: null, fullscreenEnabled: false });
   return renderToStaticMarkup(
     createElement(SettingsScreen, {
+      privacy: { consent: consentStore(memoryBackend(), () => ""), reports: false, onScreen: () => undefined },
       settings: DEFAULT_SETTINGS,
       onSettings: () => undefined,
       onBack: () => undefined,

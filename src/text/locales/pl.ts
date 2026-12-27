@@ -818,6 +818,10 @@ export const messages = {
     countVisitsOn: "Licz moje odwiedziny: wł.",
     countVisitsOff: "Licz moje odwiedziny: wył.",
     countVisitsNote: "Zmiana działa od następnego wczytania gry. Szczegóły: „O grze”, część „Prywatność”.",
+    reportsOn: "Wysyłaj raporty o błędach: wł.",
+    reportsOff: "Wysyłaj raporty o błędach: wył.",
+    reportsNote:
+      "Po włączeniu gra wysyła do Sentry krótki raport o każdym błędzie. Zmiana działa od razu. Szczegóły: „O grze”, część „Prywatność”.",
     tiltRefused: "Brak zgody na czujnik ruchu: skoczka pochylasz palcem.",
     browserFullscreen: "Ten pełny ekran włączyła przeglądarka. Wyłączysz go klawiszem F11.",
   },
@@ -841,6 +845,24 @@ export const messages = {
       "zielony",
     ],
     preview: "Podgląd skoczka w wybranym stroju",
+  },
+
+  consent: {
+    label: "Decyzje o twoich danych",
+    summary: "Każda z~tych rzeczy dzieje się tylko po twoim „tak”. Po „nie” gra działa tak samo.",
+    underAge: "Jeśli masz mniej niż 16 lat, decyduje rodzic albo opiekun.",
+    details: "Co jest wysyłane, do kogo i~na jak długo",
+    reports: {
+      question: "Wysyłać raporty o~błędach?",
+      summary: "Gdy coś się zepsuje, firma Sentry dostanie krótki opis błędu, bez zapisów gry, imion i~plików.",
+    },
+    visits: {
+      question: "Liczyć twoje odwiedziny?",
+      summary:
+        "Skrypt Cloudflare wyśle adres strony, czasy wczytywania oraz nazwę przeglądarki i~systemu. To pokazuje, ile osób gra.",
+    },
+    yes: "Tak",
+    no: "Nie",
   },
 
   about: {
@@ -870,11 +892,20 @@ export const messages = {
         title: "Niezależny projekt",
         text: "Telemark jest niezależnym projektem, niezwiązanym z~autorami ani wydawcami Deluxe Ski Jump. Pliki DSJ2 nie są częścią Telemarka: skocznie z~DSJ2 gra czyta z~własnej kopii gracza.",
       },
-      {
-        title: "Prywatność",
-        text: "Gra opublikowana w~sieci liczy odwiedziny przez Cloudflare Web Analytics. Przy każdym wczytaniu strony skrypt Cloudflare odczytuje w~przeglądarce jej adres, stronę, z~której przyszło wejście, czasy wczytywania oraz nazwę i~wersję przeglądarki i~systemu, a~potem wysyła je do Cloudflare; Cloudflare ustala kraj na podstawie adresu IP. Skrypt nie zapisuje niczego na urządzeniu, a~Cloudflare deklaruje, że nie śledzi odwiedzających między stronami. Liczenie wyłączysz w~ustawieniach („Licz moje odwiedziny”); zmiana działa od następnego wczytania gry. Wyłączenie ani zablokowanie skryptu niczego w~grze nie zmienia. Ustawienia, rekordy, powtórki i~pliki DSJ2 zostają w~przeglądarce i~nie są nigdzie wysyłane. Wyzwanie dnia przechowuje na serwerze imię do tabeli, skok z~jego wynikiem, godziny jego rozpoczęcia i~wysłania oraz kod utworzony na urządzeniu jeszcze 30 dni po dniu skoku; wcześniej usuniesz je przyciskiem „Usuń moje wyniki” na ekranie wyzwania. Imię i~wynik widzą w~tabeli wszyscy, przy powtórzonym imieniu także trzy znaki utworzone z~kodu, a~po skończonym dniu każdy może obejrzeć skok. Do końca dnia serwer pamięta też, ile prób masz za sobą. Adres sieciowy służy tylko do ograniczania liczby zapytań i~nie jest zapisywany. Serwer nie pyta o~e-mail ani hasło.",
-      },
     ],
+    privacy: {
+      title: "Prywatność",
+      paragraphs: [
+        "Za opisane tu dane odpowiada Maciej Budzyński (administrator). W~każdej sprawie i~z~każdym żądaniem można pisać na visvaya@disroot.org.",
+        "Ustawienia, rekordy, powtórki i~pliki DSJ2 zostają w~przeglądarce i~nie są nigdzie wysyłane. Tam też gra zapisuje twoje odpowiedzi o~raportach i~liczeniu odwiedzin, z~datą i~wersją tego tekstu.",
+        "Raporty o~błędach i~liczenie odwiedzin działają tylko w~grze opublikowanej w~sieci i~tylko po twoim „tak” na każdą z~tych rzeczy. Podstawą jest ta zgoda (art. 6 ust. 1 lit. a~RODO). Nie musisz jej dawać: bez niej gra działa tak samo. Jeśli masz mniej niż 16 lat, decyduje rodzic albo opiekun.",
+        "Raport o~błędzie pomaga znaleźć i~naprawić błąd. Zawiera błąd i~miejsce w~kodzie, w~którym wystąpił, wersję gry, nazwę i~wersję przeglądarki i~systemu, otwarty ekran oraz czas. Nie zawiera zapisów gry, ustawień, imion, powtórek ani plików, ciasteczek ani zapisu tego, co robisz. Gra nie dodaje do niego adresu IP i~prosi Sentry, żeby nie brało go z~połączenia; jak każdy serwer Sentry widzi jednak adres, z~którego przychodzi raport.",
+        "Raporty dostaje Sentry: Functional Software, Inc., 45 Fremont Street, San Francisco, USA, i~przetwarza je na zlecenie administratora. Są przechowywane w~Unii Europejskiej (Frankfurt, Niemcy) przez 30 dni. Sentry i~jego podwykonawcy mogą je też przetwarzać w~USA; opierają się wtedy na Ramach Prywatności Danych UE-USA, a~gdy te nie działają, na standardowych klauzulach umownych Komisji Europejskiej. Umowa powierzenia: https://sentry.io/legal/dpa/",
+        "Odwiedziny liczy Cloudflare Web Analytics, żeby było wiadomo, ile osób gra. Przy każdym wczytaniu gry skrypt Cloudflare odczytuje w~przeglądarce adres strony i~strony, z~której przyszło wejście (bez tego, co po znaku zapytania), czasy wczytywania oraz nazwę i~wersję przeglądarki i~systemu, a~potem wysyła je do firmy Cloudflare, Inc. w~USA; Cloudflare ustala kraj na podstawie adresu IP. Skrypt nie zapisuje niczego na urządzeniu, a~Cloudflare deklaruje, że nie śledzi odwiedzających między stronami. Pełne dane są przechowywane 7 dni, a~ich próbka do sześciu miesięcy. Cloudflare może je przetwarzać poza Europejskim Obszarem Gospodarczym, na podstawie Ram Prywatności Danych albo standardowych klauzul umownych: https://www.cloudflare.com/cloudflare-customer-dpa/",
+        "Zgodę cofniesz w~każdej chwili w~ustawieniach. Raporty przestają być wysyłane od razu, a~odwiedziny liczone od następnego wczytania gry; to, co wysłano wcześniej, pozostaje zgodne z~prawem. Możesz żądać dostępu do swoich danych, ich sprostowania, usunięcia, ograniczenia przetwarzania albo kopii, którą przeniesiesz gdzie indziej. Raport nikogo nie wymienia z~nazwy, więc żeby znaleźć twój, podaj, kiedy mniej więcej wystąpił błąd i~na czym polegał. Możesz złożyć skargę do Prezesa Urzędu Ochrony Danych Osobowych, ul. Stanisława Moniuszki 1A, 00-014 Warszawa (uodo.gov.pl). Gra nie podejmuje o~tobie automatycznych decyzji i~nie tworzy profilu.",
+        "Wyzwanie dnia przechowuje na serwerze imię do tabeli, skok z~jego wynikiem, godziny jego rozpoczęcia i~wysłania oraz kod utworzony na urządzeniu jeszcze 30 dni po dniu skoku; wcześniej usuniesz je przyciskiem „Usuń moje wyniki” na ekranie wyzwania. Imię i~wynik widzą w~tabeli wszyscy, przy powtórzonym imieniu także trzy znaki utworzone z~kodu, a~po skończonym dniu każdy może obejrzeć skok. Do końca dnia serwer pamięta też, ile prób masz za sobą. Adres sieciowy służy tylko do ograniczania liczby zapytań i~nie jest zapisywany. Serwer nie pyta o~e-mail ani hasło.",
+      ],
+    },
   },
 
   install: {

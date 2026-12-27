@@ -12,6 +12,7 @@ import {
   type SaveData,
   type Settings,
 } from "../storage/save-data";
+import type { ConsentStore } from "../storage/consent-store";
 import { detectGameFilesStore, type GameFiles, type GameFilesStore } from "../storage/game-files-store";
 import { detectBackend, openSave, type StorageBackend } from "../storage/save-store";
 import { readOriginalSounds } from "../original/dsj-sounds";
@@ -26,8 +27,9 @@ import { JumpScreen, type BackAction } from "./jump-screen";
 import type { JumpRecording, ReplaySource } from "./jump-replay";
 import type { FinishedJump } from "./jump-runs";
 import type { OfflineState } from "../pwa/offline-state";
-import { addVisitCounter, countsVisits } from "../pwa/visit-counter";
 import type { KeepOutcome } from "./use-replay-shelf";
+import type { Privacy } from "./start-privacy";
+import { useConsent } from "./use-consent";
 import { MenuScreen } from "./menu-screen";
 import { OutfitScreen } from "./outfit-screen";
 import type { SetupFolds, SetupList } from "./individual-setup";
@@ -79,6 +81,7 @@ type Screen =
 
 interface SideProps {
   kind: "howto" | "install" | "about" | "settings";
+  privacy: Privacy;
   settings: Settings;
   originalSounds: OriginalSoundFiles;
   sounds: PageSounds;
@@ -98,6 +101,7 @@ function SideScreen(props: SideProps) {
   if (kind === "settings") {
     return (
       <SettingsScreen
+        privacy={props.privacy}
         settings={settings}
         onSettings={onSettings}
         onBack={onBack}
@@ -389,13 +393,11 @@ function useStoredSave() {
 
   useEffect(() => {
     let cancelled = false;
-    // Counted by the setting as stored: a change in the settings takes effect on the next load.
     void openSave(backend).then((read) => {
       if (cancelled) return;
-      // A choice out of reach stays "no" in what this window writes from here on.
+      // openSave reads an unreadable save as a "no" to visits. If this window writes it later, that "no" is
+      // stored and beats a stored "yes": accepted, as the error is on the side of not counting.
       sync.loaded(read);
-      const visitor = { hostname: location.hostname, userAgent: navigator.userAgent, webdriver: navigator.webdriver };
-      if (countsVisits(visitor, read.settings.countVisits)) addVisitCounter<HTMLScriptElement>(document);
     });
     const disconnect = sync.connect();
     return () => {
@@ -658,12 +660,25 @@ function useJumps({ save, kept, update }: ReturnType<typeof useStoredSave>, scre
   return { replays, ghost, onFinished, recordSave: recordSaveOf(recordWrite, kept) };
 }
 
+/** Writes the answer about visits into the settings too, where earlier releases look for it (see save-data.ts). */
+function useVisitsAnswerInSettings(
+  consent: ConsentStore,
+  stored: boolean,
+  onSettings: (change: Partial<Settings>) => void,
+): void {
+  const answer = useConsent(consent)?.visits?.allowed;
+  useEffect(() => {
+    if (answer !== undefined && answer !== stored) onSettings({ countVisits: answer });
+  });
+}
+
 interface AppProps {
   /** Whether the address of the page asked for the diagnostics of the jump loop. */
   diagnostics: boolean;
+  privacy: Privacy;
 }
 
-export function App({ diagnostics }: AppProps) {
+export function App({ diagnostics, privacy }: AppProps) {
   // The startup message belongs to the first menu: leaving the menu drops it, as the menu drops its own messages.
   const { originalHills, filesMessage, clearFilesMessage, ...files } = useGameFiles();
   const { screen, navigated, show, back, setEscapeAction } = useScreens(clearFilesMessage);
@@ -675,6 +690,9 @@ export function App({ diagnostics }: AppProps) {
 
   const sounds = usePageSounds(screen.kind, save.settings, files.originalSounds.samples);
   const { onSettings, languageChoice } = useSettings(save.settings, update);
+  useVisitsAnswerInSettings(privacy.consent, save.settings.countVisits, onSettings);
+  // Named while drawing, so that an error of drawing a screen carries its name.
+  privacy.onScreen(screen.kind);
   const allHills = [...OWN_HILLS, ...originalHills];
   const keptContest = useKeptContest(show, save, update, allHills);
   const challenge = useChallenge(save, update, screen.kind);
@@ -713,7 +731,13 @@ export function App({ diagnostics }: AppProps) {
     );
   }
   if (screen.kind === "howto" || screen.kind === "install" || screen.kind === "about" || screen.kind === "settings") {
-    const shared = { ...side, originalSounds: files.originalSounds, sounds, languageFailed: languageChoice.failed };
+    const shared = {
+      ...side,
+      privacy,
+      originalSounds: files.originalSounds,
+      sounds,
+      languageFailed: languageChoice.failed,
+    };
     return <SideScreen kind={screen.kind} {...shared} />;
   }
   if (screen.kind === "outfit") {

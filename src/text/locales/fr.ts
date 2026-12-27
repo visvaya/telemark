@@ -620,6 +620,10 @@ export const messages: Messages = {
     countVisitsOff: "Compter mes visites\u00a0: non",
     countVisitsNote:
       "Le changement agit au prochain chargement du jeu. Détails\u00a0: «\u00a0À propos du jeu\u00a0», partie «\u00a0Confidentialité\u00a0».",
+    reportsOn: "Envoyer les rapports d'erreur\u00a0: oui",
+    reportsOff: "Envoyer les rapports d'erreur\u00a0: non",
+    reportsNote:
+      "Si c'est oui, le jeu envoie à Sentry un court rapport pour chaque erreur. Le changement agit tout de suite. Détails\u00a0: «\u00a0À propos du jeu\u00a0», partie «\u00a0Confidentialité\u00a0».",
     tiltRefused: "Accès au capteur de mouvement refusé\u00a0: tu inclines le sauteur au doigt.",
     browserFullscreen: "Ce plein écran vient du navigateur. Tu peux le quitter avec la touche F11.",
   },
@@ -642,6 +646,25 @@ export const messages: Messages = {
       "vert",
     ],
     preview: "Aperçu du sauteur dans la tenue choisie",
+  },
+
+  consent: {
+    label: "Tes choix sur les données",
+    summary: "Chacune de ces choses n'arrive qu'après ton oui. Avec un non, le jeu fonctionne pareil.",
+    underAge: "Si tu as moins de 16 ans, c'est un parent ou ton tuteur qui décide.",
+    details: "Ce qui est envoyé, à qui et pour combien de temps",
+    reports: {
+      question: "Envoyer les rapports d'erreur\u00a0?",
+      summary:
+        "Quand quelque chose casse, l'entreprise Sentry reçoit une courte description de l'erreur, sans sauvegardes, noms ni fichiers.",
+    },
+    visits: {
+      question: "Compter tes visites\u00a0?",
+      summary:
+        "Un script de Cloudflare envoie l'adresse de la page, les temps de chargement et les noms du navigateur et du système. On voit ainsi combien de personnes jouent.",
+    },
+    yes: "Oui",
+    no: "Non",
   },
 
   about: {
@@ -667,11 +690,20 @@ export const messages: Messages = {
         title: "Projet indépendant",
         text: "Telemark est un projet indépendant, sans lien avec les auteurs ou les éditeurs de Deluxe Ski Jump. Les fichiers DSJ2 ne font pas partie de Telemark~: le jeu lit les tremplins de DSJ2 dans la copie du joueur.",
       },
-      {
-        title: "Confidentialité",
-        text: "Le jeu publié sur le web compte les visites avec Cloudflare Web Analytics. À chaque chargement de la page, un script de Cloudflare lit dans le navigateur son adresse, la page d'où vient la visite, les temps de chargement ainsi que le nom et la version du navigateur et du système, puis les envoie à Cloudflare~; Cloudflare détermine le pays à partir de l'adresse IP. Le script n'enregistre rien sur l'appareil, et Cloudflare déclare ne pas suivre les visiteurs d'un site à l'autre. Tu peux arrêter le comptage dans les réglages («~Compter mes visites~»)~; le changement agit au prochain chargement du jeu. Désactiver ou bloquer le script ne change rien au jeu. Les réglages, les records, les replays et les fichiers DSJ2 restent dans le navigateur et ne sont envoyés nulle part. Le défi du jour garde sur son serveur le nom au tableau, le saut avec son résultat, les heures de son début et de son envoi, et un code créé sur l’appareil pendant 30 jours après le jour du saut\u00a0; «\u00a0Supprimer mes résultats\u00a0» sur l’écran du défi les efface plus tôt. Tout le monde voit le nom et le résultat dans le tableau, avec trois caractères tirés du code si le nom se répète, et peut regarder le saut une fois la journée terminée. Pendant la journée, le serveur compte les essais utilisés avec ce code. L’adresse réseau sert seulement à limiter le nombre de demandes et n’est pas conservée. Le serveur ne demande ni e-mail ni mot de passe.",
-      },
     ],
+    privacy: {
+      title: "Confidentialité",
+      paragraphs: [
+        "Maciej Budzyński est responsable des données décrites ici (responsable du traitement). Pour toute question ou demande, écris à visvaya@disroot.org.",
+        "Les réglages, les records, les ralentis et les fichiers DSJ2 restent dans le navigateur et ne sont envoyés nulle part. Tes réponses sur les rapports d'erreur et le comptage des visites y sont aussi gardées, avec la date et la version de ce texte.",
+        "Les rapports d'erreur et le comptage des visites n'existent que dans le jeu publié en ligne, et seulement après que tu as dit oui à chacun d'eux. Leur base légale est ce consentement (article 6, paragraphe 1, point a, du RGPD). Tu n'es pas obligé de le donner\u00a0: sans lui, le jeu fonctionne pareil. Si tu as moins de 16 ans, c'est un parent ou ton tuteur qui décide.",
+        "Un rapport d'erreur aide à trouver et corriger une erreur. Il contient l'erreur et l'endroit du code où elle s'est produite, la version du jeu, le nom et la version du navigateur et du système, l'écran qui était ouvert et l'heure. Il ne contient ni sauvegardes, ni réglages, ni noms, ni ralentis, ni fichiers, aucun cookie et aucune trace de ce que tu fais. Le jeu n'y met aucune adresse IP et demande à Sentry de ne pas la prendre de la connexion\u00a0; mais comme tout serveur, Sentry voit de quelle adresse vient un rapport.",
+        "Les rapports vont à Sentry\u00a0: Functional Software, Inc., 45 Fremont Street, San Francisco, États-Unis, qui les traite pour le compte du responsable. Ils sont conservés dans l'Union européenne (Francfort, Allemagne) pendant 30 jours. Sentry et ses sous-traitants peuvent aussi les traiter aux États-Unis\u00a0; ils s'appuient alors sur le cadre de protection des données UE-États-Unis et, quand il ne s'applique pas, sur les clauses contractuelles types de la Commission européenne. L'accord de traitement des données\u00a0: https://sentry.io/legal/dpa/",
+        "Les visites sont comptées avec Cloudflare Web Analytics, pour voir combien de personnes jouent. À chaque chargement du jeu, un script de Cloudflare lit dans le navigateur l'adresse de la page et de la page d'où tu viens (sans ce qui suit un point d'interrogation), les temps de chargement ainsi que le nom et la version du navigateur et du système, puis les envoie à Cloudflare, Inc. aux États-Unis\u00a0; Cloudflare déduit le pays de l'adresse IP. Le script n'enregistre rien sur l'appareil, et Cloudflare déclare ne pas suivre les visiteurs d'un site à l'autre. Les données complètes sont conservées 7 jours et un échantillon jusqu'à six mois. Cloudflare peut les traiter hors de l'Espace économique européen, sur la base du cadre de protection des données ou des clauses contractuelles types\u00a0: https://www.cloudflare.com/cloudflare-customer-dpa/",
+        "Tu peux retirer un oui à tout moment dans les réglages. Les rapports s'arrêtent aussitôt, le comptage au prochain chargement du jeu\u00a0; ce qui a été envoyé avant reste licite. Tu peux demander l'accès à tes données, leur rectification ou leur effacement, la limitation de leur traitement ou une copie à emporter ailleurs. Un rapport ne nomme personne\u00a0: pour retrouver le tien, indique à peu près quand l'erreur s'est produite et laquelle c'était. Tu peux déposer une réclamation auprès du président de l'office polonais de protection des données personnelles\u00a0: Prezes Urzędu Ochrony Danych Osobowych, ul. Stanisława Moniuszki 1A, 00-014 Warszawa (uodo.gov.pl). Aucune décision te concernant n'est prise automatiquement et il n'y a aucun profilage.",
+        "Le défi du jour garde sur son serveur le nom au tableau, le saut avec son résultat, les heures de son début et de son envoi, et un code créé sur l’appareil pendant 30 jours après le jour du saut\u00a0; «\u00a0Supprimer mes résultats\u00a0» sur l’écran du défi les efface plus tôt. Tout le monde voit le nom et le résultat dans le tableau, avec trois caractères tirés du code si le nom se répète, et peut regarder le saut une fois la journée terminée. Pendant la journée, le serveur compte les essais utilisés avec ce code. L’adresse réseau sert seulement à limiter le nombre de demandes et n’est pas conservée. Le serveur ne demande ni e-mail ni mot de passe.",
+      ],
+    },
   },
 
   install: {

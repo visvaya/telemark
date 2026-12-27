@@ -582,6 +582,10 @@ export const messages: Messages = {
     countVisitsOn: "Počítat moje návštěvy: zap.",
     countVisitsOff: "Počítat moje návštěvy: vyp.",
     countVisitsNote: "Změna platí od příštího načtení hry. Podrobnosti: „O hře“, část „Soukromí“.",
+    reportsOn: "Posílat hlášení chyb: zap.",
+    reportsOff: "Posílat hlášení chyb: vyp.",
+    reportsNote:
+      "Když je zapnuto, hra pošle Sentry krátké hlášení o každé chybě. Změna platí hned. Podrobnosti: „O hře“, část „Soukromí“.",
     tiltRefused: "Přístup k pohybovému senzoru není povolen: skokana nakláníš prstem.",
     browserFullscreen: "Režim celé obrazovky zapnul prohlížeč. Vypneš ho klávesou F11.",
   },
@@ -604,6 +608,24 @@ export const messages: Messages = {
       "zelená",
     ],
     preview: "Náhled skokana ve zvolené výstroji",
+  },
+
+  consent: {
+    label: "Tvoje volby o údajích",
+    summary: "Každá z~těchto věcí se děje jen po tvém ano. Po ne funguje hra stejně.",
+    underAge: "Jestli je ti méně než 16 let, rozhoduje rodič nebo opatrovník.",
+    details: "Co se posílá, komu a~na jak dlouho",
+    reports: {
+      question: "Posílat hlášení chyb?",
+      summary: "Když se něco pokazí, firma Sentry dostane krátký popis chyby, bez uložených her, jmen a~souborů.",
+    },
+    visits: {
+      question: "Počítat tvoje návštěvy?",
+      summary:
+        "Skript od Cloudflare pošle adresu stránky, časy načítání a~název prohlížeče a~systému. Ukazuje to, kolik lidí hraje.",
+    },
+    yes: "Ano",
+    no: "Ne",
   },
 
   about: {
@@ -629,11 +651,20 @@ export const messages: Messages = {
         title: "Nezávislý projekt",
         text: "Telemark je nezávislý projekt, který není spojen s~autory ani vydavateli hry Deluxe Ski Jump. Soubory DSJ2 nejsou součástí hry Telemark: můstky z~DSJ2 čte hra z~hráčovy vlastní kopie.",
       },
-      {
-        title: "Soukromí",
-        text: "Hra zveřejněná na internetu počítá návštěvy pomocí Cloudflare Web Analytics. Při každém načtení stránky skript Cloudflare v~prohlížeči přečte její adresu, stránku, ze které návštěva přišla, časy načítání a~název a~verzi prohlížeče a~systému a~pak je odešle do Cloudflare; Cloudflare určí zemi podle IP adresy. Skript na zařízení nic neukládá a~Cloudflare uvádí, že návštěvníky nesleduje mezi stránkami. Počítání vypneš v~nastavení („Počítat moje návštěvy“); změna platí od příštího načtení hry. Vypnutí ani zablokování skriptu na hře nic nemění. Nastavení, rekordy, záznamy a~soubory DSJ2 zůstávají v~prohlížeči a~nikam se neodesílají. Výzva dne uchovává na serveru jméno v~tabulce, skok s~jeho výsledkem, čas jeho začátku a~odeslání a~kód vytvořený v~zařízení ještě 30 dní po dni skoku; tlačítkem „Smazat moje výsledky“ na obrazovce výzvy je odstraníš dřív. Jméno a~výsledek v~tabulce vidí všichni, u~opakovaného jména také tři znaky vytvořené z~kódu, a~po skončení dne si skok může kdokoli přehrát. Během dne server u~kódu počítá využité pokusy. Síťová adresa slouží jen k~omezení počtu požadavků a~neukládá se. Server nežádá e-mail ani heslo.",
-      },
     ],
+    privacy: {
+      title: "Soukromí",
+      paragraphs: [
+        "Za zde popsané údaje odpovídá Maciej Budzyński (správce). S~každou otázkou nebo žádostí piš na visvaya@disroot.org.",
+        "Nastavení, rekordy, záznamy a~soubory DSJ2 zůstávají v~prohlížeči a~nikam se neposílají. Tam se ukládají i~tvoje odpovědi o~hlášení chyb a~počítání návštěv, s~datem a~verzí tohoto textu.",
+        "Hlášení chyb a~počítání návštěv běží jen ve hře zveřejněné na webu a~jen poté, co u~každého z~nich řekneš ano. Právním základem je tento souhlas (čl. 6 odst. 1 písm. a) GDPR). Dávat ho nemusíš: bez něj funguje hra stejně. Jestli je ti méně než 16 let, rozhoduje rodič nebo opatrovník.",
+        "Hlášení chyby pomáhá chybu najít a~opravit. Obsahuje chybu a~místo v~kódu, kde nastala, verzi hry, název a~verzi prohlížeče a~systému, otevřenou obrazovku a~čas. Neobsahuje uložené hry, nastavení, jména, záznamy ani soubory, žádné cookies a~žádný záznam toho, co děláš. Hra do něj nedává adresu IP a~žádá Sentry, aby ji nebralo ze spojení; jako každý server ale Sentry vidí, z~jaké adresy hlášení přichází.",
+        "Hlášení dostává Sentry: Functional Software, Inc., 45 Fremont Street, San Francisco, USA, které je zpracovává pro správce. Uchovávají se v~Evropské unii (Frankfurt, Německo) po dobu 30 dnů. Sentry a~jeho dílčí zpracovatelé je mohou zpracovávat i~v~USA; opírají se přitom o~rámec pro ochranu osobních údajů mezi EU a~USA, a~kde neplatí, o~standardní smluvní doložky Evropské komise. Smlouva o~zpracování údajů: https://sentry.io/legal/dpa/",
+        "Návštěvy počítá Cloudflare Web Analytics, aby bylo vidět, kolik lidí hraje. Při každém načtení hry skript od Cloudflare přečte v~prohlížeči adresu stránky a~stránky, ze které přicházíš (bez části za otazníkem), časy načítání a~název a~verzi prohlížeče a~systému a~pošle je firmě Cloudflare, Inc. v~USA; Cloudflare určí zemi podle adresy IP. Skript na zařízení nic neukládá a~Cloudflare uvádí, že návštěvníky mezi weby nesleduje. Úplné údaje se uchovávají 7 dnů a~jejich vzorek až šest měsíců. Cloudflare je může zpracovávat mimo Evropský hospodářský prostor na základě rámce pro ochranu údajů nebo standardních smluvních doložek: https://www.cloudflare.com/cloudflare-customer-dpa/",
+        "Ano můžeš kdykoli vzít zpět v~nastavení. Hlášení se přestanou posílat hned, návštěvy se přestanou počítat od příštího načtení hry; co bylo odesláno dřív, zůstává zákonné. Můžeš žádat o~přístup ke svým údajům, jejich opravu nebo výmaz, omezení zpracování nebo kopii k~přenesení jinam. Hlášení nikoho nejmenuje, takže abychom našli to tvoje, napiš, kdy zhruba chyba nastala a~jaká byla. Stížnost můžeš podat předsedovi polského úřadu pro ochranu osobních údajů: Prezes Urzędu Ochrony Danych Osobowych, ul. Stanisława Moniuszki 1A, 00-014 Warszawa (uodo.gov.pl). O~tobě se nic nerozhoduje automaticky a~žádné profilování neprobíhá.",
+        "Výzva dne uchovává na serveru jméno v~tabulce, skok s~jeho výsledkem, čas jeho začátku a~odeslání a~kód vytvořený v~zařízení ještě 30 dní po dni skoku; tlačítkem „Smazat moje výsledky“ na obrazovce výzvy je odstraníš dřív. Jméno a~výsledek v~tabulce vidí všichni, u~opakovaného jména také tři znaky vytvořené z~kódu, a~po skončení dne si skok může kdokoli přehrát. Během dne server u~kódu počítá využité pokusy. Síťová adresa slouží jen k~omezení počtu požadavků a~neukládá se. Server nežádá e-mail ani heslo.",
+      ],
+    },
   },
 
   install: {

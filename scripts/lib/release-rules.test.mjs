@@ -94,11 +94,12 @@ test("the start page is fetched from the root, every other file from its own pat
   assert.equal(urlOfPath("icons/index.html"), "/icons/index.html");
 });
 
-test("the worker keeps every file the game can ask for, and not the headers file, robots.txt, security.txt, the compatibility bundle or itself", () => {
+test("the worker keeps every file the game can ask for, and not the headers file, robots.txt, security.txt, the compatibility bundle, the sender of error reports or itself", () => {
   const files = [
     ...INPUT,
     file("assets/index-legacy-CCCCCCCC.js", "compat"),
     file("assets/polyfills-legacy-DDDDDDDD.js", "polyfills"),
+    file("assets/sentry-send-EEEEEEEE.js", "reports"),
     file("release.json", "{}"),
     file("sw.js", "worker"),
     file("robots.txt", "User-agent: *"),
@@ -127,7 +128,12 @@ test("the cache identifier changes with any kept file, release.json included", (
 });
 
 test("the worker is its source with the release written in, and nothing about the worker itself", () => {
-  const files = [...INPUT, file("release.json", SHA_A), file("assets/index-legacy-CCCCCCCC.js", "compat")];
+  const files = [
+    ...INPUT,
+    file("release.json", SHA_A),
+    file("assets/index-legacy-CCCCCCCC.js", "compat"),
+    file("assets/sentry-send-legacy-FFFFFFFF.js", "reports"),
+  ];
   const precache = precacheOf(files);
   const compat = compatOf(files);
   assert.deepEqual(compat, [{ url: "/assets/index-legacy-CCCCCCCC.js", sha256: sha256Hex("compat") }]);

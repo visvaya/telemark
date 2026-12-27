@@ -1,7 +1,8 @@
 /**
  * Cloudflare Web Analytics on the published game (README, "Privacy"; the about screen says the same to the player).
  * The token names the site and is public by design. Only the published address counts, so the tests, the
- * development server, the single-file page and any copy elsewhere never report, nor does an automated browser; the player can turn it off.
+ * development server, the single-file page and any copy elsewhere never report, nor does an automated browser, and
+ * only a player who said yes is counted (src/storage/consent-store.ts).
  * @internal Exported for tests and tools; the game does not import it.
  */
 export const VISIT_COUNTER = {
@@ -21,10 +22,10 @@ export interface Visitor {
 // Not after "cu": the CUBOT phones put their model name in the user agent of in-app browsers.
 const AUTOMATED_USER_AGENT = /(?<!cu)bot|crawl|spider|slurp|headless|lighthouse|pagespeed|preview/i;
 
-/** Whether this visit is counted: a person on the published address, while the player's setting allows it. */
-export function countsVisits(visitor: Visitor, countVisitsSetting: boolean): boolean {
+/** Whether this visit is counted: a person on the published address who agreed to it. */
+export function countsVisits(visitor: Visitor, consented: boolean): boolean {
   return (
-    countVisitsSetting &&
+    consented &&
     visitor.hostname === VISIT_COUNTER.PUBLISHED_HOSTNAME &&
     !visitor.webdriver &&
     !AUTOMATED_USER_AGENT.test(visitor.userAgent)
@@ -44,7 +45,7 @@ interface CounterPage<Script extends CounterScript> {
 
 /**
  * Adds Cloudflare's script, which reports this page load and later ones of the same visit. Called once, after the
- * save is read. The service worker leaves requests to other origins alone, so offline the script just fails.
+ * answers are read. The service worker leaves requests to other origins alone, so offline the script just fails.
  */
 export function addVisitCounter<Script extends CounterScript>(page: CounterPage<Script>): void {
   const script = page.createElement("script");

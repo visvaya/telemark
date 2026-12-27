@@ -606,6 +606,10 @@ export const messages: Messages = {
     countVisitsOff: "Count my visits: off",
     countVisitsNote:
       "The change takes effect the next time the game loads. Details: “About the game”, section “Privacy”.",
+    reportsOn: "Send error reports: on",
+    reportsOff: "Send error reports: off",
+    reportsNote:
+      "With it on, the game sends Sentry a short report of each error. The change takes effect at once. Details: “About the game”, section “Privacy”.",
     tiltRefused: "No permission for the motion sensor: you lean the jumper with your finger.",
     browserFullscreen: "The browser turned on this full screen. You can leave it with the F11 key.",
   },
@@ -628,6 +632,25 @@ export const messages: Messages = {
       "green",
     ],
     preview: "Preview of a jumper in the chosen outfit",
+  },
+
+  consent: {
+    label: "Your choices about data",
+    summary: "Each of these happens only after your yes. With a no the game works the same.",
+    underAge: "If you are under 16, a parent or guardian decides.",
+    details: "What is sent, to whom and for how long",
+    reports: {
+      question: "Send error reports?",
+      summary:
+        "When something breaks, the company Sentry gets a short description of the error, without saves, names or files.",
+    },
+    visits: {
+      question: "Count your visits?",
+      summary:
+        "A script of Cloudflare sends the page address, loading times and the names of your browser and system. It shows how many people play.",
+    },
+    yes: "Yes",
+    no: "No",
   },
 
   about: {
@@ -653,11 +676,20 @@ export const messages: Messages = {
         title: "An independent project",
         text: "Telemark is an independent project, not connected with the authors or publishers of Deluxe Ski Jump. The DSJ2 files are not part of Telemark: the game reads the DSJ2 hills from the player's own copy.",
       },
-      {
-        title: "Privacy",
-        text: "The game published online counts visits with Cloudflare Web Analytics. Each time the page loads, a Cloudflare script in the browser reads its address, the page you came from, loading times, and the name and version of the browser and system, and then sends them to Cloudflare; Cloudflare works out the country from the IP address. The script stores nothing on the device, and Cloudflare states that it does not track visitors between sites. You can turn counting off in the settings (“Count my visits”); the change takes effect the next time the game loads. Turning the script off or blocking it changes nothing in the game. Settings, records, replays and DSJ2 files stay in the browser and are not sent anywhere. The daily challenge keeps on its server the name in the table, the jump with its result, the times it started and was sent, and a code made on the device for 30 days after the day of the jump; “Delete my results” on the screen of the challenge removes them earlier. Everyone sees the name and the result in the table, with three characters made from the code when a name repeats, and can watch the jump once the day is over. During the day the server counts the attempts used with the code. The network address only serves to limit the number of requests and is not stored. The server asks for no e-mail and no password.",
-      },
     ],
+    privacy: {
+      title: "Privacy",
+      paragraphs: [
+        "Maciej Budzyński is responsible for the data described here (he is their controller). Write to visvaya@disroot.org with any question or request.",
+        "Settings, records, replays and DSJ2 files stay in the browser and are not sent anywhere. Your answers about error reports and counting visits are kept there too, with the date and the version of this text.",
+        "Error reports and counting visits happen only in the game published online, and only after you say yes to each of them. Their legal basis is that consent (Article 6(1)(a) of the GDPR). You do not have to give it: the game works the same without it. If you are under 16, a parent or guardian decides.",
+        "An error report helps to find and fix an error. It holds the error and the place in the code where it happened, the version of the game, the name and version of your browser and system, the screen that was open and the time. It holds no saves, settings, names, replays or files, no cookies and no record of what you do. The game puts no IP address in it and asks Sentry not to take one from the connection; like any server, though, Sentry sees the address a report comes from.",
+        "Reports go to Sentry: Functional Software, Inc., 45 Fremont Street, San Francisco, USA, which processes them for the controller. They are kept in the European Union (Frankfurt, Germany) for 30 days. Sentry and its subprocessors may also process them in the USA; for that they rely on the EU-US Data Privacy Framework and, where it does not apply, on the standard contractual clauses of the European Commission. The data processing agreement: https://sentry.io/legal/dpa/",
+        "Visits are counted with Cloudflare Web Analytics, to see how many people play. Each time the game loads, a script of Cloudflare reads in the browser the address of the page and of the page you came from (without what follows a question mark), loading times, and the name and version of the browser and system, and sends them to Cloudflare, Inc. in the USA; Cloudflare works out the country from the IP address. The script stores nothing on the device, and Cloudflare states that it does not track visitors between sites. Full data is kept for 7 days and a sample of it for up to six months. Cloudflare may process it outside the European Economic Area, under the Data Privacy Framework or the standard contractual clauses: https://www.cloudflare.com/cloudflare-customer-dpa/",
+        "You can take back a yes at any time in the settings. Reports stop at once, counting from the next load of the game; what was sent before stays lawful. You can ask for access to your data, their correction or deletion, a limit on their processing, or a copy to take elsewhere. A report names nobody, so to find yours, say roughly when the error happened and what it was. You can complain to the President of the Personal Data Protection Office in Poland: Prezes Urzędu Ochrony Danych Osobowych, ul. Stanisława Moniuszki 1A, 00-014 Warszawa (uodo.gov.pl). No decision about you is made automatically, and there is no profiling.",
+        "The daily challenge keeps on its server the name in the table, the jump with its result, the times it started and was sent, and a code made on the device for 30 days after the day of the jump; “Delete my results” on the screen of the challenge removes them earlier. Everyone sees the name and the result in the table, with three characters made from the code when a name repeats, and can watch the jump once the day is over. During the day the server counts the attempts used with the code. The network address only serves to limit the number of requests and is not stored. The server asks for no e-mail and no password.",
+      ],
+    },
   },
 
   install: {
