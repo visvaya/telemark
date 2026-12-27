@@ -475,6 +475,26 @@ describe("a failing read of one of the two keys", () => {
   });
 });
 
+describe("a failing read in the browser's storage", () => {
+  it.each([
+    ["the save", SAVE_KEY],
+    ["the team competition", TEAM_CONTEST_KEY],
+    ["the daily challenge", CHALLENGE_KEY],
+  ])("of %s writes nothing and takes nothing in", async (_name, failed) => {
+    const memory = memoryBackend();
+    await saveSave(memory, emptySave());
+    const written: string[] = [];
+    const set = (key: string, value: string) => {
+      written.push(key);
+      return memory.set(key, value);
+    };
+    const backend = { ...failingFor(memory, failed), name: "localStorage", set };
+    await expect(saveSave(backend, emptySave())).rejects.toThrow("cannot be read");
+    expect(written).toEqual([]);
+    expect(await readSave(backend)).toMatchObject({ save: null, complete: false });
+  });
+});
+
 describe("the daily challenge under its own key", () => {
   const challenge = { key: "k".repeat(43), name: "Ola", days: ["2027-01-15"], pending: null };
   const held = withChallenge(emptySave(), () => challenge);

@@ -101,9 +101,16 @@ async function readText(backend: StorageBackend, key: string): Promise<string | 
 }
 
 /**
- * The stored save as another window may have left it: `save` is null when there is none or it cannot be read.
- * `complete` is false when a read of a key failed, so what it holds is not known; `teamRead` says so of the team
- * competition's key.
+ * In localStorage a key never written gives null, so a failed read of any key there hides what may be stored. A
+ * page's host may fail for such a key, so there a failed read says nothing of the key.
+ */
+const hidden = (backend: StorageBackend, texts: (string | null | undefined)[]): boolean =>
+  backend.name === "localStorage" && texts.includes(undefined);
+
+/**
+ * The stored save as another window may have left it: `save` is null when there is none, it cannot be read, or a key
+ * of it may be hidden. `complete` is false when a read of a key failed, so what it holds is not known; `teamRead`
+ * says so of the team competition's key.
  */
 export async function readSave(
   backend: StorageBackend,
@@ -112,6 +119,7 @@ export async function readSave(
   if (typeof json !== "string") return { save: null, teamRead: false, complete: json !== undefined };
   const team = await readText(backend, TEAM_CONTEST_KEY);
   const challenge = await readText(backend, CHALLENGE_KEY);
+  if (hidden(backend, [team, challenge])) return { save: null, teamRead: false, complete: false };
   const save = readableSave(json, team ?? null, challenge ?? null);
   return { save, teamRead: team !== undefined, complete: team !== undefined && challenge !== undefined };
 }
@@ -147,17 +155,19 @@ export async function openSave(backend: StorageBackend): Promise<{ save: SaveDat
 
 /**
  * Stores the save merged with the stored one (see mergedSave), so a window holding an older save never writes over
- * a record another window stored; gives back what was stored, for the window to go on from. A read that fails shows
- * nothing of its key, so the window's own data stands for it: a competition it holds unread stays. The team
- * competition is written first, so one moved out of the save is never in neither place; its key is not emptied
- * after a read that failed, as what it holds is then not known. The daily challenge's key is treated the same way.
+ * a record another window stored; gives back what was stored, for the window to go on from. A read that a page's
+ * host fails shows nothing of its key, so the window's own data stands for it: a competition it holds unread stays.
+ * Such a failure that passes cannot be told from a key never written, so an older team competition of the window may
+ * then go over a newer one. The team competition is written first, so one moved out of the save is never in neither
+ * place; its key is not emptied after a read that failed, as what it holds is then not known. The daily challenge's
+ * key is treated the same way.
  *
  * With `change`, it is made to the save as read just now, so nothing else of the window's save goes over a newer
- * one; `data` then stands only for what cannot be read, and its settings when no save is stored.
+ * one; `data` then adds its records, its challenge key when none is stored, what cannot be read, and its settings
+ * when no save is stored.
  *
- * Nothing is written and the call rejects over a save written by a later version of the game, and when the read of
- * the save fails in localStorage: that one gives null for a key never written, so there a save may be hidden. A
- * page's host may fail for such a key, so there the write goes on.
+ * Nothing is written and the call rejects over a save written by a later version of the game, and when a key may be
+ * hidden.
  */
 export async function saveSave(
   backend: StorageBackend,
@@ -167,24 +177,24 @@ export async function saveSave(
   const teamStored = await readText(backend, TEAM_CONTEST_KEY);
   const saveStored = await readText(backend, SAVE_KEY);
   const challengeStored = await readText(backend, CHALLENGE_KEY);
-  if (saveStored === undefined && backend.name === "localStorage") throw new Error("The stored save cannot be read");
+  if (hidden(backend, [teamStored, saveStored, challengeStored])) throw new Error("The stored save cannot be read");
   if (typeof saveStored === "string" && isLaterSave(saveStored))
     throw new Error("The stored save is from a later version");
   const stored = parseSave(saveStored ?? null, teamStored ?? null, challengeStored ?? null);
-  const unreadContests = {
-    individual: (saveStored === undefined ? data : stored).unreadContests?.individual,
-    team: (teamStored === undefined ? data : stored).unreadContests?.team,
-  };
-  const team = teamStored === undefined ? data.contests.team : stored.contests.team;
+  // Where each competition comes from: the storage, or the window when its key could not be read.
+  const ofSave = saveStored === undefined ? data : stored;
+  const ofTeam = teamStored === undefined ? data : stored;
+  const unreadContests = { individual: ofSave.unreadContests?.individual, team: ofTeam.unreadContests?.team };
   const base = {
     ...stored,
-    // With none stored the window's stand, or the default would replace its no to counting visits.
-    settings: saveStored === null ? data.settings : stored.settings,
-    contests: { ...stored.contests, team },
-    challenge: challengeStored === undefined ? data.challenge : stored.challenge,
+    // With none read the window's stand, or the default would replace its no to counting visits.
+    settings: typeof saveStored === "string" ? stored.settings : data.settings,
+    // A record and a first challenge key stay on screen after a later read, so they go with every write.
+    records: mergedSave(stored, data).records,
+    challenge: stored.challenge ?? data.challenge,
+    contests: { individual: ofSave.contests.individual, team: ofTeam.contests.team },
   };
-  const unreadSave = { ...data, contests: { ...data.contests, team } };
-  const mine = change === undefined ? data : change(saveStored === undefined ? unreadSave : base);
+  const mine = change === undefined ? data : change(base);
   const merged = mergedSave(stored, mine, { ...stored, unreadContests });
   const texts = saveTexts(merged);
   if (teamStored !== undefined || texts.team !== "null") await backend.set(TEAM_CONTEST_KEY, texts.team);

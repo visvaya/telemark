@@ -129,7 +129,7 @@ import { isCompatBundleFile } from "./bundle-choice.mjs";
 // its budget raised to the next 100.
 // Measured on 2026-12-27 at 194171 bytes with a visit choice read apart from the save, so that one out of reach counts
 // as a no; the budget raised to the next 100.
-// Measured that day at 194418 bytes (218644 for the compatibility bundle) with a stored save kept when a read of it
+// Measured that day at 194445 bytes (218668 for the compatibility bundle) with a stored save kept when a read of it
 // fails or a later version wrote it; both raised to the next 100.
 export const DIST_BUDGETS = {
   JS_GZIP_BUDGET_BYTES: 194_500,

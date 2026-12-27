@@ -371,17 +371,30 @@ function faulty(name?: string) {
   return { ...storage, backend: { ...storage.backend, set }, refuse };
 }
 
-describe("a window whose read of the stored save failed", () => {
+function competition(kind: "individual" | "team") {
   const [hill] = OWN_HILLS;
-  const competition = (kind: "individual" | "team") => {
-    const run = hill ? startRun([hill], { ...DEFAULT_COMPETITION_SETTINGS, kind }, 3, () => 1, "dsj2") : null;
-    if (!run) throw new Error("no run");
-    return keptOf(run, "board");
-  };
+  const run = hill ? startRun([hill], { ...DEFAULT_COMPETITION_SETTINGS, kind }, 3, () => 1, "dsj2") : null;
+  if (!run) throw new Error("no run");
+  return keptOf(run, "board");
+}
+
+const team = competition("team");
+const challenge = { key: "k".repeat(43), name: "Ola", days: ["2027-01-15"], pending: null };
+const jump = { distanceM: 30, points: 40, fell: false };
+const jumped = (save: SaveData) => withJump(save, "own-3", jump, new Date(0), "A");
+
+/** The storage of a host that also fails for a key never written. */
+const failingUnwritten = (backend: StorageBackend): StorageBackend => ({
+  ...backend,
+  get: async (key) => {
+    const value = await backend.get(key);
+    if (value === null) throw new Error("no such key");
+    return value;
+  },
+});
+
+describe("a window whose read of the stored save failed", () => {
   const individual = competition("individual");
-  const team = competition("team");
-  const challenge = { key: "k".repeat(43), name: "Ola", days: ["2027-01-15"], pending: null };
-  const jump = { distanceM: 30, points: 40, fell: false };
   const stored = [
     (save: SaveData) => withSettings(save, { vibration: false }),
     (save: SaveData) => withJump(save, "own-3", jump, new Date(0), "A"),
@@ -454,7 +467,7 @@ describe("a window whose read of the stored save failed", () => {
   });
 
   it("does not make a stored change again over a later one of another window", async () => {
-    const { backend } = failingOnce();
+    const { backend } = failingOnce("window.storage");
     await saveSave(backend, emptySave());
     // A read of the team competition's key that always fails keeps this window from writing its whole save.
     const get = (key: string) =>
@@ -478,10 +491,10 @@ describe("a window whose read of the stored save failed", () => {
   });
 
   it.each([
-    ["every read after it succeeds", []],
-    ["the team competition's key cannot be read", [TEAM_CONTEST_KEY]],
-  ])("does not replay a refused yes over the stored no it has shown since, when %s", async (_name, keys) => {
-    const { backend, fail, refuse } = faulty();
+    ["every read after it succeeds", "localStorage", []],
+    ["a host fails the read of the team competition's key", "window.storage", [TEAM_CONTEST_KEY]],
+  ])("does not replay a refused yes over the stored no it has shown since, when %s", async (_name, host, keys) => {
+    const { backend, fail, refuse } = faulty(host);
     await saveSave(backend, choose(false)(emptySave()));
     const here = await started(backend);
     refuse(true);
@@ -502,7 +515,7 @@ describe("a window whose read of the stored save failed", () => {
     const { backend, refuse } = faulty();
     const here = await started(backend);
     refuse(true);
-    await here.change((save) => withJump(save, "own-3", jump, new Date(0), "A"));
+    await here.change(jumped);
     refuse(false);
     here.sync.refresh();
     await settled();
@@ -512,13 +525,7 @@ describe("a window whose read of the stored save failed", () => {
 
   it("stores a refused team competition after a refresh that could not read its key", async () => {
     const { backend, refuse } = faulty("window.storage");
-    // A host that fails for a key never written.
-    const get = async (key: string) => {
-      const value = await backend.get(key);
-      if (value === null) throw new Error("no such key");
-      return value;
-    };
-    const here = await started({ ...backend, get });
+    const here = await started(failingUnwritten(backend));
     await here.change(soundOff);
     refuse(true);
     await here.change((save) => withContest(save, "team", team));
@@ -527,6 +534,70 @@ describe("a window whose read of the stored save failed", () => {
     await settled();
     await here.change((save) => withSettings(save, { vibration: false }));
     expect(JSON.stringify((await loadSave(backend)).contests.team)).toBe(JSON.stringify(team));
+  });
+
+  it.each([
+    ["record", jumped, { records: { "own-3": { distanceM: 30 } } }],
+    ["first challenge key", (save: SaveData) => withChallenge(save, () => challenge), { challenge }],
+  ])("stores a refused %s with a change made after a later failed read", async (_name, next, expected) => {
+    const { backend, fail, refuse } = faulty();
+    await saveSave(backend, emptySave());
+    const here = await started(backend);
+    refuse(true);
+    await here.change(next);
+    refuse(false);
+    here.sync.refresh();
+    await settled();
+    fail(SAVE_KEY);
+    here.sync.refresh();
+    await settled();
+    await here.change(soundOff);
+    expect(await loadSave(backend)).toMatchObject(expected);
+    expect(here.failed()).toBe(false);
+  });
+
+  it("stores a refused record through a host that fails for a key never written", async () => {
+    const { backend, refuse } = faulty("window.storage");
+    const here = await started(failingUnwritten(backend));
+    await here.change(soundOff);
+    refuse(true);
+    await here.change(jumped);
+    refuse(false);
+    here.sync.refresh();
+    await settled();
+    await here.change((save) => withSettings(save, { vibration: false }));
+    expect((await loadSave(backend)).records["own-3"]?.distanceM).toBe(30);
+    expect(here.failed()).toBe(false);
+  });
+
+  it("keeps a refused team competition through a refresh that cannot read its key", async () => {
+    const { backend, fail, refuse } = faulty();
+    await saveSave(backend, emptySave());
+    const here = await started(backend);
+    refuse(true);
+    await here.change((save) => withContest(save, "team", team));
+    refuse(false);
+    fail(TEAM_CONTEST_KEY);
+    here.sync.refresh();
+    await settled();
+    await here.change(soundOff);
+    expect(JSON.stringify((await loadSave(backend)).contests.team)).toBe(JSON.stringify(team));
+    expect(here.shown().contests.team).not.toBeNull();
+    expect(here.failed()).toBe(false);
+  });
+
+  it("does not put back a team competition ended elsewhere while its key cannot be read", async () => {
+    const { backend, fail } = await overStored();
+    const here = await started(backend);
+    await saveSave(backend, withContest(stored, "team", null));
+    const ended = await backend.get(TEAM_CONTEST_KEY);
+    fail(TEAM_CONTEST_KEY);
+    here.sync.refresh();
+    await settled();
+    fail(TEAM_CONTEST_KEY);
+    await here.change(soundOff);
+    expect(await backend.get(TEAM_CONTEST_KEY)).toBe(ended);
+    expect(here.told).toEqual(["failed"]);
   });
 
   it("stays behind after a failed refresh during the startup read", async () => {
@@ -621,76 +692,132 @@ describe("saying that a change could not be saved", () => {
 });
 
 const SESSIONS = 300;
-const STEPS = 12;
+const STEPS = 16;
 
-/**
- * One window through failed reads, refused writes, refreshes and another window's writes, drawn from the seed; gives
- * back the steps that turned a stored no to counting visits into yes with no yes chosen or on the screen.
- */
-async function turnedToYes(seed: number): Promise<string[]> {
-  const random = new BorlandRandom(seed * 7919);
-  const oneIn = (n: number) => random.below(n) === 0;
-  const { memory, backend, fail, refuse } = faulty(oneIn(2) ? "localStorage" : "window.storage");
-  const allowed = async () => (await loadSave(memory)).settings.countVisits;
-  const elsewhere = async () => saveSave(memory, choose(false)(await loadSave(memory)));
-  const breakSome = () => {
-    fail(...KEYS.filter(() => oneIn(4)));
-    refuse(oneIn(3));
-  };
-  const changes = [
+/** A team competition told from the others by its number. */
+const numbered = (n: number) => ({ ...team, rivalSeed: n });
+const teamNumber = (save: SaveData) => save.contests.team?.rivalSeed ?? null;
+
+const CHANGES = 6;
+/** One of the player's changes; `n` is the distance of its record or the number of its team competition. */
+const playerChange = (which: number, n: number) =>
+  [
     choose(true),
     choose(false),
     (save: SaveData) => withSettings(save, { sound: !save.settings.sound }),
-  ];
-  const broken: string[] = [];
-  await saveSave(memory, choose(oneIn(3))(emptySave()));
+    (save: SaveData) => withJump(save, "own-3", { ...jump, distanceM: n }, new Date(0), "A"),
+    (save: SaveData) => withContest(save, "team", numbered(n)),
+    (save: SaveData) => withChallenge(save, (held) => held ?? challenge),
+  ][which];
 
+/** What the window shows and the storage does not hold; `overtaken` numbers the competitions another window replaced. */
+function notStored(shown: SaveData, stored: SaveData, overtaken: ReadonlySet<number>): string[] {
+  const number = teamNumber(shown);
+  return [
+    (shown.records["own-3"]?.distanceM ?? 0) > (stored.records["own-3"]?.distanceM ?? 0) && "a record",
+    shown.challenge !== null && shown.challenge.key !== stored.challenge?.key && "the challenge key",
+    number !== null && !overtaken.has(number) && number !== teamNumber(stored) && "the team competition",
+  ].filter((lost) => typeof lost === "string");
+}
+
+/**
+ * One window through failed reads, refused writes, refreshes and another window's writes, drawn from the seed; gives
+ * back the steps that broke one of these: a stored no to counting visits turns into yes only when yes was chosen or on
+ * the screen; with no failed save told, what the window shows is stored; a replaced team competition stays replaced.
+ */
+async function brokenBy(seed: number): Promise<string[]> {
+  const random = new BorlandRandom(seed * 7919);
+  const oneIn = (n: number) => random.below(n) === 0;
+  const host = oneIn(2);
+  const { memory, backend, fail, refuse } = faulty(host ? "window.storage" : "localStorage");
+  const breakSome = () => {
+    fail(...KEYS.filter(() => oneIn(5)));
+    refuse(oneIn(3));
+  };
+  let numbers = 0;
+  const overtaken = new Set<number>();
+  const replaced = new Set<number>();
+  let held: number | null = null;
   let shown = emptySave();
+  let failed = false;
   const sync = saveSync(
-    backend,
+    host && oneIn(2) ? failingUnwritten(backend) : backend,
     (update) => {
       shown = update(shown);
     },
-    () => undefined,
+    (now) => {
+      failed = now;
+    },
   );
   const change = (which: number) => {
-    const next = changes[which];
+    numbers += 1;
+    const next = playerChange(which, numbers);
     if (next) sync.update({ next, onStored: () => undefined });
   };
+  const elsewhere = async (next: (save: SaveData) => SaveData) => saveSave(memory, next(await loadSave(memory)));
+  const teamElsewhere = async (contest: ReturnType<typeof numbered> | null) => {
+    const old = teamNumber(await loadSave(memory));
+    if (old !== null) overtaken.add(old);
+    await elsewhere((save) => withContest(save, "team", contest));
+    sync.refresh();
+  };
+  const broken: string[] = [];
+  const check = async (when: string, allowedBefore: boolean, seen: boolean) => {
+    const stored = await loadSave(memory);
+    const say = (what: string) => broken.push(`seed ${seed} ${when}: ${what}`);
+    if (!allowedBefore && stored.settings.countVisits && !seen) say("visits are counted again");
+    if (!failed) for (const lost of notStored(shown, stored, overtaken)) say(`${lost} is not stored`);
+    const number = teamNumber(stored);
+    if (number === held) return;
+    // A host cannot tell a failed read of the team key from a key never written, so there an older one may return.
+    if (!host && number !== null && replaced.has(number)) say("a replaced team competition is back");
+    if (held !== null) replaced.add(held);
+    held = number;
+  };
+  const initial = choose(oneIn(3))(emptySave());
+  if (oneIn(2)) {
+    numbers += 1;
+    await elsewhere(() => withContest(initial, "team", numbered(numbers)));
+  } else await elsewhere(() => initial);
+  held = teamNumber(await loadSave(memory));
+
   breakSome();
-  const early = oneIn(2) ? random.below(changes.length) : null;
+  const early = oneIn(2) ? random.below(CHANGES) : null;
   if (early !== null) change(early);
   const { save, complete } = await openSave(backend);
-  if (oneIn(3)) await elsewhere();
+  if (oneIn(3)) await elsewhere(choose(false));
   breakSome();
   if (oneIn(3)) sync.refresh();
   await settled();
-  const beforeLoad = await allowed();
+  const beforeLoad = (await loadSave(memory)).settings.countVisits;
   sync.loaded(save, complete);
   await settled();
-  if (!beforeLoad && (await allowed()) && early !== 0 && !save.settings.countVisits)
-    broken.push(`seed ${seed} at the start`);
+  await check("at the start", beforeLoad, early === 0 || save.settings.countVisits);
 
   const from = async (step: number): Promise<string[]> => {
     if (step === STEPS) return broken;
     breakSome();
     // Refreshes come more often than one change: a defect here needs two of them between a refusal and a write.
-    const which = random.below(changes.length + 4);
-    const before = await allowed();
+    const which = random.below(CHANGES + 7);
+    const before = (await loadSave(memory)).settings.countVisits;
     const seen = shown.settings.countVisits;
-    if (which < changes.length) change(which);
-    else if (which === changes.length) await elsewhere();
+    if (which < CHANGES) change(which);
+    else if (which === CHANGES) await elsewhere(choose(false));
+    else if (which === CHANGES + 1) {
+      numbers += 1;
+      await teamElsewhere(numbered(numbers));
+    } else if (which === CHANGES + 2) await teamElsewhere(null);
     else sync.refresh();
     await settled();
-    if (!before && (await allowed()) && which !== 0 && !seen) broken.push(`seed ${seed} at step ${step}`);
+    await check(`at step ${step}`, before, which === 0 || seen);
     return from(step + 1);
   };
   return from(0);
 }
 
-describe("the choice not to count visits", () => {
-  it("turns to yes only when the player chose it or saw it on", async () => {
-    const sessions = Array.from({ length: SESSIONS }, (_, index) => turnedToYes(index + 1));
+describe("any run of failed reads, refused writes and other windows", () => {
+  it("loses nothing the window shows as stored and turns no refusal of visit counting into consent", async () => {
+    const sessions = Array.from({ length: SESSIONS }, (_, index) => brokenBy(index + 1));
     expect((await Promise.all(sessions)).flat()).toEqual([]);
   });
 });
