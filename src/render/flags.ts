@@ -251,7 +251,7 @@ export function flagPixels(code: CountryCode): FlagPixels {
   return FLAGS[code]().px;
 }
 
-/** @internal Exported for tests and tools; the game does not import it. */
+/** Every country a flag is drawn for. */
 // oxfmt-ignore
 export const COUNTRY_CODES: readonly CountryCode[] = [
   "AT", "AU", "BE", "BY", "CA", "CH", "CN", "CZ", "DE", "DK", "EE", "ENG", "FI", "FR", "GB", "HU", "IE",

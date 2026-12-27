@@ -12,6 +12,7 @@ import {
   TEXT,
 } from "./support/app";
 import {
+  endsDrawn,
   chooseHills,
   goOnAfterJump,
   openTeamMembers,
@@ -21,6 +22,7 @@ import {
   startCpuTeamCup,
   teamBox,
   teamControl,
+  teamCountry,
   teamGroup,
   twoOwnHills,
 } from "./support/competition";
@@ -384,6 +386,51 @@ test("the teams are set up with the keyboard", async ({ page, traits }) => {
   await page.keyboard.press("g");
   await expect(control(page, "Gracz 2")).toBeFocused();
   await expect(control(page, "Gracz 2")).toHaveValue("player");
+  // The list of countries takes the first letter of a name, and keeps the focus under the team's new name.
+  await teamCountry(page, "Finlandia").focus();
+  await page.keyboard.press("p");
+  await expect(teamCountry(page, "Polska")).toHaveValue("PL");
+  await expect(teamCountry(page, "Polska")).toBeFocused();
+});
+
+test("a team takes the country chosen for it, or none, on the board and over a reload", async ({ page, traits }) => {
+  await openMenu(page);
+  await openTeamSetup(page, traits);
+  await expect(teamCountry(page, "Drużyna 1")).toHaveValue("none");
+  await expect(teamCountry(page, "Finlandia")).toHaveValue("FI");
+  await teamCountry(page, "Finlandia").selectOption({ label: "Japonia" });
+  await teamCountry(page, "Drużyna 1").selectOption({ label: "Polska" });
+  await page.getByRole("textbox", { name: "Nazwa drużyny: Norwegia" }).fill("Orły");
+  await teamCountry(page, "Norwegia Orły").selectOption({ label: "brak" });
+
+  await reloadGame(page);
+  await openTeamSetup(page, traits);
+  await expect(teamCountry(page, "Japonia")).toHaveValue("JP");
+  await expect(teamCountry(page, "Polska")).toHaveValue("PL");
+  await expect(teamCountry(page, "Orły")).toHaveValue("none");
+  await press(button(page, TEXT.contestStart), traits);
+
+  // Under its default name a team's own flag is for the eye alone; every jumper of it has one that is read out.
+  for (const team of ["Japonia", "Polska"]) {
+    await expect(teamRows(page, team).getByRole("img", { name: team })).toHaveCount(4);
+  }
+  await expect(teamRows(page, "Orły").getByRole("img")).toHaveCount(0);
+  await expect(teamRows(page, "Austria").getByRole("img", { name: "Austria" })).toHaveCount(4);
+});
+
+test("a chosen country flies in the standings of a team cup", async ({ page, traits }) => {
+  await openMenu(page);
+  await openTeamSetup(page, traits);
+  await teamCountry(page, "Finlandia").selectOption({ label: "Japonia" });
+  await page.getByRole("textbox", { name: "Nazwa drużyny: Austria" }).fill("Orły");
+  await teamCountry(page, "Austria Orły").selectOption({ label: "Polska" });
+  await teamControl(page, "Drużyna 1").selectOption({ label: "komputer" });
+  await chooseHills(page, traits, twoOwnHills());
+  await press(button(page, TEXT.contestStart), traits);
+  await press(button(page, NEXT_ROUND), traits);
+  await press(button(page, TO_STANDINGS), traits);
+  await expect(page.getByRole("row", { name: /Japonia/ }).locator(".flag-icon")).toHaveAccessibleName("Japonia");
+  await expect(page.getByRole("row", { name: /Polska Orły/ })).toBeVisible();
 });
 
 const NO_LETTERS = "Gra nie ma takich liter ani znaków: możesz pisać łacińskimi literami.";
@@ -562,6 +609,39 @@ async function expectTeamPodium(page: Page): Promise<void> {
   await expect(podium.getByText(/^\d\. miejsce: /)).toHaveCount(3);
   await expect(page.locator(".contest-row")).toHaveCount(1);
 }
+
+test("two teams of one country keep their numbers where the cup cuts their names on a phone", async ({
+  page,
+  traits,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openMenu(page);
+  await openTeamSetup(page, traits);
+  await teamCountry(page, "Drużyna 1").selectOption({ label: "Wielka Brytania" });
+  await teamCountry(page, "Finlandia").selectOption({ label: "Wielka Brytania" });
+  await teamControl(page, "Wielka Brytania 1").selectOption({ label: "komputer" });
+  await chooseHills(page, traits, twoOwnHills());
+  await press(button(page, TEXT.contestStart), traits);
+  await press(button(page, NEXT_ROUND), traits);
+  await press(button(page, TO_STANDINGS), traits);
+  const names = page.locator(".contest-who, .cup-step-name").filter({ hasText: /^Wielka Brytania [12]$/ });
+  await expect(page.getByRole("table", { name: AFTER_ONE_HILL })).toBeVisible();
+  await expect(names).toHaveCount(2);
+  expect(await endsDrawn(names), "standings").toEqual([true, true]);
+  await press(button(page, SECOND_HILL), traits);
+  await press(button(page, NEXT_ROUND), traits);
+  await press(button(page, TO_END), traits);
+  await expect(page.getByRole("list", { name: "Podium" })).toBeVisible();
+  await expect(names).toHaveCount(2);
+  expect(await endsDrawn(names), "podium").toEqual([true, true]);
+  const cut = await names.evaluateAll((elements) =>
+    elements.some((element) =>
+      Array.from(element.querySelectorAll("*")).some((part) => part.scrollWidth > part.clientWidth),
+    ),
+  );
+  expect(cut, "a step of the podium is too narrow for the whole name").toBe(true);
+  expect(await layoutProblems(page)).toEqual([]);
+});
 
 test("a team cup of two hills runs to its podium, over reloads at the standings and in a competition", async ({
   page,

@@ -146,11 +146,15 @@ test.describe("the settings on a phone", () => {
 
 /** The names of a board that end in an ellipsis. */
 const cutNames = (page: Page): Promise<string[]> =>
-  page
-    .locator(".contest-who")
-    .evaluateAll((names) =>
-      names.filter((name) => name.scrollWidth > name.clientWidth).map((name) => name.textContent.trim()),
-    );
+  page.locator(".contest-who").evaluateAll((names) =>
+    names
+      .filter((name) => {
+        // A numbered name is cut in its head, inside a box that itself never overflows.
+        const head = name.querySelector(".contest-numbered-head") ?? name;
+        return head.scrollWidth > head.clientWidth;
+      })
+      .map((name) => name.textContent.trim()),
+  );
 
 // The longest names of the boards are the computer jumpers'. A place written longer than "1." ("1re", "1位") takes
 // from the name beside it on a phone, so the boards of French and Japanese are walked besides the languages above.

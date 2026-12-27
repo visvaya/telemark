@@ -1,21 +1,23 @@
 import { useRef } from "react";
+import type { CompetitionSettings } from "../game/competition";
 import type { CompetitionRun } from "../game/competition-run";
 import { keptOf } from "../game/contest-save";
 import { cupStandings, cupTeams, tiedOnPoints, type CupStandingRow, type CupState } from "../game/cup";
 import { cupPodium, cupRest } from "../game/cup-podium";
-import type { TeamSettings } from "../game/team-competition";
 import type { CountryCode } from "../render/flags";
 import { UI_TEXT } from "../text/ui-text";
 import { AbandonChoice } from "./abandon-question";
 import {
+  chosenOf,
   competitorCountry,
   competitorName,
-  competitorShortName,
   rivalsOf,
   teamCountry,
+  tableShortNames,
   teamName,
 } from "./competition-names";
 import { ContestFileButton } from "./contest-file-button";
+import { CutName, NameInTable } from "./cut-name";
 import { FlagIcon } from "./flag-icon";
 import { useEntryFocus } from "./use-entry-focus";
 
@@ -32,7 +34,7 @@ const tableClass = (count: number): string => (count >= MANY_ENTRANTS ? "contest
 /** Who a row of the standings is: a competitor, or in a team cup a team. */
 interface CupWho {
   name: string;
-  /** The name where room is short, as on the podium. */
+  /** The name where room is short. */
   shortName: string;
   country: CountryCode | null;
   /** The name says the country, as a team's default name does, so the flag is for the eye alone. */
@@ -42,8 +44,9 @@ interface CupWho {
 }
 
 /** Tells who the `entrant` of a row of the standings is. */
-function whoOf(cup: CupState, teamSettings: TeamSettings["teams"]): (entrant: number) => CupWho {
+function whoOf(cup: CupState, settings: CompetitionSettings): (entrant: number) => CupWho {
   const { competition, entrants } = cup;
+  const teamSettings = settings.team.teams;
   const rivals = rivalsOf(competition);
   if (competition.team !== undefined) {
     const teams = cupTeams(competition);
@@ -52,15 +55,17 @@ function whoOf(cup: CupState, teamSettings: TeamSettings["teams"]): (entrant: nu
       const name = teamName(slot, teamSettings);
       const player = teams[entrant]?.members.some((m) => entrants[m]?.kind === "player") ?? false;
       const flagSaid = teamSettings[slot]?.name === undefined;
-      return { name, shortName: name, country: teamCountry(slot), flagSaid, player };
+      return { name, shortName: name, country: teamCountry(slot, teamSettings), flagSaid, player };
     };
   }
+  const chosen = chosenOf(settings);
+  const shortNames = tableShortNames(entrants, rivals, chosen);
   return (entrant) => {
     const c = entrants[entrant];
     return {
-      name: competitorName(c, rivals),
-      shortName: competitorShortName(c, rivals),
-      country: competitorCountry(c, rivals),
+      name: competitorName(c, rivals, chosen),
+      shortName: shortNames[entrant] ?? "",
+      country: competitorCountry(c, rivals, chosen),
       flagSaid: false,
       player: c?.kind === "player",
     };
@@ -72,16 +77,15 @@ const flagOf = (who: CupWho) => who.country !== null && <FlagIcon country={who.c
 /** The name read out where the flag is not: with the country when the name does not say it. */
 const spokenName = (who: CupWho): string =>
   who.flagSaid || who.country === null
-    ? who.shortName
-    : [who.shortName, UI_TEXT.flags.countryName[who.country]].join(UI_TEXT.punctuation.list);
+    ? who.name
+    : [who.name, UI_TEXT.flags.countryName[who.country]].join(UI_TEXT.punctuation.list);
 
 /** A name in a table, with its flag. */
 function Who({ who }: { who: CupWho }) {
   return (
-    <span className="contest-who" data-ellipsis="">
-      {who.flagSaid ? <span aria-hidden="true">{flagOf(who)}</span> : flagOf(who)}
-      <span>{who.name}</span>
-    </span>
+    <NameInTable full={who.name} short={who.shortName}>
+      <span aria-hidden={who.flagSaid ? true : undefined}>{flagOf(who)}</span>
+    </NameInTable>
   );
 }
 
@@ -128,7 +132,7 @@ export function CupStandingsScreen({ run, onNext, onLeave, onFinish, focusOnEntr
   useEntryFocus(primaryRef, focusOnEntry);
   const { cup } = run;
   const rows = cupStandings(cup);
-  const who = whoOf(cup, run.settings.team.teams);
+  const who = whoOf(cup, run.settings);
   const teams = cup.competition.team !== undefined;
   const total = cup.schedule.length;
   // The standings show only between competitions, so a next hill is always there.
@@ -228,7 +232,7 @@ export function CupEndScreen({ run, onAgain, onMenu, focusOnEntry }: EndProps) {
   const { cup } = run;
   const rows = cupStandings(cup);
   const rest = cupRest(rows);
-  const who = whoOf(cup, run.settings.team.teams);
+  const who = whoOf(cup, run.settings);
   const teams = cup.competition.team !== undefined;
   return (
     <main className="screen">
@@ -256,7 +260,7 @@ export function CupEndScreen({ run, onAgain, onMenu, focusOnEntry }: EndProps) {
                     {/* The flag over the name, so the name has the whole width of its step. */}
                     <span aria-hidden="true">
                       {flagOf(entry)}
-                      <span className="cup-step-name">{entry.shortName}</span>
+                      <CutName name={entry.shortName} className="cup-step-name" />
                       <span className="cup-step-points">{T().cupPointsText(r.totalPoints)}</span>
                       <span className="cup-step-points">{T().podiumWins(r.wins)}</span>
                     </span>

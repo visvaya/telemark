@@ -30,6 +30,7 @@ import { addVisitCounter, countsVisits } from "../pwa/visit-counter";
 import type { KeepOutcome } from "./use-replay-shelf";
 import { MenuScreen } from "./menu-screen";
 import { OutfitScreen } from "./outfit-screen";
+import type { SetupFolds, SetupList } from "./individual-setup";
 import { ReplaysScreen } from "./replays-screen";
 import { ChallengeRoute, type ChallengeRouteScreen } from "./challenge-route";
 import { useChallenge } from "./use-challenge";
@@ -443,6 +444,7 @@ interface PlayContext {
   /** For each kind, the line of what a new competition would replace: the kept one, or one this game cannot read. */
   replaced: Readonly<Record<CompetitionKind, string | null>>;
   readContest: (file: File) => Promise<ChosenContest>;
+  setupFolds: SetupFolds;
 }
 
 /** The screens of a competition: its setup, the board between its jumps, and its jumps; null for other screens. */
@@ -531,6 +533,7 @@ function contestScreen(screen: Screen, c: PlayContext): ReactElement | null {
         playerOutfit={c.save.settings.outfit}
         settings={c.save.settings.competition}
         onChange={(competition) => c.onSettings({ competition })}
+        folds={c.setupFolds}
         onStart={(hills) => c.contest.start(hills, c.save.settings.competition, c.save.settings.pointsRule)}
         onBack={c.back}
         focusOnEntry={c.navigated}
@@ -595,6 +598,11 @@ function useKeptContest(
   const contest = useCompetition(show, save.settings.outfit, (kind, kept) =>
     update((prev) => withContest(prev, kind, kept)),
   );
+  const [folded, setFolded] = useState({ players: false, cpus: false });
+  const setupFolds = {
+    folded,
+    onFold: (list: SetupList) => setFolded((now) => ({ ...now, [list]: !now[list] })),
+  };
   const kept = COMPETITION_KINDS.flatMap((kind) => {
     const saved = save.contests[kind];
     return saved === null ? [] : [{ kind, line: contestDescription(saved, allHills) }];
@@ -625,7 +633,7 @@ function useKeptContest(
     kept.find((entry) => entry.kind === kind)?.line ??
     (save.unreadContests?.[kind] === undefined ? null : UI_TEXT.competition.keptUnreadable);
   const replaced = { individual: replacedBy("individual"), team: replacedBy("team") };
-  return { contest, kept, replaced, resumeKept, readContest };
+  return { contest, kept, replaced, resumeKept, readContest, setupFolds };
 }
 
 /**

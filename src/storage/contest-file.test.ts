@@ -4,12 +4,7 @@ import { startRun } from "../game/competition-run";
 import { keptOf, type SavedContest } from "../game/contest-save";
 import { OWN_HILLS } from "../game/hill-choice";
 import { DEFAULT_OUTFIT } from "../game/outfit";
-import {
-  DEFAULT_TEAM_SETTINGS,
-  teamsWithMemberName,
-  teamsWithTeamName,
-  teamsWithTeamOutfit,
-} from "../game/team-competition";
+import { DEFAULT_TEAM_SETTINGS, teamsWithMemberName, teamsWithDetail } from "../game/team-competition";
 import { CONTEST_FILE_MAX_BYTES, contestFileName, contestFileText, readContestFile } from "./contest-file";
 
 const everybody: CompetitionSettings = {
@@ -88,7 +83,7 @@ describe("a competition file", () => {
   });
 
   it("keeps version 1 for an individual competition that only carries edited teams", () => {
-    const teams = teamsWithTeamName(DEFAULT_TEAM_SETTINGS.teams, 1, "Orły");
+    const teams = teamsWithDetail(DEFAULT_TEAM_SETTINGS.teams, 1, "name", "Orły");
     const hill = OWN_HILLS[0];
     const run = hill
       ? startRun([hill], { ...everybody, team: { ...everybody.team, teams } }, 7, () => 1, "dsj2")
@@ -103,9 +98,9 @@ describe("a competition file", () => {
   it("writes a team with names and colours under a newer version, and reads it back", () => {
     const hill = OWN_HILLS[0];
     if (!hill) throw new Error("no hill");
-    let teams = teamsWithTeamName(DEFAULT_TEAM_SETTINGS.teams, 1, "Orły");
+    let teams = teamsWithDetail(DEFAULT_TEAM_SETTINGS.teams, 1, "name", "Orły");
     teams = teamsWithMemberName(teams, { slot: 1, member: 0 }, "Bolek");
-    teams = teamsWithTeamOutfit(teams, 1, { ...DEFAULT_OUTFIT, pants: 1 });
+    teams = teamsWithDetail(teams, 1, "outfit", { ...DEFAULT_OUTFIT, pants: 1 });
     const settings: CompetitionSettings = {
       ...everybody,
       kind: "team",
@@ -117,6 +112,59 @@ describe("a competition file", () => {
     const text = contestFileText(teamContest, now);
     expect(text.startsWith('{"kind":"telemark-zawody","schemaVersion":4,')).toBe(true);
     expect(readContestFile(text)).toEqual({ ok: true, contest: structuredClone(teamContest) });
+  });
+
+  it.each(["dsj2", "centimetre"] as const)(
+    "writes a team with a country of its own under a version an older game calls newer (%s points)",
+    (pointsRule) => {
+      const hill = OWN_HILLS[0];
+      const teams = teamsWithDetail(DEFAULT_TEAM_SETTINGS.teams, 1, "country", null);
+      const settings: CompetitionSettings = { ...everybody, kind: "team", team: { ...everybody.team, teams } };
+      const run = hill ? startRun([hill], settings, 7, () => 1, pointsRule) : null;
+      if (!run) throw new Error("no run");
+      const own = keptOf(run, "board");
+      const text = contestFileText(own, now);
+      expect(text.startsWith('{"kind":"telemark-zawody","schemaVersion":6,')).toBe(true);
+      expect(readContestFile(text)).toEqual({ ok: true, contest: structuredClone(own) });
+      // An individual competition only carries the teams, so their countries stay on the device.
+      const single = contestFileText({ ...own, settings: { ...own.settings, kind: "individual" } }, now);
+      expect(single).not.toContain('"country"');
+    },
+  );
+
+  it("writes a jumper with details of its own under a version an older game calls newer", () => {
+    const hill = OWN_HILLS[0];
+    const playerDetails = everybody.playerDetails.map((_none, i) => (i === 1 ? { name: "Bolek" } : {}));
+    const run = hill ? startRun([hill], { ...everybody, playerDetails }, 7, () => 1, "centimetre") : null;
+    if (!run) throw new Error("no run");
+    const own = keptOf(run, "board");
+    const text = contestFileText(own, now);
+    expect(text.startsWith('{"kind":"telemark-zawody","schemaVersion":7,')).toBe(true);
+    expect(readContestFile(text)).toEqual({ ok: true, contest: structuredClone(own) });
+    // A team competition only carries them, so they stay on the device.
+    const cpus = own.settings.cpus.map((cpu) => ({ ...cpu, country: "PL" as const }));
+    const team = contestFileText({ ...own, settings: { ...own.settings, kind: "team", cpus } }, now);
+    expect(team).not.toContain('"Bolek"');
+    expect(team).not.toContain('"country"');
+  });
+
+  it("keeps the lower version for details of those who do not take part", () => {
+    const hill = OWN_HILLS[0];
+    const players = everybody.players.map((_on, i) => i === 0);
+    const playerDetails = everybody.playerDetails.map((_none, i) => (i === 1 ? { name: "Bolek" } : {}));
+    const cpus = everybody.cpus.map((cpu, i) => (i === 0 ? { ...cpu, on: false, country: "PL" as const } : cpu));
+    let teams = teamsWithDetail(DEFAULT_TEAM_SETTINGS.teams, 1, "country", "PL");
+    teams = teamsWithDetail(teams, 1, "name", "Orły").map((team, i) => (i === 1 ? { ...team, on: false } : team));
+    for (const [kind, version] of [
+      ["individual", 1],
+      ["team", 2],
+    ] as const) {
+      const settings = { ...everybody, kind, players, playerDetails, cpus, team: { ...everybody.team, teams } };
+      const run = hill ? startRun([hill], settings, 7, () => 1, "dsj2") : null;
+      if (!run) throw new Error("no run");
+      const text = contestFileText(keptOf(run, "board"), now);
+      expect(JSON.parse(text)).toMatchObject({ schemaVersion: version });
+    }
   });
 
   it("is named by the local day and time to the second", () => {
@@ -138,7 +186,7 @@ describe("a competition file", () => {
     ["invalid JSON", "{", "notContest"],
     ["another kind", JSON.stringify({ kind: "telemark-replays", schemaVersion: 1, contest }), "notContest"],
     ["no kind", JSON.stringify({ schemaVersion: 1, contest }), "notContest"],
-    ["a newer version", JSON.stringify({ kind: "telemark-zawody", schemaVersion: 6, contest }), "newer"],
+    ["a newer version", JSON.stringify({ kind: "telemark-zawody", schemaVersion: 8, contest }), "newer"],
     ["a version of zero", JSON.stringify({ kind: "telemark-zawody", schemaVersion: 0, contest }), "damaged"],
     ["a version between two", JSON.stringify({ kind: "telemark-zawody", schemaVersion: 1.5, contest }), "damaged"],
     ["a version as a string", JSON.stringify({ kind: "telemark-zawody", schemaVersion: "1", contest }), "damaged"],

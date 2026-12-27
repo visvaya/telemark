@@ -9,6 +9,7 @@ import {
   isDisqualified,
   isHillId,
   openTeamCompetition,
+  parseCompetitionSettings,
   parseTeamCompetitionSettings,
   secondRoundOrder,
   type CompetitionSettings,
@@ -145,11 +146,24 @@ function settingsOf(v: unknown): CompetitionSettings | null {
   if (kind === undefined) return null;
   const team = teamSettingsOf(field(v, "team"), kind);
   if (team === null) return null;
+  // The jumpers' details decide nothing about the run: they are read leniently, as the teams' names and colours are.
+  const { playerDetails, cpus: detailed } = parseCompetitionSettings(v);
   // Competitions kept before the landing of computer jumpers could be chosen ran with the original's.
   const rawLanding = field(v, "rivalLanding");
   const rivalLanding = rawLanding === undefined ? "original" : RIVAL_LANDINGS.find((l) => l === rawLanding);
   if (rivalLanding === undefined) return null;
-  return { kind, team, hillIds, doubleCup, players, cpus, watchCpu, disqualification, rivalLanding };
+  return {
+    kind,
+    team,
+    hillIds,
+    doubleCup,
+    players,
+    cpus: cpus.map((cpu, i) => ({ ...detailed[i], ...cpu })),
+    playerDetails,
+    watchCpu,
+    disqualification,
+    rivalLanding,
+  };
 }
 
 function competitorOf(v: unknown, slots: number): Competitor | null {

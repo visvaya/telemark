@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import type { HillSpec } from "../../src/hills/hill-spec";
 import { OWN_HILL_SPECS } from "../../src/hills/own-hills";
 import { button, jumpCanvas, openCompetitionSetup, press, TEXT } from "./app";
@@ -92,9 +92,35 @@ export const teamBox = (page: Page, team: string) => page.getByRole("checkbox", 
 export const teamControl = (page: Page, team: string) =>
   teamGroup(page, team).getByRole("combobox", { name: "Cała drużyna" });
 
+export const teamCountry = (page: Page, team: string) =>
+  teamGroup(page, team).getByRole("combobox", { name: "Kraj", exact: true });
+
 /** Shows the lists of a team's jumpers in the setup. */
 export async function openTeamMembers(page: Page, traits: DeviceTraits, team: string): Promise<void> {
   const members = page.getByRole("button", { name: `Ustaw zawodników: ${team}` });
   await press(members, traits);
   await expect(members).toHaveAttribute("aria-expanded", "true");
 }
+
+/** Whether the last character of each of these names is drawn, inside every box around it that cuts what runs out. */
+export const endsDrawn = (names: Locator): Promise<boolean[]> =>
+  names.evaluateAll((elements) =>
+    elements.map((element) => {
+      const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+      let last: Node | null = null;
+      for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
+        if ((node.textContent ?? "").trim() !== "") last = node;
+      }
+      if (last === null) return false;
+      const end = last.textContent?.length ?? 0;
+      const range = document.createRange();
+      range.setStart(last, end - 1);
+      range.setEnd(last, end);
+      const drawn = range.getBoundingClientRect().right;
+      for (let around = last.parentElement; around !== null; around = around.parentElement) {
+        if (getComputedStyle(around).overflowX !== "visible" && drawn > around.getBoundingClientRect().right + 1)
+          return false;
+      }
+      return true;
+    }),
+  );

@@ -1,14 +1,18 @@
 import { BorlandRandom } from "../sim/borland-random";
 import type { CpuJumperRecord } from "../sim/cpu-pilot";
 import { classify, drawCpuJumpers, levelOf, shuffled, type CpuLevelSetting } from "./competition-common";
+import { PLAYER_OUTFITS, RIVALS } from "./competition-rivals";
 import { field } from "./field";
+import { DEFAULT_OUTFIT } from "./outfit";
 import { RIVAL_LANDINGS, type RivalLanding } from "./rival-landing";
 import {
   DEFAULT_TEAM_SETTINGS,
   drawTeamCompetition,
   memberGroups,
+  parseDetails,
   parseTeamSettings,
   withTeamGroupOrder,
+  type Details,
   type TeamContest,
   type TeamSettings,
 } from "./team-competition";
@@ -33,7 +37,7 @@ export const ROUND_COUNT = 2;
 export const DISQUALIFICATION_RULES = ["original", "fis"] as const;
 export type DisqualificationRule = (typeof DISQUALIFICATION_RULES)[number];
 
-interface CpuSlotSetting {
+interface CpuSlotSetting extends Details {
   on: boolean;
   level: CpuLevelSetting;
 }
@@ -65,6 +69,8 @@ export interface CompetitionSettings {
   /** Whether each of the players "Gracz 1" to "Gracz 8" takes part. */
   players: readonly boolean[];
   cpus: readonly CpuSlotSetting[];
+  /** What was set for each player's place; a computer jumper's is in `cpus`. */
+  playerDetails: readonly Details[];
   /** Whether the computer jumpers' jumps are shown (the original's "watch the opponents' jumps"). */
   watchCpu: boolean;
   disqualification: DisqualificationRule;
@@ -81,6 +87,7 @@ export const DEFAULT_COMPETITION_SETTINGS: CompetitionSettings = {
   doubleCup: false,
   players: Array.from({ length: COMPETITION_SLOT_COUNT }, (_v, i) => i === 0),
   cpus: DEFAULT_CPU_LEVELS.map((level, i) => ({ on: i < 4, level })),
+  playerDetails: Array.from({ length: COMPETITION_SLOT_COUNT }, () => ({})),
   watchCpu: false,
   disqualification: "original",
   rivalLanding: "original",
@@ -131,6 +138,7 @@ export function parseCompetitionSettings(v: unknown): CompetitionSettings {
   const doubleCup = field(v, "doubleCup");
   const players = field(v, "players");
   const cpus = field(v, "cpus");
+  const playerDetails = field(v, "playerDetails");
   const watchCpu = field(v, "watchCpu");
   const disqualification = DISQUALIFICATION_RULES.find((rule) => rule === field(v, "disqualification"));
   const rivalLanding = RIVAL_LANDINGS.find((landing) => landing === field(v, "rivalLanding"));
@@ -146,7 +154,15 @@ export function parseCompetitionSettings(v: unknown): CompetitionSettings {
     cpus: D.cpus.map((dflt, i) => {
       const slot: unknown = Array.isArray(cpus) ? cpus[i] : undefined;
       const on = field(slot, "on");
-      return { on: typeof on === "boolean" ? on : dflt.on, level: levelOf(field(slot, "level")) ?? dflt.level };
+      return {
+        on: typeof on === "boolean" ? on : dflt.on,
+        level: levelOf(field(slot, "level")) ?? dflt.level,
+        ...parseDetails(slot, RIVALS[i]?.outfit ?? DEFAULT_OUTFIT),
+      };
+    }),
+    playerDetails: D.playerDetails.map((_dflt, i) => {
+      const slot: unknown = Array.isArray(playerDetails) ? playerDetails[i] : undefined;
+      return parseDetails(slot, PLAYER_OUTFITS[i - 1] ?? DEFAULT_OUTFIT);
     }),
     watchCpu: typeof watchCpu === "boolean" ? watchCpu : D.watchCpu,
     disqualification: disqualification ?? D.disqualification,

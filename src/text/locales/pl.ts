@@ -296,20 +296,26 @@ export const messages = {
     teamControls: { player: "gracze", cpu: "komputer", mixed: "mieszane" },
     /** Who controls one jumper of a team. */
     memberControls: { player: "gracz", cpu: "komputer" },
+    /** The country of a team or a jumper, and the choice of none. */
+    country: "Kraj",
+    noCountry: "brak",
     controlLabel: (who: string) => `Sterowanie: ${who}`,
     setMembers: "Ustaw zawodników",
     setMembersOf: (team: string) => `Ustaw zawodników: ${team}`,
     /** Editing the names of a team and its jumpers. */
     teamNameLabel: (team: string) => `Nazwa drużyny: ${team}`,
     memberNameLabel: (who: string) => `Imię zawodnika: ${who}`,
+    /** The button that opens the editor of a jumper, and the name of the editor. */
+    editJumper: "Edycja zawodnika",
+    editJumperOf: (who: string) => `Edycja zawodnika: ${who}`,
     editTeam: "Edycja Drużyny",
     editColours: "Edycja kolorów drużyny",
     editColoursOf: (team: string) => `Edycja kolorów drużyny: ${team}`,
     defaultColours: "Barwy domyślne",
     defaultColoursOf: (team: string) => `Barwy domyślne: ${team}`,
     teamColours: (team: string) => `Kolory drużyny: ${team}`,
-    teamSwatch: (team: string, part: string, colour: string) => `${team}, ${part}: ${colour}`,
-    teamPreview: (team: string) => `Podgląd skoczka w wybranym stroju: ${team}`,
+    swatchOf: (who: string, part: string, colour: string) => `${who}, ${part}: ${colour}`,
+    previewOf: (who: string) => `Podgląd skoczka w wybranym stroju: ${who}`,
     teamWatchCpu: "Oglądaj skoki komputera",
     /** What the start button starts in a team competition: one competition, or a team cup of several. */
     teamSummary: (count: number) => (count === 1 ? "1 konkurs drużynowy" : `Puchar Drużynowy: ${competitions(count)}`),

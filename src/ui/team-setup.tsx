@@ -1,65 +1,31 @@
 import { useId, useRef, useState } from "react";
 import type { CompetitionSettings } from "../game/competition";
 import { TEAM_RIVALS } from "../game/competition-rivals";
-import { DEFAULT_OUTFIT, type Outfit, type OutfitPart } from "../game/outfit";
+import { DEFAULT_OUTFIT, type Outfit } from "../game/outfit";
 import {
   CONTROLS,
   SECOND_ROUND_RULES,
   TEAM_SIZE,
-  cleanTeamName,
   teamEntry,
+  teamsWithDetail,
   teamsWithMemberName,
   teamsWithMembers,
-  teamsWithTeamName,
   teamsWithTeamOn,
-  teamsWithTeamOutfit,
   type TeamSettings,
 } from "../game/team-competition";
 import { UI_TEXT } from "../text/ui-text";
 import { ChoiceSelect } from "./choice-select";
-import { teamName, teamOutfit } from "./competition-names";
-import { NameEntry } from "./name-entry";
-import { OutfitEditor } from "./outfit-editor";
+import { teamCountry, teamName, teamOutfit } from "./competition-names";
+import { ColoursEditor, FoldButton, NameAndCountry, NameField } from "./details-editor";
 import { Check, LevelSelect, RuleChoice } from "./setup-controls";
 import { ChoiceList } from "./settings-controls";
 import { TeamTitle } from "./team-title";
-import { useFocusRescue } from "./use-focus-rescue";
 
 const T = () => UI_TEXT.competition;
 
 type Team = TeamSettings["teams"][number];
 type Member = Team["members"][number];
 type Teams = TeamSettings["teams"];
-
-const partName = (part: OutfitPart): string => UI_TEXT.outfit.part[part];
-const colourName = (i: number): string => UI_TEXT.outfit.swatch[i] ?? "";
-
-/** A name of a team or a jumper, kept as it is typed; emptied, it is the default one again. */
-function NameField({
-  label,
-  fallback,
-  value,
-  onCommit,
-}: {
-  label: string;
-  fallback: string;
-  value: string | undefined;
-  onCommit: (name: string | undefined) => void;
-}) {
-  const [draft, setDraft] = useState<string | null>(null);
-  return (
-    <NameEntry
-      aria-label={label}
-      value={draft ?? value ?? fallback}
-      onType={(typed) => {
-        setDraft(typed);
-        const clean = cleanTeamName(typed);
-        onCommit(clean === undefined || clean === fallback ? undefined : clean);
-      }}
-      onBlur={() => setDraft(null)}
-    />
-  );
-}
 
 /**
  * A jumper of a team: who it is, and, once the team's lists are shown, its name and who controls it and how good
@@ -142,43 +108,26 @@ function TeamOutfit({
   const id = useId();
   const team = teamName(slot, teams);
   const toggleRef = useRef<HTMLButtonElement>(null);
-  const rescueFocus = useFocusRescue();
   return (
     <>
-      <button
+      <FoldButton
         ref={toggleRef}
-        type="button"
-        className="pixel-button"
-        aria-expanded={open}
-        aria-controls={`${id}-colours`}
-        aria-label={T().editColoursOf(team)}
-        onClick={() => setOpen(!open)}
+        open={open}
+        onToggle={() => setOpen(!open)}
+        label={T().editColoursOf(team)}
+        controls={`${id}-colours`}
       >
-        <span className="fold-marker" aria-hidden="true" />
         {T().editColours}
-      </button>
+      </FoldButton>
       {open && (
         <div id={`${id}-colours`} role="group" aria-label={T().teamColours(team)} className="contest-team-outfit">
-          <OutfitEditor
+          <ColoursEditor
+            who={team}
             outfit={teamOutfit(teams, slot, own)}
-            onChange={(outfit) => onChange(teamsWithTeamOutfit(teams, slot, outfit))}
-            swatchLabel={(part, i) => T().teamSwatch(team, partName(part), colourName(i))}
-            previewLabel={T().teamPreview(team)}
+            chosen={teams[slot]?.outfit !== undefined}
+            onOutfit={(outfit) => onChange(teamsWithDetail(teams, slot, "outfit", outfit))}
+            opener={toggleRef}
           />
-          {teams[slot]?.outfit !== undefined && (
-            <button
-              type="button"
-              className="pixel-button"
-              aria-label={T().defaultColoursOf(team)}
-              onClick={() => {
-                // The button goes with the colours it resets.
-                rescueFocus(() => toggleRef.current);
-                onChange(teamsWithTeamOutfit(teams, slot, undefined));
-              }}
-            >
-              {T().defaultColours}
-            </button>
-          )}
         </div>
       )}
     </>
@@ -207,7 +156,7 @@ function TeamChoice({
   const last = team.on && teams.filter((t) => t.on).length === 1;
   const change = (part: Partial<Member>, member?: number) =>
     onChange(teamsWithMembers(teams, member === undefined ? { slot } : { slot, member }, part));
-  const defaultTeam = teamName(slot);
+  const defaultTeam = teamName(slot, teamsWithDetail(teams, slot, "name", undefined));
   const shownTeam = teamName(slot, teams);
   return (
     <li>
@@ -228,23 +177,19 @@ function TeamChoice({
         {team.on && (
           <>
             <h4 className="contest-team-part-title">{T().editTeam}</h4>
-            <NameField
-              label={T().teamNameLabel(defaultTeam)}
-              fallback={defaultTeam}
-              value={team.name}
-              onCommit={(name) => onChange(teamsWithTeamName(teams, slot, name))}
+            <NameAndCountry
+              nameLabel={T().teamNameLabel(defaultTeam)}
+              defaultName={defaultTeam}
+              name={team.name}
+              onName={(name) => onChange(teamsWithDetail(teams, slot, "name", name))}
+              country={teamCountry(slot, teams)}
+              defaultCountry={teamCountry(slot)}
+              onCountry={(country) => onChange(teamsWithDetail(teams, slot, "country", country))}
             />
             <TeamControl team={team} onChange={change} />
-            <button
-              type="button"
-              className="pixel-button"
-              aria-expanded={open}
-              aria-label={T().setMembersOf(shownTeam)}
-              onClick={() => setOpen(!open)}
-            >
-              <span className="fold-marker" aria-hidden="true" />
+            <FoldButton open={open} onToggle={() => setOpen(!open)} label={T().setMembersOf(shownTeam)}>
               {T().setMembers}
-            </button>
+            </FoldButton>
             <ul>
               {team.members.map((member, m) => (
                 <TeamMember

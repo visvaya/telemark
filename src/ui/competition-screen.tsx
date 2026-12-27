@@ -5,13 +5,20 @@ import type { Rival } from "../game/competition-rivals";
 import { competitionOf, isCup, roundJustEnded, type CompetitionRun } from "../game/competition-run";
 import { keptOf } from "../game/contest-save";
 import { cupPhase } from "../game/cup";
-import type { TeamSettings } from "../game/team-competition";
 import type { PointsRule } from "../sim/jump-logic";
 import type { HillRecord } from "../storage/save-data";
 import { UI_TEXT } from "../text/ui-text";
-import { competitorCountry, competitorName, competitorShortName, rivalsOf } from "./competition-names";
+import {
+  chosenOf,
+  competitorCountry,
+  competitorName,
+  rivalsOf,
+  tableShortNames,
+  type Chosen,
+} from "./competition-names";
 import { AbandonChoice } from "./abandon-question";
 import { ContestFileButton } from "./contest-file-button";
+import { NameInTable } from "./cut-name";
 import { FlagIcon } from "./flag-icon";
 import { Fitted } from "./fitted";
 import { formatDistance, formatPoints } from "./number-text";
@@ -137,19 +144,19 @@ function JumpCell({ score, rule, halfMetres }: { score: JumpScore | null; rule: 
 function NameCell(p: {
   competitor: Competitor | undefined;
   rivals: readonly Rival[];
-  teams: TeamSettings["teams"] | undefined;
+  chosen: Chosen;
+  /** The short name as this table tells it from the others. */
+  short: string;
   next: boolean;
 }) {
-  const { competitor, rivals, teams, next } = p;
-  const full = competitorName(competitor, rivals, teams);
-  const short = competitorShortName(competitor, rivals, teams);
+  const { competitor, rivals, chosen, short, next } = p;
+  const full = competitorName(competitor, rivals, chosen);
+  const country = competitorCountry(competitor, rivals, chosen);
   return (
     <th scope="row" className="contest-name">
-      {/* Narrow, the name may end in an ellipsis; its full form stays in the row's name for screen readers. */}
-      <span className="contest-who" data-ellipsis="">
-        {competitor?.kind === "cpu" && <FlagIcon country={competitorCountry(competitor, rivals)} />}
-        {short === full ? <span>{full}</span> : <Fitted long={full} short={short} />}
-      </span>
+      <NameInTable full={full} short={short}>
+        {country !== null && <FlagIcon country={country} />}
+      </NameInTable>
       {next && <Mark long={T().nextJumper} short={T().nextJumperShort} />}
     </th>
   );
@@ -197,6 +204,8 @@ function CompetitorRow({
 }) {
   const state = competitionOf(run);
   const competitor = state.competitors[row.competitor];
+  const rivals = rivalsOf(state);
+  const chosen = chosenOf(run.settings);
   const next = row.competitor === currentJumper(state);
   const highlighted = next && nextRef !== undefined;
   const classes = ["contest-row", competitor?.kind === "player" && "contest-player", highlighted && "contest-next"];
@@ -206,8 +215,9 @@ function CompetitorRow({
       <td className="contest-number">{row.startNumber}</td>
       <NameCell
         competitor={competitor}
-        rivals={rivalsOf(state)}
-        teams={state.team === undefined ? undefined : run.settings.team.teams}
+        rivals={rivals}
+        chosen={chosen}
+        short={tableShortNames(state.competitors, rivals, chosen)[row.competitor] ?? ""}
         next={next}
       />
       {row.scores.map((s, i) => (
@@ -327,8 +337,7 @@ function nextLabel(run: CompetitionRun): string {
   const state = competitionOf(run);
   if (roundJustEnded(run)) return T().nextRound(state.round);
   const next = currentJumper(state);
-  const teams = state.team === undefined ? undefined : run.settings.team.teams;
-  const name = competitorName(state.competitors[next ?? -1], rivalsOf(state), teams);
+  const name = competitorName(state.competitors[next ?? -1], rivalsOf(state), chosenOf(run.settings));
   const place = state.round > 1 && next !== null ? placeBeforeJump(state, next) : null;
   return place === null ? T().next(name) : T().nextWithPlace(name, place);
 }

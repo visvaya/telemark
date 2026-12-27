@@ -27,7 +27,7 @@ import type { Outfit } from "../game/outfit";
 import { newSeed, startComputedJump } from "../game/training-session";
 import type { PointsRule } from "../sim/jump-logic";
 import { UI_TEXT } from "../text/ui-text";
-import { competitorName, competitorOutfit, competitorRecordHolder, rivalsOf } from "./competition-names";
+import { chosenOf, competitorName, competitorOutfit, competitorRecordHolder, rivalsOf } from "./competition-names";
 import { recordedInput, type ReplaySource } from "./jump-replay";
 import type { ContestJump } from "./jump-screen";
 
@@ -119,8 +119,8 @@ export function useCompetition(
     const competitor = state.competitors[index ?? -1];
     if (index === null || competitor === undefined) return;
     const rivals = rivalsOf(state);
-    const teams = state.team === undefined ? undefined : current.settings.team.teams;
-    const hudName = UI_TEXT.competition.hudName(competitorName(competitor, rivals, teams), state.round);
+    const chosen = chosenOf(current.settings);
+    const hudName = UI_TEXT.competition.hudName(competitorName(competitor, rivals, chosen), state.round);
     const outcome = computedOutcome(current, competitor);
     playerNext.current = null;
     const afterJump = (): boolean => {
@@ -137,14 +137,14 @@ export function useCompetition(
       key: `${current.cup.index}-${state.round}-${state.position}`,
       contest: {
         hudName,
-        outfit: competitorOutfit(state, index, ownOutfit, teams),
+        outfit: competitorOutfit(state, index, ownOutfit, chosen),
         leader: cupLeaders(current.cup).includes(index),
         cpu: outcome ? cpuSource(outcome, hudName, current.pointsRule) : null,
         onNext: afterJump,
         onLeave: leave,
         onEnd: finish,
         hud: contestJumpHud(state, index, current.hill.kPointM),
-        holder: competitorRecordHolder(competitor, rivals, teams),
+        holder: competitorRecordHolder(competitor, rivals, chosen),
         disqualification: state.disqualification,
         pointsRule: current.pointsRule,
       },
