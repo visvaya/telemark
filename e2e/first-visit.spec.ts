@@ -104,9 +104,11 @@ test.skip(({ traits }) => !traits.desktop, "the first visit is measured once per
  * Raised on 2026-12-27 to 252 600 bytes until the first screen (measured at 252 476)
  * and to 436 600 until the game is stored (measured at 436 473):
  * touches on the whole screen as a setting.
+ * Raised on 2026-12-27 to 252 700 bytes until the first screen (measured at 252 551):
+ * the names told apart and the hands let go by Escape.
  */
 const FIRST_VISIT_BUDGET = {
-  FIRST_SCREEN_BYTES: 252_600,
+  FIRST_SCREEN_BYTES: 252_700,
   READY_REQUESTS: 32,
   READY_BYTES: 436_600,
 } as const;

@@ -1,4 +1,13 @@
-import { useEffect, useMemo, useRef, useState, type Dispatch, type RefObject, type SetStateAction } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type Dispatch,
+  type RefObject,
+  type SetStateAction,
+} from "react";
 import type { DisqualificationRule } from "../game/competition";
 import type { ContestJumpHud } from "../game/competition-board";
 import type { HillChoice } from "../game/hill-choice";
@@ -401,12 +410,25 @@ function gameClass(c: { touch: boolean; controls: string; menuOpen: boolean; rep
   return classes.filter(Boolean).join(" ");
 }
 
-/** Hands the jump screen's back action to the app's back gesture while the screen is shown. */
-function useBackAction(register: Props["setEscapeAction"], openMenu: () => void, escapeMenu: () => void): void {
+/**
+ * Escape on the jump screen, handed to the app's back gesture too while the screen is shown. Like the menu's own
+ * button, it drops what the hands did while the jump stood still.
+ */
+function useEscapeMenu(
+  register: Props["setEscapeAction"],
+  { openMenu, escapeMenu }: Pick<ReturnType<typeof usePauseMenu>, "openMenu" | "escapeMenu">,
+  pausedRef: RefObject<boolean>,
+  resetHands: () => void,
+) {
+  const escape = useCallback(() => {
+    if (pausedRef.current) resetHands();
+    escapeMenu();
+  }, [pausedRef, resetHands, escapeMenu]);
   useEffect(() => {
-    register((keepOpen) => (keepOpen ? openMenu() : escapeMenu()));
+    register((keepOpen) => (keepOpen ? openMenu() : escape()));
     return () => register(null);
-  }, [register, openMenu, escapeMenu]);
+  }, [register, openMenu, escape]);
+  return escape;
 }
 
 /** The training on one hill: the picture of the jump, the touch zones on a phone, and the menu. */
@@ -421,7 +443,7 @@ export function JumpScreen(props: Props) {
   const steering = useSteering(touch, settings, onSettings);
   const { controls, tiltOn } = steering;
   const { pausedRef, panelHeadingRef, pauseButtonRef, resumeButtonRef, heldButtonRef, ...menu } = usePauseMenu();
-  useBackAction(props.setEscapeAction, menu.openMenu, menu.escapeMenu);
+  const escapeMenu = useEscapeMenu(props.setEscapeAction, menu, pausedRef, steering.resetHands);
   const look = useVisitScenery(settings.scenery, settings.weather);
   const ghost = props.recordGhost;
   const {
@@ -451,7 +473,7 @@ export function JumpScreen(props: Props) {
     hold: menu.hold,
     pauseButtonRef,
     openMenu: menu.openMenu,
-    escapeMenu: menu.escapeMenu,
+    escapeMenu,
     // The S key; called only after this render, once the handler below exists.
     keepLast: () => keepLast.onKeepLast(),
     announce: setAnnouncement,

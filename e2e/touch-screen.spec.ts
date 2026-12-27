@@ -255,6 +255,20 @@ test("a real finger held through the menu keeps its capture and is still the fir
   await devtools.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
 });
 
+test("a finger moved over the open menu does not lean the jumper once Escape closes it", async ({ page, traits }) => {
+  const { left } = await takeOff(page, traits);
+  const resting = finger(button(page, LEFT_HALF), 12);
+  await resting.down(left);
+  await page.keyboard.press("Escape");
+  await expect(button(page, TEXT.resume)).toBeVisible();
+  const before = await bodyAngle(page);
+  await resting.move({ x: left.x, y: left.y + DRAG_PX });
+  await page.keyboard.press("Escape");
+  await expect(button(page, TEXT.resume)).toBeHidden();
+  await holdFor(page, TURN_FRAMES);
+  expect(Math.abs((await bodyAngle(page)) - before)).toBeLessThan(MIN_TURN_RAD);
+});
+
 test("a change of where to touch lets go of a finger that is down", async ({ page, traits }) => {
   await openJumpFromStart(page, traits);
   await steerOnTheWholeScreen(page);

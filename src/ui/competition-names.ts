@@ -100,35 +100,41 @@ const readAlike = (a: TableName, b: TableName): boolean =>
 
 const surnameOf = ({ short }: TableName): string => short.replace(/^\p{L}\. /u, "");
 
-/** A surname too long for the column with its middle left out, so that its end still shows. */
-function middleCut(name: TableName): string {
-  const surname = surnameOf(name);
+/** A name too long for the column with its middle left out, so that its end still shows. */
+function middleCut(name: string): string {
   const half = Math.floor(SHOWN_CHARS / 2);
-  return surname.length > SHOWN_CHARS ? `${surname.slice(0, half)}\u2026${surname.slice(-half)}` : surname;
+  return name.length > SHOWN_CHARS ? `${name.slice(0, half)}\u2026${name.slice(-half)}` : name;
 }
 
 /** The forms a short name takes to be told from another, the first that does it. */
-const APART_FORMS = [surnameOf, middleCut, ({ full }: TableName) => full];
+const APART_FORMS = [
+  surnameOf,
+  (name: TableName) => middleCut(surnameOf(name)),
+  ({ full }: TableName) => full,
+  ({ full }: TableName) => middleCut(full),
+];
 
 /**
  * The short names of a table's competitors, told apart where two of them would read the same once cut: the initial
  * gives its room to the surname, and where that does not part them the middle is left out and the end kept. A form
- * that would read as a third name does is passed over.
+ * that would read as a third name's usual short form, or as the same form of a third name that also needs one, is
+ * passed over.
  */
 export function tableShortNames(competitors: readonly Place[], rivals: readonly Rival[], chosen?: Chosen): string[] {
   const names = competitors.map((c) => ({
     full: competitorName(c, rivals, chosen),
     short: competitorShortName(c, rivals, chosen),
   }));
+  const unclear = new Set(names.filter((name) => names.some((other) => readAlike(name, other))));
   return names.map((name) => {
-    const alike = names.filter((other) => readAlike(name, other));
-    if (alike.length === 0) return name.short;
+    if (!unclear.has(name)) return name.short;
     const form = APART_FORMS.find((apart) => {
       const short = apart(name);
-      return names.every((other) =>
-        alike.includes(other)
-          ? shownPart(apart(other)) !== shownPart(short)
-          : !readAlike({ full: name.full, short }, other),
+      return names.every(
+        (other) =>
+          other.full === name.full ||
+          ((!unclear.has(other) || shownPart(apart(other)) !== shownPart(short)) &&
+            (readAlike(name, other) || !readAlike({ full: name.full, short }, other))),
       );
     });
     return form === undefined ? name.short : form(name);
