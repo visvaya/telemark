@@ -149,13 +149,21 @@ describe("a window's save kept in step with the other windows", () => {
   it("takes the record another window stored, when that window says it wrote", async () => {
     const backend = memoryBackend();
     let here: SaveData = emptySave();
-    const listening = saveSync(backend, (update) => {
-      here = update(here);
-    });
+    const listening = saveSync(
+      backend,
+      (update) => {
+        here = update(here);
+      },
+      () => undefined,
+    );
     let there: SaveData = emptySave();
-    const writing = saveSync(backend, (update) => {
-      there = update(there);
-    });
+    const writing = saveSync(
+      backend,
+      (update) => {
+        there = update(there);
+      },
+      () => undefined,
+    );
     writing.loaded(there, true);
     const stops = [listening.connect(), writing.connect()];
     writing.update({
@@ -171,9 +179,13 @@ describe("a window's save kept in step with the other windows", () => {
     const backend = memoryBackend();
     await backend.set(SAVE_KEY, "not json");
     let here: SaveData = withSettings(emptySave(), { sound: false });
-    const sync = saveSync(backend, (update) => {
-      here = update(here);
-    });
+    const sync = saveSync(
+      backend,
+      (update) => {
+        here = update(here);
+      },
+      () => undefined,
+    );
     sync.refresh();
     await settle();
     expect(here.settings.sound).toBe(false);
@@ -192,9 +204,13 @@ describe("a window's save kept in step with the other windows", () => {
       },
     };
     let here: SaveData = emptySave();
-    const sync = saveSync(slow, (update) => {
-      here = update(here);
-    });
+    const sync = saveSync(
+      slow,
+      (update) => {
+        here = update(here);
+      },
+      () => undefined,
+    );
     sync.loaded(here, true);
     sync.update({ next: (save) => withSettings(save, { sound: false }), onStored: () => undefined });
     sync.refresh();

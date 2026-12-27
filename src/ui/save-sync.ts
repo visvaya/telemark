@@ -34,9 +34,13 @@ function tellUnchanged(onStored: SaveChange["onStored"]): void {
  * the save again when another window wrote (told by it or by the storage) and when the page is shown again, so the hill list and the check for a
  * new record work on the records of every window. What is read comes in by the same rule as a write (mergedSave):
  * per hill the record that stands, and the settings as stored, the last written, unless this window is storing
- * its own meanwhile.
+ * its own meanwhile. `setFailed` hears true after a refused write and false once a later one leaves nothing unstored.
  */
-export function saveSync(backend: StorageBackend, setSave: (update: (current: SaveData) => SaveData) => void) {
+export function saveSync(
+  backend: StorageBackend,
+  setSave: (update: (current: SaveData) => SaveData) => void,
+  setFailed: (failed: boolean) => void,
+) {
   let channel: BroadcastChannel | null = null;
   // Saves of this window begun and not yet ended, and how many were begun in all.
   let inFlight = 0;
@@ -73,7 +77,11 @@ export function saveSync(backend: StorageBackend, setSave: (update: (current: Sa
       // The read may also be older than that save, so an unread competition comes in only if this window still holds
       // one.
       const ownSettings = inFlight > 0 || begun !== begunBefore || Boolean(early?.length);
-      if (complete && !ownSettings) behind = false;
+      if (!ownSettings) {
+        // The stored settings replace the window's on screen, so a change refused earlier is not made again.
+        unstored = [];
+        if (complete) behind = false;
+      }
       setSave((current) => {
         const stored = teamRead ? found : withTeamOf(found, current);
         if (!ownSettings) return mergedSave(current, stored, stored);
@@ -90,6 +98,7 @@ export function saveSync(backend: StorageBackend, setSave: (update: (current: Sa
       (stored) => {
         done(true);
         unstored = unstored.filter((next) => !carried.includes(next));
+        if (unstored.length === 0) setFailed(false);
         setSave((current) => mergedSave(stored, current));
         // A change made to what was stored by then may have met what this window has not seen: take that in.
         if (asRead) refresh();
@@ -97,6 +106,7 @@ export function saveSync(backend: StorageBackend, setSave: (update: (current: Sa
       },
       () => {
         done(false);
+        setFailed(true);
         for (const onStored of told) onStored("failed");
       },
     );
@@ -136,7 +146,8 @@ export function saveSync(backend: StorageBackend, setSave: (update: (current: Sa
         save = changed;
       }
       early = null;
-      behind = !complete;
+      // A refresh that failed meanwhile has set this already.
+      if (!complete) behind = true;
       setSave(() => save);
       if (save !== read) {
         unstored = changes.map(({ next }) => next);

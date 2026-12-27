@@ -3,6 +3,7 @@ import { DEFAULT_COMPETITION_SETTINGS } from "../game/competition";
 import { startRun } from "../game/competition-run";
 import { keptOf } from "../game/contest-save";
 import { OWN_HILLS } from "../game/hill-choice";
+import { BorlandRandom } from "../sim/borland-random";
 import { withKey } from "../storage/challenge-save";
 import { emptySave, withChallenge, withContest, withJump, withSettings, type SaveData } from "../storage/save-data";
 import {
@@ -19,14 +20,18 @@ import type { RecordWrite } from "./record-save";
 import { saveSync } from "./save-sync";
 
 /** Lets the reads, writes and notices under way finish. */
-const settled = () => new Promise((resolve) => setTimeout(resolve, 0));
+const settled = () => new Promise((resolve) => setImmediate(resolve));
 
 /** A window holding `held`, as after its first read; `change` changes a setting, which begins a write. */
 function windowHolding(backend: StorageBackend, held: SaveData) {
   let shown = emptySave();
-  const sync = saveSync(backend, (update) => {
-    shown = update(shown);
-  });
+  const sync = saveSync(
+    backend,
+    (update) => {
+      shown = update(shown);
+    },
+    () => undefined,
+  );
   sync.loaded(held, true);
   const change = () => sync.update({ next: (save) => withSettings(save, { sound: false }), onStored: () => undefined });
   return { sync, change, shown: () => shown };
@@ -114,7 +119,11 @@ describe("reading the save another window stored", () => {
     await saveSave(backend, withContest(emptySave(), "individual", keptOf(run, "board")));
     const held = withContest(emptySave(), "team", keptOf(run, "board"));
     const next = await new Promise<SaveData>((resolve) => {
-      saveSync(backend, (update) => resolve(update(held))).refresh();
+      saveSync(
+        backend,
+        (update) => resolve(update(held)),
+        () => undefined,
+      ).refresh();
     });
     expect(next.contests.individual).not.toBeNull();
     // Its team competition stays: the failed read says nothing about it.
@@ -128,9 +137,13 @@ describe("reading the save another window stored", () => {
       key === SAVE_KEY ? new Promise<string>((resolve) => answers.push(resolve)) : Promise.resolve(null);
     const backend = { ...memoryBackend(), get };
     let window = emptySave();
-    const sync = saveSync(backend, (update) => {
-      window = update(window);
-    });
+    const sync = saveSync(
+      backend,
+      (update) => {
+        window = update(window);
+      },
+      () => undefined,
+    );
     sync.refresh();
     sync.refresh();
     answers[1]?.(JSON.stringify(emptySave()));
@@ -149,9 +162,13 @@ describe("changing the save while the stored one is being read", () => {
     const stored = withSettings(withJump(emptySave(), "own-3", jump, new Date(0), "A"), { vibration: false });
     await saveSave(backend, stored);
     let window = emptySave();
-    const sync = saveSync(backend, (update) => {
-      window = update(window);
-    });
+    const sync = saveSync(
+      backend,
+      (update) => {
+        window = update(window);
+      },
+      () => undefined,
+    );
     return { backend, sync, shown: () => window };
   }
 
@@ -204,7 +221,12 @@ describe("changing the save while the stored one is being read", () => {
   it("stores an early change with the save read at startup when storage cannot be read for the write", async () => {
     const { backend } = await windowOverStored();
     const read = await loadSave(backend);
-    const sync = saveSync({ ...backend, get: () => Promise.reject(new Error("blocked")) }, () => undefined);
+    const blocked = { ...backend, get: () => Promise.reject(new Error("blocked")) };
+    const sync = saveSync(
+      blocked,
+      () => undefined,
+      () => undefined,
+    );
     sync.update(soundOff);
     sync.loaded(read, true);
     await settled();
@@ -217,7 +239,11 @@ describe("changing the save while the stored one is being read", () => {
   it("stores no permission to count visits when the save it changes is broken", async () => {
     const backend = memoryBackend();
     await backend.set(SAVE_KEY, "{");
-    const sync = saveSync(backend, () => undefined);
+    const sync = saveSync(
+      backend,
+      () => undefined,
+      () => undefined,
+    );
     sync.update({ next: (save) => withSettings(save, { sound: false }), onStored: () => undefined });
     sync.loaded(await loadSave(backend), true);
     await settled();
@@ -291,24 +317,31 @@ describe("a write of another window", () => {
 });
 
 /** A storage kept by a host or the browser, unlike the memory one, whose reads of `keys` fail once when `fail` says. */
-function failingOnce() {
+function failingOnce(name = "localStorage") {
   const memory = memoryBackend();
   const waiting = new Set<string>();
   const backend: StorageBackend = {
     ...memory,
-    name: "localStorage",
+    name,
     get: (key) => (waiting.delete(key) ? Promise.reject(new Error("read failed")) : memory.get(key)),
   };
   const fail = (...keys: string[]) => keys.forEach((key) => waiting.add(key));
-  return { backend, fail };
+  return { memory, backend, fail };
 }
 
 /** A window over the storage, started as the game starts one, with `early` changed while the save was being read. */
 async function started(backend: StorageBackend, ...early: ((save: SaveData) => SaveData)[]) {
   let shown = emptySave();
-  const sync = saveSync(backend, (update) => {
-    shown = update(shown);
-  });
+  let failed = false;
+  const sync = saveSync(
+    backend,
+    (update) => {
+      shown = update(shown);
+    },
+    (now) => {
+      failed = now;
+    },
+  );
   const told: RecordWrite[] = [];
   const onStored = (write: RecordWrite) => told.push(write);
   for (const next of early) sync.update({ next, onStored });
@@ -319,10 +352,24 @@ async function started(backend: StorageBackend, ...early: ((save: SaveData) => S
     sync.update({ next, onStored });
     await settled();
   };
-  return { sync, change, told, shown: () => shown };
+  return { sync, change, told, shown: () => shown, failed: () => failed };
 }
 
 const soundOff = (save: SaveData) => withSettings(save, { sound: false });
+const choose = (countVisits: boolean) => (save: SaveData) => withSettings(save, { countVisits });
+const KEYS = [SAVE_KEY, TEAM_CONTEST_KEY, CHALLENGE_KEY];
+
+/** `failingOnce`, which also refuses every write while `refuse(true)`. */
+function faulty(name?: string) {
+  const storage = failingOnce(name);
+  let full = false;
+  const set = (key: string, value: string) =>
+    full ? Promise.reject(new Error("The storage is full")) : storage.backend.set(key, value);
+  const refuse = (on: boolean) => {
+    full = on;
+  };
+  return { ...storage, backend: { ...storage.backend, set }, refuse };
+}
 
 describe("a window whose read of the stored save failed", () => {
   const [hill] = OWN_HILLS;
@@ -392,7 +439,7 @@ describe("a window whose read of the stored save failed", () => {
     ["nothing is stored", null],
     ["the host fails for a key never written", "read failed"],
   ])("stores no permission to count visits when %s", async (_name, missing) => {
-    const { backend, fail } = failingOnce();
+    const { backend, fail } = failingOnce(missing === null ? "localStorage" : "window.storage");
     const get = async (key: string) => {
       const value = await backend.get(key);
       if (value === null && missing !== null) throw new Error(missing);
@@ -430,6 +477,103 @@ describe("a window whose read of the stored save failed", () => {
     expect((await loadSave(backend)).settings).toEqual(kept.settings);
   });
 
+  it.each([
+    ["every read after it succeeds", []],
+    ["the team competition's key cannot be read", [TEAM_CONTEST_KEY]],
+  ])("does not replay a refused yes over the stored no it has shown since, when %s", async (_name, keys) => {
+    const { backend, fail, refuse } = faulty();
+    await saveSave(backend, choose(false)(emptySave()));
+    const here = await started(backend);
+    refuse(true);
+    await here.change(choose(true));
+    refuse(false);
+    fail(...keys);
+    here.sync.refresh();
+    await settled();
+    expect(here.shown().settings.countVisits).toBe(false);
+    fail(SAVE_KEY);
+    here.sync.refresh();
+    await settled();
+    await here.change(soundOff);
+    expect((await loadSave(backend)).settings).toMatchObject({ sound: false, countVisits: false });
+  });
+
+  it("stores a refused record with the next whole write after a refresh", async () => {
+    const { backend, refuse } = faulty();
+    const here = await started(backend);
+    refuse(true);
+    await here.change((save) => withJump(save, "own-3", jump, new Date(0), "A"));
+    refuse(false);
+    here.sync.refresh();
+    await settled();
+    await here.change(soundOff);
+    expect((await loadSave(backend)).records["own-3"]?.holder).toBe("A");
+  });
+
+  it("stores a refused team competition after a refresh that could not read its key", async () => {
+    const { backend, refuse } = faulty("window.storage");
+    // A host that fails for a key never written.
+    const get = async (key: string) => {
+      const value = await backend.get(key);
+      if (value === null) throw new Error("no such key");
+      return value;
+    };
+    const here = await started({ ...backend, get });
+    await here.change(soundOff);
+    refuse(true);
+    await here.change((save) => withContest(save, "team", team));
+    refuse(false);
+    here.sync.refresh();
+    await settled();
+    await here.change((save) => withSettings(save, { vibration: false }));
+    expect(JSON.stringify((await loadSave(backend)).contests.team)).toBe(JSON.stringify(team));
+  });
+
+  it("stays behind after a failed refresh during the startup read", async () => {
+    const { backend, fail } = await overStored();
+    let shown = emptySave();
+    const sync = saveSync(
+      backend,
+      (update) => {
+        shown = update(shown);
+      },
+      () => undefined,
+    );
+    const { save, complete } = await openSave(backend);
+    await saveSave(backend, choose(false)(stored));
+    fail(SAVE_KEY);
+    sync.refresh();
+    await settled();
+    sync.loaded(save, complete);
+    sync.update({ next: soundOff, onStored: () => undefined });
+    await settled();
+    expect((await loadSave(backend)).settings).toMatchObject({ sound: false, countVisits: false });
+    expect(shown.settings.countVisits).toBe(false);
+  });
+
+  it("writes nothing to the browser's storage while the save cannot be read", async () => {
+    const { backend, fail } = await overStored();
+    fail(...KEYS);
+    const here = await started(backend);
+    fail(SAVE_KEY);
+    await here.change(soundOff);
+    expect(here.told).toEqual(["failed"]);
+    expect(await loadSave(backend)).toEqual(stored);
+    await here.change((save) => withSettings(save, { hillHints: false }));
+    expect(await loadSave(backend)).toEqual(withSettings(kept, { hillHints: false }));
+  });
+
+  it("keeps the team competition a host's storage can read when the save's read fails again", async () => {
+    const { backend, fail } = faulty("window.storage");
+    await saveSave(backend, stored);
+    fail(...KEYS);
+    const here = await started(backend);
+    fail(SAVE_KEY);
+    await here.change(soundOff);
+    expect(here.told).toEqual(["stored"]);
+    expect((await loadSave(backend)).contests.team).toEqual(stored.contests.team);
+  });
+
   it("keeps a no to counting visits that another window stored before a failed read", async () => {
     const { backend, fail } = await overStored();
     const here = await started(backend);
@@ -439,6 +583,115 @@ describe("a window whose read of the stored save failed", () => {
     await settled();
     await here.change(soundOff);
     expect((await loadSave(backend)).settings).toMatchObject({ sound: false, countVisits: false });
+  });
+});
+
+describe("saying that a change could not be saved", () => {
+  it("ends once a later write has stored everything", async () => {
+    const { backend, refuse } = faulty();
+    const here = await started(backend);
+    refuse(true);
+    await here.change(soundOff);
+    expect(here.failed()).toBe(true);
+    refuse(false);
+    await here.change((save) => withSettings(save, { vibration: false }));
+    expect(here.failed()).toBe(false);
+  });
+
+  it("goes on while an earlier write succeeds after a later one was refused", async () => {
+    const memory = memoryBackend();
+    const first = Promise.withResolvers<undefined>();
+    let writes = 0;
+    const set = async (key: string, value: string) => {
+      if (key === SAVE_KEY) {
+        writes += 1;
+        if (writes > 1) throw new Error("The storage is full");
+        await first.promise;
+      }
+      return memory.set(key, value);
+    };
+    const here = await started({ ...memory, set });
+    await here.change(soundOff);
+    await here.change((save) => withSettings(save, { vibration: false }));
+    first.resolve(undefined);
+    await settled();
+    expect(here.told).toEqual(["failed", "stored"]);
+    expect(here.failed()).toBe(true);
+  });
+});
+
+const SESSIONS = 300;
+const STEPS = 12;
+
+/**
+ * One window through failed reads, refused writes, refreshes and another window's writes, drawn from the seed; gives
+ * back the steps that turned a stored no to counting visits into yes with no yes chosen or on the screen.
+ */
+async function turnedToYes(seed: number): Promise<string[]> {
+  const random = new BorlandRandom(seed * 7919);
+  const oneIn = (n: number) => random.below(n) === 0;
+  const { memory, backend, fail, refuse } = faulty(oneIn(2) ? "localStorage" : "window.storage");
+  const allowed = async () => (await loadSave(memory)).settings.countVisits;
+  const elsewhere = async () => saveSave(memory, choose(false)(await loadSave(memory)));
+  const breakSome = () => {
+    fail(...KEYS.filter(() => oneIn(4)));
+    refuse(oneIn(3));
+  };
+  const changes = [
+    choose(true),
+    choose(false),
+    (save: SaveData) => withSettings(save, { sound: !save.settings.sound }),
+  ];
+  const broken: string[] = [];
+  await saveSave(memory, choose(oneIn(3))(emptySave()));
+
+  let shown = emptySave();
+  const sync = saveSync(
+    backend,
+    (update) => {
+      shown = update(shown);
+    },
+    () => undefined,
+  );
+  const change = (which: number) => {
+    const next = changes[which];
+    if (next) sync.update({ next, onStored: () => undefined });
+  };
+  breakSome();
+  const early = oneIn(2) ? random.below(changes.length) : null;
+  if (early !== null) change(early);
+  const { save, complete } = await openSave(backend);
+  if (oneIn(3)) await elsewhere();
+  breakSome();
+  if (oneIn(3)) sync.refresh();
+  await settled();
+  const beforeLoad = await allowed();
+  sync.loaded(save, complete);
+  await settled();
+  if (!beforeLoad && (await allowed()) && early !== 0 && !save.settings.countVisits)
+    broken.push(`seed ${seed} at the start`);
+
+  const from = async (step: number): Promise<string[]> => {
+    if (step === STEPS) return broken;
+    breakSome();
+    // Refreshes come more often than one change: a defect here needs two of them between a refusal and a write.
+    const which = random.below(changes.length + 4);
+    const before = await allowed();
+    const seen = shown.settings.countVisits;
+    if (which < changes.length) change(which);
+    else if (which === changes.length) await elsewhere();
+    else sync.refresh();
+    await settled();
+    if (!before && (await allowed()) && which !== 0 && !seen) broken.push(`seed ${seed} at step ${step}`);
+    return from(step + 1);
+  };
+  return from(0);
+}
+
+describe("the choice not to count visits", () => {
+  it("turns to yes only when the player chose it or saw it on", async () => {
+    const sessions = Array.from({ length: SESSIONS }, (_, index) => turnedToYes(index + 1));
+    expect((await Promise.all(sessions)).flat()).toEqual([]);
   });
 });
 

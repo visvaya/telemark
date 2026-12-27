@@ -383,7 +383,7 @@ function useStoredSave() {
   const [save, setSave] = useState<SaveData>(emptySave);
   const [backend] = useState<StorageBackend>(detectBackend);
   const [saveFailed, setSaveFailed] = useState(false);
-  const [sync] = useState(() => saveSync(backend, setSave));
+  const [sync] = useState(() => saveSync(backend, setSave, setSaveFailed));
 
   useEffect(() => {
     let cancelled = false;
@@ -404,13 +404,7 @@ function useStoredSave() {
 
   /** Stores the change; `onStored` hears how the write went, or that the change left the save as it was. */
   const update = (next: (current: SaveData) => SaveData, onStored?: (write: RecordWrite) => void) =>
-    sync.update({
-      next,
-      onStored: (write) => {
-        if (write === "failed") setSaveFailed(true);
-        onStored?.(write);
-      },
-    });
+    sync.update({ next, onStored: (write) => onStored?.(write) });
   return { save, persistent: backend.name !== "memory" && !saveFailed, kept: backend.name !== "memory", update };
 }
 

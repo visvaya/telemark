@@ -153,9 +153,11 @@ export async function openSave(backend: StorageBackend): Promise<{ save: SaveDat
  * after a read that failed, as what it holds is then not known. The daily challenge's key is treated the same way.
  *
  * With `change`, it is made to the save as read just now, so nothing else of the window's save goes over a newer
- * one; `data` then stands for the save only when its read fails, and its settings when none is stored.
+ * one; `data` then stands only for what cannot be read, and its settings when no save is stored.
  *
- * A save written by a later version of the game is left as it is: nothing is written, and the call rejects.
+ * Nothing is written and the call rejects over a save written by a later version of the game, and when the read of
+ * the save fails in localStorage: that one gives null for a key never written, so there a save may be hidden. A
+ * page's host may fail for such a key, so there the write goes on.
  */
 export async function saveSave(
   backend: StorageBackend,
@@ -165,6 +167,7 @@ export async function saveSave(
   const teamStored = await readText(backend, TEAM_CONTEST_KEY);
   const saveStored = await readText(backend, SAVE_KEY);
   const challengeStored = await readText(backend, CHALLENGE_KEY);
+  if (saveStored === undefined && backend.name === "localStorage") throw new Error("The stored save cannot be read");
   if (typeof saveStored === "string" && isLaterSave(saveStored))
     throw new Error("The stored save is from a later version");
   const stored = parseSave(saveStored ?? null, teamStored ?? null, challengeStored ?? null);
@@ -172,13 +175,16 @@ export async function saveSave(
     individual: (saveStored === undefined ? data : stored).unreadContests?.individual,
     team: (teamStored === undefined ? data : stored).unreadContests?.team,
   };
+  const team = teamStored === undefined ? data.contests.team : stored.contests.team;
   const base = {
     ...stored,
     // With none stored the window's stand, or the default would replace its no to counting visits.
     settings: saveStored === null ? data.settings : stored.settings,
+    contests: { ...stored.contests, team },
     challenge: challengeStored === undefined ? data.challenge : stored.challenge,
   };
-  const mine = change === undefined ? data : change(saveStored === undefined ? data : base);
+  const unreadSave = { ...data, contests: { ...data.contests, team } };
+  const mine = change === undefined ? data : change(saveStored === undefined ? unreadSave : base);
   const merged = mergedSave(stored, mine, { ...stored, unreadContests });
   const texts = saveTexts(merged);
   if (teamStored !== undefined || texts.team !== "null") await backend.set(TEAM_CONTEST_KEY, texts.team);
