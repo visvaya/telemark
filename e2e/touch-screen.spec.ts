@@ -179,6 +179,29 @@ test("a whole jump is made with touches on the picture, and the pause button doe
   await expect(announcement(page)).toHaveText(STARTED);
 });
 
+test("a tap on a zone makes no click, which could press a button of the screen that comes next", async ({
+  page,
+  traits,
+}) => {
+  await openJumpFromStart(page, traits);
+  await page.evaluate(() => {
+    const clicked: string[] = [];
+    Reflect.set(globalThis, "clickedNames", clicked);
+    document.addEventListener(
+      "click",
+      (e) => clicked.push(e.target instanceof Element ? (e.target.closest("button")?.ariaLabel ?? "") : ""),
+      true,
+    );
+  });
+  const pauseName = await button(page, TEXT.pause).getAttribute("aria-label");
+  await tap(page, await centerOf(button(page, TEXT.rightPad)));
+  await tap(page, await centerOf(button(page, TEXT.leftPad)));
+  // The button does make one, so by then a click of the zones would have come.
+  await button(page, TEXT.pause).tap();
+  await expect(button(page, TEXT.resume)).toBeVisible();
+  expect(await page.evaluate(() => Reflect.get(globalThis, "clickedNames") as unknown)).toEqual([pauseName]);
+});
+
 test("two thumbs on one half are two buttons, and one the browser lets go of is no longer counted", async ({
   page,
   traits,

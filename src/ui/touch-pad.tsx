@@ -23,6 +23,17 @@ const place = (e: ReactPointerEvent<HTMLButtonElement>) => ({
   turn: `${window.innerWidth} ${screen.orientation?.angle}`,
 });
 
+const preventDefault = (e: Event) => e.preventDefault();
+
+/**
+ * Keeps the browser from making a click of a touch once the finger lifts. A touch on a zone may leave the jump at
+ * once, and the click would press whatever the next screen has in that place. React's own listener is passive and
+ * could not do it.
+ */
+function withoutClicks(zone: HTMLButtonElement | null): void {
+  zone?.addEventListener("touchstart", preventDefault, { passive: false });
+}
+
 /**
  * A touch zone standing in for a mouse button; dragging in it leans like the mouse. In flight the left button only
  * leans and the right one lands (`leftTouchLeansOnly`).
@@ -38,6 +49,7 @@ export function TouchPad({ side, label, hints, inert, idle, onPress, onDrag }: T
       type="button"
       className={`touch-pad touch-pad-${side}${idle ? " touch-pad-idle" : ""}`}
       inert={inert}
+      ref={withoutClicks}
       aria-label={UI_TEXT.jumpScreen.padName(label, [UI_TEXT.jumpScreen.padKey[side], ...hints])}
       onPointerDown={(e) => {
         try {
