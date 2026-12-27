@@ -28,6 +28,8 @@ interface ConsentAnswer {
 export type Consent = Readonly<Record<ConsentTopic, ConsentAnswer | null>>;
 
 const NOT_ANSWERED: Consent = { reports: null, visits: null };
+// A no that was not answered here: worked out from the save at each read, and never stored.
+const UNANSWERED_NO: ConsentAnswer = { allowed: false, dateIso: "", textVersion: 0 };
 
 function asAnswer(value: unknown): ConsentAnswer | null {
   const allowed = field(value, "allowed");
@@ -51,15 +53,18 @@ function parsed(json: string | null): unknown {
 /**
  * Reads the stored answers. Counting visits used to be on by default, so a stored "on" is not an answer; a stored
  * "off" was the player's refusal and stays one, also over a yes: an earlier release may have turned it off since.
+ * A save of undefined could not be read: it may hold such a refusal, so a yes to visits does not count for now.
  * @internal Exported for tests and tools; the game does not import it.
  */
-export function parseConsent(json: string | null, saveJson: string | null): Consent {
+export function parseConsent(json: string | null, saveJson: string | null | undefined): Consent {
   const stored = parsed(json);
   const reports = asAnswer(field(stored, "reports"));
   const visits = asAnswer(field(stored, "visits"));
-  const refusedBefore = saveJson !== null && readableSave(saveJson)?.settings.countVisits === false;
-  const carried = refusedBefore ? { allowed: false, dateIso: "", textVersion: 0 } : null;
-  return { reports, visits: visits?.allowed === false ? visits : (carried ?? visits) };
+  const refused =
+    saveJson === undefined
+      ? visits !== null
+      : saveJson !== null && readableSave(saveJson)?.settings.countVisits === false;
+  return { reports, visits: refused && visits?.allowed !== false ? UNANSWERED_NO : visits };
 }
 
 export interface ConsentStore {
@@ -110,18 +115,22 @@ export function consentStore(backend: StorageBackend, now: () => string): Consen
     current = { reports: withPending(consent, "reports"), visits: withPending(consent, "visits") };
     for (const listener of listeners) listener();
   };
-  const read = async () =>
-    parseConsent((await readText(backend, CONSENT_KEY)) ?? null, (await readText(backend, SAVE_KEY)) ?? null);
+  // The stored answers, and the save: undefined when it cannot be read.
+  const texts = async () =>
+    [(await readText(backend, CONSENT_KEY)) ?? null, await readText(backend, SAVE_KEY)] as const;
   const store = async (topic: ConsentTopic, waiting: Pending) => {
-    const stored = await read();
-    const merged = givesWay(waiting, stored[topic]) ? stored : { ...stored, [topic]: waiting.mine };
-    if (merged !== stored) await backend.set(CONSENT_KEY, JSON.stringify(merged));
+    const [json, saveJson] = await texts();
+    // What is written back holds the answers alone, nothing that only the save says.
+    const answers = parseConsent(json, null);
+    const written = !givesWay(waiting, answers[topic]);
+    if (written) await backend.set(CONSENT_KEY, JSON.stringify({ ...answers, [topic]: waiting.mine }));
     // Unless the player has answered again since.
     if (pending[topic] === waiting) {
       delete pending[topic];
-      if (merged !== stored && waiting.mine.allowed) tell(topic, true);
+      if (written && waiting.mine.allowed) tell(topic, true);
     }
-    show(merged);
+    const stored = parseConsent(json, saveJson);
+    show(written ? { ...stored, [topic]: waiting.mine } : stored);
   };
   return {
     get: () => current,
@@ -133,7 +142,7 @@ export function consentStore(backend: StorageBackend, now: () => string): Consen
       hearers.add(listener);
       return () => hearers.delete(listener);
     },
-    load: () => enqueue(async () => show(await read())),
+    load: () => enqueue(async () => show(parseConsent(...(await texts())))),
     answer(topic, allowed) {
       const mine = { allowed, dateIso: now(), textVersion: CONSENT_TEXT_VERSION };
       const waiting = { mine, over: current?.[topic]?.dateIso };

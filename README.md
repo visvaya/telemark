@@ -193,7 +193,8 @@ Error reports and visit counting run only for a person on the published address,
 answer is preselected, and an unanswered question means no. An error before an answer brings the question up, also when
 the game's screens failed. Either answer can be given or taken back in the settings. It is kept only in the browser,
 with its date and the version of the text; a yes to an earlier version of the text is asked again. A refusal to count
-visits made in an earlier release stays, and wins over a yes; its default, counting, is not a consent. A player under 16
+visits made in an earlier release stays, and wins over a yes; its default, counting, is not a consent. While the save,
+which may hold such a refusal, cannot be read, visits are not counted. A player under 16
 has a parent or guardian decide. A copy served anywhere else, the single-file page, and a browser that reports itself as
 automated (`navigator.webdriver`) or as a crawler never ask, count or report.
 

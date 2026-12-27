@@ -53,6 +53,17 @@ describe("reading the answers", () => {
     expect(parseConsent(stored, saveWith(false)).visits).toEqual(given(false));
   });
 
+  it("does not count visits while the save cannot be read, even after a yes: it may hold a refusal", () => {
+    const stored = JSON.stringify({ reports: given(true), visits: given(true) });
+    expect(parseConsent(stored, undefined)).toEqual({ reports: given(true), visits: carriedRefusal });
+  });
+
+  it("keeps a no, and a question not answered, while the save cannot be read", () => {
+    const refused = JSON.stringify({ visits: given(false) });
+    expect(parseConsent(refused, undefined).visits).toEqual(given(false));
+    expect(parseConsent(null, undefined)).toEqual(NOTHING);
+  });
+
   it("asks again after a yes to an older text, and keeps a no to it", () => {
     const stored = JSON.stringify({ reports: older(true), visits: older(false) });
     expect(parseConsent(stored, null)).toEqual({ reports: null, visits: older(false) });
@@ -129,6 +140,23 @@ describe("the store", () => {
     await store.answer("reports", false);
     await store.load();
     expect(store.get()?.reports).toEqual(given(false));
+  });
+
+  it("stores no refusal for a save it could not read, or took from a save", async () => {
+    const yes = JSON.stringify({ reports: null, visits: given(true) });
+    const inner = await backendWith({ [CONSENT_KEY]: yes });
+    const get = (key: string) => (key === SAVE_KEY ? Promise.reject(new Error("read failed")) : inner.get(key));
+    const unread = await loaded({ ...inner, get });
+    expect(unread.get()?.visits?.allowed).toBe(false);
+    await unread.answer("reports", false);
+    expect(unread.get()?.visits?.allowed).toBe(false);
+    expect(parseConsent(await inner.get(CONSENT_KEY), null)).toEqual({ reports: given(false), visits: given(true) });
+
+    await inner.set(SAVE_KEY, saveWith(false));
+    const refused = await loaded(inner);
+    await refused.answer("reports", true);
+    expect(refused.get()?.visits).toEqual(carriedRefusal);
+    expect(parseConsent(await inner.get(CONSENT_KEY), null)).toEqual({ reports: given(true), visits: given(true) });
   });
 
   it("takes a storage that fails to read for no answer", async () => {

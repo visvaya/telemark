@@ -101,6 +101,23 @@ async function keptBefore(page: Page, entries: Record<string, string>): Promise<
   }, entries);
 }
 
+/**
+ * Makes every other window's change reach this one as Chromium and WebKit can bring it: the message about the save
+ * first, the storage event, which carries the answers, only a second later.
+ */
+async function hearsOfTheSaveFirst(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    const listen = globalThis.addEventListener.bind(globalThis);
+    // The channel of the save, by the name the game gives it.
+    const channel = new BroadcastChannel("telemark-save");
+    // oxlint-disable-next-line unicorn/require-post-message-target-origin -- a BroadcastChannel has no target origin
+    listen("storage", () => channel.postMessage("written"));
+    Reflect.set(globalThis, "addEventListener", (type: string, listener: EventListener) => {
+      listen(type, type === "storage" ? (event) => setTimeout(() => listener(event), 1000) : listener);
+    });
+  });
+}
+
 /** The event of a report's body: an envelope of a header, an item's header and the item, a line each. */
 const eventOf = (body: string): unknown => JSON.parse(body.split("\n")[2] ?? "null");
 
@@ -111,8 +128,8 @@ const keysOf = (value: unknown): string[] => (typeof value === "object" && value
 const settle = (page: Page) => page.waitForTimeout(500);
 
 test.describe("the questions about data", () => {
-  // The others are what the engines say of the failures the tests of the start cause.
-  test.use({ serviceWorkers: "block", expectedProblems: new RegExp(`${FAILURE}|matches|is not a constructor`) });
+  // The others are what the engines say of the failures that tests cause inside the game's own code.
+  test.use({ serviceWorkers: "block", expectedProblems: new RegExp(`${FAILURE}|matches|is not a constructor|null`) });
 
   test("nothing is asked for or sent before an answer", async ({ page, baseURL, traits }) => {
     const { sent, asking } = await published(page, baseURL);
@@ -227,6 +244,50 @@ test.describe("the questions about data", () => {
     await settle(page);
     expect(asking).toEqual([]);
     expect(await storedSave(page)).toMatchObject({ settings: { countVisits: false } });
+  });
+
+  for (const [kind, kept] of [
+    ["a refusal the save holds", {}],
+    ["an answered no", { [CONSENT_KEY]: JSON.stringify({ visits: answeredNow(false) }) }],
+  ] as const) {
+    test(`a yes in one window is not turned back by another that had ${kind}`, async ({
+      page,
+      context,
+      baseURL,
+      traits,
+    }) => {
+      const save = JSON.stringify({ schemaVersion: 2, records: {}, settings: { countVisits: false } });
+      await keptBefore(page, { ...kept, [SAVE_KEY]: save });
+      await published(page, baseURL);
+      await openMenu(page, `${PUBLISHED}/`);
+      const other = await context.newPage();
+      await hearsOfTheSaveFirst(other);
+      await published(other, baseURL);
+      await openMenu(other, `${PUBLISHED}/`);
+
+      await press(button(page, TEXT.settings), traits);
+      await press(button(page, settings.countVisitsOff), traits);
+      await expect.poll(() => storedSave(page)).toMatchObject({ settings: { countVisits: true } });
+      // Past the late storage event, in the window that hears late: it must have written nothing.
+      await other.waitForTimeout(2000);
+      expect(await storedSave(page)).toMatchObject({ settings: { countVisits: true } });
+    });
+  }
+
+  test("screens that fail in the middle of a jump bring the question up", async ({ page, baseURL, traits }) => {
+    await published(page, baseURL);
+    await openMenu(page, `${PUBLISHED}/`);
+    await openHillList(page, traits);
+    await openJump(page, traits);
+    await openJumpControls(page, traits);
+    // The list of hills draws its flags as SVG: with none to be had, the game's own code fails as the list opens.
+    await page.evaluate(() => {
+      Reflect.set(document, "createElementNS", () => null);
+    });
+    await press(button(page, polish.jumpScreen.changeHill), traits);
+
+    await expect(question(page, "reports")).toBeVisible();
+    await expect(page.locator("canvas")).toHaveCount(0);
   });
 
   test("an error during a jump asks only once the jump is left", async ({ page, baseURL, traits }) => {

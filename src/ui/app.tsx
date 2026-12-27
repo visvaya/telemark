@@ -1,4 +1,13 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactElement } from "react";
+import {
+  useCallback,
+  useEffect,
+  useEffectEvent,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactElement,
+} from "react";
 import { OWN_HILLS, type HillChoice } from "../game/hill-choice";
 import { MARK_FIRST_SCREEN, markOnce } from "../game/performance-marks";
 import { tiltSupported } from "../game/tilt-input";
@@ -666,18 +675,24 @@ function useJumps({ save, kept, update }: ReturnType<typeof useStoredSave>, scre
 
 /**
  * Writes the answers about visits into the settings too, where earlier releases look for them (see save-data.ts): a
- * yes as it is given, never one found stored, and a refusal also once the save is read and still says yes.
+ * yes as it is given, never one found stored, and a no given here also once the save is read and still says yes. A no
+ * read from the save itself (text version 0) is not written back.
  */
 function useVisitsAnswerInSettings(
   consent: ConsentStore,
   { loaded, save }: Pick<ReturnType<typeof useStoredSave>, "loaded" | "save">,
   onSettings: (change: Partial<Settings>) => void,
 ): void {
-  const saidNo = useConsent(consent)?.visits?.allowed === false;
-  const counted = save.settings.countVisits;
-  useEffect(() => {
-    if (loaded && saidNo && counted) onSettings({ countVisits: false });
+  const answer = useConsent(consent)?.visits;
+  const saidNo = answer?.allowed === false && answer.textVersion > 0;
+  const keepNo = useEffectEvent(() => {
+    if (save.settings.countVisits) onSettings({ countVisits: false });
   });
+  // Only as the save is read or the no arrives. A save that turns to yes later was written by another window, whose
+  // answer may not have reached this one yet.
+  useEffect(() => {
+    if (loaded && saidNo) keepNo();
+  }, [loaded, saidNo]);
   // Anew after every drawing, so that the change is made to the settings as they are.
   useEffect(() =>
     consent.onAnswer((topic, allowed) => {
