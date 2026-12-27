@@ -123,10 +123,13 @@ export function useSteering(touch: boolean, settings: Settings, onSettings: (cha
    */
   const pressZone = (side: ButtonSide, finger: number, down: boolean, padHeld: boolean, alone = false) => {
     const zones = !tiltRef.current.on && settings.touchArea === "zones";
-    // A finger counted on the whole screen leaves the count also where the zones steer by the time it lifts.
-    if (!zones || !down) inputRef.current.setFinger(finger, down, alone);
+    if (!zones) {
+      inputRef.current.setFinger(finger, down, alone);
+      return;
+    }
+    inputRef.current.countFinger(finger, down, alone);
     // A zone is pressed by each new finger and let go by its last one: a lift beside another presses nothing.
-    if (zones && (down || !padHeld)) inputRef.current.setButton("touch", side, down);
+    if (down || !padHeld) inputRef.current.setButton("touch", side, down);
   };
   /** A dragged finger leans like the mouse; with tilt steering a finger resting there must not add to it. */
   const dragZone = (side: ButtonSide, finger: number, dy: number) => {

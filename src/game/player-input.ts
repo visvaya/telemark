@@ -76,6 +76,11 @@ export interface PlayerInput {
    * finger still listed was lost with no event.
    */
   setFinger: (id: number, down: boolean, alone?: boolean) => void;
+  /**
+   * Counts a finger on a zone, whose button goes by the zone: the whole screen may steer by the time it lifts. Tells
+   * whether that changed the count.
+   */
+  countFinger: (id: number, down: boolean, alone?: boolean) => boolean;
   /** Whether this finger is the one down longest, which leans the jumper. */
   leans: (id: number) => boolean;
   /**
@@ -129,13 +134,16 @@ export function createPlayerInput(): PlayerInput {
     pressed = { left: pressed.left || leftPressed || secondRightTouch, right: pressed.right || state.right };
   };
 
-  const setFinger = (id: number, down: boolean, alone = false): void => {
-    if (down && alone) {
-      fingers = [];
-      held = { ...held, touch: { left: false, right: false } };
-    }
-    if (down === fingers.includes(id)) return;
+  const countFinger = (id: number, down: boolean, alone = false): boolean => {
+    if (down && alone) fingers = [];
+    if (down === fingers.includes(id)) return false;
     fingers = down ? [...fingers, id] : fingers.filter((other) => other !== id);
+    return true;
+  };
+
+  const setFinger = (id: number, down: boolean, alone = false): void => {
+    if (down && alone) held = { ...held, touch: { left: false, right: false } };
+    if (!countFinger(id, down, alone)) return;
     if (!down) {
       // A lift only lets go: a finger that moves up takes over a held button and presses none.
       setButtons("touch", {
@@ -172,6 +180,7 @@ export function createPlayerInput(): PlayerInput {
     },
     setButtons,
     setFinger,
+    countFinger,
     leans: (id) => fingers[0] === id,
     setInFlight(on) {
       inFlight = on;
