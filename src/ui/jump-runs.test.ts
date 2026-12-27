@@ -64,7 +64,7 @@ function scriptedInput(hands: (frame: number) => FrameInput = handsAt): PlayerIn
     letGo: noop,
     setRightTouchIsBothButtons: noop,
     setFinger: noop,
-    countFinger: () => false,
+    countFinger: noop,
     leans: () => false,
     setInFlight: noop,
     release: noop,
