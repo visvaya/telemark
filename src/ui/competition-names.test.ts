@@ -184,7 +184,20 @@ describe("the short names of a table", () => {
   });
 
   it("pass over a form that would read as a third name", () => {
-    expect(shortNamesOf("Adam Kowalski", "Adam Kowalska", "Kowalski")).toEqual(["A. Kowalski", "Kowalska", "Kowalski"]);
+    expect(shortNamesOf("Adam Kowalski", "Adam Kowalska", "Kowalski")).toEqual([
+      "A. Ko\u2026ski",
+      "Kowalska",
+      "Kowalski",
+    ]);
+  });
+
+  it("keep the initial and the end of the surname where two families of first names share both surnames", () => {
+    expect(shortNamesOf("Adam Kowalski", "Adam Kowalska", "Bob Kowalski", "Bob Kowalska")).toEqual([
+      "A. Ko\u2026ski",
+      "A. Ko\u2026ska",
+      "B. Ko\u2026ski",
+      "B. Ko\u2026ska",
+    ]);
   });
 
   it("go by the full names where only the first names differ", () => {
