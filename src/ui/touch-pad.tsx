@@ -1,5 +1,6 @@
 import { Fragment, useRef, type PointerEvent as ReactPointerEvent } from "react";
 import { UI_TEXT } from "../text/ui-text";
+import { withoutTapClicks } from "./tap-clicks";
 
 interface TouchPadProps {
   side: "left" | "right";
@@ -38,6 +39,7 @@ export function TouchPad({ side, label, hints, inert, idle, onPress, onDrag }: T
       type="button"
       className={`touch-pad touch-pad-${side}${idle ? " touch-pad-idle" : ""}`}
       inert={inert}
+      ref={withoutTapClicks}
       aria-label={UI_TEXT.jumpScreen.padName(label, [UI_TEXT.jumpScreen.padKey[side], ...hints])}
       onPointerDown={(e) => {
         try {
