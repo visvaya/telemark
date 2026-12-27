@@ -112,13 +112,17 @@ export async function readSave(backend: StorageBackend): Promise<{ save: SaveDat
   return save === null ? null : { save, teamRead: team !== undefined };
 }
 
-async function readKeys(backend: StorageBackend) {
-  const save = await readText(backend, SAVE_KEY);
-  const team = await readText(backend, TEAM_CONTEST_KEY);
-  return { save, team, challenge: await readText(backend, CHALLENGE_KEY) };
+type KeyTexts = Record<"save" | "team" | "challenge", string | null | undefined>;
+
+/** The texts of the keys, reading only those not in `known`. */
+async function readKeys(backend: StorageBackend, known: Partial<KeyTexts> = {}): Promise<KeyTexts> {
+  const text = (kept: string | null | undefined, key: string) => (kept === undefined ? readText(backend, key) : kept);
+  const save = await text(known.save, SAVE_KEY);
+  const team = await text(known.team, TEAM_CONTEST_KEY);
+  return { save, team, challenge: await text(known.challenge, CHALLENGE_KEY) };
 }
 
-const parsedKeys = ({ save, team, challenge }: Awaited<ReturnType<typeof readKeys>>): SaveData =>
+const parsedKeys = ({ save, team, challenge }: KeyTexts): SaveData =>
   parseSave(save ?? null, team ?? null, challenge ?? null);
 
 export async function loadSave(backend: StorageBackend): Promise<SaveData> {
@@ -130,12 +134,17 @@ const STARTUP_READ = { TRIES: 3, PAUSE_MS: 100 } as const;
 
 const pause = (waitMs: number) => new Promise((resolve) => setTimeout(resolve, waitMs));
 
-/** The keys as read once every read succeeds, or as read by the last of `tries`. */
-async function startupKeys(backend: StorageBackend, wait: typeof pause, tries: number) {
-  const keys = await readKeys(backend);
+/** The keys, each as first read; one that cannot be read is tried again, `tries` times in all. */
+async function startupKeys(
+  backend: StorageBackend,
+  wait: typeof pause,
+  tries: number,
+  known?: KeyTexts,
+): Promise<KeyTexts> {
+  const keys = await readKeys(backend, known);
   if (tries === 1 || !Object.values(keys).includes(undefined)) return keys;
   await wait(STARTUP_READ.PAUSE_MS);
-  return startupKeys(backend, wait, tries - 1);
+  return startupKeys(backend, wait, tries - 1, keys);
 }
 
 /**

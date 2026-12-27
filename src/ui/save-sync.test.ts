@@ -378,6 +378,22 @@ describe("a window whose first read of the stored save failed", () => {
     expect(plain(await loadSave(memory))).toEqual(plain(soundOff(stored)));
   });
 
+  it("keeps the save it has read when only a later try cannot read it", async () => {
+    const memory = memoryBackend();
+    await saveSave(memory, stored);
+    let starting = true;
+    let saveReads = 0;
+    const get = (key: string) => {
+      const fails = starting && (key === TEAM_CONTEST_KEY || (key === SAVE_KEY && ++saveReads > 1));
+      return fails ? Promise.reject(new Error("read")) : memory.get(key);
+    };
+    const here = await started({ ...memory, name: "localStorage", get }, { onRead: () => void (starting = false) });
+    await here.change(soundOff);
+    const kept = await loadSave(memory);
+    expect(kept.settings).toEqual(soundOff(stored).settings);
+    expect(kept.contests.individual).toEqual(stored.contests.individual);
+  });
+
   it("stores a change made between a failed read and a good one on top of what is stored by then", async () => {
     const { memory, backend } = failingFirst(1, SAVE_KEY);
     await saveSave(memory, stored);
