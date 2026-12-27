@@ -550,6 +550,8 @@ export const messages: Messages = {
     signFontName: { pixel: "en pixels", system: "celle de l'appareil" },
     leanTilt: "Inclinaison\u00a0: téléphone",
     leanFinger: "Inclinaison\u00a0: au doigt",
+    touchAreaZones: "Tactile\u00a0: deux zones",
+    touchAreaScreen: "Tactile\u00a0: tout l'écran",
     sensitivityGroup: "Sensibilité des commandes",
     sensitivityDown: "Moins sensible",
     sensitivityUp: "Plus sensible",
@@ -759,7 +761,12 @@ export const messages: Messages = {
   howTo: {
     title: "Comment sauter",
     steering: "Commandes",
-    steeringName: { mouse: "souris et clavier", touch: "zones G et D", tilt: "en penchant le téléphone" },
+    steeringName: {
+      mouse: "souris et clavier",
+      touch: "zones G et D",
+      screen: "tout l'écran",
+      tilt: "en penchant le téléphone",
+    },
     stepTitles: ["Départ", "Impulsion", "Vol", "Télémark", "Réception sur les deux pieds", "Saut suivant", "Menu"],
     steps: {
       mouse: mouseSteps(true),
@@ -783,6 +790,11 @@ export const messages: Messages = {
       ],
     },
     mouseWithoutLetters: mouseSteps(false),
+    wholeScreen: {
+      flight:
+        "Tu fais glisser un pouce vers le haut et le bas n'importe où sur l'écran, et le sauteur s'incline. Le pouce peut y rester pendant tout le vol\u00a0; tu peux aussi le lever et le reposer. Un pouce seul ne fait qu'incliner le sauteur en vol.",
+      telemark: `${TELEMARK} Tu gardes un pouce sur l'écran et, juste avant de toucher le sol, tu touches l'écran avec l'autre pouce, de préférence environ 0,4 seconde avant la réception. Un second toucher de ce pouce tout de suite après le premier donne un télémark serré\u00a0; plus l'intervalle est long, plus le télémark est large.`,
+    },
     competitionTitle: "Compétition",
     competition: [
       {
@@ -877,6 +889,7 @@ export const messages: Messages = {
       const how = {
         mouse: `Bouton gauche de la souris${letters ? " ou Z" : ""}\u00a0: départ\u00a0; les deux boutons${letters ? " ou Z et X" : ""}\u00a0: impulsion\u00a0; souris ou flèches\u00a0: inclinaison\u00a0; un bouton juste avant le sol\u00a0: télémark\u00a0; vite l'autre bouton\u00a0: télémark serré\u00a0; les deux à la fois\u00a0: réception sur les deux pieds\u00a0; après le saut, bouton gauche${contest || !letters ? "" : " ou R"}\u00a0: ${next}${letters ? "\u00a0; P\u00a0: replay\u00a0; S\u00a0: garder le saut" : ""}\u00a0; pendant le replay, Espace ou un clic\u00a0: pause\u00a0; Esc\u00a0: menu avec les réglages et l'aide.`,
         touch: `Zone G\u00a0: départ et inclinaison en faisant glisser le doigt\u00a0; zones G et D à la fois\u00a0: impulsion\u00a0; zone D juste avant le sol\u00a0: télémark\u00a0; vite D encore\u00a0: télémark serré\u00a0; zones G et D à la fois\u00a0: réception sur les deux pieds\u00a0; après le saut, zone G\u00a0: ${next}\u00a0; pendant le replay, toucher l'image\u00a0: pause\u00a0; bouton pause\u00a0: menu avec les réglages et l'aide.`,
+        screen: `Toucher l'écran\u00a0: départ\u00a0; deux pouces à la fois\u00a0: impulsion\u00a0; glisser un pouce\u00a0: inclinaison\u00a0; un pouce sur l'écran et l'autre juste avant le sol\u00a0: télémark\u00a0; vite un second toucher\u00a0: télémark serré\u00a0; deux pouces à la fois\u00a0: réception sur les deux pieds\u00a0; après le saut, toucher l'écran\u00a0: ${next}\u00a0; pendant le replay, toucher l'image\u00a0: pause\u00a0; bouton pause\u00a0: menu avec les réglages et l'aide.`,
         tilt: `Toucher l'écran\u00a0: départ\u00a0; deux pouces à la fois\u00a0: impulsion\u00a0; pencher le téléphone\u00a0: inclinaison\u00a0; un pouce juste avant le sol\u00a0: télémark\u00a0; vite l'autre pouce\u00a0: télémark serré\u00a0; deux pouces à la fois\u00a0: réception sur les deux pieds\u00a0; après le saut, toucher l'écran\u00a0: ${next}\u00a0; pendant le replay, toucher l'image\u00a0: pause\u00a0; bouton pause\u00a0: menu avec les réglages et l'aide.`,
       };
       return `Saut sur le tremplin ${hillLabel}. ${how[controls]}`;
@@ -1017,6 +1030,11 @@ export const messages: Messages = {
         telemark: "D JUSTE AVANT LE SOL : TÉLÉMARK",
         width: "VITE ENCORE D : TÉLÉMARK SERRÉ",
         twoFeet: "G+D : SUR LES DEUX PIEDS",
+      },
+      screen: {
+        lean: "GLISSE UN POUCE : INCLINAISON",
+        telemark: "2E POUCE AVANT LE SOL : TÉLÉMARK",
+        width: "VITE ENCORE : TÉLÉMARK SERRÉ",
       },
       tilt: {
         replay: "TOUCHE L'IMAGE : PAUSE",

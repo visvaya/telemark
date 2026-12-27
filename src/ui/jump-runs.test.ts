@@ -63,6 +63,10 @@ function scriptedInput(hands: (frame: number) => FrameInput = handsAt): PlayerIn
     setLeftTouchLeansOnly: noop,
     letGo: noop,
     setRightTouchIsBothButtons: noop,
+    setFinger: noop,
+    countFinger: () => false,
+    leans: () => false,
+    setInFlight: noop,
     release: noop,
     addMotion: noop,
     setLeanKeys: noop,
@@ -76,6 +80,10 @@ function scriptedInput(hands: (frame: number) => FrameInput = handsAt): PlayerIn
 interface SetUp {
   bot?: boolean;
   touch?: boolean;
+  /** Hands of finger steering on the whole screen rather than on the zones. */
+  wholeScreen?: boolean;
+  /** Finger steering's fingers on a phone that is tilted to lean. */
+  tilt?: boolean;
   /** Hands that take the place of the ones above. */
   player?: PlayerInput;
   /** A jump of the daily challenge. */
@@ -90,7 +98,14 @@ const BOT = { startFrame: 70, takeoffLeadM: 3, landingHeightM: 2, leanPattern: (
  * land (src/sim/test-support/synthetic.ts); with `touch` they are the touch zones of finger steering, pressed by the
  * test; otherwise they keep to `handsAt`.
  */
-function setUp({ bot = false, touch = false, player, challenge = null }: SetUp = {}) {
+function setUp({
+  bot = false,
+  touch = false,
+  wholeScreen = false,
+  tilt = false,
+  player,
+  challenge = null,
+}: SetUp = {}) {
   /** Set by `freeze`: the screen renders no more, so the live view stays as it was (React applies later). */
   let stale = false;
   if (!hill) throw new Error("no hill");
@@ -119,7 +134,7 @@ function setUp({ bot = false, touch = false, player, challenge = null }: SetUp =
       record: undefined,
       recordSave: "saved",
       settings: { ...DEFAULT_SETTINGS, vibration: true },
-      controls: touch ? "touch" : "mouse",
+      controls: touch ? (tilt ? "tilt" : wholeScreen ? "screen" : "touch") : "mouse",
       scenery: { lighting: "day", snowfall: false, fog: false },
       sceneryChosen: false,
       replay: null,
@@ -510,10 +525,10 @@ describe("training and its replay", () => {
 const TAKEOFF_LEAD_M = 4;
 
 /** A training steered by finger, taken off and in flight, with what taps the zones and steps it on from there. */
-function inFlight() {
+function inFlight(wholeScreen = false, tilt = false) {
   if (!hill) throw new Error("no hill");
   const edgeXM = hill.profile.takeoffXM;
-  const t = setUp({ touch: true });
+  const t = setUp({ touch: true, wholeScreen, tilt });
   const input = t.input();
   const run = t.runs.current();
   const logic = () => run.now().jump.state.logic;
@@ -563,6 +578,119 @@ describe("the touch zones", () => {
     stepUntil(() => logic().phase !== PHASE.gate);
     expect(logic().phase).toBe(PHASE.inrun);
   });
+});
+
+/** Two fingers put down after the touchdown and held until the jumper stops, then one of them lifted. */
+const liftOneOfTwoHeld = (tilt: boolean, contestNext?: () => void) => {
+  const { t, input, run, logic } = inFlight(true, tilt);
+  if (contestNext) t.setContestNext(contestNext);
+  for (let f = 0; f < MAX_FRAMES && !logic().finished; f++) {
+    run.step(1);
+    run.settle(false);
+  }
+  input.setFinger(1, true);
+  input.setFinger(2, true);
+  t.playOut();
+  input.setFinger(2, false);
+  run.step(1);
+  run.settle(false);
+  return { input, run, logic };
+};
+
+describe("the whole screen", () => {
+  it("leans in flight with one finger, lands with the next and ends the preparation with it again", () => {
+    const { input, run, logic, stepUntil } = inFlight(true);
+    input.setFinger(1, true);
+    run.step(20);
+    expect(logic().phase).toBe(PHASE.flight);
+    input.setFinger(2, true);
+    input.setFinger(2, false);
+    stepUntil(() => logic().phase === PHASE.landingPrep);
+    run.step(5);
+    input.setFinger(2, true);
+    run.step(1);
+    expect(logic().phase).toBe(PHASE.landing);
+  });
+
+  it("lands on a telemark with the second finger when the first has stayed down through a wait", () => {
+    const { input, run, logic, stepUntil } = inFlight(true);
+    input.setFinger(1, true);
+    run.step(3);
+    // What a pause and a resume do to the hands.
+    input.letGo();
+    run.step(3);
+    input.setFinger(2, true);
+    input.setFinger(2, false);
+    stepUntil(() => logic().phase === PHASE.landingPrep);
+    run.step(5);
+    expect(logic().phase).toBe(PHASE.landingPrep);
+  });
+
+  it("starts a jump begun again only by a new touch, while a finger rests on the screen", () => {
+    const { t, input, run, logic, stepUntil } = inFlight(true);
+    input.setFinger(1, true);
+    t.runs.controls.restart();
+    run.step(150);
+    expect(logic().phase).toBe(PHASE.gate);
+    input.setFinger(2, true);
+    input.setFinger(2, false);
+    stepUntil(() => logic().phase === PHASE.inrun);
+  });
+
+  it.each([false, true])("goes on to the next jump on a tap beside a finger never lifted (tilt: %s)", (tilt) => {
+    const { t, input, run, logic } = inFlight(true, tilt);
+    const tapOther = () => {
+      input.setFinger(2, true);
+      input.setFinger(2, false);
+    };
+    // With the tilted phone a finger put down in flight would land, so it comes to rest after the landing.
+    if (!tilt) input.setFinger(1, true);
+    run.step(10);
+    tapOther();
+    run.step(5);
+    tapOther();
+    for (let f = 0; f < MAX_FRAMES && !logic().finished; f++) {
+      run.step(1);
+      run.settle(false);
+    }
+    if (tilt) input.setFinger(1, true);
+    t.playOut();
+    tapOther();
+    run.step(1);
+    run.settle(false);
+    expect(logic()).toMatchObject({ phase: PHASE.gate, finished: false });
+  });
+
+  it("lands with a telemark, not on two feet, when the tilted phone's first finger has stayed down through a wait", () => {
+    const { input, run, logic, stepUntil } = inFlight(true, true);
+    input.setFinger(1, true);
+    input.letGo();
+    run.step(3);
+    input.setFinger(2, true);
+    input.setFinger(2, false);
+    stepUntil(() => logic().phase !== PHASE.flight);
+    expect(logic().phase).toBe(PHASE.landingPrep);
+  });
+
+  it.each([false, true])(
+    "stays on the finished jump when one of two fingers held to the notes lifts (tilt: %s)",
+    (tilt) => {
+      expect(liftOneOfTwoHeld(tilt).logic().finished).toBe(true);
+    },
+  );
+
+  it.each([false, true])(
+    "goes on to a competition's next jumper by a new touch, not by such a lift (tilt: %s)",
+    (tilt) => {
+      let wentOn = 0;
+      const { input, run } = liftOneOfTwoHeld(tilt, () => wentOn++);
+      expect(wentOn).toBe(0);
+      input.setFinger(2, true);
+      run.step(1);
+      run.settle(false);
+      expect(wentOn).toBe(1);
+    },
+  );
 });
 
 /** The challenge's jump of the day on the test hill, with what the run tells the screen. */

@@ -197,8 +197,9 @@ function phaseLabel(s: JumpSimState): string {
 }
 
 /**
- * What the screen asks for, per way of playing. With finger steering the buttons are the zones L and P; with
- * tilt steering there are no zones: the first thumb on the screen is the left button and the second the right.
+ * What the screen asks for, per way of playing. On the zones the buttons are L and P; with tilt steering, or a
+ * finger on the whole screen, there are no zones: the first thumb on the screen is the left button and the second
+ * the right.
  */
 interface Prompts {
   nextJump: string;
@@ -220,7 +221,9 @@ interface Prompts {
 }
 
 export function prompt(m: JumpViewModel, nextJumpAllowed: boolean): readonly string[] {
-  const prompts: Readonly<Record<ControlScheme, Prompts>> = UI_TEXT.hud.prompts;
+  const { mouse, touch, tilt, screen: ownOfScreen } = UI_TEXT.hud.prompts;
+  // The whole screen is tapped as with a tilted phone; only its leaning and its telemark read differently.
+  const prompts: Readonly<Record<ControlScheme, Prompts>> = { mouse, touch, tilt, screen: { ...tilt, ...ownOfScreen } };
   const text = prompts[m.controls];
   const next = m.onwards === true ? text.onward : text.nextJump;
   if (m.replay) {

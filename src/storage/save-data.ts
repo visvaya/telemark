@@ -29,6 +29,8 @@ export interface HillRecord {
 }
 
 type LeanControl = "drag" | "tilt";
+/** Where a finger that leans the jumper steers: on the two zones, or anywhere on the screen. */
+export type TouchArea = "zones" | "screen";
 /** Time of day of the hills: chosen at random per visit, or a fixed one. */
 export type SceneryChoice = "varied" | "day" | "dusk" | "night";
 /** The choices in the order the lists show them. */
@@ -58,6 +60,8 @@ export interface Settings {
    * falls back to the finger where the phone has no motion sensor or the player says no to it.
    */
   leanControl: LeanControl;
+  /** Where a finger steers while it leans the jumper (added after version 2 too; the zones). */
+  touchArea: TouchArea;
   vibration: boolean;
   /** Added after version 2 was introduced; older saves read it as the default. */
   scenery: SceneryChoice;
@@ -130,6 +134,7 @@ const DEFAULT_REPLAY_SETTINGS: ReplaySettings = { recentCount: 5, maxAgeDays: nu
 
 export const DEFAULT_SETTINGS: Settings = {
   leanControl: "tilt",
+  touchArea: "zones",
   vibration: true,
   scenery: "varied",
   weather: "varied",
@@ -319,6 +324,7 @@ function parseSettings(v: unknown): Settings {
   const hillHints = field(v, "hillHints") ?? field(v, "flightHints");
   return {
     leanControl: lean === "tilt" || lean === "drag" ? lean : DEFAULT_SETTINGS.leanControl,
+    touchArea: field(v, "touchArea") === "screen" ? "screen" : DEFAULT_SETTINGS.touchArea,
     vibration: typeof vibration === "boolean" ? vibration : DEFAULT_SETTINGS.vibration,
     scenery: SCENERY_CHOICES.find((s) => s === scenery) ?? DEFAULT_SETTINGS.scenery,
     weather: WEATHER_CHOICES.find((w) => w === weather) ?? DEFAULT_SETTINGS.weather,

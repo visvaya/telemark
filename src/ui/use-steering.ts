@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
-import { createPlayerInput, thumbButtons, thumbsAfter, type ButtonSide } from "../game/player-input";
+import { createPlayerInput, type ButtonSide } from "../game/player-input";
 import { sensitivityGain } from "../game/sensitivity";
 import {
   TILT_AT_REST,
@@ -9,9 +9,9 @@ import {
   tiltSupported,
   type TiltState,
 } from "../game/tilt-input";
-import type { ControlScheme } from "../render/jump-view";
 import type { Settings } from "../storage/save-data";
 import { UI_TEXT } from "../text/ui-text";
+import { steeringOf } from "./how-to-jump-text";
 import { useLatest } from "./use-latest";
 import { useNote } from "./use-note";
 
@@ -58,8 +58,6 @@ function useSensorCheck(tiltOn: boolean, sensedRef: RefObject<boolean>, giveUp: 
 export function useSteering(touch: boolean, settings: Settings, onSettings: (change: Partial<Settings>) => void) {
   const inputRef = useRef(createPlayerInput());
   const tiltRef = useRef<TiltReading>({ on: false, pitch: null, follow: TILT_AT_REST });
-  /** With tilt steering: the halves of the screen being touched, in the order they were touched. */
-  const thumbsRef = useRef<readonly ButtonSide[]>([]);
   const [tiltOn, setTiltOn] = useState(false);
   const [tiltNote, setTiltNote] = useNote("");
   /** Whether the player is to be asked about tilting: the browser gives the sensor only after a tap (iOS). */
@@ -68,7 +66,7 @@ export function useSteering(touch: boolean, settings: Settings, onSettings: (cha
   const sensedRef = useRef(false);
   /** The latest way to change the settings, for the timers and promises that outlive a render. */
   const onSettingsRef = useLatest(onSettings);
-  const controls: ControlScheme = touch ? (tiltOn ? "tilt" : "touch") : "mouse";
+  const controls = steeringOf(touch, tiltOn, settings.touchArea);
 
   // Notes about the motion sensor go away on their own.
   useEffect(() => {
@@ -76,6 +74,9 @@ export function useSteering(touch: boolean, settings: Settings, onSettings: (cha
     const timer = setTimeout(() => setTiltNote(""), TILT_NOTE_MS);
     return () => clearTimeout(timer);
   }, [tiltNote, setTiltNote]);
+
+  /** Lets go of the touch buttons when the way of steering changes under the player's fingers. */
+  const releaseTouch = useCallback(() => inputRef.current.release("touch"), []);
 
   // Tilt steering (the default) is switched on where the browser gives the sensor without asking or remembers
   // the permission. Where it asks first, the player is asked, as the request needs a tap; where it has no sensor
@@ -92,6 +93,8 @@ export function useSteering(touch: boolean, settings: Settings, onSettings: (cha
       if (cancelled) return;
       tiltRef.current.on = granted;
       tiltRef.current.follow = TILT_AT_REST;
+      // A finger that went down on a zone before the answer would keep its button held.
+      if (granted) releaseTouch();
       setTiltOn(granted);
       setTiltQuestion(!granted && tiltAsksFirst());
       if (!granted && !tiltAsksFirst()) onSettingsRef.current({ leanControl: "drag" });
@@ -99,7 +102,7 @@ export function useSteering(touch: boolean, settings: Settings, onSettings: (cha
     return () => {
       cancelled = true;
     };
-  }, [touch, wantsTilt, onSettingsRef]);
+  }, [touch, wantsTilt, onSettingsRef, releaseTouch]);
 
   useEffect(() => {
     const onOrientation = (e: DeviceOrientationEvent) => {
@@ -112,23 +115,27 @@ export function useSteering(touch: boolean, settings: Settings, onSettings: (cha
     return () => globalThis.removeEventListener("deviceorientation", onOrientation);
   }, []);
 
-  /** Lets go of the touch buttons when the way of steering changes under the player's fingers. */
-  const releaseTouch = useCallback(() => {
-    thumbsRef.current = [];
-    inputRef.current.release("touch");
-  }, []);
-  /** A touch of a zone, or of a half of the screen with tilt steering, as game buttons. */
-  const pressZone = (side: ButtonSide, down: boolean) => {
-    if (!tiltRef.current.on) {
-      inputRef.current.setButton("touch", side, down);
+  // A finger down while the choice of where to touch changes would keep a button of the old way held.
+  useEffect(releaseTouch, [releaseTouch, settings.touchArea]);
+  /**
+   * A finger on or off a zone, or a half of the screen where the whole screen steers, as game buttons. `padHeld` tells
+   * whether that zone still has a finger, `alone` that no other touch is on the screen.
+   */
+  const pressZone = (side: ButtonSide, finger: number, down: boolean, padHeld: boolean, alone = false) => {
+    const zones = !tiltRef.current.on && settings.touchArea === "zones";
+    if (!zones) {
+      inputRef.current.setFinger(finger, down, alone);
       return;
     }
-    thumbsRef.current = thumbsAfter(thumbsRef.current, side, down);
-    inputRef.current.setButtons("touch", thumbButtons(thumbsRef.current));
+    inputRef.current.countFinger(finger, down, alone);
+    // A zone is pressed by each new finger and let go by its last one: a lift beside another presses nothing.
+    if (down || !padHeld) inputRef.current.setButton("touch", side, down);
   };
-  /** A drag on the left zone leans like the mouse; with tilt steering a finger resting there must not add to it. */
-  const dragZone = (dy: number) => {
-    if (!tiltRef.current.on) inputRef.current.addMotion(dy * sensitivityGain(settings.sensitivity.drag));
+  /** A dragged finger leans like the mouse; with tilt steering a finger resting there must not add to it. */
+  const dragZone = (side: ButtonSide, finger: number, dy: number) => {
+    if (tiltRef.current.on) return;
+    if (settings.touchArea === "screen" ? !inputRef.current.leans(finger) : side !== "left") return;
+    inputRef.current.addMotion(dy * sensitivityGain(settings.sensitivity.drag));
   };
   /** The finger leans the jumper from now on, with a note saying why when there is one. */
   const fingerFromNowOn = useCallback(
@@ -180,7 +187,6 @@ export function useSteering(touch: boolean, settings: Settings, onSettings: (cha
   /** Nothing held and the phone taken as it is now, for a jump that starts again or goes on after waiting. */
   const resetHands = useCallback(() => {
     inputRef.current.letGo();
-    thumbsRef.current = [];
     tiltRef.current.follow = TILT_AT_REST;
   }, []);
 

@@ -528,6 +528,8 @@ export const messages: Messages = {
     signFontName: { pixel: "pikselifontti", system: "laitteen fontti" },
     leanTilt: "Noja: kallistamalla",
     leanFinger: "Noja: sormella",
+    touchAreaZones: "Kosketus: kaksi kenttää",
+    touchAreaScreen: "Kosketus: koko näyttö",
     sensitivityGroup: "Ohjauksen herkkyys",
     sensitivityDown: "Vähemmän herkkä",
     sensitivityUp: "Herkempi",
@@ -729,7 +731,12 @@ export const messages: Messages = {
   howTo: {
     title: "Näin hypätään",
     steering: "Ohjaus",
-    steeringName: { mouse: "hiiri ja näppäimistö", touch: "kentät V ja O", tilt: "puhelimen kallistus" },
+    steeringName: {
+      mouse: "hiiri ja näppäimistö",
+      touch: "kentät V ja O",
+      screen: "koko näyttö",
+      tilt: "puhelimen kallistus",
+    },
     stepTitles: ["Lähtö", "Ponnistus", "Lento", "Telemark", "Tasajalka-alastulo", "Seuraava hyppy", "Valikko"],
     steps: {
       mouse: mouseSteps(true),
@@ -753,6 +760,11 @@ export const messages: Messages = {
       ],
     },
     mouseWithoutLetters: mouseSteps(false),
+    wholeScreen: {
+      flight:
+        "Liu'utat peukaloa ylös ja alas missä tahansa näytöllä, niin hyppääjän noja muuttuu. Peukalo voi olla paikallaan koko lennon ajan; voit myös nostaa sen ja laskea uudelleen. Yksi peukalo yksinään vain muuttaa nojaa lennossa.",
+      telemark: `${TELEMARK} Pidät yhden peukalon näytöllä ja juuri ennen maata kosketat näyttöä toisella peukalolla, mieluiten noin 0,4 sekuntia ennen alastuloa. Heti perään tehty toinen kosketus samalla peukalolla tekee kapean telemarkin; mitä pidempi väli, sitä leveämpi.`,
+    },
     competitionTitle: "Kilpailut",
     competition: [
       {
@@ -844,6 +856,7 @@ export const messages: Messages = {
       const how = {
         mouse: `Hiiren vasen painike${letters ? " tai Z" : ""}: lähtö; molemmat painikkeet${letters ? " tai Z ja X" : ""}: ponnistus; hiiri tai nuolet: noja; painike juuri ennen maata: telemark; nopeasti toinen painike: kapea telemark; molemmat yhtä aikaa: tasajalka-alastulo; hypyn jälkeen vasen painike${contest || !letters ? "" : " tai R"}: ${next}${letters ? "; P: uusinta; S: hypyn säilytys" : ""}; uusinnassa välilyönti tai klikkaus: tauko; Esc: valikko, asetukset ja ohjeet.`,
         touch: `Kenttä V: lähtö ja noja sormea liu'uttamalla; kentät V ja O yhtä aikaa: ponnistus; kenttä O juuri ennen maata: telemark; nopeasti toinen O: kapea telemark; kentät V ja O yhtä aikaa: tasajalka-alastulo; hypyn jälkeen kenttä V: ${next}; uusinnassa kuvan kosketus: tauko; taukopainike: valikko, asetukset ja ohjeet.`,
+        screen: `Näytön kosketus: lähtö; kaksi peukaloa yhtä aikaa: ponnistus; peukalon liu'utus: noja; yksi peukalo näytöllä ja toinen juuri ennen maata: telemark; nopeasti uusi kosketus: kapea telemark; kaksi peukaloa yhtä aikaa: tasajalka-alastulo; hypyn jälkeen näytön kosketus: ${next}; uusinnassa kuvan kosketus: tauko; taukopainike: valikko, asetukset ja ohjeet.`,
         tilt: `Näytön kosketus: lähtö; kaksi peukaloa yhtä aikaa: ponnistus; puhelimen kallistus: noja; yksi peukalo juuri ennen maata: telemark; nopeasti toinen peukalo: kapea telemark; kaksi peukaloa yhtä aikaa: tasajalka-alastulo; hypyn jälkeen näytön kosketus: ${next}; uusinnassa kuvan kosketus: tauko; taukopainike: valikko, asetukset ja ohjeet.`,
       };
       return `Hyppy, mäki ${hillLabel}. ${how[controls]}`;
@@ -975,6 +988,11 @@ export const messages: Messages = {
         telemark: "O JUURI ENNEN MAATA: TELEMARK",
         width: "NOPEASTI TAAS O: KAPEA TELEMARK",
         twoFeet: "V+O: TASAJALKA",
+      },
+      screen: {
+        lean: "LIU'UTA PEUKALOA: NOJA",
+        telemark: "TOINEN PEUKALO ENNEN MAATA: TELEMARK",
+        width: "NOPEASTI UUDESTAAN: KAPEA TELEMARK",
       },
       tilt: {
         replay: "KOSKETA KUVAA: TAUKO",

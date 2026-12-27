@@ -85,6 +85,7 @@ describe("save data", () => {
     const outfit = { pants: 1, sleeves: 2, gloves: 3, helmet: 4, skis: 11 };
     const chosen: Settings = {
       leanControl: "tilt",
+      touchArea: "screen",
       vibration: false,
       scenery: "night",
       weather: "snowFog",
@@ -123,6 +124,7 @@ describe("save data", () => {
     const older = { ...save, settings: { leanControl: "tilt", vibration: false } };
     expect(parseSave(JSON.stringify(older)).settings.sensitivity).toEqual({ mouse: 5, drag: 5, tilt: 5 });
     expect(parseSave(JSON.stringify(older)).settings.hillHints).toBe(true);
+    expect(parseSave(JSON.stringify(older)).settings.touchArea).toBe("zones");
     expect(parseSave(JSON.stringify(older)).settings.weather).toBe("varied");
     expect(parseSave(JSON.stringify(older)).settings.competition).toEqual(DEFAULT_SETTINGS.competition);
     expect(parseSave(JSON.stringify(older)).settings.countVisits).toBe(true);
@@ -139,6 +141,7 @@ describe("save data", () => {
       ...save,
       settings: {
         leanControl: "joystick",
+        touchArea: "picture",
         vibration: "yes",
         scenery: "dawn",
         weather: "hail",

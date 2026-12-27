@@ -37,6 +37,7 @@ describe("sensitivity of the lean", () => {
     const levels = { mouse: 3, drag: 7, tilt: 9 };
     expect(sensitivityFor(levels, "mouse")).toBe(3);
     expect(sensitivityFor(levels, "touch")).toBe(7);
+    expect(sensitivityFor(levels, "screen")).toBe(7);
     expect(sensitivityFor(levels, "tilt")).toBe(9);
   });
 

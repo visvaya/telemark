@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { UI_TEXT } from "../text/ui-text";
-import { howToJump, type Steering } from "./how-to-jump-text";
+import { howToJump, steeringOf, type Steering } from "./how-to-jump-text";
 
-const ALL: readonly Steering[] = ["mouse", "touch", "tilt"];
+const ALL: readonly Steering[] = ["mouse", "touch", "screen", "tilt"];
 
 /** The single-letter shortcuts a text names as words of their own ("Z", "R"), in the order of the game's list. */
 const letterKeysIn = (text: string): string[] => {
@@ -15,6 +15,8 @@ const text = (steering: Steering, letterShortcuts = true): string =>
   howToJump(steering, letterShortcuts)
     .map((step) => step.text)
     .join(" ");
+
+const screenStep = (title: string): string => howToJump("screen").find((each) => each.title === title)?.text ?? "";
 
 describe("how to jump", () => {
   it("tells the same steps in the same order for every way of steering, none of them empty", () => {
@@ -53,7 +55,14 @@ describe("how to jump", () => {
     // The menu is where a jump is watched and kept, in the words of a touch screen's announcement.
     expect(off).toContain("skok obejrzysz i zachowasz w menu");
     // The other ways of steering never named them.
-    for (const steering of ["touch", "tilt"] as const) expect(text(steering, false)).toBe(text(steering));
+    for (const steering of ["touch", "screen", "tilt"] as const) expect(text(steering, false)).toBe(text(steering));
+  });
+
+  it("tells on the whole screen to slide a thumb, and to land the telemark with the other one", () => {
+    expect(screenStep("Lot")).toContain("Przesuwasz kciuk");
+    expect(screenStep("Telemark")).toContain("drugim kciukiem");
+    // No zones, no keys, and the phone is not tilted.
+    expect(text("screen")).not.toMatch(/pol[ae] [LP]\b|Esc|F11|mysz|obrac|obróc/);
   });
 
   it("names the key that pauses a replay, in the instructions and in the name of the picture", () => {
@@ -86,9 +95,24 @@ describe("the name of the picture of the jump", () => {
     expect(label("touch")).toContain("pola L i P");
     expect(label("tilt")).toContain("kciuk");
     expect(label("tilt")).toContain("przechylanie telefonu");
+    expect(label("screen")).toContain("przesuwanie kciuka");
+    expect(label("screen")).not.toMatch(/pol[ae] [LP]\b|przechylanie telefonu/);
   });
 
   it("says what the press after the jump does in a competition", () => {
     for (const steering of ALL) expect(label(steering, true)).toContain(": dalej;");
+  });
+});
+
+describe("the way of steering", () => {
+  it("is the mouse without a touch screen, whatever the settings of a finger say", () => {
+    expect(steeringOf(false, true, "screen")).toBe("mouse");
+  });
+
+  it("is the tilt where it is on, and otherwise the finger on the zones or on the whole screen", () => {
+    expect(steeringOf(true, true, "screen")).toBe("tilt");
+    expect(steeringOf(true, true, "zones")).toBe("tilt");
+    expect(steeringOf(true, false, "zones")).toBe("touch");
+    expect(steeringOf(true, false, "screen")).toBe("screen");
   });
 });

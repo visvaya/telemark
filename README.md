@@ -49,7 +49,7 @@ feature.
 - 23 built-in hills, from K50 to ski flying hills of K300; the 37 hills of the original become available when you load `Dsj.exe` from your own copy
   of the game. The file is read in the browser and kept only there; nothing from the original is distributed.
 - Mouse, keyboard and touch controls; on phones tilt steering by default, with the finger as the fallback and the
-  choice; haptics where supported.
+  choice, on two areas or, as an option, on the whole screen; haptics where supported.
 - Pixel graphics with a responsive width, time of day (day, dusk, night) and weather (snow, fog).
 - Synthesised sound (Web Audio, no recordings) with a volume of its own; in the settings, the original's sounds for the jumps and the
   menus instead, read from the `Dsj.dat` of your own copy of the game, at a volume of their own on the 0 to 100 scale

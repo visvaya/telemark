@@ -3,7 +3,7 @@ import { requestTiltPermission, tiltSupported } from "../game/tilt-input";
 import { POINTS_RULES, type PointsRule } from "../sim/jump-logic";
 import { SIGN_FONTS, type LanguageChoice, type Settings, type SignFont } from "../storage/save-data";
 import { UI_LANGUAGE, UI_TEXT } from "../text/ui-text";
-import type { Steering } from "./how-to-jump-text";
+import { steeringOf } from "./how-to-jump-text";
 import { LanguageFailedNote, languageOptions } from "./language-choice";
 import { EXTRA_SIGNS } from "./language-signs";
 import { RecordGhostToggle } from "./replay-settings";
@@ -35,7 +35,7 @@ export function SettingsScreen(props: Props) {
   const touch = useMediaQuery(TOUCH_QUERY);
   // Tilting is the default, but a browser without the motion sensor leans with the finger.
   const tiltOn = settings.leanControl === "tilt" && tiltSupported();
-  const controls: Steering = touch ? (tiltOn ? "tilt" : "touch") : "mouse";
+  const controls = steeringOf(touch, tiltOn, settings.touchArea);
   const [tiltRefused, setTiltRefused] = useState(false);
   const toggleTilt = () => {
     if (tiltOn) {

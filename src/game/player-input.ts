@@ -51,22 +51,6 @@ export function rightTouchEndsPreparation(phase: number): boolean {
   return phase === PHASE.landingPrep;
 }
 
-/**
- * With tilt steering there are no zones: the screen is two halves and, as in the Android version of the game,
- * the thumb that touches first is the left button whichever half it is on, and the second one the right
- * button. `down` lists the halves being touched, in the order they were touched.
- */
-export function thumbButtons(down: readonly ButtonSide[]): ButtonState {
-  return { left: down.length > 0, right: down.length > 1 };
-}
-
-/** The halves being touched after one of them is touched or let go. */
-export function thumbsAfter(down: readonly ButtonSide[], half: ButtonSide, touched: boolean): readonly ButtonSide[] {
-  const others = down.filter((side) => side !== half);
-  if (!touched) return others;
-  return down.includes(half) ? down : [...others, half];
-}
-
 const nothingHeld = (): Record<ButtonSource, ButtonState> => ({
   mouse: { left: false, right: false },
   keys: { left: false, right: false },
@@ -83,6 +67,27 @@ export interface PlayerInput {
   readonly right: boolean;
   setButton: (source: ButtonSource, side: ButtonSide, down: boolean) => void;
   setButtons: (source: ButtonSource, state: ButtonState) => void;
+  /**
+   * A finger on or off the screen where the whole screen steers, without zones (tilt steering, or a finger on the
+   * whole screen): as in the Android version of the game, the finger down longest is the left button and the next one
+   * the right button, wherever they are; later ones do nothing. `letGo`, `reset` and `release` keep the fingers and
+   * lift their buttons: a finger resting since then presses nothing until a second one joins it, which brings both
+   * thumbs back, the first without counting as a new press. `alone` says that no other touch is on the screen, so a
+   * finger still listed was lost with no event.
+   */
+  setFinger: (id: number, down: boolean, alone?: boolean) => void;
+  /**
+   * Counts a finger on a zone, whose button goes by the zone: the whole screen may steer by the time it lifts. Tells
+   * whether that changed the count.
+   */
+  countFinger: (id: number, down: boolean, alone?: boolean) => boolean;
+  /** Whether this finger is the one down longest, which leans the jumper. */
+  leans: (id: number) => boolean;
+  /**
+   * While on, a second finger does not bring back the button of one resting since a wait: in flight the tilted phone
+   * would take it for a press beside the second, a landing on two feet.
+   */
+  setInFlight: (on: boolean) => void;
   /**
    * While on, a touch on the left zone is not a press of the left button (see `leftTouchLeansOnly`). When it
    * goes off, a finger still on the zone stays unpressed until it lifts: only a new touch presses.
@@ -114,6 +119,9 @@ export function createPlayerInput(): PlayerInput {
   /** Frames since a touch of the left zone began while it did not press; a chord with the right zone is recent. */
   let mutedLeftTouchAgeFrames = Number.POSITIVE_INFINITY;
   let rightTouchIsBoth = false;
+  let inFlight = false;
+  /** The fingers on the whole screen, the one down longest first. */
+  let fingers: readonly number[] = [];
 
   const leftHeld = (): boolean => held.mouse.left || held.keys.left || (held.touch.left && !leftTouchMuted);
   const rightHeld = (): boolean => held.mouse.right || held.keys.right || held.touch.right;
@@ -124,6 +132,31 @@ export function createPlayerInput(): PlayerInput {
     if (source === "touch" && !state.left && !leansOnly) leftTouchMuted = false;
     const leftPressed = state.left && !(source === "touch" && leftTouchMuted);
     pressed = { left: pressed.left || leftPressed || secondRightTouch, right: pressed.right || state.right };
+  };
+
+  const countFinger = (id: number, down: boolean, alone = false): boolean => {
+    if (down && alone) fingers = [];
+    if (down === fingers.includes(id)) return false;
+    fingers = down ? [...fingers, id] : fingers.filter((other) => other !== id);
+    return true;
+  };
+
+  const setFinger = (id: number, down: boolean, alone = false): void => {
+    if (down && alone) held = { ...held, touch: { left: false, right: false } };
+    if (!countFinger(id, down, alone)) return;
+    if (!down) {
+      // A lift only lets go: a finger that moves up takes over a held button and presses none.
+      setButtons("touch", {
+        left: held.touch.left && fingers.length > 0,
+        right: held.touch.right && fingers.length > 1,
+      });
+    } else if (fingers.length === 1) {
+      setButtons("touch", { ...held.touch, left: true });
+    } else if (fingers.length === 2) {
+      // The first finger is down beside it, also after a wait that lifted its button: no new touch of the left one.
+      if (!inFlight) held = { ...held, touch: { ...held.touch, left: true } };
+      setButtons("touch", { left: held.touch.left, right: true });
+    }
   };
 
   const letGo = (): void => {
@@ -146,6 +179,12 @@ export function createPlayerInput(): PlayerInput {
       setButtons(source, { ...held[source], [side]: down });
     },
     setButtons,
+    setFinger,
+    countFinger,
+    leans: (id) => fingers[0] === id,
+    setInFlight(on) {
+      inFlight = on;
+    },
     setLeftTouchLeansOnly(on) {
       leansOnly = on;
       if (on) leftTouchMuted = true;
@@ -155,6 +194,8 @@ export function createPlayerInput(): PlayerInput {
       rightTouchIsBoth = on;
     },
     release(source) {
+      // A button let go like this is no half of a chord.
+      if (source === "touch") mutedLeftTouchAgeFrames = Number.POSITIVE_INFINITY;
       setButtons(source, { left: false, right: false });
     },
     addMotion(dy) {
@@ -181,6 +222,7 @@ export function createPlayerInput(): PlayerInput {
     reset() {
       leansOnly = false;
       rightTouchIsBoth = false;
+      inFlight = false;
       letGo();
     },
   };

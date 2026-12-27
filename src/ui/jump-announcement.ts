@@ -1,6 +1,7 @@
 import { countedPoints, type DisqualificationRule } from "../game/competition";
 import { disqualificationCause } from "../game/training-session";
 import type { JumpLogicState, PointsRule } from "../sim/jump-logic";
+import type { ControlScheme } from "../render/jump-view";
 import { UI_TEXT } from "../text/ui-text";
 import type { ReplayOrigin } from "./jump-replay";
 import { formatDecimal, formatDistance, formatPoints } from "./number-text";
@@ -15,7 +16,7 @@ interface ResultContext {
   pointsRule: PointsRule;
   newRecord: boolean;
   /** How the game is played: it decides what starts the next jump. */
-  controls: "mouse" | "touch" | "tilt";
+  controls: ControlScheme;
   /** A competition jump: a press goes on to the next jumper rather than jumping again. */
   contest?: boolean;
   /** Whether the single-letter keys act; with the mouse steering they are named only if they do (default: they do). */
@@ -60,12 +61,12 @@ function resultParts(
 export function resultAnnouncement(jump: ScoredJump, context: ResultContext): string {
   const { controls } = context;
   const lettersNamed = controls !== "mouse" || context.letterShortcuts !== false;
+  // The whole screen is tapped as with a tilted phone.
+  const spoken = controls === "screen" ? "tilt" : controls;
   // Without the letter keys the mouse is told what a touch screen is: the menu watches and keeps the jump.
-  const ready = T().replayReady[lettersNamed ? controls : "touch"];
+  const ready = T().replayReady[lettersNamed ? spoken : "touch"];
   const next =
-    context.contest === true
-      ? T().contestNext[controls]
-      : T().nextJump[lettersNamed ? controls : "mouseWithoutLetters"];
+    context.contest === true ? T().contestNext[spoken] : T().nextJump[lettersNamed ? spoken : "mouseWithoutLetters"];
   const result = resultParts(jump, context.newRecord, context.pointsRule, context.disqualification);
   const parts = [...result, ready, next];
   return parts.join(UI_TEXT.punctuation.sentenceGap);
