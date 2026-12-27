@@ -296,7 +296,8 @@ test("a screen turned under a resting thumb does not lean the jumper", async ({ 
   // A half turn keeps the width of the window and changes only the angle of the screen.
   await page.evaluate(() => {
     const angle = (screen.orientation.angle + 180) % 360;
-    Object.defineProperty(screen.orientation, "angle", { configurable: true, value: angle });
+    // On the prototype: WebKit may make the object anew, and a value set on the old one would be gone.
+    Object.defineProperty(ScreenOrientation.prototype, "angle", { configurable: true, get: () => angle });
   });
   await thumb.move(right);
   await holdFor(page, TURN_FRAMES);
