@@ -11,19 +11,27 @@ interface TouchPadProps {
   inert: boolean;
   /** Kept in its place but not shown, and touches go through it. */
   idle: boolean;
-  onPress: (down: boolean) => void;
-  onDrag: (dy: number) => void;
+  /** A finger on or off the zone; `held` while the zone still has one, `alone` when no other touch is on the screen. */
+  onPress: (finger: number, down: boolean, held: boolean, alone?: boolean) => void;
+  onDrag: (finger: number, dy: number) => void;
 }
 
+/** Where a finger is, and how the screen is turned: its width, and its angle for a turn that keeps the width. */
+const place = (e: ReactPointerEvent<HTMLButtonElement>) => ({
+  y: e.clientY,
+  // oxlint-disable-next-line typescript/no-unnecessary-condition -- screen.orientation is missing in Safari before 16.4
+  turn: `${window.innerWidth} ${screen.orientation?.angle}`,
+});
+
 /**
- * A touch zone standing in for a mouse button; dragging in the left one leans like the mouse. In flight the
- * left zone only leans and the right one lands (`leftTouchLeansOnly`).
+ * A touch zone standing in for a mouse button; dragging in it leans like the mouse. In flight the left button only
+ * leans and the right one lands (`leftTouchLeansOnly`).
  */
 export function TouchPad({ side, label, hints, inert, idle, onPress, onDrag }: TouchPadProps) {
-  const lastY = useRef(new Map<number, number>());
+  /** Where each finger on the zone was last, and how the screen was turned then. */
+  const fingers = useRef(new Map<number, { y: number; turn: string }>());
   const release = (e: ReactPointerEvent<HTMLButtonElement>) => {
-    lastY.current.delete(e.pointerId);
-    if (lastY.current.size === 0) onPress(false);
+    if (fingers.current.delete(e.pointerId)) onPress(e.pointerId, false, fingers.current.size > 0);
   };
   return (
     <button
@@ -37,17 +45,22 @@ export function TouchPad({ side, label, hints, inert, idle, onPress, onDrag }: T
         } catch {
           // The pointer is already gone; the press still counts.
         }
-        lastY.current.set(e.pointerId, e.clientY);
-        onPress(true);
+        fingers.current.set(e.pointerId, place(e));
+        // A mouse or a pen is primary beside any number of fingers.
+        onPress(e.pointerId, true, true, e.isPrimary && e.pointerType === "touch");
       }}
       onPointerMove={(e) => {
-        const prev = lastY.current.get(e.pointerId);
+        const prev = fingers.current.get(e.pointerId);
         if (prev === undefined) return;
-        lastY.current.set(e.pointerId, e.clientY);
-        onDrag(e.clientY - prev);
+        const next = place(e);
+        fingers.current.set(e.pointerId, next);
+        // A screen turned under the finger puts it elsewhere with no motion of its own.
+        if (next.turn === prev.turn) onDrag(e.pointerId, next.y - prev.y);
       }}
       onPointerUp={release}
       onPointerCancel={release}
+      // A capture lost with the finger still down: its release would reach another element.
+      onLostPointerCapture={release}
       onContextMenu={(e) => e.preventDefault()}
     >
       <span className="touch-pad-key">{UI_TEXT.jumpScreen.padKey[side]}</span>

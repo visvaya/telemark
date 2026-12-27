@@ -517,6 +517,8 @@ export const messages: Messages = {
     signFontName: { pixel: "ドット文字", system: "端末のフォント" },
     leanTilt: "前傾の操作：傾き",
     leanFinger: "前傾の操作：指",
+    touchAreaZones: "タッチ操作：2つのエリア",
+    touchAreaScreen: "タッチ操作：画面全体",
     sensitivityGroup: "操作の感度",
     sensitivityDown: "感度を下げる",
     sensitivityUp: "感度を上げる",
@@ -702,7 +704,7 @@ export const messages: Messages = {
   howTo: {
     title: "飛び方",
     steering: "操作方法",
-    steeringName: { mouse: "マウスとキーボード", touch: "LとRのエリア", tilt: "スマホを傾ける" },
+    steeringName: { mouse: "マウスとキーボード", touch: "LとRのエリア", screen: "画面全体", tilt: "スマホを傾ける" },
     stepTitles: ["スタート", "踏み切り", "飛行", "テレマーク", "両足着地", "次のジャンプ", "メニュー"],
     steps: {
       mouse: mouseSteps(true),
@@ -726,6 +728,11 @@ export const messages: Messages = {
       ],
     },
     mouseWithoutLetters: mouseSteps(false),
+    wholeScreen: {
+      flight:
+        "画面のどこかで親指を上下に動かすと、ジャンパーの前傾が変わります。指は飛行中ずっと置いたままでも、いったん離して置き直してもかまいません。飛行中の親指1本は前傾を変えるだけです。",
+      telemark: `${TELEMARK}親指1本を画面に置いたまま、着地の直前にもう1本の親指で画面をタップします。着地の約0.4秒前が目安です。すぐにもう一度その親指でタップすると幅のせまいテレマークになり、間があくほど幅が広くなります。`,
+    },
     competitionTitle: "大会",
     competition: [
       {
@@ -818,6 +825,7 @@ export const messages: Messages = {
       const how = {
         mouse: `マウスの左ボタン${letters ? "かZ" : ""}：スタート。両方のボタン${letters ? "かZとX" : ""}：踏み切り。マウスか矢印キー：前傾。着地直前にボタン：テレマーク。すぐもう一方のボタン：せまいテレマーク。両方同時：両足着地。ジャンプ後は左ボタン${contest || !letters ? "" : "かR"}：${next}。${letters ? "P：リプレイ。S：ジャンプの保存。" : ""}リプレイ中はスペースかクリック：一時停止。Esc：設定と説明のメニュー。`,
         touch: `Lエリア：スタート、指をすべらせて前傾。LとR同時：踏み切り。着地直前にRエリア：テレマーク。R2回：せまいテレマーク。LとR同時：両足着地。ジャンプ後はLエリア：${next}。リプレイ中は画面タップ：一時停止。一時停止ボタン：設定と説明のメニュー。`,
+        screen: `画面タップ：スタート。親指2本同時：踏み切り。親指を上下に動かす：前傾。親指1本を置いたまま、着地直前にもう1本：テレマーク。すぐもう一度タップ：せまいテレマーク。親指2本同時：両足着地。ジャンプ後は画面タップ：${next}。リプレイ中は画面タップ：一時停止。一時停止ボタン：設定と説明のメニュー。`,
         tilt: `画面タップ：スタート。親指2本同時：踏み切り。スマホを傾ける：前傾。着地直前に親指1本：テレマーク。すぐもう1本：せまいテレマーク。親指2本同時：両足着地。ジャンプ後は画面タップ：${next}。リプレイ中は画面タップ：一時停止。一時停止ボタン：設定と説明のメニュー。`,
       };
       return `${hillLabel}のジャンプ。${how[controls]}`;
@@ -949,6 +957,11 @@ export const messages: Messages = {
         telemark: "着地の直前にR：テレマーク",
         width: "R2回：せまいテレマーク",
         twoFeet: "L+R：両足で着地",
+      },
+      screen: {
+        lean: "親指を上下に：前傾",
+        telemark: "着地の直前に2本目の親指：テレマーク",
+        width: "すぐもう一度：せまいテレマーク",
       },
       tilt: {
         replay: "画面タップ：一時停止",

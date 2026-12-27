@@ -538,6 +538,8 @@ export const messages: Messages = {
     signFontName: { pixel: "pixel", system: "from the device" },
     leanTilt: "Leaning: tilt",
     leanFinger: "Leaning: finger",
+    touchAreaZones: "Touch: two pads",
+    touchAreaScreen: "Touch: whole screen",
     sensitivityGroup: "Control sensitivity",
     sensitivityDown: "Less sensitive",
     sensitivityUp: "More sensitive",
@@ -744,7 +746,12 @@ export const messages: Messages = {
   howTo: {
     title: "How to jump",
     steering: "Controls",
-    steeringName: { mouse: "mouse and keyboard", touch: "L and R pads", tilt: "tilting the phone" },
+    steeringName: {
+      mouse: "mouse and keyboard",
+      touch: "L and R pads",
+      screen: "whole screen",
+      tilt: "tilting the phone",
+    },
     stepTitles: ["Start", "Takeoff", "Flight", "Telemark", "Two-footed landing", "Next jump", "Menu"],
     steps: {
       mouse: mouseSteps(true),
@@ -768,6 +775,11 @@ export const messages: Messages = {
       ],
     },
     mouseWithoutLetters: mouseSteps(false),
+    wholeScreen: {
+      flight:
+        "You slide a thumb up and down anywhere on the screen, and the jumper leans. The thumb can stay there for the whole flight; you can also lift it and put it down again. One thumb on its own only leans in flight.",
+      telemark: `${TELEMARK} You keep one thumb on the screen and, just above the ground, tap with the other thumb, ideally about 0.4 seconds before landing. A second tap with that thumb right after the first gives a narrow telemark; the longer the gap, the wider it gets.`,
+    },
     competitionTitle: "Competition",
     competition: [
       {
@@ -858,6 +870,7 @@ export const messages: Messages = {
       const how = {
         mouse: `Left mouse button${letters ? " or Z" : ""}: start; both buttons${letters ? " or Z and X" : ""}: takeoff; mouse or arrows: lean; a button just above the ground: telemark; the other button quickly: narrow telemark; both at once: two-footed landing; after the jump, left button${contest || !letters ? "" : " or R"}: ${next}${letters ? "; P: replay; S: keep the jump" : ""}; in a replay, Space or a click: pause; Esc: menu with settings and instructions.`,
         touch: `Pad L: start, and lean by sliding your finger; pads L and R at once: takeoff; pad R just above the ground: telemark; a second R quickly: narrow telemark; pads L and R at once: two-footed landing; after the jump, pad L: ${next}; in a replay, a tap on the picture: pause; pause button: menu with settings and instructions.`,
+        screen: `A tap on the screen: start; two thumbs at once: takeoff; sliding a thumb: lean; one thumb on the screen and the other just above the ground: telemark; a second tap quickly: narrow telemark; two thumbs at once: two-footed landing; after the jump, a tap on the screen: ${next}; in a replay, a tap on the picture: pause; pause button: menu with settings and instructions.`,
         tilt: `A tap on the screen: start; two thumbs at once: takeoff; tilting the phone: lean; one thumb just above the ground: telemark; a second thumb quickly: narrow telemark; two thumbs at once: two-footed landing; after the jump, a tap on the screen: ${next}; in a replay, a tap on the picture: pause; pause button: menu with settings and instructions.`,
       };
       return `Jump on ${hillLabel}. ${how[controls]}`;
@@ -993,6 +1006,11 @@ export const messages: Messages = {
         telemark: "R JUST ABOVE GROUND: TELEMARK",
         width: "R AGAIN FAST: NARROW TELEMARK",
         twoFeet: "L+R: TWO FEET",
+      },
+      screen: {
+        lean: "SLIDE A THUMB: LEAN",
+        telemark: "2ND THUMB ABOVE GROUND: TELEMARK",
+        width: "TAP AGAIN FAST: NARROW TELEMARK",
       },
       tilt: {
         replay: "TAP THE PICTURE: PAUSE",

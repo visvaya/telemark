@@ -549,6 +549,8 @@ export const messages: Messages = {
     signFontName: { pixel: "Pixelschrift", system: "vom Gerät" },
     leanTilt: "Vorlage: Kippen",
     leanFinger: "Vorlage: Finger",
+    touchAreaZones: "Touch: zwei Felder",
+    touchAreaScreen: "Touch: ganzer Bildschirm",
     sensitivityGroup: "Empfindlichkeit der Steuerung",
     sensitivityDown: "Weniger empfindlich",
     sensitivityUp: "Empfindlicher",
@@ -754,7 +756,12 @@ export const messages: Messages = {
   howTo: {
     title: "So wird gesprungen",
     steering: "Steuerung",
-    steeringName: { mouse: "Maus und Tastatur", touch: "Felder L und R", tilt: "Handy kippen" },
+    steeringName: {
+      mouse: "Maus und Tastatur",
+      touch: "Felder L und R",
+      screen: "ganzer Bildschirm",
+      tilt: "Handy kippen",
+    },
     stepTitles: ["Start", "Absprung", "Flug", "Telemark", "Landung auf beiden Beinen", "Nächster Sprung", "Menü"],
     steps: {
       mouse: mouseSteps(true),
@@ -778,6 +785,11 @@ export const messages: Messages = {
       ],
     },
     mouseWithoutLetters: mouseSteps(false),
+    wholeScreen: {
+      flight:
+        "Du ziehst einen Daumen irgendwo auf dem Bildschirm nach oben und unten, und der Springer ändert seine Vorlage. Der Daumen kann den ganzen Flug dort bleiben; du kannst ihn auch heben und wieder auflegen. Ein Daumen allein ändert im Flug nur die Vorlage.",
+      telemark: `${TELEMARK} Du lässt einen Daumen auf dem Bildschirm und tippst kurz über dem Boden mit dem anderen Daumen, am besten etwa 0,4 Sekunden vor der Landung. Folgt der zweite Tipp mit diesem Daumen sofort auf den ersten, wird der Telemark schmal; je länger die Pause, desto breiter.`,
+    },
     competitionTitle: "Wettkampf",
     competition: [
       {
@@ -870,6 +882,7 @@ export const messages: Messages = {
       const how = {
         mouse: `Linke Maustaste${letters ? " oder Z" : ""}: Start; beide Tasten${letters ? " oder Z und X" : ""}: Absprung; Maus oder Pfeiltasten: Vorlage; Taste kurz über dem Boden: Telemark; schnell die zweite Taste: schmaler Telemark; beide zugleich: Landung auf beiden Beinen; nach dem Sprung linke Taste${contest || !letters ? "" : " oder R"}: ${next}${letters ? "; P: Wiederholung; S: Sprung speichern" : ""}; in der Wiederholung Leertaste oder Klick: Pause; Esc: Menü mit Einstellungen und Anleitung.`,
         touch: `Feld L: Start und Vorlage durch Ziehen des Fingers; Felder L und R zugleich: Absprung; Feld R kurz über dem Boden: Telemark; schnell noch einmal R: schmaler Telemark; Felder L und R zugleich: Landung auf beiden Beinen; nach dem Sprung Feld L: ${next}; in der Wiederholung Antippen des Bildes: Pause; Pause-Knopf: Menü mit Einstellungen und Anleitung.`,
+        screen: `Bildschirm antippen: Start; beide Daumen zugleich: Absprung; Daumen ziehen: Vorlage; ein Daumen auf dem Bildschirm und der andere kurz über dem Boden: Telemark; schnell noch ein Tipp: schmaler Telemark; beide Daumen zugleich: Landung auf beiden Beinen; nach dem Sprung Bildschirm antippen: ${next}; in der Wiederholung Antippen des Bildes: Pause; Pause-Knopf: Menü mit Einstellungen und Anleitung.`,
         tilt: `Bildschirm antippen: Start; beide Daumen zugleich: Absprung; Handy kippen: Vorlage; ein Daumen kurz über dem Boden: Telemark; schnell der zweite Daumen: schmaler Telemark; beide Daumen zugleich: Landung auf beiden Beinen; nach dem Sprung Bildschirm antippen: ${next}; in der Wiederholung Antippen des Bildes: Pause; Pause-Knopf: Menü mit Einstellungen und Anleitung.`,
       };
       return `Sprung von der Schanze ${hillLabel}. ${how[controls]}`;
@@ -1005,6 +1018,11 @@ export const messages: Messages = {
         telemark: "R KURZ VOR DEM BODEN: TELEMARK",
         width: "GLEICH NOCHMAL R: SCHMALER TELEMARK",
         twoFeet: "L+R: AUF BEIDEN BEINEN",
+      },
+      screen: {
+        lean: "DAUMEN ZIEHEN: VORLAGE",
+        telemark: "2. DAUMEN VOR DEM BODEN: TELEMARK",
+        width: "GLEICH NOCHMAL: SCHMALER TELEMARK",
       },
       tilt: {
         replay: "BILD ANTIPPEN: PAUSE",

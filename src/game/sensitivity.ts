@@ -10,7 +10,7 @@ export const SENSITIVITY_MAX = 10;
 export const SENSITIVITY_DEFAULT = 5;
 const GAIN_PER_LEVEL = 1.1;
 
-/** One level for the mouse, one for a finger dragged on the left zone, one for tilting the phone. */
+/** One level for the mouse, one for a dragged finger, one for tilting the phone. */
 export interface Sensitivity {
   readonly mouse: number;
   readonly drag: number;
@@ -23,8 +23,8 @@ export const DEFAULT_SENSITIVITY: Sensitivity = {
   tilt: SENSITIVITY_DEFAULT,
 };
 
-/** The level names by the way of playing shown on the screen (the touch zones lean by dragging). */
-const LEVEL_OF = { mouse: "mouse", touch: "drag", tilt: "tilt" } as const;
+/** The level names by the way of playing shown on the screen (both ways of finger steering lean by dragging). */
+const LEVEL_OF = { mouse: "mouse", touch: "drag", screen: "drag", tilt: "tilt" } as const;
 type Controls = keyof typeof LEVEL_OF;
 
 export function sensitivityFor(levels: Sensitivity, controls: Controls): number {

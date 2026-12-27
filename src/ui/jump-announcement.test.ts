@@ -135,4 +135,10 @@ describe("jump announcements", () => {
     );
     expect(resultAnnouncement(short, mouse)).toContain("Wynik: -41,5 punktu.");
   });
+
+  it("names a tap on the screen for the next jump when a finger steers on the whole screen", () => {
+    const screen = { ...mouse, controls: "screen" } as const;
+    expect(resultAnnouncement(clean, screen)).toContain("Dotknięcie ekranu: jeszcze raz.");
+    expect(resultAnnouncement(clean, { ...screen, contest: true })).toContain("Dotknięcie ekranu: dalej.");
+  });
 });

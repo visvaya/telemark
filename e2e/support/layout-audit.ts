@@ -105,10 +105,10 @@ function boxProblems(page: Page): Promise<string[]> {
     }
 
     // An open modal dialog, and the veil of a held jump, cover the screen under them on purpose: only what they hold
-    // is compared. With tilt steering the two halves of the screen are buttons that lie over everything.
+    // is compared. Where the whole screen steers, its two halves are buttons that lie over everything.
     const cover = document.querySelector('[aria-modal="true"], .held-veil') ?? document;
     const blocks = Array.from(cover.querySelectorAll("h1, h2, p, legend, button, label, canvas")).filter(
-      (block) => shown(block) && !block.matches(".tilt .touch-pad"),
+      (block) => shown(block) && !block.matches(".wide .touch-pad"),
     );
     for (const [index, first] of blocks.entries()) {
       for (const second of blocks.slice(index + 1)) {

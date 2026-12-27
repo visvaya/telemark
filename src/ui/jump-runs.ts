@@ -141,6 +141,31 @@ function createGhostTrack(hill: HillChoice, source: () => ReplaySource | null) {
   };
 }
 
+/** What the touches do as the jump goes on: the rules of its phase, and the fingers left resting after it. */
+function createTouchRules(input: PlayerInput, c: () => RunContext) {
+  /** Whether a press could go on to the next jump when last looked. */
+  let goOnAllowed = false;
+  return {
+    /** The rules of the touches belong to finger steering, on the zones or the whole screen, and follow the phase. */
+    followPhase(logic: JumpLogicState) {
+      const { controls } = c().live;
+      const finger = controls === "touch" || controls === "screen";
+      input.setLeftTouchLeansOnly(finger && leftTouchLeansOnly(logic.phase));
+      input.setRightTouchIsBothButtons(finger && rightTouchEndsPreparation(logic.phase));
+      input.setInFlight(leftTouchLeansOnly(logic.phase));
+    },
+    /**
+     * Where the whole screen steers, the fingers resting on it let go once a press may go on to the next jump, so
+     * that only a new touch is one.
+     */
+    letRestingFingersGo(allowed: boolean) {
+      const { controls } = c().live;
+      if (allowed && !goOnAllowed && (controls === "screen" || controls === "tilt")) input.release("touch");
+      goOnAllowed = allowed;
+    },
+  };
+}
+
 interface TrainingRun extends JumpRun {
   /** The last jump with its result, to be watched again or kept, a landed one counted first; null before the first. */
   lastJump: () => FinishedJump | null;
@@ -169,6 +194,7 @@ function createTrainingRun(
   let leftDown = false;
   let leftWasDown = false;
   const ghosts = createGhostTrack(hill, () => c().live.ghost);
+  const touches = createTouchRules(input, c);
 
   const restart = () => {
     settleLanded();
@@ -221,16 +247,10 @@ function createTrainingRun(
   const settleLanded = () => {
     if (!finished && jump.state.logic.finished) finish();
   };
-  /** The rules of the touch zones belong to finger steering and follow the phase the jump is in. */
-  const followPhase = (logic: JumpLogicState) => {
-    const zones = c().live.controls === "touch";
-    input.setLeftTouchLeansOnly(zones && leftTouchLeansOnly(logic.phase));
-    input.setRightTouchIsBothButtons(zones && rightTouchEndsPreparation(logic.phase));
-  };
   /** The input of the next simulation frame. */
   const takeFrame = (logic: JumpLogicState) => {
     ghosts.see(logic);
-    followPhase(logic);
+    touches.followPhase(logic);
     return kind.input(logic, input.takeFrame());
   };
 
@@ -241,7 +261,7 @@ function createTrainingRun(
       jump = stepped.jump;
       // A touch that comes before the next frame counts by the phase the jump is in now: by the one before the
       // step, a finger put on the left zone in the frame the flight began pressed a button and started the landing.
-      followPhase(jump.state.logic);
+      touches.followPhase(jump.state.logic);
       ghosts.follow(jump);
       leftDown = stepped.leftDown;
       // The recording is owned here and handed out only once the jump is finished.
@@ -261,7 +281,9 @@ function createTrainingRun(
       // Once the notes are up (or a moment after a disqualification), a fresh press of the left button starts
       // the next jump; the jumper may still be sliding out, and the result is final by then, so it is recorded first.
       const clock = presentationFrame(jump);
-      if (leftDown && !leftWasDown && nextJumpAllowed(jump.state.logic, clock)) {
+      const allowed = nextJumpAllowed(jump.state.logic, clock);
+      touches.letRestingFingersGo(allowed);
+      if (leftDown && !leftWasDown && allowed) {
         settleLanded();
         // Once the jumper has stopped, this press has just captured the mouse for the next jump.
         if (!toldOver) releaseMouse();

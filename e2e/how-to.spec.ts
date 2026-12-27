@@ -9,11 +9,19 @@ test("the instructions open with the steering in hand and let the player read th
 
   const steering = list(page, "Sterowanie");
   const steps = page.locator(".how-to").first();
-  await expect(steering.locator("option")).toHaveText(["mysz i klawiatura", "pola L i P", "przechylanie telefonu"]);
+  await expect(steering.locator("option")).toHaveText([
+    "mysz i klawiatura",
+    "pola L i P",
+    "cały ekran",
+    "przechylanie telefonu",
+  ]);
   // A touch screen opens on its zones (the test browsers have no motion sensor), a mouse on the keys.
   await expect(steering.locator("option:checked")).toHaveText(traits.touch ? "pola L i P" : "mysz i klawiatura");
   await expect(steps).toContainText(traits.touch ? "pola P" : "F11");
 
+  await steering.selectOption({ label: "cały ekran" });
+  await expect(steps).toContainText("drugim kciukiem");
+  await expect(steps).not.toContainText("F11");
   await steering.selectOption({ label: "przechylanie telefonu" });
   await expect(steps).toContainText("dwoma kciukami");
   await expect(steps).not.toContainText("F11");
@@ -62,7 +70,7 @@ test.describe("on a touch screen with a keyboard", () => {
     for (let choice = 0; choice < 2; choice += 1) {
       for (const key of ["ArrowDown", "ArrowDown", "Enter"]) await page.keyboard.press(key);
     }
-    await expect(steering.locator("option:checked")).toHaveText("przechylanie telefonu");
+    await expect(steering.locator("option:checked")).toHaveText("cały ekran");
     expect(await hasFocus(steering)).toBe(true);
     // A choice by touch after that lets go again.
     await steering.dispatchEvent("pointerdown", { pointerType: "touch" });

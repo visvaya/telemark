@@ -142,6 +142,12 @@ const hud = {
       width: "SZYBKO ZNOWU P: WĄSKI TELEMARK",
       twoFeet: "L+P: NA DWIE NOGI",
     },
+    /** Where these differ from the tilted phone's. */
+    screen: {
+      lean: "PRZESUWAJ KCIUK: POCHYLENIE",
+      telemark: "DRUGI KCIUK NAD ZIEMIĄ: TELEMARK",
+      width: "SZYBKO ZNOWU: WĄSKI TELEMARK",
+    },
     tilt: {
       replay: "DOTKNIJ OBRAZU: PAUZA",
       replayMenu: "DOTKNIJ OBRAZU: MENU",
@@ -745,6 +751,9 @@ export const messages = {
     signFontName: { pixel: "pikselowa", system: "z urządzenia" },
     leanTilt: "Pochylanie: przechył",
     leanFinger: "Pochylanie: palec",
+    /** Where a finger steers while it leans the jumper; a tap on the button changes it. */
+    touchAreaZones: "Dotyk: dwa pola",
+    touchAreaScreen: "Dotyk: cały ekran",
     sensitivityGroup: "Czułość sterowania",
     sensitivityDown: "Mniejsza czułość",
     sensitivityUp: "Większa czułość",
@@ -956,7 +965,12 @@ export const messages = {
     title: "Jak skakać",
     /** The label of the list to choose the way of steering from. */
     steering: "Sterowanie",
-    steeringName: { mouse: "mysz i klawiatura", touch: "pola L i P", tilt: "przechylanie telefonu" },
+    steeringName: {
+      mouse: "mysz i klawiatura",
+      touch: "pola L i P",
+      screen: "cały ekran",
+      tilt: "przechylanie telefonu",
+    },
     /** The moments of a jump, in the order they come, and what belongs to the screen around it. */
     stepTitles: ["Start", "Wybicie", "Lot", "Telemark", "Lądowanie na dwie nogi", "Następny skok", "Menu"],
     /** One text per step title, per way of steering. */
@@ -983,6 +997,12 @@ export const messages = {
     },
     /** The mouse steering as it reads once the letter shortcuts are off. */
     mouseWithoutLetters: mouseSteps(false),
+    /** The steps in which a finger on the whole screen differs from the tilted phone. */
+    wholeScreen: {
+      flight:
+        "Przesuwasz kciuk w górę i w dół w dowolnym miejscu ekranu, a skoczek się pochyla. Kciuk może tam leżeć przez cały lot; możesz go też oderwać i przyłożyć ponownie. Jeden kciuk w locie tylko pochyla.",
+      telemark: `${TELEMARK} Trzymasz jeden kciuk na ekranie i tuż nad ziemią dotykasz ekranu drugim kciukiem, najlepiej około 0,4 sekundy przed lądowaniem. Drugie dotknięcie tym kciukiem zaraz po pierwszym daje wąski telemark; im dłuższa przerwa, tym szerszy.`,
+    },
     /** The rules of competitions, under the steps of a jump. */
     competitionTitle: "Zawody",
     competition: [
@@ -1096,6 +1116,7 @@ export const messages = {
       const how = {
         mouse: `Lewy przycisk myszy${letters ? " albo Z" : ""}: start; oba przyciski${letters ? " albo Z i X" : ""}: wybicie; mysz albo strzałki: pochylenie; przycisk tuż nad ziemią: telemark; szybko drugi przycisk: wąski telemark; oba naraz: lądowanie na dwie nogi; po skoku lewy przycisk${contest || !letters ? "" : " albo R"}: ${next}${letters ? "; P: powtórka; S: zachowanie skoku" : ""}; w powtórce Spacja albo kliknięcie: pauza; Esc: menu z ustawieniami i instrukcją.`,
         touch: `Pole L: start i pochylenie przesuwaniem palca; pola L i P naraz: wybicie; pole P tuż nad ziemią: telemark; szybko drugie P: wąski telemark; pola L i P naraz: lądowanie na dwie nogi; po skoku pole L: ${next}; w powtórce dotknięcie obrazu: pauza; przycisk pauzy: menu z ustawieniami i instrukcją.`,
+        screen: `Dotknięcie ekranu: start; dwa kciuki naraz: wybicie; przesuwanie kciuka: pochylenie; jeden kciuk na ekranie i drugi tuż nad ziemią: telemark; szybko drugie dotknięcie: wąski telemark; dwa kciuki naraz: lądowanie na dwie nogi; po skoku dotknięcie ekranu: ${next}; w powtórce dotknięcie obrazu: pauza; przycisk pauzy: menu z ustawieniami i instrukcją.`,
         tilt: `Dotknięcie ekranu: start; dwa kciuki naraz: wybicie; przechylanie telefonu: pochylenie; jeden kciuk tuż nad ziemią: telemark; szybko drugi kciuk: wąski telemark; dwa kciuki naraz: lądowanie na dwie nogi; po skoku dotknięcie ekranu: ${next}; w powtórce dotknięcie obrazu: pauza; przycisk pauzy: menu z ustawieniami i instrukcją.`,
       };
       return `Skok na skoczni ${hillLabel}. ${how[controls]}`;

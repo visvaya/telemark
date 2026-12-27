@@ -17,7 +17,7 @@ export interface Scenery {
 export const DAY_SCENERY: Scenery = { lighting: "day", snowfall: false, fog: false };
 
 /** How the player steers: the prompts name the matching controls. */
-export type ControlScheme = "mouse" | "touch" | "tilt";
+export type ControlScheme = "mouse" | "touch" | "screen" | "tilt";
 
 /**
  * How storing a new record went: still being written, stored on the device, kept only until the page closes

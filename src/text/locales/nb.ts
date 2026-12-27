@@ -526,6 +526,8 @@ export const messages: Messages = {
     signFontName: { pixel: "pikselskrift", system: "fra enheten" },
     leanTilt: "Lening: vipping",
     leanFinger: "Lening: finger",
+    touchAreaZones: "Berøring: to felt",
+    touchAreaScreen: "Berøring: hele skjermen",
     sensitivityGroup: "Følsomhet i styringen",
     sensitivityDown: "Lavere følsomhet",
     sensitivityUp: "Høyere følsomhet",
@@ -726,7 +728,12 @@ export const messages: Messages = {
   howTo: {
     title: "Slik hopper du",
     steering: "Styring",
-    steeringName: { mouse: "mus og tastatur", touch: "feltene V og H", tilt: "vipping av telefonen" },
+    steeringName: {
+      mouse: "mus og tastatur",
+      touch: "feltene V og H",
+      screen: "hele skjermen",
+      tilt: "vipping av telefonen",
+    },
     stepTitles: ["Start", "Sats", "Svev", "Telemark", "Nedslag på to bein", "Neste hopp", "Meny"],
     steps: {
       mouse: mouseSteps(true),
@@ -750,6 +757,11 @@ export const messages: Messages = {
       ],
     },
     mouseWithoutLetters: mouseSteps(false),
+    wholeScreen: {
+      flight:
+        "Du drar en tommel opp og ned hvor som helst på skjermen, og hopperen lener seg. Tommelen kan ligge der under hele svevet; du kan også løfte den og legge den ned igjen. Én tommel alene bare lener hopperen i svevet.",
+      telemark: `${TELEMARK} Du holder én tommel på skjermen og trykker rett over bakken med den andre tommelen, helst omtrent 0,4 sekunder før nedslaget. Et nytt trykk med den tommelen rett etter det første gir en smal telemark; jo lengre pause, desto bredere.`,
+    },
     competitionTitle: "Renn",
     competition: [
       {
@@ -841,6 +853,7 @@ export const messages: Messages = {
       const how = {
         mouse: `Venstre museknapp${letters ? " eller Z" : ""}: start; begge knappene${letters ? " eller Z og X" : ""}: sats; mus eller piltaster: lening; knapp rett over bakken: telemark; raskt den andre knappen: smal telemark; begge samtidig: nedslag på to bein; etter hoppet venstre knapp${contest || !letters ? "" : " eller R"}: ${next}${letters ? "; P: reprise; S: behold hoppet" : ""}; i reprisen Mellomrom eller klikk: pause; Esc: meny med innstillinger og veiledning.`,
         touch: `Felt V: start, og lening ved å dra fingeren; feltene V og H samtidig: sats; felt H rett over bakken: telemark; raskt H en gang til: smal telemark; feltene V og H samtidig: nedslag på to bein; etter hoppet felt V: ${next}; i reprisen trykk på bildet: pause; pauseknappen: meny med innstillinger og veiledning.`,
+        screen: `Trykk på skjermen: start; begge tomlene samtidig: sats; dra en tommel: lening; én tommel på skjermen og den andre rett over bakken: telemark; raskt et nytt trykk: smal telemark; begge tomlene samtidig: nedslag på to bein; etter hoppet trykk på skjermen: ${next}; i reprisen trykk på bildet: pause; pauseknappen: meny med innstillinger og veiledning.`,
         tilt: `Trykk på skjermen: start; begge tomlene samtidig: sats; vipping av telefonen: lening; én tommel rett over bakken: telemark; raskt den andre tommelen: smal telemark; begge tomlene samtidig: nedslag på to bein; etter hoppet trykk på skjermen: ${next}; i reprisen trykk på bildet: pause; pauseknappen: meny med innstillinger og veiledning.`,
       };
       return `Hopp i bakken ${hillLabel}. ${how[controls]}`;
@@ -972,6 +985,11 @@ export const messages: Messages = {
         telemark: "H RETT OVER BAKKEN: TELEMARK",
         width: "RASKT H IGJEN: SMAL TELEMARK",
         twoFeet: "V+H: PÅ TO BEIN",
+      },
+      screen: {
+        lean: "DRA EN TOMMEL: LENING",
+        telemark: "ANDRE TOMMEL OVER BAKKEN: TELEMARK",
+        width: "RASKT IGJEN: SMAL TELEMARK",
       },
       tilt: {
         replay: "TRYKK PÅ BILDET: PAUSE",

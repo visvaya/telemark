@@ -128,12 +128,12 @@ function drawJump(controls: ControlScheme, seed: number, player: Player, extra: 
 describe("texts in the picture of the jump", { timeout: TIMEOUT_MS }, () => {
   it("all come from the text module, apart from numbers", () => {
     drawn.clear();
-    for (const controls of ["mouse", "touch", "tilt"] as const) drawJump(controls, 7, botPlayer(2.5));
+    for (const controls of ["mouse", "touch", "screen", "tilt"] as const) drawJump(controls, 7, botPlayer(2.5));
     // No landing press: a fall.
     drawJump("mouse", 11, botPlayer(null));
     drawJump("mouse", 5, idlePlayer);
     // A replay, playing and paused, in each way of playing.
-    for (const controls of ["mouse", "touch", "tilt"] as const) {
+    for (const controls of ["mouse", "touch", "screen", "tilt"] as const) {
       drawJump(controls, 7, botPlayer(2.5), { replay: { speedLabel: "1/2", paused: false, menuAtEnd: false } });
       drawJump(controls, 7, botPlayer(2.5), { replay: { speedLabel: "1", paused: false, menuAtEnd: true } });
     }
@@ -143,7 +143,7 @@ describe("texts in the picture of the jump", { timeout: TIMEOUT_MS }, () => {
     for (const recordSave of RECORD_SAVES) drawJump("mouse", 7, botPlayer(2.5), { previousRecordM: 79, recordSave });
     drawJump("touch", 7, botPlayer(2.5), { halfMetres: true });
     // A challenge jump, which goes on instead of being jumped again.
-    for (const controls of ["mouse", "touch", "tilt"] as const) {
+    for (const controls of ["mouse", "touch", "screen", "tilt"] as const) {
       drawJump(controls, 7, botPlayer(2.5), { onwards: true });
     }
     // A competition jump: landed, and disqualified, which its rule scores.

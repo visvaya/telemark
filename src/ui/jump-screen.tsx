@@ -115,7 +115,7 @@ function useNextOnce(onNext: (() => boolean) | null): (() => void) | null {
   return onNext ? next : null;
 }
 
-/** One touch zone of the screen, a half of it for each hand. */
+/** One touch zone of the screen, a half of it for each hand; unseen where the whole screen steers. */
 function Zone(p: {
   side: "left" | "right";
   steering: ReturnType<typeof useSteering>;
@@ -123,6 +123,7 @@ function Zone(p: {
   replaying: boolean;
 }) {
   const { side, steering } = p;
+  const zones = steering.controls === "touch";
   return (
     <TouchPad
       side={side}
@@ -130,10 +131,10 @@ function Zone(p: {
       // A replay takes no hands: the zones keep their place, so the picture does not move, and a touch goes
       // through to the picture, which pauses the replay.
       idle={p.replaying}
-      hints={steering.tiltOn ? [] : JUMP_TEXT()[side === "left" ? "leftPadHints" : "rightPadHints"]}
-      label={steering.tiltOn ? JUMP_TEXT()[`${side}PadTilt`] : JUMP_TEXT()[`${side}Pad`]}
-      onPress={(down) => steering.pressZone(side, down)}
-      onDrag={side === "left" ? steering.dragZone : () => undefined}
+      hints={zones ? JUMP_TEXT()[side === "left" ? "leftPadHints" : "rightPadHints"] : []}
+      label={zones ? JUMP_TEXT()[`${side}Pad`] : JUMP_TEXT()[`${side}PadTilt`]}
+      onPress={(finger, down, held, alone) => steering.pressZone(side, finger, down, held, alone)}
+      onDrag={(finger, dy) => steering.dragZone(side, finger, dy)}
     />
   );
 }
@@ -392,7 +393,6 @@ function gameClass(c: { touch: boolean; controls: string; menuOpen: boolean; rep
   const classes = [
     "game",
     c.touch && "touch",
-    c.controls === "tilt" && "tilt",
     c.controls !== "touch" && "wide",
     c.menuOpen && "menu-open",
     c.replaying && "replaying",

@@ -80,7 +80,7 @@ describe("jump view", { timeout: WHOLE_JUMP_TIMEOUT_MS }, () => {
       { startFrame: 70, takeoffLeadM: 3, landingHeightM: 2.5, leanPattern: () => 0 },
       () => jump.state,
     );
-    const schemes: readonly ControlScheme[] = ["touch", "tilt", "mouse"];
+    const schemes: readonly ControlScheme[] = ["touch", "screen", "tilt", "mouse"];
     /** Every distinct prompt seen in flight and once the notes are up, per control scheme. */
     const inFlight = new Set<string>();
     const notesUpWhileMoving = new Set<string>();
@@ -108,6 +108,7 @@ describe("jump view", { timeout: WHOLE_JUMP_TIMEOUT_MS }, () => {
     }
     expect([...inFlight]).toEqual([
       "touch: PRZECIĄGAJ W POLU L: POCHYLENIE / P TUŻ NAD ZIEMIĄ: TELEMARK / SZYBKO ZNOWU P: WĄSKI TELEMARK / L+P: NA DWIE NOGI",
+      "screen: PRZESUWAJ KCIUK: POCHYLENIE / DRUGI KCIUK NAD ZIEMIĄ: TELEMARK / SZYBKO ZNOWU: WĄSKI TELEMARK / DWA KCIUKI NARAZ: NA DWIE NOGI",
       "tilt: PRZECHYLAJ TELEFON: POCHYLENIE / KCIUK TUŻ NAD ZIEMIĄ: TELEMARK / SZYBKO DRUGI: WĄSKI TELEMARK / DWA KCIUKI NARAZ: NA DWIE NOGI",
       "mouse: MYSZ: POCHYLENIE / PRZYCISK TUŻ NAD ZIEMIĄ: TELEMARK / SZYBKO DRUGI PRZYCISK: WĄSKI TELEMARK / OBA NARAZ: NA DWIE NOGI",
     ]);
@@ -124,6 +125,7 @@ describe("jump view", { timeout: WHOLE_JUMP_TIMEOUT_MS }, () => {
     // The notes are up while the jumper is still sliding out: that is when the next jump can already start.
     expect([...notesUpWhileMoving]).toEqual([
       "touch: L: JESZCZE RAZ",
+      "screen: DOTKNIJ EKRANU: JESZCZE RAZ",
       "tilt: DOTKNIJ EKRANU: JESZCZE RAZ",
       "mouse: KLIKNIJ: JESZCZE RAZ   ESC: MENU",
     ]);

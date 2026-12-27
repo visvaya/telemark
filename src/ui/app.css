@@ -1592,10 +1592,10 @@ h2 {
 }
 
 /*
- * Tilt steering: no zones. The two halves of the screen are the buttons, unseen, and the picture takes the
- * room the zones had. The pause button stays above them.
+ * Tilt steering, or a finger on the whole screen: no zones. The two halves of the screen take the touches, unseen,
+ * and the picture takes the room the zones had. The pause button stays above them.
  */
-.game.touch.tilt .touch-pad {
+.game.touch.wide .touch-pad {
   position: fixed;
   top: 0;
   bottom: 0;
@@ -1605,25 +1605,25 @@ h2 {
   background: transparent;
 }
 
-.game.touch.tilt .touch-pad:active {
+.game.touch.wide .touch-pad:active {
   background: transparent;
 }
 
-.game.touch.tilt .touch-pad-key {
+.game.touch.wide .touch-pad-key {
   display: none;
 }
 
-.game.touch.tilt .touch-pad-left {
+.game.touch.wide .touch-pad-left {
   left: 0;
 }
 
-.game.touch.tilt .touch-pad-right {
+.game.touch.wide .touch-pad-right {
   right: 0;
 }
 
 /*
- * No touch zones (a mouse, or tilt steering): the picture has the whole screen, centred, and the pause button
- * lies in its corner, above the halves of the screen and clear of the cut-outs.
+ * No touch zones (a mouse, or the whole screen steering): the picture has the whole screen, centred, and the
+ * pause button lies in its corner, above the halves of the screen and clear of the cut-outs.
  */
 .game.touch.wide {
   grid-template-columns: minmax(0, 1fr);

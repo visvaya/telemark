@@ -20,8 +20,8 @@ import { messages as polish } from "./locales/pl";
 const CATALOGS = import.meta.glob<{ messages: Messages }>(["./locales/*.ts", "!./locales/pl.ts"], { eager: true });
 
 /** Widths the picture of the jump has for a prompt, in game pixels (jump-view.test.ts has the same). */
-const PROMPT_MAX_PX = { mouse: 316, touch: 252, tilt: 252 } as const;
-const SCHEMES = ["mouse", "touch", "tilt"] as const;
+const PROMPT_MAX_PX = { mouse: 316, touch: 252, screen: 252, tilt: 252 } as const;
+const SCHEMES = ["mouse", "touch", "screen", "tilt"] as const;
 
 const idOf = (path: string): string => path.replace(/^\.\/locales\/(.*)\.ts$/u, "$1");
 

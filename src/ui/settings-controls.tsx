@@ -291,6 +291,16 @@ export function SettingsControls({
           {tiltOn ? T().leanTilt : T().leanFinger}
         </button>
       )}
+      {/* The tilted phone takes the whole screen as it is, so the choice belongs to the leaning finger. */}
+      {steering && touch && !tiltOn && (
+        <button
+          type="button"
+          className="pixel-button"
+          onClick={() => onSettings({ touchArea: settings.touchArea === "zones" ? "screen" : "zones" })}
+        >
+          {settings.touchArea === "zones" ? T().touchAreaZones : T().touchAreaScreen}
+        </button>
+      )}
       {steering && (
         <Stepper
           group={T().sensitivityGroup}

@@ -515,6 +515,8 @@ export const messages: Messages = {
     signFontName: { pixel: "pixelové", system: "ze zařízení" },
     leanTilt: "Náklon: telefonem",
     leanFinger: "Náklon: prstem",
+    touchAreaZones: "Dotyk: dvě pole",
+    touchAreaScreen: "Dotyk: celý displej",
     sensitivityGroup: "Citlivost ovládání",
     sensitivityDown: "Menší citlivost",
     sensitivityUp: "Větší citlivost",
@@ -720,7 +722,12 @@ export const messages: Messages = {
   howTo: {
     title: "Jak skákat",
     steering: "Ovládání",
-    steeringName: { mouse: "myš a klávesnice", touch: "pole L a P", tilt: "naklánění telefonu" },
+    steeringName: {
+      mouse: "myš a klávesnice",
+      touch: "pole L a P",
+      screen: "celý displej",
+      tilt: "naklánění telefonu",
+    },
     stepTitles: ["Start", "Odraz", "Let", "Telemark", "Doskok na obě nohy", "Další skok", "Menu"],
     steps: {
       mouse: mouseSteps(true),
@@ -744,6 +751,11 @@ export const messages: Messages = {
       ],
     },
     mouseWithoutLetters: mouseSteps(false),
+    wholeScreen: {
+      flight:
+        "Posouváš palec nahoru a dolů kdekoli po displeji a skokan se naklání. Palec tam může ležet celý let; můžeš ho také zvednout a znovu přiložit. Jeden palec za letu jen naklání.",
+      telemark: `${TELEMARK} Jeden palec držíš na displeji a těsně nad zemí klepneš na displej druhým palcem, nejlépe asi 0,4 sekundy před doskokem. Druhé klepnutí tímto palcem hned po prvním dá úzký telemark; čím delší pauza, tím širší.`,
+    },
     competitionTitle: "Závody",
     competition: [
       {
@@ -834,6 +846,7 @@ export const messages: Messages = {
       const how = {
         mouse: `Levé tlačítko myši${letters ? " nebo Z" : ""}: start; obě tlačítka${letters ? " nebo Z a X" : ""}: odraz; myš nebo šipky: náklon; tlačítko těsně nad zemí: telemark; rychle druhé tlačítko: úzký telemark; obě najednou: doskok na obě nohy; po skoku levé tlačítko${contest || !letters ? "" : " nebo R"}: ${next}${letters ? "; P: záznam; S: uložení skoku" : ""}; v záznamu mezerník nebo kliknutí: pauza; Esc: menu s nastavením a návodem.`,
         touch: `Pole L: start a náklon posouváním prstu; pole L a P najednou: odraz; pole P těsně nad zemí: telemark; rychle druhé P: úzký telemark; pole L a P najednou: doskok na obě nohy; po skoku pole L: ${next}; v záznamu klepnutí na obraz: pauza; tlačítko pauzy: menu s nastavením a návodem.`,
+        screen: `Klepnutí na displej: start; dva palce najednou: odraz; posouvání palce: náklon; jeden palec na displeji a druhý těsně nad zemí: telemark; rychle druhé klepnutí: úzký telemark; dva palce najednou: doskok na obě nohy; po skoku klepnutí na displej: ${next}; v záznamu klepnutí na obraz: pauza; tlačítko pauzy: menu s nastavením a návodem.`,
         tilt: `Klepnutí na displej: start; dva palce najednou: odraz; naklánění telefonu: náklon; jeden palec těsně nad zemí: telemark; rychle druhý palec: úzký telemark; dva palce najednou: doskok na obě nohy; po skoku klepnutí na displej: ${next}; v záznamu klepnutí na obraz: pauza; tlačítko pauzy: menu s nastavením a návodem.`,
       };
       return `Skok na můstku ${hillLabel}. ${how[controls]}`;
@@ -965,6 +978,11 @@ export const messages: Messages = {
         telemark: "P TĚSNĚ NAD ZEMÍ: TELEMARK",
         width: "RYCHLE ZNOVU P: ÚZKÝ TELEMARK",
         twoFeet: "L+P: NA OBĚ NOHY",
+      },
+      screen: {
+        lean: "POSOUVEJ PALEC: NÁKLON",
+        telemark: "DRUHÝ PALEC NAD ZEMÍ: TELEMARK",
+        width: "RYCHLE ZNOVU: ÚZKÝ TELEMARK",
       },
       tilt: {
         replay: "KLEPNI NA OBRAZ: PAUZA",

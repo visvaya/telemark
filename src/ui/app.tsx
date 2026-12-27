@@ -114,6 +114,7 @@ function SideScreen(props: SideProps) {
   return (
     <HowToScreen
       tilt={settings.leanControl === "tilt" && tiltSupported()}
+      touchArea={settings.touchArea}
       letterShortcuts={settings.letterShortcuts}
       onBack={onBack}
       focusOnEntry={focusOnEntry}

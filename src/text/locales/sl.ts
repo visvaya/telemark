@@ -1,3 +1,4 @@
+import type { ControlScheme } from "../../render/jump-view-model";
 import type { Messages } from "../messages";
 import { pluralIn } from "../plural";
 
@@ -536,6 +537,8 @@ export const messages: Messages = {
     signFontName: { pixel: "pikselna", system: "iz naprave" },
     leanTilt: "Nagibanje: telefon",
     leanFinger: "Nagibanje: prst",
+    touchAreaZones: "Dotik: dve polji",
+    touchAreaScreen: "Dotik: cel zaslon",
     sensitivityGroup: "Občutljivost upravljanja",
     sensitivityDown: "Manjša občutljivost",
     sensitivityUp: "Večja občutljivost",
@@ -741,7 +744,12 @@ export const messages: Messages = {
   howTo: {
     title: "Kako skakati",
     steering: "Upravljanje",
-    steeringName: { mouse: "miška in tipkovnica", touch: "polji L in D", tilt: "nagibanje telefona" },
+    steeringName: {
+      mouse: "miška in tipkovnica",
+      touch: "polji L in D",
+      screen: "cel zaslon",
+      tilt: "nagibanje telefona",
+    },
     stepTitles: ["Štart", "Odskok", "Let", "Telemark", "Sonožni doskok", "Naslednji skok", "Meni"],
     steps: {
       mouse: mouseSteps(true),
@@ -765,6 +773,11 @@ export const messages: Messages = {
       ],
     },
     mouseWithoutLetters: mouseSteps(false),
+    wholeScreen: {
+      flight:
+        "S palcem drsiš gor in dol kjer koli po zaslonu in skakalec se nagiba. Palec lahko tam ostane ves let; lahko ga tudi dvigneš in znova položiš. En sam palec v letu samo nagiba.",
+      telemark: `${TELEMARK} En palec držiš na zaslonu in tik nad tlemi tapneš zaslon z drugim palcem, najbolje približno 0,4 sekunde pred doskokom. Če takoj za prvim dotikom s tem palcem tapneš še enkrat, je telemark ozek; čim daljši je premor, tem širši je.`,
+    },
     competitionTitle: "Tekmovanje",
     competition: [
       {
@@ -850,11 +863,12 @@ export const messages: Messages = {
     menuName: "Meni skoka",
     pauseKey: "ESC: MENI",
     pauseKeyName: "ESC: MENI, pavza in nastavitve",
-    canvas: (hillLabel: string, controls: "mouse" | "touch" | "tilt", contest = false, letters = true) => {
+    canvas: (hillLabel: string, controls: ControlScheme, contest = false, letters = true) => {
       const next = contest ? "naprej" : "še enkrat";
       const how = {
         mouse: `Levi gumb miške${letters ? " ali Z" : ""}: štart; oba gumba${letters ? " ali Z in X" : ""}: odskok; miška ali puščici: nagib; gumb tik nad tlemi: telemark; hitro še drugi gumb: ozek telemark; oba hkrati: sonožni doskok; po skoku levi gumb${contest || !letters ? "" : " ali R"}: ${next}${letters ? "; P: posnetek; S: shranjevanje skoka" : ""}; med posnetkom preslednica ali klik: pavza; Esc: meni z nastavitvami in navodili.`,
         touch: `Polje L: štart in nagib z drsenjem prsta; polji L in D hkrati: odskok; polje D tik nad tlemi: telemark; hitro še enkrat D: ozek telemark; polji L in D hkrati: sonožni doskok; po skoku polje L: ${next}; med posnetkom dotik slike: pavza; gumb za pavzo: meni z nastavitvami in navodili.`,
+        screen: `Dotik zaslona: štart; dva palca hkrati: odskok; drsenje s palcem: nagib; en palec na zaslonu in drugi tik nad tlemi: telemark; hitro še en dotik: ozek telemark; dva palca hkrati: sonožni doskok; po skoku dotik zaslona: ${next}; med posnetkom dotik slike: pavza; gumb za pavzo: meni z nastavitvami in navodili.`,
         tilt: `Dotik zaslona: štart; dva palca hkrati: odskok; nagibanje telefona: nagib; en palec tik nad tlemi: telemark; hitro še drugi palec: ozek telemark; dva palca hkrati: sonožni doskok; po skoku dotik zaslona: ${next}; med posnetkom dotik slike: pavza; gumb za pavzo: meni z nastavitvami in navodili.`,
       };
       return `Skok na skakalnici ${hillLabel}. ${how[controls]}`;
@@ -986,6 +1000,11 @@ export const messages: Messages = {
         telemark: "D TIK NAD TLEMI: TELEMARK",
         width: "HITRO ŠE D: OZEK TELEMARK",
         twoFeet: "L+D: SONOŽNI DOSKOK",
+      },
+      screen: {
+        lean: "DRSI S PALCEM: NAGIB",
+        telemark: "DRUGI PALEC NAD TLEMI: TELEMARK",
+        width: "HITRO ŠE ENKRAT: OZEK TELEMARK",
       },
       tilt: {
         replay: "TAPNI SLIKO: PAVZA",

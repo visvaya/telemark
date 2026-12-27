@@ -5,8 +5,7 @@ import {
   leftTouchLeansOnly,
   mouseButtons,
   rightTouchEndsPreparation,
-  thumbButtons,
-  thumbsAfter,
+  type PlayerInput,
 } from "./player-input";
 
 describe("player input", () => {
@@ -198,20 +197,6 @@ describe("player input", () => {
     expect(input.takeFrame()).toMatchObject({ left: false, right: true });
   });
 
-  it("makes the first thumb the left button and the second the right one, whichever side each touches", () => {
-    expect(thumbButtons([])).toEqual({ left: false, right: false });
-    expect(thumbButtons(["right"])).toEqual({ left: true, right: false });
-    expect(thumbButtons(["left"])).toEqual({ left: true, right: false });
-    expect(thumbButtons(["right", "left"])).toEqual({ left: true, right: true });
-    expect(thumbsAfter([], "right", true)).toEqual(["right"]);
-    expect(thumbsAfter(["right"], "left", true)).toEqual(["right", "left"]);
-    // A side reported twice is still one thumb.
-    expect(thumbsAfter(["right"], "right", true)).toEqual(["right"]);
-    // The thumb that stays becomes the first one.
-    expect(thumbsAfter(["right", "left"], "right", false)).toEqual(["left"]);
-    expect(thumbsAfter(["left"], "left", false)).toEqual([]);
-  });
-
   it("forgets leaning only on a reset", () => {
     const input = createPlayerInput();
     input.setLeftTouchLeansOnly(true);
@@ -228,6 +213,83 @@ describe("player input", () => {
     input.release("mouse");
     expect(input.takeFrame()).toMatchObject({ left: false, right: true });
     input.reset();
+    expect(input.takeFrame()).toMatchObject({ left: false, right: false });
+  });
+});
+
+describe("fingers on the whole screen", () => {
+  it("are the left button and the right one in the order they came down; a third one does nothing", () => {
+    const input = createPlayerInput();
+    input.setFinger(7, true);
+    expect(input.takeFrame()).toMatchObject({ left: true, right: false });
+    input.setFinger(8, true);
+    expect(input.takeFrame()).toMatchObject({ left: true, right: true });
+    input.setFinger(9, true);
+    // A finger reported twice is still one.
+    input.setFinger(9, true);
+    input.setFinger(9, false);
+    expect(input.takeFrame()).toMatchObject({ left: true, right: true });
+  });
+
+  it("make the one that stays the left button, and press nothing when one lifts", () => {
+    const input = createPlayerInput();
+    input.setFinger(1, true);
+    input.setFinger(2, true);
+    input.takeFrame();
+    input.setFinger(1, false);
+    expect(input.takeFrame()).toMatchObject({ left: true, right: false });
+    input.setFinger(2, false);
+    expect(input.takeFrame()).toMatchObject({ left: false, right: false });
+  });
+
+  it("lean with the one down longest only", () => {
+    const input = createPlayerInput();
+    expect(input.leans(1)).toBe(false);
+    input.setFinger(1, true);
+    input.setFinger(2, true);
+    expect([input.leans(1), input.leans(2)]).toEqual([true, false]);
+    input.setFinger(1, false);
+    expect(input.leans(2)).toBe(true);
+  });
+
+  it.each([
+    ["a wait", (input: PlayerInput) => input.letGo()],
+    ["a new jump", (input: PlayerInput) => input.reset()],
+    ["a change of the way of steering", (input: PlayerInput) => input.release("touch")],
+  ])("keep their places over %s, pressing nothing until they lift", (_, interrupt) => {
+    const input = createPlayerInput();
+    input.setLeftTouchLeansOnly(true);
+    input.setFinger(1, true);
+    input.takeFrame();
+    interrupt(input);
+    expect(input.takeFrame()).toMatchObject({ left: false, right: false });
+    expect(input.leans(1)).toBe(true);
+    // The resting finger is no new touch of the left button, which would make the landing two-footed.
+    input.setLeftTouchLeansOnly(true);
+    input.setFinger(2, true);
+    expect(input.takeFrame()).toMatchObject({ left: false, right: true });
+    input.setFinger(2, false);
+    input.setFinger(1, false);
+    expect(input.takeFrame()).toMatchObject({ left: false, right: false });
+  });
+
+  it("land on two feet when two come down together in flight", () => {
+    const input = createPlayerInput();
+    input.setLeftTouchLeansOnly(true);
+    input.setFinger(1, true);
+    input.setFinger(2, true);
+    expect(input.takeFrame()).toMatchObject({ left: true, right: true });
+  });
+
+  it("forget a finger lost with no event once a touch comes that is alone on the screen", () => {
+    const input = createPlayerInput();
+    input.setFinger(1, true);
+    input.setFinger(2, true);
+    input.takeFrame();
+    input.setFinger(3, true, true);
+    expect([input.leans(1), input.leans(3)]).toEqual([false, true]);
+    expect(input.takeFrame()).toMatchObject({ left: true, right: false });
+    input.setFinger(3, false);
     expect(input.takeFrame()).toMatchObject({ left: false, right: false });
   });
 });

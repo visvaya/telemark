@@ -26,14 +26,14 @@ const FILLS: readonly (readonly unknown[])[] = [
 const COUNTS = { approximate: 7801, unfit: 7802, ownHills: 7803 };
 
 /** Values that choose between the branches of a text, put over a fill at one or two positions. */
-const CHOICES = [true, false, null, "mouse", "touch", "tilt", "shared", "downloaded", COUNTS];
+const CHOICES = [true, false, null, "mouse", "touch", "screen", "tilt", "shared", "downloaded", COUNTS];
 
 /** Every value a text may show. */
 const SHOWN = [...FILLS.flat(2), ...Object.values(COUNTS)].map((value) => String(value).toLowerCase());
 
 /** What a text may show of the values it was given, which are no words of the catalog. */
 const INPUT = new RegExp(
-  [...SHOWN, "mouse", "touch", "tilt", "shared", "downloaded", "true", "false", "null"].join("|"),
+  [...SHOWN, "mouse", "touch", "screen", "tilt", "shared", "downloaded", "true", "false", "null"].join("|"),
   "giu",
 );
 /** How an object shows where a text is given one in place of a name. */
