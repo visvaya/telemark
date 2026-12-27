@@ -1,4 +1,7 @@
-const preventDefault = (e: Event) => e.preventDefault();
+// A finger that was dragged ends in an event that cannot be canceled; it makes no click either.
+const preventDefault = (e: Event) => {
+  if (e.cancelable) e.preventDefault();
+};
 
 /**
  * Keeps the browser from making a click of a tap on `target`, which the game answers as the finger comes down. The
