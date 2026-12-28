@@ -54,7 +54,7 @@ function errorReports(dsn: string): Plugin[] {
 /**
  * Where coverage is measured: where a wrong value does not crash anything but silently gives wrong results. The
  * simulation, the save with records and replays, the hill format with its checks, the reading of the player's files
- * of the original game, the game logic around the jump, and the daily challenge with its server.
+ * of the original game, the game logic around the jump, the daily challenge with its server, and multiplayer rooms.
  */
 const MEASURED_DIRS = [
   "src/sim",
@@ -63,6 +63,7 @@ const MEASURED_DIRS = [
   "src/original",
   "src/game",
   "src/challenge",
+  "src/multiplayer",
   "src/server",
 ];
 
@@ -163,6 +164,7 @@ export default defineConfig(({ mode }) => ({
         "src/original/**": { statements: 86, branches: 73, functions: 87, lines: 86 },
         "src/game/**": { statements: 94, branches: 89, functions: 95, lines: 96 },
         "src/challenge/**": { statements: 96, branches: 95, functions: 98, lines: 98 },
+        "src/multiplayer/**": { statements: 96, branches: 95, functions: 98, lines: 98 },
         "src/server/**": { statements: 82, branches: 82, functions: 67, lines: 83 },
       },
     },
