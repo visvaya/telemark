@@ -1,11 +1,11 @@
 import type { DatabaseSync } from "node:sqlite";
 
-import { createRoomStore, type RoomStore } from "../room-store";
+import { createRoomStore } from "../room-store";
 import { memoryDatabase } from "./memory-database";
 
 /** A room over a real SQLite database in memory, the engine the host runs too. */
 export function memoryRoom(): {
-  store: RoomStore;
+  store: ReturnType<typeof createRoomStore>;
   database: DatabaseSync;
   /** The SQL the store has run so far. */
   statements: string[];

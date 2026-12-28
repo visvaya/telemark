@@ -119,5 +119,3 @@ export function createRoomStore({ sql, atomically }: RoomStoreDeps) {
 
   return { read, create, write };
 }
-
-export type RoomStore = ReturnType<typeof createRoomStore>;

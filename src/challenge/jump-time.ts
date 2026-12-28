@@ -1,4 +1,7 @@
-/** How much time a jump gets beyond its own length, for clocks and the first frames of a slow device. */
+/**
+ * How much time a jump gets beyond its own length, for clocks and the first frames of a slow device.
+ * @internal Exported for tests; isTooFast uses it in this module.
+ */
 export const JUMP_CLOCK_ALLOWANCE_MS = 2_000;
 /** The rate of the simulation's frames per second. */
 export const JUMP_FRAMES_PER_SECOND = 70;

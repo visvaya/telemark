@@ -6,7 +6,10 @@ import { allowanceNetworkOf, answer, boundedText, networkOf, playerOf, refusal }
 const ROOMS_API_PATH = "/api/rooms";
 /** The header the API uses to hand the network to the room; the room keeps neither the address nor its tags. */
 export const ROOM_NETWORK_HEADER = "x-telemark-network";
-/** How many bytes of a room-making body are read: enough for a hill id and the JSON around it. */
+/**
+ * How many bytes of a room-making body are read: enough for a hill id and the JSON around it.
+ * @internal Exported for tests; the API uses it in this module.
+ */
 export const MAX_ROOM_BODY_BYTES = 1024;
 
 /** How many codes are drawn for a new room before giving up. */
