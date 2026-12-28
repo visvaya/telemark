@@ -38,9 +38,9 @@ test("sound, time of day, weather and sensitivity chosen on the jump screen surv
   await openJumpControls(page, traits);
 
   const sound = button(page, TEXT.sound);
-  await expect(sound).toHaveText("Dźwięk: włączony");
+  await expect(sound).toHaveText("Dźwięk włączony");
   await press(sound, traits);
-  await expect(sound).toHaveText("Dźwięk: wyłączony");
+  await expect(sound).toHaveText("Dźwięk wyłączony");
 
   // Both are lists with a visible label, which start on "zmienna" (varied).
   const scenery = list(page, TEXT.scenery);
@@ -55,9 +55,9 @@ test("sound, time of day, weather and sensitivity chosen on the jump screen surv
 
   // The sensitivity is kept per way of steering: the mouse on a desktop, a dragged finger on a phone.
   const sensitivity = page.getByRole("group", { name: "Czułość sterowania" });
-  await expect(sensitivity).toContainText("Czułość: 5");
+  await expect(sensitivity).toContainText("Czułość 5");
   await press(button(page, "Większa czułość"), traits);
-  await expect(sensitivity).toContainText("Czułość: 6");
+  await expect(sensitivity).toContainText("Czułość 6");
 
   await expect
     .poll(() => storedSave(page))
@@ -67,10 +67,10 @@ test("sound, time of day, weather and sensitivity chosen on the jump screen surv
 
   await openJumpFromStart(page, traits);
   await openJumpControls(page, traits);
-  await expect(button(page, TEXT.sound)).toHaveText("Dźwięk: wyłączony");
+  await expect(button(page, TEXT.sound)).toHaveText("Dźwięk wyłączony");
   await expect(list(page, TEXT.scenery)).toHaveValue("day");
   await expect(list(page, TEXT.weather)).toHaveValue("clear");
-  await expect(page.getByRole("group", { name: "Czułość sterowania" })).toContainText("Czułość: 6");
+  await expect(page.getByRole("group", { name: "Czułość sterowania" })).toContainText("Czułość 6");
 });
 
 test("a touch screen offers no switch for the letter keys, which belong to a keyboard", async ({ page, traits }) => {

@@ -78,7 +78,7 @@ describe("the volume in the menu of the jump", () => {
   it("is left out while the sound is off, when its button would play nothing", () => {
     const shown = menu({ settings: { ...PROPS.settings, sound: false } });
     const { label, value } = splitRowText(UI_TEXT.settings.soundOff);
-    expect(shown).toContain(`<span>${label}:</span>`);
+    expect(shown).toContain(`<span>${label}</span>`);
     expect(shown).toContain(`<span class="row-value">${value}</span>`);
     expect(shown).not.toContain(UI_TEXT.settings.ownVolumeGroup);
     expect(shown).not.toContain(UI_TEXT.settings.volumeTest);
@@ -89,7 +89,7 @@ describe("the switch of the replay's slider", () => {
   it("is in the menu of the player's replay", () => {
     const { label, value } = splitRowText(UI_TEXT.settings.replays.sliderOn);
     const shown = menu({ replay: replayStart("own") });
-    expect(shown).toContain(`<span>${label}:</span>`);
+    expect(shown).toContain(`<span>${label}</span>`);
     expect(shown).toContain(`<span class="row-value">${value}</span>`);
   });
 

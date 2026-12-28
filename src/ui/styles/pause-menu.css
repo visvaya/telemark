@@ -4,6 +4,20 @@
   display: none;
 }
 
+.game.menu-open {
+  background: var(--panel);
+}
+
+/* The open menu is the only readable layer: the picture stays dimly visible, the area under it is plain dark,
+   and nothing of the game's hints, corners or captions shows through the rows. */
+.game.menu-open .game-stage::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--menu-toolbar-bg);
+  pointer-events: none;
+}
+
 .game.menu-open .game-toolbar {
   position: fixed;
   inset: 0;
@@ -17,7 +31,32 @@
   overflow-y: auto;
   overscroll-behavior: none;
   touch-action: pan-y;
-  background: var(--menu-toolbar-bg);
+  background: transparent;
+}
+
+.game.menu-open .touch-area {
+  background: transparent;
+}
+
+.game.menu-open .screen-notes,
+.game.menu-open .touch-pad-corners,
+.game.menu-open .touch-pad-title,
+.game.menu-open .touch-pad-hint,
+.game.menu-open .touch-pad-action-label,
+.game.menu-open .after-jump-hints,
+.game.menu-open .record-band,
+.game.menu-open .keep-note,
+.game.menu-open .screen-note,
+.game.menu-open .held-veil,
+.game.menu-open .touch-extra-button {
+  visibility: hidden;
+}
+
+/* The replay controls stay in the accessibility tree for their inert watch, unseen over the solid panel. */
+.game.menu-open .replay-controls,
+.game.menu-open .pause-button {
+  opacity: 0;
+  pointer-events: none;
 }
 
 @supports selector(:has(a)) {
@@ -149,10 +188,18 @@
   max-width: none;
 }
 
+.pause-panel .menu-hills {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
 .pause-panel .how-to-title {
   color: var(--tone-white);
   font-family: var(--font-screen);
-  font-size: 24px;
+  font-size: var(--section-size);
+  font-weight: 400;
+  line-height: 1.25;
 }
 
 @media (min-width: 768px) {

@@ -10,18 +10,31 @@ import { TOUCH_QUERY, useMediaQuery } from "./use-media-query";
 
 const STEERINGS: readonly Steering[] = ["mouse", "touch", "screen", "tilt"];
 
+/** One numbered run of the steps of a jump, as the instructions and the jump menu show them. */
+function HowToSteps({
+  steps,
+  first,
+  rest = false,
+}: {
+  steps: readonly { title: string; text: string }[];
+  first: number;
+  rest?: boolean;
+}) {
+  return (
+    <ol className={rest ? "how-to how-to-steps how-to-steps-rest" : "how-to how-to-steps"}>
+      {steps.map((step, index) => (
+        <li key={step.title} className="how-to-step">
+          <h2>{`${first + index}. ${step.title}`}</h2>
+          <p className="note">{step.text}</p>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
 /** The steps of a jump in the words of one way of steering, as the menu of the jump screen lists them. */
 export function HowToJump({ steering, letterShortcuts }: { steering: Steering; letterShortcuts: boolean }) {
-  return (
-    <dl className="how-to">
-      {howToJump(steering, letterShortcuts).map((step) => (
-        <div key={step.title} className="how-to-step">
-          <dt>{step.title}</dt>
-          <dd>{step.text}</dd>
-        </div>
-      ))}
-    </dl>
-  );
+  return <HowToSteps steps={howToJump(steering, letterShortcuts)} first={1} />;
 }
 
 interface Props {
@@ -69,24 +82,10 @@ export function HowToScreen({ tilt, touchArea, letterShortcuts, onBack, onTry, f
               onChange={setChosen}
             />
           </label>
-          <ol className="how-to how-to-steps">
-            {steps.slice(0, 3).map((step, index) => (
-              <li key={step.title} className="how-to-step">
-                <h2>{`${index + 1}. ${step.title}`}</h2>
-                <p className="note">{step.text}</p>
-              </li>
-            ))}
-          </ol>
+          <HowToSteps steps={steps.slice(0, 3)} first={1} />
         </div>
         <div className="how-to-side">
-          <ol className="how-to how-to-steps how-to-steps-rest">
-            {steps.slice(3).map((step, index) => (
-              <li key={step.title} className="how-to-step">
-                <h2>{`${index + 4}. ${step.title}`}</h2>
-                <p className="note">{step.text}</p>
-              </li>
-            ))}
-          </ol>
+          <HowToSteps steps={steps.slice(3)} first={4} rest />
           <div className="how-to-folds">
             {UI_TEXT.howTo.competition.map((rule) => (
               <section key={rule.title} className="how-to-section">

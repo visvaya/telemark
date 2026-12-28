@@ -393,7 +393,9 @@ async function replayOfJump(walk: Walk): Promise<void> {
   await visit("replay of the last jump");
   await openJumpMenu(walk);
   await visit("replay of the last jump, menu");
-  await tap(walk, button(walk, t.jumpScreen.replay.end));
+  // The controls under the picture stay in the page as inert buttons, so the menu's own row is named.
+  const menu = walk.page.getByRole("dialog", { name: t.jumpScreen.menuName });
+  await tap(walk, menu.getByRole("button", { name: t.jumpScreen.replay.end, exact: true }));
 }
 
 /** The replay screen with a kept jump of this walk, and that replay opened from there. */

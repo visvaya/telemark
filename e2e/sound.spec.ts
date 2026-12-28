@@ -69,7 +69,7 @@ test("sound starts when the jump screen opens and the sound switch silences it",
 
   await openJumpControls(page, traits);
   await press(button(page, TEXT.sound), traits);
-  await expect(button(page, TEXT.sound)).toHaveText("Dźwięk: wyłączony");
+  await expect(button(page, TEXT.sound)).toHaveText("Dźwięk wyłączony");
   await closeJumpControls(page, traits);
   // Behind the menu the wind is hushed anyway, so it is given time to come back before the silence counts.
   // oxlint-disable-next-line playwright/no-wait-for-timeout -- the point is that no sound starts in this time
@@ -95,7 +95,7 @@ test("with sound switched off in the saved settings a new visit stays silent", a
   await openJumpFromStart(page, traits);
   await openJumpControls(page, traits);
   await press(button(page, TEXT.sound), traits);
-  await expect(button(page, TEXT.sound)).toHaveText("Dźwięk: wyłączony");
+  await expect(button(page, TEXT.sound)).toHaveText("Dźwięk wyłączony");
 
   await openJumpFromStart(page, traits);
   await firstGesture(page, traits);
@@ -317,10 +317,10 @@ test("the volume is changed by keyboard in the menu of the jump, at once", async
 
   await openJumpControls(page, traits);
   const volume = page.getByRole("group", { name: "Głośność nowych dźwięków" });
-  await expect(volume).toContainText("Głośność: 100%");
+  await expect(volume).toContainText("Głośność 100%");
   await button(page, "Ciszej").focus();
   for (let step = 0; step < 10; step++) await page.keyboard.press(step % 2 === 0 ? "Enter" : "Space");
-  await expect(volume).toContainText("Głośność: 0%");
+  await expect(volume).toContainText("Głośność 0%");
 
   await closeJumpControls(page, traits);
   // Behind the menu the wind is hushed anyway, so it is given time to come back before the silence counts.
@@ -330,7 +330,7 @@ test("the volume is changed by keyboard in the menu of the jump, at once", async
   await openJumpControls(page, traits);
   await button(page, "Głośniej").focus();
   for (let step = 0; step < 10; step++) await page.keyboard.press("Enter");
-  await expect(volume).toContainText("Głośność: 100%");
+  await expect(volume).toContainText("Głośność 100%");
   // The wind is hushed behind the open menu, so what is heard is the test.
   await expect.poll(level(page)).toBeLessThan(SILENT_LEVEL);
   await button(page, "Sprawdź głośność").press("Enter");

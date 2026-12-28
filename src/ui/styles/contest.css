@@ -60,6 +60,7 @@
 }
 
 .contest-table thead th {
+  overflow-wrap: anywhere;
   color: var(--tone-orange);
   font-palette: --tone-orange;
 }

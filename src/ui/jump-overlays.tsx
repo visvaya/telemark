@@ -11,7 +11,6 @@ interface ActionProps {
   keys: boolean;
   onAgain: () => void;
   onWatchReplay: () => void;
-  onKeepLast?: (() => void) | undefined;
   /** Opens the list of hills; absent in a competition or a challenge. */
   onChangeHill?: (() => void) | undefined;
   /** Opens the pause menu; shown as a row of the actions on a phone on its side. */
@@ -47,7 +46,6 @@ function Hint(p: {
 export function AfterJumpHints(p: ActionProps & { touch: boolean }) {
   const mainKey = p.keys ? (p.onward ? "Enter" : "R") : undefined;
   const replayKey = p.keys ? "P" : undefined;
-  const keepKey = p.keys && p.onKeepLast !== undefined ? "S" : undefined;
   return (
     <div className="after-jump-hints">
       <Hint main hintKey={mainKey} text={p.onward ? JS().continue : JS().again} onClick={p.onAgain} />
@@ -57,7 +55,6 @@ export function AfterJumpHints(p: ActionProps & { touch: boolean }) {
         disabled={!p.replayAvailable}
         onClick={p.onWatchReplay}
       />
-      {p.onKeepLast !== undefined && <Hint hintKey={keepKey} text={JS().replay.keepLast} onClick={p.onKeepLast} />}
       {p.onChangeHill !== undefined && <Hint text={JS().changeHill} onClick={p.onChangeHill} />}
       {p.touch && p.onPause !== undefined && <Hint text={JS().pauseTitle} onClick={p.onPause} />}
     </div>

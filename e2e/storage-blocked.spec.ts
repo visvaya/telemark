@@ -31,7 +31,7 @@ test("with storage refused the game warns, and plays and keeps its settings for 
   await openJumpFromStart(page, traits);
   await openJumpControls(page, traits);
   const sound = button(page, TEXT.sound);
-  await expect(sound).toHaveText("Dźwięk: włączony");
+  await expect(sound).toHaveText("Dźwięk włączony");
   await press(sound, traits);
-  await expect(sound).toHaveText("Dźwięk: wyłączony");
+  await expect(sound).toHaveText("Dźwięk wyłączony");
 });

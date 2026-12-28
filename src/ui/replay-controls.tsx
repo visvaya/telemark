@@ -38,10 +38,11 @@ function ReplayRow(p: { text: string; main?: boolean; onClick: () => void; disab
     <button
       type="button"
       className={p.main === true ? "row pixel-button replay-row main-action" : "row pixel-button replay-row"}
+      aria-label={value === null ? undefined : p.text}
       aria-disabled={p.disabled === true ? true : undefined}
       onClick={p.disabled === true ? undefined : p.onClick}
     >
-      <span>{value === null ? label : `${label}:`}</span>
+      <span>{label}</span>
       {value !== null && (
         <>
           {" "}

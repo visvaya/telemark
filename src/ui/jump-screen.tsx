@@ -16,7 +16,7 @@ import type { Outfit } from "../game/outfit";
 import { pickScenery } from "../game/scenery";
 import { newSeed } from "../game/training-session";
 import type { OfflineState } from "../pwa/offline-state";
-import type { PointsRule } from "../sim/jump-logic";
+import { PHASE, type PointsRule } from "../sim/jump-logic";
 import type { HillRecord, Settings } from "../storage/save-data";
 import type { ControlScheme, RecordSave } from "../render/jump-view";
 import { UI_TEXT } from "../text/ui-text";
@@ -30,11 +30,19 @@ import { RecordBand } from "./record-band";
 import { handOverRpl } from "./rpl-handover";
 import { ownEntry } from "./shelf-replays";
 import { rplExportable } from "./rpl-export";
-import { HeldVeil, useGoOn } from "./held-veil";
+import { HeldVeil, heldNote, useGoOn } from "./held-veil";
 import type { FinishedJump, JumpLoopControls } from "./jump-runs";
 import type { KeepOutcome } from "./use-replay-shelf";
 import type { JumpResult } from "./jump-round";
-import { PauseButton, ScreenMenu, ScreenPicture, ScreenTouchArea, SkipButton } from "./jump-screen-view";
+import {
+  KeepNote,
+  PauseButton,
+  ScreenMenu,
+  ScreenPicture,
+  ScreenTouchArea,
+  SkipButton,
+  type PadPhase,
+} from "./jump-screen-view";
 import { ReplayControls } from "./replay-controls";
 import type { PadAction } from "./touch-pad";
 import { useEntryFocus } from "./use-entry-focus";
@@ -42,7 +50,7 @@ import { useJumpLoop, type JumpStatus } from "./use-jump-loop";
 import { useNote } from "./use-note";
 import { TOUCH_QUERY, useMediaQuery } from "./use-media-query";
 import { usePauseMenu } from "./use-pause-menu";
-import { ScreenNote } from "./screen-note";
+import { ScreenNote, useScreenNote } from "./screen-note";
 import type { PageSounds } from "./use-sound-engine";
 import { useSteering } from "./use-steering";
 
@@ -121,7 +129,6 @@ interface ActionsSource {
   keys: boolean;
   onAgain: () => void;
   onWatchReplay: () => void;
-  onKeepLast?: (() => void) | undefined;
   onChangeHill?: (() => void) | undefined;
 }
 
@@ -131,6 +138,7 @@ const NOTHING_KEPT = { text: "", scene: -1 };
 const NOTHING_SAID: JumpStatus = {
   ready: false,
   finished: false,
+  phase: PHASE.gate,
   newRecord: false,
   previousRecordM: null,
   previousRecordHolder: null,
@@ -346,20 +354,22 @@ function jumpActions(p: {
   replayAvailable: boolean;
   competing: boolean;
   keys: boolean;
-  onKeepLast: () => void;
+  enabled: boolean;
   onChangeHill: () => void;
 }): ActionsSource {
+  const whenReady = (act: () => void) => () => {
+    if (p.enabled) act();
+  };
   return {
     onward: p.competing,
     replayAvailable: p.replayAvailable,
     keys: p.keys,
-    onAgain: () => {
+    onAgain: whenReady(() => {
       if (p.contestNext) p.contestNext();
       else p.loop.restart();
-    },
-    onWatchReplay: () => p.loop.watchReplay(),
-    onKeepLast: p.competing ? undefined : p.onKeepLast,
-    onChangeHill: p.competing ? undefined : p.onChangeHill,
+    }),
+    onWatchReplay: whenReady(() => p.loop.watchReplay()),
+    onChangeHill: p.competing ? undefined : whenReady(p.onChangeHill),
   };
 }
 
@@ -623,8 +633,10 @@ function useJumpDerived(props: Props, s: ReturnType<typeof useJumpSetup>) {
       UI_TEXT.hillLabel(hill.name, hill.kPointM),
     ),
   );
-  const afterJump = status.ready && replay === null;
-  useSkipKey(s.contestNext && !menu.menuOpen && (cpu !== null || afterJump) ? s.contestNext : null);
+  // Once the jump is scored it is over: the touch zones show its actions while the jumper may still slide out,
+  // but the actions themselves wait for the next jump to be allowed, as they did before.
+  const afterJump = replay === null && (status.finished || status.phase >= PHASE.outrun);
+  useSkipKey(s.contestNext && !menu.menuOpen && (cpu !== null || status.ready) ? s.contestNext : null);
   const keepLast = useKeepLastJump(loop, props.onKeepJump, menu.menuOpen, s.announcement, replay, props.openingNote);
   const keepLastRef = s.keepLastRef;
   useEffect(() => {
@@ -637,13 +649,21 @@ function useJumpDerived(props: Props, s: ReturnType<typeof useJumpSetup>) {
     replayAvailable: s.replayAvailable && !cpu,
     competing,
     keys: !touch && props.settings.letterShortcuts,
-    onKeepLast: keepLast.onKeepLast,
+    enabled: status.ready,
     onChangeHill: openHills,
   });
   const zones = steering.controls === "touch" ? zoneActions(actions, afterJump) : {};
   const exporter = useReplayExport(props, loop, replay, touch);
   const tiltAsk = useAskAboutTilt(steering, replay === null, menu);
   const { waiting, goOn, resume } = useGoOn(menu, steering, s.canvasRef);
+  const screenNote = useScreenNote(touch, replay === null, steering.tiltNote);
+  const padPhase: PadPhase = afterJump
+    ? "after"
+    : status.phase === PHASE.gate
+      ? "gate"
+      : status.phase === PHASE.inrun || status.phase === PHASE.crouch
+        ? "takeoff"
+        : "flight";
   return {
     watchingReplay,
     afterJump,
@@ -656,6 +676,8 @@ function useJumpDerived(props: Props, s: ReturnType<typeof useJumpSetup>) {
     waiting,
     goOn,
     resume,
+    padPhase,
+    screenNote,
     showHints: afterJump && (!touch || (landscape && steering.controls === "touch")),
     pictureLabel: pictureLabelOf(hill, steering.controls, competing, settings.letterShortcuts),
   };
@@ -692,6 +714,17 @@ export function JumpScreen(props: Props) {
   const s = useJumpSetup(props);
   const d = useJumpDerived(props, s);
   const { steering, menu, loop, replay, status, touch, landscape, cpu } = s;
+  const notesInTouch = touch && replay === null;
+  const heldInTouch = d.waiting && notesInTouch && !landscape;
+  const screenNoteText = menu.menuOpen ? "" : d.screenNote;
+  const keepNoteText = menu.menuOpen ? "" : d.keepLast.keepNote;
+  const notes = (
+    <>
+      <ScreenNote text={screenNoteText} />
+      <KeepNote text={keepNoteText} />
+      {heldInTouch && <p className="held-note">{heldNote(touch)}</p>}
+    </>
+  );
   const overlays = (
     <>
       {status.finished && status.newRecord && (
@@ -723,7 +756,7 @@ export function JumpScreen(props: Props) {
         label={d.pictureLabel}
         inert={menu.menuOpen}
         overlays={overlays}
-        keepNote={menu.menuOpen ? "" : d.keepLast.keepNote}
+        keepNote={notesInTouch ? null : <KeepNote text={keepNoteText} />}
         skip={cpu && s.contestNext && !menu.menuOpen ? <SkipButton onSkip={s.contestNext} touch={touch} /> : null}
         diagnostics={props.diagnostics}
       />
@@ -739,10 +772,12 @@ export function JumpScreen(props: Props) {
             leftAction={d.zones.left}
             rightAction={d.zones.right}
             afterJump={d.afterJump}
+            phase={d.padPhase}
             zones={steering.controls === "touch"}
             landscape={landscape}
             competing={s.competing}
             onChangeHill={d.openHills}
+            notes={notes}
           />
         )
       )}
@@ -767,8 +802,8 @@ export function JumpScreen(props: Props) {
         controls={steering.controls}
         onResume={d.resume}
       />
-      <ScreenNote touch={touch} jumping={replay === null} tiltNote={steering.tiltNote} hidden={menu.menuOpen} />
-      {d.waiting && <HeldVeil touch={touch} buttonRef={s.heldButtonRef} onGoOn={d.goOn} />}
+      {!notesInTouch && <ScreenNote text={screenNoteText} />}
+      {d.waiting && <HeldVeil touch={touch} buttonRef={s.heldButtonRef} onGoOn={d.goOn} labelOnly={heldInTouch} />}
       <p className="sr-only" aria-live="polite">
         {s.announcement}
       </p>

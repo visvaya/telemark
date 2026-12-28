@@ -108,13 +108,18 @@
   position: absolute;
   left: 0;
   right: 0;
-  bottom: calc(6.5% + 12px);
+  bottom: calc(6.5% + 20px);
   z-index: 2;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
   gap: 12px;
+}
+
+/* The band of a new record stands above the result bar; the hints stay above the band. */
+.game .record-band + .after-jump-hints {
+  bottom: calc(6.5% + 62px);
 }
 
 .hint-button {
@@ -128,6 +133,7 @@
   border: 3px solid transparent;
   background: var(--plate-bg);
   color: var(--tone-white);
+  font-palette: --tone-white;
   font-family: var(--font-screen);
   font-size: 24px;
   line-height: 1.25;

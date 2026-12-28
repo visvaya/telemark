@@ -19,26 +19,22 @@ const TOUCHDOWN_TIMEOUT_MS = 30_000;
 /** Long enough for an unpaused replay to have moved past its start. */
 const PAUSE_HOLD_MS = 2500;
 
-test("in portrait the picture of a replay keeps its size and is centred, the empty zones gone", async ({
+test("in portrait the picture of a replay keeps its size above the replay controls, the empty zones gone", async ({
   page,
   traits,
-  viewport,
 }) => {
   test.skip(!traits.touch || traits.landscape, "the zones are beside the picture unless the phone is upright");
-  const screen = viewport ?? { width: 0, height: 0 };
   await openJumpFromStart(page, traits);
   await playCleanJump(page, traits);
   const before = await boxOf(jumpCanvas(page));
   await openJumpControls(page, traits);
   await press(button(page, TEXT.watchReplay), traits);
   await expect(announcement(page)).toHaveText(/^Powtórka skoku\./);
-  await expect
-    .poll(async () => {
-      const box = await boxOf(jumpCanvas(page));
-      return Math.abs(box.y + box.height / 2 - screen.height / 2);
-    })
-    .toBeLessThan(screen.height * 0.08);
-  expect((await boxOf(jumpCanvas(page))).width).toBeCloseTo(before.width, 0);
+  const picture = await boxOf(jumpCanvas(page));
+  const controls = await boxOf(page.locator(".replay-controls"));
+  expect(picture.width).toBeCloseTo(before.width, 0);
+  expect(picture.y + picture.height).toBeLessThanOrEqual(controls.y + 0.5);
+  await expect(page.locator(".touch-pad")).toHaveCount(0);
 });
 
 test("the last jump plays again to the same landing, pauses on a press of the picture and leaves for a new jump", async ({
@@ -99,9 +95,10 @@ test("the last jump plays again to the same landing, pauses on a press of the pi
   await expect(button(page, /^Suwak powtórki/)).toBeVisible();
   await expect(page.getByText(UI_TEXT.settings.replays.sliderNote, { exact: true })).toHaveCount(0);
   await expect(slider).toHaveCount(0);
-  await press(button(page, TEXT.replaySpeed), traits);
-  await expect(button(page, TEXT.replaySpeed)).toHaveText("Tempo: 1/2");
-  await press(button(page, TEXT.replayEnd), traits);
+  const menu = page.getByRole("dialog", { name: "Menu skoku" });
+  await press(menu.getByRole("button", { name: TEXT.replaySpeed }), traits);
+  await expect(menu.getByRole("button", { name: TEXT.replaySpeed })).toHaveText("Tempo 1/2");
+  await press(menu.getByRole("button", { name: TEXT.replayEnd, exact: true }), traits);
   await expect(announcement(page)).toHaveText("");
   await openJumpControls(page, traits);
   await expect(button(page, TEXT.jumpAgain)).toBeVisible();

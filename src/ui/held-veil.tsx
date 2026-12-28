@@ -8,16 +8,30 @@ interface HeldVeilProps {
   buttonRef: RefObject<HTMLButtonElement | null>;
   /** `byPointer` for a click or a tap; a key pressed on the button leaves the mouse where it is. */
   onGoOn: (byPointer: boolean) => void;
+  /** The note is shown in the touch area, so the button only covers the screen and names it. */
+  labelOnly?: boolean;
+}
+
+/** The text of the button over a waiting jump. */
+export function heldNote(touch: boolean): string {
+  return UI_TEXT.jumpScreen.held(touch);
 }
 
 /**
  * The button over the whole screen while the jump waits for the player: a press anywhere goes on with it and
  * reaches neither the picture nor the touch zones, so it starts no takeoff or landing.
  */
-export function HeldVeil({ touch, buttonRef, onGoOn }: HeldVeilProps) {
+export function HeldVeil({ touch, buttonRef, onGoOn, labelOnly = false }: HeldVeilProps) {
+  const label = heldNote(touch);
   return (
-    <button type="button" className="held-veil" ref={buttonRef} onClick={(e) => onGoOn(e.detail > 0)}>
-      <span className="held-note">{UI_TEXT.jumpScreen.held(touch)}</span>
+    <button
+      type="button"
+      className="held-veil"
+      aria-label={labelOnly ? label : undefined}
+      ref={buttonRef}
+      onClick={(e) => onGoOn(e.detail > 0)}
+    >
+      {!labelOnly && <span className="held-note">{label}</span>}
     </button>
   );
 }

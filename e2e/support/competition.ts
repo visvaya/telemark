@@ -73,8 +73,14 @@ export async function goOnAfterJump(page: Page, traits: DeviceTraits): Promise<v
   const board = page.getByRole("table").first();
   for (let attempt = 0; attempt < PRESS_LIMIT && !(await board.isVisible()); attempt++) {
     if (traits.touch) {
-      const left = await centerOf(page.locator(".touch-pad-left"));
-      await page.touchscreen.tap(left.x, left.y);
+      const action = page.locator(".touch-pad-left:visible, .after-jump-hints .hint-button.main-action:visible");
+      if ((await action.count()) > 0) {
+        const at = await centerOf(action.first());
+        await page.touchscreen.tap(at.x, at.y);
+      } else {
+        const middle = await centerOf(jumpCanvas(page));
+        await page.touchscreen.tap(middle.x, middle.y);
+      }
     } else {
       const middle = await centerOf(jumpCanvas(page));
       await page.mouse.click(middle.x, middle.y);

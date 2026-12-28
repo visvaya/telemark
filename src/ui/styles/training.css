@@ -29,19 +29,19 @@
   min-width: 0;
 }
 
-.screen-frame .training-hill {
+:is(.screen-frame, .pause-panel) .training-hill {
   flex-wrap: nowrap;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
 }
 
-.screen-frame .training-hill-phone {
+:is(.screen-frame, .pause-panel) .training-hill-phone {
   min-height: var(--row-min-h);
   padding: 4px var(--row-pad);
 }
 
-.screen-frame .training-hill-phone.has-record {
+:is(.screen-frame, .pause-panel) .training-hill-phone.has-record {
   min-height: 52px;
 }
 
@@ -274,12 +274,14 @@
 
 .hill-details-list {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 10px 16px;
   margin: 0 0 20px;
 }
 
 .screen-frame .hill-details-list dt {
+  min-width: 0;
+  overflow-wrap: anywhere;
   color: var(--tone-grey);
   font-palette: --tone-grey;
   font-family: var(--font-screen);

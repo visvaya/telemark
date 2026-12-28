@@ -241,3 +241,68 @@ export function clippedChoices(page: Page): Promise<string[]> {
     return clipped;
   });
 }
+
+/**
+ * The captions, plates, buttons and notes over the jump picture and around it: no two of them may cover one
+ * another, and each stands inside the window. An empty list means the screen holds.
+ */
+export function jumpOverlayProblems(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    const SLACK_PX = 1;
+    const selector = [
+      ".screen-note",
+      ".keep-note",
+      ".held-note",
+      ".record-band",
+      ".touch-pad",
+      ".touch-extra-button",
+      ".pause-button",
+      ".after-jump-hints .hint-button",
+      ".skip-button",
+      ".replay-controls input",
+      ".replay-controls button",
+      ".replay-controls .replay-note",
+      ".replay-controls .replay-bar-time",
+    ].join(",");
+    const name = (element: Element): string =>
+      `<${element.tagName.toLowerCase()}> "${(element.getAttribute("aria-label") ?? element.textContent).trim().slice(0, 36)}"`;
+    const parts = Array.from(document.querySelectorAll(selector)).filter((element) => {
+      const rect = element.getBoundingClientRect();
+      const style = getComputedStyle(element);
+      return (
+        rect.width > 1 &&
+        rect.height > 1 &&
+        style.visibility !== "hidden" &&
+        style.display !== "none" &&
+        style.opacity !== "0"
+      );
+    });
+    const problems: string[] = [];
+    for (const element of parts) {
+      const rect = element.getBoundingClientRect();
+      if (
+        rect.left < -SLACK_PX ||
+        rect.top < -SLACK_PX ||
+        rect.right > innerWidth + SLACK_PX ||
+        rect.bottom > innerHeight + SLACK_PX
+      ) {
+        problems.push(`${name(element)} sticks out of the window`);
+      }
+    }
+    for (const [index, first] of parts.entries()) {
+      for (const second of parts.slice(index + 1)) {
+        if (first.contains(second) || second.contains(first)) continue;
+        const a = first.getBoundingClientRect();
+        const b = second.getBoundingClientRect();
+        const overlapX = Math.min(a.right, b.right) - Math.max(a.left, b.left);
+        const overlapY = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+        if (overlapX > SLACK_PX && overlapY > SLACK_PX) {
+          problems.push(
+            `${name(first)} and ${name(second)} overlap by ${Math.round(overlapX)} x ${Math.round(overlapY)} px`,
+          );
+        }
+      }
+    }
+    return problems;
+  });
+}

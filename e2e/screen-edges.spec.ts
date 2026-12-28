@@ -88,8 +88,8 @@ test("the K point and a record read alike in training, in the competition setup 
   await openJump(page, traits);
   await leaveJumpForHills(page, traits);
   const jumpMenu = page.locator(".menu-hills");
-  await expect(jumpMenu.locator(".hill-item-k").first()).toHaveCSS("color", value);
-  await expect(jumpMenu.locator(".hill-item-record").first()).toHaveCSS("color", value);
+  await expect(jumpMenu.locator(".training-hill-k").first()).toHaveCSS("color", value);
+  await expect(jumpMenu.locator(".training-hill-record").first()).toHaveCSS("color", await trainingRecordColour(page));
 });
 
 // WebKit up to 18 lets the text of a list stick out of its box and widen the page: the menu then scrolled sideways on

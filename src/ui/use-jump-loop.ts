@@ -32,6 +32,8 @@ export interface JumpStatus {
   ready: boolean;
   /** The simulation has stopped. */
   finished: boolean;
+  /** The phase of the jump (PHASE in the simulation), for what the touch areas show. */
+  phase: number;
   newRecord: boolean;
   previousRecordM: number | null;
   previousRecordHolder: string | number | null;
@@ -188,6 +190,7 @@ function jumpStatusOf(
   return {
     ready: !replaying && nextJumpAllowed(jump.state.logic, clock),
     finished: jump.state.logic.finished,
+    phase: jump.state.logic.phase,
     newRecord: record.newRecord,
     previousRecordM: record.previousRecordM,
     previousRecordHolder: record.previousRecordHolder ?? null,

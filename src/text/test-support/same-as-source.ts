@@ -39,6 +39,7 @@ export const SAME_IN_EVERY_LANGUAGE: readonly string[] = [
   "jumpScreen.againKey",
   "jumpScreen.watchKey",
   "jumpScreen.keepKey",
+  "jumpScreen.startPad",
   "jumpScreen.replay.positionShort",
   "jumpScreen.replay.positionAt",
   "hud.distance",

@@ -123,26 +123,18 @@ describe("jump view", { timeout: WHOLE_JUMP_TIMEOUT_MS }, () => {
       }
     }
     // The notes are up while the jumper is still sliding out: that is when the next jump can already start.
-    expect([...notesUpWhileMoving]).toEqual([
-      "touch: L: JESZCZE RAZ",
-      "screen: DOTKNIJ EKRANU: JESZCZE RAZ",
-      "tilt: DOTKNIJ EKRANU: JESZCZE RAZ",
-      "mouse: KLIKNIJ: JESZCZE RAZ   ESC: MENU",
-    ]);
+    expect([...notesUpWhileMoving]).toEqual(["touch: ", "screen: ", "tilt: ", "mouse: "]);
   });
 
-  it("names the keys of watching and keeping a finished jump only while the letter shortcuts work", () => {
+  it("leaves the finished jump to the screen's buttons, without a caption on the picture", () => {
     const model = { ...ownHillModel(), over: true } as const;
-    expect(prompt(model, true)).toEqual(["KLIKNIJ: JESZCZE RAZ   ESC: MENU", "P: OBEJRZYJ · S: ZACHOWAJ"]);
-    expect(prompt({ ...model, letterShortcuts: false }, true)).toEqual([
-      "KLIKNIJ: JESZCZE RAZ   ESC: MENU",
-      "W MENU: OBEJRZYJ ALBO ZACHOWAJ SKOK",
-    ]);
+    expect(prompt(model, true)).toEqual([]);
+    expect(prompt({ ...model, letterShortcuts: false }, true)).toEqual([]);
   });
 
-  it("asks a challenge jump to go on instead of jumping again", () => {
+  it("asks a replay of a challenge jump to go on instead of jumping again", () => {
     const model = { ...ownHillModel(), onwards: true } as const;
-    expect(prompt(model, true)).toEqual(["KLIKNIJ: DALEJ   ESC: MENU"]);
+    expect(prompt(model, true)).toEqual([]);
     const replay = { speedLabel: "1x", paused: false, menuAtEnd: false };
     expect(prompt({ ...model, replay }, true)[1]).toBe("KLIKNIJ: DALEJ   ESC: MENU");
   });

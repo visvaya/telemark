@@ -45,6 +45,7 @@ function CleanupRule(p: CleanupRuleSpec & { label: string }) {
       </label>
       <input
         type="number"
+        aria-label={p.label}
         disabled={!on}
         min={p.min}
         max={p.max}
@@ -68,6 +69,7 @@ export function ReplaySliderToggle({ replays, onSettings, note = true, rows = fa
       <button
         type="button"
         className="row pixel-button"
+        aria-label={replays.slider ? T().sliderOn : T().sliderOff}
         aria-describedby={note ? noteId : undefined}
         onClick={() => onSettings({ replays: { ...replays, slider: !replays.slider } })}
       >
@@ -95,6 +97,7 @@ export function RecordGhostToggle({
       <button
         type="button"
         className="row pixel-button"
+        aria-label={recordGhost ? T().ghostOn : T().ghostOff}
         aria-describedby={note ? noteId : undefined}
         onClick={() => onSettings({ recordGhost: !recordGhost })}
       >
@@ -120,7 +123,7 @@ export function ReplaySettingsControls({ replays, onSettings }: Props) {
       <button type="button" className="row pixel-button" onClick={() => set({ recentCount: next })}>
         {T().recent(replays.recentCount)}
       </button>
-      <ReplaySliderToggle replays={replays} onSettings={onSettings} />
+      <ReplaySliderToggle replays={replays} onSettings={onSettings} rows />
       <CleanupRule
         label={T().maxAge}
         value={replays.maxAgeDays}

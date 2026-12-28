@@ -198,7 +198,9 @@ export async function openReplays(page: Page, traits: DeviceTraits): Promise<voi
 
 /** The buttons of the jump screen sit in a menu behind the pause button, on every device. */
 export async function openJumpControls(page: Page, traits: DeviceTraits): Promise<void> {
-  await press(button(page, TEXT.pause), traits);
+  const pause = button(page, TEXT.pause);
+  // On a phone held sideways, a finished jump shows its pause row among the hints instead of the corner button.
+  await press((await pause.isVisible()) ? pause : button(page, /^Pauza$/), traits);
   await expect(button(page, TEXT.resume)).toBeVisible();
 }
 

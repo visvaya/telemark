@@ -6,7 +6,7 @@ export function RowLabel({ text, rows }: { text: string; rows: boolean }) {
   const { label, value } = splitRowText(text);
   return (
     <>
-      <span>{value === null ? label : `${label}:`}</span>
+      <span>{label}</span>
       {value !== null && (
         <>
           {" "}

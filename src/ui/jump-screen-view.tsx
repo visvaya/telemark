@@ -6,23 +6,39 @@ import type { useSteering } from "./use-steering";
 
 const JUMP_TEXT = () => UI_TEXT.jumpScreen;
 
+/** What the touch zones of a jump say at the moment of its phase. */
+export type PadPhase = "gate" | "takeoff" | "flight" | "after";
+
+/** The hint of one zone in the current phase and how it is toned. */
+function zoneHints(phase: PadPhase, side: "left" | "right"): { hints: readonly string[]; look?: "quiet" | "start" } {
+  if (phase === "gate")
+    return side === "left"
+      ? { hints: [JUMP_TEXT().leftPadHints[0], JUMP_TEXT().gatePadHint], look: "quiet" }
+      : { hints: [JUMP_TEXT().startPad], look: "start" };
+  if (phase === "takeoff") return { hints: [UI_TEXT.hud.prompts.touch.takeoff] };
+  return { hints: JUMP_TEXT()[side === "left" ? "leftPadHints" : "rightPadHints"] };
+}
+
 /** One touch zone of the screen, a half of it for each hand; unseen where the whole screen steers. */
 function Zone(p: {
   side: "left" | "right";
   steering: ReturnType<typeof useSteering>;
   inert: boolean;
   replaying: boolean;
+  phase: PadPhase;
   action?: PadAction | undefined;
 }) {
-  const { side, steering } = p;
+  const { side, steering, phase } = p;
   const zones = steering.controls === "touch";
+  const shown = zones ? zoneHints(phase, side) : { hints: [] };
   return (
     <TouchPad
       side={side}
       inert={p.inert || p.replaying}
       idle={p.replaying}
       action={p.action}
-      hints={zones ? JUMP_TEXT()[side === "left" ? "leftPadHints" : "rightPadHints"] : []}
+      look={shown.look}
+      hints={shown.hints}
       label={zones ? JUMP_TEXT()[`${side}Pad`] : JUMP_TEXT()[`${side}PadTilt`]}
       onPress={(finger, down, held, alone) => steering.pressZone(side, finger, down, held, alone)}
       onDrag={(finger, dy) => steering.dragZone(side, finger, dy)}
@@ -84,7 +100,7 @@ export function PauseButton(props: {
 }
 
 /** A short note over the picture: what became of a jump kept with the S key. */
-function KeepNote({ text }: { text: string }) {
+export function KeepNote({ text }: { text: string }) {
   return (
     <p className="keep-note" role="status">
       {text}
@@ -100,7 +116,7 @@ export function ScreenPicture(p: {
   label: string;
   inert: boolean;
   overlays: ReactNode;
-  keepNote: string;
+  keepNote: ReactNode;
   skip: ReactNode;
   diagnostics: boolean;
 }) {
@@ -110,7 +126,7 @@ export function ScreenPicture(p: {
         <canvas ref={p.canvasRef} tabIndex={-1} role="img" aria-label={p.label} />
         {p.overlays}
       </div>
-      <KeepNote text={p.keepNote} />
+      {p.keepNote}
       {p.skip}
       {p.diagnostics && <pre className="jump-diagnostics" aria-hidden="true" ref={p.diagnosticsRef} />}
     </div>
@@ -125,18 +141,36 @@ export function ScreenTouchArea(p: {
   leftAction?: PadAction | undefined;
   rightAction?: PadAction | undefined;
   afterJump: boolean;
+  phase: PadPhase;
   zones: boolean;
   landscape: boolean;
   competing: boolean;
   onChangeHill: () => void;
+  notes: ReactNode;
 }) {
+  const hasExtra = p.afterJump && p.zones && !p.landscape && !p.competing;
   return (
-    <div className="touch-area">
+    <div className={hasExtra ? "touch-area has-extra" : "touch-area"}>
+      <div className="screen-notes">{p.notes}</div>
       <div className="touch-pads">
-        <Zone side="left" steering={p.steering} inert={p.inert} replaying={p.replaying} action={p.leftAction} />
-        <Zone side="right" steering={p.steering} inert={p.inert} replaying={p.replaying} action={p.rightAction} />
+        <Zone
+          side="left"
+          steering={p.steering}
+          inert={p.inert}
+          replaying={p.replaying}
+          phase={p.phase}
+          action={p.leftAction}
+        />
+        <Zone
+          side="right"
+          steering={p.steering}
+          inert={p.inert}
+          replaying={p.replaying}
+          phase={p.phase}
+          action={p.rightAction}
+        />
       </div>
-      {p.afterJump && p.zones && !p.landscape && !p.competing && (
+      {hasExtra && (
         <button type="button" className="touch-extra-button" onClick={p.onChangeHill}>
           {JUMP_TEXT().changeHill}
         </button>

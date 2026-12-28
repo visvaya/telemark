@@ -7,7 +7,7 @@ import {
   openMenu,
   storedSave,
 } from "./support/app";
-import { expect, test } from "./support/fixtures";
+import { expect, test, type DeviceTraits } from "./support/fixtures";
 import { playCleanJump, playJump } from "./support/jump";
 
 /** Longer than the inrun of the built-in hill, about 5 s. */
@@ -16,6 +16,11 @@ const STALL_MS = 7000;
 declare global {
   /** Every text the jump screen gave the screen reader, in order. */
   var heardAnnouncements: string[] | undefined;
+}
+
+/** The training list writes the distance with the record's holder on a phone, without the word "record". */
+function trainingName(distance: string, traits: DeviceTraits): RegExp {
+  return traits.desktop ? new RegExp(`${distance} m$`) : new RegExp(`${distance} m, Gracz 1 K90$`);
 }
 
 test("a whole jump ends in a record that the hill list shows and a reload keeps", async ({ page, traits }) => {
@@ -42,19 +47,16 @@ test("a whole jump ends in a record that the hill list shows and a reload keeps"
   const heard = await page.evaluate(() => globalThis.heardAnnouncements ?? []);
   expect(heard).toContain(`Lądowanie: ${landed.distance ?? ""} metra. Nowy rekord na tym urządzeniu.`);
 
-  // The list writes the same distance with a decimal point, as the picture does.
-  const record = `rekord ${landed.distance ?? ""}${String.fromCharCode(0xa0)}m`;
+  // The list writes the same distance with a decimal point, as the picture does; on a computer without its holder.
   await leaveJumpForHills(page, traits);
-  const named = new RegExp(` ${record}$`);
-  await expect(builtInHill(page)).toHaveAccessibleName(named);
+  await expect(builtInHill(page)).toContainText(`${landed.distance ?? ""} m`);
   expect(await storedSave(page)).toMatchObject({
     records: { [BUILT_IN_HILL_ID]: { distanceM: expect.any(Number), points: expect.any(Number) } },
   });
 
   await openMenu(page);
   await openHillList(page, traits);
-  // The training list writes the distance with the record's holder, without the word "record".
-  await expect(builtInHill(page)).toHaveAccessibleName(new RegExp(`${landed.distance ?? ""} m, Gracz 1$`));
+  await expect(builtInHill(page)).toHaveAccessibleName(trainingName(landed.distance ?? "", traits));
 });
 
 // A runner that stalled for seconds after the start let the jumper pass the edge before the press of the takeoff.

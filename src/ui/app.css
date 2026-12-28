@@ -271,21 +271,6 @@ h2 {
  * The hills in two lists, the second under the first when the two do not fit side by side. A list is as wide as
  * its longest row (flag, whole name, K point), so the width follows the names whatever they are.
  */
-.hill-columns {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  column-gap: 18px;
-}
-
-.hill-grid {
-  flex: 1 0 auto;
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  max-width: 100%;
-}
-
 /*
  * One hill per row: flag, name, K point at the end of the row; the record in small type under the name. The
  * name wraps only where the screen is narrower than the row.
@@ -943,15 +928,6 @@ h2 {
   text-align: left;
 }
 
-/* The steps' titles in the screens' font and white, also where the jump screen's menu shows them. */
-.how-to-step dt {
-  font-family: var(--font-screen);
-  font-size: var(--row-size);
-  line-height: 1.5;
-  color: var(--tone-white);
-  font-palette: --tone-white;
-}
-
 .privacy-text {
   display: flex;
   flex-direction: column;
@@ -960,7 +936,6 @@ h2 {
   overflow-wrap: anywhere;
 }
 
-.how-to-step dd,
 .privacy-text p {
   margin: 4px 0 0;
   font-size: 15px;
@@ -1072,10 +1047,6 @@ h2 {
 /* The list of hills inside the menu of the jump screen: flags at the edge of the heading, frames before it. */
 .menu-hills {
   width: min(100%, 560px);
-}
-
-.menu-hills .hill-columns {
-  margin-left: calc(-3px - var(--row-pad));
 }
 
 /* A value with a button on each side to lower and to raise it. The value keeps its width whatever it reads. */
@@ -1234,7 +1205,6 @@ h2 {
 .screen :is(.menu, .settings-list, .settings-group) > .pixel-button,
 .screen > div > .pixel-button,
 .screen .settings-list > .stepper,
-.screen .hill-columns,
 .screen .replay-row-actions,
 .screen .replay-remove-oldest {
   margin-left: calc(-1 * var(--row-outset));

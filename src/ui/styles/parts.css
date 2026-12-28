@@ -97,6 +97,7 @@
   letter-spacing: 0;
   text-align: left;
   text-decoration: none;
+  overflow-wrap: anywhere;
   cursor: pointer;
   translate: none;
 }

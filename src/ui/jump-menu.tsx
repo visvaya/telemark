@@ -89,6 +89,7 @@ function MenuRow(p: {
     <button
       type="button"
       className={p.main === true ? "row pixel-button main-action" : "row pixel-button"}
+      aria-label={value === null ? undefined : p.text}
       aria-disabled={p.disabled === true ? true : undefined}
       aria-keyshortcuts={p.shortcut}
       data-opens-panel={p.opensPanel}
@@ -96,7 +97,7 @@ function MenuRow(p: {
       onClick={p.disabled === true ? undefined : p.onClick}
     >
       <span className="row-main">
-        <span className="row-text">{value === null ? label : `${label}:`}</span>
+        <span className="row-text">{label}</span>
       </span>
       {value !== null && (
         <>

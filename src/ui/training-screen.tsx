@@ -196,7 +196,7 @@ function DeskHillRow({
         ref={rowRef}
         onClick={() => onPick(hill)}
         onFocus={() => onLastHill(hill.id)}
-        onPointerEnter={() => onLastHill(hill.id)}
+        onPointerMove={() => onLastHill(hill.id)}
       >
         <span className="training-hill-main">
           <FlagIcon country={hill.country} />
@@ -210,6 +210,43 @@ function DeskHillRow({
         </span>
       </button>
     </li>
+  );
+}
+
+const ignoreRow = () => undefined;
+
+/** Hills as the training list draws them, chosen straight away: used by the list in the menu over a jump. */
+export function HillChoiceRows({
+  hills,
+  records,
+  onPick,
+}: {
+  hills: readonly HillChoice[];
+  records: Readonly<Record<string, HillRecord>>;
+  onPick: (hill: HillChoice) => void;
+}) {
+  const wide = useMediaQuery("(min-width: 768px)");
+  const touch = useMediaQuery(TOUCH_QUERY);
+  const desktop = wide && !touch;
+  return (
+    <ul className={`training-list ${desktop ? "training-list-desk" : "training-list-phone"}`}>
+      {hills.map((hill) => {
+        const record = records[hill.id];
+        return desktop ? (
+          <DeskHillRow
+            key={hill.id}
+            hill={hill}
+            record={record}
+            main={false}
+            rowRef={ignoreRow}
+            onPick={onPick}
+            onLastHill={ignoreRow}
+          />
+        ) : (
+          <PhoneHillRow key={hill.id} hill={hill} record={record} main={false} rowRef={ignoreRow} onOpenHill={onPick} />
+        );
+      })}
+    </ul>
   );
 }
 

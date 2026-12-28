@@ -138,11 +138,11 @@ test("the jump screen is operated with the keyboard alone: Escape opens its menu
   ]);
 
   const sound = button(page, TEXT.sound);
-  await expect(sound).toHaveText("Dźwięk: włączony");
+  await expect(sound).toHaveText("Dźwięk włączony");
   // The name states the value, so the button does not also claim to be pressed.
   await expect(sound).not.toHaveAttribute("aria-pressed");
   await page.keyboard.press("Space");
-  await expect(sound).toHaveText("Dźwięk: wyłączony");
+  await expect(sound).toHaveText("Dźwięk wyłączony");
   await expect(sound).toBeFocused();
   await expectVisibleFocus(page);
 

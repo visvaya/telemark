@@ -32,7 +32,12 @@ function FullscreenControl({ touch, rows }: { touch: boolean; rows: boolean }) {
   if (shown === "hidden") return null;
   return (
     <>
-      <button type="button" className="row pixel-button" onClick={toggle}>
+      <button
+        type="button"
+        className="row pixel-button"
+        aria-label={shown === "on" ? T().fullscreenOn : T().fullscreenOff}
+        onClick={toggle}
+      >
         <RowLabel text={shown === "on" ? T().fullscreenOn : T().fullscreenOff} rows={rows} />
       </button>
       {note && shown === "on" && (
@@ -109,13 +114,25 @@ function Stepper(p: {
 }) {
   return (
     <div className="stepper" role="group" aria-label={p.group}>
-      <button type="button" className="row pixel-button" aria-disabled={p.atMin} onClick={() => p.onStep(-1)}>
+      <button
+        type="button"
+        className="row pixel-button"
+        aria-label={p.downLabel}
+        aria-disabled={p.atMin}
+        onClick={() => p.onStep(-1)}
+      >
         -
       </button>
       <span className="stepper-value" role="status">
         {p.text}
       </span>
-      <button type="button" className="row pixel-button" aria-disabled={p.atMax} onClick={() => p.onStep(1)}>
+      <button
+        type="button"
+        className="row pixel-button"
+        aria-label={p.upLabel}
+        aria-disabled={p.atMax}
+        onClick={() => p.onStep(1)}
+      >
         +
       </button>
     </div>
@@ -228,7 +245,12 @@ export function SettingsControls({
   return (
     <>
       {steering && touch && (
-        <button type="button" className="row pixel-button" onClick={onToggleTilt}>
+        <button
+          type="button"
+          className="row pixel-button"
+          aria-label={tiltOn ? T().leanTilt : T().leanFinger}
+          onClick={onToggleTilt}
+        >
           <RowLabel text={tiltOn ? T().leanTilt : T().leanFinger} rows={rows} />
         </button>
       )}
@@ -237,6 +259,7 @@ export function SettingsControls({
         <button
           type="button"
           className="row pixel-button"
+          aria-label={settings.touchArea === "zones" ? T().touchAreaZones : T().touchAreaScreen}
           onClick={() => onSettings({ touchArea: settings.touchArea === "zones" ? "screen" : "zones" })}
         >
           <RowLabel text={settings.touchArea === "zones" ? T().touchAreaZones : T().touchAreaScreen} rows={rows} />
@@ -270,11 +293,21 @@ export function SettingsControls({
         onChange={(weather) => onSettings({ weather })}
         rows={rows}
       />
-      <button type="button" className="row pixel-button" onClick={() => onSettings({ sound: !settings.sound })}>
+      <button
+        type="button"
+        className="row pixel-button"
+        aria-label={settings.sound ? T().soundOn : T().soundOff}
+        onClick={() => onSettings({ sound: !settings.sound })}
+      >
         <RowLabel text={settings.sound ? T().soundOn : T().soundOff} rows={rows} />
       </button>
       {underSound}
-      <button type="button" className="row pixel-button" onClick={() => onSettings({ hillHints: !settings.hillHints })}>
+      <button
+        type="button"
+        className="row pixel-button"
+        aria-label={settings.hillHints ? T().hintsOn : T().hintsOff}
+        onClick={() => onSettings({ hillHints: !settings.hillHints })}
+      >
         <RowLabel text={settings.hillHints ? T().hintsOn : T().hintsOff} rows={rows} />
       </button>
       {/* The letter keys belong to a keyboard: a screen played with fingers has no use for their switch. */}
@@ -282,6 +315,7 @@ export function SettingsControls({
         <button
           type="button"
           className="row pixel-button"
+          aria-label={T().shortcuts(LETTER_KEYS, settings.letterShortcuts)}
           onClick={() => onSettings({ letterShortcuts: !settings.letterShortcuts })}
         >
           <RowLabel text={T().shortcuts(LETTER_KEYS, settings.letterShortcuts)} rows={rows} />
@@ -292,6 +326,7 @@ export function SettingsControls({
         <button
           type="button"
           className="row pixel-button"
+          aria-label={settings.vibration ? T().vibrationOn : T().vibrationOff}
           onClick={() => onSettings({ vibration: !settings.vibration })}
         >
           <RowLabel text={settings.vibration ? T().vibrationOn : T().vibrationOff} rows={rows} />

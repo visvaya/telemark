@@ -146,6 +146,10 @@ describe("texts in the picture of the jump", { timeout: TIMEOUT_MS }, () => {
     // A challenge jump, which goes on instead of being jumped again.
     for (const controls of ["mouse", "touch", "screen", "tilt"] as const) {
       drawJump(controls, 7, botPlayer(2.5), { onwards: true });
+      drawJump(controls, 7, botPlayer(2.5), {
+        onwards: true,
+        replay: { speedLabel: "1", paused: false, menuAtEnd: false },
+      });
     }
     // A competition jump: landed, and disqualified, which its rule scores.
     drawJump("mouse", 7, botPlayer(2.5), { contest: CONTEST, contestDisqualification: "fis" });

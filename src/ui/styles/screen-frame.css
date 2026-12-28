@@ -48,6 +48,7 @@
 
 .screen-frame .screen-title {
   margin: 0;
+  overflow-wrap: anywhere;
   font-family: var(--font-screen);
   font-size: var(--title-size);
   font-weight: 400;

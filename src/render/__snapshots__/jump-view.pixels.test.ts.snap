@@ -3,42 +3,42 @@
 exports[`jump view pixels > jump with a telemark landing 1`] = `
 {
   "after the jump, notes shown": {
-    "day, clear, 256 px, mouse": "52df8b1d",
-    "day, clear, 356 px, touch": "53c7c293",
-    "day, clear, 480 px, tilt": "87d3fce0",
-    "day, clear, fog, 256 px, touch": "94e95f2f",
-    "day, clear, fog, 356 px, tilt": "2a60cc94",
-    "day, clear, fog, 480 px, mouse": "6f9d9146",
-    "day, snow, 256 px, tilt": "203ad1fb",
-    "day, snow, 356 px, mouse": "4ecc4983",
-    "day, snow, 480 px, touch": "b8559276",
-    "day, snow, fog, 256 px, mouse": "69903ad3",
-    "day, snow, fog, 356 px, touch": "24896ce2",
-    "day, snow, fog, 480 px, tilt": "ffb83874",
-    "dusk, clear, 256 px, touch": "f60bc9ea",
-    "dusk, clear, 356 px, tilt": "7083cacd",
-    "dusk, clear, 480 px, mouse": "c8996c0d",
-    "dusk, clear, fog, 256 px, tilt": "85261562",
-    "dusk, clear, fog, 356 px, mouse": "20d59ef",
-    "dusk, clear, fog, 480 px, touch": "44d4afe9",
-    "dusk, snow, 256 px, mouse": "a5e79ef3",
-    "dusk, snow, 356 px, touch": "da616a81",
-    "dusk, snow, 480 px, tilt": "14d9a4ba",
-    "dusk, snow, fog, 256 px, touch": "f15d1a60",
-    "dusk, snow, fog, 356 px, tilt": "a617f308",
-    "dusk, snow, fog, 480 px, mouse": "3ed70986",
-    "night, clear, 256 px, tilt": "a5b8d0c",
-    "night, clear, 356 px, mouse": "5a16cf49",
-    "night, clear, 480 px, touch": "42130015",
-    "night, clear, fog, 256 px, mouse": "5218dec1",
-    "night, clear, fog, 356 px, touch": "aa2f3ec5",
-    "night, clear, fog, 480 px, tilt": "c31eafdf",
-    "night, snow, 256 px, touch": "350364a2",
-    "night, snow, 356 px, tilt": "93dbc563",
-    "night, snow, 480 px, mouse": "79688c39",
-    "night, snow, fog, 256 px, tilt": "feee80e7",
-    "night, snow, fog, 356 px, mouse": "6bcfd9d9",
-    "night, snow, fog, 480 px, touch": "d0651145",
+    "day, clear, 256 px, mouse": "8725a691",
+    "day, clear, 356 px, touch": "1fee3e33",
+    "day, clear, 480 px, tilt": "312bf366",
+    "day, clear, fog, 256 px, touch": "1b6d7fe7",
+    "day, clear, fog, 356 px, tilt": "8bfe73f2",
+    "day, clear, fog, 480 px, mouse": "f8d8ea82",
+    "day, snow, 256 px, tilt": "5193ead1",
+    "day, snow, 356 px, mouse": "f9f6bdeb",
+    "day, snow, 480 px, touch": "66c641ee",
+    "day, snow, fog, 256 px, mouse": "1a3e47a7",
+    "day, snow, fog, 356 px, touch": "a130a1aa",
+    "day, snow, fog, 480 px, tilt": "b84b5a4e",
+    "dusk, clear, 256 px, touch": "f40aaa52",
+    "dusk, clear, 356 px, tilt": "3d16224f",
+    "dusk, clear, 480 px, mouse": "96af1bfd",
+    "dusk, clear, fog, 256 px, tilt": "e3a5d400",
+    "dusk, clear, fog, 356 px, mouse": "9955a923",
+    "dusk, clear, fog, 480 px, touch": "c2882065",
+    "dusk, snow, 256 px, mouse": "2d6e1b",
+    "dusk, snow, 356 px, touch": "1cf3f89d",
+    "dusk, snow, 480 px, tilt": "aedd39b4",
+    "dusk, snow, fog, 256 px, touch": "f2f790f0",
+    "dusk, snow, fog, 356 px, tilt": "fb68eb76",
+    "dusk, snow, fog, 480 px, mouse": "2ceeb6d2",
+    "night, clear, 256 px, tilt": "61834596",
+    "night, clear, 356 px, mouse": "10510695",
+    "night, clear, 480 px, touch": "1bc73f89",
+    "night, clear, fog, 256 px, mouse": "6b556a51",
+    "night, clear, fog, 356 px, touch": "2f343fd9",
+    "night, clear, fog, 480 px, tilt": "de209a29",
+    "night, snow, 256 px, touch": "fda1682a",
+    "night, snow, 356 px, tilt": "5d570d25",
+    "night, snow, 480 px, mouse": "3d0f1499",
+    "night, snow, fog, 256 px, tilt": "1642a8e5",
+    "night, snow, fog, 356 px, mouse": "4dfd67e9",
+    "night, snow, fog, 480 px, touch": "f2614bb5",
   },
   "distance shown, notes appearing": {
     "day, clear, 256 px, mouse": "51ee8af3",
@@ -464,42 +464,42 @@ exports[`jump view pixels > jump without a landing 1`] = `
     "night, snow, fog, 480 px, touch": "5353844d",
   },
   "lying after the fall, notes shown": {
-    "day, clear, 256 px, mouse": "d5229df8",
-    "day, clear, 356 px, touch": "3ddfff82",
-    "day, clear, 480 px, tilt": "d9df6e33",
-    "day, clear, fog, 256 px, touch": "4d96a1de",
-    "day, clear, fog, 356 px, tilt": "fb786425",
-    "day, clear, fog, 480 px, mouse": "b2028fbe",
-    "day, snow, 256 px, tilt": "d2f84ad4",
-    "day, snow, 356 px, mouse": "38a9ebb5",
-    "day, snow, 480 px, touch": "f337fe18",
-    "day, snow, fog, 256 px, mouse": "70909e3b",
-    "day, snow, fog, 356 px, touch": "316c11c6",
-    "day, snow, fog, 480 px, tilt": "6623d994",
-    "dusk, clear, 256 px, touch": "a45d930f",
-    "dusk, clear, 356 px, tilt": "626e8b1c",
-    "dusk, clear, 480 px, mouse": "7e02999a",
-    "dusk, clear, fog, 256 px, tilt": "bed8647a",
-    "dusk, clear, fog, 356 px, mouse": "d4467db4",
-    "dusk, clear, fog, 480 px, touch": "7f8ec424",
-    "dusk, snow, 256 px, mouse": "47d5f91",
-    "dusk, snow, 356 px, touch": "9e146321",
-    "dusk, snow, 480 px, tilt": "28ce069b",
-    "dusk, snow, fog, 256 px, touch": "171de9b8",
-    "dusk, snow, fog, 356 px, tilt": "23269775",
-    "dusk, snow, fog, 480 px, mouse": "247269af",
-    "night, clear, 256 px, tilt": "1ccbdcd1",
-    "night, clear, 356 px, mouse": "fa853068",
-    "night, clear, 480 px, touch": "92c72353",
-    "night, clear, fog, 256 px, mouse": "b0d514d2",
-    "night, clear, fog, 356 px, touch": "f9c9bcc5",
-    "night, clear, fog, 480 px, tilt": "a7a2abd7",
-    "night, snow, 256 px, touch": "49512dec",
-    "night, snow, 356 px, tilt": "80ef88f9",
-    "night, snow, 480 px, mouse": "fd04e85b",
-    "night, snow, fog, 256 px, tilt": "2aee144c",
-    "night, snow, fog, 356 px, mouse": "4db657e9",
-    "night, snow, fog, 480 px, touch": "7d71ef71",
+    "day, clear, 256 px, mouse": "42ea84ac",
+    "day, clear, 356 px, touch": "addce66",
+    "day, clear, 480 px, tilt": "182623b1",
+    "day, clear, fog, 256 px, touch": "51eb6cea",
+    "day, clear, fog, 356 px, tilt": "d7eb1797",
+    "day, clear, fog, 480 px, mouse": "47ffa86e",
+    "day, snow, 256 px, tilt": "1c1bf8aa",
+    "day, snow, 356 px, mouse": "6255c191",
+    "day, snow, 480 px, touch": "61282f20",
+    "day, snow, fog, 256 px, mouse": "3e28770f",
+    "day, snow, fog, 356 px, touch": "9914cf16",
+    "day, snow, fog, 480 px, tilt": "dd1efa2e",
+    "dusk, clear, 256 px, touch": "c16a5b7b",
+    "dusk, clear, 356 px, tilt": "fe533e7a",
+    "dusk, clear, 480 px, mouse": "a5b9fc0a",
+    "dusk, clear, fog, 256 px, tilt": "95393b30",
+    "dusk, clear, fog, 356 px, mouse": "90d1ca8c",
+    "dusk, clear, fog, 480 px, touch": "10d09f40",
+    "dusk, snow, 256 px, mouse": "54d4cb91",
+    "dusk, snow, 356 px, touch": "2afbe999",
+    "dusk, snow, 480 px, tilt": "51bfb671",
+    "dusk, snow, fog, 256 px, touch": "a178b1c8",
+    "dusk, snow, fog, 356 px, tilt": "7ed8ed1b",
+    "dusk, snow, fog, 480 px, mouse": "23b8f87b",
+    "night, clear, 256 px, tilt": "aeb06213",
+    "night, clear, 356 px, mouse": "51041048",
+    "night, clear, 480 px, touch": "df9e9177",
+    "night, clear, fog, 256 px, mouse": "5fb287ca",
+    "night, clear, fog, 356 px, touch": "6bdcd1d1",
+    "night, clear, fog, 480 px, tilt": "81e2e4c9",
+    "night, snow, 256 px, touch": "c4b2164c",
+    "night, snow, 356 px, tilt": "a31ad3ab",
+    "night, snow, 480 px, mouse": "9ee7c7",
+    "night, snow, fog, 256 px, tilt": "d7293ce6",
+    "night, snow, fog, 356 px, mouse": "f762de79",
+    "night, snow, fog, 480 px, touch": "d694f335",
   },
   "sliding after the fall": {
     "day, clear, 256 px, mouse": "3e00e54e",
@@ -554,42 +554,42 @@ exports[`jump view pixels > outfit preview 1`] = `
 exports[`jump view pixels > points to the centimetre 1`] = `
 {
   "after the jump, notes shown": {
-    "day, clear, 256 px, mouse": "89547905",
-    "day, clear, 356 px, touch": "62370f13",
-    "day, clear, 480 px, tilt": "c5951e28",
-    "day, clear, fog, 256 px, touch": "8a379f4f",
-    "day, clear, fog, 356 px, tilt": "39f6f41c",
-    "day, clear, fog, 480 px, mouse": "93bb8136",
-    "day, snow, 256 px, tilt": "f74f92b",
-    "day, snow, 356 px, mouse": "460f0aa3",
-    "day, snow, 480 px, touch": "315884c6",
-    "day, snow, fog, 256 px, mouse": "93a68993",
-    "day, snow, fog, 356 px, touch": "4a0d9ac2",
-    "day, snow, fog, 480 px, tilt": "946f3b7c",
-    "dusk, clear, 256 px, touch": "e94ed93a",
-    "dusk, clear, 356 px, tilt": "e1d83fd5",
-    "dusk, clear, 480 px, mouse": "574d0215",
-    "dusk, clear, fog, 256 px, tilt": "c9afbd82",
-    "dusk, clear, fog, 356 px, mouse": "9f9789cf",
-    "dusk, clear, fog, 480 px, touch": "d3155291",
-    "dusk, snow, 256 px, mouse": "b118f833",
-    "dusk, snow, 356 px, touch": "f9898339",
-    "dusk, snow, 480 px, tilt": "bab106ea",
-    "dusk, snow, fog, 256 px, touch": "3dff75a8",
-    "dusk, snow, fog, 356 px, tilt": "75e1c840",
-    "dusk, snow, fog, 480 px, mouse": "7f036776",
-    "night, clear, 256 px, tilt": "cf29df24",
-    "night, clear, 356 px, mouse": "3a243c71",
-    "night, clear, 480 px, touch": "28637f4d",
-    "night, clear, fog, 256 px, mouse": "1c1fc3f9",
-    "night, clear, fog, 356 px, touch": "563f74dd",
-    "night, clear, fog, 480 px, tilt": "dfa2581f",
-    "night, snow, 256 px, touch": "5889efc2",
-    "night, snow, 356 px, tilt": "730f0103",
-    "night, snow, 480 px, mouse": "43eeea81",
-    "night, snow, fog, 256 px, tilt": "3ed0a2d7",
-    "night, snow, fog, 356 px, mouse": "49695a21",
-    "night, snow, fog, 480 px, touch": "35d7355d",
+    "day, clear, 256 px, mouse": "27fedb69",
+    "day, clear, 356 px, touch": "2a4e8233",
+    "day, clear, 480 px, tilt": "3bc419d6",
+    "day, clear, fog, 256 px, touch": "5b4fa1d7",
+    "day, clear, fog, 356 px, tilt": "dc3cf1b2",
+    "day, clear, fog, 480 px, mouse": "c36f6fa2",
+    "day, snow, 256 px, tilt": "fc76a7a9",
+    "day, snow, 356 px, mouse": "cc48607b",
+    "day, snow, 480 px, touch": "1d39b80e",
+    "day, snow, fog, 256 px, mouse": "aa03f397",
+    "day, snow, fog, 356 px, touch": "d34e107a",
+    "day, snow, fog, 480 px, tilt": "270c176e",
+    "dusk, clear, 256 px, touch": "df8e5452",
+    "dusk, clear, 356 px, tilt": "800eb2f",
+    "dusk, clear, 480 px, mouse": "afd07ee5",
+    "dusk, clear, fog, 256 px, tilt": "787543c8",
+    "dusk, clear, fog, 356 px, mouse": "8530bc3",
+    "dusk, clear, fog, 480 px, touch": "58443e7d",
+    "dusk, snow, 256 px, mouse": "b1b4524b",
+    "dusk, snow, 356 px, touch": "f52e6e85",
+    "dusk, snow, 480 px, tilt": "c8d534bc",
+    "dusk, snow, fog, 256 px, touch": "a7b6d4d8",
+    "dusk, snow, fog, 356 px, tilt": "6f206346",
+    "dusk, snow, fog, 480 px, mouse": "b97ea4d2",
+    "night, clear, 256 px, tilt": "cf23766",
+    "night, clear, 356 px, mouse": "cfe96fcd",
+    "night, clear, 480 px, touch": "6e48dfb1",
+    "night, clear, fog, 256 px, mouse": "b847ad29",
+    "night, clear, fog, 356 px, touch": "ccdc021",
+    "night, clear, fog, 480 px, tilt": "879738d1",
+    "night, snow, 256 px, touch": "67b3c37a",
+    "night, snow, 356 px, tilt": "3498413d",
+    "night, snow, 480 px, mouse": "b88456e1",
+    "night, snow, fog, 256 px, tilt": "f3e9bafd",
+    "night, snow, fog, 356 px, mouse": "9874af91",
+    "night, snow, fog, 480 px, touch": "8f323a6d",
   },
 }
 `;
@@ -642,9 +642,9 @@ exports[`jump view pixels > start never pressed 1`] = `
 exports[`jump view pixels of every own hill > own-14: jump with a telemark landing 1`] = `
 {
   "after the jump, notes shown": {
-    "day, clear, 356 px, mouse": "c1a95d33",
-    "dusk, clear, 356 px, mouse": "99dfec85",
-    "night, clear, 356 px, mouse": "3157126c",
+    "day, clear, 356 px, mouse": "5bbfdf1b",
+    "dusk, clear, 356 px, mouse": "3f0be491",
+    "night, clear, 356 px, mouse": "7362e978",
   },
   "distance shown, notes appearing": {
     "day, clear, 356 px, mouse": "283a7063",
@@ -702,9 +702,9 @@ exports[`jump view pixels of every own hill > own-14: jump with a telemark landi
 exports[`jump view pixels of every own hill > own-15: jump with a telemark landing 1`] = `
 {
   "after the jump, notes shown": {
-    "day, clear, 356 px, mouse": "5d987310",
-    "dusk, clear, 356 px, mouse": "c1e85355",
-    "night, clear, 356 px, mouse": "8d913e07",
+    "day, clear, 356 px, mouse": "44d2d50c",
+    "dusk, clear, 356 px, mouse": "73909985",
+    "night, clear, 356 px, mouse": "6f3b1b2b",
   },
   "distance shown, notes appearing": {
     "day, clear, 356 px, mouse": "15ab35bb",
@@ -762,9 +762,9 @@ exports[`jump view pixels of every own hill > own-15: jump with a telemark landi
 exports[`jump view pixels of every own hill > own-16: jump with a telemark landing 1`] = `
 {
   "after the jump, notes shown": {
-    "day, clear, 356 px, mouse": "e8a84d71",
-    "dusk, clear, 356 px, mouse": "18ead51c",
-    "night, clear, 356 px, mouse": "5ba513d5",
+    "day, clear, 356 px, mouse": "1f8682d5",
+    "dusk, clear, 356 px, mouse": "226df294",
+    "night, clear, 356 px, mouse": "a5238b9d",
   },
   "distance shown, notes appearing": {
     "day, clear, 356 px, mouse": "aa4d6b51",
@@ -822,9 +822,9 @@ exports[`jump view pixels of every own hill > own-16: jump with a telemark landi
 exports[`jump view pixels of every own hill > own-17: jump with a telemark landing 1`] = `
 {
   "after the jump, notes shown": {
-    "day, clear, 356 px, mouse": "9a1d881a",
-    "dusk, clear, 356 px, mouse": "5e7e4397",
-    "night, clear, 356 px, mouse": "6a302089",
+    "day, clear, 356 px, mouse": "205999da",
+    "dusk, clear, 356 px, mouse": "b33eb8f3",
+    "night, clear, 356 px, mouse": "5d315799",
   },
   "distance shown, notes appearing": {
     "day, clear, 356 px, mouse": "a3be271",
@@ -882,9 +882,9 @@ exports[`jump view pixels of every own hill > own-17: jump with a telemark landi
 exports[`jump view pixels of every own hill > own-18: jump with a telemark landing 1`] = `
 {
   "after the jump, notes shown": {
-    "day, clear, 356 px, mouse": "60975bc7",
-    "dusk, clear, 356 px, mouse": "52ba8fc0",
-    "night, clear, 356 px, mouse": "40818aa8",
+    "day, clear, 356 px, mouse": "bb66683f",
+    "dusk, clear, 356 px, mouse": "9b080254",
+    "night, clear, 356 px, mouse": "540a7ecc",
   },
   "distance shown, notes appearing": {
     "day, clear, 356 px, mouse": "6a034f74",
@@ -942,9 +942,9 @@ exports[`jump view pixels of every own hill > own-18: jump with a telemark landi
 exports[`jump view pixels of every own hill > own-19: jump with a telemark landing 1`] = `
 {
   "after the jump, notes shown": {
-    "day, clear, 356 px, mouse": "444479ab",
-    "dusk, clear, 356 px, mouse": "52b42ec0",
-    "night, clear, 356 px, mouse": "e91ef66e",
+    "day, clear, 356 px, mouse": "50da084f",
+    "dusk, clear, 356 px, mouse": "bb6f2988",
+    "night, clear, 356 px, mouse": "ed937a32",
   },
   "distance shown, notes appearing": {
     "day, clear, 356 px, mouse": "d0888634",
@@ -1002,9 +1002,9 @@ exports[`jump view pixels of every own hill > own-19: jump with a telemark landi
 exports[`jump view pixels of every own hill > own-20: jump with a telemark landing 1`] = `
 {
   "after the jump, notes shown": {
-    "day, clear, 356 px, mouse": "33f936c4",
-    "dusk, clear, 356 px, mouse": "4878ffed",
-    "night, clear, 356 px, mouse": "9e0ef59a",
+    "day, clear, 356 px, mouse": "bdc2f928",
+    "dusk, clear, 356 px, mouse": "9f92984d",
+    "night, clear, 356 px, mouse": "67494f1a",
   },
   "distance shown, notes appearing": {
     "day, clear, 356 px, mouse": "38b7b84a",
@@ -1062,9 +1062,9 @@ exports[`jump view pixels of every own hill > own-20: jump with a telemark landi
 exports[`jump view pixels of every own hill > own-21: jump with a telemark landing 1`] = `
 {
   "after the jump, notes shown": {
-    "day, clear, 356 px, mouse": "5a69f70e",
-    "dusk, clear, 356 px, mouse": "ae20b39a",
-    "night, clear, 356 px, mouse": "c24ea6c",
+    "day, clear, 356 px, mouse": "30c2178a",
+    "dusk, clear, 356 px, mouse": "6eb12c22",
+    "night, clear, 356 px, mouse": "ebafd174",
   },
   "distance shown, notes appearing": {
     "day, clear, 356 px, mouse": "ccc33ab6",
@@ -1122,9 +1122,9 @@ exports[`jump view pixels of every own hill > own-21: jump with a telemark landi
 exports[`jump view pixels of every own hill > own-22: jump with a telemark landing 1`] = `
 {
   "after the jump, notes shown": {
-    "day, clear, 356 px, mouse": "4d874260",
-    "dusk, clear, 356 px, mouse": "2b5a9821",
-    "night, clear, 356 px, mouse": "5b46678c",
+    "day, clear, 356 px, mouse": "cefc46b4",
+    "dusk, clear, 356 px, mouse": "66795a91",
+    "night, clear, 356 px, mouse": "87962384",
   },
   "distance shown, notes appearing": {
     "day, clear, 356 px, mouse": "ec11b8be",
@@ -1182,9 +1182,9 @@ exports[`jump view pixels of every own hill > own-22: jump with a telemark landi
 exports[`jump view pixels of every own hill > own-23: jump with a telemark landing 1`] = `
 {
   "after the jump, notes shown": {
-    "day, clear, 356 px, mouse": "56de3e42",
-    "dusk, clear, 356 px, mouse": "15cdbcaa",
-    "night, clear, 356 px, mouse": "970c3625",
+    "day, clear, 356 px, mouse": "847fe1ba",
+    "dusk, clear, 356 px, mouse": "57feeb7e",
+    "night, clear, 356 px, mouse": "b185d469",
   },
   "distance shown, notes appearing": {
     "day, clear, 356 px, mouse": "bf9900ff",
@@ -1242,9 +1242,9 @@ exports[`jump view pixels of every own hill > own-23: jump with a telemark landi
 exports[`jump view pixels of every own hill > own-24: jump with a telemark landing 1`] = `
 {
   "after the jump, notes shown": {
-    "day, clear, 356 px, mouse": "845fbb2c",
-    "dusk, clear, 356 px, mouse": "eac51f4",
-    "night, clear, 356 px, mouse": "723b8677",
+    "day, clear, 356 px, mouse": "e6b3b660",
+    "dusk, clear, 356 px, mouse": "5242b304",
+    "night, clear, 356 px, mouse": "42ebecbb",
   },
   "distance shown, notes appearing": {
     "day, clear, 356 px, mouse": "d7753e0c",
@@ -1302,9 +1302,9 @@ exports[`jump view pixels of every own hill > own-24: jump with a telemark landi
 exports[`jump view pixels of every own hill > own-25: jump with a telemark landing 1`] = `
 {
   "after the jump, notes shown": {
-    "day, clear, 356 px, mouse": "e4bdc57",
-    "dusk, clear, 356 px, mouse": "25b4ca4e",
-    "night, clear, 356 px, mouse": "24e15c21",
+    "day, clear, 356 px, mouse": "d7e7cdef",
+    "dusk, clear, 356 px, mouse": "ee843e7a",
+    "night, clear, 356 px, mouse": "8c9f9245",
   },
   "distance shown, notes appearing": {
     "day, clear, 356 px, mouse": "ee8196b7",
@@ -1362,9 +1362,9 @@ exports[`jump view pixels of every own hill > own-25: jump with a telemark landi
 exports[`jump view pixels of every own hill > own-26: jump with a telemark landing 1`] = `
 {
   "after the jump, notes shown": {
-    "day, clear, 356 px, mouse": "fca4a198",
-    "dusk, clear, 356 px, mouse": "239c159e",
-    "night, clear, 356 px, mouse": "8a4bc76e",
+    "day, clear, 356 px, mouse": "f5ef7104",
+    "dusk, clear, 356 px, mouse": "8c349c06",
+    "night, clear, 356 px, mouse": "d8383c66",
   },
   "distance shown, notes appearing": {
     "day, clear, 356 px, mouse": "a629fd4f",
@@ -1422,9 +1422,9 @@ exports[`jump view pixels of every own hill > own-26: jump with a telemark landi
 exports[`jump view pixels of every own hill > own-27: jump with a telemark landing 1`] = `
 {
   "after the jump, notes shown": {
-    "day, clear, 356 px, mouse": "d4ab3c60",
-    "dusk, clear, 356 px, mouse": "21bc3213",
-    "night, clear, 356 px, mouse": "187aa725",
+    "day, clear, 356 px, mouse": "533be4e0",
+    "dusk, clear, 356 px, mouse": "f0628b33",
+    "night, clear, 356 px, mouse": "d86169b9",
   },
   "distance shown, notes appearing": {
     "day, clear, 356 px, mouse": "d9e8330",
@@ -1482,9 +1482,9 @@ exports[`jump view pixels of every own hill > own-27: jump with a telemark landi
 exports[`jump view pixels of every own hill > own-28: jump with a telemark landing 1`] = `
 {
   "after the jump, notes shown": {
-    "day, clear, 356 px, mouse": "581623f0",
-    "dusk, clear, 356 px, mouse": "3ef2caef",
-    "night, clear, 356 px, mouse": "ab6eabce",
+    "day, clear, 356 px, mouse": "c076b904",
+    "dusk, clear, 356 px, mouse": "324e4373",
+    "night, clear, 356 px, mouse": "a08798c2",
   },
   "distance shown, notes appearing": {
     "day, clear, 356 px, mouse": "94e3bcd1",
@@ -1542,9 +1542,9 @@ exports[`jump view pixels of every own hill > own-28: jump with a telemark landi
 exports[`jump view pixels of every own hill > own-29: jump with a telemark landing 1`] = `
 {
   "after the jump, notes shown": {
-    "day, clear, 356 px, mouse": "f75a523e",
-    "dusk, clear, 356 px, mouse": "3a7d492c",
-    "night, clear, 356 px, mouse": "1bec8e6c",
+    "day, clear, 356 px, mouse": "d8dbc002",
+    "dusk, clear, 356 px, mouse": "fd548b54",
+    "night, clear, 356 px, mouse": "859f0c0",
   },
   "distance shown, notes appearing": {
     "day, clear, 356 px, mouse": "8d6f8e1c",
@@ -1602,9 +1602,9 @@ exports[`jump view pixels of every own hill > own-29: jump with a telemark landi
 exports[`jump view pixels of every own hill > own-30: jump with a telemark landing 1`] = `
 {
   "after the jump, notes shown": {
-    "day, clear, 356 px, mouse": "2fb31c85",
-    "dusk, clear, 356 px, mouse": "44f34eda",
-    "night, clear, 356 px, mouse": "c0d9dbd4",
+    "day, clear, 356 px, mouse": "1c58b3c1",
+    "dusk, clear, 356 px, mouse": "a8078ffa",
+    "night, clear, 356 px, mouse": "f4170144",
   },
   "distance shown, notes appearing": {
     "day, clear, 356 px, mouse": "4119998b",
@@ -1662,9 +1662,9 @@ exports[`jump view pixels of every own hill > own-30: jump with a telemark landi
 exports[`jump view pixels of every own hill > own-31: jump with a telemark landing 1`] = `
 {
   "after the jump, notes shown": {
-    "day, clear, 356 px, mouse": "33b77909",
-    "dusk, clear, 356 px, mouse": "15aa6027",
-    "night, clear, 356 px, mouse": "5835f12",
+    "day, clear, 356 px, mouse": "48a8fed9",
+    "dusk, clear, 356 px, mouse": "803d763f",
+    "night, clear, 356 px, mouse": "a1c87e6",
   },
   "distance shown, notes appearing": {
     "day, clear, 356 px, mouse": "857d60b3",
@@ -1722,9 +1722,9 @@ exports[`jump view pixels of every own hill > own-31: jump with a telemark landi
 exports[`jump view pixels of every own hill > own-32: jump with a telemark landing 1`] = `
 {
   "after the jump, notes shown": {
-    "day, clear, 356 px, mouse": "4c524c59",
-    "dusk, clear, 356 px, mouse": "450092fb",
-    "night, clear, 356 px, mouse": "d5accc60",
+    "day, clear, 356 px, mouse": "e1dad045",
+    "dusk, clear, 356 px, mouse": "2808d1f7",
+    "night, clear, 356 px, mouse": "29702194",
   },
   "distance shown, notes appearing": {
     "day, clear, 356 px, mouse": "32657b42",
@@ -1782,9 +1782,9 @@ exports[`jump view pixels of every own hill > own-32: jump with a telemark landi
 exports[`jump view pixels of every own hill > own-33: jump with a telemark landing 1`] = `
 {
   "after the jump, notes shown": {
-    "day, clear, 356 px, mouse": "d4cfb765",
-    "dusk, clear, 356 px, mouse": "542f5484",
-    "night, clear, 356 px, mouse": "a0646356",
+    "day, clear, 356 px, mouse": "aa1b0b19",
+    "dusk, clear, 356 px, mouse": "c9dbf73c",
+    "night, clear, 356 px, mouse": "7813c776",
   },
   "distance shown, notes appearing": {
     "day, clear, 356 px, mouse": "996d3e40",
@@ -1842,9 +1842,9 @@ exports[`jump view pixels of every own hill > own-33: jump with a telemark landi
 exports[`jump view pixels of every own hill > own-34: jump with a telemark landing 1`] = `
 {
   "after the jump, notes shown": {
-    "day, clear, 356 px, mouse": "f4c6915",
-    "dusk, clear, 356 px, mouse": "160bcd78",
-    "night, clear, 356 px, mouse": "2e3e2720",
+    "day, clear, 356 px, mouse": "c9776a0d",
+    "dusk, clear, 356 px, mouse": "b16b3594",
+    "night, clear, 356 px, mouse": "5ffdd710",
   },
   "distance shown, notes appearing": {
     "day, clear, 356 px, mouse": "2f4c7458",
@@ -1902,9 +1902,9 @@ exports[`jump view pixels of every own hill > own-34: jump with a telemark landi
 exports[`jump view pixels of every own hill > own-35: jump with a telemark landing 1`] = `
 {
   "after the jump, notes shown": {
-    "day, clear, 356 px, mouse": "c8a56862",
-    "dusk, clear, 356 px, mouse": "7376a101",
-    "night, clear, 356 px, mouse": "c7faf1ac",
+    "day, clear, 356 px, mouse": "b34f9e46",
+    "dusk, clear, 356 px, mouse": "62d1c0bd",
+    "night, clear, 356 px, mouse": "66f704e0",
   },
   "distance shown, notes appearing": {
     "day, clear, 356 px, mouse": "4f0e8ec8",
