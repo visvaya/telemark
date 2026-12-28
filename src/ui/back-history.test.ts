@@ -11,6 +11,8 @@ describe("history entries of the screens", () => {
   it("are read only when they name a screen at a whole depth, the one under the menu included", () => {
     expect(readHistoryState({ screen: "menu", depth: 0 })).toEqual({ screen: "menu", depth: 0 });
     expect(readHistoryState({ screen: "contest-jump", depth: 3 })).toEqual({ screen: "contest-jump", depth: 3 });
+    expect(readHistoryState({ screen: "more", depth: 1 })).toEqual({ screen: "more", depth: 1 });
+    expect(readHistoryState({ screen: "privacy", depth: 2 })).toEqual({ screen: "privacy", depth: 2 });
     expect(readHistoryState(BASE_ENTRY)).toEqual(BASE_ENTRY);
     expect(readHistoryState(null)).toBeNull();
     expect(readHistoryState("menu")).toBeNull();
@@ -72,6 +74,9 @@ describe("what the back gesture does", () => {
 describe("how another screen changes the history", () => {
   it("adds an entry for a screen opened from another", () => {
     expect(showMove("menu", "hills", 0, undefined)).toEqual({ kind: "push", depth: 1 });
+    expect(showMove("menu", "more", 0, undefined)).toEqual({ kind: "push", depth: 1 });
+    expect(showMove("more", "install", 1, "menu")).toEqual({ kind: "push", depth: 2 });
+    expect(showMove("more", "privacy", 1, "menu")).toEqual({ kind: "push", depth: 2 });
     expect(showMove("contest", "cup-standings", 2, undefined)).toEqual({ kind: "push", depth: 3 });
   });
 

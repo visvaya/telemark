@@ -17,6 +17,7 @@ import {
   TEXT,
 } from "./support/app";
 import { expect, test } from "./support/fixtures";
+import { boxOf, LAYOUT_SLACK_PX } from "./support/geometry";
 import { PUBLISHED, standInForPublished } from "./support/published";
 
 /** A host no name server knows, in place of Sentry's: nothing can leave the machine. */
@@ -200,7 +201,7 @@ test.describe("the questions about data", () => {
 
     await breakOpening(page, "withdrawn");
     await backToMenu(page, traits);
-    await press(button(page, TEXT.about), traits);
+    await press(button(page, TEXT.more), traits);
     await settle(page);
     expect(sent).toEqual([]);
   });
@@ -399,6 +400,24 @@ test.describe("the questions about data", () => {
       .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
       .analyze();
     expect(results.violations).toEqual([]);
+  });
+
+  test("the questions come and go without moving the rows of the menu", async ({ page, baseURL, traits }) => {
+    await published(page, baseURL);
+    await openMenu(page, `${PUBLISHED}/`);
+    await expect(question(page, "reports")).toBeVisible();
+    const rows = () => page.locator(".menu .menu-row");
+    const before = await Promise.all([0, 1, 5].map(async (at) => boxOf(rows().nth(at))));
+    await press(answer(page, "reports", asked.no), traits);
+    await press(answer(page, "visits", asked.no), traits);
+    await expect(bar(page)).toHaveCount(0);
+    const after = await Promise.all([0, 1, 5].map(async (at) => boxOf(rows().nth(at))));
+    for (const [at, first] of before.entries()) {
+      expect(after[at], `row ${at} still there`).toBeDefined();
+      const second = after[at] ?? first;
+      expect(Math.abs(first.y - second.y), `row ${at} moved`).toBeLessThanOrEqual(LAYOUT_SLACK_PX);
+      expect(Math.abs(first.height - second.height), `row ${at} changed height`).toBeLessThanOrEqual(LAYOUT_SLACK_PX);
+    }
   });
 
   test("the question and the whole text fit a screen 320 px wide", async ({ page, baseURL }) => {

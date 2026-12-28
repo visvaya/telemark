@@ -103,6 +103,8 @@ export const messages: Messages = {
     about: "À propos du jeu",
     settings: "Réglages",
     replays: "Replays",
+    more: "Plus",
+    privacy: "Confidentialité",
     competitionSetup: "Compétition",
     competition: (hillLabel) => `Compétition\u00a0: ${hillLabel}`,
     cupStandings: "Coupe du monde\u00a0: classement",
@@ -119,11 +121,9 @@ export const messages: Messages = {
   },
 
   menu: {
-    tagline: "Saut à ski DOS",
     homage: { before: "Inspiré de ", original: "Deluxe Ski Jump 2", after: " (Mediamond, Jussi Koskela)" },
     navigation: "Menu principal",
     training: "Entraînement",
-    competition: "Compétition",
     challenge: "Défi du jour",
     replays: "Replays",
     outfit: "Tenue",
@@ -131,17 +131,11 @@ export const messages: Messages = {
     howTo: "Comment sauter",
     install: "Le jeu en application",
     about: "À propos du jeu",
+    more: "Plus",
     loadFiles: "Charger les fichiers DSJ2",
-    resumeCompetition: "Reprendre la compétition",
-    resumeCompetitionOf: {
-      individual: "Reprendre la compétition individuelle",
-      team: "Reprendre la compétition par équipes",
-    },
     quit: "Quitter le jeu",
     quitRefused: (mac) =>
       `Le jeu ne peut pas fer|mer cet onglet tout seul. Tu peux le fer|mer avec la croix ou avec les tou|ches ${mac ? "Cmd+W" : "Ctrl+W"}~; tu quit|tes le plein écran avec ${mac ? "les tou|ches Ctrl+Cmd+F" : "la tou|che F11"}.`,
-    filesHelp:
-      "Les tremplins de DSJ2 se trouvent dans le fichier Dsj.exe de ta copie du jeu\u00a0: il suffit de le choisir. Dsj.dat n'est pas indispensable, mais il apporte les sons d'origine. Les fichiers restent dans le navigateur, rien n'est envoyé.",
     originalCount: (count) => `Tremplins de DSJ2\u00a0: ${count}. `,
     filesRemembered: (withExe: boolean, withDat: boolean) =>
       `Fichiers (${[withExe && "Dsj.exe", withDat && "Dsj.dat"].filter(Boolean).join(", ")}) mémorisés dans ce navigateur.`,
@@ -155,7 +149,19 @@ export const messages: Messages = {
       "Le navigateur ne permet pas d'enregistrer des données\u00a0: les records disparaîtront à la fermeture de la page.",
     replaysNotStored:
       "Impossible d'enregistrer les replays\u00a0: les nouveaux risquent de disparaître à la fermeture de la page.",
-    sourceCode: "Code source sur GitHub (nouvel onglet)",
+  },
+
+  more: {
+    filesHelp:
+      "Les tremplins de DSJ2 se trouvent dans le fichier Dsj.exe de ta copie du jeu. Les fichiers restent dans le navigateur, rien n'est envoyé.",
+    homage:
+      "Telemark s'inspire de Deluxe Ski Jump 2. Jussi Koskela a créé un jeu où quelques mouvements de souris suffisent à sentir le vol.",
+    dsj2: "DSJ2",
+    dsj2Site: "mediamond.fi",
+    dsj2Label: "Deluxe Ski Jump 2, site de Mediamond, s'ouvre dans le navigateur",
+    sourceCode: "Code source",
+    sourceCodeHost: "GitHub",
+    sourceCodeLabel: "Code source sur GitHub, s'ouvre dans le navigateur",
   },
 
   competition: {
@@ -922,16 +928,30 @@ export const messages: Messages = {
     installing: "Ins|tal|la|tion…",
     installFailed: "L'ins|tal|la|tion a échoué~: tu peux es|sayer à nou|veau.",
     check: {
-      button: "Chercher une mise à jour",
+      normalLabel: (version: string) => `Rechercher une mise à jour : version ${version}`,
+      currentText: (version: string) => `${version}, à jour`,
+      currentLabel: (version: string) => `Vérifier à nouveau : la version ${version} est la dernière`,
+      waitingText: (version: string | null) => (version === null ? "nouvelle version" : `nouvelle ${version}`),
+      waitingLabel: (version: string | null) =>
+        version === null
+          ? "Ouvrir : une nouvelle version du jeu est disponible"
+          : `Ouvrir : la nouvelle version ${version} est disponible`,
       checking: "Vérification…",
-      latest: "Tu as la dernière version.",
-      close: "Fermer le message",
       found: "Une nouvelle version du jeu est là. Je la télécharge.",
-      downloadFailed: "Impossible de télécharger la nouvelle version\u00a0: tu peux essayer plus tard.",
+      downloadFailed: "Impossible de télécharger la nouvelle version : tu peux essayer plus tard.",
       saving: "Le jeu est encore en cours d'enregistrement.",
-      unreachable: "Pas de connexion\u00a0: vérification impossible pour le moment.",
-      unsaved: "Le jeu n'est pas encore enregistré\u00a0: d'abord «\u00a0Réessayer\u00a0».",
+      unreachable: "Pas de connexion : vérification impossible pour le moment.",
+      unsaved: "Le jeu n'est pas encore enregistré : d'abord « Réessayer ».",
       unavailable: "Ce navigateur ne permet pas de vérifier.",
+    },
+    updateDialog: {
+      title: "Nouvelle version",
+      body: (current: string) =>
+        `Tu as ${current}. Le jeu va se recharger. Les sauvegardes, les records et les replays seront conservés.`,
+      installButton: "Mettre à jour",
+      whatsNew: "Nouveautés",
+      later: "Plus tard",
+      close: "Fermer",
     },
   },
 

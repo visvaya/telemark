@@ -7,7 +7,10 @@ import {
   backToMenu,
   BUILT_IN_HILL_ID,
   button,
+  contestRow,
   fontsReady,
+  keptLines,
+  openSetupAcrossKept,
   jumpCanvas,
   list,
   openCompetitionSetup,
@@ -31,7 +34,7 @@ const FINAL = "Klasyfikacja końcowa";
 const DISTANCE = /^(\d+,\d{1,2}\s*m|dyskw\.\s*dyskwalifikacja)$/;
 const NEXT_ROUND = /^Rozpocznij 2\. serię/;
 const SKIP = /^Pomiń/;
-const RESUME = "Wznów zawody";
+const MENU_LINE = "Puchar Świata, 1/2";
 /** From this width of the window the start list has a column for the start numbers. */
 const WIDE_TABLE_PX = 760;
 /** From this width of the window the standings of a cup have a column of wins. */
@@ -487,7 +490,7 @@ test("back after the same cup is started again returns to the setup and keeps th
   await expect(page.getByRole("heading", { name: TEXT.competition, exact: true })).toBeVisible();
   await expect(page.getByRole("list", { name: "Podium" })).toHaveCount(0);
   await press(button(page, TEXT.back), traits);
-  await expect(button(page, RESUME)).toBeVisible();
+  await expect(keptLines(page)).toBeVisible();
 });
 
 test("back after going on from cup standings resumed from the menu returns to the menu", async ({ page, traits }) => {
@@ -497,7 +500,7 @@ test("back after going on from cup standings resumed from the menu returns to th
   await openCupStandings(page, traits);
   await reloadGame(page);
   await expect.poll(() => page.evaluate(() => history.state as unknown)).toEqual({ screen: "menu", depth: 0 });
-  await press(button(page, RESUME), traits);
+  await press(contestRow(page, "individual"), traits);
   await press(button(page, /\(konkurs 2 z 2\)$/), traits);
   await expect(page.getByText("Konkurs 2 z 2")).toBeVisible();
   await page.goBack();
@@ -584,14 +587,14 @@ for (const { moment, jump } of [
     await press(button(page, TEXT.leaveContest), traits);
     await press(button(page, LEAVE_KEPT), traits);
     await expect(page.getByRole("heading", { name: TEXT.menuHeading })).toBeVisible();
-    await press(button(page, RESUME), traits);
+    await press(contestRow(page, "individual"), traits);
     await expect(rowOf(page, "Gracz 1").locator(".contest-distance").nth(0)).toHaveText(DISTANCE);
   });
 }
 
 test("a watched computer jump left halfway is the same jump when the player comes back", async ({ page, traits }) => {
   const comeBack = async () => {
-    await press(button(page, RESUME), traits);
+    await press(contestRow(page, "individual"), traits);
     await press(button(page, /^Dalej: skacze Aatu Lehtovaara/), traits);
     await skipWatchedJump(page, traits, 1, false);
     return firstDistance(page);
@@ -603,7 +606,7 @@ test("a watched computer jump left halfway is the same jump when the player come
   await press(button(page, TEXT.pause), traits);
   await press(button(page, TEXT.leaveContest), traits);
   await press(button(page, LEAVE_KEPT), traits);
-  await expect(button(page, RESUME)).toBeVisible();
+  await expect(keptLines(page)).toBeVisible();
   const left = await page.evaluate((key) => localStorage.getItem(key), SAVE_KEY);
   const distances = [await comeBack()];
   // The same point of the competition again, twice: three draws of their own would hardly give one distance.
@@ -623,7 +626,8 @@ test("the answer to the question about replacing a kept competition starts the s
   await startCpuCup(page, traits);
   await press(button(page, TEXT.contestAbandon), traits);
   await press(button(page, LEAVE_KEPT), traits);
-  await openCompetitionSetup(page, traits);
+  await expect(keptLines(page)).toBeVisible();
+  await openSetupAcrossKept(page, traits, "individual");
   await press(button(page, TEXT.contestStart), traits);
   await expect(button(page, "Tak, rozpocznij nowe")).toBeVisible();
   // The question does not lock the setup: a player taken on while it shows takes part.
@@ -661,14 +665,14 @@ test("the menu of a watched computer jump shows the stored settings, offers noth
 
 test("a cup goes on after the page is loaded again, and a new one asks first", async ({ page, traits }) => {
   await openMenu(page);
-  await expect(button(page, RESUME)).toHaveCount(0);
+  await expect(keptLines(page)).toHaveCount(0);
   await startCpuCup(page, traits);
   const board = await page.locator(".contest-table").innerText();
   await reloadGame(page);
   await expect(page.getByRole("heading", { name: TEXT.menuHeading })).toBeVisible();
-  await expect(button(page, RESUME)).toBeVisible();
-  await expect(page.getByText(KEPT_LINE)).toBeVisible();
-  await press(button(page, RESUME), traits);
+  await expect(keptLines(page)).toBeVisible();
+  await expect(page.getByText(MENU_LINE)).toBeVisible();
+  await press(contestRow(page, "individual"), traits);
   await expect(page.getByText("Konkurs 1 z 2")).toBeVisible();
   expect(await page.locator(".contest-table").innerText()).toBe(board);
   await expect(button(page, NEXT_ROUND)).toBeFocused();
@@ -677,8 +681,8 @@ test("a cup goes on after the page is loaded again, and a new one asks first", a
   await press(button(page, TEXT.contestAbandon), traits);
   await expect(backButton(page)).toBeFocused();
   await press(button(page, "Wyjdź do menu (zawody zostaną zapisane)"), traits);
-  await expect(button(page, RESUME)).toBeVisible();
-  await openCompetitionSetup(page, traits);
+  await expect(keptLines(page)).toBeVisible();
+  await openSetupAcrossKept(page, traits, "individual");
   await press(button(page, TEXT.contestStart), traits);
   await expect(page.getByText(`Masz zapisane zawody (${KEPT_LINE}). Rozpocząć nowe?`, { exact: false })).toBeVisible();
   await expect(button(page, "Nie, wróć")).toBeFocused();
@@ -692,7 +696,7 @@ test("a cup goes on after the page is loaded again, and a new one asks first", a
   await press(button(page, TEXT.contestAbandon), traits);
   await press(button(page, TEXT.contestAbandonYes), traits);
   await expect(page.getByRole("heading", { name: TEXT.menuHeading })).toBeVisible();
-  await expect(button(page, RESUME)).toHaveCount(0);
+  await expect(keptLines(page)).toHaveCount(0);
 });
 
 /**
@@ -715,7 +719,7 @@ async function openSetupWithCupFile(page: Page, traits: DeviceTraits, goOn = asy
 
   await page.evaluate(() => localStorage.clear());
   await reloadGame(page);
-  await expect(button(page, RESUME)).toHaveCount(0);
+  await expect(keptLines(page)).toHaveCount(0);
   await openCompetitionSetup(page, traits);
   const file = { name: download.suggestedFilename(), mimeType: "application/json", buffer: text };
   return { board, file, input: page.getByLabel("Wczytaj zawody z pliku") };
@@ -886,7 +890,7 @@ test("the widest usual distance and points fit their column, so the board does n
     localStorage.setItem(key, JSON.stringify({ ...save, settings: { ...settings, language: "ja" } }));
   }, SAVE_KEY);
   await reloadGame(page);
-  await press(button(page, CATALOGS.ja.menu.resumeCompetition), traits);
+  await press(page.getByRole("button", { name: new RegExp(`^${CATALOGS.ja.competition.kinds.individual}`) }), traits);
   await expect(page.locator(".contest-row")).toHaveCount(16);
   await fontsReady(page);
   await staysPut("ja");

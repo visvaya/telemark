@@ -95,6 +95,8 @@ export const messages: Messages = {
     about: "このゲームについて",
     settings: "設定",
     replays: "リプレイ",
+    more: "その他",
+    privacy: "プライバシー",
     competitionSetup: "大会",
     competition: (hillLabel) => `大会：${hillLabel}`,
     cupStandings: "ワールドカップ：総合順位",
@@ -111,11 +113,9 @@ export const messages: Messages = {
   },
 
   menu: {
-    tagline: "DOS時代のスキージャンプ",
     homage: { before: "もとになったゲーム：", original: "Deluxe Ski Jump 2", after: "（Mediamond、Jussi Koskela）" },
     navigation: "メインメニュー",
     training: "練習",
-    competition: "大会",
     challenge: "今日のチャレンジ",
     replays: "リプレイ",
     outfit: "ウェア",
@@ -123,14 +123,11 @@ export const messages: Messages = {
     howTo: "飛び方",
     install: "アプリとして使う",
     about: "このゲームについて",
+    more: "その他",
     loadFiles: "DSJ2ファイルの読み込み",
-    resumeCompetition: "大会の再開",
-    resumeCompetitionOf: { individual: "個人戦の再開", team: "団体戦の再開" },
     quit: "ゲーム終了",
     quitRefused: (mac) =>
       `ゲームからはこのタブを閉じられません。×ボタンか${mac ? "Cmd+W" : "Ctrl+W"}キーで閉じられます。全画面表示は${mac ? "Ctrl+Cmd+Fキー" : "F11キー"}で終了できます。`,
-    filesHelp:
-      "DSJ2のジャンプ台は、お手持ちのゲームのDsj.exeに入っています。このファイルを選ぶだけで使えます。Dsj.datは必須ではありませんが、読み込むとDSJ2の音が使えます。ファイルはブラウザの中に残り、どこにも送信されません。",
     originalCount: (count) => `DSJ2のジャンプ台：${count}。`,
     filesRemembered: (withExe: boolean, withDat: boolean) =>
       `ファイル（${[withExe && "Dsj.exe", withDat && "Dsj.dat"].filter(Boolean).join("、")}）はこのブラウザに保存されています。`,
@@ -141,7 +138,19 @@ export const messages: Messages = {
     forgetFiles: "保存したDSJ2ファイルを削除",
     notPersistent: "このブラウザはデータを保存できません。ページを閉じると記録は消えます。",
     replaysNotStored: "リプレイを保存できませんでした。新しいリプレイは、ページを閉じると消えることがあります。",
-    sourceCode: "GitHubのソースコード（新しいタブ）",
+  },
+
+  more: {
+    filesHelp:
+      "DSJ2のジャンプ台は、お手持ちのゲームのDsj.exeに入っています。ファイルはブラウザの中に残り、どこにも送信されません。",
+    homage:
+      "TelemarkはDeluxe Ski Jump 2をもとにしています。Jussi Koskelaは、マウスを少し動かすだけで飛んでいる感覚を味わえるゲームを作りました。",
+    dsj2: "DSJ2",
+    dsj2Site: "mediamond.fi",
+    dsj2Label: "Deluxe Ski Jump 2、Mediamondのサイト、ブラウザで開きます",
+    sourceCode: "ソースコード",
+    sourceCodeHost: "GitHub",
+    sourceCodeLabel: "GitHubのソースコード、ブラウザで開きます",
   },
 
   competition: {
@@ -857,16 +866,28 @@ export const messages: Messages = {
     installing: "インストール中…",
     installFailed: "インストールできませんでした。もう一度試せます。",
     check: {
-      button: "更新の確認",
+      normalLabel: (version: string) => `更新を確認：バージョン${version}`,
+      currentText: (version: string) => `${version}、最新`,
+      currentLabel: (version: string) => `再確認：バージョン${version}が最新です`,
+      waitingText: (version: string | null) => (version === null ? "新しいバージョン" : `新バージョン${version}`),
+      waitingLabel: (version: string | null) =>
+        version === null ? "開く：新しいバージョンがあります" : `開く：新しいバージョン${version}があります`,
       checking: "確認中…",
-      latest: "最新バージョンです。",
-      close: "お知らせを閉じる",
       found: "ゲームの新しいバージョンがあります。ダウンロードしています。",
       downloadFailed: "新しいバージョンをダウンロードできませんでした。あとでもう一度試せます。",
       saving: "ゲームを保存している途中です。",
       unreachable: "接続がないため、今は確認できません。",
       unsaved: "ゲームはまだ保存されていません。先に「再試行」が必要です。",
       unavailable: "このブラウザでは確認できません。",
+    },
+    updateDialog: {
+      title: "新しいバージョン",
+      body: (current: string) =>
+        `現在のバージョンは${current}です。ゲームを読み込み直します。保存内容、記録、リプレイは残ります。`,
+      installButton: "更新",
+      whatsNew: "更新内容",
+      later: "後で",
+      close: "閉じる",
     },
   },
 

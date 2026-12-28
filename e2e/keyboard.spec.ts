@@ -1,36 +1,42 @@
 import type { Locator, Page } from "@playwright/test";
+import { readFileSync } from "node:fs";
 import { OWN_HILL_SPECS } from "../src/hills/own-hills";
 import { announcement, button, jumpCanvas, list, openJumpFromStart, openMenu, TEXT } from "./support/app";
 import { expect, test, type DeviceTraits } from "./support/fixtures";
+function versionIn(json: unknown): string {
+  if (typeof json !== "object" || json === null) throw new TypeError("package.json is not an object");
+  const version: unknown = Reflect.get(json, "version");
+  if (typeof version !== "string") throw new TypeError("package.json names no version");
+  return version;
+}
+const VERSION = versionIn(JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")));
 import { expectVisibleFocus, tabThrough, tabTo } from "./support/focus";
 import { playJump, startWithMouse } from "./support/jump";
 import { messages as UI_TEXT } from "../src/text/locales/pl";
-import { UPDATE_CHECK } from "./support/pwa";
 
 test.skip(({ traits }) => !traits.desktop, "keyboard operation is checked where there is a keyboard");
 
 test("the menu and the hill list are operated with the keyboard alone", async ({ page }) => {
   await openMenu(page);
-  // The flag of the language, beside the title, comes first, then the check for a new release under it. The link to
-  // the original game's page follows where the browser takes links into the order of Tab (Safari does not by
-  // default), so it is left out.
+  // The version and the language come first, then the link to the original game's page where the browser takes
+  // links into the order of Tab (Safari does not by default, so it is left out), then the choices of the menu.
   const menuOrder = await tabThrough(page, 13);
   expect(menuOrder.filter((name) => name !== UI_TEXT.menu.homage.original).slice(0, 12)).toEqual([
+    UI_TEXT.offline.check.normalLabel(VERSION),
     UI_TEXT.settings.language,
-    UPDATE_CHECK.button,
-    TEXT.competition,
     TEXT.challenge,
+    UI_TEXT.competition.kinds.individual,
+    UI_TEXT.competition.kinds.team,
     TEXT.training,
     TEXT.replays,
     TEXT.outfit,
-    TEXT.settings,
     TEXT.howTo,
-    TEXT.install,
-    TEXT.about,
-    "Wczytaj pliki DSJ2",
+    TEXT.settings,
+    UI_TEXT.menu.more,
+    UI_TEXT.menu.quit,
   ]);
 
-  // Back to training, after the competition; Enter opens the hill list and the focus moves to its heading.
+  // Back to training; Enter opens the hill list and the focus moves to its heading.
   await tabTo(page, button(page, TEXT.training), "Shift+Tab");
   await page.keyboard.press("Enter");
   await expect(page.getByRole("heading", { name: TEXT.hillListTitle })).toBeFocused();

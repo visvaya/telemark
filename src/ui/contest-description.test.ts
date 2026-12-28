@@ -3,7 +3,7 @@ import { DEFAULT_COMPETITION_SETTINGS, type JumpScore } from "../game/competitio
 import { startRun, withNextRound, withScore, type CompetitionRun } from "../game/competition-run";
 import { keptOf, type SavedContest } from "../game/contest-save";
 import { OWN_HILLS } from "../game/hill-choice";
-import { contestDescription, missingHillIds, missingHillsMessage } from "./contest-description";
+import { contestDescription, contestMenuLine, missingHillIds, missingHillsMessage } from "./contest-description";
 
 const score: JumpScore = { distanceM: 90, points: 60, fell: false };
 
@@ -51,6 +51,19 @@ describe("the line of a kept competition", () => {
       "Puchar Drużynowy · klasyfikacja po 1 z 2",
     );
     expect(contestDescription({ ...cup, place: "end" }, OWN_HILLS)).toBe("Puchar Drużynowy · wyniki końcowe");
+  });
+
+  it("tells a kept competition in the menu in a line of the screen font, joined with commas", () => {
+    const cup = contest([hill.id, hill.id, hill.id, hill.id]);
+    expect(contestMenuLine(cup, OWN_HILLS)).toBe("Puchar Świata, 1/4");
+    expect(contestMenuLine({ ...cup, place: "standings", cup: { ...cup.cup, points: [[]] } }, OWN_HILLS)).toBe(
+      "Puchar Świata, klasyfikacja po 1 z 4",
+    );
+    expect(contestMenuLine({ ...cup, place: "end" }, OWN_HILLS)).toBe("Puchar Świata, wyniki końcowe");
+    expect(contestMenuLine(contest([hill.id]), OWN_HILLS)).toBe(`${label}, 1. seria`);
+    const teamRun = startRun([hill, hill], { ...DEFAULT_COMPETITION_SETTINGS, kind: "team" }, 5, () => 1, "dsj2");
+    if (!teamRun) throw new Error("no run");
+    expect(contestMenuLine(keptOf(teamRun, "board"), OWN_HILLS)).toBe("Puchar Drużynowy, 1/2");
   });
 
   it("tells a hill this device lacks by its number, or its id", () => {

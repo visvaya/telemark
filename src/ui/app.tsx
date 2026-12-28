@@ -30,6 +30,8 @@ import { typeset } from "./typeset";
 import { HillScreen } from "./hill-screen";
 import { HowToScreen } from "./how-to-jump";
 import { AboutScreen } from "./about-screen";
+import { MoreScreen } from "./more-screen";
+import { PrivacyScreen } from "./privacy-screen";
 import { InstallScreen } from "./install-screen";
 import type { JumpResult } from "./jump-round";
 import { JumpScreen, type BackAction } from "./jump-screen";
@@ -61,7 +63,7 @@ import type { RecordSave } from "../render/jump-view";
 import { CompetitionSetupScreen } from "./competition-setup-screen";
 import { CompetitionScreen } from "./competition-screen";
 import { CupEndScreen, CupStandingsScreen } from "./cup-screens";
-import { contestDescription, missingHillsMessage } from "./contest-description";
+import { contestDescription, contestMenuLine, missingHillsMessage } from "./contest-description";
 import type { ChosenContest } from "./competition-setup-screen";
 import { CONTEST_FILE_MAX_BYTES, readContestFile } from "../storage/contest-file";
 import { BASE_ENTRY, backMove, historyState, readHistoryState, showMove, type HistoryScreen } from "./back-history";
@@ -73,6 +75,8 @@ type Screen =
   | { kind: "howto" }
   | { kind: "install" }
   | { kind: "about" }
+  | { kind: "privacy" }
+  | { kind: "more" }
   | { kind: "settings" }
   | { kind: "replays" }
   /** A jump screen; with a replay of the original, it plays that first and says what is to be known of it. */
@@ -304,7 +308,8 @@ function useScreens(onLeaveMenu: () => void) {
   }, [screen, title]);
   useFirstScreenMark();
   const show = (next: Screen) => {
-    if (next.kind !== "menu") onLeaveMenu();
+    // The startup note of the game files stays for "More", where it belongs; other screens drop it.
+    if (next.kind !== "menu" && next.kind !== "more") onLeaveMenu();
     backHistory.show(next);
   };
   return { screen, navigated, ...backHistory, show };
@@ -628,7 +633,9 @@ function useKeptContest(
   };
   const kept = COMPETITION_KINDS.flatMap((kind) => {
     const saved = save.contests[kind];
-    return saved === null ? [] : [{ kind, line: contestDescription(saved, allHills) }];
+    return saved === null
+      ? []
+      : [{ kind, line: contestDescription(saved, allHills), menuLine: contestMenuLine(saved, allHills) }];
   });
   /** Goes on with the kept competition; a message instead when this device lacks one of its hills. */
   const resumeKept = (kind: CompetitionKind): string | null => {
@@ -708,6 +715,64 @@ function useVisitsAnswerInSettings(
   );
 }
 
+/** Whether "later" was chosen for the waiting release; cleared when no release waits any more. */
+function useUpdateDeferral(updateWaiting: boolean): { deferred: boolean; defer: () => void } {
+  const [state, setState] = useState({ deferred: false, waiting: updateWaiting });
+  if (state.waiting !== updateWaiting) setState({ deferred: false, waiting: updateWaiting });
+  return {
+    deferred: updateWaiting && state.deferred,
+    defer: () => setState({ waiting: updateWaiting, deferred: true }),
+  };
+}
+
+/** The props shared by the screens beside the game. */
+function sideProps(
+  stored: ReturnType<typeof useStoredSave>,
+  save: SaveData,
+  onSettings: (change: Partial<Settings>) => void,
+  show: (next: Screen) => void,
+  back: () => void,
+  focusOnEntry: boolean,
+): Omit<SideProps, "kind" | "privacy" | "originalSounds" | "sounds" | "languageFailed"> {
+  return {
+    settings: save.settings,
+    onSettings,
+    onBack: back,
+    focusOnEntry,
+    saveKept: stored.kept && stored.persistent,
+    onTry: () => {
+      const hill = OWN_HILLS[0];
+      if (hill !== undefined) show({ kind: "jump", hill });
+    },
+  };
+}
+
+/** The screen "More", with the game files and what became of playing without a network. */
+function moreScreen(
+  files: ReturnType<typeof useGameFiles>,
+  offline: ReturnType<typeof useOfflineState>,
+  diagnostics: boolean,
+  show: (next: Screen) => void,
+  back: () => void,
+  focusOnEntry: boolean,
+): ReactElement {
+  return (
+    <MoreScreen
+      initialMessage={files.filesMessage}
+      originalCount={files.originalHills.length}
+      gameFiles={files.gameFiles}
+      filesRemembered={files.filesStoreName !== "memory"}
+      onChooseFiles={files.onChooseFiles}
+      onForgetFiles={files.onForgetFiles}
+      offline={offline}
+      diagnostics={diagnostics}
+      onOpen={(next) => show({ kind: next })}
+      onBack={back}
+      focusOnEntry={focusOnEntry}
+    />
+  );
+}
+
 interface AppProps {
   /** Whether the address of the page asked for the diagnostics of the jump loop. */
   diagnostics: boolean;
@@ -716,15 +781,17 @@ interface AppProps {
 
 export function App({ diagnostics, privacy }: AppProps) {
   // The startup message belongs to the first menu: leaving the menu drops it, as the menu drops its own messages.
-  const { originalHills, filesMessage, clearFilesMessage, ...files } = useGameFiles();
+  const gameFiles = useGameFiles();
+  const { originalHills, filesMessage, clearFilesMessage } = gameFiles;
   const { screen, navigated, show, back, setEscapeAction } = useScreens(clearFilesMessage);
   useFocusRules();
   const offline = useOfflineState();
+  const updateDeferred = useUpdateDeferral(offline.state?.updateWaiting === true);
   const stored = useStoredSave();
   const { save, persistent, update } = stored;
   const { replays, ghost, onFinished, recordSave } = useJumps(stored, screen);
 
-  const sounds = usePageSounds(screen.kind, save.settings, files.originalSounds.samples);
+  const sounds = usePageSounds(screen.kind, save.settings, gameFiles.originalSounds.samples);
   const { onSettings, languageChoice } = useSettings(save.settings, update);
   useVisitsAnswerInSettings(privacy.consent, stored, onSettings);
   // Named while drawing, so that an error of drawing a screen carries its name.
@@ -754,17 +821,7 @@ export function App({ diagnostics, privacy }: AppProps) {
     return <ChallengeRoute {...context} screen={screen} challenge={challenge} show={show} updates={offline.updates} />;
   }
   if (screen.kind === "jump") return jumpScreen(screen, context, ghost, show);
-  const side = {
-    settings: save.settings,
-    onSettings,
-    onBack: back,
-    focusOnEntry: navigated,
-    saveKept: stored.kept && stored.persistent,
-    onTry: () => {
-      const hill = OWN_HILLS[0];
-      if (hill !== undefined) show({ kind: "jump", hill });
-    },
-  };
+  const side = sideProps(stored, save, onSettings, show, back, navigated);
   if (screen.kind === "replays") {
     return (
       <ReplaysScreen
@@ -776,11 +833,15 @@ export function App({ diagnostics, privacy }: AppProps) {
       />
     );
   }
+  if (screen.kind === "privacy") return <PrivacyScreen onBack={back} focusOnEntry={navigated} />;
+  if (screen.kind === "more") {
+    return moreScreen(gameFiles, offline, diagnostics, show, back, navigated);
+  }
   if (screen.kind === "howto" || screen.kind === "install" || screen.kind === "about" || screen.kind === "settings") {
     const shared = {
       ...side,
       privacy,
-      originalSounds: files.originalSounds,
+      originalSounds: gameFiles.originalSounds,
       sounds,
       languageFailed: languageChoice.failed,
     };
@@ -817,21 +878,22 @@ export function App({ diagnostics, privacy }: AppProps) {
   }
   return (
     <MenuScreen
-      originalCount={originalHills.length}
-      gameFiles={files.gameFiles}
       initialMessage={filesMessage}
-      filesRemembered={files.filesStoreName !== "memory"}
-      onChooseFiles={files.onChooseFiles}
-      onForgetFiles={files.onForgetFiles}
       persistent={persistent}
       replaysNotStored={replays.notStored}
       offline={offline}
-      diagnostics={diagnostics}
-      onOpen={(kind) => show({ kind })}
-      kept={keptContest.kept}
+      onOpen={(next, competitionKind) => {
+        if (next === "contest-setup" && competitionKind !== undefined) {
+          onSettings({ competition: { ...save.settings.competition, kind: competitionKind } });
+        }
+        show({ kind: next });
+      }}
+      kept={keptContest.kept.map(({ kind, menuLine }) => ({ kind, line: menuLine }))}
       onResume={keptContest.resumeKept}
       focusOnEntry={navigated}
       language={languageChoice}
+      updateDeferred={updateDeferred.deferred}
+      onDeferUpdate={updateDeferred.defer}
     />
   );
 }

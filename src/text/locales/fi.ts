@@ -96,6 +96,8 @@ export const messages: Messages = {
     about: "Tietoja pelistä",
     settings: "Asetukset",
     replays: "Uusinnat",
+    more: "Lisää",
+    privacy: "Tietosuoja",
     competitionSetup: "Kilpailu",
     competition: (hillLabel: string) => `Kilpailu: ${hillLabel}`,
     cupStandings: "Maailmancup: kokonaistilanne",
@@ -112,11 +114,9 @@ export const messages: Messages = {
   },
 
   menu: {
-    tagline: "DOS-mäkihyppy",
     homage: { before: "Esikuvana ", original: "Deluxe Ski Jump 2", after: " (Mediamond, Jussi Koskela)" },
     navigation: "Päävalikko",
     training: "Harjoittelu",
-    competition: "Kilpailu",
     challenge: "Päivän haaste",
     replays: "Uusinnat",
     outfit: "Asu",
@@ -124,14 +124,11 @@ export const messages: Messages = {
     howTo: "Näin hypätään",
     install: "Peli sovelluksena",
     about: "Tietoja pelistä",
+    more: "Lisää",
     loadFiles: "Tuo DSJ2-tiedostot",
-    resumeCompetition: "Jatka kilpailua",
-    resumeCompetitionOf: { individual: "Jatka henkilökilpailua", team: "Jatka joukkuekilpailua" },
     quit: "Sulje peli",
     quitRefused: (mac: boolean) =>
       `Peli ei voi itse sulkea tätä vä|li|leh|teä. Voit sulkea sen rastista tai näp|päi|mil|lä ${mac ? "Cmd+W" : "Ctrl+W"}, ja koko näytön tilasta pääset pois ${mac ? "näp|päi|mil|lä Ctrl+Cmd+F" : "näp|päi|mel|lä F11"}.`,
-    filesHelp:
-      "DSJ2:n mäet ovat oman pelikopiosi tiedostossa Dsj.exe: sen valitseminen riittää. Dsj.dat ei ole välttämätön, mutta siitä saadaan alkuperäiset äänet. Tiedostot pysyvät selaimessa, mitään ei lähetetä.",
     originalCount: (count: number) => `DSJ2:n mäkiä: ${count}. `,
     filesRemembered: (withExe: boolean, withDat: boolean) =>
       `Tiedostot (${[withExe && "Dsj.exe", withDat && "Dsj.dat"].filter(Boolean).join(", ")}) on tallennettu tähän selaimeen.`,
@@ -142,7 +139,19 @@ export const messages: Messages = {
     forgetFiles: "Poista tallennetut DSJ2-tiedostot pelistä",
     notPersistent: "Selain ei anna tallentaa tietoja: ennätykset häviävät, kun sivu suljetaan.",
     replaysNotStored: "Uusintojen tallennus ei onnistunut: uudet voivat hävitä, kun sivu suljetaan.",
-    sourceCode: "Lähdekoodi GitHubissa (uusi välilehti)",
+  },
+
+  more: {
+    filesHelp:
+      "DSJ2:n mäet ovat oman pelikopiosi tiedostossa Dsj.exe. Tiedostot pysyvät selaimessa, mitään ei lähetetä.",
+    homage:
+      "Telemark pohjautuu peliin Deluxe Ski Jump 2. Jussi Koskela teki pelin, jossa muutama hiiren liike riittää lennon tuntemiseen.",
+    dsj2: "DSJ2",
+    dsj2Site: "mediamond.fi",
+    dsj2Label: "Deluxe Ski Jump 2, Mediamondin sivusto, avautuu selaimessa",
+    sourceCode: "Lähdekoodi",
+    sourceCodeHost: "GitHub",
+    sourceCodeLabel: "Lähdekoodi GitHubissa, avautuu selaimessa",
   },
 
   competition: {
@@ -889,16 +898,28 @@ export const messages: Messages = {
     installing: "Asen|ne|taan…",
     installFailed: "Asennus ei on|nis|tu|nut: voit yrittää vielä kerran.",
     check: {
-      button: "Etsi päivityksiä",
+      normalLabel: (version: string) => `Tarkista päivitykset: versio ${version}`,
+      currentText: (version: string) => `${version}, uusin`,
+      currentLabel: (version: string) => `Tarkista uudelleen: versio ${version} on uusin`,
+      waitingText: (version: string | null) => (version === null ? "uusi versio" : `uusi ${version}`),
+      waitingLabel: (version: string | null) =>
+        version === null ? "Avaa: pelistä on uusi versio" : `Avaa: uusi versio ${version} on saatavilla`,
       checking: "Tarkistetaan…",
-      latest: "Sinulla on uusin versio.",
-      close: "Sulje ilmoitus",
       found: "Pelistä on uusi versio. Lataan sen.",
       downloadFailed: "Uuden version lataus ei onnistunut: voit yrittää myöhemmin.",
       saving: "Peliä tallennetaan vielä.",
       unreachable: "Ei yhteyttä: tarkistus ei onnistu nyt.",
       unsaved: "Peliä ei ole vielä tallennettu: ensin ”Yritä uudelleen”.",
       unavailable: "Tämä selain ei anna tarkistaa.",
+    },
+    updateDialog: {
+      title: "Uusi versio",
+      body: (current: string) =>
+        `Sinulla on ${current}. Peli latautuu uudelleen. Tallennukset, ennätykset ja uusinnat säilyvät.`,
+      installButton: "Päivitä",
+      whatsNew: "Mitä uutta",
+      later: "Myöhemmin",
+      close: "Sulje",
     },
   },
 

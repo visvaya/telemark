@@ -1,10 +1,20 @@
 import type { Page } from "@playwright/test";
-import { backToMenu, button, openCompetitionSetup, openMenu, press, reloadGame, TEXT } from "./support/app";
+import {
+  backToMenu,
+  button,
+  contestRow,
+  keptLines,
+  openCompetitionSetup,
+  openMenu,
+  openSetupAcrossKept,
+  press,
+  reloadGame,
+  TEXT,
+} from "./support/app";
 import { box, chooseHills, endsDrawn, setUp, twoOwnHills } from "./support/competition";
 import { expect, test, type DeviceTraits } from "./support/fixtures";
 import { layoutProblems } from "./support/layout-audit";
 
-const RESUME = "Wznów zawody";
 /** The way out of a competition that keeps it. */
 const LEAVE_KEPT = "Wyjdź do menu (zawody zostaną zapisane)";
 
@@ -54,11 +64,12 @@ test("a jumper's name, country, colours and level are set, kept over a reload an
   // The competition under way keeps the names it started with, whatever the setup says afterwards.
   await press(button(page, TEXT.contestAbandon), traits);
   await press(button(page, LEAVE_KEPT), traits);
-  await openCompetitionSetup(page, traits);
+  await expect(keptLines(page)).toBeVisible();
+  await openSetupAcrossKept(page, traits, "individual");
   await press(editButton(page, "Bolek"), traits);
   await nameField(page, "Gracz 1").fill("Zenek");
   await backToMenu(page, traits);
-  await press(button(page, RESUME), traits);
+  await press(contestRow(page, "individual"), traits);
   await expect(rowOf(page, "Bolek")).toBeVisible();
   await expect(rowOf(page, "Zenek")).toHaveCount(0);
 });

@@ -253,6 +253,8 @@ export const messages = {
     about: "O grze",
     settings: "Ustawienia",
     replays: "Powtórki",
+    more: "Więcej",
+    privacy: "Prywatność",
     competitionSetup: "Zawody",
     competition: (hillLabel: string) => `Zawody: ${hillLabel}`,
     cupStandings: "Puchar Świata: klasyfikacja",
@@ -271,13 +273,10 @@ export const messages = {
   },
 
   menu: {
-    /** Under the name of the game: what it is, and its version (`versionLabel`), which never breaks apart. */
-    tagline: "Skoki jak z DOS-a",
-    /** Under the tagline, always in sight: the game this one follows and its author; its name links to its page. */
+    /** Under the title: the game this one follows and its author; its name links to its page. */
     homage: { before: "Nawiązuje do ", original: "Deluxe Ski Jump 2", after: " (Mediamond, Jussi Koskela)" },
     navigation: "Główne menu",
     training: "Trening",
-    competition: "Zawody",
     challenge: "Wyzwanie dnia",
     replays: "Powtórki",
     outfit: "Strój",
@@ -285,17 +284,12 @@ export const messages = {
     howTo: "Jak skakać",
     install: "Gra jako aplikacja",
     about: "O grze",
+    more: "Więcej",
     loadFiles: "Wczytaj pliki DSJ2",
-    /** Above "Zawody" while a competition is kept, with a line under it that tells which one. */
-    resumeCompetition: "Wznów zawody",
-    /** The same buttons while a competition of each kind is kept. */
-    resumeCompetitionOf: { individual: "Wznów zawody indywidualne", team: "Wznów zawody drużynowe" },
     quit: "Wyłącz grę",
     /** A framed note: "|" and "~" are the marks of `typeset` (src/ui/typeset.ts). */
     quitRefused: (mac: boolean) =>
       `Gra nie może sama za|mknąć tej kar|ty. Za|mkniesz ją krzy|ży|kiem albo kla|wi|sza|mi ${mac ? "Cmd+W" : "Ctrl+W"}, a~z~try|bu peł|no|ekra|no|we|go wyj|dziesz ${mac ? "kla|wi|sza|mi Ctrl+Cmd+F" : "kla|wi|szem F11"}.`,
-    filesHelp:
-      "Skocznie z DSJ2 są w pliku Dsj.exe z twojej kopii gry: wystarczy go wybrać. Dsj.dat nie jest konieczny, ale daje nazwy skoczni z twojej wersji gry. Pliki zostają w przeglądarce, nic nie jest wysyłane.",
     originalCount: (count: number) => `Skocznie z DSJ2: ${count}. `,
     filesRemembered: (withExe: boolean, withDat: boolean) =>
       `Pliki (${[withExe && "Dsj.exe", withDat && "Dsj.dat"].filter(Boolean).join(", ")}) zapamiętane w tej przeglądarce.`,
@@ -307,11 +301,22 @@ export const messages = {
     forgetFiles: "Usuń z gry zapamiętane pliki DSJ2",
     notPersistent: "Przeglądarka nie pozwala zapisywać danych: rekordy znikną po zamknięciu strony.",
     replaysNotStored: "Nie udało się zapisać powtórek: nowe mogą zniknąć po zamknięciu strony.",
-    /** At the foot of the menu: the link to the source code, which opens in a new tab. */
-    sourceCode: "Kod źródłowy na GitHubie (nowa karta)",
   },
 
-  /** Competitions: the setup, the board between jumps, the results, and a world cup of several. */
+  /** The screen "More": its links, the files of DSJ2 and the notes under them. */
+  more: {
+    filesHelp:
+      "Skocznie z DSJ2 są w pliku Dsj.exe z twojej kopii gry. Pliki zostają w przeglądarce, nic nie jest wysyłane.",
+    homage:
+      "Telemark nawiązuje do Deluxe Ski Jump 2. Jussi Koskela stworzył grę, w której kilka ruchów myszą wystarcza, żeby poczuć lot.",
+    dsj2: "DSJ2",
+    dsj2Site: "mediamond.fi",
+    dsj2Label: "Deluxe Ski Jump 2, strona Mediamond, otwiera się w przeglądarce",
+    sourceCode: "Kod źródłowy",
+    sourceCodeHost: "GitHub",
+    sourceCodeLabel: "Kod źródłowy na GitHubie, otwiera się w przeglądarce",
+  },
+
   competition: {
     setupTitle: "Zawody",
     /** Whether the jumpers compete on their own or in teams of four. */
@@ -1140,22 +1145,30 @@ export const messages = {
     installNow: "Zainstaluj teraz",
     installing: "In|sta|lu|ję…",
     installFailed: "Nie uda|ło się za|in|sta|lo|wać: mo|żesz spró|bo|wać jesz|cze raz.",
-    /** The check for a new release the player asks for in the main menu, and what it found. */
+    /** The version in the header, the check for a new release and what it found. */
     check: {
-      button: "Szukaj aktualizacji",
+      normalLabel: (version: string) => `Sprawdź aktualizacje: wersja ${version}`,
+      currentText: (version: string) => `${version}, najnowsza`,
+      currentLabel: (version: string) => `Sprawdź ponownie: wersja ${version} jest najnowsza`,
+      waitingText: (version: string | null) => (version === null ? "nowa wersja" : `nowa ${version}`),
+      waitingLabel: (version: string | null) =>
+        version === null ? "Otwórz: dostępna nowa wersja gry" : `Otwórz: dostępna nowa wersja ${version}`,
       checking: "Sprawdzam…",
-      latest: "Masz najnowszą wersję.",
-      /** The button that closes that answer before it goes by itself. */
-      close: "Zamknij informację",
       found: "Jest nowa wersja gry. Pobieram ją.",
-      /** The release found could not be stored; the running one stays. */
       downloadFailed: "Nie udało się pobrać nowej wersji: możesz spróbować później.",
-      /** A first visit: the game is still being stored, so there is nothing to compare with yet. */
       saving: "Gra jeszcze się zapisuje.",
       unreachable: "Brak połączenia: nie da się teraz sprawdzić.",
-      /** The first install failed, so there is no stored release to compare with. */
       unsaved: "Gra nie jest jeszcze zapisana: najpierw „Spróbuj ponownie”.",
       unavailable: "Ta przeglądarka nie pozwala sprawdzić.",
+    },
+    /** The dialog of a waiting release. */
+    updateDialog: {
+      title: "Nowa wersja",
+      body: (current: string) => `Masz ${current}. Gra wczyta się od nowa. Zapisy, rekordy i powtórki zostaną.`,
+      installButton: "Zaktualizuj",
+      whatsNew: "Co nowego",
+      later: "Później",
+      close: "Zamknij",
     },
   },
 

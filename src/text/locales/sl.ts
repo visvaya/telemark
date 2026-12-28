@@ -103,6 +103,8 @@ export const messages: Messages = {
     about: "O igri",
     settings: "Nastavitve",
     replays: "Posnetki",
+    more: "Več",
+    privacy: "Zasebnost",
     competitionSetup: "Tekmovanje",
     competition: (hillLabel: string) => `Tekmovanje: ${hillLabel}`,
     cupStandings: "Svetovni pokal: skupni seštevek",
@@ -119,11 +121,9 @@ export const messages: Messages = {
   },
 
   menu: {
-    tagline: "DOS-skoki",
     homage: { before: "Po zgledu igre ", original: "Deluxe Ski Jump 2", after: " (Mediamond, Jussi Koskela)" },
     navigation: "Glavni meni",
     training: "Trening",
-    competition: "Tekmovanje",
     challenge: "Izziv dneva",
     replays: "Posnetki",
     outfit: "Dres",
@@ -131,14 +131,11 @@ export const messages: Messages = {
     howTo: "Kako skakati",
     install: "Igra kot aplikacija",
     about: "O igri",
+    more: "Več",
     loadFiles: "Naloži datoteke DSJ2",
-    resumeCompetition: "Nadaljuj tekmovanje",
-    resumeCompetitionOf: { individual: "Nadaljuj posamično tekmovanje", team: "Nadaljuj ekipno tekmovanje" },
     quit: "Zapri igro",
     quitRefused: (mac: boolean) =>
       `Igra sama ne more zapreti tega za|vih|ka. Zapreš ga s~križ|cem ali s~tipkami ${mac ? "Cmd+W" : "Ctrl+W"}, iz ce|lo|za|slon|ske|ga načina pa iz|sto|piš ${mac ? "s~tipkami Ctrl+Cmd+F" : "s~tipko F11"}.`,
-    filesHelp:
-      "Skakalnice iz DSJ2 so v datoteki Dsj.exe iz tvoje kopije igre: dovolj je, da jo izbereš. Dsj.dat ni nujen, doda pa izvirne zvoke. Datoteke ostanejo v brskalniku, nič se ne pošilja.",
     originalCount: (count: number) => `Skakalnice iz DSJ2: ${count}. `,
     filesRemembered: (withExe: boolean, withDat: boolean) =>
       `Datoteke (${[withExe && "Dsj.exe", withDat && "Dsj.dat"].filter(Boolean).join(", ")}) so shranjene v tem brskalniku.`,
@@ -149,7 +146,19 @@ export const messages: Messages = {
     forgetFiles: "Odstrani shranjene datoteke DSJ2 iz igre",
     notPersistent: "Brskalnik ne dovoli shranjevanja podatkov: rekordi bodo po zaprtju strani izginili.",
     replaysNotStored: "Posnetkov ni bilo mogoče shraniti: novi lahko po zaprtju strani izginejo.",
-    sourceCode: "Izvorna koda na GitHubu (nov zavihek)",
+  },
+
+  more: {
+    filesHelp:
+      "Skakalnice iz DSJ2 so v datoteki Dsj.exe iz tvoje kopije igre. Datoteke ostanejo v brskalniku, nič se ne pošilja.",
+    homage:
+      "Telemark se zgleduje po igri Deluxe Ski Jump 2. Jussi Koskela je ustvaril igro, v kateri je za občutek leta dovolj nekaj gibov z miško.",
+    dsj2: "DSJ2",
+    dsj2Site: "mediamond.fi",
+    dsj2Label: "Deluxe Ski Jump 2, stran Mediamond, odpre se v brskalniku",
+    sourceCode: "Izvorna koda",
+    sourceCodeHost: "GitHub",
+    sourceCodeLabel: "Izvorna koda na GitHubu, odpre se v brskalniku",
   },
 
   competition: {
@@ -900,16 +909,28 @@ export const messages: Messages = {
     installing: "Na|me|ščam…",
     installFailed: "Na|me|sti|tev ni uspela: lahko poskusiš še enkrat.",
     check: {
-      button: "Poišči posodobitve",
+      normalLabel: (version: string) => `Preveri posodobitve: različica ${version}`,
+      currentText: (version: string) => `${version}, najnovejša`,
+      currentLabel: (version: string) => `Preveri znova: različica ${version} je najnovejša`,
+      waitingText: (version: string | null) => (version === null ? "nova različica" : `nova ${version}`),
+      waitingLabel: (version: string | null) =>
+        version === null ? "Odpri: na voljo je nova različica igre" : `Odpri: na voljo je nova različica ${version}`,
       checking: "Preverjam…",
-      latest: "Imaš najnovejšo različico.",
-      close: "Zapri obvestilo",
       found: "Na voljo je nova različica igre. Prenašam jo.",
       downloadFailed: "Nove različice ni bilo mogoče prenesti: lahko poskusiš pozneje.",
       saving: "Igra se še shranjuje.",
       unreachable: "Ni povezave: zdaj ni mogoče preveriti.",
       unsaved: "Igra še ni shranjena: najprej »Poskusi znova«.",
       unavailable: "Ta brskalnik ne dovoli preverjanja.",
+    },
+    updateDialog: {
+      title: "Nova različica",
+      body: (current: string) =>
+        `Imaš ${current}. Igra se bo znova naložila. Shranki, rekordi in posnetki bodo ostali.`,
+      installButton: "Posodobi",
+      whatsNew: "Kaj je novega",
+      later: "Pozneje",
+      close: "Zapri",
     },
   },
 

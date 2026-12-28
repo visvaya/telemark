@@ -3,7 +3,10 @@ import type { Locator, Page } from "@playwright/test";
 import {
   backToMenu,
   button,
+  contestRow,
   jumpCanvas,
+  keptLines,
+  openSetupAcrossKept,
   list,
   openCompetitionSetup,
   openMenu,
@@ -32,7 +35,6 @@ import { layoutProblems, targetProblems } from "./support/layout-audit";
 
 const TEAMS = ["Drużyna 1", "Finlandia", "Norwegia", "Austria"];
 const FINAL = "Klasyfikacja końcowa";
-const RESUME = "Wznów zawody";
 const NEXT_ROUND = /^Rozpocznij 2\. serię/;
 const PLAYER_NEXT = /^Dalej: skacze Gracz 1/;
 const SKIP = /^Pomiń/;
@@ -96,8 +98,8 @@ async function expectTeamBoard(page: Page): Promise<void> {
 /** Reloads the game and goes on with the kept competition. */
 async function resume(page: Page, traits: DeviceTraits): Promise<void> {
   await reloadGame(page);
-  await expect(page.getByText(/drużynowe · /)).toBeVisible();
-  await press(button(page, RESUME), traits);
+  await expect(page.getByText(/^(drużynowe, |Puchar Drużynowy, )/)).toBeVisible();
+  await press(contestRow(page, "team"), traits);
 }
 
 /** The player's jump from the gate, and on to the board, which has its distance. */
@@ -174,7 +176,7 @@ test("a team competition with unwatched rivals runs from the setup to the final 
   // The end of a single competition: no cup to go on with.
   await expect(button(page, "Powtórz zawody")).toBeVisible();
   await press(button(page, "Menu"), traits);
-  await expect(button(page, RESUME)).toHaveCount(0);
+  await expect(keptLines(page)).toHaveCount(0);
 });
 
 test("a team competition with watched jumps goes on in the middle of the first round", async ({ page, traits }) => {
@@ -196,7 +198,7 @@ test("a team competition with watched jumps goes on in the middle of the first r
 test("a team competition is set up and started with the keyboard", async ({ page, traits }) => {
   test.skip(!traits.desktop, "a phone has no keyboard");
   await openMenu(page);
-  await press(page.getByRole("button", { name: TEXT.competition, exact: true }), traits);
+  await press(page.getByRole("button", { name: new RegExp(`^${TEXT.individual}`) }), traits);
   const kind = list(page, "Rodzaj zawodów");
   await kind.focus();
   await page.keyboard.press("d");
@@ -335,11 +337,12 @@ test("a mixed team keeps its choices over a reload, and a started competition ke
   // The setup changes after the start; the kept competition goes on with the teams it started with.
   await press(button(page, "Przerwij zawody"), traits);
   await press(button(page, "Wyjdź do menu (zawody zostaną zapisane)"), traits);
-  await openTeamSetup(page, traits);
+  await expect(keptLines(page)).toBeVisible();
+  await openSetupAcrossKept(page, traits, "team");
   await press(teamBox(page, "Norwegia"), traits);
   await teamControl(page, "Finlandia").selectOption({ label: "komputer" });
   await backToMenu(page, traits);
-  await press(button(page, RESUME), traits);
+  await press(contestRow(page, "team"), traits);
   await expect(page.locator(".contest-table tbody")).toHaveCount(3);
   await expect(teamRows(page, "Finlandia").getByRole("row", { name: /Gracz 2/ })).toBeVisible();
 });
@@ -371,7 +374,7 @@ test("sixteen players take their turns team after team", async ({ page, traits }
   ).toBeVisible();
 
   await reloadGame(page);
-  await press(button(page, RESUME), traits);
+  await press(contestRow(page, "team"), traits);
   await expect(next(2)).toBeVisible();
 });
 
@@ -550,12 +553,13 @@ test("a team's name, jumpers and colours are edited, shown on the board and kept
   // Editing the setup afterwards does not change the started competition.
   await press(button(page, "Przerwij zawody"), traits);
   await press(button(page, "Wyjdź do menu (zawody zostaną zapisane)"), traits);
-  await openTeamSetup(page, traits);
+  await expect(keptLines(page)).toBeVisible();
+  await openSetupAcrossKept(page, traits, "team");
   const renamed = page.getByRole("textbox", { name: TEAM_NAME("Finlandia") });
   await renamed.fill("Zmiana");
   await renamed.press("Tab");
   await backToMenu(page, traits);
-  await press(button(page, RESUME), traits);
+  await press(contestRow(page, "team"), traits);
   await expect(teamRows(page, RENAMED).getByRole("row", { name: /Bolek/ })).toBeVisible();
 });
 
@@ -664,8 +668,8 @@ test("a team cup of two hills runs to its podium, over reloads at the standings 
   await expectTeamStandings(page);
   const standings = await page.locator(".contest-table").innerText();
   await reloadGame(page);
-  await expect(page.getByText(`${CUP_TITLE} · klasyfikacja po 1 z 2`)).toBeVisible();
-  await press(button(page, RESUME), traits);
+  await expect(page.getByText(`${CUP_TITLE}, klasyfikacja po 1 z 2`)).toBeVisible();
+  await press(contestRow(page, "team"), traits);
   await expectTeamStandings(page);
   expect(await page.locator(".contest-table").innerText()).toBe(standings);
 
@@ -676,15 +680,15 @@ test("a team cup of two hills runs to its podium, over reloads at the standings 
   await expect(page.getByRole("table", { name: "Wyniki po 1. serii" })).toBeVisible();
   const board = await page.locator(".contest-table").innerText();
   await reloadGame(page);
-  await expect(page.getByText(`${CUP_TITLE} · konkurs 2 z 2 · 2. seria`)).toBeVisible();
-  await press(button(page, RESUME), traits);
+  await expect(page.getByText(`${CUP_TITLE}, 2/2`)).toBeVisible();
+  await press(contestRow(page, "team"), traits);
   expect(await page.locator(".contest-table").innerText()).toBe(board);
   await playSecondRound(page, traits);
 
   await press(button(page, TO_END), traits);
   await expectTeamPodium(page);
   await press(button(page, "Menu"), traits);
-  await expect(button(page, RESUME)).toHaveCount(0);
+  await expect(keptLines(page)).toHaveCount(0);
 });
 
 test("a double team cup on one hill goes on from a file saved at its standings", async ({ page, traits }) => {
@@ -743,27 +747,24 @@ test("an individual and a team competition are kept side by side, each replaced 
   page,
   traits,
 }) => {
-  const resumeOf = (kind: string) => button(page, `${RESUME} ${kind}`);
   await openMenu(page);
   await startCpuCup(page, traits);
   await reloadGame(page);
-  await openCompetitionSetup(page, traits);
-  await page.getByRole("combobox", { name: "Rodzaj zawodów" }).selectOption({ label: "Drużynowe" });
+  await expect(contestRow(page, "individual")).toHaveAccessibleName(/^Indywidualne Puchar Świata, 1\/2$/);
   // The kept individual cup is not in the way of a team competition: no question.
-  await press(button(page, TEXT.contestStart), traits);
-  await expectTeamBoard(page);
-
-  await reloadGame(page);
-  await expect(resumeOf("indywidualne")).toHaveAccessibleDescription(/^Puchar Świata · konkurs 1 z 2/);
-  await expect(resumeOf("drużynowe")).toHaveAccessibleDescription(/^drużynowe · /);
-  await press(resumeOf("drużynowe"), traits);
-  await expectTeamBoard(page);
-
-  await reloadGame(page);
-  await openCompetitionSetup(page, traits);
-  await press(button(page, TEXT.contestStart), traits);
-  await expect(page.getByText("Masz zapisane zawody (drużynowe · ", { exact: false })).toBeVisible();
-  // The question follows the kind chosen while it shows.
+  await press(contestRow(page, "team"), traits);
+  await expect(page.getByRole("heading", { name: TEXT.competition, exact: true })).toBeVisible();
   await page.getByRole("combobox", { name: "Rodzaj zawodów" }).selectOption({ label: "Indywidualne" });
-  await expect(page.getByText("Masz zapisane zawody (Puchar Świata · ", { exact: false })).toBeVisible();
+  await press(button(page, TEXT.contestStart), traits);
+  await expect(page.getByText("Masz zapisane zawody (Puchar Świata · konkurs 1 z 2", { exact: false })).toBeVisible();
+  await press(button(page, "Nie, wróć"), traits);
+  await page.getByRole("combobox", { name: "Rodzaj zawodów" }).selectOption({ label: "Drużynowe" });
+  await press(button(page, TEXT.contestStart), traits);
+  await expectTeamBoard(page);
+
+  await reloadGame(page);
+  await expect(contestRow(page, "individual")).toHaveAccessibleName(/^Indywidualne Puchar Świata, 1\/2$/);
+  await expect(contestRow(page, "team")).toHaveAccessibleName(/^Drużynowe drużynowe, /);
+  await press(contestRow(page, "team"), traits);
+  await expectTeamBoard(page);
 });

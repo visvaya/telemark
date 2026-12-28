@@ -1,13 +1,11 @@
-import { useEffect, useEffectEvent, useReducer, useRef, useState, type ReactNode } from "react";
+import { useEffect, useReducer, useRef, useState } from "react";
 import {
   reduceReadinessRetry,
   reduceReinstall,
   reinstallOffered,
-  reduceUpdateCheck,
   type OfflineState,
   type ReadinessOutcome,
 } from "../pwa/offline-state";
-import { PWA_CONFIG } from "../pwa/pwa-config";
 import { UI_TEXT } from "../text/ui-text";
 import { typeset } from "./typeset";
 import { useFocusRescue } from "./use-focus-rescue";
@@ -111,7 +109,7 @@ export function useLastingWait(waiting: boolean): boolean {
   return waiting && lasting;
 }
 
-/** The note of a waiting release in the main menu: the fact, the button that installs it now, the slow way. */
+/** The note of a waiting release where it cannot open the dialog: the fact, the install, the slow way. */
 function InstallNote({ version, onInstall }: { version: string | null; onInstall: (onFailed: () => void) => boolean }) {
   const [install, setInstall] = useState<"idle" | "installing" | "failed">("idle");
   const installing = install === "installing";
@@ -154,22 +152,27 @@ function ElsewhereNote({ onReload }: { onReload: (() => void) | undefined }) {
 }
 
 /**
- * That a newer release is waiting and how to get it, framed so it is seen: at the top of the main menu and in the
- * menu of the jump screen. It is announced to screen readers when it appears; nothing here takes the focus. The
+ * That a newer release is waiting and how to get it, framed so it is seen: in the menu of the jump screen and on
+ * the challenge screen. It is announced to screen readers when it appears; nothing here takes the focus. The
  * region is empty until then and sits inside a block of its own place, so it leaves no gap in a column of buttons.
  *
  * With `updates` it also offers to install the release at once, or to load a release installed from another
- * window, both by reloading the page. Only the main menu passes it: on the jump screen a reload would end the
- * jump that is paused there, so the note there only says what to do.
+ * window, both by reloading the page. The menu of the jump screen passes no updates: a reload would end the jump
+ * that is paused there, so the note there only says what to do. The main menu shows its own dialog and passes
+ * `showWaiting` false, so only a release installed from another window is told there.
  */
 export function UpdateNotice({
   state,
   updates,
+  showWaiting = true,
 }: {
   state: OfflineState | null;
   updates?: UpdateControls | null | undefined;
+  /** Whether the note says a waiting release; the main menu gives that to its dialog and header. */
+  showWaiting?: boolean;
 }) {
-  const shown = useLastingWait(state?.updateWaiting === true);
+  const lasting = useLastingWait(state?.updateWaiting === true);
+  const shown = showWaiting && lasting;
   const elsewhere = state?.updatedElsewhere === true && !shown;
   return (
     <div aria-live="polite">
@@ -178,123 +181,6 @@ export function UpdateNotice({
       )}
       {shown && state && updates && <InstallNote version={state.updateVersion} onInstall={updates.installNow} />}
       {elsewhere && <ElsewhereNote onReload={updates?.reloadNow} />}
-    </div>
-  );
-}
-
-/**
- * What the game is and its version, with whatever follows the version (the sign of the check). The version keeps
- * to one line; when it goes to a line of its own, the dot between the two is left out.
- */
-export function Subtitle({ version, children }: { version: string; children?: ReactNode }) {
-  return (
-    <p className="note subtitle">
-      <span>{UI_TEXT.menu.tagline}</span>
-      <span className="subtitle-version">
-        {version}
-        {children}
-      </span>
-    </p>
-  );
-}
-
-/** A sign of the game's pixels, 7 by 7, drawn as one path of unit squares. */
-function PixelSign({ rows }: { rows: readonly string[] }) {
-  const path = rows
-    .flatMap((row, y) => Array.from(row).flatMap((cell, x) => (cell === "#" ? [`M${x} ${y}h1v1h-1z`] : [])))
-    .join("");
-  return (
-    <svg viewBox="0 0 7 7" width="14" height="14" shapeRendering="crispEdges" aria-hidden="true">
-      <path d={path} fill="currentColor" />
-    </svg>
-  );
-}
-
-/** The sign of looking for a new release: a circle of the game's pixels turning clockwise, its head at the top. */
-const REFRESH_PIXELS = ["..###.#", ".#...##", "#...###", "#......", "#.....#", ".#...#.", "..###.."] as const;
-/** The sign of closing a note: a cross. */
-const CLOSE_PIXELS = [".......", ".#...#.", "..#.#..", "...#...", "..#.#..", ".#...#.", "......."] as const;
-
-/**
- * A button that looks for a new release now, and what it found, said in a live region beside it. Presses while
- * a check runs make no second check. A release that is found is stored in the background as any other, and
- * `UpdateNotice` offers it once it waits; from then on the note says it, and the line here says nothing.
- */
-export function UpdateCheck({
-  version,
-  updates,
-  noteShown,
-  failures,
-}: {
-  /** The version (`versionLabel()`), which the sign follows on the line of what the game is. */
-  version: string;
-  updates: UpdateControls;
-  noteShown: boolean;
-  /** How many newer releases could not be stored so far (`OfflineState.updateFailures`). */
-  failures: number;
-}) {
-  const [check, dispatch] = useReducer(reduceUpdateCheck, "idle");
-  // The failures counted when the last check started: one more since then is the release that check found.
-  const [failuresAtCheck, setFailuresAtCheck] = useState(failures);
-  const checking = check === "checking";
-  const checkButton = useRef<HTMLButtonElement>(null);
-  const closeButton = useRef<HTMLButtonElement>(null);
-  const rescueFocus = useFocusRescue();
-  // The close button goes with the note, so a focus on it moves to the check's button.
-  const dismiss = () => {
-    if (document.activeElement === closeButton.current) rescueFocus(() => checkButton.current);
-    dispatch("dismiss");
-  };
-  const dismissLater = useEffectEvent(dismiss);
-  useEffect(() => {
-    if (check !== "latest") return undefined;
-    const timer = setTimeout(dismissLater, PWA_CONFIG.LATEST_NOTE_SHOWN_S * 1000);
-    return () => clearTimeout(timer);
-  }, [check]);
-  const onCheck = () => {
-    if (checking) return;
-    setFailuresAtCheck(failures);
-    dispatch("start");
-    void updates.checkNow().then(dispatch);
-  };
-  const line = (() => {
-    if (check === "idle") return null;
-    if (check !== "found") return UI_TEXT.offline.check[check];
-    if (failures > failuresAtCheck) return UI_TEXT.offline.check.downloadFailed;
-    // Once the note of the waiting release shows, the note alone says it.
-    return noteShown ? null : UI_TEXT.offline.check.found;
-  })();
-  return (
-    <div className="update-check">
-      <Subtitle version={version}>
-        <button
-          ref={checkButton}
-          type="button"
-          className="quiet-button icon-button"
-          aria-label={UI_TEXT.offline.check.button}
-          title={UI_TEXT.offline.check.button}
-          aria-disabled={checking}
-          onClick={onCheck}
-        >
-          <PixelSign rows={REFRESH_PIXELS} />
-        </button>
-      </Subtitle>
-      <div className="update-check-answer">
-        {/* A region of its own, there before the first answer so that answer is announced. */}
-        <div aria-live="polite">{line !== null && <p className="note">{line}</p>}</div>
-        {check === "latest" && (
-          <button
-            ref={closeButton}
-            type="button"
-            className="quiet-button icon-button"
-            aria-label={UI_TEXT.offline.check.close}
-            title={UI_TEXT.offline.check.close}
-            onClick={dismiss}
-          >
-            <PixelSign rows={CLOSE_PIXELS} />
-          </button>
-        )}
-      </div>
     </div>
   );
 }

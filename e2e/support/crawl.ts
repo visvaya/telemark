@@ -59,28 +59,43 @@ async function screenOfMenu(walk: Walk, item: string, title: string, state: stri
   await expect(button(walk, walk.t.menu.training)).toBeVisible();
 }
 
-/** Chooses files in the menu that are not the original's and looks at what the menu says about each. */
+/** Opens a screen from "More", looks at it and goes back to "More". */
+async function screenOfMore(walk: Walk, item: string, title: string, state: string): Promise<void> {
+  await tap(walk, button(walk, item));
+  await expect(heading(walk, title)).toBeVisible();
+  await walk.visit(state);
+  await tap(walk, button(walk, walk.t.back));
+  await expect(heading(walk, walk.t.menu.more)).toBeVisible();
+}
+
+/** Chooses files in "More" that are not the original's and looks at what the screen says about each. */
 async function wrongFiles(walk: Walk): Promise<void> {
   const { page, t, visit } = walk;
   const input = page.locator('input[type="file"]');
   const file = (name: string) => ({ name, mimeType: "application/octet-stream", buffer: Buffer.from("x") });
   await input.setInputFiles(file("notes.txt"));
   await expect(page.getByText(t.gameFiles.noExe)).toBeVisible();
-  await visit("menu, the chosen file is not the game's");
+  await visit("more, the chosen file is not the game's");
   await input.setInputFiles(file("Dsj.exe"));
   await expect(page.getByText(t.gameFiles.unreadable)).toBeVisible();
-  await visit("menu, the chosen file cannot be read");
+  await visit("more, the chosen file cannot be read");
 }
 
 async function menuAndItsScreens(walk: Walk): Promise<void> {
   const { t, traits, visit, page } = walk;
   await start(walk);
   await visit("menu");
+  await tap(walk, button(walk, t.menu.more));
+  await expect(heading(walk, t.menu.more)).toBeVisible();
+  await visit("more");
   await wrongFiles(walk);
+  await screenOfMore(walk, t.menu.install, t.install.title, "install");
+  await screenOfMore(walk, t.menu.about, t.about.title, "about");
+  await screenOfMore(walk, t.about.privacy.title, t.about.privacy.title, "privacy");
+  await tap(walk, button(walk, t.back));
+  await expect(button(walk, t.menu.training)).toBeVisible();
   await screenOfMenu(walk, t.menu.outfit, t.outfit.title, "outfit");
   await screenOfMenu(walk, t.menu.howTo, t.howTo.title, "how to jump");
-  await screenOfMenu(walk, t.menu.install, t.install.title, "install");
-  await screenOfMenu(walk, t.menu.about, t.about.title, "about");
   await screenOfMenu(walk, t.menu.settings, t.settings.title, "settings");
   await screenOfMenu(walk, t.menu.training, t.hills.title, "hill list");
   await screenOfMenu(walk, t.menu.replays, t.replays.title, "replays, none yet");
@@ -127,7 +142,7 @@ async function replaysScreen(walk: Walk): Promise<void> {
 
 /** The setup of a competition, from the menu. */
 async function openSetup(walk: Walk): Promise<void> {
-  await tap(walk, button(walk, walk.t.menu.competition));
+  await tap(walk, button(walk, walk.t.competition.kinds.individual));
   await expect(heading(walk, walk.t.competition.setupTitle)).toBeVisible();
 }
 
@@ -175,17 +190,20 @@ async function playersBoard(walk: Walk): Promise<void> {
   const { t, page, visit } = walk;
   await start(walk);
   await openSetup(walk);
-  await tap(walk, button(walk, t.competition.start));
+  await tap(walk, startingWith(walk, t.competition.start));
   await expect(wayOn(walk)).toBeVisible();
   await visit("competition board, start list");
   await leaveCompetition(walk);
   await visit("menu, with a kept competition");
-  await openSetup(walk);
-  await tap(walk, button(walk, t.competition.start));
+  // A team setup opened while an individual competition is kept reaches its replace question by switching kind.
+  await tap(walk, button(walk, t.competition.kinds.team));
+  await expect(heading(walk, t.competition.setupTitle)).toBeVisible();
+  await page.getByRole("combobox", { name: t.competition.kind }).selectOption("individual");
+  await tap(walk, startingWith(walk, t.competition.start));
   await visit("competition setup, the question before replacing");
   await tap(walk, button(walk, t.competition.replaceNo));
   await tap(walk, button(walk, t.back));
-  await tap(walk, button(walk, t.menu.resumeCompetition));
+  await tap(walk, startingWith(walk, t.competition.kinds.individual));
   await expect(page.getByRole("table")).toBeVisible();
 }
 
@@ -273,7 +291,7 @@ async function cup(walk: Walk, kind: "individual" | "team"): Promise<void> {
     const control = page.getByRole("combobox", { name: t.competition.teamControl, exact: true }).first();
     await control.selectOption("cpu");
   }
-  await tap(walk, button(walk, t.competition.start));
+  await tap(walk, startingWith(walk, t.competition.start));
   await expect(page.getByRole("table")).toBeVisible();
   await visit(`${kind} cup, first results`);
   const title = kind === "team" ? t.competition.teamCupTitle : t.competition.cupTitle;

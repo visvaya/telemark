@@ -126,3 +126,25 @@ test("forward after the screen's own back stays on the main menu, opens no stale
   await expect(page.getByRole("heading", { name: TEXT.menuHeading })).toBeVisible();
   await expect(page.getByRole("heading", { name: TEXT.hillListTitle })).toHaveCount(0);
 });
+
+test("More is an entry of its own, and install, about and privacy return to it", async ({ page, traits }) => {
+  await openMenu(page);
+  await press(button(page, TEXT.more), traits);
+  await expect(page.getByRole("heading", { name: TEXT.more, exact: true })).toBeVisible();
+  expect(await entryOf(page)).toEqual({ screen: "more", depth: 1 });
+  for (const [screen, name] of [
+    ["install", TEXT.install],
+    ["about", TEXT.about],
+    ["privacy", TEXT.privacy],
+  ] as const) {
+    await press(button(page, name), traits);
+    await expect(page.getByRole("heading", { name, exact: true })).toBeVisible();
+    expect(await entryOf(page), screen).toEqual({ screen, depth: 2 });
+    await press(button(page, TEXT.back), traits);
+    await expect(page.getByRole("heading", { name: TEXT.more, exact: true })).toBeVisible();
+    expect(await entryOf(page), `back from ${screen}`).toEqual({ screen: "more", depth: 1 });
+  }
+  await press(button(page, TEXT.back), traits);
+  await expect(page.getByRole("heading", { name: TEXT.menuHeading })).toBeVisible();
+  expect(await entryOf(page)).toEqual(MENU_ENTRY);
+});

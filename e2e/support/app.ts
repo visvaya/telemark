@@ -8,9 +8,15 @@ import { asSet } from "./typeset-text";
 
 /** Text of the interface the tests look for, as the screens write it. */
 export const TEXT = {
-  menuHeading: "Główne menu",
+  menuHeading: "Telemark",
+  menuNav: "Główne menu",
   training: "Trening",
   competition: "Zawody",
+  individual: "Indywidualne",
+  team: "Drużynowe",
+  more: "Więcej",
+  privacy: "Prywatność",
+  loadFiles: "Wczytaj pliki DSJ2",
   challenge: "Wyzwanie dnia",
   contestStart: "Rozpocznij zawody",
   contestNext: /^Dalej: skacze /,
@@ -182,8 +188,29 @@ export async function leaveJumpForHills(page: Page, traits: DeviceTraits): Promi
 
 /** From the menu to the setup of a competition. */
 export async function openCompetitionSetup(page: Page, traits: DeviceTraits): Promise<void> {
-  await press(page.getByRole("button", { name: TEXT.competition, exact: true }), traits);
+  await press(page.getByRole("button", { name: new RegExp(`^${TEXT.individual}`) }), traits);
   await expect(page.getByRole("heading", { name: TEXT.competition, exact: true })).toBeVisible();
+}
+/** The row of the menu for this kind of competition, whether or not one of it is kept. */
+export const contestRow = (page: Page, kind: "individual" | "team"): Locator =>
+  page.getByRole("button", { name: new RegExp(`^${kind === "individual" ? TEXT.individual : TEXT.team}`) });
+
+/** The second line of a menu row that tells a kept competition. */
+export const keptLines = (page: Page): Locator => page.locator(".menu .row-second");
+
+/** The setup of this kind while a competition of it is kept: opened as the other kind and switched over. */
+export async function openSetupAcrossKept(page: Page, traits: DeviceTraits, kind: "individual" | "team") {
+  await press(contestRow(page, kind === "individual" ? "team" : "individual"), traits);
+  await expect(page.getByRole("heading", { name: TEXT.competition, exact: true })).toBeVisible();
+  await page
+    .getByRole("combobox", { name: "Rodzaj zawodów" })
+    .selectOption({ label: kind === "individual" ? TEXT.individual : TEXT.team });
+}
+
+/** From the menu to "More". */
+export async function openMore(page: Page, traits: DeviceTraits): Promise<void> {
+  await press(button(page, TEXT.more), traits);
+  await expect(page.getByRole("heading", { name: TEXT.more, exact: true })).toBeVisible();
 }
 
 /** The save as stored, or null before the first write. */
@@ -265,14 +292,25 @@ export async function onEachMenuScreen(page: Page, traits: DeviceTraits, check: 
   await expect(page.getByRole("heading", { name: TEXT.howTo })).toBeVisible();
   await check("how to jump");
   await backToMenu(page, traits);
+  await openMore(page, traits);
+  await check("more");
   await press(button(page, TEXT.install), traits);
   await expect(page.getByRole("heading", { name: TEXT.install })).toBeVisible();
   await check("install");
-  await backToMenu(page, traits);
+  await press(button(page, TEXT.back), traits);
+  await expect(page.getByRole("heading", { name: TEXT.more, exact: true })).toBeVisible();
   await press(button(page, TEXT.about), traits);
   await expect(page.getByRole("heading", { name: TEXT.about })).toBeVisible();
   await check("about");
-  await backToMenu(page, traits);
+  await press(button(page, TEXT.back), traits);
+  await expect(page.getByRole("heading", { name: TEXT.more, exact: true })).toBeVisible();
+  await press(button(page, TEXT.privacy), traits);
+  await expect(page.getByRole("heading", { name: TEXT.privacy, exact: true })).toBeVisible();
+  await check("privacy");
+  await press(button(page, TEXT.back), traits);
+  await expect(page.getByRole("heading", { name: TEXT.more, exact: true })).toBeVisible();
+  await press(button(page, TEXT.back), traits);
+  await expect(page.getByRole("heading", { name: TEXT.menuHeading })).toBeVisible();
   await press(button(page, TEXT.settings), traits);
   await expect(page.getByRole("heading", { name: TEXT.settings })).toBeVisible();
   await check("settings");

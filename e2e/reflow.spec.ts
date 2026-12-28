@@ -16,7 +16,7 @@ const TEXT_SPACING_CSS = `
   * { line-height: 1.5 !important; letter-spacing: 0.12em !important; word-spacing: 0.16em !important; }
   p { margin-bottom: 2em !important; }
 `;
-const SCREEN_COUNT = 11;
+const SCREEN_COUNT = 13;
 
 test.skip(({ traits }) => !PROJECTS.includes(traits.project), `reflow is checked on ${PROJECTS.join(", ")}`);
 
@@ -193,12 +193,13 @@ test("with forced colours the focus shows on a checkbox and on a number field", 
   await expect(field).not.toHaveCSS("outline-style", "none");
 });
 
-test("with forced colours the focus shows around the flag of the language", async ({ page, traits, browserName }) => {
+test("with forced colours the focus shows around the language picker", async ({ page, traits, browserName }) => {
   test.skip(!traits.desktop, "the focus is moved with the keyboard, on a desktop");
   await openWithForcedColours(page, browserName);
   await expect(page.getByRole("heading", { name: TEXT.menuHeading })).toBeVisible();
-  // The first stop of the menu; its list is unseen, so only the frame around the flag can show the focus.
+  // The version comes first; the list of the language is unseen, so only the globe and code can show the focus.
+  await page.keyboard.press("Tab");
   await page.keyboard.press("Tab");
   await expect(page.getByRole("combobox", { name: "Język", exact: true })).toBeFocused();
-  expect(await focusChangesPixels(page), "focus on the flag").toBe(true);
+  expect(await focusChangesPixels(page), "focus on the language picker").toBe(true);
 });

@@ -21,8 +21,11 @@ import { playCleanJump } from "./support/jump";
 import {
   cacheNames,
   checkForUpdate,
+  expectOfflineReady,
   finishUpdateChecks,
   controlled,
+  leaveMoreScreen,
+  openMoreScreen,
   fileSeenBy,
   OFFLINE_NOTE,
   openFileUntil,
@@ -93,6 +96,8 @@ const NO_ROOM_BYTES = 10_000;
 /** A file of the game that is not its start page. */
 const LICENCE_PATH = "/licenses/silkscreen-ofl.txt";
 
+const updateDialog = (page: Page) => page.getByRole("dialog", { name: UPDATE_CHECK.dialogTitle });
+
 test.describe("when the device has no room", () => {
   test.skip(({ browserName }) => browserName !== "chromium", "only Chromium lets a test set the room a site has");
 
@@ -103,10 +108,12 @@ test.describe("when the device has no room", () => {
     await devtools.send("Storage.overrideQuotaForOrigin", { origin: server.origin, quotaSize: NO_ROOM_BYTES });
     await openGame(page, server.origin);
     await requireServiceWorkers(page);
+    await openMoreScreen(page);
     await expect(page.getByText(OFFLINE_NOTE.unavailable)).toBeVisible();
     await expect(page.getByText(OFFLINE_NOTE.installFailed)).toBeVisible();
     // Nothing of the release is left behind, and the menu still leads to a jump.
     expect(await storedReleases(page)).toEqual([]);
+    await leaveMoreScreen(page);
     await expect(button(page, TEXT.training)).toBeEnabled();
   });
 
@@ -116,6 +123,7 @@ test.describe("when the device has no room", () => {
     await devtools.send("Storage.overrideQuotaForOrigin", { origin: server.origin, quotaSize: NO_ROOM_BYTES });
     await openGame(page, server.origin);
     await requireServiceWorkers(page);
+    await openMoreScreen(page);
     await expect(page.getByText(OFFLINE_NOTE.installFailed)).toBeVisible();
     // Without a quota the site gets the room it normally has. The failed install left no worker, so the
     // browser has dropped its registration: trying again has to register anew, not update the old one.
@@ -137,7 +145,7 @@ test.describe("without a network", () => {
     test.slow();
     await openGame(page, server.origin);
     await requireServiceWorkers(page);
-    await expect(page.getByText(OFFLINE_NOTE.ready)).toBeVisible();
+    await expectOfflineReady(page);
     // The page that was open during the first install is not taken over: it keeps the files it started with.
     expect(await controlled(page)).toBe(false);
     await page.close();
@@ -148,7 +156,7 @@ test.describe("without a network", () => {
     await openGame(launched, server.origin, "?source=homescreen");
     expect(await controlled(launched)).toBe(true);
     expect(await sourceShaSeenBy(launched)).toBe(RELEASE_A.sourceSha);
-    await expect(launched.getByText(OFFLINE_NOTE.ready)).toBeVisible();
+    await expectOfflineReady(launched);
     for (const path of ["/manifest.webmanifest", "/icons/icon-192.png", "/licenses/silkscreen-ofl.txt"]) {
       expect(await statusSeenBy(launched, path), path).toBe(200);
     }
@@ -160,7 +168,7 @@ test.describe("without a network", () => {
     await expect(builtInHill(launched)).toContainText("rekord");
 
     await launched.reload();
-    await expect(launched.getByRole("heading", { name: "Główne menu" })).toBeVisible();
+    await expect(launched.getByRole("heading", { name: TEXT.menuHeading })).toBeVisible();
     await openHillList(launched, traits);
     await expect(builtInHill(launched)).toContainText("rekord");
     expect(await storedSave(launched)).toMatchObject({
@@ -179,7 +187,7 @@ test.describe("without a network", () => {
     });
     await openGame(page, server.origin);
     await requireServiceWorkers(page);
-    await expect(page.getByText(OFFLINE_NOTE.ready)).toBeVisible();
+    await expectOfflineReady(page);
     await page.close();
 
     server.setOffline(true);
@@ -199,7 +207,9 @@ test.describe("without a network", () => {
     const server = testServer();
     await openGame(page, server.origin);
     await requireServiceWorkers(page);
+    await openMoreScreen(page);
     await expect(page.getByText(OFFLINE_NOTE.ready)).toBeVisible();
+    await leaveMoreScreen(page);
     await page.close();
 
     server.setOffline(true);
@@ -218,7 +228,7 @@ test.describe("without a network", () => {
     const server = testServer();
     await openGame(page, server.origin);
     await requireServiceWorkers(page);
-    await expect(page.getByText(OFFLINE_NOTE.ready)).toBeVisible();
+    await expectOfflineReady(page);
     await page.close();
     const running = await relaunchUntil(context, server.origin, RELEASE_A);
 
@@ -235,7 +245,7 @@ test.describe("without a network", () => {
     const server = testServer();
     await openGame(page, server.origin);
     await requireServiceWorkers(page);
-    await expect(page.getByText(OFFLINE_NOTE.ready)).toBeVisible();
+    await expectOfflineReady(page);
     await page.close();
     const running = await relaunchUntil(context, server.origin, RELEASE_A);
 
@@ -266,7 +276,7 @@ test("a stored release that lost a file is installed again on demand, and the pl
   const server = testServer();
   await openGame(page, server.origin);
   await requireServiceWorkers(page);
-  await expect(page.getByText(OFFLINE_NOTE.ready)).toBeVisible();
+  await expectOfflineReady(page);
   await page.close();
   const running = await relaunchUntil(context, server.origin, RELEASE_A);
   await plantPlayerData(running);
@@ -279,12 +289,15 @@ test("a stored release that lost a file is installed again on demand, and the pl
     { name: release ?? "", path: LICENCE_PATH },
   );
   await running.reload();
+  await openMoreScreen(running);
   await expect(running.getByText(OFFLINE_NOTE.unavailable)).toBeVisible();
   await expect(running.getByText(OFFLINE_NOTE.incomplete)).toBeVisible();
   await expect(running.getByText(OFFLINE_NOTE.reinstallExplanation)).toBeVisible();
 
   await button(running, OFFLINE_NOTE.reinstall).click();
   // The page reloads by itself once the release is stored again.
+  await expect(running.getByRole("heading", { name: TEXT.menuHeading })).toBeVisible();
+  await openMoreScreen(running);
   await expect(running.getByText(OFFLINE_NOTE.ready)).toBeVisible();
   await expect(button(running, OFFLINE_NOTE.reinstall)).toHaveCount(0);
   expect(await storedReleases(running)).toHaveLength(1);
@@ -306,6 +319,7 @@ test.describe("when the worker cannot be fetched", () => {
     server.setFaults([{ path: "/sw.js", kind: "missing" }]);
     await openGame(page, server.origin);
     await requireServiceWorkers(page);
+    await openMoreScreen(page);
     await expect(page.getByText(OFFLINE_NOTE.unavailable)).toBeVisible();
     expect(await workerStates(page)).toEqual({ installing: false, waiting: false, active: false });
     await page.close();
@@ -332,7 +346,7 @@ test.describe("after every window of the release before is closed", () => {
     const server = testServer();
     await openGame(page, server.origin);
     await requireServiceWorkers(page);
-    await expect(page.getByText(OFFLINE_NOTE.ready)).toBeVisible();
+    await expectOfflineReady(page);
     await page.close();
 
     const first = await relaunchUntil(context, server.origin, RELEASE_A);
@@ -347,7 +361,7 @@ test.describe("after every window of the release before is closed", () => {
     server.setRoot(RELEASE_B.dir);
     expect(await checkForUpdate(first)).toBe("installed");
     for (const window of [first, second]) {
-      await expect(window.getByText(OFFLINE_NOTE.updateWaiting)).toBeVisible();
+      await expect(updateDialog(window)).toBeVisible();
       expect(await sourceShaSeenBy(window)).toBe(RELEASE_A.sourceSha);
     }
     expect(await first.evaluate(() => document.documentElement.dataset["untouched"])).toBe("yes");
@@ -359,7 +373,7 @@ test.describe("after every window of the release before is closed", () => {
     const third = await context.newPage();
     await openGame(third, server.origin);
     expect(await sourceShaSeenBy(third)).toBe(RELEASE_A.sourceSha);
-    await expect(third.getByText(OFFLINE_NOTE.updateWaiting)).toBeVisible();
+    await expect(updateDialog(third)).toBeVisible();
     expect(await workerStates(third)).toEqual({ installing: false, waiting: true, active: true });
     // The page that started just now belongs to the running release; the waiting one keeps what it has stored.
     expect(await storedReleases(third)).toHaveLength(2);
@@ -367,7 +381,7 @@ test.describe("after every window of the release before is closed", () => {
     await second.close();
     await third.close();
     const updated = await relaunchUntil(context, server.origin, RELEASE_B);
-    await expect(updated.getByText(OFFLINE_NOTE.ready)).toBeVisible();
+    await expectOfflineReady(updated);
     await expect(updated.getByText(OFFLINE_NOTE.updateWaiting)).toHaveCount(0);
     await expect.poll(() => storedReleases(updated)).toHaveLength(1);
     expect(await playerData(updated)).toEqual(PLANTED_DATA);
@@ -378,34 +392,33 @@ test("a check with nothing new on the server says the game is up to date", async
   const server = testServer();
   await openGame(page, server.origin);
   await requireServiceWorkers(page);
-  await expect(page.getByText(OFFLINE_NOTE.ready)).toBeVisible();
+  await expectOfflineReady(page);
   await page.close();
   const running = await relaunchUntil(context, server.origin, RELEASE_A);
 
-  // A choice that can be pressed is yellow like the main choices, and turns white when pointed at.
-  const colourOf = (name: string) => button(running, name).evaluate((element) => getComputedStyle(element).color);
+  // The version stands in the header, with the sign of the check right after it.
+  const versionButton = button(running, UPDATE_CHECK.button);
+  const colourOf = () => versionButton.evaluate((element) => getComputedStyle(element).color);
   await running.mouse.move(0, 0);
-  expect(await colourOf(UPDATE_CHECK.button)).toBe(await colourOf(TEXT.training));
-  await button(running, UPDATE_CHECK.button).hover();
-  expect(await colourOf(UPDATE_CHECK.button)).not.toBe(await colourOf(TEXT.training));
-  // A sign right after the version, in its line.
-  await expect(
-    running.locator("p", { hasText: /wersja \d/i }).getByRole("button", { name: UPDATE_CHECK.button }),
-  ).toBeVisible();
-  await button(running, UPDATE_CHECK.button).click();
+  expect(await colourOf()).toBe("rgb(232, 232, 240)");
+  await expect(versionButton).toBeVisible();
+  await expect(versionButton.locator("svg")).toBeVisible();
+  await versionButton.click();
   await expect(running.getByText(UPDATE_CHECK.latest)).toBeVisible();
-  await expect(running.getByText(OFFLINE_NOTE.updateWaiting)).toHaveCount(0);
   expect(await workerStates(running)).toEqual({ installing: false, waiting: false, active: true });
-  // The answer asks for nothing, so it goes by itself after a few seconds, or at once when closed.
+  // The answer asks for nothing, so it goes by itself after a few seconds.
   await expect(running.getByText(UPDATE_CHECK.latest)).toBeHidden({ timeout: 10_000 });
-  // With the page's clock held, only the close button can take the answer away; the focus goes back to the check.
+  // With the page's clock held, the answer stays until the time in which it goes by itself has passed.
   await running.clock.install();
-  await button(running, UPDATE_CHECK.button).click();
+  await versionButton.click();
   await expect(running.getByText(UPDATE_CHECK.latest)).toBeVisible();
-  await button(running, UPDATE_CHECK.close).focus();
-  await running.keyboard.press("Enter");
+  expect(await running.locator(".menu-version-current").getAttribute("aria-label")).toMatch(/^Sprawdź ponownie/);
+  expect(await running.locator(".menu-version-current").evaluate((element) => getComputedStyle(element).color)).toBe(
+    "rgb(230, 230, 62)",
+  );
+  await running.clock.fastForward(2500);
   await expect(running.getByText(UPDATE_CHECK.latest)).toBeHidden({ timeout: 1000 });
-  await expect(button(running, UPDATE_CHECK.button)).toBeFocused();
+  await expect(running.locator(".menu-version-button")).toBeFocused();
 });
 
 test("a release found on demand installs at once in the window that asks, and other windows go on", async ({
@@ -418,7 +431,7 @@ test("a release found on demand installs at once in the window that asks, and ot
   test.slow();
   await openGame(page, server.origin);
   await requireServiceWorkers(page);
-  await expect(page.getByText(OFFLINE_NOTE.ready)).toBeVisible();
+  await expectOfflineReady(page);
   await page.close();
 
   const first = await relaunchUntil(context, server.origin, RELEASE_A);
@@ -434,12 +447,19 @@ test("a release found on demand installs at once in the window that asks, and ot
   server.setRoot(RELEASE_B.dir);
   await button(first, UPDATE_CHECK.button).click();
   await expect(first.getByText(UPDATE_CHECK.found)).toBeVisible();
-  await expect(first.getByText(OFFLINE_NOTE.updateWaiting)).toBeVisible();
-  await expect(first.getByText(UPDATE_CHECK.slowWay)).toBeVisible();
-  // Said once: the note says it now, the line beside the button no more.
+  await expect(updateDialog(first)).toBeVisible();
+  // The dialog says how the update is done, with the version that waits.
+  await expect(updateDialog(first)).toContainText("Gra wczyta się od nowa.");
+  await expect(updateDialog(first).locator(".update-dialog-version")).toHaveText(/^\d+\.\d+\.\d+$/);
+  // Said once: the dialog says it now, the line beside the button no more.
   await expect(first.getByText(UPDATE_CHECK.found)).toHaveCount(0);
   expect(await workerStates(first)).toEqual({ installing: false, waiting: true, active: true });
 
+  // The other window on the menu shows the dialog too; leaving it for later keeps the sign in its header.
+  await expect(updateDialog(second)).toBeVisible();
+  await button(second, UPDATE_CHECK.later).click();
+  await expect(updateDialog(second)).toHaveCount(0);
+  await expect(second.getByText(UPDATE_CHECK.waiting)).toBeVisible();
   // The menu of a jump says a release waits, but offers no install there: a reload would end the jump.
   await openHillList(second, traits);
   await openJump(second, traits);
@@ -449,13 +469,14 @@ test("a release found on demand installs at once in the window that asks, and ot
 
   // The page loads again once the new worker is active; nothing is asked of the page while it does.
   const reloaded = first.waitForEvent("load");
-  await button(first, UPDATE_CHECK.install).click();
+  await button(first, UPDATE_CHECK.update).click();
   await reloaded;
   expect(await scriptOf(first)).toBe(scriptPathOf(RELEASE_B));
   await expect(first.getByRole("heading", { name: TEXT.menuHeading })).toBeVisible();
   expect(await controlled(first)).toBe(true);
   expect(await sourceShaSeenBy(first)).toBe(RELEASE_B.sourceSha);
-  await expect(first.getByText(OFFLINE_NOTE.ready)).toBeVisible();
+  await expectOfflineReady(first);
+  await expect(updateDialog(first)).toHaveCount(0);
   await expect(first.getByText(OFFLINE_NOTE.updateWaiting)).toHaveCount(0);
   expect(await playerData(first)).toEqual(PLANTED_DATA);
 
@@ -481,6 +502,78 @@ test("a release found on demand installs at once in the window that asks, and ot
   await expect(second.getByText(UPDATE_CHECK.elsewhere)).toHaveCount(0);
 });
 
+test("the dialog of a waiting release closes with the cross, Escape or later, and keeps the focus inside", async ({
+  page,
+  context,
+}) => {
+  const server = testServer();
+  await openGame(page, server.origin);
+  await requireServiceWorkers(page);
+  await expectOfflineReady(page);
+  await page.close();
+  const running = await relaunchUntil(context, server.origin, RELEASE_A);
+  await finishUpdateChecks(running);
+  server.setRoot(RELEASE_B.dir);
+  await button(running, UPDATE_CHECK.button).click();
+  const dialog = updateDialog(running);
+  await expect(dialog).toBeVisible();
+  // The focus went into the dialog and stays there, round and round with Tab.
+  const inside = () => running.evaluate(() => document.activeElement?.closest('[role="dialog"]') !== null);
+  expect(await inside(), "focus in the dialog").toBe(true);
+  for (let press = 0; press < 8; press++) {
+    await running.keyboard.press("Tab");
+    expect(await inside(), `focus after ${press + 1} Tab`).toBe(true);
+  }
+  const waitingButton = running.getByRole("button", { name: /^Otwórz: / });
+  // Escape closes it, returns the focus, and the header still shows that a release waits.
+  await running.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+  await expect(waitingButton).toBeFocused();
+  await expect(running.getByText(UPDATE_CHECK.waiting)).toBeVisible();
+  // The version line opens the dialog again; the cross closes it and the focus comes back.
+  await waitingButton.click();
+  await expect(dialog).toBeVisible();
+  await button(running, UPDATE_CHECK.close).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(waitingButton).toBeFocused();
+  // "Later" closes it too, and the menu still shows that an update waits.
+  await waitingButton.click();
+  await expect(dialog).toBeVisible();
+  await button(running, UPDATE_CHECK.later).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(running.getByText(UPDATE_CHECK.waiting)).toBeVisible();
+  await expect(waitingButton).toBeFocused();
+});
+
+test("the update dialog does not open over a jump or a competition", async ({ page, context, traits }) => {
+  const server = testServer();
+  await openGame(page, server.origin);
+  await requireServiceWorkers(page);
+  await expectOfflineReady(page);
+  await page.close();
+  const running = await relaunchUntil(context, server.origin, RELEASE_A);
+  await finishUpdateChecks(running);
+  // A jump: the release waits in the background while the player jumps.
+  await openHillList(running, traits);
+  await openJump(running, traits);
+  server.setRoot(RELEASE_B.dir);
+  expect(await checkForUpdate(running)).toBe("installed");
+  await running.waitForTimeout(2000);
+  await expect(updateDialog(running)).toHaveCount(0);
+  await openJumpControls(running, traits);
+  await button(running, TEXT.toMainMenu).click();
+  await expect(running.getByRole("heading", { name: TEXT.menuHeading })).toBeVisible();
+  await expect(updateDialog(running)).toBeVisible();
+  await button(running, UPDATE_CHECK.later).click();
+  // A competition: the board between the jumps leaves the dialog closed too.
+  await button(running, new RegExp(`^${TEXT.individual}`)).click();
+  await expect(running.getByRole("heading", { name: TEXT.competition, exact: true })).toBeVisible();
+  await button(running, TEXT.contestStart).click();
+  await expect(running.locator(".contest-table")).toBeVisible();
+  await running.waitForTimeout(2000);
+  await expect(updateDialog(running)).toHaveCount(0);
+});
+
 test.describe("when the next release is damaged on the server", () => {
   // The test also takes the network away for a moment, to see the running release start without it.
   test.use({ expectedProblems: NO_NETWORK });
@@ -489,7 +582,7 @@ test.describe("when the next release is damaged on the server", () => {
     const server = testServer();
     await openGame(page, server.origin);
     await requireServiceWorkers(page);
-    await expect(page.getByText(OFFLINE_NOTE.ready)).toBeVisible();
+    await expectOfflineReady(page);
     await page.close();
     const running = await relaunchUntil(context, server.origin, RELEASE_A);
     const cachesBefore = await cacheNames(running);
@@ -500,21 +593,21 @@ test.describe("when the next release is damaged on the server", () => {
       expect(await checkForUpdate(running), `a ${kind} script`).toBe("redundant");
       expect(await workerStates(running)).toEqual({ installing: false, waiting: false, active: true });
       expect(await cacheNames(running), "no part of the failed release is kept").toEqual(cachesBefore);
-      await expect(running.getByText(OFFLINE_NOTE.updateWaiting)).toHaveCount(0);
-      await expect(running.getByText(OFFLINE_NOTE.ready)).toBeVisible();
+      await expect(updateDialog(running)).toHaveCount(0);
+      await expectOfflineReady(running);
     }
 
     // The running release still starts without a network.
     server.setOffline(true);
     await running.reload();
-    await expect(running.getByRole("heading", { name: "Główne menu" })).toBeVisible();
+    await expect(running.getByRole("heading", { name: TEXT.menuHeading })).toBeVisible();
     expect(await sourceShaSeenBy(running)).toBe(RELEASE_A.sourceSha);
     server.setOffline(false);
 
     // The next attempt, with the server whole, stores the release.
     server.setFaults([]);
     expect(await checkForUpdate(running)).toBe("installed");
-    await expect(running.getByText(OFFLINE_NOTE.updateWaiting)).toBeVisible();
+    await expect(updateDialog(running)).toBeVisible();
   });
 });
 
@@ -522,7 +615,7 @@ test("a release replaced on the server while it is being stored leaves no part o
   const server = testServer();
   await openGame(page, server.origin);
   await requireServiceWorkers(page);
-  await expect(page.getByText(OFFLINE_NOTE.ready)).toBeVisible();
+  await expectOfflineReady(page);
   await page.close();
   const running = await relaunchUntil(context, server.origin, RELEASE_A);
   const cachesBefore = await cacheNames(running);
@@ -558,7 +651,7 @@ test.describe("after the host goes back to the earlier release", () => {
     server.setRoot(RELEASE_B.dir);
     await openGame(page, server.origin);
     await requireServiceWorkers(page);
-    await expect(page.getByText(OFFLINE_NOTE.ready)).toBeVisible();
+    await expectOfflineReady(page);
     await page.close();
     const newer = await relaunchUntil(context, server.origin, RELEASE_B);
     await plantPlayerData(newer);
@@ -566,12 +659,12 @@ test.describe("after the host goes back to the earlier release", () => {
     // The host serves release A again. For the player's browser that is one more update.
     server.setRoot(RELEASE_A.dir);
     expect(await checkForUpdate(newer)).toBe("installed");
-    await expect(newer.getByText(OFFLINE_NOTE.updateWaiting)).toBeVisible();
+    await expect(updateDialog(newer)).toBeVisible();
     expect(await sourceShaSeenBy(newer)).toBe(RELEASE_B.sourceSha);
     await newer.close();
 
     const back = await relaunchUntil(context, server.origin, RELEASE_A);
-    await expect(back.getByText(OFFLINE_NOTE.ready)).toBeVisible();
+    await expectOfflineReady(back);
     await expect.poll(() => storedReleases(back)).toHaveLength(1);
     expect(await playerData(back)).toEqual(PLANTED_DATA);
 
@@ -602,7 +695,7 @@ test.describe("when a page of the release before is still open", () => {
     server.setRoot(RELEASE_B.dir);
     await openGame(page, server.origin);
     await requireServiceWorkers(page);
-    await expect(page.getByText(OFFLINE_NOTE.ready)).toBeVisible();
+    await expectOfflineReady(page);
     await page.close();
     const before = await relaunchUntil(context, server.origin, RELEASE_B);
 
@@ -625,7 +718,7 @@ test.describe("when a page of the release before is still open", () => {
     // A page of the new release starts; the release before is not needed any more.
     const launched = await relaunchUntil(context, server.origin, RELEASE_A);
     await expect.poll(() => storedReleases(launched)).toHaveLength(1);
-    await expect(launched.getByText(OFFLINE_NOTE.ready)).toBeVisible();
+    await expectOfflineReady(launched);
   });
 });
 
@@ -649,7 +742,7 @@ test.describe("when a script of the game cannot be fetched on a first visit", ()
     expect(server.requests.filter((request) => request.path === "/")).toHaveLength(1);
 
     await again.click();
-    await expect(page.getByRole("heading", { name: "Główne menu" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: TEXT.menuHeading })).toBeVisible();
     await expect(note).toHaveCount(0);
     expect(await sourceShaSeenBy(page)).toBe(RELEASE_B.sourceSha);
   });

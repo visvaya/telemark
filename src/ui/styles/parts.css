@@ -35,16 +35,6 @@
   color: var(--danger);
 }
 
-:is(.screen-frame, .pause-panel, .replay-controls) .menu-footer a {
-  color: var(--tone-yellow);
-}
-
-/* The tagline and version share a line on a phone; the smaller step leaves room for both. */
-:is(.screen-frame, .pause-panel, .replay-controls) .subtitle,
-:is(.screen-frame, .pause-panel, .replay-controls) .homage {
-  font-size: clamp(12px, 3.6vw, 16px);
-}
-
 /* The menu column fills the content width; its rows carry the value of a choice on the same line. */
 :is(.screen-frame, .pause-panel, .replay-controls) .menu {
   max-width: none;

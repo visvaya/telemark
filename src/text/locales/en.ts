@@ -101,6 +101,8 @@ export const messages: Messages = {
     about: "About the game",
     settings: "Settings",
     replays: "Replays",
+    more: "More",
+    privacy: "Privacy",
     competitionSetup: "Competition",
     competition: (hillLabel) => `Competition: ${hillLabel}`,
     cupStandings: "World Cup: standings",
@@ -117,7 +119,6 @@ export const messages: Messages = {
   },
 
   menu: {
-    tagline: "DOS ski jumping",
     homage: {
       before: "Inspired by ",
       original: "Deluxe Ski Jump 2",
@@ -125,7 +126,6 @@ export const messages: Messages = {
     },
     navigation: "Main menu",
     training: "Training",
-    competition: "Competition",
     challenge: "Daily challenge",
     replays: "Replays",
     outfit: "Outfit",
@@ -133,17 +133,11 @@ export const messages: Messages = {
     howTo: "How to jump",
     install: "Game as an app",
     about: "About the game",
+    more: "More",
     loadFiles: "Load DSJ2 files",
-    resumeCompetition: "Resume competition",
-    resumeCompetitionOf: {
-      individual: "Resume individual competition",
-      team: "Resume team competition",
-    },
     quit: "Quit game",
     quitRefused: (mac) =>
       `The game cannot close this tab by itself. You can close it with the cross or with ${mac ? "Cmd+W" : "Ctrl+W"}, and leave full screen with ${mac ? "Ctrl+Cmd+F" : "the F11 key"}.`,
-    filesHelp:
-      "The DSJ2 hills are in the Dsj.exe file from your copy of the game: choosing it is enough. Dsj.dat is not required; it brings the original's sounds. The files stay in the browser, nothing is sent anywhere.",
     originalCount: (count) => `DSJ2 hills: ${count}. `,
     filesRemembered: (withExe: boolean, withDat: boolean) =>
       `Files (${[withExe && "Dsj.exe", withDat && "Dsj.dat"].filter(Boolean).join(", ")}) remembered in this browser.`,
@@ -155,7 +149,19 @@ export const messages: Messages = {
     forgetFiles: "Remove remembered DSJ2 files from the game",
     notPersistent: "The browser does not allow data to be saved: records will be lost when the page is closed.",
     replaysNotStored: "The replays could not be saved: new ones may be lost when the page is closed.",
-    sourceCode: "Source code on GitHub (new tab)",
+  },
+
+  more: {
+    filesHelp:
+      "The DSJ2 hills are in the Dsj.exe file from your copy of the game. The files stay in the browser, nothing is sent anywhere.",
+    homage:
+      "Telemark is inspired by Deluxe Ski Jump 2. Jussi Koskela made a game in which a few mouse movements are enough to feel the flight.",
+    dsj2: "DSJ2",
+    dsj2Site: "mediamond.fi",
+    dsj2Label: "Deluxe Ski Jump 2, Mediamond site, opens in the browser",
+    sourceCode: "Source code",
+    sourceCodeHost: "GitHub",
+    sourceCodeLabel: "Source code on GitHub, opens in the browser",
   },
 
   competition: {
@@ -903,16 +909,29 @@ export const messages: Messages = {
     installing: "In|stalling…",
     installFailed: "The instal|lation failed: you can try once more.",
     check: {
-      button: "Check for updates",
+      normalLabel: (version: string) => `Check for updates: version ${version}`,
+      currentText: (version: string) => `${version}, up to date`,
+      currentLabel: (version: string) => `Check again: version ${version} is the latest`,
+      waitingText: (version: string | null) => (version === null ? "new version" : `new ${version}`),
+      waitingLabel: (version: string | null) =>
+        version === null
+          ? "Open: a new version of the game is available"
+          : `Open: a new version ${version} is available`,
       checking: "Checking…",
-      latest: "You have the latest version.",
-      close: "Close message",
       found: "A new version of the game is out. Downloading it.",
       downloadFailed: "The new version could not be downloaded: you can try later.",
       saving: "The game is still being stored.",
       unreachable: "No connection: it is not possible to check now.",
       unsaved: "The game is not stored yet: first “Try again”.",
       unavailable: "This browser does not allow checking.",
+    },
+    updateDialog: {
+      title: "New version",
+      body: (current: string) => `You have ${current}. The game will load again. Saves, records and replays will stay.`,
+      installButton: "Update",
+      whatsNew: "What's new",
+      later: "Later",
+      close: "Close",
     },
   },
 

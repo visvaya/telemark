@@ -98,6 +98,8 @@ export const messages: Messages = {
     about: "Über das Spiel",
     settings: "Einstellungen",
     replays: "Wiederholungen",
+    more: "Mehr",
+    privacy: "Datenschutz",
     competitionSetup: "Wettkampf",
     competition: (hillLabel: string) => `Wettkampf: ${hillLabel}`,
     cupStandings: "Weltcup: Gesamtwertung",
@@ -114,11 +116,9 @@ export const messages: Messages = {
   },
 
   menu: {
-    tagline: "DOS-Skispringen",
-    homage: { before: "Nach dem Vorbild von ", original: "Deluxe Ski Jump 2", after: " (Mediamond, Jussi Koskela)" },
+    homage: { before: "Angelehnt an ", original: "Deluxe Ski Jump 2", after: " (Mediamond, Jussi Koskela)" },
     navigation: "Hauptmenü",
     training: "Training",
-    competition: "Wettkampf",
     challenge: "Tägliche Herausforderung",
     replays: "Wiederholungen",
     outfit: "Outfit",
@@ -126,14 +126,11 @@ export const messages: Messages = {
     howTo: "So wird gesprungen",
     install: "Spiel als App",
     about: "Über das Spiel",
+    more: "Mehr",
     loadFiles: "DSJ2-Dateien laden",
-    resumeCompetition: "Wettkampf fortsetzen",
-    resumeCompetitionOf: { individual: "Einzelwettkampf fortsetzen", team: "Teamwettkampf fortsetzen" },
     quit: "Spiel beenden",
     quitRefused: (mac: boolean) =>
       `Das Spiel kann die|sen Tab nicht selbst schlie|ßen. Du schließt ihn mit dem Kreuz oder mit ${mac ? "Cmd+W" : "Strg+W"}, und den Voll|bild|mo|dus ver|lässt du mit ${mac ? "Ctrl+Cmd+F" : "F11"}.`,
-    filesHelp:
-      "Die Schanzen aus DSJ2 stecken in der Datei Dsj.exe aus deiner Kopie des Spiels: Es genügt, sie auszuwählen. Dsj.dat ist nicht nötig, sie bringt die Originalklänge. Die Dateien bleiben im Browser, nichts wird verschickt.",
     originalCount: (count: number) => `Schanzen aus DSJ2: ${count}. `,
     filesRemembered: (withExe: boolean, withDat: boolean) =>
       `Dateien (${[withExe && "Dsj.exe", withDat && "Dsj.dat"].filter(Boolean).join(", ")}) in diesem Browser gemerkt.`,
@@ -146,7 +143,19 @@ export const messages: Messages = {
     notPersistent: "Der Browser lässt kein Speichern zu: Rekorde verschwinden beim Schließen der Seite.",
     replaysNotStored:
       "Die Wiederholungen ließen sich nicht speichern: Neue können beim Schließen der Seite verschwinden.",
-    sourceCode: "Quellcode auf GitHub (neuer Tab)",
+  },
+
+  more: {
+    filesHelp:
+      "Die Schanzen aus DSJ2 stecken in der Datei Dsj.exe aus deiner Kopie des Spiels. Die Dateien bleiben im Browser, nichts wird verschickt.",
+    homage:
+      "Telemark folgt Deluxe Ski Jump 2. Jussi Koskela schuf ein Spiel, in dem wenige Mausbewegungen genügen, um den Flug zu spüren.",
+    dsj2: "DSJ2",
+    dsj2Site: "mediamond.fi",
+    dsj2Label: "Deluxe Ski Jump 2, Mediamond-Website, wird im Browser geöffnet",
+    sourceCode: "Quellcode",
+    sourceCodeHost: "GitHub",
+    sourceCodeLabel: "Quellcode auf GitHub, wird im Browser geöffnet",
   },
 
   competition: {
@@ -915,16 +924,30 @@ export const messages: Messages = {
     installing: "Ich in|stal|lie|re…",
     installFailed: "Die In|stal|la|ti|on ist nicht ge|lun|gen: Du kannst es noch ein|mal ver|su|chen.",
     check: {
-      button: "Nach Updates suchen",
+      normalLabel: (version: string) => `Nach Updates suchen: Version ${version}`,
+      currentText: (version: string) => `${version}, aktuell`,
+      currentLabel: (version: string) => `Erneut prüfen: Version ${version} ist die neueste`,
+      waitingText: (version: string | null) => (version === null ? "neue Version" : `neu ${version}`),
+      waitingLabel: (version: string | null) =>
+        version === null
+          ? "Öffnen: Eine neue Version des Spiels ist verfügbar"
+          : `Öffnen: Eine neue Version ${version} ist verfügbar`,
       checking: "Ich prüfe…",
-      latest: "Du hast die neueste Version.",
-      close: "Meldung schließen",
       found: "Es gibt eine neue Spielversion. Ich lade sie herunter.",
       downloadFailed: "Die neue Version ließ sich nicht herunterladen: Du kannst es später versuchen.",
       saving: "Das Spiel wird noch gespeichert.",
       unreachable: "Keine Verbindung: Eine Prüfung ist gerade nicht möglich.",
       unsaved: "Das Spiel ist noch nicht gespeichert: zuerst „Erneut versuchen“.",
       unavailable: "Dieser Browser erlaubt keine Prüfung.",
+    },
+    updateDialog: {
+      title: "Neue Version",
+      body: (current: string) =>
+        `Du hast ${current}. Das Spiel wird neu geladen. Spielstände, Rekorde und Wiederholungen bleiben.`,
+      installButton: "Aktualisieren",
+      whatsNew: "Was ist neu",
+      later: "Später",
+      close: "Schließen",
     },
   },
 

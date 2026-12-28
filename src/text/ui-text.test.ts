@@ -142,8 +142,8 @@ describe("interface texts", () => {
   });
 
   it("says the files, not a file, stay in the browser", () => {
-    expect(UI_TEXT.menu.filesHelp).toBe(
-      "Skocznie z DSJ2 są w pliku Dsj.exe z twojej kopii gry: wystarczy go wybrać. Dsj.dat nie jest konieczny, ale daje nazwy skoczni z twojej wersji gry. Pliki zostają w przeglądarce, nic nie jest wysyłane.",
+    expect(UI_TEXT.more.filesHelp).toBe(
+      "Skocznie z DSJ2 są w pliku Dsj.exe z twojej kopii gry. Pliki zostają w przeglądarce, nic nie jest wysyłane.",
     );
   });
 

@@ -11,6 +11,8 @@ export type TitledScreen =
   | { kind: "howto" }
   | { kind: "install" }
   | { kind: "about" }
+  | { kind: "privacy" }
+  | { kind: "more" }
   | { kind: "settings" }
   | { kind: "replays" }
   | { kind: "contest-setup" }
@@ -31,6 +33,8 @@ export function screenTitle(screen: TitledScreen): string {
   if (screen.kind === "howto") return withApp(T().howTo);
   if (screen.kind === "install") return withApp(T().install);
   if (screen.kind === "about") return withApp(T().about);
+  if (screen.kind === "privacy") return withApp(T().privacy);
+  if (screen.kind === "more") return withApp(T().more);
   if (screen.kind === "settings") return withApp(T().settings);
   if (screen.kind === "replays") return withApp(T().replays);
   if (screen.kind === "challenge") return withApp(UI_TEXT.challenge.title);

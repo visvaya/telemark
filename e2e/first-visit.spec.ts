@@ -3,7 +3,7 @@ import { startStaticServer, type ServedRequest, type StaticServer } from "../scr
 import { DIST_DIR } from "./releases/paths";
 import { expect, test } from "./support/fixtures";
 import { reportMeasurement } from "./support/measurement-log";
-import { OFFLINE_NOTE, openGame, requireServiceWorkers } from "./support/pwa";
+import { expectOfflineReady, openGame, requireServiceWorkers } from "./support/pwa";
 
 // What a browser really fetches on a first visit: how many requests and how many bytes until the first screen
 // is there, and until the game is stored for playing without a network. The sizes of the files in dist/ are
@@ -215,7 +215,7 @@ test("a first visit fetches each file once and stays within the budget of reques
     const before = server.requests.length;
     await openGame(page, server.origin);
     await requireServiceWorkers(page);
-    await expect(page.getByText(OFFLINE_NOTE.ready)).toBeVisible();
+    await expectOfflineReady(page);
     await untilQuiet(server);
     const ready = stageOf(server.requests.slice(before));
     const repeated = repeatedDownloads(ready.requests);

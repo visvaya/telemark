@@ -93,6 +93,8 @@ export const messages: Messages = {
     about: "Om spillet",
     settings: "Innstillinger",
     replays: "Repriser",
+    more: "Mer",
+    privacy: "Personvern",
     competitionSetup: "Renn",
     competition: (hillLabel) => `Renn: ${hillLabel}`,
     cupStandings: "Verdenscupen: sammenlagt",
@@ -109,11 +111,9 @@ export const messages: Messages = {
   },
 
   menu: {
-    tagline: "DOS-skihopp",
     homage: { before: "Inspirert av ", original: "Deluxe Ski Jump 2", after: " (Mediamond, Jussi Koskela)" },
     navigation: "Hovedmeny",
     training: "Trening",
-    competition: "Renn",
     challenge: "Dagens utfordring",
     replays: "Repriser",
     outfit: "Drakt",
@@ -121,14 +121,11 @@ export const messages: Messages = {
     howTo: "Slik hopper du",
     install: "Spillet som app",
     about: "Om spillet",
+    more: "Mer",
     loadFiles: "Last inn DSJ2-filer",
-    resumeCompetition: "Fortsett rennet",
-    resumeCompetitionOf: { individual: "Fortsett det individuelle rennet", team: "Fortsett lagrennet" },
     quit: "Avslutt spillet",
     quitRefused: (mac) =>
       `Spil|let kan ikke lukke den|ne fa|nen selv. Du lukker den med kryss|et el|ler med ${mac ? "Cmd+W" : "Ctrl+W"}, og full|skjer|men går du ut av med ${mac ? "Ctrl+Cmd+F" : "F11"}.`,
-    filesHelp:
-      "Bakkene fra DSJ2 ligger i filen Dsj.exe i din kopi av spillet: det holder å velge den. Dsj.dat er ikke nødvendig, men gir de originale lydene. Filene blir værende i nettleseren, ingenting sendes noe sted.",
     originalCount: (count) => `Bakker fra DSJ2: ${count}. `,
     filesRemembered: (withExe: boolean, withDat: boolean) =>
       `Filene (${[withExe && "Dsj.exe", withDat && "Dsj.dat"].filter(Boolean).join(", ")}) er husket i denne nettleseren.`,
@@ -139,7 +136,19 @@ export const messages: Messages = {
     forgetFiles: "Fjern de huskede DSJ2-filene fra spillet",
     notPersistent: "Nettleseren tillater ikke lagring av data: rekordene forsvinner når siden lukkes.",
     replaysNotStored: "Reprisene kunne ikke lagres: nye repriser kan forsvinne når siden lukkes.",
-    sourceCode: "Kildekode på GitHub (ny fane)",
+  },
+
+  more: {
+    filesHelp:
+      "Bakkene fra DSJ2 ligger i filen Dsj.exe i din kopi av spillet. Filene blir værende i nettleseren, ingenting sendes noe sted.",
+    homage:
+      "Telemark er inspirert av Deluxe Ski Jump 2. Jussi Koskela laget et spill der noen få musebevegelser er nok for å kjenne flukten.",
+    dsj2: "DSJ2",
+    dsj2Site: "mediamond.fi",
+    dsj2Label: "Deluxe Ski Jump 2, Mediamond-nettstedet, åpnes i nettleseren",
+    sourceCode: "Kildekode",
+    sourceCodeHost: "GitHub",
+    sourceCodeLabel: "Kildekode på GitHub, åpnes i nettleseren",
   },
 
   competition: {
@@ -885,16 +894,30 @@ export const messages: Messages = {
     installing: "In|stal|le|rer…",
     installFailed: "In|stal|le|rin|gen mis|lyk|tes: du kan prøve en gang til.",
     check: {
-      button: "Se etter oppdatering",
+      normalLabel: (version: string) => `Se etter oppdatering: versjon ${version}`,
+      currentText: (version: string) => `${version}, nyeste`,
+      currentLabel: (version: string) => `Sjekk igjen: versjon ${version} er den nyeste`,
+      waitingText: (version: string | null) => (version === null ? "ny versjon" : `ny ${version}`),
+      waitingLabel: (version: string | null) =>
+        version === null
+          ? "Åpne: en ny versjon av spillet er tilgjengelig"
+          : `Åpne: en ny versjon ${version} er tilgjengelig`,
       checking: "Sjekker…",
-      latest: "Du har den nyeste versjonen.",
-      close: "Lukk meldingen",
       found: "Det finnes en ny versjon av spillet. Laster den ned.",
       downloadFailed: "Den nye versjonen kunne ikke lastes ned: du kan prøve senere.",
       saving: "Spillet lagres fortsatt.",
       unreachable: "Ingen tilkobling: det går ikke an å sjekke nå.",
       unsaved: "Spillet er ikke lagret ennå: først «Prøv igjen».",
       unavailable: "Denne nettleseren kan ikke sjekke det.",
+    },
+    updateDialog: {
+      title: "Ny versjon",
+      body: (current: string) =>
+        `Du har ${current}. Spillet lastes inn på nytt. Lagringer, rekorder og repriser blir værende.`,
+      installButton: "Oppdater",
+      whatsNew: "Hva er nytt",
+      later: "Senere",
+      close: "Lukk",
     },
   },
 

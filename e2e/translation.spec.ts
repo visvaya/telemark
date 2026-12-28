@@ -31,6 +31,8 @@ const DESKTOP = { width: 1280, height: 720 };
 const KEPT = [
   // The game, the one it follows, their makers and the people the screen about the game names.
   "Telemark DSJ DOS Deluxe Ski Jump Mediamond Jussi Kalevi Koskela Piotr V car Wikarek Maciej Budzyński FIS",
+  // The codes of the languages and the address of the original game's page.
+  "PL EN DE NB SL FI FR JA CS SK mediamond fi",
   // The files of the original and the game's own, and the version 2.10P.
   "Dsj exe dat rpl json zip P",
   // Keys.

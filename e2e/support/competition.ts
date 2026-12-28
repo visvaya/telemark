@@ -82,8 +82,8 @@ export async function goOnAfterJump(page: Page, traits: DeviceTraits): Promise<v
 
 /** From the menu to the setup of a team competition. */
 export async function openTeamSetup(page: Page, traits: DeviceTraits): Promise<void> {
-  await openCompetitionSetup(page, traits);
-  await page.getByRole("combobox", { name: "Rodzaj zawodów" }).selectOption({ label: "Drużynowe" });
+  await press(page.getByRole("button", { name: new RegExp(`^${TEXT.team}`) }), traits);
+  await expect(page.getByRole("heading", { name: TEXT.competition, exact: true })).toBeVisible();
 }
 
 /** A team's part of the setup, its box, and the list that controls all four of its jumpers. */

@@ -95,6 +95,8 @@ export const messages: Messages = {
     about: "O hře",
     settings: "Nastavení",
     replays: "Záznamy",
+    more: "Více",
+    privacy: "Soukromí",
     competitionSetup: "Závody",
     competition: (hillLabel) => `Závody: ${hillLabel}`,
     cupStandings: "Světový pohár: pořadí",
@@ -111,11 +113,9 @@ export const messages: Messages = {
   },
 
   menu: {
-    tagline: "Skoky jako z DOSu",
-    homage: { before: "Inspirováno hrou ", original: "Deluxe Ski Jump 2", after: " (Mediamond, Jussi Koskela)" },
+    homage: { before: "Podle hry ", original: "Deluxe Ski Jump 2", after: " (Mediamond, Jussi Koskela)" },
     navigation: "Hlavní menu",
     training: "Trénink",
-    competition: "Závody",
     challenge: "Výzva dne",
     replays: "Záznamy",
     outfit: "Výstroj",
@@ -123,14 +123,11 @@ export const messages: Messages = {
     howTo: "Jak skákat",
     install: "Hra jako aplikace",
     about: "O hře",
+    more: "Více",
     loadFiles: "Načíst soubory DSJ2",
-    resumeCompetition: "Pokračovat v závodech",
-    resumeCompetitionOf: { individual: "Pokračovat v závodech jednotlivců", team: "Pokračovat v závodech družstev" },
     quit: "Vypnout hru",
     quitRefused: (mac) =>
       `Hra ne|mů|že sa|ma tu|to kar|tu za|vřít. Za|vřeš ji kříž|kem ne|bo klá|ve|sa|mi ${mac ? "Cmd+W" : "Ctrl+W"} a~z~re|ži|mu ce|lé obra|zov|ky odej|deš ${mac ? "klá|ve|sa|mi Ctrl+Cmd+F" : "klá|ve|sou F11"}.`,
-    filesHelp:
-      "Můstky z DSJ2 jsou v souboru Dsj.exe z tvé kopie hry: stačí ho vybrat. Dsj.dat není nutný, ale přidá původní zvuky. Soubory zůstávají v prohlížeči, nic se neodesílá.",
     originalCount: (count) => `Můstky z DSJ2: ${count}. `,
     filesRemembered: (withExe: boolean, withDat: boolean) =>
       `Soubory (${[withExe && "Dsj.exe", withDat && "Dsj.dat"].filter(Boolean).join(", ")}) jsou zapamatované v tomto prohlížeči.`,
@@ -140,7 +137,19 @@ export const messages: Messages = {
     forgetFiles: "Odstranit ze hry zapamatované soubory DSJ2",
     notPersistent: "Prohlížeč nedovolí ukládat data: rekordy po zavření stránky zmizí.",
     replaysNotStored: "Záznamy se nepodařilo uložit: nové mohou po zavření stránky zmizet.",
-    sourceCode: "Zdrojový kód na GitHubu (nová karta)",
+  },
+
+  more: {
+    filesHelp:
+      "Můstky z DSJ2 jsou v souboru Dsj.exe z tvé kopie hry. Soubory zůstávají v prohlížeči, nic se neodesílá.",
+    homage:
+      "Telemark se inspiruje hrou Deluxe Ski Jump 2. Jussi Koskela vytvořil hru, v níž k pocitu letu stačí několik pohybů myší.",
+    dsj2: "DSJ2",
+    dsj2Site: "mediamond.fi",
+    dsj2Label: "Deluxe Ski Jump 2, stránka Mediamond, otevře se v prohlížeči",
+    sourceCode: "Zdrojový kód",
+    sourceCodeHost: "GitHub",
+    sourceCodeLabel: "Zdrojový kód na GitHubu, otevře se v prohlížeči",
   },
 
   competition: {
@@ -878,16 +887,27 @@ export const messages: Messages = {
     installing: "In|sta|lu|ji…",
     installFailed: "In|sta|la|ce se ne|po|da|ři|la: mů|žeš to zku|sit ješ|tě jed|nou.",
     check: {
-      button: "Hledat aktualizace",
+      normalLabel: (version: string) => `Zkontrolovat aktualizace: verze ${version}`,
+      currentText: (version: string) => `${version}, nejnovější`,
+      currentLabel: (version: string) => `Zkontrolovat znovu: verze ${version} je nejnovější`,
+      waitingText: (version: string | null) => (version === null ? "nová verze" : `nová ${version}`),
+      waitingLabel: (version: string | null) =>
+        version === null ? "Otevřít: je dostupná nová verze hry" : `Otevřít: je dostupná nová verze ${version}`,
       checking: "Kontroluji…",
-      latest: "Máš nejnovější verzi.",
-      close: "Zavřít informaci",
       found: "Je tu nová verze hry. Stahuji ji.",
       downloadFailed: "Novou verzi se nepodařilo stáhnout: můžeš to zkusit později.",
       saving: "Hra se ještě ukládá.",
       unreachable: "Chybí připojení: teď to nelze zkontrolovat.",
       unsaved: "Hra ještě není uložená: nejdřív „Zkusit znovu“.",
       unavailable: "Tento prohlížeč kontrolu neumožňuje.",
+    },
+    updateDialog: {
+      title: "Nová verze",
+      body: (current: string) => `Máš ${current}. Hra se znovu načte. Uložené hry, rekordy a záznamy zůstanou.`,
+      installButton: "Aktualizovat",
+      whatsNew: "Co je nového",
+      later: "Později",
+      close: "Zavřít",
     },
   },
 

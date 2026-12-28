@@ -97,6 +97,8 @@ export const messages: Messages = {
     about: "O hre",
     settings: "Nastavenia",
     replays: "Záznamy",
+    more: "Viac",
+    privacy: "Súkromie",
     competitionSetup: "Preteky",
     competition: (hillLabel: string) => `Preteky: ${hillLabel}`,
     cupStandings: "Svetový pohár: poradie",
@@ -113,11 +115,9 @@ export const messages: Messages = {
   },
 
   menu: {
-    tagline: "Skoky ako z DOS-u",
-    homage: { before: "Inšpirované hrou ", original: "Deluxe Ski Jump 2", after: " (Mediamond, Jussi Koskela)" },
+    homage: { before: "Podľa hry ", original: "Deluxe Ski Jump 2", after: " (Mediamond, Jussi Koskela)" },
     navigation: "Hlavné menu",
     training: "Tréning",
-    competition: "Preteky",
     challenge: "Výzva dňa",
     replays: "Záznamy",
     outfit: "Oblečenie",
@@ -125,17 +125,11 @@ export const messages: Messages = {
     howTo: "Ako skákať",
     install: "Hra ako aplikácia",
     about: "O hre",
+    more: "Viac",
     loadFiles: "Načítať súbory DSJ2",
-    resumeCompetition: "Pokračovať v pretekoch",
-    resumeCompetitionOf: {
-      individual: "Pokračovať v pretekoch jednotlivcov",
-      team: "Pokračovať v pretekoch družstiev",
-    },
     quit: "Ukončiť hru",
     quitRefused: (mac: boolean) =>
       `Hra ne|mô|že sa|ma za|tvo|riť tú|to kar|tu. Za|tvo|ríš ju krí|ži|kom ale|bo klá|ve|sa|mi ${mac ? "Cmd+W" : "Ctrl+W"} a~z~re|ži|mu ce|lej ob|ra|zov|ky odí|deš ${mac ? "klá|ve|sa|mi Ctrl+Cmd+F" : "klá|ve|som F11"}.`,
-    filesHelp:
-      "Mostíky z DSJ2 sú v súbore Dsj.exe z tvojej kópie hry: stačí ho vybrať. Dsj.dat nie je nutný, ale pridá pôvodné zvuky. Súbory zostávajú v prehliadači, nič sa neodosiela.",
     originalCount: (count: number) => `Mostíky z DSJ2: ${count}. `,
     filesRemembered: (withExe: boolean, withDat: boolean) =>
       `Súbory (${[withExe && "Dsj.exe", withDat && "Dsj.dat"].filter(Boolean).join(", ")}) sú zapamätané v tomto prehliadači.`,
@@ -146,7 +140,19 @@ export const messages: Messages = {
     forgetFiles: "Odstrániť z hry zapamätané súbory DSJ2",
     notPersistent: "Prehliadač nedovolí ukladať údaje: po zatvorení stránky rekordy zmiznú.",
     replaysNotStored: "Záznamy sa nepodarilo uložiť: nové môžu po zatvorení stránky zmiznúť.",
-    sourceCode: "Zdrojový kód na GitHube (nová karta)",
+  },
+
+  more: {
+    filesHelp:
+      "Mostíky z DSJ2 sú v súbore Dsj.exe z tvojej kópie hry. Súbory zostávajú v prehliadači, nič sa neodosiela.",
+    homage:
+      "Telemark sa inšpiruje hrou Deluxe Ski Jump 2. Jussi Koskela vytvoril hru, v ktorej na pocit letu stačí niekoľko pohybov myšou.",
+    dsj2: "DSJ2",
+    dsj2Site: "mediamond.fi",
+    dsj2Label: "Deluxe Ski Jump 2, stránka Mediamond, otvorí sa v prehliadači",
+    sourceCode: "Zdrojový kód",
+    sourceCodeHost: "GitHub",
+    sourceCodeLabel: "Zdrojový kód na GitHube, otvorí sa v prehliadači",
   },
 
   competition: {
@@ -898,16 +904,27 @@ export const messages: Messages = {
     installing: "In|šta|lu|jem…",
     installFailed: "In|šta|lá|cia sa ne|po|da|ri|la: mô|žeš to skú|siť ešte raz.",
     check: {
-      button: "Hľadať aktualizáciu",
+      normalLabel: (version: string) => `Skontrolovať aktualizácie: verzia ${version}`,
+      currentText: (version: string) => `${version}, najnovšia`,
+      currentLabel: (version: string) => `Skontrolovať znova: verzia ${version} je najnovšia`,
+      waitingText: (version: string | null) => (version === null ? "nová verzia" : `nová ${version}`),
+      waitingLabel: (version: string | null) =>
+        version === null ? "Otvoriť: je dostupná nová verzia hry" : `Otvoriť: je dostupná nová verzia ${version}`,
       checking: "Kontrolujem…",
-      latest: "Máš najnovšiu verziu.",
-      close: "Zavrieť oznámenie",
       found: "Je tu nová verzia hry. Sťahujem ju.",
       downloadFailed: "Novú verziu sa nepodarilo stiahnuť: môžeš to skúsiť neskôr.",
       saving: "Hra sa ešte ukladá.",
       unreachable: "Bez pripojenia: teraz sa to nedá overiť.",
       unsaved: "Hra ešte nie je uložená: najprv „Skúsiť znova“.",
       unavailable: "Tento prehliadač to nedovolí overiť.",
+    },
+    updateDialog: {
+      title: "Nová verzia",
+      body: (current: string) => `Máš ${current}. Hra sa znova načíta. Uložené hry, rekordy a záznamy zostanú.`,
+      installButton: "Aktualizovať",
+      whatsNew: "Čo je nové",
+      later: "Neskôr",
+      close: "Zavrieť",
     },
   },
 

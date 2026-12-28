@@ -28,18 +28,45 @@ export const OFFLINE_NOTE = {
   ),
 } as const;
 
-/** The check for a new release in the main menu, what it says, and the button that installs a waiting one. */
+/** The version line in the main menu, what the check says, and the dialog of a waiting release. */
 export const UPDATE_CHECK = {
-  button: "Szukaj aktualizacji",
-  latest: "Masz najnowszą wersję.",
-  close: "Zamknij informację",
+  /** The version line, with the sign that checks for a newer release. */
+  button: /Sprawdź aktualizacje/,
+  /** The version line once the game is the newest release. */
+  latest: /^\d+\.\d+\.\d+, najnowsza$/,
+  /** The version line while a release waits, after "later". */
+  waiting: /^nowa \d+\.\d+\.\d+$/,
   found: "Jest nowa wersja gry. Pobieram ją.",
   unreachable: "Brak połączenia: nie da się teraz sprawdzić.",
+  dialogTitle: "Nowa wersja",
+  update: "Zaktualizuj",
+  whatsNew: "Co nowego",
+  later: "Później",
+  close: "Zamknij",
   install: "Zainstaluj teraz",
   slowWay: asSet("Możesz też zamknąć wszystkie okna gry i uruchomić ją ponownie."),
   elsewhere: asSet("Gra zaktualizowała się w innym oknie: w tym oknie nowa wersja będzie po przeładowaniu."),
   reload: "Przeładuj",
 } as const;
+
+/** Opens "More" from the main menu. */
+export async function openMoreScreen(page: Page): Promise<void> {
+  await page.getByRole("button", { name: TEXT.more, exact: true }).click();
+  await expect(page.getByRole("heading", { name: TEXT.more, exact: true })).toBeVisible();
+}
+
+/** Leaves "More" for the main menu. */
+export async function leaveMoreScreen(page: Page): Promise<void> {
+  await page.getByRole("button", { name: TEXT.back, exact: true }).click();
+  await expect(page.getByRole("heading", { name: TEXT.menuHeading })).toBeVisible();
+}
+
+/** Opens "More", expects the game to be ready without a network, and returns to the menu. */
+export async function expectOfflineReady(page: Page): Promise<void> {
+  await openMoreScreen(page);
+  await expect(page.getByText(OFFLINE_NOTE.ready)).toBeVisible();
+  await leaveMoreScreen(page);
+}
 
 const SAVE_KEY = "telemark.save";
 /** A cache that is not the game's: an update or a rollback must leave it alone. */

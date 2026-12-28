@@ -11,6 +11,8 @@ describe("page title of a screen", () => {
     expect(screenTitle({ kind: "howto" })).toBe("Jak skakać · Telemark");
     expect(screenTitle({ kind: "install" })).toBe("Gra jako aplikacja · Telemark");
     expect(screenTitle({ kind: "about" })).toBe("O grze · Telemark");
+    expect(screenTitle({ kind: "more" })).toBe("Więcej · Telemark");
+    expect(screenTitle({ kind: "privacy" })).toBe("Prywatność · Telemark");
     expect(screenTitle({ kind: "settings" })).toBe("Ustawienia · Telemark");
     expect(screenTitle({ kind: "outfit" })).toBe("Strój · Telemark");
     expect(screenTitle({ kind: "replays" })).toBe("Powtórki · Telemark");

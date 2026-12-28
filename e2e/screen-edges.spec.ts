@@ -36,10 +36,9 @@ const colourOf = (locator: Locator): Promise<string> => locator.evaluate((elemen
 test("choices and lists start at the edge of the label above them", async ({ page, traits }) => {
   await openMenu(page);
   const menuLabel = page.getByRole("heading", { name: TEXT.menuHeading });
-  expect(Math.abs((await inkLeft(button(page, TEXT.settings))) - (await inkLeft(menuLabel)))).toBeLessThanOrEqual(
+  expect(Math.abs((await inkLeft(button(page, TEXT.challenge))) - (await inkLeft(menuLabel)))).toBeLessThanOrEqual(
     EDGE_SLACK_PX,
   );
-
   await openHillList(page, traits);
   const ownLabel = page.locator(".hill-section-title").first();
   expect(Math.abs((await inkLeft(builtInHill(page))) - (await inkLeft(ownLabel)))).toBeLessThanOrEqual(EDGE_SLACK_PX);
@@ -49,6 +48,14 @@ test("choices and lists start at the edge of the label above them", async ({ pag
   const hillsLabel = page.locator("#contest-hill");
   const firstBox = page.locator(".contest-hill-group .settings-check").first();
   expect(Math.abs((await inkLeft(firstBox)) - (await inkLeft(hillsLabel)))).toBeLessThanOrEqual(EDGE_SLACK_PX);
+});
+
+test("on a computer the two columns of the menu each start at one edge", async ({ page, viewport }) => {
+  test.skip((viewport?.width ?? 0) < 768, "the menu has two columns on a computer only");
+  await openMenu(page);
+  expect(
+    Math.abs((await inkLeft(button(page, TEXT.settings))) - (await inkLeft(button(page, TEXT.outfit)))),
+  ).toBeLessThanOrEqual(EDGE_SLACK_PX);
 });
 
 test("the K point and a record read alike in training, in the competition setup and in the jump menu", async ({
@@ -112,7 +119,7 @@ test("every menu screen sets its title off with a rule, and the link to the orig
     }
   });
   await openMenu(page);
-  const line = page.locator(".homage");
+  const line = page.locator(".menu-homage");
   const color = await line.evaluate((element) => getComputedStyle(element).color);
   await expect(line.getByRole("link", { name: UI_TEXT.menu.homage.original })).toHaveCSS("color", color);
 });
@@ -247,11 +254,12 @@ for (const size of FRAME_SIZES) {
         );
         const pressable = Array.from(
           document.querySelectorAll(
-            ".screen-frame :is(button, a[href]:not(.homage a), label.file-label, .row-select, .row)",
+            ".screen-frame :is(button, a[href]:not(.menu-homage a), label.file-label, .row-select, .row)",
           ),
         )
           .filter((element) => !(element instanceof HTMLButtonElement && element.disabled))
           .filter((element) => element.getAttribute("aria-disabled") !== "true")
+          .filter((element) => !element.matches(".menu-version"))
           .map((element) => ({
             tag: element.tagName,
             text: element.textContent.trim().slice(0, 30),
@@ -271,3 +279,8 @@ for (const size of FRAME_SIZES) {
     });
   });
 }
+
+test("the version line of the menu is white until a release waits", async ({ page }) => {
+  await openMenu(page);
+  await expect(page.locator(".menu-version-button")).toHaveCSS("color", "rgb(232, 232, 240)");
+});

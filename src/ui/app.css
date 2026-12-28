@@ -45,6 +45,7 @@
   --note-bg: rgb(16 16 24 / 80%);
   --menu-toolbar-bg: rgb(16 16 24 / 88%);
   --overlay-bg: rgb(0 0 0 / 55%);
+  --dialog-veil: rgb(16 16 24 / 70%);
   --overlay-gap: 4px;
   --overlay-font-size: 11px;
 
@@ -182,58 +183,6 @@ html {
   line-height: 1.1;
   color: var(--tone-yellow);
   font-weight: 400;
-}
-
-/* The title with the flag of the language at the right edge of its line. */
-.title-line {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  /* Keeps the frame of the flag clear of the sign that checks for a new version under it. */
-  margin-bottom: 4px;
-}
-
-.title-line .title {
-  flex: 1;
-}
-
-/*
- * The flag stands in a frame, as the game's fields do, and the list of languages lies unseen over the whole of it,
- * so the device shows its own picker.
- */
-.language-flag {
-  position: relative;
-  flex: none;
-}
-
-.language-flag span {
-  box-sizing: border-box;
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  border: 3px solid var(--frame);
-}
-
-.language-flag .pixel-select {
-  /* The system's own list: a list the page draws would also widen the page from under the flag. */
-  appearance: none;
-  /* The names are never drawn here, so the one in Japanese must not fetch the game's Japanese face. */
-  font-family: sans-serif;
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  min-height: 0;
-  padding: 0;
-  border: 0;
-  opacity: 0;
-  cursor: pointer;
-}
-
-.language-flag select:focus-visible + span {
-  outline: 3px solid var(--tone-cursor);
-  outline-offset: 2px;
 }
 
 .rule {
@@ -662,8 +611,7 @@ h2 {
   }
 
   .settings-check:hover input[type="checkbox"]:not(:focus-visible),
-  .pixel-select:hover:not(:focus-visible),
-  .language-flag select:hover:not(:focus-visible) + span {
+  .pixel-select:hover:not(:focus-visible) {
     border-color: var(--tone-grey);
   }
 }
@@ -821,141 +769,17 @@ h2 {
   color: var(--danger);
 }
 
-/* The foot of the main menu: the link to the source code, below everything else. */
-.menu-footer {
-  margin-top: auto;
-}
-
-.menu-footer a {
-  color: var(--tone-yellow);
-}
-
-/* The link to the original reads as the line it stands in: only its underline sets it apart. */
-.homage a {
-  color: inherit;
-}
-
-.menu-footer a:focus-visible,
-.homage a:focus-visible {
-  outline: 3px solid var(--tone-cursor);
-  outline-offset: 4px;
-}
-
 .offline-notice {
   display: flex;
   flex-direction: column;
   gap: 6px;
 }
 
-/*
- * What the game is, then its version with the sign of the check, which never breaks apart. Between them a dot that
- * stands in the gap to the left of the version: when the version goes to a line of its own the dot falls outside
- * the line's box, where it is clipped.
- */
-.subtitle {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  column-gap: 1ch;
-  overflow-x: clip;
-  overflow-clip-margin: 4px;
-}
-
-.subtitle-version {
-  position: relative;
-  white-space: nowrap;
-}
-
-.subtitle-version::before {
-  content: "·";
-  position: absolute;
-  right: 100%;
-  width: 1ch;
-  text-align: center;
-}
-
-/* The dot is only decoration: where the browser can say so (Firefox 128, Safari 17.4), a screen reader skips it. */
-@supports (content: "·" / "") {
-  .subtitle-version::before {
-    content: "·" / "";
-  }
-}
-
-/*
- * A choice that stands back from the main ones: the size of a note, without a frame, in a dimmed yellow that
- * brightens and is underlined when pointed at or focused. It keeps the height of a target that can be hit.
- */
-.quiet-button {
-  all: unset;
-  box-sizing: border-box;
-  min-height: 24px;
-  padding: 2px 0;
-  font-size: var(--quiet-item-size);
-  line-height: 1.5;
-  letter-spacing: 0.02em;
-  color: var(--tone-yellow);
-  cursor: pointer;
-}
-
-/* What the check found: small, so it does not say more than the sign beside it; a close sign follows it. */
-.update-check .note {
-  font-size: var(--quiet-item-size);
-}
-
-.update-check-answer {
-  display: flex;
-  align-items: center;
-}
-
-/* A sign alone in a button: a small sign in a square target of 24 px, the least a finger or pointer must hit. */
-.icon-button {
-  display: inline-grid;
-  place-items: center;
-  min-width: 24px;
-  min-height: 24px;
-  margin-left: 4px;
-  padding: 0;
-  vertical-align: middle;
-}
-
-/* A contrast theme shows the sign's button with the frame it gives every button. */
-@media (forced-colors: active) {
-  .icon-button {
-    border: 1px solid ButtonText;
-  }
-}
-
 /* While the check runs the sign turns, in quarter turns so its pixels stay whole. */
-.icon-button[aria-disabled="true"] svg {
-  animation: quarter-turns 0.8s steps(4) infinite;
-}
-
 @keyframes quarter-turns {
   to {
     transform: rotate(360deg);
   }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .icon-button[aria-disabled="true"] svg {
-    animation: none;
-  }
-}
-
-.quiet-button:hover,
-.quiet-button:focus-visible {
-  color: var(--tone-white);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
-.quiet-button:focus-visible {
-  outline: 3px solid var(--tone-cursor);
-  outline-offset: 2px;
-}
-
-.quiet-button[aria-disabled="true"] {
-  cursor: progress;
 }
 
 /* The note of a waiting release with the button that installs it at once. */

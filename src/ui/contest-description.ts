@@ -49,3 +49,27 @@ export function contestDescription(contest: SavedContest, hills: readonly HillCh
   const line = [hill ? UI_TEXT.hillLabel(hill.name, hill.kPointM) : unnamedHills([id]), round];
   return T().keptLine(state.team === undefined ? line : [T().keptTeams, ...line]);
 }
+
+/**
+ * The short line under a kept competition's row in the menu: its cup and which competition, or its hill and round,
+ * joined with commas, which the screen font has.
+ */
+export function contestMenuLine(contest: SavedContest, hills: readonly HillChoice[]): string {
+  const { cup, place } = contest;
+  const total = cup.schedule.length;
+  const state = cup.competition;
+  const round = state.finished ? T().keptFinal : T().round(state.round);
+  if (total > 1) {
+    const title = state.team === undefined ? T().cupTitle : T().teamCupTitle;
+    if (place === "end") return `${title}${UI_TEXT.punctuation.list}${T().keptOver}`;
+    if (place === "standings") {
+      return `${title}${UI_TEXT.punctuation.list}${T().keptStandings(cup.points.length, total)}`;
+    }
+    return `${title}${UI_TEXT.punctuation.list}${cup.index + 1}/${total}`;
+  }
+  const id = cup.schedule[cup.index] ?? "";
+  const hill = hills.find((h) => h.id === id);
+  const label = hill ? UI_TEXT.hillLabel(hill.name, hill.kPointM) : unnamedHills([id]);
+  const parts = state.team === undefined ? [label, round] : [T().keptTeams, label, round];
+  return parts.join(UI_TEXT.punctuation.list);
+}

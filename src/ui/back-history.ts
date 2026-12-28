@@ -6,6 +6,8 @@ const HISTORY_SCREENS = [
   "howto",
   "install",
   "about",
+  "privacy",
+  "more",
   "settings",
   "replays",
   "jump",
