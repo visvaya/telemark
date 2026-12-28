@@ -16,10 +16,17 @@ export function createRoomStorage(storage: Storage) {
     atomically: (change) => storage.transactionSync(change),
   });
 
-  async function create(state: RoomState, granted: number, day: number, alarmAtMs: number): Promise<boolean> {
-    if (ROOM.DELETE_ROWS + CREATE_ROWS > granted)
+  async function create(
+    state: RoomState,
+    granted: number,
+    day: number,
+    alarmAtMs: number,
+    listRows = 0,
+  ): Promise<boolean> {
+    const spent = CREATE_ROWS + listRows;
+    if (ROOM.DELETE_ROWS + spent > granted)
       throw new Error("the making grant does not cover the room and its deletion");
-    if (!store.create({ ...state, meter: { granted, spent: CREATE_ROWS, day }, alarmAtMs })) return false;
+    if (!store.create({ ...state, meter: { granted, spent, day }, alarmAtMs })) return false;
     await storage.setAlarm(alarmAtMs);
     return true;
   }

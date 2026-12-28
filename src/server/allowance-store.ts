@@ -67,7 +67,8 @@ export function createAllowanceStore({ sql, atomically, randomKey, hmac }: Allow
           : candidate.fromNull || row.day !== candidate.fromDay || row.key !== candidate.fromKey;
       if (stale) return { outcome: "stale", createdDay: false };
       const newDay = row === null || row.day < candidate.day;
-      const ownWrites = row === null ? 3 : newDay ? row.networks + 3 : 2;
+      // On the first grant the host counts two new tables (two rows each), two inserts and the day's alarm.
+      const ownWrites = row === null ? 7 : newDay ? row.networks + 3 : 2;
       const used = row === null || newDay ? 0 : row.total;
       if (used + rows + ownWrites > ROOM.MAX_ROWS_PER_DAY || rows > ROOM.MAX_NETWORK_ROWS_PER_DAY) return dayFull;
       const previous = row !== null && !newDay ? networkRows(sql, network) : 0;
@@ -123,13 +124,29 @@ export function createAllowanceStore({ sql, atomically, randomKey, hmac }: Allow
             fromKey: first?.key ?? null,
           };
     const sameDay = first !== null && first.day === candidate.day;
-    const ownWrites = first === null ? 3 : sameDay ? 2 : first.networks + 3;
+    const ownWrites = first === null ? 7 : sameDay ? 2 : first.networks + 3;
     const used = sameDay ? first.total : 0;
     if (used + rows + ownWrites > ROOM.MAX_ROWS_PER_DAY) return dayFull;
     const hashed = await hmac(candidate.key, network);
     const applied = apply(hashed, rows, candidate);
     if (applied.outcome === "stale") return grant(rawNetwork, rows, nowMs);
     return { outcome: applied.outcome, createdDay: applied.createdDay };
+  }
+
+  /**
+   * Gives unspent rows of a day's grant back to the day's total without changing any network's count. The return
+   * itself writes one row, counted in the total; an earlier day or a missing day row changes nothing.
+   */
+  function returnRows(rows: number, day: number, nowMs: number): boolean {
+    if (!Number.isInteger(rows) || rows <= 0) return false;
+    return atomically(() => {
+      const row = dayRowOf(sql);
+      if (row === null || row.day !== day || day !== utcDayOf(nowMs)) return false;
+      const next = row.total - rows + 1;
+      if (next < 0) return false;
+      sql("UPDATE allowance_day SET total = ? WHERE id = 1", next);
+      return true;
+    });
   }
 
   function clear(): void {
@@ -148,6 +165,7 @@ export function createAllowanceStore({ sql, atomically, randomKey, hmac }: Allow
 
   return {
     grant,
+    returnRows,
     dayRow: (): DayRow | null => dayRowOf(sql),
     clear,
     noteRetry,

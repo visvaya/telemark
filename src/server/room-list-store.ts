@@ -1,10 +1,4 @@
-import {
-  LIST_SCHEMA_VERSION,
-  listedDiff,
-  type ListData,
-  type ListMeter,
-  type ListedRoom,
-} from "../multiplayer/room-list";
+import { LIST_SCHEMA_VERSION, listedDiff, type ListData, type ListedRoom } from "../multiplayer/room-list";
 import type { Sql } from "./day-table";
 
 export interface RoomListStoreDeps {
@@ -19,10 +13,6 @@ const ROW_SCHEMA = "CREATE TABLE IF NOT EXISTS listed_room (id TEXT PRIMARY KEY,
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 const isText = (v: unknown): v is string => typeof v === "string";
 const isNumber = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
-
-function isMeter(v: unknown): v is ListMeter {
-  return isObject(v) && isNumber(v["granted"]) && isNumber(v["spent"]) && isNumber(v["day"]);
-}
 
 function isClaim(v: unknown): boolean {
   return (
@@ -60,7 +50,6 @@ function parseList(text: string): ListData | null {
     const listed = parsed["listed"];
     if (
       parsed["schemaVersion"] !== LIST_SCHEMA_VERSION ||
-      !isMeter(parsed["meter"]) ||
       !Array.isArray(codes) ||
       !codes.every(isClaim) ||
       !Array.isArray(listed) ||
@@ -70,7 +59,6 @@ function parseList(text: string): ListData | null {
     }
     return {
       schemaVersion: LIST_SCHEMA_VERSION,
-      meter: parsed["meter"],
       codes: codes as ListData["codes"],
       listed,
     };

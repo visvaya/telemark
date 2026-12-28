@@ -264,7 +264,11 @@ describe("places, access and codes", () => {
   it("has eight places by default and up to 16 when the maker chooses", () => {
     let state = roomWith(Array.from({ length: 8 }, (_v, i) => `P${i + 1}`));
     expect(act(state, helloEvent("extra", "Extra"), T0 + 10).refused).toBe("full");
-    state = createRoom("ACDEFG", HILL, T0, { places: 16 });
+    state = createRoom("ACDEFG", HILL, T0, {
+      id: "a".repeat(32),
+      networkKey: "b".repeat(64),
+      places: 16,
+    });
     for (let i = 1; i <= 16; i++) {
       state = act(state, helloEvent(`k${i}`, `P${i}`), T0 + i).state;
     }
@@ -283,7 +287,7 @@ describe("places, access and codes", () => {
     expect(act(state, { type: "access", player: second, access: "open" }, T0 + 200).refused).toBe("notHost");
     const hidden = act(changed.state, { type: "access", player: host, access: "hidden" }, T0 + 300).state;
     expect(hidden.access).toBe("hidden");
-    expect(hidden.listRenewAtMs).toBeNull();
+    expect(hidden.listedReportedAtMs).toBeNull();
   });
 
   it("refuses a new code from someone who does not lead", () => {

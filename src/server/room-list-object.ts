@@ -16,15 +16,8 @@ import {
   type ListedRoomView,
 } from "../multiplayer/room-list";
 import { ROOM } from "../multiplayer/room-rules";
-import { ROOM_ALLOWANCE_NAME } from "./allowance-store";
 import type { ListReport, OwnedRoom, RemoteRoomList } from "./room-list-types";
 import { createRoomListStorage } from "./room-list-storage";
-
-interface RoomListEnv {
-  ROOM_ALLOWANCE: {
-    getByName: (name: string) => { grant: (network: string, rows: number, nowMs: number) => Promise<boolean> };
-  };
-}
 
 function activeListed(listed: readonly ListedRoom[], nowMs: number): ListedRoom[] {
   return listed.filter((row) => !isRowStale(row, nowMs));
@@ -37,13 +30,12 @@ function withoutStale(listed: readonly ListedRoom[], nowMs: number): ListedRoom[
 
 /** The one object that keeps the list of public rooms and every room's code; its rules live in `src/multiplayer`. */
 export class RoomList extends DurableObject implements RemoteRoomList {
-  // The allowance of the list is the one shared object; its fixed network key is in the storage module.
   readonly #data: ReturnType<typeof createRoomListStorage>;
   #queue: Promise<unknown> = Promise.resolve();
 
-  constructor(ctx: ConstructorParameters<typeof DurableObject>[0], env: RoomListEnv) {
+  constructor(ctx: ConstructorParameters<typeof DurableObject>[0], env?: unknown) {
     super(ctx, env);
-    this.#data = createRoomListStorage(ctx.storage, env.ROOM_ALLOWANCE.getByName(ROOM_ALLOWANCE_NAME));
+    this.#data = createRoomListStorage(ctx.storage);
   }
 
   #serial<T>(task: () => Promise<T>): Promise<T> {
@@ -80,7 +72,7 @@ export class RoomList extends DurableObject implements RemoteRoomList {
           next: { ...base, codes: nextCodes, listed: nextListed },
           result: "ok",
         };
-      }, input.nowMs);
+      });
       return result ?? "failed";
     });
   }
@@ -123,8 +115,47 @@ export class RoomList extends DurableObject implements RemoteRoomList {
           { code: fresh, roomId, owner: old.owner, retiredUntilMs: null },
         ];
         return { next: { ...data, codes: nextCodes }, result: fresh };
-      }, nowMs);
+      });
       return result;
+    });
+  }
+
+  /** Restores the old code and retires the new one when a replacement is not applied. */
+  undoReplaceCode(roomId: string, oldCode: string, newCode: string, nowMs: number): Promise<void> {
+    return this.#serial(async () => {
+      await this.#data.commit((data) => {
+        if (data === null) return { result: undefined };
+        const fresh = data.codes.find(
+          (claim) => claim.code === newCode && claim.roomId === roomId && claim.retiredUntilMs === null,
+        );
+        const old = data.codes.find(
+          (claim) => claim.code === oldCode && claim.roomId === roomId && claim.retiredUntilMs !== null,
+        );
+        if (fresh === undefined || old === undefined) return { result: undefined };
+        const codes = data.codes.map((claim) => {
+          if (claim === old) return { ...claim, retiredUntilMs: null };
+          if (claim === fresh) return { ...claim, retiredUntilMs: nowMs + ROOM.CODE_RETIRE_MS };
+          return claim;
+        });
+        return { next: { ...data, codes }, result: undefined };
+      });
+    });
+  }
+
+  /** Retires a claimed code the room did not apply, leaving every other code as it is. */
+  retireCode(roomId: string, code: string, nowMs: number): Promise<void> {
+    return this.#serial(async () => {
+      await this.#data.commit((data) => {
+        if (data === null) return { result: undefined };
+        const claim = data.codes.find(
+          (one) => one.code === code && one.roomId === roomId && one.retiredUntilMs === null,
+        );
+        if (claim === undefined) return { result: undefined };
+        const codes = data.codes.map((one) =>
+          one === claim ? { ...one, retiredUntilMs: nowMs + ROOM.CODE_RETIRE_MS } : one,
+        );
+        return { next: { ...data, codes }, result: undefined };
+      });
     });
   }
 
@@ -140,7 +171,7 @@ export class RoomList extends DurableObject implements RemoteRoomList {
             : data.codes;
         if (changedCodes === data.codes && listed.length === data.listed.length) return { result: undefined };
         return { next: { ...data, codes: changedCodes, listed }, result: undefined };
-      }, nowMs);
+      });
       if (result === null) throw new Error("the list has no rows to release a room");
     });
   }
@@ -156,7 +187,7 @@ export class RoomList extends DurableObject implements RemoteRoomList {
           next: { ...base, listed: [...listed, { ...row, updatedAtMs: nowMs }] },
           result: true,
         };
-      }, nowMs);
+      });
       return result ?? false;
     });
   }
@@ -167,6 +198,9 @@ export class RoomList extends DurableObject implements RemoteRoomList {
         const base = data ?? emptyList();
         const listed = withoutStale(base.listed, nowMs);
         const existing = listed.find((row) => row.id === report.row.id);
+        if (existing !== undefined && report.row.revision < existing.revision) {
+          return { result: "ok" as const };
+        }
         if (existing !== undefined && !report.renew && sameListedContent(existing, report.row)) {
           return { result: "ok" as const };
         }
@@ -177,19 +211,19 @@ export class RoomList extends DurableObject implements RemoteRoomList {
         const nextListed =
           existing === undefined ? [...listed, nextRow] : listed.map((row) => (row.id === nextRow.id ? nextRow : row));
         return { next: { ...base, listed: nextListed }, result: "ok" as const };
-      }, nowMs);
+      });
       return result ?? "listFull";
     });
   }
 
-  removeListing(roomId: string, nowMs: number): Promise<void> {
+  removeListing(roomId: string, _nowMs: number): Promise<void> {
     return this.#serial(async () => {
       const result = await this.#data.commit((data) => {
         if (data === null) return { result: undefined };
         const listed = data.listed.filter((row) => row.id !== roomId);
         if (listed.length === data.listed.length) return { result: undefined };
         return { next: { ...data, listed }, result: undefined };
-      }, nowMs);
+      });
       if (result === null) throw new Error("the list has no rows to remove a room");
     });
   }
@@ -205,7 +239,7 @@ export class RoomList extends DurableObject implements RemoteRoomList {
         const kept = current.listed.filter((row) => !isRowStale(row, nowMs));
         if (kept.length === current.listed.length) return { result: false };
         return { next: { ...current, listed: kept }, result: true };
-      }, nowMs);
+      });
       return visibleRooms(dropped === true ? (this.#data.read()?.listed ?? data.listed) : data.listed, nowMs);
     });
   }

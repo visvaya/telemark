@@ -117,8 +117,8 @@ export interface RoomState {
   networkKey: string;
   /** Changes whenever something the list shows changes. */
   listedRevision: number;
-  /** When the room next renews its list row; null while it is hidden. */
-  listRenewAtMs: number | null;
+  /** When the room last reported to the list; null while it is hidden. */
+  listedReportedAtMs: number | null;
 }
 
 /** The clock, the draw of a new seed and the challenge revision come from the caller; nothing is read from globals. */
@@ -136,6 +136,9 @@ export interface RoomDeps {
   framesOf: (inputs: string) => number | null;
   /** True when the list has no room left for a new listed room. */
   listFull?: boolean;
+  /** True when the list could not be asked. */
+  listFailed?: boolean;
+  expectedCode?: string;
 }
 
 /** What the game and the server's own clock say to the room. */
@@ -170,26 +173,26 @@ export interface RoomDecision {
 }
 
 export interface RoomOptions {
-  id?: string;
+  id: string;
   access?: RoomAccess;
   name?: string | null;
-  places?: number;
-  networkKey?: string;
+  places: number;
+  networkKey: string;
 }
 
 /** A new, empty room in its lobby, with its hill and the time its idle wait counts from. */
-export function createRoom(code: string, hillId: string, nowMs: number, options: RoomOptions = {}): RoomState {
+export function createRoom(code: string, hillId: string, nowMs: number, options: RoomOptions): RoomState {
   const normal = readRoomCode(code);
   if (normal === null) throw new Error("a room code has six characters of the room alphabet");
   if (!isHillId(hillId)) throw new Error("a room needs a hill");
   const access = options.access ?? "hidden";
   if (!ROOM_ACCESS.includes(access)) throw new Error("unknown room access");
-  const places = options.places ?? ROOM.DEFAULT_PLACES;
+  const places = options.places;
   if (!Number.isInteger(places) || places < 1 || places > ROOM.MAX_PLAYERS) throw new Error("a room needs places");
   const listed = access !== "hidden";
   return {
     schemaVersion: ROOM.SCHEMA_VERSION,
-    id: options.id ?? "0".repeat(ROOM.ID_CHARS),
+    id: options.id,
     code: normal,
     access,
     name: options.name ?? null,
@@ -216,9 +219,9 @@ export function createRoom(code: string, hillId: string, nowMs: number, options:
     alarmAtMs: null,
     lossCheckAtMs: null,
     deleteFailures: 0,
-    networkKey: options.networkKey ?? "0".repeat(64),
+    networkKey: options.networkKey,
     listedRevision: listed ? 1 : 0,
-    listRenewAtMs: listed ? nowMs + ROOM.LIST_RENEW_MS : null,
+    listedReportedAtMs: listed ? nowMs : null,
   };
 }
 
@@ -487,7 +490,7 @@ function placeForNewcomer(
 /** The host of a newly added player: the newcomer when nobody led, the stand-in when the lost host's 30 s are over. */
 function hostForNewcomer(state: RoomState, hostId: string | null, id: string, nowMs: number): RoomState {
   if (hostId === null) return withLeader({ ...state, hostId: id }, id, nowMs, { clearClaims: true });
-  if (hostId !== state.hostId) return { ...state, hostId };
+  if (hostId !== state.hostId) return withLeader(state, hostId, nowMs);
   const oldHost = state.players.find((one) => one.id === state.hostId);
   if (oldHost === undefined || oldHost.connected) return state;
   const deadline = state.leaderTakeoverAtMs ?? (state.leaderLostAtMs ?? nowMs) + ROOM.LEADER_TAKEOVER_MS;
@@ -578,7 +581,6 @@ function removePlayer(state: RoomState, playerId: string, nowMs: number): RoomSt
       {
         ...state,
         ended: true,
-        listRenewAtMs: null,
         phase: "lobby",
         nextRoundAtMs: null,
         round: 0,
@@ -687,22 +689,29 @@ function rematchEvent(state: RoomState, event: Extract<RoomEvent, { type: "remat
 function accessEvent(state: RoomState, event: Extract<RoomEvent, { type: "access" }>, deps: RoomDeps): RoomDecision {
   if (connectedPlayer(state, event.player) === null) return refuse(state, "notInRoom");
   if (state.hostId !== event.player) return refuse(state, "notHost");
+  if (deps.listFailed === true) return refuse(state, "failed");
   if (event.access === state.access) return { state, refused: null };
   if (state.access === "hidden" && event.access !== "hidden" && deps.listFull === true)
     return refuse(state, "listFull");
-  const listed = event.access !== "hidden";
   return {
     state: renewActivity(
-      { ...state, access: event.access, listRenewAtMs: listed ? deps.nowMs + ROOM.LIST_RENEW_MS : null },
+      { ...state, access: event.access, listedReportedAtMs: event.access === "hidden" ? null : deps.nowMs },
       deps.nowMs,
     ),
     refused: null,
   };
 }
 
-function newCodeEvent(state: RoomState, event: Extract<RoomEvent, { type: "newCode" }>, nowMs: number): RoomDecision {
+function newCodeEvent(
+  state: RoomState,
+  event: Extract<RoomEvent, { type: "newCode" }>,
+  nowMs: number,
+  deps: RoomDeps,
+): RoomDecision {
   if (connectedPlayer(state, event.player) === null) return refuse(state, "notInRoom");
   if (state.hostId !== event.player) return refuse(state, "notHost");
+  if (deps.listFailed === true) return refuse(state, "failed");
+  if (deps.expectedCode !== undefined && state.code !== deps.expectedCode) return refuse(state, "failed");
   const code = readRoomCode(event.code);
   if (code === null) return refuse(state, "failed");
   if (code === state.code) return { state, refused: null };
@@ -789,9 +798,6 @@ function tickEvent(state: RoomState, deps: RoomDeps): RoomDecision {
   if (next.phase === "round" && next.lossCheckAtMs !== null && nowMs >= next.lossCheckAtMs) {
     next = { ...next, lossCheckAtMs: nowMs + ROOM.LOSS_CHECK_MS };
   }
-  if (next.access !== "hidden" && next.listRenewAtMs !== null && nowMs >= next.listRenewAtMs) {
-    next = { ...next, listRenewAtMs: nowMs + ROOM.LIST_RENEW_MS };
-  }
   return { state: next, refused: null };
 }
 
@@ -825,7 +831,7 @@ export function decide(state: RoomState, event: RoomEvent, deps: RoomDeps): Room
   const nowMs = deps.nowMs;
   const resolved = normalizeLeadership(state, nowMs);
   if (!resolved.ended && nowMs >= resolved.lastActivityMs + ROOM.IDLE_ROOM_MS) {
-    const ended = { ...resolved, ended: true, listRenewAtMs: null };
+    const ended = { ...resolved, ended: true };
     const decision =
       event.type === "tick" || event.type === "disconnect" ? { state: ended, refused: null } : refuse(ended, "ended");
     return finalize(state, decision, event, deps);
@@ -867,7 +873,7 @@ export function decide(state: RoomState, event: RoomEvent, deps: RoomDeps): Room
       decision = accessEvent(resolved, event, deps);
       break;
     case "newCode":
-      decision = newCodeEvent(resolved, event, nowMs);
+      decision = newCodeEvent(resolved, event, nowMs, deps);
       break;
     case "remove":
       decision = removeEvent(resolved, event, nowMs);
@@ -890,19 +896,18 @@ export function decide(state: RoomState, event: RoomEvent, deps: RoomDeps): Room
   return finalize(state, decision, event, deps);
 }
 
-/** Keeps the listed revision and renewal time in step with what the list shows. */
+/** Keeps the listed revision and report time in step with what the list shows. */
 function finalize(previous: RoomState, decision: RoomDecision, event: RoomEvent, deps: RoomDeps): RoomDecision {
   let next = decision.state;
   if (decision.refused === null) next = touchLeaderAct(next, event, previous, deps.nowMs);
-  if (next.access === "hidden" && next.listRenewAtMs !== null) next = { ...next, listRenewAtMs: null };
+  if (next.access === "hidden" && next.listedReportedAtMs !== null) next = { ...next, listedReportedAtMs: null };
   if (next !== previous && !previous.ended && !next.ended && listedContent(previous) !== listedContent(next)) {
     next = { ...next, listedRevision: previous.listedRevision + 1 };
-    if (next.access !== "hidden") next = { ...next, listRenewAtMs: deps.nowMs + ROOM.LIST_RENEW_MS };
   }
   return { state: next, refused: decision.refused };
 }
 
-/** When the server next needs a tick: deadlines, the leadership clocks, the list renewal and the idle end. */
+/** When the server next needs a tick: deadlines, the leadership clocks and the idle end. */
 export function nextWakeMs(state: RoomState): number | null {
   if (state.ended) return null;
   let wake = state.lastActivityMs + ROOM.IDLE_ROOM_MS;
@@ -912,7 +917,6 @@ export function nextWakeMs(state: RoomState): number | null {
   if (state.phase === "between" && state.nextRoundAtMs !== null && leaderOf(state)?.connected === true) {
     wake = Math.min(wake, state.nextRoundAtMs);
   }
-  if (state.access !== "hidden" && state.listRenewAtMs !== null) wake = Math.min(wake, state.listRenewAtMs);
   if (state.phase !== "round") return wake;
   const deadline = roundDeadlineMs(state);
   if (deadline !== null) wake = Math.min(wake, deadline);

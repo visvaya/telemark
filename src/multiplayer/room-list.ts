@@ -1,4 +1,4 @@
-import { ROOM, utcDayOf, type RoomAccess } from "./room-rules";
+import { ROOM, type RoomAccess } from "./room-rules";
 
 /** A room as it appears in the list; internal fields never leave the list object. */
 export interface ListedRoom {
@@ -46,16 +46,9 @@ export interface CodeClaim {
 
 export const LIST_SCHEMA_VERSION = ROOM.LIST_SCHEMA_VERSION;
 
-export interface ListMeter {
-  granted: number;
-  spent: number;
-  day: number;
-}
-
 /** Everything the list object keeps, ready in one row; the listed rows are also kept one by one. */
 export interface ListData {
   schemaVersion: typeof LIST_SCHEMA_VERSION;
-  meter: ListMeter;
   codes: readonly CodeClaim[];
   listed: readonly ListedRoom[];
 }
@@ -64,7 +57,6 @@ export type ClaimOutcome = "ok" | "taken" | "listFull" | "ownerBusy" | "failed";
 
 export const emptyList = (): ListData => ({
   schemaVersion: LIST_SCHEMA_VERSION,
-  meter: { granted: 0, spent: 0, day: 0 },
   codes: [],
   listed: [],
 });
@@ -165,28 +157,6 @@ export function listedDiff(previous: readonly ListedRoom[], next: readonly Liste
   }
   return { upserts, deletes: [...old.keys()] };
 }
-
-/** The number of rows the list object writes when `next` replaces `previous`: meta plus changed room rows. */
-function listedWriteCount(previous: readonly ListedRoom[], next: readonly ListedRoom[]): number {
-  const diff = listedDiff(previous, next);
-  return 1 + diff.upserts.length + diff.deletes.length;
-}
-
-/** The meter after a top-up on `nowMs`: a new day withdraws the old day's unspent rows. */
-export function withListTopUp(meter: ListMeter, rows: number, nowMs: number): ListMeter {
-  if (rows === 0) return meter;
-  const today = utcDayOf(nowMs);
-  return meter.day < today
-    ? { granted: meter.spent + rows, spent: meter.spent, day: today }
-    : { granted: meter.granted + rows, spent: meter.spent, day: meter.day };
-}
-
-/** Rows a first write creates: two tables, the meta row and any listed rows. */
-const LIST_FIRST_ROWS = 5;
-
-/** Rows the list object writes to change `next` from `previous`, including the first write. */
-export const listWriteCost = (previous: ListData | null, next: ListData): number =>
-  previous === null ? LIST_FIRST_ROWS + next.listed.length : listedWriteCount(previous.listed, next.listed);
 
 /** The listed row a room reports, or null when that room is not listed. */
 export function listedRowOf(

@@ -3,11 +3,10 @@ import { dayStartMs } from "../challenge/challenge-day";
 import { CHALLENGE } from "../challenge/challenge-rules";
 import { challengeHill } from "../challenge/jump-check";
 import type { Replay } from "../challenge/protocol";
-import { listedRowOf } from "../multiplayer/room-list";
-import { createRoom, listedFieldsOf, nextWakeMs, viewFor, type RoomState } from "../multiplayer/room";
-import { coversRound, isLow, withTopUp } from "../multiplayer/room-meter";
+import { createRoom, nextWakeMs, viewFor, type RoomState } from "../multiplayer/room";
+import { coversRound, isLow, planListCharges, planWrite, withTopUp } from "../multiplayer/room-meter";
 import type { ServerMessage } from "../multiplayer/room-protocol";
-import { deleteRetryMs, isRoomId, ROOM, readRoomCode, roomCode, utcDayOf } from "../multiplayer/room-rules";
+import { deleteRetryMs, isRoomId, ROOM, utcDayOf } from "../multiplayer/room-rules";
 import { createAllowanceStore, hmacNetwork, ROOM_ALLOWANCE_NAME, type AllowanceStore } from "./allowance-store";
 import { answerChallenge } from "./challenge-api";
 import {
@@ -28,6 +27,14 @@ import {
   type RoomLimit,
 } from "./room-api";
 import { ROOM_LIST_NAME, type RemoteRoomList } from "./room-list-types";
+import {
+  handleListMessage,
+  syncListNow,
+  type ListFlags,
+  type ListHost,
+  type ListTurnContext,
+  type RoomOperation,
+} from "./room-list-actions";
 import { failureDetail } from "./failure-detail";
 import type { Env, RoomEnv } from "./worker-env";
 import { createRoomStorage, type RoomStorage } from "./room-storage";
@@ -55,7 +62,6 @@ import {
   onAlarmTurn,
   onCloseTurn,
   onMessageTurn,
-  previewDecide,
   reconcileTurn,
   takeClose,
   turnConnection,
@@ -63,7 +69,6 @@ import {
   type Turn,
   type TurnConnection,
   type TurnHost,
-  type TurnOptions,
 } from "./room-turn";
 
 export { RoomList } from "./room-list-object";
@@ -170,6 +175,12 @@ export class RoomAllowance extends DurableObject {
     return true;
   }
 
+  /** Gives unspent rows of a day's grant back to the day's total, not to any network's own count. */
+  returnRows(rows: number, day: number, nowMs: number): Promise<void> {
+    this.#store.returnRows(rows, day, nowMs);
+    return Promise.resolve();
+  }
+
   /** Deletes the day's key and every network's rows; a failed deletion sets a later retry alarm and throws. */
   async alarm(): Promise<void> {
     const nowMs = Date.now();
@@ -199,10 +210,11 @@ export class MultiplayerRoom extends DurableObject {
   readonly #allowance: RemoteAllowance;
   readonly #list: RemoteRoomList;
   readonly #queues = new WeakMap<WebSocket, Promise<void>>();
+  #listQueue: Promise<unknown> = Promise.resolve();
+  #codeQueue: Promise<unknown> = Promise.resolve();
   #missingFailures = 0;
-  #reportedRevision: number | null = null;
-  #listSynced = false;
-  #listPending = false;
+  readonly #listFlags: ListFlags = { reportedRevision: null, listPending: false, rowMayExist: false };
+  readonly #listHost: ListHost;
   readonly #turnHost: TurnHost = {
     newSeed: randomUint32,
     lastPingMs: (ws) => this.ctx.getWebSocketAutoResponseTimestamp(ws)?.getTime() ?? null,
@@ -217,58 +229,71 @@ export class MultiplayerRoom extends DurableObject {
     this.#allowance = env.ROOM_ALLOWANCE.getByName(ROOM_ALLOWANCE_NAME);
     this.#list = env.ROOM_LIST.getByName(ROOM_LIST_NAME);
     this.#storage = createRoomStorage(storage);
+    this.#listHost = {
+      id: this.#id,
+      list: this.#list,
+      flags: this.#listFlags,
+      logFailure: (error) => logFailure(error, true),
+      readState: () => this.#storage.read(),
+      connections: (extra) => this.#connections(extra),
+      missing: (conns, op, nowMs) => this.#handleMissing(conns, op, nowMs),
+      turnNow: (op, context, tasks) => this.#turnNow(op, context, tasks),
+      listOp: (task) => this.#listOp(task),
+      codeOp: (task) => this.#codeOp(task),
+      queueSync: (renew) => this.#queueListSync(renew),
+      random: (below) => randomUint32() % below,
+      now: () => Date.now(),
+    };
     this.ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair(PING_TEXT, PING_RESPONSE));
   }
 
   /** Makes the room here with its making grant, unless one lives here already. */
-  async create(request: CreateRoomRequest | string, nowMsArg?: number): Promise<boolean> {
-    const req: CreateRoomRequest =
-      typeof request === "string"
-        ? {
-            id: this.#id,
-            code: readRoomCode(this.#id) ?? "ACDEFG",
-            hillId: request,
-            access: "hidden",
-            name: null,
-            places: ROOM.DEFAULT_PLACES,
-            nowMs: nowMsArg ?? Date.now(),
-          }
-        : request;
+  async create(request: CreateRoomRequest): Promise<boolean> {
     const networkKey = hexOf(crypto.getRandomValues(new Uint8Array(32)));
-    const room = createRoom(req.code, req.hillId, req.nowMs, {
-      id: req.id,
-      access: req.access,
-      name: req.name,
-      places: req.places,
+    const room = createRoom(request.code, request.hillId, request.nowMs, {
+      id: request.id,
+      access: request.access,
+      name: request.name,
+      places: request.places,
       networkKey,
     });
-    const day = utcDayOf(req.nowMs);
+    const day = utcDayOf(request.nowMs);
     const initial: RoomState = {
       ...room,
       meter: { granted: ROOM.MAKE_ROOM_ROWS, spent: 0, day },
     };
     const alarmAt = nextWakeMs(initial);
     if (alarmAt === null) throw new Error("a new room has no idle alarm");
-    return this.#storage.create(initial, ROOM.MAKE_ROOM_ROWS, day, alarmAt);
+    return this.#storage.create(initial, ROOM.MAKE_ROOM_ROWS, day, alarmAt, ROOM.LIST_CLAIM_ROWS);
   }
 
   /** Takes a WebSocket upgrade of a living room, topping the room up before accepting the socket if it is low. */
   async fetch(request: Request): Promise<Response> {
-    let state = this.#storage.read();
-    if (state === null || state.ended) return refusal("notFound");
-    const last = new URL(request.url).pathname.split("/").at(-1) ?? "";
     let pathName: string | null = null;
     try {
-      pathName = decodeURIComponent(last);
+      pathName = decodeURIComponent(new URL(request.url).pathname.split("/").at(-1) ?? "");
     } catch {}
-    if (pathName !== null && isRoomId(pathName) && state.access !== "open") return refusal("notFound");
+    const initial = this.#storage.read();
+    if (initial === null || initial.ended) return refusal("notFound");
+    if (pathName !== null && isRoomId(pathName) && initial.access !== "open") return refusal("notFound");
     if (request.headers.get("Upgrade")?.toLowerCase() !== "websocket") return refusal("badRequest");
-    if (!canAcceptConnection(this.#socketStates(), state.places)) return refusal("tooMany");
+    if (!canAcceptConnection(this.#socketStates(), initial.places)) return refusal("tooMany");
     const network = request.headers.get(ROOM_NETWORK_HEADER);
     if (network === null || network === "") return refusal("failed");
-    const nowMs = Date.now();
+    const networkHash = await hmacNetwork(initial.networkKey, network);
+    const fresh = () => {
+      const state = this.#storage.read();
+      if (state === null || state.ended) return { refusal: refusal("notFound") } as const;
+      if (pathName !== null && isRoomId(pathName) && state.access !== "open")
+        return { refusal: refusal("notFound") } as const;
+      if (!canAcceptConnection(this.#socketStates(), state.places)) return { refusal: refusal("tooMany") } as const;
+      return { state } as const;
+    };
+    const first = fresh();
+    if ("refusal" in first) return first.refusal;
+    let state = first.state;
+    let nowMs = Date.now();
     const today = utcDayOf(nowMs);
-    const networkHash = await hmacNetwork(state.networkKey, network);
     const left = state.meter.granted - state.meter.spent;
     const topUp = state.meter.day !== today || left < ROOM.LOW_ROWS;
     let rows = 0;
@@ -281,9 +306,10 @@ export class MultiplayerRoom extends DurableObject {
       }
       rows = ROOM.TOP_UP_ROWS;
       // The grant awaited another object: read state, meter and sockets again.
-      state = this.#storage.read();
-      if (state === null || state.ended) return refusal("notFound");
-      if (!canAcceptConnection(this.#socketStates(), state.places)) return refusal("tooMany");
+      const again = fresh();
+      if ("refusal" in again) return again.refusal;
+      state = again.state;
+      nowMs = Date.now();
     }
     const nextState = withTopUp(state, rows, nowMs);
     const pair = new WebSocketPair();
@@ -306,11 +332,11 @@ export class MultiplayerRoom extends DurableObject {
     return new Response(null, { status: 101, headers: HEADERS, webSocket: client });
   }
 
-  /** Ends the room when nobody is in it yet; false leaves it alone because players are there. */
-  async endIfEmpty(nowMs: number): Promise<boolean> {
+  /** Ends the room when no player other than its owner is connected; the owner's connections close as ended. */
+  async endIfEmpty(owner: string, nowMs: number): Promise<boolean> {
     const state = this.#storage.read();
     if (state === null || state.ended) return true;
-    if (state.players.length > 0) return false;
+    if (state.players.some((player) => player.id !== owner && player.connected)) return false;
     for (const ws of this.ctx.getWebSockets()) {
       try {
         ws.close(ROOM_CLOSE_CODES.ended, "ended");
@@ -318,7 +344,14 @@ export class MultiplayerRoom extends DurableObject {
     }
     await this.#releaseList(state, nowMs);
     await this.#storage.removeAll();
+    await this.#returnUnspent(state.meter, nowMs);
     return true;
+  }
+
+  /** True while the object still holds a living room. */
+  hasRoom(): Promise<boolean> {
+    const state = this.#storage.read();
+    return Promise.resolve(state !== null && !state.ended);
   }
 
   #socketStates(): SocketState[] {
@@ -408,116 +441,97 @@ export class MultiplayerRoom extends DurableObject {
     this.#closeRaw(ws);
   }
 
+  /** Runs one list operation after all earlier ones of this room, so no older report can overwrite a newer one. */
+  #listOp<T>(task: () => Promise<T>): Promise<T> {
+    const run = this.#listQueue.then(task, task);
+    this.#listQueue = run.then(
+      () => undefined,
+      () => undefined,
+    );
+    return run;
+  }
+
+  /** Serializes code claims of this room, which do not touch the listed row. */
+  #codeOp<T>(task: () => Promise<T>): Promise<T> {
+    const run = this.#codeQueue.then(task, task);
+    this.#codeQueue = run.then(
+      () => undefined,
+      () => undefined,
+    );
+    return run;
+  }
+
   /** Tells the list a room is gone, retiring its code for a day; a failure is logged and left to the row's time. */
   async #releaseList(state: RoomState, nowMs: number): Promise<void> {
     try {
-      await this.#list.releaseRoom(state.id, state.code, nowMs);
-      this.#reportedRevision = null;
-      this.#listPending = false;
-      this.#listSynced = true;
+      await this.#listOp(() => this.#list.releaseRoom(state.id, state.code, nowMs));
+      this.#listFlags.reportedRevision = null;
+      this.#listFlags.listPending = false;
+      this.#listFlags.rowMayExist = false;
     } catch (error) {
-      this.#listPending = true;
+      this.#listFlags.listPending = true;
       logFailure(error, true);
     }
   }
 
-  /** Whether this state needs a list or removal report now. */
-  #needsListSync(before: RoomState | null, after: RoomState, nowMs: number): boolean {
-    if (after.ended) return false;
-    if (after.access === "hidden") {
-      return !this.#listSynced || this.#listPending || before?.access !== "hidden";
-    }
-    if (!this.#listSynced || this.#reportedRevision === null || this.#listPending) return true;
-    if (this.#reportedRevision !== after.listedRevision) return true;
-    return (
-      before !== null && before.access !== "hidden" && before.listRenewAtMs !== null && nowMs >= before.listRenewAtMs
-    );
-  }
-
-  /** Reports the listed state when it changed, is due for renewal, or an earlier report failed. */
-  async #syncList(before: RoomState | null, after: RoomState, nowMs: number): Promise<void> {
-    if (after.ended) return;
+  /** Gives the day the unspent rows of a room whose grant is of today, after its deletion. */
+  async #returnUnspent(meter: RoomState["meter"], nowMs: number): Promise<void> {
+    if (meter.day !== utcDayOf(nowMs)) return;
+    const unspent = meter.granted - meter.spent - ROOM.DELETE_ROWS;
+    if (unspent < ROOM.RETURN_MIN_ROWS) return;
     try {
-      if (after.access === "hidden") {
-        try {
-          await this.#list.removeListing(after.id, nowMs);
-          this.#reportedRevision = null;
-          this.#listPending = false;
-          this.#listSynced = true;
-        } catch (error) {
-          this.#listPending = true;
-          logFailure(error, true);
-        }
-        return;
-      }
-      const renewal =
-        before !== null && before.access !== "hidden" && before.listRenewAtMs !== null && nowMs >= before.listRenewAtMs;
-      const fields = listedFieldsOf(after);
-      if (fields.access === "hidden") return;
-      const row = listedRowOf({ ...fields, access: fields.access }, nowMs);
-      if (row === null) return;
-      const outcome = await this.#list.report({ row, renew: renewal }, nowMs);
-      if (outcome === "listFull") {
-        this.#listPending = true;
-      } else {
-        this.#reportedRevision = after.listedRevision;
-        this.#listPending = false;
-      }
-      this.#listSynced = true;
+      await this.#allowance.returnRows(unspent, meter.day, nowMs);
     } catch (error) {
-      this.#listPending = true;
       logFailure(error, true);
     }
   }
 
-  /** Handles one event. Its alarms are awaited only at the end, so no other event comes between reading and writing. */
+  #queueListSync(renew: boolean): Promise<void> {
+    return this.#listOp(() => syncListNow(this.#listHost, renew));
+  }
+
+  /** Handles one event. Its alarms and list work are awaited only at the end. */
   async #handle(op: Operation): Promise<void> {
-    const alarms: Promise<void>[] = [];
+    const tasks: Promise<void>[] = [];
     try {
-      await this.#handleNow(op, alarms);
+      if (
+        op.kind === "message" &&
+        op.arrival.kind === "message" &&
+        (op.arrival.message.type === "newCode" || op.arrival.message.type === "access")
+      ) {
+        await handleListMessage(this.#listHost, op, tasks);
+      } else {
+        await this.#turnNow(op, {}, tasks);
+      }
     } finally {
-      await Promise.all(alarms);
+      await Promise.all(tasks);
     }
   }
 
-  /** Claims a fresh code or reserves a list row before the turn applies a message that needs the list. */
-  async #prepareTurn(
-    turn: Turn,
-    op: Extract<Operation, { kind: "message" }>,
-  ): Promise<{ options: TurnOptions; reserved: boolean }> {
-    const none = { options: {} as TurnOptions, reserved: false };
-    if (op.arrival.kind !== "message") return none;
-    const message = op.arrival.message;
-    if (message.type !== "newCode" && message.type !== "access") return none;
-    const conn = connectionOf(turn, op.ws);
-    const player = conn?.session?.player ?? null;
-    if (player === null || conn === null || !conn.open || conn.ended) return none;
-    if (message.type === "newCode") {
-      const preview = previewDecide(turn.state, { type: "newCode", player, code: "333333" }, turn.nowMs);
-      if (preview.refused !== null) return none;
-      const candidates = Array.from({ length: 5 }, () => roomCode((below) => randomUint32() % below));
-      const code = await this.#list.replaceCode(turn.state.id, turn.state.code, candidates, turn.nowMs);
-      return { options: { newCode: code }, reserved: false };
+  /** Runs the ordinary synchronous turn: read state, decide, commit, send, with no await in between. */
+  async #turnNow(op: Operation, context: ListTurnContext, tasks: Promise<void>[]): Promise<void> {
+    const applied = this.#applyTurn(op, context, tasks);
+    if (applied.kind === "missing") {
+      await this.#handleMissing(applied.conns, op, applied.nowMs);
+      return;
     }
-    if (message.access === "hidden" || turn.state.access !== "hidden") return none;
-    const preview = previewDecide(turn.state, { type: "access", player, access: message.access }, turn.nowMs);
-    if (preview.refused !== null) return none;
-    const fields = listedFieldsOf(preview.state);
-    if (fields.access === "hidden") return none;
-    const row = listedRowOf({ ...fields, access: fields.access }, turn.nowMs);
-    if (row === null) return none;
-    const reserved = await this.#list.reserveListing(row, turn.nowMs);
-    return reserved ? { options: {}, reserved: true } : { options: { listFull: true }, reserved: false };
+    if (applied.kind === "ended") {
+      await this.#endRoom(applied.turn, applied.stored, applied.nowMs);
+      return;
+    }
+    if (applied.kind === "hardStop") {
+      await this.#endRoom(this.#endedTurn(applied.turn), applied.turn.stored, applied.nowMs);
+      return;
+    }
+    if (applied.report) tasks.push(this.#queueListSync(true));
+    if (applied.hidden) tasks.push(this.#queueListSync(false));
   }
 
-  async #handleNow(op: Operation, alarms: Promise<void>[]): Promise<void> {
+  #applyTurn(op: Operation, context: ListTurnContext, tasks: Promise<void>[]): AppliedTurn {
     const nowMs = Date.now();
     const conns = this.#connections("ws" in op ? op.ws : undefined);
     const before = this.#storage.read();
-    if (before === null) {
-      await this.#handleMissing(conns, op, nowMs);
-      return;
-    }
+    if (before === null) return { kind: "missing", conns, nowMs };
     const reconciled = reconcileTurn(createTurn(nowMs, conns, before), this.#turnHost);
     let turn = reconciled;
     let handledWs: WebSocket | null = null;
@@ -525,29 +539,18 @@ export class MultiplayerRoom extends DurableObject {
     const oldOutsideRound = before.meter.day < today && before.phase !== "round";
     if (op.kind === "message") {
       const conn = connectionOf(turn, op.ws);
-      if (conn === null || !conn.open || conn.ended) return;
+      if (conn === null || !conn.open || conn.ended) return { kind: "done", report: false, hidden: false };
       const leaves = op.arrival.kind === "message" && op.arrival.message.type === "leave";
       if (oldOutsideRound && op.arrival.kind !== "hello" && !leaves) {
         this.#renewRaw(turn, op.ws, nowMs);
-        return;
+        return { kind: "done", report: false, hidden: false };
       }
       handledWs = op.ws;
-      let prepared: { options: TurnOptions; reserved: boolean } = { options: {}, reserved: false };
-      if (op.arrival.kind === "message") {
-        const message = op.arrival.message;
-        const needsPrepare =
-          message.type === "newCode" ||
-          (message.type === "access" && message.access !== "hidden" && turn.state.access === "hidden");
-        if (needsPrepare) prepared = await this.#prepareTurn(turn, op);
-      }
-      const result = onMessageTurn(turn, op.ws, op.arrival, this.#turnHost, prepared.options);
+      const result = onMessageTurn(turn, op.ws, op.arrival, this.#turnHost, context.options ?? {});
       turn = result.turn;
-      if (prepared.reserved && turn.state.access === "hidden") {
-        await this.#list.removeListing(turn.state.id, nowMs).catch((error: unknown) => logFailure(error, true));
-      }
       if (result.roundStarted && (oldOutsideRound || !coversRound(turn.state))) {
         this.#renewRaw(reconciled, op.ws, nowMs);
-        return;
+        return { kind: "done", report: false, hidden: false };
       }
     } else if (op.kind === "close") {
       turn = onCloseTurn(turn, op.ws, op.code, op.reason, this.#turnHost);
@@ -556,44 +559,37 @@ export class MultiplayerRoom extends DurableObject {
     } else {
       turn = onAlarmTurn(turn, this.#turnHost);
     }
-    if (turn.state.ended) {
-      await this.#endRoom(turn, turn.stored, nowMs);
-      return;
-    }
-    const firstCall = this.#finishTurn(turn, op.kind === "alarm", alarms);
-    const first = firstCall instanceof Promise ? await firstCall : firstCall;
-    if (first.hardStop) {
-      await this.#endRoom(this.#endedTurn(first.turn), first.turn.stored, nowMs);
-      return;
-    }
+    if (turn.state.ended) return { kind: "ended", turn, stored: turn.stored, nowMs };
+    const first = this.#finishTurn(turn, op.kind === "alarm", context, tasks);
+    if (first.hardStop) return { kind: "hardStop", turn: first.turn, nowMs };
     turn = first.turn;
+    let report = first.report;
+    let hidden = first.hidden;
     if (handledWs !== null && turn.state.phase !== "round" && isLow(turn.state, today)) {
-      await this.#renewLow(turn, handledWs, before, today, nowMs, alarms);
+      const renewed = this.#renewLow(turn, handledWs, before, today, tasks);
+      if (renewed.hardStop) return { kind: "hardStop", turn: renewed.turn, nowMs };
+      turn = renewed.turn;
+      report = report || renewed.report;
+      hidden = hidden || renewed.hidden;
     }
+    if (turn.state.ended) return { kind: "ended", turn, stored: turn.stored, nowMs };
+    return { kind: "done", report, hidden };
   }
 
   /** Closes a connection that just spent the last rows outside a round with `renew`, or renews its day. */
-  async #renewLow(
-    turn: Turn,
-    ws: WebSocket,
-    before: RoomState,
-    today: number,
-    nowMs: number,
-    alarms: Promise<void>[],
-  ): Promise<void> {
+  #renewLow(turn: Turn, ws: WebSocket, before: RoomState, today: number, tasks: Promise<void>[]): TurnOutcome {
     const conn = connectionOf(turn, ws);
-    if (conn === null || !conn.open || conn.ended || conn.session === null) return;
+    if (conn === null || !conn.open || conn.ended || conn.session === null)
+      return { turn, hardStop: false, report: false, hidden: false };
     if (before.meter.day < today) {
       this.#closeRaw(ws);
-      return;
+      return { turn, hardStop: false, report: false, hidden: false };
     }
     const next = endConnectionTurn(turn, ws, this.#turnHost, {
       code: ROOM_CLOSE_CODES.renew,
       reason: "renew",
     });
-    const call = this.#finishTurn(next, false, alarms);
-    const second = call instanceof Promise ? await call : call;
-    if (second.hardStop) await this.#endRoom(this.#endedTurn(second.turn), second.turn.stored, nowMs);
+    return this.#finishTurn(next, false, {}, tasks);
   }
 
   #endedTurn(turn: Turn): Turn {
@@ -612,7 +608,7 @@ export class MultiplayerRoom extends DurableObject {
       const alarm = await this.#storage.getAlarm();
       if (alarm !== null) {
         try {
-          await this.#list.releaseRoom(this.#id, "", nowMs);
+          await this.#listOp(() => this.#list.releaseRoom(this.#id, "", nowMs));
           await this.#storage.removeAll();
           this.#missingFailures = 0;
         } catch (error) {
@@ -682,38 +678,68 @@ export class MultiplayerRoom extends DurableObject {
   }
 
   /** Stores and sends what the turn changed, all of it without an await before the write. */
-  #finishTurn(
-    turn: Turn,
-    forceAlarm: boolean,
-    alarms: Promise<void>[],
-  ): { turn: Turn; hardStop: boolean } | Promise<{ turn: Turn; hardStop: boolean }> {
+  #finishTurn(turn: Turn, forceAlarm: boolean, context: ListTurnContext, tasks: Promise<void>[]): TurnOutcome {
     const alarmAt = this.#alarmTime(turn.state, turn.nowMs, turn.conns);
-    const previous = turn.stored;
-    const committed = this.#storage.commit(previous, turn.state, alarmAt, forceAlarm, turn.nowMs);
-    if (committed.hardStop) return { turn, hardStop: true };
+    const committed = this.#commitState(turn.stored, turn.state, alarmAt, forceAlarm, turn.nowMs, context, tasks);
+    if (committed.hardStop) return { turn, hardStop: true, report: false, hidden: false };
     const next: Turn = { ...turn, state: committed.stored, stored: committed.stored };
-    if (!this.#needsListSync(previous, committed.stored, turn.nowMs)) {
-      return this.#sendTurn(next, committed, alarms);
-    }
-    return this.#finishTurnSynced(next, committed, alarms, previous, turn.nowMs);
+    const sent = this.#sendTurn(next, committed, context, tasks);
+    return {
+      turn: sent.turn,
+      hardStop: sent.hardStop,
+      report: committed.report || sent.report,
+      hidden: committed.hidden || sent.hidden,
+    };
   }
 
-  async #finishTurnSynced(
-    next: Turn,
-    committed: ReturnType<RoomStorage["commit"]>,
-    alarms: Promise<void>[],
+  /** Commits one turn's state, charging the list work the change causes in the same write. */
+  #commitState(
     previous: RoomState,
+    next: RoomState,
+    alarmAtMs: number | null,
+    forceAlarm: boolean,
     nowMs: number,
-  ): Promise<{ turn: Turn; hardStop: boolean }> {
-    await this.#syncList(previous, next.state, nowMs);
-    return this.#sendTurn(next, committed, alarms);
+    context: ListTurnContext,
+    tasks: Promise<void>[],
+  ): CommitOutcome {
+    const base = planWrite(previous, next, alarmAtMs, forceAlarm, nowMs);
+    if (base.kind === "hardStop" || base.kind === "none") {
+      return {
+        stored: previous,
+        changed: false,
+        alarm: null,
+        hardStop: base.kind === "hardStop",
+        report: false,
+        hidden: false,
+      };
+    }
+    const baseCost = base.state.meter.spent - next.meter.spent;
+    const charges = planListCharges(
+      previous,
+      next,
+      nowMs,
+      baseCost,
+      this.#listFlags.reportedRevision,
+      this.#listFlags.listPending,
+      context.reservedRevision,
+    );
+    let target = next;
+    if (charges.report && target.listedReportedAtMs !== nowMs) target = { ...target, listedReportedAtMs: nowMs };
+    if (charges.charge > 0)
+      target = { ...target, meter: { ...target.meter, spent: target.meter.spent + charges.charge } };
+    const committed = this.#storage.commit(previous, target, alarmAtMs, forceAlarm, nowMs);
+    if (committed.alarm !== null) tasks.push(committed.alarm);
+    return {
+      stored: committed.stored,
+      changed: committed.changed,
+      alarm: committed.alarm,
+      hardStop: committed.hardStop,
+      report: committed.hardStop ? false : charges.report,
+      hidden: committed.hardStop ? false : charges.hidden,
+    };
   }
 
-  #sendTurn(
-    next: Turn,
-    committed: ReturnType<RoomStorage["commit"]>,
-    alarms: Promise<void>[],
-  ): { turn: Turn; hardStop: boolean } | Promise<{ turn: Turn; hardStop: boolean }> {
+  #sendTurn(next: Turn, committed: CommitOutcome, context: ListTurnContext, tasks: Promise<void>[]): TurnOutcome {
     this.#flushAttachments(next.conns);
     const failed: WebSocket[] = [];
     for (const { conn, message } of next.sends) {
@@ -722,53 +748,40 @@ export class MultiplayerRoom extends DurableObject {
     }
     if (next.broadcast || committed.changed) this.#broadcast(next, failed);
     const flushed = this.#flushCloses({ ...next, sends: [], broadcast: false });
-    if (committed.alarm !== null) alarms.push(committed.alarm);
-    return this.#endFailedSends(flushed, failed, alarms);
+    return this.#endFailedSends(flushed, failed, context, tasks);
   }
 
-  #endFailedSends(
-    turn: Turn,
-    failed: WebSocket[],
-    alarms: Promise<void>[],
-  ): { turn: Turn; hardStop: boolean } | Promise<{ turn: Turn; hardStop: boolean }> {
-    if (failed.length === 0) return { turn, hardStop: false };
+  #endFailedSends(turn: Turn, failed: WebSocket[], context: ListTurnContext, tasks: Promise<void>[]): TurnOutcome {
+    if (failed.length === 0) return { turn, hardStop: false, report: false, hidden: false };
     const previousStored = turn.stored;
     let next = turn;
     for (const ws of failed) next = endConnectionTurn(next, ws, this.#turnHost, { code: 1011 });
     next = this.#flushCloses(next);
     this.#flushAttachments(next.conns);
-    if (next.state === previousStored) return { turn: next, hardStop: false };
+    if (next.state === previousStored) return { turn: next, hardStop: false, report: false, hidden: false };
     const alarmAt = this.#alarmTime(next.state, next.nowMs, next.conns);
-    const committed = this.#storage.commit(previousStored, next.state, alarmAt, false, next.nowMs);
-    if (committed.hardStop) return { turn: next, hardStop: true };
+    const committed = this.#commitState(previousStored, next.state, alarmAt, false, next.nowMs, context, tasks);
+    if (committed.hardStop) return { turn: next, hardStop: true, report: false, hidden: false };
     next = { ...next, state: committed.stored, stored: committed.stored };
-    if (!this.#needsListSync(previousStored, committed.stored, next.nowMs)) {
-      return this.#endFailedSendsSent(next, committed, alarms);
-    }
-    return this.#endFailedSendsSynced(next, committed, alarms, previousStored, next.nowMs);
-  }
-
-  async #endFailedSendsSynced(
-    next: Turn,
-    committed: ReturnType<RoomStorage["commit"]>,
-    alarms: Promise<void>[],
-    previous: RoomState,
-    nowMs: number,
-  ): Promise<{ turn: Turn; hardStop: boolean }> {
-    await this.#syncList(previous, next.state, nowMs);
-    return this.#endFailedSendsSent(next, committed, alarms);
+    const sent = this.#endFailedSendsSent(next, committed, context, tasks);
+    return {
+      turn: sent.turn,
+      hardStop: sent.hardStop,
+      report: committed.report || sent.report,
+      hidden: committed.hidden || sent.hidden,
+    };
   }
 
   #endFailedSendsSent(
     next: Turn,
-    committed: ReturnType<RoomStorage["commit"]>,
-    alarms: Promise<void>[],
-  ): { turn: Turn; hardStop: boolean } | Promise<{ turn: Turn; hardStop: boolean }> {
+    committed: CommitOutcome,
+    context: ListTurnContext,
+    tasks: Promise<void>[],
+  ): TurnOutcome {
     this.#flushAttachments(next.conns);
     const nextFailed: WebSocket[] = [];
     if (committed.changed) this.#broadcast(next, nextFailed);
-    if (committed.alarm !== null) alarms.push(committed.alarm);
-    return this.#endFailedSends(next, nextFailed, alarms);
+    return this.#endFailedSends(next, nextFailed, context, tasks);
   }
 
   async #endRoom(turn: Turn, stored: RoomState, nowMs: number): Promise<void> {
@@ -800,6 +813,7 @@ export class MultiplayerRoom extends DurableObject {
       }
       throw error;
     }
+    await this.#returnUnspent(stored.meter, nowMs);
   }
 
   #alarmTime(
@@ -820,11 +834,29 @@ export class MultiplayerRoom extends DurableObject {
   }
 }
 
-type Operation =
-  | { kind: "message"; ws: WebSocket; arrival: Arrival }
-  | { kind: "close"; ws: WebSocket; code: number; reason: string }
-  | { kind: "error"; ws: WebSocket }
-  | { kind: "alarm" };
+interface TurnOutcome {
+  readonly turn: Turn;
+  readonly hardStop: boolean;
+  readonly report: boolean;
+  readonly hidden: boolean;
+}
+
+interface CommitOutcome {
+  readonly stored: RoomState;
+  readonly changed: boolean;
+  readonly alarm: Promise<void> | null;
+  readonly hardStop: boolean;
+  readonly report: boolean;
+  readonly hidden: boolean;
+}
+
+type AppliedTurn =
+  | { kind: "missing"; conns: TurnConnection[]; nowMs: number }
+  | { kind: "ended"; turn: Turn; stored: RoomState; nowMs: number }
+  | { kind: "hardStop"; turn: Turn; nowMs: number }
+  | { kind: "done"; report: boolean; hidden: boolean };
+
+type Operation = RoomOperation;
 
 // The host calls the default export.
 // oxlint-disable-next-line import/no-default-export

@@ -745,10 +745,29 @@ describe("time and stored state", () => {
     expect(view.players).toHaveLength(2);
   });
 
+  it("gives the lead to the next player with a fresh leader clock when a stale leader's place is taken", () => {
+    let state = createRoom("ACDEFG", HILL, T0, {
+      id: "a".repeat(32),
+      networkKey: "b".repeat(64),
+      places: 2,
+    });
+    state = act(state, helloEvent(keyOf(1), "Ala"), T0).state;
+    state = act(state, helloEvent(keyOf(2), "Ola"), T0 + 1).state;
+    state = act(state, { type: "disconnect", player: host }, T0 + 2).state;
+    const newcomer = act(state, helloEvent(keyOf(3), "Ewa"), T0 + 100_000);
+    expect(newcomer.refused).toBeNull();
+    expect(newcomer.state.hostId).toBe(second);
+    expect(newcomer.state.leaderLostAtMs).toBeNull();
+    expect(newcomer.state.leaderTakeoverAtMs).toBeNull();
+    expect(newcomer.state.leaderActAtMs).toBe(T0 + 100_000);
+    expect(newcomer.state.players.map((p) => p.name)).toEqual(["Ola", "Ewa"]);
+  });
+
   it("creates a room only from a code and a hill it can read", () => {
-    expect(() => createRoom("ABCDE", HILL, T0)).toThrow("a room code has six characters of the room alphabet");
-    expect(() => createRoom("ACDEFG", "", T0)).toThrow("a room needs a hill");
-    expect(createRoom(" acdefg ", HILL, T0).code).toBe("ACDEFG");
+    const options = { id: "a".repeat(32), networkKey: "b".repeat(64), places: ROOM.DEFAULT_PLACES };
+    expect(() => createRoom("ABCDE", HILL, T0, options)).toThrow("a room code has six characters of the room alphabet");
+    expect(() => createRoom("ACDEFG", "", T0, options)).toThrow("a room needs a hill");
+    expect(createRoom(" acdefg ", HILL, T0, options).code).toBe("ACDEFG");
   });
 });
 

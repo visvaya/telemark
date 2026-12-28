@@ -45,13 +45,16 @@ export interface RemoteRoom {
   /** Makes the room of this object's random id; false when a room lives there already. */
   create: (request: CreateRoomRequest) => Promise<boolean>;
   fetch: (request: Request) => Promise<Response>;
-  /** Ends the room when nobody is in it; false keeps it because players are there. */
-  endIfEmpty: (nowMs: number) => Promise<boolean>;
+  /** Ends the room when no player other than its owner is connected; false keeps it. */
+  endIfEmpty: (owner: string, nowMs: number) => Promise<boolean>;
+  /** True when the object still holds a living room. */
+  hasRoom?: () => Promise<boolean>;
 }
 
-/** The one allowance object as the API reaches it: whether the rows were granted. */
+/** The one allowance object as rooms reach it: grants rows and takes unspent rows back. */
 export interface RemoteAllowance {
   grant: (network: string, rows: number, nowMs: number) => Promise<boolean>;
+  returnRows: (rows: number, day: number, nowMs: number) => Promise<void>;
 }
 
 export interface RoomsDeps {
@@ -152,7 +155,7 @@ function initialRow(roomId: string, input: RoomInput, nowMs: number): ListedRoom
 /** Ends the key's earlier empty rooms; false when one of them still has players. */
 async function clearEarlierRooms(deps: RoomsDeps, owner: string, nowMs: number): Promise<boolean> {
   const owned = await deps.list.ownedBy(owner, nowMs);
-  const ended = await Promise.all(owned.map((claim) => deps.room(claim.roomId).endIfEmpty(nowMs)));
+  const ended = await Promise.all(owned.map((claim) => deps.room(claim.roomId).endIfEmpty(owner, nowMs)));
   if (!ended.every(Boolean)) return false;
   await Promise.all(owned.map((claim) => deps.list.releaseRoom(claim.roomId, claim.code, nowMs)));
   return true;
@@ -256,7 +259,12 @@ async function joinRoom(
   // The room takes the rows and answers the refusals; the network replaces any header a client sent itself.
   const headers = new Headers(request.headers);
   headers.set(ROOM_NETWORK_HEADER, networkOf(address));
-  return deps.room(roomId).fetch(new Request(request, { headers }));
+  const room = deps.room(roomId);
+  const response = await room.fetch(new Request(request, { headers }));
+  if (response.status === 404 && room.hasRoom !== undefined && !(await room.hasRoom())) {
+    await deps.list.releaseRoom(roomId, target.kind === "code" ? target.code : "", nowMs);
+  }
+  return response;
 }
 
 async function listedRooms(request: Request, deps: RoomsDeps): Promise<Response> {

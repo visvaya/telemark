@@ -32,6 +32,7 @@ import {
   openRoom,
   stored,
   testAllowance,
+  createRequest,
   testEnv,
 } from "./test-support/room-world";
 import worker, { MultiplayerRoom, RoomAllowance } from "./worker";
@@ -86,8 +87,8 @@ describe("a room in the host's runtime", () => {
     const ctx = createFakeDurableObjectState(CODE);
     const room = newRoom(ctx);
     expect(ctx.autoResponse).toEqual({ request: "ping", response: "pong" });
-    expect(await room.create(HILL, T0)).toBe(true);
-    expect(await room.create(HILL, T0 + 1)).toBe(false);
+    expect(await room.create(createRequest(ctx))).toBe(true);
+    expect(await room.create(createRequest(ctx, { nowMs: T0 + 1 }))).toBe(false);
     expect(stored(ctx)).toMatchObject({ code: CODE, hillId: HILL, phase: "lobby", ended: false });
     expect(ctx.alarmMs).toBe(T0 + ROOM.IDLE_ROOM_MS);
   });
@@ -537,15 +538,18 @@ describe("the corrected room server", () => {
     const accepted = await connect(pendingRoom.ctx, pendingRoom.room, T0 + 20);
     expect(accepted.readyState).toBe(accepted.OPEN);
 
-    const full = await openRoom();
-    await joinPlayers(full.ctx, full.room, ROOM.DEFAULT_PLACES);
-    await Promise.all(
-      Array.from({ length: ROOM.MAX_SOCKETS - ROOM.DEFAULT_PLACES }, (_value, i) =>
-        connect(full.ctx, full.room, T0 + 100 + i),
-      ),
-    );
-    expect(full.ctx.getWebSockets()).toHaveLength(ROOM.MAX_SOCKETS);
-    const tooMany = await full.room.fetch(
+    const wideCtx = createFakeDurableObjectState(CODE);
+    const wide = newRoom(wideCtx);
+    expect(await wide.create(createRequest(wideCtx, { places: ROOM.MAX_PLAYERS }))).toBe(true);
+    await joinPlayers(wideCtx, wide, ROOM.MAX_PLAYERS);
+    const openPending = async (index: number): Promise<void> => {
+      if (index >= ROOM.MAX_PLAYERS) return;
+      await connect(wideCtx, wide, T0 + 100 + index);
+      return openPending(index + 1);
+    };
+    await openPending(0);
+    expect(wideCtx.getWebSockets()).toHaveLength(ROOM.MAX_SOCKETS);
+    const tooMany = await wide.fetch(
       new Request(`https://game.example/api/rooms/${CODE}`, {
         headers: { Upgrade: "websocket", [ROOM_NETWORK_HEADER]: "203.0.113.1" },
       }),
@@ -622,7 +626,7 @@ describe("the corrected room server", () => {
     );
     expect(missing.status).toBe(404);
     expect(ctx.database.prepare("SELECT COUNT(*) AS n FROM room").get()).toEqual({ n: 0 });
-    expect(await fresh.create(HILL, T0 + 10)).toBe(true);
+    expect(await fresh.create(createRequest(ctx, { nowMs: T0 + 10 }))).toBe(true);
     expect(stored(ctx)).toMatchObject({ code: CODE, hillId: HILL });
   });
 });
@@ -659,7 +663,8 @@ describe("the Worker entry", () => {
           return {
             create: (request: Parameters<MultiplayerRoom["create"]>[0]) => made.room.create(request),
             fetch: (request: Request) => Promise.resolve(made.room.fetch(request)),
-            endIfEmpty: (nowMs: number) => made.room.endIfEmpty(nowMs),
+            endIfEmpty: (owner: string, nowMs: number) => made.room.endIfEmpty(owner, nowMs),
+            hasRoom: () => made.room.hasRoom(),
           };
         },
       },

@@ -42,11 +42,11 @@ async function sequence(count: number, action: (index: number) => Promise<void> 
 
 function checkRoom(ctx: Parameters<typeof stored>[0]): void {
   const meter = meterOf(ctx);
-  if (ctx.rowsWritten !== meter.spent) {
+  if (ctx.rowsWritten > meter.spent) {
     throw new Error(`the meter says ${meter.spent} rows spent, the host wrote ${ctx.rowsWritten}`);
   }
-  if (ctx.rowsWritten > meter.granted) {
-    throw new Error(`the room wrote ${ctx.rowsWritten} rows of ${meter.granted} granted`);
+  if (meter.spent > meter.granted) {
+    throw new Error(`the room counts ${meter.spent} rows of ${meter.granted} granted`);
   }
 }
 

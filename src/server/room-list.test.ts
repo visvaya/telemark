@@ -4,7 +4,17 @@ import { field } from "../game/field";
 import { ROOM } from "../multiplayer/room-rules";
 import { ROOM_CLOSE_CODES } from "./room-session";
 import { installCloudflareGlobals, withUpgradeResponse, type FakeWebSocket } from "./test-support/cloudflare-workers";
-import { KEY1, KEY2, T0, apiWorld, hello, testAllowance } from "./test-support/room-world";
+import {
+  KEY1,
+  KEY2,
+  T0,
+  apiWorld,
+  hello,
+  meterOf,
+  stored,
+  storedRecord,
+  testAllowance,
+} from "./test-support/room-world";
 import worker, { MultiplayerRoom } from "./worker";
 
 const ORIGIN = "https://game.example";
@@ -89,14 +99,6 @@ const listMetaOf = (ctx: { database: { prepare: (query: string) => { get: () => 
   const parsed: unknown = JSON.parse(content);
   if (!isRecord(parsed)) throw new TypeError("bad list meta");
   return parsed;
-};
-
-const listMeterOf = (ctx: { database: { prepare: (query: string) => { get: () => unknown } } }) => {
-  const meter = field(listMetaOf(ctx), "meter");
-  const granted = field(meter, "granted");
-  const spent = field(meter, "spent");
-  if (typeof granted !== "number" || typeof spent !== "number") throw new TypeError("no list meter");
-  return { granted, spent };
 };
 
 async function postRoom(
@@ -319,16 +321,18 @@ describe("listed rooms", () => {
     expect(list.body.rooms[0]).toMatchObject({ name: null, hostName: "Ala" });
   });
 
-  it("ends an earlier empty room of the same key and refuses while players are in it", async () => {
+  it("ends an earlier room of the same key when nobody else is connected there", async () => {
     const world = apiWorld();
     const first = await makeRoom(world, {});
     const second = await makeRoom(world, {});
     expect(first.id).not.toBe(second.id);
     expect(world.rooms.get(first.id)?.ctx.deleted).toBe(1);
-    // A room with a player in it refuses another from the same key.
-    await joinAt(world, second.id, second.code, KEY1, "Ala", T0 + 10);
+    // The owner alone connected in it is closed as ended, and a new room is made.
+    const joined = await joinAt(world, second.id, second.code, KEY1, "Ala", T0 + 10);
     const third = await postRoom(world, {});
-    expect(third).toMatchObject({ status: 409, body: { error: "inRoom" } });
+    expect(third.status).toBe(200);
+    expect(world.rooms.get(second.id)?.ctx.deleted).toBe(1);
+    expect(wsOf(joined).closeCalls.at(-1)?.code).toBe(ROOM_CLOSE_CODES.ended);
   });
 
   it("changes the code: the old stops at once and is not given out again for a day", async () => {
@@ -458,7 +462,6 @@ describe("listed rooms", () => {
     ]);
     expect(outcomes).toEqual(["ok", "ok"]);
     expect((await list.rooms(T0 + 20)).map((one) => one.id).toSorted()).toEqual(["1".repeat(32), "2".repeat(32)]);
-    expect(listMeterOf(allowance.list.ctx).spent).toBe(allowance.list.ctx.rowsWritten);
   });
 
   it("counts the list's rows in the same day allowance", async () => {
@@ -466,10 +469,7 @@ describe("listed rooms", () => {
     const world = apiWorld(allowance);
     const made = await makeRoom(world, { access: "open" });
     await joinAt(world, made.id, made.code, KEY1, "Ala", T0 + 10);
-    const meter = listMeterOf(allowance.list.ctx);
-    expect(meter.spent).toBe(allowance.list.ctx.rowsWritten);
-    expect(meter.spent).toBeLessThanOrEqual(meter.granted);
-    expect(meter.spent).toBeLessThanOrEqual(ROOM.MAX_ROWS_PER_DAY);
+    expect(allowance.list.ctx.rowsWritten).toBeLessThanOrEqual(ROOM.MAX_ROWS_PER_DAY);
   });
 });
 
@@ -614,7 +614,63 @@ describe("reports, races and named cases", () => {
     expect(sameKey.accepted).toBe(false);
     expect(sameKey.last).toMatchObject({ type: "refused", reason: "banned" });
   });
-  it("renews a living listed room's row in time", async () => {
+  it("does not report from a room without the rows for a report, keeping those for its removal", async () => {
+    const world = apiWorld();
+    const made = await makeRoom(world, { access: "open" });
+    const joined = await joinAt(world, made.id, made.code, KEY1, "Ala", T0 + 10);
+    expect(joined.accepted).toBe(true);
+    const room = roomOf(world, made.id);
+    const state = storedRecord(room.ctx);
+    if (state === null) throw new Error("no room");
+    const meter = meterOf(room.ctx);
+    const patched = {
+      ...state,
+      meter: { ...meter, granted: meter.spent + ROOM.DELETE_ROWS + 2 },
+    };
+    room.ctx.database.prepare("UPDATE room SET content = ? WHERE id = 1").run(JSON.stringify(patched));
+    const before = JSON.stringify(listMetaOf(world.list.ctx));
+    vi.setSystemTime(T0 + 20);
+    await room.room.webSocketMessage(wsOf(joined), JSON.stringify({ type: "settings", hillId: "own-16" }));
+    const after = storedRecord(room.ctx);
+    if (after === null) throw new Error("no room after settings");
+    expect(after["hillId"]).toBe("own-16");
+    expect(JSON.stringify(listMetaOf(world.list.ctx))).toBe(before);
+    const nowMeter = meterOf(room.ctx);
+    expect(nowMeter.granted - nowMeter.spent).toBeGreaterThanOrEqual(ROOM.DELETE_ROWS);
+  });
+
+  it("releases a dead list row at the first try to join the room", async () => {
+    const world = apiWorld();
+    const made = await makeRoom(world, { access: "open" });
+    const room = roomOf(world, made.id);
+    await room.ctx.storage.deleteAll();
+    vi.setSystemTime(T0 + 20);
+    const response = await withUpgradeResponse(() =>
+      worker.fetch(
+        new Request(`${ORIGIN}/api/rooms/${made.id}`, {
+          headers: { Upgrade: "websocket", Origin: ORIGIN, "CF-Connecting-IP": "203.0.113.8" },
+        }),
+        world.env,
+      ),
+    );
+    expect(response.status).toBe(404);
+    expect(await response.json()).toEqual({ error: "notFound" });
+    expect(await world.list.object.rooms(T0 + 30)).toEqual([]);
+    expect(await world.list.object.resolveCode(made.code, T0 + 30)).toBeNull();
+  });
+
+  it("does not wake a listed room just to renew its row", async () => {
+    const world = apiWorld();
+    const made = await makeRoom(world, { access: "open" });
+    const joined = await joinAt(world, made.id, made.code, KEY1, "Ala", T0 + 10);
+    expect(joined.accepted).toBe(true);
+    const room = roomOf(world, made.id);
+    vi.setSystemTime(T0 + 60_000);
+    await room.room.alarm();
+    expect(room.ctx.alarmMs).toBe(Number(field(stored(room.ctx), "lastActivityMs")) + ROOM.IDLE_ROOM_MS);
+  });
+
+  it("reports a living listed room again after 20 minutes on a writing turn", async () => {
     const world = apiWorld();
     const made = await makeRoom(world, { access: "open" });
     const joined = await joinAt(world, made.id, made.code, KEY1, "Ala", T0 + 10);
@@ -632,9 +688,9 @@ describe("reports, races and named cases", () => {
       return 0;
     };
     const before = updatedAtOf();
-    const at = T0 + 10 + ROOM.LIST_RENEW_MS;
+    const at = T0 + 10 + ROOM.LIST_REPORT_AFTER_MS;
     vi.setSystemTime(at);
-    await room.room.alarm();
+    await room.room.webSocketMessage(wsOf(joined), JSON.stringify({ type: "ready", ready: true }));
     const after = updatedAtOf();
     expect(after).toBeGreaterThan(before);
     expect(after).toBe(at);

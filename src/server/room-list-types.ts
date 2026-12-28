@@ -35,6 +35,10 @@ export interface RemoteRoomList {
     candidates: readonly string[],
     nowMs: number,
   ) => Promise<string | null>;
+  /** Puts the old code back and retires a replacement the room did not apply. */
+  undoReplaceCode: (roomId: string, oldCode: string, newCode: string, nowMs: number) => Promise<void>;
+  /** Retires a claimed code the room did not apply, without bringing an older code back. */
+  retireCode: (roomId: string, code: string, nowMs: number) => Promise<void>;
   /** The room that an active code names, or null. */
   resolveCode: (code: string, nowMs: number) => Promise<string | null>;
   /** The open room that a list id names, or null for a closed or unknown one. */

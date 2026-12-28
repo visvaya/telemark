@@ -92,5 +92,6 @@ describe("the rows of rooms in a day", () => {
     expect(ROOM.MAX_NETWORK_ROWS_PER_DAY).toBeLessThan(ROOM.MAX_ROWS_PER_DAY);
     expect(ROOM.MAKE_ROOM_ROWS).toBeLessThan(ROOM.TOP_UP_ROWS);
     expect(ROOM.LOW_ROWS).toBeLessThanOrEqual(ROOM.TOP_UP_ROWS);
+    expect(ROOM.LIST_REPORT_AFTER_MS + ROOM.IDLE_ROOM_MS).toBeLessThan(ROOM.LIST_EXPIRE_MS);
   });
 });

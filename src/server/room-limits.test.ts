@@ -150,8 +150,60 @@ describe("the limits of the room server", () => {
     expect(made.code).toMatch(/^[34679ACDEFGHJKMNPQRTUVWXY]{6}$/);
     expect(allowance.grants).toEqual([
       { network: "203.0.113.7", rows: ROOM.MAKE_ROOM_ROWS, nowMs: T0, outcome: "granted" },
-      { network: "room-list", rows: ROOM.LIST_TOP_UP_ROWS, nowMs: T0, outcome: "granted" },
     ]);
+  });
+
+  it("leaves other networks able to make, list and hide rooms when one network uses all its rows", async () => {
+    const allowance = testAllowance();
+    const world = apiEnv(allowance);
+    vi.setSystemTime(T0);
+    expect(await allowance.object.grant("203.0.113.1", ROOM.MAX_NETWORK_ROWS_PER_DAY, T0)).toBe(true);
+    expect(await allowance.object.grant("203.0.113.1", 1, T0)).toBe(false);
+    const made = await worker.fetch(
+      new Request("https://game.example/api/rooms", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${KEY1}`,
+          "CF-Connecting-IP": "203.0.113.8",
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ access: "open" }),
+      }),
+      world.env,
+    );
+    expect(made.status).toBe(200);
+    const body: unknown = await made.json();
+    const code = String(field(body, "code"));
+    const id = String(field(body, "id"));
+    vi.setSystemTime(T0 + 10);
+    const joined = await withUpgradeResponse(() =>
+      worker.fetch(
+        new Request(`https://game.example/api/rooms/${code}`, {
+          headers: {
+            Upgrade: "websocket",
+            Origin: "https://game.example",
+            "CF-Connecting-IP": "203.0.113.8",
+          },
+        }),
+        world.env,
+      ),
+    );
+    expect(joined.status).toBe(101);
+    const room = world.rooms.get(id);
+    if (room === undefined) throw new Error("no room");
+    const ws = room.ctx.lastSocket();
+    await hello(room.room, ws, KEY1, "Ala", T0 + 10);
+    vi.setSystemTime(T0 + 20);
+    const listed = await worker.fetch(
+      new Request("https://game.example/api/rooms", { headers: { "CF-Connecting-IP": "203.0.113.9" } }),
+      world.env,
+    );
+    expect(await listed.json()).toMatchObject({ rooms: [{ id, players: 1 }] });
+    vi.setSystemTime(T0 + 30);
+    await room.room.webSocketMessage(ws, JSON.stringify({ type: "access", access: "hidden" }));
+    expect(await world.list.object.rooms(T0 + 40)).toEqual([]);
+    expect(allowance.grants.every((grant) => grant.network !== "room-list")).toBe(true);
+    expect(allowance.grants.every((grant) => grant.network !== "203.0.113.1")).toBe(true);
   });
 
   it("counts a client's forged x-telemark-network header under its real network, with no socket tags or stored address", async () => {
@@ -193,7 +245,7 @@ describe("the limits of the room server", () => {
       world.env,
     );
     expect(made.status).toBe(200);
-    expect(allowance.grants.map((grant) => grant.network)).toEqual(["2001:db8:1", "room-list"]);
+    expect(allowance.grants.map((grant) => grant.network)).toEqual(["2001:db8:1"]);
   });
 
   it("takes no grant for a wrong code or a full room", async () => {
@@ -210,9 +262,9 @@ describe("the limits of the room server", () => {
 
     const { ctx, room } = await openRoom(allowance);
     await joinPlayers(ctx, room, ROOM.DEFAULT_PLACES);
-    await Promise.all(
-      Array.from({ length: ROOM.MAX_SOCKETS - ROOM.DEFAULT_PLACES }, (_value, i) => connect(ctx, room, T0 + 100 + i)),
-    );
+    await sequence(ROOM.DEFAULT_PLACES, async (i) => {
+      await connect(ctx, room, T0 + 100 + i);
+    });
     const before = allowance.grants.length;
     const full = await room.fetch(
       new Request(`https://game.example/api/rooms/${CODE}`, {

@@ -139,9 +139,19 @@ export interface TurnOptions {
   readonly newCode?: string | null;
   /** True when the list has no room for a hidden room to become listed. */
   readonly listFull?: boolean;
+  /** True when the list could not be asked for this message. */
+  readonly listFailed?: boolean;
+  /** The code the room must still have for a fresh code to be applied. */
+  readonly expectedCode?: string;
 }
 
-const roomDepsAt = (nowMs: number, newSeed: number, listFull = false): RoomDeps => ({
+const roomDepsAt = (
+  nowMs: number,
+  newSeed: number,
+  listFull = false,
+  listFailed = false,
+  expectedCode?: string,
+): RoomDeps => ({
   nowMs,
   newSeed,
   revision: CHALLENGE_REVISION,
@@ -149,6 +159,8 @@ const roomDepsAt = (nowMs: number, newSeed: number, listFull = false): RoomDeps 
   isHill: (hillId) => challengeHill(hillId) !== null,
   framesOf: (inputs) => decodeInputs(inputs)?.length ?? null,
   listFull,
+  listFailed,
+  ...(expectedCode === undefined ? {} : { expectedCode }),
 });
 
 /** Decides one event on a state without a turn, for a check before an asynchronous list operation. */
@@ -242,7 +254,17 @@ function applyJoined(
     event.type === "remove" || event.type === "ban"
       ? (turn.state.players.find((player) => player.shortId === event.id)?.id ?? null)
       : null;
-  const result = decide(turn.state, event, roomDepsAt(turn.nowMs, host.newSeed(), options.listFull === true));
+  const result = decide(
+    turn.state,
+    event,
+    roomDepsAt(
+      turn.nowMs,
+      host.newSeed(),
+      options.listFull === true,
+      options.listFailed === true,
+      options.expectedCode,
+    ),
+  );
   let next = turn;
   let session = outcome.state;
   const current = connectionOf(next, ws);

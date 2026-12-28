@@ -7,7 +7,8 @@ import { memoryRoom } from "./test-support/memory-room";
 const T0 = 1_000_000;
 const HILL = "own-15";
 
-const aRoom = (code = "ACDEFG", atMs = T0): RoomState => createRoom(code, HILL, atMs);
+const roomOptions = { id: "a".repeat(32), networkKey: "b".repeat(64), places: ROOM.DEFAULT_PLACES };
+const aRoom = (code = "ACDEFG", atMs = T0): RoomState => createRoom(code, HILL, atMs, roomOptions);
 
 describe("the stored state of a room", () => {
   it("reads nothing and creates no table from an empty database", () => {

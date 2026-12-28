@@ -23,15 +23,16 @@ export function memoryRooms(startMs: number) {
   }[] = [];
   const limited: string[] = [];
   const grants: { network: string; rows: number; nowMs: number }[] = [];
+  const returns: { rows: number; day: number; nowMs: number }[] = [];
   const seenNetworks: (string | null)[] = [];
   const listCtx = createFakeDurableObjectState(ROOM_LIST_NAME);
-  const listObject = new RoomList(listCtx, {
-    ROOM_ALLOWANCE: { getByName: () => ({ grant: () => Promise.resolve(true) }) },
-  });
+  const listObject = new RoomList(listCtx);
   const list: RemoteRoomList = {
     claimRoom: (input) => listObject.claimRoom(input),
     releaseRoom: (roomId, code, nowMs) => listObject.releaseRoom(roomId, code, nowMs),
     replaceCode: (roomId, oldCode, candidates, nowMs) => listObject.replaceCode(roomId, oldCode, candidates, nowMs),
+    undoReplaceCode: (roomId, oldCode, newCode, nowMs) => listObject.undoReplaceCode(roomId, oldCode, newCode, nowMs),
+    retireCode: (roomId, code, nowMs) => listObject.retireCode(roomId, code, nowMs),
     resolveCode: (code, nowMs) => listObject.resolveCode(code, nowMs),
     resolveOpen: (listId, nowMs) => listObject.resolveOpen(listId, nowMs),
     ownedBy: (owner, nowMs) => listObject.ownedBy(owner, nowMs),
@@ -79,6 +80,7 @@ export function memoryRooms(startMs: number) {
         living.delete(roomId);
         return Promise.resolve(true);
       },
+      hasRoom: () => Promise.resolve(living.has(roomId)),
     };
   };
   const deps: RoomsDeps = {
@@ -89,6 +91,10 @@ export function memoryRooms(startMs: number) {
         grants.push({ network, rows, nowMs });
         if (state.allowance === "throws") return Promise.reject(new Error("the allowance failed"));
         return Promise.resolve(state.allowance);
+      },
+      returnRows: (rows, day, nowMs) => {
+        returns.push({ rows, day, nowMs });
+        return Promise.resolve();
       },
     },
     isHill: (hillId) => challengeHill(hillId) !== null,
@@ -105,5 +111,5 @@ export function memoryRooms(startMs: number) {
     if (response === null) return { status: 0, body: null, headers: new Headers() };
     return { status: response.status, body: await jsonOf(response), headers: response.headers };
   };
-  return { state, living, asked, created, limited, grants, seenNetworks, deps, send, listCtx, listObject };
+  return { state, living, asked, created, limited, grants, returns, seenNetworks, deps, send, listCtx, listObject };
 }

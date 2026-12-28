@@ -83,6 +83,9 @@ export function testAllowance(): TestAllowance {
       grants.push({ network, rows, nowMs, outcome: granted ? "granted" : "dayFull" });
       return granted;
     },
+    returnRows: async (rows, day, nowMs) => {
+      await object.returnRows(rows, day, nowMs);
+    },
   };
   const allowanceEnv = { getByName: () => remote };
   const listCtx = createFakeDurableObjectState(ROOM_LIST_NAME);
@@ -91,6 +94,8 @@ export function testAllowance(): TestAllowance {
     claimRoom: (input) => listObject.claimRoom(input),
     releaseRoom: (roomId, code, nowMs) => listObject.releaseRoom(roomId, code, nowMs),
     replaceCode: (roomId, oldCode, candidates, nowMs) => listObject.replaceCode(roomId, oldCode, candidates, nowMs),
+    undoReplaceCode: (roomId, oldCode, newCode, nowMs) => listObject.undoReplaceCode(roomId, oldCode, newCode, nowMs),
+    retireCode: (roomId, code, nowMs) => listObject.retireCode(roomId, code, nowMs),
     resolveCode: (code, nowMs) => listObject.resolveCode(code, nowMs),
     resolveOpen: (listId, nowMs) => listObject.resolveOpen(listId, nowMs),
     ownedBy: (owner, nowMs) => listObject.ownedBy(owner, nowMs),
@@ -121,12 +126,34 @@ export function newRoom(ctx: FakeDurableObjectState, allowance = testAllowance()
   return new MultiplayerRoom(ctx, allowance.env);
 }
 
+export function createRequest(
+  ctx: FakeDurableObjectState,
+  overrides: {
+    code?: string;
+    hillId?: string;
+    access?: "hidden" | "closed" | "open";
+    name?: string | null;
+    places?: number;
+    nowMs?: number;
+  } = {},
+) {
+  return {
+    id: ctx.id.name ?? CODE,
+    code: overrides.code ?? CODE,
+    hillId: overrides.hillId ?? HILL,
+    access: overrides.access ?? ("hidden" as const),
+    name: overrides.name ?? null,
+    places: overrides.places ?? ROOM.DEFAULT_PLACES,
+    nowMs: overrides.nowMs ?? T0,
+  };
+}
+
 export async function openRoom(
   allowance = testAllowance(),
 ): Promise<{ ctx: FakeDurableObjectState; room: MultiplayerRoom }> {
   const ctx = createFakeDurableObjectState(CODE);
   const room = newRoom(ctx, allowance);
-  if (!(await room.create(HILL, T0))) throw new Error("the test room was not created");
+  if (!(await room.create(createRequest(ctx)))) throw new Error("the test room was not created");
   return { ctx, room };
 }
 
@@ -202,7 +229,8 @@ export function apiWorld(allowance = testAllowance()) {
     return {
       create: (request) => made.room.create(request),
       fetch: (request: Request) => made.room.fetch(request),
-      endIfEmpty: (nowMs) => made.room.endIfEmpty(nowMs),
+      endIfEmpty: (owner, nowMs) => made.room.endIfEmpty(owner, nowMs),
+      hasRoom: () => made.room.hasRoom(),
     };
   };
   const env = {

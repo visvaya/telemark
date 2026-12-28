@@ -41,7 +41,11 @@ export function depsAt(nowMs: number, overrides: Partial<RoomDeps> = {}): RoomDe
 }
 
 export function newRoom(nowMs = T0): RoomState {
-  return createRoom("ACDEFG", HILL, nowMs);
+  return createRoom("ACDEFG", HILL, nowMs, {
+    id: "a".repeat(32),
+    networkKey: "b".repeat(64),
+    places: ROOM.DEFAULT_PLACES,
+  });
 }
 
 export function helloEvent(

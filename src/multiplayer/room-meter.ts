@@ -76,3 +76,47 @@ export const coversRound = (state: RoomState): boolean =>
 /** Whether the grant is low or of an earlier day, so outside a round the connection renews. */
 export const isLow = (state: RoomState, today: number): boolean =>
   state.meter.granted - state.meter.spent < ROOM.LOW_ROWS || state.meter.day < today;
+
+/** What a turn's list work costs the room's meter and whether it causes a report or a hidden transition. */
+export interface ListCharges {
+  charge: number;
+  report: boolean;
+  hidden: boolean;
+}
+
+/** Counts the list work a change causes, skipping a report when the grant would not keep the removal reserve. */
+export function planListCharges(
+  previous: RoomState,
+  next: RoomState,
+  nowMs: number,
+  baseCost: number,
+  reportedRevision: number | null,
+  listPending: boolean,
+  reservedRevision?: number,
+): ListCharges {
+  if (next.ended) return { charge: 0, report: false, hidden: false };
+  let charge = 0;
+  let report = false;
+  const hidden = next.access === "hidden" && previous.access !== "hidden";
+  if (next.code !== previous.code) charge += ROOM.LIST_CODE_ROWS;
+  if (hidden || (previous.access === "hidden" && next.access !== "hidden")) charge += ROOM.LIST_ACCESS_ROWS;
+  if (next.access !== "hidden") {
+    const reservedCovered =
+      previous.access === "hidden" && reservedRevision !== undefined && reservedRevision === next.listedRevision;
+    if (!reservedCovered) {
+      const revisionDiffers = next.listedRevision !== previous.listedRevision;
+      const last = previous.listedReportedAtMs ?? previous.createdAtMs;
+      let wants = revisionDiffers || reportedRevision === null || listPending;
+      if (reportedRevision !== null && reportedRevision !== next.listedRevision) wants = true;
+      if (!wants && nowMs - last >= ROOM.LIST_REPORT_AFTER_MS) wants = true;
+      if (
+        wants &&
+        next.meter.granted - next.meter.spent - baseCost - charge >= ROOM.LIST_REPORT_ROWS + ROOM.DELETE_ROWS
+      ) {
+        charge += ROOM.LIST_REPORT_ROWS;
+        report = true;
+      }
+    }
+  }
+  return { charge, report, hidden };
+}

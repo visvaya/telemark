@@ -46,19 +46,25 @@ export const ROOM = {
   ID_CHARS: 32,
   /** How long a replaced or released code is kept from being given out again. */
   CODE_RETIRE_MS: 86_400_000,
-  /** How long the list keeps a row whose room did not renew it. */
-  LIST_EXPIRE_MS: 10 * 60_000,
-  /** How often a listed room renews its row. */
-  LIST_RENEW_MS: 5 * 60_000,
+  /** How long the list keeps a row whose room did not report it for this long. */
+  LIST_EXPIRE_MS: 60 * 60_000,
+  /**
+   * A turn that writes anyway reports again when this long has passed since the last report. A living room has an
+   * event at least every IDLE_ROOM_MS (30 minutes), so a row is renewed within 20 + 30 < 60 minutes.
+   */
+  LIST_REPORT_AFTER_MS: 20 * 60_000,
   /** The most listed rooms the list holds. */
   LIST_MAX_ROOMS: 500,
   /** The most rows one request for the list returns. */
   LIST_RETURN_LIMIT: 50,
-  /** Rows granted to the list object at a time and the point where it asks for more. */
-  LIST_TOP_UP_ROWS: 120,
-  LIST_LOW_ROWS: 4,
-  /** A list target or written row is not counted after this reserve. */
-  LIST_RESERVE_ROWS: 2,
+  /** Rows a room holds in its grant for the list's claim of its code and its first row. */
+  LIST_CLAIM_ROWS: 6,
+  /** Rows a room counts for a report to the list: its meta row and its listed row. */
+  LIST_REPORT_ROWS: 2,
+  /** Rows a room counts for reserving or removing its listed row: its meta row and the row. */
+  LIST_ACCESS_ROWS: 2,
+  /** Rows a room counts for a new code claim: the list's meta row. */
+  LIST_CODE_ROWS: 1,
   /** Capital letters and digits without 0, O, 1, I, L, 5, S, 8, B and 2, which look alike. */
   CODE_ALPHABET: "34679ACDEFGHJKMNPQRTUVWXY",
   /** How long a player lost in the lobby may keep a place another player wants. */
@@ -80,20 +86,22 @@ export const ROOM = {
   MAX_ROWS_PER_DAY: 50_000,
   /** The most room rows one network may be granted in a UTC day. */
   MAX_NETWORK_ROWS_PER_DAY: 10_000,
-  /** Rows granted for making one room, covering its creation and deletion. */
-  MAKE_ROOM_ROWS: 12,
+  /** Rows granted for making one room, covering its creation, its list claim and its deletion. */
+  MAKE_ROOM_ROWS: 14,
   /** A join tops up a room whose grant is of an earlier day or has less than this left. */
   LOW_ROWS: 170,
   /** Rows a join grants to a room that is low. */
   TOP_UP_ROWS: 300,
   /** The most rows a round at its worst writes, not counting the deletion of the room. */
   ROUND_WORST_ROWS: 120,
-  /** Rows kept back from every grant for deleting the room's row and alarm. */
-  DELETE_ROWS: 2,
+  /** Rows kept back from every grant for deleting the room and removing its code and listed row. */
+  DELETE_ROWS: 4,
+  /** Unspent rows below this many are not worth a return call to the allowance. */
+  RETURN_MIN_ROWS: 20,
   FRAMES_PER_SECOND: JUMP_FRAMES_PER_SECOND,
   /** The protocol between the game and the room server. */
   PROTOCOL: 1,
-  SCHEMA_VERSION: 4,
+  SCHEMA_VERSION: 5,
   LIST_SCHEMA_VERSION: 1,
 } as const;
 
