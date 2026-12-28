@@ -116,6 +116,7 @@ test("a past day of the daily challenge, also asking before it deletes, passes a
   const result: Scan = { scanned: [], unverified: [] };
   await openPastChallengeDay(page, traits);
   await scan(page, "past day of the challenge", result);
+  await press(button(page, /twoje dane/i), traits);
   await press(button(page, "Usuń moje wyniki"), traits);
   await scan(page, "question before deleting the results", result);
   await recordUnverified(testInfo, result.unverified);

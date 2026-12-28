@@ -14,6 +14,7 @@ const dateNamer = (options: Intl.DateTimeFormatOptions): ((day: string) => strin
   return (day) => format.format(dayStartMs(day) ?? 0);
 };
 const dayNamer = () => dateNamer({ day: "numeric", month: "long" });
+const monthNamer = () => dateNamer({ month: "long" });
 
 /** The heading of a day's panel: the day, today by its name, and the hill. */
 export function dayHeading(
@@ -26,73 +27,111 @@ export function dayHeading(
   return hill === undefined ? name : T().dayHeading(name, UI_TEXT.hillLabel(hill.name, hill.kPointM));
 }
 
-/** The column of a day, 1 for Monday. */
-const weekdayOf = (day: string): number => ((new Date(dayStartMs(day) ?? 0).getUTCDay() + 6) % 7) + 1;
-/** Where the first day of a month stands; the others follow it. */
-const columnOf = (day: string) => (day.endsWith("-01") ? { gridColumnStart: weekdayOf(day) } : undefined);
+/** The month of a day, as the fold heading of the calendar shows it. */
+function monthOfDay(day: string, nameOf = monthNamer()): string {
+  return nameOf(day);
+}
+
+interface CalendarRow {
+  key: string;
+  leading: number;
+  days: string[];
+  trailing: number;
+}
+
+/** The weeks of a month, from its first day to its last, with the blanks before the first and after the last. */
+function monthWeeks(month: string): CalendarRow[] {
+  const startMs = dayStartMs(`${month}-01`) ?? 0;
+  const date = new Date(startMs);
+  const year = date.getUTCFullYear();
+  const monthIndex = date.getUTCMonth();
+  const lastDay = new Date(Date.UTC(year, monthIndex + 1, 0)).getUTCDate();
+  const days = Array.from({ length: lastDay }, (_, at) => `${month}-${String(at + 1).padStart(2, "0")}`);
+  const leading = (date.getUTCDay() + 6) % 7;
+  const rows: CalendarRow[] = [];
+  let at = 0;
+  let first = leading;
+  while (at < days.length) {
+    const weekDays = days.slice(at, at + 7 - first);
+    rows.push({
+      key: weekDays[0] ?? month,
+      leading: first,
+      days: weekDays,
+      trailing: first + weekDays.length === 7 ? 0 : 7 - first - weekDays.length,
+    });
+    at += weekDays.length;
+    first = 0;
+  }
+  return rows;
+}
+
 /** Any week from a Monday on, to name its days. */
 const WEEK = daysBetween("2027-01-04", "2027-01-10");
 
 interface CalendarProps {
   days: readonly string[];
+  firstDay: string;
   today: string;
   chosen: string;
   onChoose: (day: string, control: Element | null) => void;
 }
 
 /** The days to look at, month by month. One stop of the Tab key: the arrows go from day to day. */
-function DayCalendar({ days, today, chosen, onChoose }: CalendarProps) {
+function DayCalendar({ days, firstDay, today, chosen, onChoose }: CalendarProps) {
   const group = useId();
-  const nameOf = dayNamer();
-  const monthOf = dateNamer({ month: "long", year: "numeric" });
   const weekdayName = dateNamer({ weekday: "narrow" });
+  const monthTitle = dateNamer({ month: "long", year: "numeric" });
   const months = [...new Set(days.map((day) => day.slice(0, 7)))];
+  const canChoose = (day: string): boolean => day >= firstDay && day <= today;
   return (
     <fieldset className="challenge-calendar">
       <legend className="sr-only">{T().calendar}</legend>
-      {months.map((month) => {
-        const ofMonth = days.filter((day) => day.startsWith(month));
-        // The days of the month before the first one to look at are shown, but cannot be chosen.
-        const inMonth = daysBetween(`${month}-01`, ofMonth.at(-1) ?? month);
-        return (
-          <div key={month}>
-            <p className="note" aria-hidden="true">
-              {monthOf(`${month}-01`)}
-            </p>
-            <div className="calendar-days">
+      {months.map((month) => (
+        <table key={month} className="challenge-calendar-table" aria-label={monthTitle(`${month}-01`)}>
+          <thead>
+            <tr>
               {WEEK.map((day) => (
-                <span key={day} className="calendar-weekday" aria-hidden="true">
+                <th key={day} scope="col" className="calendar-weekday">
                   {weekdayName(day)}
-                </span>
+                </th>
               ))}
-              {inMonth.slice(0, -ofMonth.length).map((day) => (
-                <span key={day} className="calendar-day calendar-day-off" style={columnOf(day)} aria-hidden="true">
-                  {Number(day.slice(-2))}
-                </span>
-              ))}
-              {ofMonth.map((day) => (
-                <label
-                  key={day}
-                  className={day === chosen ? "calendar-day calendar-day-chosen" : "calendar-day"}
-                  style={columnOf(day)}
-                >
-                  <input
-                    type="radio"
-                    className="sr-only"
-                    name={group}
-                    checked={day === chosen}
-                    onChange={(e) => onChoose(day, e.currentTarget.parentElement)}
-                  />
-                  <span aria-hidden="true">{Number(day.slice(-2))}</span>
-                  <span className="sr-only">
-                    {dayHeading({ day, hillId: hillOfDay(dayStartMs(day) ?? 0).id }, today, nameOf)}
-                  </span>
-                </label>
-              ))}
-            </div>
-          </div>
-        );
-      })}
+            </tr>
+          </thead>
+          <tbody>
+            {monthWeeks(month).map((week) => (
+              <tr key={week.key}>
+                {week.leading > 0 && <td colSpan={week.leading} className="calendar-cell" aria-hidden="true" />}
+                {week.days.map((day) => {
+                  const name = dayHeading({ day, hillId: hillOfDay(dayStartMs(day) ?? 0).id }, today);
+                  return (
+                    <td key={day} className="calendar-cell">
+                      {canChoose(day) ? (
+                        <label className={day === chosen ? "calendar-day calendar-day-chosen" : "calendar-day"}>
+                          <input
+                            type="radio"
+                            className="sr-only"
+                            name={group}
+                            aria-label={name}
+                            checked={day === chosen}
+                            aria-current={day === today ? "date" : undefined}
+                            onChange={(e) => onChoose(day, e.currentTarget.parentElement)}
+                          />
+                          <span aria-hidden="true">{Number(day.slice(-2))}</span>
+                        </label>
+                      ) : (
+                        <span className="calendar-day calendar-day-off" aria-hidden="true">
+                          {Number(day.slice(-2))}
+                        </span>
+                      )}
+                    </td>
+                  );
+                })}
+                {week.trailing > 0 && <td colSpan={week.trailing} className="calendar-cell" aria-hidden="true" />}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      ))}
     </fieldset>
   );
 }
@@ -104,10 +143,7 @@ interface NavProps {
   shownDay: string | undefined;
 }
 
-/**
- * The ways to the other days: a step back or on, the first and today at once, and the calendar. A long section, so
- * it folds from its heading.
- */
+/** The ways between the days: the calendar and a step to the first, the day before, the day after or today. */
 export function DayNav({ challenge, firstDay, today, shownDay }: NavProps) {
   /** The control used and the day shown at that moment; null once the screen has followed the choice. */
   const chosenOn = useRef<{ day: string | undefined; control: Element | null } | null>(null);
@@ -129,15 +165,22 @@ export function DayNav({ challenge, firstDay, today, shownDay }: NavProps) {
     { label: T().firstDay, day: days[0] },
     { label: T().previousDay, day: days[at - 1] },
     { label: T().nextDay, day: days[at + 1] },
-    { label: T().today, day: today },
+    { label: T().todayButton, day: today },
   ];
+  const began = dayStartMs(firstDay) === null ? null : dayNamer()(firstDay);
   return (
-    <section className="replay-group">
-      <FoldHeading open={!folded} onToggle={() => challenge.setFolded((now) => ({ ...now, calendar: !folded }))}>
+    <section className="challenge-section">
+      <FoldHeading
+        open={!folded}
+        count={monthOfDay(chosen)}
+        onToggle={() => challenge.setFolded((now) => ({ ...now, calendar: !folded }))}
+      >
         {T().calendar}
       </FoldHeading>
       {!folded && (
         <>
+          <DayCalendar days={days} firstDay={firstDay} today={today} chosen={chosen} onChoose={turn} />
+          {began !== null && <p className="note">{T().beganOn(began)}</p>}
           <div className="challenge-steps">
             {steps.map(({ label, day }) => {
               const off = day === undefined || day === chosen;
@@ -145,7 +188,7 @@ export function DayNav({ challenge, firstDay, today, shownDay }: NavProps) {
                 <button
                   key={label}
                   type="button"
-                  className="row pixel-button small-button"
+                  className="row pixel-button"
                   aria-disabled={off}
                   onClick={(e) => !off && turn(day, e.currentTarget)}
                 >
@@ -154,7 +197,6 @@ export function DayNav({ challenge, firstDay, today, shownDay }: NavProps) {
               );
             })}
           </div>
-          <DayCalendar days={days} today={today} chosen={chosen} onChoose={turn} />
         </>
       )}
     </section>

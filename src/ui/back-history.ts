@@ -11,6 +11,7 @@ const HISTORY_SCREENS = [
   "more",
   "settings",
   "replays",
+  "replay-full",
   "jump",
   "contest-setup",
   "contest-resume",

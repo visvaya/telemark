@@ -1,0 +1,326 @@
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { CHALLENGE } from "../challenge/challenge-rules";
+import type { DayTable } from "../challenge/protocol";
+import { dayStartMs } from "../challenge/challenge-day";
+import { OWN_HILLS, type HillChoice } from "../game/hill-choice";
+import { UI_TEXT } from "../text/ui-text";
+import { resultText } from "./challenge-table";
+import type { ChallengeReplay } from "./challenge-replay";
+import { formatDistance, formatPoints } from "./number-text";
+import type { Challenge } from "./use-challenge";
+import { useFocusRescue } from "./use-focus-rescue";
+
+const T = () => UI_TEXT.challenge;
+
+interface JumpResultLike {
+  distanceM: number;
+  points: number;
+  fell: boolean;
+}
+
+interface AttemptRow {
+  number: number;
+  result: JumpResultLike;
+}
+
+const better = (a: JumpResultLike, b: JumpResultLike): boolean =>
+  a.points > b.points || (a.points === b.points && a.distanceM > b.distanceM);
+
+const dayText = (day: string): string =>
+  new Intl.DateTimeFormat(UI_TEXT.format.dateLocale, { day: "numeric", month: "long", timeZone: "UTC" }).format(
+    dayStartMs(day) ?? 0,
+  );
+
+/** The table when it is the day asked for, else none. */
+function tableOn(table: DayTable | null, day: string): DayTable | null {
+  if (table === null || table.day !== day) return null;
+  return table;
+}
+
+/** The last jump when it is of the day asked for, else none. */
+function lastOn(challenge: Challenge, day: string): Challenge["last"] {
+  const last = challenge.last;
+  return last?.day === day ? last : null;
+}
+
+/** The attempts of the day shown, the last of them when none were seen on this screen. */
+function attemptRowsOf(challenge: Challenge, day: string, attemptsLeft: number): AttemptRow[] {
+  const recorded = challenge.attempts[day] ?? [];
+  if (recorded.length > 0) return recorded.map((result, index) => ({ number: index + 1, result }));
+  const last = lastOn(challenge, day);
+  return last === null ? [] : [{ number: Math.max(1, CHALLENGE.ATTEMPTS_PER_DAY - attemptsLeft), result: last.result }];
+}
+
+/** What the result screen shows, worked out from the table, the last jump and the server's answer. */
+function resultModel(challenge: Challenge, table: DayTable | null, day: string, halfMetres: boolean) {
+  const onDay = tableOn(table, day);
+  const knownHill: HillChoice | undefined =
+    onDay === null ? undefined : OWN_HILLS.find((candidate) => candidate.id === onDay.hillId);
+  const own = onDay?.rows.find((row) => row.own);
+  const last = lastOn(challenge, day);
+  const sent = challenge.sending.at === "sent" && challenge.sending.day === day ? challenge.sending.result : null;
+  const attemptsLeft = sent?.attemptsLeft ?? onDay?.attemptsLeft ?? 0;
+  const rows = attemptRowsOf(challenge, day, attemptsLeft);
+  const candidates: JumpResultLike[] = rows.map((row) => row.result);
+  if (own !== undefined) candidates.push(own);
+  if (last !== null) candidates.push(last.result);
+  if (sent !== null) candidates.push(sent);
+  const best = candidates.reduce<JumpResultLike | null>(
+    (found, candidate) => (found === null || better(candidate, found) ? candidate : found),
+    null,
+  );
+  const bestAt = rows.findIndex(
+    (row) => best !== null && row.result.distanceM === best.distanceM && row.result.points === best.points,
+  );
+  const place = own?.place ?? sent?.place ?? null;
+  const shownLeft =
+    last !== null && sent === null
+      ? Math.min(attemptsLeft, CHALLENGE.ATTEMPTS_PER_DAY - Math.max(rows.length, 1))
+      : attemptsLeft;
+  const shownAttemptsLeft = Math.max(0, shownLeft);
+  const bestNote = last === null ? "" : T().yourJump(resultText(last.result, halfMetres));
+  const pointsText = best === null ? "" : T().points(formatPoints(best.points, "centimetre"));
+  const copied = [
+    T().title,
+    knownHill === undefined ? "" : UI_TEXT.hillLabel(knownHill.name, knownHill.kPointM),
+    best === null ? "" : UI_TEXT.replays.distance(formatDistance(best.distanceM, halfMetres), best.fell),
+    pointsText,
+    place === null ? "" : T().resultPlace(place),
+  ]
+    .filter((part) => part !== "")
+    .join(UI_TEXT.punctuation.list);
+  return { knownHill, last, attemptsLeft: shownAttemptsLeft, rows, best, bestAt, place, bestNote, pointsText, copied };
+}
+
+interface Props {
+  challenge: Challenge;
+  table: DayTable | null;
+  day: string;
+  halfMetres: boolean;
+  /** The id of the status line that describes the screen's title after a jump. */
+  outcomeId: string;
+  /** The watchable rows of the table of the day, shown beside the result on a computer. */
+  tableSection: ReactNode;
+  /** Takes the status line's element, for the screen to move the focus to it after a send. */
+  statusRef?: (node: HTMLDivElement | null) => void;
+  onTable: () => void;
+  onWatch: (watched: ChallengeReplay) => void;
+  onMenu: () => void;
+}
+
+/** Copies the result to the clipboard, or says that it could not. */
+function CopyResult({ text }: { text: string }) {
+  const [note, setNote] = useState("");
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setNote(T().resultCopied);
+    } catch {
+      setNote(T().copyFailed);
+    }
+  };
+  return (
+    <>
+      <button type="button" className="row pixel-button" onClick={() => void copy()}>
+        {T().copyResult}
+      </button>
+      {note !== "" && (
+        <p className="note" role="status">
+          {note}
+        </p>
+      )}
+    </>
+  );
+}
+
+/** The line with the points and the place, with what became of a jump still waiting to be sent. */
+function ResultStatus(p: {
+  outcomeId: string;
+  setOutcome: (node: HTMLDivElement | null) => void;
+  pointsText: string;
+  place: number | null;
+  bestNote: string;
+  busy: boolean;
+  waiting: boolean;
+  waitError: string | null;
+}) {
+  return (
+    <div id={p.outcomeId} role="status" className="challenge-result-status" tabIndex={-1} ref={p.setOutcome}>
+      {/* The words the challenge has always used for the result, read by a screen reader with the line below. */}
+      <span className="sr-only">
+        {p.bestNote}
+        {p.place === null ? "" : ` ${T().place(p.place)}`}
+      </span>
+      <p className="challenge-result-line">
+        {[p.pointsText, p.place === null ? "" : T().resultPlace(p.place)].filter((part) => part !== "").join(", ")}
+      </p>
+      {p.busy && <p className="note">{T().sending}</p>}
+      {p.waiting && <p className="note">{T().waiting.kept(CHALLENGE.ATTEMPT_LIFETIME_MS / 60_000)}</p>}
+      {p.waitError !== null && <p className="note">{p.waitError}</p>}
+    </div>
+  );
+}
+
+/** The attempts of the day in the table of the result. */
+function AttemptsTable(p: {
+  rows: readonly AttemptRow[];
+  bestAt: number;
+  attemptsLeft: number;
+  best: JumpResultLike | null;
+  halfMetres: boolean;
+}) {
+  return (
+    <table className="challenge-attempts" aria-label={T().attemptsTitle}>
+      <thead>
+        <tr>
+          <th scope="col">{T().attemptColumn}</th>
+          <th scope="col">{UI_TEXT.competition.columns.distance}</th>
+          <th scope="col">{UI_TEXT.competition.cupPoints}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {p.rows.length === 0 && p.best !== null && (
+          <tr>
+            <td>{Math.max(1, CHALLENGE.ATTEMPTS_PER_DAY - p.attemptsLeft)}</td>
+            <td>{UI_TEXT.replays.distance(formatDistance(p.best.distanceM, p.halfMetres), p.best.fell)}</td>
+            <td>{formatPoints(p.best.points, "centimetre")}</td>
+          </tr>
+        )}
+        {p.rows.map((row, index) => (
+          <tr key={row.number}>
+            <td>{index === p.bestAt ? T().attemptBest(row.number) : String(row.number)}</td>
+            <td>{UI_TEXT.replays.distance(formatDistance(row.result.distanceM, p.halfMetres), row.result.fell)}</td>
+            <td>{formatPoints(row.result.points, "centimetre")}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+/** The actions under the result. */
+function ResultActions(p: {
+  copied: string;
+  canReplay: boolean;
+  onReplay: () => void;
+  onTable: () => void;
+  onMenu: () => void;
+}) {
+  return (
+    <div className="challenge-result-actions">
+      <button type="button" className="row pixel-button main-action" onClick={p.onTable}>
+        {T().tableOfDay}
+      </button>
+      <CopyResult text={p.copied} />
+      <button type="button" className="row pixel-button" aria-disabled={!p.canReplay} onClick={p.onReplay}>
+        {T().replay}
+      </button>
+      <button type="button" className="row pixel-button" onClick={p.onMenu}>
+        {UI_TEXT.jumpScreen.exit}
+      </button>
+    </div>
+  );
+}
+
+/** The result of the last jump of the day: the best jump large, the attempts and the actions after it. */
+export function ChallengeResult({
+  challenge,
+  table,
+  day,
+  halfMetres,
+  outcomeId,
+  tableSection,
+  statusRef,
+  onTable,
+  onWatch,
+  onMenu,
+}: Props) {
+  const model = resultModel(challenge, table, day, halfMetres);
+  const resendRef = useRef<HTMLButtonElement>(null);
+  const ownOutcomeRef = useRef<HTMLDivElement>(null);
+  const rescueFocus = useFocusRescue();
+  const busy = challenge.sending.at === "sending";
+  const pending = challenge.saved?.pending ?? null;
+  const waiting = challenge.sending.at === "waiting" || (pending !== null && challenge.sending.at === "idle");
+  const waitError = challenge.sending.at === "waiting" ? T().errors[challenge.sending.error] : null;
+  const setOutcome = (node: HTMLDivElement | null) => {
+    ownOutcomeRef.current = node;
+    statusRef?.(node);
+  };
+  useEffect(() => {
+    if (busy && document.activeElement === resendRef.current) rescueFocus(() => ownOutcomeRef.current);
+  });
+  const wasBusy = useRef(busy);
+  useEffect(() => {
+    const done = wasBusy.current && !busy;
+    wasBusy.current = busy;
+    if (!done || ownOutcomeRef.current === null) return;
+    const active = document.activeElement;
+    const lost =
+      active === null ||
+      active === document.body ||
+      (active instanceof HTMLElement && active.matches("h1.screen-title"));
+    if (lost) ownOutcomeRef.current.focus({ preventScroll: true });
+  });
+  const replay = () => {
+    if (model.last === null || model.knownHill === undefined) return;
+    const source = challenge.replaySource(model.last);
+    if (source !== null) onWatch({ hill: model.knownHill, replay: source });
+  };
+  return (
+    <div className="challenge-result">
+      <div className="challenge-result-main">
+        <h2 className="screen-subtitle challenge-result-hill">
+          {model.knownHill === undefined ? "" : UI_TEXT.hillLabel(model.knownHill.name, model.knownHill.kPointM)}
+        </h2>
+        <p className="note">{T().resultNote(dayText(day), model.attemptsLeft)}</p>
+        <p className="challenge-best-label">{T().bestJump}</p>
+        <p className="challenge-best-distance">
+          {model.best === null
+            ? ""
+            : UI_TEXT.replays.distance(formatDistance(model.best.distanceM, halfMetres), model.best.fell)}
+        </p>
+        <ResultStatus
+          outcomeId={outcomeId}
+          setOutcome={setOutcome}
+          pointsText={model.pointsText}
+          place={model.place}
+          bestNote={model.bestNote}
+          busy={busy}
+          waiting={waiting}
+          waitError={waitError}
+        />
+        {(waiting || busy) && (
+          <button
+            type="button"
+            className="row pixel-button"
+            aria-disabled={busy}
+            ref={resendRef}
+            onClick={() => {
+              if (busy) return;
+              rescueFocus(() => ownOutcomeRef.current);
+              void challenge.resend();
+            }}
+          >
+            {T().resend}
+          </button>
+        )}
+        <AttemptsTable
+          rows={model.rows}
+          bestAt={model.bestAt}
+          attemptsLeft={model.attemptsLeft}
+          best={model.best}
+          halfMetres={halfMetres}
+        />
+      </div>
+      <div className="challenge-result-side">{tableSection}</div>
+      <ResultActions
+        copied={model.copied}
+        canReplay={model.last !== null && model.knownHill !== undefined}
+        onReplay={replay}
+        onTable={onTable}
+        onMenu={onMenu}
+      />
+    </div>
+  );
+}

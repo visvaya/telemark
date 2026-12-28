@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { TEXT, button, onEachMenuScreen, openPastChallengeDay, press } from "./support/app";
+import { TEXT, button, onEachMenuScreen, openPastChallengeDay, press, settingSwitch } from "./support/app";
 import { expect, test, type DeviceTraits } from "./support/fixtures";
 import { focusReport } from "./support/focus";
 import { layoutProblems } from "./support/layout-audit";
@@ -178,16 +178,17 @@ test("with forced colours the focus shows on a checkbox and on a number field", 
 }) => {
   test.skip(!traits.desktop, "the focus is moved with the keyboard, on a desktop");
   await openWithForcedColours(page, browserName);
-  await press(button(page, TEXT.replays), traits);
-  const rule = page.getByRole("checkbox", { name: "Usuwaj powtórki starsze niż (dni)" });
+  await press(button(page, TEXT.settings), traits);
+  const toggle = settingSwitch(page, "Podpowiedzi");
   // A key pressed first, so that the focus put on the box by the test is shown as the keyboard's.
   await page.keyboard.press("Tab");
-  await rule.focus();
+  await toggle.focus();
   expect(await focusChangesPixels(page), "focus on the checkbox").toBe(true);
-  // Switched on from the keyboard, the box enables the number field behind it.
+  // Switched on from the keyboard, the clean-up box enables the number field behind it.
+  const rule = page.getByRole("switch", { name: "Usuwaj po", exact: true });
   await rule.focus();
   await page.keyboard.press("Space");
-  const field = page.getByRole("spinbutton", { name: "Usuwaj powtórki starsze niż (dni)" });
+  const field = page.getByRole("spinbutton", { name: "Usuwaj po (dni)" });
   await field.focus();
   // Not by pixels: the caret of a focused field blinks, which alone makes two pictures differ.
   await expect(field).not.toHaveCSS("outline-style", "none");

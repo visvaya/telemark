@@ -5,9 +5,9 @@ import { expect, type DeviceTraits } from "./fixtures";
 
 export const heading = (page: Page) => page.getByRole("heading", { name: TEXT.challenge, level: 1 });
 export const nameField = (page: Page) => page.getByRole("textbox", { name: "Imię w tabeli" });
-export const rows = (page: Page) => page.getByRole("region", { name: "Tabela" }).getByRole("listitem");
+export const rows = (page: Page) => page.getByRole("table", { name: "Tabela dnia" }).locator("tbody tr");
 export const calendarDays = (page: Page) => page.getByRole("group", { name: "Kalendarz" }).getByRole("radio");
-export const startButton = (page: Page) => page.getByRole("button", { name: "Skacz", exact: true });
+export const startButton = (page: Page) => page.getByRole("button", { name: /^Skacz/ });
 export const said = (page: Page, text: string | RegExp) => page.getByRole("status").filter({ hasText: text });
 
 export async function openChallenge(page: Page, traits: DeviceTraits): Promise<void> {

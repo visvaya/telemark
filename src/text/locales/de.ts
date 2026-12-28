@@ -44,6 +44,9 @@ export const messages: Messages = {
     event: (n: number, of: number) => `${n} von ${of}`,
     starts: (name: string) => `startet ${name}`,
     nextEvent: (hill: string, n: number, of: number) => `${hill}, ${n} von ${of}`,
+    state: "Status",
+    offline: "ohne Internet",
+    replays: "Wiederholungen",
   },
   fileNotRead: "Die gewählte Datei ließ sich nicht lesen. Du kannst sie noch einmal wählen.",
   nameLettersMissing:
@@ -363,14 +366,14 @@ export const messages: Messages = {
 
   challenge: {
     title: "Tägliche Herausforderung",
-    intro: (attempts: number) =>
-      `Eine Schanze und derselbe Wind für alle. Du hast ${attempts} Versuche am Tag, und der beste kommt in die Tabelle. Ein Versuch zählt erst nach dem Absprung.`,
+    intro:
+      "Eine Schanze und derselbe Wind für alle. In die Tabelle kommt der beste Versuch, und ein Versuch zählt erst nach dem Absprung.",
     today: "Heute",
     dayHeading: (day: string, hillLabel: string) => `${day}: ${hillLabel}`,
     calendar: "Kalender",
-    firstDay: "Erster Tag",
-    previousDay: "Vorheriger Tag",
-    nextDay: "Nächster Tag",
+    firstDay: "Erster",
+    previousDay: "Vorheriger",
+    nextDay: "Nächster",
     nextHill: (time: string) => `Neue Schanze um\u00a0${time}\u00a0Uhr.`,
     dayPast: "Dieser Tag ist vorbei. Du kannst dir die Tabelle und die Sprünge ansehen.",
     attemptsLeft: (count: number) => `Verbleibende Versuche: ${count}`,
@@ -437,13 +440,37 @@ export const messages: Messages = {
       used: "Der Versuch ist verbraucht: Beim Verlassen geht dieser Sprung verloren.",
       scored: "Das Ergebnis des Sprungs zählt.",
     },
+    todayButton: "Heute",
+    attemptOf: (left: number, all: number) => `Versuch ${left} von ${all}`,
+    bestJump: "Bester Sprung",
+    attemptsTitle: "Versuche",
+    attemptColumn: "Versuch",
+    attemptBest: (number: number) => `${number} bester`,
+    resultNote: (day: string, left: number) =>
+      left === 0 ? `${day}, die heutigen Versuche sind aufgebraucht` : `${day}, Versuche übrig: ${left}`,
+    resultPlace: (place: number) => `Platz ${place}`,
+    copyResult: "Ergebnis kopieren",
+    resultCopied: "Das Ergebnis ist kopiert.",
+    copyFailed: "Das Ergebnis konnte nicht kopiert werden: du kannst es noch einmal versuchen.",
+    offlineTitle: "Keine Verbindung",
+    offlineNote: "Der Rest des Spiels funktioniert ohne Netzwerk.",
+    watchAfter: "Die Sprünge dieses Tages kannst du nach seinem Ende ansehen.",
+    tableOfDay: "Tabelle des Tages",
+    jumperColumn: "Springer",
+    distanceColumn: "Weite",
+    replay: "Wiederholung",
+    keptData: "Deine Daten",
+    beganOn: (day: string) => `Die Herausforderung begann am ${day}: frühere Tage gibt es nicht.`,
+    tableCount: (count: number) => `Tabelle, ${count} Spieler`,
+    myPlace: "Mein Platz",
+    fromTop: "Von oben",
   },
 
   replays: {
     title: "Wiederholungen",
     intro:
       "Hier liegen die Wiederholungen der Schanzenrekorde, gespeicherte und letzte Sprünge sowie geladene Wiederholungen: .rpl-Dateien aus DSJ2 und Wiederholungsdateien dieses Spiels. Ein Schanzenrekord wird von selbst gespeichert; einen anderen Sprung speicherst du im Sprung- oder Wiederholungsmenü: „Letzten Sprung speichern“.",
-    load: "Wiederholungen laden (*.rpl, Wiederholungsdatei *.json oder Archiv *.zip)",
+    load: "Wiederholungen laden",
     needsGame:
       "Wie|der|ho|lun|gen aus DSJ2 brau|chen Schan|zen aus DSJ2, und die er|schei|nen, so|bald die DSJ2-Da|tei|en im Haupt|me|nü ge|la|den sind.",
     notReplay: "Das ist kei|ne DSJ2-Wie|der|ho|lungs|da|tei (.rpl).",
@@ -452,7 +479,7 @@ export const messages: Messages = {
     noHill: (hillNumber: number) =>
       `Die ge|la|de|ne Dsj.exe hat kei|ne Schan|ze Nr. ${hillNumber}, von der die|se Wie|der|ho|lung stammt.`,
     groups: { record: "Schanzenrekorde", kept: "Gespeichert", recent: "Letzte Sprünge", loaded: "Geladen" },
-    empty: "Noch keine Wiederholungen gespeichert.",
+    empty: "Hier ist noch nichts",
     row: (distance: string, total: string, date: string, size: string) =>
       `${distance} · ${total}\u00a0Pkt. · ${date} · ${size}`,
     when: (day: string, time: string) => `${day}\u00a0${time}`,
@@ -483,7 +510,7 @@ export const messages: Messages = {
     foldedSelected: (count: number) => `Ausgewählt: ${count}`,
     selectAll: "Alle auswählen",
     selectNone: "Auswahl aufheben",
-    exportSelected: (count: number) => `Auswahl exportieren (${count})`,
+    exportSelected: "Exportieren",
     removeSelected: (count: number) => `Auswahl löschen (${count})`,
     confirmRemoveSelected: (count: number) => `Wirklich ${count} ${replayWord(count)} löschen?`,
     exportTitle: "Wiederholungen aus Telemark",
@@ -560,6 +587,19 @@ export const messages: Messages = {
       "Die|ser Sprung lässt sich nicht als .rpl spei|chern. Ei|ne DSJ2-Da|tei fasst et|wa 15 s Ver|än|de|rung der Vor|la|ge (mit Maus, Fin|ger oder Kip|pen), und in die|sem Sprung hat sie län|ger ge|dau|ert, zum Bei|spiel nach ei|nem Sturz.",
     rplUnfitDiffers:
       "Die|ser Sprung lässt sich nicht als .rpl spei|chern: Die DSJ2-Da|tei wür|de ei|nen an|de|ren Sprung ab|spie|len.",
+    emptyNote: "Ein Schanzenrekord speichert sich selbst. Einen anderen Sprung kannst du nach der Landung behalten.",
+    tidy: "Aufräumen",
+    deleteTitle: (count: number, records: boolean) =>
+      `${count} ${replayWord(count)}${records ? " der Rekorde" : ""} löschen?`,
+    deleteNote: "Die Wiederholungen dieser Sprünge verschwinden. Sie lassen sich nicht wiederherstellen.",
+    toDelete: "Zu löschen",
+    leave: "Behalten",
+    oldestSummary: (count: number) => `${count} Wiederholungen, ohne Rekorde`,
+    noSpaceTitle: "Kein Platz mehr",
+    noSpaceNote: (used: string, budget: string) =>
+      `Wiederholungen belegen ${used} von ${budget}. Dieser Sprung ist nicht gespeichert. Lösche ältere Wiederholungen oder speichere sie in eine Datei.`,
+    dontSave: "Nicht speichern",
+    listTitle: "Liste",
   },
 
   gameFiles: {

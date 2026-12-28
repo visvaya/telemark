@@ -18,6 +18,8 @@ export type Screen =
   | { kind: "more" }
   | { kind: "settings" }
   | { kind: "replays" }
+  /** The replays screen when a jump asked to be kept found no room for it. */
+  | { kind: "replay-full" }
   /** A jump screen; with a replay of the original, it plays that first and says what is to be known of it. */
   | {
       kind: "jump";

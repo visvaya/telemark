@@ -1,9 +1,9 @@
-import { useRef, useState } from "react";
+import { Fragment, useRef, useState, type RefObject } from "react";
 import { fetchReplay } from "../challenge/challenge-client";
-import { CHALLENGE } from "../challenge/challenge-rules";
 import type { DayTable, TableRow } from "../challenge/protocol";
 import { OWN_HILLS } from "../game/hill-choice";
 import { UI_TEXT } from "../text/ui-text";
+import { boardSlice } from "./board-rows";
 import { challengeReplay, type ChallengeReplay } from "./challenge-replay";
 import { FoldHeading } from "./fold-heading";
 import { formatDistance, formatPoints } from "./number-text";
@@ -19,18 +19,22 @@ export function resultText(result: { distanceM: number; points: number; fell: bo
   return [distance, T().points(formatPoints(result.points, "centimetre"))].join(UI_TEXT.punctuation.parts);
 }
 
-interface Props {
+interface RowsProps {
   table: DayTable;
   /** Whether the day's jumps can be watched by now. */
   watchable: boolean;
-  folded: boolean;
-  onFold: (folded: boolean) => void;
   halfMetres: boolean;
   onWatch: (watched: ChallengeReplay) => void;
+  /** Whether the whole long table is shown, rather than the top rows, the player's own and the last. */
+  whole: boolean;
+  /** The player's own row, for a screen that scrolls to it. */
+  ownRowRef?: RefObject<HTMLTableRowElement | null>;
 }
 
+const OWN_ROW_ARROW = "M0 0h1v7H0zM1 1h1v5H1zM2 2h1v3H2zM3 3h1v1H3z";
+
 /** Fetches a row's jump to watch it; what went wrong is said under the row. */
-function useWatch(day: string, onWatch: Props["onWatch"]) {
+function useWatch(day: string, onWatch: RowsProps["onWatch"]) {
   const [problem, setProblem] = useState<{ id: number; text: string } | null>(null);
   const busy = useRef(false);
   const onScreen = useOnScreen();
@@ -53,66 +57,156 @@ function useWatch(day: string, onWatch: Props["onWatch"]) {
   return { problem, watch };
 }
 
-/** The best jumps of a day, and the player's own wherever it is. A long section, so it folds from its heading. */
-export function ChallengeTable(props: Props) {
-  const { table, folded, onFold } = props;
-  return (
-    <section className="replay-group" aria-label={T().tableName}>
-      <FoldHeading open={!folded} count={table.playerCount} onToggle={() => onFold(!folded)}>
-        {T().tableName}
-      </FoldHeading>
-      {/* New for each day, so that nothing said of one day's row stays; the heading keeps its focus. */}
-      <TableRows key={table.day} {...props} />
-    </section>
-  );
-}
-
-function TableRows({ table, watchable, folded, halfMetres, onWatch }: Props) {
+/** The place, the name, distance and points of a day: the best rows, with the player's own wherever it is. */
+export function ChallengeTableRows({ table, watchable, halfMetres, onWatch, whole, ownRowRef }: RowsProps) {
   const { problem, watch } = useWatch(table.day, onWatch);
   const { rows } = table;
+  const { items } = boardSlice(rows, (row) => row.own, whole);
   return (
     <>
       {/* There before anything goes wrong, so that a screen reader hears what the row says. */}
       <p className="sr-only" role="status">
         {problem?.text}
       </p>
-      {!folded && rows.length === 0 && <p className="note">{T().empty}</p>}
-      {!folded && rows.length > 0 && !watchable && (
-        <p className="note">{T().watchLater(CHALLENGE.ATTEMPT_LIFETIME_MS / 60_000)}</p>
+      {rows.length === 0 && <p className="note">{T().empty}</p>}
+      {rows.length > 0 && (
+        <table className="challenge-table" aria-label={T().tableOfDay}>
+          <thead>
+            <tr>
+              <th scope="col" className="challenge-place-head">
+                {UI_TEXT.competition.columns.placeShort}
+              </th>
+              <th scope="col" className="challenge-name-head">
+                {T().jumperColumn}
+              </th>
+              <th scope="col" className="challenge-distance-head">
+                <span aria-hidden="true">{T().distanceColumn}</span>
+                <span className="sr-only">{T().distanceColumn}</span>
+              </th>
+              <th scope="col" className="challenge-points-head">
+                {UI_TEXT.competition.cupPoints}
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {items.map((item) => {
+              if (item.kind === "skipped") {
+                return (
+                  <tr key={`skipped-${item.after}`} className="challenge-skipped-row">
+                    <td colSpan={4}>
+                      <svg
+                        role="img"
+                        aria-label={UI_TEXT.competition.skippedPlaces}
+                        width="30"
+                        height="6"
+                        viewBox="0 0 10 2"
+                        shapeRendering="crispEdges"
+                      >
+                        <path fill="currentColor" d="M0 0h2v2H0zM4 0h2v2H4zM8 0h2v2H8z" />
+                      </svg>
+                    </td>
+                  </tr>
+                );
+              }
+              const { row } = item;
+              const name = T().placeName(row.place, row.name);
+              const tag = row.tag;
+              return (
+                <Fragment key={row.id}>
+                  <tr
+                    className={row.own ? "challenge-row challenge-own-row" : "challenge-row"}
+                    ref={row.own ? ownRowRef : undefined}
+                  >
+                    <td className="challenge-place">
+                      {row.own && (
+                        <svg
+                          className="challenge-own-arrow"
+                          role="img"
+                          aria-label={UI_TEXT.competition.yourRow}
+                          width="8"
+                          height="14"
+                          viewBox="0 0 4 7"
+                          shapeRendering="crispEdges"
+                        >
+                          <path fill="currentColor" d={OWN_ROW_ARROW} />
+                        </svg>
+                      )}
+                      <span>{`${row.place}.`}</span>
+                    </td>
+                    <td className="challenge-name">
+                      <span className="challenge-name-text">{row.name}</span>
+                      {tag !== null && <span className="challenge-tag">{` ${tag}`}</span>}
+                      {watchable && (
+                        <button
+                          type="button"
+                          className="row pixel-button small-button challenge-watch"
+                          aria-label={T().watchJump(name + (tag === null ? "" : UI_TEXT.punctuation.parts + tag))}
+                          onClick={() => void watch(row)}
+                        >
+                          {T().watch}
+                        </button>
+                      )}
+                    </td>
+                    <td className="challenge-distance">
+                      {UI_TEXT.replays.distance(formatDistance(row.distanceM, halfMetres), row.fell)}
+                    </td>
+                    <td className="challenge-points">{formatPoints(row.points, "centimetre")}</td>
+                  </tr>
+                  {problem?.id === row.id && (
+                    <tr className="challenge-problem-row">
+                      <td colSpan={4}>
+                        <p className="note error">{problem.text}</p>
+                      </td>
+                    </tr>
+                  )}
+                </Fragment>
+              );
+            })}
+          </tbody>
+        </table>
       )}
-      {!folded && rows.length > 0 && (
-        <ul className="replay-list">
-          {rows.map((row, at) => {
-            const name = T().placeName(row.place, row.name);
-            const tag = row.tag === null ? "" : UI_TEXT.punctuation.parts + row.tag;
-            // The server sends the player's own row after the best ones when it is further down.
-            const further = at >= CHALLENGE.TABLE_ROW_COUNT;
-            return (
-              <li key={row.id} className={further ? "replay-row challenge-further" : "replay-row"}>
-                <span className="replay-row-hill">
-                  {row.own ? T().ownName(name) : name}
-                  {/* In a colour of its own, which a name that looks like a tag cannot have. */}
-                  <span className="challenge-tag">{tag}</span>
-                </span>
-                <span className="replay-row-detail">{resultText(row, halfMetres)}</span>
-                {watchable && (
-                  <span className="replay-row-actions challenge-watch">
-                    <button
-                      type="button"
-                      className="row pixel-button small-button"
-                      aria-label={T().watchJump(name + tag)}
-                      onClick={() => void watch(row)}
-                    >
-                      {T().watch}
-                    </button>
-                  </span>
-                )}
-                {problem?.id === row.id && <p className="note error">{problem.text}</p>}
-              </li>
-            );
-          })}
-        </ul>
-      )}
+      {rows.length > 0 && !watchable && <p className="note">{T().watchAfter}</p>}
     </>
+  );
+}
+
+interface Props {
+  table: DayTable;
+  /** Whether the day's jumps can be watched by now. */
+  watchable: boolean;
+  folded: boolean;
+  onFold: (folded: boolean) => void;
+  halfMetres: boolean;
+  onWatch: (watched: ChallengeReplay) => void;
+}
+
+/** The best jumps of a day, and the player's own wherever it is. A long section, so it folds from its heading. */
+export function ChallengeTable(props: Props) {
+  const { table, folded, onFold } = props;
+  const [whole, setWhole] = useState(false);
+  const canExpand = boardSlice(table.rows, (row) => row.own, false).canExpand;
+  return (
+    <section className="challenge-section" aria-label={T().tableName}>
+      <FoldHeading open={!folded} count={table.playerCount} onToggle={() => onFold(!folded)}>
+        {T().tableName}
+      </FoldHeading>
+      {/* New for each day, so that nothing said of one day's row stays; the heading keeps its focus. */}
+      {!folded && (
+        <div key={table.day} className="challenge-table-wrap">
+          <ChallengeTableRows
+            table={table}
+            watchable={props.watchable}
+            halfMetres={props.halfMetres}
+            onWatch={props.onWatch}
+            whole={whole}
+          />
+          {canExpand && (
+            <button type="button" className="row pixel-button" aria-expanded={whole} onClick={() => setWhole(!whole)}>
+              {whole ? UI_TEXT.competition.less : UI_TEXT.competition.wholeTable}
+            </button>
+          )}
+        </div>
+      )}
+    </section>
   );
 }

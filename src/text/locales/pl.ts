@@ -187,6 +187,9 @@ export const messages = {
     event: (n: number, of: number) => `${n} z ${of}`,
     starts: (name: string) => `zaczyna ${name}`,
     nextEvent: (hill: string, n: number, of: number) => `${hill}, ${n} z ${of}`,
+    state: "Stan",
+    offline: "bez internetu",
+    replays: "Powtórek",
   },
   /** A file the player chose, which the browser could not read (moved, deleted, no permission, not on the device). */
   fileNotRead: "Nie udało się odczytać wybranego pliku. Można go wybrać jeszcze raz.",
@@ -561,14 +564,14 @@ export const messages = {
   /** The daily challenge: one hill and one wind for everyone, and a table of the best jumps. */
   challenge: {
     title: "Wyzwanie dnia",
-    intro: (attempts: number) =>
-      `Jedna skocznia i~ten sam wiatr dla wszystkich. Masz ${attempts} próby dziennie, a~do tabeli liczy się najlepsza. Próba liczy się dopiero po wybiciu.`,
+    intro:
+      "Jedna skocznia i ten sam wiatr dla wszystkich. Do tabeli liczy się najlepsza próba, a próba liczy się dopiero po wybiciu.",
     today: "Dziś",
     dayHeading: (day: string, hillLabel: string) => `${day}: ${hillLabel}`,
     calendar: "Kalendarz",
-    firstDay: "Pierwszy dzień",
-    previousDay: "Poprzedni dzień",
-    nextDay: "Następny dzień",
+    firstDay: "Pierwszy",
+    previousDay: "Poprzedni",
+    nextDay: "Następny",
     nextHill: (time: string) => `Nowa skocznia o\u00a0${time}.`,
     dayPast: "Ten dzień już się skończył. Możesz obejrzeć tabelę i\u00a0skoki.",
     attemptsLeft: (count: number) => `Pozostałe próby: ${count}`,
@@ -630,6 +633,30 @@ export const messages = {
       used: "Próba jest już zużyta: po wyjściu ten skok przepadnie.",
       scored: "Wynik skoku się liczy.",
     },
+    todayButton: "Dzisiaj",
+    attemptOf: (left: number, all: number) => `próba ${left} z ${all}`,
+    bestJump: "Najlepszy skok",
+    attemptsTitle: "Próby",
+    attemptColumn: "Próba",
+    attemptBest: (number: number) => `${number} najlepsza`,
+    resultNote: (day: string, left: number) =>
+      left === 0 ? `${day}, dzisiejsze próby są już wykorzystane` : `${day}, pozostało prób: ${left}`,
+    resultPlace: (place: number) => `${place}. miejsce`,
+    copyResult: "Kopiuj wynik",
+    resultCopied: "Wynik jest skopiowany.",
+    copyFailed: "Nie udało się skopiować wyniku: możesz spróbować ponownie.",
+    offlineTitle: "Brak połączenia",
+    offlineNote: "Reszta gry działa bez sieci.",
+    watchAfter: "Skoki z tego dnia obejrzysz po jego zakończeniu.",
+    tableOfDay: "Tabela dnia",
+    jumperColumn: "Skoczek",
+    distanceColumn: "Odległość",
+    replay: "Powtórka",
+    keptData: "twoje dane",
+    beganOn: (day: string) => `Wyzwanie ruszyło ${day}: wcześniejszych dni nie ma.`,
+    tableCount: (count: number) => `Tabela, ${count} graczy`,
+    myPlace: "Moje miejsce",
+    fromTop: "Od początku",
   },
 
   /** The screen for replays of the original game. */
@@ -637,7 +664,7 @@ export const messages = {
     title: "Powtórki",
     intro:
       "Tu znajdują się powtórki rekordów skoczni, zachowane i ostatnie skoki oraz wczytane powtórki: pliki .rpl z DSJ2 i pliki powtórek tej gry. Rekord skoczni zapisuje się sam; inny skok zachowasz w menu skoku albo powtórki: „Zachowaj ostatni skok”.",
-    load: "Wczytaj powtórki (*.rpl, plik powtórek *.json albo archiwum *.zip)",
+    load: "Wczytaj powtórki",
     needsGame:
       "Po|wtór|ki z~DSJ2 po|trze|bu|ją skocz|ni z~DSJ2, a~te po|ja|wią się po wczy|ta|niu pli|ków DSJ2 w~me|nu głów|nym.",
     notReplay: "To nie jest plik po|wtór|ki DSJ2 (.rpl).",
@@ -647,7 +674,7 @@ export const messages = {
       `Wczy|ta|ny Dsj.exe nie ma skocz|ni nr ${hillNumber}, z~któ|rej jest ta po|wtór|ka.`,
     groups: { record: "Rekordy skoczni", kept: "Zachowane", recent: "Ostatnie skoki", loaded: "Wczytane" },
     /** The heading of a group that folds: its name and how many replays it holds. */
-    empty: "Nie ma jeszcze zapisanych powtórek.",
+    empty: "Jeszcze nic tu nie ma",
     /** One replay of the list: its result, its date and what it weighs. */
     row: (distance: string, points: string, date: string, size: string) =>
       `${distance} · ${points}\u00a0pkt · ${date} · ${size}`,
@@ -683,7 +710,7 @@ export const messages = {
     foldedSelected: (count: number) => `Zaznaczone: ${count}`,
     selectAll: "Zaznacz wszystkie",
     selectNone: "Odznacz wszystkie",
-    exportSelected: (count: number) => `Eksportuj zaznaczone (${count})`,
+    exportSelected: "Eksportuj",
     removeSelected: (count: number) => `Usuń zaznaczone (${count})`,
     confirmRemoveSelected: (count: number) => `Na pewno usunąć ${count} ${REPLAY_WORD[pluralForm(count)]}?`,
     exportTitle: "Powtórki z gry Telemark",
@@ -759,6 +786,19 @@ export const messages = {
     rplUnfitMotion:
       "Tego sko|ku nie da się za|pi|sać jako .rpl. Plik DSJ2 mieś|ci oko|ło 15 s po|chy|la|nia (my|szą, pal|cem albo prze|chy|łem), a~w tym sko|ku trwa|ło ono dłu|żej, na przy|kład po upad|ku.",
     rplUnfitDiffers: "Tego sko|ku nie da się za|pi|sać jako .rpl: plik DSJ2 od|two|rzył|by inny skok.",
+    emptyNote: "Rekord skoczni zapisuje się sam. Inny skok zachowasz po lądowaniu.",
+    tidy: "Porządki",
+    deleteTitle: (count: number, records: boolean) =>
+      `Usunąć ${count} ${REPLAY_WORD[pluralForm(count)]}${records ? " rekordów" : ""}?`,
+    deleteNote: "Znikną powtórki tych skoków. Nie da się ich odzyskać.",
+    toDelete: "Do usunięcia",
+    leave: "Zostaw",
+    oldestSummary: (count: number) => `${count} powtórek, bez rekordów`,
+    noSpaceTitle: "Nie ma już miejsca",
+    noSpaceNote: (used: string, budget: string) =>
+      `Powtórki zajmują ${used} z ${budget}. Ten skok nie jest zapisany. Żeby zrobić miejsce, wystarczy usunąć starsze powtórki albo zapisać je do pliku.`,
+    dontSave: "Nie zapisuj",
+    listTitle: "Lista",
   },
 
   gameFiles: {

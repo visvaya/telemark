@@ -48,8 +48,9 @@ export function useReplayShelf(settings: ReplaySettings) {
   const [storeName, setStoreName] = useState(store.name);
   // Whether the browser offers a store at all; where it does not, the replays screen says so on its own.
   const [offered] = useState(() => store.name !== "memory");
-  // The groups of the replays screen the player folded: kept while the game is open, not stored.
-  const [folded, setFolded] = useState<ReadonlySet<ShelfKind>>(new Set());
+  // The groups of the replays screen the player folded: kept while the game is open, not stored. The last jumps
+  // and the loaded ones start folded; the records and the kept ones start open.
+  const [folded, setFolded] = useState<ReadonlySet<ShelfKind>>(new Set(["recent", "loaded"]));
   const { maxAgeDays, maxSizeKb } = settings;
   const cleanup = useRef(cleanupOf(settings));
   // oxlint-disable-next-line react/refs -- the clean-up reads the ref when a shelf is taken from the store, not in a render
@@ -65,6 +66,17 @@ export function useReplayShelf(settings: ReplaySettings) {
   const change = (next: (current: Shelf, rules: ShelfCleanup) => Shelf) =>
     update((before) => {
       const after = cleanedShelf(next(before, cleanup.current), cleanup.current, new Date());
+      // A replay kept or loaded opens its group, even when the change was made while another screen was shown.
+      for (const kind of ["kept", "loaded"] as const) {
+        if (after.some((e) => e.kind === kind && !before.some((old) => old.id === e.id))) {
+          setFolded((current) => {
+            if (!current.has(kind)) return current;
+            const opened = new Set(current);
+            opened.delete(kind);
+            return opened;
+          });
+        }
+      }
       sync.changed(before, after);
       return after;
     });

@@ -44,6 +44,7 @@ import { MenuScreen, type MenuScreenTarget } from "./menu-screen";
 import { OutfitScreen } from "./outfit-screen";
 import type { SetupFolds } from "./setup-parts";
 import { ReplaysScreen } from "./replays-screen";
+import { useReplayFullScreen } from "./replay-full-screen";
 import { ChallengeRoute } from "./challenge-route";
 import { useChallenge } from "./use-challenge";
 import { screenTitle } from "./screen-title";
@@ -51,6 +52,7 @@ import type { OriginalSoundFiles } from "./settings-controls";
 import { SettingsScreen } from "./settings-screen";
 import { setFold, type SettingsSection } from "./settings-folds";
 import { useOfflineState } from "./use-offline-state";
+import type { UpdateControls } from "./use-offline-state";
 import { usePageSounds, type PageSounds } from "./use-sound-engine";
 import { saveSync } from "./save-sync";
 import { useFocusRules } from "./use-focus-rules";
@@ -702,10 +704,8 @@ function sideProps(
   show: (next: Screen) => void,
   back: () => void,
   focusOnEntry: boolean,
-): Omit<
-  SideProps,
-  "kind" | "privacy" | "originalSounds" | "sounds" | "languageFailed" | "settingsFolded" | "onSettingsFold"
-> {
+  settingsFolds: ReturnType<typeof useSettingsFolds>,
+): Omit<SideProps, "kind" | "privacy" | "originalSounds" | "sounds" | "languageFailed"> {
   return {
     settings: save.settings,
     onSettings,
@@ -716,6 +716,8 @@ function sideProps(
       const hill = OWN_HILLS[0];
       if (hill !== undefined) show({ kind: "jump", hill });
     },
+    settingsFolded: settingsFolds.folded,
+    onSettingsFold: settingsFolds.onFold,
   };
 }
 
@@ -767,6 +769,27 @@ function openFromMenu(
   navigate({ kind: next });
 }
 
+/** The daily challenge's screens, or null on another screen. */
+function challengeScreen(
+  screen: Screen,
+  context: PlayContext,
+  challenge: ReturnType<typeof useChallenge>,
+  show: (next: Screen) => void,
+  updates: UpdateControls | null,
+): ReactElement | null {
+  if (screen.kind !== "challenge" && screen.kind !== "challenge-jump") return null;
+  return (
+    <ChallengeRoute
+      {...context}
+      screen={screen}
+      challenge={challenge}
+      show={show}
+      updates={updates}
+      onTraining={() => show({ kind: "hills" })}
+    />
+  );
+}
+
 interface AppProps {
   /** Whether the address of the page asked for the diagnostics of the jump loop. */
   diagnostics: boolean;
@@ -811,13 +834,14 @@ export function App({ diagnostics, privacy }: AppProps) {
   });
   const flow = useContestFlow(show, keptContest.resumeKept);
 
+  const replayFull = useReplayFullScreen(replays, show);
   const context: PlayContext = {
     ...keptContest,
     save,
     recordSave,
     onSettings,
     onFinished,
-    keepJump: replays.keepJump,
+    keepJump: replayFull.keepJump,
     hills: allHills,
     navigated,
     diagnostics,
@@ -829,15 +853,14 @@ export function App({ diagnostics, privacy }: AppProps) {
   };
   const contestShown = contestScreen(screen, context);
   if (contestShown) return contestShown;
-  if (screen.kind === "challenge" || screen.kind === "challenge-jump") {
-    return <ChallengeRoute {...context} screen={screen} challenge={challenge} show={show} updates={offline.updates} />;
-  }
+  const challengeShown = challengeScreen(screen, context, challenge, show, offline.updates);
+  if (challengeShown) return challengeShown;
   if (screen.kind === "jump") return jumpScreen(screen, context, ghost, show);
-  const side = {
-    ...sideProps(stored, save, onSettings, show, back, navigated),
-    settingsFolded: settingsFolds.folded,
-    onSettingsFold: settingsFolds.onFold,
-  };
+  const side = sideProps(stored, save, onSettings, show, back, navigated, settingsFolds);
+  if (screen.kind === "replay-full") {
+    const full = replayFull.fullScreen(navigated);
+    if (full !== null) return full;
+  }
   if (screen.kind === "replays") {
     return (
       <ReplaysScreen
@@ -845,6 +868,8 @@ export function App({ diagnostics, privacy }: AppProps) {
         hills={[...OWN_HILLS, ...originalHills]}
         originalHills={originalHills}
         onPlay={(hill, replay, replayNote) => show({ kind: "jump", hill, replay, replayNote })}
+        onOpenSettings={() => show({ kind: "settings" })}
+        onTrain={() => show({ kind: "hills" })}
         {...side}
       />
     );

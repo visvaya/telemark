@@ -147,11 +147,13 @@ async function replaysScreen(walk: Walk): Promise<void> {
   await visit("replays");
   await tap(walk, button(walk, t.replays.selectAll));
   await visit("replays, all selected");
-  await tap(walk, startingWith(walk, t.replays.removeSelected(5).split("(")[0] ?? ""));
+  await tap(walk, button(walk, t.replays.remove));
   await visit("replays, the question before removing");
+  await tap(walk, button(walk, t.replays.leave));
   await tap(walk, button(walk, t.replays.selectNone));
   await tap(walk, button(walk, t.replays.removeOldest));
   await visit("replays, the question before removing the oldest");
+  await tap(walk, button(walk, t.replays.leave));
   // The seeded jumps are not real ones: watching one finds that out.
   await tap(walk, page.getByRole("listitem").first().getByRole("button").first());
   await expect(page.getByRole("status")).not.toHaveText("");
@@ -471,13 +473,14 @@ async function dailyChallenge(walk: Walk): Promise<void> {
   await tap(walk, button(walk, t.menu.challenge));
   await expect(page.getByText(texts.empty)).toBeVisible();
   await visit("daily challenge");
-  await tap(walk, button(walk, texts.calendar));
+  const calendar = startingWith(walk, texts.calendar);
+  if ((await calendar.getAttribute("aria-expanded")) === "false") await tap(walk, calendar);
   await visit("daily challenge, the calendar unfolded");
-  await tap(walk, button(walk, texts.jump));
+  await tap(walk, startingWith(walk, texts.jump));
   await expect(page.getByText(texts.nameMissing)).toBeVisible();
   await visit("daily challenge, no name");
   await page.getByRole("textbox", { name: texts.name }).fill("Jussi");
-  await tap(walk, button(walk, texts.jump));
+  await tap(walk, startingWith(walk, texts.jump));
   await expect(page.locator("canvas")).toBeVisible();
   await visit("challenge jump");
   await openJumpMenu(walk);
@@ -488,11 +491,15 @@ async function dailyChallenge(walk: Walk): Promise<void> {
     if (!(await heading(walk, texts.title).isVisible())) await pressPicture(walk);
     await expect(heading(walk, texts.title)).toBeVisible({ timeout: 500 });
   }).toPass();
-  await expect(page.getByRole("listitem")).toContainText("Jussi");
   await visit("daily challenge, after a jump");
+  await tap(walk, button(walk, texts.tableOfDay));
+  await expect(page.getByRole("table", { name: texts.tableOfDay })).toContainText("Jussi");
+  await visit("daily challenge, the table of the day");
+  await tap(walk, button(walk, t.back));
   await tap(walk, button(walk, texts.previousDay));
   await expect(button(walk, texts.watchJump(texts.placeName(1, "Jussi")))).toBeVisible();
   await visit("daily challenge, a past day");
+  await tap(walk, button(walk, texts.keptData));
   await tap(walk, button(walk, texts.forget));
   await visit("daily challenge, the question before deleting");
   await tap(walk, button(walk, texts.confirmForget));
@@ -501,7 +508,7 @@ async function dailyChallenge(walk: Walk): Promise<void> {
   // An answer the game cannot read counts as none, and the browser logs no error for it.
   await page.route("**/api/challenge/**", (route) => route.fulfill({ body: "" }));
   await tap(walk, button(walk, texts.nextDay));
-  await expect(page.getByText(texts.errors.offline)).toBeVisible();
+  await expect(page.getByText(texts.offlineTitle)).toBeVisible();
   await visit("daily challenge, no server");
 }
 

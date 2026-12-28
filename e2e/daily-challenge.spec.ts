@@ -53,7 +53,14 @@ const PAST_EDGE_M = -3;
 test.use({ serviceWorkers: "block" });
 test.beforeEach(({ page }) => page.addInitScript(() => Reflect.deleteProperty(Navigator.prototype, "serviceWorker")));
 
-const attemptsLeft = (page: Page, count: number) => page.getByText(`Pozostałe próby: ${count}`, { exact: true });
+const attemptsLeft = (page: Page, count: number) =>
+  page.getByRole("button", { name: new RegExp(`^Skacz próba ${count} z 3$`) });
+
+/** Opens the kept data of the challenge, which starts folded. */
+async function openData(page: Page, traits: DeviceTraits): Promise<void> {
+  const fold = button(page, /twoje dane/i);
+  if ((await fold.getAttribute("aria-expanded")) === "false") await press(fold, traits);
+}
 const storedChallenge = (page: Page) => storedSave(page, CHALLENGE_KEY);
 
 /** Opens the jump of an attempt under the name already in the field, and leaves the gate. */
@@ -115,9 +122,10 @@ test("a whole jump of the challenge goes into the table under the player's name"
   await expect(said(page, "Miejsce w tabeli: 1.")).toBeVisible();
   await expect(said(page, /^Wynik skoku: /)).toBeVisible();
   await expect(heading(page)).toHaveAccessibleDescription(/Miejsce w tabeli: 1\./);
-  await expect(attemptsLeft(page, 2)).toHaveCount(1);
+  await expect(page.locator(".challenge-best-distance")).toContainText(outcome.distance ?? "");
+  await press(button(page, "Tabela dnia"), traits);
   await expect(rows(page)).toHaveCount(1);
-  await expect(rows(page)).toContainText("1. Ala (ty)");
+  await expect(rows(page)).toContainText("Ala");
   await expect(rows(page)).toContainText(outcome.distance ?? "");
   // The jumps of the day are not watched while it lasts.
   await expect(rows(page).getByRole("button")).toHaveCount(0);
@@ -167,10 +175,11 @@ test("a day has three attempts and no more", async ({ page, traits }) => {
   await openMenu(page);
   await openChallenge(page, traits);
   await nameField(page).fill("Ala");
-  for (const left of [2, 1, 0]) {
+  for (const left of [2, 1]) {
     await useAttempt(page, traits);
     await expect(attemptsLeft(page, left)).toBeVisible();
   }
+  await useAttempt(page, traits);
   await expect(page.getByText("Dzisiejsze próby są już wykorzystane.")).toBeVisible();
   await expect(startButton(page)).toHaveCount(0);
   // Nothing left to name: no jump of the day is in the table.
@@ -193,8 +202,8 @@ test("a name in the table is changed without a jump, and tells players of one na
   await keepChallenge(page, { key: OTHER_PLAYER_KEY, name: "Jussi", days: [dayAt(dayMs)], pending: null });
   await openChallenge(page, traits);
   const change = button(page, "Zmień imię");
-  const own = rows(page).filter({ hasText: "(ty)" });
-  await expect(own).toContainText("Jussi (ty)");
+  const own = page.locator("tr.challenge-own-row");
+  await expect(own).toContainText("Jussi");
   await expect(change).toHaveCount(0);
 
   const [refused = ""] = BLOCKED_PARTS;
@@ -206,15 +215,16 @@ test("a name in the table is changed without a jump, and tells players of one na
 
   await nameField(page).fill("Ala");
   await press(change, traits);
-  await expect(own).toContainText(/Ala \(ty\) · [0-9A-F]{3}/);
-  await expect(rows(page).filter({ hasNotText: "(ty)" })).toContainText(/Ala · [0-9A-F]{3}/);
+  await expect(own).toContainText(/Ala\s+[0-9A-F]{3}/);
+  await expect(page.locator("tr.challenge-row:not(.challenge-own-row)")).toContainText(/Ala\s+[0-9A-F]{3}/);
   await expect(change).toHaveCount(0);
   await expect(page.getByText("Imię w tabeli jest zmienione.")).toBeFocused();
-  await expect(attemptsLeft(page, 0)).toBeVisible();
+  await expect(page.getByText("Dzisiejsze próby są już wykorzystane.")).toBeVisible();
   expect(net.posts).toEqual([{ action: "name", body: { day: dayAt(dayMs), name: "Ala" } }]);
   expect(await storedChallenge(page)).toMatchObject({ name: "Ala" });
 
   // With the results goes what was said of the name in them.
+  await openData(page, traits);
   await press(button(page, "Usuń moje wyniki"), traits);
   await press(button(page, "Na pewno usunąć twoje wyniki?"), traits);
   await expect(own).toHaveCount(0);
@@ -245,7 +255,7 @@ test("a kept jump arrives before the name is changed, as it brings its own", asy
   await press(button(page, "Zmień imię"), traits);
   await expect(button(page, "Pytam serwer…")).toBeVisible();
   release();
-  await expect(rows(page)).toContainText("1. Ala (ty)");
+  await expect(rows(page)).toContainText("Ala");
   expect(arrived).toEqual(["jump", "name"]);
 });
 
@@ -254,18 +264,16 @@ test("the jumps of a past day can be watched, and the way back is to that day", 
 
   await openMenu(page);
   await openChallengeCalendar(page, traits);
-  await press(button(page, "Poprzedni dzień"), traits);
-  await expect(rows(page)).toContainText("1. Jussi");
+  await press(button(page, "Poprzedni"), traits);
+  await expect(rows(page)).toContainText("Jussi");
   await expect(page.getByText("Ten dzień już się skończył.")).toBeVisible();
   await expect(startButton(page)).toHaveCount(0);
   await press(button(page, "Obejrzyj skok: 1. Jussi"), traits);
   await expect(jumpCanvas(page)).toBeVisible();
-  // By the button: a key pressed the moment the picture is there can come before the jump listens for it.
-  await press(button(page, TEXT.pause), traits);
-  await press(button(page, BACK_TO_CHALLENGE), traits);
+  await press(page.locator(".replay-controls").getByRole("button", { name: BACK_TO_CHALLENGE }), traits);
   await expect(heading(page)).toBeVisible();
-  await expect(rows(page)).toContainText("1. Jussi");
-  await expect(button(page, "Następny dzień")).toHaveAttribute("aria-disabled", "false");
+  await expect(rows(page)).toContainText("Jussi");
+  await expect(button(page, "Następny")).toHaveAttribute("aria-disabled", "false");
 });
 
 test("a clock a day ahead adds no day to the calendar on the way back from a replay", async ({ page, traits }) => {
@@ -273,11 +281,10 @@ test("a clock a day ahead adds no day to the calendar on the way back from a rep
   await page.clock.install({ time: Date.now() + DAY_MS });
   await openMenu(page);
   await openChallengeCalendar(page, traits);
-  await press(button(page, "Poprzedni dzień"), traits);
+  await press(button(page, "Poprzedni"), traits);
   await press(button(page, "Obejrzyj skok: 1. Jussi"), traits);
-  await press(button(page, TEXT.pause), traits);
-  await press(button(page, BACK_TO_CHALLENGE), traits);
-  await expect(rows(page)).toContainText("1. Jussi");
+  await press(page.locator(".replay-controls").getByRole("button", { name: BACK_TO_CHALLENGE }), traits);
+  await expect(rows(page)).toContainText("Jussi");
   // Today of the server and the 30 days before it.
   await expect(calendarDays(page)).toHaveCount(31);
 });
@@ -293,6 +300,7 @@ test("the player's results are deleted on a second press, and the used attempt s
   await useAttempt(page, traits);
 
   await challengeTableHere(page);
+  await openData(page, traits);
   await press(button(page, "Usuń moje wyniki"), traits);
   await press(button(page, "Na pewno usunąć twoje wyniki?"), traits);
   await expect(page.getByText("Wyniki są usunięte. Wykorzystane dziś próby zostają wykorzystane.")).toBeVisible();
@@ -314,7 +322,7 @@ test.describe("without the server", () => {
     net.down = true;
     await openMenu(page);
     await openChallenge(page, traits);
-    await expect(page.getByText(OFFLINE, { exact: true })).toBeVisible();
+    await expect(page.getByText("Brak połączenia", { exact: true })).toBeVisible();
 
     net.down = false;
     const release = await hold(page, "today");
@@ -362,7 +370,7 @@ test.describe("without the server", () => {
     await context.setOffline(true);
     await context.setOffline(false);
     await expect(said(page, "Miejsce w tabeli: 1.")).toBeVisible();
-    await expect(rows(page)).toContainText("1. Ala (ty)");
+    await expect(rows(page)).toContainText("Ala");
     expect(await storedChallenge(page)).toMatchObject({ pending: null });
   });
 
@@ -419,14 +427,16 @@ test.describe("without the server", () => {
 
   test("a jump sent again while another day is looked at is told there", async ({ page, traits }) => {
     await keepAJump(page, traits);
+    await press(button(page, "Tabela dnia"), traits);
+    await press(button(page, "Wstecz"), traits);
     await unfoldCalendar(page, traits);
-    await press(button(page, "Poprzedni dzień"), traits);
+    await press(button(page, "Poprzedni"), traits);
     // Today's table stays until the other day's is here.
     await expect(startButton(page)).toHaveCount(0);
     await press(button(page, "Wyślij ponownie"), traits);
     await expect(said(page, "Miejsce w tabeli: 1.")).toBeFocused();
     // On that day only: the place is one in the table of the jump's own day.
-    await press(button(page, "Poprzedni dzień"), traits);
+    await press(button(page, "Poprzedni"), traits);
     await expect(said(page, "Miejsce w tabeli: 1.")).toHaveCount(0);
   });
 
@@ -436,6 +446,8 @@ test.describe("without the server", () => {
     test("of the kept jump, it is read before the next attempt starts", async ({ page, traits }) => {
       const net = await keepAJump(page, traits);
       await refuse(page, "jump", "expired");
+      await press(button(page, "Tabela dnia"), traits);
+      await press(button(page, "Wstecz"), traits);
       await press(startButton(page), traits);
       await expect(said(page, "Skoku nie dało się zapisać: od startu próby minęło ponad 15 minut.")).toBeVisible();
       expect(net.posts.filter((post) => post.action === "attempt")).toHaveLength(1);
@@ -461,6 +473,7 @@ test.describe("without the server", () => {
     await openChallenge(page, traits);
     await expect(startButton(page)).toBeVisible();
     await page.route("**/api/challenge/today", (route) => route.abort("internetdisconnected"));
+    await openData(page, traits);
     await press(button(page, "Usuń moje wyniki"), traits);
     await press(button(page, "Na pewno usunąć twoje wyniki?"), traits);
 
@@ -480,26 +493,27 @@ test("a change of day is said, and the button pressed stays on the screen", asyn
   await expect(said(page, "Dziś:")).toHaveCount(0);
 
   const release = await hold(page, dayAt(Date.now() - DAY_MS));
-  await press(button(page, "Poprzedni dzień"), traits);
+  await press(button(page, "Poprzedni"), traits);
   await expect(said(page, "Wczytuję tabelę…")).toHaveCount(1);
   // The table before stays until the new one is here, so the page keeps its height.
   await expect(page.getByRole("region", { name: "Tabela" })).toBeVisible();
-  await expect(button(page, "Poprzedni dzień")).toBeInViewport();
+  await expect(button(page, "Poprzedni")).toBeInViewport();
   release();
-  await expect(rows(page)).toContainText("1. Jussi");
+  await expect(rows(page)).toContainText("Jussi");
   const past = await page.getByRole("heading", { level: 2 }).first().innerText();
   await expect(said(page, past)).toHaveCount(1);
-  await expect(button(page, "Poprzedni dzień")).toBeInViewport();
+  await expect(button(page, "Poprzedni")).toBeInViewport();
 
-  await press(button(page, "Następny dzień"), traits);
+  await press(button(page, "Następny"), traits);
   await expect(said(page, "Dziś:")).toHaveCount(1);
-  await expect(button(page, "Następny dzień")).toBeInViewport();
+  await expect(button(page, "Następny")).toBeInViewport();
 });
 
 test("a day already said is not said again when its table is asked for anew", async ({ page, traits }) => {
   await openPastChallengeDay(page, traits);
   const past = await page.getByRole("heading", { level: 2 }).first().innerText();
   await expect(said(page, past)).toHaveCount(1);
+  await openData(page, traits);
   await press(button(page, "Usuń moje wyniki"), traits);
   await press(button(page, "Na pewno usunąć twoje wyniki?"), traits);
   await expect(rows(page)).toHaveCount(0);
@@ -531,11 +545,11 @@ test("the jumps of a day can be watched as soon as the server gives them", async
   await page.clock.install({ time: atMs });
   await openMenu(page);
   await openChallengeCalendar(page, traits);
-  await press(button(page, "Poprzedni dzień"), traits);
+  await press(button(page, "Poprzedni"), traits);
   await expect(rows(page)).toHaveCount(1);
   const watch = rows(page).getByRole("button");
   await expect(watch).toHaveCount(0);
-  const later = page.getByText("Skoki z tego dnia można obejrzeć 15 minut po jego zakończeniu.");
+  const later = page.getByText("Skoki z tego dnia obejrzysz po jego zakończeniu.");
   await expect(later).toBeVisible();
 
   net.aheadMs += 11 * MINUTE_MS;
@@ -549,6 +563,7 @@ test("the results are not deleted while a start is still being asked for", async
   await openMenu(page);
   await keepChallenge(page, { key: OTHER_PLAYER_KEY, name: "Ala", days: [], pending: null });
   await openChallenge(page, traits);
+  await openData(page, traits);
   const forget = button(page, "Usuń moje wyniki");
   const release = await hold(page, "attempt");
   await press(startButton(page), traits);
@@ -568,9 +583,9 @@ test("the end of a day is said once", async ({ page, traits }) => {
   await expect(startButton(page)).toBeVisible();
   const ended = said(page, "Tamten dzień się skończył: poniżej jest nowa skocznia.");
   const lookBack = async () => {
-    await press(button(page, "Poprzedni dzień"), traits);
+    await press(button(page, "Poprzedni"), traits);
     await expect(startButton(page)).toHaveCount(0);
-    await press(button(page, "Następny dzień"), traits);
+    await press(button(page, "Następny"), traits);
     await expect(startButton(page)).toBeVisible();
   };
 
@@ -590,11 +605,13 @@ test("the result of a jump is told on its own day only", async ({ page, traits }
   await playJump(page, traits);
   await goOn(page, traits);
   await expect(said(page, "Miejsce w tabeli: 1.")).toBeVisible();
+  await press(button(page, "Tabela dnia"), traits);
+  await press(button(page, "Wstecz"), traits);
 
-  await press(button(page, "Poprzedni dzień"), traits);
+  await press(button(page, "Poprzedni"), traits);
   await expect(startButton(page)).toHaveCount(0);
   await expect(said(page, "Miejsce w tabeli: 1.")).toHaveCount(0);
-  await press(button(page, "Następny dzień"), traits);
+  await press(button(page, "Następny"), traits);
   await expect(said(page, "Miejsce w tabeli: 1.")).toBeVisible();
 });
 
@@ -609,9 +626,13 @@ test("an attempt left open goes with the deleted results, and the next jump take
   await startAttempt(page, traits);
   // By the button: on the gate the mouse is still free, and a key pressed this early can come before its listener.
   await press(button(page, TEXT.pause), traits);
-  await press(button(page, BACK_TO_CHALLENGE), traits);
+  await press(
+    page.getByRole("dialog", { name: "Menu skoku" }).getByRole("button", { name: BACK_TO_CHALLENGE }),
+    traits,
+  );
 
   await challengeTableHere(page);
+  await openData(page, traits);
   await press(button(page, "Usuń moje wyniki"), traits);
   const release = await hold(page, "forget");
   await press(button(page, "Na pewno usunąć twoje wyniki?"), traits);
@@ -729,7 +750,7 @@ test.describe("when the server refuses", () => {
     const answerName = await hold(page, "name");
     await press(button(page, "Zmień imię"), traits);
     sendJump();
-    await expect(rows(page)).toContainText("1. Ala (ty)");
+    await expect(rows(page)).toContainText("Ala");
     await expect(button(page, "Pytam serwer…")).toBeVisible();
     answerName();
     await expect(page.getByText("Serwer nie odpowiedział poprawnie. Możesz spróbować za chwilę.")).toBeFocused();
@@ -740,7 +761,7 @@ test.describe("when the server refuses", () => {
     const sendJump = await openWithAnotherName(page, traits);
     await button(page, "Zmień imię").focus();
     sendJump();
-    await expect(rows(page)).toContainText("1. Ala (ty)");
+    await expect(rows(page)).toContainText("Ala");
     await expect(nameField(page)).toBeFocused();
   });
 
@@ -780,8 +801,8 @@ test.describe("when the server refuses", () => {
     await serveChallenge(page, await apiWithYesterdaysJump());
     await openMenu(page);
     await openChallengeCalendar(page, traits);
-    await press(button(page, "Poprzedni dzień"), traits);
-    await expect(rows(page)).toContainText("1. Jussi");
+    await press(button(page, "Poprzedni"), traits);
+    await expect(rows(page)).toContainText("Jussi");
     const region = page.getByRole("region", { name: "Tabela" }).getByRole("status");
     await expect(region).toHaveCount(1);
     await refuse(page, "*/replay/*", "failed");

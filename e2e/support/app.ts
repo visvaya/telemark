@@ -144,6 +144,7 @@ export const phoneLayout = (page: Page, traits: DeviceTraits): boolean =>
  */
 export async function showBuiltInHillDetails(page: Page, traits: DeviceTraits): Promise<void> {
   if (phoneLayout(page, traits)) await press(builtInHill(page), traits);
+  else await builtInHill(page).focus();
 }
 
 /** From the hill list to the jump screen of the built-in hill. */
@@ -278,7 +279,7 @@ export async function challengeTableHere(page: Page): Promise<void> {
   await expect(page.getByRole("region", { name: "Tabela" })).toBeVisible({ timeout: TABLE_BACK_MS });
 }
 
-/** Unfolds the calendar with its buttons, which starts folded and stays as left. */
+/** Unfolds the calendar with its buttons, which stays as left. */
 export async function unfoldCalendar(page: Page, traits: DeviceTraits): Promise<void> {
   await challengeTableHere(page);
   const fold = button(page, "Kalendarz");
@@ -299,8 +300,8 @@ export async function openPastChallengeDay(page: Page, traits: DeviceTraits): Pr
   await keepChallenge(page, challenge);
   await press(button(page, TEXT.challenge), traits);
   await unfoldCalendar(page, traits);
-  await press(button(page, "Poprzedni dzień"), traits);
-  await expect(page.getByRole("region", { name: "Tabela" }).getByRole("listitem")).toContainText("Jussi (ty)");
+  await press(button(page, "Poprzedni"), traits);
+  await expect(page.getByRole("table", { name: "Tabela dnia" })).toContainText("Jussi");
 }
 
 /** A record on the built-in hill, as a jump there would keep it; the save must exist already (a change writes it). */

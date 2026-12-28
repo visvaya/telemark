@@ -45,6 +45,9 @@ export const messages: Messages = {
     event: (n: number, of: number) => `${n} / ${of}`,
     starts: (name: string) => `aloittaa ${name}`,
     nextEvent: (hill: string, n: number, of: number) => `${hill}, ${n} / ${of}`,
+    state: "Tila",
+    offline: "ilman verkkoa",
+    replays: "Uusintoja",
   },
   fileNotRead: "Valittua tiedostoa ei voitu lukea. Voit valita sen uudelleen.",
   nameLettersMissing: "Pelissä ei ole tällaisia kirjaimia tai merkkejä: voit kirjoittaa nimen latinalaisin kirjaimin.",
@@ -361,14 +364,14 @@ export const messages: Messages = {
 
   challenge: {
     title: "Päivän haaste",
-    intro: (attempts: number) =>
-      `Sama mäki ja sama tuuli kaikille. Sinulla on ${attempts} yritystä päivässä, ja paras niistä pääsee taulukkoon. Yritys lasketaan vasta ponnistuksen jälkeen.`,
+    intro:
+      "Yksi mäki ja sama tuuli kaikille. Taulukkoon lasketaan paras yritys, ja yritys lasketaan vasta ponnistuksen jälkeen.",
     today: "Tänään",
     dayHeading: (day: string, hillLabel: string) => `${day}: ${hillLabel}`,
     calendar: "Kalenteri",
-    firstDay: "Ensimmäinen päivä",
-    previousDay: "Edellinen päivä",
-    nextDay: "Seuraava päivä",
+    firstDay: "Ensimmäinen",
+    previousDay: "Edellinen",
+    nextDay: "Seuraava",
     nextHill: (time: string) => `Uusi mäki kello\u00a0${time}.`,
     dayPast: "Tämä päivä on päättynyt. Voit katsoa taulukkoa ja hyppyjä.",
     attemptsLeft: (count: number) => `Yrityksiä jäljellä: ${count}`,
@@ -432,13 +435,37 @@ export const messages: Messages = {
       used: "Yritys on jo käytetty: jos poistut, tämä hyppy menetetään.",
       scored: "Hypyn tulos lasketaan.",
     },
+    todayButton: "Tänään",
+    attemptOf: (left: number, all: number) => `yritys ${left}/${all}`,
+    bestJump: "Paras hyppy",
+    attemptsTitle: "Yritykset",
+    attemptColumn: "Yritys",
+    attemptBest: (number: number) => `${number} paras`,
+    resultNote: (day: string, left: number) =>
+      left === 0 ? `${day}, tämän päivän yritykset on käytetty` : `${day}, yrityksiä jäljellä: ${left}`,
+    resultPlace: (place: number) => `sija ${place}`,
+    copyResult: "Kopioi tulos",
+    resultCopied: "Tulos on kopioitu.",
+    copyFailed: "Tulosta ei voitu kopioida: voit yrittää uudelleen.",
+    offlineTitle: "Ei yhteyttä",
+    offlineNote: "Muu peli toimii ilman verkkoa.",
+    watchAfter: "Tämän päivän hypyt voi katsoa päivän päätyttyä.",
+    tableOfDay: "Päivän taulukko",
+    jumperColumn: "Hyppääjä",
+    distanceColumn: "Pituus",
+    replay: "Toisto",
+    keptData: "Tietosi",
+    beganOn: (day: string) => `Haaste alkoi ${day}: aiempia päiviä ei ole.`,
+    tableCount: (count: number) => `Taulukko, ${count} hyppääjää`,
+    myPlace: "Oma sija",
+    fromTop: "Alusta",
   },
 
   replays: {
     title: "Uusinnat",
     intro:
       "Täällä ovat mäkiennätysten uusinnat, säilytetyt ja viimeisimmät hypyt sekä ladatut uusinnat: DSJ2:n .rpl-tiedostot ja tämän pelin uusintatiedostot. Mäkiennätys tallentuu itsestään; muun hypyn säilytät hypyn tai uusinnan valikossa: ”Säilytä viimeisin hyppy”.",
-    load: "Tuo uusintoja (*.rpl, uusintatiedosto *.json tai arkisto *.zip)",
+    load: "Lataa uusinnat",
     needsGame:
       "DSJ2-uusinnat tar|vit|se|vat DSJ2:n mäet, ja ne tulevat näkyviin, kun DSJ2-tiedostot on ladattu pää|va|li|kos|sa.",
     notReplay: "Tämä ei ole DSJ2:n uu|sin|ta|tie|dos|to (.rpl).",
@@ -447,7 +474,7 @@ export const messages: Messages = {
     noHill: (hillNumber: number) =>
       `Ladatussa Dsj.exe-tie|dos|tos|sa ei ole mäkeä nro ${hillNumber}, josta tämä uusinta on.`,
     groups: { record: "Mäkiennätykset", kept: "Säilytetyt", recent: "Viimeisimmät hypyt", loaded: "Ladatut" },
-    empty: "Tallennettuja uusintoja ei vielä ole.",
+    empty: "Täällä ei ole vielä mitään",
     row: (distance: string, points: string, date: string, size: string) =>
       `${distance} · ${points}\u00a0p · ${date} · ${size}`,
     when: (day: string, time: string) => `${day}\u00a0${time}`,
@@ -474,7 +501,7 @@ export const messages: Messages = {
     foldedSelected: (count: number) => `Valittuja: ${count}`,
     selectAll: "Valitse kaikki",
     selectNone: "Poista valinnat",
-    exportSelected: (count: number) => `Vie valitut (${count})`,
+    exportSelected: "Vie",
     removeSelected: (count: number) => `Poista valitut (${count})`,
     confirmRemoveSelected: (count: number) =>
       `Poistetaanko varmasti ${count} ${plural(count, { one: "uusinta", other: "uusintaa" })}?`,
@@ -543,6 +570,19 @@ export const messages: Messages = {
     rplUnfitMotion:
       "Tätä hyppyä ei voi tallentaa .rpl-muodossa. DSJ2-tie|dos|toon mahtuu noin 15 sekuntia nojan säätöä (hiirellä, sormella tai kal|lis|ta|mal|la), ja tässä hypyssä sitä kesti kauemmin, esi|mer|kik|si kaa|tu|mi|sen jälkeen.",
     rplUnfitDiffers: "Tätä hyppyä ei voi tallentaa .rpl-muodossa: DSJ2-tiedosto toistaisi erilaisen hypyn.",
+    emptyNote: "Mäen ennätys tallentuu itsestään. Toisen hypyn voit säästää laskeutumisen jälkeen.",
+    tidy: "Siivoa",
+    deleteTitle: (count: number, records: boolean) =>
+      `Poistetaanko ${count} ${count === 1 ? "uusinta" : "uusintaa"}${records ? " ennätyksistä" : ""}?`,
+    deleteNote: "Näiden hyppyjen uusinnat katoavat. Niitä ei voi palauttaa.",
+    toDelete: "Poistettavat",
+    leave: "Jätä",
+    oldestSummary: (count: number) => `${count} uusintaa, ilman ennätyksiä`,
+    noSpaceTitle: "Tilaa ei ole enää",
+    noSpaceNote: (used: string, budget: string) =>
+      `Uusinnat vievät ${used} / ${budget}. Tätä hyppyä ei ole tallennettu. Poista vanhempia uusintoja tai tallenna ne tiedostoon.`,
+    dontSave: "Älä tallenna",
+    listTitle: "Luettelo",
   },
 
   gameFiles: {

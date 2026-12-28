@@ -1,4 +1,4 @@
-import { useRef, useState, type ChangeEvent, type RefObject } from "react";
+import { useEffect, useRef, useState, type ChangeEvent, type RefObject } from "react";
 import type { HillChoice } from "../game/hill-choice";
 import { REPLAY_FILE_MAX_BYTES } from "../storage/replay-file";
 import {
@@ -22,10 +22,9 @@ import { typeset } from "./typeset";
 import { handOverFile } from "./hand-over-file";
 import { handOverManyRpl, handOverRpl, type Say } from "./rpl-handover";
 import type { ReplaySource } from "./jump-replay";
-import { formatSize } from "./number-text";
+import { formatDistance, formatSize } from "./number-text";
 import { exportedReplaysFile, readChosenFile } from "./replay-files";
-import { FramedNote, ReplayList } from "./replay-list";
-import { ReplaySettingsControls } from "./replay-settings";
+import { FramedNote, ReplayList, replayName } from "./replay-list";
 import { checkAgainst, importedShelf, placeOriginal, type ImportOutcome } from "./replay-import";
 import { RPL_EXPORT_OFFERED, rplExportable } from "./rpl-export";
 import { missingHillNote } from "./replay-hill";
@@ -34,7 +33,6 @@ import { replayAfterRemoval } from "./replay-order";
 import { typedCount } from "./typed-number";
 import { ScreenFrame } from "./screen-frame";
 import { useEntryFocus } from "./use-entry-focus";
-import { useConfirm } from "./use-confirm";
 import { useFocusRescue } from "./use-focus-rescue";
 import { TOUCH_QUERY, useMediaQuery } from "./use-media-query";
 import { useLatest } from "./use-latest";
@@ -45,8 +43,6 @@ import { cleanupOf, type useReplayShelf } from "./use-replay-shelf";
 const T = () => UI_TEXT.replays;
 /** How many of the oldest replays the clean-up offers to remove at first. */
 const REMOVE_OLDEST_DEFAULT = 10;
-/** The removal of the selected replays, as it waits for its second press. */
-const SELECTED = "selected";
 
 interface Props {
   shelf: Shelf;
@@ -65,35 +61,31 @@ interface Props {
   /** The player's settings: what is kept of the replays, what goes on its own, the slider of a replay. */
   settings: Settings;
   onSettings: (change: Partial<Settings>) => void;
+  /** Opens the settings screen, where the replay clean-up rules are. */
+  onOpenSettings: () => void;
   /** Where the replays are kept: "memory" means only until the page closes. */
   storeName: string;
   /** Whether the stored replays have been read in; until then nothing is put on the shelf. */
   loaded: boolean;
   onBack: () => void;
+  /** Opens the hills for a training jump, from the empty screen. */
+  onTrain: () => void;
   /** Whether the heading takes the keyboard focus when the screen appears. */
   focusOnEntry: boolean;
 }
 
 /**
  * What the screen tells the player, and next to what: a replay's id, the selected ones, the clean-up or the file
- * that was read. It shows there, where the press was; a screen reader hears it from one place for all. `asks`: the
- * note asks for the second press of a removal.
+ * that was read. It shows there, where the press was; a screen reader hears it from one place for all.
  */
-type Message = { text: string; error: boolean; at: string; asks: boolean } | null;
+type Message = { text: string; error: boolean; at: string } | null;
 const AT_SELECTION = "selection";
 const AT_CLEANUP = "cleanup";
 const AT_FILE = "file";
 
-/**
- * Frees room in one go: the oldest replays that are not hill records, after a second press. An empty or zero count
- * is no count: the button does nothing then.
- */
+/** Frees room in one go: how many of the oldest replays that are not hill records to remove. */
 function RemoveOldest(p: {
   onRemove: (count: number) => void;
-  /** Called when the count is typed over: a question asked for another count is dropped. */
-  onCountChange: () => void;
-  /** Whether the first press for this count has been made and waits for the second. */
-  armed: (count: number) => boolean;
   /** How many replays the clean-up can remove at all. */
   removable: number;
 }) {
@@ -110,19 +102,16 @@ function RemoveOldest(p: {
           min={1}
           max={REPLAY_LIMITS.KEPT_MAX_COUNT + REPLAY_LIMITS.RECENT_MAX_COUNT + REPLAY_LIMITS.LOADED_MAX_COUNT}
           value={typed}
-          onChange={(e) => {
-            p.onCountChange();
-            setTyped(e.currentTarget.value);
-          }}
+          onChange={(e) => setTyped(e.currentTarget.value)}
         />
       </label>
       <button
         type="button"
-        className="row pixel-button small-button"
+        className="row pixel-button"
         aria-disabled={none}
-        onClick={none ? undefined : () => p.onRemove(asked)}
+        onClick={none ? undefined : () => p.onRemove(Math.min(asked, p.removable))}
       >
-        {!none && p.armed(asked) ? T().confirmRemoveSelected(Math.min(asked, p.removable)) : T().removeOldest}
+        {T().removeOldest}
       </button>
     </div>
   );
@@ -170,7 +159,7 @@ function useNotes(setMessage: (message: Message) => void) {
   const sayAt =
     (at: string): Say =>
     (text, error = false) =>
-      setMessage(text === "" ? null : { text, error, at, asks: text === T().removeArmed });
+      setMessage(text === "" ? null : { text, error, at });
   /** A long check of .rpl files, one at a time; a failure of the game's own is told, not left unsaid. */
   const checkRpl = async (at: string, run: (say: Say) => Promise<void>) => {
     if (checking.current) return;
@@ -186,11 +175,13 @@ function useNotes(setMessage: (message: Message) => void) {
   return { sayAt, checkRpl };
 }
 
+type Asking = { ids: readonly string[]; at: typeof AT_SELECTION | typeof AT_CLEANUP } | null;
+
 /** What the replay screen does with the replays and with a chosen file. */
 function useReplayActions(p: Props, setMessage: (message: Message) => void, heading: RefObject<HTMLElement | null>) {
   const { shelf, hills, originalHills, onPlay, onChangeShelf } = p;
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
-  const confirm = useConfirm();
+  const [asking, setAsking] = useState<Asking>(null);
   const rescueFocus = useFocusRescue();
   const preferShare = useMediaQuery(TOUCH_QUERY);
   const onScreen = useOnScreen();
@@ -204,33 +195,38 @@ function useReplayActions(p: Props, setMessage: (message: Message) => void, head
     setSelected((current) => new Set([...current].filter((id) => !ids.has(id))));
   };
   const chosen = shelf.filter((e) => selected.has(e.id));
-  const selectedKey = `${SELECTED}:${chosen.map((e) => e.id).join(",")}`;
-  // Keyed on the replays it would remove, as the selection is: if they change between the presses, it asks again.
-  const oldestKey = (count: number) => `oldest:${[...oldestRemovable(shelf, count)].join(",")}`;
+  const askRemove = (ids: readonly string[], at: typeof AT_SELECTION | typeof AT_CLEANUP) => {
+    if (ids.length === 0) return;
+    setAsking({ ids, at });
+  };
+  const confirmRemove = () => {
+    if (asking === null) return;
+    const count = asking.ids.length;
+    const at = asking.at;
+    remove(new Set(asking.ids));
+    setAsking(null);
+    setMessage({ text: T().removed(count), error: false, at });
+  };
+  const cancelRemove = () => {
+    setAsking(null);
+    rescueFocus(() => heading.current);
+  };
   return {
     selected,
     chosen,
-    confirming: confirm.confirming,
-    selectedArmed: confirm.confirming === selectedKey,
-    /** Whatever else the player does first, the question of a removal is dropped with its note. */
-    disarm: confirm.disarm,
+    asking,
+    askRemove,
+    confirmRemove,
+    cancelRemove,
     toggle: (entry: ShelfEntry) => {
-      confirm.disarm();
       setSelected((current) => {
         const next = new Set(current);
         if (!next.delete(entry.id)) next.add(entry.id);
         return next;
       });
     },
-    allSelected: shelf.every((e) => selected.has(e.id)),
-    selectAll: () => {
-      confirm.disarm();
-      setSelected(new Set(shelf.map((e) => e.id)));
-    },
-    selectNone: () => {
-      confirm.disarm();
-      setSelected(new Set());
-    },
+    selectAll: () => setSelected(new Set(p.currentShelf().map((e) => e.id))),
+    selectNone: () => setSelected(new Set()),
     watch: (entry: ShelfEntry) => {
       const hill = hills.find((h) => h.id === entry.hill.id);
       if (!hill) return sayAt(entry.id)(missingHillNote(entry), true);
@@ -240,7 +236,6 @@ function useReplayActions(p: Props, setMessage: (message: Message) => void, head
       return onPlay(hill, { ...source, origin: "original" });
     },
     keep: (entry: ShelfEntry) => {
-      confirm.disarm();
       const copy = { ...entry, id: `kept:${entry.id}` };
       const kept = keepResult(p.currentShelf(), copy, cleanupOf(p.settings.replays), new Date());
       if (kept.refused !== null) return sayAt(entry.id)(T()[kept.refused], true);
@@ -251,24 +246,6 @@ function useReplayActions(p: Props, setMessage: (message: Message) => void, head
       rescueFocus(() => rowBox(row));
       const done = kept.removed === 0 ? [T().keptDone] : [T().keptDone, T().olderRemoved(kept.removed)];
       return sayAt(row)(done.join(UI_TEXT.punctuation.sentenceGap));
-    },
-    removeOne: (entry: ShelfEntry) => {
-      if (!confirm.confirmed(entry.id)) return sayAt(entry.id)(T().removeArmed);
-      remove(new Set([entry.id]), entry.id);
-      return sayAt(AT_SELECTION)(T().removed(1));
-    },
-    removeSelected: () => {
-      // The second press confirms these replays only: another selection asks again.
-      if (!confirm.confirmed(selectedKey)) return sayAt(AT_SELECTION)(T().removeArmed);
-      remove(new Set(chosen.map((e) => e.id)));
-      return sayAt(AT_SELECTION)(T().removed(chosen.length));
-    },
-    oldestArmed: (count: number) => confirm.confirming === oldestKey(count),
-    removeOldest: (count: number) => {
-      if (!confirm.confirmed(oldestKey(count))) return sayAt(AT_CLEANUP)(T().removeArmed);
-      const ids = oldestRemovable(shelf, count);
-      remove(ids);
-      return sayAt(AT_CLEANUP)(T().removed(ids.size));
     },
     exportSelected: async () => {
       const now = new Date();
@@ -295,7 +272,7 @@ function useReplayActions(p: Props, setMessage: (message: Message) => void, head
           const placed = placeOriginal(here.currentShelf(), entry, cleanupOf(here.settings.replays), new Date());
           if (placed === "added") {
             onChangeShelf((current) => withLoaded(current, entry).shelf);
-            p.onFold("loaded", false);
+            latest.current.onFold("loaded", false);
           }
           if (placed === "cleanedAway") note = T().cleanedAway;
           else if (placed === "loadedFull" || placed === "budgetFull") note = T()[placed];
@@ -312,7 +289,7 @@ function useReplayActions(p: Props, setMessage: (message: Message) => void, head
       const before = here.currentShelf();
       const outcome = importedShelf(before, read.entries, now, check, rules);
       onChangeShelf((current, cleanup) => importedShelf(current, read.entries, now, check, cleanup).shelf);
-      if (outcome.added > 0) p.onFold("loaded", false);
+      if (outcome.added > 0) latest.current.onFold("loaded", false);
       return importNote(say, read, outcome, { before, rules, now });
     },
   };
@@ -322,67 +299,193 @@ function useReplayActions(p: Props, setMessage: (message: Message) => void, head
 const noteAt = (message: Message, at: string) =>
   message?.at === at ? <FramedNote text={message.text} error={message.error} /> : null;
 
-/** What is done with the selected replays at once. */
-function SelectionActions({ a, message }: { a: ReturnType<typeof useReplayActions>; message: Message }) {
+/** One replay in the list of the question: its name and the distance of its jump. */
+function removeLine(entry: ShelfEntry): string {
+  return [replayName(entry), UI_TEXT.replays.distance(formatDistance(entry.result.distanceM, false), false)].join(
+    UI_TEXT.punctuation.list,
+  );
+}
+
+/** The question before removing chosen replays, on a whole screen of its own: they cannot be recovered. */
+export function ReplayDeleteScreen(p: {
+  entries: readonly ShelfEntry[];
+  used: string;
+  budget: string;
+  headingRef: RefObject<HTMLHeadingElement | null>;
+  onConfirm: () => void;
+  onCancel: () => void;
+}) {
+  const safeRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    safeRef.current?.focus({ preventScroll: true });
+  }, []);
+  const recordsOnly = p.entries.every((entry) => entry.kind === "record");
+  return (
+    <ScreenFrame
+      title={T().title}
+      headingRef={p.headingRef}
+      bottom={{ name: UI_TEXT.screenBar.used, value: UI_TEXT.screenBar.usedOf(p.used, p.budget) }}
+    >
+      <div className="replay-delete">
+        <h2 className="screen-subtitle replay-delete-title">{T().deleteTitle(p.entries.length, recordsOnly)}</h2>
+        <p className="note">{T().deleteNote}</p>
+        <ul className="replay-delete-list" aria-label={T().toDelete}>
+          {p.entries.map((entry) => (
+            <li key={entry.id}>{removeLine(entry)}</li>
+          ))}
+        </ul>
+        <div className="replay-delete-actions">
+          <button type="button" className="row pixel-button" onClick={p.onConfirm}>
+            {T().remove}
+          </button>
+          <button type="button" className="row pixel-button main-action" ref={safeRef} onClick={p.onCancel}>
+            {T().leave}
+          </button>
+        </div>
+      </div>
+    </ScreenFrame>
+  );
+}
+
+/** What the replays screen says when there is no replay on the shelf yet. */
+function ReplaysEmpty(p: {
+  shown: Message;
+  originalHills: Props["originalHills"];
+  onFile: (event: ChangeEvent<HTMLInputElement>) => void;
+  onTrain: () => void;
+  onBack: () => void;
+}) {
+  return (
+    <>
+      <h2 className="screen-subtitle">{T().empty}</h2>
+      <p className="note">{T().emptyNote}</p>
+      <div className="replay-actions">
+        <button type="button" className="row pixel-button main-action" onClick={p.onTrain}>
+          {UI_TEXT.challenge.jump}
+        </button>
+        <label className="row pixel-button file-label">
+          {T().load}
+          {/* No accept filter: a phone may not know .rpl and grey such files out. The file is checked instead. */}
+          <input type="file" onChange={p.onFile} />
+        </label>
+        <button type="button" className="row pixel-button" onClick={p.onBack}>
+          {UI_TEXT.back}
+        </button>
+      </div>
+      {noteAt(p.shown, AT_FILE)}
+      {p.originalHills.length === 0 && <p className="note">{typeset(T().needsGame)}</p>}
+    </>
+  );
+}
+
+type Actions = ReturnType<typeof useReplayActions>;
+
+/** What is done with the ticked replays. */
+function ReplaySelection(p: { a: Actions; shown: Message }) {
+  const { a } = p;
   const none = a.chosen.length === 0;
   const rplCount = a.chosen.filter(rplExportable).length;
   return (
-    <>
-      <div className="replay-row-actions">
+    <section className="replay-selection">
+      <h2 className="replay-section-title">{T().foldedSelected(a.chosen.length)}</h2>
+      <div className="replay-actions">
         <button
           type="button"
-          className="row pixel-button small-button"
-          onClick={a.allSelected ? a.selectNone : a.selectAll}
-        >
-          {a.allSelected ? T().selectNone : T().selectAll}
-        </button>
-        <button
-          type="button"
-          className="row pixel-button small-button"
+          className="row pixel-button"
           aria-disabled={none}
           onClick={none ? undefined : () => void a.exportSelected()}
         >
-          {T().exportSelected(a.chosen.length)}
+          {T().exportSelected}
         </button>
         {RPL_EXPORT_OFFERED && (
           <button
             type="button"
-            className="row pixel-button small-button"
+            className="row pixel-button"
             aria-disabled={rplCount === 0}
             onClick={rplCount === 0 ? undefined : () => void a.exportSelectedRpl()}
           >
-            {T().rplExportSelected(rplCount)}
+            {T().rplExport}
           </button>
         )}
         <button
           type="button"
-          className="row pixel-button small-button"
+          className="row pixel-button"
           aria-disabled={none}
-          onClick={none ? undefined : a.removeSelected}
+          onClick={
+            none
+              ? undefined
+              : () =>
+                  a.askRemove(
+                    a.chosen.map((entry) => entry.id),
+                    AT_SELECTION,
+                  )
+          }
         >
-          {a.selectedArmed ? T().confirmRemoveSelected(a.chosen.length) : T().removeSelected(a.chosen.length)}
+          {T().remove}
         </button>
       </div>
-      {noteAt(message, AT_SELECTION)}
-    </>
+      {noteAt(p.shown, AT_SELECTION)}
+    </section>
+  );
+}
+
+/** The list of files and the ways to fill the shelf: load, select all or none, and the clean-up. */
+function ReplayListSection(p: {
+  a: Actions;
+  shelf: Shelf;
+  shown: Message;
+  originalHills: Props["originalHills"];
+  onFile: (event: ChangeEvent<HTMLInputElement>) => void;
+  onOpenSettings: () => void;
+  onBack: () => void;
+}) {
+  const { a } = p;
+  return (
+    <section className="replay-list-section">
+      <h2 className="replay-section-title">{T().listTitle}</h2>
+      <div className="replay-actions">
+        <label className="row pixel-button file-label">
+          {T().load}
+          <input type="file" onChange={p.onFile} />
+        </label>
+        <button type="button" className="row pixel-button" onClick={() => a.selectAll()}>
+          {T().selectAll}
+        </button>
+        <button type="button" className="row pixel-button" onClick={() => a.selectNone()}>
+          {T().selectNone}
+        </button>
+        <button type="button" className="row pixel-button" onClick={p.onOpenSettings}>
+          {T().tidy}
+        </button>
+        <button type="button" className="row pixel-button" onClick={p.onBack}>
+          {UI_TEXT.back}
+        </button>
+      </div>
+      {noteAt(p.shown, AT_FILE)}
+      <RemoveOldest
+        onRemove={(count) => a.askRemove([...oldestRemovable(p.shelf, count)], AT_CLEANUP)}
+        removable={p.shelf.filter((e) => e.kind !== "record").length}
+      />
+      {noteAt(p.shown, AT_CLEANUP)}
+      {p.originalHills.length === 0 && <p className="note">{typeset(T().needsGame)}</p>}
+    </section>
   );
 }
 
 /** The replays: hill records, kept, last and read jumps, to watch, keep, export or remove; and files to read. */
 export function ReplaysScreen(props: Props) {
-  const { shelf, originalHills, storeName, onBack, focusOnEntry } = props;
+  const { shelf, originalHills, storeName, onBack, onTrain, focusOnEntry } = props;
   const headingRef = useRef<HTMLHeadingElement>(null);
   useEntryFocus(headingRef, focusOnEntry);
   const [message, setMessage] = useNote<Message>(null);
   const a = useReplayActions(props, setMessage, headingRef);
-  // The note that asks for the second press goes when the question does: after it timed out the remove button reads as before.
-  const shown = a.confirming === null && message?.asks === true ? null : message;
-  // A note under a replay of a group goes when the group is folded. So does any armed removal: that of the selection
-  // or of the oldest ones may take rows of this group.
+  const shown = message;
+  const used = formatSize(shelfBytes(shelf));
+  const budget = formatSize(REPLAY_LIMITS.BUDGET_BYTES);
+  // A note under a replay of a group goes when the group is folded.
   const inGroup = (id: string | null | undefined, kind: ShelfKind) => shelf.find((e) => e.id === id)?.kind === kind;
   const onFold = (kind: ShelfKind, fold: boolean) => {
     if (fold && inGroup(message?.at, kind)) setMessage(null);
-    if (fold) a.disarm();
     props.onFold(kind, fold);
   };
   const onFile = (e: ChangeEvent<HTMLInputElement>) => {
@@ -392,66 +495,61 @@ export function ReplaysScreen(props: Props) {
     input.value = "";
     if (file) void a.readFile(file);
   };
-
+  if (a.asking !== null) {
+    const asking = a.asking;
+    const entries = shelf.filter((entry) => asking.ids.includes(entry.id));
+    if (entries.length > 0) {
+      return (
+        <ReplayDeleteScreen
+          entries={entries}
+          used={used}
+          budget={budget}
+          headingRef={headingRef}
+          onConfirm={a.confirmRemove}
+          onCancel={a.cancelRemove}
+        />
+      );
+    }
+  }
+  const empty = shelf.length === 0;
   return (
     <ScreenFrame
       title={T().title}
       headingRef={headingRef}
-      bottom={{
-        name: UI_TEXT.screenBar.used,
-        value: UI_TEXT.screenBar.usedOf(formatSize(shelfBytes(shelf)), formatSize(REPLAY_LIMITS.BUDGET_BYTES)),
-      }}
+      className="replays-screen"
+      bottom={
+        empty
+          ? { name: UI_TEXT.screenBar.replays, value: "0" }
+          : { name: UI_TEXT.screenBar.used, value: UI_TEXT.screenBar.usedOf(used, budget) }
+      }
     >
-      <p className="note">{T().intro}</p>
       {storeName === "memory" && <p className="note error">{T().onlyForVisit}</p>}
-      {shelf.length === 0 && <p className="note">{T().empty}</p>}
-      <ReplayList
-        shelf={shelf}
-        selected={a.selected}
-        confirming={a.confirming}
-        note={shown}
-        folded={props.folded}
-        onFold={onFold}
-        onToggle={a.toggle}
-        onWatch={a.watch}
-        onKeep={a.keep}
-        onRemove={a.removeOne}
-        onExportRpl={(entry) => void a.exportRpl(entry)}
-      />
-      {shelf.length > 0 && <SelectionActions a={a} message={shown} />}
-      {shelf.length > 0 && (
+      {empty ? (
+        <ReplaysEmpty shown={shown} originalHills={originalHills} onFile={onFile} onTrain={onTrain} onBack={onBack} />
+      ) : (
         <>
-          <p className="note">
-            {T().usage(shelf.length, formatSize(shelfBytes(shelf)), formatSize(REPLAY_LIMITS.BUDGET_BYTES))}
-          </p>
-          <RemoveOldest
-            onRemove={a.removeOldest}
-            onCountChange={a.disarm}
-            armed={a.oldestArmed}
-            removable={shelf.filter((e) => e.kind !== "record").length}
+          <ReplayList
+            shelf={shelf}
+            selected={a.selected}
+            note={shown}
+            folded={props.folded}
+            onFold={onFold}
+            onToggle={a.toggle}
+            onWatch={a.watch}
+            onKeep={a.keep}
           />
-          {noteAt(shown, AT_CLEANUP)}
+          <ReplaySelection a={a} shown={shown} />
+          <ReplayListSection
+            a={a}
+            shelf={shelf}
+            shown={shown}
+            originalHills={originalHills}
+            onFile={onFile}
+            onOpenSettings={props.onOpenSettings}
+            onBack={onBack}
+          />
         </>
       )}
-      {originalHills.length === 0 && <p className="note">{typeset(T().needsGame)}</p>}
-      <div className="menu">
-        <label
-          className={shelf.length === 0 ? "row pixel-button file-label main-action" : "row pixel-button file-label"}
-        >
-          {T().load}
-          {/* No accept filter: a phone may not know .rpl and grey such files out. The file is checked instead. */}
-          <input type="file" onChange={onFile} />
-        </label>
-        {noteAt(shown, AT_FILE)}
-      </div>
-      <div className="settings-list">
-        <ReplaySettingsControls replays={props.settings.replays} onSettings={props.onSettings} />
-      </div>
-      <div className="menu">
-        <button type="button" className="row pixel-button" onClick={onBack}>
-          {UI_TEXT.back}
-        </button>
-      </div>
       {/* Always there, so a screen reader hears each message as it changes; the eye reads it where it shows. */}
       <p className="sr-only" role="status">
         {typeset(shown?.text ?? "")}

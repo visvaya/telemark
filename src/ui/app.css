@@ -406,96 +406,7 @@ h2 {
   border-color: var(--tone-yellow);
 }
 
-/* The replays: one per row, the hill first, its result and size under it, the actions after them. */
-.replay-list {
-  list-style: none;
-  margin: 0 0 12px;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-/* The heading of a group of replays is the button that folds it. */
-.screen .replay-group .replay-group-title {
-  /* The button is a finger tall already, and the screen's gap separates the groups. */
-  margin-top: 0;
-}
-
-.screen .replay-group-title .pixel-button {
-  justify-content: flex-start;
-  align-items: center;
-  margin-left: calc(-1 * var(--row-outset));
-  font-size: inherit;
-}
-
-/*
- * A stepped triangle in the game's pixels, pointing right when the group is folded and turned to point down when it
- * is open. The box is square and as wide in both states, so the text beside it does not move.
- */
-.fold-marker {
-  flex: none;
-  width: 21px;
-  height: 21px;
-  background: currentColor;
-  clip-path: polygon(
-    20% 0,
-    40% 0,
-    40% 20%,
-    60% 20%,
-    60% 40%,
-    80% 40%,
-    80% 60%,
-    60% 60%,
-    60% 80%,
-    40% 80%,
-    40% 100%,
-    20% 100%
-  );
-}
-
-[aria-expanded="true"] > .fold-marker {
-  transform: rotate(90deg);
-}
-
-/* A contrast theme repaints backgrounds with its own colour: the marker takes the system colour of buttons' text. */
-@media (forced-colors: active) {
-  .fold-marker {
-    background: ButtonText;
-  }
-}
-
-.replay-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 4px;
-  font-size: var(--menu-item-size);
-}
-
-.replay-row-detail {
-  font-size: 0.8em;
-  color: var(--tone-grey);
-}
-
-.replay-row-actions,
-.replay-remove-oldest,
-.settings-rule {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-}
-
-/* The text of the field keeps its distance from the field, also where the text wraps. */
-.replay-remove-oldest label {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 12px;
-}
-
 /* A field for a number, framed like the buttons. */
-.replay-remove-oldest input,
 .settings-rule input[type="number"] {
   width: 6em;
   min-height: 44px;
@@ -507,7 +418,6 @@ h2 {
   border-radius: 0;
 }
 
-.replay-remove-oldest input:focus-visible,
 .settings-rule input[type="number"]:focus-visible {
   outline: none;
   border-color: var(--tone-yellow);
@@ -1204,9 +1114,7 @@ h2 {
 /* Choices whose frame shows only with the focus: their text at the edge, the frame before it. */
 .screen :is(.menu, .settings-list, .settings-group) > .pixel-button,
 .screen > div > .pixel-button,
-.screen .settings-list > .stepper,
-.screen .replay-row-actions,
-.screen .replay-remove-oldest {
+.screen .settings-list > .stepper {
   margin-left: calc(-1 * var(--row-outset));
 }
 
@@ -1267,7 +1175,6 @@ h2 {
   .hill-item:focus-visible,
   .pause-button:focus-visible,
   .held-veil:focus-visible .held-note,
-  .replay-remove-oldest input:focus-visible,
   .settings-rule input[type="number"]:focus-visible,
   .settings-check input[type="checkbox"]:focus-visible {
     outline: 3px solid Highlight;
@@ -1403,147 +1310,6 @@ h2 {
 .contest-name-input:focus-visible {
   outline: 3px solid transparent;
   border-color: var(--tone-yellow);
-}
-
-/* The name in the challenge's table: its label over the field. */
-.challenge-name {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 6px;
-  /* With the gap of the panel above it, as far from the notes as the groups of a screen are from each other. */
-  margin-top: 12px;
-}
-
-/* The note on the table stands apart from the first row. */
-.screen .replay-group .note + .replay-list {
-  margin-top: 12px;
-}
-
-/* The player's own row below the best ones stands apart from them. */
-.challenge-further {
-  padding-top: 10px;
-  border-top: 3px dashed var(--frame);
-}
-
-.challenge-tag {
-  color: var(--tone-grey);
-}
-
-/*
- * Every section stands as far from the one before it as a section with a heading does on the other screens: the gap
- * of the screen and a blank row. What is empty takes no gap, and the empty height of a button without a frame counts
- * as a part of it.
- */
-.challenge-screen {
-  --button-inset: 11px;
-  gap: calc(var(--screen-gap) + var(--section-size));
-}
-
-.challenge-screen > :is(.rule, .rule + .note) {
-  margin-top: calc(-1 * var(--section-size));
-}
-
-.challenge-quiet,
-.challenge-screen [role="status"]:empty {
-  position: absolute;
-}
-
-.challenge-screen .pixel-button + [role="status"]:empty {
-  position: static;
-  margin-top: calc(-8px - var(--button-inset));
-}
-
-.challenge-screen .menu > .pixel-button:last-child,
-.challenge-screen [aria-expanded="false"] {
-  margin-bottom: calc(-1 * var(--button-inset));
-}
-
-.challenge-screen > :is(.replay-group, :last-child) {
-  margin-top: calc(-1 * var(--button-inset));
-}
-
-.screen.challenge-screen h2 {
-  margin-top: 0;
-}
-
-.challenge-screen .replay-list {
-  margin-bottom: 0;
-}
-
-.challenge-steps {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.challenge-calendar {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  min-width: 0;
-  margin: 12px 0 0;
-  padding: 0;
-  border: 0;
-}
-
-.calendar-days {
-  display: grid;
-  grid-template-columns: repeat(7, minmax(0, 44px));
-  gap: 4px;
-  text-align: center;
-}
-
-.calendar-weekday {
-  font-size: 0.8em;
-  color: var(--tone-grey);
-}
-
-.calendar-day {
-  display: grid;
-  place-items: center;
-  min-height: 40px;
-  border: 2px solid var(--frame);
-  color: var(--tone-yellow);
-  cursor: pointer;
-}
-
-.calendar-day-off {
-  color: var(--tone-grey);
-  cursor: default;
-}
-
-.calendar-day-chosen {
-  border-color: var(--tone-white);
-  color: var(--tone-white);
-}
-
-@media (forced-colors: active) {
-  .calendar-day-chosen {
-    border-color: Highlight;
-  }
-
-  .calendar-day-off {
-    color: GrayText;
-  }
-}
-
-/* The radio button sits hidden inside the day, as in a swatch of the outfit. */
-.calendar-day:focus-within {
-  outline: 3px solid var(--tone-yellow);
-  outline-offset: 2px;
-}
-
-/* A frame that always shows starts at the edge of the content, as the field above it does. */
-.screen .challenge-watch {
-  margin-top: 6px;
-  margin-left: 0;
-}
-
-.challenge-outcome {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
 }
 
 @media (max-width: 759px) {

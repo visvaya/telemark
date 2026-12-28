@@ -37,6 +37,7 @@ export function screenTitle(screen: TitledScreen): string {
     case "settings":
       return withApp(T().settings);
     case "replays":
+    case "replay-full":
       return withApp(T().replays);
     case "challenge":
     case "challenge-jump":

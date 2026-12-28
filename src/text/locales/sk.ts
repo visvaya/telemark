@@ -46,6 +46,9 @@ export const messages: Messages = {
     event: (n: number, of: number) => `${n} z ${of}`,
     starts: (name: string) => `začína ${name}`,
     nextEvent: (hill: string, n: number, of: number) => `${hill}, ${n} z ${of}`,
+    state: "Stav",
+    offline: "bez pripojenia",
+    replays: "Záznamov",
   },
   fileNotRead: "Vybraný súbor sa nepodarilo prečítať. Môžeš ho vybrať znova.",
   nameLettersMissing: "Také písmená ani znaky hra nemá: môžeš písať latinkou.",
@@ -362,14 +365,14 @@ export const messages: Messages = {
 
   challenge: {
     title: "Výzva dňa",
-    intro: (attempts: number) =>
-      `Jeden mostík a~rovnaký vietor pre všetkých. Denne máš ${attempts} pokusy a~do tabuľky sa počíta najlepší. Pokus sa počíta až po odraze.`,
+    intro:
+      "Jeden mostík a rovnaký vietor pre všetkých. Do tabuľky sa počíta najlepší pokus a pokus sa počíta až po odraze.",
     today: "Dnes",
     dayHeading: (day: string, hillLabel: string) => `${day}: ${hillLabel}`,
     calendar: "Kalendár",
-    firstDay: "Prvý deň",
-    previousDay: "Predchádzajúci deň",
-    nextDay: "Nasledujúci deň",
+    firstDay: "Prvý",
+    previousDay: "Predchádzajúci",
+    nextDay: "Nasledujúci",
     nextHill: (time: string) => `Nový mostík o\u00a0${time}.`,
     dayPast: "Tento deň sa už skončil. Môžeš si pozrieť tabuľku a\u00a0skoky.",
     attemptsLeft: (count: number) => `Zostávajúce pokusy: ${count}`,
@@ -431,13 +434,37 @@ export const messages: Messages = {
       used: "Pokus je už využitý: po odchode sa tento skok stratí.",
       scored: "Výsledok skoku sa počíta.",
     },
+    todayButton: "Dnes",
+    attemptOf: (left: number, all: number) => `pokus ${left} z ${all}`,
+    bestJump: "Najlepší skok",
+    attemptsTitle: "Pokusy",
+    attemptColumn: "Pokus",
+    attemptBest: (number: number) => `${number} najlepší`,
+    resultNote: (day: string, left: number) =>
+      left === 0 ? `${day}, dnešné pokusy sú už vyčerpané` : `${day}, zostáva pokusov: ${left}`,
+    resultPlace: (place: number) => `${place}. miesto`,
+    copyResult: "Kopírovať výsledok",
+    resultCopied: "Výsledok je skopírovaný.",
+    copyFailed: "Výsledok sa nepodarilo skopírovať: môžeš to skúsiť znova.",
+    offlineTitle: "Chýba spojenie",
+    offlineNote: "Zvyšok hry funguje bez siete.",
+    watchAfter: "Skoky z tohto dňa si pozrieš po jeho skončení.",
+    tableOfDay: "Tabuľka dňa",
+    jumperColumn: "Skokan",
+    distanceColumn: "Vzdialenosť",
+    replay: "Záznam",
+    keptData: "Tvoje údaje",
+    beganOn: (day: string) => `Výzva začala ${day}: staršie dni nie sú.`,
+    tableCount: (count: number) => `Tabuľka, ${count} skokanov`,
+    myPlace: "Moje miesto",
+    fromTop: "Od začiatku",
   },
 
   replays: {
     title: "Záznamy",
     intro:
       "Tu sú záznamy rekordov mostíkov, uložené a posledné skoky a načítané záznamy: súbory .rpl z DSJ2 a súbory záznamov tejto hry. Rekord mostíka sa ukladá sám; iný skok uložíš v menu skoku alebo záznamu: „Uložiť posledný skok“.",
-    load: "Načítať záznamy (*.rpl, súbor záznamov *.json alebo archív *.zip)",
+    load: "Načítať záznamy",
     needsGame:
       "Zá|zna|my z~DSJ2 po|tre|bu|jú mos|tí|ky z~DSJ2 a~tie sa ob|ja|via po na|čí|ta|ní sú|bo|rov DSJ2 v~hlav|nom me|nu.",
     notReplay: "To|to nie je sú|bor so zá|zna|mom DSJ2 (.rpl).",
@@ -446,7 +473,7 @@ export const messages: Messages = {
     noHill: (hillNumber: number) =>
       `Na|čí|ta|ný Dsj.exe ne|má mos|tík č. ${hillNumber}, z~kto|ré|ho je ten|to zá|znam.`,
     groups: { record: "Rekordy mostíkov", kept: "Uložené", recent: "Posledné skoky", loaded: "Načítané" },
-    empty: "Zatiaľ tu nie sú žiadne uložené záznamy.",
+    empty: "Zatiaľ tu nič nie je",
     row: (distance: string, points: string, date: string, size: string) =>
       `${distance} · ${points}\u00a0b. · ${date} · ${size}`,
     when: (day: string, time: string) => `${day}\u00a0${time}`,
@@ -475,7 +502,7 @@ export const messages: Messages = {
     foldedSelected: (count: number) => `Označené: ${count}`,
     selectAll: "Označiť všetky",
     selectNone: "Odznačiť všetky",
-    exportSelected: (count: number) => `Exportovať označené (${count})`,
+    exportSelected: "Exportovať",
     removeSelected: (count: number) => `Vymazať označené (${count})`,
     confirmRemoveSelected: (count: number) => `Naozaj vymazať ${count} ${replayWord(count)}?`,
     exportTitle: "Záznamy z hry Telemark",
@@ -548,6 +575,19 @@ export const messages: Messages = {
     rplUnfitMotion:
       "Ten|to skok sa ne|dá za|pí|sať ako .rpl. Do sú|bo|ru DSJ2 sa zmes|tí asi 15~s na|klá|ňa|nia (my|šou, pr|stom ale|bo ná|klo|nom) a~v~tom|to sko|ku tr|va|lo dlh|šie, na|prí|klad po pá|de.",
     rplUnfitDiffers: "Ten|to skok sa ne|dá za|pí|sať ako .rpl: sú|bor DSJ2 by pre|hral iný skok.",
+    emptyNote: "Rekord mostíka sa ukladá sám. Iný skok si uložíš po doskoku.",
+    tidy: "Upratovanie",
+    deleteTitle: (count: number, records: boolean) =>
+      `Vymazať ${count} ${replayWord(count)}${records ? " rekordov" : ""}?`,
+    deleteNote: "Zmiznú záznamy týchto skokov. Nedajú sa vrátiť.",
+    toDelete: "Na vymazanie",
+    leave: "Nechaj",
+    oldestSummary: (count: number) => `${count} záznamov, bez rekordov`,
+    noSpaceTitle: "Už nie je miesto",
+    noSpaceNote: (used: string, budget: string) =>
+      `Záznamy zaberajú ${used} z ${budget}. Tento skok nie je uložený. Vymaž staršie záznamy alebo ich ulož do súboru.`,
+    dontSave: "Neukladať",
+    listTitle: "Zoznam",
   },
 
   gameFiles: {

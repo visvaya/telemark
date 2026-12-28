@@ -51,6 +51,8 @@ test("two windows of the game keep each other's replays and records", async ({ p
     await expect(replayRows(window, "Rekordy skoczni")).toHaveCount(1);
     await expect(replayRows(window, "Rekordy skoczni")).toContainText(`${record} m`);
     await expect(replayRows(window, "Zachowane")).toHaveCount(1);
+    const recentToggle = window.getByRole("heading", { level: 2, name: "Ostatnie skoki" }).getByRole("button");
+    await press(recentToggle, traits);
     await expect(replayRows(window, "Ostatnie skoki").filter({ hasText: `${first.distance ?? ""} m` })).not.toHaveCount(
       0,
     );
