@@ -30,9 +30,9 @@ function closeAllClients() {
   for (const client of OPEN_CLIENTS) client.close();
 }
 
-function openWebSocket(url, origin, pingText) {
+function openWebSocket(url, origin, pingText, extraHeaders = {}) {
   return new Promise((resolve, reject) => {
-    const headers = origin === undefined ? {} : { Origin: origin };
+    const headers = { ...(origin === undefined ? {} : { Origin: origin }), ...extraHeaders };
     const ws = new WebSocket(url, { headers });
     const timer = setTimeout(() => {
       try {
@@ -358,7 +358,8 @@ async function checkRefusedHello(origin, code, key, hello, host) {
 async function checkConcurrent(origin, code, hello, host) {
   const wsUrl = `${origin.replace(/^http/, "ws")}/api/rooms/${code}`;
   const [one, two] = await Promise.all([
-    openWebSocket(wsUrl, origin, hello.pingText),
+    // The client's own network header is ignored; the API counts the connection under its real network.
+    openWebSocket(wsUrl, origin, hello.pingText, { "x-telemark-network": "198.51.100.99" }),
     openWebSocket(wsUrl, origin, hello.pingText),
   ]);
   const from = host.cursor();
@@ -382,7 +383,9 @@ async function checkConcurrent(origin, code, hello, host) {
     from,
   );
   const afterLeave = host.cursor();
+  // The leave arrives just before the close; it must be handled, not lost behind the close.
   one.send({ type: "leave" });
+  one.close();
   two.send({ type: "leave" });
   await host.waitFor(
     (message) =>
@@ -391,6 +394,13 @@ async function checkConcurrent(origin, code, hello, host) {
       message.view.players.every((player) => NAMES.includes(player.name)),
     afterLeave,
   );
+}
+
+/** Eight friends open the link at once: each gets a connection, before any of them has said hello. */
+async function checkEightAtOnce(origin, code, hello) {
+  const wsUrl = `${origin.replace(/^http/, "ws")}/api/rooms/${code}`;
+  const clients = await Promise.all(Array.from({ length: 8 }, () => openWebSocket(wsUrl, origin, hello.pingText)));
+  for (const client of clients) client.close();
 }
 
 async function checkUnknownHill(host) {
@@ -560,6 +570,7 @@ async function check(server, project) {
   const code = await makeRoom(origin);
   const keys = NAMES.map(() => randomBytes(32).toString("base64url"));
   const hello = { revision: project.CHALLENGE_REVISION, protocol: project.ROOM.PROTOCOL, pingText: project.PING_TEXT };
+  await checkEightAtOnce(origin, code, hello);
   const clients = await joinAll(origin, code, keys, hello);
   await checkRefusals(origin, code);
   await checkUnknownHillPost(origin);

@@ -117,30 +117,54 @@ export function installCloudflareGlobals(): void {
   Reflect.set(globalThis, "WebSocketRequestResponsePair", FakeWebSocketRequestResponsePair);
 }
 
+let upgradeDepth = 0;
+let realResponse: typeof Response = globalThis.Response;
+
 /** Runs the host call that answers a WebSocket upgrade, whose 101 Node's own Response cannot construct. */
-export function withUpgradeResponse<T>(run: () => T): T {
-  const Original = globalThis.Response;
-  function UpgradeResponse(this: unknown, body?: BodyInit | null, init?: ResponseInit): Response {
-    if (init?.status === 101) {
-      const response = new Original(null, {
-        status: 200,
-        ...(init.headers === undefined ? {} : { headers: init.headers }),
-      });
-      Object.defineProperty(response, "status", { value: 101 });
-      Object.defineProperty(response, "webSocket", { value: init.webSocket });
-      return response;
+export async function withUpgradeResponse<T>(run: () => T | Promise<T>): Promise<T> {
+  if (upgradeDepth === 0) {
+    realResponse = globalThis.Response;
+    const Original = realResponse;
+    function UpgradeResponse(this: unknown, body?: BodyInit | null, init?: ResponseInit): Response {
+      if (init?.status === 101) {
+        const response = new Original(null, {
+          status: 200,
+          ...(init.headers === undefined ? {} : { headers: init.headers }),
+        });
+        Object.defineProperty(response, "status", { value: 101 });
+        Object.defineProperty(response, "webSocket", { value: init.webSocket });
+        return response;
+      }
+      return new Original(body, init);
     }
-    return new Original(body, init);
+    const replacement = Object.assign(UpgradeResponse, {
+      json: (...args: Parameters<typeof Original.json>): ReturnType<typeof Original.json> => Original.json(...args),
+    });
+    Reflect.set(globalThis, "Response", replacement);
   }
-  const replacement = Object.assign(UpgradeResponse, {
-    json: (...args: Parameters<typeof Original.json>): ReturnType<typeof Original.json> => Original.json(...args),
-  });
-  Reflect.set(globalThis, "Response", replacement);
+  upgradeDepth += 1;
   try {
-    return run();
+    return await run();
   } finally {
-    Reflect.set(globalThis, "Response", Original);
+    upgradeDepth -= 1;
+    if (upgradeDepth === 0) Reflect.set(globalThis, "Response", realResponse);
   }
+}
+
+function totalChanges(database: DatabaseSync): number {
+  const row = database.prepare("SELECT total_changes() AS n").get();
+  return Number((row as Record<string, unknown> | undefined)?.["n"] ?? 0);
+}
+
+function storedRows(database: DatabaseSync): number {
+  const tables = database
+    .prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name != 'sqlite_sequence'")
+    .all();
+  return tables.reduce((sum, row) => {
+    const table = String((row as Record<string, unknown>)["name"]);
+    const count = database.prepare(`SELECT COUNT(*) AS n FROM "${table}"`).get();
+    return sum + Number((count as Record<string, unknown> | undefined)?.["n"] ?? 0);
+  }, 0);
 }
 
 /** The part of the Durable Object state the Worker uses, over a real SQLite database in memory. */
@@ -155,6 +179,7 @@ export function createFakeDurableObjectState(name?: string) {
     pingTimes: new Map<FakeWebSocket, Date>(),
     alarmMs: null as number | null,
     deleted: 0,
+    rowsWritten: 0,
   };
 
   const deleteTables = (): void => {
@@ -189,11 +214,16 @@ export function createFakeDurableObjectState(name?: string) {
       get deleted(): number {
         return core.deleted;
       },
+      get rowsWritten(): number {
+        return core.rowsWritten;
+      },
       storage: {
         sql: {
           exec: (query: string, ...params: (string | number)[]) => {
             statements.push(query);
+            const before = totalChanges(database);
             const rows = database.prepare(query).all(...params);
+            core.rowsWritten += totalChanges(database) - before;
             return { toArray: () => rows };
           },
         },
@@ -215,6 +245,7 @@ export function createFakeDurableObjectState(name?: string) {
           return Promise.resolve();
         },
         deleteAll: (): Promise<void> => {
+          core.rowsWritten += storedRows(database) + (core.alarmMs === null ? 0 : 1);
           deleteTables();
           core.alarmMs = null;
           core.deleted += 1;
@@ -263,6 +294,8 @@ export type FakeDurableObjectState = {
   readonly alarmMs: number | null;
   readonly autoResponse: { readonly request: string; readonly response: string } | null;
   readonly deleted: number;
+  /** Rows changed by SQL and rows removed by deleteAll so far. */
+  readonly rowsWritten: number;
   readonly storage: {
     readonly sql: {
       exec: (query: string, ...params: (string | number)[]) => { toArray: () => Record<string, unknown>[] };

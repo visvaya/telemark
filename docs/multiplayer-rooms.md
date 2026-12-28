@@ -41,8 +41,10 @@ The numbers are in `src/multiplayer/room-rules.ts`.
 | `src/server/room-store.ts` | the room's state as one row of the object's SQLite |
 | `src/server/room-session.ts` | what one connection may do: hello, hashing, size and message limits, phase and lobby budget |
 | `src/server/room-connections.ts` | the decisions about connections that need no host |
-| `src/server/worker.ts` | the Worker entry, the `MultiplayerRoom` Durable Object for each room and `RoomBudget` for a network's rows |
-| `src/server/http.ts` | headers, error answers, network grouping and key hashing shared with the challenge |
+| `src/server/room-turn.ts` | one event's turn over a room's state and connections, as plain values |
+| `src/server/allowance-store.ts` | the rules of the one allowance object: grants, day key, HMAC and day end |
+| `src/server/worker.ts` | the Worker entry, the `MultiplayerRoom` Durable Object for each room and `RoomAllowance` for all rooms' rows |
+| `src/server/http.ts` | headers, error answers, network grouping, bounded bodies and key hashing shared with the challenge |
 
 ### Requests
 
@@ -53,9 +55,12 @@ The numbers are in `src/multiplayer/room-rules.ts`.
 
 `POST /api/rooms` takes the hill of the new room in an optional JSON body `{ "hillId": "<id>" }`; without one it uses
 the first hill of the game. Only a hill the server can compute (`challengeHill`) is accepted, as in `settings`; an
-unknown one is refused as `badHill`. It draws a code and asks that code's object to make the room. An object that
-already has a living room refuses, and another code is drawn, at most five times. A code names an object even when
-no room lives there; the upgrade of such a code is refused by reading only, without creating a table or a row.
+unknown one is refused as `badHill`. The body is read through the bounded reader shared with the challenge, at most
+about 1 kB here, and refused as `tooLarge` (413) when it is longer, also when it arrives in pieces without a length.
+Before a code is drawn, the API takes a grant of `ROOM.MAKE_ROOM_ROWS` rows for the network from the allowance. It
+draws a code and asks that code's object to make the room. An object that already has a living room refuses, and
+another code is drawn, at most five times. A code names an object even when no room lives there; the upgrade of such
+a code is refused by reading only, without creating a table or a row.
 
 The upgrade is refused when `Origin` is missing or is not the origin of the request's own URL. Errors are words from
 `CHALLENGE_ERRORS` (`src/challenge/protocol.ts`) with their HTTP status, and no answer is ever cached. The security
@@ -63,28 +68,48 @@ headers are the same as those of the daily challenge.
 
 ### Limits
 
-Limits apply to a network: an IPv4 address, or an IPv6 `/64`. They are the host's rate limiting bindings
-(`deploy/wrangler.jsonc`), counted approximately and in each location of the host.
+Limit bindings of the host apply to a network: an IPv4 address, or an IPv6 `/64` (`deploy/wrangler.jsonc`), counted
+approximately and in each location of the host.
 
 - Making a room: 2 a minute.
 - Joining one: 30 a minute, including a refused attempt and a code that names no room. A network that tries codes
   all day long makes 43,200 attempts; against 100 rooms living all day, with 244,140,625 codes, the chance to hit
   one is `43200 * 100 / 244140625`, about 0.018% (1 in 5650). Rooms end after 30 minutes without activity, so
   keeping 100 of them alive all day takes many creations, which have their own limit.
-- Room rows a network may spend: 5000 a day besides making rooms, kept in the `RoomBudget` object of the network's
-  hashed address (`ROOM.MAX_NETWORK_ROWS_PER_DAY`; each event takes two rows). Making rooms is bounded by its own
-  limit: at most 2880 rooms a day, three rows each at most (the room, its alarm and its deletion), 8640 rows. The
-  budget object itself writes at most one row for every two of its 5000 rows (2500), and a close or alarm at most as
-  many rows again (2500). One network therefore causes at most `8640 + 5000 + 2500 + 2500 = 18,640` rows a day,
-  below 20,000; a test compares this from `deploy/wrangler.jsonc` and the constants. The host stops the whole
-  account after 100,000 rows a day.
-- One connection: at most 30 changes of the lobby in a minute, after which it is closed with code 4009.
+- Rows of all rooms: one object, `RoomAllowance`, reached by the fixed name `ROOM_ALLOWANCE_NAME` in
+  `src/server/allowance-store.ts`. For the current UTC day it grants rows to each network: at most
+  `ROOM.MAX_NETWORK_ROWS_PER_DAY` (10,000) for one network and at most `ROOM.MAX_ROWS_PER_DAY` (50,000) for all
+  networks together. A grant writes one row after the day's first (the first writes the day's key row and the
+  network's row) and has no secondary index. A grant that would pass either limit writes nothing and is refused as
+  `dayFull` (503), told apart from `tooMany` (429). A failure of the allowance object is answered as `failed`
+  (500); nobody gets in for free. Making a room takes `ROOM.MAKE_ROOM_ROWS` (12) when the room is made; a connection
+  takes `ROOM.CONNECTION_ROWS` plus the reserved cost of its end (`ROOM.CONNECTION_END_ROWS`, 3) when the room
+  checks that it lives and has a socket place, before accepting it. A refused attempt, an unknown code and a full
+  room take nothing.
+- The network is passed from the API to the room in the `x-telemark-network` header with `Headers.set`, so a client
+  that sends that header itself chooses nothing; the room refuses with `failed` when the header is missing or
+  empty. The room neither stores nor logs the address and puts no tag on sockets. The allowance stores each network
+  only as an HMAC-SHA-256 of it under a random key the object makes for the day and keeps beside the rows. When the
+  day is over, key and rows are deleted by an alarm set once a day just after the UTC day's end, and also by the
+  first grant of a new day if the alarm has not run; no address or hash outlives its day. If the deletion fails,
+  an alarm tries again later and the failure is thrown so the host retries it. Hashing is asynchronous and done
+  before the day's counts are read; from that read to the write there is no await, so two grants at once cannot
+  both pass on the last free rows.
+- Bound of the day: the smallest grant is 12 rows, so at most 4166 grants fit in 50,000 rows. Each grant costs the
+  allowance one row and each network row is deleted once, so all objects of the rooms stay under
+  `50,000 + 4166 * 2 + 3 = 58,335` rows a day, below 60,000; a test compares the constants and a measured day
+  checks the objects. The host stops the whole account after 100,000 rows a day.
+- What stays possible: a few networks together can spend the day's 50,000 room rows on rooms of their own, so no
+  new room or connection is granted until the next UTC day, but they cannot touch the daily challenge's rows. The
+  number of requests a day is a limit of the whole account that these rules do not protect.
 
 ### Messages
 
 A connection sends JSON text. The first message must be `hello` within 10 seconds of connecting. A room holds at
-most 16 sockets at once, twice its eight places, and at most four that have not said `hello`; further upgrades are
-refused with `tooMany`.
+most `ROOM.MAX_SOCKETS` (16) open sockets at once, twice its eight places, and at most `ROOM.MAX_PLAYERS` (8) of
+them that have not said `hello`; eight connections at once into a new room are all accepted and a ninth without
+`hello` is refused with `tooMany`. Sockets that are closing are counted apart, with a larger limit of
+`ROOM.MAX_CLOSING_SOCKETS` (64), so clients that never answer a close cannot lock the room or grow without end.
 
 | Message | Fields | Meaning |
 | --- | --- | --- |
@@ -115,13 +140,23 @@ as lost. The alarm wakes at the room's next time from `nextWakeMs`, at the earli
 loss time of a connection in a round and at the end of a lost player's 15 seconds. It is moved only when it has to
 ring earlier; when it rings too early it sets itself for the next time.
 
-A connection's `phase` in a round lives in its WebSocket attachment; a `phase` message writes no row. A message over
-17,000 bytes (the size of a jump plus the JSON around it) closes the connection, and so does more than 20 messages
-in 10 seconds. A second connection of the same player replaces the first, which is closed with a code of its own.
-Whether a player is connected follows from the open sockets and their attachments, never from a close code a client
-sends: every end of a socket clears the player in its attachment and disconnects them when no other open socket is
-theirs. A closed socket's messages are ignored, and a close by the server disconnects in the same step. A player
-whose `hello` was refused is never put into the attachment. After a restart of the object, players marked connected
+A connection's `phase` in a round lives in its WebSocket attachment; a `phase` message writes no row. A joined
+connection also keeps `rowsLeft` there, starting at `ROOM.CONNECTION_ROWS` (44, measured for the leader of a full
+room through a contest and a rematch, with a little room to spare). An event of the connection lowers it by the rows
+the event really caused: state rows written and alarms set; an event that wrote nothing costs nothing. Starting a
+round also charges `ROOM.ROUND_ALARMS` (8) for the alarms the round can need. When `rowsLeft` is used up, the
+connection is closed with code 4010 `renew` outside a round, never while a round is played and never before the
+message just handled was answered; the client reconnects and takes a new grant. Inside a round it stays until the
+round ends, so the few rows a round can still cause after that are bounded: its jump costs at most two rows (one
+state row and one alarm) and its end is covered by the reserve. A message over 17,000 bytes (the size of a jump
+plus the JSON around it) closes the connection, and so does more than 20 messages in 10 seconds. A second
+connection of the same player replaces the first, which is closed with a code of its own. `webSocketMessage` awaits
+nothing but reading and hashing what arrived, and only `hello` needs the asynchronous hash; a queue kept per socket
+in memory makes sure a `leave`, `ready` or `jump` that arrived before a close is handled before it. Whether a
+player is connected follows from the open sockets and their attachments, never from a close code a client sends:
+every end of a socket clears the player in its attachment and disconnects them when no other open socket is theirs.
+A closed socket's messages are ignored, and a close by the server disconnects in the same step. A player whose
+`hello` was refused is never put into the attachment. After a restart of the object, players marked connected
 without an open socket are disconnected at the next event or alarm.
 
 | Close code | Meaning |
@@ -135,6 +170,7 @@ without an open socket are disconnected at the next event or alarm.
 | 4007 | connection counted as lost during a round |
 | 4008 | the room ended |
 | 4009 | more than 30 changes of the lobby in a minute |
+| 4010 | `renew`: the connection used up its rows outside a round; reconnect for a new grant |
 
 ## Data
 
@@ -150,21 +186,22 @@ in a view.
 The player's key is hashed as soon as the `hello` arrives; the key itself is never stored and never logged. A
 message handler that fails is caught and logged without the message's content; the stored state is not rolled back.
 A failed `send` ends only that connection, the others still get their message, and the state stays. The player's
-network address is used only for the rate limits and is not stored with the room; the connection keeps only a
-hashed network tag for the row budget.
+network address is used only for the rate limits and the allowance grant: it is not stored with the room, not put
+in a socket tag and not logged; the room passes it to the allowance, which keeps only the HMAC under its day's key.
 
 A row that cannot be read, or has another schema version, is deleted and its room is gone, so its code is free
 again. There is no archive: when a room ends after 30 minutes without activity, or its state is ended, it is not
-written: the object deletes all its storage (`deleteAll`) and the room is gone. If that deletion fails, the next
-event or alarm tries again.
+written: the object deletes all its storage (`deleteAll`) and the room is gone. If that deletion fails, an alarm is
+set to try again without a player's help, and the alarm handler rethrows the error so the host retries it too.
 
 ## Checking it
 
-The unit tests run the rules, the SQLite store, the connection session and the API in Node (`pnpm test`). The host's
-own runtime is exercised by `node scripts/check-room-server.mjs`, after `pnpm build` and the installation in
-`deploy/`. It makes a room, joins three clients, plays two rounds with `pilotJump` comparing every score with the
-game's own, drops one client in round 1 and lets it come back, lets the host leave in round 2 and checks that a
-foreign `Origin`, an unknown code, an unknown hill and a jump sent too soon are refused. It also checks a refused
-`hello` on a second connection after which the first still works, two `hello` messages and a `settings` sent at
-once, and the leader closing with code 4001 after which another starts. CI runs it beside
-`scripts/check-challenge-server.mjs`.
+The unit tests run the rules, the SQLite store, the connection session, the allowance and the API in Node
+(`pnpm test`). The host's own runtime is exercised by `node scripts/check-room-server.mjs`, after `pnpm build` and
+the installation in `deploy/`. It makes a room, joins three clients, plays two rounds with `pilotJump` comparing
+every score with the game's own, drops one client in round 1 and lets it come back, lets the host leave in round 2
+and checks that a foreign `Origin`, an unknown code, an unknown hill and a jump sent too soon are refused. It also
+checks a refused `hello` on a second connection after which the first still works, two `hello` messages and a
+`settings` sent at once, a client joining with a forged `x-telemark-network`, eight connections opened at once into
+a new room, a `leave` sent just before a close after which the others see the player gone, and the leader closing
+with code 4001 after which another starts. CI runs it beside `scripts/check-challenge-server.mjs`.

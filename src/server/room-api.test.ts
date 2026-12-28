@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { OWN_HILL_SPECS } from "../hills/own-hills";
 import { ROOM } from "../multiplayer/room-rules";
+import { MAX_ROOM_BODY_BYTES } from "./room-api";
 import { memoryRooms } from "./test-support/memory-rooms";
 
 const START_MS = 1_000_000;
@@ -32,6 +33,7 @@ describe("making and joining rooms", () => {
     expect(made).toMatchObject({ status: 200, body: { code: "ACDEFG" } });
     expect(api.created).toEqual([{ code: "ACDEFG", hillId: OWN_HILL_SPECS[0]?.id, nowMs: START_MS }]);
     expect(api.living).toEqual(new Set(["ACDEFG"]));
+    expect(api.grants).toEqual([{ network: "", rows: ROOM.MAKE_ROOM_ROWS, nowMs: START_MS }]);
   });
 
   it("takes the hill of the new room from the request and checks it", async () => {
@@ -222,6 +224,112 @@ describe("making and joining rooms", () => {
     const api = memoryRooms(START_MS);
     expect(await api.send("/api/roomsx")).toMatchObject({ status: 0 });
     expect(await api.send("/api/challenge/today")).toMatchObject({ status: 0 });
+  });
+
+  it("passes the real network to the room, never a header the client sent", async () => {
+    const api = memoryRooms(START_MS);
+    api.living.add("ACDEFG");
+    const answer = await api.send("/api/rooms/ACDEFG", {
+      method: "GET",
+      headers: {
+        Upgrade: "websocket",
+        Origin: ORIGIN,
+        "CF-Connecting-IP": "203.0.113.7",
+        "x-telemark-network": "198.51.100.99",
+      },
+    });
+    expect(answer).toMatchObject({ status: 200 });
+    expect(api.seenNetworks).toEqual(["203.0.113.7"]);
+    expect(api.grants).toEqual([]);
+
+    const making = memoryRooms(START_MS);
+    making.state.random = draws("ACDEFG");
+    expect(
+      await making.send("/api/rooms", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${KEY}`,
+          "CF-Connecting-IP": "203.0.113.8",
+          "x-telemark-network": "198.51.100.99",
+        },
+      }),
+    ).toMatchObject({ status: 200 });
+    expect(making.grants).toEqual([{ network: "203.0.113.8", rows: ROOM.MAKE_ROOM_ROWS, nowMs: START_MS }]);
+  });
+
+  it("answers dayFull or failed when the allowance refuses or fails, before drawing a code", async () => {
+    const full = memoryRooms(START_MS);
+    full.state.allowance = false;
+    expect(
+      await full.send("/api/rooms", { method: "POST", headers: { Authorization: `Bearer ${KEY}` } }),
+    ).toMatchObject({ status: 503, body: { error: "dayFull" } });
+    expect(full.asked).toEqual([]);
+    expect(full.created).toEqual([]);
+    expect(full.grants).toEqual([{ network: "", rows: ROOM.MAKE_ROOM_ROWS, nowMs: START_MS }]);
+
+    const broken = memoryRooms(START_MS);
+    broken.state.allowance = "throws";
+    expect(
+      await broken.send("/api/rooms", { method: "POST", headers: { Authorization: `Bearer ${KEY}` } }),
+    ).toMatchObject({ status: 500, body: { error: "failed" } });
+    expect(broken.asked).toEqual([]);
+    expect(broken.created).toEqual([]);
+    expect(broken.grants).toHaveLength(1);
+  });
+
+  it("takes no grant for a refused key, hill or body", async () => {
+    const api = memoryRooms(START_MS);
+    await api.send("/api/rooms", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
+    await api.send("/api/rooms", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${KEY}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ hillId: "x".repeat(64) }),
+    });
+    await api.send("/api/rooms", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${KEY}`, "Content-Type": "application/json" },
+      body: "not JSON",
+    });
+    expect(api.grants).toEqual([]);
+    expect(api.asked).toEqual([]);
+  });
+
+  it("refuses a room-making body over about 1 kB, also when it arrives in pieces without a length", async () => {
+    const big = JSON.stringify({ hillId: "x".repeat(MAX_ROOM_BODY_BYTES) });
+    const api = memoryRooms(START_MS);
+    expect(
+      await api.send("/api/rooms", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${KEY}`, "Content-Type": "application/json" },
+        body: big,
+      }),
+    ).toMatchObject({ status: 413, body: { error: "tooLarge" } });
+    expect(api.grants).toEqual([]);
+    expect(api.asked).toEqual([]);
+
+    const encoder = new TextEncoder();
+    let sent = 0;
+    const pieces = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        if (sent >= big.length) {
+          controller.close();
+          return;
+        }
+        const piece = big.slice(sent, sent + 100);
+        sent += 100;
+        controller.enqueue(encoder.encode(piece));
+      },
+    });
+    const streamed = memoryRooms(START_MS);
+    const answer = await streamed.send("/api/rooms", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${KEY}`, "Content-Type": "application/json" },
+      body: pieces,
+      duplex: "half",
+    } as RequestInit & { duplex: "half" });
+    expect(answer).toMatchObject({ status: 413, body: { error: "tooLarge" } });
+    expect(streamed.grants).toEqual([]);
+    expect(streamed.asked).toEqual([]);
   });
 
   it("refuses a GET without a room code and a POST to a room", async () => {

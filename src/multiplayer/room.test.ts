@@ -432,9 +432,9 @@ describe("joining after the start", () => {
     expect(act(state, { type: "jump", player: second, round: 1, inputs: "ok" }, T0 + 6000).refused).toBe(
       "notParticipant",
     );
-    expect(act(state, { type: "phase", player: second, phase: "gate", round: 1 }, T0 + 6000).refused).toBe(
-      "notParticipant",
-    );
+    expect(
+      act(state, { type: "phase", player: second, phase: "gate", round: 1, from: "gate" }, T0 + 6000).refused,
+    ).toBe("notParticipant");
     state = jumped(state, host, "ok", T0 + 6000);
     expect(state.phase).toBe("between");
     expect(players(state)[1]?.scores).toEqual([null, null]);
@@ -645,12 +645,16 @@ describe("jumps and the round", () => {
 
   it("refuses a phase outside a round, for another round, or after the deadline", () => {
     let state = roomWith(["Ala"]);
-    expect(act(state, { type: "phase", player: host, phase: "gate", round: 1 }).refused).toBe("wrongPhase");
-    state = startRound(state);
-    expect(act(state, { type: "phase", player: host, phase: "gate", round: 2 }).refused).toBe("wrongRound");
-    expect(act(state, { type: "phase", player: host, phase: "gate", round: 1 }, T0 + ROOM.ROUND_MS).refused).toBe(
-      "late",
+    expect(act(state, { type: "phase", player: host, phase: "gate", round: 1, from: "gate" }).refused).toBe(
+      "wrongPhase",
     );
+    state = startRound(state);
+    expect(act(state, { type: "phase", player: host, phase: "gate", round: 2, from: "gate" }).refused).toBe(
+      "wrongRound",
+    );
+    expect(
+      act(state, { type: "phase", player: host, phase: "gate", round: 1, from: "gate" }, T0 + ROOM.ROUND_MS).refused,
+    ).toBe("late");
   });
 
   it("ends a round when the last participant leaves it", () => {

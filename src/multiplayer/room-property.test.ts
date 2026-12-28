@@ -45,6 +45,7 @@ function randomEvent(rand: (below: number) => number): RoomEvent {
         player,
         phase: rand(2) === 0 ? "gate" : "flying",
         round: 1 + rand(ROOM.ROUND_COUNT),
+        from: "gate",
       };
     case 4:
       return { type: "jump", player, round: 1 + rand(ROOM.ROUND_COUNT), inputs: INPUTS[rand(INPUTS.length)] ?? "ok" };

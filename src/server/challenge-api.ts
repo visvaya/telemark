@@ -5,7 +5,7 @@ import { isNameAllowed } from "../challenge/name-check";
 import { CHALLENGE_API_PATH, isAttemptId, type DayTable } from "../challenge/protocol";
 import { field } from "../game/field";
 import { cleanTeamName } from "../game/team-competition";
-import { answer, networkOf, playerOf, refusal } from "./http";
+import { answer, jsonBody, networkOf, playerOf, refusal } from "./http";
 import type { DayStore } from "./day-store";
 
 /** The store of a day as the API reaches it, in another object and therefore asynchronously. */
@@ -29,32 +29,6 @@ type Limit = "ask" | "start";
 
 /** The input of a jump, and room for the rest of the message. */
 const MAX_BODY_BYTES = MAX_INPUTS_CHARS + 1000;
-
-type Body = { ok: true; value: unknown } | { ok: false; error: "badRequest" | "tooLarge" };
-
-/** The JSON of a request, read no further than the largest message allowed. */
-async function bodyOf(request: Request): Promise<Body> {
-  if (request.headers.get("Content-Type") !== "application/json" || request.body === null) {
-    return { ok: false, error: "badRequest" };
-  }
-  const reader = request.body.getReader();
-  const decoder = new TextDecoder();
-  let text = "";
-  let sizeBytes = 0;
-  for (;;) {
-    // oxlint-disable-next-line no-await-in-loop -- the parts of one body come one after another
-    const { done, value } = await reader.read();
-    if (done) break;
-    sizeBytes += value.byteLength;
-    if (sizeBytes > MAX_BODY_BYTES) return { ok: false, error: "tooLarge" };
-    text += decoder.decode(value, { stream: true });
-  }
-  try {
-    return { ok: true, value: JSON.parse(text + decoder.decode()) };
-  } catch {
-    return { ok: false, error: "badRequest" };
-  }
-}
 
 type Handler = (deps: ApiDeps, player: string, body: unknown) => Promise<Response>;
 
@@ -146,6 +120,6 @@ export async function answerChallenge(request: Request, deps: ApiDeps): Promise<
   if (writes && !(await deps.withinLimit("start", network))) return refusal("tooMany");
   const player = await playerOf(request);
   if (player === null) return refusal("noKey");
-  const body = await bodyOf(request);
+  const body = await jsonBody(request, MAX_BODY_BYTES);
   return body.ok ? handler(deps, player, body.value) : refusal(body.error);
 }

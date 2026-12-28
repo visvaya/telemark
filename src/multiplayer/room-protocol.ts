@@ -128,12 +128,12 @@ export interface RoomView {
   players: readonly RoomPlayerView[];
 }
 
-export interface RoomMessage {
+interface RoomMessage {
   type: "room";
   view: RoomView;
 }
 
-export interface RefusedMessage {
+interface RefusedMessage {
   type: "refused";
   reason: RoomRefusal;
 }

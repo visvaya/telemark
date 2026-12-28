@@ -15,6 +15,10 @@ describe("the rules of a room", () => {
     expect(ROOM.CODE_CHARS).toBe(6);
     expect(ROOM.LOBBY_DISCONNECT_MS).toBe(60_000);
     expect(ROOM.ROUND_DISCONNECT_MS).toBe(15_000);
+    expect(ROOM.MAX_SOCKETS).toBe(16);
+    expect(ROOM.MAX_CLOSING_SOCKETS).toBe(64);
+    expect(ROOM.MAX_ROWS_PER_DAY).toBe(50_000);
+    expect(ROOM.MAX_NETWORK_ROWS_PER_DAY).toBe(10_000);
     expect(ROOM.PROTOCOL).toBe(1);
   });
 
@@ -85,19 +89,21 @@ describe("the rules of a room", () => {
 });
 
 describe("the rows of rooms in a day", () => {
-  it("keeps room in a day for others when one network lives in rooms all day", () => {
+  it("keeps all objects of the rooms under 60,000 rows when the allowance is spent all day", () => {
     const configuration = readFileSync("deploy/wrangler.jsonc", "utf8");
     const makeLimit = Number(/"ROOM_LIMIT".*"limit": (\d+), "period": 60 /.exec(configuration)?.[1]);
     expect(makeLimit).toBeGreaterThan(0);
-    const minutes = (24 * 60 * 60 * 1000) / 60_000;
-    const roomsPerDay = makeLimit * minutes;
-    // A room made, its alarm set and its end deleted: three rows, at most.
-    const roomRows = roomsPerDay * 3;
-    const eventRows = ROOM.MAX_NETWORK_ROWS_PER_DAY;
-    const budgetWrites = eventRows / 2;
-    // The room keeps the event rows, the budget object keeps one row per event, and a close or alarm at most
-    // as many rows again as those events.
-    const rows = roomRows + eventRows + budgetWrites * 2;
-    expect(rows).toBeLessThan(20_000);
+    const granted = ROOM.MAX_ROWS_PER_DAY;
+    const smallestGrant = Math.min(ROOM.MAKE_ROOM_ROWS, ROOM.CONNECTION_ROWS + ROOM.CONNECTION_END_ROWS);
+    const grants = Math.floor(granted / smallestGrant);
+    // The allowance writes one row per grant and each network row goes at its day's end, at most one more per grant.
+    const rows = granted + grants * 2;
+    expect(rows).toBeLessThan(60_000);
+  });
+
+  it("keeps one network's grant below the day's whole allowance", () => {
+    expect(ROOM.MAX_NETWORK_ROWS_PER_DAY).toBeLessThan(ROOM.MAX_ROWS_PER_DAY);
+    expect(ROOM.MAKE_ROOM_ROWS).toBeLessThan(ROOM.CONNECTION_ROWS);
+    expect(ROOM.ROUND_ALARMS * ROOM.ROUND_COUNT).toBeLessThan(ROOM.CONNECTION_ROWS);
   });
 });

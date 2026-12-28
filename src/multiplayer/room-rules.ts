@@ -18,12 +18,22 @@ export const ROOM = {
   /** How many changes of the lobby one connection may make in its window before it is closed. */
   LOBBY_CHANGE_LIMIT: 30,
   LOBBY_CHANGE_WINDOW_MS: 60_000,
-  /** How many sockets one room may hold at once: twice its places. */
+  /** How many open sockets one room may hold at once: twice its places. */
   MAX_SOCKETS: 16,
-  /** How many sockets of a room may still have said no hello. */
-  MAX_PENDING_HELLO: 4,
-  /** How many room rows one network may spend in a day, besides making rooms. */
-  MAX_NETWORK_ROWS_PER_DAY: 5000,
+  /** How many closing sockets one room may keep around before refusing more. */
+  MAX_CLOSING_SOCKETS: 64,
+  /** The most room rows all networks together may be granted in a UTC day. */
+  MAX_ROWS_PER_DAY: 50_000,
+  /** The most room rows one network may be granted in a UTC day. */
+  MAX_NETWORK_ROWS_PER_DAY: 10_000,
+  /** Rows granted for making one room, covering its creation and deletion. */
+  MAKE_ROOM_ROWS: 12,
+  /** Rows one connection may spend on its events before it must reconnect and take a new grant. */
+  CONNECTION_ROWS: 44,
+  /** Rows kept back from a connection's grant for accepting it and for ending it. */
+  CONNECTION_END_ROWS: 3,
+  /** Alarms a round can need, charged when the round starts. */
+  ROUND_ALARMS: 8,
   FRAMES_PER_SECOND: JUMP_FRAMES_PER_SECOND,
   /** The protocol between the game and the room server. */
   PROTOCOL: 1,

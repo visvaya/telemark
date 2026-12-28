@@ -71,7 +71,7 @@ export interface RoomDeps {
   /** Whether the server can compute jumps on this hill. */
   isHill: (hillId: string) => boolean;
   /** The number of frames in the encoded input, or null when it cannot be read. */
-  framesOf?: (inputs: string) => number | null;
+  framesOf: (inputs: string) => number | null;
 }
 
 /** What the game and the server's own clock say to the room. */
@@ -80,7 +80,7 @@ export type RoomEvent =
   | { type: "ready"; player: string; ready: boolean }
   | { type: "settings"; player: string; hillId: string }
   | { type: "start"; player: string }
-  | { type: "phase"; player: string; phase: FlightPhase; round: number; from?: FlightPhase }
+  | { type: "phase"; player: string; phase: FlightPhase; round: number; from: FlightPhase }
   | { type: "jump"; player: string; round: number; inputs: string }
   | { type: "rematch"; player: string }
   | { type: "leave"; player: string }
@@ -295,7 +295,7 @@ function jumpOfPlayer(state: RoomState, event: Extract<RoomEvent, { type: "jump"
   const startedMs = state.roundStartedAtMs;
   if (seed === null || startedMs === null) return refuse(state, "wrongPhase");
   const elapsedMs = nowMs - startedMs;
-  const frames = deps.framesOf?.(event.inputs) ?? null;
+  const frames = deps.framesOf(event.inputs);
   if (frames !== null && isTooFast(frames, elapsedMs)) return refuse(state, "tooFast");
   const check = deps.checkJump(state.hillId, seed, event.inputs);
   if (!check.ok) return refuse(state, "badInputs");
@@ -327,8 +327,7 @@ function phaseEvent(state: RoomState, event: Extract<RoomEvent, { type: "phase" 
   if (!isParticipant(player, state.round)) return refuse(state, "notParticipant");
   const deadline = roundDeadlineMs(state);
   if (deadline !== null && nowMs >= deadline) return refuse(state, "late");
-  const now = event.from ?? "gate";
-  if (FLIGHT_PHASES.indexOf(event.phase) < FLIGHT_PHASES.indexOf(now)) return refuse(state, "phaseBackwards");
+  if (FLIGHT_PHASES.indexOf(event.phase) < FLIGHT_PHASES.indexOf(event.from)) return refuse(state, "phaseBackwards");
   return { state, refused: null };
 }
 

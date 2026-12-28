@@ -1,12 +1,18 @@
 import { DurableObject } from "cloudflare:workers";
 import { dayStartMs } from "../challenge/challenge-day";
-import { CHALLENGE, CHALLENGE_REVISION } from "../challenge/challenge-rules";
-import { challengeHill, checkJump, type JumpCheck } from "../challenge/jump-check";
+import { CHALLENGE } from "../challenge/challenge-rules";
+import { challengeHill } from "../challenge/jump-check";
 import type { Replay } from "../challenge/protocol";
-import { createRoom, decide, nextWakeMs, viewFor, type RoomDeps, type RoomState } from "../multiplayer/room";
-import type { RefusedMessage, RoomMessage, ServerMessage } from "../multiplayer/room-protocol";
+import { createRoom, nextWakeMs, viewFor, type RoomState } from "../multiplayer/room";
+import type { ServerMessage } from "../multiplayer/room-protocol";
 import { ROOM, readRoomCode } from "../multiplayer/room-rules";
-import { decodeInputs } from "../storage/input-codec";
+import {
+  allowanceRetryMs,
+  createAllowanceStore,
+  hmacNetwork,
+  ROOM_ALLOWANCE_NAME,
+  type AllowanceStore,
+} from "./allowance-store";
 import { answerChallenge, type RemoteDay } from "./challenge-api";
 import {
   createDayStore,
@@ -17,50 +23,66 @@ import {
   type UseOutcome,
 } from "./day-store";
 import { dayEnds, endDay } from "./day-end";
-import { HEADERS, refusal } from "./http";
-import { answerRooms, type RemoteRoom, type RoomLimit } from "./room-api";
-import { isLobbyChange } from "./room-connections";
+import { HEADERS, hashPlayerKey, refusal } from "./http";
+import { answerRooms, ROOM_NETWORK_HEADER, type RemoteAllowance, type RemoteRoom, type RoomLimit } from "./room-api";
 import { createRoomStore, type RoomStore } from "./room-store";
 import {
   HELLO_DEADLINE_MS,
   PING_RESPONSE,
   PING_TEXT,
   ROOM_CLOSE_CODES,
-  acceptArrival,
   canAcceptConnection,
-  closeSession,
-  isConnectionLost,
-  lobbyChange,
   lostAtMs,
   openSession,
   phaseOfSession,
   readArrival,
   readSession,
+  spendRows,
   type Arrival,
-  type ConnectionState,
   type SocketState,
 } from "./room-session";
+import {
+  closeExhaustedTurn,
+  connectionOf,
+  createTurn,
+  endConnection,
+  endConnectionTurn,
+  isSocketOpen,
+  onAlarmTurn,
+  onCloseTurn,
+  onMessageTurn,
+  reconcileTurn,
+  takeClose,
+  turnConnection,
+  withClose,
+  withConnection,
+  withSession,
+  withStored,
+  type Turn,
+  type TurnConnection,
+  type TurnHost,
+} from "./room-turn";
 
 interface RateLimit {
   limit: (options: { key: string }) => Promise<{ success: boolean }>;
 }
 
-interface RemoteBudget {
-  take: (rows: number, nowMs: number) => Promise<boolean>;
-}
-
-interface BudgetNamespace {
-  getByName: (network: string) => RemoteBudget;
+interface AllowanceNamespace {
+  getByName: (name: string) => RemoteAllowance;
 }
 
 interface Env {
   CHALLENGE_DAYS: { getByName: (day: string) => RemoteDay };
   ROOMS: { getByName: (code: string) => RemoteRoom };
-  ROOM_BUDGETS?: BudgetNamespace;
+  ROOM_ALLOWANCE: AllowanceNamespace;
   API_LIMIT: RateLimit;
   START_LIMIT: RateLimit;
   ROOM_LIMIT: RateLimit;
   JOIN_LIMIT: RateLimit;
+}
+
+interface RoomEnv {
+  ROOM_ALLOWANCE: AllowanceNamespace;
 }
 
 /** Writes a server failure to its log; with `placesOnly`, only its name and stack places, never what a message held. */
@@ -148,163 +170,49 @@ export class ChallengeDay extends DurableObject {
 
 const randomUint32 = (): number => crypto.getRandomValues(new Uint32Array(1))[0] ?? 0;
 
-const checkRoomJump = (hillId: string, seed: number, inputs: string): JumpCheck => {
-  const hill = challengeHill(hillId);
-  return hill === null ? { ok: false, error: "badInputs" } : checkJump(hill, seed, inputs);
-};
+/** A fresh 32-byte key for one allowance day, as hex; the host gives the draw. */
+const randomAllowanceKey = (): string =>
+  Array.from(crypto.getRandomValues(new Uint8Array(32)), (byte) => byte.toString(16).padStart(2, "0")).join("");
 
-const roomDepsAt = (nowMs: number, newSeed: number): RoomDeps => ({
-  nowMs,
-  newSeed,
-  revision: CHALLENGE_REVISION,
-  checkJump: checkRoomJump,
-  isHill: (hillId) => challengeHill(hillId) !== null,
-  framesOf: (inputs) => decodeInputs(inputs)?.length ?? null,
-});
+const DELETE_RETRY_MS = 60_000;
 
-const WS_OPEN = 1;
-
-interface SocketClose {
-  readonly code: number | null;
-  readonly reason?: string;
-}
-
-interface TurnConnection {
-  readonly ws: WebSocket;
-  readonly open: boolean;
-  session: ConnectionState | null;
-  ended: boolean;
-  changed: boolean;
-  close: SocketClose | null;
-  setSession: (session: ConnectionState) => void;
-  /** Marks it ended and clears who it belonged to, returning that player. */
-  end: () => string | null;
-  setClose: (close: SocketClose) => void;
-  takeClose: () => SocketClose | null;
-  markFlushed: () => void;
-}
-
-function turnConnection(ws: WebSocket, session: ConnectionState | null, open: boolean): TurnConnection {
-  const conn: TurnConnection = {
-    ws,
-    open,
-    session,
-    ended: false,
-    changed: false,
-    close: null,
-    setSession(next) {
-      conn.session = next;
-      conn.changed = true;
-    },
-    end() {
-      const player = conn.session?.player ?? null;
-      conn.ended = true;
-      if (conn.session !== null) {
-        conn.session = closeSession(conn.session);
-        conn.changed = true;
-      }
-      return player;
-    },
-    setClose(close) {
-      conn.close = close;
-    },
-    takeClose() {
-      const close = conn.close;
-      conn.close = null;
-      return close;
-    },
-    markFlushed() {
-      conn.changed = false;
-    },
-  };
-  return conn;
-}
-
-interface RoomTurn {
-  readonly nowMs: number;
-  readonly conns: TurnConnection[];
-  readonly sends: { conn: TurnConnection; message: ServerMessage }[];
-  state: RoomState;
-  stored: RoomState;
-  broadcast: boolean;
-  setState: (state: RoomState, markBroadcast?: boolean) => void;
-  setStored: (state: RoomState) => void;
-  markBroadcast: () => void;
-  addSend: (conn: TurnConnection, message: ServerMessage) => void;
-  openPlayer: (conn: TurnConnection) => string | null;
-  hasOpenSocket: (player: string) => boolean;
-}
-
-function createTurn(nowMs: number, conns: TurnConnection[], state: RoomState): RoomTurn {
-  const turn: RoomTurn = {
-    nowMs,
-    conns,
-    sends: [],
-    state,
-    stored: state,
-    broadcast: false,
-    setState(next, markBroadcast = true) {
-      turn.state = next;
-      if (markBroadcast) turn.broadcast = true;
-    },
-    setStored(next) {
-      turn.stored = next;
-    },
-    markBroadcast() {
-      turn.broadcast = true;
-    },
-    addSend(conn, message) {
-      turn.sends.push({ conn, message });
-    },
-    openPlayer(conn) {
-      const player = conn.session?.player ?? null;
-      return !conn.ended && conn.open && player !== null ? player : null;
-    },
-    hasOpenSocket(player) {
-      return turn.conns.some((conn) => turn.openPlayer(conn) === player);
-    },
-  };
-  return turn;
-}
-
-type Operation =
-  | { kind: "message"; ws: WebSocket; arrival: Arrival }
-  | { kind: "close"; ws: WebSocket; code: number; reason: string }
-  | { kind: "error"; ws: WebSocket }
-  | { kind: "alarm" };
-
-const validCloseCode = (code: number): boolean =>
-  code >= 1000 && code < 5000 && ![1004, 1005, 1006, 1015].includes(code);
-
-const DAY_MS = 86_400_000;
-const BUDGET_SCHEMA =
-  "CREATE TABLE IF NOT EXISTS budget (id INTEGER PRIMARY KEY CHECK (id = 1), day INTEGER NOT NULL, rows INTEGER NOT NULL)";
-
-/** Counts the room rows one network spends on a UTC day, so it cannot stop the host's whole day. */
-export class RoomBudget extends DurableObject {
-  readonly #sql: (query: string, ...params: (string | number)[]) => Record<string, unknown>[];
+/** One allowance object for all rooms: grants rows per network and UTC day, and keeps each network as an HMAC. */
+export class RoomAllowance extends DurableObject {
+  readonly #store: AllowanceStore;
 
   constructor(...args: ConstructorParameters<typeof DurableObject>) {
     super(...args);
     const { storage } = this.ctx;
-    this.#sql = (query, ...params) => storage.sql.exec(query, ...params).toArray();
-    this.#sql(BUDGET_SCHEMA);
+    this.#store = createAllowanceStore({
+      sql: (query, ...params) => storage.sql.exec(query, ...params).toArray(),
+      atomically: (change) => storage.transactionSync(change),
+      randomKey: randomAllowanceKey,
+      hmac: hmacNetwork,
+    });
   }
 
-  /** Takes the rows from today's budget; false when they would pass the limit. */
-  take(rows: number, nowMs: number): boolean {
-    const day = Math.floor(nowMs / DAY_MS);
-    const row = this.#sql("SELECT day, rows FROM budget WHERE id = 1")[0];
-    const used = row === undefined ? 0 : Number(row["rows"]);
-    const sameDay = row !== undefined && Number(row["day"]) === day;
-    const already = sameDay ? used : 0;
-    if (already + rows > ROOM.MAX_NETWORK_ROWS_PER_DAY) return false;
-    if (row === undefined) {
-      this.#sql("INSERT INTO budget (id, day, rows) VALUES (1, ?, ?)", day, rows);
-    } else {
-      this.#sql("UPDATE budget SET day = ?, rows = ? WHERE id = 1", day, already + rows);
-    }
+  async grant(network: string, rows: number, nowMs: number): Promise<boolean> {
+    const { outcome, createdDay } = await this.#store.grantWithDay(network, rows, nowMs);
+    if (outcome !== "granted") return false;
+    if (createdDay) await this.ctx.storage.setAlarm(this.#store.dayEndAlarmMs(this.#store.dayOf(nowMs)));
     return true;
+  }
+
+  /** Deletes the day's key and every network's rows; a failed deletion sets a retry alarm and throws. */
+  async alarm(): Promise<void> {
+    const nowMs = Date.now();
+    const row = this.#store.dayRow();
+    if (row === null) return;
+    if (row.day >= this.#store.dayOf(nowMs)) {
+      await this.ctx.storage.setAlarm(this.#store.dayEndAlarmMs(row.day));
+      return;
+    }
+    try {
+      this.#store.clear();
+    } catch (error) {
+      await this.ctx.storage.setAlarm(nowMs + allowanceRetryMs);
+      throw error;
+    }
   }
 }
 
@@ -312,15 +220,20 @@ export class RoomBudget extends DurableObject {
 export class MultiplayerRoom extends DurableObject {
   readonly #code: string;
   readonly #store: RoomStore;
-  readonly #budgets: BudgetNamespace | undefined;
+  readonly #allowance: RemoteAllowance;
+  readonly #queues = new WeakMap<WebSocket, Promise<void>>();
+  readonly #turnHost: TurnHost = {
+    newSeed: randomUint32,
+    lastPingMs: (ws) => this.ctx.getWebSocketAutoResponseTimestamp(ws)?.getTime() ?? null,
+  };
 
-  constructor(ctx: ConstructorParameters<typeof DurableObject>[0], env: { ROOM_BUDGETS?: BudgetNamespace } = {}) {
+  constructor(ctx: ConstructorParameters<typeof DurableObject>[0], env: RoomEnv) {
     super(ctx, env);
     const { id, storage } = ctx;
     const code = readRoomCode(id.name ?? "");
     if (code === null || code !== id.name) throw new Error("a room is named after its code");
     this.#code = code;
-    this.#budgets = env.ROOM_BUDGETS;
+    this.#allowance = env.ROOM_ALLOWANCE.getByName(ROOM_ALLOWANCE_NAME);
     this.#store = createRoomStore({
       sql: (query, ...params) => storage.sql.exec(query, ...params).toArray(),
       atomically: (change) => storage.transactionSync(change),
@@ -336,63 +249,95 @@ export class MultiplayerRoom extends DurableObject {
     return true;
   }
 
-  /** Takes a WebSocket upgrade of a living room; a code with no room is refused without writing anything. */
+  /** Takes a WebSocket upgrade of a living room, taking its rows once before accepting the socket. */
   async fetch(request: Request): Promise<Response> {
+    if (this.#store.read() === null) return refusal("notFound");
+    if (request.headers.get("Upgrade")?.toLowerCase() !== "websocket") return refusal("badRequest");
+    if (!canAcceptConnection(this.#socketStates())) return refusal("tooMany");
+    const network = request.headers.get(ROOM_NETWORK_HEADER);
+    if (network === null || network === "") return refusal("failed");
+    const refusedGrant = await this.#takeGrant(network, ROOM.CONNECTION_ROWS + ROOM.CONNECTION_END_ROWS);
+    if (refusedGrant !== null) return refusedGrant;
+    // The grant awaited another object: the room may have gone or filled meanwhile.
     const state = this.#store.read();
     if (state === null) return refusal("notFound");
-    if (request.headers.get("Upgrade")?.toLowerCase() !== "websocket") return refusal("badRequest");
-    const sockets = this.ctx.getWebSockets();
-    const states: SocketState[] = sockets.map((ws) => ({
-      open: ws.readyState === WS_OPEN,
-      session: readSession(ws.deserializeAttachment()),
-    }));
-    if (!canAcceptConnection(states)) return refusal("tooMany");
+    if (!canAcceptConnection(this.#socketStates())) return refusal("tooMany");
     const pair = new WebSocketPair();
     const [client, server] = [pair[0], pair[1]];
-    const network = request.headers.get("x-telemark-network");
-    this.ctx.acceptWebSocket(server, network === null ? [] : [network]);
+    this.ctx.acceptWebSocket(server);
     const nowMs = Date.now();
-    server.serializeAttachment(openSession(nowMs));
+    server.serializeAttachment(openSession(nowMs, ROOM.CONNECTION_ROWS));
     const response = new Response(null, { status: 101, headers: HEADERS, webSocket: client });
     await this.#settleAlarm(state, nowMs, this.#connections(), false);
     return response;
   }
 
+  async #takeGrant(network: string, rows: number): Promise<Response | null> {
+    try {
+      const outcome = await this.#allowance.grant(network, rows, Date.now());
+      return outcome ? null : refusal("dayFull");
+    } catch {
+      return refusal("failed");
+    }
+  }
+
+  #socketStates(): SocketState[] {
+    return this.ctx.getWebSockets().map((ws) => ({
+      open: isSocketOpen(ws),
+      session: readSession(ws.deserializeAttachment()),
+    }));
+  }
+
   #isOpen(ws: WebSocket): boolean {
-    return ws.readyState === WS_OPEN;
+    return isSocketOpen(ws);
   }
 
-  async webSocketMessage(ws: WebSocket, message: string | ArrayBuffer): Promise<void> {
-    if (!this.#isOpen(ws)) return;
-    try {
-      // Reading what arrived, including hashing a hello's key, is the only await before the write.
-      const arrival = await readArrival(message);
-      if (!this.#isOpen(ws)) return;
-      if (!(await this.#takeBudget(ws))) {
-        await this.#handle({ kind: "close", ws, code: ROOM_CLOSE_CODES.tooMany, reason: "too many rows" });
-        return;
+  #enqueue(ws: WebSocket, task: () => Promise<void>): Promise<void> {
+    const previous = this.#queues.get(ws);
+    const next = previous === undefined ? task() : previous.then(task, task);
+    const track = (): void => {
+      if (this.#queues.get(ws) === tracked) this.#queues.delete(ws);
+    };
+    const tracked = next.then(track, track);
+    this.#queues.set(ws, tracked);
+    return next;
+  }
+
+  webSocketMessage(ws: WebSocket, message: string | ArrayBuffer): Promise<void> {
+    const parsed = readArrival(message);
+    return this.#enqueue(ws, async () => {
+      try {
+        if (!this.#isOpen(ws)) return;
+        const arrival: Arrival =
+          parsed.kind === "hello"
+            ? { kind: "hello", hello: parsed.hello, player: await hashPlayerKey(parsed.hello.key) }
+            : parsed;
+        await this.#handle({ kind: "message", ws, arrival });
+      } catch (error) {
+        this.#report(error);
       }
-      await this.#handle({ kind: "message", ws, arrival });
-    } catch (error) {
-      this.#report(error);
-    }
+    });
   }
 
-  async webSocketClose(ws: WebSocket, code: number, reason: string): Promise<void> {
-    try {
-      await this.#handle({ kind: "close", ws, code, reason });
-    } catch (error) {
-      this.#report(error);
-    }
+  webSocketClose(ws: WebSocket, code: number, reason: string): Promise<void> {
+    return this.#enqueue(ws, async () => {
+      try {
+        await this.#handle({ kind: "close", ws, code, reason });
+      } catch (error) {
+        this.#report(error);
+      }
+    });
   }
 
-  async webSocketError(ws: WebSocket, error: unknown): Promise<void> {
+  webSocketError(ws: WebSocket, error: unknown): Promise<void> {
     this.#report(error);
-    try {
-      await this.#handle({ kind: "error", ws });
-    } catch (handlerError) {
-      this.#report(handlerError);
-    }
+    return this.#enqueue(ws, async () => {
+      try {
+        await this.#handle({ kind: "error", ws });
+      } catch (handlerError) {
+        this.#report(handlerError);
+      }
+    });
   }
 
   /** Rings at nextWakeMs, every hello deadline and every silent connection's loss time. */
@@ -401,153 +346,14 @@ export class MultiplayerRoom extends DurableObject {
       await this.#handle({ kind: "alarm" });
     } catch (error) {
       this.#report(error);
+      throw error;
     }
-  }
-
-  async #takeBudget(ws: WebSocket): Promise<boolean> {
-    if (this.#budgets === undefined) return true;
-    const network = this.ctx.getTags(ws)[0];
-    if (network === undefined) return true;
-    return this.#budgets.getByName(network).take(2, Date.now());
   }
 
   #connections(extra?: WebSocket): TurnConnection[] {
     const sockets = this.ctx.getWebSockets();
     const all = extra !== undefined && !sockets.includes(extra) ? [...sockets, extra] : sockets;
-    return all.map((ws) => turnConnection(ws, readSession(ws.deserializeAttachment()), ws.readyState === WS_OPEN));
-  }
-
-  #connectionOf(turn: RoomTurn, ws: WebSocket): TurnConnection | null {
-    return turn.conns.find((conn) => conn.ws === ws) ?? null;
-  }
-
-  #decide(turn: RoomTurn, event: Parameters<typeof decide>[1]): void {
-    const result = decide(turn.state, event, roomDepsAt(turn.nowMs, randomUint32()));
-    if (result.state !== turn.state) turn.setState(result.state);
-  }
-
-  #disconnectIfAlone(turn: RoomTurn, player: string, lostAt?: number): void {
-    if (turn.hasOpenSocket(player)) return;
-    this.#decide(
-      turn,
-      lostAt === undefined ? { type: "disconnect", player } : { type: "disconnect", player, lostAtMs: lostAt },
-    );
-  }
-
-  #endConnection(turn: RoomTurn, conn: TurnConnection, close?: SocketClose, lostAt?: number): void {
-    if (conn.ended) return;
-    const player = conn.end();
-    if (close !== undefined) conn.setClose(close);
-    if (player !== null) this.#disconnectIfAlone(turn, player, lostAt);
-  }
-
-  #reconcile(turn: RoomTurn): void {
-    const present = new Set(turn.conns.map((conn) => turn.openPlayer(conn)).filter((id): id is string => id !== null));
-    for (const player of turn.state.players) {
-      if (player.connected && !present.has(player.id)) this.#decide(turn, { type: "disconnect", player: player.id });
-    }
-  }
-
-  #applyHello(
-    turn: RoomTurn,
-    conn: TurnConnection,
-    outcome: Extract<ReturnType<typeof acceptArrival>, { kind: "event" }>,
-  ): void {
-    const event = outcome.event;
-    if (event.type !== "hello") return;
-    const result = decide(turn.state, event, roomDepsAt(turn.nowMs, randomUint32()));
-    if (result.state !== turn.state) turn.setState(result.state, false);
-    if (result.refused !== null) {
-      conn.setSession({ ...outcome.state, player: null, hello: false });
-      turn.addSend(conn, { type: "refused", reason: result.refused });
-      this.#endConnection(turn, conn, { code: ROOM_CLOSE_CODES.refused, reason: "refused" });
-      return;
-    }
-    conn.setSession(outcome.state);
-    for (const other of turn.conns) {
-      if (other === conn || other.ended || !other.open || other.session?.player !== event.player) continue;
-      this.#endConnection(turn, other, { code: ROOM_CLOSE_CODES.replaced, reason: "replaced" });
-    }
-    turn.markBroadcast();
-  }
-
-  #applyJoined(
-    turn: RoomTurn,
-    conn: TurnConnection,
-    outcome: Extract<ReturnType<typeof acceptArrival>, { kind: "event" }>,
-  ): void {
-    const event = outcome.event;
-    if (event.type === "hello") return;
-    const from = phaseOfSession(outcome.state, event.type === "phase" ? event.round : 0);
-    const decided = event.type === "phase" ? { ...event, from: from ?? "gate" } : event;
-    const result = decide(turn.state, decided, roomDepsAt(turn.nowMs, randomUint32()));
-    let session = outcome.state;
-    if (result.refused !== null) {
-      conn.setSession(session);
-      turn.addSend(conn, { type: "refused", reason: result.refused });
-      if (result.state !== turn.state) turn.setState(result.state);
-      return;
-    }
-    if (isLobbyChange(turn.state, event, result.state)) {
-      const counted = lobbyChange(session, turn.nowMs);
-      if (counted === null) {
-        conn.setSession(session);
-        this.#endConnection(turn, conn, { code: ROOM_CLOSE_CODES.lobby, reason: "lobby" });
-        return;
-      }
-      session = counted;
-    }
-    if (event.type === "phase") {
-      const previous = from ?? "gate";
-      session = { ...session, phase: event.phase, phaseRound: event.round };
-      if (event.phase !== previous) turn.markBroadcast();
-    }
-    conn.setSession(session);
-    if (result.state !== turn.state) turn.setState(result.state);
-    if (event.type === "leave") this.#endConnection(turn, conn, { code: 1000, reason: "left" });
-  }
-
-  #onMessage(turn: RoomTurn, conn: TurnConnection, arrival: Arrival): void {
-    if (!conn.open || conn.ended || conn.session === null) {
-      if (conn.open && !conn.ended) this.#endConnection(turn, conn, { code: ROOM_CLOSE_CODES.badMessage });
-      return;
-    }
-    const outcome = acceptArrival(conn.session, arrival, turn.nowMs);
-    if (outcome.kind === "close") {
-      conn.setSession(outcome.state);
-      this.#endConnection(turn, conn, { code: outcome.code });
-      return;
-    }
-    if (outcome.event.type === "hello") this.#applyHello(turn, conn, outcome);
-    else this.#applyJoined(turn, conn, outcome);
-  }
-
-  #onClose(turn: RoomTurn, conn: TurnConnection, code: number, reason: string): void {
-    const reply: SocketClose = validCloseCode(code) ? { code, reason } : { code: null };
-    if (!conn.ended) {
-      this.#endConnection(turn, conn, reply);
-      return;
-    }
-    if (conn.close === null) conn.setClose(reply);
-  }
-
-  #onAlarm(turn: RoomTurn): void {
-    for (const conn of turn.conns) {
-      if (!conn.open || conn.ended || conn.session === null) continue;
-      if (conn.session.player === null) {
-        if (turn.nowMs - conn.session.openedAtMs > HELLO_DEADLINE_MS) {
-          this.#endConnection(turn, conn, { code: ROOM_CLOSE_CODES.noHello, reason: "no hello" });
-        }
-        continue;
-      }
-      if (turn.state.phase !== "round") continue;
-      const lastPing = this.ctx.getWebSocketAutoResponseTimestamp(conn.ws)?.getTime() ?? null;
-      if (!isConnectionLost(lastPing, conn.session.openedAtMs, turn.nowMs)) continue;
-      const lostAt = lostAtMs(lastPing, conn.session.openedAtMs);
-      this.#endConnection(turn, conn, { code: ROOM_CLOSE_CODES.lost, reason: "lost" }, lostAt);
-    }
-    const result = decide(turn.state, { type: "tick" }, roomDepsAt(turn.nowMs, randomUint32()));
-    if (result.state !== turn.state) turn.setState(result.state);
+    return all.map((ws) => turnConnection(ws, readSession(ws.deserializeAttachment()), isSocketOpen(ws)));
   }
 
   async #handle(op: Operation): Promise<void> {
@@ -558,39 +364,80 @@ export class MultiplayerRoom extends DurableObject {
       await this.#handleMissing(conns, op);
       return;
     }
-    const turn = createTurn(nowMs, conns, before);
-    this.#reconcile(turn);
+    let turn = reconcileTurn(createTurn(nowMs, conns, before), this.#turnHost);
+    let roundStarted = false;
+    let chargedWs: WebSocket | null = null;
     if (op.kind === "message") {
-      const conn = this.#connectionOf(turn, op.ws);
+      const conn = connectionOf(turn, op.ws);
       if (conn === null || !conn.open || conn.ended) return;
-      this.#onMessage(turn, conn, op.arrival);
+      chargedWs = op.ws;
+      const result = onMessageTurn(turn, op.ws, op.arrival, this.#turnHost);
+      turn = result.turn;
+      roundStarted = result.roundStarted;
     } else if (op.kind === "close") {
-      const conn = this.#connectionOf(turn, op.ws);
-      if (conn !== null) this.#onClose(turn, conn, op.code, op.reason);
+      turn = onCloseTurn(turn, op.ws, op.code, op.reason, this.#turnHost);
     } else if (op.kind === "error") {
-      const conn = this.#connectionOf(turn, op.ws);
-      if (conn !== null) this.#endConnection(turn, conn, { code: 1011 });
+      turn = endConnectionTurn(turn, op.ws, this.#turnHost, { code: 1011 });
     } else {
-      this.#onAlarm(turn);
+      turn = onAlarmTurn(turn, this.#turnHost);
     }
-    await this.#finish(turn, op.kind === "alarm");
+    if (turn.state.ended) {
+      await this.#endRoom(turn);
+      return;
+    }
+    // Nothing is awaited from reading the room to here and on to the alarm, so no other event comes in between.
+    const first = this.#finish(turn);
+    turn = first.turn;
+    if (chargedWs !== null) turn = this.#charge(turn, chargedWs, first.writes + (roundStarted ? ROOM.ROUND_ALARMS : 0));
+    turn = this.#finish(closeExhaustedTurn(turn, this.#turnHost)).turn;
+    const alarmSet = await this.#settleAlarm(turn.state, nowMs, turn.conns, op.kind === "alarm");
+    if (alarmSet && chargedWs !== null && !roundStarted) this.#chargeAlarm(chargedWs);
+  }
+
+  #charge(turn: Turn, ws: WebSocket, rows: number): Turn {
+    const conn = connectionOf(turn, ws);
+    if (rows === 0 || !conn?.session) return turn;
+    return withConnection(turn, withSession(conn, spendRows(conn.session, rows)));
+  }
+
+  /** Charges the alarm just set, on the connection as it is now: other events may have run while it was set. */
+  #chargeAlarm(ws: WebSocket): void {
+    const session = readSession(ws.deserializeAttachment());
+    if (session !== null && isSocketOpen(ws)) ws.serializeAttachment(spendRows(session, 1));
   }
 
   async #handleMissing(conns: TurnConnection[], op: Operation): Promise<void> {
-    for (const conn of conns) {
-      if (!conn.open || conn.ended) continue;
-      conn.end();
-      conn.setClose({ code: ROOM_CLOSE_CODES.ended, reason: "ended" });
+    const updated = conns.map((conn) => {
+      if (!conn.open || conn.ended) return conn;
+      const ended = endConnection(conn).conn;
+      return withClose(ended, { code: ROOM_CLOSE_CODES.ended, reason: "ended" });
+    });
+    this.#flushAttachments(updated);
+    for (const conn of updated) {
+      const taken = takeClose(conn);
+      if (taken.close === null) continue;
+      try {
+        if (taken.close.code === null) conn.ws.close();
+        else if (taken.close.reason === undefined) conn.ws.close(taken.close.code);
+        else conn.ws.close(taken.close.code, taken.close.reason);
+      } catch {
+        // The connection was already closed.
+      }
     }
-    this.#flushAttachments(conns);
-    for (const conn of conns) this.#flushClose(conn);
     if (op.kind === "alarm") {
       const alarm = await this.ctx.storage.getAlarm();
-      if (alarm !== null) await this.ctx.storage.deleteAll();
+      if (alarm !== null) {
+        try {
+          await this.ctx.storage.deleteAll();
+        } catch (error) {
+          await this.ctx.storage.setAlarm(Date.now() + DELETE_RETRY_MS);
+          throw error;
+        }
+      }
     }
   }
 
-  #viewPhase(turn: RoomTurn, playerId: string): "gate" | "flying" | null {
+  #viewPhase(turn: Turn, playerId: string): "gate" | "flying" | null {
     for (const conn of turn.conns) {
       if (conn.session?.player !== playerId) continue;
       const phase = phaseOfSession(conn.session, turn.state.round);
@@ -599,28 +446,24 @@ export class MultiplayerRoom extends DurableObject {
     return null;
   }
 
-  #viewMessage(turn: RoomTurn, player: string): RoomMessage {
-    return {
-      type: "room",
-      view: viewFor(turn.state, player, turn.nowMs, (id) => this.#viewPhase(turn, id)),
-    };
-  }
-
   #send(conn: TurnConnection, message: ServerMessage): boolean {
-    const wire: RoomMessage | RefusedMessage = message;
     try {
-      conn.ws.send(JSON.stringify(wire));
+      conn.ws.send(JSON.stringify(message));
       return true;
     } catch {
       return false;
     }
   }
 
-  #broadcast(turn: RoomTurn, failed: TurnConnection[]): void {
+  #broadcast(turn: Turn, failed: WebSocket[]): void {
     for (const conn of turn.conns) {
       const player = conn.session?.player ?? null;
       if (conn.ended || !conn.open || player === null) continue;
-      if (!this.#send(conn, this.#viewMessage(turn, player))) failed.push(conn);
+      const message: ServerMessage = {
+        type: "room",
+        view: viewFor(turn.state, player, turn.nowMs, (id) => this.#viewPhase(turn, id)),
+      };
+      if (!this.#send(conn, message)) failed.push(conn.ws);
     }
   }
 
@@ -629,77 +472,91 @@ export class MultiplayerRoom extends DurableObject {
       if (!conn.changed || conn.session === null) continue;
       try {
         conn.ws.serializeAttachment(conn.session);
-        conn.markFlushed();
       } catch {
         // The connection is gone; its attachment no longer matters.
       }
     }
   }
 
-  #flushClose(conn: TurnConnection): void {
-    const close = conn.takeClose();
-    if (close === null) return;
-    try {
-      if (close.code === null) conn.ws.close();
-      else if (close.reason === undefined) conn.ws.close(close.code);
-      else conn.ws.close(close.code, close.reason);
-    } catch {
-      // The connection was already closed.
-    }
-  }
-
-  async #finish(turn: RoomTurn, forceAlarm: boolean): Promise<void> {
-    if (turn.state.ended) {
-      await this.#endRoom(turn);
-      return;
-    }
-    const wrote = turn.state !== turn.stored && this.#store.write(turn.stored, turn.state);
-    turn.setStored(turn.state);
-    this.#flushAttachments(turn.conns);
-    const failed: TurnConnection[] = [];
-    for (const { conn, message } of turn.sends) {
-      if (!this.#send(conn, message) && !conn.ended) failed.push(conn);
-    }
-    if (turn.broadcast || wrote) this.#broadcast(turn, failed);
-    for (const conn of turn.conns) this.#flushClose(conn);
-    this.#endFailedSends(turn, failed);
-    await this.#settleAlarm(turn.state, turn.nowMs, turn.conns, forceAlarm);
-  }
-
-  #endFailedSends(turn: RoomTurn, failed: TurnConnection[]): void {
-    let pending = failed;
-    while (pending.length > 0) {
-      const previous = turn.state;
-      for (const conn of pending) {
-        this.#endConnection(turn, conn, { code: 1011 });
-        this.#flushClose(conn);
-      }
-      this.#flushAttachments(turn.conns);
-      if (turn.state === previous) return;
-      if (this.#store.write(previous, turn.state)) {
-        turn.setStored(turn.state);
-        this.#flushAttachments(turn.conns);
-        const nextFailed: TurnConnection[] = [];
-        this.#broadcast(turn, nextFailed);
-        pending = nextFailed;
-      } else {
-        return;
-      }
-    }
-  }
-
-  async #endRoom(turn: RoomTurn): Promise<void> {
-    const failed: TurnConnection[] = [];
-    this.#broadcast(turn, failed);
+  #flushCloses(turn: Turn): Turn {
+    const conns: TurnConnection[] = [];
+    let changed = false;
     for (const conn of turn.conns) {
-      if (!conn.ended && conn.open) this.#endConnection(turn, conn, { code: ROOM_CLOSE_CODES.ended, reason: "ended" });
-      this.#flushClose(conn);
+      const taken = takeClose(conn);
+      if (taken.close !== null) {
+        changed = true;
+        try {
+          if (taken.close.code === null) conn.ws.close();
+          else if (taken.close.reason === undefined) conn.ws.close(taken.close.code);
+          else conn.ws.close(taken.close.code, taken.close.reason);
+        } catch {
+          // The connection was already closed.
+        }
+      }
+      conns.push(taken.conn);
     }
-    this.#flushAttachments(turn.conns);
+    return changed ? { ...turn, conns } : turn;
+  }
+
+  /** Stores and sends what the turn changed, all of it without an await. */
+  #finish(turn: Turn): { turn: Turn; writes: number } {
+    let writes = 0;
+    if (turn.state !== turn.stored && this.#store.write(turn.stored, turn.state)) writes += 1;
+    let next = withStored(turn, turn.state);
+    this.#flushAttachments(next.conns);
+    const failed: WebSocket[] = [];
+    for (const { conn, message } of next.sends) {
+      const current = connectionOf(next, conn.ws);
+      if (!this.#send(conn, message) && current !== null && !current.ended) failed.push(conn.ws);
+    }
+    if (next.broadcast || writes > 0) this.#broadcast(next, failed);
+    next = this.#flushCloses({ ...next, sends: [], broadcast: false });
+    const endFailed = this.#endFailedSends(next, failed);
+    next = endFailed.turn;
+    return { turn: next, writes: writes + endFailed.writes };
+  }
+
+  #endFailedSends(turn: Turn, failed: WebSocket[]): { turn: Turn; writes: number } {
+    let pending = failed;
+    let next = turn;
+    let writes = 0;
+    while (pending.length > 0) {
+      const previous = next.state;
+      for (const ws of pending) next = endConnectionTurn(next, ws, this.#turnHost, { code: 1011 });
+      next = this.#flushCloses(next);
+      this.#flushAttachments(next.conns);
+      if (next.state === previous) return { turn: next, writes };
+      if (!this.#store.write(previous, next.state)) return { turn: next, writes };
+      writes += 1;
+      next = withStored(next, next.state);
+      this.#flushAttachments(next.conns);
+      const nextFailed: WebSocket[] = [];
+      this.#broadcast(next, nextFailed);
+      pending = nextFailed;
+    }
+    return { turn: next, writes };
+  }
+
+  async #endRoom(turn: Turn): Promise<void> {
+    const failed: WebSocket[] = [];
+    this.#broadcast(turn, failed);
+    let next = turn;
+    for (const original of turn.conns) {
+      const conn = connectionOf(next, original.ws);
+      if (conn !== null && !conn.ended && conn.open) {
+        next = endConnectionTurn(next, conn.ws, this.#turnHost, {
+          code: ROOM_CLOSE_CODES.ended,
+          reason: "ended",
+        });
+      }
+    }
+    next = this.#flushCloses(next);
+    this.#flushAttachments(next.conns);
     try {
       await this.ctx.storage.deleteAll();
     } catch (error) {
-      this.#report(error);
+      await this.ctx.storage.setAlarm(turn.nowMs + DELETE_RETRY_MS);
+      throw error;
     }
   }
 
@@ -708,23 +565,29 @@ export class MultiplayerRoom extends DurableObject {
     let wake = nextWakeMs(state);
     if (wake === null) return null;
     for (const conn of conns) {
-      if (conn.ended || conn.ws.readyState !== WS_OPEN || conn.session === null) continue;
+      if (conn.ended || !isSocketOpen(conn.ws) || conn.session === null) continue;
       if (conn.session.player === null) {
         wake = Math.min(wake, conn.session.openedAtMs + HELLO_DEADLINE_MS + 1);
         continue;
       }
       if (state.phase !== "round") continue;
-      const lastPing = this.ctx.getWebSocketAutoResponseTimestamp(conn.ws)?.getTime() ?? null;
-      wake = Math.min(wake, lostAtMs(lastPing, conn.session.openedAtMs) + 1);
+      wake = Math.min(wake, lostAtMs(this.#turnHost.lastPingMs(conn.ws), conn.session.openedAtMs) + 1);
     }
     return wake <= nowMs ? nowMs + 1 : wake;
   }
 
-  async #settleAlarm(state: RoomState, nowMs: number, conns: readonly TurnConnection[], force: boolean): Promise<void> {
+  async #settleAlarm(
+    state: RoomState,
+    nowMs: number,
+    conns: readonly TurnConnection[],
+    force: boolean,
+  ): Promise<boolean> {
     const atMs = this.#alarmTime(state, nowMs, conns);
-    if (atMs === null) return;
+    if (atMs === null) return false;
     const current = await this.ctx.storage.getAlarm();
-    if (force || current === null || atMs < current) await this.ctx.storage.setAlarm(atMs);
+    if (!force && current !== null && atMs >= current) return false;
+    await this.ctx.storage.setAlarm(atMs);
+    return true;
   }
 
   /** Reports a failure without the content of any message: name and stack places only. */
@@ -732,6 +595,12 @@ export class MultiplayerRoom extends DurableObject {
     logFailure(error, true);
   }
 }
+
+type Operation =
+  | { kind: "message"; ws: WebSocket; arrival: Arrival }
+  | { kind: "close"; ws: WebSocket; code: number; reason: string }
+  | { kind: "error"; ws: WebSocket }
+  | { kind: "alarm" };
 
 // The host calls the default export.
 // oxlint-disable-next-line import/no-default-export
@@ -750,6 +619,7 @@ export default {
         })) ??
         (await answerRooms(request, {
           room: (code) => env.ROOMS.getByName(code),
+          allowance: env.ROOM_ALLOWANCE.getByName(ROOM_ALLOWANCE_NAME),
           nowMs: () => Date.now(),
           random: (below) => randomUint32() % below,
           isHill: (hillId) => challengeHill(hillId) !== null,

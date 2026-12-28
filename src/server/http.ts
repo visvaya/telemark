@@ -35,3 +35,39 @@ export async function playerOf(request: Request): Promise<string | null> {
   if (!isPlayerKey(key)) return null;
   return hashPlayerKey(key);
 }
+
+export type BoundedText = { ok: true; text: string } | { ok: false; error: "tooLarge" };
+
+/** The text of a request body, read no further than `maxBytes` however it is sent. */
+export function boundedText(request: Request, maxBytes: number): Promise<BoundedText> {
+  if (request.body === null) return Promise.resolve({ ok: true, text: "" });
+  const reader = request.body.getReader();
+  const decoder = new TextDecoder();
+  let text = "";
+  let sizeBytes = 0;
+  const next = (): Promise<BoundedText> =>
+    reader.read().then(({ done, value }) => {
+      if (done) return { ok: true, text: text + decoder.decode() };
+      sizeBytes += value.byteLength;
+      if (sizeBytes > maxBytes) return { ok: false, error: "tooLarge" };
+      text += decoder.decode(value, { stream: true });
+      return next();
+    });
+  return next();
+}
+
+export type JsonBody = { ok: true; value: unknown } | { ok: false; error: "badRequest" | "tooLarge" };
+
+/** The JSON body of a request declared as JSON, read no further than `maxBytes`. */
+export async function jsonBody(request: Request, maxBytes: number): Promise<JsonBody> {
+  if (request.headers.get("Content-Type") !== "application/json" || request.body === null) {
+    return { ok: false, error: "badRequest" };
+  }
+  const read = await boundedText(request, maxBytes);
+  if (!read.ok) return { ok: false, error: "tooLarge" };
+  try {
+    return { ok: true, value: JSON.parse(read.text) as unknown };
+  } catch {
+    return { ok: false, error: "badRequest" };
+  }
+}

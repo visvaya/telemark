@@ -4,22 +4,25 @@ import { describe, expect, it } from "vitest";
 import { CHALLENGE_REVISION } from "../challenge/challenge-rules";
 import { MAX_INPUTS_CHARS } from "../challenge/jump-check";
 import { ROOM } from "../multiplayer/room-rules";
+import { hashPlayerKey } from "./http";
 import {
   HELLO_DEADLINE_MS,
   MAX_MESSAGE_BYTES,
   MAX_MESSAGES_IN_WINDOW,
   MESSAGE_WINDOW_MS,
   ROOM_CLOSE_CODES,
+  acceptArrival,
   canAcceptConnection,
   closeSession,
   isConnectionLost,
   lobbyChange,
   openSession,
   phaseOfSession,
-  playerOfSession,
+  readArrival,
   readSession,
-  receiveMessage,
+  type Arrival,
   type ConnectionState,
+  type ParsedArrival,
 } from "./room-session";
 
 const T0 = 1_000_000;
@@ -30,8 +33,18 @@ const hashOf = (key: string): string => createHash("sha256").update(key).digest(
 const hello = (key = KEY, name = "Ala", extra: Record<string, unknown> = {}) =>
   JSON.stringify({ type: "hello", key, name, revision: CHALLENGE_REVISION, protocol: ROOM.PROTOCOL, ...extra });
 
+async function arrivalOf(parsed: ParsedArrival): Promise<Arrival> {
+  if (parsed.kind !== "hello") return parsed;
+  return { ...parsed, player: await hashPlayerKey(parsed.hello.key) };
+}
+
+/** What production does with one message: read it, hash a hello, then accept it. */
+async function deliver(session: ConnectionState, message: string | ArrayBuffer, nowMs: number) {
+  return acceptArrival(session, await arrivalOf(readArrival(message)), nowMs);
+}
+
 async function joined(key = KEY, atMs = T0) {
-  const outcome = await receiveMessage(openSession(atMs), hello(key), atMs);
+  const outcome = await deliver(openSession(atMs), hello(key), atMs);
   if (outcome.kind !== "event") throw new Error(`hello was refused with ${outcome.code}`);
   return outcome;
 }
@@ -44,7 +57,7 @@ async function sendRematches(
   index = 0,
 ): Promise<ConnectionState> {
   if (index >= count) return session;
-  const outcome = await receiveMessage(session, JSON.stringify({ type: "rematch" }), atMs(index));
+  const outcome = await deliver(session, JSON.stringify({ type: "rematch" }), atMs(index));
   if (outcome.kind !== "event") throw new Error(`message ${index} was refused with ${outcome.code}`);
   return sendRematches(outcome.state, count, atMs, index + 1);
 }
@@ -53,7 +66,7 @@ describe("a connection to a room", () => {
   it("keeps only plain state in its attachment", () => {
     const state = openSession(T0);
     expect(readSession(JSON.parse(JSON.stringify(state)))).toEqual(state);
-    expect(playerOfSession(state)).toBeNull();
+    expect(readSession(JSON.parse(JSON.stringify(state)) as unknown)?.player).toBeNull();
     expect(readSession({ openedAtMs: T0, messages: [] })).toBeNull();
     expect(readSession({ player: null, openedAtMs: "now", messages: [] })).toBeNull();
     expect(readSession({ player: null, openedAtMs: T0, messages: [1, "two"] })).toBeNull();
@@ -75,13 +88,13 @@ describe("a connection to a room", () => {
   it("turns later messages into events of the player in the attachment", async () => {
     const session = (await joined()).state;
     const jump = JSON.stringify({ type: "jump", round: 1, inputs: "2:!" });
-    const outcome = await receiveMessage(session, jump, T0 + 10);
+    const outcome = await deliver(session, jump, T0 + 10);
     expect(outcome).toEqual({
       kind: "event",
       state: { ...session, messages: [T0, T0 + 10] },
       event: { type: "jump", player: hashOf(KEY), round: 1, inputs: "2:!" },
     });
-    const leave = await receiveMessage(outcome.state, JSON.stringify({ type: "leave" }), T0 + 20);
+    const leave = await deliver(outcome.state, JSON.stringify({ type: "leave" }), T0 + 20);
     expect(leave.kind === "event" ? leave.event : null).toEqual({ type: "leave", player: hashOf(KEY) });
   });
 
@@ -90,32 +103,32 @@ describe("a connection to a room", () => {
     ["a message of an unknown type", JSON.stringify({ type: "dance" })],
     ["a binary message", new Uint8Array([1, 2]).buffer],
   ])("closes a connection before hello for %s", async (_what, message) => {
-    const outcome = await receiveMessage(openSession(T0), message, T0 + 1);
+    const outcome = await deliver(openSession(T0), message, T0 + 1);
     expect(outcome).toMatchObject({ kind: "close", code: ROOM_CLOSE_CODES.badMessage });
   });
 
   it("requires the first message to be hello", async () => {
     const start = JSON.stringify({ type: "start" });
-    expect(await receiveMessage(openSession(T0), start, T0 + 1)).toMatchObject({
+    expect(await deliver(openSession(T0), start, T0 + 1)).toMatchObject({
       kind: "close",
       code: ROOM_CLOSE_CODES.noHello,
     });
   });
 
   it("closes a connection that sends hello after its 10 s have passed", async () => {
-    const onEdge = await receiveMessage(openSession(T0), hello(), T0 + HELLO_DEADLINE_MS);
+    const onEdge = await deliver(openSession(T0), hello(), T0 + HELLO_DEADLINE_MS);
     expect(onEdge.kind).toBe("event");
-    const late = await receiveMessage(openSession(T0), hello(), T0 + HELLO_DEADLINE_MS + 1);
+    const late = await deliver(openSession(T0), hello(), T0 + HELLO_DEADLINE_MS + 1);
     expect(late).toMatchObject({ kind: "close", code: ROOM_CLOSE_CODES.noHello });
   });
 
   it("refuses a second hello and a malformed message after joining", async () => {
     const session = (await joined()).state;
-    expect(await receiveMessage(session, hello(OTHER_KEY, "Ola"), T0 + 1)).toMatchObject({
+    expect(await deliver(session, hello(OTHER_KEY, "Ola"), T0 + 1)).toMatchObject({
       kind: "close",
       code: ROOM_CLOSE_CODES.badMessage,
     });
-    expect(await receiveMessage(session, "not json", T0 + 1)).toMatchObject({
+    expect(await deliver(session, "not json", T0 + 1)).toMatchObject({
       kind: "close",
       code: ROOM_CLOSE_CODES.badMessage,
     });
@@ -124,20 +137,20 @@ describe("a connection to a room", () => {
   it("closes a message over the size of a jump", async () => {
     const session = (await joined()).state;
     const room = JSON.stringify({ type: "start", padding: "x".repeat(MAX_MESSAGE_BYTES) });
-    expect(await receiveMessage(session, room, T0 + 1)).toMatchObject({
+    expect(await deliver(session, room, T0 + 1)).toMatchObject({
       kind: "close",
       code: ROOM_CLOSE_CODES.tooLarge,
     });
     const atLimit = "x".repeat(MAX_MESSAGE_BYTES);
     expect(MAX_MESSAGE_BYTES).toBe(MAX_INPUTS_CHARS + 1000);
-    const outcome = await receiveMessage(session, atLimit, T0 + 1);
+    const outcome = await deliver(session, atLimit, T0 + 1);
     expect(outcome).toMatchObject({ kind: "close", code: ROOM_CLOSE_CODES.badMessage });
   });
 
   it("counts bytes of a message, not its characters", async () => {
     const session = (await joined()).state;
     const text = "ł".repeat(MAX_MESSAGE_BYTES / 2 + 1);
-    expect(await receiveMessage(session, text, T0 + 1)).toMatchObject({
+    expect(await deliver(session, text, T0 + 1)).toMatchObject({
       kind: "close",
       code: ROOM_CLOSE_CODES.tooLarge,
     });
@@ -146,9 +159,9 @@ describe("a connection to a room", () => {
   it("closes a connection sending more than 20 messages in 10 s", async () => {
     // The hello is the first of the 20 messages.
     const session = await sendRematches((await joined()).state, MAX_MESSAGES_IN_WINDOW - 2, (i) => T0 + 1 + i);
-    const twentieth = await receiveMessage(session, JSON.stringify({ type: "rematch" }), T0 + 19);
+    const twentieth = await deliver(session, JSON.stringify({ type: "rematch" }), T0 + 19);
     expect(twentieth.kind).toBe("event");
-    const oneTooMany = await receiveMessage(
+    const oneTooMany = await deliver(
       twentieth.kind === "event" ? twentieth.state : session,
       JSON.stringify({ type: "rematch" }),
       T0 + 20,
@@ -158,7 +171,7 @@ describe("a connection to a room", () => {
 
   it("forgets the messages of the window once 10 s have passed", async () => {
     const session = await sendRematches((await joined()).state, MAX_MESSAGES_IN_WINDOW - 1, (i) => T0 + 1 + i);
-    const later = await receiveMessage(
+    const later = await deliver(
       session,
       JSON.stringify({ type: "rematch" }),
       T0 + MESSAGE_WINDOW_MS + MAX_MESSAGES_IN_WINDOW,
@@ -197,13 +210,21 @@ describe("the limits of a connection", () => {
     expect(lobbyChange(state, T0 + 60_000)).not.toBeNull();
   });
 
-  it("accepts at most 4 sockets without hello and at most 16 sockets in all", () => {
+  it("counts open sockets only: at most 8 without hello, 16 open, and 64 closing", () => {
     const pending = openSession(T0);
     const joinedSession: ConnectionState = { ...pending, player: "player" };
     expect(canAcceptConnection([])).toBe(true);
-    expect(canAcceptConnection(Array.from({ length: 4 }, () => ({ open: true, session: pending })))).toBe(false);
-    expect(canAcceptConnection(Array.from({ length: 4 }, () => ({ open: false, session: pending })))).toBe(false);
+    expect(canAcceptConnection(Array.from({ length: 8 }, () => ({ open: true, session: pending })))).toBe(false);
+    expect(canAcceptConnection(Array.from({ length: 7 }, () => ({ open: true, session: pending })))).toBe(true);
     expect(canAcceptConnection(Array.from({ length: 16 }, () => ({ open: true, session: joinedSession })))).toBe(false);
     expect(canAcceptConnection(Array.from({ length: 15 }, () => ({ open: true, session: joinedSession })))).toBe(true);
+    expect(canAcceptConnection(Array.from({ length: 64 }, () => ({ open: false, session: pending })))).toBe(false);
+    expect(canAcceptConnection(Array.from({ length: 63 }, () => ({ open: false, session: pending })))).toBe(true);
+    expect(
+      canAcceptConnection([
+        ...Array.from({ length: 16 }, () => ({ open: true, session: joinedSession })),
+        ...Array.from({ length: 4 }, () => ({ open: false, session: joinedSession })),
+      ]),
+    ).toBe(false);
   });
 });
