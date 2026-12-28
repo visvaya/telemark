@@ -313,7 +313,7 @@ describe("a day of rooms", () => {
     });
   }, 60_000);
 
-  it("keeps rows written on each UTC day under 13,000 with all networks at the day's limit around midnight", async () => {
+  it("keeps rows written on each UTC day under 14,000 with all networks at the day's limit around midnight", async () => {
     const midnight = (Math.floor(T0 / DAY) + 1) * DAY;
     const allowance = testAllowance();
     const world = apiWorld(allowance);
@@ -362,7 +362,7 @@ describe("a day of rooms", () => {
     const day2Rows = allWritten() - day1Rows;
     expect(made).toBeGreaterThan(50);
     expect(day2Rooms).toBeGreaterThan(50);
-    expect(Math.max(day1Rows, day2Rows)).toBeLessThanOrEqual(13_000);
+    expect(Math.max(day1Rows, day2Rows)).toBeLessThanOrEqual(14_000);
   }, 60_000);
 
   it("writes no more than ROUND_WORST_ROWS in a round at its worst", async () => {
@@ -452,5 +452,54 @@ describe("a day of rooms", () => {
     await runEvents();
     expect(stored(made.ctx)).toMatchObject({ phase: "between" });
     expect(made.ctx.rowsWritten - before).toBeLessThanOrEqual(ROOM.ROUND_WORST_ROWS);
+  });
+
+  it("keeps a round alive when strangers close and open sockets to use its rows up", async () => {
+    const made = await makeRoomByApi();
+    const keys = Array.from({ length: 8 }, (_value, i) => `${"A".repeat(42)}${i}`);
+    const sockets: FakeWebSocket[] = [];
+    await sequence(8, async (i) => {
+      const ws = await connect(made.ctx, made.room, T0 + 10 + i);
+      await hello(made.room, ws, keys[i] ?? "", `P${i}`, T0 + 10 + i);
+      sockets.push(ws);
+    });
+    const honest = socketAt(sockets, 0);
+    const rooms = [{ ctx: made.ctx, room: made.room }];
+    const startAt = T0 + 1000;
+    vi.setSystemTime(startAt);
+    await made.room.webSocketMessage(honest, JSON.stringify({ type: "start" }));
+    let sim = { now: startAt };
+    const at = async (ms: number, act: () => Promise<void>): Promise<void> => {
+      sim = await advance(sim, rooms, startAt + ms);
+      if (honest.readyState === honest.OPEN) made.ctx.ping(honest, startAt + ms);
+      await act();
+    };
+    const drop = async (ws: FakeWebSocket): Promise<void> => {
+      await made.room.webSocketClose(ws, 1000, "");
+      ws.answerClose();
+    };
+    await sequence(7, (i) => at(1000 + i * 100, () => drop(socketAt(sockets, i + 1))));
+    // The least a room may have for a join to take no new rows.
+    const meter = meterOf(made.ctx);
+    const low = { ...stateOf(made.ctx), meter: { ...meter, granted: meter.spent + ROOM.LOW_ROWS } };
+    made.ctx.database.prepare("UPDATE room SET content = ? WHERE id = 1").run(JSON.stringify(low));
+    const late: FakeWebSocket[] = [];
+    await sequence(8, (i) =>
+      at(7100 + i * 100, async () => {
+        late.push(await connect(made.ctx, made.room, startAt + 7100 + i * 100));
+      }),
+    );
+    await sequence(8, (i) =>
+      at(17_050 + i * 100, async () => {
+        const ws = socketAt(late, i);
+        if (ws.readyState === ws.OPEN) await hello(made.room, ws, keys[1 + (i % 7)] ?? "", `Q${i}`);
+      }),
+    );
+    await sequence(8, (i) => at(25_000 + i * 300, () => drop(socketAt(late, i))));
+    await sequence(22, (i) => at(30_000 + i * 3000, () => Promise.resolve()));
+
+    expect(honest.readyState).toBe(honest.OPEN);
+    expect(made.ctx.deleted).toBe(0);
+    checkRoom(made.ctx);
   });
 });

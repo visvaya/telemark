@@ -65,7 +65,7 @@ another code is drawn, at most five times. A code names an object even when no r
 a code is refused by reading only, without creating a table or a row.
 
 A join takes a top-up only in `fetch`, before the socket is accepted, from the network that joins. When the room has
-at least `ROOM.LOW_ROWS` (70) left of today's grant, a join takes nothing; otherwise, or when its grant is of an
+at least `ROOM.LOW_ROWS` (90) left of today's grant, a join takes nothing; otherwise, or when its grant is of an
 earlier day, it takes `ROOM.TOP_UP_ROWS` (150). After the grant's `await`, state, meter and sockets are read again,
 so two joins at once cannot lose a top-up. A join that is refused as `dayFull` leaves a room where others are
 playing as it was. Making a room takes `ROOM.MAKE_ROOM_ROWS` (12), which covers making and deleting it.
@@ -106,10 +106,12 @@ approximately and in each location of the host.
   `src/server/room-storage.ts`, which adds to the meter: writing the row, `setAlarm`, and deletion. The meter
   survives hibernation. An event that only sets an alarm writes the row too, and both count.
 - Bounds measured by tests: an 8-player contest and a rematch write fewer rows than `ROOM.LOW_ROWS`; a silent join
-  writes 2 rows, and making then deleting a room writes 2 and deletes 2 rows, within `ROOM.MAKE_ROOM_ROWS`; a
-  round at its worst writes no more than `ROOM.ROUND_WORST_ROWS` (64) rows; a deletion keeps back
+  writes 2 rows, and making a room writes 4 (its table counts as 2) and deleting it 2, within `ROOM.MAKE_ROOM_ROWS`; a
+  round at its worst writes no more than `ROOM.ROUND_WORST_ROWS` (80) rows, also when strangers close and open sockets all through it; a deletion keeps back
   `ROOM.DELETE_ROWS` (2) rows. With all networks at the day's limit around midnight, 301 rooms
-  fit in a day and a test holds the rows written in one UTC day, by the allowance and the rooms, under 13,000.
+  fit in a day; in a test where nobody jumps, the allowance and the rooms write under 14,000 rows in one UTC day.
+  The most they may write is what was granted, and after midnight the rounds that are still played on the grants of
+  the day before.
 - What stays possible: a few networks together can spend the day's 50,000 room rows on rooms of their own, so no
   new room or connection is granted until the next UTC day, but they cannot touch the daily challenge's rows. The
   number of requests a day is a limit of the whole account that these rules do not protect.
@@ -158,10 +160,11 @@ connection whose message was just handled is closed with 4010 (`renew`) after th
 answered; it joins again and tops the room up. A round starts only when what is left covers a whole round at its
 worst (`ROOM.ROUND_WORST_ROWS` plus `ROOM.DELETE_ROWS`); otherwise the leader gets 4010 first and the round does not
 start. A grant of an earlier day covers only finishing the round being played and the deletion; outside a round
-nothing else is written from it, a join tops up first, and an alarm that rings may end what is due. When what is
+only the end of a connection and a `leave` are written from it, a join tops up first, and an alarm that rings may end what is due. When what is
 left would not cover the next write and the deletion, the hard stop ends the room: players get the usual end and
 the data go. Players who play fairly never meet it; a test of an 8-player contest and rematch shows so. A deletion
-that keeps failing is tried again after 1 minute, then twice as late each time, at most once in 6 hours.
+that keeps failing is tried again after 1 minute, then twice as late each time, at most once in 6 hours. A room with no rows
+left to count that in waits the 6 hours at once; this alarm is the only write the meter does not count.
 
 A connection's `phase` in a round lives in its WebSocket attachment; a `phase` message writes no row. A message
 over 17,000 bytes (the size of a jump plus the JSON around it) closes the connection, and so does more than 20

@@ -6,6 +6,9 @@ import { createRoomStore } from "./room-store";
 
 type Storage = ConstructorParameters<typeof DurableObject>[0]["storage"];
 
+/** What making a room writes: its table (2 rows), its row and its alarm. */
+const CREATE_ROWS = 4;
+
 /** The only way the room object writes: its row, its alarm and its deletion all count in the meter in its row. */
 export function createRoomStorage(storage: Storage) {
   const store = createRoomStore({
@@ -14,15 +17,16 @@ export function createRoomStorage(storage: Storage) {
   });
 
   async function create(state: RoomState, granted: number, day: number, alarmAtMs: number): Promise<boolean> {
-    if (ROOM.DELETE_ROWS + 2 > granted) throw new Error("the making grant does not cover the room and its deletion");
-    if (!store.create({ ...state, meter: { granted, spent: 2, day }, alarmAtMs })) return false;
+    if (ROOM.DELETE_ROWS + CREATE_ROWS > granted)
+      throw new Error("the making grant does not cover the room and its deletion");
+    if (!store.create({ ...state, meter: { granted, spent: CREATE_ROWS, day }, alarmAtMs })) return false;
     await storage.setAlarm(alarmAtMs);
     return true;
   }
 
   /** Writes the row and starts setting the alarm, both counted; `hardStop` when the grant does not cover them. */
-  function commit(previous: RoomState, next: RoomState, alarmAtMs: number | null, forceAlarm: boolean) {
-    const plan = planWrite(previous, next, alarmAtMs, forceAlarm);
+  function commit(previous: RoomState, next: RoomState, alarmAtMs: number | null, forceAlarm: boolean, nowMs: number) {
+    const plan = planWrite(previous, next, alarmAtMs, forceAlarm, nowMs);
     if (plan.kind === "none")
       return { state: plan.state, stored: previous, changed: false, alarm: null, hardStop: false };
     if (plan.kind === "hardStop")

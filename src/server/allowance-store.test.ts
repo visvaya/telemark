@@ -21,7 +21,7 @@ const NETWORK = "203.0.113.7";
 function openAllowance(overrides: Partial<AllowanceDeps> = {}) {
   const { database, statements, sql, atomically } = memoryDatabase();
   let keyNumber = 0;
-  const store = createAllowanceStore({
+  const rules = createAllowanceStore({
     sql,
     atomically,
     randomKey: () => {
@@ -31,6 +31,11 @@ function openAllowance(overrides: Partial<AllowanceDeps> = {}) {
     hmac: hmacNetwork,
     ...overrides,
   });
+  const store = {
+    ...rules,
+    grant: async (network: string, rows: number, nowMs: number): Promise<boolean> =>
+      (await rules.grant(network, rows, nowMs)).outcome === "granted",
+  };
   const totalChanges = (): number =>
     Number((database.prepare("SELECT total_changes() AS n").get() as Record<string, unknown> | undefined)?.["n"] ?? 0);
   const row = (query: string, ...params: string[]): Record<string, unknown> | undefined =>
@@ -161,10 +166,10 @@ describe("the rules of the allowance", () => {
         return hmacNetwork(key, network);
       },
     });
-    expect(await store.grant(NETWORK, ROOM.MAX_NETWORK_ROWS_PER_DAY - 10, DAY0)).toBe(true);
+    expect(await store.grant(NETWORK, ROOM.MAX_NETWORK_ROWS_PER_DAY - 10, DAY0)).toMatchObject({ outcome: "granted" });
     delayed = true;
     const outcomes = await Promise.all([store.grant(NETWORK, 6, DAY0), store.grant(NETWORK, 6, DAY0)]);
-    expect(outcomes.toSorted((a, b) => Number(a) - Number(b))).toEqual([false, true]);
+    expect(outcomes.map(({ outcome }) => outcome).toSorted()).toEqual(["dayFull", "granted"]);
   });
 
   it("writes nothing for a concurrently refused grant on the last free rows of the whole day", async () => {

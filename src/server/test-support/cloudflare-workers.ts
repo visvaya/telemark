@@ -161,6 +161,9 @@ function rowsIn(database: DatabaseSync, table: string): number {
   return Number((count as Record<string, unknown> | undefined)?.["n"] ?? 0);
 }
 
+/** The rows written so far; the host counts a new table as two. */
+const writtenIn = (database: DatabaseSync): number => totalChanges(database) + 2 * rowsIn(database, "sqlite_master");
+
 function storedRows(database: DatabaseSync): number {
   const tables = database
     .prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name != 'sqlite_sequence'")
@@ -246,9 +249,9 @@ export function createFakeDurableObjectState(name?: string) {
         sql: {
           exec: (query: string, ...params: (string | number)[]) => {
             statements.push(query);
-            const before = totalChanges(database);
+            const before = writtenIn(database);
             const rows = database.prepare(query).all(...params);
-            const changed = totalChanges(database) - before;
+            const changed = writtenIn(database) - before;
             core.rowsWritten += changed;
             core.rowsRead += rowsReadBy(database, query, params, rows.length) + changed;
             return { toArray: () => rows };

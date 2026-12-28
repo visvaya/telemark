@@ -83,8 +83,9 @@ describe("the meter of a room", () => {
   it("counts making and deleting a room and a silent join within their grants", async () => {
     const allowance = testAllowance();
     const made = await makeRoomByApi(allowance, T0);
-    expect(made.ctx.rowsWritten).toBe(2);
-    expect(allowance.ctx.rowsWritten).toBe(3);
+    expect(made.ctx.rowsWritten).toBe(4);
+    // Its two tables, made once, cost 4 rows more than a day's first grant.
+    expect(allowance.ctx.rowsWritten).toBe(7);
     expect(allowance.grants).toEqual([
       { network: "203.0.113.7", rows: ROOM.MAKE_ROOM_ROWS, nowMs: T0, outcome: "granted" },
     ]);

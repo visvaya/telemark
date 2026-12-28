@@ -40,7 +40,7 @@ describe("the meter of a room over random histories", () => {
     const seen = { join: 0, message: 0, ping: 0, loss: 0, midnight: 0, restart: 0, deleteFail: 0, deleted: 0 };
     try {
       const runSeed = async (seed: number): Promise<void> => {
-        if (seed > 6) return;
+        if (seed > 40) return;
         const rand = generator(seed);
         const midnight = (Math.floor(T0 / DAY) + 1) * DAY;
         const startAt = midnight - 120_000;
@@ -53,6 +53,8 @@ describe("the meter of a room over random histories", () => {
         let sockets: FakeWebSocket[] = [];
         let lastGranted = meterOf(ctx).granted;
         let deleteFails = false;
+        /** Alarms set after a deletion failed in a room with no rows left to count them. */
+        let uncounted = 0;
 
         const guardDelete = (): void => {
           const real = ctx.storage.deleteAll.bind(ctx.storage);
@@ -73,15 +75,19 @@ describe("the meter of a room over random histories", () => {
         const check = (): void => {
           const state = readRoom();
           if (state === null) {
-            if (ctx.rowsWritten > lastGranted) {
-              throw new Error(`seed ${seed}: the room wrote ${ctx.rowsWritten} of ${lastGranted} granted`);
+            if (ctx.rowsWritten > lastGranted + uncounted) {
+              throw new Error(
+                `seed ${seed}: the room wrote ${ctx.rowsWritten} of ${lastGranted} granted, ${uncounted} uncounted`,
+              );
             }
             return;
           }
           const meter = meterOf(ctx);
           lastGranted = meter.granted;
-          if (ctx.rowsWritten > meter.granted || meter.spent > meter.granted) {
-            throw new Error(`seed ${seed}: the room wrote ${ctx.rowsWritten} of ${meter.granted} granted`);
+          if (ctx.rowsWritten !== meter.spent + uncounted || meter.spent > meter.granted) {
+            throw new Error(
+              `seed ${seed}: the room wrote ${ctx.rowsWritten}, counted ${meter.spent}, was granted ${meter.granted}`,
+            );
           }
         };
 
@@ -122,6 +128,7 @@ describe("the meter of a room over random histories", () => {
           );
           if (response.status !== 101) return null;
           seen.join += 1;
+          check();
           const ws = ctx.lastSocket();
           sockets.push(ws);
           await hello(room, ws, keyOf(player), `P${player}`, now);
@@ -203,11 +210,13 @@ describe("the meter of a room over random histories", () => {
           now = Math.max(now, Number(state["lastActivityMs"]) + ROOM.IDLE_ROOM_MS);
           vi.setSystemTime(now);
           deleteFails = true;
+          const meter = meterOf(ctx);
           try {
             await room.alarm();
           } catch (error) {
             if (!(error instanceof Error) || error.message !== "delete failed") throw error;
             seen.deleted += 1;
+            if (meter.spent + 2 + ROOM.DELETE_ROWS > meter.granted) uncounted += 1;
           } finally {
             deleteFails = false;
           }
@@ -248,6 +257,14 @@ describe("the meter of a room over random histories", () => {
         await reconnect(0);
         await reconnect(1);
         check();
+        if (seed % 2 === 0) {
+          // Near the end of its grant, where only the hard stop keeps the room from writing on.
+          const state = readRoom();
+          const meter = meterOf(ctx);
+          const low = { ...state, meter: { ...meter, granted: meter.spent + ROOM.DELETE_ROWS + rand(12) } };
+          ctx.database.prepare("UPDATE room SET content = ? WHERE id = 1").run(JSON.stringify(low));
+          check();
+        }
         const runSteps = async (step: number): Promise<void> => {
           if (step >= 70 || readRoom() === null) return;
           await runStep();

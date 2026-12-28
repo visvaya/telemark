@@ -11,16 +11,21 @@ export type WritePlan =
   | { kind: "hardStop" }
   | { kind: "write"; state: RoomState; changed: boolean; alarmAtMs: number | null };
 
+/** How long after its time an alarm counts as lost, so that the next event sets it again. */
+const LOST_ALARM_MS = 60_000;
+
 /** Plans one write of the room's row and maybe its alarm, counting both in the meter kept in the row. */
 export function planWrite(
   previous: RoomState,
   next: RoomState,
   alarmAtMs: number | null,
   forceAlarm: boolean,
+  nowMs: number,
 ): WritePlan {
   const changed = body(next) !== body(previous);
   const meterChanged = JSON.stringify(next.meter) !== JSON.stringify(previous.meter);
-  const currentAlarm = previous.alarmAtMs;
+  const alarmLost = previous.alarmAtMs !== null && previous.alarmAtMs + LOST_ALARM_MS < nowMs;
+  const currentAlarm = alarmLost ? null : previous.alarmAtMs;
   const setAlarm = alarmAtMs !== null && (forceAlarm || currentAlarm === null || alarmAtMs < currentAlarm);
   const writeRow = changed || meterChanged || setAlarm;
   const cost = (writeRow ? 1 : 0) + (setAlarm ? 1 : 0);

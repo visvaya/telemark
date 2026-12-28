@@ -181,7 +181,7 @@ export class RoomAllowance extends DurableObject {
   }
 
   async grant(network: string, rows: number, nowMs: number): Promise<boolean> {
-    const { outcome, createdDay } = await this.#store.grantWithDay(network, rows, nowMs);
+    const { outcome, createdDay } = await this.#store.grant(network, rows, nowMs);
     if (outcome !== "granted") return false;
     if (createdDay) await this.ctx.storage.setAlarm(this.#store.dayEndAlarmMs(this.#store.dayOf(nowMs)));
     return true;
@@ -276,7 +276,7 @@ export class MultiplayerRoom extends DurableObject {
     const acceptedAtMs = Date.now();
     const session = openSession(acceptedAtMs);
     const alarmAt = this.#alarmTime(nextState, acceptedAtMs, this.#connections(), session);
-    const committed = this.#storage.commit(state, nextState, alarmAt, false);
+    const committed = this.#storage.commit(state, nextState, alarmAt, false, acceptedAtMs);
     if (committed.hardStop) {
       await this.#endRoom(
         createTurn(acceptedAtMs, this.#connections(), { ...state, ended: true }),
@@ -296,10 +296,6 @@ export class MultiplayerRoom extends DurableObject {
       open: isSocketOpen(ws),
       session: readSession(ws.deserializeAttachment()),
     }));
-  }
-
-  #isOpen(ws: WebSocket): boolean {
-    return isSocketOpen(ws);
   }
 
   #enqueue(ws: WebSocket, task: () => Promise<void>): Promise<void> {
@@ -326,7 +322,7 @@ export class MultiplayerRoom extends DurableObject {
   webSocketMessage(ws: WebSocket, message: string | ArrayBuffer): Promise<void> {
     const parsed = readArrival(message);
     return this.#queued(ws, async () => {
-      if (!this.#isOpen(ws)) return;
+      if (!isSocketOpen(ws)) return;
       const arrival: Arrival =
         parsed.kind === "hello"
           ? { kind: "hello", hello: parsed.hello, player: await hashPlayerKey(parsed.hello.key) }
@@ -408,7 +404,8 @@ export class MultiplayerRoom extends DurableObject {
     if (op.kind === "message") {
       const conn = connectionOf(turn, op.ws);
       if (conn === null || !conn.open || conn.ended) return;
-      if (oldOutsideRound && op.arrival.kind !== "hello") {
+      const leaves = op.arrival.kind === "message" && op.arrival.message.type === "leave";
+      if (oldOutsideRound && op.arrival.kind !== "hello" && !leaves) {
         this.#renewRaw(turn, op.ws, nowMs);
         return;
       }
@@ -468,15 +465,7 @@ export class MultiplayerRoom extends DurableObject {
       return withClose(ended, { code: ROOM_CLOSE_CODES.ended, reason: "ended" });
     });
     this.#flushAttachments(updated);
-    for (const conn of updated) {
-      const taken = takeClose(conn);
-      if (taken.close === null) continue;
-      try {
-        if (taken.close.code === null) conn.ws.close();
-        else if (taken.close.reason === undefined) conn.ws.close(taken.close.code);
-        else conn.ws.close(taken.close.code, taken.close.reason);
-      } catch {}
-    }
+    for (const conn of updated) this.#flushClose(conn);
     if (op.kind === "alarm") {
       const alarm = await this.#storage.getAlarm();
       if (alarm !== null) {
@@ -533,28 +522,26 @@ export class MultiplayerRoom extends DurableObject {
     }
   }
 
+  /** Closes the socket when its turn asks for it, and returns the connection with nothing left to close. */
+  #flushClose(original: TurnConnection): TurnConnection {
+    const { conn, close } = takeClose(original);
+    if (close === null) return conn;
+    try {
+      if (close.code === null) conn.ws.close();
+      else if (close.reason === undefined) conn.ws.close(close.code);
+      else conn.ws.close(close.code, close.reason);
+    } catch {}
+    return conn;
+  }
+
   #flushCloses(turn: Turn): Turn {
-    const conns: TurnConnection[] = [];
-    let changed = false;
-    for (const conn of turn.conns) {
-      const taken = takeClose(conn);
-      if (taken.close !== null) {
-        changed = true;
-        try {
-          if (taken.close.code === null) conn.ws.close();
-          else if (taken.close.reason === undefined) conn.ws.close(taken.close.code);
-          else conn.ws.close(taken.close.code, taken.close.reason);
-        } catch {}
-      }
-      conns.push(taken.conn);
-    }
-    return changed ? { ...turn, conns } : turn;
+    return { ...turn, conns: turn.conns.map((conn) => this.#flushClose(conn)) };
   }
 
   /** Stores and sends what the turn changed, all of it without an await before the write. */
   #finishTurn(turn: Turn, forceAlarm: boolean, alarms: Promise<void>[]): { turn: Turn; hardStop: boolean } {
     const alarmAt = this.#alarmTime(turn.state, turn.nowMs, turn.conns);
-    const committed = this.#storage.commit(turn.stored, turn.state, alarmAt, forceAlarm);
+    const committed = this.#storage.commit(turn.stored, turn.state, alarmAt, forceAlarm, turn.nowMs);
     if (committed.hardStop) return { turn, hardStop: true };
     let next: Turn = { ...turn, state: committed.stored, stored: committed.stored };
     this.#flushAttachments(next.conns);
@@ -578,7 +565,7 @@ export class MultiplayerRoom extends DurableObject {
     this.#flushAttachments(next.conns);
     if (next.state === previousStored) return { turn: next, hardStop: false };
     const alarmAt = this.#alarmTime(next.state, next.nowMs, next.conns);
-    const committed = this.#storage.commit(previousStored, next.state, alarmAt, false);
+    const committed = this.#storage.commit(previousStored, next.state, alarmAt, false, next.nowMs);
     if (committed.hardStop) return { turn: next, hardStop: true };
     next = { ...next, state: committed.stored, stored: committed.stored };
     this.#flushAttachments(next.conns);
@@ -610,7 +597,10 @@ export class MultiplayerRoom extends DurableObject {
     } catch (error) {
       try {
         await this.#storage.recordDeleteFailure(stored, nowMs);
-      } catch {}
+      } catch {
+        // No rows are left to count the failure in: the latest wait of all, so the data still go one day.
+        await this.#storage.retryAlarm(nowMs + deleteRetryMs(Infinity));
+      }
       throw error;
     }
   }

@@ -147,9 +147,7 @@ export function createAllowanceStore({ sql, atomically, randomKey, hmac }: Allow
   }
 
   return {
-    grant: async (network: string, rows: number, nowMs: number): Promise<boolean> =>
-      (await grant(network, rows, nowMs)).outcome === "granted",
-    grantWithDay: grant,
+    grant,
     dayRow: (): DayRow | null => dayRowOf(sql),
     clear,
     noteRetry,

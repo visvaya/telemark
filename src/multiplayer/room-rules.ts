@@ -47,11 +47,11 @@ export const ROOM = {
   /** Rows granted for making one room, covering its creation and deletion. */
   MAKE_ROOM_ROWS: 12,
   /** A join tops up a room whose grant is of an earlier day or has less than this left. */
-  LOW_ROWS: 70,
+  LOW_ROWS: 90,
   /** Rows a join grants to a room that is low. */
   TOP_UP_ROWS: 150,
   /** The most rows a round at its worst writes, not counting the deletion of the room. */
-  ROUND_WORST_ROWS: 64,
+  ROUND_WORST_ROWS: 80,
   /** Rows kept back from every grant for deleting the room's row and alarm. */
   DELETE_ROWS: 2,
   FRAMES_PER_SECOND: JUMP_FRAMES_PER_SECOND,
