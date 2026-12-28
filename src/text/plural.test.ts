@@ -28,7 +28,7 @@ describe("the Polish plural form", () => {
     expect(UI_TEXT.competition.summary(3)).toBe("Puchar Świata: 3 konkursy");
     expect(UI_TEXT.competition.summary(13)).toBe("Puchar Świata: 13 konkursów");
     expect(UI_TEXT.competition.summary(23)).toBe("Puchar Świata: 23 konkursy");
-    expect(UI_TEXT.competition.cupEndSubtitle(5)).toBe("Wyniki końcowe · 5 konkursów");
+    expect(UI_TEXT.competition.eventCount(5)).toBe("5 konkursów");
   });
 });
 

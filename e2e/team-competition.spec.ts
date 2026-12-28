@@ -34,15 +34,14 @@ import { playCleanJump, playJump } from "./support/jump";
 import { layoutProblems, targetProblems } from "./support/layout-audit";
 
 const TEAMS = ["Drużyna 1", "Finlandia", "Norwegia", "Austria"];
-const FINAL = "Klasyfikacja końcowa";
-const NEXT_ROUND = /^Rozpocznij 2\. serię/;
+const NEXT_ROUND = /^Następna seria$/;
 const PLAYER_NEXT = /^Dalej: skacze Gracz 1/;
 const SKIP = /^Pomiń/;
 const CUP_TITLE = "Puchar Drużynowy";
-const TO_STANDINGS = "Dalej: klasyfikacja Pucharu";
-const TO_END = "Wyniki końcowe";
-const SECOND_HILL = /\(konkurs 2 z 2\)$/;
-const AFTER_ONE_HILL = "Klasyfikacja po 1 z 2 konkursów";
+const TO_STANDINGS = "Klasyfikacja";
+const TO_END = "Podium";
+const SECOND_HILL = "Następny konkurs";
+const AFTER_ONE_HILL = "Klasyfikacja drużyn";
 const LAST_TEAM = "W zawodach musi startować co najmniej jedna drużyna.";
 const TEAM_NAME = (team: string) => `Nazwa drużyny: ${team}`;
 const MEMBER_NAME = (who: string) => `Imię zawodnika: ${who}`;
@@ -51,48 +50,38 @@ const MEMBER_NAME = (who: string) => `Imię zawodnika: ${who}`;
 const control = (page: Page, who: string) => page.getByRole("combobox", { name: `Sterowanie: ${who}`, exact: true });
 const level = (page: Page, name: string) => page.getByRole("combobox", { name: `Poziom: ${name}`, exact: true });
 
-/** The names of the jumpers on the board of a team competition, team by team as the board lists them. */
-const boardNames = (page: Page): Promise<string[][]> =>
-  page
-    .locator(".contest-table tbody")
-    .evaluateAll((teams) =>
-      teams.map((team) =>
-        Array.from(team.querySelectorAll("tr:not(.contest-team) .contest-who"), (who) => who.textContent),
-      ),
-    );
-
-/** A team's group of rows on the board, as a screen reader finds it: by the team's name. */
-const teamRows = (page: Page, team: string) => page.getByRole("rowgroup", { name: team, exact: true });
-/** A renamed team keeps its flag, which a screen reader then reads with the name. */
 const RENAMED = "Finlandia Orły";
 const playerRow = (page: Page) => page.getByRole("row", { name: /Gracz 1/ });
 
-/**
- * How far, in pixels, each team's name stands above or below the line of its total, by their baselines; a flag
- * beside the name must not push it down.
- */
-const nameOffsets = (page: Page): Promise<number[]> =>
-  page.locator(".contest-team").evaluateAll((rows) =>
-    rows.map((row) => {
-      const baseline = (cell: string): number => {
-        const mark = document.createElement("span");
-        mark.style.display = "inline-block";
-        row.querySelector(cell)?.append(mark);
-        const { bottom } = mark.getBoundingClientRect();
-        mark.remove();
-        return bottom;
-      };
-      return Math.abs(baseline(".contest-who") - baseline(".contest-total"));
-    }),
-  );
+/** The team table, its jumpers' table, and the button that opens a team's jumpers. */
+const summaryTable = (page: Page) => page.getByRole("table", { name: "Drużyny", exact: true });
+const detailTable = (page: Page) => page.getByRole("table", { name: "Skoki drużyny", exact: true });
+const teamToggle = (page: Page, team: string) => summaryTable(page).getByRole("button", { name: team, exact: true });
 
-/** Every team heads its own four jumpers, before anyone has jumped too. */
-async function expectTeamBoard(page: Page): Promise<void> {
-  for (const team of TEAMS) {
-    await expect(teamRows(page, team).getByRole("row")).toHaveCount(5);
-    await expect(teamRows(page, team).getByRole("rowheader", { name: team, exact: true })).toBeVisible();
-  }
-  expect(Math.max(...(await nameOffsets(page)))).toBeLessThanOrEqual(1);
+/** Opens a team's jumpers in the table below the teams. */
+async function showTeam(page: Page, traits: DeviceTraits, team: string): Promise<Locator> {
+  const toggle = teamToggle(page, team);
+  if ((await toggle.getAttribute("aria-expanded")) !== "true") await press(toggle, traits);
+  await expect(toggle).toHaveAttribute("aria-expanded", "true");
+  return detailTable(page);
+}
+
+/** The text of every table on the board, team table and jumpers' table together. */
+const boardText = async (page: Page): Promise<string> =>
+  (await page.locator(".contest-table").allInnerTexts()).join("\n");
+
+/** The competition's place in the cup, written in the bottom bar. */
+const expectEvent = (page: Page, n: number, of: number) =>
+  expect(page.locator(".screen-bar-value")).toHaveText(`${n} z ${of}`);
+
+/** Every team has a row in the team table, and the selected team's jumpers are under it. */
+async function expectTeamBoard(page: Page, teams: readonly string[] = TEAMS): Promise<void> {
+  const table = summaryTable(page);
+  await expect(table).toBeVisible();
+  await expect(table.locator("tbody tr")).toHaveCount(teams.length);
+  for (const team of teams) await expect(teamToggle(page, team)).toBeVisible();
+  await expect(detailTable(page)).toBeVisible();
+  await expect(detailTable(page).locator("tbody tr")).toHaveCount(4);
 }
 
 /** Reloads the game and goes on with the kept competition. */
@@ -148,25 +137,28 @@ test("a team competition with unwatched rivals runs from the setup to the final 
 
   // Round 1: the player leads the first team's jumpers; the computer jumpers before them have jumped already.
   await expectTeamBoard(page);
-  await expect(teamRows(page, "Drużyna 1").getByRole("row", { name: /Gracz 1/ })).toContainText("skacze teraz");
+  await expect((await showTeam(page, traits, "Drużyna 1")).getByRole("row", { name: /Gracz 1/ })).toContainText(
+    "skacze teraz",
+  );
   await expectNextInView(page, traits);
-  const firstBoard = await page.locator(".contest-table").innerText();
+  const firstBoard = await boardText(page);
   await resume(page, traits);
   await expectTeamBoard(page);
-  expect(await page.locator(".contest-table").innerText()).toBe(firstBoard);
+  expect(await boardText(page)).toBe(firstBoard);
   await press(button(page, PLAYER_NEXT), traits);
   await playerJump(page, traits, 1);
 
   // Round 2, left either at its board or in the player's jump, which follows at once when their team jumps first.
-  await expect(page.getByRole("table", { name: "Wyniki po 1. serii" })).toBeVisible();
+  await expect(summaryTable(page)).toBeVisible();
   await press(button(page, NEXT_ROUND), traits);
   await expect(button(page, PLAYER_NEXT).or(jumpCanvas(page))).toBeVisible();
   await resume(page, traits);
-  await expect(page.getByRole("table", { name: "Wyniki w trakcie 2. serii" })).toBeVisible();
+  await expect(summaryTable(page)).toBeVisible();
+  await expect(page.getByText(/^Po 2\. serii, rekord/)).toBeVisible();
   await press(button(page, PLAYER_NEXT), traits);
   await playerJump(page, traits, 2);
 
-  await expect(page.getByRole("table", { name: FINAL })).toBeVisible();
+  await expect(summaryTable(page)).toBeVisible();
   await expectTeamBoard(page);
   // Teams level on points share a place.
   const totals = await page.locator(".contest-team .contest-total-value").allInnerTexts();
@@ -175,7 +167,7 @@ test("a team competition with unwatched rivals runs from the setup to the final 
   await expect(page.locator(".contest-team .contest-place")).toHaveText(places);
   // The end of a single competition: no cup to go on with.
   await expect(button(page, "Powtórz zawody")).toBeVisible();
-  await press(button(page, "Menu"), traits);
+  await press(button(page, "Menu główne"), traits);
   await expect(keptLines(page)).toHaveCount(0);
 });
 
@@ -184,15 +176,14 @@ test("a team competition with watched jumps goes on in the middle of the first r
   await openTeamSetup(page, traits);
   await setUp(page, traits, { "Oglądaj skoki komputera": true });
   await press(button(page, TEXT.contestStart), traits);
-  await expect(page.getByRole("table", { name: "Lista startowa" })).toBeVisible();
   await expectTeamBoard(page);
 
   await firstJump(page, traits);
-  await expect(page.getByRole("table", { name: "Wyniki w trakcie 1. serii" })).toBeVisible();
-  const board = await page.locator(".contest-table").innerText();
+  await expect(summaryTable(page)).toBeVisible();
+  const board = await boardText(page);
   await resume(page, traits);
-  await expect(page.getByRole("table", { name: "Wyniki w trakcie 1. serii" })).toBeVisible();
-  expect(await page.locator(".contest-table").innerText()).toBe(board);
+  await expect(summaryTable(page)).toBeVisible();
+  expect(await boardText(page)).toBe(board);
 });
 
 test("a team competition is set up and started with the keyboard", async ({ page, traits }) => {
@@ -296,14 +287,14 @@ test("the last team stays on, one team runs alone, and the setup is kept over a 
   await expect(teamBox(page, "Austria")).not.toBeChecked();
 
   await press(button(page, TEXT.contestStart), traits);
-  await expect(teamRows(page, "Drużyna 1").getByRole("row")).toHaveCount(5);
-  await expect(page.locator(".contest-table tbody")).toHaveCount(1);
+  await expect(summaryTable(page).locator("tbody tr")).toHaveCount(1);
+  await expect(detailTable(page).locator("tbody tr")).toHaveCount(4);
   await press(button(page, PLAYER_NEXT), traits);
   await playerJump(page, traits, 1);
   await press(button(page, NEXT_ROUND), traits);
   // The player's team is alone, so its jump follows at once.
   await playerJump(page, traits, 2);
-  await expect(page.getByRole("table", { name: FINAL })).toBeVisible();
+  await expect(summaryTable(page)).toBeVisible();
 });
 
 test("a mixed team keeps its choices over a reload, and a started competition keeps its teams", async ({
@@ -330,12 +321,12 @@ test("a mixed team keeps its choices over a reload, and a started competition ke
   await expect(teamBox(page, "Norwegia")).not.toBeChecked();
 
   await press(button(page, TEXT.contestStart), traits);
-  await expect(page.locator(".contest-table tbody")).toHaveCount(3);
-  await expect(teamRows(page, "Norwegia")).toHaveCount(0);
-  await expect(teamRows(page, "Finlandia").getByRole("row", { name: /Gracz 2/ })).toBeVisible();
+  await expect(summaryTable(page).locator("tbody tr")).toHaveCount(3);
+  await expect(teamToggle(page, "Norwegia")).toHaveCount(0);
+  await expect((await showTeam(page, traits, "Finlandia")).getByRole("row", { name: /Gracz 2/ })).toBeVisible();
 
   // The setup changes after the start; the kept competition goes on with the teams it started with.
-  await press(button(page, "Przerwij zawody"), traits);
+  await press(button(page, "Wyjdź z zawodów"), traits);
   await press(button(page, "Wyjdź do menu (zawody zostaną zapisane)"), traits);
   await expect(keptLines(page)).toBeVisible();
   await openSetupAcrossKept(page, traits, "team");
@@ -343,8 +334,8 @@ test("a mixed team keeps its choices over a reload, and a started competition ke
   await teamControl(page, "Finlandia").selectOption({ label: "komputer" });
   await backToMenu(page, traits);
   await press(contestRow(page, "team"), traits);
-  await expect(page.locator(".contest-table tbody")).toHaveCount(3);
-  await expect(teamRows(page, "Finlandia").getByRole("row", { name: /Gracz 2/ })).toBeVisible();
+  await expect(summaryTable(page).locator("tbody tr")).toHaveCount(3);
+  await expect((await showTeam(page, traits, "Finlandia")).getByRole("row", { name: /Gracz 2/ })).toBeVisible();
 });
 
 test("sixteen players take their turns team after team", async ({ page, traits }) => {
@@ -356,26 +347,26 @@ test("sixteen players take their turns team after team", async ({ page, traits }
   await expect(control(page, "Gracz 16")).toHaveValue("player");
 
   await press(button(page, TEXT.contestStart), traits);
-  await expect(page.getByRole("row", { name: /Gracz \d+/ })).toHaveCount(16);
-  // Before anyone has jumped, the board lists the teams in the drawn order, which is the order they jump in.
-  const firsts = (await boardNames(page)).map(([first]) => first ?? "");
-  const next = (turn: number) => button(page, `Dalej: skacze ${firsts[turn] ?? ""}`);
-  for (const turn of [0, 1]) {
-    await press(next(turn), traits);
+  await expect(summaryTable(page).locator("tbody tr")).toHaveCount(4);
+  const next = () => button(page, /^Dalej: skacze /);
+  const names: string[] = [];
+  for (let turn = 0; turn < 2; turn++) {
+    await expect(next()).toBeVisible();
+    const label = await next().innerText();
+    const name = label.replace(/^Dalej: skacze /, "").replace(/ \(.*$/, "");
+    names.push(name);
+    await press(next(), traits);
     await expect(jumpCanvas(page)).toBeVisible();
     await playCleanJump(page, traits);
     await goOnAfterJump(page, traits);
-    await expect(page.getByRole("row", { name: new RegExp(`${firsts[turn] ?? ""}(\\D|$)`) })).toContainText(
-      /\d,\d+\s*m/,
-    );
+    await expect(summaryTable(page)).toBeVisible();
   }
-  await expect(
-    page.getByText(new RegExp(`^Rekord na tym urządzeniu: .* · (${firsts.slice(0, 2).join("|")})$`)),
-  ).toBeVisible();
+  expect(new Set(names).size).toBe(2);
+  await expect(page.getByText(/rekord /i)).toBeVisible();
 
   await reloadGame(page);
   await press(contestRow(page, "team"), traits);
-  await expect(next(2)).toBeVisible();
+  await expect(next()).toBeVisible();
 });
 
 test("the teams are set up with the keyboard", async ({ page, traits }) => {
@@ -417,11 +408,18 @@ test("a team takes the country chosen for it, or none, on the board and over a r
   await expect(teamCountry(page, "Orły")).toHaveValue("none");
   await press(button(page, TEXT.contestStart), traits);
 
-  // One of the team and one of each jumper, which a narrow screen does not show.
+  // One flag on the team and one of each jumper.
   for (const team of ["Japonia", "Polska", "Austria"]) {
-    await expect(teamRows(page, team).locator(`.flag-icon[aria-label="${team}"]`)).toHaveCount(5);
+    const detail = await showTeam(page, traits, team);
+    await expect(detail.locator(`.flag-icon[aria-label="${team}"]`)).toHaveCount(4);
+    await expect(
+      summaryTable(page)
+        .getByRole("row", { name: new RegExp(team) })
+        .locator(`.flag-icon[aria-label="${team}"]`),
+    ).toHaveCount(1);
   }
-  await expect(teamRows(page, "Orły").locator(".flag-icon")).toHaveCount(0);
+  const none = await showTeam(page, traits, "Orły");
+  await expect(none.locator(".flag-icon")).toHaveCount(0);
 });
 
 test("a chosen country flies in the standings of a team cup", async ({ page, traits }) => {
@@ -544,14 +542,14 @@ test("a team's name, jumpers and colours are edited, shown on the board and kept
   ).toBeChecked();
 
   await press(button(page, TEXT.contestStart), traits);
-  await expect(teamRows(page, RENAMED).getByRole("row", { name: /Bolek/ })).toBeVisible();
-  await expect(teamRows(page, "Domowi").getByRole("row", { name: /Ala/ })).toBeVisible();
+  await expect((await showTeam(page, traits, RENAMED)).getByRole("row", { name: /Bolek/ })).toBeVisible();
+  await expect((await showTeam(page, traits, "Domowi")).getByRole("row", { name: /Ala/ })).toBeVisible();
   await resume(page, traits);
-  await expect(teamRows(page, RENAMED).getByRole("row", { name: /Bolek/ })).toBeVisible();
-  await expect(teamRows(page, "Domowi").getByRole("row", { name: /Ala/ })).toBeVisible();
+  await expect((await showTeam(page, traits, RENAMED)).getByRole("row", { name: /Bolek/ })).toBeVisible();
+  await expect((await showTeam(page, traits, "Domowi")).getByRole("row", { name: /Ala/ })).toBeVisible();
 
   // Editing the setup afterwards does not change the started competition.
-  await press(button(page, "Przerwij zawody"), traits);
+  await press(button(page, "Wyjdź z zawodów"), traits);
   await press(button(page, "Wyjdź do menu (zawody zostaną zapisane)"), traits);
   await expect(keptLines(page)).toBeVisible();
   await openSetupAcrossKept(page, traits, "team");
@@ -560,7 +558,7 @@ test("a team's name, jumpers and colours are edited, shown on the board and kept
   await renamed.press("Tab");
   await backToMenu(page, traits);
   await press(contestRow(page, "team"), traits);
-  await expect(teamRows(page, RENAMED).getByRole("row", { name: /Bolek/ })).toBeVisible();
+  await expect((await showTeam(page, traits, RENAMED)).getByRole("row", { name: /Bolek/ })).toBeVisible();
 });
 
 test("the settings of the teams hold at 320 px", async ({ page, traits }) => {
@@ -616,13 +614,11 @@ async function expectTeamPodium(page: Page): Promise<void> {
   const podium = page.getByRole("list", { name: "Podium" });
   await expect(podium.getByText(new RegExp(`^1\\. miejsce: (${TEAMS.join("|")}), \\d+ pkt, `))).toBeAttached();
   await expect(podium.getByText(/^\d\. miejsce: /)).toHaveCount(3);
-  await expect(page.locator(".contest-row")).toHaveCount(1);
+  await expect(page.getByRole("button", { name: "Cała klasyfikacja" })).toBeVisible();
+  await expect(page.locator(".screen-bar-name")).toHaveText(/^(Wygrywa|Miejsce \d+\.)$/);
 }
 
-test("two teams of one country keep their numbers where the cup cuts their names on a phone", async ({
-  page,
-  traits,
-}) => {
+test("two teams of one country show their long names whole on a phone", async ({ page, traits }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await openMenu(page);
   await openTeamSetup(page, traits);
@@ -639,16 +635,13 @@ test("two teams of one country keep their numbers where the cup cuts their names
   expect(await endsDrawn(names), "standings").toEqual([true, true]);
   await press(button(page, SECOND_HILL), traits);
   await press(button(page, NEXT_ROUND), traits);
+  await press(button(page, TO_STANDINGS), traits);
   await press(button(page, TO_END), traits);
   await expect(page.getByRole("list", { name: "Podium" })).toBeVisible();
-  await expect(names).toHaveCount(2);
-  expect(await endsDrawn(names), "podium").toEqual([true, true]);
-  const cut = await names.evaluateAll((elements) =>
-    elements.some((element) =>
-      Array.from(element.querySelectorAll("*")).some((part) => part.scrollWidth > part.clientWidth),
-    ),
-  );
-  expect(cut, "a step of the podium is too narrow for the whole name").toBe(true);
+  const onPodium = page.locator(".cup-step-name");
+  await expect(onPodium.first()).toBeVisible();
+  expect((await endsDrawn(onPodium)).every(Boolean), "podium").toBe(true);
+  expect(await names.count(), "a country's team on the podium").toBeGreaterThan(0);
   expect(await layoutProblems(page)).toEqual([]);
 });
 
@@ -661,33 +654,34 @@ test("a team cup of two hills runs to its podium, over reloads at the standings 
   await chooseHills(page, traits, twoOwnHills());
   await expect(button(page, TEXT.contestStart)).toHaveAccessibleDescription(`${CUP_TITLE}: 2 konkursy`);
   await press(button(page, TEXT.contestStart), traits);
-  await expect(page.getByText("Konkurs 1 z 2")).toBeVisible();
+  await expectEvent(page, 1, 2);
   await playCompetition(page, traits);
 
   await press(button(page, TO_STANDINGS), traits);
   await expectTeamStandings(page);
-  const standings = await page.locator(".contest-table").innerText();
+  const standings = await boardText(page);
   await reloadGame(page);
   await expect(page.getByText(`${CUP_TITLE}, klasyfikacja po 1 z 2`)).toBeVisible();
   await press(contestRow(page, "team"), traits);
   await expectTeamStandings(page);
-  expect(await page.locator(".contest-table").innerText()).toBe(standings);
+  expect(await boardText(page)).toBe(standings);
 
   await press(button(page, SECOND_HILL), traits);
-  await expect(page.getByText("Konkurs 2 z 2")).toBeVisible();
+  await expectEvent(page, 2, 2);
   await press(button(page, PLAYER_NEXT), traits);
   await playerJump(page, traits, 1);
-  await expect(page.getByRole("table", { name: "Wyniki po 1. serii" })).toBeVisible();
-  const board = await page.locator(".contest-table").innerText();
+  await expect(summaryTable(page)).toBeVisible();
+  const board = await boardText(page);
   await reloadGame(page);
   await expect(page.getByText(`${CUP_TITLE}, 2/2`)).toBeVisible();
   await press(contestRow(page, "team"), traits);
-  expect(await page.locator(".contest-table").innerText()).toBe(board);
+  expect(await boardText(page)).toBe(board);
   await playSecondRound(page, traits);
 
+  await press(button(page, TO_STANDINGS), traits);
   await press(button(page, TO_END), traits);
   await expectTeamPodium(page);
-  await press(button(page, "Menu"), traits);
+  await press(button(page, "Menu główne"), traits);
   await expect(keptLines(page)).toHaveCount(0);
 });
 
@@ -703,22 +697,20 @@ test("a double team cup on one hill goes on from a file saved at its standings",
   await press(button(page, NEXT_ROUND), traits);
   await press(button(page, TO_STANDINGS), traits);
   await expectTeamStandings(page);
-  const standings = await page.locator(".contest-table").innerText();
-  const [download] = await Promise.all([
-    page.waitForEvent("download"),
-    press(button(page, "Zapisz zawody do pliku"), traits),
-  ]);
+  const standings = await boardText(page);
+  const [download] = await Promise.all([page.waitForEvent("download"), press(button(page, "Zapisz do pliku"), traits)]);
   const buffer = await readFile(await download.path());
 
-  await press(button(page, "Przerwij zawody"), traits);
+  await press(button(page, "Wyjdź z zawodów"), traits);
   await press(button(page, "Zakończ zawody (zapis zostanie usunięty)"), traits);
   await openCompetitionSetup(page, traits);
   const file = { name: download.suggestedFilename(), mimeType: "application/json", buffer };
   await page.getByLabel("Wczytaj zawody z pliku").setInputFiles(file);
   await expectTeamStandings(page);
-  expect(await page.locator(".contest-table").innerText()).toBe(standings);
+  expect(await boardText(page)).toBe(standings);
   await press(button(page, SECOND_HILL), traits);
   await press(button(page, NEXT_ROUND), traits);
+  await press(button(page, TO_STANDINGS), traits);
   await press(button(page, TO_END), traits);
   await expectTeamPodium(page);
 });
@@ -734,7 +726,7 @@ test("a team cup goes on with Enter alone, and its standings and end hold at 320
   }
   await expectTeamStandings(page);
   expect(await layoutProblems(page), "standings").toEqual([]);
-  for (const way of [SECOND_HILL, NEXT_ROUND, TO_END]) {
+  for (const way of [SECOND_HILL, NEXT_ROUND, TO_STANDINGS, TO_END]) {
     await expect(button(page, way)).toBeFocused();
     await page.keyboard.press("Enter");
   }

@@ -1,0 +1,167 @@
+/* The cup podium: three steps in reading order, laid out 2-1-3 above 380 px and as a list below. */
+.cup-podium {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  max-width: 760px;
+  margin: 12px 0 8px;
+  padding: 0;
+  list-style: none;
+}
+
+.cup-step {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.cup-step-1 {
+  order: 2;
+}
+
+.cup-step-2 {
+  order: 1;
+}
+
+.cup-step-3 {
+  order: 3;
+}
+
+.cup-step-names {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0 0 6px;
+  padding: 0;
+  list-style: none;
+  text-align: center;
+}
+
+.cup-step-entry {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+}
+
+.cup-step-name,
+.cup-step-points,
+.cup-step-wins {
+  font: 400 16px/1.25 var(--font-screen);
+  color: var(--tone-white);
+  font-palette: --tone-white;
+}
+
+.cup-step-name {
+  position: relative;
+  display: inline-block;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.cup-step-who.contest-player .cup-step-name {
+  color: var(--tone-cyan);
+  font-palette: --tone-cyan;
+}
+
+.cup-step-arrow {
+  position: absolute;
+  left: -12px;
+  top: calc(50% - 7px);
+}
+
+.cup-step-block {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 90px;
+  border: 3px solid var(--frame);
+  background: var(--podium-box);
+  color: var(--tone-white);
+  font: 400 40px/1.25 var(--font-screen);
+  font-palette: --tone-white;
+}
+
+.cup-step-1 .cup-step-block {
+  height: 130px;
+}
+
+.cup-step-3 .cup-step-block {
+  height: 60px;
+}
+
+@media (max-width: 379px) {
+  .cup-podium {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+    max-width: none;
+  }
+
+  .cup-podium .cup-step {
+    display: grid;
+    grid-template-columns: 56px minmax(0, 1fr);
+    gap: 12px;
+    align-items: center;
+    order: 0;
+  }
+
+  .cup-step-names {
+    grid-column: 2;
+    grid-row: 1;
+    align-items: flex-start;
+    margin: 0;
+    text-align: left;
+  }
+
+  .cup-step-entry {
+    align-items: flex-start;
+  }
+
+  .cup-step-block,
+  .cup-step-1 .cup-step-block,
+  .cup-step-2 .cup-step-block,
+  .cup-step-3 .cup-step-block {
+    grid-column: 1;
+    grid-row: 1;
+    width: 100%;
+    font-size: 32px;
+  }
+
+  .cup-step-1 .cup-step-block {
+    height: 84px;
+  }
+
+  .cup-step-2 .cup-step-block {
+    height: 68px;
+  }
+
+  .cup-step-3 .cup-step-block {
+    height: 56px;
+  }
+}
+
+@media (min-width: 768px) {
+  .cup-podium {
+    margin-inline: auto;
+  }
+
+  .cup-step-name {
+    font-size: 24px;
+  }
+
+  .cup-step-block {
+    font-size: 56px;
+  }
+}
+
+@media (forced-colors: active) {
+  .cup-step-block {
+    border-color: CanvasText;
+    background: Canvas;
+    color: CanvasText;
+  }
+}

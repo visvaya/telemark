@@ -178,13 +178,6 @@
   }
 }
 
-/* The least room: the competition table and long names shrink a step so they still fit at 320 px. */
-@media (max-width: 389px) {
-  .screen-frame .contest-table {
-    font-size: 10px;
-  }
-}
-
 @media (max-width: 359px) {
   .screen-frame .field-input,
   .screen-frame .contest-name-input,

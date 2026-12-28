@@ -170,7 +170,7 @@ test("the setup of an individual competition with a jumper's editor open and a l
 });
 
 /** The button that starts the second round of a competition. */
-const NEXT_ROUND = /^Rozpocznij 2. serię/;
+const NEXT_ROUND = /^Następna seria$/;
 
 for (const { cup, title, startCup } of [
   { cup: "a cup", title: "Puchar Świata", startCup: startCpuCup },
@@ -184,12 +184,15 @@ for (const { cup, title, startCup } of [
     await openMenu(page);
     await startCup(page, traits);
     await press(button(page, NEXT_ROUND), traits);
-    await press(button(page, "Dalej: klasyfikacja Pucharu"), traits);
+    await press(button(page, "Klasyfikacja"), traits);
     await expect(page.getByRole("heading", { name: title, level: 1 })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Klasyfikacja", level: 2 })).toBeVisible();
     await scan(page, "cup standings", result);
-    await press(button(page, /konkurs 2 z 2/), traits);
+    await press(button(page, "Następny konkurs"), traits);
     await press(button(page, NEXT_ROUND), traits);
-    await press(button(page, "Wyniki końcowe"), traits);
+    await press(button(page, "Klasyfikacja"), traits);
+    await expect(page.getByRole("heading", { name: "Klasyfikacja", level: 2 })).toBeVisible();
+    await press(button(page, "Podium"), traits);
     await expect(page.getByRole("list", { name: "Podium" })).toBeVisible();
     await scan(page, "cup end", result);
     await recordUnverified(testInfo, result.unverified);

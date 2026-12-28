@@ -103,6 +103,8 @@ export function showMove(
   if (next === "contest" && (previous === "contest-jump" || previous === "cup-standings" || previous === "cup-end")) {
     return below === "contest" ? { kind: "return", depth: depth - 1 } : { kind: "replace", depth };
   }
+  // The podium after the final standings takes the standings' entry: the cup's board stays under them.
+  if (next === "cup-end" && previous === "cup-standings") return { kind: "replace", depth };
   // The challenge after one of its jumps or a replay opened there: back to the entry it was left from, or in place
   // of the jump, which a back must not open again.
   if (next === "challenge" && (previous === "challenge-jump" || previous === "jump")) {

@@ -106,4 +106,8 @@ describe("how another screen changes the history", () => {
   it("keeps the setup under a board shown after standings read there from a file", () => {
     expect(showMove("cup-standings", "contest", 2, "contest-setup")).toEqual({ kind: "replace", depth: 2 });
   });
+
+  it("shows the podium on the final standings' own entry", () => {
+    expect(showMove("cup-standings", "cup-end", 3, "contest")).toEqual({ kind: "replace", depth: 3 });
+  });
 });

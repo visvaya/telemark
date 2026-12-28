@@ -20,7 +20,7 @@ export const TEXT = {
   challenge: "Wyzwanie dnia",
   contestStart: "Rozpocznij zawody",
   contestNext: /^Dalej: skacze /,
-  contestAbandon: "Przerwij zawody",
+  contestAbandon: "Wyjdź z zawodów",
   contestAbandonYes: "Zakończ zawody (zapis zostanie usunięty)",
   replays: "Powtórki",
   outfit: "Strój",

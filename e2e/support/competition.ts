@@ -46,7 +46,7 @@ export async function chooseHills(page: Page, traits: DeviceTraits, hills: reado
 async function startCupOfTwoHills(page: Page, traits: DeviceTraits): Promise<void> {
   await chooseHills(page, traits, twoOwnHills());
   await press(button(page, TEXT.contestStart), traits);
-  await expect(page.getByRole("table", { name: "Wyniki po 1. serii" })).toBeVisible();
+  await expect(page.getByRole("table").first()).toBeVisible();
 }
 
 /** Sets up a cup of the first two own hills with the computer jumpers alone, and starts it. */
@@ -65,7 +65,7 @@ export async function startCpuTeamCup(page: Page, traits: DeviceTraits): Promise
 
 /** After a player's jump: presses of the left button, as a player goes on, until the board is back. */
 export async function goOnAfterJump(page: Page, traits: DeviceTraits): Promise<void> {
-  const board = page.getByRole("heading", { name: /^(Konkurs|Klasyfikacja końcowa)$/, level: 1 });
+  const board = page.getByRole("table").first();
   for (let attempt = 0; attempt < PRESS_LIMIT && !(await board.isVisible()); attempt++) {
     if (traits.touch) {
       const left = await centerOf(page.locator(".touch-pad-left"));

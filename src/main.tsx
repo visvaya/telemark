@@ -12,6 +12,8 @@ import { App } from "./ui/app";
 import "./ui/app.css";
 import "./ui/styles/screen-frame.css";
 import "./ui/styles/parts.css";
+import "./ui/styles/contest.css";
+import "./ui/styles/podium.css";
 import "./ui/styles/fields.css";
 import "./ui/styles/outfit.css";
 import "./ui/styles/how-to.css";

@@ -9,7 +9,7 @@ import {
 import { contestJumpHud } from "../game/competition-board";
 import { cpuCompetitionJump, type CpuJumpOutcome } from "../game/competition-jump";
 import { keptOf, runOfKept, type ContestPlace, type SavedContest } from "../game/contest-save";
-import { cupLeaders } from "../game/cup";
+import { cupLeaders, cupPhase } from "../game/cup";
 import {
   competitionOf,
   roundJustEnded,
@@ -169,7 +169,8 @@ export function useCompetition(
     /** After a competition of a cup: its standings, or the end screen after the last. */
     standings: () => {
       if (!run) return;
-      store(run, "standings");
+      // The final standings are kept as the end of the cup; a reload returns to its podium.
+      store(run, cupPhase(run.cup) === "over" ? "end" : "standings");
       show(cupScreen("cup-standings", run));
     },
     end: () => {

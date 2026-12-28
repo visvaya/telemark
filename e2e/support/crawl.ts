@@ -174,12 +174,12 @@ async function competitionSetup(walk: Walk): Promise<void> {
 }
 
 /** The button that takes the competition on: the first of the screen's menu. */
-const wayOn = ({ page }: Walk): Locator => page.locator(".menu > button").first();
+const wayOn = ({ page }: Walk): Locator => page.locator(".screen-actions > button").first();
 
 /** Leaves the competition on the board for the menu, looking at the question first. */
 async function leaveCompetition(walk: Walk): Promise<void> {
   const { t, visit } = walk;
-  await tap(walk, button(walk, t.competition.abandon));
+  await tap(walk, button(walk, t.competition.leaveJump));
   await visit("competition board, the question before leaving");
   await tap(walk, button(walk, t.competition.abandonLeave));
   await expect(button(walk, t.menu.training)).toBeVisible();
@@ -204,7 +204,7 @@ async function playersBoard(walk: Walk): Promise<void> {
   await tap(walk, button(walk, t.competition.replaceNo));
   await tap(walk, button(walk, t.back));
   await tap(walk, startingWith(walk, t.competition.kinds.individual));
-  await expect(page.getByRole("table")).toBeVisible();
+  await expect(page.getByRole("table").first()).toBeVisible();
 }
 
 /** A press that the jump takes: on the left pad of a touch screen (with tilt, its half), else on the picture. */
@@ -267,7 +267,7 @@ async function competitionJump(walk: Walk): Promise<void> {
   await visit("competition jump, menu");
   await tap(walk, backToPicture(walk));
   await jump(walk, "competition jump");
-  const board = heading(walk, t.competition.boardTitle);
+  const board = heading(walk, t.competition.cupTitle);
   await expect(async () => {
     if (!(await board.isVisible())) await pressPicture(walk);
     await expect(board).toBeVisible({ timeout: 500 });
@@ -292,15 +292,20 @@ async function cup(walk: Walk, kind: "individual" | "team"): Promise<void> {
     await control.selectOption("cpu");
   }
   await tap(walk, startingWith(walk, t.competition.start));
-  await expect(page.getByRole("table")).toBeVisible();
+  await expect(page.getByRole("table").first()).toBeVisible();
   await visit(`${kind} cup, first results`);
-  const title = kind === "team" ? t.competition.teamCupTitle : t.competition.cupTitle;
-  for (let presses = 0; presses < PRESS_LIMIT && !(await heading(walk, title).isVisible()); presses++) {
+  const standings = heading(walk, t.competition.classification);
+  for (let presses = 0; presses < PRESS_LIMIT && !(await standings.isVisible()); presses++) {
     await tap(walk, wayOn(walk));
   }
-  await expect(heading(walk, title)).toBeVisible();
+  await expect(standings).toBeVisible();
   await visit(`${kind} cup, standings`);
   await tap(walk, wayOn(walk));
+  for (let presses = 0; presses < PRESS_LIMIT && !(await standings.isVisible()); presses++) {
+    await tap(walk, wayOn(walk));
+  }
+  await expect(standings).toBeVisible();
+  await visit(`${kind} cup, final standings`);
   for (let presses = 0; presses < PRESS_LIMIT && !(await page.locator(".cup-podium").isVisible()); presses++) {
     await tap(walk, wayOn(walk));
   }

@@ -78,7 +78,7 @@ function competitorShortName(c: Place, rivals: readonly Rival[], chosen?: Chosen
 }
 
 /** A name that ends in a number of one or two digits: what stands before it, and the number with its space. */
-export const NUMBERED_NAME = /^(.*\S)( \d{1,2})$/u;
+const NUMBERED_NAME = /^(.*\S)( \d{1,2})$/u;
 
 /** The characters of a short name a narrow table shows before it cuts the rest. */
 const SHOWN_CHARS = 9;

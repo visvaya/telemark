@@ -164,10 +164,10 @@ test("the cup standings tell long names apart as the board does, on a phone", as
   await rename(page, traits, "Kenji Morioka", "Aleksander Nowik");
   await chooseHills(page, traits, twoOwnHills());
   await press(button(page, TEXT.contestStart), traits);
-  await press(button(page, /^Rozpocznij 2\. serię/), traits);
-  await press(button(page, "Dalej: klasyfikacja Pucharu"), traits);
-  await expect(page.getByRole("table", { name: "Klasyfikacja po 1 z 2 konkursów" })).toBeVisible();
-  const shown = page.locator(".contest-who .contest-short").filter({ hasText: /^A\. Now[ai]k$/ });
+  await press(button(page, "Następna seria"), traits);
+  await press(button(page, "Klasyfikacja"), traits);
+  await expect(page.getByRole("table", { name: "Klasyfikacja Pucharu" })).toBeVisible();
+  const shown = page.locator(".contest-who").filter({ hasText: /^Aleksander Now(ak|ik)$/ });
   await expect(shown).toHaveCount(2);
   await expect(shown.first()).toBeVisible();
   expect(await endsDrawn(shown)).toEqual([true, true]);

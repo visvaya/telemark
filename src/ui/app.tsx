@@ -518,6 +518,7 @@ function contestScreen(screen: Screen, c: PlayContext): ReactElement | null {
       <CupStandingsScreen
         run={run}
         onNext={c.contest.nextCompetition}
+        onEnd={c.contest.end}
         onLeave={c.contest.leave}
         onFinish={c.contest.finish}
         focusOnEntry={c.navigated}
@@ -529,6 +530,7 @@ function contestScreen(screen: Screen, c: PlayContext): ReactElement | null {
       <CupEndScreen
         run={run}
         onAgain={() => c.contest.again(c.save.settings.pointsRule)}
+        onStandings={c.contest.standings}
         onMenu={c.contest.finish}
         focusOnEntry={c.navigated}
       />
@@ -544,7 +546,6 @@ function contestScreen(screen: Screen, c: PlayContext): ReactElement | null {
         onNext={c.contest.next}
         onAgain={() => c.contest.again(c.save.settings.pointsRule)}
         onStandings={c.contest.standings}
-        onEnd={c.contest.end}
         onMenu={c.contest.finish}
         onLeave={c.contest.leave}
         onFinish={c.contest.finish}

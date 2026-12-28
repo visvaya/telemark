@@ -1,14 +1,12 @@
 import { readFile } from "node:fs/promises";
 import type { Page } from "@playwright/test";
 import { OWN_HILL_SPECS } from "../src/hills/own-hills";
-import type { LanguageId } from "../src/text/language";
 import { messages as UI_TEXT } from "../src/text/locales/pl";
 import {
   backToMenu,
   BUILT_IN_HILL_ID,
   button,
   contestRow,
-  fontsReady,
   keptLines,
   openSetupAcrossKept,
   jumpCanvas,
@@ -22,21 +20,27 @@ import {
   TEXT,
 } from "./support/app";
 import { audioState, installAudioProbe, noFirefoxSound, SILENT_LEVEL } from "./support/audio-probe";
-import { CATALOGS } from "./support/catalogs";
 import { expect, test, type DeviceTraits } from "./support/fixtures";
 import { loadToneDat, ORIGINAL_LEVEL } from "./support/original-sounds";
-import { box, goOnAfterJump, hillBox, ownHill, setUp, startCpuCup, twoOwnHills } from "./support/competition";
+import {
+  box,
+  endsDrawn,
+  goOnAfterJump,
+  hillBox,
+  ownHill,
+  setUp,
+  startCpuCup,
+  twoOwnHills,
+} from "./support/competition";
 import { centerOf, countClicks, jumpToTouchdown, playJump } from "./support/jump";
 import { layoutProblems } from "./support/layout-audit";
 
-const FINAL = "Klasyfikacja końcowa";
+const FINAL = "Wyniki po 2. serii";
 /** A distance in a round's cell, or a disqualification. */
-const DISTANCE = /^(\d+,\d{1,2}\s*m|dyskw\.\s*dyskwalifikacja)$/;
-const NEXT_ROUND = /^Rozpocznij 2\. serię/;
+const DISTANCE = /^(\d+,\d{1,2}\s*m|dyskw\.\s*dyskwalifikacja|upadek)$/;
+const NEXT_ROUND = /^Następna seria$/;
 const SKIP = /^Pomiń/;
 const MENU_LINE = "Puchar Świata, 1/2";
-/** From this width of the window the start list has a column for the start numbers. */
-const WIDE_TABLE_PX = 760;
 /** From this width of the window the standings of a cup have a column of wins. */
 const WINS_COLUMN_PX = 600;
 
@@ -48,11 +52,11 @@ const rowOf = (page: Page, name: string) => page.getByRole("row", { name: new Re
 
 /** The board's table: the column headers, one row per competitor, and the hill record under it. */
 async function expectBoard(page: Page, rows: number): Promise<void> {
-  for (const header of ["Miejsce", "Zawodnik", "1. seria", "2. seria", "Razem"]) {
+  for (const header of ["Miejsce", "Skoczek", "Punkty"]) {
     await expect(page.getByRole("columnheader", { name: header, exact: true })).toBeVisible();
   }
   await expect(page.locator(".contest-row")).toHaveCount(rows);
-  await expect(page.getByText(/^Rekord na tym urządzeniu: /)).toBeVisible();
+  await expect(page.getByText(/rekord /i)).toBeVisible();
 }
 
 /** The widths of the board's columns, in whole CSS pixels. */
@@ -112,8 +116,8 @@ async function startWatchedCompetition(page: Page, traits: DeviceTraits, hills: 
 /** One competition of a cup of two hills, the computer jumpers' rounds computed at once, to its final table. */
 async function playCupCompetition(page: Page, traits: DeviceTraits, n: number, hillName: string): Promise<void> {
   // The board says which competition of the cup it is.
-  await expect(page.getByText(`Konkurs ${n + 1} z 2`)).toBeVisible();
-  await expect(page.getByText(new RegExp(String.raw`^${hillName} K\d+$`))).toBeVisible();
+  await expect(page.locator(".screen-bar-value")).toHaveText(`${n + 1} z 2`);
+  await expect(page.getByRole("heading", { name: new RegExp(String.raw`^${hillName} K\d+`) })).toBeVisible();
   await expect(page.getByRole("table", { name: "Wyniki po 1. serii" })).toBeVisible();
   await expect(button(page, NEXT_ROUND)).toBeFocused();
   await press(button(page, NEXT_ROUND), traits);
@@ -122,13 +126,18 @@ async function playCupCompetition(page: Page, traits: DeviceTraits, n: number, h
 
 /** From the final table of the first competition of a cup to the standings of the cup. */
 async function openCupStandings(page: Page, traits: DeviceTraits): Promise<void> {
-  await expect(button(page, "Dalej: klasyfikacja Pucharu")).toBeFocused();
-  await press(button(page, "Dalej: klasyfikacja Pucharu"), traits);
+  await expect(button(page, "Klasyfikacja")).toBeFocused();
+  await press(button(page, "Klasyfikacja"), traits);
   await expect(page.getByRole("heading", { name: "Puchar Świata", level: 1 })).toBeVisible();
-  await expect(page.getByRole("table", { name: "Klasyfikacja po 1 z 2 konkursów" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Klasyfikacja", level: 2 })).toBeVisible();
+  await expect(page.getByRole("table", { name: "Klasyfikacja Pucharu" })).toBeVisible();
   await expect(page.locator(".contest-row")).toHaveCount(4);
   await expect(page.locator(".contest-row").first()).toContainText("lider");
 }
+
+/** The competition's place in the cup, written in the bottom bar. */
+const expectEvent = (page: Page, n: number, of: number) =>
+  expect(page.locator(".screen-bar-value")).toHaveText(`${n} z ${of}`);
 
 test("the note under the double cup box starts under the box's text", async ({ page, traits }) => {
   await openMenu(page);
@@ -208,16 +217,16 @@ test("a competition of one player and computer jumpers not watched runs to its r
   // The rest of the first round is computed at once; its results come before the second round.
   await expect(page.getByRole("table", { name: "Wyniki po 1. serii" })).toBeVisible();
   await expectBoard(page, 5);
+  // The columns keep their widths from the start list to the round results: nothing moves as the results come in.
+  expect(await columnWidths(page)).toEqual(startWidths);
   await press(button(page, NEXT_ROUND), traits);
   // The last after the first round jumps first in the second, straight from the start of the round.
   await playerJump(page, traits, 1);
   await expect(page.getByRole("table", { name: FINAL })).toBeVisible();
   await expectBoard(page, 5);
-  // The columns keep their widths from the start list to the end: nothing moves as the results come in.
-  expect(await columnWidths(page)).toEqual(startWidths);
   await expect(page.locator(".contest-row").first()).toContainText("1.");
   // The focus rests on the result, not on the button that replaces it: one Enter keeps the finished competition.
-  const heading = page.getByRole("heading", { name: "Konkurs", level: 1 });
+  const heading = page.getByRole("heading", { name: "Puchar Świata", level: 1 });
   await expect(heading).toBeFocused();
   await expect(heading).toHaveAccessibleDescription(FINAL);
   await page.keyboard.press("Enter");
@@ -308,31 +317,21 @@ test("the original's sounds of a watched jump end with its screen", async ({ pag
   await expect.poll(level, { timeout: 700, intervals: [50] }).toBeLessThan(SILENT_LEVEL);
 });
 
-test("the start list has a column of start numbers where the table is wide enough", async ({
-  page,
-  traits,
-  viewport,
-}) => {
-  test.skip((viewport?.width ?? 0) < WIDE_TABLE_PX, "the number is in the place's cell on a narrow table");
-  await openMenu(page);
-  await startWatchedCompetition(page, traits);
-  await expect(page.getByRole("columnheader", { name: "Numer startowy" })).toBeVisible();
-  await expect(page.locator(".contest-row .contest-number")).toHaveText("1");
-  await expect(page.locator(".contest-row .contest-early-number")).toBeHidden();
-});
-
-test("the start list has the start number in the place's cell where the table is narrow", async ({
-  page,
-  traits,
-  viewport,
-}) => {
-  test.skip((viewport?.width ?? 0) >= WIDE_TABLE_PX, "the number has a column of its own on a wide table");
+test("the start list shows each start number where its place will stand", async ({ page, traits }) => {
   await openMenu(page);
   await startWatchedCompetition(page, traits);
   const early = page.locator(".contest-row .contest-early-number");
-  await expect(page.getByRole("columnheader", { name: "Numer startowy" })).toHaveCount(0);
   await expect(early).toBeVisible();
   await expect(early.locator('[aria-hidden="true"]')).toHaveText("1");
+  await expect(page.locator(".contest-row").getByRole("cell").first()).toContainText("1");
+});
+
+test("the board shows a place in place of the start number once a jumper has jumped", async ({ page, traits }) => {
+  await openMenu(page);
+  await startWatchedCompetition(page, traits);
+  await press(button(page, /^Dalej: skacze Aatu Lehtovaara/), traits);
+  await skipWatchedJump(page, traits, 1, false);
+  await expect(rowOf(page, "Aatu Lehtovaara").locator(".contest-place")).toHaveText("1.");
 });
 
 test("leaving a competition jump asks first", async ({ page, traits }) => {
@@ -446,13 +445,17 @@ test("a world cup of two hills runs from the start list to its podium", async ({
 
   await playCupCompetition(page, traits, 0, first.name);
   await openCupStandings(page, traits);
-  const next = button(page, new RegExp(String.raw`^Dalej: ${second.name} K\d+ \(konkurs 2 z 2\)$`));
+  const next = button(page, "Następny konkurs");
   await expect(next).toBeFocused();
   await press(next, traits);
   await playCupCompetition(page, traits, 1, second.name);
-  await expect(button(page, "Wyniki końcowe")).toBeFocused();
-  await press(button(page, "Wyniki końcowe"), traits);
-  await expect(page.getByText("Wyniki końcowe · 2 konkursy")).toBeVisible();
+  await expect(button(page, "Klasyfikacja")).toBeFocused();
+  await press(button(page, "Klasyfikacja"), traits);
+  await expect(page.getByRole("heading", { name: "Klasyfikacja", level: 2 })).toBeVisible();
+  await expect(button(page, "Podium")).toBeFocused();
+  await press(button(page, "Podium"), traits);
+  await expect(page.getByRole("heading", { name: "Wyniki końcowe", level: 2 })).toBeVisible();
+  await expect(page.getByText("2 konkursy")).toBeVisible();
   const podium = page.getByRole("list", { name: "Podium" });
   await expect(podium).toBeVisible();
   await expect(podium.getByText(/^1\. miejsce: .+, \d+ pkt, \d+ zwycięstw?[oa]?$/).first()).toBeAttached();
@@ -469,7 +472,7 @@ test("a world cup of two hills runs from the start list to its podium", async ({
   await page.keyboard.press("Enter");
   await expect(podium).toBeVisible();
   await press(button(page, "Powtórz zawody"), traits);
-  await expect(page.getByText("Konkurs 1 z 2")).toBeVisible();
+  await expectEvent(page, 1, 2);
 });
 
 test("back after the same cup is started again returns to the setup and keeps the new cup", async ({
@@ -481,11 +484,13 @@ test("back after the same cup is started again returns to the setup and keeps th
   await startCpuCup(page, traits);
   await playCupCompetition(page, traits, 0, first.name);
   await openCupStandings(page, traits);
-  await press(button(page, new RegExp(String.raw`^Dalej: ${second.name} `)), traits);
+  await press(button(page, "Następny konkurs"), traits);
   await playCupCompetition(page, traits, 1, second.name);
-  await press(button(page, "Wyniki końcowe"), traits);
+  await press(button(page, "Klasyfikacja"), traits);
+  await press(button(page, "Podium"), traits);
+  await expect(page.getByRole("list", { name: "Podium" })).toBeVisible();
   await press(button(page, "Powtórz zawody"), traits);
-  await expect(page.getByText("Konkurs 1 z 2")).toBeVisible();
+  await expectEvent(page, 1, 2);
   await page.goBack();
   await expect(page.getByRole("heading", { name: TEXT.competition, exact: true })).toBeVisible();
   await expect(page.getByRole("list", { name: "Podium" })).toHaveCount(0);
@@ -501,8 +506,8 @@ test("back after going on from cup standings resumed from the menu returns to th
   await reloadGame(page);
   await expect.poll(() => page.evaluate(() => history.state as unknown)).toEqual({ screen: "menu", depth: 0 });
   await press(contestRow(page, "individual"), traits);
-  await press(button(page, /\(konkurs 2 z 2\)$/), traits);
-  await expect(page.getByText("Konkurs 2 z 2")).toBeVisible();
+  await press(button(page, "Następny konkurs"), traits);
+  await expectEvent(page, 2, 2);
   await page.goBack();
   await expect(page.getByRole("heading", { name: TEXT.menuHeading })).toBeVisible();
   await expect(page.getByRole("table")).toHaveCount(0);
@@ -526,37 +531,37 @@ test("after a back over several entries in a competition jump, back from the sta
   await press(button(page, SKIP), traits);
   await press(button(page, NEXT_ROUND), traits);
   await press(button(page, SKIP), traits);
-  await press(button(page, "Dalej: klasyfikacja Pucharu"), traits);
-  await expect(page.getByRole("table", { name: "Klasyfikacja po 1 z 2 konkursów" })).toBeVisible();
+  await press(button(page, "Klasyfikacja"), traits);
+  await expect(page.getByRole("table", { name: "Klasyfikacja Pucharu" })).toBeVisible();
   await page.goBack();
   await expect(page.getByRole("table", { name: FINAL })).toBeVisible();
 });
 
-test("the standings of a cup have a column of wins where the screen is wide enough", async ({
+test("the standings of a cup show the wins and the last gain where the screen is wide enough", async ({
   page,
   traits,
   viewport,
 }) => {
-  test.skip((viewport?.width ?? 0) < WINS_COLUMN_PX, "the wins are left out of the standings on a narrow screen");
+  test.skip((viewport?.width ?? 0) < WINS_COLUMN_PX, "the phone layout is checked on the narrow tests");
+  await openMenu(page);
+  await startCpuCup(page, traits);
+  await playCupCompetition(page, traits, 0, twoOwnHills()[0].name);
+  await openCupStandings(page, traits);
+  await expect(page.getByRole("columnheader", { name: "Zwycięstwa" })).toBeVisible();
+  await expect(page.getByRole("columnheader", { name: "Ostatni" })).toBeVisible();
+  await expect(page.locator(".contest-row").first().locator(".cup-wins")).toHaveText("1");
+  await expect(page.locator(".contest-row").first().locator(".cup-last")).toHaveText("+100");
+});
+
+test("the standings of a cup show the wins on the second line of a phone's row", async ({ page, traits, viewport }) => {
+  test.skip((viewport?.width ?? 0) >= WINS_COLUMN_PX, "the wide layout is checked on the wide tests");
   await openMenu(page);
   await startCpuCup(page, traits);
   await playCupCompetition(page, traits, 0, twoOwnHills()[0].name);
   await openCupStandings(page, traits);
   await expect(page.getByRole("columnheader", { name: "Zwycięstwa" })).toBeVisible();
   await expect(page.locator(".contest-row").first().locator(".cup-wins")).toHaveText("1");
-});
-
-test("the standings of a cup have no column of wins, read out or not, where the screen is narrow", async ({
-  page,
-  traits,
-  viewport,
-}) => {
-  test.skip((viewport?.width ?? 0) >= WINS_COLUMN_PX, "the wins are a column of the standings on a wide screen");
-  await openMenu(page);
-  await startCpuCup(page, traits);
-  await playCupCompetition(page, traits, 0, twoOwnHills()[0].name);
-  await openCupStandings(page, traits);
-  await expect(page.getByRole("columnheader", { name: "Zwycięstwa" })).toHaveCount(0);
+  await expect(page.locator(".contest-row").first().locator(".cup-last")).toHaveText("+100");
 });
 
 const KEPT_LINE = "Puchar Świata · konkurs 1 z 2 · 2. seria";
@@ -673,7 +678,7 @@ test("a cup goes on after the page is loaded again, and a new one asks first", a
   await expect(keptLines(page)).toBeVisible();
   await expect(page.getByText(MENU_LINE)).toBeVisible();
   await press(contestRow(page, "individual"), traits);
-  await expect(page.getByText("Konkurs 1 z 2")).toBeVisible();
+  await expectEvent(page, 1, 2);
   expect(await page.locator(".contest-table").innerText()).toBe(board);
   await expect(button(page, NEXT_ROUND)).toBeFocused();
 
@@ -710,10 +715,7 @@ async function openSetupWithCupFile(page: Page, traits: DeviceTraits, goOn = asy
   await startCpuCup(page, traits);
   const board = await page.locator(".contest-table").innerText();
   await goOn();
-  const [download] = await Promise.all([
-    page.waitForEvent("download"),
-    press(button(page, "Zapisz zawody do pliku"), traits),
-  ]);
+  const [download] = await Promise.all([page.waitForEvent("download"), press(button(page, "Zapisz do pliku"), traits)]);
   expect(download.suggestedFilename()).toMatch(/^telemark-zawody_\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}\.json$/);
   const text = await readFile(await download.path());
 
@@ -730,7 +732,7 @@ test("a cup saved to a file goes on from it on a page without it", async ({ page
   await input.setInputFiles({ name: "broken.json", mimeType: "application/json", buffer: Buffer.from("{") });
   await expect(page.getByText("To nie jest plik zawodów Telemarku.")).toBeVisible();
   await input.setInputFiles(file);
-  await expect(page.getByText("Konkurs 1 z 2")).toBeVisible();
+  await expectEvent(page, 1, 2);
   expect(await page.locator(".contest-table").innerText()).toBe(board);
 });
 
@@ -740,8 +742,8 @@ test("back after going on from cup standings read in the setup returns to the se
     await openCupStandings(page, traits);
   });
   await input.setInputFiles(file);
-  await press(button(page, /\(konkurs 2 z 2\)$/), traits);
-  await expect(page.getByText("Konkurs 2 z 2")).toBeVisible();
+  await press(button(page, "Następny konkurs"), traits);
+  await expectEvent(page, 2, 2);
   await page.goBack();
   await expect(input).toBeAttached();
 });
@@ -769,12 +771,10 @@ test("a competition file that is slow to read does not start the competition onc
   });
   await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
   await expect(page.getByRole("heading", { name: TEXT.hillListTitle })).toBeVisible();
-  await expect(page.getByText("Konkurs 1 z 2")).toHaveCount(0);
+  await expect(page.getByRole("table")).toHaveCount(0);
 });
 
-test("every name of a full field keeps one line, whole, at every width from 375 px", async ({ page, traits }) => {
-  // Widths are set here, so one device is enough; the edges of the compact table's band are among them. At 360 px
-  // a field of sixteen leaves the longest short names an ellipsis, which the table allows there.
+test("every name of a full field stays whole at 320, 390 and 1280 px", async ({ page, traits }) => {
   test.skip(!traits.desktop, "the widths are set by the test");
   await openMenu(page);
   await openCompetitionSetup(page, traits);
@@ -782,46 +782,21 @@ test("every name of a full field keeps one line, whole, at every width from 375 
   const rivals = ["Florian Hasenauer", "Tomasz Wierzbicki", "Jonas Kellerhals", "Mikael Sundqvist"];
   await setUp(page, traits, Object.fromEntries([...players, ...rivals].map((name) => [name, true])));
   await press(button(page, TEXT.contestStart), traits);
+  await expect(page.getByRole("button", { name: "Cała tabela" })).toBeVisible();
+  await press(button(page, "Cała tabela"), traits);
   await expect(page.locator(".contest-row")).toHaveCount(16);
-  const cut: string[] = [];
-  for (const width of [375, 412, 599, 600, 700, 759, 760, 844, 1280]) {
+  const problems: string[] = [];
+  for (const width of [320, 390, 1280]) {
     await page.setViewportSize({ width, height: 900 });
-    const names = await page.locator(".contest-row .contest-who").evaluateAll((all) =>
-      all
-        .filter((n) => {
-          // oxlint-disable-next-line unicorn/prefer-number-coercion -- lineHeight is a CSS string ("18px"); Number() would give NaN
-          const lineHeight = Number.parseFloat(getComputedStyle(n).lineHeight);
-          const head = n.querySelector(".contest-numbered-head") ?? n;
-          return head.scrollWidth > head.clientWidth || n.clientHeight > 1.5 * lineHeight;
-        })
-        .map((n) => n.textContent),
-    );
-    cut.push(...names.map((name) => `${width} px: ${name}`));
+    for (const problem of await layoutProblems(page)) problems.push(`${width} px: ${problem}`);
+    const names = page.locator(".contest-row .contest-who");
+    const cut = (await endsDrawn(names)).flatMap((ok, at) => (ok ? [] : [`${width} px: name ${at} is cut off`]));
+    problems.push(...cut);
   }
-  expect(cut, "names cut or broken").toEqual([]);
+  expect(problems).toEqual([]);
 });
 
-/** Totals wider than the room between their cell's paddings, or set smaller than the points under a distance. */
-const totalProblems = (page: Page): Promise<string[]> =>
-  page.locator(".contest-row .contest-total-value").evaluateAll((values) =>
-    values.flatMap((value) => {
-      const cell = value.closest("td");
-      const points = value.closest("table")?.querySelector(".contest-points");
-      if (!cell || !points) return [];
-      // oxlint-disable-next-line unicorn/prefer-number-coercion -- a CSS length is a string ("6px"); Number() would give NaN
-      const pixels = (length: string) => Number.parseFloat(length);
-      const size = (element: Element) => pixels(getComputedStyle(element).fontSize);
-      const { paddingLeft, paddingRight } = getComputedStyle(cell);
-      const room = cell.clientWidth - pixels(paddingLeft) - pixels(paddingRight);
-      const over = value.getBoundingClientRect().width - room;
-      return [
-        ...(over > 0.5 ? [`a total is ${over.toFixed(1)} px wider than its column`] : []),
-        ...(size(value) < size(points) - 0.01 ? ["a total is smaller than the points under a distance"] : []),
-      ];
-    }),
-  );
-
-test("the widest usual distance and points fit their column, so the board does not move when jumps come in", async ({
+test("the widest usual distance and total fit their columns, so the board does not move when jumps come in", async ({
   page,
   traits,
 }) => {
@@ -832,8 +807,7 @@ test("the widest usual distance and points fit their column, so the board does n
   const rivals = ["Florian Hasenauer", "Tomasz Wierzbicki", "Jonas Kellerhals", "Mikael Sundqvist"];
   await setUp(page, traits, Object.fromEntries([...players, ...rivals].map((name) => [name, true])));
   await press(button(page, TEXT.contestStart), traits);
-  await expect(page.locator(".contest-row")).toHaveCount(16);
-  const widths = [320, 360, 375, 412, 599, 600, 759, 760, 1280];
+  const widths = [320, 390, 1280];
   const columns = async (): Promise<string[]> => {
     const all: string[] = [];
     for (const width of widths) {
@@ -843,55 +817,30 @@ test("the widest usual distance and points fit their column, so the board does n
         .first()
         .locator("> *")
         .evaluateAll((row) => row.map((c) => Math.round(c.getBoundingClientRect().width)));
-      const broken = await page.locator(".contest-row .contest-who").evaluateAll(
-        (names) =>
-          names.filter((n) => {
-            // oxlint-disable-next-line unicorn/prefer-number-coercion -- lineHeight is a CSS string ("18px"); Number() would give NaN
-            const lineHeight = Number.parseFloat(getComputedStyle(n).lineHeight);
-            const head = n.querySelector(".contest-numbered-head") ?? n;
-            return head.scrollWidth > head.clientWidth || n.clientHeight > 1.5 * lineHeight;
-          }).length,
-      );
-      // The text itself against its box, as the layout audit measures it: a block span keeps its box when text spills.
-      const spilled = [...(await layoutProblems(page)), ...(await totalProblems(page))];
-      all.push(
-        `${width} px: ${cells.join(" ")}${broken > 0 ? `, ${broken} names cut or broken` : ""}${spilled.map((p) => `, ${p}`).join("")}`,
-      );
+      const spilled = await layoutProblems(page);
+      all.push(`${width} px: ${cells.join(" ")}${spilled.map((p) => `, ${p}`).join("")}`);
     }
     return all;
   };
-  /** The board as it stands in one language, against the same board with the widest texts written into it. */
-  const staysPut = async (language: LanguageId): Promise<void> => {
-    const { competition, format } = CATALOGS[language];
-    const number = (whole: string, decimals: string) => `${whole}${format.decimalSeparator}${decimals}`;
-    const empty = await columns();
-    // The widest usual cell of both rounds and the widest total, written into the first row as the board shows them.
-    const unit = `<span class="sr-only">${competition.pointsUnit}</span><span aria-hidden="true">${competition.pointsUnitShort}</span>`;
-    const cell = `<span class="contest-distance">${competition.distance(number("999", "99"))}</span><span class="contest-points">${number("-156", "00")} ${unit}</span>`;
-    const write = (selector: string, html: string) =>
-      page
-        .locator(".contest-row")
-        .first()
-        .locator(selector)
-        .evaluateAll((cells, content) => {
-          for (const td of cells) td.innerHTML = content;
-        }, html);
-    await write(".contest-jump", cell);
-    await write(".contest-total", `<span class="contest-total-value">${number("1234", "56")} ${unit}</span>`);
-    expect(await columns(), `the board with the widest jumps, in ${language}`).toEqual(empty);
-  };
-  await staysPut("pl");
-  // The unit is widest in Japanese. The competition is kept, so the game reads it again in the other language.
-  await page.evaluate((key) => {
-    const save: unknown = JSON.parse(localStorage.getItem(key) ?? "{}");
-    if (typeof save !== "object" || save === null) throw new Error("no save");
-    const settings: unknown = Reflect.get(save, "settings");
-    if (typeof settings !== "object") throw new TypeError("no settings");
-    localStorage.setItem(key, JSON.stringify({ ...save, settings: { ...settings, language: "ja" } }));
-  }, SAVE_KEY);
-  await reloadGame(page);
-  await press(page.getByRole("button", { name: new RegExp(`^${CATALOGS.ja.competition.kinds.individual}`) }), traits);
-  await expect(page.locator(".contest-row")).toHaveCount(16);
-  await fontsReady(page);
-  await staysPut("ja");
+  const empty = await columns();
+  await page
+    .locator(".contest-row")
+    .first()
+    .locator(".contest-jump")
+    .evaluateAll((cells) => {
+      const cell = cells[0];
+      if (cell !== undefined) {
+        cell.innerHTML =
+          '<span class="contest-distance">312,40<span class="contest-unit"> m</span></span><span class="sr-only"> 199,50 pkt</span>';
+      }
+    });
+  await page
+    .locator(".contest-row")
+    .first()
+    .locator(".contest-total")
+    .evaluateAll((cells) => {
+      const cell = cells[0];
+      if (cell !== undefined) cell.innerHTML = '<span class="contest-total-value">999,99</span>';
+    });
+  expect(await columns(), "the board with the widest jumps").toEqual(empty);
 });

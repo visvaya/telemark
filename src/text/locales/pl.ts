@@ -375,19 +375,28 @@ export const messages = {
     /** What the start button starts: one competition, or a world cup of several. */
     summary: (count: number) => (count === 1 ? "1 konkurs" : `Puchar Świata: ${competitions(count)}`),
     competitionOf: (n: number, of: number) => `Konkurs ${n} z ${of}`,
-    toCupStandings: "Dalej: klasyfikacja Pucharu",
+    classification: "Klasyfikacja",
     toCupEnd: "Wyniki końcowe",
     cupTitle: "Puchar Świata",
     teamCupTitle: "Puchar Drużynowy",
-    cupAfter: (n: number, of: number) => `Klasyfikacja po ${n} z ${of} konkursów`,
-    cupEndSubtitle: (count: number) => `Wyniki końcowe · ${competitions(count)}`,
-    cupNext: (hillLabel: string, n: number, of: number) => `Dalej: ${hillLabel} (konkurs ${n} z ${of})`,
+    cupAfter: (n: number, of: number) => `Po ${n} z ${of} konkursów`,
+    eventCount: (count: number) => competitions(count),
+    cupNext: "Następny konkurs",
     cupPoints: "Punkty",
     cupLastPoints: "Ostatni",
-    cupGained: (points: number) => `+${points}`,
+    cupGained: (points: number) => (points === 0 ? "0" : `+${points}`),
     leader: "lider",
     /** The same competitions again, with the same settings and a new draw. */
     repeat: "Powtórz zawody",
+    cupTableName: "Klasyfikacja Pucharu",
+    teamCupTableName: "Klasyfikacja drużyn",
+    skippedPlaces: "pominięte miejsca",
+    yourRow: "twój wiersz",
+    wholeTable: "Cała tabela",
+    less: "Mniej",
+    wholeStandings: "Cała klasyfikacja",
+    placeNamed: (place: number) => `Miejsce ${place}.`,
+    teamJumps: "Skoki drużyny",
     podium: "Podium",
     /** The podium read out: a place and the competitor on it. */
     podiumEntry: (place: number, name: string, points: number, wins: number) =>
@@ -419,10 +428,12 @@ export const messages = {
     nobody: "W zawodach musi startować co najmniej jeden zawodnik.",
     boardTitle: "Konkurs",
     round: (round: number) => `${round}. seria`,
+    teamRound: (round: number) => `seria ${round}`,
+    afterRoundShort: (round: number) => `Po ${round}. serii`,
     afterRound: (round: number) => `Wyniki po ${round}. serii`,
     finalTitle: "Klasyfikacja końcowa",
     next: (name: string) => `Dalej: skacze ${name}`,
-    nextRound: (round: number) => `Rozpocznij ${round}. serię`,
+    nextRound: "Następna seria",
     menu: "Menu",
     abandon: "Przerwij zawody",
     leaveJump: "Wyjdź z zawodów",
@@ -456,7 +467,7 @@ export const messages = {
     replaceQuestion: (kept: string) => `Masz zapisane zawody (${kept}). Rozpocząć nowe? Nowe zastąpią zapisane.`,
     replaceYes: "Tak, rozpocznij nowe",
     replaceNo: "Nie, wróć",
-    saveToFile: "Zapisz zawody do pliku",
+    saveToFile: "Zapisz do pliku",
     fileTitle: "Zawody z gry Telemark",
     fileSaved: {
       shared: "Udostępniono plik zawodów.",
@@ -481,9 +492,15 @@ export const messages = {
       name: "Zawodnik",
       /** The name column of the team cup's tables. */
       team: "Drużyna",
-      jump: (round: number) => `${round}. seria`,
+      jump: (round: number) => `${round}. skok`,
       total: "Razem",
       /** The cup tables' competitions won. */
+      jumper: "Skoczek",
+      loss: "Strata",
+      distance: "Odległość",
+      jumps: "Skoki (m)",
+      series: (round: number) => `${round}. seria`,
+      rounds: "Serie 1 i 2",
       wins: "Zwycięstwa",
     },
     /** Under cup standings in which entrants are on the same points: how they were ordered (FIS rules). */
@@ -491,8 +508,6 @@ export const messages = {
       "Przy równych punktach wyżej jest zawodnik z większą liczbą zwycięstw, potem drugich miejsc i kolejnych; przy pełnej równości decyduje losowanie.",
     teamCupTieRule:
       "Przy równych punktach wyżej jest drużyna z większą liczbą zwycięstw, potem drugich miejsc i kolejnych; przy pełnej równości decyduje losowanie.",
-    /** Added to the note above on a narrow screen, where the table has no column of wins. */
-    cupTieNarrow: "Zwycięstwa widać w tabeli na szerszym ekranie, na przykład po obróceniu telefonu.",
     /** A plain space: a reader's wider text spacing may break the unit to a line of its own in the board's column. */
     distance: (distance: string) => `${distance} m`,
     /** The unit of points in the table: in full, and the letter it shrinks to where the table is narrow. */
@@ -512,8 +527,8 @@ export const messages = {
     nextJumperShort: "skacze",
     /** The record the game keeps for the hill on this device, under the table, with its holder when kept. */
     hillRecord: (distance: string, holder: string | undefined) =>
-      `Rekord na tym urządzeniu: ${distance} m${holder === undefined ? "" : ` · ${holder}`}`,
-    noHillRecord: "Rekord na tym urządzeniu: -",
+      `rekord ${distance}\u00a0m${holder === undefined ? "" : `, ${holder}`}`,
+    noHillRecord: "rekord -",
     /** The next jumper in the second round, with the place after the first. */
     nextWithPlace: (name: string, place: number) => `Dalej: skacze ${name} (${place}.)`,
     /** The bar of the jump view: the jumper and the round, in the picture's capitals. */
