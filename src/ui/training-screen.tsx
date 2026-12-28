@@ -51,12 +51,19 @@ function recordLine(record: HillRecord): string {
     .join(UI_TEXT.punctuation.list);
 }
 
-/** The record at the bottom of the training screen: the record of the first hill that has one. */
-function recordSummary(hills: readonly HillChoice[], records: Readonly<Record<string, HillRecord>>): string {
-  const hill = hills.find((candidate) => records[candidate.id] !== undefined);
-  const record = hill === undefined ? undefined : records[hill.id];
-  return record === undefined ? "-" : recordLine(record);
+/** The record at the bottom of the training screen: the selected hill's name and its record. */
+function recordSummary(hill: HillChoice | undefined, records: Readonly<Record<string, HillRecord>>): string {
+  if (hill === undefined) return "-";
+  const record = records[hill.id];
+  return [UI_TEXT.hillLabel(hill.name, hill.kPointM), record === undefined ? "-" : recordLine(record)].join(
+    UI_TEXT.punctuation.list,
+  );
 }
+
+/** How long the pointer rests on a hill before the details follow it: a pointer on its way to the details passes over other hills. */
+const HOVER_MS = 150;
+
+type MoveKey = "ArrowUp" | "ArrowDown" | "Home" | "End";
 
 /** The pages of one group of hills: previous, "1 z 3", next. */
 function HillPages({
@@ -75,44 +82,29 @@ function HillPages({
   const label = `${UI_TEXT.hills.pages}: ${title}`;
   return (
     <nav className="hill-pages" aria-label={label}>
-      <button type="button" className="hill-page-button" disabled={at === 0} onClick={() => onPage(at - 1)}>
+      <button
+        type="button"
+        className="hill-page-button"
+        aria-disabled={at === 0}
+        onClick={() => {
+          if (at > 0) onPage(at - 1);
+        }}
+      >
         {UI_TEXT.hills.previous}
       </button>
       <span className="hill-page-number">{UI_TEXT.screenBar.event(at + 1, pages)}</span>
-      <button type="button" className="hill-page-button" disabled={at >= pages - 1} onClick={() => onPage(at + 1)}>
+      <button
+        type="button"
+        className="hill-page-button"
+        aria-disabled={at >= pages - 1}
+        onClick={() => {
+          if (at < pages - 1) onPage(at + 1);
+        }}
+      >
         {UI_TEXT.hills.next}
       </button>
     </nav>
   );
-}
-
-/** The page of one group of hills, the hills on it and the row that takes the pending focus. */
-function useHillGroup({
-  group,
-  hills,
-  pages,
-  lastHillId,
-  focusHillId,
-  onFocusHillDone,
-}: Pick<ListProps, "group" | "hills" | "pages" | "lastHillId" | "focusHillId" | "onFocusHillDone">) {
-  const page = clampPage(pages[group], hills.length);
-  const visible = pageHills(hills, page);
-  const selected = shownHill(visible, lastHillId)?.id;
-  const title = group === "own" ? UI_TEXT.hills.own : UI_TEXT.hills.original;
-  const rowRefs = useRef(new Map<string, HTMLButtonElement>());
-  useEffect(() => {
-    if (focusHillId === null) return;
-    const row = rowRefs.current.get(focusHillId);
-    if (row !== undefined) {
-      row.focus();
-      onFocusHillDone();
-    }
-  }, [focusHillId, onFocusHillDone]);
-  const rowRef = (hillId: string) => (element: HTMLButtonElement | null) => {
-    if (element === null) rowRefs.current.delete(hillId);
-    else rowRefs.current.set(hillId, element);
-  };
-  return { page, visible, selected, title, rowRef };
 }
 
 /** The section of one group of hills, with the heading of the second group when there is one. */
@@ -133,8 +125,12 @@ interface ListProps {
   onPage: (group: HillGroup, page: number) => void;
   lastHillId: string | null;
   onLastHill: (hillId: string) => void;
-  focusHillId: string | null;
-  onFocusHillDone: () => void;
+  /** The hill whose row is the list's one stop of the Tab key on a computer. */
+  activeHillId: string | undefined;
+  onHoverHill: (hillId: string) => void;
+  onHoverEnd: () => void;
+  onMoveHill: (hillId: string, key: MoveKey) => void;
+  rowRef: (hillId: string) => (element: HTMLButtonElement | null) => void;
 }
 
 /** A hill's row on a phone: the flag and name, the record's line and the K point; a press opens its details. */
@@ -177,16 +173,24 @@ function DeskHillRow({
   hill,
   record,
   main,
+  tabbable,
   rowRef,
   onPick,
   onLastHill,
+  onHoverHill,
+  onHoverEnd,
+  onMoveHill,
 }: {
   hill: HillChoice;
   record: HillRecord | undefined;
   main: boolean;
+  tabbable: boolean;
   rowRef: (element: HTMLButtonElement | null) => void;
   onPick: (hill: HillChoice) => void;
   onLastHill: (hillId: string) => void;
+  onHoverHill: (hillId: string) => void;
+  onHoverEnd: () => void;
+  onMoveHill: (hillId: string, key: MoveKey) => void;
 }) {
   return (
     <li className="training-row">
@@ -194,9 +198,19 @@ function DeskHillRow({
         type="button"
         className={`row pixel-button training-hill training-hill-desk${main ? " main-action" : ""}`}
         ref={rowRef}
+        tabIndex={tabbable ? 0 : -1}
         onClick={() => onPick(hill)}
         onFocus={() => onLastHill(hill.id)}
-        onPointerMove={() => onLastHill(hill.id)}
+        onPointerEnter={() => onHoverHill(hill.id)}
+        onPointerMove={() => onHoverHill(hill.id)}
+        onPointerLeave={onHoverEnd}
+        onKeyDown={(event) => {
+          const key = event.key;
+          if (key === "ArrowUp" || key === "ArrowDown" || key === "Home" || key === "End") {
+            event.preventDefault();
+            onMoveHill(hill.id, key);
+          }
+        }}
       >
         <span className="training-hill-main">
           <FlagIcon country={hill.country} />
@@ -238,9 +252,13 @@ export function HillChoiceRows({
             hill={hill}
             record={record}
             main={false}
+            tabbable
             rowRef={ignoreRow}
             onPick={onPick}
             onLastHill={ignoreRow}
+            onHoverHill={ignoreRow}
+            onHoverEnd={ignoreRow}
+            onMoveHill={ignoreRow}
           />
         ) : (
           <PhoneHillRow key={hill.id} hill={hill} record={record} main={false} rowRef={ignoreRow} onOpenHill={onPick} />
@@ -257,7 +275,10 @@ function HillGroup({
   onOpenHill,
   ...p
 }: ListProps & { desktop: boolean; onPick: (hill: HillChoice) => void; onOpenHill: (hill: HillChoice) => void }) {
-  const { page, visible, selected, title, rowRef } = useHillGroup(p);
+  const page = clampPage(p.pages[p.group], p.hills.length);
+  const visible = pageHills(p.hills, page);
+  const selected = p.activeHillId ?? shownHill(visible, p.lastHillId)?.id;
+  const title = p.group === "own" ? UI_TEXT.hills.own : UI_TEXT.hills.original;
   return (
     <HillGroupSection group={p.group} title={title}>
       {desktop && (
@@ -273,16 +294,20 @@ function HillGroup({
         {visible.map((hill) => {
           const record = p.records[hill.id];
           const main = hill.id === selected;
-          const ref = rowRef(hill.id);
+          const ref = p.rowRef(hill.id);
           return desktop ? (
             <DeskHillRow
               key={hill.id}
               hill={hill}
               record={record}
               main={main}
+              tabbable={p.activeHillId === undefined || hill.id === p.activeHillId}
               rowRef={ref}
               onPick={onPick}
               onLastHill={p.onLastHill}
+              onHoverHill={p.onHoverHill}
+              onHoverEnd={p.onHoverEnd}
+              onMoveHill={p.onMoveHill}
             />
           ) : (
             <PhoneHillRow key={hill.id} hill={hill} record={record} main={main} rowRef={ref} onOpenHill={onOpenHill} />
@@ -465,6 +490,71 @@ export interface TrainingScreenProps {
   files: TrainingFiles;
 }
 
+/** The hills' rows, the pending focus of a returned phone screen, and the pointer and arrow keys of a computer. */
+function useHillRows({
+  visible,
+  lastHillId,
+  onLastHill,
+  focusHillId,
+  onFocusHillDone,
+}: {
+  visible: readonly HillChoice[];
+  lastHillId: string | null;
+  onLastHill: (hillId: string) => void;
+  focusHillId: string | null;
+  onFocusHillDone: () => void;
+}) {
+  const rowRefs = useRef(new Map<string, HTMLButtonElement>());
+  const hoverTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const clearHover = () => {
+    if (hoverTimer.current !== null) {
+      clearTimeout(hoverTimer.current);
+      hoverTimer.current = null;
+    }
+  };
+  const hoverHill = (hillId: string) => {
+    clearHover();
+    hoverTimer.current = setTimeout(() => {
+      hoverTimer.current = null;
+      onLastHill(hillId);
+    }, HOVER_MS);
+  };
+  useEffect(() => {
+    if (focusHillId === null) return;
+    const row = rowRefs.current.get(focusHillId);
+    if (row !== undefined) {
+      row.focus();
+      onFocusHillDone();
+    }
+  }, [focusHillId, onFocusHillDone]);
+  useEffect(
+    () => () => {
+      if (hoverTimer.current !== null) clearTimeout(hoverTimer.current);
+    },
+    [],
+  );
+  const rowRef = (hillId: string) => (element: HTMLButtonElement | null) => {
+    if (element === null) rowRefs.current.delete(hillId);
+    else rowRefs.current.set(hillId, element);
+  };
+  const moveHill = (hillId: string, key: MoveKey) => {
+    const at = visible.findIndex((hill) => hill.id === hillId);
+    if (at < 0) return;
+    const next =
+      key === "Home"
+        ? 0
+        : key === "End"
+          ? visible.length - 1
+          : (at + (key === "ArrowDown" ? 1 : -1) + visible.length) % visible.length;
+    const hill = visible[next];
+    if (hill !== undefined) {
+      clearHover();
+      rowRefs.current.get(hill.id)?.focus();
+    }
+  };
+  return { rowRef, clearHover, hoverHill, moveHill, selected: shownHill(visible, lastHillId) };
+}
+
 /** The hills of both groups, with their pages, for training; the chosen hill's details stand beside on a computer. */
 export function TrainingScreen({
   hills,
@@ -492,26 +582,42 @@ export function TrainingScreen({
   const [message, setMessage] = useNote("");
   const onWatch = (hill: HillChoice) => setMessage(recordReplays?.onWatch(hill) ?? "");
   const groups = hillsByGroup(hills);
+  const ownPage = pageHills(groups.own, clampPage(pages.own, groups.own.length));
+  const originalPage = pageHills(groups.original, clampPage(pages.original, groups.original.length));
+  const visible = [...ownPage, ...originalPage];
+  const {
+    rowRef,
+    clearHover,
+    hoverHill,
+    moveHill,
+    selected: detail,
+  } = useHillRows({
+    visible,
+    lastHillId,
+    onLastHill,
+    focusHillId,
+    onFocusHillDone,
+  });
+  const bar = { name: UI_TEXT.screenBar.record, value: recordSummary(detail, records) };
   const listProps = {
     records,
     pages,
     onPage,
     lastHillId,
     onLastHill,
-    focusHillId,
-    onFocusHillDone,
+    activeHillId: desk ? detail?.id : undefined,
+    onHoverHill: hoverHill,
+    onHoverEnd: clearHover,
+    onMoveHill: moveHill,
+    rowRef,
   };
 
   if (desk) {
-    const ownPage = pageHills(groups.own, clampPage(pages.own, groups.own.length));
-    const originalPage = pageHills(groups.original, clampPage(pages.original, groups.original.length));
-    const visible = [...ownPage, ...originalPage];
-    const detail = shownHill(visible, lastHillId);
     return (
       <ScreenFrame
         title={UI_TEXT.menu.training}
         headingRef={headingRef}
-        bottom={{ name: UI_TEXT.screenBar.record, value: recordSummary(hills, records) }}
+        bottom={bar}
         className="training-screen training-screen-desk"
       >
         <h2 className="training-subtitle">{UI_TEXT.hills.choose}</h2>
@@ -544,12 +650,7 @@ export function TrainingScreen({
   }
 
   return (
-    <ScreenFrame
-      title={UI_TEXT.menu.training}
-      headingRef={headingRef}
-      bottom={{ name: UI_TEXT.screenBar.record, value: recordSummary(hills, records) }}
-      className="training-screen"
-    >
+    <ScreenFrame title={UI_TEXT.menu.training} headingRef={headingRef} bottom={bar} className="training-screen">
       <h2 key="title" className="training-subtitle">
         {UI_TEXT.hills.choose}
       </h2>

@@ -1,6 +1,7 @@
 import { Fragment, useRef, useState, type RefObject } from "react";
 import { fetchReplay } from "../challenge/challenge-client";
 import type { DayTable, TableRow } from "../challenge/protocol";
+import { CHALLENGE } from "../challenge/challenge-rules";
 import { OWN_HILLS } from "../game/hill-choice";
 import { UI_TEXT } from "../text/ui-text";
 import { boardSlice } from "./board-rows";
@@ -165,7 +166,9 @@ export function ChallengeTableRows({ table, watchable, halfMetres, onWatch, whol
           </tbody>
         </table>
       )}
-      {rows.length > 0 && !watchable && <p className="note">{T().watchAfter}</p>}
+      {rows.length > 0 && !watchable && (
+        <p className="note">{T().watchAfter(CHALLENGE.ATTEMPT_LIFETIME_MS / 60_000)}</p>
+      )}
     </>
   );
 }

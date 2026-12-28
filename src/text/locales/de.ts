@@ -37,7 +37,7 @@ export const messages: Messages = {
     used: "Belegt",
     usedOf: (used: string, budget: string) => `${used} von ${budget}`,
     newHill: "Neue Schanze",
-    atMidnight: "um Mitternacht",
+    atTime: (time: string) => `um\u00a0${time}\u00a0Uhr`,
     next: "Weiter",
     winner: "Sieger",
     version: "Spielversion",
@@ -374,7 +374,6 @@ export const messages: Messages = {
     firstDay: "Erster",
     previousDay: "Vorheriger",
     nextDay: "Nächster",
-    nextHill: (time: string) => `Neue Schanze um\u00a0${time}\u00a0Uhr.`,
     dayPast: "Dieser Tag ist vorbei. Du kannst dir die Tabelle und die Sprünge ansehen.",
     attemptsLeft: (count: number) => `Verbleibende Versuche: ${count}`,
     noAttempts: "Die heutigen Versuche sind aufgebraucht.",
@@ -404,8 +403,6 @@ export const messages: Messages = {
     empty: "Die Tabelle ist noch leer.",
     watch: "Ansehen",
     watchJump: (name: string) => `Sprung ansehen: ${name}`,
-    watchLater: (minutes: number) =>
-      `Die Sprünge dieses Tages kann man ${minutes}\u00a0Minuten nach seinem Ende ansehen.`,
     keeps: (days: number) =>
       `Der Server speichert noch ${days}\u00a0Tage nach dem Tag des Sprungs den Namen, den Sprung mit seinem Ergebnis, die Zeiten seines Starts und Sendens und einen auf diesem Gerät erzeugten Code. Den Namen und das Ergebnis sehen in der Tabelle alle, bei gleichen Namen auch drei aus dem Code gebildete Zeichen, und nach Ablauf des Tages kann jeder den Sprung ansehen. Im Lauf des Tages zählt der Server beim Code die verbrauchten Versuche. Er fragt weder nach E-Mail noch nach Passwort.`,
     forget: "Meine Ergebnisse löschen",
@@ -441,7 +438,7 @@ export const messages: Messages = {
       scored: "Das Ergebnis des Sprungs zählt.",
     },
     todayButton: "Heute",
-    attemptOf: (left: number, all: number) => `Versuch ${left} von ${all}`,
+    attemptOf: (number: number, all: number) => `Versuch ${number} von ${all}`,
     bestJump: "Bester Sprung",
     attemptsTitle: "Versuche",
     attemptColumn: "Versuch",
@@ -454,7 +451,8 @@ export const messages: Messages = {
     copyFailed: "Das Ergebnis konnte nicht kopiert werden: du kannst es noch einmal versuchen.",
     offlineTitle: "Keine Verbindung",
     offlineNote: "Der Rest des Spiels funktioniert ohne Netzwerk.",
-    watchAfter: "Die Sprünge dieses Tages kannst du nach seinem Ende ansehen.",
+    watchAfter: (minutes: number) =>
+      `Die Sprünge dieses Tages kann man ${minutes}\u00a0Minuten nach seinem Ende ansehen.`,
     tableOfDay: "Tabelle des Tages",
     jumperColumn: "Springer",
     distanceColumn: "Weite",
@@ -504,7 +502,6 @@ export const messages: Messages = {
     olderRemoved: (count: number) =>
       `Die Lösch|re|gel für Wie|der|ho|lun|gen aus den Ein|stel|lun|gen hat äl|te|re Wie|der|ho|lun|gen ge|löscht: ${count}.`,
     notReady: "Die Wiederholungen werden noch geladen; gleich kannst du es erneut versuchen.",
-    removeArmed: `Du löschst, wenn du noch einmal „${CONFIRM_REMOVE}“ wählst.`,
     select: (replay: string) => `Auswählen: ${replay}`,
     rowAction: (action: string, replay: string) => `${action}: ${replay}`,
     foldedSelected: (count: number) => `Ausgewählt: ${count}`,

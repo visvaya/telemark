@@ -226,12 +226,13 @@ interface RequestPorts {
   reset: () => void;
   resetForget: () => void;
   setLast: (last: null) => void;
+  resetResult: () => void;
   setLapsed: (lapsed: boolean) => void;
 }
 
 /** Asking the server for an attempt and for a name, with what is on its way. */
 function useChallengeRequests(p: RequestPorts) {
-  const { saved, resend, update, keep, changed, reset, resetForget, setLast, setLapsed } = p;
+  const { saved, resend, update, keep, changed, reset, resetForget, setLast, resetResult, setLapsed } = p;
   const memory = p.memory;
   const [asking, setAsking] = useState<"start" | "name" | null>(null);
   /** Null when the jump kept from before was refused, which the screen says: the next press starts. */
@@ -258,6 +259,7 @@ function useChallengeRequests(p: RequestPorts) {
     });
     if (answer.ok) {
       setLast(null);
+      resetResult();
       reset();
       resetForget();
     }
@@ -308,6 +310,8 @@ export function useChallenge(save: SaveData, update: Update, screenKind: string)
     inputs: readonly FrameInput[];
     name: string;
   } | null>(null);
+  /** Whether the result shown last was left for the day's screen; a new jump brings a new result. */
+  const [resultLeft, setResultLeft] = useState(false);
   /** The jumps of each day made on this screen, in order, as the server scored them. */
   const [attempts, setAttempts] = useState<Readonly<Record<string, readonly JumpResult[]>>>({});
   /** The jumper of the last attempt stayed on the gate too long. */
@@ -325,6 +329,7 @@ export function useChallenge(save: SaveData, update: Update, screenKind: string)
     reset,
     resetForget,
     setLast,
+    resetResult: () => setResultLeft(false),
     setLapsed,
   });
   /** `leave` goes back from the jump to the challenge. */
@@ -353,6 +358,7 @@ export function useChallenge(save: SaveData, update: Update, screenKind: string)
         revision: CHALLENGE_REVISION,
       };
       setLast({ day: jumpDay, result, seed, inputs, name: jumper });
+      setResultLeft(false);
       setAttempts((now) => ({ ...now, [jumpDay]: [...(now[jumpDay] ?? []), result] }));
       keep((challenge) => withPendingJump(challenge, jump));
       void resend(jump);
@@ -367,6 +373,8 @@ export function useChallenge(save: SaveData, update: Update, screenKind: string)
     name,
     setName,
     last,
+    resultLeft,
+    dismissResult: () => setResultLeft(true),
     attempts,
     lapsed,
     sending,
@@ -383,6 +391,7 @@ export function useChallenge(save: SaveData, update: Update, screenKind: string)
       // The field shows the stored name again, which goes with the results.
       setName(null);
       setLast(null);
+      setResultLeft(false);
       setAttempts({});
       setLapsed(false);
       reset();
@@ -392,3 +401,9 @@ export function useChallenge(save: SaveData, update: Update, screenKind: string)
 }
 
 export type Challenge = ReturnType<typeof useChallenge>;
+
+/** The last jump when it is of the day asked for, else none. */
+export function lastOn(challenge: Challenge, day: string): Challenge["last"] {
+  const last = challenge.last;
+  return last?.day === day ? last : null;
+}

@@ -1,8 +1,15 @@
-import { pointsRuleOf, sameReplay, type Shelf, type ShelfEntry, type ShelfKind } from "../storage/replay-shelf";
+import {
+  entryBytes,
+  pointsRuleOf,
+  sameReplay,
+  type Shelf,
+  type ShelfEntry,
+  type ShelfKind,
+} from "../storage/replay-shelf";
 import { UI_TEXT } from "../text/ui-text";
 import { FoldHeading } from "./fold-heading";
 import { typeset } from "./typeset";
-import { formatDistance, formatPoints } from "./number-text";
+import { formatDistance, formatPoints, formatSize } from "./number-text";
 import { replayHillLabel } from "./replay-hill";
 import { GROUPS, groupEntries } from "./replay-order";
 
@@ -15,11 +22,24 @@ export const replayName = (entry: ShelfEntry): string => {
   return jumper === undefined ? name : `${name}${UI_TEXT.punctuation.parts}${jumper}`;
 };
 
-/** The second line of a replay's row: its distance and points. */
+/** The day and the time of a replay, short and on one line. */
+function whenText(dateIso: string): string {
+  const at = new Date(dateIso);
+  const day = new Intl.DateTimeFormat(UI_TEXT.format.dateLocale, { dateStyle: "short" }).format(at);
+  const time = new Intl.DateTimeFormat(UI_TEXT.format.dateLocale, { timeStyle: "short" }).format(at);
+  return T().when(day, time);
+}
+
+/** The second line of a replay's row: its distance, points, day and time, and its size. */
 function resultLine(entry: ShelfEntry): string {
   const { distanceM, points, fell } = entry.result;
   const distance = UI_TEXT.replays.distance(formatDistance(distanceM, false), fell);
-  return [distance, UI_TEXT.challenge.points(formatPoints(points, pointsRuleOf(entry)))].join(", ");
+  return T().row(
+    distance,
+    formatPoints(points, pointsRuleOf(entry)),
+    whenText(entry.dateIso),
+    formatSize(entryBytes(entry)),
+  );
 }
 
 /**

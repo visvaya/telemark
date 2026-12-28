@@ -2,23 +2,24 @@ import { useEffect, useEffectEvent, useId, useRef, useState, type Ref, type RefO
 import type { OpenAttempt } from "../challenge/attempt";
 import type { ClientError } from "../challenge/challenge-client";
 import { dayAt } from "../challenge/challenge-day";
-import { CHALLENGE } from "../challenge/challenge-rules";
+import { CHALLENGE, attemptNumber } from "../challenge/challenge-rules";
 import { isNameAllowed } from "../challenge/name-check";
 import type { DayTable } from "../challenge/protocol";
 import type { Sending } from "../challenge/sending";
 import { OWN_HILLS, type HillChoice } from "../game/hill-choice";
 import { cleanTeamName } from "../game/team-competition";
 import { UI_TEXT } from "../text/ui-text";
-import { DayNav, dayHeading } from "./challenge-calendar";
+import { dayHeading } from "./challenge-calendar";
+import { DayColumns, DaySide, OfflineContent, TableMessages, TableOnlyFallback } from "./challenge-day-sides";
+import { failureText } from "./challenge-text";
+import { dayBar } from "./challenge-time";
 import { ChallengeResult } from "./challenge-result";
 import type { ChallengeReplay } from "./challenge-replay";
 import { ChallengeTable, ChallengeTableRows, resultText } from "./challenge-table";
-import { FoldHeading } from "./fold-heading";
 import { NameEntry } from "./name-entry";
 import { UpdateNotice } from "./offline-notice";
 import { typeset } from "./typeset";
-import { useDayTable, type Challenge, type StartFailure } from "./use-challenge";
-import { useConfirm } from "./use-confirm";
+import { lastOn, useDayTable, type Challenge, type StartFailure } from "./use-challenge";
 import { ScreenFrame } from "./screen-frame";
 import { useEntryFocus } from "./use-entry-focus";
 import { useFocusRescue } from "./use-focus-rescue";
@@ -39,15 +40,6 @@ interface Props {
   focusOnEntry: boolean;
 }
 
-/** What is said of a request that failed. */
-function failureText(error: StartFailure): string {
-  if (error === "pendingFirst") return T().pendingFirst;
-  if (error === "badName") return T().badName;
-  const { errors } = T();
-  if (error === "offline" || error === "tooMany" || error === "otherRevision") return errors[error];
-  return error === "dayFull" || error === "dayOver" ? errors[error] : errors.failed;
-}
-
 /** The game is older than the challenge: said, with the newer release looked for and offered as the menu does. */
 function GameTooOld({ offline, ref }: { offline: OfflineSupportView; ref?: Ref<HTMLParagraphElement> }) {
   const look = useEffectEvent(() => void offline.updates?.checkNow());
@@ -61,50 +53,6 @@ function GameTooOld({ offline, ref }: { offline: OfflineSupportView; ref?: Ref<H
       </p>
       <UpdateNotice state={offline.state} updates={offline.updates} />
     </>
-  );
-}
-
-interface TableStatusProps {
-  view: ReturnType<typeof useDayTable>;
-  /** The past day looked at; null for today. */
-  selected: string | null;
-  today: string;
-  dayEnded: boolean;
-  onRetry: () => void;
-}
-
-/**
- * What is said of the table: that it is on its way, why it did not come, with a button that asks again, and which
- * day's has arrived after a change of day. Its status region is there from the start, so that all of it is heard.
- */
-function TableStatus({ view, selected, today, dayEnded, onRetry }: TableStatusProps) {
-  const { table, chosen, pending, error } = view;
-  /** The day chosen, and whether its heading is to be said: not for the day the screen opens on. */
-  const [choice, setChoice] = useState({ day: selected, say: false });
-  if (choice.day !== selected) setChoice({ day: selected, say: true });
-  // Its table is asked for anew, after it has been said.
-  else if (choice.say && chosen && pending) setChoice({ day: selected, say: false });
-  const missing = table === null || error !== null;
-  const quiet = !missing && !dayEnded;
-  return (
-    <div className={quiet ? "challenge-quiet" : "challenge-status"}>
-      <div role="status">
-        {dayEnded && <p className="note">{T().errors.dayOver}</p>}
-        {!pending && error !== null && <p className="note error">{failureText(error)}</p>}
-        {pending && (missing || !chosen) && <p className={missing ? "note" : "sr-only"}>{T().loading}</p>}
-        {!pending && choice.say && table !== null && <p className="sr-only">{dayHeading(table, today)}</p>}
-      </div>
-      {error !== null && (
-        <button
-          type="button"
-          className="row pixel-button"
-          aria-disabled={pending}
-          onClick={() => !pending && onRetry()}
-        >
-          {T().retry}
-        </button>
-      )}
-    </div>
   );
 }
 
@@ -249,7 +197,9 @@ function StartForm(props: DayProps) {
             <span className="row-text">{f.asking === "start" ? T().asking : T().jump}</span>
           </span>
           {f.asking !== "start" && f.problem !== "dayFull" && (
-            <span className="row-value">{T().attemptOf(table.attemptsLeft, CHALLENGE.ATTEMPTS_PER_DAY)}</span>
+            <span className="row-value">
+              {T().attemptOf(attemptNumber(table.attemptsLeft), CHALLENGE.ATTEMPTS_PER_DAY)}
+            </span>
           )}
         </button>
       ) : (
@@ -333,10 +283,7 @@ function JumpOutcome({ id, challenge, day, tableError, halfMetres }: OutcomeProp
   const followed = followedOn === day;
   const elsewhere = news.at === "dropped" && challenge.day !== null;
   const sending: Sending = elsewhere ? { at: "idle" } : news;
-  const sent =
-    news.at === "sent" && (challenge.last === null ? news.day === day : news.day !== day && followed)
-      ? news.result
-      : null;
+  const sent = news.at === "sent" && (news.day === day || followed) ? news.result : null;
   const pending = saved?.pending ?? null;
   const waiting = sending.at === "waiting" || (sending.at === "idle" && pending !== null);
   if (waiting && !followed) setFollowedOn(day);
@@ -385,54 +332,6 @@ function JumpOutcome({ id, challenge, day, tableError, halfMetres }: OutcomeProp
   );
 }
 
-/** What the server keeps of a player, and the removal of it. */
-function KeptData({ challenge }: { challenge: Challenge }) {
-  const { saved, forgetState, sending } = challenge;
-  const { confirming, confirmed } = useConfirm();
-  const noteRef = useRef<HTMLParagraphElement>(null);
-  const rescueFocus = useFocusRescue();
-  const kept = saved !== null && (saved.days.length > 0 || saved.pending !== null || saved.name !== "");
-  // A jump on its way would be stored after its day had been cleared, and so would one of an attempt still asked for.
-  const busy = forgetState === "busy" || sending.at === "sending" || challenge.asking !== null;
-  const asked = confirming !== null;
-  const told = { idle: "", busy: T().forgetting, done: T().forgotten, failed: T().forgetFailed }[forgetState];
-  const folded = challenge.folded.data;
-  return (
-    <section className="challenge-section">
-      <FoldHeading
-        open={!folded}
-        onToggle={() => challenge.setFolded((now) => ({ ...now, data: !folded }))}
-        count={undefined}
-      >
-        {T().keptData}
-      </FoldHeading>
-      {!folded && (
-        <div className="challenge-data-body">
-          <p className="note">{typeset(T().keeps(CHALLENGE.RETENTION_DAYS))}</p>
-          {kept && (
-            <button
-              type="button"
-              className="row pixel-button"
-              aria-disabled={busy}
-              onClick={() => {
-                if (busy || !confirmed("forget")) return;
-                // The button goes once nothing is left: the focus goes to the note that says so.
-                rescueFocus(() => noteRef.current);
-                void challenge.forget();
-              }}
-            >
-              {asked ? T().confirmForget : T().forget}
-            </button>
-          )}
-          <p className="note" role="status" tabIndex={-1} ref={noteRef}>
-            {asked ? T().confirmForgetNote : told}
-          </p>
-        </div>
-      )}
-    </section>
-  );
-}
-
 /** Today and the first day to look at, as the server last named them, and whether the day ended meanwhile. */
 function useCalendar({ day: selected, serverToday, setServerToday }: Challenge, loaded: DayTable | null) {
   const [today, setToday] = useState(() => serverToday ?? dayAt(Date.now()));
@@ -451,33 +350,6 @@ function useCalendar({ day: selected, serverToday, setServerToday }: Challenge, 
   return { today, firstDay, dayEnded: current !== null && opened !== null && current !== opened };
 }
 
-/** What the screen says when the game cannot reach the server at all: it says so and offers the rest of the game. */
-function OfflineContent(props: { onRetry: () => void; onTraining: () => void; onBack: () => void; pending: boolean }) {
-  return (
-    <div className="challenge-offline">
-      <h2 className="screen-subtitle">{T().offlineTitle}</h2>
-      <p className="note">{T().offlineNote}</p>
-      <div className="challenge-actions">
-        <button
-          type="button"
-          className="row pixel-button main-action"
-          aria-disabled={props.pending}
-          onClick={() => !props.pending && props.onRetry()}
-        >
-          {T().retry}
-        </button>
-        <button type="button" className="row pixel-button" onClick={props.onTraining}>
-          {UI_TEXT.menu.training}
-        </button>
-        <button type="button" className="row pixel-button" onClick={props.onBack}>
-          {UI_TEXT.back}
-        </button>
-      </div>
-      <div role="status">{props.pending && <p className="note">{T().loading}</p>}</div>
-    </div>
-  );
-}
-
 /** The whole table of the day, with the player's own place and the whole list on request. */
 function ChallengeTableScreen(props: {
   challenge: Challenge;
@@ -494,11 +366,7 @@ function ChallengeTableScreen(props: {
   const hill = OWN_HILLS.find((known) => known.id === table.hillId);
   const watchable = props.watchable;
   return (
-    <ScreenFrame
-      title={T().title}
-      headingRef={props.headingRef}
-      bottom={{ name: UI_TEXT.screenBar.newHill, value: UI_TEXT.screenBar.atMidnight }}
-    >
+    <ScreenFrame title={T().title} headingRef={props.headingRef} bottom={dayBar(false, table.endsAtMs)}>
       <div className="challenge-table-screen">
         <h2 className="screen-subtitle challenge-result-hill">
           {hill === undefined ? "" : UI_TEXT.hillLabel(hill.name, hill.kPointM)}
@@ -541,17 +409,6 @@ function ChallengeTableScreen(props: {
   );
 }
 
-/** The day whose result the player has left for the table, cleared again when another day is chosen. */
-function useDismissedResult(selectionKey: string) {
-  const [dismissedOn, setDismissedOn] = useState<string | null>(null);
-  const [seenSelection, setSeenSelection] = useState(selectionKey);
-  if (seenSelection !== selectionKey) {
-    setSeenSelection(selectionKey);
-    setDismissedOn(null);
-  }
-  return { dismissed: dismissedOn === selectionKey, dismiss: () => setDismissedOn(selectionKey) };
-}
-
 /** Moves the focus to the result status when it appears without a control under the player's hands. */
 function useResultFocus(
   resultView: boolean,
@@ -571,17 +428,11 @@ function useResultFocus(
   }, [resultView, statusRef, headingRef]);
 }
 
-/** The last jump when it is of the day shown. */
-function lastOfDay(challenge: Challenge, day: string): Challenge["last"] {
-  const last = challenge.last;
-  return last?.day === day ? last : null;
-}
-
 /** What the day screen shows, computed from the table and the jump state. */
 function dayModel(challenge: Challenge, view: ReturnType<typeof useDayTable>, today: string) {
   const table = view.table;
   const day = table?.day ?? challenge.day ?? today;
-  const last = lastOfDay(challenge, day);
+  const last = lastOn(challenge, day);
   const hasResult = last !== null && challenge.sending.at !== "dropped";
   const primary = table?.day === today && table.attemptsLeft > 0 && challenge.asking === null;
   const pending = challenge.saved?.pending;
@@ -667,19 +518,9 @@ function StartColumns(props: StartColumnsProps) {
           onWatch={props.onWatch}
         />
       </div>
-      <div className="challenge-start-col">
-        <DayNav challenge={challenge} firstDay={props.firstDay} today={props.today} shownDay={table.day} />
-        <KeptData challenge={challenge} />
-      </div>
+      <DaySide challenge={challenge} firstDay={props.firstDay} today={props.today} shownDay={table.day} />
     </div>
   );
-}
-
-/** The bottom bar of the result and the day screens, unless the server cannot be reached. */
-function dayBar(offline: boolean): { name: string; value: string } {
-  return offline
-    ? { name: UI_TEXT.screenBar.state, value: UI_TEXT.screenBar.offline }
-    : { name: UI_TEXT.screenBar.newHill, value: UI_TEXT.screenBar.atMidnight };
 }
 
 /** The heading, its focus and the id of the status line of the challenge screen. */
@@ -691,26 +532,140 @@ function useChallengeChrome(props: Props) {
   return { headingRef, outcomeId, rescueFocus, keepFocus: () => rescueFocus(() => headingRef.current) };
 }
 
-/** The table's loading and refusal notes, with the button that asks again. */
-function TableMessages(p: {
+/** The result shown in place of the day's start form, with its table and its actions. */
+function ResultContent(p: {
+  props: Props;
   view: ReturnType<typeof useDayTable>;
   challenge: Challenge;
+  table: DayTable | null;
+  day: string;
   today: string;
+  outcomeId: string;
+  offline: boolean;
   dayEnded: boolean;
   keepFocus: () => void;
+  statusRef: (node: HTMLDivElement | null) => void;
+  onLeave: () => void;
+  onTable: () => void;
+  onWatch: (watched: ChallengeReplay) => void;
+  onMenu: () => void;
 }) {
+  const table = p.table;
   return (
-    <TableStatus
-      view={p.view}
-      selected={p.challenge.day}
-      today={p.today}
-      dayEnded={p.dayEnded}
-      onRetry={() => {
-        // The button goes once the table is here.
-        p.keepFocus();
-        p.view.reload();
-      }}
-    />
+    <>
+      {!p.offline && (
+        <TableMessages
+          view={p.view}
+          challenge={p.challenge}
+          today={p.today}
+          dayEnded={p.dayEnded}
+          keepFocus={p.keepFocus}
+        />
+      )}
+      <ChallengeResult
+        challenge={p.challenge}
+        table={table}
+        day={p.day}
+        halfMetres={p.props.halfMetres}
+        outcomeId={p.outcomeId}
+        tableSection={
+          table === null ? null : (
+            <DayTableFold
+              table={table}
+              watchable={p.view.atMs >= table.replaysFromMs}
+              challenge={p.challenge}
+              halfMetres={p.props.halfMetres}
+              onWatch={p.onWatch}
+            />
+          )
+        }
+        statusRef={p.statusRef}
+        onJump={p.props.onJump}
+        canStart={p.day === p.today}
+        onDismiss={p.onLeave}
+        onTable={p.onTable}
+        onWatch={p.onWatch}
+        onMenu={p.onMenu}
+      />
+    </>
+  );
+}
+
+/** The day's screen below the title: the start form and table, or the offline and missing-table states. */
+function DayContent(p: {
+  props: Props;
+  view: ReturnType<typeof useDayTable>;
+  challenge: Challenge;
+  table: DayTable | null;
+  day: string;
+  today: string;
+  firstDay: string;
+  dayEnded: boolean;
+  offline: boolean;
+  primary: boolean;
+  outcomeId: string;
+  keepFocus: () => void;
+}) {
+  const { props, view, challenge, table, day, today, firstDay, offline, outcomeId } = p;
+  const shownDay = challenge.day ?? undefined;
+  if (offline) {
+    return (
+      <DayColumns challenge={challenge} firstDay={firstDay} today={today} shownDay={shownDay}>
+        <OfflineContent
+          pending={view.pending}
+          onRetry={() => {
+            p.keepFocus();
+            view.reload();
+          }}
+          onTraining={props.onTraining}
+          onBack={props.onBack}
+        />
+        <JumpOutcome
+          id={outcomeId}
+          challenge={challenge}
+          day={day}
+          tableError={view.error}
+          halfMetres={props.halfMetres}
+        />
+      </DayColumns>
+    );
+  }
+  if (table === null) {
+    return (
+      <DayColumns challenge={challenge} firstDay={firstDay} today={today} shownDay={shownDay}>
+        <TableMessages view={view} challenge={challenge} today={today} dayEnded={p.dayEnded} keepFocus={p.keepFocus} />
+        <div className="challenge-actions">
+          <button type="button" className="row pixel-button main-action" onClick={props.onBack}>
+            {UI_TEXT.back}
+          </button>
+        </div>
+        <JumpOutcome
+          id={outcomeId}
+          challenge={challenge}
+          day={day}
+          tableError={view.error}
+          halfMetres={props.halfMetres}
+        />
+      </DayColumns>
+    );
+  }
+  return (
+    <>
+      <TableMessages view={view} challenge={challenge} today={today} dayEnded={p.dayEnded} keepFocus={p.keepFocus} />
+      <StartColumns
+        {...props}
+        table={table}
+        reload={view.reload}
+        keepFocus={p.keepFocus}
+        primary={p.primary}
+        today={today}
+        firstDay={firstDay}
+        outcomeId={outcomeId}
+        day={day}
+        watchable={view.atMs >= table.replaysFromMs}
+        tableError={view.error}
+      />
+    </>
   );
 }
 
@@ -722,21 +677,42 @@ export function ChallengeScreen(props: Props) {
   const { table } = view;
   const { today, firstDay, dayEnded } = useCalendar(challenge, view.chosen ? table : null);
   const [tableOnly, setTableOnly] = useState(false);
-  const selectionKey = challenge.day ?? today;
-  const { dismissed, dismiss } = useDismissedResult(selectionKey);
+  const dismissed = challenge.resultLeft;
+  const dismiss = challenge.dismissResult;
   // A jump still kept on the device goes out as the screen opens.
   const sendKept = useEffectEvent(() => void challenge.resend());
   useEffect(() => {
     sendKept();
   }, []);
   const { day, hasResult, primary, offline } = dayModel(challenge, view, today);
-  const resultView = hasResult && table !== null && !dismissed && !offline && !tableOnly;
+  const resultView = hasResult && !dismissed && !tableOnly;
   const resultStatusRef = useRef<HTMLDivElement | null>(null);
   const setResultStatus = (node: HTMLDivElement | null) => {
     resultStatusRef.current = node;
   };
+  const leaveResult = () => {
+    rescueFocus(() => headingRef.current);
+    setTableOnly(false);
+    dismiss();
+  };
   useResultFocus(resultView, resultStatusRef, headingRef);
-  if (tableOnly && table !== null) {
+  if (tableOnly) {
+    if (table === null) {
+      return (
+        <TableOnlyFallback
+          offline={offline}
+          view={view}
+          challenge={challenge}
+          today={today}
+          dayEnded={dayEnded}
+          keepFocus={keepFocus}
+          headingRef={headingRef}
+          onTraining={props.onTraining}
+          onBack={props.onBack}
+          onLeave={leaveResult}
+        />
+      );
+    }
     return (
       <ChallengeTableScreen
         challenge={challenge}
@@ -744,11 +720,7 @@ export function ChallengeScreen(props: Props) {
         watchable={view.atMs >= table.replaysFromMs}
         halfMetres={props.halfMetres}
         onWatch={props.onWatch}
-        onBack={() => {
-          rescueFocus(() => headingRef.current);
-          setTableOnly(false);
-          dismiss();
-        }}
+        onBack={leaveResult}
         headingRef={headingRef}
       />
     );
@@ -758,77 +730,53 @@ export function ChallengeScreen(props: Props) {
       title={T().title}
       className="challenge-screen"
       headingRef={headingRef}
-      {...(offline ? {} : { headingDescribedBy: outcomeId })}
-      bottom={dayBar(offline)}
+      headingDescribedBy={outcomeId}
+      bottom={dayBar(offline, table?.endsAtMs ?? null)}
     >
-      {offline ? (
-        <OfflineContent
-          pending={view.pending}
-          onRetry={() => {
-            keepFocus();
-            view.reload();
+      {resultView ? (
+        <ResultContent
+          props={props}
+          view={view}
+          challenge={challenge}
+          table={table}
+          day={day}
+          today={today}
+          outcomeId={outcomeId}
+          offline={offline}
+          dayEnded={dayEnded}
+          keepFocus={keepFocus}
+          statusRef={setResultStatus}
+          onLeave={leaveResult}
+          onTable={() => {
+            rescueFocus(() => headingRef.current);
+            dismiss();
+            setTableOnly(true);
+            if (table === null) view.reload();
           }}
-          onTraining={props.onTraining}
-          onBack={props.onBack}
+          onWatch={(watched) => {
+            dismiss();
+            props.onWatch(watched);
+          }}
+          onMenu={() => {
+            dismiss();
+            props.onBack();
+          }}
         />
       ) : (
-        <>
-          <TableMessages view={view} challenge={challenge} today={today} dayEnded={dayEnded} keepFocus={keepFocus} />
-          {table !== null && resultView ? (
-            <ChallengeResult
-              challenge={challenge}
-              table={table}
-              day={day}
-              halfMetres={props.halfMetres}
-              outcomeId={outcomeId}
-              tableSection={
-                <DayTableFold
-                  table={table}
-                  watchable={view.atMs >= table.replaysFromMs}
-                  challenge={challenge}
-                  halfMetres={props.halfMetres}
-                  onWatch={props.onWatch}
-                />
-              }
-              statusRef={setResultStatus}
-              onTable={() => {
-                rescueFocus(() => headingRef.current);
-                setTableOnly(true);
-              }}
-              onWatch={props.onWatch}
-              onMenu={props.onBack}
-            />
-          ) : table !== null ? (
-            <StartColumns
-              {...props}
-              table={table}
-              reload={view.reload}
-              keepFocus={keepFocus}
-              primary={primary}
-              today={today}
-              firstDay={firstDay}
-              outcomeId={outcomeId}
-              day={day}
-              watchable={view.atMs >= table.replaysFromMs}
-              tableError={view.error}
-            />
-          ) : (
-            <>
-              <div className="challenge-actions">
-                <button type="button" className="row pixel-button main-action" onClick={props.onBack}>
-                  {UI_TEXT.back}
-                </button>
-              </div>
-              <JumpOutcome
-                id={outcomeId}
-                challenge={challenge}
-                day={day}
-                tableError={view.error}
-                halfMetres={props.halfMetres}
-              />
-            </>
-          )}
-        </>
+        <DayContent
+          props={props}
+          view={view}
+          challenge={challenge}
+          table={table}
+          day={day}
+          today={today}
+          firstDay={firstDay}
+          dayEnded={dayEnded}
+          offline={offline}
+          primary={primary}
+          outcomeId={outcomeId}
+          keepFocus={keepFocus}
+        />
       )}
     </ScreenFrame>
   );

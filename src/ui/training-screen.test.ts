@@ -103,8 +103,12 @@ describe("the pages of the training list", () => {
     expect(pageHills(few, 5)).toEqual(few);
     const shown = listScreen({ hills: few });
     expect(shown).toContain(UI_TEXT.screenBar.event(1, 1));
-    expect(shown).toContain(`<button type="button" class="hill-page-button" disabled="">${UI_TEXT.hills.previous}`);
-    expect(shown).toContain(`<button type="button" class="hill-page-button" disabled="">${UI_TEXT.hills.next}`);
+    expect(shown).toContain(
+      `<button type="button" class="hill-page-button" aria-disabled="true">${UI_TEXT.hills.previous}`,
+    );
+    expect(shown).toContain(
+      `<button type="button" class="hill-page-button" aria-disabled="true">${UI_TEXT.hills.next}`,
+    );
   });
 
   it("show the first page with its ten hills and the last with the remainder", () => {
@@ -169,5 +173,32 @@ describe("the groups of hills", () => {
     expect(desk).toContain(UI_TEXT.hills.selected);
     expect(desk).toContain("Original 3");
     expect(desk).toContain(UI_TEXT.back);
+  });
+});
+
+describe("the computer's first hill", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("has the only row of the Tab key and the details beside it", () => {
+    const shown = listScreen({
+      desk: true,
+      records: { [HILLS[0]?.id ?? ""]: RECORD },
+      recordIds: new Set([HILLS[0]?.id ?? ""]),
+    });
+    expect(shown).toMatch(/<button[^>]*class="[^"]*training-hill-desk[^"]*"[^>]*tabindex="0"[^>]*>.*?Hill 1/su);
+    expect(shown).toMatch(/<button[^>]*class="[^"]*training-hill-desk[^"]*"[^>]*tabindex="-1"[^>]*>.*?Hill 2/su);
+    expect(shown).toContain(UI_TEXT.hills.recordReplay);
+  });
+
+  it("shows in the bottom bar the record of the selected hill, with its name", () => {
+    const second = HILLS[1];
+    if (second === undefined) throw new Error("no second hill");
+    const called = { ...RECORD, distanceM: 88.5, holder: "Ala" };
+    const shown = listScreen({
+      desk: true,
+      records: { [second.id]: called },
+      lastHillId: second.id,
+    });
+    expect(shown).toContain('<span class="screen-bar-value">Hill 2 K55, 88,5 m, Ala</span>');
   });
 });

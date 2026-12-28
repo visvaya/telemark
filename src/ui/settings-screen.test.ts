@@ -12,8 +12,8 @@ import type { SettingsSection } from "./settings-folds";
 import { SettingsScreen } from "./settings-screen";
 
 /** The settings screen as a browser first draws it, with no section folded. */
-function screen(settings: Partial<Settings> = {}, folded: readonly SettingsSection[] = []): string {
-  vi.stubGlobal("matchMedia", () => ({ matches: false }));
+function screen(settings: Partial<Settings> = {}, folded: readonly SettingsSection[] = [], touch = false): string {
+  vi.stubGlobal("matchMedia", (query: string) => ({ matches: touch && query.includes("pointer: coarse") }));
   vi.stubGlobal("document", { fullscreenElement: null, fullscreenEnabled: false });
   return renderToStaticMarkup(
     createElement(SettingsScreen, {
@@ -41,6 +41,18 @@ function section(shown: string, part: SettingsSection): string {
 }
 
 const selects = (html: string): string[] => [...html.matchAll(/<select.*?<\/select>/gu)].map((match) => match[0]);
+
+/** The select whose accessible name is `name`, with the text of its chosen option. */
+function pageChoice(shown: string, name: string): { name: string; selected: string } | null {
+  const at = shown.indexOf(`aria-label="${name}"`);
+  if (at === -1) return null;
+  const open = shown.lastIndexOf("<select", at);
+  const close = shown.indexOf("</select>", at);
+  if (open === -1 || close === -1) return null;
+  const tag = shown.slice(open, close + 9);
+  const selected = /<option[^>]*selected=""[^>]*>([^<]*)<\/option>/u.exec(tag)?.[1] ?? "";
+  return { name, selected };
+}
 
 describe("the choice of the font of the signs", () => {
   afterEach(() => {
@@ -134,5 +146,30 @@ describe("the controls of the settings", () => {
     expect(shown).toContain(`<option value="centimetre" selected="">${pointsRuleName.centimetre}</option>`);
     expect(shown).toContain(`<option value="dsj2">${pointsRuleName.dsj2}</option>`);
     expect(shown).toContain(pointsRuleNote);
+  });
+});
+
+describe("the choices of steering on a touch screen", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("offer tilt or finger and two areas or the whole screen as choices that read their value", () => {
+    vi.stubGlobal("DeviceOrientationEvent", Event);
+    const shown = screen({}, [], true);
+    const tilt = pageChoice(shown, UI_TEXT.settings.leanTilt);
+    expect(tilt?.name).toBe(UI_TEXT.settings.leanTilt);
+    expect(tilt?.selected).toBe("przechył");
+    const finger = screen({ leanControl: "drag" }, [], true);
+    const tiltOff = pageChoice(finger, UI_TEXT.settings.leanFinger);
+    expect(tiltOff?.name).toBe(UI_TEXT.settings.leanFinger);
+    expect(tiltOff?.selected).toBe("palec");
+    const touch = pageChoice(finger, UI_TEXT.settings.touchAreaZones);
+    expect(touch?.name).toBe(UI_TEXT.settings.touchAreaZones);
+    expect(touch?.selected).toBe("dwa pola");
+    // They are not switches: only the yes or no settings stay switches.
+    expect(finger).not.toMatch(/<input[^>]*role="switch"[^>]*aria-label="Pochylanie"/u);
+    expect(finger).not.toMatch(/<input[^>]*role="switch"[^>]*aria-label="Dotyk"/u);
+    expect(finger).toMatch(/<input[^>]*role="switch"[^>]*aria-label="Duch rekordu"/u);
   });
 });

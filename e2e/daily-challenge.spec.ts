@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test";
 import { BLOCKED_PARTS } from "../src/challenge/blocked-words";
 import { DAY_MS, dayAt, dayStartMs } from "../src/challenge/challenge-day";
 import { playerKeyFrom } from "../src/challenge/challenge-client";
-import { CHALLENGE_REVISION } from "../src/challenge/challenge-rules";
+import { CHALLENGE, CHALLENGE_REVISION } from "../src/challenge/challenge-rules";
 import {
   backToMenu,
   builtInHill,
@@ -54,7 +54,9 @@ test.use({ serviceWorkers: "block" });
 test.beforeEach(({ page }) => page.addInitScript(() => Reflect.deleteProperty(Navigator.prototype, "serviceWorker")));
 
 const attemptsLeft = (page: Page, count: number) =>
-  page.getByRole("button", { name: new RegExp(`^Skacz próba ${count} z 3$`) });
+  page.getByRole("button", {
+    name: new RegExp(`^Skacz próba ${CHALLENGE.ATTEMPTS_PER_DAY - count + 1} z ${CHALLENGE.ATTEMPTS_PER_DAY}$`),
+  });
 
 /** Opens the kept data of the challenge, which starts folded. */
 async function openData(page: Page, traits: DeviceTraits): Promise<void> {
@@ -123,12 +125,23 @@ test("a whole jump of the challenge goes into the table under the player's name"
   await expect(said(page, /^Wynik skoku: /)).toBeVisible();
   await expect(heading(page)).toHaveAccessibleDescription(/Miejsce w tabeli: 1\./);
   await expect(page.locator(".challenge-best-distance")).toContainText(outcome.distance ?? "");
+  await expect(attemptsLeft(page, 2)).toBeVisible();
   await press(button(page, "Tabela dnia"), traits);
   await expect(rows(page)).toHaveCount(1);
   await expect(rows(page)).toContainText("Ala");
   await expect(rows(page)).toContainText(outcome.distance ?? "");
   // The jumps of the day are not watched while it lasts.
   await expect(rows(page).getByRole("button")).toHaveCount(0);
+
+  // Leaving the result for the day's screen keeps it away when the challenge is opened again.
+  await press(button(page, "Wstecz"), traits);
+  await expect(nameField(page)).toBeVisible();
+  await expect(page.locator(".challenge-best-distance")).toHaveCount(0);
+  await expect(button(page, "Kalendarz")).toBeVisible();
+  await backToMenu(page, traits);
+  await openChallenge(page, traits);
+  await expect(page.locator(".challenge-best-distance")).toHaveCount(0);
+  await expect(attemptsLeft(page, 2)).toBeVisible();
 });
 
 test("a name the table would not show starts no attempt", async ({ page, traits }) => {
@@ -340,6 +353,27 @@ test.describe("without the server", () => {
     await expect(builtInHill(page)).toBeVisible();
   });
 
+  test("the calendar and the kept data stand without a table, and the results can be deleted", async ({
+    page,
+    traits,
+  }) => {
+    const { net } = await serveChallenge(page);
+    net.down = true;
+    await openMenu(page);
+    await keepChallenge(page, {
+      key: OTHER_PLAYER_KEY,
+      name: "Ala",
+      days: [dayAt(Date.now())],
+      pending: null,
+    });
+    await openChallenge(page, traits);
+    await expect(page.getByText("Brak połączenia", { exact: true })).toBeVisible();
+    await expect(button(page, "Kalendarz")).toBeVisible();
+    await expect(button(page, "twoje dane")).toBeVisible();
+    await openData(page, traits);
+    await expect(button(page, "Usuń moje wyniki")).toBeVisible();
+  });
+
   test("a finished jump waits, also over a reload, and goes out once the network is back", async ({
     context,
     page,
@@ -389,6 +423,8 @@ test.describe("without the server", () => {
     await sentAgain;
     await expect(page.getByText(WAITING, { exact: true })).toBeVisible();
     await expect(page.getByText(OFFLINE, { exact: true })).toBeVisible();
+    // The table could not be loaded: the distance measured on the device is shown all the same.
+    await expect(page.locator(".challenge-best-distance")).toContainText("\u00a0m");
     net.down = false;
     return net;
   }
@@ -397,6 +433,15 @@ test.describe("without the server", () => {
     await keepAJump(page, traits);
     await reloadGame(page);
     await expect.poll(() => storedChallenge(page)).toMatchObject({ pending: null });
+  });
+
+  test("a jump sent again after leaving the result is announced on the day's screen", async ({ page, traits }) => {
+    await keepAJump(page, traits);
+    await press(button(page, "Wróć do wyzwania dnia"), traits);
+    await expect(button(page, "Kalendarz")).toBeVisible();
+    await expect(button(page, "twoje dane")).toBeVisible();
+    await press(button(page, "Wyślij ponownie"), traits);
+    await expect(said(page, "Miejsce w tabeli: 1.")).toBeVisible();
   });
 
   test("the button that sends again stays with the focus while it sends", async ({ page, traits }) => {
@@ -453,6 +498,23 @@ test.describe("without the server", () => {
       expect(net.posts.filter((post) => post.action === "attempt")).toHaveLength(1);
       await startAttempt(page, traits);
     });
+  });
+
+  test("a jumper who waits on the gate too long is told so without the server", async ({ page, traits }) => {
+    await page.addInitScript(() => {
+      const now = Date.now.bind(Date);
+      Date.now = () => now() + Number(Reflect.get(globalThis, "aheadMs") ?? 0);
+    });
+    const { net } = await serveChallenge(page);
+    await openMenu(page);
+    await openChallenge(page, traits);
+    await nameField(page).fill("Ala");
+    await startAttempt(page, traits);
+    net.down = true;
+    net.aheadMs = 14 * 60_000;
+    await page.evaluate(() => Reflect.set(globalThis, "aheadMs", 14 * 60_000));
+    await expect(heading(page)).toBeVisible();
+    await expect(said(page, /Próba nie została zużyta\./)).toBeVisible();
   });
 
   test("the day of an attempt is kept though the answer to its start is lost", async ({ page, traits }) => {
@@ -549,7 +611,7 @@ test("the jumps of a day can be watched as soon as the server gives them", async
   await expect(rows(page)).toHaveCount(1);
   const watch = rows(page).getByRole("button");
   await expect(watch).toHaveCount(0);
-  const later = page.getByText("Skoki z tego dnia obejrzysz po jego zakończeniu.");
+  const later = page.getByText("Skoki z tego dnia można obejrzeć 15 minut po jego zakończeniu.");
   await expect(later).toBeVisible();
 
   net.aheadMs += 11 * MINUTE_MS;
@@ -795,6 +857,24 @@ test.describe("when the server refuses", () => {
     await playJump(page, traits);
     await goOn(page, traits);
     await expect(said(page, "Ta próba ma już zapisany skok.")).toBeVisible();
+  });
+
+  test("the calendar and the kept data stand when the table cannot be loaded", async ({ page, traits }) => {
+    await serveChallenge(page);
+    await openMenu(page);
+    await keepChallenge(page, {
+      key: OTHER_PLAYER_KEY,
+      name: "Ala",
+      days: [dayAt(Date.now())],
+      pending: null,
+    });
+    await refuse(page, "today", "failed");
+    await openChallenge(page, traits);
+    await expect(said(page, "Serwer nie odpowiedział poprawnie. Możesz spróbować za chwilę.")).toBeVisible();
+    await expect(button(page, "Kalendarz")).toBeVisible();
+    await expect(button(page, "twoje dane")).toBeVisible();
+    await openData(page, traits);
+    await expect(button(page, "Usuń moje wyniki")).toBeVisible();
   });
 
   test("a replay, it is said in a region that was there before", async ({ page, traits }) => {

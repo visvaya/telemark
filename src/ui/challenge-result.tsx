@@ -1,14 +1,19 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { CHALLENGE } from "../challenge/challenge-rules";
+import type { OpenAttempt } from "../challenge/attempt";
+import { dayStartMs, hillOfDay } from "../challenge/challenge-day";
+import { CHALLENGE, attemptNumber } from "../challenge/challenge-rules";
+import { isNameAllowed } from "../challenge/name-check";
 import type { DayTable } from "../challenge/protocol";
-import { dayStartMs } from "../challenge/challenge-day";
+import { cleanTeamName } from "../game/team-competition";
 import { OWN_HILLS, type HillChoice } from "../game/hill-choice";
 import { UI_TEXT } from "../text/ui-text";
+import { failureText } from "./challenge-text";
 import { resultText } from "./challenge-table";
 import type { ChallengeReplay } from "./challenge-replay";
 import { formatDistance, formatPoints } from "./number-text";
-import type { Challenge } from "./use-challenge";
+import { lastOn, type Challenge, type StartFailure } from "./use-challenge";
 import { useFocusRescue } from "./use-focus-rescue";
+import { useOnScreen } from "./use-on-screen";
 
 const T = () => UI_TEXT.challenge;
 
@@ -37,10 +42,12 @@ function tableOn(table: DayTable | null, day: string): DayTable | null {
   return table;
 }
 
-/** The last jump when it is of the day asked for, else none. */
-function lastOn(challenge: Challenge, day: string): Challenge["last"] {
-  const last = challenge.last;
-  return last?.day === day ? last : null;
+/** The hill of a day: from its table when that is loaded, else from the day itself. */
+function hillOf(day: string, table: DayTable | null): HillChoice | undefined {
+  const onDay = tableOn(table, day);
+  const startMs = dayStartMs(day);
+  const id = onDay?.hillId ?? (startMs === null ? undefined : hillOfDay(startMs).id);
+  return OWN_HILLS.find((candidate) => candidate.id === id);
 }
 
 /** The attempts of the day shown, the last of them when none were seen on this screen. */
@@ -54,12 +61,11 @@ function attemptRowsOf(challenge: Challenge, day: string, attemptsLeft: number):
 /** What the result screen shows, worked out from the table, the last jump and the server's answer. */
 function resultModel(challenge: Challenge, table: DayTable | null, day: string, halfMetres: boolean) {
   const onDay = tableOn(table, day);
-  const knownHill: HillChoice | undefined =
-    onDay === null ? undefined : OWN_HILLS.find((candidate) => candidate.id === onDay.hillId);
+  const knownHill = hillOf(day, table);
   const own = onDay?.rows.find((row) => row.own);
   const last = lastOn(challenge, day);
   const sent = challenge.sending.at === "sent" && challenge.sending.day === day ? challenge.sending.result : null;
-  const attemptsLeft = sent?.attemptsLeft ?? onDay?.attemptsLeft ?? 0;
+  const attemptsLeft = sent?.attemptsLeft ?? onDay?.attemptsLeft ?? CHALLENGE.ATTEMPTS_PER_DAY;
   const rows = attemptRowsOf(challenge, day, attemptsLeft);
   const candidates: JumpResultLike[] = rows.map((row) => row.result);
   if (own !== undefined) candidates.push(own);
@@ -103,6 +109,12 @@ interface Props {
   tableSection: ReactNode;
   /** Takes the status line's element, for the screen to move the focus to it after a send. */
   statusRef?: (node: HTMLDivElement | null) => void;
+  /** Opens the jump of a new attempt from the result, under the name in the table. */
+  onJump: (hill: HillChoice, attempt: OpenAttempt, name: string) => void;
+  /** Whether a new attempt can start from the result: the day shown is today. */
+  canStart: boolean;
+  /** Leaves the result for the day's screen: the name, the calendar and the player's data. */
+  onDismiss: () => void;
   onTable: () => void;
   onWatch: (watched: ChallengeReplay) => void;
   onMenu: () => void;
@@ -143,6 +155,7 @@ function ResultStatus(p: {
   busy: boolean;
   waiting: boolean;
   waitError: string | null;
+  startError: string | null;
 }) {
   return (
     <div id={p.outcomeId} role="status" className="challenge-result-status" tabIndex={-1} ref={p.setOutcome}>
@@ -157,6 +170,7 @@ function ResultStatus(p: {
       {p.busy && <p className="note">{T().sending}</p>}
       {p.waiting && <p className="note">{T().waiting.kept(CHALLENGE.ATTEMPT_LIFETIME_MS / 60_000)}</p>}
       {p.waitError !== null && <p className="note">{p.waitError}</p>}
+      {p.startError !== null && <p className="note error">{p.startError}</p>}
     </div>
   );
 }
@@ -202,14 +216,46 @@ function AttemptsTable(p: {
 function ResultActions(p: {
   copied: string;
   canReplay: boolean;
-  onReplay: () => void;
+  attemptsLeft: number;
+  canStart: boolean;
+  starting: boolean;
+  onStart: () => void;
+  onDay: () => void;
   onTable: () => void;
+  onReplay: () => void;
   onMenu: () => void;
 }) {
+  const offerStart = p.canStart && p.attemptsLeft > 0;
   return (
     <div className="challenge-result-actions">
-      <button type="button" className="row pixel-button main-action" onClick={p.onTable}>
+      {offerStart && (
+        <button
+          type="button"
+          className="row pixel-button main-action"
+          aria-disabled={p.starting}
+          onClick={() => {
+            if (!p.starting) p.onStart();
+          }}
+        >
+          <span className="row-main">
+            <span className="row-text">{p.starting ? T().asking : T().jump}</span>
+          </span>
+          {!p.starting && (
+            <span className="row-value">
+              {T().attemptOf(attemptNumber(p.attemptsLeft), CHALLENGE.ATTEMPTS_PER_DAY)}
+            </span>
+          )}
+        </button>
+      )}
+      <button
+        type="button"
+        className={offerStart ? "row pixel-button" : "row pixel-button main-action"}
+        onClick={p.onTable}
+      >
         {T().tableOfDay}
+      </button>
+      <button type="button" className="row pixel-button" onClick={p.onDay}>
+        {T().backToChallenge}
       </button>
       <CopyResult text={p.copied} />
       <button type="button" className="row pixel-button" aria-disabled={!p.canReplay} onClick={p.onReplay}>
@@ -222,6 +268,39 @@ function ResultActions(p: {
   );
 }
 
+/** Starting the next attempt from the result, under the name in the table. */
+function useResultStart(p: {
+  challenge: Challenge;
+  day: string;
+  hill: HillChoice | undefined;
+  onJump: Props["onJump"];
+}) {
+  const onScreen = useOnScreen();
+  const [starting, setStarting] = useState(false);
+  const [startProblem, setStartProblem] = useState<StartFailure | "nameMissing" | null>(null);
+  const startError =
+    startProblem === null ? null : startProblem === "nameMissing" ? T().nameMissing : failureText(startProblem);
+  const start = async () => {
+    if (starting || p.hill === undefined) return;
+    const name = cleanTeamName(p.challenge.name ?? p.challenge.saved?.name ?? "");
+    if (name === undefined || !isNameAllowed(name)) {
+      setStartProblem("nameMissing");
+      return;
+    }
+    setStarting(true);
+    setStartProblem(null);
+    const answer = await p.challenge.start(p.day, name);
+    if (!onScreen.current) return;
+    if (answer?.ok === true) {
+      p.onJump(p.hill, answer.value, name);
+      return;
+    }
+    if (answer !== null) setStartProblem(answer.error);
+    setStarting(false);
+  };
+  return { starting, startError, start };
+}
+
 /** The result of the last jump of the day: the best jump large, the attempts and the actions after it. */
 export function ChallengeResult({
   challenge,
@@ -231,6 +310,9 @@ export function ChallengeResult({
   outcomeId,
   tableSection,
   statusRef,
+  onJump,
+  canStart,
+  onDismiss,
   onTable,
   onWatch,
   onMenu,
@@ -239,6 +321,12 @@ export function ChallengeResult({
   const resendRef = useRef<HTMLButtonElement>(null);
   const ownOutcomeRef = useRef<HTMLDivElement>(null);
   const rescueFocus = useFocusRescue();
+  const { starting, startError, start } = useResultStart({
+    challenge,
+    day,
+    hill: model.knownHill,
+    onJump,
+  });
   const busy = challenge.sending.at === "sending";
   const pending = challenge.saved?.pending ?? null;
   const waiting = challenge.sending.at === "waiting" || (pending !== null && challenge.sending.at === "idle");
@@ -289,6 +377,7 @@ export function ChallengeResult({
           busy={busy}
           waiting={waiting}
           waitError={waitError}
+          startError={startError}
         />
         {(waiting || busy) && (
           <button
@@ -317,8 +406,13 @@ export function ChallengeResult({
       <ResultActions
         copied={model.copied}
         canReplay={model.last !== null && model.knownHill !== undefined}
-        onReplay={replay}
+        attemptsLeft={model.attemptsLeft}
+        canStart={canStart}
+        starting={starting}
+        onStart={() => void start()}
+        onDay={onDismiss}
         onTable={onTable}
+        onReplay={replay}
         onMenu={onMenu}
       />
     </div>

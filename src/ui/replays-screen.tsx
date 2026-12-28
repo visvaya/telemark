@@ -20,7 +20,7 @@ import type { Settings } from "../storage/save-data";
 import { UI_TEXT } from "../text/ui-text";
 import { typeset } from "./typeset";
 import { handOverFile } from "./hand-over-file";
-import { handOverManyRpl, handOverRpl, type Say } from "./rpl-handover";
+import { handOverManyRpl, type Say } from "./rpl-handover";
 import type { ReplaySource } from "./jump-replay";
 import { formatDistance, formatSize } from "./number-text";
 import { exportedReplaysFile, readChosenFile } from "./replay-files";
@@ -29,7 +29,6 @@ import { checkAgainst, importedShelf, placeOriginal, type ImportOutcome } from "
 import { RPL_EXPORT_OFFERED, rplExportable } from "./rpl-export";
 import { missingHillNote } from "./replay-hill";
 import { entryPlaysTrue, sourceOfEntry } from "./shelf-replays";
-import { replayAfterRemoval } from "./replay-order";
 import { typedCount } from "./typed-number";
 import { ScreenFrame } from "./screen-frame";
 import { useEntryFocus } from "./use-entry-focus";
@@ -187,10 +186,8 @@ function useReplayActions(p: Props, setMessage: (message: Message) => void, head
   const onScreen = useOnScreen();
   const latest = useLatest(p);
   const { sayAt, checkRpl } = useNotes(setMessage);
-  /** `from` is the replay whose own button was pressed: the focus goes to its neighbour, else to the heading. */
-  const remove = (ids: ReadonlySet<string>, from?: string) => {
-    const next = from === undefined ? null : replayAfterRemoval(shelf, ids, from, p.folded);
-    rescueFocus(() => (next === null ? null : rowBox(next)) ?? heading.current);
+  const remove = (ids: ReadonlySet<string>) => {
+    rescueFocus(() => heading.current);
     onChangeShelf((current) => withoutEntries(current, ids));
     setSelected((current) => new Set([...current].filter((id) => !ids.has(id))));
   };
@@ -254,7 +251,6 @@ function useReplayActions(p: Props, setMessage: (message: Message) => void, head
       sayAt(AT_SELECTION)(outcome === "cancelled" ? "" : T().exported[outcome]);
     },
     exportSelectedRpl: () => checkRpl(AT_SELECTION, (say) => handOverManyRpl(chosen, hills, preferShare, say)),
-    exportRpl: (entry: ShelfEntry) => checkRpl(entry.id, (say) => handOverRpl(entry, hills, preferShare, say)),
     readFile: async (file: File) => {
       const say = sayAt(AT_FILE);
       if (!latest.current.loaded) return say(T().notReady, true);
@@ -301,9 +297,10 @@ const noteAt = (message: Message, at: string) =>
 
 /** One replay in the list of the question: its name and the distance of its jump. */
 function removeLine(entry: ShelfEntry): string {
-  return [replayName(entry), UI_TEXT.replays.distance(formatDistance(entry.result.distanceM, false), false)].join(
-    UI_TEXT.punctuation.list,
-  );
+  return [
+    replayName(entry),
+    UI_TEXT.replays.distance(formatDistance(entry.result.distanceM, false), entry.result.fell),
+  ].join(UI_TEXT.punctuation.list);
 }
 
 /** The question before removing chosen replays, on a whole screen of its own: they cannot be recovered. */

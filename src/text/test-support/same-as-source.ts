@@ -84,6 +84,7 @@ export const SAME_IN_LANGUAGES: Readonly<Record<string, readonly LanguageId[]>> 
   "pageTitle.jump": ["cs", "sk", "sl"],
   "screenBar.event": ["cs", "sk"],
   "screenBar.nextEvent": ["cs", "sk"],
+  "screenBar.atTime": ["sk"],
   "screenBar.usedOf": ["cs", "sk"],
   "settings.sceneryName.night": ["cs", "sk"],
   "size.kb": ["cs", "de", "en", "ja", "sk", "sl"],

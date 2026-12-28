@@ -1,7 +1,19 @@
 import type { Page } from "@playwright/test";
 import { OWN_HILL_SPECS } from "../src/hills/own-hills";
 import { buildImage, mzExecutable } from "../src/original/test-support/hill-table-image";
-import { keepRecord, jumpCanvas, openHillList, openMenu, press, storedSave, TEXT } from "./support/app";
+import {
+  announcement,
+  jumpCanvas,
+  keepRecord,
+  openHillList,
+  openJumpFromStart,
+  openMenu,
+  press,
+  storedSave,
+  TEXT,
+} from "./support/app";
+import { tabTo } from "./support/focus";
+import { playCleanJump } from "./support/jump";
 import { expect, test, type DeviceTraits } from "./support/fixtures";
 
 // The training screen: pages of ten hills, the details of a hill on a phone, both groups and the back gesture.
@@ -27,14 +39,22 @@ test("the own hills stand ten to a page: first, last and a single page", async (
   const pageText = page.locator(".hill-pages .hill-page-number").first();
   await expect(pageText).toHaveText("1 z 3");
   expect(await shownNames(page)).toEqual(names.slice(0, 10));
-  await expect(page.getByRole("button", { name: TEXT.previousPage, exact: true })).toBeDisabled();
+  await expect(page.getByRole("button", { name: TEXT.previousPage, exact: true })).toHaveAttribute(
+    "aria-disabled",
+    "true",
+  );
   await press(page.getByRole("button", { name: TEXT.nextPage, exact: true }), traits);
   await expect(pageText).toHaveText("2 z 3");
   expect(await shownNames(page)).toEqual(names.slice(10, 20));
-  await press(page.getByRole("button", { name: TEXT.nextPage, exact: true }), traits);
+  const next = page.getByRole("button", { name: TEXT.nextPage, exact: true });
+  await next.focus();
+  await page.keyboard.press("Enter");
   await expect(pageText).toHaveText("3 z 3");
   expect(await shownNames(page)).toEqual(names.slice(20));
-  await expect(page.getByRole("button", { name: TEXT.nextPage, exact: true })).toBeDisabled();
+  await expect(next).toHaveAttribute("aria-disabled", "true");
+  await expect(next).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(pageText).toHaveText("3 z 3");
   await press(page.getByRole("button", { name: TEXT.previousPage, exact: true }), traits);
   await expect(pageText).toHaveText("2 z 3");
 });
@@ -122,8 +142,55 @@ test("on a computer the list has the column heads and the details of the pointed
   await expect(page.locator(".training-details")).toContainText(OWN_HILL_SPECS[0]?.name ?? "");
   await page.locator(".training-hill-desk").nth(1).hover();
   await expect(page.locator(".training-details")).toContainText(OWN_HILL_SPECS[1]?.name ?? "");
+  await expect(page.locator(".screen-bar")).toContainText(OWN_HILL_SPECS[1]?.name ?? "");
   await page.locator(".training-hill-desk").nth(2).focus();
   await expect(page.locator(".training-details")).toContainText(OWN_HILL_SPECS[2]?.name ?? "");
   await press(page.locator(".training-hill-desk").nth(2), traits);
   await expect(jumpCanvas(page)).toBeVisible();
+});
+
+/** A computer's training screen with a record and its replay on the first hill. */
+async function openTrainingWithFirstRecord(page: Page, traits: DeviceTraits): Promise<void> {
+  await openJumpFromStart(page, traits);
+  await playCleanJump(page, traits);
+  await openMenu(page);
+  await openHillList(page, traits);
+  await expect(page.locator(".training-details")).toContainText(OWN_HILL_SPECS[0]?.name ?? "");
+}
+
+/** The middle of a box, which must be on the screen. */
+function centerOf(box: { x: number; y: number; width: number; height: number } | null): { x: number; y: number } {
+  if (box === null) throw new Error("the element is out of view");
+  return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+}
+
+test("the first hill's record replay is reached by keyboard and by a mouse moving diagonally", async ({
+  page,
+  traits,
+}) => {
+  await page.setViewportSize(DESKTOP);
+  await openTrainingWithFirstRecord(page, traits);
+  const replay = page.getByRole("button", { name: /^Powtórka rekordu: / });
+  const first = page.locator(".training-hill-desk").first();
+  await first.focus();
+  await page.keyboard.press("ArrowDown");
+  await expect(page.locator(".training-hill-desk").nth(1)).toBeFocused();
+  await page.keyboard.press("ArrowUp");
+  await expect(first).toBeFocused();
+  await tabTo(page, replay);
+  await expect(replay).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(announcement(page)).toHaveText(/^Powtórka skoku\./);
+
+  await openMenu(page);
+  await openHillList(page, traits);
+  const again = page.getByRole("button", { name: /^Powtórka rekordu: / });
+  const row = centerOf(await page.locator(".training-hill-desk").first().boundingBox());
+  const target = centerOf(await again.boundingBox());
+  await page.mouse.move(row.x, row.y);
+  await page.mouse.move(target.x, target.y, { steps: 20 });
+  await expect(page.locator(".training-details")).toContainText(OWN_HILL_SPECS[0]?.name ?? "");
+  await expect(again).toBeVisible();
+  await press(again, traits);
+  await expect(announcement(page)).toHaveText(/^Powtórka skoku\./);
 });

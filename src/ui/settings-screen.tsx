@@ -22,6 +22,7 @@ import {
   type Settings,
   type SignFont,
   type SoundSet,
+  type TouchArea,
   type WeatherChoice,
 } from "../storage/save-data";
 import { UI_LANGUAGE, UI_TEXT } from "../text/ui-text";
@@ -50,6 +51,9 @@ const VOLUME_STEP = 10;
 /** The precision of the distances shown: to the centimetre, or to the half metre as DSJ2 writes them. */
 type DistancePrecision = "cm" | "half";
 const DISTANCE_PRECISIONS: readonly DistancePrecision[] = ["cm", "half"];
+type LeanChoice = "drag" | "tilt";
+const LEAN_CHOICES: readonly LeanChoice[] = ["tilt", "drag"];
+const TOUCH_CHOICES: readonly TouchArea[] = ["zones", "screen"];
 
 /** The full-screen switch, and the note shown when the full screen is the browser's and only its key leaves it. */
 function FullscreenRow({ touch }: { touch: boolean }) {
@@ -139,7 +143,7 @@ function SteeringPart({
   touch,
   controls,
   tiltOn,
-  toggleTilt,
+  chooseTilt,
   tiltRefused,
   folded,
   onFold,
@@ -149,7 +153,8 @@ function SteeringPart({
   touch: boolean;
   controls: Steering;
   tiltOn: boolean;
-  toggleTilt: () => void;
+  /** Chooses the way the phone leans the jumper: by tilting it, or with the finger. */
+  chooseTilt: (choice: LeanChoice) => void;
   tiltRefused: boolean;
   folded: ReadonlySet<SettingsSection>;
   onFold: (section: SettingsSection, fold: boolean) => void;
@@ -162,19 +167,25 @@ function SteeringPart({
   return (
     <SettingsPart id="steering" title={T().sections.steering} folded={folded} onFold={onFold}>
       {touch && (
-        <ToggleRow
-          label={rowLabel(tiltOn ? T().leanTilt : T().leanFinger)}
-          checked={tiltOn}
-          value={rowValue(tiltOn ? T().leanTilt : T().leanFinger)}
-          onChange={toggleTilt}
+        <ChoiceList<LeanChoice>
+          rows
+          label={rowLabel(T().leanTilt)}
+          ariaLabel={tiltOn ? T().leanTilt : T().leanFinger}
+          choices={LEAN_CHOICES}
+          names={{ drag: rowValue(T().leanFinger), tilt: rowValue(T().leanTilt) }}
+          value={tiltOn ? "tilt" : "drag"}
+          onChange={chooseTilt}
         />
       )}
       {touch && !tiltOn && (
-        <ToggleRow
-          label={rowLabel(settings.touchArea === "zones" ? T().touchAreaZones : T().touchAreaScreen)}
-          checked={settings.touchArea === "zones"}
-          value={rowValue(settings.touchArea === "zones" ? T().touchAreaZones : T().touchAreaScreen)}
-          onChange={(zones) => onSettings({ touchArea: zones ? "zones" : "screen" })}
+        <ChoiceList<TouchArea>
+          rows
+          label={rowLabel(T().touchAreaZones)}
+          ariaLabel={settings.touchArea === "zones" ? T().touchAreaZones : T().touchAreaScreen}
+          choices={TOUCH_CHOICES}
+          names={{ screen: rowValue(T().touchAreaScreen), zones: rowValue(T().touchAreaZones) }}
+          value={settings.touchArea}
+          onChange={(touchArea) => onSettings({ touchArea })}
         />
       )}
       <StepperRow
@@ -501,11 +512,12 @@ export function SettingsScreen(props: Props) {
   const tiltOn = settings.leanControl === "tilt" && tiltSupported();
   const controls = steeringOf(touch, tiltOn, settings.touchArea);
   const [tiltRefused, setTiltRefused] = useState(false);
-  const toggleTilt = () => {
-    if (tiltOn) {
+  const chooseTilt = (choice: LeanChoice) => {
+    if (choice === "drag") {
       onSettings({ leanControl: "drag" });
       return;
     }
+    if (tiltOn) return;
     // The browser has to hand out the motion sensor; on an iPhone it asks the player.
     void requestTiltPermission().then((granted) => {
       setTiltRefused(!granted);
@@ -529,7 +541,7 @@ export function SettingsScreen(props: Props) {
           touch={touch}
           controls={controls}
           tiltOn={tiltOn}
-          toggleTilt={toggleTilt}
+          chooseTilt={chooseTilt}
           tiltRefused={tiltRefused}
           folded={folded}
           onFold={onFold}

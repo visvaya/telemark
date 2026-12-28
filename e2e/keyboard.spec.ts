@@ -42,13 +42,11 @@ test("the menu and the hill list are operated with the keyboard alone", async ({
   await expect(page.getByRole("heading", { name: TEXT.hillListTitle })).toBeFocused();
   expect(await expectVisibleFocus(page)).toBe(TEXT.hillListTitle);
 
-  // The ten hills of the first page, then the next page, the details' jump, the files and the way back.
-  const visited = await tabThrough(page, 14);
-  expect(visited[0]).toContain(TEXT.builtInHill);
-  expect(visited.slice(0, 10).map((name, i) => name.includes(OWN_HILL_SPECS[i]?.name ?? "?"))).toEqual(
-    OWN_HILL_SPECS.slice(0, 10).map(() => true),
-  );
-  expect(visited.slice(10)).toEqual([
+  // The first hill is the list's one stop of the Tab key, then the pages, the details' jump, the files and the way back.
+  const visited = await tabThrough(page, 6);
+  expect(visited).toEqual([
+    expect.stringMatching(new RegExp(OWN_HILL_SPECS[0]?.name ?? "?")),
+    expect.stringMatching(/^Poprzednia$/),
     expect.stringMatching(/^Następna$/),
     expect.stringMatching(new RegExp(`^${TEXT.jumpAction}$`)),
     TEXT.loadFiles,

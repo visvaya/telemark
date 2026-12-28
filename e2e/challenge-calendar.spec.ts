@@ -77,20 +77,22 @@ test("the sections stand equally far from each other", async ({ page, traits }) 
           rects.push(range.getBoundingClientRect());
         }
         const drawn = rects.filter((box) => box.height > 0);
+        if (drawn.length === 0) return null;
         return { top: Math.min(...drawn.map((b) => b.top)), bottom: Math.max(...drawn.map((b) => b.bottom)) };
       };
-      const seen = list.flatMap((selector) => {
+      const seen = list.map((selector) => {
         const found = document.querySelector(selector);
-        return found === null ? [] : [boxes(found)];
+        if (found === null) throw new Error(`no section for ${selector}`);
+        const measured = boxes(found);
+        if (measured === null) throw new Error(`nothing to measure in ${selector}`);
+        return measured;
       });
       return seen.slice(1).map((section, i) => Math.round(section.top - (seen[i]?.bottom ?? 0)));
     }, selectors);
-  const LEFT = [
-    ".challenge-start-col:first-child > div:first-child",
-    ".challenge-start-col:first-child > .challenge-start-actions",
-    ".challenge-start-col:first-child > .challenge-actions",
-    ".challenge-start-col:first-child > .challenge-section",
-  ];
+  const INTRO = ".challenge-start-col:first-child > div:first-child";
+  const START = ".challenge-start-col:first-child > .challenge-start-actions";
+  const BACK = ".challenge-start-col:first-child > .challenge-actions";
+  const TABLE = ".challenge-start-col:first-child > .challenge-section";
   const RIGHT = [
     ".challenge-start-col:last-child > .challenge-section:first-child",
     ".challenge-start-col:last-child > .challenge-section:last-child",
@@ -99,14 +101,14 @@ test("the sections stand equally far from each other", async ({ page, traits }) 
   await openMenu(page);
   await openChallengeCalendar(page, traits);
   await expect(startButton(page)).toBeVisible();
-  const today = { left: await gaps(LEFT), right: await gaps(RIGHT) };
+  const today = { left: await gaps([INTRO, START, BACK, TABLE]), right: await gaps(RIGHT) };
   await press(button(page, "Poprzedni"), traits);
   await expect(rows(page)).toContainText("Jussi");
-  const past = { left: await gaps(LEFT), right: await gaps(RIGHT) };
+  const past = { left: await gaps([INTRO, BACK, TABLE]), right: await gaps(RIGHT) };
   await press(button(page, "Kalendarz"), traits);
   await press(button(page, "Tabela 1"), traits);
   await expect(rows(page)).toHaveCount(0);
-  const folded = { left: await gaps(LEFT), right: await gaps(RIGHT) };
+  const folded = { left: await gaps([INTRO, BACK, TABLE]), right: await gaps(RIGHT) };
   for (const found of [today, past, folded]) {
     for (const side of [found.left, found.right]) {
       expect(Math.max(...side) - Math.min(...side), `gaps of ${side.join(", ")} px`).toBeLessThan(TOLERANCE_PX);

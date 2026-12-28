@@ -45,7 +45,7 @@ export const messages: Messages = {
     used: "Occupé",
     usedOf: (used: string, budget: string) => `${used} sur ${budget}`,
     newHill: "Nouveau tremplin",
-    atMidnight: "à minuit",
+    atTime: (time: string) => `à\u00a0${time}`,
     next: "Suivant",
     winner: "Vainqueur",
     version: "Version du jeu",
@@ -382,7 +382,6 @@ export const messages: Messages = {
     firstDay: "Premier",
     previousDay: "Précédent",
     nextDay: "Suivant",
-    nextHill: (time: string) => `Nouveau tremplin à\u00a0${time}.`,
     dayPast: "Cette journée est terminée. Tu peux consulter le tableau et regarder les sauts.",
     attemptsLeft: (count: number) => `Essais restants\u00a0: ${count}`,
     noAttempts: "Les essais d’aujourd’hui sont épuisés.",
@@ -412,8 +411,6 @@ export const messages: Messages = {
     empty: "Le tableau est encore vide.",
     watch: "Regarder",
     watchJump: (name: string) => `Regarder le saut\u00a0: ${name}`,
-    watchLater: (minutes: number) =>
-      `Les sauts de ce jour pourront être regardés ${minutes}\u00a0minutes après la fin de la journée.`,
     keeps: (days: number) =>
       `Le serveur garde pendant ${days}\u00a0jours après le jour du saut le nom, le saut avec son résultat, les heures de son début et de son envoi, et un code créé sur cet appareil. Tout le monde voit le nom et le résultat dans le tableau, avec trois caractères tirés du code si le nom se répète, et peut regarder le saut une fois la journée terminée. Pendant la journée, le serveur compte les essais utilisés avec ce code. Il ne demande ni e-mail ni mot de passe.`,
     forget: "Supprimer mes résultats",
@@ -450,7 +447,7 @@ export const messages: Messages = {
       scored: "Le résultat du saut compte.",
     },
     todayButton: "Aujourd’hui",
-    attemptOf: (left: number, all: number) => `essai ${left} sur ${all}`,
+    attemptOf: (number: number, all: number) => `essai ${number} sur ${all}`,
     bestJump: "Meilleur saut",
     attemptsTitle: "Essais",
     attemptColumn: "Essai",
@@ -463,7 +460,8 @@ export const messages: Messages = {
     copyFailed: "Le résultat n’a pas pu être copié : tu peux réessayer.",
     offlineTitle: "Pas de connexion",
     offlineNote: "Le reste du jeu fonctionne sans réseau.",
-    watchAfter: "Tu pourras regarder les sauts de ce jour après sa fin.",
+    watchAfter: (minutes: number) =>
+      `Les sauts de ce jour pourront être regardés ${minutes}\u00a0minutes après la fin de la journée.`,
     tableOfDay: "Tableau du jour",
     jumperColumn: "Sauteur",
     distanceColumn: "Longueur",
@@ -510,7 +508,6 @@ export const messages: Messages = {
     olderRemoved: (count) =>
       `La rè|gle de sup|pres|sion des replays des ré|gla|ges a sup|pri|mé des replays plus an|ciens~: ${count}.`,
     notReady: "Les replays sont encore en cours de chargement\u00a0; tu peux réessayer dans un instant.",
-    removeArmed: `La sup|pres|sion se fera si tu choi|sis en|co|re «\u00a0${CONFIRM_REMOVE}\u00a0».`,
     select: (replay) => `Cocher\u00a0: ${replay}`,
     rowAction: (action, replay) => `${action}\u00a0: ${replay}`,
     foldedSelected: (count) => `Cochés\u00a0: ${count}`,

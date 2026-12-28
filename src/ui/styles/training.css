@@ -187,7 +187,7 @@
   outline: none;
 }
 
-.hill-page-button:disabled {
+.hill-page-button[aria-disabled="true"] {
   color: var(--tone-grey);
   font-palette: --tone-grey;
   cursor: default;
@@ -345,7 +345,7 @@
     color: ButtonText;
   }
 
-  .hill-page-button:disabled {
+  .hill-page-button[aria-disabled="true"] {
     color: GrayText;
   }
 
