@@ -89,12 +89,13 @@ approximately and in each location of the host.
   `ROOM.MAX_NETWORK_ROWS_PER_DAY` (10,000) for one network and at most `ROOM.MAX_ROWS_PER_DAY` (50,000) for all
   networks together. The day's total is kept in the day's row and checked first; a refusal by the total reads that
   row and no other. A grant reads the same rows whatever the number of networks; a test compares 1 with 5,000.
-  The rows the allowance itself writes for a grant are part of the total, so the total covers them. Two kinds of
-  writes are outside it: deleting the day's rows once it is over, one for each network, at most about 3,600 because
-  every grant takes at least 14 of the 50,000; and the alarms that try a failing deletion again, for each such room
-  about ten on the first day and four on each later one. The host's daily limit of 100,000 leaves room for both. A
-  grant that would pass either limit writes nothing and is refused as `dayFull` (503), told apart from `tooMany` (429). A
-  failure of the allowance object is answered as `failed` (500); nobody gets in for free. A grant that carries an
+  The rows the allowance itself writes for a grant are part of the total, so the total covers them. Outside it are:
+  the deletion of the day's rows once it is over, one for each network, at most about 3,600 because every grant takes
+  at least 14 of the 50,000; the alarm of a room that has no rows left and still cannot be deleted, about four a day;
+  and the deletion of a room whose row cannot be read, with its alarms when that fails. They fit in the host's daily
+  limit of 100,000 beside a usual day of the daily challenge, which shares it, but not beside one in which strangers
+  use up the limits of both. A grant that would pass either limit writes nothing and is refused as `dayFull` (503),
+  told apart from `tooMany` (429). A failure of the allowance object is answered as `failed` (500); nobody gets in for free. A grant that carries an
   earlier day than the stored day counts in the stored day and never wipes a newer one.
 - For the allowance an IPv6 address counts under its first 48 bits; the rate limits stay on `/64`. A grant writes
   its day row and the network's row and has no secondary index. The allowance stores each network only as an
@@ -116,7 +117,7 @@ approximately and in each location of the host.
   The most they may write is what was granted, and after midnight the rounds that are still played on the grants of
   the day before.
 - What stays possible: a few networks together can spend the day's 50,000 room rows on rooms of their own, so no
-  new room or connection is granted until the next UTC day, but they cannot touch the daily challenge's rows. The
+  new room or connection is granted until the next UTC day, but the half of the host's limit that rooms never get stays for the daily challenge. The
   number of requests a day is a limit of the whole account that these rules do not protect.
 
 ### Messages
