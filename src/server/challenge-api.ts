@@ -2,16 +2,10 @@ import { dayAt, firstKeptDay, keptDayStartMs } from "../challenge/challenge-day"
 import { CHALLENGE_REVISION } from "../challenge/challenge-rules";
 import { MAX_INPUTS_CHARS } from "../challenge/jump-check";
 import { isNameAllowed } from "../challenge/name-check";
-import {
-  CHALLENGE_API_PATH,
-  CHALLENGE_ERRORS,
-  isAttemptId,
-  isPlayerKey,
-  type ChallengeError,
-  type DayTable,
-} from "../challenge/protocol";
+import { CHALLENGE_API_PATH, isAttemptId, type DayTable } from "../challenge/protocol";
 import { field } from "../game/field";
 import { cleanTeamName } from "../game/team-competition";
+import { answer, networkOf, playerOf, refusal } from "./http";
 import type { DayStore } from "./day-store";
 
 /** The store of a day as the API reaches it, in another object and therefore asynchronously. */
@@ -35,26 +29,6 @@ type Limit = "ask" | "start";
 
 /** The input of a jump, and room for the rest of the message. */
 const MAX_BODY_BYTES = MAX_INPUTS_CHARS + 1000;
-
-export const HEADERS = {
-  "Cache-Control": "no-store",
-  "Content-Security-Policy": "default-src 'none'; frame-ancestors 'none'",
-  "Cross-Origin-Resource-Policy": "same-origin",
-  "Referrer-Policy": "no-referrer",
-  "X-Content-Type-Options": "nosniff",
-};
-
-const answer = (body: unknown): Response => Response.json(body, { headers: HEADERS });
-export const refusal = (error: ChallengeError): Response =>
-  Response.json({ error }, { status: CHALLENGE_ERRORS[error], headers: HEADERS });
-
-/** Who asks: the key hashed, so that what the server keeps cannot be used to jump as the player. */
-async function playerOf(request: Request): Promise<string | null> {
-  const key = /^Bearer (.+)$/.exec(request.headers.get("Authorization") ?? "")?.[1];
-  if (!isPlayerKey(key)) return null;
-  const hash = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(key));
-  return Array.from(new Uint8Array(hash), (byte) => byte.toString(16).padStart(2, "0")).join("");
-}
 
 type Body = { ok: true; value: unknown } | { ok: false; error: "badRequest" | "tooLarge" };
 
@@ -156,15 +130,6 @@ async function read({ dayStore, nowMs, firstDay }: ApiDeps, request: Request, pa
   if (replays !== "replay" || id === undefined || !/^\d{1,9}$/.test(id) || rest.length > 0) return refusal("notFound");
   const replay = await dayStore(day).replay(Number(id), now);
   return replay === null ? refusal("notFound") : answer(replay);
-}
-
-/** What requests are counted under: an IPv4 address, or the /64 network of an IPv6 one, all of which one home has. */
-function networkOf(address: string): string {
-  if (!address.includes(":")) return address;
-  const [head = [], tail] = address.split("::").map((part) => part.split(":").filter((group) => group !== ""));
-  if (tail === undefined) return address.split(":").slice(0, 4).join(":");
-  const zeros = Array.from({ length: 8 - head.length - tail.length }, () => "0");
-  return [...head, ...zeros, ...tail].slice(0, 4).join(":");
 }
 
 /** Answers a request of the daily challenge; null when the address is not one of the challenge. */

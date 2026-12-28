@@ -1,4 +1,5 @@
 import type { JumpCheck } from "../challenge/jump-check";
+import { isTooFast } from "../challenge/jump-time";
 import { isNameAllowed } from "../challenge/name-check";
 import { countedPoints, isHillId } from "../game/competition";
 import { cleanTeamName } from "../game/team-competition";
@@ -8,6 +9,7 @@ import {
   type RoomPhase,
   type RoomPlayerView,
   type RoomRefusal,
+  type RoomScoreView,
   type RoomView,
 } from "./room-protocol";
 import { ROOM, readRoomCode } from "./room-rules";
@@ -20,6 +22,7 @@ export interface RoomJump {
   fell: boolean;
 }
 
+/** One player of a room as it is kept; no view carries its hash. */
 export interface RoomPlayer {
   /** The hash of the player's key; no view carries it. */
   id: string;
@@ -289,9 +292,7 @@ function jumpOfPlayer(state: RoomState, event: Extract<RoomEvent, { type: "jump"
   const check = deps.checkJump(state.hillId, seed, event.inputs);
   if (!check.ok) return refuse(state, "badInputs");
   const { distanceM, points, fell, frames } = check.jump;
-  if ((frames / ROOM.FRAMES_PER_SECOND) * 1000 > nowMs - startedMs + ROOM.CLOCK_ALLOWANCE_MS) {
-    return refuse(state, "tooFast");
-  }
+  if (isTooFast(frames, nowMs - startedMs)) return refuse(state, "tooFast");
   const jump: RoomJump = { inputs: event.inputs, distanceM, points, fell };
   const next = withPlayer({ ...state, lastActivityMs: nowMs }, event.player, (current) => ({
     ...current,
@@ -456,6 +457,9 @@ export function nextWakeMs(state: RoomState): number | null {
   return wake;
 }
 
+const scoreViewOf = (jump: RoomJump | null): RoomScoreView | null =>
+  jump === null ? null : { distanceM: jump.distanceM, points: jump.points, fell: jump.fell };
+
 /** The whole room as one player (their hash, or null for a spectator) sees it at `nowMs`; no key, no hash, no inputs. */
 export function viewFor(state: RoomState, player: string | null, nowMs: number): RoomView {
   const nameNumbers = new Map<string, number>();
@@ -487,9 +491,7 @@ export function viewFor(state: RoomState, player: string | null, nowMs: number):
     connected: one.connected,
     joinsFromRound: one.joinsFromRound,
     phase: one.phase,
-    scores: one.jumps.map((jump) =>
-      jump === null ? null : { distanceM: jump.distanceM, points: jump.points, fell: jump.fell },
-    ),
+    scores: one.jumps.map(scoreViewOf),
     totalPoints: total / 100,
     place: tookPart ? totals.indexOf(total) + 1 : null,
     own: player !== null && one.id === player,

@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import legacy from "@vitejs/plugin-legacy";
 import react from "@vitejs/plugin-react";
 import type { BuildEnvironmentOptions, Plugin } from "vite";
@@ -126,6 +127,10 @@ export default defineConfig(({ mode }) => ({
     ...(mode === SINGLE_FILE_MODE ? SINGLE_FILE_BUILD : SERVED_BUILD),
   },
   test: {
+    // Tests run the server's Durable Object classes in Node, where the host's module is replaced by a stand-in.
+    alias: {
+      "cloudflare:workers": fileURLToPath(new URL("./src/server/test-support/cloudflare-workers.ts", import.meta.url)),
+    },
     include: TEST_PART === "measured" ? MEASURED_DIRS.map((dir) => `${dir}/**/*.test.ts`) : ["src/**/*.test.ts"],
     // The slow tier of the hill checks (the same verdict on three disjoint seed sets) runs only through
     // `pnpm test:hills-stability`, which sets this variable; every other run leaves it out.

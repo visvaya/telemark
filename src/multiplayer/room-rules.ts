@@ -1,3 +1,5 @@
+import { JUMP_CLOCK_ALLOWANCE_MS, JUMP_FRAMES_PER_SECOND } from "../challenge/jump-time";
+
 /** The limits of a room of players jumping together, and the code that names it. */
 export const ROOM = {
   MAX_PLAYERS: 8,
@@ -12,8 +14,8 @@ export const ROOM = {
   /** How long a disconnected jumper may hold up the rest of the round. */
   ROUND_DISCONNECT_MS: 15_000,
   /** The allowance for clocks and slow devices that the daily challenge gives a jump. */
-  CLOCK_ALLOWANCE_MS: 2_000,
-  FRAMES_PER_SECOND: 70,
+  CLOCK_ALLOWANCE_MS: JUMP_CLOCK_ALLOWANCE_MS,
+  FRAMES_PER_SECOND: JUMP_FRAMES_PER_SECOND,
   /** The protocol between the game and the room server. */
   PROTOCOL: 1,
   SCHEMA_VERSION: 1,

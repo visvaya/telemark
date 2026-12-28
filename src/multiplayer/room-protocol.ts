@@ -4,7 +4,10 @@ import { isHillId } from "../game/competition";
 import { field } from "../game/field";
 import { ROOM, readRoomCode } from "./room-rules";
 
-/** Why the server did not do what the game asked. */
+/**
+ * Why the server did not do what the game asked.
+ * @internal Exported for the game's room side and tests; the room server does not import it yet.
+ */
 export const ROOM_REFUSALS = [
   "ended",
   "badName",
@@ -334,7 +337,10 @@ function viewOf(v: unknown): RoomView | null {
   };
 }
 
-/** Reads a message from the server, ignoring fields it does not know; null when a known field is missing or wrong. */
+/**
+ * Reads a message from the server, ignoring fields it does not know; null when a known field is missing or wrong.
+ * @internal Exported for the game's room side and tests; the room server does not parse its own messages.
+ */
 export function parseServerMessage(v: unknown): ServerMessage | null {
   const message = objectOf(v);
   if (message === null) return null;

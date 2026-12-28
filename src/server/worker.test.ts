@@ -1,0 +1,490 @@
+import { createHash } from "node:crypto";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { CHALLENGE_REVISION } from "../challenge/challenge-rules";
+import { pilotJump } from "../challenge/test-support/pilot-jump";
+import { field } from "../game/field";
+import { ROOM } from "../multiplayer/room-rules";
+import { encodeInputs } from "../storage/input-codec";
+import {
+  DurableObject,
+  createFakeDurableObjectState,
+  createFakeWebSocket,
+  installCloudflareGlobals,
+  type FakeDurableObjectState,
+  type FakeWebSocket,
+  withUpgradeResponse,
+} from "./test-support/cloudflare-workers";
+import { ROOM_CLOSE_CODES } from "./room-session";
+import type { RemoteDay } from "./challenge-api";
+import type { RemoteRoom } from "./room-api";
+import worker, { MultiplayerRoom } from "./worker";
+
+const T0 = 1_700_000_000_000;
+const CODE = "ACDEF";
+const KEY1 = "A".repeat(43);
+const KEY2 = "B".repeat(43);
+const HILL = "own-15";
+
+const hashOf = (key: string): string => createHash("sha256").update(key).digest("hex");
+
+const stored = (ctx: FakeDurableObjectState): unknown => {
+  const row = ctx.database.prepare("SELECT content FROM room WHERE id = 1").get();
+  const content = row === undefined ? undefined : field(row, "content");
+  return typeof content === "string" ? (JSON.parse(content) as unknown) : null;
+};
+
+const changes = (ctx: FakeDurableObjectState): string[] =>
+  ctx.statements.filter((query) => !query.startsWith("SELECT"));
+
+function newRoom(ctx: FakeDurableObjectState): MultiplayerRoom {
+  return new MultiplayerRoom(ctx, {});
+}
+
+async function openRoom(): Promise<{ ctx: FakeDurableObjectState; room: MultiplayerRoom }> {
+  const ctx = createFakeDurableObjectState(CODE);
+  const room = newRoom(ctx);
+  expect(await room.create(HILL, T0)).toBe(true);
+  return { ctx, room };
+}
+
+function connect(ctx: FakeDurableObjectState, room: MultiplayerRoom, atMs = Date.now()): FakeWebSocket {
+  vi.setSystemTime(atMs);
+  const response = withUpgradeResponse(() =>
+    room.fetch(new Request(`https://game.example/api/rooms/${CODE}`, { headers: { Upgrade: "websocket" } })),
+  );
+  expect(response.status).toBe(101);
+  expect(response.headers.get("Cache-Control")).toBe("no-store");
+  const ws = ctx.lastSocket();
+  // `lastSocket` is the server end; the accepted connection keeps its attachment in the fake socket.
+  ws.serializeAttachment({ player: null, openedAtMs: atMs, messages: [] });
+  return ws;
+}
+
+async function hello(
+  room: MultiplayerRoom,
+  ws: FakeWebSocket,
+  key: string,
+  name: string,
+  atMs = Date.now(),
+): Promise<void> {
+  vi.setSystemTime(atMs);
+  await room.webSocketMessage(
+    ws,
+    JSON.stringify({ type: "hello", key, name, revision: CHALLENGE_REVISION, protocol: ROOM.PROTOCOL }),
+  );
+}
+
+async function joinFirst(): Promise<{ ctx: FakeDurableObjectState; room: MultiplayerRoom; ws: FakeWebSocket }> {
+  const { ctx, room } = await openRoom();
+  const ws = connect(ctx, room, T0);
+  await hello(room, ws, KEY1, "Ala", T0);
+  return { ctx, room, ws };
+}
+
+beforeEach(() => {
+  installCloudflareGlobals();
+  vi.useFakeTimers();
+  vi.setSystemTime(T0);
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+const rateLimit = (success = true, keys: string[] = []) => ({
+  limit: (options: { key: string }) => {
+    keys.push(options.key);
+    return Promise.resolve({ success });
+  },
+});
+
+const unusedDay = (): RemoteDay => {
+  throw new Error("the challenge is not used here");
+};
+const unusedRoom = (): RemoteRoom => {
+  throw new Error("the room is not used here");
+};
+
+describe("a room in the host's runtime", () => {
+  it("keeps the room in one SQLite row, refuses a second room and sets its idle alarm", async () => {
+    const ctx = createFakeDurableObjectState(CODE);
+    const room = newRoom(ctx);
+    expect(ctx.autoResponse).toEqual({ request: "ping", response: "pong" });
+    expect(await room.create(HILL, T0)).toBe(true);
+    expect(await room.create(HILL, T0 + 1)).toBe(false);
+    expect(stored(ctx)).toMatchObject({ code: CODE, hillId: HILL, phase: "lobby", ended: false });
+    expect(ctx.alarmMs).toBe(T0 + ROOM.IDLE_ROOM_MS);
+  });
+
+  it("refuses a code with no living room by reading only, and an upgrade that is not a WebSocket", async () => {
+    const ctx = createFakeDurableObjectState("YYYYY");
+    const room = newRoom(ctx);
+    const missing = room.fetch(
+      new Request("https://game.example/api/rooms/YYYYY", { headers: { Upgrade: "websocket" } }),
+    );
+    expect(missing.status).toBe(404);
+    expect(await missing.json()).toEqual({ error: "notFound" });
+    expect(ctx.database.prepare("SELECT name FROM sqlite_master").all()).toEqual([]);
+    expect(changes(ctx)).toEqual([]);
+
+    const { ctx: live, room: living } = await openRoom();
+    const plain = living.fetch(new Request(`https://game.example/api/rooms/${CODE}`));
+    expect(plain.status).toBe(400);
+    expect(await plain.json()).toEqual({ error: "badRequest" });
+    expect(live.sockets).toEqual([]);
+  });
+
+  it("joins a player with hello, hashes the key at once and sends each connection its own view", async () => {
+    const { ctx, room, ws: first } = await joinFirst();
+    expect(first.lastMessage()).toMatchObject({
+      type: "room",
+      view: {
+        code: CODE,
+        players: [{ name: "Ala", host: true, ready: false, own: true }],
+      },
+    });
+    expect(first.sent.join(" ")).not.toContain(KEY1);
+    expect(first.deserializeAttachment()).toMatchObject({ player: hashOf(KEY1) });
+    expect(stored(ctx)).toMatchObject({ hostId: hashOf(KEY1), players: [{ id: hashOf(KEY1), name: "Ala" }] });
+    expect(changes(ctx).some((query) => query.startsWith("UPDATE"))).toBe(true);
+
+    const second = connect(ctx, room, T0 + 10);
+    await hello(room, second, KEY2, "Ola", T0 + 10);
+    expect(first.lastMessage()).toMatchObject({
+      type: "room",
+      view: {
+        players: [
+          { name: "Ala", host: true, own: true },
+          { name: "Ola", own: false },
+        ],
+      },
+    });
+    expect(second.lastMessage()).toMatchObject({
+      type: "room",
+      view: {
+        players: [
+          { name: "Ala", host: true, own: false },
+          { name: "Ola", own: true },
+        ],
+      },
+    });
+  });
+
+  it("replaces an earlier connection of the same player with a close code of its own", async () => {
+    const { ctx, room, ws: first } = await joinFirst();
+    const second = connect(ctx, room, T0 + 1000);
+    await hello(room, second, KEY1, "Ala", T0 + 1000);
+    expect(first.closeCalls.at(-1)?.code).toBe(ROOM_CLOSE_CODES.replaced);
+    expect(first.deserializeAttachment()).toMatchObject({ player: null });
+    expect(stored(ctx)).toMatchObject({
+      hostId: hashOf(KEY1),
+      players: [{ id: hashOf(KEY1), name: "Ala", connected: true }],
+    });
+    await room.webSocketClose(first, ROOM_CLOSE_CODES.replaced, "replaced");
+    expect(stored(ctx)).toMatchObject({ players: [{ name: "Ala", connected: true }] });
+    expect(second.lastMessage()).toMatchObject({ type: "room", view: { players: [{ own: true }] } });
+  });
+
+  it("closes a connection whose first message is not hello, or whose hello is refused", async () => {
+    const { ctx, room } = await openRoom();
+    ctx.statements.length = 0;
+    const quiet = connect(ctx, room, T0);
+    vi.setSystemTime(T0 + 1);
+    await room.webSocketMessage(quiet, JSON.stringify({ type: "start" }));
+    expect(quiet.closeCalls.at(-1)?.code).toBe(ROOM_CLOSE_CODES.noHello);
+    expect(changes(ctx)).toEqual([]);
+
+    const rude = connect(ctx, room, T0 + 2);
+    await hello(room, rude, KEY1, "kurwa", T0 + 3);
+    expect(rude.messages().at(-1)).toMatchObject({ type: "refused", reason: "badName" });
+    expect(rude.closeCalls.at(-1)?.code).toBe(ROOM_CLOSE_CODES.refused);
+    expect(stored(ctx)).toMatchObject({ players: [] });
+  });
+
+  it("refuses a message with a reason and keeps the connection and the state as they were", async () => {
+    const { ctx, room, ws: host } = await joinFirst();
+    const other = connect(ctx, room, T0 + 10);
+    await hello(room, other, KEY2, "Ola", T0 + 10);
+    ctx.statements.length = 0;
+    vi.setSystemTime(T0 + 20);
+    await room.webSocketMessage(other, JSON.stringify({ type: "start" }));
+    expect(other.messages().at(-1)).toMatchObject({ type: "refused", reason: "notHost" });
+    expect(other.closeCalls).toEqual([]);
+    expect(host.closeCalls).toEqual([]);
+    expect(changes(ctx)).toEqual([]);
+  });
+
+  it("writes nothing when the event leaves the room as it was", async () => {
+    const { ctx, room, ws } = await joinFirst();
+    vi.setSystemTime(T0 + 100);
+    await room.webSocketMessage(ws, JSON.stringify({ type: "ready", ready: true }));
+    expect(stored(ctx)).toMatchObject({ players: [{ ready: true }] });
+    ctx.statements.length = 0;
+    vi.setSystemTime(T0 + 100);
+    await room.webSocketMessage(ws, JSON.stringify({ type: "ready", ready: true }));
+    expect(changes(ctx)).toEqual([]);
+  });
+
+  it("closes a connection that sends a message outside the protocol", async () => {
+    const { room, ws } = await joinFirst();
+    vi.setSystemTime(T0 + 100);
+    await room.webSocketMessage(ws, "not JSON");
+    expect(ws.closeCalls.at(-1)?.code).toBe(ROOM_CLOSE_CODES.badMessage);
+  });
+
+  it("closes the leaver's connection and hands the room to the next player", async () => {
+    const { ctx, room, ws: host } = await joinFirst();
+    const other = connect(ctx, room, T0 + 10);
+    await hello(room, other, KEY2, "Ola", T0 + 10);
+    vi.setSystemTime(T0 + 20);
+    await room.webSocketMessage(host, JSON.stringify({ type: "leave" }));
+    expect(host.closeCalls.at(-1)?.code).toBe(1000);
+    expect(stored(ctx)).toMatchObject({ hostId: hashOf(KEY2), players: [{ id: hashOf(KEY2) }] });
+    expect(other.lastMessage()).toMatchObject({
+      type: "room",
+      view: { hostId: "p2", players: [{ name: "Ola", host: true, own: true }] },
+    });
+    await room.webSocketClose(host, 1000, "left");
+    expect(stored(ctx)).toMatchObject({ hostId: hashOf(KEY2), players: [{ id: hashOf(KEY2) }] });
+  });
+
+  it("catches an error of a message handler, logs no message content and restores the stored state", async () => {
+    const { ctx, room, ws } = await joinFirst();
+    const before = stored(ctx);
+    const message = JSON.stringify({ type: "ready", ready: true });
+    const errorSpy = vi.mocked(console.error).mockImplementation(() => undefined);
+    ws.failSend = true;
+    vi.setSystemTime(T0 + 100);
+    await room.webSocketMessage(ws, message);
+    expect(stored(ctx)).toEqual(before);
+    expect(errorSpy).toHaveBeenCalled();
+    const logged = errorSpy.mock.calls.flatMap((args) => args.map(String)).join(" ");
+    expect(logged).not.toContain(message);
+    expect(logged).not.toContain(KEY1);
+  });
+
+  it("starts a round, refuses a jump sent too soon and takes the jump the game computes", async () => {
+    const { ctx, room, ws } = await joinFirst();
+    const startAt = T0 + 1000;
+    vi.setSystemTime(startAt);
+    await room.webSocketMessage(ws, JSON.stringify({ type: "start" }));
+    const view = field(ws.lastMessage(), "view");
+    const seed = field(view, "seed");
+    const startsAtMs = field(view, "roundStartsAtMs");
+    expect(typeof seed).toBe("number");
+    expect(typeof startsAtMs).toBe("number");
+    if (typeof seed !== "number" || typeof startsAtMs !== "number") throw new TypeError("the round did not start");
+
+    const { inputs, logic } = pilotJump(HILL, seed, 1);
+    const encoded = encodeInputs(inputs);
+    await room.webSocketMessage(ws, JSON.stringify({ type: "jump", round: 1, inputs: encoded }));
+    expect(ws.lastMessage()).toMatchObject({ type: "refused", reason: "tooFast" });
+    expect(ws.closeCalls).toEqual([]);
+    expect(stored(ctx)).toMatchObject({ phase: "round", players: [{ jumps: [null, null] }] });
+
+    const frameMs = (logic.frame / ROOM.FRAMES_PER_SECOND) * 1000;
+    vi.setSystemTime(startsAtMs + frameMs + 1);
+    await room.webSocketMessage(ws, JSON.stringify({ type: "jump", round: 1, inputs: encoded }));
+    expect(ws.lastMessage()).toMatchObject({
+      type: "room",
+      view: {
+        phase: "between",
+        players: [
+          {
+            scores: [
+              {
+                distanceM: logic.distanceM,
+                points: logic.points,
+                fell: logic.fallType !== 0,
+              },
+              null,
+            ],
+          },
+        ],
+      },
+    });
+  });
+
+  it("disconnects a player on close and ignores closes that were already handled", async () => {
+    const { ctx, room, ws } = await joinFirst();
+    vi.setSystemTime(T0 + 200);
+    await room.webSocketClose(ws, 1000, "bye");
+    expect(stored(ctx)).toMatchObject({ players: [{ name: "Ala", connected: false }] });
+    expect(ws.closeCalls.at(-1)?.code).toBe(1000);
+
+    const fresh = connect(ctx, room, T0 + 300);
+    await room.webSocketClose(fresh, 1000, "bye");
+    expect(stored(ctx)).toMatchObject({ players: [{ name: "Ala", connected: false }] });
+  });
+
+  it("closes a connection whose room is gone", async () => {
+    const ctx = createFakeDurableObjectState(CODE);
+    const room = newRoom(ctx);
+    const ws = createFakeWebSocket();
+    ws.serializeAttachment({ player: null, openedAtMs: T0, messages: [] });
+    vi.setSystemTime(T0 + 1);
+    await room.webSocketMessage(ws, JSON.stringify({ type: "start" }));
+    expect(ws.closeCalls.at(-1)?.code).toBe(ROOM_CLOSE_CODES.ended);
+  });
+});
+
+describe("the alarm and round heartbeat", () => {
+  it("counts a connection silent for more than 25 s of a round as lost, then ends the round after its 15 s hold", async () => {
+    const { ctx, room, ws: host } = await joinFirst();
+    const guest = connect(ctx, room, T0);
+    await hello(room, guest, KEY2, "Ola", T0);
+    vi.setSystemTime(T0 + 1000);
+    await room.webSocketMessage(host, JSON.stringify({ type: "start" }));
+    expect(ctx.alarmMs).toBe(T0 + 1000 + 25_000);
+    const seed = field(field(host.lastMessage(), "view"), "seed");
+    if (typeof seed !== "number") throw new TypeError("the round has no seed");
+    const { inputs, logic } = pilotJump(HILL, seed, 1);
+    const jumpAtMs = T0 + 1000 + (logic.frame / ROOM.FRAMES_PER_SECOND) * 1000 + 1;
+    vi.setSystemTime(jumpAtMs);
+    await room.webSocketMessage(host, JSON.stringify({ type: "jump", round: 1, inputs: encodeInputs(inputs) }));
+    expect(stored(ctx)).toMatchObject({ phase: "round" });
+    ctx.ping(host, T0 + 20_000);
+
+    vi.setSystemTime(T0 + 26_000);
+    await room.alarm();
+    expect(guest.closeCalls.at(-1)?.code).toBe(ROOM_CLOSE_CODES.lost);
+    expect(stored(ctx)).toMatchObject({
+      phase: "round",
+      players: [
+        { name: "Ala", connected: true },
+        { name: "Ola", connected: false, holdUntilMs: T0 + 26_000 + ROOM.ROUND_DISCONNECT_MS },
+      ],
+    });
+    expect(host.lastMessage()).toMatchObject({
+      type: "room",
+      view: { round: 1, players: [{ connected: true }, { connected: false }] },
+    });
+    expect(ctx.alarmMs).toBe(T0 + 26_000 + ROOM.ROUND_DISCONNECT_MS);
+
+    vi.setSystemTime(T0 + 26_000 + ROOM.ROUND_DISCONNECT_MS);
+    await room.alarm();
+    expect(stored(ctx)).toMatchObject({
+      phase: "between",
+      players: [
+        { name: "Ala", connected: true },
+        { name: "Ola", connected: false },
+      ],
+    });
+    expect(ctx.alarmMs).toBe(T0 + 26_000 + ROOM.IDLE_ROOM_MS);
+  });
+
+  it("wakes again 25 s into a round without writing when nothing changed", async () => {
+    const { ctx, room, ws } = await joinFirst();
+    vi.setSystemTime(T0 + 1000);
+    await room.webSocketMessage(ws, JSON.stringify({ type: "start" }));
+    ctx.ping(ws, T0 + 20_000);
+    ctx.statements.length = 0;
+    vi.setSystemTime(T0 + 26_000);
+    await room.alarm();
+    expect(ctx.alarmMs).toBe(T0 + 1000 + 2 * 25_000);
+    expect(changes(ctx)).toEqual([]);
+  });
+
+  it("closes connections that never said hello and deletes the room when it ends", async () => {
+    const { ctx, room, ws } = await joinFirst();
+    const silent = connect(ctx, room, T0);
+    vi.setSystemTime(T0 + ROOM.IDLE_ROOM_MS);
+    await room.alarm();
+    expect(silent.closeCalls.at(-1)?.code).toBe(ROOM_CLOSE_CODES.noHello);
+    expect(ws.lastMessage()).toMatchObject({ type: "room", view: { ended: true } });
+    expect(ws.closeCalls.at(-1)?.code).toBe(ROOM_CLOSE_CODES.ended);
+    expect(ctx.deleted).toBe(1);
+    expect(ctx.alarmMs).toBeNull();
+    expect(ctx.database.prepare("SELECT name FROM sqlite_master").all()).toEqual([]);
+  });
+});
+
+describe("the Worker entry", () => {
+  it("makes a room under its own network limit and answers other paths with an uncached 404", async () => {
+    const rooms = new Map<string, { room: MultiplayerRoom; ctx: FakeDurableObjectState }>();
+    const keys: string[] = [];
+    const env = {
+      CHALLENGE_DAYS: { getByName: unusedDay },
+      ROOMS: {
+        getByName: (code: string) => {
+          let known = rooms.get(code);
+          if (known === undefined) {
+            const ctx = createFakeDurableObjectState(code);
+            known = { room: newRoom(ctx), ctx };
+            rooms.set(code, known);
+          }
+          return {
+            create: (hillId: string, nowMs: number) => known.room.create(hillId, nowMs),
+            fetch: (request: Request) => Promise.resolve(known.room.fetch(request)),
+          };
+        },
+      },
+      API_LIMIT: rateLimit(),
+      START_LIMIT: rateLimit(),
+      ROOM_LIMIT: rateLimit(true, keys),
+      JOIN_LIMIT: rateLimit(),
+    };
+    const made = await worker.fetch(
+      new Request("https://game.example/api/rooms", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${KEY1}`, "CF-Connecting-IP": "203.0.113.7" },
+      }),
+      env,
+    );
+    expect(made.status).toBe(200);
+    const body = (await made.json()) as unknown;
+    expect(field(body, "code")).toMatch(/^[34679ACDEFGHJKMNPQRTUVWXY]{5}$/);
+    expect(made.headers.get("Cache-Control")).toBe("no-store");
+    expect(keys).toEqual(["203.0.113.7"]);
+    expect(rooms.size).toBe(1);
+
+    const missing = await worker.fetch(new Request("https://game.example/nope"), env);
+    expect(missing.status).toBe(404);
+    expect(missing.headers.get("Cache-Control")).toBe("no-store");
+  });
+
+  it("answers too many requests as tooMany and a failure as failed, without details", async () => {
+    const env = {
+      CHALLENGE_DAYS: { getByName: unusedDay },
+      ROOMS: { getByName: unusedRoom },
+      API_LIMIT: rateLimit(),
+      START_LIMIT: rateLimit(),
+      ROOM_LIMIT: rateLimit(false),
+      JOIN_LIMIT: rateLimit(false),
+    };
+    const limited = await worker.fetch(
+      new Request("https://game.example/api/rooms", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${KEY1}`, "CF-Connecting-IP": "203.0.113.8" },
+      }),
+      env,
+    );
+    expect(limited.status).toBe(429);
+    expect(await limited.json()).toEqual({ error: "tooMany" });
+
+    const errorSpy = vi.mocked(console.error).mockImplementation(() => undefined);
+    const failing = {
+      ...env,
+      ROOM_LIMIT: rateLimit(true),
+      ROOMS: { getByName: unusedRoom },
+    };
+    const broken = await worker.fetch(
+      new Request("https://game.example/api/rooms", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${KEY1}`, "CF-Connecting-IP": "203.0.113.9" },
+      }),
+      failing,
+    );
+    expect(broken.status).toBe(500);
+    expect(await broken.json()).toEqual({ error: "failed" });
+    expect(broken.headers.get("Cache-Control")).toBe("no-store");
+    expect(errorSpy).toHaveBeenCalled();
+  });
+});
+
+describe("the test host", () => {
+  it("gives the Worker the stand-in Durable Object class", () => {
+    expect(typeof DurableObject).toBe("function");
+  });
+});
