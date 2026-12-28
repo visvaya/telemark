@@ -40,11 +40,11 @@ import type { OfflineState } from "../pwa/offline-state";
 import type { KeepOutcome } from "./use-replay-shelf";
 import type { Privacy } from "./start-privacy";
 import { useConsent } from "./use-consent";
-import { MenuScreen } from "./menu-screen";
+import { MenuScreen, type MenuScreenTarget } from "./menu-screen";
 import { OutfitScreen } from "./outfit-screen";
-import type { SetupFolds, SetupList } from "./individual-setup";
+import type { SetupFolds } from "./setup-parts";
 import { ReplaysScreen } from "./replays-screen";
-import { ChallengeRoute, type ChallengeRouteScreen } from "./challenge-route";
+import { ChallengeRoute } from "./challenge-route";
 import { useChallenge } from "./use-challenge";
 import { screenTitle } from "./screen-title";
 import type { OriginalSoundFiles } from "./settings-controls";
@@ -60,38 +60,15 @@ import { importGameFiles, restoreGameFiles } from "./game-files-startup";
 import { useCompetition } from "./use-competition";
 import { recordSaveOf, type RecordWrite } from "./record-save";
 import type { RecordSave } from "../render/jump-view";
-import { CompetitionSetupScreen } from "./competition-setup-screen";
 import { CompetitionScreen } from "./competition-screen";
 import { CupEndScreen, CupStandingsScreen } from "./cup-screens";
 import { contestDescription, contestMenuLine, missingHillsMessage } from "./contest-description";
 import type { ChosenContest } from "./competition-setup-screen";
+import { extraContestScreen, type ExtraContext } from "./contest-extra-screens";
+import { useContestFlow } from "./use-contest-flow";
+import type { Screen } from "./app-screen";
 import { CONTEST_FILE_MAX_BYTES, readContestFile } from "../storage/contest-file";
 import { BASE_ENTRY, backMove, historyState, readHistoryState, showMove, type HistoryScreen } from "./back-history";
-
-type Screen =
-  | { kind: "menu" }
-  | { kind: "hills" }
-  | { kind: "hill"; hill: HillChoice }
-  | { kind: "outfit" }
-  | { kind: "howto" }
-  | { kind: "install" }
-  | { kind: "about" }
-  | { kind: "privacy" }
-  | { kind: "more" }
-  | { kind: "settings" }
-  | { kind: "replays" }
-  /** A jump screen; with a replay of the original, it plays that first and says what is to be known of it. */
-  | { kind: "jump"; hill: HillChoice; replay?: ReplaySource; replayNote?: string | undefined; fromChallenge?: true }
-  | ChallengeRouteScreen
-  | { kind: "contest-setup" }
-  /** The board of the competition between its jumps. */
-  | { kind: "contest"; hill: HillChoice }
-  /** A jump of the competition. */
-  | { kind: "contest-jump"; hill: HillChoice }
-  /** The cup standings between two competitions of a world cup. */
-  | { kind: "cup-standings"; teams: boolean }
-  /** The end of a world cup: the podium and the final standings. */
-  | { kind: "cup-end"; teams: boolean };
 
 interface SideProps {
   kind: "howto" | "install" | "about" | "settings";
@@ -470,33 +447,26 @@ function useSettings({ language, signFont }: Settings, update: ReturnType<typeof
 }
 
 /** What the screens with a jump, and those of a competition and the challenge, take from the application. */
-interface PlayContext {
-  contest: ReturnType<typeof useCompetition>;
-  save: SaveData;
+interface PlayContext extends ExtraContext {
   recordSave: RecordSave;
-  onSettings: (change: Partial<Settings>) => void;
   onFinished: (hill: HillChoice, result: JumpResult, recording: JumpRecording, holder?: string | number) => void;
   keepJump: (hill: HillChoice, jump: FinishedJump) => KeepOutcome;
-  hills: readonly HillChoice[];
-  navigated: boolean;
   diagnostics: boolean;
   offline: OfflineState | null;
   sounds: PageSounds;
-  back: () => void;
   setEscapeAction: (action: BackAction | null) => void;
-  /** For each kind, the line of what a new competition would replace: the kept one, or one this game cannot read. */
-  replaced: Readonly<Record<CompetitionKind, string | null>>;
-  readContest: (file: File) => Promise<ChosenContest>;
-  setupFolds: SetupFolds;
 }
 
 /** The screens of a competition: its setup, the board between its jumps, and its jumps; null for other screens. */
 function contestScreen(screen: Screen, c: PlayContext): ReactElement | null {
+  const extra = extraContestScreen(screen, c);
+  if (extra) return extra;
   if (screen.kind === "contest-jump" && c.contest.jump) {
     const hill = screen.hill;
+    const jump = c.contest.jump;
     return (
       <JumpScreen
-        key={c.contest.jump.key}
+        key={jump.key}
         hill={hill}
         record={c.save.records[hill.id]}
         recordSave={c.recordSave}
@@ -504,12 +474,11 @@ function contestScreen(screen: Screen, c: PlayContext): ReactElement | null {
         onSettings={c.onSettings}
         onFinished={(result, recording) => {
           // A player's competition jump counts for the hill record as a training jump does; a computer's never.
-          const jump = c.contest.jump;
-          if (jump?.contest.cpu !== null) return;
+          if (jump.contest.cpu !== null) return;
           c.contest.onPlayerResult(result);
           c.onFinished(hill, result, recording, jump.contest.holder);
         }}
-        onKeepJump={(jump) => c.keepJump(hill, jump)}
+        onKeepJump={(keptJump) => c.keepJump(hill, keptJump)}
         hills={c.hills}
         records={c.save.records}
         onPickHill={() => undefined}
@@ -521,7 +490,7 @@ function contestScreen(screen: Screen, c: PlayContext): ReactElement | null {
         openingNote=""
         recordGhost={null}
         offline={c.offline}
-        contest={c.contest.jump.contest}
+        contest={{ ...jump.contest, onLeave: c.askLeave }}
         sounds={c.sounds}
         setEscapeAction={c.setEscapeAction}
       />
@@ -534,7 +503,7 @@ function contestScreen(screen: Screen, c: PlayContext): ReactElement | null {
         run={run}
         onNext={c.contest.nextCompetition}
         onEnd={c.contest.end}
-        onLeave={c.contest.leave}
+        onLeave={c.askLeave}
         onFinish={c.contest.finish}
         focusOnEntry={c.navigated}
       />
@@ -546,7 +515,7 @@ function contestScreen(screen: Screen, c: PlayContext): ReactElement | null {
         run={run}
         onAgain={() => c.contest.again(c.save.settings.pointsRule)}
         onStandings={c.contest.standings}
-        onMenu={c.contest.finish}
+        onMenu={c.askLeave}
         focusOnEntry={c.navigated}
       />
     );
@@ -561,32 +530,13 @@ function contestScreen(screen: Screen, c: PlayContext): ReactElement | null {
         onNext={c.contest.next}
         onAgain={() => c.contest.again(c.save.settings.pointsRule)}
         onStandings={c.contest.standings}
-        onMenu={c.contest.finish}
-        onLeave={c.contest.leave}
-        onFinish={c.contest.finish}
+        onMenu={c.askLeave}
+        onLeave={c.askLeave}
         focusOnEntry={c.navigated}
         halfMetres={c.save.settings.halfMetreDistances}
       />
     );
   }
-  if (screen.kind === "contest-setup") {
-    return (
-      <CompetitionSetupScreen
-        hills={c.hills}
-        records={c.save.records}
-        playerOutfit={c.save.settings.outfit}
-        settings={c.save.settings.competition}
-        onChange={(competition) => c.onSettings({ competition })}
-        folds={c.setupFolds}
-        onStart={(hills) => c.contest.start(hills, c.save.settings.competition, c.save.settings.pointsRule)}
-        onBack={c.back}
-        focusOnEntry={c.navigated}
-        kept={c.replaced}
-        onReadFile={c.readContest}
-      />
-    );
-  }
-
   return null;
 }
 
@@ -642,10 +592,13 @@ function useKeptContest(
   const contest = useCompetition(show, save.settings.outfit, (kind, kept) =>
     update((prev) => withContest(prev, kind, kept)),
   );
-  const [folded, setFolded] = useState({ players: false, cpus: false });
-  const setupFolds = {
+  const [folded, setFolded] = useState<Record<string, boolean>>({});
+  const [expanded, setExpanded] = useState<Record<string, boolean>>({});
+  const setupFolds: SetupFolds = {
     folded,
-    onFold: (list: SetupList) => setFolded((now) => ({ ...now, [list]: !now[list] })),
+    expanded,
+    onFold: (section) => setFolded((now) => ({ ...now, [section]: now[section] !== true })),
+    onExpand: (list) => setExpanded((now) => ({ ...now, [list]: now[list] !== true })),
   };
   const kept = COMPETITION_KINDS.flatMap((kind) => {
     const saved = save.contests[kind];
@@ -792,6 +745,28 @@ function moreScreen(
   );
 }
 
+/** Opens a screen chosen in the menu, telling a new competition's kind before it shows. */
+function openFromMenu(
+  next: MenuScreenTarget,
+  competitionKind: CompetitionKind | undefined,
+  save: SaveData,
+  onSettings: (change: Partial<Settings>) => void,
+  navigate: (next: Screen) => void,
+): void {
+  if (next === "contest-setup") {
+    if (competitionKind === undefined) return;
+    onSettings({ competition: { ...save.settings.competition, kind: competitionKind } });
+    navigate({ kind: "contest-setup", competitionKind });
+    return;
+  }
+  if (next === "contest-resume") {
+    if (competitionKind === undefined) return;
+    navigate({ kind: "contest-resume", competitionKind });
+    return;
+  }
+  navigate({ kind: next });
+}
+
 interface AppProps {
   /** Whether the address of the page asked for the diagnostics of the jump loop. */
   diagnostics: boolean;
@@ -834,6 +809,8 @@ export function App({ diagnostics, privacy }: AppProps) {
     onBack: back,
     focusOnEntry: navigated,
   });
+  const flow = useContestFlow(show, keptContest.resumeKept);
+
   const context: PlayContext = {
     ...keptContest,
     save,
@@ -847,6 +824,7 @@ export function App({ diagnostics, privacy }: AppProps) {
     offline: offline.state,
     sounds,
     back,
+    ...flow,
     setEscapeAction,
   };
   const contestShown = contestScreen(screen, context);
@@ -904,15 +882,11 @@ export function App({ diagnostics, privacy }: AppProps) {
       replaysNotStored={replays.notStored}
       offline={offline}
       onOpen={(next, competitionKind) => {
-        if (next === "contest-setup" && competitionKind !== undefined) {
-          onSettings({ competition: { ...save.settings.competition, kind: competitionKind } });
-        }
         // Entering training from the menu starts at its heading; the remembered page and hill still come back.
         if (next === "hills") training.clearFocus();
-        show({ kind: next });
+        openFromMenu(next, competitionKind, save, onSettings, flow.navigate);
       }}
       kept={keptContest.kept.map(({ kind, menuLine }) => ({ kind, line: menuLine }))}
-      onResume={keptContest.resumeKept}
       focusOnEntry={navigated}
       language={languageChoice}
       updateDeferred={updateDeferred.deferred}

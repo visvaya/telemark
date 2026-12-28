@@ -12,7 +12,14 @@ import {
   press,
   TEXT,
 } from "./support/app";
-import { openTeamMembers, openTeamSetup, startCpuCup, startCpuTeamCup, teamBox } from "./support/competition";
+import {
+  openTeamEditor,
+  openTeamMembers,
+  openTeamSetup,
+  startCpuCup,
+  startCpuTeamCup,
+  teamBox,
+} from "./support/competition";
 import { expect, test } from "./support/fixtures";
 import { foldAllGroups, openSeededReplays } from "./support/replays";
 
@@ -133,16 +140,17 @@ test("the setup and the board of a team competition pass an axe WCAG 2.2 AA scan
   await openMenu(page);
   await openTeamSetup(page, traits);
   await scan(page, "team competition setup", result);
-  // The name fields of the team and its jumpers, the lists of a team's jumpers shown with one of them a player,
-  // the team's colours open, and the one team left on, which is locked.
-  await expect(page.getByRole("textbox", { name: "Nazwa drużyny: Finlandia" })).toBeVisible();
+  // The name field of the team, its jumpers with one of them a player, and the team's colours.
+  await openTeamEditor(page, traits, "Finlandia");
+  await expect(page.getByRole("textbox", { name: "Nazwa drużyny" })).toBeVisible();
   await openTeamMembers(page, traits, "Finlandia");
   await expect(page.getByRole("textbox", { name: "Imię zawodnika: Aatu Lehtovaara" })).toBeVisible();
   await page.getByRole("combobox", { name: "Sterowanie: Aatu Lehtovaara" }).selectOption({ label: "gracz" });
-  await press(page.getByRole("button", { name: "Edycja kolorów drużyny: Finlandia" }), traits);
-  await expect(page.getByRole("group", { name: "Kolory drużyny: Finlandia" })).toBeVisible();
-  for (const team of ["Drużyna 1", "Norwegia", "Austria"]) await press(teamBox(page, team), traits);
+  await expect(page.getByRole("group", { name: "Finlandia", exact: true })).toBeVisible();
   await scan(page, "team competition setup with a team's jumpers and colours", result);
+  await press(button(page, "Gotowe"), traits);
+  for (const team of ["Drużyna 1", "Norwegia", "Austria"]) await press(teamBox(page, team), traits);
+  await scan(page, "team competition setup with one team", result);
   await press(button(page, TEXT.contestStart), traits);
   await expect(button(page, TEXT.contestNext)).toBeVisible();
   await scan(page, "team competition board", result);
@@ -150,6 +158,7 @@ test("the setup and the board of a team competition pass an axe WCAG 2.2 AA scan
   expect(result.scanned).toEqual([
     "team competition setup",
     "team competition setup with a team's jumpers and colours",
+    "team competition setup with one team",
     "team competition board",
   ]);
 });
@@ -161,9 +170,8 @@ test("the setup of an individual competition with a jumper's editor open and a l
   const result: Scan = { scanned: [], unverified: [] };
   await openMenu(page);
   await openCompetitionSetup(page, traits);
-  await press(button(page, "Edycja zawodnika: Aatu Lehtovaara"), traits);
-  await expect(page.getByRole("group", { name: "Edycja zawodnika: Aatu Lehtovaara" })).toBeVisible();
-  await press(button(page, "Gracze"), traits);
+  await press(page.getByRole("button", { name: /^Aatu Lehtovaara/ }), traits);
+  await expect(page.getByRole("heading", { name: "Rywal", level: 1 })).toBeVisible();
   await scan(page, "competition setup with a jumper's editor", result);
   await recordUnverified(testInfo, result.unverified);
   expect(result.scanned).toEqual(["competition setup with a jumper's editor"]);

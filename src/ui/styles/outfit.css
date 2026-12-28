@@ -172,27 +172,6 @@
   }
 }
 
-/* Inside the setup of a competition the editor shares the column with the fields above it. */
-.contest-jumper-editor .outfit-editor,
-.contest-team-outfit .outfit-editor {
-  gap: 12px;
-}
-
-.contest-jumper-editor .outfit-preview,
-.contest-team-outfit .outfit-preview {
-  max-width: 100%;
-}
-
-.contest-jumper-editor .swatches,
-.contest-team-outfit .swatches {
-  max-width: calc(6 * 52px + 5 * 4px);
-}
-
-.contest-jumper-editor .swatch,
-.contest-team-outfit .swatch {
-  height: 44px;
-}
-
 @media (forced-colors: active) {
   .swatch {
     forced-color-adjust: none;

@@ -13,6 +13,16 @@ describe("history entries of the screens", () => {
     expect(readHistoryState({ screen: "contest-jump", depth: 3 })).toEqual({ screen: "contest-jump", depth: 3 });
     expect(readHistoryState({ screen: "more", depth: 1 })).toEqual({ screen: "more", depth: 1 });
     expect(readHistoryState({ screen: "privacy", depth: 2 })).toEqual({ screen: "privacy", depth: 2 });
+    for (const screen of [
+      "rival-edit",
+      "rival-outfit",
+      "team-edit",
+      "contest-resume",
+      "contest-replace",
+      "contest-leave",
+    ] as const) {
+      expect(readHistoryState({ screen, depth: 2 })).toEqual({ screen, depth: 2 });
+    }
     expect(readHistoryState(BASE_ENTRY)).toEqual(BASE_ENTRY);
     expect(readHistoryState(null)).toBeNull();
     expect(readHistoryState("menu")).toBeNull();
@@ -109,5 +119,9 @@ describe("how another screen changes the history", () => {
 
   it("shows the podium on the final standings' own entry", () => {
     expect(showMove("cup-standings", "cup-end", 3, "contest")).toEqual({ kind: "replace", depth: 3 });
+  });
+
+  it("puts the board started over a saved competition in place of the replace question", () => {
+    expect(showMove("contest-replace", "contest", 3, "contest-setup")).toEqual({ kind: "replace", depth: 3 });
   });
 });

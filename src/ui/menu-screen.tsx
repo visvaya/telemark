@@ -13,7 +13,6 @@ import { MenuVersion, useMenuVersion, type MenuVersionView } from "./menu-versio
 import { UpdateDialog } from "./update-dialog";
 import { typeset } from "./typeset";
 import { useEntryFocus } from "./use-entry-focus";
-import { useNote } from "./use-note";
 import { TOUCH_QUERY, useMediaQuery } from "./use-media-query";
 import type { OfflineSupportView } from "./use-offline-state";
 
@@ -37,7 +36,16 @@ interface KeptContest {
 }
 
 /** A screen the menu opens, other than a competition setup, which carries its kind. */
-type MenuScreenTarget = "hills" | "challenge" | "replays" | "outfit" | "settings" | "howto" | "more" | "contest-setup";
+export type MenuScreenTarget =
+  | "hills"
+  | "challenge"
+  | "replays"
+  | "outfit"
+  | "settings"
+  | "howto"
+  | "more"
+  | "contest-setup"
+  | "contest-resume";
 
 interface Props {
   /** A message shown as the screen appears, such as the game files kept from an earlier visit being unreadable. */
@@ -51,8 +59,6 @@ interface Props {
   onOpen: (screen: MenuScreenTarget, competitionKind?: CompetitionKind) => void;
   /** The kept competitions, one of each kind at most. */
   kept: readonly KeptContest[];
-  /** Goes on with the kept competition of the kind; gives back why it cannot instead. */
-  onResume: (kind: CompetitionKind) => string | null;
   /** Whether the heading takes the keyboard focus when the screen appears. */
   focusOnEntry: boolean;
   language: LanguageSetting;
@@ -157,7 +163,6 @@ export function MenuScreen({
   offline,
   onOpen,
   kept,
-  onResume,
   focusOnEntry,
   language,
   updateDeferred,
@@ -167,8 +172,7 @@ export function MenuScreen({
   const quitNoteRef = useRef<HTMLParagraphElement>(null);
   useEntryFocus(headingRef, focusOnEntry);
   const touch = useMediaQuery(TOUCH_QUERY);
-  const [message, setMessage] = useNote<{ text: string; error: boolean } | null>(null);
-  const shown = message ?? initialMessage;
+  const shown = initialMessage;
   const [quitRefused, setQuitRefused] = useState(false);
   useEffect(() => {
     if (quitRefused) quitNoteRef.current?.focus();
@@ -196,12 +200,7 @@ export function MenuScreen({
       ? "individual"
       : "team";
   const chooseCompetition = (kind: CompetitionKind) => {
-    if (lineOf(kind) !== undefined) {
-      const refused = onResume(kind);
-      if (refused !== null) setMessage({ text: refused, error: true });
-      return;
-    }
-    onOpen("contest-setup", kind);
+    onOpen(lineOf(kind) === undefined ? "contest-setup" : "contest-resume", kind);
   };
   const competitionEntry = (kind: CompetitionKind): MenuEntry => {
     const line = lineOf(kind);

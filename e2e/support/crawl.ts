@@ -162,15 +162,16 @@ async function replaysScreen(walk: Walk): Promise<void> {
   await refusedImport(walk, "jump.json", other, t.replays.notReplayFile, "replays, a file that is no replay");
 }
 
-/** The setup of a competition, from the menu. */
+/** The setup of an individual competition, from the menu. */
 async function openSetup(walk: Walk): Promise<void> {
   await tap(walk, button(walk, walk.t.competition.kinds.individual));
-  await expect(heading(walk, walk.t.competition.setupTitle)).toBeVisible();
+  await expect(heading(walk, walk.t.competition.kinds.individual)).toBeVisible();
 }
 
-/** Chooses the kind of the competition on its setup screen. */
-async function chooseKind({ page, t }: Walk, kind: "individual" | "team"): Promise<void> {
-  await page.getByRole("combobox", { name: t.competition.kind }).selectOption(kind);
+/** The setup of a team competition, from the menu. */
+async function openTeamSetup(walk: Walk): Promise<void> {
+  await tap(walk, button(walk, walk.t.competition.kinds.team));
+  await expect(heading(walk, walk.t.competition.kinds.team)).toBeVisible();
 }
 
 async function competitionSetup(walk: Walk): Promise<void> {
@@ -179,7 +180,7 @@ async function competitionSetup(walk: Walk): Promise<void> {
   await openSetup(walk);
   await visit("competition setup");
   await tap(walk, button(walk, t.competition.clearHills));
-  await tap(walk, page.getByRole("checkbox", { name: t.competition.playerName(1), exact: true }));
+  await tap(walk, page.getByRole("checkbox", { name: t.competition.takesPart(t.competition.playerName(1)) }));
   await visit("competition setup, nobody and no hill");
   await tap(walk, button(walk, t.competition.selectAllHills));
   await tap(walk, page.getByRole("checkbox", { name: t.competition.doubleCup, exact: true }));
@@ -187,12 +188,15 @@ async function competitionSetup(walk: Walk): Promise<void> {
   await page.locator('input[type="file"]').setInputFiles({ name: "c.json", mimeType: "", buffer: Buffer.from("{}") });
   await expect(page.getByRole("status")).not.toHaveText("");
   await visit("competition setup, a file that is no competition");
-  await chooseKind(walk, "team");
+  await tap(walk, button(walk, t.back));
+  await openTeamSetup(walk);
   await visit("team setup");
   const team = t.competition.teamName(1);
-  await tap(walk, button(walk, t.competition.setMembersOf(team)));
-  await tap(walk, button(walk, t.competition.editColoursOf(team)));
-  await visit("team setup, jumpers and colours open");
+  await tap(walk, page.getByRole("button", { name: new RegExp(`^${escaped(team)}`) }));
+  await expect(heading(walk, team)).toBeVisible();
+  await visit("team edit, jumpers and colours");
+  await tap(walk, page.locator(".contest-member-row").first());
+  await visit("team edit, a jumper open");
 }
 
 /** The button that takes the competition on: the first of the screen's menu. */
@@ -200,10 +204,11 @@ const wayOn = ({ page }: Walk): Locator => page.locator(".screen-actions > butto
 
 /** Leaves the competition on the board for the menu, looking at the question first. */
 async function leaveCompetition(walk: Walk): Promise<void> {
-  const { t, visit } = walk;
+  const { t, page, visit } = walk;
   await tap(walk, button(walk, t.competition.leaveJump));
+  await expect(heading(walk, t.competition.abandonQuestion)).toBeVisible();
   await visit("competition board, the question before leaving");
-  await tap(walk, button(walk, t.competition.abandonLeave));
+  await tap(walk, page.getByRole("button", { name: new RegExp(`^${escaped(t.competition.abandonLeave)}`) }));
   await expect(button(walk, t.menu.training)).toBeVisible();
 }
 
@@ -217,15 +222,17 @@ async function playersBoard(walk: Walk): Promise<void> {
   await visit("competition board, start list");
   await leaveCompetition(walk);
   await visit("menu, with a kept competition");
-  // A team setup opened while an individual competition is kept reaches its replace question by switching kind.
-  await tap(walk, button(walk, t.competition.kinds.team));
-  await expect(heading(walk, t.competition.setupTitle)).toBeVisible();
-  await page.getByRole("combobox", { name: t.competition.kind }).selectOption("individual");
+  // With a competition kept, its menu row opens the resume screen; a new one asks before replacing it.
+  await tap(walk, button(walk, t.competition.kinds.individual));
+  await expect(heading(walk, t.competition.kinds.individual)).toBeVisible();
+  await visit("resume, a saved competition");
+  await tap(walk, page.getByRole("button", { name: new RegExp(`^${escaped(t.competition.newCompetition)}`) }));
+  await expect(heading(walk, t.competition.kinds.individual)).toBeVisible();
+  await visit("new competition, over a saved one");
   await tap(walk, startingWith(walk, t.competition.start));
+  await expect(heading(walk, t.competition.replaceTitle)).toBeVisible();
   await visit("competition setup, the question before replacing");
-  await tap(walk, button(walk, t.competition.replaceNo));
-  await tap(walk, button(walk, t.back));
-  await tap(walk, startingWith(walk, t.competition.kinds.individual));
+  await tap(walk, page.getByRole("button", { name: new RegExp(`^${escaped(t.competition.replaceNo)}`) }));
   await expect(page.getByRole("table").first()).toBeVisible();
 }
 
@@ -301,17 +308,19 @@ async function competitionJump(walk: Walk): Promise<void> {
 async function cup(walk: Walk, kind: "individual" | "team"): Promise<void> {
   const { t, page, visit } = walk;
   await start(walk);
-  await openSetup(walk);
-  await chooseKind(walk, kind);
+  if (kind === "individual") await openSetup(walk);
+  else await openTeamSetup(walk);
   await tap(walk, button(walk, t.competition.clearHills));
   const hillBoxes = page.locator(".contest-hill-group").getByRole("checkbox");
   await tap(walk, hillBoxes.nth(0));
   await tap(walk, hillBoxes.nth(1));
   if (kind === "individual") {
-    await tap(walk, page.getByRole("checkbox", { name: t.competition.playerName(1), exact: true }));
+    await tap(walk, page.getByRole("checkbox", { name: t.competition.takesPart(t.competition.playerName(1)) }));
   } else {
-    const control = page.getByRole("combobox", { name: t.competition.teamControl, exact: true }).first();
+    await tap(walk, page.getByRole("button", { name: new RegExp(`^${escaped(t.competition.teamName(1))}`) }));
+    const control = page.getByRole("combobox", { name: t.competition.teamControl, exact: true });
     await control.selectOption("cpu");
+    await tap(walk, button(walk, t.competition.done));
   }
   await tap(walk, startingWith(walk, t.competition.start));
   await expect(page.getByRole("table").first()).toBeVisible();

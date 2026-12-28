@@ -127,10 +127,10 @@ test("a file the browser cannot read is told on every screen that reads one", as
 
   await openMenu(page);
   await openCompetitionSetup(page, traits);
-  await page.getByLabel("Wczytaj zawody z pliku").setInputFiles({ ...file, name: "zawody.json" });
+  await page.getByLabel("Wczytaj z pliku").setInputFiles({ ...file, name: "zawody.json" });
   await expect(page.getByText(told)).toBeVisible();
   // The chosen file is let go, so choosing the same one again raises a change again.
-  await expect(page.getByLabel("Wczytaj zawody z pliku")).toHaveValue("");
+  await expect(page.getByLabel("Wczytaj z pliku")).toHaveValue("");
 });
 
 /** Stores a record as an earlier visit or another window would have left it, in the game's own schema. */

@@ -7,7 +7,6 @@ import { cupPodium } from "../game/cup-podium";
 import type { CountryCode } from "../render/flags";
 import { UI_TEXT } from "../text/ui-text";
 import { boardSlice } from "./board-rows";
-import { AbandonChoice } from "./abandon-question";
 import { chosenOf, competitorCountry, competitorName, rivalsOf, teamCountry, teamName } from "./competition-names";
 import { ContestFileButton } from "./contest-file-button";
 import { PlaceHead, PlayerArrow, SkippedRow } from "./contest-parts";
@@ -247,7 +246,9 @@ export function CupStandingsScreen({ run, onNext, onEnd, onLeave, onFinish, focu
                 {whole ? T().less : T().wholeTable}
               </button>
             )}
-            <AbandonChoice label={T().leaveJump} onLeave={onLeave} onEnd={onFinish} />
+            <button type="button" className="row pixel-button" onClick={onLeave}>
+              {T().leaveJump}
+            </button>
             <ContestFileButton contest={keptOf(run, "standings")} />
           </>
         )}

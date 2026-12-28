@@ -23,7 +23,6 @@ import { UI_TEXT } from "../text/ui-text";
 import { coverConsentBar } from "./consent-bar";
 import { typeset } from "./typeset";
 import { useNowPlaying } from "./now-playing";
-import { AbandonChoice } from "./abandon-question";
 import { ChallengeExit, useChallengeStage, type ChallengeJumpView } from "./challenge-exit";
 import { AfterJumpHints } from "./jump-overlays";
 import { nextReplaySpeed, replayNote, type JumpRecording, type ReplaySource, type ReplayView } from "./jump-replay";
@@ -169,7 +168,9 @@ function menuOfContest(props: Props, run: ReturnType<typeof useChallengeStage>) 
     onExit: props.onExit,
     contest: contest !== undefined || challenge !== undefined,
     abandon: contest ? (
-      <AbandonChoice label={UI_TEXT.competition.leaveJump} onLeave={contest.onLeave} onEnd={contest.onEnd} />
+      <button type="button" className="row pixel-button" onClick={contest.onLeave}>
+        {UI_TEXT.competition.leaveJump}
+      </button>
     ) : challenge ? (
       <ChallengeExit stage={run.stage} onDone={challenge.onDone} />
     ) : null,

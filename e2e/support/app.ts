@@ -18,10 +18,10 @@ export const TEXT = {
   privacy: "Prywatność",
   loadFiles: "Wczytaj pliki DSJ2",
   challenge: "Wyzwanie dnia",
-  contestStart: "Rozpocznij zawody",
+  contestStart: /^Rozpocznij/,
   contestNext: /^Dalej: skacze /,
   contestAbandon: "Wyjdź z zawodów",
-  contestAbandonYes: "Zakończ zawody (zapis zostanie usunięty)",
+  contestAbandonYes: /^Zakończ zawody/,
   replays: "Powtórki",
   outfit: "Strój",
   howTo: "Jak skakać",
@@ -38,6 +38,7 @@ export const TEXT = {
   builtInHill: "Ćwiczebna",
   pause: "Pauza i ustawienia",
   resume: "Wróć do gry",
+  contestResumeJump: "Wróć do skoku",
   /** The button over the whole screen while the jump waits for a click. */
   held: /^Pauza\. Po (kliknięciu|dotknięciu) skaczesz dalej\.$/,
   jumpAgain: "Jeszcze raz",
@@ -214,9 +215,20 @@ export async function leaveJumpForHills(page: Page, traits: DeviceTraits): Promi
 }
 
 /** From the menu to the setup of a competition. */
+async function enterSetup(page: Page, traits: DeviceTraits, kind: "individual" | "team"): Promise<void> {
+  const label = kind === "individual" ? TEXT.individual : TEXT.team;
+  await press(page.getByRole("button", { name: new RegExp(`^${label}`) }), traits);
+  const start = page.getByRole("button", { name: /^Rozpocznij/ });
+  const fresh = page.getByRole("button", { name: /^Nowe zawody/ });
+  await expect(start.or(fresh)).toBeVisible();
+  if (await fresh.isVisible()) await press(fresh, traits);
+  await expect(start).toBeVisible();
+  await expect(page.getByRole("heading", { name: label, exact: true })).toBeVisible();
+}
+
+/** From the menu to the setup of an individual competition, through its resume screen when one is saved. */
 export async function openCompetitionSetup(page: Page, traits: DeviceTraits): Promise<void> {
-  await press(page.getByRole("button", { name: new RegExp(`^${TEXT.individual}`) }), traits);
-  await expect(page.getByRole("heading", { name: TEXT.competition, exact: true })).toBeVisible();
+  await enterSetup(page, traits, "individual");
 }
 /** The row of the menu for this kind of competition, whether or not one of it is kept. */
 export const contestRow = (page: Page, kind: "individual" | "team"): Locator =>
@@ -225,13 +237,14 @@ export const contestRow = (page: Page, kind: "individual" | "team"): Locator =>
 /** The second line of a menu row that tells a kept competition. */
 export const keptLines = (page: Page): Locator => page.locator(".menu .row-second");
 
-/** The setup of this kind while a competition of it is kept: opened as the other kind and switched over. */
+/** The setup of this kind while a competition of it is kept: through its resume screen's new competition. */
 export async function openSetupAcrossKept(page: Page, traits: DeviceTraits, kind: "individual" | "team") {
-  await press(contestRow(page, kind === "individual" ? "team" : "individual"), traits);
-  await expect(page.getByRole("heading", { name: TEXT.competition, exact: true })).toBeVisible();
-  await page
-    .getByRole("combobox", { name: "Rodzaj zawodów" })
-    .selectOption({ label: kind === "individual" ? TEXT.individual : TEXT.team });
+  await press(contestRow(page, kind), traits);
+  const newCompetition = page.getByRole("button", { name: /^Nowe zawody/ });
+  if (await newCompetition.isVisible()) await press(newCompetition, traits);
+  await expect(
+    page.getByRole("heading", { name: kind === "individual" ? TEXT.individual : TEXT.team, exact: true }),
+  ).toBeVisible();
 }
 
 /** From the menu to "More". */

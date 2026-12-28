@@ -9,7 +9,6 @@ import type { HillRecord } from "../storage/save-data";
 import type { CountryCode } from "../render/flags";
 import { UI_TEXT } from "../text/ui-text";
 import { boardSlice } from "./board-rows";
-import { AbandonChoice } from "./abandon-question";
 import { chosenOf, competitorCountry, competitorName, rivalsOf, teamCountry, teamName } from "./competition-names";
 import { ContestFileButton } from "./contest-file-button";
 import { PlaceHead, PlayerArrow, SkippedRow } from "./contest-parts";
@@ -44,7 +43,8 @@ interface Props {
   onMenu: () => void;
   /** Out of a competition under way: to the menu with it kept, or ended. */
   onLeave: () => void;
-  onFinish: () => void;
+  /** Kept for callers of the earlier board; the leaving question is a screen of its own now. */
+  onFinish?: (() => void) | undefined;
   focusOnEntry: boolean;
   /** Whether the board writes distances in half metres, as DSJ2 does. */
   halfMetres: boolean;
@@ -639,7 +639,6 @@ function BoardActions({
   onStandings,
   onMenu,
   onLeave,
-  onFinish,
 }: {
   run: CompetitionRun;
   canExpand: boolean;
@@ -651,7 +650,6 @@ function BoardActions({
   onStandings: () => void;
   onMenu: () => void;
   onLeave: () => void;
-  onFinish: () => void;
 }) {
   const state = competitionOf(run);
   return (
@@ -672,7 +670,9 @@ function BoardActions({
               {whole ? T().less : T().wholeTable}
             </button>
           )}
-          <AbandonChoice label={T().leaveJump} onLeave={onLeave} onEnd={onFinish} />
+          <button type="button" className="row pixel-button" onClick={onLeave}>
+            {T().leaveJump}
+          </button>
         </>
       ) : state.finished ? (
         <>
@@ -704,7 +704,9 @@ function BoardActions({
               {whole ? T().less : T().wholeTable}
             </button>
           )}
-          <AbandonChoice label={T().leaveJump} onLeave={onLeave} onEnd={onFinish} />
+          <button type="button" className="row pixel-button" onClick={onLeave}>
+            {T().leaveJump}
+          </button>
         </>
       )}
       <ContestFileButton contest={keptOf(run, "board")} />
@@ -726,7 +728,6 @@ export function CompetitionScreen({
   onStandings,
   onMenu,
   onLeave,
-  onFinish,
   focusOnEntry,
   halfMetres,
 }: Props) {
@@ -814,7 +815,6 @@ export function CompetitionScreen({
         onStandings={onStandings}
         onMenu={onMenu}
         onLeave={onLeave}
-        onFinish={onFinish}
       />
     </ScreenFrame>
   );

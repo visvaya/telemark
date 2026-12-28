@@ -45,7 +45,7 @@ const MENU_LINE = "Puchar Świata, 1/2";
 const WINS_COLUMN_PX = 600;
 
 /** The safe answer of the question before leaving a competition. */
-const backButton = (page: Page) => page.getByRole("button", { name: "Wróć", exact: true });
+const backButton = (page: Page) => page.getByRole("button", { name: "Wróć do zawodów", exact: true });
 
 /** The row of the board's table of a competitor, by the name in its row header. */
 const rowOf = (page: Page, name: string) => page.getByRole("row", { name: new RegExp(name) });
@@ -161,13 +161,15 @@ test("the setup of a competition is remembered after the page is loaded again", 
   await openMenu(page);
   await openCompetitionSetup(page, traits);
   await setUp(page, traits, { "Gracz 2": true, "Aatu Lehtovaara": false, "Oglądaj skoki rywali": true });
-  await page.getByRole("combobox", { name: "Poziom: Lars Hovden" }).selectOption({ label: "losowo" });
+  await press(page.getByRole("button", { name: /^Lars Hovden/ }), traits);
+  await page.getByRole("radio", { name: "losowo", exact: true }).check();
+  await press(button(page, "Gotowe"), traits);
   // The rule of a disqualification: the original's by default, the one of real competitions to choose.
   const rule = page.getByRole("combobox", { name: "Dyskwalifikacja" });
   await expect(rule).toHaveValue("original");
   await rule.selectOption({ label: "0 punktów za serię (FIS)" });
   // The landing of the computer jumpers: the original's pilot by default, a later landing to choose.
-  const landing = page.getByRole("combobox", { name: "Lądowanie rywali komputerowych" });
+  const landing = page.getByRole("combobox", { name: "Lądowanie rywali" });
   await expect(landing).toHaveValue("original");
   await landing.selectOption({ label: "ulepszone" });
 
@@ -176,9 +178,11 @@ test("the setup of a competition is remembered after the page is loaded again", 
   await expect(box(page, "Gracz 2")).toBeChecked();
   await expect(box(page, "Aatu Lehtovaara")).not.toBeChecked();
   await expect(box(page, "Oglądaj skoki rywali")).toBeChecked();
-  await expect(page.getByRole("combobox", { name: "Poziom: Lars Hovden" })).toHaveValue("5");
+  await press(page.getByRole("button", { name: /^Lars Hovden/ }), traits);
+  await expect(page.getByRole("radio", { name: "losowo", exact: true })).toBeChecked();
+  await press(button(page, "Gotowe"), traits);
   await expect(page.getByRole("combobox", { name: "Dyskwalifikacja" })).toHaveValue("fis");
-  await expect(page.getByRole("combobox", { name: "Lądowanie rywali komputerowych" })).toHaveValue("improved");
+  await expect(page.getByRole("combobox", { name: "Lądowanie rywali" })).toHaveValue("improved");
   expect(JSON.stringify(await storedSave(page))).toContain('"watchCpu":true');
 
   // Nobody taking part: the competition cannot start, and says why.
@@ -343,9 +347,11 @@ test("leaving a competition jump asks first", async ({ page, traits }) => {
   await expect(button(page, TEXT.jumpAgain)).toHaveCount(0);
   await expect(button(page, TEXT.toHills)).toHaveCount(0);
   await press(button(page, TEXT.leaveContest), traits);
+  await expect(page.getByRole("heading", { name: UI_TEXT.competition.abandonQuestion })).toBeVisible();
   await expect(backButton(page)).toBeFocused();
   await press(backButton(page), traits);
-  await expect(button(page, TEXT.leaveContest)).toBeFocused();
+  await expect(jumpCanvas(page)).toBeVisible();
+  await press(button(page, TEXT.pause), traits);
   await press(button(page, TEXT.leaveContest), traits);
   await press(button(page, TEXT.contestAbandonYes), traits);
   await expect(page.getByRole("heading", { name: TEXT.menuHeading })).toBeVisible();
@@ -359,10 +365,10 @@ test("the question about leaving is gone when the menu is closed and opened agai
   await press(button(page, TEXT.pause), traits);
   await press(button(page, TEXT.leaveContest), traits);
   await expect(backButton(page)).toBeVisible();
-  await press(button(page, TEXT.resume), traits);
-  await expect(button(page, TEXT.resume)).toBeHidden();
+  await press(backButton(page), traits);
+  await expect(jumpCanvas(page)).toBeVisible();
   await press(button(page, TEXT.pause), traits);
-  await expect(button(page, TEXT.resume)).toBeVisible();
+  await expect(button(page, TEXT.contestResumeJump)).toBeVisible();
   await expect(backButton(page)).toHaveCount(0);
   await expect(button(page, TEXT.leaveContest)).toBeVisible();
 });
@@ -389,7 +395,7 @@ test("the hills of the setup and the double cup are remembered after the page is
   await expect(page.getByText(UI_TEXT.competition.doubleCupNote(false), { exact: true })).toBeVisible();
   await press(page.getByRole("checkbox", { name: "Podwójny Puchar" }), traits);
   await expect(page.getByText(UI_TEXT.competition.doubleCupNote(true), { exact: true })).toBeVisible();
-  await expect(page.getByText("Puchar Świata: 4 konkursy")).toBeVisible();
+  await expect(page.getByText("4 konkursy", { exact: true })).toBeVisible();
 
   await openMenu(page);
   await openCompetitionSetup(page, traits);
@@ -397,12 +403,15 @@ test("the hills of the setup and the double cup are remembered after the page is
   await expect(hillBox(page, OWN_HILL_SPECS[1]?.name ?? "?")).toBeChecked();
   await expect(hillBox(page, OWN_HILL_SPECS[2]?.name ?? "?")).toBeChecked();
   await expect(page.getByRole("checkbox", { name: "Podwójny Puchar" })).toBeChecked();
-  await expect(page.getByText("Puchar Świata: 4 konkursy")).toBeVisible();
+  await expect(page.getByText("4 konkursy", { exact: true })).toBeVisible();
 });
 
 test("the setup shows a flag before each hill, as the training list does", async ({ page, traits }) => {
   await openMenu(page);
   await openCompetitionSetup(page, traits);
+  const rest = page.getByRole("button", { name: /^Pozostałe/ });
+  await expect(rest).toBeVisible();
+  await press(rest, traits);
   await expect(page.locator(".contest-hill-group .flag-icon")).toHaveCount(OWN_HILL_SPECS.length);
 });
 
@@ -440,7 +449,7 @@ test("a world cup of two hills runs from the start list to its podium", async ({
   await press(button(page, "Wyczyść"), traits);
   await press(hillBox(page, first.name), traits);
   await press(hillBox(page, second.name), traits);
-  await expect(page.getByText("Puchar Świata: 2 konkursy")).toBeVisible();
+  await expect(page.getByText("2 konkursy", { exact: true }).first()).toBeVisible();
   await press(button(page, TEXT.contestStart), traits);
 
   await playCupCompetition(page, traits, 0, first.name);
@@ -492,7 +501,7 @@ test("back after the same cup is started again returns to the setup and keeps th
   await press(button(page, "Powtórz zawody"), traits);
   await expectEvent(page, 1, 2);
   await page.goBack();
-  await expect(page.getByRole("heading", { name: TEXT.competition, exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: TEXT.individual, exact: true })).toBeVisible();
   await expect(page.getByRole("list", { name: "Podium" })).toHaveCount(0);
   await press(button(page, TEXT.back), traits);
   await expect(keptLines(page)).toBeVisible();
@@ -506,11 +515,13 @@ test("back after going on from cup standings resumed from the menu returns to th
   await reloadGame(page);
   await expect.poll(() => page.evaluate(() => history.state as unknown)).toEqual({ screen: "menu", depth: 0 });
   await press(contestRow(page, "individual"), traits);
+  await press(button(page, /^Wznów/), traits);
   await press(button(page, "Następny konkurs"), traits);
   await expectEvent(page, 2, 2);
   await page.goBack();
+  await expect(page.getByRole("button", { name: /^Wznów/ })).toBeVisible();
+  await press(button(page, TEXT.back), traits);
   await expect(page.getByRole("heading", { name: TEXT.menuHeading })).toBeVisible();
-  await expect(page.getByRole("table")).toHaveCount(0);
 });
 
 test("after a back over several entries in a competition jump, back from the standings shows the board", async ({
@@ -564,15 +575,14 @@ test("the standings of a cup show the wins on the second line of a phone's row",
   await expect(page.locator(".contest-row").first().locator(".cup-last")).toHaveText("+100");
 });
 
-const KEPT_LINE = "Puchar Świata · konkurs 1 z 2 · 2. seria";
 /** The way out of a competition jump that keeps the competition. */
-const LEAVE_KEPT = "Wyjdź do menu (zawody zostaną zapisane)";
+const LEAVE_KEPT = /^Wyjdź zawody/;
 
 /** The mouse may still be captured while the jumper slides out, so no click reaches a button: the key opens the menu. */
 async function openMenuInSlide(page: Page, traits: DeviceTraits): Promise<void> {
   if (traits.desktop) await page.keyboard.press("Escape");
   else await press(button(page, TEXT.pause), traits);
-  await expect(button(page, TEXT.resume)).toBeVisible();
+  await expect(button(page, TEXT.contestResumeJump)).toBeVisible();
 }
 
 for (const { moment, jump } of [
@@ -600,6 +610,7 @@ for (const { moment, jump } of [
 test("a watched computer jump left halfway is the same jump when the player comes back", async ({ page, traits }) => {
   const comeBack = async () => {
     await press(contestRow(page, "individual"), traits);
+    await press(button(page, /^Wznów/), traits);
     await press(button(page, /^Dalej: skacze Aatu Lehtovaara/), traits);
     await skipWatchedJump(page, traits, 1, false);
     return firstDistance(page);
@@ -633,11 +644,11 @@ test("the answer to the question about replacing a kept competition starts the s
   await press(button(page, LEAVE_KEPT), traits);
   await expect(keptLines(page)).toBeVisible();
   await openSetupAcrossKept(page, traits, "individual");
-  await press(button(page, TEXT.contestStart), traits);
-  await expect(button(page, "Tak, rozpocznij nowe")).toBeVisible();
-  // The question does not lock the setup: a player taken on while it shows takes part.
   await setUp(page, traits, { "Gracz 2": true });
-  await press(button(page, "Tak, rozpocznij nowe"), traits);
+  await press(button(page, TEXT.contestStart), traits);
+  await expect(page.getByRole("heading", { name: UI_TEXT.competition.replaceTitle })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Wróć do zapisanych/ })).toBeFocused();
+  await press(page.getByRole("button", { name: /^Rozpocznij nowe/ }), traits);
   await expect(rowOf(page, "Gracz 2")).toBeVisible();
 });
 
@@ -685,16 +696,19 @@ test("a cup goes on after the page is loaded again, and a new one asks first", a
   // Leaving for the menu keeps the cup; a new competition asks before it replaces it.
   await press(button(page, TEXT.contestAbandon), traits);
   await expect(backButton(page)).toBeFocused();
-  await press(button(page, "Wyjdź do menu (zawody zostaną zapisane)"), traits);
+  await press(button(page, LEAVE_KEPT), traits);
   await expect(keptLines(page)).toBeVisible();
   await openSetupAcrossKept(page, traits, "individual");
   await press(button(page, TEXT.contestStart), traits);
-  await expect(page.getByText(`Masz zapisane zawody (${KEPT_LINE}). Rozpocząć nowe?`, { exact: false })).toBeVisible();
-  await expect(button(page, "Nie, wróć")).toBeFocused();
-  await press(button(page, "Nie, wróć"), traits);
-  await expect(button(page, TEXT.contestStart)).toBeFocused();
+  await expect(page.getByText("Masz zapisany Puchar Świata", { exact: false })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Wróć do zapisanych/ })).toBeFocused();
+  await press(button(page, /^Wróć do zapisanych/), traits);
+  await expect(page.getByRole("table", { name: "Wyniki po 1. serii" })).toBeVisible();
+  await press(button(page, TEXT.contestAbandon), traits);
+  await press(button(page, LEAVE_KEPT), traits);
+  await openSetupAcrossKept(page, traits, "individual");
   await press(button(page, TEXT.contestStart), traits);
-  await press(button(page, "Tak, rozpocznij nowe"), traits);
+  await press(page.getByRole("button", { name: /^Rozpocznij nowe/ }), traits);
   await expect(page.getByRole("table", { name: "Wyniki po 1. serii" })).toBeVisible();
 
   // Ending it removes it.
@@ -724,7 +738,7 @@ async function openSetupWithCupFile(page: Page, traits: DeviceTraits, goOn = asy
   await expect(keptLines(page)).toHaveCount(0);
   await openCompetitionSetup(page, traits);
   const file = { name: download.suggestedFilename(), mimeType: "application/json", buffer: text };
-  return { board, file, input: page.getByLabel("Wczytaj zawody z pliku") };
+  return { board, file, input: page.getByLabel("Wczytaj z pliku") };
 }
 
 test("a cup saved to a file goes on from it on a page without it", async ({ page, traits }) => {

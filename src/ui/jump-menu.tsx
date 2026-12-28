@@ -245,13 +245,15 @@ export function JumpMenu({ headingRef, resumeRef, ...p }: Props) {
           <button
             type="button"
             className="row pixel-button main-action resume-button"
-            aria-label={p.replay ? REPLAY_TEXT().resume : JUMP_TEXT().resume}
+            aria-label={p.replay ? REPLAY_TEXT().resume : p.contest ? JUMP_TEXT().resumeJump : JUMP_TEXT().resume}
             aria-keyshortcuts="Escape"
             ref={resumeRef}
             onClick={p.onResume}
           >
             <span className="row-main">
-              <span className="row-text">{p.replay ? REPLAY_TEXT().resume : JUMP_TEXT().resume}</span>
+              <span className="row-text">
+                {p.replay ? REPLAY_TEXT().resume : p.contest ? JUMP_TEXT().resumeJump : JUMP_TEXT().resume}
+              </span>
             </span>
           </button>
         )}

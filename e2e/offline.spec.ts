@@ -567,7 +567,7 @@ test("the update dialog does not open over a jump or a competition", async ({ pa
   await button(running, UPDATE_CHECK.later).click();
   // A competition: the board between the jumps leaves the dialog closed too.
   await button(running, new RegExp(`^${TEXT.individual}`)).click();
-  await expect(running.getByRole("heading", { name: TEXT.competition, exact: true })).toBeVisible();
+  await expect(running.getByRole("heading", { name: TEXT.individual, exact: true })).toBeVisible();
   await button(running, TEXT.contestStart).click();
   await expect(running.locator(".contest-table")).toBeVisible();
   await running.waitForTimeout(2000);

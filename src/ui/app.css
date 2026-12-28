@@ -1274,19 +1274,7 @@ h2 {
 @media (forced-colors: active) {
   /* A contrast theme recolours the letters but not the shadow layer of a colour font: the screens go back to the
      plain pixel font, which it shows in its own colours. */
-  .screen
-    :is(
-      .title,
-      .screen-title,
-      h2,
-      legend,
-      dt,
-      .pixel-button,
-      .hill-item,
-      .settings-check,
-      .stepper-value,
-      .contest-team-part-title
-    ) {
+  .screen :is(.title, .screen-title, h2, legend, dt, .pixel-button, .hill-item, .settings-check, .stepper-value) {
     font-family: var(--font-body);
   }
 
@@ -1415,151 +1403,6 @@ h2 {
   }
 }
 
-/*
- * The players and computer jumpers: each a box with the flag and the name, a computer jumper's level and the button
- * of the editor. Where the screen is narrow they stand under the name, lined up with its text and close to it, with
- * more room before the next jumper.
- */
-.contest-rivals {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.contest-rival {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-}
-
-.contest-rival > .pixel-select {
-  margin-left: var(--check-text-x);
-  min-width: 10em;
-}
-
-/* A jumper's editor stands under its row, at the indent of what belongs to it. */
-.contest-jumper-editor {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 8px;
-  box-sizing: border-box;
-  padding-left: var(--check-text-x);
-  overflow-wrap: anywhere;
-}
-
-/* The columns of the list are sized by their boxes and levels, never by an editor, which takes their whole width. */
-.contest-rival > .contest-jumper-editor {
-  grid-column: 1 / -1;
-  align-self: stretch;
-  width: 0;
-  min-width: 100%;
-  padding-bottom: 14px;
-}
-
-.contest-jumper-editor > .outfit-editor {
-  align-self: stretch;
-}
-
-/* The choice of watching them belongs to all of them: it stands apart from the last jumper's level. */
-.contest-rivals + .settings-check {
-  margin-top: 8px;
-}
-
-/* A jumper who does not take part keeps the level, quieter. */
-.contest-rival-off .pixel-select {
-  color: var(--tone-grey);
-}
-
-/* With room for both, the levels line up in one column after the longest name. That takes subgrid (Chrome 117):
-   an older browser keeps the layout of a narrow screen, each level under its name. */
-@supports (grid-template-columns: subgrid) {
-  @media (min-width: 600px) {
-    .contest-rivals {
-      display: grid;
-      grid-template-columns: max-content max-content;
-      gap: 6px 24px;
-    }
-
-    .contest-rival {
-      display: grid;
-      grid-column: 1 / -1;
-      grid-template-columns: subgrid;
-      align-items: center;
-    }
-
-    .contest-rival > .pixel-select {
-      margin-left: 0;
-    }
-
-    /* The button of the editor has a line of its own, under the name. */
-    .contest-rival > .pixel-button {
-      grid-column: 1 / -1;
-      justify-self: start;
-    }
-  }
-}
-
-.contest-rival .settings-check span {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-}
-
-/* The teams of the setup: each box over the lists of its jumpers, what a jumper is beside the name quieter. */
-.contest-teams,
-.contest-teams ul {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  line-height: 1.6;
-}
-
-.contest-teams {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(22em, 100%), 1fr));
-  gap: 12px 24px;
-}
-
-.contest-team-level {
-  color: var(--tone-grey);
-}
-
-/* A team's lists and jumpers stand under the text of its box. */
-.contest-team-setup {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 8px;
-  /* A long name breaks rather than widen the team past the screen. */
-  overflow-wrap: anywhere;
-}
-
-.contest-team-setup > h3 {
-  margin: 0;
-}
-
-.contest-team-setup > :not(h3) {
-  margin-left: var(--check-text-x);
-  max-width: calc(100% - var(--check-text-x));
-}
-
-/* The jumpers take the width there is: sized by their content, a name field would push past a narrow screen. */
-.contest-team-setup > ul {
-  align-self: stretch;
-}
-
-/* The button's frame shows with the focus: its marker stands at the edge of the text above it. */
-.screen .contest-team-setup > .pixel-button,
-.screen .contest-rival > .pixel-button {
-  justify-content: flex-start;
-  align-items: center;
-  margin-left: calc(var(--check-text-x) + calc(-1 * var(--row-outset)));
-}
-
 /* A name's field and what is said under it: the pair shrinks with a narrow screen, as the field alone would. */
 .name-entry {
   min-width: 0;
@@ -1568,14 +1411,6 @@ h2 {
 
 .name-entry > input {
   display: block;
-}
-
-/* A jumper's lists under the name, side by side where there is room. */
-.contest-team-controls {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 12px;
-  padding-block: 4px 8px;
 }
 
 /* A name of a team or a jumper: framed like the other fields of the settings. */
@@ -1739,73 +1574,6 @@ h2 {
   display: flex;
   flex-direction: column;
   gap: 4px;
-}
-
-.contest-team-part-title {
-  margin: 0;
-  font-family: var(--font-screen);
-  font-size: var(--row-size);
-  font-weight: 400;
-  line-height: 1.5;
-  color: var(--tone-white);
-  font-palette: --tone-white;
-}
-
-/* The colours of a team under its button: the preview stays with the colours in the scrolling setup. */
-.contest-team-outfit {
-  padding-bottom: 14px;
-  width: calc(100% - var(--check-text-x));
-  min-width: 0;
-}
-
-:is(.contest-team-outfit, .contest-jumper-editor) .outfit-editor {
-  gap: 12px;
-}
-
-:is(.contest-team-outfit, .contest-jumper-editor) .outfit-preview {
-  position: static;
-  margin-top: 0;
-  margin-inline: 0;
-}
-
-/* The last team on cannot be switched off: its box is quieter and takes no press. */
-.settings-check input[type="checkbox"][aria-disabled="true"] {
-  cursor: default;
-}
-
-.settings-check input[type="checkbox"][aria-disabled="true"]::before {
-  background: var(--tone-grey);
-}
-
-/* The hills of the setup: two buttons for the whole list, then a box per hill, own and original apart. */
-.contest-hill-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-}
-
-/* Framed, unlike the plain choices around them, with the text in the middle of the frame. */
-.contest-hill-actions .pixel-button {
-  justify-content: center;
-  text-align: center;
-  background: var(--panel);
-  border-color: var(--frame);
-}
-
-/* Own and original hills apart: labels in the screens' font, white as the values, under the section label. */
-.contest-hill-group-title {
-  margin: 8px 0 0;
-  font-family: var(--font-screen);
-  font-size: var(--row-size);
-  font-weight: 400;
-  line-height: 1.5;
-  color: var(--tone-white);
-  font-palette: --tone-white;
-}
-
-/* Under the text of the box above it. */
-.contest-hill-note {
-  margin: 0 0 0 var(--check-text-x);
 }
 
 @media (max-width: 759px) {

@@ -165,7 +165,6 @@ export const messages: Messages = {
   },
 
   competition: {
-    setupTitle: "Compétition",
     kind: "Type de compétition",
     kinds: { individual: "Individuelle", team: "Par équipes" },
     teams: "Équipes",
@@ -177,24 +176,14 @@ export const messages: Messages = {
     country: "Pays",
     noCountry: "aucun",
     controlLabel: (who) => `Contrôle\u00a0: ${who}`,
-    setMembers: "Choisir les sauteurs",
-    setMembersOf: (team) => `Choisir les sauteurs\u00a0: ${team}`,
-    teamNameLabel: (team) => `Nom de l'équipe\u00a0: ${team}`,
     memberNameLabel: (who) => `Nom du sauteur\u00a0: ${who}`,
-    editJumper: "Modifier le sauteur",
-    editJumperOf: (who) => `Modifier le sauteur\u00a0: ${who}`,
-    editTeam: "Modifier l'équipe",
-    editColours: "Modifier les couleurs de l'équipe",
-    editColoursOf: (team) => `Modifier les couleurs de l'équipe\u00a0: ${team}`,
     defaultColours: "Couleurs par défaut",
     defaultColoursOf: (team) => `Couleurs par défaut\u00a0: ${team}`,
-    teamColours: (team) => `Couleurs de l'équipe\u00a0: ${team}`,
     swatchOf: (who, part, colour) => `${who}, ${part}\u00a0: ${colour}`,
     previewOf: (who) => `Aperçu du sauteur dans la tenue choisie\u00a0: ${who}`,
     teamWatchCpu: "Regarder les sauts de l'ordinateur",
-    teamSummary: (count) =>
-      count === 1 ? "1 concours par équipes" : `Coupe par équipes\u00a0: ${competitions(count)}`,
-    secondRound: "Ordre de la deuxième manche",
+    teamSummary: (count) => competitions(count),
+    secondRound: "Deuxième manche",
     secondRounds: {
       fis: "dernière d'abord (FIS)",
       original: "comme en 1re manche (DSJ2)",
@@ -210,8 +199,7 @@ export const messages: Messages = {
       on
         ? "Chaque tremplin coché accueille deux concours\u00a0: d'abord tous les tremplins à la suite, puis une seconde fois dans le même ordre."
         : "Chaque tremplin coché accueille un concours. Avec la Double Coupe, il y en a deux, dans le même ordre des tremplins.",
-    summary: (count) => (count === 1 ? "1 concours" : `Coupe du monde\u00a0: ${competitions(count)}`),
-    competitionOf: (n, of) => `Concours ${n} sur ${of}`,
+    summary: (count) => competitions(count),
     classification: "Classement",
     toCupEnd: "Résultats finaux",
     cupTitle: "Coupe du monde",
@@ -239,7 +227,7 @@ export const messages: Messages = {
     cupPointsText: (points) => `${points} pts`,
     players: "Joueurs",
     playerName: (number) => `Joueur ${number}`,
-    cpus: "Adversaires virtuels",
+    cpus: "Adversaires",
     levels: ["très faible", "faible", "moyen", "bon", "super", "au hasard"],
     levelLabel: (name) => `Niveau\u00a0: ${name}`,
     takesPart: (name) => `${name} participe`,
@@ -249,12 +237,12 @@ export const messages: Messages = {
       original: "points de pénalité (DSJ2)",
       fis: "0 point pour la manche (FIS)",
     },
-    rivalLanding: "Réception des adversaires virtuels",
+    rivalLanding: "Réception des adversaires",
     rivalLandings: {
       original: "comme dans DSJ2",
       improved: "améliorée",
     },
-    start: "Lancer la compétition",
+    start: "Lancer",
     nobody: "La compétition demande au moins un sauteur.",
     boardTitle: "Concours",
     round: (round) => `${ordinal(round)} manche`,
@@ -269,9 +257,9 @@ export const messages: Messages = {
     leaveJump: "Quitter la compétition",
 
     abandonQuestion: "Quitter la compétition\u00a0?",
-    abandonLeave: "Aller au menu (la compétition sera enregistrée)",
-    abandonEnd: "Terminer la compétition (la sauvegarde sera supprimée)",
-    abandonBack: "Revenir",
+    abandonLeave: "Quitter",
+    abandonEnd: "Terminer la compétition",
+    abandonBack: "Retour à la compétition",
     keptLine: (parts) => parts.join(" · "),
     keptCompetition: (n, of) => `concours ${n} sur ${of}`,
     keptStandings: (n, of) => `classement après ${n} sur ${of}`,
@@ -287,10 +275,9 @@ export const messages: Messages = {
           ? "Les tremplins de DSJ2 apparaîtront après le chargement des fichiers DSJ2 dans le menu principal\u00a0; la compétition enregistrée attendra."
           : "Les tremplins du jeu de cette liste n'existent pas dans cette version du jeu, la compétition ne peut donc pas être terminée ici."
       }`,
-    replaceQuestion: (kept) =>
-      `Une compétition est enregistrée (${kept}). En lancer une nouvelle\u00a0? La nouvelle la remplacera.`,
-    replaceYes: "Oui, en lancer une nouvelle",
-    replaceNo: "Non, revenir",
+    replaceQuestion: (kept) => `La sauvegarde est ${kept}. Une nouvelle compétition la remplacera.`,
+    replaceYes: "Lancer la nouvelle",
+    replaceNo: "Retour à la sauvegarde",
     saveToFile: "Enregistrer dans un fichier",
     fileTitle: "Compétition du jeu Telemark",
     fileSaved: {
@@ -299,7 +286,7 @@ export const messages: Messages = {
         "Le fichier de la compétition est prêt\u00a0: le navigateur va l'enregistrer ou demander où l'enregistrer.",
       cancelled: "",
     },
-    loadFromFile: "Charger une compétition depuis un fichier",
+    loadFromFile: "Charger depuis un fichier",
     fileRefused: {
       notContest: "Ce n'est pas un fichier de compétition Telemark.",
       newer: "Ce fichier a été enregistré par une version plus récente du jeu.",
@@ -346,6 +333,30 @@ export const messages: Messages = {
     hudName: (name, round) => `${name.toUpperCase()} · MANCHE ${round}`,
     skip: "Passer",
     skipKey: " (Entrée)",
+    soloSubtitle: "Nouvelle Coupe du monde",
+    teamSubtitle: "Nouvelle Coupe par équipes",
+    soloNote: "Un concours sur chaque tremplin coché. L’ordinateur pilote les adversaires.",
+    teamNote: "Un concours sur chaque tremplin coché.",
+    rules: "Règles",
+    remainingHills: "Autres tremplins",
+    remainingRivals: "Autres adversaires",
+    rivalTitle: "Adversaire",
+    teamTitle: "Équipe",
+    personName: "Nom",
+    teamNameField: "Nom de l’équipe",
+    done: "Terminé",
+    changeOutfit: "Changer la tenue",
+    resume: "Reprendre",
+    newCompetition: "Nouvelle compétition",
+    newCompetitionNote: "la sauvegarde disparaît seulement au départ",
+    replaceTitle: "Lancer une nouvelle compétition\u00a0?",
+    replaceDelete: (saved) => `la sauvegarde ${saved} sera supprimée`,
+    levelTitle: "Niveau",
+    members: "Sauteurs",
+    colours: "Couleurs",
+    teamOpenNote: "Choisir une équipe ouvre son nom, ses sauteurs et ses couleurs.",
+    abandonLeaveNote: "la compétition sera enregistrée",
+    abandonEndNote: "la sauvegarde sera supprimée",
   },
 
   size: {
@@ -1060,6 +1071,7 @@ export const messages: Messages = {
       "Moitié droite de l'écran\u00a0: le premier pouce posé est le bouton gauche, le second le bouton droit",
     rightPad:
       "Bouton droit\u00a0: impulsion avec le gauche\u00a0; en vol, télémark, et avec le gauche, réception sur les deux pieds",
+    resumeJump: "Retour au saut",
   },
 
   announcement: {

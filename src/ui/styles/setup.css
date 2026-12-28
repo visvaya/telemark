@@ -1,0 +1,266 @@
+/* The setup of a competition and the screens that resume, replace or leave it. */
+.contest-setup {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.contest-setup-lead .contest-setup-subtitle {
+  margin: 0 0 6px;
+}
+
+.contest-setup-note {
+  margin: 0 0 4px;
+}
+
+.contest-setup .settings-group {
+  gap: 0;
+}
+
+.contest-setup .fold-heading {
+  margin: 14px 0 2px;
+  font-size: var(--row-size);
+}
+
+.contest-setup .fold-heading .row {
+  padding-top: 0;
+  padding-bottom: 0;
+}
+
+.contest-setup-columns,
+.contest-people,
+.contest-setup-col {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.contest-setup-columns,
+.contest-people {
+  gap: 14px;
+}
+
+.contest-entry-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.contest-entry {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.contest-entry-check {
+  flex: none;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  width: 48px;
+  min-height: 48px;
+  margin-left: calc(-1 * var(--row-outset));
+  padding-left: var(--row-outset);
+  cursor: pointer;
+}
+
+.contest-entry-check input[type="checkbox"],
+.choice-box {
+  appearance: none;
+  flex: none;
+  display: grid;
+  place-content: center;
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  background: var(--panel);
+  border: 3px solid var(--frame);
+  border-radius: 0;
+  cursor: pointer;
+}
+
+.contest-entry-check input[type="checkbox"]::before {
+  content: "";
+  width: 12px;
+  height: 12px;
+  background: var(--tone-yellow);
+  visibility: hidden;
+}
+
+.contest-entry-check input[type="checkbox"]:checked::before {
+  visibility: visible;
+}
+
+.contest-entry-check input[type="checkbox"]:focus-visible {
+  outline: var(--cursor-frame) solid var(--tone-cursor);
+  outline-offset: 2px;
+}
+
+.contest-entry-check input[type="checkbox"][aria-disabled="true"] {
+  cursor: default;
+}
+
+.contest-entry-check input[type="checkbox"][aria-disabled="true"]::before {
+  background: var(--tone-unavailable);
+}
+
+.contest-entry-open {
+  flex: 1 1 auto;
+  width: auto;
+  min-width: 0;
+  margin: 0;
+  padding-left: 12px;
+}
+
+.contest-entry-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.contest-outfit-swatch {
+  flex: none;
+  display: inline-block;
+  width: 21px;
+  height: 21px;
+  margin-right: 12px;
+  border: 3px solid var(--frame);
+  background: var(--panel);
+}
+
+.contest-hill-actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0 24px;
+  margin-top: 8px;
+}
+
+.contest-hill-action {
+  font-size: var(--row-second-size);
+}
+
+.contest-hill-note {
+  margin: 0 0 4px;
+}
+
+.contest-remaining {
+  width: calc(100% + 2 * var(--row-outset));
+}
+
+.contest-rules .row-select {
+  min-height: var(--row-min-h);
+}
+
+.contest-rules .row-select .row-value {
+  max-width: 60%;
+  margin-left: auto;
+  overflow-wrap: anywhere;
+}
+
+.contest-setup .note {
+  margin: 8px 0 0;
+}
+
+.contest-setup .contest-hill-note {
+  margin: 0 0 4px;
+}
+
+.contest-setup .contest-hill-group + .contest-hill-actions {
+  margin-top: 8px;
+}
+
+.contest-setup .contest-hill-group {
+  display: flex;
+  flex-direction: column;
+}
+
+.contest-setup .contest-hill-group .settings-check {
+  padding-top: 4px;
+  padding-bottom: 4px;
+}
+
+.contest-state {
+  display: flex;
+  flex-direction: column;
+}
+
+.contest-state .contest-state-title {
+  margin: 0 0 6px;
+}
+
+.contest-state .contest-state-line {
+  margin: 0 0 14px;
+}
+
+.contest-state-actions {
+  display: flex;
+  flex-direction: column;
+}
+
+.contest-state .row-second {
+  color: var(--tone-white);
+  font-palette: --tone-white;
+}
+
+@media (min-width: 768px) {
+  .contest-setup-columns {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 24px 64px;
+    align-items: start;
+  }
+
+  .contest-team-columns .contest-team-hills,
+  .contest-setup-columns .contest-solo-hills {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .contest-team-columns .contest-team-teams,
+  .contest-setup-columns .contest-solo-people {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .contest-team-columns .contest-team-rules,
+  .contest-setup-columns .contest-solo-actions {
+    grid-column: 2;
+    grid-row: 2;
+  }
+
+  .contest-setup-columns .contest-solo-rules {
+    grid-column: 1;
+    grid-row: 2;
+  }
+
+  .contest-setup-actions .row,
+  .contest-hill-actions .row {
+    font-size: var(--row-size);
+  }
+}
+
+@media (max-width: 359px) {
+  .contest-entry-check {
+    width: 44px;
+  }
+}
+
+@media (forced-colors: active) {
+  .contest-entry-check input[type="checkbox"],
+  .contest-outfit-swatch {
+    forced-color-adjust: auto;
+    border-color: ButtonText;
+    color: ButtonText;
+  }
+
+  .contest-entry-check input[type="checkbox"]::before {
+    forced-color-adjust: none;
+    background: ButtonText;
+  }
+
+  .contest-entry-check input[type="checkbox"]:focus-visible {
+    outline: 3px solid Highlight;
+    outline-offset: 2px;
+  }
+}

@@ -48,9 +48,9 @@ test("choices and lists start at the edge of the label above them", async ({ pag
 
   await openMenu(page);
   await openCompetitionSetup(page, traits);
-  const hillsLabel = page.locator("#contest-hill");
+  const lead = page.locator(".contest-setup-subtitle");
   const firstBox = page.locator(".contest-hill-group .settings-check").first();
-  expect(Math.abs((await inkLeft(firstBox)) - (await inkLeft(hillsLabel)))).toBeLessThanOrEqual(EDGE_SLACK_PX);
+  expect(Math.abs((await inkLeft(firstBox)) - (await inkLeft(lead)))).toBeLessThanOrEqual(EDGE_SLACK_PX);
 });
 
 test("on a computer the two columns of the menu each start at one edge", async ({ page, viewport }) => {

@@ -73,3 +73,37 @@ export function contestMenuLine(contest: SavedContest, hills: readonly HillChoic
   const parts = state.team === undefined ? [label, round] : [T().keptTeams, label, round];
   return parts.join(UI_TEXT.punctuation.list);
 }
+
+/** The hill of the saved competition's current placement, named or by its id when this device lacks it. */
+function savedHillLabel(contest: SavedContest, hills: readonly HillChoice[]): string {
+  const id = contest.cup.schedule[contest.cup.index] ?? "";
+  const hill = hills.find((h) => h.id === id);
+  return hill ? UI_TEXT.hillLabel(hill.name, hill.kPointM) : unnamedHills([id]);
+}
+
+/** The heading of a kept competition on the screen that asks whether to resume it: its cup or its hill. */
+export function savedHeading(contest: SavedContest): string {
+  const team = contest.cup.competition.team !== undefined;
+  const total = contest.cup.schedule.length;
+  if (!team) return T().cupTitle;
+  return total > 1 ? T().teamCupTitle : T().kinds.team;
+}
+
+/** Where a kept cup stands, as a short count for the question that offers to replace it ("4 z 13"). */
+export function savedWhere(contest: SavedContest): string {
+  const total = contest.cup.schedule.length;
+  if (total > 1) return UI_TEXT.screenBar.event(contest.cup.index + 1, total);
+  return contest.cup.competition.finished ? T().keptFinal : T().round(contest.cup.competition.round);
+}
+
+/** The line of a kept competition on the screen that resumes it: its hill and place, or how far on it is. */
+export function resumeDescription(contest: SavedContest, hills: readonly HillChoice[]): string {
+  const { cup, place } = contest;
+  const total = cup.schedule.length;
+  const state = cup.competition;
+  if (place === "end") return T().keptOver;
+  if (place === "standings") return T().keptStandings(cup.points.length, total);
+  if (total > 1)
+    return [savedHillLabel(contest, hills), T().keptCompetition(cup.index + 1, total)].join(UI_TEXT.punctuation.list);
+  return state.finished ? T().keptFinal : T().round(state.round);
+}

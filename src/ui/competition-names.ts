@@ -14,6 +14,13 @@ export const rivalsOf = (state: Pick<CompetitionState, "team">): readonly Rival[
 
 type Team = Teams[number];
 
+/** Who controls all the jumpers of a team: both controls when they differ, or mixed. */
+export function teamControlOf(team: Team): "player" | "cpu" | "mixed" {
+  const first = team.members[0]?.control;
+  if (first === undefined) return "mixed";
+  return team.members.every((member) => member.control === first) ? first : "mixed";
+}
+
 type Individual = Pick<CompetitionSettings, "playerDetails" | "cpus">;
 
 /** What the setup holds for those who take part: the teams of a team competition, or each jumper's own place. */

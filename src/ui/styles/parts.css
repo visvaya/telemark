@@ -120,37 +120,6 @@
   font-size: var(--quiet-item-size);
 }
 
-/* Rows inside an editor are indented under their box and stay inside the editor's right edge. */
-:is(.screen-frame, .pause-panel, .replay-controls) .contest-rival > .row,
-:is(.screen-frame, .pause-panel, .replay-controls) .contest-team-setup > .row {
-  width: auto;
-  margin-right: 0;
-}
-
-:is(.screen-frame, .pause-panel, .replay-controls) .contest-jumper-editor .row,
-:is(.screen-frame, .pause-panel, .replay-controls) .contest-team-outfit .row {
-  width: auto;
-  margin-right: 0;
-}
-
-/* The rivals keep one column of boxes and lists; the levels never widen it past the screen. */
-:is(.screen-frame, .pause-panel, .replay-controls) .contest-rivals,
-:is(.screen-frame, .pause-panel, .replay-controls) .contest-rival {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-}
-
-:is(.screen-frame, .pause-panel, .replay-controls) .contest-rival > .pixel-select {
-  min-width: 0;
-  max-width: calc(100% - var(--check-text-x));
-}
-
-:is(.screen-frame, .pause-panel, .replay-controls) .contest-jumper-editor .stepper,
-:is(.screen-frame, .pause-panel, .replay-controls) .contest-team-outfit .stepper {
-  max-width: 100%;
-}
-
 :is(.screen-frame, .pause-panel, .replay-controls) .row > .row-main,
 :is(.screen-frame, .pause-panel, .replay-controls) .row-main {
   display: flex;

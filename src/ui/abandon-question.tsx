@@ -1,62 +1,32 @@
-import { useEffect, useRef, useState } from "react";
-import { UI_TEXT } from "../text/ui-text";
+import type { RefObject } from "react";
 
-const T = () => UI_TEXT.competition;
-
-interface Props {
+/** A row of the question screens whose second line tells what the choice does. */
+export function ChoiceRow({
+  label,
+  note,
+  main,
+  buttonRef,
+  onClick,
+}: {
   label: string;
-  /** Goes to the menu; the competition stays kept, to be resumed. */
-  onLeave: () => void;
-  /** Ends the competition: it is no longer kept. */
-  onEnd: () => void;
-}
-
-/**
- * The way out of a competition: a button, and in its place the question before leaving: to the menu with the
- * competition kept, or the competition ended. The question takes the focus on its safe answer (back), so a key
- * pressed by habit changes nothing; answered so, the focus returns to the button, never to the page's body.
- */
-export function AbandonChoice({ label, onLeave, onEnd }: Props) {
-  const [asking, setAsking] = useState(false);
-  const exitRef = useRef<HTMLButtonElement>(null);
-  const noRef = useRef<HTMLButtonElement>(null);
-  const answeredNo = useRef(false);
-  useEffect(() => {
-    if (asking) noRef.current?.focus();
-    else if (answeredNo.current) {
-      answeredNo.current = false;
-      exitRef.current?.focus();
-    }
-  }, [asking]);
-  if (!asking) {
-    return (
-      <button type="button" className="row pixel-button" onClick={() => setAsking(true)} ref={exitRef}>
-        {label}
-      </button>
-    );
-  }
+  /** The second line under the label, when there is one. */
+  note?: string;
+  /** Whether this is the safe answer, which carries the cursor frame. */
+  main?: boolean;
+  buttonRef?: RefObject<HTMLButtonElement | null>;
+  onClick: () => void;
+}) {
   return (
-    <div className="tilt-question" role="group" aria-labelledby="abandon-question-text">
-      <p className="note" id="abandon-question-text">
-        {T().abandonQuestion}
-      </p>
-      <button type="button" className="row pixel-button" onClick={onLeave}>
-        {T().abandonLeave}
-      </button>
-      <button type="button" className="row pixel-button" onClick={onEnd}>
-        {T().abandonEnd}
-      </button>
-      <button
-        type="button"
-        className="row pixel-button"
-        ref={noRef}
-        onClick={() => {
-          answeredNo.current = true;
-          setAsking(false);
-        }}
-      >
-        {T().abandonBack}
-      </button>
-    </div>
+    <button
+      type="button"
+      className={main === true ? "row pixel-button main-action" : "row pixel-button"}
+      ref={buttonRef}
+      onClick={onClick}
+    >
+      <span className="row-text">
+        <span>{label}</span>
+        {note !== undefined && <span className="row-second">{note}</span>}
+      </span>
+    </button>
   );
 }

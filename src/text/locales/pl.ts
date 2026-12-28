@@ -318,7 +318,6 @@ export const messages = {
   },
 
   competition: {
-    setupTitle: "Zawody",
     /** Whether the jumpers compete on their own or in teams of four. */
     kind: "Rodzaj zawodów",
     kinds: { individual: "Indywidualne", team: "Drużynowe" },
@@ -335,27 +334,18 @@ export const messages = {
     country: "Kraj",
     noCountry: "brak",
     controlLabel: (who: string) => `Sterowanie: ${who}`,
-    setMembers: "Ustaw zawodników",
-    setMembersOf: (team: string) => `Ustaw zawodników: ${team}`,
     /** Editing the names of a team and its jumpers. */
-    teamNameLabel: (team: string) => `Nazwa drużyny: ${team}`,
     memberNameLabel: (who: string) => `Imię zawodnika: ${who}`,
     /** The button that opens the editor of a jumper, and the name of the editor. */
-    editJumper: "Edycja zawodnika",
-    editJumperOf: (who: string) => `Edycja zawodnika: ${who}`,
-    editTeam: "Edycja Drużyny",
-    editColours: "Edycja kolorów drużyny",
-    editColoursOf: (team: string) => `Edycja kolorów drużyny: ${team}`,
     defaultColours: "Barwy domyślne",
     defaultColoursOf: (team: string) => `Barwy domyślne: ${team}`,
-    teamColours: (team: string) => `Kolory drużyny: ${team}`,
     swatchOf: (who: string, part: string, colour: string) => `${who}, ${part}: ${colour}`,
     previewOf: (who: string) => `Podgląd skoczka w wybranym stroju: ${who}`,
     teamWatchCpu: "Oglądaj skoki komputera",
     /** What the start button starts in a team competition: one competition, or a team cup of several. */
-    teamSummary: (count: number) => (count === 1 ? "1 konkurs drużynowy" : `Puchar Drużynowy: ${competitions(count)}`),
+    teamSummary: (count: number) => competitions(count),
     /** The order the teams jump in during the second round: the one of real competitions first, as the default. */
-    secondRound: "Kolejność w drugiej serii",
+    secondRound: "Druga seria",
     secondRounds: {
       fis: "od ostatniej drużyny do pierwszej (FIS)",
       original: "jak w pierwszej serii (DSJ2)",
@@ -373,8 +363,7 @@ export const messages = {
         ? "Na każdej zaznaczonej skoczni odbędą się dwa konkursy: najpierw na wszystkich po kolei, potem jeszcze raz w tej samej kolejności."
         : "Na każdej zaznaczonej skoczni odbędzie się jeden konkurs. Po włączeniu Podwójnego Pucharu będą dwa, w tej samej kolejności skoczni.",
     /** What the start button starts: one competition, or a world cup of several. */
-    summary: (count: number) => (count === 1 ? "1 konkurs" : `Puchar Świata: ${competitions(count)}`),
-    competitionOf: (n: number, of: number) => `Konkurs ${n} z ${of}`,
+    summary: (count: number) => competitions(count),
     classification: "Klasyfikacja",
     toCupEnd: "Wyniki końcowe",
     cupTitle: "Puchar Świata",
@@ -406,7 +395,7 @@ export const messages = {
     cupPointsText: (points: number) => `${points} pkt`,
     players: "Gracze",
     playerName: (number: number) => `Gracz ${number}`,
-    cpus: "Rywale komputerowi",
+    cpus: "Rywale",
     /** The levels of the computer jumpers, as the original names them, and its random one last. */
     levels: ["najsłabszy", "słaby", "średni", "dobry", "super", "losowo"],
     levelLabel: (name: string) => `Poziom: ${name}`,
@@ -419,12 +408,12 @@ export const messages = {
       fis: "0 punktów za serię (FIS)",
     },
     /** How the computer jumpers land, chosen in the setup; the original's pilot first, as the default. */
-    rivalLanding: "Lądowanie rywali komputerowych",
+    rivalLanding: "Lądowanie rywali",
     rivalLandings: {
       original: "jak w DSJ2",
       improved: "ulepszone",
     },
-    start: "Rozpocznij zawody",
+    start: "Rozpocznij",
     nobody: "W zawodach musi startować co najmniej jeden zawodnik.",
     boardTitle: "Konkurs",
     round: (round: number) => `${round}. seria`,
@@ -439,9 +428,9 @@ export const messages = {
     leaveJump: "Wyjdź z zawodów",
 
     abandonQuestion: "Wyjść z zawodów?",
-    abandonLeave: "Wyjdź do menu (zawody zostaną zapisane)",
-    abandonEnd: "Zakończ zawody (zapis zostanie usunięty)",
-    abandonBack: "Wróć",
+    abandonLeave: "Wyjdź",
+    abandonEnd: "Zakończ zawody",
+    abandonBack: "Wróć do zawodów",
     /** A kept competition, told in one line: its parts joined. */
     keptLine: (parts: readonly string[]) => parts.join(" · "),
     keptCompetition: (n: number, of: number) => `konkurs ${n} z ${of}`,
@@ -464,9 +453,9 @@ export const messages = {
           ? "Skocznie z DSJ2 pojawią się po wczytaniu plików DSJ2 w menu głównym; zapisane zawody poczekają."
           : "Skoczni własnych z tej listy nie ma w tej wersji gry, więc tych zawodów nie da się tu dokończyć."
       }`,
-    replaceQuestion: (kept: string) => `Masz zapisane zawody (${kept}). Rozpocząć nowe? Nowe zastąpią zapisane.`,
-    replaceYes: "Tak, rozpocznij nowe",
-    replaceNo: "Nie, wróć",
+    replaceQuestion: (kept: string) => `Masz zapisany ${kept}. Nowe zawody go zastąpią.`,
+    replaceYes: "Rozpocznij nowe",
+    replaceNo: "Wróć do zapisanych",
     saveToFile: "Zapisz do pliku",
     fileTitle: "Zawody z gry Telemark",
     fileSaved: {
@@ -474,7 +463,7 @@ export const messages = {
       downloaded: "Plik zawodów jest gotowy: przeglądarka go zapisze albo zapyta, gdzie go zapisać.",
       cancelled: "",
     },
-    loadFromFile: "Wczytaj zawody z pliku",
+    loadFromFile: "Wczytaj z\u00a0pliku",
     fileRefused: {
       notContest: "To nie jest plik zawodów Telemarku.",
       newer: "Ten plik zapisała nowsza wersja gry.",
@@ -535,6 +524,30 @@ export const messages = {
     hudName: (name: string, round: number) => `${name.toUpperCase()} · ${round}. SERIA`,
     skip: "Pomiń",
     skipKey: " (Enter)",
+    soloSubtitle: "Nowy Puchar Świata",
+    teamSubtitle: "Nowy Puchar Drużynowy",
+    soloNote: "Konkurs na każdej zaznaczonej skoczni. Rywalami steruje komputer.",
+    teamNote: "Konkurs na każdej zaznaczonej skoczni.",
+    rules: "Zasady",
+    remainingHills: "Pozostałe skocznie",
+    remainingRivals: "Pozostali rywale",
+    rivalTitle: "Rywal",
+    teamTitle: "Drużyna",
+    personName: "Nazwisko",
+    teamNameField: "Nazwa drużyny",
+    done: "Gotowe",
+    changeOutfit: "Zmień strój",
+    resume: "Wznów",
+    newCompetition: "Nowe zawody",
+    newCompetitionNote: "zapis zniknie dopiero po starcie",
+    replaceTitle: "Rozpocząć nowe zawody?",
+    replaceDelete: (saved: string) => `zapis ${saved} zostanie usunięty`,
+    levelTitle: "Poziom",
+    members: "Zawodnicy",
+    colours: "Barwy",
+    teamOpenNote: "Wybór drużyny otwiera jej nazwę, zawodników i barwy.",
+    abandonLeaveNote: "zawody zostaną zapisane",
+    abandonEndNote: "zapis zostanie usunięty",
   },
 
   /** What the phone shows of the game's sound outside the page (lock screen, control centre). */
@@ -1286,6 +1299,7 @@ export const messages = {
     leftPad: "Lewy przycisk: start i wybicie; w locie przesuwanie w pionie pochyla skoczka",
     rightPadTilt: "Prawa połowa ekranu: pierwszy kciuk na ekranie to lewy przycisk, drugi to prawy",
     rightPad: "Prawy przycisk: wybicie razem z lewym; w locie telemark, a razem z lewym lądowanie na dwie nogi",
+    resumeJump: "Wróć do skoku",
   },
 
   announcement,

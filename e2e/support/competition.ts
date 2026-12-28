@@ -8,7 +8,8 @@ import { centerOf } from "./jump";
 const PRESS_LIMIT = 40;
 
 /** A box of the setup by the name after the flag (a computer jumper's box is named with the country first). */
-export const box = (page: Page, name: string) => page.getByRole("checkbox", { name: new RegExp(`(^| )${name}$`) });
+export const box = (page: Page, name: string) =>
+  page.getByRole("checkbox", { name: new RegExp(`(^| )${name}( startuje)?$`) });
 
 /** A hill's box in the setup, by the hill's name (a flag comes before it). */
 export const hillBox = (page: Page, name: string) => box(page, String.raw`${name} K\d+`);
@@ -59,7 +60,11 @@ export async function startCpuCup(page: Page, traits: DeviceTraits): Promise<voi
 /** Sets up a team cup of the first two own hills with the computer jumpers alone, and starts it. */
 export async function startCpuTeamCup(page: Page, traits: DeviceTraits): Promise<void> {
   await openTeamSetup(page, traits);
-  await teamControl(page, "Drużyna 1").selectOption({ label: "komputer" });
+  await press(page.getByRole("button", { name: /^Drużyna 1/ }), traits);
+  await expect(page.getByRole("heading", { name: "Drużyna 1", exact: true, level: 1 })).toBeVisible();
+  await page.getByRole("combobox", { name: "Cała drużyna", exact: true }).selectOption("cpu");
+  await press(button(page, "Gotowe"), traits);
+  await expect(page.getByRole("heading", { name: TEXT.team, exact: true })).toBeVisible();
   await startCupOfTwoHills(page, traits);
 }
 
@@ -83,23 +88,37 @@ export async function goOnAfterJump(page: Page, traits: DeviceTraits): Promise<v
 /** From the menu to the setup of a team competition. */
 export async function openTeamSetup(page: Page, traits: DeviceTraits): Promise<void> {
   await press(page.getByRole("button", { name: new RegExp(`^${TEXT.team}`) }), traits);
-  await expect(page.getByRole("heading", { name: TEXT.competition, exact: true })).toBeVisible();
+  const start = page.getByRole("button", { name: /^Rozpocznij/ });
+  const fresh = page.getByRole("button", { name: /^Nowe zawody/ });
+  await expect(start.or(fresh)).toBeVisible();
+  if (await fresh.isVisible()) await press(fresh, traits);
+  await expect(start).toBeVisible();
+  await expect(page.getByRole("heading", { name: TEXT.team, exact: true })).toBeVisible();
 }
 
 /** A team's part of the setup, its box, and the list that controls all four of its jumpers. */
 export const teamGroup = (page: Page, team: string) => page.getByRole("group", { name: team, exact: true });
-export const teamBox = (page: Page, team: string) => page.getByRole("checkbox", { name: team, exact: true });
-export const teamControl = (page: Page, team: string) =>
-  teamGroup(page, team).getByRole("combobox", { name: "Cała drużyna" });
-
+export const teamBox = (page: Page, team: string) => page.getByRole("checkbox", { name: `${team} startuje` });
 export const teamCountry = (page: Page, team: string) =>
   teamGroup(page, team).getByRole("combobox", { name: "Kraj", exact: true });
 
-/** Shows the lists of a team's jumpers in the setup. */
-export async function openTeamMembers(page: Page, traits: DeviceTraits, team: string): Promise<void> {
-  const members = page.getByRole("button", { name: `Ustaw zawodników: ${team}` });
-  await press(members, traits);
-  await expect(members).toHaveAttribute("aria-expanded", "true");
+/** Opens the editor of a team from the setup, by the name the setup row shows. */
+export async function openTeamEditor(page: Page, traits: DeviceTraits, team: string): Promise<void> {
+  await press(page.getByRole("button", { name: new RegExp(`^${team}( |$)`) }), traits);
+  await expect(page.getByRole("heading", { name: team, exact: true, level: 1 })).toBeVisible();
+}
+
+/** Leaves a team editor by its ready button, back to the setup. */
+export async function closeTeamEditor(page: Page, traits: DeviceTraits): Promise<void> {
+  await press(button(page, "Gotowe"), traits);
+  await expect(page.getByRole("heading", { name: TEXT.team, exact: true })).toBeVisible();
+}
+
+/** Opens the editor of a team's first jumper row and returns the member row button. */
+export async function openTeamMembers(page: Page, traits: DeviceTraits, _team: string): Promise<void> {
+  const row = page.locator(".contest-member-row").first();
+  await press(row, traits);
+  await expect(row).toHaveAttribute("aria-expanded", "true");
 }
 
 /** Whether the last character of each of these names is drawn, inside every box around it that cuts what runs out. */

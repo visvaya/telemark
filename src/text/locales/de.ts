@@ -4,8 +4,6 @@ import { pluralIn } from "../plural";
 
 const plural = pluralIn("de");
 const competitions = (count: number): string => `${count} Springen`;
-const teamCompetitions = (count: number): string =>
-  plural(count, { one: `${count} Teamspringen`, other: `${count} Teamspringen` });
 const wins = (count: number): string => `${count} ${plural(count, { one: "Sieg", other: "Siege" })}`;
 const points = (count: number): string => plural(count, { one: "Punkt", other: "Punkte" });
 const replayWord = (count: number): string => plural(count, { one: "Wiederholung", other: "Wiederholungen" });
@@ -159,7 +157,6 @@ export const messages: Messages = {
   },
 
   competition: {
-    setupTitle: "Wettkampf",
     kind: "Art des Wettkampfs",
     kinds: { individual: "Einzel", team: "Team" },
     teams: "Teams",
@@ -171,23 +168,14 @@ export const messages: Messages = {
     country: "Land",
     noCountry: "keins",
     controlLabel: (who: string) => `Steuerung: ${who}`,
-    setMembers: "Springer festlegen",
-    setMembersOf: (team: string) => `Springer festlegen: ${team}`,
-    teamNameLabel: (team: string) => `Name des Teams: ${team}`,
     memberNameLabel: (who: string) => `Name des Springers: ${who}`,
-    editJumper: "Springer bearbeiten",
-    editJumperOf: (who: string) => `Springer bearbeiten: ${who}`,
-    editTeam: "Team bearbeiten",
-    editColours: "Teamfarben bearbeiten",
-    editColoursOf: (team: string) => `Teamfarben bearbeiten: ${team}`,
     defaultColours: "Standardfarben",
     defaultColoursOf: (team: string) => `Standardfarben: ${team}`,
-    teamColours: (team: string) => `Farben des Teams: ${team}`,
     swatchOf: (who: string, part: string, colour: string) => `${who}, ${part}: ${colour}`,
     previewOf: (who: string) => `Vorschau des Springers im gewählten Outfit: ${who}`,
     teamWatchCpu: "Computersprünge ansehen",
-    teamSummary: (count: number) => (count === 1 ? "1 Teamspringen" : `Teamcup: ${teamCompetitions(count)}`),
-    secondRound: "Reihenfolge im zweiten Durchgang",
+    teamSummary: (count: number) => competitions(count),
+    secondRound: "Zweiter Durchgang",
     secondRounds: {
       fis: "letztes Team zuerst (FIS)",
       original: "wie im 1. Durchgang (DSJ2)",
@@ -203,8 +191,7 @@ export const messages: Messages = {
       on
         ? "Auf jeder ausgewählten Schanze gibt es zwei Springen: zuerst auf allen der Reihe nach, dann noch einmal in derselben Reihenfolge."
         : "Auf jeder ausgewählten Schanze gibt es ein Springen. Mit dem Doppelcup sind es zwei, in derselben Reihenfolge der Schanzen.",
-    summary: (count: number) => (count === 1 ? "1 Springen" : `Weltcup: ${competitions(count)}`),
-    competitionOf: (n: number, of: number) => `Springen ${n} von ${of}`,
+    summary: (count: number) => competitions(count),
     classification: "Gesamtwertung",
     toCupEnd: "Endstand",
     cupTitle: "Weltcup",
@@ -233,7 +220,7 @@ export const messages: Messages = {
     cupPointsText: (total: number) => `${total} Pkt.`,
     players: "Spieler",
     playerName: (number: number) => `Spieler ${number}`,
-    cpus: "Computergegner",
+    cpus: "Gegner",
     levels: ["am schwächsten", "schwach", "mittel", "gut", "super", "zufällig"],
     levelLabel: (name: string) => `Stufe: ${name}`,
     takesPart: (name: string) => `${name} startet`,
@@ -243,12 +230,12 @@ export const messages: Messages = {
       original: "Strafpunkte (DSJ2)",
       fis: "0 Punkte im Durchgang (FIS)",
     },
-    rivalLanding: "Landung der Computergegner",
+    rivalLanding: "Landung der Gegner",
     rivalLandings: {
       original: "wie in DSJ2",
       improved: "verbessert",
     },
-    start: "Wettkampf starten",
+    start: "Starten",
     nobody: "Im Wettkampf muss mindestens ein Springer starten.",
     boardTitle: "Springen",
     round: (round: number) => `${round}. Durchgang`,
@@ -263,9 +250,9 @@ export const messages: Messages = {
     leaveJump: "Wettkampf verlassen",
 
     abandonQuestion: "Wettkampf verlassen?",
-    abandonLeave: "Zum Menü (Wettkampf wird gespeichert)",
-    abandonEnd: "Wettkampf beenden (Spielstand wird gelöscht)",
-    abandonBack: "Zurück",
+    abandonLeave: "Verlassen",
+    abandonEnd: "Wettkampf beenden",
+    abandonBack: "Zurück zum Wettkampf",
     keptLine: (parts: readonly string[]) => parts.join(" · "),
     keptCompetition: (n: number, of: number) => `Springen ${n} von ${of}`,
     keptStandings: (n: number, of: number) => `Wertung nach ${n} von ${of}`,
@@ -281,10 +268,9 @@ export const messages: Messages = {
           ? "Die Schanzen aus DSJ2 erscheinen, sobald die DSJ2-Dateien im Hauptmenü geladen sind; der gespeicherte Wettkampf wartet."
           : "Die eigenen Schanzen aus dieser Liste gibt es in dieser Spielversion nicht, daher lässt sich der Wettkampf hier nicht beenden."
       }`,
-    replaceQuestion: (kept: string) =>
-      `Du hast einen gespeicherten Wettkampf (${kept}). Einen neuen beginnen? Der neue ersetzt den gespeicherten.`,
-    replaceYes: "Ja, neu beginnen",
-    replaceNo: "Nein, zurück",
+    replaceQuestion: (kept: string) => `Gespeichert ist ${kept}. Ein neuer Wettkampf ersetzt ihn.`,
+    replaceYes: "Neu starten",
+    replaceNo: "Zu den gespeicherten",
     saveToFile: "In Datei speichern",
     fileTitle: "Wettkampf aus Telemark",
     fileSaved: {
@@ -292,7 +278,7 @@ export const messages: Messages = {
       downloaded: "Die Wettkampfdatei ist bereit: Der Browser speichert sie oder fragt, wohin.",
       cancelled: "",
     },
-    loadFromFile: "Wettkampf aus Datei laden",
+    loadFromFile: "Aus Datei laden",
     fileRefused: {
       notContest: "Das ist keine Wettkampfdatei von Telemark.",
       newer: "Diese Datei stammt aus einer neueren Spielversion.",
@@ -339,6 +325,30 @@ export const messages: Messages = {
     hudName: (name: string, round: number) => `${name.toUpperCase()} · ${round}. DG`,
     skip: "Überspringen",
     skipKey: " (Enter)",
+    soloSubtitle: "Neuer Weltcup",
+    teamSubtitle: "Neuer Teamcup",
+    soloNote: "Ein Wettkampf auf jeder gewählten Schanze. Die Gegner steuert der Computer.",
+    teamNote: "Ein Wettkampf auf jeder gewählten Schanze.",
+    rules: "Regeln",
+    remainingHills: "Weitere Schanzen",
+    remainingRivals: "Weitere Gegner",
+    rivalTitle: "Gegner",
+    teamTitle: "Mannschaft",
+    personName: "Name des Springers",
+    teamNameField: "Teamname",
+    done: "Fertig",
+    changeOutfit: "Outfit ändern",
+    resume: "Fortsetzen",
+    newCompetition: "Neuer Wettkampf",
+    newCompetitionNote: "der Spielstand verschwindet erst beim Start",
+    replaceTitle: "Neuen Wettkampf starten?",
+    replaceDelete: (saved: string) => `Spielstand ${saved} wird gelöscht`,
+    levelTitle: "Stärke",
+    members: "Springer",
+    colours: "Farben",
+    teamOpenNote: "Die Wahl eines Teams öffnet Namen, Springer und Farben.",
+    abandonLeaveNote: "der Wettkampf wird gespeichert",
+    abandonEndNote: "der Spielstand wird gelöscht",
   },
 
   size: {
@@ -1056,6 +1066,7 @@ export const messages: Messages = {
       "Rechte Bildschirmhälfte: Der erste Daumen auf dem Bildschirm ist die linke Taste, der zweite die rechte",
     rightPad:
       "Rechte Taste: Absprung zusammen mit der linken; im Flug Telemark, zusammen mit der linken Landung auf beiden Beinen",
+    resumeJump: "Zurück zum Sprung",
   },
 
   announcement: {

@@ -13,6 +13,12 @@ const HISTORY_SCREENS = [
   "replays",
   "jump",
   "contest-setup",
+  "contest-resume",
+  "contest-replace",
+  "contest-leave",
+  "rival-edit",
+  "rival-outfit",
+  "team-edit",
   "contest",
   "contest-jump",
   "cup-standings",
@@ -104,6 +110,9 @@ export function showMove(
   if (next === "contest" && (previous === "contest-jump" || previous === "cup-standings" || previous === "cup-end")) {
     return below === "contest" ? { kind: "return", depth: depth - 1 } : { kind: "replace", depth };
   }
+  // The board started over a saved competition takes the replace question's entry: a back returns to the setup
+  // under it, never to a question about a save that is gone.
+  if (next === "contest" && previous === "contest-replace") return { kind: "replace", depth };
   // The podium after the final standings takes the standings' entry: the cup's board stays under them.
   if (next === "cup-end" && previous === "cup-standings") return { kind: "replace", depth };
   // The challenge after one of its jumps or a replay opened there: back to the entry it was left from, or in place

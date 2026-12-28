@@ -37,7 +37,7 @@ test("back from a screen opened from a side screen returns one level", async ({ 
   await press(button(page, TEXT.contestStart), traits);
   await expect(page.getByRole("heading", { name: "Puchar Świata", exact: true })).toBeVisible();
   await page.goBack();
-  await expect(page.getByRole("heading", { name: TEXT.competition, exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: TEXT.individual, exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Puchar Świata", exact: true })).toHaveCount(0);
 });
 

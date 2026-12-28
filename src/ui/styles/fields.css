@@ -46,16 +46,6 @@
   max-width: 100%;
 }
 
-/* A jumper's name in a team's controls takes a line of its own before the lists beside it. */
-.screen-frame .contest-team-controls .name-entry {
-  flex: 1 1 100%;
-  width: 100%;
-}
-
-.screen-frame .contest-team-controls .contest-name-input {
-  width: 100%;
-}
-
 .screen-frame .field-input:focus-visible,
 .screen-frame .contest-name-input:focus-visible,
 .screen-frame .replay-remove-oldest input:focus-visible,
@@ -184,11 +174,5 @@
   .screen-frame .replay-remove-oldest input,
   .screen-frame .settings-rule input[type="number"] {
     font-size: var(--row-second-size);
-  }
-
-  /* At the least room the team's fields give up their indent, so long names fit whole. */
-  .screen-frame .contest-team-setup > :not(h3) {
-    margin-left: 0;
-    max-width: 100%;
   }
 }
