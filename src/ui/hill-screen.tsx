@@ -6,6 +6,7 @@ import { FlagIcon } from "./flag-icon";
 import { formatDistance } from "./number-text";
 import { RecordText } from "./record-text";
 import { useEntryFocus } from "./use-entry-focus";
+import { ScreenFrame } from "./screen-frame";
 import { useNote } from "./use-note";
 
 interface Props {
@@ -21,15 +22,23 @@ interface Props {
 
 type ListProps = Pick<Props, "hills" | "records" | "onPick"> & {
   recordReplays?: { hillIds: ReadonlySet<string>; onWatch: (hill: HillChoice) => void };
+  /** The hill whose row carries the screen's cursor frame. */
+  mainActionId?: string | undefined;
 };
 
 /** A hill's row: the hill to pick and, when its record can be watched again, the button for that in the record's line. */
-function HillRow({ hill, records, onPick, recordReplays }: Omit<ListProps, "hills"> & { hill: HillChoice }) {
+function HillRow({
+  hill,
+  records,
+  onPick,
+  recordReplays,
+  mainAction,
+}: Omit<ListProps, "hills"> & { hill: HillChoice; mainAction: boolean }) {
   const record = records[hill.id];
   const watchable = recordReplays?.hillIds.has(hill.id) === true;
   return (
     <li className="hill-row">
-      <button type="button" className="hill-item" onClick={() => onPick(hill)}>
+      <button type="button" className={mainAction ? "hill-item main-action" : "hill-item"} onClick={() => onPick(hill)}>
         <FlagIcon country={hill.country} />
         <span className="hill-item-name">{hill.name}</span>
         <span className="hill-item-k">{UI_TEXT.hills.kPoint(hill.kPointM)}</span>
@@ -42,7 +51,7 @@ function HillRow({ hill, records, onPick, recordReplays }: Omit<ListProps, "hill
       {watchable && (
         <button
           type="button"
-          className="pixel-button small-button hill-replay"
+          className="row pixel-button small-button hill-replay"
           aria-label={UI_TEXT.hills.watchRecordLabel(UI_TEXT.hillLabel(hill.name, hill.kPointM))}
           onClick={() => recordReplays.onWatch(hill)}
         >
@@ -54,12 +63,12 @@ function HillRow({ hill, records, onPick, recordReplays }: Omit<ListProps, "hill
 }
 
 /** A list of hills, as wide as its longest row; nothing when it has none. */
-function HillColumn({ hills, ...rest }: ListProps) {
+function HillColumn({ hills, mainActionId, ...rest }: ListProps) {
   if (hills.length === 0) return null;
   return (
     <ul className="hill-grid">
       {hills.map((hill) => (
-        <HillRow key={hill.id} hill={hill} {...rest} />
+        <HillRow key={hill.id} hill={hill} mainAction={hill.id === mainActionId} {...rest} />
       ))}
     </ul>
   );
@@ -102,21 +111,31 @@ export function HillScreen({ hills, records, onPick, recordReplays, onBack, focu
     recordReplays === undefined
       ? {}
       : { recordReplays: { ...recordReplays, onWatch: (hill) => setMessage(recordReplays.onWatch(hill) ?? "") } };
+  const shownHill = hills.find((hill) => records[hill.id] !== undefined) ?? hills[0];
+  const record = shownHill === undefined ? undefined : records[shownHill.id];
+  const holder = record?.holder;
+  const holderName = typeof holder === "number" ? UI_TEXT.competition.playerName(holder) : holder;
+  const recordValue =
+    record === undefined
+      ? "-"
+      : [UI_TEXT.competition.distance(formatDistance(record.distanceM, false)), holderName]
+          .filter((part) => part !== undefined && part !== "")
+          .join(UI_TEXT.punctuation.list);
   return (
-    <main className="screen">
-      <h1 className="screen-title" tabIndex={-1} ref={headingRef}>
-        {UI_TEXT.hills.title}
-      </h1>
-      <hr className="rule" />
-      <HillLists hills={hills} records={records} onPick={onPick} {...watching} />
+    <ScreenFrame
+      title={UI_TEXT.hills.title}
+      headingRef={headingRef}
+      bottom={{ name: UI_TEXT.screenBar.record, value: recordValue }}
+    >
+      <HillLists hills={hills} records={records} onPick={onPick} mainActionId={hills[0]?.id} {...watching} />
       <p className={message === "" ? "note" : "note error"} role="status">
         {message}
       </p>
       <div>
-        <button type="button" className="pixel-button" onClick={onBack}>
+        <button type="button" className="row pixel-button" onClick={onBack}>
           {UI_TEXT.back}
         </button>
       </div>
-    </main>
+    </ScreenFrame>
   );
 }

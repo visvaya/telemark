@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { UI_TEXT } from "../text/ui-text";
 import { readStorageUsage, storageUsageNote } from "./storage-usage";
+import { GAME_VERSION } from "../game/version";
+import { ScreenFrame } from "./screen-frame";
 import { useEntryFocus } from "./use-entry-focus";
 
 interface Props {
@@ -50,11 +52,11 @@ export function InstallScreen({ onBack, focusOnEntry }: Props) {
   const usage = useStorageUsage();
   const T = UI_TEXT.install;
   return (
-    <main className="screen">
-      <h1 className="screen-title" tabIndex={-1} ref={headingRef}>
-        {T.title}
-      </h1>
-      <hr className="rule" />
+    <ScreenFrame
+      title={T.title}
+      headingRef={headingRef}
+      bottom={{ name: UI_TEXT.screenBar.version, value: GAME_VERSION }}
+    >
       <p className="note">{T.intro}</p>
       <Steps steps={T.steps} />
       <section className="how-to-section" aria-labelledby="install-storage">
@@ -68,10 +70,10 @@ export function InstallScreen({ onBack, focusOnEntry }: Props) {
         <Steps steps={T.removal} />
       </section>
       <div>
-        <button type="button" className="pixel-button" onClick={onBack}>
+        <button type="button" className="row pixel-button main-action" onClick={onBack}>
           {UI_TEXT.back}
         </button>
       </div>
-    </main>
+    </ScreenFrame>
   );
 }

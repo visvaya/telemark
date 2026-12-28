@@ -23,6 +23,7 @@ import { FlagIcon } from "./flag-icon";
 import { Fitted } from "./fitted";
 import { formatDistance, formatPoints } from "./number-text";
 import { TeamTitle } from "./team-title";
+import { ScreenFrame } from "./screen-frame";
 import { useEntryFocus } from "./use-entry-focus";
 import { TOUCH_QUERY } from "./use-media-query";
 
@@ -376,16 +377,33 @@ export function CompetitionScreen({
     if (globalThis.matchMedia(TOUCH_QUERY).matches) nextRef.current?.scrollIntoView({ block: "center" });
   }, []);
   const cupNext = cupPhase(cup) === "standings";
+  const next = currentJumper(state);
+  const nextName =
+    next === null ? null : competitorName(state.competitors[next], rivalsOf(state), chosenOf(run.settings));
+  const bottom = state.finished
+    ? {
+        name: T().boardTitle,
+        value: isCup(run) ? UI_TEXT.screenBar.event(cup.index + 1, cup.schedule.length) : T().finalTitle,
+      }
+    : isCup(run)
+      ? { name: T().boardTitle, value: UI_TEXT.screenBar.event(cup.index + 1, cup.schedule.length) }
+      : {
+          name: T().round(state.round),
+          value: nextName === null ? captionOf(run) : UI_TEXT.screenBar.starts(nextName),
+        };
   return (
-    <main className="screen">
-      <header className="contest-header">
-        <h1 className="screen-title" tabIndex={-1} ref={headingRef} aria-describedby={CAPTION_ID}>
-          {T().boardTitle}
-        </h1>
-        <p className="note">{UI_TEXT.hillLabel(hill.name, hill.kPointM)}</p>
-        {isCup(run) && <p className="note">{T().competitionOf(cup.index + 1, cup.schedule.length)}</p>}
-      </header>
-      <hr className="rule" />
+    <ScreenFrame
+      header={
+        <header className="contest-header">
+          <h1 className="screen-title" tabIndex={-1} ref={headingRef} aria-describedby={CAPTION_ID}>
+            {T().boardTitle}
+          </h1>
+          <p className="note">{UI_TEXT.hillLabel(hill.name, hill.kPointM)}</p>
+          {isCup(run) && <p className="note">{T().competitionOf(cup.index + 1, cup.schedule.length)}</p>}
+        </header>
+      }
+      bottom={bottom}
+    >
       <section className="contest-section">
         <Board run={run} halfMetres={halfMetres} nextRef={nextRef} />
         <p className="note contest-record">{record === undefined ? T().noHillRecord : recordLine(record)}</p>
@@ -395,7 +413,7 @@ export function CompetitionScreen({
           <>
             <button
               type="button"
-              className="pixel-button"
+              className="row pixel-button main-action"
               onClick={cupNext ? onStandings : onEnd}
               ref={primaryRef}
               aria-describedby={CAPTION_ID}
@@ -407,10 +425,10 @@ export function CompetitionScreen({
           </>
         ) : state.finished ? (
           <>
-            <button type="button" className="pixel-button" onClick={onAgain}>
+            <button type="button" className="row pixel-button main-action" onClick={onAgain}>
               {T().repeat}
             </button>
-            <button type="button" className="pixel-button" onClick={onMenu}>
+            <button type="button" className="row pixel-button" onClick={onMenu}>
               {T().menu}
             </button>
           </>
@@ -418,7 +436,7 @@ export function CompetitionScreen({
           <>
             <button
               type="button"
-              className="pixel-button"
+              className="row pixel-button main-action"
               onClick={onNext}
               ref={primaryRef}
               aria-describedby={CAPTION_ID}
@@ -430,6 +448,6 @@ export function CompetitionScreen({
         )}
         <ContestFileButton contest={keptOf(run, "board")} />
       </div>
-    </main>
+    </ScreenFrame>
   );
 }

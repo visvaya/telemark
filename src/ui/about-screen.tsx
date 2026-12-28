@@ -3,6 +3,8 @@ import { UI_TEXT } from "../text/ui-text";
 import { FoldHeading } from "./fold-heading";
 import { PrivacyText } from "./privacy-text";
 import { typeset } from "./typeset";
+import { GAME_VERSION } from "../game/version";
+import { ScreenFrame } from "./screen-frame";
 import { useEntryFocus } from "./use-entry-focus";
 
 interface Props {
@@ -36,11 +38,11 @@ export function AboutScreen({ onBack, focusOnEntry }: Props) {
   const headingRef = useRef<HTMLHeadingElement>(null);
   useEntryFocus(headingRef, focusOnEntry);
   return (
-    <main className="screen">
-      <h1 className="screen-title" tabIndex={-1} ref={headingRef}>
-        {UI_TEXT.about.title}
-      </h1>
-      <hr className="rule" />
+    <ScreenFrame
+      title={UI_TEXT.about.title}
+      headingRef={headingRef}
+      bottom={{ name: UI_TEXT.screenBar.version, value: GAME_VERSION }}
+    >
       <dl className="how-to">
         {UI_TEXT.about.sections.map((section) => (
           <div key={section.title} className="how-to-step">
@@ -51,10 +53,10 @@ export function AboutScreen({ onBack, focusOnEntry }: Props) {
       </dl>
       <PrivacySection />
       <div>
-        <button type="button" className="pixel-button" onClick={onBack}>
+        <button type="button" className="row pixel-button main-action" onClick={onBack}>
           {UI_TEXT.back}
         </button>
       </div>
-    </main>
+    </ScreenFrame>
   );
 }

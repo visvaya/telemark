@@ -116,3 +116,158 @@ test("every menu screen sets its title off with a rule, and the link to the orig
   const color = await line.evaluate((element) => getComputedStyle(element).color);
   await expect(line.getByRole("link", { name: UI_TEXT.menu.homage.original })).toHaveCSS("color", color);
 });
+
+// The frame of every menu screen: one content edge on either side at the sizes of design.md, a frame and a bottom
+// bar that stand still while the content scrolls, one cursor frame on the screen, and the colours of the parts.
+const FRAME_SIZES = [
+  { name: "phone", width: 390, height: 844, edge: 27 },
+  { name: "computer", width: 1280, height: 800, edge: 56 },
+] as const;
+
+for (const size of FRAME_SIZES) {
+  test(`every menu screen stands in the frame at ${size.width} x ${size.height}`, async ({ page, traits }) => {
+    await page.setViewportSize({ width: size.width, height: size.height });
+    await onEachMenuScreen(page, traits, async (screen) => {
+      const layout = await page.evaluate(() => {
+        const frame = document.querySelector(".screen-frame");
+        const main = document.querySelector(".screen-frame > .screen");
+        const rule = main?.querySelector(".rule");
+        const bar = document.querySelector(".screen-frame > .screen-bar");
+        if (!(frame instanceof HTMLElement) || !(main instanceof HTMLElement) || !(bar instanceof HTMLElement)) {
+          return { missing: true };
+        }
+        const mainStyle = getComputedStyle(main);
+        const px = (value: string): number => Number(value.replace("px", ""));
+        const mainBox = main.getBoundingClientRect();
+        const ruleBox = rule?.getBoundingClientRect();
+        const frameStyle = getComputedStyle(frame);
+        const barStyle = getComputedStyle(bar);
+        const title = main.querySelector(".screen-title, .title");
+        return {
+          missing: false,
+          left: mainBox.left + px(mainStyle.paddingLeft),
+          right: mainBox.right - px(mainStyle.paddingRight),
+          ruleLeft: ruleBox?.left ?? Number.NaN,
+          ruleRight: ruleBox?.right ?? Number.NaN,
+          width: window.innerWidth,
+          frameBorder: frameStyle.borderTopColor,
+          frameBorderWidth: frameStyle.borderTopWidth,
+          backdrop: frameStyle.backgroundImage,
+          backdropSize: frameStyle.backgroundSize,
+          backdropRendering: frameStyle.imageRendering,
+          barBorder: barStyle.borderTopColor,
+          barBorderWidth: barStyle.borderTopWidth,
+          barBackground: barStyle.backgroundColor,
+          barHeight: bar.getBoundingClientRect().height,
+          titleColor: title === null ? null : getComputedStyle(title).color,
+          cursor: Array.from(document.querySelectorAll(".screen-frame *")).filter((element) => {
+            const style = getComputedStyle(element);
+            const box = element.getBoundingClientRect();
+            return (
+              box.width > 1 &&
+              box.height > 1 &&
+              style.visibility !== "hidden" &&
+              style.borderTopStyle !== "none" &&
+              style.borderTopWidth !== "0px" &&
+              style.borderTopColor === "rgb(180, 228, 244)"
+            );
+          }).length,
+        };
+      });
+      expect(layout.missing, `${screen} has a frame, a main and a bottom bar`).toBe(false);
+      const where = `${screen} at ${size.name}`;
+      expect(layout.left, `left content edge of ${where}`).toBeCloseTo(size.edge, 1);
+      expect(layout.right, `right content edge of ${where}`).toBeCloseTo(size.width - size.edge, 1);
+      expect(layout.ruleLeft, `left edge of the rule of ${where}`).toBeCloseTo(size.edge, 1);
+      expect(layout.ruleRight, `right edge of the rule of ${where}`).toBeCloseTo(size.width - size.edge, 1);
+      expect(layout.cursor, `cursor frames of ${where}`).toBe(1);
+      const line = size.width === 390 ? "3px" : "4px";
+      expect(layout.frameBorder, `frame colour on ${where}`).toBe("rgb(230, 230, 62)");
+      expect(layout.frameBorderWidth, `frame line on ${where}`).toBe(line);
+      expect(layout.backdrop, `backdrop on ${where}`).toContain("data:image/png");
+      expect(layout.backdropSize, `backdrop size on ${where}`).toBe("cover");
+      expect(layout.backdropRendering, `backdrop rendering on ${where}`).toBe("pixelated");
+      expect(layout.barBorder, `bottom bar line on ${where}`).toBe("rgb(120, 120, 132)");
+      expect(layout.barBorderWidth, `bottom bar line width on ${where}`).toBe(line);
+      expect(layout.barBackground, `bottom bar surface on ${where}`).toBe("rgb(16, 16, 24)");
+      expect(layout.barHeight, `bottom bar height on ${where}`).toBeGreaterThanOrEqual(size.width === 390 ? 52 : 56);
+      expect(layout.titleColor, `title colour on ${where}`).toBe(
+        screen === "menu" ? "rgb(230, 230, 62)" : "rgb(244, 182, 44)",
+      );
+
+      const before = await page.evaluate(() => {
+        const frame = document.querySelector(".screen-frame");
+        const bar = document.querySelector(".screen-frame > .screen-bar");
+        if (!(frame instanceof HTMLElement) || !(bar instanceof HTMLElement)) throw new TypeError("no frame");
+        const frameBox = frame.getBoundingClientRect();
+        const barBox = bar.getBoundingClientRect();
+        return {
+          frame: { x: frameBox.x, y: frameBox.y, width: frameBox.width, height: frameBox.height },
+          bar: { x: barBox.x, y: barBox.y, width: barBox.width, height: barBox.height },
+        };
+      });
+      const scrolled = await page.evaluate(() => {
+        const scroller = document.querySelector(".screen-frame > .screen");
+        if (!(scroller instanceof HTMLElement)) throw new TypeError("no screen");
+        if (scroller.scrollHeight <= scroller.clientHeight) {
+          const spacer = document.createElement("div");
+          spacer.style.height = "1200px";
+          scroller.append(spacer);
+        }
+        scroller.scrollTop = scroller.scrollHeight;
+        return { top: scroller.scrollTop, first: scroller.firstElementChild?.getBoundingClientRect().top ?? 0 };
+      });
+      expect(scrolled.top, `content scrolls on ${where}`).toBeGreaterThan(0);
+      const after = await page.evaluate(() => {
+        const frame = document.querySelector(".screen-frame");
+        const bar = document.querySelector(".screen-frame > .screen-bar");
+        if (!(frame instanceof HTMLElement) || !(bar instanceof HTMLElement)) throw new TypeError("no frame");
+        const frameBox = frame.getBoundingClientRect();
+        const barBox = bar.getBoundingClientRect();
+        return {
+          frame: { x: frameBox.x, y: frameBox.y, width: frameBox.width, height: frameBox.height },
+          bar: { x: barBox.x, y: barBox.y, width: barBox.width, height: barBox.height },
+        };
+      });
+      expect(after.frame, `frame stands still on ${where}`).toEqual(before.frame);
+      expect(after.bar, `bottom bar stands still on ${where}`).toEqual(before.bar);
+
+      // A pointer left over a control would turn its letters white as the style says.
+      await page.mouse.move(0, 0);
+      const colours = await page.evaluate(() => {
+        const main = document.querySelector(".screen-frame > .screen");
+        if (!(main instanceof HTMLElement)) return { headings: [], fields: [], pressable: [] };
+        const color = (element: Element) => getComputedStyle(element).color;
+        const headings = Array.from(main.querySelectorAll("h2")).map((element) => ({
+          text: element.textContent.trim().slice(0, 30),
+          color: color(element),
+        }));
+        const fields = Array.from(main.querySelectorAll(".settings-select > label, .challenge-name, .field-label")).map(
+          (element) => ({ text: element.textContent.trim().slice(0, 30), color: color(element) }),
+        );
+        const pressable = Array.from(
+          document.querySelectorAll(
+            ".screen-frame :is(button, a[href]:not(.homage a), label.file-label, .row-select, .row)",
+          ),
+        )
+          .filter((element) => !(element instanceof HTMLButtonElement && element.disabled))
+          .filter((element) => element.getAttribute("aria-disabled") !== "true")
+          .map((element) => ({
+            tag: element.tagName,
+            text: element.textContent.trim().slice(0, 30),
+            color: color(element),
+          }));
+        return { headings, fields, pressable };
+      });
+      for (const heading of colours.headings) {
+        expect(heading.color, `section heading "${heading.text}" on ${where}`).toBe("rgb(232, 232, 240)");
+      }
+      for (const field of colours.fields) {
+        expect(field.color, `field label "${field.text}" on ${where}`).toBe("rgb(232, 232, 240)");
+      }
+      for (const item of colours.pressable) {
+        expect(item.color, `${item.tag} "${item.text}" on ${where}`).toBe("rgb(230, 230, 62)");
+      }
+    });
+  });
+}

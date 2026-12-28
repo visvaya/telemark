@@ -2,6 +2,8 @@
 export function ChoiceSelect<Choice extends string>(p: {
   /** The id a `label` points to, when the list has one beside it. */
   id?: string | undefined;
+  /** A class of its own, for a list that stands in a row as the value of that row. */
+  className?: string | undefined;
   /** The id of the heading that names the list, when it has one. */
   labelledBy?: string | undefined;
   /** The name of a list with no text of its own beside it. */
@@ -23,7 +25,7 @@ export function ChoiceSelect<Choice extends string>(p: {
       aria-labelledby={p.labelledBy}
       aria-label={p.label}
       aria-describedby={p.describedBy}
-      className="pixel-select"
+      className={p.className ?? "pixel-select"}
       value={p.value}
       onChange={(e) => {
         const choice = p.choices.find((c) => c === e.currentTarget.value);

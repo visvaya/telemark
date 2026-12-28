@@ -58,8 +58,8 @@ export function ChallengeTable(props: Props) {
   const { table, folded, onFold } = props;
   return (
     <section className="replay-group" aria-label={T().tableName}>
-      <FoldHeading open={!folded} onToggle={() => onFold(!folded)}>
-        {UI_TEXT.replays.groupTitle(T().tableName, table.playerCount)}
+      <FoldHeading open={!folded} count={table.playerCount} onToggle={() => onFold(!folded)}>
+        {T().tableName}
       </FoldHeading>
       {/* New for each day, so that nothing said of one day's row stays; the heading keeps its focus. */}
       <TableRows key={table.day} {...props} />
@@ -99,7 +99,7 @@ function TableRows({ table, watchable, folded, halfMetres, onWatch }: Props) {
                   <span className="replay-row-actions challenge-watch">
                     <button
                       type="button"
-                      className="pixel-button small-button"
+                      className="row pixel-button small-button"
                       aria-label={T().watchJump(name + tag)}
                       onClick={() => void watch(row)}
                     >

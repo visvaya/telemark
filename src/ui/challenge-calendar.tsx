@@ -145,7 +145,7 @@ export function DayNav({ challenge, firstDay, today, shownDay }: NavProps) {
                 <button
                   key={label}
                   type="button"
-                  className="pixel-button small-button"
+                  className="row pixel-button small-button"
                   aria-disabled={off}
                   onClick={(e) => !off && turn(day, e.currentTarget)}
                 >

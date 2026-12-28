@@ -59,7 +59,7 @@ function FullscreenControl({ touch }: { touch: boolean }) {
   };
   return (
     <>
-      <button type="button" className="pixel-button" onClick={toggle}>
+      <button type="button" className="row pixel-button" onClick={toggle}>
         {shown === "on" ? T().fullscreenOn : T().fullscreenOff}
       </button>
       {note && shown === "on" && (
@@ -115,7 +115,7 @@ function Stepper(p: {
     <div className="stepper" role="group" aria-label={p.group}>
       <button
         type="button"
-        className="pixel-button"
+        className="row pixel-button"
         aria-label={p.downLabel}
         aria-disabled={p.atMin}
         onClick={() => p.onStep(-1)}
@@ -127,7 +127,7 @@ function Stepper(p: {
       </span>
       <button
         type="button"
-        className="pixel-button"
+        className="row pixel-button"
         aria-label={p.upLabel}
         aria-disabled={p.atMax}
         onClick={() => p.onStep(1)}
@@ -158,7 +158,7 @@ function SoundVolume(p: { group: string; volume: number; onVolume: (volume: numb
         atMax={p.volume >= VOLUME_MAX}
         onStep={step}
       />
-      <button type="button" className="pixel-button" onClick={p.onTest}>
+      <button type="button" className="row pixel-button" onClick={p.onTest}>
         {T().volumeTest}
       </button>
     </>
@@ -238,7 +238,7 @@ export function SoundSetControls(p: {
         <>
           <button
             type="button"
-            className="pixel-button"
+            className="row pixel-button"
             aria-describedby={improvedNoteId}
             onClick={() => p.onSettings({ originalImproved: !p.settings.originalImproved })}
           >
@@ -287,7 +287,7 @@ export function SettingsControls({
   return (
     <>
       {steering && touch && (
-        <button type="button" className="pixel-button" onClick={onToggleTilt}>
+        <button type="button" className="row pixel-button" onClick={onToggleTilt}>
           {tiltOn ? T().leanTilt : T().leanFinger}
         </button>
       )}
@@ -295,7 +295,7 @@ export function SettingsControls({
       {steering && touch && !tiltOn && (
         <button
           type="button"
-          className="pixel-button"
+          className="row pixel-button"
           onClick={() => onSettings({ touchArea: settings.touchArea === "zones" ? "screen" : "zones" })}
         >
           {settings.touchArea === "zones" ? T().touchAreaZones : T().touchAreaScreen}
@@ -326,18 +326,18 @@ export function SettingsControls({
         value={settings.weather}
         onChange={(weather) => onSettings({ weather })}
       />
-      <button type="button" className="pixel-button" onClick={() => onSettings({ sound: !settings.sound })}>
+      <button type="button" className="row pixel-button" onClick={() => onSettings({ sound: !settings.sound })}>
         {settings.sound ? T().soundOn : T().soundOff}
       </button>
       {underSound}
-      <button type="button" className="pixel-button" onClick={() => onSettings({ hillHints: !settings.hillHints })}>
+      <button type="button" className="row pixel-button" onClick={() => onSettings({ hillHints: !settings.hillHints })}>
         {settings.hillHints ? T().hintsOn : T().hintsOff}
       </button>
       {/* The letter keys belong to a keyboard: a screen played with fingers has no use for their switch. */}
       {!touch && (
         <button
           type="button"
-          className="pixel-button"
+          className="row pixel-button"
           onClick={() => onSettings({ letterShortcuts: !settings.letterShortcuts })}
         >
           {T().shortcuts(LETTER_KEYS, settings.letterShortcuts)}
@@ -345,7 +345,11 @@ export function SettingsControls({
       )}
       <FullscreenControl touch={touch} />
       {steering && touch && canVibrate() && (
-        <button type="button" className="pixel-button" onClick={() => onSettings({ vibration: !settings.vibration })}>
+        <button
+          type="button"
+          className="row pixel-button"
+          onClick={() => onSettings({ vibration: !settings.vibration })}
+        >
           {settings.vibration ? T().vibrationOn : T().vibrationOff}
         </button>
       )}

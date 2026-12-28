@@ -23,7 +23,7 @@ export function ContestFileButton({ contest }: { contest: SavedContest }) {
   };
   return (
     <>
-      <button type="button" className="pixel-button" onClick={() => void save()}>
+      <button type="button" className="row pixel-button" onClick={() => void save()}>
         {T().saveToFile}
       </button>
       <p className="note" role="status">

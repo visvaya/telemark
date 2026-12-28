@@ -34,6 +34,25 @@ export const messages: Messages = {
   appName: "Telemark",
   version: (version) => `version ${version}`,
   back: "Retour",
+
+  screenBar: {
+    hillOfDay: "Tremplin du jour",
+    record: "Meilleur saut",
+    jumper: "Sauteur",
+    save: "Enregistrement",
+    onThisDevice: "Sur cet appareil",
+    notStored: "Rien n'est enregistré",
+    used: "Occupé",
+    usedOf: (used: string, budget: string) => `${used} sur ${budget}`,
+    newHill: "Nouveau tremplin",
+    atMidnight: "à minuit",
+    next: "Suivant",
+    winner: "Vainqueur",
+    version: "Version du jeu",
+    event: (n: number, of: number) => `${n} sur ${of}`,
+    starts: (name: string) => `commence ${name}`,
+    nextEvent: (hill: string, n: number, of: number) => `${hill}, ${n} sur ${of}`,
+  },
   fileNotRead: "Le fichier choisi est illisible. Tu peux le choisir à nouveau.",
   nameLettersMissing: "Le jeu n’a pas ces lettres ni ces signes\u00a0: tu peux écrire le nom en lettres latines.",
   hillLabel: (name, kPointM) => `${name} K${kPointM}`,
@@ -406,7 +425,6 @@ export const messages: Messages = {
     badValues: "Le replay con|tient des don|nées in|cor|rec|tes et ne peut pas être re|cons|ti|tué.",
     noHill: (hillNumber) => `Le Dsj.exe char|gé n'a pas le trem|plin n° ${hillNumber}, ce|lui de ce replay.`,
     groups: { record: "Records des tremplins", kept: "Gardés", recent: "Derniers sauts", loaded: "Chargés" },
-    groupTitle: (name, count) => `${name} (${count})`,
     empty: "Aucun replay enregistré pour le moment.",
     row: (distance, points, date, size) => `${distance} · ${points}\u00a0pts · ${date} · ${size}`,
     when: (day, time) => `${day}\u00a0${time}`,
@@ -629,7 +647,9 @@ export const messages: Messages = {
   },
 
   outfit: {
-    title: "Couleurs de la tenue",
+    title: "Tenue",
+    colourOf: (part: string) => `Couleur: ${part}`,
+    savedNote: "La modification est enregistrée tout de suite.",
     part: { pants: "Pantalon", sleeves: "Manches", gloves: "Gants", helmet: "Casque", skis: "Skis" },
     swatch: [
       "noir",
@@ -792,6 +812,7 @@ export const messages: Messages = {
 
   howTo: {
     title: "Comment sauter",
+    try: "Essayer",
     steering: "Commandes",
     steeringName: {
       mouse: "souris et clavier",

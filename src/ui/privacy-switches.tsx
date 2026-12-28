@@ -20,7 +20,7 @@ export function PrivacySwitches({ consent, reports }: Props) {
       <>
         <button
           type="button"
-          className="pixel-button"
+          className="row pixel-button"
           aria-describedby={noteId}
           onClick={() => void consent.answer(topic, !on)}
         >

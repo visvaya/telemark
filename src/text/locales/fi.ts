@@ -27,6 +27,25 @@ export const messages: Messages = {
   appName: "Telemark",
   version: (version: string) => `versio ${version}`,
   back: "Takaisin",
+
+  screenBar: {
+    hillOfDay: "Päivän mäki",
+    record: "Ennätys",
+    jumper: "Hyppääjä",
+    save: "Tallennus",
+    onThisDevice: "Tälle laitteelle",
+    notStored: "Mitään ei tallenneta",
+    used: "Käytössä",
+    usedOf: (used: string, budget: string) => `${used} / ${budget}`,
+    newHill: "Uusi mäki",
+    atMidnight: "keskiyöllä",
+    next: "Seuraava",
+    winner: "Voittaja",
+    version: "Versio",
+    event: (n: number, of: number) => `${n} / ${of}`,
+    starts: (name: string) => `aloittaa ${name}`,
+    nextEvent: (hill: string, n: number, of: number) => `${hill}, ${n} / ${of}`,
+  },
   fileNotRead: "Valittua tiedostoa ei voitu lukea. Voit valita sen uudelleen.",
   nameLettersMissing: "Pelissä ei ole tällaisia kirjaimia tai merkkejä: voit kirjoittaa nimen latinalaisin kirjaimin.",
   hillLabel: (name: string, kPointM: number) => `${name} K${kPointM}`,
@@ -388,7 +407,6 @@ export const messages: Messages = {
     noHill: (hillNumber: number) =>
       `Ladatussa Dsj.exe-tie|dos|tos|sa ei ole mäkeä nro ${hillNumber}, josta tämä uusinta on.`,
     groups: { record: "Mäkiennätykset", kept: "Säilytetyt", recent: "Viimeisimmät hypyt", loaded: "Ladatut" },
-    groupTitle: (name: string, count: number) => `${name} (${count})`,
     empty: "Tallennettuja uusintoja ei vielä ole.",
     row: (distance: string, points: string, date: string, size: string) =>
       `${distance} · ${points}\u00a0p · ${date} · ${size}`,
@@ -600,7 +618,9 @@ export const messages: Messages = {
   },
 
   outfit: {
-    title: "Asun värien muokkaus",
+    title: "Asu",
+    colourOf: (part: string) => `Väri: ${part}`,
+    savedNote: "Muutos tallennetaan heti.",
     part: { pants: "Housut", sleeves: "Hihat", gloves: "Käsineet", helmet: "Kypärä", skis: "Sukset" },
     swatch: [
       "musta",
@@ -762,6 +782,7 @@ export const messages: Messages = {
 
   howTo: {
     title: "Näin hypätään",
+    try: "Kokeile",
     steering: "Ohjaus",
     steeringName: {
       mouse: "hiiri ja näppäimistö",

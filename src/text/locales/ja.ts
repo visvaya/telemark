@@ -25,6 +25,25 @@ export const messages: Messages = {
   appName: "Telemark",
   version: (version) => `バージョン${version}`,
   back: "戻る",
+
+  screenBar: {
+    hillOfDay: "今日のジャンプ台",
+    record: "記録",
+    jumper: "ジャンパー",
+    save: "保存",
+    onThisDevice: "この端末に",
+    notStored: "何も保存されません",
+    used: "使用量",
+    usedOf: (used: string, budget: string) => `${used} / ${budget}`,
+    newHill: "新しいジャンプ台",
+    atMidnight: "真夜中に",
+    next: "次",
+    winner: "勝者",
+    version: "バージョン",
+    event: (n: number, of: number) => `${n} / ${of}`,
+    starts: (name: string) => `${name}が始めます`,
+    nextEvent: (hill: string, n: number, of: number) => `${hill}、${n}/${of}`,
+  },
   fileNotRead: "選んだファイルを読み込めませんでした。もう一度選び直せます。",
   nameLettersMissing: "この文字はゲームにありません。ローマ字で書けます。",
   hillLabel: (name, kPointM) => `${name} K${kPointM}`,
@@ -383,7 +402,6 @@ export const messages: Messages = {
     badValues: "リプレイに正しくないデータがあるため、再生できません。",
     noHill: (hillNumber) => `読み込んだDsj.exeには、このリプレイの${hillNumber}番のジャンプ台がありません。`,
     groups: { record: "バッケンレコード", kept: "保存済み", recent: "最近のジャンプ", loaded: "読み込み済み" },
-    groupTitle: (name, count) => `${name}（${count}）`,
     empty: "保存されたリプレイはまだありません。",
     row: (distance, points, date, size) => `${distance}・${points}点・${date}・${size}`,
     when: (day, time) => `${day}${NO_BREAK_SPACE}${time}`,
@@ -586,7 +604,9 @@ export const messages: Messages = {
   },
 
   outfit: {
-    title: "ウェアの色の編集",
+    title: "ウェア",
+    colourOf: (part: string) => `色：${part}`,
+    savedNote: "変更はすぐに保存されます。",
     part: { pants: "パンツ", sleeves: "そで", gloves: "手袋", helmet: "ヘルメット", skis: "スキー板" },
     swatch: ["黒", "グレー", "オリーブ", "オレンジ", "茶色", "赤", "深紅", "赤紫", "紫", "青", "青緑", "緑"],
     preview: "選んだウェアのジャンパーのプレビュー",
@@ -734,6 +754,7 @@ export const messages: Messages = {
 
   howTo: {
     title: "飛び方",
+    try: "試す",
     steering: "操作方法",
     steeringName: { mouse: "マウスとキーボード", touch: "LとRのエリア", screen: "画面全体", tilt: "スマホを傾ける" },
     stepTitles: ["スタート", "踏み切り", "飛行", "テレマーク", "両足着地", "次のジャンプ", "メニュー"],

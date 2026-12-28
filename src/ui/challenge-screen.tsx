@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useId, useRef, useState, type Ref } from "react";
+import { useEffect, useEffectEvent, useId, useRef, useState, type Ref, type RefObject } from "react";
 import type { OpenAttempt } from "../challenge/attempt";
 import type { ClientError } from "../challenge/challenge-client";
 import { dayAt } from "../challenge/challenge-day";
@@ -17,6 +17,7 @@ import { UpdateNotice } from "./offline-notice";
 import { typeset } from "./typeset";
 import { useDayTable, type Challenge, type StartFailure } from "./use-challenge";
 import { useConfirm } from "./use-confirm";
+import { ScreenFrame } from "./screen-frame";
 import { useEntryFocus } from "./use-entry-focus";
 import { useFocusRescue } from "./use-focus-rescue";
 import type { OfflineSupportView } from "./use-offline-state";
@@ -91,7 +92,12 @@ function TableStatus({ view, selected, today, dayEnded, onRetry }: TableStatusPr
         {!pending && choice.say && table !== null && <p className="sr-only">{dayHeading(table, today)}</p>}
       </div>
       {error !== null && (
-        <button type="button" className="pixel-button" aria-disabled={pending} onClick={() => !pending && onRetry()}>
+        <button
+          type="button"
+          className="row pixel-button"
+          aria-disabled={pending}
+          onClick={() => !pending && onRetry()}
+        >
           {T().retry}
         </button>
       )}
@@ -196,7 +202,7 @@ function StartForm(props: DayProps) {
       {(isNew || asking === "name") && (
         <button
           type="button"
-          className="pixel-button"
+          className="row pixel-button"
           aria-disabled={waits}
           ref={renameRef}
           onClick={() => void rename()}
@@ -205,7 +211,12 @@ function StartForm(props: DayProps) {
         </button>
       )}
       {table.attemptsLeft > 0 ? (
-        <button type="button" className="pixel-button" aria-disabled={waits} onClick={() => void press()}>
+        <button
+          type="button"
+          className={props.primary ? "row pixel-button main-action" : "row pixel-button"}
+          aria-disabled={waits}
+          onClick={() => void press()}
+        >
           {asking === "start" ? T().asking : T().jump}
         </button>
       ) : (
@@ -213,18 +224,40 @@ function StartForm(props: DayProps) {
           {T().noAttempts}
         </p>
       )}
-      <div role="status">
-        {renamed && own !== undefined && (
-          <p className="note" tabIndex={-1} ref={renamedRef}>
-            {T().nameChanged}
-          </p>
-        )}
-        {problem !== null && (
-          <p className="note error" id="challenge-problem" tabIndex={-1} ref={problemRef}>
-            {problem === "nameMissing" ? T().nameMissing : failureText(problem)}
-          </p>
-        )}
-      </div>
+      <StartStatus
+        renamed={renamed && own !== undefined}
+        problem={problem}
+        renamedRef={renamedRef}
+        problemRef={problemRef}
+      />
+    </div>
+  );
+}
+
+/** What became of the name changed in the table, or of the start refused. */
+function StartStatus({
+  renamed,
+  problem,
+  renamedRef,
+  problemRef,
+}: {
+  renamed: boolean;
+  problem: StartFailure | "nameMissing" | null;
+  renamedRef: RefObject<HTMLParagraphElement | null>;
+  problemRef: RefObject<HTMLParagraphElement | null>;
+}) {
+  return (
+    <div role="status">
+      {renamed && (
+        <p className="note" tabIndex={-1} ref={renamedRef}>
+          {T().nameChanged}
+        </p>
+      )}
+      {problem !== null && (
+        <p className="note error" id="challenge-problem" tabIndex={-1} ref={problemRef}>
+          {problem === "nameMissing" ? T().nameMissing : failureText(problem)}
+        </p>
+      )}
     </div>
   );
 }
@@ -234,6 +267,8 @@ type DayProps = Pick<Props, "challenge" | "offline" | "onJump"> & {
   reload: () => void;
   /** Keeps the focus on the screen when the control that has it is about to go. */
   keepFocus: () => void;
+  /** Whether the jump is the screen's main action. */
+  primary: boolean;
 };
 
 /** The hill of the day shown and, today, when the next one comes and what starts an attempt. */
@@ -333,7 +368,7 @@ function JumpOutcome({ id, day, tableError, challenge, halfMetres }: OutcomeProp
       {(waiting || (followed && busy)) && (
         <button
           type="button"
-          className="pixel-button"
+          className="row pixel-button"
           aria-disabled={busy}
           ref={resendRef}
           onClick={() => {
@@ -367,7 +402,7 @@ function KeptData({ challenge }: { challenge: Challenge }) {
       {kept && (
         <button
           type="button"
-          className="pixel-button"
+          className="row pixel-button"
           aria-disabled={busy}
           onClick={() => {
             if (busy || !confirmed("forget")) return;
@@ -420,12 +455,15 @@ export function ChallengeScreen(props: Props) {
   useEffect(() => {
     sendKept();
   }, []);
+  const primary = table?.day === today && table.attemptsLeft > 0 && challenge.asking === null;
   return (
-    <main className="screen challenge-screen">
-      <h1 className="screen-title" tabIndex={-1} ref={headingRef} aria-describedby={outcomeId}>
-        {T().title}
-      </h1>
-      <hr className="rule" />
+    <ScreenFrame
+      title={T().title}
+      className="challenge-screen"
+      headingRef={headingRef}
+      headingDescribedBy={outcomeId}
+      bottom={{ name: UI_TEXT.screenBar.newHill, value: UI_TEXT.screenBar.atMidnight }}
+    >
       <p className="note">{typeset(T().intro(CHALLENGE.ATTEMPTS_PER_DAY))}</p>
       <TableStatus
         view={view}
@@ -438,7 +476,9 @@ export function ChallengeScreen(props: Props) {
           view.reload();
         }}
       />
-      {table !== null && <DayPanel {...props} table={table} today={today} reload={view.reload} keepFocus={keepFocus} />}
+      {table !== null && (
+        <DayPanel {...props} table={table} today={today} reload={view.reload} keepFocus={keepFocus} primary={primary} />
+      )}
       <JumpOutcome
         id={outcomeId}
         day={table?.day ?? challenge.day ?? today}
@@ -459,10 +499,14 @@ export function ChallengeScreen(props: Props) {
       <DayNav challenge={challenge} firstDay={firstDay} today={today} shownDay={table?.day} />
       <KeptData challenge={challenge} />
       <div>
-        <button type="button" className="pixel-button" onClick={props.onBack}>
+        <button
+          type="button"
+          className={primary ? "row pixel-button" : "row pixel-button main-action"}
+          onClick={props.onBack}
+        >
           {UI_TEXT.back}
         </button>
       </div>
-    </main>
+    </ScreenFrame>
   );
 }

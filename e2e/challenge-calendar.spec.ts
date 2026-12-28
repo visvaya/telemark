@@ -94,7 +94,7 @@ test("the sections stand equally far from each other", async ({ page, traits }) 
   await expect(rows(page)).toContainText("1. Jussi");
   const past = await gaps();
   await press(button(page, "Kalendarz"), traits);
-  await press(button(page, "Tabela (1)"), traits);
+  await press(button(page, "Tabela 1"), traits);
   await expect(rows(page)).toHaveCount(0);
   for (const found of [today, past, await gaps()]) {
     expect(found).toHaveLength(SECTIONS.length - 1);

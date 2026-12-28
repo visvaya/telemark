@@ -57,23 +57,37 @@ test("the outfit screen is operated with the keyboard alone", async ({ page }) =
   await expect(page.getByRole("heading", { name: TEXT.outfitTitle })).toBeFocused();
   await expectVisibleFocus(page);
 
-  // One tab stop per part of the outfit, on its chosen colour; the arrows change the colour.
-  const trousers = page.getByRole("group", { name: "Spodnie" }).getByRole("radio");
+  // The five parts are buttons; the part chosen opens its twelve colours as one radio group.
+  const parts = page.locator(".outfit-part");
+  await expect(parts).toHaveCount(5);
   await page.keyboard.press("Tab");
-  const chosen = await trousers.evaluateAll((radios) =>
+  await expect(parts.first()).toBeFocused();
+  await expectVisibleFocus(page);
+  await page.keyboard.press("Tab");
+  await expect(parts.nth(1)).toBeFocused();
+  await page.keyboard.press("Space");
+  await expect(parts.nth(1)).toHaveAttribute("aria-pressed", "true");
+  const sleeves = page.getByRole("group", { name: "Kolor: Rękawy" }).getByRole("radio");
+  // Past the remaining part buttons comes the group of colours of the chosen part.
+  for (let part = 2; part < 5; part += 1) await page.keyboard.press("Tab");
+  await expect(parts.nth(4)).toBeFocused();
+  await page.keyboard.press("Tab");
+  const chosen = await sleeves.evaluateAll((radios) =>
     radios.findIndex((radio) => radio instanceof HTMLInputElement && radio.checked),
   );
-  await expect(trousers.nth(chosen)).toBeFocused();
+  await expect(sleeves.nth(chosen)).toBeFocused();
   await expectVisibleFocus(page);
-  const count = await trousers.count();
+  const count = await sleeves.count();
+  expect(count).toBe(12);
   await page.keyboard.press("ArrowRight");
-  await expect(trousers.nth((chosen + 1) % count)).toBeChecked();
-  await expect(trousers.nth((chosen + 1) % count)).toBeFocused();
+  await expect(sleeves.nth((chosen + 1) % count)).toBeChecked();
+  await expect(sleeves.nth((chosen + 1) % count)).toBeFocused();
   await expectVisibleFocus(page);
 
-  // The other four parts, then the button that leaves.
-  const rest = await tabThrough(page, 5);
-  expect(rest.at(-1)).toBe(TEXT.back);
+  // From the colours the next stop is the way back to the menu.
+  await page.keyboard.press("Tab");
+  await expect(button(page, TEXT.back)).toBeFocused();
+  await expectVisibleFocus(page);
   await page.keyboard.press("Enter");
   await expect(page.getByRole("heading", { name: "Telemark" })).toBeFocused();
 });

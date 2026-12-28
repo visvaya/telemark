@@ -84,7 +84,7 @@ export function ReplaySliderToggle({ replays, onSettings, note = true }: Props &
     <>
       <button
         type="button"
-        className="pixel-button"
+        className="row pixel-button"
         aria-describedby={note ? noteId : undefined}
         onClick={() => onSettings({ replays: { ...replays, slider: !replays.slider } })}
       >
@@ -110,7 +110,7 @@ export function RecordGhostToggle({
     <>
       <button
         type="button"
-        className="pixel-button"
+        className="row pixel-button"
         aria-describedby={note ? noteId : undefined}
         onClick={() => onSettings({ recordGhost: !recordGhost })}
       >
@@ -133,7 +133,7 @@ export function ReplaySettingsControls({ replays, onSettings }: Props) {
   return (
     <section className="settings-group" aria-label={T().group}>
       <h2 className="hill-section-title">{T().group}</h2>
-      <button type="button" className="pixel-button" onClick={() => set({ recentCount: next })}>
+      <button type="button" className="row pixel-button" onClick={() => set({ recentCount: next })}>
         {T().recent(replays.recentCount)}
       </button>
       <ReplaySliderToggle replays={replays} onSettings={onSettings} />

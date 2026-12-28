@@ -32,6 +32,25 @@ export const messages: Messages = {
   appName: "Telemark",
   version: (version) => `version ${version}`,
   back: "Back",
+
+  screenBar: {
+    hillOfDay: "Hill of the day",
+    record: "Record",
+    jumper: "Jumper",
+    save: "Saving",
+    onThisDevice: "On this device",
+    notStored: "Nothing is saved",
+    used: "Used",
+    usedOf: (used: string, budget: string) => `${used} of ${budget}`,
+    newHill: "New hill",
+    atMidnight: "at midnight",
+    next: "Next",
+    winner: "Winner",
+    version: "Version",
+    event: (n: number, of: number) => `${n} of ${of}`,
+    starts: (name: string) => `starts ${name}`,
+    nextEvent: (hill: string, n: number, of: number) => `${hill}, ${n} of ${of}`,
+  },
   fileNotRead: "The chosen file could not be read. You can choose it again.",
   nameLettersMissing: "The game has no such letters or signs: you can write the name in Latin letters.",
   hillLabel: (name, kPointM) => `${name} K${kPointM}`,
@@ -401,7 +420,6 @@ export const messages: Messages = {
     badValues: "The replay has invalid data and cannot be played.",
     noHill: (hillNumber) => `The loaded Dsj.exe has no hill no. ${hillNumber}, which this replay is from.`,
     groups: { record: "Hill records", kept: "Kept", recent: "Recent jumps", loaded: "Loaded" },
-    groupTitle: (name, count) => `${name} (${count})`,
     empty: "No replays saved yet.",
     row: (distance, points, date, size) => `${distance} · ${points}\u00a0pts · ${date} · ${size}`,
     when: (day, time) => `${day}\u00a0${time}`,
@@ -615,7 +633,9 @@ export const messages: Messages = {
   },
 
   outfit: {
-    title: "Edit outfit colours",
+    title: "Outfit",
+    colourOf: (part: string) => `Colour: ${part}`,
+    savedNote: "The change is saved at once.",
     part: { pants: "Trousers", sleeves: "Sleeves", gloves: "Gloves", helmet: "Helmet", skis: "Skis" },
     swatch: [
       "black",
@@ -777,6 +797,7 @@ export const messages: Messages = {
 
   howTo: {
     title: "How to jump",
+    try: "Try it",
     steering: "Controls",
     steeringName: {
       mouse: "mouse and keyboard",

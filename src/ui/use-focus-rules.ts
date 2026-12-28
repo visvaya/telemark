@@ -16,7 +16,10 @@ export function useFocusRules(): void {
     // Whether the last input was a finger: `change` does not say what made the choice.
     let byTouch = false;
     const reveal = (event: FocusEvent): void => {
-      if (event.target instanceof Element) event.target.scrollIntoView({ block: "nearest" });
+      // A heading takes the focus as its screen opens, which starts at its top already.
+      if (event.target instanceof Element && !event.target.matches("h1")) {
+        event.target.scrollIntoView({ block: "nearest" });
+      }
     };
     const letGoOfList = (event: Event): void => {
       if (event.target instanceof HTMLSelectElement && byTouch && globalThis.matchMedia(TOUCH_QUERY).matches) {

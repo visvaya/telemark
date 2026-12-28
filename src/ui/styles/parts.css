@@ -1,0 +1,400 @@
+/*
+ * The shared parts of the screens: choice rows, the main action with the cursor frame, check boxes, folding
+ * headings, fields, steppers and lists to choose from.
+ */
+.screen-frame h2,
+.screen-frame h3 {
+  margin: 0;
+  overflow-wrap: anywhere;
+  color: var(--tone-white);
+  font-palette: --tone-white;
+  font-family: var(--font-screen);
+  font-size: var(--section-size);
+  font-weight: 400;
+  line-height: 1.25;
+}
+
+.screen-frame legend,
+.screen-frame dt {
+  color: var(--tone-white);
+  font-palette: --tone-white;
+  font-family: var(--font-screen);
+  font-weight: 400;
+}
+
+.screen-frame .note {
+  max-width: 760px;
+  font-family: var(--font-body);
+  font-size: var(--body-size);
+  line-height: var(--body-line);
+  letter-spacing: 0;
+  color: var(--tone-grey);
+}
+
+.screen-frame .error {
+  color: var(--danger);
+}
+
+.screen-frame .menu-footer a {
+  color: var(--tone-yellow);
+}
+
+/* The tagline and version share a line on a phone; the smaller step leaves room for both. */
+.screen-frame .subtitle,
+.screen-frame .homage {
+  font-size: clamp(12px, 3.6vw, 16px);
+}
+
+/* The menu column fills the content width; its rows carry the value of a choice on the same line. */
+.screen-frame .menu {
+  max-width: none;
+}
+
+/* The inset from a choice row's box to its letters, for the spacing rule of the challenge screen. */
+.screen-frame .challenge-screen {
+  --button-inset: 9px;
+  gap: calc(var(--screen-gap) + var(--section-size));
+}
+
+.screen-frame .hill-item,
+.screen-frame .contest-hill-group .settings-check {
+  color: var(--tone-yellow);
+  font-palette: --tone-yellow;
+  font-size: var(--row-second-size);
+}
+
+/* The replay of a record is a small choice inside the record's line. */
+.screen-frame .hill-row .hill-replay {
+  width: auto;
+  min-height: 24px;
+  height: 24px;
+  margin: 0 calc(var(--row-pad) - 6px) 5px 0;
+  padding: 0 6px;
+  border-color: transparent;
+  font-family: var(--font-body);
+  font-size: var(--quiet-item-size);
+  line-height: 1.25;
+}
+
+.screen-frame .hill-item:focus-visible {
+  border-color: var(--tone-cursor);
+  color: var(--tone-white);
+  font-palette: --tone-white;
+}
+
+/* A choice is a text row whose cursor frame stands outside the content edge. */
+.screen-frame .row {
+  box-sizing: border-box;
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+  width: calc(100% + 2 * var(--row-outset));
+  min-height: var(--row-min-h);
+  margin: 0 calc(-1 * var(--row-outset));
+  padding: 4px var(--row-pad);
+  border: var(--cursor-frame) solid transparent;
+  border-radius: 0;
+  background: transparent;
+  color: var(--tone-yellow);
+  font-palette: --tone-yellow;
+  font-family: var(--font-screen);
+  font-size: var(--row-size);
+  font-weight: 400;
+  line-height: 1.25;
+  letter-spacing: 0;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+  translate: none;
+}
+
+/* The menu on a computer is a step larger than the other rows. */
+.screen-frame .menu > .row {
+  min-height: var(--menu-row-min-h);
+}
+
+@media (min-width: 768px) {
+  .screen-frame .menu > .row {
+    font-size: var(--menu-row-size);
+  }
+}
+
+.screen-frame .row.small-button {
+  font-size: var(--row-second-size);
+}
+
+.screen-frame .row.small-button.hill-replay {
+  font-size: var(--quiet-item-size);
+}
+
+/* Rows inside an editor are indented under their box and stay inside the editor's right edge. */
+.screen-frame .contest-rival > .row,
+.screen-frame .contest-team-setup > .row {
+  width: auto;
+  margin-right: 0;
+}
+
+.screen-frame .contest-jumper-editor .row,
+.screen-frame .contest-team-outfit .row {
+  width: auto;
+  margin-right: 0;
+}
+
+/* The rivals keep one column of boxes and lists; the levels never widen it past the screen. */
+.screen-frame .contest-rivals,
+.screen-frame .contest-rival {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.screen-frame .contest-rival > .pixel-select {
+  min-width: 0;
+  max-width: calc(100% - var(--check-text-x));
+}
+
+.screen-frame .contest-jumper-editor .stepper,
+.screen-frame .contest-team-outfit .stepper {
+  max-width: 100%;
+}
+
+.screen-frame .row > .row-main,
+.screen-frame .row-main {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.screen-frame .row-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.screen-frame .row > .row-second,
+.screen-frame .row-second {
+  font-size: var(--row-second-size);
+  line-height: 1.25;
+  color: var(--tone-grey);
+  font-palette: --tone-grey;
+}
+
+.screen-frame .row-value {
+  flex: none;
+  min-width: 0;
+  margin-left: auto;
+  text-align: right;
+  overflow-wrap: anywhere;
+  font-size: var(--row-second-size);
+  line-height: 1.25;
+  color: var(--tone-white);
+  font-palette: --tone-white;
+}
+
+/* One cursor-coloured frame on the screen: the main action, or the element the keyboard has moved the focus to. */
+.screen-frame .row.main-action,
+.screen-frame .main-action {
+  border-color: var(--tone-cursor);
+}
+
+.screen-frame .row:focus-visible,
+.screen-frame .file-label:focus-within,
+.screen-frame .row-select:focus-within {
+  border-color: var(--tone-cursor);
+  color: var(--tone-white);
+  font-palette: --tone-white;
+  outline: none;
+}
+
+@supports selector(:has(*)) {
+  /* A list in a row shows the frame only for the keyboard, not after a press by mouse or finger. */
+  .screen-frame .row-select:not(:has(select:focus-visible)) {
+    border-color: transparent;
+  }
+}
+
+.screen-frame .row[aria-disabled="true"] {
+  color: var(--tone-unavailable);
+  font-palette: --tone-unavailable;
+  cursor: default;
+}
+
+@media (hover: hover) {
+  .screen-frame .row:not([aria-disabled="true"]):hover,
+  .screen-frame .row:not([aria-disabled="true"]):focus-visible {
+    color: var(--tone-white);
+    font-palette: --tone-white;
+  }
+
+  .screen-frame .row.main-action:not([aria-disabled="true"]):hover {
+    color: var(--tone-white);
+    font-palette: --tone-white;
+  }
+}
+
+@supports selector(:has(*)) {
+  /* A row with a second line keeps the taller height. */
+  .screen-frame .row:has(.row-second) {
+    min-height: var(--row-second-min-h);
+  }
+
+  /* With the keyboard the cursor frame leaves the main action for whatever else has the focus. */
+  .screen-frame:has(:focus-visible) .main-action:not(:focus-visible):not(:focus-within) {
+    border-color: transparent;
+  }
+
+  .screen-frame .settings-check:has(input:focus-visible) {
+    border-color: var(--tone-cursor);
+  }
+
+  .screen-frame .settings-check:has(input:focus-visible) input[type="checkbox"] {
+    outline: none;
+  }
+}
+
+.screen-frame .row-select {
+  position: relative;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: calc(100% + 2 * var(--row-outset));
+  min-height: var(--row-min-h);
+  margin: 0 calc(-1 * var(--row-outset));
+  padding: 4px var(--row-pad);
+  border: var(--cursor-frame) solid transparent;
+  color: var(--tone-yellow);
+  font-palette: --tone-yellow;
+  font-family: var(--font-screen);
+  font-size: var(--row-size);
+  line-height: 1.25;
+  cursor: pointer;
+}
+
+.screen-frame .row-select-label {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.screen-frame .row-select select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+/* Check box: a square with a yellow square inside when on. */
+.screen-frame .settings-check {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: calc(100% + 2 * var(--row-outset));
+  min-height: var(--row-min-h);
+  margin: 0 calc(-1 * var(--row-outset));
+  padding: 4px var(--row-pad);
+  border: var(--cursor-frame) solid transparent;
+  color: var(--tone-yellow);
+  font-palette: --tone-yellow;
+  font-family: var(--font-screen);
+  font-size: var(--row-size);
+  font-weight: 400;
+  line-height: 1.25;
+  cursor: pointer;
+}
+
+.screen-frame .settings-check input[type="checkbox"] {
+  appearance: none;
+  flex: none;
+  display: grid;
+  place-content: center;
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  font: inherit;
+  background: var(--panel);
+  border: 3px solid var(--frame);
+  border-radius: 0;
+  cursor: pointer;
+}
+
+.screen-frame .settings-check input[type="checkbox"]::before {
+  content: "";
+  width: 12px;
+  height: 12px;
+  background: var(--tone-yellow);
+  visibility: hidden;
+}
+
+.screen-frame .settings-check input[type="checkbox"]:checked::before {
+  visibility: visible;
+}
+
+.screen-frame .settings-check:focus-within {
+  border-color: var(--tone-cursor);
+}
+
+.screen-frame .settings-check input[type="checkbox"]:focus-visible {
+  outline: none;
+  border-color: var(--frame);
+}
+
+@supports selector(:has(*)) {
+  .screen-frame .settings-check:focus-within {
+    border-color: transparent;
+  }
+
+  .screen-frame .settings-check:has(input:focus-visible) {
+    border-color: var(--tone-cursor);
+  }
+}
+
+.screen-frame .settings-check input[type="checkbox"][aria-disabled="true"]::before {
+  background: var(--tone-unavailable);
+}
+
+@media (hover: hover) {
+  .screen-frame .settings-check:hover {
+    color: var(--tone-white);
+    font-palette: --tone-white;
+  }
+}
+
+/* Folding heading: yellow text with an arrow, and a white count at the right end. */
+.screen-frame .fold-heading {
+  margin: 0;
+}
+
+.screen-frame .fold-heading .row {
+  font-size: inherit;
+}
+
+.screen-frame .fold-heading-label {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.screen-frame .fold-marker {
+  flex: none;
+  width: 21px;
+  height: 21px;
+  margin-right: 9px;
+  background: transparent;
+  clip-path: none;
+  color: inherit;
+}
+
+.screen-frame .fold-heading .row-value {
+  font-size: var(--row-second-size);
+}

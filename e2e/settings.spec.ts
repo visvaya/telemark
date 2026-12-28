@@ -105,7 +105,7 @@ const lookOf = (target: Locator) =>
     return { frame: style.borderTopColor, font: style.fontFamily };
   });
 
-test("the lists of the jump menu and of the settings screen have the frame of the buttons and the menu's font", async ({
+test("the lists of the jump menu keep the menu's look and those of the settings screen are fields of the screen", async ({
   page,
   traits,
 }) => {
@@ -114,14 +114,15 @@ test("the lists of the jump menu and of the settings screen have the frame of th
   const inMenu = await lookOf(list(page, TEXT.scenery));
   const menuButton = await lookOf(button(page, TEXT.sound));
   expect(inMenu.frame, "frame of a list and of a button in the menu").toBe(menuButton.frame);
+  expect(inMenu.font, "font of the menu's list is the body's").toContain("Silkscreen");
 
   await openMenu(page);
   await press(button(page, TEXT.settings), traits);
   await expect(page.getByRole("heading", { name: TEXT.settings })).toBeVisible();
   const onScreen = await lookOf(list(page, TEXT.scenery));
-  // The buttons of this screen show their frame only with the focus: its lists keep the frame of the menu's buttons.
-  expect(onScreen.frame, "frame of a list on the screen and of a button in the menu").toBe(menuButton.frame);
-  expect(onScreen.font, "font of the list on the screen is the menu's").toBe(inMenu.font);
+  // The lists of the settings screen are fields in the screens' font, framed like every field.
+  expect(onScreen.frame, "frame of a list on the settings screen").toBe(menuButton.frame);
+  expect(onScreen.font, "font of the list on the settings screen").toContain("Telemark Screen");
 });
 
 test("distances in half metres, as DSJ2 writes them, are off until chosen in the settings", async ({

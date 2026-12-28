@@ -62,10 +62,10 @@ function Question({ topic, onAnswer }: { topic: ConsentTopic; onAnswer: (allowed
         {typeset(text[topic].summary)}
       </p>
       <div className="consent-answers">
-        <button type="button" className="pixel-button" onClick={() => onAnswer(true)}>
+        <button type="button" className="row pixel-button" onClick={() => onAnswer(true)}>
           {text.yes}
         </button>
-        <button type="button" className="pixel-button" onClick={() => onAnswer(false)}>
+        <button type="button" className="row pixel-button" onClick={() => onAnswer(false)}>
           {text.no}
         </button>
       </div>

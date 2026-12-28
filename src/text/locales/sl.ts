@@ -34,6 +34,25 @@ export const messages: Messages = {
   appName: "Telemark",
   version: (version: string) => `različica ${version}`,
   back: "Nazaj",
+
+  screenBar: {
+    hillOfDay: "Skakalnica dneva",
+    record: "Najboljši skok",
+    jumper: "Skakalec",
+    save: "Shranjevanje",
+    onThisDevice: "Na tej napravi",
+    notStored: "Nič se ne shrani",
+    used: "Zasedeno",
+    usedOf: (used: string, budget: string) => `${used} od ${budget}`,
+    newHill: "Nova skakalnica",
+    atMidnight: "opolnoci",
+    next: "Naslednja",
+    winner: "Zmagovalec",
+    version: "Različica",
+    event: (n: number, of: number) => `${n} od ${of}`,
+    starts: (name: string) => `začne ${name}`,
+    nextEvent: (hill: string, n: number, of: number) => `${hill}, ${n} od ${of}`,
+  },
   fileNotRead: "Izbrane datoteke ni bilo mogoče prebrati. Lahko jo izbereš še enkrat.",
   nameLettersMissing: "Takšnih črk ali znakov igra nima: ime lahko napišeš v latinici.",
   hillLabel: (name: string, kPointM: number) => `${name} K${kPointM}`,
@@ -394,7 +413,6 @@ export const messages: Messages = {
     badValues: "Posnetek ima na|pač|ne podatke in ga ni mogoče pred|va|ja|ti.",
     noHill: (hillNumber: number) => `Naloženi Dsj.exe nima ska|kal|ni|ce št. ${hillNumber}, s~katere je ta posnetek.`,
     groups: { record: "Rekordi skakalnic", kept: "Shranjeni", recent: "Zadnji skoki", loaded: "Naloženi" },
-    groupTitle: (name: string, count: number) => `${name} (${count})`,
     empty: "Shranjenih posnetkov še ni.",
     row: (distance: string, points: string, date: string, size: string) =>
       `${distance} · ${points}${NBSP}t. · ${date} · ${size}`,
@@ -613,7 +631,9 @@ export const messages: Messages = {
   },
 
   outfit: {
-    title: "Urejanje barv dresa",
+    title: "Dres",
+    colourOf: (part: string) => `Barva: ${part}`,
+    savedNote: "Sprememba se shrani takoj.",
     part: { pants: "Hlače", sleeves: "Rokavi", gloves: "Rokavice", helmet: "Čelada", skis: "Smuči" },
     swatch: [
       "črna",
@@ -774,6 +794,7 @@ export const messages: Messages = {
 
   howTo: {
     title: "Kako skakati",
+    try: "Poskusi",
     steering: "Upravljanje",
     steeringName: {
       mouse: "miška in tipkovnica",

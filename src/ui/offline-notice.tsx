@@ -61,7 +61,7 @@ export function OfflineNotice({
       {cause && <p className="note">{UI_TEXT.offline.cause[cause.cause]}</p>}
       {cause && diagnostics && cause.detail !== null && <p className="note">{UI_TEXT.offline.detail(cause.detail)}</p>}
       {onRetry && state.readiness === "unavailable" && (
-        <button type="button" className="pixel-button small-button" aria-disabled={checking} onClick={onPress}>
+        <button type="button" className="row pixel-button small-button" aria-disabled={checking} onClick={onPress}>
           {UI_TEXT.offline.retry.button}
         </button>
       )}
@@ -72,7 +72,7 @@ export function OfflineNotice({
         <>
           <button
             type="button"
-            className="pixel-button small-button"
+            className="row pixel-button small-button"
             aria-disabled={reinstalling}
             onClick={onReinstallPress}
           >
@@ -124,7 +124,7 @@ function InstallNote({ version, onInstall }: { version: string | null; onInstall
   return (
     <div className="framed-note update-note install-note">
       <p className="note update-fact">{typeset(UI_TEXT.offline.updateFound(version))}</p>
-      <button type="button" className="pixel-button small-button" aria-disabled={installing} onClick={onPress}>
+      <button type="button" className="row pixel-button small-button" aria-disabled={installing} onClick={onPress}>
         {UI_TEXT.offline.installNow}
       </button>
       <div aria-live="polite">
@@ -145,7 +145,7 @@ function ElsewhereNote({ onReload }: { onReload: (() => void) | undefined }) {
     <div className="framed-note update-note install-note">
       <p className="note update-fact">{typeset(UI_TEXT.offline.updatedElsewhere)}</p>
       {onReload && (
-        <button type="button" className="pixel-button small-button" onClick={onReload}>
+        <button type="button" className="row pixel-button small-button" onClick={onReload}>
           {UI_TEXT.offline.reload}
         </button>
       )}

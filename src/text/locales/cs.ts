@@ -26,6 +26,25 @@ export const messages: Messages = {
   appName: "Telemark",
   version: (version) => `verze ${version}`,
   back: "Zpět",
+
+  screenBar: {
+    hillOfDay: "Skokanský můstek dne",
+    record: "Nejlepší skok",
+    jumper: "Skokan",
+    save: "Uložení",
+    onThisDevice: "Na tomto zařízení",
+    notStored: "Nic se neukládá",
+    used: "Obsazeno",
+    usedOf: (used: string, budget: string) => `${used} z ${budget}`,
+    newHill: "Nový můstek",
+    atMidnight: "o půlnoci",
+    next: "Další",
+    winner: "Vítěz",
+    version: "Verze",
+    event: (n: number, of: number) => `${n} z ${of}`,
+    starts: (name: string) => `začíná ${name}`,
+    nextEvent: (hill: string, n: number, of: number) => `${hill}, ${n} z ${of}`,
+  },
   fileNotRead: "Vybraný soubor se nepodařilo přečíst. Lze ho vybrat znovu.",
   nameLettersMissing: "Taková písmena ani znaky hra nemá: můžeš psát latinkou.",
   hillLabel: (name, kPointM) => `${name} K${kPointM}`,
@@ -380,7 +399,6 @@ export const messages: Messages = {
     badValues: "Zá|znam má ne|správ|ná da|ta a~ne|lze ho pře|hrát.",
     noHill: (hillNumber) => `Na|čte|ný Dsj.exe ne|má můs|tek č. ${hillNumber}, ze kte|ré|ho ten|to zá|znam je.`,
     groups: { record: "Rekordy můstků", kept: "Uložené", recent: "Poslední skoky", loaded: "Načtené" },
-    groupTitle: (name, count) => `${name} (${count})`,
     empty: "Zatím tu nejsou žádné uložené záznamy.",
     row: (distance, points, date, size) => `${distance} · ${points}\u00a0b. · ${date} · ${size}`,
     when: (day, time) => `${day}\u00a0${time}`,
@@ -591,7 +609,9 @@ export const messages: Messages = {
   },
 
   outfit: {
-    title: "Úprava barev výstroje",
+    title: "Výstroj",
+    colourOf: (part: string) => `Barva: ${part}`,
+    savedNote: "Změna se uloží hned.",
     part: { pants: "Kalhoty", sleeves: "Rukávy", gloves: "Rukavice", helmet: "Helma", skis: "Lyže" },
     swatch: [
       "černá",
@@ -752,6 +772,7 @@ export const messages: Messages = {
 
   howTo: {
     title: "Jak skákat",
+    try: "Vyzkoušet",
     steering: "Ovládání",
     steeringName: {
       mouse: "myš a klávesnice",

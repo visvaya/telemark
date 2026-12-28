@@ -152,7 +152,7 @@ function Zone(p: {
 /** The button that skips a watched computer jump: the jump is computed already, so it only moves on. */
 function SkipButton({ onSkip, touch }: { onSkip: () => void; touch: boolean }) {
   return (
-    <button type="button" className="pixel-button skip-button" onClick={onSkip}>
+    <button type="button" className="row pixel-button skip-button" onClick={onSkip}>
       {UI_TEXT.competition.skip}
       {touch ? "" : UI_TEXT.competition.skipKey}
     </button>

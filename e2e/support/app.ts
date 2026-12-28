@@ -24,7 +24,7 @@ export const TEXT = {
   install: "Gra jako aplikacja",
   back: "Wstecz",
   hillListTitle: "Wybierz skocznię do treningu",
-  outfitTitle: "Edycja kolorów stroju",
+  outfitTitle: "Strój",
   builtInHill: "Ćwiczebna",
   pause: "Pauza i ustawienia",
   resume: "Wróć do gry",

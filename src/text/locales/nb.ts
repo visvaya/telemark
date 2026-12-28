@@ -24,6 +24,25 @@ export const messages: Messages = {
   appName: "Telemark",
   version: (version) => `versjon ${version}`,
   back: "Tilbake",
+
+  screenBar: {
+    hillOfDay: "Dagens bakke",
+    record: "Bakrekord",
+    jumper: "Hopper",
+    save: "Lagring",
+    onThisDevice: "På denne enheten",
+    notStored: "Ingenting lagres",
+    used: "Brukt",
+    usedOf: (used: string, budget: string) => `${used} av ${budget}`,
+    newHill: "Ny bakke",
+    atMidnight: "ved midnatt",
+    next: "Neste",
+    winner: "Vinner",
+    version: "Versjon",
+    event: (n: number, of: number) => `${n} av ${of}`,
+    starts: (name: string) => `starter ${name}`,
+    nextEvent: (hill: string, n: number, of: number) => `${hill}, ${n} av ${of}`,
+  },
   fileNotRead: "Den valgte filen kunne ikke leses. Du kan velge den en gang til.",
   nameLettersMissing: "Spillet har ikke slike bokstaver eller tegn: du kan skrive navnet med latinske bokstaver.",
   hillLabel: (name, kPointM) => `${name} K${kPointM}`,
@@ -384,7 +403,6 @@ export const messages: Messages = {
     noHill: (hillNumber) =>
       `Den inn|las|te|de Dsj.exe har in|gen bakke nr. ${hillNumber}, som den|ne re|pri|sen er fra.`,
     groups: { record: "Bakkerekorder", kept: "Beholdte", recent: "Siste hopp", loaded: "Innlastede" },
-    groupTitle: (name, count) => `${name} (${count})`,
     empty: "Det finnes ingen lagrede repriser ennå.",
     row: (distance, points, date, size) => `${distance} · ${points}\u00a0p · ${date} · ${size}`,
     when: (day, time) => `${day}\u00a0${time}`,
@@ -597,7 +615,9 @@ export const messages: Messages = {
   },
 
   outfit: {
-    title: "Rediger fargene på drakten",
+    title: "Drakt",
+    colourOf: (part: string) => `Farge: ${part}`,
+    savedNote: "Endringen lagres med en gang.",
     part: { pants: "Bukser", sleeves: "Ermer", gloves: "Hansker", helmet: "Hjelm", skis: "Ski" },
     swatch: [
       "svart",
@@ -758,6 +778,7 @@ export const messages: Messages = {
 
   howTo: {
     title: "Slik hopper du",
+    try: "Prøv",
     steering: "Styring",
     steeringName: {
       mouse: "mus og tastatur",

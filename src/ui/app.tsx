@@ -96,8 +96,11 @@ interface SideProps {
   sounds: PageSounds;
   /** The chosen language could not be fetched. */
   languageFailed: boolean;
+  /** Whether the browser keeps the save across visits. */
+  saveKept: boolean;
   onSettings: (change: Partial<Settings>) => void;
   onBack: () => void;
+  onTry: () => void;
   focusOnEntry: boolean;
 }
 
@@ -118,6 +121,7 @@ function SideScreen(props: SideProps) {
         originalSounds={originalSounds}
         onTestSound={sounds.onTest}
         languageFailed={languageFailed}
+        saveKept={props.saveKept}
       />
     );
   }
@@ -130,6 +134,7 @@ function SideScreen(props: SideProps) {
       touchArea={settings.touchArea}
       letterShortcuts={settings.letterShortcuts}
       onBack={onBack}
+      onTry={props.onTry}
       focusOnEntry={focusOnEntry}
     />
   );
@@ -294,6 +299,8 @@ function useScreens(onLeaveMenu: () => void) {
     if (atTop.current === screen) return;
     atTop.current = screen;
     window.scrollTo(0, 0);
+    const scroller = document.querySelector<HTMLElement>(".screen-frame .screen");
+    if (scroller) scroller.scrollTop = 0;
   }, [screen, title]);
   useFirstScreenMark();
   const show = (next: Screen) => {
@@ -747,7 +754,17 @@ export function App({ diagnostics, privacy }: AppProps) {
     return <ChallengeRoute {...context} screen={screen} challenge={challenge} show={show} updates={offline.updates} />;
   }
   if (screen.kind === "jump") return jumpScreen(screen, context, ghost, show);
-  const side = { settings: save.settings, onSettings, onBack: back, focusOnEntry: navigated };
+  const side = {
+    settings: save.settings,
+    onSettings,
+    onBack: back,
+    focusOnEntry: navigated,
+    saveKept: stored.kept && stored.persistent,
+    onTry: () => {
+      const hill = OWN_HILLS[0];
+      if (hill !== undefined) show({ kind: "jump", hill });
+    },
+  };
   if (screen.kind === "replays") {
     return (
       <ReplaysScreen

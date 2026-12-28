@@ -1,6 +1,9 @@
 import { Fragment, useEffect, useRef, useState, type ChangeEvent, type RefObject } from "react";
 import type { CompetitionKind } from "../game/competition";
 import { ORIGINAL_GAME_URL, SOURCE_CODE_URL, versionLabel } from "../game/version";
+import { hillOfDay } from "../challenge/challenge-day";
+import { shownHillName } from "../game/hill-choice";
+import { ScreenFrame } from "./screen-frame";
 import type { GameFiles } from "../storage/game-files-store";
 import type { LanguageChoice } from "../storage/save-data";
 import { UI_TEXT } from "../text/ui-text";
@@ -147,18 +150,21 @@ function ResumeChoices({
   kept,
   onResume,
   onRefused,
+  primary,
 }: {
   kept: readonly KeptContest[];
   onResume: (kind: CompetitionKind) => string | null;
   onRefused: (text: string) => void;
+  /** Whether the first of them carries the screen's cursor frame. */
+  primary: boolean;
 }) {
   return (
     <>
-      {kept.map(({ kind, line }) => (
+      {kept.map(({ kind, line }, index) => (
         <Fragment key={kind}>
           <button
             type="button"
-            className="pixel-button"
+            className={primary && index === 0 ? "row pixel-button main-action" : "row pixel-button"}
             aria-describedby={`kept-contest-${kind}`}
             onClick={() => {
               const refused = onResume(kind);
@@ -194,7 +200,7 @@ function QuitChoice() {
   };
   return (
     <>
-      <button type="button" className="pixel-button" onClick={quit}>
+      <button type="button" className="row pixel-button" onClick={quit}>
         {UI_TEXT.menu.quit}
       </button>
       {quitRefused && (
@@ -203,6 +209,36 @@ function QuitChoice() {
         </p>
       )}
     </>
+  );
+}
+
+/** The files of the original game chosen in this visit, what was kept of them, and the way to forget them. */
+function FilesStatus({
+  gameFiles,
+  originalCount,
+  filesRemembered,
+  onForget,
+}: {
+  gameFiles: GameFiles;
+  originalCount: number;
+  filesRemembered: boolean;
+  onForget: () => void;
+}) {
+  if (gameFiles.exe === undefined && gameFiles.dat === undefined) return null;
+  return (
+    <div className="files-status">
+      <p className="note">
+        {originalCount > 0 && UI_TEXT.menu.originalCount(originalCount)}
+        {filesRemembered
+          ? UI_TEXT.menu.filesRemembered(gameFiles.exe !== undefined, gameFiles.dat !== undefined)
+          : UI_TEXT.menu.filesNotRemembered}
+      </p>
+      {filesRemembered && (
+        <button type="button" className="row pixel-button small-button" onClick={onForget}>
+          {UI_TEXT.menu.forgetFiles}
+        </button>
+      )}
+    </div>
   );
 }
 
@@ -250,27 +286,41 @@ export function MenuScreen({
     if (told !== null) setMessage(told);
   };
 
+  const [dayHill] = useState(() => hillOfDay(Date.now()));
+  const menuChoices = FIRST_CHOICES.filter(([kind]) => kind !== "challenge" || SERVER_REACHABLE);
+  const firstChoice = kept.length === 0 ? menuChoices[0]?.[0] : undefined;
   return (
-    <main className="screen">
-      <MenuHeader headingRef={headingRef} offline={offline} language={language} />
-      <hr className="rule" />
+    <ScreenFrame
+      header={<MenuHeader headingRef={headingRef} offline={offline} language={language} />}
+      bottom={{ name: UI_TEXT.screenBar.hillOfDay, value: UI_TEXT.hillLabel(shownHillName(dayHill), dayHill.kPointM) }}
+    >
       <div className="consent-place" ref={placeConsentBar} />
       <nav className="menu" aria-label={UI_TEXT.menu.navigation}>
         <h2>{UI_TEXT.menu.navigation}</h2>
-        <ResumeChoices kept={kept} onResume={onResume} onRefused={(text) => setMessage({ text, error: true })} />
-        {FIRST_CHOICES.filter(([kind]) => kind !== "challenge" || SERVER_REACHABLE).map(([kind, label]) => (
-          <button key={kind} type="button" className="pixel-button" onClick={() => onOpen(kind)}>
+        <ResumeChoices
+          kept={kept}
+          onResume={onResume}
+          onRefused={(text) => setMessage({ text, error: true })}
+          primary={kept.length > 0}
+        />
+        {menuChoices.map(([kind, label]) => (
+          <button
+            key={kind}
+            type="button"
+            className={kind === firstChoice ? "row pixel-button main-action" : "row pixel-button"}
+            onClick={() => onOpen(kind)}
+          >
             {UI_TEXT.menu[label]}
           </button>
         ))}
         {/* Also in the installed game: the screen tells the room the game takes and how to remove it. */}
-        <button type="button" className="pixel-button" onClick={() => onOpen("install")}>
+        <button type="button" className="row pixel-button" onClick={() => onOpen("install")}>
           {UI_TEXT.menu.install}
         </button>
-        <button type="button" className="pixel-button" onClick={() => onOpen("about")}>
+        <button type="button" className="row pixel-button" onClick={() => onOpen("about")}>
           {UI_TEXT.menu.about}
         </button>
-        <label className="pixel-button file-label">
+        <label className="row pixel-button file-label">
           {UI_TEXT.menu.loadFiles}
           {/* No accept filter: iOS does not know .dat and greys such files out. The names are checked instead. */}
           <input type="file" multiple ref={filesInputRef} onChange={(e) => void onFiles(e)} />
@@ -278,34 +328,21 @@ export function MenuScreen({
         {!touch && <QuitChoice />}
       </nav>
       <p className="note">{UI_TEXT.menu.filesHelp}</p>
-      {(gameFiles.exe ?? gameFiles.dat) && (
-        <div className="files-status">
-          <p className="note">
-            {originalCount > 0 && UI_TEXT.menu.originalCount(originalCount)}
-            {filesRemembered
-              ? UI_TEXT.menu.filesRemembered(gameFiles.exe !== undefined, gameFiles.dat !== undefined)
-              : UI_TEXT.menu.filesNotRemembered}
-          </p>
-          {filesRemembered && (
-            <button
-              type="button"
-              className="pixel-button small-button"
-              onClick={() => {
-                // The button goes with the files it forgets: the focus goes to the choice of new ones.
-                rescueFocus(() => filesInputRef.current);
-                void onForgetFiles().then((removed) =>
-                  setMessage({
-                    text: removed ? UI_TEXT.menu.filesForgotten : UI_TEXT.menu.filesNotForgotten,
-                    error: !removed,
-                  }),
-                );
-              }}
-            >
-              {UI_TEXT.menu.forgetFiles}
-            </button>
-          )}
-        </div>
-      )}
+      <FilesStatus
+        gameFiles={gameFiles}
+        originalCount={originalCount}
+        filesRemembered={filesRemembered}
+        onForget={() => {
+          // The button goes with the files it forgets: the focus goes to the choice of new ones.
+          rescueFocus(() => filesInputRef.current);
+          void onForgetFiles().then((removed) =>
+            setMessage({
+              text: removed ? UI_TEXT.menu.filesForgotten : UI_TEXT.menu.filesNotForgotten,
+              error: !removed,
+            }),
+          );
+        }}
+      />
       {!persistent && <p className="note error">{UI_TEXT.menu.notPersistent}</p>}
       {replaysNotStored && <p className="note error">{UI_TEXT.menu.replaysNotStored}</p>}
       {shown && (
@@ -320,6 +357,6 @@ export function MenuScreen({
         diagnostics={diagnostics}
       />
       <SourceLink />
-    </main>
+    </ScreenFrame>
   );
 }

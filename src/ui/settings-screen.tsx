@@ -10,6 +10,7 @@ import { PrivacySwitches } from "./privacy-switches";
 import { RecordGhostToggle } from "./replay-settings";
 import { ChoiceList, SettingsControls, SoundSetControls, type OriginalSoundFiles } from "./settings-controls";
 import type { Privacy } from "./start-privacy";
+import { ScreenFrame } from "./screen-frame";
 import { useEntryFocus } from "./use-entry-focus";
 import { TOUCH_QUERY, useMediaQuery } from "./use-media-query";
 
@@ -28,11 +29,14 @@ interface Props {
   onTestSound: () => void;
   /** The chosen language could not be fetched, so the one shown stays. */
   languageFailed: boolean;
+  /** Whether the browser keeps the save across visits; false when it only keeps it for this one. */
+  saveKept?: boolean;
 }
 
 /** The settings of the game on a screen of their own, opened from the main menu. */
 export function SettingsScreen(props: Props) {
   const { settings, onSettings, onBack, focusOnEntry, originalSounds, onTestSound, languageFailed } = props;
+  const saveKept = props.saveKept ?? true;
   const { privacy } = props;
   const headingRef = useRef<HTMLHeadingElement>(null);
   useEntryFocus(headingRef, focusOnEntry);
@@ -53,11 +57,14 @@ export function SettingsScreen(props: Props) {
     });
   };
   return (
-    <main className="screen">
-      <h1 className="screen-title" tabIndex={-1} ref={headingRef}>
-        {UI_TEXT.settings.title}
-      </h1>
-      <hr className="rule" />
+    <ScreenFrame
+      title={UI_TEXT.settings.title}
+      headingRef={headingRef}
+      bottom={{
+        name: UI_TEXT.screenBar.save,
+        value: saveKept ? UI_TEXT.screenBar.onThisDevice : UI_TEXT.screenBar.notStored,
+      }}
+    >
       <div className="settings-list">
         {/* First, where someone who cannot read the language shown finds it. */}
         <ChoiceList<LanguageChoice>
@@ -121,10 +128,10 @@ export function SettingsScreen(props: Props) {
         )}
       </div>
       <div>
-        <button type="button" className="pixel-button" onClick={onBack}>
+        <button type="button" className="row pixel-button main-action" onClick={onBack}>
           {UI_TEXT.back}
         </button>
       </div>
-    </main>
+    </ScreenFrame>
   );
 }

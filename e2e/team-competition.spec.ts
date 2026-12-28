@@ -229,7 +229,11 @@ const pastRightMargin = (page: Page): Promise<string[]> =>
     const root = document.documentElement;
     const edge = screen.getBoundingClientRect().right - Number(getComputedStyle(screen).paddingRight.replace("px", ""));
     const past = [...screen.querySelectorAll("*:not(.sr-only)")]
-      .filter((element) => element.getBoundingClientRect().right > edge + 1)
+      // A choice row's cursor frame stands 12 px outside the content edge on purpose.
+      .filter((element) => {
+        const outset = element.closest(".row, .settings-check") !== null ? 12 : 0;
+        return element.getBoundingClientRect().right > edge + outset + 1;
+      })
       .map((element) => `<${element.tagName.toLowerCase()} class="${element.getAttribute("class") ?? ""}">`);
     return root.scrollWidth > root.clientWidth ? [`the page scrolls sideways`, ...past] : past;
   });

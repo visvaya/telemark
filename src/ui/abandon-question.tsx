@@ -30,7 +30,7 @@ export function AbandonChoice({ label, onLeave, onEnd }: Props) {
   }, [asking]);
   if (!asking) {
     return (
-      <button type="button" className="pixel-button" onClick={() => setAsking(true)} ref={exitRef}>
+      <button type="button" className="row pixel-button" onClick={() => setAsking(true)} ref={exitRef}>
         {label}
       </button>
     );
@@ -40,15 +40,15 @@ export function AbandonChoice({ label, onLeave, onEnd }: Props) {
       <p className="note" id="abandon-question-text">
         {T().abandonQuestion}
       </p>
-      <button type="button" className="pixel-button" onClick={onLeave}>
+      <button type="button" className="row pixel-button" onClick={onLeave}>
         {T().abandonLeave}
       </button>
-      <button type="button" className="pixel-button" onClick={onEnd}>
+      <button type="button" className="row pixel-button" onClick={onEnd}>
         {T().abandonEnd}
       </button>
       <button
         type="button"
-        className="pixel-button"
+        className="row pixel-button"
         ref={noRef}
         onClick={() => {
           answeredNo.current = true;

@@ -1,0 +1,201 @@
+/*
+ * The form parts of the screens: fields, steppers, lists to choose from, and the narrow and contrast adjustments
+ * of the shared parts.
+ */
+/* Field: white label above, dark field with its frame. */
+.screen-frame .field,
+.screen-frame .challenge-name,
+.screen-frame .settings-select {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.screen-frame .field-label,
+.screen-frame .challenge-name,
+.screen-frame .settings-select > label {
+  color: var(--tone-white);
+  font-palette: --tone-white;
+  font-family: var(--font-screen);
+  font-size: var(--field-label-size);
+  font-weight: 400;
+  line-height: 1.25;
+}
+
+.screen-frame .field-input,
+.screen-frame .contest-name-input,
+.screen-frame .replay-remove-oldest input,
+.screen-frame .settings-rule input[type="number"] {
+  box-sizing: border-box;
+  min-height: var(--field-height);
+  padding: 0 9px;
+  border: 3px solid var(--frame);
+  border-radius: 0;
+  background: var(--panel);
+  color: var(--tone-white);
+  font-family: var(--font-screen);
+  font-size: var(--row-size);
+  line-height: 1.25;
+}
+
+.screen-frame .contest-name-input {
+  width: 16em;
+  max-width: 100%;
+}
+
+/* A jumper's name in a team's controls takes a line of its own before the lists beside it. */
+.screen-frame .contest-team-controls .name-entry {
+  flex: 1 1 100%;
+  width: 100%;
+}
+
+.screen-frame .contest-team-controls .contest-name-input {
+  width: 100%;
+}
+
+.screen-frame .field-input:focus-visible,
+.screen-frame .contest-name-input:focus-visible,
+.screen-frame .replay-remove-oldest input:focus-visible,
+.screen-frame .settings-rule input[type="number"]:focus-visible {
+  outline: 3px solid transparent;
+  border-color: var(--tone-cursor);
+}
+
+.screen-frame .replay-remove-oldest input,
+.screen-frame .settings-rule input[type="number"] {
+  width: 6em;
+}
+
+.screen-frame .settings-rule input[type="number"] {
+  margin-left: var(--check-text-x);
+}
+
+/* Number with - and +: two square buttons and the value between them. */
+.screen-frame .settings-list .settings-select {
+  padding-block: 6px;
+}
+
+.screen-frame .stepper {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 48px;
+  color: var(--tone-white);
+  font-family: var(--font-screen);
+  font-size: var(--row-second-size);
+  line-height: 1.25;
+}
+
+.screen-frame .stepper > .row,
+.screen-frame .stepper > .pixel-button {
+  flex: none;
+  width: 48px;
+  min-width: 48px;
+  height: 48px;
+  min-height: 48px;
+  margin: 0;
+  padding: 0;
+  justify-content: center;
+  border: 3px solid var(--frame);
+  background: transparent;
+  font-size: var(--row-size);
+}
+
+.screen-frame .stepper > .row:focus-visible,
+.screen-frame .stepper > .pixel-button:focus-visible {
+  border-color: var(--tone-cursor);
+}
+
+.screen-frame .stepper-value {
+  flex: 1 1 auto;
+  min-width: 0;
+  text-align: center;
+  font-size: var(--row-second-size);
+  line-height: 1.25;
+  color: var(--tone-white);
+  font-palette: --tone-white;
+}
+
+/* The unseen list over the flag keeps the flag's own square, not the height of a field. */
+.screen-frame .language-flag .pixel-select {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+/* A list to choose one value from. */
+.screen-frame .pixel-select {
+  min-height: var(--field-height);
+  padding: 0 calc(10px + var(--select-arrow-px) + 12px) 0 10px;
+  border: 3px solid var(--frame);
+  border-radius: 0;
+  background-color: var(--panel);
+  color: var(--tone-white);
+  font-family: var(--font-screen);
+  font-size: var(--row-size);
+  line-height: 1.25;
+}
+
+.screen-frame .pixel-select:focus-visible {
+  outline: none;
+  border-color: var(--tone-cursor);
+}
+
+/* Swatches are the choice itself: they keep their colour in a contrast theme. */
+.screen-frame .swatch:focus-within {
+  outline: var(--cursor-frame) solid var(--tone-cursor);
+  outline-offset: 2px;
+}
+
+@media (forced-colors: active) {
+  .screen-frame .row,
+  .screen-frame .settings-check,
+  .screen-frame .row-select,
+  .screen-frame .settings-check input[type="checkbox"],
+  .screen-frame .pixel-select,
+  .screen-frame .stepper > .row,
+  .screen-frame .field-input,
+  .screen-frame .contest-name-input {
+    border-color: ButtonText;
+    color: ButtonText;
+    forced-color-adjust: auto;
+  }
+
+  .screen-frame .row:focus-visible,
+  .screen-frame .settings-check:focus-within,
+  .screen-frame .settings-check input[type="checkbox"]:focus-visible,
+  .screen-frame .pixel-select:focus-visible,
+  .screen-frame .stepper > .row:focus-visible,
+  .screen-frame .field-input:focus-visible,
+  .screen-frame .contest-name-input:focus-visible {
+    outline: 3px solid Highlight;
+    outline-offset: 2px;
+  }
+}
+
+/* The least room: the competition table and long names shrink a step so they still fit at 320 px. */
+@media (max-width: 389px) {
+  .screen-frame .contest-table {
+    font-size: 10px;
+  }
+}
+
+@media (max-width: 359px) {
+  .screen-frame .field-input,
+  .screen-frame .contest-name-input,
+  .screen-frame .replay-remove-oldest input,
+  .screen-frame .settings-rule input[type="number"] {
+    font-size: var(--row-second-size);
+  }
+
+  /* At the least room the team's fields give up their indent, so long names fit whole. */
+  .screen-frame .contest-team-setup > :not(h3) {
+    margin-left: 0;
+    max-width: 100%;
+  }
+}

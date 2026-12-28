@@ -32,6 +32,7 @@ import { missingHillNote } from "./replay-hill";
 import { entryPlaysTrue, sourceOfEntry } from "./shelf-replays";
 import { replayAfterRemoval } from "./replay-order";
 import { typedCount } from "./typed-number";
+import { ScreenFrame } from "./screen-frame";
 import { useEntryFocus } from "./use-entry-focus";
 import { useConfirm } from "./use-confirm";
 import { useFocusRescue } from "./use-focus-rescue";
@@ -117,7 +118,7 @@ function RemoveOldest(p: {
       </label>
       <button
         type="button"
-        className="pixel-button small-button"
+        className="row pixel-button small-button"
         aria-disabled={none}
         onClick={none ? undefined : () => p.onRemove(asked)}
       >
@@ -330,14 +331,14 @@ function SelectionActions({ a, message }: { a: ReturnType<typeof useReplayAction
       <div className="replay-row-actions">
         <button
           type="button"
-          className="pixel-button small-button"
+          className="row pixel-button small-button"
           onClick={a.allSelected ? a.selectNone : a.selectAll}
         >
           {a.allSelected ? T().selectNone : T().selectAll}
         </button>
         <button
           type="button"
-          className="pixel-button small-button"
+          className="row pixel-button small-button"
           aria-disabled={none}
           onClick={none ? undefined : () => void a.exportSelected()}
         >
@@ -346,7 +347,7 @@ function SelectionActions({ a, message }: { a: ReturnType<typeof useReplayAction
         {RPL_EXPORT_OFFERED && (
           <button
             type="button"
-            className="pixel-button small-button"
+            className="row pixel-button small-button"
             aria-disabled={rplCount === 0}
             onClick={rplCount === 0 ? undefined : () => void a.exportSelectedRpl()}
           >
@@ -355,7 +356,7 @@ function SelectionActions({ a, message }: { a: ReturnType<typeof useReplayAction
         )}
         <button
           type="button"
-          className="pixel-button small-button"
+          className="row pixel-button small-button"
           aria-disabled={none}
           onClick={none ? undefined : a.removeSelected}
         >
@@ -393,11 +394,14 @@ export function ReplaysScreen(props: Props) {
   };
 
   return (
-    <main className="screen">
-      <h1 className="screen-title" tabIndex={-1} ref={headingRef}>
-        {T().title}
-      </h1>
-      <hr className="rule" />
+    <ScreenFrame
+      title={T().title}
+      headingRef={headingRef}
+      bottom={{
+        name: UI_TEXT.screenBar.used,
+        value: UI_TEXT.screenBar.usedOf(formatSize(shelfBytes(shelf)), formatSize(REPLAY_LIMITS.BUDGET_BYTES)),
+      }}
+    >
       <p className="note">{T().intro}</p>
       {storeName === "memory" && <p className="note error">{T().onlyForVisit}</p>}
       {shelf.length === 0 && <p className="note">{T().empty}</p>}
@@ -431,7 +435,9 @@ export function ReplaysScreen(props: Props) {
       )}
       {originalHills.length === 0 && <p className="note">{typeset(T().needsGame)}</p>}
       <div className="menu">
-        <label className="pixel-button file-label">
+        <label
+          className={shelf.length === 0 ? "row pixel-button file-label main-action" : "row pixel-button file-label"}
+        >
           {T().load}
           {/* No accept filter: a phone may not know .rpl and grey such files out. The file is checked instead. */}
           <input type="file" onChange={onFile} />
@@ -442,7 +448,7 @@ export function ReplaysScreen(props: Props) {
         <ReplaySettingsControls replays={props.settings.replays} onSettings={props.onSettings} />
       </div>
       <div className="menu">
-        <button type="button" className="pixel-button" onClick={onBack}>
+        <button type="button" className="row pixel-button" onClick={onBack}>
           {UI_TEXT.back}
         </button>
       </div>
@@ -450,6 +456,6 @@ export function ReplaysScreen(props: Props) {
       <p className="sr-only" role="status">
         {typeset(shown?.text ?? "")}
       </p>
-    </main>
+    </ScreenFrame>
   );
 }

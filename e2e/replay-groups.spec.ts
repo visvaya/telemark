@@ -49,7 +49,7 @@ test("a group folds from its heading and stays folded after the screen is left; 
 
   // The heading stays a heading of the second level; the button in it names the group and counts its replays.
   const recent = toggleOf(page, "Ostatnie skoki");
-  await expect(recent).toHaveText(/^Ostatnie skoki \(1\)/);
+  await expect(recent).toHaveText(/^Ostatnie skoki\s+1$/);
   await expect(recent).toHaveAttribute("aria-expanded", "true");
   await expect(page.getByRole("region", { name: "Ostatnie skoki" })).toBeVisible();
 
@@ -191,7 +191,7 @@ test("a jump in training or a new record does not open the groups the player fol
   await openJumpControls(page, traits);
   await press(button(page, TEXT.toMainMenu), traits);
   await press(button(page, TEXT.replays), traits);
-  await expect(toggleOf(page, "Ostatnie skoki")).toHaveText(/^Ostatnie skoki \(2\)/);
+  await expect(toggleOf(page, "Ostatnie skoki")).toHaveText(/^Ostatnie skoki\s+2$/);
   await expect(toggleOf(page, "Ostatnie skoki")).toHaveAttribute("aria-expanded", "false");
   await expect(toggleOf(page, "Rekordy skoczni")).toHaveAttribute("aria-expanded", "false");
   await expect(replayRows(page, "Ostatnie skoki")).toHaveCount(0);

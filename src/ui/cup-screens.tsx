@@ -19,6 +19,7 @@ import {
 import { ContestFileButton } from "./contest-file-button";
 import { CutName, NameInTable } from "./cut-name";
 import { FlagIcon } from "./flag-icon";
+import { ScreenFrame } from "./screen-frame";
 import { useEntryFocus } from "./use-entry-focus";
 
 const T = () => UI_TEXT.competition;
@@ -138,9 +139,13 @@ export function CupStandingsScreen({ run, onNext, onLeave, onFinish, focusOnEntr
   // The standings show only between competitions, so a next hill is always there.
   const nextHill = run.hills[cup.index + 1] ?? run.hill;
   return (
-    <main className="screen">
-      <h1 className="screen-title">{teams ? T().teamCupTitle : T().cupTitle}</h1>
-      <hr className="rule" />
+    <ScreenFrame
+      title={teams ? T().teamCupTitle : T().cupTitle}
+      bottom={{
+        name: UI_TEXT.screenBar.next,
+        value: UI_TEXT.screenBar.nextEvent(UI_TEXT.hillLabel(nextHill.name, nextHill.kPointM), cup.index + 2, total),
+      }}
+    >
       <section className="contest-section">
         <table className={tableClass(rows.length)}>
           <caption id={STANDINGS_CAPTION_ID}>{T().cupAfter(cup.points.length, total)}</caption>
@@ -183,7 +188,7 @@ export function CupStandingsScreen({ run, onNext, onLeave, onFinish, focusOnEntr
       <div className="menu">
         <button
           type="button"
-          className="pixel-button"
+          className="row pixel-button main-action"
           onClick={onNext}
           ref={primaryRef}
           aria-describedby={STANDINGS_CAPTION_ID}
@@ -193,7 +198,7 @@ export function CupStandingsScreen({ run, onNext, onLeave, onFinish, focusOnEntr
         <AbandonChoice label={T().abandon} onLeave={onLeave} onEnd={onFinish} />
         <ContestFileButton contest={keptOf(run, "standings")} />
       </div>
-    </main>
+    </ScreenFrame>
   );
 }
 
@@ -234,17 +239,24 @@ export function CupEndScreen({ run, onAgain, onMenu, focusOnEntry }: EndProps) {
   const rest = cupRest(rows);
   const who = whoOf(cup, run.settings);
   const teams = cup.competition.team !== undefined;
+  const winner = rows
+    .filter((row) => row.place === 1)
+    .map((row) => who(row.entrant).name)
+    .join(UI_TEXT.punctuation.list);
   return (
-    <main className="screen">
-      <header className="contest-header">
-        <h1 className="screen-title" tabIndex={-1} ref={headingRef} aria-describedby={END_SUBTITLE_ID}>
-          {teams ? T().teamCupTitle : T().cupTitle}
-        </h1>
-        <p className="note" id={END_SUBTITLE_ID}>
-          {T().cupEndSubtitle(cup.schedule.length)}
-        </p>
-      </header>
-      <hr className="rule" />
+    <ScreenFrame
+      header={
+        <header className="contest-header">
+          <h1 className="screen-title" tabIndex={-1} ref={headingRef} aria-describedby={END_SUBTITLE_ID}>
+            {teams ? T().teamCupTitle : T().cupTitle}
+          </h1>
+          <p className="note" id={END_SUBTITLE_ID}>
+            {T().cupEndSubtitle(cup.schedule.length)}
+          </p>
+        </header>
+      }
+      bottom={{ name: UI_TEXT.screenBar.winner, value: winner === "" ? "-" : winner }}
+    >
       <Trophy />
       <ol className="cup-podium" aria-label={T().podium}>
         {cupPodium(rows).map((step) => (
@@ -309,13 +321,13 @@ export function CupEndScreen({ run, onAgain, onMenu, focusOnEntry }: EndProps) {
       )}
       <TieRule rows={rows} table={rest.length > 0} teams={teams} />
       <div className="menu">
-        <button type="button" className="pixel-button" onClick={onAgain}>
+        <button type="button" className="row pixel-button main-action" onClick={onAgain}>
           {T().repeat}
         </button>
-        <button type="button" className="pixel-button" onClick={onMenu}>
+        <button type="button" className="row pixel-button" onClick={onMenu}>
           {T().menu}
         </button>
       </div>
-    </main>
+    </ScreenFrame>
   );
 }

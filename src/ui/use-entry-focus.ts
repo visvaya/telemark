@@ -7,6 +7,6 @@ import { useEffect, type RefObject } from "react";
  */
 export function useEntryFocus(target: RefObject<HTMLElement | null>, enabled: boolean): void {
   useEffect(() => {
-    if (enabled) target.current?.focus();
+    if (enabled) target.current?.focus({ preventScroll: true });
   }, [target, enabled]);
 }

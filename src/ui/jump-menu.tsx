@@ -82,10 +82,10 @@ function ReplayButtons(p: ReplayButtonsProps) {
   const { replay, keys, onReplaySpeed, onReplayFromStart, onReplayEnd, onOtherReplay } = p;
   return (
     <>
-      <button type="button" className="pixel-button" onClick={onReplaySpeed}>
+      <button type="button" className="row pixel-button" onClick={onReplaySpeed}>
         {REPLAY_TEXT().speed(REPLAY_SPEED_LABEL[replay.speed])}
       </button>
-      <button type="button" className="pixel-button" onClick={onReplayFromStart}>
+      <button type="button" className="row pixel-button" onClick={onReplayFromStart}>
         {REPLAY_TEXT().fromStart}
         {keys ? JUMP_TEXT().againKey : ""}
       </button>
@@ -93,21 +93,21 @@ function ReplayButtons(p: ReplayButtonsProps) {
       {replay.origin === "own" ? (
         <>
           {p.onKeepLast && (
-            <button type="button" className="pixel-button" onClick={p.onKeepLast}>
+            <button type="button" className="row pixel-button" onClick={p.onKeepLast}>
               {REPLAY_TEXT().keepLast}
               {keys ? JUMP_TEXT().keepKey : ""}
             </button>
           )}
-          <button type="button" className="pixel-button" onClick={onReplayEnd}>
+          <button type="button" className="row pixel-button" onClick={onReplayEnd}>
             {REPLAY_TEXT().end}
           </button>
         </>
       ) : (
         <>
-          <button type="button" className="pixel-button" onClick={onOtherReplay}>
+          <button type="button" className="row pixel-button" onClick={onOtherReplay}>
             {p.otherReplayLabel ?? REPLAY_TEXT().other}
           </button>
-          <button type="button" className="pixel-button" onClick={onReplayEnd}>
+          <button type="button" className="row pixel-button" onClick={onReplayEnd}>
             {REPLAY_TEXT().jumpHere}
           </button>
         </>
@@ -138,7 +138,7 @@ function TrainingButtons(
   return (
     <>
       {!p.contest && (
-        <button type="button" className="pixel-button" onClick={p.onAgain}>
+        <button type="button" className="row pixel-button" onClick={p.onAgain}>
           {JUMP_TEXT().again}
           {p.keys ? JUMP_TEXT().againKey : ""}
         </button>
@@ -146,7 +146,7 @@ function TrainingButtons(
       {/* Unavailable rather than disabled, so the keyboard and a screen reader still find it. */}
       <button
         type="button"
-        className="pixel-button"
+        className="row pixel-button"
         aria-disabled={!p.replayAvailable}
         onClick={p.replayAvailable ? p.onWatchReplay : undefined}
       >
@@ -155,7 +155,7 @@ function TrainingButtons(
       </button>
       <button
         type="button"
-        className="pixel-button"
+        className="row pixel-button"
         aria-disabled={!p.replayAvailable}
         onClick={p.replayAvailable ? p.onKeepLast : undefined}
       >
@@ -163,11 +163,11 @@ function TrainingButtons(
         {p.keys ? JUMP_TEXT().keepKey : ""}
       </button>
       {!p.replayAvailable && <p className="note">{REPLAY_TEXT().notYet}</p>}
-      <button type="button" className="pixel-button" onClick={() => p.onPanel("help")} data-opens-panel="help">
+      <button type="button" className="row pixel-button" onClick={() => p.onPanel("help")} data-opens-panel="help">
         {UI_TEXT.menu.howTo}
       </button>
       {!p.contest && (
-        <button type="button" className="pixel-button" onClick={() => p.onPanel("hills")} data-opens-panel="hills">
+        <button type="button" className="row pixel-button" onClick={() => p.onPanel("hills")} data-opens-panel="hills">
           {JUMP_TEXT().changeHill}
         </button>
       )}
@@ -198,10 +198,10 @@ function TiltQuestion({
       <p className="note" id="tilt-question-text">
         {JUMP_TEXT().tiltQuestion}
       </p>
-      <button type="button" className="pixel-button" ref={focusRef} onClick={() => answer(true)}>
+      <button type="button" className="row pixel-button" ref={focusRef} onClick={() => answer(true)}>
         {JUMP_TEXT().tiltYes}
       </button>
-      <button type="button" className="pixel-button" onClick={() => answer(false)}>
+      <button type="button" className="row pixel-button" onClick={() => answer(false)}>
         {JUMP_TEXT().tiltNo}
       </button>
     </div>
@@ -223,7 +223,7 @@ export function JumpMenu({ headingRef, resumeRef, ...p }: Props) {
             <HillLists hills={p.hills} records={p.records} onPick={p.onPickHill} />
           </div>
         )}
-        <button type="button" className="pixel-button" onClick={() => p.onPanel("menu")}>
+        <button type="button" className="row pixel-button" onClick={() => p.onPanel("menu")}>
           {UI_TEXT.back}
         </button>
       </>
@@ -235,7 +235,7 @@ export function JumpMenu({ headingRef, resumeRef, ...p }: Props) {
     <>
       {asking && <TiltQuestion onAnswer={p.onTiltAnswer} onResume={p.onResume} focusRef={p.tiltYesRef} />}
       {p.menuOpen && (
-        <button type="button" className="pixel-button resume-button" ref={resumeRef} onClick={p.onResume}>
+        <button type="button" className="row pixel-button resume-button" ref={resumeRef} onClick={p.onResume}>
           {p.replay ? REPLAY_TEXT().resume : JUMP_TEXT().resume}
           {p.touch ? "" : JUMP_TEXT().resumeKey}
         </button>
@@ -268,7 +268,7 @@ export function JumpMenu({ headingRef, resumeRef, ...p }: Props) {
       {/* Closing the menu takes the question about leaving back: the next opening starts without it. */}
       <Fragment key={String(p.menuOpen)}>
         {p.abandon ?? (
-          <button type="button" className="pixel-button" onClick={p.onExit}>
+          <button type="button" className="row pixel-button" onClick={p.onExit}>
             {JUMP_TEXT().exit}
           </button>
         )}

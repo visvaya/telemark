@@ -64,6 +64,34 @@ function boxProblems(page: Page): Promise<string[]> {
       const holder = element.closest("[data-ellipsis]");
       return holder !== null && getComputedStyle(holder).textOverflow === "ellipsis";
     };
+    /** What is cut off by the element's own box, from too wide a child to text spilling past it. */
+    const cutProblems = (element: Element, rect: DOMRect): string[] => {
+      if (element === root || element === document.body) return [];
+      const style = getComputedStyle(element);
+      // An unseen box (the list over the flag of the menu) draws nothing that could be cut.
+      const cuts = style.opacity !== "0" && (style.overflowX !== "visible" || style.overflowY !== "visible");
+      const scrolls = style.overflowY === "auto" || style.overflowY === "scroll";
+      const tooWide = element.scrollWidth > element.clientWidth + SLACK_PX;
+      const tooTall = element.scrollHeight > element.clientHeight + SLACK_PX;
+      const intended = ellipsed(element) && !tooTall;
+      const found =
+        cuts && (tooWide || (tooTall && !scrolls)) && !intended ? [`${name(element)} cuts off its content`] : [];
+      // Text of the element itself, measured as drawn: it must stay inside the element's box.
+      const ownText = Array.from(element.childNodes).filter(
+        (node) => node.nodeType === Node.TEXT_NODE && (node.textContent ?? "").trim() !== "",
+      );
+      for (const node of ownText) {
+        const range = document.createRange();
+        range.selectNodeContents(node);
+        const text = range.getBoundingClientRect();
+        if (text.left < rect.left - SLACK_PX || text.right > rect.right + SLACK_PX) {
+          found.push(
+            `text spills out of ${name(element)} by ${Math.round(Math.max(rect.left - text.left, text.right - rect.right))} px`,
+          );
+        }
+      }
+      return found;
+    };
 
     if (root.scrollWidth > root.clientWidth) {
       problems.push(`the page scrolls sideways by ${root.scrollWidth - root.clientWidth} px`);
@@ -78,30 +106,7 @@ function boxProblems(page: Page): Promise<string[]> {
           `${name(element)} sticks out of the page (${Math.round(rect.left)} to ${Math.round(rect.right)} px)`,
         );
       }
-      const style = getComputedStyle(element);
-      // An unseen box (the list over the flag of the menu) draws nothing that could be cut.
-      const cuts = style.opacity !== "0" && (style.overflowX !== "visible" || style.overflowY !== "visible");
-      const scrolls = style.overflowY === "auto" || style.overflowY === "scroll";
-      const tooWide = element.scrollWidth > element.clientWidth + SLACK_PX;
-      const tooTall = element.scrollHeight > element.clientHeight + SLACK_PX;
-      const intended = ellipsed(element) && !tooTall;
-      if (cuts && (tooWide || (tooTall && !scrolls)) && !intended && element !== root && element !== document.body) {
-        problems.push(`${name(element)} cuts off its content`);
-      }
-      // Text of the element itself, measured as drawn: it must stay inside the element's box.
-      const ownText = Array.from(element.childNodes).filter(
-        (node) => node.nodeType === Node.TEXT_NODE && (node.textContent ?? "").trim() !== "",
-      );
-      for (const node of ownText) {
-        const range = document.createRange();
-        range.selectNodeContents(node);
-        const text = range.getBoundingClientRect();
-        if (text.left < rect.left - SLACK_PX || text.right > rect.right + SLACK_PX) {
-          problems.push(
-            `text spills out of ${name(element)} by ${Math.round(Math.max(rect.left - text.left, text.right - rect.right))} px`,
-          );
-        }
-      }
+      problems.push(...cutProblems(element, rect));
     }
 
     // An open modal dialog, and the veil of a held jump, cover the screen under them on purpose: only what they hold
@@ -110,9 +115,15 @@ function boxProblems(page: Page): Promise<string[]> {
     const blocks = Array.from(cover.querySelectorAll("h1, h2, p, legend, button, label, canvas")).filter(
       (block) => shown(block) && !block.matches(".wide .touch-pad"),
     );
+    const layerOf = (element: Element): Element | null =>
+      element.closest(".screen-frame > .screen, .screen-frame > .screen-bar");
     for (const [index, first] of blocks.entries()) {
       for (const second of blocks.slice(index + 1)) {
         if (first.contains(second) || second.contains(first)) continue;
+        // The content of a screen scrolls inside its own element; the bar below it is a separate layer.
+        const firstLayer = layerOf(first);
+        const secondLayer = layerOf(second);
+        if (firstLayer !== null && secondLayer !== null && firstLayer !== secondLayer) continue;
         const a = first.getBoundingClientRect();
         const b = second.getBoundingClientRect();
         const overlapX = Math.min(a.right, b.right) - Math.max(a.left, b.left);
@@ -161,8 +172,17 @@ export function targetProblems(page: Page): Promise<string[]> {
     for (const control of controls) {
       const rect = control.getBoundingClientRect();
       const centre = middle(rect);
+      // A control outside the visible part of its scrolling screen is not on screen to be covered; it comes into
+      // view as the content scrolls.
+      const scroller = control.closest(".screen-frame > .screen");
+      const shown =
+        !(scroller instanceof HTMLElement) ||
+        (() => {
+          const clip = scroller.getBoundingClientRect();
+          return centre.x >= clip.left && centre.x <= clip.right && centre.y >= clip.top && centre.y <= clip.bottom;
+        })();
       // Nothing is hit outside the window, nor in its last part pixel: such a control is not on screen to be covered.
-      const hit = document.elementFromPoint(centre.x, centre.y);
+      const hit = shown ? document.elementFromPoint(centre.x, centre.y) : null;
       if (hit !== null && !control.contains(hit)) {
         problems.push(`${name(control)} is covered in its middle by <${hit.tagName.toLowerCase()}>`);
       }

@@ -28,6 +28,25 @@ export const messages: Messages = {
   appName: "Telemark",
   version: (version: string) => `Version ${version}`,
   back: "Zurück",
+
+  screenBar: {
+    hillOfDay: "Schanze des Tages",
+    record: "Bestweite",
+    jumper: "Springer",
+    save: "Speichern",
+    onThisDevice: "Auf diesem Gerät",
+    notStored: "Nichts wird gespeichert",
+    used: "Belegt",
+    usedOf: (used: string, budget: string) => `${used} von ${budget}`,
+    newHill: "Neue Schanze",
+    atMidnight: "um Mitternacht",
+    next: "Weiter",
+    winner: "Sieger",
+    version: "Spielversion",
+    event: (n: number, of: number) => `${n} von ${of}`,
+    starts: (name: string) => `startet ${name}`,
+    nextEvent: (hill: string, n: number, of: number) => `${hill}, ${n} von ${of}`,
+  },
   fileNotRead: "Die gewählte Datei ließ sich nicht lesen. Du kannst sie noch einmal wählen.",
   nameLettersMissing:
     "Solche Buchstaben oder Zeichen hat das Spiel nicht: Du kannst den Namen in lateinischer Schrift schreiben.",
@@ -396,7 +415,6 @@ export const messages: Messages = {
     noHill: (hillNumber: number) =>
       `Die ge|la|de|ne Dsj.exe hat kei|ne Schan|ze Nr. ${hillNumber}, von der die|se Wie|der|ho|lung stammt.`,
     groups: { record: "Schanzenrekorde", kept: "Gespeichert", recent: "Letzte Sprünge", loaded: "Geladen" },
-    groupTitle: (name: string, count: number) => `${name} (${count})`,
     empty: "Noch keine Wiederholungen gespeichert.",
     row: (distance: string, total: string, date: string, size: string) =>
       `${distance} · ${total}\u00a0Pkt. · ${date} · ${size}`,
@@ -625,7 +643,9 @@ export const messages: Messages = {
   },
 
   outfit: {
-    title: "Farben des Outfits bearbeiten",
+    title: "Outfit bearbeiten",
+    colourOf: (part: string) => `Farbe: ${part}`,
+    savedNote: "Die Änderung wird sofort gespeichert.",
     part: { pants: "Hose", sleeves: "Ärmel", gloves: "Handschuhe", helmet: "Helm", skis: "Ski" },
     swatch: [
       "schwarz",
@@ -787,6 +807,7 @@ export const messages: Messages = {
 
   howTo: {
     title: "So wird gesprungen",
+    try: "Ausprobieren",
     steering: "Steuerung",
     steeringName: {
       mouse: "Maus und Tastatur",

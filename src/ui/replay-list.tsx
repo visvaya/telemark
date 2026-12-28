@@ -73,7 +73,17 @@ interface ListProps {
   onExportRpl: (entry: ShelfEntry) => void;
 }
 
-function ReplayRow({ entry, p, keepable }: { entry: ShelfEntry; p: ListProps; keepable: boolean }) {
+function ReplayRow({
+  entry,
+  p,
+  keepable,
+  mainAction,
+}: {
+  entry: ShelfEntry;
+  p: ListProps;
+  keepable: boolean;
+  mainAction: boolean;
+}) {
   const name = replayName(entry);
   return (
     <li className="replay-row" data-replay-id={entry.id}>
@@ -90,7 +100,7 @@ function ReplayRow({ entry, p, keepable }: { entry: ShelfEntry; p: ListProps; ke
       <span className="replay-row-actions">
         <button
           type="button"
-          className="pixel-button small-button"
+          className={mainAction ? "row pixel-button small-button main-action" : "row pixel-button small-button"}
           aria-label={T().rowAction(T().watch, name)}
           onClick={() => p.onWatch(entry)}
         >
@@ -99,7 +109,7 @@ function ReplayRow({ entry, p, keepable }: { entry: ShelfEntry; p: ListProps; ke
         {keepable && (
           <button
             type="button"
-            className="pixel-button small-button"
+            className="row pixel-button small-button"
             aria-label={T().rowAction(entry.kind === "record" ? T().keepForGood : T().keep, name)}
             onClick={() => p.onKeep(entry)}
           >
@@ -110,7 +120,7 @@ function ReplayRow({ entry, p, keepable }: { entry: ShelfEntry; p: ListProps; ke
         {RPL_EXPORT_OFFERED && rplExportable(entry) && (
           <button
             type="button"
-            className="pixel-button small-button"
+            className="row pixel-button small-button"
             aria-label={T().rplExportLabel(name)}
             onClick={() => p.onExportRpl(entry)}
           >
@@ -119,7 +129,7 @@ function ReplayRow({ entry, p, keepable }: { entry: ShelfEntry; p: ListProps; ke
         )}
         <button
           type="button"
-          className="pixel-button small-button"
+          className="row pixel-button small-button"
           aria-label={p.confirming === entry.id ? T().confirmRemoveRow(name) : T().rowAction(T().remove, name)}
           onClick={() => p.onRemove(entry)}
         >
@@ -137,6 +147,7 @@ function ReplayRow({ entry, p, keepable }: { entry: ShelfEntry; p: ListProps; ke
  */
 export function ReplayList(p: ListProps) {
   const kept = p.shelf.filter((e) => e.kind === "kept");
+  const firstEntry = GROUPS.flatMap((kind) => groupEntries(p.shelf, kind))[0]?.id;
   return GROUPS.map((kind) => {
     const entries = groupEntries(p.shelf, kind);
     if (entries.length === 0) return null;
@@ -145,8 +156,8 @@ export function ReplayList(p: ListProps) {
     const tickedId = !open && ticked > 0 ? `ticked-${kind}` : undefined;
     return (
       <section key={kind} className="replay-group" aria-label={T().groups[kind]}>
-        <FoldHeading open={open} describedBy={tickedId} onToggle={() => p.onFold(kind, open)}>
-          {T().groupTitle(T().groups[kind], entries.length)}
+        <FoldHeading open={open} describedBy={tickedId} count={entries.length} onToggle={() => p.onFold(kind, open)}>
+          {T().groups[kind]}
         </FoldHeading>
         {tickedId !== undefined && (
           <p className="note" id={tickedId}>
@@ -161,6 +172,7 @@ export function ReplayList(p: ListProps) {
                 entry={entry}
                 p={p}
                 keepable={kind !== "kept" && !kept.some((k) => sameReplay(k, entry))}
+                mainAction={entry.id === firstEntry}
               />
             ))}
           </ul>

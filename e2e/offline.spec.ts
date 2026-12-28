@@ -382,12 +382,12 @@ test("a check with nothing new on the server says the game is up to date", async
   await page.close();
   const running = await relaunchUntil(context, server.origin, RELEASE_A);
 
-  // A choice that stands back: a dimmer yellow than the main choices, as bright as they are when pointed at.
+  // A choice that can be pressed is yellow like the main choices, and turns white when pointed at.
   const colourOf = (name: string) => button(running, name).evaluate((element) => getComputedStyle(element).color);
   await running.mouse.move(0, 0);
-  expect(await colourOf(UPDATE_CHECK.button)).not.toBe(await colourOf(TEXT.training));
-  await button(running, UPDATE_CHECK.button).hover();
   expect(await colourOf(UPDATE_CHECK.button)).toBe(await colourOf(TEXT.training));
+  await button(running, UPDATE_CHECK.button).hover();
+  expect(await colourOf(UPDATE_CHECK.button)).not.toBe(await colourOf(TEXT.training));
   // A sign right after the version, in its line.
   await expect(
     running.locator("p", { hasText: /wersja \d/i }).getByRole("button", { name: UPDATE_CHECK.button }),

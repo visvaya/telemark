@@ -61,10 +61,12 @@ test("a screen opens at its top, whatever the scroll position of the one before"
   viewport,
 }) => {
   await page.setViewportSize({ width: (viewport ?? { width: 0 }).width, height: SHORT_WINDOW_HEIGHT_PX });
-  const scrolledBy = (): Promise<number> => page.evaluate(() => window.scrollY);
+  const scrolledBy = (): Promise<number> =>
+    page.evaluate(() => document.querySelector(".screen-frame .screen")?.scrollTop ?? 0);
   const scrollToEnd = (): Promise<void> =>
     page.evaluate(() => {
-      window.scrollTo(0, document.documentElement.scrollHeight);
+      const screen = document.querySelector(".screen-frame .screen");
+      if (screen) screen.scrollTop = screen.scrollHeight;
     });
   const title = page.getByRole("heading", { name: "Telemark" });
 

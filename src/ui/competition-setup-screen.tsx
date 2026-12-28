@@ -18,6 +18,7 @@ import { IndividualSetup, type SetupFolds } from "./individual-setup";
 import { RecordText } from "./record-text";
 import { Check, RuleChoice } from "./setup-controls";
 import { TeamSetup } from "./team-setup";
+import { ScreenFrame } from "./screen-frame";
 import { useEntryFocus } from "./use-entry-focus";
 import { useLatest } from "./use-latest";
 import { useNote } from "./use-note";
@@ -65,10 +66,10 @@ function ReplaceQuestion({ kept, onYes, onNo }: { kept: string; onYes: () => voi
       <p className="note" id="replace-question-text">
         {T().replaceQuestion(kept)}
       </p>
-      <button type="button" className="pixel-button" onClick={onYes}>
+      <button type="button" className="row pixel-button" onClick={onYes}>
         {T().replaceYes}
       </button>
-      <button type="button" className="pixel-button" ref={noRef} onClick={onNo}>
+      <button type="button" className="row pixel-button" ref={noRef} onClick={onNo}>
         {T().replaceNo}
       </button>
     </div>
@@ -152,10 +153,14 @@ function HillsChoice({
         {T().hills}
       </h2>
       <div className="contest-hill-actions">
-        <button type="button" className="pixel-button" onClick={() => onChange({ hillIds: hills.map((h) => h.id) })}>
+        <button
+          type="button"
+          className="row pixel-button"
+          onClick={() => onChange({ hillIds: hills.map((h) => h.id) })}
+        >
           {T().selectAllHills}
         </button>
-        <button type="button" className="pixel-button" onClick={() => onChange({ hillIds: [] })}>
+        <button type="button" className="row pixel-button" onClick={() => onChange({ hillIds: [] })}>
           {T().clearHills}
         </button>
       </div>
@@ -315,12 +320,31 @@ export function CompetitionSetupScreen({
   const describedBy = [!noHill && "contest-summary", nobody && NOBODY_ID, noHill && NO_HILL_ID]
     .filter(Boolean)
     .join(" ");
+  const summary = team ? T().teamSummary(schedule.length) : T().summary(schedule.length);
   return (
-    <main className="screen">
-      <h1 className="screen-title" tabIndex={-1} ref={headingRef}>
-        {T().setupTitle}
-      </h1>
-      <hr className="rule" />
+    <ScreenFrame
+      title={T().setupTitle}
+      headingRef={headingRef}
+      bottom={{
+        action: (
+          <button
+            type="button"
+            className="row pixel-button main-action"
+            aria-disabled={!ready}
+            aria-describedby={describedBy}
+            onClick={start}
+            ref={startRef}
+          >
+            <span>{T().start}</span>
+            {!noHill && (
+              <span className="row-value" id="contest-summary">
+                {summary}
+              </span>
+            )}
+          </button>
+        ),
+      }}
+    >
       <RuleChoice
         id="contest-kind"
         title={T().kind}
@@ -342,16 +366,6 @@ export function CompetitionSetupScreen({
       )}
       <JumpRules settings={settings} onChange={onChange} />
       <div className="menu">
-        <button
-          type="button"
-          className="pixel-button"
-          aria-disabled={!ready}
-          aria-describedby={describedBy}
-          onClick={start}
-          ref={startRef}
-        >
-          {T().start}
-        </button>
         {asked !== null && (
           <ReplaceQuestion
             kept={asked}
@@ -362,23 +376,18 @@ export function CompetitionSetupScreen({
             }}
           />
         )}
-        {!noHill && (
-          <p className="note" id="contest-summary">
-            {team ? T().teamSummary(schedule.length) : T().summary(schedule.length)}
-          </p>
-        )}
         <StartProblems nobody={nobody} noHill={noHill} />
-        <label className="pixel-button file-label">
+        <label className="row pixel-button file-label">
           {T().loadFromFile}
           <input type="file" accept="application/json,.json" onChange={(e) => void onFile(e)} />
         </label>
         <p className="note error" role="status">
           {fileMessage}
         </p>
-        <button type="button" className="pixel-button" onClick={onBack}>
+        <button type="button" className="row pixel-button" onClick={onBack}>
           {UI_TEXT.back}
         </button>
       </div>
-    </main>
+    </ScreenFrame>
   );
 }

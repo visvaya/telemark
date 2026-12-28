@@ -168,6 +168,25 @@ export const messages = {
   appName: "Telemark",
   version: (version: string) => `wersja ${version}`,
   back: "Wstecz",
+
+  screenBar: {
+    hillOfDay: "Skocznia dnia",
+    record: "Rekord",
+    jumper: "Skoczek",
+    save: "Zapis",
+    onThisDevice: "Na tym urządzeniu",
+    notStored: "Nic nie jest zapisane",
+    used: "Zajęte",
+    usedOf: (used: string, budget: string) => `${used} z ${budget}`,
+    newHill: "Nowa skocznia",
+    atMidnight: "o północy",
+    next: "Następny",
+    winner: "Wygrywa",
+    version: "Wersja",
+    event: (n: number, of: number) => `${n} z ${of}`,
+    starts: (name: string) => `zaczyna ${name}`,
+    nextEvent: (hill: string, n: number, of: number) => `${hill}, ${n} z ${of}`,
+  },
   /** A file the player chose, which the browser could not read (moved, deleted, no permission, not on the device). */
   fileNotRead: "Nie udało się odczytać wybranego pliku. Można go wybrać jeszcze raz.",
   /** Under a name field, once it left out what was typed. */
@@ -592,7 +611,6 @@ export const messages = {
       `Wczy|ta|ny Dsj.exe nie ma skocz|ni nr ${hillNumber}, z~któ|rej jest ta po|wtór|ka.`,
     groups: { record: "Rekordy skoczni", kept: "Zachowane", recent: "Ostatnie skoki", loaded: "Wczytane" },
     /** The heading of a group that folds: its name and how many replays it holds. */
-    groupTitle: (name: string, count: number) => `${name} (${count})`,
     empty: "Nie ma jeszcze zapisanych powtórek.",
     /** One replay of the list: its result, its date and what it weighs. */
     row: (distance: string, points: string, date: string, size: string) =>
@@ -827,7 +845,9 @@ export const messages = {
   },
 
   outfit: {
-    title: "Edycja kolorów stroju",
+    title: "Strój",
+    colourOf: (part: string) => `Kolor: ${part}`,
+    savedNote: "Zmiana jest zapisana od razu.",
     /** Part labels as in the original's editor. */
     part: { pants: "Spodnie", sleeves: "Rękawy", gloves: "Rękawice", helmet: "Kask", skis: "Narty" },
     swatch: [
@@ -994,6 +1014,7 @@ export const messages = {
 
   howTo: {
     title: "Jak skakać",
+    try: "Spróbuj",
     /** The label of the list to choose the way of steering from. */
     steering: "Sterowanie",
     steeringName: {

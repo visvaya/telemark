@@ -35,7 +35,7 @@ export function FoldButton({
     <button
       ref={ref}
       type="button"
-      className="pixel-button"
+      className="row pixel-button"
       aria-expanded={open}
       aria-controls={controls}
       aria-label={label}
@@ -150,7 +150,7 @@ export function ColoursEditor({
       {chosen && (
         <button
           type="button"
-          className="pixel-button"
+          className="row pixel-button"
           aria-label={T().defaultColoursOf(who)}
           onClick={() => {
             // The button goes with the colours it resets.
