@@ -191,28 +191,85 @@ function rowsReadBy(database: DatabaseSync, query: string, params: (string | num
   return read;
 }
 
+interface FakeCore {
+  readonly database: DatabaseSync;
+  readonly statements: string[];
+  sockets: FakeWebSocket[];
+  readonly setAlarms: number[];
+  readonly pingTimes: Map<FakeWebSocket, Date>;
+  alarmMs: number | null;
+  deleted: number;
+  rowsWritten: number;
+  rowsRead: number;
+  readonly background: Promise<unknown>[];
+}
+
+function deleteTables(database: DatabaseSync): void {
+  const rows = database.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all();
+  for (const row of rows) {
+    const table = String(row["name"]);
+    if (table !== "sqlite_sequence") database.exec(`DROP TABLE "${table}"`);
+  }
+}
+
+function fakeStorage(state: FakeCore) {
+  const core = state;
+  const { database, statements } = core;
+  return {
+    sql: {
+      exec: (query: string, ...params: (string | number)[]) => {
+        statements.push(query);
+        const before = writtenIn(database);
+        const rows = database.prepare(query).all(...params);
+        const changed = writtenIn(database) - before;
+        core.rowsWritten += changed;
+        core.rowsRead += rowsReadBy(database, query, params, rows.length) + changed;
+        return { toArray: () => rows };
+      },
+    },
+    transactionSync: <T>(change: () => T): T => {
+      database.exec("BEGIN");
+      try {
+        const result = change();
+        database.exec("COMMIT");
+        return result;
+      } catch (error) {
+        database.exec("ROLLBACK");
+        throw error;
+      }
+    },
+    getAlarm: (): Promise<number | null> => Promise.resolve(core.alarmMs),
+    setAlarm: (atMs: number): Promise<void> => {
+      core.alarmMs = atMs;
+      core.setAlarms.push(atMs);
+      core.rowsWritten += 1;
+      return Promise.resolve();
+    },
+    deleteAll: (): Promise<void> => {
+      core.rowsWritten += storedRows(database) + (core.alarmMs === null ? 0 : 1);
+      deleteTables(database);
+      core.alarmMs = null;
+      core.deleted += 1;
+      return Promise.resolve();
+    },
+  };
+}
+
 /** The part of the Durable Object state the Worker uses, over a real SQLite database in memory. */
 export function createFakeDurableObjectState(name?: string) {
   const database = new DatabaseSync(":memory:");
   const statements: string[] = [];
-  const core = {
+  const core: FakeCore = {
     database,
     statements,
-    sockets: [] as FakeWebSocket[],
-    setAlarms: [] as number[],
+    sockets: [],
+    setAlarms: [],
     pingTimes: new Map<FakeWebSocket, Date>(),
-    alarmMs: null as number | null,
+    alarmMs: null,
     deleted: 0,
     rowsWritten: 0,
     rowsRead: 0,
-  };
-
-  const deleteTables = (): void => {
-    const rows = database.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all();
-    for (const row of rows) {
-      const table = String(row["name"]);
-      if (table !== "sqlite_sequence") database.exec(`DROP TABLE "${table}"`);
-    }
+    background: [],
   };
 
   function makeFacade(ownName: string | undefined): FakeDurableObjectState {
@@ -245,44 +302,13 @@ export function createFakeDurableObjectState(name?: string) {
       get rowsRead(): number {
         return core.rowsRead;
       },
-      storage: {
-        sql: {
-          exec: (query: string, ...params: (string | number)[]) => {
-            statements.push(query);
-            const before = writtenIn(database);
-            const rows = database.prepare(query).all(...params);
-            const changed = writtenIn(database) - before;
-            core.rowsWritten += changed;
-            core.rowsRead += rowsReadBy(database, query, params, rows.length) + changed;
-            return { toArray: () => rows };
-          },
-        },
-        transactionSync: <T>(change: () => T): T => {
-          database.exec("BEGIN");
-          try {
-            const result = change();
-            database.exec("COMMIT");
-            return result;
-          } catch (error) {
-            database.exec("ROLLBACK");
-            throw error;
-          }
-        },
-        getAlarm: (): Promise<number | null> => Promise.resolve(core.alarmMs),
-        setAlarm: (atMs: number): Promise<void> => {
-          core.alarmMs = atMs;
-          core.setAlarms.push(atMs);
-          core.rowsWritten += 1;
-          return Promise.resolve();
-        },
-        deleteAll: (): Promise<void> => {
-          core.rowsWritten += storedRows(database) + (core.alarmMs === null ? 0 : 1);
-          deleteTables();
-          core.alarmMs = null;
-          core.deleted += 1;
-          return Promise.resolve();
-        },
+      get background(): Promise<unknown>[] {
+        return core.background;
       },
+      waitUntil(promise: Promise<unknown>): void {
+        core.background.push(promise);
+      },
+      storage: fakeStorage(core),
       acceptWebSocket(ws: WebSocket, socketTags: string[] = []): void {
         if (!isFakeSocket(ws)) throw new TypeError("the test accepted another kind of WebSocket");
         core.sockets.push(ws);
@@ -329,6 +355,9 @@ export type FakeDurableObjectState = {
   readonly rowsWritten: number;
   /** Rows read by SQL so far. */
   readonly rowsRead: number;
+  /** Promises handed to `waitUntil`, to await in tests. */
+  readonly background: Promise<unknown>[];
+  waitUntil: (promise: Promise<unknown>) => void;
   readonly storage: {
     readonly sql: {
       exec: (query: string, ...params: (string | number)[]) => { toArray: () => Record<string, unknown>[] };

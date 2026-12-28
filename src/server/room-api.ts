@@ -38,6 +38,8 @@ export interface CreateRoomRequest {
   name: string | null;
   places: number;
   nowMs: number;
+  /** The hash of the key that makes the room, if known. */
+  owner?: string;
 }
 
 /** The object of one room as the API reaches it, in another object and therefore asynchronously. */
@@ -48,7 +50,7 @@ export interface RemoteRoom {
   /** Ends the room when no player other than its owner is connected; false keeps it. */
   endIfEmpty: (owner: string, nowMs: number) => Promise<boolean>;
   /** True when the object still holds a living room. */
-  hasRoom?: () => Promise<boolean>;
+  hasRoom: () => Promise<boolean>;
 }
 
 /** The one allowance object as rooms reach it: grants rows and takes unspent rows back. */
@@ -152,13 +154,19 @@ function initialRow(roomId: string, input: RoomInput, nowMs: number): ListedRoom
   };
 }
 
-/** Ends the key's earlier empty rooms; false when one of them still has players. */
+/** Ends the key's earlier empty rooms; false when one of them still has the key and another player. */
 async function clearEarlierRooms(deps: RoomsDeps, owner: string, nowMs: number): Promise<boolean> {
   const owned = await deps.list.ownedBy(owner, nowMs);
-  const ended = await Promise.all(owned.map((claim) => deps.room(claim.roomId).endIfEmpty(owner, nowMs)));
-  if (!ended.every(Boolean)) return false;
-  await Promise.all(owned.map((claim) => deps.list.releaseRoom(claim.roomId, claim.code, nowMs)));
-  return true;
+  const clear = async (index: number): Promise<boolean> => {
+    const claim = owned[index];
+    if (claim === undefined) return true;
+    const room = deps.room(claim.roomId);
+    if (!(await room.endIfEmpty(owner, nowMs))) return false;
+    if (await room.hasRoom()) await deps.list.disownRoom(claim.roomId, nowMs);
+    else await deps.list.releaseRoom(claim.roomId, nowMs);
+    return clear(index + 1);
+  };
+  return clear(0);
 }
 
 async function drawRoom(
@@ -192,9 +200,10 @@ async function drawRoom(
     name: input.name,
     places: input.places,
     nowMs,
+    owner,
   });
   if (!created) {
-    await deps.list.releaseRoom(roomId, code, nowMs);
+    await deps.list.releaseRoom(roomId, nowMs);
     return refusal("failed");
   }
   return answer({ code, id: roomId });
@@ -261,8 +270,8 @@ async function joinRoom(
   headers.set(ROOM_NETWORK_HEADER, networkOf(address));
   const room = deps.room(roomId);
   const response = await room.fetch(new Request(request, { headers }));
-  if (response.status === 404 && room.hasRoom !== undefined && !(await room.hasRoom())) {
-    await deps.list.releaseRoom(roomId, target.kind === "code" ? target.code : "", nowMs);
+  if (response.status === 404 && !(await room.hasRoom())) {
+    await deps.list.releaseRoom(roomId, nowMs);
   }
   return response;
 }

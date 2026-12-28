@@ -301,3 +301,44 @@ describe("the meter of a room", () => {
     expect(room).not.toMatch(/\.sql\.exec|\.setAlarm\s*\(|\.deleteAll\s*\(|createRoomStore/);
   });
 });
+
+describe("a round started by the alarm", () => {
+  it("does not start without the rows, renews the leader, and starts 60 s after the leader leads again", async () => {
+    const world = await makeRoomByApi();
+    const leader = await joinAs(world, KEY1, "Ala", T0 + 10);
+    vi.setSystemTime(T0 + 100);
+    await world.room.webSocketMessage(leader, JSON.stringify({ type: "start" }));
+    const view = field(leader.lastMessage(), "view");
+    const seed = field(view, "seed");
+    const startsAtMs = field(view, "roundStartsAtMs");
+    const hillId = field(view, "hillId");
+    if (typeof seed !== "number" || typeof startsAtMs !== "number" || typeof hillId !== "string")
+      throw new TypeError("no round");
+    const { inputs, logic } = pilotJump(hillId, seed, 1);
+    vi.setSystemTime(startsAtMs + (logic.frame / ROOM.FRAMES_PER_SECOND) * 1000 + 1);
+    await world.room.webSocketMessage(leader, JSON.stringify({ type: "jump", round: 1, inputs: encodeInputs(inputs) }));
+    let state = storedRecord(world.ctx);
+    if (state === null) throw new Error("no room");
+    expect(state["phase"]).toBe("between");
+    const nextRound = Number(state["nextRoundAtMs"]);
+    const meter = meterOf(world.ctx);
+    const low = {
+      ...state,
+      meter: { ...meter, granted: meter.spent + ROOM.ROUND_WORST_ROWS + ROOM.DELETE_ROWS - 1 },
+    };
+    world.ctx.database.prepare("UPDATE room SET content = ? WHERE id = 1").run(JSON.stringify(low));
+    vi.setSystemTime(nextRound);
+    await world.room.alarm();
+    state = storedRecord(world.ctx);
+    expect(state).toMatchObject({ phase: "between", nextRoundAtMs: null });
+    expect(leader.closeCalls.at(-1)?.code).toBe(ROOM_CLOSE_CODES.renew);
+    leader.answerClose();
+    vi.setSystemTime(nextRound + 1_000);
+    const back = await connect(world.ctx, world.room, nextRound + 1_000);
+    await hello(world.room, back, KEY1, "Ala", nextRound + 1_000);
+    expect(storedRecord(world.ctx)?.["nextRoundAtMs"]).toBe(nextRound + 1_000 + ROOM.NEXT_ROUND_MS);
+    vi.setSystemTime(nextRound + 1_000 + ROOM.NEXT_ROUND_MS);
+    await world.room.alarm();
+    expect(storedRecord(world.ctx)).toMatchObject({ phase: "round", round: 2 });
+  });
+});

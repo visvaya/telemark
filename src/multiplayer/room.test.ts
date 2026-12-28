@@ -776,3 +776,29 @@ function jumpAll(state: RoomState, inputs: readonly string[]): RoomState {
   });
   return next;
 }
+
+describe("code replacement and a newcomer taking a lost leader's place", () => {
+  it("applies a new code only when the room still has the code the claim was made for", () => {
+    const state = roomWith(["Ala"]);
+    const stale = act(state, { type: "newCode", player: host, code: "GHJKMN" }, T0, {
+      expectedCode: "AAAAAA",
+    });
+    expect(stale.refused).toBe("failed");
+    expect(stale.state.code).toBe(state.code);
+    const applied = act(state, { type: "newCode", player: host, code: "GHJKMN" }, T0, {
+      expectedCode: state.code,
+    });
+    expect(applied.refused).toBeNull();
+    expect(applied.state.code).toBe("GHJKMN");
+  });
+
+  it("makes a newcomer lead with a claim for the lost host whose thirty seconds are over", () => {
+    let state = roomWith(["Ala", "Ola"]);
+    state = act(state, { type: "disconnect", player: host }, T0 + 1000).state;
+    state = act(state, { type: "disconnect", player: second }, T0 + 1000).state;
+    const newcomer = act(state, helloEvent(keyOf(3), "Ewa"), T0 + 1000 + ROOM.LEADER_TAKEOVER_MS);
+    expect(newcomer.refused).toBeNull();
+    expect(newcomer.state.hostId).toBe(idOf(3));
+    expect(newcomer.state.reclaims).toContainEqual({ player: host, lostAtMs: T0 + 1000 });
+  });
+});

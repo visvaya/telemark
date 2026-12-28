@@ -388,10 +388,14 @@ describe("the corrected room server", () => {
       room.webSocketMessage(third, helloText("C".repeat(43), "Ewa")),
       room.webSocketMessage(host, JSON.stringify({ type: "settings", hillId: "own-16" })),
     ]);
-    expect(stored(ctx)).toMatchObject({
-      hillId: "own-16",
-      players: [{ name: "Ala" }, { name: "Ola" }, { name: "Ewa" }],
-    });
+    expect(stored(ctx)).toMatchObject({ hillId: "own-16" });
+    const players = field(stored(ctx), "players");
+    if (!Array.isArray(players)) throw new TypeError("no players");
+    expect(players.map((player) => String(field(player, "name"))).toSorted((a, b) => a.localeCompare(b))).toEqual([
+      "Ala",
+      "Ewa",
+      "Ola",
+    ]);
   });
 
   it("keeps the good connection when another connection's hello is refused", async () => {
@@ -461,6 +465,16 @@ describe("the corrected room server", () => {
     vi.setSystemTime(T0 + 2000);
     await withoutSockets.alarm();
     expect(stored(ctx)).toMatchObject({ players: [{ connected: false }] });
+  });
+
+  it("sends no view to a socket whose player is not in the room after a removal or ban", async () => {
+    const { ctx, room, ws: host } = await joinFirst();
+    const ghost = await connect(ctx, room, T0);
+    ghost.serializeAttachment({ ...openSession(T0), player: "a-player-not-in-the-room" });
+    vi.setSystemTime(T0 + 10);
+    await room.webSocketMessage(host, JSON.stringify({ type: "settings", hillId: "own-16" }));
+    expect(ghost.sent).toEqual([]);
+    expect(host.lastMessage()).toMatchObject({ type: "room", view: { hillId: "own-16" } });
   });
 
   it("refuses an unknown hill for settings, through challengeHill", async () => {

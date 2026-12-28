@@ -5,6 +5,7 @@ import { isHillId } from "../game/competition";
 import { cleanTeamName } from "../game/team-competition";
 import { FLIGHT_PHASES, type FlightPhase, type RoomPhase, type RoomRefusal } from "./room-protocol";
 import { leaderOf, listedFieldsOf } from "./room-observe";
+import { expiredHolds, finishRoundIfDone, isParticipant, jumpAt, roundDeadlineMs, startRound } from "./room-round";
 import { ROOM, ROOM_ACCESS, readRoomCode, type RoomAccess } from "./room-rules";
 
 export { listedFieldsOf, viewFor } from "./room-observe";
@@ -117,8 +118,14 @@ export interface RoomState {
   networkKey: string;
   /** Changes whenever something the list shows changes. */
   listedRevision: number;
+  /** The revision last sent to the list; 0 before a listed room has anything to report. */
+  listedReportedRevision: number;
   /** When the room last reported to the list; null while it is hidden. */
   listedReportedAtMs: number | null;
+  /** The hash of the key that made the room while it is still a player here; null once they left. */
+  owner: string | null;
+  /** Times of the latest accepted `access` and `newCode` messages, inside the window. */
+  listChangesAtMs: readonly number[];
 }
 
 /** The clock, the draw of a new seed and the challenge revision come from the caller; nothing is read from globals. */
@@ -151,6 +158,8 @@ export type RoomEvent =
       protocol: number;
       /** Keyed hash of the network the connection came from, never the address. */
       network?: string | null;
+      /** True when the connection came by the room's list id rather than its code. */
+      byListId?: boolean;
     }
   | { type: "ready"; player: string; ready: boolean }
   | { type: "settings"; player: string; hillId: string }
@@ -178,6 +187,7 @@ export interface RoomOptions {
   name?: string | null;
   places: number;
   networkKey: string;
+  owner?: string | null;
 }
 
 /** A new, empty room in its lobby, with its hill and the time its idle wait counts from. */
@@ -221,27 +231,16 @@ export function createRoom(code: string, hillId: string, nowMs: number, options:
     deleteFailures: 0,
     networkKey: options.networkKey,
     listedRevision: listed ? 1 : 0,
+    listedReportedRevision: listed ? 1 : 0,
     listedReportedAtMs: listed ? nowMs : null,
+    owner: options.owner ?? null,
+    listChangesAtMs: [],
   };
 }
 
 const refuse = (state: RoomState, refused: RoomRefusal): RoomDecision => ({ state, refused });
 
 const noJumps = (): (RoomJump | null)[] => Array.from({ length: ROOM.ROUND_COUNT }, () => null);
-
-const roundDeadlineMs = (state: RoomState): number | null =>
-  state.roundStartedAtMs === null ? null : state.roundStartedAtMs + ROOM.ROUND_MS;
-
-const isParticipant = (player: RoomPlayer, round: number): boolean => player.joinsFromRound <= round;
-
-const jumpAt = (player: RoomPlayer, round: number): RoomJump | null => player.jumps[round - 1] ?? null;
-
-/** Whether a participant has not jumped and still holds up the end of the round. */
-function isPending(player: RoomPlayer, round: number, nowMs: number): boolean {
-  if (!isParticipant(player, round) || jumpAt(player, round) !== null) return false;
-  if (player.connected) return true;
-  return player.holdUntilMs !== null && nowMs < player.holdUntilMs;
-}
 
 function withPlayer(state: RoomState, id: string, change: (player: RoomPlayer) => RoomPlayer): RoomState {
   return { ...state, players: state.players.map((player) => (player.id === id ? change(player) : player)) };
@@ -336,59 +335,8 @@ function reclaimLead(state: RoomState, player: string, nowMs: number): RoomState
   if (player === state.hostId) return state;
   const claim = state.reclaims.find((one) => one.player === player);
   if (claim === undefined || nowMs - claim.lostAtMs > ROOM.LEADER_RECLAIM_MS) return state;
-  return withLeader(state, player, nowMs);
-}
-
-function endRound(state: RoomState, nowMs: number): RoomState {
-  const phase: RoomPhase = state.round >= ROOM.ROUND_COUNT ? "finished" : "between";
-  return {
-    ...state,
-    phase,
-    nextRoundAtMs: phase === "between" ? nowMs + ROOM.NEXT_ROUND_MS : null,
-    roundStartedAtMs: null,
-    roundSeed: null,
-    lossCheckAtMs: null,
-    players: state.players.map((player) => (player.holdUntilMs === null ? player : { ...player, holdUntilMs: null })),
-  };
-}
-
-/** Ends a running round once nobody holds it up any more or its deadline has come. */
-function finishRoundIfDone(state: RoomState, nowMs: number): RoomState {
-  if (state.phase !== "round") return state;
-  const deadline = roundDeadlineMs(state);
-  if (deadline !== null && nowMs >= deadline) return endRound(state, nowMs);
-  const round = state.round;
-  return state.players.some((player) => isPending(player, round, nowMs)) ? state : endRound(state, nowMs);
-}
-
-function startRound(state: RoomState, round: number, nowMs: number, seed: number): RoomState {
-  return {
-    ...state,
-    phase: "round",
-    nextRoundAtMs: null,
-    round,
-    roundStartedAtMs: nowMs,
-    roundSeed: seed,
-    lossCheckAtMs: nowMs + ROOM.LOSS_CHECK_MS,
-    leaderActAtMs: nowMs,
-    players: state.players.map((player) => ({
-      ...player,
-      holdUntilMs: null,
-      ready: false,
-      readyAtMs: null,
-    })),
-  };
-}
-
-function expiredHolds(state: RoomState, nowMs: number): RoomState {
-  const expired = state.players.some((player) => player.holdUntilMs !== null && nowMs >= player.holdUntilMs);
-  if (!expired) return state;
-  return {
-    ...state,
-    players: state.players.map((player) =>
-      player.holdUntilMs !== null && nowMs >= player.holdUntilMs ? { ...player, holdUntilMs: null } : player,
-    ),
-  };
+  const cleared = state.reclaims.filter((one) => one.player === player || one.lostAtMs <= claim.lostAtMs);
+  return withLeader({ ...state, reclaims: cleared }, player, nowMs);
 }
 
 /** Renews the room's activity time when a minute has passed since the last renewal; otherwise keeps the state. */
@@ -454,7 +402,14 @@ function returningHello(state: RoomState, info: HelloInfo, nowMs: number): RoomD
     nowMs >= next.leaderLostAtMs + ROOM.LEADER_TAKEOVER_MS &&
     (next.leaderTakeoverAtMs === null || nowMs >= next.leaderTakeoverAtMs);
   if (next.hostId === id && next.leaderLostAtMs !== null) {
-    next = { ...next, leaderLostAtMs: null, leaderTakeoverAtMs: null };
+    next = {
+      ...next,
+      leaderLostAtMs: null,
+      leaderTakeoverAtMs: null,
+      ...(next.phase === "between" && next.nextRoundAtMs === null
+        ? { nextRoundAtMs: nowMs + ROOM.NEXT_ROUND_MS, leaderActAtMs: nowMs }
+        : {}),
+    };
   } else if (due && next.hostId !== id) {
     const lostAtMs = next.leaderLostAtMs ?? nowMs;
     const oldLeader = next.hostId;
@@ -534,6 +489,9 @@ function hello(state: RoomState, event: Extract<RoomEvent, { type: "hello" }>, d
   if (name === undefined || !isNameAllowed(name)) return refuse(state, "badName");
   if (event.revision !== deps.revision || event.protocol !== ROOM.PROTOCOL) return refuse(state, "otherRevision");
   const info: HelloInfo = { id: event.player, name, network: event.network ?? null };
+  if (event.byListId === true && state.access !== "open" && !state.players.some((player) => player.id === info.id)) {
+    return refuse(state, "notFound");
+  }
   if (isBannedKey(state, info.id) || isBannedNetwork(state, info.id, info.network)) return refuse(state, "banned");
   return state.players.some((player) => player.id === info.id)
     ? returningHello(state, info, nowMs)
@@ -576,10 +534,12 @@ function jumpOfPlayer(state: RoomState, event: Extract<RoomEvent, { type: "jump"
 /** Removes a player from the room, handing the lead on if it was theirs, and ends a round that loses its last hold. */
 function removePlayer(state: RoomState, playerId: string, nowMs: number): RoomState {
   const remaining = state.players.filter((one) => one.id !== playerId);
+  const owner = state.owner === playerId ? null : state.owner;
   if (remaining.length === 0) {
     return renewActivity(
       {
         ...state,
+        owner,
         ended: true,
         phase: "lobby",
         nextRoundAtMs: null,
@@ -596,7 +556,7 @@ function removePlayer(state: RoomState, playerId: string, nowMs: number): RoomSt
       nowMs,
     );
   }
-  let next: RoomState = { ...state, players: remaining };
+  let next: RoomState = { ...state, players: remaining, owner };
   if (state.hostId === playerId) {
     next = { ...next, reclaims: next.reclaims.filter((claim) => claim.player !== playerId) };
     const successor = successorOf(remaining);
@@ -686,16 +646,31 @@ function rematchEvent(state: RoomState, event: Extract<RoomEvent, { type: "remat
   return { state: renewActivity(next, nowMs), refused: null };
 }
 
+const recentListChanges = (state: RoomState, nowMs: number): number[] =>
+  state.listChangesAtMs.filter((at) => nowMs - at < ROOM.LIST_CHANGE_WINDOW_MS);
+
+const tooManyListChanges = (state: RoomState, nowMs: number): boolean =>
+  recentListChanges(state, nowMs).length >= ROOM.LIST_CHANGE_LIMIT;
+
+const withListChange = (state: RoomState, nowMs: number): RoomState => ({
+  ...state,
+  listChangesAtMs: [...recentListChanges(state, nowMs), nowMs],
+});
+
 function accessEvent(state: RoomState, event: Extract<RoomEvent, { type: "access" }>, deps: RoomDeps): RoomDecision {
   if (connectedPlayer(state, event.player) === null) return refuse(state, "notInRoom");
   if (state.hostId !== event.player) return refuse(state, "notHost");
+  if (tooManyListChanges(state, deps.nowMs)) return refuse(state, "tooOften");
   if (deps.listFailed === true) return refuse(state, "failed");
   if (event.access === state.access) return { state, refused: null };
   if (state.access === "hidden" && event.access !== "hidden" && deps.listFull === true)
     return refuse(state, "listFull");
   return {
     state: renewActivity(
-      { ...state, access: event.access, listedReportedAtMs: event.access === "hidden" ? null : deps.nowMs },
+      withListChange(
+        { ...state, access: event.access, listedReportedAtMs: event.access === "hidden" ? null : deps.nowMs },
+        deps.nowMs,
+      ),
       deps.nowMs,
     ),
     refused: null,
@@ -710,12 +685,13 @@ function newCodeEvent(
 ): RoomDecision {
   if (connectedPlayer(state, event.player) === null) return refuse(state, "notInRoom");
   if (state.hostId !== event.player) return refuse(state, "notHost");
+  if (tooManyListChanges(state, nowMs)) return refuse(state, "tooOften");
   if (deps.listFailed === true) return refuse(state, "failed");
   if (deps.expectedCode !== undefined && state.code !== deps.expectedCode) return refuse(state, "failed");
   const code = readRoomCode(event.code);
   if (code === null) return refuse(state, "failed");
   if (code === state.code) return { state, refused: null };
-  return { state: renewActivity({ ...state, code }, nowMs), refused: null };
+  return { state: renewActivity(withListChange({ ...state, code }, nowMs), nowMs), refused: null };
 }
 
 function targetPlayer(

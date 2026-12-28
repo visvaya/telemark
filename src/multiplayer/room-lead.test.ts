@@ -296,3 +296,19 @@ describe("places, access and codes", () => {
     expect(act(state, { type: "newCode", player: host, code: "GHJKMN" }, T0 + 100).state.code).toBe("GHJKMN");
   });
 });
+
+describe("claims of former leaders", () => {
+  it("ends the claims of later leaders when an earlier leader takes the lead back", () => {
+    let state = invited(["Ala", "Ola", "Ewa"]);
+    state = act(state, { type: "disconnect", player: host }, T0 + 1000).state;
+    state = act(state, { type: "tick" }, T0 + 1000 + ROOM.LEADER_TAKEOVER_MS).state;
+    expect(state.hostId).toBe(second);
+    state = act(state, { type: "disconnect", player: second }, T0 + 32_000).state;
+    state = act(state, { type: "tick" }, T0 + 32_000 + ROOM.LEADER_TAKEOVER_MS).state;
+    expect(state.hostId).toBe(third);
+    expect(state.reclaims.map((claim) => claim.player)).toContain(second);
+    state = act(state, helloEvent(keyOf(1), "Ala"), T0 + 70_000).state;
+    expect(state.hostId).toBe(host);
+    expect(state.reclaims.some((claim) => claim.player === second)).toBe(false);
+  });
+});

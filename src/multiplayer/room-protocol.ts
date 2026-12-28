@@ -29,6 +29,8 @@ export const ROOM_REFUSALS = [
   "listFull",
   "notSelf",
   "failed",
+  "notFound",
+  "tooOften",
 ] as const;
 export type RoomRefusal = (typeof ROOM_REFUSALS)[number] | "unknown";
 

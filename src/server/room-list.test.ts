@@ -4,6 +4,7 @@ import { field } from "../game/field";
 import { ROOM } from "../multiplayer/room-rules";
 import { ROOM_CLOSE_CODES } from "./room-session";
 import { installCloudflareGlobals, withUpgradeResponse, type FakeWebSocket } from "./test-support/cloudflare-workers";
+import { codeOfIndex, listMetaOf, listedRowAt } from "./test-support/list-test-fixtures";
 import {
   KEY1,
   KEY2,
@@ -23,32 +24,6 @@ interface Made {
   code: string;
   id: string;
 }
-
-const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
-
-const codeOfIndex = (index: number): string => {
-  let n = index;
-  return Array.from({ length: ROOM.CODE_CHARS }, () => {
-    const ch = ROOM.CODE_ALPHABET.charAt(n % ROOM.CODE_ALPHABET.length);
-    n = Math.floor(n / ROOM.CODE_ALPHABET.length);
-    return ch;
-  }).join("");
-};
-
-const listedRowAt = (id: string, at: number) => ({
-  id,
-  access: "open" as const,
-  name: "R",
-  hostName: "H",
-  hillId: "own-15",
-  players: 1,
-  connected: 1,
-  places: 8,
-  state: "waiting" as const,
-  createdAtMs: at,
-  updatedAtMs: at,
-  revision: 1,
-});
 
 const madeOf = (v: unknown): Made => {
   const code = field(v, "code");
@@ -90,15 +65,6 @@ const listRowOf = (v: unknown): ListRow | null => {
     return null;
   }
   return { id, access, name, hostName, hillId, players, places, state };
-};
-
-const listMetaOf = (ctx: { database: { prepare: (query: string) => { get: () => unknown } } }) => {
-  const row = ctx.database.prepare("SELECT content FROM list_meta WHERE id = 1").get();
-  const content = field(row, "content");
-  if (typeof content !== "string") throw new TypeError("no list meta");
-  const parsed: unknown = JSON.parse(content);
-  if (!isRecord(parsed)) throw new TypeError("bad list meta");
-  return parsed;
 };
 
 async function postRoom(
@@ -436,7 +402,7 @@ describe("listed rooms", () => {
     expect(await list.rooms(T0)).toHaveLength(1);
     const stale = await list.rooms(T0 + ROOM.LIST_EXPIRE_MS + 1);
     expect(stale).toEqual([]);
-    expect(allowance.list.ctx.database.prepare("SELECT COUNT(*) AS n FROM listed_room").get()).toEqual({ n: 0 });
+    expect(listMetaOf(allowance.list.ctx)["listed"]).toEqual([]);
   });
 
   it("takes two rooms reporting at once and keeps the list meter within its grants", async () => {
@@ -457,8 +423,8 @@ describe("listed rooms", () => {
       nowMs: T0,
     });
     const outcomes = await Promise.all([
-      list.report({ row: { ...listedRowAt("1".repeat(32), T0), revision: 2 }, renew: false }, T0 + 10),
-      list.report({ row: { ...listedRowAt("2".repeat(32), T0), revision: 2 }, renew: false }, T0 + 10),
+      list.report({ ...listedRowAt("1".repeat(32), T0), revision: 2 }, T0 + 10),
+      list.report({ ...listedRowAt("2".repeat(32), T0), revision: 2 }, T0 + 10),
     ]);
     expect(outcomes).toEqual(["ok", "ok"]);
     expect((await list.rooms(T0 + 20)).map((one) => one.id).toSorted()).toEqual(["1".repeat(32), "2".repeat(32)]);
@@ -695,5 +661,31 @@ describe("reports, races and named cases", () => {
     expect(after).toBeGreaterThan(before);
     expect(after).toBe(at);
     expect((await getList(world, at + 1)).body.rooms).toHaveLength(1);
+  });
+});
+
+describe("joining by list id", () => {
+  it("refuses a newcomer's hello on a list-id connection after the room is no longer open", async () => {
+    const world = apiWorld();
+    const made = await makeRoom(world, { access: "open" });
+    const leader = await joinAt(world, made.id, made.code, KEY1, "Ala", T0 + 10);
+    vi.setSystemTime(T0 + 20);
+    const response = await withUpgradeResponse(() =>
+      worker.fetch(
+        new Request(`${ORIGIN}/api/rooms/${made.id}`, {
+          headers: { Upgrade: "websocket", Origin: ORIGIN, "CF-Connecting-IP": "203.0.113.9" },
+        }),
+        world.env,
+      ),
+    );
+    expect(response.status).toBe(101);
+    const room = roomOf(world, made.id);
+    const waiting = room.ctx.lastSocket();
+    vi.setSystemTime(T0 + 30);
+    await room.room.webSocketMessage(wsOf(leader), JSON.stringify({ type: "access", access: "closed" }));
+    vi.setSystemTime(T0 + 40);
+    await hello(room.room, waiting, KEY2, "Ola", T0 + 40);
+    expect(waiting.lastMessage()).toMatchObject({ type: "refused", reason: "notFound" });
+    expect(waiting.closeCalls.at(-1)?.code).toBe(ROOM_CLOSE_CODES.refused);
   });
 });

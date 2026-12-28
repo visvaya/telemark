@@ -55,15 +55,21 @@ export const ROOM = {
   LIST_REPORT_AFTER_MS: 20 * 60_000,
   /** The most listed rooms the list holds. */
   LIST_MAX_ROOMS: 500,
+  /** A listed row nobody has joined counts only for this long. */
+  LIST_EMPTY_ROOM_MS: 2 * 60_000,
+  /** The most retired code claims one room keeps in the list's row. */
+  MAX_RETIRED_CODES_PER_ROOM: 10,
+  /** The most retired code claims the list keeps in its row. */
+  MAX_RETIRED_CODES: 5_000,
   /** The most rows one request for the list returns. */
   LIST_RETURN_LIMIT: 50,
-  /** Rows a room holds in its grant for the list's claim of its code and its first row. */
-  LIST_CLAIM_ROWS: 6,
-  /** Rows a room counts for a report to the list: its meta row and its listed row. */
-  LIST_REPORT_ROWS: 2,
-  /** Rows a room counts for reserving or removing its listed row: its meta row and the row. */
-  LIST_ACCESS_ROWS: 2,
-  /** Rows a room counts for a new code claim: the list's meta row. */
+  /** Rows a room holds in its grant for the list's claim of its code and its first row: its table and meta row. */
+  LIST_CLAIM_ROWS: 3,
+  /** Rows a room counts for a report to the list: its one meta row. */
+  LIST_REPORT_ROWS: 1,
+  /** Rows a room counts for reserving or removing its listed row: its one meta row. */
+  LIST_ACCESS_ROWS: 1,
+  /** Rows a room counts for a new code claim: the list's one meta row. */
   LIST_CODE_ROWS: 1,
   /** Capital letters and digits without 0, O, 1, I, L, 5, S, 8, B and 2, which look alike. */
   CODE_ALPHABET: "34679ACDEFGHJKMNPQRTUVWXY",
@@ -76,6 +82,9 @@ export const ROOM = {
   /** How many changes of the lobby one connection may make in its window before it is closed. */
   LOBBY_CHANGE_LIMIT: 30,
   LOBBY_CHANGE_WINDOW_MS: 60_000,
+  /** How many `access` and `newCode` messages a room accepts together in its window. */
+  LIST_CHANGE_LIMIT: 5,
+  LIST_CHANGE_WINDOW_MS: 10 * 60_000,
   /** How many open sockets one room may hold at once: twice its most players. */
   MAX_SOCKETS: 32,
   /** How many closing sockets one room may keep around before refusing more. */
@@ -87,7 +96,7 @@ export const ROOM = {
   /** The most room rows one network may be granted in a UTC day. */
   MAX_NETWORK_ROWS_PER_DAY: 10_000,
   /** Rows granted for making one room, covering its creation, its list claim and its deletion. */
-  MAKE_ROOM_ROWS: 14,
+  MAKE_ROOM_ROWS: 10,
   /** A join tops up a room whose grant is of an earlier day or has less than this left. */
   LOW_ROWS: 170,
   /** Rows a join grants to a room that is low. */
@@ -95,13 +104,13 @@ export const ROOM = {
   /** The most rows a round at its worst writes, not counting the deletion of the room. */
   ROUND_WORST_ROWS: 120,
   /** Rows kept back from every grant for deleting the room and removing its code and listed row. */
-  DELETE_ROWS: 4,
+  DELETE_ROWS: 3,
   /** Unspent rows below this many are not worth a return call to the allowance. */
   RETURN_MIN_ROWS: 20,
   FRAMES_PER_SECOND: JUMP_FRAMES_PER_SECOND,
   /** The protocol between the game and the room server. */
   PROTOCOL: 1,
-  SCHEMA_VERSION: 5,
+  SCHEMA_VERSION: 6,
   LIST_SCHEMA_VERSION: 1,
 } as const;
 

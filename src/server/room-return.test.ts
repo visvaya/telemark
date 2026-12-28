@@ -13,6 +13,7 @@ import {
   storedRecord,
   testAllowance,
 } from "./test-support/room-world";
+import worker from "./worker";
 
 const DAY = 86_400_000;
 
@@ -121,5 +122,104 @@ describe("unspent rows go back", () => {
     expect(made.ctx.deleted).toBe(1);
     const written = allowance.ctx.rowsWritten + allowance.list.ctx.rowsWritten + made.ctx.rowsWritten;
     expect(dayRow(allowance)?.total ?? 0).toBeGreaterThanOrEqual(written);
+  });
+});
+
+describe("a failed release and a failed deletion", () => {
+  it("waits for a failed release, retries it from the alarm, and returns rows from the state at the deletion", async () => {
+    const allowance = testAllowance();
+    const made = await makeRoomByApi(allowance, T0);
+    const ws = await connect(made.ctx, made.room, T0 + 10);
+    await hello(made.room, ws, KEY1, "Ala", T0 + 10);
+    const spy = vi.mocked(console.error).mockImplementation(() => undefined);
+    const original = allowance.list.remote.releaseRoom;
+    let calls = 0;
+    allowance.list.remote.releaseRoom = async (roomId, nowMs) => {
+      calls += 1;
+      if (calls === 1) throw new Error("list down");
+      return original(roomId, nowMs);
+    };
+    const returns = vi.spyOn(allowance.object, "returnRows");
+    vi.setSystemTime(T0 + 20);
+    await made.room.webSocketMessage(ws, JSON.stringify({ type: "leave" }));
+    expect(made.ctx.deleted).toBe(0);
+    expect(storedRecord(made.ctx)).toMatchObject({ ended: true, deleteFailures: 1 });
+    expect(returns).not.toHaveBeenCalled();
+    expect(await allowance.list.object.resolveCode(made.code, T0 + 30)).toBe(made.id);
+    const meter = meterOf(made.ctx);
+    const expected = meter.granted - meter.spent - ROOM.DELETE_ROWS;
+    const retryAt = made.ctx.alarmMs ?? T0 + 80_000;
+    vi.setSystemTime(retryAt);
+    await made.room.alarm();
+    expect(made.ctx.deleted).toBe(1);
+    expect(returns).toHaveBeenCalledTimes(1);
+    expect(returns).toHaveBeenCalledWith(expected, meter.day, retryAt);
+    allowance.list.remote.releaseRoom = original;
+    returns.mockRestore();
+    spy.mockRestore();
+  });
+
+  it("returns nothing while a deletion fails and one return after it finally succeeds", async () => {
+    const allowance = testAllowance();
+    const made = await makeRoomByApi(allowance, T0);
+    const ws = await connect(made.ctx, made.room, T0 + 10);
+    await hello(made.room, ws, KEY1, "Ala", T0 + 10);
+    const spy = vi.mocked(console.error).mockImplementation(() => undefined);
+    const failure = new Error("no storage");
+    const deleteAll = vi.spyOn(made.ctx.storage, "deleteAll").mockRejectedValueOnce(failure);
+    const returns = vi.spyOn(allowance.object, "returnRows");
+    vi.setSystemTime(T0 + 20);
+    await made.room.webSocketMessage(ws, JSON.stringify({ type: "leave" }));
+    expect(returns).not.toHaveBeenCalled();
+    expect(made.ctx.deleted).toBe(0);
+    vi.setSystemTime(made.ctx.alarmMs ?? T0 + 80_000);
+    await made.room.alarm();
+    expect(made.ctx.deleted).toBe(1);
+    expect(returns).toHaveBeenCalledTimes(1);
+    deleteAll.mockRestore();
+    returns.mockRestore();
+    spy.mockRestore();
+  });
+});
+
+describe("several making requests at once", () => {
+  it("returns the unspent rows of the earlier room only once", async () => {
+    const allowance = testAllowance();
+    const made = await makeRoomByApi(allowance, T0, { access: "open" });
+    const ws = await connect(made.ctx, made.room, T0 + 10);
+    await hello(made.room, ws, KEY1, "Ala", T0 + 10);
+    const gate = Promise.withResolvers<void>();
+    const entered = Promise.withResolvers<void>();
+    const original = allowance.list.remote.releaseRoom;
+    allowance.list.remote.releaseRoom = async (roomId, nowMs) => {
+      entered.resolve();
+      await gate.promise;
+      return original(roomId, nowMs);
+    };
+    const returns = vi.spyOn(allowance.object, "returnRows");
+    vi.setSystemTime(T0 + 20);
+    const requests = Promise.all(
+      Array.from({ length: 6 }, () =>
+        worker.fetch(
+          new Request("https://game.example/api/rooms", {
+            method: "POST",
+            headers: { Authorization: `Bearer ${KEY1}`, "CF-Connecting-IP": "203.0.113.7" },
+          }),
+          made.env,
+        ),
+      ),
+    );
+    await entered.promise;
+    await Promise.resolve();
+    gate.resolve();
+    await requests;
+    expect(made.ctx.deleted).toBe(1);
+    expect(returns).toHaveBeenCalledTimes(1);
+    const row = allowance.ctx.database.prepare("SELECT total FROM allowance_day WHERE id = 1").get();
+    const total = Number(field(row, "total"));
+    const roomsWritten = [...made.rooms.values()].reduce((sum, one) => sum + one.ctx.rowsWritten, 0);
+    const written = allowance.ctx.rowsWritten + allowance.list.ctx.rowsWritten + roomsWritten;
+    expect(total).toBeGreaterThanOrEqual(written);
+    returns.mockRestore();
   });
 });

@@ -92,7 +92,11 @@ const isTail = (v: Record<string, unknown>): boolean =>
   isNumber(v["deleteFailures"]) &&
   isText(v["networkKey"]) &&
   isNumber(v["listedRevision"]) &&
-  (v["listedReportedAtMs"] === null || isNumber(v["listedReportedAtMs"]));
+  isNumber(v["listedReportedRevision"]) &&
+  (v["listedReportedAtMs"] === null || isNumber(v["listedReportedAtMs"])) &&
+  (v["owner"] === null || isText(v["owner"])) &&
+  Array.isArray(v["listChangesAtMs"]) &&
+  v["listChangesAtMs"].every(isNumber);
 
 /** Whether a parsed value has the shape of a stored room state of this schema version. */
 export function isRoomStateShape(v: unknown): v is RoomState {

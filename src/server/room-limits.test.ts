@@ -31,7 +31,10 @@ import {
   storedRecord,
   testAllowance,
 } from "./test-support/room-world";
-import worker, { RoomAllowance } from "./worker";
+import { isLobbyChange } from "./room-connections";
+import worker, { MultiplayerRoom, RoomAllowance } from "./worker";
+import type { RoomEvent } from "../multiplayer/room";
+import { newRoom as pureRoom } from "../multiplayer/test-support/room-fixtures";
 
 const DAY_MS = 86_400_000;
 
@@ -395,5 +398,50 @@ describe("the limits of the room server", () => {
     });
     expect(accepted).toHaveLength(2);
     expect(accepted[0]).toBe(accepted[1]);
+  });
+});
+
+describe("the limits on a leader's changes", () => {
+  it("counts access, newCode, remove, ban and unban as lobby changes too", () => {
+    const state = pureRoom(T0);
+    const next = { ...state, name: "Changed" };
+    const events: RoomEvent[] = [
+      { type: "access", player: "p", access: "closed" },
+      { type: "newCode", player: "p", code: "GHJKMN" },
+      { type: "remove", player: "p", id: "p1" },
+      { type: "ban", player: "p", id: "p1" },
+      { type: "unban", player: "p", id: "p1" },
+    ];
+    for (const event of events) expect(isLobbyChange(state, event, next)).toBe(true);
+  });
+
+  it("accepts five access or newCode messages in ten minutes, then refuses tooOften before the list is asked", async () => {
+    const allowance = testAllowance();
+    const made = await makeRoomByApi(allowance, T0);
+    const ws = await connect(made.ctx, made.room, T0 + 10);
+    await hello(made.room, ws, KEY1, "Ala", T0 + 10);
+    let asks = 0;
+    const original = allowance.list.remote.replaceCode;
+    allowance.list.remote.replaceCode = async (roomId, candidates, nowMs) => {
+      asks += 1;
+      return original(roomId, candidates, nowMs);
+    };
+    await sequence(ROOM.LIST_CHANGE_LIMIT, async (i) => {
+      vi.setSystemTime(T0 + 100 + i);
+      await made.room.webSocketMessage(ws, JSON.stringify({ type: "newCode" }));
+    });
+    expect(asks).toBe(ROOM.LIST_CHANGE_LIMIT);
+    const lastCode = field(storedRecord(made.ctx), "code");
+    const restarted = new MultiplayerRoom(made.ctx.restart(true), made.env);
+    vi.setSystemTime(T0 + 200);
+    await restarted.webSocketMessage(ws, JSON.stringify({ type: "newCode" }));
+    expect(ws.lastMessage()).toMatchObject({ type: "refused", reason: "tooOften" });
+    expect(asks).toBe(ROOM.LIST_CHANGE_LIMIT);
+    expect(field(storedRecord(made.ctx), "code")).toBe(lastCode);
+    vi.setSystemTime(T0 + 100 + ROOM.LIST_CHANGE_WINDOW_MS + 10);
+    await restarted.webSocketMessage(ws, JSON.stringify({ type: "newCode" }));
+    expect(asks).toBe(ROOM.LIST_CHANGE_LIMIT + 1);
+    expect(field(storedRecord(made.ctx), "code")).not.toBe(lastCode);
+    allowance.list.remote.replaceCode = original;
   });
 });

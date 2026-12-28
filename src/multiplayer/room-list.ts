@@ -5,7 +5,7 @@ export interface ListedRoom {
   /** The random list id of the room, which also names its object. */
   id: string;
   access: Exclude<RoomAccess, "hidden">;
-  /** The room's own name, or the leader's name when it has none, or null before anyone joined. */
+  /** The room's own name, or null when it has none. */
   name: string | null;
   /** The name of the player who leads the room now, or null before anyone joined. */
   hostName: string | null;
@@ -38,8 +38,8 @@ export interface ListedRoomView {
 export interface CodeClaim {
   code: string;
   roomId: string;
-  /** The hash of the key that made the room, never a view field. */
-  owner: string;
+  /** The hash of the key that made the room while it is still a player there; null once they left. */
+  owner: string | null;
   /** When a retired code may be given out again; null while the code names its room. */
   retiredUntilMs: number | null;
 }
@@ -61,8 +61,10 @@ export const emptyList = (): ListData => ({
   listed: [],
 });
 
-/** Whether a listed row has missed its renewal time. */
-export const isRowStale = (row: ListedRoom, nowMs: number): boolean => nowMs - row.updatedAtMs > ROOM.LIST_EXPIRE_MS;
+/** Whether a listed row has missed its renewal time, or has waited too long without anybody joining. */
+export const isRowStale = (row: ListedRoom, nowMs: number): boolean =>
+  nowMs - row.updatedAtMs > ROOM.LIST_EXPIRE_MS ||
+  (row.players === 0 && nowMs - row.createdAtMs > ROOM.LIST_EMPTY_ROOM_MS);
 
 /** Whether a row is shown in the list: renewed, somebody connected and not full. */
 const isRowVisible = (row: ListedRoom, nowMs: number): boolean =>
@@ -102,8 +104,42 @@ const claimBlocks = (claim: CodeClaim, nowMs: number): boolean =>
   claim.retiredUntilMs === null || claim.retiredUntilMs > nowMs;
 
 /** The claims with their expired retirements dropped. */
-export const dropExpiredClaims = (codes: readonly CodeClaim[], nowMs: number): CodeClaim[] =>
+const dropExpiredClaims = (codes: readonly CodeClaim[], nowMs: number): CodeClaim[] =>
   codes.filter((claim) => claim.retiredUntilMs === null || claim.retiredUntilMs > nowMs);
+
+/**
+ * Drops expired claims and bounds the retired ones: the oldest retired claims of one room go past ten, and the
+ * oldest retired claims of the whole list go past five thousand.
+ */
+export function pruneClaims(codes: readonly CodeClaim[], nowMs: number): CodeClaim[] {
+  const live = dropExpiredClaims(codes, nowMs);
+  const retiredByRoom = new Map<string, CodeClaim[]>();
+  for (const claim of live) {
+    if (claim.retiredUntilMs === null) continue;
+    const group = retiredByRoom.get(claim.roomId);
+    if (group === undefined) retiredByRoom.set(claim.roomId, [claim]);
+    else group.push(claim);
+  }
+  const dropped = new Set<CodeClaim>();
+  for (const group of retiredByRoom.values()) {
+    const oldestFirst = group.toSorted((a, b) => (a.retiredUntilMs ?? 0) - (b.retiredUntilMs ?? 0));
+    const extra = oldestFirst.length - ROOM.MAX_RETIRED_CODES_PER_ROOM;
+    for (let i = 0; i < extra; i++) {
+      const claim = oldestFirst[i];
+      if (claim !== undefined) dropped.add(claim);
+    }
+  }
+  const retired = live.filter((claim) => claim.retiredUntilMs !== null && !dropped.has(claim));
+  const extraAll = retired.length - ROOM.MAX_RETIRED_CODES;
+  if (extraAll > 0) {
+    const oldestFirst = retired.toSorted((a, b) => (a.retiredUntilMs ?? 0) - (b.retiredUntilMs ?? 0));
+    for (let i = 0; i < extraAll; i++) {
+      const claim = oldestFirst[i];
+      if (claim !== undefined) dropped.add(claim);
+    }
+  }
+  return dropped.size === 0 ? live : live.filter((claim) => !dropped.has(claim));
+}
 
 /** The active claims owned by one key. */
 export const claimsOwnedBy = (codes: readonly CodeClaim[], owner: string): CodeClaim[] =>
@@ -120,43 +156,6 @@ export const codeIsFree = (codes: readonly CodeClaim[], code: string, nowMs: num
 /** The rows that have to be dropped because their room did not renew them. */
 export const staleRows = (listed: readonly ListedRoom[], nowMs: number): ListedRoom[] =>
   listed.filter((row) => isRowStale(row, nowMs));
-
-/** The same row with its renewal time now; the content is unchanged. */
-export const renewedRow = (row: ListedRoom, nowMs: number): ListedRoom => ({ ...row, updatedAtMs: nowMs });
-
-/** Rows of the ready snapshot equal to `next` in content, not counting the renewal time. */
-export function sameListedContent(a: ListedRoom, b: ListedRoom): boolean {
-  return (
-    a.id === b.id &&
-    a.access === b.access &&
-    a.name === b.name &&
-    a.hostName === b.hostName &&
-    a.hillId === b.hillId &&
-    a.players === b.players &&
-    a.connected === b.connected &&
-    a.places === b.places &&
-    a.state === b.state &&
-    a.createdAtMs === b.createdAtMs &&
-    a.revision === b.revision
-  );
-}
-
-/** Rows of a listed table that change between two snapshots. */
-export interface ListedDiff {
-  upserts: ListedRoom[];
-  deletes: string[];
-}
-
-/** The listed rows to insert or update and the ids to delete when `next` replaces `previous`. */
-export function listedDiff(previous: readonly ListedRoom[], next: readonly ListedRoom[]): ListedDiff {
-  const old = new Map(previous.map((row) => [row.id, JSON.stringify(row)]));
-  const upserts: ListedRoom[] = [];
-  for (const row of next) {
-    if (old.get(row.id) !== JSON.stringify(row)) upserts.push(row);
-    old.delete(row.id);
-  }
-  return { upserts, deletes: [...old.keys()] };
-}
 
 /** The listed row a room reports, or null when that room is not listed. */
 export function listedRowOf(

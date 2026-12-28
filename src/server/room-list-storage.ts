@@ -4,7 +4,7 @@ import { createRoomListStore } from "./room-list-store";
 
 type Storage = ConstructorParameters<typeof DurableObject>[0]["storage"];
 
-/** The only way the list object writes: the meta row and the listed rows it changes. */
+/** The only way the list object writes: its one meta row with all its data. */
 export function createRoomListStorage(storage: Storage) {
   const store = createRoomListStore({
     sql: (query, ...params) => storage.sql.exec(query, ...params).toArray(),
@@ -17,20 +17,15 @@ export function createRoomListStorage(storage: Storage) {
     return cached;
   }
 
-  /**
-   * Takes `plan`'s next data and writes it. A plan with no next data writes nothing and returns its result; null means
-   * the list has no rows yet for the plan.
-   */
-  function commit<T>(
-    plan: (data: ListData | null) => { next: ListData; result: T } | { result: T } | null,
-  ): Promise<T | null> {
+  /** Takes `plan`'s next data and writes it; a plan with no next data writes nothing and returns its result. */
+  function commit<T>(plan: (data: ListData | null) => { next: ListData; result: T } | { result: T }): T {
     const previous = read();
     const planned = plan(previous);
-    if (planned === null) return Promise.resolve(null);
-    if (!("next" in planned)) return Promise.resolve(planned.result);
-    store.write(previous, planned.next);
-    cached = planned.next;
-    return Promise.resolve(planned.result);
+    if ("next" in planned) {
+      store.write(previous, planned.next);
+      cached = planned.next;
+    }
+    return planned.result;
   }
 
   return { read, commit };

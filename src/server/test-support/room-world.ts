@@ -92,15 +92,15 @@ export function testAllowance(): TestAllowance {
   const listObject = new RoomList(listCtx, { ROOM_ALLOWANCE: allowanceEnv });
   const listRemote: RemoteRoomList = {
     claimRoom: (input) => listObject.claimRoom(input),
-    releaseRoom: (roomId, code, nowMs) => listObject.releaseRoom(roomId, code, nowMs),
-    replaceCode: (roomId, oldCode, candidates, nowMs) => listObject.replaceCode(roomId, oldCode, candidates, nowMs),
+    releaseRoom: (roomId, nowMs) => listObject.releaseRoom(roomId, nowMs),
+    replaceCode: (roomId, candidates, nowMs) => listObject.replaceCode(roomId, candidates, nowMs),
     undoReplaceCode: (roomId, oldCode, newCode, nowMs) => listObject.undoReplaceCode(roomId, oldCode, newCode, nowMs),
-    retireCode: (roomId, code, nowMs) => listObject.retireCode(roomId, code, nowMs),
+    disownRoom: (roomId, nowMs) => listObject.disownRoom(roomId, nowMs),
     resolveCode: (code, nowMs) => listObject.resolveCode(code, nowMs),
     resolveOpen: (listId, nowMs) => listObject.resolveOpen(listId, nowMs),
     ownedBy: (owner, nowMs) => listObject.ownedBy(owner, nowMs),
     reserveListing: (row, nowMs) => listObject.reserveListing(row, nowMs),
-    report: (report, nowMs) => listObject.report(report, nowMs),
+    report: (row, nowMs) => listObject.report(row, nowMs),
     removeListing: (roomId, nowMs) => listObject.removeListing(roomId, nowMs),
     rooms: (nowMs) => listObject.rooms(nowMs),
   };
