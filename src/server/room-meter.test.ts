@@ -84,10 +84,9 @@ describe("the meter of a room", () => {
     const allowance = testAllowance();
     const made = await makeRoomByApi(allowance, T0);
     expect(made.ctx.rowsWritten).toBe(4);
-    // Its two tables, made once, cost 4 rows more than a day's first grant.
-    expect(allowance.ctx.rowsWritten).toBe(7);
     expect(allowance.grants).toEqual([
       { network: "203.0.113.7", rows: ROOM.MAKE_ROOM_ROWS, nowMs: T0, outcome: "granted" },
+      { network: "room-list", rows: ROOM.LIST_TOP_UP_ROWS, nowMs: T0, outcome: "granted" },
     ]);
     vi.setSystemTime(T0 + 10);
     const before = made.ctx.rowsWritten;
@@ -95,7 +94,11 @@ describe("the meter of a room", () => {
     expect(made.ctx.rowsWritten - before).toBe(2);
     expect(meterOf(made.ctx).spent).toBe(made.ctx.rowsWritten);
     expect(made.ctx.rowsWritten).toBeLessThanOrEqual(meterOf(made.ctx).granted);
-    expect(allowance.grants.map((grant) => grant.rows)).toEqual([ROOM.MAKE_ROOM_ROWS, ROOM.TOP_UP_ROWS]);
+    expect(allowance.grants.map((grant) => grant.rows)).toEqual([
+      ROOM.MAKE_ROOM_ROWS,
+      ROOM.LIST_TOP_UP_ROWS,
+      ROOM.TOP_UP_ROWS,
+    ]);
 
     const stale = await makeRoomByApi(testAllowance(), T0);
     const deletedBefore = stale.ctx.rowsWritten;

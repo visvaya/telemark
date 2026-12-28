@@ -112,7 +112,8 @@ async function startRoom(
   if (response.status !== 200) return null;
   const body = (await response.json()) as unknown;
   const code = String(field(body, "code"));
-  const room = world.rooms.get(code);
+  const id = String(field(body, "id"));
+  const room = world.rooms.get(id);
   if (room === undefined) throw new Error("no room object");
   const joined = await withUpgradeResponse(() =>
     room.room.fetch(
@@ -123,7 +124,7 @@ async function startRoom(
   );
   if (joined.status !== 101) return null;
   const ws = room.ctx.lastSocket();
-  await hello(room.room, ws, `${key[0] ?? "A"}${"B".repeat(40)}${atMs % 9}${atMs % 9}`, name, atMs);
+  await hello(room.room, ws, key, name, atMs);
   vi.setSystemTime(atMs + 1);
   await room.room.webSocketMessage(ws, JSON.stringify({ type: "start" }));
   return { ctx: room.ctx, ws };
@@ -138,6 +139,8 @@ beforeEach(() => {
 afterEach(() => {
   vi.useRealTimers();
 });
+
+const roomKey = (tag: string, index: number): string => `${tag}${index.toString(36).padStart(4, "0")}${"A".repeat(38)}`;
 
 describe("a day of rooms", () => {
   it("lets 8 fair players play a contest and a rematch without 4010 or the hard stop", async () => {
@@ -323,7 +326,7 @@ describe("a day of rooms", () => {
     let made = 0;
     const fillOld = async (): Promise<void> => {
       const network = networks[made % networks.length] ?? "203.0.113.1";
-      const started = await startRoom(world, network, setupAt, "A".repeat(43), `P${made}`);
+      const started = await startRoom(world, network, setupAt, roomKey("A", made), `P${made}`);
       if (started === null) return;
       active.push(started);
       made += 1;
@@ -338,7 +341,9 @@ describe("a day of rooms", () => {
       return list;
     };
     const allWritten = (): number =>
-      allowance.ctx.rowsWritten + [...world.rooms.values()].reduce((sum, one) => sum + one.ctx.rowsWritten, 0);
+      allowance.ctx.rowsWritten +
+      allowance.list.ctx.rowsWritten +
+      [...world.rooms.values()].reduce((sum, one) => sum + one.ctx.rowsWritten, 0);
     const day1Rows = allWritten();
     let sim = { now: Date.now() };
     await sequence(4, async (i) => {
@@ -350,7 +355,7 @@ describe("a day of rooms", () => {
     let day2Rooms = 0;
     const fillNew = async (): Promise<void> => {
       const network = networks[day2Rooms % networks.length] ?? "203.0.113.1";
-      const started = await startRoom(world, network, midnight + 100_000, "C".repeat(43), `Q${day2Rooms}`);
+      const started = await startRoom(world, network, midnight + 100_000, roomKey("C", day2Rooms), `Q${day2Rooms}`);
       if (started === null) return;
       day2Rooms += 1;
       if (day2Rooms > 400) throw new Error("the second day's limit did not stop rooms");
@@ -362,7 +367,7 @@ describe("a day of rooms", () => {
     const day2Rows = allWritten() - day1Rows;
     expect(made).toBeGreaterThan(50);
     expect(day2Rooms).toBeGreaterThan(50);
-    expect(Math.max(day1Rows, day2Rows)).toBeLessThanOrEqual(14_000);
+    expect(Math.max(day1Rows, day2Rows)).toBeLessThanOrEqual(16_000);
   }, 60_000);
 
   it("writes no more than ROUND_WORST_ROWS in a round at its worst", async () => {

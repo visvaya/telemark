@@ -6,14 +6,15 @@ const FORBIDDEN = new Set(Array.from("0O1IL5S82Z"));
 
 describe("the rules of a room", () => {
   it("names every limit with its unit", () => {
-    expect(ROOM.MAX_PLAYERS).toBe(8);
+    expect(ROOM.MAX_PLAYERS).toBe(16);
+    expect(ROOM.DEFAULT_PLACES).toBe(8);
     expect(ROOM.ROUND_COUNT).toBe(2);
     expect(ROOM.ROUND_MS).toBe(90_000);
     expect(ROOM.IDLE_ROOM_MS).toBe(30 * 60_000);
     expect(ROOM.CODE_CHARS).toBe(6);
     expect(ROOM.LOBBY_DISCONNECT_MS).toBe(60_000);
     expect(ROOM.ROUND_DISCONNECT_MS).toBe(15_000);
-    expect(ROOM.MAX_SOCKETS).toBe(16);
+    expect(ROOM.MAX_SOCKETS).toBe(32);
     expect(ROOM.MAX_CLOSING_SOCKETS).toBe(64);
     expect(ROOM.MAX_ROWS_PER_DAY).toBe(50_000);
     expect(ROOM.MAX_NETWORK_ROWS_PER_DAY).toBe(10_000);

@@ -1,0 +1,643 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { field } from "../game/field";
+import { ROOM } from "../multiplayer/room-rules";
+import { ROOM_CLOSE_CODES } from "./room-session";
+import { installCloudflareGlobals, withUpgradeResponse, type FakeWebSocket } from "./test-support/cloudflare-workers";
+import { KEY1, KEY2, T0, apiWorld, hello, testAllowance } from "./test-support/room-world";
+import worker, { MultiplayerRoom } from "./worker";
+
+const ORIGIN = "https://game.example";
+
+interface Made {
+  code: string;
+  id: string;
+}
+
+const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
+
+const codeOfIndex = (index: number): string => {
+  let n = index;
+  return Array.from({ length: ROOM.CODE_CHARS }, () => {
+    const ch = ROOM.CODE_ALPHABET.charAt(n % ROOM.CODE_ALPHABET.length);
+    n = Math.floor(n / ROOM.CODE_ALPHABET.length);
+    return ch;
+  }).join("");
+};
+
+const listedRowAt = (id: string, at: number) => ({
+  id,
+  access: "open" as const,
+  name: "R",
+  hostName: "H",
+  hillId: "own-15",
+  players: 1,
+  connected: 1,
+  places: 8,
+  state: "waiting" as const,
+  createdAtMs: at,
+  updatedAtMs: at,
+  revision: 1,
+});
+
+const madeOf = (v: unknown): Made => {
+  const code = field(v, "code");
+  const id = field(v, "id");
+  if (typeof code !== "string" || typeof id !== "string") throw new TypeError("no room code or id");
+  return { code, id };
+};
+
+const wsOf = (opened: { ws: FakeWebSocket | null }): FakeWebSocket => {
+  if (opened.ws === null) throw new Error("no connection was opened");
+  return opened.ws;
+};
+
+const roomOf = (world: ReturnType<typeof apiWorld>, id: string) => {
+  const found = world.rooms.get(id);
+  if (found === undefined) throw new Error(`no room object ${id}`);
+  return found;
+};
+
+const listRowOf = (v: unknown): ListRow | null => {
+  const id = field(v, "id");
+  const access = field(v, "access");
+  const name = field(v, "name");
+  const hostName = field(v, "hostName");
+  const hillId = field(v, "hillId");
+  const players = field(v, "players");
+  const places = field(v, "places");
+  const state = field(v, "state");
+  if (
+    typeof id !== "string" ||
+    typeof access !== "string" ||
+    !(name === null || typeof name === "string") ||
+    !(hostName === null || typeof hostName === "string") ||
+    typeof hillId !== "string" ||
+    typeof players !== "number" ||
+    typeof places !== "number" ||
+    typeof state !== "string"
+  ) {
+    return null;
+  }
+  return { id, access, name, hostName, hillId, players, places, state };
+};
+
+const listMetaOf = (ctx: { database: { prepare: (query: string) => { get: () => unknown } } }) => {
+  const row = ctx.database.prepare("SELECT content FROM list_meta WHERE id = 1").get();
+  const content = field(row, "content");
+  if (typeof content !== "string") throw new TypeError("no list meta");
+  const parsed: unknown = JSON.parse(content);
+  if (!isRecord(parsed)) throw new TypeError("bad list meta");
+  return parsed;
+};
+
+const listMeterOf = (ctx: { database: { prepare: (query: string) => { get: () => unknown } } }) => {
+  const meter = field(listMetaOf(ctx), "meter");
+  const granted = field(meter, "granted");
+  const spent = field(meter, "spent");
+  if (typeof granted !== "number" || typeof spent !== "number") throw new TypeError("no list meter");
+  return { granted, spent };
+};
+
+async function postRoom(
+  world: ReturnType<typeof apiWorld>,
+  body: Record<string, unknown> = {},
+  key = KEY1,
+  network = "203.0.113.7",
+  atMs = T0,
+) {
+  vi.setSystemTime(atMs);
+  const headers: Record<string, string> = { Authorization: `Bearer ${key}`, "CF-Connecting-IP": network };
+  const init: RequestInit = { method: "POST", headers };
+  if (Object.keys(body).length > 0) {
+    headers["Content-Type"] = "application/json";
+    init.body = JSON.stringify(body);
+  }
+  const response = await worker.fetch(new Request(`${ORIGIN}/api/rooms`, init), world.env);
+  return { status: response.status, body: (await response.json()) as unknown };
+}
+
+async function makeRoom(
+  world: ReturnType<typeof apiWorld>,
+  body: Record<string, unknown> = {},
+  key = KEY1,
+  network = "203.0.113.7",
+  atMs = T0,
+): Promise<Made> {
+  const made = await postRoom(world, body, key, network, atMs);
+  if (made.status !== 200) throw new Error(`making a room gave ${made.status}: ${JSON.stringify(made.body)}`);
+  return madeOf(made.body);
+}
+
+interface ListRow {
+  id: string;
+  access: string;
+  name: string | null;
+  hostName: string | null;
+  hillId: string;
+  players: number;
+  places: number;
+  state: string;
+}
+
+async function getList(world: ReturnType<typeof apiWorld>, atMs = T0, network = "198.51.100.1") {
+  vi.setSystemTime(atMs);
+  const response = await worker.fetch(
+    new Request(`${ORIGIN}/api/rooms`, { headers: { "CF-Connecting-IP": network } }),
+    world.env,
+  );
+  const parsed: unknown = await response.json();
+  const rows = field(parsed, "rooms");
+  if (!Array.isArray(rows)) throw new TypeError("the list has no rooms");
+  const parsedRows: ListRow[] = [];
+  for (const item of rows) {
+    const row = listRowOf(item);
+    if (row === null) throw new Error("the list has a malformed row");
+    parsedRows.push(row);
+  }
+  return { status: response.status, body: { rooms: parsedRows } };
+}
+
+async function joinAt(
+  world: ReturnType<typeof apiWorld>,
+  roomId: string,
+  target: string,
+  key: string,
+  name: string,
+  atMs = T0,
+  network = "203.0.113.7",
+): Promise<{ status: number; ws: FakeWebSocket | null; accepted: boolean; last: unknown }> {
+  vi.setSystemTime(atMs);
+  const response = await withUpgradeResponse(() =>
+    worker.fetch(
+      new Request(`${ORIGIN}/api/rooms/${target}`, {
+        method: "GET",
+        headers: { Upgrade: "websocket", Origin: ORIGIN, "CF-Connecting-IP": network },
+      }),
+      world.env,
+    ),
+  );
+  if (response.status !== 101)
+    return { status: response.status, ws: null, accepted: false, last: await response.json() };
+  const made = world.rooms.get(roomId);
+  if (made === undefined) throw new Error("no room object");
+  const ws = made.ctx.lastSocket();
+  await hello(made.room, ws, key, name, atMs);
+  const last = ws.messages().at(-1);
+  const accepted = field(last, "type") === "room";
+  return { status: 101, ws, accepted, last };
+}
+
+async function failedClosedReport() {
+  const world = apiWorld();
+  const made = await makeRoom(world, { access: "open" });
+  const joined = await joinAt(world, made.id, made.code, KEY1, "Ala", T0 + 10);
+  const room = roomOf(world, made.id);
+  const spy = vi.mocked(console.error).mockImplementation(() => undefined);
+  const report = vi.spyOn(world.allowance.list.object, "report").mockRejectedValueOnce(new Error("list down"));
+  vi.setSystemTime(T0 + 20);
+  await room.room.webSocketMessage(wsOf(joined), JSON.stringify({ type: "access", access: "closed" }));
+  report.mockRestore();
+  return { world, made, joined, room, spy };
+}
+
+beforeEach(() => {
+  installCloudflareGlobals();
+  vi.useFakeTimers();
+  vi.setSystemTime(T0);
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+describe("listed rooms", () => {
+  it("lists open and closed rooms but not hidden ones, and never gives a closed room's code", async () => {
+    const world = apiWorld();
+    const open = await makeRoom(world, { access: "open", name: "Friends" });
+    const closed = await makeRoom(world, { access: "closed" }, KEY2, "203.0.113.8");
+    const hidden = await makeRoom(world, {}, "C".repeat(43), "203.0.113.9");
+
+    expect((await joinAt(world, open.id, open.code, KEY1, "Ala", T0 + 10)).accepted).toBe(true);
+    expect((await joinAt(world, closed.id, closed.code, KEY2, "Ola", T0 + 20)).accepted).toBe(true);
+    expect((await joinAt(world, hidden.id, hidden.code, "C".repeat(43), "Ewa", T0 + 30)).accepted).toBe(true);
+
+    const list = await getList(world, T0 + 40);
+    expect(list.status).toBe(200);
+    expect(list.body.rooms).toHaveLength(2);
+    expect(list.body.rooms.map((row) => row.access).toSorted()).toEqual(["closed", "open"]);
+    const closedRow = list.body.rooms.find((row) => row.access === "closed");
+    expect(closedRow).toMatchObject({ name: null, hostName: "Ola", players: 1, places: 8, state: "waiting" });
+    expect(JSON.stringify(list.body)).not.toContain(closed.code);
+    expect(JSON.stringify(list.body)).not.toContain(hidden.code);
+
+    const byListId = await joinAt(world, closed.id, closed.id, KEY2, "Ola", T0 + 50, "203.0.113.8");
+    expect(byListId.status).toBe(404);
+    const byCode = await joinAt(world, closed.id, closed.code, KEY2, "Ola", T0 + 51, "203.0.113.8");
+    expect(byCode.accepted).toBe(true);
+    const openByList = await joinAt(world, open.id, open.id, KEY1, "Ala", T0 + 52, "203.0.114.1");
+    expect(openByList.accepted).toBe(true);
+    const hiddenByList = await joinAt(world, hidden.id, hidden.id, "C".repeat(43), "Ewa", T0 + 53, "203.0.113.9");
+    expect(hiddenByList.status).toBe(404);
+  });
+
+  it("leaves the list before the leader is told when made hidden, and ends on last leave", async () => {
+    const world = apiWorld();
+    const made = await makeRoom(world, { access: "open" });
+    const joined = await joinAt(world, made.id, made.code, KEY1, "Ala", T0 + 10);
+    expect(joined.ws).not.toBeNull();
+    expect((await getList(world, T0 + 20)).body.rooms).toHaveLength(1);
+    const room = roomOf(world, made.id).room;
+    const listBefore = world.list.ctx.rowsWritten;
+    vi.setSystemTime(T0 + 30);
+    await room.webSocketMessage(wsOf(joined), JSON.stringify({ type: "access", access: "hidden" }));
+    expect(world.list.ctx.rowsWritten).toBeGreaterThan(listBefore);
+    // The leader's answer came only after the row was gone.
+    expect((await getList(world, T0 + 31)).body.rooms).toHaveLength(0);
+    expect(wsOf(joined).lastMessage()).toMatchObject({ type: "room", view: { access: "hidden" } });
+    vi.setSystemTime(T0 + 40);
+    await room.webSocketMessage(wsOf(joined), JSON.stringify({ type: "leave" }));
+    expect(roomOf(world, made.id).ctx.deleted).toBe(1);
+    expect((await getList(world, T0 + 50)).body.rooms).toHaveLength(0);
+  });
+
+  it("removes a player who returns and bans one who cannot", async () => {
+    const world = apiWorld();
+    const made = await makeRoom(world, { access: "open" });
+    const first = await joinAt(world, made.id, made.code, KEY1, "Ala", T0 + 10);
+    const second = await joinAt(world, made.id, made.code, KEY2, "Ola", T0 + 11, "203.0.113.8");
+    const room = roomOf(world, made.id).room;
+    vi.setSystemTime(T0 + 20);
+    await room.webSocketMessage(wsOf(first), JSON.stringify({ type: "remove", id: "p2" }));
+    expect(wsOf(second).lastMessage()).toMatchObject({ type: "refused", reason: "removed" });
+    expect(wsOf(second).closeCalls.at(-1)?.code).toBe(ROOM_CLOSE_CODES.removed);
+    const back = await joinAt(world, made.id, made.code, KEY2, "Ola", T0 + 30, "203.0.113.8");
+    expect(back.accepted).toBe(true);
+    vi.setSystemTime(T0 + 40);
+    await room.webSocketMessage(wsOf(first), JSON.stringify({ type: "ban", id: "p3", network: true }));
+    expect(wsOf(back).lastMessage()).toMatchObject({ type: "refused", reason: "banned" });
+    const again = await joinAt(world, made.id, made.code, KEY2, "Ola", T0 + 50, "203.0.113.8");
+    expect(again.accepted).toBe(false);
+    expect(again.last).toMatchObject({ type: "refused", reason: "banned" });
+    const newKey = await joinAt(world, made.id, made.code, "D".repeat(43), "Jan", T0 + 60, "203.0.113.8");
+    expect(newKey.accepted).toBe(false);
+    expect(newKey.last).toMatchObject({ type: "refused", reason: "banned" });
+    const otherNet = await joinAt(world, made.id, made.code, "D".repeat(43), "Jan", T0 + 61, "203.0.114.8");
+    expect(otherNet.accepted).toBe(true);
+    // The leader sees the banned names.
+    expect(wsOf(first).lastMessage()).toMatchObject({
+      type: "room",
+      view: { banned: [{ id: "p3", name: "Ola" }] },
+    });
+  });
+
+  it("lets somebody of the banned network who was already in the room stay and come back", async () => {
+    const world = apiWorld();
+    const made = await makeRoom(world, { access: "open" });
+    const leader = await joinAt(world, made.id, made.code, KEY1, "Ala", T0 + 10, "203.0.113.7");
+    const houseMate = await joinAt(world, made.id, made.code, KEY2, "Ola", T0 + 11, "203.0.113.8");
+    const guest = await joinAt(world, made.id, made.code, "C".repeat(43), "Ewa", T0 + 12, "203.0.113.8");
+    const room = roomOf(world, made.id).room;
+    vi.setSystemTime(T0 + 20);
+    await room.webSocketMessage(wsOf(leader), JSON.stringify({ type: "ban", id: "p3" }));
+    expect(wsOf(guest).lastMessage()).toMatchObject({ type: "refused", reason: "banned" });
+    // House mate is still connected, may leave, return and the room works.
+    await room.webSocketMessage(wsOf(houseMate), JSON.stringify({ type: "leave" }));
+    const back = await joinAt(world, made.id, made.code, KEY2, "Ola", T0 + 30, "203.0.113.8");
+    expect(back.accepted).toBe(true);
+  });
+
+  it("lists none against a forbidden room name and accepts an empty one as the leader's name", async () => {
+    const world = apiWorld();
+    const bad = await postRoom(world, { name: "kurwa" });
+    expect(bad).toMatchObject({ status: 422, body: { error: "badName" } });
+    expect(world.rooms.size).toBe(0);
+    expect(world.list.ctx.rowsWritten).toBe(0);
+    const empty = await makeRoom(world, { name: "", access: "open" });
+    await joinAt(world, empty.id, empty.code, KEY1, "Ala", T0 + 10);
+    const list = await getList(world, T0 + 20);
+    expect(list.body.rooms[0]).toMatchObject({ name: null, hostName: "Ala" });
+  });
+
+  it("ends an earlier empty room of the same key and refuses while players are in it", async () => {
+    const world = apiWorld();
+    const first = await makeRoom(world, {});
+    const second = await makeRoom(world, {});
+    expect(first.id).not.toBe(second.id);
+    expect(world.rooms.get(first.id)?.ctx.deleted).toBe(1);
+    // A room with a player in it refuses another from the same key.
+    await joinAt(world, second.id, second.code, KEY1, "Ala", T0 + 10);
+    const third = await postRoom(world, {});
+    expect(third).toMatchObject({ status: 409, body: { error: "inRoom" } });
+  });
+
+  it("changes the code: the old stops at once and is not given out again for a day", async () => {
+    const world = apiWorld();
+    const made = await makeRoom(world, { access: "closed" });
+    const joined = await joinAt(world, made.id, made.code, KEY1, "Ala", T0 + 10);
+    const room = roomOf(world, made.id).room;
+    vi.setSystemTime(T0 + 20);
+    await room.webSocketMessage(wsOf(joined), JSON.stringify({ type: "newCode" }));
+    const newCode = field(field(wsOf(joined).lastMessage(), "view"), "code");
+    if (typeof newCode !== "string") throw new TypeError("no code in the view");
+    expect(newCode).not.toBe(made.code);
+    expect((await joinAt(world, made.id, made.code, KEY2, "Ola", T0 + 30)).status).toBe(404);
+    expect((await joinAt(world, made.id, newCode, KEY2, "Ola", T0 + 31)).accepted).toBe(true);
+    // The old code cannot be claimed by a new room today.
+    const list = world.list.object;
+    const freshRoomId = "f".repeat(32);
+    const before = await list.claimRoom({
+      roomId: freshRoomId,
+      code: made.code,
+      owner: "owner",
+      listed: null,
+      nowMs: T0 + 40,
+    });
+    expect(before).toBe("taken");
+    const afterDay = await list.claimRoom({
+      roomId: freshRoomId,
+      code: made.code,
+      owner: "owner",
+      listed: null,
+      nowMs: T0 + 86_400_000 + 41,
+    });
+    expect(afterDay).toBe("ok");
+  });
+
+  it("claims a code for only one of two rooms asking at once", async () => {
+    const allowance = testAllowance();
+    const list = allowance.list.object;
+    const outcomes = await Promise.all([
+      list.claimRoom({ roomId: "1".repeat(32), code: "ACDEFG", owner: "a", listed: null, nowMs: T0 }),
+      list.claimRoom({ roomId: "2".repeat(32), code: "ACDEFG", owner: "b", listed: null, nowMs: T0 }),
+    ]);
+    expect(outcomes.toSorted((a, b) => a.localeCompare(b))).toEqual(["ok", "taken"]);
+  });
+
+  it("lists at most 500 rooms, then refuses a listed new one and still makes hidden ones", async () => {
+    const allowance = testAllowance();
+    const list = allowance.list.object;
+    const outcomes = await Promise.all(
+      Array.from({ length: ROOM.LIST_MAX_ROOMS }, (_value, i) => {
+        const id = i.toString(16).padStart(32, "0");
+        const row = {
+          id,
+          access: "closed" as const,
+          name: `R${i}`,
+          hostName: "H",
+          hillId: "own-15",
+          players: 1,
+          connected: 1,
+          places: 8,
+          state: "waiting" as const,
+          createdAtMs: T0 + i,
+          updatedAtMs: T0 + i,
+          revision: 1,
+        };
+        return list.claimRoom({ roomId: id, code: codeOfIndex(i), owner: `o${i}`, listed: row, nowMs: T0 + i });
+      }),
+    );
+    expect(outcomes.every((outcome) => outcome === "ok")).toBe(true);
+    const world = apiWorld(allowance);
+    const closed = await postRoom(world, { access: "closed" }, "Z".repeat(43), "203.0.113.50", T0 + 1000);
+    expect(closed).toMatchObject({ status: 503, body: { error: "listFull" } });
+    const hidden = await makeRoom(world, {}, "Z".repeat(43), "203.0.113.50", T0 + 1001);
+    expect(hidden.code).toMatch(/^[0-9A-Z]{6}$/);
+  });
+
+  it("drops a stale row when the list is read", async () => {
+    const allowance = testAllowance();
+    const list = allowance.list.object;
+    const id = "1".repeat(32);
+    await list.claimRoom({
+      roomId: id,
+      code: "ACDEFG",
+      owner: "o",
+      listed: {
+        id,
+        access: "open",
+        name: "Old",
+        hostName: "H",
+        hillId: "own-15",
+        players: 1,
+        connected: 1,
+        places: 8,
+        state: "waiting",
+        createdAtMs: T0,
+        updatedAtMs: T0,
+        revision: 1,
+      },
+      nowMs: T0,
+    });
+    expect(await list.rooms(T0)).toHaveLength(1);
+    const stale = await list.rooms(T0 + ROOM.LIST_EXPIRE_MS + 1);
+    expect(stale).toEqual([]);
+    expect(allowance.list.ctx.database.prepare("SELECT COUNT(*) AS n FROM listed_room").get()).toEqual({ n: 0 });
+  });
+
+  it("takes two rooms reporting at once and keeps the list meter within its grants", async () => {
+    const allowance = testAllowance();
+    const list = allowance.list.object;
+    await list.claimRoom({
+      roomId: "1".repeat(32),
+      code: "ACDEFG",
+      owner: "a",
+      listed: listedRowAt("1".repeat(32), T0),
+      nowMs: T0,
+    });
+    await list.claimRoom({
+      roomId: "2".repeat(32),
+      code: "GHJKMN",
+      owner: "b",
+      listed: listedRowAt("2".repeat(32), T0),
+      nowMs: T0,
+    });
+    const outcomes = await Promise.all([
+      list.report({ row: { ...listedRowAt("1".repeat(32), T0), revision: 2 }, renew: false }, T0 + 10),
+      list.report({ row: { ...listedRowAt("2".repeat(32), T0), revision: 2 }, renew: false }, T0 + 10),
+    ]);
+    expect(outcomes).toEqual(["ok", "ok"]);
+    expect((await list.rooms(T0 + 20)).map((one) => one.id).toSorted()).toEqual(["1".repeat(32), "2".repeat(32)]);
+    expect(listMeterOf(allowance.list.ctx).spent).toBe(allowance.list.ctx.rowsWritten);
+  });
+
+  it("counts the list's rows in the same day allowance", async () => {
+    const allowance = testAllowance();
+    const world = apiWorld(allowance);
+    const made = await makeRoom(world, { access: "open" });
+    await joinAt(world, made.id, made.code, KEY1, "Ala", T0 + 10);
+    const meter = listMeterOf(allowance.list.ctx);
+    expect(meter.spent).toBe(allowance.list.ctx.rowsWritten);
+    expect(meter.spent).toBeLessThanOrEqual(meter.granted);
+    expect(meter.spent).toBeLessThanOrEqual(ROOM.MAX_ROWS_PER_DAY);
+  });
+});
+
+describe("reports, races and named cases", () => {
+  it("never lists a hidden room in any state", async () => {
+    const world = apiWorld();
+    const hidden = await makeRoom(world, {});
+    const joined = await joinAt(world, hidden.id, hidden.code, KEY1, "Ala", T0 + 10);
+    expect(joined.accepted).toBe(true);
+    expect((await getList(world, T0 + 20)).body.rooms).toHaveLength(0);
+    vi.setSystemTime(T0 + 30);
+    await roomOf(world, hidden.id).room.webSocketMessage(wsOf(joined), JSON.stringify({ type: "start" }));
+    expect((await getList(world, T0 + 40)).body.rooms).toHaveLength(0);
+  });
+
+  it("keeps the code of a closed room in no outsider answer", async () => {
+    const world = apiWorld();
+    const closed = await makeRoom(world, { access: "closed" });
+    await joinAt(world, closed.id, closed.code, KEY1, "Ala", T0 + 10);
+    const list = await getList(world, T0 + 20);
+    expect(JSON.stringify(list.body)).not.toContain(closed.code);
+    const byListId = await joinAt(world, closed.id, closed.id, KEY2, "Ola", T0 + 30);
+    expect(byListId.status).toBe(404);
+    expect(JSON.stringify(byListId.last)).not.toContain(closed.code);
+  });
+
+  it("reports the leader's name in the row after the leader is lost and after they are back", async () => {
+    const world = apiWorld();
+    const made = await makeRoom(world, { access: "open" });
+    const first = await joinAt(world, made.id, made.code, KEY1, "Ala", T0 + 10);
+    const second = await joinAt(world, made.id, made.code, KEY2, "Ola", T0 + 20, "203.0.113.8");
+    expect(first.accepted && second.accepted).toBe(true);
+    const room = roomOf(world, made.id).room;
+    vi.setSystemTime(T0 + 1000);
+    await room.webSocketClose(wsOf(first), 1000, "lost");
+    let row = (await getList(world, T0 + 2000)).body.rooms[0];
+    expect(row).toMatchObject({ hostName: "Ala", name: null });
+    // After the 30 s the stand-in is the leader in the row.
+    vi.setSystemTime(T0 + 1000 + ROOM.LEADER_TAKEOVER_MS);
+    await room.alarm();
+    row = (await getList(world, T0 + 32_000)).body.rooms[0];
+    expect(row).toMatchObject({ hostName: "Ola", name: null });
+    // The old leader back within 5 minutes leads and names the row again.
+    const back = await joinAt(world, made.id, made.code, KEY1, "Ala", T0 + 33_000);
+    expect(back.accepted).toBe(true);
+    row = (await getList(world, T0 + 34_000)).body.rooms[0];
+    expect(row).toMatchObject({ hostName: "Ala", name: null });
+  });
+
+  it("reports again after a crash between the room's change and its report", async () => {
+    const { world, room, spy } = await failedClosedReport();
+    // The room changed and stayed; the list still has the old row.
+    expect((await getList(world, T0 + 21)).body.rooms[0]?.access).toBe("open");
+    const fresh = new MultiplayerRoom(room.ctx.restart(true), world.allowance.env);
+    vi.setSystemTime(T0 + 30);
+    await fresh.alarm();
+    expect((await getList(world, T0 + 31)).body.rooms[0]?.access).toBe("closed");
+    spy.mockRestore();
+  });
+
+  it("retries a failed report with the next alarm without disturbing the room", async () => {
+    const { world, joined, room, spy } = await failedClosedReport();
+    expect((await getList(world, T0 + 21)).body.rooms[0]?.access).toBe("open");
+    vi.setSystemTime(T0 + 22);
+    await room.room.alarm();
+    expect((await getList(world, T0 + 23)).body.rooms[0]?.access).toBe("closed");
+    expect(wsOf(joined).closeCalls.some((call) => call.code === ROOM_CLOSE_CODES.ended)).toBe(false);
+    spy.mockRestore();
+  });
+
+  it("refuses a join from the list while the room is being made hidden", async () => {
+    const world = apiWorld();
+    const made = await makeRoom(world, { access: "open" });
+    const joined = await joinAt(world, made.id, made.code, KEY1, "Ala", T0 + 10);
+    const room = roomOf(world, made.id);
+    const hide = room.room.webSocketMessage(wsOf(joined), JSON.stringify({ type: "access", access: "hidden" }));
+    const join = joinAt(world, made.id, made.id, KEY2, "Ola", T0 + 20, "203.0.113.8");
+    const [, result] = await Promise.all([hide, join]);
+    expect(result.status).toBe(404);
+    expect((await getList(world, T0 + 30)).body.rooms).toHaveLength(0);
+  });
+
+  it("refuses removal by somebody who does not lead", async () => {
+    const world = apiWorld();
+    const made = await makeRoom(world, { access: "open" });
+    const first = await joinAt(world, made.id, made.code, KEY1, "Ala", T0 + 10);
+    const second = await joinAt(world, made.id, made.code, KEY2, "Ola", T0 + 20, "203.0.113.8");
+    const room = roomOf(world, made.id).room;
+    vi.setSystemTime(T0 + 30);
+    await room.webSocketMessage(wsOf(second), JSON.stringify({ type: "remove", id: "p1" }));
+    expect(wsOf(second).lastMessage()).toMatchObject({ type: "refused", reason: "notHost" });
+    expect(wsOf(first).closeCalls).toEqual([]);
+  });
+
+  it("removes only when another leads after the host was lost", async () => {
+    const world = apiWorld();
+    const made = await makeRoom(world, { access: "open" });
+    const first = await joinAt(world, made.id, made.code, KEY1, "Ala", T0 + 10);
+    const second = await joinAt(world, made.id, made.code, KEY2, "Ola", T0 + 20, "203.0.113.8");
+    const third = await joinAt(world, made.id, made.code, "C".repeat(43), "Ewa", T0 + 30, "203.0.113.9");
+    expect(first.accepted && second.accepted && third.accepted).toBe(true);
+    const room = roomOf(world, made.id).room;
+    vi.setSystemTime(T0 + 1000);
+    await room.webSocketClose(wsOf(first), 1000, "lost");
+    vi.setSystemTime(T0 + 2000);
+    await room.webSocketMessage(wsOf(second), JSON.stringify({ type: "remove", id: "p3" }));
+    expect(wsOf(second).lastMessage()).toMatchObject({ type: "refused", reason: "notHost" });
+    vi.setSystemTime(T0 + 1000 + ROOM.LEADER_TAKEOVER_MS);
+    await room.alarm();
+    vi.setSystemTime(T0 + 1000 + ROOM.LEADER_TAKEOVER_MS + 10);
+    await room.webSocketMessage(wsOf(second), JSON.stringify({ type: "remove", id: "p3" }));
+    expect(wsOf(third).lastMessage()).toMatchObject({ type: "refused", reason: "removed" });
+    expect(wsOf(third).closeCalls.at(-1)?.code).toBe(ROOM_CLOSE_CODES.removed);
+  });
+
+  it("closes both connections of a removed player", async () => {
+    const world = apiWorld();
+    const made = await makeRoom(world, { access: "open" });
+    const first = await joinAt(world, made.id, made.code, KEY1, "Ala", T0 + 10);
+    const second = await joinAt(world, made.id, made.code, KEY2, "Ola", T0 + 20, "203.0.113.8");
+    const again = await joinAt(world, made.id, made.code, KEY2, "Ola", T0 + 30, "203.0.113.8");
+    expect(first.accepted && second.accepted && again.accepted).toBe(true);
+    const room = roomOf(world, made.id).room;
+    vi.setSystemTime(T0 + 40);
+    await room.webSocketMessage(wsOf(first), JSON.stringify({ type: "remove", id: "p2" }));
+    expect(wsOf(second).closeCalls.at(-1)?.code).toBe(ROOM_CLOSE_CODES.replaced);
+    expect(wsOf(again).closeCalls.at(-1)?.code).toBe(ROOM_CLOSE_CODES.removed);
+  });
+
+  it("lets the leader ban without the network, so another key of that network gets in", async () => {
+    const world = apiWorld();
+    const made = await makeRoom(world, { access: "open" });
+    const first = await joinAt(world, made.id, made.code, KEY1, "Ala", T0 + 10);
+    const second = await joinAt(world, made.id, made.code, KEY2, "Ola", T0 + 20, "203.0.113.8");
+    const room = roomOf(world, made.id).room;
+    vi.setSystemTime(T0 + 30);
+    await room.webSocketMessage(wsOf(first), JSON.stringify({ type: "ban", id: "p2", network: false }));
+    expect(wsOf(second).lastMessage()).toMatchObject({ type: "refused", reason: "banned" });
+    const newKey = await joinAt(world, made.id, made.code, "D".repeat(43), "Jan", T0 + 40, "203.0.113.8");
+    expect(newKey.accepted).toBe(true);
+    const sameKey = await joinAt(world, made.id, made.code, KEY2, "Ola", T0 + 50, "203.0.114.8");
+    expect(sameKey.accepted).toBe(false);
+    expect(sameKey.last).toMatchObject({ type: "refused", reason: "banned" });
+  });
+  it("renews a living listed room's row in time", async () => {
+    const world = apiWorld();
+    const made = await makeRoom(world, { access: "open" });
+    const joined = await joinAt(world, made.id, made.code, KEY1, "Ala", T0 + 10);
+    expect(joined.accepted).toBe(true);
+    const room = roomOf(world, made.id);
+    const updatedAtOf = (): number => {
+      const listed = field(listMetaOf(world.list.ctx), "listed");
+      if (!Array.isArray(listed)) return 0;
+      const rows: unknown[] = listed;
+      for (const one of rows) {
+        if (field(one, "id") !== made.id) continue;
+        const updated: unknown = field(one, "updatedAtMs");
+        return typeof updated === "number" ? updated : 0;
+      }
+      return 0;
+    };
+    const before = updatedAtOf();
+    const at = T0 + 10 + ROOM.LIST_RENEW_MS;
+    vi.setSystemTime(at);
+    await room.room.alarm();
+    const after = updatedAtOf();
+    expect(after).toBeGreaterThan(before);
+    expect(after).toBe(at);
+    expect((await getList(world, at + 1)).body.rooms).toHaveLength(1);
+  });
+});

@@ -1,6 +1,5 @@
-import type { RoomJump, RoomPlayer, RoomState } from "../multiplayer/room";
-import { ROOM_PHASES } from "../multiplayer/room-protocol";
-import { ROOM } from "../multiplayer/room-rules";
+import type { RoomState } from "../multiplayer/room";
+import { isRoomStateShape } from "../multiplayer/room-shape";
 import type { Sql } from "./day-table";
 
 export interface RoomStoreDeps {
@@ -11,59 +10,10 @@ export interface RoomStoreDeps {
 
 const SCHEMA = "CREATE TABLE IF NOT EXISTS room (id INTEGER PRIMARY KEY CHECK (id = 1), content TEXT NOT NULL)";
 
-const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
-const isText = (v: unknown): v is string => typeof v === "string";
-const isNumber = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
-const isNullableNumber = (v: unknown): v is number | null => v === null || isNumber(v);
-
-const isMeter = (v: unknown): boolean =>
-  isObject(v) && isNumber(v["granted"]) && isNumber(v["spent"]) && isNumber(v["day"]);
-
-const isJump = (v: unknown): v is RoomJump =>
-  isObject(v) &&
-  isText(v["inputs"]) &&
-  isNumber(v["distanceM"]) &&
-  isNumber(v["points"]) &&
-  typeof v["fell"] === "boolean";
-
-const isPlayer = (v: unknown): v is RoomPlayer =>
-  isObject(v) &&
-  isText(v["id"]) &&
-  isText(v["shortId"]) &&
-  isText(v["name"]) &&
-  typeof v["connected"] === "boolean" &&
-  isNullableNumber(v["disconnectedAtMs"]) &&
-  isNullableNumber(v["holdUntilMs"]) &&
-  typeof v["ready"] === "boolean" &&
-  isNumber(v["joinedAtMs"]) &&
-  isNumber(v["joinsFromRound"]) &&
-  Array.isArray(v["jumps"]) &&
-  v["jumps"].every((jump) => jump === null || isJump(jump));
-
-const isRoomState = (v: unknown): v is RoomState =>
-  isObject(v) &&
-  v["schemaVersion"] === ROOM.SCHEMA_VERSION &&
-  isText(v["code"]) &&
-  ROOM_PHASES.some((phase) => phase === v["phase"]) &&
-  typeof v["ended"] === "boolean" &&
-  isText(v["hillId"]) &&
-  (v["hostId"] === null || isText(v["hostId"])) &&
-  isNumber(v["round"]) &&
-  isNullableNumber(v["roundStartedAtMs"]) &&
-  isNullableNumber(v["roundSeed"]) &&
-  isNumber(v["lastActivityMs"]) &&
-  isNumber(v["nextPlayerNumber"]) &&
-  Array.isArray(v["players"]) &&
-  v["players"].every(isPlayer) &&
-  isMeter(v["meter"]) &&
-  isNullableNumber(v["alarmAtMs"]) &&
-  isNullableNumber(v["lossCheckAtMs"]) &&
-  isNumber(v["deleteFailures"]);
-
 function parseRoom(content: string): RoomState | null {
   try {
     const parsed: unknown = JSON.parse(content);
-    return isRoomState(parsed) ? parsed : null;
+    return isRoomStateShape(parsed) ? parsed : null;
   } catch {
     return null;
   }

@@ -150,6 +150,7 @@ describe("the limits of the room server", () => {
     expect(made.code).toMatch(/^[34679ACDEFGHJKMNPQRTUVWXY]{6}$/);
     expect(allowance.grants).toEqual([
       { network: "203.0.113.7", rows: ROOM.MAKE_ROOM_ROWS, nowMs: T0, outcome: "granted" },
+      { network: "room-list", rows: ROOM.LIST_TOP_UP_ROWS, nowMs: T0, outcome: "granted" },
     ]);
   });
 
@@ -192,7 +193,7 @@ describe("the limits of the room server", () => {
       world.env,
     );
     expect(made.status).toBe(200);
-    expect(allowance.grants.map((grant) => grant.network)).toEqual(["2001:db8:1"]);
+    expect(allowance.grants.map((grant) => grant.network)).toEqual(["2001:db8:1", "room-list"]);
   });
 
   it("takes no grant for a wrong code or a full room", async () => {
@@ -208,9 +209,9 @@ describe("the limits of the room server", () => {
     expect(allowance.grants).toEqual([]);
 
     const { ctx, room } = await openRoom(allowance);
-    await joinPlayers(ctx, room, ROOM.MAX_PLAYERS);
+    await joinPlayers(ctx, room, ROOM.DEFAULT_PLACES);
     await Promise.all(
-      Array.from({ length: ROOM.MAX_SOCKETS - ROOM.MAX_PLAYERS }, (_value, i) => connect(ctx, room, T0 + 100 + i)),
+      Array.from({ length: ROOM.MAX_SOCKETS - ROOM.DEFAULT_PLACES }, (_value, i) => connect(ctx, room, T0 + 100 + i)),
     );
     const before = allowance.grants.length;
     const full = await room.fetch(

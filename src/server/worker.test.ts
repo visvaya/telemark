@@ -31,6 +31,7 @@ import {
   newRoom,
   openRoom,
   stored,
+  testAllowance,
   testEnv,
 } from "./test-support/room-world";
 import worker, { MultiplayerRoom, RoomAllowance } from "./worker";
@@ -342,7 +343,7 @@ describe("the alarm and round heartbeat", () => {
         { name: "Ola", connected: false },
       ],
     });
-    expect(ctx.alarmMs).toBe(T0 + ROOM.IDLE_ROOM_MS);
+    expect(ctx.alarmMs).toBe(Number(field(stored(ctx), "nextRoundAtMs")));
   });
 
   it("checks lost connections at most once in 12 s, wherever pings fall", async () => {
@@ -513,16 +514,16 @@ describe("the corrected room server", () => {
     expect(stored(ctx)).toMatchObject({ players: [{ ready: false, connected: true }] });
     vi.setSystemTime(T0 + 10_130);
     await room.webSocketMessage(ws, JSON.stringify({ type: "ready", ready: true }));
-    expect(ws.closeCalls.at(-1)?.code).toBe(ROOM_CLOSE_CODES.lobby);
+    expect(ws.closeCalls.at(-1)?.code).toBe(ROOM_CLOSE_CODES.renew);
     expect(stored(ctx)).toMatchObject({ players: [{ ready: false, connected: false }] });
   });
 
-  it("accepts 8 connections at once, refuses a ninth without hello, and refuses more than 16 open sockets", async () => {
+  it("accepts 8 connections at once, refuses a ninth without hello, and refuses more than 32 open sockets", async () => {
     const pendingRoom = await openRoom();
     const pending = await Promise.all(
-      Array.from({ length: ROOM.MAX_PLAYERS }, (_value, i) => connect(pendingRoom.ctx, pendingRoom.room, T0 + i)),
+      Array.from({ length: ROOM.DEFAULT_PLACES }, (_value, i) => connect(pendingRoom.ctx, pendingRoom.room, T0 + i)),
     );
-    expect(pending).toHaveLength(ROOM.MAX_PLAYERS);
+    expect(pending).toHaveLength(ROOM.DEFAULT_PLACES);
     const refused = await pendingRoom.room.fetch(
       new Request(`https://game.example/api/rooms/${CODE}`, {
         headers: { Upgrade: "websocket", [ROOM_NETWORK_HEADER]: "203.0.113.1" },
@@ -537,9 +538,9 @@ describe("the corrected room server", () => {
     expect(accepted.readyState).toBe(accepted.OPEN);
 
     const full = await openRoom();
-    await joinPlayers(full.ctx, full.room, ROOM.MAX_PLAYERS);
+    await joinPlayers(full.ctx, full.room, ROOM.DEFAULT_PLACES);
     await Promise.all(
-      Array.from({ length: ROOM.MAX_SOCKETS - ROOM.MAX_PLAYERS }, (_value, i) =>
+      Array.from({ length: ROOM.MAX_SOCKETS - ROOM.DEFAULT_PLACES }, (_value, i) =>
         connect(full.ctx, full.room, T0 + 100 + i),
       ),
     );
@@ -584,7 +585,10 @@ describe("the corrected room server", () => {
     expect(guest.closeCalls.at(-1)?.code).toBe(ROOM_CLOSE_CODES.lost);
     expect(stored(ctx)).toMatchObject({ phase: "between" });
     expect(lostAt).toBeLessThanOrEqual(T0 + 10_000 + 40_000);
-    expect(ctx.alarmMs).toBe(T0 + ROOM.IDLE_ROOM_MS);
+    const state = stored(ctx);
+    expect(ctx.alarmMs).toBe(
+      Math.min(Number(field(state, "nextRoundAtMs")), Number(field(state, "leaderTakeoverAtMs"))),
+    );
   });
 
   it("deletes the room without writing the ended state and retries after a failed deletion", async () => {
@@ -640,27 +644,32 @@ describe("the Worker entry", () => {
   it("makes a room under its own network limit and answers other paths with an uncached 404", async () => {
     const rooms = new Map<string, { room: MultiplayerRoom; ctx: FakeDurableObjectState }>();
     const keys: string[] = [];
+    const allowance = testAllowance();
     const env = {
       CHALLENGE_DAYS: { getByName: unusedDay },
       ROOMS: {
-        getByName: (code: string) => {
-          let known = rooms.get(code);
+        getByName: (id: string) => {
+          let known = rooms.get(id);
           if (known === undefined) {
-            const ctx = createFakeDurableObjectState(code);
-            known = { room: newRoom(ctx), ctx };
-            rooms.set(code, known);
+            const ctx = createFakeDurableObjectState(id);
+            known = { room: newRoom(ctx, allowance), ctx };
+            rooms.set(id, known);
           }
+          const made = known;
           return {
-            create: (hillId: string, nowMs: number) => known.room.create(hillId, nowMs),
-            fetch: (request: Request) => Promise.resolve(known.room.fetch(request)),
+            create: (request: Parameters<MultiplayerRoom["create"]>[0]) => made.room.create(request),
+            fetch: (request: Request) => Promise.resolve(made.room.fetch(request)),
+            endIfEmpty: (nowMs: number) => made.room.endIfEmpty(nowMs),
           };
         },
       },
-      ROOM_ALLOWANCE: testEnv().ROOM_ALLOWANCE,
+      ROOM_LIST: allowance.env.ROOM_LIST,
+      ROOM_ALLOWANCE: allowance.env.ROOM_ALLOWANCE,
       API_LIMIT: rateLimit(),
       START_LIMIT: rateLimit(),
       ROOM_LIMIT: rateLimit(true, keys),
       JOIN_LIMIT: rateLimit(),
+      LIST_LIMIT: rateLimit(),
     };
     const made = await worker.fetch(
       new Request("https://game.example/api/rooms", {
@@ -682,14 +691,17 @@ describe("the Worker entry", () => {
   });
 
   it("answers too many requests as tooMany and a failure as failed, without details", async () => {
+    const allowance = testAllowance();
     const env = {
       CHALLENGE_DAYS: { getByName: unusedDay },
       ROOMS: { getByName: unusedRoom },
-      ROOM_ALLOWANCE: testEnv().ROOM_ALLOWANCE,
+      ROOM_LIST: allowance.env.ROOM_LIST,
+      ROOM_ALLOWANCE: allowance.env.ROOM_ALLOWANCE,
       API_LIMIT: rateLimit(),
       START_LIMIT: rateLimit(),
       ROOM_LIMIT: rateLimit(false),
       JOIN_LIMIT: rateLimit(false),
+      LIST_LIMIT: rateLimit(false),
     };
     const limited = await worker.fetch(
       new Request("https://game.example/api/rooms", {
@@ -706,7 +718,7 @@ describe("the Worker entry", () => {
       ...env,
       ROOM_LIMIT: rateLimit(true),
       ROOMS: { getByName: unusedRoom },
-      ROOM_ALLOWANCE: testEnv().ROOM_ALLOWANCE,
+      ROOM_ALLOWANCE: allowance.env.ROOM_ALLOWANCE,
     };
     const broken = await worker.fetch(
       new Request("https://game.example/api/rooms", {

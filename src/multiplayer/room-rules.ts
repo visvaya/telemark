@@ -3,6 +3,10 @@ import { JUMP_FRAMES_PER_SECOND } from "../challenge/jump-time";
 /** The length of a UTC day, in milliseconds. */
 const DAY_MS = 86_400_000;
 
+/** Who may find a room: only by its code, in the list and joined by its code, or in the list and joined by anyone. */
+export const ROOM_ACCESS = ["hidden", "closed", "open"] as const;
+export type RoomAccess = (typeof ROOM_ACCESS)[number];
+
 /** The UTC day number of a time. */
 export const utcDayOf = (nowMs: number): number => Math.floor(nowMs / DAY_MS);
 
@@ -18,11 +22,43 @@ export function deleteRetryMs(failures: number): number {
 
 /** The limits of a room of players jumping together, and the code that names it. */
 export const ROOM = {
-  MAX_PLAYERS: 8,
+  /** The most players a room may hold, however many places its maker asked for. */
+  MAX_PLAYERS: 16,
+  /** How many places a new room has unless its maker chooses otherwise. */
+  DEFAULT_PLACES: 8,
   ROUND_COUNT: 2,
   ROUND_MS: 90_000,
   IDLE_ROOM_MS: 30 * 60_000,
+  /** A lost leader's place is kept this long before the next connected player leads. */
+  LEADER_TAKEOVER_MS: 30_000,
+  /** A leader who lost the connection may take the lead back for this long after the loss. */
+  LEADER_RECLAIM_MS: 5 * 60_000,
+  /** Between the rounds the next one starts by itself after this long without the leader's act. */
+  NEXT_ROUND_MS: 60_000,
+  /** In the lobby and after the end, ready others wait this long for an idle leader before taking the lead. */
+  LEADER_PASS_MS: 60_000,
+  /** How many banned players a room keeps; the oldest are forgotten first. */
+  MAX_BANS: 32,
+  /** How many key hashes a room remembers for a network ban; the oldest are forgotten first. */
+  MAX_SEEN_KEYS: 256,
   CODE_CHARS: 6,
+  /** The length of a room id and list id: 16 random bytes as lowercase hex. */
+  ID_CHARS: 32,
+  /** How long a replaced or released code is kept from being given out again. */
+  CODE_RETIRE_MS: 86_400_000,
+  /** How long the list keeps a row whose room did not renew it. */
+  LIST_EXPIRE_MS: 10 * 60_000,
+  /** How often a listed room renews its row. */
+  LIST_RENEW_MS: 5 * 60_000,
+  /** The most listed rooms the list holds. */
+  LIST_MAX_ROOMS: 500,
+  /** The most rows one request for the list returns. */
+  LIST_RETURN_LIMIT: 50,
+  /** Rows granted to the list object at a time and the point where it asks for more. */
+  LIST_TOP_UP_ROWS: 120,
+  LIST_LOW_ROWS: 4,
+  /** A list target or written row is not counted after this reserve. */
+  LIST_RESERVE_ROWS: 2,
   /** Capital letters and digits without 0, O, 1, I, L, 5, S, 8, B and 2, which look alike. */
   CODE_ALPHABET: "34679ACDEFGHJKMNPQRTUVWXY",
   /** How long a player lost in the lobby may keep a place another player wants. */
@@ -34,8 +70,8 @@ export const ROOM = {
   /** How many changes of the lobby one connection may make in its window before it is closed. */
   LOBBY_CHANGE_LIMIT: 30,
   LOBBY_CHANGE_WINDOW_MS: 60_000,
-  /** How many open sockets one room may hold at once: twice its places. */
-  MAX_SOCKETS: 16,
+  /** How many open sockets one room may hold at once: twice its most players. */
+  MAX_SOCKETS: 32,
   /** How many closing sockets one room may keep around before refusing more. */
   MAX_CLOSING_SOCKETS: 64,
   /** How often a running round looks for lost connections, in milliseconds. */
@@ -47,17 +83,18 @@ export const ROOM = {
   /** Rows granted for making one room, covering its creation and deletion. */
   MAKE_ROOM_ROWS: 12,
   /** A join tops up a room whose grant is of an earlier day or has less than this left. */
-  LOW_ROWS: 90,
+  LOW_ROWS: 170,
   /** Rows a join grants to a room that is low. */
-  TOP_UP_ROWS: 150,
+  TOP_UP_ROWS: 300,
   /** The most rows a round at its worst writes, not counting the deletion of the room. */
-  ROUND_WORST_ROWS: 80,
+  ROUND_WORST_ROWS: 120,
   /** Rows kept back from every grant for deleting the room's row and alarm. */
   DELETE_ROWS: 2,
   FRAMES_PER_SECOND: JUMP_FRAMES_PER_SECOND,
   /** The protocol between the game and the room server. */
   PROTOCOL: 1,
-  SCHEMA_VERSION: 3,
+  SCHEMA_VERSION: 4,
+  LIST_SCHEMA_VERSION: 1,
 } as const;
 
 /** A room code drawn from `random`, each character below the alphabet size. */
@@ -77,3 +114,13 @@ export function readRoomCode(typed: unknown): string | null {
   if (normal.length !== ROOM.CODE_CHARS) return null;
   return Array.from(normal).every((ch) => ROOM.CODE_ALPHABET.includes(ch)) ? normal : null;
 }
+
+/** The places a room of the given choice has; null for a number it cannot have. */
+export function readPlaces(typed: unknown): number | null {
+  if (typed === undefined || typed === null) return ROOM.DEFAULT_PLACES;
+  if (typeof typed !== "number" || !Number.isInteger(typed)) return null;
+  return typed >= 1 && typed <= ROOM.MAX_PLAYERS ? typed : null;
+}
+
+/** Whether a text can be a room's or list's random id. */
+export const isRoomId = (typed: unknown): typed is string => typeof typed === "string" && /^[0-9a-f]{32}$/.test(typed);

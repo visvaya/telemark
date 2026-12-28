@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { field } from "../game/field";
 import { ROOM } from "../multiplayer/room-rules";
 import { ROOM_NETWORK_HEADER } from "./room-api";
 import {
@@ -13,6 +14,7 @@ import { MultiplayerRoom } from "./worker";
 
 const DAY = 86_400_000;
 const NETWORKS = ["198.51.100.1", "198.51.100.2", "203.0.113.7"];
+const ACCESS = ["hidden", "closed", "open"] as const;
 const HILLS = ["own-15", "own-16", "not-a-hill"];
 
 function generator(seed: number): (below: number) => number {
@@ -37,7 +39,19 @@ afterEach(() => {
 describe("the meter of a room over random histories", () => {
   it("never lets a room write more rows than it was granted, at any step with any seed", async () => {
     const spy = vi.mocked(console.error).mockImplementation(() => undefined);
-    const seen = { join: 0, message: 0, ping: 0, loss: 0, midnight: 0, restart: 0, deleteFail: 0, deleted: 0 };
+    const seen = {
+      join: 0,
+      message: 0,
+      ping: 0,
+      loss: 0,
+      midnight: 0,
+      restart: 0,
+      deleteFail: 0,
+      deleted: 0,
+      access: 0,
+      newCode: 0,
+      ban: 0,
+    };
     try {
       const runSeed = async (seed: number): Promise<void> => {
         if (seed > 40) return;
@@ -47,7 +61,8 @@ describe("the meter of a room over random histories", () => {
         let now = startAt;
         vi.setSystemTime(now);
         const allowance = testAllowance();
-        const made = await makeRoomByApi(allowance, startAt);
+        const body = seed % 3 === 0 ? {} : { access: ACCESS[seed % 3] ?? "closed" };
+        const made = await makeRoomByApi(allowance, startAt, body);
         let ctx: FakeDurableObjectState = made.ctx;
         let room = made.room;
         let sockets: FakeWebSocket[] = [];
@@ -72,7 +87,37 @@ describe("the meter of a room over random histories", () => {
           }
         };
 
+        const listCtx = allowance.list.ctx;
+        const listMeter = (): { granted: number; spent: number } | null => {
+          try {
+            const row = listCtx.database.prepare("SELECT content FROM list_meta WHERE id = 1").get();
+            const content = field(row, "content");
+            if (typeof content !== "string") return null;
+            const meter = field(JSON.parse(content) as unknown, "meter");
+            const granted = field(meter, "granted");
+            const spent = field(meter, "spent");
+            if (typeof granted !== "number" || typeof spent !== "number") return null;
+            return { granted, spent };
+          } catch {
+            return null;
+          }
+        };
+        const checkList = (): void => {
+          const meter = listMeter();
+          if (meter === null) return;
+          if (listCtx.rowsWritten !== meter.spent || meter.spent > meter.granted) {
+            throw new Error(
+              `seed ${seed}: the list wrote ${listCtx.rowsWritten}, counted ${meter.spent}, was granted ${meter.granted}`,
+            );
+          }
+          const total = listCtx.rowsWritten + allowance.ctx.rowsWritten + ctx.rowsWritten;
+          if (total > ROOM.MAX_ROWS_PER_DAY) {
+            throw new Error(`seed ${seed}: all objects wrote ${total} rows in a day`);
+          }
+        };
+
         const check = (): void => {
+          checkList();
           const state = readRoom();
           if (state === null) {
             if (ctx.rowsWritten > lastGranted + uncounted) {
@@ -147,8 +192,17 @@ describe("the meter of a room over random histories", () => {
               { type: "leave" },
               { type: "phase", phase: "flying", round: 1 },
               { type: "jump", round: 1, inputs: "1:!" },
+              { type: "access", access: ACCESS[rand(ACCESS.length)] ?? "hidden" },
+              { type: "newCode" },
+              { type: "ban", id: `p${1 + rand(6)}`, network: rand(2) === 0 },
+              { type: "unban", id: `p${1 + rand(6)}` },
+              { type: "remove", id: `p${1 + rand(6)}` },
             ];
-            await room.webSocketMessage(ws, JSON.stringify(messages[rand(messages.length)] ?? { type: "start" }));
+            const chosen = messages[rand(messages.length)] ?? { type: "start" };
+            if (chosen.type === "access") seen.access += 1;
+            if (chosen.type === "newCode") seen.newCode += 1;
+            if (chosen.type === "ban") seen.ban += 1;
+            await room.webSocketMessage(ws, JSON.stringify(chosen));
           }
           now += rand(10_000);
           vi.setSystemTime(now);
@@ -287,6 +341,9 @@ describe("the meter of a room over random histories", () => {
       expect(seen.midnight).toBeGreaterThan(0);
       expect(seen.restart).toBeGreaterThan(0);
       expect(seen.deleted).toBeGreaterThan(0);
+      expect(seen.access).toBeGreaterThan(0);
+      expect(seen.newCode).toBeGreaterThan(0);
+      expect(seen.ban).toBeGreaterThan(0);
     } finally {
       spy.mockRestore();
     }

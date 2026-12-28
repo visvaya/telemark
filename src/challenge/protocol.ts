@@ -72,7 +72,9 @@ export const CHALLENGE_ERRORS = {
   badHill: 422,
   tooFast: 422,
   tooMany: 429,
+  inRoom: 409,
   dayFull: 503,
+  listFull: 503,
   failed: 500,
 } as const;
 

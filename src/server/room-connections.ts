@@ -8,6 +8,6 @@ export function isLobbyChange(state: RoomState, event: RoomEvent, next: RoomStat
   const lobbyEvent =
     event.type === "ready" || event.type === "settings" || event.type === "start" || event.type === "rematch";
   if (!lobbyEvent) return false;
-  if (state.phase !== "lobby" && event.type !== "rematch") return false;
+  if (state.phase !== "lobby" && state.phase !== "finished" && event.type !== "rematch") return false;
   return withoutActivity(state) !== withoutActivity(next);
 }

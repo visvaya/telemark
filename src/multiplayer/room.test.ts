@@ -171,7 +171,7 @@ describe("joining and leaving a room", () => {
   });
 
   it.each(["lobby", "round", "between", "finished"])(
-    "when the only player leaves in the %s, the room is an empty lobby a new player can host",
+    "when the only player leaves in the %s, the room ends at once",
     (phase) => {
       let state = roomWith(["Ala"]);
       if (phase === "round") state = startRound(state);
@@ -185,14 +185,14 @@ describe("joining and leaving a room", () => {
       }
       expect(state.phase).toBe(phase);
       const left = act(state, { type: "leave", player: host }, T0 + 2000).state;
+      expect(left.ended).toBe(true);
       expect(left.players).toEqual([]);
       expect(left.hostId).toBeNull();
       expect(left.phase).toBe("lobby");
       expect(left.round).toBe(0);
       expect(left.roundSeed).toBeNull();
       const rejoined = act(left, helloEvent("key9", "New"), T0 + 3000);
-      expect(rejoined.refused).toBeNull();
-      expect(viewFor(rejoined.state, null, T0).hostId).toBe("p2");
+      expect(rejoined.refused).toBe("ended");
     },
   );
 
@@ -329,22 +329,31 @@ describe("the host and the phases", () => {
     expect(left.hostId).toBe(second);
   });
 
-  it("lets the earliest connected player lead while the host is lost and host again when back", () => {
+  it("keeps the host for 30 seconds after the connection is lost, then passes the lead", () => {
     let state = roomWith(["Ala", "Ola", "Ewa"]);
     state = act(state, { type: "disconnect", player: host }, T0 + 1000).state;
     expect(state.hostId).toBe(host);
     let view = viewFor(state, second, T0 + 1000);
+    expect(view.hostId).toBe("p1");
+    expect(view.leaderUntilMs).toBe(T0 + 1000 + ROOM.LEADER_TAKEOVER_MS);
+    expect(act(state, { type: "settings", player: second, hillId: "own-16" }, T0 + 1000).refused).toBe("notHost");
+    const taken = act(state, { type: "tick" }, T0 + 1000 + ROOM.LEADER_TAKEOVER_MS);
+    state = taken.state;
+    expect(state.hostId).toBe(second);
+    view = viewFor(state, second, T0 + 1000);
     expect(view.hostId).toBe("p2");
     expect(view.players.map((p) => p.host)).toEqual([false, true, false]);
-    expect(act(state, { type: "settings", player: second, hillId: "own-16" }, T0 + 1000).refused).toBeNull();
-    const back = act(state, helloEvent(keyOf(1), "Ala"), T0 + 2000);
+    expect(act(state, { type: "settings", player: second, hillId: "own-16" }, T0 + 31_000).refused).toBeNull();
+    const back = act(state, helloEvent(keyOf(1), "Ala"), T0 + 32_000);
     expect(back.refused).toBeNull();
     expect(back.state.hostId).toBe(host);
-    view = viewFor(back.state, host, T0 + 2000);
+    view = viewFor(back.state, host, T0 + 32_000);
     expect(view.hostId).toBe("p1");
     expect(view.players.map((p) => p.host)).toEqual([true, false, false]);
-    expect(act(back.state, { type: "settings", player: second, hillId: "own-17" }, T0 + 2000).refused).toBe("notHost");
-    expect(act(back.state, { type: "start", player: host }, T0 + 2000).refused).toBeNull();
+    expect(act(back.state, { type: "settings", player: second, hillId: "own-17" }, T0 + 32_000).refused).toBe(
+      "notHost",
+    );
+    expect(act(back.state, { type: "start", player: host }, T0 + 32_000).refused).toBeNull();
   });
 
   it.each(["lobby", "between"] as const)("lets another player start with the host lost in the %s", (phase) => {
@@ -357,8 +366,9 @@ describe("the host and the phases", () => {
     }
     expect(state.phase).toBe(phase);
     state = act(state, { type: "disconnect", player: host }, T0 + 500).state;
+    state = act(state, { type: "tick" }, T0 + 500 + ROOM.LEADER_TAKEOVER_MS).state;
     expect(viewFor(state, second, T0 + 500).hostId).toBe("p2");
-    const started = act(state, { type: "start", player: second }, T0 + 500, { newSeed: 42 });
+    const started = act(state, { type: "start", player: second }, T0 + 500 + ROOM.LEADER_TAKEOVER_MS, { newSeed: 42 });
     expect(started.refused).toBeNull();
     expect(started.state.phase).toBe("round");
     expect(started.state.round).toBe(phase === "lobby" ? 1 : 2);
@@ -368,27 +378,29 @@ describe("the host and the phases", () => {
   it("lets another player ask for a rematch with the host lost after the end", () => {
     let state = finishedRoom();
     state = act(state, { type: "disconnect", player: host }, T0 + 5000).state;
+    state = act(state, { type: "tick" }, T0 + 5000 + ROOM.LEADER_TAKEOVER_MS).state;
     expect(viewFor(state, second, T0 + 5000).hostId).toBe("p2");
-    const rematch = act(state, { type: "rematch", player: second }, T0 + 5000);
+    const rematch = act(state, { type: "rematch", player: second }, T0 + 5000 + ROOM.LEADER_TAKEOVER_MS);
     expect(rematch.refused).toBeNull();
     expect(rematch.state.phase).toBe("lobby");
-    expect(rematch.state.hostId).toBe(host);
-    expect(viewFor(rematch.state, second, T0 + 5000).hostId).toBe("p2");
-    const back = act(rematch.state, helloEvent(keyOf(1), "Ala"), T0 + 6000).state;
-    expect(viewFor(back, second, T0 + 6000).hostId).toBe("p1");
+    expect(rematch.state.hostId).toBe(second);
+    const back = act(rematch.state, helloEvent(keyOf(1), "Ala"), T0 + 36_000).state;
+    expect(viewFor(back, second, T0 + 36_000).hostId).toBe("p1");
   });
 
   it("with the host and the next player lost, the one left leads", () => {
     let state = roomWith(["Ala", "Ola", "Ewa"]);
     state = act(state, { type: "disconnect", player: host }, T0 + 1000).state;
     state = act(state, { type: "disconnect", player: second }, T0 + 1001).state;
+    state = act(state, { type: "tick" }, T0 + 1000 + ROOM.LEADER_TAKEOVER_MS).state;
     expect(viewFor(state, idOf(3), T0 + 1001).hostId).toBe("p3");
-    expect(act(state, { type: "start", player: idOf(3) }, T0 + 1001).refused).toBeNull();
+    expect(act(state, { type: "start", player: idOf(3) }, T0 + 1000 + ROOM.LEADER_TAKEOVER_MS).refused).toBeNull();
     state = roomWith(["Ala", "Ola", "Ewa"]);
     state = act(state, { type: "disconnect", player: host }, T0 + 1000).state;
     state = act(state, { type: "disconnect", player: second }, T0 + 1001).state;
-    state = act(state, { type: "leave", player: idOf(3) }, T0 + 1002).state;
-    expect(viewFor(state, null, T0 + 1002).hostId).toBe("p1");
+    state = act(state, { type: "tick" }, T0 + 1000 + ROOM.LEADER_TAKEOVER_MS).state;
+    state = act(state, { type: "leave", player: idOf(3) }, T0 + 32_000).state;
+    expect(viewFor(state, null, T0 + 32_000).hostId).toBe("p1");
   });
 
   it("keeps place and scores through a lost connection", () => {
@@ -682,7 +694,8 @@ describe("time and stored state", () => {
     state = act(state, { type: "tick" }, T0 + 80_000).state;
     expect(nextWakeMs(state)).toBe(T0 + ROOM.ROUND_MS);
     state = act(state, { type: "tick" }, T0 + ROOM.ROUND_MS).state;
-    expect(nextWakeMs(state)).toBe(T0 + 80_000 + ROOM.IDLE_ROOM_MS);
+    expect(state.phase).toBe("between");
+    expect(nextWakeMs(state)).toBe(T0 + ROOM.ROUND_MS + ROOM.NEXT_ROUND_MS);
   });
 
   it("ends an idle room after 30 minutes and refuses everything but a tick after that", () => {

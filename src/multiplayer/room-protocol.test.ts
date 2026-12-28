@@ -14,10 +14,17 @@ const HILL = "own-15";
 
 const validView = (): RoomView => ({
   code: "ACDEFG",
+  access: "hidden",
+  name: "Ala",
+  places: 8,
+  listId: null,
   phase: "round",
   round: 1,
   hillId: HILL,
   hostId: "p1",
+  leaderUntilMs: null,
+  nextRoundAtMs: null,
+  banned: [],
   seed: 77,
   roundStartsAtMs: 1_000,
   roundEndsAtMs: 91_000,
@@ -50,6 +57,11 @@ const CLIENT_MESSAGES: readonly ClientMessage[] = [
   { type: "jump", round: 1, inputs: "2:!!" },
   { type: "rematch" },
   { type: "leave" },
+  { type: "access", access: "open" },
+  { type: "newCode" },
+  { type: "remove", id: "p2" },
+  { type: "ban", id: "p2", network: true },
+  { type: "unban", id: "p2" },
 ];
 
 const sample = (): Record<string, unknown> => ({ ...CLIENT_MESSAGES[0] });
