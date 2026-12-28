@@ -6,7 +6,7 @@ import type { Replay } from "../challenge/protocol";
 import { createRoom, nextWakeMs, viewFor, type RoomState } from "../multiplayer/room";
 import { coversRound, isLow, withTopUp } from "../multiplayer/room-meter";
 import type { ServerMessage } from "../multiplayer/room-protocol";
-import { deleteRetryMs, ROOM, readRoomCode, utcDayOf } from "../multiplayer/room-rules";
+import { deleteRetryMs, evenBelow, ROOM, readRoomCode, utcDayOf } from "../multiplayer/room-rules";
 import { createAllowanceStore, hmacNetwork, ROOM_ALLOWANCE_NAME, type AllowanceStore } from "./allowance-store";
 import { answerChallenge, type RemoteDay } from "./challenge-api";
 import {
@@ -439,16 +439,14 @@ export class MultiplayerRoom extends DurableObject {
         if (before.meter.day < today) {
           this.#closeRaw(handledWs);
         } else {
-          turn = endConnectionTurn(turn, handledWs, this.#turnHost, {
+          const closing = endConnectionTurn(turn, handledWs, this.#turnHost, {
             code: ROOM_CLOSE_CODES.renew,
             reason: "renew",
           });
-          const second = this.#finishTurn(turn, false, alarms);
+          const second = this.#finishTurn(closing, false, alarms);
           if (second.hardStop) {
             await this.#endRoom(this.#endedTurn(second.turn), second.turn.stored, nowMs);
-            return;
           }
-          turn = second.turn;
         }
       }
     }
@@ -648,7 +646,7 @@ export default {
           room: (code) => env.ROOMS.getByName(code),
           allowance: env.ROOM_ALLOWANCE.getByName(ROOM_ALLOWANCE_NAME),
           nowMs: () => Date.now(),
-          random: (below) => randomUint32() % below,
+          random: (below) => evenBelow(randomUint32, below),
           isHill: (hillId) => challengeHill(hillId) !== null,
           withinLimit: async (limit: RoomLimit, network: string) => {
             const limiter = limit === "make" ? env.ROOM_LIMIT : env.JOIN_LIMIT;

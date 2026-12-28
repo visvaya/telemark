@@ -60,6 +60,17 @@ export const ROOM = {
   SCHEMA_VERSION: 3,
 } as const;
 
+/** How many different values a 32-bit draw has. */
+const UINT32_VALUES = 2 ** 32;
+
+/** An integer from 0 to `below` - 1, each as likely as the others: draws past the last full multiple are drawn again. */
+export function evenBelow(drawUint32: () => number, below: number): number {
+  const limit = UINT32_VALUES - (UINT32_VALUES % below);
+  let drawn = drawUint32();
+  while (drawn >= limit) drawn = drawUint32();
+  return drawn % below;
+}
+
 /** A room code drawn from `random`, each character below the alphabet size. */
 export function roomCode(random: (below: number) => number): string {
   return Array.from({ length: ROOM.CODE_CHARS }, () =>

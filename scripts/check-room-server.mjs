@@ -190,16 +190,10 @@ async function expectRefusedConnection(url, origin) {
   });
 }
 
-async function makeRoom(origin, hillId) {
+async function makeRoom(origin) {
   const key = randomBytes(32).toString("base64url");
   const headers = { Authorization: `Bearer ${key}` };
-  const init = { method: "POST", headers };
-  if (hillId === undefined) return requestRoom(`${origin}/api/rooms`, init);
-  return requestRoom(`${origin}/api/rooms`, {
-    ...init,
-    headers: { ...headers, "Content-Type": "application/json" },
-    body: JSON.stringify({ hillId }),
-  });
+  return requestRoom(`${origin}/api/rooms`, { method: "POST", headers });
 }
 
 async function requestRoom(url, init) {
