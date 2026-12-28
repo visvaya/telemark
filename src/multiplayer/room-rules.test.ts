@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { ROOM, readRoomCode, roomCode } from "./room-rules";
+import { ROOM, evenBelow, readRoomCode, roomCode } from "./room-rules";
 
 const FORBIDDEN = new Set(Array.from("0O1IL5S82Z"));
 
@@ -93,5 +93,18 @@ describe("the rows of rooms in a day", () => {
     expect(ROOM.MAKE_ROOM_ROWS).toBeLessThan(ROOM.TOP_UP_ROWS);
     expect(ROOM.LOW_ROWS).toBeLessThanOrEqual(ROOM.TOP_UP_ROWS);
     expect(ROOM.LIST_REPORT_AFTER_MS + ROOM.IDLE_ROOM_MS).toBeLessThan(ROOM.LIST_EXPIRE_MS);
+  });
+});
+
+describe("evenBelow", () => {
+  it("draws again past the last full multiple, so that no value is likelier", () => {
+    // 2^32 = 25 * 171798691 + 21, so the last 21 draws would favour 0 to 20.
+    const draws = [2 ** 32 - 1, 2 ** 32 - 21, 2 ** 32 - 22];
+    expect(evenBelow(() => draws.shift() ?? 0, 25)).toBe(24);
+    expect(draws).toEqual([]);
+  });
+
+  it("keeps the first draw below that", () => {
+    expect(evenBelow(() => 51, 25)).toBe(1);
   });
 });

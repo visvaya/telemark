@@ -193,16 +193,15 @@ async function expectRefusedConnection(url, origin) {
 const ROOM_LIMIT_WAIT_MS = 75_000;
 const ROOM_RETRY_MS = 5_000;
 
-async function makeRoom(origin, hillId, extra = {}) {
+async function makeRoom(origin, choices = {}) {
   const key = randomBytes(32).toString("base64url");
   const headers = { Authorization: `Bearer ${key}` };
   const init = { method: "POST", headers };
-  const body = { ...(hillId === undefined ? {} : { hillId }), ...extra };
-  if (Object.keys(body).length === 0) return requestRoom(`${origin}/api/rooms`, init);
+  if (Object.keys(choices).length === 0) return requestRoom(`${origin}/api/rooms`, init);
   return requestRoom(`${origin}/api/rooms`, {
     ...init,
     headers: { ...headers, "Content-Type": "application/json" },
-    body: JSON.stringify(body),
+    body: JSON.stringify(choices),
   });
 }
 
@@ -617,9 +616,9 @@ async function waitForRow(origin, id, present) {
 }
 
 async function checkRoomKinds(origin, hello) {
-  const open = await makeRoom(origin, undefined, { access: "open", name: "Open room" });
-  const closed = await makeRoom(origin, undefined, { access: "closed" });
-  const hidden = await makeRoom(origin, undefined, {});
+  const open = await makeRoom(origin, { access: "open", name: "Open room" });
+  const closed = await makeRoom(origin, { access: "closed" });
+  const hidden = await makeRoom(origin);
   const keys = {
     openLeader: randomBytes(32).toString("base64url"),
     openGuest: randomBytes(32).toString("base64url"),

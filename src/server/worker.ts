@@ -6,7 +6,7 @@ import type { Replay } from "../challenge/protocol";
 import { createRoom, nextWakeMs, viewFor, type RoomState } from "../multiplayer/room";
 import { coversRound, isLow, planListCharges, planWrite, withTopUp } from "../multiplayer/room-meter";
 import type { ServerMessage } from "../multiplayer/room-protocol";
-import { deleteRetryMs, isRoomId, ROOM, utcDayOf } from "../multiplayer/room-rules";
+import { deleteRetryMs, evenBelow, isRoomId, ROOM, utcDayOf } from "../multiplayer/room-rules";
 import { createAllowanceStore, hmacNetwork, ROOM_ALLOWANCE_NAME, type AllowanceStore } from "./allowance-store";
 import { answerChallenge } from "./challenge-api";
 import {
@@ -241,7 +241,7 @@ export class MultiplayerRoom extends DurableObject {
       listOp: (task) => this.#listOp(task),
       codeOp: (task) => this.#codeOp(task),
       queueSync: (renew) => this.#queueListSync(renew),
-      random: (below) => randomUint32() % below,
+      random: (below) => evenBelow(randomUint32, below),
       now: () => Date.now(),
     };
     this.ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair(PING_TEXT, PING_RESPONSE));
@@ -878,7 +878,7 @@ export default {
           list: env.ROOM_LIST.getByName(ROOM_LIST_NAME),
           allowance: env.ROOM_ALLOWANCE.getByName(ROOM_ALLOWANCE_NAME),
           nowMs: () => Date.now(),
-          random: (below) => randomUint32() % below,
+          random: (below) => evenBelow(randomUint32, below),
           newId: randomRoomId,
           isHill: (hillId) => challengeHill(hillId) !== null,
           withinLimit: async (limit: RoomLimit, network: string) => {

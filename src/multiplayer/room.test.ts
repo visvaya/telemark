@@ -415,10 +415,8 @@ describe("the host and the phases", () => {
   });
 
   it("refuses rematch before the end and to anyone but the host, and clears the room after finished", () => {
-    let state = roundOneOfTwo();
-    expect(act(state, { type: "rematch", player: host }).refused).toBe("wrongPhase");
-    state = act(state, { type: "ready", player: host, ready: true }).state;
-    state = finishedRoom();
+    expect(act(roundOneOfTwo(), { type: "rematch", player: host }).refused).toBe("wrongPhase");
+    const state = finishedRoom();
     expect(act(state, { type: "rematch", player: second }).refused).toBe("notHost");
     const rematch = act(state, { type: "rematch", player: host }, T0 + 5000);
     expect(rematch.refused).toBeNull();
