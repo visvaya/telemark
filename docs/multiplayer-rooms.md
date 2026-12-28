@@ -164,7 +164,8 @@ only the end of a connection and a `leave` are written from it, a join tops up f
 left would not cover the next write and the deletion, the hard stop ends the room: players get the usual end and
 the data go. Players who play fairly never meet it; a test of an 8-player contest and rematch shows so. A deletion
 that keeps failing is tried again after 1 minute, then twice as late each time, at most once in 6 hours. A room with no rows
-left to count that in waits the 6 hours at once; this alarm is the only write the meter does not count.
+left to count that in waits the 6 hours at once; the meter counts neither this alarm nor
+the deletion of a row that cannot be read.
 
 A connection's `phase` in a round lives in its WebSocket attachment; a `phase` message writes no row. A message
 over 17,000 bytes (the size of a jump plus the JSON around it) closes the connection, and so does more than 20

@@ -195,6 +195,34 @@ describe("the meter of a room", () => {
     });
   });
 
+  it("lets a player leave on an earlier day's grant", async () => {
+    const world = await makeRoomByApi();
+    const host = await joinAs(world, KEY1, "Ala", T0 + 10);
+    await joinAs(world, KEY2, "Ola", T0 + 20);
+    patchMeter(world.ctx, { day: meterOf(world.ctx).day - 1 });
+    vi.setSystemTime(T0 + 100);
+    await world.room.webSocketMessage(host, JSON.stringify({ type: "leave" }));
+    expect(field(stored(world.ctx), "players")).toMatchObject([{ name: "Ola" }]);
+    expect(meterOf(world.ctx).spent).toBe(world.ctx.rowsWritten);
+  });
+
+  it("sets an alarm again once it is a minute late, and only once", async () => {
+    const world = await makeRoomByApi();
+    const ws = await joinAs(world, KEY1, "Ala", T0 + 10);
+    const alarmAt = Number(storedRecord(world.ctx)?.["alarmAtMs"]);
+    const alarms = world.ctx.setAlarms.length;
+    const ready = async (atMs: number, value: boolean): Promise<void> => {
+      vi.setSystemTime(atMs);
+      await world.room.webSocketMessage(ws, JSON.stringify({ type: "ready", ready: value }));
+    };
+    await ready(alarmAt + 30_000, true);
+    expect(world.ctx.setAlarms).toHaveLength(alarms);
+    await ready(alarmAt + 61_000, false);
+    await ready(alarmAt + 62_000, true);
+    expect(world.ctx.setAlarms).toHaveLength(alarms + 1);
+    expect(meterOf(world.ctx).spent).toBe(world.ctx.rowsWritten);
+  });
+
   it("lets an earlier day's grant finish a round already being played and delete the room", async () => {
     const world = await makeRoomByApi();
     const ws = await joinAs(world, KEY1, "Ala", T0 + 10);
