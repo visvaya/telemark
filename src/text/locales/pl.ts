@@ -771,6 +771,15 @@ export const messages = {
     recordShort: "R.",
     watchRecord: "Powtórka",
     watchRecordLabel: (hillLabel: string) => `Powtórka rekordu: ${hillLabel}`,
+    choose: "Wybierz skocznię",
+    columnHill: "Skocznia",
+    kPointLabel: "Punkt K",
+    noRecord: "Brak rekordu",
+    recordReplay: "Powtórka rekordu",
+    previous: "Poprzednia",
+    next: "Następna",
+    pages: "Strony skoczni",
+    selected: "Wybrana skocznia",
   },
 
   flags: {
@@ -787,6 +796,29 @@ export const messages = {
 
   settings: {
     title: "Ustawienia",
+    sections: {
+      steering: "Sterowanie",
+      picture: "Obraz",
+      sound: "Dźwięk",
+      results: "Wyniki",
+      replays: "Powtórki",
+      game: "Gra",
+    },
+    labels: {
+      sensitivity: "Czułość",
+      volume: "Głośność",
+      hints: "Podpowiedzi",
+      shortcuts: (keys: readonly string[]) => `Klawisze ${keys.join(", ")}`,
+      soundSet: "Zestaw",
+      precision: "Dokładność skoku",
+      points: "Punkty za odległość",
+      recent: "Ostatnie skoki",
+      maxAge: "Usuwaj po",
+      maxSize: "Limit miejsca",
+      visits: "Licz odwiedziny",
+      daysUnit: "dni",
+    },
+    never: "nigdy",
     language: "Język",
     /** The choice that follows the languages of the browser. */
     languageAuto: "z przeglądarki",
@@ -826,7 +858,6 @@ export const messages = {
     soundOn: "Dźwięk: włączony",
     soundOff: "Dźwięk: wyłączony",
     /** The sounds of the game: its own, or the original's samples from the player's Dsj.dat. */
-    soundSet: "Dźwięki",
     soundSetName: { own: "nowe", original: "oryginalne" },
     /** Why the original's sounds cannot be chosen, with the label of the menu's button that loads the files. */
     originalNeedsDat: (loadButton: string) =>
@@ -852,11 +883,9 @@ export const messages = {
     fullscreenOff: "Pełny ekran: wył.",
     vibrationOn: "Wibracje: wł.",
     vibrationOff: "Wibracje: wył.",
-    distancePrecision: "Dokładność odległości",
     distancePrecisionName: { cm: "0,01 m", half: "0,5 m, jak w DSJ2" },
     halfMetresNote:
       "Przykład: skok na 100,37 m. Przy 0,01 m pasek skoku i tabela zawodów pokazują 100,37 m, przy 0,5 m pokazują 100,0 m. Rekordy i lista powtórek zawsze podają centymetry.",
-    pointsRule: "Liczenie punktów",
     pointsRuleName: { centimetre: "co 1 cm", dsj2: "co 0,5 m, jak w DSJ2" },
     pointsRuleNote:
       "Przykład: skok na 100,37 m na skoczni K90. Liczone co 1 cm dają za odległość 80,74 pkt, a co 0,5 m, jak w DSJ2, 80,0 pkt. Rozpoczęte zawody liczą się do końca tak, jak się zaczęły.",

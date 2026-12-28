@@ -1,0 +1,354 @@
+/* The training screen: the two groups of hills with their pages, the chosen hill's details, and on a computer
+   the details beside the list. */
+.training-screen .training-subtitle {
+  margin: 0 0 6px;
+}
+
+.hill-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.hill-group .hill-group-title {
+  margin: 10px 0 0;
+}
+
+.training-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.training-row {
+  display: block;
+  min-width: 0;
+}
+
+.screen-frame .training-hill {
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.screen-frame .training-hill-phone {
+  min-height: var(--row-min-h);
+  padding: 4px var(--row-pad);
+}
+
+.screen-frame .training-hill-phone.has-record {
+  min-height: 52px;
+}
+
+.training-hill-main {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.training-hill .flag-icon {
+  flex: none;
+}
+
+.training-hill-text {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.training-hill-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  line-height: 1.25;
+}
+
+.training-hill-k {
+  flex: none;
+  color: var(--tone-white);
+  font-palette: --tone-white;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+.training-hill-phone .training-hill-record {
+  font-size: var(--row-second-size);
+  line-height: 1.25;
+  color: var(--tone-grey);
+  font-palette: --tone-grey;
+  overflow-wrap: anywhere;
+}
+
+.training-hill-desk {
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 12px;
+  min-height: var(--row-min-h);
+  padding: 0 var(--row-pad);
+}
+
+.training-hill-desk .training-hill-main {
+  gap: 12px;
+}
+
+.training-hill-desk .training-hill-name {
+  overflow-wrap: normal;
+  white-space: nowrap;
+}
+
+.training-hill-cells {
+  flex: none;
+  display: grid;
+  grid-template-columns: 90px 170px;
+  align-items: center;
+  color: var(--tone-white);
+  font-palette: --tone-white;
+  line-height: 1.25;
+}
+
+.training-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 0 4px;
+  color: var(--tone-orange);
+  font-palette: --tone-orange;
+  font-family: var(--font-screen);
+  font-size: 16px;
+  line-height: 1.25;
+}
+
+.training-head-hill {
+  padding-left: 42px;
+}
+
+.training-head-cells {
+  flex: none;
+  display: grid;
+  grid-template-columns: 90px 170px;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.training-hill-cells > *,
+.training-head-cells > * {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.training-hill-cells .training-hill-record {
+  color: var(--tone-white);
+  font-palette: --tone-white;
+}
+
+.training-hill-cells .training-hill-record.absent {
+  color: var(--tone-grey);
+  font-palette: --tone-grey;
+}
+
+.hill-pages {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0;
+  margin: 4px calc(-1 * var(--row-outset)) 0;
+}
+
+.hill-page-button {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  min-height: var(--row-min-h);
+  margin: 0;
+  padding: 4px var(--row-pad);
+  border: var(--cursor-frame) solid transparent;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  font-family: var(--font-screen);
+  font-size: var(--row-second-size);
+  line-height: 1.25;
+  color: var(--tone-yellow);
+  font-palette: --tone-yellow;
+}
+
+.hill-page-button:focus-visible {
+  border-color: var(--tone-cursor);
+  color: var(--tone-white);
+  font-palette: --tone-white;
+  outline: none;
+}
+
+.hill-page-button:disabled {
+  color: var(--tone-grey);
+  font-palette: --tone-grey;
+  cursor: default;
+}
+
+.hill-page-number {
+  font-family: var(--font-screen);
+  font-size: var(--row-second-size);
+  line-height: 1.25;
+  color: var(--tone-white);
+  white-space: nowrap;
+}
+
+.training-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  min-width: 0;
+}
+
+.training-actions .row {
+  width: calc(100% + 2 * var(--row-outset));
+  margin-inline: calc(-1 * var(--row-outset));
+}
+
+.training-files {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.training-files .note,
+.training-message {
+  margin: 0;
+}
+
+.training-message:empty {
+  min-height: 0;
+}
+
+.training-desk {
+  display: grid;
+  grid-template-columns: minmax(0, 680px) minmax(0, 1fr);
+  gap: 56px;
+  align-items: stretch;
+}
+
+.training-list-column {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-width: 0;
+}
+
+.training-details {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding-top: 24px;
+}
+
+.training-detail-name {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  margin: 0 0 12px;
+  font-family: var(--font-screen);
+  font-weight: 400;
+  line-height: 1.25;
+  color: var(--tone-white);
+  font-palette: --tone-white;
+  font-size: var(--section-size);
+}
+
+.training-detail-name .flag-icon {
+  flex: none;
+}
+
+.training-detail-name > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.hill-details-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 10px 16px;
+  margin: 0 0 20px;
+}
+
+.screen-frame .hill-details-list dt {
+  color: var(--tone-grey);
+  font-palette: --tone-grey;
+  font-family: var(--font-screen);
+  font-size: var(--row-size);
+  font-weight: 400;
+  line-height: 1.25;
+}
+
+.screen-frame .hill-details-list dd {
+  margin: 0;
+  text-align: right;
+  font-family: var(--font-screen);
+  font-size: var(--row-size);
+  line-height: 1.25;
+  color: var(--tone-white);
+  font-palette: --tone-white;
+  overflow-wrap: anywhere;
+}
+
+.training-details > .row,
+.training-actions > .row {
+  flex: none;
+}
+
+.training-details .training-files {
+  margin-top: 0;
+}
+
+.training-details .training-back {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: auto;
+  padding-top: 24px;
+}
+
+.training-details .training-back .row {
+  width: auto;
+  margin: 0 calc(-1 * var(--row-outset)) 0 0;
+  padding-inline: var(--row-pad);
+}
+
+@media (max-width: 1199px) {
+  .training-desk {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+  }
+
+  .training-details {
+    padding-top: 0;
+  }
+
+  .training-details .training-back {
+    margin-top: 0;
+    padding-top: 12px;
+  }
+}
+
+@media (forced-colors: active) {
+  .hill-page-button {
+    border-color: ButtonText;
+    color: ButtonText;
+  }
+
+  .hill-page-button:disabled {
+    color: GrayText;
+  }
+
+  .hill-page-button:focus-visible {
+    outline: 3px solid Highlight;
+    outline-offset: 2px;
+  }
+}

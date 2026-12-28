@@ -42,13 +42,18 @@ test("the menu and the hill list are operated with the keyboard alone", async ({
   await expect(page.getByRole("heading", { name: TEXT.hillListTitle })).toBeFocused();
   expect(await expectVisibleFocus(page)).toBe(TEXT.hillListTitle);
 
-  // Every own hill in the order of the list, then the way back.
-  const visited = await tabThrough(page, OWN_HILL_SPECS.length + 1);
+  // The ten hills of the first page, then the next page, the details' jump, the files and the way back.
+  const visited = await tabThrough(page, 14);
   expect(visited[0]).toContain(TEXT.builtInHill);
-  expect(visited.slice(0, -1).map((name, i) => name.includes(OWN_HILL_SPECS[i]?.name ?? "?"))).toEqual(
-    OWN_HILL_SPECS.map(() => true),
+  expect(visited.slice(0, 10).map((name, i) => name.includes(OWN_HILL_SPECS[i]?.name ?? "?"))).toEqual(
+    OWN_HILL_SPECS.slice(0, 10).map(() => true),
   );
-  expect(visited.at(-1)).toBe(TEXT.back);
+  expect(visited.slice(10)).toEqual([
+    expect.stringMatching(/^Następna$/),
+    expect.stringMatching(new RegExp(`^${TEXT.jumpAction}$`)),
+    TEXT.loadFiles,
+    TEXT.back,
+  ]);
 
   // Space activates as well; back on the menu the focus is on its title, not lost to the body.
   await page.keyboard.press("Space");
@@ -174,8 +179,8 @@ test("the jump screen is operated with the keyboard alone: Escape opens its menu
   // The hill list opens in the menu and takes the focus; the way out of the training is another position.
   await button(page, TEXT.toHills).focus();
   await page.keyboard.press("Enter");
-  await expect(page.getByRole("heading", { name: TEXT.hillListTitle })).toBeFocused();
-  expect(await expectVisibleFocus(page)).toBe(TEXT.hillListTitle);
+  await expect(page.getByRole("heading", { name: TEXT.jumpHillListTitle })).toBeFocused();
+  expect(await expectVisibleFocus(page)).toBe(TEXT.jumpHillListTitle);
   await button(page, TEXT.back).focus();
   await page.keyboard.press("Enter");
   await expect(button(page, TEXT.toHills)).toBeFocused();

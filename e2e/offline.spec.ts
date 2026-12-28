@@ -489,7 +489,7 @@ test("a release found on demand installs at once in the window that asks, and ot
   await expect(second.getByText(UPDATE_CHECK.elsewhere)).toBeVisible();
   await expect(button(second, UPDATE_CHECK.reload)).toHaveCount(0);
   await second.getByRole("button", { name: TEXT.toHills }).click();
-  await expect(second.getByRole("heading", { name: TEXT.hillListTitle })).toBeVisible();
+  await expect(second.getByRole("heading", { name: TEXT.jumpHillListTitle })).toBeVisible();
   await openJump(second, traits);
   await openJumpControls(second, traits);
   await button(second, TEXT.toMainMenu).click();

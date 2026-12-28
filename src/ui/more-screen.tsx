@@ -1,72 +1,34 @@
-import { useRef, type ChangeEvent, type RefObject } from "react";
+import { useRef } from "react";
 import { GAME_VERSION, ORIGINAL_GAME_URL, SOURCE_CODE_URL } from "../game/version";
 import type { GameFiles } from "../storage/game-files-store";
 import { UI_TEXT } from "../text/ui-text";
+import { FilesStatus, GameFilesLabel, useGameFilesPicker, type GameFilesNotice } from "./game-files-picker";
 import { OfflineNotice } from "./offline-notice";
 import { ScreenFrame } from "./screen-frame";
 import { useEntryFocus } from "./use-entry-focus";
-import { useFocusRescue } from "./use-focus-rescue";
-import { useNote } from "./use-note";
 import type { OfflineSupportView } from "./use-offline-state";
-
-async function bytesOf(files: readonly File[], name: string): Promise<Uint8Array | undefined> {
-  const file = files.find((f) => f.name.toLowerCase() === name);
-  return file ? new Uint8Array(await file.arrayBuffer()) : undefined;
-}
-
-/** The remembered files of the game, how many hills they gave, and the way to forget them. */
-function FilesStatus({
-  gameFiles,
-  originalCount,
-  filesRemembered,
-  onForget,
-}: {
-  gameFiles: GameFiles;
-  originalCount: number;
-  filesRemembered: boolean;
-  onForget: () => void;
-}) {
-  if (gameFiles.exe === undefined && gameFiles.dat === undefined) return null;
-  return (
-    <div className="files-status">
-      <p className="note">
-        {originalCount > 0 && UI_TEXT.menu.originalCount(originalCount)}
-        {filesRemembered
-          ? UI_TEXT.menu.filesRemembered(gameFiles.exe !== undefined, gameFiles.dat !== undefined)
-          : UI_TEXT.menu.filesNotRemembered}
-      </p>
-      {filesRemembered && (
-        <button type="button" className="row pixel-button small-button" onClick={onForget}>
-          {UI_TEXT.menu.forgetFiles}
-        </button>
-      )}
-    </div>
-  );
-}
 
 /** The rows of "More": the files of DSJ2, the app, the game, its original and its privacy, and the way back. */
 function MoreRows({
   onOpen,
   onBack,
-  filesInputRef,
-  onFiles,
+  picker,
   dsj2Label,
   sourceCodeLabel,
 }: {
   onOpen: (screen: "install" | "about" | "privacy") => void;
   onBack: () => void;
-  filesInputRef: RefObject<HTMLInputElement | null>;
-  onFiles: (event: ChangeEvent<HTMLInputElement>) => void;
+  picker: ReturnType<typeof useGameFilesPicker>;
   dsj2Label: string;
   sourceCodeLabel: string;
 }) {
   return (
     <div className="more-list">
-      <label className="row pixel-button file-label main-action">
-        {UI_TEXT.menu.loadFiles}
-        {/* No accept filter: iOS does not know .dat and greys such files out. The names are checked instead. */}
-        <input type="file" multiple ref={filesInputRef} onChange={onFiles} />
-      </label>
+      <GameFilesLabel
+        className="row pixel-button file-label main-action"
+        inputRef={picker.inputRef}
+        onFiles={picker.onFiles}
+      />
       <button type="button" className="row pixel-button" onClick={() => onOpen("install")}>
         {UI_TEXT.menu.install}
       </button>
@@ -109,11 +71,11 @@ function MoreRows({
 
 interface Props {
   /** A message shown as the screen appears, such as the game files kept from an earlier visit being unreadable. */
-  initialMessage?: { text: string; error: boolean } | null;
+  initialMessage?: GameFilesNotice | null;
   originalCount: number;
   gameFiles: GameFiles;
   filesRemembered: boolean;
-  onChooseFiles: (files: GameFiles) => Promise<{ text: string; error: boolean } | null>;
+  onChooseFiles: (files: GameFiles) => Promise<GameFilesNotice | null>;
   onForgetFiles: () => Promise<boolean>;
   offline: OfflineSupportView;
   diagnostics: boolean;
@@ -138,28 +100,10 @@ export function MoreScreen({
 }: Props) {
   const headingRef = useRef<HTMLHeadingElement>(null);
   useEntryFocus(headingRef, focusOnEntry);
-  const [message, setMessage] = useNote<{ text: string; error: boolean } | null>(null);
-  const shown = message ?? initialMessage;
-  const filesInputRef = useRef<HTMLInputElement>(null);
-  const rescueFocus = useFocusRescue();
+  const picker = useGameFilesPicker({ onChooseFiles, onForgetFiles });
+  const shown = picker.message ?? initialMessage;
   const dsj2Label = `${UI_TEXT.more.dsj2} ${UI_TEXT.more.dsj2Site}: ${UI_TEXT.more.dsj2Label}`;
   const sourceCodeLabel = `${UI_TEXT.more.sourceCode} ${UI_TEXT.more.sourceCodeHost}: ${UI_TEXT.more.sourceCodeLabel}`;
-  const onFiles = async (e: ChangeEvent<HTMLInputElement>) => {
-    const input = e.currentTarget;
-    const files = Array.from(input.files ?? []);
-    // The same files chosen again must still raise a change.
-    input.value = "";
-    if (files.length === 0) return;
-    const chosen = await Promise.all([bytesOf(files, "dsj.exe"), bytesOf(files, "dsj.dat")]).catch(() => null);
-    if (chosen === null) {
-      setMessage({ text: UI_TEXT.fileNotRead, error: true });
-      return;
-    }
-    const [exe, dat] = chosen;
-    // Files may come one at a time (some pickers allow only one), so new ones join those chosen before.
-    const told = await onChooseFiles({ ...(exe ? { exe } : {}), ...(dat ? { dat } : {}) });
-    if (told !== null) setMessage(told);
-  };
   return (
     <ScreenFrame
       title={UI_TEXT.menu.more}
@@ -171,8 +115,7 @@ export function MoreScreen({
           <MoreRows
             onOpen={onOpen}
             onBack={onBack}
-            filesInputRef={filesInputRef}
-            onFiles={(event) => void onFiles(event)}
+            picker={picker}
             dsj2Label={dsj2Label}
             sourceCodeLabel={sourceCodeLabel}
           />
@@ -181,16 +124,7 @@ export function MoreScreen({
               gameFiles={gameFiles}
               originalCount={originalCount}
               filesRemembered={filesRemembered}
-              onForget={() => {
-                // The button goes with the files it forgets: the focus goes to the choice of new ones.
-                rescueFocus(() => filesInputRef.current);
-                void onForgetFiles().then((removed) =>
-                  setMessage({
-                    text: removed ? UI_TEXT.menu.filesForgotten : UI_TEXT.menu.filesNotForgotten,
-                    error: !removed,
-                  }),
-                );
-              }}
+              onForget={picker.forget}
             />
             {shown !== null && (
               <p className={shown.error ? "note error" : "note"} role="status">

@@ -1,7 +1,7 @@
-import { useId, useRef, useState } from "react";
+import { useId } from "react";
 import { REPLAY_SETTING_RANGES, type ReplaySettings, type Settings } from "../storage/save-data";
 import { UI_TEXT } from "../text/ui-text";
-import { typedPositive } from "./typed-number";
+import { useCleanupDraft, type CleanupRuleSpec } from "./cleanup-draft";
 import { RowLabel } from "./row-label";
 
 const T = () => UI_TEXT.settings.replays;
@@ -23,33 +23,14 @@ interface NoteProps {
   rows?: boolean;
 }
 
-const clamp = (value: number, min: number, max: number): number => Math.min(max, Math.max(min, value));
-
 /**
  * A clean-up rule: a box that switches it on, and the number it keeps to. The number is taken when the field is
  * left or Enter is pressed, not on each key: a clean-up deletes replays, and "30" typed over to "365" passes "3".
  * Going to the box instead of leaving the field drops what was typed: it is the box that is being used then.
  */
-function CleanupRule(p: {
-  label: string;
-  value: number | null;
-  shown: (value: number) => number;
-  fallback: number;
-  min: number;
-  max: number;
-  step: number;
-  stored: (shown: number) => number;
-  onChange: (value: number | null) => void;
-}) {
+function CleanupRule(p: CleanupRuleSpec & { label: string }) {
   const on = p.value !== null;
-  // What is typed in the field until it is taken; null while the field shows the number that is kept.
-  const [draft, setDraft] = useState<string | null>(null);
-  const box = useRef<HTMLInputElement>(null);
-  const take = () => {
-    const typed = typedPositive(draft ?? "");
-    if (typed !== null) p.onChange(p.stored(clamp(typed, p.min, p.max)));
-    setDraft(null);
-  };
+  const { draft, setDraft, box, take } = useCleanupDraft(p);
   return (
     <div className="settings-rule">
       {/* A press on the label comes before the field is left, so it drops the draft before the blur could take it. */}

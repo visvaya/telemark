@@ -13,6 +13,7 @@ import {
   openMenu,
   press,
   SAVE_KEY,
+  settingSwitch,
   storedSave,
   TEXT,
 } from "./support/app";
@@ -196,8 +197,10 @@ test.describe("the questions about data", () => {
     await openMenu(page, `${PUBLISHED}/`);
     await press(answer(page, "reports", asked.yes), traits);
     await press(button(page, TEXT.settings), traits);
-    await press(button(page, settings.reportsOn), traits);
-    await expect(button(page, settings.reportsOff)).toBeVisible();
+    const reports = settingSwitch(page, "Wysyłaj raporty o błędach");
+    await expect(reports).toBeChecked();
+    await press(reports, traits);
+    await expect(reports).not.toBeChecked();
 
     await breakOpening(page, "withdrawn");
     await backToMenu(page, traits);
@@ -227,11 +230,12 @@ test.describe("the questions about data", () => {
     await expect(question(page, "reports")).toBeVisible();
     await expect(question(page, "visits")).toHaveCount(0);
     await press(button(page, TEXT.settings), traits);
-    await expect(button(page, settings.countVisitsOff)).toBeVisible();
+    const visits = settingSwitch(page, settings.labels.visits);
+    await expect(visits).not.toBeChecked();
     expect(asking).toEqual([]);
 
     // A yes given now is written where earlier releases look for it, too.
-    await press(button(page, settings.countVisitsOff), traits);
+    await press(visits, traits);
     await expect.poll(() => storedSave(page)).toMatchObject({ settings: { countVisits: true } });
     await page.reload();
     await expect(page.locator("script[data-cf-beacon]")).toHaveCount(1);
@@ -267,7 +271,7 @@ test.describe("the questions about data", () => {
       await openMenu(other, `${PUBLISHED}/`);
 
       await press(button(page, TEXT.settings), traits);
-      await press(button(page, settings.countVisitsOff), traits);
+      await press(settingSwitch(page, settings.labels.visits), traits);
       await expect.poll(() => storedSave(page)).toMatchObject({ settings: { countVisits: true } });
       // Past the late storage event, in the window that hears late: it must have written nothing.
       await other.waitForTimeout(2000);

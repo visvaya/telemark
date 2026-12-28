@@ -1,26 +1,15 @@
-import { useRef } from "react";
 import type { HillChoice } from "../game/hill-choice";
 import type { HillRecord } from "../storage/save-data";
 import { UI_TEXT } from "../text/ui-text";
 import { FlagIcon } from "./flag-icon";
 import { formatDistance } from "./number-text";
 import { RecordText } from "./record-text";
-import { useEntryFocus } from "./use-entry-focus";
-import { ScreenFrame } from "./screen-frame";
-import { useNote } from "./use-note";
 
-interface Props {
+type ListProps = {
   hills: readonly HillChoice[];
   records: Readonly<Record<string, HillRecord>>;
   onPick: (hill: HillChoice) => void;
-  /** The hills whose record can be watched again, and what watching one does; it may say why it cannot. */
-  recordReplays?: { hillIds: ReadonlySet<string>; onWatch: (hill: HillChoice) => string | null };
-  onBack: () => void;
-  /** Whether the heading takes the keyboard focus when the screen appears. */
-  focusOnEntry: boolean;
-}
-
-type ListProps = Pick<Props, "hills" | "records" | "onPick"> & {
+  /** The hills whose record can be watched again, and what watching one does. */
   recordReplays?: { hillIds: ReadonlySet<string>; onWatch: (hill: HillChoice) => void };
   /** The hill whose row carries the screen's cursor frame. */
   mainActionId?: string | undefined;
@@ -99,43 +88,5 @@ export function HillLists({ hills, ...rest }: ListProps) {
       <HillList title={UI_TEXT.hills.own} hills={hills.filter((h) => h.source === "own")} {...rest} />
       <HillList title={UI_TEXT.hills.original} hills={hills.filter((h) => h.source === "original")} {...rest} />
     </>
-  );
-}
-
-export function HillScreen({ hills, records, onPick, recordReplays, onBack, focusOnEntry }: Props) {
-  const headingRef = useRef<HTMLHeadingElement>(null);
-  useEntryFocus(headingRef, focusOnEntry);
-  const [message, setMessage] = useNote("");
-  // A replay that cannot be watched says why, under the list.
-  const watching: Pick<ListProps, "recordReplays"> =
-    recordReplays === undefined
-      ? {}
-      : { recordReplays: { ...recordReplays, onWatch: (hill) => setMessage(recordReplays.onWatch(hill) ?? "") } };
-  const shownHill = hills.find((hill) => records[hill.id] !== undefined) ?? hills[0];
-  const record = shownHill === undefined ? undefined : records[shownHill.id];
-  const holder = record?.holder;
-  const holderName = typeof holder === "number" ? UI_TEXT.competition.playerName(holder) : holder;
-  const recordValue =
-    record === undefined
-      ? "-"
-      : [UI_TEXT.competition.distance(formatDistance(record.distanceM, false)), holderName]
-          .filter((part) => part !== undefined && part !== "")
-          .join(UI_TEXT.punctuation.list);
-  return (
-    <ScreenFrame
-      title={UI_TEXT.hills.title}
-      headingRef={headingRef}
-      bottom={{ name: UI_TEXT.screenBar.record, value: recordValue }}
-    >
-      <HillLists hills={hills} records={records} onPick={onPick} mainActionId={hills[0]?.id} {...watching} />
-      <p className={message === "" ? "note" : "note error"} role="status">
-        {message}
-      </p>
-      <div>
-        <button type="button" className="row pixel-button" onClick={onBack}>
-          {UI_TEXT.back}
-        </button>
-      </div>
-    </ScreenFrame>
   );
 }

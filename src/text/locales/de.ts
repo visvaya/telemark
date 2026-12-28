@@ -571,6 +571,15 @@ export const messages: Messages = {
     recordShort: "R.",
     watchRecord: "Wiederholung",
     watchRecordLabel: (hillLabel: string) => `Wiederholung des Rekords: ${hillLabel}`,
+    choose: "Schanze wählen",
+    columnHill: "Schanze",
+    kPointLabel: "K-Punkt",
+    noRecord: "Noch kein Rekord",
+    recordReplay: "Wiederholung des Rekords",
+    previous: "Vorherige",
+    next: "Nächste",
+    pages: "Schanzenseiten",
+    selected: "Gewählte Schanze",
   },
 
   flags: {
@@ -587,6 +596,29 @@ export const messages: Messages = {
 
   settings: {
     title: "Einstellungen",
+    sections: {
+      steering: "Steuerung",
+      picture: "Bild",
+      sound: "Ton",
+      results: "Ergebnisse",
+      replays: "Wiederholungen",
+      game: "Spiel",
+    },
+    labels: {
+      sensitivity: "Empfindlichkeit",
+      volume: "Lautstärke",
+      hints: "Hinweise",
+      shortcuts: (keys: readonly string[]) => `Tasten ${keys.join(", ")}`,
+      soundSet: "Satz",
+      precision: "Sprunggenauigkeit",
+      points: "Punkte für die Weite",
+      recent: "Letzte Sprünge",
+      maxAge: "Löschen nach",
+      maxSize: "Speichergrenze",
+      visits: "Besuche zählen",
+      daysUnit: "Tage",
+    },
+    never: "nie",
     language: "Sprache",
     languageAuto: "wie im Browser",
     languageFailed: "Diese Sprache konnte nicht geladen werden. Mit Internet hilft es, die Seite neu zu laden.",
@@ -627,7 +659,6 @@ export const messages: Messages = {
     },
     soundOn: "Ton: an",
     soundOff: "Ton: aus",
-    soundSet: "Klänge",
     soundSetName: { own: "neu", original: "original" },
     originalNeedsDat: (loadButton: string) =>
       `Die Originalklänge stecken in der Datei Dsj.dat, die du im Hauptmenü lädst („${loadButton}“). Ohne sie erklingen die neuen.`,
@@ -650,11 +681,9 @@ export const messages: Messages = {
     fullscreenOff: "Vollbild: aus",
     vibrationOn: "Vibration: an",
     vibrationOff: "Vibration: aus",
-    distancePrecision: "Genauigkeit der Weite",
     distancePrecisionName: { cm: "0,01 m", half: "0,5 m, wie in DSJ2" },
     halfMetresNote:
       "Beispiel: ein Sprung auf 100,37 m. Bei 0,01 m zeigen Sprungleiste und Wettkampftabelle 100,37 m, bei 0,5 m zeigen sie 100,0 m. Rekorde und die Liste der Wiederholungen nennen immer Zentimeter.",
-    pointsRule: "Zählung der Punkte",
     pointsRuleName: { centimetre: "auf 1 cm", dsj2: "auf 0,5 m, wie in DSJ2" },
     pointsRuleNote:
       "Beispiel: ein Sprung auf 100,37 m auf einer K90-Schanze. Auf 1 cm gezählt bringt die Weite 80,74 Punkte, auf 0,5 m wie in DSJ2 80,0 Punkte. Ein laufender Wettkampf zählt bis zum Ende so, wie er begonnen hat.",

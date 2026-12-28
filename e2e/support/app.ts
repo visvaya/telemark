@@ -29,7 +29,11 @@ export const TEXT = {
   settings: "Ustawienia",
   install: "Gra jako aplikacja",
   back: "Wstecz",
-  hillListTitle: "Wybierz skocznię do treningu",
+  hillListTitle: "Trening",
+  jumpHillListTitle: "Wybierz skocznię do treningu",
+  jumpAction: "Skacz",
+  previousPage: "Poprzednia",
+  nextPage: "Następna",
   outfitTitle: "Strój",
   builtInHill: "Ćwiczebna",
   pause: "Pauza i ustawienia",
@@ -65,6 +69,9 @@ export const announcement = (page: Page): Locator => page.locator("p[aria-live]"
 export const builtInHill = (page: Page): Locator =>
   page.getByRole("button", { name: new RegExp(TEXT.builtInHill) }).filter({ hasNotText: "Powtórka" });
 export const button = (page: Page, name: RegExp | string): Locator => page.getByRole("button", { name });
+/** A yes or no setting in the settings screen, a real switch with the setting as its name. */
+export const settingSwitch = (page: Page, name: string | RegExp): Locator =>
+  page.getByRole("switch", { name, exact: typeof name === "string" });
 /** A list to choose from (time of day, weather), by the label above it. */
 export const list = (page: Page, name: string): Locator => page.getByRole("combobox", { name });
 
@@ -123,9 +130,29 @@ export async function openOutfit(page: Page, traits: DeviceTraits): Promise<void
   await expect(page.getByRole("heading", { name: TEXT.outfitTitle })).toBeVisible();
 }
 
+/**
+ * Whether the training screen is drawn for a phone: the window is narrower than a computer's, or the screen is
+ * touched. There a hill opens its details first; a computer jumps straight from the list.
+ */
+export const phoneLayout = (page: Page, traits: DeviceTraits): boolean =>
+  traits.touch || (page.viewportSize()?.width ?? 0) < 768;
+
+/**
+ * Shows the details of the built-in hill: on a phone a press opens them; on a computer they already stand beside
+ * the list, with the hill selected.
+ */
+export async function showBuiltInHillDetails(page: Page, traits: DeviceTraits): Promise<void> {
+  if (phoneLayout(page, traits)) await press(builtInHill(page), traits);
+}
+
 /** From the hill list to the jump screen of the built-in hill. */
 export async function openJump(page: Page, traits: DeviceTraits): Promise<void> {
   await press(builtInHill(page), traits);
+  await expect(page.locator("canvas, .screen-frame .training-detail-name").first()).toBeVisible();
+  // The hill list of the jump menu starts straight away; the training screen on a phone opens the details first.
+  if ((await page.locator(".screen-frame .training-detail-name").count()) > 0) {
+    await press(button(page, TEXT.jumpAction), traits);
+  }
   await expect(jumpCanvas(page)).toBeVisible();
 }
 
@@ -183,7 +210,7 @@ export async function closeJumpControls(page: Page, traits: DeviceTraits): Promi
 export async function leaveJumpForHills(page: Page, traits: DeviceTraits): Promise<void> {
   await openJumpControls(page, traits);
   await press(button(page, TEXT.toHills), traits);
-  await expect(page.getByRole("heading", { name: TEXT.hillListTitle })).toBeVisible();
+  await expect(page.getByRole("heading", { name: TEXT.jumpHillListTitle })).toBeVisible();
 }
 
 /** From the menu to the setup of a competition. */

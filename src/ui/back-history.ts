@@ -2,6 +2,7 @@
 const HISTORY_SCREENS = [
   "menu",
   "hills",
+  "hill",
   "outfit",
   "howto",
   "install",

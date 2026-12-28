@@ -41,6 +41,7 @@ const button = ({ page }: Walk, name: string): Locator => page.getByRole("button
 const startingWith = ({ page }: Walk, name: string): Locator =>
   page.getByRole("button", { name: new RegExp(`^${escaped(name)}`) });
 const tap = (walk: Walk, target: Locator): Promise<void> => press(target, walk.traits);
+const phoneLayout = (walk: Walk): boolean => walk.traits.touch || (walk.page.viewportSize()?.width ?? 0) < 768;
 const heading = ({ page }: Walk, name: string): Locator => page.getByRole("heading", { name, exact: true });
 
 /** Loads the game, which starts in the browser's language. */
@@ -96,8 +97,29 @@ async function menuAndItsScreens(walk: Walk): Promise<void> {
   await expect(button(walk, t.menu.training)).toBeVisible();
   await screenOfMenu(walk, t.menu.outfit, t.outfit.title, "outfit");
   await screenOfMenu(walk, t.menu.howTo, t.howTo.title, "how to jump");
-  await screenOfMenu(walk, t.menu.settings, t.settings.title, "settings");
-  await screenOfMenu(walk, t.menu.training, t.hills.title, "hill list");
+  await tap(walk, button(walk, t.menu.settings));
+  await expect(heading(walk, t.settings.title)).toBeVisible();
+  await visit("settings");
+  const fold = button(walk, t.settings.sections.steering);
+  await tap(walk, fold);
+  await expect(fold).toHaveAttribute("aria-expanded", "false");
+  await visit("settings, a section folded");
+  await tap(walk, fold);
+  await expect(fold).toHaveAttribute("aria-expanded", "true");
+  await tap(walk, button(walk, t.back));
+  await expect(button(walk, t.menu.training)).toBeVisible();
+  await tap(walk, button(walk, t.menu.training));
+  await expect(heading(walk, t.menu.training)).toBeVisible();
+  await visit("hill list");
+  if (phoneLayout(walk)) {
+    await tap(walk, page.getByRole("button", { name: new RegExp(escaped(t.ownHills["own-3"])) }).first());
+    await expect(page.getByRole("heading", { level: 2, name: new RegExp(escaped(t.ownHills["own-3"])) })).toBeVisible();
+    await visit("hill details");
+    await tap(walk, button(walk, t.back));
+    await expect(heading(walk, t.menu.training)).toBeVisible();
+  }
+  await tap(walk, button(walk, t.back));
+  await expect(button(walk, t.menu.training)).toBeVisible();
   await screenOfMenu(walk, t.menu.replays, t.replays.title, "replays, none yet");
   // Last: a browser may close the page, which ends the walk.
   if (traits.desktop) {
@@ -317,7 +339,12 @@ async function cup(walk: Walk, kind: "individual" | "team"): Promise<void> {
 async function openBuiltInHill(walk: Walk): Promise<void> {
   const { t, page } = walk;
   await tap(walk, button(walk, t.menu.training));
+  await expect(heading(walk, t.menu.training)).toBeVisible();
   await tap(walk, page.getByRole("button", { name: new RegExp(escaped(t.ownHills["own-3"])) }).first());
+  if (phoneLayout(walk)) {
+    await expect(button(walk, t.challenge.jump)).toBeVisible();
+    await tap(walk, button(walk, t.challenge.jump));
+  }
   await expect(page.locator("canvas")).toBeVisible();
 }
 

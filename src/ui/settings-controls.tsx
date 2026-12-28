@@ -1,4 +1,4 @@
-import { useEffect, useId, useState, type ReactNode } from "react";
+import { useId, type ReactNode } from "react";
 import type { OriginalSamples } from "../audio/original-sound";
 import { canVibrate } from "../game/haptics";
 import {
@@ -11,55 +11,25 @@ import {
 import {
   VOLUME_MAX,
   SCENERY_CHOICES,
-  SOUND_SETS,
   WEATHER_CHOICES,
   type SceneryChoice,
   type Settings,
-  type SoundSet,
   type WeatherChoice,
 } from "../storage/save-data";
 import { UI_TEXT } from "../text/ui-text";
 import { ChoiceSelect } from "./choice-select";
-import { fullscreenSwitch } from "./fullscreen-switch";
+import { useFullscreenSwitch } from "./use-fullscreen-switch";
 import { LETTER_KEYS } from "./jump-input-listeners";
 import type { Steering } from "./how-to-jump-text";
-import { useMediaQuery } from "./use-media-query";
 import { RowLabel } from "./row-label";
 
 const T = () => UI_TEXT.settings;
 
 /** The text of a button of the pause menu, with its value at the right end of the row. */
-/** The display mode a browser reports for its own full screen (F11) as well as for the page's. */
-const FULLSCREEN_QUERY = "(display-mode: fullscreen)";
-
-/** Whether the page has its own full screen, which it can leave, and whether a full screen of any kind is reported. */
-function useFullscreen(): { own: boolean; reported: boolean } {
-  const [own, setOwn] = useState(() => document.fullscreenElement !== null);
-  useEffect(() => {
-    const onChange = () => setOwn(document.fullscreenElement !== null);
-    document.addEventListener("fullscreenchange", onChange);
-    return () => document.removeEventListener("fullscreenchange", onChange);
-  }, []);
-  const reported = useMediaQuery(FULLSCREEN_QUERY);
-  return { own, reported };
-}
-
 /** The full-screen switch, and the note shown when the full screen is the browser's and only its key leaves it. */
 function FullscreenControl({ touch, rows }: { touch: boolean; rows: boolean }) {
-  const { own, reported } = useFullscreen();
-  const [note, setNote] = useState(false);
-  const shown = fullscreenSwitch({ enabled: document.fullscreenEnabled, touch, own, reported });
+  const { shown, note, toggle } = useFullscreenSwitch(touch);
   if (shown === "hidden") return null;
-  const toggle = () => {
-    // A page can leave only the full screen it asked for itself.
-    if (reported && !own) {
-      setNote(true);
-      return;
-    }
-    setNote(false);
-    const request = own ? document.exitFullscreen() : document.documentElement.requestFullscreen();
-    request.catch(() => undefined);
-  };
   return (
     <>
       <button type="button" className="row pixel-button" onClick={toggle}>
@@ -219,62 +189,6 @@ export interface OriginalSoundFiles {
   /** Null without a Dsj.dat, or with one that lacks some of the sounds. */
   readonly samples: OriginalSamples | null;
   readonly datChosen: boolean;
-}
-
-/**
- * The choice of the sounds of the jumps. The original's are offered only with their samples; without them the own
- * ones play, the stored choice stays, and a note says why.
- */
-export function SoundSetControls(p: {
-  settings: Settings;
-  onSettings: (change: Partial<Settings>) => void;
-  originalSounds: OriginalSoundFiles;
-  /** Plays the chosen set's sound of the gate at the volume chosen. */
-  onTestSound: () => void;
-}) {
-  const noteId = useId();
-  const improvedNoteId = useId();
-  const samples = p.originalSounds.samples;
-  const original = samples !== null && p.settings.soundSet === "original";
-  return (
-    <>
-      <ChoiceList<SoundSet>
-        label={T().soundSet}
-        choices={SOUND_SETS}
-        names={T().soundSetName}
-        value={p.settings.soundSet}
-        onChange={(soundSet) => p.onSettings({ soundSet })}
-        disabled={samples ? [] : ["original"]}
-        describedBy={samples ? undefined : noteId}
-      />
-      {samples === null && (
-        <p className="note" id={noteId}>
-          {p.originalSounds.datChosen ? T().originalDatIncomplete : T().originalNeedsDat(UI_TEXT.menu.loadFiles)}
-        </p>
-      )}
-      <ChosenSoundVolume
-        settings={p.settings}
-        onSettings={p.onSettings}
-        original={original}
-        onTestSound={p.onTestSound}
-      />
-      {original && (
-        <>
-          <button
-            type="button"
-            className="row pixel-button"
-            aria-describedby={improvedNoteId}
-            onClick={() => p.onSettings({ originalImproved: !p.settings.originalImproved })}
-          >
-            {p.settings.originalImproved ? T().originalImprovedOn : T().originalImprovedOff}
-          </button>
-          <p className="note" id={improvedNoteId}>
-            {T().originalImprovedNote}
-          </p>
-        </>
-      )}
-    </>
-  );
 }
 
 interface Props {

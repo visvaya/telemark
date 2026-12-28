@@ -1,4 +1,4 @@
-import type { Locator } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import {
   builtInHill,
   button,
@@ -32,6 +32,9 @@ const inkLeft = (locator: Locator): Promise<number> =>
   });
 
 const colourOf = (locator: Locator): Promise<string> => locator.evaluate((element) => getComputedStyle(element).color);
+/** The colour of a record in the training list: the grey of a second line on a phone, the white of a value on a computer. */
+const trainingRecordColour = async (page: Page): Promise<string> =>
+  (await page.locator(".training-hill-phone").count()) > 0 ? "rgb(180, 186, 203)" : "rgb(232, 232, 240)";
 
 test("choices and lists start at the edge of the label above them", async ({ page, traits }) => {
   await openMenu(page);
@@ -40,7 +43,7 @@ test("choices and lists start at the edge of the label above them", async ({ pag
     EDGE_SLACK_PX,
   );
   await openHillList(page, traits);
-  const ownLabel = page.locator(".hill-section-title").first();
+  const ownLabel = page.locator(".training-screen .training-subtitle");
   expect(Math.abs((await inkLeft(builtInHill(page))) - (await inkLeft(ownLabel)))).toBeLessThanOrEqual(EDGE_SLACK_PX);
 
   await openMenu(page);
@@ -71,8 +74,9 @@ test("the K point and a record read alike in training, in the competition setup 
 
   await openMenu(page);
   await openHillList(page, traits);
-  const value = await colourOf(page.locator(".hill-item-k").first());
-  await expect(page.locator(".hill-item-record").first()).toHaveCSS("color", value);
+  const value = await colourOf(page.locator(".training-hill-k").first());
+  expect(value, "the K point reads as a value").toBe("rgb(232, 232, 240)");
+  await expect(page.locator(".training-hill-record").first()).toHaveCSS("color", await trainingRecordColour(page));
 
   await openMenu(page);
   await openCompetitionSetup(page, traits);

@@ -540,6 +540,15 @@ export const messages: Messages = {
     recordShort: "記録",
     watchRecord: "リプレイ",
     watchRecordLabel: (hillLabel) => `記録のリプレイ：${hillLabel}`,
+    choose: "ジャンプ台を選ぶ",
+    columnHill: "ジャンプ台",
+    kPointLabel: "K点",
+    noRecord: "記録はまだありません",
+    recordReplay: "記録のリプレイ",
+    previous: "前へ",
+    next: "次へ",
+    pages: "ジャンプ台のページ",
+    selected: "選択中のジャンプ台",
   },
 
   flags: {
@@ -555,6 +564,29 @@ export const messages: Messages = {
 
   settings: {
     title: "設定",
+    sections: {
+      steering: "操作",
+      picture: "画面",
+      sound: "音",
+      results: "結果",
+      replays: "リプレイ",
+      game: "ゲーム",
+    },
+    labels: {
+      sensitivity: "感度",
+      volume: "音量",
+      hints: "ヒント",
+      shortcuts: (keys: readonly string[]) => `キー ${keys.join("、")}`,
+      soundSet: "セット",
+      precision: "飛距離の正確さ",
+      points: "飛距離の得点",
+      recent: "最近のジャンプ",
+      maxAge: "削除するまで",
+      maxSize: "容量の上限",
+      visits: "訪問を数える",
+      daysUnit: "日",
+    },
+    never: "しない",
     language: "言語",
     languageAuto: "ブラウザに合わせる",
     languageFailed: "この言語を読み込めませんでした。接続してページを再読み込みすると、もう一度試せます。",
@@ -588,7 +620,6 @@ export const messages: Messages = {
     weatherName: { varied: "変化する", clear: "雪なし", snow: "雪", fog: "霧", snowFog: "雪と霧" },
     soundOn: "サウンド：オン",
     soundOff: "サウンド：オフ",
-    soundSet: "サウンドの種類",
     soundSetName: { own: "新サウンド", original: "DSJ2の音" },
     originalNeedsDat: (loadButton) =>
       `DSJ2の音はDsj.datに入っています。メインメニューの「${loadButton}」で読み込めます。それまでは新サウンドが鳴ります。`,
@@ -610,11 +641,9 @@ export const messages: Messages = {
     fullscreenOff: "全画面表示：オフ",
     vibrationOn: "振動：オン",
     vibrationOff: "振動：オフ",
-    distancePrecision: "飛距離の表示単位",
     distancePrecisionName: { cm: "0.01m", half: "0.5m（DSJ2と同じ）" },
     halfMetresNote:
       "例：100.37mのジャンプ。0.01mではジャンプ画面のバーと大会の表に100.37m、0.5mでは100.0mと表示されます。バッケンレコードとリプレイ一覧はいつもcm単位です。",
-    pointsRule: "得点の計算",
     pointsRuleName: { centimetre: "1cm単位", dsj2: "0.5m単位（DSJ2と同じ）" },
     pointsRuleNote:
       "例：K90のジャンプ台で100.37mのジャンプ。飛距離の得点は、1cm単位では80.74点、DSJ2と同じ0.5m単位では80.0点です。進行中の大会は、始めたときの計算方法のままです。",

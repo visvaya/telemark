@@ -7,6 +7,7 @@ const withApp = (screen: string): string => T().withApp(screen, UI_TEXT.appName)
 export type TitledScreen =
   | { kind: "menu" }
   | { kind: "hills" }
+  | { kind: "hill"; hill: { name: string; kPointM: number } }
   | { kind: "outfit" }
   | { kind: "howto" }
   | { kind: "install" }
@@ -29,6 +30,7 @@ export type TitledScreen =
 export function screenTitle(screen: TitledScreen): string {
   if (screen.kind === "menu") return UI_TEXT.appName;
   if (screen.kind === "hills") return withApp(T().hills);
+  if (screen.kind === "hill") return withApp(UI_TEXT.hillLabel(screen.hill.name, screen.hill.kPointM));
   if (screen.kind === "outfit") return withApp(T().outfit);
   if (screen.kind === "howto") return withApp(T().howTo);
   if (screen.kind === "install") return withApp(T().install);

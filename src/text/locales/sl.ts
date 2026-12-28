@@ -559,6 +559,15 @@ export const messages: Messages = {
     recordShort: "R.",
     watchRecord: "Posnetek",
     watchRecordLabel: (hillLabel: string) => `Posnetek rekorda: ${hillLabel}`,
+    choose: "Izberi skakalnico",
+    columnHill: "Skakalnica",
+    kPointLabel: "Točka K",
+    noRecord: "Še ni rekorda",
+    recordReplay: "Posnetek rekorda",
+    previous: "Prejšnja",
+    next: "Naslednja",
+    pages: "Strani skakalnic",
+    selected: "Izbrana skakalnica",
   },
 
   flags: {
@@ -575,6 +584,29 @@ export const messages: Messages = {
 
   settings: {
     title: "Nastavitve",
+    sections: {
+      steering: "Upravljanje",
+      picture: "Slika",
+      sound: "Zvok",
+      results: "Rezultati",
+      replays: "Posnetki",
+      game: "Igra",
+    },
+    labels: {
+      sensitivity: "Občutljivost",
+      volume: "Glasnost",
+      hints: "Namigi",
+      shortcuts: (keys: readonly string[]) => `Tipke ${keys.join(", ")}`,
+      soundSet: "Nabor",
+      precision: "Natančnost skoka",
+      points: "Točke za daljavo",
+      recent: "Zadnji skoki",
+      maxAge: "Briši po",
+      maxSize: "Omejitev prostora",
+      visits: "Štej obiske",
+      daysUnit: "dnevi",
+    },
+    never: "nikoli",
     language: "Jezik",
     languageAuto: "iz brskalnika",
     languageFailed: "Tega jezika ni bilo mogoče prenesti. S povezavo pomaga ponovno nalaganje strani.",
@@ -615,7 +647,6 @@ export const messages: Messages = {
     },
     soundOn: "Zvok: vkl.",
     soundOff: "Zvok: izkl.",
-    soundSet: "Zvoki",
     soundSetName: { own: "novi", original: "izvirni" },
     originalNeedsDat: (loadButton: string) =>
       `Izvirni zvoki so v datoteki Dsj.dat, ki jo naložiš v glavnem meniju (»${loadButton}«). Brez nje igrajo novi.`,
@@ -638,11 +669,9 @@ export const messages: Messages = {
     fullscreenOff: "Celozaslonski način: izkl.",
     vibrationOn: "Vibriranje: vkl.",
     vibrationOff: "Vibriranje: izkl.",
-    distancePrecision: "Natančnost dolžine",
     distancePrecisionName: { cm: "0,01 m", half: "0,5 m, kot v DSJ2" },
     halfMetresNote:
       "Primer: skok, dolg 100,37 m. Pri 0,01 m vrstica skoka in preglednica tekmovanja kažeta 100,37 m, pri 0,5 m pa 100,0 m. Rekordi in seznam posnetkov vedno navajajo centimetre.",
-    pointsRule: "Štetje točk",
     pointsRuleName: { centimetre: "na 1 cm", dsj2: "na 0,5 m, kot v DSJ2" },
     pointsRuleNote:
       "Primer: skok, dolg 100,37 m, na skakalnici K90. Pri štetju na 1 cm dolžina prinese 80,74 točke, na 0,5 m, kot v DSJ2, pa 80,0 točke. Začeto tekmovanje se do konca šteje tako, kot se je začelo.",

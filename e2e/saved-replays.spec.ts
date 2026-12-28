@@ -13,6 +13,8 @@ import {
   press,
   reloadGame,
   replayRows,
+  settingSwitch,
+  showBuiltInHillDetails,
   storedSave,
   TEXT,
 } from "./support/app";
@@ -73,9 +75,10 @@ test("a record keeps its replay, a jump can be kept by hand, and both stay after
   await expect(replayRows(page, "Rekordy skoczni")).toContainText(/\d+,\d\sKB/);
   await expect(replayRows(page, "Zachowane")).toHaveCount(1);
 
-  // The hill list offers the record's replay beside the hill.
+  // The hill list offers the record's replay beside the hill (in the hill's details on a phone).
   await backToMenu(page, traits);
   await press(button(page, TEXT.training), traits);
+  await showBuiltInHillDetails(page, traits);
   await press(button(page, "Powtórka rekordu: Ćwiczebna K90"), traits);
   await expect(announcement(page)).toHaveText(/^Powtórka skoku\./);
   await openReplays(page, traits);
@@ -166,6 +169,7 @@ test("a record whose next jump was started before the jumper stopped keeps its r
   await expect(replayRows(page, "Rekordy skoczni")).toContainText(`${distance ?? ""} m`);
   await backToMenu(page, traits);
   await press(button(page, TEXT.training), traits);
+  await showBuiltInHillDetails(page, traits);
   await expect(button(page, "Powtórka rekordu: Ćwiczebna K90")).toBeVisible();
 });
 
@@ -189,16 +193,17 @@ test("the replay screen keeps the last jumps and switches the clean-up on; the s
   await openMenu(page);
   await press(button(page, TEXT.settings), traits);
   await expect(recent).toHaveCount(0);
-  await press(button(page, "Duch rekordu: wł."), traits);
-  await expect(button(page, "Duch rekordu: wył.")).toBeVisible();
-  await expect(button(page, "Duch rekordu: wył.")).not.toHaveAttribute("aria-pressed");
-  await expect(button(page, "Duch rekordu: wył.")).toHaveAccessibleDescription(/półprzezroczysty duch/);
+  const ghost = settingSwitch(page, "Duch rekordu");
+  await expect(ghost).toBeChecked();
+  await expect(ghost).toHaveAccessibleDescription(/półprzezroczysty duch/);
+  await press(ghost, traits);
+  await expect(ghost).not.toBeChecked();
   await openReplays(page, traits);
   await expect(recent).toHaveText("Zapisuj ostatnie skoki: 10");
   await expect(age).toBeChecked();
   await openMenu(page);
   await press(button(page, TEXT.settings), traits);
-  await expect(button(page, "Duch rekordu: wył.")).toBeVisible();
+  await expect(settingSwitch(page, "Duch rekordu")).not.toBeChecked();
 });
 
 test("replays go out to a file and come back from it, each once", async ({ page, traits }) => {

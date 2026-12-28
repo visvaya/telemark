@@ -569,6 +569,15 @@ export const messages: Messages = {
     recordShort: "R.",
     watchRecord: "Replay",
     watchRecordLabel: (hillLabel) => `Replay du record\u00a0: ${hillLabel}`,
+    choose: "Choisir un tremplin",
+    columnHill: "Tremplin",
+    kPointLabel: "Point K",
+    noRecord: "Pas encore de record",
+    recordReplay: "Replay du record",
+    previous: "Précédente",
+    next: "Suivante",
+    pages: "Pages des tremplins",
+    selected: "Tremplin choisi",
   },
 
   flags: {
@@ -585,6 +594,29 @@ export const messages: Messages = {
 
   settings: {
     title: "Réglages",
+    sections: {
+      steering: "Commandes",
+      picture: "Image",
+      sound: "Son",
+      results: "Résultats",
+      replays: "Rediffusions",
+      game: "Jeu",
+    },
+    labels: {
+      sensitivity: "Sensibilité",
+      volume: "Volume sonore",
+      hints: "Aides",
+      shortcuts: (keys: readonly string[]) => `Touches ${keys.join(", ")}`,
+      soundSet: "Jeu",
+      precision: "Précision du saut",
+      points: "Points pour la distance",
+      recent: "Sauts récents",
+      maxAge: "Supprimer après",
+      maxSize: "Limite d’espace",
+      visits: "Compter les visites",
+      daysUnit: "jours",
+    },
+    never: "jamais",
     language: "Langue",
     languageAuto: "celle du navigateur",
     languageFailed: "Cette langue n'a pas pu être téléchargée. En ligne, recharger la page devrait aider.",
@@ -626,7 +658,6 @@ export const messages: Messages = {
     },
     soundOn: "Son\u00a0: oui",
     soundOff: "Son\u00a0: non",
-    soundSet: "Sons",
     soundSetName: { own: "nouveaux", original: "d'origine" },
     originalNeedsDat: (loadButton) =>
       `Les sons d'origine sont dans le fichier Dsj.dat, à charger dans le menu principal («\u00a0${loadButton}\u00a0»). Sans lui, ce sont les nouveaux qui jouent.`,
@@ -650,11 +681,9 @@ export const messages: Messages = {
     fullscreenOff: "Plein écran\u00a0: non",
     vibrationOn: "Vibrations\u00a0: oui",
     vibrationOff: "Vibrations\u00a0: non",
-    distancePrecision: "Précision des distances",
     distancePrecisionName: { cm: "0,01 m", half: "0,5 m, comme dans DSJ2" },
     halfMetresNote:
       "Exemple\u00a0: un saut de 100,37 m. Avec 0,01 m, la barre du saut et le tableau de la compétition affichent 100,37 m\u00a0; avec 0,5 m, ils affichent 100,0 m. Les records et la liste des replays donnent toujours les centimètres.",
-    pointsRule: "Calcul des points",
     pointsRuleName: { centimetre: "au centimètre", dsj2: "au demi-mètre, comme DSJ2" },
     pointsRuleNote:
       "Exemple\u00a0: un saut de 100,37 m sur un tremplin K90. Au centimètre, la distance vaut 80,74 points\u00a0; au demi-mètre, comme dans DSJ2, elle vaut 80,0 points. Une compétition en cours garde le calcul avec lequel elle a commencé.",

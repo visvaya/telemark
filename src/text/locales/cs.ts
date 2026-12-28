@@ -537,6 +537,15 @@ export const messages: Messages = {
     recordShort: "R.",
     watchRecord: "Záznam",
     watchRecordLabel: (hillLabel) => `Záznam rekordu: ${hillLabel}`,
+    choose: "Vyber můstek",
+    columnHill: "Můstek",
+    kPointLabel: "Bod K",
+    noRecord: "Zatím žádný rekord",
+    recordReplay: "Záznam rekordu",
+    previous: "Předchozí",
+    next: "Další",
+    pages: "Strany můstků",
+    selected: "Vybraný můstek",
   },
 
   flags: {
@@ -553,6 +562,29 @@ export const messages: Messages = {
 
   settings: {
     title: "Nastavení",
+    sections: {
+      steering: "Ovládání",
+      picture: "Vzhled",
+      sound: "Zvuk",
+      results: "Výsledky",
+      replays: "Záznamy",
+      game: "Hra",
+    },
+    labels: {
+      sensitivity: "Citlivost",
+      volume: "Hlasitost",
+      hints: "Nápovědy",
+      shortcuts: (keys: readonly string[]) => `Klávesy ${keys.join(", ")}`,
+      soundSet: "Sada",
+      precision: "Přesnost skoku",
+      points: "Body za vzdálenost",
+      recent: "Poslední skoky",
+      maxAge: "Mazat po",
+      maxSize: "Limit místa",
+      visits: "Počítat návštěvy",
+      daysUnit: "dní",
+    },
+    never: "nikdy",
     language: "Jazyk",
     languageAuto: "podle prohlížeče",
     languageFailed: "Tento jazyk se nepodařilo stáhnout. S\u00a0připojením pomůže načíst stránku znovu.",
@@ -593,7 +625,6 @@ export const messages: Messages = {
     },
     soundOn: "Zvuk: zap.",
     soundOff: "Zvuk: vyp.",
-    soundSet: "Zvuky",
     soundSetName: { own: "nové", original: "původní" },
     originalNeedsDat: (loadButton) =>
       `Původní zvuky jsou v souboru Dsj.dat, který načteš v hlavním menu („${loadButton}“). Bez něj hrají nové.`,
@@ -616,11 +647,9 @@ export const messages: Messages = {
     fullscreenOff: "Celá obrazovka: vyp.",
     vibrationOn: "Vibrace: zap.",
     vibrationOff: "Vibrace: vyp.",
-    distancePrecision: "Přesnost délky skoku",
     distancePrecisionName: { cm: "0,01 m", half: "0,5 m jako v DSJ2" },
     halfMetresNote:
       "Příklad: skok 100,37 m. Při přesnosti 0,01 m ukazují lišta skoku a tabulka závodů 100,37 m, při 0,5 m ukazují 100,0 m. Rekordy a seznam záznamů vždy uvádějí centimetry.",
-    pointsRule: "Počítání bodů",
     pointsRuleName: { centimetre: "po 1 cm", dsj2: "po 0,5 m jako v DSJ2" },
     pointsRuleNote:
       "Příklad: skok 100,37 m na můstku K90. Po 1 cm je za délku 80,74 bodu, po 0,5 m jako v DSJ2 80,0 bodu. Rozjeté závody se dopočítají tak, jak začaly.",

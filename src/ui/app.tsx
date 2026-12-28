@@ -26,8 +26,7 @@ import { detectGameFilesStore, type GameFiles, type GameFilesStore } from "../st
 import { detectBackend, openSave, type StorageBackend } from "../storage/save-store";
 import { readOriginalSounds } from "../original/dsj-sounds";
 import { UI_TEXT } from "../text/ui-text";
-import { typeset } from "./typeset";
-import { HillScreen } from "./hill-screen";
+import { useTrainingRoute } from "./training-route";
 import { HowToScreen } from "./how-to-jump";
 import { AboutScreen } from "./about-screen";
 import { MoreScreen } from "./more-screen";
@@ -50,6 +49,7 @@ import { useChallenge } from "./use-challenge";
 import { screenTitle } from "./screen-title";
 import type { OriginalSoundFiles } from "./settings-controls";
 import { SettingsScreen } from "./settings-screen";
+import { setFold, type SettingsSection } from "./settings-folds";
 import { useOfflineState } from "./use-offline-state";
 import { usePageSounds, type PageSounds } from "./use-sound-engine";
 import { saveSync } from "./save-sync";
@@ -71,6 +71,7 @@ import { BASE_ENTRY, backMove, historyState, readHistoryState, showMove, type Hi
 type Screen =
   | { kind: "menu" }
   | { kind: "hills" }
+  | { kind: "hill"; hill: HillChoice }
   | { kind: "outfit" }
   | { kind: "howto" }
   | { kind: "install" }
@@ -106,6 +107,8 @@ interface SideProps {
   onBack: () => void;
   onTry: () => void;
   focusOnEntry: boolean;
+  settingsFolded: ReadonlySet<SettingsSection>;
+  onSettingsFold: (section: SettingsSection, fold: boolean) => void;
 }
 
 /**
@@ -126,6 +129,8 @@ function SideScreen(props: SideProps) {
         onTestSound={sounds.onTest}
         languageFailed={languageFailed}
         saveKept={props.saveKept}
+        folded={props.settingsFolded}
+        onFold={props.onSettingsFold}
       />
     );
   }
@@ -278,6 +283,16 @@ function useBackHistory(display: (next: Screen) => void) {
   }, [turnTo, settle]);
 
   return { show, back: historyBack, setEscapeAction };
+}
+
+/** The sections of the settings the player folded: kept while the game is open, all open at first. */
+function useSettingsFolds() {
+  const [folded, setFolded] = useState<ReadonlySet<SettingsSection>>(new Set());
+  const onFold = useCallback(
+    (section: SettingsSection, fold: boolean) => setFolded((now) => setFold(now, section, fold)),
+    [],
+  );
+  return { folded, onFold };
 }
 
 /** The screen shown, and the ways to another one; `onLeaveMenu` hears that the menu is being left. */
@@ -734,7 +749,10 @@ function sideProps(
   show: (next: Screen) => void,
   back: () => void,
   focusOnEntry: boolean,
-): Omit<SideProps, "kind" | "privacy" | "originalSounds" | "sounds" | "languageFailed"> {
+): Omit<
+  SideProps,
+  "kind" | "privacy" | "originalSounds" | "sounds" | "languageFailed" | "settingsFolded" | "onSettingsFold"
+> {
   return {
     settings: save.settings,
     onSettings,
@@ -800,7 +818,22 @@ export function App({ diagnostics, privacy }: AppProps) {
   const allHills = [...OWN_HILLS, ...originalHills];
   const keptContest = useKeptContest(show, save, update, allHills);
   const challenge = useChallenge(save, update, screen.kind);
-
+  const settingsFolds = useSettingsFolds();
+  const training = useTrainingRoute({
+    hills: allHills,
+    records: save.records,
+    replays,
+    gameFiles: gameFiles.gameFiles,
+    originalCount: originalHills.length,
+    filesRemembered: gameFiles.filesStoreName !== "memory",
+    onChooseFiles: gameFiles.onChooseFiles,
+    onForgetFiles: gameFiles.onForgetFiles,
+    showJump: (hill) => show({ kind: "jump", hill }),
+    showReplay: (hill, replay) => show({ kind: "jump", hill, replay }),
+    showHill: (hill) => show({ kind: "hill", hill }),
+    onBack: back,
+    focusOnEntry: navigated,
+  });
   const context: PlayContext = {
     ...keptContest,
     save,
@@ -822,7 +855,11 @@ export function App({ diagnostics, privacy }: AppProps) {
     return <ChallengeRoute {...context} screen={screen} challenge={challenge} show={show} updates={offline.updates} />;
   }
   if (screen.kind === "jump") return jumpScreen(screen, context, ghost, show);
-  const side = sideProps(stored, save, onSettings, show, back, navigated);
+  const side = {
+    ...sideProps(stored, save, onSettings, show, back, navigated),
+    settingsFolded: settingsFolds.folded,
+    onSettingsFold: settingsFolds.onFold,
+  };
   if (screen.kind === "replays") {
     return (
       <ReplaysScreen
@@ -858,25 +895,8 @@ export function App({ diagnostics, privacy }: AppProps) {
       />
     );
   }
-  if (screen.kind === "hills") {
-    return (
-      <HillScreen
-        hills={[...OWN_HILLS, ...originalHills]}
-        records={save.records}
-        onPick={(hill) => show({ kind: "jump", hill })}
-        recordReplays={{
-          hillIds: replays.recordHillIds,
-          onWatch: (hill) => {
-            const replay = replays.recordReplay(hill);
-            if (replay) show({ kind: "jump", hill, replay });
-            return replay ? null : typeset(UI_TEXT.replays.notTrue);
-          },
-        }}
-        onBack={back}
-        focusOnEntry={navigated}
-      />
-    );
-  }
+  if (screen.kind === "hills") return training.list;
+  if (screen.kind === "hill") return training.details(screen.hill);
   return (
     <MenuScreen
       initialMessage={filesMessage}
@@ -887,6 +907,8 @@ export function App({ diagnostics, privacy }: AppProps) {
         if (next === "contest-setup" && competitionKind !== undefined) {
           onSettings({ competition: { ...save.settings.competition, kind: competitionKind } });
         }
+        // Entering training from the menu starts at its heading; the remembered page and hill still come back.
+        if (next === "hills") training.clearFocus();
         show({ kind: next });
       }}
       kept={keptContest.kept.map(({ kind, menuLine }) => ({ kind, line: menuLine }))}

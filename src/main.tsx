@@ -25,6 +25,8 @@ import "./ui/styles/menu.css";
 import "./ui/styles/update-dialog.css";
 import "./ui/styles/more.css";
 import "./ui/styles/info.css";
+import "./ui/styles/training.css";
+import "./ui/styles/settings.css";
 import { showFirstLanguage, startChoices } from "./ui/language-loading";
 import { startPrivacy } from "./ui/start-privacy";
 import { EXTRA_SIGNS, showSignFaces } from "./ui/language-signs";

@@ -557,6 +557,15 @@ export const messages: Messages = {
     recordShort: "R.",
     watchRecord: "Replay",
     watchRecordLabel: (hillLabel) => `Replay of the record: ${hillLabel}`,
+    choose: "Choose a hill",
+    columnHill: "Hill",
+    kPointLabel: "K point",
+    noRecord: "No record yet",
+    recordReplay: "Record replay",
+    previous: "Previous",
+    next: "Next",
+    pages: "Hill pages",
+    selected: "Selected hill",
   },
 
   flags: {
@@ -573,6 +582,29 @@ export const messages: Messages = {
 
   settings: {
     title: "Settings",
+    sections: {
+      steering: "Steering",
+      picture: "Picture",
+      sound: "Sound",
+      results: "Results",
+      replays: "Replays",
+      game: "Game",
+    },
+    labels: {
+      sensitivity: "Sensitivity",
+      volume: "Volume",
+      hints: "Hints",
+      shortcuts: (keys: readonly string[]) => `Keys ${keys.join(", ")}`,
+      soundSet: "Set",
+      precision: "Jump precision",
+      points: "Points for distance",
+      recent: "Recent jumps",
+      maxAge: "Remove after",
+      maxSize: "Space limit",
+      visits: "Count visits",
+      daysUnit: "days",
+    },
+    never: "never",
     language: "Language",
     languageAuto: "from the browser",
     languageFailed: "This language could not be downloaded. Reloading the page while online should help.",
@@ -613,7 +645,6 @@ export const messages: Messages = {
     },
     soundOn: "Sound: on",
     soundOff: "Sound: off",
-    soundSet: "Sound set",
     soundSetName: { own: "new", original: "original" },
     originalNeedsDat: (loadButton) =>
       `The original sounds are in the Dsj.dat file, which you can load in the main menu (“${loadButton}”). Without it the new ones play.`,
@@ -636,11 +667,9 @@ export const messages: Messages = {
     fullscreenOff: "Full screen: off",
     vibrationOn: "Vibration: on",
     vibrationOff: "Vibration: off",
-    distancePrecision: "Distance precision",
     distancePrecisionName: { cm: "0.01 m", half: "0.5 m, as in DSJ2" },
     halfMetresNote:
       "Example: a jump of 100.37 m. At 0.01 m the jump bar and the competition table show 100.37 m, at 0.5 m they show 100.0 m. Records and the replay list always give centimetres.",
-    pointsRule: "Counting points",
     pointsRuleName: { centimetre: "to 1 cm", dsj2: "to 0.5 m, as in DSJ2" },
     pointsRuleNote:
       "Example: a jump of 100.37 m on a K90 hill. Counted to 1 cm, the distance gives 80.74 points; to 0.5 m, as in DSJ2, it gives 80.0 points. A competition under way keeps the way it started with.",

@@ -3,6 +3,7 @@ import { parseSave } from "../src/storage/save-data";
 import { messages as UI_TEXT } from "../src/text/locales/pl";
 import {
   BUILT_IN_HILL_ID,
+  backToMenu,
   button,
   jumpCanvas,
   list,
@@ -11,11 +12,13 @@ import {
   openMenu,
   press,
   SAVE_KEY,
+  settingSwitch,
   storedSave,
   TEXT,
 } from "./support/app";
 import { expect, test, type DeviceTraits } from "./support/fixtures";
 import { playCleanJump } from "./support/jump";
+import { boxOf, bottomOf } from "./support/geometry";
 import { PUBLISHED, standInForPublished } from "./support/published";
 
 /** One desktop and one phone project: the save is the same code everywhere, the controls differ by pointer. */
@@ -125,10 +128,18 @@ test("the lists of the jump menu keep the menu's look and those of the settings 
   await openMenu(page);
   await press(button(page, TEXT.settings), traits);
   await expect(page.getByRole("heading", { name: TEXT.settings })).toBeVisible();
-  const onScreen = await lookOf(list(page, TEXT.scenery));
-  // The lists of the settings screen are fields in the screens' font, framed like every field.
-  expect(onScreen.frame, "frame of a list on the settings screen").toBe("rgb(120, 120, 132)");
-  expect(onScreen.font, "font of the list on the settings screen").toContain("Telemark Screen");
+  const onScreen = await page
+    .locator(".settings-screen .row-select")
+    .filter({ hasText: TEXT.scenery })
+    .evaluate((element) => {
+      const style = getComputedStyle(element);
+      return { frame: style.borderTopColor, font: style.fontFamily, color: style.color };
+    });
+  // The lists of the settings screen are rows: a native list drawn unseen over the row, in the screens' font.
+  expect(onScreen.frame, "frame of a list row on the settings screen").toBe("rgba(0, 0, 0, 0)");
+  expect(onScreen.font, "font of a list row on the settings screen").toContain("Telemark Screen");
+  expect(onScreen.color, "colour of a list row on the settings screen").toBe("rgb(230, 230, 62)");
+  await expect(list(page, TEXT.scenery)).toHaveCount(1);
 });
 
 test("distances in half metres, as DSJ2 writes them, are off until chosen in the settings", async ({
@@ -137,7 +148,7 @@ test("distances in half metres, as DSJ2 writes them, are off until chosen in the
 }) => {
   await openMenu(page);
   await press(button(page, TEXT.settings), traits);
-  const precision = list(page, UI_TEXT.settings.distancePrecision);
+  const precision = list(page, UI_TEXT.settings.labels.precision);
   await expect(precision).toHaveValue("cm");
   await expect(precision.locator("option")).toHaveText(["0,01 m", "0,5 m, jak w DSJ2"]);
   await expect(precision).toHaveAccessibleDescription(UI_TEXT.settings.halfMetresNote);
@@ -151,66 +162,22 @@ test("distances in half metres, as DSJ2 writes them, are off until chosen in the
   await expect.poll(() => storedSave(page)).toMatchObject({ settings: { halfMetreDistances: false } });
 });
 
-/** The part of a control of the settings screen that shows: the label and the frame of a list, the text of a button or a note. */
-const visibleSpan = (control: Locator): Promise<{ top: number; bottom: number }> =>
-  control.evaluate((element) => {
-    const textOf = (node: Element) => {
-      const range = document.createRange();
-      range.selectNodeContents(node);
-      return range.getBoundingClientRect();
-    };
-    const select = element.querySelector("select");
-    if (select === null) return { top: textOf(element).top, bottom: textOf(element).bottom };
-    return {
-      top: textOf(element.querySelector("label") ?? element).top,
-      bottom: select.getBoundingClientRect().bottom,
-    };
-  });
-
-test("the room between neighbouring controls of the settings is the same, and a note stands closer to its control", async ({
+test("the settings rows stand clear of each other and a note stands closer to its control", async ({
   page,
   traits,
 }) => {
   await openMenu(page);
   await press(button(page, TEXT.settings), traits);
-  const settings = page.locator(".settings-list");
-  const listNamed = (label: string) => visibleSpan(settings.locator(".settings-select").filter({ hasText: label }));
-  const scenery = listNamed(TEXT.scenery);
-  const weather = listNamed(TEXT.weather);
-  const sound = visibleSpan(button(page, TEXT.sound));
-  const hints = visibleSpan(button(page, /^Podpowiedzi na skoczni/));
-  const [a, b, c, d] = await Promise.all([scenery, weather, sound, hints]);
-  const selectToSelect = b.top - a.bottom;
-  const selectToButton = c.top - b.bottom;
-  const buttonToButton = d.top - c.bottom;
-  expect(
-    Math.abs(selectToSelect - buttonToButton),
-    `select to select ${selectToSelect}, button to button ${buttonToButton}`,
-  ).toBeLessThanOrEqual(2);
-  expect(
-    Math.abs(selectToButton - buttonToButton),
-    `select to button ${selectToButton}, button to button ${buttonToButton}`,
-  ).toBeLessThanOrEqual(2);
-
-  // The list of languages, first on the screen, keeps the same room to what follows it: the switch of the finger or
-  // the tilt on a touch screen, the sensitivity on a desktop.
-  const language = await listNamed(UI_TEXT.settings.language);
-  const under = await visibleSpan(
-    traits.desktop ? settings.locator(".stepper-value").first() : button(page, /^Pochylanie/),
-  );
-  const languageToNext = under.top - language.bottom;
-  expect(
-    Math.abs(languageToNext - buttonToButton),
-    `language list to the next control ${languageToNext}, button to button ${buttonToButton}`,
-  ).toBeLessThanOrEqual(2);
-
-  // The note under "Duch rekordu" explains that switch: it is nearer to it than to the list after it.
-  const ghost = await visibleSpan(button(page, /^Duch rekordu/));
-  const ghostNote = await visibleSpan(settings.locator(".note").filter({ hasText: "półprzezroczysty duch" }));
-  const next = await visibleSpan(
-    settings.locator(".settings-select").filter({ hasText: UI_TEXT.settings.distancePrecision }),
-  );
-  expect(ghostNote.top - ghost.bottom, "note to its switch").toBeLessThan(next.top - ghostNote.bottom);
+  const settings = page.locator(".settings-screen");
+  const rows = settings.locator(".settings-part-picture .row");
+  await expect(rows.first()).toBeVisible();
+  for (const row of await rows.all())
+    expect((await boxOf(row)).height, "height of a setting row").toBeGreaterThanOrEqual(44);
+  const ghostRow = settings.locator(".row-toggle").filter({ has: settingSwitch(page, "Duch rekordu") });
+  const ghostNote = settings.locator(".note").filter({ hasText: "półprzezroczysty duch" });
+  const [ghost, note] = await Promise.all([boxOf(ghostRow), boxOf(ghostNote)]);
+  expect(note.y - bottomOf(ghost), "note to its switch").toBeGreaterThanOrEqual(0);
+  expect(note.y - bottomOf(ghost), "note to its switch").toBeLessThan(16);
 });
 
 /**
@@ -246,13 +213,13 @@ test("a setting changed while the stored save is still being read is kept with t
   const release = await holdStorage(page, { settings: { hillHints: false } });
   await openMenu(page);
   await press(button(page, TEXT.settings), traits);
-  const sound = button(page, TEXT.sound);
+  const sound = settingSwitch(page, "Dźwięk");
   await press(sound, traits);
-  await expect(sound).toHaveText("Dźwięk: wyłączony");
+  await expect(sound).not.toBeChecked();
 
   await release();
-  await expect(button(page, /^Podpowiedzi na skoczni/)).toHaveText("Podpowiedzi na skoczni: wył.");
-  await expect(sound).toHaveText("Dźwięk: wyłączony");
+  await expect(settingSwitch(page, "Podpowiedzi")).not.toBeChecked();
+  await expect(sound).not.toBeChecked();
   await expect.poll(() => storedSave(page)).toMatchObject({ settings: { sound: false, hillHints: false } });
 });
 
@@ -273,10 +240,31 @@ test("a record jumped while the stored save is still being read keeps the time o
   expect(Date.parse((await recordedAt()) ?? "")).toBeLessThan(Date.parse(released));
 });
 
+test("a folded section is remembered while the game is open and starts open again after a reload", async ({
+  page,
+  traits,
+}) => {
+  await openMenu(page);
+  await press(button(page, TEXT.settings), traits);
+  const fold = button(page, UI_TEXT.settings.sections.sound);
+  await expect(fold).toHaveAttribute("aria-expanded", "true");
+  await press(fold, traits);
+  await expect(fold).toHaveAttribute("aria-expanded", "false");
+  await expect(list(page, UI_TEXT.settings.labels.soundSet)).toHaveCount(0);
+  await backToMenu(page, traits);
+  await press(button(page, TEXT.settings), traits);
+  await expect(button(page, UI_TEXT.settings.sections.sound)).toHaveAttribute("aria-expanded", "false");
+  await expect(list(page, UI_TEXT.settings.labels.soundSet)).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByRole("heading", { name: TEXT.menuHeading })).toBeVisible();
+  await press(button(page, TEXT.settings), traits);
+  await expect(button(page, UI_TEXT.settings.sections.sound)).toHaveAttribute("aria-expanded", "true");
+  await expect(list(page, UI_TEXT.settings.labels.soundSet)).toHaveCount(1);
+});
+
 test.describe("on the published address", () => {
   // The address is served from the test's own build, which a service worker would get round (support/published.ts).
   test.use({ serviceWorkers: "block" });
-  const { countVisitsOn: on, countVisitsOff: off } = UI_TEXT.settings;
 
   test("no visit is counted by the default of earlier releases, nor after a save that cannot be read", async ({
     page,
@@ -289,13 +277,13 @@ test.describe("on the published address", () => {
     }, SAVE_KEY);
     await openMenu(page, `${PUBLISHED}/`);
     await press(button(page, TEXT.settings), traits);
-    const counting = button(page, /^Licz moje odwiedziny/);
-    await expect(counting).toHaveText(off);
-    await press(button(page, /^Podpowiedzi/), traits);
+    const counting = settingSwitch(page, UI_TEXT.settings.labels.visits);
+    await expect(counting).not.toBeChecked();
+    await press(settingSwitch(page, UI_TEXT.settings.labels.hints), traits);
     await expect.poll(() => storedSave(page)).toMatchObject({ settings: { countVisits: false } });
     await page.reload();
     await press(button(page, TEXT.settings), traits);
-    await expect(counting).toHaveText(off);
+    await expect(counting).not.toBeChecked();
     await expect(page.locator("script[data-cf-beacon]")).toHaveCount(0);
   });
 
@@ -303,9 +291,9 @@ test.describe("on the published address", () => {
     await standInForPublished(page, baseURL);
     await openMenu(page, `${PUBLISHED}/`);
     await press(button(page, TEXT.settings), traits);
-    const counting = button(page, /^Licz moje odwiedziny/);
+    const counting = settingSwitch(page, UI_TEXT.settings.labels.visits);
     await press(counting, traits);
-    await expect(counting).toHaveText(on);
+    await expect(counting).toBeChecked();
     await expect(page.locator("script[data-cf-beacon]")).toHaveCount(0);
     await page.reload();
     await expect(page.locator("script[data-cf-beacon]")).toHaveCount(1);

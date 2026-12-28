@@ -10,6 +10,7 @@ import {
   openReplays,
   press,
   replayRows,
+  showBuiltInHillDetails,
 } from "./support/app";
 import { expect, test } from "./support/fixtures";
 import { playCleanJump } from "./support/jump";
@@ -55,6 +56,7 @@ test("two windows of the game keep each other's replays and records", async ({ p
     );
     await press(button(window, TEXT.back), traits);
     await press(button(window, TEXT.training), traits);
+    await showBuiltInHillDetails(window, traits);
     await expect(button(window, /^Powtórka rekordu: /)).toHaveCount(1);
   }
 });

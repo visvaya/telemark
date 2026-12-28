@@ -551,6 +551,15 @@ export const messages: Messages = {
     recordShort: "E.",
     watchRecord: "Uusinta",
     watchRecordLabel: (hillLabel: string) => `Ennätyksen uusinta: ${hillLabel}`,
+    choose: "Valitse mäki",
+    columnHill: "Mäki",
+    kPointLabel: "K-piste",
+    noRecord: "Ei vielä ennätystä",
+    recordReplay: "Ennätyksen uusinta",
+    previous: "Edellinen",
+    next: "Seuraava",
+    pages: "Mäkisivut",
+    selected: "Valittu mäki",
   },
 
   flags: {
@@ -567,6 +576,29 @@ export const messages: Messages = {
 
   settings: {
     title: "Asetukset",
+    sections: {
+      steering: "Ohjaus",
+      picture: "Kuva",
+      sound: "Ääni",
+      results: "Tulokset",
+      replays: "Uusinnat",
+      game: "Peli",
+    },
+    labels: {
+      sensitivity: "Herkkyys",
+      volume: "Voimakkuus",
+      hints: "Vihjeet",
+      shortcuts: (keys: readonly string[]) => `Näppäimet ${keys.join(", ")}`,
+      soundSet: "Sarja",
+      precision: "Hypyn tarkkuus",
+      points: "Pisteet pituudesta",
+      recent: "Viimeisimmät hypyt",
+      maxAge: "Poista",
+      maxSize: "Tilaraja",
+      visits: "Laske käynnit",
+      daysUnit: "päivää",
+    },
+    never: "ei koskaan",
     language: "Kieli",
     languageAuto: "selaimen mukaan",
     languageFailed: "Kielen lataaminen ei onnistunut. Sivun lataaminen uudelleen verkossa auttaa.",
@@ -602,7 +634,6 @@ export const messages: Messages = {
     weatherName: { varied: "vaihteleva", clear: "pouta", snow: "lumisade", fog: "sumu", snowFog: "lumisade ja sumu" },
     soundOn: "Ääni: päällä",
     soundOff: "Ääni: pois",
-    soundSet: "Äänet",
     soundSetName: { own: "uudet", original: "alkuperäiset" },
     originalNeedsDat: (loadButton: string) =>
       `Alkuperäiset äänet ovat tiedostossa Dsj.dat, jonka voit ladata päävalikossa (”${loadButton}”). Ilman sitä soivat uudet.`,
@@ -625,11 +656,9 @@ export const messages: Messages = {
     fullscreenOff: "Koko näyttö: pois",
     vibrationOn: "Värinä: päällä",
     vibrationOff: "Värinä: pois",
-    distancePrecision: "Pituuden tarkkuus",
     distancePrecisionName: { cm: "0,01 m", half: "0,5 m, kuten DSJ2:ssa" },
     halfMetresNote:
       "Esimerkki: hyppy 100,37 m. Tarkkuudella 0,01 m hypyn palkki ja kilpailun taulukko näyttävät 100,37 m, tarkkuudella 0,5 m ne näyttävät 100,0 m. Ennätykset ja uusintaluettelo ilmoittavat aina senttimetrit.",
-    pointsRule: "Pisteiden laskenta",
     pointsRuleName: { centimetre: "1 cm:n välein", dsj2: "0,5 m:n välein, kuten DSJ2" },
     pointsRuleNote:
       "Esimerkki: hyppy 100,37 m K90-mäessä. 1 cm:n välein laskettuna pituudesta saa 80,74 pistettä, 0,5 m:n välein, kuten DSJ2:ssa, 80,0 pistettä. Kesken oleva kilpailu lasketaan loppuun samalla tavalla kuin se alkoi.",

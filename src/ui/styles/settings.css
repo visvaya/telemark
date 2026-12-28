@@ -1,0 +1,234 @@
+/* The settings screen: folding sections in two columns on a computer, each setting a row with its value at the
+   right end, switches and lists that stay native controls. */
+.settings-screen .settings-columns {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.settings-screen .settings-part {
+  min-width: 0;
+}
+
+.settings-screen .fold-heading {
+  margin: 14px 0 2px;
+}
+
+.settings-screen .fold-heading .row {
+  justify-content: flex-start;
+  width: calc(100% + 2 * var(--row-outset));
+  min-height: var(--row-min-h);
+  padding: 4px var(--row-pad);
+  font-size: var(--row-size);
+}
+
+.settings-screen .settings-section-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  min-width: 0;
+}
+
+.settings-screen .note {
+  margin: 4px 0 0;
+}
+
+.settings-screen .fold-heading + .settings-section-body {
+  margin-top: 2px;
+}
+
+.screen-frame .row-toggle {
+  position: relative;
+  cursor: pointer;
+}
+
+.screen-frame .row-toggle:focus-within {
+  border-color: var(--tone-cursor);
+  color: var(--tone-white);
+  font-palette: --tone-white;
+}
+
+.screen-frame .row-toggle-input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+@supports selector(:has(*)) {
+  .screen-frame .row-toggle:not(:has(input:focus-visible)) {
+    border-color: transparent;
+  }
+
+  .screen-frame .row-toggle:has(input:focus-visible) {
+    border-color: var(--tone-cursor);
+    color: var(--tone-white);
+    font-palette: --tone-white;
+  }
+
+  .screen-frame .setting-cleanup:focus-within {
+    border-color: transparent;
+  }
+
+  .screen-frame .setting-cleanup:not(:has(input[type="checkbox"]:focus-visible)) {
+    border-color: transparent;
+  }
+
+  .screen-frame .setting-cleanup:has(input[type="checkbox"]:focus-visible) {
+    border-color: var(--tone-cursor);
+    color: var(--tone-white);
+    font-palette: --tone-white;
+  }
+}
+
+.settings-screen .settings-stepper {
+  width: 100%;
+  min-height: 54px;
+  margin: 0;
+  padding: 3px 0;
+}
+
+.screen-frame .setting-cleanup {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: var(--row-min-h);
+  padding: 4px var(--row-pad);
+  border: var(--cursor-frame) solid transparent;
+  color: var(--tone-yellow);
+  font-palette: --tone-yellow;
+  font-family: var(--font-screen);
+  font-size: var(--row-size);
+  line-height: 1.25;
+}
+
+.screen-frame .setting-cleanup:focus-within {
+  border-color: var(--tone-cursor);
+  color: var(--tone-white);
+  font-palette: --tone-white;
+}
+
+.screen-frame .setting-cleanup .setting-cleanup-toggle {
+  position: relative;
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+  min-height: var(--row-min-h);
+  margin: 0;
+  padding: 0;
+  cursor: pointer;
+}
+
+.screen-frame .setting-cleanup-field {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.screen-frame .setting-cleanup-field input[type="number"] {
+  box-sizing: border-box;
+  width: 4.5em;
+  min-height: 44px;
+  margin: 0;
+  padding: 0 6px;
+  border: 3px solid var(--frame);
+  border-radius: 0;
+  background: var(--panel);
+  color: var(--tone-white);
+  font-family: var(--font-screen);
+  font-size: var(--row-second-size);
+  line-height: 1.25;
+  text-align: right;
+}
+
+.screen-frame .setting-cleanup-field input[type="number"]:focus-visible {
+  outline: none;
+  border-color: var(--tone-cursor);
+}
+
+.screen-frame .setting-cleanup-unit {
+  color: var(--tone-white);
+  font-palette: --tone-white;
+  font-size: var(--row-second-size);
+  white-space: nowrap;
+}
+
+.settings-screen .settings-back {
+  margin-top: 0;
+}
+
+.settings-screen .settings-back .row {
+  width: calc(100% + 2 * var(--row-outset));
+  margin: 0 calc(-1 * var(--row-outset));
+}
+
+@media (min-width: 768px) {
+  .settings-screen .settings-columns {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: 64px;
+    align-items: start;
+  }
+
+  .settings-screen .settings-part-steering {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .settings-screen .settings-part-picture {
+    grid-column: 1;
+    grid-row: 2;
+  }
+
+  .settings-screen .settings-part-results {
+    grid-column: 1;
+    grid-row: 3;
+  }
+
+  .settings-screen .settings-part-sound {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .settings-screen .settings-part-replays {
+    grid-column: 2;
+    grid-row: 2;
+  }
+
+  .settings-screen .settings-part-game {
+    grid-column: 2;
+    grid-row: 3;
+  }
+}
+
+@media (forced-colors: active) {
+  .screen-frame .row-toggle,
+  .screen-frame .setting-cleanup,
+  .screen-frame .setting-cleanup-field input[type="number"] {
+    border-color: ButtonText;
+    color: ButtonText;
+    forced-color-adjust: auto;
+  }
+
+  .screen-frame .row-toggle:focus-within,
+  .screen-frame .setting-cleanup:focus-within {
+    outline: 3px solid Highlight;
+    outline-offset: 2px;
+  }
+
+  .screen-frame .setting-cleanup-field input[type="number"]:focus-visible {
+    outline: 3px solid Highlight;
+    outline-offset: 2px;
+  }
+}

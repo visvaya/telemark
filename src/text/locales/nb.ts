@@ -548,6 +548,15 @@ export const messages: Messages = {
     recordShort: "Rek.",
     watchRecord: "Reprise",
     watchRecordLabel: (hillLabel) => `Reprise av rekorden: ${hillLabel}`,
+    choose: "Velg bakke",
+    columnHill: "Bakke",
+    kPointLabel: "K-punkt",
+    noRecord: "Ingen rekord ennå",
+    recordReplay: "Reprise av rekorden",
+    previous: "Forrige",
+    next: "Neste",
+    pages: "Bakkesider",
+    selected: "Valgt bakke",
   },
 
   flags: {
@@ -564,6 +573,29 @@ export const messages: Messages = {
 
   settings: {
     title: "Innstillinger",
+    sections: {
+      steering: "Styring",
+      picture: "Bilde",
+      sound: "Lyd",
+      results: "Resultater",
+      replays: "Repriser",
+      game: "Spill",
+    },
+    labels: {
+      sensitivity: "Følsomhet",
+      volume: "Volum",
+      hints: "Tips",
+      shortcuts: (keys: readonly string[]) => `Taster ${keys.join(", ")}`,
+      soundSet: "Sett",
+      precision: "Hoppnøyaktighet",
+      points: "Poeng for lengde",
+      recent: "Siste hopp",
+      maxAge: "Slett etter",
+      maxSize: "Plassgrense",
+      visits: "Tell besøk",
+      daysUnit: "dager",
+    },
+    never: "aldri",
     language: "Språk",
     languageAuto: "fra nettleseren",
     languageFailed: "Språket kunne ikke lastes ned. Det hjelper å laste siden på nytt med nett.",
@@ -598,7 +630,6 @@ export const messages: Messages = {
     weatherName: { varied: "varierende", clear: "opphold", snow: "snø", fog: "tåke", snowFog: "snø og tåke" },
     soundOn: "Lyd: på",
     soundOff: "Lyd: av",
-    soundSet: "Lyder",
     soundSetName: { own: "nye", original: "originale" },
     originalNeedsDat: (loadButton) =>
       `De originale lydene ligger i filen Dsj.dat, som du laster inn i hovedmenyen («${loadButton}»). Uten den spilles de nye.`,
@@ -621,11 +652,9 @@ export const messages: Messages = {
     fullscreenOff: "Fullskjerm: av",
     vibrationOn: "Vibrasjon: på",
     vibrationOff: "Vibrasjon: av",
-    distancePrecision: "Nøyaktighet for lengden",
     distancePrecisionName: { cm: "0,01 m", half: "0,5 m, som i DSJ2" },
     halfMetresNote:
       "Eksempel: et hopp på 100,37 m. Med 0,01 m viser linjen under hoppet og resultattabellen 100,37 m, med 0,5 m viser de 100,0 m. Rekordene og listen over repriser viser alltid centimeter.",
-    pointsRule: "Poengberegning",
     pointsRuleName: { centimetre: "per 1 cm", dsj2: "per 0,5 m, som i DSJ2" },
     pointsRuleNote:
       "Eksempel: et hopp på 100,37 m i en K90-bakke. Regnet per 1 cm gir lengden 80,74 poeng, per 0,5 m, som i DSJ2, gir den 80,0 poeng. Et renn som er i gang, regnes ferdig slik det begynte.",

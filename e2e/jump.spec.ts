@@ -53,7 +53,8 @@ test("a whole jump ends in a record that the hill list shows and a reload keeps"
 
   await openMenu(page);
   await openHillList(page, traits);
-  await expect(builtInHill(page)).toHaveAccessibleName(named);
+  // The training list writes the distance with the record's holder, without the word "record".
+  await expect(builtInHill(page)).toHaveAccessibleName(new RegExp(`${landed.distance ?? ""} m, Gracz 1$`));
 });
 
 // A runner that stalled for seconds after the start let the jumper pass the edge before the press of the takeoff.
