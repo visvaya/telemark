@@ -240,6 +240,8 @@ export const messages: Messages = {
     nextRound: (round: number) => `${round}. Durchgang starten`,
     menu: "Menü",
     abandon: "Wettkampf abbrechen",
+    leaveJump: "Wettkampf verlassen",
+
     abandonQuestion: "Wettkampf verlassen?",
     abandonLeave: "Zum Menü (Wettkampf wird gespeichert)",
     abandonEnd: "Wettkampf beenden (Spielstand wird gelöscht)",
@@ -351,7 +353,8 @@ export const messages: Messages = {
     errors: {
       offline: "Keine Verbindung zum Server. Der Rest des Spiels läuft ohne Netz.",
       tooMany: "Zu viele Anfragen in kurzer Zeit: Gleich kannst du es noch einmal versuchen.",
-      failed: "Der Server hat nicht richtig geantwortet. Du kannst es gleich noch einmal versuchen.",
+
+      failed: "Speichern fehlgeschlagen",
       otherRevision:
         "Diese Version des Spiels ist älter als die Herausforderung. Sie startet nach einem Update des Spiels.",
       dayFull: "Für heute nimmt der Server keine neuen Versuche mehr an.",
@@ -927,9 +930,10 @@ export const messages: Messages = {
 
   jumpScreen: {
     pause: "Pause und Einstellungen",
+    pauseTitle: "Pause",
     menuName: "Sprungmenü",
-    pauseKey: "ESC: MENÜ",
-    pauseKeyName: "ESC: MENÜ, Pause und Einstellungen",
+    pauseKey: "esc: pause",
+    pauseKeyName: "esc: pause, pause und einstellungen",
     canvas: (hillLabel: string, controls: ControlScheme, contest = false, letters = true) => {
       const next = contest ? "weiter" : "noch einmal";
       const how = {
@@ -941,18 +945,20 @@ export const messages: Messages = {
       return `Sprung von der Schanze ${hillLabel}. ${how[controls]}`;
     },
     resume: "Zurück zum Spiel",
+    continue: "Weiter",
     held: (touch: boolean) => `Pause. Nach einem ${touch ? "Tipp" : "Klick"} springst du weiter.`,
     resumeKey: " (Esc)",
-    again: "Noch einmal springen",
+    again: "Noch einmal",
     againKey: " (R)",
     watchKey: " (P)",
     keepKey: " (S)",
     changeHill: "Schanze wechseln",
-    exit: "Zum Hauptmenü",
+    scenery: "Szenerie",
+    exit: "Hauptmenü",
     replay: {
       watch: "Letzten Sprung ansehen",
       speed: (speed: string) => `Tempo: ${speed}`,
-      fromStart: "Von Anfang an ansehen",
+      fromStart: "Von vorn",
       end: "Weiterspringen",
       resume: "Zurück zur Wiederholung",
       other: "Zurück zu den Wiederholungen",
@@ -962,6 +968,7 @@ export const messages: Messages = {
       position: "Zeitpunkt der Wiederholung",
       positionValue: (now: string, total: string) => `${now} s von ${total} s`,
       positionShort: (now: string, total: string) => `${now} / ${total}\u00a0s`,
+      positionAt: (seconds) => `${seconds} s`,
       keptLast: "Der letzte Sprung ist unter „Wiederholungen“ gespeichert.",
       alreadyKept: "Dieser Sprung ist schon gespeichert.",
     },
@@ -973,8 +980,8 @@ export const messages: Messages = {
     turnLandscape: "Wenn du das Handy quer drehst, gibt es mehr Platz für den Sprung.",
     padKey: { left: "L", right: "R" },
     padName: (label: string, shown: readonly string[]) => `${label}. ${shown.join(", ")}`,
-    leftPadHints: ["ziehen: Vorlage"],
-    rightPadHints: ["L+R: Absprung", "R: Telemark", "schnell 2x R: schmaler Telemark", "L+R im Flug: zwei Beine"],
+    leftPadHints: ["Vorlage", "Finger schieben"],
+    rightPadHints: ["Landung", "1 Finger: Telemark, 2: beide Füße"],
     leftPadTilt:
       "Linke Bildschirmhälfte: Der erste Daumen auf dem Bildschirm ist die linke Taste, der zweite die rechte",
     leftPad: "Linke Taste: Start und Absprung; im Flug ändert senkrechtes Ziehen die Vorlage",
@@ -1021,14 +1028,19 @@ export const messages: Messages = {
     playerName: "SPIELER 1",
     newRecord: "NEUER REKORD AUF DIESEM GERÄT!",
     recordNew: (distance: string) => `NEU: ${distance} ｍ`,
-    recordOld: (distance: string) => `ALT: ${distance} ｍ`,
+    recordOld: (distance, author) =>
+      author !== undefined && author !== "" ? `ALT: ${distance} m, ${author}` : `ALT: ${distance} m`,
     recordSave: {
       saving: "SPEICHERE...",
       saved: "GESPEICHERT",
       visit: "WEG, SOBALD DIE SEITE ZU IST",
       failed: "SPEICHERN FEHLGESCHLAGEN",
     },
+    startIn: (seconds) => `Start in ${seconds} s`,
     neededToLead: (total: string, distance: string) => `FÜR PLATZ 1: ${total} ｐｋｔ (= ${distance} ｍ)`,
+    contestFirst: (distance, value) => `Sprung 1: ${distance}, ${value}`,
+    contestSum: (value) => `Zusammen ${value} Pkt.`,
+    contestPlace: (place, jumps) => `Platz ${place} nach ${jumps} ${jumps === 1 ? "Sprung" : "Sprüngen"}`,
     contestTotal: (total: string, place: number) => `${total} (${place})`,
     disqualified: (reason: string) => `DISQ. ${reason}`,
     distance: (distance: string) => `${distance}\u2009ｍ`,
@@ -1065,7 +1077,7 @@ export const messages: Messages = {
         nextJump: "L: NOCHMAL",
         onward: "L: WEITER",
         replayReady: "IM MENÜ: SPRUNG ANSEHEN ODER SPEICHERN",
-        start: "L: START",
+        start: "Du kannst starten",
         takeoff: "L+R AN DER KANTE: ABSPRUNG",
         lean: "IN FELD L ZIEHEN: VORLAGE",
         telemark: "R KURZ VOR DEM BODEN: TELEMARK",
@@ -1083,7 +1095,7 @@ export const messages: Messages = {
         nextJump: "BILDSCHIRM ANTIPPEN: NOCHMAL",
         onward: "BILDSCHIRM ANTIPPEN: WEITER",
         replayReady: "IM MENÜ: SPRUNG ANSEHEN ODER SPEICHERN",
-        start: "BILDSCHIRM ANTIPPEN: START",
+        start: "Du kannst starten",
         takeoff: "ZWEI DAUMEN AN DER KANTE: ABSPRUNG",
         lean: "HANDY KIPPEN: VORLAGE",
         telemark: "DAUMEN KURZ VOR DEM BODEN: TELEMARK",

@@ -30,20 +30,23 @@ export const TEXT = {
   resume: "Wróć do gry",
   /** The button over the whole screen while the jump waits for a click. */
   held: /^Pauza\. Po (kliknięciu|dotknięciu) skaczesz dalej\.$/,
-  jumpAgain: /^Skocz jeszcze raz/,
+  jumpAgain: "Jeszcze raz",
   watchReplay: /^Obejrzyj ostatni skok/,
-  replaySpeed: /^Tempo: /,
-  replayFromStart: /^Obejrzyj od początku/,
+  replaySpeed: /^Tempo/,
+  replayFromStart: "Od nowa",
   replayEnd: "Wróć do skakania",
   replayResume: "Wróć do powtórki",
   keepLast: /^Zachowaj ostatni skok/,
   toHills: /^Zmień skocznię/,
-  toMainMenu: "Wyjdź do menu głównego",
+  toMainMenu: "Menu główne",
+  leaveContest: "Wyjdź z zawodów",
   scenery: "Pora dnia",
   weather: "Pogoda",
-  sound: /^Dźwięk: /,
+  sound: /^Dźwięk/,
   leftPad: /^Lewy przycisk/,
   rightPad: "Prawy przycisk",
+  /** The main action in the touch area after a jump. */
+  goOn: /^(Jeszcze raz|Dalej)$/,
 } as const;
 
 /** Key of the save in localStorage and the id of the only hill available without the player's files. */

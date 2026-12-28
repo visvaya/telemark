@@ -68,7 +68,7 @@ export async function goOnAfterJump(page: Page, traits: DeviceTraits): Promise<v
   const board = page.getByRole("heading", { name: /^(Konkurs|Klasyfikacja końcowa)$/, level: 1 });
   for (let attempt = 0; attempt < PRESS_LIMIT && !(await board.isVisible()); attempt++) {
     if (traits.touch) {
-      const left = await centerOf(button(page, TEXT.leftPad));
+      const left = await centerOf(page.locator(".touch-pad-left"));
       await page.touchscreen.tap(left.x, left.y);
     } else {
       const middle = await centerOf(jumpCanvas(page));

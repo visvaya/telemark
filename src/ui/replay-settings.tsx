@@ -2,6 +2,7 @@ import { useId, useRef, useState } from "react";
 import { REPLAY_SETTING_RANGES, type ReplaySettings, type Settings } from "../storage/save-data";
 import { UI_TEXT } from "../text/ui-text";
 import { typedPositive } from "./typed-number";
+import { RowLabel } from "./row-label";
 
 const T = () => UI_TEXT.settings.replays;
 const R = REPLAY_SETTING_RANGES;
@@ -18,6 +19,8 @@ interface Props {
 /** The two switches with a note: the jump menu leaves the note out, because it takes much room there. */
 interface NoteProps {
   note?: boolean;
+  /** A row of the pause menu, with its value at the right end. */
+  rows?: boolean;
 }
 
 const clamp = (value: number, min: number, max: number): number => Math.min(max, Math.max(min, value));
@@ -61,7 +64,6 @@ function CleanupRule(p: {
       </label>
       <input
         type="number"
-        aria-label={p.label}
         disabled={!on}
         min={p.min}
         max={p.max}
@@ -78,7 +80,7 @@ function CleanupRule(p: {
 }
 
 /** Shows or hides the slider under the picture of a replay, with a note that says what the slider does (unless `note` is false). */
-export function ReplaySliderToggle({ replays, onSettings, note = true }: Props & NoteProps) {
+export function ReplaySliderToggle({ replays, onSettings, note = true, rows = false }: Props & NoteProps) {
   const noteId = useId();
   return (
     <>
@@ -88,7 +90,7 @@ export function ReplaySliderToggle({ replays, onSettings, note = true }: Props &
         aria-describedby={note ? noteId : undefined}
         onClick={() => onSettings({ replays: { ...replays, slider: !replays.slider } })}
       >
-        {replays.slider ? T().sliderOn : T().sliderOff}
+        <RowLabel text={replays.slider ? T().sliderOn : T().sliderOff} rows={rows} />
       </button>
       {note && (
         <p className="note" id={noteId}>
@@ -104,6 +106,7 @@ export function RecordGhostToggle({
   recordGhost,
   onSettings,
   note = true,
+  rows = false,
 }: { recordGhost: boolean } & Pick<Props, "onSettings"> & NoteProps) {
   const noteId = useId();
   return (
@@ -114,7 +117,7 @@ export function RecordGhostToggle({
         aria-describedby={note ? noteId : undefined}
         onClick={() => onSettings({ recordGhost: !recordGhost })}
       >
-        {recordGhost ? T().ghostOn : T().ghostOff}
+        <RowLabel text={recordGhost ? T().ghostOn : T().ghostOff} rows={rows} />
       </button>
       {note && (
         <p className="note" id={noteId}>

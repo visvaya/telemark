@@ -115,23 +115,23 @@ test("the jump screen is operated with the keyboard alone: Escape opens its menu
     expect.stringMatching(TEXT.jumpAgain),
     // Unavailable before the first jump has ended, but still reached, so a screen reader can tell it is there.
     // Each names its key, as the new jump does.
-    expect.stringMatching(/^Obejrzyj ostatni skok \(P\)$/),
-    expect.stringMatching(/^Zachowaj ostatni skok \(S\)$/),
+    expect.stringMatching(/^Obejrzyj ostatni skok$/),
+    expect.stringMatching(/^Zachowaj ostatni skok$/),
     "Jak skakać",
     expect.stringMatching(TEXT.toHills),
     "Mniejsza czułość",
     "Większa czułość",
-    TEXT.scenery,
+    expect.stringContaining(TEXT.scenery),
     TEXT.weather,
     expect.stringMatching(TEXT.sound),
   ]);
 
   const sound = button(page, TEXT.sound);
-  await expect(sound).toHaveText("Dźwięk: wł.");
+  await expect(sound).toHaveText("Dźwięk: włączony");
   // The name states the value, so the button does not also claim to be pressed.
   await expect(sound).not.toHaveAttribute("aria-pressed");
   await page.keyboard.press("Space");
-  await expect(sound).toHaveText("Dźwięk: wył.");
+  await expect(sound).toHaveText("Dźwięk: wyłączony");
   await expect(sound).toBeFocused();
   await expectVisibleFocus(page);
 

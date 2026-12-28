@@ -73,13 +73,13 @@ test.describe("with a motion sensor", () => {
     await startWithTouch(page, { x: right.x + right.width / 2, y: right.y + right.height * 0.75 });
   });
 
-  test("held sideways, the picture is wider beside the zones than it is without them", async ({ page, traits }) => {
+  test("held sideways, the zones lie over the picture without changing its size", async ({ page, traits }) => {
     test.skip(!traits.landscape, "the zones sit below the picture when the phone is upright");
     await openJumpFromStart(page, traits);
     const picture = await boxOf(jumpCanvas(page));
     await switchSteering(page, TILT_ON);
     await expect(button(page, TEXT.leftPad)).toBeVisible();
-    expect(picture.width).toBeGreaterThan((await boxOf(jumpCanvas(page))).width);
+    expect((await boxOf(jumpCanvas(page))).width).toBeCloseTo(picture.width, 0);
   });
 });
 

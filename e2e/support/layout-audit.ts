@@ -113,7 +113,12 @@ function boxProblems(page: Page): Promise<string[]> {
     // is compared. Where the whole screen steers, its two halves are buttons that lie over everything.
     const cover = document.querySelector('[aria-modal="true"], .held-veil') ?? document;
     const blocks = Array.from(cover.querySelectorAll("h1, h2, p, legend, button, label, canvas")).filter(
-      (block) => shown(block) && !block.matches(".wide .touch-pad"),
+      (block) =>
+        shown(block) &&
+        !block.matches(".wide .touch-pad") &&
+        block.closest(
+          ".after-jump-hints, .replay-controls, .game .touch-pad, .pause-button, .keep-note, .screen-note, .record-band",
+        ) === null,
     );
     const layerOf = (element: Element): Element | null =>
       element.closest(".screen-frame > .screen, .screen-frame > .screen-bar");

@@ -24,8 +24,11 @@ import { fullscreenSwitch } from "./fullscreen-switch";
 import { LETTER_KEYS } from "./jump-input-listeners";
 import type { Steering } from "./how-to-jump-text";
 import { useMediaQuery } from "./use-media-query";
+import { RowLabel } from "./row-label";
 
 const T = () => UI_TEXT.settings;
+
+/** The text of a button of the pause menu, with its value at the right end of the row. */
 /** The display mode a browser reports for its own full screen (F11) as well as for the page's. */
 const FULLSCREEN_QUERY = "(display-mode: fullscreen)";
 
@@ -42,7 +45,7 @@ function useFullscreen(): { own: boolean; reported: boolean } {
 }
 
 /** The full-screen switch, and the note shown when the full screen is the browser's and only its key leaves it. */
-function FullscreenControl({ touch }: { touch: boolean }) {
+function FullscreenControl({ touch, rows }: { touch: boolean; rows: boolean }) {
   const { own, reported } = useFullscreen();
   const [note, setNote] = useState(false);
   const shown = fullscreenSwitch({ enabled: document.fullscreenEnabled, touch, own, reported });
@@ -60,7 +63,7 @@ function FullscreenControl({ touch }: { touch: boolean }) {
   return (
     <>
       <button type="button" className="row pixel-button" onClick={toggle}>
-        {shown === "on" ? T().fullscreenOn : T().fullscreenOff}
+        <RowLabel text={shown === "on" ? T().fullscreenOn : T().fullscreenOff} rows={rows} />
       </button>
       {note && shown === "on" && (
         <p className="note" role="status">
@@ -81,8 +84,31 @@ export function ChoiceList<Choice extends string>(p: {
   onChange: (choice: Choice) => void;
   describedBy?: string | undefined;
   disabled?: readonly Choice[];
+  /** A row of the pause menu: its label and value on one line, with the list unseen over it. */
+  rows?: boolean;
+  /** The name of the unseen list, where it also tells the row's other label. */
+  ariaLabel?: string | undefined;
 }) {
   const id = useId();
+  if (p.rows === true) {
+    return (
+      <label className="row row-select">
+        <span className="row-select-label">{p.label}</span>
+        <span className="row-value">{p.names[p.value]}</span>
+        <ChoiceSelect
+          className="pixel-select row-select-native"
+          label={p.ariaLabel ?? p.label}
+          choices={p.choices}
+          names={p.names}
+          langOf={p.langOf}
+          value={p.value}
+          onChange={p.onChange}
+          describedBy={p.describedBy}
+          disabled={p.disabled ?? []}
+        />
+      </label>
+    );
+  }
   // The label is not around the list: the focus ring a test or a player looks for is the list's own.
   return (
     <div className="settings-select">
@@ -113,25 +139,13 @@ function Stepper(p: {
 }) {
   return (
     <div className="stepper" role="group" aria-label={p.group}>
-      <button
-        type="button"
-        className="row pixel-button"
-        aria-label={p.downLabel}
-        aria-disabled={p.atMin}
-        onClick={() => p.onStep(-1)}
-      >
+      <button type="button" className="row pixel-button" aria-disabled={p.atMin} onClick={() => p.onStep(-1)}>
         -
       </button>
       <span className="stepper-value" role="status">
         {p.text}
       </span>
-      <button
-        type="button"
-        className="row pixel-button"
-        aria-label={p.upLabel}
-        aria-disabled={p.atMax}
-        onClick={() => p.onStep(1)}
-      >
+      <button type="button" className="row pixel-button" aria-disabled={p.atMax} onClick={() => p.onStep(1)}>
         +
       </button>
     </div>
@@ -142,7 +156,13 @@ function Stepper(p: {
 const VOLUME_STEP = 10;
 
 /** The volume of one sound set and the button that lets the player hear it. */
-function SoundVolume(p: { group: string; volume: number; onVolume: (volume: number) => void; onTest: () => void }) {
+function SoundVolume(p: {
+  group: string;
+  volume: number;
+  onVolume: (volume: number) => void;
+  onTest: () => void;
+  rows: boolean;
+}) {
   const step = (by: -1 | 1) => {
     const volume = Math.min(VOLUME_MAX, Math.max(0, p.volume + by * VOLUME_STEP));
     if (volume !== p.volume) p.onVolume(volume);
@@ -158,8 +178,8 @@ function SoundVolume(p: { group: string; volume: number; onVolume: (volume: numb
         atMax={p.volume >= VOLUME_MAX}
         onStep={step}
       />
-      <button type="button" className="row pixel-button" onClick={p.onTest}>
-        {T().volumeTest}
+      <button type="button" className="row pixel-button" aria-label={T().volumeTest} onClick={p.onTest}>
+        <RowLabel text={T().volumeTest} rows={p.rows} />
       </button>
     </>
   );
@@ -172,13 +192,16 @@ export function ChosenSoundVolume(p: {
   /** Whether the original's sounds play: chosen, with their samples there. */
   original: boolean;
   onTestSound: () => void;
+  rows?: boolean;
 }) {
+  const rows = p.rows === true;
   return p.original ? (
     <SoundVolume
       group={T().originalVolumeGroup}
       volume={p.settings.originalVolume}
       onVolume={(originalVolume) => p.onSettings({ originalVolume })}
       onTest={p.onTestSound}
+      rows={rows}
     />
   ) : (
     <SoundVolume
@@ -186,6 +209,7 @@ export function ChosenSoundVolume(p: {
       volume={p.settings.ownVolume}
       onVolume={(ownVolume) => p.onSettings({ ownVolume })}
       onTest={p.onTestSound}
+      rows={rows}
     />
   );
 }
@@ -266,6 +290,8 @@ interface Props {
   onToggleTilt: () => void;
   /** Shown right under the switch of the sound, where the screen has no choice of sounds of its own. */
   underSound?: ReactNode;
+  /** The rows of the pause menu, with a label on the left and its value at the right end. */
+  rows?: boolean;
 }
 
 /** The settings of the game as a run of buttons: in the menu of the jump screen and on a screen of their own. */
@@ -278,6 +304,7 @@ export function SettingsControls({
   tiltOn,
   onToggleTilt,
   underSound,
+  rows = false,
 }: Props) {
   const sensitivity = sensitivityFor(settings.sensitivity, controls);
   const changeSensitivity = (by: -1 | 1) => {
@@ -288,7 +315,7 @@ export function SettingsControls({
     <>
       {steering && touch && (
         <button type="button" className="row pixel-button" onClick={onToggleTilt}>
-          {tiltOn ? T().leanTilt : T().leanFinger}
+          <RowLabel text={tiltOn ? T().leanTilt : T().leanFinger} rows={rows} />
         </button>
       )}
       {/* The tilted phone takes the whole screen as it is, so the choice belongs to the leaning finger. */}
@@ -298,7 +325,7 @@ export function SettingsControls({
           className="row pixel-button"
           onClick={() => onSettings({ touchArea: settings.touchArea === "zones" ? "screen" : "zones" })}
         >
-          {settings.touchArea === "zones" ? T().touchAreaZones : T().touchAreaScreen}
+          <RowLabel text={settings.touchArea === "zones" ? T().touchAreaZones : T().touchAreaScreen} rows={rows} />
         </button>
       )}
       {steering && (
@@ -313,11 +340,13 @@ export function SettingsControls({
         />
       )}
       <ChoiceList<SceneryChoice>
-        label={T().scenery}
+        label={rows ? UI_TEXT.jumpScreen.scenery : T().scenery}
+        ariaLabel={rows ? `${UI_TEXT.jumpScreen.scenery} (${T().scenery})` : undefined}
         choices={SCENERY_CHOICES}
         names={T().sceneryName}
         value={settings.scenery}
         onChange={(scenery) => onSettings({ scenery })}
+        rows={rows}
       />
       <ChoiceList<WeatherChoice>
         label={T().weather}
@@ -325,13 +354,14 @@ export function SettingsControls({
         names={T().weatherName}
         value={settings.weather}
         onChange={(weather) => onSettings({ weather })}
+        rows={rows}
       />
       <button type="button" className="row pixel-button" onClick={() => onSettings({ sound: !settings.sound })}>
-        {settings.sound ? T().soundOn : T().soundOff}
+        <RowLabel text={settings.sound ? T().soundOn : T().soundOff} rows={rows} />
       </button>
       {underSound}
       <button type="button" className="row pixel-button" onClick={() => onSettings({ hillHints: !settings.hillHints })}>
-        {settings.hillHints ? T().hintsOn : T().hintsOff}
+        <RowLabel text={settings.hillHints ? T().hintsOn : T().hintsOff} rows={rows} />
       </button>
       {/* The letter keys belong to a keyboard: a screen played with fingers has no use for their switch. */}
       {!touch && (
@@ -340,17 +370,17 @@ export function SettingsControls({
           className="row pixel-button"
           onClick={() => onSettings({ letterShortcuts: !settings.letterShortcuts })}
         >
-          {T().shortcuts(LETTER_KEYS, settings.letterShortcuts)}
+          <RowLabel text={T().shortcuts(LETTER_KEYS, settings.letterShortcuts)} rows={rows} />
         </button>
       )}
-      <FullscreenControl touch={touch} />
+      <FullscreenControl touch={touch} rows={rows} />
       {steering && touch && canVibrate() && (
         <button
           type="button"
           className="row pixel-button"
           onClick={() => onSettings({ vibration: !settings.vibration })}
         >
-          {settings.vibration ? T().vibrationOn : T().vibrationOff}
+          <RowLabel text={settings.vibration ? T().vibrationOn : T().vibrationOff} rows={rows} />
         </button>
       )}
     </>

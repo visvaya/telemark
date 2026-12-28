@@ -68,7 +68,7 @@ test("sound starts when the jump screen opens and the sound switch silences it",
 
   await openJumpControls(page, traits);
   await press(button(page, TEXT.sound), traits);
-  await expect(button(page, TEXT.sound)).toHaveText("Dźwięk: wył.");
+  await expect(button(page, TEXT.sound)).toHaveText("Dźwięk: wyłączony");
   await closeJumpControls(page, traits);
   // Behind the menu the wind is hushed anyway, so it is given time to come back before the silence counts.
   // oxlint-disable-next-line playwright/no-wait-for-timeout -- the point is that no sound starts in this time
@@ -94,7 +94,7 @@ test("with sound switched off in the saved settings a new visit stays silent", a
   await openJumpFromStart(page, traits);
   await openJumpControls(page, traits);
   await press(button(page, TEXT.sound), traits);
-  await expect(button(page, TEXT.sound)).toHaveText("Dźwięk: wył.");
+  await expect(button(page, TEXT.sound)).toHaveText("Dźwięk: wyłączony");
 
   await openJumpFromStart(page, traits);
   await firstGesture(page, traits);

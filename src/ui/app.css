@@ -688,71 +688,8 @@ h2 {
 }
 
 /* The slider of a replay, under the picture: it follows the replay, and moving it goes to a moment of it. */
-.replay-bar {
-  grid-area: bar;
-  flex: none;
-  align-self: center;
-  justify-self: center;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  width: min(100%, 720px);
-  padding: 0 8px;
-  font-size: clamp(14px, 3.8vw, 18px);
-  color: var(--tone-white);
-}
-
-.replay-bar input {
-  appearance: none;
-  flex: 1;
-  min-width: 0;
-  height: 44px;
-  margin: 0;
-  background: transparent;
-  cursor: pointer;
-  touch-action: none;
-}
-
-.replay-bar input::-webkit-slider-runnable-track {
-  height: 6px;
-  background: var(--frame);
-}
-
-.replay-bar input::-moz-range-track {
-  height: 6px;
-  background: var(--frame);
-}
-
-.replay-bar input::-webkit-slider-thumb {
-  appearance: none;
-  width: 18px;
-  height: 30px;
-  margin-top: -12px;
-  background: var(--tone-yellow);
-  border: 3px solid var(--panel);
-  border-radius: 0;
-}
-
-.replay-bar input::-moz-range-thumb {
-  box-sizing: border-box;
-  width: 18px;
-  height: 30px;
-  background: var(--tone-yellow);
-  border: 3px solid var(--panel);
-  border-radius: 0;
-}
-
-.replay-bar input:focus-visible {
-  outline: 3px solid var(--tone-yellow);
-  outline-offset: 2px;
-}
 
 /* As wide as its longest time, so the slider does not move while the time counts. */
-.replay-bar-time {
-  flex: none;
-  min-width: 11ch;
-  text-align: right;
-}
 
 /*
  * The colours and the preview of the jumper side by side when the screen has room for both, which a phone held
@@ -1061,27 +998,6 @@ h2 {
   color: var(--tone-yellow);
 }
 
-.game {
-  position: fixed;
-  inset: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
-  background: var(--bg);
-  touch-action: none;
-  user-select: none;
-}
-
-.game canvas {
-  display: block;
-  image-rendering: pixelated;
-  image-rendering: crisp-edges;
-  cursor: crosshair;
-}
-
 .sr-only {
   position: absolute;
   width: 1px;
@@ -1089,16 +1005,6 @@ h2 {
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
-}
-
-.game-stage {
-  flex: 1 1 auto;
-  align-self: stretch;
-  min-height: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  position: relative;
 }
 
 /* What became of a jump kept with the S key, over the top of the picture area for a few seconds. */
@@ -1136,108 +1042,11 @@ h2 {
   pointer-events: none;
 }
 
-.game-toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 8px;
-  padding: 0 8px 8px;
-}
-
-.game-toolbar .pixel-button {
-  font-size: var(--menu-item-size);
-  background: var(--panel);
-  border-color: var(--frame);
-}
-
-.record {
-  color: var(--tone-yellow);
-}
-
 /* Touch layout: pads beside the field in landscape (C1), below it in portrait (C2). */
-.game.touch {
-  display: grid;
-  gap: 8px;
-  padding: max(8px, var(--safe-top)) max(8px, var(--safe-right)) max(8px, var(--safe-bottom)) max(8px, var(--safe-left));
-}
-
-.game.touch .game-stage {
-  grid-area: stage;
-}
-
-.touch-pad {
-  all: unset;
-  box-sizing: border-box;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  width: 100%;
-  height: 100%;
-  min-width: 44px;
-  min-height: 44px;
-  align-self: stretch;
-  justify-self: stretch;
-  border: 3px solid var(--tone-yellow);
-  background: var(--panel);
-  color: var(--tone-yellow);
-  font-family: inherit;
-  touch-action: none;
-  user-select: none;
-  -webkit-user-select: none;
-  -webkit-touch-callout: none;
-}
 
 /* The browser's own flash over a touched button would dim half of the screen with tilt steering. */
-.touch-pad {
-  -webkit-tap-highlight-color: transparent;
-}
-
-.touch-pad:active {
-  background: var(--touch-pressed);
-}
-
-.touch-pad-key {
-  font-size: 40px;
-}
-
-.touch-pad-hint {
-  padding: 0 10px;
-  font-size: 13px;
-  line-height: 1.6;
-  color: var(--tone-grey);
-  text-align: center;
-}
-
-.touch-pad-left {
-  grid-area: padL;
-}
-
-.touch-pad-right {
-  grid-area: padR;
-}
-
-.pause-button {
-  all: unset;
-  box-sizing: border-box;
-  grid-area: pause;
-  display: none;
-  align-items: center;
-  justify-content: center;
-  width: 44px;
-  height: 44px;
-  border: 3px solid var(--frame);
-  color: var(--tone-white);
-  cursor: pointer;
-}
 
 /* On a desktop the button names the key that opens the menu. */
-.game:not(.touch) .pause-button {
-  width: auto;
-  padding: 0 10px;
-  font-size: 14px;
-}
 
 /*
  * A short note over the jump screen (the motion sensor, turning the phone): beside the pause button, where the
@@ -1268,21 +1077,8 @@ h2 {
 }
 
 /* During a replay the zones keep their place but are not there for the fingers. */
-.touch-pad-idle {
-  visibility: hidden;
-}
-
-.pause-button:focus-visible {
-  border-color: var(--tone-yellow);
-}
 
 /* The buttons open from the pause button (and from Escape), so the picture keeps its space. */
-.game .pause-button {
-  display: flex;
-  /* Over the button that covers the screen while the jump waits, so the menu stays in reach. */
-  position: relative;
-  z-index: 1;
-}
 
 /* The jump waits after the mouse or the focus was taken from it: a press anywhere goes on. */
 .held-veil {
@@ -1311,10 +1107,6 @@ h2 {
   border-color: var(--tone-yellow);
 }
 
-.game .game-toolbar {
-  display: none;
-}
-
 /* The page behind the open menu stays still while the menu scrolls. */
 @supports selector(:has(a)) {
   html:has(.game.menu-open) {
@@ -1323,43 +1115,8 @@ h2 {
 }
 
 /* The menu scrolls when it does not fit (short landscape screens); it is centred when it does. */
-.game.menu-open .game-toolbar {
-  position: fixed;
-  inset: 0;
-  z-index: 1;
-  display: flex;
-  flex-direction: column;
-  flex-wrap: nowrap;
-  align-items: center;
-  justify-content: flex-start;
-  gap: 10px;
-  /*
-   * The status bar and the cut-outs stay outside the scrolling area: a transparent border as wide as each of
-   * them, so a button that is scrolled away is cut off at their edge and never shows under them. The bar of
-   * system gestures at the bottom does not: the list reaches the bottom edge and its last button comes to rest
-   * above the bar, passing under it while the list scrolls, as lists do on a phone.
-   */
-  padding: 16px 16px calc(16px + var(--safe-bottom));
-  border: solid transparent;
-  border-width: var(--safe-top) var(--safe-right) 0 var(--safe-left);
-  overflow-y: auto;
-  overscroll-behavior: none;
-  touch-action: pan-y;
-  background: var(--menu-toolbar-bg);
-}
-
-.game.menu-open .game-toolbar > :first-child {
-  margin-top: auto;
-}
-
-.game.menu-open .game-toolbar > :last-child {
-  margin-bottom: auto;
-}
 
 /* The question heads the menu, where the pause button shows through at the top left: its text stays clear of it. */
-.tilt-question .note {
-  padding-inline: 40px;
-}
 
 /* The instructions: a term and what it means, one under the other, as wide as the menu. */
 .how-to {
@@ -1521,171 +1278,25 @@ h2 {
   color: var(--tone-white);
 }
 
-.game.menu-open .game-toolbar .stepper {
-  flex: none;
-  width: min(100%, 420px);
-}
-
-.game.menu-open .game-toolbar .stepper .stepper-value {
-  flex: 1;
-}
-
 /* All menu buttons share one width, so the column reads as a list. */
-.game.menu-open .game-toolbar .pixel-button {
-  flex: none;
-  width: min(100%, 420px);
-  justify-content: center;
-  text-align: center;
-}
 
 /* The two buttons of a stepper stay as wide as a finger needs. */
-.game.menu-open .game-toolbar .stepper .pixel-button {
-  width: auto;
-  min-width: 56px;
-}
-
-.game.menu-open .game-toolbar .settings-select {
-  flex: none;
-  width: min(100%, 420px);
-}
-
-.game.menu-open .game-toolbar .settings-select .pixel-select {
-  width: 100%;
-  /* The size of the menu's buttons, never under 16 px, below which Safari on an iPhone zooms into a field. */
-  font-size: var(--menu-item-size);
-}
-
-.game.menu-open .game-toolbar .note {
-  width: min(100%, 420px);
-  text-align: center;
-}
 
 /* The version and, above it, the note of a waiting release: one block of the menu's column, centred. */
-.game.menu-open .game-toolbar .version-block {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 10px;
-  width: min(100%, 420px);
-}
 
 /* The version of the game sits on a background of its own, like the buttons: the picture shows through the menu. */
-.game.menu-open .game-toolbar .version-note {
-  width: auto;
-  padding: 0 8px;
-  background: var(--bg);
-}
-
-@media (orientation: landscape) {
-  .game.touch {
-    grid-template-columns: minmax(96px, 1fr) minmax(0, 4fr) minmax(96px, 1fr);
-    grid-template-rows: auto minmax(0, 1fr);
-    grid-template-areas:
-      "pause stage padR"
-      "padL stage padR";
-  }
-
-  .game.touch.with-bar {
-    grid-template-rows: auto minmax(0, 1fr) auto;
-    grid-template-areas:
-      "pause stage padR"
-      "padL stage padR"
-      "padL bar padR";
-  }
-}
 
 /*
  * Tilt steering, or a finger on the whole screen: no zones. The two halves of the screen take the touches, unseen,
  * and the picture takes the room the zones had. The pause button stays above them.
  */
-.game.touch.wide .touch-pad {
-  position: fixed;
-  top: 0;
-  bottom: 0;
-  width: 50%;
-  height: auto;
-  border: 0;
-  background: transparent;
-}
-
-.game.touch.wide .touch-pad:active {
-  background: transparent;
-}
-
-.game.touch.wide .touch-pad-key {
-  display: none;
-}
-
-.game.touch.wide .touch-pad-left {
-  left: 0;
-}
-
-.game.touch.wide .touch-pad-right {
-  right: 0;
-}
 
 /*
  * No touch zones (a mouse, or the whole screen steering): the picture has the whole screen, centred, and the
  * pause button lies in its corner, above the halves of the screen and clear of the cut-outs.
  */
-.game.touch.wide {
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: minmax(0, 1fr);
-  grid-template-areas: "stage";
-}
 
 /* A replay with its slider: the slider takes a row under the picture. */
-.game.touch.wide.with-bar {
-  grid-template-rows: minmax(0, 1fr) auto;
-  grid-template-areas:
-    "stage"
-    "bar";
-}
-
-.game.wide .pause-button {
-  position: fixed;
-  /* A little room from the corner of the picture, which starts where the cut-outs of the screen end. */
-  top: calc(max(8px, var(--safe-top)) + 6px);
-  left: calc(max(8px, var(--safe-left)) + 6px);
-  z-index: 1;
-  background: var(--overlay-bg);
-}
-
-@media (orientation: portrait) {
-  .game.touch {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    grid-template-rows: auto minmax(0, 45%) minmax(0, 1fr);
-    grid-template-areas:
-      "pause pause"
-      "stage stage"
-      "padL padR";
-  }
-
-  /* On the left, where it is with every other way of steering and in landscape. */
-  .game.touch .pause-button {
-    justify-self: start;
-  }
-
-  /*
-   * A replay takes no hands: in portrait the zones under the picture leave the layout and the picture is centred
-   * in the screen. The picture keeps its size, which the width of the screen sets in portrait.
-   */
-  .game.touch.replaying:not(.wide) {
-    grid-template-rows: auto minmax(0, 1fr) 0;
-  }
-
-  .game.touch.replaying .touch-pad {
-    display: none;
-  }
-
-  .game.touch.with-bar:not(.wide) {
-    grid-template-rows: auto minmax(0, 1fr) auto;
-    grid-template-areas:
-      "pause pause"
-      "stage stage"
-      "bar bar";
-  }
-}
 
 /*
  * The screens in the jump picture's letters (fonts.css, "Telemark Screen"). Headings, section labels and everything

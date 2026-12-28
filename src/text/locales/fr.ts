@@ -249,6 +249,8 @@ export const messages: Messages = {
     nextRound: (round) => `Lancer la ${ordinal(round)} manche`,
     menu: "Menu",
     abandon: "Interrompre la compétition",
+    leaveJump: "Quitter la compétition",
+
     abandonQuestion: "Quitter la compétition\u00a0?",
     abandonLeave: "Aller au menu (la compétition sera enregistrée)",
     abandonEnd: "Terminer la compétition (la sauvegarde sera supprimée)",
@@ -361,7 +363,8 @@ export const messages: Messages = {
     errors: {
       offline: "Pas de connexion au serveur. Le reste du jeu fonctionne sans réseau.",
       tooMany: "Trop de demandes en peu de temps\u00a0: tu pourras réessayer dans un instant.",
-      failed: "Le serveur n’a pas répondu correctement. Tu peux réessayer dans un instant.",
+
+      failed: "Échec de l'enregistrement",
       otherRevision:
         "Cette version du jeu est plus ancienne que le défi. Le défi s’ouvrira après la mise à jour du jeu.",
       dayFull: "Le serveur n’accepte plus de nouveaux essais aujourd’hui.",
@@ -934,9 +937,10 @@ export const messages: Messages = {
 
   jumpScreen: {
     pause: "Pause et réglages",
+    pauseTitle: "Pause",
     menuName: "Menu du saut",
-    pauseKey: "ESC\u00a0: MENU",
-    pauseKeyName: "ESC\u00a0: MENU, pause et réglages",
+    pauseKey: "esc: pause",
+    pauseKeyName: "esc: pause, pause et réglages",
     canvas: (hillLabel, controls, contest = false, letters = true) => {
       const next = contest ? "suite" : "encore une fois";
       const how = {
@@ -948,18 +952,20 @@ export const messages: Messages = {
       return `Saut sur le tremplin ${hillLabel}. ${how[controls]}`;
     },
     resume: "Revenir au jeu",
+    continue: "Continuer",
     held: (touch) => `Pause. ${touch ? "Touche l'écran" : "Clique"} pour continuer.`,
     resumeKey: " (Esc)",
-    again: "Sauter encore une fois",
+    again: "Encore",
     againKey: " (R)",
     watchKey: " (P)",
     keepKey: " (S)",
     changeHill: "Changer de tremplin",
-    exit: "Aller au menu principal",
+    scenery: "Décor",
+    exit: "Menu principal",
     replay: {
       watch: "Revoir le dernier saut",
       speed: (speed) => `Vitesse\u00a0: ${speed}`,
-      fromStart: "Revoir depuis le début",
+      fromStart: "Depuis le début",
       end: "Revenir aux sauts",
       resume: "Revenir au replay",
       other: "Revenir aux replays",
@@ -969,6 +975,7 @@ export const messages: Messages = {
       position: "Moment du replay",
       positionValue: (now, total) => `${now} s sur ${total} s`,
       positionShort: (now, total) => `${now} / ${total}\u00a0s`,
+      positionAt: (seconds) => `${seconds} s`,
       keptLast: "Le dernier saut est gardé sur l'écran «\u00a0Replays\u00a0».",
       alreadyKept: "Ce saut est déjà gardé.",
     },
@@ -980,13 +987,8 @@ export const messages: Messages = {
     turnLandscape: "En tournant le téléphone à l'horizontale, tu auras plus de place pour le saut.",
     padKey: { left: "G", right: "D" },
     padName: (label, shown) => `${label}. ${shown.join(", ")}`,
-    leftPadHints: ["glisser\u00a0: inclinaison"],
-    rightPadHints: [
-      "G+D\u00a0: impulsion",
-      "D\u00a0: télémark",
-      "vite D encore\u00a0: télémark serré",
-      "G+D en vol\u00a0: deux pieds",
-    ],
+    leftPadHints: ["Incliner", "glisser le doigt"],
+    rightPadHints: ["Atterrir", "1 doigt : télémark, 2 : deux pieds"],
     leftPadTilt:
       "Moitié gauche de l'écran\u00a0: le premier pouce posé est le bouton gauche, le second le bouton droit",
     leftPad: "Bouton gauche\u00a0: départ et impulsion\u00a0; en vol, glisser verticalement incline le sauteur",
@@ -1033,14 +1035,19 @@ export const messages: Messages = {
     playerName: "JOUEUR 1",
     newRecord: "NOUVEAU RECORD SUR CET APPAREIL !",
     recordNew: (distance) => `NOUVEAU : ${distance} ｍ`,
-    recordOld: (distance) => `ANCIEN : ${distance} ｍ`,
+    recordOld: (distance, author) =>
+      author !== undefined && author !== "" ? `ANCIEN : ${distance} m, ${author}` : `ANCIEN : ${distance} m`,
     recordSave: {
       saving: "ENREGISTREMENT...",
       saved: "ENREGISTRÉ",
       visit: "PERDU À LA FERMETURE DE LA PAGE",
       failed: "ÉCHEC DE L'ENREGISTREMENT",
     },
+    startIn: (seconds) => `Départ : ${seconds} s`,
     neededToLead: (points, distance) => `POUR MENER : ${points} ｐｔ (= ${distance} ｍ)`,
+    contestFirst: (distance, points) => `Saut 1 : ${distance}, ${points}`,
+    contestSum: (points) => `Total ${points} pts`,
+    contestPlace: (place, jumps) => `${place}e place après ${jumps} ${jumps === 1 ? "saut" : "sauts"}`,
     contestTotal: (points, place) => `${points} (${place})`,
     disqualified: (reason) => `DISQ. ${reason}`,
     distance: (distance) => `${distance}\u2009ｍ`,
@@ -1077,7 +1084,7 @@ export const messages: Messages = {
         nextJump: "G : ENCORE UNE FOIS",
         onward: "G : SUITE",
         replayReady: "MENU : REVOIR OU GARDER LE SAUT",
-        start: "G : DÉPART",
+        start: "Tu peux partir",
         takeoff: "G+D À LA TABLE : IMPULSION",
         lean: "GLISSE DANS LA ZONE G : INCLINAISON",
         telemark: "D JUSTE AVANT LE SOL : TÉLÉMARK",
@@ -1095,7 +1102,7 @@ export const messages: Messages = {
         nextJump: "TOUCHE L'ÉCRAN : ENCORE UNE FOIS",
         onward: "TOUCHE L'ÉCRAN : SUITE",
         replayReady: "MENU : REVOIR OU GARDER LE SAUT",
-        start: "TOUCHE L'ÉCRAN : DÉPART",
+        start: "Tu peux partir",
         takeoff: "DEUX POUCES À LA TABLE : IMPULSION",
         lean: "PENCHE LE TÉLÉPHONE : INCLINAISON",
         telemark: "POUCE JUSTE AVANT LE SOL : TÉLÉMARK",

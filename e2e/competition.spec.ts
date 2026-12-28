@@ -245,7 +245,7 @@ test("the tap that goes on after a jump presses nothing on the board that comes 
   await expect(jumpCanvas(page)).toBeVisible();
   await playJump(page, traits);
   const clicks = await countClicks(page);
-  const zone = await centerOf(button(page, TEXT.leftPad));
+  const zone = await centerOf(page.locator(".touch-pad-left"));
   const devTools = await page.context().newCDPSession(page);
   await devTools.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [zone] });
   await expect(page.getByRole("table", { name: "Wyniki po 1. serii" })).toBeVisible();
@@ -340,11 +340,11 @@ test("leaving a competition jump asks first", async ({ page, traits }) => {
   await press(button(page, TEXT.pause), traits);
   await expect(button(page, TEXT.jumpAgain)).toHaveCount(0);
   await expect(button(page, TEXT.toHills)).toHaveCount(0);
-  await press(button(page, TEXT.toMainMenu), traits);
+  await press(button(page, TEXT.leaveContest), traits);
   await expect(backButton(page)).toBeFocused();
   await press(backButton(page), traits);
-  await expect(button(page, TEXT.toMainMenu)).toBeFocused();
-  await press(button(page, TEXT.toMainMenu), traits);
+  await expect(button(page, TEXT.leaveContest)).toBeFocused();
+  await press(button(page, TEXT.leaveContest), traits);
   await press(button(page, TEXT.contestAbandonYes), traits);
   await expect(page.getByRole("heading", { name: TEXT.menuHeading })).toBeVisible();
 });
@@ -355,14 +355,14 @@ test("the question about leaving is gone when the menu is closed and opened agai
   await press(button(page, TEXT.contestStart), traits);
   await press(button(page, /^Dalej: skacze Gracz 1/), traits);
   await press(button(page, TEXT.pause), traits);
-  await press(button(page, TEXT.toMainMenu), traits);
+  await press(button(page, TEXT.leaveContest), traits);
   await expect(backButton(page)).toBeVisible();
   await press(button(page, TEXT.resume), traits);
   await expect(button(page, TEXT.resume)).toBeHidden();
   await press(button(page, TEXT.pause), traits);
   await expect(button(page, TEXT.resume)).toBeVisible();
   await expect(backButton(page)).toHaveCount(0);
-  await expect(button(page, TEXT.toMainMenu)).toBeVisible();
+  await expect(button(page, TEXT.leaveContest)).toBeVisible();
 });
 
 test("the hills of the setup and the double cup are remembered after the page is loaded again", async ({
@@ -581,7 +581,7 @@ for (const { moment, jump } of [
     await jump(page, traits);
     // Out through the menu without going on to the next jumper, then back in.
     await openMenuInSlide(page, traits);
-    await press(button(page, TEXT.toMainMenu), traits);
+    await press(button(page, TEXT.leaveContest), traits);
     await press(button(page, LEAVE_KEPT), traits);
     await expect(page.getByRole("heading", { name: TEXT.menuHeading })).toBeVisible();
     await press(button(page, RESUME), traits);
@@ -601,7 +601,7 @@ test("a watched computer jump left halfway is the same jump when the player come
   await press(button(page, /^Dalej: skacze Aatu Lehtovaara/), traits);
   await expect(jumpCanvas(page)).toBeVisible();
   await press(button(page, TEXT.pause), traits);
-  await press(button(page, TEXT.toMainMenu), traits);
+  await press(button(page, TEXT.leaveContest), traits);
   await press(button(page, LEAVE_KEPT), traits);
   await expect(button(page, RESUME)).toBeVisible();
   const left = await page.evaluate((key) => localStorage.getItem(key), SAVE_KEY);
@@ -648,7 +648,7 @@ test("the menu of a watched computer jump shows the stored settings, offers noth
   await press(button(page, TEXT.pause), traits);
   await expect(button(page, TEXT.replayResume)).toBeVisible();
   // Hints are on by default, though the picture of a computer jumper's jump goes without them.
-  await expect(button(page, UI_TEXT.settings.hintsOn)).toBeVisible();
+  await expect(button(page, /^Podpowiedzi na skoczni/)).toBeVisible();
   await expect(button(page, TEXT.keepLast)).toHaveCount(0);
   await expect(button(page, /^Suwak powtórki: /)).toHaveCount(0);
   // A click beside the buttons leaves the focus on the page: Enter then does not skip the jump behind the menu.

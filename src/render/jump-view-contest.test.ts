@@ -5,10 +5,11 @@ import { OWN_HILLS } from "../game/hill-choice";
 import { startTestJump } from "../game/test-support/test-jump";
 import { PHASE, type PointsRule } from "../sim/jump-logic";
 import type { JumpSimState } from "../sim/jump-sim";
-import { formatDistance } from "../text/decimal";
+import { formatDistance, formatPoints } from "../text/decimal";
 import { UI_TEXT } from "../text/ui-text";
 import { FrameBuffer } from "./frame-buffer";
 import { NEEDED_TOP_PX, VIEW_MIN_WIDTH_PX, drawJumpView, type JumpViewModel } from "./jump-view";
+import { contestPlateLines } from "./jump-view-captions";
 import { BAR_HEIGHT_PX, drawBar } from "./jump-view-hud";
 import { textWidth } from "./pixel-font";
 import { LINE_COLOUR, distanceLines } from "./scene-hill";
@@ -89,11 +90,23 @@ describe("the points needed to lead, on the gate", () => {
     expect(SIDE_PX + textWidth(text)).toBeLessThanOrEqual(VIEW_MIN_WIDTH_PX - SIDE_PX);
     const plain = draw(modelOf(state));
     const shown = draw(modelOf(state, HUD));
-    expect(differs(plain, shown, NEEDED_TOP_PX - 2, NEEDED_TOP_PX + 9)).toBe(true);
-    // Nothing of it above its rows: the hill's name, the wind box and the start light stay as they were.
-    expect(differs(plain, shown, 0, NEEDED_TOP_PX - 3)).toBe(false);
+    expect(differs(plain, shown, NEEDED_TOP_PX - 5, NEEDED_TOP_PX + 10)).toBe(true);
+    // Nothing of it above its plate: the hill's name, the wind box and the start light stay as they were.
+    expect(differs(plain, shown, 0, NEEDED_TOP_PX - 5)).toBe(false);
     const narrow = draw(modelOf(state, HUD), VIEW_MIN_WIDTH_PX);
-    expect(differs(draw(modelOf(state), VIEW_MIN_WIDTH_PX), narrow, 0, NEEDED_TOP_PX - 3)).toBe(false);
+    expect(differs(draw(modelOf(state), VIEW_MIN_WIDTH_PX), narrow, 0, NEEDED_TOP_PX - 5)).toBe(false);
+  });
+
+  it("take two lines on a phone, on a plate under the hill's name", () => {
+    const state = gateState();
+    const mouse = draw(modelOf(state, HUD));
+    const phone = draw({ ...modelOf(state, HUD), controls: "touch" });
+    const plainMouse = draw(modelOf(state));
+    const plainPhone = draw({ ...modelOf(state), controls: "touch" });
+    // The plate stands under the hill's name, with its text on the rows below it.
+    const secondLineTop = NEEDED_TOP_PX + 10;
+    expect(differs(plainMouse, mouse, secondLineTop + 1, secondLineTop + 6)).toBe(false);
+    expect(differs(plainPhone, phone, secondLineTop + 1, secondLineTop + 6)).toBe(true);
   });
 
   it("are written to the hundredth in a jump that counts its points so", () => {
@@ -346,5 +359,44 @@ describe("where the bar after a jump writes the distance", () => {
     const long = shown("W".repeat(25), hud);
     const alone = shown("", { ...hud, firstDistanceM: null });
     expect(differs(long, alone, top + 1, HEIGHT_PX - 2, totalAt - 4, VIEW_MIN_WIDTH_PX)).toBe(false);
+  });
+});
+
+const contest = (firstDistanceM: number | null, extra: Partial<NonNullable<JumpViewModel["contest"]>> = {}) => ({
+  ...HUD,
+  firstDistanceM,
+  firstPoints: null,
+  jumpsAfter: 9,
+  ...extra,
+});
+
+const linesOf = (state: JumpSimState, hud = contest(null)) => contestPlateLines(modelOf(state, hud), state);
+
+describe("the plate of a competition after a jump", () => {
+  const first = finished();
+
+  it("gives the place after the first jump", () => {
+    expect(linesOf(first, contest(null))).toEqual([UI_TEXT.hud.contestPlace(2, 9)]);
+  });
+
+  it("gives the first jump and the total after the second jump", () => {
+    const hud = contest(90.25, { firstPoints: 113, totalBeforePoints: 113, otherTotalsPoints: [1000] });
+    const lines = linesOf(first, hud);
+    expect(lines).toHaveLength(3);
+    expect(lines[0]).toBe(
+      UI_TEXT.hud.contestFirst(UI_TEXT.hud.distance(formatDistance(90.25, false)), formatPoints(113, "dsj2")),
+    );
+    expect(lines[1]).toBe(UI_TEXT.hud.contestSum(formatPoints(143.3, "dsj2")));
+    expect(lines[2]).toBe(UI_TEXT.hud.contestPlace(2, 9));
+  });
+
+  it("says a fall before the place", () => {
+    const fallen = { ...first, logic: { ...first.logic, fallType: 2 } };
+    expect(linesOf(fallen, contest(null))).toEqual([UI_TEXT.hud.phase.crash, UI_TEXT.hud.contestPlace(2, 9)]);
+  });
+
+  it("is not drawn before the jump has finished", () => {
+    const flying = { ...first, logic: { ...first.logic, finished: false } };
+    expect(linesOf(flying, contest(null))).toEqual([]);
   });
 });

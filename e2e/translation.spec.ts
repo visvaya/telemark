@@ -34,7 +34,7 @@ const KEPT = [
   // The files of the original and the game's own, and the version 2.10P.
   "Dsj exe dat rpl json zip P",
   // Keys.
-  "Esc ESC Ctrl Cmd F L R S W X Z",
+  "Esc ESC Ctrl Cmd Enter F L R S W X Z",
   // Browsers, systems and their addresses (edge://apps, brave://apps).
   "iPhone iPad Android Safari Chrome Edge Brave Firefox Opera Windows Microsoft Store Mac macOS Dock Finder",
   "edge brave apps GitHub",

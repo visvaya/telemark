@@ -35,9 +35,9 @@ test("sound, time of day, weather and sensitivity chosen on the jump screen surv
   await openJumpControls(page, traits);
 
   const sound = button(page, TEXT.sound);
-  await expect(sound).toHaveText("Dźwięk: wł.");
+  await expect(sound).toHaveText("Dźwięk: włączony");
   await press(sound, traits);
-  await expect(sound).toHaveText("Dźwięk: wył.");
+  await expect(sound).toHaveText("Dźwięk: wyłączony");
 
   // Both are lists with a visible label, which start on "zmienna" (varied).
   const scenery = list(page, TEXT.scenery);
@@ -64,7 +64,7 @@ test("sound, time of day, weather and sensitivity chosen on the jump screen surv
 
   await openJumpFromStart(page, traits);
   await openJumpControls(page, traits);
-  await expect(button(page, TEXT.sound)).toHaveText("Dźwięk: wył.");
+  await expect(button(page, TEXT.sound)).toHaveText("Dźwięk: wyłączony");
   await expect(list(page, TEXT.scenery)).toHaveValue("day");
   await expect(list(page, TEXT.weather)).toHaveValue("clear");
   await expect(page.getByRole("group", { name: "Czułość sterowania" })).toContainText("Czułość: 6");
@@ -86,10 +86,10 @@ test("the single-letter shortcuts can be switched off, and the picture and the m
   await openJumpFromStart(page, traits);
   await expect(jumpCanvas(page)).toHaveAccessibleName(/albo R: jeszcze raz.*P: powtórka/);
   await openJumpControls(page, traits);
-  await expect(button(page, TEXT.keepLast)).toHaveText("Zachowaj ostatni skok (S)");
+  await expect(button(page, TEXT.keepLast)).toHaveAttribute("aria-keyshortcuts", "S");
   await press(button(page, "Klawisze R, P, S, Z i X w skoku: wł."), traits);
   await expect(button(page, "Klawisze R, P, S, Z i X w skoku: wył.")).toBeVisible();
-  await expect(button(page, TEXT.keepLast)).toHaveText("Zachowaj ostatni skok");
+  await expect(button(page, TEXT.keepLast)).not.toHaveAttribute("aria-keyshortcuts");
   await expect.poll(() => storedSave(page)).toMatchObject({ settings: { letterShortcuts: false } });
 
   await openJumpFromStart(page, traits);
@@ -111,17 +111,23 @@ test("the lists of the jump menu keep the menu's look and those of the settings 
 }) => {
   await openJumpFromStart(page, traits);
   await openJumpControls(page, traits);
-  const inMenu = await lookOf(list(page, TEXT.scenery));
   const menuButton = await lookOf(button(page, TEXT.sound));
-  expect(inMenu.frame, "frame of a list and of a button in the menu").toBe(menuButton.frame);
-  expect(inMenu.font, "font of the menu's list is the body's").toContain("Silkscreen");
+  const inMenu = await page
+    .locator(".pause-panel .row-select")
+    .filter({ hasText: UI_TEXT.jumpScreen.scenery })
+    .evaluate((element) => {
+      const style = getComputedStyle(element);
+      return { frame: style.borderTopColor, font: style.fontFamily };
+    });
+  expect(inMenu.frame, "the rows of the menu keep their frame for the focus only").toBe(menuButton.frame);
+  expect(inMenu.font, "font of the menu's row").toContain("Telemark Screen");
 
   await openMenu(page);
   await press(button(page, TEXT.settings), traits);
   await expect(page.getByRole("heading", { name: TEXT.settings })).toBeVisible();
   const onScreen = await lookOf(list(page, TEXT.scenery));
   // The lists of the settings screen are fields in the screens' font, framed like every field.
-  expect(onScreen.frame, "frame of a list on the settings screen").toBe(menuButton.frame);
+  expect(onScreen.frame, "frame of a list on the settings screen").toBe("rgb(120, 120, 132)");
   expect(onScreen.font, "font of the list on the settings screen").toContain("Telemark Screen");
 });
 
@@ -242,11 +248,11 @@ test("a setting changed while the stored save is still being read is kept with t
   await press(button(page, TEXT.settings), traits);
   const sound = button(page, TEXT.sound);
   await press(sound, traits);
-  await expect(sound).toHaveText("Dźwięk: wył.");
+  await expect(sound).toHaveText("Dźwięk: wyłączony");
 
   await release();
   await expect(button(page, /^Podpowiedzi na skoczni/)).toHaveText("Podpowiedzi na skoczni: wył.");
-  await expect(sound).toHaveText("Dźwięk: wył.");
+  await expect(sound).toHaveText("Dźwięk: wyłączony");
   await expect.poll(() => storedSave(page)).toMatchObject({ settings: { sound: false, hillHints: false } });
 });
 

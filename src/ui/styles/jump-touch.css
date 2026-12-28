@@ -1,0 +1,359 @@
+/* Touch areas of the jump screen under or over the picture, and the pause control. */
+/* Touch areas under the picture: corners only, no fill, calm hints. */
+.game.touch:not(.wide) {
+  grid-template-rows: auto minmax(0, 1fr);
+}
+
+.game.touch:not(.wide) .game-stage {
+  aspect-ratio: 256 / 200;
+  align-self: start;
+}
+
+.touch-area {
+  grid-area: 2 / 1;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-height: 0;
+  padding: 16px calc(9px + var(--safe-right)) calc(86px + var(--safe-bottom)) calc(9px + var(--safe-left));
+  background: var(--touch-area);
+}
+
+.touch-pads {
+  display: flex;
+  flex: 1 1 auto;
+  gap: 12px;
+  min-height: 0;
+}
+
+.touch-pad {
+  all: unset;
+  position: relative;
+  box-sizing: border-box;
+  flex: 1 1 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 44px;
+  min-height: 44px;
+  color: var(--tone-yellow);
+  font-family: var(--font-screen);
+  text-align: center;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.touch-pad-corners {
+  position: absolute;
+  inset: 0;
+  color: var(--tone-yellow);
+  pointer-events: none;
+}
+
+.touch-pad-corner {
+  position: absolute;
+  display: block;
+  width: 24px;
+  height: 24px;
+}
+
+.touch-pad-corner-tl {
+  left: 0;
+  top: 0;
+}
+
+.touch-pad-corner-tr {
+  right: 0;
+  top: 0;
+  transform: rotate(90deg);
+}
+
+.touch-pad-corner-br {
+  right: 0;
+  bottom: 0;
+  transform: rotate(180deg);
+}
+
+.touch-pad-corner-bl {
+  left: 0;
+  bottom: 0;
+  transform: rotate(270deg);
+}
+
+.touch-pad-title {
+  font-size: 24px;
+  line-height: 1.25;
+  color: var(--tone-yellow);
+  font-palette: --tone-yellow;
+}
+
+.touch-pad-hint {
+  padding: 0 6px;
+  font-size: 16px;
+  line-height: 1.25;
+  color: var(--tone-white);
+  font-palette: --tone-white;
+}
+
+.touch-pad-action {
+  border: 3px solid transparent;
+  padding: 4px 6px;
+  background: transparent;
+}
+
+.touch-pad-action.main-action {
+  border-color: var(--tone-cursor);
+}
+
+.touch-pad-action[aria-disabled="true"] {
+  color: var(--tone-unavailable);
+}
+
+.touch-pad-action-label {
+  font-size: 24px;
+  line-height: 1.25;
+  color: var(--tone-yellow);
+  font-palette: --tone-yellow;
+}
+
+.touch-extra-button {
+  all: unset;
+  box-sizing: border-box;
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: calc(72px + var(--safe-bottom));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 48px;
+  padding: 0 9px;
+  color: var(--tone-yellow);
+  font-family: var(--font-screen);
+  font-size: 24px;
+  line-height: 1.25;
+  text-align: center;
+  cursor: pointer;
+}
+
+.touch-pad-idle {
+  visibility: hidden;
+}
+
+/* Whole screen steering: two unseen halves over the picture, no zones drawn. */
+.game.touch.wide {
+  grid-template-rows: minmax(0, 1fr);
+}
+
+.game.touch.wide .touch-area,
+.game.touch.wide .touch-pads {
+  display: contents;
+}
+
+.game.touch.wide .touch-pad {
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  width: 50%;
+  height: auto;
+  min-height: 0;
+  border: 0;
+  background: transparent;
+}
+
+.game.touch.wide .touch-pad-left {
+  left: 0;
+}
+
+.game.touch.wide .touch-pad-right {
+  right: 0;
+}
+
+.game.touch.wide .touch-pad-corners,
+.game.touch.wide .touch-pad-title,
+.game.touch.wide .touch-pad-hint {
+  display: none;
+}
+
+/* The pause control: a row on an upright phone, an icon in the corner otherwise, a light plate on a computer. */
+.pause-button {
+  all: unset;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--tone-white);
+  cursor: pointer;
+}
+
+.game .pause-button {
+  position: fixed;
+  z-index: 3;
+}
+
+.game:not(.touch) .pause-button {
+  top: calc(10px + var(--safe-top));
+  left: calc(8px + var(--safe-left));
+  min-height: 44px;
+  padding: 0 9px;
+  background: var(--plate-bg-soft);
+  color: var(--tone-white);
+  font-family: var(--font-screen);
+  font-size: 16px;
+  line-height: 1.25;
+}
+
+.pause-row-label {
+  color: var(--tone-yellow);
+  font-family: var(--font-screen);
+  font-size: 24px;
+  line-height: 1.25;
+}
+
+.pause-icon {
+  display: none;
+  color: var(--tone-white);
+}
+
+.game.touch:not(.wide) .pause-button {
+  left: 0;
+  right: 0;
+  bottom: calc(24px + var(--safe-bottom));
+  height: 48px;
+  padding: 0 9px;
+  color: var(--tone-yellow);
+}
+
+.game:not(.touch) .pause-icon,
+.game.touch.wide .pause-icon {
+  display: none;
+}
+
+.game.touch.wide .pause-button {
+  top: calc(8px + var(--safe-top));
+  left: calc(10px + var(--safe-left));
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  background: var(--plate-bg);
+}
+
+.game.touch.wide .pause-row-label {
+  display: none;
+}
+
+.game.touch.wide .pause-icon {
+  display: block;
+}
+
+/* A phone on its side: areas over the picture, subtler, and the pause icon in the corner. */
+@media (orientation: landscape) {
+  .game.touch:not(.wide) {
+    grid-template-rows: minmax(0, 1fr);
+  }
+
+  .game.touch:not(.wide) .game-stage {
+    aspect-ratio: auto;
+    align-self: stretch;
+  }
+
+  .game.touch:not(.wide) .touch-area {
+    position: fixed;
+    inset: 0;
+    z-index: 2;
+    display: block;
+    padding: 0;
+    background: transparent;
+    pointer-events: none;
+  }
+
+  .game.touch:not(.wide) .touch-pads {
+    display: block;
+  }
+
+  .game.touch:not(.wide) .touch-pad {
+    position: absolute;
+    bottom: calc(40px + var(--safe-bottom));
+    width: 200px;
+    height: 130px;
+    flex: none;
+    background: var(--plate-bg);
+    pointer-events: auto;
+  }
+
+  .game.touch:not(.wide) .touch-pad-left {
+    left: calc(12px + var(--safe-left));
+  }
+
+  .game.touch:not(.wide) .touch-pad-right {
+    right: calc(12px + var(--safe-right));
+    width: 240px;
+  }
+
+  .game.touch:not(.wide) .touch-pad-corner {
+    width: 16px;
+    height: 16px;
+  }
+
+  .game.touch:not(.wide) .touch-pad-action {
+    border-color: transparent;
+    background: transparent;
+  }
+
+  .game.touch:not(.wide) .touch-pad-action.main-action {
+    border-color: var(--tone-cursor);
+  }
+
+  .game.touch.result:not(.wide) .touch-pad,
+  .game.touch.result:not(.wide) .pause-button {
+    display: none;
+  }
+
+  .game.touch .after-jump-hints {
+    left: calc(12px + var(--safe-left));
+    right: auto;
+    bottom: calc(6.5% + 12px);
+    justify-content: flex-start;
+    max-width: calc(100% - 24px);
+  }
+
+  .game.touch .hint-button {
+    color: var(--tone-yellow);
+    font-palette: --tone-yellow;
+  }
+
+  .game.touch:not(.wide) .pause-button {
+    top: calc(8px + var(--safe-top));
+    left: calc(10px + var(--safe-left));
+    right: auto;
+    bottom: auto;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    background: var(--plate-bg);
+  }
+
+  .game.touch:not(.wide) .pause-button .pause-row-label {
+    display: none;
+  }
+
+  .game.touch:not(.wide) .pause-button .pause-icon {
+    display: block;
+  }
+
+  .game.touch:not(.wide) .touch-extra-button {
+    display: none;
+  }
+}
+
+@media (orientation: portrait) {
+  .game.touch.result:not(.wide) .touch-area {
+    padding-bottom: calc(24px + 96px + 14px + var(--safe-bottom));
+  }
+}

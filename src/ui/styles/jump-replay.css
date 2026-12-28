@@ -1,0 +1,165 @@
+/* Controls of a replay on the jump screen: its bar with times and the rows of actions. */
+/* Replay controls: a bar with times and the rows of actions. */
+.replay-controls {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 14px 12px 8px;
+  background: var(--plate-bg);
+  font-family: var(--font-screen);
+  color: var(--tone-white);
+}
+
+.game .replay-controls {
+  position: fixed;
+  left: calc(24px + var(--safe-left));
+  right: calc(24px + var(--safe-right));
+  bottom: calc(64px + var(--safe-bottom));
+  z-index: 3;
+  max-height: 70vh;
+  overflow-y: auto;
+}
+
+.replay-bar {
+  box-sizing: border-box;
+  display: grid;
+  grid-template-areas: "start slider end";
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px 16px;
+  font-size: 24px;
+  line-height: 1.25;
+}
+
+.replay-bar input {
+  grid-area: slider;
+  appearance: none;
+  width: 100%;
+  min-width: 0;
+  height: 24px;
+  margin: 0;
+  padding: 0;
+  border: 3px solid var(--frame);
+  border-radius: 0;
+  background: linear-gradient(
+    to right,
+    var(--tone-yellow) 0 var(--replay-fill, 0%),
+    var(--panel) var(--replay-fill, 0%) 100%
+  );
+  cursor: pointer;
+  touch-action: none;
+}
+
+.replay-bar input::-webkit-slider-runnable-track {
+  height: 18px;
+  background: transparent;
+}
+
+.replay-bar input::-moz-range-track {
+  height: 18px;
+  background: transparent;
+}
+
+.replay-bar input::-webkit-slider-thumb {
+  appearance: none;
+  width: 6px;
+  height: 24px;
+  margin-top: -3px;
+  background: var(--tone-white);
+  border: 0;
+  border-radius: 0;
+}
+
+.replay-bar input::-moz-range-thumb {
+  width: 6px;
+  height: 24px;
+  background: var(--tone-white);
+  border: 0;
+  border-radius: 0;
+}
+
+.replay-bar input:focus-visible {
+  outline: 3px solid var(--tone-cursor);
+  outline-offset: 2px;
+}
+
+.replay-bar-time {
+  font-size: 16px;
+  line-height: 1.25;
+  color: var(--tone-white);
+}
+
+.replay-bar-start {
+  grid-area: start;
+}
+
+.replay-bar-end {
+  grid-area: end;
+}
+
+.replay-actions {
+  display: flex;
+  flex-direction: column;
+}
+
+.replay-actions .row {
+  min-height: 48px;
+}
+
+.replay-note {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 1.4;
+  color: var(--tone-grey);
+}
+
+@media (min-width: 768px), (orientation: landscape) {
+  .replay-actions {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 8px 12px;
+  }
+
+  .replay-actions .row {
+    width: auto;
+    margin: 0;
+    padding: 0 9px;
+  }
+}
+
+@media (orientation: landscape) {
+  .game.touch:not(.wide).replaying {
+    grid-template-rows: minmax(0, 1fr);
+  }
+
+  .game.touch:not(.wide).replaying .game-stage {
+    aspect-ratio: auto;
+    grid-area: 1 / 1;
+  }
+}
+
+/* A phone upright in a replay: the controls take the place of the touch areas, with the pause row below. */
+@media (orientation: portrait) {
+  .game.touch:not(.wide).replaying .replay-controls {
+    position: static;
+    grid-area: 2 / 1;
+    left: auto;
+    right: auto;
+    bottom: auto;
+    min-height: 0;
+    max-height: none;
+    padding: 20px calc(27px + var(--safe-right)) calc(86px + var(--safe-bottom)) calc(27px + var(--safe-left));
+    background: var(--touch-area);
+  }
+  .game.touch:not(.wide).replaying .replay-bar {
+    grid-template-areas:
+      "slider slider"
+      "start end";
+    grid-template-columns: auto auto;
+    justify-content: space-between;
+  }
+}

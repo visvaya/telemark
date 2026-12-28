@@ -3,6 +3,7 @@ import type { Scenery } from "../render/jump-view";
 import { decodeCp852 } from "../original/dsj-dat";
 import { startRecordedJump, startTrainingJump, type TrainingJump } from "../game/training-session";
 import type { FrameInput, JumpLogicState, PointsRule } from "../sim/jump-logic";
+import type { ShelfEntry } from "../storage/replay-shelf";
 import { replayInputForFrame, type ReplayRecord } from "../sim/replay";
 
 /** A jump as it can be played again: the seed it started from and the input of every frame the simulation ran. */
@@ -81,6 +82,8 @@ export interface ReplaySource {
   jumperName?: string;
   /** The look of the hill the jump had; the look of the visit when absent (a file of the original keeps none). */
   scenery?: Scenery;
+  /** The shelf entry the replay was opened from, when it came from the list of replays. */
+  entry?: ShelfEntry;
 }
 
 /** A training jump of this game, from its seed and the inputs it was given. */

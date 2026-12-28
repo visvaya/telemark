@@ -249,6 +249,8 @@ export const messages: Messages = {
     nextRound: (round) => `Start round ${round}`,
     menu: "Menu",
     abandon: "Abandon competition",
+    leaveJump: "Leave competition",
+
     abandonQuestion: "Leave the competition?",
     abandonLeave: "Exit to menu (the competition will be saved)",
     abandonEnd: "End competition (the saved competition will be deleted)",
@@ -359,7 +361,8 @@ export const messages: Messages = {
     errors: {
       offline: "No connection to the server. The rest of the game works without a network.",
       tooMany: "Too many requests in a short time: you can try again in a moment.",
-      failed: "The server did not answer correctly. You can try again in a moment.",
+
+      failed: "It could not be saved",
       otherRevision:
         "This version of the game is older than the challenge. The challenge opens once the game is updated.",
       dayFull: "The server takes no more new attempts today.",
@@ -915,9 +918,10 @@ export const messages: Messages = {
 
   jumpScreen: {
     pause: "Pause and settings",
+    pauseTitle: "Pause",
     menuName: "Jump menu",
-    pauseKey: "ESC: MENU",
-    pauseKeyName: "ESC: MENU, pause and settings",
+    pauseKey: "esc: pause",
+    pauseKeyName: "esc: pause, pause and settings",
     canvas: (hillLabel, controls, contest = false, letters = true) => {
       const next = contest ? "continue" : "jump again";
       const how = {
@@ -929,18 +933,20 @@ export const messages: Messages = {
       return `Jump on ${hillLabel}. ${how[controls]}`;
     },
     resume: "Back to the game",
+    continue: "Continue",
     held: (touch) => `Paused. A ${touch ? "tap" : "click"} continues the jump.`,
     resumeKey: " (Esc)",
-    again: "Jump again",
+    again: "Again",
     againKey: " (R)",
     watchKey: " (P)",
     keepKey: " (S)",
     changeHill: "Change hill",
-    exit: "Exit to main menu",
+    scenery: "Scenery",
+    exit: "Main menu",
     replay: {
       watch: "Watch last jump",
       speed: (speed) => `Speed: ${speed}`,
-      fromStart: "Watch from the start",
+      fromStart: "From start",
       end: "Back to jumping",
       resume: "Back to the replay",
       other: "Back to replays",
@@ -950,6 +956,7 @@ export const messages: Messages = {
       position: "Replay position",
       positionValue: (now, total) => `${now} s of ${total} s`,
       positionShort: (now, total) => `${now} / ${total}\u00a0s`,
+      positionAt: (seconds) => `${seconds} s`,
       keptLast: "The last jump is kept on the “Replays” screen.",
       alreadyKept: "This jump is already kept.",
     },
@@ -961,8 +968,8 @@ export const messages: Messages = {
     turnLandscape: "If you turn your phone sideways, there will be more room for the jump.",
     padKey: { left: "L", right: "R" },
     padName: (label, shown) => `${label}. ${shown.join(", ")}`,
-    leftPadHints: ["drag: lean"],
-    rightPadHints: ["L+R: takeoff", "R: telemark", "second R quickly: narrow telemark", "L+R in flight: two feet"],
+    leftPadHints: ["Lean", "slide your finger"],
+    rightPadHints: ["Land", "1 finger: telemark, 2: two feet"],
     leftPadTilt:
       "Left half of the screen: the first thumb on the screen is the left button, the second is the right one",
     leftPad: "Left button: start and takeoff; in flight, sliding up and down leans the jumper",
@@ -1009,14 +1016,19 @@ export const messages: Messages = {
     playerName: "PLAYER 1",
     newRecord: "NEW RECORD ON THIS DEVICE!",
     recordNew: (distance) => `NEW: ${distance} ｍ`,
-    recordOld: (distance) => `OLD: ${distance} ｍ`,
+    recordOld: (distance, author) =>
+      author !== undefined && author !== "" ? `OLD: ${distance} m, ${author}` : `OLD: ${distance} m`,
     recordSave: {
       saving: "SAVING...",
       saved: "SAVED",
       visit: "WILL BE LOST WHEN THE PAGE CLOSES",
       failed: "IT COULD NOT BE SAVED",
     },
+    startIn: (seconds) => `Start in ${seconds} s`,
     neededToLead: (points, distance) => `TO LEAD: ${points} ｐｔ (= ${distance} ｍ)`,
+    contestFirst: (distance, points) => `Jump 1: ${distance}, ${points}`,
+    contestSum: (points) => `Total ${points} pts`,
+    contestPlace: (place, jumps) => `${place}. place after ${jumps} ${jumps === 1 ? "jump" : "jumps"}`,
     contestTotal: (points, place) => `${points} (${place})`,
     disqualified: (reason) => `DSQ: ${reason}`,
     distance: (distance) => `${distance}\u2009ｍ`,
@@ -1053,7 +1065,7 @@ export const messages: Messages = {
         nextJump: "L: JUMP AGAIN",
         onward: "L: CONTINUE",
         replayReady: "IN THE MENU: WATCH OR KEEP THE JUMP",
-        start: "L: START",
+        start: "You can start",
         takeoff: "L+R AT THE EDGE: TAKEOFF",
         lean: "DRAG ON PAD L: LEAN",
         telemark: "R JUST ABOVE GROUND: TELEMARK",
@@ -1071,7 +1083,7 @@ export const messages: Messages = {
         nextJump: "TAP THE SCREEN: JUMP AGAIN",
         onward: "TAP THE SCREEN: CONTINUE",
         replayReady: "IN THE MENU: WATCH OR KEEP THE JUMP",
-        start: "TAP THE SCREEN: START",
+        start: "You can start",
         takeoff: "TWO THUMBS AT THE EDGE: TAKEOFF",
         lean: "TILT THE PHONE: LEAN",
         telemark: "THUMB JUST ABOVE GROUND: TELEMARK",

@@ -1,0 +1,161 @@
+/*
+ * The jump screen: picture with captions and hints, touch areas under or over it, replay controls, pause menu.
+ */
+.game {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  box-sizing: border-box;
+  overflow: hidden;
+  padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
+  background: var(--bg);
+  color: var(--tone-white);
+  touch-action: none;
+  user-select: none;
+}
+
+.game canvas {
+  display: block;
+  max-width: 100%;
+  max-height: 100%;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  cursor: crosshair;
+}
+
+.game canvas:focus-visible {
+  outline: 3px solid var(--tone-cursor);
+  outline-offset: 4px;
+}
+
+.game-stage {
+  grid-area: 1 / 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+}
+
+.jump-picture {
+  position: relative;
+  display: flex;
+  max-width: 100%;
+  max-height: 100%;
+}
+
+.game-stage .keep-note {
+  top: calc(max(8px, var(--safe-top)) + 6px);
+  background: var(--plate-bg);
+  font-family: var(--font-body);
+}
+
+/* The record band above the result bar: its two lines blink four times, stepping down to 55% and back. */
+.record-band {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 6.5%;
+  z-index: 2;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 50px;
+  padding: 6px 10px;
+  border-top: 2px solid var(--line);
+  background: var(--panel);
+  color: var(--tone-white);
+  font-family: var(--font-screen);
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 1;
+  text-align: center;
+  pointer-events: none;
+}
+
+.record-band-title {
+  color: var(--tone-orange);
+  font-palette: --tone-orange;
+}
+
+.record-band-line {
+  animation: record-band-blink 1.2s steps(1, end) 4;
+}
+
+@keyframes record-band-blink {
+  0%,
+  100% {
+    opacity: 1;
+  }
+
+  50% {
+    opacity: 0.55;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .record-band-line {
+    animation: none;
+  }
+}
+
+.after-jump-hints {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(6.5% + 12px);
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+
+.hint-button {
+  all: unset;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  padding: 0 18px;
+  border: 3px solid transparent;
+  background: var(--plate-bg);
+  color: var(--tone-white);
+  font-family: var(--font-screen);
+  font-size: 24px;
+  line-height: 1.25;
+  cursor: pointer;
+}
+
+.hint-button.main-action {
+  border-color: var(--tone-cursor);
+}
+
+.hint-button[aria-disabled="true"] {
+  color: var(--tone-unavailable);
+  font-palette: --tone-unavailable;
+  cursor: default;
+}
+
+.hint-button:focus-visible {
+  border-color: var(--tone-cursor);
+  outline: none;
+}
+
+@media (min-width: 768px) {
+  .record-band {
+    flex-direction: row;
+    gap: 28px;
+    min-height: 48px;
+    padding: 12px 16px;
+    border-top-width: 4px;
+    font-size: 24px;
+  }
+}

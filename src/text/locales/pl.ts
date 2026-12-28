@@ -80,17 +80,22 @@ const hud = {
   newRecord: "NOWY REKORD NA TYM URZĄDZENIU!",
   /** Under the line about a new record, as the original writes them: the new distance and the one it beat. */
   recordNew: (distance: string) => `NOWY: ${distance} ｍ`,
-  recordOld: (distance: string) => `STARY: ${distance} ｍ`,
+  recordOld: (distance: string, author?: string) =>
+    author !== undefined && author !== "" ? `STARY: ${distance} m, ${author}` : `STARY: ${distance} m`,
   /** Under the distances: whether the record is stored on the device. */
   recordSave: {
     saving: "ZAPISUJĘ...",
     saved: "ZAPISANY",
     visit: "ZNIKNIE PO ZAMKNIĘCIU STRONY",
-    failed: "NIE UDAŁO SIĘ GO ZAPISAĆ",
+    failed: "Nie udało się go zapisać",
   },
   /** In a competition, on the gate: the points that would equal the leader, and the distance they take. */
+  startIn: (seconds: number) => `Start: ${seconds} s`,
   neededToLead: (points: string, distance: string) => `DO PROWADZENIA: ${points} ｐｋｔ (= ${distance} ｍ)`,
   /** In a competition, after the jump: the total so far and the place after this jump. */
+  contestFirst: (distance: string, points: string) => `1. skok ${distance}, ${points}`,
+  contestSum: (points: string) => `Razem ${points} pkt`,
+  contestPlace: (place: number, jumps: number) => `${place}. miejsce po ${jumps} ${jumps === 1 ? "skoku" : "skokach"}`,
   contestTotal: (points: string, place: number) => `${points} (${place})`,
   /** The bar's word for a disqualified jump: why, and what it counts. */
   disqualified: (reason: string) => `DYSKW. ${reason}`,
@@ -135,7 +140,7 @@ const hud = {
       nextJump: "L: JESZCZE RAZ",
       onward: "L: DALEJ",
       replayReady: "W MENU: OBEJRZYJ ALBO ZACHOWAJ SKOK",
-      start: "L: START",
+      start: "Możesz startować",
       takeoff: "L+P NA PROGU: WYBICIE",
       lean: "PRZECIĄGAJ W POLU L: POCHYLENIE",
       telemark: "P TUŻ NAD ZIEMIĄ: TELEMARK",
@@ -154,7 +159,7 @@ const hud = {
       nextJump: "DOTKNIJ EKRANU: JESZCZE RAZ",
       onward: "DOTKNIJ EKRANU: DALEJ",
       replayReady: "W MENU: OBEJRZYJ LUB ZACHOWAJ SKOK",
-      start: "DOTKNIJ EKRANU: START",
+      start: "Możesz startować",
       takeoff: "DWA KCIUKI NA PROGU: WYBICIE",
       lean: "PRZECHYLAJ TELEFON: POCHYLENIE",
       telemark: "KCIUK TUŻ NAD ZIEMIĄ: TELEMARK",
@@ -415,6 +420,8 @@ export const messages = {
     nextRound: (round: number) => `Rozpocznij ${round}. serię`,
     menu: "Menu",
     abandon: "Przerwij zawody",
+    leaveJump: "Wyjdź z zawodów",
+
     abandonQuestion: "Wyjść z zawodów?",
     abandonLeave: "Wyjdź do menu (zawody zostaną zapisane)",
     abandonEnd: "Zakończ zawody (zapis zostanie usunięty)",
@@ -796,8 +803,8 @@ export const messages = {
     sceneryName: { varied: "zmienna", day: "dzień", dusk: "zmierzch", night: "noc" },
     weather: "Pogoda",
     weatherName: { varied: "zmienna", clear: "bez opadów", snow: "śnieg", fog: "mgła", snowFog: "śnieg i mgła" },
-    soundOn: "Dźwięk: wł.",
-    soundOff: "Dźwięk: wył.",
+    soundOn: "Dźwięk: włączony",
+    soundOff: "Dźwięk: wyłączony",
     /** The sounds of the game: its own, or the original's samples from the player's Dsj.dat. */
     soundSet: "Dźwięki",
     soundSetName: { own: "nowe", original: "oryginalne" },
@@ -1154,11 +1161,12 @@ export const messages = {
 
   jumpScreen: {
     pause: "Pauza i ustawienia",
+    pauseTitle: "Pauza",
     /** The name of the open menu as a dialog. */
     menuName: "Menu skoku",
-    pauseKey: "ESC: MENU",
+    pauseKey: "esc: pauza",
     /** The name of the pause button where it shows `pauseKey`: it starts with what the button says. */
-    pauseKeyName: "ESC: MENU, pauza i ustawienia",
+    pauseKeyName: "esc: pauza, pauza i ustawienia",
     /**
      * The name of the picture, with what the player has in hand: the mouse and keys, the zones or the tilt.
      * `contest`: in a competition the press after the jump goes on to the next jumper.
@@ -1174,21 +1182,23 @@ export const messages = {
       return `Skok na skoczni ${hillLabel}. ${how[controls]}`;
     },
     resume: "Wróć do gry",
+    continue: "Dalej",
     /** Over the screen while the jump waits: the mouse or the focus was taken in the middle of it. */
     held: (touch: boolean) => `Pauza. Po ${touch ? "dotknięciu" : "kliknięciu"} skaczesz dalej.`,
     resumeKey: " (Esc)",
-    again: "Skocz jeszcze raz",
+    again: "Jeszcze raz",
     againKey: " (R)",
     /** The keys of watching and keeping the last jump, after the buttons where a keyboard is used. */
     watchKey: " (P)",
     keepKey: " (S)",
     changeHill: "Zmień skocznię",
-    exit: "Wyjdź do menu głównego",
+    scenery: "Sceneria",
+    exit: "Menu główne",
     /** Watching the last jump again. */
     replay: {
       watch: "Obejrzyj ostatni skok",
       speed: (speed: string) => `Tempo: ${speed}`,
-      fromStart: "Obejrzyj od początku",
+      fromStart: "Od nowa",
       end: "Wróć do skakania",
       resume: "Wróć do powtórki",
       other: "Wróć do powtórek",
@@ -1199,6 +1209,7 @@ export const messages = {
       position: "Moment powtórki",
       positionValue: (now: string, total: string) => `${now} s z ${total} s`,
       positionShort: (now: string, total: string) => `${now} / ${total}\u00a0s`,
+      positionAt: (seconds: string) => `${seconds} s`,
       keptLast: "Ostatni skok jest zachowany na ekranie „Powtórki”.",
       alreadyKept: "Ten skok jest już zachowany.",
     },
@@ -1212,8 +1223,8 @@ export const messages = {
     padKey: { left: "L", right: "P" },
     /** A touch zone's name ends with the text it shows, so speech input can say what is on screen (WCAG 2.5.3). */
     padName: (label: string, shown: readonly string[]) => `${label}. ${shown.join(", ")}`,
-    leftPadHints: ["przeciągnij: pochylenie"],
-    rightPadHints: ["L+P: wybicie", "P: telemark", "szybko drugie P: wąski telemark", "L+P w locie: dwie nogi"],
+    leftPadHints: ["Pochyl", "przesuń palcem"],
+    rightPadHints: ["Ląduj", "1 palec: telemark, 2: na dwie nogi"],
     leftPadTilt: "Lewa połowa ekranu: pierwszy kciuk na ekranie to lewy przycisk, drugi to prawy",
     leftPad: "Lewy przycisk: start i wybicie; w locie przesuwanie w pionie pochyla skoczka",
     rightPadTilt: "Prawa połowa ekranu: pierwszy kciuk na ekranie to lewy przycisk, drugi to prawy",

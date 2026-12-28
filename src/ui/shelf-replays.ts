@@ -59,19 +59,22 @@ export function sourceOfEntry(entry: ShelfEntry): ReplaySource | null {
     const inputs = decodeInputs(replay.inputs);
     if (inputs === null) return null;
     const { seed, scenery } = replay;
-    return recordingSource({
-      seed,
-      inputs,
-      newRecord: entry.newRecord,
-      pointsRule: pointsRuleOf(entry),
-      ...(scenery === undefined ? {} : { scenery }),
-    });
+    return {
+      ...recordingSource({
+        seed,
+        inputs,
+        newRecord: entry.newRecord,
+        pointsRule: pointsRuleOf(entry),
+        ...(scenery === undefined ? {} : { scenery }),
+      }),
+      entry,
+    };
   }
   const file = bytesOfBase64(replay.rpl);
   if (file === null) return null;
   try {
     const { header, record } = decodeReplayFile(file);
-    return originalReplaySource(parseReplayRecord(header, record));
+    return { ...originalReplaySource(parseReplayRecord(header, record)), entry };
   } catch {
     return null;
   }

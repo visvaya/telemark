@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { DEFAULT_SETTINGS } from "../storage/save-data";
 import { UI_TEXT } from "../text/ui-text";
 import { JumpMenu } from "./jump-menu";
+import { splitRowText } from "./row-text";
 import { replayStart } from "./jump-replay";
 
 const nothing = () => undefined;
@@ -76,7 +77,9 @@ describe("the volume in the menu of the jump", () => {
 
   it("is left out while the sound is off, when its button would play nothing", () => {
     const shown = menu({ settings: { ...PROPS.settings, sound: false } });
-    expect(shown).toContain(UI_TEXT.settings.soundOff);
+    const { label, value } = splitRowText(UI_TEXT.settings.soundOff);
+    expect(shown).toContain(`<span>${label}:</span>`);
+    expect(shown).toContain(`<span class="row-value">${value}</span>`);
     expect(shown).not.toContain(UI_TEXT.settings.ownVolumeGroup);
     expect(shown).not.toContain(UI_TEXT.settings.volumeTest);
   });
@@ -84,7 +87,10 @@ describe("the volume in the menu of the jump", () => {
 
 describe("the switch of the replay's slider", () => {
   it("is in the menu of the player's replay", () => {
-    expect(menu({ replay: replayStart("own") })).toContain(UI_TEXT.settings.replays.sliderOn);
+    const { label, value } = splitRowText(UI_TEXT.settings.replays.sliderOn);
+    const shown = menu({ replay: replayStart("own") });
+    expect(shown).toContain(`<span>${label}:</span>`);
+    expect(shown).toContain(`<span class="row-value">${value}</span>`);
   });
 
   it("is left out of the menu of a watched computer jump, which has no slider", () => {

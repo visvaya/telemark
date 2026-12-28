@@ -67,7 +67,7 @@ test("settings and the pause controls do not move the picture or the main contro
 
   await openJumpControls(page, traits);
   await press(button(page, TEXT.sound), traits);
-  await expect(button(page, TEXT.sound)).toHaveText("Dźwięk: wył.");
+  await expect(button(page, TEXT.sound)).toHaveText("Dźwięk: wyłączony");
   await list(page, TEXT.scenery).selectOption("day");
   await expect(list(page, TEXT.scenery)).toHaveValue("day");
   await closeJumpControls(page, traits);

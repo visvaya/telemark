@@ -232,6 +232,8 @@ export const messages: Messages = {
     nextRound: (round) => `Start ${round}. omgang`,
     menu: "Meny",
     abandon: "Avbryt rennet",
+    leaveJump: "Forlat konkurransen",
+
     abandonQuestion: "Gå ut av rennet?",
     abandonLeave: "Gå til menyen (rennet blir lagret)",
     abandonEnd: "Avslutt rennet (det lagrede slettes)",
@@ -341,7 +343,8 @@ export const messages: Messages = {
     errors: {
       offline: "Ingen forbindelse med serveren. Resten av spillet virker uten nett.",
       tooMany: "For mange forespørsler på kort tid: du kan prøve igjen om litt.",
-      failed: "Serveren svarte ikke riktig. Du kan prøve igjen om litt.",
+
+      failed: "Kunne ikke lagres",
       otherRevision:
         "Denne versjonen av spillet er eldre enn utfordringen. Utfordringen åpner når spillet er oppdatert.",
       dayFull: "Serveren tar ikke imot flere nye forsøk i dag.",
@@ -897,9 +900,10 @@ export const messages: Messages = {
 
   jumpScreen: {
     pause: "Pause og innstillinger",
+    pauseTitle: "Pause",
     menuName: "Hoppmeny",
-    pauseKey: "ESC: MENY",
-    pauseKeyName: "ESC: MENY, pause og innstillinger",
+    pauseKey: "esc: pause",
+    pauseKeyName: "esc: pause, pause og innstillinger",
     canvas: (hillLabel, controls, contest = false, letters = true) => {
       const next = contest ? "videre" : "en gang til";
       const how = {
@@ -911,18 +915,20 @@ export const messages: Messages = {
       return `Hopp i bakken ${hillLabel}. ${how[controls]}`;
     },
     resume: "Tilbake til spillet",
+    continue: "Videre",
     held: (touch) => `Pause. Etter ${touch ? "et trykk" : "et klikk"} hopper du videre.`,
     resumeKey: " (Esc)",
-    again: "Hopp en gang til",
+    again: "Igjen",
     againKey: " (R)",
     watchKey: " (P)",
     keepKey: " (S)",
     changeHill: "Bytt bakke",
-    exit: "Gå til hovedmenyen",
+    scenery: "Kulisse",
+    exit: "Hovedmeny",
     replay: {
       watch: "Se forrige hopp",
       speed: (speed) => `Tempo: ${speed}`,
-      fromStart: "Se fra begynnelsen",
+      fromStart: "Fra start",
       end: "Tilbake til hoppingen",
       resume: "Tilbake til reprisen",
       other: "Tilbake til reprisene",
@@ -932,6 +938,7 @@ export const messages: Messages = {
       position: "Tidspunkt i reprisen",
       positionValue: (now, total) => `${now} s av ${total} s`,
       positionShort: (now, total) => `${now} / ${total}\u00a0s`,
+      positionAt: (seconds) => `${seconds} s`,
       keptLast: "Forrige hopp er beholdt på skjermen «Repriser».",
       alreadyKept: "Dette hoppet er allerede beholdt.",
     },
@@ -942,8 +949,8 @@ export const messages: Messages = {
     turnLandscape: "Snur du telefonen på tvers, blir det mer plass til hoppet.",
     padKey: { left: "V", right: "H" },
     padName: (label, shown) => `${label}. ${shown.join(", ")}`,
-    leftPadHints: ["dra: lening"],
-    rightPadHints: ["V+H: sats", "H: telemark", "raskt H igjen: smal telemark", "V+H i svevet: to bein"],
+    leftPadHints: ["Len", "dra fingeren"],
+    rightPadHints: ["Land", "1 finger: telemark, 2: begge føtter"],
     leftPadTilt: "Venstre halvdel av skjermen: første tommel på skjermen er venstre knapp, den andre er høyre",
     leftPad: "Venstre knapp: start og sats; i svevet lener du hopperen ved å dra opp og ned",
     rightPadTilt: "Høyre halvdel av skjermen: første tommel på skjermen er venstre knapp, den andre er høyre",
@@ -987,14 +994,19 @@ export const messages: Messages = {
     playerName: "SPILLER 1",
     newRecord: "NY REKORD PÅ DENNE ENHETEN!",
     recordNew: (distance) => `NY: ${distance} ｍ`,
-    recordOld: (distance) => `GAMMEL: ${distance} ｍ`,
+    recordOld: (distance, author) =>
+      author !== undefined && author !== "" ? `GAMMEL: ${distance} m, ${author}` : `GAMMEL: ${distance} m`,
     recordSave: {
       saving: "LAGRER...",
       saved: "LAGRET",
       visit: "FORSVINNER NÅR SIDEN LUKKES",
       failed: "KUNNE IKKE LAGRES",
     },
+    startIn: (seconds) => `Start om ${seconds} s`,
     neededToLead: (points, distance) => `FOR LEDELSEN: ${points} ｐ (= ${distance} ｍ)`,
+    contestFirst: (distance, points) => `Hopp 1: ${distance}, ${points}`,
+    contestSum: (points) => `Totalt ${points} p`,
+    contestPlace: (place, jumps) => `${place}. plass etter ${jumps} hopp`,
     contestTotal: (points, place) => `${points} (${place})`,
     disqualified: (reason) => `DISK. ${reason}`,
     distance: (distance) => `${distance}\u2009ｍ`,
@@ -1031,7 +1043,7 @@ export const messages: Messages = {
         nextJump: "V: EN GANG TIL",
         onward: "V: VIDERE",
         replayReady: "I MENYEN: SE ELLER BEHOLD HOPPET",
-        start: "V: START",
+        start: "Du kan starte",
         takeoff: "V+H PÅ KANTEN: SATS",
         lean: "DRA I FELT V: LENING",
         telemark: "H RETT OVER BAKKEN: TELEMARK",
@@ -1049,7 +1061,7 @@ export const messages: Messages = {
         nextJump: "TRYKK PÅ SKJERMEN: EN GANG TIL",
         onward: "TRYKK PÅ SKJERMEN: VIDERE",
         replayReady: "I MENYEN: SE ELLER BEHOLD HOPPET",
-        start: "TRYKK PÅ SKJERMEN: START",
+        start: "Du kan starte",
         takeoff: "TO TOMLER PÅ KANTEN: SATS",
         lean: "VIPP TELEFONEN: LENING",
         telemark: "TOMMEL RETT OVER BAKKEN: TELEMARK",
