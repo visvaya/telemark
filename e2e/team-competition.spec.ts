@@ -58,7 +58,10 @@ const playerRow = (page: Page) => page.getByRole("row", { name: /Gracz 1/ });
 /** The team table, its jumpers' table, and the button that opens a team's jumpers. */
 const summaryTable = (page: Page) => page.getByRole("table", { name: "Drużyny", exact: true });
 const detailTable = (page: Page) => page.getByRole("table", { name: "Skoki drużyny", exact: true });
-const teamToggle = (page: Page, team: string) => summaryTable(page).getByRole("button", { name: team, exact: true });
+const teamToggle = (page: Page, team: string) =>
+  summaryTable(page).getByRole("button", {
+    name: new RegExp(`${team.replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`)}$`),
+  });
 
 /** Opens a team's jumpers in the table below the teams. */
 async function showTeam(page: Page, traits: DeviceTraits, team: string): Promise<Locator> {
@@ -438,7 +441,7 @@ test("a team takes the country chosen for it, or none, on the board and over a r
   await closeTeamEditor(page, traits);
   await openTeamEditor(page, traits, "Norwegia");
   await page.getByRole("textbox", { name: TEAM_NAME }).fill("Orły");
-  await teamCountry(page, "Norwegia").selectOption({ label: "brak" });
+  await teamCountry(page, "Orły").selectOption({ label: "brak" });
   await closeTeamEditor(page, traits);
 
   await reloadGame(page);
@@ -476,7 +479,7 @@ test("a chosen country flies in the standings of a team cup", async ({ page, tra
   await closeTeamEditor(page, traits);
   await openTeamEditor(page, traits, "Austria");
   await page.getByRole("textbox", { name: TEAM_NAME }).fill("Orły");
-  await teamCountry(page, "Austria").selectOption({ label: "Polska" });
+  await teamCountry(page, "Orły").selectOption({ label: "Polska" });
   await closeTeamEditor(page, traits);
   await openTeamEditor(page, traits, "Drużyna 1");
   await teamGroup(page, "Drużyna 1")
@@ -842,7 +845,8 @@ test("an individual and a team competition are kept side by side, each replaced 
   await press(button(page, /^Wznów/), traits);
   await expectTeamBoard(page);
   // Starting a new individual competition still asks before replacing its own kind.
-  await backToMenu(page, traits);
+  await press(button(page, TEXT.contestAbandon), traits);
+  await press(page.getByRole("button", { name: LEAVE_KEPT }), traits);
   await press(contestRow(page, "individual"), traits);
   await press(page.getByRole("button", { name: /^Nowe zawody/ }), traits);
   await press(button(page, TEXT.contestStart), traits);

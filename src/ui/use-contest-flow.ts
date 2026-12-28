@@ -19,8 +19,8 @@ export function useContestFlow(show: (next: Screen) => void, resumeKept: (kind: 
     setReturnFocus({});
     show(next);
   };
-  const askLeave = () => {
-    setReturnFocus({});
+  const askLeave = (returnScreen?: HistoryScreen, returnId?: string) => {
+    setReturnFocus(returnScreen === undefined || returnId === undefined ? {} : { [returnScreen]: returnId });
     show({ kind: "contest-leave" });
   };
   const askReplace = (kind: CompetitionKind, go: () => void) => {

@@ -34,7 +34,7 @@
   --touch-pressed: #1c2c64;
   /* Black over the picture of the jump: the note under it and the toolbar while the menu is open. */
   --note-bg: rgb(16 16 24 / 80%);
-  --menu-toolbar-bg: rgb(16 16 24 / 88%);
+  --menu-toolbar-bg: var(--panel);
   --overlay-bg: rgb(0 0 0 / 55%);
   --dialog-veil: rgb(16 16 24 / 70%);
   --overlay-gap: 4px;
@@ -1310,6 +1310,10 @@ h2 {
 .contest-name-input:focus-visible {
   outline: 3px solid transparent;
   border-color: var(--tone-yellow);
+}
+
+.contest-short {
+  display: none;
 }
 
 @media (max-width: 759px) {

@@ -28,7 +28,7 @@ export interface ExtraContext {
   onSettings: (change: Partial<Settings>) => void;
   back: () => void;
   navigate: (next: Screen) => void;
-  askLeave: () => void;
+  askLeave: (returnScreen?: HistoryScreen, returnId?: string) => void;
   askReplace: (kind: CompetitionKind, go: () => void) => void;
   confirmReplace: () => void;
   keepSaved: (kind: CompetitionKind) => void;

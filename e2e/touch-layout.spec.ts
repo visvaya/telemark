@@ -180,7 +180,7 @@ async function auditCompetitionJumps(page: Page, traits: DeviceTraits, where: st
     "Matej Brezar": false,
     "Kenji Morioka": false,
   });
-  await press(button(page, /^Rozpocznij zawody/), traits);
+  await press(button(page, /^Rozpocznij/), traits);
   await press(button(page, /^Dalej: skacze Gracz 1/), traits);
   await expect(jumpCanvas(page)).toBeVisible();
   await playCleanJump(page, traits);

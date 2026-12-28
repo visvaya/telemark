@@ -296,7 +296,8 @@ test("a watched computer jump is shown and can be skipped", async ({ page, trait
   await press(button(page, NEXT_ROUND), traits);
   await skipWatchedJump(page, traits, 2, traits.desktop);
   await expect(page.getByRole("table", { name: FINAL })).toBeVisible();
-  await press(button(page, "Menu"), traits);
+  await press(button(page, TEXT.toMainMenu), traits);
+  await press(button(page, TEXT.contestAbandonYes), traits);
   await expect(page.getByRole("heading", { name: TEXT.menuHeading })).toBeVisible();
 });
 
@@ -608,6 +609,7 @@ for (const { moment, jump } of [
     await press(button(page, LEAVE_KEPT), traits);
     await expect(page.getByRole("heading", { name: TEXT.menuHeading })).toBeVisible();
     await press(contestRow(page, "individual"), traits);
+    await press(button(page, /^Wznów/), traits);
     await expect(rowOf(page, "Gracz 1").locator(".contest-distance").nth(0)).toHaveText(DISTANCE);
   });
 }
@@ -694,6 +696,7 @@ test("a cup goes on after the page is loaded again, and a new one asks first", a
   await expect(keptLines(page)).toBeVisible();
   await expect(page.getByText(MENU_LINE)).toBeVisible();
   await press(contestRow(page, "individual"), traits);
+  await press(button(page, /^Wznów/), traits);
   await expectEvent(page, 1, 2);
   expect(await page.locator(".contest-table").innerText()).toBe(board);
   await expect(button(page, NEXT_ROUND)).toBeFocused();

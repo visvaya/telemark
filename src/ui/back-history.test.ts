@@ -124,4 +124,8 @@ describe("how another screen changes the history", () => {
   it("puts the board started over a saved competition in place of the replace question", () => {
     expect(showMove("contest-replace", "contest", 3, "contest-setup")).toEqual({ kind: "replace", depth: 3 });
   });
+
+  it("puts a new setup opened from the resume screen in its place, so a back leaves for the menu", () => {
+    expect(showMove("contest-resume", "contest-setup", 1, "menu")).toEqual({ kind: "replace", depth: 1 });
+  });
 });

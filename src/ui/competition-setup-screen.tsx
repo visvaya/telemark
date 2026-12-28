@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ChangeEvent, type ReactElement, type RefObject } from "react";
+import { useRef, type ChangeEvent, type ReactElement, type RefObject } from "react";
 import { participantCount, type CompetitionKind, type CompetitionSettings } from "../game/competition";
 import { cupSchedule } from "../game/cup";
 import type { HillChoice } from "../game/hill-choice";
@@ -10,7 +10,7 @@ import { ScreenFrame } from "./screen-frame";
 import { HillsSection, RulesSection } from "./setup-sections";
 import type { SetupFolds } from "./setup-parts";
 import { TeamSetup } from "./team-setup";
-import { useEntryFocus } from "./use-entry-focus";
+import { useFocusReturn } from "./use-focus-return";
 import { useMediaQuery } from "./use-media-query";
 import { useNote } from "./use-note";
 import { useOnScreen } from "./use-on-screen";
@@ -197,14 +197,7 @@ export function CompetitionSetupScreen({
   onEditTeam,
 }: Props) {
   const headingRef = useRef<HTMLHeadingElement>(null);
-  useEntryFocus(headingRef, focusOnEntry && focusId === null);
-  useEffect(() => {
-    if (focusId === null) return;
-    const target = document.querySelector<HTMLElement>(`[id="${focusId}"]`);
-    target?.focus({ preventScroll: true });
-    target?.scrollIntoView({ block: "center" });
-    onFocusReturned?.();
-  }, [focusId, onFocusReturned]);
+  useFocusReturn(headingRef, focusOnEntry, focusId, onFocusReturned);
   const startRef = useRef<HTMLButtonElement>(null);
   const wide = useMediaQuery(WIDE_QUERY);
   const team = kind === "team";

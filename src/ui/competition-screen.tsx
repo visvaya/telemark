@@ -15,7 +15,7 @@ import { PlaceHead, PlayerArrow, SkippedRow } from "./contest-parts";
 import { FlagIcon } from "./flag-icon";
 import { formatDistance, formatPoints } from "./number-text";
 import { ScreenFrame } from "./screen-frame";
-import { useEntryFocus } from "./use-entry-focus";
+import { useFocusReturn } from "./use-focus-return";
 import { TOUCH_QUERY } from "./use-media-query";
 
 const T = () => UI_TEXT.competition;
@@ -48,6 +48,9 @@ interface Props {
   focusOnEntry: boolean;
   /** Whether the board writes distances in half metres, as DSJ2 does. */
   halfMetres: boolean;
+  /** The control that takes the focus when the screen returns from the leaving question; null otherwise. */
+  focusId?: string | null;
+  onFocusReturned?: () => void;
 }
 
 /** The next jumper's mark under the name; a shorter word where the table has least room. */
@@ -670,7 +673,7 @@ function BoardActions({
               {whole ? T().less : T().wholeTable}
             </button>
           )}
-          <button type="button" className="row pixel-button" onClick={onLeave}>
+          <button type="button" id="contest-leave" className="row pixel-button" onClick={onLeave}>
             {T().leaveJump}
           </button>
         </>
@@ -684,7 +687,7 @@ function BoardActions({
               {whole ? T().less : T().wholeTable}
             </button>
           )}
-          <button type="button" className="row pixel-button" onClick={onMenu}>
+          <button type="button" id="contest-leave" className="row pixel-button" onClick={onMenu}>
             {UI_TEXT.jumpScreen.exit}
           </button>
         </>
@@ -704,7 +707,7 @@ function BoardActions({
               {whole ? T().less : T().wholeTable}
             </button>
           )}
-          <button type="button" className="row pixel-button" onClick={onLeave}>
+          <button type="button" id="contest-leave" className="row pixel-button" onClick={onLeave}>
             {T().leaveJump}
           </button>
         </>
@@ -730,6 +733,8 @@ export function CompetitionScreen({
   onLeave,
   focusOnEntry,
   halfMetres,
+  focusId = null,
+  onFocusReturned,
 }: Props) {
   const primaryRef = useRef<HTMLButtonElement>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -739,7 +744,8 @@ export function CompetitionScreen({
   const state = competitionOf(run);
   const team = state.team !== undefined;
   const resultsFirst = state.finished && !isCup(run);
-  useEntryFocus(resultsFirst ? headingRef : primaryRef, focusOnEntry);
+  const entryTarget = resultsFirst ? headingRef : primaryRef;
+  useFocusReturn(entryTarget, focusOnEntry, focusId, onFocusReturned);
   // On a phone the board of teams is taller than the screen: the next jumper's row comes into view, after the focus
   // has brought the button under the board there.
   useEffect(() => {

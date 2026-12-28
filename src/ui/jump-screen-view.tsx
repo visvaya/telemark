@@ -60,11 +60,13 @@ export function SkipButton({ onSkip, touch }: { onSkip: () => void; touch: boole
 export function PauseButton(props: {
   touch: boolean;
   menuOpen: boolean;
+  replayMenu?: boolean;
   buttonRef: RefObject<HTMLButtonElement | null>;
   onPause: () => void;
 }) {
-  const { touch, menuOpen } = props;
-  const label = touch ? JUMP_TEXT().pause : JUMP_TEXT().pauseKeyName;
+  const { touch, menuOpen, replayMenu = false } = props;
+  const rowLabel = replayMenu ? UI_TEXT.competition.menu : JUMP_TEXT().pauseTitle;
+  const label = replayMenu ? UI_TEXT.competition.menu : touch ? JUMP_TEXT().pause : JUMP_TEXT().pauseKeyName;
   return (
     <button
       type="button"
@@ -88,7 +90,7 @@ export function PauseButton(props: {
             <rect x="0" y="0" width="2" height="6" fill="currentColor" />
             <rect x="4" y="0" width="2" height="6" fill="currentColor" />
           </svg>
-          <span className="pause-row-label">{JUMP_TEXT().pauseTitle}</span>
+          <span className="pause-row-label">{rowLabel}</span>
         </>
       ) : (
         <span className="pause-key-label" aria-hidden="true">

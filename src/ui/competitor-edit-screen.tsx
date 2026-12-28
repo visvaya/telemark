@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef } from "react";
+import { useId, useRef } from "react";
 import { CPU_LEVEL_SETTINGS, type CompetitionSettings, type CpuLevelSetting } from "../game/competition";
 import { RIVALS } from "../game/competition-rivals";
 import type { Outfit } from "../game/outfit";
@@ -9,6 +9,7 @@ import { CountryChoice, NameField, colourName, partName } from "./details-editor
 import { OutfitEditor } from "./outfit-editor";
 import { ScreenFrame } from "./screen-frame";
 import { useEntryFocus } from "./use-entry-focus";
+import { useFocusReturn } from "./use-focus-return";
 import { useFocusRescue } from "./use-focus-rescue";
 
 const T = () => UI_TEXT.competition;
@@ -62,14 +63,7 @@ export function CompetitorEditScreen({
   onFocusReturned,
 }: Props) {
   const headingRef = useRef<HTMLHeadingElement>(null);
-  useEntryFocus(headingRef, focusOnEntry && focusId === null);
-  useEffect(() => {
-    if (focusId === null) return;
-    const target = document.querySelector<HTMLElement>(`[id="${focusId}"]`);
-    target?.focus({ preventScroll: true });
-    target?.scrollIntoView({ block: "center" });
-    onFocusReturned?.();
-  }, [focusId, onFocusReturned]);
+  useFocusReturn(headingRef, focusOnEntry, focusId, onFocusReturned);
   const cpu = place.kind === "cpu" ? settings.cpus[place.slot] : undefined;
   const details = detailsOf(place, settings);
   const defaultName = competitorName(place, RIVALS);

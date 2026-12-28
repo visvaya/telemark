@@ -80,6 +80,8 @@ export interface JumpViewModel {
    * it is over opens the menu (a replay of the original) rather than starting a jump.
    */
   replay?: { speedLabel: string; paused: boolean; menuAtEnd: boolean };
+  /** Whether the replay's lines are written on the picture; the controls under it take their place when false. */
+  replayCaption?: boolean;
   /**
    * In a competition jump (not in a replay of it): what leads, which the gate shows and the landing hill marks as a
    * line, and what the bar needs for the total and the place after the jump.

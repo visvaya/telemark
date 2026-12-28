@@ -139,6 +139,12 @@ describe("jump view", { timeout: WHOLE_JUMP_TIMEOUT_MS }, () => {
     expect(prompt({ ...model, replay }, true)[1]).toBe("KLIKNIJ: DALEJ   ESC: MENU");
   });
 
+  it("leaves the replay's lines off the picture where its controls stand over it", () => {
+    const model = { ...ownHillModel(), replay: { speedLabel: "1x", paused: false, menuAtEnd: false } } as const;
+    expect(prompt(model, true).length).toBe(2);
+    expect(prompt({ ...model, replayCaption: false }, true)).toEqual([]);
+  });
+
   it("moves the scenery of a held jump by its own clock", () => {
     const model = { ...ownHillModel(), frame: 64, scenery: { lighting: "day", snowfall: true, fog: false } } as const;
     const drawn = (sceneFrame?: number) => {

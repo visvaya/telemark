@@ -106,7 +106,7 @@
 .training-hill-cells {
   flex: none;
   display: grid;
-  grid-template-columns: 90px 170px;
+  grid-template-columns: minmax(90px, auto) 170px;
   align-items: center;
   color: var(--tone-white);
   font-palette: --tone-white;
@@ -133,7 +133,7 @@
 .training-head-cells {
   flex: none;
   display: grid;
-  grid-template-columns: 90px 170px;
+  grid-template-columns: minmax(90px, auto) 170px;
   text-align: right;
   white-space: nowrap;
 }
@@ -156,6 +156,7 @@
 
 .hill-pages {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 0;
@@ -178,6 +179,10 @@
   line-height: 1.25;
   color: var(--tone-yellow);
   font-palette: --tone-yellow;
+}
+
+.hill-page-button:last-child {
+  margin-left: auto;
 }
 
 .hill-page-button:focus-visible {
@@ -347,6 +352,10 @@
 
   .hill-page-button[aria-disabled="true"] {
     color: GrayText;
+  }
+
+  .hill-page-button:last-child {
+    margin-left: auto;
   }
 
   .hill-page-button:focus-visible {

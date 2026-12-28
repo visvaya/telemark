@@ -532,10 +532,12 @@ function contestScreen(screen: Screen, c: PlayContext): ReactElement | null {
         onNext={c.contest.next}
         onAgain={() => c.contest.again(c.save.settings.pointsRule)}
         onStandings={c.contest.standings}
-        onMenu={c.askLeave}
-        onLeave={c.askLeave}
+        onMenu={() => c.askLeave("contest", "contest-leave")}
+        onLeave={() => c.askLeave("contest", "contest-leave")}
         focusOnEntry={c.navigated}
         halfMetres={c.save.settings.halfMetreDistances}
+        focusId={c.returnFocus["contest"] ?? null}
+        onFocusReturned={() => c.focusReturned("contest")}
       />
     );
   }

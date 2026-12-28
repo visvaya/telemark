@@ -308,8 +308,8 @@
 }
 
 .game.touch:not(.wide) .pause-button {
-  left: 0;
-  right: 0;
+  left: var(--safe-left);
+  right: var(--safe-right);
   bottom: calc(24px + var(--safe-bottom));
   height: 48px;
   padding: 0 9px;
@@ -406,7 +406,7 @@
   }
 
   .game.touch.result:not(.wide) .touch-pad,
-  .game.touch.result:not(.wide) .pause-button {
+  .game.touch.result:not(.wide) .pause-button:not(:focus) {
     display: none;
   }
 
@@ -426,6 +426,12 @@
     padding: 0 9px;
     color: var(--tone-yellow);
     font-palette: --tone-yellow;
+  }
+
+  /* The note of a waiting jump sits above the touch zones, clear of them and of the pause button. */
+  .game.touch .held-veil {
+    align-items: flex-start;
+    padding-top: calc(max(8px, var(--safe-top)) + 60px);
   }
 
   .game.touch:not(.wide) .pause-button {

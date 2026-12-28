@@ -8,6 +8,7 @@ import type { CountryCode } from "../render/flags";
 import { UI_TEXT } from "../text/ui-text";
 import { boardSlice } from "./board-rows";
 import { chosenOf, competitorCountry, competitorName, rivalsOf, teamCountry, teamName } from "./competition-names";
+import { hyphenateName } from "./name-hyphens";
 import { ContestFileButton } from "./contest-file-button";
 import { PlaceHead, PlayerArrow, SkippedRow } from "./contest-parts";
 import { FlagIcon } from "./flag-icon";
@@ -274,7 +275,7 @@ function Podium({ rows, who }: { rows: readonly CupStandingRow[]; who: (entrant:
                   <span aria-hidden="true" className="cup-step-entry">
                     <span className="cup-step-name contest-who">
                       {entry.player && <PlayerArrow className="contest-arrow cup-step-arrow" />}
-                      {entry.name}
+                      {hyphenateName(entry.name)}
                     </span>
                     <span className="cup-step-points">{T().cupPointsText(row.totalPoints)}</span>
                     <span className="cup-step-wins">{T().podiumWins(row.wins)}</span>

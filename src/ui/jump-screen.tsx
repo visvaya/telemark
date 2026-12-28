@@ -748,7 +748,13 @@ export function JumpScreen(props: Props) {
       })}
       ref={coverConsentBar}
     >
-      <PauseButton touch={touch} menuOpen={menu.menuOpen} buttonRef={s.pauseButtonRef} onPause={menu.openMenu} />
+      <PauseButton
+        touch={touch}
+        menuOpen={menu.menuOpen}
+        replayMenu={touch && replay !== null}
+        buttonRef={s.pauseButtonRef}
+        onPause={menu.openMenu}
+      />
       <ScreenPicture
         stageRef={s.stageRef}
         canvasRef={s.canvasRef}

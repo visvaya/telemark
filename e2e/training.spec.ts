@@ -86,7 +86,7 @@ test("a phone shows the details of a hill without a record, and back returns to 
   // A hill with a record: its details carry it and its replay; the phone's back gesture returns to the list.
   const first = page.locator(".training-hill-phone").first();
   await press(first, traits);
-  await expect(page.getByRole("heading", { level: 2, name: new RegExp(OWN_HILL_SPECS[0]?.name ?? "") })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 2, name: new RegExp(OWN_HILL_SPECS[10]?.name ?? "") })).toBeVisible();
   await expect(page.getByText("Brak rekordu").first()).toBeVisible();
   await page.goBack();
   await expect(page.locator(".hill-pages .hill-page-number").first()).toHaveText("2 z 3");

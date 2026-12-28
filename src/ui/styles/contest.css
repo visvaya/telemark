@@ -60,7 +60,7 @@
 }
 
 .contest-table thead th {
-  overflow-wrap: anywhere;
+  overflow-wrap: normal;
   color: var(--tone-orange);
   font-palette: --tone-orange;
 }
@@ -91,11 +91,13 @@
 }
 
 .contest-table.rounds-1 tr {
-  grid-template-columns: var(--place-col) minmax(0, 1fr) var(--total-col);
+  grid-template-columns: var(--place-col) minmax(min-content, 1fr) minmax(min-content, var(--total-col));
 }
 
 .contest-table.rounds-2 tr {
-  grid-template-columns: var(--place-col) minmax(0, 1fr) minmax(0, 1fr) var(--total-col);
+  grid-template-columns:
+    var(--place-col) minmax(min-content, 1fr) minmax(min-content, 1fr)
+    minmax(min-content, var(--total-col));
 }
 
 .contest-table.contest-team-table {
@@ -103,7 +105,9 @@
 }
 
 .cup-table tr {
-  grid-template-columns: var(--place-col) minmax(0, 1.4fr) minmax(0, 1fr) var(--total-col);
+  grid-template-columns:
+    var(--place-col) minmax(min-content, 1.4fr) minmax(min-content, 1fr)
+    minmax(min-content, var(--total-col));
 }
 
 .contest-table .contest-place {
@@ -114,6 +118,10 @@
 .contest-table .contest-name {
   grid-column: 2 / -1;
   grid-row: 1;
+}
+
+.contest-table .contest-jumps-label {
+  display: none;
 }
 
 .contest-table .contest-jump-1 {
@@ -136,8 +144,8 @@
   display: none;
 }
 
-.cup-table .cup-wins,
-.cup-table .cup-last {
+.cup-table tbody .cup-wins,
+.cup-table tbody .cup-last {
   grid-row: 2;
   color: var(--tone-grey);
   font-palette: --tone-grey;
@@ -151,14 +159,12 @@
   grid-column: 3;
 }
 
-.contest-table .contest-name,
-.contest-table thead .cup-wins,
-.contest-table thead .cup-last {
+.contest-table .contest-name {
   overflow-wrap: anywhere;
   white-space: normal;
 }
 
-.contest-table .contest-jump {
+.contest-table tbody .contest-jump {
   color: var(--tone-grey);
   font-palette: --tone-grey;
 }
@@ -211,16 +217,16 @@
 
 .contest-team-toggle {
   display: inline-flex;
-  align-items: center;
+  align-items: flex-start;
   max-width: 100%;
   min-height: 44px;
   margin: 0;
   padding: 0;
   border: 0;
   background: none;
-  color: inherit;
+  color: var(--tone-yellow);
   font: inherit;
-  font-palette: inherit;
+  font-palette: --tone-yellow;
   text-align: left;
   cursor: pointer;
 }
@@ -232,6 +238,7 @@
 
 .contest-team-marker {
   flex: none;
+  margin-top: 6px;
   margin-left: 10px;
 }
 
@@ -255,16 +262,28 @@
     --place-col: 38px;
   }
 
-  .contest-table.rounds-1 tr {
-    grid-template-columns: var(--place-col) minmax(72px, 1fr) var(--total-col);
-  }
-
-  .contest-table.rounds-2 tr {
-    grid-template-columns: var(--place-col) minmax(72px, 1fr) minmax(72px, 1fr) var(--total-col);
-  }
-
   .contest-table.rounds-2 .contest-unit {
     display: none;
+  }
+
+  .cup-table tr {
+    grid-template-columns: var(--place-col) minmax(min-content, 1fr) minmax(min-content, var(--total-col));
+  }
+
+  .cup-table .cup-wins {
+    grid-column: 2;
+    grid-row: 2;
+  }
+
+  .cup-table .cup-last {
+    grid-column: 2;
+    grid-row: 3;
+  }
+
+  .cup-table .contest-total {
+    grid-column: 3;
+    grid-row: 2 / 4;
+    align-self: end;
   }
 
   .contest-table .contest-jumps-label {
@@ -320,31 +339,45 @@
   }
 
   .contest-table.rounds-1 tr {
-    grid-template-columns: 5% minmax(0, 1fr) 17% 15% 15%;
+    grid-template-columns:
+      minmax(min-content, 5%) minmax(0, 1fr) minmax(min-content, 17%)
+      minmax(min-content, 15%) minmax(min-content, 15%);
   }
 
   .contest-table.rounds-2 tr {
-    grid-template-columns: 5% minmax(0, 1fr) 12% 12% 11% 11%;
+    grid-template-columns:
+      minmax(min-content, 5%) minmax(0, 1fr) minmax(min-content, 12%)
+      minmax(min-content, 12%) minmax(min-content, 11%) minmax(min-content, 11%);
   }
 
   .contest-table.contest-team-table.rounds-1 tr {
-    grid-template-columns: 8% minmax(0, 1fr) 15% 14% 14%;
+    grid-template-columns:
+      minmax(min-content, 8%) minmax(0, 1fr) minmax(min-content, 15%)
+      minmax(min-content, 14%) minmax(min-content, 14%);
   }
 
   .contest-table.contest-team-table.rounds-2 tr {
-    grid-template-columns: 8% minmax(0, 1fr) 11% 11% 12% 12%;
+    grid-template-columns:
+      minmax(min-content, 8%) minmax(0, 1fr) minmax(min-content, 11%)
+      minmax(min-content, 11%) minmax(min-content, 12%) minmax(min-content, 12%);
   }
 
   .contest-table.contest-team-detail-table.rounds-1 tr {
-    grid-template-columns: 8% minmax(0, 1fr) 21% 21%;
+    grid-template-columns:
+      minmax(min-content, 8%) minmax(0, 1fr) minmax(min-content, 21%)
+      minmax(min-content, 21%);
   }
 
   .contest-table.contest-team-detail-table.rounds-2 tr {
-    grid-template-columns: 6% minmax(0, 1fr) 13% 13% 18%;
+    grid-template-columns:
+      minmax(min-content, 6%) minmax(0, 1fr) minmax(min-content, 13%)
+      minmax(min-content, 13%) minmax(min-content, 18%);
   }
 
   .cup-table tr {
-    grid-template-columns: 8% minmax(0, 1fr) 16% 14% 14%;
+    grid-template-columns:
+      minmax(min-content, 8%) minmax(0, 1fr) minmax(min-content, 16%)
+      minmax(min-content, 14%) minmax(min-content, 14%);
   }
 
   .contest-table .contest-place,
@@ -377,19 +410,34 @@
     padding: 0 8px 0 0;
   }
 
+  .contest-table tbody .contest-jump,
+  .contest-table tbody .contest-total,
+  .contest-table tbody .contest-loss,
+  .cup-table tbody .cup-wins,
+  .cup-table tbody .cup-last {
+    color: inherit;
+    font-palette: inherit;
+  }
+
   .contest-table .contest-jump,
   .contest-table .contest-total,
   .contest-table .contest-loss,
   .cup-table .cup-wins,
   .cup-table .cup-last {
-    color: inherit;
-    font-palette: inherit;
     text-align: right;
   }
 
   .contest-table .contest-name {
     overflow-wrap: normal;
     white-space: nowrap;
+  }
+
+  .contest-team-toggle {
+    align-items: center;
+  }
+
+  .contest-team-marker {
+    margin-top: 0;
   }
 }
 

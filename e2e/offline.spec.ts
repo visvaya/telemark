@@ -163,17 +163,17 @@ test.describe("without a network", () => {
 
     await openHillList(launched, traits);
     await openJump(launched, traits);
-    await playCleanJump(launched, traits);
+    const landed = await playCleanJump(launched, traits);
     await leaveJumpForHills(launched, traits);
-    await expect(builtInHill(launched)).toContainText("rekord");
+    await expect(builtInHill(launched)).toContainText(`${landed.distance ?? ""} m`);
+    expect(await storedSave(launched)).toMatchObject({
+      records: { [BUILT_IN_HILL_ID]: { distanceM: expect.any(Number) } },
+    });
 
     await launched.reload();
     await expect(launched.getByRole("heading", { name: TEXT.menuHeading })).toBeVisible();
     await openHillList(launched, traits);
-    await expect(builtInHill(launched)).toContainText("rekord");
-    expect(await storedSave(launched)).toMatchObject({
-      records: { [BUILT_IN_HILL_ID]: { distanceM: expect.any(Number) } },
-    });
+    await expect(builtInHill(launched)).toContainText(`${landed.distance ?? ""} m`);
   });
 
   test("a browser that plays from the compatibility bundle keeps it and starts without a network", async ({

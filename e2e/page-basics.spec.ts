@@ -16,7 +16,7 @@ const TITLES: Readonly<Record<string, string>> = {
   "daily challenge": "Wyzwanie dnia · Telemark",
   "hill list": "Wybór skoczni · Telemark",
   jump: "Skok: Ćwiczebna K90 · Telemark",
-  "competition setup": "Zawody · Telemark",
+  "competition setup": "Indywidualne · Telemark",
   "competition board": "Zawody: Ćwiczebna K90 · Telemark",
   // Opening the controls of the jump screen does not change where the player is.
   "jump with the controls open": "Skok: Ćwiczebna K90 · Telemark",

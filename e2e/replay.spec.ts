@@ -1,3 +1,4 @@
+import type { Page } from "@playwright/test";
 import {
   TEXT,
   announcement,
@@ -10,7 +11,7 @@ import {
   storedSave,
 } from "./support/app";
 import { messages as UI_TEXT } from "../src/text/locales/pl";
-import { expect, test } from "./support/fixtures";
+import { expect, test, type DeviceTraits } from "./support/fixtures";
 import { boxOf } from "./support/geometry";
 import { playCleanJump } from "./support/jump";
 
@@ -18,6 +19,14 @@ import { playCleanJump } from "./support/jump";
 const TOUCHDOWN_TIMEOUT_MS = 30_000;
 /** Long enough for an unpaused replay to have moved past its start. */
 const PAUSE_HOLD_MS = 2500;
+
+/** Presses the picture where the replay controls do not stand over it (the upper part of the picture). */
+async function pressPicture(page: Page, traits: DeviceTraits): Promise<void> {
+  const box = await boxOf(jumpCanvas(page));
+  const at = { x: box.x + box.width / 2, y: box.y + box.height / 4 };
+  if (traits.touch) await page.touchscreen.tap(at.x, at.y);
+  else await page.mouse.click(at.x, at.y);
+}
 
 test("in portrait the picture of a replay keeps its size above the replay controls, the empty zones gone", async ({
   page,
@@ -59,7 +68,7 @@ test("the last jump plays again to the same landing, pauses on a press of the pi
   await expect(announcement(page)).toHaveText(/^Powtórka skoku\./);
 
   // Paused at once: the replay stays before the gate as long as it is held.
-  await press(jumpCanvas(page), traits);
+  await pressPicture(page, traits);
   // oxlint-disable-next-line playwright/no-wait-for-timeout -- the point is that the replay has not moved in this time
   await page.waitForTimeout(PAUSE_HOLD_MS);
   await expect(announcement(page)).toHaveText(/^Powtórka skoku\./);
@@ -72,7 +81,7 @@ test("the last jump plays again to the same landing, pauses on a press of the pi
   await expect(slider).not.toHaveAttribute("aria-valuetext", /^0,0 s z /);
   await slider.fill("1");
   await expect(slider).toHaveAttribute("aria-valuetext", /^0,0 s z /);
-  await press(jumpCanvas(page), traits);
+  await pressPicture(page, traits);
 
   await expect(announcement(page)).toContainText(`Lądowanie: ${landed.distance ?? ""} metra`, {
     timeout: TOUCHDOWN_TIMEOUT_MS,
@@ -81,7 +90,7 @@ test("the last jump plays again to the same landing, pauses on a press of the pi
   expect(await storedSave(page)).toEqual(saved);
 
   // The menu of a replay holds what the replay needs; the steering and the jumping are left out of it.
-  await press(button(page, TEXT.pause), traits);
+  await press(button(page, traits.touch ? "Menu" : TEXT.pause), traits);
   await expect(button(page, TEXT.replayResume)).toBeFocused();
   for (const absent of [TEXT.jumpAgain, /^Jak skakać$/, /^Zmień skocznię$/, TEXT.watchReplay, /^Duch rekordu/]) {
     await expect(button(page, absent)).toHaveCount(0);

@@ -101,7 +101,8 @@ async function useAttempt(page: Page, traits: DeviceTraits): Promise<void> {
 
 /** After the result, a press of the jump goes back to the challenge. */
 async function goOn(page: Page, traits: DeviceTraits): Promise<void> {
-  await press(traits.touch ? page.locator(".touch-pad-left") : jumpCanvas(page), traits);
+  const action = page.locator(".touch-pad-left:visible, .after-jump-hints .hint-button.main-action:visible").first();
+  await press(traits.touch ? action : jumpCanvas(page), traits);
   await expect(heading(page)).toBeVisible();
 }
 

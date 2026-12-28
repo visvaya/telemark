@@ -225,7 +225,7 @@ async function playersBoard(walk: Walk): Promise<void> {
   await leaveCompetition(walk);
   await visit("menu, with a kept competition");
   // With a competition kept, its menu row opens the resume screen; a new one asks before replacing it.
-  await tap(walk, button(walk, t.competition.kinds.individual));
+  await tap(walk, startingWith(walk, t.competition.kinds.individual));
   await expect(heading(walk, t.competition.kinds.individual)).toBeVisible();
   await visit("resume, a saved competition");
   await tap(walk, page.getByRole("button", { name: new RegExp(`^${escaped(t.competition.newCompetition)}`) }));
@@ -280,10 +280,11 @@ async function jump(walk: Walk, state: string): Promise<void> {
 /** The button of the jump screen's menu that goes back to the picture, whatever it is called there. */
 const backToPicture = ({ page }: Walk): Locator => page.locator(".resume-button");
 
-/** Opens the menu of the jump screen. */
-async function openJumpMenu(walk: Walk): Promise<void> {
+/** Opens the menu of the jump screen, over a replay too. */
+async function openJumpMenu(walk: Walk, replaying = false): Promise<void> {
   const { pause, pauseKeyName } = walk.t.jumpScreen;
-  await tap(walk, button(walk, walk.traits.touch ? pause : pauseKeyName));
+  const name = walk.traits.touch ? (replaying ? walk.t.competition.menu : pause) : pauseKeyName;
+  await tap(walk, button(walk, name));
   await expect(backToPicture(walk)).toBeVisible();
 }
 
@@ -393,7 +394,7 @@ async function replayOfJump(walk: Walk): Promise<void> {
   await tap(walk, startingWith(walk, t.jumpScreen.replay.watch));
   await expect(walk.page.locator("canvas")).toBeVisible();
   await visit("replay of the last jump");
-  await openJumpMenu(walk);
+  await openJumpMenu(walk, true);
   await visit("replay of the last jump, menu");
   // The controls under the picture stay in the page as inert buttons, so the menu's own row is named.
   const menu = walk.page.getByRole("dialog", { name: t.jumpScreen.menuName });
@@ -411,7 +412,7 @@ async function keptReplay(walk: Walk): Promise<void> {
   await tap(walk, kept.getByRole("button", { name: new RegExp(`^${escaped(t.replays.watch)}`) }));
   await expect(page.locator("canvas")).toBeVisible();
   await visit("replay from the replay screen");
-  await openJumpMenu(walk);
+  await openJumpMenu(walk, true);
   await visit("replay from the replay screen, menu");
 }
 

@@ -220,6 +220,7 @@ export function prompt(m: JumpViewModel, nextJumpAllowed: boolean): readonly str
   const text = prompts[m.controls];
   const next = m.onwards === true ? text.onward : text.nextJump;
   if (m.replay) {
+    if (m.replayCaption === false) return [];
     // The replay is always named, so it is not taken for a jump; once it is over a press starts a new jump.
     const { speedLabel, paused, menuAtEnd } = m.replay;
     const title = paused ? UI_TEXT.hud.replayPaused(speedLabel) : UI_TEXT.hud.replay(speedLabel);

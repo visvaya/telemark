@@ -122,6 +122,7 @@ function drawFrame(picture: JumpPicture, hill: HillChoice, live: LiveProps, v: F
             paused: v.replay.paused,
             menuAtEnd: v.replay.origin === "original",
           },
+          ...(live.settings.replays.slider ? { replayCaption: false } : {}),
         }),
   });
 }
