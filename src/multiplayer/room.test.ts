@@ -478,6 +478,28 @@ describe("joining after the start", () => {
 });
 
 describe("jumps and the round", () => {
+  it("accepts the jump that ended its round again, also in the next round", () => {
+    const ended = jumped(startRound(roomWith(["Ala"])), host, "ok");
+    expect(ended.phase).toBe("between");
+    const again = { type: "jump", player: host, round: 1, inputs: "ok" } as const;
+    expect(act(ended, again)).toEqual({ state: ended, refused: null });
+    const next = startRound(ended, T0 + 1000, 321);
+    expect(act(next, again, T0 + 1000)).toEqual({ state: next, refused: null });
+  });
+
+  it("ends the round when a hold has run out before the lost player is back", () => {
+    let state = startRound(roomWith(["Ala", "Ola"]));
+    state = act(state, { type: "disconnect", player: second }, T0 + 1000).state;
+    state = jumped(state, host, "ok");
+    expect(state.phase).toBe("round");
+    const back = act(state, helloEvent(keyOf(2), "Ola"), T0 + 1000 + ROOM.ROUND_DISCONNECT_MS);
+    expect(back.refused).toBeNull();
+    expect(back.state.phase).toBe("between");
+    expect(players(back.state)[1]?.connected).toBe(true);
+    const inTime = act(state, helloEvent(keyOf(2), "Ola"), T0 + 999 + ROOM.ROUND_DISCONNECT_MS);
+    expect(inTime.state.phase).toBe("round");
+  });
+
   it("accepts a jump once, ignores the same inputs again and refuses different ones", () => {
     let state = startRound(roomWith(["Ala", "Ola"]));
     state = jumped(state, host, "ok");
@@ -491,11 +513,11 @@ describe("jumps and the round", () => {
     expect(state.phase).toBe("between");
   });
 
-  it("refuses a jump for the previous round", () => {
+  it("refuses another jump for the previous round", () => {
     let state = startRound(roomWith(["Ala"]));
     state = jumped(state, host, "ok");
     state = startRound(state, T0 + 1000, 99);
-    const result = act(state, { type: "jump", player: host, round: 1, inputs: "ok" }, T0 + 1000);
+    const result = act(state, { type: "jump", player: host, round: 1, inputs: "far" }, T0 + 1000);
     expect(result.refused).toBe("wrongRound");
     expect(result.state).toBe(state);
   });

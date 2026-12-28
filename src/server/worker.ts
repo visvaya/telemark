@@ -692,19 +692,16 @@ export class MultiplayerRoom extends DurableObject {
       return;
     }
     if (op.kind === "alarm") {
-      const alarm = await this.#storage.getAlarm();
-      if (alarm !== null) {
+      try {
+        await this.#listOp(() => this.#list.releaseRoom(this.#id, nowMs));
+        await this.#storage.removeAll();
+        this.#missingFailures = 0;
+      } catch (error) {
+        this.#missingFailures += 1;
         try {
-          await this.#listOp(() => this.#list.releaseRoom(this.#id, nowMs));
-          await this.#storage.removeAll();
-          this.#missingFailures = 0;
-        } catch (error) {
-          this.#missingFailures += 1;
-          try {
-            await this.#storage.retryAlarm(nowMs + deleteRetryMs(this.#missingFailures));
-          } catch {}
-          throw error;
-        }
+          await this.#storage.retryAlarm(nowMs + deleteRetryMs(this.#missingFailures));
+        } catch {}
+        throw error;
       }
     }
   }

@@ -57,7 +57,6 @@ export function createRoomStorage(storage: Storage) {
     create,
     commit,
     recordDeleteFailure,
-    getAlarm: () => storage.getAlarm(),
     retryAlarm: (atMs: number): Promise<void> => storage.setAlarm(atMs),
     removeAll: () => storage.deleteAll(),
   };

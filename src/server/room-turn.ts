@@ -96,6 +96,14 @@ const withSession = (conn: TurnConnection, session: ConnectionState): TurnConnec
   changed: true,
 });
 
+/** A rematch counts its rounds from 1 again, so what a connection said of an earlier round 1 must go. */
+const withoutPhases = (turn: Turn): Turn => ({
+  ...turn,
+  conns: turn.conns.map((conn) =>
+    conn.session === null ? conn : withSession(conn, { ...conn.session, phase: null, phaseRound: null }),
+  ),
+});
+
 export const withClose = (conn: TurnConnection, close: SocketClose): TurnConnection => ({ ...conn, close });
 
 export const takeClose = (conn: TurnConnection): { conn: TurnConnection; close: SocketClose | null } => ({
@@ -290,6 +298,7 @@ function applyJoined(
   }
   const conn = connectionOf(next, ws) ?? current;
   next = withConnection(next, withSession(conn, session));
+  if (event.type === "rematch") next = withoutPhases(next);
   if (result.state !== next.state) next = withState(next, result.state);
   if (event.type === "leave") next = endConnectionTurn(next, ws, host, { code: 1000, reason: "left" });
   if (target !== null && (event.type === "remove" || event.type === "ban")) {

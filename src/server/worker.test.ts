@@ -506,6 +506,39 @@ describe("the corrected room server", () => {
     expect(ws.lastMessage()).toMatchObject({ type: "refused", reason: "phaseBackwards" });
   });
 
+  it("forgets the phase of a round 1 that a rematch plays again", async () => {
+    const { ctx, room, ws } = await joinFirst();
+    const guest = await connect(ctx, room, T0 + 10);
+    await hello(room, guest, KEY2, "Ola", T0 + 10);
+    const send = (message: object, from = ws): Promise<void> => room.webSocketMessage(from, JSON.stringify(message));
+    let now = T0 + 1000;
+    const playRound = async (phase: "flying" | null): Promise<void> => {
+      vi.setSystemTime(now);
+      await send({ type: "start" });
+      if (phase !== null) {
+        await send({ type: "phase", phase, round: 1 });
+        await send({ type: "phase", phase, round: 1 }, guest);
+      }
+      now += ROOM.ROUND_MS;
+      vi.setSystemTime(now);
+      ctx.ping(ws, now);
+      ctx.ping(guest, now);
+      await room.alarm();
+      now += 1000;
+    };
+    await playRound("flying");
+    await playRound(null);
+    expect(stored(ctx)).toMatchObject({ phase: "finished" });
+    vi.setSystemTime(now);
+    await send({ type: "rematch" });
+    await send({ type: "start" });
+    await send({ type: "phase", phase: "gate", round: 1 });
+    await send({ type: "phase", phase: "gate", round: 1 }, guest);
+    const view = { round: 1, players: [{ phase: "gate" }, { phase: "gate" }] };
+    expect(ws.lastMessage()).toMatchObject({ type: "room", view });
+    expect(guest.lastMessage()).toMatchObject({ type: "room", view });
+  });
+
   it("does not move the alarm later, and sets it again when it rings too early", async () => {
     const { ctx, room } = await joinFirst();
     expect(ctx.alarmMs).toBe(T0 + 10_001);
@@ -629,6 +662,15 @@ describe("the corrected room server", () => {
     expect(ctx.alarmMs).toBeNull();
     deleteFail.mockRestore();
     spy.mockRestore();
+  });
+
+  it("deletes what is left of an unreadable room when its alarm rings", async () => {
+    const { ctx } = await openRoom();
+    ctx.database.prepare("UPDATE room SET content = ? WHERE id = 1").run("{not room");
+    // The host has no alarm set while it runs the handler of one.
+    vi.spyOn(ctx.storage, "getAlarm").mockResolvedValue(null);
+    await new MultiplayerRoom(ctx, testEnv()).alarm();
+    expect(ctx.deleted).toBe(1);
   });
 
   it("deletes an unreadable room row and frees its code", async () => {
