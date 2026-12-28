@@ -275,7 +275,7 @@ export const messages: Messages = {
     missingHills: (hills, originalOnly) =>
       `Il manque des tremplins à cette compétition\u00a0: ${hills}. ${
         originalOnly
-          ? "Les tremplins de DSJ2 apparaîtront après le chargement des fichiers DSJ2 dans le menu principal\u00a0; la compétition enregistrée attendra."
+          ? "Les tremplins de DSJ2 apparaîtront après le chargement des fichiers DSJ2 sur l'écran «\u00a0Plus\u00a0»\u00a0; la compétition enregistrée attendra."
           : "Les tremplins du jeu de cette liste n'existent pas dans cette version du jeu, la compétition ne peut donc pas être terminée ici."
       }`,
     replaceQuestion: (kept) => `La sauvegarde est ${kept}. Une nouvelle compétition la remplacera.`,
@@ -481,7 +481,7 @@ export const messages: Messages = {
       "Ici se trouvent les replays des records de tremplin, les sauts gardés, les derniers sauts et les replays chargés\u00a0: fichiers .rpl de DSJ2 et fichiers de replays de ce jeu. Un record de tremplin s'enregistre tout seul\u00a0; pour garder un autre saut, tu choisis «\u00a0Garder le dernier saut\u00a0» dans le menu du saut ou du replay.",
     load: "Charger les replays",
     needsGame:
-      "Les replays de DSJ2 de|man|dent les trem|plins de DSJ2, qui ap|pa|raî|tront après le char|ge|ment des fi|chiers DSJ2 dans le menu prin|ci|pal.",
+      "Les replays de DSJ2 de|man|dent les trem|plins de DSJ2, qui ap|pa|raî|tront après le char|ge|ment des fi|chiers DSJ2 sur l'é|cran «\u00a0Plus\u00a0».",
     notReplay: "Ce n'est pas un fi|chier de replay DSJ2 (.rpl).",
     damaged: "Le fi|chier de replay est en|dom|ma|gé~: la somme de con|trô|le ne cor|res|pond pas.",
     badValues: "Le replay con|tient des don|nées in|cor|rec|tes et ne peut pas être re|cons|ti|tué.",
@@ -543,7 +543,7 @@ export const messages: Messages = {
     notTrue:
       "Ce replay ne cor|res|pond pas à cet|te ver|sion du jeu ou il est en|dom|ma|gé, il est donc im|pos|si|ble de le re|gar|der.",
     hillMissing:
-      "Le trem|plin de ce replay n'est pas dans le jeu~: les trem|plins de DSJ2 ap|pa|raî|tront après le char|ge|ment des fi|chiers DSJ2 dans le menu prin|ci|pal.",
+      "Le trem|plin de ce replay n'est pas dans le jeu~: les trem|plins de DSJ2 ap|pa|raî|tront après le char|ge|ment des fi|chiers DSJ2 sur l'é|cran «\u00a0Plus\u00a0».",
     hillRetired:
       "Ce saut a été fait sur une an|cien|ne for|me de ce trem|plin, que le jeu n'a plus, le replay ne peut donc pas être re|gar|dé. Tu peux le sup|pri|mer.",
     retiredHill: (hillLabel) => `${hillLabel} (ancienne forme)`,
@@ -711,7 +711,7 @@ export const messages: Messages = {
     soundOff: "Son\u00a0: non",
     soundSetName: { own: "nouveaux", original: "d'origine" },
     originalNeedsDat: (loadButton) =>
-      `Les sons d'origine sont dans le fichier Dsj.dat, à charger dans le menu principal («\u00a0${loadButton}\u00a0»). Sans lui, ce sont les nouveaux qui jouent.`,
+      `Les sons d'origine sont dans le fichier Dsj.dat, à charger sur l'écran «\u00a0Plus\u00a0» («\u00a0${loadButton}\u00a0»). Sans lui, ce sont les nouveaux qui jouent.`,
     originalDatIncomplete:
       "Le Dsj.dat chargé ne contient pas tous les sons d'origine. Sans eux, ce sont les nouveaux qui jouent.",
     ownVolumeGroup: "Volume des nouveaux sons",
@@ -741,11 +741,11 @@ export const messages: Messages = {
     countVisitsOn: "Compter mes visites\u00a0: oui",
     countVisitsOff: "Compter mes visites\u00a0: non",
     countVisitsNote:
-      "Le changement agit au prochain chargement du jeu. Détails\u00a0: «\u00a0À propos du jeu\u00a0», partie «\u00a0Confidentialité\u00a0».",
+      "Le changement agit au prochain chargement du jeu. Détails\u00a0: «\u00a0Confidentialité\u00a0» sur l'écran «\u00a0Plus\u00a0».",
     reportsOn: "Envoyer les rapports d'erreur\u00a0: oui",
     reportsOff: "Envoyer les rapports d'erreur\u00a0: non",
     reportsNote:
-      "Si c'est oui, le jeu envoie à Sentry de courts rapports sur les erreurs. Le changement agit tout de suite. Détails\u00a0: «\u00a0À propos du jeu\u00a0», partie «\u00a0Confidentialité\u00a0».",
+      "Si c'est oui, le jeu envoie à Sentry de courts rapports sur les erreurs. Le changement agit tout de suite. Détails\u00a0: «\u00a0Confidentialité\u00a0» sur l'écran «\u00a0Plus\u00a0».",
     tiltRefused: "Accès au capteur de mouvement refusé\u00a0: tu inclines le sauteur au doigt.",
     browserFullscreen: "Ce plein écran vient du navigateur. Tu peux le quitter avec la touche F11.",
   },

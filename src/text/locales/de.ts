@@ -268,7 +268,7 @@ export const messages: Messages = {
     missingHills: (hills: string, originalOnly: boolean) =>
       `Für diesen Wettkampf fehlen Schanzen: ${hills}. ${
         originalOnly
-          ? "Die Schanzen aus DSJ2 erscheinen, sobald die DSJ2-Dateien im Hauptmenü geladen sind; der gespeicherte Wettkampf wartet."
+          ? "Die Schanzen aus DSJ2 erscheinen, sobald die DSJ2-Dateien auf dem Bildschirm „Mehr“ geladen sind; der gespeicherte Wettkampf wartet."
           : "Die eigenen Schanzen aus dieser Liste gibt es in dieser Spielversion nicht, daher lässt sich der Wettkampf hier nicht beenden."
       }`,
     replaceQuestion: (kept: string) => `Gespeichert ist ${kept}. Ein neuer Wettkampf ersetzt ihn.`,
@@ -472,7 +472,7 @@ export const messages: Messages = {
       "Hier liegen die Wiederholungen der Schanzenrekorde, gespeicherte und letzte Sprünge sowie geladene Wiederholungen: .rpl-Dateien aus DSJ2 und Wiederholungsdateien dieses Spiels. Ein Schanzenrekord wird von selbst gespeichert; einen anderen Sprung speicherst du im Sprung- oder Wiederholungsmenü: „Letzten Sprung speichern“.",
     load: "Wiederholungen laden",
     needsGame:
-      "Wie|der|ho|lun|gen aus DSJ2 brau|chen Schan|zen aus DSJ2, und die er|schei|nen, so|bald die DSJ2-Da|tei|en im Haupt|me|nü ge|la|den sind.",
+      "Wie|der|ho|lun|gen aus DSJ2 brau|chen Schan|zen aus DSJ2, und die er|schei|nen, so|bald die DSJ2-Da|tei|en auf dem Bild|schirm „Mehr“ ge|la|den sind.",
     notReplay: "Das ist kei|ne DSJ2-Wie|der|ho|lungs|da|tei (.rpl).",
     damaged: "Die Wie|der|ho|lungs|da|tei ist be|schä|digt: Die Prüf|sum|me stimmt nicht.",
     badValues: "Die Wie|der|ho|lung ent|hält feh|ler|haf|te Da|ten und lässt sich nicht ab|spie|len.",
@@ -539,7 +539,7 @@ export const messages: Messages = {
     notTrue:
       "Die|se Wie|der|ho|lung passt nicht zu die|ser Spiel|ver|si|on oder ist be|schä|digt und lässt sich da|her nicht an|se|hen.",
     hillMissing:
-      "Die Schan|ze die|ser Wie|der|ho|lung fehlt im Spiel: Schan|zen aus DSJ2 er|schei|nen, so|bald die DSJ2-Da|tei|en im Haupt|me|nü ge|la|den sind.",
+      "Die Schan|ze die|ser Wie|der|ho|lung fehlt im Spiel: Schan|zen aus DSJ2 er|schei|nen, so|bald die DSJ2-Da|tei|en auf dem Bild|schirm „Mehr“ ge|la|den sind.",
     hillRetired:
       "Die|ser Sprung wur|de auf ei|ner frü|he|ren Form der Schan|ze ge|macht, die es im Spiel nicht mehr gibt, da|her lässt sich die Wie|der|ho|lung nicht an|se|hen. Du kannst sie lö|schen.",
     retiredHill: (hillLabel: string) => `${hillLabel} (alte Form)`,
@@ -711,7 +711,7 @@ export const messages: Messages = {
     soundOff: "Ton: aus",
     soundSetName: { own: "neu", original: "original" },
     originalNeedsDat: (loadButton: string) =>
-      `Die Originalklänge stecken in der Datei Dsj.dat, die du im Hauptmenü lädst („${loadButton}“). Ohne sie erklingen die neuen.`,
+      `Die Originalklänge stecken in der Datei Dsj.dat, die du auf dem Bildschirm „Mehr“ lädst („${loadButton}“). Ohne sie erklingen die neuen.`,
     originalDatIncomplete: "Der geladenen Dsj.dat fehlen einige Originalklänge. Ohne sie erklingen die neuen.",
     ownVolumeGroup: "Lautstärke der neuen Klänge",
     originalVolumeGroup: "Lautstärke der Originalklänge",
@@ -739,11 +739,12 @@ export const messages: Messages = {
       "Beispiel: ein Sprung auf 100,37 m auf einer K90-Schanze. Auf 1 cm gezählt bringt die Weite 80,74 Punkte, auf 0,5 m wie in DSJ2 80,0 Punkte. Ein laufender Wettkampf zählt bis zum Ende so, wie er begonnen hat.",
     countVisitsOn: "Meine Besuche zählen: an",
     countVisitsOff: "Meine Besuche zählen: aus",
-    countVisitsNote: "Die Änderung gilt ab dem nächsten Laden des Spiels. Mehr: „Über das Spiel“, Teil „Datenschutz“.",
+    countVisitsNote:
+      "Die Änderung gilt ab dem nächsten Laden des Spiels. Mehr: „Datenschutz“ auf dem Bildschirm „Mehr“.",
     reportsOn: "Fehlerberichte senden: an",
     reportsOff: "Fehlerberichte senden: aus",
     reportsNote:
-      "Wenn an, sendet das Spiel kurze Berichte über Fehler an Sentry. Die Änderung gilt sofort. Mehr: „Über das Spiel“, Teil „Datenschutz“.",
+      "Wenn an, sendet das Spiel kurze Berichte über Fehler an Sentry. Die Änderung gilt sofort. Mehr: „Datenschutz“ auf dem Bildschirm „Mehr“.",
     tiltRefused: "Kein Zugriff auf den Bewegungssensor: Die Vorlage steuerst du mit dem Finger.",
     browserFullscreen: "Diesen Vollbildmodus hat der Browser eingeschaltet. Du beendest ihn mit F11.",
   },

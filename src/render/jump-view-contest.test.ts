@@ -8,8 +8,8 @@ import type { JumpSimState } from "../sim/jump-sim";
 import { formatDistance, formatPoints } from "../text/decimal";
 import { UI_TEXT } from "../text/ui-text";
 import { FrameBuffer } from "./frame-buffer";
-import { NEEDED_TOP_PX, VIEW_MIN_WIDTH_PX, drawJumpView, type JumpViewModel } from "./jump-view";
-import { contestPlateLines } from "./jump-view-captions";
+import { VIEW_MIN_WIDTH_PX, drawJumpView, type JumpViewModel } from "./jump-view";
+import { drawCaptionAbove, drawContestPlate } from "./jump-view-captions";
 import { BAR_HEIGHT_PX, drawBar } from "./jump-view-hud";
 import { textWidth } from "./pixel-font";
 import { LINE_COLOUR, distanceLines } from "./scene-hill";
@@ -18,6 +18,8 @@ const hill = OWN_HILLS[0];
 const WIDTH_PX = 356;
 const HEIGHT_PX = 200;
 const SIDE_PX = 5;
+/** Row where the points needed to lead start, under the hill's name. */
+const NEEDED_TOP_PX = 17;
 
 const HUD: ContestJumpHud = {
   neededPoints: 156.4,
@@ -370,33 +372,45 @@ const contest = (firstDistanceM: number | null, extra: Partial<NonNullable<JumpV
   ...extra,
 });
 
-const linesOf = (state: JumpSimState, hud = contest(null)) => contestPlateLines(modelOf(state, hud), state);
+/** The plate drawn after a jump on a blank picture, as the mouse sees it. */
+const plateOf = (state: JumpSimState, hud = contest(null)): FrameBuffer => {
+  const fb = new FrameBuffer(WIDTH_PX, HEIGHT_PX);
+  drawContestPlate(fb, modelOf(state, hud), HEIGHT_PX - BAR_HEIGHT_PX);
+  return fb;
+};
+
+/** What a plate of these lines looks like on a blank picture, placed as the mouse plate is. */
+const plateWith = (lines: readonly string[]): FrameBuffer => {
+  const fb = new FrameBuffer(WIDTH_PX, HEIGHT_PX);
+  drawCaptionAbove(fb, lines, HEIGHT_PX - BAR_HEIGHT_PX, 21, { x: 0, centre: true });
+  return fb;
+};
 
 describe("the plate of a competition after a jump", () => {
   const first = finished();
 
   it("gives the place after the first jump", () => {
-    expect(linesOf(first, contest(null))).toEqual([UI_TEXT.hud.contestPlace(2, 9)]);
+    expect(plateOf(first, contest(null)).pixels).toEqual(plateWith([UI_TEXT.hud.contestPlace(2, 9)]).pixels);
   });
 
   it("gives the first jump and the total after the second jump", () => {
     const hud = contest(90.25, { firstPoints: 113, totalBeforePoints: 113, otherTotalsPoints: [1000] });
-    const lines = linesOf(first, hud);
-    expect(lines).toHaveLength(3);
-    expect(lines[0]).toBe(
+    const lines = [
       UI_TEXT.hud.contestFirst(UI_TEXT.hud.distance(formatDistance(90.25, false)), formatPoints(113, "dsj2")),
-    );
-    expect(lines[1]).toBe(UI_TEXT.hud.contestSum(formatPoints(143.3, "dsj2")));
-    expect(lines[2]).toBe(UI_TEXT.hud.contestPlace(2, 9));
+      UI_TEXT.hud.contestSum(formatPoints(143.3, "dsj2")),
+      UI_TEXT.hud.contestPlace(2, 9),
+    ];
+    expect(plateOf(first, hud).pixels).toEqual(plateWith(lines).pixels);
   });
 
   it("says a fall before the place", () => {
     const fallen = { ...first, logic: { ...first.logic, fallType: 2 } };
-    expect(linesOf(fallen, contest(null))).toEqual([UI_TEXT.hud.phase.crash, UI_TEXT.hud.contestPlace(2, 9)]);
+    const lines = [UI_TEXT.hud.phase.crash, UI_TEXT.hud.contestPlace(2, 9)];
+    expect(plateOf(fallen, contest(null)).pixels).toEqual(plateWith(lines).pixels);
   });
 
   it("is not drawn before the jump has finished", () => {
     const flying = { ...first, logic: { ...first.logic, finished: false } };
-    expect(linesOf(flying, contest(null))).toEqual([]);
+    expect(plateOf(flying, contest(null)).pixels).toEqual(new FrameBuffer(WIDTH_PX, HEIGHT_PX).pixels);
   });
 });

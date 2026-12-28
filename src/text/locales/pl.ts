@@ -449,7 +449,7 @@ export const messages = {
     missingHills: (hills: string, originalOnly: boolean) =>
       `Brakuje skoczni tych zawodów: ${hills}. ${
         originalOnly
-          ? "Skocznie z DSJ2 pojawią się po wczytaniu plików DSJ2 w menu głównym; zapisane zawody poczekają."
+          ? "Skocznie z DSJ2 pojawią się po wczytaniu plików DSJ2 na ekranie „Więcej”; zapisane zawody poczekają."
           : "Skoczni własnych z tej listy nie ma w tej wersji gry, więc tych zawodów nie da się tu dokończyć."
       }`,
     replaceQuestion: (kept: string) => `Masz zapisany ${kept}. Nowe zawody go zastąpią.`,
@@ -666,7 +666,7 @@ export const messages = {
       "Tu znajdują się powtórki rekordów skoczni, zachowane i ostatnie skoki oraz wczytane powtórki: pliki .rpl z DSJ2 i pliki powtórek tej gry. Rekord skoczni zapisuje się sam; inny skok zachowasz w menu skoku albo powtórki: „Zachowaj ostatni skok”.",
     load: "Wczytaj powtórki",
     needsGame:
-      "Po|wtór|ki z~DSJ2 po|trze|bu|ją skocz|ni z~DSJ2, a~te po|ja|wią się po wczy|ta|niu pli|ków DSJ2 w~me|nu głów|nym.",
+      "Po|wtór|ki z~DSJ2 po|trze|bu|ją skocz|ni z~DSJ2, a~te po|ja|wią się po wczy|ta|niu pli|ków DSJ2 na ekra|nie „Więcej”.",
     notReplay: "To nie jest plik po|wtór|ki DSJ2 (.rpl).",
     damaged: "Plik po|wtór|ki jest uszko|dzo|ny: suma kon|trol|na się nie zga|dza.",
     badValues: "Po|wtór|ka ma nie|po|praw|ne dane i~nie da się jej od|two|rzyć.",
@@ -737,7 +737,7 @@ export const messages = {
       "Po|wtór|ki zaj|mu|ją już całe prze|wi|dzia|ne miej|sce. Że|by za|pi|sać nowe, wy|star|czy usu|nąć star|sze.",
     notTrue: "Ta po|wtór|ka nie pa|su|je do tej wer|sji gry albo jest uszko|dzo|na, więc nie da się jej obej|rzeć.",
     hillMissing:
-      "Skocz|ni tej po|wtór|ki nie ma w~grze: skocz|nie z~DSJ2 po|ja|wią się po wczy|ta|niu pli|ków DSJ2 w~me|nu głów|nym.",
+      "Skocz|ni tej po|wtór|ki nie ma w~grze: skocz|nie z~DSJ2 po|ja|wią się po wczy|ta|niu pli|ków DSJ2 na ekra|nie „Więcej”.",
     hillRetired:
       "Ten skok od|da|no na po|przed|nim kształ|cie tej skocz|ni, któ|rego gra już nie ma, więc po|wtór|ki nie da się obej|rzeć. Mo|żesz ją usu|nąć.",
     retiredHill: (hillLabel: string) => `${hillLabel} (dawny kształt)`,
@@ -908,9 +908,9 @@ export const messages = {
     soundOff: "Dźwięk: wyłączony",
     /** The sounds of the game: its own, or the original's samples from the player's Dsj.dat. */
     soundSetName: { own: "nowe", original: "oryginalne" },
-    /** Why the original's sounds cannot be chosen, with the label of the menu's button that loads the files. */
+    /** Why the original's sounds cannot be chosen, with the label of the button that loads the files in “More”. */
     originalNeedsDat: (loadButton: string) =>
-      `Oryginalne dźwięki są w pliku Dsj.dat, który wczytasz w menu głównym („${loadButton}”). Bez niego grają nowe.`,
+      `Oryginalne dźwięki są w pliku Dsj.dat, który wczytasz na ekranie „Więcej” („${loadButton}”). Bez niego grają nowe.`,
     originalDatIncomplete: "Wczytany Dsj.dat nie ma wszystkich oryginalnych dźwięków. Bez nich grają nowe.",
     ownVolumeGroup: "Głośność nowych dźwięków",
     originalVolumeGroup: "Głośność oryginalnych dźwięków",
@@ -940,11 +940,11 @@ export const messages = {
       "Przykład: skok na 100,37 m na skoczni K90. Liczone co 1 cm dają za odległość 80,74 pkt, a co 0,5 m, jak w DSJ2, 80,0 pkt. Rozpoczęte zawody liczą się do końca tak, jak się zaczęły.",
     countVisitsOn: "Licz moje odwiedziny: wł.",
     countVisitsOff: "Licz moje odwiedziny: wył.",
-    countVisitsNote: "Zmiana działa od następnego wczytania gry. Szczegóły: „O grze”, część „Prywatność”.",
+    countVisitsNote: "Zmiana działa od następnego wczytania gry. Szczegóły: „Prywatność” na ekranie „Więcej”.",
     reportsOn: "Wysyłaj raporty o błędach: wł.",
     reportsOff: "Wysyłaj raporty o błędach: wył.",
     reportsNote:
-      "Po włączeniu gra wysyła do Sentry krótkie raporty o błędach. Zmiana działa od razu. Szczegóły: „O grze”, część „Prywatność”.",
+      "Po włączeniu gra wysyła do Sentry krótkie raporty o błędach. Zmiana działa od razu. Szczegóły: „Prywatność” na ekranie „Więcej”.",
     tiltRefused: "Brak zgody na czujnik ruchu: skoczka pochylasz palcem.",
     browserFullscreen: "Ten pełny ekran włączyła przeglądarka. Wyłączysz go klawiszem F11.",
   },
@@ -1225,7 +1225,7 @@ export const messages = {
     /** A newer release is stored: what the player does to get it, with its version when the worker told it. */
     updateWaiting: (version: string | null) =>
       `${version === null ? "Jest nowa wersja gry." : `Jest nowa wersja gry: ${version}.`} Za|in|sta|lu|je się, gdy za|mkniesz grę cał|ko|wi|cie (wszyst|kie okna, a~na te|le|fo|nie tak|że apli|ka|cję w~prze|łącz|ni|ku apli|ka|cji) i~uru|cho|misz ją po|now|nie.`,
-    /** The short form beside the button that installs it, in the main menu. */
+    /** The short form beside the button that installs it, in the menu or in the update dialog. */
     updateFound: (version: string | null) =>
       version === null ? "Jest nowa wersja gry." : `Jest nowa wersja gry: ${version}.`,
     /** The way to get it without the button, under it. */

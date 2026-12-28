@@ -1,5 +1,5 @@
 /** How many rows a long table shows from its top before the skipped ones. */
-export const BOARD_TOP_ROWS = 8;
+const BOARD_TOP_ROWS = 8;
 
 /** One item of a board: a row, or the mark of the places left out before it. */
 export type BoardItem<T> =

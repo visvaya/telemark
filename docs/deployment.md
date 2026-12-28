@@ -72,39 +72,45 @@ Source: `scripts/lib/service-worker-template.js`; the release step writes the fi
 - **A new release waits.** The worker does not call `skipWaiting()` on its own, nor ever `clients.claim()`, and
   the page does not reload without the player asking. The page always gets the document and the scripts from one
   release, and a jump is not interrupted. The new release takes over the page at the next start after all game
-  windows are closed or after "Zainstaluj teraz" (below). The jump menu then shows in a box "Jest nowa wersja
-  gry: &lt;numer&gt;. Zamknij grę całkowicie [...] i uruchom ją ponownie", the main menu (at the top) a shorter box with
-  a button; the number is given by the waiting worker (`version` in the release data and in the answer to the
-  page's question about the release), a worker from before 0.10 does not know it and then the message has no
-  number. The message appears only after 1.5 s of waiting: at the first start after an update the browser can for
-  a moment report the new release as waiting before it takes over the page, and a message for that moment would
-  flash.
-- **Check and installation on demand.** The main menu has right after the version number (kept together with it
-  when wrapping) an icon of an arrow in a circle (7 by 7 game pixels, a 24 px area): a borderless button in dimmed
-  yellow, named "Szukaj aktualizacji" for the screen reader and in the tooltip, with a border in the high contrast
-  theme, turning in quarter turns while checking (no motion with `prefers-reduced-motion`)
-  (`registration.update()`); the result appears under the version in an `aria-live="polite"` region, in small
-  print: "Sprawdzam...", "Masz najnowszą wersję.", "Jest nowa wersja gry. Pobieram ją.", "Gra jeszcze się
-  zapisuje." (first visit, the first release is still being stored) or "Brak połączenia: nie można sprawdzić."
-  (the browser does not tell a missing network from a missing server response). When a found release could not be
-  stored (the worker was rejected before storing), the line changes to "Nie udało się pobrać nowej wersji: spróbuj
-  później.". Further presses during the check do nothing. Without a worker (single-file preview, development
-  server, insecure address) there is no button: there is nothing to check. In the main menu the box of the waiting
-  release is short: "Jest nowa wersja gry: &lt;numer&gt;.", the button "Zainstaluj teraz" and under it "Albo zamknij
-  wszystkie okna gry i uruchom ją ponownie."; the line next to the check button then stops speaking of a new
-  version. After "Zainstaluj teraz" is pressed the page says "Instaluję..." (until then the button does nothing),
+  windows are closed or after "Zaktualizuj" or "Zainstaluj teraz" (below). After 1.5 s of waiting, unless the player
+  chose "Później", the main menu opens the dialog "Nowa wersja": the version, the text "Masz &lt;wersja&gt;. Gra
+  wczyta się od nowa. Zapisy, rekordy i powtórki zostaną.", the buttons "Zaktualizuj" and "Później", the link "Co
+  nowego" to the releases and a cross named "Zamknij". The focus goes into the dialog and stays inside it; Escape,
+  the cross or "Później" close it and give the focus back to the version line in the header, which then shows "nowa
+  &lt;numer&gt;" with the accessible name "Otwórz: dostępna nowa wersja &lt;numer&gt;"; pressing it opens the dialog
+  again. The number is given by the waiting worker (`version` in the release data and in the answer to the page's
+  question about the release); a worker from before 0.10 does not know it and then the message has no number. The
+  dialog appears only after 1.5 s of waiting: at the first start after an update the browser can for a moment report
+  the new release as waiting before it takes over the page, and a message for that moment would flash. In the jump
+  menu the waiting release shows a framed note "Jest nowa wersja gry: &lt;numer&gt;. Zainstaluje się, gdy zamkniesz
+  grę całkowicie (wszystkie okna, a na telefonie także aplikację w przełączniku aplikacji) i uruchomisz ją ponownie."
+  without a button: a reload would interrupt the jump. The daily challenge offers the install in a framed note with
+  "Jest nowa wersja gry: &lt;numer&gt;.", the button "Zainstaluj teraz" and, under it, "Możesz też zamknąć wszystkie
+  okna gry i uruchomić ją ponownie.".
+- **Check and installation on demand.** The version line in the main menu's header, with a refresh icon (12 by 12
+  game pixels), is a button named "Sprawdź aktualizacje: wersja &lt;numer&gt;"; it checks for a newer release
+  (`registration.update()`), and further presses during the check do nothing. The result appears in a polite live
+  region under the rows: "Jest nowa wersja gry. Pobieram ją.", "Nie udało się pobrać nowej wersji: możesz spróbować
+  później." when the worker was rejected before storing, "Brak połączenia: nie da się teraz sprawdzić." (the browser
+  does not tell a missing network from a missing server response), "Gra nie jest jeszcze zapisana: najpierw
+  „Spróbuj ponownie”." on a first visit while the first release is still being stored, or "Ta przeglądarka nie
+  pozwala sprawdzić."; while checking the line's icon turns in quarter turns (no motion with
+  `prefers-reduced-motion`). When the release is the newest, the line changes for a moment to "&lt;numer&gt;,
+  najnowsza" and then back; once found, the dialog of the waiting release opens. Without a worker (single-file
+  preview, development server, insecure address) there is no button: the version stands as plain text. After
+  "Zaktualizuj" or "Zainstaluj teraz" is pressed, the page says "Instaluję…" (until then the button does nothing),
   sends the message `telemark:take-over` to the waiting worker, the worker calls `skipWaiting()`, and the page
   reloads once when that worker is active (tracked by its own state, not by a change of the page's controller, so
   it also works on a page loaded bypassing the worker, e.g. after Ctrl+Shift+R). When the waiting worker is
   rejected (a newer release replaced it) or the installation cannot start, the page says "Nie udało się
-  zainstalować: spróbuj ponownie." and the button works again. The jump menu has no button: a reload would
-  interrupt the jump. Other open game windows are not reloaded: they pass to the new worker and keep running on the
-  code they started with; instead of the box of the waiting release they show "Gra zaktualizowała się w innym
-  oknie: przeładuj, żeby jej używać.", in the main menu with the button "Przeładuj" (in the jump menu without it).
-  A window recognises this by the release having waited while the page was served by an older worker, and this
-  page not having asked for the installation. The start page of the new release removes the cache of the previous
-  one at that point; a window of the old release has all its code loaded (the game does not load modules later),
-  and a file the new release does not have it would get from the network.
+  zainstalować: możesz spróbować jeszcze raz." and the button works again. Other open game windows are not reloaded:
+  they pass to the new worker and keep running on the code they started with; instead of the waiting release they
+  show "Gra zaktualizowała się w innym oknie: w tym oknie nowa wersja będzie po przeładowaniu.", with the button
+  "Przeładuj" where a reload is safe (not in the jump menu). A window recognises this by the release having waited
+  while the page was served by an older worker, and this page not having asked for the installation. The start page
+  of the new release removes the cache of the previous one at that point; a window of the old release has all its
+  code loaded (the game does not load modules later), and a file the new release does not have it would get from
+  the network.
 - **The previous release stays stored until the page of the new one starts.** A takeover by the new worker removes
   nothing. The caches of other releases (only with the game's prefix) disappear when the worker serves its own
   start page from its own cache, unless a newer release is just being stored or waiting: its cache must stay. The
@@ -116,7 +122,7 @@ Source: `scripts/lib/service-worker-template.js`; the release step writes the fi
   list to the browser. An unknown path does not get the page as a substitute.
 - **Registration** (`src/pwa/`, `src/ui/use-offline-state.ts`): only in the production build, at a secure address
   and when the page has the marker `<meta name="telemark-offline">`. The single-file preview does not have it. The
-  menu shows "Gotowe do gry bez internetu." only when the active worker confirms the complete set of files.
+  screen "More" shows "Gotowe do gry bez internetu." only when the active worker confirms the complete set of files.
 - The first page of the first visit is not taken over by the worker; the game starts without a network from the
   next start.
 - A start right after the last window is closed can once more get the page of the old release, and the browser

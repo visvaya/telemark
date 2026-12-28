@@ -57,7 +57,7 @@ describe("the words of the names of downloaded files", () => {
   });
 });
 
-// The last paragraph about privacy, in "About", is the daily challenge's; it tells how long it keeps a jump.
+// The last paragraph of the privacy text is the daily challenge's; it tells how long it keeps a jump.
 describe("the days the daily challenge keeps a jump", () => {
   it.each(ALL_CATALOGS)("are told as the rules have them in %s", (_id, messages) => {
     expect(messages.about.privacy.paragraphs.at(-1)).toContain(String(CHALLENGE.RETENTION_DAYS));

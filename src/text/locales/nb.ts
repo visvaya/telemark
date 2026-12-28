@@ -262,7 +262,7 @@ export const messages: Messages = {
     missingHills: (hills, originalOnly) =>
       `Noen av bakkene i dette rennet mangler: ${hills}. ${
         originalOnly
-          ? "Bakkene fra DSJ2 dukker opp når DSJ2-filene er lastet inn i hovedmenyen; det lagrede rennet venter."
+          ? "Bakkene fra DSJ2 dukker opp når DSJ2-filene er lastet inn på skjermen «Mer»; det lagrede rennet venter."
           : "De egne bakkene i denne listen finnes ikke i denne versjonen av spillet, så rennet kan ikke fullføres her."
       }`,
     replaceQuestion: (kept) => `Du har lagret ${kept}. Et nytt renn erstatter det.`,
@@ -463,7 +463,7 @@ export const messages: Messages = {
       "Her finner du repriser av bakkerekorder, beholdte og siste hopp og innlastede repriser: .rpl-filer fra DSJ2 og reprisefiler fra dette spillet. Bakkerekorden lagres av seg selv; et annet hopp beholder du i hoppmenyen eller reprisemenyen: «Behold forrige hopp».",
     load: "Last inn repriser",
     needsGame:
-      "Re|pri|ser fra DSJ2 tren|ger bak|ke|ne fra DSJ2, og de duk|ker opp når DSJ2-fi|le|ne er las|tet inn i ho|ved|me|ny|en.",
+      "Re|pri|ser fra DSJ2 tren|ger bak|ke|ne fra DSJ2, og de duk|ker opp når DSJ2-fi|le|ne er las|tet inn på skjer|men «Mer».",
     notReplay: "Dette er ikke en re|pri|se|fil fra DSJ2 (.rpl).",
     damaged: "Re|pri|se|filen er ska|det: kon|troll|sum|men stem|mer ikke.",
     badValues: "Re|pri|sen har ugyl|di|ge data og kan ikke spil|les av.",
@@ -525,7 +525,7 @@ export const messages: Messages = {
     notTrue:
       "Den|ne re|pri|sen pas|ser ikke til den|ne ver|sjo|nen av spil|let el|ler er ska|det, så den kan ikke ses.",
     hillMissing:
-      "Bak|ken til den|ne re|pri|sen fin|nes ikke i spil|let: bak|ke|ne fra DSJ2 duk|ker opp når DSJ2-fi|le|ne er las|tet inn i ho|ved|me|ny|en.",
+      "Bak|ken til den|ne re|pri|sen fin|nes ikke i spil|let: bak|ke|ne fra DSJ2 duk|ker opp når DSJ2-fi|le|ne er las|tet inn på skjer|men «Mer».",
     hillRetired:
       "Dette hop|pet ble gjort i en tid|li|ge|re ut|gave av bak|ken som spil|let ikke len|ger har, så re|pri|sen kan ikke ses. Du kan slet|te den.",
     retiredHill: (hillLabel) => `${hillLabel} (gammel form)`,
@@ -684,7 +684,7 @@ export const messages: Messages = {
     soundOff: "Lyd: av",
     soundSetName: { own: "nye", original: "originale" },
     originalNeedsDat: (loadButton) =>
-      `De originale lydene ligger i filen Dsj.dat, som du laster inn i hovedmenyen («${loadButton}»). Uten den spilles de nye.`,
+      `De originale lydene ligger i filen Dsj.dat, som du laster inn på skjermen «Mer» («${loadButton}»). Uten den spilles de nye.`,
     originalDatIncomplete: "Den innlastede Dsj.dat har ikke alle de originale lydene. Uten dem spilles de nye.",
     ownVolumeGroup: "Volum for de nye lydene",
     originalVolumeGroup: "Volum for de originale lydene",
@@ -713,11 +713,11 @@ export const messages: Messages = {
     countVisitsOn: "Tell mine besøk: på",
     countVisitsOff: "Tell mine besøk: av",
     countVisitsNote:
-      "Endringen gjelder fra neste gang spillet lastes inn. Mer om dette: «Om spillet», delen «Personvern».",
+      "Endringen gjelder fra neste gang spillet lastes inn. Mer om dette: «Personvern» på skjermen «Mer».",
     reportsOn: "Send feilrapporter: på",
     reportsOff: "Send feilrapporter: av",
     reportsNote:
-      "Når den er på, sender spillet korte rapporter om feil til Sentry. Endringen gjelder med en gang. Mer om dette: «Om spillet», delen «Personvern».",
+      "Når den er på, sender spillet korte rapporter om feil til Sentry. Endringen gjelder med en gang. Mer om dette: «Personvern» på skjermen «Mer».",
     tiltRefused: "Ingen tillatelse til bevegelsessensoren: du lener hopperen med fingeren.",
     browserFullscreen: "Denne fullskjermen er slått på av nettleseren. Du slår den av med F11.",
   },

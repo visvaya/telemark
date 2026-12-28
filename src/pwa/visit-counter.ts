@@ -1,5 +1,5 @@
 /**
- * Cloudflare Web Analytics on the published game (README, "Privacy"; the about screen says the same to the player).
+ * Cloudflare Web Analytics on the published game (README, "Privacy"; the privacy screen says the same to the player).
  * The token names the site and is public by design. Only the published address counts, so the tests, the
  * development server, the single-file page and any copy elsewhere never report, nor does an automated browser, and
  * only a player who said yes is counted (src/storage/consent-store.ts).

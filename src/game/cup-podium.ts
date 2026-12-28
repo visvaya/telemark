@@ -13,8 +13,3 @@ export interface PodiumStep {
 export function cupPodium(rows: readonly CupStandingRow[]): PodiumStep[] {
   return PODIUM_PLACES.map((place) => ({ place, rows: rows.filter((r) => r.place === place) }));
 }
-
-/** The standings below the podium, from place 4 down. */
-export function cupRest(rows: readonly CupStandingRow[]): CupStandingRow[] {
-  return rows.filter((r) => r.place > PODIUM_PLACES.length);
-}

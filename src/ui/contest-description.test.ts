@@ -79,7 +79,7 @@ describe("the line of a kept competition", () => {
 
   it("says that the game files bring the hills only when every missing hill is one of the original", () => {
     expect(missingHillsMessage(contest(["original-3", hill.id, "original-12"]), OWN_HILLS)).toBe(
-      "Brakuje skoczni tych zawodów: skocznie z DSJ2 nr 3, 12. Skocznie z DSJ2 pojawią się po wczytaniu plików DSJ2 w menu głównym; zapisane zawody poczekają.",
+      "Brakuje skoczni tych zawodów: skocznie z DSJ2 nr 3, 12. Skocznie z DSJ2 pojawią się po wczytaniu plików DSJ2 na ekranie „Więcej”; zapisane zawody poczekają.",
     );
   });
 });

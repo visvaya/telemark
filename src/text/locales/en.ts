@@ -276,7 +276,7 @@ export const messages: Messages = {
     missingHills: (hills, originalOnly) =>
       `Hills of this competition are missing: ${hills}. ${
         originalOnly
-          ? "The DSJ2 hills will appear once the DSJ2 files are loaded in the main menu; the saved competition will wait."
+          ? "The DSJ2 hills will appear once the DSJ2 files are loaded on the “More” screen; the saved competition will wait."
           : "The game's own hills on this list are not in this version of the game, so this competition cannot be finished here."
       }`,
     replaceQuestion: (kept) => `You have a saved ${kept}. A new competition will replace it.`,
@@ -477,7 +477,8 @@ export const messages: Messages = {
     intro:
       "Here you find replays of hill records, kept and recent jumps, and loaded replays: .rpl files from DSJ2 and replay files of this game. A hill record saves itself; you can keep any other jump in the jump menu or the replay menu: “Keep last jump”.",
     load: "Load replays",
-    needsGame: "DSJ2 replays need the DSJ2 hills, and those appear once the DSJ2 files are loaded in the main menu.",
+    needsGame:
+      "DSJ2 replays need the DSJ2 hills, and those appear once the DSJ2 files are loaded on the “More” screen.",
     notReplay: "This is not a DSJ2 replay file (.rpl).",
     damaged: "The replay file is damaged: the check|sum does not match.",
     badValues: "The replay has invalid data and cannot be played.",
@@ -533,7 +534,7 @@ export const messages: Messages = {
       "Replays already fill all the space set aside for them. To save new ones, removing older ones is enough.",
     notTrue: "This replay does not fit this version of the game or is damaged, so it cannot be watched.",
     hillMissing:
-      "The hill of this replay is not in the game: the DSJ2 hills will appear once the DSJ2 files are loaded in the main menu.",
+      "The hill of this replay is not in the game: the DSJ2 hills will appear once the DSJ2 files are loaded on the “More” screen.",
     hillRetired:
       "This jump was made on an earlier shape of this hill, which the game no longer has, so the replay cannot be watched. You can remove it.",
     retiredHill: (hillLabel) => `${hillLabel} (old shape)`,
@@ -699,7 +700,7 @@ export const messages: Messages = {
     soundOff: "Sound: off",
     soundSetName: { own: "new", original: "original" },
     originalNeedsDat: (loadButton) =>
-      `The original sounds are in the Dsj.dat file, which you can load in the main menu (“${loadButton}”). Without it the new ones play.`,
+      `The original sounds are in the Dsj.dat file, which you can load on the “More” screen (“${loadButton}”). Without it the new ones play.`,
     originalDatIncomplete: "The loaded Dsj.dat does not have all the original sounds. Without them the new ones play.",
     ownVolumeGroup: "Volume of the new sounds",
     originalVolumeGroup: "Volume of the original sounds",
@@ -727,12 +728,11 @@ export const messages: Messages = {
       "Example: a jump of 100.37 m on a K90 hill. Counted to 1 cm, the distance gives 80.74 points; to 0.5 m, as in DSJ2, it gives 80.0 points. A competition under way keeps the way it started with.",
     countVisitsOn: "Count my visits: on",
     countVisitsOff: "Count my visits: off",
-    countVisitsNote:
-      "The change takes effect the next time the game loads. Details: “About the game”, section “Privacy”.",
+    countVisitsNote: "The change takes effect the next time the game loads. Details: “Privacy” on the “More” screen.",
     reportsOn: "Send error reports: on",
     reportsOff: "Send error reports: off",
     reportsNote:
-      "With it on, the game sends Sentry short reports of errors. The change takes effect at once. Details: “About the game”, section “Privacy”.",
+      "With it on, the game sends Sentry short reports of errors. The change takes effect at once. Details: “Privacy” on the “More” screen.",
     tiltRefused: "No permission for the motion sensor: you lean the jumper with your finger.",
     browserFullscreen: "The browser turned on this full screen. You can leave it with the F11 key.",
   },

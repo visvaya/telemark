@@ -47,8 +47,90 @@ function headerProblems(page: Page): Promise<string[]> {
   });
 }
 
-function boxProblems(page: Page): Promise<string[]> {
-  return page.evaluate(() => {
+/** Selectors of the parts over the jump picture that the overlay audit looks at. */
+const OVERLAY_PARTS = [
+  ".screen-note",
+  ".keep-note",
+  ".held-note",
+  ".record-band",
+  ".touch-pad",
+  ".touch-extra-button",
+  ".pause-button",
+  ".after-jump-hints .hint-button",
+  ".skip-button",
+  ".replay-controls input",
+  ".replay-controls button",
+  ".replay-controls .replay-note",
+  ".replay-controls .replay-bar-time",
+].join(",");
+
+/** What blocks an overlap check looks at and which of them count. */
+interface OverlapScope {
+  selector: string;
+  /** Looks under the first match of this; the whole page when absent. */
+  root?: string;
+  /** Leaves out blocks inside any of these. */
+  ignoreWithin?: string;
+  /** Leaves out blocks matching this. */
+  ignoreMatching?: string;
+  /** Overlay parts are also left out when hidden by display or opacity; screen blocks when hidden for screen readers. */
+  overlay: boolean;
+  /** How many characters of a block's name the messages keep. */
+  nameChars: number;
+  /** Ignores blocks in different layers of a screen: its content scrolls, its bar stands apart. */
+  separateLayers: boolean;
+}
+
+/** Pairs of blocks whose boxes share more than a slack pixel across and down. */
+function overlapProblems(page: Page, scope: OverlapScope): Promise<string[]> {
+  return page.evaluate((check) => {
+    const SLACK_PX = 1;
+    const name = (element: Element): string =>
+      `<${element.tagName.toLowerCase()}> "${(element.getAttribute("aria-label") ?? element.textContent).trim().slice(0, check.nameChars)}"`;
+    const root = (check.root === undefined ? null : document.querySelector(check.root)) ?? document;
+    const shown = (element: Element): boolean => {
+      const rect = element.getBoundingClientRect();
+      if (rect.width <= 1 || rect.height <= 1) return false;
+      const style = getComputedStyle(element);
+      if (style.visibility === "hidden") return false;
+      if (check.overlay) return style.display !== "none" && style.opacity !== "0";
+      return element.closest(".sr-only") === null;
+    };
+    const blocks = Array.from(root.querySelectorAll(check.selector)).filter(
+      (block) =>
+        shown(block) &&
+        (check.ignoreMatching === undefined || !block.matches(check.ignoreMatching)) &&
+        (check.ignoreWithin === undefined || block.closest(check.ignoreWithin) === null),
+    );
+    const layerOf = (element: Element): Element | null =>
+      element.closest(".screen-frame > .screen, .screen-frame > .screen-bar");
+    const problems: string[] = [];
+    for (const [index, first] of blocks.entries()) {
+      for (const second of blocks.slice(index + 1)) {
+        if (first.contains(second) || second.contains(first)) continue;
+        if (check.separateLayers) {
+          const firstLayer = layerOf(first);
+          const secondLayer = layerOf(second);
+          if (firstLayer !== null && secondLayer !== null && firstLayer !== secondLayer) continue;
+        }
+        const a = first.getBoundingClientRect();
+        const b = second.getBoundingClientRect();
+        const overlapX = Math.min(a.right, b.right) - Math.max(a.left, b.left);
+        const overlapY = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+        if (overlapX > SLACK_PX && overlapY > SLACK_PX) {
+          problems.push(
+            `${name(first)} and ${name(second)} overlap by ${Math.round(overlapX)} x ${Math.round(overlapY)} px`,
+          );
+        }
+      }
+    }
+    return problems;
+  }, scope);
+}
+
+/** Problems of the screen's boxes: overflow and blocks drawn on top of one another. */
+async function boxProblems(page: Page): Promise<string[]> {
+  const own = await page.evaluate(() => {
     const SLACK_PX = 1;
     const problems: string[] = [];
     const root = document.documentElement;
@@ -108,40 +190,21 @@ function boxProblems(page: Page): Promise<string[]> {
       }
       problems.push(...cutProblems(element, rect));
     }
-
-    // An open modal dialog, and the veil of a held jump, cover the screen under them on purpose: only what they hold
-    // is compared. Where the whole screen steers, its two halves are buttons that lie over everything.
-    const cover = document.querySelector('[aria-modal="true"], .held-veil') ?? document;
-    const blocks = Array.from(cover.querySelectorAll("h1, h2, p, legend, button, label, canvas")).filter(
-      (block) =>
-        shown(block) &&
-        !block.matches(".wide .touch-pad") &&
-        block.closest(
-          ".after-jump-hints, .replay-controls, .game .touch-pad, .pause-button, .keep-note, .screen-note, .record-band",
-        ) === null,
-    );
-    const layerOf = (element: Element): Element | null =>
-      element.closest(".screen-frame > .screen, .screen-frame > .screen-bar");
-    for (const [index, first] of blocks.entries()) {
-      for (const second of blocks.slice(index + 1)) {
-        if (first.contains(second) || second.contains(first)) continue;
-        // The content of a screen scrolls inside its own element; the bar below it is a separate layer.
-        const firstLayer = layerOf(first);
-        const secondLayer = layerOf(second);
-        if (firstLayer !== null && secondLayer !== null && firstLayer !== secondLayer) continue;
-        const a = first.getBoundingClientRect();
-        const b = second.getBoundingClientRect();
-        const overlapX = Math.min(a.right, b.right) - Math.max(a.left, b.left);
-        const overlapY = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
-        if (overlapX > SLACK_PX && overlapY > SLACK_PX) {
-          problems.push(
-            `${name(first)} and ${name(second)} overlap by ${Math.round(overlapX)} x ${Math.round(overlapY)} px`,
-          );
-        }
-      }
-    }
     return problems;
   });
+  return [
+    ...own,
+    ...(await overlapProblems(page, {
+      selector: "h1, h2, p, legend, button, label, canvas",
+      root: '[aria-modal="true"], .held-veil',
+      ignoreMatching: ".wide .touch-pad",
+      ignoreWithin:
+        ".after-jump-hints, .replay-controls, .game .touch-pad, .pause-button, .keep-note, .screen-note, .record-band",
+      overlay: false,
+      nameChars: 40,
+      separateLayers: true,
+    })),
+  ];
 }
 
 /**
@@ -246,24 +309,9 @@ export function clippedChoices(page: Page): Promise<string[]> {
  * The captions, plates, buttons and notes over the jump picture and around it: no two of them may cover one
  * another, and each stands inside the window. An empty list means the screen holds.
  */
-export function jumpOverlayProblems(page: Page): Promise<string[]> {
-  return page.evaluate(() => {
+export async function jumpOverlayProblems(page: Page): Promise<string[]> {
+  const outside = await page.evaluate((selector) => {
     const SLACK_PX = 1;
-    const selector = [
-      ".screen-note",
-      ".keep-note",
-      ".held-note",
-      ".record-band",
-      ".touch-pad",
-      ".touch-extra-button",
-      ".pause-button",
-      ".after-jump-hints .hint-button",
-      ".skip-button",
-      ".replay-controls input",
-      ".replay-controls button",
-      ".replay-controls .replay-note",
-      ".replay-controls .replay-bar-time",
-    ].join(",");
     const name = (element: Element): string =>
       `<${element.tagName.toLowerCase()}> "${(element.getAttribute("aria-label") ?? element.textContent).trim().slice(0, 36)}"`;
     const parts = Array.from(document.querySelectorAll(selector)).filter((element) => {
@@ -289,20 +337,15 @@ export function jumpOverlayProblems(page: Page): Promise<string[]> {
         problems.push(`${name(element)} sticks out of the window`);
       }
     }
-    for (const [index, first] of parts.entries()) {
-      for (const second of parts.slice(index + 1)) {
-        if (first.contains(second) || second.contains(first)) continue;
-        const a = first.getBoundingClientRect();
-        const b = second.getBoundingClientRect();
-        const overlapX = Math.min(a.right, b.right) - Math.max(a.left, b.left);
-        const overlapY = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
-        if (overlapX > SLACK_PX && overlapY > SLACK_PX) {
-          problems.push(
-            `${name(first)} and ${name(second)} overlap by ${Math.round(overlapX)} x ${Math.round(overlapY)} px`,
-          );
-        }
-      }
-    }
     return problems;
-  });
+  }, OVERLAY_PARTS);
+  return [
+    ...outside,
+    ...(await overlapProblems(page, {
+      selector: OVERLAY_PARTS,
+      overlay: true,
+      nameChars: 36,
+      separateLayers: false,
+    })),
+  ];
 }

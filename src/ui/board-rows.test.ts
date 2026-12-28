@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { BOARD_TOP_ROWS, boardSlice } from "./board-rows";
+import { boardSlice } from "./board-rows";
+
+/** How many rows a long table keeps at its top. */
+const BOARD_TOP_ROWS = 8;
 
 const rows = (count: number) => Array.from({ length: count }, (_v, index) => index);
 const shown = (slice: ReturnType<typeof boardSlice<number>>) =>

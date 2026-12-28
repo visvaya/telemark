@@ -267,7 +267,7 @@ export const messages: Messages = {
     missingHills: (hills: string, originalOnly: boolean) =>
       `Chýbajú mostíky týchto pretekov: ${hills}. ${
         originalOnly
-          ? "Mostíky z DSJ2 sa objavia po načítaní súborov DSJ2 v hlavnom menu; uložené preteky počkajú."
+          ? "Mostíky z DSJ2 sa objavia po načítaní súborov DSJ2 na obrazovke „Viac“; uložené preteky počkajú."
           : "Vlastné mostíky z tohto zoznamu v tejto verzii hry nie sú, takže tieto preteky sa tu nedajú dokončiť."
       }`,
     replaceQuestion: (kept) => `Máš uložené ${kept}. Nové preteky to nahradia.`,
@@ -466,7 +466,7 @@ export const messages: Messages = {
       "Tu sú záznamy rekordov mostíkov, uložené a posledné skoky a načítané záznamy: súbory .rpl z DSJ2 a súbory záznamov tejto hry. Rekord mostíka sa ukladá sám; iný skok uložíš v menu skoku alebo záznamu: „Uložiť posledný skok“.",
     load: "Načítať záznamy",
     needsGame:
-      "Zá|zna|my z~DSJ2 po|tre|bu|jú mos|tí|ky z~DSJ2 a~tie sa ob|ja|via po na|čí|ta|ní sú|bo|rov DSJ2 v~hlav|nom me|nu.",
+      "Zá|zna|my z~DSJ2 po|tre|bu|jú mos|tí|ky z~DSJ2 a~tie sa ob|ja|via po na|čí|ta|ní sú|bo|rov DSJ2 na ob|ra|zov|ke „Viac“.",
     notReplay: "To|to nie je sú|bor so zá|zna|mom DSJ2 (.rpl).",
     damaged: "Sú|bor so zá|zna|mom je po|ško|de|ný: kon|trol|ný sú|čet ne|se|dí.",
     badValues: "Zá|znam má ne|správ|ne úda|je a~ne|dá sa pre|hrať.",
@@ -528,7 +528,7 @@ export const messages: Messages = {
     budgetFull: "Zá|zna|my už za|be|ra|jú ce|lé vy|hra|de|né mies|to. Na ulo|že|nie no|vých sta|čí vy|ma|zať star|šie.",
     notTrue: "Ten|to zá|znam ne|se|dí s~tou|to ver|ziou hry ale|bo je po|ško|de|ný, tak|že sa ne|dá po|zrieť.",
     hillMissing:
-      "Mos|tík z~toh|to zá|zna|mu v~hre nie je: mos|tí|ky z~DSJ2 sa ob|ja|via po na|čí|ta|ní sú|bo|rov DSJ2 v~hlav|nom me|nu.",
+      "Mos|tík z~toh|to zá|zna|mu v~hre nie je: mos|tí|ky z~DSJ2 sa ob|ja|via po na|čí|ta|ní sú|bo|rov DSJ2 na ob|ra|zov|ke „Viac“.",
     hillRetired:
       "Ten|to skok je z~pred|chá|dza|jú|ce|ho tva|ru mos|tí|ka, kto|rý už v~hre nie je, tak|že zá|znam sa ne|dá po|zrieť. Mô|žeš ho vy|ma|zať.",
     retiredHill: (hillLabel: string) => `${hillLabel} (starý tvar)`,
@@ -698,7 +698,7 @@ export const messages: Messages = {
     soundOff: "Zvuk: vyp.",
     soundSetName: { own: "nové", original: "pôvodné" },
     originalNeedsDat: (loadButton: string) =>
-      `Pôvodné zvuky sú v súbore Dsj.dat, ktorý načítaš v hlavnom menu („${loadButton}“). Bez neho hrajú nové.`,
+      `Pôvodné zvuky sú v súbore Dsj.dat, ktorý načítaš na obrazovke „Viac“ („${loadButton}“). Bez neho hrajú nové.`,
     originalDatIncomplete: "Načítaný Dsj.dat nemá všetky pôvodné zvuky. Bez nich hrajú nové.",
     ownVolumeGroup: "Hlasitosť nových zvukov",
     originalVolumeGroup: "Hlasitosť pôvodných zvukov",
@@ -726,11 +726,11 @@ export const messages: Messages = {
       "Príklad: skok dlhý 100,37 m na mostíku K90. Po 1 cm je za dĺžku 80,74 bodu, po 0,5 m, ako v DSJ2, 80,0 bodu. Rozbehnuté preteky sa dopočítajú tak, ako sa začali.",
     countVisitsOn: "Počítať moje návštevy: zap.",
     countVisitsOff: "Počítať moje návštevy: vyp.",
-    countVisitsNote: "Zmena platí od ďalšieho načítania hry. Podrobnosti: „O hre“, časť „Súkromie“.",
+    countVisitsNote: "Zmena platí od ďalšieho načítania hry. Podrobnosti: „Súkromie“ na obrazovke „Viac“.",
     reportsOn: "Posielať hlásenia chýb: zap.",
     reportsOff: "Posielať hlásenia chýb: vyp.",
     reportsNote:
-      "Keď je zapnuté, hra posiela Sentry krátke hlásenia o chybách. Zmena platí hneď. Podrobnosti: „O hre“, časť „Súkromie“.",
+      "Keď je zapnuté, hra posiela Sentry krátke hlásenia o chybách. Zmena platí hneď. Podrobnosti: „Súkromie“ na obrazovke „Viac“.",
     tiltRefused: "Chýba súhlas s použitím senzora pohybu: skokana nakláňaš prstom.",
     browserFullscreen: "Režim celej obrazovky zapol prehliadač. Vypneš ho klávesom F11.",
   },

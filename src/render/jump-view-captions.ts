@@ -78,7 +78,7 @@ function splitAtColon(text: string): [string, string] | null {
 }
 
 /** Where the points needed to lead start: under the hill's name. */
-export const NEEDED_TOP_PX = 17;
+const NEEDED_TOP_PX = 17;
 /** The ink of that caption, the yellow the original uses (0xCD). */
 const NEEDED_INK = 0xcd;
 
@@ -104,7 +104,7 @@ export function drawNeededToLead(fb: FrameBuffer, m: JumpViewModel): void {
 }
 
 /** Lines of the plate the competition shows after a jump: the fall, the first jump, the total and the place. */
-export function contestPlateLines(m: JumpViewModel, s: JumpSimState): string[] {
+function contestPlateLines(m: JumpViewModel, s: JumpSimState): string[] {
   const contest = m.contest;
   if (contest === undefined || !s.logic.finished) return [];
   const L = s.logic;

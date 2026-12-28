@@ -22,10 +22,10 @@ import { useFullscreenSwitch } from "./use-fullscreen-switch";
 import { LETTER_KEYS } from "./jump-input-listeners";
 import type { Steering } from "./how-to-jump-text";
 import { RowLabel } from "./row-label";
+import { StepperRow } from "./settings-rows";
 
 const T = () => UI_TEXT.settings;
 
-/** The text of a button of the pause menu, with its value at the right end of the row. */
 /** The full-screen switch, and the note shown when the full screen is the browser's and only its key leaves it. */
 function FullscreenControl({ touch, rows }: { touch: boolean; rows: boolean }) {
   const { shown, note, toggle } = useFullscreenSwitch(touch);
@@ -102,43 +102,6 @@ export function ChoiceList<Choice extends string>(p: {
   );
 }
 
-/** A value with a button on each side that lowers or raises it by a step, in the style of the other settings. */
-function Stepper(p: {
-  group: string;
-  downLabel: string;
-  upLabel: string;
-  text: string;
-  atMin: boolean;
-  atMax: boolean;
-  onStep: (by: -1 | 1) => void;
-}) {
-  return (
-    <div className="stepper" role="group" aria-label={p.group}>
-      <button
-        type="button"
-        className="row pixel-button"
-        aria-label={p.downLabel}
-        aria-disabled={p.atMin}
-        onClick={() => p.onStep(-1)}
-      >
-        -
-      </button>
-      <span className="stepper-value" role="status">
-        {p.text}
-      </span>
-      <button
-        type="button"
-        className="row pixel-button"
-        aria-label={p.upLabel}
-        aria-disabled={p.atMax}
-        onClick={() => p.onStep(1)}
-      >
-        +
-      </button>
-    </div>
-  );
-}
-
 /** One step of the volume of the sounds; the original takes any whole number. */
 const VOLUME_STEP = 10;
 
@@ -156,7 +119,7 @@ function SoundVolume(p: {
   };
   return (
     <>
-      <Stepper
+      <StepperRow
         group={p.group}
         downLabel={T().volumeDown}
         upLabel={T().volumeUp}
@@ -266,7 +229,7 @@ export function SettingsControls({
         </button>
       )}
       {steering && (
-        <Stepper
+        <StepperRow
           group={T().sensitivityGroup}
           downLabel={T().sensitivityDown}
           upLabel={T().sensitivityUp}

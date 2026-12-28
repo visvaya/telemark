@@ -273,7 +273,7 @@ export const messages: Messages = {
     missingHills: (hills: string, originalOnly: boolean) =>
       `Manjkajo skakalnice tega tekmovanja: ${hills}. ${
         originalOnly
-          ? "Skakalnice iz DSJ2 se pojavijo, ko v glavnem meniju naložiš datoteke DSJ2; shranjeno tekmovanje počaka."
+          ? "Skakalnice iz DSJ2 se pojavijo, ko na zaslonu »Več« naložiš datoteke DSJ2; shranjeno tekmovanje počaka."
           : "Lastnih skakalnic s tega seznama v tej različici igre ni, zato tega tekmovanja tu ni mogoče dokončati."
       }`,
     replaceQuestion: (kept) => `Shranjeno je ${kept}. Novo tekmovanje ga bo zamenjalo.`,
@@ -473,7 +473,7 @@ export const messages: Messages = {
       "Tu so posnetki rekordov skakalnic, shranjeni in zadnji skoki ter naloženi posnetki: datoteke .rpl iz DSJ2 in datoteke posnetkov te igre. Rekord skakalnice se shrani sam; drug skok shraniš v meniju skoka ali posnetka: »Shrani zadnji skok«.",
     load: "Naloži posnetke",
     needsGame:
-      "Po|snet|ki iz DSJ2 po|tre|bu|je|jo ska|kal|ni|ce iz DSJ2, te pa se po|ja|vi|jo, ko v~glavnem meniju naložiš datoteke DSJ2.",
+      "Po|snet|ki iz DSJ2 po|tre|bu|je|jo ska|kal|ni|ce iz DSJ2, te pa se po|ja|vi|jo, ko na zaslonu »Več« naložiš datoteke DSJ2.",
     notReplay: "To ni datoteka posnetka DSJ2 (.rpl).",
     damaged: "Datoteka posnetka je po|ško|do|va|na: kon|trol|na vsota se ne ujema.",
     badValues: "Posnetek ima na|pač|ne podatke in ga ni mogoče pred|va|ja|ti.",
@@ -531,7 +531,7 @@ export const messages: Messages = {
     budgetFull: "Posnetki zasedajo že ves pred|vi|de|ni prostor. Za nove je dovolj iz|bri|sa|ti starejše.",
     notTrue: "Ta posnetek se ne ujema s~to raz|li|či|co igre ali je po|ško|do|van, zato si ga ni mogoče ogledati.",
     hillMissing:
-      "Ska|kal|ni|ce tega posnetka v~igri ni: ska|kal|ni|ce iz DSJ2 se po|ja|vi|jo, ko v~glavnem meniju naložiš datoteke DSJ2.",
+      "Ska|kal|ni|ce tega posnetka v~igri ni: ska|kal|ni|ce iz DSJ2 se po|ja|vi|jo, ko na zaslonu »Več« naložiš datoteke DSJ2.",
     hillRetired:
       "Ta skok je bil opravljen na prejšnji obliki te ska|kal|ni|ce, ki ni več v~igri, zato si posnetka ni mogoče ogledati. Lahko ga iz|bri|šeš.",
     retiredHill: (hillLabel: string) => `${hillLabel} (nekdanja oblika)`,
@@ -701,7 +701,7 @@ export const messages: Messages = {
     soundOff: "Zvok: izkl.",
     soundSetName: { own: "novi", original: "izvirni" },
     originalNeedsDat: (loadButton: string) =>
-      `Izvirni zvoki so v datoteki Dsj.dat, ki jo naložiš v glavnem meniju (»${loadButton}«). Brez nje igrajo novi.`,
+      `Izvirni zvoki so v datoteki Dsj.dat, ki jo naložiš na zaslonu »Več« (»${loadButton}«). Brez nje igrajo novi.`,
     originalDatIncomplete: "Naloženi Dsj.dat nima vseh izvirnih zvokov. Brez njih igrajo novi.",
     ownVolumeGroup: "Glasnost novih zvokov",
     originalVolumeGroup: "Glasnost izvirnih zvokov",
@@ -729,11 +729,11 @@ export const messages: Messages = {
       "Primer: skok, dolg 100,37 m, na skakalnici K90. Pri štetju na 1 cm dolžina prinese 80,74 točke, na 0,5 m, kot v DSJ2, pa 80,0 točke. Začeto tekmovanje se do konca šteje tako, kot se je začelo.",
     countVisitsOn: "Štej moje obiske: vkl.",
     countVisitsOff: "Štej moje obiske: izkl.",
-    countVisitsNote: "Sprememba velja od naslednjega nalaganja igre. Podrobnosti: »O igri«, del »Zasebnost«.",
+    countVisitsNote: "Sprememba velja od naslednjega nalaganja igre. Podrobnosti: »Zasebnost« na zaslonu »Več«.",
     reportsOn: "Pošiljaj poročila o napakah: vkl.",
     reportsOff: "Pošiljaj poročila o napakah: izkl.",
     reportsNote:
-      "Ko je vključeno, igra pošilja Sentryju kratka poročila o napakah. Sprememba velja takoj. Podrobnosti: »O igri«, del »Zasebnost«.",
+      "Ko je vključeno, igra pošilja Sentryju kratka poročila o napakah. Sprememba velja takoj. Podrobnosti: »Zasebnost« na zaslonu »Več«.",
     tiltRefused: "Ni dovoljenja za senzor gibanja: skakalca nagibaš s prstom.",
     browserFullscreen: "Ta celozaslonski način je vklopil brskalnik. Izklopiš ga s tipko F11.",
   },

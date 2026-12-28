@@ -266,7 +266,7 @@ export const messages: Messages = {
     missingHills: (hills: string, originalOnly: boolean) =>
       `Tämän kilpailun mäkiä puuttuu: ${hills}. ${
         originalOnly
-          ? "DSJ2:n mäet tulevat näkyviin, kun DSJ2-tiedostot on ladattu päävalikossa; tallennettu kilpailu odottaa."
+          ? "DSJ2:n mäet tulevat näkyviin, kun DSJ2-tiedostot on ladattu näkymässä ”Lisää”; tallennettu kilpailu odottaa."
           : "Luettelon omia mäkiä ei ole tässä peliversiossa, joten kilpailua ei voi käydä täällä loppuun."
       }`,
     replaceQuestion: (kept: string) => `Tallennettu on ${kept}. Uusi kilpailu korvaa sen.`,
@@ -467,7 +467,7 @@ export const messages: Messages = {
       "Täällä ovat mäkiennätysten uusinnat, säilytetyt ja viimeisimmät hypyt sekä ladatut uusinnat: DSJ2:n .rpl-tiedostot ja tämän pelin uusintatiedostot. Mäkiennätys tallentuu itsestään; muun hypyn säilytät hypyn tai uusinnan valikossa: ”Säilytä viimeisin hyppy”.",
     load: "Lataa uusinnat",
     needsGame:
-      "DSJ2-uusinnat tar|vit|se|vat DSJ2:n mäet, ja ne tulevat näkyviin, kun DSJ2-tiedostot on ladattu pää|va|li|kos|sa.",
+      "DSJ2-uusinnat tar|vit|se|vat DSJ2:n mäet, ja ne tulevat näkyviin, kun DSJ2-tiedostot on ladattu nä|ky|mäs|sä ”Lisää”.",
     notReplay: "Tämä ei ole DSJ2:n uu|sin|ta|tie|dos|to (.rpl).",
     damaged: "Uu|sin|ta|tie|dos|to on vi|oit|tu|nut: tar|kis|tus|sum|ma ei täsmää.",
     badValues: "Uu|sin|nas|sa on vir|heel|li|siä tietoja, eikä sitä voi toistaa.",
@@ -525,7 +525,7 @@ export const messages: Messages = {
     budgetFull: "Uusinnat vievät jo koko niille varatun tilan. Uusia voit tallentaa, kun poistat vanhempia.",
     notTrue: "Tämä uusinta ei sovi tähän pe|li|ver|si|oon tai on vi|oit|tu|nut, joten sitä ei voi katsoa.",
     hillMissing:
-      "Tämän uusinnan mäkeä ei ole pelissä: DSJ2:n mäet tulevat näkyviin, kun DSJ2-tiedostot on ladattu pää|va|li|kos|sa.",
+      "Tämän uusinnan mäkeä ei ole pelissä: DSJ2:n mäet tulevat näkyviin, kun DSJ2-tiedostot on ladattu nä|ky|mäs|sä ”Lisää”.",
     hillRetired:
       "Tämä hyppy on hypätty mäen aiemmassa muodossa, jota pelissä ei enää ole, joten uusintaa ei voi katsoa. Voit poistaa sen.",
     retiredHill: (hillLabel: string) => `${hillLabel} (vanha muoto)`,
@@ -688,7 +688,7 @@ export const messages: Messages = {
     soundOff: "Ääni: pois",
     soundSetName: { own: "uudet", original: "alkuperäiset" },
     originalNeedsDat: (loadButton: string) =>
-      `Alkuperäiset äänet ovat tiedostossa Dsj.dat, jonka voit ladata päävalikossa (”${loadButton}”). Ilman sitä soivat uudet.`,
+      `Alkuperäiset äänet ovat tiedostossa Dsj.dat, jonka voit ladata näkymässä ”Lisää” (”${loadButton}”). Ilman sitä soivat uudet.`,
     originalDatIncomplete: "Ladatussa Dsj.dat-tiedostossa ei ole kaikkia alkuperäisiä ääniä. Ilman niitä soivat uudet.",
     ownVolumeGroup: "Uusien äänten voimakkuus",
     originalVolumeGroup: "Alkuperäisten äänten voimakkuus",
@@ -717,11 +717,11 @@ export const messages: Messages = {
     countVisitsOn: "Laske käyntini: päällä",
     countVisitsOff: "Laske käyntini: pois",
     countVisitsNote:
-      "Muutos tulee voimaan, kun peli ladataan seuraavan kerran. Lisätietoja: ”Tietoja pelistä”, kohta ”Tietosuoja”.",
+      "Muutos tulee voimaan, kun peli ladataan seuraavan kerran. Lisätietoja: ”Tietosuoja” näkymässä ”Lisää”.",
     reportsOn: "Lähetä virheraportit: päällä",
     reportsOff: "Lähetä virheraportit: pois",
     reportsNote:
-      "Kun asetus on päällä, peli lähettää Sentrylle lyhyitä raportteja virheistä. Muutos tulee voimaan heti. Lisätietoja: ”Tietoja pelistä”, kohta ”Tietosuoja”.",
+      "Kun asetus on päällä, peli lähettää Sentrylle lyhyitä raportteja virheistä. Muutos tulee voimaan heti. Lisätietoja: ”Tietosuoja” näkymässä ”Lisää”.",
     tiltRefused: "Liiketunnistinta ei sallittu: hyppääjän noja säädetään sormella.",
     browserFullscreen: "Selain avasi tämän koko näytön tilan. Voit poistua siitä näppäimellä F11.",
   },

@@ -81,7 +81,7 @@ the texts").
 | Kliknij lewym przyciskiem myszy, gdy wiatr ci odpowiada. | Gdy wiatr ci odpowiada, klikasz lewym przyciskiem myszy i skoczek rusza. | says what the player does and what follows instead of ordering it |
 | Wystarczy kliknąć ikonę „Zainstaluj” w pasku adresu… | Kliknij ikonę „Zainstaluj” w pasku adresu… | a step for one platform is read alone and may give the order |
 | Zapisano plik z powtórkami. | Plik z powtórkami jest gotowy: przeglądarka go zapisze albo zapyta, gdzie go zapisać. | true even when the save dialog is cancelled |
-| Skoczni tej powtórki nie ma w grze: wczytaj pliki DSJ2 w menu głównym. | Skoczni tej powtórki nie ma w grze: skocznie z DSJ2 pojawią się po wczytaniu plików DSJ2 w menu głównym. | what the files bring instead of an order, with the subject named |
+| Skoczni tej powtórki nie ma w grze: wczytaj pliki DSJ2 na ekranie „Więcej”. | Skoczni tej powtórki nie ma w grze: skocznie z DSJ2 pojawią się po wczytaniu plików DSJ2 na ekranie „Więcej”. | what the files bring instead of an order, with the subject named |
 | Usuń starsze, żeby zachować nowe. | Żeby zachować nowe, wystarczy usunąć starsze. | the goal first, then the one step |
 | Dsj.dat jest opcjonalny: daje nazwy z Twojej wersji gry. | Dsj.dat nie jest konieczny, ale daje nazwy skoczni z twojej wersji gry. | everyday word, small "twojej", says which names |
 | Na pewno usunąć 2? | Na pewno usunąć 2 powtórki? | names what is removed, in the right form |
@@ -100,7 +100,7 @@ the texts").
 | wyzwanie dnia | one hill and the same wind for everybody for a day, with a table kept by the server; "Wyzwanie dnia" in the menu |
 | próba | one of the three jumps of a day in the challenge; it is used once the jumper leaves the takeoff |
 | rekord na tym urządzeniu | the hill record the game keeps; never a world record |
-| zawody | what the player sets up in "Zawody": one competition, a world cup or a team cup |
+| zawody | what the player sets up in "Indywidualne" or "Drużynowe": one competition, a world cup or a team cup |
 | konkurs, seria | one competition of two rounds; "1. seria", "2. seria" |
 | Puchar Świata, Puchar Drużynowy, Podwójny Puchar | the cups of several competitions; "Pucharu", "Pucharze" with a capital |
 | plastron | the bib over the jumper's suit; the leader of a World Cup, or every jumper of the leading team, jumps in a yellow one ("w żółtym plastronie") |
@@ -108,7 +108,9 @@ the texts").
 | suwak powtórki | the slider under the picture of a replay that moves it to any moment |
 | zawodnik, skoczek, gracz, rywale komputerowi | anyone on a list, the figure on the hill, a human player, the computer jumpers |
 | pliki DSJ2 | the player's own Dsj.exe, Dsj.dat and Dsj.ver, from Deluxe Ski Jump 2 ("DSJ2"); "pliki gry" mean only Telemark's own files that the browser keeps |
-| menu główne | the start screen; its items are named as shown: "Zawody", "Wyzwanie dnia", "Trening", "Powtórki", "Strój", "Ustawienia", "Jak skakać", "Gra jako aplikacja", "O grze", "Wczytaj pliki DSJ2" |
+| menu główne | the start screen; its items are named as shown: "Wyzwanie dnia", "Indywidualne", "Drużynowe", "Trening", "Powtórki", "Strój", "Jak skakać", "Ustawienia", "Więcej", "Wyłącz grę" |
+| Więcej | the screen of the main menu with "Wczytaj pliki DSJ2", "Gra jako aplikacja", "O grze", the link to DSJ2, "Prywatność", "Kod źródłowy" and "Wstecz"; the DSJ2 files can also be loaded on the training screen |
+| Prywatność | the screen about the player's data, opened from "Więcej"; the same text stands under the questions about data |
 | menu skoku | the menu over the jump, opened with Esc or the pause button |
 
 Names: "Telemark" (inflected: "Telemarka", "Telemarku"), "Deluxe Ski Jump 2" or "DSJ2", "Jussi Koskela", browsers and
@@ -131,7 +133,7 @@ Polish defaults apply; Telemark departs from them in these points:
   później." When the cause cannot be known, give the likely ones: "Może nie ma połączenia albo brakuje
   miejsca na dysku."
 - **Missing files**: what is missing and where it comes from, with the subject named after a colon. "Skoczni tej
-  powtórki nie ma w grze: skocznie z DSJ2 pojawią się po wczytaniu plików DSJ2 w menu głównym." A promise only where
+  powtórki nie ma w grze: skocznie z DSJ2 pojawią się po wczytaniu plików DSJ2 na ekranie „Więcej”." A promise only where
   it holds: an own hill that this version no longer has is not promised back.
 - **Empty state**: what is missing; the screen's intro and its button say how to fill it. "Nie ma jeszcze
   zapisanych powtórek."
@@ -148,7 +150,7 @@ Polish defaults apply; Telemark departs from them in these points:
 | Jak skakać, touch | Gdy pojawią się noty, dotknij pola L. | Gdy pojawią się noty, dotykasz pola L i przechodzisz do następnego skoku. | says what the touch does |
 | Jak skakać, tilt | Obracaj telefon do siebie i od siebie: skoczek pochyla się… | Telefon obracasz do siebie i od siebie, a skoczek pochyla się… | a description, not an order |
 | Zawody | Zaznacz co najmniej jedną skocznię. | Do zawodów potrzebna jest co najmniej jedna skocznia. | says what is missing |
-| Menu główne, nowa wersja | Zamknij grę całkowicie… i uruchom ją ponownie, żeby się zainstalowała. | Zainstaluje się, gdy zamkniesz grę całkowicie… i uruchomisz ją ponownie. | the result first, the player's step as a condition |
+| Skok, nowa wersja | Zamknij grę całkowicie… i uruchom ją ponownie, żeby się zainstalowała. | Zainstaluje się, gdy zamkniesz grę całkowicie… i uruchomisz ją ponownie. | the result first, the player's step as a condition |
 | Skok, telefon pionowo | Obróć telefon poziomo: więcej miejsca na skok. | Gdy obrócisz telefon poziomo, będzie więcej miejsca na skok. | a suggestion, the game plays either way |
 | Gra jako aplikacja | Pierwszy raz otwórz ją z siecią, żeby pobrała się w całości. | Za pierwszym razem potrzebuje połączenia, żeby pobrać się w całości. | states the need, not an order |
 | Menu główne, aktualizacja | Nie udało się zainstalować: spróbuj ponownie. | Nie udało się zainstalować: możesz spróbować jeszcze raz. | an error with an offer |

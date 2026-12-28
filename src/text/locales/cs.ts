@@ -263,7 +263,7 @@ export const messages: Messages = {
     missingHills: (hills, originalOnly) =>
       `Chybí můstky těchto závodů: ${hills}. ${
         originalOnly
-          ? "Můstky z DSJ2 se objeví po načtení souborů DSJ2 v hlavním menu; uložené závody počkají."
+          ? "Můstky z DSJ2 se objeví po načtení souborů DSJ2 na obrazovce „Více“; uložené závody počkají."
           : "Vlastní můstky z tohoto seznamu v této verzi hry nejsou, takže tyto závody tu nelze dokončit."
       }`,
     replaceQuestion: (kept) => `Máš uloženo ${kept}. Nové závody to nahradí.`,
@@ -460,7 +460,7 @@ export const messages: Messages = {
       "Tady jsou záznamy rekordů můstků, uložené a poslední skoky a načtené záznamy: soubory .rpl z DSJ2 a soubory záznamů této hry. Rekord můstku se ukládá sám; jiný skok uložíš v menu skoku nebo záznamu volbou „Uložit poslední skok“.",
     load: "Načíst záznamy",
     needsGame:
-      "Zá|zna|my z~DSJ2 po|tře|bu|jí můst|ky z~DSJ2 a~ty se ob|je|ví po na|čte|ní sou|bo|rů DSJ2 v~hlav|ním me|nu.",
+      "Zá|zna|my z~DSJ2 po|tře|bu|jí můst|ky z~DSJ2 a~ty se ob|je|ví po na|čte|ní sou|bo|rů DSJ2 na ob|ra|zov|ce „Více“.",
     notReplay: "Toh|le ne|ní sou|bor se zá|zna|mem DSJ2 (.rpl).",
     damaged: "Sou|bor se zá|zna|mem je po|ško|ze|ný: kon|trol|ní sou|čet ne|sou|hla|sí.",
     badValues: "Zá|znam má ne|správ|ná da|ta a~ne|lze ho pře|hrát.",
@@ -514,7 +514,7 @@ export const messages: Messages = {
     budgetFull: "Zá|zna|my už za|bí|ra|jí ce|lé vy|hra|ze|né mís|to. Pro ulo|že|ní no|vých sta|čí sma|zat star|ší.",
     notTrue: "Ten|to zá|znam ne|od|po|ví|dá té|to ver|zi hry ne|bo je po|ško|ze|ný, tak|že ho ne|lze pře|hrát.",
     hillMissing:
-      "Můs|tek to|ho|to zá|zna|mu ve hře ne|ní: můst|ky z~DSJ2 se ob|je|ví po na|čte|ní sou|bo|rů DSJ2 v~hlav|ním me|nu.",
+      "Můs|tek to|ho|to zá|zna|mu ve hře ne|ní: můst|ky z~DSJ2 se ob|je|ví po na|čte|ní sou|bo|rů DSJ2 na ob|ra|zov|ce „Více“.",
     hillRetired:
       "Ten|to skok je z~dří|věj|ší|ho tva|ru to|ho|to můst|ku, kte|rý už ve hře ne|ní, tak|že zá|znam ne|lze pře|hrát. Mů|žeš ho sma|zat.",
     retiredHill: (hillLabel) => `${hillLabel} (dřívější tvar)`,
@@ -680,7 +680,7 @@ export const messages: Messages = {
     soundOff: "Zvuk: vyp.",
     soundSetName: { own: "nové", original: "původní" },
     originalNeedsDat: (loadButton) =>
-      `Původní zvuky jsou v souboru Dsj.dat, který načteš v hlavním menu („${loadButton}“). Bez něj hrají nové.`,
+      `Původní zvuky jsou v souboru Dsj.dat, který načteš na obrazovce „Více“ („${loadButton}“). Bez něj hrají nové.`,
     originalDatIncomplete: "V načteném Dsj.dat nejsou všechny původní zvuky. Bez nich hrají nové.",
     ownVolumeGroup: "Hlasitost nových zvuků",
     originalVolumeGroup: "Hlasitost původních zvuků",
@@ -708,11 +708,11 @@ export const messages: Messages = {
       "Příklad: skok 100,37 m na můstku K90. Po 1 cm je za délku 80,74 bodu, po 0,5 m jako v DSJ2 80,0 bodu. Rozjeté závody se dopočítají tak, jak začaly.",
     countVisitsOn: "Počítat moje návštěvy: zap.",
     countVisitsOff: "Počítat moje návštěvy: vyp.",
-    countVisitsNote: "Změna platí od příštího načtení hry. Podrobnosti: „O hře“, část „Soukromí“.",
+    countVisitsNote: "Změna platí od příštího načtení hry. Podrobnosti: „Soukromí“ na obrazovce „Více“.",
     reportsOn: "Posílat hlášení chyb: zap.",
     reportsOff: "Posílat hlášení chyb: vyp.",
     reportsNote:
-      "Když je zapnuto, hra posílá Sentry krátká hlášení o chybách. Změna platí hned. Podrobnosti: „O hře“, část „Soukromí“.",
+      "Když je zapnuto, hra posílá Sentry krátká hlášení o chybách. Změna platí hned. Podrobnosti: „Soukromí“ na obrazovce „Více“.",
     tiltRefused: "Přístup k pohybovému senzoru není povolen: skokana nakláníš prstem.",
     browserFullscreen: "Režim celé obrazovky zapnul prohlížeč. Vypneš ho klávesou F11.",
   },

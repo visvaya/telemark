@@ -19,7 +19,6 @@ import { UI_TEXT } from "../text/ui-text";
 import { VIEW_HEIGHT_PX, VIEW_MAX_WIDTH_PX, VIEW_MIN_WIDTH_PX } from "./view-size";
 
 export { type ControlScheme, type JumpViewModel, type RecordSave, type Scenery } from "./jump-view-model";
-export { NEEDED_TOP_PX } from "./jump-view-captions";
 
 /** Logical height of the original; the width follows the screen's proportions (variant B). */
 export { VIEW_HEIGHT_PX } from "./view-size";

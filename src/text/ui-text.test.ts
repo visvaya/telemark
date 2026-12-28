@@ -322,7 +322,7 @@ describe("the voice of the texts (docs/voice.md)", () => {
 
   it("tells a label from a sentence that gives an order", () => {
     expect(
-      ["Wczytaj pliki gry", "Usuń zaznaczone (2)", "Zaznacz: Ćwiczebna K90", "KLIKNIJ: PAUZA"].filter(givesOrder),
+      ["Wczytaj pliki DSJ2", "Usuń zaznaczone (2)", "Zaznacz: Ćwiczebna K90", "KLIKNIJ: PAUZA"].filter(givesOrder),
     ).toEqual([]);
     expect(
       [
