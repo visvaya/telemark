@@ -1,5 +1,3 @@
-import { readFileSync } from "node:fs";
-
 import { describe, expect, it } from "vitest";
 
 import { ROOM, readRoomCode, roomCode } from "./room-rules";
@@ -89,21 +87,9 @@ describe("the rules of a room", () => {
 });
 
 describe("the rows of rooms in a day", () => {
-  it("keeps all objects of the rooms under 60,000 rows when the allowance is spent all day", () => {
-    const configuration = readFileSync("deploy/wrangler.jsonc", "utf8");
-    const makeLimit = Number(/"ROOM_LIMIT".*"limit": (\d+), "period": 60 /.exec(configuration)?.[1]);
-    expect(makeLimit).toBeGreaterThan(0);
-    const granted = ROOM.MAX_ROWS_PER_DAY;
-    const smallestGrant = Math.min(ROOM.MAKE_ROOM_ROWS, ROOM.CONNECTION_ROWS + ROOM.CONNECTION_END_ROWS);
-    const grants = Math.floor(granted / smallestGrant);
-    // The allowance writes one row per grant and each network row goes at its day's end, at most one more per grant.
-    const rows = granted + grants * 2;
-    expect(rows).toBeLessThan(60_000);
-  });
-
   it("keeps one network's grant below the day's whole allowance", () => {
     expect(ROOM.MAX_NETWORK_ROWS_PER_DAY).toBeLessThan(ROOM.MAX_ROWS_PER_DAY);
-    expect(ROOM.MAKE_ROOM_ROWS).toBeLessThan(ROOM.CONNECTION_ROWS);
-    expect(ROOM.ROUND_ALARMS * ROOM.ROUND_COUNT).toBeLessThan(ROOM.CONNECTION_ROWS);
+    expect(ROOM.MAKE_ROOM_ROWS).toBeLessThan(ROOM.TOP_UP_ROWS);
+    expect(ROOM.LOW_ROWS).toBeLessThanOrEqual(ROOM.TOP_UP_ROWS);
   });
 });

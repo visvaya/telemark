@@ -156,15 +156,36 @@ function totalChanges(database: DatabaseSync): number {
   return Number((row as Record<string, unknown> | undefined)?.["n"] ?? 0);
 }
 
+function rowsIn(database: DatabaseSync, table: string): number {
+  const count = database.prepare(`SELECT COUNT(*) AS n FROM "${table}"`).get();
+  return Number((count as Record<string, unknown> | undefined)?.["n"] ?? 0);
+}
+
 function storedRows(database: DatabaseSync): number {
   const tables = database
     .prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name != 'sqlite_sequence'")
     .all();
-  return tables.reduce((sum, row) => {
-    const table = String((row as Record<string, unknown>)["name"]);
-    const count = database.prepare(`SELECT COUNT(*) AS n FROM "${table}"`).get();
-    return sum + Number((count as Record<string, unknown> | undefined)?.["n"] ?? 0);
-  }, 0);
+  return tables.reduce((sum, row) => sum + rowsIn(database, String((row as Record<string, unknown>)["name"])), 0);
+}
+
+/** Rows a statement reads: scans count every row of a table, searches the rows they return. */
+function rowsReadBy(database: DatabaseSync, query: string, params: (string | number)[], returned: number): number {
+  if (!/^\s*SELECT\b/i.test(query)) return 0;
+  let plans: Record<string, unknown>[];
+  try {
+    plans = database.prepare(`EXPLAIN QUERY PLAN ${query}`).all(...params);
+  } catch {
+    return returned;
+  }
+  let read = 0;
+  for (const plan of plans) {
+    const detail = typeof plan["detail"] === "string" ? plan["detail"] : "";
+
+    const match = /^(SCAN|SEARCH) (?:TABLE )?([A-Za-z_][A-Za-z0-9_]*)/i.exec(detail);
+    if (match === null) continue;
+    read += match[1]?.toUpperCase() === "SCAN" ? rowsIn(database, match[2] ?? "") : returned;
+  }
+  return read;
 }
 
 /** The part of the Durable Object state the Worker uses, over a real SQLite database in memory. */
@@ -180,6 +201,7 @@ export function createFakeDurableObjectState(name?: string) {
     alarmMs: null as number | null,
     deleted: 0,
     rowsWritten: 0,
+    rowsRead: 0,
   };
 
   const deleteTables = (): void => {
@@ -217,13 +239,18 @@ export function createFakeDurableObjectState(name?: string) {
       get rowsWritten(): number {
         return core.rowsWritten;
       },
+      get rowsRead(): number {
+        return core.rowsRead;
+      },
       storage: {
         sql: {
           exec: (query: string, ...params: (string | number)[]) => {
             statements.push(query);
             const before = totalChanges(database);
             const rows = database.prepare(query).all(...params);
-            core.rowsWritten += totalChanges(database) - before;
+            const changed = totalChanges(database) - before;
+            core.rowsWritten += changed;
+            core.rowsRead += rowsReadBy(database, query, params, rows.length) + changed;
             return { toArray: () => rows };
           },
         },
@@ -242,6 +269,7 @@ export function createFakeDurableObjectState(name?: string) {
         setAlarm: (atMs: number): Promise<void> => {
           core.alarmMs = atMs;
           core.setAlarms.push(atMs);
+          core.rowsWritten += 1;
           return Promise.resolve();
         },
         deleteAll: (): Promise<void> => {
@@ -294,8 +322,10 @@ export type FakeDurableObjectState = {
   readonly alarmMs: number | null;
   readonly autoResponse: { readonly request: string; readonly response: string } | null;
   readonly deleted: number;
-  /** Rows changed by SQL and rows removed by deleteAll so far. */
+  /** Rows written: rows changed by SQL, alarms set, and rows removed by deleteAll so far. */
   readonly rowsWritten: number;
+  /** Rows read by SQL so far. */
+  readonly rowsRead: number;
   readonly storage: {
     readonly sql: {
       exec: (query: string, ...params: (string | number)[]) => { toArray: () => Record<string, unknown>[] };

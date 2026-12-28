@@ -35,10 +35,12 @@ The numbers are in `src/multiplayer/room-rules.ts`.
 | Module | Role |
 | --- | --- |
 | `src/multiplayer/room-rules.ts` | the limits of a room and its code |
+| `src/multiplayer/room-meter.ts` | the pure rules of the meter: a write's cost, the top-up and the hard stop |
 | `src/multiplayer/room-protocol.ts` | the messages between the game and the server, and their parsing |
 | `src/multiplayer/room.ts` | the room's state and its pure rules: `decide`, `viewFor`, `nextWakeMs` |
 | `src/server/room-api.ts` | requests under `/api/rooms`: making a room and the WebSocket upgrade |
 | `src/server/room-store.ts` | the room's state as one row of the object's SQLite |
+| `src/server/room-storage.ts` | the only writer of the room object: its row, its alarm and its deletion |
 | `src/server/room-session.ts` | what one connection may do: hello, hashing, size and message limits, phase and lobby budget |
 | `src/server/room-connections.ts` | the decisions about connections that need no host |
 | `src/server/room-turn.ts` | one event's turn over a room's state and connections, as plain values |
@@ -57,10 +59,16 @@ The numbers are in `src/multiplayer/room-rules.ts`.
 the first hill of the game. Only a hill the server can compute (`challengeHill`) is accepted, as in `settings`; an
 unknown one is refused as `badHill`. The body is read through the bounded reader shared with the challenge, at most
 about 1 kB here, and refused as `tooLarge` (413) when it is longer, also when it arrives in pieces without a length.
-Before a code is drawn, the API takes a grant of `ROOM.MAKE_ROOM_ROWS` rows for the network from the allowance. It
-draws a code and asks that code's object to make the room. An object that already has a living room refuses, and
+Before a code is drawn, the API takes a grant of `ROOM.MAKE_ROOM_ROWS` (12) rows for the network from the allowance.
+It draws a code and asks that code's object to make the room. An object that already has a living room refuses, and
 another code is drawn, at most five times. A code names an object even when no room lives there; the upgrade of such
 a code is refused by reading only, without creating a table or a row.
+
+A join takes a top-up only in `fetch`, before the socket is accepted, from the network that joins. When the room has
+at least `ROOM.LOW_ROWS` (70) left of today's grant, a join takes nothing; otherwise, or when its grant is of an
+earlier day, it takes `ROOM.TOP_UP_ROWS` (150). After the grant's `await`, state, meter and sockets are read again,
+so two joins at once cannot lose a top-up. A join that is refused as `dayFull` leaves a room where others are
+playing as it was. Making a room takes `ROOM.MAKE_ROOM_ROWS` (12), which covers making and deleting it.
 
 The upgrade is refused when `Origin` is missing or is not the origin of the request's own URL. Errors are words from
 `CHALLENGE_ERRORS` (`src/challenge/protocol.ts`) with their HTTP status, and no answer is ever cached. The security
@@ -79,26 +87,29 @@ approximately and in each location of the host.
 - Rows of all rooms: one object, `RoomAllowance`, reached by the fixed name `ROOM_ALLOWANCE_NAME` in
   `src/server/allowance-store.ts`. For the current UTC day it grants rows to each network: at most
   `ROOM.MAX_NETWORK_ROWS_PER_DAY` (10,000) for one network and at most `ROOM.MAX_ROWS_PER_DAY` (50,000) for all
-  networks together. A grant writes one row after the day's first (the first writes the day's key row and the
-  network's row) and has no secondary index. A grant that would pass either limit writes nothing and is refused as
-  `dayFull` (503), told apart from `tooMany` (429). A failure of the allowance object is answered as `failed`
-  (500); nobody gets in for free. Making a room takes `ROOM.MAKE_ROOM_ROWS` (12) when the room is made; a connection
-  takes `ROOM.CONNECTION_ROWS` plus the reserved cost of its end (`ROOM.CONNECTION_END_ROWS`, 3) when the room
-  checks that it lives and has a socket place, before accepting it. A refused attempt, an unknown code and a full
-  room take nothing.
-- The network is passed from the API to the room in the `x-telemark-network` header with `Headers.set`, so a client
-  that sends that header itself chooses nothing; the room refuses with `failed` when the header is missing or
-  empty. The room neither stores nor logs the address and puts no tag on sockets. The allowance stores each network
-  only as an HMAC-SHA-256 of it under a random key the object makes for the day and keeps beside the rows. When the
-  day is over, key and rows are deleted by an alarm set once a day just after the UTC day's end, and also by the
-  first grant of a new day if the alarm has not run; no address or hash outlives its day. If the deletion fails,
-  an alarm tries again later and the failure is thrown so the host retries it. Hashing is asynchronous and done
-  before the day's counts are read; from that read to the write there is no await, so two grants at once cannot
-  both pass on the last free rows.
-- Bound of the day: the smallest grant is 12 rows, so at most 4166 grants fit in 50,000 rows. Each grant costs the
-  allowance one row and each network row is deleted once, so all objects of the rooms stay under
-  `50,000 + 4166 * 2 + 3 = 58,335` rows a day, below 60,000; a test compares the constants and a measured day
-  checks the objects. The host stops the whole account after 100,000 rows a day.
+  networks together. The day's total is kept in the day's row and checked first; a refusal by the total reads that
+  row and no other. A grant reads the same rows whatever the number of networks; a test compares 1 with 5,000.
+  The rows the allowance itself writes for a grant are part of the total, so the total covers them. A grant that
+  would pass either limit writes nothing and is refused as `dayFull` (503), told apart from `tooMany` (429). A
+  failure of the allowance object is answered as `failed` (500); nobody gets in for free. A grant that carries an
+  earlier day than the stored day counts in the stored day and never wipes a newer one.
+- For the allowance an IPv6 address counts under its first 48 bits; the rate limits stay on `/64`. A grant writes
+  its day row and the network's row and has no secondary index. The allowance stores each network only as an
+  HMAC-SHA-256 of it under a random key the object makes for the day and keeps beside the rows. When the day is
+  over, key and rows are deleted by an alarm set once a day just after the UTC day's end, and also by the first
+  grant of a new day if the alarm has not run; no address or hash outlives its day. A deletion that keeps failing
+  is tried again after 1 minute, then twice as late each time, at most once in 6 hours; the failure is thrown so
+  the host retries it. Hashing is asynchronous and done before the day's counts are read; from that read to the
+  write there is no await, so two grants at once cannot both pass on the last free rows.
+- Meter of a room: the room's single stored row keeps the rows granted, the rows spent and the UTC day of the grant.
+  State and meter are written together as one row. Every write of the room's object goes through
+  `src/server/room-storage.ts`, which adds to the meter: writing the row, `setAlarm`, and deletion. The meter
+  survives hibernation. An event that only sets an alarm writes the row too, and both count.
+- Bounds measured by tests: an 8-player contest and a rematch write fewer rows than `ROOM.LOW_ROWS`; a silent join
+  writes 2 rows, and making then deleting a room writes 2 and deletes 2 rows, within `ROOM.MAKE_ROOM_ROWS`; a
+  round at its worst writes no more than `ROOM.ROUND_WORST_ROWS` (64) rows; a deletion keeps back
+  `ROOM.DELETE_ROWS` (2) rows. With all networks at the day's limit around midnight, 301 rooms
+  fit in a day and a test holds the rows written in one UTC day, by the allowance and the rooms, under 13,000.
 - What stays possible: a few networks together can spend the day's 50,000 room rows on rooms of their own, so no
   new room or connection is granted until the next UTC day, but they cannot touch the daily challenge's rows. The
   number of requests a day is a limit of the whole account that these rules do not protect.
@@ -135,29 +146,33 @@ players of the same name, host, ready and connected flags, the first round they 
 points, place and whether this row is the asker's own.
 
 The game sends the text `ping` every 10 seconds; the host's automatic WebSocket response answers `pong` without
-waking the object. A connection whose last ping is older than 25 seconds when the alarm runs during a round counts
-as lost. The alarm wakes at the room's next time from `nextWakeMs`, at the earliest hello deadline, at the earliest
-loss time of a connection in a round and at the end of a lost player's 15 seconds. It is moved only when it has to
-ring earlier; when it rings too early it sets itself for the next time.
+waking the object. A connection whose last ping is older than 25 seconds when the room checks during a round counts
+as lost. In a round lost connections are looked for at most once in `ROOM.LOSS_CHECK_MS` (12 seconds), whatever the
+pings do; the round's deadline, a `hello` deadline and a held player's time still ring on time, and a silent loss
+never holds a round longer than 40 seconds after the last ping. The alarm wakes at the room's next time from
+`nextWakeMs`, at the earliest hello deadline, at the next loss check and at the end of a lost player's 15 seconds.
+It is moved only when it has to ring earlier; when it rings too early it sets itself for the next time.
 
-A connection's `phase` in a round lives in its WebSocket attachment; a `phase` message writes no row. A joined
-connection also keeps `rowsLeft` there, starting at `ROOM.CONNECTION_ROWS` (44, measured for the leader of a full
-room through a contest and a rematch, with a little room to spare). An event of the connection lowers it by the rows
-the event really caused: state rows written and alarms set; an event that wrote nothing costs nothing. Starting a
-round also charges `ROOM.ROUND_ALARMS` (8) for the alarms the round can need. When `rowsLeft` is used up, the
-connection is closed with code 4010 `renew` outside a round, never while a round is played and never before the
-message just handled was answered; the client reconnects and takes a new grant. Inside a round it stays until the
-round ends, so the few rows a round can still cause after that are bounded: its jump costs at most two rows (one
-state row and one alarm) and its end is covered by the reserve. A message over 17,000 bytes (the size of a jump
-plus the JSON around it) closes the connection, and so does more than 20 messages in 10 seconds. A second
-connection of the same player replaces the first, which is closed with a code of its own. `webSocketMessage` awaits
-nothing but reading and hashing what arrived, and only `hello` needs the asynchronous hash; a queue kept per socket
-in memory makes sure a `leave`, `ready` or `jump` that arrived before a close is handled before it. Whether a
-player is connected follows from the open sockets and their attachments, never from a close code a client sends:
-every end of a socket clears the player in its attachment and disconnects them when no other open socket is theirs.
-A closed socket's messages are ignored, and a close by the server disconnects in the same step. A player whose
-`hello` was refused is never put into the attachment. After a restart of the object, players marked connected
-without an open socket are disconnected at the next event or alarm.
+When little is left, under `ROOM.LOW_ROWS` or because the grant is of an earlier day, and no round is played, the
+connection whose message was just handled is closed with 4010 (`renew`) after the message was handled and
+answered; it joins again and tops the room up. A round starts only when what is left covers a whole round at its
+worst (`ROOM.ROUND_WORST_ROWS` plus `ROOM.DELETE_ROWS`); otherwise the leader gets 4010 first and the round does not
+start. A grant of an earlier day covers only finishing the round being played and the deletion; outside a round
+nothing else is written from it, a join tops up first, and an alarm that rings may end what is due. When what is
+left would not cover the next write and the deletion, the hard stop ends the room: players get the usual end and
+the data go. Players who play fairly never meet it; a test of an 8-player contest and rematch shows so. A deletion
+that keeps failing is tried again after 1 minute, then twice as late each time, at most once in 6 hours.
+
+A connection's `phase` in a round lives in its WebSocket attachment; a `phase` message writes no row. A message
+over 17,000 bytes (the size of a jump plus the JSON around it) closes the connection, and so does more than 20
+messages in 10 seconds. A second connection of the same player replaces the first, which is closed with a code of
+its own. `webSocketMessage` awaits nothing but reading and hashing what arrived, and only `hello` needs the
+asynchronous hash; a queue kept per socket in memory makes sure a `leave`, `ready` or `jump` that arrived before a
+close is handled before it. Whether a player is connected follows from the open sockets and their attachments,
+never from a close code a client sends: every end of a socket clears the player in its attachment and disconnects
+them when no other open socket is theirs. A closed socket's messages are ignored, and a close by the server
+disconnects in the same step. A player whose `hello` was refused is never put into the attachment. After a restart
+of the object, players marked connected without an open socket are disconnected at the next event or alarm.
 
 | Close code | Meaning |
 | --- | --- |
@@ -170,38 +185,46 @@ without an open socket are disconnected at the next event or alarm.
 | 4007 | connection counted as lost during a round |
 | 4008 | the room ended |
 | 4009 | more than 30 changes of the lobby in a minute |
-| 4010 | `renew`: the connection used up its rows outside a round; reconnect for a new grant |
+| 4010 | `renew`: the room is low or its grant is of an earlier day, or a round does not fit; reconnect to top up |
 
 ## Data
 
-The room's whole state is one JSON row in the room object's SQLite database. It is read once per event and written
-after each change, before anything is sent; an event that changes nothing writes nothing, an event that would only
-renew the activity time is renewed at most once a minute, and a write fails when the stored row differs from the one
-that was read. The row holds the room's code, phase, hill, leader, round and seed, the last activity time, and for
-each player: the SHA-256 hash of the player's key as their id, a short id made by the room, name, connection and
-ready state, join time, the first round they take part in, and each jump's input and result. The input is kept so
-that the same jump sent again gives the same answer and so that the room can check a repeated jump; it is never sent
-in a view.
+The room's whole state is one JSON row in the room object's SQLite database, with its meter: rows granted, rows
+spent and the UTC day of the grant. It is read once per event and written after each change, before anything is
+sent; an event that changes nothing writes nothing, an event that would only renew the activity time is renewed at
+most once a minute, and a write fails when the stored row differs from the one that was read. Every write of the
+row, every `setAlarm` and the deletion go through `src/server/room-storage.ts` and add to the meter; a test keeps
+all other calls out of the room object. The row holds the room's code, phase, hill, leader, round and seed, the
+last activity time, the next alarm and loss check, failed deletion attempts, and for each player: the SHA-256 hash
+of the player's key as their id, a short id made by the room, name, connection and ready state, join time, the
+first round they take part in, and each jump's input and result. The input is kept so that the same jump sent again
+gives the same answer and so that the room can check a repeated jump; it is never sent in a view.
 
 The player's key is hashed as soon as the `hello` arrives; the key itself is never stored and never logged. A
-message handler that fails is caught and logged without the message's content; the stored state is not rolled back.
-A failed `send` ends only that connection, the others still get their message, and the state stays. The player's
-network address is used only for the rate limits and the allowance grant: it is not stored with the room, not put
-in a socket tag and not logged; the room passes it to the allowance, which keeps only the HMAC under its day's key.
+message handler that fails is caught and logged without the message's content; the stored state is not rolled
+back. A failed `send` ends only that connection, the others still get their message, and the state stays. The
+player's network address is used only for the rate limits and the allowance grant: it is not stored with the room,
+not put in a socket tag and not logged; the room passes it to the allowance, which keeps only the HMAC under its
+day's key.
 
 A row that cannot be read, or has another schema version, is deleted and its room is gone, so its code is free
-again. There is no archive: when a room ends after 30 minutes without activity, or its state is ended, it is not
-written: the object deletes all its storage (`deleteAll`) and the room is gone. If that deletion fails, an alarm is
-set to try again without a player's help, and the alarm handler rethrows the error so the host retries it too.
+again. There is no archive: when a room ends after 30 minutes without activity, on the hard stop, or because its
+state is ended, it is not written: the object deletes all its storage and the room is gone. If that deletion fails,
+the failure is recorded in the meter and a retry alarm is set to try again after 1 minute, then twice as late each
+time, at most once in 6 hours; the alarm handler rethrows the error so the host retries it too.
 
 ## Checking it
 
 The unit tests run the rules, the SQLite store, the connection session, the allowance and the API in Node
-(`pnpm test`). The host's own runtime is exercised by `node scripts/check-room-server.mjs`, after `pnpm build` and
-the installation in `deploy/`. It makes a room, joins three clients, plays two rounds with `pilotJump` comparing
-every score with the game's own, drops one client in round 1 and lets it come back, lets the host leave in round 2
-and checks that a foreign `Origin`, an unknown code, an unknown hill and a jump sent too soon are refused. It also
-checks a refused `hello` on a second connection after which the first still works, two `hello` messages and a
-`settings` sent at once, a client joining with a forged `x-telemark-network`, eight connections opened at once into
-a new room, a `leave` sent just before a close after which the others see the player gone, and the leader closing
-with code 4001 after which another starts. CI runs it beside `scripts/check-challenge-server.mjs`.
+(`pnpm test`). They include a seeded property test of random histories (joins, messages, pings, losses, clock jumps
+over midnight, restarts and failing deletions) that checks at every step that no room wrote more rows than it was
+granted, long runs of pings and rounds across a day, and a day at the allowance's limit around midnight. The fake
+host counts rows read and written and rings alarms as time goes on. The host's own runtime is exercised by
+`node scripts/check-room-server.mjs`, after `pnpm build` and the installation in `deploy/`. It makes a room, joins
+three clients, plays two rounds with `pilotJump` comparing every score with the game's own, drops one client in
+round 1 and lets it come back, lets the host leave in round 2 and checks that a foreign `Origin`, an unknown code,
+an unknown hill and a jump sent too soon are refused. It also checks a refused `hello` on a second connection after
+which the first still works, two `hello` messages and a `settings` sent at once, a client joining with a forged
+`x-telemark-network`, eight connections opened at once into a new room, a `leave` sent just before a close after
+which the others see the player gone, and the leader closing with code 4001 after which another starts. CI runs it
+beside `scripts/check-challenge-server.mjs`.

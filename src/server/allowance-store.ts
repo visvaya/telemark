@@ -1,127 +1,148 @@
-import { ROOM } from "../multiplayer/room-rules";
+import { ROOM, utcDayOf } from "../multiplayer/room-rules";
 import type { Sql } from "./day-table";
+import { allowanceNetworkOf } from "./http";
 
-/** The fixed name of the one allowance object all rooms share. */
 export const ROOM_ALLOWANCE_NAME = "all-rooms";
-
-const DAY_MS = 86_400_000;
-/** How long after the UTC day's end the alarm deletes its key and counts. */
 const ALARM_DELAY_MS = 1_000;
-/** How long after a failed deletion the allowance tries again. */
-const RETRY_MS = 60 * 60 * 1000;
 
 const SCHEMA = [
-  "CREATE TABLE IF NOT EXISTS allowance_day (id INTEGER PRIMARY KEY CHECK (id = 1), day INTEGER NOT NULL, key TEXT NOT NULL)",
+  "CREATE TABLE IF NOT EXISTS allowance_day (id INTEGER PRIMARY KEY CHECK (id = 1), day INTEGER NOT NULL, key TEXT NOT NULL, total INTEGER NOT NULL, networks INTEGER NOT NULL, retries INTEGER NOT NULL DEFAULT 0)",
   "CREATE TABLE IF NOT EXISTS allowance_network (network TEXT PRIMARY KEY, rows INTEGER NOT NULL) WITHOUT ROWID",
 ];
 
 type GrantOutcome = "granted" | "dayFull";
 
-export interface AllowanceDeps {
+export type AllowanceDeps = {
   sql: Sql;
   /** Runs a change of the database as one: when it fails halfway, nothing of it stays. */
   atomically: <T>(change: () => T) => T;
-  /** A fresh secret for one UTC day, as hex. */
   randomKey: () => string;
-  /** The keyed hash under which one network is kept. */
   hmac: (key: string, network: string) => Promise<string>;
-}
+};
 
-interface DayRow {
-  day: number;
-  key: string;
-}
+type DayRow = { day: number; key: string; total: number; networks: number; retries: number };
+type Candidate = { day: number; key: string; fromNull: boolean; fromDay: number | null; fromKey: string | null };
+type ApplyResult = { outcome: GrantOutcome | "stale"; createdDay: boolean };
+type GrantResult = { outcome: GrantOutcome; createdDay: boolean };
 
-const dayOf = (nowMs: number): number => Math.floor(nowMs / DAY_MS);
-const dayEndAlarmMs = (day: number): number => (day + 1) * DAY_MS + ALARM_DELAY_MS;
+const dayEndAlarmMs = (day: number): number => (day + 1) * 86_400_000 + ALARM_DELAY_MS;
 
 function dayRowOf(sql: Sql): DayRow | null {
-  const row = sql("SELECT day, key FROM allowance_day WHERE id = 1")[0];
-  return row === undefined ? null : { day: Number(row["day"]), key: String(row["key"]) };
+  try {
+    const row = sql("SELECT day, key, total, networks, retries FROM allowance_day WHERE id = 1")[0];
+    if (row === undefined) return null;
+    const n = (key: string): number => Number(row[key]);
+    return {
+      day: n("day"),
+      key: String(row["key"]),
+      total: n("total"),
+      networks: n("networks"),
+      retries: n("retries"),
+    };
+  } catch (error) {
+    if (error instanceof Error && /no such table/i.test(error.message)) return null;
+    throw error;
+  }
 }
 
-function totalRows(sql: Sql): number {
-  return Number(sql("SELECT COALESCE(SUM(rows), 0) AS n FROM allowance_network")[0]?.["n"] ?? 0);
-}
-
-function networkRows(sql: Sql, network: string): number {
+const networkRows = (sql: Sql, network: string): number => {
   const row = sql("SELECT rows FROM allowance_network WHERE network = ?", network)[0];
   return row === undefined ? 0 : Number(row["rows"]);
-}
+};
+
+const dayFull = { outcome: "dayFull", createdDay: false } as const;
 
 /**
- * The rules of the one allowance object: a UTC day's key, the keyed hashes of networks and the rows granted to them.
- * Hashing is asynchronous and happens before the day's counts are read; from that read to the write there is no
- * await, so two grants at once cannot both pass on the last free rows.
+ * The rules of the one allowance object: a UTC day's key and total, the keyed hashes of networks and the rows
+ * granted to them. The total includes the rows the allowance itself writes for each grant, and is checked from
+ * its own row first, so a refusal by the total reads no network row.
  */
 export function createAllowanceStore({ sql, atomically, randomKey, hmac }: AllowanceDeps) {
-  const exists = (): boolean =>
-    sql("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'allowance_day'").length > 0;
-
-  const dayRow = (): DayRow | null => (exists() ? dayRowOf(sql) : null);
-
-  /** The key for today, or a fresh candidate when today has no stored key yet. */
-  function keyFor(nowMs: number): { day: number; key: string } {
-    const day = dayOf(nowMs);
-    const row = dayRow();
-    return { day, key: row?.day === day ? row.key : randomKey() };
-  }
-
-  /** Applies one hashed grant; "stale" only when another grant made the day's key between the read and here. */
-  function apply(
-    network: string,
-    rows: number,
-    nowMs: number,
-    candidate: { day: number; key: string },
-  ): { outcome: GrantOutcome | "stale"; createdDay: boolean } {
-    const nowDay = dayOf(nowMs);
+  function apply(network: string, rows: number, candidate: Candidate): ApplyResult {
     return atomically(() => {
-      const tables = exists();
-      const row = tables ? dayRowOf(sql) : null;
-      if (row?.day === nowDay && row.key !== candidate.key) return { outcome: "stale", createdDay: false };
-      const sameDay = row?.day === nowDay;
-      const used = sameDay ? totalRows(sql) : 0;
-      const own = sameDay ? networkRows(sql, network) : 0;
-      if (used + rows > ROOM.MAX_ROWS_PER_DAY || own + rows > ROOM.MAX_NETWORK_ROWS_PER_DAY) {
-        return { outcome: "dayFull", createdDay: false };
+      const row = dayRowOf(sql);
+      const stale =
+        row === null
+          ? !candidate.fromNull
+          : candidate.fromNull || row.day !== candidate.fromDay || row.key !== candidate.fromKey;
+      if (stale) return { outcome: "stale", createdDay: false };
+      const newDay = row === null || row.day < candidate.day;
+      const ownWrites = row === null ? 3 : newDay ? row.networks + 3 : 2;
+      const used = row === null || newDay ? 0 : row.total;
+      if (used + rows + ownWrites > ROOM.MAX_ROWS_PER_DAY || rows > ROOM.MAX_NETWORK_ROWS_PER_DAY) return dayFull;
+      const previous = row !== null && !newDay ? networkRows(sql, network) : 0;
+      if (previous + rows > ROOM.MAX_NETWORK_ROWS_PER_DAY) return dayFull;
+      if (row === null) {
+        for (const statement of SCHEMA) sql(statement);
+        sql(
+          "INSERT INTO allowance_day (id, day, key, total, networks, retries) VALUES (1, ?, ?, ?, 1, 0)",
+          candidate.day,
+          candidate.key,
+          rows + ownWrites,
+        );
+        sql("INSERT INTO allowance_network (network, rows) VALUES (?, ?)", network, rows);
+      } else if (!newDay) {
+        if (previous === 0) sql("INSERT INTO allowance_network (network, rows) VALUES (?, ?)", network, rows);
+        else sql("UPDATE allowance_network SET rows = rows + ? WHERE network = ?", rows, network);
+        sql(
+          "UPDATE allowance_day SET total = total + ?, networks = networks + ?, retries = 0 WHERE id = 1",
+          rows + ownWrites,
+          previous === 0 ? 1 : 0,
+        );
+      } else {
+        sql("DELETE FROM allowance_network");
+        sql(
+          "UPDATE allowance_day SET day = ?, key = ?, total = ?, networks = 1, retries = 0 WHERE id = 1",
+          candidate.day,
+          candidate.key,
+          rows + ownWrites,
+        );
+        sql("INSERT INTO allowance_network (network, rows) VALUES (?, ?)", network, rows);
       }
-      if (!tables) for (const statement of SCHEMA) sql(statement);
-      if (!sameDay) {
-        if (row !== null) {
-          sql("DELETE FROM allowance_network");
-          sql("DELETE FROM allowance_day");
-        }
-        sql("INSERT INTO allowance_day (id, day, key) VALUES (1, ?, ?)", nowDay, candidate.key);
-      }
-      if (own === 0) sql("INSERT INTO allowance_network (network, rows) VALUES (?, ?)", network, rows);
-      else sql("UPDATE allowance_network SET rows = rows + ? WHERE network = ?", rows, network);
-      return { outcome: "granted", createdDay: !sameDay };
+      return { outcome: "granted", createdDay: newDay };
     });
   }
 
   /**
    * Grants `rows` to `network` for the UTC day of `nowMs`; false when the network or all networks together would
-   * pass their day's limit. A refused grant writes nothing.
+   * pass their day's limit. An earlier day counts in the stored day and never wipes a newer one.
    */
-  async function grant(
-    network: string,
-    rows: number,
-    nowMs: number,
-  ): Promise<{ outcome: GrantOutcome; createdDay: boolean }> {
+  async function grant(rawNetwork: string, rows: number, nowMs: number): Promise<GrantResult> {
     if (!Number.isInteger(rows) || rows <= 0) throw new Error("a grant needs a positive whole number of rows");
-    const candidate = keyFor(nowMs);
+    const network = allowanceNetworkOf(rawNetwork);
+    const nowDay = utcDayOf(nowMs);
+    const first = dayRowOf(sql);
+    const candidate: Candidate =
+      first !== null && first.day >= nowDay
+        ? { day: first.day, key: first.key, fromNull: false, fromDay: first.day, fromKey: first.key }
+        : {
+            day: nowDay,
+            key: randomKey(),
+            fromNull: first === null,
+            fromDay: first?.day ?? null,
+            fromKey: first?.key ?? null,
+          };
+    const sameDay = first !== null && first.day === candidate.day;
+    const ownWrites = first === null ? 3 : sameDay ? 2 : first.networks + 3;
+    const used = sameDay ? first.total : 0;
+    if (used + rows + ownWrites > ROOM.MAX_ROWS_PER_DAY) return dayFull;
     const hashed = await hmac(candidate.key, network);
-    const applied = apply(hashed, rows, nowMs, candidate);
-    if (applied.outcome === "stale") return grant(network, rows, nowMs);
+    const applied = apply(hashed, rows, candidate);
+    if (applied.outcome === "stale") return grant(rawNetwork, rows, nowMs);
     return { outcome: applied.outcome, createdDay: applied.createdDay };
   }
 
-  /** Deletes the key and every network's rows, as the end of the day does. */
   function clear(): void {
     atomically(() => {
-      if (!exists()) return;
       sql("DELETE FROM allowance_network");
       sql("DELETE FROM allowance_day");
+    });
+  }
+
+  function noteRetry(): number {
+    return atomically(() => {
+      sql("UPDATE allowance_day SET retries = retries + 1 WHERE id = 1");
+      return dayRowOf(sql)?.retries ?? 1;
     });
   }
 
@@ -129,9 +150,10 @@ export function createAllowanceStore({ sql, atomically, randomKey, hmac }: Allow
     grant: async (network: string, rows: number, nowMs: number): Promise<boolean> =>
       (await grant(network, rows, nowMs)).outcome === "granted",
     grantWithDay: grant,
-    dayRow,
+    dayRow: (): DayRow | null => dayRowOf(sql),
     clear,
-    dayOf,
+    noteRetry,
+    dayOf: utcDayOf,
     dayEndAlarmMs,
   };
 }
@@ -148,6 +170,3 @@ export async function hmacNetwork(key: string, network: string): Promise<string>
   const signature = await crypto.subtle.sign("HMAC", cryptoKey, encoder.encode(network));
   return hexOf(new Uint8Array(signature));
 }
-
-/** How long after a failed end-of-day deletion the allowance tries again. */
-export const allowanceRetryMs = RETRY_MS;

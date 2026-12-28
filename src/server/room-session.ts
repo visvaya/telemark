@@ -68,8 +68,6 @@ export interface ConnectionState {
   lobbyChanges: readonly number[];
   /** Whether this connection has had an accepted hello (it may be closing with the player cleared). */
   hello: boolean;
-  /** The rows this connection may still spend on its events before it must reconnect for a new grant. */
-  rowsLeft: number;
 }
 
 export type SessionOutcome =
@@ -77,7 +75,7 @@ export type SessionOutcome =
   | { kind: "close"; state: ConnectionState; code: number };
 
 /** The attachment of a connection just accepted. */
-export const openSession = (openedAtMs: number, rowsLeft = ROOM.CONNECTION_ROWS): ConnectionState => ({
+export const openSession = (openedAtMs: number): ConnectionState => ({
   player: null,
   openedAtMs,
   messages: [],
@@ -85,7 +83,6 @@ export const openSession = (openedAtMs: number, rowsLeft = ROOM.CONNECTION_ROWS)
   phaseRound: null,
   lobbyChanges: [],
   hello: false,
-  rowsLeft,
 });
 
 const isFiniteNumber = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
@@ -112,7 +109,6 @@ export function readSession(value: unknown): ConnectionState | null {
   const roundValue = field(value, "phaseRound");
   const lobbyValue = field(value, "lobbyChanges");
   const helloValue = field(value, "hello");
-  const rowsLeft = field(value, "rowsLeft");
   const phase = phaseValue ?? null;
   const phaseRound = roundValue ?? null;
   const lobbyChanges = lobbyValue === undefined ? [] : numbersOf(lobbyValue);
@@ -120,12 +116,11 @@ export function readSession(value: unknown): ConnectionState | null {
   if (!(player === null || typeof player === "string") || !isFiniteNumber(openedAtMs) || messages === null) {
     return null;
   }
-  if (!isFiniteNumber(rowsLeft) || rowsLeft < 0) return null;
   if (helloValue !== undefined && typeof helloValue !== "boolean") return null;
   if (phase !== null && !isPlayerPhase(phase)) return null;
   if (phaseRound !== null && !isFiniteNumber(phaseRound)) return null;
   if (lobbyChanges === null) return null;
-  return { player, openedAtMs, messages, phase, phaseRound, lobbyChanges, hello, rowsLeft };
+  return { player, openedAtMs, messages, phase, phaseRound, lobbyChanges, hello };
 }
 
 /** Whether a connection has been silent for too long in a running round: its last ping (or its start) is old. */
@@ -140,12 +135,6 @@ export const lostAtMs = (lastPingMs: number | null, openedAtMs: number): number 
 /** The phase a connection of `round` reported, or null when it has reported none for that round. */
 export const phaseOfSession = (session: ConnectionState, round: number): PlayerPhase | null =>
   session.phaseRound === round ? session.phase : null;
-
-/** The connection with `rows` taken from what it may still write. */
-export const spendRows = (session: ConnectionState, rows: number): ConnectionState => ({
-  ...session,
-  rowsLeft: Math.max(0, session.rowsLeft - rows),
-});
 
 /** Clears who the connection belonged to when it ends. */
 export const closeSession = (session: ConnectionState): ConnectionState => ({

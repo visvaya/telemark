@@ -14,14 +14,17 @@ export const answer = (body: unknown): Response => Response.json(body, { headers
 export const refusal = (error: ChallengeError): Response =>
   Response.json({ error }, { status: CHALLENGE_ERRORS[error], headers: HEADERS });
 
-/** What requests are counted under: an IPv4 address, or the /64 network of an IPv6 one, all of which one home has. */
-export function networkOf(address: string): string {
+/** What requests are counted under: an IPv4 address, or the first `groups` groups of an IPv6 one. */
+export function networkOf(address: string, groups = 4): string {
   if (!address.includes(":")) return address;
   const [head = [], tail] = address.split("::").map((part) => part.split(":").filter((group) => group !== ""));
-  if (tail === undefined) return address.split(":").slice(0, 4).join(":");
+  if (tail === undefined) return address.split(":").slice(0, groups).join(":");
   const zeros = Array.from({ length: 8 - head.length - tail.length }, () => "0");
-  return [...head, ...zeros, ...tail].slice(0, 4).join(":");
+  return [...head, ...zeros, ...tail].slice(0, groups).join(":");
 }
+
+/** What the allowance counts an address under: a /48 of IPv6, because one customer often has many /64s. */
+export const allowanceNetworkOf = (address: string): string => networkOf(address, 3);
 
 /** The SHA-256 hash of a player's key, as hex: the server keeps and logs this, never the key. */
 export async function hashPlayerKey(key: string): Promise<string> {

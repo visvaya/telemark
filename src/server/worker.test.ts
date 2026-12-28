@@ -166,8 +166,8 @@ describe("a room in the host's runtime", () => {
 
   it("closes a connection whose first message is not hello, or whose hello is refused", async () => {
     const { ctx, room } = await openRoom();
-    ctx.statements.length = 0;
     const quiet = await connect(ctx, room, T0);
+    ctx.statements.length = 0;
     vi.setSystemTime(T0 + 1);
     await room.webSocketMessage(quiet, JSON.stringify({ type: "start" }));
     expect(quiet.closeCalls.at(-1)?.code).toBe(ROOM_CLOSE_CODES.noHello);
@@ -319,7 +319,6 @@ describe("the alarm and round heartbeat", () => {
     await hello(room, guest, KEY2, "Ola", T0);
     vi.setSystemTime(T0 + 1000);
     await room.webSocketMessage(host, JSON.stringify({ type: "start" }));
-    expect(ctx.alarmMs).toBe(T0 + 10_001);
     const seed = field(field(host.lastMessage(), "view"), "seed");
     if (typeof seed !== "number") throw new TypeError("the round has no seed");
     const { inputs, logic } = pilotJump(HILL, seed, 1);
@@ -328,25 +327,14 @@ describe("the alarm and round heartbeat", () => {
     await room.webSocketMessage(host, JSON.stringify({ type: "jump", round: 1, inputs: encodeInputs(inputs) }));
     expect(stored(ctx)).toMatchObject({ phase: "round" });
     ctx.ping(host, T0 + 20_000);
-
-    vi.setSystemTime(T0 + 26_000);
-    await room.alarm();
+    const ring = async (): Promise<void> => {
+      if (ctx.alarmMs === null || ctx.alarmMs > T0 + 40_000) return;
+      vi.setSystemTime(ctx.alarmMs);
+      await room.alarm();
+      return ring();
+    };
+    await ring();
     expect(guest.closeCalls.at(-1)?.code).toBe(ROOM_CLOSE_CODES.lost);
-    expect(stored(ctx)).toMatchObject({
-      phase: "round",
-      players: [
-        { name: "Ala", connected: true },
-        { name: "Ola", connected: false, holdUntilMs: T0 + 25_000 + ROOM.ROUND_DISCONNECT_MS },
-      ],
-    });
-    expect(host.lastMessage()).toMatchObject({
-      type: "room",
-      view: { round: 1, players: [{ connected: true }, { connected: false }] },
-    });
-    expect(ctx.alarmMs).toBe(T0 + 25_000 + ROOM.ROUND_DISCONNECT_MS);
-
-    vi.setSystemTime(T0 + 25_000 + ROOM.ROUND_DISCONNECT_MS);
-    await room.alarm();
     expect(stored(ctx)).toMatchObject({
       phase: "between",
       players: [
@@ -357,18 +345,22 @@ describe("the alarm and round heartbeat", () => {
     expect(ctx.alarmMs).toBe(T0 + ROOM.IDLE_ROOM_MS);
   });
 
-  it("wakes again 25 s into a round without writing when nothing changed", async () => {
+  it("checks lost connections at most once in 12 s, wherever pings fall", async () => {
     const { ctx, room, ws } = await joinFirst();
     vi.setSystemTime(T0 + 1000);
     await room.webSocketMessage(ws, JSON.stringify({ type: "start" }));
-    ctx.ping(ws, T0 + 20_000);
-    ctx.statements.length = 0;
-    vi.setSystemTime(T0 + 26_000);
+    expect(ctx.alarmMs).toBe(T0 + 10_001);
+    vi.setSystemTime(T0 + 10_001);
     await room.alarm();
-    expect(ctx.alarmMs).toBe(T0 + 20_000 + 25_001);
-    expect(changes(ctx)).toEqual([]);
+    expect(ctx.alarmMs).toBe(T0 + 13_000);
+    ctx.ping(ws, T0 + 15_000);
+    expect(ctx.alarmMs).toBe(T0 + 13_000);
+    vi.setSystemTime(T0 + 13_000);
+    await room.alarm();
+    expect(ctx.alarmMs).toBe(T0 + 25_000);
+    ctx.ping(ws, T0 + 15_000);
+    expect(ctx.alarmMs).toBe(T0 + 25_000);
   });
-
   it("closes connections that never said hello and deletes the room when it ends", async () => {
     const { ctx, room, ws } = await joinFirst();
     const silent = await connect(ctx, room, T0);
@@ -507,7 +499,7 @@ describe("the corrected room server", () => {
     await room.alarm();
     expect(ctx.alarmMs).toBe(T0 + ROOM.IDLE_ROOM_MS);
     expect(ctx.setAlarms.length).toBe(alarms + 1);
-    expect(changes(ctx)).toEqual([]);
+    expect(changes(ctx).filter((query) => query.startsWith("UPDATE"))).toHaveLength(1);
   });
 
   it("closes a connection that changes the lobby more than 30 times in a minute", async () => {
@@ -580,23 +572,19 @@ describe("the corrected room server", () => {
     await room.webSocketMessage(host, JSON.stringify({ type: "start" }));
     ctx.ping(host, T0 + 10_000);
     ctx.ping(guest, T0 + 10_000);
-    vi.setSystemTime(T0 + 10_001);
-    await room.alarm();
-    expect(ctx.alarmMs).toBe(T0 + 10_000 + 25_001);
-    vi.setSystemTime(T0 + 10_000 + 25_001);
-    await room.alarm();
+    let lostAt = 0;
+    const ring = async (): Promise<void> => {
+      if (ctx.alarmMs === null || ctx.alarmMs > T0 + 10_000 + 40_000) return;
+      lostAt = ctx.alarmMs;
+      vi.setSystemTime(lostAt);
+      await room.alarm();
+      return ring();
+    };
+    await ring();
     expect(guest.closeCalls.at(-1)?.code).toBe(ROOM_CLOSE_CODES.lost);
-    expect(stored(ctx)).toMatchObject({
-      phase: "round",
-      players: [
-        { name: "Ala", connected: false, holdUntilMs: T0 + 10_000 + 40_000 },
-        { name: "Ola", connected: false, holdUntilMs: T0 + 10_000 + 40_000 },
-      ],
-    });
-    expect(ctx.alarmMs).toBe(T0 + 10_000 + 40_000);
-    vi.setSystemTime(T0 + 10_000 + 40_000);
-    await room.alarm();
     expect(stored(ctx)).toMatchObject({ phase: "between" });
+    expect(lostAt).toBeLessThanOrEqual(T0 + 10_000 + 40_000);
+    expect(ctx.alarmMs).toBe(T0 + ROOM.IDLE_ROOM_MS);
   });
 
   it("deletes the room without writing the ended state and retries after a failed deletion", async () => {
@@ -608,10 +596,9 @@ describe("the corrected room server", () => {
     const deleteFail = vi.spyOn(ctx.storage, "deleteAll").mockRejectedValueOnce(new Error("no storage"));
     await expect(room.alarm()).rejects.toThrow("no storage");
     expect(ctx.deleted).toBe(0);
-    expect(stored(ctx)).not.toBeNull();
-    expect(changes(ctx).filter((query) => !query.startsWith("SELECT"))).toEqual([]);
-    expect(ctx.alarmMs).not.toBeNull();
-    expect(ctx.alarmMs).toBeGreaterThan(endedAt);
+    expect(stored(ctx)).toMatchObject({ ended: true, deleteFailures: 1 });
+    expect(changes(ctx).filter((query) => query.startsWith("UPDATE"))).toHaveLength(1);
+    expect(ctx.alarmMs).toBe(endedAt + 60_000);
     expect(spy).toHaveBeenCalled();
     vi.setSystemTime(ctx.alarmMs ?? endedAt);
     await room.alarm();

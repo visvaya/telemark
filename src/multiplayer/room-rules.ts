@@ -1,5 +1,21 @@
 import { JUMP_FRAMES_PER_SECOND } from "../challenge/jump-time";
 
+/** The length of a UTC day, in milliseconds. */
+const DAY_MS = 86_400_000;
+
+/** The UTC day number of a time. */
+export const utcDayOf = (nowMs: number): number => Math.floor(nowMs / DAY_MS);
+
+/** How long after the first failed deletion the retry waits, and the longest it waits. */
+const DELETE_RETRY_MS = 60_000;
+const DELETE_RETRY_MAX_MS = 6 * 60 * 60_000;
+
+/** The wait after the given number of failed deletions: 1 minute, then twice as long, at most 6 hours. */
+export function deleteRetryMs(failures: number): number {
+  const doublings = Math.max(0, Math.min(failures - 1, 20));
+  return Math.min(DELETE_RETRY_MS * 2 ** doublings, DELETE_RETRY_MAX_MS);
+}
+
 /** The limits of a room of players jumping together, and the code that names it. */
 export const ROOM = {
   MAX_PLAYERS: 8,
@@ -22,22 +38,26 @@ export const ROOM = {
   MAX_SOCKETS: 16,
   /** How many closing sockets one room may keep around before refusing more. */
   MAX_CLOSING_SOCKETS: 64,
+  /** How often a running round looks for lost connections, in milliseconds. */
+  LOSS_CHECK_MS: 12_000,
   /** The most room rows all networks together may be granted in a UTC day. */
   MAX_ROWS_PER_DAY: 50_000,
   /** The most room rows one network may be granted in a UTC day. */
   MAX_NETWORK_ROWS_PER_DAY: 10_000,
   /** Rows granted for making one room, covering its creation and deletion. */
   MAKE_ROOM_ROWS: 12,
-  /** Rows one connection may spend on its events before it must reconnect and take a new grant. */
-  CONNECTION_ROWS: 44,
-  /** Rows kept back from a connection's grant for accepting it and for ending it. */
-  CONNECTION_END_ROWS: 3,
-  /** Alarms a round can need, charged when the round starts. */
-  ROUND_ALARMS: 8,
+  /** A join tops up a room whose grant is of an earlier day or has less than this left. */
+  LOW_ROWS: 70,
+  /** Rows a join grants to a room that is low. */
+  TOP_UP_ROWS: 150,
+  /** The most rows a round at its worst writes, not counting the deletion of the room. */
+  ROUND_WORST_ROWS: 64,
+  /** Rows kept back from every grant for deleting the room's row and alarm. */
+  DELETE_ROWS: 2,
   FRAMES_PER_SECOND: JUMP_FRAMES_PER_SECOND,
   /** The protocol between the game and the room server. */
   PROTOCOL: 1,
-  SCHEMA_VERSION: 2,
+  SCHEMA_VERSION: 3,
 } as const;
 
 /** A room code drawn from `random`, each character below the alphabet size. */

@@ -85,12 +85,12 @@ export const connectionOf = (turn: Turn, ws: WebSocket): TurnConnection | null =
   turn.conns.find((conn) => conn.ws === ws) ?? null;
 
 /** The turn with one connection replaced by `conn`, matched by its socket. */
-export const withConnection = (turn: Turn, conn: TurnConnection): Turn => ({
+const withConnection = (turn: Turn, conn: TurnConnection): Turn => ({
   ...turn,
   conns: turn.conns.map((one) => (one.ws === conn.ws ? conn : one)),
 });
 
-export const withSession = (conn: TurnConnection, session: ConnectionState): TurnConnection => ({
+const withSession = (conn: TurnConnection, session: ConnectionState): TurnConnection => ({
   ...conn,
   session,
   changed: true,
@@ -121,8 +121,6 @@ export const endConnection = (conn: TurnConnection): { conn: TurnConnection; pla
 /** The turn with the room's state changed; a state that is the same object leaves the turn as it was. */
 const withState = (turn: Turn, state: RoomState, broadcast = true): Turn =>
   state === turn.state ? turn : { ...turn, state, broadcast: turn.broadcast || broadcast };
-
-export const withStored = (turn: Turn, stored: RoomState): Turn => ({ ...turn, stored });
 
 const withBroadcast = (turn: Turn): Turn => (turn.broadcast ? turn : { ...turn, broadcast: true });
 
@@ -283,6 +281,8 @@ export function onCloseTurn(turn: Turn, ws: WebSocket, code: number, reason: str
 
 export function onAlarmTurn(turn: Turn, host: TurnHost): Turn {
   let next = turn;
+  const checkLost =
+    turn.state.phase === "round" && turn.state.lossCheckAtMs !== null && turn.nowMs >= turn.state.lossCheckAtMs;
   for (const original of turn.conns) {
     const conn = connectionOf(next, original.ws);
     if (conn === null || !conn.open || conn.ended || conn.session === null) continue;
@@ -292,25 +292,13 @@ export function onAlarmTurn(turn: Turn, host: TurnHost): Turn {
       }
       continue;
     }
-    if (next.state.phase !== "round") continue;
+    if (!checkLost) continue;
     const lastPing = host.lastPingMs(conn.ws);
     if (!isConnectionLost(lastPing, conn.session.openedAtMs, next.nowMs)) continue;
     const lostAt = lostAtMs(lastPing, conn.session.openedAtMs);
     next = endConnectionTurn(next, conn.ws, host, { code: ROOM_CLOSE_CODES.lost, reason: "lost" }, lostAt);
   }
   return decideTurn(next, { type: "tick" }, host);
-}
-
-export function closeExhaustedTurn(turn: Turn, host: TurnHost): Turn {
-  if (turn.state.phase === "round") return turn;
-  let next = turn;
-  for (const original of turn.conns) {
-    const conn = connectionOf(next, original.ws);
-    if (conn === null || conn.ended || !conn.open || conn.session === null) continue;
-    if (conn.session.rowsLeft > 0) continue;
-    next = endConnectionTurn(next, conn.ws, host, { code: ROOM_CLOSE_CODES.renew, reason: "renew" });
-  }
-  return next;
 }
 
 /** Whether a connection is still open in the host, for the turn to see. */

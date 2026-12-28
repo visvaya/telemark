@@ -16,6 +16,9 @@ const isText = (v: unknown): v is string => typeof v === "string";
 const isNumber = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
 const isNullableNumber = (v: unknown): v is number | null => v === null || isNumber(v);
 
+const isMeter = (v: unknown): boolean =>
+  isObject(v) && isNumber(v["granted"]) && isNumber(v["spent"]) && isNumber(v["day"]);
+
 const isJump = (v: unknown): v is RoomJump =>
   isObject(v) &&
   isText(v["inputs"]) &&
@@ -51,7 +54,11 @@ const isRoomState = (v: unknown): v is RoomState =>
   isNumber(v["lastActivityMs"]) &&
   isNumber(v["nextPlayerNumber"]) &&
   Array.isArray(v["players"]) &&
-  v["players"].every(isPlayer);
+  v["players"].every(isPlayer) &&
+  isMeter(v["meter"]) &&
+  isNullableNumber(v["alarmAtMs"]) &&
+  isNullableNumber(v["lossCheckAtMs"]) &&
+  isNumber(v["deleteFailures"]);
 
 function parseRoom(content: string): RoomState | null {
   try {

@@ -494,6 +494,10 @@ describe("jumps and the round", () => {
     let state = startRound(roomWith(["Ala", "Ola"]));
     state = jumped(state, host, "ok");
     const deadline = T0 + ROOM.ROUND_MS;
+    expect(nextWakeMs(state)).toBe(T0 + ROOM.LOSS_CHECK_MS);
+    for (let at = T0 + ROOM.LOSS_CHECK_MS; at < deadline; at += ROOM.LOSS_CHECK_MS) {
+      state = act(state, { type: "tick" }, at).state;
+    }
     expect(nextWakeMs(state)).toBe(deadline);
     const late = act(state, { type: "jump", player: second, round: 1, inputs: "ok" }, deadline);
     expect(late.refused).toBe("late");
@@ -594,6 +598,8 @@ describe("jumps and the round", () => {
     state = act(state, { type: "disconnect", player: second }, T0 + 1000).state;
     state = jumped(state, host, "ok", T0 + 2000);
     expect(state.phase).toBe("round");
+    expect(nextWakeMs(state)).toBe(T0 + ROOM.LOSS_CHECK_MS);
+    state = act(state, { type: "tick" }, T0 + ROOM.LOSS_CHECK_MS).state;
     expect(nextWakeMs(state)).toBe(T0 + 16_000);
     expect(act(state, { type: "tick" }, T0 + 15_999).state.phase).toBe("round");
     const ended = act(state, { type: "tick" }, T0 + 16_000).state;
@@ -615,6 +621,8 @@ describe("jumps and the round", () => {
     let state = startRound(roomWith(["Ala"]));
     state = act(state, { type: "disconnect", player: host }, T0 + 1000).state;
     expect(state.phase).toBe("round");
+    expect(nextWakeMs(state)).toBe(T0 + ROOM.LOSS_CHECK_MS);
+    state = act(state, { type: "tick" }, T0 + ROOM.LOSS_CHECK_MS).state;
     expect(nextWakeMs(state)).toBe(T0 + 16_000);
     const ended = act(state, { type: "tick" }, T0 + 16_000).state;
     expect(ended.phase).toBe("between");
@@ -671,6 +679,7 @@ describe("time and stored state", () => {
   it("wakes next at the 15 s, the deadline or the end of an idle room, whichever comes first", () => {
     let state = startRound(roomWith(["Ala", "Ola"]));
     state = act(state, { type: "disconnect", player: second }, T0 + 80_000).state;
+    state = act(state, { type: "tick" }, T0 + 80_000).state;
     expect(nextWakeMs(state)).toBe(T0 + ROOM.ROUND_MS);
     state = act(state, { type: "tick" }, T0 + ROOM.ROUND_MS).state;
     expect(nextWakeMs(state)).toBe(T0 + 80_000 + ROOM.IDLE_ROOM_MS);

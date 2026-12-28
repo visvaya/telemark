@@ -50,27 +50,31 @@ describe("the rules of the allowance", () => {
     expect(Number(row("SELECT rows FROM allowance_network")?.["rows"])).toBe(ROOM.MAX_NETWORK_ROWS_PER_DAY);
   });
 
-  it("refuses all networks together past the day's total", async () => {
+  it("refuses all networks together past the day's total, counting what the allowance writes", async () => {
     const { store } = openAllowance();
     const networks = Array.from({ length: 5 }, (_value, i) => `198.51.100.${i + 1}`);
     const outcomes = await Promise.all(
       networks.map((network) => store.grant(network, ROOM.MAX_NETWORK_ROWS_PER_DAY, DAY0)),
     );
-    expect(outcomes).toEqual(networks.map(() => true));
-    expect(await store.grant("203.0.113.1", 1, DAY0)).toBe(false);
+    expect(outcomes.filter(Boolean)).toHaveLength(4);
+    expect(outcomes.filter((one) => !one)).toHaveLength(1);
+    expect(await store.grant("203.0.113.1", ROOM.MAX_NETWORK_ROWS_PER_DAY - 10, DAY0)).toBe(false);
+    expect(await store.grant("203.0.113.1", ROOM.MAX_NETWORK_ROWS_PER_DAY - 11, DAY0)).toBe(true);
   });
 
-  it("writes one row after the day's first grant, and none for a refused grant", async () => {
-    const { store, totalChanges } = openAllowance();
+  it("writes its day row and the network row for every grant, and none for a refused grant", async () => {
+    const { store, totalChanges, row } = openAllowance();
     let before = totalChanges();
     expect(await store.grant(NETWORK, 100, DAY0)).toBe(true);
     expect(totalChanges() - before).toBe(2);
+    expect(Number(row("SELECT total FROM allowance_day")?.["total"])).toBe(100 + 3);
     before = totalChanges();
     expect(await store.grant(NETWORK, 100, DAY0)).toBe(true);
-    expect(totalChanges() - before).toBe(1);
+    expect(totalChanges() - before).toBe(2);
+    expect(Number(row("SELECT total FROM allowance_day")?.["total"])).toBe(200 + 3 + 2);
     before = totalChanges();
     expect(await store.grant("203.0.113.8", 100, DAY0)).toBe(true);
-    expect(totalChanges() - before).toBe(1);
+    expect(totalChanges() - before).toBe(2);
     await store.grant(NETWORK, ROOM.MAX_NETWORK_ROWS_PER_DAY - 200, DAY0);
     before = totalChanges();
     expect(await store.grant(NETWORK, 1, DAY0)).toBe(false);
@@ -97,6 +101,19 @@ describe("the rules of the allowance", () => {
     expect(rows("SELECT name FROM sqlite_master WHERE type = 'index'")).toEqual([]);
   });
 
+  it("counts an IPv6 address under its first 48 bits", async () => {
+    const { store, rows } = openAllowance();
+    await store.grant("2001:db8:1:2::1", 10, DAY0);
+    await store.grant("2001:db8:1:3::9", 20, DAY0);
+    expect(rows("SELECT rows FROM allowance_network")).toEqual([{ rows: 30 }]);
+    await store.grant("2001:db8:2:0::1", 5, DAY0);
+    expect(
+      rows("SELECT rows FROM allowance_network")
+        .map((r) => Number(r["rows"]))
+        .toSorted((a, b) => a - b),
+    ).toEqual([5, 30]);
+  });
+
   it("clears the old key and rows on the first grant of a new day, even when the alarm did not run", async () => {
     const { store, rows, database } = openAllowance();
     await store.grant(NETWORK, ROOM.MAX_NETWORK_ROWS_PER_DAY, DAY0);
@@ -112,6 +129,18 @@ describe("the rules of the allowance", () => {
     store.clear();
     expect(rows("SELECT * FROM allowance_network")).toEqual([]);
     expect(rows("SELECT * FROM allowance_day")).toEqual([]);
+  });
+
+  it("counts a grant carrying an earlier day in the stored day and never wipes a newer one", async () => {
+    const { store, rows, row } = openAllowance();
+    await store.grant(NETWORK, 100, DAY0 + DAY_MS);
+    const key = String(row("SELECT key FROM allowance_day")?.["key"]);
+    const total = Number(row("SELECT total FROM allowance_day")?.["total"]);
+    expect(await store.grant("203.0.113.8", 20, DAY0)).toBe(true);
+    expect(String(row("SELECT key FROM allowance_day")?.["key"])).toBe(key);
+    expect(Number(row("SELECT day FROM allowance_day")?.["day"])).toBe(20_001);
+    expect(Number(row("SELECT total FROM allowance_day")?.["total"])).toBe(total + 20 + 2);
+    expect(rows("SELECT COUNT(*) AS n FROM allowance_network")[0]?.["n"]).toBe(2);
   });
 
   it("lets only one of two grants at once take the last free rows", async () => {
@@ -144,10 +173,10 @@ describe("the rules of the allowance", () => {
     await store.grant("198.51.100.2", ROOM.MAX_NETWORK_ROWS_PER_DAY, DAY0);
     await store.grant("198.51.100.3", ROOM.MAX_NETWORK_ROWS_PER_DAY, DAY0);
     await store.grant("198.51.100.4", ROOM.MAX_NETWORK_ROWS_PER_DAY, DAY0);
-    await store.grant("198.51.100.5", ROOM.MAX_NETWORK_ROWS_PER_DAY - 10, DAY0);
+    await store.grant("198.51.100.5", 9975, DAY0);
     const before = totalChanges();
     const outcomes = await Promise.all([store.grant("198.51.100.6", 6, DAY0), store.grant("198.51.100.7", 6, DAY0)]);
     expect(outcomes.toSorted((a, b) => Number(a) - Number(b))).toEqual([false, true]);
-    expect(totalChanges() - before).toBe(1);
+    expect(totalChanges() - before).toBe(2);
   });
 });

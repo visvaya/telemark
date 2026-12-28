@@ -134,6 +134,10 @@ function isRoomPlayer(v: unknown): v is RoomPlayer {
   );
 }
 
+function isMeter(v: unknown): boolean {
+  return isObject(v) && isNumber(v["granted"]) && isNumber(v["spent"]) && isNumber(v["day"]);
+}
+
 function isRoomState(v: unknown): v is RoomState {
   if (!isObject(v)) return false;
   const players = v["players"];
@@ -150,7 +154,11 @@ function isRoomState(v: unknown): v is RoomState {
     isNumber(v["lastActivityMs"]) &&
     isNumber(v["nextPlayerNumber"]) &&
     Array.isArray(players) &&
-    players.every(isRoomPlayer)
+    players.every(isRoomPlayer) &&
+    isMeter(v["meter"]) &&
+    (v["alarmAtMs"] === null || isNumber(v["alarmAtMs"])) &&
+    (v["lossCheckAtMs"] === null || isNumber(v["lossCheckAtMs"])) &&
+    isNumber(v["deleteFailures"])
   );
 }
 

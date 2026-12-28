@@ -1,7 +1,7 @@
 import { field } from "../game/field";
 import { OWN_HILL_SPECS } from "../hills/own-hills";
 import { ROOM, roomCode, readRoomCode } from "../multiplayer/room-rules";
-import { answer, boundedText, networkOf, playerOf, refusal } from "./http";
+import { allowanceNetworkOf, answer, boundedText, networkOf, playerOf, refusal } from "./http";
 
 const ROOMS_API_PATH = "/api/rooms";
 /** The header the API uses to hand the network to the room; the room keeps neither the address nor its tags. */
@@ -76,13 +76,13 @@ async function takeForRoom(deps: RoomsDeps, network: string, nowMs: number): Pro
 }
 
 async function makeRoom(request: Request, deps: RoomsDeps): Promise<Response> {
-  const network = networkOf(request.headers.get("CF-Connecting-IP") ?? "");
-  if (!(await deps.withinLimit("make", network))) return refusal("tooMany");
+  const address = request.headers.get("CF-Connecting-IP") ?? "";
+  if (!(await deps.withinLimit("make", networkOf(address)))) return refusal("tooMany");
   if ((await playerOf(request)) === null) return refusal("noKey");
   const hill = await hillOf(request, deps);
   if ("refusal" in hill) return hill.refusal;
   const nowMs = deps.nowMs();
-  const refused = await takeForRoom(deps, network, nowMs);
+  const refused = await takeForRoom(deps, allowanceNetworkOf(address), nowMs);
   if (refused !== null) return refused;
   return drawRoom(deps, hill.hillId, nowMs, 1);
 }
@@ -111,11 +111,11 @@ async function joinRoom(request: Request, code: string, deps: RoomsDeps): Promis
   }
   const origin = request.headers.get("Origin");
   if (origin === null || origin !== requestOrigin(new URL(request.url))) return refusal("badRequest");
-  const network = networkOf(request.headers.get("CF-Connecting-IP") ?? "");
-  if (!(await deps.withinLimit("join", network))) return refusal("tooMany");
+  const address = request.headers.get("CF-Connecting-IP") ?? "";
+  if (!(await deps.withinLimit("join", networkOf(address)))) return refusal("tooMany");
   // The room takes the rows and answers the refusals; the network replaces any header a client sent itself.
   const headers = new Headers(request.headers);
-  headers.set(ROOM_NETWORK_HEADER, network);
+  headers.set(ROOM_NETWORK_HEADER, allowanceNetworkOf(address));
   return deps.room(code).fetch(new Request(request, { headers }));
 }
 

@@ -41,6 +41,16 @@ export interface RoomPlayer {
   jumps: readonly (RoomJump | null)[];
 }
 
+/** What a room has been granted and has really written. */
+interface RoomMeter {
+  /** Rows granted to the room so far that have not been withdrawn. */
+  granted: number;
+  /** Rows the room has written: its row and its alarms. */
+  spent: number;
+  /** The UTC day of the latest grant. */
+  day: number;
+}
+
 /** Everything a room keeps, as plain JSON that can be stored between two events. */
 export interface RoomState {
   schemaVersion: typeof ROOM.SCHEMA_VERSION;
@@ -57,6 +67,13 @@ export interface RoomState {
   nextPlayerNumber: number;
   /** In join order. */
   players: readonly RoomPlayer[];
+  meter: RoomMeter;
+  /** When the host's alarm is set, as last written by the room; null before it is set. */
+  alarmAtMs: number | null;
+  /** When a running round next looks for lost connections; null outside a round. */
+  lossCheckAtMs: number | null;
+  /** Failed attempts to delete the ended room, for the wait before the next try. */
+  deleteFailures: number;
 }
 
 /** The clock, the draw of a new seed and the challenge revision come from the caller; nothing is read from globals. */
@@ -110,6 +127,10 @@ export function createRoom(code: string, hillId: string, nowMs: number): RoomSta
     lastActivityMs: nowMs,
     nextPlayerNumber: 1,
     players: [],
+    meter: { granted: 0, spent: 0, day: 0 },
+    alarmAtMs: null,
+    lossCheckAtMs: null,
+    deleteFailures: 0,
   };
 }
 
@@ -163,6 +184,7 @@ function endRound(state: RoomState): RoomState {
     phase,
     roundStartedAtMs: null,
     roundSeed: null,
+    lossCheckAtMs: null,
     players: state.players.map((player) => (player.holdUntilMs === null ? player : { ...player, holdUntilMs: null })),
   };
 }
@@ -183,6 +205,7 @@ function startRound(state: RoomState, round: number, nowMs: number, seed: number
     round,
     roundStartedAtMs: nowMs,
     roundSeed: seed,
+    lossCheckAtMs: nowMs + ROOM.LOSS_CHECK_MS,
     players: state.players.map((player) => ({ ...player, holdUntilMs: null })),
   };
 }
@@ -212,6 +235,7 @@ function emptyLobby(state: RoomState): RoomState {
     round: 0,
     roundStartedAtMs: null,
     roundSeed: null,
+    lossCheckAtMs: null,
     players: [],
   };
 }
@@ -373,6 +397,7 @@ function rematchEvent(state: RoomState, event: Extract<RoomEvent, { type: "remat
     round: 0,
     roundStartedAtMs: null,
     roundSeed: null,
+    lossCheckAtMs: null,
     players: state.players.map((player) => ({
       ...player,
       ready: false,
@@ -405,7 +430,11 @@ function disconnectEvent(
 
 function tickEvent(state: RoomState, nowMs: number): RoomDecision {
   if (state.phase !== "round") return { state, refused: null };
-  return { state: finishRoundIfDone(expiredHolds(state, nowMs), nowMs), refused: null };
+  let next = finishRoundIfDone(expiredHolds(state, nowMs), nowMs);
+  if (next.phase === "round" && next.lossCheckAtMs !== null && nowMs >= next.lossCheckAtMs) {
+    next = { ...next, lossCheckAtMs: nowMs + ROOM.LOSS_CHECK_MS };
+  }
+  return { state: next, refused: null };
 }
 
 /** The room after one event: a new state and the refusal, if any, with a refused event leaving the state as it was. */
@@ -453,6 +482,7 @@ export function nextWakeMs(state: RoomState): number | null {
   if (state.phase !== "round") return wake;
   const deadline = roundDeadlineMs(state);
   if (deadline !== null) wake = Math.min(wake, deadline);
+  if (state.lossCheckAtMs !== null) wake = Math.min(wake, state.lossCheckAtMs);
   for (const player of state.players) {
     if (player.holdUntilMs !== null && isParticipant(player, state.round) && jumpAt(player, state.round) === null) {
       wake = Math.min(wake, player.holdUntilMs);
