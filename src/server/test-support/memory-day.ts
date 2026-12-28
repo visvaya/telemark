@@ -1,7 +1,8 @@
-import { DatabaseSync } from "node:sqlite";
+import type { DatabaseSync } from "node:sqlite";
 
 import { dayStartMs } from "../../challenge/challenge-day";
 import { createDayStore, type DayStore } from "../day-store";
+import { memoryDatabase } from "./memory-database";
 
 export const TEST_DAY = "2027-01-15";
 export const TEST_SEED = 4242;
@@ -16,24 +17,10 @@ export function memoryDay(day = TEST_DAY): {
 } {
   const startMs = dayStartMs(day);
   if (startMs === null) throw new Error(`${day} is no day`);
-  const database = new DatabaseSync(":memory:");
-  const statements: string[] = [];
+  const { database, statements, sql, atomically } = memoryDatabase();
   const store = createDayStore({
-    sql: (query, ...params) => {
-      statements.push(query);
-      return database.prepare(query).all(...params);
-    },
-    atomically: (change) => {
-      database.exec("BEGIN");
-      try {
-        const result = change();
-        database.exec("COMMIT");
-        return result;
-      } catch (error) {
-        database.exec("ROLLBACK");
-        throw error;
-      }
-    },
+    sql,
+    atomically,
     startMs,
     randomSeed: () => TEST_SEED,
   });

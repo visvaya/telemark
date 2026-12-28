@@ -69,6 +69,7 @@ export const CHALLENGE_ERRORS = {
   tooLarge: 413,
   badInputs: 422,
   badName: 422,
+  badHill: 422,
   tooFast: 422,
   tooMany: 429,
   dayFull: 503,

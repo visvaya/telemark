@@ -139,6 +139,9 @@ jobs:
       - name: The challenge server gives the game's own result in the host's runtime
         if: steps.browser.outputs.deploy_tool == 'true'
         run: node scripts/check-challenge-server.mjs
+      - name: The room server plays two rounds in the host's runtime
+        if: steps.browser.outputs.deploy_tool == 'true'
+        run: node scripts/check-room-server.mjs
       - name: The package is still byte for byte what was built
         run: sha256sum --check --strict --quiet dist.sha256
       - name: No secrets in the package

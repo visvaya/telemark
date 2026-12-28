@@ -157,6 +157,7 @@ The notes in `docs` are in English.
 | `docs/jumper-figure.md` | How is the jumper drawn from a pose? |
 | `docs/replay-format.md` | How are the original `.rpl` replays encoded? |
 | `docs/daily-challenge.md` | What are the rules of the daily challenge, how does its server check a jump, and what does it store? |
+| `docs/multiplayer-rooms.md` | What are the rules of a multiplayer room, which messages does its server speak, and what does it keep and for how long? |
 | `docs/testing.md` | Which tests exist, what do they need and how are they run? |
 | `docs/deployment.md` | What is in a release, how does the game work offline and update, how is it deployed and rolled back? |
 
