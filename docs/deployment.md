@@ -217,7 +217,8 @@ earlier release, and the page pointed to its script, which responded with code 2
 A rollback has a floor: the host refuses to restore a version from before a change of the Durable Object classes
 (`migrations` in `deploy/wrangler.jsonc`;
 [Rollbacks, Bindings](https://developers.cloudflare.com/workers/versions-and-deployments/rollbacks/#bindings), read
-2026-12-25). The first release with the server is therefore the oldest one a rollback can reach. To go back
+2026-12-25). The newest such change is the server of multiplayer rooms (migrations `v2` and `v3`), so 0.49.2, its first release, is the
+oldest one a rollback can reach. To go back
 further, revert the change in the code, keep the class and its migration, and publish that as a new version.
 
 Effects for players: the save is not touched. A player who already has the newer release gets the older one as

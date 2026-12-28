@@ -246,15 +246,17 @@ function hello(state: RoomState, event: Extract<RoomEvent, { type: "hello" }>, d
   if (name === undefined || !isNameAllowed(name)) return refuse(state, "badName");
   if (event.revision !== deps.revision || event.protocol !== ROOM.PROTOCOL) return refuse(state, "otherRevision");
   const id = event.player;
-  const returning = state.players.find((player) => player.id === id);
+  // A hold that has run out ends the round before the lost player is back in it.
+  const settled = finishRoundIfDone(state, nowMs);
+  const returning = settled.players.find((player) => player.id === id);
   if (returning !== undefined) {
     const unchanged =
       returning.name === name &&
       returning.connected &&
       returning.disconnectedAtMs === null &&
       returning.holdUntilMs === null;
-    if (unchanged) return { state, refused: null };
-    const next = withPlayer(state, id, (player) => ({
+    if (unchanged) return { state: settled, refused: null };
+    const next = withPlayer(settled, id, (player) => ({
       ...player,
       name,
       connected: true,
@@ -305,14 +307,14 @@ function jumpOfPlayer(state: RoomState, event: Extract<RoomEvent, { type: "jump"
   const nowMs = deps.nowMs;
   const player = connectedPlayer(state, event.player);
   if (player === null) return refuse(state, "notInRoom");
+  const roundIndex = event.round - 1;
+  const known = player.jumps[roundIndex] ?? null;
+  // Checked first: the jump that ended its round may be sent again when its answer was lost.
+  if (known?.inputs === event.inputs) return { state, refused: null };
   if (state.phase !== "round") return refuse(state, "wrongPhase");
   if (event.round !== state.round) return refuse(state, "wrongRound");
   if (!isParticipant(player, state.round)) return refuse(state, "notParticipant");
-  const roundIndex = event.round - 1;
-  const known = player.jumps[roundIndex] ?? null;
-  if (known !== null) {
-    return known.inputs === event.inputs ? { state, refused: null } : refuse(state, "alreadyJumped");
-  }
+  if (known !== null) return refuse(state, "alreadyJumped");
   const deadline = roundDeadlineMs(state);
   if (deadline !== null && nowMs >= deadline) return refuse(state, "late");
   const seed = state.roundSeed;

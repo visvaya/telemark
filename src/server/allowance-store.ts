@@ -52,6 +52,9 @@ const networkRows = (sql: Sql, network: string): number => {
 
 const dayFull = { outcome: "dayFull", createdDay: false } as const;
 
+/** Rows the first grant writes: two tables at two rows each, the day, the network and the alarm. */
+const FIRST_GRANT_WRITES = 7;
+
 /**
  * The rules of the one allowance object: a UTC day's key and total, the keyed hashes of networks and the rows
  * granted to them. The total includes the rows the allowance itself writes for each grant, and is checked from
@@ -67,7 +70,7 @@ export function createAllowanceStore({ sql, atomically, randomKey, hmac }: Allow
           : candidate.fromNull || row.day !== candidate.fromDay || row.key !== candidate.fromKey;
       if (stale) return { outcome: "stale", createdDay: false };
       const newDay = row === null || row.day < candidate.day;
-      const ownWrites = row === null ? 3 : newDay ? row.networks + 3 : 2;
+      const ownWrites = row === null ? FIRST_GRANT_WRITES : newDay ? row.networks + 3 : 2;
       const used = row === null || newDay ? 0 : row.total;
       if (used + rows + ownWrites > ROOM.MAX_ROWS_PER_DAY || rows > ROOM.MAX_NETWORK_ROWS_PER_DAY) return dayFull;
       const previous = row !== null && !newDay ? networkRows(sql, network) : 0;
@@ -123,7 +126,7 @@ export function createAllowanceStore({ sql, atomically, randomKey, hmac }: Allow
             fromKey: first?.key ?? null,
           };
     const sameDay = first !== null && first.day === candidate.day;
-    const ownWrites = first === null ? 3 : sameDay ? 2 : first.networks + 3;
+    const ownWrites = first === null ? FIRST_GRANT_WRITES : sameDay ? 2 : first.networks + 3;
     const used = sameDay ? first.total : 0;
     if (used + rows + ownWrites > ROOM.MAX_ROWS_PER_DAY) return dayFull;
     const hashed = await hmac(candidate.key, network);

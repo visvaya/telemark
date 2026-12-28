@@ -63,8 +63,8 @@ describe("the rules of the allowance", () => {
     );
     expect(outcomes.filter(Boolean)).toHaveLength(4);
     expect(outcomes.filter((one) => !one)).toHaveLength(1);
-    expect(await store.grant("203.0.113.1", ROOM.MAX_NETWORK_ROWS_PER_DAY - 10, DAY0)).toBe(false);
-    expect(await store.grant("203.0.113.1", ROOM.MAX_NETWORK_ROWS_PER_DAY - 11, DAY0)).toBe(true);
+    expect(await store.grant("203.0.113.1", ROOM.MAX_NETWORK_ROWS_PER_DAY - 14, DAY0)).toBe(false);
+    expect(await store.grant("203.0.113.1", ROOM.MAX_NETWORK_ROWS_PER_DAY - 15, DAY0)).toBe(true);
   });
 
   it("writes its day row and the network row for every grant, and none for a refused grant", async () => {
@@ -72,11 +72,11 @@ describe("the rules of the allowance", () => {
     let before = totalChanges();
     expect(await store.grant(NETWORK, 100, DAY0)).toBe(true);
     expect(totalChanges() - before).toBe(2);
-    expect(Number(row("SELECT total FROM allowance_day")?.["total"])).toBe(100 + 3);
+    expect(Number(row("SELECT total FROM allowance_day")?.["total"])).toBe(100 + 7);
     before = totalChanges();
     expect(await store.grant(NETWORK, 100, DAY0)).toBe(true);
     expect(totalChanges() - before).toBe(2);
-    expect(Number(row("SELECT total FROM allowance_day")?.["total"])).toBe(200 + 3 + 2);
+    expect(Number(row("SELECT total FROM allowance_day")?.["total"])).toBe(200 + 7 + 2);
     before = totalChanges();
     expect(await store.grant("203.0.113.8", 100, DAY0)).toBe(true);
     expect(totalChanges() - before).toBe(2);

@@ -490,6 +490,30 @@ describe("the corrected room server", () => {
     expect(ws.lastMessage()).toMatchObject({ type: "refused", reason: "phaseBackwards" });
   });
 
+  it("forgets the phase of a round 1 that a rematch plays again", async () => {
+    const { ctx, room, ws } = await joinFirst();
+    const send = (message: object): Promise<void> => room.webSocketMessage(ws, JSON.stringify(message));
+    let now = T0 + 1000;
+    const playRound = async (phase: "flying" | null): Promise<void> => {
+      vi.setSystemTime(now);
+      await send({ type: "start" });
+      if (phase !== null) await send({ type: "phase", phase, round: 1 });
+      now += ROOM.ROUND_MS;
+      vi.setSystemTime(now);
+      ctx.ping(ws, now);
+      await room.alarm();
+      now += 1000;
+    };
+    await playRound("flying");
+    await playRound(null);
+    expect(stored(ctx)).toMatchObject({ phase: "finished" });
+    vi.setSystemTime(now);
+    await send({ type: "rematch" });
+    await send({ type: "start" });
+    await send({ type: "phase", phase: "gate", round: 1 });
+    expect(ws.lastMessage()).toMatchObject({ type: "room", view: { round: 1, players: [{ phase: "gate" }] } });
+  });
+
   it("does not move the alarm later, and sets it again when it rings too early", async () => {
     const { ctx, room } = await joinFirst();
     expect(ctx.alarmMs).toBe(T0 + 10_001);

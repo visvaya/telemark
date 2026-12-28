@@ -82,15 +82,18 @@ approximately and in each location of the host.
 - Making a room: 2 a minute.
 - Joining one: 30 a minute, including a refused attempt and a code that names no room. A network that tries codes
   all day long makes 43,200 attempts; against 100 rooms living all day, with 244,140,625 codes, the chance to hit
-  one is `43200 * 100 / 244140625`, about 0.018% (1 in 5650). Rooms end after 30 minutes without activity, so
+  one is `43200 * 100 / 244140625`, about 1.8% (1 in 57). Rooms end after 30 minutes without activity, so
   keeping 100 of them alive all day takes many creations, which have their own limit.
 - Rows of all rooms: one object, `RoomAllowance`, reached by the fixed name `ROOM_ALLOWANCE_NAME` in
   `src/server/allowance-store.ts`. For the current UTC day it grants rows to each network: at most
   `ROOM.MAX_NETWORK_ROWS_PER_DAY` (10,000) for one network and at most `ROOM.MAX_ROWS_PER_DAY` (50,000) for all
   networks together. The day's total is kept in the day's row and checked first; a refusal by the total reads that
   row and no other. A grant reads the same rows whatever the number of networks; a test compares 1 with 5,000.
-  The rows the allowance itself writes for a grant are part of the total, so the total covers them. A grant that
-  would pass either limit writes nothing and is refused as `dayFull` (503), told apart from `tooMany` (429). A
+  The rows the allowance itself writes for a grant are part of the total, so the total covers them. Two kinds of
+  writes are outside it: deleting the day's rows once it is over, one for each network, at most about 3,600 because
+  every grant takes at least 14 of the 50,000; and the alarms that try a failing deletion again, for each such room
+  about ten on the first day and four on each later one. The host's daily limit of 100,000 leaves room for both. A
+  grant that would pass either limit writes nothing and is refused as `dayFull` (503), told apart from `tooMany` (429). A
   failure of the allowance object is answered as `failed` (500); nobody gets in for free. A grant that carries an
   earlier day than the stored day counts in the stored day and never wipes a newer one.
 - For the allowance an IPv6 address counts under its first 48 bits; the rate limits stay on `/64`. A grant writes
