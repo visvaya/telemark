@@ -1,4 +1,4 @@
-import { JUMP_CLOCK_ALLOWANCE_MS, JUMP_FRAMES_PER_SECOND } from "../challenge/jump-time";
+import { JUMP_FRAMES_PER_SECOND } from "../challenge/jump-time";
 
 /** The limits of a room of players jumping together, and the code that names it. */
 export const ROOM = {
@@ -6,19 +6,28 @@ export const ROOM = {
   ROUND_COUNT: 2,
   ROUND_MS: 90_000,
   IDLE_ROOM_MS: 30 * 60_000,
-  CODE_CHARS: 5,
+  CODE_CHARS: 6,
   /** Capital letters and digits without 0, O, 1, I, L, 5, S, 8, B and 2, which look alike. */
   CODE_ALPHABET: "34679ACDEFGHJKMNPQRTUVWXY",
   /** How long a player lost in the lobby may keep a place another player wants. */
   LOBBY_DISCONNECT_MS: 60_000,
   /** How long a disconnected jumper may hold up the rest of the round. */
   ROUND_DISCONNECT_MS: 15_000,
-  /** The allowance for clocks and slow devices that the daily challenge gives a jump. */
-  CLOCK_ALLOWANCE_MS: JUMP_CLOCK_ALLOWANCE_MS,
+  /** The most connection state changes an event may renew the room's activity in. */
+  ACTIVITY_RENEW_MS: 60_000,
+  /** How many changes of the lobby one connection may make in its window before it is closed. */
+  LOBBY_CHANGE_LIMIT: 30,
+  LOBBY_CHANGE_WINDOW_MS: 60_000,
+  /** How many sockets one room may hold at once: twice its places. */
+  MAX_SOCKETS: 16,
+  /** How many sockets of a room may still have said no hello. */
+  MAX_PENDING_HELLO: 4,
+  /** How many room rows one network may spend in a day, besides making rooms. */
+  MAX_NETWORK_ROWS_PER_DAY: 5000,
   FRAMES_PER_SECOND: JUMP_FRAMES_PER_SECOND,
   /** The protocol between the game and the room server. */
   PROTOCOL: 1,
-  SCHEMA_VERSION: 1,
+  SCHEMA_VERSION: 2,
 } as const;
 
 /** A room code drawn from `random`, each character below the alphabet size. */

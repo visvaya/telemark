@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+
 import { describe, expect, it } from "vitest";
 
 import { ROOM, readRoomCode, roomCode } from "./room-rules";
@@ -10,7 +12,7 @@ describe("the rules of a room", () => {
     expect(ROOM.ROUND_COUNT).toBe(2);
     expect(ROOM.ROUND_MS).toBe(90_000);
     expect(ROOM.IDLE_ROOM_MS).toBe(30 * 60_000);
-    expect(ROOM.CODE_CHARS).toBe(5);
+    expect(ROOM.CODE_CHARS).toBe(6);
     expect(ROOM.LOBBY_DISCONNECT_MS).toBe(60_000);
     expect(ROOM.ROUND_DISCONNECT_MS).toBe(15_000);
     expect(ROOM.PROTOCOL).toBe(1);
@@ -23,15 +25,15 @@ describe("the rules of a room", () => {
     expect(alphabet.filter((ch) => FORBIDDEN.has(ch))).toEqual([]);
   });
 
-  it("draws a code of five characters below the alphabet size", () => {
+  it("draws a code of six characters below the alphabet size", () => {
     const asked: number[] = [];
     const random = (below: number): number => {
       asked.push(below);
       return (below - 1) % below;
     };
     const code = roomCode(random);
-    expect(code).toBe("YYYYY");
-    expect(asked).toEqual([25, 25, 25, 25, 25]);
+    expect(code).toBe("YYYYYY");
+    expect(asked).toEqual([25, 25, 25, 25, 25, 25]);
   });
 
   it("draws only characters of the alphabet", () => {
@@ -48,36 +50,54 @@ describe("the rules of a room", () => {
   });
 
   it.each([
-    ["ACDEF", "ACDEF"],
-    ["acdef", "ACDEF"],
-    [" a c d e f ", "ACDEF"],
-    ["ac-de-f", "ACDEF"],
-    ["A-C D-E F", "ACDEF"],
-    ["\tACDEF\n", "ACDEF"],
+    ["ACDEFG", "ACDEFG"],
+    ["acdefg", "ACDEFG"],
+    [" a c d e f g ", "ACDEFG"],
+    ["ac-de-fg", "ACDEFG"],
+    ["A-C D-E F-G", "ACDEFG"],
+    ["\tACDEFG\n", "ACDEFG"],
   ])("reads %j as %s", (typed, normal) => {
     expect(readRoomCode(typed)).toBe(normal);
   });
 
   it.each([
     ["nothing", null],
-    ["a number", 12345],
-    ["an object", { code: "ABCDE" }],
-    ["too short", "ACDE"],
-    ["too long", "ACDEFG"],
-    ["a forbidden zero", "ACD0F"],
-    ["a forbidden letter O", "ACDOF"],
-    ["a forbidden one", "ACD1F"],
-    ["a forbidden letter I", "ACDIF"],
-    ["a forbidden letter L", "ACDLF"],
-    ["a forbidden five", "ACD5F"],
-    ["a forbidden letter S", "ACDSF"],
-    ["a forbidden eight", "ACD8F"],
-    ["a forbidden letter B", "ACDBF"],
-    ["a forbidden two", "ACD2F"],
-    ["a forbidden letter Z", "ACDZF"],
-    ["a punctuation mark", "ACD!F"],
-    ["an underscore", "ACD_F"],
+    ["a number", 123456],
+    ["an object", { code: "ACDEFG" }],
+    ["too short", "ACDEF"],
+    ["too long", "ACDEFGH"],
+    ["a forbidden zero", "ACD0FG"],
+    ["a forbidden letter O", "ACDOFG"],
+    ["a forbidden one", "ACD1FG"],
+    ["a forbidden letter I", "ACDIFG"],
+    ["a forbidden letter L", "ACDLFG"],
+    ["a forbidden five", "ACD5FG"],
+    ["a forbidden letter S", "ACDSFG"],
+    ["a forbidden eight", "ACD8FG"],
+    ["a forbidden letter B", "ACDBFG"],
+    ["a forbidden two", "ACD2FG"],
+    ["a forbidden letter Z", "ACDZFG"],
+    ["a punctuation mark", "ACD!FG"],
+    ["an underscore", "ACD_FG"],
   ])("reads %s as no code", (_what, typed) => {
     expect(readRoomCode(typed)).toBeNull();
+  });
+});
+
+describe("the rows of rooms in a day", () => {
+  it("keeps room in a day for others when one network lives in rooms all day", () => {
+    const configuration = readFileSync("deploy/wrangler.jsonc", "utf8");
+    const makeLimit = Number(/"ROOM_LIMIT".*"limit": (\d+), "period": 60 /.exec(configuration)?.[1]);
+    expect(makeLimit).toBeGreaterThan(0);
+    const minutes = (24 * 60 * 60 * 1000) / 60_000;
+    const roomsPerDay = makeLimit * minutes;
+    // A room made, its alarm set and its end deleted: three rows, at most.
+    const roomRows = roomsPerDay * 3;
+    const eventRows = ROOM.MAX_NETWORK_ROWS_PER_DAY;
+    const budgetWrites = eventRows / 2;
+    // The room keeps the event rows, the budget object keeps one row per event, and a close or alarm at most
+    // as many rows again as those events.
+    const rows = roomRows + eventRows + budgetWrites * 2;
+    expect(rows).toBeLessThan(20_000);
   });
 });

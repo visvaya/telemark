@@ -15,6 +15,7 @@ declare module "cloudflare:workers" {
     /** Accepts a WebSocket into the hibernation API, so messages reach this object after it wakes. */
     acceptWebSocket: (ws: WebSocket, tags?: string[]) => void;
     getWebSockets: (tag?: string) => WebSocket[];
+    getTags: (ws: WebSocket) => string[];
     setWebSocketAutoResponse: (pair: WebSocketRequestResponsePair | null) => void;
     getWebSocketAutoResponseTimestamp: (ws: WebSocket) => Date | null;
   }

@@ -1,6 +1,8 @@
+import { challengeHill } from "../challenge/jump-check";
+import { field } from "../game/field";
 import { OWN_HILL_SPECS } from "../hills/own-hills";
 import { roomCode, readRoomCode } from "../multiplayer/room-rules";
-import { answer, networkOf, playerOf, refusal } from "./http";
+import { answer, hashPlayerKey, networkOf, playerOf, refusal } from "./http";
 
 const ROOMS_API_PATH = "/api/rooms";
 
@@ -23,6 +25,8 @@ export interface RoomsDeps {
   random: (below: number) => number;
   /** False when this network has made or joined too many rooms lately. */
   withinLimit: (limit: RoomLimit, network: string) => Promise<boolean>;
+  /** Whether the server can compute jumps on this hill. */
+  isHill?: (hillId: string) => boolean;
 }
 
 function defaultHillId(): string {
@@ -38,11 +42,28 @@ async function drawRoom(deps: RoomsDeps, hillId: string, nowMs: number, attempt:
   return drawRoom(deps, hillId, nowMs, attempt + 1);
 }
 
+async function hillOf(request: Request, deps: RoomsDeps): Promise<{ hillId: string } | { refusal: Response }> {
+  const text = await request.text();
+  if (text.trim() === "") return { hillId: defaultHillId() };
+  let body: unknown;
+  try {
+    body = JSON.parse(text) as unknown;
+  } catch {
+    return { refusal: refusal("badRequest") };
+  }
+  const hillId = field(body, "hillId");
+  if (typeof hillId !== "string") return { refusal: refusal("badRequest") };
+  const known = deps.isHill ?? ((id: string) => challengeHill(id) !== null);
+  return known(hillId) ? { hillId } : { refusal: refusal("badHill") };
+}
+
 async function makeRoom(request: Request, deps: RoomsDeps): Promise<Response> {
   const network = networkOf(request.headers.get("CF-Connecting-IP") ?? "");
   if (!(await deps.withinLimit("make", network))) return refusal("tooMany");
   if ((await playerOf(request)) === null) return refusal("noKey");
-  return drawRoom(deps, defaultHillId(), deps.nowMs(), 1);
+  const hill = await hillOf(request, deps);
+  if ("refusal" in hill) return hill.refusal;
+  return drawRoom(deps, hill.hillId, deps.nowMs(), 1);
 }
 
 function requestCode(pathname: string): string | null {
@@ -71,8 +92,12 @@ async function joinRoom(request: Request, code: string, deps: RoomsDeps): Promis
   if (origin === null || origin !== requestOrigin(new URL(request.url))) return refusal("badRequest");
   const network = networkOf(request.headers.get("CF-Connecting-IP") ?? "");
   if (!(await deps.withinLimit("join", network))) return refusal("tooMany");
-  // The object refuses a code that names no living room by reading, without writing anything.
-  return deps.room(code).fetch(request);
+  // The object refuses a code that names no living room by reading, without writing anything. Only the hash of the
+  // network is passed along, for the row budget of that network.
+  const forwarded = new Request(request, {
+    headers: new Headers([...request.headers, ["x-telemark-network", await hashPlayerKey(network)]]),
+  });
+  return deps.room(code).fetch(forwarded);
 }
 
 /** Answers a request for rooms; null when the address is not one of them. */

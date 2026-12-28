@@ -13,7 +13,7 @@ const KEY = "A".repeat(43);
 const HILL = "own-15";
 
 const validView = (): RoomView => ({
-  code: "ACDEF",
+  code: "ACDEFG",
   phase: "round",
   round: 1,
   hillId: HILL,
@@ -186,7 +186,7 @@ describe("the messages from the server", () => {
 
   it.each([
     ["a bad code", withView({ code: "ACD" })],
-    ["a lowercase code", withView({ code: "acdef" })],
+    ["a lowercase code", withView({ code: "acdefg" })],
     ["an unknown phase", withView({ phase: "party" })],
     ["a negative round", withView({ round: -1 })],
     ["a round past the last", withView({ round: 3 })],

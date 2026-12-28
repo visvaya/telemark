@@ -10,8 +10,12 @@ import {
   MAX_MESSAGES_IN_WINDOW,
   MESSAGE_WINDOW_MS,
   ROOM_CLOSE_CODES,
+  canAcceptConnection,
+  closeSession,
   isConnectionLost,
+  lobbyChange,
   openSession,
+  phaseOfSession,
   playerOfSession,
   readSession,
   receiveMessage,
@@ -169,5 +173,37 @@ describe("a connection to a room", () => {
     // A connection that never pinged counts from when it connected.
     expect(isConnectionLost(null, T0, T0 + 25_001)).toBe(true);
     expect(isConnectionLost(null, T0 + 24_000, T0 + 25_001)).toBe(false);
+  });
+});
+
+describe("the limits of a connection", () => {
+  it("clears the player, phase and lobby changes when it closes, and remembers the phase of its round", async () => {
+    const joinedState = (await joined()).state;
+    const withPhase: ConnectionState = { ...joinedState, phase: "flying", phaseRound: 1 };
+    expect(phaseOfSession(withPhase, 1)).toBe("flying");
+    expect(phaseOfSession(withPhase, 2)).toBeNull();
+    expect(closeSession(withPhase)).toMatchObject({ player: null, phase: null, phaseRound: null, lobbyChanges: [] });
+  });
+
+  it("allows 30 changes of the lobby in a minute, then closes the budget", () => {
+    let state = openSession(T0);
+    for (let i = 0; i < 30; i++) {
+      const next = lobbyChange(state, T0 + i);
+      expect(next).not.toBeNull();
+      if (next === null) throw new Error("the lobby budget ended early");
+      state = next;
+    }
+    expect(lobbyChange(state, T0 + 30)).toBeNull();
+    expect(lobbyChange(state, T0 + 60_000)).not.toBeNull();
+  });
+
+  it("accepts at most 4 sockets without hello and at most 16 sockets in all", () => {
+    const pending = openSession(T0);
+    const joinedSession: ConnectionState = { ...pending, player: "player" };
+    expect(canAcceptConnection([])).toBe(true);
+    expect(canAcceptConnection(Array.from({ length: 4 }, () => ({ open: true, session: pending })))).toBe(false);
+    expect(canAcceptConnection(Array.from({ length: 4 }, () => ({ open: false, session: pending })))).toBe(false);
+    expect(canAcceptConnection(Array.from({ length: 16 }, () => ({ open: true, session: joinedSession })))).toBe(false);
+    expect(canAcceptConnection(Array.from({ length: 15 }, () => ({ open: true, session: joinedSession })))).toBe(true);
   });
 });

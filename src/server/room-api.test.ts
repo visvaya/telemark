@@ -27,16 +27,45 @@ function draws(...codes: string[]): (below: number) => number {
 describe("making and joining rooms", () => {
   it("makes a room and answers its code", async () => {
     const api = memoryRooms(START_MS);
-    api.state.random = draws("ACDEF");
+    api.state.random = draws("ACDEFG");
     const made = await api.send("/api/rooms", { method: "POST", headers: { Authorization: `Bearer ${KEY}` } });
-    expect(made).toMatchObject({ status: 200, body: { code: "ACDEF" } });
-    expect(api.created).toEqual([{ code: "ACDEF", hillId: OWN_HILL_SPECS[0]?.id, nowMs: START_MS }]);
-    expect(api.living).toEqual(new Set(["ACDEF"]));
+    expect(made).toMatchObject({ status: 200, body: { code: "ACDEFG" } });
+    expect(api.created).toEqual([{ code: "ACDEFG", hillId: OWN_HILL_SPECS[0]?.id, nowMs: START_MS }]);
+    expect(api.living).toEqual(new Set(["ACDEFG"]));
+  });
+
+  it("takes the hill of the new room from the request and checks it", async () => {
+    const api = memoryRooms(START_MS);
+    api.state.random = draws("ACDEFG");
+    const made = await api.send("/api/rooms", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${KEY}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ hillId: "own-16" }),
+    });
+    expect(made).toMatchObject({ status: 200, body: { code: "ACDEFG" } });
+    expect(api.created).toEqual([{ code: "ACDEFG", hillId: "own-16", nowMs: START_MS }]);
+
+    const unknown = memoryRooms(START_MS);
+    const refused = await unknown.send("/api/rooms", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${KEY}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ hillId: "x".repeat(64) }),
+    });
+    expect(refused).toMatchObject({ status: 422, body: { error: "badHill" } });
+    expect(unknown.asked).toEqual([]);
+    expect(unknown.created).toEqual([]);
+
+    const malformed = await unknown.send("/api/rooms", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${KEY}`, "Content-Type": "application/json" },
+      body: "not JSON",
+    });
+    expect(malformed).toMatchObject({ status: 400, body: { error: "badRequest" } });
   });
 
   it("answers with security headers that forbid caching", async () => {
     const api = memoryRooms(START_MS);
-    api.state.random = draws("ACDEF");
+    api.state.random = draws("ACDEFG");
     const { headers } = await api.send("/api/rooms", {
       method: "POST",
       headers: { Authorization: `Bearer ${KEY}` },
@@ -64,24 +93,24 @@ describe("making and joining rooms", () => {
 
   it("draws again when the code is taken, at most five times", async () => {
     const api = memoryRooms(START_MS);
-    api.living.add("ACDEF");
-    api.state.random = draws("ACDEF", "GHJKM");
+    api.living.add("ACDEFG");
+    api.state.random = draws("ACDEFG", "GHJKMN");
     const made = await api.send("/api/rooms", { method: "POST", headers: { Authorization: `Bearer ${KEY}` } });
-    expect(made).toMatchObject({ status: 200, body: { code: "GHJKM" } });
-    expect(api.asked).toEqual(["ACDEF", "GHJKM"]);
-    expect(api.created.map(({ code }) => code)).toEqual(["GHJKM"]);
-    expect(api.living.has("ACDEF")).toBe(true);
+    expect(made).toMatchObject({ status: 200, body: { code: "GHJKMN" } });
+    expect(api.asked).toEqual(["ACDEFG", "GHJKMN"]);
+    expect(api.created.map(({ code }) => code)).toEqual(["GHJKMN"]);
+    expect(api.living.has("ACDEFG")).toBe(true);
   });
 
   it("gives up after five codes all lived in", async () => {
     const api = memoryRooms(START_MS);
     api.state.random = () => 0;
-    api.living.add("33333");
+    api.living.add("333333");
     const made = await api.send("/api/rooms", { method: "POST", headers: { Authorization: `Bearer ${KEY}` } });
     expect(made).toMatchObject({ status: 500, body: { error: "failed" } });
     expect(api.asked).toHaveLength(5);
     expect(api.created).toEqual([]);
-    expect(api.living).toEqual(new Set(["33333"]));
+    expect(api.living).toEqual(new Set(["333333"]));
   });
 
   it("limits making rooms on its own, before asking any room", async () => {
@@ -96,7 +125,7 @@ describe("making and joining rooms", () => {
     expect(api.asked).toEqual([]);
     api.state.refused.delete("make");
     api.state.refused.add("join");
-    api.state.random = draws("ACDEF");
+    api.state.random = draws("ACDEFG");
     expect((await api.send("/api/rooms", { method: "POST", headers: { Authorization: `Bearer ${KEY}` } })).status).toBe(
       200,
     );
@@ -104,25 +133,25 @@ describe("making and joining rooms", () => {
 
   it("sends a WebSocket upgrade of a living room to its object, the code read as typed", async () => {
     const api = memoryRooms(START_MS);
-    api.living.add("ACDEF");
-    const joined = await api.send("/api/rooms/ac-de-f", UPGRADE);
-    expect(joined).toMatchObject({ status: 200, body: { code: "ACDEF" } });
-    expect(api.asked).toEqual(["ACDEF"]);
+    api.living.add("ACDEFG");
+    const joined = await api.send("/api/rooms/ac-de-fg", UPGRADE);
+    expect(joined).toMatchObject({ status: 200, body: { code: "ACDEFG" } });
+    expect(api.asked).toEqual(["ACDEFG"]);
     expect(api.created).toEqual([]);
   });
 
   it("refuses a code that names no living room, writing nothing", async () => {
     const api = memoryRooms(START_MS);
-    const joined = await api.send("/api/rooms/YYYYY", UPGRADE);
+    const joined = await api.send("/api/rooms/YYYYYY", UPGRADE);
     expect(joined).toMatchObject({ status: 404, body: { error: "notFound" } });
     expect(api.living).toEqual(new Set());
     expect(api.created).toEqual([]);
   });
 
   it.each([
-    ["an unknown pattern", "ACD0F"],
-    ["a code too short", "ACDE"],
-    ["a code too long", "ACDEFG"],
+    ["an unknown pattern", "ACD0FG"],
+    ["a code too short", "ACDEF"],
+    ["a code too long", "ACDEFGH"],
   ])("refuses %s as no room", async (_what, code) => {
     const api = memoryRooms(START_MS);
     expect(await api.send(`/api/rooms/${code}`, UPGRADE)).toMatchObject({ status: 404, body: { error: "notFound" } });
@@ -132,13 +161,13 @@ describe("making and joining rooms", () => {
 
   it("refuses an upgrade from another site or with no Origin at all", async () => {
     const api = memoryRooms(START_MS);
-    api.living.add("ACDEF");
+    api.living.add("ACDEFG");
     const origins = [undefined, "https://evil.example", "http://game.example", "https://game.example.evil"];
     const answers = await Promise.all(
       origins.map((Origin) => {
         const headers: Record<string, string> = { Upgrade: "websocket" };
         if (Origin !== undefined) headers["Origin"] = Origin;
-        return api.send("/api/rooms/ACDEF", { method: "GET", headers });
+        return api.send("/api/rooms/ACDEFG", { method: "GET", headers });
       }),
     );
     expect(answers).toHaveLength(origins.length);
@@ -155,8 +184,8 @@ describe("making and joining rooms", () => {
     ["another method", { method: "POST", headers: { Origin: ORIGIN, Upgrade: "websocket" } }],
   ])("refuses %s as no upgrade", async (_what, init) => {
     const api = memoryRooms(START_MS);
-    api.living.add("ACDEF");
-    expect(await api.send("/api/rooms/ACDEF", init)).toMatchObject({
+    api.living.add("ACDEFG");
+    expect(await api.send("/api/rooms/ACDEFG", init)).toMatchObject({
       status: 400,
       body: { error: "badRequest" },
     });
@@ -165,24 +194,24 @@ describe("making and joining rooms", () => {
 
   it("limits joining on its own, before asking any room", async () => {
     const api = memoryRooms(START_MS);
-    api.living.add("ACDEF");
+    api.living.add("ACDEFG");
     api.state.refused.add("join");
-    expect(await api.send("/api/rooms/ACDEF", UPGRADE)).toMatchObject({ status: 429, body: { error: "tooMany" } });
+    expect(await api.send("/api/rooms/ACDEFG", UPGRADE)).toMatchObject({ status: 429, body: { error: "tooMany" } });
     expect(api.asked).toEqual([]);
     api.state.refused.delete("join");
     api.state.refused.add("make");
-    expect((await api.send("/api/rooms/ACDEF", UPGRADE)).status).toBe(200);
+    expect((await api.send("/api/rooms/ACDEFG", UPGRADE)).status).toBe(200);
   });
 
   it("counts rooms and joins by network, an IPv6 home under its /64", async () => {
     const api = memoryRooms(START_MS);
-    api.living.add("ACDEF");
-    api.state.random = draws("GHJKM");
+    api.living.add("ACDEFG");
+    api.state.random = draws("GHJKMN");
     await api.send("/api/rooms", {
       method: "POST",
       headers: { Authorization: `Bearer ${KEY}`, "CF-Connecting-IP": "2001:db8::6" },
     });
-    await api.send("/api/rooms/ACDEF", {
+    await api.send("/api/rooms/ACDEFG", {
       method: "GET",
       headers: { Upgrade: "websocket", Origin: ORIGIN, "CF-Connecting-IP": "2001:db8::6" },
     });
@@ -199,8 +228,8 @@ describe("making and joining rooms", () => {
     const api = memoryRooms(START_MS);
     expect(await api.send("/api/rooms")).toMatchObject({ status: 404 });
     expect(await api.send("/api/rooms/", UPGRADE)).toMatchObject({ status: 404 });
-    expect(await api.send("/api/rooms/ACDEF/x", UPGRADE)).toMatchObject({ status: 404 });
-    expect(await api.send("/api/rooms/ACDEF", { method: "POST", headers: { Origin: ORIGIN } })).toMatchObject({
+    expect(await api.send("/api/rooms/ACDEFG/x", UPGRADE)).toMatchObject({ status: 404 });
+    expect(await api.send("/api/rooms/ACDEFG", { method: "POST", headers: { Origin: ORIGIN } })).toMatchObject({
       status: 400,
     });
   });

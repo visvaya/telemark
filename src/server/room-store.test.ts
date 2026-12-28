@@ -1,12 +1,13 @@
 import { describe, expect, it } from "vitest";
 
 import { createRoom, type RoomState } from "../multiplayer/room";
+import { ROOM } from "../multiplayer/room-rules";
 import { memoryRoom } from "./test-support/memory-room";
 
 const T0 = 1_000_000;
 const HILL = "own-15";
 
-const aRoom = (code = "ACDEF", atMs = T0): RoomState => createRoom(code, HILL, atMs);
+const aRoom = (code = "ACDEFG", atMs = T0): RoomState => createRoom(code, HILL, atMs);
 
 describe("the stored state of a room", () => {
   it("reads nothing and creates no table from an empty database", () => {
@@ -29,10 +30,10 @@ describe("the stored state of a room", () => {
 
   it("refuses to create a room over a living one, leaving it as it was", () => {
     const { store, database, statements } = memoryRoom();
-    const first = aRoom("ACDEF");
+    const first = aRoom("ACDEFG");
     expect(store.create(first)).toBe(true);
     statements.length = 0;
-    expect(store.create(aRoom("ACDEF", T0 + 5000))).toBe(false);
+    expect(store.create(aRoom("ACDEFG", T0 + 5000))).toBe(false);
     expect(store.read()).toEqual(first);
     expect(statements.filter((query) => !query.startsWith("SELECT"))).toEqual([]);
     expect(database.prepare("SELECT COUNT(*) AS n FROM room").get()).toEqual({ n: 1 });
@@ -62,11 +63,36 @@ describe("the stored state of a room", () => {
     expect(database.prepare("SELECT COUNT(*) AS n FROM room").get()).toEqual({ n: 0 });
   });
 
-  it("refuses a row that is not a room state", () => {
+  it.each([
+    ["cannot be read", "not JSON"],
+    ["is not a room state", '{"schemaVersion":2}'],
+  ])("deletes a row that %s and frees the code", (_what, content) => {
     const { store, database } = memoryRoom();
     store.create(aRoom());
-    database.prepare("UPDATE room SET content = ? WHERE id = 1").run('{"schemaVersion":1}');
-    expect(() => store.read()).toThrow("the stored room is not a room state");
+    database.prepare("UPDATE room SET content = ? WHERE id = 1").run(content);
+    expect(store.read()).toBeNull();
+    expect(database.prepare("SELECT COUNT(*) AS n FROM room").get()).toEqual({ n: 0 });
+    expect(store.create(aRoom())).toBe(true);
+    expect(store.read()).toEqual(aRoom());
+  });
+
+  it("deletes a row of another schema version", () => {
+    const { store, database } = memoryRoom();
+    store.create(aRoom());
+    const old = { ...aRoom(), schemaVersion: ROOM.SCHEMA_VERSION - 1 };
+    database.prepare("UPDATE room SET content = ? WHERE id = 1").run(JSON.stringify(old));
+    expect(store.read()).toBeNull();
+    expect(database.prepare("SELECT COUNT(*) AS n FROM room").get()).toEqual({ n: 0 });
+  });
+
+  it("fails to write when the stored room differs from the previous one", () => {
+    const { store, database } = memoryRoom();
+    const room = aRoom();
+    store.create(room);
+    const other = { ...room, nextPlayerNumber: 9 };
+    database.prepare("UPDATE room SET content = ? WHERE id = 1").run(JSON.stringify(other));
+    expect(() => store.write(room, { ...room, lastActivityMs: T0 + 500 })).toThrow("the stored room changed");
+    expect(store.read()).toEqual(other);
   });
 
   it("refuses to write a room the database never held", () => {

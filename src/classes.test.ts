@@ -4,14 +4,15 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 /**
- * The code is functions and plain data. Four classes are the exceptions: the pixel buffer, a mutable wrapper of a
- * typed array that hundreds of drawing statements call, the seeded generator of the port, and a day of the challenge
- * and a room of the multiplayer game, as the host keeps state only in instances of a class.
+ * The code is functions and plain data. Five classes are the exceptions: the pixel buffer, a mutable wrapper of a
+ * typed array that hundreds of drawing statements call, the seeded generator of the port, and a day of the challenge,
+ * a room of the multiplayer game and a network's row budget, as the host keeps state only in instances of a class.
  */
 const ALLOWED_CLASSES = [
   "render/frame-buffer.ts: FrameBuffer",
   "server/worker.ts: ChallengeDay",
   "server/worker.ts: MultiplayerRoom",
+  "server/worker.ts: RoomBudget",
   "sim/borland-random.ts: BorlandRandom",
 ];
 

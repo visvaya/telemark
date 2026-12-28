@@ -23,6 +23,8 @@ export interface FakeWebSocket extends WebSocket {
   deserializeAttachment(): unknown;
   messages(): unknown[];
   lastMessage(): unknown;
+  /** The peer answers an earlier close, so the socket becomes closed and leaves `getWebSockets()`. */
+  answerClose(): void;
 }
 
 export function createFakeWebSocket(): FakeWebSocket {
@@ -67,12 +69,17 @@ export function createFakeWebSocket(): FakeWebSocket {
     },
     send(data: string | ArrayBufferLike | Blob | ArrayBufferView): void {
       if (state.failSend) throw new Error("the socket could not send");
+      if (state.readyState !== 1) throw new Error("the socket is not open");
       if (typeof data !== "string") throw new TypeError("the test sends text only");
-      if (state.readyState === 1) sent.push(data);
+      sent.push(data);
     },
     close(code = 1000, reason = ""): void {
       closeCalls.push({ code, reason });
-      state.readyState = 3;
+      if (state.readyState === 1) state.readyState = 2;
+      else if (state.readyState === 2) state.readyState = 3;
+    },
+    answerClose(): void {
+      if (state.readyState !== 3) state.readyState = 3;
     },
     messages(): unknown[] {
       return sent.map((line) => JSON.parse(line) as unknown);
@@ -140,13 +147,15 @@ export function withUpgradeResponse<T>(run: () => T): T {
 export function createFakeDurableObjectState(name?: string) {
   const database = new DatabaseSync(":memory:");
   const statements: string[] = [];
-  const sockets: FakeWebSocket[] = [];
-  const setAlarms: number[] = [];
-  const pingTimes = new Map<FakeWebSocket, Date>();
-  const id: { readonly name?: string } = name === undefined ? {} : { name };
-  let alarmMs: number | null = null;
-  let autoResponse: { readonly request: string; readonly response: string } | null = null;
-  let deleted = 0;
+  const core = {
+    database,
+    statements,
+    sockets: [] as FakeWebSocket[],
+    setAlarms: [] as number[],
+    pingTimes: new Map<FakeWebSocket, Date>(),
+    alarmMs: null as number | null,
+    deleted: 0,
+  };
 
   const deleteTables = (): void => {
     const rows = database.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all();
@@ -156,77 +165,120 @@ export function createFakeDurableObjectState(name?: string) {
     }
   };
 
-  const lastSocket = (): FakeWebSocket => {
-    const ws = sockets.at(-1);
-    if (ws === undefined) throw new Error("no connection was accepted");
-    return ws;
-  };
-
-  return {
-    id,
-    database,
-    statements,
-    sockets,
-    setAlarms,
-    get alarmMs(): number | null {
-      return alarmMs;
-    },
-    get autoResponse(): { readonly request: string; readonly response: string } | null {
-      return autoResponse;
-    },
-    get deleted(): number {
-      return deleted;
-    },
-    storage: {
-      sql: {
-        exec: (query: string, ...params: (string | number)[]) => {
-          statements.push(query);
-          const rows = database.prepare(query).all(...params);
-          return { toArray: () => rows };
+  function makeFacade(ownName: string | undefined): FakeDurableObjectState {
+    let autoResponse: { readonly request: string; readonly response: string } | null = null;
+    const lastSocket = (): FakeWebSocket => {
+      const ws = core.sockets.at(-1);
+      if (ws === undefined) throw new Error("no connection was accepted");
+      return ws;
+    };
+    return {
+      id: ownName === undefined ? {} : { name: ownName },
+      database,
+      statements,
+      get sockets(): FakeWebSocket[] {
+        return core.sockets;
+      },
+      setAlarms: core.setAlarms,
+      get alarmMs(): number | null {
+        return core.alarmMs;
+      },
+      get autoResponse(): { readonly request: string; readonly response: string } | null {
+        return autoResponse;
+      },
+      get deleted(): number {
+        return core.deleted;
+      },
+      storage: {
+        sql: {
+          exec: (query: string, ...params: (string | number)[]) => {
+            statements.push(query);
+            const rows = database.prepare(query).all(...params);
+            return { toArray: () => rows };
+          },
+        },
+        transactionSync: <T>(change: () => T): T => {
+          database.exec("BEGIN");
+          try {
+            const result = change();
+            database.exec("COMMIT");
+            return result;
+          } catch (error) {
+            database.exec("ROLLBACK");
+            throw error;
+          }
+        },
+        getAlarm: (): Promise<number | null> => Promise.resolve(core.alarmMs),
+        setAlarm: (atMs: number): Promise<void> => {
+          core.alarmMs = atMs;
+          core.setAlarms.push(atMs);
+          return Promise.resolve();
+        },
+        deleteAll: (): Promise<void> => {
+          deleteTables();
+          core.alarmMs = null;
+          core.deleted += 1;
+          return Promise.resolve();
         },
       },
-      transactionSync: <T>(change: () => T): T => {
-        database.exec("BEGIN");
-        try {
-          const result = change();
-          database.exec("COMMIT");
-          return result;
-        } catch (error) {
-          database.exec("ROLLBACK");
-          throw error;
-        }
+      acceptWebSocket(ws: WebSocket, socketTags: string[] = []): void {
+        if (!isFakeSocket(ws)) throw new TypeError("the test accepted another kind of WebSocket");
+        core.sockets.push(ws);
+        tags.set(ws, [...socketTags]);
       },
-      getAlarm: (): Promise<number | null> => Promise.resolve(alarmMs),
-      setAlarm: (atMs: number): Promise<void> => {
-        alarmMs = atMs;
-        setAlarms.push(atMs);
-        return Promise.resolve();
+      getWebSockets(): FakeWebSocket[] {
+        return core.sockets.filter((ws) => ws.readyState !== 3);
       },
-      deleteAll: (): Promise<void> => {
-        deleteTables();
-        alarmMs = null;
-        deleted += 1;
-        return Promise.resolve();
+      getTags(ws: WebSocket): string[] {
+        return isFakeSocket(ws) ? (tags.get(ws) ?? []) : [];
       },
-    },
-    acceptWebSocket(ws: WebSocket): void {
-      if (!isFakeSocket(ws)) throw new TypeError("the test accepted another kind of WebSocket");
-      sockets.push(ws);
-    },
-    getWebSockets(): FakeWebSocket[] {
-      return sockets.filter((ws) => ws.readyState === 1);
-    },
-    setWebSocketAutoResponse(pair: { readonly request: string; readonly response: string } | null): void {
-      autoResponse = pair;
-    },
-    getWebSocketAutoResponseTimestamp(ws: WebSocket): Date | null {
-      return isFakeSocket(ws) ? (pingTimes.get(ws) ?? null) : null;
-    },
-    ping(ws: FakeWebSocket, atMs: number): void {
-      pingTimes.set(ws, new Date(atMs));
-    },
-    lastSocket,
-  };
+      setWebSocketAutoResponse(pair: { readonly request: string; readonly response: string } | null): void {
+        autoResponse = pair;
+      },
+      getWebSocketAutoResponseTimestamp(ws: WebSocket): Date | null {
+        return isFakeSocket(ws) ? (core.pingTimes.get(ws) ?? null) : null;
+      },
+      ping(ws: FakeWebSocket, atMs: number): void {
+        core.pingTimes.set(ws, new Date(atMs));
+      },
+      lastSocket,
+      /** Makes the object anew: with the same storage and sockets, or with the same storage and none. */
+      restart(keepSockets = true): FakeDurableObjectState {
+        if (!keepSockets) core.sockets = [];
+        return makeFacade(ownName);
+      },
+    };
+  }
+
+  const tags = new Map<FakeWebSocket, string[]>();
+  return makeFacade(name);
 }
 
-export type FakeDurableObjectState = ReturnType<typeof createFakeDurableObjectState>;
+export type FakeDurableObjectState = {
+  readonly id: { readonly name?: string };
+  readonly database: DatabaseSync;
+  readonly statements: string[];
+  readonly sockets: FakeWebSocket[];
+  readonly setAlarms: number[];
+  readonly alarmMs: number | null;
+  readonly autoResponse: { readonly request: string; readonly response: string } | null;
+  readonly deleted: number;
+  readonly storage: {
+    readonly sql: {
+      exec: (query: string, ...params: (string | number)[]) => { toArray: () => Record<string, unknown>[] };
+    };
+    readonly transactionSync: <T>(change: () => T) => T;
+    readonly getAlarm: () => Promise<number | null>;
+    readonly setAlarm: (atMs: number) => Promise<void>;
+    readonly deleteAll: () => Promise<void>;
+  };
+  acceptWebSocket: (ws: WebSocket, tags?: string[]) => void;
+  getWebSockets: () => FakeWebSocket[];
+  getTags: (ws: WebSocket) => string[];
+  setWebSocketAutoResponse: (pair: { readonly request: string; readonly response: string } | null) => void;
+  getWebSocketAutoResponseTimestamp: (ws: WebSocket) => Date | null;
+  ping: (ws: FakeWebSocket, atMs: number) => void;
+  lastSocket: () => FakeWebSocket;
+  /** Makes the object anew: with the same storage and sockets, or with the same storage and none. */
+  restart: (keepSockets?: boolean) => FakeDurableObjectState;
+};

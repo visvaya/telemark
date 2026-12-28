@@ -215,6 +215,34 @@ describe("the host and the phases", () => {
     expect(act(state, { type: "settings", player: host, hillId: "own-17" }).refused).toBe("wrongPhase");
   });
 
+  it("refuses a hill the server cannot compute, whatever its length", () => {
+    const state = roomWith(["Ala"]);
+    const unknown = "x".repeat(64);
+    const result = act(state, { type: "settings", player: host, hillId: unknown });
+    expect(result.refused).toBe("badHill");
+    expect(result.state).toBe(state);
+    expect(act(state, { type: "settings", player: host, hillId: "own-16" }).refused).toBeNull();
+  });
+
+  it("returns the same state for an event that changes nothing", () => {
+    const state = roomWith(["Ala"]);
+    expect(act(state, { type: "ready", player: host, ready: false }, T0 + 1000).state).toBe(state);
+    expect(act(state, { type: "settings", player: host, hillId: HILL }, T0 + 1000).state).toBe(state);
+    expect(act(state, { type: "ready", player: host, ready: false }, T0 + 61_000).state).toBe(state);
+    const running = startRound(state);
+    expect(act(running, { type: "phase", player: host, phase: "gate", round: 1, from: "gate" }).state).toBe(running);
+  });
+
+  it("renews the activity time when a real change comes due, and not more than once a minute", () => {
+    const state = roomWith(["Ala"]);
+    const early = act(state, { type: "ready", player: host, ready: true }, T0 + 1000).state;
+    expect(early.lastActivityMs).toBe(T0);
+    const due = act(early, { type: "ready", player: host, ready: false }, T0 + 60_000).state;
+    expect(due.lastActivityMs).toBe(T0 + 60_000);
+    const soon = act(due, { type: "ready", player: host, ready: true }, T0 + 60_001).state;
+    expect(soon.lastActivityMs).toBe(T0 + 60_000);
+  });
+
   it("takes ready only in the lobby", () => {
     let state = roomWith(["Ala"]);
     state = act(state, { type: "ready", player: host, ready: true }).state;
@@ -258,6 +286,8 @@ describe("the host and the phases", () => {
     state = startRound(state, T0, 123);
     expect(viewFor(state, host, T0).seed).toBe(123);
     expect(viewFor(state, host, T0).roundEndsAtMs).toBe(T0 + ROOM.ROUND_MS);
+    expect(viewFor(state, host, T0).players[0]?.phase).toBe("gate");
+    expect(viewFor(state, host, T0, () => "flying").players[0]?.phase).toBe("flying");
     state = jumped(state, host, "ok");
     expect(state.phase).toBe("between");
     expect(viewFor(state, host, T0).seed).toBeNull();
@@ -484,6 +514,21 @@ describe("jumps and the round", () => {
     expect(onEdge.refused).toBeNull();
   });
 
+  it("refuses a jump too soon for its frames without computing it", () => {
+    const state = startRound(roomWith(["Ala"]));
+    let computed = 0;
+    const result = act(state, { type: "jump", player: host, round: 1, inputs: "slow" }, T0, {
+      framesOf: () => 141,
+      checkJump: () => {
+        computed += 1;
+        return { ok: true, jump: { distanceM: 100, points: 50, fell: false, frames: 141 } };
+      },
+    });
+    expect(result.refused).toBe("tooFast");
+    expect(computed).toBe(0);
+    expect(result.state).toBe(state);
+  });
+
   it("refuses inputs no jump can have and leaves the state untouched", () => {
     const state = startRound(roomWith(["Ala"]));
     const result = act(state, { type: "jump", player: host, round: 1, inputs: "bad" });
@@ -585,12 +630,15 @@ describe("jumps and the round", () => {
     expect(players(ticked)[1]?.scores[0]).toBeNull();
   });
 
-  it("accepts gate and flying in order and refuses going backwards", () => {
-    let state = startRound(roomWith(["Ala"]));
-    state = act(state, { type: "phase", player: host, phase: "gate", round: 1 }, T0 + 10).state;
-    state = act(state, { type: "phase", player: host, phase: "flying", round: 1 }, T0 + 20).state;
-    expect(players(state)[0]?.phase).toBe("flying");
-    const back = act(state, { type: "phase", player: host, phase: "gate", round: 1 }, T0 + 30);
+  it("accepts gate and flying in order without writing them, and refuses going backwards", () => {
+    const state = startRound(roomWith(["Ala"]));
+    const gate = act(state, { type: "phase", player: host, phase: "gate", round: 1, from: "gate" }, T0 + 10);
+    expect(gate.refused).toBeNull();
+    expect(gate.state).toBe(state);
+    const flying = act(state, { type: "phase", player: host, phase: "flying", round: 1, from: "gate" }, T0 + 20);
+    expect(flying.refused).toBeNull();
+    expect(flying.state).toBe(state);
+    const back = act(state, { type: "phase", player: host, phase: "gate", round: 1, from: "flying" }, T0 + 30);
     expect(back.refused).toBe("phaseBackwards");
     expect(back.state).toBe(state);
   });
@@ -672,9 +720,9 @@ describe("time and stored state", () => {
   });
 
   it("creates a room only from a code and a hill it can read", () => {
-    expect(() => createRoom("ABC", HILL, T0)).toThrow("a room code has five characters of the room alphabet");
-    expect(() => createRoom("ACDEF", "", T0)).toThrow("a room needs a hill");
-    expect(createRoom(" acdef ", HILL, T0).code).toBe("ACDEF");
+    expect(() => createRoom("ABCDE", HILL, T0)).toThrow("a room code has six characters of the room alphabet");
+    expect(() => createRoom("ACDEFG", "", T0)).toThrow("a room needs a hill");
+    expect(createRoom(" acdefg ", HILL, T0).code).toBe("ACDEFG");
   });
 });
 

@@ -146,6 +146,14 @@ class RoomClient {
     this.ws.close(4000, "drop");
   }
 
+  closeWith(code, reason) {
+    try {
+      this.ws.close(code, reason);
+    } catch {
+      // Already closed.
+    }
+  }
+
   close() {
     if (this.closed) return;
     try {
@@ -182,17 +190,44 @@ async function expectRefusedConnection(url, origin) {
   });
 }
 
-async function makeRoom(origin) {
+async function makeRoom(origin, hillId) {
   const key = randomBytes(32).toString("base64url");
-  const response = await fetch(`${origin}/api/rooms`, {
-    method: "POST",
-    headers: { Authorization: `Bearer ${key}` },
+  const headers = { Authorization: `Bearer ${key}` };
+  const init = { method: "POST", headers };
+  if (hillId === undefined) return requestRoom(`${origin}/api/rooms`, init);
+  return requestRoom(`${origin}/api/rooms`, {
+    ...init,
+    headers: { ...headers, "Content-Type": "application/json" },
+    body: JSON.stringify({ hillId }),
   });
+}
+
+async function requestRoom(url, init) {
+  const response = await fetch(url, init);
   const text = await response.text();
   if (!response.ok) throw problem(`making a room: HTTP ${response.status} ${text}`);
   const { code } = JSON.parse(text);
   if (typeof code !== "string") throw problem(`making a room: no code in ${text}`);
   return code;
+}
+
+async function checkUnknownHillPost(origin) {
+  const key = randomBytes(32).toString("base64url");
+  const response = await fetch(`${origin}/api/rooms`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ hillId: "x".repeat(64) }),
+  });
+  const text = await response.text();
+  let body = null;
+  try {
+    body = JSON.parse(text);
+  } catch {
+    // Reported below.
+  }
+  if (response.status !== 422 || body?.error !== "badHill") {
+    throw problem(`an unknown hill made a room: HTTP ${response.status} ${text}`);
+  }
 }
 
 async function join(origin, code, key, name, { revision, protocol, pingText }) {
@@ -289,8 +324,82 @@ async function checkRefusals(origin, code) {
   const wsUrl = `${origin.replace(/^http/, "ws")}/api/rooms/`;
   await expectRefusedConnection(`${wsUrl}${code}`, "https://evil.example");
   await expectRefusedConnection(`${wsUrl}${code}`, undefined);
-  const unknownCode = code === "YYYYY" ? "YYYYX" : "YYYYY";
+  const unknownCode = code === "YYYYYY" ? "YYYYYX" : "YYYYYY";
   await expectRefusedConnection(`${wsUrl}${unknownCode}`, origin);
+}
+
+async function checkRefusedHello(origin, code, key, hello, host) {
+  const wsUrl = `${origin.replace(/^http/, "ws")}/api/rooms/${code}`;
+  const second = await openWebSocket(wsUrl, origin, hello.pingText);
+  const from = second.cursor();
+  second.send({ type: "hello", key, name: "kurwa", revision: hello.revision, protocol: hello.protocol });
+  const answer = await second.waitFor(
+    (message) => message.type === "refused" || (message.type === "room" && message.view.players.length > 0),
+    from,
+  );
+  if (answer.type !== "refused" || answer.reason !== "badName") {
+    throw problem("a refused hello on a second connection was not refused with badName");
+  }
+  const sendReady = async (ready) => {
+    const at = host.cursor();
+    host.send({ type: "ready", ready });
+    const view = await host.waitFor(
+      (message) =>
+        message.type === "room" &&
+        message.view.players.some((player) => player.own === true && player.ready === ready) === true,
+      at,
+    );
+    if (view.view.phase !== "lobby") throw problem("the room left the lobby while checking a refused hello");
+  };
+  await sendReady(true);
+  await sendReady(false);
+}
+
+async function checkConcurrent(origin, code, hello, host) {
+  const wsUrl = `${origin.replace(/^http/, "ws")}/api/rooms/${code}`;
+  const [one, two] = await Promise.all([
+    openWebSocket(wsUrl, origin, hello.pingText),
+    openWebSocket(wsUrl, origin, hello.pingText),
+  ]);
+  const from = host.cursor();
+  const helloOf = (key, name) => ({
+    type: "hello",
+    key,
+    name,
+    revision: hello.revision,
+    protocol: hello.protocol,
+  });
+  one.send(helloOf(randomBytes(32).toString("base64url"), "Jan"));
+  two.send(helloOf(randomBytes(32).toString("base64url"), "Iza"));
+  host.send({ type: "settings", hillId: "own-16" });
+  await host.waitFor(
+    (message) =>
+      message.type === "room" &&
+      message.view.hillId === "own-16" &&
+      ["Ala", "Ola", "Ewa", "Jan", "Iza"].every(
+        (name) => message.view.players.some((player) => player.name === name) === true,
+      ),
+    from,
+  );
+  const afterLeave = host.cursor();
+  one.send({ type: "leave" });
+  two.send({ type: "leave" });
+  await host.waitFor(
+    (message) =>
+      message.type === "room" &&
+      message.view.players.length === NAMES.length &&
+      message.view.players.every((player) => NAMES.includes(player.name)),
+    afterLeave,
+  );
+}
+
+async function checkUnknownHill(host) {
+  const from = host.cursor();
+  host.send({ type: "settings", hillId: "x".repeat(64) });
+  const answer = await host.waitFor((message) => message.type === "refused" || message.type === "room", from);
+  if (answer.type !== "refused" || answer.reason !== "badHill") {
+    throw problem("an unknown hill was not refused with badHill");
+  }
 }
 
 async function playRound1({ project, origin, code, keys, clients, hello }) {
@@ -415,7 +524,35 @@ async function playRound2({ project, clients, byName1 }) {
       expectScore(player.scores[0] ?? null, previous, `after round 2, ${player.name}, round 1`);
     }
   }
-  return expected[0];
+  return { first: expected[0], remaining };
+}
+
+async function checkLeaderClose(remaining) {
+  const [leader, other] = remaining;
+  leader.closeWith(4001, "replaced");
+  const from = other.cursor();
+  const view = await other.waitFor(
+    (message) =>
+      message.type === "room" &&
+      message.view.players.some(
+        (player) => player.own === true && player.host === true && player.id === message.view.hostId,
+      ) === true &&
+      message.view.players.some((player) => player.connected === false) === true,
+    from,
+  );
+  if (view.view.phase !== "finished") throw problem("the room was not finished when its leader closed with 4001");
+  const rematchFrom = other.cursor();
+  other.send({ type: "rematch" });
+  await other.waitFor(
+    (message) => message.type === "room" && message.view.phase === "lobby" && message.view.hostId !== null,
+    rematchFrom,
+  );
+  const startFrom = other.cursor();
+  other.send({ type: "start" });
+  await other.waitFor(
+    (message) => message.type === "room" && message.view.phase === "round" && message.view.round === 1,
+    startFrom,
+  );
 }
 
 async function check(server, project) {
@@ -425,8 +562,13 @@ async function check(server, project) {
   const hello = { revision: project.CHALLENGE_REVISION, protocol: project.ROOM.PROTOCOL, pingText: project.PING_TEXT };
   const clients = await joinAll(origin, code, keys, hello);
   await checkRefusals(origin, code);
+  await checkUnknownHillPost(origin);
+  await checkRefusedHello(origin, code, keys[0], hello, clients[0]);
+  await checkUnknownHill(clients[0]);
+  await checkConcurrent(origin, code, hello, clients[0]);
   const { byName1, clients: active } = await playRound1({ project, origin, code, keys, clients, hello });
-  const first = await playRound2({ project, clients: active, byName1 });
+  const { first, remaining } = await playRound2({ project, clients: active, byName1 });
+  await checkLeaderClose(remaining);
   return `${code}, ${first.distanceM} m, ${first.points} points, as in the game`;
 }
 

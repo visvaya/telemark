@@ -37,7 +37,6 @@ export interface RoomPlayer {
   joinedAtMs: number;
   /** The first round the player takes part in; later than the running one for a late arrival. */
   joinsFromRound: number;
-  phase: FlightPhase | null;
   /** One jump per round of the room, null for a round the player did not jump. */
   jumps: readonly (RoomJump | null)[];
 }
@@ -69,6 +68,10 @@ export interface RoomDeps {
   revision: number;
   /** Checks a jump of the room's hill and seed, as the daily challenge does. */
   checkJump: (hillId: string, seed: number, inputs: string) => JumpCheck;
+  /** Whether the server can compute jumps on this hill. */
+  isHill: (hillId: string) => boolean;
+  /** The number of frames in the encoded input, or null when it cannot be read. */
+  framesOf?: (inputs: string) => number | null;
 }
 
 /** What the game and the server's own clock say to the room. */
@@ -77,11 +80,11 @@ export type RoomEvent =
   | { type: "ready"; player: string; ready: boolean }
   | { type: "settings"; player: string; hillId: string }
   | { type: "start"; player: string }
-  | { type: "phase"; player: string; phase: FlightPhase; round: number }
+  | { type: "phase"; player: string; phase: FlightPhase; round: number; from?: FlightPhase }
   | { type: "jump"; player: string; round: number; inputs: string }
   | { type: "rematch"; player: string }
   | { type: "leave"; player: string }
-  | { type: "disconnect"; player: string }
+  | { type: "disconnect"; player: string; lostAtMs?: number }
   | { type: "tick" };
 
 export interface RoomDecision {
@@ -92,7 +95,7 @@ export interface RoomDecision {
 /** A new, empty room in its lobby, with its hill and the time its idle wait counts from. */
 export function createRoom(code: string, hillId: string, nowMs: number): RoomState {
   const normal = readRoomCode(code);
-  if (normal === null) throw new Error("a room code has five characters of the room alphabet");
+  if (normal === null) throw new Error("a room code has six characters of the room alphabet");
   if (!isHillId(hillId)) throw new Error("a room needs a hill");
   return {
     schemaVersion: ROOM.SCHEMA_VERSION,
@@ -160,9 +163,7 @@ function endRound(state: RoomState): RoomState {
     phase,
     roundStartedAtMs: null,
     roundSeed: null,
-    players: state.players.map((player) =>
-      player.phase === null && player.holdUntilMs === null ? player : { ...player, phase: null, holdUntilMs: null },
-    ),
+    players: state.players.map((player) => (player.holdUntilMs === null ? player : { ...player, holdUntilMs: null })),
   };
 }
 
@@ -182,15 +183,13 @@ function startRound(state: RoomState, round: number, nowMs: number, seed: number
     round,
     roundStartedAtMs: nowMs,
     roundSeed: seed,
-    players: state.players.map((player) => ({
-      ...player,
-      holdUntilMs: null,
-      phase: isParticipant(player, round) ? "gate" : null,
-    })),
+    players: state.players.map((player) => ({ ...player, holdUntilMs: null })),
   };
 }
 
 function expiredHolds(state: RoomState, nowMs: number): RoomState {
+  const expired = state.players.some((player) => player.holdUntilMs !== null && nowMs >= player.holdUntilMs);
+  if (!expired) return state;
   return {
     ...state,
     players: state.players.map((player) =>
@@ -199,7 +198,12 @@ function expiredHolds(state: RoomState, nowMs: number): RoomState {
   };
 }
 
-function emptyLobby(state: RoomState, nowMs: number): RoomState {
+/** Renews the room's activity time when a minute has passed since the last renewal; otherwise keeps the state. */
+function renewActivity(state: RoomState, nowMs: number): RoomState {
+  return nowMs - state.lastActivityMs >= ROOM.ACTIVITY_RENEW_MS ? { ...state, lastActivityMs: nowMs } : state;
+}
+
+function emptyLobby(state: RoomState): RoomState {
   return {
     ...state,
     phase: "lobby",
@@ -208,7 +212,6 @@ function emptyLobby(state: RoomState, nowMs: number): RoomState {
     round: 0,
     roundStartedAtMs: null,
     roundSeed: null,
-    lastActivityMs: nowMs,
     players: [],
   };
 }
@@ -221,14 +224,20 @@ function hello(state: RoomState, event: Extract<RoomEvent, { type: "hello" }>, d
   const id = event.player;
   const returning = state.players.find((player) => player.id === id);
   if (returning !== undefined) {
-    const next = withPlayer({ ...state, lastActivityMs: nowMs }, id, (player) => ({
+    const unchanged =
+      returning.name === name &&
+      returning.connected &&
+      returning.disconnectedAtMs === null &&
+      returning.holdUntilMs === null;
+    if (unchanged) return { state, refused: null };
+    const next = withPlayer(state, id, (player) => ({
       ...player,
       name,
       connected: true,
       disconnectedAtMs: null,
       holdUntilMs: null,
     }));
-    return { state: next, refused: null };
+    return { state: renewActivity(next, nowMs), refused: null };
   }
   let players = state.players;
   let hostId = state.hostId;
@@ -257,19 +266,15 @@ function hello(state: RoomState, event: Extract<RoomEvent, { type: "hello" }>, d
     ready: false,
     joinedAtMs: nowMs,
     joinsFromRound,
-    phase: null,
     jumps: noJumps(),
   };
-  return {
-    state: {
-      ...state,
-      hostId: hostId ?? id,
-      lastActivityMs: nowMs,
-      nextPlayerNumber: state.nextPlayerNumber + 1,
-      players: [...players, player],
-    },
-    refused: null,
+  const next = {
+    ...state,
+    hostId: hostId ?? id,
+    nextPlayerNumber: state.nextPlayerNumber + 1,
+    players: [...players, player],
   };
+  return { state: renewActivity(next, nowMs), refused: null };
 }
 
 function jumpOfPlayer(state: RoomState, event: Extract<RoomEvent, { type: "jump" }>, deps: RoomDeps): RoomDecision {
@@ -289,26 +294,29 @@ function jumpOfPlayer(state: RoomState, event: Extract<RoomEvent, { type: "jump"
   const seed = state.roundSeed;
   const startedMs = state.roundStartedAtMs;
   if (seed === null || startedMs === null) return refuse(state, "wrongPhase");
+  const elapsedMs = nowMs - startedMs;
+  const frames = deps.framesOf?.(event.inputs) ?? null;
+  if (frames !== null && isTooFast(frames, elapsedMs)) return refuse(state, "tooFast");
   const check = deps.checkJump(state.hillId, seed, event.inputs);
   if (!check.ok) return refuse(state, "badInputs");
-  const { distanceM, points, fell, frames } = check.jump;
-  if (isTooFast(frames, nowMs - startedMs)) return refuse(state, "tooFast");
+  const { distanceM, points, fell, frames: jumpFrames } = check.jump;
+  if (isTooFast(jumpFrames, elapsedMs)) return refuse(state, "tooFast");
   const jump: RoomJump = { inputs: event.inputs, distanceM, points, fell };
-  const next = withPlayer({ ...state, lastActivityMs: nowMs }, event.player, (current) => ({
+  const next = withPlayer(state, event.player, (current) => ({
     ...current,
     holdUntilMs: null,
     jumps: current.jumps.map((stored, i) => (i === roundIndex ? jump : stored)),
   }));
-  return { state: finishRoundIfDone(next, nowMs), refused: null };
+  return { state: renewActivity(finishRoundIfDone(next, nowMs), nowMs), refused: null };
 }
 
 function leave(state: RoomState, player: string, nowMs: number): RoomDecision {
   if (!state.players.some((one) => one.id === player)) return refuse(state, "notInRoom");
   const remaining = state.players.filter((one) => one.id !== player);
-  if (remaining.length === 0) return { state: emptyLobby(state, nowMs), refused: null };
+  if (remaining.length === 0) return { state: renewActivity(emptyLobby(state), nowMs), refused: null };
   const hostId = state.hostId === player ? hostAmong(remaining) : state.hostId;
-  const next = { ...state, players: remaining, hostId, lastActivityMs: nowMs };
-  return { state: finishRoundIfDone(next, nowMs), refused: null };
+  const next = { ...state, players: remaining, hostId };
+  return { state: renewActivity(finishRoundIfDone(next, nowMs), nowMs), refused: null };
 }
 
 function phaseEvent(state: RoomState, event: Extract<RoomEvent, { type: "phase" }>, nowMs: number): RoomDecision {
@@ -319,31 +327,31 @@ function phaseEvent(state: RoomState, event: Extract<RoomEvent, { type: "phase" 
   if (!isParticipant(player, state.round)) return refuse(state, "notParticipant");
   const deadline = roundDeadlineMs(state);
   if (deadline !== null && nowMs >= deadline) return refuse(state, "late");
-  const now = player.phase ?? "gate";
+  const now = event.from ?? "gate";
   if (FLIGHT_PHASES.indexOf(event.phase) < FLIGHT_PHASES.indexOf(now)) return refuse(state, "phaseBackwards");
-  const next = withPlayer({ ...state, lastActivityMs: nowMs }, event.player, (current) => ({
-    ...current,
-    phase: event.phase,
-  }));
-  return { state: next, refused: null };
+  return { state, refused: null };
 }
 
 function readyEvent(state: RoomState, event: Extract<RoomEvent, { type: "ready" }>, nowMs: number): RoomDecision {
-  if (connectedPlayer(state, event.player) === null) return refuse(state, "notInRoom");
+  const player = connectedPlayer(state, event.player);
+  if (player === null) return refuse(state, "notInRoom");
   if (state.phase !== "lobby") return refuse(state, "wrongPhase");
-  const next = withPlayer({ ...state, lastActivityMs: nowMs }, event.player, (current) => ({
-    ...current,
-    ready: event.ready,
-  }));
-  return { state: next, refused: null };
+  if (player.ready === event.ready) return { state, refused: null };
+  const next = withPlayer(state, event.player, (current) => ({ ...current, ready: event.ready }));
+  return { state: renewActivity(next, nowMs), refused: null };
 }
 
-function settingsEvent(state: RoomState, event: Extract<RoomEvent, { type: "settings" }>, nowMs: number): RoomDecision {
+function settingsEvent(
+  state: RoomState,
+  event: Extract<RoomEvent, { type: "settings" }>,
+  deps: RoomDeps,
+): RoomDecision {
   if (connectedPlayer(state, event.player) === null) return refuse(state, "notInRoom");
   if (leaderOf(state)?.id !== event.player) return refuse(state, "notHost");
   if (state.phase !== "lobby") return refuse(state, "wrongPhase");
-  if (!isHillId(event.hillId)) return refuse(state, "badHill");
-  return { state: { ...state, hillId: event.hillId, lastActivityMs: nowMs }, refused: null };
+  if (!deps.isHill(event.hillId)) return refuse(state, "badHill");
+  if (state.hillId === event.hillId) return { state, refused: null };
+  return { state: renewActivity({ ...state, hillId: event.hillId }, deps.nowMs), refused: null };
 }
 
 function startEvent(state: RoomState, event: Extract<RoomEvent, { type: "start" }>, deps: RoomDeps): RoomDecision {
@@ -353,32 +361,28 @@ function startEvent(state: RoomState, event: Extract<RoomEvent, { type: "start" 
   const round = state.phase === "lobby" ? 1 : state.round + 1;
   if (round > ROOM.ROUND_COUNT) return refuse(state, "wrongPhase");
   const started = startRound(state, round, deps.nowMs, deps.newSeed);
-  return { state: { ...started, lastActivityMs: deps.nowMs }, refused: null };
+  return { state: renewActivity(started, deps.nowMs), refused: null };
 }
 
 function rematchEvent(state: RoomState, event: Extract<RoomEvent, { type: "rematch" }>, nowMs: number): RoomDecision {
   if (connectedPlayer(state, event.player) === null) return refuse(state, "notInRoom");
   if (leaderOf(state)?.id !== event.player) return refuse(state, "notHost");
   if (state.phase !== "finished") return refuse(state, "wrongPhase");
-  return {
-    state: {
-      ...state,
-      phase: "lobby",
-      round: 0,
-      roundStartedAtMs: null,
-      roundSeed: null,
-      lastActivityMs: nowMs,
-      players: state.players.map((player) => ({
-        ...player,
-        ready: false,
-        joinsFromRound: 1,
-        phase: null,
-        holdUntilMs: null,
-        jumps: noJumps(),
-      })),
-    },
-    refused: null,
+  const next = {
+    ...state,
+    phase: "lobby" as const,
+    round: 0,
+    roundStartedAtMs: null,
+    roundSeed: null,
+    players: state.players.map((player) => ({
+      ...player,
+      ready: false,
+      joinsFromRound: 1,
+      holdUntilMs: null,
+      jumps: noJumps(),
+    })),
   };
+  return { state: renewActivity(next, nowMs), refused: null };
 }
 
 function disconnectEvent(
@@ -390,13 +394,14 @@ function disconnectEvent(
   if (player?.connected !== true) return { state, refused: null };
   const holdsRound =
     state.phase === "round" && isParticipant(player, state.round) && jumpAt(player, state.round) === null;
-  const next = withPlayer({ ...state, lastActivityMs: nowMs }, event.player, (current) => ({
+  const holdFromMs = event.lostAtMs ?? nowMs;
+  const next = withPlayer(state, event.player, (current) => ({
     ...current,
     connected: false,
     disconnectedAtMs: nowMs,
-    holdUntilMs: holdsRound ? nowMs + ROOM.ROUND_DISCONNECT_MS : null,
+    holdUntilMs: holdsRound ? holdFromMs + ROOM.ROUND_DISCONNECT_MS : null,
   }));
-  return { state: finishRoundIfDone(next, nowMs), refused: null };
+  return { state: renewActivity(finishRoundIfDone(next, nowMs), nowMs), refused: null };
 }
 
 function tickEvent(state: RoomState, nowMs: number): RoomDecision {
@@ -422,7 +427,7 @@ export function decide(state: RoomState, event: RoomEvent, deps: RoomDeps): Room
     case "ready":
       return readyEvent(state, event, nowMs);
     case "settings":
-      return settingsEvent(state, event, nowMs);
+      return settingsEvent(state, event, deps);
     case "start":
       return startEvent(state, event, deps);
     case "phase":
@@ -461,7 +466,12 @@ const scoreViewOf = (jump: RoomJump | null): RoomScoreView | null =>
   jump === null ? null : { distanceM: jump.distanceM, points: jump.points, fell: jump.fell };
 
 /** The whole room as one player (their hash, or null for a spectator) sees it at `nowMs`; no key, no hash, no inputs. */
-export function viewFor(state: RoomState, player: string | null, nowMs: number): RoomView {
+export function viewFor(
+  state: RoomState,
+  player: string | null,
+  nowMs: number,
+  phaseOf: (playerId: string) => FlightPhase | null = () => null,
+): RoomView {
   const nameNumbers = new Map<string, number>();
   const ranked = state.players.map((one) => {
     const key = one.name.toLowerCase();
@@ -490,7 +500,7 @@ export function viewFor(state: RoomState, player: string | null, nowMs: number):
     ready: one.ready,
     connected: one.connected,
     joinsFromRound: one.joinsFromRound,
-    phase: one.phase,
+    phase: state.phase === "round" && one.joinsFromRound <= state.round ? (phaseOf(one.id) ?? "gate") : null,
     scores: one.jumps.map(scoreViewOf),
     totalPoints: total / 100,
     place: tookPart ? totals.indexOf(total) + 1 : null,

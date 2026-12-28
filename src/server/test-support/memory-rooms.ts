@@ -1,5 +1,6 @@
-import { answerRooms, type RemoteRoom, type RoomLimit, type RoomsDeps } from "../room-api";
+import { challengeHill } from "../../challenge/jump-check";
 import { refusal } from "../http";
+import { answerRooms, type RemoteRoom, type RoomLimit, type RoomsDeps } from "../room-api";
 
 const jsonOf = async (response: Response): Promise<unknown> => response.json();
 
@@ -28,6 +29,7 @@ export function memoryRooms(startMs: number) {
   };
   const deps: RoomsDeps = {
     room,
+    isHill: (hillId) => challengeHill(hillId) !== null,
     nowMs: () => state.nowMs,
     random: (below) => state.random(below) % below,
     withinLimit: async (limit, network) => {

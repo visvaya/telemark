@@ -18,10 +18,10 @@ import {
 import { ROOM_CLOSE_CODES } from "./room-session";
 import type { RemoteDay } from "./challenge-api";
 import type { RemoteRoom } from "./room-api";
-import worker, { MultiplayerRoom } from "./worker";
+import worker, { MultiplayerRoom, RoomBudget } from "./worker";
 
 const T0 = 1_700_000_000_000;
-const CODE = "ACDEF";
+const CODE = "ACDEFG";
 const KEY1 = "A".repeat(43);
 const KEY2 = "B".repeat(43);
 const HILL = "own-15";
@@ -48,18 +48,19 @@ async function openRoom(): Promise<{ ctx: FakeDurableObjectState; room: Multipla
   return { ctx, room };
 }
 
-function connect(ctx: FakeDurableObjectState, room: MultiplayerRoom, atMs = Date.now()): FakeWebSocket {
+async function connect(ctx: FakeDurableObjectState, room: MultiplayerRoom, atMs = Date.now()): Promise<FakeWebSocket> {
   vi.setSystemTime(atMs);
-  const response = withUpgradeResponse(() =>
+  const response = await withUpgradeResponse(() =>
     room.fetch(new Request(`https://game.example/api/rooms/${CODE}`, { headers: { Upgrade: "websocket" } })),
   );
   expect(response.status).toBe(101);
   expect(response.headers.get("Cache-Control")).toBe("no-store");
   const ws = ctx.lastSocket();
-  // `lastSocket` is the server end; the accepted connection keeps its attachment in the fake socket.
-  ws.serializeAttachment({ player: null, openedAtMs: atMs, messages: [] });
   return ws;
 }
+
+const helloText = (key: string, name: string) =>
+  JSON.stringify({ type: "hello", key, name, revision: CHALLENGE_REVISION, protocol: ROOM.PROTOCOL });
 
 async function hello(
   room: MultiplayerRoom,
@@ -75,9 +76,50 @@ async function hello(
   );
 }
 
+async function sendReadyChanges(
+  room: MultiplayerRoom,
+  ws: FakeWebSocket,
+  times: readonly number[],
+  ready: boolean,
+  index = 0,
+): Promise<void> {
+  if (index >= times.length) return;
+  const next = !ready;
+  const at = times[index];
+  if (at === undefined) return;
+  vi.setSystemTime(at);
+  await room.webSocketMessage(ws, JSON.stringify({ type: "ready", ready: next }));
+  await sendReadyChanges(room, ws, times, next, index + 1);
+}
+
+async function joinPlayers(
+  ctx: FakeDurableObjectState,
+  room: MultiplayerRoom,
+  count: number,
+  index = 0,
+): Promise<void> {
+  if (index >= count) return;
+  const ws = await connect(ctx, room, T0 + index);
+  await hello(room, ws, `${"A".repeat(42)}${index}`, `P${index}`, T0 + index);
+  await joinPlayers(ctx, room, count, index + 1);
+}
+
+async function replacePlayer(
+  ctx: FakeDurableObjectState,
+  room: MultiplayerRoom,
+  key: string,
+  count: number,
+  index = 0,
+): Promise<void> {
+  if (index >= count) return;
+  const ws = await connect(ctx, room, T0 + 100 + index);
+  await hello(room, ws, key, "P0", T0 + 100 + index);
+  await replacePlayer(ctx, room, key, count, index + 1);
+}
+
 async function joinFirst(): Promise<{ ctx: FakeDurableObjectState; room: MultiplayerRoom; ws: FakeWebSocket }> {
   const { ctx, room } = await openRoom();
-  const ws = connect(ctx, room, T0);
+  const ws = await connect(ctx, room, T0);
   await hello(room, ws, KEY1, "Ala", T0);
   return { ctx, room, ws };
 }
@@ -118,10 +160,10 @@ describe("a room in the host's runtime", () => {
   });
 
   it("refuses a code with no living room by reading only, and an upgrade that is not a WebSocket", async () => {
-    const ctx = createFakeDurableObjectState("YYYYY");
+    const ctx = createFakeDurableObjectState("YYYYYY");
     const room = newRoom(ctx);
-    const missing = room.fetch(
-      new Request("https://game.example/api/rooms/YYYYY", { headers: { Upgrade: "websocket" } }),
+    const missing = await room.fetch(
+      new Request("https://game.example/api/rooms/YYYYYY", { headers: { Upgrade: "websocket" } }),
     );
     expect(missing.status).toBe(404);
     expect(await missing.json()).toEqual({ error: "notFound" });
@@ -129,7 +171,7 @@ describe("a room in the host's runtime", () => {
     expect(changes(ctx)).toEqual([]);
 
     const { ctx: live, room: living } = await openRoom();
-    const plain = living.fetch(new Request(`https://game.example/api/rooms/${CODE}`));
+    const plain = await living.fetch(new Request(`https://game.example/api/rooms/${CODE}`));
     expect(plain.status).toBe(400);
     expect(await plain.json()).toEqual({ error: "badRequest" });
     expect(live.sockets).toEqual([]);
@@ -149,7 +191,7 @@ describe("a room in the host's runtime", () => {
     expect(stored(ctx)).toMatchObject({ hostId: hashOf(KEY1), players: [{ id: hashOf(KEY1), name: "Ala" }] });
     expect(changes(ctx).some((query) => query.startsWith("UPDATE"))).toBe(true);
 
-    const second = connect(ctx, room, T0 + 10);
+    const second = await connect(ctx, room, T0 + 10);
     await hello(room, second, KEY2, "Ola", T0 + 10);
     expect(first.lastMessage()).toMatchObject({
       type: "room",
@@ -173,7 +215,7 @@ describe("a room in the host's runtime", () => {
 
   it("replaces an earlier connection of the same player with a close code of its own", async () => {
     const { ctx, room, ws: first } = await joinFirst();
-    const second = connect(ctx, room, T0 + 1000);
+    const second = await connect(ctx, room, T0 + 1000);
     await hello(room, second, KEY1, "Ala", T0 + 1000);
     expect(first.closeCalls.at(-1)?.code).toBe(ROOM_CLOSE_CODES.replaced);
     expect(first.deserializeAttachment()).toMatchObject({ player: null });
@@ -189,13 +231,13 @@ describe("a room in the host's runtime", () => {
   it("closes a connection whose first message is not hello, or whose hello is refused", async () => {
     const { ctx, room } = await openRoom();
     ctx.statements.length = 0;
-    const quiet = connect(ctx, room, T0);
+    const quiet = await connect(ctx, room, T0);
     vi.setSystemTime(T0 + 1);
     await room.webSocketMessage(quiet, JSON.stringify({ type: "start" }));
     expect(quiet.closeCalls.at(-1)?.code).toBe(ROOM_CLOSE_CODES.noHello);
     expect(changes(ctx)).toEqual([]);
 
-    const rude = connect(ctx, room, T0 + 2);
+    const rude = await connect(ctx, room, T0 + 2);
     await hello(room, rude, KEY1, "kurwa", T0 + 3);
     expect(rude.messages().at(-1)).toMatchObject({ type: "refused", reason: "badName" });
     expect(rude.closeCalls.at(-1)?.code).toBe(ROOM_CLOSE_CODES.refused);
@@ -204,7 +246,7 @@ describe("a room in the host's runtime", () => {
 
   it("refuses a message with a reason and keeps the connection and the state as they were", async () => {
     const { ctx, room, ws: host } = await joinFirst();
-    const other = connect(ctx, room, T0 + 10);
+    const other = await connect(ctx, room, T0 + 10);
     await hello(room, other, KEY2, "Ola", T0 + 10);
     ctx.statements.length = 0;
     vi.setSystemTime(T0 + 20);
@@ -235,7 +277,7 @@ describe("a room in the host's runtime", () => {
 
   it("closes the leaver's connection and hands the room to the next player", async () => {
     const { ctx, room, ws: host } = await joinFirst();
-    const other = connect(ctx, room, T0 + 10);
+    const other = await connect(ctx, room, T0 + 10);
     await hello(room, other, KEY2, "Ola", T0 + 10);
     vi.setSystemTime(T0 + 20);
     await room.webSocketMessage(host, JSON.stringify({ type: "leave" }));
@@ -249,19 +291,24 @@ describe("a room in the host's runtime", () => {
     expect(stored(ctx)).toMatchObject({ hostId: hashOf(KEY2), players: [{ id: hashOf(KEY2) }] });
   });
 
-  it("catches an error of a message handler, logs no message content and restores the stored state", async () => {
-    const { ctx, room, ws } = await joinFirst();
-    const before = stored(ctx);
-    const message = JSON.stringify({ type: "ready", ready: true });
-    const errorSpy = vi.mocked(console.error).mockImplementation(() => undefined);
-    ws.failSend = true;
+  it("ends only the connection whose send failed, keeping the state change", async () => {
+    const { ctx, room, ws: first } = await joinFirst();
+    const second = await connect(ctx, room, T0 + 10);
+    await hello(room, second, KEY2, "Ola", T0 + 10);
+    first.failSend = true;
     vi.setSystemTime(T0 + 100);
-    await room.webSocketMessage(ws, message);
-    expect(stored(ctx)).toEqual(before);
-    expect(errorSpy).toHaveBeenCalled();
-    const logged = errorSpy.mock.calls.flatMap((args) => args.map(String)).join(" ");
-    expect(logged).not.toContain(message);
-    expect(logged).not.toContain(KEY1);
+    await room.webSocketMessage(first, JSON.stringify({ type: "ready", ready: true }));
+    expect(stored(ctx)).toMatchObject({
+      players: [
+        { name: "Ala", ready: true, connected: false },
+        { name: "Ola", connected: true },
+      ],
+    });
+    expect(first.closeCalls.at(-1)?.code).toBe(1011);
+    expect(second.lastMessage()).toMatchObject({
+      type: "room",
+      view: { players: [{ name: "Ala", ready: true, connected: false }, { name: "Ola" }] },
+    });
   });
 
   it("starts a round, refuses a jump sent too soon and takes the jump the game computes", async () => {
@@ -313,7 +360,7 @@ describe("a room in the host's runtime", () => {
     expect(stored(ctx)).toMatchObject({ players: [{ name: "Ala", connected: false }] });
     expect(ws.closeCalls.at(-1)?.code).toBe(1000);
 
-    const fresh = connect(ctx, room, T0 + 300);
+    const fresh = await connect(ctx, room, T0 + 300);
     await room.webSocketClose(fresh, 1000, "bye");
     expect(stored(ctx)).toMatchObject({ players: [{ name: "Ala", connected: false }] });
   });
@@ -332,11 +379,11 @@ describe("a room in the host's runtime", () => {
 describe("the alarm and round heartbeat", () => {
   it("counts a connection silent for more than 25 s of a round as lost, then ends the round after its 15 s hold", async () => {
     const { ctx, room, ws: host } = await joinFirst();
-    const guest = connect(ctx, room, T0);
+    const guest = await connect(ctx, room, T0);
     await hello(room, guest, KEY2, "Ola", T0);
     vi.setSystemTime(T0 + 1000);
     await room.webSocketMessage(host, JSON.stringify({ type: "start" }));
-    expect(ctx.alarmMs).toBe(T0 + 1000 + 25_000);
+    expect(ctx.alarmMs).toBe(T0 + 10_001);
     const seed = field(field(host.lastMessage(), "view"), "seed");
     if (typeof seed !== "number") throw new TypeError("the round has no seed");
     const { inputs, logic } = pilotJump(HILL, seed, 1);
@@ -353,16 +400,16 @@ describe("the alarm and round heartbeat", () => {
       phase: "round",
       players: [
         { name: "Ala", connected: true },
-        { name: "Ola", connected: false, holdUntilMs: T0 + 26_000 + ROOM.ROUND_DISCONNECT_MS },
+        { name: "Ola", connected: false, holdUntilMs: T0 + 25_000 + ROOM.ROUND_DISCONNECT_MS },
       ],
     });
     expect(host.lastMessage()).toMatchObject({
       type: "room",
       view: { round: 1, players: [{ connected: true }, { connected: false }] },
     });
-    expect(ctx.alarmMs).toBe(T0 + 26_000 + ROOM.ROUND_DISCONNECT_MS);
+    expect(ctx.alarmMs).toBe(T0 + 25_000 + ROOM.ROUND_DISCONNECT_MS);
 
-    vi.setSystemTime(T0 + 26_000 + ROOM.ROUND_DISCONNECT_MS);
+    vi.setSystemTime(T0 + 25_000 + ROOM.ROUND_DISCONNECT_MS);
     await room.alarm();
     expect(stored(ctx)).toMatchObject({
       phase: "between",
@@ -371,7 +418,7 @@ describe("the alarm and round heartbeat", () => {
         { name: "Ola", connected: false },
       ],
     });
-    expect(ctx.alarmMs).toBe(T0 + 26_000 + ROOM.IDLE_ROOM_MS);
+    expect(ctx.alarmMs).toBe(T0 + ROOM.IDLE_ROOM_MS);
   });
 
   it("wakes again 25 s into a round without writing when nothing changed", async () => {
@@ -382,13 +429,13 @@ describe("the alarm and round heartbeat", () => {
     ctx.statements.length = 0;
     vi.setSystemTime(T0 + 26_000);
     await room.alarm();
-    expect(ctx.alarmMs).toBe(T0 + 1000 + 2 * 25_000);
+    expect(ctx.alarmMs).toBe(T0 + 20_000 + 25_001);
     expect(changes(ctx)).toEqual([]);
   });
 
   it("closes connections that never said hello and deletes the room when it ends", async () => {
     const { ctx, room, ws } = await joinFirst();
-    const silent = connect(ctx, room, T0);
+    const silent = await connect(ctx, room, T0);
     vi.setSystemTime(T0 + ROOM.IDLE_ROOM_MS);
     await room.alarm();
     expect(silent.closeCalls.at(-1)?.code).toBe(ROOM_CLOSE_CODES.noHello);
@@ -397,6 +444,256 @@ describe("the alarm and round heartbeat", () => {
     expect(ctx.deleted).toBe(1);
     expect(ctx.alarmMs).toBeNull();
     expect(ctx.database.prepare("SELECT name FROM sqlite_master").all()).toEqual([]);
+  });
+});
+
+describe("the corrected room server", () => {
+  it("keeps both hellos and a settings sent at once", async () => {
+    const { ctx, room, ws: host } = await joinFirst();
+    const second = await connect(ctx, room, T0 + 1);
+    const third = await connect(ctx, room, T0 + 2);
+    vi.setSystemTime(T0 + 30);
+    await Promise.all([
+      room.webSocketMessage(second, helloText(KEY2, "Ola")),
+      room.webSocketMessage(third, helloText("C".repeat(43), "Ewa")),
+      room.webSocketMessage(host, JSON.stringify({ type: "settings", hillId: "own-16" })),
+    ]);
+    expect(stored(ctx)).toMatchObject({
+      hillId: "own-16",
+      players: [{ name: "Ala" }, { name: "Ola" }, { name: "Ewa" }],
+    });
+  });
+
+  it("keeps the good connection when another connection's hello is refused", async () => {
+    const { ctx, room, ws: first } = await joinFirst();
+    const second = await connect(ctx, room, T0 + 10);
+    await hello(room, second, KEY1, "kurwa", T0 + 10);
+    expect(second.closeCalls.at(-1)?.code).toBe(ROOM_CLOSE_CODES.refused);
+    expect(second.deserializeAttachment()).toMatchObject({ player: null });
+    expect(stored(ctx)).toMatchObject({ players: [{ name: "Ala", connected: true }] });
+    vi.setSystemTime(T0 + 20);
+    await room.webSocketMessage(first, JSON.stringify({ type: "ready", ready: true }));
+    expect(stored(ctx)).toMatchObject({ players: [{ name: "Ala", ready: true, connected: true }] });
+  });
+
+  it("disconnects a leader whose client sent close code 4001, and accepts a close error", async () => {
+    const { ctx, room, ws: host } = await joinFirst();
+    const other = await connect(ctx, room, T0 + 10);
+    await hello(room, other, KEY2, "Ola", T0 + 10);
+    vi.setSystemTime(T0 + 20);
+    await room.webSocketClose(host, ROOM_CLOSE_CODES.replaced, "replaced");
+    expect(host.deserializeAttachment()).toMatchObject({ player: null });
+    expect(stored(ctx)).toMatchObject({ players: [{ name: "Ala", connected: false }, { connected: true }] });
+    await room.webSocketMessage(other, JSON.stringify({ type: "ready", ready: true }));
+    expect(stored(ctx)).toMatchObject({ players: [{ connected: false }, { ready: true }] });
+
+    const spy = vi.mocked(console.error).mockImplementation(() => undefined);
+    vi.setSystemTime(T0 + 30);
+    await room.webSocketError(other, new Error("the connection broke"));
+    expect(other.deserializeAttachment()).toMatchObject({ player: null });
+    expect(stored(ctx)).toMatchObject({ players: [{ connected: false }, { connected: false }] });
+    spy.mockRestore();
+  });
+
+  it("ignores messages of a closing connection and disconnects a player the server closed", async () => {
+    const { ctx, room, ws } = await joinFirst();
+    vi.setSystemTime(T0 + 100);
+    await room.webSocketMessage(ws, "not JSON");
+    expect(ws.closeCalls.at(-1)?.code).toBe(ROOM_CLOSE_CODES.badMessage);
+    expect(ws.readyState).toBe(ws.CLOSING);
+    expect(ctx.getWebSockets()).toContain(ws);
+    expect(ws.deserializeAttachment()).toMatchObject({ player: null });
+    expect(stored(ctx)).toMatchObject({ players: [{ connected: false }] });
+    expect(() => {
+      ws.send("x");
+    }).toThrow("not open");
+    const sent = ws.sent.length;
+    ctx.statements.length = 0;
+    vi.setSystemTime(T0 + 200);
+    await room.webSocketMessage(ws, JSON.stringify({ type: "ready", ready: true }));
+    expect(ws.sent).toHaveLength(sent);
+    expect(changes(ctx)).toEqual([]);
+    ws.answerClose();
+    expect(ctx.getWebSockets()).not.toContain(ws);
+  });
+
+  it("disconnects players without an open socket after a restart, but not ones with a socket", async () => {
+    const { ctx, ws } = await joinFirst();
+    ctx.restart(true);
+    const withSockets = new MultiplayerRoom(ctx, {});
+    vi.setSystemTime(T0 + 1000);
+    await withSockets.alarm();
+    expect(stored(ctx)).toMatchObject({ players: [{ connected: true }] });
+    expect(ws.readyState).toBe(ws.OPEN);
+
+    ctx.restart(false);
+    const withoutSockets = new MultiplayerRoom(ctx, {});
+    vi.setSystemTime(T0 + 2000);
+    await withoutSockets.alarm();
+    expect(stored(ctx)).toMatchObject({ players: [{ connected: false }] });
+  });
+
+  it("refuses an unknown hill for settings, through challengeHill", async () => {
+    const { ctx, room, ws } = await joinFirst();
+    vi.setSystemTime(T0 + 10);
+    await room.webSocketMessage(ws, JSON.stringify({ type: "settings", hillId: "x".repeat(64) }));
+    expect(ws.lastMessage()).toMatchObject({ type: "refused", reason: "badHill" });
+    expect(stored(ctx)).toMatchObject({ hillId: HILL });
+    await room.webSocketMessage(ws, JSON.stringify({ type: "settings", hillId: "own-16" }));
+    expect(stored(ctx)).toMatchObject({ hillId: "own-16" });
+  });
+
+  it("keeps phases in the attachment and writes nothing for them", async () => {
+    const { ctx, room, ws } = await joinFirst();
+    vi.setSystemTime(T0 + 1000);
+    await room.webSocketMessage(ws, JSON.stringify({ type: "start" }));
+    ctx.statements.length = 0;
+    const alarms = ctx.setAlarms.length;
+    vi.setSystemTime(T0 + 2000);
+    await room.webSocketMessage(ws, JSON.stringify({ type: "phase", phase: "flying", round: 1 }));
+    expect(changes(ctx)).toEqual([]);
+    expect(ctx.setAlarms.length).toBe(alarms);
+    expect(ws.deserializeAttachment()).toMatchObject({ phase: "flying", phaseRound: 1 });
+    expect(ws.lastMessage()).toMatchObject({
+      type: "room",
+      view: { players: [{ own: true, phase: "flying" }] },
+    });
+    await room.webSocketMessage(ws, JSON.stringify({ type: "phase", phase: "gate", round: 1 }));
+    expect(ws.lastMessage()).toMatchObject({ type: "refused", reason: "phaseBackwards" });
+  });
+
+  it("does not move the alarm later, and sets it again when it rings too early", async () => {
+    const { ctx, room } = await joinFirst();
+    expect(ctx.alarmMs).toBe(T0 + 10_001);
+    const alarms = ctx.setAlarms.length;
+    ctx.statements.length = 0;
+    vi.setSystemTime(T0 + 10_001);
+    await room.alarm();
+    expect(ctx.alarmMs).toBe(T0 + ROOM.IDLE_ROOM_MS);
+    expect(ctx.setAlarms.length).toBe(alarms + 1);
+    expect(changes(ctx)).toEqual([]);
+  });
+
+  it("closes a connection that changes the lobby more than 30 times in a minute", async () => {
+    const { ctx, room, ws } = await joinFirst();
+    const times = [
+      ...Array.from({ length: 15 }, (_value, i) => T0 + 100 + i),
+      ...Array.from({ length: 15 }, (_value, i) => T0 + 10_115 + i),
+    ];
+    await sendReadyChanges(room, ws, times, false);
+    expect(ws.closeCalls).toEqual([]);
+    expect(stored(ctx)).toMatchObject({ players: [{ ready: false, connected: true }] });
+    vi.setSystemTime(T0 + 10_130);
+    await room.webSocketMessage(ws, JSON.stringify({ type: "ready", ready: true }));
+    expect(ws.closeCalls.at(-1)?.code).toBe(ROOM_CLOSE_CODES.lobby);
+    expect(stored(ctx)).toMatchObject({ players: [{ ready: false, connected: false }] });
+  });
+
+  it("refuses more connections than sockets, and more than four that have not said hello", async () => {
+    const pendingRoom = await openRoom();
+    await Promise.all(Array.from({ length: 4 }, (_value, i) => connect(pendingRoom.ctx, pendingRoom.room, T0 + i)));
+    const refused = await pendingRoom.room.fetch(
+      new Request(`https://game.example/api/rooms/${CODE}`, { headers: { Upgrade: "websocket" } }),
+    );
+    expect(refused.status).toBe(429);
+    expect(await refused.json()).toEqual({ error: "tooMany" });
+    const first = pendingRoom.ctx.sockets[0];
+    if (first === undefined) throw new Error("no first connection");
+    await hello(pendingRoom.room, first, KEY1, "Ala", T0 + 10);
+    const accepted = await connect(pendingRoom.ctx, pendingRoom.room, T0 + 20);
+    expect(accepted.readyState).toBe(accepted.OPEN);
+
+    const full = await openRoom();
+    await joinPlayers(full.ctx, full.room, ROOM.MAX_PLAYERS);
+    const firstKey = `${"A".repeat(42)}0`;
+    await replacePlayer(full.ctx, full.room, firstKey, ROOM.MAX_SOCKETS - ROOM.MAX_PLAYERS);
+    expect(full.ctx.getWebSockets()).toHaveLength(ROOM.MAX_SOCKETS);
+    const tooMany = await full.room.fetch(
+      new Request(`https://game.example/api/rooms/${CODE}`, { headers: { Upgrade: "websocket" } }),
+    );
+    expect(tooMany.status).toBe(429);
+  });
+
+  it("wakes for the earliest hello deadline and closes the silent connection", async () => {
+    const { ctx, room } = await openRoom();
+    const silent = await connect(ctx, room, T0);
+    expect(ctx.alarmMs).toBe(T0 + 10_001);
+    vi.setSystemTime(T0 + 10_000);
+    await room.alarm();
+    expect(silent.closeCalls).toEqual([]);
+    vi.setSystemTime(T0 + 10_001);
+    await room.alarm();
+    expect(silent.closeCalls.at(-1)?.code).toBe(ROOM_CLOSE_CODES.noHello);
+  });
+
+  it("holds a silent loss no longer than 40 s after the last ping and wakes in time", async () => {
+    const { ctx, room, ws: host } = await joinFirst();
+    const guest = await connect(ctx, room, T0);
+    await hello(room, guest, KEY2, "Ola", T0);
+    vi.setSystemTime(T0 + 2000);
+    await room.webSocketMessage(host, JSON.stringify({ type: "start" }));
+    ctx.ping(host, T0 + 10_000);
+    ctx.ping(guest, T0 + 10_000);
+    vi.setSystemTime(T0 + 10_001);
+    await room.alarm();
+    expect(ctx.alarmMs).toBe(T0 + 10_000 + 25_001);
+    vi.setSystemTime(T0 + 10_000 + 25_001);
+    await room.alarm();
+    expect(guest.closeCalls.at(-1)?.code).toBe(ROOM_CLOSE_CODES.lost);
+    expect(stored(ctx)).toMatchObject({
+      phase: "round",
+      players: [
+        { name: "Ala", connected: false, holdUntilMs: T0 + 10_000 + 40_000 },
+        { name: "Ola", connected: false, holdUntilMs: T0 + 10_000 + 40_000 },
+      ],
+    });
+    expect(ctx.alarmMs).toBe(T0 + 10_000 + 40_000);
+    vi.setSystemTime(T0 + 10_000 + 40_000);
+    await room.alarm();
+    expect(stored(ctx)).toMatchObject({ phase: "between" });
+  });
+
+  it("deletes the room without writing the ended state and retries after a failed deletion", async () => {
+    const { ctx, room } = await joinFirst();
+    vi.setSystemTime(T0 + ROOM.IDLE_ROOM_MS);
+    ctx.statements.length = 0;
+    const spy = vi.mocked(console.error).mockImplementation(() => undefined);
+    const deleteFail = vi.spyOn(ctx.storage, "deleteAll").mockRejectedValueOnce(new Error("no storage"));
+    await room.alarm();
+    expect(ctx.deleted).toBe(0);
+    expect(stored(ctx)).not.toBeNull();
+    expect(changes(ctx).filter((query) => !query.startsWith("SELECT"))).toEqual([]);
+    expect(spy).toHaveBeenCalled();
+    await room.alarm();
+    expect(ctx.deleted).toBe(1);
+    expect(ctx.database.prepare("SELECT name FROM sqlite_master").all()).toEqual([]);
+    deleteFail.mockRestore();
+    spy.mockRestore();
+  });
+
+  it("deletes an unreadable room row and frees its code", async () => {
+    const { ctx } = await openRoom();
+    ctx.database.prepare("UPDATE room SET content = ? WHERE id = 1").run("{not room");
+    const fresh = new MultiplayerRoom(ctx, {});
+    const missing = await fresh.fetch(
+      new Request(`https://game.example/api/rooms/${CODE}`, { headers: { Upgrade: "websocket" } }),
+    );
+    expect(missing.status).toBe(404);
+    expect(ctx.database.prepare("SELECT COUNT(*) AS n FROM room").get()).toEqual({ n: 0 });
+    expect(await fresh.create(HILL, T0 + 10)).toBe(true);
+    expect(stored(ctx)).toMatchObject({ code: CODE, hillId: HILL });
+  });
+});
+
+describe("the network row budget", () => {
+  it("takes 5000 rows a day and starts again on the next day", () => {
+    const ctx = createFakeDurableObjectState("network");
+    const budget = new RoomBudget(ctx, {});
+    const day = 1_700_000_000_000;
+    const takes = ROOM.MAX_NETWORK_ROWS_PER_DAY / 2;
+    for (let i = 0; i < takes; i++) expect(budget.take(2, day)).toBe(true);
+    expect(budget.take(2, day)).toBe(false);
+    expect(budget.take(2, day + 86_400_000)).toBe(true);
   });
 });
 
@@ -434,7 +731,7 @@ describe("the Worker entry", () => {
     );
     expect(made.status).toBe(200);
     const body = (await made.json()) as unknown;
-    expect(field(body, "code")).toMatch(/^[34679ACDEFGHJKMNPQRTUVWXY]{5}$/);
+    expect(field(body, "code")).toMatch(/^[34679ACDEFGHJKMNPQRTUVWXY]{6}$/);
     expect(made.headers.get("Cache-Control")).toBe("no-store");
     expect(keys).toEqual(["203.0.113.7"]);
     expect(rooms.size).toBe(1);

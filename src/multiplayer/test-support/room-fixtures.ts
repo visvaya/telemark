@@ -1,4 +1,5 @@
 import { CHALLENGE_REVISION } from "../../challenge/challenge-rules";
+import { challengeHill } from "../../challenge/jump-check";
 import type { JumpCheck } from "../../challenge/jump-check";
 import { ROOM_PHASES } from "../room-protocol";
 import { ROOM } from "../room-rules";
@@ -36,11 +37,19 @@ const fakeCheck = (_hillId: string, _seed: number, inputs: string): JumpCheck =>
 };
 
 export function depsAt(nowMs: number, overrides: Partial<RoomDeps> = {}): RoomDeps {
-  return { nowMs, newSeed: SEED, revision: CHALLENGE_REVISION, checkJump: fakeCheck, ...overrides };
+  return {
+    nowMs,
+    newSeed: SEED,
+    revision: CHALLENGE_REVISION,
+    checkJump: fakeCheck,
+    isHill: (hillId) => challengeHill(hillId) !== null,
+    framesOf: (inputs) => JUMPS[inputs]?.frames ?? null,
+    ...overrides,
+  };
 }
 
 export function newRoom(nowMs = T0): RoomState {
-  return createRoom("ACDEF", HILL, nowMs);
+  return createRoom("ACDEFG", HILL, nowMs);
 }
 
 export function helloEvent(
@@ -109,7 +118,6 @@ function isRoomJump(v: unknown): v is RoomJump {
 
 function isRoomPlayer(v: unknown): v is RoomPlayer {
   if (!isObject(v)) return false;
-  const phase = v["phase"];
   const jumps = v["jumps"];
   return (
     isText(v["id"]) &&
@@ -121,7 +129,6 @@ function isRoomPlayer(v: unknown): v is RoomPlayer {
     typeof v["ready"] === "boolean" &&
     isNumber(v["joinedAtMs"]) &&
     isNumber(v["joinsFromRound"]) &&
-    (phase === null || phase === "gate" || phase === "flying") &&
     Array.isArray(jumps) &&
     jumps.every((jump) => jump === null || isRoomJump(jump))
   );
