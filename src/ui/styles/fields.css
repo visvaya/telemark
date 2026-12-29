@@ -203,9 +203,10 @@
 }
 
 .screen-frame .stepper-value {
-  flex: 1 1 auto;
+  flex: 1 1 0;
   min-width: 0;
   text-align: center;
+  overflow-wrap: anywhere;
   font-size: var(--row-second-size);
   line-height: 1.25;
   color: var(--tone-white);
@@ -223,6 +224,13 @@
   font-family: var(--font-screen);
   font-size: var(--row-size);
   line-height: 1.25;
+}
+
+/* The longest name of a country fits its list on the narrowest phone. */
+@media (max-width: 359px) {
+  .screen-frame .pixel-select {
+    font-size: 20px;
+  }
 }
 
 .screen-frame .pixel-select:focus-visible {

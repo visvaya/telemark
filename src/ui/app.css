@@ -143,6 +143,14 @@ html {
   overscroll-behavior-y: none;
 }
 
+/* Where a long word does not fit a narrow line, a browser that knows its language divides it with a hyphen. */
+@media (max-width: 1099px) {
+  html {
+    hyphens: auto;
+    hyphenate-limit-chars: 9 4 4;
+  }
+}
+
 /*
  * What the page holds before the game starts (index.html). It stays hidden for a moment, so a normal start
  * never shows it; it remains when a script of the game could not be fetched.

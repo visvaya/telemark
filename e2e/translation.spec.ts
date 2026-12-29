@@ -111,10 +111,19 @@ const misfits = async (page: Page): Promise<string[]> => [
   ...(await clippedChoices(page)),
 ];
 
-for (const language of ["de", "fi"] as const) {
-  test.describe(`on a phone in ${language}`, () => {
-    test.skip(({ traits }) => !PHONE_PROJECTS.has(traits.project), "the phones, and Firefox at their size");
-    test.use({ locale: LOCALES[language], viewport: PHONE });
+/** German has the longest words, so it also stands at the narrowest phone and at an upright tablet, in one engine. */
+const ONE_PROJECT = new Set(["android-portrait"]);
+const TIGHT_SIZES = [
+  { name: "a phone", viewport: PHONE, language: "de", projects: PHONE_PROJECTS },
+  { name: "a phone", viewport: PHONE, language: "fi", projects: PHONE_PROJECTS },
+  { name: "the narrowest phone", viewport: { width: 320, height: 640 }, language: "de", projects: ONE_PROJECT },
+  { name: "an upright tablet", viewport: { width: 820, height: 1180 }, language: "de", projects: ONE_PROJECT },
+] as const;
+
+for (const { name, viewport, language, projects } of TIGHT_SIZES) {
+  test.describe(`on ${name} in ${language}`, () => {
+    test.skip(({ traits }) => !projects.has(traits.project), "the projects named for the size");
+    test.use({ locale: LOCALES[language], viewport });
 
     describeTours((tour) => {
       test("fits the screen", async ({ page, traits }) => {

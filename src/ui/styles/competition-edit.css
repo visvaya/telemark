@@ -64,6 +64,7 @@
 }
 
 .choice-row {
+  flex-wrap: nowrap;
   justify-content: flex-start;
   gap: 12px;
   cursor: pointer;

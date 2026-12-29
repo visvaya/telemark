@@ -249,6 +249,13 @@
   }
 }
 
+/* An upright tablet has no room for a fall beside its distance and the button that shows the jump. */
+@media (min-width: 768px) and (max-width: 899px) {
+  .challenge-table .challenge-distance {
+    white-space: normal;
+  }
+}
+
 /* Below a computer's width the two columns would squeeze a long fall's distance; the day stands in one column. */
 @media (min-width: 768px) and (max-width: 1199px) {
   .challenge-start-columns,

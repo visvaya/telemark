@@ -279,14 +279,12 @@
 
 .hill-details-list {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-columns: minmax(min-content, auto) minmax(0, 1fr);
   gap: 10px 16px;
   margin: 0 0 20px;
 }
 
 .screen-frame .hill-details-list dt {
-  min-width: 0;
-  overflow-wrap: anywhere;
   color: var(--tone-grey);
   font-palette: --tone-grey;
   font-family: var(--font-screen);
@@ -341,6 +339,17 @@
   .training-details .training-back {
     margin-top: 0;
     padding-top: 12px;
+  }
+}
+
+/* The number of the page ends the line here, at the content edge that the frames of the buttons stand outside of. */
+@media (max-width: 359px) {
+  .hill-page-number {
+    margin-right: var(--row-outset);
+  }
+
+  .screen-frame .hill-details-list :is(dt, dd) {
+    font-size: var(--row-second-size);
   }
 }
 

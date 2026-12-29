@@ -4,9 +4,9 @@ import type { Page } from "@playwright/test";
  * Looks at the page as laid out and lists what a player would see as broken: a page that scrolls sideways, an
  * element that sticks out of the page, text cut off by its box or spilling out of it, and blocks drawn on top of
  * one another. An empty list means the layout holds. Elements hidden for screen readers only (`.sr-only`) are
- * left out: they are one pixel large by design, and a rule that draws one is a problem of its own. So is a text marked `data-ellipsis` that ends in an ellipsis where it
- * has no room (a name in the competition table): it keeps its full form for screen readers, and the full name shows
- * elsewhere in the game.
+ * left out: they are one pixel large by design, and a rule that draws one is a problem of its own. Left out too is a
+ * text marked `data-ellipsis` that ends in an ellipsis where it has no room (a name in the competition table): it keeps
+ * its full form for screen readers, and the full name shows elsewhere in the game.
  */
 export async function layoutProblems(page: Page): Promise<string[]> {
   return [
@@ -31,10 +31,10 @@ function drawnHiddenTexts(page: Page): Promise<string[]> {
 }
 
 /**
- * Rows of a competition's or the daily table that leave the columns of their header, and neighbouring values on one
- * line closer than a readable gap, and values that end beside the end of their header or of the table. The rows may be grids of their own, so one rule for a phone's two lines left in
- * force on a computer moves every value under another header. Only a header drawn in one line names columns; the two
- * lines of a phone do not.
+ * Rows of a competition's or the daily table that leave the columns of their header, neighbouring values on one
+ * line closer than a readable gap, and values that end beside the end of their header or of the table. The rows may
+ * be grids of their own, so one rule for a phone's two lines left in force on a computer moves every value under
+ * another header. Only a header drawn in one line names columns; the two lines of a phone do not.
  */
 function columnProblems(page: Page): Promise<string[]> {
   return page.evaluate(() => {
@@ -75,7 +75,7 @@ function columnProblems(page: Page): Promise<string[]> {
         const first = cells[index] ?? second;
         const gaps = drawn(first).flatMap((a) =>
           drawn(second)
-            .filter((b) => Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1)
+            .filter((b) => Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > Math.min(a.height, b.height) / 2)
             .map((b) => b.left - a.right),
         );
         const gap = gaps.length === 0 ? null : Math.min(...gaps);
@@ -89,9 +89,9 @@ function columnProblems(page: Page): Promise<string[]> {
     return Array.from(document.querySelectorAll(".contest-table, .challenge-table")).flatMap((table) => {
       const header = table.querySelector("thead tr");
       const columns = header === null ? [] : boxes(header);
-      if (columns.length === 0 || !inOneLine(columns)) return [];
       const rowSelector = table.matches(".challenge-table") ? "tbody .challenge-row" : "tbody .contest-row";
       const rows = Array.from(table.querySelectorAll("tbody tr"));
+      if (columns.length === 0 || !inOneLine(columns)) return rows.flatMap(closeValues);
       return [
         ...Array.from(table.querySelectorAll(rowSelector)).flatMap((row) => {
           const cells = boxes(row);
