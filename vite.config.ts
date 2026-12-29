@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import legacy from "@vitejs/plugin-legacy";
 import react from "@vitejs/plugin-react";
 import type { BuildEnvironmentOptions, Plugin } from "vite";
@@ -54,7 +55,7 @@ function errorReports(dsn: string): Plugin[] {
 /**
  * Where coverage is measured: where a wrong value does not crash anything but silently gives wrong results. The
  * simulation, the save with records and replays, the hill format with its checks, the reading of the player's files
- * of the original game, the game logic around the jump, and the daily challenge with its server.
+ * of the original game, the game logic around the jump, the daily challenge with its server, and multiplayer rooms.
  */
 const MEASURED_DIRS = [
   "src/sim",
@@ -63,6 +64,7 @@ const MEASURED_DIRS = [
   "src/original",
   "src/game",
   "src/challenge",
+  "src/multiplayer",
   "src/server",
 ];
 
@@ -125,6 +127,10 @@ export default defineConfig(({ mode }) => ({
     ...(mode === SINGLE_FILE_MODE ? SINGLE_FILE_BUILD : SERVED_BUILD),
   },
   test: {
+    // Tests run the server's Durable Object classes in Node, where the host's module is replaced by a stand-in.
+    alias: {
+      "cloudflare:workers": fileURLToPath(new URL("./src/server/test-support/cloudflare-workers.ts", import.meta.url)),
+    },
     include: TEST_PART === "measured" ? MEASURED_DIRS.map((dir) => `${dir}/**/*.test.ts`) : ["src/**/*.test.ts"],
     // The slow tier of the hill checks (the same verdict on three disjoint seed sets) runs only through
     // `pnpm test:hills-stability`, which sets this variable; every other run leaves it out.
@@ -163,6 +169,7 @@ export default defineConfig(({ mode }) => ({
         "src/original/**": { statements: 86, branches: 73, functions: 87, lines: 86 },
         "src/game/**": { statements: 94, branches: 89, functions: 95, lines: 96 },
         "src/challenge/**": { statements: 96, branches: 95, functions: 98, lines: 98 },
+        "src/multiplayer/**": { statements: 96, branches: 95, functions: 98, lines: 98 },
         "src/server/**": { statements: 82, branches: 82, functions: 67, lines: 83 },
       },
     },

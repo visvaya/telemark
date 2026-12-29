@@ -307,9 +307,9 @@
       }
     },
     {
-      // The rules of the daily challenge and its server decide from what they are given: the clock and the draws
-      // come in as parameters, and only the entry of the host (worker.ts) reads them.
-      "files": ["src/challenge/**", "src/server/**"],
+      // The rules of the daily challenge, multiplayer rooms and the server decide from what they are given: the
+      // clock and the draws come in as parameters, and only the entry of the host (worker.ts) reads them.
+      "files": ["src/challenge/**", "src/multiplayer/**", "src/server/**"],
       "excludeFiles": ["src/server/worker.ts", "**/*.test.ts", "**/test-support/**"],
       "rules": {
         "no-restricted-imports": [

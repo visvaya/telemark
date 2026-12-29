@@ -1,0 +1,69 @@
+import type { RoomPhase } from "./room-protocol";
+import { ROOM } from "./room-rules";
+import type { RoomJump, RoomPlayer, RoomState } from "./room";
+
+export const roundDeadlineMs = (state: RoomState): number | null =>
+  state.roundStartedAtMs === null ? null : state.roundStartedAtMs + ROOM.ROUND_MS;
+
+export const isParticipant = (player: RoomPlayer, round: number): boolean => player.joinsFromRound <= round;
+
+export const jumpAt = (player: RoomPlayer, round: number): RoomJump | null => player.jumps[round - 1] ?? null;
+
+/** Whether a participant has not jumped and still holds up the end of the round. */
+function isPending(player: RoomPlayer, round: number, nowMs: number): boolean {
+  if (!isParticipant(player, round) || jumpAt(player, round) !== null) return false;
+  if (player.connected) return true;
+  return player.holdUntilMs !== null && nowMs < player.holdUntilMs;
+}
+
+function endRound(state: RoomState, nowMs: number): RoomState {
+  const phase: RoomPhase = state.round >= ROOM.ROUND_COUNT ? "finished" : "between";
+  return {
+    ...state,
+    phase,
+    nextRoundAtMs: phase === "between" ? nowMs + ROOM.NEXT_ROUND_MS : null,
+    roundStartedAtMs: null,
+    roundSeed: null,
+    lossCheckAtMs: null,
+    players: state.players.map((player) => (player.holdUntilMs === null ? player : { ...player, holdUntilMs: null })),
+  };
+}
+
+/** Ends a running round once nobody holds it up any more or its deadline has come. */
+export function finishRoundIfDone(state: RoomState, nowMs: number): RoomState {
+  if (state.phase !== "round") return state;
+  const deadline = roundDeadlineMs(state);
+  if (deadline !== null && nowMs >= deadline) return endRound(state, nowMs);
+  const round = state.round;
+  return state.players.some((player) => isPending(player, round, nowMs)) ? state : endRound(state, nowMs);
+}
+
+export function startRound(state: RoomState, round: number, nowMs: number, seed: number): RoomState {
+  return {
+    ...state,
+    phase: "round",
+    nextRoundAtMs: null,
+    round,
+    roundStartedAtMs: nowMs,
+    roundSeed: seed,
+    lossCheckAtMs: nowMs + ROOM.LOSS_CHECK_MS,
+    leaderActAtMs: nowMs,
+    players: state.players.map((player) => ({
+      ...player,
+      holdUntilMs: null,
+      ready: false,
+      readyAtMs: null,
+    })),
+  };
+}
+
+export function expiredHolds(state: RoomState, nowMs: number): RoomState {
+  const expired = state.players.some((player) => player.holdUntilMs !== null && nowMs >= player.holdUntilMs);
+  if (!expired) return state;
+  return {
+    ...state,
+    players: state.players.map((player) =>
+      player.holdUntilMs !== null && nowMs >= player.holdUntilMs ? { ...player, holdUntilMs: null } : player,
+    ),
+  };
+}

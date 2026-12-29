@@ -1,6 +1,6 @@
 # Release, offline mode and deployment
 
-The game is a set of static files, with a small server for the daily challenge alone (`docs/daily-challenge.md`).
+The game is a set of static files, with a small server for the daily challenge (`docs/daily-challenge.md`) and multiplayer rooms (`docs/multiplayer-rooms.md`).
 There are no accounts, visits are counted without cookies (README, "Privacy"), and the player's settings, records and
 files stay in the browser. This document describes what a release
 consists of, how the game works without a network and how it updates for the player, how a release reaches the
@@ -21,7 +21,7 @@ deployed:
 | `sw.js` | service worker with the list of the release's files and their SHA-256 hashes |
 | `_headers` | response headers for the hosting; the host does not serve this file |
 
-Next to it the build makes `dist-server/worker.js`, the server of the daily challenge, and `dist.sha256`: the hashes
+Next to it the build makes `dist-server/worker.js`, the server of the daily challenge and multiplayer rooms, and `dist.sha256`: the hashes
 of all files of both directories in the `sha256sum --check` format.
 
 Order of the release step: the bundler's output and the files from `public/` are the input; from them the
@@ -199,8 +199,9 @@ Repository settings the workflow uses:
 | `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` | secrets of the `production` environment | publication and rollback; the environment is restricted to the `master` branch |
 
 A pull request that changes `deploy/`, the server, what the server is built from or the workflow checks the tool
-without credentials: installation from the lockfile, `wrangler deploy --dry-run` on the built package and one attempt
-played against the server on the runner (`scripts/check-challenge-server.mjs`).
+without credentials: installation from the lockfile, `wrangler deploy --dry-run` on the built package, one attempt of
+the challenge and two rounds of a room played against the server on the runner (`scripts/check-challenge-server.mjs`,
+`scripts/check-room-server.mjs`).
 
 ## Rolling back a release
 
@@ -222,8 +223,9 @@ earlier release, and the page pointed to its script, which responded with code 2
 A rollback has a floor: the host refuses to restore a version from before a change of the Durable Object classes
 (`migrations` in `deploy/wrangler.jsonc`;
 [Rollbacks, Bindings](https://developers.cloudflare.com/workers/versions-and-deployments/rollbacks/#bindings), read
-2026-12-25). The first release with the server is therefore the oldest one a rollback can reach. To go back
-further, revert the change in the code, keep the class and its migration, and publish that as a new version.
+2026-12-25). The newest such change is the list of multiplayer rooms (migration `v4`), so the first
+release with it is the oldest one a rollback can reach. To go back further, revert the change in the code, keep the
+class and its migration, and publish that as a new version.
 
 Effects for players: the save is not touched. A player who already has the newer release gets the older one as
 the next update, after closing all game windows. A rollback does not remove copies already running offline. The
@@ -284,6 +286,7 @@ node scripts/serve-dist.mjs             # dist/ at http://127.0.0.1:4317, with t
 node scripts/check-deployment.mjs http://127.0.0.1:4317   # the same check as after a deployment
 node scripts/monitor-deployment.mjs <game address>        # what the Monitor workflow does; reads only
 node scripts/check-challenge-server.mjs # one attempt against the built server, in the host's runtime
+node scripts/check-room-server.mjs      # two rounds of a room against the built server, in the host's runtime
 node scripts/make-icons.mjs             # icons anew, after a change of the picture (src/pwa/icon-picture.ts)
 node scripts/export-screen-glyphs.mjs glyphs.json   # screen font anew, after a change of src/render/pixel-font.ts,
 uv run python tools/font/make_screen_font.py glyphs.json src/ui/fonts/telemark-screen.woff2   # then this step

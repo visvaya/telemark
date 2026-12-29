@@ -55,6 +55,9 @@ test("the deployment tool is tried only by a pull request that changes it, the s
   assert.equal(pr([".github/workflows/ci.yml"]).deployTool, true);
   assert.equal(pr([".github/actions/gitleaks/action.yml"]).deployTool, true);
   assert.equal(pr(["src/server/worker.ts"]).deployTool, true);
+  assert.equal(pr(["src/multiplayer/room.ts"]).deployTool, true);
+  assert.equal(pr(["scripts/check-room-server.mjs"]).deployTool, true);
+  assert.equal(pr(["scripts/lib/check-server.mjs"]).deployTool, true);
   assert.equal(pr(["src/sim/jump-logic.ts"]).deployTool, true);
   assert.equal(pr(["vite.server.config.ts"]).deployTool, true);
   assert.equal(pr(["pnpm-lock.yaml"]).deployTool, true);

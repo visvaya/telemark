@@ -1,0 +1,110 @@
+import { describe, expect, it } from "vitest";
+
+import { ROOM, evenBelow, readRoomCode, roomCode } from "./room-rules";
+
+const FORBIDDEN = new Set(Array.from("0O1IL5S82Z"));
+
+describe("the rules of a room", () => {
+  it("names every limit with its unit", () => {
+    expect(ROOM.MAX_PLAYERS).toBe(16);
+    expect(ROOM.DEFAULT_PLACES).toBe(8);
+    expect(ROOM.ROUND_COUNT).toBe(2);
+    expect(ROOM.ROUND_MS).toBe(90_000);
+    expect(ROOM.IDLE_ROOM_MS).toBe(30 * 60_000);
+    expect(ROOM.CODE_CHARS).toBe(6);
+    expect(ROOM.LOBBY_DISCONNECT_MS).toBe(60_000);
+    expect(ROOM.ROUND_DISCONNECT_MS).toBe(15_000);
+    expect(ROOM.MAX_SOCKETS).toBe(32);
+    expect(ROOM.MAX_CLOSING_SOCKETS).toBe(64);
+    expect(ROOM.MAX_ROWS_PER_DAY).toBe(50_000);
+    expect(ROOM.MAX_NETWORK_ROWS_PER_DAY).toBe(10_000);
+    expect(ROOM.PROTOCOL).toBe(1);
+  });
+
+  it("has an alphabet of capital letters and digits without the confusable ones", () => {
+    const alphabet = Array.from(ROOM.CODE_ALPHABET);
+    expect(new Set(alphabet).size).toBe(alphabet.length);
+    expect(alphabet.every((ch) => /^[A-Z0-9]$/.test(ch))).toBe(true);
+    expect(alphabet.filter((ch) => FORBIDDEN.has(ch))).toEqual([]);
+  });
+
+  it("draws a code of six characters below the alphabet size", () => {
+    const asked: number[] = [];
+    const random = (below: number): number => {
+      asked.push(below);
+      return (below - 1) % below;
+    };
+    const code = roomCode(random);
+    expect(code).toBe("YYYYYY");
+    expect(asked).toEqual([25, 25, 25, 25, 25, 25]);
+  });
+
+  it("draws only characters of the alphabet", () => {
+    let state = 7;
+    const random = (below: number): number => {
+      state = (state * 1103515245 + 12345) % 0x80000000;
+      return state % below;
+    };
+    for (let i = 0; i < 100; i++) {
+      const code = roomCode(random);
+      expect(code).toHaveLength(ROOM.CODE_CHARS);
+      expect(Array.from(code).every((ch) => ROOM.CODE_ALPHABET.includes(ch))).toBe(true);
+    }
+  });
+
+  it.each([
+    ["ACDEFG", "ACDEFG"],
+    ["acdefg", "ACDEFG"],
+    [" a c d e f g ", "ACDEFG"],
+    ["ac-de-fg", "ACDEFG"],
+    ["A-C D-E F-G", "ACDEFG"],
+    ["\tACDEFG\n", "ACDEFG"],
+  ])("reads %j as %s", (typed, normal) => {
+    expect(readRoomCode(typed)).toBe(normal);
+  });
+
+  it.each([
+    ["nothing", null],
+    ["a number", 123456],
+    ["an object", { code: "ACDEFG" }],
+    ["too short", "ACDEF"],
+    ["too long", "ACDEFGH"],
+    ["a forbidden zero", "ACD0FG"],
+    ["a forbidden letter O", "ACDOFG"],
+    ["a forbidden one", "ACD1FG"],
+    ["a forbidden letter I", "ACDIFG"],
+    ["a forbidden letter L", "ACDLFG"],
+    ["a forbidden five", "ACD5FG"],
+    ["a forbidden letter S", "ACDSFG"],
+    ["a forbidden eight", "ACD8FG"],
+    ["a forbidden letter B", "ACDBFG"],
+    ["a forbidden two", "ACD2FG"],
+    ["a forbidden letter Z", "ACDZFG"],
+    ["a punctuation mark", "ACD!FG"],
+    ["an underscore", "ACD_FG"],
+  ])("reads %s as no code", (_what, typed) => {
+    expect(readRoomCode(typed)).toBeNull();
+  });
+});
+
+describe("the rows of rooms in a day", () => {
+  it("keeps one network's grant below the day's whole allowance", () => {
+    expect(ROOM.MAX_NETWORK_ROWS_PER_DAY).toBeLessThan(ROOM.MAX_ROWS_PER_DAY);
+    expect(ROOM.MAKE_ROOM_ROWS).toBeLessThan(ROOM.TOP_UP_ROWS);
+    expect(ROOM.LOW_ROWS).toBeLessThanOrEqual(ROOM.TOP_UP_ROWS);
+    expect(ROOM.LIST_REPORT_AFTER_MS + ROOM.IDLE_ROOM_MS).toBeLessThan(ROOM.LIST_EXPIRE_MS);
+  });
+});
+
+describe("evenBelow", () => {
+  it("draws again past the last full multiple, so that no value is likelier", () => {
+    // 2^32 = 25 * 171798691 + 21, so the last 21 draws would favour 0 to 20.
+    const draws = [2 ** 32 - 1, 2 ** 32 - 21, 2 ** 32 - 22];
+    expect(evenBelow(() => draws.shift() ?? 0, 25)).toBe(24);
+    expect(draws).toEqual([]);
+  });
+
+  it("keeps the first draw below that", () => {
+    expect(evenBelow(() => 51, 25)).toBe(1);
+  });
+});

@@ -5,58 +5,19 @@
 // Usage: node scripts/check-challenge-server.mjs
 //   (run after `pnpm build` and `pnpm install --frozen-lockfile` in deploy/; takes about half a minute, because the
 //   server takes no jump sooner than it lasts)
-import { spawn } from "node:child_process";
 import { randomBytes, randomUUID } from "node:crypto";
-import { mkdtempSync, rmSync } from "node:fs";
-import { createServer } from "node:net";
-import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
 import { setTimeout as wait } from "node:timers/promises";
 
 import { loadTypeScript } from "./lib/load-typescript.mjs";
 import { acceptNoArguments } from "./lib/no-arguments.mjs";
+import { FRAMES_PER_SECOND, MAX_DIFFERENCE, startServer, untilAnswers } from "./lib/check-server.mjs";
 
-const DEPLOY_DIR = resolve(import.meta.dirname, "..", "deploy");
-const TOOL = join(DEPLOY_DIR, "node_modules", "wrangler", "bin", "wrangler.js");
-const START_TIMEOUT_MS = 60_000;
-const POLL_INTERVAL_MS = 250;
-const FRAMES_PER_SECOND = 70;
-const MAX_DIFFERENCE = 0.001;
 /** The name the jump is given once it is in the table. */
 const NEW_NAME = "Nowe";
 
+const near = (a, b) => Math.abs(a - b) < MAX_DIFFERENCE;
+
 acceptNoArguments("Usage: node scripts/check-challenge-server.mjs");
-
-async function freePort() {
-  const probe = createServer();
-  await new Promise((done, failed) => {
-    probe.once("error", failed);
-    probe.listen(0, "127.0.0.1", done);
-  });
-  const { port } = probe.address();
-  await new Promise((done) => {
-    probe.close(done);
-  });
-  return port;
-}
-
-async function untilAnswers(address, server) {
-  const deadlineMs = Date.now() + START_TIMEOUT_MS;
-  while (Date.now() < deadlineMs) {
-    if (server.exitCode !== null) throw new Error(`the server stopped with exit code ${server.exitCode}`);
-    try {
-      // oxlint-disable-next-line no-await-in-loop -- one request at a time, until the server is up
-      const response = await fetch(address);
-      // oxlint-disable-next-line no-await-in-loop -- as above
-      if (response.ok) return await response.json();
-    } catch {
-      // Not listening yet.
-    }
-    // oxlint-disable-next-line no-await-in-loop -- as above
-    await wait(POLL_INTERVAL_MS);
-  }
-  throw new Error("the server did not answer in time");
-}
 
 async function playAttempt(origin, today) {
   const { pilotJump } = await loadTypeScript("src/challenge/test-support/pilot-jump.ts");
@@ -84,22 +45,11 @@ async function playAttempt(origin, today) {
 }
 
 async function main() {
-  const port = await freePort();
-  const stateDir = mkdtempSync(join(tmpdir(), "telemark-challenge-"));
-  const args = [TOOL, "dev", "--ip", "127.0.0.1", "--port", String(port), "--persist-to", stateDir];
-  const server = spawn(process.execPath, args, {
-    cwd: DEPLOY_DIR,
-    env: { ...process.env, CI: "true", NO_COLOR: "1", WRANGLER_SEND_METRICS: "false" },
-    stdio: ["ignore", "ignore", "inherit"],
-  });
-  const stopped = new Promise((done) => {
-    server.once("close", done);
-  });
+  const server = await startServer("telemark-challenge-");
   try {
-    const origin = `http://127.0.0.1:${port}`;
-    const today = await untilAnswers(`${origin}/api/challenge/today`, server);
+    const { origin } = server;
+    const today = await untilAnswers(`${origin}/api/challenge/today`, server.server);
     const { hillId, logic, result, table } = await playAttempt(origin, today);
-    const near = (a, b) => Math.abs(a - b) < MAX_DIFFERENCE;
     if (!near(result.distanceM, logic.distanceM) || !near(result.points, logic.points)) {
       console.error(
         `check-challenge-server: the server came to ${result.distanceM} m and ${result.points} points, ` +
@@ -118,9 +68,7 @@ async function main() {
     console.log(`check-challenge-server: ${hillId}, ${result.distanceM} m, ${result.points} points, as in the game`);
     return 0;
   } finally {
-    server.kill();
-    await stopped;
-    rmSync(stateDir, { recursive: true, force: true });
+    await server.stop();
   }
 }
 
