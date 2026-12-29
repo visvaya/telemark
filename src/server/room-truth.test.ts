@@ -207,7 +207,7 @@ describe("the list follows the room", () => {
     restore();
     const shown = field(storedRecord(made.ctx), "code");
     if (typeof shown !== "string") throw new TypeError("no room code");
-    expect(await world.list.object.resolveCode(shown, T0 + 30)).toBe(made.id);
+    expect(await world.list.object.resolveCode(shown)).toBe(made.id);
     const active = activeClaims(world.list.ctx);
     expect(active).toHaveLength(1);
     expect(field(active[0], "code")).toBe(shown);
@@ -318,5 +318,142 @@ describe("the list follows the room", () => {
     expect(await world.list.object.rooms(T0 + 40)).toEqual([]);
     expect(listMetaOf(world.list.ctx)["listed"]).toEqual([]);
     spyLog.mockRestore();
+  });
+
+  it("frees the code when the room is lost while it is being claimed", async () => {
+    const allowance = testAllowance();
+    const id = "7".repeat(32);
+    const ctx = createFakeDurableObjectState(id);
+    const room = new MultiplayerRoom(ctx, allowance.env);
+    const claimed = Promise.withResolvers<void>();
+    const original = allowance.list.remote.settle;
+    allowance.list.remote.settle = async (want, nowMs) => {
+      await original(want, nowMs);
+      claimed.resolve();
+      return new Promise<never>(() => undefined);
+    };
+    void room.create(createRequest(ctx, { codes: ["ACDEFG"] }));
+    await claimed.promise;
+    allowance.list.remote.settle = original;
+    expect(activeClaims(allowance.list.ctx)).toHaveLength(1);
+    const next = ctx.restart(false);
+    vi.setSystemTime(T0 + ROOM.IDLE_ROOM_MS + 1);
+    await new MultiplayerRoom(next, allowance.env).alarm();
+    await settleBackground(next);
+    expect(next.deleted).toBe(1);
+    expect(activeClaims(allowance.list.ctx)).toEqual([]);
+  });
+
+  it.each([
+    ["closed", "open"],
+    ["open", "closed"],
+  ] as const)("keeps a %s room listed as such when the answer to %s was lost", async (from, to) => {
+    const world = apiWorld();
+    const made = await makeRoomByApi(world.allowance, T0, { access: from });
+    const ws = await connect(made.ctx, made.room, T0 + 10);
+    await hello(made.room, ws, KEY1, "Ala", T0 + 10);
+    vi.mocked(console.error).mockImplementation(() => undefined);
+    const restore = world.list.loseNextSettle();
+    vi.setSystemTime(T0 + 20);
+    await made.room.webSocketMessage(ws, JSON.stringify({ type: "access", access: to }));
+    restore();
+    await settleBackground(made.ctx);
+    expect(storedRecord(made.ctx)).toMatchObject({ access: from });
+    expect(await world.list.object.rooms(T0 + 30)).toMatchObject([{ access: from }]);
+  });
+
+  it("keeps the row right when the leader's connection is replaced while the list is asked", async () => {
+    const world = apiWorld();
+    const made = await makeRoomByApi(world.allowance, T0, { access: "closed" });
+    const ws = await connect(made.ctx, made.room, T0 + 10);
+    await hello(made.room, ws, KEY1, "Ala", T0 + 10);
+    await settleBackground(made.ctx);
+    const second = await connect(made.ctx, made.room, T0 + 15);
+    const original = world.list.remote.settle;
+    const entered = Promise.withResolvers<void>();
+    const gate = Promise.withResolvers<void>();
+    world.list.remote.settle = async (want, nowMs) => {
+      world.list.remote.settle = original;
+      const answer = await original(want, nowMs);
+      entered.resolve();
+      await gate.promise;
+      return answer;
+    };
+    vi.setSystemTime(T0 + 20);
+    const asked = made.room.webSocketMessage(ws, JSON.stringify({ type: "access", access: "open" }));
+    await entered.promise;
+    const replaced = hello(made.room, second, KEY1, "Ala", T0 + 21);
+    gate.resolve();
+    await Promise.all([asked, replaced]);
+    await settleBackground(made.ctx);
+    const access = storedRecord(made.ctx)?.["access"];
+    expect(await world.list.object.rooms(T0 + 30)).toMatchObject([{ access }]);
+  });
+
+  it("writes no row of the list for a room nobody has joined for two minutes", async () => {
+    const world = apiWorld();
+    const made = await makeRoomByApi(world.allowance, T0, { access: "open" });
+    let { ctx } = made;
+    const late = T0 + ROOM.LIST_EMPTY_ROOM_MS + 1_000;
+    await world.list.object.rooms(late);
+    const before = world.list.ctx.rowsWritten;
+    const wake = async (left: number): Promise<void> => {
+      if (left === 0) return;
+      ctx = ctx.restart(false);
+      const room = new MultiplayerRoom(ctx, world.allowance.env);
+      const ws = await connect(ctx, room, late + 10 - left);
+      await room.webSocketClose(ws, 1000, "bye");
+      await settleBackground(ctx);
+      await world.list.object.rooms(late + 20);
+      return wake(left - 1);
+    };
+    await wake(3);
+    expect(world.list.ctx.rowsWritten).toBe(before);
+  });
+
+  it("lets the maker make another room after the list missed that they left", async () => {
+    const world = apiWorld();
+    const made = await makeRoomByApi(world.allowance, T0);
+    const maker = await connect(made.ctx, made.room, T0 + 10);
+    await hello(made.room, maker, KEY1, "Ala", T0 + 10);
+    const other = await connect(made.ctx, made.room, T0 + 11);
+    await hello(made.room, other, "B".repeat(43), "Ola", T0 + 11);
+    await settleBackground(made.ctx);
+    vi.mocked(console.error).mockImplementation(() => undefined);
+    const original = world.list.remote.settle;
+    world.list.remote.settle = () => Promise.reject(new Error("list down"));
+    vi.setSystemTime(T0 + 20);
+    await made.room.webSocketMessage(maker, JSON.stringify({ type: "leave" }));
+    await settleBackground(made.ctx);
+    world.list.remote.settle = original;
+    const [claim] = activeClaims(world.list.ctx);
+    const owner = claim?.["owner"];
+    if (typeof owner !== "string") throw new TypeError("the claim has no owner to clear");
+    expect(await made.room.endIfEmpty(owner, T0 + 30)).toBe(true);
+    expect(activeClaims(world.list.ctx)).toMatchObject([{ owner: null }]);
+  });
+
+  it("asks through a new stub after the list object was reset", async () => {
+    const world = apiWorld();
+    const working = world.allowance.env.ROOM_LIST.getByName;
+    const made = await makeRoomByApi(world.allowance, T0);
+    let reset = false;
+    world.allowance.env.ROOM_LIST.getByName = (name) => {
+      const stub = working(name);
+      const takenAfterReset = reset;
+      return {
+        ...stub,
+        settle: (want, nowMs) =>
+          reset && !takenAfterReset ? Promise.reject(new Error("broken stub")) : stub.settle(want, nowMs),
+      };
+    };
+    const room = new MultiplayerRoom(made.ctx, world.allowance.env);
+    const ws = await connect(made.ctx, room, T0 + 10);
+    await hello(room, ws, KEY1, "Ala", T0 + 10);
+    await settleBackground(made.ctx);
+    reset = true;
+    vi.setSystemTime(T0 + 20);
+    await room.webSocketMessage(ws, JSON.stringify({ type: "access", access: "open" }));
+    expect(storedRecord(made.ctx)).toMatchObject({ access: "open" });
   });
 });

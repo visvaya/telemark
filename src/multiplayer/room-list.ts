@@ -261,19 +261,19 @@ export function planSettle(
   const code = want.codes.find((candidate) => codeForRoom(codes, candidate, want.roomId, nowMs));
   if (code === undefined) return { answer: { ok: false, reason: "taken" } };
   const existing = listed.find((row) => row.id === want.roomId);
-  if (want.listed !== null && existing === undefined && listed.length >= ROOM.LIST_MAX_ROOMS) {
+  // A row that would be dropped as stale is not written, or every wake of its room would write it again.
+  const wantedRow = want.listed !== null && !isRowStale(want.listed, nowMs) ? want.listed : null;
+  if (wantedRow !== null && existing === undefined && listed.length >= ROOM.LIST_MAX_ROOMS) {
     return { answer: { ok: false, reason: "listFull" } };
   }
   const nextCodes = claimsWithoutRoom(codes, want.roomId, code, want.owner, nowMs);
   let nextListed = listed;
-  if (want.listed === null) {
+  if (wantedRow === null) {
     if (existing !== undefined) nextListed = listed.filter((row) => row.id !== want.roomId);
-  } else {
-    const wantedRow: ListedRoom = want.listed;
-    if (existing === undefined) nextListed = [...listed, wantedRow];
-    else if (wantedRow.revision >= existing.revision && !sameListed(existing, wantedRow)) {
-      nextListed = listed.map((row) => (row.id === want.roomId ? wantedRow : row));
-    }
+  } else if (existing === undefined) {
+    nextListed = [...listed, wantedRow];
+  } else if (!sameListed(existing, wantedRow)) {
+    nextListed = listed.map((row) => (row.id === want.roomId ? wantedRow : row));
   }
   const next: ListData = { ...base, codes: nextCodes, listed: nextListed };
   const answer: SettleAnswer = { ok: true, code };

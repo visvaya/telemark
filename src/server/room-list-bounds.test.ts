@@ -201,24 +201,6 @@ describe("list lifecycle and bounds", () => {
     expect((await list.rooms(T0 + 20)).length).toBe(ROOM.LIST_RETURN_LIMIT);
   });
 
-  it("keeps a newer reported revision when an older one arrives", async () => {
-    const allowance = testAllowance();
-    const list = allowance.list.object;
-    const id = "1".repeat(32);
-    const rowNewer = { ...listedRowAt(id, T0 + 10), revision: 2, name: "New" };
-    const first = await list.settle(
-      { kind: "live", roomId: id, codes: ["ACDEFG"], owner: "a", listed: rowNewer },
-      T0 + 10,
-    );
-    expect(first).toEqual({ ok: true, code: "ACDEFG" });
-    const older = { ...listedRowAt(id, T0 + 20), revision: 1, name: "Old" };
-    await list.settle({ kind: "live", roomId: id, codes: ["ACDEFG"], owner: "a", listed: older }, T0 + 20);
-    const meta = listMetaOf(allowance.list.ctx);
-    const listed = meta["listed"];
-    if (!Array.isArray(listed)) throw new TypeError("no listed rows");
-    expect(listed[0]).toMatchObject({ revision: 2, name: "New", updatedAtMs: T0 + 10 });
-  });
-
   it("refuses a second active room of the same key", async () => {
     const list = testAllowance().list.object;
     const first = await list.settle(

@@ -351,8 +351,8 @@ describe("races between turns and list calls", () => {
     world.list.remote.settle = original;
     expect(claimed).not.toBeNull();
     expect(made.ws.lastMessage()).toMatchObject({ type: "refused", reason: "notHost" });
-    expect(await world.list.object.resolveCode(made.code, T0 + 1_000)).toBe(made.id);
-    expect(await world.list.object.resolveCode(String(claimed), T0 + 1_000)).toBeNull();
+    expect(await world.list.object.resolveCode(made.code)).toBe(made.id);
+    expect(await world.list.object.resolveCode(String(claimed))).toBeNull();
     expect(
       await world.list.object.settle(
         { kind: "live", roomId: "f".repeat(32), codes: [String(claimed)], owner: "other", listed: null },
@@ -526,7 +526,7 @@ describe("list work is paid before the list is asked", () => {
     await settle(made.room.ctx);
     gate.restore();
     expect(storedState(made.room.ctx)).toMatchObject({ code: made.code });
-    expect(await world.list.object.resolveCode(made.code, T0 + 40)).toBe(made.id);
+    expect(await world.list.object.resolveCode(made.code)).toBe(made.id);
     const roomRows = made.room.ctx.rowsWritten - rowsBefore;
     expect(meterOf(made.room.ctx).spent - before - roomRows).toBe(2 * ROOM.LIST_CODE_ROWS);
   });
@@ -649,15 +649,15 @@ describe("code changes after a lost answer", () => {
     world.list.remote.settle = original;
     expect(made.ws.lastMessage()).toMatchObject({ type: "refused", reason: "failed" });
     expect(storedState(made.room.ctx)).toMatchObject({ code: made.code });
-    expect(await world.list.object.resolveCode(made.code, T0 + 40)).toBe(made.id);
+    expect(await world.list.object.resolveCode(made.code)).toBe(made.id);
     vi.setSystemTime(T0 + 50);
     await made.room.room.webSocketMessage(made.ws, JSON.stringify({ type: "newCode" }));
     const fresh = field(field(made.ws.lastMessage(), "view"), "code");
     expect(typeof fresh).toBe("string");
     expect(fresh).not.toBe(made.code);
     expect(storedState(made.room.ctx)).toMatchObject({ code: fresh });
-    expect(await world.list.object.resolveCode(String(fresh), T0 + 60)).toBe(made.id);
-    expect(await world.list.object.resolveCode(made.code, T0 + 60)).toBeNull();
+    expect(await world.list.object.resolveCode(String(fresh))).toBe(made.id);
+    expect(await world.list.object.resolveCode(made.code)).toBeNull();
     spy.mockRestore();
   });
 });

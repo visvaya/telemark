@@ -78,7 +78,7 @@ export function createRoomListStore({ sql, atomically }: RoomListStoreDeps) {
     return parseList(String(row["content"]));
   }
 
-  /** Writes `next` over `previous` in the one meta row, creating the table on the first write. */
+  /** Writes `next` as the one meta row, creating the table on the first write. */
   function write(next: ListData): void {
     atomically(() => {
       sql(META_SCHEMA);

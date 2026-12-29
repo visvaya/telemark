@@ -20,7 +20,6 @@ export interface ListTurnContext {
 
 export interface ListHost {
   readonly id: string;
-  readonly list: RemoteRoomList;
   logFailure: (error: unknown) => void;
   readState: () => RoomState | null;
   connections: (extra?: WebSocket) => TurnConnection[];
@@ -58,7 +57,6 @@ const sameWant = (a: SettleWant, b: SettleWant): boolean => JSON.stringify(a) ==
 
 /** The room's one settlement queue, its memory of the last settle and its one call at a time. */
 export interface RoomLink {
-  listOp: <T>(task: () => Promise<T>) => Promise<T>;
   settleProposal: (want: SettleWant, nowMs: number) => Promise<SettleAnswer>;
   settleStored: () => Promise<boolean>;
   settleGone: (nowMs: number) => Promise<void>;
@@ -67,7 +65,7 @@ export interface RoomLink {
 
 export function createRoomLink(
   id: string,
-  list: RemoteRoomList,
+  listNow: () => RemoteRoomList,
   readState: () => RoomState | null,
   logError: (error: unknown) => void,
   now: () => number,
@@ -85,7 +83,7 @@ export function createRoomLink(
   const settleProposal = (want: SettleWant, nowMs: number): Promise<SettleAnswer> =>
     listOp(async () => {
       try {
-        const answer = await list.settle(want, nowMs);
+        const answer = await listNow().settle(want, nowMs);
         settled = answer.ok ? settledWant(want, answer.code) : null;
         return answer;
       } catch (error) {
@@ -107,7 +105,7 @@ export function createRoomLink(
       const want = wantOf(state, id);
       if (settled !== null && sameWant(settled, want)) return true;
       try {
-        const answer = await list.settle(want, now());
+        const answer = await listNow().settle(want, now());
         if (!answer.ok) {
           settled = null;
           return false;
@@ -123,11 +121,11 @@ export function createRoomLink(
   const settleGone = (nowMs: number): Promise<void> =>
     listOp(async () => {
       const want: SettleWant = { kind: "gone", roomId: id };
-      const answer = await list.settle(want, nowMs);
+      const answer = await listNow().settle(want, nowMs);
       if (!answer.ok) throw new Error("the list refused to release the room");
       settled = want;
     });
-  return { listOp, settleProposal, settleStored, settleGone, noteSettled: (want) => (settled = want) };
+  return { settleProposal, settleStored, settleGone, noteSettled: (want) => (settled = want) };
 }
 
 /** Settles access and newCode: checks and payment, the proposed state, then the turn on fresh state. */
@@ -230,14 +228,12 @@ async function proposeAccess(
 ): Promise<boolean> {
   const want = wantOf(previewState, host.id, [previewState.code]);
   let answer: SettleAnswer | null = null;
-  let failed = false;
   try {
     answer = await host.settleProposal(want, nowMs);
   } catch (error) {
-    failed = true;
     host.logFailure(error);
   }
-  if (failed || answer === null) {
+  if (answer === null) {
     const alive = await host.turnNow(op, { options: { listFailed: true }, listPaid: true }, tasks);
     if (alive) await host.settleStored();
     return false;

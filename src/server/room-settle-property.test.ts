@@ -24,6 +24,9 @@ import {
 } from "./test-support/room-world";
 import { MultiplayerRoom } from "./worker";
 
+/** Enough histories for a wrong row to show: one that kept an older access showed at seed 220. */
+const SEEDS = 240;
+
 type Fault = "none" | "before" | "after";
 type Made = Awaited<ReturnType<typeof makeRoomByApi>>;
 type Socket = { ws: FakeWebSocket; player: number };
@@ -128,9 +131,9 @@ async function createHistory(seed: number): Promise<History> {
   const bindList = (next: RoomList): void => {
     rawSettle = (want, nowMs) => next.settle(want, nowMs);
     remote.settle = (want, nowMs) => settle(want, nowMs);
-    remote.resolveCode = (code, nowMs) => next.resolveCode(code, nowMs);
+    remote.resolveCode = (code) => next.resolveCode(code);
     remote.resolveOpen = (id, nowMs) => next.resolveOpen(id, nowMs);
-    remote.ownedBy = (owner, nowMs) => next.ownedBy(owner, nowMs);
+    remote.ownedBy = (owner) => next.ownedBy(owner);
     remote.rooms = (nowMs) => next.rooms(nowMs);
   };
   const history: History = {
@@ -316,12 +319,15 @@ async function runSteps(history: History, step: number): Promise<void> {
   }
   await flushBackground(history.ctx);
   check(history);
+  const isEvent = (kind <= 3 || kind === 9) && liveSockets(history).length > 0;
+  const state = readState(history.ctx);
+  const isPaid = state === null || state["listedReportedRevision"] === state["listedRevision"];
+  if (history.fault === "none" && isEvent && isPaid) expectListMatches(history);
   history.setFault("none");
-  await flushBackground(history.ctx);
   return runSteps(history, step + 1);
 }
 
-function expectedRowOf(state: Record<string, unknown>) {
+function expectedRowOf(state: Record<string, unknown>): Record<string, unknown> {
   const players = Array.isArray(state["players"]) ? state["players"] : [];
   const hostId = state["hostId"];
   const host = players.find((player): player is Record<string, unknown> => isRecord(player) && player["id"] === hostId);
@@ -369,7 +375,9 @@ function expectListMatches(history: History): void {
   const rows = rowsOf(history.allowance.list.ctx, roomId).map(projectRow);
   const expectedRows =
     state === null || state["ended"] === true || state["access"] === "hidden" ? [] : [expectedRowOf(state)];
-  expect(rows).toEqual(expectedRows);
+  // A row nobody has joined in time may be gone already, or wait for the next list operation to drop it.
+  const joined = Array.isArray(state?.["players"]) && state["players"].length > 0;
+  if (gone || joined) expect(rows, `seed ${history.seed}`).toEqual(expectedRows);
 }
 
 async function finishHistory(history: History): Promise<void> {
@@ -424,7 +432,7 @@ async function finishAndCheck(history: History): Promise<void> {
 }
 
 async function runSeeds(seed: number): Promise<number> {
-  if (seed > 12) return 0;
+  if (seed > SEEDS) return 0;
   const history = await createHistory(seed);
   await runSteps(history, 0);
   await finishHistory(history);
@@ -446,9 +454,9 @@ describe("the list follows the room over random histories", () => {
   it("makes the list say exactly what the room stores after faults stop, and leaves nothing behind", async () => {
     const spy = vi.mocked(console.error).mockImplementation(() => undefined);
     try {
-      expect(await runSeeds(1)).toBe(12);
+      expect(await runSeeds(1)).toBe(SEEDS);
     } finally {
       spy.mockRestore();
     }
-  }, 60_000);
+  }, 120_000);
 });

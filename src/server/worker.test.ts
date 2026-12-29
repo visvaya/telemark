@@ -667,13 +667,13 @@ describe("the corrected room server", () => {
   it("deletes what is left of an unreadable room and frees its code when its alarm rings", async () => {
     const allowance = testAllowance();
     const { ctx } = await openRoom(allowance);
-    expect(await allowance.list.object.resolveCode(CODE, T0)).toBe(ctx.id.name ?? "");
+    expect(await allowance.list.object.resolveCode(CODE)).toBe(ctx.id.name ?? "");
     ctx.database.prepare("UPDATE room SET content = ? WHERE id = 1").run("{not room");
     // The host has no alarm set while it runs the handler of one.
     vi.spyOn(ctx.storage, "getAlarm").mockResolvedValue(null);
     await new MultiplayerRoom(ctx, allowance.env).alarm();
     expect(ctx.deleted).toBe(1);
-    expect(await allowance.list.object.resolveCode(CODE, T0 + 1)).toBeNull();
+    expect(await allowance.list.object.resolveCode(CODE)).toBeNull();
   });
 
   it("deletes an unreadable room row and frees its code", async () => {

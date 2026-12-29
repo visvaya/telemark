@@ -652,7 +652,7 @@ describe("reports, races and named cases", () => {
     expect(response.status).toBe(404);
     expect(await response.json()).toEqual({ error: "notFound" });
     expect(await world.list.object.rooms(T0 + 30)).toEqual([]);
-    expect(await world.list.object.resolveCode(made.code, T0 + 30)).toBeNull();
+    expect(await world.list.object.resolveCode(made.code)).toBeNull();
   });
 
   it("does not wake a listed room just to renew its row", async () => {

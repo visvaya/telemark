@@ -95,9 +95,9 @@ export function testAllowance(): TestAllowance {
   let settleImpl: RemoteRoomList["settle"] = (want, nowMs) => listObject.settle(want, nowMs);
   const listRemote: RemoteRoomList = {
     settle: (want, nowMs) => settleImpl(want, nowMs),
-    resolveCode: (code, nowMs) => listObject.resolveCode(code, nowMs),
+    resolveCode: (code) => listObject.resolveCode(code),
     resolveOpen: (listId, nowMs) => listObject.resolveOpen(listId, nowMs),
-    ownedBy: (owner, nowMs) => listObject.ownedBy(owner, nowMs),
+    ownedBy: (owner) => listObject.ownedBy(owner),
     rooms: (nowMs) => listObject.rooms(nowMs),
   };
   const loseNextSettle = (): (() => void) => {

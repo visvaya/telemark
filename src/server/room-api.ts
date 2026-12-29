@@ -140,7 +140,7 @@ async function takeForRoom(deps: RoomsDeps, network: string, nowMs: number): Pro
 
 /** Ends the key's earlier empty rooms; false when one of them still has the key and another player. */
 async function clearEarlierRooms(deps: RoomsDeps, owner: string, nowMs: number): Promise<boolean> {
-  const owned = await deps.list.ownedBy(owner, nowMs);
+  const owned = await deps.list.ownedBy(owner);
   const clear = async (index: number): Promise<boolean> => {
     const claim = owned[index];
     if (claim === undefined) return true;
@@ -223,9 +223,7 @@ async function joinRoom(
   if (!(await deps.withinLimit("join", networkOf(address)))) return refusal("tooMany");
   const nowMs = deps.nowMs();
   const roomId =
-    target.kind === "code"
-      ? await deps.list.resolveCode(target.code, nowMs)
-      : await deps.list.resolveOpen(target.id, nowMs);
+    target.kind === "code" ? await deps.list.resolveCode(target.code) : await deps.list.resolveOpen(target.id, nowMs);
   if (roomId === null) return refusal("notFound");
   // The room takes the rows and answers the refusals; the network replaces any header a client sent itself.
   const headers = new Headers(request.headers);

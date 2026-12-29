@@ -168,8 +168,9 @@ export class RoomAllowance extends DurableObject {
 export class MultiplayerRoom extends DurableObject {
   readonly #id: string;
   readonly #storage: RoomStorage;
-  readonly #allowance: RemoteAllowance;
-  readonly #list: RemoteRoomList;
+  /** The other objects, taken anew for each call: a stub whose object was reset keeps failing. */
+  readonly #allowance: () => RemoteAllowance;
+  readonly #list: () => RemoteRoomList;
   readonly #queues = new WeakMap<WebSocket, Promise<void>>();
   readonly #link: RoomLink;
   #missingFailures = 0;
@@ -186,8 +187,8 @@ export class MultiplayerRoom extends DurableObject {
     const name = id.name ?? "";
     if (name === "") throw new Error("a room needs its random id");
     this.#id = name;
-    this.#allowance = env.ROOM_ALLOWANCE.getByName(ROOM_ALLOWANCE_NAME);
-    this.#list = env.ROOM_LIST.getByName(ROOM_LIST_NAME);
+    this.#allowance = () => env.ROOM_ALLOWANCE.getByName(ROOM_ALLOWANCE_NAME);
+    this.#list = () => env.ROOM_LIST.getByName(ROOM_LIST_NAME);
     this.#storage = createRoomStorage(storage);
     this.#link = createRoomLink(
       this.#id,
@@ -198,7 +199,6 @@ export class MultiplayerRoom extends DurableObject {
     );
     this.#listHost = {
       id: this.#id,
-      list: this.#list,
       logFailure: (error) => logFailure(error, true),
       readState: () => this.#storage.read(),
       connections: (extra) => this.#connections(extra),
@@ -237,14 +237,12 @@ export class MultiplayerRoom extends DurableObject {
     if (!created) return { ok: false, reason: "failed" };
     const want = wantOf(initial, request.id, request.codes);
     let answer: SettleAnswer | null = null;
-    let failed = false;
     try {
-      answer = await this.#list.settle(want, request.nowMs);
+      answer = await this.#list().settle(want, request.nowMs);
     } catch (error) {
-      failed = true;
       logFailure(error, true);
     }
-    if (failed || answer === null) return this.#failCreate(initial, request.nowMs, "failed");
+    if (answer === null) return this.#failCreate(initial, request.nowMs, "failed");
     if (!answer.ok) return this.#failCreate(initial, request.nowMs, answer.reason);
     const chosen = answer.code;
     if (chosen === null) return this.#failCreate(initial, request.nowMs, "failed");
@@ -308,7 +306,7 @@ export class MultiplayerRoom extends DurableObject {
     const grantAtMs = nowMs;
     if (topUp) {
       try {
-        if (!(await this.#allowance.grant(allowanceNetworkOf(network), ROOM.TOP_UP_ROWS, nowMs)))
+        if (!(await this.#allowance().grant(allowanceNetworkOf(network), ROOM.TOP_UP_ROWS, nowMs)))
           return refusal("dayFull");
       } catch {
         return refusal("failed");
@@ -361,6 +359,7 @@ export class MultiplayerRoom extends DurableObject {
     if (ownerIsPlayer && state.players.some((player) => player.id !== owner && player.connected)) return false;
     if (!ownerIsPlayer && state.players.length > 0) {
       if (state.owner !== null) await this.#clearOwner(nowMs);
+      else await this.#settleOrThrow();
       return true;
     }
     const ended: RoomState = { ...state, ended: true };
@@ -381,6 +380,10 @@ export class MultiplayerRoom extends DurableObject {
       await this.#endRoom(createTurn(nowMs, this.#connections(), { ...state, ended: true }), state, nowMs);
       return;
     }
+    await this.#settleOrThrow();
+  }
+
+  async #settleOrThrow(): Promise<void> {
     if (!(await this.#link.settleStored())) throw new Error("the room's list state could not be settled");
   }
 
@@ -481,7 +484,7 @@ export class MultiplayerRoom extends DurableObject {
     const unspent = meter.granted - meter.spent - ROOM.DELETE_ROWS;
     if (unspent < ROOM.RETURN_MIN_ROWS) return;
     try {
-      await this.#allowance.returnRows(unspent, meter.day, nowMs);
+      await this.#allowance().returnRows(unspent, meter.day, nowMs);
     } catch (error) {
       logFailure(error, true);
     }

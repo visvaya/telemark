@@ -147,7 +147,7 @@ describe("a failed release and a failed deletion", () => {
     expect(made.ctx.deleted).toBe(0);
     expect(storedRecord(made.ctx)).toMatchObject({ ended: true, deleteFailures: 1 });
     expect(returns).not.toHaveBeenCalled();
-    expect(await allowance.list.object.resolveCode(made.code, T0 + 30)).toBe(made.id);
+    expect(await allowance.list.object.resolveCode(made.code)).toBe(made.id);
     const meter = meterOf(made.ctx);
     const expected = meter.granted - meter.spent - ROOM.DELETE_ROWS;
     const retryAt = made.ctx.alarmMs ?? T0 + 80_000;

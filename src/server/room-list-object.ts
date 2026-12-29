@@ -30,7 +30,7 @@ export class RoomList extends DurableObject implements RemoteRoomList {
     return Promise.resolve(result);
   }
 
-  ownedBy(owner: string, _nowMs: number): Promise<OwnedRoom[]> {
+  ownedBy(owner: string): Promise<OwnedRoom[]> {
     const data = this.#data.read();
     if (data === null) return Promise.resolve([]);
     return Promise.resolve(
@@ -38,7 +38,7 @@ export class RoomList extends DurableObject implements RemoteRoomList {
     );
   }
 
-  resolveCode(code: string, _nowMs: number): Promise<string | null> {
+  resolveCode(code: string): Promise<string | null> {
     return Promise.resolve(roomOfCode(this.#data.read()?.codes ?? [], code));
   }
 

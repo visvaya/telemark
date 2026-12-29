@@ -46,9 +46,9 @@ export function memoryRooms(startMs: number) {
   const listObject = new RoomList(listCtx);
   const list: RemoteRoomList = {
     settle: (want, nowMs) => listObject.settle(want, nowMs),
-    resolveCode: (code, nowMs) => listObject.resolveCode(code, nowMs),
+    resolveCode: (code) => listObject.resolveCode(code),
     resolveOpen: (listId, nowMs) => listObject.resolveOpen(listId, nowMs),
-    ownedBy: (owner, nowMs) => listObject.ownedBy(owner, nowMs),
+    ownedBy: (owner) => listObject.ownedBy(owner),
     rooms: (nowMs) => listObject.rooms(nowMs),
   };
   let nextId = 1;
