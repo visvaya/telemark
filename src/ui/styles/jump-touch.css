@@ -267,6 +267,11 @@
   display: none;
 }
 
+/* With the whole screen or tilt steering the after-jump buttons take the place of the unseen halves. */
+.game.touch.wide.result .touch-pad {
+  opacity: 0;
+}
+
 /* The pause control: a row on an upright phone, an icon in the corner otherwise, a light plate on a computer. */
 .pause-button {
   all: unset;

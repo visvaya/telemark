@@ -74,6 +74,8 @@ interface Props {
   focusOnEntry: boolean;
   /** Whether the frames of the jump are measured and the measurements shown over the picture. */
   diagnostics: boolean;
+  /** Whether a question stands over the screen and takes the focus and the pointer. */
+  covered?: boolean;
   /** A replay of the original game to play as the screen opens; the training on the hill follows it. */
   openingReplay: ReplaySource | null;
   /** A note shown over the opening replay, such as why it was not added to the list. */
@@ -678,7 +680,7 @@ function useJumpDerived(props: Props, s: ReturnType<typeof useJumpSetup>) {
     resume,
     padPhase,
     screenNote,
-    showHints: afterJump && (!touch || (landscape && steering.controls === "touch")),
+    showHints: afterJump && (!touch || landscape || steering.controls !== "touch"),
     pictureLabel: pictureLabelOf(hill, steering.controls, competing, settings.letterShortcuts),
   };
 }
@@ -714,6 +716,12 @@ export function JumpScreen(props: Props) {
   const s = useJumpSetup(props);
   const d = useJumpDerived(props, s);
   const { steering, menu, loop, replay, status, touch, landscape, cpu } = s;
+  // A question drawn over the paused menu leaves it open, with the focus back on its main action.
+  const wasCovered = useRef(false);
+  useEffect(() => {
+    if (wasCovered.current && props.covered !== true && menu.menuOpen) menu.resumeButtonRef.current?.focus();
+    wasCovered.current = props.covered === true;
+  }, [props.covered, menu.menuOpen, menu.resumeButtonRef]);
   const notesInTouch = touch && replay === null;
   const heldInTouch = d.waiting && notesInTouch && !landscape;
   const screenNoteText = menu.menuOpen ? "" : d.screenNote;
@@ -734,7 +742,13 @@ export function JumpScreen(props: Props) {
           previousRecordHolder={status.previousRecordHolder}
         />
       )}
-      {d.showHints && <AfterJumpHints touch={touch} {...d.actions} onPause={menu.openMenu} />}
+      {d.showHints && (
+        <AfterJumpHints
+          touch={touch}
+          {...d.actions}
+          onPause={steering.controls === "touch" && landscape ? menu.openMenu : undefined}
+        />
+      )}
     </>
   );
   return (
@@ -751,7 +765,7 @@ export function JumpScreen(props: Props) {
       <PauseButton
         touch={touch}
         menuOpen={menu.menuOpen}
-        replayMenu={touch && replay !== null}
+        replayMenu={touch && d.watchingReplay}
         buttonRef={s.pauseButtonRef}
         onPause={menu.openMenu}
       />

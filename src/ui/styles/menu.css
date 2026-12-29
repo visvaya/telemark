@@ -59,6 +59,7 @@
 
 .menu-homage a {
   color: inherit;
+  white-space: nowrap;
 }
 
 .menu-homage a:focus-visible {

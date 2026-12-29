@@ -132,6 +132,21 @@ export function withoutEntries(shelf: Shelf, ids: ReadonlySet<string>): Shelf {
   return shelf.filter((e) => !ids.has(e.id));
 }
 
+/** The oldest replays to remove so that this jump fits in the space for them; none when it cannot fit. */
+export function removalsFor(shelf: Shelf, entry: ShelfEntry): string[] {
+  const removable = shelf
+    .filter((item) => item.kind !== "record")
+    .toSorted((a, b) => a.dateIso.localeCompare(b.dateIso));
+  const ids: string[] = [];
+  let bytes = shelfBytes(shelf) + entryBytes(entry) + 1;
+  for (const item of removable) {
+    if (bytes <= REPLAY_LIMITS.BUDGET_BYTES) break;
+    ids.push(item.id);
+    bytes -= entryBytes(item) + 1;
+  }
+  return bytes <= REPLAY_LIMITS.BUDGET_BYTES ? ids : [];
+}
+
 /** The oldest `count` replays that are not hill records, to free room in one go. */
 export function oldestRemovable(shelf: Shelf, count: number): Set<string> {
   const removable = shelf.filter((e) => e.kind !== "record").toSorted((a, b) => a.dateIso.localeCompare(b.dateIso));

@@ -71,6 +71,7 @@ const cupScreen = <Kind extends "cup-standings" | "cup-end">(kind: Kind, run: Co
 /** The jump being shown: its key for the screen, and what the jump screen needs of it. */
 interface ShownJump {
   key: string;
+  hill: HillChoice;
   contest: ContestJump;
 }
 
@@ -135,6 +136,7 @@ export function useCompetition(
     store(current, "board");
     setJump({
       key: `${current.cup.index}-${state.round}-${state.position}`,
+      hill: current.hill,
       contest: {
         hudName,
         outfit: competitorOutfit(state, index, ownOutfit, chosen),

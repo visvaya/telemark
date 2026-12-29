@@ -3,6 +3,7 @@ import type { Page } from "@playwright/test";
 import { OWN_HILL_SPECS } from "../src/hills/own-hills";
 import { messages as UI_TEXT } from "../src/text/locales/pl";
 import {
+  announcement,
   backToMenu,
   BUILT_IN_HILL_ID,
   button,
@@ -32,7 +33,7 @@ import {
   startCpuCup,
   twoOwnHills,
 } from "./support/competition";
-import { centerOf, countClicks, jumpToTouchdown, playJump } from "./support/jump";
+import { centerOf, countClicks, frameNow, jumpToTouchdown, playJump } from "./support/jump";
 import { layoutProblems } from "./support/layout-audit";
 
 const FINAL = "Wyniki po 2. serii";
@@ -349,15 +350,61 @@ test("leaving a competition jump asks first", async ({ page, traits }) => {
   await press(button(page, TEXT.pause), traits);
   await expect(button(page, TEXT.jumpAgain)).toHaveCount(0);
   await expect(button(page, TEXT.toHills)).toHaveCount(0);
+  const pausedAt = await frameNow(page);
   await press(button(page, TEXT.leaveContest), traits);
   await expect(page.getByRole("heading", { name: UI_TEXT.competition.abandonQuestion })).toBeVisible();
   await expect(backButton(page)).toBeFocused();
   await press(backButton(page), traits);
   await expect(jumpCanvas(page)).toBeVisible();
-  await press(button(page, TEXT.pause), traits);
+  await expect(button(page, TEXT.contestResumeJump)).toBeVisible();
+  await expect(button(page, TEXT.contestResumeJump)).toBeFocused();
+  expect(await frameNow(page)).toBe(pausedAt);
   await press(button(page, TEXT.leaveContest), traits);
   await press(button(page, TEXT.contestAbandonYes), traits);
   await expect(page.getByRole("heading", { name: TEXT.menuHeading })).toBeVisible();
+});
+
+test("a finished competition jump is not jumped again through the leaving question, history or a reload", async ({
+  page,
+  traits,
+}) => {
+  await openMenu(page);
+  await openCompetitionSetup(page, traits);
+  await press(button(page, TEXT.contestStart), traits);
+  await press(button(page, /^Dalej: skacze Gracz 1/), traits);
+  await expect(jumpCanvas(page)).toBeVisible();
+  await playJump(page, traits);
+  const said = (await announcement(page).textContent()) ?? "";
+  expect(said).toMatch(/(jeszcze raz|dalej)\.$/);
+  const finishedAt = await frameNow(page);
+  // The question is drawn over the same paused jump; its safe answer returns to the same pause menu.
+  await openMenuInSlide(page, traits);
+  await press(button(page, TEXT.leaveContest), traits);
+  await expect(page.getByRole("heading", { name: UI_TEXT.competition.abandonQuestion })).toBeVisible();
+  await expect(jumpCanvas(page)).toBeVisible();
+  await expect(announcement(page)).toHaveText(said);
+  await press(backButton(page), traits);
+  await expect(button(page, TEXT.contestResumeJump)).toBeVisible();
+  await expect(button(page, TEXT.contestResumeJump)).toBeFocused();
+  await expect(announcement(page)).toHaveText(said);
+  expect(await frameNow(page)).toBe(finishedAt);
+  // Browser back and forward leave the same finished jump, never a fresh one.
+  await press(button(page, TEXT.contestResumeJump), traits);
+  await page.goBack();
+  await expect(button(page, TEXT.contestResumeJump)).toBeVisible();
+  await expect(announcement(page)).toHaveText(said);
+  expect(await frameNow(page)).toBe(finishedAt);
+  await page.goForward();
+  await expect(announcement(page)).toHaveText(said);
+  expect(await frameNow(page)).toBe(finishedAt);
+  // A reload resumes at the board with the jump already scored.
+  await reloadGame(page);
+  await expect(page.getByRole("heading", { name: TEXT.menuHeading })).toBeVisible();
+  await press(contestRow(page, "individual"), traits);
+  await press(button(page, /^Wznów/), traits);
+  await expect(page.getByRole("table").first()).toBeVisible();
+  await expect(jumpCanvas(page)).toHaveCount(0);
+  await expect(rowOf(page, "Gracz 1").locator(".contest-distance").first()).toHaveText(DISTANCE);
 });
 
 test("the question about leaving is gone when the menu is closed and opened again", async ({ page, traits }) => {
@@ -370,6 +417,10 @@ test("the question about leaving is gone when the menu is closed and opened agai
   await expect(backButton(page)).toBeVisible();
   await press(backButton(page), traits);
   await expect(jumpCanvas(page)).toBeVisible();
+  await expect(button(page, TEXT.contestResumeJump)).toBeVisible();
+  await expect(button(page, TEXT.contestResumeJump)).toBeFocused();
+  await expect(backButton(page)).toHaveCount(0);
+  await press(button(page, TEXT.contestResumeJump), traits);
   await press(button(page, TEXT.pause), traits);
   await expect(button(page, TEXT.contestResumeJump)).toBeVisible();
   await expect(backButton(page)).toHaveCount(0);

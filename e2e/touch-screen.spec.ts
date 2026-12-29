@@ -11,6 +11,8 @@ import {
   inFlight,
   nearTheEdge,
   startWithTouch,
+  stopNearTheEdge,
+  touchTakeoff,
   whenReached,
   type Point,
 } from "./support/jump";
@@ -178,6 +180,47 @@ test("a whole jump is made with touches on the picture, and the pause button doe
   await letGo(page);
   await tapBeside(page, LEFT_HALF, left);
   await expect(announcement(page)).toHaveText(STARTED);
+});
+
+test("a zone that becomes an action under a finger lets go, and the next jump lets go too", async ({
+  page,
+  traits,
+}) => {
+  test.skip(traits.landscape, "the upright phone shows the actions in the touch zones");
+  await openJumpFromStart(page, traits);
+  const left = await centerOf(button(page, TEXT.leftPad));
+  const right = await centerOf(button(page, TEXT.rightPad));
+  await stopNearTheEdge(page);
+  await startWithTouch(page, left);
+  const edgeFrame = await nearTheEdge(page);
+  expect(edgeFrame, "the jumper reaches the edge").not.toBeNull();
+  await touchTakeoff(page, left, right);
+  const takeoffFrame = await frameNow(page);
+  expect(await inFlight(page), "the jumper flies").not.toBeNull();
+  const landingFrame = Math.max(
+    (edgeFrame ?? 0) + JUMP_TIMING.LANDING_AFTER_TAKEOFF_FRAMES,
+    takeoffFrame + JUMP_TIMING.FRAMES_AFTER_RELEASE,
+  );
+  await whenReached(page, landingFrame);
+  await tap(page, right);
+  await holdFor(page, JUMP_TIMING.PRESS_HOLD_FRAMES);
+  await tap(page, left);
+  // A finger rests on the zone through the landing, before the action takes its place there.
+  const pad = page.locator(".touch-pad-left");
+  const resting = finger(pad, 77);
+  await resting.down(left);
+  await letGo(page);
+  await expect(pad).toHaveClass(/touch-pad-action/, { timeout: 40_000 });
+  await resting.up(left);
+  await expect(announcement(page)).toHaveText(/jeszcze raz\.$/, { timeout: 40_000 });
+  // The action starts the next jump; a press and lift there leaves the button released.
+  await tap(page, left);
+  await expect(pad).not.toHaveClass(/touch-pad-action/);
+  const next = finger(pad, 78);
+  await next.down(left);
+  await next.up(left);
+  await whenReached(page, 120);
+  await expect(announcement(page)).toHaveText("");
 });
 
 test("a tap on a zone makes no click, which could press a button of the screen that comes next", async ({

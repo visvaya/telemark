@@ -1,7 +1,7 @@
 import { useRef, useState, type ReactElement } from "react";
 import type { HillChoice } from "../game/hill-choice";
 import type { Screen } from "./app-screen";
-import { REPLAY_LIMITS, entryBytes, shelfBytes, withoutEntries, type Shelf } from "../storage/replay-shelf";
+import { REPLAY_LIMITS, removalsFor, shelfBytes, withoutEntries, type Shelf } from "../storage/replay-shelf";
 import { UI_TEXT } from "../text/ui-text";
 import { handOverFile } from "./hand-over-file";
 import { formatSize } from "./number-text";
@@ -14,6 +14,7 @@ import { useEntryFocus } from "./use-entry-focus";
 import { useFocusRescue } from "./use-focus-rescue";
 import { ownEntry } from "./shelf-replays";
 import { TOUCH_QUERY, useMediaQuery } from "./use-media-query";
+import { typeset } from "./typeset";
 
 const T = () => UI_TEXT.replays;
 
@@ -26,28 +27,14 @@ interface Props {
   /** The jump is not kept: back to the hills. */
   onDontSave: () => void;
   /** The oldest replays are removed: the jump is kept in the room they left, and the list of replays follows. */
-  onDeleted: () => void;
+  onDeleted: () => KeepOutcome;
   /** Whether the heading takes the focus when the screen appears. */
   focusOnEntry: boolean;
 }
 
-/** The oldest replays to remove so that this jump fits in the space for them; none when it cannot fit. */
-function removalsFor(shelf: Shelf, entry: ReturnType<typeof ownEntry>): string[] {
-  const removable = shelf
-    .filter((item) => item.kind !== "record")
-    .toSorted((a, b) => a.dateIso.localeCompare(b.dateIso));
-  const ids: string[] = [];
-  for (const item of removable) {
-    const left = withoutEntries(shelf, new Set(ids));
-    if (shelfBytes(left) + entryBytes(entry) + 1 <= REPLAY_LIMITS.BUDGET_BYTES) break;
-    ids.push(item.id);
-  }
-  return ids;
-}
-
 /** What is said when the space for replays is full and the jump asked to be kept did not fit. */
 function ReplayFullScreen({ hill, jump, shelf, onChangeShelf, onDontSave, onDeleted, focusOnEntry }: Props) {
-  const [note, setNote] = useState("");
+  const [note, setNote] = useState<{ text: string; error: boolean }>({ text: "", error: false });
   const [asking, setAsking] = useState<readonly string[] | null>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
   useEntryFocus(headingRef, focusOnEntry);
@@ -70,7 +57,12 @@ function ReplayFullScreen({ hill, jump, shelf, onChangeShelf, onDontSave, onDele
           const ids = new Set(asking);
           onChangeShelf((current) => withoutEntries(current, ids));
           setAsking(null);
-          onDeleted();
+          const outcome = onDeleted();
+          if (outcome.refused !== null) {
+            const refused = outcome.refused === "notReady" ? T().notReady : T()[outcome.refused];
+            setNote({ text: typeset(refused), error: true });
+            rescueFocus(() => headingRef.current);
+          }
         }}
         onCancel={() => {
           setAsking(null);
@@ -81,7 +73,7 @@ function ReplayFullScreen({ hill, jump, shelf, onChangeShelf, onDontSave, onDele
   }
   const save = async () => {
     const outcome = await handOverFile(exportedReplaysFile([entry], new Date()), T().exportTitle, preferShare);
-    setNote(outcome === "cancelled" ? "" : T().exported[outcome]);
+    setNote({ text: outcome === "cancelled" ? "" : T().exported[outcome], error: false });
   };
   const removeName = [T().removeOldest, T().oldestSummary(entries.length)].join(", ");
   return (
@@ -113,8 +105,8 @@ function ReplayFullScreen({ hill, jump, shelf, onChangeShelf, onDontSave, onDele
             {T().dontSave}
           </button>
         </div>
-        <p className="note" role="status">
-          {note}
+        <p className={note.error ? "note error" : "note"} role="status">
+          {note.text}
         </p>
       </div>
     </ScreenFrame>
@@ -122,15 +114,23 @@ function ReplayFullScreen({ hill, jump, shelf, onChangeShelf, onDontSave, onDele
 }
 
 /** The jump that found no room, kept between the jump screen and the screen that asks what to do. */
-export function useReplayFullScreen(replays: ReturnType<typeof useReplayShelf>, show: (next: Screen) => void) {
+export function useReplayFullScreen(
+  replays: ReturnType<typeof useReplayShelf>,
+  show: (next: Screen) => void,
+  replace: (next: Screen) => void,
+) {
   const [unsaved, setUnsaved] = useState<{ hill: HillChoice; jump: FinishedJump } | null>(null);
-  const keepJump = (hill: HillChoice, jump: FinishedJump): KeepOutcome => {
+  const keepJump = (hill: HillChoice, jump: FinishedJump, opensFullScreen: boolean): KeepOutcome => {
     const outcome = replays.keepJump(hill, jump);
-    if (outcome.refused === "budgetFull") {
+    if (outcome.refused === "budgetFull" && opensFullScreen) {
       setUnsaved({ hill, jump });
       show({ kind: "replay-full" });
     }
     return outcome;
+  };
+  const leaveFull = (next: Screen) => {
+    setUnsaved(null);
+    replace(next);
   };
   const fullScreen = (focusOnEntry: boolean): ReactElement | null =>
     unsaved === null ? null : (
@@ -139,10 +139,11 @@ export function useReplayFullScreen(replays: ReturnType<typeof useReplayShelf>, 
         jump={unsaved.jump}
         shelf={replays.shelf}
         onChangeShelf={replays.change}
-        onDontSave={() => show({ kind: "hills" })}
+        onDontSave={() => leaveFull({ kind: "hills" })}
         onDeleted={() => {
-          replays.keepJump(unsaved.hill, unsaved.jump);
-          show({ kind: "replays" });
+          const outcome = replays.keepJump(unsaved.hill, unsaved.jump);
+          if (outcome.refused === null) leaveFull({ kind: "replays" });
+          return outcome;
         }}
         focusOnEntry={focusOnEntry}
       />

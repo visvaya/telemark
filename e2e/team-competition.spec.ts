@@ -116,6 +116,8 @@ async function playerJump(page: Page, traits: DeviceTraits, round: number): Prom
   await expect(jumpCanvas(page)).toBeVisible();
   await playJump(page, traits);
   await goOnAfterJump(page, traits);
+  // The board opens the next jumper's team; the player's own row is under its team's button.
+  await showTeam(page, traits, "Drużyna 1");
   await expect(
     playerRow(page)
       .locator(".contest-distance")
@@ -200,9 +202,12 @@ test("a team competition with watched jumps goes on in the middle of the first r
 
   await firstJump(page, traits);
   await expect(summaryTable(page)).toBeVisible();
+  // The board opens the next jumper's team; the same team shows the same rows after a reload.
+  await showTeam(page, traits, "Drużyna 1");
   const board = await boardText(page);
   await resume(page, traits);
   await expect(summaryTable(page)).toBeVisible();
+  await showTeam(page, traits, "Drużyna 1");
   expect(await boardText(page)).toBe(board);
 });
 

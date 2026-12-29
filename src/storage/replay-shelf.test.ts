@@ -10,6 +10,7 @@ import {
   keepResult,
   oldestRemovable,
   readShelf,
+  removalsFor,
   shelfBytes,
   shelfRecord,
   withKept,
@@ -142,6 +143,59 @@ describe("the shelf of replays", () => {
     const shelf = [dated("r", 1, "record"), dated("old", 2), dated("mid", 5, "recent"), dated("new", 9)];
     expect([...oldestRemovable(shelf, 2)]).toEqual(["old", "mid"]);
     expect(withoutEntries(shelf, oldestRemovable(shelf, 2)).map((e) => e.id)).toEqual(["r", "new"]);
+  });
+});
+
+describe("the replays removed to make room for a kept jump", () => {
+  it("takes the oldest replays that are not records until the jump fits", () => {
+    const size = 1_500_000;
+    const shelf: Shelf = [
+      entry("record", {
+        id: "record",
+        kind: "record",
+        dateIso: "2026-10-01T12:00:00.000Z",
+        replay: { kind: "own", seed: 1, inputs: "x".repeat(size) },
+      }),
+      entry("old", {
+        id: "old",
+        kind: "kept",
+        dateIso: "2026-10-02T12:00:00.000Z",
+        replay: { kind: "own", seed: 2, inputs: "x".repeat(size) },
+      }),
+      entry("mid", {
+        id: "mid",
+        kind: "recent",
+        dateIso: "2026-10-03T12:00:00.000Z",
+        replay: { kind: "own", seed: 3, inputs: "x".repeat(size) },
+      }),
+      entry("new", {
+        id: "new",
+        kind: "kept",
+        dateIso: "2026-10-04T12:00:00.000Z",
+        replay: { kind: "own", seed: 4, inputs: "x".repeat(100_000) },
+      }),
+    ];
+    const jump = entry("jump", { replay: { kind: "own", seed: 5, inputs: "x".repeat(size) } });
+    expect(removalsFor(shelf, jump)).toEqual(["old"]);
+  });
+
+  it("takes nothing when the jump would not fit even without every replay that is not a record", () => {
+    const shelf: Shelf = [
+      entry("record", {
+        id: "record",
+        kind: "record",
+        dateIso: "2026-10-01T12:00:00.000Z",
+        replay: { kind: "own", seed: 1, inputs: "x".repeat(4_900_000) },
+      }),
+      entry("old", {
+        id: "old",
+        kind: "kept",
+        dateIso: "2026-10-02T12:00:00.000Z",
+        replay: { kind: "own", seed: 2, inputs: "x".repeat(50_000) },
+      }),
+    ];
+    const jump = entry("jump", { replay: { kind: "own", seed: 5, inputs: "x".repeat(500_000) } });
+    expect(removalsFor(shelf, jump)).toEqual([]);
   });
 });
 

@@ -108,16 +108,10 @@ export function TouchPad({ side, label, hints, inert, idle, action, look, onPres
         // A screen turned under the finger puts it elsewhere with no motion of its own.
         if (next.turn === prev.turn) onDrag(e.pointerId, next.y - prev.y);
       }}
-      onPointerUp={(e) => {
-        if (!action) release(e);
-      }}
-      onPointerCancel={(e) => {
-        if (!action) release(e);
-      }}
+      onPointerUp={release}
+      onPointerCancel={release}
       // A capture lost with the finger still down: its release would reach another element.
-      onLostPointerCapture={(e) => {
-        if (!action) release(e);
-      }}
+      onLostPointerCapture={release}
       onClick={(e) => {
         // A keyboard press is a click without a pointer; a pointer press acted as it went down.
         if (action && e.detail === 0 && action.disabled !== true) action.onActivate();

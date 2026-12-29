@@ -67,6 +67,7 @@ import { CupEndScreen, CupStandingsScreen } from "./cup-screens";
 import { contestDescription, contestMenuLine, missingHillsMessage } from "./contest-description";
 import type { ChosenContest } from "./competition-setup-screen";
 import { extraContestScreen, type ExtraContext } from "./contest-extra-screens";
+import { contestJumpScreen } from "./contest-jump-screen";
 import { useContestFlow } from "./use-contest-flow";
 import type { Screen } from "./app-screen";
 import { CONTEST_FILE_MAX_BYTES, readContestFile } from "../storage/contest-file";
@@ -173,9 +174,11 @@ function useBackHistory(display: (next: Screen) => void) {
     globalThis.history.pushState(historyState(current.current.kind, depth.current), "");
   }, []);
 
-  const show = (next: Screen) => {
+  const show = (next: Screen, replaceEntry = false) => {
     settle();
-    const move = showMove(current.current.kind, next.kind, depth.current, entries.current[depth.current - 1]);
+    const move = replaceEntry
+      ? { kind: "replace" as const, depth: depth.current }
+      : showMove(current.current.kind, next.kind, depth.current, entries.current[depth.current - 1]);
     entries.current[move.depth] = next.kind;
     if (move.kind === "return") {
       pending.current = move.depth;
@@ -301,12 +304,19 @@ function useScreens(onLeaveMenu: () => void) {
     if (scroller) scroller.scrollTop = 0;
   }, [screen, title]);
   useFirstScreenMark();
-  const show = (next: Screen) => {
+  const leaveMenu = (next: Screen) => {
     // The startup note of the game files stays for "More", where it belongs; other screens drop it.
     if (next.kind !== "menu" && next.kind !== "more") onLeaveMenu();
+  };
+  const show = (next: Screen) => {
+    leaveMenu(next);
     backHistory.show(next);
   };
-  return { screen, navigated, ...backHistory, show };
+  const replace = (next: Screen) => {
+    leaveMenu(next);
+    backHistory.show(next, true);
+  };
+  return { screen, navigated, ...backHistory, show, replace };
 }
 
 /** Marks when the first screen reaches the display, for whoever measures the start of the game. */
@@ -449,10 +459,10 @@ function useSettings({ language, signFont }: Settings, update: ReturnType<typeof
 }
 
 /** What the screens with a jump, and those of a competition and the challenge, take from the application. */
-interface PlayContext extends ExtraContext {
+export interface PlayContext extends ExtraContext {
   recordSave: RecordSave;
   onFinished: (hill: HillChoice, result: JumpResult, recording: JumpRecording, holder?: string | number) => void;
-  keepJump: (hill: HillChoice, jump: FinishedJump) => KeepOutcome;
+  keepJump: (hill: HillChoice, jump: FinishedJump, opensFullScreen: boolean) => KeepOutcome;
   diagnostics: boolean;
   offline: OfflineState | null;
   sounds: PageSounds;
@@ -461,43 +471,10 @@ interface PlayContext extends ExtraContext {
 
 /** The screens of a competition: its setup, the board between its jumps, and its jumps; null for other screens. */
 function contestScreen(screen: Screen, c: PlayContext): ReactElement | null {
+  const jump = contestJumpScreen(screen, c);
+  if (jump) return jump;
   const extra = extraContestScreen(screen, c);
   if (extra) return extra;
-  if (screen.kind === "contest-jump" && c.contest.jump) {
-    const hill = screen.hill;
-    const jump = c.contest.jump;
-    return (
-      <JumpScreen
-        key={jump.key}
-        hill={hill}
-        record={c.save.records[hill.id]}
-        recordSave={c.recordSave}
-        settings={c.save.settings}
-        onSettings={c.onSettings}
-        onFinished={(result, recording) => {
-          // A player's competition jump counts for the hill record as a training jump does; a computer's never.
-          if (jump.contest.cpu !== null) return;
-          c.contest.onPlayerResult(result);
-          c.onFinished(hill, result, recording, jump.contest.holder);
-        }}
-        onKeepJump={(keptJump) => c.keepJump(hill, keptJump)}
-        hills={c.hills}
-        records={c.save.records}
-        onPickHill={() => undefined}
-        onExit={c.contest.leave}
-        onOpenReplays={() => undefined}
-        focusOnEntry={c.navigated}
-        diagnostics={c.diagnostics}
-        openingReplay={null}
-        openingNote=""
-        recordGhost={null}
-        offline={c.offline}
-        contest={{ ...jump.contest, onLeave: c.askLeave }}
-        sounds={c.sounds}
-        setEscapeAction={c.setEscapeAction}
-      />
-    );
-  }
   const run = c.contest.run;
   if (screen.kind === "cup-standings" && run) {
     return (
@@ -562,7 +539,7 @@ function jumpScreen(
       settings={c.save.settings}
       onSettings={c.onSettings}
       onFinished={(result, recording) => c.onFinished(hill, result, recording)}
-      onKeepJump={(jump) => c.keepJump(hill, jump)}
+      onKeepJump={(jump) => c.keepJump(hill, jump, !fromChallenge)}
       hills={c.hills}
       records={c.save.records}
       onPickHill={(picked) => show({ kind: "jump", hill: picked })}
@@ -783,6 +760,7 @@ function challengeScreen(
   return (
     <ChallengeRoute
       {...context}
+      keepJump={(hill, jump) => context.keepJump(hill, jump, false)}
       screen={screen}
       challenge={challenge}
       show={show}
@@ -802,7 +780,7 @@ export function App({ diagnostics, privacy }: AppProps) {
   // The startup message belongs to the first menu: leaving the menu drops it, as the menu drops its own messages.
   const gameFiles = useGameFiles();
   const { originalHills, filesMessage, clearFilesMessage } = gameFiles;
-  const { screen, navigated, show, back, setEscapeAction } = useScreens(clearFilesMessage);
+  const { screen, navigated, show, replace, back, setEscapeAction } = useScreens(clearFilesMessage);
   useFocusRules();
   const offline = useOfflineState();
   const updateDeferred = useUpdateDeferral(offline.state?.updateWaiting === true);
@@ -836,7 +814,7 @@ export function App({ diagnostics, privacy }: AppProps) {
   });
   const flow = useContestFlow(show, keptContest.resumeKept);
 
-  const replayFull = useReplayFullScreen(replays, show);
+  const replayFull = useReplayFullScreen(replays, show, replace);
   const context: PlayContext = {
     ...keptContest,
     save,
