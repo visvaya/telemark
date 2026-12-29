@@ -12,6 +12,7 @@ import {
   apiWorld,
   hello,
   meterOf,
+  settleBackground,
   stored,
   storedRecord,
   testAllowance,
@@ -161,11 +162,21 @@ async function failedClosedReport() {
   const made = await makeRoom(world, { access: "open" });
   const joined = await joinAt(world, made.id, made.code, KEY1, "Ala", T0 + 10);
   const room = roomOf(world, made.id);
+  await settleBackground(room.ctx);
   const spy = vi.mocked(console.error).mockImplementation(() => undefined);
-  const report = vi.spyOn(world.allowance.list.object, "report").mockRejectedValueOnce(new Error("list down"));
+  const original = world.list.remote.settle;
+  let failed = false;
+  world.list.remote.settle = async (want, nowMs) => {
+    if (!failed && want.kind === "live" && want.listed?.hillId === "own-16") {
+      failed = true;
+      throw new Error("list down");
+    }
+    return original(want, nowMs);
+  };
   vi.setSystemTime(T0 + 20);
-  await room.room.webSocketMessage(wsOf(joined), JSON.stringify({ type: "access", access: "closed" }));
-  report.mockRestore();
+  await room.room.webSocketMessage(wsOf(joined), JSON.stringify({ type: "settings", hillId: "own-16" }));
+  await settleBackground(room.ctx);
+  world.list.remote.settle = original;
   return { world, made, joined, room, spy };
 }
 
@@ -316,32 +327,28 @@ describe("listed rooms", () => {
     // The old code cannot be claimed by a new room today.
     const list = world.list.object;
     const freshRoomId = "f".repeat(32);
-    const before = await list.claimRoom({
-      roomId: freshRoomId,
-      code: made.code,
-      owner: "owner",
-      listed: null,
-      nowMs: T0 + 40,
-    });
-    expect(before).toBe("taken");
-    const afterDay = await list.claimRoom({
-      roomId: freshRoomId,
-      code: made.code,
-      owner: "owner",
-      listed: null,
-      nowMs: T0 + 86_400_000 + 41,
-    });
-    expect(afterDay).toBe("ok");
+    const before = await list.settle(
+      { kind: "live", roomId: freshRoomId, codes: [made.code], owner: "owner", listed: null },
+      T0 + 40,
+    );
+    expect(before).toEqual({ ok: false, reason: "taken" });
+    const afterDay = await list.settle(
+      { kind: "live", roomId: freshRoomId, codes: [made.code], owner: "owner", listed: null },
+      T0 + 86_400_000 + 41,
+    );
+    expect(afterDay).toEqual({ ok: true, code: made.code });
   });
 
   it("claims a code for only one of two rooms asking at once", async () => {
     const allowance = testAllowance();
     const list = allowance.list.object;
     const outcomes = await Promise.all([
-      list.claimRoom({ roomId: "1".repeat(32), code: "ACDEFG", owner: "a", listed: null, nowMs: T0 }),
-      list.claimRoom({ roomId: "2".repeat(32), code: "ACDEFG", owner: "b", listed: null, nowMs: T0 }),
+      list.settle({ kind: "live", roomId: "1".repeat(32), codes: ["ACDEFG"], owner: "a", listed: null }, T0),
+      list.settle({ kind: "live", roomId: "2".repeat(32), codes: ["ACDEFG"], owner: "b", listed: null }, T0),
     ]);
-    expect(outcomes.toSorted((a, b) => a.localeCompare(b))).toEqual(["ok", "taken"]);
+    expect(
+      outcomes.map((outcome) => (outcome.ok ? "ok" : outcome.reason)).toSorted((a, b) => a.localeCompare(b)),
+    ).toEqual(["ok", "taken"]);
   });
 
   it("lists at most 500 rooms, then refuses a listed new one and still makes hidden ones", async () => {
@@ -364,7 +371,9 @@ describe("listed rooms", () => {
           updatedAtMs: T0 + i,
           revision: 1,
         };
-        return list.claimRoom({ roomId: id, code: codeOfIndex(i), owner: `o${i}`, listed: row, nowMs: T0 + i });
+        return list
+          .settle({ kind: "live", roomId: id, codes: [codeOfIndex(i)], owner: `o${i}`, listed: row }, T0 + i)
+          .then((outcome) => (outcome.ok ? "ok" : outcome.reason));
       }),
     );
     expect(outcomes.every((outcome) => outcome === "ok")).toBe(true);
@@ -379,26 +388,29 @@ describe("listed rooms", () => {
     const allowance = testAllowance();
     const list = allowance.list.object;
     const id = "1".repeat(32);
-    await list.claimRoom({
-      roomId: id,
-      code: "ACDEFG",
-      owner: "o",
-      listed: {
-        id,
-        access: "open",
-        name: "Old",
-        hostName: "H",
-        hillId: "own-15",
-        players: 1,
-        connected: 1,
-        places: 8,
-        state: "waiting",
-        createdAtMs: T0,
-        updatedAtMs: T0,
-        revision: 1,
+    await list.settle(
+      {
+        kind: "live",
+        roomId: id,
+        codes: ["ACDEFG"],
+        owner: "o",
+        listed: {
+          id,
+          access: "open",
+          name: "Old",
+          hostName: "H",
+          hillId: "own-15",
+          players: 1,
+          connected: 1,
+          places: 8,
+          state: "waiting",
+          createdAtMs: T0,
+          updatedAtMs: T0,
+          revision: 1,
+        },
       },
-      nowMs: T0,
-    });
+      T0,
+    );
     expect(await list.rooms(T0)).toHaveLength(1);
     const stale = await list.rooms(T0 + ROOM.LIST_EXPIRE_MS + 1);
     expect(stale).toEqual([]);
@@ -408,25 +420,40 @@ describe("listed rooms", () => {
   it("takes two rooms reporting at once and keeps the list meter within its grants", async () => {
     const allowance = testAllowance();
     const list = allowance.list.object;
-    await list.claimRoom({
-      roomId: "1".repeat(32),
-      code: "ACDEFG",
-      owner: "a",
-      listed: listedRowAt("1".repeat(32), T0),
-      nowMs: T0,
-    });
-    await list.claimRoom({
-      roomId: "2".repeat(32),
-      code: "GHJKMN",
-      owner: "b",
-      listed: listedRowAt("2".repeat(32), T0),
-      nowMs: T0,
-    });
+    await list.settle(
+      { kind: "live", roomId: "1".repeat(32), codes: ["ACDEFG"], owner: "a", listed: listedRowAt("1".repeat(32), T0) },
+      T0,
+    );
+    await list.settle(
+      { kind: "live", roomId: "2".repeat(32), codes: ["GHJKMN"], owner: "b", listed: listedRowAt("2".repeat(32), T0) },
+      T0,
+    );
     const outcomes = await Promise.all([
-      list.report({ ...listedRowAt("1".repeat(32), T0), revision: 2 }, T0 + 10),
-      list.report({ ...listedRowAt("2".repeat(32), T0), revision: 2 }, T0 + 10),
+      list.settle(
+        {
+          kind: "live",
+          roomId: "1".repeat(32),
+          codes: ["ACDEFG"],
+          owner: "a",
+          listed: { ...listedRowAt("1".repeat(32), T0 + 10), revision: 2 },
+        },
+        T0 + 10,
+      ),
+      list.settle(
+        {
+          kind: "live",
+          roomId: "2".repeat(32),
+          codes: ["GHJKMN"],
+          owner: "b",
+          listed: { ...listedRowAt("2".repeat(32), T0 + 10), revision: 2 },
+        },
+        T0 + 10,
+      ),
     ]);
-    expect(outcomes).toEqual(["ok", "ok"]);
+    expect(outcomes).toEqual([
+      { ok: true, code: "ACDEFG" },
+      { ok: true, code: "GHJKMN" },
+    ]);
     expect((await list.rooms(T0 + 20)).map((one) => one.id).toSorted()).toEqual(["1".repeat(32), "2".repeat(32)]);
   });
 
@@ -488,20 +515,23 @@ describe("reports, races and named cases", () => {
   it("reports again after a crash between the room's change and its report", async () => {
     const { world, room, spy } = await failedClosedReport();
     // The room changed and stayed; the list still has the old row.
-    expect((await getList(world, T0 + 21)).body.rooms[0]?.access).toBe("open");
-    const fresh = new MultiplayerRoom(room.ctx.restart(true), world.allowance.env);
+    expect((await getList(world, T0 + 21)).body.rooms[0]?.hillId).toBe("own-3");
+    const ctx = room.ctx.restart(true);
+    const fresh = new MultiplayerRoom(ctx, world.allowance.env);
     vi.setSystemTime(T0 + 30);
     await fresh.alarm();
-    expect((await getList(world, T0 + 31)).body.rooms[0]?.access).toBe("closed");
+    await settleBackground(ctx);
+    expect((await getList(world, T0 + 31)).body.rooms[0]?.hillId).toBe("own-16");
     spy.mockRestore();
   });
 
   it("retries a failed report with the next alarm without disturbing the room", async () => {
     const { world, joined, room, spy } = await failedClosedReport();
-    expect((await getList(world, T0 + 21)).body.rooms[0]?.access).toBe("open");
+    expect((await getList(world, T0 + 21)).body.rooms[0]?.hillId).toBe("own-3");
     vi.setSystemTime(T0 + 22);
     await room.room.alarm();
-    expect((await getList(world, T0 + 23)).body.rooms[0]?.access).toBe("closed");
+    await settleBackground(room.ctx);
+    expect((await getList(world, T0 + 23)).body.rooms[0]?.hillId).toBe("own-16");
     expect(wsOf(joined).closeCalls.some((call) => call.code === ROOM_CLOSE_CODES.ended)).toBe(false);
     spy.mockRestore();
   });

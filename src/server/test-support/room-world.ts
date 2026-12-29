@@ -59,6 +59,8 @@ interface TestList {
   readonly object: RoomList;
   readonly remote: RemoteRoomList;
   readonly grants: { network: string; rows: number; nowMs: number; outcome: string }[];
+  /** Makes the next settle succeed and then throw as if its answer was lost; returns the restore. */
+  readonly loseNextSettle: () => () => void;
 }
 
 export interface TestAllowance {
@@ -90,21 +92,30 @@ export function testAllowance(): TestAllowance {
   const allowanceEnv = { getByName: () => remote };
   const listCtx = createFakeDurableObjectState(ROOM_LIST_NAME);
   const listObject = new RoomList(listCtx, { ROOM_ALLOWANCE: allowanceEnv });
+  let settleImpl: RemoteRoomList["settle"] = (want, nowMs) => listObject.settle(want, nowMs);
   const listRemote: RemoteRoomList = {
-    claimRoom: (input) => listObject.claimRoom(input),
-    releaseRoom: (roomId, nowMs) => listObject.releaseRoom(roomId, nowMs),
-    replaceCode: (roomId, candidates, nowMs) => listObject.replaceCode(roomId, candidates, nowMs),
-    undoReplaceCode: (roomId, oldCode, newCode, nowMs) => listObject.undoReplaceCode(roomId, oldCode, newCode, nowMs),
-    disownRoom: (roomId, nowMs) => listObject.disownRoom(roomId, nowMs),
+    settle: (want, nowMs) => settleImpl(want, nowMs),
     resolveCode: (code, nowMs) => listObject.resolveCode(code, nowMs),
     resolveOpen: (listId, nowMs) => listObject.resolveOpen(listId, nowMs),
     ownedBy: (owner, nowMs) => listObject.ownedBy(owner, nowMs),
-    reserveListing: (row, nowMs) => listObject.reserveListing(row, nowMs),
-    report: (row, nowMs) => listObject.report(row, nowMs),
-    removeListing: (roomId, nowMs) => listObject.removeListing(roomId, nowMs),
     rooms: (nowMs) => listObject.rooms(nowMs),
   };
-  const list: TestList = { ctx: listCtx, object: listObject, remote: listRemote, grants };
+  const loseNextSettle = (): (() => void) => {
+    const previous = settleImpl;
+    let first = true;
+    settleImpl = async (want, nowMs) => {
+      const answer = await previous(want, nowMs);
+      if (first) {
+        first = false;
+        throw new Error("lost answer");
+      }
+      return answer;
+    };
+    return () => {
+      settleImpl = previous;
+    };
+  };
+  const list: TestList = { ctx: listCtx, object: listObject, remote: listRemote, grants, loseNextSettle };
   const env = {
     ROOM_ALLOWANCE: allowanceEnv,
     ROOM_LIST: { getByName: () => listRemote },
@@ -113,6 +124,13 @@ export function testAllowance(): TestAllowance {
 }
 
 export const totalRows = (ctx: FakeDurableObjectState): number => ctx.rowsWritten;
+
+/** Awaits every promise handed to the object's waitUntil, until none is left. */
+export const settleBackground = async (ctx: { background: Promise<unknown>[] }): Promise<void> => {
+  if (ctx.background.length === 0) return;
+  await Promise.all(ctx.background.splice(0));
+  return settleBackground(ctx);
+};
 
 export const grantedRows = (allowance: TestAllowance, from = 0): number =>
   allowance.grants
@@ -130,6 +148,7 @@ export function createRequest(
   ctx: FakeDurableObjectState,
   overrides: {
     code?: string;
+    codes?: readonly string[];
     hillId?: string;
     access?: "hidden" | "closed" | "open";
     name?: string | null;
@@ -139,7 +158,7 @@ export function createRequest(
 ) {
   return {
     id: ctx.id.name ?? CODE,
-    code: overrides.code ?? CODE,
+    codes: overrides.codes ?? [overrides.code ?? CODE],
     hillId: overrides.hillId ?? HILL,
     access: overrides.access ?? ("hidden" as const),
     name: overrides.name ?? null,
@@ -153,7 +172,8 @@ export async function openRoom(
 ): Promise<{ ctx: FakeDurableObjectState; room: MultiplayerRoom }> {
   const ctx = createFakeDurableObjectState(CODE);
   const room = newRoom(ctx, allowance);
-  if (!(await room.create(createRequest(ctx)))) throw new Error("the test room was not created");
+  const made = await room.create(createRequest(ctx));
+  if (!made.ok) throw new Error("the test room was not created");
   return { ctx, room };
 }
 
@@ -230,7 +250,6 @@ export function apiWorld(allowance = testAllowance()) {
       create: (request) => made.room.create(request),
       fetch: (request: Request) => made.room.fetch(request),
       endIfEmpty: (owner, nowMs) => made.room.endIfEmpty(owner, nowMs),
-      hasRoom: () => made.room.hasRoom(),
     };
   };
   const env = {

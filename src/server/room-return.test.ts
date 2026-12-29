@@ -132,12 +132,14 @@ describe("a failed release and a failed deletion", () => {
     const ws = await connect(made.ctx, made.room, T0 + 10);
     await hello(made.room, ws, KEY1, "Ala", T0 + 10);
     const spy = vi.mocked(console.error).mockImplementation(() => undefined);
-    const original = allowance.list.remote.releaseRoom;
+    const original = allowance.list.remote.settle;
     let calls = 0;
-    allowance.list.remote.releaseRoom = async (roomId, nowMs) => {
-      calls += 1;
-      if (calls === 1) throw new Error("list down");
-      return original(roomId, nowMs);
+    allowance.list.remote.settle = async (want, nowMs) => {
+      if (want.kind === "gone") {
+        calls += 1;
+        if (calls === 1) throw new Error("list down");
+      }
+      return original(want, nowMs);
     };
     const returns = vi.spyOn(allowance.object, "returnRows");
     vi.setSystemTime(T0 + 20);
@@ -154,7 +156,7 @@ describe("a failed release and a failed deletion", () => {
     expect(made.ctx.deleted).toBe(1);
     expect(returns).toHaveBeenCalledTimes(1);
     expect(returns).toHaveBeenCalledWith(expected, meter.day, retryAt);
-    allowance.list.remote.releaseRoom = original;
+    allowance.list.remote.settle = original;
     returns.mockRestore();
     spy.mockRestore();
   });
@@ -190,11 +192,15 @@ describe("several making requests at once", () => {
     await hello(made.room, ws, KEY1, "Ala", T0 + 10);
     const gate = Promise.withResolvers<void>();
     const entered = Promise.withResolvers<void>();
-    const original = allowance.list.remote.releaseRoom;
-    allowance.list.remote.releaseRoom = async (roomId, nowMs) => {
-      entered.resolve();
-      await gate.promise;
-      return original(roomId, nowMs);
+    const original = allowance.list.remote.settle;
+    let first = true;
+    allowance.list.remote.settle = async (want, nowMs) => {
+      if (want.kind === "gone" && first) {
+        first = false;
+        entered.resolve();
+        await gate.promise;
+      }
+      return original(want, nowMs);
     };
     const returns = vi.spyOn(allowance.object, "returnRows");
     vi.setSystemTime(T0 + 20);

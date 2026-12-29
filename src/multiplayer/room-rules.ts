@@ -95,22 +95,22 @@ export const ROOM = {
   MAX_ROWS_PER_DAY: 50_000,
   /** The most room rows one network may be granted in a UTC day. */
   MAX_NETWORK_ROWS_PER_DAY: 10_000,
-  /** Rows granted for making one room, covering its creation, its list claim and its deletion. */
-  MAKE_ROOM_ROWS: 10,
+  /** Rows granted for making one room, covering its creation, its list claim, a later chosen code and its deletion. */
+  MAKE_ROOM_ROWS: 12,
   /** A join tops up a room whose grant is of an earlier day or has less than this left. */
   LOW_ROWS: 170,
   /** Rows a join grants to a room that is low. */
   TOP_UP_ROWS: 300,
   /** The most rows a round at its worst writes, not counting the deletion of the room. */
   ROUND_WORST_ROWS: 120,
-  /** Rows kept back from every grant for deleting the room and removing its code and listed row. */
-  DELETE_ROWS: 3,
+  /** Rows kept back from every grant for storing the ended room, removing its code and listed row, and deleting it. */
+  DELETE_ROWS: 4,
   /** Unspent rows below this many are not worth a return call to the allowance. */
   RETURN_MIN_ROWS: 20,
   FRAMES_PER_SECOND: JUMP_FRAMES_PER_SECOND,
   /** The protocol between the game and the room server. */
   PROTOCOL: 1,
-  SCHEMA_VERSION: 6,
+  SCHEMA_VERSION: 7,
   LIST_SCHEMA_VERSION: 1,
 } as const;
 

@@ -1,5 +1,4 @@
 import { challengeHill } from "../../challenge/jump-check";
-import type { ListedRoom } from "../../multiplayer/room-list";
 import { refusal } from "../http";
 import { answerRooms, type CreateRoomRequest, type RemoteRoom, type RoomLimit, type RoomsDeps } from "../room-api";
 import { ROOM_LIST_NAME, type RemoteRoomList } from "../room-list-types";
@@ -7,6 +6,24 @@ import { RoomList } from "../room-list-object";
 import { createFakeDurableObjectState } from "./cloudflare-workers";
 
 const jsonOf = async (response: Response): Promise<unknown> => response.json();
+
+const listedOf = (roomId: string, request: CreateRoomRequest) => {
+  if (request.access === "hidden") return null;
+  return {
+    id: roomId,
+    access: request.access,
+    name: request.name,
+    hostName: null,
+    hillId: request.hillId,
+    players: 0,
+    connected: 0,
+    places: request.places,
+    state: "waiting" as const,
+    createdAtMs: request.nowMs,
+    updatedAtMs: request.nowMs,
+    revision: 1,
+  };
+};
 
 /** The room API over rooms kept in memory, with a clock, a draw and an allowance the test sets. */
 export function memoryRooms(startMs: number) {
@@ -28,17 +45,10 @@ export function memoryRooms(startMs: number) {
   const listCtx = createFakeDurableObjectState(ROOM_LIST_NAME);
   const listObject = new RoomList(listCtx);
   const list: RemoteRoomList = {
-    claimRoom: (input) => listObject.claimRoom(input),
-    releaseRoom: (roomId, nowMs) => listObject.releaseRoom(roomId, nowMs),
-    replaceCode: (roomId, candidates, nowMs) => listObject.replaceCode(roomId, candidates, nowMs),
-    undoReplaceCode: (roomId, oldCode, newCode, nowMs) => listObject.undoReplaceCode(roomId, oldCode, newCode, nowMs),
-    disownRoom: (roomId, nowMs) => listObject.disownRoom(roomId, nowMs),
+    settle: (want, nowMs) => listObject.settle(want, nowMs),
     resolveCode: (code, nowMs) => listObject.resolveCode(code, nowMs),
     resolveOpen: (listId, nowMs) => listObject.resolveOpen(listId, nowMs),
     ownedBy: (owner, nowMs) => listObject.ownedBy(owner, nowMs),
-    reserveListing: (row: ListedRoom, nowMs) => listObject.reserveListing(row, nowMs),
-    report: (row, nowMs) => listObject.report(row, nowMs),
-    removeListing: (roomId, nowMs) => listObject.removeListing(roomId, nowMs),
     rooms: (nowMs) => listObject.rooms(nowMs),
   };
   let nextId = 1;
@@ -52,19 +62,32 @@ export function memoryRooms(startMs: number) {
   const room = (roomId: string): RemoteRoom => {
     asked.push(roomId);
     return {
-      create: (request: CreateRoomRequest) => {
-        if (living.has(roomId)) return Promise.resolve(false);
-        living.set(roomId, { code: request.code, occupied: false });
+      create: async (request: CreateRoomRequest) => {
+        if (living.has(roomId)) return { ok: false as const, reason: "failed" as const };
+        const listed = listedOf(roomId, request);
+        const answer = await listObject.settle(
+          {
+            kind: "live",
+            roomId,
+            codes: request.codes,
+            owner: request.owner ?? null,
+            listed,
+          },
+          request.nowMs,
+        );
+        if (!answer.ok) return { ok: false as const, reason: answer.reason };
+        if (answer.code === null) return { ok: false as const, reason: "failed" as const };
+        living.set(roomId, { code: answer.code, occupied: false });
         created.push({
           roomId,
-          code: request.code,
+          code: answer.code,
           hillId: request.hillId,
           access: request.access,
           name: request.name,
           places: request.places,
           nowMs: request.nowMs,
         });
-        return Promise.resolve(true);
+        return { ok: true as const, code: answer.code };
       },
       fetch: (request) => {
         seenNetworks.push(request.headers.get("x-telemark-network"));
@@ -73,14 +96,17 @@ export function memoryRooms(startMs: number) {
         known.occupied = true;
         return Promise.resolve(Response.json({ code: known.code }));
       },
-      endIfEmpty: () => {
+      endIfEmpty: async () => {
         const known = living.get(roomId);
-        if (known === undefined) return Promise.resolve(true);
-        if (known.occupied) return Promise.resolve(false);
+        if (known === undefined) {
+          await listObject.settle({ kind: "gone", roomId }, state.nowMs);
+          return true;
+        }
+        if (known.occupied) return false;
         living.delete(roomId);
-        return Promise.resolve(true);
+        await listObject.settle({ kind: "gone", roomId }, state.nowMs);
+        return true;
       },
-      hasRoom: () => Promise.resolve(living.has(roomId)),
     };
   };
   const deps: RoomsDeps = {

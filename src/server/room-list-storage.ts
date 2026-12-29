@@ -22,7 +22,7 @@ export function createRoomListStorage(storage: Storage) {
     const previous = read();
     const planned = plan(previous);
     if ("next" in planned) {
-      store.write(previous, planned.next);
+      store.write(planned.next);
       cached = planned.next;
     }
     return planned.result;

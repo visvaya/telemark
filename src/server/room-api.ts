@@ -2,7 +2,6 @@ import { isNameAllowed } from "../challenge/name-check";
 import { field } from "../game/field";
 import { cleanTeamName } from "../game/team-competition";
 import { OWN_HILL_SPECS } from "../hills/own-hills";
-import type { ListedRoom } from "../multiplayer/room-list";
 import {
   ROOM,
   ROOM_ACCESS,
@@ -32,7 +31,8 @@ export type RoomLimit = "make" | "join" | "list";
 /** What a room object needs to make a room. */
 export interface CreateRoomRequest {
   id: string;
-  code: string;
+  /** Codes the room may take, in order of preference. */
+  codes: readonly string[];
   hillId: string;
   access: RoomAccess;
   name: string | null;
@@ -42,15 +42,17 @@ export interface CreateRoomRequest {
   owner?: string;
 }
 
+export type CreateRoomOutcome =
+  | { ok: true; code: string }
+  | { ok: false; reason: "taken" | "listFull" | "ownerBusy" | "failed" };
+
 /** The object of one room as the API reaches it, in another object and therefore asynchronously. */
 export interface RemoteRoom {
-  /** Makes the room of this object's random id; false when a room lives there already. */
-  create: (request: CreateRoomRequest) => Promise<boolean>;
+  /** Makes the room of this object's random id and settles its list row and claim. */
+  create: (request: CreateRoomRequest) => Promise<CreateRoomOutcome>;
   fetch: (request: Request) => Promise<Response>;
   /** Ends the room when no player other than its owner is connected; false keeps it. */
   endIfEmpty: (owner: string, nowMs: number) => Promise<boolean>;
-  /** True when the object still holds a living room. */
-  hasRoom: () => Promise<boolean>;
 }
 
 /** The one allowance object as rooms reach it: grants rows and takes unspent rows back. */
@@ -136,65 +138,24 @@ async function takeForRoom(deps: RoomsDeps, network: string, nowMs: number): Pro
   }
 }
 
-function initialRow(roomId: string, input: RoomInput, nowMs: number): ListedRoom | null {
-  if (input.access === "hidden") return null;
-  return {
-    id: roomId,
-    access: input.access,
-    name: input.name,
-    hostName: null,
-    hillId: input.hillId,
-    players: 0,
-    connected: 0,
-    places: input.places,
-    state: "waiting",
-    createdAtMs: nowMs,
-    updatedAtMs: nowMs,
-    revision: 1,
-  };
-}
-
 /** Ends the key's earlier empty rooms; false when one of them still has the key and another player. */
 async function clearEarlierRooms(deps: RoomsDeps, owner: string, nowMs: number): Promise<boolean> {
   const owned = await deps.list.ownedBy(owner, nowMs);
   const clear = async (index: number): Promise<boolean> => {
     const claim = owned[index];
     if (claim === undefined) return true;
-    const room = deps.room(claim.roomId);
-    if (!(await room.endIfEmpty(owner, nowMs))) return false;
-    if (await room.hasRoom()) await deps.list.disownRoom(claim.roomId, nowMs);
-    else await deps.list.releaseRoom(claim.roomId, nowMs);
+    if (!(await deps.room(claim.roomId).endIfEmpty(owner, nowMs))) return false;
     return clear(index + 1);
   };
   return clear(0);
 }
 
-async function drawRoom(
-  deps: RoomsDeps,
-  owner: string,
-  input: RoomInput,
-  nowMs: number,
-  attempt: number,
-): Promise<Response> {
-  const code = roomCode(deps.random);
+async function drawRoom(deps: RoomsDeps, owner: string, input: RoomInput, nowMs: number): Promise<Response> {
   const roomId = deps.newId();
-  const claim = await deps.list.claimRoom({
-    roomId,
-    code,
-    owner,
-    listed: initialRow(roomId, input, nowMs),
-    nowMs,
-  });
-  if (claim === "taken") {
-    if (attempt >= CODE_ATTEMPTS) return refusal("failed");
-    return drawRoom(deps, owner, input, nowMs, attempt + 1);
-  }
-  if (claim === "listFull") return refusal("listFull");
-  if (claim === "ownerBusy") return refusal("inRoom");
-  if (claim === "failed") return refusal("failed");
+  const codes = Array.from({ length: CODE_ATTEMPTS }, () => roomCode(deps.random));
   const created = await deps.room(roomId).create({
     id: roomId,
-    code,
+    codes,
     hillId: input.hillId,
     access: input.access,
     name: input.name,
@@ -202,11 +163,12 @@ async function drawRoom(
     nowMs,
     owner,
   });
-  if (!created) {
-    await deps.list.releaseRoom(roomId, nowMs);
+  if (!created.ok) {
+    if (created.reason === "listFull") return refusal("listFull");
+    if (created.reason === "ownerBusy") return refusal("inRoom");
     return refusal("failed");
   }
-  return answer({ code, id: roomId });
+  return answer({ code: created.code, id: roomId });
 }
 
 async function makeRoom(request: Request, deps: RoomsDeps): Promise<Response> {
@@ -221,7 +183,7 @@ async function makeRoom(request: Request, deps: RoomsDeps): Promise<Response> {
   if (!cleared) return refusal("inRoom");
   const refused = await takeForRoom(deps, allowanceNetworkOf(address), nowMs);
   if (refused !== null) return refused;
-  return drawRoom(deps, owner, read.input, nowMs, 1);
+  return drawRoom(deps, owner, read.input, nowMs);
 }
 
 function requestTarget(pathname: string): { kind: "code"; code: string } | { kind: "listId"; id: string } | null {
@@ -269,11 +231,7 @@ async function joinRoom(
   const headers = new Headers(request.headers);
   headers.set(ROOM_NETWORK_HEADER, networkOf(address));
   const room = deps.room(roomId);
-  const response = await room.fetch(new Request(request, { headers }));
-  if (response.status === 404 && !(await room.hasRoom())) {
-    await deps.list.releaseRoom(roomId, nowMs);
-  }
-  return response;
+  return room.fetch(new Request(request, { headers }));
 }
 
 async function listedRooms(request: Request, deps: RoomsDeps): Promise<Response> {

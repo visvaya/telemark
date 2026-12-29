@@ -507,4 +507,93 @@ describe("a day of rooms", () => {
     expect(made.ctx.deleted).toBe(0);
     checkRoom(made.ctx);
   });
+  it("measures a listed room with 8 players and one rematch, and how many fit in a day", async () => {
+    const allowance = testAllowance();
+    const world = apiWorld(allowance);
+    const keys = Array.from({ length: 8 }, (_value, i) => `${"A".repeat(42)}${i}`);
+    vi.setSystemTime(T0);
+    const made = await worker.fetch(
+      new Request("https://game.example/api/rooms", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${keys[0]}`,
+          "CF-Connecting-IP": "203.0.113.1",
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ access: "open" }),
+      }),
+      world.env,
+    );
+    expect(made.status).toBe(200);
+    const body = (await made.json()) as unknown;
+    const code = String(field(body, "code"));
+    const id = String(field(body, "id"));
+    const room = world.rooms.get(id);
+    if (room === undefined) throw new Error("no room");
+    const sockets: FakeWebSocket[] = [];
+    let requests = 1;
+    await sequence(8, async (i) => {
+      vi.setSystemTime(T0 + 10 + i);
+      const joined = await withUpgradeResponse(() =>
+        worker.fetch(
+          new Request(`https://game.example/api/rooms/${code}`, {
+            headers: {
+              Upgrade: "websocket",
+              Origin: "https://game.example",
+              "CF-Connecting-IP": `203.0.113.${i + 1}`,
+            },
+          }),
+          world.env,
+        ),
+      );
+      if (joined.status !== 101) throw new Error(`join ${joined.status}`);
+      requests += 1;
+      const ws = room.ctx.lastSocket();
+      await hello(room.room, ws, keys[i] ?? "", `P${i}`, T0 + 10 + i);
+      sockets.push(ws);
+    });
+    const leader = socketAt(sockets, 0);
+    const hillId = String(field(stateOf(room.ctx), "hillId"));
+    let now = T0 + 1000;
+    const playRound = async (round: number): Promise<void> => {
+      vi.setSystemTime(now);
+      await room.room.webSocketMessage(leader, JSON.stringify({ type: "start" }));
+      const state = stateOf(room.ctx);
+      const seed = Number(state["roundSeed"]);
+      const startsAtMs = Number(state["roundStartedAtMs"]);
+      let last = now;
+      await sequence(8, async (i) => {
+        const { inputs, logic } = pilotJump(hillId, seed, i + 1);
+        const at = Math.max(last + 1, startsAtMs + (logic.frame / ROOM.FRAMES_PER_SECOND) * 1000 + 1);
+        vi.setSystemTime(at);
+        now = at;
+        last = at;
+        await room.room.webSocketMessage(
+          socketAt(sockets, i),
+          JSON.stringify({ type: "jump", round, inputs: encodeInputs(inputs) }),
+        );
+      });
+      now = last + 1000;
+    };
+    await playRound(1);
+    await playRound(2);
+    vi.setSystemTime(now);
+    await room.room.webSocketMessage(leader, JSON.stringify({ type: "rematch" }));
+    now += 1000;
+    await playRound(1);
+    await playRound(2);
+    expect(stored(room.ctx)).toMatchObject({ phase: "finished" });
+    const lastActivity = Number(field(stateOf(room.ctx), "lastActivityMs"));
+    vi.setSystemTime(lastActivity + ROOM.IDLE_ROOM_MS + 1);
+    await room.room.alarm();
+    await Promise.all(room.ctx.background.splice(0));
+    expect(room.ctx.deleted).toBe(1);
+    const dayRow = allowance.ctx.database.prepare("SELECT total FROM allowance_day WHERE id = 1").get();
+    const dayTotal = Number(field(dayRow, "total"));
+    const total = room.ctx.rowsWritten + allowance.list.ctx.rowsWritten + allowance.ctx.rowsWritten;
+    expect(total).toBe(dayTotal);
+    expect(requests).toBe(9);
+    const fit = Math.floor(ROOM.MAX_ROWS_PER_DAY / dayTotal);
+    expect(fit).toBeGreaterThanOrEqual(600);
+  });
 });

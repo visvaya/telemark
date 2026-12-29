@@ -317,13 +317,15 @@ describe("the meter of a room over random histories", () => {
           ).length;
           if (oldOutsideRound || low || recentChanges >= ROOM.LIST_CHANGE_LIMIT || recentMessages >= 18) return;
           seen.replace += 1;
-          const original = allowance.list.remote.replaceCode;
+          const original = allowance.list.remote.settle;
           const entered = Promise.withResolvers<void>();
           const gate = Promise.withResolvers<void>();
-          allowance.list.remote.replaceCode = async (roomId, candidates, nowMs) => {
-            entered.resolve();
-            await gate.promise;
-            return original(roomId, candidates, nowMs);
+          allowance.list.remote.settle = async (want, nowMs) => {
+            if (want.kind === "live" && want.codes.length > 1) {
+              entered.resolve();
+              await gate.promise;
+            }
+            return original(want, nowMs);
           };
           vi.setSystemTime(now);
           const changing = room.webSocketMessage(leader, JSON.stringify({ type: "newCode" }));
@@ -333,7 +335,7 @@ describe("the meter of a room over random histories", () => {
           await reconnect(leaderPlayer);
           gate.resolve();
           await changing;
-          allowance.list.remote.replaceCode = original;
+          allowance.list.remote.settle = original;
           check();
         };
 

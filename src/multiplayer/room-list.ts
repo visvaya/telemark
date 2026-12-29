@@ -18,7 +18,7 @@ export interface ListedRoom {
   state: "waiting" | "playing";
   createdAtMs: number;
   updatedAtMs: number;
-  /** Changes whenever something of the row changes; a report with the same revision changes nothing. */
+  /** Changes whenever something of the row changes; an older revision never replaces a newer row. */
   revision: number;
 }
 
@@ -46,16 +46,33 @@ export interface CodeClaim {
 
 export const LIST_SCHEMA_VERSION = ROOM.LIST_SCHEMA_VERSION;
 
-/** Everything the list object keeps, ready in one row; the listed rows are also kept one by one. */
+/** Everything the list object keeps, ready in one row. */
 export interface ListData {
   schemaVersion: typeof LIST_SCHEMA_VERSION;
   codes: readonly CodeClaim[];
   listed: readonly ListedRoom[];
 }
 
-export type ClaimOutcome = "ok" | "taken" | "listFull" | "ownerBusy" | "failed";
+/** What one room asks the list to say of it: itself and its row, or that it is gone. */
+export type SettleWant =
+  | {
+      readonly kind: "live";
+      readonly roomId: string;
+      /** Codes the room may take, in order of preference. */
+      readonly codes: readonly string[];
+      readonly owner: string | null;
+      readonly listed: ListedRoom | null;
+    }
+  | { readonly kind: "gone"; readonly roomId: string };
 
-export const emptyList = (): ListData => ({
+type SettleReason = "taken" | "listFull" | "ownerBusy";
+
+/** The code in force after a settlement, or why the list refused to change. */
+export type SettleAnswer =
+  | { readonly ok: true; readonly code: string | null }
+  | { readonly ok: false; readonly reason: SettleReason };
+
+const emptyList = (): ListData => ({
   schemaVersion: LIST_SCHEMA_VERSION,
   codes: [],
   listed: [],
@@ -111,7 +128,7 @@ const dropExpiredClaims = (codes: readonly CodeClaim[], nowMs: number): CodeClai
  * Drops expired claims and bounds the retired ones: the oldest retired claims of one room go past ten, and the
  * oldest retired claims of the whole list go past five thousand.
  */
-export function pruneClaims(codes: readonly CodeClaim[], nowMs: number): CodeClaim[] {
+function pruneClaims(codes: readonly CodeClaim[], nowMs: number): CodeClaim[] {
   const live = dropExpiredClaims(codes, nowMs);
   const retiredByRoom = new Map<string, CodeClaim[]>();
   for (const claim of live) {
@@ -149,13 +166,119 @@ export const claimsOwnedBy = (codes: readonly CodeClaim[], owner: string): CodeC
 export const roomOfCode = (codes: readonly CodeClaim[], code: string): string | null =>
   codes.find((claim) => claim.code === code && claimIsActive(claim))?.roomId ?? null;
 
-/** Whether a code can be given to a room: unused, or its retirement is over. */
-export const codeIsFree = (codes: readonly CodeClaim[], code: string, nowMs: number): boolean =>
-  !codes.some((claim) => claim.code === code && claimBlocks(claim, nowMs));
-
 /** The rows that have to be dropped because their room did not renew them. */
 export const staleRows = (listed: readonly ListedRoom[], nowMs: number): ListedRoom[] =>
   listed.filter((row) => isRowStale(row, nowMs));
+
+const sameListed = (a: ListedRoom, b: ListedRoom): boolean =>
+  a.id === b.id &&
+  a.access === b.access &&
+  a.name === b.name &&
+  a.hostName === b.hostName &&
+  a.hillId === b.hillId &&
+  a.players === b.players &&
+  a.connected === b.connected &&
+  a.places === b.places &&
+  a.state === b.state &&
+  a.createdAtMs === b.createdAtMs &&
+  a.updatedAtMs === b.updatedAtMs &&
+  a.revision === b.revision;
+
+const sameData = (a: ListData, b: ListData): boolean =>
+  JSON.stringify(a.codes) === JSON.stringify(b.codes) && JSON.stringify(a.listed) === JSON.stringify(b.listed);
+
+/** Whether this room may take the code now: free, already its own, or its own retired claim. */
+function codeForRoom(codes: readonly CodeClaim[], code: string, roomId: string, nowMs: number): boolean {
+  for (const claim of codes) {
+    if (claim.code !== code) continue;
+    if (claim.roomId === roomId) continue;
+    if (claimBlocks(claim, nowMs)) return false;
+  }
+  return true;
+}
+
+function claimsWithoutRoom(
+  codes: readonly CodeClaim[],
+  roomId: string,
+  code: string,
+  owner: string | null,
+  nowMs: number,
+): CodeClaim[] {
+  const activeIndex = codes.findIndex(
+    (claim) => claim.roomId === roomId && claim.code === code && claim.retiredUntilMs === null,
+  );
+  const selectedIndex =
+    activeIndex >= 0 ? activeIndex : codes.findIndex((claim) => claim.roomId === roomId && claim.code === code);
+  if (selectedIndex < 0) {
+    const retired = codes.map((claim) =>
+      claim.roomId === roomId && claim.retiredUntilMs === null
+        ? { ...claim, retiredUntilMs: nowMs + ROOM.CODE_RETIRE_MS }
+        : claim,
+    );
+    return pruneClaims([...retired, { code, roomId, owner, retiredUntilMs: null }], nowMs);
+  }
+  const next = codes.map((claim, index) => {
+    if (index === selectedIndex) return { ...claim, owner, retiredUntilMs: null };
+    if (claim.roomId === roomId && claim.retiredUntilMs === null) {
+      return { ...claim, retiredUntilMs: nowMs + ROOM.CODE_RETIRE_MS };
+    }
+    return claim;
+  });
+  return pruneClaims(next, nowMs);
+}
+
+/** Plans one settlement of the list: the next data when it changes, and the answer. */
+export function planSettle(
+  data: ListData | null,
+  want: SettleWant,
+  nowMs: number,
+): { next?: ListData; answer: SettleAnswer } {
+  const base = data ?? emptyList();
+  const codes = pruneClaims(base.codes, nowMs);
+  if (want.kind === "gone") {
+    const active = codes.some((claim) => claim.roomId === want.roomId && claim.retiredUntilMs === null);
+    const hadRow = base.listed.some((row) => row.id === want.roomId);
+    if (!active && !hadRow) return { answer: { ok: true, code: null } };
+    const nextCodes = active
+      ? pruneClaims(
+          codes.map((claim) =>
+            claim.roomId === want.roomId && claim.retiredUntilMs === null
+              ? { ...claim, retiredUntilMs: nowMs + ROOM.CODE_RETIRE_MS }
+              : claim,
+          ),
+          nowMs,
+        )
+      : codes;
+    const nextListed = hadRow ? base.listed.filter((row) => row.id !== want.roomId) : base.listed;
+    const next: ListData = { ...base, codes: nextCodes, listed: nextListed };
+    return sameData(next, base) ? { answer: { ok: true, code: null } } : { next, answer: { ok: true, code: null } };
+  }
+  const listed = base.listed.filter((row) => !isRowStale(row, nowMs));
+  const known = codes.some((claim) => claim.roomId === want.roomId) || listed.some((row) => row.id === want.roomId);
+  if (want.owner !== null && !known && claimsOwnedBy(codes, want.owner).length > 0) {
+    return { answer: { ok: false, reason: "ownerBusy" } };
+  }
+  const code = want.codes.find((candidate) => codeForRoom(codes, candidate, want.roomId, nowMs));
+  if (code === undefined) return { answer: { ok: false, reason: "taken" } };
+  const existing = listed.find((row) => row.id === want.roomId);
+  if (want.listed !== null && existing === undefined && listed.length >= ROOM.LIST_MAX_ROOMS) {
+    return { answer: { ok: false, reason: "listFull" } };
+  }
+  const nextCodes = claimsWithoutRoom(codes, want.roomId, code, want.owner, nowMs);
+  let nextListed = listed;
+  if (want.listed === null) {
+    if (existing !== undefined) nextListed = listed.filter((row) => row.id !== want.roomId);
+  } else {
+    const wantedRow: ListedRoom = want.listed;
+    if (existing === undefined) nextListed = [...listed, wantedRow];
+    else if (wantedRow.revision >= existing.revision && !sameListed(existing, wantedRow)) {
+      nextListed = listed.map((row) => (row.id === want.roomId ? wantedRow : row));
+    }
+  }
+  const next: ListData = { ...base, codes: nextCodes, listed: nextListed };
+  const answer: SettleAnswer = { ok: true, code };
+  return sameData(next, base) ? { answer } : { next, answer };
+}
 
 /** The listed row a room reports, or null when that room is not listed. */
 export function listedRowOf(

@@ -1,18 +1,20 @@
 import { DurableObject } from "cloudflare:workers";
 import { createRoom, nextWakeMs, viewFor, type RoomState } from "../multiplayer/room";
 import { coversRound, isLow, planListCharges, planWrite, withTopUp } from "../multiplayer/room-meter";
+import type { SettleAnswer } from "../multiplayer/room-list";
 import { deleteRetryMs, evenBelow, isRoomId, ROOM, utcDayOf } from "../multiplayer/room-rules";
 import { hmacNetwork, ROOM_ALLOWANCE_NAME, type AllowanceStore } from "./allowance-store";
 import type { DayStore } from "./day-store";
 import { allowanceNetworkOf, HEADERS, hashPlayerKey, refusal } from "./http";
-import { ROOM_NETWORK_HEADER, type CreateRoomRequest, type RemoteAllowance } from "./room-api";
+import { ROOM_NETWORK_HEADER, type CreateRoomOutcome, type CreateRoomRequest, type RemoteAllowance } from "./room-api";
 import { ROOM_LIST_NAME, type RemoteRoomList } from "./room-list-types";
 import {
+  createRoomLink,
   handleListMessage,
-  syncListNow,
-  type ListFlags,
+  wantOf,
   type ListHost,
   type ListTurnContext,
+  type RoomLink,
 } from "./room-list-actions";
 import { failureDetail } from "./failure-detail";
 import type { Env, RoomEnv } from "./worker-env";
@@ -169,12 +171,9 @@ export class MultiplayerRoom extends DurableObject {
   readonly #allowance: RemoteAllowance;
   readonly #list: RemoteRoomList;
   readonly #queues = new WeakMap<WebSocket, Promise<void>>();
-  #listQueue: Promise<unknown> = Promise.resolve();
-  #codeQueue: Promise<unknown> = Promise.resolve();
+  readonly #link: RoomLink;
   #missingFailures = 0;
   #ending: Promise<void> | null = null;
-  #disownPending = false;
-  readonly #listFlags: ListFlags = { listPending: false, removePending: false };
   readonly #listHost: ListHost;
   readonly #turnHost: TurnHost = {
     newSeed: randomUint32,
@@ -190,20 +189,24 @@ export class MultiplayerRoom extends DurableObject {
     this.#allowance = env.ROOM_ALLOWANCE.getByName(ROOM_ALLOWANCE_NAME);
     this.#list = env.ROOM_LIST.getByName(ROOM_LIST_NAME);
     this.#storage = createRoomStorage(storage);
+    this.#link = createRoomLink(
+      this.#id,
+      this.#list,
+      () => this.#storage.read(),
+      (error) => logFailure(error, true),
+      () => Date.now(),
+    );
     this.#listHost = {
       id: this.#id,
       list: this.#list,
-      flags: this.#listFlags,
       logFailure: (error) => logFailure(error, true),
       readState: () => this.#storage.read(),
       connections: (extra) => this.#connections(extra),
       missing: (conns, op, nowMs) => this.#handleMissing(conns, op, nowMs),
       turnNow: (op, context, tasks) => this.#turnNow(op, context, tasks),
-      listOp: (task) => this.#listOp(task),
-      codeOp: (task) => this.#codeOp(task),
       chargeList: (cost, nowMs) => this.#chargeList(cost, nowMs),
-      reportFailed: () => this.#noteReportFailed(),
-      queueSync: () => this.#queueListSync(),
+      settleProposal: (want, nowMs) => this.#link.settleProposal(want, nowMs),
+      settleStored: () => this.#link.settleStored(),
       random: (below) => evenBelow(randomUint32, below),
       now: () => Date.now(),
     };
@@ -211,9 +214,11 @@ export class MultiplayerRoom extends DurableObject {
   }
 
   /** Makes the room here with its making grant, unless one lives here already. */
-  async create(request: CreateRoomRequest): Promise<boolean> {
+  async create(request: CreateRoomRequest): Promise<CreateRoomOutcome> {
+    const first = request.codes[0];
+    if (first === undefined) return { ok: false, reason: "failed" };
     const networkKey = hexOf(crypto.getRandomValues(new Uint8Array(32)));
-    const room = createRoom(request.code, request.hillId, request.nowMs, {
+    const room = createRoom(first, request.hillId, request.nowMs, {
       id: request.id,
       access: request.access,
       name: request.name,
@@ -228,7 +233,38 @@ export class MultiplayerRoom extends DurableObject {
     };
     const alarmAt = nextWakeMs(initial);
     if (alarmAt === null) throw new Error("a new room has no idle alarm");
-    return this.#storage.create(initial, ROOM.MAKE_ROOM_ROWS, day, alarmAt, ROOM.LIST_CLAIM_ROWS);
+    const created = await this.#storage.create(initial, ROOM.MAKE_ROOM_ROWS, day, alarmAt, ROOM.LIST_CLAIM_ROWS);
+    if (!created) return { ok: false, reason: "failed" };
+    const want = wantOf(initial, request.id, request.codes);
+    let answer: SettleAnswer | null = null;
+    let failed = false;
+    try {
+      answer = await this.#list.settle(want, request.nowMs);
+    } catch (error) {
+      failed = true;
+      logFailure(error, true);
+    }
+    if (failed || answer === null) return this.#failCreate(initial, request.nowMs, "failed");
+    if (!answer.ok) return this.#failCreate(initial, request.nowMs, answer.reason);
+    const chosen = answer.code;
+    if (chosen === null) return this.#failCreate(initial, request.nowMs, "failed");
+    let state = this.#storage.read() ?? initial;
+    if (chosen !== state.code) {
+      const committed = this.#storage.commit(state, { ...state, code: chosen }, alarmAt, false, request.nowMs);
+      if (committed.hardStop) return this.#failCreate(state, request.nowMs, "failed");
+      state = committed.stored;
+    }
+    this.#link.noteSettled(wantOf(state, request.id));
+    return { ok: true, code: chosen };
+  }
+
+  async #failCreate(initial: RoomState, nowMs: number, reason: Exclude<CreateRoomOutcome, { ok: true }>["reason"]) {
+    try {
+      await this.#endRoom(createTurn(nowMs, [], { ...initial, ended: true }), initial, nowMs);
+    } catch (error) {
+      logFailure(error, true);
+    }
+    return { ok: false as const, reason };
   }
 
   /** Takes a WebSocket upgrade of a living room, topping the room up before accepting the socket if it is low. */
@@ -239,15 +275,21 @@ export class MultiplayerRoom extends DurableObject {
     } catch {}
     if (this.#ending !== null) return refusal("notFound");
     const initial = this.#storage.read();
-    if (initial === null || initial.ended) return refusal("notFound");
-    if (pathName !== null && isRoomId(pathName) && initial.access !== "open") return refusal("notFound");
+    if (initial === null) {
+      try {
+        await this.#link.settleGone(Date.now());
+      } catch (error) {
+        logFailure(error, true);
+      }
+      return refusal("notFound");
+    }
+    if (initial.ended) return refusal("notFound");
     if (request.headers.get("Upgrade")?.toLowerCase() !== "websocket") return refusal("badRequest");
     if (!canAcceptConnection(this.#socketStates(), initial.places)) return refusal("tooMany");
     const network = request.headers.get(ROOM_NETWORK_HEADER);
     if (network === null || network === "") return refusal("failed");
     const networkHash = await hmacNetwork(initial.networkKey, network);
     const fresh = () => {
-      if (this.#ending !== null) return { refusal: refusal("notFound") } as const;
       const state = this.#storage.read();
       if (state === null || state.ended) return { refusal: refusal("notFound") } as const;
       if (pathName !== null && isRoomId(pathName) && state.access !== "open")
@@ -307,19 +349,39 @@ export class MultiplayerRoom extends DurableObject {
       return true;
     }
     const state = this.#storage.read();
-    if (state === null || state.ended) return true;
+    if (state === null) {
+      await this.#link.settleGone(nowMs);
+      return true;
+    }
+    if (state.ended) {
+      await this.#endRoom(createTurn(nowMs, this.#connections(), state), state, nowMs);
+      return true;
+    }
     const ownerIsPlayer = state.players.some((player) => player.id === owner);
     if (ownerIsPlayer && state.players.some((player) => player.id !== owner && player.connected)) return false;
-    if (!ownerIsPlayer && state.players.length > 0) return true;
+    if (!ownerIsPlayer && state.players.length > 0) {
+      if (state.owner !== null) await this.#clearOwner(nowMs);
+      return true;
+    }
     const ended: RoomState = { ...state, ended: true };
     await this.#endRoom(createTurn(nowMs, this.#connections(), ended), state, nowMs);
     return true;
   }
 
-  /** True while the object still holds a living room. */
-  hasRoom(): Promise<boolean> {
+  async #clearOwner(nowMs: number): Promise<void> {
     const state = this.#storage.read();
-    return Promise.resolve(state !== null && !state.ended);
+    if (state === null) return;
+    if (state.owner === null) return;
+    const next: RoomState = { ...state, owner: null };
+    const alarmAt = alarmTimeOf(next, nowMs, this.#connections(), null, isSocketOpen);
+    const tasks: Promise<void>[] = [];
+    const committed = this.#commitState(state, next, alarmAt, false, nowMs, {}, tasks);
+    await Promise.all(tasks);
+    if (committed.hardStop) {
+      await this.#endRoom(createTurn(nowMs, this.#connections(), { ...state, ended: true }), state, nowMs);
+      return;
+    }
+    if (!(await this.#link.settleStored())) throw new Error("the room's list state could not be settled");
   }
 
   #socketStates(): SocketState[] {
@@ -409,31 +471,8 @@ export class MultiplayerRoom extends DurableObject {
     this.#closeRaw(ws);
   }
 
-  /** Runs one list operation after all earlier ones of this room, so no older report can overwrite a newer one. */
-  #listOp<T>(task: () => Promise<T>): Promise<T> {
-    const run = this.#listQueue.then(task, task);
-    this.#listQueue = run.then(
-      () => undefined,
-      () => undefined,
-    );
-    return run;
-  }
-
-  /** Serializes code claims of this room, which do not touch the listed row. */
-  #codeOp<T>(task: () => Promise<T>): Promise<T> {
-    const run = this.#codeQueue.then(task, task);
-    this.#codeQueue = run.then(
-      () => undefined,
-      () => undefined,
-    );
-    return run;
-  }
-
-  /** Tells the list a room is gone, retiring its code for a day; a failure is thrown for the room to retry. */
-  async #releaseList(state: RoomState, nowMs: number): Promise<void> {
-    await this.#listOp(() => this.#list.releaseRoom(state.id, nowMs));
-    this.#listFlags.listPending = false;
-    this.#listFlags.removePending = false;
+  #scheduleSettle(): void {
+    this.ctx.waitUntil(this.#link.settleStored());
   }
 
   /** Gives the day the unspent rows of a room whose grant is of today, after its deletion. */
@@ -446,10 +485,6 @@ export class MultiplayerRoom extends DurableObject {
     } catch (error) {
       logFailure(error, true);
     }
-  }
-
-  #queueListSync(): void {
-    this.ctx.waitUntil(this.#listOp(() => syncListNow(this.#listHost)));
   }
 
   /** Commits list work to the room's meter before the list is asked. */
@@ -466,102 +501,53 @@ export class MultiplayerRoom extends DurableObject {
     return !committed.hardStop;
   }
 
-  /** Keeps in the room's row that its latest report was not written, so a later turn or wake sends it again. */
-  #noteReportFailed(): void {
-    try {
-      const state = this.#storage.read();
-      if (state === null || state.ended) return;
-      const target: RoomState = { ...state, listedReportedRevision: 0 };
-      const committed = this.#storage.commit(state, target, state.alarmAtMs, false, Date.now());
-      if (committed.alarm !== null) this.ctx.waitUntil(committed.alarm);
-    } catch (error) {
-      logFailure(error, true);
-    }
-  }
-
-  /** Tells the list that the maker has left, so the claim no longer belongs to a key. */
-  #queueDisown(nowMs: number, tasks: Promise<void>[]): void {
-    tasks.push(
-      this.#listOp(async () => {
-        try {
-          await this.#list.disownRoom(this.#id, nowMs);
-          this.#disownPending = false;
-        } catch (error) {
-          this.#disownPending = true;
-          logFailure(error, true);
-        }
-      }),
-    );
-  }
-
-  async #retryPendingDisown(): Promise<void> {
-    try {
-      await this.#listOp(() => this.#list.disownRoom(this.#id, Date.now()));
-      this.#disownPending = false;
-    } catch (error) {
-      logFailure(error, true);
-    }
-  }
-
-  /** Tries again to remove a reserved row whose undo failed, before the next change or alarm. */
-  async #retryPendingRemove(): Promise<void> {
-    const state = this.#storage.read();
-    if (state === null || state.ended || state.access !== "hidden") {
-      this.#listFlags.removePending = false;
-      return;
-    }
-    try {
-      await this.#listOp(() => this.#list.removeListing(this.#id, Date.now()));
-      this.#listFlags.removePending = false;
-    } catch (error) {
-      logFailure(error, true);
-    }
-  }
-
-  /** Handles one event. Its alarms and list work are awaited only at the end. */
+  /** Handles one event. Its alarms are awaited only at the end. */
   async #handle(op: Operation): Promise<void> {
     const tasks: Promise<void>[] = [];
+    let shouldSettle = false;
     try {
-      if (this.#disownPending) await this.#retryPendingDisown();
-      if (this.#listFlags.removePending) await this.#retryPendingRemove();
       if (
         op.kind === "message" &&
         op.arrival.kind === "message" &&
         (op.arrival.message.type === "newCode" || op.arrival.message.type === "access")
       ) {
-        await handleListMessage(this.#listHost, op, tasks);
+        shouldSettle = await handleListMessage(this.#listHost, op, tasks);
       } else {
-        await this.#turnNow(op, {}, tasks);
+        shouldSettle = await this.#turnNow(op, {}, tasks);
       }
     } finally {
       await Promise.all(tasks);
     }
+    if (shouldSettle) this.#scheduleSettle();
   }
 
   /** Runs the ordinary synchronous turn: read state, decide, commit, send, with no await in between. */
-  async #turnNow(op: Operation, context: ListTurnContext, tasks: Promise<void>[]): Promise<void> {
+  async #turnNow(op: Operation, context: ListTurnContext, tasks: Promise<void>[]): Promise<boolean> {
     const applied = this.#applyTurn(op, context, tasks);
     if (applied.kind === "missing") {
       await this.#handleMissing(applied.conns, op, applied.nowMs);
-      return;
+      return false;
     }
     if (applied.kind === "ended") {
       await this.#endRoom(applied.turn, applied.stored, applied.nowMs);
-      return;
+      return false;
     }
     if (applied.kind === "hardStop") {
-      await this.#endRoom(this.#endedTurn(applied.turn), applied.turn.stored, applied.nowMs);
-      return;
+      await this.#endRoom(applied.turn, applied.turn.stored, applied.nowMs);
+      return false;
     }
-    if (applied.report) this.#queueListSync();
+    return true;
   }
 
   #applyTurn(op: Operation, context: ListTurnContext, tasks: Promise<void>[]): AppliedTurn {
     const nowMs = Date.now();
     const conns = this.#connections("ws" in op ? op.ws : undefined);
-    if (this.#ending !== null) return { kind: "missing", conns, nowMs };
     const before = this.#storage.read();
     if (before === null) return { kind: "missing", conns, nowMs };
+    if (before.ended) {
+      if (op.kind !== "alarm") return { kind: "missing", conns, nowMs };
+      return { kind: "ended", turn: createTurn(nowMs, conns, before), stored: before, nowMs };
+    }
     const reconciled = reconcileTurn(createTurn(nowMs, conns, before), this.#turnHost);
     let turn = reconciled;
     let handledWs: WebSocket | null = null;
@@ -585,16 +571,13 @@ export class MultiplayerRoom extends DurableObject {
     const first = this.#finishTurn(turn, op.kind === "alarm", context, tasks);
     if (first.hardStop) return { kind: "hardStop", turn: first.turn, nowMs };
     turn = first.turn;
-    let report = first.report;
     if (handledWs !== null && turn.state.phase !== "round" && isLow(turn.state, today)) {
       const renewed = this.#renewLow(turn, handledWs, before, today, tasks);
       if (renewed.hardStop) return { kind: "hardStop", turn: renewed.turn, nowMs };
       turn = renewed.turn;
-      report = report || renewed.report;
     }
     if (turn.state.ended) return { kind: "ended", turn, stored: turn.stored, nowMs };
-    if (before.owner !== null && turn.state.owner === null) this.#queueDisown(nowMs, tasks);
-    return { kind: "done", report };
+    return { kind: "done" };
   }
 
   #applyMessage(
@@ -607,17 +590,17 @@ export class MultiplayerRoom extends DurableObject {
   ): { turn: Turn; handledWs: WebSocket; done: null } | { turn: Turn; handledWs: null; done: AppliedTurn } {
     const conn = connectionOf(turn, op.ws);
     if (conn === null || !conn.open || conn.ended) {
-      return { turn, handledWs: null, done: { kind: "done", report: false } };
+      return { turn, handledWs: null, done: { kind: "done" } };
     }
     const leaves = op.arrival.kind === "message" && op.arrival.message.type === "leave";
     if (oldOutsideRound && op.arrival.kind !== "hello" && !leaves) {
       this.#renewRaw(turn, op.ws, nowMs);
-      return { turn, handledWs: null, done: { kind: "done", report: false } };
+      return { turn, handledWs: null, done: { kind: "done" } };
     }
     const result = onMessageTurn(turn, op.ws, op.arrival, this.#turnHost, context.options ?? {});
     if (result.roundStarted && (oldOutsideRound || !coversRound(result.turn.state))) {
       this.#renewRaw(reconciled, op.ws, nowMs);
-      return { turn: result.turn, handledWs: null, done: { kind: "done", report: false } };
+      return { turn: result.turn, handledWs: null, done: { kind: "done" } };
     }
     return { turn: result.turn, handledWs: op.ws, done: null };
   }
@@ -646,11 +629,10 @@ export class MultiplayerRoom extends DurableObject {
   /** Closes a connection that just spent the last rows outside a round with `renew`, or renews its day. */
   #renewLow(turn: Turn, ws: WebSocket, before: RoomState, today: number, tasks: Promise<void>[]): TurnOutcome {
     const conn = connectionOf(turn, ws);
-    if (conn === null || !conn.open || conn.ended || conn.session === null)
-      return { turn, hardStop: false, report: false };
+    if (conn === null || !conn.open || conn.ended || conn.session === null) return { turn, hardStop: false };
     if (before.meter.day < today) {
       this.#closeRaw(ws);
-      return { turn, hardStop: false, report: false };
+      return { turn, hardStop: false };
     }
     const next = endConnectionTurn(turn, ws, this.#turnHost, {
       code: ROOM_CLOSE_CODES.renew,
@@ -672,11 +654,7 @@ export class MultiplayerRoom extends DurableObject {
       const leader = first.turn.conns.find((conn) => conn.open && !conn.ended && conn.session?.player === leaderId);
       if (leader !== undefined) this.#renewRaw(first.turn, leader.ws, nowMs);
     }
-    return { kind: "done", report: first.report };
-  }
-
-  #endedTurn(turn: Turn): Turn {
-    return turn.state.ended ? turn : { ...turn, state: { ...turn.state, ended: true } };
+    return { kind: "done" };
   }
 
   async #handleMissing(conns: TurnConnection[], op: Operation, nowMs: number): Promise<void> {
@@ -693,7 +671,7 @@ export class MultiplayerRoom extends DurableObject {
     }
     if (op.kind === "alarm") {
       try {
-        await this.#listOp(() => this.#list.releaseRoom(this.#id, nowMs));
+        await this.#link.settleGone(nowMs);
         await this.#storage.removeAll();
         this.#missingFailures = 0;
       } catch (error) {
@@ -710,17 +688,13 @@ export class MultiplayerRoom extends DurableObject {
   #finishTurn(turn: Turn, forceAlarm: boolean, context: ListTurnContext, tasks: Promise<void>[]): TurnOutcome {
     const alarmAt = alarmTimeOf(turn.state, turn.nowMs, turn.conns, null, isSocketOpen);
     const committed = this.#commitState(turn.stored, turn.state, alarmAt, forceAlarm, turn.nowMs, context, tasks);
-    if (committed.hardStop) return { turn, hardStop: true, report: false };
+    if (committed.hardStop) return { turn, hardStop: true };
     const next: Turn = { ...turn, state: committed.stored, stored: committed.stored };
     const sent = this.#sendTurn(next, committed, context, tasks);
-    return {
-      turn: sent.turn,
-      hardStop: sent.hardStop,
-      report: committed.report || sent.report,
-    };
+    return { turn: sent.turn, hardStop: sent.hardStop };
   }
 
-  /** Commits one turn's state, charging the list work the change causes in the same write. */
+  /** Commits one turn's state, charging the one list row the change causes in the same write. */
   #commitState(
     previous: RoomState,
     next: RoomState,
@@ -737,7 +711,6 @@ export class MultiplayerRoom extends DurableObject {
         changed: false,
         alarm: null,
         hardStop: base.kind === "hardStop",
-        report: false,
       };
     }
     const baseCost = base.state.meter.spent - next.meter.spent;
@@ -746,18 +719,17 @@ export class MultiplayerRoom extends DurableObject {
       next,
       nowMs,
       baseCost,
-      this.#listFlags.listPending,
-      context.reservedRevision,
       context.listPaid === true,
+      context.reservedRevision,
     );
     let target = next;
     if (charges.report) {
       target = { ...target, listedReportedAtMs: nowMs, listedReportedRevision: target.listedRevision };
     } else if (
       context.reservedRevision !== undefined &&
-      previous.access === "hidden" &&
+      context.reservedRevision === target.listedRevision &&
       target.access !== "hidden" &&
-      context.reservedRevision === target.listedRevision
+      target.listedRevision > previous.listedRevision
     ) {
       target = { ...target, listedReportedRevision: target.listedRevision };
     }
@@ -770,7 +742,6 @@ export class MultiplayerRoom extends DurableObject {
       changed: committed.changed,
       alarm: committed.alarm,
       hardStop: committed.hardStop,
-      report: committed.hardStop ? false : charges.report,
     };
   }
 
@@ -787,23 +758,19 @@ export class MultiplayerRoom extends DurableObject {
   }
 
   #endFailedSends(turn: Turn, failed: WebSocket[], context: ListTurnContext, tasks: Promise<void>[]): TurnOutcome {
-    if (failed.length === 0) return { turn, hardStop: false, report: false };
+    if (failed.length === 0) return { turn, hardStop: false };
     const previousStored = turn.stored;
     let next = turn;
     for (const ws of failed) next = endConnectionTurn(next, ws, this.#turnHost, { code: 1011 });
     next = flushCloses(next);
     flushAttachments(next.conns);
-    if (next.state === previousStored) return { turn: next, hardStop: false, report: false };
+    if (next.state === previousStored) return { turn: next, hardStop: false };
     const alarmAt = alarmTimeOf(next.state, next.nowMs, next.conns, null, isSocketOpen);
     const committed = this.#commitState(previousStored, next.state, alarmAt, false, next.nowMs, context, tasks);
-    if (committed.hardStop) return { turn: next, hardStop: true, report: false };
+    if (committed.hardStop) return { turn: next, hardStop: true };
     next = { ...next, state: committed.stored, stored: committed.stored };
     const sent = this.#endFailedSendsSent(next, committed, context, tasks);
-    return {
-      turn: sent.turn,
-      hardStop: sent.hardStop,
-      report: committed.report || sent.report,
-    };
+    return { turn: sent.turn, hardStop: sent.hardStop };
   }
 
   #endFailedSendsSent(
@@ -820,7 +787,7 @@ export class MultiplayerRoom extends DurableObject {
 
   #endRoom(turn: Turn, stored: RoomState, nowMs: number): Promise<void> {
     if (this.#ending !== null) return this.#ending;
-    const run = Promise.resolve().then(() => this.#finishEnd(turn, stored, nowMs));
+    const run = this.#finishEnd(turn, stored, nowMs);
     const tracked = run.catch((error: unknown) => {
       if (this.#ending === tracked) this.#ending = null;
       throw error;
@@ -834,23 +801,21 @@ export class MultiplayerRoom extends DurableObject {
       await this.#storage.recordDeleteFailure(previous, nowMs);
     } catch {
       // No rows are left to count the failure in: the latest wait of all, so the data still go one day.
-      await this.#storage.retryAlarm(nowMs + deleteRetryMs(Infinity));
+      try {
+        await this.#storage.retryAlarm(nowMs + deleteRetryMs(Infinity));
+      } catch {}
     }
   }
 
   async #finishEnd(turn: Turn, stored: RoomState, nowMs: number): Promise<void> {
-    const ended = this.#endedTurn(turn);
     const current = this.#storage.read() ?? stored;
-    try {
-      await this.#releaseList(current, nowMs);
-    } catch (error) {
-      await this.#recordEndFailure(this.#storage.read() ?? current, nowMs);
-      throw error;
-    }
+    const target: RoomState = { ...turn.state, meter: current.meter, alarmAtMs: current.alarmAtMs, ended: true };
+    const ended = current.ended ? current : this.#storage.markEnded(current, target);
+    const endingTurn: Turn = { ...turn, state: ended, stored: ended };
     const failed: WebSocket[] = [];
-    broadcastTurn(ended, failed);
-    let next = ended;
-    for (const original of ended.conns) {
+    broadcastTurn(endingTurn, failed);
+    let next = endingTurn;
+    for (const original of endingTurn.conns) {
       const conn = connectionOf(next, original.ws);
       if (conn !== null && !conn.ended && conn.open) {
         next = endConnectionTurn(next, conn.ws, this.#turnHost, {
@@ -861,26 +826,32 @@ export class MultiplayerRoom extends DurableObject {
     }
     next = flushCloses(next);
     flushAttachments(next.conns);
-    const final = this.#storage.read() ?? current;
+    try {
+      await this.#link.settleGone(nowMs);
+    } catch (error) {
+      await this.#recordEndFailure(this.#storage.read() ?? ended, nowMs);
+      throw error;
+    }
     try {
       await this.#storage.removeAll();
       this.#missingFailures = 0;
     } catch (error) {
-      await this.#recordEndFailure(this.#storage.read() ?? final, nowMs);
+      await this.#recordEndFailure(this.#storage.read() ?? ended, nowMs);
       throw error;
     }
-    await this.#returnUnspent(final.meter, nowMs);
+    await this.#returnUnspent(ended.meter, nowMs);
   }
 }
 
 // The host calls the default export.
 // oxlint-disable-next-line import/no-default-export
 export default {
-  fetch: (request: Request, env: Env) =>
+  fetch: (request: Request, env: Env, ctx?: { waitUntil: (promise: Promise<unknown>) => void }) =>
     handleFetch(request, env, {
       nowMs: () => Date.now(),
       random: (below) => evenBelow(randomUint32, below),
       newId: randomRoomId,
       logFailure,
+      waitUntil: (promise) => ctx?.waitUntil(promise),
     }),
 };

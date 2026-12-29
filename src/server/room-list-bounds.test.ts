@@ -115,24 +115,18 @@ describe("list lifecycle and bounds", () => {
   it("replaces an unreadable list meta row on the next claim", async () => {
     const allowance = testAllowance();
     const list = allowance.list.object;
-    const first = await list.claimRoom({
-      roomId: "1".repeat(32),
-      code: "ACDEFG",
-      owner: "a",
-      listed: null,
-      nowMs: T0,
-    });
-    expect(first).toBe("ok");
+    const first = await list.settle(
+      { kind: "live", roomId: "1".repeat(32), codes: ["ACDEFG"], owner: "a", listed: null },
+      T0,
+    );
+    expect(first).toEqual({ ok: true, code: "ACDEFG" });
     allowance.list.ctx.database.prepare("UPDATE list_meta SET content = ? WHERE id = 1").run("{not json");
     const fresh = new RoomList(allowance.list.ctx);
-    const result = await fresh.claimRoom({
-      roomId: "2".repeat(32),
-      code: "GHJKMN",
-      owner: "b",
-      listed: null,
-      nowMs: T0 + 10,
-    });
-    expect(result).toBe("ok");
+    const result = await fresh.settle(
+      { kind: "live", roomId: "2".repeat(32), codes: ["GHJKMN"], owner: "b", listed: null },
+      T0 + 10,
+    );
+    expect(result).toEqual({ ok: true, code: "GHJKMN" });
     const meta = listMetaOf(allowance.list.ctx);
     expect(meta["codes"]).toHaveLength(1);
     expect(meta["codes"]).toMatchObject([{ code: "GHJKMN" }]);
@@ -152,27 +146,33 @@ describe("list lifecycle and bounds", () => {
       .prepare("INSERT INTO list_meta (id, content) VALUES (1, ?)")
       .run(JSON.stringify({ schemaVersion: ROOM.LIST_SCHEMA_VERSION, codes: [], listed }));
     const list = new RoomList(ctx);
-    const early = await list.claimRoom({
-      roomId: "f".repeat(32),
-      code: "ACDEFG",
-      owner: "new",
-      listed: listedRowAt("f".repeat(32), T0 + ROOM.LIST_EMPTY_ROOM_MS),
-      nowMs: T0 + ROOM.LIST_EMPTY_ROOM_MS,
-    });
-    expect(early).toBe("listFull");
-    const late = await list.claimRoom({
-      roomId: "f".repeat(32),
-      code: "ACDEFG",
-      owner: "new",
-      listed: listedRowAt("f".repeat(32), T0 + ROOM.LIST_EMPTY_ROOM_MS + 1),
-      nowMs: T0 + ROOM.LIST_EMPTY_ROOM_MS + 1,
-    });
-    expect(late).toBe("ok");
+    const early = await list.settle(
+      {
+        kind: "live",
+        roomId: "f".repeat(32),
+        codes: ["ACDEFG"],
+        owner: "new",
+        listed: listedRowAt("f".repeat(32), T0 + ROOM.LIST_EMPTY_ROOM_MS),
+      },
+      T0 + ROOM.LIST_EMPTY_ROOM_MS,
+    );
+    expect(early).toEqual({ ok: false, reason: "listFull" });
+    const late = await list.settle(
+      {
+        kind: "live",
+        roomId: "f".repeat(32),
+        codes: ["ACDEFG"],
+        owner: "new",
+        listed: listedRowAt("f".repeat(32), T0 + ROOM.LIST_EMPTY_ROOM_MS + 1),
+      },
+      T0 + ROOM.LIST_EMPTY_ROOM_MS + 1,
+    );
+    expect(late).toEqual({ ok: true, code: "ACDEFG" });
     const meta = listMetaOf(ctx);
     expect(meta["listed"]).toHaveLength(1);
   });
 
-  it("refuses a new row over 500 in reserveListing and report", async () => {
+  it("refuses a new row over 500 in settle, while updating a row already in the list", async () => {
     const allowance = testAllowance();
     const ctx = allowance.list.ctx;
     ctx.database.exec("CREATE TABLE list_meta (id INTEGER PRIMARY KEY CHECK (id = 1), content TEXT NOT NULL)");
@@ -184,21 +184,35 @@ describe("list lifecycle and bounds", () => {
       .run(JSON.stringify({ schemaVersion: ROOM.LIST_SCHEMA_VERSION, codes: [], listed }));
     const list = new RoomList(ctx);
     const row = listedRowAt("f".repeat(32), T0);
-    expect(await list.reserveListing(row, T0)).toBe(false);
-    expect(await list.report(row, T0)).toBe("listFull");
-    expect((await list.rooms(T0)).length).toBe(ROOM.LIST_RETURN_LIMIT);
+    const hidden = await list.settle(
+      { kind: "live", roomId: "f".repeat(32), codes: ["ACDEFG"], owner: "a", listed: null },
+      T0,
+    );
+    expect(hidden).toEqual({ ok: true, code: "ACDEFG" });
+    expect(
+      await list.settle({ kind: "live", roomId: "f".repeat(32), codes: ["ACDEFG"], owner: "a", listed: row }, T0),
+    ).toEqual({ ok: false, reason: "listFull" });
+    const first = listed[0];
+    if (first === undefined) throw new TypeError("no first row");
+    const updated = { ...first, revision: 2, updatedAtMs: T0 + 10 };
+    expect(
+      await list.settle({ kind: "live", roomId: first.id, codes: ["GHJKMN"], owner: "b", listed: updated }, T0 + 10),
+    ).toEqual({ ok: true, code: "GHJKMN" });
+    expect((await list.rooms(T0 + 20)).length).toBe(ROOM.LIST_RETURN_LIMIT);
   });
 
   it("keeps a newer reported revision when an older one arrives", async () => {
     const allowance = testAllowance();
     const list = allowance.list.object;
     const id = "1".repeat(32);
-    await list.claimRoom({ roomId: id, code: "ACDEFG", owner: "a", listed: null, nowMs: T0 });
-    const newer = { ...listedRowAt(id, T0), revision: 2, name: "New", name2: undefined };
-    const rowNewer = { ...newer };
-    delete (rowNewer as { name2?: undefined }).name2;
-    await list.report(rowNewer, T0 + 10);
-    await list.report({ ...listedRowAt(id, T0), revision: 1, name: "Old" }, T0 + 20);
+    const rowNewer = { ...listedRowAt(id, T0 + 10), revision: 2, name: "New" };
+    const first = await list.settle(
+      { kind: "live", roomId: id, codes: ["ACDEFG"], owner: "a", listed: rowNewer },
+      T0 + 10,
+    );
+    expect(first).toEqual({ ok: true, code: "ACDEFG" });
+    const older = { ...listedRowAt(id, T0 + 20), revision: 1, name: "Old" };
+    await list.settle({ kind: "live", roomId: id, codes: ["ACDEFG"], owner: "a", listed: older }, T0 + 20);
     const meta = listMetaOf(allowance.list.ctx);
     const listed = meta["listed"];
     if (!Array.isArray(listed)) throw new TypeError("no listed rows");
@@ -207,22 +221,16 @@ describe("list lifecycle and bounds", () => {
 
   it("refuses a second active room of the same key", async () => {
     const list = testAllowance().list.object;
-    const first = await list.claimRoom({
-      roomId: "1".repeat(32),
-      code: "ACDEFG",
-      owner: "a",
-      listed: null,
-      nowMs: T0,
-    });
-    expect(first).toBe("ok");
-    const second = await list.claimRoom({
-      roomId: "2".repeat(32),
-      code: "GHJKMN",
-      owner: "a",
-      listed: null,
-      nowMs: T0,
-    });
-    expect(second).toBe("ownerBusy");
+    const first = await list.settle(
+      { kind: "live", roomId: "1".repeat(32), codes: ["ACDEFG"], owner: "a", listed: null },
+      T0,
+    );
+    expect(first).toEqual({ ok: true, code: "ACDEFG" });
+    const second = await list.settle(
+      { kind: "live", roomId: "2".repeat(32), codes: ["GHJKMN"], owner: "a", listed: null },
+      T0,
+    );
+    expect(second).toEqual({ ok: false, reason: "ownerBusy" });
   });
 
   it("bounds retired claims to ten per room and 5,000 overall, far under 2 MB", async () => {
@@ -252,14 +260,8 @@ describe("list lifecycle and bounds", () => {
       .run(JSON.stringify({ schemaVersion: ROOM.LIST_SCHEMA_VERSION, codes, listed }));
     const list = new RoomList(ctx);
     expect(
-      await list.claimRoom({
-        roomId: "e".repeat(32),
-        code: "HHHHHH",
-        owner: "c",
-        listed: null,
-        nowMs: T0,
-      }),
-    ).toBe("ok");
+      await list.settle({ kind: "live", roomId: "e".repeat(32), codes: ["HHHHHH"], owner: "c", listed: null }, T0),
+    ).toEqual({ ok: true, code: "HHHHHH" });
     const meta = listMetaOf(ctx);
     const saved = meta["codes"];
     if (!Array.isArray(saved)) throw new TypeError("no claims");
@@ -273,5 +275,33 @@ describe("list lifecycle and bounds", () => {
     const bytes = Buffer.byteLength(text);
     expect(bytes).toBeLessThan(1_000_000);
     expect(bytes * 2).toBeLessThan(2 * 1024 * 1024);
+  });
+  it("writes nothing when a settle repeats what the list already says or refuses", async () => {
+    const allowance = testAllowance();
+    const list = allowance.list.object;
+    const ctx = allowance.list.ctx;
+    const want = {
+      kind: "live" as const,
+      roomId: "1".repeat(32),
+      codes: ["ACDEFG"],
+      owner: "a",
+      listed: listedRowAt("1".repeat(32), T0),
+    };
+    expect(await list.settle(want, T0)).toEqual({ ok: true, code: "ACDEFG" });
+    const rows = ctx.rowsWritten;
+    expect(await list.settle(want, T0 + 10)).toEqual({ ok: true, code: "ACDEFG" });
+    expect(ctx.rowsWritten).toBe(rows);
+    expect(
+      await list.settle({ kind: "live", roomId: "2".repeat(32), codes: ["ACDEFG"], owner: "b", listed: null }, T0),
+    ).toEqual({ ok: false, reason: "taken" });
+    expect(
+      await list.settle({ kind: "live", roomId: "3".repeat(32), codes: ["GHJKMN"], owner: "a", listed: null }, T0),
+    ).toEqual({ ok: false, reason: "ownerBusy" });
+    expect(ctx.rowsWritten).toBe(rows);
+    expect(await list.settle({ kind: "gone", roomId: "1".repeat(32) }, T0 + 20)).toEqual({ ok: true, code: null });
+    const goneRows = ctx.rowsWritten;
+    expect(await list.settle({ kind: "gone", roomId: "1".repeat(32) }, T0 + 30)).toEqual({ ok: true, code: null });
+    expect(ctx.rowsWritten).toBe(goneRows);
+    expect(ctx.rowsWritten).toBeGreaterThan(rows);
   });
 });

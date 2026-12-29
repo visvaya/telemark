@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { field } from "../game/field";
+import type { SettleWant } from "../multiplayer/room-list";
 import { ROOM } from "../multiplayer/room-rules";
 import { ROOM_NETWORK_HEADER } from "./room-api";
 import {
@@ -118,21 +119,27 @@ async function joinWorld(
   return { ws, room };
 }
 
-function gateFirstReport(world: ReturnType<typeof apiWorld>) {
+function gateNextSettle(world: ReturnType<typeof apiWorld>, matches: (want: SettleWant) => boolean = () => true) {
   const gate = deferred();
   const entered = deferred();
   const remote = world.list.remote;
-  const original = remote.report;
+  const original = remote.settle;
   let first = true;
-  remote.report = async (report, nowMs) => {
-    if (first) {
+  remote.settle = async (want, nowMs) => {
+    if (first && matches(want)) {
       first = false;
       entered.resolve(undefined);
       await gate.promise;
     }
-    return original(report, nowMs);
+    return original(want, nowMs);
   };
-  return { gate, entered };
+  return {
+    gate,
+    entered,
+    restore: () => {
+      remote.settle = original;
+    },
+  };
 }
 
 beforeEach(() => {
@@ -156,13 +163,15 @@ const holdRelease = (allowance: ReturnType<typeof testAllowance>) => {
   const gate = deferred();
   const entered = deferred();
   const remote = allowance.list.remote;
-  const original = remote.releaseRoom;
+  const original = remote.settle;
   let calls = 0;
-  remote.releaseRoom = async (roomId, nowMs) => {
-    calls += 1;
-    entered.resolve(undefined);
-    await gate.promise;
-    return original(roomId, nowMs);
+  remote.settle = async (want, nowMs) => {
+    if (want.kind === "gone") {
+      calls += 1;
+      entered.resolve(undefined);
+      await gate.promise;
+    }
+    return original(want, nowMs);
   };
   return { gate, entered, calls: () => calls };
 };
@@ -273,26 +282,40 @@ describe("races between turns and list calls", () => {
   it("a player joins while a new code is being claimed", async () => {
     const world = apiWorld();
     const made = await makeAndJoin(world, { access: "closed" });
-    const gate = deferred<string | null>();
+    await settle(made.room.ctx);
+    let claimed: string | null = null;
+    const gate = deferred();
     const entered = deferred();
-    const original = world.list.remote.replaceCode;
-    world.list.remote.replaceCode = async (roomId, candidates, nowMs) => {
-      entered.resolve();
-      const fresh = await gate.promise;
-      return fresh ?? original(roomId, candidates, nowMs);
+    const original = world.list.remote.settle;
+    world.list.remote.settle = async (want, nowMs) => {
+      const answer = await (async () => {
+        if (want.kind === "live" && want.codes.length > 1 && claimed === null) {
+          entered.resolve();
+          await gate.promise;
+        }
+        return original(want, nowMs);
+      })();
+      if (want.kind === "live" && want.codes.length > 1 && claimed === null && answer.ok) {
+        claimed = answer.code;
+      }
+      return answer;
     };
     vi.setSystemTime(T0 + 20);
     const change = made.room.room.webSocketMessage(made.ws, JSON.stringify({ type: "newCode" }));
     await entered.promise;
-    const second = await joinWorld(world, made.code, KEY2, "Ola", T0 + 30, "203.0.113.8");
+    const second = await joinWorld(world, made.code, KEY2, "Ola", T0 + 20, "203.0.113.8");
     expect(second.ws.readyState).toBe(second.ws.OPEN);
-    gate.resolve(await original(made.id, ["GHJKMN"], T0 + 20));
+    gate.resolve();
     await change;
+    await settle(made.room.ctx);
+    world.list.remote.settle = original;
+    expect(claimed).not.toBeNull();
+    expect(claimed).not.toBe(made.code);
     expect(storedState(made.room.ctx)).toMatchObject({
-      code: "GHJKMN",
+      code: claimed,
       players: [{ name: "Ala" }, { name: "Ola" }],
     });
-    expect(field(made.ws.lastMessage(), "view")).toMatchObject({ code: "GHJKMN" });
+    expect(field(made.ws.lastMessage(), "view")).toMatchObject({ code: claimed });
   });
 
   it("a leader loses the lead while the list is asked", async () => {
@@ -300,13 +323,21 @@ describe("races between turns and list calls", () => {
     const made = await makeAndJoin(world, { access: "closed" });
     const second = await joinWorld(world, made.code, KEY2, "Ola", T0 + 20, "203.0.113.8");
     expect(second.ws.readyState).toBe(second.ws.OPEN);
-    const gate = deferred<string | null>();
+    await settle(made.room.ctx);
+    let claimed: string | null = null;
+    const gate = deferred();
     const entered = deferred();
-    const original = world.list.remote.replaceCode;
-    world.list.remote.replaceCode = async (roomId, candidates, nowMs) => {
-      entered.resolve();
-      const fresh = await gate.promise;
-      return fresh ?? original(roomId, candidates, nowMs);
+    const original = world.list.remote.settle;
+    world.list.remote.settle = async (want, nowMs) => {
+      if (want.kind === "live" && want.codes.length > 1 && claimed === null) {
+        entered.resolve();
+        await gate.promise;
+      }
+      const answer = await original(want, nowMs);
+      if (want.kind === "live" && want.codes.length > 1 && claimed === null && answer.ok) {
+        claimed = answer.code;
+      }
+      return answer;
     };
     vi.setSystemTime(T0 + 30);
     const change = made.room.room.webSocketMessage(made.ws, JSON.stringify({ type: "newCode" }));
@@ -314,36 +345,37 @@ describe("races between turns and list calls", () => {
     await second.room.room.webSocketMessage(second.ws, JSON.stringify({ type: "ready", ready: true }));
     vi.setSystemTime(T0 + 30 + ROOM.LEADER_PASS_MS + 1_000);
     await made.room.room.alarm();
-    const fresh = await original(made.id, ["GHJKMN"], T0 + 30);
-    gate.resolve(fresh);
+    gate.resolve();
     await change;
-    expect(fresh).toBe("GHJKMN");
+    await settle(made.room.ctx);
+    world.list.remote.settle = original;
+    expect(claimed).not.toBeNull();
     expect(made.ws.lastMessage()).toMatchObject({ type: "refused", reason: "notHost" });
     expect(await world.list.object.resolveCode(made.code, T0 + 1_000)).toBe(made.id);
-    expect(await world.list.object.resolveCode("GHJKMN", T0 + 1_000)).toBeNull();
+    expect(await world.list.object.resolveCode(String(claimed), T0 + 1_000)).toBeNull();
     expect(
-      await world.list.object.claimRoom({
-        roomId: "f".repeat(32),
-        code: "GHJKMN",
-        owner: "other",
-        listed: null,
-        nowMs: T0 + 1_000,
-      }),
-    ).toBe("taken");
+      await world.list.object.settle(
+        { kind: "live", roomId: "f".repeat(32), codes: [String(claimed)], owner: "other", listed: null },
+        T0 + 1_000,
+      ),
+    ).toEqual({ ok: false, reason: "taken" });
   });
 
   it("a room made hidden while a report is on its way", async () => {
     const world = apiWorld();
     const made = await makeAndJoin(world, { access: "open" });
     const second = await joinWorld(world, made.code, KEY2, "Ola", T0 + 20, "203.0.113.8");
-    const { gate, entered } = gateFirstReport(world);
+    await settle(made.room.ctx);
+    const gate = gateNextSettle(world);
     vi.setSystemTime(T0 + 30);
     const leaving = second.room.room.webSocketMessage(second.ws, JSON.stringify({ type: "leave" }));
-    await entered.promise;
+    await gate.entered.promise;
     const hiding = made.room.room.webSocketMessage(made.ws, JSON.stringify({ type: "access", access: "hidden" }));
     await flush();
-    gate.resolve(undefined);
+    gate.gate.resolve(undefined);
     await Promise.all([leaving, hiding]);
+    await settle(made.room.ctx);
+    gate.restore();
     expect(field(made.ws.lastMessage(), "view")).toMatchObject({ access: "hidden" });
     expect(await world.list.object.rooms(T0 + 40)).toEqual([]);
     expect(storedState(made.room.ctx)).toMatchObject({ access: "hidden" });
@@ -353,13 +385,14 @@ describe("races between turns and list calls", () => {
     const world = apiWorld();
     const made = await makeAndJoin(world, { access: "open" });
     const second = await joinWorld(world, made.code, KEY2, "Ola", T0 + 20, "203.0.113.8");
+    await settle(made.room.ctx);
     const gates: Deferred<void>[] = [];
-    const original = world.list.remote.report;
-    world.list.remote.report = async (report, nowMs) => {
+    const original = world.list.remote.settle;
+    world.list.remote.settle = async (want, nowMs) => {
       const gate = deferred();
       gates.push(gate);
       await gate.promise;
-      return original(report, nowMs);
+      return original(want, nowMs);
     };
     vi.setSystemTime(T0 + 30);
     const settings = made.room.room.webSocketMessage(made.ws, JSON.stringify({ type: "settings", hillId: "own-16" }));
@@ -373,6 +406,8 @@ describe("races between turns and list calls", () => {
     expect(gates).toHaveLength(2);
     gates[1]?.resolve(undefined);
     await Promise.all([settings, leaving]);
+    await settle(made.room.ctx);
+    world.list.remote.settle = original;
     const list = await world.list.object.rooms(T0 + 40);
     expect(list).toHaveLength(1);
     expect(list[0]).toMatchObject({ hillId: "own-16", players: 1 });
@@ -382,17 +417,20 @@ describe("races between turns and list calls", () => {
     const world = apiWorld();
     const made = await makeAndJoin(world, { access: "open" });
     const second = await joinWorld(world, made.code, KEY2, "Ola", T0 + 20, "203.0.113.8");
+    await settle(made.room.ctx);
     second.ws.failSend = true;
-    const { gate, entered } = gateFirstReport(world);
+    const gate = gateNextSettle(world);
     const spy = vi.mocked(console.error).mockImplementation(() => undefined);
     vi.setSystemTime(T0 + 30);
     const settings = made.room.room.webSocketMessage(made.ws, JSON.stringify({ type: "settings", hillId: "own-16" }));
-    await entered.promise;
+    await gate.entered.promise;
     const joining = joinWorld(world, made.code, "C".repeat(43), "Ewa", T0 + 40, "203.0.113.9");
     await flush();
-    gate.resolve(undefined);
+    gate.gate.resolve(undefined);
     const third = await joining;
     await settings;
+    await settle(made.room.ctx);
+    gate.restore();
     expect(spy).not.toHaveBeenCalled();
     spy.mockRestore();
     expect(third.ws.readyState).toBe(third.ws.OPEN);
@@ -411,22 +449,18 @@ describe("races between turns and list calls", () => {
     const world = apiWorld();
     const made = await makeAndJoin(world, { access: "hidden" });
     const second = await joinWorld(world, made.code, KEY2, "Ola", T0 + 20, "203.0.113.8");
-    const gate = deferred<boolean>();
-    const entered = deferred();
-    const original = world.list.remote.reserveListing;
-    world.list.remote.reserveListing = async (row, nowMs) => {
-      entered.resolve();
-      const done = await gate.promise;
-      return done ? original(row, nowMs) : false;
-    };
+    await settle(made.room.ctx);
+    const gate = gateNextSettle(world, (want) => want.kind === "live" && want.listed !== null);
     vi.setSystemTime(T0 + 30);
     const changing = made.room.room.webSocketMessage(made.ws, JSON.stringify({ type: "access", access: "open" }));
-    await entered.promise;
+    await gate.entered.promise;
     await second.room.room.webSocketMessage(second.ws, JSON.stringify({ type: "ready", ready: true }));
     vi.setSystemTime(T0 + 30 + ROOM.LEADER_PASS_MS + 1_000);
     await made.room.room.alarm();
-    gate.resolve(true);
+    gate.gate.resolve(undefined);
     await changing;
+    await settle(made.room.ctx);
+    gate.restore();
     expect(made.ws.lastMessage()).toMatchObject({ type: "refused", reason: "notHost" });
     expect(await world.list.object.rooms(T0 + 1_000)).toEqual([]);
     expect(storedState(made.room.ctx)).toMatchObject({ access: "hidden" });
@@ -435,13 +469,17 @@ describe("races between turns and list calls", () => {
   it("keeps the access when hiding fails at the list", async () => {
     const world = apiWorld();
     const made = await makeAndJoin(world, { access: "open" });
-    const original = world.list.remote.removeListing;
-    world.list.remote.removeListing = () => Promise.reject(new Error("list down"));
+    await settle(made.room.ctx);
+    const original = world.list.remote.settle;
+    world.list.remote.settle = async (want, nowMs) => {
+      if (want.kind === "live" && want.listed === null) return Promise.reject(new Error("list down"));
+      return original(want, nowMs);
+    };
     const spy = vi.mocked(console.error).mockImplementation(() => undefined);
     vi.setSystemTime(T0 + 30);
     await made.room.room.webSocketMessage(made.ws, JSON.stringify({ type: "access", access: "hidden" }));
-    expect(made.ws.lastMessage()).toMatchObject({ type: "refused", reason: "failed" });
-    world.list.remote.removeListing = original;
+    await settle(made.room.ctx);
+    world.list.remote.settle = original;
     spy.mockRestore();
     expect(storedState(made.room.ctx)).toMatchObject({ access: "open" });
     expect(await world.list.object.rooms(T0 + 40)).toHaveLength(1);
@@ -452,89 +490,73 @@ describe("list work is paid before the list is asked", () => {
   it("charges an access change whose turn is refused when the same key replaces its connection", async () => {
     const world = apiWorld();
     const made = await makeAndJoin(world, { access: "hidden" });
-    const gate = deferred();
-    const entered = deferred();
-    const original = world.list.remote.reserveListing;
-    world.list.remote.reserveListing = async (row, nowMs) => {
-      entered.resolve();
-      await gate.promise;
-      return original(row, nowMs);
-    };
+    await settle(made.room.ctx);
+    const gate = gateNextSettle(world, (want) => want.kind === "live" && want.listed !== null);
     const before = meterOf(made.room.ctx).spent;
     const rowsBefore = made.room.ctx.rowsWritten;
     vi.setSystemTime(T0 + 30);
     const changing = made.room.room.webSocketMessage(made.ws, JSON.stringify({ type: "access", access: "open" }));
-    await entered.promise;
+    await gate.entered.promise;
     const replacement = await connect(made.room.ctx, made.room.room, T0 + 30);
     await hello(made.room.room, replacement, KEY1, "Ala", T0 + 30);
-    gate.resolve();
+    gate.gate.resolve();
     await changing;
     await settle(made.room.ctx);
+    gate.restore();
     expect(storedState(made.room.ctx)).toMatchObject({ access: "hidden" });
     expect(await world.list.object.rooms(T0 + 40)).toEqual([]);
     const roomRows = made.room.ctx.rowsWritten - rowsBefore;
     expect(meterOf(made.room.ctx).spent - before - roomRows).toBe(2 * ROOM.LIST_ACCESS_ROWS);
-    world.list.remote.reserveListing = original;
   });
 
   it("charges a new code whose turn is refused when the same key replaces its connection", async () => {
     const world = apiWorld();
     const made = await makeAndJoin(world, { access: "closed" });
-    const gate = deferred();
-    const entered = deferred();
-    const original = world.list.remote.replaceCode;
-    world.list.remote.replaceCode = async (roomId, candidates, nowMs) => {
-      entered.resolve();
-      await gate.promise;
-      return original(roomId, candidates, nowMs);
-    };
+    await settle(made.room.ctx);
+    const gate = gateNextSettle(world, (want) => want.kind === "live" && want.codes.length > 1);
     const before = meterOf(made.room.ctx).spent;
     const rowsBefore = made.room.ctx.rowsWritten;
     vi.setSystemTime(T0 + 30);
     const changing = made.room.room.webSocketMessage(made.ws, JSON.stringify({ type: "newCode" }));
-    await entered.promise;
+    await gate.entered.promise;
     const replacement = await connect(made.room.ctx, made.room.room, T0 + 30);
     await hello(made.room.room, replacement, KEY1, "Ala", T0 + 30);
-    gate.resolve();
+    gate.gate.resolve();
     await changing;
+    await settle(made.room.ctx);
+    gate.restore();
     expect(storedState(made.room.ctx)).toMatchObject({ code: made.code });
     expect(await world.list.object.resolveCode(made.code, T0 + 40)).toBe(made.id);
     const roomRows = made.room.ctx.rowsWritten - rowsBefore;
     expect(meterOf(made.room.ctx).spent - before - roomRows).toBe(2 * ROOM.LIST_CODE_ROWS);
-    world.list.remote.replaceCode = original;
   });
 
   it("charges a hiding whose turn is refused and puts the row back", async () => {
     const world = apiWorld();
     const made = await makeAndJoin(world, { access: "open" });
-    const gate = deferred();
-    const entered = deferred();
-    const original = world.list.remote.removeListing;
-    world.list.remote.removeListing = async (roomId, nowMs) => {
-      entered.resolve();
-      await gate.promise;
-      return original(roomId, nowMs);
-    };
+    await settle(made.room.ctx);
+    const gate = gateNextSettle(world, (want) => want.kind === "live" && want.listed === null);
     const before = meterOf(made.room.ctx).spent;
     const rowsBefore = made.room.ctx.rowsWritten;
     vi.setSystemTime(T0 + 30);
     const hiding = made.room.room.webSocketMessage(made.ws, JSON.stringify({ type: "access", access: "hidden" }));
-    await entered.promise;
+    await gate.entered.promise;
     const replacement = await connect(made.room.ctx, made.room.room, T0 + 30);
     await hello(made.room.room, replacement, KEY1, "Ala", T0 + 30);
-    gate.resolve();
+    gate.gate.resolve();
     await hiding;
     await settle(made.room.ctx);
+    gate.restore();
     expect(storedState(made.room.ctx)).toMatchObject({ access: "open" });
     expect((await world.list.object.rooms(T0 + 40)).map((row) => row.id)).toEqual([made.id]);
     const roomRows = made.room.ctx.rowsWritten - rowsBefore;
     expect(meterOf(made.room.ctx).spent - before - roomRows).toBe(2 * ROOM.LIST_ACCESS_ROWS);
-    world.list.remote.removeListing = original;
   });
 
   it("refuses an access change without rows for it and asks the list nothing", async () => {
     const world = apiWorld();
     const made = await makeAndJoin(world, { access: "hidden" });
+    await settle(made.room.ctx);
     const state = storedState(made.room.ctx);
     const meter = meterOf(made.room.ctx);
     const left = 2 * ROOM.LIST_ACCESS_ROWS + 2 + ROOM.DELETE_ROWS - 1;
@@ -542,23 +564,25 @@ describe("list work is paid before the list is asked", () => {
       .prepare("UPDATE room SET content = ? WHERE id = 1")
       .run(JSON.stringify({ ...state, meter: { ...meter, granted: meter.spent + left } }));
     let asked = 0;
-    const original = world.list.remote.reserveListing;
-    world.list.remote.reserveListing = async (row, nowMs) => {
+    const original = world.list.remote.settle;
+    world.list.remote.settle = async (want, nowMs) => {
       asked += 1;
-      return original(row, nowMs);
+      return original(want, nowMs);
     };
     vi.setSystemTime(T0 + 30);
     await made.room.room.webSocketMessage(made.ws, JSON.stringify({ type: "access", access: "open" }));
+    await settle(made.room.ctx);
+    world.list.remote.settle = original;
     expect(made.ws.lastMessage()).toMatchObject({ type: "refused", reason: "failed" });
     expect(asked).toBe(0);
     expect(storedState(made.room.ctx)).toMatchObject({ access: "hidden" });
     expect(await world.list.object.rooms(T0 + 40)).toEqual([]);
-    world.list.remote.reserveListing = original;
   });
 
   it("does not charge the list work again in the turn after a successful access change", async () => {
     const world = apiWorld();
     const made = await makeAndJoin(world, { access: "hidden" });
+    await settle(made.room.ctx);
     const before = meterOf(made.room.ctx).spent;
     const rowsBefore = made.room.ctx.rowsWritten;
     vi.setSystemTime(T0 + 30);
@@ -604,106 +628,100 @@ describe("a join granted across midnight", () => {
 });
 
 describe("code changes after a lost answer", () => {
-  it("finds the active claim by room id and takes the claim's code", async () => {
+  it("keeps the code the room shows usable and retires it only when a new code takes over", async () => {
     const world = apiWorld();
     const made = await makeAndJoin(world, { access: "closed" });
+    await settle(made.room.ctx);
     const spy = vi.mocked(console.error).mockImplementation(() => undefined);
-    const original = world.list.remote.replaceCode;
-    let calls = 0;
-    world.list.remote.replaceCode = async (roomId, candidates, nowMs) => {
-      const code = await original(roomId, candidates, nowMs);
-      if (calls++ === 0) throw new Error("lost answer");
-      return code;
+    const original = world.list.remote.settle;
+    let first = true;
+    world.list.remote.settle = async (want, nowMs) => {
+      const answer = await original(want, nowMs);
+      if (first && want.kind === "live" && want.codes.length > 1) {
+        first = false;
+        throw new Error("lost answer");
+      }
+      return answer;
     };
     vi.setSystemTime(T0 + 30);
     await made.room.room.webSocketMessage(made.ws, JSON.stringify({ type: "newCode" }));
+    await settle(made.room.ctx);
+    world.list.remote.settle = original;
     expect(made.ws.lastMessage()).toMatchObject({ type: "refused", reason: "failed" });
     expect(storedState(made.room.ctx)).toMatchObject({ code: made.code });
-    const meta = listMeta(world.list.ctx);
-    const listed = meta["codes"];
-    if (!Array.isArray(listed)) throw new TypeError("no claims");
-    const active = listed
-      .filter(isRecord)
-      .find((claim) => claim["roomId"] === made.id && claim["retiredUntilMs"] === null);
-    const claimCode = String(field(active, "code"));
-    expect(claimCode).not.toBe(made.code);
-    world.list.remote.replaceCode = () => Promise.resolve(claimCode);
-    vi.setSystemTime(T0 + 40);
-    await made.room.room.webSocketMessage(made.ws, JSON.stringify({ type: "newCode" }));
-    expect(storedState(made.room.ctx)).toMatchObject({ code: claimCode });
-    expect(field(made.ws.lastMessage(), "view")).toMatchObject({ code: claimCode });
-    world.list.remote.replaceCode = original;
+    expect(await world.list.object.resolveCode(made.code, T0 + 40)).toBe(made.id);
     vi.setSystemTime(T0 + 50);
     await made.room.room.webSocketMessage(made.ws, JSON.stringify({ type: "newCode" }));
     const fresh = field(field(made.ws.lastMessage(), "view"), "code");
     expect(typeof fresh).toBe("string");
-    expect(fresh).not.toBe(claimCode);
+    expect(fresh).not.toBe(made.code);
     expect(storedState(made.room.ctx)).toMatchObject({ code: fresh });
     expect(await world.list.object.resolveCode(String(fresh), T0 + 60)).toBe(made.id);
+    expect(await world.list.object.resolveCode(made.code, T0 + 60)).toBeNull();
     spy.mockRestore();
   });
 });
 
 describe("undoing a show and reporting", () => {
-  it("remembers a failed undo of a reservation and retries it with the next change", async () => {
+  it("remembers a failed reversal and retries it with the next change", async () => {
     const world = apiWorld();
     const made = await makeAndJoin(world, { access: "hidden" });
+    const second = await joinWorld(world, made.code, KEY2, "Ola", T0 + 20, "203.0.113.8");
+    await settle(made.room.ctx);
     const spy = vi.mocked(console.error).mockImplementation(() => undefined);
-    const reserveGate = deferred();
-    const reserveEntered = deferred();
-    const reserveOriginal = world.list.remote.reserveListing;
-    world.list.remote.reserveListing = async (row, nowMs) => {
-      reserveEntered.resolve();
-      await reserveGate.promise;
-      return reserveOriginal(row, nowMs);
-    };
-    let removes = 0;
-    const removeOriginal = world.list.remote.removeListing;
-    world.list.remote.removeListing = async (roomId, nowMs) => {
-      removes += 1;
-      if (removes === 1) throw new Error("list down");
-      return removeOriginal(roomId, nowMs);
+    const openGate = deferred();
+    const openEntered = deferred();
+    const original = world.list.remote.settle;
+    let reversals = 0;
+    let allowReversal = false;
+    world.list.remote.settle = async (want, nowMs) => {
+      if (want.kind === "live" && want.listed !== null) {
+        openEntered.resolve();
+        await openGate.promise;
+        return original(want, nowMs);
+      }
+      if (want.kind === "live" && want.listed === null && !allowReversal) {
+        reversals += 1;
+        throw new Error("list down");
+      }
+      return original(want, nowMs);
     };
     vi.setSystemTime(T0 + 30);
     const showing = made.room.room.webSocketMessage(made.ws, JSON.stringify({ type: "access", access: "open" }));
-    await reserveEntered.promise;
-    const replacement = await connect(made.room.ctx, made.room.room, T0 + 30);
-    await hello(made.room.room, replacement, KEY1, "Ala", T0 + 30);
-    reserveGate.resolve(undefined);
+    await openEntered.promise;
+    await second.room.room.webSocketMessage(second.ws, JSON.stringify({ type: "ready", ready: true }));
+    vi.setSystemTime(T0 + 30 + ROOM.LEADER_PASS_MS + 1_000);
+    await made.room.room.alarm();
+    openGate.resolve();
     await showing;
-    expect(removes).toBe(1);
+    await settle(made.room.ctx);
+    expect(reversals).toBeGreaterThan(0);
     expect(storedState(made.room.ctx)).toMatchObject({ access: "hidden" });
-    vi.setSystemTime(T0 + 40);
-    await made.room.room.webSocketMessage(replacement, JSON.stringify({ type: "ready", ready: true }));
-    expect(removes).toBe(2);
-    expect(await world.list.object.rooms(T0 + 50)).toEqual([]);
-    world.list.remote.reserveListing = reserveOriginal;
-    world.list.remote.removeListing = removeOriginal;
+    expect((await world.list.object.rooms(T0 + 1_000)).map((row) => row.id)).toEqual([made.id]);
+    allowReversal = true;
+    vi.setSystemTime(T0 + 40 + ROOM.LEADER_PASS_MS + 1_000);
+    await second.room.room.webSocketMessage(second.ws, JSON.stringify({ type: "ready", ready: false }));
+    await settle(made.room.ctx);
+    expect(await world.list.object.rooms(T0 + 50 + ROOM.LEADER_PASS_MS + 1_000)).toEqual([]);
+    world.list.remote.settle = original;
     spy.mockRestore();
   });
 
   it("does not hold the next message while a report is on its way", async () => {
     const world = apiWorld();
     const made = await makeAndJoin(world, { access: "open" });
-    const gate = deferred();
-    const entered = deferred();
-    const original = world.list.remote.report;
-    world.list.remote.report = async (row, nowMs) => {
-      entered.resolve();
-      await gate.promise;
-      return original(row, nowMs);
-    };
+    await settle(made.room.ctx);
+    const gate = gateNextSettle(world);
     vi.setSystemTime(T0 + 30);
     const first = made.room.room.webSocketMessage(made.ws, JSON.stringify({ type: "settings", hillId: "own-16" }));
-    await entered.promise;
-    await first;
-    const second = made.room.room.webSocketMessage(made.ws, JSON.stringify({ type: "ready", ready: true }));
-    await second;
+    await gate.entered.promise;
+    await made.room.room.webSocketMessage(made.ws, JSON.stringify({ type: "ready", ready: true }));
     expect(storedState(made.room.ctx)).toMatchObject({ hillId: "own-16", players: [{ ready: true }] });
-    gate.resolve(undefined);
+    gate.gate.resolve(undefined);
+    await first;
     await settle(made.room.ctx);
+    gate.restore();
     expect((await world.list.object.rooms(T0 + 40)).map((row) => row.hillId)).toEqual(["own-16"]);
-    world.list.remote.report = original;
   });
 });
 

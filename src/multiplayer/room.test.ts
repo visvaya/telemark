@@ -823,4 +823,22 @@ describe("code replacement and a newcomer taking a lost leader's place", () => {
     expect(newcomer.state.hostId).toBe(idOf(3));
     expect(newcomer.state.reclaims).toContainEqual({ player: host, lostAtMs: T0 + 1000 });
   });
+  it("makes the next disconnected player lead freshly when a stale dropped host's place is taken", () => {
+    let state = createRoom("ACDEFG", HILL, T0, {
+      id: "a".repeat(32),
+      networkKey: "b".repeat(64),
+      places: 2,
+    });
+    state = act(state, helloEvent(keyOf(1), "Ala"), T0).state;
+    state = act(state, helloEvent(keyOf(2), "Ola"), T0 + 1).state;
+    state = act(state, { type: "disconnect", player: host }, T0 + 2).state;
+    state = act(state, { type: "disconnect", player: second }, T0 + 2).state;
+    const at = T0 + 2 + ROOM.LOBBY_DISCONNECT_MS + 1;
+    const newcomer = act(state, helloEvent(keyOf(3), "Ewa"), at);
+    expect(newcomer.refused).toBeNull();
+    expect(newcomer.state.hostId).toBe(second);
+    expect(newcomer.state.leaderLostAtMs).toBe(at);
+    expect(newcomer.state.leaderTakeoverAtMs).toBe(at + ROOM.LEADER_TAKEOVER_MS);
+    expect(newcomer.state.players.map((p) => p.name)).toEqual(["Ola", "Ewa"]);
+  });
 });

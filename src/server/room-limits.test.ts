@@ -420,11 +420,12 @@ describe("the limits on a leader's changes", () => {
     const made = await makeRoomByApi(allowance, T0);
     const ws = await connect(made.ctx, made.room, T0 + 10);
     await hello(made.room, ws, KEY1, "Ala", T0 + 10);
+    await Promise.all(made.ctx.background.splice(0));
     let asks = 0;
-    const original = allowance.list.remote.replaceCode;
-    allowance.list.remote.replaceCode = async (roomId, candidates, nowMs) => {
-      asks += 1;
-      return original(roomId, candidates, nowMs);
+    const original = allowance.list.remote.settle;
+    allowance.list.remote.settle = async (want, nowMs) => {
+      if (want.kind === "live" && want.codes.length > 1) asks += 1;
+      return original(want, nowMs);
     };
     await sequence(ROOM.LIST_CHANGE_LIMIT, async (i) => {
       vi.setSystemTime(T0 + 100 + i);
@@ -442,6 +443,33 @@ describe("the limits on a leader's changes", () => {
     await restarted.webSocketMessage(ws, JSON.stringify({ type: "newCode" }));
     expect(asks).toBe(ROOM.LIST_CHANGE_LIMIT + 1);
     expect(field(storedRecord(made.ctx), "code")).not.toBe(lastCode);
-    allowance.list.remote.replaceCode = original;
+    allowance.list.remote.settle = original;
+  });
+  it("refuses a sixth access message as tooOften before the list is asked", async () => {
+    const allowance = testAllowance();
+    const made = await makeRoomByApi(allowance, T0);
+    const ws = await connect(made.ctx, made.room, T0 + 10);
+    await hello(made.room, ws, KEY1, "Ala", T0 + 10);
+    await Promise.all(made.ctx.background.splice(0));
+    let asks = 0;
+    const original = allowance.list.remote.settle;
+    allowance.list.remote.settle = async (want, nowMs) => {
+      asks += 1;
+      return original(want, nowMs);
+    };
+    const targets = ["closed", "hidden", "closed", "hidden", "closed"] as const;
+    await sequence(ROOM.LIST_CHANGE_LIMIT, async (i) => {
+      vi.setSystemTime(T0 + 100 + i);
+      await made.room.webSocketMessage(ws, JSON.stringify({ type: "access", access: targets[i] ?? "closed" }));
+    });
+    expect(asks).toBe(ROOM.LIST_CHANGE_LIMIT);
+    const lastAccess = field(storedRecord(made.ctx), "access");
+    vi.setSystemTime(T0 + 200);
+    await made.room.webSocketMessage(ws, JSON.stringify({ type: "access", access: "hidden" }));
+    await Promise.all(made.ctx.background.splice(0));
+    expect(ws.lastMessage()).toMatchObject({ type: "refused", reason: "tooOften" });
+    expect(asks).toBe(ROOM.LIST_CHANGE_LIMIT);
+    expect(field(storedRecord(made.ctx), "access")).toBe(lastAccess);
+    allowance.list.remote.settle = original;
   });
 });

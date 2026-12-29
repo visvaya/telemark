@@ -77,49 +77,50 @@ export const coversRound = (state: RoomState): boolean =>
 export const isLow = (state: RoomState, today: number): boolean =>
   state.meter.granted - state.meter.spent < ROOM.LOW_ROWS || state.meter.day < today;
 
-/** What a turn's list work costs the room's meter and whether it causes a report. */
+/** What a change of the room costs the list's one meta row, and whether it reports a listed row. */
 export interface ListCharges {
   charge: number;
   report: boolean;
 }
 
-/** Counts the list work a change causes, skipping a report when the grant would not keep the removal reserve. */
+/** Counts the one list meta row a change causes, skipping a report when the grant would not keep the removal reserve. */
 export function planListCharges(
   previous: RoomState,
   next: RoomState,
   nowMs: number,
   baseCost: number,
-  listPending: boolean,
+  listPaid: boolean,
   reservedRevision?: number,
-  listPaid = false,
 ): ListCharges {
   if (next.ended) return { charge: 0, report: false };
   let charge = 0;
   let report = false;
-  const hidden = next.access === "hidden" && previous.access !== "hidden";
+  const codeChanged = next.code !== previous.code || (previous.owner !== null && next.owner === null);
+  const hiddenChanged = (previous.access === "hidden") !== (next.access === "hidden");
   if (!listPaid) {
-    if (next.code !== previous.code) charge += ROOM.LIST_CODE_ROWS;
-    if (hidden || (previous.access === "hidden" && next.access !== "hidden")) charge += ROOM.LIST_ACCESS_ROWS;
+    if (codeChanged) charge = ROOM.LIST_CODE_ROWS;
+    else if (hiddenChanged) charge = ROOM.LIST_ACCESS_ROWS;
   }
-  if (next.owner === null && previous.owner !== null) charge += ROOM.LIST_CODE_ROWS;
   if (next.access !== "hidden") {
     const reservedCovered =
-      previous.access === "hidden" && reservedRevision !== undefined && reservedRevision === next.listedRevision;
+      reservedRevision !== undefined &&
+      reservedRevision === next.listedRevision &&
+      next.listedRevision > previous.listedRevision;
     if (!reservedCovered) {
       const revisionDiffers = next.listedRevision !== previous.listedRevision;
       const last = previous.listedReportedAtMs ?? previous.createdAtMs;
       let wants =
         revisionDiffers ||
         previous.listedReportedRevision !== previous.listedRevision ||
-        previous.listedReportedRevision !== next.listedRevision ||
-        listPending;
+        previous.listedReportedRevision !== next.listedRevision;
       if (!wants && nowMs - last >= ROOM.LIST_REPORT_AFTER_MS) wants = true;
-      if (
-        wants &&
-        next.meter.granted - next.meter.spent - baseCost - charge > ROOM.LIST_REPORT_ROWS + ROOM.DELETE_ROWS
-      ) {
-        charge += ROOM.LIST_REPORT_ROWS;
-        report = true;
+      if (wants) {
+        if (charge > 0) {
+          report = true;
+        } else if (next.meter.granted - next.meter.spent - baseCost > ROOM.LIST_REPORT_ROWS + ROOM.DELETE_ROWS) {
+          charge = ROOM.LIST_REPORT_ROWS;
+          report = true;
+        }
       }
     }
   }

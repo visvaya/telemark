@@ -59,7 +59,6 @@ export function alarmTimeOf(
 export interface TurnOutcome {
   readonly turn: Turn;
   readonly hardStop: boolean;
-  readonly report: boolean;
 }
 
 export interface CommitOutcome {
@@ -67,14 +66,13 @@ export interface CommitOutcome {
   readonly changed: boolean;
   readonly alarm: Promise<void> | null;
   readonly hardStop: boolean;
-  readonly report: boolean;
 }
 
 export type AppliedTurn =
   | { kind: "missing"; conns: TurnConnection[]; nowMs: number }
   | { kind: "ended"; turn: Turn; stored: RoomState; nowMs: number }
   | { kind: "hardStop"; turn: Turn; nowMs: number }
-  | { kind: "done"; report: boolean };
+  | { kind: "done" };
 
 export type Operation = RoomOperation;
 

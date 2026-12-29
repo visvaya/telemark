@@ -15,9 +15,13 @@ const UPGRADE = {
   headers: { Upgrade: "websocket", Origin: ORIGIN },
 };
 
-/** Draws the characters of the given codes in order, then fails if asked for more. */
+/** Draws the characters of five candidate codes: the given ones, then the last again. */
 function draws(...codes: string[]): (below: number) => number {
-  const indices = codes.flatMap((code) => Array.from(code, (ch) => ROOM.CODE_ALPHABET.indexOf(ch)));
+  const padded = Array.from(
+    { length: Math.max(5, codes.length) },
+    (_, i) => codes[Math.min(i, codes.length - 1)] ?? "ACDEFG",
+  );
+  const indices = padded.flatMap((code) => Array.from(code, (ch) => ROOM.CODE_ALPHABET.indexOf(ch)));
   let at = 0;
   return (below) => {
     const index = indices[at];
@@ -147,10 +151,10 @@ describe("making and joining rooms", () => {
     const api = memoryRooms(START_MS);
     api.state.random = draws("ACDEFG", "GHJKMN");
     await make(api);
-    api.state.random = draws("ACDEFG", "GHJKMN", "ACDEFG", "ACDEFG", "ACDEFG");
+    api.state.random = draws("ACDEFG", "GHJKMN");
     const second = await make(api, undefined, OTHER_KEY);
     expect(second.code).toBe("GHJKMN");
-    expect(second.id).toBe("00000000000000000000000000000003");
+    expect(second.id).toBe("00000000000000000000000000000002");
   });
 
   it("gives up after five codes all taken as failed and creates nothing", async () => {

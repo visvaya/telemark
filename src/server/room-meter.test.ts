@@ -4,10 +4,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { pilotJump } from "../challenge/test-support/pilot-jump";
 import { field } from "../game/field";
-import { ROOM } from "../multiplayer/room-rules";
+import { ROOM, utcDayOf } from "../multiplayer/room-rules";
 import { encodeInputs } from "../storage/input-codec";
 import { ROOM_CLOSE_CODES } from "./room-session";
-import { installCloudflareGlobals } from "./test-support/cloudflare-workers";
+import { installCloudflareGlobals, type FakeWebSocket } from "./test-support/cloudflare-workers";
 import {
   KEY1,
   KEY2,
@@ -44,6 +44,24 @@ async function joinAs(world: Awaited<ReturnType<typeof makeRoomByApi>>, key: str
   const ws = await connect(world.ctx, world.room, atMs);
   await hello(world.room, ws, key, name, atMs);
   return ws;
+}
+
+async function startAndJump(world: Awaited<ReturnType<typeof makeRoomByApi>>, leader: FakeWebSocket) {
+  vi.setSystemTime(T0 + 100);
+  await world.room.webSocketMessage(leader, JSON.stringify({ type: "start" }));
+  const view = field(leader.lastMessage(), "view");
+  const seed = field(view, "seed");
+  const startsAtMs = field(view, "roundStartsAtMs");
+  const hillId = field(view, "hillId");
+  if (typeof seed !== "number" || typeof startsAtMs !== "number" || typeof hillId !== "string")
+    throw new TypeError("no round");
+  const { inputs, logic } = pilotJump(hillId, seed, 1);
+  vi.setSystemTime(startsAtMs + (logic.frame / ROOM.FRAMES_PER_SECOND) * 1000 + 1);
+  await world.room.webSocketMessage(leader, JSON.stringify({ type: "jump", round: 1, inputs: encodeInputs(inputs) }));
+  const state = storedRecord(world.ctx);
+  if (state === null) throw new Error("no room");
+  expect(state["phase"]).toBe("between");
+  return { state, nextRound: Number(state["nextRoundAtMs"]) };
 }
 
 describe("the meter of a room", () => {
@@ -100,7 +118,7 @@ describe("the meter of a room", () => {
     vi.setSystemTime(T0 + ROOM.IDLE_ROOM_MS);
     await stale.room.alarm();
     expect(stale.ctx.deleted).toBe(1);
-    expect(stale.ctx.rowsWritten - deletedBefore).toBe(2);
+    expect(stale.ctx.rowsWritten - deletedBefore).toBe(3);
     expect(stale.ctx.rowsWritten).toBeLessThanOrEqual(ROOM.MAKE_ROOM_ROWS);
   });
 
@@ -259,7 +277,7 @@ describe("the meter of a room", () => {
     expect(ws.closeCalls.at(-1)?.code).toBe(ROOM_CLOSE_CODES.ended);
     expect(world.ctx.deleted).toBe(1);
     expect(world.ctx.database.prepare("SELECT name FROM sqlite_master").all()).toEqual([]);
-    expect(world.ctx.rowsWritten - writes).toBe(2);
+    expect(world.ctx.rowsWritten - writes).toBe(3);
   });
 
   it("retries a deletion that keeps failing after 1 minute, then twice as late, up to 6 hours", async () => {
@@ -306,21 +324,7 @@ describe("a round started by the alarm", () => {
   it("does not start without the rows, renews the leader, and starts 60 s after the leader leads again", async () => {
     const world = await makeRoomByApi();
     const leader = await joinAs(world, KEY1, "Ala", T0 + 10);
-    vi.setSystemTime(T0 + 100);
-    await world.room.webSocketMessage(leader, JSON.stringify({ type: "start" }));
-    const view = field(leader.lastMessage(), "view");
-    const seed = field(view, "seed");
-    const startsAtMs = field(view, "roundStartsAtMs");
-    const hillId = field(view, "hillId");
-    if (typeof seed !== "number" || typeof startsAtMs !== "number" || typeof hillId !== "string")
-      throw new TypeError("no round");
-    const { inputs, logic } = pilotJump(hillId, seed, 1);
-    vi.setSystemTime(startsAtMs + (logic.frame / ROOM.FRAMES_PER_SECOND) * 1000 + 1);
-    await world.room.webSocketMessage(leader, JSON.stringify({ type: "jump", round: 1, inputs: encodeInputs(inputs) }));
-    let state = storedRecord(world.ctx);
-    if (state === null) throw new Error("no room");
-    expect(state["phase"]).toBe("between");
-    const nextRound = Number(state["nextRoundAtMs"]);
+    const { state, nextRound } = await startAndJump(world, leader);
     const meter = meterOf(world.ctx);
     const low = {
       ...state,
@@ -329,8 +333,7 @@ describe("a round started by the alarm", () => {
     world.ctx.database.prepare("UPDATE room SET content = ? WHERE id = 1").run(JSON.stringify(low));
     vi.setSystemTime(nextRound);
     await world.room.alarm();
-    state = storedRecord(world.ctx);
-    expect(state).toMatchObject({ phase: "between", nextRoundAtMs: null });
+    expect(storedRecord(world.ctx)).toMatchObject({ phase: "between", nextRoundAtMs: null });
     expect(leader.closeCalls.at(-1)?.code).toBe(ROOM_CLOSE_CODES.renew);
     leader.answerClose();
     vi.setSystemTime(nextRound + 1_000);
@@ -340,5 +343,15 @@ describe("a round started by the alarm", () => {
     vi.setSystemTime(nextRound + 1_000 + ROOM.NEXT_ROUND_MS);
     await world.room.alarm();
     expect(storedRecord(world.ctx)).toMatchObject({ phase: "round", round: 2 });
+  });
+  it("does not start the automatic next round on an earlier day's grant and renews the leader", async () => {
+    const world = await makeRoomByApi();
+    const leader = await joinAs(world, KEY1, "Ala", T0 + 10);
+    const { nextRound } = await startAndJump(world, leader);
+    patchMeter(world.ctx, { day: utcDayOf(nextRound) - 1 });
+    vi.setSystemTime(nextRound);
+    await world.room.alarm();
+    expect(storedRecord(world.ctx)).toMatchObject({ phase: "between", nextRoundAtMs: null });
+    expect(leader.closeCalls.at(-1)?.code).toBe(ROOM_CLOSE_CODES.renew);
   });
 });

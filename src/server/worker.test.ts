@@ -87,8 +87,8 @@ describe("a room in the host's runtime", () => {
     const ctx = createFakeDurableObjectState(CODE);
     const room = newRoom(ctx);
     expect(ctx.autoResponse).toEqual({ request: "ping", response: "pong" });
-    expect(await room.create(createRequest(ctx))).toBe(true);
-    expect(await room.create(createRequest(ctx, { nowMs: T0 + 1 }))).toBe(false);
+    expect(await room.create(createRequest(ctx))).toEqual({ ok: true, code: CODE });
+    expect(await room.create(createRequest(ctx, { nowMs: T0 + 1 }))).toEqual({ ok: false, reason: "failed" });
     expect(stored(ctx)).toMatchObject({ code: CODE, hillId: HILL, phase: "lobby", ended: false });
     expect(ctx.alarmMs).toBe(T0 + ROOM.IDLE_ROOM_MS);
   });
@@ -587,7 +587,7 @@ describe("the corrected room server", () => {
 
     const wideCtx = createFakeDurableObjectState(CODE);
     const wide = newRoom(wideCtx);
-    expect(await wide.create(createRequest(wideCtx, { places: ROOM.MAX_PLAYERS }))).toBe(true);
+    expect(await wide.create(createRequest(wideCtx, { places: ROOM.MAX_PLAYERS }))).toEqual({ ok: true, code: CODE });
     await joinPlayers(wideCtx, wide, ROOM.MAX_PLAYERS);
     const openPending = async (index: number): Promise<void> => {
       if (index >= ROOM.MAX_PLAYERS) return;
@@ -642,7 +642,7 @@ describe("the corrected room server", () => {
     );
   });
 
-  it("deletes the room without writing the ended state and retries after a failed deletion", async () => {
+  it("stores the ended state and retries a failed deletion", async () => {
     const { ctx, room } = await joinFirst();
     const endedAt = T0 + ROOM.IDLE_ROOM_MS;
     vi.setSystemTime(endedAt);
@@ -652,7 +652,7 @@ describe("the corrected room server", () => {
     await expect(room.alarm()).rejects.toThrow("no storage");
     expect(ctx.deleted).toBe(0);
     expect(stored(ctx)).toMatchObject({ ended: true, deleteFailures: 1 });
-    expect(changes(ctx).filter((query) => query.startsWith("UPDATE"))).toHaveLength(1);
+    expect(changes(ctx).filter((query) => query.startsWith("UPDATE"))).toHaveLength(2);
     expect(ctx.alarmMs).toBe(endedAt + 60_000);
     expect(spy).toHaveBeenCalled();
     vi.setSystemTime(ctx.alarmMs ?? endedAt);
@@ -664,13 +664,16 @@ describe("the corrected room server", () => {
     spy.mockRestore();
   });
 
-  it("deletes what is left of an unreadable room when its alarm rings", async () => {
-    const { ctx } = await openRoom();
+  it("deletes what is left of an unreadable room and frees its code when its alarm rings", async () => {
+    const allowance = testAllowance();
+    const { ctx } = await openRoom(allowance);
+    expect(await allowance.list.object.resolveCode(CODE, T0)).toBe(ctx.id.name ?? "");
     ctx.database.prepare("UPDATE room SET content = ? WHERE id = 1").run("{not room");
     // The host has no alarm set while it runs the handler of one.
     vi.spyOn(ctx.storage, "getAlarm").mockResolvedValue(null);
-    await new MultiplayerRoom(ctx, testEnv()).alarm();
+    await new MultiplayerRoom(ctx, allowance.env).alarm();
     expect(ctx.deleted).toBe(1);
+    expect(await allowance.list.object.resolveCode(CODE, T0 + 1)).toBeNull();
   });
 
   it("deletes an unreadable room row and frees its code", async () => {
@@ -682,7 +685,7 @@ describe("the corrected room server", () => {
     );
     expect(missing.status).toBe(404);
     expect(ctx.database.prepare("SELECT COUNT(*) AS n FROM room").get()).toEqual({ n: 0 });
-    expect(await fresh.create(createRequest(ctx, { nowMs: T0 + 10 }))).toBe(true);
+    expect(await fresh.create(createRequest(ctx, { nowMs: T0 + 10 }))).toEqual({ ok: true, code: CODE });
     expect(stored(ctx)).toMatchObject({ code: CODE, hillId: HILL });
   });
 });
@@ -720,7 +723,6 @@ describe("the Worker entry", () => {
             create: (request: Parameters<MultiplayerRoom["create"]>[0]) => made.room.create(request),
             fetch: (request: Request) => Promise.resolve(made.room.fetch(request)),
             endIfEmpty: (owner: string, nowMs: number) => made.room.endIfEmpty(owner, nowMs),
-            hasRoom: () => made.room.hasRoom(),
           };
         },
       },
@@ -792,6 +794,29 @@ describe("the Worker entry", () => {
     expect(await broken.json()).toEqual({ error: "failed" });
     expect(broken.headers.get("Cache-Control")).toBe("no-store");
     expect(errorSpy).toHaveBeenCalled();
+  });
+  it("hands the request's work to the execution context's waitUntil", async () => {
+    const allowance = testAllowance();
+    const env = {
+      CHALLENGE_DAYS: { getByName: unusedDay },
+      ROOMS: { getByName: unusedRoom },
+      ROOM_LIST: allowance.env.ROOM_LIST,
+      ROOM_ALLOWANCE: allowance.env.ROOM_ALLOWANCE,
+      API_LIMIT: rateLimit(),
+      START_LIMIT: rateLimit(),
+      ROOM_LIMIT: rateLimit(),
+      JOIN_LIMIT: rateLimit(),
+      LIST_LIMIT: rateLimit(),
+    };
+    const waited: Promise<unknown>[] = [];
+    const response = await worker.fetch(new Request("https://game.example/nope"), env, {
+      waitUntil: (promise) => {
+        waited.push(promise);
+      },
+    });
+    expect(response.status).toBe(404);
+    expect(waited).toHaveLength(1);
+    expect(await waited[0]).toBe(response);
   });
 });
 
