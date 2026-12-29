@@ -39,8 +39,8 @@ import {
   PING_RESPONSE,
   PING_TEXT,
   ROOM_CLOSE_CODES,
+  cameByOldCode,
   canAcceptConnection,
-  closeSession,
   openSession,
   readArrival,
   readSession,
@@ -68,6 +68,9 @@ import {
 import { handleFetch } from "./worker-entry";
 import {
   alarmTimeOf,
+  closeForRenewal,
+  refuseOldCode,
+  closeOverdue,
   broadcastNotices,
   broadcastTurn,
   flushAttachments,
@@ -292,7 +295,10 @@ export class MultiplayerRoom extends DurableObject {
     }
     if (initial.ended) return refusal("notFound");
     if (request.headers.get("Upgrade")?.toLowerCase() !== "websocket") return refusal("badRequest");
-    if (!canAcceptConnection(this.#socketStates(), initial.places)) return refusal("tooMany");
+    // The code or the list id the connection comes by; a code may be typed in small letters.
+    const cameBy = pathName !== null && isRoomId(pathName) ? pathName : readRoomCode(pathName);
+    closeOverdue(this.#connections(), Date.now());
+    if (!canAcceptConnection(this.#socketStates(), initial, cameBy)) return refusal("tooMany");
     const network = request.headers.get(ROOM_NETWORK_HEADER);
     if (network === null || network === "") return refusal("failed");
     const networkHash = await hmacNetwork(initial.networkKey, network);
@@ -301,16 +307,18 @@ export class MultiplayerRoom extends DurableObject {
       if (state === null || state.ended) return { refusal: refusal("notFound") } as const;
       if (pathName !== null && isRoomId(pathName) && state.access !== "open")
         return { refusal: refusal("notFound") } as const;
-      if (!canAcceptConnection(this.#socketStates(), state.places)) return { refusal: refusal("tooMany") } as const;
+      if (!canAcceptConnection(this.#socketStates(), state, cameBy)) return { refusal: refusal("tooMany") } as const;
       return { state } as const;
     };
     const first = fresh();
     if ("refusal" in first) return first.refusal;
     let state = first.state;
+    // A retired code can bring back a player of the room and admits nobody new at hello: take no top-up and write
+    // no row for a connection that may be a stranger until it says hello.
     const nowMs = Date.now();
     const today = utcDayOf(nowMs);
     const left = state.meter.granted - state.meter.spent;
-    const topUp = state.meter.day !== today || left < ROOM.LOW_ROWS;
+    const topUp = !cameByOldCode(cameBy, state.code) && (state.meter.day !== today || left < ROOM.LOW_ROWS);
     let rows = 0;
     if (topUp) {
       try {
@@ -329,9 +337,10 @@ export class MultiplayerRoom extends DurableObject {
     const pair = new WebSocketPair();
     const [client, server] = [pair[0], pair[1]];
     const acceptedAtMs = Date.now();
-    const cameBy = pathName !== null && isRoomId(pathName) ? pathName : readRoomCode(pathName);
     const session = openSession(acceptedAtMs, networkHash, cameBy);
-    const alarmAt = this.#alarmAt(nextState, acceptedAtMs, this.#connections(), session);
+    const alarmAt = cameByOldCode(cameBy, state.code)
+      ? state.alarmAtMs
+      : this.#alarmAt(nextState, acceptedAtMs, this.#connections(), session);
     const committed = this.#storage.commit(state, nextState, alarmAt, false, acceptedAtMs);
     if (committed.hardStop) {
       await this.#endRoom(
@@ -459,27 +468,16 @@ export class MultiplayerRoom extends DurableObject {
     return all.map((ws) => turnConnection(ws, readSession(ws.deserializeAttachment()), isSocketOpen(ws)));
   }
 
-  #closeRaw(ws: WebSocket): void {
-    const session = readSession(ws.deserializeAttachment());
-    try {
-      // The chat time stays until the close event: the disconnect it brings stores it and keeps the room alive.
-      if (session !== null) ws.serializeAttachment({ ...closeSession(session), chatAtMs: session.chatAtMs });
-    } catch {}
-    try {
-      ws.close(ROOM_CLOSE_CODES.renew, "renew");
-    } catch {}
-  }
-
-  #renewRaw(turn: Turn, ws: WebSocket, nowMs: number): void {
+  #renewRaw(turn: Turn, ws: WebSocket, nowMs: number, arriving: string | null = null): void {
     const conn = connectionOf(turn, ws);
-    const player = conn?.session?.player ?? null;
+    const player = arriving ?? conn?.session?.player ?? null;
     if (conn !== null && conn.open && !conn.ended && player !== null) {
       sendMessage(conn, {
         type: "room",
         view: viewFor(turn.state, player, nowMs, (id) => viewPhaseFor(turn, id)),
       });
     }
-    this.#closeRaw(ws);
+    closeForRenewal(ws);
   }
 
   #scheduleSettle(): void {
@@ -603,6 +601,13 @@ export class MultiplayerRoom extends DurableObject {
     if (conn === null || !conn.open || conn.ended) {
       return { turn, handledWs: null, done: { kind: "done", settle: true } };
     }
+    if (op.arrival.kind === "hello" && cameByOldCode(conn.session?.cameBy ?? null, turn.state.code)) {
+      const { player } = op.arrival;
+      // An old code only tells a player today's code and refuses everyone else: neither writes a row.
+      if (turn.state.players.some((one) => one.id === player)) this.#renewRaw(turn, op.ws, nowMs, player);
+      else refuseOldCode(conn);
+      return { turn, handledWs: null, done: { kind: "done", settle: false } };
+    }
     const leaves = op.arrival.kind === "message" && op.arrival.message.type === "leave";
     if (oldOutsideRound && op.arrival.kind !== "hello" && !leaves) {
       this.#renewRaw(turn, op.ws, nowMs);
@@ -642,7 +647,7 @@ export class MultiplayerRoom extends DurableObject {
     const conn = connectionOf(turn, ws);
     if (conn === null || !conn.open || conn.ended || conn.session === null) return { turn, hardStop: false };
     if (before.meter.day < today) {
-      this.#closeRaw(ws);
+      closeForRenewal(ws);
       return { turn, hardStop: false };
     }
     const next = endConnectionTurn(turn, ws, this.#turnHost, {

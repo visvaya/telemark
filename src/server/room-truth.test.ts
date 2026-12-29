@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { field } from "../game/field";
 import { ROOM } from "../multiplayer/room-rules";
+import { ROOM_CLOSE_CODES } from "./room-session";
 import {
   createFakeDurableObjectState,
   installCloudflareGlobals,
@@ -10,6 +11,7 @@ import {
 import { isRecord, listMetaOf } from "./test-support/list-test-fixtures";
 import {
   KEY1,
+  KEY2,
   T0,
   apiWorld,
   connect,
@@ -405,6 +407,23 @@ describe("the list follows the room", () => {
     await settleBackground(made.ctx);
     const access = storedRecord(made.ctx)?.["access"];
     expect(await world.list.object.rooms(T0 + 30)).toMatchObject([{ access }]);
+  });
+
+  it("writes no row for a stranger with an old code when a new leader is due", async () => {
+    const { ctx, room } = await makeRoomByApi(testAllowance(), T0);
+    const oldCode = storedRecord(ctx)?.["code"];
+    const host = await connect(ctx, room, T0 + 10);
+    await hello(room, host, KEY1, "Ala", T0 + 10);
+    await hello(room, await connect(ctx, room, T0 + 11), KEY2, "Ola", T0 + 11);
+    await room.webSocketMessage(host, JSON.stringify({ type: "newCode" }));
+    await room.webSocketClose(host, 1006, "");
+    await settleBackground(ctx);
+    const rowsBefore = ctx.rowsWritten;
+    const stranger = await connect(ctx, room, T0 + 40_000, oldCode);
+    await hello(room, stranger, "D".repeat(43), "Jan", T0 + 40_000);
+    expect(stranger.lastMessage()).toMatchObject({ type: "refused", reason: "notFound" });
+    expect(stranger.closeCalls.at(-1)?.code).toBe(ROOM_CLOSE_CODES.refused);
+    expect(ctx.rowsWritten).toBe(rowsBefore);
   });
 
   it("writes no row of the list for a room nobody has joined for two minutes", async () => {

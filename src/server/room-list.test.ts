@@ -157,6 +157,15 @@ async function joinAt(
   return { status: 101, ws, accepted, last };
 }
 
+/** The leader asks for a new code; returns the code the leader then sees. */
+async function changeCode(room: ReturnType<typeof roomOf>["room"], leader: FakeWebSocket): Promise<string> {
+  vi.setSystemTime(T0 + 20);
+  await room.webSocketMessage(leader, JSON.stringify({ type: "newCode" }));
+  const code = field(field(leader.lastMessage(), "view"), "code");
+  if (typeof code !== "string") throw new TypeError("no code in the view");
+  return code;
+}
+
 async function failedClosedReport() {
   const world = apiWorld();
   const made = await makeRoom(world, { access: "open" });
@@ -189,6 +198,13 @@ beforeEach(() => {
 afterEach(() => {
   vi.useRealTimers();
 });
+
+/** Opens a socket with this code and says nothing on it. */
+const openAt = (world: ReturnType<typeof apiWorld>, code: string, atMs: number, network = "203.0.113.9") => {
+  vi.setSystemTime(atMs);
+  const headers = { Upgrade: "websocket", Origin: ORIGIN, "CF-Connecting-IP": network };
+  return withUpgradeResponse(() => worker.fetch(new Request(`${ORIGIN}/api/rooms/${code}`, { headers }), world.env));
+};
 
 describe("listed rooms", () => {
   it("lists open and closed rooms but not hidden ones, and never gives a closed room's code", async () => {
@@ -317,12 +333,14 @@ describe("listed rooms", () => {
     const made = await makeRoom(world, { access: "closed" });
     const joined = await joinAt(world, made.id, made.code, KEY1, "Ala", T0 + 10);
     const room = roomOf(world, made.id).room;
-    vi.setSystemTime(T0 + 20);
-    await room.webSocketMessage(wsOf(joined), JSON.stringify({ type: "newCode" }));
-    const newCode = field(field(wsOf(joined).lastMessage(), "view"), "code");
-    if (typeof newCode !== "string") throw new TypeError("no code in the view");
+    const newCode = await changeCode(room, wsOf(joined));
     expect(newCode).not.toBe(made.code);
-    expect((await joinAt(world, made.id, made.code, KEY2, "Ola", T0 + 30)).status).toBe(404);
+    // The old code names the living room, but refuses a newcomer at hello.
+    const oldCode = await joinAt(world, made.id, made.code, KEY2, "Ola", T0 + 30);
+    expect(oldCode.status).toBe(101);
+    expect(oldCode.accepted).toBe(false);
+    expect(oldCode.last).toMatchObject({ type: "refused", reason: "notFound" });
+    expect(await world.list.object.resolveCode(made.code)).toBe(made.id);
     expect((await joinAt(world, made.id, newCode, KEY2, "Ola", T0 + 31)).accepted).toBe(true);
     // The old code cannot be claimed by a new room today.
     const list = world.list.object;
@@ -337,6 +355,131 @@ describe("listed rooms", () => {
       T0 + 86_400_000 + 41,
     );
     expect(afterDay).toEqual({ ok: true, code: made.code });
+  });
+
+  it("tells a player of the room the new code for an old one without a row, refuses newcomers, and keeps removed and banned players out", async () => {
+    const world = apiWorld();
+    const made = await makeRoom(world, { access: "closed", places: 4 });
+    const host = await joinAt(world, made.id, made.code, KEY1, "Ala", T0 + 10);
+    await joinAt(world, made.id, made.code, KEY2, "Ola", T0 + 11);
+    await joinAt(world, made.id, made.code, "C".repeat(43), "Ewa", T0 + 12);
+    const room = roomOf(world, made.id).room;
+    const newCode = await changeCode(room, wsOf(host));
+    expect(await world.list.object.resolveCode(made.code)).toBe(made.id);
+
+    const { ctx } = roomOf(world, made.id);
+    const rowsBefore = ctx.rowsWritten;
+    const told = await joinAt(world, made.id, made.code, KEY1, "Ala", T0 + 30);
+    expect(told.accepted).toBe(true);
+    expect(field(told.last, "view")).toMatchObject({ code: newCode });
+    expect(wsOf(told).closeCalls.at(-1)?.code).toBe(ROOM_CLOSE_CODES.renew);
+    expect(wsOf(host).closeCalls).toEqual([]);
+    expect(ctx.rowsWritten).toBe(rowsBefore);
+    const back = await joinAt(world, made.id, newCode, KEY1, "Ala", T0 + 30);
+    expect(back.accepted).toBe(true);
+    expect(wsOf(host).closeCalls.at(-1)?.code).toBe(ROOM_CLOSE_CODES.replaced);
+
+    const stranger = await joinAt(world, made.id, made.code, "D".repeat(43), "Jan", T0 + 31);
+    expect(stranger.status).toBe(101);
+    expect(stranger.accepted).toBe(false);
+    expect(stranger.last).toMatchObject({ type: "refused", reason: "notFound" });
+
+    vi.setSystemTime(T0 + 40);
+    await room.webSocketMessage(wsOf(back), JSON.stringify({ type: "remove", id: "p2" }));
+    const removed = await joinAt(world, made.id, made.code, KEY2, "Ola", T0 + 41);
+    expect(removed.accepted).toBe(false);
+    expect(removed.last).toMatchObject({ type: "refused", reason: "notFound" });
+
+    vi.setSystemTime(T0 + 50);
+    await room.webSocketMessage(wsOf(back), JSON.stringify({ type: "ban", id: "p3", network: false }));
+    const banned = await joinAt(world, made.id, made.code, "C".repeat(43), "Ewa", T0 + 51);
+    expect(banned.accepted).toBe(false);
+    expect(["notFound", "banned"]).toContain(field(banned.last, "reason"));
+    expect(storedRecord(roomOf(world, made.id).ctx)?.["players"]).toHaveLength(1);
+  });
+
+  it("keeps silent strangers with an old code from the room's places and rows", async () => {
+    const world = apiWorld();
+    const made = await makeRoom(world, { access: "closed", places: 2 });
+    const host = await joinAt(world, made.id, made.code, KEY1, "Ala", T0 + 10);
+    const { ctx, room } = roomOf(world, made.id);
+    const newCode = await changeCode(room, wsOf(host));
+    await settleBackground(ctx);
+    // The alarm of the leader's own hello has rung, so only the idle end is ahead.
+    const start = T0 + 20_000;
+    vi.setSystemTime(start);
+    await room.alarm();
+    const rowsBefore = ctx.rowsWritten;
+    const alarmBefore = ctx.alarmMs;
+    expect((await openAt(world, made.code, start + 1000)).status).toBe(101);
+    // Refusing another stranger is no turn: it writes nothing.
+    const stranger = await joinAt(world, made.id, made.code, "D".repeat(43), "Jan", start + 1100);
+    expect(stranger.accepted).toBe(false);
+    expect((await openAt(world, made.code, start + 1200)).status).toBe(101);
+    expect((await openAt(world, made.code, start + 1300)).status).toBe(429);
+    expect(ctx.rowsWritten).toBe(rowsBefore);
+    expect(ctx.alarmMs).toBe(alarmBefore);
+    // A real turn sets the alarm again; the deadlines of the silent strangers must not pull it closer.
+    vi.setSystemTime(start + 1400);
+    await room.webSocketMessage(wsOf(host), JSON.stringify({ type: "ready", ready: true }));
+    await settleBackground(ctx);
+    const rowsAfterTurn = ctx.rowsWritten;
+    expect(rowsAfterTurn).toBeGreaterThan(rowsBefore);
+    expect(ctx.alarmMs).toBeGreaterThan(start + 12_000);
+    // Those who know the code of today still get in, and the late strangers go when the next one knocks.
+    expect((await openAt(world, made.code, start + 12_000)).status).toBe(101);
+    expect(ctx.rowsWritten).toBe(rowsAfterTurn);
+    const friend = await joinAt(world, made.id, newCode, KEY2, "Ola", start + 12_100);
+    expect(friend.accepted).toBe(true);
+  });
+
+  it("takes a top-up for the living code typed in lower case", async () => {
+    const world = apiWorld();
+    const made = await makeRoom(world, { access: "closed", places: 2 });
+    const room = roomOf(world, made.id);
+    const before = storedRecord(room.ctx);
+    if (before === null) throw new TypeError("no stored room");
+    const meter = meterOf(room.ctx);
+    room.ctx.database
+      .prepare("UPDATE room SET content = ? WHERE id = 1")
+      .run(JSON.stringify({ ...before, meter: { ...meter, granted: meter.spent + ROOM.DELETE_ROWS + 10 } }));
+    const grantsBefore = world.allowance.grants.length;
+    const typed = made.code.toLowerCase();
+    expect(typed).not.toBe(made.code);
+    const joined = await joinAt(world, made.id, typed, KEY1, "Ala", T0 + 10);
+    expect(joined.accepted).toBe(true);
+    expect(world.allowance.grants.length).toBe(grantsBefore + 1);
+  });
+
+  it("writes no row and takes no top-up for an old code before hello, and bounds pending connections", async () => {
+    const world = apiWorld();
+    const made = await makeRoom(world, { access: "closed", places: 2 });
+    const host = await joinAt(world, made.id, made.code, KEY1, "Ala", T0 + 10);
+    const room = roomOf(world, made.id);
+    await changeCode(room.room, wsOf(host));
+    await settleBackground(room.ctx);
+    const before = storedRecord(room.ctx);
+    if (before === null) throw new TypeError("no stored room");
+    const meter = meterOf(room.ctx);
+    room.ctx.database
+      .prepare("UPDATE room SET content = ? WHERE id = 1")
+      .run(JSON.stringify({ ...before, meter: { ...meter, granted: meter.spent + ROOM.DELETE_ROWS + 10 } }));
+    const rowsBefore = room.ctx.rowsWritten;
+    const grantsBefore = world.allowance.grants.length;
+    const meterBefore = meterOf(room.ctx);
+    const first = await openAt(world, made.code, T0 + 30, "203.0.113.9");
+    expect(first.status).toBe(101);
+    expect(room.ctx.rowsWritten).toBe(rowsBefore);
+    expect(world.allowance.grants.length).toBe(grantsBefore);
+    expect(meterOf(room.ctx)).toEqual(meterBefore);
+    const second = await openAt(world, made.code, T0 + 31, "203.0.113.10");
+    expect(second.status).toBe(101);
+    const third = await openAt(world, made.code, T0 + 32, "203.0.113.11");
+    expect(third.status).toBe(429);
+    expect(await third.json()).toEqual({ error: "tooMany" });
+    expect(room.ctx.rowsWritten).toBe(rowsBefore);
+    expect(world.allowance.grants.length).toBe(grantsBefore);
+    expect(meterOf(room.ctx)).toEqual(meterBefore);
   });
 
   it("claims a code for only one of two rooms asking at once", async () => {

@@ -522,7 +522,8 @@ function bannedViewOf(v: unknown): { id: string; name: string } | null {
   return isString(id) && id !== "" && isString(name) ? { id, name } : null;
 }
 
-function parseAll<T>(value: unknown, parse: (item: unknown) => T | null): T[] | null {
+/** Every item of a list parsed, or null when it is no list or one item is wrong. */
+export function parseAll<T>(value: unknown, parse: (item: unknown) => T | null): T[] | null {
   if (!Array.isArray(value)) return null;
   const parsed: T[] = [];
   for (const item of value) {

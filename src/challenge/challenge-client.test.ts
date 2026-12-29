@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { memoryApi } from "../server/test-support/memory-api";
 import { TEST_DAY, TEST_SEED } from "../server/test-support/memory-day";
 import { encodeInputs } from "../storage/input-codec";
+import { answering, failing, silent } from "../test-support/fake-send";
 import {
   changeName,
   fetchDay,
@@ -33,19 +34,6 @@ function served() {
   };
   return { api, send, sent };
 }
-
-const answering =
-  (body: string, status = 200): Send =>
-  async () =>
-    Promise.resolve(new Response(body, { status }));
-
-const failing: Send = async () => Promise.reject(new TypeError("no network"));
-
-/** A network that never answers; only giving up ends the request. */
-const silent: Send = async (_url, init) =>
-  new Promise((_resolve, reject) => {
-    init.signal?.addEventListener("abort", () => reject(new Error("aborted")));
-  });
 
 describe("the requests of the challenge", () => {
   it("carry a jump from the start of an attempt to the table and its replay", async () => {

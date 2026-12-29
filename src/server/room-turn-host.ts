@@ -1,7 +1,16 @@
 import { nextWakeMs, viewFor, type RoomState } from "../multiplayer/room";
 import type { ServerMessage } from "../multiplayer/room-protocol";
 import { ROOM, utcDayOf } from "../multiplayer/room-rules";
-import { HELLO_DEADLINE_MS, phaseOfSession, type ConnectionState } from "./room-session";
+import {
+  cameByOldCode,
+  closeSession,
+  HELLO_DEADLINE_MS,
+  helloOverdue,
+  phaseOfSession,
+  readSession,
+  ROOM_CLOSE_CODES,
+  type ConnectionState,
+} from "./room-session";
 import type { RoomOperation } from "./room-list-actions";
 import { takeClose, type Turn, type TurnConnection } from "./room-turn";
 
@@ -57,7 +66,41 @@ export function broadcastNotices(turn: Turn, failed: WebSocket[]): void {
   }
 }
 
-/** When the alarm next has to ring: next wake, a hello deadline or now. */
+/**
+ * Closes a connection so that its player joins again and pays for new rows. Its chat time stays until the close
+ * event: the disconnect it brings stores it and keeps the room alive.
+ */
+export const closeForRenewal = (ws: WebSocket): void => closeOutsideTurn(ws, ROOM_CLOSE_CODES.renew, "renew");
+
+/** Refuses a stranger who came by an old code, outside a turn, so that nothing of the room is stored. */
+export function refuseOldCode(conn: TurnConnection): void {
+  sendMessage(conn, { type: "refused", reason: "notFound" });
+  closeOutsideTurn(conn.ws, ROOM_CLOSE_CODES.refused, "refused");
+}
+
+function closeOutsideTurn(ws: WebSocket, code: number, reason: string): void {
+  const session = readSession(ws.deserializeAttachment());
+  try {
+    if (session !== null) ws.serializeAttachment({ ...closeSession(session), chatAtMs: session.chatAtMs });
+  } catch {}
+  try {
+    ws.close(code, reason);
+  } catch {}
+}
+
+/** Closes the sockets that are past their time to say hello; no player is theirs, so it writes nothing. */
+export function closeOverdue(conns: readonly TurnConnection[], nowMs: number): void {
+  for (const conn of conns) {
+    if (!conn.open || conn.session === null || !helloOverdue(conn.session, nowMs)) continue;
+    conn.ws.serializeAttachment(closeSession(conn.session));
+    conn.ws.close(ROOM_CLOSE_CODES.noHello, "no hello");
+  }
+}
+
+/**
+ * When the alarm next has to ring: next wake, a hello deadline or now. A socket that came by an old code sets no
+ * alarm, because the alarm costs the room rows; `fetch` and the alarm that rings anyway close it when it is late.
+ */
 export function alarmTimeOf(
   state: RoomState,
   nowMs: number,
@@ -71,7 +114,8 @@ export function alarmTimeOf(
   if (wake === null) return null;
   for (const conn of conns) {
     if (conn.ended || !isOpen(conn.ws) || conn.session === null) continue;
-    if (conn.session.player === null) wake = Math.min(wake, conn.session.openedAtMs + HELLO_DEADLINE_MS + 1);
+    if (conn.session.player === null && !cameByOldCode(conn.session.cameBy, state.code))
+      wake = Math.min(wake, conn.session.openedAtMs + HELLO_DEADLINE_MS + 1);
   }
   if (extra?.player === null) wake = Math.min(wake, extra.openedAtMs + HELLO_DEADLINE_MS + 1);
   return wake <= nowMs ? nowMs + 1 : wake;

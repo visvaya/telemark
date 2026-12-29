@@ -13,7 +13,7 @@ import { decodeInputs } from "../storage/input-codec";
 import type { ChatMemory } from "./room-chat";
 import { isLobbyChange } from "./room-connections";
 import {
-  HELLO_DEADLINE_MS,
+  helloOverdue,
   ROOM_CLOSE_CODES,
   acceptArrival,
   closeSession,
@@ -434,7 +434,7 @@ export function onAlarmTurn(turn: Turn, host: TurnHost): Turn {
     const conn = connectionOf(next, original.ws);
     if (conn === null || !conn.open || conn.ended || conn.session === null) continue;
     if (conn.session.player === null) {
-      if (next.nowMs - conn.session.openedAtMs > HELLO_DEADLINE_MS) {
+      if (helloOverdue(conn.session, next.nowMs)) {
         next = endConnectionTurn(next, conn.ws, host, { code: ROOM_CLOSE_CODES.noHello, reason: "no hello" });
       }
       continue;
