@@ -2,6 +2,7 @@ import { DAY_MS, dayAt, hillOfDay } from "../challenge/challenge-day";
 import { CHALLENGE } from "../challenge/challenge-rules";
 import type { DayTable, JumpResult, Replay, StartedAttempt } from "../challenge/protocol";
 import { challengeHill, checkJump } from "../challenge/jump-check";
+import { isTooFast } from "../challenge/jump-time";
 import { TABLE_SCHEMA, nameOfListed, putJump, removePlayer, renamePlayer, tableRows, type Sql } from "./day-table";
 
 export interface DayDeps {
@@ -37,12 +38,6 @@ export interface JumpToRecord {
  * @internal Exported for tests; the game does not import it.
  */
 export const MAX_ATTEMPTS_PER_DAY = 7000;
-const CLOCK_ALLOWANCE_MS = 2000;
-const FRAMES_PER_SECOND = 70;
-/** A jump cannot be over sooner than it lasts; the allowance is for clocks and the first frames of a slow device. */
-const isTooFast = (frames: number, sinceStartMs: number): boolean =>
-  (frames / FRAMES_PER_SECOND) * 1000 > sinceStartMs + CLOCK_ALLOWANCE_MS;
-
 const SCHEMA = [
   "CREATE TABLE IF NOT EXISTS day (id INTEGER PRIMARY KEY CHECK (id = 1), hill_id TEXT NOT NULL, seed INTEGER NOT NULL)",
   `CREATE TABLE IF NOT EXISTS attempts (
