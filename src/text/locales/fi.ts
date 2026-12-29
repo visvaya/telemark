@@ -269,7 +269,7 @@ export const messages: Messages = {
           ? "DSJ2:n mäet tulevat näkyviin, kun DSJ2-tiedostot on ladattu näkymässä ”Lisää”; tallennettu kilpailu odottaa."
           : "Luettelon omia mäkiä ei ole tässä peliversiossa, joten kilpailua ei voi käydä täällä loppuun."
       }`,
-    replaceQuestion: (kept: string) => `Tallennettu on ${kept}. Uusi kilpailu korvaa sen.`,
+    replaceQuestion: (kept: string) => `Tallennettu kilpailu: ${kept}. Uusi korvaa sen.`,
     replaceYes: "Aloita uusi",
     replaceNo: "Takaisin tallennettuun",
     saveToFile: "Tallenna tiedostoon",

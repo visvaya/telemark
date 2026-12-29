@@ -229,6 +229,8 @@ test("a competition of one player and computer jumpers not watched runs to its r
   // The rest of the first round is computed at once; its results come before the second round.
   await expect(page.getByRole("table", { name: "Wyniki po 1. serii" })).toBeVisible();
   await expectBoard(page, 5);
+  // The round is over: nobody jumps until the next one starts.
+  await expect(rowOf(page, "Gracz 1")).not.toContainText("skacze teraz");
   // The columns keep their widths from the start list to the round results: nothing moves as the results come in.
   expect(await columnWidths(page)).toEqual(startWidths);
   await press(button(page, NEXT_ROUND), traits);
@@ -623,6 +625,7 @@ test("the standings of a cup show the wins and the last gain where the screen is
   await expect(page.getByRole("columnheader", { name: "Ostatni" })).toBeVisible();
   await expect(page.locator(".contest-row").first().locator(".cup-wins")).toHaveText("1");
   await expect(page.locator(".contest-row").first().locator(".cup-last")).toHaveText("+100");
+  expect(await layoutProblems(page), "standings").toEqual([]);
 });
 
 test("the standings of a cup show the wins on the second line of a phone's row", async ({ page, traits, viewport }) => {
@@ -766,7 +769,7 @@ test("a cup goes on after the page is loaded again, and a new one asks first", a
   await expect(keptLines(page)).toBeVisible();
   await openSetupAcrossKept(page, traits, "individual");
   await press(button(page, TEXT.contestStart), traits);
-  await expect(page.getByText("Masz zapisany Puchar Świata", { exact: false })).toBeVisible();
+  await expect(page.getByText("Zapisane zawody: Puchar Świata", { exact: false })).toBeVisible();
   await expect(page.getByRole("button", { name: /^Wróć do zapisanych/ })).toBeFocused();
   await press(button(page, /^Wróć do zapisanych/), traits);
   await expect(page.getByRole("table", { name: "Wyniki po 1. serii" })).toBeVisible();

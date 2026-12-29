@@ -9,7 +9,33 @@ import type { Page } from "@playwright/test";
  * elsewhere in the game.
  */
 export async function layoutProblems(page: Page): Promise<string[]> {
-  return [...(await boxProblems(page)), ...(await headerProblems(page))];
+  return [...(await boxProblems(page)), ...(await headerProblems(page)), ...(await columnProblems(page))];
+}
+
+/**
+ * Rows of a competition's table that leave the columns of their header. The rows are grids of their own, so one rule
+ * for a phone's two lines left in force on a computer moves every value under another header. Only a header drawn in
+ * one line names columns; the two lines of a phone do not.
+ */
+function columnProblems(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    const boxes = (row: Element): DOMRect[] =>
+      Array.from(row.children, (cell) => cell.getBoundingClientRect()).filter((box) => box.width > 0);
+    const inOneLine = (cells: readonly DOMRect[]): boolean =>
+      Math.max(...cells.map((box) => box.top)) < Math.min(...cells.map((box) => box.bottom));
+    return Array.from(document.querySelectorAll(".contest-table")).flatMap((table) => {
+      const header = table.querySelector("thead tr");
+      const columns = header === null ? [] : boxes(header);
+      if (columns.length === 0 || !inOneLine(columns)) return [];
+      return Array.from(table.querySelectorAll("tbody .contest-row")).flatMap((row) => {
+        const cells = boxes(row);
+        const placed = cells.every((box, i) => Math.abs(box.right - (columns[i]?.right ?? Infinity)) <= 2);
+        return placed && inOneLine(cells)
+          ? []
+          : [`the row "${row.textContent.trim()}" leaves the columns of its header`];
+      });
+    });
+  });
 }
 
 /**

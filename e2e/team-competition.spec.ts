@@ -883,6 +883,6 @@ test("an individual and a team competition are kept side by side, each replaced 
   await press(contestRow(page, "individual"), traits);
   await press(page.getByRole("button", { name: /^Nowe zawody/ }), traits);
   await press(button(page, TEXT.contestStart), traits);
-  await expect(page.getByText(/^Masz zapisany Puchar Świata/)).toBeVisible();
+  await expect(page.getByText(/^Zapisane zawody: Puchar Świata/)).toBeVisible();
   await expect(page.getByRole("button", { name: /^Wróć do zapisanych/ })).toBeFocused();
 });

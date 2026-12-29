@@ -151,7 +151,7 @@ function LossCell({
   return <td className="contest-loss">{loss !== null && loss > 0 ? formatPoints(loss, rule) : ""}</td>;
 }
 
-/** A competitor's name with its flag and, when they jump next, the mark that says so. */
+/** A competitor's name with its flag and, when they jump next in the round under way, the mark that says so. */
 function NameContent({
   name,
   country,
@@ -314,7 +314,7 @@ function IndividualBoard({
                 <NameContent
                   name={competitorName(competitor, rivals, chosen)}
                   country={competitorCountry(competitor, rivals, chosen)}
-                  next={next}
+                  next={next && !roundJustEnded(run)}
                 />
               </th>
               {Array.from({ length: rounds }, (_v, index) => index + 1).map((round) => (
@@ -478,7 +478,7 @@ function TeamMemberRow({
         <NameContent
           name={competitorName(competitor, rivals, chosen)}
           country={competitorCountry(competitor, rivals, chosen)}
-          next={next}
+          next={next && !roundJustEnded(run)}
         />
       </th>
       {Array.from({ length: rounds }, (_v, index) => index + 1).map((round) => (

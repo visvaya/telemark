@@ -280,7 +280,7 @@ export const messages: Messages = {
           ? "Skakalnice iz DSJ2 se pojavijo, ko na zaslonu »Več« naložiš datoteke DSJ2; shranjeno tekmovanje počaka."
           : "Lastnih skakalnic s tega seznama v tej različici igre ni, zato tega tekmovanja tu ni mogoče dokončati."
       }`,
-    replaceQuestion: (kept) => `Shranjeno je ${kept}. Novo tekmovanje ga bo zamenjalo.`,
+    replaceQuestion: (kept) => `Shranjeno tekmovanje: ${kept}. Novo ga bo zamenjalo.`,
     replaceYes: "Začni novo",
     replaceNo: "Nazaj k shranjenemu",
     saveToFile: "Shrani v datoteko",

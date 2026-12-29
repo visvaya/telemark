@@ -276,7 +276,7 @@ export const messages: Messages = {
           ? "Les tremplins de DSJ2 apparaîtront après le chargement des fichiers DSJ2 sur l'écran «\u00a0Plus\u00a0»\u00a0; la compétition enregistrée attendra."
           : "Les tremplins du jeu de cette liste n'existent pas dans cette version du jeu, la compétition ne peut donc pas être terminée ici."
       }`,
-    replaceQuestion: (kept) => `La sauvegarde est ${kept}. Une nouvelle compétition la remplacera.`,
+    replaceQuestion: (kept) => `Compétition sauvegardée : ${kept}. Une nouvelle la remplacera.`,
     replaceYes: "Lancer la nouvelle",
     replaceNo: "Retour à la sauvegarde",
     saveToFile: "Enregistrer dans un fichier",

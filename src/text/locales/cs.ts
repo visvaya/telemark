@@ -266,7 +266,7 @@ export const messages: Messages = {
           ? "Můstky z DSJ2 se objeví po načtení souborů DSJ2 na obrazovce „Více“; uložené závody počkají."
           : "Vlastní můstky z tohoto seznamu v této verzi hry nejsou, takže tyto závody tu nelze dokončit."
       }`,
-    replaceQuestion: (kept) => `Máš uloženo ${kept}. Nové závody to nahradí.`,
+    replaceQuestion: (kept) => `Uložené závody: ${kept}. Nové je nahradí.`,
     replaceYes: "Zahájit nové",
     replaceNo: "Zpět k uloženému",
     saveToFile: "Uložit do souboru",

@@ -270,7 +270,7 @@ export const messages: Messages = {
           ? "Die Schanzen aus DSJ2 erscheinen, sobald die DSJ2-Dateien auf dem Bildschirm „Mehr“ geladen sind; der gespeicherte Wettkampf wartet."
           : "Die eigenen Schanzen aus dieser Liste gibt es in dieser Spielversion nicht, daher lässt sich der Wettkampf hier nicht beenden."
       }`,
-    replaceQuestion: (kept: string) => `Gespeichert ist ${kept}. Ein neuer Wettkampf ersetzt ihn.`,
+    replaceQuestion: (kept: string) => `Gespeicherter Wettkampf: ${kept}. Ein neuer ersetzt ihn.`,
     replaceYes: "Neu starten",
     replaceNo: "Zu den gespeicherten",
     saveToFile: "In Datei speichern",

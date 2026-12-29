@@ -270,7 +270,7 @@ export const messages: Messages = {
           ? "Mostíky z DSJ2 sa objavia po načítaní súborov DSJ2 na obrazovke „Viac“; uložené preteky počkajú."
           : "Vlastné mostíky z tohto zoznamu v tejto verzii hry nie sú, takže tieto preteky sa tu nedajú dokončiť."
       }`,
-    replaceQuestion: (kept) => `Máš uložené ${kept}. Nové preteky to nahradia.`,
+    replaceQuestion: (kept) => `Uložené preteky: ${kept}. Nové ich nahradia.`,
     replaceYes: "Začať nové",
     replaceNo: "Späť k uloženému",
     saveToFile: "Uložiť do súboru",

@@ -279,7 +279,7 @@ export const messages: Messages = {
           ? "The DSJ2 hills will appear once the DSJ2 files are loaded on the “More” screen; the saved competition will wait."
           : "The game's own hills on this list are not in this version of the game, so this competition cannot be finished here."
       }`,
-    replaceQuestion: (kept) => `You have a saved ${kept}. A new competition will replace it.`,
+    replaceQuestion: (kept) => `Saved competition: ${kept}. A new one will replace it.`,
     replaceYes: "Start new",
     replaceNo: "Back to saved",
     saveToFile: "Save to a file",

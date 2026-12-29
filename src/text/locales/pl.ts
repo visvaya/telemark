@@ -454,7 +454,7 @@ export const messages = {
           ? "Skocznie z DSJ2 pojawią się po wczytaniu plików DSJ2 na ekranie „Więcej”; zapisane zawody poczekają."
           : "Skoczni własnych z tej listy nie ma w tej wersji gry, więc tych zawodów nie da się tu dokończyć."
       }`,
-    replaceQuestion: (kept: string) => `Masz zapisany ${kept}. Nowe zawody go zastąpią.`,
+    replaceQuestion: (kept: string) => `Zapisane zawody: ${kept}. Nowe je zastąpią.`,
     replaceYes: "Rozpocznij nowe",
     replaceNo: "Wróć do zapisanych",
     saveToFile: "Zapisz do pliku",

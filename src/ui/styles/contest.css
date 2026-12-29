@@ -344,8 +344,8 @@
 
   .contest-table.rounds-1 tr {
     grid-template-columns:
-      minmax(min-content, 5%) minmax(0, 1fr) minmax(min-content, 17%)
-      minmax(min-content, 15%) minmax(min-content, 15%);
+      minmax(min-content, 5%) minmax(0, 1fr) minmax(min-content, 21%)
+      minmax(min-content, 13%) minmax(min-content, 13%);
   }
 
   .contest-table.rounds-2 tr {
@@ -368,14 +368,14 @@
 
   .contest-table.contest-team-detail-table.rounds-1 tr {
     grid-template-columns:
-      minmax(min-content, 8%) minmax(0, 1fr) minmax(min-content, 21%)
-      minmax(min-content, 21%);
+      minmax(min-content, 8%) minmax(0, 1fr) minmax(min-content, 34%)
+      minmax(min-content, 14%);
   }
 
   .contest-table.contest-team-detail-table.rounds-2 tr {
     grid-template-columns:
-      minmax(min-content, 6%) minmax(0, 1fr) minmax(min-content, 13%)
-      minmax(min-content, 13%) minmax(min-content, 18%);
+      minmax(min-content, 6%) minmax(0, 1fr) minmax(min-content, 20%)
+      minmax(min-content, 20%) minmax(min-content, 13%);
   }
 
   .cup-table tr {
@@ -419,6 +419,7 @@
   .contest-table tbody .contest-loss,
   .cup-table tbody .cup-wins,
   .cup-table tbody .cup-last {
+    grid-row: auto;
     color: inherit;
     font-palette: inherit;
   }

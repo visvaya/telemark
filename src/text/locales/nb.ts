@@ -263,7 +263,7 @@ export const messages: Messages = {
           ? "Bakkene fra DSJ2 dukker opp når DSJ2-filene er lastet inn på skjermen «Mer»; det lagrede rennet venter."
           : "De egne bakkene i denne listen finnes ikke i denne versjonen av spillet, så rennet kan ikke fullføres her."
       }`,
-    replaceQuestion: (kept) => `Du har lagret ${kept}. Et nytt renn erstatter det.`,
+    replaceQuestion: (kept) => `Lagret renn: ${kept}. Et nytt erstatter det.`,
     replaceYes: "Start nytt",
     replaceNo: "Tilbake til lagret",
     saveToFile: "Lagre til fil",
