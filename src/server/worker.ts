@@ -792,20 +792,7 @@ export class MultiplayerRoom extends DurableObject {
     const committed = this.#commitState(previousStored, next.state, alarmAt, false, next.nowMs, context, tasks);
     if (committed.hardStop) return { turn: next, hardStop: true };
     next = { ...next, state: committed.stored, stored: committed.stored };
-    const sent = this.#endFailedSendsSent(next, committed, context, tasks);
-    return { turn: sent.turn, hardStop: sent.hardStop };
-  }
-
-  #endFailedSendsSent(
-    next: Turn,
-    committed: CommitOutcome,
-    context: ListTurnContext,
-    tasks: Promise<void>[],
-  ): TurnOutcome {
-    flushAttachments(next.conns);
-    const nextFailed: WebSocket[] = [];
-    if (committed.changed) broadcastTurn(next, nextFailed);
-    return this.#endFailedSends(next, nextFailed, context, tasks);
+    return this.#sendTurn(next, committed, context, tasks);
   }
 
   #endRoom(turn: Turn, stored: RoomState, nowMs: number): Promise<void> {

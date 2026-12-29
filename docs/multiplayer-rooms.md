@@ -89,13 +89,14 @@ The numbers are in `src/multiplayer/room-rules.ts`.
   between emoji) and U+2800 are removed, white space is made single spaces, and the line is trimmed after cutting.
   Every script a player may write in stays. Nothing left is refused as `badText`. The word filter of names
   (`src/challenge/name-check.ts`) replaces a forbidden word with asterisks, and addresses of web pages and e-mail
-  are replaced as well, with labels in any script and IP addresses and ports included; the line is still sent. The
+  are replaced as well, with labels in any script, IPv4 addresses and ports included; the line is still sent. The
   server sends every line to all players in the room with the sender's short id, the name the room keeps then, a
   `number` that grows by one and the server's time `nowMs`; only players in the room receive it, never a connection
   without `hello` or one that was replaced, removed or banned. One player may send at most `ROOM.CHAT_RATE_LIMIT`
   (5) lines in `ROOM.CHAT_RATE_WINDOW_MS` (10 s); the next is refused as `chatTooFast` and the connection stays
   open. Nothing of the chat goes into the database or a log: a line writes no row, sets no alarm that writes one and
-  does not make the room settle with the list. The last `ROOM.CHAT_HISTORY` (30) lines live in the object's memory
+  does not make the room settle with the list, unless the turn that carries it also finds work of the clock (a new
+  leader) or renews a room low on rows. The last `ROOM.CHAT_HISTORY` (30) lines live in the object's memory
   only; only a player who was in the room before this `hello` gets them, never somebody new, above all when a
   hidden room is made open. The object loses its memory after about 10 s without an event, so the kept lines usually
   fill only a short gap; the game keeps its own lines on the page. A ban drops the banned player's lines from the
@@ -279,7 +280,8 @@ the deletion of a row that cannot be read.
 A connection's `phase` in a round lives in its WebSocket attachment; a `phase` message writes no row. A message
 over 17,000 bytes (the size of a jump plus the JSON around it) closes the connection, and so does more than 20
 messages in 10 seconds. Chat is the exception among messages that change nothing stored: it writes no row, sets no
-alarm that writes one and never causes a call to the list. Its lines, their numbers and each player's rate live
+alarm that writes one and causes no call to the list, unless its turn also finds work of the clock or renews a room
+low on rows. Its lines, their numbers and each player's rate live
 only in the room object's memory (`src/server/room-chat.ts`); a player who was in the room before this `hello` gets
 the last 30 lines kept there, in any phase, never a newcomer, and loses nothing but that history when the object
 restarts. The object loses its memory after about 10 s without an event, so the kept lines usually fill only a short
