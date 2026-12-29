@@ -1,7 +1,6 @@
-import { useRef, useState } from "react";
+import { useRef } from "react";
 import { UI_TEXT } from "../text/ui-text";
-import { FoldHeading } from "./fold-heading";
-import { PrivacyText } from "./privacy-text";
+import { ScreenFrame, versionBar } from "./screen-frame";
 import { typeset } from "./typeset";
 import { useEntryFocus } from "./use-entry-focus";
 
@@ -11,50 +10,25 @@ interface Props {
   focusOnEntry: boolean;
 }
 
-// Folded or not is remembered while the game is open.
-let privacyFoldedBefore = false;
-
-/** The section about the player's data, the longest of the screen, so it folds. */
-function PrivacySection() {
-  const [folded, setFolded] = useState(privacyFoldedBefore);
-  const onToggle = () => {
-    privacyFoldedBefore = !folded;
-    setFolded(!folded);
-  };
-  return (
-    <section className="how-to">
-      <FoldHeading open={!folded} onToggle={onToggle}>
-        {UI_TEXT.about.privacy.title}
-      </FoldHeading>
-      {!folded && <PrivacyText />}
-    </section>
-  );
-}
-
-/** What the game is, whose game it follows and who made both, opened from the main menu. */
+/** What the game is, whose game it follows and who made both, opened from "More". */
 export function AboutScreen({ onBack, focusOnEntry }: Props) {
   const headingRef = useRef<HTMLHeadingElement>(null);
   useEntryFocus(headingRef, focusOnEntry);
   return (
-    <main className="screen">
-      <h1 className="screen-title" tabIndex={-1} ref={headingRef}>
-        {UI_TEXT.about.title}
-      </h1>
-      <hr className="rule" />
-      <dl className="how-to">
+    <ScreenFrame title={UI_TEXT.about.title} headingRef={headingRef} bottom={versionBar()}>
+      <dl className="info-list">
         {UI_TEXT.about.sections.map((section) => (
-          <div key={section.title} className="how-to-step">
+          <div key={section.title} className="info-entry">
             <dt>{section.title}</dt>
             <dd>{typeset(section.text)}</dd>
           </div>
         ))}
       </dl>
-      <PrivacySection />
-      <div>
-        <button type="button" className="pixel-button" onClick={onBack}>
+      <div className="screen-actions">
+        <button type="button" className="row pixel-button main-action" onClick={onBack}>
           {UI_TEXT.back}
         </button>
       </div>
-    </main>
+    </ScreenFrame>
   );
 }

@@ -1,198 +1,151 @@
-import { useId, useRef, useState, type ReactNode } from "react";
-import type { CompetitionSettings, CpuLevelSetting } from "../game/competition";
+import type { CompetitionSettings } from "../game/competition";
 import { RIVALS } from "../game/competition-rivals";
-import type { Outfit } from "../game/outfit";
-import { withDetail, type Details } from "../game/team-competition";
 import { UI_TEXT } from "../text/ui-text";
-import { competitorCountry, competitorName, jumperOutfit } from "./competition-names";
-import { ColoursEditor, FoldButton, NameAndCountry } from "./details-editor";
+import { competitorCountry, competitorName } from "./competition-names";
 import { FlagIcon } from "./flag-icon";
-import { FoldHeading } from "./fold-heading";
-import { Check, LevelSelect } from "./setup-controls";
+import { Check } from "./setup-controls";
+import { EntryRow, FoldSection, RemainingRow, replaced, type SetupFolds } from "./setup-parts";
+import { useFocusRescue } from "./use-focus-rescue";
 
 const T = () => UI_TEXT.competition;
 
-/** The lists of the individual competition's setup, which fold. */
-export type SetupList = "players" | "cpus";
+/** How many rivals a long list shows on a phone and on a computer before the row that opens the rest. */
+const PHONE_RIVALS = 6;
+const WIDE_RIVALS = 8;
 
-export interface SetupFolds {
-  folded: Readonly<Record<SetupList, boolean>>;
-  onFold: (list: SetupList) => void;
+/** The flag of a jumper's country before the name; nothing when they have none. */
+function CountryFlag({ country }: { country: ReturnType<typeof competitorCountry> }) {
+  if (country === null) return undefined;
+  return (
+    <span className="contest-entry-flag" aria-hidden="true">
+      <FlagIcon country={country} />
+    </span>
+  );
 }
 
-const replaced = <T,>(list: readonly T[], index: number, value: T): T[] =>
-  list.map((item, i) => (i === index ? value : item));
-
-/** A place of the competition: its box, the level of a computer jumper, and, while it takes part, its editor. */
-function Jumper({
-  kind,
-  slot,
+/** The players of an individual competition, each with its box to take part and the row that opens its editor. */
+function PlayersSection({
   settings,
-  ownOutfit,
-  details,
-  onDetails,
-  on,
-  onSwitch,
-  level,
+  view,
+  onChange,
+  onEdit,
 }: {
-  kind: "player" | "cpu";
-  slot: number;
   settings: CompetitionSettings;
-  /** The player's own colours, which "Gracz 1" wears until given others. */
-  ownOutfit: Outfit;
-  details: Details;
-  onDetails: (details: Details) => void;
-  on: boolean;
-  onSwitch: (on: boolean) => void;
-  /** A computer jumper's level. */
-  level?: { value: CpuLevelSetting; onChange: (level: CpuLevelSetting) => void };
+  view: SetupFolds;
+  onChange: (settings: CompetitionSettings) => void;
+  onEdit: (slot: number) => void;
 }) {
-  const [open, setOpen] = useState(false);
-  const id = useId();
-  const toggleRef = useRef<HTMLButtonElement>(null);
-  const place = { kind, slot };
-  const name = competitorName(place, RIVALS, settings);
-  const defaultName = competitorName(place, RIVALS);
-  const country = competitorCountry(place, RIVALS, settings);
-  const set = <K extends keyof Details>(key: K, value: Details[K] | undefined) =>
-    onDetails(withDetail<Details, K>(details, key, value));
+  const { players } = settings;
+  const active = players.filter(Boolean).length;
   return (
-    <li className={on ? "contest-rival" : "contest-rival contest-rival-off"}>
-      <Check
-        label={
-          <>
-            {country !== null && (
-              <>
-                <FlagIcon country={country} />{" "}
-              </>
-            )}
-            {name}
-          </>
-        }
-        checked={on}
-        onChange={onSwitch}
-      />
-      {level !== undefined && <LevelSelect name={name} value={level.value} onChange={level.onChange} />}
-      {on && (
-        <FoldButton
-          ref={toggleRef}
-          open={open}
-          onToggle={() => setOpen(!open)}
-          label={T().editJumperOf(name)}
-          controls={`${id}-editor`}
-        >
-          {T().editJumper}
-        </FoldButton>
-      )}
-      {on && open && (
-        <div id={`${id}-editor`} role="group" aria-label={T().editJumperOf(name)} className="contest-jumper-editor">
-          <NameAndCountry
-            nameLabel={T().memberNameLabel(defaultName)}
-            defaultName={defaultName}
-            name={details.name}
-            onName={(value) => set("name", value)}
-            country={country}
-            defaultCountry={competitorCountry(place, RIVALS)}
-            onCountry={(value) => set("country", value)}
-          />
-          <ColoursEditor
-            who={name}
-            outfit={jumperOutfit(place, ownOutfit, settings)}
-            chosen={details.outfit !== undefined}
-            onOutfit={(value) => set("outfit", value)}
-            opener={toggleRef}
-          />
-        </div>
-      )}
-    </li>
+    <FoldSection
+      id="players"
+      title={T().players}
+      count={UI_TEXT.screenBar.usedOf(String(active), String(players.length))}
+      view={view}
+    >
+      <ul className="contest-entry-list">
+        {players.map((on, slot) => {
+          const place = { kind: "player" as const, slot };
+          const name = competitorName(place, RIVALS, settings);
+          return (
+            <EntryRow
+              key={competitorName(place, RIVALS)}
+              id={`setup-player-${slot}`}
+              name={name}
+              leading={<CountryFlag country={competitorCountry(place, RIVALS, settings)} />}
+              checked={on}
+              onChange={(next) => onChange({ ...settings, players: replaced(players, slot, next) })}
+              onOpen={() => onEdit(slot)}
+            />
+          );
+        })}
+      </ul>
+    </FoldSection>
   );
 }
 
-/** A list of the setup under a heading that folds it. */
-function FoldingList({
-  list,
-  title,
-  folds,
-  children,
+/** The rivals of an individual competition, with their levels and the switch for watching their jumps. */
+function RivalsSection({
+  settings,
+  view,
+  wide,
+  onChange,
+  onEdit,
 }: {
-  list: SetupList;
-  title: string;
-  folds: SetupFolds;
-  children: ReactNode;
+  settings: CompetitionSettings;
+  view: SetupFolds;
+  wide: boolean;
+  onChange: (settings: CompetitionSettings) => void;
+  onEdit: (slot: number) => void;
 }) {
-  const id = `contest-${list}`;
-  const open = !folds.folded[list];
+  const { cpus } = settings;
+  const active = cpus.filter((cpu) => cpu.on).length;
+  const limit = view.expanded["rivals"] === true ? cpus.length : wide ? WIDE_RIVALS : PHONE_RIVALS;
+  const shown = cpus.slice(0, limit);
+  const remaining = cpus.length - shown.length;
+  const rescueFocus = useFocusRescue();
+  const expand = () => {
+    rescueFocus(() => document.querySelector<HTMLElement>(`[id="setup-rival-${shown.length}"]`));
+    view.onExpand("rivals");
+  };
+  const change = (slot: number, cpu: (typeof cpus)[number]) =>
+    onChange({ ...settings, cpus: replaced(cpus, slot, cpu) });
   return (
-    <section className="settings-group" aria-labelledby={id}>
-      <FoldHeading open={open} onToggle={() => folds.onFold(list)}>
-        <span id={id}>{title}</span>
-      </FoldHeading>
-      {open && children}
-    </section>
+    <FoldSection
+      id="rivals"
+      title={T().cpus}
+      count={UI_TEXT.screenBar.usedOf(String(active), String(cpus.length))}
+      view={view}
+    >
+      <ul className="contest-entry-list">
+        {shown.map((cpu, slot) => {
+          const place = { kind: "cpu" as const, slot };
+          const name = competitorName(place, RIVALS, settings);
+          return (
+            <EntryRow
+              key={competitorName(place, RIVALS)}
+              id={`setup-rival-${slot}`}
+              name={name}
+              leading={<CountryFlag country={competitorCountry(place, RIVALS, settings)} />}
+              checked={cpu.on}
+              value={T().levels[cpu.level]}
+              onChange={(on) => change(slot, { ...cpu, on })}
+              onOpen={() => onEdit(slot)}
+            />
+          );
+        })}
+      </ul>
+      {remaining > 0 && <RemainingRow label={T().remainingRivals} count={remaining} onClick={expand} />}
+      <Check
+        label={T().watchCpu}
+        checked={settings.watchCpu}
+        onChange={(watchCpu) => onChange({ ...settings, watchCpu })}
+      />
+    </FoldSection>
   );
 }
 
-/** The players and computer jumpers of an individual competition, each with what is set for them. */
+/** The players and the computer rivals of an individual competition. */
 export function IndividualSetup({
   settings,
-  ownOutfit,
   folds,
+  wide,
   onChange,
+  onEditPlayer,
+  onEditRival,
 }: {
   settings: CompetitionSettings;
-  ownOutfit: Outfit;
   folds: SetupFolds;
+  wide: boolean;
   onChange: (settings: CompetitionSettings) => void;
+  onEditPlayer: (slot: number) => void;
+  onEditRival: (slot: number) => void;
 }) {
-  const { players, playerDetails, cpus } = settings;
-  const shared = { settings, ownOutfit };
   return (
-    <>
-      <FoldingList list="players" title={T().players} folds={folds}>
-        <ul className="contest-rivals">
-          {players.map((on, slot) => (
-            <Jumper
-              {...shared}
-              // A place is told by its default name, which nothing changes.
-              key={competitorName({ kind: "player", slot }, RIVALS)}
-              kind="player"
-              slot={slot}
-              details={playerDetails[slot] ?? {}}
-              onDetails={(details) => onChange({ ...settings, playerDetails: replaced(playerDetails, slot, details) })}
-              on={on}
-              onSwitch={(next) => onChange({ ...settings, players: replaced(players, slot, next) })}
-            />
-          ))}
-        </ul>
-      </FoldingList>
-      <FoldingList list="cpus" title={T().cpus} folds={folds}>
-        <ul className="contest-rivals">
-          {cpus.map((cpu, slot) => {
-            const change = (part: Partial<typeof cpu>) =>
-              onChange({ ...settings, cpus: replaced(cpus, slot, { ...cpu, ...part }) });
-            return (
-              <Jumper
-                {...shared}
-                key={competitorName({ kind: "cpu", slot }, RIVALS)}
-                kind="cpu"
-                slot={slot}
-                details={cpu}
-                onDetails={(details) =>
-                  onChange({ ...settings, cpus: replaced(cpus, slot, { ...details, on: cpu.on, level: cpu.level }) })
-                }
-                on={cpu.on}
-                onSwitch={(on) => change({ on })}
-                level={{ value: cpu.level, onChange: (level) => change({ level }) }}
-              />
-            );
-          })}
-        </ul>
-        <Check
-          label={T().watchCpu}
-          checked={settings.watchCpu}
-          onChange={(watchCpu) => onChange({ ...settings, watchCpu })}
-        />
-      </FoldingList>
-    </>
+    <div className="contest-people">
+      <PlayersSection settings={settings} view={folds} onChange={onChange} onEdit={onEditPlayer} />
+      <RivalsSection settings={settings} view={folds} wide={wide} onChange={onChange} onEdit={onEditRival} />
+    </div>
   );
 }

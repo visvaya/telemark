@@ -1,0 +1,242 @@
+/* The editors of a rival, a player and a team: fields, level choices, teams and their colours. */
+.contest-edit .settings-group {
+  gap: 0;
+}
+
+.contest-edit .fold-heading {
+  margin: 14px 0 2px;
+  font-size: var(--row-size);
+}
+
+.contest-edit .fold-heading .row {
+  padding-top: 0;
+  padding-bottom: 0;
+}
+
+.contest-team-edit .row-select {
+  min-height: var(--row-min-h);
+}
+
+.contest-team-edit .row-select .row-value {
+  max-width: 60%;
+  margin-left: auto;
+  overflow-wrap: anywhere;
+}
+
+.contest-edit .note,
+.contest-team-edit .note {
+  margin: 8px 0 0;
+}
+
+.contest-edit .challenge-name,
+.contest-team-edit .challenge-name,
+.contest-edit .settings-select > label,
+.contest-team-edit .settings-select > label {
+  width: 100%;
+  font-size: var(--row-second-size);
+}
+
+.contest-edit .contest-name-input,
+.contest-team-edit .contest-name-input,
+.contest-edit .pixel-select,
+.contest-team-edit .pixel-select {
+  width: 100%;
+  max-width: 100%;
+}
+
+.contest-edit,
+.contest-team-edit-main,
+.contest-team-edit-colours {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.contest-edit .contest-levels h2,
+.contest-team-edit h2 {
+  margin: 14px 0 4px;
+}
+
+.contest-levels > div {
+  display: flex;
+  flex-direction: column;
+}
+
+.choice-row {
+  flex-wrap: nowrap;
+  justify-content: flex-start;
+  gap: 12px;
+  cursor: pointer;
+}
+
+.choice-row-chosen {
+  border-color: var(--tone-white);
+}
+
+.choice-box::before {
+  content: "";
+  width: 12px;
+  height: 12px;
+  background: var(--tone-white);
+  visibility: hidden;
+}
+
+.choice-box:checked::before {
+  visibility: visible;
+}
+
+.choice-box:focus-visible {
+  outline: var(--cursor-frame) solid var(--tone-cursor);
+  outline-offset: 2px;
+}
+
+@supports selector(:has(*)) {
+  .choice-row:has(.choice-box:focus-visible) {
+    border-color: var(--tone-cursor);
+  }
+
+  .choice-row:has(.choice-box:focus-visible) .choice-box {
+    outline: none;
+  }
+}
+
+@media (hover: hover) {
+  .choice-row:hover {
+    color: var(--tone-white);
+    font-palette: --tone-white;
+  }
+
+  .choice-row:hover .choice-box {
+    border-color: var(--tone-grey);
+  }
+}
+
+.contest-edit-done {
+  margin-top: 16px;
+}
+
+.contest-member-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.contest-member-row {
+  width: calc(100% + 2 * var(--row-outset));
+}
+
+.contest-member-edit {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 4px 0 12px;
+  min-width: 0;
+}
+
+.contest-team-edit {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-width: 0;
+}
+
+.contest-team-edit-colours .outfit-editor {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+
+.contest-team-edit-colours .outfit-preview-block {
+  grid-column: 1;
+  grid-row: 1;
+  min-width: 0;
+  /* The colours stand under the preview here, so a sticky preview would cover them on a short screen. */
+  position: static;
+}
+
+.contest-team-edit-colours .outfit-controls {
+  grid-column: 1;
+  grid-row: 2;
+  min-width: 0;
+}
+
+.contest-team-edit-colours .outfit-preview {
+  width: 100%;
+  max-width: 100%;
+}
+
+.contest-team-edit-colours .swatches {
+  max-width: calc(6 * 52px + 5 * 4px);
+}
+
+.contest-edit-actions {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.contest-edit-actions .row {
+  width: calc(100% + 2 * var(--row-outset));
+}
+
+@media (min-width: 768px) {
+  .contest-team-edit {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 24px 64px;
+    align-items: start;
+  }
+
+  .contest-team-edit-main {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .contest-team-edit-colours {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .contest-edit-actions {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 16px 40px;
+  }
+
+  .contest-edit-actions .row {
+    width: auto;
+    margin: 0;
+  }
+
+  .contest-team-edit-colours .swatches {
+    max-width: calc(6 * 72px + 5 * 4px);
+  }
+
+  .contest-team-edit-colours .swatch {
+    width: 100%;
+  }
+}
+
+@media (forced-colors: active) {
+  .choice-box {
+    forced-color-adjust: auto;
+    border-color: ButtonText;
+    color: ButtonText;
+  }
+
+  .choice-box::before {
+    forced-color-adjust: none;
+    background: ButtonText;
+  }
+
+  .choice-box:focus-visible {
+    outline: 3px solid Highlight;
+    outline-offset: 2px;
+  }
+}

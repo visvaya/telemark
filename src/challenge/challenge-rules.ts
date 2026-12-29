@@ -28,3 +28,6 @@ export const CHALLENGE = {
  * what the player saw. `challenge-revision.test.ts` fails when the jumps change and this does not.
  */
 export const CHALLENGE_REVISION = 1;
+
+/** The number of the attempt that starts when `attemptsLeft` attempts remain: 1 for the first, 3 for the last. */
+export const attemptNumber = (attemptsLeft: number): number => CHALLENGE.ATTEMPTS_PER_DAY - attemptsLeft + 1;

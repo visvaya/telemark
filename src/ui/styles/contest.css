@@ -1,0 +1,450 @@
+/* Competition tables, cup standings and the podium: real tables, each row a grid of two lines on a phone. */
+.contest-phone {
+  display: inline;
+}
+
+.contest-desk {
+  display: none;
+}
+
+.contest-team-screen .screen-title {
+  font-size: 24px;
+}
+
+.contest-section,
+.contest-heading,
+.contest-team-detail {
+  display: flex;
+  flex-direction: column;
+}
+
+.contest-section {
+  gap: 8px;
+}
+
+.contest-heading {
+  gap: 6px;
+}
+
+.contest-table {
+  --place-col: 44px;
+  --total-col: 84px;
+  width: 100%;
+  margin: 0;
+  font: 400 16px/1.25 var(--font-screen);
+  color: var(--tone-white);
+  font-palette: --tone-white;
+}
+
+.contest-table tr {
+  position: relative;
+}
+
+.contest-table thead tr {
+  border-bottom: 3px solid var(--tone-orange);
+}
+
+.contest-table tbody tr {
+  border-bottom: 1px solid var(--line);
+}
+
+.contest-table thead th {
+  overflow-wrap: normal;
+  color: var(--tone-orange);
+  font-palette: --tone-orange;
+}
+
+.contest-table tbody tr.contest-skipped-row {
+  color: var(--frame);
+}
+
+.contest-skipped-row svg {
+  display: block;
+  width: 30px;
+  height: 6px;
+}
+
+.contest-table th,
+.contest-table td {
+  min-width: 0;
+  padding: 0;
+  font-weight: 400;
+  text-align: left;
+}
+
+.contest-table .contest-jumps-label {
+  display: none;
+}
+
+.contest-row.contest-player,
+.contest-table .contest-row.contest-player .contest-jump,
+.contest-table .contest-row.contest-player .cup-wins,
+.contest-table .contest-row.contest-player .cup-last {
+  color: var(--tone-cyan);
+  font-palette: --tone-cyan;
+}
+
+.contest-arrow {
+  position: absolute;
+  left: -12px;
+  top: calc(50% - 7px);
+  color: var(--tone-cyan);
+}
+
+.contest-who {
+  display: inline;
+}
+
+.contest-flag {
+  display: inline-block;
+  margin-right: 8px;
+  vertical-align: middle;
+}
+
+.contest-mark {
+  display: inline-block;
+  margin-left: 8px;
+  font-size: var(--row-second-size);
+  line-height: 1.25;
+  color: var(--tone-grey);
+  font-palette: --tone-grey;
+}
+
+.contest-mark-short {
+  display: none;
+}
+
+.contest-unit {
+  white-space: pre;
+}
+
+.contest-dq-word {
+  color: var(--danger);
+}
+
+.contest-team-toggle {
+  display: inline-flex;
+  align-items: flex-start;
+  max-width: 100%;
+  min-height: 44px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--tone-yellow);
+  font: inherit;
+  font-palette: --tone-yellow;
+  text-align: left;
+  cursor: pointer;
+}
+
+.contest-team-toggle:focus-visible {
+  outline: 3px solid var(--tone-cursor);
+  outline-offset: 2px;
+}
+
+.contest-team-marker {
+  flex: none;
+  margin-top: 6px;
+  margin-left: 10px;
+}
+
+.contest-team-detail {
+  gap: 6px;
+  margin-top: 10px;
+}
+
+@media (max-width: 767px) {
+  .contest-table .contest-flag {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+/* Phones draw each row as a grid of two lines; a computer lays the tables out as tables. */
+@media (max-width: 1099px) {
+  .contest-table {
+    display: block;
+  }
+
+  .contest-table thead,
+  .contest-table tbody {
+    display: block;
+  }
+
+  .contest-table tr {
+    display: grid;
+    align-items: start;
+  }
+
+  .contest-table thead tr {
+    row-gap: 4px;
+    padding: 0 0 4px;
+  }
+
+  .contest-table tbody tr {
+    padding: 7px 0;
+  }
+
+  .contest-table tbody tr.contest-skipped-row {
+    display: block;
+    min-height: 0;
+    padding: 8px 0;
+  }
+
+  .contest-skipped-row td {
+    display: block;
+  }
+
+  .contest-table.rounds-1 tr {
+    grid-template-columns: var(--place-col) minmax(0, 1fr) var(--total-col);
+  }
+
+  .contest-table.rounds-2 tr {
+    grid-template-columns: var(--place-col) minmax(0, 1fr) minmax(0, 1fr) var(--total-col);
+  }
+
+  .cup-table tr {
+    grid-template-columns: var(--place-col) minmax(0, 1.4fr) minmax(0, 1fr) var(--total-col);
+  }
+
+  .contest-table .contest-place {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .contest-table .contest-name {
+    grid-column: 2 / -1;
+    grid-row: 1;
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+
+  .contest-table .contest-jump-1 {
+    grid-column: 2;
+    grid-row: 2;
+  }
+
+  .contest-table .contest-jump-2 {
+    grid-column: 3;
+    grid-row: 2;
+  }
+
+  .contest-table .contest-total {
+    grid-column: -2 / -1;
+    grid-row: 2;
+    text-align: right;
+  }
+
+  .contest-table .contest-loss {
+    display: none;
+  }
+
+  .cup-table tbody .cup-wins,
+  .cup-table tbody .cup-last {
+    grid-row: 2;
+    color: var(--tone-grey);
+    font-palette: --tone-grey;
+  }
+
+  .cup-table .cup-wins {
+    grid-column: 2;
+  }
+
+  .cup-table .cup-last {
+    grid-column: 3;
+  }
+
+  .contest-table tbody .contest-jump {
+    color: var(--tone-grey);
+    font-palette: --tone-grey;
+  }
+}
+
+/* The narrowest phones stack the wins and the last gain, as the three headings do not share a line. */
+@media (max-width: 399px) {
+  .cup-table tr {
+    grid-template-columns: var(--place-col) minmax(0, 1fr) var(--total-col);
+  }
+
+  .cup-table .cup-wins {
+    grid-column: 2;
+    grid-row: 2;
+  }
+
+  .cup-table :is(thead, tbody) .cup-last {
+    grid-column: 2;
+    grid-row: 3;
+  }
+
+  .cup-table .contest-total {
+    grid-column: 3;
+    grid-row: 2 / 4;
+    align-self: end;
+  }
+}
+
+@media (max-width: 359px) {
+  .contest-table.rounds-2 .contest-unit {
+    display: none;
+  }
+
+  .contest-table .contest-jumps-label {
+    display: inline;
+  }
+
+  .contest-table .contest-jump-label,
+  .contest-table.rounds-2 thead .contest-jump-2 {
+    display: none;
+  }
+
+  .contest-table.rounds-2 thead .contest-jump-1 {
+    grid-column: 2 / 4;
+  }
+
+  .contest-round-suffix {
+    display: none;
+  }
+
+  .contest-mark-long {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .contest-mark-short {
+    display: inline;
+  }
+}
+
+@media (min-width: 768px) {
+  .contest-team-screen .screen-title {
+    font-size: var(--title-size);
+  }
+}
+
+/* The tables keep their one-line rows from a window wide enough for the widest names and values; below that
+   they use the two-line layout of a phone. */
+@media (min-width: 1100px) {
+  .contest-phone {
+    display: none;
+  }
+
+  .contest-desk {
+    display: inline;
+  }
+
+  .contest-table {
+    --jump-col: 15%;
+    border-collapse: collapse;
+    font-size: 24px;
+  }
+
+  .contest-table.rounds-1 {
+    /* Room for a fall beside its distance, so the columns stand still as the results come in. */
+    --jump-col: 25%;
+  }
+
+  .contest-table.rounds-2 {
+    --jump-col: 12%;
+  }
+
+  .contest-table.contest-team-table {
+    --jump-col: 15%;
+  }
+
+  .contest-table.contest-team-table.rounds-2 {
+    --jump-col: 11%;
+  }
+
+  .contest-table.contest-team-detail-table {
+    --jump-col: 34%;
+  }
+
+  .contest-table.contest-team-detail-table.rounds-2 {
+    --jump-col: 20%;
+  }
+
+  .contest-table th.contest-place {
+    width: 8%;
+  }
+
+  .contest-table th.contest-jump {
+    width: var(--jump-col);
+  }
+
+  .contest-table th.contest-total {
+    width: 14%;
+  }
+
+  .contest-table .contest-loss {
+    width: 14%;
+  }
+
+  .cup-table th.cup-wins {
+    width: 20%;
+  }
+
+  .cup-table th.cup-last {
+    width: 15%;
+  }
+
+  .contest-table th,
+  .contest-table td {
+    height: 40px;
+    padding-right: 16px;
+  }
+
+  .contest-table tr > :last-child {
+    padding-right: 0;
+  }
+
+  .contest-table .contest-skipped-row td {
+    height: auto;
+    padding: 8px 0;
+  }
+
+  .contest-table .contest-jump,
+  .contest-table .contest-total,
+  .contest-table .contest-loss,
+  .cup-table .cup-wins,
+  .cup-table .cup-last {
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  /* Two jumps with their points would leave the name no room, so the points stand under each distance. */
+  .contest-team-detail-table.rounds-2 .contest-jump-points {
+    display: block;
+  }
+
+  .contest-team-toggle {
+    align-items: center;
+  }
+
+  .contest-team-marker {
+    margin-top: 0;
+  }
+}
+
+/* The narrowest computer window has no room for two falls beside their distances, so the word goes under. */
+@media (min-width: 1100px) and (max-width: 1279px) {
+  .contest-table.rounds-2 .contest-jump {
+    white-space: normal;
+  }
+
+  .contest-table.rounds-2 .contest-distance {
+    white-space: nowrap;
+  }
+}
+
+@media (forced-colors: active) {
+  .contest-table thead tr {
+    border-bottom-color: CanvasText;
+  }
+}

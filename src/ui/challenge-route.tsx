@@ -34,6 +34,8 @@ interface Props {
   updates: UpdateControls | null;
   sounds: PageSounds;
   back: () => void;
+  /** Goes to the training hills when the challenge cannot reach its server. */
+  onTraining: () => void;
   setEscapeAction: (action: BackAction | null) => void;
 }
 
@@ -50,6 +52,7 @@ export function ChallengeRoute(props: Props) {
         }
         onWatch={({ hill, replay }) => show({ kind: "jump", hill, replay, fromChallenge: true })}
         onBack={props.back}
+        onTraining={props.onTraining}
         focusOnEntry={props.navigated}
       />
     );

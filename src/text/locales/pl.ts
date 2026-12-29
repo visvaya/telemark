@@ -1,6 +1,8 @@
 import type { CountryCode } from "../../render/flags";
 import type { ControlScheme } from "../../render/jump-view-model";
-import { pluralForm } from "../plural";
+import { pluralForm, pluralIn } from "../plural";
+
+const plural = pluralIn("pl");
 
 /**
  * Every text the player sees or hears, in Polish, grouped by where it appears. The catalog of every other
@@ -14,6 +16,12 @@ const competitions = (count: number): string => `${count} ${COMPETITION_WORD[plu
 const WIN_WORD = { one: "zwycięstwo", few: "zwycięstwa", many: "zwycięstw" } as const;
 /** Replays as the object of a verb: "usunąć 1 powtórkę, 2 powtórki, 5 powtórek". */
 const REPLAY_WORD = { one: "powtórkę", few: "powtórki", many: "powtórek" } as const;
+const REPLAY_NAME = { one: "powtórka", few: "powtórki", many: "powtórek" } as const;
+const RECORD_WORD = { one: "rekordu", few: "rekordów", many: "rekordów" } as const;
+const DAY_WORD = { one: "dzień", few: "dni", many: "dni", other: "dnia" } as const;
+const MINUTE_WORD = { one: "minutę", few: "minuty", many: "minut", other: "minuty" } as const;
+const dayCount = (count: number): string => `${count}\u00a0${plural(count, DAY_WORD)}`;
+const minuteCount = (count: number): string => `${count}\u00a0${plural(count, MINUTE_WORD)}`;
 
 /** What a telemark is, said first in the step of the telemark for every way of steering. */
 const TELEMARK = "Telemark to lądowanie z jedną nogą wysuniętą przed drugą.";
@@ -31,9 +39,6 @@ const mouseSteps = (letters: boolean): readonly string[] => [
   `Gdy pojawią się noty, klikasz lewym przyciskiem${letters ? " (albo naciskasz R)" : ""} i przechodzisz do następnego skoku. Gdy skoczek zatrzyma się na wybiegu, ${letters ? "klawisz P pokazuje powtórkę skoku, a S go zachowuje" : "skok obejrzysz i zachowasz w menu"}. W powtórce Spacja albo kliknięcie obrazu ją wstrzymuje i wznawia.`,
   "Esc otwiera menu z ustawieniami i tą instrukcją; gra wtedy stoi. Pełny ekran włączysz w menu albo klawiszem F11 w przeglądarce.",
 ];
-
-/** What a replay's remove button asks after its first press; the note of the question names it. */
-const CONFIRM_REMOVE = "Na pewno usunąć?";
 
 /** What a screen reader hears during a jump. */
 const announcement = {
@@ -78,19 +83,23 @@ const announcement = {
 const hud = {
   playerName: "GRACZ 1",
   newRecord: "NOWY REKORD NA TYM URZĄDZENIU!",
-  /** Under the line about a new record, as the original writes them: the new distance and the one it beat. */
-  recordNew: (distance: string) => `NOWY: ${distance} ｍ`,
-  recordOld: (distance: string) => `STARY: ${distance} ｍ`,
+  /** Under the distances: the old record and its holder, as the original writes them. */
+  recordOld: (distance: string, author?: string) =>
+    author !== undefined && author !== "" ? `STARY: ${distance} m, ${author}` : `STARY: ${distance} m`,
   /** Under the distances: whether the record is stored on the device. */
   recordSave: {
     saving: "ZAPISUJĘ...",
     saved: "ZAPISANY",
     visit: "ZNIKNIE PO ZAMKNIĘCIU STRONY",
-    failed: "NIE UDAŁO SIĘ GO ZAPISAĆ",
+    failed: "Nie udało się go zapisać",
   },
   /** In a competition, on the gate: the points that would equal the leader, and the distance they take. */
+  startIn: (seconds: number) => `Start: ${seconds} s`,
   neededToLead: (points: string, distance: string) => `DO PROWADZENIA: ${points} ｐｋｔ (= ${distance} ｍ)`,
   /** In a competition, after the jump: the total so far and the place after this jump. */
+  contestFirst: (distance: string, points: string) => `1. skok ${distance}, ${points}`,
+  contestSum: (points: string) => `Razem ${points} pkt`,
+  contestPlace: (place: number, jumps: number) => `${place}. miejsce po ${jumps} ${jumps === 1 ? "skoku" : "skokach"}`,
   contestTotal: (points: string, place: number) => `${points} (${place})`,
   /** The bar's word for a disqualified jump: why, and what it counts. */
   disqualified: (reason: string) => `DYSKW. ${reason}`,
@@ -120,8 +129,6 @@ const hud = {
       replayMenu: "KLIKNIJ: MENU",
       nextJump: "KLIKNIJ: JESZCZE RAZ   ESC: MENU",
       onward: "KLIKNIJ: DALEJ   ESC: MENU",
-      /** Under the prompt for the next jump, once the jumper stands still and the jump can be watched and kept. */
-      replayReady: "P: OBEJRZYJ · S: ZACHOWAJ",
       start: "LEWY PRZYCISK: START",
       takeoff: "OBA PRZYCISKI NA PROGU",
       lean: "MYSZ: POCHYLENIE",
@@ -134,8 +141,7 @@ const hud = {
       replayMenu: "DOTKNIJ OBRAZU: MENU",
       nextJump: "L: JESZCZE RAZ",
       onward: "L: DALEJ",
-      replayReady: "W MENU: OBEJRZYJ ALBO ZACHOWAJ SKOK",
-      start: "L: START",
+      start: "Możesz startować",
       takeoff: "L+P NA PROGU: WYBICIE",
       lean: "PRZECIĄGAJ W POLU L: POCHYLENIE",
       telemark: "P TUŻ NAD ZIEMIĄ: TELEMARK",
@@ -153,8 +159,7 @@ const hud = {
       replayMenu: "DOTKNIJ OBRAZU: MENU",
       nextJump: "DOTKNIJ EKRANU: JESZCZE RAZ",
       onward: "DOTKNIJ EKRANU: DALEJ",
-      replayReady: "W MENU: OBEJRZYJ LUB ZACHOWAJ SKOK",
-      start: "DOTKNIJ EKRANU: START",
+      start: "Możesz startować",
       takeoff: "DWA KCIUKI NA PROGU: WYBICIE",
       lean: "PRZECHYLAJ TELEFON: POCHYLENIE",
       telemark: "KCIUK TUŻ NAD ZIEMIĄ: TELEMARK",
@@ -168,6 +173,28 @@ export const messages = {
   appName: "Telemark",
   version: (version: string) => `wersja ${version}`,
   back: "Wstecz",
+
+  screenBar: {
+    hillOfDay: "Skocznia dnia",
+    record: "Rekord",
+    jumper: "Skoczek",
+    save: "Zapis",
+    onThisDevice: "Na tym urządzeniu",
+    notStored: "Nic się nie zapisuje",
+    used: "Zajęte",
+    usedOf: (used: string, budget: string) => `${used} z ${budget}`,
+    newHill: "Nowa skocznia",
+    atTime: (time: string) => `o\u00a0${time}`,
+    next: "Następny",
+    winner: "Wygrywa",
+    version: "Wersja",
+    event: (n: number, of: number) => `${n} z ${of}`,
+    starts: (name: string) => `zaczyna ${name}`,
+    nextEvent: (hill: string, n: number, of: number) => `${hill}, ${n} z ${of}`,
+    state: "Stan",
+    offline: "bez internetu",
+    replays: "Powtórek",
+  },
   /** A file the player chose, which the browser could not read (moved, deleted, no permission, not on the device). */
   fileNotRead: "Nie udało się odczytać wybranego pliku. Można go wybrać jeszcze raz.",
   /** Under a name field, once it left out what was typed. */
@@ -229,6 +256,8 @@ export const messages = {
     about: "O grze",
     settings: "Ustawienia",
     replays: "Powtórki",
+    more: "Więcej",
+    privacy: "Prywatność",
     competitionSetup: "Zawody",
     competition: (hillLabel: string) => `Zawody: ${hillLabel}`,
     cupStandings: "Puchar Świata: klasyfikacja",
@@ -247,13 +276,10 @@ export const messages = {
   },
 
   menu: {
-    /** Under the name of the game: what it is, and its version (`versionLabel`), which never breaks apart. */
-    tagline: "Skoki jak z DOS-a",
-    /** Under the tagline, always in sight: the game this one follows and its author; its name links to its page. */
+    /** Under the title: the game this one follows and its author; its name links to its page. */
     homage: { before: "Nawiązuje do ", original: "Deluxe Ski Jump 2", after: " (Mediamond, Jussi Koskela)" },
     navigation: "Główne menu",
     training: "Trening",
-    competition: "Zawody",
     challenge: "Wyzwanie dnia",
     replays: "Powtórki",
     outfit: "Strój",
@@ -261,17 +287,12 @@ export const messages = {
     howTo: "Jak skakać",
     install: "Gra jako aplikacja",
     about: "O grze",
+    more: "Więcej",
     loadFiles: "Wczytaj pliki DSJ2",
-    /** Above "Zawody" while a competition is kept, with a line under it that tells which one. */
-    resumeCompetition: "Wznów zawody",
-    /** The same buttons while a competition of each kind is kept. */
-    resumeCompetitionOf: { individual: "Wznów zawody indywidualne", team: "Wznów zawody drużynowe" },
     quit: "Wyłącz grę",
     /** A framed note: "|" and "~" are the marks of `typeset` (src/ui/typeset.ts). */
     quitRefused: (mac: boolean) =>
       `Gra nie może sama za|mknąć tej kar|ty. Za|mkniesz ją krzy|ży|kiem albo kla|wi|sza|mi ${mac ? "Cmd+W" : "Ctrl+W"}, a~z~try|bu peł|no|ekra|no|we|go wyj|dziesz ${mac ? "kla|wi|sza|mi Ctrl+Cmd+F" : "kla|wi|szem F11"}.`,
-    filesHelp:
-      "Skocznie z DSJ2 są w pliku Dsj.exe z twojej kopii gry: wystarczy go wybrać. Dsj.dat nie jest konieczny, ale daje nazwy skoczni z twojej wersji gry. Pliki zostają w przeglądarce, nic nie jest wysyłane.",
     originalCount: (count: number) => `Skocznie z DSJ2: ${count}. `,
     filesRemembered: (withExe: boolean, withDat: boolean) =>
       `Pliki (${[withExe && "Dsj.exe", withDat && "Dsj.dat"].filter(Boolean).join(", ")}) zapamiętane w tej przeglądarce.`,
@@ -283,15 +304,24 @@ export const messages = {
     forgetFiles: "Usuń z gry zapamiętane pliki DSJ2",
     notPersistent: "Przeglądarka nie pozwala zapisywać danych: rekordy znikną po zamknięciu strony.",
     replaysNotStored: "Nie udało się zapisać powtórek: nowe mogą zniknąć po zamknięciu strony.",
-    /** At the foot of the menu: the link to the source code, which opens in a new tab. */
-    sourceCode: "Kod źródłowy na GitHubie (nowa karta)",
   },
 
-  /** Competitions: the setup, the board between jumps, the results, and a world cup of several. */
+  /** The screen "More": its links, the files of DSJ2 and the notes under them. */
+  more: {
+    filesHelp:
+      "Skocznie z DSJ2 są w pliku Dsj.exe z twojej kopii gry. Pliki zostają w przeglądarce, nic nie jest wysyłane.",
+    homage:
+      "Telemark nawiązuje do Deluxe Ski Jump 2. Jussi Koskela stworzył grę, w której kilka ruchów myszą wystarcza, żeby poczuć lot.",
+    dsj2: "DSJ2",
+    dsj2Site: "mediamond.fi",
+    dsj2Label: "Deluxe Ski Jump 2, strona Mediamond, otwiera się w przeglądarce",
+    sourceCode: "Kod źródłowy",
+    sourceCodeHost: "GitHub",
+    sourceCodeLabel: "Kod źródłowy na GitHubie, otwiera się w przeglądarce",
+  },
+
   competition: {
-    setupTitle: "Zawody",
-    /** Whether the jumpers compete on their own or in teams of four. */
-    kind: "Rodzaj zawodów",
+    /** The kinds of competition. */
     kinds: { individual: "Indywidualne", team: "Drużynowe" },
     /** The teams of a team competition, as they are set. */
     teams: "Drużyny",
@@ -306,27 +336,18 @@ export const messages = {
     country: "Kraj",
     noCountry: "brak",
     controlLabel: (who: string) => `Sterowanie: ${who}`,
-    setMembers: "Ustaw zawodników",
-    setMembersOf: (team: string) => `Ustaw zawodników: ${team}`,
     /** Editing the names of a team and its jumpers. */
-    teamNameLabel: (team: string) => `Nazwa drużyny: ${team}`,
     memberNameLabel: (who: string) => `Imię zawodnika: ${who}`,
     /** The button that opens the editor of a jumper, and the name of the editor. */
-    editJumper: "Edycja zawodnika",
-    editJumperOf: (who: string) => `Edycja zawodnika: ${who}`,
-    editTeam: "Edycja Drużyny",
-    editColours: "Edycja kolorów drużyny",
-    editColoursOf: (team: string) => `Edycja kolorów drużyny: ${team}`,
     defaultColours: "Barwy domyślne",
     defaultColoursOf: (team: string) => `Barwy domyślne: ${team}`,
-    teamColours: (team: string) => `Kolory drużyny: ${team}`,
     swatchOf: (who: string, part: string, colour: string) => `${who}, ${part}: ${colour}`,
     previewOf: (who: string) => `Podgląd skoczka w wybranym stroju: ${who}`,
     teamWatchCpu: "Oglądaj skoki komputera",
     /** What the start button starts in a team competition: one competition, or a team cup of several. */
-    teamSummary: (count: number) => (count === 1 ? "1 konkurs drużynowy" : `Puchar Drużynowy: ${competitions(count)}`),
+    teamSummary: (count: number) => competitions(count),
     /** The order the teams jump in during the second round: the one of real competitions first, as the default. */
-    secondRound: "Kolejność w drugiej serii",
+    secondRound: "Druga seria",
     secondRounds: {
       fis: "od ostatniej drużyny do pierwszej (FIS)",
       original: "jak w pierwszej serii (DSJ2)",
@@ -344,21 +365,29 @@ export const messages = {
         ? "Na każdej zaznaczonej skoczni odbędą się dwa konkursy: najpierw na wszystkich po kolei, potem jeszcze raz w tej samej kolejności."
         : "Na każdej zaznaczonej skoczni odbędzie się jeden konkurs. Po włączeniu Podwójnego Pucharu będą dwa, w tej samej kolejności skoczni.",
     /** What the start button starts: one competition, or a world cup of several. */
-    summary: (count: number) => (count === 1 ? "1 konkurs" : `Puchar Świata: ${competitions(count)}`),
-    competitionOf: (n: number, of: number) => `Konkurs ${n} z ${of}`,
-    toCupStandings: "Dalej: klasyfikacja Pucharu",
+    summary: (count: number) => competitions(count),
+    classification: "Klasyfikacja",
     toCupEnd: "Wyniki końcowe",
     cupTitle: "Puchar Świata",
     teamCupTitle: "Puchar Drużynowy",
-    cupAfter: (n: number, of: number) => `Klasyfikacja po ${n} z ${of} konkursów`,
-    cupEndSubtitle: (count: number) => `Wyniki końcowe · ${competitions(count)}`,
-    cupNext: (hillLabel: string, n: number, of: number) => `Dalej: ${hillLabel} (konkurs ${n} z ${of})`,
+    cupAfter: (n: number, of: number) => `Po ${n} z ${of} konkursów`,
+    eventCount: (count: number) => competitions(count),
+    cupNext: "Następny konkurs",
     cupPoints: "Punkty",
     cupLastPoints: "Ostatni",
-    cupGained: (points: number) => `+${points}`,
+    cupGained: (points: number) => (points === 0 ? "0" : `+${points}`),
     leader: "lider",
     /** The same competitions again, with the same settings and a new draw. */
     repeat: "Powtórz zawody",
+    cupTableName: "Klasyfikacja Pucharu",
+    teamCupTableName: "Klasyfikacja drużyn",
+    skippedPlaces: "pominięte miejsca",
+    yourRow: "twój wiersz",
+    wholeTable: "Cała tabela",
+    less: "Mniej",
+    wholeStandings: "Cała klasyfikacja",
+    placeNamed: (place: number) => `Miejsce ${place}.`,
+    teamJumps: "Skoki drużyny",
     podium: "Podium",
     /** The podium read out: a place and the competitor on it. */
     podiumEntry: (place: number, name: string, points: number, wins: number) =>
@@ -368,7 +397,7 @@ export const messages = {
     cupPointsText: (points: number) => `${points} pkt`,
     players: "Gracze",
     playerName: (number: number) => `Gracz ${number}`,
-    cpus: "Rywale komputerowi",
+    cpus: "Rywale",
     /** The levels of the computer jumpers, as the original names them, and its random one last. */
     levels: ["najsłabszy", "słaby", "średni", "dobry", "super", "losowo"],
     levelLabel: (name: string) => `Poziom: ${name}`,
@@ -381,25 +410,28 @@ export const messages = {
       fis: "0 punktów za serię (FIS)",
     },
     /** How the computer jumpers land, chosen in the setup; the original's pilot first, as the default. */
-    rivalLanding: "Lądowanie rywali komputerowych",
+    rivalLanding: "Lądowanie rywali",
     rivalLandings: {
       original: "jak w DSJ2",
       improved: "ulepszone",
     },
-    start: "Rozpocznij zawody",
+    start: "Rozpocznij",
     nobody: "W zawodach musi startować co najmniej jeden zawodnik.",
     boardTitle: "Konkurs",
     round: (round: number) => `${round}. seria`,
+    teamRound: (round: number) => `seria ${round}`,
+    afterRoundShort: (round: number) => `Po ${round}. serii`,
     afterRound: (round: number) => `Wyniki po ${round}. serii`,
     finalTitle: "Klasyfikacja końcowa",
     next: (name: string) => `Dalej: skacze ${name}`,
-    nextRound: (round: number) => `Rozpocznij ${round}. serię`,
+    nextRound: "Następna seria",
     menu: "Menu",
-    abandon: "Przerwij zawody",
+    leaveJump: "Wyjdź z zawodów",
+
     abandonQuestion: "Wyjść z zawodów?",
-    abandonLeave: "Wyjdź do menu (zawody zostaną zapisane)",
-    abandonEnd: "Zakończ zawody (zapis zostanie usunięty)",
-    abandonBack: "Wróć",
+    abandonLeave: "Wyjdź",
+    abandonEnd: "Zakończ zawody",
+    abandonBack: "Wróć do zawodów",
     /** A kept competition, told in one line: its parts joined. */
     keptLine: (parts: readonly string[]) => parts.join(" · "),
     keptCompetition: (n: number, of: number) => `konkurs ${n} z ${of}`,
@@ -419,20 +451,20 @@ export const messages = {
     missingHills: (hills: string, originalOnly: boolean) =>
       `Brakuje skoczni tych zawodów: ${hills}. ${
         originalOnly
-          ? "Skocznie z DSJ2 pojawią się po wczytaniu plików DSJ2 w menu głównym; zapisane zawody poczekają."
+          ? "Skocznie z DSJ2 pojawią się po wczytaniu plików DSJ2 na ekranie „Więcej”; zapisane zawody poczekają."
           : "Skoczni własnych z tej listy nie ma w tej wersji gry, więc tych zawodów nie da się tu dokończyć."
       }`,
-    replaceQuestion: (kept: string) => `Masz zapisane zawody (${kept}). Rozpocząć nowe? Nowe zastąpią zapisane.`,
-    replaceYes: "Tak, rozpocznij nowe",
-    replaceNo: "Nie, wróć",
-    saveToFile: "Zapisz zawody do pliku",
+    replaceQuestion: (kept: string) => `Zapisane zawody: ${kept}. Nowe je zastąpią.`,
+    replaceYes: "Rozpocznij nowe",
+    replaceNo: "Wróć do zapisanych",
+    saveToFile: "Zapisz do pliku",
     fileTitle: "Zawody z gry Telemark",
     fileSaved: {
       shared: "Udostępniono plik zawodów.",
       downloaded: "Plik zawodów jest gotowy: przeglądarka go zapisze albo zapyta, gdzie go zapisać.",
       cancelled: "",
     },
-    loadFromFile: "Wczytaj zawody z pliku",
+    loadFromFile: "Wczytaj z\u00a0pliku",
     fileRefused: {
       notContest: "To nie jest plik zawodów Telemarku.",
       newer: "Ten plik zapisała nowsza wersja gry.",
@@ -450,9 +482,14 @@ export const messages = {
       name: "Zawodnik",
       /** The name column of the team cup's tables. */
       team: "Drużyna",
-      jump: (round: number) => `${round}. seria`,
-      total: "Razem",
+      jump: (round: number) => `${round}. skok`,
       /** The cup tables' competitions won. */
+      jumper: "Skoczek",
+      loss: "Strata",
+      distance: "Odległość",
+      jumps: "Skoki (m)",
+      series: (round: number) => `${round}. seria`,
+      rounds: "Serie 1 i 2",
       wins: "Zwycięstwa",
     },
     /** Under cup standings in which entrants are on the same points: how they were ordered (FIS rules). */
@@ -460,13 +497,10 @@ export const messages = {
       "Przy równych punktach wyżej jest zawodnik z większą liczbą zwycięstw, potem drugich miejsc i kolejnych; przy pełnej równości decyduje losowanie.",
     teamCupTieRule:
       "Przy równych punktach wyżej jest drużyna z większą liczbą zwycięstw, potem drugich miejsc i kolejnych; przy pełnej równości decyduje losowanie.",
-    /** Added to the note above on a narrow screen, where the table has no column of wins. */
-    cupTieNarrow: "Zwycięstwa widać w tabeli na szerszym ekranie, na przykład po obróceniu telefonu.",
     /** A plain space: a reader's wider text spacing may break the unit to a line of its own in the board's column. */
     distance: (distance: string) => `${distance} m`,
     /** The unit of points in the table: in full, and the letter it shrinks to where the table is narrow. */
     pointsUnit: "pkt",
-    pointsUnitShort: "p",
     /** Read out for a fall: the table shows a fall by its slanted letters. */
     fell: "upadek",
     /** A disqualified jump in the table, short, and as it is read out. */
@@ -481,14 +515,38 @@ export const messages = {
     nextJumperShort: "skacze",
     /** The record the game keeps for the hill on this device, under the table, with its holder when kept. */
     hillRecord: (distance: string, holder: string | undefined) =>
-      `Rekord na tym urządzeniu: ${distance} m${holder === undefined ? "" : ` · ${holder}`}`,
-    noHillRecord: "Rekord na tym urządzeniu: -",
+      `rekord ${distance}\u00a0m${holder === undefined ? "" : `, ${holder}`}`,
+    noHillRecord: "rekord -",
     /** The next jumper in the second round, with the place after the first. */
     nextWithPlace: (name: string, place: number) => `Dalej: skacze ${name} (${place}.)`,
     /** The bar of the jump view: the jumper and the round, in the picture's capitals. */
     hudName: (name: string, round: number) => `${name.toUpperCase()} · ${round}. SERIA`,
     skip: "Pomiń",
     skipKey: " (Enter)",
+    soloSubtitle: "Nowy Puchar Świata",
+    teamSubtitle: "Nowy Puchar Drużynowy",
+    soloNote: "Konkurs na każdej zaznaczonej skoczni. Rywalami steruje komputer.",
+    teamNote: "Konkurs na każdej zaznaczonej skoczni.",
+    rules: "Zasady",
+    remainingHills: "Pozostałe skocznie",
+    remainingRivals: "Pozostali rywale",
+    rivalTitle: "Rywal",
+    teamTitle: "Drużyna",
+    personName: "Nazwisko",
+    teamNameField: "Nazwa drużyny",
+    done: "Gotowe",
+    changeOutfit: "Zmień strój",
+    resume: "Wznów",
+    newCompetition: "Nowe zawody",
+    newCompetitionNote: "zapis zniknie dopiero po starcie",
+    replaceTitle: "Rozpocząć nowe zawody?",
+    replaceDelete: (saved: string) => `zapisane zawody (${saved}) zostaną usunięte`,
+    levelTitle: "Poziom",
+    members: "Zawodnicy",
+    colours: "Barwy",
+    teamOpenNote: "Wybór drużyny otwiera jej nazwę, zawodników i barwy.",
+    abandonLeaveNote: "zawody zostaną zapisane",
+    abandonEndNote: "zapis zostanie usunięty",
   },
 
   /** What the phone shows of the game's sound outside the page (lock screen, control centre). */
@@ -506,17 +564,15 @@ export const messages = {
   /** The daily challenge: one hill and one wind for everyone, and a table of the best jumps. */
   challenge: {
     title: "Wyzwanie dnia",
-    intro: (attempts: number) =>
-      `Jedna skocznia i~ten sam wiatr dla wszystkich. Masz ${attempts} próby dziennie, a~do tabeli liczy się najlepsza. Próba liczy się dopiero po wybiciu.`,
+    intro:
+      "Jedna skocznia i ten sam wiatr dla wszystkich. Do tabeli liczy się najlepsza próba, a próba liczy się dopiero po wybiciu.",
     today: "Dziś",
     dayHeading: (day: string, hillLabel: string) => `${day}: ${hillLabel}`,
     calendar: "Kalendarz",
-    firstDay: "Pierwszy dzień",
-    previousDay: "Poprzedni dzień",
-    nextDay: "Następny dzień",
-    nextHill: (time: string) => `Nowa skocznia o\u00a0${time}.`,
+    firstDay: "Pierwszy",
+    previousDay: "Poprzedni",
+    nextDay: "Następny",
     dayPast: "Ten dzień już się skończył. Możesz obejrzeć tabelę i\u00a0skoki.",
-    attemptsLeft: (count: number) => `Pozostałe próby: ${count}`,
     noAttempts: "Dzisiejsze próby są już wykorzystane.",
     name: "Imię w tabeli",
     nameMissing: "Do skoku potrzebne jest imię do tabeli.",
@@ -537,14 +593,12 @@ export const messages = {
     },
     tableName: "Tabela",
     placeName: (place: number, name: string) => `${place}. ${name}`,
-    ownName: (name: string) => `${name} (ty)`,
     points: (points: string) => `${points}\u00a0pkt`,
     empty: "Tabela jest jeszcze pusta.",
     watch: "Obejrzyj",
     watchJump: (name: string) => `Obejrzyj skok: ${name}`,
-    watchLater: (minutes: number) => `Skoki z tego dnia można obejrzeć ${minutes}\u00a0minut po jego zakończeniu.`,
     keeps: (days: number) =>
-      `Serwer przechowuje jeszcze ${days}\u00a0dni po dniu skoku imię, skok z~jego wynikiem, godziny jego rozpoczęcia i~wysłania oraz kod utworzony na tym urządzeniu. Imię i~wynik widzą w~tabeli wszyscy, przy powtórzonym imieniu także trzy znaki utworzone z~kodu, a~po skończonym dniu każdy może obejrzeć skok. Do końca dnia serwer pamięta też, ile prób masz za sobą. Nie pyta o~e-mail ani hasło.`,
+      `Serwer przechowuje jeszcze ${dayCount(days)} po dniu skoku imię, skok z~jego wynikiem, godziny jego rozpoczęcia i~wysłania oraz kod utworzony na tym urządzeniu. Imię i~wynik widzą w~tabeli wszyscy, przy powtórzonym imieniu także trzy znaki utworzone z~kodu, a~po skończonym dniu każdy może obejrzeć skok. Do końca dnia serwer pamięta też, ile prób masz za sobą. Nie pyta o~e-mail ani hasło.`,
     forget: "Usuń moje wyniki",
     confirmForget: "Na pewno usunąć twoje wyniki?",
     confirmForgetNote: "Usuniesz, gdy jeszcze raz wybierzesz „Na pewno usunąć twoje wyniki?”.",
@@ -556,14 +610,14 @@ export const messages = {
     sending: "Wysyłam skok…",
     waiting: {
       kept: (minutes: number) =>
-        `Skok czeka na wysłanie. Serwer przyjmie go przez ${minutes}\u00a0minut od startu próby.`,
+        `Skok czeka na wysłanie. Serwer przyjmie go przez ${minuteCount(minutes)} od startu próby.`,
     },
     resend: "Wyślij ponownie",
     pendingFirst: "Najpierw musi dotrzeć poprzedni skok.",
     lapsed:
       "Skok się nie rozpoczął, bo czekanie na belce trwało za długo i serwer już by go nie przyjął. Próba nie została zużyta.",
     dropped: {
-      expired: (minutes: number) => `Skoku nie dało się zapisać: od startu próby minęło ponad ${minutes} minut.`,
+      expired: (minutes: number) => `Skoku nie dało się zapisać: od startu próby minęło ponad ${minuteCount(minutes)}.`,
       alreadySent: "Ta próba ma już zapisany skok.",
       otherRevision: "Skoku nie dało się zapisać: pochodzi z innej wersji gry niż obecne wyzwanie.",
       badName: "Skoku nie dało się zapisać: to imię nie może trafić do tabeli.",
@@ -575,16 +629,39 @@ export const messages = {
       used: "Próba jest już zużyta: po wyjściu ten skok przepadnie.",
       scored: "Wynik skoku się liczy.",
     },
+    todayButton: "Dzisiaj",
+    attemptOf: (number: number, all: number) => `próba ${number} z ${all}`,
+    bestJump: "Najlepszy skok",
+    attemptsTitle: "Próby",
+    attemptColumn: "Próba",
+    attemptBest: (number: number) => `${number} najlepsza`,
+    resultNote: (day: string, left: number) =>
+      left === 0 ? `${day}, dzisiejsze próby są już wykorzystane` : `${day}, pozostało prób: ${left}`,
+    resultPlace: (place: number) => `${place}. miejsce`,
+    copyResult: "Kopiuj wynik",
+    resultCopied: "Wynik jest skopiowany.",
+    copyFailed: "Nie udało się skopiować wyniku: możesz spróbować ponownie.",
+    offlineTitle: "Brak połączenia",
+    offlineNote: "Reszta gry działa bez sieci.",
+    watchAfter: (minutes: number) => `Skoki z tego dnia można obejrzeć ${minuteCount(minutes)} po jego zakończeniu.`,
+    tableOfDay: "Tabela dnia",
+    jumperColumn: "Skoczek",
+    distanceColumn: "Odległość",
+    replay: "Powtórka",
+    keptData: "twoje dane",
+    beganOn: (day: string) => `Wyzwanie ruszyło ${day}: wcześniejszych dni nie ma.`,
+    tableCount: (count: number) =>
+      `Tabela, ${count} ${plural(count, { one: "gracz", few: "graczy", many: "graczy", other: "gracza" })}`,
+    myPlace: "Moje miejsce",
+    fromTop: "Od początku",
   },
 
   /** The screen for replays of the original game. */
   replays: {
     title: "Powtórki",
-    intro:
-      "Tu znajdują się powtórki rekordów skoczni, zachowane i ostatnie skoki oraz wczytane powtórki: pliki .rpl z DSJ2 i pliki powtórek tej gry. Rekord skoczni zapisuje się sam; inny skok zachowasz w menu skoku albo powtórki: „Zachowaj ostatni skok”.",
-    load: "Wczytaj powtórki (*.rpl, plik powtórek *.json albo archiwum *.zip)",
+    load: "Wczytaj powtórki",
     needsGame:
-      "Po|wtór|ki z~DSJ2 po|trze|bu|ją skocz|ni z~DSJ2, a~te po|ja|wią się po wczy|ta|niu pli|ków DSJ2 w~me|nu głów|nym.",
+      "Po|wtór|ki z~DSJ2 po|trze|bu|ją skocz|ni z~DSJ2, a~te po|ja|wią się po wczy|ta|niu pli|ków DSJ2 na ekra|nie „Więcej”.",
     notReplay: "To nie jest plik po|wtór|ki DSJ2 (.rpl).",
     damaged: "Plik po|wtór|ki jest uszko|dzo|ny: suma kon|trol|na się nie zga|dza.",
     badValues: "Po|wtór|ka ma nie|po|praw|ne dane i~nie da się jej od|two|rzyć.",
@@ -592,8 +669,7 @@ export const messages = {
       `Wczy|ta|ny Dsj.exe nie ma skocz|ni nr ${hillNumber}, z~któ|rej jest ta po|wtór|ka.`,
     groups: { record: "Rekordy skoczni", kept: "Zachowane", recent: "Ostatnie skoki", loaded: "Wczytane" },
     /** The heading of a group that folds: its name and how many replays it holds. */
-    groupTitle: (name: string, count: number) => `${name} (${count})`,
-    empty: "Nie ma jeszcze zapisanych powtórek.",
+    empty: "Jeszcze nic tu nie ma",
     /** One replay of the list: its result, its date and what it weighs. */
     row: (distance: string, points: string, date: string, size: string) =>
       `${distance} · ${points}\u00a0pkt · ${date} · ${size}`,
@@ -603,10 +679,6 @@ export const messages = {
     watch: "Obejrzyj",
     keep: "Zachowaj",
     remove: "Usuń",
-    confirmRemove: CONFIRM_REMOVE,
-    /** The name of a replay's remove button while it asks: the question, about that replay. */
-    confirmRemoveRow: (replay: string) => `Na pewno usunąć powtórkę ${replay}?`,
-    usage: (count: number, used: string, budget: string) => `Powtórek: ${count}; zajęte ${used} z ${budget}.`,
     removeOldest: "Usuń najstarsze",
     removeOldestCount: "Ile najstarszych usunąć (rekordy zostają)",
     removed: (count: number) => `Usu|nię|to po|wtó|rek: ${count}.`,
@@ -621,7 +693,6 @@ export const messages = {
     olderRemoved: (count: number) =>
       `Za|sa|da usu|wa|nia po|wtó|rek z~usta|wień usu|nę|ła star|sze po|wtór|ki: ${count}.`,
     notReady: "Powtórki jeszcze się wczytują; za chwilę możesz spróbować ponownie.",
-    removeArmed: `Usu|niesz, gdy jesz|cze raz wy|bie|rzesz „${CONFIRM_REMOVE}”.`,
     select: (replay: string) => `Zaznacz: ${replay}`,
     /** The name of a button of a replay's row: what it does, and to which replay. */
     rowAction: (action: string, replay: string) => `${action}: ${replay}`,
@@ -629,9 +700,7 @@ export const messages = {
     foldedSelected: (count: number) => `Zaznaczone: ${count}`,
     selectAll: "Zaznacz wszystkie",
     selectNone: "Odznacz wszystkie",
-    exportSelected: (count: number) => `Eksportuj zaznaczone (${count})`,
-    removeSelected: (count: number) => `Usuń zaznaczone (${count})`,
-    confirmRemoveSelected: (count: number) => `Na pewno usunąć ${count} ${REPLAY_WORD[pluralForm(count)]}?`,
+    exportSelected: "Eksportuj",
     exportTitle: "Powtórki z gry Telemark",
     exported: {
       shared: "Udo|stęp|nio|no plik z~po|wtór|ka|mi.",
@@ -656,17 +725,15 @@ export const messages = {
       "Po|wtór|ki zaj|mu|ją już całe prze|wi|dzia|ne miej|sce. Że|by za|pi|sać nowe, wy|star|czy usu|nąć star|sze.",
     notTrue: "Ta po|wtór|ka nie pa|su|je do tej wer|sji gry albo jest uszko|dzo|na, więc nie da się jej obej|rzeć.",
     hillMissing:
-      "Skocz|ni tej po|wtór|ki nie ma w~grze: skocz|nie z~DSJ2 po|ja|wią się po wczy|ta|niu pli|ków DSJ2 w~me|nu głów|nym.",
+      "Skocz|ni tej po|wtór|ki nie ma w~grze: skocz|nie z~DSJ2 po|ja|wią się po wczy|ta|niu pli|ków DSJ2 na ekra|nie „Więcej”.",
     hillRetired:
       "Ten skok od|da|no na po|przed|nim kształ|cie tej skocz|ni, któ|rego gra już nie ma, więc po|wtór|ki nie da się obej|rzeć. Mo|żesz ją usu|nąć.",
     retiredHill: (hillLabel: string) => `${hillLabel} (dawny kształt)`,
     rplExport: "Eksportuj .rpl",
-    rplExportLabel: (replay: string) => `Eksportuj do pliku DSJ2 (.rpl): ${replay}`,
     rplTitle: "Powtórka do DSJ2",
     /** Added when a file plays to the same result, but not frame by frame the same jump. */
     rplApproximate:
       "W~DSJ2 ten skok da ten sam wy|nik, ale ru|chy skocz|ka (na przy|kład po upad|ku) mogą wy|glą|dać tro|chę ina|czej.",
-    rplExportSelected: (count: number) => `Eksportuj zaznaczone do .rpl (${count})`,
     rplCheckingMany: (done: number, all: number) => `Spraw|dzam sko|ki do pli|ków DSJ2: ${done} z~${all}…`,
     /** What came of exporting the selected replays to files of the original. */
     rplExportedMany: (
@@ -705,6 +772,19 @@ export const messages = {
     rplUnfitMotion:
       "Tego sko|ku nie da się za|pi|sać jako .rpl. Plik DSJ2 mieś|ci oko|ło 15 s po|chy|la|nia (my|szą, pal|cem albo prze|chy|łem), a~w tym sko|ku trwa|ło ono dłu|żej, na przy|kład po upad|ku.",
     rplUnfitDiffers: "Tego sko|ku nie da się za|pi|sać jako .rpl: plik DSJ2 od|two|rzył|by inny skok.",
+    emptyNote: "Rekord skoczni zapisuje się sam. Inny skok zachowasz po lądowaniu.",
+    tidy: "Porządki",
+    deleteTitle: (count: number, records: boolean) =>
+      `Usunąć ${count} ${REPLAY_WORD[pluralForm(count)]}${records ? ` ${RECORD_WORD[pluralForm(count)]}` : ""}?`,
+    deleteNote: "Znikną powtórki tych skoków. Nie da się ich odzyskać.",
+    toDelete: "Do usunięcia",
+    leave: "Zostaw",
+    oldestSummary: (count: number) => `${count} ${REPLAY_NAME[pluralForm(count)]}, bez rekordów`,
+    noSpaceTitle: "Nie ma już miejsca",
+    noSpaceNote: (used: string, budget: string) =>
+      `Powtórki zajmują ${used} z ${budget}. Ten skok nie jest zapisany. Żeby zrobić miejsce, wystarczy usunąć starsze powtórki albo zapisać je do pliku.`,
+    dontSave: "Nie zapisuj",
+    listTitle: "Lista",
   },
 
   gameFiles: {
@@ -726,6 +806,15 @@ export const messages = {
     recordShort: "R.",
     watchRecord: "Powtórka",
     watchRecordLabel: (hillLabel: string) => `Powtórka rekordu: ${hillLabel}`,
+    choose: "Wybierz skocznię",
+    columnHill: "Skocznia",
+    kPointLabel: "Punkt K",
+    noRecord: "Brak rekordu",
+    recordReplay: "Powtórka rekordu",
+    previous: "Poprzednia",
+    next: "Następna",
+    pages: "Strony skoczni",
+    selected: "Wybrana skocznia",
   },
 
   flags: {
@@ -742,6 +831,28 @@ export const messages = {
 
   settings: {
     title: "Ustawienia",
+    sections: {
+      steering: "Sterowanie",
+      picture: "Obraz",
+      sound: "Dźwięk",
+      results: "Wyniki",
+      replays: "Powtórki",
+      game: "Gra",
+    },
+    labels: {
+      sensitivity: "Czułość",
+      hints: "Podpowiedzi",
+      shortcuts: (keys: readonly string[]) => `Klawisze ${keys.join(", ")}`,
+      soundSet: "Zestaw",
+      precision: "Dokładność skoku",
+      points: "Punkty za odległość",
+      recent: "Ostatnie skoki",
+      maxAge: "Usuwaj po",
+      maxSize: "Limit miejsca",
+      visits: "Licz odwiedziny",
+      daysUnit: "dni",
+    },
+    never: "nigdy",
     language: "Język",
     /** The choice that follows the languages of the browser. */
     languageAuto: "z przeglądarki",
@@ -759,10 +870,7 @@ export const messages = {
     sensitivityUp: "Większa czułość",
     /** What is kept of the replays besides the hill records, and what goes on its own. */
     replays: {
-      group: "Ustawienia powtórek",
       recent: (count: number) => (count === 0 ? "Zapisuj ostatnie skoki: wył." : `Zapisuj ostatnie skoki: ${count}`),
-      maxAge: "Usuwaj powtórki starsze niż (dni)",
-      maxSize: "Usuwaj najstarsze, gdy powtórki ważą więcej niż (MB)",
       recordsStay:
         "Obie zasady usuwają zachowane i wczytane powtórki oraz ostatnie skoki; wiek liczy się od dnia skoku. Rekordów skoczni nie usuwają.",
       sliderOn: "Suwak powtórki: wł.",
@@ -773,25 +881,24 @@ export const messages = {
       ghostNote:
         "W treningu obok twojego skoczka skacze półprzezroczysty duch, który powtarza rekord skoczni zapisany na tym urządzeniu.",
     },
-    sensitivity: "Czułość: ",
+    sensitivity: "Czułość ",
     scenery: "Pora dnia",
     sceneryName: { varied: "zmienna", day: "dzień", dusk: "zmierzch", night: "noc" },
     weather: "Pogoda",
     weatherName: { varied: "zmienna", clear: "bez opadów", snow: "śnieg", fog: "mgła", snowFog: "śnieg i mgła" },
-    soundOn: "Dźwięk: wł.",
-    soundOff: "Dźwięk: wył.",
+    soundOn: "Dźwięk: włączony",
+    soundOff: "Dźwięk: wyłączony",
     /** The sounds of the game: its own, or the original's samples from the player's Dsj.dat. */
-    soundSet: "Dźwięki",
     soundSetName: { own: "nowe", original: "oryginalne" },
-    /** Why the original's sounds cannot be chosen, with the label of the menu's button that loads the files. */
+    /** Why the original's sounds cannot be chosen, with the label of the button that loads the files in “More”. */
     originalNeedsDat: (loadButton: string) =>
-      `Oryginalne dźwięki są w pliku Dsj.dat, który wczytasz w menu głównym („${loadButton}”). Bez niego grają nowe.`,
+      `Oryginalne dźwięki są w pliku Dsj.dat, który wczytasz na ekranie „Więcej” („${loadButton}”). Bez niego grają nowe.`,
     originalDatIncomplete: "Wczytany Dsj.dat nie ma wszystkich oryginalnych dźwięków. Bez nich grają nowe.",
     ownVolumeGroup: "Głośność nowych dźwięków",
     originalVolumeGroup: "Głośność oryginalnych dźwięków",
     volumeDown: "Ciszej",
     volumeUp: "Głośniej",
-    volume: (volume: number) => `Głośność: ${volume}%`,
+    volume: (volume: number) => `Głośność ${volume}%`,
     /** Plays the chosen set's sound of the gate at the volume chosen, as the original's sound setup does. */
     volumeTest: "Sprawdź głośność",
     originalImprovedOn: "Ulepszenia oryginalnych dźwięków: wł.",
@@ -807,27 +914,27 @@ export const messages = {
     fullscreenOff: "Pełny ekran: wył.",
     vibrationOn: "Wibracje: wł.",
     vibrationOff: "Wibracje: wył.",
-    distancePrecision: "Dokładność odległości",
     distancePrecisionName: { cm: "0,01 m", half: "0,5 m, jak w DSJ2" },
     halfMetresNote:
       "Przykład: skok na 100,37 m. Przy 0,01 m pasek skoku i tabela zawodów pokazują 100,37 m, przy 0,5 m pokazują 100,0 m. Rekordy i lista powtórek zawsze podają centymetry.",
-    pointsRule: "Liczenie punktów",
     pointsRuleName: { centimetre: "co 1 cm", dsj2: "co 0,5 m, jak w DSJ2" },
     pointsRuleNote:
       "Przykład: skok na 100,37 m na skoczni K90. Liczone co 1 cm dają za odległość 80,74 pkt, a co 0,5 m, jak w DSJ2, 80,0 pkt. Rozpoczęte zawody liczą się do końca tak, jak się zaczęły.",
     countVisitsOn: "Licz moje odwiedziny: wł.",
     countVisitsOff: "Licz moje odwiedziny: wył.",
-    countVisitsNote: "Zmiana działa od następnego wczytania gry. Szczegóły: „O grze”, część „Prywatność”.",
+    countVisitsNote: "Zmiana działa od następnego wczytania gry. Szczegóły: „Prywatność” na ekranie „Więcej”.",
     reportsOn: "Wysyłaj raporty o błędach: wł.",
     reportsOff: "Wysyłaj raporty o błędach: wył.",
     reportsNote:
-      "Po włączeniu gra wysyła do Sentry krótkie raporty o błędach. Zmiana działa od razu. Szczegóły: „O grze”, część „Prywatność”.",
+      "Po włączeniu gra wysyła do Sentry krótkie raporty o błędach. Zmiana działa od razu. Szczegóły: „Prywatność” na ekranie „Więcej”.",
     tiltRefused: "Brak zgody na czujnik ruchu: skoczka pochylasz palcem.",
     browserFullscreen: "Ten pełny ekran włączyła przeglądarka. Wyłączysz go klawiszem F11.",
   },
 
   outfit: {
-    title: "Edycja kolorów stroju",
+    title: "Strój",
+    colourOf: (part: string) => `Kolor: ${part}`,
+    savedNote: "Zmiana jest zapisana od razu.",
     /** Part labels as in the original's editor. */
     part: { pants: "Spodnie", sleeves: "Rękawy", gloves: "Rękawice", helmet: "Kask", skis: "Narty" },
     swatch: [
@@ -994,6 +1101,7 @@ export const messages = {
 
   howTo: {
     title: "Jak skakać",
+    try: "Spróbuj",
     /** The label of the list to choose the way of steering from. */
     steering: "Sterowanie",
     steeringName: {
@@ -1035,7 +1143,6 @@ export const messages = {
       telemark: `${TELEMARK} Trzymasz jeden kciuk na ekranie i tuż nad ziemią dotykasz ekranu drugim kciukiem, najlepiej około 0,4 sekundy przed lądowaniem. Drugie dotknięcie tym kciukiem zaraz po pierwszym daje wąski telemark; im dłuższa przerwa, tym szerszy.`,
     },
     /** The rules of competitions, under the steps of a jump. */
-    competitionTitle: "Zawody",
     competition: [
       {
         title: "Konkurs",
@@ -1099,7 +1206,7 @@ export const messages = {
     /** A newer release is stored: what the player does to get it, with its version when the worker told it. */
     updateWaiting: (version: string | null) =>
       `${version === null ? "Jest nowa wersja gry." : `Jest nowa wersja gry: ${version}.`} Za|in|sta|lu|je się, gdy za|mkniesz grę cał|ko|wi|cie (wszyst|kie okna, a~na te|le|fo|nie tak|że apli|ka|cję w~prze|łącz|ni|ku apli|ka|cji) i~uru|cho|misz ją po|now|nie.`,
-    /** The short form beside the button that installs it, in the main menu. */
+    /** The short form beside the button that installs it, in the menu or in the update dialog. */
     updateFound: (version: string | null) =>
       version === null ? "Jest nowa wersja gry." : `Jest nowa wersja gry: ${version}.`,
     /** The way to get it without the button, under it. */
@@ -1112,32 +1219,41 @@ export const messages = {
     installNow: "Zainstaluj teraz",
     installing: "In|sta|lu|ję…",
     installFailed: "Nie uda|ło się za|in|sta|lo|wać: mo|żesz spró|bo|wać jesz|cze raz.",
-    /** The check for a new release the player asks for in the main menu, and what it found. */
+    /** The version in the header, the check for a new release and what it found. */
     check: {
-      button: "Szukaj aktualizacji",
+      normalLabel: (version: string) => `Sprawdź aktualizacje: wersja ${version}`,
+      currentText: (version: string) => `${version}, najnowsza`,
+      currentLabel: (version: string) => `Sprawdź ponownie: wersja ${version} jest najnowsza`,
+      waitingText: (version: string | null) => (version === null ? "nowa wersja" : `nowa ${version}`),
+      waitingLabel: (version: string | null) =>
+        version === null ? "Otwórz: dostępna nowa wersja gry" : `Otwórz: dostępna nowa wersja ${version}`,
       checking: "Sprawdzam…",
-      latest: "Masz najnowszą wersję.",
-      /** The button that closes that answer before it goes by itself. */
-      close: "Zamknij informację",
       found: "Jest nowa wersja gry. Pobieram ją.",
-      /** The release found could not be stored; the running one stays. */
       downloadFailed: "Nie udało się pobrać nowej wersji: możesz spróbować później.",
-      /** A first visit: the game is still being stored, so there is nothing to compare with yet. */
       saving: "Gra jeszcze się zapisuje.",
       unreachable: "Brak połączenia: nie da się teraz sprawdzić.",
-      /** The first install failed, so there is no stored release to compare with. */
       unsaved: "Gra nie jest jeszcze zapisana: najpierw „Spróbuj ponownie”.",
       unavailable: "Ta przeglądarka nie pozwala sprawdzić.",
+    },
+    /** The dialog of a waiting release. */
+    updateDialog: {
+      title: "Nowa wersja",
+      body: (current: string) => `Masz ${current}. Gra wczyta się od nowa. Zapisy, rekordy i powtórki zostaną.`,
+      installButton: "Zaktualizuj",
+      whatsNew: "Co nowego",
+      later: "Później",
+      close: "Zamknij",
     },
   },
 
   jumpScreen: {
     pause: "Pauza i ustawienia",
+    pauseTitle: "Pauza",
     /** The name of the open menu as a dialog. */
     menuName: "Menu skoku",
-    pauseKey: "ESC: MENU",
+    pauseKey: "esc: pauza",
     /** The name of the pause button where it shows `pauseKey`: it starts with what the button says. */
-    pauseKeyName: "ESC: MENU, pauza i ustawienia",
+    pauseKeyName: "esc: pauza, pauza i ustawienia",
     /**
      * The name of the picture, with what the player has in hand: the mouse and keys, the zones or the tilt.
      * `contest`: in a competition the press after the jump goes on to the next jumper.
@@ -1153,21 +1269,23 @@ export const messages = {
       return `Skok na skoczni ${hillLabel}. ${how[controls]}`;
     },
     resume: "Wróć do gry",
+    continue: "Dalej",
     /** Over the screen while the jump waits: the mouse or the focus was taken in the middle of it. */
     held: (touch: boolean) => `Pauza. Po ${touch ? "dotknięciu" : "kliknięciu"} skaczesz dalej.`,
     resumeKey: " (Esc)",
-    again: "Skocz jeszcze raz",
+    again: "Jeszcze raz",
     againKey: " (R)",
     /** The keys of watching and keeping the last jump, after the buttons where a keyboard is used. */
     watchKey: " (P)",
     keepKey: " (S)",
     changeHill: "Zmień skocznię",
-    exit: "Wyjdź do menu głównego",
+    scenery: "Sceneria",
+    exit: "Menu główne",
     /** Watching the last jump again. */
     replay: {
       watch: "Obejrzyj ostatni skok",
       speed: (speed: string) => `Tempo: ${speed}`,
-      fromStart: "Obejrzyj od początku",
+      fromStart: "Od nowa",
       end: "Wróć do skakania",
       resume: "Wróć do powtórki",
       other: "Wróć do powtórek",
@@ -1177,7 +1295,7 @@ export const messages = {
       notYet: "Obejrzysz i zachowasz skok, gdy skoczek zatrzyma się na wybiegu.",
       position: "Moment powtórki",
       positionValue: (now: string, total: string) => `${now} s z ${total} s`,
-      positionShort: (now: string, total: string) => `${now} / ${total}\u00a0s`,
+      positionAt: (seconds: string) => `${seconds} s`,
       keptLast: "Ostatni skok jest zachowany na ekranie „Powtórki”.",
       alreadyKept: "Ten skok jest już zachowany.",
     },
@@ -1191,12 +1309,15 @@ export const messages = {
     padKey: { left: "L", right: "P" },
     /** A touch zone's name ends with the text it shows, so speech input can say what is on screen (WCAG 2.5.3). */
     padName: (label: string, shown: readonly string[]) => `${label}. ${shown.join(", ")}`,
-    leftPadHints: ["przeciągnij: pochylenie"],
-    rightPadHints: ["L+P: wybicie", "P: telemark", "szybko drugie P: wąski telemark", "L+P w locie: dwie nogi"],
+    leftPadHints: ["Pochyl", "przesuń palcem"],
+    rightPadHints: ["Ląduj", "1 palec: telemark, 2: na dwie nogi"],
+    gatePadHint: "po wybiciu",
+    startPad: "Start",
     leftPadTilt: "Lewa połowa ekranu: pierwszy kciuk na ekranie to lewy przycisk, drugi to prawy",
     leftPad: "Lewy przycisk: start i wybicie; w locie przesuwanie w pionie pochyla skoczka",
     rightPadTilt: "Prawa połowa ekranu: pierwszy kciuk na ekranie to lewy przycisk, drugi to prawy",
     rightPad: "Prawy przycisk: wybicie razem z lewym; w locie telemark, a razem z lewym lądowanie na dwie nogi",
+    resumeJump: "Wróć do skoku",
   },
 
   announcement,

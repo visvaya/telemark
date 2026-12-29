@@ -142,8 +142,8 @@ describe("interface texts", () => {
   });
 
   it("says the files, not a file, stay in the browser", () => {
-    expect(UI_TEXT.menu.filesHelp).toBe(
-      "Skocznie z DSJ2 są w pliku Dsj.exe z twojej kopii gry: wystarczy go wybrać. Dsj.dat nie jest konieczny, ale daje nazwy skoczni z twojej wersji gry. Pliki zostają w przeglądarce, nic nie jest wysyłane.",
+    expect(UI_TEXT.more.filesHelp).toBe(
+      "Skocznie z DSJ2 są w pliku Dsj.exe z twojej kopii gry. Pliki zostają w przeglądarce, nic nie jest wysyłane.",
     );
   });
 
@@ -199,24 +199,18 @@ describe("interface texts", () => {
     expect(UI_TEXT.settings.shortcuts(["R", "P", "S", "Z", "X"], false)).toBe("Klawisze R, P, S, Z i X w skoku: wył.");
   });
 
-  it("names the button of a replay's row after its action and the replay, and the question's note after its label", () => {
+  it("names the button of a replay's row after its action and the replay", () => {
     expect(UI_TEXT.replays.rowAction("Usuń", "Ćwiczebna K90")).toBe("Usuń: Ćwiczebna K90");
-    expect(plain(UI_TEXT.replays.removeArmed)).toBe(
-      `Usuniesz, gdy jeszcze raz wybierzesz „${UI_TEXT.replays.confirmRemove}”.`,
+  });
+
+  it("tells how long after its end the jumps of a day can be watched", () => {
+    expect(UI_TEXT.challenge.watchAfter(15)).toBe(
+      "Skoki z tego dnia można obejrzeć 15\u00a0minut po jego zakończeniu.",
     );
-    // While it asks, the button's name is the question about that replay, read as one sentence.
-    expect(UI_TEXT.replays.confirmRemoveRow("Ćwiczebna K90")).toBe("Na pewno usunąć powtórkę Ćwiczebna K90?");
   });
 
   it("names every own hill as its spec does", () => {
     expect(UI_TEXT.ownHills).toEqual(Object.fromEntries(OWN_HILL_SPECS.map((hill) => [hill.id, hill.name])));
-  });
-
-  it("asks about several replays with the right form of the word", () => {
-    expect(UI_TEXT.replays.confirmRemoveSelected(1)).toBe("Na pewno usunąć 1 powtórkę?");
-    expect(UI_TEXT.replays.confirmRemoveSelected(3)).toBe("Na pewno usunąć 3 powtórki?");
-    expect(UI_TEXT.replays.confirmRemoveSelected(5)).toBe("Na pewno usunąć 5 powtórek?");
-    expect(UI_TEXT.replays.confirmRemoveSelected(22)).toBe("Na pewno usunąć 22 powtórki?");
   });
 
   it("reads out a podium entry with the wins in the right form of the word", () => {
@@ -322,7 +316,7 @@ describe("the voice of the texts (docs/voice.md)", () => {
 
   it("tells a label from a sentence that gives an order", () => {
     expect(
-      ["Wczytaj pliki gry", "Usuń zaznaczone (2)", "Zaznacz: Ćwiczebna K90", "KLIKNIJ: PAUZA"].filter(givesOrder),
+      ["Wczytaj pliki DSJ2", "Usuń zaznaczone (2)", "Zaznacz: Ćwiczebna K90", "KLIKNIJ: PAUZA"].filter(givesOrder),
     ).toEqual([]);
     expect(
       [
@@ -407,7 +401,6 @@ const FRAMED_TEXTS: readonly string[] = (() => {
     r.cleanedAway,
     r.olderRemoved(2),
     UI_TEXT.fileNotRead,
-    r.removeArmed,
     r.exported.shared,
     r.exported.downloaded,
     r.imported(2, 0),

@@ -1,7 +1,6 @@
 import { useId, type ReactNode } from "react";
 import { CPU_LEVEL_SETTINGS, type CpuLevelSetting } from "../game/competition";
 import { UI_TEXT } from "../text/ui-text";
-import { ChoiceSelect } from "./choice-select";
 
 const T = () => UI_TEXT.competition;
 
@@ -78,31 +77,5 @@ export function LevelSelect({
         </option>
       ))}
     </select>
-  );
-}
-
-/** One choice of the competition from a list under its own heading: its kind, or a rule. */
-export function RuleChoice<Rule extends string>({
-  id,
-  title,
-  rules,
-  names,
-  value,
-  onChange,
-}: {
-  id: string;
-  title: string;
-  rules: readonly Rule[];
-  names: Readonly<Record<Rule, string>>;
-  value: Rule;
-  onChange: (rule: Rule) => void;
-}) {
-  return (
-    <section className="settings-group" aria-labelledby={id}>
-      <h2 className="hill-section-title" id={id}>
-        {title}
-      </h2>
-      <ChoiceSelect labelledBy={id} choices={rules} names={names} value={value} onChange={onChange} />
-    </section>
   );
 }

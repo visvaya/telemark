@@ -9,7 +9,7 @@ import {
 import { contestJumpHud } from "../game/competition-board";
 import { cpuCompetitionJump, type CpuJumpOutcome } from "../game/competition-jump";
 import { keptOf, runOfKept, type ContestPlace, type SavedContest } from "../game/contest-save";
-import { cupLeaders } from "../game/cup";
+import { cupLeaders, cupPhase } from "../game/cup";
 import {
   competitionOf,
   roundJustEnded,
@@ -71,6 +71,7 @@ const cupScreen = <Kind extends "cup-standings" | "cup-end">(kind: Kind, run: Co
 /** The jump being shown: its key for the screen, and what the jump screen needs of it. */
 interface ShownJump {
   key: string;
+  hill: HillChoice;
   contest: ContestJump;
 }
 
@@ -135,6 +136,7 @@ export function useCompetition(
     store(current, "board");
     setJump({
       key: `${current.cup.index}-${state.round}-${state.position}`,
+      hill: current.hill,
       contest: {
         hudName,
         outfit: competitorOutfit(state, index, ownOutfit, chosen),
@@ -142,7 +144,6 @@ export function useCompetition(
         cpu: outcome ? cpuSource(outcome, hudName, current.pointsRule) : null,
         onNext: afterJump,
         onLeave: leave,
-        onEnd: finish,
         hud: contestJumpHud(state, index, current.hill.kPointM),
         holder: competitorRecordHolder(competitor, rivals, chosen),
         disqualification: state.disqualification,
@@ -169,7 +170,8 @@ export function useCompetition(
     /** After a competition of a cup: its standings, or the end screen after the last. */
     standings: () => {
       if (!run) return;
-      store(run, "standings");
+      // The final standings are kept as the end of the cup; a reload returns to its podium.
+      store(run, cupPhase(run.cup) === "over" ? "end" : "standings");
       show(cupScreen("cup-standings", run));
     },
     end: () => {

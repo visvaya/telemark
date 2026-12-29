@@ -5,6 +5,8 @@ const plural = pluralIn("nb");
 const competitions = (count: number): string => `${count} renn`;
 const wins = (count: number): string => `${count} ${plural(count, { one: "seier", other: "seire" })}`;
 const replayCount = (count: number): string => `${count} ${plural(count, { one: "reprise", other: "repriser" })}`;
+const dayCount = (count: number): string => `${count}\u00a0${plural(count, { one: "dag", other: "dager" })}`;
+const minuteCount = (count: number): string => `${count}\u00a0${plural(count, { one: "minutt", other: "minutter" })}`;
 
 const TELEMARK = "Telemark er et nedslag med det ene beinet foran det andre.";
 
@@ -18,12 +20,32 @@ const mouseSteps = (letters: boolean): readonly string[] => [
   "Esc åpner menyen med innstillingene og denne veiledningen; spillet står da stille. Fullskjerm slår du på i menyen eller med F11 i nettleseren.",
 ];
 
-const CONFIRM_REMOVE = "Vil du virkelig slette?";
-
 export const messages: Messages = {
   appName: "Telemark",
   version: (version) => `versjon ${version}`,
   back: "Tilbake",
+
+  screenBar: {
+    hillOfDay: "Dagens bakke",
+    record: "Bakrekord",
+    jumper: "Hopper",
+    save: "Lagring",
+    onThisDevice: "På denne enheten",
+    notStored: "Ingenting lagres",
+    used: "Brukt",
+    usedOf: (used: string, budget: string) => `${used} av ${budget}`,
+    newHill: "Ny bakke",
+    atTime: (time: string) => `kl.\u00a0${time}`,
+    next: "Neste",
+    winner: "Vinner",
+    version: "Versjon",
+    event: (n: number, of: number) => `${n} av ${of}`,
+    starts: (name: string) => `starter ${name}`,
+    nextEvent: (hill: string, n: number, of: number) => `${hill}, ${n} av ${of}`,
+    state: "Tilstand",
+    offline: "uten nett",
+    replays: "Repriser",
+  },
   fileNotRead: "Den valgte filen kunne ikke leses. Du kan velge den en gang til.",
   nameLettersMissing: "Spillet har ikke slike bokstaver eller tegn: du kan skrive navnet med latinske bokstaver.",
   hillLabel: (name, kPointM) => `${name} K${kPointM}`,
@@ -74,6 +96,8 @@ export const messages: Messages = {
     about: "Om spillet",
     settings: "Innstillinger",
     replays: "Repriser",
+    more: "Mer",
+    privacy: "Personvern",
     competitionSetup: "Renn",
     competition: (hillLabel) => `Renn: ${hillLabel}`,
     cupStandings: "Verdenscupen: sammenlagt",
@@ -90,11 +114,9 @@ export const messages: Messages = {
   },
 
   menu: {
-    tagline: "DOS-skihopp",
     homage: { before: "Inspirert av ", original: "Deluxe Ski Jump 2", after: " (Mediamond, Jussi Koskela)" },
     navigation: "Hovedmeny",
     training: "Trening",
-    competition: "Renn",
     challenge: "Dagens utfordring",
     replays: "Repriser",
     outfit: "Drakt",
@@ -102,14 +124,11 @@ export const messages: Messages = {
     howTo: "Slik hopper du",
     install: "Spillet som app",
     about: "Om spillet",
+    more: "Mer",
     loadFiles: "Last inn DSJ2-filer",
-    resumeCompetition: "Fortsett rennet",
-    resumeCompetitionOf: { individual: "Fortsett det individuelle rennet", team: "Fortsett lagrennet" },
     quit: "Avslutt spillet",
     quitRefused: (mac) =>
       `Spil|let kan ikke lukke den|ne fa|nen selv. Du lukker den med kryss|et el|ler med ${mac ? "Cmd+W" : "Ctrl+W"}, og full|skjer|men går du ut av med ${mac ? "Ctrl+Cmd+F" : "F11"}.`,
-    filesHelp:
-      "Bakkene fra DSJ2 ligger i filen Dsj.exe i din kopi av spillet: det holder å velge den. Dsj.dat er ikke nødvendig, men gir de originale lydene. Filene blir værende i nettleseren, ingenting sendes noe sted.",
     originalCount: (count) => `Bakker fra DSJ2: ${count}. `,
     filesRemembered: (withExe: boolean, withDat: boolean) =>
       `Filene (${[withExe && "Dsj.exe", withDat && "Dsj.dat"].filter(Boolean).join(", ")}) er husket i denne nettleseren.`,
@@ -120,12 +139,22 @@ export const messages: Messages = {
     forgetFiles: "Fjern de huskede DSJ2-filene fra spillet",
     notPersistent: "Nettleseren tillater ikke lagring av data: rekordene forsvinner når siden lukkes.",
     replaysNotStored: "Reprisene kunne ikke lagres: nye repriser kan forsvinne når siden lukkes.",
-    sourceCode: "Kildekode på GitHub (ny fane)",
+  },
+
+  more: {
+    filesHelp:
+      "Bakkene fra DSJ2 ligger i filen Dsj.exe i din kopi av spillet. Filene blir værende i nettleseren, ingenting sendes noe sted.",
+    homage:
+      "Telemark er inspirert av Deluxe Ski Jump 2. Jussi Koskela laget et spill der noen få musebevegelser er nok for å kjenne flukten.",
+    dsj2: "DSJ2",
+    dsj2Site: "mediamond.fi",
+    dsj2Label: "Deluxe Ski Jump 2, Mediamond-nettstedet, åpnes i nettleseren",
+    sourceCode: "Kildekode",
+    sourceCodeHost: "GitHub",
+    sourceCodeLabel: "Kildekode på GitHub, åpnes i nettleseren",
   },
 
   competition: {
-    setupTitle: "Renn",
-    kind: "Type renn",
     kinds: { individual: "Individuelt", team: "Lag" },
     teams: "Lag",
     teamName: (number) => `Lag ${number}`,
@@ -136,23 +165,14 @@ export const messages: Messages = {
     country: "Land",
     noCountry: "ingen",
     controlLabel: (who) => `Styring: ${who}`,
-    setMembers: "Velg hoppere",
-    setMembersOf: (team) => `Velg hoppere: ${team}`,
-    teamNameLabel: (team) => `Lagnavn: ${team}`,
     memberNameLabel: (who) => `Navn på hopperen: ${who}`,
-    editJumper: "Rediger hopperen",
-    editJumperOf: (who) => `Rediger hopperen: ${who}`,
-    editTeam: "Rediger laget",
-    editColours: "Rediger lagfargene",
-    editColoursOf: (team) => `Rediger lagfargene: ${team}`,
     defaultColours: "Standardfarger",
     defaultColoursOf: (team) => `Standardfarger: ${team}`,
-    teamColours: (team) => `Lagfarger: ${team}`,
     swatchOf: (who, part, colour) => `${who}, ${part}: ${colour}`,
     previewOf: (who) => `Forhåndsvisning av hopperen i valgt drakt: ${who}`,
     teamWatchCpu: "Se datamaskinens hopp",
-    teamSummary: (count) => (count === 1 ? "1 lagrenn" : `Lagcupen: ${competitions(count)}`),
-    secondRound: "Rekkefølge i andre omgang",
+    teamSummary: (count) => competitions(count),
+    secondRound: "Andre omgang",
     secondRounds: {
       fis: "siste lag først (FIS)",
       original: "som i første omgang (DSJ2)",
@@ -168,27 +188,35 @@ export const messages: Messages = {
       on
         ? "Hver valgt bakke får to renn: først ett i alle bakkene etter tur, deretter en runde til i samme rekkefølge."
         : "Hver valgt bakke får ett renn. Med dobbel cup blir det to, med bakkene i samme rekkefølge.",
-    summary: (count) => (count === 1 ? "1 renn" : `Verdenscupen: ${competitions(count)}`),
-    competitionOf: (n, of) => `Renn ${n} av ${of}`,
-    toCupStandings: "Videre: cupen sammenlagt",
+    summary: (count) => competitions(count),
+    classification: "Sammenlagt",
     toCupEnd: "Sluttresultat",
     cupTitle: "Verdenscupen",
     teamCupTitle: "Lagcupen",
-    cupAfter: (n, of) => `Sammenlagt etter ${n} av ${of} renn`,
-    cupEndSubtitle: (count) => `Sluttresultat · ${competitions(count)}`,
-    cupNext: (hillLabel, n, of) => `Videre: ${hillLabel} (renn ${n} av ${of})`,
+    cupAfter: (n, of) => `Etter ${n} av ${of} renn`,
+    eventCount: (count) => competitions(count),
+    cupNext: "Neste renn",
     cupPoints: "Poeng",
     cupLastPoints: "Siste",
-    cupGained: (points) => `+${points}`,
+    cupGained: (points) => (points === 0 ? "0" : `+${points}`),
     leader: "leder",
     repeat: "Gjenta rennet",
+    cupTableName: "Cupens sammenlagt",
+    teamCupTableName: "Lagenes sammenlagt",
+    skippedPlaces: "hoppede over plasser",
+    yourRow: "din rad",
+    wholeTable: "Hele tabellen",
+    less: "Mindre",
+    wholeStandings: "Hele sammenlagt",
+    placeNamed: (place) => `Plass ${place}.`,
+    teamJumps: "Lagets hopp",
     podium: "Seierspallen",
     podiumEntry: (place, name, points, won) => `${place}. plass: ${name}, ${points} poeng, ${wins(won)}`,
     podiumWins: (won) => wins(won),
     cupPointsText: (points) => `${points} p`,
     players: "Spillere",
     playerName: (number) => `Spiller ${number}`,
-    cpus: "Datamotstandere",
+    cpus: "Motstandere",
     levels: ["svakest", "svak", "middels", "god", "super", "tilfeldig"],
     levelLabel: (name) => `Nivå: ${name}`,
     takesPart: (name) => `${name} er med`,
@@ -198,7 +226,7 @@ export const messages: Messages = {
       original: "straffepoeng (DSJ2)",
       fis: "0 poeng for omgangen (FIS)",
     },
-    rivalLanding: "Datamotstandernes nedslag",
+    rivalLanding: "Motstandernes nedslag",
     rivalLandings: {
       original: "som i DSJ2",
       improved: "forbedret",
@@ -207,16 +235,19 @@ export const messages: Messages = {
     nobody: "Minst én hopper må være med i rennet.",
     boardTitle: "Renn",
     round: (round) => `${round}. omgang`,
+    teamRound: (round) => `omgang ${round}`,
+    afterRoundShort: (round) => `Etter ${round}. omgang`,
     afterRound: (round) => `Resultater etter ${round}. omgang`,
     finalTitle: "Sluttstilling",
     next: (name) => `Neste: ${name} hopper`,
-    nextRound: (round) => `Start ${round}. omgang`,
+    nextRound: "Neste omgang",
     menu: "Meny",
-    abandon: "Avbryt rennet",
+    leaveJump: "Forlat konkurransen",
+
     abandonQuestion: "Gå ut av rennet?",
-    abandonLeave: "Gå til menyen (rennet blir lagret)",
-    abandonEnd: "Avslutt rennet (det lagrede slettes)",
-    abandonBack: "Gå tilbake",
+    abandonLeave: "Gå ut",
+    abandonEnd: "Avslutt rennet",
+    abandonBack: "Tilbake til rennet",
     keptLine: (parts) => parts.join(" · "),
     keptCompetition: (n, of) => `renn ${n} av ${of}`,
     keptStandings: (n, of) => `sammenlagt etter ${n} av ${of}`,
@@ -229,20 +260,20 @@ export const messages: Messages = {
     missingHills: (hills, originalOnly) =>
       `Noen av bakkene i dette rennet mangler: ${hills}. ${
         originalOnly
-          ? "Bakkene fra DSJ2 dukker opp når DSJ2-filene er lastet inn i hovedmenyen; det lagrede rennet venter."
+          ? "Bakkene fra DSJ2 dukker opp når DSJ2-filene er lastet inn på skjermen «Mer»; det lagrede rennet venter."
           : "De egne bakkene i denne listen finnes ikke i denne versjonen av spillet, så rennet kan ikke fullføres her."
       }`,
-    replaceQuestion: (kept) => `Du har et lagret renn (${kept}). Vil du starte et nytt? Det nye erstatter det lagrede.`,
-    replaceYes: "Ja, start et nytt",
-    replaceNo: "Nei, gå tilbake",
-    saveToFile: "Lagre rennet til fil",
+    replaceQuestion: (kept) => `Lagret renn: ${kept}. Et nytt erstatter det.`,
+    replaceYes: "Start nytt",
+    replaceNo: "Tilbake til lagret",
+    saveToFile: "Lagre til fil",
     fileTitle: "Renn fra Telemark",
     fileSaved: {
       shared: "Rennfilen er delt.",
       downloaded: "Rennfilen er klar: nettleseren lagrer den eller spør hvor den skal lagres.",
       cancelled: "",
     },
-    loadFromFile: "Last inn renn fra fil",
+    loadFromFile: "Last inn fra fil",
     fileRefused: {
       notContest: "Dette er ikke en rennfil fra Telemark.",
       newer: "Denne filen er lagret av en nyere versjon av spillet.",
@@ -257,18 +288,21 @@ export const messages: Messages = {
       startNumberShort: "Nr.",
       name: "Hopper",
       team: "Lag",
-      jump: (round) => `${round}. omg.`,
-      total: "Totalt",
+      jump: (round) => `${round}. hopp`,
+      jumper: "Hopper",
+      loss: "Avstand",
+      distance: "Distanse",
+      jumps: "Hopp (m)",
+      series: (round) => `${round}. omgang`,
+      rounds: "Omganger 1 og 2",
       wins: "Seire",
     },
     cupTieRule:
       "Ved poenglikhet står den med flest seire øverst, deretter teller andreplasser og så videre; er alt likt, avgjør loddtrekning.",
     teamCupTieRule:
       "Ved poenglikhet står laget med flest seire øverst, deretter teller andreplasser og så videre; er alt likt, avgjør loddtrekning.",
-    cupTieNarrow: "Seirene vises i tabellen på en bredere skjerm, for eksempel når du snur telefonen.",
     distance: (distance) => `${distance} m`,
     pointsUnit: "poeng",
-    pointsUnitShort: "p",
     fell: "fall",
     disqualifiedShort: "disk.",
     disqualified: "diskvalifisert",
@@ -277,13 +311,36 @@ export const messages: Messages = {
     noJump: "-",
     nextJumper: "hopper nå",
     nextJumperShort: "hopper",
-    hillRecord: (distance, holder) =>
-      `Rekord på denne enheten: ${distance} m${holder === undefined ? "" : ` · ${holder}`}`,
-    noHillRecord: "Rekord på denne enheten: -",
+    hillRecord: (distance, holder) => `Rekord: ${distance} m${holder === undefined ? "" : `, ${holder}`}`,
+    noHillRecord: "Rekord: -",
     nextWithPlace: (name, place) => `Neste: ${name} hopper (${place}.)`,
     hudName: (name, round) => `${name.toUpperCase()} · ${round}. OMG.`,
     skip: "Hopp over",
     skipKey: " (Enter)",
+    soloSubtitle: "Ny verdenscup",
+    teamSubtitle: "Ny lagcup",
+    soloNote: "Ett renn på hver valgte bakke. Motstanderne styres av datamaskinen.",
+    teamNote: "Ett renn på hver valgte bakke.",
+    rules: "Regler",
+    remainingHills: "Flere bakker",
+    remainingRivals: "Flere motstandere",
+    rivalTitle: "Motstander",
+    teamTitle: "Lag",
+    personName: "Navn",
+    teamNameField: "Lagnavn",
+    done: "Ferdig",
+    changeOutfit: "Bytt drakt",
+    resume: "Fortsett",
+    newCompetition: "Nytt renn",
+    newCompetitionNote: "lagringen forsvinner først ved start",
+    replaceTitle: "Starte et nytt renn?",
+    replaceDelete: (saved) => `lagret renn (${saved}) slettes`,
+    levelTitle: "Nivå",
+    members: "Hoppere",
+    colours: "Farger",
+    teamOpenNote: "Å velge et lag åpner navn, hoppere og farger.",
+    abandonLeaveNote: "rennet blir lagret",
+    abandonEndNote: "lagringen slettes",
   },
 
   size: {
@@ -298,17 +355,15 @@ export const messages: Messages = {
 
   challenge: {
     title: "Dagens utfordring",
-    intro: (attempts: number) =>
-      `Samme bakke og samme vind for alle. Du har ${attempts} forsøk om dagen, og det beste går inn i tabellen. Et forsøk teller først etter satsen.`,
+    intro:
+      "Én bakke og samme vind for alle. Det beste forsøket går inn i tabellen, og et forsøk teller først etter avspranget.",
     today: "I dag",
     dayHeading: (day: string, hillLabel: string) => `${day}: ${hillLabel}`,
     calendar: "Kalender",
-    firstDay: "Første dag",
-    previousDay: "Forrige dag",
-    nextDay: "Neste dag",
-    nextHill: (time: string) => `Ny bakke kl.\u00a0${time}.`,
+    firstDay: "Første",
+    previousDay: "Forrige",
+    nextDay: "Neste",
     dayPast: "Denne dagen er over. Du kan se på tabellen og hoppene.",
-    attemptsLeft: (count: number) => `Forsøk igjen: ${count}`,
     noAttempts: "Dagens forsøk er brukt opp.",
     name: "Navn i tabellen",
     nameMissing: "Et hopp krever et navn til tabellen.",
@@ -322,7 +377,8 @@ export const messages: Messages = {
     errors: {
       offline: "Ingen forbindelse med serveren. Resten av spillet virker uten nett.",
       tooMany: "For mange forespørsler på kort tid: du kan prøve igjen om litt.",
-      failed: "Serveren svarte ikke riktig. Du kan prøve igjen om litt.",
+
+      failed: "Kunne ikke lagres",
       otherRevision:
         "Denne versjonen av spillet er eldre enn utfordringen. Utfordringen åpner når spillet er oppdatert.",
       dayFull: "Serveren tar ikke imot flere nye forsøk i dag.",
@@ -330,14 +386,12 @@ export const messages: Messages = {
     },
     tableName: "Tabell",
     placeName: (place: number, name: string) => `${place}. ${name}`,
-    ownName: (name: string) => `${name} (deg)`,
     points: (points: string) => `${points}\u00a0p`,
     empty: "Tabellen er fortsatt tom.",
     watch: "Se",
     watchJump: (name: string) => `Se hoppet: ${name}`,
-    watchLater: (minutes: number) => `Hoppene fra denne dagen kan ses ${minutes}\u00a0minutter etter at dagen er over.`,
     keeps: (days: number) =>
-      `Serveren lagrer navnet, hoppet med resultatet, tidspunktene for når det startet og ble sendt, og en kode laget på denne enheten i ${days}\u00a0dager etter hoppdagen. Alle ser navnet og resultatet i tabellen, ved like navn også tre tegn laget av koden, og kan se hoppet når dagen er over. I løpet av dagen teller serveren forsøkene som er brukt med koden. Den spør ikke om e-post eller passord.`,
+      `Serveren lagrer navnet, hoppet med resultatet, tidspunktene for når det startet og ble sendt, og en kode laget på denne enheten i ${dayCount(days)} etter hoppdagen. Alle ser navnet og resultatet i tabellen, ved like navn også tre tegn laget av koden, og kan se hoppet når dagen er over. I løpet av dagen teller serveren forsøkene som er brukt med koden. Den spør ikke om e-post eller passord.`,
     forget: "Slett resultatene mine",
     confirmForget: "Vil du virkelig slette resultatene dine?",
     confirmForgetNote: "De slettes når du velger «Vil du virkelig slette resultatene dine?» en gang til.",
@@ -349,7 +403,7 @@ export const messages: Messages = {
     sending: "Sender hoppet…",
     waiting: {
       kept: (minutes: number) =>
-        `Hoppet venter på å bli sendt. Serveren tar imot det i ${minutes}\u00a0minutter fra forsøket begynte.`,
+        `Hoppet venter på å bli sendt. Serveren tar imot det i ${minuteCount(minutes)} fra forsøket begynte.`,
     },
     resend: "Send igjen",
     pendingFirst: "Det forrige hoppet må komme frem først.",
@@ -357,7 +411,7 @@ export const messages: Messages = {
       "Hoppet startet ikke: ventingen på bommen varte så lenge at serveren ikke lenger ville tatt imot det. Ingen forsøk er brukt.",
     dropped: {
       expired: (minutes: number) =>
-        `Hoppet kunne ikke lagres: det har gått mer enn ${minutes} minutter siden forsøket begynte.`,
+        `Hoppet kunne ikke lagres: det har gått mer enn ${minuteCount(minutes)} siden forsøket begynte.`,
       alreadySent: "Dette forsøket har allerede et lagret hopp.",
       otherRevision: "Hoppet kunne ikke lagres: det kommer fra en annen versjon av spillet enn utfordringen bruker nå.",
       badName: "Hoppet kunne ikke lagres: dette navnet kan ikke stå i tabellen.",
@@ -369,32 +423,50 @@ export const messages: Messages = {
       used: "Forsøket er brukt: går du ut, går dette hoppet tapt.",
       scored: "Resultatet av hoppet teller.",
     },
+    todayButton: "I dag",
+    attemptOf: (number: number, all: number) => `forsøk ${number} av ${all}`,
+    bestJump: "Beste hopp",
+    attemptsTitle: "Forsøk",
+    attemptColumn: "Forsøk",
+    attemptBest: (number: number) => `${number} beste`,
+    resultNote: (day: string, left: number) =>
+      left === 0 ? `${day}, dagens forsøk er brukt opp` : `${day}, forsøk igjen: ${left}`,
+    resultPlace: (place: number) => `plass ${place}`,
+    copyResult: "Kopier resultat",
+    resultCopied: "Resultatet er kopiert.",
+    copyFailed: "Resultatet kunne ikke kopieres: du kan prøve igjen.",
+    offlineTitle: "Ingen forbindelse",
+    offlineNote: "Resten av spillet virker uten nett.",
+    watchAfter: (minutes: number) => `Hoppene fra denne dagen kan ses ${minuteCount(minutes)} etter at dagen er over.`,
+    tableOfDay: "Dagens tabell",
+    jumperColumn: "Hopper",
+    distanceColumn: "Distanse",
+    replay: "Reprise",
+    keptData: "Dine data",
+    beganOn: (day: string) => `Utfordringen begynte ${day}: tidligere dager finnes ikke.`,
+    tableCount: (count: number) => `Tabell, ${count} ${plural(count, { one: "hopper", other: "hoppere" })}`,
+    myPlace: "Min plass",
+    fromTop: "Fra toppen",
   },
 
   replays: {
     title: "Repriser",
-    intro:
-      "Her finner du repriser av bakkerekorder, beholdte og siste hopp og innlastede repriser: .rpl-filer fra DSJ2 og reprisefiler fra dette spillet. Bakkerekorden lagres av seg selv; et annet hopp beholder du i hoppmenyen eller reprisemenyen: «Behold forrige hopp».",
-    load: "Last inn repriser (*.rpl, reprisefil *.json eller arkiv *.zip)",
+    load: "Last inn repriser",
     needsGame:
-      "Re|pri|ser fra DSJ2 tren|ger bak|ke|ne fra DSJ2, og de duk|ker opp når DSJ2-fi|le|ne er las|tet inn i ho|ved|me|ny|en.",
+      "Re|pri|ser fra DSJ2 tren|ger bak|ke|ne fra DSJ2, og de duk|ker opp når DSJ2-fi|le|ne er las|tet inn på skjer|men «Mer».",
     notReplay: "Dette er ikke en re|pri|se|fil fra DSJ2 (.rpl).",
     damaged: "Re|pri|se|filen er ska|det: kon|troll|sum|men stem|mer ikke.",
     badValues: "Re|pri|sen har ugyl|di|ge data og kan ikke spil|les av.",
     noHill: (hillNumber) =>
       `Den inn|las|te|de Dsj.exe har in|gen bakke nr. ${hillNumber}, som den|ne re|pri|sen er fra.`,
     groups: { record: "Bakkerekorder", kept: "Beholdte", recent: "Siste hopp", loaded: "Innlastede" },
-    groupTitle: (name, count) => `${name} (${count})`,
-    empty: "Det finnes ingen lagrede repriser ennå.",
+    empty: "Ikke noe her ennå",
     row: (distance, points, date, size) => `${distance} · ${points}\u00a0p · ${date} · ${size}`,
     when: (day, time) => `${day}\u00a0${time}`,
     distance: (metres, fell) => (fell ? `${metres}\u00a0m (fall)` : `${metres}\u00a0m`),
     watch: "Se",
     keep: "Behold",
     remove: "Slett",
-    confirmRemove: CONFIRM_REMOVE,
-    confirmRemoveRow: (replay) => `Vil du virkelig slette reprisen ${replay}?`,
-    usage: (count, used, budget) => `Repriser: ${count}; ${used} av ${budget} er brukt.`,
     removeOldest: "Slett de eldste",
     removeOldestCount: "Hvor mange av de eldste skal slettes (rekordene beholdes)",
     removed: (count) => `Re|pri|ser slet|tet: ${count}.`,
@@ -409,15 +481,12 @@ export const messages: Messages = {
     olderRemoved: (count) =>
       `Slet|te|regelen for re|pri|ser i inn|stil|lin|ge|ne fjer|net eld|re re|pri|ser: ${count}.`,
     notReady: "Reprisene lastes fortsatt inn; om et øyeblikk kan du prøve igjen.",
-    removeArmed: `Du slet|ter ved å vel|ge «${CONFIRM_REMOVE}» en gang til.`,
     select: (replay) => `Velg: ${replay}`,
     rowAction: (action, replay) => `${action}: ${replay}`,
     foldedSelected: (count) => `Valgt: ${count}`,
     selectAll: "Velg alle",
     selectNone: "Fjern alle valg",
-    exportSelected: (count) => `Eksporter valgte (${count})`,
-    removeSelected: (count) => `Slett valgte (${count})`,
-    confirmRemoveSelected: (count) => `Vil du virkelig slette ${replayCount(count)}?`,
+    exportSelected: "Eksporter",
     exportTitle: "Repriser fra Telemark",
     exported: {
       shared: "Filen med re|pri|se|ne er delt.",
@@ -440,16 +509,14 @@ export const messages: Messages = {
     notTrue:
       "Den|ne re|pri|sen pas|ser ikke til den|ne ver|sjo|nen av spil|let el|ler er ska|det, så den kan ikke ses.",
     hillMissing:
-      "Bak|ken til den|ne re|pri|sen fin|nes ikke i spil|let: bak|ke|ne fra DSJ2 duk|ker opp når DSJ2-fi|le|ne er las|tet inn i ho|ved|me|ny|en.",
+      "Bak|ken til den|ne re|pri|sen fin|nes ikke i spil|let: bak|ke|ne fra DSJ2 duk|ker opp når DSJ2-fi|le|ne er las|tet inn på skjer|men «Mer».",
     hillRetired:
       "Dette hop|pet ble gjort i en tid|li|ge|re ut|gave av bak|ken som spil|let ikke len|ger har, så re|pri|sen kan ikke ses. Du kan slet|te den.",
     retiredHill: (hillLabel) => `${hillLabel} (gammel form)`,
     rplExport: "Eksporter .rpl",
-    rplExportLabel: (replay) => `Eksporter til DSJ2-fil (.rpl): ${replay}`,
     rplTitle: "Reprise til DSJ2",
     rplApproximate:
       "I DSJ2 gir det|te hop|pet sam|me re|sul|tat, men hop|pe|rens be|ve|gel|ser (for ek|sem|pel et|ter et fall) kan se litt an|ner|le|des ut.",
-    rplExportSelected: (count) => `Eksporter valgte til .rpl (${count})`,
     rplCheckingMany: (done, all) => `Sjek|ker hopp til DSJ2-fi|ler: ${done} av ${all}…`,
     rplExportedMany: (files, outcome, counts) =>
       [
@@ -483,6 +550,19 @@ export const messages: Messages = {
     rplUnfitMotion:
       "Dette hop|pet kan ikke lag|res som .rpl. En DSJ2-fil har plass til om|trent 15 s med le|ning (med mus, fin|ger el|ler vip|ping), og i det|te hop|pet var|te den len|ger, for ek|sem|pel et|ter et fall.",
     rplUnfitDiffers: "Dette hop|pet kan ikke lag|res som .rpl: DSJ2-filen vil|le ha spilt av et an|net hopp.",
+    emptyNote: "Bakkerekorden lagres selv. Et annet hopp kan du beholde etter landingen.",
+    tidy: "Rydd opp",
+    deleteTitle: (count: number, records: boolean) =>
+      `Slette ${replayCount(count)}${records ? (count === 1 ? " av rekorden" : " av rekordene") : ""}?`,
+    deleteNote: "Reprisene av disse hoppene forsvinner. De kan ikke gjenvinnes.",
+    toDelete: "Skal slettes",
+    leave: "Behold",
+    oldestSummary: (count: number) => `${replayCount(count)}, uten rekorder`,
+    noSpaceTitle: "Ikke mer plass",
+    noSpaceNote: (used: string, budget: string) =>
+      `Reprisene bruker ${used} av ${budget}. Dette hoppet er ikke lagret. Slett eldre repriser eller lagre dem til en fil.`,
+    dontSave: "Ikke lagre",
+    listTitle: "Liste",
   },
 
   gameFiles: {
@@ -503,6 +583,15 @@ export const messages: Messages = {
     recordShort: "Rek.",
     watchRecord: "Reprise",
     watchRecordLabel: (hillLabel) => `Reprise av rekorden: ${hillLabel}`,
+    choose: "Velg bakke",
+    columnHill: "Bakke",
+    kPointLabel: "K-punkt",
+    noRecord: "Ingen rekord ennå",
+    recordReplay: "Reprise av rekorden",
+    previous: "Forrige",
+    next: "Neste",
+    pages: "Bakkesider",
+    selected: "Valgt bakke",
   },
 
   flags: {
@@ -519,6 +608,28 @@ export const messages: Messages = {
 
   settings: {
     title: "Innstillinger",
+    sections: {
+      steering: "Styring",
+      picture: "Bilde",
+      sound: "Lyd",
+      results: "Resultater",
+      replays: "Repriser",
+      game: "Spill",
+    },
+    labels: {
+      sensitivity: "Følsomhet",
+      hints: "Tips",
+      shortcuts: (keys: readonly string[]) => `Taster ${keys.join(", ")}`,
+      soundSet: "Sett",
+      precision: "Hoppnøyaktighet",
+      points: "Poeng for lengde",
+      recent: "Siste hopp",
+      maxAge: "Slett etter",
+      maxSize: "Plassgrense",
+      visits: "Tell besøk",
+      daysUnit: "dager",
+    },
+    never: "aldri",
     language: "Språk",
     languageAuto: "fra nettleseren",
     languageFailed: "Språket kunne ikke lastes ned. Det hjelper å laste siden på nytt med nett.",
@@ -532,10 +643,7 @@ export const messages: Messages = {
     sensitivityDown: "Lavere følsomhet",
     sensitivityUp: "Høyere følsomhet",
     replays: {
-      group: "Innstillinger for repriser",
       recent: (count) => (count === 0 ? "Lagre de siste hoppene: av" : `Lagre de siste hoppene: ${count}`),
-      maxAge: "Slett repriser eldre enn (dager)",
-      maxSize: "Slett de eldste når reprisene tar mer enn (MB)",
       recordsStay:
         "Begge reglene sletter beholdte og innlastede repriser og de siste hoppene; alderen regnes fra dagen for hoppet. Bakkerekordene slettes ikke.",
       sliderOn: "Glidebryter i reprisen: på",
@@ -546,23 +654,22 @@ export const messages: Messages = {
       ghostNote:
         "I treningen hopper en halvgjennomsiktig skygge ved siden av hopperen din og gjentar bakkerekorden som er lagret på denne enheten.",
     },
-    sensitivity: "Følsomhet: ",
+    sensitivity: "Følsomhet ",
     scenery: "Tid på døgnet",
     sceneryName: { varied: "varierende", day: "dag", dusk: "skumring", night: "natt" },
     weather: "Vær",
     weatherName: { varied: "varierende", clear: "opphold", snow: "snø", fog: "tåke", snowFog: "snø og tåke" },
     soundOn: "Lyd: på",
     soundOff: "Lyd: av",
-    soundSet: "Lyder",
     soundSetName: { own: "nye", original: "originale" },
     originalNeedsDat: (loadButton) =>
-      `De originale lydene ligger i filen Dsj.dat, som du laster inn i hovedmenyen («${loadButton}»). Uten den spilles de nye.`,
+      `De originale lydene ligger i filen Dsj.dat, som du laster inn på skjermen «Mer» («${loadButton}»). Uten den spilles de nye.`,
     originalDatIncomplete: "Den innlastede Dsj.dat har ikke alle de originale lydene. Uten dem spilles de nye.",
     ownVolumeGroup: "Volum for de nye lydene",
     originalVolumeGroup: "Volum for de originale lydene",
     volumeDown: "Lavere",
     volumeUp: "Høyere",
-    volume: (volume) => `Volum: ${volume}%`,
+    volume: (volume) => `Volum ${volume}%`,
     volumeTest: "Test volumet",
     originalImprovedOn: "Forbedringer av originallydene: på",
     originalImprovedOff: "Forbedringer av originallydene: av",
@@ -576,28 +683,28 @@ export const messages: Messages = {
     fullscreenOff: "Fullskjerm: av",
     vibrationOn: "Vibrasjon: på",
     vibrationOff: "Vibrasjon: av",
-    distancePrecision: "Nøyaktighet for lengden",
     distancePrecisionName: { cm: "0,01 m", half: "0,5 m, som i DSJ2" },
     halfMetresNote:
       "Eksempel: et hopp på 100,37 m. Med 0,01 m viser linjen under hoppet og resultattabellen 100,37 m, med 0,5 m viser de 100,0 m. Rekordene og listen over repriser viser alltid centimeter.",
-    pointsRule: "Poengberegning",
     pointsRuleName: { centimetre: "per 1 cm", dsj2: "per 0,5 m, som i DSJ2" },
     pointsRuleNote:
       "Eksempel: et hopp på 100,37 m i en K90-bakke. Regnet per 1 cm gir lengden 80,74 poeng, per 0,5 m, som i DSJ2, gir den 80,0 poeng. Et renn som er i gang, regnes ferdig slik det begynte.",
     countVisitsOn: "Tell mine besøk: på",
     countVisitsOff: "Tell mine besøk: av",
     countVisitsNote:
-      "Endringen gjelder fra neste gang spillet lastes inn. Mer om dette: «Om spillet», delen «Personvern».",
+      "Endringen gjelder fra neste gang spillet lastes inn. Mer om dette: «Personvern» på skjermen «Mer».",
     reportsOn: "Send feilrapporter: på",
     reportsOff: "Send feilrapporter: av",
     reportsNote:
-      "Når den er på, sender spillet korte rapporter om feil til Sentry. Endringen gjelder med en gang. Mer om dette: «Om spillet», delen «Personvern».",
+      "Når den er på, sender spillet korte rapporter om feil til Sentry. Endringen gjelder med en gang. Mer om dette: «Personvern» på skjermen «Mer».",
     tiltRefused: "Ingen tillatelse til bevegelsessensoren: du lener hopperen med fingeren.",
     browserFullscreen: "Denne fullskjermen er slått på av nettleseren. Du slår den av med F11.",
   },
 
   outfit: {
-    title: "Rediger fargene på drakten",
+    title: "Drakt",
+    colourOf: (part: string) => `Farge: ${part}`,
+    savedNote: "Endringen lagres med en gang.",
     part: { pants: "Bukser", sleeves: "Ermer", gloves: "Hansker", helmet: "Hjelm", skis: "Ski" },
     swatch: [
       "svart",
@@ -758,6 +865,7 @@ export const messages: Messages = {
 
   howTo: {
     title: "Slik hopper du",
+    try: "Prøv",
     steering: "Styring",
     steeringName: {
       mouse: "mus og tastatur",
@@ -793,7 +901,6 @@ export const messages: Messages = {
         "Du drar en tommel opp og ned hvor som helst på skjermen, og hopperen lener seg. Tommelen kan ligge der under hele svevet; du kan også løfte den og legge den ned igjen. Én tommel alene bare lener hopperen i svevet.",
       telemark: `${TELEMARK} Du holder én tommel på skjermen og trykker rett over bakken med den andre tommelen, helst omtrent 0,4 sekunder før nedslaget. Et nytt trykk med den tommelen rett etter det første gir en smal telemark; jo lengre pause, desto bredere.`,
     },
-    competitionTitle: "Renn",
     competition: [
       {
         title: "Rennet",
@@ -861,10 +968,15 @@ export const messages: Messages = {
     installing: "In|stal|le|rer…",
     installFailed: "In|stal|le|rin|gen mis|lyk|tes: du kan prøve en gang til.",
     check: {
-      button: "Se etter oppdatering",
+      normalLabel: (version: string) => `Se etter oppdatering: versjon ${version}`,
+      currentText: (version: string) => `${version}, nyeste`,
+      currentLabel: (version: string) => `Sjekk igjen: versjon ${version} er den nyeste`,
+      waitingText: (version: string | null) => (version === null ? "ny versjon" : `ny ${version}`),
+      waitingLabel: (version: string | null) =>
+        version === null
+          ? "Åpne: en ny versjon av spillet er tilgjengelig"
+          : `Åpne: en ny versjon ${version} er tilgjengelig`,
       checking: "Sjekker…",
-      latest: "Du har den nyeste versjonen.",
-      close: "Lukk meldingen",
       found: "Det finnes en ny versjon av spillet. Laster den ned.",
       downloadFailed: "Den nye versjonen kunne ikke lastes ned: du kan prøve senere.",
       saving: "Spillet lagres fortsatt.",
@@ -872,13 +984,23 @@ export const messages: Messages = {
       unsaved: "Spillet er ikke lagret ennå: først «Prøv igjen».",
       unavailable: "Denne nettleseren kan ikke sjekke det.",
     },
+    updateDialog: {
+      title: "Ny versjon",
+      body: (current: string) =>
+        `Du har ${current}. Spillet lastes inn på nytt. Lagringer, rekorder og repriser blir værende.`,
+      installButton: "Oppdater",
+      whatsNew: "Hva er nytt",
+      later: "Senere",
+      close: "Lukk",
+    },
   },
 
   jumpScreen: {
     pause: "Pause og innstillinger",
+    pauseTitle: "Pause",
     menuName: "Hoppmeny",
-    pauseKey: "ESC: MENY",
-    pauseKeyName: "ESC: MENY, pause og innstillinger",
+    pauseKey: "esc: pause",
+    pauseKeyName: "esc: pause, pause og innstillinger",
     canvas: (hillLabel, controls, contest = false, letters = true) => {
       const next = contest ? "videre" : "en gang til";
       const how = {
@@ -890,18 +1012,20 @@ export const messages: Messages = {
       return `Hopp i bakken ${hillLabel}. ${how[controls]}`;
     },
     resume: "Tilbake til spillet",
+    continue: "Videre",
     held: (touch) => `Pause. Etter ${touch ? "et trykk" : "et klikk"} hopper du videre.`,
     resumeKey: " (Esc)",
-    again: "Hopp en gang til",
+    again: "Igjen",
     againKey: " (R)",
     watchKey: " (P)",
     keepKey: " (S)",
     changeHill: "Bytt bakke",
-    exit: "Gå til hovedmenyen",
+    scenery: "Kulisse",
+    exit: "Hovedmeny",
     replay: {
       watch: "Se forrige hopp",
       speed: (speed) => `Tempo: ${speed}`,
-      fromStart: "Se fra begynnelsen",
+      fromStart: "Fra start",
       end: "Tilbake til hoppingen",
       resume: "Tilbake til reprisen",
       other: "Tilbake til reprisene",
@@ -910,7 +1034,7 @@ export const messages: Messages = {
       notYet: "Du kan se og beholde hoppet når hopperen har stanset på sletta.",
       position: "Tidspunkt i reprisen",
       positionValue: (now, total) => `${now} s av ${total} s`,
-      positionShort: (now, total) => `${now} / ${total}\u00a0s`,
+      positionAt: (seconds) => `${seconds} s`,
       keptLast: "Forrige hopp er beholdt på skjermen «Repriser».",
       alreadyKept: "Dette hoppet er allerede beholdt.",
     },
@@ -921,12 +1045,15 @@ export const messages: Messages = {
     turnLandscape: "Snur du telefonen på tvers, blir det mer plass til hoppet.",
     padKey: { left: "V", right: "H" },
     padName: (label, shown) => `${label}. ${shown.join(", ")}`,
-    leftPadHints: ["dra: lening"],
-    rightPadHints: ["V+H: sats", "H: telemark", "raskt H igjen: smal telemark", "V+H i svevet: to bein"],
+    leftPadHints: ["Len", "dra fingeren"],
+    rightPadHints: ["Land", "1 finger: telemark, 2: begge føtter"],
+    gatePadHint: "etter sats",
+    startPad: "Start",
     leftPadTilt: "Venstre halvdel av skjermen: første tommel på skjermen er venstre knapp, den andre er høyre",
     leftPad: "Venstre knapp: start og sats; i svevet lener du hopperen ved å dra opp og ned",
     rightPadTilt: "Høyre halvdel av skjermen: første tommel på skjermen er venstre knapp, den andre er høyre",
     rightPad: "Høyre knapp: sats sammen med venstre; i svevet telemark, og sammen med venstre nedslag på to bein",
+    resumeJump: "Tilbake til hoppet",
   },
 
   announcement: {
@@ -965,15 +1092,19 @@ export const messages: Messages = {
   hud: {
     playerName: "SPILLER 1",
     newRecord: "NY REKORD PÅ DENNE ENHETEN!",
-    recordNew: (distance) => `NY: ${distance} ｍ`,
-    recordOld: (distance) => `GAMMEL: ${distance} ｍ`,
+    recordOld: (distance, author) =>
+      author !== undefined && author !== "" ? `GAMMEL: ${distance} m, ${author}` : `GAMMEL: ${distance} m`,
     recordSave: {
       saving: "LAGRER...",
       saved: "LAGRET",
       visit: "FORSVINNER NÅR SIDEN LUKKES",
       failed: "KUNNE IKKE LAGRES",
     },
+    startIn: (seconds) => `Start om ${seconds} s`,
     neededToLead: (points, distance) => `FOR LEDELSEN: ${points} ｐ (= ${distance} ｍ)`,
+    contestFirst: (distance, points) => `Hopp 1: ${distance}, ${points}`,
+    contestSum: (points) => `Totalt ${points} p`,
+    contestPlace: (place, jumps) => `${place}. plass etter ${jumps} hopp`,
     contestTotal: (points, place) => `${points} (${place})`,
     disqualified: (reason) => `DISK. ${reason}`,
     distance: (distance) => `${distance}\u2009ｍ`,
@@ -996,7 +1127,6 @@ export const messages: Messages = {
         replayMenu: "KLIKK: MENY",
         nextJump: "KLIKK: EN GANG TIL   ESC: MENY",
         onward: "KLIKK: VIDERE   ESC: MENY",
-        replayReady: "P: SE · S: BEHOLD",
         start: "VENSTRE KNAPP: START",
         takeoff: "BEGGE KNAPPER PÅ KANTEN",
         lean: "MUS: LENING",
@@ -1009,8 +1139,7 @@ export const messages: Messages = {
         replayMenu: "TRYKK PÅ BILDET: MENY",
         nextJump: "V: EN GANG TIL",
         onward: "V: VIDERE",
-        replayReady: "I MENYEN: SE ELLER BEHOLD HOPPET",
-        start: "V: START",
+        start: "Du kan starte",
         takeoff: "V+H PÅ KANTEN: SATS",
         lean: "DRA I FELT V: LENING",
         telemark: "H RETT OVER BAKKEN: TELEMARK",
@@ -1027,8 +1156,7 @@ export const messages: Messages = {
         replayMenu: "TRYKK PÅ BILDET: MENY",
         nextJump: "TRYKK PÅ SKJERMEN: EN GANG TIL",
         onward: "TRYKK PÅ SKJERMEN: VIDERE",
-        replayReady: "I MENYEN: SE ELLER BEHOLD HOPPET",
-        start: "TRYKK PÅ SKJERMEN: START",
+        start: "Du kan starte",
         takeoff: "TO TOMLER PÅ KANTEN: SATS",
         lean: "VIPP TELEFONEN: LENING",
         telemark: "TOMMEL RETT OVER BAKKEN: TELEMARK",

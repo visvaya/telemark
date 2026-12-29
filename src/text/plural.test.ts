@@ -23,12 +23,12 @@ describe("the Polish plural form", () => {
     ]);
   });
 
-  it("names the competitions of the setup's summary", () => {
+  it("names the competitions of the setup's start button", () => {
     expect(UI_TEXT.competition.summary(1)).toBe("1 konkurs");
-    expect(UI_TEXT.competition.summary(3)).toBe("Puchar Świata: 3 konkursy");
-    expect(UI_TEXT.competition.summary(13)).toBe("Puchar Świata: 13 konkursów");
-    expect(UI_TEXT.competition.summary(23)).toBe("Puchar Świata: 23 konkursy");
-    expect(UI_TEXT.competition.cupEndSubtitle(5)).toBe("Wyniki końcowe · 5 konkursów");
+    expect(UI_TEXT.competition.summary(3)).toBe("3 konkursy");
+    expect(UI_TEXT.competition.summary(13)).toBe("13 konkursów");
+    expect(UI_TEXT.competition.summary(23)).toBe("23 konkursy");
+    expect(UI_TEXT.competition.eventCount(5)).toBe("5 konkursów");
   });
 });
 

@@ -3,7 +3,15 @@ import { DEFAULT_COMPETITION_SETTINGS, type JumpScore } from "../game/competitio
 import { startRun, withNextRound, withScore, type CompetitionRun } from "../game/competition-run";
 import { keptOf, type SavedContest } from "../game/contest-save";
 import { OWN_HILLS } from "../game/hill-choice";
-import { contestDescription, missingHillIds, missingHillsMessage } from "./contest-description";
+import {
+  competitionTitle,
+  contestDescription,
+  contestMenuLine,
+  missingHillIds,
+  missingHillsMessage,
+  resumeHeading,
+  savedHeading,
+} from "./contest-description";
 
 const score: JumpScore = { distanceM: 90, points: 60, fell: false };
 
@@ -22,6 +30,28 @@ function inSecondRound(run: CompetitionRun): CompetitionRun {
   while (out.roundStarted) out = withScore(out, score);
   return withNextRound(out);
 }
+
+describe("the title of a competition", () => {
+  it("is the kind of a single competition and the cup of a cup", () => {
+    expect(competitionTitle(false, false)).toBe("Indywidualne");
+    expect(competitionTitle(true, false)).toBe("Drużynowe");
+    expect(competitionTitle(false, true)).toBe("Puchar Świata");
+    expect(competitionTitle(true, true)).toBe("Puchar Drużynowy");
+  });
+
+  it("heads a kept single individual competition by its kind", () => {
+    const hill = OWN_HILLS[0];
+    if (!hill) throw new Error("no hill");
+    expect(savedHeading(contest([hill.id]))).toBe("Indywidualne");
+  });
+
+  it("resumes a single competition under its hill and a cup under the cup", () => {
+    const hill = OWN_HILLS[0];
+    if (!hill) throw new Error("no hill");
+    expect(resumeHeading(contest([hill.id]), OWN_HILLS)).toBe(`${hill.name} K${hill.kPointM}`);
+    expect(resumeHeading(contest([hill.id, hill.id]), OWN_HILLS)).toBe("Puchar Świata");
+  });
+});
 
 describe("the line of a kept competition", () => {
   const hill = OWN_HILLS[0];
@@ -53,6 +83,19 @@ describe("the line of a kept competition", () => {
     expect(contestDescription({ ...cup, place: "end" }, OWN_HILLS)).toBe("Puchar Drużynowy · wyniki końcowe");
   });
 
+  it("tells a kept competition in the menu in a line of the screen font, joined with commas", () => {
+    const cup = contest([hill.id, hill.id, hill.id, hill.id]);
+    expect(contestMenuLine(cup, OWN_HILLS)).toBe("Puchar Świata, 1/4");
+    expect(contestMenuLine({ ...cup, place: "standings", cup: { ...cup.cup, points: [[]] } }, OWN_HILLS)).toBe(
+      "Puchar Świata, klasyfikacja po 1 z 4",
+    );
+    expect(contestMenuLine({ ...cup, place: "end" }, OWN_HILLS)).toBe("Puchar Świata, wyniki końcowe");
+    expect(contestMenuLine(contest([hill.id]), OWN_HILLS)).toBe(`${label}, 1. seria`);
+    const teamRun = startRun([hill, hill], { ...DEFAULT_COMPETITION_SETTINGS, kind: "team" }, 5, () => 1, "dsj2");
+    if (!teamRun) throw new Error("no run");
+    expect(contestMenuLine(keptOf(teamRun, "board"), OWN_HILLS)).toBe("Puchar Drużynowy, 1/2");
+  });
+
   it("tells a hill this device lacks by its number, or its id", () => {
     expect(contestDescription(contest(["original-5"]), OWN_HILLS)).toBe("skocznia z DSJ2 nr 5 · 1. seria");
     const cup = contest(["original-3", hill.id, "original-12", "original-3", "custom-x"]);
@@ -66,7 +109,7 @@ describe("the line of a kept competition", () => {
 
   it("says that the game files bring the hills only when every missing hill is one of the original", () => {
     expect(missingHillsMessage(contest(["original-3", hill.id, "original-12"]), OWN_HILLS)).toBe(
-      "Brakuje skoczni tych zawodów: skocznie z DSJ2 nr 3, 12. Skocznie z DSJ2 pojawią się po wczytaniu plików DSJ2 w menu głównym; zapisane zawody poczekają.",
+      "Brakuje skoczni tych zawodów: skocznie z DSJ2 nr 3, 12. Skocznie z DSJ2 pojawią się po wczytaniu plików DSJ2 na ekranie „Więcej”; zapisane zawody poczekają.",
     );
   });
 });
