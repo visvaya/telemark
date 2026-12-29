@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { field } from "../game/field";
+import { ROOM_CLOSE_CODES } from "./room-session";
 import type { SettleWant } from "../multiplayer/room-list";
 import { ROOM } from "../multiplayer/room-rules";
 import { ROOM_NETWORK_HEADER } from "./room-api";
@@ -742,7 +743,10 @@ describe("the room's own check of a code", () => {
     });
     expect(storedRecord(ctx)?.["players"]).toHaveLength(1);
     await hello(room, again, KEY1, "Ala", T0 + 41);
-    expect(again.readyState).toBe(again.OPEN);
+    // A player of the room is told the code of today and joins again by it.
+    expect(field(field(again.messages().at(-1), "view"), "code")).toBe(storedRecord(ctx)?.["code"]);
+    expect(again.closeCalls.at(-1)?.code).toBe(ROOM_CLOSE_CODES.renew);
+    expect(made.ws.closeCalls).toEqual([]);
     const next = await connect(ctx, room, T0 + 50);
     await hello(room, next, KEY2, "Ola", T0 + 50);
     expect(storedRecord(ctx)?.["players"]).toHaveLength(2);

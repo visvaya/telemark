@@ -130,6 +130,26 @@ describe("the shell around the reducer", () => {
     expect(link.getState()).toBe(ended);
   });
 
+  it("waits only half a second after a first socket that fails at once", () => {
+    const waits: number[] = [];
+    createRoomLink({
+      openSocket: () => {
+        throw new Error("no sockets here");
+      },
+      setTimer: (afterMs) => {
+        waits.push(afterMs);
+        return () => undefined;
+      },
+      nowMs: () => 0,
+      random: () => 0,
+      target: "ACDEFG",
+      key: KEY,
+      name: "Ala",
+      revision: 1,
+    });
+    expect(waits.at(-1)).toBe(500);
+  });
+
   it("closes for good when a listener closes it in the middle of an event", () => {
     const { timers, sockets, link } = linkWithSockets();
     link.subscribe(() => link.close());

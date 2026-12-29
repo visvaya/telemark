@@ -7,6 +7,7 @@ import {
   HELLO_DEADLINE_MS,
   helloOverdue,
   phaseOfSession,
+  readSession,
   ROOM_CLOSE_CODES,
   type ConnectionState,
 } from "./room-session";
@@ -63,6 +64,20 @@ export function broadcastNotices(turn: Turn, failed: WebSocket[]): void {
       }
     }
   }
+}
+
+/**
+ * Closes a connection so that its player joins again and pays for new rows. Its chat time stays until the close
+ * event: the disconnect it brings stores it and keeps the room alive.
+ */
+export function closeForRenewal(ws: WebSocket): void {
+  const session = readSession(ws.deserializeAttachment());
+  try {
+    if (session !== null) ws.serializeAttachment({ ...closeSession(session), chatAtMs: session.chatAtMs });
+  } catch {}
+  try {
+    ws.close(ROOM_CLOSE_CODES.renew, "renew");
+  } catch {}
 }
 
 /** Closes the sockets that are past their time to say hello; no player is theirs, so it writes nothing. */

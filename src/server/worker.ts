@@ -41,7 +41,6 @@ import {
   ROOM_CLOSE_CODES,
   cameByOldCode,
   canAcceptConnection,
-  closeSession,
   openSession,
   readArrival,
   readSession,
@@ -69,6 +68,7 @@ import {
 import { handleFetch } from "./worker-entry";
 import {
   alarmTimeOf,
+  closeForRenewal,
   closeOverdue,
   broadcastNotices,
   broadcastTurn,
@@ -467,26 +467,16 @@ export class MultiplayerRoom extends DurableObject {
     return all.map((ws) => turnConnection(ws, readSession(ws.deserializeAttachment()), isSocketOpen(ws)));
   }
 
-  #closeRaw(ws: WebSocket): void {
-    const session = readSession(ws.deserializeAttachment());
-    try {
-      if (session !== null) ws.serializeAttachment(closeSession(session));
-    } catch {}
-    try {
-      ws.close(ROOM_CLOSE_CODES.renew, "renew");
-    } catch {}
-  }
-
-  #renewRaw(turn: Turn, ws: WebSocket, nowMs: number): void {
+  #renewRaw(turn: Turn, ws: WebSocket, nowMs: number, arriving: string | null = null): void {
     const conn = connectionOf(turn, ws);
-    const player = conn?.session?.player ?? null;
+    const player = arriving ?? conn?.session?.player ?? null;
     if (conn !== null && conn.open && !conn.ended && player !== null) {
       sendMessage(conn, {
         type: "room",
         view: viewFor(turn.state, player, nowMs, (id) => viewPhaseFor(turn, id)),
       });
     }
-    this.#closeRaw(ws);
+    closeForRenewal(ws);
   }
 
   #scheduleSettle(): void {
@@ -610,6 +600,14 @@ export class MultiplayerRoom extends DurableObject {
     if (conn === null || !conn.open || conn.ended) {
       return { turn, handledWs: null, done: { kind: "done", settle: true } };
     }
+    if (op.arrival.kind === "hello" && cameByOldCode(conn.session?.cameBy ?? null, turn.state.code)) {
+      const { player } = op.arrival;
+      // An old code only tells a player today's code: a join by that one pays for the rows, this one writes none.
+      if (turn.state.players.some((one) => one.id === player)) {
+        this.#renewRaw(turn, op.ws, nowMs, player);
+        return { turn, handledWs: null, done: { kind: "done", settle: false } };
+      }
+    }
     const leaves = op.arrival.kind === "message" && op.arrival.message.type === "leave";
     if (oldOutsideRound && op.arrival.kind !== "hello" && !leaves) {
       this.#renewRaw(turn, op.ws, nowMs);
@@ -649,7 +647,7 @@ export class MultiplayerRoom extends DurableObject {
     const conn = connectionOf(turn, ws);
     if (conn === null || !conn.open || conn.ended || conn.session === null) return { turn, hardStop: false };
     if (before.meter.day < today) {
-      this.#closeRaw(ws);
+      closeForRenewal(ws);
       return { turn, hardStop: false };
     }
     const next = endConnectionTurn(turn, ws, this.#turnHost, {

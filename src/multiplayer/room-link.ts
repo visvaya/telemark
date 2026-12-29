@@ -259,6 +259,10 @@ function createRuntime(options: RoomLinkOptions): Runtime {
       }
     } finally {
       busy = false;
+      if (closed) {
+        sockets.close();
+        timers.dispose();
+      }
     }
   }
 

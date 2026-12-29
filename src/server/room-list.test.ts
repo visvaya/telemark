@@ -351,7 +351,7 @@ describe("listed rooms", () => {
     expect(afterDay).toEqual({ ok: true, code: made.code });
   });
 
-  it("lets a player of the room return by an old code, refuses newcomers, and keeps removed and banned players out", async () => {
+  it("tells a player of the room the new code for an old one without a row, refuses newcomers, and keeps removed and banned players out", async () => {
     const world = apiWorld();
     const made = await makeRoom(world, { access: "closed", places: 4 });
     const host = await joinAt(world, made.id, made.code, KEY1, "Ala", T0 + 10);
@@ -364,10 +364,16 @@ describe("listed rooms", () => {
     if (typeof newCode !== "string") throw new TypeError("no code in the view");
     expect(await world.list.object.resolveCode(made.code)).toBe(made.id);
 
-    const back = await joinAt(world, made.id, made.code, KEY1, "Ala", T0 + 30);
-    expect(back.status).toBe(101);
+    const { ctx } = roomOf(world, made.id);
+    const rowsBefore = ctx.rowsWritten;
+    const told = await joinAt(world, made.id, made.code, KEY1, "Ala", T0 + 30);
+    expect(told.accepted).toBe(true);
+    expect(field(told.last, "view")).toMatchObject({ code: newCode });
+    expect(wsOf(told).closeCalls.at(-1)?.code).toBe(ROOM_CLOSE_CODES.renew);
+    expect(wsOf(host).closeCalls).toEqual([]);
+    expect(ctx.rowsWritten).toBe(rowsBefore);
+    const back = await joinAt(world, made.id, newCode, KEY1, "Ala", T0 + 30);
     expect(back.accepted).toBe(true);
-    expect(field(back.last, "view")).toMatchObject({ code: newCode });
     expect(wsOf(host).closeCalls.at(-1)?.code).toBe(ROOM_CLOSE_CODES.replaced);
 
     const stranger = await joinAt(world, made.id, made.code, "D".repeat(43), "Jan", T0 + 31);

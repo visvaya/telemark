@@ -193,7 +193,7 @@ export function startRoomConnection(start: ConnectionStart, nowMs: number): Room
     outageStartMs: null,
     unopenedFailures: 0,
   };
-  return { state, effects: [openEffect(start.target), { type: "timer", afterMs: OPEN_TIMEOUT_MS }] };
+  return { state, effects: [{ type: "timer", afterMs: OPEN_TIMEOUT_MS }, openEffect(start.target)] };
 }
 
 const earlier = (a: number | null, b: number | null): number | null =>

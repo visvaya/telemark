@@ -122,8 +122,8 @@ describe("opening a connection and its heartbeats", () => {
     );
     expect(started.state.phase).toBe("connecting");
     expect(started.effects).toEqual([
-      { type: "open", path: `/api/rooms/${CODE}` },
       { type: "timer", afterMs: OPEN_TIMEOUT_MS },
+      { type: "open", path: `/api/rooms/${CODE}` },
     ]);
 
     const opened = reduceRoomConnection(started.state, event("socketOpen", 100));
