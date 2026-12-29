@@ -40,7 +40,6 @@ export interface RoomLinkOptions {
   key: string;
   name: string;
   revision: number;
-  protocol?: number;
 }
 
 /** What the screen reads and the things a player can do. */
@@ -201,12 +200,27 @@ interface Runtime {
   act: (message: RoomCommand) => boolean;
 }
 
+/** What a screen can show; the clocks of the connection change with every ping and wake nobody. */
+const SHOWN = [
+  "phase",
+  "view",
+  "reason",
+  "tryNumber",
+  "unreachable",
+  "chat",
+  "chatRefusal",
+  "clockOffsetMs",
+  "pendingJump",
+] as const satisfies readonly (keyof RoomConnectionState)[];
+
+const isShownChange = (before: RoomConnectionState, after: RoomConnectionState): boolean =>
+  SHOWN.some((field) => before[field] !== after[field]);
+
 /** Runs the pure reducer with one live socket, one timer and the store a screen subscribes to. */
 function createRuntime(options: RoomLinkOptions): Runtime {
   const listeners = new Set<() => void>();
   const pending: RoomConnectionEvent[] = [];
   let busy = false;
-  let closing = false;
   let closed = false;
   let state: RoomConnectionState;
   const at = (): EventAt => ({ nowMs: options.nowMs(), random: options.random() });
@@ -235,27 +249,28 @@ function createRuntime(options: RoomLinkOptions): Runtime {
   function drain(): void {
     busy = true;
     try {
-      while (pending.length > 0) {
-        for (const event of pending.splice(0)) {
-          const step = reduceRoomConnection(state, event);
-          const changed = step.state !== state;
-          state = step.state;
-          if (changed && !closing) notify();
-          apply(step.effects);
-        }
+      for (let event = pending.shift(); event !== undefined; event = pending.shift()) {
+        const step = reduceRoomConnection(state, event);
+        const shown = isShownChange(state, step.state);
+        state = step.state;
+        // The effects come first: a listener may close the link, change the room or throw.
+        apply(step.effects);
+        if (shown) notify();
       }
     } finally {
       busy = false;
     }
   }
 
-  const initial = startRoomConnection({
-    target: options.target,
-    key: options.key,
-    name: options.name,
-    revision: options.revision,
-    ...(options.protocol === undefined ? {} : { protocol: options.protocol }),
-  });
+  const initial = startRoomConnection(
+    {
+      target: options.target,
+      key: options.key,
+      name: options.name,
+      revision: options.revision,
+    },
+    options.nowMs(),
+  );
   state = initial.state;
   apply(initial.effects);
 
@@ -284,14 +299,11 @@ function createRuntime(options: RoomLinkOptions): Runtime {
     },
     close: () => {
       if (closed) return;
-      closing = true;
-      dispatch({ type: "close", ...at() });
       closed = true;
-      closing = false;
-      pending.length = 0;
       listeners.clear();
-      timers.dispose();
-      sockets.close();
+      pending.length = 0;
+      // Called from a listener, this waits for the running event; its effects end the socket and the timer.
+      dispatch({ type: "close", ...at() });
     },
     act: (message) => {
       if (closed || state.phase !== "inRoom" || state.socket !== "open") return false;

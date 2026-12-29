@@ -68,8 +68,10 @@ export interface RoomConnectionState {
   readonly socket: "none" | "opening" | "open";
   readonly generation: number;
   readonly pingAtMs: number | null;
+  /** When an opening socket counts as failed, or an open one that stays silent as dead. */
   readonly deadAtMs: number | null;
-  readonly lastInboundAtMs: number | null;
+  /** When the first ping or hello without an answer yet was sent. */
+  readonly unansweredSinceMs: number | null;
   readonly reconnectAtMs: number | null;
   readonly outageStartMs: number | null;
   readonly unopenedFailures: number;
@@ -81,7 +83,6 @@ export interface ConnectionStart {
   readonly key: string;
   readonly name: string;
   readonly revision: number;
-  readonly protocol?: number;
 }
 
 /** Anything but hello, which the connection sends itself. */
@@ -119,14 +120,16 @@ export interface RoomStep {
 
 export const PING_INTERVAL_MS = 10_000;
 export const DEAD_TIMEOUT_MS = 25_000;
+/** How long a socket may take to open before the try counts as failed. */
+export const OPEN_TIMEOUT_MS = 15_000;
 export const MAX_RECONNECT_MS = 5 * 60_000;
 export const CHAT_KEEP = 100;
 
-const PING_TEXT = "ping";
+export const PING_TEXT = "ping";
 const RETRY_JITTER_RATIO = 0.25;
 
 /** The server's close codes, as `src/server/room-session.ts` sends them. */
-const CLOSE = {
+export const CLOSE = {
   replaced: 4001,
   tooLarge: 4003,
   tooMany: 4004,
@@ -160,13 +163,13 @@ export const serverNowMs = (state: Pick<RoomConnectionState, "clockOffsetMs">, d
   deviceNowMs - state.clockOffsetMs;
 
 /** The state of a link that is about to open its first socket. */
-export function startRoomConnection(start: ConnectionStart): RoomStep {
+export function startRoomConnection(start: ConnectionStart, nowMs: number): RoomStep {
   const hello: HelloMessage = {
     type: "hello",
     key: start.key,
     name: start.name,
     revision: start.revision,
-    protocol: start.protocol ?? ROOM.PROTOCOL,
+    protocol: ROOM.PROTOCOL,
   };
   const state: RoomConnectionState = {
     phase: "connecting",
@@ -184,13 +187,13 @@ export function startRoomConnection(start: ConnectionStart): RoomStep {
     socket: "opening",
     generation: 1,
     pingAtMs: null,
-    deadAtMs: null,
-    lastInboundAtMs: null,
+    deadAtMs: nowMs + OPEN_TIMEOUT_MS,
+    unansweredSinceMs: null,
     reconnectAtMs: null,
     outageStartMs: null,
     unopenedFailures: 0,
   };
-  return { state, effects: [openEffect(start.target)] };
+  return { state, effects: [openEffect(start.target), { type: "timer", afterMs: OPEN_TIMEOUT_MS }] };
 }
 
 const earlier = (a: number | null, b: number | null): number | null =>
@@ -200,7 +203,7 @@ const earlier = (a: number | null, b: number | null): number | null =>
 function timerAtOf(state: RoomConnectionState): number | null {
   if (state.phase === "ended") return null;
   let at: number | null = null;
-  if (state.socket === "open") {
+  if (state.socket !== "none") {
     at = earlier(at, state.pingAtMs);
     at = earlier(at, state.deadAtMs);
   }
@@ -240,7 +243,7 @@ function ended(
     socket: "none",
     pingAtMs: null,
     deadAtMs: null,
-    lastInboundAtMs: null,
+    unansweredSinceMs: null,
     reconnectAtMs: null,
     outageStartMs: null,
     tryNumber: 0,
@@ -288,8 +291,8 @@ function reconnect(
     tryNumber: nextTry,
     socket: immediate ? "opening" : "none",
     pingAtMs: null,
-    deadAtMs: null,
-    lastInboundAtMs: null,
+    deadAtMs: immediate ? event.nowMs + OPEN_TIMEOUT_MS : null,
+    unansweredSinceMs: null,
     reconnectAtMs: null,
     outageStartMs: startedAt,
     generation: immediate ? state.generation + 1 : state.generation,
@@ -402,7 +405,7 @@ function handleOpen(state: RoomConnectionState, event: RoomConnectionEvent): Roo
     socket: "open",
     pingAtMs: event.nowMs + PING_INTERVAL_MS,
     deadAtMs: event.nowMs + DEAD_TIMEOUT_MS,
-    lastInboundAtMs: event.nowMs,
+    unansweredSinceMs: event.nowMs,
     unopenedFailures: 0,
     unreachable: false,
   };
@@ -414,14 +417,30 @@ function handleMessage(
   event: Extract<RoomConnectionEvent, { type: "socketMessage" }>,
 ): RoomStep {
   if (state.phase === "ended" || state.socket !== "open") return finish(state, state, [], event);
+  const deadAtMs = event.nowMs + DEAD_TIMEOUT_MS;
   const heard: RoomConnectionState =
-    state.lastInboundAtMs === event.nowMs && state.deadAtMs === event.nowMs + DEAD_TIMEOUT_MS
+    state.unansweredSinceMs === null && state.deadAtMs === deadAtMs
       ? state
-      : { ...state, lastInboundAtMs: event.nowMs, deadAtMs: event.nowMs + DEAD_TIMEOUT_MS };
+      : { ...state, unansweredSinceMs: null, deadAtMs };
   const message = parseIncoming(event.data);
   if (message === null) return finish(state, heard, [], event);
   const applied = applyServerMessage(heard, message, event);
   return finish(state, applied.state, applied.effects, event);
+}
+
+/** The state after a socket ended, counting the tries in a row that never opened. */
+function withoutSocket(state: RoomConnectionState): RoomConnectionState {
+  const wasOpening = state.socket === "opening";
+  const failures = wasOpening ? state.unopenedFailures + 1 : 0;
+  return {
+    ...state,
+    socket: "none",
+    pingAtMs: null,
+    deadAtMs: null,
+    unansweredSinceMs: null,
+    unopenedFailures: failures,
+    unreachable: wasOpening && (state.unreachable || failures >= 2),
+  };
 }
 
 function handleClosed(
@@ -430,17 +449,7 @@ function handleClosed(
 ): RoomStep {
   if (state.phase === "ended" || state.socket === "none") return finish(state, state, [], event);
   const code = event.code ?? 1006;
-  const wasOpening = state.socket === "opening";
-  const failures = wasOpening ? state.unopenedFailures + 1 : 0;
-  const base: RoomConnectionState = {
-    ...state,
-    socket: "none",
-    pingAtMs: null,
-    deadAtMs: null,
-    lastInboundAtMs: null,
-    unopenedFailures: failures,
-    unreachable: wasOpening ? state.unreachable || failures >= 2 : false,
-  };
+  const base = withoutSocket(state);
   const reason = END_ON_CLOSE[code];
   if (reason !== undefined) {
     const done = ended(base, reason, false);
@@ -451,43 +460,27 @@ function handleClosed(
   return finish(state, next.state, next.effects, event);
 }
 
-function handleOpenTimer(state: RoomConnectionState, event: RoomConnectionEvent): RoomStep {
-  if (state.deadAtMs !== null && event.nowMs >= state.deadAtMs) {
-    const next = reconnect(state, event, false, true);
+function handleSocketTimer(state: RoomConnectionState, event: RoomConnectionEvent): RoomStep {
+  const overdue = state.deadAtMs !== null && event.nowMs >= state.deadAtMs;
+  if (overdue && (state.socket === "opening" || state.unansweredSinceMs !== null)) {
+    const next = reconnect(withoutSocket(state), event, false, true);
     return finish(state, next.state, next.effects, event);
   }
   if (state.pingAtMs !== null && event.nowMs >= state.pingAtMs) {
-    const next: RoomConnectionState = { ...state, pingAtMs: event.nowMs + PING_INTERVAL_MS };
+    const next: RoomConnectionState = {
+      ...state,
+      pingAtMs: event.nowMs + PING_INTERVAL_MS,
+      // A hidden page gets its timers late: ask first, and only silence after this ping means a dead socket.
+      deadAtMs: overdue ? event.nowMs + DEAD_TIMEOUT_MS - PING_INTERVAL_MS : state.deadAtMs,
+      unansweredSinceMs: state.unansweredSinceMs ?? event.nowMs,
+    };
     const effects: RoomEffect[] = state.phase === "inRoom" ? [{ type: "send", text: PING_TEXT }] : [];
     return finish(state, next, effects, event);
   }
   return finish(state, state, [], event);
 }
 
-function handleTimer(state: RoomConnectionState, event: RoomConnectionEvent): RoomStep {
-  if (state.phase === "ended") return finish(state, state, [], event);
-  if (outageExpired(state, event.nowMs)) {
-    const done = ended(state, "lost", state.socket !== "none");
-    return finish(state, done.state, done.effects, event);
-  }
-  if (state.socket === "open") return handleOpenTimer(state, event);
-  if (
-    state.phase === "reconnecting" &&
-    state.socket === "none" &&
-    state.reconnectAtMs !== null &&
-    event.nowMs >= state.reconnectAtMs
-  ) {
-    const next: RoomConnectionState = {
-      ...state,
-      socket: "opening",
-      generation: state.generation + 1,
-      reconnectAtMs: null,
-    };
-    return finish(state, next, [openEffect(state.target)], event);
-  }
-  return finish(state, state, [], event);
-}
-
+/** Tries again now: when the wait is over, or when the player asks, also after the connection was given up. */
 function handleRetry(state: RoomConnectionState, event: RoomConnectionEvent): RoomStep {
   if (state.phase === "ended" && state.reason === "lost") {
     const next: RoomConnectionState = {
@@ -500,8 +493,8 @@ function handleRetry(state: RoomConnectionState, event: RoomConnectionEvent): Ro
       socket: "opening",
       generation: state.generation + 1,
       pingAtMs: null,
-      deadAtMs: null,
-      lastInboundAtMs: null,
+      deadAtMs: event.nowMs + OPEN_TIMEOUT_MS,
+      unansweredSinceMs: null,
       reconnectAtMs: null,
       outageStartMs: event.nowMs,
     };
@@ -516,10 +509,22 @@ function handleRetry(state: RoomConnectionState, event: RoomConnectionEvent): Ro
       ...state,
       socket: "opening",
       generation: state.generation + 1,
+      deadAtMs: event.nowMs + OPEN_TIMEOUT_MS,
       reconnectAtMs: null,
     };
     return finish(state, next, [openEffect(state.target)], event);
   }
+  return finish(state, state, [], event);
+}
+
+function handleTimer(state: RoomConnectionState, event: RoomConnectionEvent): RoomStep {
+  if (state.phase === "ended") return finish(state, state, [], event);
+  if (outageExpired(state, event.nowMs)) {
+    const done = ended(state, "lost", state.socket !== "none");
+    return finish(state, done.state, done.effects, event);
+  }
+  if (state.socket !== "none") return handleSocketTimer(state, event);
+  if (state.reconnectAtMs !== null && event.nowMs >= state.reconnectAtMs) return handleRetry(state, event);
   return finish(state, state, [], event);
 }
 
@@ -595,8 +600,8 @@ function handleChangeRoom(
     socket: "opening",
     generation: state.generation + 1,
     pingAtMs: null,
-    deadAtMs: null,
-    lastInboundAtMs: null,
+    deadAtMs: event.nowMs + OPEN_TIMEOUT_MS,
+    unansweredSinceMs: null,
     reconnectAtMs: null,
     outageStartMs: null,
     unopenedFailures: 0,

@@ -98,6 +98,8 @@ export const ROOM = {
   LIST_CHANGE_WINDOW_MS: 10 * 60_000,
   /** How many open sockets one room may hold at once: twice its most players. */
   MAX_SOCKETS: 32,
+  /** Sockets that came by an old code and have not said hello yet, at once. */
+  MAX_OLD_CODE_SOCKETS: 2,
   /** How many closing sockets one room may keep around before refusing more. */
   MAX_CLOSING_SOCKETS: 64,
   /** How often a running round looks for lost connections, in milliseconds. */

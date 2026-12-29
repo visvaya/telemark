@@ -1,9 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
   CHAT_KEEP,
+  CLOSE,
   DEAD_TIMEOUT_MS,
   MAX_RECONNECT_MS,
+  OPEN_TIMEOUT_MS,
   PING_INTERVAL_MS,
+  PING_TEXT,
   reduceRoomConnection,
   serverNowMs,
   startRoomConnection,
@@ -14,6 +17,7 @@ import {
 } from "./room-connection";
 import type { RoomPlayerView, RoomView } from "./room-protocol";
 import { ROOM } from "./room-rules";
+import { PING_TEXT as SERVER_PING_TEXT, ROOM_CLOSE_CODES } from "../server/room-session";
 
 const KEY = "A".repeat(43);
 const CODE = "ACDEFG";
@@ -73,7 +77,7 @@ const roundView = (seed = 7, overrides: Partial<RoomView> = {}, own: Partial<Roo
   viewOf({ phase: "round", round: 1, seed, roundStartsAtMs: 0, roundEndsAtMs: ROOM.ROUND_MS, ...overrides }, own);
 
 const openState = (atMs = 0, target = CODE): RoomStep => {
-  const started = startRoomConnection({ target, key: KEY, name: "Ala", revision: 1, protocol: ROOM.PROTOCOL });
+  const started = startRoomConnection({ target, key: KEY, name: "Ala", revision: 1 }, 0);
   return reduceRoomConnection(started.state, event("socketOpen", atMs));
 };
 
@@ -107,15 +111,20 @@ const hasType = (effects: readonly RoomEffect[], type: RoomEffect["type"]): bool
 
 describe("opening a connection and its heartbeats", () => {
   it("opens the room's path and sends hello first, with no command before the first view", () => {
-    const started = startRoomConnection({
-      target: CODE,
-      key: KEY,
-      name: "Ala",
-      revision: 1,
-      protocol: ROOM.PROTOCOL,
-    });
+    const started = startRoomConnection(
+      {
+        target: CODE,
+        key: KEY,
+        name: "Ala",
+        revision: 1,
+      },
+      0,
+    );
     expect(started.state.phase).toBe("connecting");
-    expect(started.effects).toEqual([{ type: "open", path: `/api/rooms/${CODE}` }]);
+    expect(started.effects).toEqual([
+      { type: "open", path: `/api/rooms/${CODE}` },
+      { type: "timer", afterMs: OPEN_TIMEOUT_MS },
+    ]);
 
     const opened = reduceRoomConnection(started.state, event("socketOpen", 100));
     expect(messagesOf(opened.effects)).toEqual([
@@ -228,7 +237,7 @@ describe("closing and reconnecting", () => {
     expect(renewed.state.tryNumber).toBe(1);
     expect(renewed.state.socket).toBe("opening");
     expect(openPaths(renewed.effects)).toEqual([`/api/rooms/${CODE}`]);
-    expect(timerOf(renewed.effects)).toBe(MAX_RECONNECT_MS);
+    expect(timerOf(renewed.effects)).toBe(OPEN_TIMEOUT_MS);
 
     const again = reduceRoomConnection(renewed.state, {
       type: "socketClosed",
@@ -313,7 +322,7 @@ describe("closing and reconnecting", () => {
     expect(retried.state.socket).toBe("opening");
     expect(openPaths(retried.effects)).toEqual([`/api/rooms/${CODE}`]);
     expect(retried.state.outageStartMs).toBe(now + 1000);
-    expect(timerOf(retried.effects)).toBe(MAX_RECONNECT_MS);
+    expect(timerOf(retried.effects)).toBe(OPEN_TIMEOUT_MS);
   });
 
   it("skips the wait on retryNow and does nothing when there is no wait to skip", () => {
@@ -324,7 +333,7 @@ describe("closing and reconnecting", () => {
     expect(retried.state.reconnectAtMs).toBeNull();
     expect(retried.state.outageStartMs).toBe(0);
     expect(openPaths(retried.effects)).toEqual([`/api/rooms/${CODE}`]);
-    expect(timerOf(retried.effects)).toBe(MAX_RECONNECT_MS - 100);
+    expect(timerOf(retried.effects)).toBe(OPEN_TIMEOUT_MS);
 
     const idle = reduceRoomConnection(state, event("retry", 100));
     expect(idle.state).toBe(state);
@@ -335,14 +344,49 @@ describe("closing and reconnecting", () => {
     expect(expired.state.reason).toBe("lost");
   });
 
+  it("gives up a socket that never opens and tries again, at the first try too", () => {
+    const started = startRoomConnection({ target: CODE, key: KEY, name: "Ala", revision: 1 }, 0);
+    const early = reduceRoomConnection(started.state, event("timer", OPEN_TIMEOUT_MS - 1));
+    expect(early.state.socket).toBe("opening");
+    const first = reduceRoomConnection(started.state, event("timer", OPEN_TIMEOUT_MS));
+    expect(first.effects[0]).toEqual({ type: "close" });
+    expect(first.state).toMatchObject({ phase: "reconnecting", socket: "none", tryNumber: 1, unreachable: false });
+    const secondAt = first.state.reconnectAtMs ?? 0;
+    const second = reduceRoomConnection(first.state, event("timer", secondAt));
+    expect(openPaths(second.effects)).toEqual([`/api/rooms/${CODE}`]);
+    const failed = reduceRoomConnection(second.state, event("timer", secondAt + OPEN_TIMEOUT_MS));
+    expect(failed.state).toMatchObject({ socket: "none", tryNumber: 2, unreachable: true });
+  });
+
+  it("asks first when the timer rang late, and drops the socket only when that ping stays unanswered", () => {
+    const state = withView(viewOf(), 0, 0);
+    const late = reduceRoomConnection(state, event("timer", 60_000));
+    expect(late.state.socket).toBe("open");
+    expect(sendsOf(late.effects)).toEqual(["ping"]);
+    const answered = reduceRoomConnection(late.state, messageEvent("pong", 60_050));
+    const lateAgain = reduceRoomConnection(answered.state, event("timer", 120_000));
+    expect(lateAgain.state.socket).toBe("open");
+    expect(sendsOf(lateAgain.effects)).toEqual(["ping"]);
+    const silent = reduceRoomConnection(late.state, event("timer", 60_000 + DEAD_TIMEOUT_MS - PING_INTERVAL_MS));
+    expect(silent.state).toMatchObject({ phase: "reconnecting", socket: "none" });
+  });
+
+  it("uses the close codes and the ping of the server", () => {
+    const { noHello: _noHello, lost: _lost, ...ending } = ROOM_CLOSE_CODES;
+    expect(ending).toMatchObject(CLOSE);
+    expect(PING_TEXT).toBe(SERVER_PING_TEXT);
+  });
+
   it("says unreachable after two tries in a row that never opened, and clears it on an open socket", () => {
-    const started = startRoomConnection({
-      target: CODE,
-      key: KEY,
-      name: "Ala",
-      revision: 1,
-      protocol: ROOM.PROTOCOL,
-    });
+    const started = startRoomConnection(
+      {
+        target: CODE,
+        key: KEY,
+        name: "Ala",
+        revision: 1,
+      },
+      0,
+    );
     const firstClose = reduceRoomConnection(started.state, { type: "socketClosed", code: 1006, nowMs: 0, random: 0 });
     expect(firstClose.state.unreachable).toBe(false);
     expect(firstClose.state.tryNumber).toBe(1);
@@ -614,7 +658,7 @@ describe("commands, the jump and the flight phase", () => {
 
 describe("server time", () => {
   it("keeps the smallest offset of a socket and starts it again on the next socket", () => {
-    const started = startRoomConnection({ target: CODE, key: KEY, name: "Ala", revision: 1 });
+    const started = startRoomConnection({ target: CODE, key: KEY, name: "Ala", revision: 1 }, 0);
     expect(serverNowMs(started.state, 5000)).toBe(5000);
     const opened = reduceRoomConnection(started.state, event("socketOpen", 0));
     const first = reduceRoomConnection(opened.state, viewMessage(viewOf({ nowMs: 1000 }), 5000));
@@ -714,7 +758,7 @@ describe("the room's chat and events", () => {
     expect(changed.state.clockOffsetMs).toBe(0);
     expect(changed.effects[0]).toEqual({ type: "close" });
     expect(openPaths(changed.effects)).toEqual(["/api/rooms/GHJKMN"]);
-    expect(timerOf(changed.effects)).toBe(null);
+    expect(timerOf(changed.effects)).toBe(OPEN_TIMEOUT_MS);
 
     state = reduceRoomConnection(state, refusedMessage("silenced", 30)).state;
     const closed = reduceRoomConnection(state, event("close", 200));
@@ -751,7 +795,7 @@ describe("the room's chat and events", () => {
   });
 
   it("skips a message when no socket is open or the connection has ended", () => {
-    const started = startRoomConnection({ target: CODE, key: KEY, name: "Ala", revision: 1 });
+    const started = startRoomConnection({ target: CODE, key: KEY, name: "Ala", revision: 1 }, 0);
     expect(reduceRoomConnection(started.state, viewMessage(viewOf(), 0)).state).toBe(started.state);
     const state = withView(viewOf(), 0, 0);
     const ended = reduceRoomConnection(state, { type: "socketClosed", code: 4008, nowMs: 10, random: 0 }).state;

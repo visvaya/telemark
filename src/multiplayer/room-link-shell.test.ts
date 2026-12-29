@@ -39,6 +39,32 @@ function manualTimers(): Timers {
 
 const hello = (text: string): unknown => JSON.parse(text) as unknown;
 
+/** A link whose sockets the test plays, the first one opening. */
+const linkWithSockets = () => {
+  const timers = manualTimers();
+  const sockets: { path: string; handlers: SocketHandlers; closes: number }[] = [];
+  const link = createRoomLink({
+    openSocket: (path, handlers) => {
+      const socket = { path, handlers, closes: 0 };
+      sockets.push(socket);
+      return {
+        send: () => undefined,
+        close: () => {
+          socket.closes += 1;
+        },
+      };
+    },
+    setTimer: timers.setTimer,
+    nowMs: timers.nowMs,
+    random: timers.random,
+    target: "ACDEFG",
+    key: KEY,
+    name: "Ala",
+    revision: 1,
+  });
+  return { timers, sockets, link };
+};
+
 describe("the shell around the reducer", () => {
   it("notifies subscribers, gives the same state when nothing changed and stops after close", () => {
     const timers = manualTimers();
@@ -67,7 +93,7 @@ describe("the shell around the reducer", () => {
       calls += 1;
     });
     handlers().onOpen();
-    expect(calls).toBe(1);
+    expect(calls).toBe(0);
     expect(hello(sent[0] ?? "")).toEqual({
       type: "hello",
       key: KEY,
@@ -77,12 +103,13 @@ describe("the shell around the reducer", () => {
     });
     const opened = link.getState();
     handlers().onOpen();
-    expect(calls).toBe(1);
     expect(link.getState()).toBe(opened);
+    handlers().onMessage("pong");
+    expect(calls).toBe(0);
 
     unsubscribe();
     handlers().onClose(1006);
-    expect(calls).toBe(1);
+    expect(calls).toBe(0);
     expect(link.getState().phase).toBe("reconnecting");
     expect(timers.pending.size).toBe(1);
 
@@ -101,6 +128,38 @@ describe("the shell around the reducer", () => {
     expect(link.serverNowMs(100)).toBe(100);
     handlers().onOpen();
     expect(link.getState()).toBe(ended);
+  });
+
+  it("closes for good when a listener closes it in the middle of an event", () => {
+    const { timers, sockets, link } = linkWithSockets();
+    link.subscribe(() => link.close());
+    sockets[0]?.handlers.onOpen();
+    sockets[0]?.handlers.onClose(1006);
+    expect(link.getState()).toMatchObject({ phase: "ended", reason: "closed", socket: "none" });
+    expect(timers.pending.size).toBe(0);
+    for (const run of timers.runs) run();
+    expect(sockets).toHaveLength(1);
+  });
+
+  it("keeps one socket and one timer when a listener changes the room or throws", () => {
+    const { timers, sockets, link } = linkWithSockets();
+    let changed = false;
+    const unsubscribe = link.subscribe(() => {
+      if (changed) return;
+      changed = true;
+      link.changeRoom("GHJKMN");
+    });
+    sockets[0]?.handlers.onClose(1006);
+    expect(sockets.map((socket) => socket.path)).toEqual(["/api/rooms/ACDEFG", "/api/rooms/GHJKMN"]);
+    expect(link.getState()).toMatchObject({ phase: "connecting", target: "GHJKMN" });
+    expect(timers.pending.size).toBe(1);
+    unsubscribe();
+    link.subscribe(() => {
+      throw new Error("a broken screen");
+    });
+    expect(() => sockets[1]?.handlers.onClose(1006)).toThrow("a broken screen");
+    expect(link.getState().phase).toBe("reconnecting");
+    expect(timers.pending.size).toBe(1);
   });
 
   it("takes callbacks that arrive while openSocket is still running", () => {
@@ -124,7 +183,6 @@ describe("the shell around the reducer", () => {
       key: KEY,
       name: "Ala",
       revision: 1,
-      protocol: ROOM.PROTOCOL,
     });
     expect(sent).toHaveLength(1);
     expect(hello(sent[0] ?? "")).toMatchObject({ type: "hello" });

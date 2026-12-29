@@ -155,7 +155,6 @@ function wire(made: Awaited<ReturnType<typeof makeRoomByApi>>) {
     key: KEY1,
     name: "Ala",
     revision: CHALLENGE_REVISION,
-    protocol: ROOM.PROTOCOL,
   });
 
   const advance = async (ms: number): Promise<void> => {

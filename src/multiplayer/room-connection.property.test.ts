@@ -220,7 +220,6 @@ function history(seed: number): number {
     key: KEY,
     name: "Ala",
     revision: 1,
-    protocol: ROOM.PROTOCOL,
   });
   linkRef.current = link;
 

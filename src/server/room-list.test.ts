@@ -190,6 +190,13 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+/** Opens a socket with this code and says nothing on it. */
+const openAt = (world: ReturnType<typeof apiWorld>, code: string, atMs: number, network = "203.0.113.9") => {
+  vi.setSystemTime(atMs);
+  const headers = { Upgrade: "websocket", Origin: ORIGIN, "CF-Connecting-IP": network };
+  return withUpgradeResponse(() => worker.fetch(new Request(`${ORIGIN}/api/rooms/${code}`, { headers }), world.env));
+};
+
 describe("listed rooms", () => {
   it("lists open and closed rooms but not hidden ones, and never gives a closed room's code", async () => {
     const world = apiWorld();
@@ -382,6 +389,37 @@ describe("listed rooms", () => {
     expect(storedRecord(roomOf(world, made.id).ctx)?.["players"]).toHaveLength(1);
   });
 
+  it("keeps silent strangers with an old code from the room's places and rows", async () => {
+    const world = apiWorld();
+    const made = await makeRoom(world, { access: "closed", places: 2 });
+    const host = await joinAt(world, made.id, made.code, KEY1, "Ala", T0 + 10);
+    const { ctx, room } = roomOf(world, made.id);
+    vi.setSystemTime(T0 + 20);
+    await room.webSocketMessage(wsOf(host), JSON.stringify({ type: "newCode" }));
+    await settleBackground(ctx);
+    const newCode = field(field(wsOf(host).lastMessage(), "view"), "code");
+    if (typeof newCode !== "string") throw new TypeError("no code in the view");
+    // The alarm of the leader's own hello has rung, so only the idle end is ahead.
+    const start = T0 + 20_000;
+    vi.setSystemTime(start);
+    await room.alarm();
+    const rowsBefore = ctx.rowsWritten;
+    const alarmBefore = ctx.alarmMs;
+    expect((await openAt(world, made.code, start + 1000)).status).toBe(101);
+    // The refused hello of another stranger is a turn; it must not pay for the silent one's deadline.
+    const stranger = await joinAt(world, made.id, made.code, "D".repeat(43), "Jan", start + 1100);
+    expect(stranger.accepted).toBe(false);
+    expect((await openAt(world, made.code, start + 1200)).status).toBe(101);
+    expect((await openAt(world, made.code, start + 1300)).status).toBe(429);
+    expect(ctx.rowsWritten).toBe(rowsBefore);
+    expect(ctx.alarmMs).toBe(alarmBefore);
+    // Those who know the code of today still get in, and the late strangers go when the next one knocks.
+    expect((await openAt(world, made.code, start + 12_000)).status).toBe(101);
+    expect(ctx.rowsWritten).toBe(rowsBefore);
+    const friend = await joinAt(world, made.id, newCode, KEY2, "Ola", start + 12_100);
+    expect(friend.accepted).toBe(true);
+  });
+
   it("takes a top-up for the living code typed in lower case", async () => {
     const world = apiWorld();
     const made = await makeRoom(world, { access: "closed", places: 2 });
@@ -417,25 +455,14 @@ describe("listed rooms", () => {
     const rowsBefore = room.ctx.rowsWritten;
     const grantsBefore = world.allowance.grants.length;
     const meterBefore = meterOf(room.ctx);
-    const openOldCode = async (atMs: number, network: string) => {
-      vi.setSystemTime(atMs);
-      return withUpgradeResponse(() =>
-        worker.fetch(
-          new Request(`${ORIGIN}/api/rooms/${made.code}`, {
-            headers: { Upgrade: "websocket", Origin: ORIGIN, "CF-Connecting-IP": network },
-          }),
-          world.env,
-        ),
-      );
-    };
-    const first = await openOldCode(T0 + 30, "203.0.113.9");
+    const first = await openAt(world, made.code, T0 + 30, "203.0.113.9");
     expect(first.status).toBe(101);
     expect(room.ctx.rowsWritten).toBe(rowsBefore);
     expect(world.allowance.grants.length).toBe(grantsBefore);
     expect(meterOf(room.ctx)).toEqual(meterBefore);
-    const second = await openOldCode(T0 + 31, "203.0.113.10");
+    const second = await openAt(world, made.code, T0 + 31, "203.0.113.10");
     expect(second.status).toBe(101);
-    const third = await openOldCode(T0 + 32, "203.0.113.11");
+    const third = await openAt(world, made.code, T0 + 32, "203.0.113.11");
     expect(third.status).toBe(429);
     expect(await third.json()).toEqual({ error: "tooMany" });
     expect(room.ctx.rowsWritten).toBe(rowsBefore);

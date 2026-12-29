@@ -23,8 +23,8 @@ import {
   type UnbanMessage,
   type UnsilenceMessage,
 } from "../multiplayer/room-protocol";
-import type { RoomEvent } from "../multiplayer/room";
-import { ROOM } from "../multiplayer/room-rules";
+import type { RoomEvent, RoomState } from "../multiplayer/room";
+import { isRoomId, ROOM } from "../multiplayer/room-rules";
 
 /** How long a new connection has to send its hello. */
 export const HELLO_DEADLINE_MS = 10_000;
@@ -198,16 +198,34 @@ export interface SocketState {
   readonly session: ConnectionState | null;
 }
 
-/** Whether one more socket may be accepted into a room with `places` places and these sockets. */
-export function canAcceptConnection(sockets: readonly SocketState[], places: number = ROOM.DEFAULT_PLACES): boolean {
+/** Whether the connection came by a code the room no longer has. */
+export const cameByOldCode = (cameBy: string | null, code: string): boolean =>
+  cameBy !== null && !isRoomId(cameBy) && cameBy !== code;
+
+/** Whether the connection is past its time to say hello. */
+export const helloOverdue = (session: ConnectionState, nowMs: number): boolean =>
+  session.player === null && nowMs - session.openedAtMs > HELLO_DEADLINE_MS;
+
+/**
+ * Whether one more socket may be accepted into the room. Sockets that came by an old code have a small limit of
+ * their own, so they never take the places of those who know the code or the list id of today.
+ */
+export function canAcceptConnection(
+  sockets: readonly SocketState[],
+  room: Pick<RoomState, "places" | "code">,
+  cameBy: string | null,
+): boolean {
+  const old = cameByOldCode(cameBy, room.code);
   const open = sockets.filter((socket) => socket.open);
   const closing = sockets.length - open.length;
-  if (closing >= ROOM.MAX_CLOSING_SOCKETS) return false;
+  if (closing >= (old ? ROOM.MAX_CLOSING_SOCKETS / 2 : ROOM.MAX_CLOSING_SOCKETS)) return false;
   if (open.length >= ROOM.MAX_SOCKETS) return false;
   const pending = open.filter(
-    (socket) => socket.session === null || !(socket.session.hello || socket.session.player !== null),
+    ({ session }) =>
+      (session === null || !(session.hello || session.player !== null)) &&
+      cameByOldCode(session?.cameBy ?? null, room.code) === old,
   ).length;
-  return pending < places;
+  return pending < (old ? ROOM.MAX_OLD_CODE_SOCKETS : room.places);
 }
 
 const messageBytes = (message: string | ArrayBuffer): number =>

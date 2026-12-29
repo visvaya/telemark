@@ -39,6 +39,7 @@ import {
   PING_RESPONSE,
   PING_TEXT,
   ROOM_CLOSE_CODES,
+  cameByOldCode,
   canAcceptConnection,
   closeSession,
   openSession,
@@ -68,6 +69,7 @@ import {
 import { handleFetch } from "./worker-entry";
 import {
   alarmTimeOf,
+  closeOverdue,
   broadcastNotices,
   broadcastTurn,
   flushAttachments,
@@ -292,7 +294,10 @@ export class MultiplayerRoom extends DurableObject {
     }
     if (initial.ended) return refusal("notFound");
     if (request.headers.get("Upgrade")?.toLowerCase() !== "websocket") return refusal("badRequest");
-    if (!canAcceptConnection(this.#socketStates(), initial.places)) return refusal("tooMany");
+    // The code or the list id the connection comes by; a code may be typed in small letters.
+    const cameBy = pathName !== null && isRoomId(pathName) ? pathName : readRoomCode(pathName);
+    closeOverdue(this.#connections(), Date.now());
+    if (!canAcceptConnection(this.#socketStates(), initial, cameBy)) return refusal("tooMany");
     const network = request.headers.get(ROOM_NETWORK_HEADER);
     if (network === null || network === "") return refusal("failed");
     const networkHash = await hmacNetwork(initial.networkKey, network);
@@ -301,7 +306,7 @@ export class MultiplayerRoom extends DurableObject {
       if (state === null || state.ended) return { refusal: refusal("notFound") } as const;
       if (pathName !== null && isRoomId(pathName) && state.access !== "open")
         return { refusal: refusal("notFound") } as const;
-      if (!canAcceptConnection(this.#socketStates(), state.places)) return { refusal: refusal("tooMany") } as const;
+      if (!canAcceptConnection(this.#socketStates(), state, cameBy)) return { refusal: refusal("tooMany") } as const;
       return { state } as const;
     };
     const first = fresh();
@@ -309,12 +314,10 @@ export class MultiplayerRoom extends DurableObject {
     let state = first.state;
     // A retired code can bring back a player of the room and admits nobody new at hello: take no top-up and write
     // no row for a connection that may be a stranger until it says hello.
-    const cameBy = pathName !== null && isRoomId(pathName) ? pathName : readRoomCode(pathName);
-    const staleCode = (one: RoomState): boolean => cameBy !== null && !isRoomId(cameBy) && cameBy !== one.code;
     const nowMs = Date.now();
     const today = utcDayOf(nowMs);
     const left = state.meter.granted - state.meter.spent;
-    const topUp = !staleCode(state) && (state.meter.day !== today || left < ROOM.LOW_ROWS);
+    const topUp = !cameByOldCode(cameBy, state.code) && (state.meter.day !== today || left < ROOM.LOW_ROWS);
     let rows = 0;
     if (topUp) {
       try {
@@ -334,7 +337,7 @@ export class MultiplayerRoom extends DurableObject {
     const [client, server] = [pair[0], pair[1]];
     const acceptedAtMs = Date.now();
     const session = openSession(acceptedAtMs, networkHash, cameBy);
-    const alarmAt = staleCode(state)
+    const alarmAt = cameByOldCode(cameBy, state.code)
       ? state.alarmAtMs
       : this.#alarmAt(nextState, acceptedAtMs, this.#connections(), session);
     const committed = this.#storage.commit(state, nextState, alarmAt, false, acceptedAtMs);

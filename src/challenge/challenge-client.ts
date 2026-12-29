@@ -12,7 +12,7 @@ import {
 } from "./protocol";
 
 /** A request that has no answer after this long counts as one without a network. */
-export const ANSWER_TIMEOUT_MS = 10_000;
+const ANSWER_TIMEOUT_MS = 10_000;
 
 /** Why the game got no value: the server's refusal, or no answer it can use. */
 export type ClientError = ChallengeError | "offline";
@@ -29,14 +29,7 @@ export type Send = (url: string, init: RequestInit) => Promise<Response>;
 
 const OFFLINE = { ok: false, error: "offline" } as const;
 
-/** Whether a word is one of the server's refusals. */
-export const isError = (v: unknown): v is ChallengeError => typeof v === "string" && Object.hasOwn(CHALLENGE_ERRORS, v);
-
-/** The headers of a request: JSON when it posts, and the player's key when it has one. */
-export const requestHeaders = (key: string | null, json: boolean): Record<string, string> => ({
-  ...(json ? { "Content-Type": "application/json" } : {}),
-  ...(key === null ? {} : { Authorization: `Bearer ${key}` }),
-});
+const isError = (v: unknown): v is ChallengeError => typeof v === "string" && Object.hasOwn(CHALLENGE_ERRORS, v);
 const isNumber = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
 const isText = (v: unknown): v is string => typeof v === "string";
 const isFlag = (v: unknown): v is boolean => typeof v === "boolean";
@@ -100,7 +93,8 @@ function replayOf(v: unknown): Replay | null {
 }
 
 interface Ask {
-  /** The path under the address of the challenge. */
+  /** The address the path is under; the one of the challenge when left out. */
+  api?: string;
   path: string;
   key: string | null;
   /** What is posted; a request without it reads. */
@@ -108,11 +102,15 @@ interface Ask {
 }
 
 /** One request, its answer read with `parse`, which gives null for a body of another shape. */
-async function ask<T>(send: Send, { path, key, body }: Ask, parse: (v: unknown) => T | null): Promise<Answer<T>> {
+export async function ask<T>(
+  send: Send,
+  { api = CHALLENGE_API_PATH, path, key, body }: Ask,
+  parse: (v: unknown) => T | null,
+): Promise<Answer<T>> {
   const abort = new AbortController();
   const timer = setTimeout(() => abort.abort(), ANSWER_TIMEOUT_MS);
   try {
-    const response = await send(`${CHALLENGE_API_PATH}/${path}`, {
+    const response = await send(`${api}/${path}`, {
       method: body === undefined ? "GET" : "POST",
       headers: {
         ...(body === undefined ? {} : { "Content-Type": "application/json" }),
