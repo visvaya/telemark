@@ -1,3 +1,4 @@
+import { messages as UI_TEXT } from "../src/text/locales/pl";
 import { button, openJumpControls, openJumpFromStart, openMenu, press, TEXT } from "./support/app";
 import { expect, test } from "./support/fixtures";
 
@@ -26,6 +27,16 @@ test("with storage refused the game warns, and plays and keeps its settings for 
   });
 
   await openMenu(page);
+  await expect(page.getByText(NOT_SAVED)).toBeVisible();
+
+  // The outfit screen does not say a change is saved when the browser stores nothing.
+  await press(button(page, TEXT.outfit), traits);
+  await expect(page.getByText(UI_TEXT.outfit.savedNote)).toHaveCount(0);
+  const notStored = page.getByText(UI_TEXT.screenBar.notStored);
+  await expect(notStored).toHaveCount(1);
+  // The outfit screen hides the note on a phone, where only the parts and colours are shown.
+  expect(await notStored.isVisible()).toBe(traits.desktop);
+  await press(button(page, TEXT.back), traits);
   await expect(page.getByText(NOT_SAVED)).toBeVisible();
 
   await openJumpFromStart(page, traits);

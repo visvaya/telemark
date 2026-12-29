@@ -67,8 +67,13 @@ test("the last jump plays again to the same landing, pauses on a press of the pi
   await press(button(page, TEXT.watchReplay), traits);
   await expect(announcement(page)).toHaveText(/^Powtórka skoku\./);
 
-  // Paused at once: the replay stays before the gate as long as it is held.
+  // Paused at once: the replay stays before the gate as long as it is held, and its button says resume.
+  const pauseRow = page.locator(".replay-controls .replay-actions .row").first();
+  await expect(pauseRow).toHaveText("Pauza");
+  await expect(page.locator(".replay-controls .replay-note")).toHaveAttribute("role", "status");
+  await expect(page.locator(".replay-controls .replay-note")).toHaveText("");
   await pressPicture(page, traits);
+  await expect(pauseRow).toHaveText("Wznów");
   // oxlint-disable-next-line playwright/no-wait-for-timeout -- the point is that the replay has not moved in this time
   await page.waitForTimeout(PAUSE_HOLD_MS);
   await expect(announcement(page)).toHaveText(/^Powtórka skoku\./);
@@ -82,6 +87,7 @@ test("the last jump plays again to the same landing, pauses on a press of the pi
   await slider.fill("1");
   await expect(slider).toHaveAttribute("aria-valuetext", /^0,0 s z /);
   await pressPicture(page, traits);
+  await expect(pauseRow).toHaveText("Pauza");
 
   await expect(announcement(page)).toContainText(`Lądowanie: ${landed.distance ?? ""} metra`, {
     timeout: TOUCHDOWN_TIMEOUT_MS,

@@ -3,7 +3,14 @@ import { DEFAULT_COMPETITION_SETTINGS, type JumpScore } from "../game/competitio
 import { startRun, withNextRound, withScore, type CompetitionRun } from "../game/competition-run";
 import { keptOf, type SavedContest } from "../game/contest-save";
 import { OWN_HILLS } from "../game/hill-choice";
-import { contestDescription, contestMenuLine, missingHillIds, missingHillsMessage } from "./contest-description";
+import {
+  competitionTitle,
+  contestDescription,
+  contestMenuLine,
+  missingHillIds,
+  missingHillsMessage,
+  savedHeading,
+} from "./contest-description";
 
 const score: JumpScore = { distanceM: 90, points: 60, fell: false };
 
@@ -22,6 +29,21 @@ function inSecondRound(run: CompetitionRun): CompetitionRun {
   while (out.roundStarted) out = withScore(out, score);
   return withNextRound(out);
 }
+
+describe("the title of a competition", () => {
+  it("is the kind of a single competition and the cup of a cup", () => {
+    expect(competitionTitle(false, false)).toBe("Indywidualne");
+    expect(competitionTitle(true, false)).toBe("Drużynowe");
+    expect(competitionTitle(false, true)).toBe("Puchar Świata");
+    expect(competitionTitle(true, true)).toBe("Puchar Drużynowy");
+  });
+
+  it("heads a kept single individual competition by its kind", () => {
+    const hill = OWN_HILLS[0];
+    if (!hill) throw new Error("no hill");
+    expect(savedHeading(contest([hill.id]))).toBe("Indywidualne");
+  });
+});
 
 describe("the line of a kept competition", () => {
   const hill = OWN_HILLS[0];

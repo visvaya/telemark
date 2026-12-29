@@ -1,4 +1,3 @@
-import { readFile } from "node:fs/promises";
 import type { Page } from "@playwright/test";
 import { OWN_HILL_SPECS } from "../src/hills/own-hills";
 import { messages as UI_TEXT } from "../src/text/locales/pl";
@@ -28,7 +27,11 @@ import {
   endsDrawn,
   goOnAfterJump,
   hillBox,
+  holdFileRead,
+  openJapaneseFullField,
+  openSetupWithCupFile,
   ownHill,
+  releaseFileRead,
   setUp,
   startCpuCup,
   twoOwnHills,
@@ -44,6 +47,8 @@ const SKIP = /^Pomiń/;
 const MENU_LINE = "Puchar Świata, 1/2";
 /** From this width of the window the standings of a cup have a column of wins. */
 const WINS_COLUMN_PX = 600;
+/** The widths the board is checked at, from the narrowest phone to a computer, both sides of each breakpoint. */
+const BOARD_WIDTHS = [320, 360, 390, 430, 599, 600, 759, 760, 1280] as const;
 
 /** The safe answer of the question before leaving a competition. */
 const backButton = (page: Page) => page.getByRole("button", { name: "Wróć do zawodów", exact: true });
@@ -231,7 +236,7 @@ test("a competition of one player and computer jumpers not watched runs to its r
   await expectBoard(page, 5);
   await expect(page.locator(".contest-row").first()).toContainText("1.");
   // The focus rests on the result, not on the button that replaces it: one Enter keeps the finished competition.
-  const heading = page.getByRole("heading", { name: "Puchar Świata", level: 1 });
+  const heading = page.getByRole("heading", { name: TEXT.individual, level: 1 });
   await expect(heading).toBeFocused();
   await expect(heading).toHaveAccessibleDescription(FINAL);
   await page.keyboard.press("Enter");
@@ -777,29 +782,6 @@ test("a cup goes on after the page is loaded again, and a new one asks first", a
   await expect(keptLines(page)).toHaveCount(0);
 });
 
-/**
- * A cup started, taken on by `goOn` and saved to a file; the page then has no competition kept, and the setup screen
- * is open.
- */
-async function openSetupWithCupFile(page: Page, traits: DeviceTraits, goOn = async (): Promise<void> => {}) {
-  // The file comes as a download on every device, so the test can take it.
-  await page.addInitScript(() => Object.defineProperty(navigator, "canShare", { value: undefined }));
-  await openMenu(page);
-  await startCpuCup(page, traits);
-  const board = await page.locator(".contest-table").innerText();
-  await goOn();
-  const [download] = await Promise.all([page.waitForEvent("download"), press(button(page, "Zapisz do pliku"), traits)]);
-  expect(download.suggestedFilename()).toMatch(/^telemark-zawody_\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}\.json$/);
-  const text = await readFile(await download.path());
-
-  await page.evaluate(() => localStorage.clear());
-  await reloadGame(page);
-  await expect(keptLines(page)).toHaveCount(0);
-  await openCompetitionSetup(page, traits);
-  const file = { name: download.suggestedFilename(), mimeType: "application/json", buffer: text };
-  return { board, file, input: page.getByLabel("Wczytaj z pliku") };
-}
-
 test("a cup saved to a file goes on from it on a page without it", async ({ page, traits }) => {
   const { board, file, input } = await openSetupWithCupFile(page, traits);
   await input.setInputFiles({ name: "broken.json", mimeType: "application/json", buffer: Buffer.from("{") });
@@ -827,39 +809,23 @@ test("a competition file that is slow to read does not start the competition onc
 }) => {
   const { file, input } = await openSetupWithCupFile(page, traits);
   // The file arrives only when the test lets it, as one from a slow source does.
-  await page.evaluate(() => {
-    Blob.prototype.text = function slow(this: Blob) {
-      return new Promise<string>((resolve) => {
-        Reflect.set(globalThis, "releaseFile", () => resolve(new Response(this).text()));
-      });
-    };
-  });
+  await holdFileRead(page);
   await input.setInputFiles(file);
   await backToMenu(page, traits);
   await press(button(page, TEXT.training), traits);
   await expect(page.getByRole("heading", { name: TEXT.hillListTitle })).toBeVisible();
-  await page.evaluate(() => {
-    const release: unknown = Reflect.get(globalThis, "releaseFile");
-    if (typeof release === "function") Reflect.apply(release, undefined, []);
-  });
+  await releaseFileRead(page);
   await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
   await expect(page.getByRole("heading", { name: TEXT.hillListTitle })).toBeVisible();
   await expect(page.getByRole("table")).toHaveCount(0);
 });
 
-test("every name of a full field stays whole at 320, 390 and 1280 px", async ({ page, traits }) => {
+test("every name of a full field stays whole at the nine widths, in Japanese", async ({ page, traits }) => {
   test.skip(!traits.desktop, "the widths are set by the test");
-  await openMenu(page);
-  await openCompetitionSetup(page, traits);
-  const players = Array.from({ length: 7 }, (_v, i) => `Gracz ${i + 2}`);
-  const rivals = ["Florian Hasenauer", "Tomasz Wierzbicki", "Jonas Kellerhals", "Mikael Sundqvist"];
-  await setUp(page, traits, Object.fromEntries([...players, ...rivals].map((name) => [name, true])));
-  await press(button(page, TEXT.contestStart), traits);
-  await expect(page.getByRole("button", { name: "Cała tabela" })).toBeVisible();
-  await press(button(page, "Cała tabela"), traits);
+  await openJapaneseFullField(page, traits);
   await expect(page.locator(".contest-row")).toHaveCount(16);
   const problems: string[] = [];
-  for (const width of [320, 390, 1280]) {
+  for (const width of BOARD_WIDTHS) {
     await page.setViewportSize({ width, height: 900 });
     for (const problem of await layoutProblems(page)) problems.push(`${width} px: ${problem}`);
     const names = page.locator(".contest-row .contest-who");
@@ -869,21 +835,15 @@ test("every name of a full field stays whole at 320, 390 and 1280 px", async ({ 
   expect(problems).toEqual([]);
 });
 
-test("the widest usual distance and total fit their columns, so the board does not move when jumps come in", async ({
+test("the widest usual distance and total fit their columns at all nine widths, in Japanese", async ({
   page,
   traits,
 }) => {
   test.skip(!traits.desktop, "the widths are set by the test");
-  await openMenu(page);
-  await openCompetitionSetup(page, traits);
-  const players = Array.from({ length: 7 }, (_v, i) => `Gracz ${i + 2}`);
-  const rivals = ["Florian Hasenauer", "Tomasz Wierzbicki", "Jonas Kellerhals", "Mikael Sundqvist"];
-  await setUp(page, traits, Object.fromEntries([...players, ...rivals].map((name) => [name, true])));
-  await press(button(page, TEXT.contestStart), traits);
-  const widths = [320, 390, 1280];
+  await openJapaneseFullField(page, traits);
   const columns = async (): Promise<string[]> => {
     const all: string[] = [];
-    for (const width of widths) {
+    for (const width of BOARD_WIDTHS) {
       await page.setViewportSize({ width, height: 900 });
       const cells = await page
         .locator(".contest-row")

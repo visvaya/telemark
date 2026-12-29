@@ -85,6 +85,23 @@ describe("the volume in the menu of the jump", () => {
   });
 });
 
+describe("the keys in the menu of the jump", () => {
+  it("stand at the right end of their rows on a computer, small and white", () => {
+    const shown = menu({});
+    expect(shown).toContain(`<span class="row-value row-key">${UI_TEXT.jumpScreen.resumeKey}</span>`);
+    expect(shown).toContain(`<span class="row-value row-key">${UI_TEXT.jumpScreen.againKey}</span>`);
+    expect(shown).toContain(`<span class="row-value row-key">${UI_TEXT.jumpScreen.watchKey}</span>`);
+    expect(shown).toContain(`<span class="row-value row-key">${UI_TEXT.jumpScreen.keepKey}</span>`);
+  });
+
+  it("are not shown on a touch screen", () => {
+    const shown = menu({ touch: true });
+    expect(shown).not.toContain("row-key");
+    expect(shown).not.toContain(UI_TEXT.jumpScreen.resumeKey);
+    expect(shown).not.toContain(UI_TEXT.jumpScreen.againKey);
+  });
+});
+
 describe("the switch of the replay's slider", () => {
   it("is in the menu of the player's replay", () => {
     const { label, value } = splitRowText(UI_TEXT.settings.replays.sliderOn);

@@ -4,6 +4,12 @@ import { UI_TEXT } from "../text/ui-text";
 
 const T = () => UI_TEXT.competition;
 
+/** The title of a competition: a single one by its kind, a cup by the kind of cup. */
+export function competitionTitle(team: boolean, cup: boolean): string {
+  if (team) return cup ? T().teamCupTitle : T().kinds.team;
+  return cup ? T().cupTitle : T().kinds.individual;
+}
+
 /**
  * The hill ids of the kept competition that this device does not have, each once, in schedule order.
  * @internal Exported for tests and tools; the game does not import it.
@@ -39,7 +45,7 @@ export function contestDescription(contest: SavedContest, hills: readonly HillCh
   const state = cup.competition;
   const round = state.finished ? T().keptFinal : T().round(state.round);
   if (total > 1) {
-    const title = state.team === undefined ? T().cupTitle : T().teamCupTitle;
+    const title = competitionTitle(state.team !== undefined, true);
     if (place === "end") return T().keptLine([title, T().keptOver]);
     if (place === "standings") return T().keptLine([title, T().keptStandings(cup.points.length, total)]);
     return T().keptLine([title, T().keptCompetition(cup.index + 1, total), round]);
@@ -60,7 +66,7 @@ export function contestMenuLine(contest: SavedContest, hills: readonly HillChoic
   const state = cup.competition;
   const round = state.finished ? T().keptFinal : T().round(state.round);
   if (total > 1) {
-    const title = state.team === undefined ? T().cupTitle : T().teamCupTitle;
+    const title = competitionTitle(state.team !== undefined, true);
     if (place === "end") return `${title}${UI_TEXT.punctuation.list}${T().keptOver}`;
     if (place === "standings") {
       return `${title}${UI_TEXT.punctuation.list}${T().keptStandings(cup.points.length, total)}`;
@@ -85,8 +91,7 @@ function savedHillLabel(contest: SavedContest, hills: readonly HillChoice[]): st
 export function savedHeading(contest: SavedContest): string {
   const team = contest.cup.competition.team !== undefined;
   const total = contest.cup.schedule.length;
-  if (!team) return T().cupTitle;
-  return total > 1 ? T().teamCupTitle : T().kinds.team;
+  return competitionTitle(team, total > 1);
 }
 
 /** Where a kept cup stands, as a short count for the question that offers to replace it ("4 z 13"). */

@@ -5,15 +5,18 @@ import type { SavedContest } from "../game/contest-save";
 import type { HillChoice } from "../game/hill-choice";
 import { UI_TEXT } from "../text/ui-text";
 import { ChoiceRow } from "./abandon-question";
-import { resumeDescription, savedHeading } from "./contest-description";
+import { competitionTitle, resumeDescription, savedHeading } from "./contest-description";
 import { ScreenFrame } from "./screen-frame";
 import { useEntryFocus } from "./use-entry-focus";
 import { useNote } from "./use-note";
 
 const T = () => UI_TEXT.competition;
 
-/** What fits in the bottom bar of a state screen: the save on this device. */
-const saveBar = () => ({ name: UI_TEXT.screenBar.save, value: UI_TEXT.screenBar.onThisDevice });
+/** What fits in the bottom bar of a state screen: the save on this device, or that nothing is stored. */
+const saveBar = (saveKept: boolean) => ({
+  name: UI_TEXT.screenBar.save,
+  value: saveKept ? UI_TEXT.screenBar.onThisDevice : UI_TEXT.screenBar.notStored,
+});
 
 /** The screen of a kept competition: resume it, start a new one, or go back to the menu. */
 export function ContestResumeScreen({
@@ -24,6 +27,7 @@ export function ContestResumeScreen({
   onNew,
   onBack,
   focusOnEntry,
+  saveKept,
 }: {
   kind: CompetitionKind;
   saved: SavedContest;
@@ -33,20 +37,20 @@ export function ContestResumeScreen({
   onNew: () => void;
   onBack: () => void;
   focusOnEntry: boolean;
+  /** Whether the browser keeps the save across visits. */
+  saveKept: boolean;
 }) {
   const headingRef = useRef<HTMLHeadingElement>(null);
   useEntryFocus(headingRef, focusOnEntry);
   const [message, setMessage] = useNote("");
   return (
-    <ScreenFrame title={T().kinds[kind]} headingRef={headingRef} bottom={saveBar()}>
+    <ScreenFrame title={T().kinds[kind]} headingRef={headingRef} bottom={saveBar(saveKept)}>
       <div className="contest-state">
         <h2 className="screen-subtitle contest-state-title">{savedHeading(saved)}</h2>
         <p className="note contest-state-line">{resumeDescription(saved, hills)}</p>
-        {message !== "" && (
-          <p className="note error" role="status">
-            {message}
-          </p>
-        )}
+        <p className="note error" role="status">
+          {message}
+        </p>
         <div className="contest-state-actions">
           <button
             type="button"
@@ -77,6 +81,7 @@ export function ContestReplaceScreen({
   onSaved,
   onBack,
   focusOnEntry,
+  saveKept,
 }: {
   kind: CompetitionKind;
   /** The saved competition as the question names it, with its place. */
@@ -87,11 +92,13 @@ export function ContestReplaceScreen({
   onSaved: () => void;
   onBack: () => void;
   focusOnEntry: boolean;
+  /** Whether the browser keeps the save across visits. */
+  saveKept: boolean;
 }) {
   const noRef = useRef<HTMLButtonElement>(null);
   useEntryFocus(noRef, focusOnEntry);
   return (
-    <ScreenFrame title={T().kinds[kind]} bottom={saveBar()}>
+    <ScreenFrame title={T().kinds[kind]} bottom={saveBar(saveKept)}>
       <div className="contest-state" role="group" aria-labelledby="replace-question-title">
         <h2 className="screen-subtitle contest-state-title" id="replace-question-title">
           {T().replaceTitle}
@@ -112,7 +119,7 @@ export function ContestReplaceScreen({
 /** The title and the line of the competition that the leaving question talks about. */
 function leaveText(run: CompetitionRun): { title: string; line: string } {
   const state = competitionOf(run);
-  const title = state.team === undefined ? T().cupTitle : isCup(run) ? T().teamCupTitle : T().kinds.team;
+  const title = competitionTitle(state.team !== undefined, isCup(run));
   const hill = UI_TEXT.hillLabel(run.hill.name, run.hill.kPointM);
   const place = isCup(run)
     ? T().keptCompetition(run.cup.index + 1, run.cup.schedule.length)
@@ -129,18 +136,21 @@ export function ContestLeaveScreen({
   onLeave,
   onEnd,
   focusOnEntry,
+  saveKept,
 }: {
   run: CompetitionRun;
   onBack: () => void;
   onLeave: () => void;
   onEnd: () => void;
   focusOnEntry: boolean;
+  /** Whether the browser keeps the save across visits. */
+  saveKept: boolean;
 }) {
   const backRef = useRef<HTMLButtonElement>(null);
   useEntryFocus(backRef, focusOnEntry);
   const { title, line } = leaveText(run);
   return (
-    <ScreenFrame title={title} bottom={saveBar()}>
+    <ScreenFrame title={title} bottom={saveBar(saveKept)}>
       <div className="contest-state" role="group" aria-labelledby="leave-question-title">
         <h2 className="screen-subtitle contest-state-title" id="leave-question-title">
           {T().abandonQuestion}

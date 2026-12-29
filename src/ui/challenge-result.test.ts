@@ -76,6 +76,11 @@ describe("the result of a challenge jump", () => {
     expect(shown).toContain(UI_TEXT.challenge.bestJump);
   });
 
+  it("keeps the status region for copying in place before its note arrives", () => {
+    const shown = result();
+    expect(shown).toContain('<p class="note" role="status"></p>');
+  });
+
   it("offers the next jump as its main action, with the attempt number, while attempts are left", () => {
     const shown = result();
     expect(shown).toMatch(

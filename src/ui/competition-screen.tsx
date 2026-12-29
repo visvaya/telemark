@@ -10,6 +10,7 @@ import type { CountryCode } from "../render/flags";
 import { UI_TEXT } from "../text/ui-text";
 import { boardSlice } from "./board-rows";
 import { chosenOf, competitorCountry, competitorName, rivalsOf, teamCountry, teamName } from "./competition-names";
+import { competitionTitle } from "./contest-description";
 import { ContestFileButton } from "./contest-file-button";
 import { PlaceHead, PlayerArrow, SkippedRow } from "./contest-parts";
 import { FlagIcon } from "./flag-icon";
@@ -43,8 +44,6 @@ interface Props {
   onMenu: () => void;
   /** Out of a competition under way: to the menu with it kept, or ended. */
   onLeave: () => void;
-  /** Kept for callers of the earlier board; the leaving question is a screen of its own now. */
-  onFinish?: (() => void) | undefined;
   focusOnEntry: boolean;
   /** Whether the board writes distances in half metres, as DSJ2 does. */
   halfMetres: boolean;
@@ -84,11 +83,14 @@ function JumpCell({
   rule,
   halfMetres,
   roundClass,
+  showPoints = false,
 }: {
   score: JumpScore | null;
   rule: PointsRule;
   halfMetres: boolean;
   roundClass: string;
+  /** Whether the jump's points show beside its distance, where the table has room for them. */
+  showPoints?: boolean;
 }) {
   if (score === null) {
     return <td className={`contest-jump ${roundClass}`}>{T().noJump}</td>;
@@ -99,15 +101,28 @@ function JumpCell({
     <td className={`contest-jump ${roundClass}${fell ? " contest-fell" : ""}`}>
       {disqualified ? (
         <Disqualified />
-      ) : fell ? (
-        <span className="contest-distance">{T().fell}</span>
       ) : (
-        <span className="contest-distance">
-          {formatDistance(score.distanceM, halfMetres)}
-          <span className="contest-unit">{T().distance("")}</span>
-        </span>
+        <>
+          <span className="contest-distance">
+            {formatDistance(score.distanceM, halfMetres)}
+            <span className="contest-unit">{T().distance("")}</span>
+          </span>
+          {fell && (
+            <>
+              {" "}
+              <span className="contest-fell">{T().fell}</span>
+            </>
+          )}
+        </>
       )}
-      <span className="sr-only">{` ${formatPoints(score.points, rule)} ${T().pointsUnit}`}</span>
+      {showPoints ? (
+        <>
+          {" "}
+          <span className="contest-jump-points">{`${formatPoints(score.points, rule)} ${T().pointsUnit}`}</span>
+        </>
+      ) : (
+        <span className="sr-only">{` ${formatPoints(score.points, rule)} ${T().pointsUnit}`}</span>
+      )}
     </td>
   );
 }
@@ -473,6 +488,7 @@ function TeamMemberRow({
           rule={run.pointsRule}
           halfMetres={halfMetres}
           roundClass={`contest-jump-${round}`}
+          showPoints
         />
       ))}
       <TotalCell points={row.totalPoints} rule={run.pointsRule} />
@@ -574,7 +590,9 @@ function TeamBoard({
   return (
     <>
       <table className={`contest-table contest-team-table rounds-${rounds}`}>
-        <caption className="sr-only">{T().teams}</caption>
+        <caption id={CAPTION_ID} className="sr-only">
+          {captionOf(run)}
+        </caption>
         <thead>
           <tr>
             <PlaceHead />
@@ -625,9 +643,7 @@ function nextLabel(run: CompetitionRun): string {
 
 /** The competition's title: the kind of competition, or the cup it belongs to. */
 function titleOf(run: CompetitionRun): string {
-  const state = competitionOf(run);
-  if (state.team === undefined) return T().cupTitle;
-  return isCup(run) ? T().teamCupTitle : T().kinds.team;
+  return competitionTitle(competitionOf(run).team !== undefined, isCup(run));
 }
 
 /** The choices below the board: the way on, the whole table, leaving and saving. */

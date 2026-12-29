@@ -19,8 +19,6 @@ interface TouchPadProps {
   hints: readonly string[];
   /** Out of reach of the pointer and the keyboard while the pause controls cover the zone. */
   inert: boolean;
-  /** Kept in its place but not shown, and touches go through it. */
-  idle: boolean;
   /** After a jump, the zone shows this action in place of the steering hint. */
   action?: PadAction | undefined;
   /** The look of a hint that is not yet the main action: greyed, or the start with the cursor frame. */
@@ -58,7 +56,7 @@ function Corners() {
  * A touch zone standing in for a mouse button; dragging in it leans like the mouse. In flight the left button only
  * leans and the right one lands (`leftTouchLeansOnly`). After a jump it becomes the yellow action of the area.
  */
-export function TouchPad({ side, label, hints, inert, idle, action, look, onPress, onDrag }: TouchPadProps) {
+export function TouchPad({ side, label, hints, inert, action, look, onPress, onDrag }: TouchPadProps) {
   /** Where each finger on the zone was last, and how the screen was turned then. */
   const fingers = useRef(new Map<number, { y: number; turn: string }>());
   const release = (e: ReactPointerEvent<HTMLButtonElement>) => {
@@ -68,7 +66,6 @@ export function TouchPad({ side, label, hints, inert, idle, action, look, onPres
   const className = [
     "touch-pad",
     `touch-pad-${side}`,
-    idle && "touch-pad-idle",
     action && "touch-pad-action",
     action?.main === true && "main-action",
     look !== undefined && `touch-pad-${look}`,

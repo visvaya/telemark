@@ -111,15 +111,14 @@ function contestPlateLines(m: JumpViewModel, s: JumpSimState): string[] {
   const half = m.halfMetres === true;
   const points = m.contestDisqualification === undefined ? L.points : countedPoints(L, m.contestDisqualification);
   const after = resultAfterJump(contest, points);
-  const jumps = contest.jumpsAfter ?? contest.otherTotalsPoints.length + 1;
+  const jumps = contest.jumpsAfter;
   const lines: string[] = [];
   if (L.fallType !== 0) lines.push(UI_TEXT.hud.phase.crash);
-  if (contest.firstDistanceM !== null) {
-    const firstPoints = contest.firstPoints ?? contest.totalBeforePoints;
+  if (contest.firstDistanceM !== null && contest.firstPoints !== null) {
     lines.push(
       UI_TEXT.hud.contestFirst(
         UI_TEXT.hud.distance(formatDistance(contest.firstDistanceM, half)),
-        formatPoints(firstPoints, m.pointsRule),
+        formatPoints(contest.firstPoints, m.pointsRule),
       ),
     );
     lines.push(UI_TEXT.hud.contestSum(formatPoints(after.totalPoints, m.pointsRule)));

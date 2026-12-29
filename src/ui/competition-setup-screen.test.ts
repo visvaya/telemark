@@ -16,6 +16,8 @@ import type { SetupFolds } from "./setup-parts";
 
 const nothing = () => undefined;
 const plain = (text: string): string => text.replaceAll("&nbsp;", "\u00a0");
+const rowOf = (markup: string, id: string): string =>
+  new RegExp(`<li class="contest-entry">.*?id="${id}".*?</li>`, "su").exec(markup)?.[0] ?? "";
 
 beforeAll(() => {
   vi.stubGlobal("matchMedia", () => ({ matches: false }));
@@ -107,6 +109,17 @@ describe("the setup of an individual competition", () => {
     }
     expect(html).toContain(UI_TEXT.competition.doubleCupNote(false));
     expect(html).not.toContain(UI_TEXT.competition.secondRound);
+  });
+
+  it("shows the country's flag in a player's row once one is chosen", () => {
+    const base = DEFAULT_COMPETITION_SETTINGS;
+    const html = setup("individual", {
+      playerDetails: base.playerDetails.map((details, slot) =>
+        slot === 0 ? { ...details, country: "CH" as const } : details,
+      ),
+    });
+    expect(rowOf(html, "setup-player-0")).toContain('aria-label="Szwajcaria"');
+    expect(rowOf(setup("individual"), "setup-player-0")).not.toContain("flag-icon");
   });
 
   it("gives every rival and player its own box and a row that opens the editor", () => {

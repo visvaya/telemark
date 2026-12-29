@@ -113,6 +113,15 @@
   font-size: inherit;
 }
 
+/* On a computer the key of a row stands at its end, small and white. */
+.pause-panel .row .row-value.row-key {
+  flex: none;
+  font-size: var(--row-second-size);
+  color: var(--tone-white);
+  font-palette: --tone-white;
+  white-space: nowrap;
+}
+
 .pause-panel .row-main {
   display: flex;
   align-items: center;

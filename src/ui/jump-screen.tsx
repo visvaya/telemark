@@ -11,7 +11,7 @@ import {
 } from "react";
 import type { ContestJumpHud } from "../game/competition-board";
 import type { DisqualificationRule } from "../game/competition";
-import type { HillChoice } from "../game/hill-choice";
+import { originalHillNumber, type HillChoice } from "../game/hill-choice";
 import type { Outfit } from "../game/outfit";
 import { pickScenery } from "../game/scenery";
 import { newSeed } from "../game/training-session";
@@ -113,8 +113,6 @@ export interface ContestJump {
   onNext: () => boolean;
   /** Leaves for the menu with the competition kept, after the player chose so. */
   onLeave: () => void;
-  /** Ends the competition, after the player chose so. */
-  onEnd: () => void;
   /** What the picture shows of the competition: the points needed to lead, the total and the place after it. */
   hud: ContestJumpHud;
   /** The jumper as a hill record keeps one. */
@@ -398,30 +396,47 @@ function useReplayExport(
   loop: JumpLoopControls,
   replay: ReplayView | null,
   touch: boolean,
-): { note: ReactNode; onExport: () => void } {
-  const [note, setNote] = useState("");
+  menuOpen: boolean,
+): { note: ReactNode; canExport: boolean; onExport: () => void; clear: () => void } {
+  const [shown, setShown] = useState({ note: "", replay, menuOpen });
+  const generation = useRef(0);
+  const stale = shown.replay !== replay || shown.menuOpen !== menuOpen;
+  const clear = useCallback(() => {
+    generation.current += 1;
+    setShown({ note: "", replay, menuOpen });
+  }, [replay, menuOpen]);
+  // Another action takes the note away; an answer for a view since left is ignored.
+  if (stale) setShown({ note: "", replay, menuOpen });
+  const entryOf = () => {
+    if (replay === null) return undefined;
+    const source = replay.origin === "original" ? p.openingReplay?.entry : undefined;
+    const last = replay.origin === "own" ? loop.lastJump() : null;
+    return source ?? (last ? ownEntry("kept", p.hill, last, new Date()) : undefined);
+  };
+  const canExport =
+    replay !== null &&
+    (replay.origin === "original"
+      ? p.openingReplay?.entry !== undefined && rplExportable(p.openingReplay.entry)
+      : originalHillNumber(p.hill.id) !== null);
   const onExport = () => {
-    const last = loop.lastJump();
-    const source = replay?.origin === "original" ? p.openingReplay?.entry : undefined;
-    const entry = source ?? (last ? ownEntry("kept", p.hill, last, new Date()) : undefined);
-    if (!entry) {
-      setNote(UI_TEXT.replays.notTrue);
-      return;
-    }
-    if (!rplExportable(entry)) {
-      setNote(UI_TEXT.replays.rplNoneFit(0, 1));
-      return;
-    }
-    void handOverRpl(entry, p.hills, touch, (text) => setNote(typeset(text)));
+    const entry = entryOf();
+    if (!entry || !rplExportable(entry)) return;
+    const at = ++generation.current;
+    setShown({ note: "", replay, menuOpen });
+    void handOverRpl(entry, p.hills, touch, (text) => {
+      if (generation.current !== at) return;
+      setShown({ note: typeset(text), replay, menuOpen });
+    });
   };
   return {
-    note:
-      note === "" ? null : (
-        <p className="note replay-note" role="status">
-          {note}
-        </p>
-      ),
+    note: (
+      <p className="note replay-note" role="status">
+        {stale ? "" : shown.note}
+      </p>
+    ),
+    canExport,
     onExport,
+    clear,
   };
 }
 
@@ -655,7 +670,7 @@ function useJumpDerived(props: Props, s: ReturnType<typeof useJumpSetup>) {
     onChangeHill: openHills,
   });
   const zones = steering.controls === "touch" ? zoneActions(actions, afterJump) : {};
-  const exporter = useReplayExport(props, loop, replay, touch);
+  const exporter = useReplayExport(props, loop, replay, touch, menu.menuOpen);
   const tiltAsk = useAskAboutTilt(steering, replay === null, menu);
   const { waiting, goOn, resume } = useGoOn(menu, steering, s.canvasRef);
   const screenNote = useScreenNote(touch, replay === null, steering.tiltNote);
@@ -694,19 +709,53 @@ function replayPanel(p: {
   d: ReturnType<typeof useJumpDerived>;
 }) {
   const { props, replay, loop, s, d } = p;
+  const clear = d.exporter.clear;
   return {
     replay,
     position: loop.replayPosition,
-    onSeek: loop.seekReplay,
+    onSeek: (frame: number) => {
+      clear();
+      loop.seekReplay(frame);
+    },
     slider: s.settings.replays.slider,
-    onTogglePause: () => loop.toggleReplay(),
-    onSpeed: () => s.setReplay((view) => view && { ...view, speed: nextReplaySpeed(view.speed) }),
-    onFromStart: () => loop.restart(),
-    onKeep: replay.origin === "own" ? d.keepLast.onKeepLast : undefined,
-    onExport: d.exporter.onExport,
-    onBack: replay.origin === "own" ? () => loop.endReplay() : () => props.onOpenReplays(),
+    onTogglePause: () => {
+      clear();
+      loop.toggleReplay();
+    },
+    onSpeed: () => {
+      clear();
+      s.setReplay((view) => view && { ...view, speed: nextReplaySpeed(view.speed) });
+    },
+    onFromStart: () => {
+      clear();
+      loop.restart();
+    },
+    onKeep:
+      replay.origin === "own"
+        ? () => {
+            clear();
+            d.keepLast.onKeepLast();
+          }
+        : undefined,
+    onExport: d.exporter.canExport ? d.exporter.onExport : undefined,
+    onBack:
+      replay.origin === "own"
+        ? () => {
+            clear();
+            loop.endReplay();
+          }
+        : () => {
+            clear();
+            props.onOpenReplays();
+          },
     backLabel: replay.origin === "own" ? JUMP_TEXT().replay.end : (props.otherReplayLabel ?? JUMP_TEXT().replay.other),
-    onJumpHere: replay.origin === "original" ? () => loop.endReplay() : undefined,
+    onJumpHere:
+      replay.origin === "original"
+        ? () => {
+            clear();
+            loop.endReplay();
+          }
+        : undefined,
     note: d.exporter.note,
   };
 }
@@ -788,7 +837,6 @@ export function JumpScreen(props: Props) {
           <ScreenTouchArea
             steering={steering}
             inert={menu.menuOpen || d.waiting}
-            replaying={false}
             leftAction={d.zones.left}
             rightAction={d.zones.right}
             afterJump={d.afterJump}

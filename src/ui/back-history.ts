@@ -111,9 +111,9 @@ export function showMove(
   if (next === "contest" && (previous === "contest-jump" || previous === "cup-standings" || previous === "cup-end")) {
     return below === "contest" ? { kind: "return", depth: depth - 1 } : { kind: "replace", depth };
   }
-  // The board started over a saved competition takes the replace question's entry: a back returns to the setup
-  // under it, never to a question about a save that is gone.
-  if (next === "contest" && previous === "contest-replace") return { kind: "replace", depth };
+  // Whatever follows the replace question takes its entry: a back returns to the setup under it, never to a
+  // question about a save that is gone.
+  if (previous === "contest-replace") return { kind: "replace", depth };
   // A new setup opened over the resume screen takes its entry: a back leaves for the menu, not for the screen
   // that led into it.
   if (next === "contest-setup" && previous === "contest-resume") return { kind: "replace", depth };

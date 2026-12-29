@@ -37,6 +37,8 @@ export interface ExtraContext {
   openTeamEdit: (slot: number) => void;
   openRivalOutfit: (place: Place) => void;
   returnFocus: Partial<Record<HistoryScreen, string>>;
+  /** Whether the browser keeps the save across visits. */
+  saveKept: boolean;
   focusReturned: (screen: HistoryScreen) => void;
 }
 
@@ -82,6 +84,7 @@ function resumeScreen(screen: Extract<Screen, { kind: "contest-resume" }>, c: Ex
       onNew={() => c.navigate({ kind: "contest-setup", competitionKind: kind })}
       onBack={c.back}
       focusOnEntry={c.navigated}
+      saveKept={c.saveKept}
     />
   );
 }
@@ -100,6 +103,7 @@ function replaceScreen(screen: Extract<Screen, { kind: "contest-replace" }>, c: 
       onSaved={() => c.keepSaved(kind)}
       onBack={c.back}
       focusOnEntry={c.navigated}
+      saveKept={c.saveKept}
     />
   );
 }
@@ -161,6 +165,7 @@ export function extraContestScreen(screen: Screen, c: ExtraContext): ReactElemen
         onLeave={c.contest.leave}
         onEnd={c.contest.finish}
         focusOnEntry={c.navigated}
+        saveKept={c.saveKept}
       />
     );
   }

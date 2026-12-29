@@ -56,7 +56,8 @@ const memberRow = (scope: Page | Locator, name: string) =>
 const playerRow = (page: Page) => page.getByRole("row", { name: /Gracz 1/ });
 
 /** The team table, its jumpers' table, and the button that opens a team's jumpers. */
-const summaryTable = (page: Page) => page.getByRole("table", { name: "Drużyny", exact: true });
+const summaryTable = (page: Page) =>
+  page.getByRole("table", { name: /^(Lista startowa|Wyniki w trakcie|Wyniki po|Wyniki końcowe)/ });
 const detailTable = (page: Page) => page.getByRole("table", { name: "Skoki drużyny", exact: true });
 const teamToggle = (page: Page, team: string) =>
   summaryTable(page).getByRole("button", {
@@ -168,6 +169,7 @@ test("a team competition with unwatched rivals runs from the setup to the final 
   expect(await boardText(page)).toBe(firstBoard);
   await press(button(page, PLAYER_NEXT), traits);
   await playerJump(page, traits, 1);
+  await expect(page.getByRole("table", { name: "Wyniki po 1. serii", exact: true })).toBeVisible();
 
   // Round 2, left either at its board or in the player's jump, which follows at once when their team jumps first.
   await expect(summaryTable(page)).toBeVisible();
@@ -188,6 +190,7 @@ test("a team competition with unwatched rivals runs from the setup to the final 
   await expect(page.locator(".contest-team .contest-place")).toHaveText(places);
   // The end of a single competition: no cup to go on with.
   await expect(button(page, "Powtórz zawody")).toBeVisible();
+  await expect(page.getByRole("table", { name: "Wyniki po 2. serii", exact: true })).toBeVisible();
   await press(button(page, "Menu główne"), traits);
   await press(page.getByRole("button", { name: LEAVE_END }), traits);
   await expect(keptLines(page)).toHaveCount(0);
@@ -198,6 +201,7 @@ test("a team competition with watched jumps goes on in the middle of the first r
   await openTeamSetup(page, traits);
   await setUp(page, traits, { "Oglądaj skoki komputera": true });
   await press(button(page, TEXT.contestStart), traits);
+  await expect(page.getByRole("table", { name: "Lista startowa", exact: true })).toBeVisible();
   await expectTeamBoard(page);
 
   await firstJump(page, traits);

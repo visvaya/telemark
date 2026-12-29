@@ -2,7 +2,7 @@ import { useRef, type ChangeEvent, type ReactElement, type RefObject } from "rea
 import { participantCount, type CompetitionKind, type CompetitionSettings } from "../game/competition";
 import { cupSchedule } from "../game/cup";
 import type { HillChoice } from "../game/hill-choice";
-import { DEFAULT_OUTFIT, type Outfit } from "../game/outfit";
+import type { Outfit } from "../game/outfit";
 import type { HillRecord } from "../storage/save-data";
 import { UI_TEXT } from "../text/ui-text";
 import { IndividualSetup } from "./individual-setup";
@@ -11,6 +11,7 @@ import { HillsSection, RulesSection } from "./setup-sections";
 import type { SetupFolds } from "./setup-parts";
 import { TeamSetup } from "./team-setup";
 import { useFocusReturn } from "./use-focus-return";
+import { useLatest } from "./use-latest";
 import { useMediaQuery } from "./use-media-query";
 import { useNote } from "./use-note";
 import { useOnScreen } from "./use-on-screen";
@@ -123,6 +124,7 @@ function SetupLead({ kind }: { kind: CompetitionKind }) {
 function useChosenFile(kept: Props["kept"], onReadFile: Props["onReadFile"], onAskReplace: Props["onAskReplace"]) {
   const [fileMessage, setFileMessage] = useNote("");
   const onScreen = useOnScreen();
+  const latestKept = useLatest(kept);
   const onFile = async (e: ChangeEvent<HTMLInputElement>) => {
     const input = e.currentTarget;
     const file = input.files?.[0];
@@ -133,7 +135,7 @@ function useChosenFile(kept: Props["kept"], onReadFile: Props["onReadFile"], onA
     if (!onScreen.current) return;
     setFileMessage(chosen.kind === "refused" ? chosen.message : "");
     if (chosen.kind !== "ready") return;
-    if (kept[chosen.contestKind] !== null) onAskReplace(chosen.contestKind, chosen.go);
+    if (latestKept.current[chosen.contestKind] !== null) onAskReplace(chosen.contestKind, chosen.go);
     else chosen.go();
   };
   return { fileMessage, onFile };
@@ -275,7 +277,6 @@ export function CompetitionSetupScreen({
         ) : (
           <SoloColumns
             settings={settings}
-            playerOutfit={playerOutfit ?? DEFAULT_OUTFIT}
             folds={folds}
             hills={hillsSection}
             wide={wide}
@@ -294,7 +295,6 @@ export function CompetitionSetupScreen({
 /** The two columns of the individual setup: hills, people, rules and the actions on a computer. */
 function SoloColumns({
   settings,
-  playerOutfit,
   folds,
   hills,
   wide,
@@ -305,7 +305,6 @@ function SoloColumns({
   onEditRival,
 }: {
   settings: CompetitionSettings;
-  playerOutfit: Outfit;
   folds: SetupFolds;
   hills: ReactElement;
   wide: boolean;
@@ -321,7 +320,6 @@ function SoloColumns({
       <div className="contest-setup-col contest-solo-people">
         <IndividualSetup
           settings={settings}
-          ownOutfit={playerOutfit}
           folds={folds}
           wide={wide}
           onChange={onChange}

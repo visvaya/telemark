@@ -80,6 +80,8 @@ function MenuRow(p: {
   main?: boolean;
   disabled?: boolean;
   shortcut?: string | undefined;
+  /** The key as the row shows it at its right end, on a computer only. */
+  keyLabel?: string | undefined;
   onClick?: (() => void) | undefined;
   opensPanel?: MenuPanel | undefined;
   buttonRef?: RefObject<HTMLButtonElement | null> | undefined;
@@ -105,6 +107,7 @@ function MenuRow(p: {
           <span className="row-value">{value}</span>
         </>
       )}
+      {p.keyLabel !== undefined && <span className="row-value row-key">{p.keyLabel}</span>}
     </button>
   );
 }
@@ -131,14 +134,24 @@ function ReplayButtons(p: {
   return (
     <>
       <MenuRow text={REPLAY_TEXT().speed(REPLAY_SPEED_LABEL[replay.speed])} onClick={onReplaySpeed} />
-      <MenuRow text={REPLAY_TEXT().fromStart} shortcut={keys ? "R" : undefined} onClick={onReplayFromStart} />
+      <MenuRow
+        text={REPLAY_TEXT().fromStart}
+        shortcut={keys ? "R" : undefined}
+        keyLabel={keys ? JUMP_TEXT().againKey : undefined}
+        onClick={onReplayFromStart}
+      />
       {!p.computerJump && (
         <ReplaySliderToggle rows replays={p.settings.replays} onSettings={p.onSettings} note={false} />
       )}
       {replay.origin === "own" ? (
         <>
           {p.onKeepLast && (
-            <MenuRow text={REPLAY_TEXT().keepLast} shortcut={keys ? "S" : undefined} onClick={p.onKeepLast} />
+            <MenuRow
+              text={REPLAY_TEXT().keepLast}
+              shortcut={keys ? "S" : undefined}
+              keyLabel={keys ? JUMP_TEXT().keepKey : undefined}
+              onClick={p.onKeepLast}
+            />
           )}
           <MenuRow text={REPLAY_TEXT().end} onClick={onReplayEnd} />
         </>
@@ -165,19 +178,27 @@ function TrainingButtons(p: {
   return (
     <>
       {!p.contest && (
-        <MenuRow text={JUMP_TEXT().again} main={false} shortcut={p.keys ? "R" : undefined} onClick={p.onAgain} />
+        <MenuRow
+          text={JUMP_TEXT().again}
+          main={false}
+          shortcut={p.keys ? "R" : undefined}
+          keyLabel={p.keys ? JUMP_TEXT().againKey : undefined}
+          onClick={p.onAgain}
+        />
       )}
       {/* Unavailable rather than disabled, so the keyboard and a screen reader still find it. */}
       <MenuRow
         text={REPLAY_TEXT().watch}
         disabled={!p.replayAvailable}
         shortcut={p.keys ? "P" : undefined}
+        keyLabel={p.keys ? JUMP_TEXT().watchKey : undefined}
         onClick={p.onWatchReplay}
       />
       <MenuRow
         text={REPLAY_TEXT().keepLast}
         disabled={!p.replayAvailable || p.onKeepLast === undefined}
         shortcut={p.keys ? "S" : undefined}
+        keyLabel={p.keys ? JUMP_TEXT().keepKey : undefined}
         onClick={p.onKeepLast}
       />
       {!p.replayAvailable && <p className="note">{REPLAY_TEXT().notYet}</p>}
@@ -246,7 +267,6 @@ export function JumpMenu({ headingRef, resumeRef, ...p }: Props) {
           <button
             type="button"
             className="row pixel-button main-action resume-button"
-            aria-label={p.replay ? REPLAY_TEXT().resume : p.contest ? JUMP_TEXT().resumeJump : JUMP_TEXT().resume}
             aria-keyshortcuts="Escape"
             ref={resumeRef}
             onClick={p.onResume}
@@ -256,6 +276,7 @@ export function JumpMenu({ headingRef, resumeRef, ...p }: Props) {
                 {p.replay ? REPLAY_TEXT().resume : p.contest ? JUMP_TEXT().resumeJump : JUMP_TEXT().resume}
               </span>
             </span>
+            {!p.touch && <span className="row-value row-key">{JUMP_TEXT().resumeKey}</span>}
           </button>
         )}
         {p.replay ? (

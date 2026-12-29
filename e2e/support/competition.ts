@@ -1,7 +1,20 @@
+import { readFile } from "node:fs/promises";
 import type { Locator, Page } from "@playwright/test";
 import type { HillSpec } from "../../src/hills/hill-spec";
 import { OWN_HILL_SPECS } from "../../src/hills/own-hills";
-import { button, jumpCanvas, openCompetitionSetup, press, TEXT } from "./app";
+import {
+  button,
+  fontsReady,
+  jumpCanvas,
+  keptLines,
+  openCompetitionSetup,
+  openMenu,
+  press,
+  reloadGame,
+  SAVE_KEY,
+  TEXT,
+} from "./app";
+import { CATALOGS } from "./catalogs";
 import { expect, type DeviceTraits } from "./fixtures";
 import { centerOf } from "./jump";
 
@@ -47,7 +60,7 @@ export async function chooseHills(page: Page, traits: DeviceTraits, hills: reado
 async function startCupOfTwoHills(page: Page, traits: DeviceTraits): Promise<void> {
   await chooseHills(page, traits, twoOwnHills());
   await press(button(page, TEXT.contestStart), traits);
-  await expect(page.getByRole("table").first()).toBeVisible();
+  await expect(page.getByRole("table", { name: "Wyniki po 1. serii", exact: true })).toBeVisible();
 }
 
 /** Sets up a cup of the first two own hills with the computer jumpers alone, and starts it. */
@@ -70,7 +83,7 @@ export async function startCpuTeamCup(page: Page, traits: DeviceTraits): Promise
 
 /** After a player's jump: presses of the left button, as a player goes on, until the board is back. */
 export async function goOnAfterJump(page: Page, traits: DeviceTraits): Promise<void> {
-  const board = page.getByRole("table").first();
+  const board = page.getByRole("table", { name: /^Wyniki/ });
   for (let attempt = 0; attempt < PRESS_LIMIT && !(await board.isVisible()); attempt++) {
     if (traits.touch) {
       const action = page.locator(".touch-pad-left:visible, .after-jump-hints .hint-button.main-action:visible");
@@ -149,3 +162,81 @@ export const endsDrawn = (names: Locator): Promise<boolean[]> =>
       return true;
     }),
   );
+
+/**
+ * A cup started, taken on by `goOn` and saved to a file; the page then has no competition kept, and the setup screen
+ * is open.
+ */
+export async function openSetupWithCupFile(
+  page: Page,
+  traits: DeviceTraits,
+  goOn = async (): Promise<void> => {},
+): Promise<{ board: string; file: { name: string; mimeType: string; buffer: Buffer }; input: Locator }> {
+  // The file comes as a download on every device, so the test can take it.
+  await page.addInitScript(() => Object.defineProperty(navigator, "canShare", { value: undefined }));
+  await openMenu(page);
+  await startCpuCup(page, traits);
+  const board = await page.locator(".contest-table").innerText();
+  await goOn();
+  const [download] = await Promise.all([page.waitForEvent("download"), press(button(page, "Zapisz do pliku"), traits)]);
+  expect(download.suggestedFilename()).toMatch(/^telemark-zawody_\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}\.json$/);
+  const text = await readFile(await download.path());
+
+  await page.evaluate(() => localStorage.clear());
+  await reloadGame(page);
+  await expect(keptLines(page)).toHaveCount(0);
+  await openCompetitionSetup(page, traits);
+  const name = download.suggestedFilename();
+  const file = { name, mimeType: "application/json", buffer: text };
+  return { board, file, input: page.getByLabel("Wczytaj z pliku") };
+}
+
+const JA = CATALOGS.ja;
+
+/** Opens a full field of sixteen jumpers in Japanese, up to its board. */
+export async function openJapaneseFullField(page: Page, traits: DeviceTraits): Promise<void> {
+  await page.addInitScript(({ key, save }) => localStorage.setItem(key, save), {
+    key: SAVE_KEY,
+    save: JSON.stringify({ schemaVersion: 2, records: {}, settings: { language: "ja" } }),
+  });
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "Telemark" })).toBeVisible();
+  await fontsReady(page);
+  await press(page.getByRole("button", { name: new RegExp(`^${JA.competition.kinds.individual}`) }), traits);
+  await expect(page.getByRole("heading", { name: JA.competition.kinds.individual, exact: true })).toBeVisible();
+  for (let slot = 2; slot <= 8; slot += 1) {
+    const checkbox = page.getByRole("checkbox", {
+      name: JA.competition.takesPart(JA.competition.playerName(slot)),
+      exact: true,
+    });
+    await press(checkbox, traits);
+    await expect(checkbox).toBeChecked();
+  }
+  for (const name of ["Florian Hasenauer", "Tomasz Wierzbicki", "Jonas Kellerhals", "Mikael Sundqvist"]) {
+    const checkbox = page.getByRole("checkbox", { name: JA.competition.takesPart(name), exact: true });
+    await press(checkbox, traits);
+    await expect(checkbox).toBeChecked();
+  }
+  await press(page.getByRole("button", { name: new RegExp(`^${JA.competition.start}`) }), traits);
+  await expect(page.getByRole("button", { name: JA.competition.wholeTable })).toBeVisible();
+  await press(page.getByRole("button", { name: JA.competition.wholeTable }), traits);
+}
+
+/** Holds the reading of a chosen file until `releaseFileRead` lets it answer, as a slow source would. */
+export async function holdFileRead(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    Blob.prototype.text = function slow(this: Blob) {
+      return new Promise<string>((resolve) => {
+        Reflect.set(globalThis, "releaseFile", () => resolve(new Response(this).text()));
+      });
+    };
+  });
+}
+
+/** Lets a file held by `holdFileRead` finish being read. */
+export async function releaseFileRead(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    const release: unknown = Reflect.get(globalThis, "releaseFile");
+    if (typeof release === "function") Reflect.apply(release, undefined, []);
+  });
+}

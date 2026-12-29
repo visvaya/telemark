@@ -113,19 +113,28 @@ test("the jump screen is operated with the keyboard alone: Escape opens its menu
   await expect(jumpCanvas(page)).toBeFocused();
   await expectVisibleFocus(page);
 
-  // Escape opens the menu, and the focus goes to its first button.
+  // Escape opens the menu, and the focus goes to its first button, with the key at the end of its row.
   await page.keyboard.press("Escape");
   const resume = button(page, TEXT.resume);
   await expect(resume).toBeFocused();
+  await expect(resume).toHaveText(`${TEXT.resume}${UI_TEXT.jumpScreen.resumeKey}`);
+  await expect(resume.locator(".row-key")).toHaveCSS("color", "rgb(232, 232, 240)");
   await expectVisibleFocus(page);
+  await expect(button(page, TEXT.jumpAgain)).toHaveText(`${TEXT.jumpAgain}${UI_TEXT.jumpScreen.againKey}`);
+  await expect(button(page, TEXT.watchReplay)).toHaveText(
+    `${UI_TEXT.jumpScreen.replay.watch}${UI_TEXT.jumpScreen.watchKey}`,
+  );
+  await expect(button(page, TEXT.keepLast)).toHaveText(
+    `${UI_TEXT.jumpScreen.replay.keepLast}${UI_TEXT.jumpScreen.keepKey}`,
+  );
 
   const visited = await tabThrough(page, 10);
   expect(visited).toEqual([
-    expect.stringMatching(TEXT.jumpAgain),
+    `${TEXT.jumpAgain}${UI_TEXT.jumpScreen.againKey}`,
     // Unavailable before the first jump has ended, but still reached, so a screen reader can tell it is there.
     // Each names its key, as the new jump does.
-    expect.stringMatching(/^Obejrzyj ostatni skok$/),
-    expect.stringMatching(/^Zachowaj ostatni skok$/),
+    `${UI_TEXT.jumpScreen.replay.watch}${UI_TEXT.jumpScreen.watchKey}`,
+    `${UI_TEXT.jumpScreen.replay.keepLast}${UI_TEXT.jumpScreen.keepKey}`,
     "Jak skakać",
     expect.stringMatching(TEXT.toHills),
     "Mniejsza czułość",

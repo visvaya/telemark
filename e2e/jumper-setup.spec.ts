@@ -39,6 +39,9 @@ test("a jumper's name, country, colours and level are set, kept over a reload an
   await country(page).selectOption({ label: "Polska" });
   await done(page, traits);
   await expect(page.locator("#setup-player-0")).toBeFocused();
+  // A country chosen for a jumper shows its flag in the row of the setup.
+  const playerRow = page.locator(".contest-entry").filter({ has: page.locator("#setup-player-0") });
+  await expect(playerRow.locator('.flag-icon[aria-label="Polska"]')).toHaveCount(1);
 
   await press(editRow(page, "Aatu Lehtovaara"), traits);
   await expect(page.getByRole("heading", { name: "Rywal", level: 1 })).toBeVisible();
@@ -56,6 +59,14 @@ test("a jumper's name, country, colours and level are set, kept over a reload an
   await expect(button(page, "Zmień strój")).toBeFocused();
   await done(page, traits);
   await expect(page.locator("#setup-rival-0")).toBeFocused();
+  const rivalRow = page.locator(".contest-entry").filter({ has: page.locator("#setup-rival-0") });
+  await expect(rivalRow.locator(".flag-icon")).toHaveCount(0);
+  await expect(
+    page
+      .locator(".contest-entry")
+      .filter({ has: page.locator("#setup-rival-1") })
+      .locator(".flag-icon"),
+  ).toHaveCount(1);
 
   await reloadGame(page);
   await openCompetitionSetup(page, traits);

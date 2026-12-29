@@ -9,9 +9,6 @@ import { EntryRow, FoldSection, OutfitSwatch, type SetupFolds } from "./setup-pa
 const T = () => UI_TEXT.competition;
 type Teams = TeamSettings["teams"];
 
-/** The note that tells what opening a team's row does. */
-const TEAM_HINT_ID = "contest-team-hint";
-
 /** The four teams, each with its box to take part and the row that opens its editor. */
 function TeamsSection({
   settings,
@@ -63,9 +60,7 @@ function TeamsSection({
           {T().lastTeam}
         </p>
       )}
-      <p className="note" id={TEAM_HINT_ID}>
-        {T().teamOpenNote}
-      </p>
+      <p className="note">{T().teamOpenNote}</p>
       <Check label={T().teamWatchCpu} checked={settings.watchCpu} onChange={onWatch} />
     </FoldSection>
   );

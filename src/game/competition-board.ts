@@ -145,10 +145,10 @@ export interface ContestJumpHud {
   firstDistanceM: number | null;
   /** The totals of the others who have jumped, for the place after this jump. */
   otherTotalsPoints: readonly number[];
-  /** The competitor's points from the first jump, in the second round; absent where unknown. */
-  firstPoints?: number | null;
-  /** How many jumps count after this one, for the place it gives; absent in older callers. */
-  jumpsAfter?: number;
+  /** The competitor's points from the first jump, in the second round. */
+  firstPoints: number | null;
+  /** How many jumps count after this one, for the place it gives. */
+  jumpsAfter: number;
 }
 
 const jumpsCounted = (state: CompetitionState): number =>

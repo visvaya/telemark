@@ -29,7 +29,6 @@ function board(rule: PointsRule): string {
       onStandings: nothing,
       onMenu: nothing,
       onLeave: nothing,
-      onFinish: nothing,
       focusOnEntry: false,
       halfMetres: false,
     }),
@@ -41,6 +40,76 @@ describe("the points on the board", () => {
     expect(board("centimetre")).toContain("101,53 pkt");
     expect(board("dsj2")).toContain("101,5 pkt");
     expect(board("dsj2")).not.toContain("101,53");
+  });
+});
+
+describe("a fall on the board", () => {
+  it("shows its distance beside the word for a fall", () => {
+    if (!hill) throw new Error("no hill");
+    const run = startRun([hill], DEFAULT_COMPETITION_SETTINGS, 5, () => 1, "centimetre");
+    if (run === null) throw new Error("no run");
+    const shown = renderToStaticMarkup(
+      createElement(CompetitionScreen, {
+        run: withScore(run, { distanceM: 81, points: Math.fround(69), fell: true }),
+        record: undefined,
+        onNext: nothing,
+        onAgain: nothing,
+        onStandings: nothing,
+        onMenu: nothing,
+        onLeave: nothing,
+        focusOnEntry: false,
+        halfMetres: false,
+      }),
+    );
+    expect(shown).toMatch(
+      /<td class="contest-jump contest-jump-1 contest-fell"><span class="contest-distance">81,0<span class="contest-unit"> m<\/span><\/span> <span class="contest-fell">upadek<\/span>/u,
+    );
+  });
+});
+
+describe("the detail of a team on the board", () => {
+  it("shows the jump and its points for the round shown", () => {
+    if (!hill) throw new Error("no hill");
+    const base = DEFAULT_COMPETITION_SETTINGS;
+    const settings = {
+      ...base,
+      kind: "team" as const,
+      team: {
+        ...base.team,
+        watchCpu: true,
+        teams: base.team.teams.map((team, slot) => ({ ...team, on: slot === 0 })),
+      },
+    };
+    const start = startRun([hill], settings, 5, () => 1, "centimetre");
+    if (start === null) throw new Error("no run");
+    const run = withScore(start, { distanceM: 90.5, points: Math.fround(100), fell: false });
+    const markup = renderToStaticMarkup(
+      createElement(CompetitionScreen, {
+        run,
+        record: undefined,
+        onNext: nothing,
+        onAgain: nothing,
+        onStandings: nothing,
+        onMenu: nothing,
+        onLeave: nothing,
+        focusOnEntry: false,
+        halfMetres: false,
+      }),
+    );
+    expect(markup).toContain('<caption class="sr-only">Skoki drużyny</caption>');
+    expect(markup).toContain(
+      '<th scope="col" class="contest-jump contest-jump-1" aria-label="Odległość"><span aria-hidden="true">Odległość</span></th>',
+    );
+    expect(markup).toContain('<span class="contest-distance">90,5<span class="contest-unit"> m</span></span>');
+    expect(markup).toContain('<span class="contest-total-value">100,00</span>');
+  });
+});
+
+describe("the title of the board", () => {
+  it("names a single individual competition by its kind, not as a cup", () => {
+    const shown = board("centimetre");
+    expect(shown).toContain(">Indywidualne</h1>");
+    expect(shown).not.toContain(">Puchar Świata</h1>");
   });
 });
 
@@ -59,14 +128,14 @@ describe("the boards rendered for a screen reader", () => {
         onStandings: nothing,
         onMenu: nothing,
         onLeave: nothing,
-        onFinish: nothing,
         focusOnEntry: false,
         halfMetres: false,
       }),
     );
     expect(markup).toContain(
-      '<table class="contest-table contest-team-table rounds-1"><caption class="sr-only">Drużyny</caption>',
+      '<table class="contest-table contest-team-table rounds-1"><caption id="contest-caption" class="sr-only">Wyniki w trakcie 1. serii</caption>',
     );
+    expect(markup).toContain('aria-describedby="contest-caption"');
     expect(markup).toContain('<caption class="sr-only">Skoki drużyny</caption>');
     expect(markup).toContain('aria-expanded="true"');
   });

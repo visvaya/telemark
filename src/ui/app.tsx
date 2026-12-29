@@ -444,7 +444,8 @@ function useStoredSave() {
       },
     });
   const persistent = backend.name !== "memory" && !saveFailed;
-  return { save, loaded, persistent, kept: backend.name !== "memory", update };
+  const kept = backend.name !== "memory";
+  return { save, loaded, persistent, kept, saveKept: kept && persistent, update };
 }
 
 /**
@@ -785,7 +786,7 @@ export function App({ diagnostics, privacy }: AppProps) {
   const offline = useOfflineState();
   const updateDeferred = useUpdateDeferral(offline.state?.updateWaiting === true);
   const stored = useStoredSave();
-  const { save, persistent, update } = stored;
+  const { save, persistent, saveKept, update } = stored;
   const { replays, ghost, onFinished, recordSave } = useJumps(stored, screen);
 
   const sounds = usePageSounds(screen.kind, save.settings, gameFiles.originalSounds.samples);
@@ -817,6 +818,7 @@ export function App({ diagnostics, privacy }: AppProps) {
   const replayFull = useReplayFullScreen(replays, show, replace);
   const context: PlayContext = {
     ...keptContest,
+    saveKept,
     save,
     recordSave,
     onSettings,
@@ -875,6 +877,7 @@ export function App({ diagnostics, privacy }: AppProps) {
         onChange={(outfit) => onSettings({ outfit })}
         onBack={back}
         focusOnEntry={navigated}
+        saveKept={saveKept}
       />
     );
   }

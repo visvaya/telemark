@@ -124,6 +124,7 @@ describe("the screens of a saved competition and of leaving", () => {
         onNew: nothing,
         onBack: nothing,
         focusOnEntry: false,
+        saveKept: true,
       }),
     );
     expect(html).toContain(UI_TEXT.competition.kinds.individual);
@@ -132,6 +133,21 @@ describe("the screens of a saved competition and of leaving", () => {
     expect(html).toContain(UI_TEXT.competition.newCompetitionNote);
     expect(html).toContain(UI_TEXT.back);
     expect(html).toContain(UI_TEXT.screenBar.onThisDevice);
+    expect(html).toContain('<p class="note error" role="status"></p>');
+    const notKept = renderToStaticMarkup(
+      createElement(ContestResumeScreen, {
+        kind: "individual",
+        saved,
+        hills: OWN_HILLS,
+        onResume: () => "Brakuje skoczni",
+        onNew: nothing,
+        onBack: nothing,
+        focusOnEntry: false,
+        saveKept: false,
+      }),
+    );
+    expect(notKept).toContain(UI_TEXT.screenBar.notStored);
+    expect(notKept).not.toContain(UI_TEXT.screenBar.onThisDevice);
   });
 
   it("asks before replacing with the safe answer at the cursor and before leaving competition", () => {
@@ -144,6 +160,7 @@ describe("the screens of a saved competition and of leaving", () => {
         onSaved: nothing,
         onBack: nothing,
         focusOnEntry: false,
+        saveKept: true,
       }),
     );
     expect(replace).toContain(UI_TEXT.competition.replaceTitle);
@@ -162,9 +179,12 @@ describe("the screens of a saved competition and of leaving", () => {
         onLeave: nothing,
         onEnd: nothing,
         focusOnEntry: false,
+        saveKept: true,
       }),
     );
     expect(leave).toContain(UI_TEXT.competition.abandonQuestion);
+    expect(leave).toContain(`>${UI_TEXT.competition.kinds.individual}</h1>`);
+    expect(leave).not.toContain(`>${UI_TEXT.competition.cupTitle}</h1>`);
     expect(leave).toContain(UI_TEXT.competition.abandonBack);
     expect(leave).toContain(UI_TEXT.competition.abandonLeave);
     expect(leave).toContain(UI_TEXT.competition.abandonLeaveNote);

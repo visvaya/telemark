@@ -26,6 +26,8 @@ const HUD: ContestJumpHud = {
   neededDistanceM: 127,
   totalBeforePoints: 20.1,
   firstDistanceM: 27.5,
+  firstPoints: null,
+  jumpsAfter: 9,
   otherTotalsPoints: [100, 50.4, 30],
 };
 

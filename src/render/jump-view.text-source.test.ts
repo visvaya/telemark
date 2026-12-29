@@ -82,6 +82,8 @@ const CONTEST: NonNullable<JumpViewModel["contest"]> = {
   neededDistanceM: 96,
   totalBeforePoints: 100,
   firstDistanceM: 88.5,
+  firstPoints: 93.5,
+  jumpsAfter: 3,
   otherTotalsPoints: [1000, 999],
 };
 
@@ -178,7 +180,7 @@ describe("texts in the picture of the jump", { timeout: TIMEOUT_MS }, () => {
     reached.push(startIn(5));
     reached.push(neededToLead(formatDecimal(CONTEST.neededPoints ?? 0, 1), String(CONTEST.neededDistanceM)));
     reached.push(
-      contestFirst(UI_TEXT.hud.distance(formatDistance(88.5, false)), formatDecimal(100, 1)),
+      contestFirst(UI_TEXT.hud.distance(formatDistance(88.5, false)), formatDecimal(93.5, 1)),
       contestPlace(3, 3),
     );
     const sum = contestSum("§");

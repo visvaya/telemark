@@ -9,6 +9,7 @@ import { UI_TEXT } from "../text/ui-text";
 import { boardSlice } from "./board-rows";
 import { chosenOf, competitorCountry, competitorName, rivalsOf, teamCountry, teamName } from "./competition-names";
 import { hyphenateName } from "./name-hyphens";
+import { competitionTitle } from "./contest-description";
 import { ContestFileButton } from "./contest-file-button";
 import { PlaceHead, PlayerArrow, SkippedRow } from "./contest-parts";
 import { FlagIcon } from "./flag-icon";
@@ -193,7 +194,7 @@ export function CupStandingsScreen({ run, onNext, onEnd, onLeave, onFinish, focu
       header={
         <header className="screen-header">
           <h1 className="screen-title" tabIndex={-1}>
-            {teams ? T().teamCupTitle : T().cupTitle}
+            {competitionTitle(teams, true)}
           </h1>
         </header>
       }
@@ -337,7 +338,7 @@ export function CupEndScreen({ run, onAgain, onStandings, onMenu, focusOnEntry }
             ref={headingRef}
             aria-describedby={`${END_SUBTITLE_ID} ${END_COUNT_ID}`}
           >
-            {teams ? T().teamCupTitle : T().cupTitle}
+            {competitionTitle(teams, true)}
           </h1>
         </header>
       }

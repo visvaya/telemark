@@ -20,7 +20,8 @@ interface Props {
   onFromStart: () => void;
   /** Keeps the jump of the player's replay; absent for a replay opened from the list. */
   onKeep?: (() => void) | undefined;
-  onExport: () => void;
+  /** Exports the replay; absent when there is nothing to export. */
+  onExport?: (() => void) | undefined;
   /** The way off the replay: back to jumping, or back to the replays. */
   onBack: () => void;
   backLabel: string;
@@ -64,11 +65,15 @@ export function ReplayControls(p: Props) {
     <div className="replay-controls" inert={p.inert}>
       {p.slider && <ReplayBar position={p.position} onSeek={p.onSeek} inert={p.inert} />}
       <div className="replay-actions">
-        <ReplayRow main text={JS().pauseTitle} onClick={p.onTogglePause} />
+        <ReplayRow
+          main
+          text={p.replay.paused ? UI_TEXT.competition.resume : JS().pauseTitle}
+          onClick={p.onTogglePause}
+        />
         <ReplayRow text={speed} onClick={p.onSpeed} />
         <ReplayRow text={text.fromStart} onClick={p.onFromStart} />
         {p.onKeep && <ReplayRow text={UI_TEXT.replays.keep} onClick={p.onKeep} />}
-        <ReplayRow text={UI_TEXT.replays.rplExport} onClick={p.onExport} />
+        {p.onExport && <ReplayRow text={UI_TEXT.replays.rplExport} onClick={p.onExport} />}
         <ReplayRow text={p.backLabel} onClick={p.onBack} />
         {p.onJumpHere && <ReplayRow text={text.jumpHere} onClick={p.onJumpHere} />}
       </div>

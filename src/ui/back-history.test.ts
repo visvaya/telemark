@@ -121,8 +121,10 @@ describe("how another screen changes the history", () => {
     expect(showMove("cup-standings", "cup-end", 3, "contest")).toEqual({ kind: "replace", depth: 3 });
   });
 
-  it("puts the board started over a saved competition in place of the replace question", () => {
+  it("puts whatever follows the replace question in its place, never the question again", () => {
     expect(showMove("contest-replace", "contest", 3, "contest-setup")).toEqual({ kind: "replace", depth: 3 });
+    expect(showMove("contest-replace", "contest-resume", 3, "contest-setup")).toEqual({ kind: "replace", depth: 3 });
+    expect(showMove("contest-replace", "contest-setup", 3, "contest-setup")).toEqual({ kind: "replace", depth: 3 });
   });
 
   it("puts a new setup opened from the resume screen in its place, so a back leaves for the menu", () => {

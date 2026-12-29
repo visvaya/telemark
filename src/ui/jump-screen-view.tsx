@@ -24,7 +24,6 @@ function Zone(p: {
   side: "left" | "right";
   steering: ReturnType<typeof useSteering>;
   inert: boolean;
-  replaying: boolean;
   phase: PadPhase;
   action?: PadAction | undefined;
 }) {
@@ -34,8 +33,7 @@ function Zone(p: {
   return (
     <TouchPad
       side={side}
-      inert={p.inert || p.replaying}
-      idle={p.replaying}
+      inert={p.inert}
       action={p.action}
       look={shown.look}
       hints={shown.hints}
@@ -139,7 +137,6 @@ export function ScreenPicture(p: {
 export function ScreenTouchArea(p: {
   steering: ReturnType<typeof useSteering>;
   inert: boolean;
-  replaying: boolean;
   leftAction?: PadAction | undefined;
   rightAction?: PadAction | undefined;
   afterJump: boolean;
@@ -155,22 +152,8 @@ export function ScreenTouchArea(p: {
     <div className={hasExtra ? "touch-area has-extra" : "touch-area"}>
       <div className="screen-notes">{p.notes}</div>
       <div className="touch-pads">
-        <Zone
-          side="left"
-          steering={p.steering}
-          inert={p.inert}
-          replaying={p.replaying}
-          phase={p.phase}
-          action={p.leftAction}
-        />
-        <Zone
-          side="right"
-          steering={p.steering}
-          inert={p.inert}
-          replaying={p.replaying}
-          phase={p.phase}
-          action={p.rightAction}
-        />
+        <Zone side="left" steering={p.steering} inert={p.inert} phase={p.phase} action={p.leftAction} />
+        <Zone side="right" steering={p.steering} inert={p.inert} phase={p.phase} action={p.rightAction} />
       </div>
       {hasExtra && (
         <button type="button" className="touch-extra-button" onClick={p.onChangeHill}>

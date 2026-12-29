@@ -52,6 +52,7 @@ export function contestJumpScreen(screen: Screen, c: PlayContext): ReactElement 
           onLeave={c.contest.leave}
           onEnd={c.contest.finish}
           focusOnEntry={c.navigated}
+          saveKept={c.saveKept}
         />
       )}
     </>

@@ -144,7 +144,6 @@ export function useCompetition(
         cpu: outcome ? cpuSource(outcome, hudName, current.pointsRule) : null,
         onNext: afterJump,
         onLeave: leave,
-        onEnd: finish,
         hud: contestJumpHud(state, index, current.hill.kPointM),
         holder: competitorRecordHolder(competitor, rivals, chosen),
         disqualification: state.disqualification,

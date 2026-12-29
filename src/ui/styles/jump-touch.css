@@ -206,10 +206,6 @@
   cursor: pointer;
 }
 
-.touch-pad-idle {
-  visibility: hidden;
-}
-
 /* Whole screen steering: two unseen halves over the picture, no zones drawn. */
 .game.touch.wide {
   grid-template-rows: minmax(0, 1fr);

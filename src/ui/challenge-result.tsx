@@ -193,11 +193,9 @@ function CopyResult({ text }: { text: string }) {
       <button type="button" className="row pixel-button" onClick={() => void copy()}>
         {T().copyResult}
       </button>
-      {note !== "" && (
-        <p className="note" role="status">
-          {note}
-        </p>
-      )}
+      <p className="note" role="status">
+        {note}
+      </p>
     </>
   );
 }

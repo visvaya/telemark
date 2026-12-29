@@ -190,6 +190,12 @@
   overflow-wrap: anywhere;
 }
 
+.contest-entry-flag {
+  flex: none;
+  display: inline-flex;
+  margin-right: 10px;
+}
+
 .contest-outfit-swatch {
   flex: none;
   display: inline-block;
