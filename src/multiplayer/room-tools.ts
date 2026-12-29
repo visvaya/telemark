@@ -107,7 +107,7 @@ export function handOverEvent(
   const target = targetPlayer(state, event.player, event.id);
   if ("refused" in target) return { state, refused: target.refused };
   if (!target.player.connected) return { state, refused: "notInRoom" };
-  const kept = state.reclaims.filter((claim) => claim.player !== event.player && claim.player !== target.player.id);
+  const kept = state.reclaims.filter((claim) => claim.player !== event.player);
   return {
     state: renewActivity(withLeader({ ...state, reclaims: kept }, target.player.id, nowMs), nowMs),
     refused: null,

@@ -10,6 +10,12 @@ const room = roomWith(["Ala", "Ola"]);
 const prepared = (text: string): string | null =>
   chatEvent(room, { type: "chat", player: host, text }).chat?.text ?? null;
 
+const UNITS = ["skok 125.5m", "K-120.5m", "3.5pkt", "1.2s", "1.5x", "10.12.2026r.", "v0.49.3b", "m.in. ja"];
+const HEART = String.fromCodePoint(0x2764);
+const SELECTOR = String.fromCodePoint(0xfe0f);
+const JOINER = String.fromCodePoint(0x200d);
+const SKIN_TONE = String.fromCodePoint(0x1f3fd);
+
 describe("the text of a chat line", () => {
   it("refuses a text of only invisible characters", () => {
     expect(prepared("\u200B\u200C\u200D\u2060\uFEFF\u202E\u2066\u0000\u034F")).toBeNull();
@@ -86,21 +92,34 @@ describe("the text of a chat line", () => {
   });
 
   it("keeps ordinary numbers and punctuation as they are", () => {
-    for (const text of ["125.5 m", "3.5", "1.200", "o 12.30", "...", "nie...tak", "np. tak", "v0.49.3"]) {
+    for (const text of ["125.5 m", "3.5", "1.200", "o 12.30", "...", "nie...tak", "np. tak", "v0.49.3", ...UNITS]) {
       expect(prepared(text)).toBe(text);
     }
   });
 
-  it("handles hostile address-like strings in linear time", () => {
+  it("hides an address followed by a number or a dash, and a coded name", () => {
+    expect(prepared("example.com.1")).toBe("***********.1");
+    expect(prepared("example.com.-")).toBe("***********.-");
+    expect(prepared("example.xn--p1ai")).toBe("*".repeat(16));
+    expect(prepared("m.in.pl")).toBe("*".repeat(7));
+  });
+
+  it("handles long hostile strings without quadratic work", () => {
+    // Quadratic cleaning needs over 100 ms for one of these texts, linear cleaning about 1 ms.
+    const startedAt = performance.now();
     for (const text of [
+      HEART + SELECTOR.repeat(5500),
+      HEART + SKIN_TONE.repeat(1900) + SELECTOR.repeat(3000),
+      HEART + SKIN_TONE.repeat(2000) + JOINER.repeat(2800),
       "a.".repeat(60),
       "a@".repeat(60),
       "a.a".repeat(40),
       `${"a".repeat(60)}@${"b.".repeat(29)}`,
       ".".repeat(120),
     ]) {
-      expect(prepared(text)).not.toBeUndefined();
+      for (let i = 0; i < 10; i++) expect(prepared(text)).not.toBeNull();
     }
+    expect(performance.now() - startedAt).toBeLessThan(1500);
   });
 
   it("keeps an address at the length limit replaced with the whole line", () => {

@@ -491,7 +491,7 @@ export class MultiplayerRoom extends DurableObject {
     conns: readonly TurnConnection[],
     extra: ConnectionState | null = null,
   ): number | null {
-    return alarmTimeOf(state, nowMs, conns, extra, isSocketOpen, chatActivityOf(conns, extra));
+    return alarmTimeOf(state, nowMs, conns, extra, isSocketOpen, chatActivityOf(conns));
   }
 
   /** Commits list work to the room's meter before the list is asked. */

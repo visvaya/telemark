@@ -9,12 +9,12 @@ export interface ChatMemory {
   history: () => readonly ChatLineMessage[];
   /** Drops the kept lines, as when the leader turns chat off. */
   drop: () => void;
-  /** Drops the kept lines of one player, by short id, as when the leader bans them. */
-  dropOf: (id: string) => void;
+  /** Drops the kept lines of one player, as when the leader bans them. */
+  dropOf: (player: string) => void;
 }
 
 export function createChatMemory(): ChatMemory {
-  let lines: ChatLineMessage[] = [];
+  let lines: { readonly player: string; readonly line: ChatLineMessage }[] = [];
   let number = 0;
   const recent = new Map<string, number[]>();
   const prune = (nowMs: number): void => {
@@ -39,15 +39,15 @@ export function createChatMemory(): ChatMemory {
         text: content.text,
       };
       recent.set(player, [...times, nowMs]);
-      lines = [...lines, line].slice(-ROOM.CHAT_HISTORY);
+      lines = [...lines, { player, line }].slice(-ROOM.CHAT_HISTORY);
       return line;
     },
-    history: () => lines,
+    history: () => lines.map((one) => one.line),
     drop: () => {
       lines = [];
     },
-    dropOf: (id) => {
-      lines = lines.filter((line) => line.id !== id);
+    dropOf: (player) => {
+      lines = lines.filter((one) => one.player !== player);
     },
   };
 }

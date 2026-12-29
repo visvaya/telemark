@@ -316,6 +316,30 @@ describe("chat memory and storage", () => {
     expect(ctx.alarmMs).toBe(idleEnd - 60_000 + ROOM.IDLE_ROOM_MS);
   });
 
+  it("keeps the room alive when the only writer's connection closes after the stored idle time", async () => {
+    const { ctx, room, host, guest } = await twoPlayers();
+    const idleEnd = T0 + ROOM.IDLE_ROOM_MS;
+    await say(room, guest, "still here", idleEnd - 60_000);
+    vi.setSystemTime(idleEnd + 1000);
+    guest.close();
+    await room.webSocketClose(guest, 1006, "");
+    expect(ctx.deleted).toBe(0);
+    expect(host.closeCalls).toEqual([]);
+    expect(storedRecord(ctx)).toMatchObject({ ended: false, lastActivityMs: idleEnd + 1000 });
+  });
+
+  it("keeps the chat time when the writer's new connection replaces the old one", async () => {
+    const { ctx, room, host, guest } = await twoPlayers();
+    const idleEnd = T0 + ROOM.IDLE_ROOM_MS;
+    await say(room, guest, "still here", idleEnd - 60_000);
+    const again = await connect(ctx, room, idleEnd + 1000);
+    await hello(room, again, KEY2, "Ola", idleEnd + 1000);
+    await say(room, again, "and still", idleEnd + 2000);
+    expect(ctx.deleted).toBe(0);
+    expect(host.closeCalls).toEqual([]);
+    expect(chatOf(host).at(-1)).toMatchObject({ text: "and still" });
+  });
+
   it("lets the room end at its stored idle time when the chat writer has gone", async () => {
     const allowance = testAllowance();
     const { ctx, room } = await openRoom(allowance);

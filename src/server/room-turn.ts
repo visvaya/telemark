@@ -95,15 +95,17 @@ const hasOpenSocket = (turn: Turn, player: string): boolean => turn.conns.some((
 export const connectionOf = (turn: Turn, ws: WebSocket): TurnConnection | null =>
   turn.conns.find((conn) => conn.ws === ws) ?? null;
 
-/** The latest chat time over the open connections, or 0 when none; a connection that ends takes its time with it. */
-export function chatActivityOf(conns: readonly TurnConnection[], extra: ConnectionState | null = null): number {
+/**
+ * The latest chat time over the connections whose end has not been handled yet, or 0 when none. A socket that is
+ * already closed counts until then, because its disconnect stores the time.
+ */
+export function chatActivityOf(conns: readonly TurnConnection[]): number {
   let latest = 0;
   for (const conn of conns) {
-    if (conn.ended || !conn.open || conn.session === null) continue;
+    if (conn.ended || conn.session === null) continue;
     const at = conn.session.chatAtMs;
     if (at !== null && at > latest) latest = at;
   }
-  if (extra !== null && extra.chatAtMs !== null && extra.chatAtMs > latest) latest = extra.chatAtMs;
   return latest;
 }
 
@@ -209,20 +211,28 @@ const roomDepsAt = (nowMs: number, newSeed: number, options: TurnDepsOptions = {
 export const previewDecide = (state: RoomState, event: RoomEvent, nowMs: number, activityAtMs: number) =>
   decide(state, event, roomDepsAt(nowMs, 0, { activityAtMs }));
 
-const decideTurn = (turn: Turn, event: RoomEvent, host: TurnHost, listFull = false): Turn => {
-  const result = decide(
-    turn.state,
-    event,
-    roomDepsAt(turn.nowMs, host.newSeed(), { listFull, activityAtMs: chatActivityOf(turn.conns) }),
-  );
+const decideTurn = (
+  turn: Turn,
+  event: RoomEvent,
+  host: TurnHost,
+  listFull = false,
+  activityAtMs = chatActivityOf(turn.conns),
+): Turn => {
+  const result = decide(turn.state, event, roomDepsAt(turn.nowMs, host.newSeed(), { listFull, activityAtMs }));
   return withNoticeResult(withState(turn, result.state), result.notices);
 };
 
-function disconnectIfAlone(turn: Turn, player: string, host: TurnHost, lostAt?: number): Turn {
+function disconnectIfAlone(
+  turn: Turn,
+  player: string,
+  host: TurnHost,
+  activityAtMs: number,
+  lostAt: number | undefined,
+): Turn {
   if (hasOpenSocket(turn, player)) return turn;
   const event: RoomEvent =
     lostAt === undefined ? { type: "disconnect", player } : { type: "disconnect", player, lostAtMs: lostAt };
-  return decideTurn(turn, event, host);
+  return decideTurn(turn, event, host, false, activityAtMs);
 }
 
 export function endConnectionTurn(
@@ -234,9 +244,11 @@ export function endConnectionTurn(
 ): Turn {
   const conn = connectionOf(turn, ws);
   if (conn === null || conn.ended) return turn;
+  // The chat time of the ending connection still counts here, so its end alone never ends the room of the others.
+  const activityAtMs = chatActivityOf(turn.conns);
   const ended = endConnection(conn);
   let next = withConnection(turn, close === undefined ? ended.conn : withClose(ended.conn, close));
-  if (ended.player !== null) next = disconnectIfAlone(next, ended.player, host, lostAt);
+  if (ended.player !== null) next = disconnectIfAlone(next, ended.player, host, activityAtMs, lostAt);
   return next;
 }
 
@@ -272,9 +284,10 @@ function applyHello(
     next = withSend(next, conn, { type: "refused", reason: result.refused });
     return endConnectionTurn(next, ws, host, { code: ROOM_CLOSE_CODES.refused, reason: "refused" });
   }
-  next = withConnection(next, withSession(conn, outcome.state));
-  for (const other of next.conns) {
-    if (other.ws === ws || other.ended || !other.open || other.session?.player !== event.player) continue;
+  const replaced = next.conns.filter((other) => other.ws !== ws && openPlayer(other) === event.player);
+  const chatAtMs = chatActivityOf(replaced) || null;
+  next = withConnection(next, withSession(conn, { ...outcome.state, chatAtMs }));
+  for (const other of replaced) {
     next = endConnectionTurn(next, other.ws, host, { code: ROOM_CLOSE_CODES.replaced, reason: "replaced" });
   }
   const joined = connectionOf(next, ws);
@@ -366,12 +379,12 @@ function applyJoined(
   next = withConnection(next, withSession(conn, session));
   if (event.type === "rematch") next = withoutPhases(next);
   if (event.type === "chatOn" && !result.state.chatOn) host.chat.drop();
-  if (event.type === "ban") host.chat.dropOf(event.id);
+  if (event.type === "ban" && target !== null) host.chat.dropOf(target);
   if (result.state !== next.state) next = withState(next, result.state);
   next = withNoticeResult(next, result.notices);
   if (chatLine !== null) next = withNotices(next, [chatLine]);
   if (event.type === "leave") next = endConnectionTurn(next, ws, host, { code: 1000, reason: "left" });
-  if (target !== null && (event.type === "remove" || event.type === "ban")) {
+  if (target !== null) {
     next = closeTargetConnections(next, target, event.type === "ban" ? "banned" : "removed", host);
   }
   return { turn: next, roundStarted: event.type === "start" && result.state.phase === "round" };

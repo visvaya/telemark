@@ -13,6 +13,7 @@ const MODIFIER = /\p{Emoji_Modifier}/u;
 const WHITESPACE = /\s/u;
 const LABEL_CHAR = /[\p{L}\p{M}\p{N}_-]/u;
 const LETTER = /\p{L}/u;
+const NUMBER = /\p{N}/u;
 const DIGIT = /^[0-9]$/;
 const SCHEMES = ["https://", "http://", "ftp://"] as const;
 const PATH_START: ReadonlySet<string> = new Set(["/", "?", "#"]);
@@ -21,28 +22,20 @@ const codePoints = (text: string): number => Array.from(text).length;
 
 const isEmojiBase = (ch: string | undefined): boolean => ch !== undefined && EMOJI.test(ch);
 
-/** Whether the last thing kept is an emoji, looking past modifiers and variation selectors. */
-function endsWithEmoji(kept: readonly string[]): boolean {
-  for (let at = kept.length - 1; at >= 0; at--) {
-    const ch = kept[at] ?? "";
-    if (ch === "\uFE0F" || MODIFIER.test(ch)) continue;
-    return isEmojiBase(ch);
-  }
-  return false;
-}
-
 /** Keeps emoji selectors and joiners in place, dropping every other invisible character. */
 function visibleChars(spaced: string): string[] {
   const chars = Array.from(spaced);
   const kept: string[] = [];
+  // Whether the last thing kept is an emoji, looking past its modifiers and variation selectors.
+  let afterEmoji = false;
   for (const [index, ch] of chars.entries()) {
     if (ch === "\u200D") {
-      if (endsWithEmoji(kept) && isEmojiBase(chars[index + 1])) kept.push(ch);
-      continue;
-    }
-    if (INVISIBLE.test(ch)) {
-      if (ch === "\uFE0F" && endsWithEmoji(kept)) kept.push(ch);
-      continue;
+      if (!afterEmoji || !isEmojiBase(chars[index + 1])) continue;
+      afterEmoji = false;
+    } else if (INVISIBLE.test(ch)) {
+      if (ch !== "\uFE0F" || !afterEmoji) continue;
+    } else if (!MODIFIER.test(ch)) {
+      afterEmoji = isEmojiBase(ch);
     }
     kept.push(ch);
   }
@@ -85,12 +78,15 @@ const spanOf = (chars: readonly FoldedChar[], start: number, end: number): TextS
 
 interface LabelChain {
   readonly labels: readonly string[];
+  /** Where each label ends. */
+  readonly ends: readonly number[];
   readonly end: number;
 }
 
 /** Reads labels in any script separated by single dots, starting at `start`. */
 function labelChain(chars: readonly FoldedChar[], start: number): LabelChain {
   const labels: string[] = [];
+  const ends: number[] = [];
   let at = start;
   while (at < chars.length) {
     const labelStart = at;
@@ -102,17 +98,24 @@ function labelChain(chars: readonly FoldedChar[], start: number): LabelChain {
         .map((one) => one.ch)
         .join(""),
     );
+    ends.push(at);
     const after = chars[at + 1];
     if (chars[at]?.ch !== "." || after === undefined || !LABEL_CHAR.test(after.ch)) break;
     at += 1;
   }
-  return { labels, end: at };
+  return { labels, ends, end: at };
 }
 
-const isDomain = (labels: readonly string[]): boolean => {
-  const last = labels.at(-1) ?? "";
-  return labels.length >= 2 && LETTER.test(last) && codePoints(last) >= 2;
-};
+/** A last label with a digit is a number with its unit (`125.5m`) or a version, unless it is a coded name. */
+const isTopLevel = (label: string): boolean =>
+  label.startsWith("xn--") || (LETTER.test(label) && !NUMBER.test(label) && codePoints(label) >= 2);
+
+/** Where the longest domain at the start of the chain ends, or null; the abbreviation `m.in` is none. */
+function domainEnd({ labels, ends }: LabelChain): number | null {
+  const last = labels.findLastIndex(isTopLevel);
+  if (last < 1 || (last === 1 && labels[0] === "m" && labels[1] === "in")) return null;
+  return ends[last] ?? null;
+}
 
 const isIpv4 = (labels: readonly string[]): boolean =>
   labels.length === 4 && labels.every((label) => /^[0-9]{1,3}$/.test(label) && Number(label) <= 255);
@@ -170,8 +173,9 @@ function addressSpans(text: string): TextSpan[] {
       continue;
     }
     const chain = labelChain(chars, at);
-    if (isDomain(chain.labels) || isIpv4(chain.labels)) {
-      const end = addressEnd(chars, chain.end);
+    const found = isIpv4(chain.labels) ? chain.end : domainEnd(chain);
+    if (found !== null) {
+      const end = addressEnd(chars, found);
       spans.push(spanOf(chars, at, end));
       at = end;
       continue;

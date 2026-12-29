@@ -227,6 +227,9 @@ async function createHistory(seed: number): Promise<History> {
       if (hostEvents > 0 && !hostChanged) {
         throw new Error(`seed ${seed}: a connection got a host event without a change of leader`);
       }
+      if (hostChanged && hostEvents === 0 && liveSocketList().length > 0) {
+        throw new Error(`seed ${seed}: the leader changed and nobody was told`);
+      }
       lastHost = hostId;
     },
   };
