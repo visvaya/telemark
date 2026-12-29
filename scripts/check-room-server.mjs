@@ -190,19 +190,35 @@ async function expectRefusedConnection(url, origin) {
   });
 }
 
-async function makeRoom(origin) {
+const ROOM_LIMIT_WAIT_MS = 75_000;
+const ROOM_RETRY_MS = 5_000;
+
+async function makeRoom(origin, choices = {}) {
   const key = randomBytes(32).toString("base64url");
   const headers = { Authorization: `Bearer ${key}` };
-  return requestRoom(`${origin}/api/rooms`, { method: "POST", headers });
+  const init = { method: "POST", headers };
+  if (Object.keys(choices).length === 0) return requestRoom(`${origin}/api/rooms`, init);
+  return requestRoom(`${origin}/api/rooms`, {
+    ...init,
+    headers: { ...headers, "Content-Type": "application/json" },
+    body: JSON.stringify(choices),
+  });
 }
 
-async function requestRoom(url, init) {
+/** Asks for a room; the server allows two a minute from one network, so a refusal is waited out for that long. */
+async function requestRoom(url, init, giveUpAtMs = Date.now() + ROOM_LIMIT_WAIT_MS) {
   const response = await fetch(url, init);
   const text = await response.text();
+  if (response.status === 429 && Date.now() < giveUpAtMs) {
+    await wait(ROOM_RETRY_MS);
+    return requestRoom(url, init, giveUpAtMs);
+  }
   if (!response.ok) throw problem(`making a room: HTTP ${response.status} ${text}`);
-  const { code } = JSON.parse(text);
-  if (typeof code !== "string") throw problem(`making a room: no code in ${text}`);
-  return code;
+  const parsed = JSON.parse(text);
+  if (typeof parsed.code !== "string" || typeof parsed.id !== "string") {
+    throw problem(`making a room: no code or id in ${text}`);
+  }
+  return { code: parsed.code, id: parsed.id };
 }
 
 async function checkUnknownHillPost(origin) {
@@ -224,9 +240,7 @@ async function checkUnknownHillPost(origin) {
   }
 }
 
-async function join(origin, code, key, name, { revision, protocol, pingText }) {
-  const wsUrl = `${origin.replace(/^http/, "ws")}/api/rooms/${code}`;
-  const client = await openWebSocket(wsUrl, origin, pingText);
+async function helloOn(client, key, name, { revision, protocol }) {
   const from = client.cursor();
   client.send({ type: "hello", key, name, revision, protocol });
   const answer = await client.waitFor(
@@ -235,11 +249,28 @@ async function join(origin, code, key, name, { revision, protocol, pingText }) {
       (message.type === "room" && message.view.players.some((player) => player.own === true && player.name === name)),
     from,
   );
+  return answer;
+}
+
+async function join(origin, target, key, name, hello) {
+  const wsUrl = `${origin.replace(/^http/, "ws")}/api/rooms/${target}`;
+  const client = await openWebSocket(wsUrl, origin, hello.pingText);
+  const answer = await helloOn(client, key, name, hello);
   if (answer.type === "refused") {
     client.close();
     throw problem(`hello of ${name} was refused with ${answer.reason}`);
   }
   return { client, view: answer.view };
+}
+
+async function joinRefused(origin, target, key, name, hello, reason) {
+  const wsUrl = `${origin.replace(/^http/, "ws")}/api/rooms/${target}`;
+  const client = await openWebSocket(wsUrl, origin, hello.pingText);
+  const answer = await helloOn(client, key, name, hello);
+  client.close();
+  if (answer.type !== "refused" || answer.reason !== reason) {
+    throw problem(`joining as ${name} was not refused with ${reason}`);
+  }
 }
 
 async function startRound(clients, host, round) {
@@ -533,7 +564,7 @@ async function playRound2({ project, clients, byName1 }) {
 
 async function checkLeaderClose(remaining) {
   const [leader, other] = remaining;
-  leader.closeWith(4001, "replaced");
+  leader.send({ type: "leave" });
   const from = other.cursor();
   const view = await other.waitFor(
     (message) =>
@@ -541,10 +572,10 @@ async function checkLeaderClose(remaining) {
       message.view.players.some(
         (player) => player.own === true && player.host === true && player.id === message.view.hostId,
       ) === true &&
-      message.view.players.some((player) => player.connected === false) === true,
+      message.view.players.length === 1,
     from,
   );
-  if (view.view.phase !== "finished") throw problem("the room was not finished when its leader closed with 4001");
+  if (view.view.phase !== "finished") throw problem("the room was not finished when its leader left");
   const rematchFrom = other.cursor();
   other.send({ type: "rematch" });
   await other.waitFor(
@@ -559,9 +590,95 @@ async function checkLeaderClose(remaining) {
   );
 }
 
+async function listRooms(origin) {
+  const response = await fetch(`${origin}/api/rooms`);
+  const text = await response.text();
+  if (!response.ok) throw problem(`listing rooms: HTTP ${response.status} ${text}`);
+  const parsed = JSON.parse(text);
+  if (!Array.isArray(parsed.rooms)) throw problem(`listing rooms: no rooms in ${text}`);
+  return { text, rooms: parsed.rooms };
+}
+
+async function waitForRow(origin, id, present) {
+  const deadline = Date.now() + 5_000;
+  const shouldHave = Boolean(present);
+  const step = async () => {
+    const { rooms } = await listRooms(origin);
+    const found = Boolean(rooms.some((row) => row.id === id));
+    if (found === shouldHave) return;
+    if (Date.now() > deadline) {
+      throw problem(`the list ${shouldHave ? "has no" : "still has"} the row of room ${id}`);
+    }
+    await wait(100);
+    return step();
+  };
+  await step();
+}
+
+async function checkRoomKinds(origin, hello) {
+  const open = await makeRoom(origin, { access: "open", name: "Open room" });
+  const closed = await makeRoom(origin, { access: "closed" });
+  const hidden = await makeRoom(origin);
+  const keys = {
+    openLeader: randomBytes(32).toString("base64url"),
+    openGuest: randomBytes(32).toString("base64url"),
+    closed: randomBytes(32).toString("base64url"),
+  };
+  const opened = await join(origin, open.id, keys.openLeader, "Ala", hello);
+  await join(origin, closed.code, keys.closed, "Ola", hello);
+  await join(origin, hidden.code, randomBytes(32).toString("base64url"), "Ewa", hello);
+  const listed = await listRooms(origin);
+  const openRow = listed.rooms.find((row) => row.id === open.id);
+  const closedRow = listed.rooms.find((row) => row.id === closed.id);
+  if (openRow?.access !== "open" || closedRow?.access !== "closed") {
+    throw problem("the list does not have both the open and the closed room");
+  }
+  if (listed.rooms.some((row) => row.id === hidden.id) === true) throw problem("the list has the hidden room");
+  if (listed.text.includes(closed.code)) throw problem("the list answer holds the code of the closed room");
+  await expectRefusedConnection(`${origin.replace(/^http/, "ws")}/api/rooms/${closed.id}`, origin);
+  // The open room is joined from the list; a guest joins, is removed, returns and is banned.
+  const guest = await join(origin, open.id, keys.openGuest, "Jan", hello);
+  const guestId = guest.view.players.find((player) => player.own === true)?.id;
+  if (guestId === undefined) throw problem("the open room's guest has no short id");
+  const removedFrom = guest.client.messages.length;
+  opened.client.send({ type: "remove", id: guestId });
+  const removed = await guest.client.waitFor(
+    (message) => message.type === "refused" && message.reason === "removed",
+    removedFrom,
+  );
+  if (removed.reason !== "removed") throw problem("the removed guest was not told removed");
+  const returning = await join(origin, open.id, keys.openGuest, "Jan", hello);
+  if (returning.view.players.length !== 2) throw problem("the removed player did not come back");
+  const returningId = returning.view.players.find((player) => player.own === true)?.id;
+  if (returningId === undefined) throw problem("the returning player has no short id");
+  opened.client.send({ type: "ban", id: returningId });
+  await returning.client.waitFor((message) => message.type === "refused" && message.reason === "banned");
+  await joinRefused(origin, open.id, keys.openGuest, "Jan", hello, "banned");
+  // The row disappears when the room ends.
+  opened.client.send({ type: "leave" });
+  await waitForRow(origin, open.id, false);
+  await join(origin, closed.code, randomBytes(32).toString("base64url"), "Iza", hello);
+  const closedRowBefore = await listRooms(origin);
+  if (closedRowBefore.rooms.some((row) => row.id === closed.id) !== true) {
+    throw problem("the closed room left the list too early");
+  }
+  // End the closed room by closing its players with leave; both rows must be gone.
+  for (const client of OPEN_CLIENTS) {
+    if (client.ws.url.endsWith(`/${closed.code}`) === true) {
+      client.send({ type: "leave" });
+    }
+  }
+  await waitForRow(origin, closed.id, false);
+  // The hidden room is still neither listed nor affected by the list.
+  const hiddenList = await listRooms(origin);
+  if (hiddenList.rooms.some((row) => row.id === hidden.id) === true)
+    throw problem("the hidden room appeared in the list");
+}
+
 async function check(server, project) {
   const { origin } = server;
-  const code = await makeRoom(origin);
+  const room = await makeRoom(origin);
+  const code = room.code;
   const keys = NAMES.map(() => randomBytes(32).toString("base64url"));
   const hello = { revision: project.CHALLENGE_REVISION, protocol: project.ROOM.PROTOCOL, pingText: project.PING_TEXT };
   await checkEightAtOnce(origin, code, hello);
@@ -574,6 +691,7 @@ async function check(server, project) {
   const { byName1, clients: active } = await playRound1({ project, origin, code, keys, clients, hello });
   const { first, remaining } = await playRound2({ project, clients: active, byName1 });
   await checkLeaderClose(remaining);
+  await checkRoomKinds(origin, hello);
   return `${code}, ${first.distanceM} m, ${first.points} points, as in the game`;
 }
 

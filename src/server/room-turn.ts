@@ -142,17 +142,41 @@ const checkRoomJump = (hillId: string, seed: number, inputs: string): JumpCheck 
   return hill === null ? { ok: false, error: "badInputs" } : checkJump(hill, seed, inputs);
 };
 
-const roomDepsAt = (nowMs: number, newSeed: number): RoomDeps => ({
+export interface TurnOptions {
+  /** The fresh code the list gave the room for a `newCode` message; null when it gave none. */
+  readonly newCode?: string | null;
+  /** True when the list has no room for a hidden room to become listed. */
+  readonly listFull?: boolean;
+  /** True when the list could not be asked for this message. */
+  readonly listFailed?: boolean;
+  /** The code the room must still have for a fresh code to be applied. */
+  readonly expectedCode?: string;
+}
+
+const roomDepsAt = (
+  nowMs: number,
+  newSeed: number,
+  listFull = false,
+  listFailed = false,
+  expectedCode?: string,
+): RoomDeps => ({
   nowMs,
   newSeed,
   revision: CHALLENGE_REVISION,
   checkJump: checkRoomJump,
   isHill: (hillId) => challengeHill(hillId) !== null,
   framesOf: (inputs) => decodeInputs(inputs)?.length ?? null,
+  listFull,
+  listFailed,
+  ...(expectedCode === undefined ? {} : { expectedCode }),
 });
 
-const decideTurn = (turn: Turn, event: RoomEvent, host: TurnHost): Turn => {
-  const result = decide(turn.state, event, roomDepsAt(turn.nowMs, host.newSeed()));
+/** Decides one event on a state without a turn, for a check before an asynchronous list operation. */
+export const previewDecide = (state: RoomState, event: RoomEvent, nowMs: number) =>
+  decide(state, event, roomDepsAt(nowMs, 0));
+
+const decideTurn = (turn: Turn, event: RoomEvent, host: TurnHost, listFull = false): Turn => {
+  const result = decide(turn.state, event, roomDepsAt(turn.nowMs, host.newSeed(), listFull));
   return withState(turn, result.state);
 };
 
@@ -213,15 +237,42 @@ function applyHello(
   return withBroadcast(next);
 }
 
+function closeTargetConnections(turn: Turn, targetId: string, reason: "removed" | "banned", host: TurnHost): Turn {
+  let next = turn;
+  const code = reason === "removed" ? ROOM_CLOSE_CODES.removed : ROOM_CLOSE_CODES.banned;
+  for (const original of turn.conns) {
+    const conn = connectionOf(next, original.ws);
+    if (conn === null || conn.ended || !conn.open || conn.session?.player !== targetId) continue;
+    next = withSend(next, conn, { type: "refused", reason });
+    next = endConnectionTurn(next, conn.ws, host, { code, reason });
+  }
+  return next;
+}
+
 function applyJoined(
   turn: Turn,
   ws: WebSocket,
   outcome: Extract<ReturnType<typeof acceptArrival>, { kind: "event" }>,
   host: TurnHost,
+  options: TurnOptions,
 ): { turn: Turn; roundStarted: boolean } {
   const event = outcome.event;
   if (event.type === "hello") return { turn, roundStarted: false };
-  const result = decide(turn.state, event, roomDepsAt(turn.nowMs, host.newSeed()));
+  const target =
+    event.type === "remove" || event.type === "ban"
+      ? (turn.state.players.find((player) => player.shortId === event.id)?.id ?? null)
+      : null;
+  const result = decide(
+    turn.state,
+    event,
+    roomDepsAt(
+      turn.nowMs,
+      host.newSeed(),
+      options.listFull === true,
+      options.listFailed === true,
+      options.expectedCode,
+    ),
+  );
   let next = turn;
   let session = outcome.state;
   const current = connectionOf(next, ws);
@@ -236,7 +287,7 @@ function applyJoined(
     const counted = lobbyChange(session, next.nowMs);
     if (counted === null) {
       next = withConnection(next, withSession(current, session));
-      next = endConnectionTurn(next, ws, host, { code: ROOM_CLOSE_CODES.lobby, reason: "lobby" });
+      next = endConnectionTurn(next, ws, host, { code: ROOM_CLOSE_CODES.renew, reason: "renew" });
       return { turn: next, roundStarted: false };
     }
     session = counted;
@@ -250,6 +301,9 @@ function applyJoined(
   if (event.type === "rematch") next = withoutPhases(next);
   if (result.state !== next.state) next = withState(next, result.state);
   if (event.type === "leave") next = endConnectionTurn(next, ws, host, { code: 1000, reason: "left" });
+  if (target !== null && (event.type === "remove" || event.type === "ban")) {
+    next = closeTargetConnections(next, target, event.type === "ban" ? "banned" : "removed", host);
+  }
   return { turn: next, roundStarted: event.type === "start" && result.state.phase === "round" };
 }
 
@@ -258,6 +312,7 @@ export function onMessageTurn(
   ws: WebSocket,
   arrival: Arrival,
   host: TurnHost,
+  options: TurnOptions = {},
 ): { turn: Turn; roundStarted: boolean } {
   const conn = connectionOf(turn, ws);
   if (conn === null || !conn.open || conn.ended || conn.session === null) {
@@ -266,14 +321,14 @@ export function onMessageTurn(
     }
     return { turn, roundStarted: false };
   }
-  const outcome = acceptArrival(conn.session, arrival, turn.nowMs);
+  const outcome = acceptArrival(conn.session, arrival, turn.nowMs, options.newCode ?? "");
   if (outcome.kind === "close") {
     let next = withConnection(turn, withSession(conn, outcome.state));
     next = endConnectionTurn(next, ws, host, { code: outcome.code });
     return { turn: next, roundStarted: false };
   }
   if (outcome.event.type === "hello") return { turn: applyHello(turn, ws, outcome, host), roundStarted: false };
-  return applyJoined(turn, ws, outcome, host);
+  return applyJoined(turn, ws, outcome, host, options);
 }
 
 const validCloseCode = (code: number): boolean =>

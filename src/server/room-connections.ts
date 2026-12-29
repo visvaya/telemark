@@ -6,8 +6,15 @@ const withoutActivity = (state: RoomState): string => JSON.stringify({ ...state,
 export function isLobbyChange(state: RoomState, event: RoomEvent, next: RoomState): boolean {
   if (next === state) return false;
   const lobbyEvent =
-    event.type === "ready" || event.type === "settings" || event.type === "start" || event.type === "rematch";
+    event.type === "ready" ||
+    event.type === "settings" ||
+    event.type === "start" ||
+    event.type === "rematch" ||
+    event.type === "access" ||
+    event.type === "newCode" ||
+    event.type === "remove" ||
+    event.type === "ban" ||
+    event.type === "unban";
   if (!lobbyEvent) return false;
-  if (state.phase !== "lobby" && event.type !== "rematch") return false;
   return withoutActivity(state) !== withoutActivity(next);
 }

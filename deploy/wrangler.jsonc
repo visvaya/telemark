@@ -12,12 +12,13 @@
   "workers_dev": true,
   "preview_urls": false,
   "send_metrics": false,
-  // One object with its own database for each day of the challenge, each room, and one allowance object for all
-  // rooms (src/server/worker.ts).
+  // One object with its own database for each day of the challenge, each room, the list of open and closed rooms,
+  // and one allowance object for all rows (src/server/worker.ts, src/server/room-list-object.ts).
   "durable_objects": {
     "bindings": [
       { "name": "CHALLENGE_DAYS", "class_name": "ChallengeDay" },
       { "name": "ROOMS", "class_name": "MultiplayerRoom" },
+      { "name": "ROOM_LIST", "class_name": "RoomList" },
       { "name": "ROOM_ALLOWANCE", "class_name": "RoomAllowance" },
     ],
   },
@@ -25,6 +26,7 @@
     { "tag": "v1", "new_sqlite_classes": ["ChallengeDay"] },
     { "tag": "v2", "new_sqlite_classes": ["MultiplayerRoom"] },
     { "tag": "v3", "new_sqlite_classes": ["RoomAllowance"] },
+    { "tag": "v4", "new_sqlite_classes": ["RoomList"] },
   ],
   // Requests of one network to the challenge, and the attempts it starts together with its changes of a name, per
   // minute and in each location of the host. Rooms have limits of their own: making a room, and joining one. The
@@ -37,6 +39,7 @@
     { "name": "START_LIMIT", "namespace_id": "4202", "simple": { "limit": 4, "period": 60 } },
     { "name": "ROOM_LIMIT", "namespace_id": "4203", "simple": { "limit": 2, "period": 60 } },
     { "name": "JOIN_LIMIT", "namespace_id": "4204", "simple": { "limit": 30, "period": 60 } },
+    { "name": "LIST_LIMIT", "namespace_id": "4205", "simple": { "limit": 30, "period": 60 } },
   ],
   "assets": {
     "directory": "../dist",

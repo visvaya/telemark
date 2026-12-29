@@ -216,8 +216,8 @@ describe("the limits of a connection", () => {
     expect(canAcceptConnection([])).toBe(true);
     expect(canAcceptConnection(Array.from({ length: 8 }, () => ({ open: true, session: pending })))).toBe(false);
     expect(canAcceptConnection(Array.from({ length: 7 }, () => ({ open: true, session: pending })))).toBe(true);
-    expect(canAcceptConnection(Array.from({ length: 16 }, () => ({ open: true, session: joinedSession })))).toBe(false);
-    expect(canAcceptConnection(Array.from({ length: 15 }, () => ({ open: true, session: joinedSession })))).toBe(true);
+    expect(canAcceptConnection(Array.from({ length: 32 }, () => ({ open: true, session: joinedSession })))).toBe(false);
+    expect(canAcceptConnection(Array.from({ length: 31 }, () => ({ open: true, session: joinedSession })))).toBe(true);
     expect(canAcceptConnection(Array.from({ length: 64 }, () => ({ open: false, session: pending })))).toBe(false);
     expect(canAcceptConnection(Array.from({ length: 63 }, () => ({ open: false, session: pending })))).toBe(true);
     expect(
@@ -225,6 +225,6 @@ describe("the limits of a connection", () => {
         ...Array.from({ length: 16 }, () => ({ open: true, session: joinedSession })),
         ...Array.from({ length: 4 }, () => ({ open: false, session: joinedSession })),
       ]),
-    ).toBe(false);
+    ).toBe(true);
   });
 });

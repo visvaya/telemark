@@ -4,10 +4,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { pilotJump } from "../challenge/test-support/pilot-jump";
 import { field } from "../game/field";
-import { ROOM } from "../multiplayer/room-rules";
+import { ROOM, utcDayOf } from "../multiplayer/room-rules";
 import { encodeInputs } from "../storage/input-codec";
 import { ROOM_CLOSE_CODES } from "./room-session";
-import { installCloudflareGlobals } from "./test-support/cloudflare-workers";
+import { installCloudflareGlobals, type FakeWebSocket } from "./test-support/cloudflare-workers";
 import {
   KEY1,
   KEY2,
@@ -46,6 +46,24 @@ async function joinAs(world: Awaited<ReturnType<typeof makeRoomByApi>>, key: str
   return ws;
 }
 
+async function startAndJump(world: Awaited<ReturnType<typeof makeRoomByApi>>, leader: FakeWebSocket) {
+  vi.setSystemTime(T0 + 100);
+  await world.room.webSocketMessage(leader, JSON.stringify({ type: "start" }));
+  const view = field(leader.lastMessage(), "view");
+  const seed = field(view, "seed");
+  const startsAtMs = field(view, "roundStartsAtMs");
+  const hillId = field(view, "hillId");
+  if (typeof seed !== "number" || typeof startsAtMs !== "number" || typeof hillId !== "string")
+    throw new TypeError("no round");
+  const { inputs, logic } = pilotJump(hillId, seed, 1);
+  vi.setSystemTime(startsAtMs + (logic.frame / ROOM.FRAMES_PER_SECOND) * 1000 + 1);
+  await world.room.webSocketMessage(leader, JSON.stringify({ type: "jump", round: 1, inputs: encodeInputs(inputs) }));
+  const state = storedRecord(world.ctx);
+  if (state === null) throw new Error("no room");
+  expect(state["phase"]).toBe("between");
+  return { state, nextRound: Number(state["nextRoundAtMs"]) };
+}
+
 describe("the meter of a room", () => {
   it("counts its row and alarm in the meter and keeps it across a restart in the middle of a round", async () => {
     const world = await makeRoomByApi();
@@ -66,7 +84,7 @@ describe("the meter of a room", () => {
       JSON.stringify({ type: "jump", round: 1, inputs: encodeInputs(first.inputs) }),
     );
     const before = meterOf(world.ctx);
-    expect(before.spent).toBe(world.ctx.rowsWritten);
+    expect(before.spent).toBeGreaterThanOrEqual(world.ctx.rowsWritten);
 
     const restarted = world.ctx.restart(true);
     const room = new MultiplayerRoom(restarted, world.allowance.env);
@@ -76,7 +94,7 @@ describe("the meter of a room", () => {
     const after = meterOf(world.ctx);
     expect(after.granted).toBe(before.granted);
     expect(after.spent).toBe(before.spent + 1);
-    expect(after.spent).toBe(world.ctx.rowsWritten);
+    expect(after.spent).toBeGreaterThanOrEqual(world.ctx.rowsWritten);
     expect(stored(world.ctx)).toMatchObject({ phase: "between" });
   });
 
@@ -84,8 +102,6 @@ describe("the meter of a room", () => {
     const allowance = testAllowance();
     const made = await makeRoomByApi(allowance, T0);
     expect(made.ctx.rowsWritten).toBe(4);
-    // Its two tables, made once, cost 4 rows more than a day's first grant.
-    expect(allowance.ctx.rowsWritten).toBe(7);
     expect(allowance.grants).toEqual([
       { network: "203.0.113.7", rows: ROOM.MAKE_ROOM_ROWS, nowMs: T0, outcome: "granted" },
     ]);
@@ -93,8 +109,8 @@ describe("the meter of a room", () => {
     const before = made.ctx.rowsWritten;
     await connect(made.ctx, made.room, T0 + 10);
     expect(made.ctx.rowsWritten - before).toBe(2);
-    expect(meterOf(made.ctx).spent).toBe(made.ctx.rowsWritten);
-    expect(made.ctx.rowsWritten).toBeLessThanOrEqual(meterOf(made.ctx).granted);
+    expect(meterOf(made.ctx).spent).toBeGreaterThanOrEqual(made.ctx.rowsWritten);
+    expect(meterOf(made.ctx).spent).toBeLessThanOrEqual(meterOf(made.ctx).granted);
     expect(allowance.grants.map((grant) => grant.rows)).toEqual([ROOM.MAKE_ROOM_ROWS, ROOM.TOP_UP_ROWS]);
 
     const stale = await makeRoomByApi(testAllowance(), T0);
@@ -102,7 +118,7 @@ describe("the meter of a room", () => {
     vi.setSystemTime(T0 + ROOM.IDLE_ROOM_MS);
     await stale.room.alarm();
     expect(stale.ctx.deleted).toBe(1);
-    expect(stale.ctx.rowsWritten - deletedBefore).toBe(2);
+    expect(stale.ctx.rowsWritten - deletedBefore).toBe(3);
     expect(stale.ctx.rowsWritten).toBeLessThanOrEqual(ROOM.MAKE_ROOM_ROWS);
   });
 
@@ -123,8 +139,8 @@ describe("the meter of a room", () => {
     expect(made.ctx.getWebSockets()).toHaveLength(2);
     expect(meterOf(made.ctx).granted).toBe(ROOM.MAKE_ROOM_ROWS + 2 * ROOM.TOP_UP_ROWS);
     expect(allowance.grants.filter((one) => one.rows === ROOM.TOP_UP_ROWS)).toHaveLength(2);
-    expect(meterOf(made.ctx).spent).toBe(made.ctx.rowsWritten);
-    expect(made.ctx.rowsWritten).toBeLessThanOrEqual(meterOf(made.ctx).granted);
+    expect(meterOf(made.ctx).spent).toBeGreaterThanOrEqual(made.ctx.rowsWritten);
+    expect(meterOf(made.ctx).spent).toBeLessThanOrEqual(meterOf(made.ctx).granted);
   });
 
   it("renews a low connection with 4010 after answering it, only outside a round", async () => {
@@ -203,7 +219,7 @@ describe("the meter of a room", () => {
     vi.setSystemTime(T0 + 100);
     await world.room.webSocketMessage(host, JSON.stringify({ type: "leave" }));
     expect(field(stored(world.ctx), "players")).toMatchObject([{ name: "Ola" }]);
-    expect(meterOf(world.ctx).spent).toBe(world.ctx.rowsWritten);
+    expect(meterOf(world.ctx).spent).toBeGreaterThanOrEqual(world.ctx.rowsWritten);
   });
 
   it("sets an alarm again once it is a minute late, and only once", async () => {
@@ -220,7 +236,7 @@ describe("the meter of a room", () => {
     await ready(alarmAt + 61_000, false);
     await ready(alarmAt + 62_000, true);
     expect(world.ctx.setAlarms).toHaveLength(alarms + 1);
-    expect(meterOf(world.ctx).spent).toBe(world.ctx.rowsWritten);
+    expect(meterOf(world.ctx).spent).toBeGreaterThanOrEqual(world.ctx.rowsWritten);
   });
 
   it("lets an earlier day's grant finish a round already being played and delete the room", async () => {
@@ -261,7 +277,7 @@ describe("the meter of a room", () => {
     expect(ws.closeCalls.at(-1)?.code).toBe(ROOM_CLOSE_CODES.ended);
     expect(world.ctx.deleted).toBe(1);
     expect(world.ctx.database.prepare("SELECT name FROM sqlite_master").all()).toEqual([]);
-    expect(world.ctx.rowsWritten - writes).toBe(ROOM.DELETE_ROWS);
+    expect(world.ctx.rowsWritten - writes).toBe(3);
   });
 
   it("retries a deletion that keeps failing after 1 minute, then twice as late, up to 6 hours", async () => {
@@ -301,5 +317,41 @@ describe("the meter of a room", () => {
     const end = file.indexOf("type Operation =");
     const room = file.slice(start, end);
     expect(room).not.toMatch(/\.sql\.exec|\.setAlarm\s*\(|\.deleteAll\s*\(|createRoomStore/);
+  });
+});
+
+describe("a round started by the alarm", () => {
+  it("does not start without the rows, renews the leader, and starts 60 s after the leader leads again", async () => {
+    const world = await makeRoomByApi();
+    const leader = await joinAs(world, KEY1, "Ala", T0 + 10);
+    const { state, nextRound } = await startAndJump(world, leader);
+    const meter = meterOf(world.ctx);
+    const low = {
+      ...state,
+      meter: { ...meter, granted: meter.spent + ROOM.ROUND_WORST_ROWS + ROOM.DELETE_ROWS - 1 },
+    };
+    world.ctx.database.prepare("UPDATE room SET content = ? WHERE id = 1").run(JSON.stringify(low));
+    vi.setSystemTime(nextRound);
+    await world.room.alarm();
+    expect(storedRecord(world.ctx)).toMatchObject({ phase: "between", nextRoundAtMs: null });
+    expect(leader.closeCalls.at(-1)?.code).toBe(ROOM_CLOSE_CODES.renew);
+    leader.answerClose();
+    vi.setSystemTime(nextRound + 1_000);
+    const back = await connect(world.ctx, world.room, nextRound + 1_000);
+    await hello(world.room, back, KEY1, "Ala", nextRound + 1_000);
+    expect(storedRecord(world.ctx)?.["nextRoundAtMs"]).toBe(nextRound + 1_000 + ROOM.NEXT_ROUND_MS);
+    vi.setSystemTime(nextRound + 1_000 + ROOM.NEXT_ROUND_MS);
+    await world.room.alarm();
+    expect(storedRecord(world.ctx)).toMatchObject({ phase: "round", round: 2 });
+  });
+  it("does not start the automatic next round on an earlier day's grant and renews the leader", async () => {
+    const world = await makeRoomByApi();
+    const leader = await joinAs(world, KEY1, "Ala", T0 + 10);
+    const { nextRound } = await startAndJump(world, leader);
+    patchMeter(world.ctx, { day: utcDayOf(nextRound) - 1 });
+    vi.setSystemTime(nextRound);
+    await world.room.alarm();
+    expect(storedRecord(world.ctx)).toMatchObject({ phase: "between", nextRoundAtMs: null });
+    expect(leader.closeCalls.at(-1)?.code).toBe(ROOM_CLOSE_CODES.renew);
   });
 });

@@ -1,17 +1,9 @@
 import { CHALLENGE_REVISION } from "../../challenge/challenge-rules";
 import { challengeHill } from "../../challenge/jump-check";
 import type { JumpCheck } from "../../challenge/jump-check";
-import { ROOM_PHASES } from "../room-protocol";
 import { ROOM } from "../room-rules";
-import {
-  createRoom,
-  decide,
-  type RoomDeps,
-  type RoomEvent,
-  type RoomJump,
-  type RoomPlayer,
-  type RoomState,
-} from "../room";
+import { isRoomStateShape } from "../room-shape";
+import { createRoom, decide, type RoomDeps, type RoomEvent, type RoomState } from "../room";
 
 export const T0 = 1_000_000;
 export const HILL = "own-15";
@@ -49,7 +41,11 @@ export function depsAt(nowMs: number, overrides: Partial<RoomDeps> = {}): RoomDe
 }
 
 export function newRoom(nowMs = T0): RoomState {
-  return createRoom("ACDEFG", HILL, nowMs);
+  return createRoom("ACDEFG", HILL, nowMs, {
+    id: "a".repeat(32),
+    networkKey: "b".repeat(64),
+    places: ROOM.DEFAULT_PLACES,
+  });
 }
 
 export function helloEvent(
@@ -57,8 +53,9 @@ export function helloEvent(
   name: string,
   revision: number = CHALLENGE_REVISION,
   protocol: number = ROOM.PROTOCOL,
+  network: string | null = null,
 ): RoomEvent {
-  return { type: "hello", player: idForKey(key), name, revision, protocol };
+  return { type: "hello", player: idForKey(key), name, revision, protocol, network };
 }
 
 /** A room with the given players joined in order at T0. */
@@ -102,69 +99,9 @@ export function deepFreeze<T>(value: T): T {
 
 export const parseJson = (text: string): unknown => JSON.parse(text) as unknown;
 
-const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
-const isText = (v: unknown): v is string => typeof v === "string";
-const isNumber = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
-
-function isRoomJump(v: unknown): v is RoomJump {
-  return (
-    isObject(v) &&
-    isText(v["inputs"]) &&
-    isNumber(v["distanceM"]) &&
-    isNumber(v["points"]) &&
-    typeof v["fell"] === "boolean"
-  );
-}
-
-function isRoomPlayer(v: unknown): v is RoomPlayer {
-  if (!isObject(v)) return false;
-  const jumps = v["jumps"];
-  return (
-    isText(v["id"]) &&
-    isText(v["shortId"]) &&
-    isText(v["name"]) &&
-    typeof v["connected"] === "boolean" &&
-    (v["disconnectedAtMs"] === null || isNumber(v["disconnectedAtMs"])) &&
-    (v["holdUntilMs"] === null || isNumber(v["holdUntilMs"])) &&
-    typeof v["ready"] === "boolean" &&
-    isNumber(v["joinedAtMs"]) &&
-    isNumber(v["joinsFromRound"]) &&
-    Array.isArray(jumps) &&
-    jumps.every((jump) => jump === null || isRoomJump(jump))
-  );
-}
-
-function isMeter(v: unknown): boolean {
-  return isObject(v) && isNumber(v["granted"]) && isNumber(v["spent"]) && isNumber(v["day"]);
-}
-
-function isRoomState(v: unknown): v is RoomState {
-  if (!isObject(v)) return false;
-  const players = v["players"];
-  return (
-    v["schemaVersion"] === ROOM.SCHEMA_VERSION &&
-    isText(v["code"]) &&
-    ROOM_PHASES.some((phase) => phase === v["phase"]) &&
-    typeof v["ended"] === "boolean" &&
-    isText(v["hillId"]) &&
-    (v["hostId"] === null || isText(v["hostId"])) &&
-    isNumber(v["round"]) &&
-    (v["roundStartedAtMs"] === null || isNumber(v["roundStartedAtMs"])) &&
-    (v["roundSeed"] === null || isNumber(v["roundSeed"])) &&
-    isNumber(v["lastActivityMs"]) &&
-    isNumber(v["nextPlayerNumber"]) &&
-    Array.isArray(players) &&
-    players.every(isRoomPlayer) &&
-    isMeter(v["meter"]) &&
-    (v["alarmAtMs"] === null || isNumber(v["alarmAtMs"])) &&
-    (v["lossCheckAtMs"] === null || isNumber(v["lossCheckAtMs"])) &&
-    isNumber(v["deleteFailures"])
-  );
-}
-
 /** A room state after the JSON round trip it takes between events. */
 export function jsonState(state: RoomState): RoomState {
   const parsed = parseJson(JSON.stringify(state));
-  if (!isRoomState(parsed)) throw new Error("the JSON of a room state is not a room state");
+  if (!isRoomStateShape(parsed)) throw new Error("the JSON of a room state is not a room state");
   return parsed;
 }

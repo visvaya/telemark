@@ -31,7 +31,10 @@ import {
   storedRecord,
   testAllowance,
 } from "./test-support/room-world";
-import worker, { RoomAllowance } from "./worker";
+import { isLobbyChange } from "./room-connections";
+import worker, { MultiplayerRoom, RoomAllowance } from "./worker";
+import type { RoomEvent } from "../multiplayer/room";
+import { newRoom as pureRoom } from "../multiplayer/test-support/room-fixtures";
 
 const DAY_MS = 86_400_000;
 
@@ -153,6 +156,59 @@ describe("the limits of the room server", () => {
     ]);
   });
 
+  it("leaves other networks able to make, list and hide rooms when one network uses all its rows", async () => {
+    const allowance = testAllowance();
+    const world = apiEnv(allowance);
+    vi.setSystemTime(T0);
+    expect(await allowance.object.grant("203.0.113.1", ROOM.MAX_NETWORK_ROWS_PER_DAY, T0)).toBe(true);
+    expect(await allowance.object.grant("203.0.113.1", 1, T0)).toBe(false);
+    const made = await worker.fetch(
+      new Request("https://game.example/api/rooms", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${KEY1}`,
+          "CF-Connecting-IP": "203.0.113.8",
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ access: "open" }),
+      }),
+      world.env,
+    );
+    expect(made.status).toBe(200);
+    const body: unknown = await made.json();
+    const code = String(field(body, "code"));
+    const id = String(field(body, "id"));
+    vi.setSystemTime(T0 + 10);
+    const joined = await withUpgradeResponse(() =>
+      worker.fetch(
+        new Request(`https://game.example/api/rooms/${code}`, {
+          headers: {
+            Upgrade: "websocket",
+            Origin: "https://game.example",
+            "CF-Connecting-IP": "203.0.113.8",
+          },
+        }),
+        world.env,
+      ),
+    );
+    expect(joined.status).toBe(101);
+    const room = world.rooms.get(id);
+    if (room === undefined) throw new Error("no room");
+    const ws = room.ctx.lastSocket();
+    await hello(room.room, ws, KEY1, "Ala", T0 + 10);
+    vi.setSystemTime(T0 + 20);
+    const listed = await worker.fetch(
+      new Request("https://game.example/api/rooms", { headers: { "CF-Connecting-IP": "203.0.113.9" } }),
+      world.env,
+    );
+    expect(await listed.json()).toMatchObject({ rooms: [{ id, players: 1 }] });
+    vi.setSystemTime(T0 + 30);
+    await room.room.webSocketMessage(ws, JSON.stringify({ type: "access", access: "hidden" }));
+    expect(await world.list.object.rooms(T0 + 40)).toEqual([]);
+    expect(allowance.grants.every((grant) => grant.network !== "room-list")).toBe(true);
+    expect(allowance.grants.every((grant) => grant.network !== "203.0.113.1")).toBe(true);
+  });
+
   it("counts a client's forged x-telemark-network header under its real network, with no socket tags or stored address", async () => {
     const allowance = testAllowance();
     const made = await makeRoomByApi(allowance);
@@ -208,10 +264,10 @@ describe("the limits of the room server", () => {
     expect(allowance.grants).toEqual([]);
 
     const { ctx, room } = await openRoom(allowance);
-    await joinPlayers(ctx, room, ROOM.MAX_PLAYERS);
-    await Promise.all(
-      Array.from({ length: ROOM.MAX_SOCKETS - ROOM.MAX_PLAYERS }, (_value, i) => connect(ctx, room, T0 + 100 + i)),
-    );
+    await joinPlayers(ctx, room, ROOM.DEFAULT_PLACES);
+    await sequence(ROOM.DEFAULT_PLACES, async (i) => {
+      await connect(ctx, room, T0 + 100 + i);
+    });
     const before = allowance.grants.length;
     const full = await room.fetch(
       new Request(`https://game.example/api/rooms/${CODE}`, {
@@ -342,5 +398,78 @@ describe("the limits of the room server", () => {
     });
     expect(accepted).toHaveLength(2);
     expect(accepted[0]).toBe(accepted[1]);
+  });
+});
+
+describe("the limits on a leader's changes", () => {
+  it("counts access, newCode, remove, ban and unban as lobby changes too", () => {
+    const state = pureRoom(T0);
+    const next = { ...state, name: "Changed" };
+    const events: RoomEvent[] = [
+      { type: "access", player: "p", access: "closed" },
+      { type: "newCode", player: "p", code: "GHJKMN" },
+      { type: "remove", player: "p", id: "p1" },
+      { type: "ban", player: "p", id: "p1" },
+      { type: "unban", player: "p", id: "p1" },
+    ];
+    for (const event of events) expect(isLobbyChange(state, event, next)).toBe(true);
+  });
+
+  it("accepts five access or newCode messages in ten minutes, then refuses tooOften before the list is asked", async () => {
+    const allowance = testAllowance();
+    const made = await makeRoomByApi(allowance, T0);
+    const ws = await connect(made.ctx, made.room, T0 + 10);
+    await hello(made.room, ws, KEY1, "Ala", T0 + 10);
+    await Promise.all(made.ctx.background.splice(0));
+    let asks = 0;
+    const original = allowance.list.remote.settle;
+    allowance.list.remote.settle = async (want, nowMs) => {
+      if (want.kind === "live" && want.codes.length > 1) asks += 1;
+      return original(want, nowMs);
+    };
+    await sequence(ROOM.LIST_CHANGE_LIMIT, async (i) => {
+      vi.setSystemTime(T0 + 100 + i);
+      await made.room.webSocketMessage(ws, JSON.stringify({ type: "newCode" }));
+    });
+    expect(asks).toBe(ROOM.LIST_CHANGE_LIMIT);
+    const lastCode = field(storedRecord(made.ctx), "code");
+    const restarted = new MultiplayerRoom(made.ctx.restart(true), made.env);
+    vi.setSystemTime(T0 + 200);
+    await restarted.webSocketMessage(ws, JSON.stringify({ type: "newCode" }));
+    expect(ws.lastMessage()).toMatchObject({ type: "refused", reason: "tooOften" });
+    expect(asks).toBe(ROOM.LIST_CHANGE_LIMIT);
+    expect(field(storedRecord(made.ctx), "code")).toBe(lastCode);
+    vi.setSystemTime(T0 + 100 + ROOM.LIST_CHANGE_WINDOW_MS + 10);
+    await restarted.webSocketMessage(ws, JSON.stringify({ type: "newCode" }));
+    expect(asks).toBe(ROOM.LIST_CHANGE_LIMIT + 1);
+    expect(field(storedRecord(made.ctx), "code")).not.toBe(lastCode);
+    allowance.list.remote.settle = original;
+  });
+  it("refuses a sixth access message as tooOften before the list is asked", async () => {
+    const allowance = testAllowance();
+    const made = await makeRoomByApi(allowance, T0);
+    const ws = await connect(made.ctx, made.room, T0 + 10);
+    await hello(made.room, ws, KEY1, "Ala", T0 + 10);
+    await Promise.all(made.ctx.background.splice(0));
+    let asks = 0;
+    const original = allowance.list.remote.settle;
+    allowance.list.remote.settle = async (want, nowMs) => {
+      asks += 1;
+      return original(want, nowMs);
+    };
+    const targets = ["closed", "hidden", "closed", "hidden", "closed"] as const;
+    await sequence(ROOM.LIST_CHANGE_LIMIT, async (i) => {
+      vi.setSystemTime(T0 + 100 + i);
+      await made.room.webSocketMessage(ws, JSON.stringify({ type: "access", access: targets[i] ?? "closed" }));
+    });
+    expect(asks).toBe(ROOM.LIST_CHANGE_LIMIT);
+    const lastAccess = field(storedRecord(made.ctx), "access");
+    vi.setSystemTime(T0 + 200);
+    await made.room.webSocketMessage(ws, JSON.stringify({ type: "access", access: "hidden" }));
+    await Promise.all(made.ctx.background.splice(0));
+    expect(ws.lastMessage()).toMatchObject({ type: "refused", reason: "tooOften" });
+    expect(asks).toBe(ROOM.LIST_CHANGE_LIMIT);
+    expect(field(storedRecord(made.ctx), "access")).toBe(lastAccess);
+    allowance.list.remote.settle = original;
   });
 });
