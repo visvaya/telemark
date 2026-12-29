@@ -322,7 +322,7 @@ export const messages = {
 
   competition: {
     /** The kinds of competition. */
-    kinds: { individual: "Indywidualne", team: "Drużynowe" },
+    kinds: { individual: "Indywi\u00addualne", team: "Drużynowe" },
     /** The teams of a team competition, as they are set. */
     teams: "Drużyny",
     teamName: (number: number) => `Drużyna ${number}`,
@@ -404,7 +404,7 @@ export const messages = {
     takesPart: (name: string) => `${name} startuje`,
     watchCpu: "Oglądaj skoki rywali",
     /** The rule for a disqualified jump, chosen in the setup; the original's first, as the default. */
-    disqualificationRule: "Dyskwalifikacja",
+    disqualificationRule: "Dyskwa\u00adlifi\u00adkacja",
     disqualificationRules: {
       original: "punkty karne (DSJ2)",
       fis: "0 punktów za serię (FIS)",

@@ -14,7 +14,46 @@ export async function layoutProblems(page: Page): Promise<string[]> {
     ...(await headerProblems(page)),
     ...(await columnProblems(page)),
     ...(await drawnHiddenTexts(page)),
+    ...(await brokenWords(page)),
   ];
+}
+
+/**
+ * Words divided at the end of a line where nothing marks that they may be: no hyphen, soft hyphen, dash or slash
+ * stands before the break. The browser's own hyphenation is off for the look, because it depends on the
+ * dictionaries of the browser: without one the word breaks at any letter.
+ */
+async function brokenWords(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    const sheet = new CSSStyleSheet();
+    sheet.replaceSync("* { hyphens: manual !important; }");
+    document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
+    const broken: string[] = [];
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
+      const holder = node.parentElement;
+      if (holder?.closest(".sr-only, option, script, style") !== null) continue;
+      if (getComputedStyle(holder).visibility === "hidden" || holder.getBoundingClientRect().width <= 1) continue;
+      for (const { 0: part, index } of (node.textContent ?? "").matchAll(/[\p{L}\p{N}]+/gu)) {
+        // Japanese is written without spaces and breaks between any two signs.
+        if (!/^[\p{Script=Latin}\p{N}]+$/u.test(part)) continue;
+        // A web or e-mail address longer than the line breaks where it must; a hyphen there would change it.
+        const text = node.textContent ?? "";
+        if (/[@./]$/.test(text.slice(0, index)) || /^[@./][^ ]/.test(text.slice(index + part.length))) continue;
+        // A letter after a soft hyphen can have a second box, the hyphen drawn at the end of the line before.
+        const lineOf = (at: number): number => {
+          const range = document.createRange();
+          range.setStart(node, at);
+          range.setEnd(node, at + 1);
+          return Math.round(Array.from(range.getClientRects()).at(-1)?.top ?? 0);
+        };
+        if (lineOf(index) !== lineOf(index + part.length - 1))
+          broken.push(`the word "${part}" is broken in <${holder.tagName.toLowerCase()} class="${holder.className}">`);
+      }
+    }
+    document.adoptedStyleSheets = document.adoptedStyleSheets.filter((other) => other !== sheet);
+    return broken;
+  });
 }
 
 /** Texts for screen readers only that another rule draws on the screen. */

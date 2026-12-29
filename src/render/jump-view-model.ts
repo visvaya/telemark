@@ -25,6 +25,12 @@ export type ControlScheme = "mouse" | "touch" | "screen" | "tilt";
  */
 export type RecordSave = "saving" | "saved" | "visit" | "failed";
 
+/** Where the hill's name starts (the top of its capitals): in the corner where the original writes the replay's
+ * file name, as far from the top as from the left, so the mark over a capital stands level with the top of the
+ * wind box's frame and not against the edge.
+ */
+export const TITLE_AT_PX = { x: 5, y: 5 } as const;
+
 export interface JumpViewModel {
   profile: HillProfile;
   kPointM: number;

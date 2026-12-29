@@ -12,7 +12,7 @@ import { drawHillScene, jumperInPicture } from "./jump-view-scene";
 import { DEFAULT_HILL_LOOK, type HillLook } from "./hill-look";
 import { drawBirds, drawFloodlights, drawInrunLamps, drawNightSky, drawWindSocks } from "./scene-extras";
 import { SQUARE_PIXEL_WIDTH } from "./scene-layers";
-import { DAY_SCENERY, type JumpViewModel, type Scenery } from "./jump-view-model";
+import { DAY_SCENERY, TITLE_AT_PX, type JumpViewModel, type Scenery } from "./jump-view-model";
 import { color, withLook } from "./palette";
 import { drawText, textWidth } from "./pixel-font";
 import { UI_TEXT } from "../text/ui-text";
@@ -45,12 +45,6 @@ export function viewWidthFor(areaWidth: number, areaHeight: number): number {
  * @internal Exported for tests and tools; the game does not import it.
  */
 export const SKY_ROWS = 48;
-/** Where the hill's name starts (the top of its capitals): in the corner where the original writes the replay's
- * file name, as far from the top as from the left, so the mark over a capital stands level with the top of the
- * wind box's frame and not against the edge.
- * @internal Exported for tests and tools; the game does not import it.
- */
-export const TITLE_AT_PX = { x: 5, y: 5 } as const;
 /** The hill's name in the colour the original gives a replay's file name there (0xCB). */
 const TITLE_INK = 0xcb;
 /** Prompts: the height of a line of text with its spacing, and the gap between the last line and the bar. */

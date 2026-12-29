@@ -12,7 +12,8 @@ import {
   figureHalfWidthM,
   figurePoints,
 } from "../jump-view-jumper";
-import { TITLE_AT_PX, VIEW_HEIGHT_PX, drawJumpView, type Scenery } from "../jump-view";
+import { VIEW_HEIGHT_PX, drawJumpView, type Scenery } from "../jump-view";
+import { TITLE_AT_PX } from "../jump-view-model";
 import { inrunYM, terrainYM } from "../../sim/hill-profile";
 import { HUD_TOP_RIGHT_RESERVED_PX } from "../jump-view-hud";
 import { drawText, textWidth } from "../pixel-font";

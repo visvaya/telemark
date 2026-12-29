@@ -25,6 +25,8 @@ const LOCALES: Readonly<Record<LanguageId, string>> = {
   sk: "sk-SK",
 };
 const PHONE = { width: 390, height: 844 };
+const NARROWEST = { width: 320, height: 640 };
+const TABLET = { width: 820, height: 1180 };
 const DESKTOP = { width: 1280, height: 720 };
 
 /** Words that are not translated in any language, each written exactly as it may stand. */
@@ -116,8 +118,11 @@ const ONE_PROJECT = new Set(["android-portrait"]);
 const TIGHT_SIZES = [
   { name: "a phone", viewport: PHONE, language: "de", projects: PHONE_PROJECTS },
   { name: "a phone", viewport: PHONE, language: "fi", projects: PHONE_PROJECTS },
-  { name: "the narrowest phone", viewport: { width: 320, height: 640 }, language: "de", projects: ONE_PROJECT },
-  { name: "an upright tablet", viewport: { width: 820, height: 1180 }, language: "de", projects: ONE_PROJECT },
+  { name: "the narrowest phone", viewport: NARROWEST, language: "de", projects: ONE_PROJECT },
+  { name: "the narrowest phone", viewport: NARROWEST, language: "fi", projects: ONE_PROJECT },
+  { name: "the narrowest phone", viewport: NARROWEST, language: "pl", projects: ONE_PROJECT },
+  { name: "an upright tablet", viewport: TABLET, language: "de", projects: ONE_PROJECT },
+  { name: "an upright tablet", viewport: TABLET, language: "fi", projects: ONE_PROJECT },
 ] as const;
 
 for (const { name, viewport, language, projects } of TIGHT_SIZES) {

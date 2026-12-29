@@ -5,6 +5,7 @@ import type { HillRecord } from "../storage/save-data";
 import { UI_TEXT } from "../text/ui-text";
 import { FlagIcon } from "./flag-icon";
 import { FilesStatus, GameFilesLabel, useGameFilesPicker, type GameFilesNotice } from "./game-files-picker";
+import { hyphenateName } from "./name-hyphens";
 import { formatDistance } from "./number-text";
 import { ScreenFrame } from "./screen-frame";
 import {
@@ -158,7 +159,7 @@ function PhoneHillRow({
         <span className="training-hill-main">
           <FlagIcon country={hill.country} />
           <span className="training-hill-text">
-            <span className="training-hill-name">{hill.name}</span>
+            <span className="training-hill-name">{hyphenateName(hill.name)}</span>
             {record !== undefined && <span className="training-hill-record">{recordLine(record)}</span>}
           </span>
         </span>
@@ -216,7 +217,7 @@ function DeskHillRow({
       >
         <span className="training-hill-main">
           <FlagIcon country={hill.country} />
-          <span className="training-hill-name">{hill.name}</span>
+          <span className="training-hill-name">{hyphenateName(hill.name)}</span>
         </span>
         <span className="training-hill-cells">
           <span className="training-hill-k">{UI_TEXT.hills.kPoint(hill.kPointM)}</span>

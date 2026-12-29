@@ -5,6 +5,7 @@ import { DEFAULT_COMPETITION_SETTINGS } from "../game/competition";
 import { startRun, withScore } from "../game/competition-run";
 import { OWN_HILLS } from "../game/hill-choice";
 import type { PointsRule } from "../sim/jump-logic";
+import { UI_TEXT } from "../text/ui-text";
 import { CompetitionScreen } from "./competition-screen";
 import { CupStandingsScreen } from "./cup-screens";
 
@@ -108,7 +109,7 @@ describe("the detail of a team on the board", () => {
 describe("the title of the board", () => {
   it("names a single individual competition by its kind, not as a cup", () => {
     const shown = board("centimetre");
-    expect(shown).toContain(">Indywidualne</h1>");
+    expect(shown).toContain(`>${UI_TEXT.competition.kinds.individual}</h1>`);
     expect(shown).not.toContain(">Puchar Świata</h1>");
   });
 });

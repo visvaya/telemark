@@ -90,6 +90,21 @@
   overflow-wrap: anywhere;
 }
 
+/* The narrowest phone gives the distance's heading the width that the attempt's number and the points spare. */
+@media (max-width: 359px) {
+  .challenge-attempts th:nth-child(1) {
+    width: 32%;
+  }
+
+  .challenge-attempts th:nth-child(3) {
+    width: 72px;
+  }
+
+  .challenge-attempts td:nth-child(1) {
+    white-space: normal;
+  }
+}
+
 .challenge-result-actions > .note {
   margin: 4px 0 0;
 }
@@ -250,7 +265,7 @@
 }
 
 /* An upright tablet has no room for a fall beside its distance and the button that shows the jump. */
-@media (min-width: 768px) and (max-width: 899px) {
+@media (orientation: portrait) and (min-width: 768px) and (max-width: 899px) {
   .challenge-table .challenge-distance {
     white-space: normal;
   }

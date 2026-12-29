@@ -88,6 +88,14 @@
   color-scheme: dark;
 }
 
+/* The narrowest phones: the rows a step smaller, so that long words of a label stay whole. */
+@media (max-width: 359px) {
+  :root {
+    --row-size: 20px;
+    --menu-row-size: 20px;
+  }
+}
+
 @media (min-width: 768px) {
   :root {
     --frame-inset: 8px;

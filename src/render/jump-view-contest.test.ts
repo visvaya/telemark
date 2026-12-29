@@ -113,6 +113,17 @@ describe("the points needed to lead, on the gate", () => {
     expect(differs(plainPhone, phone, secondLineTop + 1, secondLineTop + 6)).toBe(true);
   });
 
+  it("move with the hill's name where the pause button lies over that corner", () => {
+    const state = gateState();
+    const place = { controls: "tilt", titleInsetPx: 31, titleTopPx: 12 } as const;
+    const plain = draw({ ...modelOf(state), ...place });
+    const shown = draw({ ...modelOf(state, HUD), ...place });
+    expect(differs(plain, shown, 24, 40)).toBe(true);
+    // The rows of the name, a mark under a letter included, and the columns of the button stay as they were.
+    expect(differs(plain, shown, 0, 19)).toBe(false);
+    expect(differs(plain, shown, 0, HEIGHT_PX - 1, 0, 31 - 4)).toBe(false);
+  });
+
   it("are written to the hundredth in a jump that counts its points so", () => {
     const state = gateState();
     const needed = (neededPoints: number, pointsRule: PointsRule) =>

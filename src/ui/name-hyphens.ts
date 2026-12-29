@@ -1,10 +1,10 @@
+import { SOFT_HYPHEN } from "./typeset";
+
 /** Letters that form the vowels of the languages the game's names come from. */
 const VOWEL =
   /[aeiouy\u00e0\u00e1\u00e2\u00e3\u00e4\u00e5\u00e6\u00e8\u00e9\u00ea\u00eb\u00ec\u00ed\u00ee\u00ef\u00f2\u00f3\u00f4\u00f5\u00f6\u00f8\u00f9\u00fa\u00fb\u00fc\u00fd\u00ff\u0153\u0105\u0119]/iu;
 /** A word of Latin letters that may carry soft hyphens. */
 const LATIN_WORD = /^\p{Script=Latin}+$/u;
-/** The unbroken soft hyphen: it shows as a hyphen only where the name is divided. */
-const SOFT_HYPHEN = String.fromCodePoint(0xad);
 /** Longer words may not fit a narrow column, so they receive places where they may be divided. */
 const HYPHENATE_ABOVE = 9;
 /** Two letters that stand for one consonant in names of these languages. */
