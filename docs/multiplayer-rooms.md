@@ -285,8 +285,8 @@ restarts. The object loses its memory after about 10 s without an event, so the 
 gap; the game keeps its own lines on the page. After a restart the numbers begin at 1 again, so a line is known by
 its number and time together. The time of the last chat line of a connection is kept in that connection's
 attachment (`chatAtMs`, null before the first line), not in the room's row; the alarm and the idle check read the
-latest over the connections whose end was not handled yet, so a room stays alive after the object lost its memory as long as the writer is
-still connected. When the alarm rings it compares its time with that latest chat time, wakes again at that time
+latest over the connections whose end was not handled yet, one closed with `renew` included, so a room stays alive
+after the object lost its memory. When the alarm rings it compares its time with that latest chat time, wakes again at that time
 plus `ROOM.IDLE_ROOM_MS` instead of ending, and without one falls back to the stored `lastActivityMs`. The end of
 the sender's connection stores that time with the disconnect it writes anyway, at most a minute too old, and a
 connection that replaces another takes the time over. Chat off drops the kept lines and a ban drops the banned player's lines. A second connection of the same player replaces the first, which is closed with a code of

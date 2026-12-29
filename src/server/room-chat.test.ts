@@ -340,6 +340,23 @@ describe("chat memory and storage", () => {
     expect(chatOf(host).at(-1)).toMatchObject({ text: "and still" });
   });
 
+  it("keeps the room alive when the only writer is renewed after midnight", async () => {
+    const { ctx, room, host, guest } = await twoPlayers();
+    const idleEnd = T0 + ROOM.IDLE_ROOM_MS;
+    await say(room, guest, "before midnight", idleEnd - 60_000);
+    const state = storedRecord(ctx);
+    const meter = state?.["meter"];
+    if (state === null || !isRecord(meter)) throw new TypeError("no stored meter");
+    const yesterday = { ...state, meter: { ...meter, day: Number(meter["day"]) - 1 } };
+    ctx.database.prepare("UPDATE room SET content = ? WHERE id = 1").run(JSON.stringify(yesterday));
+    await say(room, guest, "after midnight", idleEnd + 1000);
+    expect(guest.closeCalls.at(-1)?.code).toBe(ROOM_CLOSE_CODES.renew);
+    await room.webSocketClose(guest, ROOM_CLOSE_CODES.renew, "renew");
+    expect(ctx.deleted).toBe(0);
+    expect(host.closeCalls).toEqual([]);
+    expect(storedRecord(ctx)).toMatchObject({ ended: false });
+  });
+
   it("lets the room end at its stored idle time when the chat writer has gone", async () => {
     const allowance = testAllowance();
     const { ctx, room } = await openRoom(allowance);

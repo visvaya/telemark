@@ -462,7 +462,8 @@ export class MultiplayerRoom extends DurableObject {
   #closeRaw(ws: WebSocket): void {
     const session = readSession(ws.deserializeAttachment());
     try {
-      if (session !== null) ws.serializeAttachment(closeSession(session));
+      // The chat time stays until the close event: the disconnect it brings stores it and keeps the room alive.
+      if (session !== null) ws.serializeAttachment({ ...closeSession(session), chatAtMs: session.chatAtMs });
     } catch {}
     try {
       ws.close(ROOM_CLOSE_CODES.renew, "renew");
