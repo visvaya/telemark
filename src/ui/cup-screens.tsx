@@ -105,26 +105,26 @@ function StandingsTable({
   const slice = boardSlice(rows, (row) => who(row.entrant).player, whole);
   const columns = 5;
   return (
-    <table className="contest-table cup-table">
+    <table role="table" className="contest-table cup-table">
       <caption className="sr-only">{tableName}</caption>
-      <thead>
-        <tr>
+      <thead role="rowgroup">
+        <tr role="row">
           <PlaceHead />
-          <th scope="col" className="contest-name">
+          <th role="columnheader" scope="col" className="contest-name">
             {teams ? T().columns.team : T().columns.jumper}
           </th>
-          <th scope="col" className="cup-wins">
+          <th role="columnheader" scope="col" className="cup-wins">
             {T().columns.wins}
           </th>
-          <th scope="col" className="cup-last">
+          <th role="columnheader" scope="col" className="cup-last">
             {T().cupLastPoints}
           </th>
-          <th scope="col" className="contest-total">
+          <th role="columnheader" scope="col" className="contest-total">
             {T().cupPoints}
           </th>
         </tr>
       </thead>
-      <tbody>
+      <tbody role="rowgroup">
         {slice.items.map((item) => {
           if (item.kind === "skipped") {
             return <SkippedRow key={`skipped-${item.after}`} colSpan={columns} />;
@@ -132,18 +132,24 @@ function StandingsTable({
           const { row } = item;
           const entry = who(row.entrant);
           return (
-            <tr key={row.entrant} className={rowClass(entry)}>
-              <td className="contest-place">
+            <tr role="row" key={row.entrant} className={rowClass(entry)}>
+              <td role="cell" className="contest-place">
                 {entry.player && <PlayerArrow />}
                 {T().place(row.place)}
               </td>
-              <th scope="row" className="contest-name">
+              <th role="rowheader" scope="row" className="contest-name">
                 <Who who={entry} />
                 {row.place === 1 && <span className="sr-only">{` ${T().leader}`}</span>}
               </th>
-              <td className="cup-wins">{row.wins}</td>
-              <td className="cup-last">{T().cupGained(row.lastPoints)}</td>
-              <td className="contest-total">{row.totalPoints}</td>
+              <td role="cell" className="cup-wins">
+                {row.wins}
+              </td>
+              <td role="cell" className="cup-last">
+                {T().cupGained(row.lastPoints)}
+              </td>
+              <td role="cell" className="contest-total">
+                {row.totalPoints}
+              </td>
             </tr>
           );
         })}

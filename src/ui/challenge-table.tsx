@@ -79,30 +79,29 @@ export function ChallengeTableRows({ table, watchable, halfMetres, onWatch, whol
       </p>
       {rows.length === 0 && <p className="note">{T().empty}</p>}
       {rows.length > 0 && (
-        <table className="challenge-table" aria-label={T().tableOfDay} data-place-chars={placeChars(rows)}>
-          <thead>
-            <tr>
-              <th scope="col" className="challenge-place-head">
+        <table role="table" className="challenge-table" aria-label={T().tableOfDay} data-place-chars={placeChars(rows)}>
+          <thead role="rowgroup">
+            <tr role="row">
+              <th role="columnheader" scope="col" className="challenge-place-head">
                 {UI_TEXT.competition.columns.placeShort}
               </th>
-              <th scope="col" className="challenge-name-head">
+              <th role="columnheader" scope="col" className="challenge-name-head">
                 {T().jumperColumn}
               </th>
-              <th scope="col" className="challenge-distance-head">
-                <span aria-hidden="true">{T().distanceColumn}</span>
-                <span className="sr-only">{T().distanceColumn}</span>
+              <th role="columnheader" scope="col" className="challenge-distance-head">
+                {T().distanceColumn}
               </th>
-              <th scope="col" className="challenge-points-head">
+              <th role="columnheader" scope="col" className="challenge-points-head">
                 {UI_TEXT.competition.cupPoints}
               </th>
             </tr>
           </thead>
-          <tbody>
+          <tbody role="rowgroup">
             {items.map((item) => {
               if (item.kind === "skipped") {
                 return (
-                  <tr key={`skipped-${item.after}`} className="challenge-skipped-row">
-                    <td colSpan={4}>
+                  <tr role="row" key={`skipped-${item.after}`} className="challenge-skipped-row">
+                    <td role="cell" colSpan={4}>
                       <svg
                         role="img"
                         aria-label={UI_TEXT.competition.skippedPlaces}
@@ -123,10 +122,12 @@ export function ChallengeTableRows({ table, watchable, halfMetres, onWatch, whol
               return (
                 <Fragment key={row.id}>
                   <tr
+                    role="row"
                     className={row.own ? "challenge-row challenge-own-row" : "challenge-row"}
                     ref={row.own ? ownRowRef : undefined}
+                    tabIndex={row.own ? -1 : undefined}
                   >
-                    <td className="challenge-place">
+                    <td role="cell" className="challenge-place">
                       {row.own && (
                         <svg
                           className="challenge-own-arrow"
@@ -142,7 +143,7 @@ export function ChallengeTableRows({ table, watchable, halfMetres, onWatch, whol
                       )}
                       <span>{`${row.place}.`}</span>
                     </td>
-                    <td className="challenge-name-cell">
+                    <td role="cell" className="challenge-name-cell">
                       <span className="challenge-name-text">{row.name}</span>
                       {tag !== null && <span className="challenge-tag">{` ${tag}`}</span>}
                       {watchable && (
@@ -156,14 +157,16 @@ export function ChallengeTableRows({ table, watchable, halfMetres, onWatch, whol
                         </button>
                       )}
                     </td>
-                    <td className="challenge-distance">
+                    <td role="cell" className="challenge-distance">
                       {UI_TEXT.replays.distance(formatDistance(row.distanceM, halfMetres), row.fell)}
                     </td>
-                    <td className="challenge-points">{formatPoints(row.points, "centimetre")}</td>
+                    <td role="cell" className="challenge-points">
+                      {formatPoints(row.points, "centimetre")}
+                    </td>
                   </tr>
                   {problem?.id === row.id && (
-                    <tr className="challenge-problem-row">
-                      <td colSpan={4}>
+                    <tr role="row" className="challenge-problem-row">
+                      <td role="cell" colSpan={4}>
                         <p className="note error">{problem.text}</p>
                       </td>
                     </tr>

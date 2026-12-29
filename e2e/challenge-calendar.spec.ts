@@ -1,6 +1,7 @@
 // The ways between the days of the daily challenge: the calendar, its buttons and what they ask the server for.
 import type { Page } from "@playwright/test";
 import { DAY_MS, dayAt, dayStartMs } from "../src/challenge/challenge-day";
+import { playerKeyFrom } from "../src/challenge/challenge-client";
 import { LANGUAGE_IDS } from "../src/text/language";
 import { memoryApi } from "../src/server/test-support/memory-api";
 import { TEXT, button, challengeTableHere, keepChallenge, openMenu, press } from "./support/app";
@@ -312,6 +313,72 @@ test("the four steps of the calendar keep every word whole in every language at 
     }
     return found;
   }, labels);
+  expect(problems).toEqual([]);
+});
+
+test("every row of the table of the day ends its cells at the same x on a phone and a computer", async ({
+  page,
+  traits,
+}) => {
+  const dayMs = dayStartMs(dayAt(Date.now())) ?? 0;
+  const other = playerKeyFrom(new Uint8Array(32).fill(8));
+  await serveChallenge(
+    page,
+    await apiWithJumps([
+      { key: OTHER_PLAYER_KEY, name: "Jussi", startMs: dayMs },
+      { key: other, name: "Ala", startMs: dayMs },
+    ]),
+  );
+  await openMenu(page);
+  await openChallenge(page, traits);
+  await challengeTableHere(page);
+  const problems: string[] = [];
+  for (const width of [320, 390, 768]) {
+    await page.setViewportSize({ width, height: 900 });
+    const found = await page.evaluate(() =>
+      Array.from(document.querySelectorAll(".challenge-table")).flatMap((table) => {
+        const bodyRows = Array.from(table.querySelectorAll("tbody tr.challenge-row"));
+        const ends = bodyRows.map((row) =>
+          Array.from(row.children, (cell) => Math.round(cell.getBoundingClientRect().right)),
+        );
+        const columns = Math.max(0, ...ends.map((row) => row.length));
+        return Array.from({ length: columns }, (_, index) => {
+          const all = new Set(ends.map((row) => row[index]));
+          return all.size <= 1 ? [] : [`cell ${index + 1} ends at ${[...all].join(", ")}`];
+        }).flat();
+      }),
+    );
+    problems.push(...found.map((problem) => `${width} px: ${problem}`));
+  }
+  expect(problems).toEqual([]);
+});
+
+test("the table of the day names its table roles for a display changed by CSS", async ({ page, traits }) => {
+  await serveChallenge(page, await apiWithYesterdaysJump());
+  await openMenu(page);
+  await openChallengeCalendar(page, traits);
+  await press(button(page, "Poprzedni"), traits);
+  await expect(rows(page)).toContainText("Jussi");
+  const problems = await page.evaluate(() => {
+    const found: string[] = [];
+    const want = (scope: Element, selector: string, role: string) => {
+      for (const element of scope.querySelectorAll(selector)) {
+        if (element.getAttribute("role") !== role) {
+          found.push(
+            `<${element.tagName.toLowerCase()}> has role "${element.getAttribute("role") ?? ""}", not "${role}"`,
+          );
+        }
+      }
+    };
+    for (const table of document.querySelectorAll(".challenge-table")) {
+      if (table.getAttribute("role") !== "table") found.push("the table is not a table role");
+      want(table, "thead, tbody", "rowgroup");
+      want(table, "tr", "row");
+      want(table, "th[scope=col]", "columnheader");
+      want(table, "td", "cell");
+    }
+    return found;
+  });
   expect(problems).toEqual([]);
 });
 

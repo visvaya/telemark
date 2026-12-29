@@ -358,9 +358,6 @@ function ChallengeTableScreen(props: {
   const ownRef = useRef<HTMLTableRowElement | null>(null);
   const hill = hillOfTable(table);
   const watchable = props.watchable;
-  useEffect(() => {
-    if (ownRef.current !== null) ownRef.current.tabIndex = -1;
-  });
   // A long table leaves rows out until the whole one is asked for; a short table changes nothing by these.
   const canExpand = boardSlice(table.rows, (row) => row.own, false).canExpand;
   const hasOwn = table.rows.some((row) => row.own);

@@ -29,7 +29,6 @@
 .contest-table {
   --place-col: 44px;
   --total-col: 72px;
-  display: block;
   width: 100%;
   margin: 0;
   font: 400 16px/1.25 var(--font-screen);
@@ -37,25 +36,15 @@
   font-palette: --tone-white;
 }
 
-.contest-table thead,
-.contest-table tbody {
-  display: block;
-}
-
 .contest-table tr {
   position: relative;
-  display: grid;
-  align-items: start;
 }
 
 .contest-table thead tr {
-  row-gap: 4px;
-  padding: 0 0 4px;
   border-bottom: 3px solid var(--tone-orange);
 }
 
 .contest-table tbody tr {
-  padding: 7px 0;
   border-bottom: 1px solid var(--line);
 }
 
@@ -66,13 +55,9 @@
 }
 
 .contest-table tbody tr.contest-skipped-row {
-  display: block;
-  min-height: 0;
-  padding: 8px 0;
   color: var(--frame);
 }
 
-.contest-skipped-row td,
 .contest-skipped-row svg {
   display: block;
 }
@@ -90,83 +75,12 @@
   text-align: left;
 }
 
-.contest-table.rounds-1 tr {
-  grid-template-columns: var(--place-col) minmax(min-content, 1fr) minmax(min-content, var(--total-col));
-}
-
-.contest-table.rounds-2 tr {
-  grid-template-columns:
-    var(--place-col) minmax(min-content, 1fr) minmax(min-content, 1fr)
-    minmax(min-content, var(--total-col));
-}
-
 .contest-table.contest-team-table {
   --total-col: 84px;
 }
 
-.cup-table tr {
-  grid-template-columns:
-    var(--place-col) minmax(min-content, 1.4fr) minmax(min-content, 1fr)
-    minmax(min-content, var(--total-col));
-}
-
-.contest-table .contest-place {
-  grid-column: 1;
-  grid-row: 1;
-}
-
-.contest-table .contest-name {
-  grid-column: 2 / -1;
-  grid-row: 1;
-}
-
 .contest-table .contest-jumps-label {
   display: none;
-}
-
-.contest-table .contest-jump-1 {
-  grid-column: 2;
-  grid-row: 2;
-}
-
-.contest-table .contest-jump-2 {
-  grid-column: 3;
-  grid-row: 2;
-}
-
-.contest-table .contest-total {
-  grid-column: -2 / -1;
-  grid-row: 2;
-  text-align: right;
-}
-
-.contest-table .contest-loss {
-  display: none;
-}
-
-.cup-table tbody .cup-wins,
-.cup-table tbody .cup-last {
-  grid-row: 2;
-  color: var(--tone-grey);
-  font-palette: --tone-grey;
-}
-
-.cup-table .cup-wins {
-  grid-column: 2;
-}
-
-.cup-table .cup-last {
-  grid-column: 3;
-}
-
-.contest-table .contest-name {
-  overflow-wrap: anywhere;
-  white-space: normal;
-}
-
-.contest-table tbody .contest-jump {
-  color: var(--tone-grey);
-  font-palette: --tone-grey;
 }
 
 .contest-row.contest-player,
@@ -257,17 +171,110 @@
   }
 }
 
-@media (max-width: 359px) {
+/* Phones draw each row as a grid of two lines; a computer lays the tables out as tables. */
+@media (max-width: 1099px) {
   .contest-table {
-    --place-col: 38px;
+    display: block;
   }
 
-  .contest-table.rounds-2 .contest-unit {
-    display: none;
+  .contest-table thead,
+  .contest-table tbody {
+    display: block;
+  }
+
+  .contest-table tr {
+    display: grid;
+    align-items: start;
+  }
+
+  .contest-table thead tr {
+    row-gap: 4px;
+    padding: 0 0 4px;
+  }
+
+  .contest-table tbody tr {
+    padding: 7px 0;
+  }
+
+  .contest-table tbody tr.contest-skipped-row {
+    display: block;
+    min-height: 0;
+    padding: 8px 0;
+  }
+
+  .contest-skipped-row td {
+    display: block;
+  }
+
+  .contest-table.rounds-1 tr {
+    grid-template-columns: var(--place-col) minmax(0, 1fr) var(--total-col);
+  }
+
+  .contest-table.rounds-2 tr {
+    grid-template-columns: var(--place-col) minmax(0, 1fr) minmax(0, 1fr) var(--total-col);
   }
 
   .cup-table tr {
-    grid-template-columns: var(--place-col) minmax(min-content, 1fr) minmax(min-content, var(--total-col));
+    grid-template-columns: var(--place-col) minmax(0, 1.4fr) minmax(0, 1fr) var(--total-col);
+  }
+
+  .contest-table .contest-place {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .contest-table .contest-name {
+    grid-column: 2 / -1;
+    grid-row: 1;
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+
+  .contest-table .contest-jump-1 {
+    grid-column: 2;
+    grid-row: 2;
+  }
+
+  .contest-table .contest-jump-2 {
+    grid-column: 3;
+    grid-row: 2;
+  }
+
+  .contest-table .contest-total {
+    grid-column: -2 / -1;
+    grid-row: 2;
+    text-align: right;
+  }
+
+  .contest-table .contest-loss {
+    display: none;
+  }
+
+  .cup-table tbody .cup-wins,
+  .cup-table tbody .cup-last {
+    grid-row: 2;
+    color: var(--tone-grey);
+    font-palette: --tone-grey;
+  }
+
+  .cup-table .cup-wins {
+    grid-column: 2;
+  }
+
+  .cup-table .cup-last {
+    grid-column: 3;
+  }
+
+  .contest-table tbody .contest-jump {
+    color: var(--tone-grey);
+    font-palette: --tone-grey;
+  }
+}
+
+/* The narrowest phones stack the wins and the last gain, as the three headings do not share a line. */
+@media (max-width: 389px) {
+  .cup-table tr {
+    grid-template-columns: var(--place-col) minmax(0, 1fr) var(--total-col);
   }
 
   .cup-table .cup-wins {
@@ -284,6 +291,16 @@
     grid-column: 3;
     grid-row: 2 / 4;
     align-self: end;
+  }
+}
+
+@media (max-width: 359px) {
+  .contest-table {
+    --place-col: 38px;
+  }
+
+  .contest-table.rounds-2 .contest-unit {
+    display: none;
   }
 
   .contest-table .contest-jumps-label {
@@ -334,94 +351,73 @@
   }
 
   .contest-table {
+    --j: 15%;
+    table-layout: fixed;
+    border-collapse: collapse;
     font-size: 24px;
   }
 
-  .contest-table tr {
-    align-items: center;
-    min-height: 40px;
+  .contest-table caption {
+    display: contents;
   }
 
-  .contest-table.rounds-1 tr {
-    grid-template-columns:
-      minmax(min-content, 5%) minmax(0, 1fr) minmax(min-content, 21%)
-      minmax(min-content, 13%) minmax(min-content, 13%);
+  .contest-table.rounds-1 {
+    --j: 21%;
   }
 
-  .contest-table.rounds-2 tr {
-    grid-template-columns:
-      minmax(min-content, 5%) minmax(0, 1fr) minmax(min-content, 12%)
-      minmax(min-content, 12%) minmax(min-content, 11%) minmax(min-content, 11%);
+  .contest-table.rounds-2 {
+    --j: 12%;
   }
 
-  .contest-table.contest-team-table.rounds-1 tr {
-    grid-template-columns:
-      minmax(min-content, 8%) minmax(0, 1fr) minmax(min-content, 15%)
-      minmax(min-content, 14%) minmax(min-content, 14%);
+  .contest-table.contest-team-table {
+    --j: 15%;
   }
 
-  .contest-table.contest-team-table.rounds-2 tr {
-    grid-template-columns:
-      minmax(min-content, 8%) minmax(0, 1fr) minmax(min-content, 11%)
-      minmax(min-content, 11%) minmax(min-content, 12%) minmax(min-content, 12%);
+  .contest-table.contest-team-table.rounds-2 {
+    --j: 11%;
   }
 
-  .contest-table.contest-team-detail-table.rounds-1 tr {
-    grid-template-columns:
-      minmax(min-content, 8%) minmax(0, 1fr) minmax(min-content, 34%)
-      minmax(min-content, 14%);
+  .contest-table.contest-team-detail-table {
+    --j: 34%;
   }
 
-  .contest-table.contest-team-detail-table.rounds-2 tr {
-    grid-template-columns:
-      minmax(min-content, 6%) minmax(0, 1fr) minmax(min-content, 20%)
-      minmax(min-content, 20%) minmax(min-content, 13%);
+  .contest-table.contest-team-detail-table.rounds-2 {
+    --j: 20%;
   }
 
-  .cup-table tr {
-    grid-template-columns:
-      minmax(min-content, 8%) minmax(0, 1fr) minmax(min-content, 16%)
-      minmax(min-content, 14%) minmax(min-content, 14%);
+  .contest-table th.contest-place {
+    width: 8%;
   }
 
-  .contest-table .contest-place,
-  .contest-table .contest-name,
-  .contest-table .contest-jump-1,
-  .contest-table .contest-jump-2,
-  .contest-table .contest-total,
-  .contest-table .contest-loss,
-  .cup-table .cup-wins,
-  .cup-table .cup-last {
-    grid-column: auto;
-    grid-row: auto;
+  .contest-table th.contest-jump {
+    width: var(--j);
+  }
+
+  .contest-table th.contest-total {
+    width: 14%;
   }
 
   .contest-table .contest-loss {
-    display: block;
+    width: 14%;
   }
 
-  .contest-table thead tr,
-  .contest-table tbody tr {
-    padding: 0 8px 0 0;
+  .cup-table th.cup-wins {
+    width: 20%;
   }
 
-  .contest-table thead tr {
-    padding-bottom: 4px;
+  .cup-table th.cup-last {
+    width: 15%;
   }
 
   .contest-table th,
   .contest-table td {
-    padding: 0 8px 0 0;
+    height: 40px;
+    padding-right: 16px;
   }
 
-  .contest-table tbody .contest-jump,
-  .contest-table tbody .contest-total,
-  .contest-table tbody .contest-loss,
-  .cup-table tbody .cup-wins,
-  .cup-table tbody .cup-last {
-    grid-row: auto;
-    color: inherit;
-    font-palette: inherit;
+  .contest-table .contest-skipped-row td {
+    height: auto;
+    padding: 8px 0;
   }
 
   .contest-table .contest-jump,
@@ -430,10 +426,10 @@
   .cup-table .cup-wins,
   .cup-table .cup-last {
     text-align: right;
+    white-space: nowrap;
   }
 
   .contest-table .contest-name {
-    overflow-wrap: normal;
     white-space: nowrap;
   }
 
@@ -447,7 +443,7 @@
 }
 
 @media (forced-colors: active) {
-  .contest-table thead tr {
+  .contest-table thead th {
     border-bottom-color: CanvasText;
   }
 }

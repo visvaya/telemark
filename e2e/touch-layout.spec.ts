@@ -304,7 +304,7 @@ test("with text twice the size the replay controls stay inside the window on a p
   await enlargeText(page, 2);
   const controls = await page.locator(".replay-controls").evaluate((element) => {
     const box = element.getBoundingClientRect();
-    return { top: box.top, bottom: box.bottom, height: box.height, shadow: box.top < 0 };
+    return { top: box.top, bottom: box.bottom, height: box.height };
   });
   expect(controls.top, "top of the replay controls").toBeGreaterThanOrEqual(-LAYOUT_SLACK_PX);
   expect(controls.bottom, "bottom of the replay controls").toBeLessThanOrEqual(390 + LAYOUT_SLACK_PX);

@@ -62,7 +62,7 @@ describe("a fall on the board", () => {
       }),
     );
     expect(shown).toMatch(
-      /<td class="contest-jump contest-jump-1 contest-fell"><span class="contest-distance">81,0<span class="contest-unit"> m<\/span><\/span> <span class="contest-fell">upadek<\/span>/u,
+      /<td role="cell" class="contest-jump contest-jump-1 contest-fell"><span class="contest-distance">81,0<span class="contest-unit"> m<\/span><\/span> <span class="contest-fell">upadek<\/span>/u,
     );
   });
 });
@@ -98,7 +98,7 @@ describe("the detail of a team on the board", () => {
     );
     expect(markup).toContain('<caption class="sr-only">Skoki drużyny</caption>');
     expect(markup).toContain(
-      '<th scope="col" class="contest-jump contest-jump-1" aria-label="Odległość"><span aria-hidden="true">Odległość</span></th>',
+      '<th role="columnheader" scope="col" class="contest-jump contest-jump-1" aria-label="Odległość"><span aria-hidden="true">Odległość</span></th>',
     );
     expect(markup).toContain('<span class="contest-distance">90,5<span class="contest-unit"> m</span></span>');
     expect(markup).toContain('<span class="contest-total-value">100,00</span>');
@@ -133,7 +133,7 @@ describe("the boards rendered for a screen reader", () => {
       }),
     );
     expect(markup).toContain(
-      '<table class="contest-table contest-team-table rounds-1"><caption id="contest-caption" class="sr-only">Wyniki w trakcie 1. serii</caption>',
+      '<table role="table" class="contest-table contest-team-table rounds-1"><caption id="contest-caption" class="sr-only">Wyniki w trakcie 1. serii</caption>',
     );
     expect(markup).toContain('aria-describedby="contest-caption"');
     expect(markup).toContain('<caption class="sr-only">Skoki drużyny</caption>');

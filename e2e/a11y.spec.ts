@@ -178,6 +178,35 @@ test("the setup of an individual competition with a jumper's editor open and a l
   expect(result.scanned).toEqual(["competition setup with a jumper's editor"]);
 });
 
+test("the board and the cup standings carry explicit table roles where CSS changes their display", async ({
+  page,
+  traits,
+}) => {
+  await openMenu(page);
+  await startCpuCup(page, traits);
+  await press(button(page, /^Następna seria$/), traits);
+  await press(button(page, "Klasyfikacja"), traits);
+  await expect(page.getByRole("table", { name: "Klasyfikacja Pucharu" })).toBeVisible();
+  const problems = await page.evaluate(() => {
+    const found: string[] = [];
+    const want = (scope: Element, selector: string, role: string) => {
+      for (const element of scope.querySelectorAll(selector)) {
+        if (element.getAttribute("role") !== role) found.push(`${selector} lacks role ${role}`);
+      }
+    };
+    for (const table of document.querySelectorAll(".contest-table")) {
+      if (table.getAttribute("role") !== "table") found.push("a table lacks its table role");
+      want(table, "thead, tbody", "rowgroup");
+      want(table, "tr", "row");
+      want(table, "th[scope=col]", "columnheader");
+      want(table, "th[scope=row]", "rowheader");
+      want(table, "td", "cell");
+    }
+    return found;
+  });
+  expect(problems).toEqual([]);
+});
+
 /** The button that starts the second round of a competition. */
 const NEXT_ROUND = /^Następna seria$/;
 

@@ -39,7 +39,7 @@ import {
   twoOwnHills,
 } from "./support/competition";
 import { centerOf, countClicks, frameNow, jumpToTouchdown, playJump } from "./support/jump";
-import { layoutProblems } from "./support/layout-audit";
+import { cellEndProblems, layoutProblems } from "./support/layout-audit";
 
 const FINAL = "Wyniki po 2. serii";
 /** A distance in a round's cell, or a disqualification. */
@@ -48,9 +48,9 @@ const NEXT_ROUND = /^Następna seria$/;
 const SKIP = /^Pomiń/;
 const MENU_LINE = "Puchar Świata, 1/2";
 /** From this width of the window the standings of a cup have a column of wins. */
-const WINS_COLUMN_PX = 600;
+const WINS_COLUMN_PX = 1100;
 /** The widths the board is checked at, from the narrowest phone to a computer, both sides of each breakpoint. */
-const BOARD_WIDTHS = [320, 390, 412, 599, 600, 700, 759, 760, 768, 844, 1024, 1280] as const;
+const BOARD_WIDTHS = [320, 359, 360, 390, 430, 767, 768, 1099, 1100, 1280] as const;
 
 /** The safe answer of the question before leaving a competition. */
 const backButton = (page: Page) => page.getByRole("button", { name: "Wróć do zawodów", exact: true });
@@ -837,6 +837,7 @@ test("the individual, team and cup tables keep their names in their columns at e
       await page.setViewportSize({ width, height: 900 });
       for (const problem of await layoutProblems(page)) problems.push(`${width} px ${what}: ${problem}`);
       for (const problem of await nameCellProblems(page)) problems.push(`${width} px ${what}: ${problem}`);
+      for (const problem of await cellEndProblems(page)) problems.push(`${width} px ${what}: ${problem}`);
     }
   };
 

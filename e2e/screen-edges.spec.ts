@@ -329,12 +329,19 @@ test("a screen's own row class wins over the shared row", async ({ page, traits 
     const openBox = open.getBoundingClientRect();
     const keepBox = keep.getBoundingClientRect();
     const rowBox = row.getBoundingClientRect();
+    const textRight = (element: Element): number => {
+      const range = document.createRange();
+      range.selectNodeContents(element);
+      return Math.max(...Array.from(range.getClientRects(), (rect) => rect.right));
+    };
     return {
       contentRight,
       openRight: openBox.right,
       keepLeft: keepBox.left,
       keepRight: keepBox.right,
       rowRight: rowBox.right,
+      openTextRight: textRight(open),
+      keepTextRight: textRight(keep),
     };
   });
   expect(geometry).not.toBeNull();
@@ -342,6 +349,33 @@ test("a screen's own row class wins over the shared row", async ({ page, traits 
     (geometry?.openRight ?? 0) - 1,
   );
   expect(geometry?.keepRight ?? 0, "the keep button within the row").toBeLessThanOrEqual((geometry?.rowRight ?? 0) + 1);
+  expect(geometry?.openTextRight ?? 0, "the open button's text ends at or before the content edge").toBeLessThanOrEqual(
+    (geometry?.contentRight ?? 0) + 1,
+  );
+  expect(geometry?.keepTextRight ?? 0, "the keep button's text ends at or before the content edge").toBeLessThanOrEqual(
+    (geometry?.contentRight ?? 0) + 1,
+  );
+});
+
+test("a row stays where it is when pressed", async ({ page, traits }) => {
+  test.skip(!traits.desktop, "the mouse presses the row");
+  await openMenu(page);
+  const row = page.locator(".menu .row").first();
+  await expect(row).toBeVisible();
+  const box = await row.boundingBox();
+  expect(box).not.toBeNull();
+  const x = (box?.x ?? 0) + (box?.width ?? 0) / 2;
+  const y = (box?.y ?? 0) + (box?.height ?? 0) / 2;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  const pressed = await row.evaluate((element) => {
+    const rect = element.getBoundingClientRect();
+    return { translate: getComputedStyle(element).translate, top: rect.top };
+  });
+  await page.mouse.move(0, 0);
+  await page.mouse.up();
+  expect(pressed.translate, "a pressed row sinks not").toBe("none");
+  expect(pressed.top, "a pressed row stays in place").toBe(box?.y);
 });
 
 test("the version line of the menu is white until a release waits", async ({ page }) => {

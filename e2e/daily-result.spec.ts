@@ -1,12 +1,13 @@
 import type { Page } from "@playwright/test";
-import { DAY_MS, dayAt } from "../src/challenge/challenge-day";
+import { DAY_MS, dayAt, dayStartMs } from "../src/challenge/challenge-day";
 import { CHALLENGE_KEY } from "../src/storage/save-store";
-import { button, jumpCanvas, openMenu, press, storedSave } from "./support/app";
+import { button, jumpCanvas, keepChallenge, openMenu, press, storedSave } from "./support/app";
 import { attemptsLeft, goOn, keepAJump, startAttempt } from "./support/challenge-jump";
-import { hold, refuse, serveChallenge, tablesAsked } from "./support/challenge-server";
+import { apiWithJumps, hold, OTHER_PLAYER_KEY, refuse, serveChallenge, tablesAsked } from "./support/challenge-server";
 import { nameField, openChallenge, said, startButton } from "./support/challenge-screen";
 import { expect, test } from "./support/fixtures";
 import { playJump } from "./support/jump";
+import { layoutProblems } from "./support/layout-audit";
 
 const BACK_TO_CHALLENGE = "Wróć do wyzwania dnia";
 
@@ -42,6 +43,71 @@ test("the replay and the table of the result lead back to it", async ({ page, tr
   await expect(page.locator(".challenge-best-distance")).toBeVisible();
   await expect(page.locator(".challenge-attempts")).toBeVisible();
   await expect(button(page, "Kopiuj wynik")).toBeVisible();
+});
+
+const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null;
+
+/** The server's table of today with the player's own jump the longest, with a fall, as this test needs it. */
+function withOwnFall(api: Awaited<ReturnType<typeof apiWithJumps>>) {
+  const send: typeof api.send = async (path, init) => {
+    const answer = await api.send(path, init);
+    const body: unknown = answer.body;
+    if (!isRecord(body)) return answer;
+    const rows = body["rows"];
+    if (!Array.isArray(rows) || rows.length === 0 || !isRecord(rows[0])) return answer;
+    const first = rows[0];
+    const own = { ...first, distanceM: 130.25, points: 100.86, fell: true, own: true };
+    const rest = rows.slice(1).flatMap((row) => (isRecord(row) ? [row] : []));
+    return { ...answer, body: { ...body, rows: [own, ...rest] } };
+  };
+  return { ...api, send };
+}
+
+test("the result stands in one column under a computer's width, with the own jump and a name whole", async ({
+  page,
+  traits,
+}) => {
+  const day = dayAt(Date.now());
+  const dayMs = dayStartMs(day) ?? 0;
+  const api = withOwnFall(await apiWithJumps([{ key: OTHER_PLAYER_KEY, name: "Jussi", startMs: dayMs }]));
+  await serveChallenge(page, api);
+  await page.route("**/api/challenge/jump", (route) =>
+    route.fulfill({ json: { distanceM: 130.25, points: 100.86, fell: true, place: 1, attemptsLeft: 2 } }),
+  );
+  await openMenu(page);
+  await keepChallenge(page, { key: OTHER_PLAYER_KEY, name: "Jussi", days: [day], pending: null });
+  await openChallenge(page, traits);
+  await startAttempt(page, traits);
+  await playJump(page, traits);
+  await goOn(page, traits);
+  await expect(page.locator(".challenge-result")).toBeVisible();
+  const own = page.locator(".challenge-own-row");
+  await expect(own).toContainText("Jussi");
+  await expect(own.locator(".challenge-distance")).toHaveText("130,25 m (upadek)");
+
+  for (const width of [768, 1024, 1200]) {
+    await page.setViewportSize({ width, height: 900 });
+    expect(await layoutProblems(page), `layout at ${width} px`).toEqual([]);
+    const name = await own.locator(".challenge-name-text").evaluate((element) => {
+      const range = document.createRange();
+      range.selectNodeContents(element);
+      const lines = new Set(Array.from(range.getClientRects(), (r) => Math.round(r.top)));
+      return { text: element.textContent, lines: lines.size };
+    });
+    expect(name.text, `name at ${width} px`).toBe("Jussi");
+    expect(name.lines, `name broken inside the word at ${width} px`).toBe(1);
+  }
+  for (const width of [768, 1024]) {
+    await page.setViewportSize({ width, height: 900 });
+    const tops = await page.evaluate(() =>
+      [".challenge-result-main", ".challenge-result-side", ".challenge-result-actions"].map((selector) => {
+        const box = document.querySelector(selector)?.getBoundingClientRect();
+        return box === undefined ? Number.NaN : Math.round(box.top);
+      }),
+    );
+    expect(tops[0], `the result before the table at ${width} px`).toBeLessThan(tops[1] ?? Number.NaN);
+    expect(tops[1], `the table before the actions at ${width} px`).toBeLessThan(tops[2] ?? Number.NaN);
+  }
 });
 
 test.describe("without the server", () => {

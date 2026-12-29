@@ -13,29 +13,83 @@ export async function layoutProblems(page: Page): Promise<string[]> {
 }
 
 /**
- * Rows of a competition's table that leave the columns of their header. The rows are grids of their own, so one rule
- * for a phone's two lines left in force on a computer moves every value under another header. Only a header drawn in
- * one line names columns; the two lines of a phone do not.
+ * Rows of a competition's or the daily table that leave the columns of their header, and neighbouring values on one
+ * line closer than a readable gap. The rows may be grids of their own, so one rule for a phone's two lines left in
+ * force on a computer moves every value under another header. Only a header drawn in one line names columns; the two
+ * lines of a phone do not.
  */
 function columnProblems(page: Page): Promise<string[]> {
   return page.evaluate(() => {
+    const MIN_GAP_PX = 8;
     const boxes = (row: Element): DOMRect[] =>
       Array.from(row.children, (cell) => cell.getBoundingClientRect()).filter((box) => box.width > 0);
     const inOneLine = (cells: readonly DOMRect[]): boolean =>
       Math.max(...cells.map((box) => box.top)) < Math.min(...cells.map((box) => box.bottom));
-    return Array.from(document.querySelectorAll(".contest-table")).flatMap((table) => {
+    const drawn = (cell: Element): DOMRect[] => {
+      const walker = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT);
+      const rects: DOMRect[] = [];
+      for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
+        const holder = node.parentElement;
+        if (holder?.closest(".sr-only") !== null) continue;
+        if (holder.getBoundingClientRect().width <= 1 || (node.textContent ?? "").trim() === "") continue;
+        const range = document.createRange();
+        range.selectNodeContents(node);
+        rects.push(...range.getClientRects());
+      }
+      return rects;
+    };
+    const closeValues = (row: Element): string[] => {
+      const cells = Array.from(row.children);
+      return cells.slice(1).flatMap((second, index) => {
+        const first = cells[index] ?? second;
+        const gaps = drawn(first).flatMap((a) =>
+          drawn(second)
+            .filter((b) => Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1)
+            .map((b) => b.left - a.right),
+        );
+        const gap = gaps.length === 0 ? null : Math.min(...gaps);
+        return gap !== null && gap < MIN_GAP_PX
+          ? [
+              `the values "${first.textContent.trim()}" and "${second.textContent.trim()}" stand ${Math.round(gap)} px apart`,
+            ]
+          : [];
+      });
+    };
+    return Array.from(document.querySelectorAll(".contest-table, .challenge-table")).flatMap((table) => {
       const header = table.querySelector("thead tr");
       const columns = header === null ? [] : boxes(header);
       if (columns.length === 0 || !inOneLine(columns)) return [];
-      return Array.from(table.querySelectorAll("tbody .contest-row")).flatMap((row) => {
-        const cells = boxes(row);
-        const placed = cells.every((box, i) => Math.abs(box.right - (columns[i]?.right ?? Infinity)) <= 2);
-        return placed && inOneLine(cells)
-          ? []
-          : [`the row "${row.textContent.trim()}" leaves the columns of its header`];
-      });
+      const rowSelector = table.matches(".challenge-table") ? "tbody .challenge-row" : "tbody .contest-row";
+      const rows = Array.from(table.querySelectorAll("tbody tr"));
+      return [
+        ...Array.from(table.querySelectorAll(rowSelector)).flatMap((row) => {
+          const cells = boxes(row);
+          const placed = cells.every((box, i) => Math.abs(box.right - (columns[i]?.right ?? Infinity)) <= 2);
+          return placed && inOneLine(cells)
+            ? []
+            : [`the row "${row.textContent.trim()}" leaves the columns of its header`];
+        }),
+        ...rows.flatMap(closeValues),
+      ];
     });
   });
+}
+
+/** Tables whose rows end a cell of the same column at different x positions. */
+export function cellEndProblems(page: Page): Promise<string[]> {
+  return page.evaluate(() =>
+    Array.from(document.querySelectorAll(".contest-table")).flatMap((table) => {
+      const rows = Array.from(table.querySelectorAll("tbody .contest-row"));
+      const ends = rows.map((row) =>
+        Array.from(row.children, (cell) => Math.round(cell.getBoundingClientRect().right)),
+      );
+      const columns = Math.max(0, ...ends.map((row) => row.length));
+      return Array.from({ length: columns }, (_, index) => {
+        const found = new Set(ends.map((row) => row[index]));
+        return found.size <= 1 ? [] : [`cell ${index + 1} of a row ends at ${[...found].join(", ")}`];
+      }).flat();
+    }),
+  );
 }
 
 /**

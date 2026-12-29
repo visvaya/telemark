@@ -288,6 +288,33 @@ const enlargeText = (page: Page, factor: number): Promise<void> =>
     elements.forEach((element, i) => element.style.setProperty("font-size", `${(sizes[i] ?? 0) * by}px`));
   }, factor);
 
+test("a team's jumpers show their points once with one round and beside each jump with two", async ({
+  page,
+  traits,
+}) => {
+  await openMenu(page);
+  await startCpuTeamCup(page, traits);
+  const detail = detailTable(page);
+  await expect(detail).toHaveClass(/rounds-1/);
+  const cells = () =>
+    detail.locator("tbody tr").evaluateAll((rows) =>
+      rows.map((row) => ({
+        jumpPoints: row.querySelectorAll(".contest-jump-points").length,
+        total: row.querySelector(".contest-total")?.textContent ?? "",
+      })),
+    );
+  const oneRound = await cells();
+  expect(oneRound.length).toBeGreaterThan(0);
+  expect(oneRound.every((row) => row.jumpPoints === 0)).toBe(true);
+  expect(oneRound.every((row) => /^\d+,\d{2}$/.test(row.total))).toBe(true);
+  await press(button(page, NEXT_ROUND), traits);
+  await expect(detail).toHaveClass(/rounds-2/);
+  const twoRounds = await cells();
+  expect(twoRounds.length).toBeGreaterThan(0);
+  expect(twoRounds.every((row) => row.jumpPoints === 2)).toBe(true);
+  expect(twoRounds.every((row) => /^\d+,\d{2}$/.test(row.total))).toBe(true);
+});
+
 test("the setup of a team competition, all of it open, keeps to the margins of a phone", async ({ page, traits }) => {
   test.skip(!traits.desktop, "the width is set by the test");
   await openMenu(page);

@@ -77,7 +77,8 @@
   text-decoration: none;
   overflow-wrap: anywhere;
   cursor: pointer;
-  translate: none;
+  /* Rows keep their place when pressed, over base.css's sinking button. */
+  translate: none !important;
 }
 
 /* The menu on a computer is a step larger than the other rows. */

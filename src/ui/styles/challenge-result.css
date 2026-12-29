@@ -170,44 +170,35 @@
     font-size: 24px;
   }
 
-  .challenge-table thead tr,
-  .challenge-table .challenge-row {
-    grid-template-columns: 8% minmax(0, 1fr) auto max-content;
-    align-items: center;
+  .challenge-table {
+    table-layout: fixed;
   }
 
-  .challenge-table thead th:nth-child(n),
-  .challenge-table .challenge-row td:nth-child(n) {
-    grid-column: auto;
-    grid-row: auto;
-    width: auto;
-  }
-
-  .challenge-table thead th {
+  .challenge-table th,
+  .challenge-table td {
     height: 40px;
-    font-size: 24px;
-    white-space: nowrap;
+    padding-right: 16px;
   }
 
-  .challenge-table thead th:nth-child(3),
-  .challenge-table thead th:nth-child(4) {
+  .challenge-table thead th:first-child {
+    width: 8.5%;
+  }
+
+  .challenge-table thead th:nth-child(3) {
+    width: 49.5%;
     text-align: right;
   }
 
-  .challenge-table .challenge-row {
-    min-height: 40px;
-    padding: 0;
-    font-size: 24px;
+  .challenge-table thead th:nth-child(4) {
+    width: 19.5%;
   }
 
-  .challenge-name-cell {
-    display: block;
+  .challenge-table :is(.challenge-skipped-row, .challenge-problem-row) td {
+    height: auto;
+    padding: 8px 0;
   }
 
   .challenge-table .challenge-distance {
-    display: block;
-    color: var(--tone-white);
-    font-palette: --tone-white;
     text-align: right;
   }
 
@@ -238,8 +229,14 @@
 
 /* Below a computer's width the two columns would squeeze a long fall's distance; the day stands in one column. */
 @media (min-width: 768px) and (max-width: 1199px) {
-  .challenge-start-columns {
+  .challenge-start-columns,
+  .challenge-result {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .challenge-result > * {
+    grid-column: 1;
+    grid-row: auto;
   }
 }
 

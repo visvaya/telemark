@@ -94,12 +94,16 @@ function JumpCell({
   showPoints?: boolean;
 }) {
   if (score === null) {
-    return <td className={`contest-jump ${roundClass}`}>{T().noJump}</td>;
+    return (
+      <td role="cell" className={`contest-jump ${roundClass}`}>
+        {T().noJump}
+      </td>
+    );
   }
   const disqualified = isDisqualified(score);
   const fell = score.fell && !disqualified;
   return (
-    <td className={`contest-jump ${roundClass}${fell ? " contest-fell" : ""}`}>
+    <td role="cell" className={`contest-jump ${roundClass}${fell ? " contest-fell" : ""}`}>
       {disqualified ? (
         <Disqualified />
       ) : (
@@ -131,7 +135,7 @@ function JumpCell({
 /** A total in its cell; a dash before the first jump. */
 function TotalCell({ points, rule }: { points: number | null; rule: PointsRule }) {
   return (
-    <td className="contest-total">
+    <td role="cell" className="contest-total">
       {points === null ? T().noJump : <span className="contest-total-value">{formatPoints(points, rule)}</span>}
     </td>
   );
@@ -149,7 +153,11 @@ function LossCell({
 }) {
   const loss =
     totalPoints === null || leaderTotal === null ? null : (hundredths(leaderTotal) - hundredths(totalPoints)) / 100;
-  return <td className="contest-loss">{loss !== null && loss > 0 ? formatPoints(loss, rule) : ""}</td>;
+  return (
+    <td role="cell" className="contest-loss">
+      {loss !== null && loss > 0 ? formatPoints(loss, rule) : ""}
+    </td>
+  );
 }
 
 /** A competitor's name with its flag and, when they jump next in the round under way, the mark that says so. */
@@ -182,7 +190,7 @@ function NameContent({
 /** The place, or before a competitor's first jump their start number, read out as what it is. */
 function PlaceCell({ row, player }: { row: BoardRow; player: boolean }) {
   return (
-    <td className="contest-place">
+    <td role="cell" className="contest-place">
       {player && <PlayerArrow />}
       {row.totalPoints === null ? (
         <span className="contest-early-number">
@@ -225,7 +233,7 @@ function leaderTotalOf(rows: readonly { totalPoints: number | null }[]): number 
 function JumpHead({ round, rounds }: { round: number; rounds: number }) {
   const label = T().columns.jump(round);
   return (
-    <th scope="col" className={`contest-jump contest-jump-${round}`} aria-label={label}>
+    <th role="columnheader" scope="col" className={`contest-jump contest-jump-${round}`} aria-label={label}>
       {rounds === 1 ? (
         <>
           <span className="contest-phone" aria-hidden="true">
@@ -274,28 +282,28 @@ function IndividualBoard({
   const { items } = boardSlice(rows, isPlayer, whole);
   const columns = rounds + 4;
   return (
-    <table className={`contest-table rounds-${rounds}`}>
+    <table role="table" className={`contest-table rounds-${rounds}`}>
       <caption id={CAPTION_ID} className="sr-only">
         {captionOf(run)}
       </caption>
-      <thead>
-        <tr>
+      <thead role="rowgroup">
+        <tr role="row">
           <PlaceHead />
-          <th scope="col" className="contest-name">
+          <th role="columnheader" scope="col" className="contest-name">
             {T().columns.jumper}
           </th>
           {Array.from({ length: rounds }, (_v, index) => index + 1).map((round) => (
             <JumpHead key={round} round={round} rounds={rounds} />
           ))}
-          <th scope="col" className="contest-total">
+          <th role="columnheader" scope="col" className="contest-total">
             {T().cupPoints}
           </th>
-          <th scope="col" className="contest-loss">
+          <th role="columnheader" scope="col" className="contest-loss">
             {T().columns.loss}
           </th>
         </tr>
       </thead>
-      <tbody>
+      <tbody role="rowgroup">
         {items.map((item) => {
           if (item.kind === "skipped") return <SkippedRow key={`skipped-${item.after}`} colSpan={columns} />;
           const { row } = item;
@@ -305,13 +313,14 @@ function IndividualBoard({
           const classes = ["contest-row", player && "contest-player", next && "contest-next"];
           return (
             <tr
+              role="row"
               key={row.competitor}
 
               className={classes.filter(Boolean).join(" ")}
               ref={next ? nextRef : undefined}
             >
               <PlaceCell row={row} player={player} />
-              <th scope="row" className="contest-name">
+              <th role="rowheader" scope="row" className="contest-name">
                 <NameContent
                   name={competitorName(competitor, rivals, chosen)}
                   country={competitorCountry(competitor, rivals, chosen)}
@@ -354,7 +363,7 @@ function teamRoundPoints(team: TeamBoardRow, roundIndex: number): number | null 
 function SeriesHead({ round, rounds }: { round: number; rounds: number }) {
   const label = T().columns.series(round);
   return (
-    <th scope="col" className={`contest-jump contest-jump-${round}`} aria-label={label}>
+    <th role="columnheader" scope="col" className={`contest-jump contest-jump-${round}`} aria-label={label}>
       {rounds === 1 ? (
         <span aria-hidden="true">{label}</span>
       ) : (
@@ -393,12 +402,12 @@ function TeamRow({
   const teams = run.settings.team.teams;
   const played = team.members.some((m) => state.competitors[m.competitor]?.kind === "player");
   return (
-    <tr className={`contest-row contest-team${played ? " contest-player" : ""}`}>
-      <td className="contest-place">
+    <tr role="row" className={`contest-row contest-team${played ? " contest-player" : ""}`}>
+      <td role="cell" className="contest-place">
         {played && <PlayerArrow />}
         {team.place === null ? null : T().place(team.place)}
       </td>
-      <th scope="row" className="contest-name">
+      <th role="rowheader" scope="row" className="contest-name">
         <button
           type="button"
           className="contest-team-toggle"
@@ -416,7 +425,7 @@ function TeamRow({
         </button>
       </th>
       {Array.from({ length: rounds }, (_v, index) => index + 1).map((round) => (
-        <td key={round} className={`contest-jump contest-jump-${round}`}>
+        <td role="cell" key={round} className={`contest-jump contest-jump-${round}`}>
           {formatRoundPoints(teamRoundPoints(team, round - 1), run.pointsRule)}
         </td>
       ))}
@@ -453,13 +462,13 @@ function TeamMemberRow({
   const player = competitor?.kind === "player";
   const classes = ["contest-row", player && "contest-player", next && "contest-next"];
   return (
-    <tr className={classes.filter(Boolean).join(" ")} ref={next ? nextRef : undefined}>
-      <td className="contest-place">
+    <tr role="row" className={classes.filter(Boolean).join(" ")} ref={next ? nextRef : undefined}>
+      <td role="cell" className="contest-place">
         {player && <PlayerArrow />}
         <span aria-hidden="true">{`${memberNumber}.`}</span>
         <span className="sr-only">{T().startNumberSpoken(memberNumber)}</span>
       </td>
-      <th scope="row" className="contest-name">
+      <th role="rowheader" scope="row" className="contest-name">
         <NameContent
           name={competitorName(competitor, rivals, chosen)}
           country={competitorCountry(competitor, rivals, chosen)}
@@ -473,7 +482,7 @@ function TeamMemberRow({
           rule={run.pointsRule}
           halfMetres={halfMetres}
           roundClass={`contest-jump-${round}`}
-          showPoints
+          showPoints={rounds > 1}
         />
       ))}
       <TotalCell points={row.totalPoints} rule={run.pointsRule} />
@@ -502,11 +511,11 @@ function TeamDetail({
         {teamName(team.slot, run.settings.team.teams)}
         <span className="contest-round-suffix">{`, ${roundLabel}`}</span>
       </h2>
-      <table className={`contest-table contest-team-detail-table rounds-${rounds}`}>
+      <table role="table" className={`contest-table contest-team-detail-table rounds-${rounds}`}>
         <caption className="sr-only">{T().teamJumps}</caption>
-        <thead>
-          <tr>
-            <th scope="col" className="contest-place" aria-label={T().columns.startNumber}>
+        <thead role="rowgroup">
+          <tr role="row">
+            <th role="columnheader" scope="col" className="contest-place" aria-label={T().columns.startNumber}>
               <span className="contest-phone" aria-hidden="true">
                 {T().columns.placeShort}
               </span>
@@ -514,24 +523,30 @@ function TeamDetail({
                 {T().columns.startNumberShort}
               </span>
             </th>
-            <th scope="col" className="contest-name">
+            <th role="columnheader" scope="col" className="contest-name">
               {T().columns.name}
             </th>
             {Array.from({ length: rounds }, (_v, index) => index + 1).map((round) =>
               rounds === 1 ? (
-                <th key={round} scope="col" className="contest-jump contest-jump-1" aria-label={T().columns.distance}>
+                <th
+                  role="columnheader"
+                  key={round}
+                  scope="col"
+                  className="contest-jump contest-jump-1"
+                  aria-label={T().columns.distance}
+                >
                   <span aria-hidden="true">{T().columns.distance}</span>
                 </th>
               ) : (
                 <JumpHead key={round} round={round} rounds={rounds} />
               ),
             )}
-            <th scope="col" className="contest-total">
+            <th role="columnheader" scope="col" className="contest-total">
               {T().cupPoints}
             </th>
           </tr>
         </thead>
-        <tbody>
+        <tbody role="rowgroup">
           {team.members.map((row, i) => (
             <TeamMemberRow
               key={row.competitor}
@@ -575,28 +590,28 @@ function TeamBoard({
   const leaderTotal = leaderTotalOf(teams);
   return (
     <>
-      <table className={`contest-table contest-team-table rounds-${rounds}`}>
+      <table role="table" className={`contest-table contest-team-table rounds-${rounds}`}>
         <caption id={CAPTION_ID} className="sr-only">
           {captionOf(run)}
         </caption>
-        <thead>
-          <tr>
+        <thead role="rowgroup">
+          <tr role="row">
             <PlaceHead />
-            <th scope="col" className="contest-name">
+            <th role="columnheader" scope="col" className="contest-name">
               {T().columns.team}
             </th>
             {Array.from({ length: rounds }, (_v, index) => index + 1).map((round) => (
               <SeriesHead key={round} round={round} rounds={rounds} />
             ))}
-            <th scope="col" className="contest-total">
+            <th role="columnheader" scope="col" className="contest-total">
               {T().cupPoints}
             </th>
-            <th scope="col" className="contest-loss">
+            <th role="columnheader" scope="col" className="contest-loss">
               {T().columns.loss}
             </th>
           </tr>
         </thead>
-        <tbody>
+        <tbody role="rowgroup">
           {teams.map((entry) => (
             <TeamRow
               key={entry.slot}

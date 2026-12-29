@@ -5,7 +5,7 @@ const T = () => UI_TEXT.competition;
 /** The head of a table's place column: short on the screen, full to a screen reader. */
 export function PlaceHead() {
   return (
-    <th scope="col" className="contest-place">
+    <th role="columnheader" scope="col" className="contest-place">
       <span aria-hidden="true">{T().columns.placeShort}</span>
       <span className="sr-only">{T().columns.place}</span>
     </th>
@@ -32,8 +32,8 @@ export function PlayerArrow({ className }: { className?: string }) {
 /** A line of a table where places are left out: three grey squares, read as skipped places. */
 export function SkippedRow({ colSpan }: { colSpan: number }) {
   return (
-    <tr className="contest-skipped-row">
-      <td colSpan={colSpan}>
+    <tr role="row" className="contest-skipped-row">
+      <td role="cell" colSpan={colSpan}>
         <svg
           role="img"
           aria-label={T().skippedPlaces}
