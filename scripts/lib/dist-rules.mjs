@@ -148,12 +148,16 @@ import { isReportSenderFile } from "./error-reports.mjs";
 // Measured on 2026-12-27 at 200891 bytes of JavaScript, 226069 bytes of the compatibility bundle, 29720 bytes of CSS,
 // 18454 bytes of the largest language chunk with the question about error reports and visits; each of these budgets
 // raised to a full 100 at least 40 above it.
+// Measured on 2026-12-29 at 222888 bytes of JavaScript, 248139 bytes of the compatibility bundle, 39769 bytes of CSS,
+// 19441 bytes of the largest language chunk with the new look of every screen: the frame with its backdrop, the
+// folding sections, the pages of hills and the editors on screens of their own; each of these budgets raised to a
+// full 100 at least 40 above it.
 export const DIST_BUDGETS = {
-  JS_GZIP_BUDGET_BYTES: 201_000,
-  COMPAT_JS_GZIP_BUDGET_BYTES: 226_200,
-  LANGUAGE_GZIP_BUDGET_BYTES: 18_500,
+  JS_GZIP_BUDGET_BYTES: 223_000,
+  COMPAT_JS_GZIP_BUDGET_BYTES: 248_200,
+  LANGUAGE_GZIP_BUDGET_BYTES: 19_500,
   REPORT_SENDER_GZIP_BUDGET_BYTES: 21_000,
-  CSS_GZIP_BUDGET_BYTES: 29_800,
+  CSS_GZIP_BUDGET_BYTES: 39_900,
   // Measured on 2026-10-13: the service worker 3890 bytes gzip (3160 before it kept the release before for the
   // pages that still need it), the four icons 9682 bytes. Measured again on 2026-12-11: the service worker 4500
   // bytes gzip, the old budget used up by the features since (retry, reinstall, release check, origin check);
