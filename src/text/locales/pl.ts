@@ -634,7 +634,7 @@ export const messages = {
     bestJump: "Najlepszy skok",
     attemptsTitle: "Próby",
     attemptColumn: "Próba",
-    attemptBest: (number: number) => `${number} najlepsza`,
+    attemptBest: (number: number) => `${number} naj\u00adlepsza`,
     resultNote: (day: string, left: number) =>
       left === 0 ? `${day}, dzisiejsze próby są już wykorzystane` : `${day}, pozostało prób: ${left}`,
     resultPlace: (place: number) => `${place}. miejsce`,

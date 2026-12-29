@@ -36,6 +36,11 @@
   font-palette: --tone-white;
 }
 
+/* The start numbers of a team's jumpers have two digits. */
+.contest-table.contest-team-detail-table {
+  --place-col: 48px;
+}
+
 .contest-table tr {
   position: relative;
 }

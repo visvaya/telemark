@@ -445,7 +445,7 @@ export const messages: Messages = {
     bestJump: "Meilleur saut",
     attemptsTitle: "Essais",
     attemptColumn: "Essai",
-    attemptBest: (number: number) => `${number} meilleur`,
+    attemptBest: (number: number) => `${number} meil\u00adleur`,
     resultNote: (day: string, left: number) =>
       left === 0 ? `${day}, les essais du jour sont épuisés` : `${day}, essais restants : ${left}`,
     resultPlace: (place: number) => `${ordinal(place)} place`,

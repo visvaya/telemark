@@ -444,7 +444,7 @@ export const messages: Messages = {
     bestJump: "Najboljši skok",
     attemptsTitle: "Poskusi",
     attemptColumn: "Poskus",
-    attemptBest: (number: number) => `${number} najboljši`,
+    attemptBest: (number: number) => `${number} naj\u00adboljši`,
     resultNote: (day: string, left: number) =>
       left === 0 ? `${day}, današnji poskusi so porabljeni` : `${day}, preostali poskusi: ${left}`,
     resultPlace: (place: number) => `${place}. mesto`,
