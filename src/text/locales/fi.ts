@@ -454,7 +454,7 @@ export const messages: Messages = {
     replay: "Toisto",
     keptData: "Tietosi",
     beganOn: (day: string) => `Haaste alkoi ${day}: aiempia päiviä ei ole.`,
-    tableCount: (count: number) => `Taulukko, ${count} hyppääjää`,
+    tableCount: (count: number) => `Taulukko, ${count} ${plural(count, { one: "hyppääjä", other: "hyppääjää" })}`,
     myPlace: "Oma sija",
     fromTop: "Alusta",
   },

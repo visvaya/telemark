@@ -459,16 +459,18 @@ function ReplayListSection(p: {
         <button type="button" className="row pixel-button" onClick={p.onOpenSettings}>
           {T().tidy}
         </button>
-        <button type="button" className="row pixel-button" onClick={p.onBack}>
-          {UI_TEXT.back}
-        </button>
       </div>
-      {noteAt(p.shown, AT_FILE)}
       <RemoveOldest
         onRemove={(count) => a.askRemove([...oldestRemovable(p.shelf, count)], AT_CLEANUP)}
         removable={p.shelf.filter((e) => e.kind !== "record").length}
       />
       {noteAt(p.shown, AT_CLEANUP)}
+      <div className="replay-actions">
+        <button type="button" className="row pixel-button" onClick={p.onBack}>
+          {UI_TEXT.back}
+        </button>
+      </div>
+      {noteAt(p.shown, AT_FILE)}
       {p.originalHills.length === 0 && <p className="note">{typeset(T().needsGame)}</p>}
     </section>
   );

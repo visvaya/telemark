@@ -16,8 +16,11 @@ const T = () => UI_TEXT.challenge;
 
 /** A result of a jump of the challenge, as its rows and the note after a jump tell it. */
 export function resultText(result: { distanceM: number; points: number; fell: boolean }, halfMetres: boolean): string {
-  const distance = UI_TEXT.replays.distance(formatDistance(result.distanceM, halfMetres), result.fell);
-  return [distance, T().points(formatPoints(result.points, "centimetre"))].join(UI_TEXT.punctuation.parts);
+  const distance = UI_TEXT.replays.distance(formatDistance(result.distanceM, halfMetres), false);
+  const fall = result.fell ? UI_TEXT.competition.fell : "";
+  return [distance, fall, T().points(formatPoints(result.points, "centimetre"))]
+    .filter((part) => part !== "")
+    .join(UI_TEXT.punctuation.parts);
 }
 
 interface RowsProps {
@@ -58,6 +61,11 @@ function useWatch(day: string, onWatch: RowsProps["onWatch"]) {
   return { problem, watch };
 }
 
+/** The widest place with its full stop and the width class of the place column on a phone. */
+function placeChars(rows: readonly TableRow[]): number {
+  return Math.min(6, Math.max(1, ...rows.map((row) => `${row.place}.`.length)));
+}
+
 /** The place, the name, distance and points of a day: the best rows, with the player's own wherever it is. */
 export function ChallengeTableRows({ table, watchable, halfMetres, onWatch, whole, ownRowRef }: RowsProps) {
   const { problem, watch } = useWatch(table.day, onWatch);
@@ -71,7 +79,7 @@ export function ChallengeTableRows({ table, watchable, halfMetres, onWatch, whol
       </p>
       {rows.length === 0 && <p className="note">{T().empty}</p>}
       {rows.length > 0 && (
-        <table className="challenge-table" aria-label={T().tableOfDay}>
+        <table className="challenge-table" aria-label={T().tableOfDay} data-place-chars={placeChars(rows)}>
           <thead>
             <tr>
               <th scope="col" className="challenge-place-head">

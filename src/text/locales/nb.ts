@@ -450,7 +450,7 @@ export const messages: Messages = {
     replay: "Reprise",
     keptData: "Dine data",
     beganOn: (day: string) => `Utfordringen begynte ${day}: tidligere dager finnes ikke.`,
-    tableCount: (count: number) => `Tabell, ${count} hoppere`,
+    tableCount: (count: number) => `Tabell, ${count} ${plural(count, { one: "hopper", other: "hoppere" })}`,
     myPlace: "Min plass",
     fromTop: "Fra toppen",
   },

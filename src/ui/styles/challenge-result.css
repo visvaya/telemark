@@ -62,16 +62,15 @@
 }
 
 .challenge-attempts th:nth-child(1) {
-  width: 42%;
+  width: 40%;
 }
 
 .challenge-attempts th:nth-child(2) {
-  width: 34%;
   text-align: right;
 }
 
 .challenge-attempts th:nth-child(3) {
-  width: 24%;
+  width: 88px;
   text-align: right;
 }
 
@@ -177,24 +176,22 @@
     align-items: center;
   }
 
-  .challenge-table thead th,
-  .challenge-table .challenge-row td {
+  .challenge-table thead th:nth-child(n),
+  .challenge-table .challenge-row td:nth-child(n) {
     grid-column: auto;
     grid-row: auto;
+    width: auto;
   }
 
   .challenge-table thead th {
     height: 40px;
     font-size: 24px;
+    white-space: nowrap;
   }
 
   .challenge-table thead th:nth-child(3),
   .challenge-table thead th:nth-child(4) {
     text-align: right;
-  }
-
-  .challenge-table thead th:nth-child(3) {
-    width: auto;
   }
 
   .challenge-table .challenge-row {
@@ -207,7 +204,7 @@
     display: block;
   }
 
-  .challenge-distance {
+  .challenge-table .challenge-distance {
     display: block;
     color: var(--tone-white);
     font-palette: --tone-white;
@@ -224,6 +221,18 @@
 
   .challenge-attempts th {
     font-size: 24px;
+  }
+
+  .challenge-attempts th:nth-child(1) {
+    width: 42%;
+  }
+
+  .challenge-attempts th:nth-child(2) {
+    width: 34%;
+  }
+
+  .challenge-attempts th:nth-child(3) {
+    width: 24%;
   }
 }
 

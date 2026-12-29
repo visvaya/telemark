@@ -459,7 +459,7 @@ export const messages: Messages = {
     replay: "Wiederholung",
     keptData: "Deine Daten",
     beganOn: (day: string) => `Die Herausforderung begann am ${day}: frühere Tage gibt es nicht.`,
-    tableCount: (count: number) => `Tabelle, ${count} Spieler`,
+    tableCount: (count: number) => `Tabelle, ${count} ${plural(count, { one: "Spieler", other: "Spieler" })}`,
     myPlace: "Mein Platz",
     fromTop: "Von oben",
   },

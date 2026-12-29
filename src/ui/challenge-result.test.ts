@@ -85,6 +85,22 @@ describe("the result of a challenge jump", () => {
     expect(shown).toContain(UI_TEXT.challenge.backToChallenge);
   });
 
+  it("shows the distance alone large and the fall with the points and the place in the line under it", () => {
+    const fell = { distanceM: 97.25, points: 118.5, fell: true };
+    const shown = result({
+      challenge: challenge({
+        last: { ...jump, result: fell },
+        sending: { at: "sent", day: DAY, result: { ...fell, place: 2, attemptsLeft: 2 } },
+      }),
+    });
+    const distance = /<p class="challenge-best-distance">([^<]*)<\/p>/u.exec(shown)?.[1];
+    const line = /<p class="challenge-result-line">([^<]*)<\/p>/u.exec(shown)?.[1];
+    expect(distance).toBe("97,25\u00a0m");
+    expect(line).toBe("upadek, 118,50\u00a0pkt, 2. miejsce");
+    expect(shown).toContain("<td>upadek</td>");
+    expect(shown).not.toContain("(upadek)");
+  });
+
   it("offers the table as the main action once no attempt is left", () => {
     const shown = result({
       challenge: challenge({

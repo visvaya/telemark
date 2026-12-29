@@ -133,6 +133,11 @@ test("a whole jump of the challenge goes into the table under the player's name"
   await expect(rows(page)).toContainText(outcome.distance ?? "");
   // The jumps of the day are not watched while it lasts.
   await expect(rows(page).getByRole("button")).toHaveCount(0);
+  // All rows are shown: no action that would change nothing is offered, and going back is the main action.
+  await expect(button(page, "Moje miejsce")).toHaveCount(0);
+  await expect(button(page, "Od początku")).toHaveCount(0);
+  await expect(button(page, "Cała tabela")).toHaveCount(0);
+  await expect(button(page, "Wstecz")).toHaveClass(/main-action/);
 
   // Leaving the result for the day's screen keeps it away when the challenge is opened again.
   await press(button(page, "Wstecz"), traits);

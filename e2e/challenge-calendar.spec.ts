@@ -1,8 +1,10 @@
 // The ways between the days of the daily challenge: the calendar, its buttons and what they ask the server for.
 import type { Page } from "@playwright/test";
 import { DAY_MS, dayAt, dayStartMs } from "../src/challenge/challenge-day";
+import { LANGUAGE_IDS } from "../src/text/language";
 import { memoryApi } from "../src/server/test-support/memory-api";
 import { button, challengeTableHere, keepChallenge, openMenu, press } from "./support/app";
+import { CATALOGS } from "./support/catalogs";
 import {
   calendarDays,
   nameField,
@@ -205,4 +207,112 @@ test("a day just chosen is waited for also when a new name reaches the table mea
   await expect.poll(() => asked).toEqual([`/api/challenge/${dayAt(dayMs - DAY_MS)}`]);
   // The checks after a test wait for the page's timers.
   await page.clock.resume();
+});
+
+test.describe("the steps of the calendar", () => {
+  test.use({ expectedProblems: /ERR_INTERNET_DISCONNECTED/ });
+
+  test("the step that reaches today keeps the focus, also when the table cannot come", async ({ page, traits }) => {
+    const { net } = await serveChallenge(page, await apiWithYesterdaysJump());
+    await openMenu(page);
+    await openChallengeCalendar(page, traits);
+    await press(button(page, "Poprzedni"), traits);
+    await expect(rows(page)).toContainText("Jussi");
+    const next = button(page, "Następny");
+    await next.focus();
+    await page.keyboard.press("Enter");
+    await expect(startButton(page)).toBeVisible();
+    await expect(next).toHaveAttribute("aria-disabled", "true");
+    await expect(next).toBeFocused();
+
+    await press(button(page, "Poprzedni"), traits);
+    await expect(rows(page)).toContainText("Jussi");
+    net.down = true;
+    await next.focus();
+    await page.keyboard.press("Enter");
+    await expect(page.getByText("Reszta gry działa bez sieci.")).toBeVisible();
+    await expect(next).toBeFocused();
+  });
+});
+
+test("the four steps of the calendar keep every word whole in every language at 320 px", async ({ page, traits }) => {
+  await serveChallenge(page, await apiWithYesterdaysJump());
+  await openMenu(page);
+  await page.setViewportSize({ width: 320, height: 568 });
+  await openChallengeCalendar(page, traits);
+  const labels = LANGUAGE_IDS.map((id) => {
+    const c = CATALOGS[id].challenge;
+    return { id, texts: [c.firstDay, c.previousDay, c.nextDay, c.todayButton] };
+  });
+  const problems = await page.evaluate((all) => {
+    const screen = document.querySelector(".screen.challenge-screen");
+    const steps = document.querySelector(".challenge-steps");
+    if (!(screen instanceof HTMLElement) || !(steps instanceof HTMLElement)) return ["no calendar steps"];
+    const buttons = Array.from(steps.children).filter(
+      (child): child is HTMLButtonElement => child.tagName === "BUTTON",
+    );
+    const brokenWords = (step: HTMLButtonElement): string[] => {
+      const broken: string[] = [];
+      for (const node of Array.from(step.childNodes)) {
+        if (node.nodeType !== Node.TEXT_NODE || node.textContent === null) continue;
+        for (const match of node.textContent.matchAll(/\S+/gu)) {
+          const range = document.createRange();
+          range.setStart(node, match.index);
+          range.setEnd(node, match.index + match[0].length);
+          if (range.getClientRects().length > 1) broken.push(match[0]);
+        }
+      }
+      return broken;
+    };
+    const found: string[] = [];
+    const screenBox = screen.getBoundingClientRect();
+    for (const { id, texts } of all) {
+      for (const [index, step] of buttons.entries()) {
+        step.textContent = texts[index] ?? "";
+      }
+      if (screen.scrollWidth > screen.clientWidth + 1) {
+        found.push(`${id}: the screen scrolls sideways`);
+      }
+      for (const step of buttons) {
+        const box = step.getBoundingClientRect();
+        if (box.left < screenBox.left - 1 || box.right > screenBox.right + 1) {
+          found.push(`${id}: "${step.textContent}" sticks out of the screen`);
+        }
+        for (const word of brokenWords(step)) {
+          found.push(`${id}: "${word}" is broken inside the word`);
+        }
+      }
+    }
+    return found;
+  }, labels);
+  expect(problems).toEqual([]);
+});
+
+test("on a computer the table head is one line and stands over its columns", async ({ page, traits, viewport }) => {
+  test.skip((viewport?.width ?? 0) < 768, "the table has one line only on a computer");
+  await serveChallenge(page, await apiWithYesterdaysJump());
+  await openMenu(page);
+  await openChallengeCalendar(page, traits);
+  await press(button(page, "Poprzedni"), traits);
+  await expect(rows(page)).toContainText("Jussi");
+  const geometry = await page.evaluate(() => {
+    const head = Array.from(document.querySelectorAll(".challenge-table thead th"));
+    const cells = Array.from(document.querySelectorAll(".challenge-table tbody tr.challenge-row:first-child td"));
+    return {
+      tops: head.map((th) => Math.round(th.getBoundingClientRect().top)),
+      aligned: head.map((th, index) => {
+        const cell = cells[index];
+        if (cell === undefined) return false;
+        const a = th.getBoundingClientRect();
+        const b = cell.getBoundingClientRect();
+        return Math.abs(a.left - b.left) <= 1 && Math.abs(a.right - b.right) <= 1;
+      }),
+      align: cells.map((cell) => getComputedStyle(cell).textAlign),
+      headAlign: head.map((th) => getComputedStyle(th).textAlign),
+    };
+  });
+  expect(new Set(geometry.tops).size, "head lines").toBe(1);
+  expect(geometry.aligned).toEqual([true, true, true, true]);
+  expect(geometry.align.slice(2)).toEqual(["right", "right"]);
+  expect(geometry.headAlign.slice(2)).toEqual(["right", "right"]);
 });

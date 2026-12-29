@@ -114,8 +114,25 @@
 .challenge-table tr {
   position: relative;
   display: grid;
-  grid-template-columns: 44px minmax(0, 1fr) 72px;
+  grid-template-columns: 44px minmax(0, 1fr) 84px;
   min-width: 0;
+}
+@media (max-width: 767px) {
+  .challenge-table[data-place-chars="3"] tr {
+    grid-template-columns: 48px minmax(0, 1fr) 84px;
+  }
+
+  .challenge-table[data-place-chars="4"] tr {
+    grid-template-columns: 60px minmax(0, 1fr) 84px;
+  }
+
+  .challenge-table[data-place-chars="5"] tr {
+    grid-template-columns: 72px minmax(0, 1fr) 84px;
+  }
+
+  .challenge-table[data-place-chars="6"] tr {
+    grid-template-columns: 84px minmax(0, 1fr) 84px;
+  }
 }
 
 .challenge-table thead tr {
@@ -134,8 +151,7 @@
   text-align: left;
 }
 
-.challenge-table thead th:nth-child(1),
-.challenge-place {
+.challenge-table thead th:nth-child(1) {
   grid-column: 1;
   grid-row: 1;
 }
@@ -151,8 +167,18 @@
   width: 108px;
 }
 
-.challenge-table thead th:nth-child(4),
-.challenge-points {
+.challenge-table thead th:nth-child(4) {
+  grid-column: 3;
+  grid-row: 2;
+  text-align: right;
+}
+
+.challenge-place {
+  grid-column: 1;
+  grid-row: 1;
+}
+
+.challenge-table .challenge-points {
   grid-column: 3;
   grid-row: 2;
   text-align: right;

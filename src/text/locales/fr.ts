@@ -468,7 +468,8 @@ export const messages: Messages = {
     replay: "Ralenti",
     keptData: "Tes données",
     beganOn: (day: string) => `Le défi a commencé le ${day} : il n’y a pas de jours précédents.`,
-    tableCount: (count: number) => `Tableau, ${count} sauteurs`,
+    tableCount: (count: number) =>
+      `Tableau, ${count} ${plural(count, { one: "sauteur", many: "de sauteurs", other: "sauteurs" })}`,
     myPlace: "Ma place",
     fromTop: "Depuis le début",
   },

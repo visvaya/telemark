@@ -51,6 +51,25 @@ const ALL_CATALOGS: [string, Messages][] = [
   ...Object.entries(CATALOGS).map(([path, { messages }]): [string, Messages] => [idOf(path), messages]),
 ];
 
+describe("the count of players in the table", () => {
+  const expected: Readonly<Record<string, readonly [string, string, string]>> = {
+    pl: ["Tabela, 1 gracz", "Tabela, 2 graczy", "Tabela, 5 graczy"],
+    en: ["Table, 1 player", "Table, 2 players", "Table, 5 players"],
+    de: ["Tabelle, 1 Spieler", "Tabelle, 2 Spieler", "Tabelle, 5 Spieler"],
+    nb: ["Tabell, 1 hopper", "Tabell, 2 hoppere", "Tabell, 5 hoppere"],
+    sl: ["Tabela, 1 skakalec", "Tabela, 2 skakalca", "Tabela, 5 skakalcev"],
+    fi: ["Taulukko, 1 hyppääjä", "Taulukko, 2 hyppääjää", "Taulukko, 5 hyppääjää"],
+    fr: ["Tableau, 1 sauteur", "Tableau, 2 sauteurs", "Tableau, 5 sauteurs"],
+    ja: ["順位表、1人", "順位表、2人", "順位表、5人"],
+    cs: ["Tabulka, 1 hráč", "Tabulka, 2 hráči", "Tabulka, 5 hráčů"],
+    sk: ["Tabuľka, 1 skokan", "Tabuľka, 2 skokani", "Tabuľka, 5 skokanov"],
+  };
+
+  it.each(ALL_CATALOGS)("uses the right forms in %s", (id, messages) => {
+    expect([1, 2, 5].map((count) => messages.challenge.tableCount(count))).toEqual(expected[id]);
+  });
+});
+
 describe("the words of the names of downloaded files", () => {
   it.each(ALL_CATALOGS)("are ASCII in %s", (_id, messages) => {
     expect(Object.values(messages.fileNames).filter((word) => !/^[a-z]+$/u.test(word))).toEqual([]);

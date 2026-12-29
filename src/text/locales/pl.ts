@@ -1,6 +1,8 @@
 import type { CountryCode } from "../../render/flags";
 import type { ControlScheme } from "../../render/jump-view-model";
-import { pluralForm } from "../plural";
+import { pluralForm, pluralIn } from "../plural";
+
+const plural = pluralIn("pl");
 
 /**
  * Every text the player sees or hears, in Polish, grouped by where it appears. The catalog of every other
@@ -652,7 +654,8 @@ export const messages = {
     replay: "Powtórka",
     keptData: "twoje dane",
     beganOn: (day: string) => `Wyzwanie ruszyło ${day}: wcześniejszych dni nie ma.`,
-    tableCount: (count: number) => `Tabela, ${count} graczy`,
+    tableCount: (count: number) =>
+      `Tabela, ${count} ${plural(count, { one: "gracz", few: "graczy", many: "graczy", other: "gracza" })}`,
     myPlace: "Moje miejsce",
     fromTop: "Od początku",
   },

@@ -13,6 +13,7 @@ import { dayHeading, hillOfTable } from "./challenge-calendar";
 import { DayColumns, OfflineContent, TableMessages, TableOnlyFallback } from "./challenge-day-sides";
 import { failureText } from "./challenge-text";
 import { dayBar } from "./challenge-time";
+import { boardSlice } from "./board-rows";
 import { ChallengeResult, ResendButton, StartAttemptButton } from "./challenge-result";
 import { toggleFold } from "./folds";
 import type { ChallengeReplay } from "./challenge-replay";
@@ -351,6 +352,10 @@ function ChallengeTableScreen(props: {
   const ownRef = useRef<HTMLTableRowElement | null>(null);
   const hill = hillOfTable(table);
   const watchable = props.watchable;
+  // A long table leaves rows out until the whole one is asked for; a short table changes nothing by these.
+  const canExpand = boardSlice(table.rows, (row) => row.own, false).canExpand;
+  const hasOwn = table.rows.some((row) => row.own);
+  const primary = hasOwn && canExpand ? "place" : canExpand ? "top" : "back";
   return (
     <ScreenFrame title={T().title} headingRef={props.headingRef} bottom={dayBar(false, table.endsAtMs)}>
       <div className="challenge-table-screen">
@@ -367,24 +372,34 @@ function ChallengeTableScreen(props: {
           />
         </div>
         <div className="challenge-actions">
+          {hasOwn && canExpand && (
+            <button
+              type="button"
+              className={primary === "place" ? "row pixel-button main-action" : "row pixel-button"}
+              onClick={() => ownRef.current?.scrollIntoView({ block: "center" })}
+            >
+              {T().myPlace}
+            </button>
+          )}
+          {canExpand && (
+            <button
+              type="button"
+              className={primary === "top" ? "row pixel-button main-action" : "row pixel-button"}
+              onClick={() => props.headingRef.current?.scrollIntoView({ block: "start" })}
+            >
+              {T().fromTop}
+            </button>
+          )}
+          {canExpand && (
+            <button type="button" className="row pixel-button" aria-expanded={whole} onClick={() => setWhole(!whole)}>
+              {whole ? UI_TEXT.competition.less : UI_TEXT.competition.wholeTable}
+            </button>
+          )}
           <button
             type="button"
-            className="row pixel-button main-action"
-            onClick={() => ownRef.current?.scrollIntoView({ block: "center" })}
+            className={primary === "back" ? "row pixel-button main-action" : "row pixel-button"}
+            onClick={props.onBack}
           >
-            {T().myPlace}
-          </button>
-          <button
-            type="button"
-            className="row pixel-button"
-            onClick={() => props.headingRef.current?.scrollIntoView({ block: "start" })}
-          >
-            {T().fromTop}
-          </button>
-          <button type="button" className="row pixel-button" aria-expanded={whole} onClick={() => setWhole(!whole)}>
-            {whole ? UI_TEXT.competition.less : UI_TEXT.competition.wholeTable}
-          </button>
-          <button type="button" className="row pixel-button" onClick={props.onBack}>
             {UI_TEXT.back}
           </button>
         </div>
@@ -458,11 +473,11 @@ interface StartColumnsProps extends DayProps {
   onBack: () => void;
 }
 
-/** The day of the challenge on its own screen: the day, the jump, the table, the calendar and the kept data. */
-function StartColumns(props: StartColumnsProps) {
+/** The day of the challenge in the left column of its own screen: the day, the jump and the table. */
+function StartContent(props: StartColumnsProps) {
   const { challenge, table } = props;
   return (
-    <DayColumns challenge={challenge} firstDay={props.firstDay} today={props.today} shownDay={table.day}>
+    <>
       <div>
         <h2 className="screen-subtitle">{dayHeading(table, props.today)}</h2>
         <p className="note">{typeset(T().intro)}</p>
@@ -494,7 +509,7 @@ function StartColumns(props: StartColumnsProps) {
         halfMetres={props.halfMetres}
         onWatch={props.onWatch}
       />
-    </DayColumns>
+    </>
   );
 }
 
@@ -543,6 +558,7 @@ function ResultContent(p: {
         day={p.day}
         halfMetres={p.props.halfMetres}
         outcomeId={p.outcomeId}
+        tableError={p.view.error}
         tableSection={
           table === null ? null : (
             <DayTableFold
@@ -589,51 +605,49 @@ function DayContent(p: {
   const messages = (
     <TableMessages view={view} challenge={challenge} today={today} dayEnded={p.dayEnded} keepFocus={p.keepFocus} />
   );
-  if (offline) {
-    return (
-      <DayColumns challenge={challenge} firstDay={firstDay} today={today} shownDay={shownDay}>
-        <OfflineContent
-          pending={view.pending}
-          onRetry={() => {
-            p.keepFocus();
-            view.reload();
-          }}
-          onTraining={props.onTraining}
-          onBack={props.onBack}
-        />
-        {outcome}
-      </DayColumns>
-    );
-  }
-  if (table === null) {
-    return (
-      <DayColumns challenge={challenge} firstDay={firstDay} today={today} shownDay={shownDay}>
-        {messages}
-        <div className="challenge-actions">
-          <button type="button" className="row pixel-button main-action" onClick={props.onBack}>
-            {UI_TEXT.back}
-          </button>
-        </div>
-        {outcome}
-      </DayColumns>
-    );
-  }
+  // The same side column stays mounted through every state, so a step of the calendar keeps the focus.
   return (
     <>
-      {messages}
-      <StartColumns
-        {...props}
-        table={table}
-        reload={view.reload}
-        keepFocus={p.keepFocus}
-        primary={p.primary}
-        today={today}
-        firstDay={firstDay}
-        outcomeId={outcomeId}
-        day={day}
-        watchable={view.atMs >= table.replaysFromMs}
-        tableError={view.error}
-      />
+      {!offline && messages}
+      <DayColumns challenge={challenge} firstDay={firstDay} today={today} shownDay={shownDay}>
+        {offline ? (
+          <>
+            <OfflineContent
+              pending={view.pending}
+              onRetry={() => {
+                p.keepFocus();
+                view.reload();
+              }}
+              onTraining={props.onTraining}
+              onBack={props.onBack}
+            />
+            {outcome}
+          </>
+        ) : table === null ? (
+          <>
+            <div className="challenge-actions">
+              <button type="button" className="row pixel-button main-action" onClick={props.onBack}>
+                {UI_TEXT.back}
+              </button>
+            </div>
+            {outcome}
+          </>
+        ) : (
+          <StartContent
+            {...props}
+            table={table}
+            reload={view.reload}
+            keepFocus={p.keepFocus}
+            primary={p.primary}
+            today={today}
+            firstDay={firstDay}
+            outcomeId={outcomeId}
+            day={day}
+            watchable={view.atMs >= table.replaysFromMs}
+            tableError={view.error}
+          />
+        )}
+      </DayColumns>
     </>
   );
 }

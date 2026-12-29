@@ -73,14 +73,20 @@
 }
 
 .challenge-steps {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
   gap: 0 24px;
   padding: 0;
 }
 
+/* The buttons take the width of their whole words, and wrap to the next line as whole buttons. */
 .challenge-steps > .row {
-  min-width: 0;
+  flex: none;
+  width: auto;
+  margin: 0 calc(-1 * var(--row-outset));
+  overflow-wrap: normal;
 }
 
 @media (hover: hover) {

@@ -149,7 +149,7 @@
   flex-direction: column;
   align-items: flex-start;
   gap: 8px;
-  margin-top: 12px;
+  margin: 8px 0;
   min-width: 0;
 }
 
@@ -173,7 +173,7 @@
 
 .replay-remove-oldest .row {
   width: auto;
-  margin-left: 0;
+  margin: 0 0 0 calc(-1 * var(--row-outset));
 }
 
 .replays-screen > .note {

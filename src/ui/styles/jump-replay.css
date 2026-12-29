@@ -116,7 +116,7 @@
 }
 
 @media (min-width: 768px), (orientation: landscape) {
-  .replay-actions {
+  .replay-controls .replay-actions {
     flex-direction: row;
     flex-wrap: wrap;
     align-items: center;
@@ -124,7 +124,7 @@
     gap: 8px 12px;
   }
 
-  .replay-actions .row {
+  .replay-controls .replay-actions .row {
     width: auto;
     margin: 0;
     padding: 0 9px;

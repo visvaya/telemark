@@ -460,7 +460,8 @@ export const messages: Messages = {
     replay: "Posnetek",
     keptData: "Tvoji podatki",
     beganOn: (day: string) => `Izziv se je začel ${day}: prejšnjih dni ni.`,
-    tableCount: (count: number) => `Tabela, ${count} skakalcev`,
+    tableCount: (count: number) =>
+      `Tabela, ${count} ${plural(count, { one: "skakalec", two: "skakalca", few: "skakalci", other: "skakalcev" })}`,
     myPlace: "Moje mesto",
     fromTop: "Od začetka",
   },

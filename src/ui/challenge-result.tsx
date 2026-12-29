@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import type { OpenAttempt } from "../challenge/attempt";
+import type { ClientError } from "../challenge/challenge-client";
 import { dayStartMs, hillOfDay } from "../challenge/challenge-day";
 import { CHALLENGE, attemptNumber } from "../challenge/challenge-rules";
 import { isNameAllowed } from "../challenge/name-check";
@@ -108,6 +109,8 @@ interface Props {
   halfMetres: boolean;
   /** The id of the status line that describes the screen's title after a jump. */
   outcomeId: string;
+  /** Why the table of the day could not be loaded, so that the same word is not said twice. */
+  tableError?: ClientError | null;
   /** The watchable rows of the table of the day, shown beside the result on a computer. */
   tableSection: ReactNode;
   /** Takes the status line's element, for the screen to move the focus to it after a send. */
@@ -205,6 +208,7 @@ function ResultStatus(p: {
   setOutcome: (node: HTMLDivElement | null) => void;
   pointsText: string;
   place: number | null;
+  fell: boolean;
   bestNote: string;
   busy: boolean;
   waiting: boolean;
@@ -219,7 +223,9 @@ function ResultStatus(p: {
         {p.place === null ? "" : ` ${T().place(p.place)}`}
       </span>
       <p className="challenge-result-line">
-        {[p.pointsText, p.place === null ? "" : T().resultPlace(p.place)].filter((part) => part !== "").join(", ")}
+        {[p.fell ? UI_TEXT.competition.fell : "", p.pointsText, p.place === null ? "" : T().resultPlace(p.place)]
+          .filter((part) => part !== "")
+          .join(", ")}
       </p>
       {p.busy && <p className="note">{T().sending}</p>}
       {p.waiting && <p className="note">{T().waiting.kept(CHALLENGE.ATTEMPT_LIFETIME_MS / 60_000)}</p>}
@@ -250,14 +256,22 @@ function AttemptsTable(p: {
         {p.rows.length === 0 && p.best !== null && (
           <tr>
             <td>{Math.max(1, CHALLENGE.ATTEMPTS_PER_DAY - p.attemptsLeft)}</td>
-            <td>{UI_TEXT.replays.distance(formatDistance(p.best.distanceM, p.halfMetres), p.best.fell)}</td>
+            <td>
+              {p.best.fell
+                ? UI_TEXT.competition.fell
+                : UI_TEXT.replays.distance(formatDistance(p.best.distanceM, p.halfMetres), false)}
+            </td>
             <td>{formatPoints(p.best.points, "centimetre")}</td>
           </tr>
         )}
         {p.rows.map((row, index) => (
           <tr key={row.number}>
             <td>{index === p.bestAt ? T().attemptBest(row.number) : String(row.number)}</td>
-            <td>{UI_TEXT.replays.distance(formatDistance(row.result.distanceM, p.halfMetres), row.result.fell)}</td>
+            <td>
+              {row.result.fell
+                ? UI_TEXT.competition.fell
+                : UI_TEXT.replays.distance(formatDistance(row.result.distanceM, p.halfMetres), false)}
+            </td>
             <td>{formatPoints(row.result.points, "centimetre")}</td>
           </tr>
         ))}
@@ -355,6 +369,7 @@ export function ChallengeResult({
   day,
   halfMetres,
   outcomeId,
+  tableError = null,
   tableSection,
   statusRef,
   onJump,
@@ -377,7 +392,10 @@ export function ChallengeResult({
   const busy = challenge.sending.at === "sending";
   const pending = challenge.saved?.pending ?? null;
   const waiting = challenge.sending.at === "waiting" || (pending !== null && challenge.sending.at === "idle");
-  const waitError = challenge.sending.at === "waiting" ? T().errors[challenge.sending.error] : null;
+  const waitError =
+    challenge.sending.at === "waiting" && challenge.sending.error !== tableError
+      ? T().errors[challenge.sending.error]
+      : null;
   const setOutcome = (node: HTMLDivElement | null) => {
     ownOutcomeRef.current = node;
     statusRef?.(node);
@@ -411,15 +429,14 @@ export function ChallengeResult({
         <p className="note">{T().resultNote(dayText(day), model.attemptsLeft)}</p>
         <p className="challenge-best-label">{T().bestJump}</p>
         <p className="challenge-best-distance">
-          {model.best === null
-            ? ""
-            : UI_TEXT.replays.distance(formatDistance(model.best.distanceM, halfMetres), model.best.fell)}
+          {model.best === null ? "" : UI_TEXT.replays.distance(formatDistance(model.best.distanceM, halfMetres), false)}
         </p>
         <ResultStatus
           outcomeId={outcomeId}
           setOutcome={setOutcome}
           pointsText={model.pointsText}
           place={model.place}
+          fell={model.best?.fell === true}
           bestNote={model.bestNote}
           busy={busy}
           waiting={waiting}
