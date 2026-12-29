@@ -86,12 +86,12 @@ test.describe("without the server", () => {
       const contentLeft = screen.getBoundingClientRect().left + Number(style.paddingLeft.replace("px", ""));
       const outset = Number(style.getPropertyValue("--row-outset").replace("px", ""));
       const actions = Array.from(document.querySelectorAll(".challenge-result-actions > .row"));
-      const lines = new Map<number, Element>();
-      for (const action of actions) {
-        const top = Math.round(action.getBoundingClientRect().top);
-        if (!lines.has(top)) lines.set(top, action);
-      }
-      return [...lines.values()].map((action) => {
+      // A line ends where the next action starts below it; the actions of one line may differ in height.
+      const firsts = actions.filter((action, i) => {
+        const before = actions[i - 1];
+        return before === undefined || action.getBoundingClientRect().top >= before.getBoundingClientRect().bottom;
+      });
+      return firsts.map((action) => {
         const range = document.createRange();
         range.selectNodeContents(action);
         return {

@@ -577,7 +577,8 @@ function TeamBoard({
   nextRef: RefObject<HTMLTableRowElement | null>;
 }) {
   const state = competitionOf(run);
-  const current = currentJumper(state);
+  // After a round the player's team, not the one that starts the next: the same after the page is loaded again.
+  const current = roundJustEnded(run) ? null : currentJumper(state);
   const defaultSlot =
     (current === null ? undefined : teams.find((team) => team.members.some((m) => m.competitor === current))?.slot) ??
     teams.find((team) => team.members.some((m) => state.competitors[m.competitor]?.kind === "player"))?.slot ??

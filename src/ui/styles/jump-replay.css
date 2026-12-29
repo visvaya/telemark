@@ -189,7 +189,7 @@
 }
 
 /* A short upright phone: the replay's actions stand two by two so the picture and the controls all fit. */
-@media (orientation: portrait) and (max-width: 360px) {
+@media (orientation: portrait) and (max-width: 360px), (orientation: portrait) and (max-height: 799px) {
   .game.touch:not(.wide).replaying .replay-controls {
     padding-top: 16px;
   }
