@@ -12,7 +12,7 @@ import {
   slowNetwork,
   slowProcessor,
 } from "../support/perf";
-import { controlled, OFFLINE_NOTE } from "../support/pwa";
+import { controlled, expectOfflineReady } from "../support/pwa";
 import { PERF_BUDGET } from "./perf-budget";
 
 // How long a player waits: for the first screen on a first visit and on a later one, and for the first picture
@@ -65,7 +65,7 @@ test("a later visit and the first picture of a jump come within their budgets on
 }, testInfo) => {
   test.setTimeout(TEST_TIMEOUT_MS);
   await page.goto("/");
-  await expect(page.getByText(OFFLINE_NOTE.ready)).toBeVisible();
+  await expectOfflineReady(page);
   await page.close();
 
   const firstScreenMs: number[] = [];

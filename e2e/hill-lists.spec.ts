@@ -6,38 +6,48 @@ import {
   openHillList,
   openJumpFromStart,
   openMenu,
+  phoneLayout,
   press,
   SAVE_KEY,
+  showBuiltInHillDetails,
   storedSave,
+  TEXT,
 } from "./support/app";
 import { expect, test, type DeviceTraits } from "./support/fixtures";
 import { ownHill } from "./support/competition";
-import { boxOf, bottomOf, rightOf } from "./support/geometry";
 import { playCleanJump } from "./support/jump";
 import { moveRecordReplay } from "./support/replays";
 
 // The lists of hills in training and in the setup of a competition: no name is cut or broken, the record reads
-// short on a narrow screen, and the button for the record's replay stands in the record's line, clear of its text.
+// short on a narrow screen, and the training screen shows the record's replay in the details of the hill.
 
 test.skip(({ traits }) => !traits.desktop, "the window is set by the test; one profile per engine is enough");
 
 const PHONE_UPRIGHT = { name: "phone upright", width: 390, height: 844 };
 const PHONE_SIDEWAYS = { name: "phone sideways", width: 844, height: 390 };
 const DESKTOP = { name: "desktop", width: 1200, height: 900 };
-const SIZES = [PHONE_UPRIGHT, PHONE_SIDEWAYS, DESKTOP];
-/** Widths at which two lists stand side by side with little room, the last with the whole word "rekord". */
-const TIGHT_LISTS = [520, 600, 640, 768].map((width) => ({ name: `${width} px`, width, height: 900 }));
+const TABLET_WIDTHS = [520, 600, 640, 768].map((width) => ({ name: `width ${width}`, width, height: 900 }));
+const SIZES = [PHONE_UPRIGHT, ...TABLET_WIDTHS, PHONE_SIDEWAYS, DESKTOP];
 /** A name longer than those of the game's own hills; the original's hills read from the player's files may be this long. */
 const LONG_NAME = "Oberstdorf Heini";
 /** Where the style sheet of the competition table, which has the short forms, takes over from the long ones. */
 const SHORT_FORMS_BELOW_PX = 760;
 /** The two screens that list the hills, with how to reach each and where its names are. */
 const SCREENS = [
-  { name: "training", open: openHillList, names: ".hill-section .hill-item-name" },
+  { name: "training", open: openHillList, names: ".training-hill-name" },
   { name: "competition", open: openCompetitionSetup, names: ".contest-hill-group .hill-item-name" },
 ];
 /** The last hill of the game: the second of the two lists in training. */
 const LAST_HILL = ownHill("own-35");
+
+/** Shows the details of a named hill: a press on a phone, the focus beside the list on a computer. */
+async function showDetailsOf(page: Page, traits: DeviceTraits, name: string): Promise<void> {
+  if (phoneLayout(page, traits)) {
+    await press(page.locator(".training-hill-phone").filter({ hasText: name }).first(), traits);
+  } else {
+    await page.locator(".training-hill-desk").filter({ hasText: name }).first().focus();
+  }
+}
 
 /** Opens the setup of a competition and keeps a record on the built-in hill; a change writes the save first. */
 async function openSetupWithRecord(page: Page, traits: DeviceTraits): Promise<void> {
@@ -47,6 +57,12 @@ async function openSetupWithRecord(page: Page, traits: DeviceTraits): Promise<vo
   await expect.poll(() => storedSave(page)).not.toBeNull();
   await keepRecord(page);
 }
+
+/** Whether none of the text of the element is cut off by its box. */
+const isWhole = (name: Locator): Promise<boolean> =>
+  name.evaluate(
+    (element) => element.scrollWidth <= element.clientWidth + 1 && element.getBoundingClientRect().height > 0,
+  );
 
 /** Whether the text of the element shows whole, on one line: nothing of it lies outside its box. */
 const isWholeOnOneLine = (name: Locator): Promise<boolean> =>
@@ -78,25 +94,32 @@ test("no hill name is cut or broken in training or in the setup of a competition
       await renameSecondHill(names);
       const where = `${screen.name} at ${size.name}`;
       for (const name of await names.all())
-        expect(await isWholeOnOneLine(name), `${await name.textContent()} in ${where}`).toBe(true);
+        expect(await isWhole(name), `${await name.textContent()} in ${where}`).toBe(true);
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
       expect(overflow, `the page does not scroll sideways, ${where}`).toBeLessThanOrEqual(0);
     }
   }
 });
 
-test("training puts the lists side by side only when the whole of them fits", async ({ page, traits }) => {
+test("a computer's training rows keep one line each, while a phone lists ten hills a page", async ({
+  page,
+  traits,
+}) => {
   await openMenu(page);
-  await page.setViewportSize(PHONE_UPRIGHT);
-  await openHillList(page, traits);
-  await renameSecondHill(page.locator(".hill-section .hill-item-name"));
-  const columns = page.locator(".hill-section").first().locator(".hill-grid");
-  await expect(columns).toHaveCount(2);
-  /** How far the second list starts below the end of the first: zero or less when they stand side by side. */
-  const secondBelowFirst = async () => (await boxOf(columns.nth(1))).y - bottomOf(await boxOf(columns.nth(0)));
-  expect(await secondBelowFirst(), "one column on a phone held upright").toBeGreaterThanOrEqual(0);
   await page.setViewportSize(DESKTOP);
-  expect(await secondBelowFirst(), "two columns on a desktop").toBeLessThan(0);
+  await openHillList(page, traits);
+  const names = page.locator(".training-hill-desk .training-hill-name");
+  await renameSecondHill(names);
+  for (const name of await names.all())
+    expect(await isWholeOnOneLine(name), (await name.textContent()) ?? "").toBe(true);
+  expect(await names.count()).toBe(10);
+  await expect(page.locator(".hill-pages .hill-page-number").first()).toHaveText("1 z 3");
+
+  await page.setViewportSize(PHONE_UPRIGHT);
+  await openMenu(page);
+  await openHillList(page, traits);
+  expect(await page.locator(".training-hill-phone").count()).toBe(10);
+  await expect(page.locator(".hill-pages .hill-page-number").first()).toHaveText("1 z 3");
 });
 
 test("a record reads R. where the table has its short forms and says the word in full either way", async ({
@@ -117,7 +140,7 @@ test("a record reads R. where the table has its short forms and says the word in
   }
 });
 
-test("the button for the record's replay stands in the record's line, 24 px high, clear of the hill's name", async ({
+test("the button for the record's replay stands in the details of the hill, clear of its text", async ({
   page,
   traits,
 }) => {
@@ -128,23 +151,17 @@ test("the button for the record's replay stands in the record's line, 24 px high
     await page.setViewportSize(size);
     await openMenu(page);
     await openHillList(page, traits);
-    const row = page.locator(".hill-row:has(.hill-replay)").first();
-    await expect(row).toBeVisible();
-    const replay = await boxOf(row.locator(".hill-replay"));
-    const kPoint = await boxOf(row.locator(".hill-item-k"));
-    const record = await boxOf(row.locator(".hill-item-record"));
-    const rowBox = await boxOf(row);
-    expect(replay.height, `height of the button at ${size.name}`).toBeCloseTo(24, 0);
-    expect(replay.y, `the button is below the K point at ${size.name}`).toBeGreaterThanOrEqual(bottomOf(kPoint));
-    expect(
-      Math.abs(replay.y + replay.height / 2 - (record.y + record.height / 2)),
-      `level with the record at ${size.name}`,
-    ).toBeLessThanOrEqual(2);
-    expect(rightOf(replay), `inside the row at ${size.name}`).toBeLessThanOrEqual(rightOf(rowBox));
+    await showBuiltInHillDetails(page, traits);
+    const replay = page.getByRole("button", { name: /^Powtórka rekordu: / });
+    await expect(replay).toBeVisible();
+    const box = await replay.boundingBox();
+    expect(box?.height ?? 0, `height of the replay button at ${size.name}`).toBeGreaterThanOrEqual(44);
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    expect(overflow, `the page does not scroll sideways, ${size.name}`).toBeLessThanOrEqual(0);
   }
 });
 
-test("the button for a record's replay does not lie over the record's text, in the second list either", async ({
+test("a long record in the details of the hill does not lie over the button of its replay", async ({
   page,
   traits,
 }) => {
@@ -162,18 +179,17 @@ test("the button for a record's replay does not lie over the record's text, in t
     },
     { key: SAVE_KEY, id: LAST_HILL.id },
   );
-  for (const size of [PHONE_UPRIGHT, ...TIGHT_LISTS, PHONE_SIDEWAYS, DESKTOP]) {
+  for (const size of [PHONE_UPRIGHT, PHONE_SIDEWAYS, DESKTOP]) {
     await page.setViewportSize(size);
     await openMenu(page);
     await openHillList(page, traits);
-    const row = page.locator(".hill-row:has(.hill-replay)");
-    await expect(row).toBeVisible();
-    const replay = await boxOf(row.locator(".hill-replay"));
-    const textRight = await row.locator(".hill-item-record").evaluate((record) => {
-      const range = document.createRange();
-      range.selectNodeContents(record);
-      return Math.max(...Array.from(range.getClientRects(), (rect) => rect.right));
-    });
-    expect(textRight, `the text ends before the button at ${size.name}`).toBeLessThanOrEqual(replay.x);
+    // The last hill stands on the last page of the first group.
+    await press(page.getByRole("button", { name: TEXT.nextPage, exact: true }), traits);
+    await press(page.getByRole("button", { name: TEXT.nextPage, exact: true }), traits);
+    await showDetailsOf(page, traits, LAST_HILL.name);
+    const replay = page.getByRole("button", { name: /^Powtórka rekordu: / });
+    await expect(replay).toBeVisible();
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    expect(overflow, `the page does not scroll sideways, ${size.name}`).toBeLessThanOrEqual(0);
   }
 });

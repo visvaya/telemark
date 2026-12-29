@@ -1,48 +1,57 @@
 import type { Locator, Page } from "@playwright/test";
+import { readFileSync } from "node:fs";
 import { OWN_HILL_SPECS } from "../src/hills/own-hills";
-import { announcement, button, jumpCanvas, list, openJumpFromStart, openMenu, TEXT } from "./support/app";
+import { announcement, button, jumpCanvas, list, openJumpFromStart, openMenu, openOutfit, TEXT } from "./support/app";
 import { expect, test, type DeviceTraits } from "./support/fixtures";
+function versionIn(json: unknown): string {
+  if (typeof json !== "object" || json === null) throw new TypeError("package.json is not an object");
+  const version: unknown = Reflect.get(json, "version");
+  if (typeof version !== "string") throw new TypeError("package.json names no version");
+  return version;
+}
+const VERSION = versionIn(JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")));
 import { expectVisibleFocus, tabThrough, tabTo } from "./support/focus";
 import { playJump, startWithMouse } from "./support/jump";
 import { messages as UI_TEXT } from "../src/text/locales/pl";
-import { UPDATE_CHECK } from "./support/pwa";
 
 test.skip(({ traits }) => !traits.desktop, "keyboard operation is checked where there is a keyboard");
 
 test("the menu and the hill list are operated with the keyboard alone", async ({ page }) => {
   await openMenu(page);
-  // The flag of the language, beside the title, comes first, then the check for a new release under it. The link to
-  // the original game's page follows where the browser takes links into the order of Tab (Safari does not by
-  // default), so it is left out.
+  // The version and the language come first, then the link to the original game's page where the browser takes
+  // links into the order of Tab (Safari does not by default, so it is left out), then the choices of the menu.
   const menuOrder = await tabThrough(page, 13);
   expect(menuOrder.filter((name) => name !== UI_TEXT.menu.homage.original).slice(0, 12)).toEqual([
+    UI_TEXT.offline.check.normalLabel(VERSION),
     UI_TEXT.settings.language,
-    UPDATE_CHECK.button,
-    TEXT.competition,
     TEXT.challenge,
+    UI_TEXT.competition.kinds.individual,
+    UI_TEXT.competition.kinds.team,
     TEXT.training,
     TEXT.replays,
     TEXT.outfit,
-    TEXT.settings,
     TEXT.howTo,
-    TEXT.install,
-    TEXT.about,
-    "Wczytaj pliki DSJ2",
+    TEXT.settings,
+    UI_TEXT.menu.more,
+    UI_TEXT.menu.quit,
   ]);
 
-  // Back to training, after the competition; Enter opens the hill list and the focus moves to its heading.
+  // Back to training; Enter opens the hill list and the focus moves to its heading.
   await tabTo(page, button(page, TEXT.training), "Shift+Tab");
   await page.keyboard.press("Enter");
   await expect(page.getByRole("heading", { name: TEXT.hillListTitle })).toBeFocused();
   expect(await expectVisibleFocus(page)).toBe(TEXT.hillListTitle);
 
-  // Every own hill in the order of the list, then the way back.
-  const visited = await tabThrough(page, OWN_HILL_SPECS.length + 1);
-  expect(visited[0]).toContain(TEXT.builtInHill);
-  expect(visited.slice(0, -1).map((name, i) => name.includes(OWN_HILL_SPECS[i]?.name ?? "?"))).toEqual(
-    OWN_HILL_SPECS.map(() => true),
-  );
-  expect(visited.at(-1)).toBe(TEXT.back);
+  // The first hill is the list's one stop of the Tab key, then the pages, the details' jump, the files and the way back.
+  const visited = await tabThrough(page, 6);
+  expect(visited).toEqual([
+    expect.stringMatching(new RegExp(OWN_HILL_SPECS[0]?.name ?? "?")),
+    expect.stringMatching(/^Poprzednia$/),
+    expect.stringMatching(/^Następna$/),
+    expect.stringMatching(new RegExp(`^${TEXT.jumpAction}$`)),
+    TEXT.loadFiles,
+    TEXT.back,
+  ]);
 
   // Space activates as well; back on the menu the focus is on its title, not lost to the body.
   await page.keyboard.press("Space");
@@ -57,25 +66,90 @@ test("the outfit screen is operated with the keyboard alone", async ({ page }) =
   await expect(page.getByRole("heading", { name: TEXT.outfitTitle })).toBeFocused();
   await expectVisibleFocus(page);
 
-  // One tab stop per part of the outfit, on its chosen colour; the arrows change the colour.
-  const trousers = page.getByRole("group", { name: "Spodnie" }).getByRole("radio");
+  // The five parts are buttons; the part chosen opens its twelve colours as one radio group.
+  const parts = page.locator(".outfit-part");
+  await expect(parts).toHaveCount(5);
   await page.keyboard.press("Tab");
-  const chosen = await trousers.evaluateAll((radios) =>
+  await expect(parts.first()).toBeFocused();
+  await expectVisibleFocus(page);
+  await page.keyboard.press("Tab");
+  await expect(parts.nth(1)).toBeFocused();
+  await page.keyboard.press("Space");
+  await expect(parts.nth(1)).toHaveAttribute("aria-pressed", "true");
+  const sleeves = page.getByRole("group", { name: "Kolor: Rękawy" }).getByRole("radio");
+  // Past the remaining part buttons comes the group of colours of the chosen part.
+  for (let part = 2; part < 5; part += 1) await page.keyboard.press("Tab");
+  await expect(parts.nth(4)).toBeFocused();
+  await page.keyboard.press("Tab");
+  const chosen = await sleeves.evaluateAll((radios) =>
     radios.findIndex((radio) => radio instanceof HTMLInputElement && radio.checked),
   );
-  await expect(trousers.nth(chosen)).toBeFocused();
+  await expect(sleeves.nth(chosen)).toBeFocused();
   await expectVisibleFocus(page);
-  const count = await trousers.count();
+  const count = await sleeves.count();
+  expect(count).toBe(12);
   await page.keyboard.press("ArrowRight");
-  await expect(trousers.nth((chosen + 1) % count)).toBeChecked();
-  await expect(trousers.nth((chosen + 1) % count)).toBeFocused();
+  await expect(sleeves.nth((chosen + 1) % count)).toBeChecked();
+  await expect(sleeves.nth((chosen + 1) % count)).toBeFocused();
   await expectVisibleFocus(page);
 
-  // The other four parts, then the button that leaves.
-  const rest = await tabThrough(page, 5);
-  expect(rest.at(-1)).toBe(TEXT.back);
+  // From the colours the next stop is the way back to the menu.
+  await page.keyboard.press("Tab");
+  await expect(button(page, TEXT.back)).toBeFocused();
+  await expectVisibleFocus(page);
   await page.keyboard.press("Enter");
   await expect(page.getByRole("heading", { name: "Telemark" })).toBeFocused();
+});
+
+test("the chosen part of the outfit keeps its arrow apart from the focus, and moving the choice moves nothing", async ({
+  page,
+  traits,
+}) => {
+  await openMenu(page);
+  await openOutfit(page, traits);
+  const parts = page.locator(".outfit-part");
+  const markers = parts.locator(".contest-team-marker");
+  await expect(markers).toHaveCount(5);
+  // On entry the focus is on the heading, not on the part; the chosen part already shows its arrow.
+  await expect(page.getByRole("heading", { name: TEXT.outfitTitle })).toBeFocused();
+  await expect(markers.nth(0)).toBeVisible();
+  await expect(markers.nth(1)).toBeHidden();
+  const boxes = () =>
+    page.evaluate(() =>
+      Array.from(document.querySelectorAll(".outfit-part, .outfit-part .row-value"), (element) => {
+        const rect = element.getBoundingClientRect();
+        return [rect.x, rect.y, rect.width, rect.height];
+      }),
+    );
+  const before = await boxes();
+  await parts.nth(1).focus();
+  await expect(markers.nth(0)).toBeVisible();
+  await page.keyboard.press("Space");
+  await expect(parts.nth(1)).toHaveAttribute("aria-pressed", "true");
+  await expect(markers.nth(1)).toBeVisible();
+  await expect(markers.nth(0)).toBeHidden();
+  expect(await boxes()).toEqual(before);
+});
+
+test("with forced colours the chosen part of the outfit still shows its arrow", async ({
+  page,
+  traits,
+  browserName,
+}) => {
+  test.skip(browserName === "webkit", "forced colours are imitated in WebKit by a style element the policy refuses");
+  await page.emulateMedia({ forcedColors: "active" });
+  await openMenu(page);
+  const forced = await page.evaluate(() => matchMedia("(forced-colors: active)").matches);
+  test.skip(!forced, "this engine does not emulate forced colours");
+  await openOutfit(page, traits);
+  const marker = page.locator(".outfit-part-chosen .contest-team-marker");
+  await expect(marker).toBeVisible();
+  expect(
+    await marker.evaluate((element) => {
+      const style = getComputedStyle(element);
+      return { visibility: style.visibility, width: style.width, height: style.height };
+    }),
+  ).toEqual({ visibility: "visible", width: "14px", height: "8px" });
 });
 
 test("the jump screen is operated with the keyboard alone: Escape opens its menu and closes it", async ({ page }) => {
@@ -90,34 +164,43 @@ test("the jump screen is operated with the keyboard alone: Escape opens its menu
   await expect(jumpCanvas(page)).toBeFocused();
   await expectVisibleFocus(page);
 
-  // Escape opens the menu, and the focus goes to its first button.
+  // Escape opens the menu, and the focus goes to its first button, with the key at the end of its row.
   await page.keyboard.press("Escape");
   const resume = button(page, TEXT.resume);
   await expect(resume).toBeFocused();
+  await expect(resume).toHaveText(`${TEXT.resume}${UI_TEXT.jumpScreen.resumeKey}`);
+  await expect(resume.locator(".row-key")).toHaveCSS("color", "rgb(232, 232, 240)");
   await expectVisibleFocus(page);
+  await expect(button(page, TEXT.jumpAgain)).toHaveText(`${TEXT.jumpAgain}${UI_TEXT.jumpScreen.againKey}`);
+  await expect(button(page, TEXT.watchReplay)).toHaveText(
+    `${UI_TEXT.jumpScreen.replay.watch}${UI_TEXT.jumpScreen.watchKey}`,
+  );
+  await expect(button(page, TEXT.keepLast)).toHaveText(
+    `${UI_TEXT.jumpScreen.replay.keepLast}${UI_TEXT.jumpScreen.keepKey}`,
+  );
 
   const visited = await tabThrough(page, 10);
   expect(visited).toEqual([
-    expect.stringMatching(TEXT.jumpAgain),
+    `${TEXT.jumpAgain}${UI_TEXT.jumpScreen.againKey}`,
     // Unavailable before the first jump has ended, but still reached, so a screen reader can tell it is there.
     // Each names its key, as the new jump does.
-    expect.stringMatching(/^Obejrzyj ostatni skok \(P\)$/),
-    expect.stringMatching(/^Zachowaj ostatni skok \(S\)$/),
+    `${UI_TEXT.jumpScreen.replay.watch}${UI_TEXT.jumpScreen.watchKey}`,
+    `${UI_TEXT.jumpScreen.replay.keepLast}${UI_TEXT.jumpScreen.keepKey}`,
     "Jak skakać",
     expect.stringMatching(TEXT.toHills),
     "Mniejsza czułość",
     "Większa czułość",
-    TEXT.scenery,
+    expect.stringContaining(TEXT.scenery),
     TEXT.weather,
     expect.stringMatching(TEXT.sound),
   ]);
 
   const sound = button(page, TEXT.sound);
-  await expect(sound).toHaveText("Dźwięk: wł.");
+  await expect(sound).toHaveText("Dźwięk włączony");
   // The name states the value, so the button does not also claim to be pressed.
   await expect(sound).not.toHaveAttribute("aria-pressed");
   await page.keyboard.press("Space");
-  await expect(sound).toHaveText("Dźwięk: wył.");
+  await expect(sound).toHaveText("Dźwięk wyłączony");
   await expect(sound).toBeFocused();
   await expectVisibleFocus(page);
 
@@ -154,8 +237,8 @@ test("the jump screen is operated with the keyboard alone: Escape opens its menu
   // The hill list opens in the menu and takes the focus; the way out of the training is another position.
   await button(page, TEXT.toHills).focus();
   await page.keyboard.press("Enter");
-  await expect(page.getByRole("heading", { name: TEXT.hillListTitle })).toBeFocused();
-  expect(await expectVisibleFocus(page)).toBe(TEXT.hillListTitle);
+  await expect(page.getByRole("heading", { name: TEXT.jumpHillListTitle })).toBeFocused();
+  expect(await expectVisibleFocus(page)).toBe(TEXT.jumpHillListTitle);
   await button(page, TEXT.back).focus();
   await page.keyboard.press("Enter");
   await expect(button(page, TEXT.toHills)).toBeFocused();
@@ -319,4 +402,74 @@ test("after the menu closes over a replay the focus is on the picture, so Space 
   await page.keyboard.press("Space");
   await pausedAt(page, slider);
   await expect(button(page, TEXT.replayResume)).toBeHidden();
+});
+
+/** Whether the focused control changes its border or outline, measured on the control that shows the focus. */
+function focusBorderChange(page: Page): Promise<{ name: string; changed: boolean } | null> {
+  return page.evaluate(() => {
+    const active = document.activeElement;
+    if (!(active instanceof HTMLElement) || active === document.body) return null;
+    const shown = active.closest(".row-select, .settings-check") ?? active;
+    const look = (): string => {
+      const style = getComputedStyle(shown);
+      return [
+        style.outlineStyle,
+        style.outlineWidth,
+        style.outlineColor,
+        style.borderTopStyle,
+        style.borderTopWidth,
+        style.borderTopColor,
+        style.borderRightColor,
+        style.borderBottomColor,
+        style.borderLeftColor,
+      ].join(" ");
+    };
+    const focused = look();
+    active.blur();
+    const blurred = look();
+    active.focus();
+    return {
+      name: (shown.getAttribute("aria-label") ?? shown.textContent).trim().slice(0, 40),
+      changed: focused !== blurred,
+    };
+  });
+}
+
+async function expectPauseFocusVisible(page: Page): Promise<number> {
+  // The pause button itself, then every control of the open pause menu.
+  await page.keyboard.press("Tab");
+  await button(page, TEXT.pause).focus();
+  const onPause = await focusBorderChange(page);
+  expect(onPause, "the pause button takes the focus").not.toBeNull();
+  expect(onPause?.changed, `focus visible on "${onPause?.name ?? ""}"`).toBe(true);
+  await page.keyboard.press("Escape");
+  await expect(button(page, TEXT.resume)).toBeFocused();
+  const seen = new Set<string>();
+  for (let step = 0; step < 40; step++) {
+    const report = await focusBorderChange(page);
+    if (report === null || seen.has(report.name)) break;
+    seen.add(report.name);
+    expect(report.changed, `focus visible on "${report.name}"`).toBe(true);
+    await page.keyboard.press("Tab");
+  }
+  expect(seen.size, "controls visited in the pause menu").toBeGreaterThan(10);
+  return seen.size;
+}
+
+test("every control of the pause menu shows the focus by a border or outline", async ({ page, traits }) => {
+  await openJumpFromStart(page, traits);
+  expect(await expectPauseFocusVisible(page)).toBeGreaterThan(10);
+});
+
+test("in forced colours every control of the pause menu shows the focus by a border or outline", async ({
+  page,
+  traits,
+  browserName,
+}) => {
+  test.skip(browserName === "webkit", "forced colours are imitated in WebKit by a style element the policy refuses");
+  await page.emulateMedia({ forcedColors: "active" });
+  await openJumpFromStart(page, traits);
+  const forced = await page.evaluate(() => matchMedia("(forced-colors: active)").matches);
+  test.skip(!forced, "this engine does not emulate forced colours");
+  expect(await expectPauseFocusVisible(page)).toBeGreaterThan(10);
 });

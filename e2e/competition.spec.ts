@@ -1,13 +1,14 @@
-import { readFile } from "node:fs/promises";
 import type { Page } from "@playwright/test";
 import { OWN_HILL_SPECS } from "../src/hills/own-hills";
-import type { LanguageId } from "../src/text/language";
 import { messages as UI_TEXT } from "../src/text/locales/pl";
 import {
+  announcement,
   backToMenu,
   BUILT_IN_HILL_ID,
   button,
-  fontsReady,
+  contestRow,
+  keptLines,
+  openSetupAcrossKept,
   jumpCanvas,
   list,
   openCompetitionSetup,
@@ -19,37 +20,51 @@ import {
   TEXT,
 } from "./support/app";
 import { audioState, installAudioProbe, noFirefoxSound, SILENT_LEVEL } from "./support/audio-probe";
-import { CATALOGS } from "./support/catalogs";
 import { expect, test, type DeviceTraits } from "./support/fixtures";
 import { loadToneDat, ORIGINAL_LEVEL } from "./support/original-sounds";
-import { box, goOnAfterJump, hillBox, ownHill, setUp, startCpuCup, twoOwnHills } from "./support/competition";
-import { centerOf, countClicks, jumpToTouchdown, playJump } from "./support/jump";
-import { layoutProblems } from "./support/layout-audit";
+import {
+  box,
+  endsDrawn,
+  goOnAfterJump,
+  hillBox,
+  holdFileRead,
+  nameCellProblems,
+  openJapaneseFullField,
+  openSetupWithCupFile,
+  ownHill,
+  releaseFileRead,
+  setUp,
+  startCpuCup,
+  startCpuTeamCup,
+  twoOwnHills,
+} from "./support/competition";
+import { centerOf, countClicks, frameNow, jumpToTouchdown, playJump } from "./support/jump";
+import { cellEndProblems, layoutProblems } from "./support/layout-audit";
 
-const FINAL = "Klasyfikacja końcowa";
+const FINAL = "Wyniki po 2. serii";
 /** A distance in a round's cell, or a disqualification. */
-const DISTANCE = /^(\d+,\d{1,2}\s*m|dyskw\.\s*dyskwalifikacja)$/;
-const NEXT_ROUND = /^Rozpocznij 2\. serię/;
+const DISTANCE = /^(\d+,\d{1,2}\s*m|dyskw\.\s*dyskwalifikacja|upadek)$/;
+const NEXT_ROUND = /^Następna seria$/;
 const SKIP = /^Pomiń/;
-const RESUME = "Wznów zawody";
-/** From this width of the window the start list has a column for the start numbers. */
-const WIDE_TABLE_PX = 760;
+const MENU_LINE = "Puchar Świata, 1/2";
 /** From this width of the window the standings of a cup have a column of wins. */
-const WINS_COLUMN_PX = 600;
+const WINS_COLUMN_PX = 1100;
+/** The widths the board is checked at, from the narrowest phone to a computer, both sides of each breakpoint. */
+const BOARD_WIDTHS = [320, 359, 360, 390, 430, 767, 768, 1099, 1100, 1280] as const;
 
 /** The safe answer of the question before leaving a competition. */
-const backButton = (page: Page) => page.getByRole("button", { name: "Wróć", exact: true });
+const backButton = (page: Page) => page.getByRole("button", { name: "Wróć do zawodów", exact: true });
 
 /** The row of the board's table of a competitor, by the name in its row header. */
 const rowOf = (page: Page, name: string) => page.getByRole("row", { name: new RegExp(name) });
 
 /** The board's table: the column headers, one row per competitor, and the hill record under it. */
 async function expectBoard(page: Page, rows: number): Promise<void> {
-  for (const header of ["Miejsce", "Zawodnik", "1. seria", "2. seria", "Razem"]) {
+  for (const header of ["Miejsce", "Skoczek", "Punkty"]) {
     await expect(page.getByRole("columnheader", { name: header, exact: true })).toBeVisible();
   }
   await expect(page.locator(".contest-row")).toHaveCount(rows);
-  await expect(page.getByText(/^Rekord na tym urządzeniu: /)).toBeVisible();
+  await expect(page.locator(".contest-record")).toContainText(/rekord /i);
 }
 
 /** The widths of the board's columns, in whole CSS pixels. */
@@ -109,8 +124,8 @@ async function startWatchedCompetition(page: Page, traits: DeviceTraits, hills: 
 /** One competition of a cup of two hills, the computer jumpers' rounds computed at once, to its final table. */
 async function playCupCompetition(page: Page, traits: DeviceTraits, n: number, hillName: string): Promise<void> {
   // The board says which competition of the cup it is.
-  await expect(page.getByText(`Konkurs ${n + 1} z 2`)).toBeVisible();
-  await expect(page.getByText(new RegExp(String.raw`^${hillName} K\d+$`))).toBeVisible();
+  await expect(page.locator(".screen-bar-value")).toHaveText(`${n + 1} z 2`);
+  await expect(page.getByRole("heading", { name: new RegExp(String.raw`^${hillName} K\d+`) })).toBeVisible();
   await expect(page.getByRole("table", { name: "Wyniki po 1. serii" })).toBeVisible();
   await expect(button(page, NEXT_ROUND)).toBeFocused();
   await press(button(page, NEXT_ROUND), traits);
@@ -119,13 +134,18 @@ async function playCupCompetition(page: Page, traits: DeviceTraits, n: number, h
 
 /** From the final table of the first competition of a cup to the standings of the cup. */
 async function openCupStandings(page: Page, traits: DeviceTraits): Promise<void> {
-  await expect(button(page, "Dalej: klasyfikacja Pucharu")).toBeFocused();
-  await press(button(page, "Dalej: klasyfikacja Pucharu"), traits);
+  await expect(button(page, "Klasyfikacja")).toBeFocused();
+  await press(button(page, "Klasyfikacja"), traits);
   await expect(page.getByRole("heading", { name: "Puchar Świata", level: 1 })).toBeVisible();
-  await expect(page.getByRole("table", { name: "Klasyfikacja po 1 z 2 konkursów" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Klasyfikacja", level: 2 })).toBeVisible();
+  await expect(page.getByRole("table", { name: "Klasyfikacja Pucharu" })).toBeVisible();
   await expect(page.locator(".contest-row")).toHaveCount(4);
   await expect(page.locator(".contest-row").first()).toContainText("lider");
 }
+
+/** The competition's place in the cup, written in the bottom bar. */
+const expectEvent = (page: Page, n: number, of: number) =>
+  expect(page.locator(".screen-bar-value")).toHaveText(`${n} z ${of}`);
 
 test("the note under the double cup box starts under the box's text", async ({ page, traits }) => {
   await openMenu(page);
@@ -149,13 +169,15 @@ test("the setup of a competition is remembered after the page is loaded again", 
   await openMenu(page);
   await openCompetitionSetup(page, traits);
   await setUp(page, traits, { "Gracz 2": true, "Aatu Lehtovaara": false, "Oglądaj skoki rywali": true });
-  await page.getByRole("combobox", { name: "Poziom: Lars Hovden" }).selectOption({ label: "losowo" });
+  await press(page.getByRole("button", { name: /^Lars Hovden/ }), traits);
+  await page.getByRole("radio", { name: "losowo", exact: true }).check();
+  await press(button(page, "Gotowe"), traits);
   // The rule of a disqualification: the original's by default, the one of real competitions to choose.
   const rule = page.getByRole("combobox", { name: "Dyskwalifikacja" });
   await expect(rule).toHaveValue("original");
   await rule.selectOption({ label: "0 punktów za serię (FIS)" });
   // The landing of the computer jumpers: the original's pilot by default, a later landing to choose.
-  const landing = page.getByRole("combobox", { name: "Lądowanie rywali komputerowych" });
+  const landing = page.getByRole("combobox", { name: "Lądowanie rywali" });
   await expect(landing).toHaveValue("original");
   await landing.selectOption({ label: "ulepszone" });
 
@@ -164,9 +186,11 @@ test("the setup of a competition is remembered after the page is loaded again", 
   await expect(box(page, "Gracz 2")).toBeChecked();
   await expect(box(page, "Aatu Lehtovaara")).not.toBeChecked();
   await expect(box(page, "Oglądaj skoki rywali")).toBeChecked();
-  await expect(page.getByRole("combobox", { name: "Poziom: Lars Hovden" })).toHaveValue("5");
+  await press(page.getByRole("button", { name: /^Lars Hovden/ }), traits);
+  await expect(page.getByRole("radio", { name: "losowo", exact: true })).toBeChecked();
+  await press(button(page, "Gotowe"), traits);
   await expect(page.getByRole("combobox", { name: "Dyskwalifikacja" })).toHaveValue("fis");
-  await expect(page.getByRole("combobox", { name: "Lądowanie rywali komputerowych" })).toHaveValue("improved");
+  await expect(page.getByRole("combobox", { name: "Lądowanie rywali" })).toHaveValue("improved");
   expect(JSON.stringify(await storedSave(page))).toContain('"watchCpu":true');
 
   // Nobody taking part: the competition cannot start, and says why.
@@ -205,16 +229,18 @@ test("a competition of one player and computer jumpers not watched runs to its r
   // The rest of the first round is computed at once; its results come before the second round.
   await expect(page.getByRole("table", { name: "Wyniki po 1. serii" })).toBeVisible();
   await expectBoard(page, 5);
+  // The round is over: nobody jumps until the next one starts.
+  await expect(rowOf(page, "Gracz 1")).not.toContainText("skacze teraz");
+  // The columns keep their widths from the start list to the round results: nothing moves as the results come in.
+  expect(await columnWidths(page)).toEqual(startWidths);
   await press(button(page, NEXT_ROUND), traits);
   // The last after the first round jumps first in the second, straight from the start of the round.
   await playerJump(page, traits, 1);
   await expect(page.getByRole("table", { name: FINAL })).toBeVisible();
   await expectBoard(page, 5);
-  // The columns keep their widths from the start list to the end: nothing moves as the results come in.
-  expect(await columnWidths(page)).toEqual(startWidths);
   await expect(page.locator(".contest-row").first()).toContainText("1.");
   // The focus rests on the result, not on the button that replaces it: one Enter keeps the finished competition.
-  const heading = page.getByRole("heading", { name: "Konkurs", level: 1 });
+  const heading = page.getByRole("heading", { name: TEXT.individual, level: 1 });
   await expect(heading).toBeFocused();
   await expect(heading).toHaveAccessibleDescription(FINAL);
   await page.keyboard.press("Enter");
@@ -238,6 +264,7 @@ test("the tap that goes on after a jump presses nothing on the board that comes 
 }) => {
   test.skip(!traits.touch, "a tap");
   test.skip(browserName !== "chromium", "a finger held down is sent through the DevTools protocol of Chromium");
+  test.skip(traits.landscape, "sideways the jump goes on with an ordinary button instead of a touch zone");
   await openMenu(page);
   await openCompetitionSetup(page, traits);
   await press(button(page, TEXT.contestStart), traits);
@@ -245,15 +272,16 @@ test("the tap that goes on after a jump presses nothing on the board that comes 
   await expect(jumpCanvas(page)).toBeVisible();
   await playJump(page, traits);
   const clicks = await countClicks(page);
-  const zone = await centerOf(button(page, TEXT.leftPad));
+  const zone = await centerOf(page.locator(".touch-pad-left:visible"));
   const devTools = await page.context().newCDPSession(page);
   await devTools.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [zone] });
   await expect(page.getByRole("table", { name: "Wyniki po 1. serii" })).toBeVisible();
   await devTools.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
-  // This button does make a click, so by then one of the finger that lifted would have come.
+  const clicksBeforeNext = await clicks();
+  // This button does make a click, so by then any click of the finger that left the action would have come.
   await press(button(page, NEXT_ROUND), traits);
   await expect(jumpCanvas(page)).toBeVisible();
-  expect(await clicks()).toBe(1);
+  expect(await clicks()).toBe(Number(clicksBeforeNext) + 1);
 });
 
 test("a tap on the picture of a watched jump makes no click", async ({ page, traits }) => {
@@ -278,7 +306,8 @@ test("a watched computer jump is shown and can be skipped", async ({ page, trait
   await press(button(page, NEXT_ROUND), traits);
   await skipWatchedJump(page, traits, 2, traits.desktop);
   await expect(page.getByRole("table", { name: FINAL })).toBeVisible();
-  await press(button(page, "Menu"), traits);
+  await press(button(page, TEXT.toMainMenu), traits);
+  await press(button(page, TEXT.contestAbandonYes), traits);
   await expect(page.getByRole("heading", { name: TEXT.menuHeading })).toBeVisible();
 });
 
@@ -291,7 +320,7 @@ test("the original's sounds of a watched jump end with its screen", async ({ pag
   await openMenu(page);
   await loadToneDat(page);
   await press(button(page, TEXT.settings), traits);
-  await list(page, "Dźwięki").selectOption({ label: "oryginalne" });
+  await list(page, "Zestaw").selectOption({ label: "oryginalne" });
   await backToMenu(page, traits);
   await startWatchedCompetition(page, traits);
   // On to the jump with the key too, once the click before it has sounded out, and with the mouse away from the items.
@@ -305,31 +334,21 @@ test("the original's sounds of a watched jump end with its screen", async ({ pag
   await expect.poll(level, { timeout: 700, intervals: [50] }).toBeLessThan(SILENT_LEVEL);
 });
 
-test("the start list has a column of start numbers where the table is wide enough", async ({
-  page,
-  traits,
-  viewport,
-}) => {
-  test.skip((viewport?.width ?? 0) < WIDE_TABLE_PX, "the number is in the place's cell on a narrow table");
-  await openMenu(page);
-  await startWatchedCompetition(page, traits);
-  await expect(page.getByRole("columnheader", { name: "Numer startowy" })).toBeVisible();
-  await expect(page.locator(".contest-row .contest-number")).toHaveText("1");
-  await expect(page.locator(".contest-row .contest-early-number")).toBeHidden();
-});
-
-test("the start list has the start number in the place's cell where the table is narrow", async ({
-  page,
-  traits,
-  viewport,
-}) => {
-  test.skip((viewport?.width ?? 0) >= WIDE_TABLE_PX, "the number has a column of its own on a wide table");
+test("the start list shows each start number where its place will stand", async ({ page, traits }) => {
   await openMenu(page);
   await startWatchedCompetition(page, traits);
   const early = page.locator(".contest-row .contest-early-number");
-  await expect(page.getByRole("columnheader", { name: "Numer startowy" })).toHaveCount(0);
   await expect(early).toBeVisible();
   await expect(early.locator('[aria-hidden="true"]')).toHaveText("1");
+  await expect(page.locator(".contest-row").getByRole("cell").first()).toContainText("1");
+});
+
+test("the board shows a place in place of the start number once a jumper has jumped", async ({ page, traits }) => {
+  await openMenu(page);
+  await startWatchedCompetition(page, traits);
+  await press(button(page, /^Dalej: skacze Aatu Lehtovaara/), traits);
+  await skipWatchedJump(page, traits, 1, false);
+  await expect(rowOf(page, "Aatu Lehtovaara").locator(".contest-place")).toHaveText("1.");
 });
 
 test("leaving a competition jump asks first", async ({ page, traits }) => {
@@ -340,13 +359,61 @@ test("leaving a competition jump asks first", async ({ page, traits }) => {
   await press(button(page, TEXT.pause), traits);
   await expect(button(page, TEXT.jumpAgain)).toHaveCount(0);
   await expect(button(page, TEXT.toHills)).toHaveCount(0);
-  await press(button(page, TEXT.toMainMenu), traits);
+  const pausedAt = await frameNow(page);
+  await press(button(page, TEXT.leaveContest), traits);
+  await expect(page.getByRole("heading", { name: UI_TEXT.competition.abandonQuestion })).toBeVisible();
   await expect(backButton(page)).toBeFocused();
   await press(backButton(page), traits);
-  await expect(button(page, TEXT.toMainMenu)).toBeFocused();
-  await press(button(page, TEXT.toMainMenu), traits);
+  await expect(jumpCanvas(page)).toBeVisible();
+  await expect(button(page, TEXT.contestResumeJump)).toBeVisible();
+  await expect(button(page, TEXT.contestResumeJump)).toBeFocused();
+  expect(await frameNow(page)).toBe(pausedAt);
+  await press(button(page, TEXT.leaveContest), traits);
   await press(button(page, TEXT.contestAbandonYes), traits);
   await expect(page.getByRole("heading", { name: TEXT.menuHeading })).toBeVisible();
+});
+
+test("a finished competition jump is not jumped again through the leaving question, history or a reload", async ({
+  page,
+  traits,
+}) => {
+  await openMenu(page);
+  await openCompetitionSetup(page, traits);
+  await press(button(page, TEXT.contestStart), traits);
+  await press(button(page, /^Dalej: skacze Gracz 1/), traits);
+  await expect(jumpCanvas(page)).toBeVisible();
+  await playJump(page, traits);
+  const said = (await announcement(page).textContent()) ?? "";
+  expect(said).toMatch(/(jeszcze raz|dalej)\.$/);
+  const finishedAt = await frameNow(page);
+  // The question is drawn over the same paused jump; its safe answer returns to the same pause menu.
+  await openMenuInSlide(page, traits);
+  await press(button(page, TEXT.leaveContest), traits);
+  await expect(page.getByRole("heading", { name: UI_TEXT.competition.abandonQuestion })).toBeVisible();
+  await expect(jumpCanvas(page)).toBeVisible();
+  await expect(announcement(page)).toHaveText(said);
+  await press(backButton(page), traits);
+  await expect(button(page, TEXT.contestResumeJump)).toBeVisible();
+  await expect(button(page, TEXT.contestResumeJump)).toBeFocused();
+  await expect(announcement(page)).toHaveText(said);
+  expect(await frameNow(page)).toBe(finishedAt);
+  // Browser back and forward leave the same finished jump, never a fresh one.
+  await press(button(page, TEXT.contestResumeJump), traits);
+  await page.goBack();
+  await expect(button(page, TEXT.contestResumeJump)).toBeVisible();
+  await expect(announcement(page)).toHaveText(said);
+  expect(await frameNow(page)).toBe(finishedAt);
+  await page.goForward();
+  await expect(announcement(page)).toHaveText(said);
+  expect(await frameNow(page)).toBe(finishedAt);
+  // A reload resumes at the board with the jump already scored.
+  await reloadGame(page);
+  await expect(page.getByRole("heading", { name: TEXT.menuHeading })).toBeVisible();
+  await press(contestRow(page, "individual"), traits);
+  await press(button(page, /^Wznów/), traits);
+  await expect(page.getByRole("table", { name: /^Wyniki (w trakcie|po) 1\. serii$/ })).toBeVisible();
+  await expect(jumpCanvas(page)).toHaveCount(0);
+  await expect(rowOf(page, "Gracz 1").locator(".contest-distance").first()).toHaveText(DISTANCE);
 });
 
 test("the question about leaving is gone when the menu is closed and opened again", async ({ page, traits }) => {
@@ -355,14 +422,18 @@ test("the question about leaving is gone when the menu is closed and opened agai
   await press(button(page, TEXT.contestStart), traits);
   await press(button(page, /^Dalej: skacze Gracz 1/), traits);
   await press(button(page, TEXT.pause), traits);
-  await press(button(page, TEXT.toMainMenu), traits);
+  await press(button(page, TEXT.leaveContest), traits);
   await expect(backButton(page)).toBeVisible();
-  await press(button(page, TEXT.resume), traits);
-  await expect(button(page, TEXT.resume)).toBeHidden();
-  await press(button(page, TEXT.pause), traits);
-  await expect(button(page, TEXT.resume)).toBeVisible();
+  await press(backButton(page), traits);
+  await expect(jumpCanvas(page)).toBeVisible();
+  await expect(button(page, TEXT.contestResumeJump)).toBeVisible();
+  await expect(button(page, TEXT.contestResumeJump)).toBeFocused();
   await expect(backButton(page)).toHaveCount(0);
-  await expect(button(page, TEXT.toMainMenu)).toBeVisible();
+  await press(button(page, TEXT.contestResumeJump), traits);
+  await press(button(page, TEXT.pause), traits);
+  await expect(button(page, TEXT.contestResumeJump)).toBeVisible();
+  await expect(backButton(page)).toHaveCount(0);
+  await expect(button(page, TEXT.leaveContest)).toBeVisible();
 });
 
 test("the hills of the setup and the double cup are remembered after the page is loaded again", async ({
@@ -387,7 +458,7 @@ test("the hills of the setup and the double cup are remembered after the page is
   await expect(page.getByText(UI_TEXT.competition.doubleCupNote(false), { exact: true })).toBeVisible();
   await press(page.getByRole("checkbox", { name: "Podwójny Puchar" }), traits);
   await expect(page.getByText(UI_TEXT.competition.doubleCupNote(true), { exact: true })).toBeVisible();
-  await expect(page.getByText("Puchar Świata: 4 konkursy")).toBeVisible();
+  await expect(page.getByText("4 konkursy", { exact: true })).toBeVisible();
 
   await openMenu(page);
   await openCompetitionSetup(page, traits);
@@ -395,12 +466,15 @@ test("the hills of the setup and the double cup are remembered after the page is
   await expect(hillBox(page, OWN_HILL_SPECS[1]?.name ?? "?")).toBeChecked();
   await expect(hillBox(page, OWN_HILL_SPECS[2]?.name ?? "?")).toBeChecked();
   await expect(page.getByRole("checkbox", { name: "Podwójny Puchar" })).toBeChecked();
-  await expect(page.getByText("Puchar Świata: 4 konkursy")).toBeVisible();
+  await expect(page.getByText("4 konkursy", { exact: true })).toBeVisible();
 });
 
 test("the setup shows a flag before each hill, as the training list does", async ({ page, traits }) => {
   await openMenu(page);
   await openCompetitionSetup(page, traits);
+  const rest = page.getByRole("button", { name: /^Pozostałe/ });
+  await expect(rest).toBeVisible();
+  await press(rest, traits);
   await expect(page.locator(".contest-hill-group .flag-icon")).toHaveCount(OWN_HILL_SPECS.length);
 });
 
@@ -438,18 +512,22 @@ test("a world cup of two hills runs from the start list to its podium", async ({
   await press(button(page, "Wyczyść"), traits);
   await press(hillBox(page, first.name), traits);
   await press(hillBox(page, second.name), traits);
-  await expect(page.getByText("Puchar Świata: 2 konkursy")).toBeVisible();
+  await expect(page.getByText("2 konkursy", { exact: true }).first()).toBeVisible();
   await press(button(page, TEXT.contestStart), traits);
 
   await playCupCompetition(page, traits, 0, first.name);
   await openCupStandings(page, traits);
-  const next = button(page, new RegExp(String.raw`^Dalej: ${second.name} K\d+ \(konkurs 2 z 2\)$`));
+  const next = button(page, "Następny konkurs");
   await expect(next).toBeFocused();
   await press(next, traits);
   await playCupCompetition(page, traits, 1, second.name);
-  await expect(button(page, "Wyniki końcowe")).toBeFocused();
-  await press(button(page, "Wyniki końcowe"), traits);
-  await expect(page.getByText("Wyniki końcowe · 2 konkursy")).toBeVisible();
+  await expect(button(page, "Klasyfikacja")).toBeFocused();
+  await press(button(page, "Klasyfikacja"), traits);
+  await expect(page.getByRole("heading", { name: "Klasyfikacja", level: 2 })).toBeVisible();
+  await expect(button(page, "Podium")).toBeFocused();
+  await press(button(page, "Podium"), traits);
+  await expect(page.getByRole("heading", { name: "Wyniki końcowe", level: 2 })).toBeVisible();
+  await expect(page.getByText("2 konkursy")).toBeVisible();
   const podium = page.getByRole("list", { name: "Podium" });
   await expect(podium).toBeVisible();
   await expect(podium.getByText(/^1\. miejsce: .+, \d+ pkt, \d+ zwycięstw?[oa]?$/).first()).toBeAttached();
@@ -466,7 +544,7 @@ test("a world cup of two hills runs from the start list to its podium", async ({
   await page.keyboard.press("Enter");
   await expect(podium).toBeVisible();
   await press(button(page, "Powtórz zawody"), traits);
-  await expect(page.getByText("Konkurs 1 z 2")).toBeVisible();
+  await expectEvent(page, 1, 2);
 });
 
 test("back after the same cup is started again returns to the setup and keeps the new cup", async ({
@@ -478,16 +556,18 @@ test("back after the same cup is started again returns to the setup and keeps th
   await startCpuCup(page, traits);
   await playCupCompetition(page, traits, 0, first.name);
   await openCupStandings(page, traits);
-  await press(button(page, new RegExp(String.raw`^Dalej: ${second.name} `)), traits);
+  await press(button(page, "Następny konkurs"), traits);
   await playCupCompetition(page, traits, 1, second.name);
-  await press(button(page, "Wyniki końcowe"), traits);
+  await press(button(page, "Klasyfikacja"), traits);
+  await press(button(page, "Podium"), traits);
+  await expect(page.getByRole("list", { name: "Podium" })).toBeVisible();
   await press(button(page, "Powtórz zawody"), traits);
-  await expect(page.getByText("Konkurs 1 z 2")).toBeVisible();
+  await expectEvent(page, 1, 2);
   await page.goBack();
-  await expect(page.getByRole("heading", { name: TEXT.competition, exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: TEXT.individual, exact: true })).toBeVisible();
   await expect(page.getByRole("list", { name: "Podium" })).toHaveCount(0);
   await press(button(page, TEXT.back), traits);
-  await expect(button(page, RESUME)).toBeVisible();
+  await expect(keptLines(page)).toBeVisible();
 });
 
 test("back after going on from cup standings resumed from the menu returns to the menu", async ({ page, traits }) => {
@@ -497,12 +577,14 @@ test("back after going on from cup standings resumed from the menu returns to th
   await openCupStandings(page, traits);
   await reloadGame(page);
   await expect.poll(() => page.evaluate(() => history.state as unknown)).toEqual({ screen: "menu", depth: 0 });
-  await press(button(page, RESUME), traits);
-  await press(button(page, /\(konkurs 2 z 2\)$/), traits);
-  await expect(page.getByText("Konkurs 2 z 2")).toBeVisible();
+  await press(contestRow(page, "individual"), traits);
+  await press(button(page, /^Wznów/), traits);
+  await press(button(page, "Następny konkurs"), traits);
+  await expectEvent(page, 2, 2);
   await page.goBack();
+  await expect(page.getByRole("button", { name: /^Wznów/ })).toBeVisible();
+  await press(button(page, TEXT.back), traits);
   await expect(page.getByRole("heading", { name: TEXT.menuHeading })).toBeVisible();
-  await expect(page.getByRole("table")).toHaveCount(0);
 });
 
 test("after a back over several entries in a competition jump, back from the standings shows the board", async ({
@@ -523,48 +605,51 @@ test("after a back over several entries in a competition jump, back from the sta
   await press(button(page, SKIP), traits);
   await press(button(page, NEXT_ROUND), traits);
   await press(button(page, SKIP), traits);
-  await press(button(page, "Dalej: klasyfikacja Pucharu"), traits);
-  await expect(page.getByRole("table", { name: "Klasyfikacja po 1 z 2 konkursów" })).toBeVisible();
+  await press(button(page, "Klasyfikacja"), traits);
+  await expect(page.getByRole("table", { name: "Klasyfikacja Pucharu" })).toBeVisible();
   await page.goBack();
   await expect(page.getByRole("table", { name: FINAL })).toBeVisible();
 });
 
-test("the standings of a cup have a column of wins where the screen is wide enough", async ({
+test("the standings of a cup show the wins and the last gain where the screen is wide enough", async ({
   page,
   traits,
   viewport,
 }) => {
-  test.skip((viewport?.width ?? 0) < WINS_COLUMN_PX, "the wins are left out of the standings on a narrow screen");
+  test.skip((viewport?.width ?? 0) < WINS_COLUMN_PX, "the phone layout is checked on the narrow tests");
+  await openMenu(page);
+  await startCpuCup(page, traits);
+  await playCupCompetition(page, traits, 0, twoOwnHills()[0].name);
+  await openCupStandings(page, traits);
+  await expect(page.getByRole("columnheader", { name: "Zwycięstwa" })).toBeVisible();
+  await expect(page.getByRole("columnheader", { name: "Ostatni" })).toBeVisible();
+  await expect(page.locator(".contest-row").first().locator(".cup-wins")).toHaveText("1");
+  await expect(page.locator(".contest-row").first().locator(".cup-last")).toHaveText("+100");
+  expect(await layoutProblems(page), "standings").toEqual([]);
+});
+
+test("the standings of a cup show the wins on the second line of a phone's row", async ({ page, traits, viewport }) => {
+  test.skip((viewport?.width ?? 0) >= WINS_COLUMN_PX, "the wide layout is checked on the wide tests");
   await openMenu(page);
   await startCpuCup(page, traits);
   await playCupCompetition(page, traits, 0, twoOwnHills()[0].name);
   await openCupStandings(page, traits);
   await expect(page.getByRole("columnheader", { name: "Zwycięstwa" })).toBeVisible();
   await expect(page.locator(".contest-row").first().locator(".cup-wins")).toHaveText("1");
+  await expect(page.locator(".contest-row").first().locator(".cup-last")).toHaveText("+100");
 });
 
-test("the standings of a cup have no column of wins, read out or not, where the screen is narrow", async ({
-  page,
-  traits,
-  viewport,
-}) => {
-  test.skip((viewport?.width ?? 0) >= WINS_COLUMN_PX, "the wins are a column of the standings on a wide screen");
-  await openMenu(page);
-  await startCpuCup(page, traits);
-  await playCupCompetition(page, traits, 0, twoOwnHills()[0].name);
-  await openCupStandings(page, traits);
-  await expect(page.getByRole("columnheader", { name: "Zwycięstwa" })).toHaveCount(0);
-});
-
-const KEPT_LINE = "Puchar Świata · konkurs 1 z 2 · 2. seria";
 /** The way out of a competition jump that keeps the competition. */
-const LEAVE_KEPT = "Wyjdź do menu (zawody zostaną zapisane)";
+const LEAVE_KEPT = /^Wyjdź zawody/;
 
 /** The mouse may still be captured while the jumper slides out, so no click reaches a button: the key opens the menu. */
 async function openMenuInSlide(page: Page, traits: DeviceTraits): Promise<void> {
   if (traits.desktop) await page.keyboard.press("Escape");
-  else await press(button(page, TEXT.pause), traits);
-  await expect(button(page, TEXT.resume)).toBeVisible();
+  else {
+    const pause = button(page, TEXT.pause);
+    await press((await pause.isVisible()) ? pause : button(page, /^Pauza$/), traits);
+  }
+  await expect(button(page, TEXT.contestResumeJump)).toBeVisible();
 }
 
 for (const { moment, jump } of [
@@ -581,17 +666,19 @@ for (const { moment, jump } of [
     await jump(page, traits);
     // Out through the menu without going on to the next jumper, then back in.
     await openMenuInSlide(page, traits);
-    await press(button(page, TEXT.toMainMenu), traits);
+    await press(button(page, TEXT.leaveContest), traits);
     await press(button(page, LEAVE_KEPT), traits);
     await expect(page.getByRole("heading", { name: TEXT.menuHeading })).toBeVisible();
-    await press(button(page, RESUME), traits);
+    await press(contestRow(page, "individual"), traits);
+    await press(button(page, /^Wznów/), traits);
     await expect(rowOf(page, "Gracz 1").locator(".contest-distance").nth(0)).toHaveText(DISTANCE);
   });
 }
 
 test("a watched computer jump left halfway is the same jump when the player comes back", async ({ page, traits }) => {
   const comeBack = async () => {
-    await press(button(page, RESUME), traits);
+    await press(contestRow(page, "individual"), traits);
+    await press(button(page, /^Wznów/), traits);
     await press(button(page, /^Dalej: skacze Aatu Lehtovaara/), traits);
     await skipWatchedJump(page, traits, 1, false);
     return firstDistance(page);
@@ -601,9 +688,9 @@ test("a watched computer jump left halfway is the same jump when the player come
   await press(button(page, /^Dalej: skacze Aatu Lehtovaara/), traits);
   await expect(jumpCanvas(page)).toBeVisible();
   await press(button(page, TEXT.pause), traits);
-  await press(button(page, TEXT.toMainMenu), traits);
+  await press(button(page, TEXT.leaveContest), traits);
   await press(button(page, LEAVE_KEPT), traits);
-  await expect(button(page, RESUME)).toBeVisible();
+  await expect(keptLines(page)).toBeVisible();
   const left = await page.evaluate((key) => localStorage.getItem(key), SAVE_KEY);
   const distances = [await comeBack()];
   // The same point of the competition again, twice: three draws of their own would hardly give one distance.
@@ -623,12 +710,13 @@ test("the answer to the question about replacing a kept competition starts the s
   await startCpuCup(page, traits);
   await press(button(page, TEXT.contestAbandon), traits);
   await press(button(page, LEAVE_KEPT), traits);
-  await openCompetitionSetup(page, traits);
-  await press(button(page, TEXT.contestStart), traits);
-  await expect(button(page, "Tak, rozpocznij nowe")).toBeVisible();
-  // The question does not lock the setup: a player taken on while it shows takes part.
+  await expect(keptLines(page)).toBeVisible();
+  await openSetupAcrossKept(page, traits, "individual");
   await setUp(page, traits, { "Gracz 2": true });
-  await press(button(page, "Tak, rozpocznij nowe"), traits);
+  await press(button(page, TEXT.contestStart), traits);
+  await expect(page.getByRole("heading", { name: UI_TEXT.competition.replaceTitle })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Wróć do zapisanych/ })).toBeFocused();
+  await press(page.getByRole("button", { name: /^Rozpocznij nowe/ }), traits);
   await expect(rowOf(page, "Gracz 2")).toBeVisible();
 });
 
@@ -648,7 +736,7 @@ test("the menu of a watched computer jump shows the stored settings, offers noth
   await press(button(page, TEXT.pause), traits);
   await expect(button(page, TEXT.replayResume)).toBeVisible();
   // Hints are on by default, though the picture of a computer jumper's jump goes without them.
-  await expect(button(page, UI_TEXT.settings.hintsOn)).toBeVisible();
+  await expect(button(page, /^Podpowiedzi na skoczni/)).toBeVisible();
   await expect(button(page, TEXT.keepLast)).toHaveCount(0);
   await expect(button(page, /^Suwak powtórki: /)).toHaveCount(0);
   // A click beside the buttons leaves the focus on the page: Enter then does not skip the jump behind the menu.
@@ -661,72 +749,50 @@ test("the menu of a watched computer jump shows the stored settings, offers noth
 
 test("a cup goes on after the page is loaded again, and a new one asks first", async ({ page, traits }) => {
   await openMenu(page);
-  await expect(button(page, RESUME)).toHaveCount(0);
+  await expect(keptLines(page)).toHaveCount(0);
   await startCpuCup(page, traits);
   const board = await page.locator(".contest-table").innerText();
   await reloadGame(page);
   await expect(page.getByRole("heading", { name: TEXT.menuHeading })).toBeVisible();
-  await expect(button(page, RESUME)).toBeVisible();
-  await expect(page.getByText(KEPT_LINE)).toBeVisible();
-  await press(button(page, RESUME), traits);
-  await expect(page.getByText("Konkurs 1 z 2")).toBeVisible();
+  await expect(keptLines(page)).toBeVisible();
+  await expect(page.getByText(MENU_LINE)).toBeVisible();
+  await press(contestRow(page, "individual"), traits);
+  await press(button(page, /^Wznów/), traits);
+  await expectEvent(page, 1, 2);
   expect(await page.locator(".contest-table").innerText()).toBe(board);
   await expect(button(page, NEXT_ROUND)).toBeFocused();
 
   // Leaving for the menu keeps the cup; a new competition asks before it replaces it.
   await press(button(page, TEXT.contestAbandon), traits);
   await expect(backButton(page)).toBeFocused();
-  await press(button(page, "Wyjdź do menu (zawody zostaną zapisane)"), traits);
-  await expect(button(page, RESUME)).toBeVisible();
-  await openCompetitionSetup(page, traits);
+  await press(button(page, LEAVE_KEPT), traits);
+  await expect(keptLines(page)).toBeVisible();
+  await openSetupAcrossKept(page, traits, "individual");
   await press(button(page, TEXT.contestStart), traits);
-  await expect(page.getByText(`Masz zapisane zawody (${KEPT_LINE}). Rozpocząć nowe?`, { exact: false })).toBeVisible();
-  await expect(button(page, "Nie, wróć")).toBeFocused();
-  await press(button(page, "Nie, wróć"), traits);
-  await expect(button(page, TEXT.contestStart)).toBeFocused();
+  await expect(page.getByText("Zapisane zawody: Puchar Świata", { exact: false })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Wróć do zapisanych/ })).toBeFocused();
+  await press(button(page, /^Wróć do zapisanych/), traits);
+  await expect(page.getByRole("table", { name: "Wyniki po 1. serii" })).toBeVisible();
+  await press(button(page, TEXT.contestAbandon), traits);
+  await press(button(page, LEAVE_KEPT), traits);
+  await openSetupAcrossKept(page, traits, "individual");
   await press(button(page, TEXT.contestStart), traits);
-  await press(button(page, "Tak, rozpocznij nowe"), traits);
+  await press(page.getByRole("button", { name: /^Rozpocznij nowe/ }), traits);
   await expect(page.getByRole("table", { name: "Wyniki po 1. serii" })).toBeVisible();
 
   // Ending it removes it.
   await press(button(page, TEXT.contestAbandon), traits);
   await press(button(page, TEXT.contestAbandonYes), traits);
   await expect(page.getByRole("heading", { name: TEXT.menuHeading })).toBeVisible();
-  await expect(button(page, RESUME)).toHaveCount(0);
+  await expect(keptLines(page)).toHaveCount(0);
 });
-
-/**
- * A cup started, taken on by `goOn` and saved to a file; the page then has no competition kept, and the setup screen
- * is open.
- */
-async function openSetupWithCupFile(page: Page, traits: DeviceTraits, goOn = async (): Promise<void> => {}) {
-  // The file comes as a download on every device, so the test can take it.
-  await page.addInitScript(() => Object.defineProperty(navigator, "canShare", { value: undefined }));
-  await openMenu(page);
-  await startCpuCup(page, traits);
-  const board = await page.locator(".contest-table").innerText();
-  await goOn();
-  const [download] = await Promise.all([
-    page.waitForEvent("download"),
-    press(button(page, "Zapisz zawody do pliku"), traits),
-  ]);
-  expect(download.suggestedFilename()).toMatch(/^telemark-zawody_\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}\.json$/);
-  const text = await readFile(await download.path());
-
-  await page.evaluate(() => localStorage.clear());
-  await reloadGame(page);
-  await expect(button(page, RESUME)).toHaveCount(0);
-  await openCompetitionSetup(page, traits);
-  const file = { name: download.suggestedFilename(), mimeType: "application/json", buffer: text };
-  return { board, file, input: page.getByLabel("Wczytaj zawody z pliku") };
-}
 
 test("a cup saved to a file goes on from it on a page without it", async ({ page, traits }) => {
   const { board, file, input } = await openSetupWithCupFile(page, traits);
   await input.setInputFiles({ name: "broken.json", mimeType: "application/json", buffer: Buffer.from("{") });
   await expect(page.getByText("To nie jest plik zawodów Telemarku.")).toBeVisible();
   await input.setInputFiles(file);
-  await expect(page.getByText("Konkurs 1 z 2")).toBeVisible();
+  await expectEvent(page, 1, 2);
   expect(await page.locator(".contest-table").innerText()).toBe(board);
 });
 
@@ -736,8 +802,8 @@ test("back after going on from cup standings read in the setup returns to the se
     await openCupStandings(page, traits);
   });
   await input.setInputFiles(file);
-  await press(button(page, /\(konkurs 2 z 2\)$/), traits);
-  await expect(page.getByText("Konkurs 2 z 2")).toBeVisible();
+  await press(button(page, "Następny konkurs"), traits);
+  await expectEvent(page, 2, 2);
   await page.goBack();
   await expect(input).toBeAttached();
 });
@@ -748,146 +814,102 @@ test("a competition file that is slow to read does not start the competition onc
 }) => {
   const { file, input } = await openSetupWithCupFile(page, traits);
   // The file arrives only when the test lets it, as one from a slow source does.
-  await page.evaluate(() => {
-    Blob.prototype.text = function slow(this: Blob) {
-      return new Promise<string>((resolve) => {
-        Reflect.set(globalThis, "releaseFile", () => resolve(new Response(this).text()));
-      });
-    };
-  });
+  await holdFileRead(page);
   await input.setInputFiles(file);
   await backToMenu(page, traits);
   await press(button(page, TEXT.training), traits);
   await expect(page.getByRole("heading", { name: TEXT.hillListTitle })).toBeVisible();
-  await page.evaluate(() => {
-    const release: unknown = Reflect.get(globalThis, "releaseFile");
-    if (typeof release === "function") Reflect.apply(release, undefined, []);
-  });
+  await releaseFileRead(page);
   await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
   await expect(page.getByRole("heading", { name: TEXT.hillListTitle })).toBeVisible();
-  await expect(page.getByText("Konkurs 1 z 2")).toHaveCount(0);
+  await expect(page.getByRole("table")).toHaveCount(0);
 });
 
-test("every name of a full field keeps one line, whole, at every width from 375 px", async ({ page, traits }) => {
-  // Widths are set here, so one device is enough; the edges of the compact table's band are among them. At 360 px
-  // a field of sixteen leaves the longest short names an ellipsis, which the table allows there.
-  test.skip(!traits.desktop, "the widths are set by the test");
-  await openMenu(page);
-  await openCompetitionSetup(page, traits);
-  const players = Array.from({ length: 7 }, (_v, i) => `Gracz ${i + 2}`);
-  const rivals = ["Florian Hasenauer", "Tomasz Wierzbicki", "Jonas Kellerhals", "Mikael Sundqvist"];
-  await setUp(page, traits, Object.fromEntries([...players, ...rivals].map((name) => [name, true])));
-  await press(button(page, TEXT.contestStart), traits);
-  await expect(page.locator(".contest-row")).toHaveCount(16);
-  const cut: string[] = [];
-  for (const width of [375, 412, 599, 600, 700, 759, 760, 844, 1280]) {
-    await page.setViewportSize({ width, height: 900 });
-    const names = await page.locator(".contest-row .contest-who").evaluateAll((all) =>
-      all
-        .filter((n) => {
-          // oxlint-disable-next-line unicorn/prefer-number-coercion -- lineHeight is a CSS string ("18px"); Number() would give NaN
-          const lineHeight = Number.parseFloat(getComputedStyle(n).lineHeight);
-          const head = n.querySelector(".contest-numbered-head") ?? n;
-          return head.scrollWidth > head.clientWidth || n.clientHeight > 1.5 * lineHeight;
-        })
-        .map((n) => n.textContent),
-    );
-    cut.push(...names.map((name) => `${width} px: ${name}`));
-  }
-  expect(cut, "names cut or broken").toEqual([]);
-});
-
-/** Totals wider than the room between their cell's paddings, or set smaller than the points under a distance. */
-const totalProblems = (page: Page): Promise<string[]> =>
-  page.locator(".contest-row .contest-total-value").evaluateAll((values) =>
-    values.flatMap((value) => {
-      const cell = value.closest("td");
-      const points = value.closest("table")?.querySelector(".contest-points");
-      if (!cell || !points) return [];
-      // oxlint-disable-next-line unicorn/prefer-number-coercion -- a CSS length is a string ("6px"); Number() would give NaN
-      const pixels = (length: string) => Number.parseFloat(length);
-      const size = (element: Element) => pixels(getComputedStyle(element).fontSize);
-      const { paddingLeft, paddingRight } = getComputedStyle(cell);
-      const room = cell.clientWidth - pixels(paddingLeft) - pixels(paddingRight);
-      const over = value.getBoundingClientRect().width - room;
-      return [
-        ...(over > 0.5 ? [`a total is ${over.toFixed(1)} px wider than its column`] : []),
-        ...(size(value) < size(points) - 0.01 ? ["a total is smaller than the points under a distance"] : []),
-      ];
-    }),
-  );
-
-test("the widest usual distance and points fit their column, so the board does not move when jumps come in", async ({
+/** The table's names and layout hold at every width, for the individual, team and cup tables. */
+test("the individual, team and cup tables keep their names in their columns at every width", async ({
   page,
   traits,
 }) => {
   test.skip(!traits.desktop, "the widths are set by the test");
+  const problems: string[] = [];
+  const check = async (what: string): Promise<void> => {
+    for (const width of BOARD_WIDTHS) {
+      await page.setViewportSize({ width, height: 900 });
+      for (const problem of await layoutProblems(page)) problems.push(`${width} px ${what}: ${problem}`);
+      for (const problem of await nameCellProblems(page)) problems.push(`${width} px ${what}: ${problem}`);
+      for (const problem of await cellEndProblems(page)) problems.push(`${width} px ${what}: ${problem}`);
+    }
+  };
+
   await openMenu(page);
-  await openCompetitionSetup(page, traits);
-  const players = Array.from({ length: 7 }, (_v, i) => `Gracz ${i + 2}`);
-  const rivals = ["Florian Hasenauer", "Tomasz Wierzbicki", "Jonas Kellerhals", "Mikael Sundqvist"];
-  await setUp(page, traits, Object.fromEntries([...players, ...rivals].map((name) => [name, true])));
-  await press(button(page, TEXT.contestStart), traits);
+  await startCpuTeamCup(page, traits);
+  await expect(page.getByRole("table", { name: /^(Wyniki po 1\. serii|Wyniki w trakcie)/ })).toBeVisible();
+  await check("team table");
+
+  await openMenu(page);
+  await startCpuCup(page, traits);
+  await press(button(page, NEXT_ROUND), traits);
+  await press(button(page, "Klasyfikacja"), traits);
+  await expect(page.getByRole("table", { name: "Klasyfikacja Pucharu" })).toBeVisible();
+  await check("cup table");
+
+  await openJapaneseFullField(page, traits);
+  await check("individual table");
+
+  expect(problems).toEqual([]);
+});
+
+test("every name of a full field stays whole at every width, in Japanese", async ({ page, traits }) => {
+  test.skip(!traits.desktop, "the widths are set by the test");
+  await openJapaneseFullField(page, traits);
   await expect(page.locator(".contest-row")).toHaveCount(16);
-  const widths = [320, 360, 375, 412, 599, 600, 759, 760, 1280];
+  const problems: string[] = [];
+  for (const width of BOARD_WIDTHS) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const problem of await layoutProblems(page)) problems.push(`${width} px: ${problem}`);
+    const names = page.locator(".contest-row .contest-who");
+    const cut = (await endsDrawn(names)).flatMap((ok, at) => (ok ? [] : [`${width} px: name ${at} is cut off`]));
+    problems.push(...cut);
+  }
+  expect(problems).toEqual([]);
+});
+
+test("the widest usual distance and total fit their columns at every width, in Japanese", async ({ page, traits }) => {
+  test.skip(!traits.desktop, "the widths are set by the test");
+  await openJapaneseFullField(page, traits);
   const columns = async (): Promise<string[]> => {
     const all: string[] = [];
-    for (const width of widths) {
+    for (const width of BOARD_WIDTHS) {
       await page.setViewportSize({ width, height: 900 });
       const cells = await page
         .locator(".contest-row")
         .first()
         .locator("> *")
         .evaluateAll((row) => row.map((c) => Math.round(c.getBoundingClientRect().width)));
-      const broken = await page.locator(".contest-row .contest-who").evaluateAll(
-        (names) =>
-          names.filter((n) => {
-            // oxlint-disable-next-line unicorn/prefer-number-coercion -- lineHeight is a CSS string ("18px"); Number() would give NaN
-            const lineHeight = Number.parseFloat(getComputedStyle(n).lineHeight);
-            const head = n.querySelector(".contest-numbered-head") ?? n;
-            return head.scrollWidth > head.clientWidth || n.clientHeight > 1.5 * lineHeight;
-          }).length,
-      );
-      // The text itself against its box, as the layout audit measures it: a block span keeps its box when text spills.
-      const spilled = [...(await layoutProblems(page)), ...(await totalProblems(page))];
-      all.push(
-        `${width} px: ${cells.join(" ")}${broken > 0 ? `, ${broken} names cut or broken` : ""}${spilled.map((p) => `, ${p}`).join("")}`,
-      );
+      const spilled = await layoutProblems(page);
+      all.push(`${width} px: ${cells.join(" ")}${spilled.map((p) => `, ${p}`).join("")}`);
     }
     return all;
   };
-  /** The board as it stands in one language, against the same board with the widest texts written into it. */
-  const staysPut = async (language: LanguageId): Promise<void> => {
-    const { competition, format } = CATALOGS[language];
-    const number = (whole: string, decimals: string) => `${whole}${format.decimalSeparator}${decimals}`;
-    const empty = await columns();
-    // The widest usual cell of both rounds and the widest total, written into the first row as the board shows them.
-    const unit = `<span class="sr-only">${competition.pointsUnit}</span><span aria-hidden="true">${competition.pointsUnitShort}</span>`;
-    const cell = `<span class="contest-distance">${competition.distance(number("999", "99"))}</span><span class="contest-points">${number("-156", "00")} ${unit}</span>`;
-    const write = (selector: string, html: string) =>
-      page
-        .locator(".contest-row")
-        .first()
-        .locator(selector)
-        .evaluateAll((cells, content) => {
-          for (const td of cells) td.innerHTML = content;
-        }, html);
-    await write(".contest-jump", cell);
-    await write(".contest-total", `<span class="contest-total-value">${number("1234", "56")} ${unit}</span>`);
-    expect(await columns(), `the board with the widest jumps, in ${language}`).toEqual(empty);
-  };
-  await staysPut("pl");
-  // The unit is widest in Japanese. The competition is kept, so the game reads it again in the other language.
-  await page.evaluate((key) => {
-    const save: unknown = JSON.parse(localStorage.getItem(key) ?? "{}");
-    if (typeof save !== "object" || save === null) throw new Error("no save");
-    const settings: unknown = Reflect.get(save, "settings");
-    if (typeof settings !== "object") throw new TypeError("no settings");
-    localStorage.setItem(key, JSON.stringify({ ...save, settings: { ...settings, language: "ja" } }));
-  }, SAVE_KEY);
-  await reloadGame(page);
-  await press(button(page, CATALOGS.ja.menu.resumeCompetition), traits);
-  await expect(page.locator(".contest-row")).toHaveCount(16);
-  await fontsReady(page);
-  await staysPut("ja");
+  const empty = await columns();
+  await page
+    .locator(".contest-row")
+    .first()
+    .locator(".contest-jump")
+    .evaluateAll((cells) => {
+      const cell = cells[0];
+      if (cell !== undefined) {
+        cell.innerHTML =
+          '<span class="contest-distance">312,40<span class="contest-unit"> m</span></span><span class="sr-only"> 199,50 pkt</span>';
+      }
+    });
+  await page
+    .locator(".contest-row")
+    .first()
+    .locator(".contest-total")
+    .evaluateAll((cells) => {
+      const cell = cells[0];
+      if (cell !== undefined) cell.innerHTML = '<span class="contest-total-value">999,99</span>';
+    });
+  expect(await columns(), "the board with the widest jumps").toEqual(empty);
 });

@@ -9,7 +9,7 @@ import { openMenu, press } from "./support/app";
 import { CATALOGS, chooseLanguage } from "./support/catalogs";
 import { TEAM_CUP, TOURS, type Tour } from "./support/crawl";
 import { expect, test } from "./support/fixtures";
-import { clippedChoices, layoutProblems } from "./support/layout-audit";
+import { clippedChoices, jumpOverlayProblems, layoutProblems } from "./support/layout-audit";
 import { foreignWords } from "./support/words";
 
 const LOCALES: Readonly<Record<LanguageId, string>> = {
@@ -31,10 +31,12 @@ const DESKTOP = { width: 1280, height: 720 };
 const KEPT = [
   // The game, the one it follows, their makers and the people the screen about the game names.
   "Telemark DSJ DOS Deluxe Ski Jump Mediamond Jussi Kalevi Koskela Piotr V car Wikarek Maciej Budzyński FIS",
+  // The codes of the languages and the address of the original game's page.
+  "PL EN DE NB SL FI FR JA CS SK mediamond fi",
   // The files of the original and the game's own, and the version 2.10P.
   "Dsj exe dat rpl json zip P",
   // Keys.
-  "Esc ESC Ctrl Cmd F L R S W X Z",
+  "Esc ESC Ctrl Cmd Enter F L R S W X Z",
   // Browsers, systems and their addresses (edge://apps, brave://apps).
   "iPhone iPad Android Safari Chrome Edge Brave Firefox Opera Windows Microsoft Store Mac macOS Dock Finder",
   "edge brave apps GitHub",
@@ -105,13 +107,23 @@ test.describe("every word of a screen is translated", () => {
 /** What does not fit in the state the page is in. */
 const misfits = async (page: Page): Promise<string[]> => [
   ...(await layoutProblems(page)),
+  ...(await jumpOverlayProblems(page)),
   ...(await clippedChoices(page)),
 ];
 
-for (const language of ["de", "fi"] as const) {
-  test.describe(`on a phone in ${language}`, () => {
-    test.skip(({ traits }) => !PHONE_PROJECTS.has(traits.project), "the phones, and Firefox at their size");
-    test.use({ locale: LOCALES[language], viewport: PHONE });
+/** German has the longest words, so it also stands at the narrowest phone and at an upright tablet, in one engine. */
+const ONE_PROJECT = new Set(["android-portrait"]);
+const TIGHT_SIZES = [
+  { name: "a phone", viewport: PHONE, language: "de", projects: PHONE_PROJECTS },
+  { name: "a phone", viewport: PHONE, language: "fi", projects: PHONE_PROJECTS },
+  { name: "the narrowest phone", viewport: { width: 320, height: 640 }, language: "de", projects: ONE_PROJECT },
+  { name: "an upright tablet", viewport: { width: 820, height: 1180 }, language: "de", projects: ONE_PROJECT },
+] as const;
+
+for (const { name, viewport, language, projects } of TIGHT_SIZES) {
+  test.describe(`on ${name} in ${language}`, () => {
+    test.skip(({ traits }) => !projects.has(traits.project), "the projects named for the size");
+    test.use({ locale: LOCALES[language], viewport });
 
     describeTours((tour) => {
       test("fits the screen", async ({ page, traits }) => {
@@ -148,14 +160,15 @@ test.describe("the settings on a phone", () => {
   });
 });
 
-/** The names of a board that end in an ellipsis. */
+/** The names of a board that are cut off by the box that holds them. */
 const cutNames = (page: Page): Promise<string[]> =>
   page.locator(".contest-who").evaluateAll((names) =>
     names
       .filter((name) => {
-        // A numbered name is cut in its head, inside a box that itself never overflows.
-        const head = name.querySelector(".contest-numbered-head") ?? name;
-        return head.scrollWidth > head.clientWidth;
+        // An inline wrapper has no box of its own; the cell around the name is what can cut it.
+        const box = name.closest(".contest-numbered-head, .contest-name, .cup-step-name") ?? name;
+        if (getComputedStyle(box).display === "inline") return false;
+        return box.scrollWidth > box.clientWidth;
       })
       .map((name) => name.textContent.trim()),
   );

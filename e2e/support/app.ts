@@ -8,14 +8,20 @@ import { asSet } from "./typeset-text";
 
 /** Text of the interface the tests look for, as the screens write it. */
 export const TEXT = {
-  menuHeading: "Główne menu",
+  menuHeading: "Telemark",
+  menuNav: "Główne menu",
   training: "Trening",
   competition: "Zawody",
+  individual: "Indywidualne",
+  team: "Drużynowe",
+  more: "Więcej",
+  privacy: "Prywatność",
+  loadFiles: "Wczytaj pliki DSJ2",
   challenge: "Wyzwanie dnia",
-  contestStart: "Rozpocznij zawody",
+  contestStart: /^Rozpocznij/,
   contestNext: /^Dalej: skacze /,
-  contestAbandon: "Przerwij zawody",
-  contestAbandonYes: "Zakończ zawody (zapis zostanie usunięty)",
+  contestAbandon: "Wyjdź z zawodów",
+  contestAbandonYes: /^Zakończ zawody/,
   replays: "Powtórki",
   outfit: "Strój",
   howTo: "Jak skakać",
@@ -23,27 +29,35 @@ export const TEXT = {
   settings: "Ustawienia",
   install: "Gra jako aplikacja",
   back: "Wstecz",
-  hillListTitle: "Wybierz skocznię do treningu",
-  outfitTitle: "Edycja kolorów stroju",
+  hillListTitle: "Trening",
+  jumpHillListTitle: "Wybierz skocznię do treningu",
+  jumpAction: "Skacz",
+  previousPage: "Poprzednia",
+  nextPage: "Następna",
+  outfitTitle: "Strój",
   builtInHill: "Ćwiczebna",
   pause: "Pauza i ustawienia",
   resume: "Wróć do gry",
+  contestResumeJump: "Wróć do skoku",
   /** The button over the whole screen while the jump waits for a click. */
   held: /^Pauza\. Po (kliknięciu|dotknięciu) skaczesz dalej\.$/,
-  jumpAgain: /^Skocz jeszcze raz/,
+  jumpAgain: "Jeszcze raz",
   watchReplay: /^Obejrzyj ostatni skok/,
-  replaySpeed: /^Tempo: /,
-  replayFromStart: /^Obejrzyj od początku/,
+  replaySpeed: /^Tempo/,
+  replayFromStart: "Od nowa",
   replayEnd: "Wróć do skakania",
   replayResume: "Wróć do powtórki",
   keepLast: /^Zachowaj ostatni skok/,
   toHills: /^Zmień skocznię/,
-  toMainMenu: "Wyjdź do menu głównego",
+  toMainMenu: "Menu główne",
+  leaveContest: "Wyjdź z zawodów",
   scenery: "Pora dnia",
   weather: "Pogoda",
-  sound: /^Dźwięk: /,
+  sound: /^Dźwięk/,
   leftPad: /^Lewy przycisk/,
   rightPad: "Prawy przycisk",
+  /** The main action in the touch area after a jump. */
+  goOn: /^(Jeszcze raz|Dalej)$/,
 } as const;
 
 /** Key of the save in localStorage and the id of the only hill available without the player's files. */
@@ -56,6 +70,9 @@ export const announcement = (page: Page): Locator => page.locator("p[aria-live]"
 export const builtInHill = (page: Page): Locator =>
   page.getByRole("button", { name: new RegExp(TEXT.builtInHill) }).filter({ hasNotText: "Powtórka" });
 export const button = (page: Page, name: RegExp | string): Locator => page.getByRole("button", { name });
+/** A yes or no setting in the settings screen, a real switch with the setting as its name. */
+export const settingSwitch = (page: Page, name: string | RegExp): Locator =>
+  page.getByRole("switch", { name, exact: typeof name === "string" });
 /** A list to choose from (time of day, weather), by the label above it. */
 export const list = (page: Page, name: string): Locator => page.getByRole("combobox", { name });
 
@@ -114,9 +131,30 @@ export async function openOutfit(page: Page, traits: DeviceTraits): Promise<void
   await expect(page.getByRole("heading", { name: TEXT.outfitTitle })).toBeVisible();
 }
 
+/**
+ * Whether the training screen is drawn for a phone: the window is narrower than a computer's, or the screen is
+ * touched. There a hill opens its details first; a computer jumps straight from the list.
+ */
+export const phoneLayout = (page: Page, traits: DeviceTraits): boolean =>
+  traits.touch || (page.viewportSize()?.width ?? 0) < 768;
+
+/**
+ * Shows the details of the built-in hill: on a phone a press opens them; on a computer they already stand beside
+ * the list, with the hill selected.
+ */
+export async function showBuiltInHillDetails(page: Page, traits: DeviceTraits): Promise<void> {
+  if (phoneLayout(page, traits)) await press(builtInHill(page), traits);
+  else await builtInHill(page).focus();
+}
+
 /** From the hill list to the jump screen of the built-in hill. */
 export async function openJump(page: Page, traits: DeviceTraits): Promise<void> {
   await press(builtInHill(page), traits);
+  await expect(page.locator("canvas, .screen-frame .training-detail-name").first()).toBeVisible();
+  // The hill list of the jump menu starts straight away; the training screen on a phone opens the details first.
+  if ((await page.locator(".screen-frame .training-detail-name").count()) > 0) {
+    await press(button(page, TEXT.jumpAction), traits);
+  }
   await expect(jumpCanvas(page)).toBeVisible();
 }
 
@@ -161,7 +199,9 @@ export async function openReplays(page: Page, traits: DeviceTraits): Promise<voi
 
 /** The buttons of the jump screen sit in a menu behind the pause button, on every device. */
 export async function openJumpControls(page: Page, traits: DeviceTraits): Promise<void> {
-  await press(button(page, TEXT.pause), traits);
+  const pause = button(page, TEXT.pause);
+  // On a phone held sideways, a finished jump shows its pause row among the hints instead of the corner button.
+  await press((await pause.isVisible()) ? pause : button(page, /^Pauza$/), traits);
   await expect(button(page, TEXT.resume)).toBeVisible();
 }
 
@@ -174,13 +214,46 @@ export async function closeJumpControls(page: Page, traits: DeviceTraits): Promi
 export async function leaveJumpForHills(page: Page, traits: DeviceTraits): Promise<void> {
   await openJumpControls(page, traits);
   await press(button(page, TEXT.toHills), traits);
-  await expect(page.getByRole("heading", { name: TEXT.hillListTitle })).toBeVisible();
+  await expect(page.getByRole("heading", { name: TEXT.jumpHillListTitle })).toBeVisible();
 }
 
 /** From the menu to the setup of a competition. */
+async function enterSetup(page: Page, traits: DeviceTraits, kind: "individual" | "team"): Promise<void> {
+  const label = kind === "individual" ? TEXT.individual : TEXT.team;
+  await press(page.getByRole("button", { name: new RegExp(`^${label}`) }), traits);
+  const start = page.getByRole("button", { name: /^Rozpocznij/ });
+  const fresh = page.getByRole("button", { name: /^Nowe zawody/ });
+  await expect(start.or(fresh)).toBeVisible();
+  if (await fresh.isVisible()) await press(fresh, traits);
+  await expect(start).toBeVisible();
+  await expect(page.getByRole("heading", { name: label, exact: true })).toBeVisible();
+}
+
+/** From the menu to the setup of an individual competition, through its resume screen when one is saved. */
 export async function openCompetitionSetup(page: Page, traits: DeviceTraits): Promise<void> {
-  await press(page.getByRole("button", { name: TEXT.competition, exact: true }), traits);
-  await expect(page.getByRole("heading", { name: TEXT.competition, exact: true })).toBeVisible();
+  await enterSetup(page, traits, "individual");
+}
+/** The row of the menu for this kind of competition, whether or not one of it is kept. */
+export const contestRow = (page: Page, kind: "individual" | "team"): Locator =>
+  page.getByRole("button", { name: new RegExp(`^${kind === "individual" ? TEXT.individual : TEXT.team}`) });
+
+/** The second line of a menu row that tells a kept competition. */
+export const keptLines = (page: Page): Locator => page.locator(".menu .row-second");
+
+/** The setup of this kind while a competition of it is kept: through its resume screen's new competition. */
+export async function openSetupAcrossKept(page: Page, traits: DeviceTraits, kind: "individual" | "team") {
+  await press(contestRow(page, kind), traits);
+  const newCompetition = page.getByRole("button", { name: /^Nowe zawody/ });
+  if (await newCompetition.isVisible()) await press(newCompetition, traits);
+  await expect(
+    page.getByRole("heading", { name: kind === "individual" ? TEXT.individual : TEXT.team, exact: true }),
+  ).toBeVisible();
+}
+
+/** From the menu to "More". */
+export async function openMore(page: Page, traits: DeviceTraits): Promise<void> {
+  await press(button(page, TEXT.more), traits);
+  await expect(page.getByRole("heading", { name: TEXT.more, exact: true })).toBeVisible();
 }
 
 /** The save as stored, or null before the first write. */
@@ -206,7 +279,7 @@ export async function challengeTableHere(page: Page): Promise<void> {
   await expect(page.getByRole("region", { name: "Tabela" })).toBeVisible({ timeout: TABLE_BACK_MS });
 }
 
-/** Unfolds the calendar with its buttons, which starts folded and stays as left. */
+/** Unfolds the calendar with its buttons, which stays as left. */
 export async function unfoldCalendar(page: Page, traits: DeviceTraits): Promise<void> {
   await challengeTableHere(page);
   const fold = button(page, "Kalendarz");
@@ -227,8 +300,8 @@ export async function openPastChallengeDay(page: Page, traits: DeviceTraits): Pr
   await keepChallenge(page, challenge);
   await press(button(page, TEXT.challenge), traits);
   await unfoldCalendar(page, traits);
-  await press(button(page, "Poprzedni dzień"), traits);
-  await expect(page.getByRole("region", { name: "Tabela" }).getByRole("listitem")).toContainText("Jussi (ty)");
+  await press(button(page, "Poprzedni"), traits);
+  await expect(page.getByRole("table", { name: "Tabela dnia" })).toContainText("Jussi");
 }
 
 /** A record on the built-in hill, as a jump there would keep it; the save must exist already (a change writes it). */
@@ -262,14 +335,25 @@ export async function onEachMenuScreen(page: Page, traits: DeviceTraits, check: 
   await expect(page.getByRole("heading", { name: TEXT.howTo })).toBeVisible();
   await check("how to jump");
   await backToMenu(page, traits);
+  await openMore(page, traits);
+  await check("more");
   await press(button(page, TEXT.install), traits);
   await expect(page.getByRole("heading", { name: TEXT.install })).toBeVisible();
   await check("install");
-  await backToMenu(page, traits);
+  await press(button(page, TEXT.back), traits);
+  await expect(page.getByRole("heading", { name: TEXT.more, exact: true })).toBeVisible();
   await press(button(page, TEXT.about), traits);
   await expect(page.getByRole("heading", { name: TEXT.about })).toBeVisible();
   await check("about");
-  await backToMenu(page, traits);
+  await press(button(page, TEXT.back), traits);
+  await expect(page.getByRole("heading", { name: TEXT.more, exact: true })).toBeVisible();
+  await press(button(page, TEXT.privacy), traits);
+  await expect(page.getByRole("heading", { name: TEXT.privacy, exact: true })).toBeVisible();
+  await check("privacy");
+  await press(button(page, TEXT.back), traits);
+  await expect(page.getByRole("heading", { name: TEXT.more, exact: true })).toBeVisible();
+  await press(button(page, TEXT.back), traits);
+  await expect(page.getByRole("heading", { name: TEXT.menuHeading })).toBeVisible();
   await press(button(page, TEXT.settings), traits);
   await expect(page.getByRole("heading", { name: TEXT.settings })).toBeVisible();
   await check("settings");

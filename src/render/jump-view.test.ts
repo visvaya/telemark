@@ -8,7 +8,7 @@ import { PHASE, notesShownBy } from "../sim/jump-logic";
 import { makeBot } from "../sim/test-support/synthetic";
 import { FrameBuffer } from "./frame-buffer";
 import { VIEW_HEIGHT_PX, drawJumpView, pictureScale, viewWidthFor, type Scenery } from "./jump-view";
-import { HUD_RIGHT_COLUMN_PX, prompt } from "./jump-view-hud";
+import { prompt } from "./jump-view-hud";
 import type { ControlScheme } from "./jump-view-model";
 import { hudColour } from "./scene-palette";
 import { textWidth } from "./pixel-font";
@@ -123,28 +123,26 @@ describe("jump view", { timeout: WHOLE_JUMP_TIMEOUT_MS }, () => {
       }
     }
     // The notes are up while the jumper is still sliding out: that is when the next jump can already start.
-    expect([...notesUpWhileMoving]).toEqual([
-      "touch: L: JESZCZE RAZ",
-      "screen: DOTKNIJ EKRANU: JESZCZE RAZ",
-      "tilt: DOTKNIJ EKRANU: JESZCZE RAZ",
-      "mouse: KLIKNIJ: JESZCZE RAZ   ESC: MENU",
-    ]);
+    expect([...notesUpWhileMoving]).toEqual(["touch: ", "screen: ", "tilt: ", "mouse: "]);
   });
 
-  it("names the keys of watching and keeping a finished jump only while the letter shortcuts work", () => {
+  it("leaves the finished jump to the screen's buttons, without a caption on the picture", () => {
     const model = { ...ownHillModel(), over: true } as const;
-    expect(prompt(model, true)).toEqual(["KLIKNIJ: JESZCZE RAZ   ESC: MENU", "P: OBEJRZYJ · S: ZACHOWAJ"]);
-    expect(prompt({ ...model, letterShortcuts: false }, true)).toEqual([
-      "KLIKNIJ: JESZCZE RAZ   ESC: MENU",
-      "W MENU: OBEJRZYJ ALBO ZACHOWAJ SKOK",
-    ]);
+    expect(prompt(model, true)).toEqual([]);
+    expect(prompt({ ...model, letterShortcuts: false }, true)).toEqual([]);
   });
 
-  it("asks a challenge jump to go on instead of jumping again", () => {
+  it("asks a replay of a challenge jump to go on instead of jumping again", () => {
     const model = { ...ownHillModel(), onwards: true } as const;
-    expect(prompt(model, true)).toEqual(["KLIKNIJ: DALEJ   ESC: MENU"]);
+    expect(prompt(model, true)).toEqual([]);
     const replay = { speedLabel: "1x", paused: false, menuAtEnd: false };
     expect(prompt({ ...model, replay }, true)[1]).toBe("KLIKNIJ: DALEJ   ESC: MENU");
+  });
+
+  it("leaves the replay's lines off the picture where its controls stand over it", () => {
+    const model = { ...ownHillModel(), replay: { speedLabel: "1x", paused: false, menuAtEnd: false } } as const;
+    expect(prompt(model, true).length).toBe(2);
+    expect(prompt({ ...model, replayCaption: false }, true)).toEqual([]);
   });
 
   it("moves the scenery of a held jump by its own clock", () => {
@@ -209,31 +207,28 @@ describe("jump view", { timeout: WHOLE_JUMP_TIMEOUT_MS }, () => {
     expect(barRows(night)).toEqual(barRows(day));
   });
 
-  it("shows a new record from the frame of the landing, blinking as the original's, for 400 frames", () => {
+  it("counts the last five seconds on a plate on the gate, with the line on starting under it", () => {
     const hill = OWN_HILLS[0];
     if (!hill) throw new Error("no hill");
     const start = startTestJump(hill, 7).state;
-    // Landed in the second half of a blink period of the clock: counted from the clock, the line would first be off.
-    const landedFrame = 50 * 7 + 30;
-    const state = {
-      ...start,
-      logic: { ...start.logic, finished: true, distanceM: 90, distanceHalfM: 90, landedFrame },
+    const model = {
+      profile: hill.profile,
+      kPointM: hill.kPointM,
+      hillName: hill.name,
+      playerName: "GRACZ 1",
+      pointsRule: "dsj2" as const,
     };
-    const draw = (frame: number, newRecord: boolean) => {
+    const draw = (startCountdown: number) => {
+      const state = { ...start, logic: { ...start.logic, startCountdown } };
       const fb = new FrameBuffer(356, VIEW_HEIGHT_PX);
-      const model = {
-        profile: hill.profile,
-        kPointM: hill.kPointM,
-        hillName: hill.name,
-        playerName: "GRACZ 1",
-        pointsRule: "dsj2" as const,
-      };
-      drawJumpView(fb, { ...model, state, controls: "mouse", frame, over: false, newRecord });
+      drawJumpView(fb, { ...model, state, controls: "mouse", frame: start.logic.frame, over: false });
       return fnv(fb.bytes);
     };
-    const shown = (since: number) => draw(landedFrame + since, true) !== draw(landedFrame + since, false);
-    expect([0, 23, 24, 49, 50, 73, 74].map(shown)).toEqual([true, true, false, false, true, true, false]);
-    expect([350, 373, 399, 400, 450].map(shown)).toEqual([true, true, false, false, false]);
+    // No number before the last five seconds, then each second changes the plate, and zero leaves it again.
+    expect(draw(7)).toBe(draw(6));
+    expect(draw(5)).not.toBe(draw(6));
+    expect(draw(4)).not.toBe(draw(5));
+    expect(draw(1)).not.toBe(draw(0));
   });
 
   it("writes the distance in the bar as measured, or cut down to half metres when asked", () => {
@@ -259,7 +254,7 @@ describe("jump view", { timeout: WHOLE_JUMP_TIMEOUT_MS }, () => {
     expect(bar(91.49, true)).not.toBe(bar(91.5, true));
   });
 
-  it("writes the new distance, the one it beat and how storing it went, each on a line of its own", () => {
+  it("writes no record captions in the picture, whatever became of storing the record", () => {
     const hill = OWN_HILLS[0];
     if (!hill) throw new Error("no hill");
     const start = startTestJump(hill, 7).state;
@@ -283,20 +278,19 @@ describe("jump view", { timeout: WHOLE_JUMP_TIMEOUT_MS }, () => {
         controls: "mouse",
         frame: landedFrame,
         over: false,
-        newRecord: true,
         ...extra,
       });
       return fnv(fb.bytes);
     };
     const bare = rows({});
-    const withOld = rows({ previousRecordM: 88.5 });
-    const withSave = rows({ previousRecordM: 88.5, recordSave: "saved" });
-    expect(new Set([bare, withOld, withSave]).size).toBe(3);
-    expect(rows({ previousRecordM: 88.5, recordSave: "failed" })).not.toBe(withSave);
+    for (const recordSave of ["saving", "saved", "visit", "failed"] as const) {
+      expect(rows({ newRecord: true, previousRecordM: 299.98, recordSave })).toBe(bare);
+      expect(rows({ newRecord: false, previousRecordM: 299.98, recordSave })).toBe(bare);
+    }
   });
 
   it.each(["saving", "saved", "visit", "failed"] as const)(
-    "keeps the record lines clear of the wind box and the notes on the narrowest phone (%s)",
+    "keeps the picture as it is on the narrowest phone, whatever became of storing the record (%s)",
     (recordSave) => {
       const hill = OWN_HILLS[0];
       if (!hill) throw new Error("no hill");
@@ -304,7 +298,6 @@ describe("jump view", { timeout: WHOLE_JUMP_TIMEOUT_MS }, () => {
       const landedFrame = 300;
       const logic = { ...start.logic, phase: PHASE.outrun, frame: landedFrame, finished: true, landedFrame };
       const judges = logic.judges.map((judge) => ({ ...judge, showFrame: 0, note: 20 }));
-      // The widest distances: three digits before the decimal point.
       const state = { ...start, logic: { ...logic, distanceM: 299.99, distanceHalfM: 300, judges } };
       const model = {
         profile: hill.profile,
@@ -319,14 +312,7 @@ describe("jump view", { timeout: WHOLE_JUMP_TIMEOUT_MS }, () => {
         drawJumpView(fb, { ...model, ...frame, newRecord, previousRecordM: 299.98, recordSave });
         return fb.pixels;
       };
-      const plain = draw(false);
-      const columns = new Set<number>();
-      draw(true).forEach((p, i) => {
-        if (p !== plain[i]) columns.add(i % NARROWEST_PHONE_PX);
-      });
-      expect(columns.size).toBeGreaterThan(0);
-      const clearOfColumn = NARROWEST_PHONE_PX - HUD_RIGHT_COLUMN_PX - PROMPT_MARGIN_PX;
-      expect(Math.max(...columns)).toBeLessThan(clearOfColumn);
+      expect(draw(true)).toEqual(draw(false));
     },
   );
 });

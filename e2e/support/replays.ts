@@ -132,20 +132,25 @@ export async function seedReplayShelf(page: Page): Promise<void> {
   await fontsReady(page);
 }
 
-/** The replays screen with a seeded shelf: its four groups, open. */
+/** The replays screen with a seeded shelf: its four groups, all open. */
 export async function openSeededReplays(page: Page, traits: DeviceTraits): Promise<void> {
   await openMenu(page);
   await seedReplayShelf(page);
   await press(button(page, TEXT.replays), traits);
+  const toggles = page.getByRole("heading", { level: 2 }).getByRole("button");
+  for (const toggle of await toggles.all()) {
+    if ((await toggle.getAttribute("aria-expanded")) === "false") await press(toggle, traits);
+  }
   await expect(page.getByRole("heading", { level: 2, name: /^Wczytane/ })).toBeVisible();
 }
 
 /** Folds every group of the replays screen. */
 export async function foldAllGroups(page: Page, traits: DeviceTraits): Promise<void> {
   const toggles = page.getByRole("heading", { level: 2 }).getByRole("button");
-  const all = await toggles.all();
-  for (const toggle of all) await press(toggle, traits);
-  for (const toggle of all) await expect(toggle).toHaveAttribute("aria-expanded", "false");
+  for (const toggle of await toggles.all()) {
+    if ((await toggle.getAttribute("aria-expanded")) === "true") await press(toggle, traits);
+  }
+  for (const toggle of await toggles.all()) await expect(toggle).toHaveAttribute("aria-expanded", "false");
 }
 
 /**
@@ -153,9 +158,3 @@ export async function foldAllGroups(page: Page, traits: DeviceTraits): Promise<v
  * this size with no real content is told to be damaged.
  */
 export const REPLAY_FILE_BYTES = 1222;
-
-/** The button that removes one replay, by its name: what it does, then the replay. */
-export const REMOVE_OF_A_REPLAY = /^(Usuń: |Na pewno usunąć powtórkę )/;
-
-/** Well under the 5 s after which an unanswered question of a removal lapses, so a check cannot pass by waiting it out. */
-export const QUESTION_GONE_MS = 2000;

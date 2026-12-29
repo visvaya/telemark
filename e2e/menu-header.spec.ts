@@ -1,4 +1,5 @@
-// The header of the main menu: it stays short in every language, and its flag changes the language there.
+// The header of the main menu: version with the refresh sign, the globe and language code, the title and the
+// homage; it stays short in every language, and its language picker changes the language there.
 import type { Page } from "@playwright/test";
 import { LANGUAGE_IDS, type LanguageId } from "../src/text/language";
 import { button, openMenu, reloadGame, SAVE_KEY } from "./support/app";
@@ -10,10 +11,10 @@ const { de, fi, pl } = CATALOGS;
 /** The widths of the common phones held upright. */
 const PHONE_WIDTHS_PX = [375, 390] as const;
 
-const flagOf = (page: Page, language: LanguageId) =>
+const languageOf = (page: Page, language: LanguageId) =>
   page.getByRole("combobox", { name: CATALOGS[language].settings.language, exact: true });
 
-/** How the header is laid out: the lines its texts take, what sticks out of it, and where the flag stands. */
+/** How the header is laid out: the lines its texts take, what sticks out of it, and where the controls stand. */
 function measureHeader(page: Page) {
   return page.locator("main header").evaluate((header) => {
     const find = (selector: string): Element => {
@@ -22,30 +23,34 @@ function measureHeader(page: Page) {
       return found;
     };
     const box = (selector: string) => find(selector).getBoundingClientRect();
-    const lines = (selector: string, of = selector) =>
-      Math.round(box(selector).height / Number(getComputedStyle(find(of)).lineHeight.replace("px", "")));
+    const lines = (selector: string) =>
+      Math.round(box(selector).height / Number(getComputedStyle(find(selector)).lineHeight.replace("px", "")));
     const edge = header.getBoundingClientRect().right;
-    const tagline = box(".subtitle > span:first-child");
-    const version = box(".subtitle-version");
     const title = box("h1");
-    const flag = box(".language-flag span");
+    const version = box(".menu-version-button");
+    const face = box(".language-choice-face");
     const target = box("select");
+    const homage = box(".menu-homage");
     return {
-      taglineLines: lines(".subtitle > span:first-child", ".subtitle"),
-      versionBesideTagline: version.top < tagline.bottom && version.left >= tagline.right,
-      homageLines: lines(".homage"),
+      titleLines: Math.round(title.height / Number(getComputedStyle(find("h1")).lineHeight.replace("px", ""))),
+      titleFontPx: Number(getComputedStyle(find("h1")).fontSize.replace("px", "")),
+      homageLines: lines(".menu-homage"),
       overflowPx: Math.max(
         document.documentElement.scrollWidth - document.documentElement.clientWidth,
-        Math.ceil(version.right - edge - 0.5),
+        Math.ceil(face.right - (document.documentElement.clientWidth - 6) - 0.5),
       ),
-      flagFromEdgePx: Math.round(edge - flag.right),
-      // The sign of the check stands under the flag: a finger must not take one for the other.
-      signBelowFlagPx: Math.round(box(".subtitle-version button").top - flag.bottom),
-      flagOffTitleLinePx: Math.round(Math.abs(flag.top + flag.height / 2 - (title.top + title.height / 2))),
-      frame: getComputedStyle(find(".language-flag span")).borderTopWidth,
-      frameWidthPx: flag.width,
+      controlsOnOneLine: version.top < face.bottom && version.bottom > face.top && version.right <= face.left + 0.5,
+      titleBelowControls: title.top >= Math.max(version.bottom, face.bottom) - 0.5,
+      versionTextRight: version.right,
+      edge,
+      homageLeftPx: Math.round(homage.left - header.getBoundingClientRect().left),
       targetWidthPx: target.width,
       targetHeightPx: target.height,
+      faceWidthPx: face.width,
+      faceHeightPx: face.height,
+      selectCoversFace: Math.abs(target.left - face.left) <= 0.5 && Math.abs(target.right - face.right) <= 0.5,
+      globeShown: header.querySelector(".language-choice-face svg") !== null,
+      code: (header.querySelector(".language-choice-code")?.textContent ?? "").trim(),
     };
   });
 }
@@ -57,66 +62,72 @@ for (const language of LANGUAGE_IDS) {
       save: JSON.stringify({ schemaVersion: 2, records: {}, settings: { language } }),
     });
     await page.goto("/");
-    // The sign of the check follows the version, on the same line.
-    await expect(button(page, CATALOGS[language].offline.check.button)).toBeVisible();
+    await expect(page.locator(".menu-version-button")).toBeVisible();
     await page.evaluate(() => document.fonts.ready);
     for (const width of PHONE_WIDTHS_PX) {
       await page.setViewportSize({ width, height: 800 });
       const header = await measureHeader(page);
       expect(header, `${width} px`).toMatchObject({
-        taglineLines: 1,
-        versionBesideTagline: true,
+        titleLines: 1,
+        titleFontPx: width >= 390 ? 56 : 48,
         overflowPx: 0,
-        flagFromEdgePx: 0,
-        flagOffTitleLinePx: 0,
-        frame: "3px",
-        frameWidthPx: 44,
-        targetWidthPx: 44,
-        targetHeightPx: 44,
+        controlsOnOneLine: true,
+        titleBelowControls: true,
+        selectCoversFace: true,
+        globeShown: true,
+        code: language.toUpperCase(),
       });
-      expect(header.signBelowFlagPx, `${width} px`).toBeGreaterThanOrEqual(4);
       expect(header.homageLines, `${width} px`).toBeLessThanOrEqual(2);
+      expect(header.targetWidthPx, `${width} px`).toBeGreaterThanOrEqual(44);
+      expect(header.targetHeightPx, `${width} px`).toBeGreaterThanOrEqual(44);
     }
   });
 }
 
-test("the flag changes the language at once, keeps the focus and is kept after a reload", async ({ page }) => {
+test("the language picker changes the language at once, keeps the focus and is kept after a reload", async ({
+  page,
+}) => {
   await openMenu(page);
-  const flag = flagOf(page, "pl");
-  await expect(flag).toHaveValue("auto");
-  const frame = page.locator(".language-flag span");
-  const outline = () => frame.evaluate((element) => getComputedStyle(element).outlineColor);
+  const picker = languageOf(page, "pl");
+  await expect(picker).toHaveValue("auto");
+  const face = page.locator(".language-choice-face");
+  const outline = () => face.evaluate((element) => getComputedStyle(element).outlineColor);
   const unfocused = await outline();
   // The key makes the browser count the focus as the keyboard's.
   await page.keyboard.press("Shift");
-  await flag.focus();
+  await picker.focus();
   await expect.poll(outline).not.toBe(unfocused);
 
-  await flag.selectOption("de");
+  await picker.selectOption("de");
   await expect(button(page, de.menu.settings)).toBeVisible();
   await expect(page.locator("html")).toHaveAttribute("lang", "de");
-  await expect(flagOf(page, "de")).toBeFocused();
-  await expect(flagOf(page, "de")).toHaveValue("de");
-  // The list names the choice; its flag is a picture only.
-  await expect(page.getByRole("img", { name: de.flags.countryName.DE })).toHaveCount(0);
+  await expect(languageOf(page, "de")).toBeFocused();
+  await expect(languageOf(page, "de")).toHaveValue("de");
+  // The globe is a picture only.
+  await expect(page.locator(".language-choice-face")).toHaveAttribute("aria-hidden", "true");
 
   await reloadGame(page);
   await expect(button(page, de.menu.settings)).toBeVisible();
-  await expect(flagOf(page, "de")).toHaveValue("de");
+  await expect(languageOf(page, "de")).toHaveValue("de");
 });
 
-test("a message of the menu is not left in the language left behind", async ({ page }) => {
+test("a warning of the menu is not left in the language left behind", async ({ page }) => {
+  // Storage refuses every write, so the game has no persistent save and says so.
+  await page.addInitScript(() => {
+    Storage.prototype.setItem = () => {
+      throw new DOMException("Storage is blocked.", "QuotaExceededError");
+    };
+  });
   await openMenu(page);
-  const file = { name: "notes.txt", mimeType: "application/octet-stream", buffer: Buffer.from("x") };
-  await page.locator('input[type="file"]').setInputFiles(file);
-  await expect(page.locator('main > p[role="status"]')).toHaveCount(1);
-  await flagOf(page, "pl").selectOption("de");
+  await expect(page.getByText(pl.menu.notPersistent)).toBeVisible();
+  await languageOf(page, "pl").selectOption("de");
   await expect(button(page, de.menu.settings)).toBeVisible();
-  await expect(page.locator('main > p[role="status"]')).toHaveCount(0);
+  await expect(page.getByText(pl.menu.notPersistent)).toHaveCount(0);
+  await expect(page.getByText(de.menu.notPersistent)).toBeVisible();
   // Back again, what was said before the change does not return.
-  await flagOf(page, "de").selectOption("pl");
+  await languageOf(page, "de").selectOption("pl");
   await expect(button(page, pl.menu.settings)).toBeVisible();
-  await expect(page.locator('main > p[role="status"]')).toHaveCount(0);
+  await expect(page.getByText(pl.menu.notPersistent)).toBeVisible();
 });
 
 test.describe("when the files of a language cannot be fetched", () => {
@@ -125,16 +136,49 @@ test.describe("when the files of a language cannot be fetched", () => {
     expectedProblems: /Failed to load resource|net::ERR_FAILED|dynamically imported module|Importing a module script/,
   });
 
-  test("the flag leaves the language shown, and the menu says so", async ({ page }) => {
+  test("the picker leaves the language shown, and the menu says so", async ({ page }) => {
     await page.route(/\/assets\/fi-[^/]+\.js$/, (route) => route.abort());
     await page.goto("/");
-    await flagOf(page, "pl").selectOption("fi");
+    await languageOf(page, "pl").selectOption("fi");
     await expect(page.getByRole("status").filter({ hasText: pl.settings.languageFailed })).toBeVisible();
     await expect(button(page, pl.menu.settings)).toBeVisible();
     await expect(page.getByText(fi.menu.settings, { exact: true })).toHaveCount(0);
     // Another choice takes the note with it.
-    await flagOf(page, "pl").selectOption("de");
+    await languageOf(page, "pl").selectOption("de");
     await expect(button(page, de.menu.settings)).toBeVisible();
     await expect(page.getByText(de.settings.languageFailed)).toHaveCount(0);
   });
+});
+
+test("the rows stand in two columns on a computer and share the height on a phone", async ({ page }) => {
+  // The tall phone is set before the page opens: a WebKit phone resized by height alone after the load keeps its
+  // fixed frame at the old height, and sends the page no event of the change.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openMenu(page);
+  const phone = await page.evaluate(() => {
+    const rows = Array.from(document.querySelectorAll(".menu .menu-row"), (row) => row.getBoundingClientRect());
+    const screen = document.querySelector(".screen-frame > .screen");
+    return {
+      heights: rows.map((row) => Math.round(row.height)),
+      scrolls: screen instanceof HTMLElement && screen.scrollHeight > screen.clientHeight + 1,
+    };
+  });
+  expect(new Set(phone.heights).size, "rows of one height").toBe(1);
+  expect(Math.min(...phone.heights)).toBeGreaterThanOrEqual(48);
+  expect(phone.scrolls, "all rows fit a tall phone").toBe(false);
+
+  await page.setViewportSize({ width: 1280, height: 800 });
+  const desktop = await page.evaluate(() =>
+    Array.from(document.querySelectorAll(".menu .menu-row"), (row) => {
+      const box = row.getBoundingClientRect();
+      return { x: Math.round(box.x), y: Math.round(box.y) };
+    }),
+  );
+  expect(desktop).toHaveLength(desktop.length >= 10 ? 10 : 9);
+  const leftColumn = desktop.slice(0, 5).map(({ x }) => x);
+  const rightColumn = desktop.slice(5).map(({ x }) => x);
+  expect(new Set(leftColumn).size).toBe(1);
+  expect(new Set(rightColumn).size).toBe(1);
+  expect(rightColumn[0] ?? 0).toBeGreaterThan((leftColumn[0] ?? 0) + 200);
+  expect(desktop[0]?.y).toBe(desktop[5]?.y);
 });

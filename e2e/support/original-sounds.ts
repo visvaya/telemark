@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 import { ORIGINAL_SOUND_ID } from "../../src/audio/original-sound";
 import { resourceFile } from "../../src/original/test-support/resource-file";
+import { TEXT } from "./app";
 import { expect } from "./fixtures";
 
 /**
@@ -28,10 +29,14 @@ function toneDat(): Buffer {
 /** Above this level the original's tones play: the own set never comes near it. */
 export const ORIGINAL_LEVEL = 0.5;
 
-/** Loads the Dsj.dat of tones from the main menu. */
+/** Loads the Dsj.dat of tones from "More", and goes back to the main menu. */
 export async function loadToneDat(page: Page): Promise<void> {
+  await page.getByRole("button", { name: TEXT.more, exact: true }).click();
+  await expect(page.getByRole("heading", { name: TEXT.more, exact: true })).toBeVisible();
   await page
     .locator('input[type="file"]')
     .setInputFiles({ name: "Dsj.dat", mimeType: "application/octet-stream", buffer: toneDat() });
   await expect(page.getByRole("status")).toHaveText(/^Wczytano Dsj.dat/);
+  await page.getByRole("button", { name: TEXT.back, exact: true }).click();
+  await expect(page.getByRole("heading", { name: TEXT.menuHeading })).toBeVisible();
 }

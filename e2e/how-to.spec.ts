@@ -8,7 +8,7 @@ test("the instructions open with the steering in hand and let the player read th
   await expect(page.getByRole("heading", { name: TEXT.howTo })).toBeVisible();
 
   const steering = list(page, "Sterowanie");
-  const steps = page.locator(".how-to").first();
+  const steps = page.locator(".how-to-content");
   await expect(steering.locator("option")).toHaveText([
     "mysz i klawiatura",
     "pola L i P",

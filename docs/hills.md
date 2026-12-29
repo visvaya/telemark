@@ -70,8 +70,8 @@ good hill:
   and zero-width characters, only characters the jump picture's font draws (`fontDraws` in
   `src/render/pixel-font.ts`), because otherwise the name would look different from how it was written;
 - title width: the text "name K…" is at most 138 px, because that is the room left in the narrowest picture
-  (256 px) between the pause button in the top left corner (at most up to column 61) and the wind box with the
-  start light (57 px with spacing) (`src/hills/hill-title.ts`);
+  (256 px) between the pause button when it lies over the picture's top left corner (at most up to column 61) and
+  the wind box with the start light (57 px with spacing) (`src/hills/hill-title.ts`);
 - `kPointM`: an integer 20..300;
 - inrun: field ranges and the order `startXM < takeoffXM` and `flatEndXM <= lineEndXM < takeoffXM`, because the
   profile functions take the flat part up to `flatEndXM`, the straight up to `lineEndXM`, and the curve beyond; a

@@ -143,6 +143,20 @@
   },
   "overrides": [
     {
+      // Some browsers drop a table from the accessibility tree when CSS changes its display, so the table, row,
+      // header and cell roles stay explicit where the tags already imply them.
+      "files": [
+        "src/ui/challenge-table.tsx",
+        "src/ui/competition-screen.tsx",
+        "src/ui/contest-parts.tsx",
+        "src/ui/cup-screens.tsx"
+      ],
+      "rules": {
+        "jsx-a11y/no-redundant-roles": "off",
+        "jsx-a11y/no-interactive-element-to-noninteractive-role": "off"
+      }
+    },
+    {
       // A language catalog is one table of texts, kept in one file so that it can be read beside the Polish one;
       // translations run longer than their source and wrap into more lines.
       "files": ["src/text/locales/**"],
@@ -175,7 +189,8 @@
               "expectTouchZonesPlaced",
               "expectClearOfInsets",
               "expectWithinSlowedBudget",
-              "expectCyclesWithinBudget"
+              "expectCyclesWithinBudget",
+              "auditEveryPhase"
             ]
           }
         ],

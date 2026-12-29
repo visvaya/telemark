@@ -8,6 +8,7 @@ import {
   openJumpControls,
   openMenu,
   openOutfit,
+  phoneLayout,
   press,
   TEXT,
 } from "./support/app";
@@ -17,6 +18,10 @@ import { expect, test } from "./support/fixtures";
 const historyAt = (page: Page) => page.evaluate(() => ({ length: history.length, entry: history.state as unknown }));
 const entryOf = async (page: Page) => (await historyAt(page)).entry;
 const MENU_ENTRY = { screen: "menu", depth: 0 };
+
+/** How many history entries a jump opened from the hill list lies above the menu: the details on a phone add one. */
+const jumpEntries = (page: Page, traits: Parameters<typeof phoneLayout>[1]): number =>
+  phoneLayout(page, traits) ? 3 : 2;
 
 test("back from a side screen returns to the main menu", async ({ page, traits }) => {
   await openMenu(page);
@@ -30,10 +35,10 @@ test("back from a screen opened from a side screen returns one level", async ({ 
   await openMenu(page);
   await openCompetitionSetup(page, traits);
   await press(button(page, TEXT.contestStart), traits);
-  await expect(page.getByRole("heading", { name: "Konkurs", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: TEXT.individual, exact: true })).toBeVisible();
   await page.goBack();
-  await expect(page.getByRole("heading", { name: TEXT.competition, exact: true })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Konkurs", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: TEXT.individual, exact: true })).toBeVisible();
+  await expect(page.getByRole("table")).toHaveCount(0);
 });
 
 test("back on the jump screen opens its pause menu, which a further back keeps, and after a tap back closes it", async ({
@@ -45,8 +50,8 @@ test("back on the jump screen opens its pause menu, which a further back keeps, 
   await openJump(page, traits);
   await page.goBack();
   await expect(button(page, TEXT.resume)).toBeVisible();
-  // No tap or key since, so the game adds no entry: the next back lands one entry lower and the menu stays open.
-  await page.goBack();
+  // No tap or key since, so the game adds no entry: the next backs land lower and the menu stays open.
+  for (let step = 1; step < jumpEntries(page, traits); step += 1) await page.goBack();
   await expect.poll(() => entryOf(page)).toEqual(MENU_ENTRY);
   await expect(button(page, TEXT.resume)).toBeVisible();
   await expect(jumpCanvas(page)).toBeVisible();
@@ -69,7 +74,7 @@ test("after a back over several entries at once, the way to the menu keeps an en
   await openHillList(page, traits);
   await openJump(page, traits);
   const address = page.url();
-  await page.evaluate(() => history.go(-2));
+  await page.evaluate((steps) => history.go(-steps), jumpEntries(page, traits));
   await press(button(page, TEXT.toMainMenu), traits);
   await expect(page.getByRole("heading", { name: TEXT.menuHeading })).toBeVisible();
   await expect.poll(() => entryOf(page)).toEqual(MENU_ENTRY);
@@ -125,4 +130,26 @@ test("forward after the screen's own back stays on the main menu, opens no stale
   await expect.poll(() => historyAt(page)).toEqual({ length, entry: MENU_ENTRY });
   await expect(page.getByRole("heading", { name: TEXT.menuHeading })).toBeVisible();
   await expect(page.getByRole("heading", { name: TEXT.hillListTitle })).toHaveCount(0);
+});
+
+test("More is an entry of its own, and install, about and privacy return to it", async ({ page, traits }) => {
+  await openMenu(page);
+  await press(button(page, TEXT.more), traits);
+  await expect(page.getByRole("heading", { name: TEXT.more, exact: true })).toBeVisible();
+  expect(await entryOf(page)).toEqual({ screen: "more", depth: 1 });
+  for (const [screen, name] of [
+    ["install", TEXT.install],
+    ["about", TEXT.about],
+    ["privacy", TEXT.privacy],
+  ] as const) {
+    await press(button(page, name), traits);
+    await expect(page.getByRole("heading", { name, exact: true })).toBeVisible();
+    expect(await entryOf(page), screen).toEqual({ screen, depth: 2 });
+    await press(button(page, TEXT.back), traits);
+    await expect(page.getByRole("heading", { name: TEXT.more, exact: true })).toBeVisible();
+    expect(await entryOf(page), `back from ${screen}`).toEqual({ screen: "more", depth: 1 });
+  }
+  await press(button(page, TEXT.back), traits);
+  await expect(page.getByRole("heading", { name: TEXT.menuHeading })).toBeVisible();
+  expect(await entryOf(page)).toEqual(MENU_ENTRY);
 });

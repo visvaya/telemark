@@ -23,7 +23,7 @@ const MIN_COLOURS_IN_A_FRAME = 8;
 test("the page opens in Polish, the screens connect and the picture fills its area", async ({ page, traits }) => {
   await openMenu(page);
   await expect(page.locator("html")).toHaveAttribute("lang", "pl");
-  await expect(page.getByRole("navigation", { name: TEXT.menuHeading })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: TEXT.menuNav })).toBeVisible();
 
   await openHillList(page, traits);
   await openJump(page, traits);

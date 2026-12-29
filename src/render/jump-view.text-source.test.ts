@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { OWN_HILLS } from "../game/hill-choice";
 import { isJumpOver, nextJumpAllowed, presentationFrame, stepTrainingJump } from "../game/training-session";
 import { startTestJump } from "../game/test-support/test-jump";
-import { notesShownBy, type FrameInput } from "../sim/jump-logic";
+import { PHASE, notesShownBy, type FrameInput } from "../sim/jump-logic";
 import type { JumpSimState } from "../sim/jump-sim";
 import { makeBot } from "../sim/test-support/synthetic";
 import { formatDecimal, formatDistance } from "../text/decimal";
@@ -82,6 +82,8 @@ const CONTEST: NonNullable<JumpViewModel["contest"]> = {
   neededDistanceM: 96,
   totalBeforePoints: 100,
   firstDistanceM: 88.5,
+  firstPoints: 93.5,
+  jumpsAfter: 3,
   otherTotalsPoints: [1000, 999],
 };
 
@@ -116,6 +118,7 @@ function drawJump(controls: ControlScheme, seed: number, player: Player, extra: 
     const shown = [
       logic.phase,
       logic.finished,
+      logic.phase === PHASE.gate && logic.startCountdown <= 5 ? logic.startCountdown : 0,
       notesShownBy(logic, frame),
       ...prompt(model, nextJumpAllowed(logic, frame)),
     ].join("|");
@@ -145,6 +148,10 @@ describe("texts in the picture of the jump", { timeout: TIMEOUT_MS }, () => {
     // A challenge jump, which goes on instead of being jumped again.
     for (const controls of ["mouse", "touch", "screen", "tilt"] as const) {
       drawJump(controls, 7, botPlayer(2.5), { onwards: true });
+      drawJump(controls, 7, botPlayer(2.5), {
+        onwards: true,
+        replay: { speedLabel: "1", paused: false, menuAtEnd: false },
+      });
     }
     // A competition jump: landed, and disqualified, which its rule scores.
     drawJump("mouse", 7, botPlayer(2.5), { contest: CONTEST, contestDisqualification: "fis" });
@@ -158,28 +165,32 @@ describe("texts in the picture of the jump", { timeout: TIMEOUT_MS }, () => {
     const typedIn = [...drawn].filter((text) => !FROM_MODULE.test(text.trimEnd()) && !NUMBER.test(text));
     expect(typedIn).toEqual([]);
     // The run reached the texts of every part of a jump, so an empty list means something.
-    const { phase, prompts, newRecord, disqualified, playerName, replay, replayPaused } = UI_TEXT.hud;
-    const { recordNew, recordOld, recordSave, neededToLead } = UI_TEXT.hud;
+    const { phase, prompts, disqualified, playerName, replay, replayPaused } = UI_TEXT.hud;
+    const { neededToLead, startIn, contestFirst, contestSum, contestPlace } = UI_TEXT.hud;
     const reached: string[] = [
       phase.gate,
       phase.inrun,
       phase.takeoff,
       phase.flight,
       phase.landing,
-      newRecord,
       disqualified(UI_TEXT.disqualificationReasons.timeout),
       UI_TEXT.hud.points(formatDecimal(-120, 1)),
     ];
     reached.push(replay("1/2"), replayPaused("1/4"), UI_TEXT.hillLabel(hill?.name ?? "", hill?.kPointM ?? 0));
-    reached.push(recordOld(formatDistance(79, false)), ...RECORD_SAVES.map((save) => recordSave[save]));
+    reached.push(startIn(5));
     reached.push(neededToLead(formatDecimal(CONTEST.neededPoints ?? 0, 1), String(CONTEST.neededDistanceM)));
+    reached.push(
+      contestFirst(UI_TEXT.hud.distance(formatDistance(88.5, false)), formatDecimal(93.5, 1)),
+      contestPlace(3, 3),
+    );
+    const sum = contestSum("§");
+    const [sumBefore = "", sumAfter = ""] = sum.split("§");
+    expect([...drawn].some((text) => text.startsWith(sumBefore) && text.endsWith(sumAfter))).toBe(true);
     for (const text of [...reached, playerName, ...Object.values(prompts).flatMap((scheme) => Object.values(scheme))]) {
       expect(drawn).toContain(text);
     }
     expect([...drawn].some((text) => text.endsWith("ｍ]"))).toBe(true);
-    // Texts whose value the jump decides: the new record's distance, and the total with the place after a jump.
-    const newDistance = recordNew("§").split("§")[0] ?? "";
-    expect([...drawn].some((text) => text.startsWith(newDistance))).toBe(true);
+    // Texts whose value the jump decides: the total with the place after a jump.
     expect([...drawn].some((text) => text.endsWith("(3)]"))).toBe(true);
   });
 });

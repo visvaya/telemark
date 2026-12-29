@@ -12,7 +12,14 @@ import {
   press,
   TEXT,
 } from "./support/app";
-import { openTeamMembers, openTeamSetup, startCpuCup, startCpuTeamCup, teamBox } from "./support/competition";
+import {
+  openTeamEditor,
+  openTeamMembers,
+  openTeamSetup,
+  startCpuCup,
+  startCpuTeamCup,
+  teamBox,
+} from "./support/competition";
 import { expect, test } from "./support/fixtures";
 import { foldAllGroups, openSeededReplays } from "./support/replays";
 
@@ -26,8 +33,10 @@ const SCREENS = [
   "menu",
   "outfit",
   "how to jump",
+  "more",
   "install",
   "about",
+  "privacy",
   "settings",
   "replays",
   "daily challenge",
@@ -107,6 +116,7 @@ test("a past day of the daily challenge, also asking before it deletes, passes a
   const result: Scan = { scanned: [], unverified: [] };
   await openPastChallengeDay(page, traits);
   await scan(page, "past day of the challenge", result);
+  await press(button(page, /twoje dane/i), traits);
   await press(button(page, "Usuń moje wyniki"), traits);
   await scan(page, "question before deleting the results", result);
   await recordUnverified(testInfo, result.unverified);
@@ -131,16 +141,17 @@ test("the setup and the board of a team competition pass an axe WCAG 2.2 AA scan
   await openMenu(page);
   await openTeamSetup(page, traits);
   await scan(page, "team competition setup", result);
-  // The name fields of the team and its jumpers, the lists of a team's jumpers shown with one of them a player,
-  // the team's colours open, and the one team left on, which is locked.
-  await expect(page.getByRole("textbox", { name: "Nazwa drużyny: Finlandia" })).toBeVisible();
+  // The name field of the team, its jumpers with one of them a player, and the team's colours.
+  await openTeamEditor(page, traits, "Finlandia");
+  await expect(page.getByRole("textbox", { name: "Nazwa drużyny" })).toBeVisible();
   await openTeamMembers(page, traits, "Finlandia");
   await expect(page.getByRole("textbox", { name: "Imię zawodnika: Aatu Lehtovaara" })).toBeVisible();
   await page.getByRole("combobox", { name: "Sterowanie: Aatu Lehtovaara" }).selectOption({ label: "gracz" });
-  await press(page.getByRole("button", { name: "Edycja kolorów drużyny: Finlandia" }), traits);
-  await expect(page.getByRole("group", { name: "Kolory drużyny: Finlandia" })).toBeVisible();
-  for (const team of ["Drużyna 1", "Norwegia", "Austria"]) await press(teamBox(page, team), traits);
+  await expect(page.getByRole("group", { name: "Finlandia", exact: true })).toBeVisible();
   await scan(page, "team competition setup with a team's jumpers and colours", result);
+  await press(button(page, "Gotowe"), traits);
+  for (const team of ["Drużyna 1", "Norwegia", "Austria"]) await press(teamBox(page, team), traits);
+  await scan(page, "team competition setup with one team", result);
   await press(button(page, TEXT.contestStart), traits);
   await expect(button(page, TEXT.contestNext)).toBeVisible();
   await scan(page, "team competition board", result);
@@ -148,6 +159,7 @@ test("the setup and the board of a team competition pass an axe WCAG 2.2 AA scan
   expect(result.scanned).toEqual([
     "team competition setup",
     "team competition setup with a team's jumpers and colours",
+    "team competition setup with one team",
     "team competition board",
   ]);
 });
@@ -159,16 +171,44 @@ test("the setup of an individual competition with a jumper's editor open and a l
   const result: Scan = { scanned: [], unverified: [] };
   await openMenu(page);
   await openCompetitionSetup(page, traits);
-  await press(button(page, "Edycja zawodnika: Aatu Lehtovaara"), traits);
-  await expect(page.getByRole("group", { name: "Edycja zawodnika: Aatu Lehtovaara" })).toBeVisible();
-  await press(button(page, "Gracze"), traits);
+  await press(page.getByRole("button", { name: /^Aatu Lehtovaara/ }), traits);
+  await expect(page.getByRole("heading", { name: "Rywal", level: 1 })).toBeVisible();
   await scan(page, "competition setup with a jumper's editor", result);
   await recordUnverified(testInfo, result.unverified);
   expect(result.scanned).toEqual(["competition setup with a jumper's editor"]);
 });
 
+test("the board and the cup standings carry explicit table roles where CSS changes their display", async ({
+  page,
+  traits,
+}) => {
+  await openMenu(page);
+  await startCpuCup(page, traits);
+  await press(button(page, /^Następna seria$/), traits);
+  await press(button(page, "Klasyfikacja"), traits);
+  await expect(page.getByRole("table", { name: "Klasyfikacja Pucharu" })).toBeVisible();
+  const problems = await page.evaluate(() => {
+    const found: string[] = [];
+    const want = (scope: Element, selector: string, role: string) => {
+      for (const element of scope.querySelectorAll(selector)) {
+        if (element.getAttribute("role") !== role) found.push(`${selector} lacks role ${role}`);
+      }
+    };
+    for (const table of document.querySelectorAll(".contest-table")) {
+      if (table.getAttribute("role") !== "table") found.push("a table lacks its table role");
+      want(table, "thead, tbody", "rowgroup");
+      want(table, "tr", "row");
+      want(table, "th[scope=col]", "columnheader");
+      want(table, "th[scope=row]", "rowheader");
+      want(table, "td", "cell");
+    }
+    return found;
+  });
+  expect(problems).toEqual([]);
+});
+
 /** The button that starts the second round of a competition. */
-const NEXT_ROUND = /^Rozpocznij 2. serię/;
+const NEXT_ROUND = /^Następna seria$/;
 
 for (const { cup, title, startCup } of [
   { cup: "a cup", title: "Puchar Świata", startCup: startCpuCup },
@@ -182,12 +222,15 @@ for (const { cup, title, startCup } of [
     await openMenu(page);
     await startCup(page, traits);
     await press(button(page, NEXT_ROUND), traits);
-    await press(button(page, "Dalej: klasyfikacja Pucharu"), traits);
+    await press(button(page, "Klasyfikacja"), traits);
     await expect(page.getByRole("heading", { name: title, level: 1 })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Klasyfikacja", level: 2 })).toBeVisible();
     await scan(page, "cup standings", result);
-    await press(button(page, /konkurs 2 z 2/), traits);
+    await press(button(page, "Następny konkurs"), traits);
     await press(button(page, NEXT_ROUND), traits);
-    await press(button(page, "Wyniki końcowe"), traits);
+    await press(button(page, "Klasyfikacja"), traits);
+    await expect(page.getByRole("heading", { name: "Klasyfikacja", level: 2 })).toBeVisible();
+    await press(button(page, "Podium"), traits);
     await expect(page.getByRole("list", { name: "Podium" })).toBeVisible();
     await scan(page, "cup end", result);
     await recordUnverified(testInfo, result.unverified);

@@ -1,9 +1,10 @@
+import type { Locator } from "@playwright/test";
 import { encodeInputs } from "../src/storage/input-codec";
 import { replayFileText } from "../src/storage/replay-file";
 import { ENGINE_REVISION } from "../src/storage/replay-shelf";
 import { TEXT, button, chooseReplayFile, openMenu, press, replayRows } from "./support/app";
 import { expect, test } from "./support/fixtures";
-import { REPLAY_FILE_BYTES } from "./support/replays";
+import { REPLAY_FILE_BYTES, openSeededReplays } from "./support/replays";
 import { asSet, setWithin } from "./support/typeset-text";
 
 // No file of the original game is available to the tests: playing a replay of the original is covered by
@@ -75,4 +76,75 @@ test("the replay screen explains what it needs and refuses a file that is not a 
 
   await press(button(page, TEXT.back), traits);
   await expect(page.getByRole("heading", { name: TEXT.menuHeading })).toBeVisible();
+});
+
+test("on a computer the actions of the replays start at the left edge of the content", async ({
+  page,
+  traits,
+  viewport,
+}) => {
+  test.skip((viewport?.width ?? 0) < 768, "the computer layout");
+  await openSeededReplays(page, traits);
+  const rows = await page.evaluate(() => {
+    const screen = document.querySelector(".screen.replays-screen");
+    if (!(screen instanceof HTMLElement)) return null;
+    const style = getComputedStyle(screen);
+    const contentLeft = screen.getBoundingClientRect().left + Number(style.paddingLeft.replace("px", ""));
+    const outset = Number(style.getPropertyValue("--row-outset").replace("px", ""));
+    const actionRows = Array.from(document.querySelectorAll(".replays-screen .replay-actions .row"));
+    const textLefts = actionRows
+      .filter((row) => row.tagName === "BUTTON")
+      .map((row) => {
+        const range = document.createRange();
+        range.selectNodeContents(row);
+        return range.getBoundingClientRect().left;
+      });
+    return {
+      contentLeft,
+      textLefts,
+      boxLeft: contentLeft - outset,
+      boxLefts: actionRows.map((row) => row.getBoundingClientRect().left),
+    };
+  });
+  expect(rows?.boxLefts.length ?? 0).toBeGreaterThan(0);
+  for (const left of rows?.boxLefts ?? []) {
+    expect(Math.abs(left - (rows?.boxLeft ?? 0)), "left edge of an action row").toBeLessThanOrEqual(1);
+  }
+  for (const left of rows?.textLefts ?? []) {
+    expect(Math.abs(left - (rows?.contentLeft ?? 0)), "left edge of an action text").toBeLessThanOrEqual(1);
+  }
+});
+
+/** A control's box, or an error that it is not drawn. */
+async function drawnBox(locator: Locator): Promise<{ x: number; y: number; width: number; height: number }> {
+  const box = await locator.boundingBox();
+  if (box === null) throw new Error("the control is not drawn");
+  return box;
+}
+
+test("the clean-up field opens directly under Porządki, and Usuń najstarsze shares the left edge", async ({
+  page,
+  traits,
+}) => {
+  await openSeededReplays(page, traits);
+  const tidyBox = await drawnBox(button(page, "Porządki"));
+  const countBox = await drawnBox(page.getByRole("spinbutton", { name: /^Ile najstarszych usunąć/ }));
+  const removeBox = await drawnBox(page.getByRole("button", { name: "Usuń najstarsze", exact: true }));
+  const backBox = await drawnBox(button(page, "Wstecz"));
+  expect(countBox.y).toBeGreaterThanOrEqual(tidyBox.y + tidyBox.height - 1);
+  expect(removeBox.y).toBeGreaterThanOrEqual(countBox.y + countBox.height - 1);
+  expect(backBox.y).toBeGreaterThanOrEqual(removeBox.y + removeBox.height - 1);
+  const lefts = await page.evaluate(() => {
+    const screen = document.querySelector(".screen.replays-screen");
+    if (!(screen instanceof HTMLElement)) return null;
+    const style = getComputedStyle(screen);
+    const contentLeft = screen.getBoundingClientRect().left + Number(style.paddingLeft.replace("px", ""));
+    const row = document.querySelector(".replay-remove-oldest .row");
+    if (row === null) return null;
+    const range = document.createRange();
+    range.selectNodeContents(row);
+    return { contentLeft, left: range.getBoundingClientRect().left };
+  });
+  expect(lefts).not.toBeNull();
+  expect(Math.abs((lefts?.left ?? 0) - (lefts?.contentLeft ?? 0))).toBeLessThanOrEqual(2);
 });
