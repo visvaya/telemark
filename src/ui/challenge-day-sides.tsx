@@ -6,6 +6,7 @@ import { dayBar } from "./challenge-time";
 import { failureText } from "./challenge-text";
 import { ScreenFrame } from "./screen-frame";
 import { FoldHeading } from "./fold-heading";
+import { toggleFold } from "./folds";
 import { typeset } from "./typeset";
 import type { Challenge, useDayTable } from "./use-challenge";
 import { useConfirm } from "./use-confirm";
@@ -29,7 +30,7 @@ function KeptData({ challenge }: { challenge: Challenge }) {
     <section className="challenge-section">
       <FoldHeading
         open={!folded}
-        onToggle={() => challenge.setFolded((now) => ({ ...now, data: !folded }))}
+        onToggle={() => challenge.setFolded((now) => toggleFold(now, "data"))}
         count={undefined}
       >
         {T().keptData}
@@ -94,7 +95,7 @@ export function OfflineContent(props: {
 }
 
 /** The right column of the day screen: the calendar and what the server keeps of the player. */
-export function DaySide(p: { challenge: Challenge; firstDay: string; today: string; shownDay: string | undefined }) {
+function DaySide(p: { challenge: Challenge; firstDay: string; today: string; shownDay: string | undefined }) {
   return (
     <div className="challenge-start-col">
       <DayNav challenge={p.challenge} firstDay={p.firstDay} today={p.today} shownDay={p.shownDay} />
@@ -142,7 +143,7 @@ function TableStatus({ view, selected, today, dayEnded, onRetry }: TableStatusPr
   const missing = table === null || error !== null;
   const quiet = !missing && !dayEnded;
   return (
-    <div className={quiet ? "challenge-quiet" : "challenge-status"}>
+    <div className={quiet ? "challenge-status sr-only" : "challenge-status"}>
       <div role="status">
         {dayEnded && <p className="note">{T().errors.dayOver}</p>}
         {!pending && error !== null && <p className="note error">{failureText(error)}</p>}

@@ -1,4 +1,9 @@
 /* The pause menu of the jump screen, over the dimmed picture: its title, rows and fields. */
+.how-to-title:focus-visible {
+  outline: 3px solid var(--tone-yellow);
+  outline-offset: 4px;
+}
+
 /* The pause menu over the dimmed picture. */
 .game .game-toolbar {
   display: none;

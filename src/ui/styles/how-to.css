@@ -1,4 +1,21 @@
 /* How to jump: the steering row, the numbered steps and the folding rules. */
+/* The instructions: a term and what it means, one under the other, as wide as the menu. */
+.how-to {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: min(100%, 560px);
+  margin: 0;
+  text-align: left;
+}
+
+/* A part of the instructions under a heading of its own (the room the game takes, removing it). */
+.how-to-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
 .how-to-content {
   display: grid;
   grid-template-columns: minmax(0, 1fr);

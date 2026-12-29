@@ -140,7 +140,7 @@ export function ChallengeTableRows({ table, watchable, halfMetres, onWatch, whol
                       {watchable && (
                         <button
                           type="button"
-                          className="row pixel-button small-button challenge-watch"
+                          className="row pixel-button small-button"
                           aria-label={T().watchJump(name + (tag === null ? "" : UI_TEXT.punctuation.parts + tag))}
                           onClick={() => void watch(row)}
                         >
@@ -178,7 +178,7 @@ interface Props {
   /** Whether the day's jumps can be watched by now. */
   watchable: boolean;
   folded: boolean;
-  onFold: (folded: boolean) => void;
+  onFold: () => void;
   halfMetres: boolean;
   onWatch: (watched: ChallengeReplay) => void;
 }
@@ -190,7 +190,7 @@ export function ChallengeTable(props: Props) {
   const canExpand = boardSlice(table.rows, (row) => row.own, false).canExpand;
   return (
     <section className="challenge-section" aria-label={T().tableName}>
-      <FoldHeading open={!folded} count={table.playerCount} onToggle={() => onFold(!folded)}>
+      <FoldHeading open={!folded} count={table.playerCount} onToggle={onFold}>
         {T().tableName}
       </FoldHeading>
       {/* New for each day, so that nothing said of one day's row stays; the heading keeps its focus. */}

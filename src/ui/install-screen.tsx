@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { GAME_VERSION } from "../game/version";
 import { UI_TEXT } from "../text/ui-text";
-import { ScreenFrame } from "./screen-frame";
+import { ScreenFrame, versionBar } from "./screen-frame";
 import { readStorageUsage, storageUsageNote } from "./storage-usage";
 import { typeset } from "./typeset";
 import { useEntryFocus } from "./use-entry-focus";
@@ -52,11 +51,7 @@ export function InstallScreen({ onBack, focusOnEntry }: Props) {
   const usage = useStorageUsage();
   const T = UI_TEXT.install;
   return (
-    <ScreenFrame
-      title={T.title}
-      headingRef={headingRef}
-      bottom={{ name: UI_TEXT.screenBar.version, value: GAME_VERSION }}
-    >
+    <ScreenFrame title={T.title} headingRef={headingRef} bottom={versionBar()}>
       <p className="note">{T.intro}</p>
       <Steps steps={T.steps} />
       <section className="info-section" aria-labelledby="install-storage">

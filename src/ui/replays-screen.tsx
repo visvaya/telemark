@@ -42,6 +42,11 @@ import { cleanupOf, type useReplayShelf } from "./use-replay-shelf";
 const T = () => UI_TEXT.replays;
 /** How many of the oldest replays the clean-up offers to remove at first. */
 const REMOVE_OLDEST_DEFAULT = 10;
+/** The bottom bar that tells the room the replays take. */
+const usedBar = (used: string, budget: string) => ({
+  name: UI_TEXT.screenBar.used,
+  value: UI_TEXT.screenBar.usedOf(used, budget),
+});
 
 interface Props {
   shelf: Shelf;
@@ -303,6 +308,17 @@ function removeLine(entry: ShelfEntry): string {
   ].join(UI_TEXT.punctuation.list);
 }
 
+/** The label over the unseen file input, which loads replays from a file. */
+function ReplayFileRow({ onFile }: { onFile: (event: ChangeEvent<HTMLInputElement>) => void }) {
+  return (
+    <label className="row pixel-button file-label">
+      {T().load}
+      {/* No accept filter: a phone may not know .rpl and grey such files out. The file is checked instead. */}
+      <input type="file" onChange={onFile} />
+    </label>
+  );
+}
+
 /** The question before removing chosen replays, on a whole screen of its own: they cannot be recovered. */
 export function ReplayDeleteScreen(p: {
   entries: readonly ShelfEntry[];
@@ -318,11 +334,7 @@ export function ReplayDeleteScreen(p: {
   }, []);
   const recordsOnly = p.entries.every((entry) => entry.kind === "record");
   return (
-    <ScreenFrame
-      title={T().title}
-      headingRef={p.headingRef}
-      bottom={{ name: UI_TEXT.screenBar.used, value: UI_TEXT.screenBar.usedOf(p.used, p.budget) }}
-    >
+    <ScreenFrame title={T().title} headingRef={p.headingRef} bottom={usedBar(p.used, p.budget)}>
       <div className="replay-delete">
         <h2 className="screen-subtitle replay-delete-title">{T().deleteTitle(p.entries.length, recordsOnly)}</h2>
         <p className="note">{T().deleteNote}</p>
@@ -360,11 +372,7 @@ function ReplaysEmpty(p: {
         <button type="button" className="row pixel-button main-action" onClick={p.onTrain}>
           {UI_TEXT.challenge.jump}
         </button>
-        <label className="row pixel-button file-label">
-          {T().load}
-          {/* No accept filter: a phone may not know .rpl and grey such files out. The file is checked instead. */}
-          <input type="file" onChange={p.onFile} />
-        </label>
+        <ReplayFileRow onFile={p.onFile} />
         <button type="button" className="row pixel-button" onClick={p.onBack}>
           {UI_TEXT.back}
         </button>
@@ -441,10 +449,7 @@ function ReplayListSection(p: {
     <section className="replay-list-section">
       <h2 className="replay-section-title">{T().listTitle}</h2>
       <div className="replay-actions">
-        <label className="row pixel-button file-label">
-          {T().load}
-          <input type="file" onChange={p.onFile} />
-        </label>
+        <ReplayFileRow onFile={p.onFile} />
         <button type="button" className="row pixel-button" onClick={() => a.selectAll()}>
           {T().selectAll}
         </button>
@@ -514,11 +519,7 @@ export function ReplaysScreen(props: Props) {
       title={T().title}
       headingRef={headingRef}
       className="replays-screen"
-      bottom={
-        empty
-          ? { name: UI_TEXT.screenBar.replays, value: "0" }
-          : { name: UI_TEXT.screenBar.used, value: UI_TEXT.screenBar.usedOf(used, budget) }
-      }
+      bottom={empty ? { name: UI_TEXT.screenBar.replays, value: "0" } : usedBar(used, budget)}
     >
       {storeName === "memory" && <p className="note error">{T().onlyForVisit}</p>}
       {empty ? (

@@ -1,12 +1,6 @@
 import { useId, useRef, useState, type ReactNode } from "react";
 import { canVibrate } from "../game/haptics";
-import {
-  SENSITIVITY_MAX,
-  SENSITIVITY_MIN,
-  sensitivityFor,
-  stepSensitivity,
-  withSensitivity,
-} from "../game/sensitivity";
+import { SENSITIVITY_MAX, SENSITIVITY_MIN, sensitivityFor } from "../game/sensitivity";
 import { requestTiltPermission, tiltSupported } from "../game/tilt-input";
 import { POINTS_RULES, type PointsRule } from "../sim/jump-logic";
 import {
@@ -14,7 +8,6 @@ import {
   SCENERY_CHOICES,
   SIGN_FONTS,
   SOUND_SETS,
-  VOLUME_MAX,
   WEATHER_CHOICES,
   type LanguageChoice,
   type ReplaySettings,
@@ -34,7 +27,7 @@ import { EXTRA_SIGNS } from "./language-signs";
 import { PrivacySwitches } from "./privacy-switches";
 import { rowLabel, rowValue, CleanupRow, SettingNote, StepperRow, ToggleRow } from "./settings-rows";
 import type { SettingsSection } from "./settings-folds";
-import { ChoiceList, type OriginalSoundFiles } from "./settings-controls";
+import { ChoiceList, ChosenSoundVolume, stepSensitivitySetting, type OriginalSoundFiles } from "./settings-controls";
 import { ScreenFrame } from "./screen-frame";
 import type { Privacy } from "./start-privacy";
 import { TOUCH_QUERY, useMediaQuery } from "./use-media-query";
@@ -46,7 +39,6 @@ const R = () => UI_TEXT.settings.replays;
 const KB_PER_MB = 1000;
 const DEFAULT_MAX_AGE_DAYS = 30;
 const DEFAULT_MAX_SIZE_KB = 2000;
-const VOLUME_STEP = 10;
 
 /** The precision of the distances shown: to the centimetre, or to the half metre as DSJ2 writes them. */
 type DistancePrecision = "cm" | "half";
@@ -72,41 +64,6 @@ function FullscreenRow({ touch }: { touch: boolean }) {
           {T().browserFullscreen}
         </p>
       )}
-    </>
-  );
-}
-
-/** The volume of the sounds in use: the original's while they play, the game's own otherwise. */
-function VolumeRow({
-  settings,
-  onSettings,
-  original,
-  onTestSound,
-}: {
-  settings: Settings;
-  onSettings: (change: Partial<Settings>) => void;
-  original: boolean;
-  onTestSound: () => void;
-}) {
-  const volume = original ? settings.originalVolume : settings.ownVolume;
-  const step = (by: -1 | 1) => {
-    const next = Math.min(VOLUME_MAX, Math.max(0, volume + by * VOLUME_STEP));
-    if (next !== volume) onSettings(original ? { originalVolume: next } : { ownVolume: next });
-  };
-  return (
-    <>
-      <StepperRow
-        group={original ? T().originalVolumeGroup : T().ownVolumeGroup}
-        downLabel={T().volumeDown}
-        upLabel={T().volumeUp}
-        text={`${T().labels.volume} ${volume}%`}
-        atMin={volume <= 0}
-        atMax={volume >= VOLUME_MAX}
-        onStep={step}
-      />
-      <button type="button" className="row pixel-button" aria-label={T().volumeTest} onClick={onTestSound}>
-        {T().volumeTest}
-      </button>
     </>
   );
 }
@@ -160,10 +117,7 @@ function SteeringPart({
   onFold: (section: SettingsSection, fold: boolean) => void;
 }) {
   const sensitivity = sensitivityFor(settings.sensitivity, controls);
-  const changeSensitivity = (by: -1 | 1) => {
-    const level = stepSensitivity(sensitivity, by);
-    if (level !== sensitivity) onSettings({ sensitivity: withSensitivity(settings.sensitivity, controls, level) });
-  };
+  const changeSensitivity = (by: -1 | 1) => stepSensitivitySetting(settings, controls, by, onSettings);
   return (
     <SettingsPart id="steering" title={T().sections.steering} folded={folded} onFold={onFold}>
       {touch && (
@@ -317,7 +271,7 @@ function SoundPart({
           {originalSounds.datChosen ? T().originalDatIncomplete : T().originalNeedsDat(UI_TEXT.menu.loadFiles)}
         </SettingNote>
       )}
-      <VolumeRow settings={settings} onSettings={onSettings} original={original} onTestSound={onTestSound} />
+      <ChosenSoundVolume settings={settings} onSettings={onSettings} original={original} onTestSound={onTestSound} />
       {original && (
         <>
           <ToggleRow

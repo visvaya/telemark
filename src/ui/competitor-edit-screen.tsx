@@ -14,6 +14,15 @@ import { useFocusRescue } from "./use-focus-rescue";
 
 const T = () => UI_TEXT.competition;
 
+/** The bottom bar of the editor of a rival or a player: who is edited, and their place among the others. */
+function competitorBar(place: Place, settings: CompetitionSettings): { name: string; value: string } {
+  const total = place.kind === "cpu" ? RIVALS.length : settings.players.length;
+  return {
+    name: place.kind === "cpu" ? T().rivalTitle : UI_TEXT.screenBar.jumper,
+    value: UI_TEXT.screenBar.usedOf(String(place.slot + 1), String(total)),
+  };
+}
+
 interface Props {
   place: Place;
   settings: CompetitionSettings;
@@ -71,16 +80,8 @@ export function CompetitorEditScreen({
   const defaultCountry = competitorCountry(place, RIVALS);
   const country = competitorCountry(place, RIVALS, settings);
   const title = place.kind === "cpu" ? T().rivalTitle : shownName;
-  const total = place.kind === "cpu" ? RIVALS.length : settings.players.length;
   return (
-    <ScreenFrame
-      title={title}
-      headingRef={headingRef}
-      bottom={{
-        name: place.kind === "cpu" ? T().rivalTitle : UI_TEXT.screenBar.jumper,
-        value: UI_TEXT.screenBar.usedOf(String(place.slot + 1), String(total)),
-      }}
-    >
+    <ScreenFrame title={title} headingRef={headingRef} bottom={competitorBar(place, settings)}>
       <div className="contest-edit">
         <NameField
           label={T().personName}
@@ -179,16 +180,8 @@ export function CompetitorOutfitScreen({ place, settings, playerOutfit, onChange
   useEntryFocus(headingRef, focusOnEntry);
   const details = detailsOf(place, settings);
   const shownName = competitorName(place, RIVALS, settings);
-  const total = place.kind === "cpu" ? RIVALS.length : settings.players.length;
   return (
-    <ScreenFrame
-      title={UI_TEXT.outfit.title}
-      headingRef={headingRef}
-      bottom={{
-        name: place.kind === "cpu" ? T().rivalTitle : UI_TEXT.screenBar.jumper,
-        value: UI_TEXT.screenBar.usedOf(String(place.slot + 1), String(total)),
-      }}
-    >
+    <ScreenFrame title={UI_TEXT.outfit.title} headingRef={headingRef} bottom={competitorBar(place, settings)}>
       <OutfitPanel
         place={place}
         settings={settings}

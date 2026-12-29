@@ -3,6 +3,7 @@ import type { TouchArea } from "../storage/save-data";
 import { UI_TEXT } from "../text/ui-text";
 import { ChoiceSelect } from "./choice-select";
 import { FoldHeading } from "./fold-heading";
+import { toggleFold } from "./folds";
 import { howToJump, steeringOf, type Steering } from "./how-to-jump-text";
 import { ScreenFrame } from "./screen-frame";
 import { useEntryFocus } from "./use-entry-focus";
@@ -61,7 +62,6 @@ export function HowToScreen({ tilt, touchArea, letterShortcuts, onBack, onTry, f
   const headingRef = useRef<HTMLHeadingElement>(null);
   useEntryFocus(headingRef, focusOnEntry);
   const steps = howToJump(steering, letterShortcuts);
-  const toggleRule = (title: string) => setOpenRules((now) => ({ ...now, [title]: now[title] !== true }));
   return (
     <ScreenFrame
       title={UI_TEXT.howTo.title}
@@ -89,7 +89,10 @@ export function HowToScreen({ tilt, touchArea, letterShortcuts, onBack, onTry, f
           <div className="how-to-folds">
             {UI_TEXT.howTo.competition.map((rule) => (
               <section key={rule.title} className="how-to-section">
-                <FoldHeading open={openRules[rule.title] === true} onToggle={() => toggleRule(rule.title)}>
+                <FoldHeading
+                  open={openRules[rule.title] === true}
+                  onToggle={() => setOpenRules((now) => toggleFold(now, rule.title))}
+                >
                   {rule.title}
                 </FoldHeading>
                 {openRules[rule.title] === true && <p className="note">{rule.text}</p>}

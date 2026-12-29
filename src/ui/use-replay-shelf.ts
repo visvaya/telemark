@@ -18,6 +18,7 @@ import type { ReplaySource } from "./jump-replay";
 import type { FinishedJump } from "./jump-runs";
 import { ownEntry, recordReplayOf, slimRecording } from "./shelf-replays";
 import { shelfSync } from "./shelf-sync";
+import { setFold } from "./folds";
 
 const BYTES_PER_KB = 1000;
 
@@ -69,12 +70,7 @@ export function useReplayShelf(settings: ReplaySettings) {
       // A replay kept or loaded opens its group, even when the change was made while another screen was shown.
       for (const kind of ["kept", "loaded"] as const) {
         if (after.some((e) => e.kind === kind && !before.some((old) => old.id === e.id))) {
-          setFolded((current) => {
-            if (!current.has(kind)) return current;
-            const opened = new Set(current);
-            opened.delete(kind);
-            return opened;
-          });
+          setFolded((current) => (current.has(kind) ? setFold(current, kind, false) : current));
         }
       }
       sync.changed(before, after);
@@ -153,13 +149,7 @@ export function useReplayShelf(settings: ReplaySettings) {
     return result;
   };
 
-  const setGroupFolded = (kind: ShelfKind, fold: boolean) =>
-    setFolded((current) => {
-      const next = new Set(current);
-      if (fold) next.add(kind);
-      else next.delete(kind);
-      return next;
-    });
+  const setGroupFolded = (kind: ShelfKind, fold: boolean) => setFolded((current) => setFold(current, kind, fold));
   const recordHillIds = new Set(shelf.filter((e) => e.kind === "record").map((e) => e.hill.id));
   return {
     shelf,

@@ -1,10 +1,10 @@
 import { useRef } from "react";
-import { GAME_VERSION, ORIGINAL_GAME_URL, SOURCE_CODE_URL } from "../game/version";
+import { ORIGINAL_GAME_URL, SOURCE_CODE_URL } from "../game/version";
 import type { GameFiles } from "../storage/game-files-store";
 import { UI_TEXT } from "../text/ui-text";
 import { FilesStatus, GameFilesLabel, useGameFilesPicker, type GameFilesNotice } from "./game-files-picker";
 import { OfflineNotice } from "./offline-notice";
-import { ScreenFrame } from "./screen-frame";
+import { ScreenFrame, versionBar } from "./screen-frame";
 import { useEntryFocus } from "./use-entry-focus";
 import type { OfflineSupportView } from "./use-offline-state";
 
@@ -105,11 +105,7 @@ export function MoreScreen({
   const dsj2Label = `${UI_TEXT.more.dsj2} ${UI_TEXT.more.dsj2Site}: ${UI_TEXT.more.dsj2Label}`;
   const sourceCodeLabel = `${UI_TEXT.more.sourceCode} ${UI_TEXT.more.sourceCodeHost}: ${UI_TEXT.more.sourceCodeLabel}`;
   return (
-    <ScreenFrame
-      title={UI_TEXT.menu.more}
-      headingRef={headingRef}
-      bottom={{ name: UI_TEXT.screenBar.version, value: GAME_VERSION }}
-    >
+    <ScreenFrame title={UI_TEXT.menu.more} headingRef={headingRef} bottom={versionBar()}>
       <div className="more-layout">
         <div className="more-main">
           <MoreRows

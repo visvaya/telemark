@@ -46,30 +46,10 @@
   gap: calc(var(--screen-gap) + var(--section-size));
 }
 
-:is(.screen-frame, .pause-panel, .replay-controls) .hill-item,
 :is(.screen-frame, .pause-panel, .replay-controls) .contest-hill-group .settings-check {
   color: var(--tone-yellow);
   font-palette: --tone-yellow;
   font-size: var(--row-second-size);
-}
-
-/* The replay of a record is a small choice inside the record's line. */
-:is(.screen-frame, .pause-panel, .replay-controls) .hill-row .hill-replay {
-  width: auto;
-  min-height: 24px;
-  height: 24px;
-  margin: 0 calc(var(--row-pad) - 6px) 5px 0;
-  padding: 0 6px;
-  border-color: transparent;
-  font-family: var(--font-body);
-  font-size: var(--quiet-item-size);
-  line-height: 1.25;
-}
-
-:is(.screen-frame, .pause-panel, .replay-controls) .hill-item:focus-visible {
-  border-color: var(--tone-cursor);
-  color: var(--tone-white);
-  font-palette: --tone-white;
 }
 
 /* A choice is a text row whose cursor frame stands outside the content edge. */
@@ -115,10 +95,6 @@
 
 :is(.screen-frame, .pause-panel, .replay-controls) .row.small-button {
   font-size: var(--row-second-size);
-}
-
-:is(.screen-frame, .pause-panel, .replay-controls) .row.small-button.hill-replay {
-  font-size: var(--quiet-item-size);
 }
 
 :is(.screen-frame, .pause-panel, .replay-controls) .row > .row-main,

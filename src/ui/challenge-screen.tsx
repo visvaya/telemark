@@ -2,18 +2,19 @@ import { useEffect, useEffectEvent, useId, useRef, useState, type Ref, type RefO
 import type { OpenAttempt } from "../challenge/attempt";
 import type { ClientError } from "../challenge/challenge-client";
 import { dayAt } from "../challenge/challenge-day";
-import { CHALLENGE, attemptNumber } from "../challenge/challenge-rules";
+import { CHALLENGE } from "../challenge/challenge-rules";
 import { isNameAllowed } from "../challenge/name-check";
 import type { DayTable } from "../challenge/protocol";
 import type { Sending } from "../challenge/sending";
-import { OWN_HILLS, type HillChoice } from "../game/hill-choice";
+import type { HillChoice } from "../game/hill-choice";
 import { cleanTeamName } from "../game/team-competition";
 import { UI_TEXT } from "../text/ui-text";
-import { dayHeading } from "./challenge-calendar";
-import { DayColumns, DaySide, OfflineContent, TableMessages, TableOnlyFallback } from "./challenge-day-sides";
+import { dayHeading, hillOfTable } from "./challenge-calendar";
+import { DayColumns, OfflineContent, TableMessages, TableOnlyFallback } from "./challenge-day-sides";
 import { failureText } from "./challenge-text";
 import { dayBar } from "./challenge-time";
-import { ChallengeResult } from "./challenge-result";
+import { ChallengeResult, ResendButton, StartAttemptButton } from "./challenge-result";
+import { toggleFold } from "./folds";
 import type { ChallengeReplay } from "./challenge-replay";
 import { ChallengeTable, ChallengeTableRows, resultText } from "./challenge-table";
 import { NameEntry } from "./name-entry";
@@ -77,7 +78,7 @@ function useStartForm(props: DayProps) {
       rescueFocus(() => renamedRef.current ?? problemRef.current ?? nameRef.current);
     }
   });
-  const hill = OWN_HILLS.find((known) => known.id === table.hillId);
+  const hill = hillOfTable(table);
   const nameProblem = problem === "nameMissing" || problem === "badName";
   // Nothing starts while results are being deleted: the server could delete the new attempt with them.
   const waits = asking !== null || challenge.forgetState === "busy";
@@ -187,21 +188,14 @@ function StartForm(props: DayProps) {
         </button>
       )}
       {table.attemptsLeft > 0 ? (
-        <button
-          type="button"
-          className={props.primary ? "row pixel-button main-action" : "row pixel-button"}
-          aria-disabled={f.waits}
+        <StartAttemptButton
+          primary={props.primary}
+          starting={f.asking === "start"}
+          disabled={f.waits}
+          attemptsLeft={table.attemptsLeft}
+          showValue={f.problem !== "dayFull"}
           onClick={() => void f.press()}
-        >
-          <span className="row-main">
-            <span className="row-text">{f.asking === "start" ? T().asking : T().jump}</span>
-          </span>
-          {f.asking !== "start" && f.problem !== "dayFull" && (
-            <span className="row-value">
-              {T().attemptOf(attemptNumber(table.attemptsLeft), CHALLENGE.ATTEMPTS_PER_DAY)}
-            </span>
-          )}
-        </button>
+        />
       ) : (
         <p className="note" tabIndex={-1} ref={f.noneLeftRef}>
           {T().noAttempts}
@@ -298,7 +292,7 @@ function JumpOutcome({ id, challenge, day, tableError, halfMetres }: OutcomeProp
     if (busy && document.activeElement === resendRef.current) rescueFocus(() => outcomeRef.current);
   });
   return (
-    <div className={quiet ? "challenge-quiet" : "challenge-status"}>
+    <div className={quiet ? "challenge-status sr-only" : "challenge-status"}>
       <div id={id} role="status" className="challenge-outcome" tabIndex={-1} ref={outcomeRef}>
         {sent !== null && <p className="note">{T().yourJump(resultText(sent, halfMetres))}</p>}
         {sent !== null && sent.place !== null && <p className="note">{T().place(sent.place)}</p>}
@@ -313,20 +307,12 @@ function JumpOutcome({ id, challenge, day, tableError, halfMetres }: OutcomeProp
       </div>
       {/* It stays while it sends, so that the focus stays with it. */}
       {(waiting || (followed && busy)) && (
-        <button
-          type="button"
-          className="row pixel-button"
-          aria-disabled={busy}
-          ref={resendRef}
-          onClick={() => {
-            if (busy) return;
-            // Also for a browser that gives a pressed button no focus.
-            rescueFocus(() => outcomeRef.current);
-            void challenge.resend();
-          }}
-        >
-          {T().resend}
-        </button>
+        <ResendButton
+          busy={busy}
+          buttonRef={resendRef}
+          focus={() => rescueFocus(() => outcomeRef.current)}
+          resend={challenge.resend}
+        />
       )}
     </div>
   );
@@ -363,14 +349,12 @@ function ChallengeTableScreen(props: {
   const { table } = props;
   const [whole, setWhole] = useState(false);
   const ownRef = useRef<HTMLTableRowElement | null>(null);
-  const hill = OWN_HILLS.find((known) => known.id === table.hillId);
+  const hill = hillOfTable(table);
   const watchable = props.watchable;
   return (
     <ScreenFrame title={T().title} headingRef={props.headingRef} bottom={dayBar(false, table.endsAtMs)}>
       <div className="challenge-table-screen">
-        <h2 className="screen-subtitle challenge-result-hill">
-          {hill === undefined ? "" : UI_TEXT.hillLabel(hill.name, hill.kPointM)}
-        </h2>
+        <h2 className="screen-subtitle">{hill === undefined ? "" : UI_TEXT.hillLabel(hill.name, hill.kPointM)}</h2>
         <p className="note">{T().tableCount(table.playerCount)}</p>
         <div className="challenge-table-wrap">
           <ChallengeTableRows
@@ -457,7 +441,7 @@ function DayTableFold(p: {
       table={p.table}
       watchable={p.watchable}
       folded={p.challenge.folded.table}
-      onFold={(folded) => p.challenge.setFolded((now) => ({ ...now, table: folded }))}
+      onFold={() => p.challenge.setFolded((now) => toggleFold(now, "table"))}
       halfMetres={p.halfMetres}
       onWatch={p.onWatch}
     />
@@ -478,48 +462,39 @@ interface StartColumnsProps extends DayProps {
 function StartColumns(props: StartColumnsProps) {
   const { challenge, table } = props;
   return (
-    <div className="challenge-start-columns">
-      <div className="challenge-start-col">
-        <div>
-          <h2 className="screen-subtitle">{dayHeading(table, props.today)}</h2>
-          <p className="note">{typeset(T().intro)}</p>
-          {table.day !== props.today && <p className="note">{T().dayPast}</p>}
-        </div>
-        {table.day === props.today && (
-          <StartForm
-            {...props}
-            table={table}
-            reload={props.reload}
-            keepFocus={props.keepFocus}
-            primary={props.primary}
-          />
-        )}
-        <div className="challenge-actions">
-          <button
-            type="button"
-            className={props.primary ? "row pixel-button" : "row pixel-button main-action"}
-            onClick={props.onBack}
-          >
-            {UI_TEXT.back}
-          </button>
-        </div>
-        <JumpOutcome
-          id={props.outcomeId}
-          challenge={challenge}
-          day={props.day}
-          tableError={props.tableError}
-          halfMetres={props.halfMetres}
-        />
-        <DayTableFold
-          table={table}
-          watchable={props.watchable}
-          challenge={challenge}
-          halfMetres={props.halfMetres}
-          onWatch={props.onWatch}
-        />
+    <DayColumns challenge={challenge} firstDay={props.firstDay} today={props.today} shownDay={table.day}>
+      <div>
+        <h2 className="screen-subtitle">{dayHeading(table, props.today)}</h2>
+        <p className="note">{typeset(T().intro)}</p>
+        {table.day !== props.today && <p className="note">{T().dayPast}</p>}
       </div>
-      <DaySide challenge={challenge} firstDay={props.firstDay} today={props.today} shownDay={table.day} />
-    </div>
+      {table.day === props.today && (
+        <StartForm {...props} table={table} reload={props.reload} keepFocus={props.keepFocus} primary={props.primary} />
+      )}
+      <div className="challenge-actions">
+        <button
+          type="button"
+          className={props.primary ? "row pixel-button" : "row pixel-button main-action"}
+          onClick={props.onBack}
+        >
+          {UI_TEXT.back}
+        </button>
+      </div>
+      <JumpOutcome
+        id={props.outcomeId}
+        challenge={challenge}
+        day={props.day}
+        tableError={props.tableError}
+        halfMetres={props.halfMetres}
+      />
+      <DayTableFold
+        table={table}
+        watchable={props.watchable}
+        challenge={challenge}
+        halfMetres={props.halfMetres}
+        onWatch={props.onWatch}
+      />
+    </DayColumns>
   );
 }
 
@@ -608,6 +583,12 @@ function DayContent(p: {
 }) {
   const { props, view, challenge, table, day, today, firstDay, offline, outcomeId } = p;
   const shownDay = challenge.day ?? undefined;
+  const outcome = (
+    <JumpOutcome id={outcomeId} challenge={challenge} day={day} tableError={view.error} halfMetres={props.halfMetres} />
+  );
+  const messages = (
+    <TableMessages view={view} challenge={challenge} today={today} dayEnded={p.dayEnded} keepFocus={p.keepFocus} />
+  );
   if (offline) {
     return (
       <DayColumns challenge={challenge} firstDay={firstDay} today={today} shownDay={shownDay}>
@@ -620,38 +601,26 @@ function DayContent(p: {
           onTraining={props.onTraining}
           onBack={props.onBack}
         />
-        <JumpOutcome
-          id={outcomeId}
-          challenge={challenge}
-          day={day}
-          tableError={view.error}
-          halfMetres={props.halfMetres}
-        />
+        {outcome}
       </DayColumns>
     );
   }
   if (table === null) {
     return (
       <DayColumns challenge={challenge} firstDay={firstDay} today={today} shownDay={shownDay}>
-        <TableMessages view={view} challenge={challenge} today={today} dayEnded={p.dayEnded} keepFocus={p.keepFocus} />
+        {messages}
         <div className="challenge-actions">
           <button type="button" className="row pixel-button main-action" onClick={props.onBack}>
             {UI_TEXT.back}
           </button>
         </div>
-        <JumpOutcome
-          id={outcomeId}
-          challenge={challenge}
-          day={day}
-          tableError={view.error}
-          halfMetres={props.halfMetres}
-        />
+        {outcome}
       </DayColumns>
     );
   }
   return (
     <>
-      <TableMessages view={view} challenge={challenge} today={today} dayEnded={p.dayEnded} keepFocus={p.keepFocus} />
+      {messages}
       <StartColumns
         {...props}
         table={table}

@@ -105,6 +105,18 @@ export function ChoiceList<Choice extends string>(p: {
 /** One step of the volume of the sounds; the original takes any whole number. */
 const VOLUME_STEP = 10;
 
+/** Moves the sensitivity of the steering in use one step; nothing at its ends. */
+export function stepSensitivitySetting(
+  settings: Settings,
+  controls: Steering,
+  by: -1 | 1,
+  onSettings: (change: Partial<Settings>) => void,
+): void {
+  const sensitivity = sensitivityFor(settings.sensitivity, controls);
+  const level = stepSensitivity(sensitivity, by);
+  if (level !== sensitivity) onSettings({ sensitivity: withSensitivity(settings.sensitivity, controls, level) });
+}
+
 /** The volume of one sound set and the button that lets the player hear it. */
 function SoundVolume(p: {
   group: string;
@@ -201,10 +213,7 @@ export function SettingsControls({
   rows = false,
 }: Props) {
   const sensitivity = sensitivityFor(settings.sensitivity, controls);
-  const changeSensitivity = (by: -1 | 1) => {
-    const level = stepSensitivity(sensitivity, by);
-    if (level !== sensitivity) onSettings({ sensitivity: withSensitivity(settings.sensitivity, controls, level) });
-  };
+  const changeSensitivity = (by: -1 | 1) => stepSensitivitySetting(settings, controls, by, onSettings);
   return (
     <>
       {steering && touch && (

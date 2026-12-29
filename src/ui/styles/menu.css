@@ -2,6 +2,13 @@
  * The main menu: its header with the version, language and title, the rows, and the notes under them. Rows take an
  * even share of the height on a phone and scroll when they do not fit; on a computer they stand in two columns.
  */
+/* While the check runs the sign turns, in quarter turns so its pixels stay whole. */
+@keyframes quarter-turns {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
 .screen.menu-screen {
   gap: 0;
 }
@@ -215,12 +222,6 @@
 
 .menu-messages > :not(:empty) ~ :not(:empty) {
   margin-top: 12px;
-}
-
-.quit-note {
-  padding: 10px 12px;
-  border: var(--cursor-frame) solid var(--tone-white);
-  color: var(--tone-white);
 }
 
 .quit-note:focus-visible {

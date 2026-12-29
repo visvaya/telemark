@@ -1,4 +1,19 @@
 /* The screens about the game and installing it, and the text about privacy on its own screen. */
+.privacy-text {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  /* The addresses are long words. */
+  overflow-wrap: anywhere;
+}
+
+.privacy-text p {
+  margin: 4px 0 0;
+  font-size: 15px;
+  line-height: 1.7;
+  color: var(--tone-white);
+}
+
 .info-list {
   display: flex;
   flex-direction: column;

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import type { OpenAttempt } from "../challenge/attempt";
 import { dayStartMs, hillOfDay } from "../challenge/challenge-day";
 import { CHALLENGE, attemptNumber } from "../challenge/challenge-rules";
@@ -7,6 +7,7 @@ import type { DayTable } from "../challenge/protocol";
 import { cleanTeamName } from "../game/team-competition";
 import { OWN_HILLS, type HillChoice } from "../game/hill-choice";
 import { UI_TEXT } from "../text/ui-text";
+import { hillOfTable } from "./challenge-calendar";
 import { failureText } from "./challenge-text";
 import { resultText } from "./challenge-table";
 import type { ChallengeReplay } from "./challenge-replay";
@@ -45,8 +46,10 @@ function tableOn(table: DayTable | null, day: string): DayTable | null {
 /** The hill of a day: from its table when that is loaded, else from the day itself. */
 function hillOf(day: string, table: DayTable | null): HillChoice | undefined {
   const onDay = tableOn(table, day);
+  if (onDay !== null) return hillOfTable(onDay);
   const startMs = dayStartMs(day);
-  const id = onDay?.hillId ?? (startMs === null ? undefined : hillOfDay(startMs).id);
+  if (startMs === null) return undefined;
+  const id = hillOfDay(startMs).id;
   return OWN_HILLS.find((candidate) => candidate.id === id);
 }
 
@@ -118,6 +121,57 @@ interface Props {
   onTable: () => void;
   onWatch: (watched: ChallengeReplay) => void;
   onMenu: () => void;
+}
+
+/** The button that sends a finished jump to the server again. */
+export function ResendButton(p: {
+  busy: boolean;
+  buttonRef: RefObject<HTMLButtonElement | null>;
+  focus: () => void;
+  resend: () => Promise<unknown>;
+}) {
+  return (
+    <button
+      type="button"
+      className="row pixel-button"
+      aria-disabled={p.busy}
+      ref={p.buttonRef}
+      onClick={() => {
+        if (p.busy) return;
+        // Also for a browser that gives a pressed button no focus.
+        p.focus();
+        void p.resend();
+      }}
+    >
+      {T().resend}
+    </button>
+  );
+}
+
+/** The button that starts the next jump of the day, with the attempt it will be. */
+export function StartAttemptButton(p: {
+  primary: boolean;
+  starting: boolean;
+  disabled: boolean;
+  attemptsLeft: number;
+  showValue: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      className={p.primary ? "row pixel-button main-action" : "row pixel-button"}
+      aria-disabled={p.disabled}
+      onClick={p.onClick}
+    >
+      <span className="row-main">
+        <span className="row-text">{p.starting ? T().asking : T().jump}</span>
+      </span>
+      {!p.starting && p.showValue && (
+        <span className="row-value">{T().attemptOf(attemptNumber(p.attemptsLeft), CHALLENGE.ATTEMPTS_PER_DAY)}</span>
+      )}
+    </button>
+  );
 }
 
 /** Copies the result to the clipboard, or says that it could not. */
@@ -229,23 +283,16 @@ function ResultActions(p: {
   return (
     <div className="challenge-result-actions">
       {offerStart && (
-        <button
-          type="button"
-          className="row pixel-button main-action"
-          aria-disabled={p.starting}
+        <StartAttemptButton
+          primary
+          starting={p.starting}
+          disabled={p.starting}
+          attemptsLeft={p.attemptsLeft}
+          showValue
           onClick={() => {
             if (!p.starting) p.onStart();
           }}
-        >
-          <span className="row-main">
-            <span className="row-text">{p.starting ? T().asking : T().jump}</span>
-          </span>
-          {!p.starting && (
-            <span className="row-value">
-              {T().attemptOf(attemptNumber(p.attemptsLeft), CHALLENGE.ATTEMPTS_PER_DAY)}
-            </span>
-          )}
-        </button>
+        />
       )}
       <button
         type="button"
@@ -358,7 +405,7 @@ export function ChallengeResult({
   return (
     <div className="challenge-result">
       <div className="challenge-result-main">
-        <h2 className="screen-subtitle challenge-result-hill">
+        <h2 className="screen-subtitle">
           {model.knownHill === undefined ? "" : UI_TEXT.hillLabel(model.knownHill.name, model.knownHill.kPointM)}
         </h2>
         <p className="note">{T().resultNote(dayText(day), model.attemptsLeft)}</p>
@@ -380,19 +427,12 @@ export function ChallengeResult({
           startError={startError}
         />
         {(waiting || busy) && (
-          <button
-            type="button"
-            className="row pixel-button"
-            aria-disabled={busy}
-            ref={resendRef}
-            onClick={() => {
-              if (busy) return;
-              rescueFocus(() => ownOutcomeRef.current);
-              void challenge.resend();
-            }}
-          >
-            {T().resend}
-          </button>
+          <ResendButton
+            busy={busy}
+            buttonRef={resendRef}
+            focus={() => rescueFocus(() => ownOutcomeRef.current)}
+            resend={challenge.resend}
+          />
         )}
         <AttemptsTable
           rows={model.rows}

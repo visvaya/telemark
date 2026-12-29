@@ -1,9 +1,10 @@
 import { useEffect, useId, useRef } from "react";
 import { daysBetween, dayStartMs, hillOfDay } from "../challenge/challenge-day";
 import type { DayTable } from "../challenge/protocol";
-import { OWN_HILLS } from "../game/hill-choice";
+import { OWN_HILLS, type HillChoice } from "../game/hill-choice";
 import { UI_TEXT } from "../text/ui-text";
 import { FoldHeading } from "./fold-heading";
+import { toggleFold } from "./folds";
 import type { Challenge } from "./use-challenge";
 
 const T = () => UI_TEXT.challenge;
@@ -16,13 +17,18 @@ const dateNamer = (options: Intl.DateTimeFormatOptions): ((day: string) => strin
 const dayNamer = () => dateNamer({ day: "numeric", month: "long" });
 const monthNamer = () => dateNamer({ month: "long" });
 
+/** The hill of a table's day, when the game has it. */
+export function hillOfTable(table: Pick<DayTable, "hillId">): HillChoice | undefined {
+  return OWN_HILLS.find((known) => known.id === table.hillId);
+}
+
 /** The heading of a day's panel: the day, today by its name, and the hill. */
 export function dayHeading(
   { day, hillId }: Pick<DayTable, "day" | "hillId">,
   today: string,
   nameOf = dayNamer(),
 ): string {
-  const hill = OWN_HILLS.find((known) => known.id === hillId);
+  const hill = hillOfTable({ hillId });
   const name = day === today ? T().today : nameOf(day);
   return hill === undefined ? name : T().dayHeading(name, UI_TEXT.hillLabel(hill.name, hill.kPointM));
 }
@@ -173,7 +179,7 @@ export function DayNav({ challenge, firstDay, today, shownDay }: NavProps) {
       <FoldHeading
         open={!folded}
         count={monthOfDay(chosen)}
-        onToggle={() => challenge.setFolded((now) => ({ ...now, calendar: !folded }))}
+        onToggle={() => challenge.setFolded((now) => toggleFold(now, "calendar"))}
       >
         {T().calendar}
       </FoldHeading>

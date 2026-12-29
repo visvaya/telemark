@@ -1,8 +1,7 @@
 import { useRef } from "react";
-import { GAME_VERSION } from "../game/version";
 import { UI_TEXT } from "../text/ui-text";
 import { PrivacyText } from "./privacy-text";
-import { ScreenFrame } from "./screen-frame";
+import { ScreenFrame, versionBar } from "./screen-frame";
 import { useEntryFocus } from "./use-entry-focus";
 
 interface Props {
@@ -15,11 +14,7 @@ export function PrivacyScreen({ onBack, focusOnEntry }: Props) {
   const headingRef = useRef<HTMLHeadingElement>(null);
   useEntryFocus(headingRef, focusOnEntry);
   return (
-    <ScreenFrame
-      title={UI_TEXT.about.privacy.title}
-      headingRef={headingRef}
-      bottom={{ name: UI_TEXT.screenBar.version, value: GAME_VERSION }}
-    >
+    <ScreenFrame title={UI_TEXT.about.privacy.title} headingRef={headingRef} bottom={versionBar()}>
       <PrivacyText />
       <div className="screen-actions">
         <button type="button" className="row pixel-button main-action" onClick={onBack}>

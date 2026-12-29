@@ -1,7 +1,14 @@
 import { useEffect, useLayoutEffect, useRef, type ReactNode, type RefObject } from "react";
+import { GAME_VERSION } from "../game/version";
+import { UI_TEXT } from "../text/ui-text";
 
 /** What the bar under the scrolling content holds: a name and a value, or the main action. */
 type ScreenBar = { readonly name: ReactNode; readonly value: ReactNode } | { readonly action: ReactNode };
+
+/** The bottom bar of a screen that only names the version of the game. */
+export function versionBar(): { name: string; value: string } {
+  return { name: UI_TEXT.screenBar.version, value: GAME_VERSION };
+}
 
 interface Props {
   /** Heading of the screen, unless `header` draws the heading itself (the main menu). */

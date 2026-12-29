@@ -361,6 +361,39 @@ function HillRecordList({ hill, record }: { hill: HillChoice; record: HillRecord
   );
 }
 
+/** The heading, record and content of a hill's details, on the list screen and on their screen of their own. */
+function HillDetails({
+  hill,
+  record,
+  heading: Heading,
+  children,
+}: {
+  hill: HillChoice;
+  record: HillRecord | undefined;
+  heading: "h2" | "h3";
+  children: ReactNode;
+}) {
+  return (
+    <>
+      <Heading className="training-detail-name">
+        <FlagIcon country={hill.country} />
+        <span>{hill.name}</span>
+      </Heading>
+      <HillRecordList hill={hill} record={record} />
+      {children}
+    </>
+  );
+}
+
+/** A note under the training list or a hill's details: what became of the last press. */
+function TrainingMessage({ message }: { message: string }) {
+  return (
+    <p className={message === "" ? "note training-message" : "note error training-message"} role="status">
+      {message}
+    </p>
+  );
+}
+
 /** The actions of a chosen hill: jumping there, its record's replay when there is one, and any note of a refusal. */
 function HillActions({
   hill,
@@ -446,12 +479,7 @@ function DeskHillDetails({
   return (
     <section className="training-details" aria-label={UI_TEXT.hills.selected}>
       {hill !== undefined && (
-        <>
-          <h3 className="training-detail-name">
-            <FlagIcon country={hill.country} />
-            <span>{hill.name}</span>
-          </h3>
-          <HillRecordList hill={hill} record={record} />
+        <HillDetails hill={hill} record={record} heading="h3">
           <HillActions
             hill={hill}
             record={record}
@@ -460,7 +488,7 @@ function DeskHillDetails({
             onWatch={onWatch}
             main={false}
           />
-        </>
+        </HillDetails>
       )}
       <FilesPicker files={files} />
       <div className="training-back">
@@ -631,9 +659,7 @@ export function TrainingScreen({
               onOpenHill={onOpenHill}
               {...listProps}
             />
-            <p className={message === "" ? "note training-message" : "note error training-message"} role="status">
-              {message}
-            </p>
+            <TrainingMessage message={message} />
           </div>
           <DeskHillDetails
             hill={detail}
@@ -662,13 +688,7 @@ export function TrainingScreen({
         onOpenHill={onOpenHill}
         {...listProps}
       />
-      <p
-        key="message"
-        className={message === "" ? "note training-message" : "note error training-message"}
-        role="status"
-      >
-        {message}
-      </p>
+      <TrainingMessage key="message" message={message} />
       <div key="actions" className="training-actions">
         <FilesPicker files={files} />
         <button type="button" className="row pixel-button" onClick={onBack}>
@@ -696,20 +716,15 @@ export function HillDetailsScreen({ hill, record, recordReplays, onPick, onBack,
   const onWatch = (chosen: HillChoice) => setMessage(recordReplays?.onWatch(chosen) ?? "");
   return (
     <ScreenFrame title={UI_TEXT.menu.training} headingRef={headingRef} className="training-screen">
-      <h2 className="training-detail-name">
-        <FlagIcon country={hill.country} />
-        <span>{hill.name}</span>
-      </h2>
-      <HillRecordList hill={hill} record={record} />
-      <div className="training-actions">
-        <HillActions hill={hill} record={record} recordReplays={recordReplays} onPick={onPick} onWatch={onWatch} />
-        <p className={message === "" ? "note training-message" : "note error training-message"} role="status">
-          {message}
-        </p>
-        <button type="button" className="row pixel-button" onClick={onBack}>
-          {UI_TEXT.back}
-        </button>
-      </div>
+      <HillDetails hill={hill} record={record} heading="h2">
+        <div className="training-actions">
+          <HillActions hill={hill} record={record} recordReplays={recordReplays} onPick={onPick} onWatch={onWatch} />
+          <TrainingMessage message={message} />
+          <button type="button" className="row pixel-button" onClick={onBack}>
+            {UI_TEXT.back}
+          </button>
+        </div>
+      </HillDetails>
     </ScreenFrame>
   );
 }

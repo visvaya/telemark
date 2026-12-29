@@ -1,7 +1,6 @@
 import { useRef } from "react";
-import { GAME_VERSION } from "../game/version";
 import { UI_TEXT } from "../text/ui-text";
-import { ScreenFrame } from "./screen-frame";
+import { ScreenFrame, versionBar } from "./screen-frame";
 import { typeset } from "./typeset";
 import { useEntryFocus } from "./use-entry-focus";
 
@@ -16,11 +15,7 @@ export function AboutScreen({ onBack, focusOnEntry }: Props) {
   const headingRef = useRef<HTMLHeadingElement>(null);
   useEntryFocus(headingRef, focusOnEntry);
   return (
-    <ScreenFrame
-      title={UI_TEXT.about.title}
-      headingRef={headingRef}
-      bottom={{ name: UI_TEXT.screenBar.version, value: GAME_VERSION }}
-    >
+    <ScreenFrame title={UI_TEXT.about.title} headingRef={headingRef} bottom={versionBar()}>
       <dl className="info-list">
         {UI_TEXT.about.sections.map((section) => (
           <div key={section.title} className="info-entry">

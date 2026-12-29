@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
 import type { CompetitionKind } from "../game/competition";
-import { ORIGINAL_GAME_URL, GAME_VERSION } from "../game/version";
+import { ORIGINAL_GAME_URL } from "../game/version";
 import { hillOfDay } from "../challenge/challenge-day";
 import { shownHillName } from "../game/hill-choice";
-import { ScreenFrame } from "./screen-frame";
+import { ScreenFrame, versionBar } from "./screen-frame";
 import type { LanguageChoice } from "../storage/save-data";
 import { UI_TEXT } from "../text/ui-text";
 import { placeConsentBar } from "./consent-bar";
@@ -72,7 +72,7 @@ const SERVER_REACHABLE = import.meta.env.MODE !== "single-file";
 
 /** The bottom bar of the menu: the hill of the challenge where there is one, else the version. */
 function menuBottom(hill: ReturnType<typeof hillOfDay>): { name: string; value: string } {
-  if (!SERVER_REACHABLE) return { name: UI_TEXT.screenBar.version, value: GAME_VERSION };
+  if (!SERVER_REACHABLE) return versionBar();
   return { name: UI_TEXT.screenBar.hillOfDay, value: UI_TEXT.hillLabel(shownHillName(hill), hill.kPointM) };
 }
 

@@ -39,7 +39,6 @@ export function useTrainingRoute(p: Options) {
   const [lastHillId, setLastHillId] = useState<string | null>(null);
   const [focusHillId, setFocusHillId] = useState<string | null>(null);
   const onPage = useCallback((group: HillGroup, page: number) => setPages((now) => ({ ...now, [group]: page })), []);
-  const onFocusHillDone = useCallback(() => setFocusHillId(null), []);
   const clearFocus = useCallback(() => setFocusHillId(null), []);
   const recordReplays: RecordReplays = {
     hillIds: p.replays.recordHillIds,
@@ -69,7 +68,7 @@ export function useTrainingRoute(p: Options) {
       lastHillId={lastHillId}
       onLastHill={setLastHillId}
       focusHillId={focusHillId}
-      onFocusHillDone={onFocusHillDone}
+      onFocusHillDone={clearFocus}
       onOpenHill={(hill) => {
         setLastHillId(hill.id);
         setFocusHillId(hill.id);
