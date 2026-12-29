@@ -85,6 +85,8 @@ export interface ConnectionState {
   network: string | null;
   /** The code or the list id this connection came by; checked again when a new player says hello. */
   cameBy: string | null;
+  /** When this connection last sent a chat line; null before the first one. */
+  chatAtMs: number | null;
 }
 
 export type SessionOutcome =
@@ -106,6 +108,7 @@ export const openSession = (
   hello: false,
   network,
   cameBy,
+  chatAtMs: null,
 });
 
 const isFiniteNumber = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
@@ -139,16 +142,19 @@ export function readSession(value: unknown): ConnectionState | null {
   const hello = helloValue === undefined ? typeof player === "string" : helloValue === true;
   const network = networkValue ?? null;
   const cameBy = field(value, "cameBy") ?? null;
+  const chatValue = field(value, "chatAtMs");
+  const chatAtMs = chatValue ?? null;
   if (!(player === null || typeof player === "string") || !isFiniteNumber(openedAtMs) || messages === null) {
     return null;
   }
   if (helloValue !== undefined && typeof helloValue !== "boolean") return null;
   if (network !== null && typeof network !== "string") return null;
   if (cameBy !== null && typeof cameBy !== "string") return null;
+  if (chatAtMs !== null && !isFiniteNumber(chatAtMs)) return null;
   if (phase !== null && !isPlayerPhase(phase)) return null;
   if (phaseRound !== null && !isFiniteNumber(phaseRound)) return null;
   if (lobbyChanges === null) return null;
-  return { player, openedAtMs, messages, phase, phaseRound, lobbyChanges, hello, network, cameBy };
+  return { player, openedAtMs, messages, phase, phaseRound, lobbyChanges, hello, network, cameBy, chatAtMs };
 }
 
 /** Whether a connection has been silent for too long in a running round: its last ping (or its start) is old. */
@@ -172,6 +178,7 @@ export const closeSession = (session: ConnectionState): ConnectionState => ({
   phaseRound: null,
   lobbyChanges: [],
   network: null,
+  chatAtMs: null,
 });
 
 /** Whether the connection has not yet sent too many messages in the window. */

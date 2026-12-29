@@ -39,6 +39,15 @@ const command = (room: MultiplayerRoom, ws: FakeWebSocket, message: object, atMs
   vi.setSystemTime(atMs);
   return room.webSocketMessage(ws, JSON.stringify(message));
 };
+/** Sets the rows the room has left to `left`, for the turns that only renew a low room. */
+const setRowsLeft = (ctx: Parameters<typeof storedRecord>[0], left: number): void => {
+  const state = storedRecord(ctx);
+  if (state === null) throw new TypeError("no stored room");
+  const meter = state["meter"];
+  if (!isRecord(meter)) throw new TypeError("no stored meter");
+  const next = { ...state, meter: { ...meter, granted: Number(meter["spent"]) + left } };
+  ctx.database.prepare("UPDATE room SET content = ? WHERE id = 1").run(JSON.stringify(next));
+};
 const sequence = async <T>(
   items: readonly T[],
   run: (item: T, index: number) => Promise<void>,
@@ -162,6 +171,37 @@ describe("chat lines in a room", () => {
     expect(chatOf(host).filter((line) => field(line, "text") === "off")).toEqual([]);
   });
 
+  it("sends the kept lines only to a player who was in the room before hello", async () => {
+    const { ctx, room, host, guest } = await twoPlayers();
+    await say(room, guest, "before you came", T0 + 100);
+    await command(room, host, { type: "access", access: "open" }, T0 + 200);
+    const late = await connect(ctx, room, T0 + 300);
+    await hello(room, late, "C".repeat(43), "Ewa", T0 + 300);
+    expect(chatOf(late)).toEqual([]);
+    await room.webSocketClose(guest, 1000, "bye");
+    const back = await connect(ctx, room, T0 + 400);
+    await hello(room, back, KEY2, "Ola", T0 + 400);
+    expect(chatOf(back).map((line) => field(line, "text"))).toEqual(["before you came"]);
+  });
+
+  it("drops a banned player's lines from the kept lines", async () => {
+    const { ctx, room, host, guest } = await twoPlayers();
+    await say(room, guest, "from the banned", T0 + 100);
+    await say(room, host, "from the host", T0 + 200);
+    await command(room, host, { type: "ban", id: "p2" }, T0 + 300);
+    await room.webSocketClose(host, 1000, "bye");
+    const back = await connect(ctx, room, T0 + 400);
+    await hello(room, back, KEY1, "Ala", T0 + 400);
+    expect(chatOf(back).map((line) => field(line, "text"))).toEqual(["from the host"]);
+  });
+
+  it("sends a chat line only once when the room is low on rows", async () => {
+    const { ctx, room, host, guest } = await twoPlayers();
+    setRowsLeft(ctx, ROOM.LOW_ROWS - 1);
+    await say(room, guest, "only once", T0 + 100);
+    expect(chatOf(host).map((line) => field(line, "text"))).toEqual(["only once"]);
+  });
+
   it("refuses a line after chat was turned off and turns it on again", async () => {
     const { room, host, guest } = await twoPlayers();
     await command(room, host, { type: "chatOn", on: false }, T0 + 100);
@@ -235,17 +275,33 @@ describe("chat memory and storage", () => {
     expect(ctx.alarmMs).toBeNull();
   });
 
-  it("still gives a new code when only chat has kept the room alive", async () => {
-    const { ctx, room, ws: host } = await joinFirst();
+  it("still gives a new code when only chat has kept the room alive after a restart", async () => {
+    const allowance = testAllowance();
+    const { ctx, room } = await openRoom(allowance);
+    const ws = await connect(ctx, room, T0);
+    await hello(room, ws, KEY1, "Ala", T0);
     const idleEnd = T0 + ROOM.IDLE_ROOM_MS;
     const before = storedRecord(ctx)?.["code"];
-    await say(room, host, "still here", idleEnd - 60_000);
-    await command(room, host, { type: "newCode" }, idleEnd + 1);
+    await say(room, ws, "still here", idleEnd - 60_000);
+    const fresh = new MultiplayerRoom(ctx.restart(true), allowance.env);
+    await command(fresh, ws, { type: "newCode" }, idleEnd + 1);
     expect(storedRecord(ctx)).toMatchObject({ ended: false });
     expect(storedRecord(ctx)?.["code"]).not.toBe(before);
   });
 
-  it("falls back to the stored activity when the object has lost its memory", async () => {
+  it("still makes a hidden room open when only chat has kept it alive after a restart", async () => {
+    const allowance = testAllowance();
+    const { ctx, room } = await openRoom(allowance);
+    const ws = await connect(ctx, room, T0);
+    await hello(room, ws, KEY1, "Ala", T0);
+    const idleEnd = T0 + ROOM.IDLE_ROOM_MS;
+    await say(room, ws, "still here", idleEnd - 60_000);
+    const fresh = new MultiplayerRoom(ctx.restart(true), allowance.env);
+    await command(fresh, ws, { type: "access", access: "open" }, idleEnd + 1);
+    expect(storedRecord(ctx)).toMatchObject({ ended: false, access: "open" });
+  });
+
+  it("keeps the room alive when the object lost its memory after chat", async () => {
     const allowance = testAllowance();
     const { ctx, room } = await openRoom(allowance);
     const ws = await connect(ctx, room, T0);
@@ -253,11 +309,41 @@ describe("chat memory and storage", () => {
     const idleEnd = T0 + ROOM.IDLE_ROOM_MS;
     await say(room, ws, "in memory", idleEnd - 60_000);
     const fresh = new MultiplayerRoom(ctx.restart(true), allowance.env);
-    // This object has no memory of the chat: an alarm at the stored idle time ends the room.
     vi.setSystemTime(idleEnd);
     await fresh.alarm();
+    expect(ctx.deleted).toBe(0);
+    expect(storedRecord(ctx)).toMatchObject({ ended: false });
+    expect(ctx.alarmMs).toBe(idleEnd - 60_000 + ROOM.IDLE_ROOM_MS);
+  });
+
+  it("lets the room end at its stored idle time when the chat writer has gone", async () => {
+    const allowance = testAllowance();
+    const { ctx, room } = await openRoom(allowance);
+    const host = await connect(ctx, room, T0);
+    await hello(room, host, KEY1, "Ala", T0);
+    const guest = await connect(ctx, room, T0 + 10);
+    await hello(room, guest, KEY2, "Ola", T0 + 10);
+    const idleEnd = T0 + ROOM.IDLE_ROOM_MS;
+    await say(room, guest, "my time goes with me", T0 + 30_000);
+    await room.webSocketClose(guest, 1000, "bye");
+    vi.setSystemTime(idleEnd);
+    await room.alarm();
     expect(ctx.deleted).toBe(1);
     expect(ctx.alarmMs).toBeNull();
+  });
+
+  it("schedules no settle for a chat line after the object lost its memory", async () => {
+    const allowance = testAllowance();
+    const { ctx, room } = await openRoom(allowance);
+    const ws = await connect(ctx, room, T0);
+    await hello(room, ws, KEY1, "Ala", T0);
+    await settleBackground(ctx);
+    await settleBackground(ctx);
+    const fresh = new MultiplayerRoom(ctx.restart(true), allowance.env);
+    const settleSpy = vi.spyOn(allowance.list.remote, "settle");
+    await say(fresh, ws, "no list call", T0 + 100);
+    await settleBackground(ctx);
+    expect(settleSpy).not.toHaveBeenCalled();
   });
 
   it("refuses no chat and still works after the object loses its memory", async () => {
@@ -317,6 +403,33 @@ describe("the leader's tools and system events", () => {
     expect(third.closeCalls.at(-1)?.code).toBe(ROOM_CLOSE_CODES.banned);
     await command(room, guest, { type: "leave" }, T0 + 60);
     expect(eventsOf(guest).filter((one) => field(one, "kind") === "left")).toEqual([]);
+  });
+
+  it("sends the host event when the alarm takes the lead from a lost leader or passes it", async () => {
+    const taken = await twoPlayers();
+    await taken.room.webSocketClose(taken.host, 1000, "bye");
+    vi.setSystemTime(T0 + 10 + ROOM.LEADER_TAKEOVER_MS);
+    await taken.room.alarm();
+    expect(eventsOf(taken.guest).filter((one) => field(one, "kind") === "host")).toEqual([
+      { type: "event", kind: "host", id: "p2", name: "Ola" },
+    ]);
+
+    const passed = await twoPlayers();
+    await command(passed.room, passed.guest, { type: "ready", ready: true }, T0 + 1000);
+    vi.setSystemTime(T0 + 1000 + ROOM.LEADER_PASS_MS);
+    await passed.room.alarm();
+    expect(eventsOf(passed.host).filter((one) => field(one, "kind") === "host")).toEqual([
+      { type: "event", kind: "host", id: "p2", name: "Ola" },
+    ]);
+  });
+
+  it("sends a host event only once when the message leaves the room low on rows", async () => {
+    const { ctx, room, host, guest } = await twoPlayers();
+    setRowsLeft(ctx, ROOM.LOW_ROWS);
+    await command(room, host, { type: "handOver", id: "p2" }, T0 + 100);
+    expect(eventsOf(guest).filter((one) => field(one, "kind") === "host")).toEqual([
+      { type: "event", kind: "host", id: "p2", name: "Ola" },
+    ]);
   });
 
   it("tells the others when a player leaves, and never sends to the one who left", async () => {
@@ -384,15 +497,22 @@ describe("the leader's tools and system events", () => {
   });
 
   it("counts chatOn, silence and places as lobby changes of one connection", async () => {
-    const { room, host } = await twoPlayers();
-    const times = [
-      ...Array.from({ length: 15 }, (_value, i) => T0 + 100 + i),
-      ...Array.from({ length: 15 }, (_value, i) => T0 + 10_115 + i),
+    const kinds = [
+      (i: number) => ({ type: "chatOn", on: i % 2 === 1 }),
+      (i: number) => ({ type: i % 2 === 0 ? "silence" : "unsilence", id: "p2" }),
+      (i: number) => ({ type: "places", places: i % 2 === 0 ? 7 : 8 }),
     ];
-    await sequence(times, (at, i) => command(room, host, { type: "chatOn", on: i % 2 === 1 }, at));
-    expect(host.closeCalls).toEqual([]);
-    await command(room, host, { type: "chatOn", on: false }, T0 + 10_200);
-    expect(host.closeCalls.at(-1)?.code).toBe(ROOM_CLOSE_CODES.renew);
-    expect(host.closeCalls.at(-1)?.reason).toBe("renew");
+    await sequence(kinds, async (messageOf) => {
+      const { room, host } = await twoPlayers();
+      const times = [
+        ...Array.from({ length: 15 }, (_value, i) => T0 + 100 + i),
+        ...Array.from({ length: 15 }, (_value, i) => T0 + 10_115 + i),
+      ];
+      await sequence(times, (at, i) => command(room, host, messageOf(i), at));
+      expect(host.closeCalls).toEqual([]);
+      await command(room, host, messageOf(30), T0 + 10_200);
+      expect(host.closeCalls.at(-1)?.code).toBe(ROOM_CLOSE_CODES.renew);
+      expect(host.closeCalls.at(-1)?.reason).toBe("renew");
+    });
   });
 });

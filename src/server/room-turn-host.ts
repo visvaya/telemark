@@ -1,5 +1,6 @@
 import { nextWakeMs, viewFor, type RoomState } from "../multiplayer/room";
 import type { ServerMessage } from "../multiplayer/room-protocol";
+import { ROOM, utcDayOf } from "../multiplayer/room-rules";
 import { HELLO_DEADLINE_MS, phaseOfSession, type ConnectionState } from "./room-session";
 import type { RoomOperation } from "./room-list-actions";
 import { takeClose, type Turn, type TurnConnection } from "./room-turn";
@@ -92,7 +93,7 @@ export type AppliedTurn =
   | { kind: "missing"; conns: TurnConnection[]; nowMs: number }
   | { kind: "ended"; turn: Turn; stored: RoomState; nowMs: number }
   | { kind: "hardStop"; turn: Turn; nowMs: number }
-  | { kind: "done" };
+  | { kind: "done"; settle: boolean };
 
 export type Operation = RoomOperation;
 
@@ -119,4 +120,21 @@ export function flushClose(original: TurnConnection): TurnConnection {
 
 export function flushCloses(turn: Turn): Turn {
   return { ...turn, conns: turn.conns.map((conn) => flushClose(conn)) };
+}
+
+/** Gives the day the unspent rows of a room whose grant is of today, after its deletion. */
+export async function returnUnspentRows(
+  allowance: () => { readonly returnRows: (rows: number, day: number, nowMs: number) => Promise<void> },
+  meter: RoomState["meter"],
+  nowMs: number,
+  logError: (error: unknown) => void,
+): Promise<void> {
+  if (meter.day !== utcDayOf(nowMs)) return;
+  const unspent = meter.granted - meter.spent - ROOM.DELETE_ROWS;
+  if (unspent < ROOM.RETURN_MIN_ROWS) return;
+  try {
+    await allowance().returnRows(unspent, meter.day, nowMs);
+  } catch (error) {
+    logError(error);
+  }
 }

@@ -50,7 +50,9 @@ The numbers are in `src/multiplayer/room-rules.ts`.
     act of the leader starts the 60 s again.
   - Nobody is connected: the lead stays; whoever returns first leads when the leader's 30 s are over. When the last
     player leaves by themselves, the room ends at once.
-  - A new leader takes over everything, bans and the code included.
+  - A new leader takes over everything, bans and the code included, and their own silence is lifted. A stand-in who
+    hands the lead over keeps the claims of the others and gives none to the one who hands over, so a lost leader
+    may still take the lead back within five minutes.
 - A room plays two rounds on one hill, 90 seconds each. The leader chooses the hill in the lobby and starts each
   round, except for the automatic next round above. A player who joins after a round has started waits for the
   next one and scores nothing in the running one.
@@ -82,24 +84,30 @@ The numbers are in `src/multiplayer/room-rules.ts`.
   a jump with no distance or a negative sum counts 0 for that round.
 - Chat lines are sent in every phase, also by a player waiting for the next round. A `chat` message carries `text`:
   after cleaning it has at most `ROOM.CHAT_MAX_CHARS` (120) characters, counted as Unicode code points so a surrogate
-  pair is never cut; control, bidirectional and zero-width characters are removed and white space is made single
-  spaces. Every script a player may write in stays. Nothing left is refused as `badText`. The word filter of names
+  pair is never cut; control characters, default ignorable characters (except U+FE0F after an emoji and U+200D
+  between emoji) and U+2800 are removed, white space is made single spaces, and the line is trimmed after cutting.
+  Every script a player may write in stays. Nothing left is refused as `badText`. The word filter of names
   (`src/challenge/name-check.ts`) replaces a forbidden word with asterisks, and addresses of web pages and e-mail
-  are replaced as well; the line is still sent. The server sends every line to all players in the room with the
-  sender's short id, the name the room keeps then, a `number` that grows by one and the server's time `nowMs`; only
-  players in the room receive it, never a connection without `hello` or one that was replaced, removed or banned.
-  One player may send at most `ROOM.CHAT_RATE_LIMIT` (5) lines in `ROOM.CHAT_RATE_WINDOW_MS` (10 s); the next is
-  refused as `chatTooFast` and the connection stays open. Nothing of the chat goes into the database or a log: a
-  line writes no row, sets no alarm that writes one and does not make the room settle with the list. The last
-  `ROOM.CHAT_HISTORY` (30) lines live in the object's memory only, sent to a player who says `hello`; losing them is
-  fine. A line counts as activity for the idle end (see "Server" below).
+  are replaced as well, with labels in any script and IP addresses and ports included; the line is still sent. The
+  server sends every line to all players in the room with the sender's short id, the name the room keeps then, a
+  `number` that grows by one and the server's time `nowMs`; only players in the room receive it, never a connection
+  without `hello` or one that was replaced, removed or banned. One player may send at most `ROOM.CHAT_RATE_LIMIT`
+  (5) lines in `ROOM.CHAT_RATE_WINDOW_MS` (10 s); the next is refused as `chatTooFast` and the connection stays
+  open. Nothing of the chat goes into the database or a log: a line writes no row, sets no alarm that writes one and
+  does not make the room settle with the list. The last `ROOM.CHAT_HISTORY` (30) lines live in the object's memory
+  only; only a player who was in the room before this `hello` gets them, never somebody new, above all when a
+  hidden room is made open. The object loses its memory after about 10 s without an event, so the kept lines usually
+  fill only a short gap; the game keeps its own lines on the page. A ban drops the banned player's lines from the
+  kept ones. A line counts as activity for the idle end while the sender's connection stays open (see "Server"
+  below).
 - The leader may turn the chat off and on with `chatOn` (`on`, on by default; `chatOn` is in the state and every
   view). When it is off, a line is refused as `chatOff` and the kept lines in memory are dropped. The leader may
   silence a player by short id (`silence`) and undo it (`unsilence`); the player's lines are refused as `silenced`
   and the silence holds when the player's connection is lost and they come back. The view shows `silenced` on each
   player. The leader may hand the room to another connected player (`handOver`, by short id); a disconnected or
-  absent player is refused as `notInRoom`, the leader cannot hand over to themselves (`notSelf`), and the list
-  follows the leader's name. `chatOn`, `silence`, `unsilence`, `handOver` and `places` are changes of the lobby and
+  absent player is refused as `notInRoom`, the leader cannot hand over to themselves (`notSelf`), the list
+  follows the leader's name, and the claims of others stay while the one who hands over gets none. `chatOn`,
+  `silence`, `unsilence`, `handOver` and `places` are changes of the lobby and
   acts of the leader, like the other leader tools.
 - Somebody coming, leaving, being removed, being banned and somebody leading now go as system events, never as
   text: `{ "type": "event", "kind": "joined" | "left" | "removed" | "banned" | "host", "id": "<short id>",
@@ -134,7 +142,7 @@ The numbers are in `src/multiplayer/room-rules.ts`.
 | `src/server/room-storage.ts` | the only writer of the room object: its row, its alarm and its deletion |
 | `src/server/room-session.ts` | what one connection may do: hello, hashing, size and message limits, phase and lobby budget |
 | `src/server/room-connections.ts` | the decisions about connections that need no host, including which events change the lobby |
-| `src/server/room-chat.ts` | the chat's memory only: kept lines, per-player rate, growing number and last activity |
+| `src/server/room-chat.ts` | the chat's memory only: kept lines, per-player rate and growing number |
 | `src/server/room-turn.ts` | one event's turn over a room's state and connections, as plain values |
 | `src/server/room-turn-host.ts` | sending view, chat and event messages, closing and alarming for one turn |
 | `src/server/allowance-store.ts` | the rules of the one allowance object: grants, day key, HMAC and day end |
@@ -158,7 +166,7 @@ The numbers are in `src/multiplayer/room-rules.ts`.
 
 The list object is changed by one operation only: `settle(want, nowMs)`. `want` says everything the list should know of one room: its id, its code candidates in order of preference, its owner or null, its listed row or null; or that the room is gone. In one synchronous commit it makes the list say exactly that: one active claim of the room with the code in force (the room's own retired claim of it becomes active again, and its other active claim is retired), the owner, and the row replaced or absent; for a room that is gone, no active claim and no row. It is idempotent: when the list already says it, it writes nothing. The answer tells the code in force, or why not: `taken` when no candidate is free, `listFull` when a new row would pass 500 rows, or `ownerBusy` when a key's earlier room still lives (only for a room the list does not know yet). A refusal writes nothing. The calls of one room come one at a time, so the last one holds, whatever its revision. A row that would be dropped at once, because nobody has joined its room in time, counts as no row. The time of a row is the one the room stored (`listedReportedAtMs`), so a renewal is a difference and a repeat writes no row. The room's state is the truth; the list follows it and nothing else repairs the list.
 
-A room object keeps in memory only what it last settled successfully, unknown after a start. After every turn, and on the first event or alarm after a start, when that differs from what the stored state wants, it calls `settle` with the state read just before the call, one call at a time. So each wake from hibernation costs one call to the list object, for a hidden room too; it writes nothing when the list is right, but counts among the account's requests of the day. A failure leaves it unknown, so the next event or alarm tries again, through a new stub each time; there are no pending flags, retries or report marks. When a write to the list is caused by a change of the room, the one meta row it will write is charged to the room's meter in the same room write that stores the change, unless the room has no rows for it while keeping its deletion reserve: then the report waits, its stored last reported revision shows it is not yet sent, and it is paid on a later writing turn with rows. A room whose row was never reported this way does not settle that row. Rows are settled through `ctx.waitUntil`, outside the turn, so a report does not hold back the next message; a failed settlement is logged and leaves the list to the next event or alarm.
+A room object keeps in memory only what it last settled successfully, unknown after a start. After every turn except one of only chat, and on the first event or alarm after a start, when that differs from what the stored state wants, it calls `settle` with the state read just before the call, one call at a time. So each wake from hibernation costs one call to the list object, for a hidden room too; it writes nothing when the list is right, but counts among the account's requests of the day. A failure leaves it unknown, so the next event or alarm tries again, through a new stub each time; there are no pending flags, retries or report marks. When a write to the list is caused by a change of the room, the one meta row it will write is charged to the room's meter in the same room write that stores the change, unless the room has no rows for it while keeping its deletion reserve: then the report waits, its stored last reported revision shows it is not yet sent, and it is paid on a later writing turn with rows. A room whose row was never reported this way does not settle that row. Rows are settled through `ctx.waitUntil`, outside the turn, so a report does not hold back the next message; a failed settlement is logged and leaves the list to the next event or alarm.
 
 The API draws a random id and candidate codes and calls `create` on the room object. The room first stores itself with its idle alarm, then settles; so a claim never exists without a room whose alarm releases it. If a later candidate was chosen, the state is stored with it before the answer. A refused or failed claim ends and deletes the room, and the API answers as now (`listFull`, `inRoom`, `failed`). Before a code is drawn the API takes a grant of `ROOM.MAKE_ROOM_ROWS` (12) rows for the network from the allowance; it covers making the room (4), the list's claim of its code and first row (3), a later candidate's row (1), and its later deletion including the list's removal (4). Nobody can join before the claim, since only the maker's answer tells the id or the code; a join by a guessed id is refused, and the request runs under `ctx.waitUntil` in the entry. An object that already holds a room refuses.
 
@@ -187,7 +195,7 @@ Limit bindings of the host apply to a network: an IPv4 address, or an IPv6 `/64`
   lines a minute, each to at most 16 players, so at most 7,680 chat messages a minute. Counting every client
   message, 16 players × 20 messages per 10 s × 6 = 1,920 messages a minute can each cause at most one view and one
   event or chat line to each of the 16 players (61,440), plus one answer to the sender and at most 30 kept lines to
-  a newcomer: fewer than 65,000 messages a minute, and the lobby change limit cuts state changes to 30 a minute
+  a returning player: fewer than 65,000 messages a minute, and the lobby change limit cuts state changes to 30 a minute
   per connection.
 - `access` and `newCode` together: 5 in 10 minutes for the room, kept in its state; the next is refused as `tooOften` without closing.
 - Rows of all rooms and the list: one object, `RoomAllowance`, reached by the fixed name `ROOM_ALLOWANCE_NAME` in `src/server/allowance-store.ts`. For the current UTC day it grants rows to each network: at most `ROOM.MAX_NETWORK_ROWS_PER_DAY` (10,000) for one network and at most `ROOM.MAX_ROWS_PER_DAY` (50,000) for all networks together. The day's total is kept in the day's row and checked first; a refusal by the total reads that row and no other. A grant reads the same rows whatever the number of networks; a test compares 1 with 5,000. The rows the allowance itself writes for a grant are part of the total, so the total covers them. Outside it are: the deletion of the day's rows once it is over, one for each network, at most about 4,200 because every grant takes at least 12 of the 50,000; the alarm of a room that has no rows left and still cannot be deleted, about four a day; and the deletion of a room whose row cannot be read, with its alarms when that fails. They fit in the host's daily limit of 100,000 beside a usual day of the daily challenge, which shares it, but not beside one in which strangers use up the limits of both. A grant that would pass either limit writes nothing and is refused as `dayFull` (503), told apart from `tooMany` (429). A failure of the allowance object is answered as `failed` (500); nobody gets in for free. A grant that carries an earlier day than the stored day counts in the stored day and never wipes a newer one. A room that ends gives the unspent rows of today's grant back to the day's total after it has deleted everything, in one call that writes one row; below `ROOM.RETURN_MIN_ROWS` (20) it is not worth it. The return does not change any network's own count, the total never goes below what was really written, and a return for an earlier day is ignored.
@@ -270,13 +278,17 @@ the deletion of a row that cannot be read.
 A connection's `phase` in a round lives in its WebSocket attachment; a `phase` message writes no row. A message
 over 17,000 bytes (the size of a jump plus the JSON around it) closes the connection, and so does more than 20
 messages in 10 seconds. Chat is the exception among messages that change nothing stored: it writes no row, sets no
-alarm that writes one and never causes a call to the list. Its lines, their numbers, the last activity and each
-player's rate live only in the room object's memory (`src/server/room-chat.ts`); a player who says `hello` gets the
-last 30 lines kept there, in any phase, and loses nothing but that history when the object restarts. After a
-restart the numbers begin at 1 again, so a line is known by its number and time together. The alarm is
-where chat activity meets the idle end without a row: when the alarm rings it compares its time with the last chat
-line held in memory, wakes again at that time plus `ROOM.IDLE_ROOM_MS` instead of ending, and an object that lost
-its memory has no such time and falls back to the stored `lastActivityMs`. Chat off drops the kept lines. A second connection of the same player replaces the first, which is closed with a code of
+alarm that writes one and never causes a call to the list. Its lines, their numbers and each player's rate live
+only in the room object's memory (`src/server/room-chat.ts`); a player who was in the room before this `hello` gets
+the last 30 lines kept there, in any phase, never a newcomer, and loses nothing but that history when the object
+restarts. The object loses its memory after about 10 s without an event, so the kept lines usually fill only a short
+gap; the game keeps its own lines on the page. After a restart the numbers begin at 1 again, so a line is known by
+its number and time together. The time of the last chat line of a connection is kept in that connection's
+attachment (`chatAtMs`, null before the first line), not in the room's row; the alarm and the idle check read the
+latest over the open connections, so a room stays alive after the object lost its memory as long as the writer is
+still connected. When the alarm rings it compares its time with that latest chat time, wakes again at that time
+plus `ROOM.IDLE_ROOM_MS` instead of ending, and without one falls back to the stored `lastActivityMs`. A sender who
+disconnects takes their time with them. Chat off drops the kept lines and a ban drops the banned player's lines. A second connection of the same player replaces the first, which is closed with a code of
 its own. `webSocketMessage` awaits nothing but reading and hashing what arrived, and only `hello` needs the
 asynchronous hash; a queue kept per socket in memory makes sure a `leave`, `ready` or `jump` that arrived before a
 close is handled before it. Whether a player is connected follows from the open sockets and their attachments,
@@ -335,7 +347,8 @@ cannot be read is replaced by the next write, not a failure of every settle.
 The player's key is hashed as soon as the `hello` arrives; the key itself is never stored and never logged. A
 message handler that fails is caught and logged without the message's content; the stored state is not rolled
 back. No chat text, line, number, rate or history is stored in the row or in a log: the chat lives only in the
-object's memory, and a logged failure carries only the error's name and stack places. A failed `send` ends only that connection, the others still get their message, and the state stays. The
+object's memory, and only the time of a connection's last line is in its attachment; a logged failure carries only
+the error's name and stack places. A failed `send` ends only that connection, the others still get their message, and the state stays. The
 player's network address is used only for the rate limits, the allowance grant and a keyed HMAC for a room's network
 ban: it is never stored with the room, never put in a socket tag and never logged; the room keeps only the keyed
 hash under its own random key, which goes with the room. The allowance keeps each network only as an HMAC under its

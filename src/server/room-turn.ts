@@ -1,7 +1,14 @@
 import { CHALLENGE_REVISION } from "../challenge/challenge-rules";
 import { challengeHill, checkJump, type JumpCheck } from "../challenge/jump-check";
 import { decide, type RoomDeps, type RoomEvent, type RoomState } from "../multiplayer/room";
-import type { ChatLineMessage, NoticeMessage, RoomNotice, ServerMessage } from "../multiplayer/room-protocol";
+import type {
+  ChatContent,
+  ChatLineMessage,
+  NoticeMessage,
+  RoomNotice,
+  RoomRefusal,
+  ServerMessage,
+} from "../multiplayer/room-protocol";
 import { decodeInputs } from "../storage/input-codec";
 import type { ChatMemory } from "./room-chat";
 import { isLobbyChange } from "./room-connections";
@@ -88,6 +95,18 @@ const hasOpenSocket = (turn: Turn, player: string): boolean => turn.conns.some((
 export const connectionOf = (turn: Turn, ws: WebSocket): TurnConnection | null =>
   turn.conns.find((conn) => conn.ws === ws) ?? null;
 
+/** The latest chat time over the open connections, or 0 when none; a connection that ends takes its time with it. */
+export function chatActivityOf(conns: readonly TurnConnection[], extra: ConnectionState | null = null): number {
+  let latest = 0;
+  for (const conn of conns) {
+    if (conn.ended || !conn.open || conn.session === null) continue;
+    const at = conn.session.chatAtMs;
+    if (at !== null && at > latest) latest = at;
+  }
+  if (extra !== null && extra.chatAtMs !== null && extra.chatAtMs > latest) latest = extra.chatAtMs;
+  return latest;
+}
+
 /** The turn with one connection replaced by `conn`, matched by its socket. */
 const withConnection = (turn: Turn, conn: TurnConnection): Turn => ({
   ...turn,
@@ -166,39 +185,37 @@ export interface TurnOptions {
   readonly expectedCode?: string;
 }
 
-const roomDepsAt = (
-  nowMs: number,
-  newSeed: number,
-  listFull = false,
-  listFailed = false,
-  expectedCode?: string,
-  activityAtMs = 0,
-): RoomDeps => ({
+interface TurnDepsOptions {
+  readonly listFull?: boolean;
+  readonly listFailed?: boolean;
+  readonly expectedCode?: string;
+  readonly activityAtMs?: number;
+}
+
+const roomDepsAt = (nowMs: number, newSeed: number, options: TurnDepsOptions = {}): RoomDeps => ({
   nowMs,
   newSeed,
   revision: CHALLENGE_REVISION,
   checkJump: checkRoomJump,
   isHill: (hillId) => challengeHill(hillId) !== null,
   framesOf: (inputs) => decodeInputs(inputs)?.length ?? null,
-  listFull,
-  listFailed,
-  ...(expectedCode === undefined ? {} : { expectedCode }),
-  activityAtMs,
+  listFull: options.listFull === true,
+  listFailed: options.listFailed === true,
+  ...(options.expectedCode === undefined ? {} : { expectedCode: options.expectedCode }),
+  activityAtMs: options.activityAtMs ?? 0,
 });
 
 /** Decides one event on a state without a turn, for a check before an asynchronous list operation. */
 export const previewDecide = (state: RoomState, event: RoomEvent, nowMs: number, activityAtMs: number) =>
-  decide(state, event, roomDepsAt(nowMs, 0, false, false, undefined, activityAtMs));
-
-const activityOf = (host: TurnHost): number => host.chat.lastActivityMs() ?? 0;
+  decide(state, event, roomDepsAt(nowMs, 0, { activityAtMs }));
 
 const decideTurn = (turn: Turn, event: RoomEvent, host: TurnHost, listFull = false): Turn => {
   const result = decide(
     turn.state,
     event,
-    roomDepsAt(turn.nowMs, host.newSeed(), listFull, false, undefined, activityOf(host)),
+    roomDepsAt(turn.nowMs, host.newSeed(), { listFull, activityAtMs: chatActivityOf(turn.conns) }),
   );
-  return withState(turn, result.state);
+  return withNoticeResult(withState(turn, result.state), result.notices);
 };
 
 function disconnectIfAlone(turn: Turn, player: string, host: TurnHost, lostAt?: number): Turn {
@@ -241,10 +258,11 @@ function applyHello(
 ): Turn {
   const event = outcome.event;
   if (event.type !== "hello") return turn;
+  const wasPlayer = turn.state.players.some((player) => player.id === event.player);
   const result = decide(
     turn.state,
     event,
-    roomDepsAt(turn.nowMs, host.newSeed(), false, false, undefined, activityOf(host)),
+    roomDepsAt(turn.nowMs, host.newSeed(), { activityAtMs: chatActivityOf(turn.conns) }),
   );
   let next = withNoticeResult(withState(turn, result.state, false), result.notices);
   const conn = connectionOf(next, ws);
@@ -260,7 +278,7 @@ function applyHello(
     next = endConnectionTurn(next, other.ws, host, { code: ROOM_CLOSE_CODES.replaced, reason: "replaced" });
   }
   const joined = connectionOf(next, ws);
-  if (joined !== null) {
+  if (joined !== null && wasPlayer) {
     for (const line of host.chat.history()) next = withSend(next, joined, line);
   }
   return withBroadcast(next);
@@ -276,6 +294,18 @@ function closeTargetConnections(turn: Turn, targetId: string, reason: "removed" 
     next = endConnectionTurn(next, conn.ws, host, { code, reason });
   }
   return next;
+}
+
+function acceptedChat(
+  host: TurnHost,
+  event: Extract<RoomEvent, { type: "chat" }>,
+  content: ChatContent,
+  refused: RoomRefusal | null,
+  nowMs: number,
+): { refused: RoomRefusal | null; line: ChatLineMessage | null } {
+  if (refused !== null) return { refused, line: null };
+  const line = host.chat.accept(event.player, content, nowMs);
+  return line === null ? { refused: "chatTooFast", line: null } : { refused, line };
 }
 
 function applyJoined(
@@ -294,21 +324,19 @@ function applyJoined(
   const result = decide(
     turn.state,
     event,
-    roomDepsAt(
-      turn.nowMs,
-      host.newSeed(),
-      options.listFull === true,
-      options.listFailed === true,
-      options.expectedCode,
-      activityOf(host),
-    ),
+    roomDepsAt(turn.nowMs, host.newSeed(), {
+      listFull: options.listFull === true,
+      listFailed: options.listFailed === true,
+      ...(options.expectedCode === undefined ? {} : { expectedCode: options.expectedCode }),
+      activityAtMs: chatActivityOf(turn.conns),
+    }),
   );
-  let refused = result.refused;
-  let chatLine: ChatLineMessage | null = null;
-  if (refused === null && result.chat !== undefined && event.type === "chat") {
-    chatLine = host.chat.accept(event.player, result.chat, turn.nowMs);
-    if (chatLine === null) refused = "chatTooFast";
-  }
+  const accepted =
+    event.type === "chat" && result.chat !== undefined
+      ? acceptedChat(host, event, result.chat, result.refused, turn.nowMs)
+      : { refused: result.refused, line: null };
+  const refused = accepted.refused;
+  const chatLine = accepted.line;
   let next = turn;
   let session = outcome.state;
   const current = connectionOf(next, ws);
@@ -333,10 +361,12 @@ function applyJoined(
     session = { ...session, phase: event.phase, phaseRound: event.round };
     if (event.phase !== event.from) next = withBroadcast(next);
   }
+  if (chatLine !== null) session = { ...session, chatAtMs: turn.nowMs };
   const conn = connectionOf(next, ws) ?? current;
   next = withConnection(next, withSession(conn, session));
   if (event.type === "rematch") next = withoutPhases(next);
   if (event.type === "chatOn" && !result.state.chatOn) host.chat.drop();
+  if (event.type === "ban") host.chat.dropOf(event.id);
   if (result.state !== next.state) next = withState(next, result.state);
   next = withNoticeResult(next, result.notices);
   if (chatLine !== null) next = withNotices(next, [chatLine]);

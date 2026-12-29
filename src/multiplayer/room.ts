@@ -25,9 +25,11 @@ import {
 } from "./room-leader";
 import {
   chatOnEvent,
+  connectedPlayer,
   handOverEvent,
   isLobbyEvent,
   placesEvent,
+  renewActivity,
   silenceEvent,
   targetPlayer,
   unsilenceEvent,
@@ -286,16 +288,6 @@ function withPlayer(state: RoomState, id: string, change: (player: RoomPlayer) =
 }
 
 const listedContent = (state: RoomState): string => JSON.stringify(listedFieldsOf(state));
-
-function connectedPlayer(state: RoomState, id: string): RoomPlayer | null {
-  const player = state.players.find((one) => one.id === id);
-  return player?.connected === true ? player : null;
-}
-
-/** Renews the room's activity time when a minute has passed since the last renewal; otherwise keeps the state. */
-function renewActivity(state: RoomState, nowMs: number): RoomState {
-  return nowMs - state.lastActivityMs >= ROOM.ACTIVITY_RENEW_MS ? { ...state, lastActivityMs: nowMs } : state;
-}
 
 const isBannedKey = (state: RoomState, player: string): boolean => state.bans.some((ban) => ban.player === player);
 
@@ -717,13 +709,8 @@ function tickEvent(state: RoomState, deps: RoomDeps): RoomDecision {
   return { state: next, refused: null };
 }
 
-/** Whether an accepted event is an act of the leader that restarts the sixty seconds. */
-function isLeaderAct(event: RoomEvent): boolean {
-  return isLobbyEvent(event.type);
-}
-
 function touchLeaderAct(state: RoomState, event: RoomEvent, before: RoomState, nowMs: number): RoomState {
-  if (!isLeaderAct(event) || !("player" in event) || event.player !== before.hostId) return state;
+  if (!isLobbyEvent(event.type) || !("player" in event) || event.player !== before.hostId) return state;
   if (state.phase === "between") return { ...state, leaderActAtMs: nowMs, nextRoundAtMs: nowMs + ROOM.NEXT_ROUND_MS };
   if (state.phase === "lobby" || state.phase === "finished") {
     const others = state.players.filter((player) => player.id !== state.hostId && player.connected && player.ready);

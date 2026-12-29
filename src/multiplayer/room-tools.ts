@@ -28,10 +28,11 @@ const LOBBY_EVENTS: ReadonlySet<RoomEvent["type"]> = new Set([
 /** Whether an accepted event of this kind changes the lobby itself and is an act of the leader. */
 export const isLobbyEvent = (type: RoomEvent["type"]): boolean => LOBBY_EVENTS.has(type);
 
-const connectedPlayer = (state: RoomState, id: string): RoomPlayer | null => {
+/** The connected player with this id, or null when absent or disconnected. */
+export function connectedPlayer(state: RoomState, id: string): RoomPlayer | null {
   const player = state.players.find((one) => one.id === id);
   return player?.connected === true ? player : null;
-};
+}
 
 /** The target of a leader's tool addressed by short id; refuses one who is not in the room or is the leader. */
 export function targetPlayer(
@@ -47,8 +48,10 @@ export function targetPlayer(
   return { player: target };
 }
 
-const activityRenewed = (state: RoomState, nowMs: number): RoomState =>
-  nowMs - state.lastActivityMs >= ROOM.ACTIVITY_RENEW_MS ? { ...state, lastActivityMs: nowMs } : state;
+/** Renews the room's activity time when a minute has passed since the last renewal; otherwise keeps the state. */
+export function renewActivity(state: RoomState, nowMs: number): RoomState {
+  return nowMs - state.lastActivityMs >= ROOM.ACTIVITY_RENEW_MS ? { ...state, lastActivityMs: nowMs } : state;
+}
 
 function ifLeader(state: RoomState, event: { player: string }): RoomRefusal | null {
   if (connectedPlayer(state, event.player) === null) return "notInRoom";
@@ -64,7 +67,7 @@ export function chatOnEvent(
   const denied = ifLeader(state, event);
   if (denied !== null) return { state, refused: denied };
   if (state.chatOn === event.on) return { state, refused: null };
-  return { state: activityRenewed({ ...state, chatOn: event.on }, nowMs), refused: null };
+  return { state: renewActivity({ ...state, chatOn: event.on }, nowMs), refused: null };
 }
 
 export function silenceEvent(
@@ -79,7 +82,7 @@ export function silenceEvent(
     state.silenced.length >= ROOM.MAX_SILENCED
       ? state.silenced.slice(state.silenced.length - ROOM.MAX_SILENCED + 1)
       : state.silenced;
-  return { state: activityRenewed({ ...state, silenced: [...kept, target.player.id] }, nowMs), refused: null };
+  return { state: renewActivity({ ...state, silenced: [...kept, target.player.id] }, nowMs), refused: null };
 }
 
 export function unsilenceEvent(
@@ -91,7 +94,7 @@ export function unsilenceEvent(
   if ("refused" in target) return { state, refused: target.refused };
   if (!state.silenced.includes(target.player.id)) return { state, refused: null };
   return {
-    state: activityRenewed({ ...state, silenced: state.silenced.filter((id) => id !== target.player.id) }, nowMs),
+    state: renewActivity({ ...state, silenced: state.silenced.filter((id) => id !== target.player.id) }, nowMs),
     refused: null,
   };
 }
@@ -104,8 +107,9 @@ export function handOverEvent(
   const target = targetPlayer(state, event.player, event.id);
   if ("refused" in target) return { state, refused: target.refused };
   if (!target.player.connected) return { state, refused: "notInRoom" };
+  const kept = state.reclaims.filter((claim) => claim.player !== event.player && claim.player !== target.player.id);
   return {
-    state: activityRenewed(withLeader(state, target.player.id, nowMs, { clearClaims: true }), nowMs),
+    state: renewActivity(withLeader({ ...state, reclaims: kept }, target.player.id, nowMs), nowMs),
     refused: null,
   };
 }
@@ -124,5 +128,5 @@ export function placesEvent(
   }
   if (places < state.players.length) return { state, refused: "badPlaces" };
   if (places === state.places) return { state, refused: null };
-  return { state: activityRenewed({ ...state, places }, nowMs), refused: null };
+  return { state: renewActivity({ ...state, places }, nowMs), refused: null };
 }

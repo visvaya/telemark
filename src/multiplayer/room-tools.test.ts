@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { createRoom, viewFor, type RoomState } from "./room";
 import { ROOM } from "./room-rules";
-import { HILL, T0, act, helloEvent, idOf, roomWith, depsAt, newRoom } from "./test-support/room-fixtures";
+import { HILL, T0, act, helloEvent, idOf, keyOf, roomWith, newRoom } from "./test-support/room-fixtures";
 
 const noticeOf = (result: ReturnType<typeof act>) => result.notices ?? [];
 
@@ -89,6 +89,39 @@ describe("the leader's tools", () => {
     expect(act(state, { type: "handOver", player: "hash:nobody", id: "p3" }, T0 + 4).refused).toBe("notInRoom");
   });
 
+  it("lifts the silence of a player who becomes leader by takeover or hand over", () => {
+    let taken = roomWith(["Ala", "Ola", "Ewa"]);
+    taken = act(taken, { type: "silence", player: host, id: "p2" }, T0 + 1).state;
+    taken = act(taken, { type: "disconnect", player: host }, T0 + 2).state;
+    taken = act(taken, { type: "tick" }, T0 + 2 + ROOM.LEADER_TAKEOVER_MS).state;
+    expect(taken.hostId).toBe(second);
+    expect(taken.silenced).not.toContain(second);
+    expect(act(taken, { type: "chat", player: second, text: "now I lead" }).refused).toBeNull();
+    expect(viewFor(taken, second, T0 + 2 + ROOM.LEADER_TAKEOVER_MS).players[1]?.silenced).toBe(false);
+
+    let handed = roomWith(["Ala", "Ola", "Ewa"]);
+    handed = act(handed, { type: "silence", player: host, id: "p3" }, T0 + 1).state;
+    handed = act(handed, { type: "handOver", player: host, id: "p3" }, T0 + 2).state;
+    expect(handed.hostId).toBe(third);
+    expect(handed.silenced).not.toContain(third);
+    expect(act(handed, { type: "chat", player: third, text: "now I lead" }).refused).toBeNull();
+  });
+
+  it("keeps the claims of others when a stand-in hands over, and gives none to the one who hands over", () => {
+    let state = roomWith(["Ala", "Ola", "Ewa"]);
+    state = act(state, { type: "disconnect", player: host }, T0 + 1000).state;
+    state = act(state, { type: "tick" }, T0 + 1000 + ROOM.LEADER_TAKEOVER_MS).state;
+    expect(state.hostId).toBe(second);
+    expect(state.reclaims).toContainEqual({ player: host, lostAtMs: T0 + 1000 });
+    const handed = act(state, { type: "handOver", player: second, id: "p3" }, T0 + 32_000);
+    expect(handed.refused).toBeNull();
+    expect(handed.state.hostId).toBe(third);
+    expect(handed.state.reclaims).toContainEqual({ player: host, lostAtMs: T0 + 1000 });
+    expect(handed.state.reclaims.some((claim) => claim.player === second)).toBe(false);
+    const back = act(handed.state, helloEvent(keyOf(1), "Ala"), T0 + 40_000).state;
+    expect(back.hostId).toBe(host);
+  });
+
   it("changes places in the lobby from 2 to 16, never below the players in the room", () => {
     const state = roomWith(["Ala", "Ola", "Ewa"]);
     expect(act(state, { type: "places", player: second, places: 4 }, T0 + 1).refused).toBe("notHost");
@@ -159,7 +192,10 @@ describe("system events", () => {
     const state = newRoom();
     const joined = act(state, helloEvent("key1", "  Ala  "), T0);
     expect(noticeOf(joined)).toEqual([{ kind: "joined", id: "p1", name: "Ala" }]);
-    expect(act(state, helloEvent("key2", "kurwa"), T0 + 1).refused).toBe("badName");
-    expect(depsAt(T0).revision).toBeGreaterThan(0);
+    expect(act(joined.state, helloEvent("key2", "kurwa"), T0 + 1).refused).toBe("badName");
+    const named = act(joined.state, helloEvent("key2", "  Ola  "), T0 + 2);
+    expect(named.refused).toBeNull();
+    expect(named.state.players.map((player) => player.name)).toEqual(["Ala", "Ola"]);
+    expect(noticeOf(named)).toEqual([{ kind: "joined", id: "p2", name: "Ola" }]);
   });
 });

@@ -198,14 +198,11 @@ function blockedSpansIn(chars: readonly FoldedChar[]): TextSpan[] {
   return spans;
 }
 
-/** Forbidden words and parts in a text, as spans of its UTF-16 offsets; the daily names and chat share this. */
-export function findBlockedSpans(text: string): TextSpan[] {
-  const folded = foldWithPlace(text);
-  const spans = [...blockedSpansIn(folded), ...blockedSpansIn(withLookalikes(folded))].toSorted(
-    (a, b) => a.start - b.start || a.end - b.end,
-  );
+/** Sorts spans by their place and joins the ones that overlap or touch. */
+export function mergeSpans(spans: readonly TextSpan[]): TextSpan[] {
+  const ordered = [...spans].toSorted((a, b) => a.start - b.start || a.end - b.end);
   const merged: TextSpan[] = [];
-  for (const span of spans) {
+  for (const span of ordered) {
     const last = merged.at(-1);
     if (last !== undefined && span.start <= last.end) {
       merged[merged.length - 1] = { start: last.start, end: Math.max(last.end, span.end) };
@@ -214,6 +211,12 @@ export function findBlockedSpans(text: string): TextSpan[] {
     }
   }
   return merged;
+}
+
+/** Forbidden words and parts in a text, as spans of its UTF-16 offsets; the daily names and chat share this. */
+export function findBlockedSpans(text: string): TextSpan[] {
+  const folded = foldWithPlace(text);
+  return mergeSpans([...blockedSpansIn(folded), ...blockedSpansIn(withLookalikes(folded))]);
 }
 
 /** Whether a name may stand in the public table. It is a filter against the plain cases, not against effort. */

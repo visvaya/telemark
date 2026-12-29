@@ -14,6 +14,24 @@ describe("the text of a chat line", () => {
   it("refuses a text of only invisible characters", () => {
     expect(prepared("\u200B\u200C\u200D\u2060\uFEFF\u202E\u2066\u0000\u034F")).toBeNull();
     expect(() => prepared("\u200B")).not.toThrow();
+    for (const text of ["\uFE0F", "\u3164", "\u115F", "\u2800", "\uFE0F\u3164\u115F\u2800"]) {
+      expect(prepared(text)).toBeNull();
+    }
+  });
+
+  it("removes default ignorable characters and U+2800 but keeps emoji selectors and joiners", () => {
+    expect(prepared("a\u3164b")).toBe("ab");
+    expect(prepared("a\u2800b")).toBe("ab");
+    expect(prepared("ku\u3164rwa")).toBe("*****");
+    expect(prepared("\u2764\uFE0F")).toBe("\u2764\uFE0F");
+    expect(prepared("\u{1F468}\u200D\u{1F469}\u200D\u{1F467}")).toBe("\u{1F468}\u200D\u{1F469}\u200D\u{1F467}");
+    expect(prepared("a\u200Db")).toBe("ab");
+    expect(prepared("a\uFE0F")).toBe("a");
+  });
+
+  it("trims after cutting the line to 120 characters", () => {
+    const line = prepared(`${"a".repeat(ROOM.CHAT_MAX_CHARS - 1)} b`);
+    expect(line).toBe("a".repeat(ROOM.CHAT_MAX_CHARS - 1));
   });
 
   it("removes a right-to-left override and other bidirectional characters", () => {
@@ -54,6 +72,35 @@ describe("the text of a chat line", () => {
     expect(prepared("https://example.com/a?b=1")).toBe("*************************");
     expect(prepared("write jan.k@example.com today")).toBe("write ***************** today");
     expect(prepared("Ala.Jan is fine")).toBe("******* is fine");
+  });
+
+  it("replaces addresses of any script, with underscores, full-width forms, IP addresses and ports", () => {
+    expect(prepared("кремль.рф")).toBe("*".repeat(9));
+    expect(prepared("allegró.pl")).toBe("*".repeat(10));
+    expect(prepared("zażółć.com")).toBe("*".repeat(10));
+    expect(prepared("_example.com")).toBe("*".repeat(12));
+    expect(prepared("__discord.gg/abc__")).toBe("*".repeat(18));
+    expect(prepared("ｅｘａｍｐｌｅ．ｃｏｍ")).toBe("*".repeat(11));
+    expect(prepared("1.2.3.4")).toBe("*".repeat(7));
+    expect(prepared("1.2.3.4:8080")).toBe("*".repeat(12));
+  });
+
+  it("keeps ordinary numbers and punctuation as they are", () => {
+    for (const text of ["125.5 m", "3.5", "1.200", "o 12.30", "...", "nie...tak", "np. tak", "v0.49.3"]) {
+      expect(prepared(text)).toBe(text);
+    }
+  });
+
+  it("handles hostile address-like strings in linear time", () => {
+    for (const text of [
+      "a.".repeat(60),
+      "a@".repeat(60),
+      "a.a".repeat(40),
+      `${"a".repeat(60)}@${"b.".repeat(29)}`,
+      ".".repeat(120),
+    ]) {
+      expect(prepared(text)).not.toBeUndefined();
+    }
   });
 
   it("keeps an address at the length limit replaced with the whole line", () => {

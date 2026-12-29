@@ -49,6 +49,7 @@ import {
   type SocketState,
 } from "./room-session";
 import {
+  chatActivityOf,
   connectionOf,
   createTurn,
   endConnection,
@@ -72,6 +73,7 @@ import {
   flushAttachments,
   flushClose,
   flushCloses,
+  returnUnspentRows,
   sendMessage,
   viewPhaseFor,
   type AppliedTurn,
@@ -97,6 +99,7 @@ const randomAllowanceKey = (): string => hexOf(crypto.getRandomValues(new Uint8A
 
 /** A fresh random room id: 16 bytes as lowercase hex. */
 const randomRoomId = (): string => hexOf(crypto.getRandomValues(new Uint8Array(16)));
+
 /** One day of the challenge with its database. A class because the host keeps state only in instances of one. */
 export class ChallengeDay extends DurableObject {
   readonly #store: DayStore;
@@ -214,7 +217,7 @@ export class MultiplayerRoom extends DurableObject {
       settleStored: (paid) => this.#link.settleStored(paid),
       random: (below) => evenBelow(randomUint32, below),
       now: () => Date.now(),
-      activityAtMs: () => this.#chat.lastActivityMs() ?? 0,
+      activityAtMs: () => chatActivityOf(this.#connections()),
     };
     this.ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair(PING_TEXT, PING_RESPONSE));
   }
@@ -482,25 +485,13 @@ export class MultiplayerRoom extends DurableObject {
     this.ctx.waitUntil(this.#link.settleStored());
   }
 
-  /** Gives the day the unspent rows of a room whose grant is of today, after its deletion. */
-  async #returnUnspent(meter: RoomState["meter"], nowMs: number): Promise<void> {
-    if (meter.day !== utcDayOf(nowMs)) return;
-    const unspent = meter.granted - meter.spent - ROOM.DELETE_ROWS;
-    if (unspent < ROOM.RETURN_MIN_ROWS) return;
-    try {
-      await this.#allowance().returnRows(unspent, meter.day, nowMs);
-    } catch (error) {
-      logFailure(error, true);
-    }
-  }
-
   #alarmAt(
     state: RoomState,
     nowMs: number,
     conns: readonly TurnConnection[],
     extra: ConnectionState | null = null,
   ): number | null {
-    return alarmTimeOf(state, nowMs, conns, extra, isSocketOpen, this.#chat.lastActivityMs());
+    return alarmTimeOf(state, nowMs, conns, extra, isSocketOpen, chatActivityOf(conns, extra));
   }
 
   /** Commits list work to the room's meter before the list is asked. */
@@ -552,7 +543,7 @@ export class MultiplayerRoom extends DurableObject {
       await this.#endRoom(applied.turn, applied.turn.stored, applied.nowMs);
       return false;
     }
-    return true;
+    return applied.settle;
   }
 
   #applyTurn(op: Operation, context: ListTurnContext, tasks: Promise<void>[]): AppliedTurn {
@@ -585,7 +576,9 @@ export class MultiplayerRoom extends DurableObject {
     }
     if (turn.state.ended) return { kind: "ended", turn, stored: turn.stored, nowMs };
     const isChat = op.kind === "message" && op.arrival.kind === "message" && op.arrival.message.type === "chat";
-    const first = this.#finishTurn(turn, op.kind === "alarm", context, tasks, isChat && turn.state === turn.stored);
+    const onlyChat = isChat && turn.state === turn.stored;
+    const beforeState = turn.state;
+    const first = this.#finishTurn(turn, op.kind === "alarm", context, tasks, onlyChat);
     if (first.hardStop) return { kind: "hardStop", turn: first.turn, nowMs };
     turn = first.turn;
     if (handledWs !== null && turn.state.phase !== "round" && isLow(turn.state, today)) {
@@ -594,7 +587,7 @@ export class MultiplayerRoom extends DurableObject {
       turn = renewed.turn;
     }
     if (turn.state.ended) return { kind: "ended", turn, stored: turn.stored, nowMs };
-    return { kind: "done" };
+    return { kind: "done", settle: !onlyChat || turn.state !== beforeState };
   }
 
   #applyMessage(
@@ -607,17 +600,17 @@ export class MultiplayerRoom extends DurableObject {
   ): { turn: Turn; handledWs: WebSocket; done: null } | { turn: Turn; handledWs: null; done: AppliedTurn } {
     const conn = connectionOf(turn, op.ws);
     if (conn === null || !conn.open || conn.ended) {
-      return { turn, handledWs: null, done: { kind: "done" } };
+      return { turn, handledWs: null, done: { kind: "done", settle: true } };
     }
     const leaves = op.arrival.kind === "message" && op.arrival.message.type === "leave";
     if (oldOutsideRound && op.arrival.kind !== "hello" && !leaves) {
       this.#renewRaw(turn, op.ws, nowMs);
-      return { turn, handledWs: null, done: { kind: "done" } };
+      return { turn, handledWs: null, done: { kind: "done", settle: true } };
     }
     const result = onMessageTurn(turn, op.ws, op.arrival, this.#turnHost, context.options ?? {});
     if (result.roundStarted && (oldOutsideRound || !coversRound(result.turn.state))) {
       this.#renewRaw(reconciled, op.ws, nowMs);
-      return { turn: result.turn, handledWs: null, done: { kind: "done" } };
+      return { turn: result.turn, handledWs: null, done: { kind: "done", settle: true } };
     }
     return { turn: result.turn, handledWs: op.ws, done: null };
   }
@@ -671,7 +664,7 @@ export class MultiplayerRoom extends DurableObject {
       const leader = first.turn.conns.find((conn) => conn.open && !conn.ended && conn.session?.player === leaderId);
       if (leader !== undefined) this.#renewRaw(first.turn, leader.ws, nowMs);
     }
-    return { kind: "done" };
+    return { kind: "done", settle: true };
   }
 
   async #handleMissing(conns: TurnConnection[], op: Operation, nowMs: number): Promise<void> {
@@ -777,7 +770,7 @@ export class MultiplayerRoom extends DurableObject {
     }
     broadcastNotices(next, failed);
     if (next.broadcast || committed.changed) broadcastTurn(next, failed);
-    const flushed = flushCloses({ ...next, sends: [], broadcast: false });
+    const flushed = flushCloses({ ...next, sends: [], notices: [], broadcast: false });
     return this.#endFailedSends(flushed, failed, context, tasks);
   }
 
@@ -863,7 +856,12 @@ export class MultiplayerRoom extends DurableObject {
       await this.#recordEndFailure(this.#storage.read() ?? ended, nowMs);
       throw error;
     }
-    await this.#returnUnspent(ended.meter, nowMs);
+    await returnUnspentRows(
+      () => this.#allowance(),
+      ended.meter,
+      nowMs,
+      (error) => logFailure(error, true),
+    );
   }
 }
 

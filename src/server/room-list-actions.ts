@@ -31,7 +31,7 @@ export interface ListHost {
   settleStored: (paid?: boolean) => Promise<boolean>;
   random: (below: number) => number;
   now: () => number;
-  /** The latest activity kept in memory only; 0 when none. */
+  /** The latest chat activity over the open connections; 0 when none. */
   activityAtMs: () => number;
 }
 

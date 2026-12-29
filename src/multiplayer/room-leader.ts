@@ -35,9 +35,11 @@ export function withLeader(state: RoomState, id: string, nowMs: number, change: 
     reclaims = [...reclaims.filter((claim) => claim.player !== change.claim?.player), change.claim];
   }
   const lostAt = nextLeader?.connected === true ? null : (change.lostAtMs ?? nowMs);
+  const silenced = state.silenced.includes(id) ? state.silenced.filter((player) => player !== id) : state.silenced;
   return {
     ...state,
     hostId: id,
+    silenced,
     leaderLostAtMs: lostAt,
     leaderTakeoverAtMs: lostAt === null ? null : lostAt + ROOM.LEADER_TAKEOVER_MS,
     reclaims,

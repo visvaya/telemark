@@ -124,3 +124,69 @@ describe("the names of the table", () => {
     expect(new Set(words).size).toBe(words.length);
   });
 });
+
+/** A small seeded generator, so a failure can be replayed from its seed. */
+function generator(seed: number) {
+  let state = seed >>> 0;
+  return (below: number): number => {
+    state = (Math.imul(state, 1_103_515_245) + 12_345) >>> 0;
+    return (state >>> 8) % below;
+  };
+}
+
+describe("the two word filters together", () => {
+  it("holds isNameAllowed equal to findBlockedSpans finding nothing over generated strings", () => {
+    const pieces = [...BLOCKED_WORDS, ...BLOCKED_PARTS, "k u r w a", "h1tler", "1488", "Ala", "Ola"];
+    const chars = [
+      "a",
+      "z",
+      "\u0105",
+      "\u017c",
+      "\u0430",
+      "\u043a",
+      "\u03b1",
+      "\u03c9",
+      "\u4e2d",
+      "\u6587",
+      "\u0645",
+      "0",
+      "1",
+      "3",
+      "4",
+      "5",
+      "7",
+      "!",
+      " ",
+      ".",
+      "-",
+      "_",
+      "*",
+    ];
+    const randomChars = (rand: (below: number) => number): string => {
+      let text = "";
+      const length = rand(16);
+      for (let i = 0; i < length; i++) text += chars[rand(chars.length)] ?? "a";
+      return text;
+    };
+    const randomPieces = (rand: (below: number) => number): string => {
+      let text = "";
+      const count = 1 + rand(4);
+      for (let i = 0; i < count; i++) {
+        if (rand(3) === 0) text += " ";
+        text += pieces[rand(pieces.length)] ?? "kurwa";
+        if (rand(3) === 0) text += " ";
+      }
+      return text;
+    };
+    for (let seed = 1; seed <= 60; seed++) {
+      const rand = generator(seed);
+      for (let index = 0; index < 30; index++) {
+        const text = rand(3) === 0 ? randomChars(rand) : randomPieces(rand);
+        expect({ text, allowed: isNameAllowed(text) }).toEqual({
+          text,
+          allowed: findBlockedSpans(text).length === 0,
+        });
+      }
+    }
+  });
+});

@@ -1,7 +1,7 @@
 import type { ChatContent, ChatLineMessage } from "../multiplayer/room-protocol";
 import { ROOM } from "../multiplayer/room-rules";
 
-/** What the room keeps in memory only of the chat: the last lines, each player's rate and the last activity. */
+/** What the room keeps in memory only of the chat: the last lines and each player's rate. */
 export interface ChatMemory {
   /** A new line for this player, or null when they passed the rate limit; a line is kept in memory only. */
   accept: (player: string, content: ChatContent, nowMs: number) => ChatLineMessage | null;
@@ -9,14 +9,13 @@ export interface ChatMemory {
   history: () => readonly ChatLineMessage[];
   /** Drops the kept lines, as when the leader turns chat off. */
   drop: () => void;
-  /** When a chat line was last accepted, for the idle end; null before one in this object's memory. */
-  lastActivityMs: () => number | null;
+  /** Drops the kept lines of one player, by short id, as when the leader bans them. */
+  dropOf: (id: string) => void;
 }
 
 export function createChatMemory(): ChatMemory {
   let lines: ChatLineMessage[] = [];
   let number = 0;
-  let lastAt: number | null = null;
   const recent = new Map<string, number[]>();
   const prune = (nowMs: number): void => {
     for (const [player, times] of recent) {
@@ -41,13 +40,14 @@ export function createChatMemory(): ChatMemory {
       };
       recent.set(player, [...times, nowMs]);
       lines = [...lines, line].slice(-ROOM.CHAT_HISTORY);
-      lastAt = nowMs;
       return line;
     },
     history: () => lines,
     drop: () => {
       lines = [];
     },
-    lastActivityMs: () => lastAt,
+    dropOf: (id) => {
+      lines = lines.filter((line) => line.id !== id);
+    },
   };
 }
