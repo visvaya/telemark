@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { chatEvent } from "./room-chat";
+import type { RoomState } from "./room";
 import { ROOM } from "./room-rules";
 import { T0, act, idOf, roomWith } from "./test-support/room-fixtures";
 
@@ -101,6 +102,10 @@ describe("the text of a chat line", () => {
     expect(prepared("example.com.1")).toBe("***********.1");
     expect(prepared("example.com.-")).toBe("***********.-");
     expect(prepared("example.xn--p1ai")).toBe("*".repeat(16));
+    for (const dot of [0x3002, 0xff61].map((code) => String.fromCodePoint(code))) {
+      expect(prepared(`example${dot}com`)).toBe("*".repeat(11));
+      expect(prepared(`好的${dot}谢谢`)).toBe(`好的${dot}谢谢`);
+    }
     expect(prepared("m.in.pl")).toBe("*".repeat(7));
   });
 
@@ -131,22 +136,29 @@ describe("the text of a chat line", () => {
   });
 });
 
+/** Both players jump the round that runs. */
+const jumps = (state: RoomState): RoomState =>
+  [host, second].reduce(
+    (now, player) => act(now, { type: "jump", player, round: now.round, inputs: "ok" }, T0 + 10).state,
+    state,
+  );
+
+const start = (state: RoomState): RoomState =>
+  act(state, { type: "start", player: host }, T0 + 10, { newSeed: 7 }).state;
+
 describe("a chat message in a room", () => {
   it("works in every phase and carries the sender's short id and name", () => {
-    let state = roomWith(["Ala", "Ola"]);
-    for (const phase of ["lobby", "round", "between", "finished"]) {
-      if (phase !== "lobby") {
-        state = act(state, { type: "start", player: host }, T0 + 10, { newSeed: 7 }).state;
-        state = act(state, { type: "jump", player: host, round: state.round, inputs: "ok" }, T0 + 10).state;
-        if (phase === "finished") {
-          state = act(state, { type: "jump", player: second, round: state.round, inputs: "ok" }, T0 + 10).state;
-        }
-      }
-      const before = state;
+    const lobby = roomWith(["Ala", "Ola"]);
+    const round = start(lobby);
+    const between = jumps(round);
+    const finished = jumps(start(between));
+    const states = [lobby, round, between, finished];
+    expect(states.map((state) => state.phase)).toEqual(["lobby", "round", "between", "finished"]);
+    for (const state of states) {
       const result = chatEvent(state, { type: "chat", player: second, text: "  Hello  " });
       expect(result.refused).toBeNull();
       expect(result.chat).toEqual({ id: "p2", name: "Ola", text: "Hello" });
-      expect(result.state).toBe(before);
+      expect(result.state).toBe(state);
     }
   });
 

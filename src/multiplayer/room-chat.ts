@@ -58,6 +58,10 @@ interface FoldedChar {
   readonly end: number;
 }
 
+/** The full stop of Chinese and Japanese, which a browser reads as the dot of an address. */
+const WIDE_DOT = "\u3002";
+const isLatinOrDigit = (char: FoldedChar | undefined): boolean => char !== undefined && /[a-z0-9]/.test(char.ch);
+
 /** NFKC and small letters, keeping where every folded character came from. */
 function foldAddress(text: string): FoldedChar[] {
   const folded: FoldedChar[] = [];
@@ -68,7 +72,12 @@ function foldAddress(text: string): FoldedChar[] {
     for (const ch of normal) folded.push({ ch, start: offset, end });
     offset = end;
   }
-  return folded;
+  // Between other scripts it only ends a sentence.
+  return folded.map((char, at) =>
+    char.ch === WIDE_DOT && isLatinOrDigit(folded[at - 1]) && isLatinOrDigit(folded[at + 1])
+      ? { ...char, ch: "." }
+      : char,
+  );
 }
 
 const spanOf = (chars: readonly FoldedChar[], start: number, end: number): TextSpan => ({
