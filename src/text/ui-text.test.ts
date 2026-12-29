@@ -201,8 +201,6 @@ describe("interface texts", () => {
 
   it("names the button of a replay's row after its action and the replay", () => {
     expect(UI_TEXT.replays.rowAction("Usuń", "Ćwiczebna K90")).toBe("Usuń: Ćwiczebna K90");
-    // While it asks, the button's name is the question about that replay, read as one sentence.
-    expect(UI_TEXT.replays.confirmRemoveRow("Ćwiczebna K90")).toBe("Na pewno usunąć powtórkę Ćwiczebna K90?");
   });
 
   it("tells how long after its end the jumps of a day can be watched", () => {
@@ -213,13 +211,6 @@ describe("interface texts", () => {
 
   it("names every own hill as its spec does", () => {
     expect(UI_TEXT.ownHills).toEqual(Object.fromEntries(OWN_HILL_SPECS.map((hill) => [hill.id, hill.name])));
-  });
-
-  it("asks about several replays with the right form of the word", () => {
-    expect(UI_TEXT.replays.confirmRemoveSelected(1)).toBe("Na pewno usunąć 1 powtórkę?");
-    expect(UI_TEXT.replays.confirmRemoveSelected(3)).toBe("Na pewno usunąć 3 powtórki?");
-    expect(UI_TEXT.replays.confirmRemoveSelected(5)).toBe("Na pewno usunąć 5 powtórek?");
-    expect(UI_TEXT.replays.confirmRemoveSelected(22)).toBe("Na pewno usunąć 22 powtórki?");
   });
 
   it("reads out a podium entry with the wins in the right form of the word", () => {

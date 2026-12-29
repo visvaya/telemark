@@ -5,6 +5,8 @@ const plural = pluralIn("nb");
 const competitions = (count: number): string => `${count} renn`;
 const wins = (count: number): string => `${count} ${plural(count, { one: "seier", other: "seire" })}`;
 const replayCount = (count: number): string => `${count} ${plural(count, { one: "reprise", other: "repriser" })}`;
+const dayCount = (count: number): string => `${count}\u00a0${plural(count, { one: "dag", other: "dager" })}`;
+const minuteCount = (count: number): string => `${count}\u00a0${plural(count, { one: "minutt", other: "minutter" })}`;
 
 const TELEMARK = "Telemark er et nedslag med det ene beinet foran det andre.";
 
@@ -17,8 +19,6 @@ const mouseSteps = (letters: boolean): readonly string[] => [
   `Når stilkarakterene kommer, klikker du med venstre knapp${letters ? " (eller trykker R)" : ""} og går videre til neste hopp. Når hopperen har stanset på sletta, ${letters ? "viser tasten P reprisen av hoppet, og S beholder det" : "kan du se og beholde hoppet i menyen"}. I reprisen kan Mellomrom eller et klikk på bildet sette den på pause og starte den igjen.`,
   "Esc åpner menyen med innstillingene og denne veiledningen; spillet står da stille. Fullskjerm slår du på i menyen eller med F11 i nettleseren.",
 ];
-
-const CONFIRM_REMOVE = "Vil du virkelig slette?";
 
 export const messages: Messages = {
   appName: "Telemark",
@@ -155,7 +155,6 @@ export const messages: Messages = {
   },
 
   competition: {
-    kind: "Type renn",
     kinds: { individual: "Individuelt", team: "Lag" },
     teams: "Lag",
     teamName: (number) => `Lag ${number}`,
@@ -243,7 +242,6 @@ export const messages: Messages = {
     next: (name) => `Neste: ${name} hopper`,
     nextRound: "Neste omgang",
     menu: "Meny",
-    abandon: "Avbryt rennet",
     leaveJump: "Forlat konkurransen",
 
     abandonQuestion: "Gå ut av rennet?",
@@ -291,7 +289,6 @@ export const messages: Messages = {
       name: "Hopper",
       team: "Lag",
       jump: (round) => `${round}. hopp`,
-      total: "Totalt",
       jumper: "Hopper",
       loss: "Avstand",
       distance: "Distanse",
@@ -306,7 +303,6 @@ export const messages: Messages = {
       "Ved poenglikhet står laget med flest seire øverst, deretter teller andreplasser og så videre; er alt likt, avgjør loddtrekning.",
     distance: (distance) => `${distance} m`,
     pointsUnit: "poeng",
-    pointsUnitShort: "p",
     fell: "fall",
     disqualifiedShort: "disk.",
     disqualified: "diskvalifisert",
@@ -323,7 +319,7 @@ export const messages: Messages = {
     skipKey: " (Enter)",
     soloSubtitle: "Ny verdenscup",
     teamSubtitle: "Ny lagcup",
-    soloNote: "Ett renn på hver valgte bakke. Datamotstanderne styres av datamaskinen.",
+    soloNote: "Ett renn på hver valgte bakke. Motstanderne styres av datamaskinen.",
     teamNote: "Ett renn på hver valgte bakke.",
     rules: "Regler",
     remainingHills: "Flere bakker",
@@ -338,7 +334,7 @@ export const messages: Messages = {
     newCompetition: "Nytt renn",
     newCompetitionNote: "lagringen forsvinner først ved start",
     replaceTitle: "Starte et nytt renn?",
-    replaceDelete: (saved) => `lagringen ${saved} slettes`,
+    replaceDelete: (saved) => `lagret renn (${saved}) slettes`,
     levelTitle: "Nivå",
     members: "Hoppere",
     colours: "Farger",
@@ -368,7 +364,6 @@ export const messages: Messages = {
     previousDay: "Forrige",
     nextDay: "Neste",
     dayPast: "Denne dagen er over. Du kan se på tabellen og hoppene.",
-    attemptsLeft: (count: number) => `Forsøk igjen: ${count}`,
     noAttempts: "Dagens forsøk er brukt opp.",
     name: "Navn i tabellen",
     nameMissing: "Et hopp krever et navn til tabellen.",
@@ -391,13 +386,12 @@ export const messages: Messages = {
     },
     tableName: "Tabell",
     placeName: (place: number, name: string) => `${place}. ${name}`,
-    ownName: (name: string) => `${name} (deg)`,
     points: (points: string) => `${points}\u00a0p`,
     empty: "Tabellen er fortsatt tom.",
     watch: "Se",
     watchJump: (name: string) => `Se hoppet: ${name}`,
     keeps: (days: number) =>
-      `Serveren lagrer navnet, hoppet med resultatet, tidspunktene for når det startet og ble sendt, og en kode laget på denne enheten i ${days}\u00a0dager etter hoppdagen. Alle ser navnet og resultatet i tabellen, ved like navn også tre tegn laget av koden, og kan se hoppet når dagen er over. I løpet av dagen teller serveren forsøkene som er brukt med koden. Den spør ikke om e-post eller passord.`,
+      `Serveren lagrer navnet, hoppet med resultatet, tidspunktene for når det startet og ble sendt, og en kode laget på denne enheten i ${dayCount(days)} etter hoppdagen. Alle ser navnet og resultatet i tabellen, ved like navn også tre tegn laget av koden, og kan se hoppet når dagen er over. I løpet av dagen teller serveren forsøkene som er brukt med koden. Den spør ikke om e-post eller passord.`,
     forget: "Slett resultatene mine",
     confirmForget: "Vil du virkelig slette resultatene dine?",
     confirmForgetNote: "De slettes når du velger «Vil du virkelig slette resultatene dine?» en gang til.",
@@ -409,7 +403,7 @@ export const messages: Messages = {
     sending: "Sender hoppet…",
     waiting: {
       kept: (minutes: number) =>
-        `Hoppet venter på å bli sendt. Serveren tar imot det i ${minutes}\u00a0minutter fra forsøket begynte.`,
+        `Hoppet venter på å bli sendt. Serveren tar imot det i ${minuteCount(minutes)} fra forsøket begynte.`,
     },
     resend: "Send igjen",
     pendingFirst: "Det forrige hoppet må komme frem først.",
@@ -417,7 +411,7 @@ export const messages: Messages = {
       "Hoppet startet ikke: ventingen på bommen varte så lenge at serveren ikke lenger ville tatt imot det. Ingen forsøk er brukt.",
     dropped: {
       expired: (minutes: number) =>
-        `Hoppet kunne ikke lagres: det har gått mer enn ${minutes} minutter siden forsøket begynte.`,
+        `Hoppet kunne ikke lagres: det har gått mer enn ${minuteCount(minutes)} siden forsøket begynte.`,
       alreadySent: "Dette forsøket har allerede et lagret hopp.",
       otherRevision: "Hoppet kunne ikke lagres: det kommer fra en annen versjon av spillet enn utfordringen bruker nå.",
       badName: "Hoppet kunne ikke lagres: dette navnet kan ikke stå i tabellen.",
@@ -443,7 +437,7 @@ export const messages: Messages = {
     copyFailed: "Resultatet kunne ikke kopieres: du kan prøve igjen.",
     offlineTitle: "Ingen forbindelse",
     offlineNote: "Resten av spillet virker uten nett.",
-    watchAfter: (minutes: number) => `Hoppene fra denne dagen kan ses ${minutes}\u00a0minutter etter at dagen er over.`,
+    watchAfter: (minutes: number) => `Hoppene fra denne dagen kan ses ${minuteCount(minutes)} etter at dagen er over.`,
     tableOfDay: "Dagens tabell",
     jumperColumn: "Hopper",
     distanceColumn: "Distanse",
@@ -457,8 +451,6 @@ export const messages: Messages = {
 
   replays: {
     title: "Repriser",
-    intro:
-      "Her finner du repriser av bakkerekorder, beholdte og siste hopp og innlastede repriser: .rpl-filer fra DSJ2 og reprisefiler fra dette spillet. Bakkerekorden lagres av seg selv; et annet hopp beholder du i hoppmenyen eller reprisemenyen: «Behold forrige hopp».",
     load: "Last inn repriser",
     needsGame:
       "Re|pri|ser fra DSJ2 tren|ger bak|ke|ne fra DSJ2, og de duk|ker opp når DSJ2-fi|le|ne er las|tet inn på skjer|men «Mer».",
@@ -475,9 +467,6 @@ export const messages: Messages = {
     watch: "Se",
     keep: "Behold",
     remove: "Slett",
-    confirmRemove: CONFIRM_REMOVE,
-    confirmRemoveRow: (replay) => `Vil du virkelig slette reprisen ${replay}?`,
-    usage: (count, used, budget) => `Repriser: ${count}; ${used} av ${budget} er brukt.`,
     removeOldest: "Slett de eldste",
     removeOldestCount: "Hvor mange av de eldste skal slettes (rekordene beholdes)",
     removed: (count) => `Re|pri|ser slet|tet: ${count}.`,
@@ -498,8 +487,6 @@ export const messages: Messages = {
     selectAll: "Velg alle",
     selectNone: "Fjern alle valg",
     exportSelected: "Eksporter",
-    removeSelected: (count) => `Slett valgte (${count})`,
-    confirmRemoveSelected: (count) => `Vil du virkelig slette ${replayCount(count)}?`,
     exportTitle: "Repriser fra Telemark",
     exported: {
       shared: "Filen med re|pri|se|ne er delt.",
@@ -527,11 +514,9 @@ export const messages: Messages = {
       "Dette hop|pet ble gjort i en tid|li|ge|re ut|gave av bak|ken som spil|let ikke len|ger har, så re|pri|sen kan ikke ses. Du kan slet|te den.",
     retiredHill: (hillLabel) => `${hillLabel} (gammel form)`,
     rplExport: "Eksporter .rpl",
-    rplExportLabel: (replay) => `Eksporter til DSJ2-fil (.rpl): ${replay}`,
     rplTitle: "Reprise til DSJ2",
     rplApproximate:
       "I DSJ2 gir det|te hop|pet sam|me re|sul|tat, men hop|pe|rens be|ve|gel|ser (for ek|sem|pel et|ter et fall) kan se litt an|ner|le|des ut.",
-    rplExportSelected: (count) => `Eksporter valgte til .rpl (${count})`,
     rplCheckingMany: (done, all) => `Sjek|ker hopp til DSJ2-fi|ler: ${done} av ${all}…`,
     rplExportedMany: (files, outcome, counts) =>
       [
@@ -567,11 +552,12 @@ export const messages: Messages = {
     rplUnfitDiffers: "Dette hop|pet kan ikke lag|res som .rpl: DSJ2-filen vil|le ha spilt av et an|net hopp.",
     emptyNote: "Bakkerekorden lagres selv. Et annet hopp kan du beholde etter landingen.",
     tidy: "Rydd opp",
-    deleteTitle: (count: number, records: boolean) => `Slette ${replayCount(count)}${records ? " av rekordene" : ""}?`,
+    deleteTitle: (count: number, records: boolean) =>
+      `Slette ${replayCount(count)}${records ? (count === 1 ? " av rekorden" : " av rekordene") : ""}?`,
     deleteNote: "Reprisene av disse hoppene forsvinner. De kan ikke gjenvinnes.",
     toDelete: "Skal slettes",
     leave: "Behold",
-    oldestSummary: (count: number) => `${count} repriser, uten rekorder`,
+    oldestSummary: (count: number) => `${replayCount(count)}, uten rekorder`,
     noSpaceTitle: "Ikke mer plass",
     noSpaceNote: (used: string, budget: string) =>
       `Reprisene bruker ${used} av ${budget}. Dette hoppet er ikke lagret. Slett eldre repriser eller lagre dem til en fil.`,
@@ -632,7 +618,6 @@ export const messages: Messages = {
     },
     labels: {
       sensitivity: "Følsomhet",
-      volume: "Volum",
       hints: "Tips",
       shortcuts: (keys: readonly string[]) => `Taster ${keys.join(", ")}`,
       soundSet: "Sett",
@@ -658,10 +643,7 @@ export const messages: Messages = {
     sensitivityDown: "Lavere følsomhet",
     sensitivityUp: "Høyere følsomhet",
     replays: {
-      group: "Innstillinger for repriser",
       recent: (count) => (count === 0 ? "Lagre de siste hoppene: av" : `Lagre de siste hoppene: ${count}`),
-      maxAge: "Slett repriser eldre enn (dager)",
-      maxSize: "Slett de eldste når reprisene tar mer enn (MB)",
       recordsStay:
         "Begge reglene sletter beholdte og innlastede repriser og de siste hoppene; alderen regnes fra dagen for hoppet. Bakkerekordene slettes ikke.",
       sliderOn: "Glidebryter i reprisen: på",
@@ -919,7 +901,6 @@ export const messages: Messages = {
         "Du drar en tommel opp og ned hvor som helst på skjermen, og hopperen lener seg. Tommelen kan ligge der under hele svevet; du kan også løfte den og legge den ned igjen. Én tommel alene bare lener hopperen i svevet.",
       telemark: `${TELEMARK} Du holder én tommel på skjermen og trykker rett over bakken med den andre tommelen, helst omtrent 0,4 sekunder før nedslaget. Et nytt trykk med den tommelen rett etter det første gir en smal telemark; jo lengre pause, desto bredere.`,
     },
-    competitionTitle: "Renn",
     competition: [
       {
         title: "Rennet",
@@ -1053,7 +1034,6 @@ export const messages: Messages = {
       notYet: "Du kan se og beholde hoppet når hopperen har stanset på sletta.",
       position: "Tidspunkt i reprisen",
       positionValue: (now, total) => `${now} s av ${total} s`,
-      positionShort: (now, total) => `${now} / ${total}\u00a0s`,
       positionAt: (seconds) => `${seconds} s`,
       keptLast: "Forrige hopp er beholdt på skjermen «Repriser».",
       alreadyKept: "Dette hoppet er allerede beholdt.",
@@ -1112,7 +1092,6 @@ export const messages: Messages = {
   hud: {
     playerName: "SPILLER 1",
     newRecord: "NY REKORD PÅ DENNE ENHETEN!",
-    recordNew: (distance) => `NY: ${distance} ｍ`,
     recordOld: (distance, author) =>
       author !== undefined && author !== "" ? `GAMMEL: ${distance} m, ${author}` : `GAMMEL: ${distance} m`,
     recordSave: {

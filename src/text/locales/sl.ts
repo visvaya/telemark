@@ -15,6 +15,14 @@ const pointWord = (count: number): string => plural(count, { one: "točka", two:
 /** Replays as the object of a verb: "izbrisati 1 posnetek, 2 posnetka, 3 posnetke, 5 posnetkov". */
 const replayObject = (count: number): string =>
   plural(count, { one: "posnetek", two: "posnetka", few: "posnetke", other: "posnetkov" });
+const replayName = (count: number): string =>
+  plural(count, { one: "posnetek", two: "posnetka", few: "posnetki", other: "posnetkov" });
+const recordWord = (count: number): string =>
+  plural(count, { one: "rekorda", two: "rekordov", few: "rekordov", other: "rekordov" });
+const dayCount = (count: number): string =>
+  `${count}${NBSP}${plural(count, { one: "dan", two: "dneva", few: "dnevi", other: "dni" })}`;
+const minuteCount = (count: number): string =>
+  `${count}${NBSP}${plural(count, { one: "minuto", two: "minuti", few: "minute", other: "minut" })}`;
 
 const TELEMARK = "Telemark je doskok z eno nogo pomaknjeno pred drugo.";
 
@@ -28,8 +36,6 @@ const mouseSteps = (letters: boolean): readonly string[] => [
   "Esc odpre meni z nastavitvami in temi navodili; igra takrat stoji. Celozaslonski način vklopiš v meniju ali v brskalniku s tipko F11.",
 ];
 
-const CONFIRM_REMOVE = "Res izbrisati?";
-
 export const messages: Messages = {
   appName: "Telemark",
   version: (version: string) => `različica ${version}`,
@@ -37,7 +43,7 @@ export const messages: Messages = {
 
   screenBar: {
     hillOfDay: "Skakalnica dneva",
-    record: "Najboljši skok",
+    record: "Rekord",
     jumper: "Skakalec",
     save: "Shranjevanje",
     onThisDevice: "Na tej napravi",
@@ -165,7 +171,6 @@ export const messages: Messages = {
   },
 
   competition: {
-    kind: "Vrsta tekmovanja",
     kinds: { individual: "Posamično", team: "Ekipno" },
     teams: "Ekipe",
     teamName: (number: number) => `Ekipa ${number}`,
@@ -254,7 +259,6 @@ export const messages: Messages = {
     next: (name: string) => `Naprej: skače ${name}`,
     nextRound: "Naslednja serija",
     menu: "Meni",
-    abandon: "Prekini tekmovanje",
     leaveJump: "Zapusti tekmovanje",
 
     abandonQuestion: "Zapustiti tekmovanje?",
@@ -302,7 +306,6 @@ export const messages: Messages = {
       name: "Skakalec",
       team: "Ekipa",
       jump: (round: number) => `Skok ${round}`,
-      total: "Skupaj",
       jumper: "Skakalec",
       loss: "Zaostanek",
       distance: "Razdalja",
@@ -317,7 +320,6 @@ export const messages: Messages = {
       "Pri enakem številu točk je višje ekipa z več zmagami, nato z več drugimi in nadaljnjimi mesti; pri popolni izenačenosti odloča žreb.",
     distance: (distance: string) => `${distance} m`,
     pointsUnit: "točke",
-    pointsUnitShort: "t",
     fell: "padec",
     disqualifiedShort: "diskv.",
     disqualified: "diskvalifikacija",
@@ -350,7 +352,7 @@ export const messages: Messages = {
     newCompetition: "Novo tekmovanje",
     newCompetitionNote: "shranjeno izgine šele ob startu",
     replaceTitle: "Začeti novo tekmovanje?",
-    replaceDelete: (saved) => `shranjeno ${saved} bo izbrisano`,
+    replaceDelete: (saved) => `shranjeno tekmovanje (${saved}) bo izbrisano`,
     levelTitle: "Raven",
     members: "Skakalci",
     colours: "Barve",
@@ -379,7 +381,6 @@ export const messages: Messages = {
     previousDay: "Prejšnji",
     nextDay: "Naslednji",
     dayPast: "Ta dan je že končan. Ogledaš si lahko tabelo in skoke.",
-    attemptsLeft: (count: number) => `Preostali poskusi: ${count}`,
     noAttempts: "Današnji poskusi so porabljeni.",
     name: "Ime v tabeli",
     nameMissing: "Za skok je potrebno ime za tabelo.",
@@ -401,13 +402,12 @@ export const messages: Messages = {
     },
     tableName: "Tabela",
     placeName: (place: number, name: string) => `${place}. ${name}`,
-    ownName: (name: string) => `${name} (ti)`,
     points: (points: string) => `${points}${NBSP}t.`,
     empty: "Tabela je še prazna.",
     watch: "Oglej si",
     watchJump: (name: string) => `Oglej si skok: ${name}`,
     keeps: (days: number) =>
-      `Strežnik še ${days}${NBSP}dni po dnevu skoka hrani ime, skok z~rezultatom, čas njegovega začetka in pošiljanja ter kodo, ustvarjeno na tej napravi. Ime in rezultat v~tabeli vidijo vsi, pri ponovljenem imenu tudi tri znake, narejene iz kode, po koncu dneva pa si lahko vsak ogleda skok. Čez dan strežnik pri kodi šteje porabljene poskuse. Ne sprašuje po e-pošti ali geslu.`,
+      `Strežnik še ${dayCount(days)} po dnevu skoka hrani ime, skok z~rezultatom, čas njegovega začetka in pošiljanja ter kodo, ustvarjeno na tej napravi. Ime in rezultat v~tabeli vidijo vsi, pri ponovljenem imenu tudi tri znake, narejene iz kode, po koncu dneva pa si lahko vsak ogleda skok. Čez dan strežnik pri kodi šteje porabljene poskuse. Ne sprašuje po e-pošti ali geslu.`,
     forget: "Izbriši moje rezultate",
     confirmForget: "Res izbrisati tvoje rezultate?",
     confirmForgetNote: "Izbrisani bodo, ko še enkrat izbereš »Res izbrisati tvoje rezultate?«.",
@@ -419,7 +419,7 @@ export const messages: Messages = {
     sending: "Pošiljam skok…",
     waiting: {
       kept: (minutes: number) =>
-        `Skok čaka na pošiljanje. Strežnik ga sprejema ${minutes}\u00a0minut od začetka poskusa.`,
+        `Skok čaka na pošiljanje. Strežnik ga sprejema ${minuteCount(minutes)} od začetka poskusa.`,
     },
     resend: "Pošlji znova",
     pendingFirst: "Najprej mora prispeti prejšnji skok.",
@@ -427,7 +427,7 @@ export const messages: Messages = {
       "Skok se ni začel: čakanje na klopi je trajalo tako dolgo, da ga strežnik ne bi več sprejel. Poskus ni porabljen.",
     dropped: {
       expired: (minutes: number) =>
-        `Skoka ni bilo mogoče shraniti: od začetka poskusa je minilo več kot ${minutes} minut.`,
+        `Skoka ni bilo mogoče shraniti: od začetka poskusa je minilo več kot ${minuteCount(minutes)}.`,
       alreadySent: "Ta poskus že ima shranjen skok.",
       otherRevision: "Skoka ni bilo mogoče shraniti: izhaja iz druge različice igre kot trenutni izziv.",
       badName: "Skoka ni bilo mogoče shraniti: to ime ne more v tabelo.",
@@ -453,7 +453,7 @@ export const messages: Messages = {
     copyFailed: "Rezultata ni bilo mogoče kopirati: lahko poskusiš znova.",
     offlineTitle: "Ni povezave",
     offlineNote: "Preostanek igre deluje brez omrežja.",
-    watchAfter: (minutes: number) => `Skoke tega dne si je mogoče ogledati ${minutes}\u00a0minut po koncu dneva.`,
+    watchAfter: (minutes: number) => `Skoke tega dne si je mogoče ogledati ${minuteCount(minutes)} po koncu dneva.`,
     tableOfDay: "Tabela dneva",
     jumperColumn: "Skakalec",
     distanceColumn: "Razdalja",
@@ -468,8 +468,6 @@ export const messages: Messages = {
 
   replays: {
     title: "Posnetki",
-    intro:
-      "Tu so posnetki rekordov skakalnic, shranjeni in zadnji skoki ter naloženi posnetki: datoteke .rpl iz DSJ2 in datoteke posnetkov te igre. Rekord skakalnice se shrani sam; drug skok shraniš v meniju skoka ali posnetka: »Shrani zadnji skok«.",
     load: "Naloži posnetke",
     needsGame:
       "Po|snet|ki iz DSJ2 po|tre|bu|je|jo ska|kal|ni|ce iz DSJ2, te pa se po|ja|vi|jo, ko na zaslonu »Več« naložiš datoteke DSJ2.",
@@ -486,9 +484,6 @@ export const messages: Messages = {
     watch: "Oglej si",
     keep: "Shrani",
     remove: "Izbriši",
-    confirmRemove: CONFIRM_REMOVE,
-    confirmRemoveRow: (replay: string) => `Res izbrisati posnetek ${replay}?`,
-    usage: (count: number, used: string, budget: string) => `Posnetki: ${count}; zasedeno ${used} od ${budget}.`,
     removeOldest: "Izbriši najstarejše",
     removeOldestCount: "Koliko najstarejših izbrisati (rekordi ostanejo)",
     removed: (count: number) => `Iz|bri|sa|ni posnetki: ${count}.`,
@@ -506,8 +501,6 @@ export const messages: Messages = {
     selectAll: "Izberi vse",
     selectNone: "Počisti izbiro",
     exportSelected: "Izvozi",
-    removeSelected: (count: number) => `Izbriši izbrane (${count})`,
-    confirmRemoveSelected: (count: number) => `Res izbrisati ${count} ${replayObject(count)}?`,
     exportTitle: "Posnetki iz igre Telemark",
     exported: {
       shared: "Datoteka s~posnetki je bila deljena.",
@@ -534,11 +527,9 @@ export const messages: Messages = {
       "Ta skok je bil opravljen na prejšnji obliki te ska|kal|ni|ce, ki ni več v~igri, zato si posnetka ni mogoče ogledati. Lahko ga iz|bri|šeš.",
     retiredHill: (hillLabel: string) => `${hillLabel} (nekdanja oblika)`,
     rplExport: "Izvozi .rpl",
-    rplExportLabel: (replay: string) => `Izvozi v datoteko DSJ2 (.rpl): ${replay}`,
     rplTitle: "Posnetek za DSJ2",
     rplApproximate:
       "V~DSJ2 da ta skok enak re|zul|tat, gibi skakalca (na primer po padcu) pa so lahko nekoliko drugačni.",
-    rplExportSelected: (count: number) => `Izvozi izbrane v .rpl (${count})`,
     rplCheckingMany: (done: number, all: number) => `Pre|ver|jam skoke za datoteke DSJ2: ${done} od ${all}…`,
     rplExportedMany: (
       files: number,
@@ -579,11 +570,11 @@ export const messages: Messages = {
     emptyNote: "Rekord skakalnice se shrani sam. Drug skok lahko shraniš po doskoku.",
     tidy: "Pospravljanje",
     deleteTitle: (count: number, records: boolean) =>
-      `Izbrisati ${count} ${replayObject(count)}${records ? " rekordov" : ""}?`,
+      `Izbrisati ${count} ${replayObject(count)}${records ? ` ${recordWord(count)}` : ""}?`,
     deleteNote: "Posnetki teh skokov bodo izginili. Ni jih mogoče vrniti.",
     toDelete: "Za izbris",
     leave: "Pusti",
-    oldestSummary: (count: number) => `${count} posnetkov, brez rekordov`,
+    oldestSummary: (count: number) => `${count} ${replayName(count)}, brez rekordov`,
     noSpaceTitle: "Ni več prostora",
     noSpaceNote: (used: string, budget: string) =>
       `Posnetki zasedajo ${used} od ${budget}. Ta skok ni shranjen. Izbriši starejše posnetke ali jih shrani v datoteko.`,
@@ -644,7 +635,6 @@ export const messages: Messages = {
     },
     labels: {
       sensitivity: "Občutljivost",
-      volume: "Glasnost",
       hints: "Namigi",
       shortcuts: (keys: readonly string[]) => `Tipke ${keys.join(", ")}`,
       soundSet: "Nabor",
@@ -654,7 +644,7 @@ export const messages: Messages = {
       maxAge: "Briši po",
       maxSize: "Omejitev prostora",
       visits: "Štej obiske",
-      daysUnit: "dnevi",
+      daysUnit: "dneh",
     },
     never: "nikoli",
     language: "Jezik",
@@ -670,10 +660,7 @@ export const messages: Messages = {
     sensitivityDown: "Manjša občutljivost",
     sensitivityUp: "Večja občutljivost",
     replays: {
-      group: "Nastavitve posnetkov",
       recent: (count: number) => (count === 0 ? "Shranjuj zadnje skoke: izkl." : `Shranjuj zadnje skoke: ${count}`),
-      maxAge: "Briši posnetke, starejše od (dni)",
-      maxSize: "Briši najstarejše, ko posnetki presežejo (MB)",
       recordsStay:
         "Obe pravili brišeta shranjene in naložene posnetke ter zadnje skoke; starost se šteje od dneva skoka. Rekordov skakalnic ne brišeta.",
       sliderOn: "Drsnik posnetka: vkl.",
@@ -936,7 +923,6 @@ export const messages: Messages = {
         "S palcem drsiš gor in dol kjer koli po zaslonu in skakalec se nagiba. Palec lahko tam ostane ves let; lahko ga tudi dvigneš in znova položiš. En sam palec v letu samo nagiba.",
       telemark: `${TELEMARK} En palec držiš na zaslonu in tik nad tlemi tapneš zaslon z drugim palcem, najbolje približno 0,4 sekunde pred doskokom. Če takoj za prvim dotikom s tem palcem tapneš še enkrat, je telemark ozek; čim daljši je premor, tem širši je.`,
     },
-    competitionTitle: "Tekmovanje",
     competition: [
       {
         title: "Tekma",
@@ -1067,7 +1053,6 @@ export const messages: Messages = {
       notYet: "Skok si ogledaš in ga shraniš, ko se skakalec ustavi v izteku.",
       position: "Trenutek posnetka",
       positionValue: (now: string, total: string) => `${now} s od ${total} s`,
-      positionShort: (now: string, total: string) => `${now} / ${total}${NBSP}s`,
       positionAt: (seconds) => `${seconds} s`,
       keptLast: "Zadnji skok je shranjen na zaslonu »Posnetki«.",
       alreadyKept: "Ta skok je že shranjen.",
@@ -1126,7 +1111,6 @@ export const messages: Messages = {
   hud: {
     playerName: "IGRALEC 1",
     newRecord: "NOV REKORD NA TEJ NAPRAVI!",
-    recordNew: (distance: string) => `NOVI: ${distance} ｍ`,
     recordOld: (distance, author) =>
       author !== undefined && author !== "" ? `STARI: ${distance} m, ${author}` : `STARI: ${distance} m`,
     recordSave: {

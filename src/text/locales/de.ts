@@ -7,6 +7,9 @@ const competitions = (count: number): string => `${count} Springen`;
 const wins = (count: number): string => `${count} ${plural(count, { one: "Sieg", other: "Siege" })}`;
 const points = (count: number): string => plural(count, { one: "Punkt", other: "Punkte" });
 const replayWord = (count: number): string => plural(count, { one: "Wiederholung", other: "Wiederholungen" });
+const recordWord = (count: number): string => plural(count, { one: "des Rekords", other: "der Rekorde" });
+const dayCount = (count: number): string => `${count}\u00a0${plural(count, { one: "Tag", other: "Tage" })}`;
+const minuteCount = (count: number): string => `${count}\u00a0${plural(count, { one: "Minute", other: "Minuten" })}`;
 
 const TELEMARK = "Telemark ist die Landung, bei der ein Fuß vor dem anderen steht.";
 
@@ -19,8 +22,6 @@ const mouseSteps = (letters: boolean): readonly string[] => [
   `Wenn die Noten erscheinen, klickst du mit der linken Taste${letters ? " (oder drückst R)" : ""} und kommst zum nächsten Sprung. Wenn der Springer im Auslauf stehen bleibt, ${letters ? "zeigt die Taste P die Wiederholung, und S speichert sie" : "kannst du den Sprung im Menü ansehen und speichern"}. In der Wiederholung hält die Leertaste oder ein Klick ins Bild sie an und setzt sie fort.`,
   "Esc öffnet das Menü mit den Einstellungen und dieser Anleitung; das Spiel steht dann still. Den Vollbildmodus schaltest du im Menü oder mit F11 im Browser ein.",
 ];
-
-const CONFIRM_REMOVE = "Wirklich löschen?";
 
 export const messages: Messages = {
   appName: "Telemark",
@@ -38,7 +39,7 @@ export const messages: Messages = {
     usedOf: (used: string, budget: string) => `${used} von ${budget}`,
     newHill: "Neue Schanze",
     atTime: (time: string) => `um\u00a0${time}\u00a0Uhr`,
-    next: "Weiter",
+    next: "Nächster",
     winner: "Sieger",
     version: "Spielversion",
     event: (n: number, of: number) => `${n} von ${of}`,
@@ -160,7 +161,6 @@ export const messages: Messages = {
   },
 
   competition: {
-    kind: "Art des Wettkampfs",
     kinds: { individual: "Einzel", team: "Team" },
     teams: "Teams",
     teamName: (number: number) => `Team ${number}`,
@@ -249,7 +249,6 @@ export const messages: Messages = {
     next: (name: string) => `Weiter: ${name} springt`,
     nextRound: "Nächster Durchgang",
     menu: "Menü",
-    abandon: "Wettkampf abbrechen",
     leaveJump: "Wettkampf verlassen",
 
     abandonQuestion: "Wettkampf verlassen?",
@@ -297,7 +296,6 @@ export const messages: Messages = {
       name: "Springer",
       team: "Team",
       jump: (round: number) => `${round}. Sprung`,
-      total: "Gesamt",
       jumper: "Springer",
       loss: "Rückstand",
       distance: "Weite",
@@ -312,7 +310,6 @@ export const messages: Messages = {
       "Bei Punktgleichheit liegt das Team mit mehr Siegen vorn, dann mit mehr zweiten Plätzen und so weiter; bei völligem Gleichstand entscheidet das Los.",
     distance: (distance: string) => `${distance} m`,
     pointsUnit: "Pkt.",
-    pointsUnitShort: "P",
     fell: "Sturz",
     disqualifiedShort: "disq.",
     disqualified: "Disqualifikation",
@@ -345,7 +342,7 @@ export const messages: Messages = {
     newCompetition: "Neuer Wettkampf",
     newCompetitionNote: "der Spielstand verschwindet erst beim Start",
     replaceTitle: "Neuen Wettkampf starten?",
-    replaceDelete: (saved: string) => `Spielstand ${saved} wird gelöscht`,
+    replaceDelete: (saved: string) => `gespeicherter Wettkampf (${saved}) wird gelöscht`,
     levelTitle: "Stärke",
     members: "Springer",
     colours: "Farben",
@@ -375,7 +372,6 @@ export const messages: Messages = {
     previousDay: "Vorheriger",
     nextDay: "Nächster",
     dayPast: "Dieser Tag ist vorbei. Du kannst dir die Tabelle und die Sprünge ansehen.",
-    attemptsLeft: (count: number) => `Verbleibende Versuche: ${count}`,
     noAttempts: "Die heutigen Versuche sind aufgebraucht.",
     name: "Name in der Tabelle",
     nameMissing: "Für den Sprung braucht es einen Namen für die Tabelle.",
@@ -398,13 +394,12 @@ export const messages: Messages = {
     },
     tableName: "Tabelle",
     placeName: (place: number, name: string) => `${place}. ${name}`,
-    ownName: (name: string) => `${name} (du)`,
     points: (total: string) => `${total}\u00a0Pkt.`,
     empty: "Die Tabelle ist noch leer.",
     watch: "Ansehen",
     watchJump: (name: string) => `Sprung ansehen: ${name}`,
     keeps: (days: number) =>
-      `Der Server speichert noch ${days}\u00a0Tage nach dem Tag des Sprungs den Namen, den Sprung mit seinem Ergebnis, die Zeiten seines Starts und Sendens und einen auf diesem Gerät erzeugten Code. Den Namen und das Ergebnis sehen in der Tabelle alle, bei gleichen Namen auch drei aus dem Code gebildete Zeichen, und nach Ablauf des Tages kann jeder den Sprung ansehen. Im Lauf des Tages zählt der Server beim Code die verbrauchten Versuche. Er fragt weder nach E-Mail noch nach Passwort.`,
+      `Der Server speichert noch ${dayCount(days)} nach dem Tag des Sprungs den Namen, den Sprung mit seinem Ergebnis, die Zeiten seines Starts und Sendens und einen auf diesem Gerät erzeugten Code. Den Namen und das Ergebnis sehen in der Tabelle alle, bei gleichen Namen auch drei aus dem Code gebildete Zeichen, und nach Ablauf des Tages kann jeder den Sprung ansehen. Im Lauf des Tages zählt der Server beim Code die verbrauchten Versuche. Er fragt weder nach E-Mail noch nach Passwort.`,
     forget: "Meine Ergebnisse löschen",
     confirmForget: "Deine Ergebnisse wirklich löschen?",
     confirmForgetNote: "Gelöscht wird, wenn du noch einmal „Deine Ergebnisse wirklich löschen?“ wählst.",
@@ -416,7 +411,7 @@ export const messages: Messages = {
     sending: "Sprung wird gesendet…",
     waiting: {
       kept: (minutes: number) =>
-        `Der Sprung wartet darauf, gesendet zu werden. Der Server nimmt ihn ${minutes}\u00a0Minuten ab Beginn des Versuchs an.`,
+        `Der Sprung wartet darauf, gesendet zu werden. Der Server nimmt ihn ${minuteCount(minutes)} ab Beginn des Versuchs an.`,
     },
     resend: "Erneut senden",
     pendingFirst: "Zuerst muss der vorige Sprung ankommen.",
@@ -424,7 +419,7 @@ export const messages: Messages = {
       "Der Sprung hat nicht begonnen: Das Warten auf dem Balken hat so lange gedauert, dass der Server ihn nicht mehr angenommen hätte. Es ist kein Versuch verbraucht.",
     dropped: {
       expired: (minutes: number) =>
-        `Der Sprung konnte nicht gespeichert werden: Seit Beginn des Versuchs sind mehr als ${minutes} Minuten vergangen.`,
+        `Der Sprung konnte nicht gespeichert werden: Seit Beginn des Versuchs sind mehr als ${minuteCount(minutes)} vergangen.`,
       alreadySent: "Für diesen Versuch ist schon ein Sprung gespeichert.",
       otherRevision:
         "Der Sprung konnte nicht gespeichert werden: Er stammt aus einer anderen Spielversion als die aktuelle Herausforderung.",
@@ -452,7 +447,7 @@ export const messages: Messages = {
     offlineTitle: "Keine Verbindung",
     offlineNote: "Der Rest des Spiels funktioniert ohne Netzwerk.",
     watchAfter: (minutes: number) =>
-      `Die Sprünge dieses Tages kann man ${minutes}\u00a0Minuten nach seinem Ende ansehen.`,
+      `Die Sprünge dieses Tages kann man ${minuteCount(minutes)} nach seinem Ende ansehen.`,
     tableOfDay: "Tabelle des Tages",
     jumperColumn: "Springer",
     distanceColumn: "Weite",
@@ -466,8 +461,6 @@ export const messages: Messages = {
 
   replays: {
     title: "Wiederholungen",
-    intro:
-      "Hier liegen die Wiederholungen der Schanzenrekorde, gespeicherte und letzte Sprünge sowie geladene Wiederholungen: .rpl-Dateien aus DSJ2 und Wiederholungsdateien dieses Spiels. Ein Schanzenrekord wird von selbst gespeichert; einen anderen Sprung speicherst du im Sprung- oder Wiederholungsmenü: „Letzten Sprung speichern“.",
     load: "Wiederholungen laden",
     needsGame:
       "Wie|der|ho|lun|gen aus DSJ2 brau|chen Schan|zen aus DSJ2, und die er|schei|nen, so|bald die DSJ2-Da|tei|en auf dem Bild|schirm „Mehr“ ge|la|den sind.",
@@ -485,9 +478,6 @@ export const messages: Messages = {
     watch: "Ansehen",
     keep: "Speichern",
     remove: "Löschen",
-    confirmRemove: CONFIRM_REMOVE,
-    confirmRemoveRow: (replay: string) => `Wirklich die Wiederholung ${replay} löschen?`,
-    usage: (count: number, used: string, budget: string) => `Wiederholungen: ${count}; belegt: ${used} von ${budget}.`,
     removeOldest: "Älteste löschen",
     removeOldestCount: "Wie viele der ältesten löschen (Rekorde bleiben)",
     removed: (count: number) => `Ge|lösch|te Wie|der|ho|lun|gen: ${count}.`,
@@ -508,8 +498,6 @@ export const messages: Messages = {
     selectAll: "Alle auswählen",
     selectNone: "Auswahl aufheben",
     exportSelected: "Exportieren",
-    removeSelected: (count: number) => `Auswahl löschen (${count})`,
-    confirmRemoveSelected: (count: number) => `Wirklich ${count} ${replayWord(count)} löschen?`,
     exportTitle: "Wiederholungen aus Telemark",
     exported: {
       shared: "Wie|der|ho|lungs|da|tei ge|teilt.",
@@ -541,11 +529,9 @@ export const messages: Messages = {
       "Die|ser Sprung wur|de auf ei|ner frü|he|ren Form der Schan|ze ge|macht, die es im Spiel nicht mehr gibt, da|her lässt sich die Wie|der|ho|lung nicht an|se|hen. Du kannst sie lö|schen.",
     retiredHill: (hillLabel: string) => `${hillLabel} (alte Form)`,
     rplExport: ".rpl exportieren",
-    rplExportLabel: (replay: string) => `Als DSJ2-Datei (.rpl) exportieren: ${replay}`,
     rplTitle: "Wiederholung für DSJ2",
     rplApproximate:
       "In DSJ2 hat die|ser Sprung das|sel|be Er|geb|nis, aber die Be|we|gun|gen des Sprin|gers (zum Bei|spiel nach ei|nem Sturz) kön|nen et|was an|ders aus|se|hen.",
-    rplExportSelected: (count: number) => `Auswahl als .rpl exportieren (${count})`,
     rplCheckingMany: (done: number, all: number) => `Ich prü|fe Sprün|ge für DSJ2-Da|tei|en: ${done} von ${all}…`,
     rplExportedMany: (
       files: number,
@@ -587,11 +573,11 @@ export const messages: Messages = {
     emptyNote: "Ein Schanzenrekord speichert sich selbst. Einen anderen Sprung kannst du nach der Landung behalten.",
     tidy: "Aufräumen",
     deleteTitle: (count: number, records: boolean) =>
-      `${count} ${replayWord(count)}${records ? " der Rekorde" : ""} löschen?`,
+      `${count} ${replayWord(count)}${records ? ` ${recordWord(count)}` : ""} löschen?`,
     deleteNote: "Die Wiederholungen dieser Sprünge verschwinden. Sie lassen sich nicht wiederherstellen.",
     toDelete: "Zu löschen",
     leave: "Behalten",
-    oldestSummary: (count: number) => `${count} Wiederholungen, ohne Rekorde`,
+    oldestSummary: (count: number) => `${count} ${replayWord(count)}, ohne Rekorde`,
     noSpaceTitle: "Kein Platz mehr",
     noSpaceNote: (used: string, budget: string) =>
       `Wiederholungen belegen ${used} von ${budget}. Dieser Sprung ist nicht gespeichert. Lösche ältere Wiederholungen oder speichere sie in eine Datei.`,
@@ -653,7 +639,6 @@ export const messages: Messages = {
     },
     labels: {
       sensitivity: "Empfindlichkeit",
-      volume: "Lautstärke",
       hints: "Hinweise",
       shortcuts: (keys: readonly string[]) => `Tasten ${keys.join(", ")}`,
       soundSet: "Satz",
@@ -679,10 +664,7 @@ export const messages: Messages = {
     sensitivityDown: "Weniger empfindlich",
     sensitivityUp: "Empfindlicher",
     replays: {
-      group: "Einstellungen der Wiederholungen",
       recent: (count: number) => (count === 0 ? "Letzte Sprünge speichern: aus" : `Letzte Sprünge speichern: ${count}`),
-      maxAge: "Wiederholungen löschen, die älter sind als (Tage)",
-      maxSize: "Älteste löschen, wenn die Wiederholungen größer sind als (MB)",
       recordsStay:
         "Beide Regeln löschen gespeicherte und geladene Wiederholungen sowie letzte Sprünge; das Alter zählt ab dem Tag des Sprungs. Schanzenrekorde bleiben erhalten.",
       sliderOn: "Wiederholungsregler: an",
@@ -947,7 +929,6 @@ export const messages: Messages = {
         "Du ziehst einen Daumen irgendwo auf dem Bildschirm nach oben und unten, und der Springer ändert seine Vorlage. Der Daumen kann den ganzen Flug dort bleiben; du kannst ihn auch heben und wieder auflegen. Ein Daumen allein ändert im Flug nur die Vorlage.",
       telemark: `${TELEMARK} Du lässt einen Daumen auf dem Bildschirm und tippst kurz über dem Boden mit dem anderen Daumen, am besten etwa 0,4 Sekunden vor der Landung. Folgt der zweite Tipp mit diesem Daumen sofort auf den ersten, wird der Telemark schmal; je länger die Pause, desto breiter.`,
     },
-    competitionTitle: "Wettkampf",
     competition: [
       {
         title: "Springen",
@@ -1082,7 +1063,6 @@ export const messages: Messages = {
       notYet: "Den Sprung kannst du ansehen und speichern, sobald der Springer im Auslauf stehen bleibt.",
       position: "Zeitpunkt der Wiederholung",
       positionValue: (now: string, total: string) => `${now} s von ${total} s`,
-      positionShort: (now: string, total: string) => `${now} / ${total}\u00a0s`,
       positionAt: (seconds) => `${seconds} s`,
       keptLast: "Der letzte Sprung ist unter „Wiederholungen“ gespeichert.",
       alreadyKept: "Dieser Sprung ist schon gespeichert.",
@@ -1145,7 +1125,6 @@ export const messages: Messages = {
   hud: {
     playerName: "SPIELER 1",
     newRecord: "NEUER REKORD AUF DIESEM GERÄT!",
-    recordNew: (distance: string) => `NEU: ${distance} ｍ`,
     recordOld: (distance, author) =>
       author !== undefined && author !== "" ? `ALT: ${distance} m, ${author}` : `ALT: ${distance} m`,
     recordSave: {

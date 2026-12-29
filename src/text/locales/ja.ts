@@ -19,8 +19,6 @@ const mouseSteps = (letters: boolean): readonly string[] => [
   "Escキーで、設定とこの説明があるメニューが開きます。その間ゲームは止まります。全画面表示はメニューか、ブラウザのF11キーで切り替えられます。",
 ];
 
-const CONFIRM_REMOVE = "削除しますか？";
-
 export const messages: Messages = {
   appName: "Telemark",
   version: (version) => `バージョン${version}`,
@@ -157,7 +155,6 @@ export const messages: Messages = {
   },
 
   competition: {
-    kind: "大会の種類",
     kinds: { individual: "個人戦", team: "団体戦" },
     teams: "チーム",
     teamName: (number) => `チーム${number}`,
@@ -245,7 +242,6 @@ export const messages: Messages = {
     next: (name) => `次：${name}のジャンプ`,
     nextRound: "次のラウンド",
     menu: "メニュー",
-    abandon: "大会の中断",
     leaveJump: "大会を出る",
 
     abandonQuestion: "大会を抜けますか？",
@@ -292,7 +288,6 @@ export const messages: Messages = {
       name: "選手",
       team: "チーム",
       jump: (round) => `${round}本目`,
-      total: "合計",
       jumper: "選手",
       loss: "おくれ",
       distance: "距離",
@@ -307,7 +302,6 @@ export const messages: Messages = {
       "同点の場合は、勝利数の多いチームが上位です。次に2位の回数、その下の順位の回数で比べます。すべて同じなら抽選で決まります。",
     distance: (distance) => `${distance}m`,
     pointsUnit: "点",
-    pointsUnitShort: "点",
     fell: "転倒",
     disqualifiedShort: "失格",
     disqualified: "失格",
@@ -340,7 +334,7 @@ export const messages: Messages = {
     newCompetition: "新しい大会",
     newCompetitionNote: "保存は開始時に消えます",
     replaceTitle: "新しい大会を始めますか？",
-    replaceDelete: (saved) => `保存 ${saved} は削除されます`,
+    replaceDelete: (saved) => `保存した大会（${saved}）は削除されます`,
     levelTitle: "強さ",
     members: "選手",
     colours: "チームカラー",
@@ -370,7 +364,6 @@ export const messages: Messages = {
     previousDay: "前へ",
     nextDay: "次へ",
     dayPast: "この日は終わりました。順位表とジャンプを見られます。",
-    attemptsLeft: (count: number) => `残りの挑戦：${count}回`,
     noAttempts: "今日の挑戦はすべて使いました。",
     name: "順位表の名前",
     nameMissing: "ジャンプするには、順位表の名前が必要です。",
@@ -392,7 +385,6 @@ export const messages: Messages = {
     },
     tableName: "順位表",
     placeName: (place: number, name: string) => `${place}位 ${name}`,
-    ownName: (name: string) => `${name}（あなた）`,
     points: (points: string) => `${points}点`,
     empty: "順位表にはまだ何もありません。",
     watch: "再生",
@@ -456,8 +448,6 @@ export const messages: Messages = {
 
   replays: {
     title: "リプレイ",
-    intro:
-      "ここには、バッケンレコード、保存したジャンプ、最近のジャンプ、読み込んだリプレイ（DSJ2の.rplファイルと、このゲームのリプレイファイル）があります。バッケンレコードは自動で保存されます。ほかのジャンプは、ジャンプやリプレイのメニューの「直前のジャンプを保存」で残せます。",
     load: "リプレイを読み込む",
     needsGame:
       "DSJ2のリプレイにはDSJ2のジャンプ台が必要です。「その他」画面でDSJ2ファイルを読み込むと使えるようになります。",
@@ -473,9 +463,6 @@ export const messages: Messages = {
     watch: "再生",
     keep: "保存",
     remove: "削除",
-    confirmRemove: CONFIRM_REMOVE,
-    confirmRemoveRow: (replay) => `リプレイ「${replay}」を削除しますか？`,
-    usage: (count, used, budget) => `リプレイ：${count}件。${budget}のうち${used}を使用中。`,
     removeOldest: "古い順に削除",
     removeOldestCount: "古いほうから削除する数（バッケンレコードは残ります）",
     removed: (count) => `リプレイを${count}件削除しました。`,
@@ -492,8 +479,6 @@ export const messages: Messages = {
     selectAll: "すべて選択",
     selectNone: "すべて解除",
     exportSelected: "書き出す",
-    removeSelected: (count) => `選択分の削除（${count}）`,
-    confirmRemoveSelected: (count) => `リプレイ${count}件を削除しますか？`,
     exportTitle: "Telemarkのリプレイ",
     exported: {
       shared: "リプレイのファイルを共有しました。",
@@ -519,11 +504,9 @@ export const messages: Messages = {
       "これは、このジャンプ台の以前の形で飛んだジャンプです。その形はもうゲームにないため、再生できません。削除はできます。",
     retiredHill: (hillLabel) => `${hillLabel}（以前の形）`,
     rplExport: ".rplに書き出し",
-    rplExportLabel: (replay) => `DSJ2ファイル（.rpl）に書き出し：${replay}`,
     rplTitle: "DSJ2用のリプレイ",
     rplApproximate:
       "DSJ2でもこのジャンプの結果は同じですが、ジャンパーの動き（転倒後など）は少し違って見えることがあります。",
-    rplExportSelected: (count) => `選択分を.rplに書き出し（${count}）`,
     rplCheckingMany: (done, all) => `DSJ2ファイル用にジャンプを確認中：${done}／${all}…`,
     rplExportedMany: (files, outcome, counts) =>
       [
@@ -623,7 +606,6 @@ export const messages: Messages = {
     },
     labels: {
       sensitivity: "感度",
-      volume: "音量",
       hints: "ヒント",
       shortcuts: (keys: readonly string[]) => `キー ${keys.join("、")}`,
       soundSet: "セット",
@@ -649,10 +631,7 @@ export const messages: Messages = {
     sensitivityDown: "感度を下げる",
     sensitivityUp: "感度を上げる",
     replays: {
-      group: "リプレイの設定",
       recent: (count) => (count === 0 ? "最近のジャンプの記録：オフ" : `最近のジャンプの記録：${count}件`),
-      maxAge: "この日数より古いリプレイを削除（日）",
-      maxSize: "合計がこれを超えたら古い順に削除（MB）",
       recordsStay:
         "どちらのルールも、保存したリプレイ、読み込んだリプレイ、最近のジャンプを削除します。日数はジャンプした日から数えます。バッケンレコードは削除しません。",
       sliderOn: "リプレイのスライダー：オン",
@@ -890,7 +869,6 @@ export const messages: Messages = {
         "画面のどこかで親指を上下に動かすと、ジャンパーの前傾が変わります。指は飛行中ずっと置いたままでも、いったん離して置き直してもかまいません。飛行中の親指1本は前傾を変えるだけです。",
       telemark: `${TELEMARK}親指1本を画面に置いたまま、着地の直前にもう1本の親指で画面をタップします。着地の約0.4秒前が目安です。すぐにもう一度その親指でタップすると幅のせまいテレマークになり、間があくほど幅が広くなります。`,
     },
-    competitionTitle: "大会",
     competition: [
       {
         title: "試合",
@@ -1023,7 +1001,6 @@ export const messages: Messages = {
       notYet: "ジャンパーがアウトランで止まると、ジャンプを見たり保存したりできます。",
       position: "再生位置",
       positionValue: (now, total) => `${total}秒中${now}秒`,
-      positionShort: (now, total) => `${now} / ${total}秒`,
       positionAt: (seconds) => `${seconds}秒`,
       keptLast: "直前のジャンプは「リプレイ」画面に保存されています。",
       alreadyKept: "このジャンプは保存済みです。",
@@ -1082,7 +1059,6 @@ export const messages: Messages = {
   hud: {
     playerName: "プレイヤー1",
     newRecord: "この端末の新記録！",
-    recordNew: (distance) => `新記録：${distance} ｍ`,
     recordOld: (distance, author) =>
       author !== undefined && author !== "" ? `旧記録：${distance} m、${author}` : `旧記録：${distance} m`,
     recordSave: {

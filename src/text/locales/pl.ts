@@ -16,6 +16,12 @@ const competitions = (count: number): string => `${count} ${COMPETITION_WORD[plu
 const WIN_WORD = { one: "zwycięstwo", few: "zwycięstwa", many: "zwycięstw" } as const;
 /** Replays as the object of a verb: "usunąć 1 powtórkę, 2 powtórki, 5 powtórek". */
 const REPLAY_WORD = { one: "powtórkę", few: "powtórki", many: "powtórek" } as const;
+const REPLAY_NAME = { one: "powtórka", few: "powtórki", many: "powtórek" } as const;
+const RECORD_WORD = { one: "rekordu", few: "rekordów", many: "rekordów" } as const;
+const DAY_WORD = { one: "dzień", few: "dni", many: "dni", other: "dnia" } as const;
+const MINUTE_WORD = { one: "minutę", few: "minuty", many: "minut", other: "minuty" } as const;
+const dayCount = (count: number): string => `${count}\u00a0${plural(count, DAY_WORD)}`;
+const minuteCount = (count: number): string => `${count}\u00a0${plural(count, MINUTE_WORD)}`;
 
 /** What a telemark is, said first in the step of the telemark for every way of steering. */
 const TELEMARK = "Telemark to lądowanie z jedną nogą wysuniętą przed drugą.";
@@ -33,9 +39,6 @@ const mouseSteps = (letters: boolean): readonly string[] => [
   `Gdy pojawią się noty, klikasz lewym przyciskiem${letters ? " (albo naciskasz R)" : ""} i przechodzisz do następnego skoku. Gdy skoczek zatrzyma się na wybiegu, ${letters ? "klawisz P pokazuje powtórkę skoku, a S go zachowuje" : "skok obejrzysz i zachowasz w menu"}. W powtórce Spacja albo kliknięcie obrazu ją wstrzymuje i wznawia.`,
   "Esc otwiera menu z ustawieniami i tą instrukcją; gra wtedy stoi. Pełny ekran włączysz w menu albo klawiszem F11 w przeglądarce.",
 ];
-
-/** What a replay's remove button asks after its first press; the note of the question names it. */
-const CONFIRM_REMOVE = "Na pewno usunąć?";
 
 /** What a screen reader hears during a jump. */
 const announcement = {
@@ -80,8 +83,7 @@ const announcement = {
 const hud = {
   playerName: "GRACZ 1",
   newRecord: "NOWY REKORD NA TYM URZĄDZENIU!",
-  /** Under the line about a new record, as the original writes them: the new distance and the one it beat. */
-  recordNew: (distance: string) => `NOWY: ${distance} ｍ`,
+  /** Under the distances: the old record and its holder, as the original writes them. */
   recordOld: (distance: string, author?: string) =>
     author !== undefined && author !== "" ? `STARY: ${distance} m, ${author}` : `STARY: ${distance} m`,
   /** Under the distances: whether the record is stored on the device. */
@@ -178,7 +180,7 @@ export const messages = {
     jumper: "Skoczek",
     save: "Zapis",
     onThisDevice: "Na tym urządzeniu",
-    notStored: "Nic nie jest zapisane",
+    notStored: "Nic się nie zapisuje",
     used: "Zajęte",
     usedOf: (used: string, budget: string) => `${used} z ${budget}`,
     newHill: "Nowa skocznia",
@@ -319,8 +321,7 @@ export const messages = {
   },
 
   competition: {
-    /** Whether the jumpers compete on their own or in teams of four. */
-    kind: "Rodzaj zawodów",
+    /** The kinds of competition. */
     kinds: { individual: "Indywidualne", team: "Drużynowe" },
     /** The teams of a team competition, as they are set. */
     teams: "Drużyny",
@@ -425,7 +426,6 @@ export const messages = {
     next: (name: string) => `Dalej: skacze ${name}`,
     nextRound: "Następna seria",
     menu: "Menu",
-    abandon: "Przerwij zawody",
     leaveJump: "Wyjdź z zawodów",
 
     abandonQuestion: "Wyjść z zawodów?",
@@ -483,7 +483,6 @@ export const messages = {
       /** The name column of the team cup's tables. */
       team: "Drużyna",
       jump: (round: number) => `${round}. skok`,
-      total: "Razem",
       /** The cup tables' competitions won. */
       jumper: "Skoczek",
       loss: "Strata",
@@ -502,7 +501,6 @@ export const messages = {
     distance: (distance: string) => `${distance} m`,
     /** The unit of points in the table: in full, and the letter it shrinks to where the table is narrow. */
     pointsUnit: "pkt",
-    pointsUnitShort: "p",
     /** Read out for a fall: the table shows a fall by its slanted letters. */
     fell: "upadek",
     /** A disqualified jump in the table, short, and as it is read out. */
@@ -542,7 +540,7 @@ export const messages = {
     newCompetition: "Nowe zawody",
     newCompetitionNote: "zapis zniknie dopiero po starcie",
     replaceTitle: "Rozpocząć nowe zawody?",
-    replaceDelete: (saved: string) => `zapis ${saved} zostanie usunięty`,
+    replaceDelete: (saved: string) => `zapisane zawody (${saved}) zostaną usunięte`,
     levelTitle: "Poziom",
     members: "Zawodnicy",
     colours: "Barwy",
@@ -575,7 +573,6 @@ export const messages = {
     previousDay: "Poprzedni",
     nextDay: "Następny",
     dayPast: "Ten dzień już się skończył. Możesz obejrzeć tabelę i\u00a0skoki.",
-    attemptsLeft: (count: number) => `Pozostałe próby: ${count}`,
     noAttempts: "Dzisiejsze próby są już wykorzystane.",
     name: "Imię w tabeli",
     nameMissing: "Do skoku potrzebne jest imię do tabeli.",
@@ -596,13 +593,12 @@ export const messages = {
     },
     tableName: "Tabela",
     placeName: (place: number, name: string) => `${place}. ${name}`,
-    ownName: (name: string) => `${name} (ty)`,
     points: (points: string) => `${points}\u00a0pkt`,
     empty: "Tabela jest jeszcze pusta.",
     watch: "Obejrzyj",
     watchJump: (name: string) => `Obejrzyj skok: ${name}`,
     keeps: (days: number) =>
-      `Serwer przechowuje jeszcze ${days}\u00a0dni po dniu skoku imię, skok z~jego wynikiem, godziny jego rozpoczęcia i~wysłania oraz kod utworzony na tym urządzeniu. Imię i~wynik widzą w~tabeli wszyscy, przy powtórzonym imieniu także trzy znaki utworzone z~kodu, a~po skończonym dniu każdy może obejrzeć skok. Do końca dnia serwer pamięta też, ile prób masz za sobą. Nie pyta o~e-mail ani hasło.`,
+      `Serwer przechowuje jeszcze ${dayCount(days)} po dniu skoku imię, skok z~jego wynikiem, godziny jego rozpoczęcia i~wysłania oraz kod utworzony na tym urządzeniu. Imię i~wynik widzą w~tabeli wszyscy, przy powtórzonym imieniu także trzy znaki utworzone z~kodu, a~po skończonym dniu każdy może obejrzeć skok. Do końca dnia serwer pamięta też, ile prób masz za sobą. Nie pyta o~e-mail ani hasło.`,
     forget: "Usuń moje wyniki",
     confirmForget: "Na pewno usunąć twoje wyniki?",
     confirmForgetNote: "Usuniesz, gdy jeszcze raz wybierzesz „Na pewno usunąć twoje wyniki?”.",
@@ -614,14 +610,14 @@ export const messages = {
     sending: "Wysyłam skok…",
     waiting: {
       kept: (minutes: number) =>
-        `Skok czeka na wysłanie. Serwer przyjmie go przez ${minutes}\u00a0minut od startu próby.`,
+        `Skok czeka na wysłanie. Serwer przyjmie go przez ${minuteCount(minutes)} od startu próby.`,
     },
     resend: "Wyślij ponownie",
     pendingFirst: "Najpierw musi dotrzeć poprzedni skok.",
     lapsed:
       "Skok się nie rozpoczął, bo czekanie na belce trwało za długo i serwer już by go nie przyjął. Próba nie została zużyta.",
     dropped: {
-      expired: (minutes: number) => `Skoku nie dało się zapisać: od startu próby minęło ponad ${minutes} minut.`,
+      expired: (minutes: number) => `Skoku nie dało się zapisać: od startu próby minęło ponad ${minuteCount(minutes)}.`,
       alreadySent: "Ta próba ma już zapisany skok.",
       otherRevision: "Skoku nie dało się zapisać: pochodzi z innej wersji gry niż obecne wyzwanie.",
       badName: "Skoku nie dało się zapisać: to imię nie może trafić do tabeli.",
@@ -647,7 +643,7 @@ export const messages = {
     copyFailed: "Nie udało się skopiować wyniku: możesz spróbować ponownie.",
     offlineTitle: "Brak połączenia",
     offlineNote: "Reszta gry działa bez sieci.",
-    watchAfter: (minutes: number) => `Skoki z tego dnia można obejrzeć ${minutes}\u00a0minut po jego zakończeniu.`,
+    watchAfter: (minutes: number) => `Skoki z tego dnia można obejrzeć ${minuteCount(minutes)} po jego zakończeniu.`,
     tableOfDay: "Tabela dnia",
     jumperColumn: "Skoczek",
     distanceColumn: "Odległość",
@@ -663,8 +659,6 @@ export const messages = {
   /** The screen for replays of the original game. */
   replays: {
     title: "Powtórki",
-    intro:
-      "Tu znajdują się powtórki rekordów skoczni, zachowane i ostatnie skoki oraz wczytane powtórki: pliki .rpl z DSJ2 i pliki powtórek tej gry. Rekord skoczni zapisuje się sam; inny skok zachowasz w menu skoku albo powtórki: „Zachowaj ostatni skok”.",
     load: "Wczytaj powtórki",
     needsGame:
       "Po|wtór|ki z~DSJ2 po|trze|bu|ją skocz|ni z~DSJ2, a~te po|ja|wią się po wczy|ta|niu pli|ków DSJ2 na ekra|nie „Więcej”.",
@@ -685,10 +679,6 @@ export const messages = {
     watch: "Obejrzyj",
     keep: "Zachowaj",
     remove: "Usuń",
-    confirmRemove: CONFIRM_REMOVE,
-    /** The name of a replay's remove button while it asks: the question, about that replay. */
-    confirmRemoveRow: (replay: string) => `Na pewno usunąć powtórkę ${replay}?`,
-    usage: (count: number, used: string, budget: string) => `Powtórek: ${count}; zajęte ${used} z ${budget}.`,
     removeOldest: "Usuń najstarsze",
     removeOldestCount: "Ile najstarszych usunąć (rekordy zostają)",
     removed: (count: number) => `Usu|nię|to po|wtó|rek: ${count}.`,
@@ -711,8 +701,6 @@ export const messages = {
     selectAll: "Zaznacz wszystkie",
     selectNone: "Odznacz wszystkie",
     exportSelected: "Eksportuj",
-    removeSelected: (count: number) => `Usuń zaznaczone (${count})`,
-    confirmRemoveSelected: (count: number) => `Na pewno usunąć ${count} ${REPLAY_WORD[pluralForm(count)]}?`,
     exportTitle: "Powtórki z gry Telemark",
     exported: {
       shared: "Udo|stęp|nio|no plik z~po|wtór|ka|mi.",
@@ -742,12 +730,10 @@ export const messages = {
       "Ten skok od|da|no na po|przed|nim kształ|cie tej skocz|ni, któ|rego gra już nie ma, więc po|wtór|ki nie da się obej|rzeć. Mo|żesz ją usu|nąć.",
     retiredHill: (hillLabel: string) => `${hillLabel} (dawny kształt)`,
     rplExport: "Eksportuj .rpl",
-    rplExportLabel: (replay: string) => `Eksportuj do pliku DSJ2 (.rpl): ${replay}`,
     rplTitle: "Powtórka do DSJ2",
     /** Added when a file plays to the same result, but not frame by frame the same jump. */
     rplApproximate:
       "W~DSJ2 ten skok da ten sam wy|nik, ale ru|chy skocz|ka (na przy|kład po upad|ku) mogą wy|glą|dać tro|chę ina|czej.",
-    rplExportSelected: (count: number) => `Eksportuj zaznaczone do .rpl (${count})`,
     rplCheckingMany: (done: number, all: number) => `Spraw|dzam sko|ki do pli|ków DSJ2: ${done} z~${all}…`,
     /** What came of exporting the selected replays to files of the original. */
     rplExportedMany: (
@@ -789,11 +775,11 @@ export const messages = {
     emptyNote: "Rekord skoczni zapisuje się sam. Inny skok zachowasz po lądowaniu.",
     tidy: "Porządki",
     deleteTitle: (count: number, records: boolean) =>
-      `Usunąć ${count} ${REPLAY_WORD[pluralForm(count)]}${records ? " rekordów" : ""}?`,
+      `Usunąć ${count} ${REPLAY_WORD[pluralForm(count)]}${records ? ` ${RECORD_WORD[pluralForm(count)]}` : ""}?`,
     deleteNote: "Znikną powtórki tych skoków. Nie da się ich odzyskać.",
     toDelete: "Do usunięcia",
     leave: "Zostaw",
-    oldestSummary: (count: number) => `${count} powtórek, bez rekordów`,
+    oldestSummary: (count: number) => `${count} ${REPLAY_NAME[pluralForm(count)]}, bez rekordów`,
     noSpaceTitle: "Nie ma już miejsca",
     noSpaceNote: (used: string, budget: string) =>
       `Powtórki zajmują ${used} z ${budget}. Ten skok nie jest zapisany. Żeby zrobić miejsce, wystarczy usunąć starsze powtórki albo zapisać je do pliku.`,
@@ -855,7 +841,6 @@ export const messages = {
     },
     labels: {
       sensitivity: "Czułość",
-      volume: "Głośność",
       hints: "Podpowiedzi",
       shortcuts: (keys: readonly string[]) => `Klawisze ${keys.join(", ")}`,
       soundSet: "Zestaw",
@@ -885,10 +870,7 @@ export const messages = {
     sensitivityUp: "Większa czułość",
     /** What is kept of the replays besides the hill records, and what goes on its own. */
     replays: {
-      group: "Ustawienia powtórek",
       recent: (count: number) => (count === 0 ? "Zapisuj ostatnie skoki: wył." : `Zapisuj ostatnie skoki: ${count}`),
-      maxAge: "Usuwaj powtórki starsze niż (dni)",
-      maxSize: "Usuwaj najstarsze, gdy powtórki ważą więcej niż (MB)",
       recordsStay:
         "Obie zasady usuwają zachowane i wczytane powtórki oraz ostatnie skoki; wiek liczy się od dnia skoku. Rekordów skoczni nie usuwają.",
       sliderOn: "Suwak powtórki: wł.",
@@ -1161,7 +1143,6 @@ export const messages = {
       telemark: `${TELEMARK} Trzymasz jeden kciuk na ekranie i tuż nad ziemią dotykasz ekranu drugim kciukiem, najlepiej około 0,4 sekundy przed lądowaniem. Drugie dotknięcie tym kciukiem zaraz po pierwszym daje wąski telemark; im dłuższa przerwa, tym szerszy.`,
     },
     /** The rules of competitions, under the steps of a jump. */
-    competitionTitle: "Zawody",
     competition: [
       {
         title: "Konkurs",
@@ -1314,7 +1295,6 @@ export const messages = {
       notYet: "Obejrzysz i zachowasz skok, gdy skoczek zatrzyma się na wybiegu.",
       position: "Moment powtórki",
       positionValue: (now: string, total: string) => `${now} s z ${total} s`,
-      positionShort: (now: string, total: string) => `${now} / ${total}\u00a0s`,
       positionAt: (seconds: string) => `${seconds} s`,
       keptLast: "Ostatni skok jest zachowany na ekranie „Powtórki”.",
       alreadyKept: "Ten skok jest już zachowany.",

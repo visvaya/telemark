@@ -5,6 +5,11 @@ import { pluralIn } from "../plural";
 const plural = pluralIn("fi");
 const competitions = (count: number): string => `${count} ${plural(count, { one: "kilpailu", other: "kilpailua" })}`;
 const winsText = (count: number): string => `${count} ${plural(count, { one: "voitto", other: "voittoa" })}`;
+const replayCount = (count: number): string => `${count} ${plural(count, { one: "uusinta", other: "uusintaa" })}`;
+const recordWord = (count: number): string => plural(count, { one: "ennätyksestä", other: "ennätyksistä" });
+const dayCount = (count: number): string => `${count}\u00a0${plural(count, { one: "päivä", other: "päivää" })}`;
+const minuteCount = (count: number): string =>
+  `${count}\u00a0${plural(count, { one: "minuutin", other: "minuuttia" })}`;
 
 /** What a telemark is, said first in the step of the telemark for every way of steering. */
 const TELEMARK = "Telemark on alastulo, jossa toinen jalka on toisen edellä.";
@@ -19,9 +24,6 @@ const mouseSteps = (letters: boolean): readonly string[] => [
   `Kun pisteet tulevat näkyviin, klikkaat vasenta painiketta${letters ? " (tai painat R)" : ""} ja siirryt seuraavaan hyppyyn. Kun hyppääjä pysähtyy loppuliu'ussa, ${letters ? "P näyttää hypyn uusinnan ja S säilyttää sen" : "voit katsoa ja säilyttää hypyn valikossa"}. Uusinnassa välilyönti tai kuvan klikkaus keskeyttää ja jatkaa sitä.`,
   "Esc avaa valikon, jossa ovat asetukset ja nämä ohjeet; peli on silloin pysähdyksissä. Koko näytön saat valikosta tai selaimen näppäimellä F11.",
 ];
-
-/** What a replay's remove button asks after its first press; the note of the question names it. */
-const CONFIRM_REMOVE = "Poistetaanko varmasti?";
 
 export const messages: Messages = {
   appName: "Telemark",
@@ -158,7 +160,6 @@ export const messages: Messages = {
   },
 
   competition: {
-    kind: "Kilpailun tyyppi",
     kinds: { individual: "Henkilökilpailu", team: "Joukkuekilpailu" },
     teams: "Joukkueet",
     teamName: (number: number) => `Joukkue ${number}`,
@@ -247,7 +248,6 @@ export const messages: Messages = {
     next: (name: string) => `Seuraavana hyppää ${name}`,
     nextRound: "Seuraava kierros",
     menu: "Valikko",
-    abandon: "Keskeytä kilpailu",
     leaveJump: "Poistu kilpailusta",
 
     abandonQuestion: "Poistutaanko kilpailusta?",
@@ -295,7 +295,6 @@ export const messages: Messages = {
       name: "Hyppääjä",
       team: "Joukkue",
       jump: (round: number) => `${round}. hyppy`,
-      total: "Yht.",
       jumper: "Hyppääjä",
       loss: "Ero",
       distance: "Pituus",
@@ -310,7 +309,6 @@ export const messages: Messages = {
       "Tasapisteissä edellä on joukkue, jolla on enemmän voittoja, sitten toisia sijoja ja niin edelleen; jos kaikki on tasan, arpa ratkaisee.",
     distance: (distance: string) => `${distance} m`,
     pointsUnit: "pist.",
-    pointsUnitShort: "p",
     fell: "kaatui",
     disqualifiedShort: "hyl.",
     disqualified: "hylätty",
@@ -343,7 +341,7 @@ export const messages: Messages = {
     newCompetition: "Uusi kilpailu",
     newCompetitionNote: "tallennus katoaa vasta lähdössä",
     replaceTitle: "Aloitetaanko uusi kilpailu?",
-    replaceDelete: (saved: string) => `tallennus ${saved} poistetaan`,
+    replaceDelete: (saved: string) => `tallennettu kilpailu (${saved}) poistetaan`,
     levelTitle: "Taso",
     members: "Hyppääjät",
     colours: "Värit",
@@ -373,7 +371,6 @@ export const messages: Messages = {
     previousDay: "Edellinen",
     nextDay: "Seuraava",
     dayPast: "Tämä päivä on päättynyt. Voit katsoa taulukkoa ja hyppyjä.",
-    attemptsLeft: (count: number) => `Yrityksiä jäljellä: ${count}`,
     noAttempts: "Tämän päivän yritykset on käytetty.",
     name: "Nimi taulukossa",
     nameMissing: "Hyppyyn tarvitaan nimi taulukkoa varten.",
@@ -395,13 +392,12 @@ export const messages: Messages = {
     },
     tableName: "Taulukko",
     placeName: (place: number, name: string) => `${place}. ${name}`,
-    ownName: (name: string) => `${name} (sinä)`,
     points: (points: string) => `${points}\u00a0p`,
     empty: "Taulukko on vielä tyhjä.",
     watch: "Katso",
     watchJump: (name: string) => `Katso hyppy: ${name}`,
     keeps: (days: number) =>
-      `Palvelin säilyttää nimen, hypyn tuloksineen, sen alkamis- ja lähetysajan sekä tällä laitteella luodun koodin ${days}\u00a0päivää hyppypäivän jälkeen. Kaikki näkevät nimen ja tuloksen taulukossa, saman nimen toistuessa myös kolme koodista muodostettua merkkiä, ja päivän päätyttyä kuka tahansa voi katsoa hypyn. Päivän aikana palvelin laskee koodilla käytetyt yritykset. Se ei kysy sähköpostia eikä salasanaa.`,
+      `Palvelin säilyttää nimen, hypyn tuloksineen, sen alkamis- ja lähetysajan sekä tällä laitteella luodun koodin ${dayCount(days)} hyppypäivän jälkeen. Kaikki näkevät nimen ja tuloksen taulukossa, saman nimen toistuessa myös kolme koodista muodostettua merkkiä, ja päivän päätyttyä kuka tahansa voi katsoa hypyn. Päivän aikana palvelin laskee koodilla käytetyt yritykset. Se ei kysy sähköpostia eikä salasanaa.`,
     forget: "Poista tulokseni",
     confirmForget: "Poistetaanko tuloksesi varmasti?",
     confirmForgetNote: "Tulokset poistetaan, kun valitset vielä kerran ”Poistetaanko tuloksesi varmasti?”.",
@@ -420,7 +416,7 @@ export const messages: Messages = {
     lapsed:
       "Hyppy ei alkanut: odotus puomilla kesti niin kauan, ettei palvelin enää ottaisi sitä vastaan. Yritystä ei käytetty.",
     dropped: {
-      expired: (minutes: number) => `Hyppyä ei voitu tallentaa: yrityksen alusta on yli ${minutes} minuuttia.`,
+      expired: (minutes: number) => `Hyppyä ei voitu tallentaa: yrityksen alusta on yli ${minuteCount(minutes)}.`,
       alreadySent: "Tälle yritykselle on jo tallennettu hyppy.",
       otherRevision: "Hyppyä ei voitu tallentaa: se on tehty eri peliversiolla kuin nykyinen haaste.",
       badName: "Hyppyä ei voitu tallentaa: tämä nimi ei voi olla taulukossa.",
@@ -447,11 +443,11 @@ export const messages: Messages = {
     offlineTitle: "Ei yhteyttä",
     offlineNote: "Muu peli toimii ilman verkkoa.",
     watchAfter: (minutes: number) =>
-      `Tämän päivän hypyt voi katsoa ${minutes}\u00a0minuuttia päivän päättymisen jälkeen.`,
+      `Tämän päivän hypyt voi katsoa ${minuteCount(minutes)} päivän päättymisen jälkeen.`,
     tableOfDay: "Päivän taulukko",
     jumperColumn: "Hyppääjä",
     distanceColumn: "Pituus",
-    replay: "Toisto",
+    replay: "Uusinta",
     keptData: "Tietosi",
     beganOn: (day: string) => `Haaste alkoi ${day}: aiempia päiviä ei ole.`,
     tableCount: (count: number) => `Taulukko, ${count} ${plural(count, { one: "hyppääjä", other: "hyppääjää" })}`,
@@ -461,8 +457,6 @@ export const messages: Messages = {
 
   replays: {
     title: "Uusinnat",
-    intro:
-      "Täällä ovat mäkiennätysten uusinnat, säilytetyt ja viimeisimmät hypyt sekä ladatut uusinnat: DSJ2:n .rpl-tiedostot ja tämän pelin uusintatiedostot. Mäkiennätys tallentuu itsestään; muun hypyn säilytät hypyn tai uusinnan valikossa: ”Säilytä viimeisin hyppy”.",
     load: "Lataa uusinnat",
     needsGame:
       "DSJ2-uusinnat tar|vit|se|vat DSJ2:n mäet, ja ne tulevat näkyviin, kun DSJ2-tiedostot on ladattu nä|ky|mäs|sä ”Lisää”.",
@@ -480,9 +474,6 @@ export const messages: Messages = {
     watch: "Katso",
     keep: "Säilytä",
     remove: "Poista",
-    confirmRemove: CONFIRM_REMOVE,
-    confirmRemoveRow: (replay: string) => `Poistetaanko varmasti uusinta ${replay}?`,
-    usage: (count: number, used: string, budget: string) => `Uusintoja: ${count}; käytössä ${used} / ${budget}.`,
     removeOldest: "Poista vanhimmat",
     removeOldestCount: "Montako vanhinta poistetaan (ennätykset jäävät)",
     removed: (count: number) => `Uusintoja poistettu: ${count}.`,
@@ -499,9 +490,6 @@ export const messages: Messages = {
     selectAll: "Valitse kaikki",
     selectNone: "Poista valinnat",
     exportSelected: "Vie",
-    removeSelected: (count: number) => `Poista valitut (${count})`,
-    confirmRemoveSelected: (count: number) =>
-      `Poistetaanko varmasti ${count} ${plural(count, { one: "uusinta", other: "uusintaa" })}?`,
     exportTitle: "Telemark-pelin uusinnat",
     exported: {
       shared: "Uu|sin|ta|tie|dos|to jaettiin.",
@@ -527,11 +515,9 @@ export const messages: Messages = {
       "Tämä hyppy on hypätty mäen aiemmassa muodossa, jota pelissä ei enää ole, joten uusintaa ei voi katsoa. Voit poistaa sen.",
     retiredHill: (hillLabel: string) => `${hillLabel} (vanha muoto)`,
     rplExport: "Vie .rpl",
-    rplExportLabel: (replay: string) => `Vie DSJ2-tiedostoon (.rpl): ${replay}`,
     rplTitle: "Uusinta DSJ2:een",
     rplApproximate:
       "DSJ2:ssa tästä hypystä tulee sama tulos, mutta hyppääjän liikkeet (esi|mer|kik|si kaa|tu|mi|sen jälkeen) voivat näyttää hieman eri|lai|sil|ta.",
-    rplExportSelected: (count: number) => `Vie valitut .rpl-muotoon (${count})`,
     rplCheckingMany: (done: number, all: number) => `Tar|kis|te|taan hyppyjä DSJ2-tie|dos|toi|hin: ${done}/${all}…`,
     rplExportedMany: (
       files: number,
@@ -570,11 +556,11 @@ export const messages: Messages = {
     emptyNote: "Mäen ennätys tallentuu itsestään. Toisen hypyn voit säästää laskeutumisen jälkeen.",
     tidy: "Siivoa",
     deleteTitle: (count: number, records: boolean) =>
-      `Poistetaanko ${count} ${count === 1 ? "uusinta" : "uusintaa"}${records ? " ennätyksistä" : ""}?`,
+      `Poistetaanko ${replayCount(count)}${records ? ` ${recordWord(count)}` : ""}?`,
     deleteNote: "Näiden hyppyjen uusinnat katoavat. Niitä ei voi palauttaa.",
     toDelete: "Poistettavat",
     leave: "Jätä",
-    oldestSummary: (count: number) => `${count} uusintaa, ilman ennätyksiä`,
+    oldestSummary: (count: number) => `${replayCount(count)}, ilman ennätyksiä`,
     noSpaceTitle: "Tilaa ei ole enää",
     noSpaceNote: (used: string, budget: string) =>
       `Uusinnat vievät ${used} / ${budget}. Tätä hyppyä ei ole tallennettu. Poista vanhempia uusintoja tai tallenna ne tiedostoon.`,
@@ -635,7 +621,6 @@ export const messages: Messages = {
     },
     labels: {
       sensitivity: "Herkkyys",
-      volume: "Voimakkuus",
       hints: "Vihjeet",
       shortcuts: (keys: readonly string[]) => `Näppäimet ${keys.join(", ")}`,
       soundSet: "Sarja",
@@ -661,11 +646,8 @@ export const messages: Messages = {
     sensitivityDown: "Vähemmän herkkä",
     sensitivityUp: "Herkempi",
     replays: {
-      group: "Uusintojen asetukset",
       recent: (count: number) =>
         count === 0 ? "Tallenna viimeisimmät hypyt: pois" : `Tallenna viimeisimmät hypyt: ${count}`,
-      maxAge: "Poista uusinnat, jotka ovat vanhempia kuin (päivää)",
-      maxSize: "Poista vanhimmat, kun uusinnat vievät yli (Mt)",
       recordsStay:
         "Molemmat säännöt poistavat säilytettyjä ja ladattuja uusintoja sekä viimeisimpiä hyppyjä; ikä lasketaan hyppypäivästä. Mäkiennätyksiä ne eivät poista.",
       sliderOn: "Uusinnan liukusäädin: päällä",
@@ -924,7 +906,6 @@ export const messages: Messages = {
         "Liu'utat peukaloa ylös ja alas missä tahansa näytöllä, niin hyppääjän noja muuttuu. Peukalo voi olla paikallaan koko lennon ajan; voit myös nostaa sen ja laskea uudelleen. Yksi peukalo yksinään vain muuttaa nojaa lennossa.",
       telemark: `${TELEMARK} Pidät yhden peukalon näytöllä ja juuri ennen maata kosketat näyttöä toisella peukalolla, mieluiten noin 0,4 sekuntia ennen alastuloa. Heti perään tehty toinen kosketus samalla peukalolla tekee kapean telemarkin; mitä pidempi väli, sitä leveämpi.`,
     },
-    competitionTitle: "Kilpailut",
     competition: [
       {
         title: "Kilpailu",
@@ -1056,7 +1037,6 @@ export const messages: Messages = {
       notYet: "Voit katsoa ja säilyttää hypyn, kun hyppääjä pysähtyy loppuliu'ussa.",
       position: "Uusinnan kohta",
       positionValue: (now: string, total: string) => `${now} s / ${total} s`,
-      positionShort: (now: string, total: string) => `${now} / ${total}\u00a0s`,
       positionAt: (seconds) => `${seconds} s`,
       keptLast: "Viimeisin hyppy on säilytetty näkymässä ”Uusinnat”.",
       alreadyKept: "Tämä hyppy on jo säilytetty.",
@@ -1115,7 +1095,6 @@ export const messages: Messages = {
   hud: {
     playerName: "PELAAJA 1",
     newRecord: "UUSI ENNÄTYS TÄLLÄ LAITTEELLA!",
-    recordNew: (distance: string) => `UUSI: ${distance} ｍ`,
     recordOld: (distance, author) =>
       author !== undefined && author !== "" ? `VANHA: ${distance} m, ${author}` : `VANHA: ${distance} m`,
     recordSave: {

@@ -7,6 +7,10 @@ const competitions = (count: number): string =>
   `${count} ${plural(count, { one: "závod", few: "závody", other: "závodů" })}`;
 /** Replays as the object of a verb: "smazat 1 záznam, 2 záznamy, 5 záznamů". */
 const replayWord = (count: number): string => plural(count, { one: "záznam", few: "záznamy", other: "záznamů" });
+const recordWord = (count: number): string => plural(count, { one: "rekordu", few: "rekordů", other: "rekordů" });
+const dayCount = (count: number): string => `${count}\u00a0${plural(count, { one: "den", few: "dny", other: "dní" })}`;
+const minuteCount = (count: number, one: string, few: string): string =>
+  `${count}\u00a0${plural(count, { one, few, other: "minut" })}`;
 
 const TELEMARK = "Telemark je doskok s jednou nohou vysunutou před druhou.";
 
@@ -20,8 +24,6 @@ const mouseSteps = (letters: boolean): readonly string[] => [
   "Esc otevře menu s nastavením a tímto návodem; hra mezitím stojí. Celou obrazovku zapneš v menu nebo klávesou F11 v prohlížeči.",
 ];
 
-const CONFIRM_REMOVE = "Opravdu smazat?";
-
 export const messages: Messages = {
   appName: "Telemark",
   version: (version) => `verze ${version}`,
@@ -29,7 +31,7 @@ export const messages: Messages = {
 
   screenBar: {
     hillOfDay: "Skokanský můstek dne",
-    record: "Nejlepší skok",
+    record: "Rekord",
     jumper: "Skokan",
     save: "Uložení",
     onThisDevice: "Na tomto zařízení",
@@ -156,7 +158,6 @@ export const messages: Messages = {
   },
 
   competition: {
-    kind: "Druh závodů",
     kinds: { individual: "Jednotlivci", team: "Družstva" },
     teams: "Družstva",
     teamName: (number) => `Družstvo ${number}`,
@@ -244,7 +245,6 @@ export const messages: Messages = {
     next: (name) => `Dál: skáče ${name}`,
     nextRound: "Další kolo",
     menu: "Menu",
-    abandon: "Přerušit závody",
     leaveJump: "Opustit závod",
 
     abandonQuestion: "Odejít ze závodů?",
@@ -292,7 +292,6 @@ export const messages: Messages = {
       name: "Závodník",
       team: "Družstvo",
       jump: (round) => `Skok ${round}`,
-      total: "Celkem",
       jumper: "Skokan",
       loss: "Ztráta",
       distance: "Vzdálenost",
@@ -307,7 +306,6 @@ export const messages: Messages = {
       "Při rovnosti bodů je výš družstvo s více vítězstvími, potom druhými místy a dalšími; při úplné shodě rozhoduje los.",
     distance: (distance) => `${distance} m`,
     pointsUnit: "b.",
-    pointsUnitShort: "b",
     fell: "pád",
     disqualifiedShort: "diskv.",
     disqualified: "diskvalifikace",
@@ -339,7 +337,7 @@ export const messages: Messages = {
     newCompetition: "Nové závody",
     newCompetitionNote: "uložená pozice zmizí až při startu",
     replaceTitle: "Zahájit nové závody?",
-    replaceDelete: (saved) => `uložená pozice ${saved} bude smazána`,
+    replaceDelete: (saved) => `uložené závody (${saved}) budou smazány`,
     levelTitle: "Úroveň",
     members: "Závodníci",
     colours: "Barvy",
@@ -369,7 +367,6 @@ export const messages: Messages = {
     previousDay: "Předchozí",
     nextDay: "Následující",
     dayPast: "Tento den už skončil. Můžeš si prohlédnout tabulku a\u00a0skoky.",
-    attemptsLeft: (count: number) => `Zbývající pokusy: ${count}`,
     noAttempts: "Dnešní pokusy jsou už vyčerpané.",
     name: "Jméno v tabulce",
     nameMissing: "Ke skoku je potřeba jméno do tabulky.",
@@ -391,13 +388,12 @@ export const messages: Messages = {
     },
     tableName: "Tabulka",
     placeName: (place: number, name: string) => `${place}. ${name}`,
-    ownName: (name: string) => `${name} (ty)`,
     points: (points: string) => `${points}\u00a0b.`,
     empty: "Tabulka je zatím prázdná.",
     watch: "Přehrát",
     watchJump: (name: string) => `Přehrát skok: ${name}`,
     keeps: (days: number) =>
-      `Server uchovává jméno, skok s~jeho výsledkem, čas jeho začátku a~odeslání a~kód vytvořený na tomto zařízení ještě ${days}\u00a0dní po dni skoku. Jméno a~výsledek v~tabulce vidí všichni, u~opakovaného jména také tři znaky vytvořené z~kódu, a~po skončení dne si skok může kdokoli přehrát. Během dne server u~kódu počítá využité pokusy. Nežádá e-mail ani heslo.`,
+      `Server uchovává jméno, skok s~jeho výsledkem, čas jeho začátku a~odeslání a~kód vytvořený na tomto zařízení ještě ${dayCount(days)} po dni skoku. Jméno a~výsledek v~tabulce vidí všichni, u~opakovaného jména také tři znaky vytvořené z~kódu, a~po skončení dne si skok může kdokoli přehrát. Během dne server u~kódu počítá využité pokusy. Nežádá e-mail ani heslo.`,
     forget: "Smazat moje výsledky",
     confirmForget: "Opravdu smazat tvoje výsledky?",
     confirmForgetNote: "Smažou se, až ještě jednou vybereš „Opravdu smazat tvoje výsledky?“.",
@@ -408,13 +404,15 @@ export const messages: Messages = {
     place: (place: number) => `Místo v tabulce: ${place}.`,
     sending: "Odesílám skok…",
     waiting: {
-      kept: (minutes: number) => `Skok čeká na odeslání. Server ho přijme do ${minutes}\u00a0minut od začátku pokusu.`,
+      kept: (minutes: number) =>
+        `Skok čeká na odeslání. Server ho přijme do ${minuteCount(minutes, "minuty", "minut")} od začátku pokusu.`,
     },
     resend: "Odeslat znovu",
     pendingFirst: "Nejdřív musí dorazit předchozí skok.",
     lapsed: "Skok nezačal: čekání na lavičce trvalo tak dlouho, že by ho server už nepřijal. Pokus není využitý.",
     dropped: {
-      expired: (minutes: number) => `Skok se nepodařilo uložit: od začátku pokusu uplynulo víc než ${minutes} minut.`,
+      expired: (minutes: number) =>
+        `Skok se nepodařilo uložit: od začátku pokusu uplynulo víc než ${minuteCount(minutes, "minutu", "minuty")}.`,
       alreadySent: "Tento pokus už má uložený skok.",
       otherRevision: "Skok se nepodařilo uložit: pochází z jiné verze hry než současná výzva.",
       badName: "Skok se nepodařilo uložit: toto jméno do tabulky nemůže.",
@@ -440,7 +438,8 @@ export const messages: Messages = {
     copyFailed: "Výsledek se nepodařilo zkopírovat: můžeš to zkusit znovu.",
     offlineTitle: "Chybí spojení",
     offlineNote: "Zbytek hry funguje bez sítě.",
-    watchAfter: (minutes: number) => `Skoky z tohoto dne lze přehrát ${minutes}\u00a0minut po jeho skončení.`,
+    watchAfter: (minutes: number) =>
+      `Skoky z tohoto dne lze přehrát ${minuteCount(minutes, "minutu", "minuty")} po jeho skončení.`,
     tableOfDay: "Tabulka dne",
     jumperColumn: "Skokan",
     distanceColumn: "Vzdálenost",
@@ -454,8 +453,6 @@ export const messages: Messages = {
 
   replays: {
     title: "Záznamy",
-    intro:
-      "Tady jsou záznamy rekordů můstků, uložené a poslední skoky a načtené záznamy: soubory .rpl z DSJ2 a soubory záznamů této hry. Rekord můstku se ukládá sám; jiný skok uložíš v menu skoku nebo záznamu volbou „Uložit poslední skok“.",
     load: "Načíst záznamy",
     needsGame:
       "Zá|zna|my z~DSJ2 po|tře|bu|jí můst|ky z~DSJ2 a~ty se ob|je|ví po na|čte|ní sou|bo|rů DSJ2 na ob|ra|zov|ce „Více“.",
@@ -471,9 +468,6 @@ export const messages: Messages = {
     watch: "Přehrát",
     keep: "Uložit",
     remove: "Smazat",
-    confirmRemove: CONFIRM_REMOVE,
-    confirmRemoveRow: (replay) => `Opravdu smazat záznam ${replay}?`,
-    usage: (count, used, budget) => `Záznamů: ${count}; obsazeno ${used} z ${budget}.`,
     removeOldest: "Smazat nejstarší",
     removeOldestCount: "Kolik nejstarších smazat (rekordy zůstanou)",
     removed: (count) => `Sma|za|né zá|zna|my: ${count}.`,
@@ -490,8 +484,6 @@ export const messages: Messages = {
     selectAll: "Vybrat všechny",
     selectNone: "Zrušit výběr všech",
     exportSelected: "Exportovat",
-    removeSelected: (count) => `Smazat vybrané (${count})`,
-    confirmRemoveSelected: (count) => `Opravdu smazat ${count} ${replayWord(count)}?`,
     exportTitle: "Záznamy ze hry Telemark",
     exported: {
       shared: "Sou|bor se zá|zna|my byl na|sdí|len.",
@@ -516,11 +508,9 @@ export const messages: Messages = {
       "Ten|to skok je z~dří|věj|ší|ho tva|ru to|ho|to můst|ku, kte|rý už ve hře ne|ní, tak|že zá|znam ne|lze pře|hrát. Mů|žeš ho sma|zat.",
     retiredHill: (hillLabel) => `${hillLabel} (dřívější tvar)`,
     rplExport: "Exportovat .rpl",
-    rplExportLabel: (replay) => `Exportovat do souboru DSJ2 (.rpl): ${replay}`,
     rplTitle: "Záznam pro DSJ2",
     rplApproximate:
       "V~DSJ2 ten|to skok dá stej|ný vý|sle|dek, ale po|hy|by sko|ka|na (na|pří|klad po pá|du) mo|hou vy|pa|dat tro|chu ji|nak.",
-    rplExportSelected: (count) => `Exportovat vybrané do .rpl (${count})`,
     rplCheckingMany: (done, all) => `Kon|tro|lu|ji sko|ky pro sou|bo|ry DSJ2: ${done} z~${all}…`,
     rplExportedMany: (files, outcome, counts) =>
       [
@@ -557,11 +547,11 @@ export const messages: Messages = {
     emptyNote: "Rekord můstku se ukládá sám. Jiný skok uložíš po doskoku.",
     tidy: "Úklid",
     deleteTitle: (count: number, records: boolean) =>
-      `Smazat ${count} ${replayWord(count)}${records ? " rekordů" : ""}?`,
+      `Smazat ${count} ${replayWord(count)}${records ? ` ${recordWord(count)}` : ""}?`,
     deleteNote: "Zmizí záznamy těchto skoků. Nedají se vrátit.",
     toDelete: "Ke smazání",
     leave: "Nechat",
-    oldestSummary: (count: number) => `${count} záznamů, bez rekordů`,
+    oldestSummary: (count: number) => `${count} ${replayWord(count)}, bez rekordů`,
     noSpaceTitle: "Už není místo",
     noSpaceNote: (used: string, budget: string) =>
       `Záznamy zabírají ${used} z ${budget}. Tento skok není uložený. Smaž starší záznamy nebo je ulož do souboru.`,
@@ -622,7 +612,6 @@ export const messages: Messages = {
     },
     labels: {
       sensitivity: "Citlivost",
-      volume: "Hlasitost",
       hints: "Nápovědy",
       shortcuts: (keys: readonly string[]) => `Klávesy ${keys.join(", ")}`,
       soundSet: "Sada",
@@ -648,10 +637,7 @@ export const messages: Messages = {
     sensitivityDown: "Menší citlivost",
     sensitivityUp: "Větší citlivost",
     replays: {
-      group: "Nastavení záznamů",
       recent: (count) => (count === 0 ? "Ukládat poslední skoky: vyp." : `Ukládat poslední skoky: ${count}`),
-      maxAge: "Mazat záznamy starší než (dny)",
-      maxSize: "Mazat nejstarší, když záznamy zaberou víc než (MB)",
       recordsStay:
         "Obě pravidla mažou uložené a načtené záznamy i poslední skoky; stáří se počítá ode dne skoku. Rekordy můstků nemažou.",
       sliderOn: "Posuvník záznamu: zap.",
@@ -914,7 +900,6 @@ export const messages: Messages = {
         "Posouváš palec nahoru a dolů kdekoli po displeji a skokan se naklání. Palec tam může ležet celý let; můžeš ho také zvednout a znovu přiložit. Jeden palec za letu jen naklání.",
       telemark: `${TELEMARK} Jeden palec držíš na displeji a těsně nad zemí klepneš na displej druhým palcem, nejlépe asi 0,4 sekundy před doskokem. Druhé klepnutí tímto palcem hned po prvním dá úzký telemark; čím delší pauza, tím širší.`,
     },
-    competitionTitle: "Závody",
     competition: [
       {
         title: "Závod",
@@ -1044,7 +1029,6 @@ export const messages: Messages = {
       notYet: "Skok si přehraješ a uložíš, až se skokan zastaví na dojezdu.",
       position: "Okamžik záznamu",
       positionValue: (now, total) => `${now} s z ${total} s`,
-      positionShort: (now, total) => `${now} / ${total}\u00a0s`,
       positionAt: (seconds) => `${seconds} s`,
       keptLast: "Poslední skok je uložený na obrazovce „Záznamy“.",
       alreadyKept: "Tento skok už je uložený.",
@@ -1103,7 +1087,6 @@ export const messages: Messages = {
   hud: {
     playerName: "HRÁČ 1",
     newRecord: "NOVÝ REKORD NA TOMTO ZAŘÍZENÍ!",
-    recordNew: (distance) => `NOVÝ: ${distance} ｍ`,
     recordOld: (distance, author) =>
       author !== undefined && author !== "" ? `STARÝ: ${distance} m, ${author}` : `STARÝ: ${distance} m`,
     recordSave: {
