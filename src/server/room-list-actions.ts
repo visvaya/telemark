@@ -31,6 +31,8 @@ export interface ListHost {
   settleStored: (paid?: boolean) => Promise<boolean>;
   random: (below: number) => number;
   now: () => number;
+  /** The latest activity kept in memory only; 0 when none. */
+  activityAtMs: () => number;
 }
 
 const EMPTY: ListTurnContext = {};
@@ -174,7 +176,7 @@ export async function handleListMessage(
     message.type === "newCode"
       ? { type: "newCode", player, code: "333333" }
       : { type: "access", player, access: message.access };
-  const preview = previewDecide(before, previewEvent, nowMs);
+  const preview = previewDecide(before, previewEvent, nowMs, host.activityAtMs());
   if (preview.refused !== null) {
     return host.turnNow(op, EMPTY, tasks);
   }

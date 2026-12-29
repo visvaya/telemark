@@ -3,9 +3,35 @@ import { isTooFast } from "../challenge/jump-time";
 import { isNameAllowed } from "../challenge/name-check";
 import { isHillId } from "../game/competition";
 import { cleanTeamName } from "../game/team-competition";
-import { FLIGHT_PHASES, type FlightPhase, type RoomPhase, type RoomRefusal } from "./room-protocol";
+import {
+  FLIGHT_PHASES,
+  type ChatContent,
+  type FlightPhase,
+  type RoomNotice,
+  type RoomPhase,
+  type RoomRefusal,
+} from "./room-protocol";
+import { chatEvent } from "./room-chat";
 import { leaderOf, listedFieldsOf } from "./room-observe";
+import { noticesBetween } from "./room-notices";
 import { expiredHolds, finishRoundIfDone, isParticipant, jumpAt, roundDeadlineMs, startRound } from "./room-round";
+import {
+  normalizeLeadership,
+  passLeaderAt,
+  reclaimLead,
+  successorOf,
+  withLeader,
+  type LeaderClaim,
+} from "./room-leader";
+import {
+  chatOnEvent,
+  handOverEvent,
+  isLobbyEvent,
+  placesEvent,
+  silenceEvent,
+  targetPlayer,
+  unsilenceEvent,
+} from "./room-tools";
 import { ROOM, ROOM_ACCESS, isRoomId, readRoomCode, type RoomAccess } from "./room-rules";
 
 export { listedFieldsOf, viewFor } from "./room-observe";
@@ -53,12 +79,6 @@ interface RoomBan {
   bannedAtMs: number;
 }
 
-/** A former leader who may take the lead back if they return soon enough. */
-interface LeaderClaim {
-  player: string;
-  lostAtMs: number;
-}
-
 /** What a room has been granted and has really written. */
 interface RoomMeter {
   /** Rows granted to the room so far that have not been withdrawn. */
@@ -79,6 +99,10 @@ export interface RoomState {
   /** The name given when the room was made, or null to be named after its leader. */
   name: string | null;
   places: number;
+  /** Whether chat is on; the leader may turn it off and on. */
+  chatOn: boolean;
+  /** Player hashes the leader has silenced; kept when they leave and come back. */
+  silenced: readonly string[];
   createdAtMs: number;
   phase: RoomPhase;
   ended: boolean;
@@ -146,6 +170,8 @@ export interface RoomDeps {
   /** True when the list could not be asked. */
   listFailed?: boolean;
   expectedCode?: string;
+  /** The latest activity the object keeps in memory, as by chat, without a stored row; 0 when none. */
+  activityAtMs?: number;
 }
 
 /** What the game and the server's own clock say to the room. */
@@ -173,12 +199,22 @@ export type RoomEvent =
   | { type: "remove"; player: string; id: string }
   | { type: "ban"; player: string; id: string; network?: boolean }
   | { type: "unban"; player: string; id: string }
+  | { type: "chat"; player: string; text: string }
+  | { type: "chatOn"; player: string; on: boolean }
+  | { type: "silence"; player: string; id: string }
+  | { type: "unsilence"; player: string; id: string }
+  | { type: "handOver"; player: string; id: string }
+  | { type: "places"; player: string; places: number }
   | { type: "disconnect"; player: string; lostAtMs?: number }
   | { type: "tick" };
 
 export interface RoomDecision {
   state: RoomState;
   refused: RoomRefusal | null;
+  /** The cleaned chat line of an accepted `chat` event; it changes no state. */
+  chat?: ChatContent;
+  /** System events of the change, worded by the game. */
+  notices?: readonly RoomNotice[];
 }
 
 export interface RoomOptions {
@@ -198,7 +234,8 @@ export function createRoom(code: string, hillId: string, nowMs: number, options:
   const access = options.access ?? "hidden";
   if (!ROOM_ACCESS.includes(access)) throw new Error("unknown room access");
   const places = options.places;
-  if (!Number.isInteger(places) || places < 1 || places > ROOM.MAX_PLAYERS) throw new Error("a room needs places");
+  if (!Number.isInteger(places) || places < ROOM.MIN_PLACES || places > ROOM.MAX_PLAYERS)
+    throw new Error("a room needs places");
   const listed = access !== "hidden";
   return {
     schemaVersion: ROOM.SCHEMA_VERSION,
@@ -207,6 +244,8 @@ export function createRoom(code: string, hillId: string, nowMs: number, options:
     access,
     name: options.name ?? null,
     places,
+    chatOn: true,
+    silenced: [],
     createdAtMs: nowMs,
     phase: "lobby",
     ended: false,
@@ -246,97 +285,11 @@ function withPlayer(state: RoomState, id: string, change: (player: RoomPlayer) =
   return { ...state, players: state.players.map((player) => (player.id === id ? change(player) : player)) };
 }
 
+const listedContent = (state: RoomState): string => JSON.stringify(listedFieldsOf(state));
+
 function connectedPlayer(state: RoomState, id: string): RoomPlayer | null {
   const player = state.players.find((one) => one.id === id);
   return player?.connected === true ? player : null;
-}
-
-const byJoin = (a: RoomPlayer, b: RoomPlayer): number => a.joinedAtMs - b.joinedAtMs;
-
-const earliestConnected = (players: readonly RoomPlayer[], except: string | null = null): RoomPlayer | null =>
-  players.filter((player) => player.connected && player.id !== except).toSorted(byJoin)[0] ?? null;
-
-const earliestAny = (players: readonly RoomPlayer[], except: string | null = null): RoomPlayer | null =>
-  players.filter((player) => player.id !== except).toSorted(byJoin)[0] ?? null;
-
-const listedContent = (state: RoomState): string => JSON.stringify(listedFieldsOf(state));
-
-interface LeadershipChange {
-  claim?: LeaderClaim;
-  clearClaims?: boolean;
-  /** For a leader chosen while disconnected: when that loss counts from. */
-  lostAtMs?: number;
-}
-
-/** Makes `id` the leader, resetting the leadership clocks and recording a claim if one is asked for. */
-function withLeader(state: RoomState, id: string, nowMs: number, change: LeadershipChange = {}): RoomState {
-  const nextLeader = state.players.find((player) => player.id === id) ?? null;
-  let reclaims = change.clearClaims === true ? [] : state.reclaims.filter((claim) => claim.player !== id);
-  if (change.claim !== undefined) {
-    reclaims = [...reclaims.filter((claim) => claim.player !== change.claim?.player), change.claim];
-  }
-  const lostAt = nextLeader?.connected === true ? null : (change.lostAtMs ?? nowMs);
-  return {
-    ...state,
-    hostId: id,
-    leaderLostAtMs: lostAt,
-    leaderTakeoverAtMs: lostAt === null ? null : lostAt + ROOM.LEADER_TAKEOVER_MS,
-    reclaims,
-    leaderActAtMs: nowMs,
-    nextRoundAtMs: state.phase === "between" ? nowMs + ROOM.NEXT_ROUND_MS : state.nextRoundAtMs,
-  };
-}
-
-/** Drops claims older than five minutes. */
-function dropOldClaims(state: RoomState, nowMs: number): RoomState {
-  const kept = state.reclaims.filter((claim) => nowMs - claim.lostAtMs <= ROOM.LEADER_RECLAIM_MS);
-  return kept.length === state.reclaims.length ? state : { ...state, reclaims: kept };
-}
-
-/** Checks the lost leader's thirty seconds and the idle leader's sixty seconds, changing the lead as they say. */
-function normalizeLeadership(state: RoomState, nowMs: number): RoomState {
-  let next = dropOldClaims(state, nowMs);
-  const leader = leaderOf(next);
-  if (leader === null) return next;
-  if (leader.connected) {
-    if (next.leaderLostAtMs !== null || next.leaderTakeoverAtMs !== null) {
-      next = { ...next, leaderLostAtMs: null, leaderTakeoverAtMs: null };
-    }
-  } else if (next.leaderTakeoverAtMs !== null && nowMs >= next.leaderTakeoverAtMs) {
-    const candidate = earliestConnected(next.players, leader.id);
-    if (candidate === null) {
-      next = { ...next, leaderTakeoverAtMs: null };
-    } else {
-      const lostAtMs = next.leaderLostAtMs ?? next.leaderTakeoverAtMs - ROOM.LEADER_TAKEOVER_MS;
-      next = withLeader(next, candidate.id, nowMs, { claim: { player: leader.id, lostAtMs } });
-    }
-  }
-  const pass = passLeaderAt(next);
-  if (pass !== null && nowMs >= pass) {
-    const candidate = earliestConnected(next.players, next.hostId);
-    if (candidate !== null) next = withLeader(next, candidate.id, nowMs, { clearClaims: true });
-  }
-  return next;
-}
-
-/** When the idle leader's lead passes in the lobby or after the end; null when no such countdown runs. */
-function passLeaderAt(state: RoomState): number | null {
-  if (state.phase !== "lobby" && state.phase !== "finished") return null;
-  const leader = leaderOf(state);
-  if (leader?.connected !== true) return null;
-  const others = state.players.filter((player) => player.id !== state.hostId && player.connected);
-  if (others.length === 0 || others.some((player) => !player.ready || player.readyAtMs === null)) return null;
-  const since = Math.max(state.leaderActAtMs, ...others.map((player) => player.readyAtMs ?? state.leaderActAtMs));
-  return since + ROOM.LEADER_PASS_MS;
-}
-
-/** Gives a returning former leader the lead back when still inside five minutes of the loss. */
-function reclaimLead(state: RoomState, player: string, nowMs: number): RoomState {
-  if (player === state.hostId) return state;
-  const claim = state.reclaims.find((one) => one.player === player);
-  if (claim === undefined || nowMs - claim.lostAtMs > ROOM.LEADER_RECLAIM_MS) return state;
-  const cleared = state.reclaims.filter((one) => one.player === player || one.lostAtMs <= claim.lostAtMs);
-  return withLeader({ ...state, reclaims: cleared }, player, nowMs);
 }
 
 /** Renews the room's activity time when a minute has passed since the last renewal; otherwise keeps the state. */
@@ -360,11 +313,6 @@ function rememberSeen(state: RoomState, player: string): RoomState {
       ? [...state.seen.slice(state.seen.length - ROOM.MAX_SEEN_KEYS + 1), player]
       : [...state.seen, player];
   return { ...state, seen };
-}
-
-/** The next leader when the leader leaves for good: the earliest connected, else the earliest left. */
-function successorOf(players: readonly RoomPlayer[]): RoomPlayer | null {
-  return earliestConnected(players) ?? earliestAny(players);
 }
 
 interface HelloInfo {
@@ -542,6 +490,7 @@ function jumpOfPlayer(state: RoomState, event: Extract<RoomEvent, { type: "jump"
 function removePlayer(state: RoomState, playerId: string, nowMs: number): RoomState {
   const remaining = state.players.filter((one) => one.id !== playerId);
   const owner = state.owner === playerId ? null : state.owner;
+  const reclaims = state.reclaims.filter((claim) => claim.player !== playerId);
   if (remaining.length === 0) {
     return renewActivity(
       {
@@ -558,12 +507,11 @@ function removePlayer(state: RoomState, playerId: string, nowMs: number): RoomSt
         hostId: null,
         leaderLostAtMs: null,
         leaderTakeoverAtMs: null,
-        reclaims: state.reclaims.filter((claim) => claim.player !== playerId),
+        reclaims,
       },
       nowMs,
     );
   }
-  const reclaims = state.reclaims.filter((claim) => claim.player !== playerId);
   let next: RoomState = { ...state, players: remaining, owner, reclaims };
   if (state.hostId === playerId) {
     const successor = successorOf(remaining);
@@ -699,19 +647,6 @@ function newCodeEvent(
   return { state: renewActivity(withListChange({ ...state, code }, nowMs), nowMs), refused: null };
 }
 
-function targetPlayer(
-  state: RoomState,
-  actor: string,
-  shortId: string,
-): { player: RoomPlayer } | { refused: RoomRefusal } {
-  if (connectedPlayer(state, actor) === null) return { refused: "notInRoom" };
-  if (state.hostId !== actor) return { refused: "notHost" };
-  const target = state.players.find((player) => player.shortId === shortId);
-  if (target === undefined) return { refused: "notInRoom" };
-  if (target.id === actor) return { refused: "notSelf" };
-  return { player: target };
-}
-
 function removeEvent(state: RoomState, event: Extract<RoomEvent, { type: "remove" }>, nowMs: number): RoomDecision {
   const target = targetPlayer(state, event.player, event.id);
   if ("refused" in target) return refuse(state, target.refused);
@@ -784,17 +719,7 @@ function tickEvent(state: RoomState, deps: RoomDeps): RoomDecision {
 
 /** Whether an accepted event is an act of the leader that restarts the sixty seconds. */
 function isLeaderAct(event: RoomEvent): boolean {
-  return (
-    event.type === "ready" ||
-    event.type === "settings" ||
-    event.type === "start" ||
-    event.type === "rematch" ||
-    event.type === "access" ||
-    event.type === "newCode" ||
-    event.type === "remove" ||
-    event.type === "ban" ||
-    event.type === "unban"
-  );
+  return isLobbyEvent(event.type);
 }
 
 function touchLeaderAct(state: RoomState, event: RoomEvent, before: RoomState, nowMs: number): RoomState {
@@ -811,7 +736,8 @@ function touchLeaderAct(state: RoomState, event: RoomEvent, before: RoomState, n
 export function decide(state: RoomState, event: RoomEvent, deps: RoomDeps): RoomDecision {
   const nowMs = deps.nowMs;
   const resolved = normalizeLeadership(state, nowMs);
-  if (!resolved.ended && nowMs >= resolved.lastActivityMs + ROOM.IDLE_ROOM_MS) {
+  const activityMs = Math.max(resolved.lastActivityMs, deps.activityAtMs ?? 0);
+  if (!resolved.ended && nowMs >= activityMs + ROOM.IDLE_ROOM_MS) {
     const ended = { ...resolved, ended: true };
     const decision =
       event.type === "tick" || event.type === "disconnect" ? { state: ended, refused: null } : refuse(ended, "ended");
@@ -865,6 +791,24 @@ export function decide(state: RoomState, event: RoomEvent, deps: RoomDeps): Room
     case "unban":
       decision = unbanEvent(resolved, event, nowMs);
       break;
+    case "chat":
+      decision = chatEvent(resolved, event);
+      break;
+    case "chatOn":
+      decision = chatOnEvent(resolved, event, nowMs);
+      break;
+    case "silence":
+      decision = silenceEvent(resolved, event, nowMs);
+      break;
+    case "unsilence":
+      decision = unsilenceEvent(resolved, event, nowMs);
+      break;
+    case "handOver":
+      decision = handOverEvent(resolved, event, nowMs);
+      break;
+    case "places":
+      decision = placesEvent(resolved, event, nowMs);
+      break;
     case "disconnect":
       decision = disconnectEvent(resolved, event, nowMs);
       break;
@@ -877,7 +821,7 @@ export function decide(state: RoomState, event: RoomEvent, deps: RoomDeps): Room
   return finalize(state, decision, event, deps);
 }
 
-/** Keeps the listed revision and report time in step with what the list shows. */
+/** Keeps the listed revision, report time and system notices in step with what the event did. */
 function finalize(previous: RoomState, decision: RoomDecision, event: RoomEvent, deps: RoomDeps): RoomDecision {
   let next = decision.state;
   if (decision.refused === null) next = touchLeaderAct(next, event, previous, deps.nowMs);
@@ -885,13 +829,18 @@ function finalize(previous: RoomState, decision: RoomDecision, event: RoomEvent,
   if (next !== previous && !previous.ended && !next.ended && listedContent(previous) !== listedContent(next)) {
     next = { ...next, listedRevision: previous.listedRevision + 1 };
   }
-  return { state: next, refused: decision.refused };
+  let result: RoomDecision = next === decision.state ? decision : { ...decision, state: next };
+  if (next !== previous) {
+    const notices = noticesBetween(previous, next, event);
+    if (notices.length > 0) result = { ...result, notices };
+  }
+  return result;
 }
 
 /** When the server next needs a tick: deadlines, the leadership clocks and the idle end. */
-export function nextWakeMs(state: RoomState): number | null {
+export function nextWakeMs(state: RoomState, activityAtMs?: number | null): number | null {
   if (state.ended) return null;
-  let wake = state.lastActivityMs + ROOM.IDLE_ROOM_MS;
+  let wake = Math.max(state.lastActivityMs, activityAtMs ?? 0) + ROOM.IDLE_ROOM_MS;
   if (state.leaderTakeoverAtMs !== null) wake = Math.min(wake, state.leaderTakeoverAtMs);
   const pass = passLeaderAt(state);
   if (pass !== null) wake = Math.min(wake, pass);

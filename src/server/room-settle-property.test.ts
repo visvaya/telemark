@@ -109,7 +109,10 @@ const activeClaimsOf = (listCtx: ListCtx, roomId: string): Record<string, unknow
 async function createHistory(seed: number): Promise<History> {
   const allowance = testAllowance();
   const rand = generator(seed);
-  const body = { access: ACCESS[seed % ACCESS.length] ?? "hidden" };
+  const body = {
+    access: ACCESS[seed % ACCESS.length] ?? "hidden",
+    places: ROOM.MIN_PLACES + rand(ROOM.MAX_PLAYERS - ROOM.MIN_PLACES + 1),
+  };
   const made = await makeRoomByApi(allowance, T0, body);
   let ctx = made.ctx;
   let room = made.room;
@@ -240,6 +243,7 @@ async function sendMessage(history: History): Promise<void> {
   const chosen =
     leader !== undefined && history.rand(3) !== 0 ? leader : (present[history.rand(present.length)] ?? present[0]);
   if (chosen === undefined) return;
+  const shortId = `p${1 + history.rand(16)}`;
   const choices = [
     JSON.stringify({ type: "ready", ready: history.rand(2) === 0 }),
     JSON.stringify({ type: "settings", hillId: HILLS[history.rand(HILLS.length)] ?? "own-16" }),
@@ -248,6 +252,13 @@ async function sendMessage(history: History): Promise<void> {
     JSON.stringify({ type: "access", access: ACCESS[history.rand(ACCESS.length)] ?? "hidden" }),
     JSON.stringify({ type: "newCode" }),
     JSON.stringify({ type: "leave" }),
+    JSON.stringify({ type: "places", places: ROOM.MIN_PLACES + history.rand(ROOM.MAX_PLAYERS - ROOM.MIN_PLACES + 1) }),
+    JSON.stringify({ type: "handOver", id: shortId }),
+    JSON.stringify({ type: "chat", text: "hello there" }),
+    JSON.stringify({ type: "chat", text: "kurwa example.com" }),
+    JSON.stringify({ type: "chatOn", on: history.rand(2) === 0 }),
+    JSON.stringify({ type: "silence", id: shortId }),
+    JSON.stringify({ type: "unsilence", id: shortId }),
   ];
   await history.room.webSocketMessage(chosen.ws, choices[history.rand(choices.length)] ?? "{}");
 }
@@ -409,7 +420,7 @@ async function endRoom(history: History, attempt = 0): Promise<void> {
   if (attempt >= 5) throw new Error(`seed ${history.seed}: the room did not end`);
   if (state["ended"] !== true) {
     const lastActivity = typeof state["lastActivityMs"] === "number" ? state["lastActivityMs"] : history.now;
-    vi.setSystemTime(lastActivity + ROOM.IDLE_ROOM_MS + 1);
+    vi.setSystemTime(Math.max(lastActivity, history.now) + ROOM.IDLE_ROOM_MS + 1);
   } else {
     vi.setSystemTime(history.ctx.alarmMs ?? history.now);
   }

@@ -1,0 +1,110 @@
+import { describe, expect, it } from "vitest";
+
+import { chatEvent } from "./room-chat";
+import { ROOM } from "./room-rules";
+import { T0, act, idOf, roomWith } from "./test-support/room-fixtures";
+
+const host = idOf(1);
+const second = idOf(2);
+const room = roomWith(["Ala", "Ola"]);
+const prepared = (text: string): string | null =>
+  chatEvent(room, { type: "chat", player: host, text }).chat?.text ?? null;
+
+describe("the text of a chat line", () => {
+  it("refuses a text of only invisible characters", () => {
+    expect(prepared("\u200B\u200C\u200D\u2060\uFEFF\u202E\u2066\u0000\u034F")).toBeNull();
+    expect(() => prepared("\u200B")).not.toThrow();
+  });
+
+  it("removes a right-to-left override and other bidirectional characters", () => {
+    expect(prepared("abc\u202Edef\u2066ghi\u2069\u200F")).toBe("abcdefghi");
+  });
+
+  it("keeps a surrogate pair at the length limit whole", () => {
+    const pair = "\u{1F600}";
+    const atLimit = `${"a".repeat(ROOM.CHAT_MAX_CHARS - 1)}${pair}`;
+    expect(prepared(atLimit)).toBe(atLimit);
+    const over = `${"a".repeat(ROOM.CHAT_MAX_CHARS)}${pair}`;
+    const cut = prepared(over);
+    expect(cut).toBe("a".repeat(ROOM.CHAT_MAX_CHARS));
+    expect(Array.from(cut ?? "")).toHaveLength(ROOM.CHAT_MAX_CHARS);
+    expect(cut?.isWellFormed()).toBe(true);
+  });
+
+  it("makes whitespace single spaces and keeps every script a player may write in", () => {
+    expect(prepared("  Привет \t\n 世界\u3000مرحبا  ")).toBe("Привет 世界 مرحبا");
+  });
+
+  it("replaces a forbidden word split by a zero-width character", () => {
+    expect(prepared("ku\u200Brwa")).toBe("*****");
+    expect(prepared("k\u200Cu\u200Drwa")).toBe("*****");
+    expect(prepared("hello ku\u200Brwa world")).toBe("hello ***** world");
+  });
+
+  it("replaces a forbidden word with asterisks and keeps the line", () => {
+    expect(prepared("you fuck!")).toBe("you ****!");
+    expect(prepared("Sieg heil")).toBe("*********");
+    expect(prepared("k u r w a")).toBe("*********");
+    expect(prepared("kurwa")).toBe("*****");
+  });
+
+  it("replaces an address without https, and one with it, and an e-mail", () => {
+    expect(prepared("see example.com/page now")).toBe("see **************** now");
+    expect(prepared("www.example.com")).toBe("***************");
+    expect(prepared("https://example.com/a?b=1")).toBe("*************************");
+    expect(prepared("write jan.k@example.com today")).toBe("write ***************** today");
+    expect(prepared("Ala.Jan is fine")).toBe("******* is fine");
+  });
+
+  it("keeps an address at the length limit replaced with the whole line", () => {
+    const text = `${"a ".repeat(58)}a.pl`;
+    const line = prepared(text) ?? "";
+    expect(Array.from(text)).toHaveLength(ROOM.CHAT_MAX_CHARS);
+    expect(Array.from(line)).toHaveLength(ROOM.CHAT_MAX_CHARS);
+    expect(line.endsWith("****")).toBe(true);
+  });
+});
+
+describe("a chat message in a room", () => {
+  it("works in every phase and carries the sender's short id and name", () => {
+    let state = roomWith(["Ala", "Ola"]);
+    for (const phase of ["lobby", "round", "between", "finished"]) {
+      if (phase !== "lobby") {
+        state = act(state, { type: "start", player: host }, T0 + 10, { newSeed: 7 }).state;
+        state = act(state, { type: "jump", player: host, round: state.round, inputs: "ok" }, T0 + 10).state;
+        if (phase === "finished") {
+          state = act(state, { type: "jump", player: second, round: state.round, inputs: "ok" }, T0 + 10).state;
+        }
+      }
+      const before = state;
+      const result = chatEvent(state, { type: "chat", player: second, text: "  Hello  " });
+      expect(result.refused).toBeNull();
+      expect(result.chat).toEqual({ id: "p2", name: "Ola", text: "Hello" });
+      expect(result.state).toBe(before);
+    }
+  });
+
+  it("refuses chat from somebody not connected, when chat is off, when silenced, and when nothing is left", () => {
+    let state = roomWith(["Ala", "Ola"]);
+    expect(act(state, { type: "chat", player: idOf(9), text: "Hi" }).refused).toBe("notInRoom");
+    expect(act(state, { type: "chat", player: second, text: "\u200B" }).refused).toBe("badText");
+    const off = act(state, { type: "chatOn", player: host, on: false }, T0 + 1).state;
+    expect(act(off, { type: "chat", player: second, text: "Hi" }).refused).toBe("chatOff");
+    const silenced = act(state, { type: "silence", player: host, id: "p2" }, T0 + 1).state;
+    expect(act(silenced, { type: "chat", player: second, text: "Hi" }).refused).toBe("silenced");
+    state = act(state, { type: "disconnect", player: second }, T0 + 1).state;
+    expect(act(state, { type: "chat", player: second, text: "Hi" }).refused).toBe("notInRoom");
+  });
+
+  it("keeps a silenced player's silence when they come back", () => {
+    let state = roomWith(["Ala", "Ola"]);
+    state = act(state, { type: "silence", player: host, id: "p2" }, T0 + 1).state;
+    state = act(state, { type: "disconnect", player: second }, T0 + 2).state;
+    state = act(
+      state,
+      { type: "hello", player: second, name: "Ola", revision: 1, protocol: ROOM.PROTOCOL },
+      T0 + 3,
+    ).state;
+    expect(act(state, { type: "chat", player: second, text: "Hi" }).refused).toBe("silenced");
+  });
+});

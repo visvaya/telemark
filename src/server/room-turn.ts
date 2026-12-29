@@ -1,8 +1,9 @@
 import { CHALLENGE_REVISION } from "../challenge/challenge-rules";
 import { challengeHill, checkJump, type JumpCheck } from "../challenge/jump-check";
 import { decide, type RoomDeps, type RoomEvent, type RoomState } from "../multiplayer/room";
-import type { ServerMessage } from "../multiplayer/room-protocol";
+import type { ChatLineMessage, NoticeMessage, RoomNotice, ServerMessage } from "../multiplayer/room-protocol";
 import { decodeInputs } from "../storage/input-codec";
+import type { ChatMemory } from "./room-chat";
 import { isLobbyChange } from "./room-connections";
 import {
   HELLO_DEADLINE_MS,
@@ -42,15 +43,17 @@ export interface Turn {
   readonly nowMs: number;
   readonly conns: readonly TurnConnection[];
   readonly sends: readonly TurnSend[];
+  readonly notices: readonly ServerMessage[];
   readonly state: RoomState;
   readonly stored: RoomState;
   readonly broadcast: boolean;
 }
 
-/** What the turn rules ask of the host: a fresh seed and the last ping of a socket. */
+/** What the turn rules ask of the host: a fresh seed, the last ping of a socket and the room's chat memory. */
 export interface TurnHost {
   readonly newSeed: () => number;
   readonly lastPingMs: (ws: WebSocket) => number | null;
+  readonly chat: ChatMemory;
 }
 
 const WS_OPEN = 1;
@@ -68,6 +71,7 @@ export const createTurn = (nowMs: number, conns: readonly TurnConnection[], stat
   nowMs,
   conns,
   sends: [],
+  notices: [],
   state,
   stored: state,
   broadcast: false,
@@ -137,6 +141,15 @@ const withSend = (turn: Turn, conn: TurnConnection, message: ServerMessage): Tur
   sends: [...turn.sends, { conn, message }],
 });
 
+const withNotices = (turn: Turn, messages: readonly ServerMessage[]): Turn =>
+  messages.length === 0 ? turn : { ...turn, notices: [...turn.notices, ...messages] };
+
+const noticeMessagesOf = (notices: readonly RoomNotice[] | undefined): ServerMessage[] =>
+  (notices ?? []).map((notice): NoticeMessage => ({ type: "event", ...notice }));
+
+const withNoticeResult = (turn: Turn, notices: readonly RoomNotice[] | undefined): Turn =>
+  withNotices(turn, noticeMessagesOf(notices));
+
 const checkRoomJump = (hillId: string, seed: number, inputs: string): JumpCheck => {
   const hill = challengeHill(hillId);
   return hill === null ? { ok: false, error: "badInputs" } : checkJump(hill, seed, inputs);
@@ -159,6 +172,7 @@ const roomDepsAt = (
   listFull = false,
   listFailed = false,
   expectedCode?: string,
+  activityAtMs = 0,
 ): RoomDeps => ({
   nowMs,
   newSeed,
@@ -169,14 +183,21 @@ const roomDepsAt = (
   listFull,
   listFailed,
   ...(expectedCode === undefined ? {} : { expectedCode }),
+  activityAtMs,
 });
 
 /** Decides one event on a state without a turn, for a check before an asynchronous list operation. */
-export const previewDecide = (state: RoomState, event: RoomEvent, nowMs: number) =>
-  decide(state, event, roomDepsAt(nowMs, 0));
+export const previewDecide = (state: RoomState, event: RoomEvent, nowMs: number, activityAtMs: number) =>
+  decide(state, event, roomDepsAt(nowMs, 0, false, false, undefined, activityAtMs));
+
+const activityOf = (host: TurnHost): number => host.chat.lastActivityMs() ?? 0;
 
 const decideTurn = (turn: Turn, event: RoomEvent, host: TurnHost, listFull = false): Turn => {
-  const result = decide(turn.state, event, roomDepsAt(turn.nowMs, host.newSeed(), listFull));
+  const result = decide(
+    turn.state,
+    event,
+    roomDepsAt(turn.nowMs, host.newSeed(), listFull, false, undefined, activityOf(host)),
+  );
   return withState(turn, result.state);
 };
 
@@ -220,8 +241,12 @@ function applyHello(
 ): Turn {
   const event = outcome.event;
   if (event.type !== "hello") return turn;
-  const result = decide(turn.state, event, roomDepsAt(turn.nowMs, host.newSeed()));
-  let next = withState(turn, result.state, false);
+  const result = decide(
+    turn.state,
+    event,
+    roomDepsAt(turn.nowMs, host.newSeed(), false, false, undefined, activityOf(host)),
+  );
+  let next = withNoticeResult(withState(turn, result.state, false), result.notices);
   const conn = connectionOf(next, ws);
   if (conn === null) return next;
   if (result.refused !== null) {
@@ -233,6 +258,10 @@ function applyHello(
   for (const other of next.conns) {
     if (other.ws === ws || other.ended || !other.open || other.session?.player !== event.player) continue;
     next = endConnectionTurn(next, other.ws, host, { code: ROOM_CLOSE_CODES.replaced, reason: "replaced" });
+  }
+  const joined = connectionOf(next, ws);
+  if (joined !== null) {
+    for (const line of host.chat.history()) next = withSend(next, joined, line);
   }
   return withBroadcast(next);
 }
@@ -271,16 +300,24 @@ function applyJoined(
       options.listFull === true,
       options.listFailed === true,
       options.expectedCode,
+      activityOf(host),
     ),
   );
+  let refused = result.refused;
+  let chatLine: ChatLineMessage | null = null;
+  if (refused === null && result.chat !== undefined && event.type === "chat") {
+    chatLine = host.chat.accept(event.player, result.chat, turn.nowMs);
+    if (chatLine === null) refused = "chatTooFast";
+  }
   let next = turn;
   let session = outcome.state;
   const current = connectionOf(next, ws);
   if (current === null) return { turn: next, roundStarted: false };
-  if (result.refused !== null) {
+  if (refused !== null) {
     next = withConnection(next, withSession(current, session));
-    next = withSend(next, current, { type: "refused", reason: result.refused });
+    next = withSend(next, current, { type: "refused", reason: refused });
     if (result.state !== next.state) next = withState(next, result.state);
+    next = withNoticeResult(next, result.notices);
     return { turn: next, roundStarted: false };
   }
   if (isLobbyChange(next.state, event, result.state)) {
@@ -299,7 +336,10 @@ function applyJoined(
   const conn = connectionOf(next, ws) ?? current;
   next = withConnection(next, withSession(conn, session));
   if (event.type === "rematch") next = withoutPhases(next);
+  if (event.type === "chatOn" && !result.state.chatOn) host.chat.drop();
   if (result.state !== next.state) next = withState(next, result.state);
+  next = withNoticeResult(next, result.notices);
+  if (chatLine !== null) next = withNotices(next, [chatLine]);
   if (event.type === "leave") next = endConnectionTurn(next, ws, host, { code: 1000, reason: "left" });
   if (target !== null && (event.type === "remove" || event.type === "ban")) {
     next = closeTargetConnections(next, target, event.type === "ban" ? "banned" : "removed", host);

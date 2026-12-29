@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { OWN_HILL_SPECS } from "../hills/own-hills";
 import { fontDraws } from "../render/pixel-font";
 import { BLOCKED_PARTS, BLOCKED_WORDS } from "./blocked-words";
-import { foldName, isNameAllowed } from "./name-check";
+import { findBlockedSpans, foldName, isNameAllowed } from "./name-check";
 
 describe("the names of the table", () => {
   it.each([...BLOCKED_PARTS, ...BLOCKED_WORDS])(
@@ -81,6 +81,30 @@ describe("the names of the table", () => {
     "1488 m",
   ])("take “%s”", (name) => {
     expect(isNameAllowed(name)).toBe(true);
+  });
+
+  it("keeps a name that is empty, punctuation or a digit at the end, and joins letter runs", () => {
+    for (const name of ["", "!!!", "Ala!", "!Ala", "a bc", "1", "abc1", "1488 m"]) {
+      expect(isNameAllowed(name)).toBe(true);
+    }
+  });
+
+  it("finds blocked spans through marks, lookalike ends, empty text and spaced letters", () => {
+    expect(findBlockedSpans("a\u0301")).toEqual([]);
+    expect(findBlockedSpans("1")).toEqual([]);
+    expect(findBlockedSpans("1488 m")).toEqual([]);
+    expect(findBlockedSpans("")).toEqual([]);
+    expect(findBlockedSpans("k u r w a")).toEqual([{ start: 0, end: 9 }]);
+    expect(findBlockedSpans("shit")).toEqual([{ start: 0, end: 4 }]);
+    expect(findBlockedSpans("sieg heil")).toEqual([{ start: 0, end: 9 }]);
+  });
+
+  it("finds separate forbidden words apart and replaces each span", () => {
+    expect(findBlockedSpans("fuck kurwa")).toEqual([
+      { start: 0, end: 4 },
+      { start: 5, end: 10 },
+    ]);
+    expect(findBlockedSpans("h1tler")).toEqual([{ start: 0, end: 6 }]);
   });
 
   it("take the name of every own hill", () => {

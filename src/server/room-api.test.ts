@@ -96,6 +96,7 @@ describe("making and joining rooms", () => {
       [{ name: "kurwa" }, "badName"],
       [{ name: 7 }, "badName"],
       [{ places: 17 }, "badRequest"],
+      [{ places: 1 }, "badRequest"],
       [{ places: 0 }, "badRequest"],
       [{ places: 1.5 }, "badRequest"],
       ["not JSON", "badRequest"],
@@ -114,6 +115,14 @@ describe("making and joining rooms", () => {
       expect(fresh.grants).toEqual([]);
       expect(fresh.created).toEqual([]);
     }
+  });
+
+  it("takes the fewest places a room may have, two", async () => {
+    const api = memoryRooms(START_MS);
+    api.state.random = draws("ACDEFG");
+    const made = await post(api, { Authorization: `Bearer ${KEY}` }, { places: 2 });
+    expect(made.status).toBe(200);
+    expect(api.created[0]?.places).toBe(2);
   });
 
   it("treats an empty room name as none", async () => {

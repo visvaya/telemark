@@ -19,11 +19,12 @@ The numbers are in `src/multiplayer/room-rules.ts`.
   removes its row from the list before the leader is told; the old code stops working at once, also for a new player
   who connected with it and has not said `hello` yet, and is not given out again for a day (sooner only when the
   limits on retired codes below are reached).
-- A room has eight places unless its maker chooses otherwise, from one to `ROOM.MAX_PLAYERS` (16). It holds at most
-  as many players as it has places. The code and the list id are different: the list id is only the random id of the
-  room and tells nothing about the code. A closed room's code is a secret: it is in no answer, error or log that
-  somebody outside the room can get. Its row in the list only tells that it is there; joining a closed room by its
-  list id is refused, as it is for a hidden room.
+- A room has eight places unless its maker chooses otherwise, from two to `ROOM.MAX_PLAYERS` (16). It holds at most
+  as many players as it has places. The leader may change the places in the lobby with `places`, never below the
+  number of players then in the room; the list follows the change as it follows every listed field. The code and the
+  list id are different: the list id is only the random id of the room and tells nothing about the code. A closed
+  room's code is a secret: it is in no answer, error or log that somebody outside the room can get. Its row in the
+  list only tells that it is there; joining a closed room by its list id is refused, as it is for a hidden room.
 - The room's name is optional when it is made, given once for a room of any kind. It goes through the same cleaning,
   length limit (16 characters) and `isNameAllowed` as a player's name; a refused name gives `badName` and makes no
   room. An empty one is null, and the game then names the room after its leader. The list row follows the leader: the
@@ -79,6 +80,32 @@ The numbers are in `src/multiplayer/room-rules.ts`.
   nobody has joined still ends when the key makes another while nobody else is there.
 - Places are shared: players equal on points share a place. Points count by the same rule as the challenge (`fis`):
   a jump with no distance or a negative sum counts 0 for that round.
+- Chat lines are sent in every phase, also by a player waiting for the next round. A `chat` message carries `text`:
+  after cleaning it has at most `ROOM.CHAT_MAX_CHARS` (120) characters, counted as Unicode code points so a surrogate
+  pair is never cut; control, bidirectional and zero-width characters are removed and white space is made single
+  spaces. Every script a player may write in stays. Nothing left is refused as `badText`. The word filter of names
+  (`src/challenge/name-check.ts`) replaces a forbidden word with asterisks, and addresses of web pages and e-mail
+  are replaced as well; the line is still sent. The server sends every line to all players in the room with the
+  sender's short id, the name the room keeps then, a `number` that grows by one and the server's time `nowMs`; only
+  players in the room receive it, never a connection without `hello` or one that was replaced, removed or banned.
+  One player may send at most `ROOM.CHAT_RATE_LIMIT` (5) lines in `ROOM.CHAT_RATE_WINDOW_MS` (10 s); the next is
+  refused as `chatTooFast` and the connection stays open. Nothing of the chat goes into the database or a log: a
+  line writes no row, sets no alarm that writes one and does not make the room settle with the list. The last
+  `ROOM.CHAT_HISTORY` (30) lines live in the object's memory only, sent to a player who says `hello`; losing them is
+  fine. A line counts as activity for the idle end (see "Server" below).
+- The leader may turn the chat off and on with `chatOn` (`on`, on by default; `chatOn` is in the state and every
+  view). When it is off, a line is refused as `chatOff` and the kept lines in memory are dropped. The leader may
+  silence a player by short id (`silence`) and undo it (`unsilence`); the player's lines are refused as `silenced`
+  and the silence holds when the player's connection is lost and they come back. The view shows `silenced` on each
+  player. The leader may hand the room to another connected player (`handOver`, by short id); a disconnected or
+  absent player is refused as `notInRoom`, the leader cannot hand over to themselves (`notSelf`), and the list
+  follows the leader's name. `chatOn`, `silence`, `unsilence`, `handOver` and `places` are changes of the lobby and
+  acts of the leader, like the other leader tools.
+- Somebody coming, leaving, being removed, being banned and somebody leading now go as system events, never as
+  text: `{ "type": "event", "kind": "joined" | "left" | "removed" | "banned" | "host", "id": "<short id>",
+  "name": "<cleaned name>" }`. The game words them in the player's language. A notice carries the cleaned name the
+  room keeps and no chat or other text. A player whose connection is lost and comes back causes no event: the view
+  shows who is connected.
 - A room with no activity for 30 minutes ends, and is deleted.
 
 ## Server
@@ -89,6 +116,10 @@ The numbers are in `src/multiplayer/room-rules.ts`.
 | `src/multiplayer/room-meter.ts` | the pure rules of the meter: a write's cost, the top-up and the hard stop |
 | `src/multiplayer/room-protocol.ts` | the messages between the game and the server, and their parsing |
 | `src/multiplayer/room.ts` | the room's state and its pure rules: `decide`, `viewFor`, `nextWakeMs` |
+| `src/multiplayer/room-leader.ts` | who leads, the leadership clocks, succession and reclaim |
+| `src/multiplayer/room-tools.ts` | the leader's chat switch, silence, hand over and places |
+| `src/multiplayer/room-chat.ts` | cleaning chat text, the shared forbidden-word filter and addresses, chat decisions |
+| `src/multiplayer/room-notices.ts` | the system events of a change: who came, left, was removed, was banned or leads |
 | `src/multiplayer/room-round.ts` | who takes part in a round, and its start and end |
 | `src/multiplayer/room-observe.ts` | what others may see of a room: who leads, and the view of each player |
 | `src/multiplayer/room-shape.ts` | whether a stored value has the shape of a room of this version |
@@ -102,9 +133,10 @@ The numbers are in `src/multiplayer/room-rules.ts`.
 | `src/server/room-store.ts` | the room's state as one row of the object's SQLite |
 | `src/server/room-storage.ts` | the only writer of the room object: its row, its alarm and its deletion |
 | `src/server/room-session.ts` | what one connection may do: hello, hashing, size and message limits, phase and lobby budget |
-| `src/server/room-connections.ts` | the decisions about connections that need no host |
+| `src/server/room-connections.ts` | the decisions about connections that need no host, including which events change the lobby |
+| `src/server/room-chat.ts` | the chat's memory only: kept lines, per-player rate, growing number and last activity |
 | `src/server/room-turn.ts` | one event's turn over a room's state and connections, as plain values |
-| `src/server/room-turn-host.ts` | sending, closing and alarming for one turn, over the hosts sockets |
+| `src/server/room-turn-host.ts` | sending view, chat and event messages, closing and alarming for one turn |
 | `src/server/allowance-store.ts` | the rules of the one allowance object: grants, day key, HMAC and day end |
 | `src/server/worker-entry.ts` | the entry of a request: the daily challenge, then rooms |
 | `src/server/worker-objects.ts` | the methods of the challenge's day and of the allowance over their storage |
@@ -122,7 +154,7 @@ The numbers are in `src/multiplayer/room-rules.ts`.
 | `GET /api/rooms/<code>` with `Upgrade: websocket` | joins a hidden or closed room, or an open room, by its code |
 | `GET /api/rooms/<list id>` with `Upgrade: websocket` | joins an open room from the list; refused for hidden and closed rooms |
 
-`POST /api/rooms` takes an optional JSON body: `{ "hillId": "<id>", "access": "hidden" | "closed" | "open", "name": "<name>", "places": <1..16> }`; without fields it uses the first hill of the game, `hidden`, no name and 8 places. Only a hill the server can compute (`challengeHill`) is accepted, as in `settings`; an unknown one is refused as `badHill`. Anything but the three access words is refused as `badRequest`. The body is read through the bounded reader shared with the challenge, at most about 1 kB here, and refused as `tooLarge` (413) when it is longer, also when it arrives in pieces without a length.
+`POST /api/rooms` takes an optional JSON body: `{ "hillId": "<id>", "access": "hidden" | "closed" | "open", "name": "<name>", "places": <2..16> }`; without fields it uses the first hill of the game, `hidden`, no name and 8 places. Only a hill the server can compute (`challengeHill`) is accepted, as in `settings`; an unknown one is refused as `badHill`. Anything but the three access words is refused as `badRequest`. The body is read through the bounded reader shared with the challenge, at most about 1 kB here, and refused as `tooLarge` (413) when it is longer, also when it arrives in pieces without a length.
 
 The list object is changed by one operation only: `settle(want, nowMs)`. `want` says everything the list should know of one room: its id, its code candidates in order of preference, its owner or null, its listed row or null; or that the room is gone. In one synchronous commit it makes the list say exactly that: one active claim of the room with the code in force (the room's own retired claim of it becomes active again, and its other active claim is retired), the owner, and the row replaced or absent; for a room that is gone, no active claim and no row. It is idempotent: when the list already says it, it writes nothing. The answer tells the code in force, or why not: `taken` when no candidate is free, `listFull` when a new row would pass 500 rows, or `ownerBusy` when a key's earlier room still lives (only for a room the list does not know yet). A refusal writes nothing. The calls of one room come one at a time, so the last one holds, whatever its revision. A row that would be dropped at once, because nobody has joined its room in time, counts as no row. The time of a row is the one the room stored (`listedReportedAtMs`), so a renewal is a difference and a repeat writes no row. The room's state is the truth; the list follows it and nothing else repairs the list.
 
@@ -132,7 +164,7 @@ The API draws a random id and candidate codes and calls `create` on the room obj
 
 A key's earlier room is asked through `endIfEmpty`: the room decides and settles what follows, even when it holds no state any more. When the maker is not there and others are, the room clears the owner of its claim; when only the maker or nobody is connected, it ends; the API itself never writes to the list.
 
-A join looks the code or list id up in the list object, then hands the WebSocket upgrade to the room object. A code names no room or a list id names no open room: `notFound`. The room object checks that a list id names an open room in `fetch` before accepting and again after every await, and keeps in the connection's session that it came by the list id: a newcomer's `hello` on that connection is refused as `notFound` once the room is no longer open. A request that reaches a room object with no living room settles it gone in the list, so a dead row goes at the first try to join. A join takes a top-up only in `fetch`, before the socket is accepted, from the network that joins. When the room has at least `ROOM.LOW_ROWS` (170) left of today's grant, a join takes nothing; otherwise, or when its grant is of an earlier day, it takes `ROOM.TOP_UP_ROWS` (300). State, meter and sockets are read again after every `await` in `fetch` (the network hash and the grant), and the checks (ended, open by list id, sockets) are made on what was read last, so two joins at once cannot lose a top-up or overwrite another's change. A join that is refused as `dayFull` leaves a room where others are playing as it was. `GET /api/rooms` has the network's own limit of requests (`LIST_LIMIT` in `deploy/wrangler.jsonc`). A leader's `access` and `newCode` messages together are limited to 5 in 10 minutes, kept in the room's state and checked before the list is asked; over it the room answers `tooOften` and stays. They have one path: the first synchronous stage checks the connection's message and lobby budget, commits the whole cost of the list work, including a possible reversal, to the room's meter, settles the proposed state, and then runs the turn on fresh state. The proposal's `newCode` candidates are five random codes and the old code as fall-back. When the turn did not take the proposal, or the answer was lost, the room settles its stored state again at once by the same rule; there is no undo of its own. Without rows for it, the change is refused as `failed` and the list is not asked.
+A join looks the code or list id up in the list object, then hands the WebSocket upgrade to the room object. A code names no room or a list id names no open room: `notFound`. The room object checks that a list id names an open room in `fetch` before accepting and again after every await, and keeps in the connection's session the code or list id it came by: a newcomer's `hello` on that connection is refused as `notFound` once the room is no longer open or its code has changed. A request that reaches a room object with no living room settles it gone in the list, so a dead row goes at the first try to join. A join takes a top-up only in `fetch`, before the socket is accepted, from the network that joins. When the room has at least `ROOM.LOW_ROWS` (170) left of today's grant, a join takes nothing; otherwise, or when its grant is of an earlier day, it takes `ROOM.TOP_UP_ROWS` (300). State, meter and sockets are read again after every `await` in `fetch` (the network hash and the grant), and the checks (ended, open by list id, sockets) are made on what was read last, so two joins at once cannot lose a top-up or overwrite another's change. A join that is refused as `dayFull` leaves a room where others are playing as it was. `GET /api/rooms` has the network's own limit of requests (`LIST_LIMIT` in `deploy/wrangler.jsonc`). A leader's `access` and `newCode` messages together are limited to 5 in 10 minutes, kept in the room's state and checked before the list is asked; over it the room answers `tooOften` and stays. They have one path: the first synchronous stage checks the connection's message and lobby budget, commits the whole cost of the list work, including a possible reversal, to the room's meter, settles the proposed state, and then runs the turn on fresh state. The proposal's `newCode` candidates are five random codes and the old code as fall-back. When the turn did not take the proposal, or the answer was lost, the room settles its stored state again at once by the same rule; there is no undo of its own. Without rows for it, the change is refused as `failed` and the list is not asked.
 
 The upgrade is refused when `Origin` is missing or is not the origin of the request's own URL. Errors are words from `CHALLENGE_ERRORS` (`src/challenge/protocol.ts`) with their HTTP status, and no answer is ever cached. The security headers are the same as those of the daily challenge.
 
@@ -147,7 +179,16 @@ Limit bindings of the host apply to a network: an IPv4 address, or an IPv6 `/64`
 - Making a room: 2 a minute.
 - Joining one: 30 a minute, including a refused attempt and a code that names no room. A network that tries codes all day long makes 43,200 attempts; against 100 rooms living all day, with 244,140,625 codes, the chance to hit one is `43200 * 100 / 244140625`, about 1.8% (1 in 57). Rooms end after 30 minutes without activity, so keeping 100 of them alive all day takes many creations, which have their own limit.
 - Asking for the list: 30 a minute.
-- Changing the lobby from one connection: 30 changes in a minute, counting `ready`, `settings`, `start`, `rematch`, `access`, `newCode`, `remove`, `ban` and `unban`; the next change closes the connection with `renew`.
+- Changing the lobby from one connection: 30 changes in a minute, counting `ready`, `settings`, `start`, `rematch`, `access`, `newCode`, `remove`, `ban`, `unban`, `chatOn`, `silence`, `unsilence`, `handOver` and `places`; the next change closes the connection with `renew`.
+- Chat from one player: `ROOM.CHAT_RATE_LIMIT` (5) lines in `ROOM.CHAT_RATE_WINDOW_MS` (10 s); the next is refused as
+  `chatTooFast` without closing the connection. It is kept in the room object's memory only, so a restart forgets
+  it; the connection's own 20 messages in 10 s limit still bounds what one connection can send meanwhile. A chat
+  line goes to at most 16 players, the room's places. At the limits a room causes at most 16 × 5 × 6 = 480 chat
+  lines a minute, each to at most 16 players, so at most 7,680 chat messages a minute. Counting every client
+  message, 16 players × 20 messages per 10 s × 6 = 1,920 messages a minute can each cause at most one view and one
+  event or chat line to each of the 16 players (61,440), plus one answer to the sender and at most 30 kept lines to
+  a newcomer: fewer than 65,000 messages a minute, and the lobby change limit cuts state changes to 30 a minute
+  per connection.
 - `access` and `newCode` together: 5 in 10 minutes for the room, kept in its state; the next is refused as `tooOften` without closing.
 - Rows of all rooms and the list: one object, `RoomAllowance`, reached by the fixed name `ROOM_ALLOWANCE_NAME` in `src/server/allowance-store.ts`. For the current UTC day it grants rows to each network: at most `ROOM.MAX_NETWORK_ROWS_PER_DAY` (10,000) for one network and at most `ROOM.MAX_ROWS_PER_DAY` (50,000) for all networks together. The day's total is kept in the day's row and checked first; a refusal by the total reads that row and no other. A grant reads the same rows whatever the number of networks; a test compares 1 with 5,000. The rows the allowance itself writes for a grant are part of the total, so the total covers them. Outside it are: the deletion of the day's rows once it is over, one for each network, at most about 4,200 because every grant takes at least 12 of the 50,000; the alarm of a room that has no rows left and still cannot be deleted, about four a day; and the deletion of a room whose row cannot be read, with its alarms when that fails. They fit in the host's daily limit of 100,000 beside a usual day of the daily challenge, which shares it, but not beside one in which strangers use up the limits of both. A grant that would pass either limit writes nothing and is refused as `dayFull` (503), told apart from `tooMany` (429). A failure of the allowance object is answered as `failed` (500); nobody gets in for free. A grant that carries an earlier day than the stored day counts in the stored day and never wipes a newer one. A room that ends gives the unspent rows of today's grant back to the day's total after it has deleted everything, in one call that writes one row; below `ROOM.RETURN_MIN_ROWS` (20) it is not worth it. The return does not change any network's own count, the total never goes below what was really written, and a return for an earlier day is ignored.
 - For the allowance an IPv6 address counts under its first 48 bits; the rate limits stay on `/64`. A grant writes its day row and the network's row and has no secondary index. The allowance stores each network only as an HMAC-SHA-256 of it under a random key the object makes for the day and keeps beside the rows. When the day is over, key and rows are deleted by an alarm set once a day just after the UTC day's end, and also by the first grant of a new day if the alarm has not run; no address or hash outlives its day. A deletion that keeps failing is tried again after 1 minute, then twice as late each time, at most once in 6 hours; the failure is thrown so the host retries it. Hashing is asynchronous and done before the day's counts are read; from that read to the write there is no await, so two grants at once cannot both pass on the last free rows.
@@ -175,6 +216,12 @@ A connection sends JSON text. The first message must be `hello` within 10 second
 | `remove` | `id` | the leader removes the player with this short id |
 | `ban` | `id`, optional `network` | the leader bans the player; `network: false` keeps their network out of it |
 | `unban` | `id` | the leader lifts the ban with this short id |
+| `chat` | `text` | a chat line; cleaned and filtered as above, in every phase |
+| `chatOn` | `on` | the leader turns chat on or off |
+| `silence` | `id` | the leader silences the player with this short id |
+| `unsilence` | `id` | the leader lifts the silence |
+| `handOver` | `id` | the leader gives the lead to this connected player |
+| `places` | `places` | the leader changes the room's places in the lobby, from 2 to 16 and not below the players in it |
 
 The server answers with JSON text:
 
@@ -182,14 +229,19 @@ The server answers with JSON text:
 | --- | --- | --- |
 | `room` | `view` | the whole room as this player sees it |
 | `refused` | `reason` | why the last message did nothing; a word from `ROOM_REFUSALS` |
+| `chat` | `id`, `name`, `number`, `nowMs`, `text` | a chat line: sender's short id and cleaned name, line's number, server's time and filtered text |
+| `event` | `kind`, `id`, `name` | a system line: `joined`, `left`, `removed`, `banned` or `host`, with the short id and cleaned name |
 
 A view carries no key, no hash of a key and no other player's input. It shows the room's code, access, name, places,
-list id when listed, phase, round, hill, leader, when the leader's loss ends and the next automatic round starts,
-the banned names for the leader, the running round's seed and times, the server's time, and for each player the short
-id, name, number among players of the same name, host, ready and connected flags, the first round they take part in,
-phase, scores, total points, place and whether this row is the asker's own. The room also refuses `tooOften` after
-five `access` and `newCode` messages in ten minutes, and `notFound` to a newcomer's `hello` on a list-id connection
-once the room is no longer open.
+whether chat is on (`chatOn`), list id when listed, phase, round, hill, leader, when the leader's loss ends and the
+next automatic round starts, the banned names for the leader, the running round's seed and times, the server's time,
+and for each player the short id, name, number among players of the same name, host, ready, connected and silenced
+flags, the first round they take part in, phase, scores, total points, place and whether this row is the asker's
+own. The room also refuses `tooOften` after five `access` and `newCode` messages in ten minutes, and `notFound` to a
+newcomer's `hello` on a list-id connection once the room is no longer open. A chat line is refused with `badText`
+when cleaning leaves nothing, `chatOff` when chat is off, `silenced` from a silenced player and `chatTooFast` after
+five lines in ten seconds; `places` is refused with `badPlaces` for a number outside 2..16 or below the players in
+the room, and `handOver` to a disconnected player with `notInRoom`.
 
 The game sends the text `ping` every 10 seconds; the host's automatic WebSocket response answers `pong` without
 waking the object. A connection whose last ping is older than 25 seconds when the room checks during a round counts
@@ -217,7 +269,14 @@ the deletion of a row that cannot be read.
 
 A connection's `phase` in a round lives in its WebSocket attachment; a `phase` message writes no row. A message
 over 17,000 bytes (the size of a jump plus the JSON around it) closes the connection, and so does more than 20
-messages in 10 seconds. A second connection of the same player replaces the first, which is closed with a code of
+messages in 10 seconds. Chat is the exception among messages that change nothing stored: it writes no row, sets no
+alarm that writes one and never causes a call to the list. Its lines, their numbers, the last activity and each
+player's rate live only in the room object's memory (`src/server/room-chat.ts`); a player who says `hello` gets the
+last 30 lines kept there, in any phase, and loses nothing but that history when the object restarts. After a
+restart the numbers begin at 1 again, so a line is known by its number and time together. The alarm is
+where chat activity meets the idle end without a row: when the alarm rings it compares its time with the last chat
+line held in memory, wakes again at that time plus `ROOM.IDLE_ROOM_MS` instead of ending, and an object that lost
+its memory has no such time and falls back to the stored `lastActivityMs`. Chat off drops the kept lines. A second connection of the same player replaces the first, which is closed with a code of
 its own. `webSocketMessage` awaits nothing but reading and hashing what arrived, and only `hello` needs the
 asynchronous hash; a queue kept per socket in memory makes sure a `leave`, `ready` or `jump` that arrived before a
 close is handled before it. Whether a player is connected follows from the open sockets and their attachments,
@@ -249,7 +308,8 @@ spent and the UTC day of the grant. It is read once per event and written after 
 sent; an event that changes nothing writes nothing, an event that would only renew the activity time is renewed at
 most once a minute, and a write fails when the stored row differs from the one that was read. Every write of the
 row, every `setAlarm` and the deletion go through `src/server/room-storage.ts` and add to the meter; a test keeps
-all other calls out of the room object. The row holds the random id, code, access, name, places and creation time,
+all other calls out of the room object. The row holds the random id, code, access, name, places, whether chat is on
+and the silenced player hashes (at most `ROOM.MAX_SILENCED`, 256, oldest forgotten), and creation time,
 phase, hill, leader, when the leader's loss or takeover counts from, the former leaders' five-minute claims, the
 last leader act and the next automatic round, the round and seed, the last activity time, the next alarm and loss
 check, failed deletion attempts, the last listed revision, the revision and time last reported, the owner while
@@ -274,7 +334,8 @@ cannot be read is replaced by the next write, not a failure of every settle.
 
 The player's key is hashed as soon as the `hello` arrives; the key itself is never stored and never logged. A
 message handler that fails is caught and logged without the message's content; the stored state is not rolled
-back. A failed `send` ends only that connection, the others still get their message, and the state stays. The
+back. No chat text, line, number, rate or history is stored in the row or in a log: the chat lives only in the
+object's memory, and a logged failure carries only the error's name and stack places. A failed `send` ends only that connection, the others still get their message, and the state stays. The
 player's network address is used only for the rate limits, the allowance grant and a keyed HMAC for a room's network
 ban: it is never stored with the room, never put in a socket tag and never logged; the room keeps only the keyed
 hash under its own random key, which goes with the room. The allowance keeps each network only as an HMAC under its
@@ -297,15 +358,17 @@ list when its time runs out; one nobody joined after 2 minutes.
 
 The unit tests run the rules, the SQLite store, the connection session, the allowance, the list object and the API
 in Node (`pnpm test`). They include seeded property tests of random histories (joins, messages, pings, losses,
-access and code changes, bans, clock jumps over midnight, restarts, failing deletions and a leader's socket replaced
-while a list call is held) that sum the real writes of rooms, list and allowance under the day's 50,000 and check at
+access and code changes, places, hand over, chat lines, bans, clock jumps over midnight, restarts, failing
+deletions and a leader's socket replaced while a list call is held) that sum the real writes of rooms, list and
+allowance under the day's 50,000 and check at
 every step that no room writes more rows than it was granted and none more than its meter spent plus its deletion
 reserve, long runs of pings and rounds across a day, and a day
 at the allowance's limit around midnight. The fake host counts rows read and written and rings alarms as time goes
 on. The host's own runtime is exercised by `node scripts/check-room-server.mjs`, after `pnpm build` and the
 installation in `deploy/`. It makes a room of each kind, finds the open and closed ones in the list and not the
 hidden one, checks that no answer holds the code of the closed one, joins the open one from the list and the closed
-one with its code, removes a player who then returns, bans one who then cannot, sees the row disappear when the room
+one with its code, removes a player who then returns, bans one who then cannot, sends chat lines and leader tools (chat off and on,
+silence, hand over, places) and sees their system events, sees the row disappear when the room
 ends, and then plays two rounds with `pilotJump` comparing every score with the game's own, drops one client in
 round 1 and lets it come back, lets the leader leave in round 2 and checks that a foreign `Origin`, an unknown code,
 an unknown hill and a jump sent too soon are refused. It also checks a refused `hello` on a second connection after

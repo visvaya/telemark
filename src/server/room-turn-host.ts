@@ -23,17 +23,36 @@ export function sendMessage(conn: TurnConnection, message: ServerMessage): boole
   }
 }
 
+const receives = (turn: Turn, conn: TurnConnection): boolean => {
+  const player = conn.session?.player ?? null;
+  return !conn.ended && conn.open && player !== null && turn.state.players.some((one) => one.id === player);
+};
+
 /** Sends each player in the room the view of the state, never one whose player has left it. */
 export function broadcastTurn(turn: Turn, failed: WebSocket[]): void {
   for (const conn of turn.conns) {
+    if (!receives(turn, conn)) continue;
     const player = conn.session?.player ?? null;
-    if (conn.ended || !conn.open || player === null) continue;
-    if (!turn.state.players.some((one) => one.id === player)) continue;
+    if (player === null) continue;
     const message: ServerMessage = {
       type: "room",
       view: viewFor(turn.state, player, turn.nowMs, (id) => viewPhaseFor(turn, id)),
     };
     if (!sendMessage(conn, message)) failed.push(conn.ws);
+  }
+}
+
+/** Sends the turn's chat lines and system events to each player still in the room. */
+export function broadcastNotices(turn: Turn, failed: WebSocket[]): void {
+  if (turn.notices.length === 0) return;
+  for (const conn of turn.conns) {
+    if (!receives(turn, conn)) continue;
+    for (const message of turn.notices) {
+      if (!sendMessage(conn, message)) {
+        failed.push(conn.ws);
+        break;
+      }
+    }
   }
 }
 
@@ -44,9 +63,10 @@ export function alarmTimeOf(
   conns: readonly TurnConnection[],
   extra: ConnectionState | null,
   isOpen: (ws: WebSocket) => boolean,
+  activityAtMs: number | null = null,
 ): number | null {
   if (state.ended) return null;
-  let wake = nextWakeMs(state);
+  let wake = nextWakeMs(state, activityAtMs);
   if (wake === null) return null;
   for (const conn of conns) {
     if (conn.ended || !isOpen(conn.ws) || conn.session === null) continue;

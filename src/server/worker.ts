@@ -34,6 +34,7 @@ import {
   dayUse,
 } from "./worker-objects";
 import { createRoomStorage, type RoomStorage } from "./room-storage";
+import { createChatMemory } from "./room-chat";
 import {
   PING_RESPONSE,
   PING_TEXT,
@@ -44,6 +45,7 @@ import {
   readArrival,
   readSession,
   type Arrival,
+  type ConnectionState,
   type SocketState,
 } from "./room-session";
 import {
@@ -65,6 +67,7 @@ import {
 import { handleFetch } from "./worker-entry";
 import {
   alarmTimeOf,
+  broadcastNotices,
   broadcastTurn,
   flushAttachments,
   flushClose,
@@ -175,10 +178,12 @@ export class MultiplayerRoom extends DurableObject {
   readonly #link: RoomLink;
   #missingFailures = 0;
   #ending: Promise<void> | null = null;
+  readonly #chat = createChatMemory();
   readonly #listHost: ListHost;
   readonly #turnHost: TurnHost = {
     newSeed: randomUint32,
     lastPingMs: (ws) => this.ctx.getWebSocketAutoResponseTimestamp(ws)?.getTime() ?? null,
+    chat: this.#chat,
   };
 
   constructor(ctx: ConstructorParameters<typeof DurableObject>[0], env: RoomEnv) {
@@ -209,6 +214,7 @@ export class MultiplayerRoom extends DurableObject {
       settleStored: (paid) => this.#link.settleStored(paid),
       random: (below) => evenBelow(randomUint32, below),
       now: () => Date.now(),
+      activityAtMs: () => this.#chat.lastActivityMs() ?? 0,
     };
     this.ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair(PING_TEXT, PING_RESPONSE));
   }
@@ -322,7 +328,7 @@ export class MultiplayerRoom extends DurableObject {
     const acceptedAtMs = Date.now();
     const cameBy = pathName !== null && isRoomId(pathName) ? pathName : readRoomCode(pathName);
     const session = openSession(acceptedAtMs, networkHash, cameBy);
-    const alarmAt = alarmTimeOf(nextState, acceptedAtMs, this.#connections(), session, isSocketOpen);
+    const alarmAt = this.#alarmAt(nextState, acceptedAtMs, this.#connections(), session);
     const committed = this.#storage.commit(state, nextState, alarmAt, false, acceptedAtMs);
     if (committed.hardStop) {
       await this.#endRoom(
@@ -370,7 +376,7 @@ export class MultiplayerRoom extends DurableObject {
     if (state === null) return;
     if (state.owner === null) return;
     const next: RoomState = { ...state, owner: null };
-    const alarmAt = alarmTimeOf(next, nowMs, this.#connections(), null, isSocketOpen);
+    const alarmAt = this.#alarmAt(next, nowMs, this.#connections());
     const tasks: Promise<void>[] = [];
     const committed = this.#commitState(state, next, alarmAt, false, nowMs, {}, tasks);
     await Promise.all(tasks);
@@ -488,6 +494,15 @@ export class MultiplayerRoom extends DurableObject {
     }
   }
 
+  #alarmAt(
+    state: RoomState,
+    nowMs: number,
+    conns: readonly TurnConnection[],
+    extra: ConnectionState | null = null,
+  ): number | null {
+    return alarmTimeOf(state, nowMs, conns, extra, isSocketOpen, this.#chat.lastActivityMs());
+  }
+
   /** Commits list work to the room's meter before the list is asked. */
   #chargeList(cost: number, nowMs: number): boolean {
     if (cost <= 0) return true;
@@ -569,7 +584,8 @@ export class MultiplayerRoom extends DurableObject {
       turn = step.turn;
     }
     if (turn.state.ended) return { kind: "ended", turn, stored: turn.stored, nowMs };
-    const first = this.#finishTurn(turn, op.kind === "alarm", context, tasks);
+    const isChat = op.kind === "message" && op.arrival.kind === "message" && op.arrival.message.type === "chat";
+    const first = this.#finishTurn(turn, op.kind === "alarm", context, tasks, isChat && turn.state === turn.stored);
     if (first.hardStop) return { kind: "hardStop", turn: first.turn, nowMs };
     turn = first.turn;
     if (handledWs !== null && turn.state.phase !== "round" && isLow(turn.state, today)) {
@@ -686,8 +702,14 @@ export class MultiplayerRoom extends DurableObject {
   }
 
   /** Stores and sends what the turn changed, all of it without an await before the write. */
-  #finishTurn(turn: Turn, forceAlarm: boolean, context: ListTurnContext, tasks: Promise<void>[]): TurnOutcome {
-    const alarmAt = alarmTimeOf(turn.state, turn.nowMs, turn.conns, null, isSocketOpen);
+  #finishTurn(
+    turn: Turn,
+    forceAlarm: boolean,
+    context: ListTurnContext,
+    tasks: Promise<void>[],
+    quietChat = false,
+  ): TurnOutcome {
+    const alarmAt = quietChat ? null : this.#alarmAt(turn.state, turn.nowMs, turn.conns);
     const committed = this.#commitState(turn.stored, turn.state, alarmAt, forceAlarm, turn.nowMs, context, tasks);
     if (committed.hardStop) return { turn, hardStop: true };
     const next: Turn = { ...turn, state: committed.stored, stored: committed.stored };
@@ -753,6 +775,7 @@ export class MultiplayerRoom extends DurableObject {
       const current = connectionOf(next, conn.ws);
       if (!sendMessage(conn, message) && current !== null && !current.ended) failed.push(conn.ws);
     }
+    broadcastNotices(next, failed);
     if (next.broadcast || committed.changed) broadcastTurn(next, failed);
     const flushed = flushCloses({ ...next, sends: [], broadcast: false });
     return this.#endFailedSends(flushed, failed, context, tasks);
@@ -766,7 +789,7 @@ export class MultiplayerRoom extends DurableObject {
     next = flushCloses(next);
     flushAttachments(next.conns);
     if (next.state === previousStored) return { turn: next, hardStop: false };
-    const alarmAt = alarmTimeOf(next.state, next.nowMs, next.conns, null, isSocketOpen);
+    const alarmAt = this.#alarmAt(next.state, next.nowMs, next.conns);
     const committed = this.#commitState(previousStored, next.state, alarmAt, false, next.nowMs, context, tasks);
     if (committed.hardStop) return { turn: next, hardStop: true };
     next = { ...next, state: committed.stored, stored: committed.stored };

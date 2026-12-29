@@ -4,18 +4,24 @@ import {
   parseClientMessage,
   type AccessMessage,
   type BanMessage,
+  type ChatMessage,
+  type ChatOnMessage,
   type ClientMessage,
+  type HandOverMessage,
   type HelloMessage,
   type JumpMessage,
   type LeaveMessage,
   type NewCodeMessage,
   type PhaseMessage,
+  type PlacesMessage,
   type ReadyMessage,
   type RematchMessage,
   type RemoveMessage,
   type SettingsMessage,
+  type SilenceMessage,
   type StartMessage,
   type UnbanMessage,
+  type UnsilenceMessage,
 } from "../multiplayer/room-protocol";
 import type { RoomEvent } from "../multiplayer/room";
 import { ROOM } from "../multiplayer/room-rules";
@@ -212,7 +218,13 @@ type JoinedMessage =
   | NewCodeMessage
   | RemoveMessage
   | BanMessage
-  | UnbanMessage;
+  | UnbanMessage
+  | ChatMessage
+  | ChatOnMessage
+  | SilenceMessage
+  | UnsilenceMessage
+  | HandOverMessage
+  | PlacesMessage;
 
 /** What arrived on a connection after its JSON was read, with a hello's key hashed once that is done. */
 export type Arrival =
@@ -284,6 +296,18 @@ function roomEventOf(message: JoinedMessage, player: string, from: PlayerPhase, 
       return { type: "ban", player, id: message.id, network: message.network };
     case "unban":
       return { type: "unban", player, id: message.id };
+    case "chat":
+      return { type: "chat", player, text: message.text };
+    case "chatOn":
+      return { type: "chatOn", player, on: message.on };
+    case "silence":
+      return { type: "silence", player, id: message.id };
+    case "unsilence":
+      return { type: "unsilence", player, id: message.id };
+    case "handOver":
+      return { type: "handOver", player, id: message.id };
+    case "places":
+      return { type: "places", player, places: message.places };
     default:
       throw new Error("unknown message type");
   }
