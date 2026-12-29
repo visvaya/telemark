@@ -292,6 +292,9 @@ describe("the limits of a connection", () => {
     ];
     expect(canAcceptConnection(crowd, full, "ACDEFG")).toBe(true);
     expect(canAcceptConnection([...crowd, current], full, "ACDEFG")).toBe(false);
+    // A member who came back by an old code counts as a member, also towards the limit of the room.
+    const members = Array.from({ length: 32 }, () => inRoom);
+    expect(canAcceptConnection(members, full, "ACDEFG")).toBe(false);
     const closing = Array.from({ length: 32 }, () => ({ ...old, open: false }));
     expect(canAcceptConnection(closing, ROOM_NOW, "GHJKMN")).toBe(false);
     expect(canAcceptConnection(closing, ROOM_NOW, "ACDEFG")).toBe(true);

@@ -157,6 +157,15 @@ async function joinAt(
   return { status: 101, ws, accepted, last };
 }
 
+/** The leader asks for a new code; returns the code the leader then sees. */
+async function changeCode(room: ReturnType<typeof roomOf>["room"], leader: FakeWebSocket): Promise<string> {
+  vi.setSystemTime(T0 + 20);
+  await room.webSocketMessage(leader, JSON.stringify({ type: "newCode" }));
+  const code = field(field(leader.lastMessage(), "view"), "code");
+  if (typeof code !== "string") throw new TypeError("no code in the view");
+  return code;
+}
+
 async function failedClosedReport() {
   const world = apiWorld();
   const made = await makeRoom(world, { access: "open" });
@@ -324,10 +333,7 @@ describe("listed rooms", () => {
     const made = await makeRoom(world, { access: "closed" });
     const joined = await joinAt(world, made.id, made.code, KEY1, "Ala", T0 + 10);
     const room = roomOf(world, made.id).room;
-    vi.setSystemTime(T0 + 20);
-    await room.webSocketMessage(wsOf(joined), JSON.stringify({ type: "newCode" }));
-    const newCode = field(field(wsOf(joined).lastMessage(), "view"), "code");
-    if (typeof newCode !== "string") throw new TypeError("no code in the view");
+    const newCode = await changeCode(room, wsOf(joined));
     expect(newCode).not.toBe(made.code);
     // The old code names the living room, but refuses a newcomer at hello.
     const oldCode = await joinAt(world, made.id, made.code, KEY2, "Ola", T0 + 30);
@@ -358,10 +364,7 @@ describe("listed rooms", () => {
     await joinAt(world, made.id, made.code, KEY2, "Ola", T0 + 11);
     await joinAt(world, made.id, made.code, "C".repeat(43), "Ewa", T0 + 12);
     const room = roomOf(world, made.id).room;
-    vi.setSystemTime(T0 + 20);
-    await room.webSocketMessage(wsOf(host), JSON.stringify({ type: "newCode" }));
-    const newCode = field(field(wsOf(host).lastMessage(), "view"), "code");
-    if (typeof newCode !== "string") throw new TypeError("no code in the view");
+    const newCode = await changeCode(room, wsOf(host));
     expect(await world.list.object.resolveCode(made.code)).toBe(made.id);
 
     const { ctx } = roomOf(world, made.id);
@@ -400,11 +403,8 @@ describe("listed rooms", () => {
     const made = await makeRoom(world, { access: "closed", places: 2 });
     const host = await joinAt(world, made.id, made.code, KEY1, "Ala", T0 + 10);
     const { ctx, room } = roomOf(world, made.id);
-    vi.setSystemTime(T0 + 20);
-    await room.webSocketMessage(wsOf(host), JSON.stringify({ type: "newCode" }));
+    const newCode = await changeCode(room, wsOf(host));
     await settleBackground(ctx);
-    const newCode = field(field(wsOf(host).lastMessage(), "view"), "code");
-    if (typeof newCode !== "string") throw new TypeError("no code in the view");
     // The alarm of the leader's own hello has rung, so only the idle end is ahead.
     const start = T0 + 20_000;
     vi.setSystemTime(start);
@@ -412,16 +412,23 @@ describe("listed rooms", () => {
     const rowsBefore = ctx.rowsWritten;
     const alarmBefore = ctx.alarmMs;
     expect((await openAt(world, made.code, start + 1000)).status).toBe(101);
-    // The refused hello of another stranger is a turn; it must not pay for the silent one's deadline.
+    // Refusing another stranger is no turn: it writes nothing.
     const stranger = await joinAt(world, made.id, made.code, "D".repeat(43), "Jan", start + 1100);
     expect(stranger.accepted).toBe(false);
     expect((await openAt(world, made.code, start + 1200)).status).toBe(101);
     expect((await openAt(world, made.code, start + 1300)).status).toBe(429);
     expect(ctx.rowsWritten).toBe(rowsBefore);
     expect(ctx.alarmMs).toBe(alarmBefore);
+    // A real turn sets the alarm again; the deadlines of the silent strangers must not pull it closer.
+    vi.setSystemTime(start + 1400);
+    await room.webSocketMessage(wsOf(host), JSON.stringify({ type: "ready", ready: true }));
+    await settleBackground(ctx);
+    const rowsAfterTurn = ctx.rowsWritten;
+    expect(rowsAfterTurn).toBeGreaterThan(rowsBefore);
+    expect(ctx.alarmMs).toBeGreaterThan(start + 12_000);
     // Those who know the code of today still get in, and the late strangers go when the next one knocks.
     expect((await openAt(world, made.code, start + 12_000)).status).toBe(101);
-    expect(ctx.rowsWritten).toBe(rowsBefore);
+    expect(ctx.rowsWritten).toBe(rowsAfterTurn);
     const friend = await joinAt(world, made.id, newCode, KEY2, "Ola", start + 12_100);
     expect(friend.accepted).toBe(true);
   });
@@ -449,8 +456,7 @@ describe("listed rooms", () => {
     const made = await makeRoom(world, { access: "closed", places: 2 });
     const host = await joinAt(world, made.id, made.code, KEY1, "Ala", T0 + 10);
     const room = roomOf(world, made.id);
-    vi.setSystemTime(T0 + 20);
-    await room.room.webSocketMessage(wsOf(host), JSON.stringify({ type: "newCode" }));
+    await changeCode(room.room, wsOf(host));
     await settleBackground(room.ctx);
     const before = storedRecord(room.ctx);
     if (before === null) throw new TypeError("no stored room");
