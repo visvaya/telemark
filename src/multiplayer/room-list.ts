@@ -162,9 +162,17 @@ function pruneClaims(codes: readonly CodeClaim[], nowMs: number): CodeClaim[] {
 export const claimsOwnedBy = (codes: readonly CodeClaim[], owner: string): CodeClaim[] =>
   codes.filter((claim) => claimIsActive(claim) && claim.owner === owner);
 
-/** The active claim of a code, or null when it names no room. */
-export const roomOfCode = (codes: readonly CodeClaim[], code: string): string | null =>
-  codes.find((claim) => claim.code === code && claimIsActive(claim))?.roomId ?? null;
+/**
+ * The room a code names. An active code names its room; a retired code names it too, for a player of the room who
+ * comes back that way, while the room still has an active claim of its own.
+ */
+export const roomOfCode = (codes: readonly CodeClaim[], code: string): string | null => {
+  const claim = codes.find((one) => one.code === code && claimIsActive(one)) ?? codes.find((one) => one.code === code);
+  if (claim === undefined) return null;
+  if (claimIsActive(claim)) return claim.roomId;
+  const live = codes.some((one) => one.roomId === claim.roomId && claimIsActive(one));
+  return live ? claim.roomId : null;
+};
 
 const sameListed = (a: ListedRoom, b: ListedRoom): boolean =>
   a.id === b.id &&

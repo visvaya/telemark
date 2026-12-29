@@ -109,11 +109,13 @@ test.skip(({ traits }) => !traits.desktop, "the first visit is measured once per
  * Raised on 2026-12-27 to 257 300 bytes until the first screen (measured at 257 182)
  * and to 456 500 until the game is stored (measured at 456 449):
  * the question about error reports and visits.
+ * Raised on 2026-12-29 to 456 600 until the game is stored (measured at 456 503):
+ * the requests of the daily challenge shared with the rooms.
  */
 const FIRST_VISIT_BUDGET = {
   FIRST_SCREEN_BYTES: 257_300,
   READY_REQUESTS: 32,
-  READY_BYTES: 456_500,
+  READY_BYTES: 456_600,
 } as const;
 
 /** Requests until the first screen, as measured in each engine; 15% of four requests is less than one request. */

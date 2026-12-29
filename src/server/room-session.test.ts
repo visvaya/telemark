@@ -210,21 +210,93 @@ describe("the limits of a connection", () => {
     expect(lobbyChange(state, T0 + 60_000)).not.toBeNull();
   });
 
+  const ROOM_NOW = { places: 8, code: "ACDEFG" };
+
   it("counts open sockets only: at most 8 without hello, 16 open, and 64 closing", () => {
     const pending = openSession(T0);
     const joinedSession: ConnectionState = { ...pending, player: "player" };
-    expect(canAcceptConnection([])).toBe(true);
-    expect(canAcceptConnection(Array.from({ length: 8 }, () => ({ open: true, session: pending })))).toBe(false);
-    expect(canAcceptConnection(Array.from({ length: 7 }, () => ({ open: true, session: pending })))).toBe(true);
-    expect(canAcceptConnection(Array.from({ length: 32 }, () => ({ open: true, session: joinedSession })))).toBe(false);
-    expect(canAcceptConnection(Array.from({ length: 31 }, () => ({ open: true, session: joinedSession })))).toBe(true);
-    expect(canAcceptConnection(Array.from({ length: 64 }, () => ({ open: false, session: pending })))).toBe(false);
-    expect(canAcceptConnection(Array.from({ length: 63 }, () => ({ open: false, session: pending })))).toBe(true);
+    expect(canAcceptConnection([], ROOM_NOW, null)).toBe(true);
     expect(
-      canAcceptConnection([
-        ...Array.from({ length: 16 }, () => ({ open: true, session: joinedSession })),
-        ...Array.from({ length: 4 }, () => ({ open: false, session: joinedSession })),
-      ]),
+      canAcceptConnection(
+        Array.from({ length: 8 }, () => ({ open: true, session: pending })),
+        ROOM_NOW,
+        null,
+      ),
+    ).toBe(false);
+    expect(
+      canAcceptConnection(
+        Array.from({ length: 7 }, () => ({ open: true, session: pending })),
+        ROOM_NOW,
+        null,
+      ),
     ).toBe(true);
+    expect(
+      canAcceptConnection(
+        Array.from({ length: 32 }, () => ({ open: true, session: joinedSession })),
+        ROOM_NOW,
+        null,
+      ),
+    ).toBe(false);
+    expect(
+      canAcceptConnection(
+        Array.from({ length: 31 }, () => ({ open: true, session: joinedSession })),
+        ROOM_NOW,
+        null,
+      ),
+    ).toBe(true);
+    expect(
+      canAcceptConnection(
+        Array.from({ length: 64 }, () => ({ open: false, session: pending })),
+        ROOM_NOW,
+        null,
+      ),
+    ).toBe(false);
+    expect(
+      canAcceptConnection(
+        Array.from({ length: 63 }, () => ({ open: false, session: pending })),
+        ROOM_NOW,
+        null,
+      ),
+    ).toBe(true);
+    expect(
+      canAcceptConnection(
+        [
+          ...Array.from({ length: 16 }, () => ({ open: true, session: joinedSession })),
+          ...Array.from({ length: 4 }, () => ({ open: false, session: joinedSession })),
+        ],
+        ROOM_NOW,
+        null,
+      ),
+    ).toBe(true);
+  });
+
+  it("gives sockets that came by an old code two places of their own", () => {
+    const old = { open: true, session: openSession(T0, null, "GHJKMN") };
+    const current = { open: true, session: openSession(T0, null, "ACDEFG") };
+    expect(canAcceptConnection([old], ROOM_NOW, "GHJKMN")).toBe(true);
+    expect(canAcceptConnection([old, old], ROOM_NOW, "GHJKMN")).toBe(false);
+    expect(canAcceptConnection([old, old, ...Array.from({ length: 7 }, () => current)], ROOM_NOW, "ACDEFG")).toBe(true);
+    expect(
+      canAcceptConnection(
+        Array.from({ length: 8 }, () => current),
+        ROOM_NOW,
+        "GHJKMN",
+      ),
+    ).toBe(true);
+    const full = { places: 16, code: ROOM_NOW.code };
+    const inRoom = { open: true, session: { ...openSession(T0, null, "GHJKMN"), player: "player" } };
+    const crowd = [
+      ...Array.from({ length: 16 }, () => inRoom),
+      ...Array.from({ length: 15 }, () => current),
+      ...Array.from({ length: 2 }, () => old),
+    ];
+    expect(canAcceptConnection(crowd, full, "ACDEFG")).toBe(true);
+    expect(canAcceptConnection([...crowd, current], full, "ACDEFG")).toBe(false);
+    // A member who came back by an old code counts as a member, also towards the limit of the room.
+    const members = Array.from({ length: 32 }, () => inRoom);
+    expect(canAcceptConnection(members, full, "ACDEFG")).toBe(false);
+    const closing = Array.from({ length: 32 }, () => ({ ...old, open: false }));
+    expect(canAcceptConnection(closing, ROOM_NOW, "GHJKMN")).toBe(false);
+    expect(canAcceptConnection(closing, ROOM_NOW, "ACDEFG")).toBe(true);
   });
 });

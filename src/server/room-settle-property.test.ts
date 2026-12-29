@@ -51,6 +51,7 @@ interface History {
   readonly advance: (ms: number) => void;
   readonly setFault: (fault: Fault) => void;
   readonly noteMeter: (meter: TestMeter) => void;
+  readonly watch: () => void;
 }
 
 function generator(seed: number): (below: number) => number {
@@ -109,7 +110,10 @@ const activeClaimsOf = (listCtx: ListCtx, roomId: string): Record<string, unknow
 async function createHistory(seed: number): Promise<History> {
   const allowance = testAllowance();
   const rand = generator(seed);
-  const body = { access: ACCESS[seed % ACCESS.length] ?? "hidden" };
+  const body = {
+    access: ACCESS[seed % ACCESS.length] ?? "hidden",
+    places: ROOM.MIN_PLACES + rand(ROOM.MAX_PLAYERS - ROOM.MIN_PLACES + 1),
+  };
   const made = await makeRoomByApi(allowance, T0, body);
   let ctx = made.ctx;
   let room = made.room;
@@ -117,6 +121,14 @@ async function createHistory(seed: number): Promise<History> {
   let now = T0;
   let fault: Fault = "none";
   let lastMeter = meterOf(ctx);
+  const tracked: FakeWebSocket[] = [];
+  const positions = new Map<FakeWebSocket, number>();
+  const seenChat = new Map<FakeWebSocket, Set<string>>();
+  const hostOf = (): string | null => {
+    const state = readState(ctx);
+    return typeof state?.["hostId"] === "string" ? state["hostId"] : null;
+  };
+  let lastHost = hostOf();
   let rawSettle: (want: SettleWant, nowMs: number) => Promise<SettleAnswer> = (want, nowMs) =>
     allowance.list.object.settle(want, nowMs);
   const remote = allowance.list.remote;
@@ -167,6 +179,7 @@ async function createHistory(seed: number): Promise<History> {
     },
     addSocket: (ws, player) => {
       sockets = [...sockets, { ws, player }];
+      if (!tracked.includes(ws)) tracked.push(ws);
     },
     forgetSocket: (ws) => {
       sockets = sockets.filter((one) => one.ws !== ws);
@@ -182,6 +195,42 @@ async function createHistory(seed: number): Promise<History> {
     },
     noteMeter: (meter) => {
       lastMeter = meter;
+    },
+    watch: () => {
+      const hostId = hostOf();
+      const hostChanged = lastHost !== null && hostId !== null && lastHost !== hostId;
+      let hostEvents = 0;
+      for (const ws of tracked) {
+        const messages = ws.messages();
+        const from = positions.get(ws) ?? 0;
+        const seen = seenChat.get(ws) ?? new Set<string>();
+        let hostForSocket = 0;
+        for (let i = from; i < messages.length; i++) {
+          const message = messages[i];
+          if (!isRecord(message)) continue;
+          if (message["type"] === "chat") {
+            const key = `${String(message["number"])}:${String(message["nowMs"])}`;
+            if (seen.has(key)) throw new Error(`seed ${seed}: a connection got chat line ${key} twice`);
+            seen.add(key);
+          }
+          if (message["type"] === "event" && message["kind"] === "host") {
+            hostForSocket += 1;
+            hostEvents += 1;
+          }
+        }
+        positions.set(ws, messages.length);
+        seenChat.set(ws, seen);
+        if (hostForSocket > 1) {
+          throw new Error(`seed ${seed}: a connection got ${hostForSocket} host events for one change`);
+        }
+      }
+      if (hostEvents > 0 && !hostChanged) {
+        throw new Error(`seed ${seed}: a connection got a host event without a change of leader`);
+      }
+      if (hostChanged && hostEvents === 0 && liveSocketList().length > 0) {
+        throw new Error(`seed ${seed}: the leader changed and nobody was told`);
+      }
+      lastHost = hostId;
     },
   };
   bindList(allowance.list.object);
@@ -228,9 +277,10 @@ async function join(history: History, player: number): Promise<void> {
   await hello(history.room, ws, keys[player] ?? KEY1, `P${player}`, history.now);
 }
 
-async function sendMessage(history: History): Promise<void> {
+/** Sends a random message; true when it was a chat line, which alone causes no settlement. */
+async function sendMessage(history: History): Promise<boolean> {
   const present = liveSockets(history);
-  if (present.length === 0) return;
+  if (present.length === 0) return false;
   const state = readState(history.ctx);
   const hostId = typeof state?.["hostId"] === "string" ? state["hostId"] : null;
   const leader = present.find((one) => {
@@ -239,17 +289,36 @@ async function sendMessage(history: History): Promise<void> {
   });
   const chosen =
     leader !== undefined && history.rand(3) !== 0 ? leader : (present[history.rand(present.length)] ?? present[0]);
-  if (chosen === undefined) return;
-  const choices = [
-    JSON.stringify({ type: "ready", ready: history.rand(2) === 0 }),
-    JSON.stringify({ type: "settings", hillId: HILLS[history.rand(HILLS.length)] ?? "own-16" }),
-    JSON.stringify({ type: "start" }),
-    JSON.stringify({ type: "rematch" }),
-    JSON.stringify({ type: "access", access: ACCESS[history.rand(ACCESS.length)] ?? "hidden" }),
-    JSON.stringify({ type: "newCode" }),
-    JSON.stringify({ type: "leave" }),
+  if (chosen === undefined) return false;
+  const shortId = `p${1 + history.rand(16)}`;
+  const choices: { readonly text: string; readonly chat: boolean }[] = [
+    { text: JSON.stringify({ type: "ready", ready: history.rand(2) === 0 }), chat: false },
+    { text: JSON.stringify({ type: "settings", hillId: HILLS[history.rand(HILLS.length)] ?? "own-16" }), chat: false },
+    { text: JSON.stringify({ type: "start" }), chat: false },
+    { text: JSON.stringify({ type: "rematch" }), chat: false },
+    {
+      text: JSON.stringify({ type: "access", access: ACCESS[history.rand(ACCESS.length)] ?? "hidden" }),
+      chat: false,
+    },
+    { text: JSON.stringify({ type: "newCode" }), chat: false },
+    { text: JSON.stringify({ type: "leave" }), chat: false },
+    {
+      text: JSON.stringify({
+        type: "places",
+        places: ROOM.MIN_PLACES + history.rand(ROOM.MAX_PLAYERS - ROOM.MIN_PLACES + 1),
+      }),
+      chat: false,
+    },
+    { text: JSON.stringify({ type: "handOver", id: shortId }), chat: false },
+    { text: JSON.stringify({ type: "chat", text: "hello there" }), chat: true },
+    { text: JSON.stringify({ type: "chat", text: "kurwa example.com" }), chat: true },
+    { text: JSON.stringify({ type: "chatOn", on: history.rand(2) === 0 }), chat: false },
+    { text: JSON.stringify({ type: "silence", id: shortId }), chat: false },
+    { text: JSON.stringify({ type: "unsilence", id: shortId }), chat: false },
   ];
-  await history.room.webSocketMessage(chosen.ws, choices[history.rand(choices.length)] ?? "{}");
+  const choice = choices[history.rand(choices.length)];
+  await history.room.webSocketMessage(chosen.ws, choice?.text ?? "{}");
+  return choice?.chat === true;
 }
 
 async function ringDue(history: History, count = 0): Promise<void> {
@@ -261,48 +330,46 @@ async function ringDue(history: History, count = 0): Promise<void> {
     if (history.fault === "none") throw error;
   }
   await flushBackground(history.ctx);
+  history.watch();
   check(history);
   vi.setSystemTime(history.now);
   return ringDue(history, count + 1);
 }
 
-async function runOperation(history: History, kind: number): Promise<void> {
+async function runOperation(history: History, kind: number): Promise<boolean> {
   if (kind <= 2) {
     await join(history, history.rand(keys.length));
-    return;
+    return false;
   }
-  if (kind === 3) {
-    await sendMessage(history);
-    return;
-  }
+  if (kind === 3) return sendMessage(history);
   if (kind === 4) {
     const chosen = liveSockets(history)[history.rand(Math.max(1, history.sockets.length))];
     if (chosen !== undefined) await history.room.webSocketMessage(chosen.ws, JSON.stringify({ type: "leave" }));
-    return;
+    return false;
   }
   if (kind === 5) {
     const chosen = liveSockets(history)[history.rand(Math.max(1, history.sockets.length))];
-    if (chosen === undefined) return;
+    if (chosen === undefined) return false;
     await history.room.webSocketClose(chosen.ws, 1000, "bye");
     chosen.ws.answerClose();
     history.forgetSocket(chosen.ws);
-    return;
+    return false;
   }
   if (kind === 6) {
     history.restart(history.rand(4) !== 0);
     if (history.rand(2) === 0) history.resetSockets();
-    return;
+    return false;
   }
   if (kind === 7) {
     history.bindList(new RoomList(history.allowance.list.ctx));
-    return;
+    return false;
   }
   if (kind === 8) {
     await ringDue(history);
-    return;
+    return false;
   }
   if (liveSockets(history).length > 0) await join(history, history.rand(keys.length));
-  return;
+  return false;
 }
 
 async function runSteps(history: History, step: number): Promise<void> {
@@ -312,14 +379,16 @@ async function runSteps(history: History, step: number): Promise<void> {
   history.setFault(history.rand(5) === 0 ? (history.rand(2) === 0 ? "before" : "after") : "none");
   await ringDue(history);
   const kind = history.rand(10);
+  let onlyChat = false;
   try {
-    await runOperation(history, kind);
+    onlyChat = await runOperation(history, kind);
   } catch (error) {
     if (history.fault === "none") throw error;
   }
   await flushBackground(history.ctx);
+  history.watch();
   check(history);
-  const isEvent = (kind <= 3 || kind === 9) && liveSockets(history).length > 0;
+  const isEvent = (kind <= 3 || kind === 9) && !onlyChat && liveSockets(history).length > 0;
   const state = readState(history.ctx);
   const isPaid = state === null || state["listedReportedRevision"] === state["listedRevision"];
   if (history.fault === "none" && isEvent && isPaid) expectListMatches(history);
@@ -371,7 +440,7 @@ function expectListMatches(history: History): void {
     owner: claim["owner"],
   }));
   const expectedActive = gone ? [] : [{ code: state["code"], owner: state["owner"] }];
-  expect(active).toEqual(expectedActive);
+  expect(active, `seed ${history.seed}`).toEqual(expectedActive);
   const rows = rowsOf(history.allowance.list.ctx, roomId).map(projectRow);
   const expectedRows =
     state === null || state["ended"] === true || state["access"] === "hidden" ? [] : [expectedRowOf(state)];
@@ -392,12 +461,14 @@ async function finishHistory(history: History): Promise<void> {
       // A failed deletion is retried by the alarm below.
     }
     await flushBackground(history.ctx);
+    history.watch();
   }
   state = readState(history.ctx);
   if (state?.["ended"] === true) {
     vi.setSystemTime(history.ctx.alarmMs ?? history.now);
     await history.room.alarm();
     await flushBackground(history.ctx);
+    history.watch();
   }
   check(history);
   expectListMatches(history);
@@ -409,12 +480,13 @@ async function endRoom(history: History, attempt = 0): Promise<void> {
   if (attempt >= 5) throw new Error(`seed ${history.seed}: the room did not end`);
   if (state["ended"] !== true) {
     const lastActivity = typeof state["lastActivityMs"] === "number" ? state["lastActivityMs"] : history.now;
-    vi.setSystemTime(lastActivity + ROOM.IDLE_ROOM_MS + 1);
+    vi.setSystemTime(Math.max(lastActivity, history.now) + ROOM.IDLE_ROOM_MS + 1);
   } else {
     vi.setSystemTime(history.ctx.alarmMs ?? history.now);
   }
   await history.room.alarm();
   await flushBackground(history.ctx);
+  history.watch();
   return endRoom(history, attempt + 1);
 }
 

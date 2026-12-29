@@ -87,6 +87,7 @@ export function viewFor(
     totalPoints: total / 100,
     place: tookPart ? totals.indexOf(total) + 1 : null,
     own: player !== null && one.id === player,
+    silenced: state.silenced.includes(one.id),
   }));
   const running = state.phase === "round";
   const isLeader = player !== null && player === state.hostId;
@@ -95,6 +96,7 @@ export function viewFor(
     access: state.access,
     name: state.name,
     places: state.places,
+    chatOn: state.chatOn,
     listId: state.access === "hidden" ? null : state.id,
     phase: state.phase,
     round: state.round,

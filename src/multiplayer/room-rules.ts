@@ -24,6 +24,8 @@ export function deleteRetryMs(failures: number): number {
 export const ROOM = {
   /** The most players a room may hold, however many places its maker asked for. */
   MAX_PLAYERS: 16,
+  /** The fewest places a room may have. */
+  MIN_PLACES: 2,
   /** How many places a new room has unless its maker chooses otherwise. */
   DEFAULT_PLACES: 8,
   ROUND_COUNT: 2,
@@ -79,6 +81,15 @@ export const ROOM = {
   ROUND_DISCONNECT_MS: 15_000,
   /** The most connection state changes an event may renew the room's activity in. */
   ACTIVITY_RENEW_MS: 60_000,
+  /** The longest a chat line may be after cleaning, in characters (Unicode code points). */
+  CHAT_MAX_CHARS: 120,
+  /** How many chat lines one player may send in the window. */
+  CHAT_RATE_LIMIT: 5,
+  CHAT_RATE_WINDOW_MS: 10_000,
+  /** How many chat lines the room keeps in its memory for a player who comes back. */
+  CHAT_HISTORY: 30,
+  /** How many silenced player ids the room remembers; the oldest are forgotten first. */
+  MAX_SILENCED: 256,
   /** How many changes of the lobby one connection may make in its window before it is closed. */
   LOBBY_CHANGE_LIMIT: 30,
   LOBBY_CHANGE_WINDOW_MS: 60_000,
@@ -87,6 +98,8 @@ export const ROOM = {
   LIST_CHANGE_WINDOW_MS: 10 * 60_000,
   /** How many open sockets one room may hold at once: twice its most players. */
   MAX_SOCKETS: 32,
+  /** Sockets that came by an old code and have not said hello yet, at once. */
+  MAX_OLD_CODE_SOCKETS: 2,
   /** How many closing sockets one room may keep around before refusing more. */
   MAX_CLOSING_SOCKETS: 64,
   /** How often a running round looks for lost connections, in milliseconds. */
@@ -110,7 +123,7 @@ export const ROOM = {
   FRAMES_PER_SECOND: JUMP_FRAMES_PER_SECOND,
   /** The protocol between the game and the room server. */
   PROTOCOL: 1,
-  SCHEMA_VERSION: 7,
+  SCHEMA_VERSION: 8,
   LIST_SCHEMA_VERSION: 1,
 } as const;
 
@@ -147,7 +160,7 @@ export function readRoomCode(typed: unknown): string | null {
 export function readPlaces(typed: unknown): number | null {
   if (typed === undefined || typed === null) return ROOM.DEFAULT_PLACES;
   if (typeof typed !== "number" || !Number.isInteger(typed)) return null;
-  return typed >= 1 && typed <= ROOM.MAX_PLAYERS ? typed : null;
+  return typed >= ROOM.MIN_PLACES && typed <= ROOM.MAX_PLAYERS ? typed : null;
 }
 
 /** Whether a text can be a room's or list's random id. */

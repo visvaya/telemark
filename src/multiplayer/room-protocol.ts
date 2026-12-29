@@ -31,6 +31,11 @@ export const ROOM_REFUSALS = [
   "failed",
   "notFound",
   "tooOften",
+  "chatTooFast",
+  "silenced",
+  "chatOff",
+  "badText",
+  "badPlaces",
 ] as const;
 export type RoomRefusal = (typeof ROOM_REFUSALS)[number] | "unknown";
 
@@ -108,6 +113,36 @@ export interface UnbanMessage {
   id: string;
 }
 
+export interface ChatMessage {
+  type: "chat";
+  text: string;
+}
+
+export interface ChatOnMessage {
+  type: "chatOn";
+  on: boolean;
+}
+
+export interface SilenceMessage {
+  type: "silence";
+  id: string;
+}
+
+export interface UnsilenceMessage {
+  type: "unsilence";
+  id: string;
+}
+
+export interface HandOverMessage {
+  type: "handOver";
+  id: string;
+}
+
+export interface PlacesMessage {
+  type: "places";
+  places: number;
+}
+
 /** What the game says to the server. */
 export type ClientMessage =
   | HelloMessage
@@ -122,7 +157,13 @@ export type ClientMessage =
   | NewCodeMessage
   | RemoveMessage
   | BanMessage
-  | UnbanMessage;
+  | UnbanMessage
+  | ChatMessage
+  | ChatOnMessage
+  | SilenceMessage
+  | UnsilenceMessage
+  | HandOverMessage
+  | PlacesMessage;
 
 export interface RoomScoreView {
   distanceM: number;
@@ -147,6 +188,8 @@ export interface RoomPlayerView {
   /** The shared place among those who took part; null for somebody who took part in no round. */
   place: number | null;
   own: boolean;
+  /** Whether the leader has silenced this player. */
+  silenced: boolean;
 }
 
 /** The whole room as one player sees it: no key, no hash and no other player's inputs. */
@@ -156,6 +199,8 @@ export interface RoomView {
   /** The room's own name; null when it has none and goes by its leader's name. */
   name: string | null;
   places: number;
+  /** Whether chat is on; the leader may turn it off and on. */
+  chatOn: boolean;
   /** The random id under which the room is listed; null while it is hidden. */
   listId: string | null;
   phase: RoomPhase;
@@ -188,8 +233,39 @@ interface RefusedMessage {
   reason: RoomRefusal;
 }
 
+/** @internal Exported for tests; the room server uses it in this module. */
+export const ROOM_EVENT_KINDS = ["joined", "left", "removed", "banned", "host"] as const;
+type RoomEventKind = (typeof ROOM_EVENT_KINDS)[number];
+
+/** A system line as an event: the game words it in the player's language. */
+export interface RoomNotice {
+  kind: RoomEventKind;
+  /** The short id of the player the line is about. */
+  id: string;
+  name: string;
+}
+
+export interface NoticeMessage extends RoomNotice {
+  type: "event";
+}
+
+export interface ChatContent {
+  /** The sender's short id. */
+  id: string;
+  name: string;
+  text: string;
+}
+
+export interface ChatLineMessage extends ChatContent {
+  type: "chat";
+  /** Grows by one with each line in the room object's memory. */
+  number: number;
+  /** The server's time when the line was accepted. */
+  nowMs: number;
+}
+
 /** What the server says to the game. */
-export type ServerMessage = RoomMessage | RefusedMessage;
+export type ServerMessage = RoomMessage | RefusedMessage | NoticeMessage | ChatLineMessage;
 
 const isString = (v: unknown): v is string => typeof v === "string";
 const isBoolean = (v: unknown): v is boolean => typeof v === "boolean";
@@ -259,6 +335,24 @@ function parseIdMessage(message: object): { id: string } | null {
   return isString(id) && id !== "" ? { id } : null;
 }
 
+function parseChatMessage(message: object): ChatMessage | null {
+  if (!onlyKeys(message, ["type", "text"])) return null;
+  const text = field(message, "text");
+  return isString(text) ? { type: "chat", text } : null;
+}
+
+function parseChatOnMessage(message: object): ChatOnMessage | null {
+  if (!onlyKeys(message, ["type", "on"])) return null;
+  const on = field(message, "on");
+  return isBoolean(on) ? { type: "chatOn", on } : null;
+}
+
+function parsePlacesMessage(message: object): PlacesMessage | null {
+  if (!onlyKeys(message, ["type", "places"])) return null;
+  const places = field(message, "places");
+  return isInteger(places) ? { type: "places", places } : null;
+}
+
 function parseBanMessage(message: object): BanMessage | null {
   const hasNetwork = Object.hasOwn(message, "network");
   if (Object.keys(message).length !== (hasNetwork ? 3 : 2)) return null;
@@ -294,11 +388,17 @@ export function parseClientMessage(v: unknown): ClientMessage | null {
       return parseAccessMessage(message);
     case "ban":
       return parseBanMessage(message);
-    case "remove": {
-      const parsed = parseIdMessage(message);
-      return parsed === null ? null : { type, ...parsed };
-    }
-    case "unban": {
+    case "chat":
+      return parseChatMessage(message);
+    case "chatOn":
+      return parseChatOnMessage(message);
+    case "places":
+      return parsePlacesMessage(message);
+    case "remove":
+    case "unban":
+    case "silence":
+    case "unsilence":
+    case "handOver": {
       const parsed = parseIdMessage(message);
       return parsed === null ? null : { type, ...parsed };
     }
@@ -328,12 +428,14 @@ const PLAYER_VIEW_KEYS = [
   "totalPoints",
   "place",
   "own",
+  "silenced",
 ] as const;
 const VIEW_KEYS = [
   "code",
   "access",
   "name",
   "places",
+  "chatOn",
   "listId",
   "phase",
   "round",
@@ -377,8 +479,10 @@ function playerViewOf(v: unknown): RoomPlayerView | null {
   const totalPoints = field(player, "totalPoints");
   const place = field(player, "place");
   const own = field(player, "own");
+  const silenced = field(player, "silenced");
   if (!isString(id) || id === "" || !isString(name) || !isInteger(number) || number < 1) return null;
   if (!isBoolean(host) || !isBoolean(ready) || !isBoolean(connected) || !isBoolean(own)) return null;
+  if (!isBoolean(silenced)) return null;
   if (!isInteger(joinsFromRound) || joinsFromRound < 1 || joinsFromRound > ROOM.ROUND_COUNT + 1) return null;
   if (phase !== null && !isOneOf(FLIGHT_PHASES, phase)) return null;
   if (!Array.isArray(scores) || scores.length !== ROOM.ROUND_COUNT) return null;
@@ -406,6 +510,7 @@ function playerViewOf(v: unknown): RoomPlayerView | null {
     totalPoints,
     place,
     own,
+    silenced,
   };
 }
 
@@ -417,7 +522,8 @@ function bannedViewOf(v: unknown): { id: string; name: string } | null {
   return isString(id) && id !== "" && isString(name) ? { id, name } : null;
 }
 
-function parseAll<T>(value: unknown, parse: (item: unknown) => T | null): T[] | null {
+/** Every item of a list parsed, or null when it is no list or one item is wrong. */
+export function parseAll<T>(value: unknown, parse: (item: unknown) => T | null): T[] | null {
   if (!Array.isArray(value)) return null;
   const parsed: T[] = [];
   for (const item of value) {
@@ -433,6 +539,7 @@ interface ViewIdentity {
   access: RoomView["access"];
   name: string | null;
   places: number;
+  chatOn: boolean;
   listId: string | null;
 }
 
@@ -441,12 +548,14 @@ function viewIdentityOf(view: object): ViewIdentity | null {
   const access = field(view, "access");
   const name = field(view, "name");
   const places = field(view, "places");
+  const chatOn = field(view, "chatOn");
   const listId = field(view, "listId");
   if (!isString(code) || readRoomCode(code) !== code || !isOneOf(ROOM_ACCESS, access)) return null;
   if (name !== null && !isString(name)) return null;
-  if (!isInteger(places) || places < 1 || places > ROOM.MAX_PLAYERS) return null;
+  if (!isInteger(places) || places < ROOM.MIN_PLACES || places > ROOM.MAX_PLAYERS) return null;
+  if (!isBoolean(chatOn)) return null;
   if (listId !== null && !isString(listId)) return null;
-  return { code, access, name, places, listId };
+  return { code, access, name, places, chatOn, listId };
 }
 
 interface ViewProgress {
@@ -510,6 +619,7 @@ function viewOf(v: unknown): RoomView | null {
     access: identity.access,
     name: identity.name,
     places: identity.places,
+    chatOn: identity.chatOn,
     listId: identity.listId,
     phase: progress.phase,
     round: progress.round,
@@ -545,6 +655,25 @@ export function parseServerMessage(v: unknown): ServerMessage | null {
     if (!hasKeys(message, ["type", "view"])) return null;
     const view = viewOf(field(message, "view"));
     return view === null ? null : { type, view };
+  }
+  if (type === "chat") {
+    if (!hasKeys(message, ["type", "id", "name", "number", "nowMs", "text"])) return null;
+    const id = field(message, "id");
+    const name = field(message, "name");
+    const number = field(message, "number");
+    const nowMs = field(message, "nowMs");
+    const text = field(message, "text");
+    if (!isString(id) || id === "" || !isString(name) || !isInteger(number) || number < 1) return null;
+    if (!isTime(nowMs) || !isString(text) || text === "" || Array.from(text).length > ROOM.CHAT_MAX_CHARS) return null;
+    return { type, id, name, number, nowMs, text };
+  }
+  if (type === "event") {
+    if (!hasKeys(message, ["type", "kind", "id", "name"])) return null;
+    const kind = field(message, "kind");
+    const id = field(message, "id");
+    const name = field(message, "name");
+    if (!isOneOf(ROOM_EVENT_KINDS, kind) || !isString(id) || id === "" || !isString(name)) return null;
+    return { type, kind, id, name };
   }
   return null;
 }
