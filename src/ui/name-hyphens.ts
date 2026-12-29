@@ -6,7 +6,7 @@ const VOWEL =
 /** A word of Latin letters that may carry soft hyphens. */
 const LATIN_WORD = /^\p{Script=Latin}+$/u;
 /** Longer words may not fit a narrow column, so they receive places where they may be divided. */
-const HYPHENATE_ABOVE = 9;
+const HYPHENATE_ABOVE = 8;
 /** Two letters that stand for one consonant in names of these languages. */
 const DIGRAPHS = new Set(["ch", "cz", "sz", "rz", "dz", "d\u017a", "d\u017c"]);
 

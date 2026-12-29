@@ -129,7 +129,6 @@ describe("jump view", { timeout: WHOLE_JUMP_TIMEOUT_MS }, () => {
   it("leaves the finished jump to the screen's buttons, without a caption on the picture", () => {
     const model = { ...ownHillModel(), over: true } as const;
     expect(prompt(model, true)).toEqual([]);
-    expect(prompt({ ...model, letterShortcuts: false }, true)).toEqual([]);
   });
 
   it("asks a replay of a challenge jump to go on instead of jumping again", () => {
@@ -253,68 +252,6 @@ describe("jump view", { timeout: WHOLE_JUMP_TIMEOUT_MS }, () => {
     expect(bar(91.99, true)).toBe(bar(91.5, true));
     expect(bar(91.49, true)).not.toBe(bar(91.5, true));
   });
-
-  it("writes no record captions in the picture, whatever became of storing the record", () => {
-    const hill = OWN_HILLS[0];
-    if (!hill) throw new Error("no hill");
-    const start = startTestJump(hill, 7).state;
-    const landedFrame = 300;
-    const state = {
-      ...start,
-      logic: { ...start.logic, finished: true, distanceM: 91.37, distanceHalfM: 91, landedFrame },
-    };
-    const model = {
-      profile: hill.profile,
-      kPointM: hill.kPointM,
-      hillName: hill.name,
-      playerName: "GRACZ 1",
-      pointsRule: "dsj2" as const,
-    };
-    const rows = (extra: object) => {
-      const fb = new FrameBuffer(356, VIEW_HEIGHT_PX);
-      drawJumpView(fb, {
-        ...model,
-        state,
-        controls: "mouse",
-        frame: landedFrame,
-        over: false,
-        ...extra,
-      });
-      return fnv(fb.bytes);
-    };
-    const bare = rows({});
-    for (const recordSave of ["saving", "saved", "visit", "failed"] as const) {
-      expect(rows({ newRecord: true, previousRecordM: 299.98, recordSave })).toBe(bare);
-      expect(rows({ newRecord: false, previousRecordM: 299.98, recordSave })).toBe(bare);
-    }
-  });
-
-  it.each(["saving", "saved", "visit", "failed"] as const)(
-    "keeps the picture as it is on the narrowest phone, whatever became of storing the record (%s)",
-    (recordSave) => {
-      const hill = OWN_HILLS[0];
-      if (!hill) throw new Error("no hill");
-      const start = startTestJump(hill, 7).state;
-      const landedFrame = 300;
-      const logic = { ...start.logic, phase: PHASE.outrun, frame: landedFrame, finished: true, landedFrame };
-      const judges = logic.judges.map((judge) => ({ ...judge, showFrame: 0, note: 20 }));
-      const state = { ...start, logic: { ...logic, distanceM: 299.99, distanceHalfM: 300, judges } };
-      const model = {
-        profile: hill.profile,
-        kPointM: hill.kPointM,
-        hillName: hill.name,
-        playerName: "GRACZ 1",
-        pointsRule: "dsj2" as const,
-      };
-      const draw = (newRecord: boolean) => {
-        const fb = new FrameBuffer(NARROWEST_PHONE_PX, VIEW_HEIGHT_PX);
-        const frame = { state, controls: "mouse", frame: landedFrame, over: false } as const;
-        drawJumpView(fb, { ...model, ...frame, newRecord, previousRecordM: 299.98, recordSave });
-        return fb.pixels;
-      };
-      expect(draw(true)).toEqual(draw(false));
-    },
-  );
 });
 
 describe("the own hills' jump view tests", () => {

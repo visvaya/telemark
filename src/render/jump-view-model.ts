@@ -46,8 +46,6 @@ export interface JumpViewModel {
   playerName: string;
   state: JumpSimState;
   controls: ControlScheme;
-  /** Whether the single-letter keys act; the prompts name them only if they do (default: they do). */
-  letterShortcuts?: boolean;
   /** Whether the bar writes distances in half metres, as DSJ2 does; it writes them as measured unless this is true. */
   halfMetres?: boolean;
   /** How the jump or its competition counts points, which sets the decimals written. */
@@ -67,12 +65,6 @@ export interface JumpViewModel {
   recordM?: number;
   /** The jump of the hill's record at the same moment, drawn as a ghost beside the jumper. */
   ghost?: JumpSimState;
-  /** This jump set a new hill record. */
-  newRecord?: boolean;
-  /** The record this jump beat, in metres; absent when the hill had none or a replay does not know it. */
-  previousRecordM?: number;
-  /** How storing the new record went; absent in a replay, which stores nothing. */
-  recordSave?: RecordSave;
   /** Time of day and weather; a clear day when absent. */
   scenery?: Scenery;
   /** The jumper's colours; the original's player 1 when absent. */

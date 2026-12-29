@@ -1,9 +1,10 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import type { DayTable } from "../challenge/protocol";
+import type { DayTable, TableRow } from "../challenge/protocol";
 import { UI_TEXT } from "../text/ui-text";
 import { ChallengeResult } from "./challenge-result";
+import { formatDistance } from "./number-text";
 import { challenge, DAY } from "./test-support/challenge-fixture";
 import { lastOn } from "./use-challenge";
 
@@ -109,6 +110,145 @@ describe("the result of a challenge jump", () => {
     expect(shown).toMatch(
       new RegExp(`<button[^>]*class="row pixel-button main-action"[^>]*>${UI_TEXT.challenge.tableOfDay}`, "u"),
     );
+  });
+});
+
+const tableOf = (rows: readonly TableRow[], attemptsLeft = 2): DayTable => ({
+  day: DAY,
+  firstDay: DAY,
+  endsAtMs: 0,
+  replaysFromMs: 0,
+  hillId: "own-3",
+  attemptsLeft,
+  playerCount: rows.length,
+  rows,
+});
+
+const ownRow = (place: number, distanceM = 97.25, points = 118.5): TableRow => ({
+  id: 1,
+  place,
+  name: "Ala",
+  tag: null,
+  distanceM,
+  points,
+  fell: false,
+  own: true,
+});
+
+const distanceText = (metres: number): string => UI_TEXT.replays.distance(formatDistance(metres, false), false);
+
+describe("the place of a challenge result", () => {
+  const sent = {
+    at: "sent" as const,
+    day: DAY,
+    atMs: 200,
+    result: { distanceM: 97.25, points: 118.5, fell: false, place: 2, attemptsLeft: 2 },
+  };
+
+  it("comes from the server's answer while the table is older", () => {
+    const shown = result({
+      challenge: challenge({ last: jump, sending: sent }),
+      table: tableOf([ownRow(5)]),
+      tableAtMs: 100,
+    });
+    expect(shown).toContain(UI_TEXT.challenge.resultPlace(2));
+    expect(shown).not.toContain(UI_TEXT.challenge.resultPlace(5));
+  });
+
+  it("comes from the table when the table loaded after the answer, and no place when it knows none", () => {
+    const afterTable = result({
+      challenge: challenge({ last: jump, sending: sent }),
+      table: tableOf([ownRow(5)]),
+      tableAtMs: 300,
+    });
+    expect(afterTable).toContain(UI_TEXT.challenge.resultPlace(5));
+    expect(afterTable).not.toContain(UI_TEXT.challenge.resultPlace(2));
+    const withoutOwn = result({
+      challenge: challenge({ last: jump, sending: sent }),
+      table: tableOf([]),
+      tableAtMs: 300,
+    });
+    expect(withoutOwn).not.toContain(UI_TEXT.challenge.resultPlace(2));
+  });
+});
+
+describe("the attempts of the day", () => {
+  it("take the number the server gave when the attempt started after one was left before its end", () => {
+    const offlineJump = { ...jump, result: { distanceM: 96, points: 115, fell: false } };
+    const shown = result({
+      challenge: challenge({
+        last: offlineJump,
+        attempts: { [DAY]: [{ number: 2, result: offlineJump.result }] },
+        sending: { at: "waiting", day: DAY, error: "offline" },
+      }),
+      table: tableOf([], 2),
+    });
+    expect(shown).toContain(UI_TEXT.challenge.attemptBest(2));
+    expect(shown).toMatch(/próba 3 z 3/u);
+    expect(shown).toContain(`pozostało prób: 1`);
+    expect(shown).not.toContain("próba 2 z 3");
+  });
+
+  it("take the number the server gave when the attempt started after a reload", () => {
+    const offlineJump = { ...jump, result: { distanceM: 96, points: 115, fell: false } };
+    const shown = result({
+      challenge: challenge({
+        last: offlineJump,
+        attempts: { [DAY]: [{ number: 3, result: offlineJump.result }] },
+        sending: { at: "waiting", day: DAY, error: "offline" },
+      }),
+      table: tableOf([], 1),
+    });
+    expect(shown).toContain(UI_TEXT.challenge.attemptBest(3));
+    expect(shown).toContain("dzisiejsze próby są już wykorzystane");
+    expect(shown).not.toContain(">Skacz<");
+  });
+});
+
+describe("a jump the server refused for good", () => {
+  const refused = { distanceM: 120.5, points: 125, fell: false };
+
+  it("is not the best result of the day and gets no place", () => {
+    const shown = result({
+      challenge: challenge({
+        last: { ...jump, result: refused },
+        attempts: { [DAY]: [{ number: 1, result: refused }] },
+        sending: { at: "dropped", day: DAY, error: "badName" },
+      }),
+      table: tableOf([ownRow(3)], 2),
+    });
+    expect(shown).toContain(distanceText(97.25));
+    expect(shown).not.toContain(distanceText(120.5));
+    expect(shown).toContain(UI_TEXT.challenge.resultPlace(3));
+    expect(shown).not.toContain(UI_TEXT.challenge.yourJump(""));
+  });
+
+  it("leaves an empty best when the table has none", () => {
+    const shown = result({
+      challenge: challenge({
+        last: { ...jump, result: refused },
+        attempts: { [DAY]: [{ number: 1, result: refused }] },
+        sending: { at: "dropped", day: DAY, error: "badName" },
+      }),
+    });
+    expect(shown).not.toContain(distanceText(120.5));
+    expect(shown).not.toContain(UI_TEXT.challenge.points(""));
+  });
+});
+
+describe("a jump still waiting to be sent", () => {
+  it("stays shown, without the place of an older jump in the table", () => {
+    const waiting = { distanceM: 120.5, points: 125, fell: false };
+    const shown = result({
+      challenge: challenge({
+        last: { ...jump, result: waiting },
+        attempts: { [DAY]: [{ number: 1, result: waiting }] },
+        sending: { at: "waiting", day: DAY, error: "offline" },
+      }),
+      table: tableOf([ownRow(3)], 2),
+    });
+    expect(shown).toContain(distanceText(120.5));
+    expect(shown).not.toContain(UI_TEXT.challenge.resultPlace(3));
   });
 });
 

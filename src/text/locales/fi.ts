@@ -385,7 +385,7 @@ export const messages: Messages = {
       offline: "Palvelimeen ei saada yhteyttä. Muu peli toimii ilman verkkoa.",
       tooMany: "Liian monta pyyntöä lyhyessä ajassa: voit yrittää hetken kuluttua uudelleen.",
 
-      failed: "Tallennus ei onnistunut",
+      failed: "Palvelin ei vastannut oikein. Voit yrittää hetken kuluttua uudelleen.",
       otherRevision: "Tämä pelin versio on haastetta vanhempi. Haaste aukeaa, kun peli on päivitetty.",
       dayFull: "Palvelin ei ota tänään enää uusia yrityksiä.",
       dayOver: "Se päivä on päättynyt: alla on uusi mäki.",
@@ -441,7 +441,7 @@ export const messages: Messages = {
     resultCopied: "Tulos on kopioitu.",
     copyFailed: "Tulosta ei voitu kopioida: voit yrittää uudelleen.",
     offlineTitle: "Ei yhteyttä",
-    offlineNote: "Muu peli toimii ilman verkkoa.",
+    offlineNote: "Pelin muu osa toimii ilman verkkoa.",
     watchAfter: (minutes: number) =>
       `Tämän päivän hypyt voi katsoa ${minuteCount(minutes)} päivän päättymisen jälkeen.`,
     tableOfDay: "Päivän taulukko",
@@ -1054,7 +1054,7 @@ export const messages: Messages = {
     padKey: { left: "V", right: "O" },
     padName: (label: string, shown: readonly string[]) => `${label}. ${shown.join(", ")}`,
     leftPadHints: ["Nojaa", "liu'uta sormea"],
-    rightPadHints: ["Laskeudu", "1 sormi: telemark, 2: molemmat jalat"],
+    rightPadHints: ["Laskeudu", "1: telemark, 2 painiketta: 2 jalkaa"],
     gatePadHint: "ponnistuksen jälkeen",
     startPad: "Lähtö",
     leftPadTilt: "Näytön vasen puoli: ensimmäinen peukalo näytöllä on vasen painike, toinen on oikea",

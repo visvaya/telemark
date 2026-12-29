@@ -2,8 +2,9 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { DEFAULT_COMPETITION_SETTINGS } from "../game/competition";
-import { startRun, withScore } from "../game/competition-run";
+import { competitionOf, roundJustEnded, startRun, withScore, type CompetitionRun } from "../game/competition-run";
 import { OWN_HILLS } from "../game/hill-choice";
+import { teamBoardRows } from "../game/competition-board";
 import type { PointsRule } from "../sim/jump-logic";
 import { UI_TEXT } from "../text/ui-text";
 import { CompetitionScreen } from "./competition-screen";
@@ -103,6 +104,61 @@ describe("the detail of a team on the board", () => {
     );
     expect(markup).toContain('<span class="contest-distance">90,5<span class="contest-unit"> m</span></span>');
     expect(markup).toContain('<span class="contest-total-value">100,00</span>');
+  });
+});
+
+/** A team board of four teams, with every team taking part. */
+function teamRun(watchCpu: boolean): CompetitionRun {
+  if (!hill) throw new Error("no hill");
+  const base = DEFAULT_COMPETITION_SETTINGS;
+  const settings = {
+    ...base,
+    kind: "team" as const,
+    team: { ...base.team, watchCpu, teams: base.team.teams.map((team) => ({ ...team, on: true })) },
+  };
+  const run = startRun([hill], settings, 5, () => 1, "centimetre");
+  if (run === null) throw new Error("no run");
+  return run;
+}
+
+function renderTeam(run: CompetitionRun): string {
+  return renderToStaticMarkup(
+    createElement(CompetitionScreen, {
+      run,
+      record: undefined,
+      onNext: nothing,
+      onAgain: nothing,
+      onStandings: nothing,
+      onMenu: nothing,
+      onLeave: nothing,
+      focusOnEntry: false,
+      halfMetres: false,
+    }),
+  );
+}
+
+describe("a team board of four teams", () => {
+  it("shows the start number of each member in the team detail", () => {
+    const run = teamRun(true);
+    const members = teamBoardRows(competitionOf(run))[0]?.members ?? [];
+    expect(members.map((member) => member.startNumber)).toEqual([1, 5, 9, 13]);
+    const markup = renderTeam(run);
+    for (const member of members) {
+      expect(markup).toContain(UI_TEXT.competition.startNumberSpoken(member.startNumber));
+    }
+    expect(markup).not.toContain(UI_TEXT.competition.startNumberSpoken(2));
+  });
+
+  it("names the round under way during it, and the round just ended after it", () => {
+    const during = renderTeam(teamRun(true));
+    expect(during).toContain(`${UI_TEXT.competition.round(1)}, ${UI_TEXT.competition.noHillRecord}`);
+    expect(during).not.toContain(`${UI_TEXT.competition.afterRoundShort(1)}, `);
+
+    let ended = teamRun(true);
+    while (!roundJustEnded(ended)) ended = withScore(ended, { distanceM: 90.5, points: Math.fround(100), fell: false });
+    const after = renderTeam(ended);
+    expect(after).toContain(`${UI_TEXT.competition.afterRoundShort(1)}, ${UI_TEXT.competition.noHillRecord}`);
+    expect(after).not.toContain(`${UI_TEXT.competition.round(1)}, `);
   });
 });
 

@@ -13,7 +13,7 @@ import {
   type Send,
 } from "../challenge/challenge-client";
 import { tableWaitMs } from "../challenge/challenge-day";
-import { CHALLENGE_REVISION } from "../challenge/challenge-rules";
+import { CHALLENGE_REVISION, attemptNumber } from "../challenge/challenge-rules";
 import type { DayTable } from "../challenge/protocol";
 import { reportRetryDelayMs, sendingAfter, type Sending } from "../challenge/sending";
 import {
@@ -50,6 +50,14 @@ export interface ChallengeJumpRef extends AttemptRef {
   name: string;
   /** When the attempt was asked for, by this device's clock. */
   askedAtMs: number;
+  /** How many attempts the server said were left when it started this one. */
+  attemptsLeft: number;
+}
+
+/** A scored jump of the day made on this screen, with the number its attempt had when the server started it. */
+interface AttemptedJump {
+  number: number;
+  result: JumpResult;
 }
 
 /** How long another day has to stay chosen before it is asked for: an arrow key held in the calendar passes many. */
@@ -115,8 +123,8 @@ export function useDayTable(day: string | null, key: string | null, revision: nu
   return { table: shown?.table ?? null, atMs: shown?.atMs ?? 0, chosen, pending, error, reload };
 }
 
-/** Where the sending is, and the day of the jump that a result belongs to. */
-type News = Sending & { day?: string };
+/** Where the sending is, the day of the jump that a result belongs to and when an answer arrived. */
+type News = Sending & { day?: string; atMs?: number };
 
 /**
  * Sends the finished jump the device keeps: once the save has been read, when asked for, and again when the network
@@ -129,7 +137,7 @@ function useSending(saved: RefObject<ChallengeSave | null>, known: boolean, keep
     setSending({ at: "sending" });
     const next = sendingAfter(await sendJump(send, key, jump));
     if (next.at !== "waiting") keep((challenge) => withoutPendingJump(challenge, jump.attempt));
-    setSending({ ...next, day: jump.day });
+    setSending({ ...next, day: jump.day, atMs: Date.now() });
     if (next.at === "sent") changed();
     return next;
   };
@@ -313,7 +321,7 @@ export function useChallenge(save: SaveData, update: Update, screenKind: string)
   /** Whether the result shown last was left for the day's screen; a new jump brings a new result. */
   const [resultLeft, setResultLeft] = useState(false);
   /** The jumps of each day made on this screen, in order, as the server scored them. */
-  const [attempts, setAttempts] = useState<Readonly<Record<string, readonly JumpResult[]>>>({});
+  const [attempts, setAttempts] = useState<Readonly<Record<string, readonly AttemptedJump[]>>>({});
   /** The jumper of the last attempt stayed on the gate too long. */
   const [lapsed, setLapsed] = useState(false);
   const memory = useRef<AttemptMemory>(NO_ATTEMPT);
@@ -334,7 +342,7 @@ export function useChallenge(save: SaveData, update: Update, screenKind: string)
   });
   /** `leave` goes back from the jump to the challenge. */
   const jumpHooks = (
-    { seed, attempt, name: jumper, day: jumpDay, askedAtMs }: ChallengeJumpRef,
+    { seed, attempt, name: jumper, day: jumpDay, askedAtMs, attemptsLeft }: ChallengeJumpRef,
     leave: () => void,
   ): ChallengeHooks => ({
     seed,
@@ -359,7 +367,8 @@ export function useChallenge(save: SaveData, update: Update, screenKind: string)
       };
       setLast({ day: jumpDay, result, seed, inputs, name: jumper });
       setResultLeft(false);
-      setAttempts((now) => ({ ...now, [jumpDay]: [...(now[jumpDay] ?? []), result] }));
+      const number = attemptNumber(attemptsLeft);
+      setAttempts((now) => ({ ...now, [jumpDay]: [...(now[jumpDay] ?? []), { number, result }] }));
       keep((challenge) => withPendingJump(challenge, jump));
       void resend(jump);
     },

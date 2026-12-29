@@ -381,7 +381,7 @@ export const messages: Messages = {
       offline: "Chybí spojení se serverem. Zbytek hry funguje bez sítě.",
       tooMany: "Příliš mnoho požadavků v krátkém čase: za chvíli to můžeš zkusit znovu.",
 
-      failed: "Nepodařilo se ho uložit",
+      failed: "Server neodpověděl správně: za chvíli to můžeš zkusit znovu.",
       otherRevision: "Tato verze hry je starší než výzva. Výzva se zpřístupní po aktualizaci hry.",
       dayFull: "Server už dnes nové pokusy nepřijímá.",
       dayOver: "Ten den skončil: níže je nový můstek.",
@@ -1041,7 +1041,7 @@ export const messages: Messages = {
     padKey: { left: "L", right: "P" },
     padName: (label, shown) => `${label}. ${shown.join(", ")}`,
     leftPadHints: ["Nakloň", "posuň prstem"],
-    rightPadHints: ["Dosedni", "1 prst: telemark, 2: na obě nohy"],
+    rightPadHints: ["Dosedni", "1: telemark, 2 tlačítka: 2 nohy"],
     gatePadHint: "po odrazu",
     startPad: "Start",
     leftPadTilt: "Levá polovina obrazovky: první palec na obrazovce je levé tlačítko, druhý pravé",

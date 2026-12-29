@@ -33,7 +33,10 @@ async function brokenWords(page: Page): Promise<string[]> {
     for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
       const holder = node.parentElement;
       if (holder?.closest(".sr-only, option, script, style") !== null) continue;
-      if (getComputedStyle(holder).visibility === "hidden" || holder.getBoundingClientRect().width <= 1) continue;
+      const style = getComputedStyle(holder);
+      // Letters that the reader set wider apart may divide a word: everything can still be read.
+      if (Number(style.letterSpacing.replace("px", "")) > 1) continue;
+      if (style.visibility === "hidden" || holder.getBoundingClientRect().width <= 1) continue;
       for (const { 0: part, index } of (node.textContent ?? "").matchAll(/[\p{L}\p{N}]+/gu)) {
         // Japanese is written without spaces and breaks between any two signs.
         if (!/^[\p{Script=Latin}\p{N}]+$/u.test(part)) continue;

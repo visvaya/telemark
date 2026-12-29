@@ -264,7 +264,7 @@
 }
 
 @media (max-width: 359px) {
-  .pixel-select {
+  .screen-frame .pixel-select {
     padding: 0 calc(6px + var(--select-arrow-px) + 10px) 0 6px;
   }
 

@@ -1310,7 +1310,7 @@ export const messages = {
     /** A touch zone's name ends with the text it shows, so speech input can say what is on screen (WCAG 2.5.3). */
     padName: (label: string, shown: readonly string[]) => `${label}. ${shown.join(", ")}`,
     leftPadHints: ["Pochyl", "przesuń palcem"],
-    rightPadHints: ["Ląduj", "1 palec: telemark, 2: na dwie nogi"],
+    rightPadHints: ["Ląduj", "1: telemark, oba przyciski: 2 nogi"],
     gatePadHint: "po wybiciu",
     startPad: "Start",
     leftPadTilt: "Lewa połowa ekranu: pierwszy kciuk na ekranie to lewy przycisk, drugi to prawy",

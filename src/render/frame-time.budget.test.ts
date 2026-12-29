@@ -84,7 +84,6 @@ function drawTimesMs(hill: HillChoice): number[] {
       frame: presentationFrame(current),
       over: isJumpOver(current),
       recordM: 80,
-      newRecord: true,
       scenery: SCENERY,
       windDriftM: current.windDriftM,
     });

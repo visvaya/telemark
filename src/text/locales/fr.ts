@@ -393,7 +393,7 @@ export const messages: Messages = {
       offline: "Pas de connexion au serveur. Le reste du jeu fonctionne sans réseau.",
       tooMany: "Trop de demandes en peu de temps\u00a0: tu pourras réessayer dans un instant.",
 
-      failed: "Échec de l'enregistrement",
+      failed: "Le serveur n’a pas répondu correctement. Tu pourras réessayer dans un instant.",
       otherRevision:
         "Cette version du jeu est plus ancienne que le défi. Le défi s’ouvrira après la mise à jour du jeu.",
       dayFull: "Le serveur n’accepte plus de nouveaux essais aujourd’hui.",
@@ -448,7 +448,7 @@ export const messages: Messages = {
     attemptBest: (number: number) => `${number} meilleur`,
     resultNote: (day: string, left: number) =>
       left === 0 ? `${day}, les essais du jour sont épuisés` : `${day}, essais restants : ${left}`,
-    resultPlace: (place: number) => `rang ${place}`,
+    resultPlace: (place: number) => `${ordinal(place)} place`,
     copyResult: "Copier le résultat",
     resultCopied: "Le résultat est copié.",
     copyFailed: "Le résultat n’a pas pu être copié : tu peux réessayer.",
@@ -456,7 +456,7 @@ export const messages: Messages = {
     offlineNote: "Le reste du jeu fonctionne sans réseau.",
     watchAfter: (minutes: number) =>
       `Les sauts de ce jour pourront être regardés ${minuteCount(minutes)} après la fin de la journée.`,
-    tableOfDay: "Tableau du jour",
+    tableOfDay: "Tableau de la journée",
     jumperColumn: "Sauteur",
     distanceColumn: "Longueur",
     replay: "Replay",
@@ -1080,7 +1080,7 @@ export const messages: Messages = {
     padKey: { left: "G", right: "D" },
     padName: (label, shown) => `${label}. ${shown.join(", ")}`,
     leftPadHints: ["Incliner", "glisser le doigt"],
-    rightPadHints: ["Atterrir", "1 doigt : télémark, 2 : deux pieds"],
+    rightPadHints: ["Atterrir", "1 : télémark, 2 boutons : 2 pieds"],
     gatePadHint: "après l’impulsion",
     startPad: "Départ",
     leftPadTilt:

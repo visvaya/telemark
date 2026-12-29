@@ -386,7 +386,7 @@ export const messages: Messages = {
       offline: "Keine Verbindung zum Server. Der Rest des Spiels läuft ohne Netz.",
       tooMany: "Zu viele Anfragen in kurzer Zeit: Gleich kannst du es noch einmal versuchen.",
 
-      failed: "Speichern fehlgeschlagen",
+      failed: "Der Server hat nicht richtig geantwortet. Du kannst es gleich noch einmal versuchen.",
       otherRevision:
         "Diese Version des Spiels ist älter als die Herausforderung. Sie startet nach einem Update des Spiels.",
       dayFull: "Für heute nimmt der Server keine neuen Versuche mehr an.",
@@ -1076,7 +1076,7 @@ export const messages: Messages = {
     padKey: { left: "L", right: "R" },
     padName: (label: string, shown: readonly string[]) => `${label}. ${shown.join(", ")}`,
     leftPadHints: ["Vorlage", "Finger schieben"],
-    rightPadHints: ["Landung", "1 Finger: Telemark, 2: beide Füße"],
+    rightPadHints: ["Landung", "1: Telemark, beide Tasten: 2 Füße"],
     gatePadHint: "nach dem Absprung",
     startPad: "Start",
     leftPadTilt:

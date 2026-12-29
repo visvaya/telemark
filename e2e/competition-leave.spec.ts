@@ -45,13 +45,14 @@ async function leaveQuestionInFlight(page: Page, traits: DeviceTraits): Promise<
   return pausedAt;
 }
 
-test("Escape on the question about leaving returns to the paused jump, with the frame where it stood", async ({
+test("Escape on the question about leaving opened from the pause menu closes only the question and keeps its menu open", async ({
   page,
   traits,
 }) => {
   const pausedAt = await leaveQuestionInFlight(page, traits);
   await page.keyboard.press("Escape");
   await expect(question(page)).toHaveCount(0);
+  // The paused jump stands behind, with its menu still open.
   await expect(button(page, TEXT.contestResumeJump)).toBeVisible();
   await expect(button(page, TEXT.contestResumeJump)).toBeFocused();
   expect(await frameNow(page)).toBe(pausedAt);

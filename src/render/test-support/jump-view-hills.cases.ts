@@ -154,7 +154,6 @@ export function describeJumpViewOnHills(hills: readonly HillChoice[]): void {
                   frame,
                   over: isJumpOver(jump),
                   recordM: 80,
-                  newRecord: true,
                   scenery,
                 });
                 unpainted += fb.pixels.filter((p) => p === 0).length;

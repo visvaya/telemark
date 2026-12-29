@@ -6,7 +6,8 @@ const ORIGINAL_TZ = process.env["TZ"];
 
 describe("the local time of the end of the day", () => {
   afterEach(() => {
-    process.env["TZ"] = ORIGINAL_TZ;
+    if (ORIGINAL_TZ === undefined) Reflect.deleteProperty(process.env, "TZ");
+    else process.env["TZ"] = ORIGINAL_TZ;
   });
 
   it("is the next hour in Poland, not midnight UTC", () => {

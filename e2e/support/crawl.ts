@@ -32,9 +32,15 @@ const UNDER_WAY_MS = 1500;
 /** Presses that take a competition on: after a jump, then over the boards of a whole cup. */
 const PRESS_LIMIT = 60;
 
-/** A name as a pattern. Playwright reads every run of white space in a name, a no-break space too, as one space. */
+/**
+ * A name as a pattern. Playwright reads every run of white space in a name, a no-break space too, as one space, and
+ * leaves out soft hyphens.
+ */
 const escaped = (text: string): string =>
-  text.replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`).replaceAll(/\s+/g, String.raw`\s+`);
+  text
+    .replaceAll(String.fromCodePoint(0xad), "")
+    .replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`)
+    .replaceAll(/\s+/g, String.raw`\s+`);
 
 const button = ({ page }: Walk, name: string): Locator => page.getByRole("button", { name, exact: true });
 /** A button whose name goes on after its words, such as with the key that does the same. */

@@ -93,7 +93,6 @@ interface Scenario {
   /** Scripted player; null presses nothing at all. */
   bot: BotOptions | null;
   recordM?: number;
-  newRecord?: boolean;
   outfit?: Outfit;
   moments: readonly Moment[];
 }
@@ -124,7 +123,6 @@ const SCENARIOS: readonly Scenario[] = [
     seed: 7,
     bot: { startFrame: 70, takeoffLeadM: 3, landingHeightM: 2, leanPattern: () => 0 },
     recordM: 80,
-    newRecord: true,
     moments: [
       { name: "waiting on the start gate", when: (j, f) => phaseOf(j) === PHASE.gate && f === 20 },
       { name: "start gate, half a second in", when: (j, f) => phaseOf(j) === PHASE.gate && f === 40 },
@@ -247,7 +245,6 @@ function capture(
           scenery: v.scenery,
           windDriftM: jump.windDriftM,
           ...(sc.recordM === undefined ? {} : { recordM: sc.recordM }),
-          ...(sc.newRecord === undefined ? {} : { newRecord: sc.newRecord }),
           ...(sc.outfit === undefined ? {} : { outfit: sc.outfit }),
         });
         hashes[v.name] = fnv(fb.bytes);
