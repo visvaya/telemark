@@ -231,6 +231,7 @@ export function planSettle(
 ): { next?: ListData; answer: SettleAnswer } {
   const base = data ?? emptyList();
   const codes = pruneClaims(base.codes, nowMs);
+  const listed = base.listed.filter((row) => !isRowStale(row, nowMs));
   if (want.kind === "gone") {
     const active = codes.some((claim) => claim.roomId === want.roomId && claim.retiredUntilMs === null);
     const hadRow = base.listed.some((row) => row.id === want.roomId);
@@ -245,11 +246,10 @@ export function planSettle(
           nowMs,
         )
       : codes;
-    const nextListed = hadRow ? base.listed.filter((row) => row.id !== want.roomId) : base.listed;
+    const nextListed = listed.filter((row) => row.id !== want.roomId);
     const next: ListData = { ...base, codes: nextCodes, listed: nextListed };
     return sameData(next, base) ? { answer: { ok: true, code: null } } : { next, answer: { ok: true, code: null } };
   }
-  const listed = base.listed.filter((row) => !isRowStale(row, nowMs));
   const known = codes.some((claim) => claim.roomId === want.roomId) || listed.some((row) => row.id === want.roomId);
   if (want.owner !== null && !known && claimsOwnedBy(codes, want.owner).length > 0) {
     return { answer: { ok: false, reason: "ownerBusy" } };

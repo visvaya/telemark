@@ -415,6 +415,8 @@ describe("listed rooms", () => {
     const written = allowance.list.ctx.rowsWritten;
     const lateMs = T0 + ROOM.LIST_EXPIRE_MS + 1;
     expect(await list.rooms(lateMs)).toEqual([]);
+    expect(await list.resolveOpen(id, T0)).toBe(id);
+    expect(await list.resolveOpen(id, lateMs)).toBeNull();
     expect(allowance.list.ctx.rowsWritten).toBe(written);
     await list.settle({ kind: "live", roomId: "2".repeat(32), codes: ["ACDEFH"], owner: "p", listed: null }, lateMs);
     expect(listMetaOf(allowance.list.ctx)["listed"]).toEqual([]);

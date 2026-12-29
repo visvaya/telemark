@@ -312,6 +312,30 @@ describe("claims of former leaders", () => {
     expect(state.reclaims.some((claim) => claim.player === second)).toBe(false);
   });
 
+  it("gives the lead back to a leader whose place was taken before anyone could take over", () => {
+    let state: RoomState = { ...invited(["Ala", "Ola"]), places: 2 };
+    state = act(state, { type: "disconnect", player: host }, T0 + 1000).state;
+    state = act(state, { type: "disconnect", player: second }, T0 + 2000).state;
+    state = act(state, helloEvent(keyOf(3), "Ewa"), T0 + 1001 + ROOM.LOBBY_DISCONNECT_MS).state;
+    expect(state.players.map((player) => player.id)).toEqual([second, third]);
+    state = act(state, helloEvent(keyOf(1), "Ala"), T0 + 2001 + ROOM.LOBBY_DISCONNECT_MS).state;
+    expect(state.hostId).toBe(host);
+  });
+
+  it("does not give the lead back to a former leader who was removed or left", () => {
+    let state = invited(["Ala", "Ola"]);
+    state = act(state, { type: "disconnect", player: host }, T0 + 1000).state;
+    state = act(state, { type: "tick" }, T0 + 1000 + ROOM.LEADER_TAKEOVER_MS).state;
+    expect(state.reclaims.map((claim) => claim.player)).toEqual([host]);
+    const id = state.players.find((player) => player.id === host)?.shortId ?? "";
+    const removed = act(state, { type: "remove", player: second, id }, T0 + 32_000).state;
+    const left = act(state, { type: "leave", player: host }, T0 + 32_000).state;
+    for (const gone of [removed, left]) {
+      expect(gone.players.map((player) => player.id)).toEqual([second]);
+      expect(act(gone, helloEvent(keyOf(1), "Ala"), T0 + 33_000).state.hostId).toBe(second);
+    }
+  });
+
   it("gives the lead back to a former leader whose place was taken in the lobby meanwhile", () => {
     let state: RoomState = { ...invited(["Ala", "Ola"]), places: 2 };
     state = act(state, { type: "disconnect", player: host }, T0 + 1000).state;

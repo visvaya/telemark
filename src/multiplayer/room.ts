@@ -445,7 +445,12 @@ function placeForNewcomer(
 /** The host of a newly added player: the newcomer when nobody led, the stand-in when the lost host's 30 s are over. */
 function hostForNewcomer(state: RoomState, hostId: string | null, id: string, nowMs: number): RoomState {
   if (hostId === null) return withLeader({ ...state, hostId: id }, id, nowMs, { clearClaims: true });
-  if (hostId !== state.hostId) return withLeader(state, hostId, nowMs);
+  if (hostId !== state.hostId) {
+    // The leader lost their place, not their claim.
+    const change =
+      state.hostId === null ? {} : { claim: { player: state.hostId, lostAtMs: state.leaderLostAtMs ?? nowMs } };
+    return withLeader(state, hostId, nowMs, change);
+  }
   const oldHost = state.players.find((one) => one.id === state.hostId);
   if (oldHost === undefined || oldHost.connected) return state;
   const deadline = state.leaderTakeoverAtMs ?? (state.leaderLostAtMs ?? nowMs) + ROOM.LEADER_TAKEOVER_MS;
@@ -558,14 +563,12 @@ function removePlayer(state: RoomState, playerId: string, nowMs: number): RoomSt
       nowMs,
     );
   }
-  let next: RoomState = { ...state, players: remaining, owner };
+  const reclaims = state.reclaims.filter((claim) => claim.player !== playerId);
+  let next: RoomState = { ...state, players: remaining, owner, reclaims };
   if (state.hostId === playerId) {
-    next = { ...next, reclaims: next.reclaims.filter((claim) => claim.player !== playerId) };
     const successor = successorOf(remaining);
     if (successor === null) next = { ...next, hostId: null };
     else next = withLeader(next, successor.id, nowMs, { lostAtMs: nowMs });
-  } else {
-    next = { ...next, reclaims: next.reclaims.filter((claim) => claim.player !== playerId) };
   }
   return renewActivity(finishRoundIfDone(next, nowMs), nowMs);
 }
