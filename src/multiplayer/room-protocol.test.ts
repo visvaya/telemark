@@ -67,6 +67,10 @@ const CLIENT_MESSAGES: readonly ClientMessage[] = [
 const sample = (): Record<string, unknown> => ({ ...CLIENT_MESSAGES[0] });
 
 describe("the messages from the game", () => {
+  it("bans the network too when a ban does not say", () => {
+    expect(parseClientMessage({ type: "ban", id: "p2" })).toEqual({ type: "ban", id: "p2", network: true });
+  });
+
   it.each(CLIENT_MESSAGES.map((message) => [message.type, message] as const))(
     "reads a %s message",
     (_type, message) => {
@@ -119,6 +123,20 @@ describe("the messages from the game", () => {
     ["jump with an extra field", { type: "jump", round: 1, inputs: "2:!", x: 1 }],
     ["rematch with an extra field", { type: "rematch", x: 1 }],
     ["leave with an extra field", { type: "leave", x: 1 }],
+    ["access with an unknown word", { type: "access", access: "public" }],
+    ["access with an extra field", { type: "access", access: "open", x: 1 }],
+    ["newCode with a code of its own", { type: "newCode", code: "ACDEFG" }],
+    ["remove without an id", { type: "remove" }],
+    ["remove with an empty id", { type: "remove", id: "" }],
+    ["remove with a number", { type: "remove", id: 2 }],
+    ["unban with an extra field", { type: "unban", id: "p2", network: true }],
+    ["unban with an empty id", { type: "unban", id: "" }],
+    ["ban without an id", { type: "ban", network: true }],
+    ["ban with another field in place of the id", { type: "ban", player: "p2" }],
+    ["ban with an empty id", { type: "ban", id: "" }],
+    ["ban with a number", { type: "ban", id: 2 }],
+    ["ban with a text network flag", { type: "ban", id: "p2", network: "yes" }],
+    ["ban with an extra field", { type: "ban", id: "p2", network: true, x: 1 }],
   ])("returns null for %s", (_what, value) => {
     expect(parseClientMessage(value)).toBeNull();
   });
@@ -212,6 +230,19 @@ describe("the messages from the server", () => {
     ["a text ended flag", withView({ ended: "no" })],
     ["players that are not a list", withView({ players: {} })],
     ["a player that is not an object", withView({ players: [5] })],
+    ["an unknown access", withView({ access: "public" })],
+    ["a number as its name", withView({ name: 5 })],
+    ["no places", withView({ places: 0 })],
+    ["more places than a room has", withView({ places: 17 })],
+    ["fractional places", withView({ places: 2.5 })],
+    ["a number as its list id", withView({ listId: 5 })],
+    ["a text deadline of the leader", withView({ leaderUntilMs: "soon" })],
+    ["a text start of the next round", withView({ nextRoundAtMs: "soon" })],
+    ["bans that are not a list", withView({ banned: {} })],
+    ["a ban that is not an object", withView({ banned: [5] })],
+    ["a ban with an extra field", withView({ banned: [{ id: "p2", name: "Ola", network: "1.2.3.4" }] })],
+    ["a ban with an empty id", withView({ banned: [{ id: "", name: "Ola" }] })],
+    ["a ban without a name", withView({ banned: [{ id: "p2", name: null }] })],
   ])("returns null for a room view with %s", (_what, value) => {
     expect(parseServerMessage(value)).toBeNull();
   });
