@@ -21,8 +21,8 @@ import { useFocusReturn } from "./use-focus-return";
 import { TOUCH_QUERY } from "./use-media-query";
 
 const T = () => UI_TEXT.competition;
-/** The table's caption, which describes the board's way on and, with the heading, the screen's result. */
-const CAPTION_ID = "contest-caption";
+/** The table, whose name describes the board's way on and, with the heading, the screen's result. */
+const BOARD_ID = "contest-board";
 /** The team detail table's id, which its toggles name. */
 const TEAM_DETAIL_ID = "contest-team-detail";
 
@@ -282,10 +282,7 @@ function IndividualBoard({
   const { items } = boardSlice(rows, isPlayer, whole);
   const columns = rounds + 4;
   return (
-    <table role="table" className={`contest-table rounds-${rounds}`}>
-      <caption id={CAPTION_ID} className="sr-only">
-        {captionOf(run)}
-      </caption>
+    <table role="table" id={BOARD_ID} aria-label={captionOf(run)} className={`contest-table rounds-${rounds}`}>
       <thead role="rowgroup">
         <tr role="row">
           <PlaceHead />
@@ -511,17 +508,15 @@ function TeamDetail({
         {teamName(team.slot, run.settings.team.teams)}
         <span className="contest-round-suffix">{`, ${roundLabel}`}</span>
       </h2>
-      <table role="table" className={`contest-table contest-team-detail-table rounds-${rounds}`}>
-        <caption className="sr-only">{T().teamJumps}</caption>
+      <table
+        role="table"
+        aria-label={T().teamJumps}
+        className={`contest-table contest-team-detail-table rounds-${rounds}`}
+      >
         <thead role="rowgroup">
           <tr role="row">
             <th role="columnheader" scope="col" className="contest-place" aria-label={T().columns.startNumber}>
-              <span className="contest-phone" aria-hidden="true">
-                {T().columns.placeShort}
-              </span>
-              <span className="contest-desk" aria-hidden="true">
-                {T().columns.startNumberShort}
-              </span>
+              <span aria-hidden="true">{T().columns.startNumberShort}</span>
             </th>
             <th role="columnheader" scope="col" className="contest-name">
               {T().columns.name}
@@ -590,10 +585,12 @@ function TeamBoard({
   const leaderTotal = leaderTotalOf(teams);
   return (
     <>
-      <table role="table" className={`contest-table contest-team-table rounds-${rounds}`}>
-        <caption id={CAPTION_ID} className="sr-only">
-          {captionOf(run)}
-        </caption>
+      <table
+        role="table"
+        id={BOARD_ID}
+        aria-label={captionOf(run)}
+        className={`contest-table contest-team-table rounds-${rounds}`}
+      >
         <thead role="rowgroup">
           <tr role="row">
             <PlaceHead />
@@ -681,7 +678,7 @@ function BoardActions({
             className="row pixel-button main-action"
             onClick={onStandings}
             ref={primaryRef}
-            aria-describedby={CAPTION_ID}
+            aria-describedby={BOARD_ID}
           >
             {T().classification}
           </button>
@@ -715,7 +712,7 @@ function BoardActions({
             className="row pixel-button main-action"
             onClick={onNext}
             ref={primaryRef}
-            aria-describedby={CAPTION_ID}
+            aria-describedby={BOARD_ID}
           >
             {nextLabel(run)}
           </button>
@@ -737,7 +734,7 @@ function BoardActions({
 /**
  * The board between the jumps of a competition, the results after a round and the final classification. The focus
  * goes to the way on (the next jump or round), so the keyboard goes through a competition with Enter alone; at the
- * end of a single competition it goes to the heading, so one more Enter does not start another. The table's caption
+ * end of a single competition it goes to the heading, so one more Enter does not start another. The table's name
  * describes the focused control, which a screen reader says with it.
  */
 export function CompetitionScreen({
@@ -793,7 +790,7 @@ export function CompetitionScreen({
       className={team ? "contest-team-screen" : ""}
       header={
         <header className="screen-header">
-          <h1 className="screen-title" tabIndex={-1} ref={headingRef} aria-describedby={CAPTION_ID}>
+          <h1 className="screen-title" tabIndex={-1} ref={headingRef} aria-describedby={BOARD_ID}>
             {title}
           </h1>
         </header>

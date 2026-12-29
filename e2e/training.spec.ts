@@ -121,7 +121,6 @@ test("the details of a hill with a record show its distance, holder and record r
   await press(page.getByRole("switch", { name: "Podpowiedzi", exact: true }), traits);
   await expect.poll(() => storedSave(page)).not.toBeNull();
   await keepRecord(page);
-  await page.goto("/");
   await openTraining(page, traits);
   await press(page.locator(".training-hill-phone").first(), traits);
   await expect(page.getByRole("heading", { level: 2, name: new RegExp(OWN_HILL_SPECS[0]?.name ?? "") })).toBeVisible();
@@ -163,6 +162,25 @@ function centerOf(box: { x: number; y: number; width: number; height: number } |
   if (box === null) throw new Error("the element is out of view");
   return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
 }
+
+test("a mouse at rest where the list appears does not choose the hill under it", async ({ page, traits }) => {
+  test.skip(!traits.desktop, "a phone has no mouse");
+  await page.setViewportSize(DESKTOP);
+  await openTraining(page, traits);
+  const under = centerOf(await page.locator(".training-hill-desk").nth(3).boundingBox());
+  await openMenu(page);
+  await page.mouse.move(under.x, under.y);
+  await page.getByRole("button", { name: TEXT.training, exact: true }).focus();
+  await page.keyboard.press("Enter");
+  const details = page.locator(".training-details");
+  await expect(details).toContainText(OWN_HILL_SPECS[0]?.name ?? "");
+  // Longer than the pause after which a pointed hill is shown: nothing on the page tells that nothing will change.
+  // oxlint-disable-next-line playwright/no-wait-for-timeout
+  await page.waitForTimeout(600);
+  await expect(details).toContainText(OWN_HILL_SPECS[0]?.name ?? "");
+  await page.mouse.move(under.x + 5, under.y, { steps: 3 });
+  await expect(details).toContainText(OWN_HILL_SPECS[3]?.name ?? "");
+});
 
 test("the first hill's record replay is reached by keyboard and by a mouse moving diagonally", async ({
   page,

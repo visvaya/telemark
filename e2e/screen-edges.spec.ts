@@ -203,7 +203,7 @@ for (const size of FRAME_SIZES) {
       expect(layout.backdrop, `backdrop on ${where}`).toContain("data:image/png");
       expect(layout.backdropSize, `backdrop size on ${where}`).toBe("cover");
       expect(layout.backdropRendering, `backdrop rendering on ${where}`).toBe("pixelated");
-      expect(layout.barBorder, `bottom bar line on ${where}`).toBe("rgb(120, 120, 132)");
+      expect(layout.barBorder, `bottom bar line on ${where}`).toBe("rgb(134, 134, 146)");
       expect(layout.barBorderWidth, `bottom bar line width on ${where}`).toBe(line);
       expect(layout.barBackground, `bottom bar surface on ${where}`).toBe("rgb(16, 16, 24)");
       expect(layout.barHeight, `bottom bar height on ${where}`).toBeGreaterThanOrEqual(size.width === 390 ? 52 : 56);

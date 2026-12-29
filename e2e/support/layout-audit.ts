@@ -4,17 +4,35 @@ import type { Page } from "@playwright/test";
  * Looks at the page as laid out and lists what a player would see as broken: a page that scrolls sideways, an
  * element that sticks out of the page, text cut off by its box or spilling out of it, and blocks drawn on top of
  * one another. An empty list means the layout holds. Elements hidden for screen readers only (`.sr-only`) are
- * left out: they are one pixel large by design. So is a text marked `data-ellipsis` that ends in an ellipsis where it
+ * left out: they are one pixel large by design, and a rule that draws one is a problem of its own. So is a text marked `data-ellipsis` that ends in an ellipsis where it
  * has no room (a name in the competition table): it keeps its full form for screen readers, and the full name shows
  * elsewhere in the game.
  */
 export async function layoutProblems(page: Page): Promise<string[]> {
-  return [...(await boxProblems(page)), ...(await headerProblems(page)), ...(await columnProblems(page))];
+  return [
+    ...(await boxProblems(page)),
+    ...(await headerProblems(page)),
+    ...(await columnProblems(page)),
+    ...(await drawnHiddenTexts(page)),
+  ];
+}
+
+/** Texts for screen readers only that another rule draws on the screen. */
+function drawnHiddenTexts(page: Page): Promise<string[]> {
+  return page.evaluate(() =>
+    Array.from(document.querySelectorAll(".sr-only"))
+      .filter((text) =>
+        ["display", "clip-path"].some((name) =>
+          ["contents", "none"].includes(getComputedStyle(text).getPropertyValue(name)),
+        ),
+      )
+      .map((text) => `the hidden text "${text.textContent.trim()}" is drawn`),
+  );
 }
 
 /**
  * Rows of a competition's or the daily table that leave the columns of their header, and neighbouring values on one
- * line closer than a readable gap. The rows may be grids of their own, so one rule for a phone's two lines left in
+ * line closer than a readable gap, and values that end beside the end of their header or of the table. The rows may be grids of their own, so one rule for a phone's two lines left in
  * force on a computer moves every value under another header. Only a header drawn in one line names columns; the two
  * lines of a phone do not.
  */
@@ -38,6 +56,19 @@ function columnProblems(page: Page): Promise<string[]> {
       }
       return rects;
     };
+    const drawnRight = (cell: Element): number => Math.max(...drawn(cell).map((rect) => rect.right));
+    const looseEnds = (table: Element, header: Element, row: Element): string[] =>
+      Array.from(row.children).flatMap((cell, index) => {
+        const title = header.children[index];
+        if (title === undefined || getComputedStyle(cell).textAlign !== "right" || drawn(cell).length === 0) return [];
+        const last = index === row.children.length - 1;
+        const end = last ? table.getBoundingClientRect().right : drawnRight(title);
+        return Math.abs(drawnRight(cell) - end) <= 3
+          ? []
+          : [
+              `the value "${cell.textContent.trim()}" ends ${Math.round(end - drawnRight(cell))} px from its column's end`,
+            ];
+      });
     const closeValues = (row: Element): string[] => {
       const cells = Array.from(row.children);
       return cells.slice(1).flatMap((second, index) => {
@@ -69,6 +100,7 @@ function columnProblems(page: Page): Promise<string[]> {
             ? []
             : [`the row "${row.textContent.trim()}" leaves the columns of its header`];
         }),
+        ...(header === null ? [] : [header, ...rows].flatMap((row) => looseEnds(table, header, row))),
         ...rows.flatMap(closeValues),
       ];
     });

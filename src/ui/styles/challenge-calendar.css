@@ -54,7 +54,7 @@
   cursor: pointer;
 }
 
-.calendar-day[aria-current="date"] {
+.calendar-day-today {
   border-bottom-color: var(--tone-white);
 }
 
@@ -116,7 +116,7 @@
     border-color: GrayText;
   }
 
-  .calendar-day[aria-current="date"] {
+  .calendar-day-today {
     border-bottom-color: Highlight;
   }
 

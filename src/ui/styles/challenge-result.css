@@ -171,7 +171,7 @@
   }
 
   .challenge-table {
-    table-layout: fixed;
+    font-size: 24px;
   }
 
   .challenge-table th,
@@ -180,13 +180,18 @@
     padding-right: 16px;
   }
 
+  .challenge-table tr > :last-child {
+    padding-right: 0;
+  }
+
   .challenge-table thead th:first-child {
     width: 8.5%;
   }
 
   .challenge-table thead th:nth-child(3) {
-    width: 49.5%;
+    width: 30%;
     text-align: right;
+    white-space: nowrap;
   }
 
   .challenge-table thead th:nth-child(4) {
@@ -198,8 +203,17 @@
     padding: 8px 0;
   }
 
+  .screen-frame .challenge-name-cell .row.small-button {
+    display: inline-flex;
+    width: auto;
+    margin: 0 0 0 16px;
+    font-size: inherit;
+    vertical-align: middle;
+  }
+
   .challenge-table .challenge-distance {
     text-align: right;
+    white-space: nowrap;
   }
 
   .challenge-own-arrow {
@@ -224,6 +238,14 @@
 
   .challenge-attempts th:nth-child(3) {
     width: 24%;
+  }
+}
+
+/* Half of a computer's window holds the table in the smaller letters. */
+@media (min-width: 1200px) {
+  .challenge-start-columns .challenge-table,
+  .challenge-result .challenge-table {
+    font-size: 16px;
   }
 }
 

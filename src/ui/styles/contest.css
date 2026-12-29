@@ -1,4 +1,4 @@
-/* Competition tables, cup standings and the podium: real tables laid out as grids, two lines on a phone. */
+/* Competition tables, cup standings and the podium: real tables, each row a grid of two lines on a phone. */
 .contest-phone {
   display: inline;
 }
@@ -28,7 +28,7 @@
 
 .contest-table {
   --place-col: 44px;
-  --total-col: 72px;
+  --total-col: 84px;
   width: 100%;
   margin: 0;
   font: 400 16px/1.25 var(--font-screen);
@@ -60,9 +60,6 @@
 
 .contest-skipped-row svg {
   display: block;
-}
-
-.contest-skipped-row svg {
   width: 30px;
   height: 6px;
 }
@@ -73,10 +70,6 @@
   padding: 0;
   font-weight: 400;
   text-align: left;
-}
-
-.contest-table.contest-team-table {
-  --total-col: 84px;
 }
 
 .contest-table .contest-jumps-label {
@@ -272,7 +265,7 @@
 }
 
 /* The narrowest phones stack the wins and the last gain, as the three headings do not share a line. */
-@media (max-width: 389px) {
+@media (max-width: 399px) {
   .cup-table tr {
     grid-template-columns: var(--place-col) minmax(0, 1fr) var(--total-col);
   }
@@ -351,38 +344,34 @@
   }
 
   .contest-table {
-    --j: 15%;
-    table-layout: fixed;
+    --jump-col: 15%;
     border-collapse: collapse;
     font-size: 24px;
   }
 
-  .contest-table caption {
-    display: contents;
-  }
-
   .contest-table.rounds-1 {
-    --j: 21%;
+    /* Room for a fall beside its distance, so the columns stand still as the results come in. */
+    --jump-col: 25%;
   }
 
   .contest-table.rounds-2 {
-    --j: 12%;
+    --jump-col: 12%;
   }
 
   .contest-table.contest-team-table {
-    --j: 15%;
+    --jump-col: 15%;
   }
 
   .contest-table.contest-team-table.rounds-2 {
-    --j: 11%;
+    --jump-col: 11%;
   }
 
   .contest-table.contest-team-detail-table {
-    --j: 34%;
+    --jump-col: 34%;
   }
 
   .contest-table.contest-team-detail-table.rounds-2 {
-    --j: 20%;
+    --jump-col: 20%;
   }
 
   .contest-table th.contest-place {
@@ -390,7 +379,7 @@
   }
 
   .contest-table th.contest-jump {
-    width: var(--j);
+    width: var(--jump-col);
   }
 
   .contest-table th.contest-total {
@@ -415,6 +404,10 @@
     padding-right: 16px;
   }
 
+  .contest-table tr > :last-child {
+    padding-right: 0;
+  }
+
   .contest-table .contest-skipped-row td {
     height: auto;
     padding: 8px 0;
@@ -429,8 +422,9 @@
     white-space: nowrap;
   }
 
-  .contest-table .contest-name {
-    white-space: nowrap;
+  /* Two jumps with their points would leave the name no room, so the points stand under each distance. */
+  .contest-team-detail-table.rounds-2 .contest-jump-points {
+    display: block;
   }
 
   .contest-team-toggle {
@@ -442,8 +436,19 @@
   }
 }
 
+/* The narrowest computer window has no room for two falls beside their distances, so the word goes under. */
+@media (min-width: 1100px) and (max-width: 1279px) {
+  .contest-table.rounds-2 .contest-jump {
+    white-space: normal;
+  }
+
+  .contest-table.rounds-2 .contest-distance {
+    white-space: nowrap;
+  }
+}
+
 @media (forced-colors: active) {
-  .contest-table thead th {
+  .contest-table thead tr {
     border-bottom-color: CanvasText;
   }
 }

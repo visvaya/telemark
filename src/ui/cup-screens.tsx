@@ -105,8 +105,7 @@ function StandingsTable({
   const slice = boardSlice(rows, (row) => who(row.entrant).player, whole);
   const columns = 5;
   return (
-    <table role="table" className="contest-table cup-table">
-      <caption className="sr-only">{tableName}</caption>
+    <table role="table" aria-label={tableName} className="contest-table cup-table">
       <thead role="rowgroup">
         <tr role="row">
           <PlaceHead />

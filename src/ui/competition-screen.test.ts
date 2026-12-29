@@ -96,7 +96,7 @@ describe("the detail of a team on the board", () => {
         halfMetres: false,
       }),
     );
-    expect(markup).toContain('<caption class="sr-only">Skoki drużyny</caption>');
+    expect(markup).toContain('aria-label="Skoki drużyny"');
     expect(markup).toContain(
       '<th role="columnheader" scope="col" class="contest-jump contest-jump-1" aria-label="Odległość"><span aria-hidden="true">Odległość</span></th>',
     );
@@ -133,10 +133,10 @@ describe("the boards rendered for a screen reader", () => {
       }),
     );
     expect(markup).toContain(
-      '<table role="table" class="contest-table contest-team-table rounds-1"><caption id="contest-caption" class="sr-only">Wyniki w trakcie 1. serii</caption>',
+      '<table role="table" id="contest-board" aria-label="Wyniki w trakcie 1. serii" class="contest-table contest-team-table rounds-1">',
     );
-    expect(markup).toContain('aria-describedby="contest-caption"');
-    expect(markup).toContain('<caption class="sr-only">Skoki drużyny</caption>');
+    expect(markup).toContain('aria-describedby="contest-board"');
+    expect(markup).toContain('aria-label="Skoki drużyny"');
     expect(markup).toContain('aria-expanded="true"');
   });
 
@@ -157,7 +157,7 @@ describe("the boards rendered for a screen reader", () => {
       }),
     );
     expect(markup).toContain('<h2 class="contest-heading-title">Klasyfikacja</h2>');
-    expect(markup).toContain('<caption class="sr-only">Klasyfikacja Pucharu</caption>');
+    expect(markup).toContain('aria-label="Klasyfikacja Pucharu"');
     expect(markup).toContain("Następny konkurs");
   });
 });

@@ -33,11 +33,11 @@ test("the calendar names weekdays in full and marks today apart from the chosen 
         bottomColor: style.borderBottomColor,
       };
     };
-    return { today: read(".calendar-day[aria-current='date']"), chosen: read(".calendar-day-chosen") };
+    return { today: read(".calendar-day-today"), chosen: read(".calendar-day-chosen") };
   });
   expect(marks.chosen?.topWidth).toBe("3px");
   expect(marks.chosen?.topColor).toBe(marks.chosen?.bottomColor);
-  expect(marks.today?.topWidth).toBe("0px");
+  expect(marks.today?.topColor).toBe("rgba(0, 0, 0, 0)");
   expect(marks.today?.bottomWidth).toBe("3px");
   expect(marks.today?.bottomColor).not.toBe("rgba(0, 0, 0, 0)");
 });
@@ -68,7 +68,7 @@ test("with forced colours the calendar still marks today apart from the chosen d
           bottomColor: style.borderBottomColor,
         };
       };
-      return { today: read(".calendar-day[aria-current='date']"), chosen: read(".calendar-day-chosen") };
+      return { today: read(".calendar-day-today"), chosen: read(".calendar-day-chosen") };
     });
   await expect.poll(async () => (await marks()).chosen?.topWidth).toBe("3px");
   const colours = await marks();
@@ -90,7 +90,7 @@ test("the table buttons move the focus to the player's row and to the heading", 
   await startAttempt(page, traits);
   await playJump(page, traits);
   await goOn(page, traits);
-  await expect(said(page, /^Miejsce w tabeli: /)).toBeVisible();
+  await expect(said(page, /Miejsce w tabeli: /)).toBeVisible();
   await press(button(page, "Tabela dnia"), traits);
   const own = page.locator("tr.challenge-own-row");
   await expect(own).toContainText("Ala");

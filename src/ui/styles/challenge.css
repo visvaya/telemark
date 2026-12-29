@@ -234,10 +234,6 @@
   border-bottom: 1px solid var(--line);
 }
 
-.challenge-table .challenge-row td {
-  padding: 0;
-}
-
 .challenge-name-text {
   min-width: 0;
   overflow-wrap: anywhere;

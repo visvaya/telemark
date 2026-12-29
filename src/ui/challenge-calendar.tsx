@@ -114,7 +114,15 @@ function DayCalendar({ days, firstDay, today, chosen, onChoose }: CalendarProps)
                   return (
                     <td key={day} className="calendar-cell">
                       {canChoose(day) ? (
-                        <label className={day === chosen ? "calendar-day calendar-day-chosen" : "calendar-day"}>
+                        <label
+                          className={[
+                            "calendar-day",
+                            day === today && "calendar-day-today",
+                            day === chosen && "calendar-day-chosen",
+                          ]
+                            .filter(Boolean)
+                            .join(" ")}
+                        >
                           <input
                             type="radio"
                             className="sr-only"

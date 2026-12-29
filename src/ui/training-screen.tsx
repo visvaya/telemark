@@ -201,8 +201,10 @@ function DeskHillRow({
         tabIndex={tabbable ? 0 : -1}
         onClick={() => onPick(hill)}
         onFocus={() => onLastHill(hill.id)}
-        onPointerEnter={() => onHoverHill(hill.id)}
-        onPointerMove={() => onHoverHill(hill.id)}
+        onPointerMove={(event) => {
+          // A list that appears or scrolls under a mouse at rest reports it too, without a movement.
+          if (event.movementX !== 0 || event.movementY !== 0) onHoverHill(hill.id);
+        }}
         onPointerLeave={onHoverEnd}
         onKeyDown={(event) => {
           const key = event.key;
