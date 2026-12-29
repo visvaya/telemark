@@ -225,8 +225,17 @@ function createRuntime(options: RoomLinkOptions): Runtime {
   let state: RoomConnectionState;
   const at = (): EventAt => ({ nowMs: options.nowMs(), random: options.random() });
 
-  function notify(): void {
-    for (const listener of listeners) listener();
+  /** Tells every listener; the first error of one is kept until the waiting events are done. */
+  function notify(failure: { error: unknown } | null): { error: unknown } | null {
+    let first = failure;
+    for (const listener of listeners) {
+      try {
+        listener();
+      } catch (error) {
+        first ??= { error };
+      }
+    }
+    return first;
   }
 
   function dispatch(event: RoomConnectionEvent): void {
@@ -248,6 +257,7 @@ function createRuntime(options: RoomLinkOptions): Runtime {
 
   function drain(): void {
     busy = true;
+    let failure: { error: unknown } | null = null;
     try {
       for (let event = pending.shift(); event !== undefined; event = pending.shift()) {
         const step = reduceRoomConnection(state, event);
@@ -255,7 +265,7 @@ function createRuntime(options: RoomLinkOptions): Runtime {
         state = step.state;
         // The effects come first: a listener may close the link, change the room or throw.
         apply(step.effects);
-        if (shown) notify();
+        if (shown) failure = notify(failure);
       }
     } finally {
       busy = false;
@@ -264,6 +274,7 @@ function createRuntime(options: RoomLinkOptions): Runtime {
         timers.dispose();
       }
     }
+    if (failure !== null) throw failure.error;
   }
 
   const initial = startRoomConnection(

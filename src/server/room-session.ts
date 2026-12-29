@@ -206,9 +206,13 @@ export const cameByOldCode = (cameBy: string | null, code: string): boolean =>
 export const helloOverdue = (session: ConnectionState, nowMs: number): boolean =>
   session.player === null && nowMs - session.openedAtMs > HELLO_DEADLINE_MS;
 
+const saidHello = (session: ConnectionState | null): boolean =>
+  session !== null && (session.hello || session.player !== null);
+
 /**
- * Whether one more socket may be accepted into the room. Sockets that came by an old code have a small limit of
- * their own, so they never take the places of those who know the code or the list id of today.
+ * Whether one more socket may be accepted into the room. Sockets that wait by an old code have a small limit of
+ * their own, on top of the one all others share, so they never take the places of those who know the code or the
+ * list id of today.
  */
 export function canAcceptConnection(
   sockets: readonly SocketState[],
@@ -219,13 +223,10 @@ export function canAcceptConnection(
   const open = sockets.filter((socket) => socket.open);
   const closing = sockets.length - open.length;
   if (closing >= (old ? ROOM.MAX_CLOSING_SOCKETS / 2 : ROOM.MAX_CLOSING_SOCKETS)) return false;
-  if (open.length >= ROOM.MAX_SOCKETS) return false;
-  const pending = open.filter(
-    ({ session }) =>
-      (session === null || !(session.hello || session.player !== null)) &&
-      cameByOldCode(session?.cameBy ?? null, room.code) === old,
-  ).length;
-  return pending < (old ? ROOM.MAX_OLD_CODE_SOCKETS : room.places);
+  const waiting = open.filter(({ session }) => !saidHello(session));
+  const waitingByOld = waiting.filter(({ session }) => cameByOldCode(session?.cameBy ?? null, room.code)).length;
+  if (old) return waitingByOld < ROOM.MAX_OLD_CODE_SOCKETS;
+  return open.length - waitingByOld < ROOM.MAX_SOCKETS && waiting.length - waitingByOld < room.places;
 }
 
 const messageBytes = (message: string | ArrayBuffer): number =>

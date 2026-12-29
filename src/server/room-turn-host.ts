@@ -70,13 +70,21 @@ export function broadcastNotices(turn: Turn, failed: WebSocket[]): void {
  * Closes a connection so that its player joins again and pays for new rows. Its chat time stays until the close
  * event: the disconnect it brings stores it and keeps the room alive.
  */
-export function closeForRenewal(ws: WebSocket): void {
+export const closeForRenewal = (ws: WebSocket): void => closeOutsideTurn(ws, ROOM_CLOSE_CODES.renew, "renew");
+
+/** Refuses a stranger who came by an old code, outside a turn, so that nothing of the room is stored. */
+export function refuseOldCode(conn: TurnConnection): void {
+  sendMessage(conn, { type: "refused", reason: "notFound" });
+  closeOutsideTurn(conn.ws, ROOM_CLOSE_CODES.refused, "refused");
+}
+
+function closeOutsideTurn(ws: WebSocket, code: number, reason: string): void {
   const session = readSession(ws.deserializeAttachment());
   try {
     if (session !== null) ws.serializeAttachment({ ...closeSession(session), chatAtMs: session.chatAtMs });
   } catch {}
   try {
-    ws.close(ROOM_CLOSE_CODES.renew, "renew");
+    ws.close(code, reason);
   } catch {}
 }
 

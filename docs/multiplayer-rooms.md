@@ -209,7 +209,7 @@ Limit bindings of the host apply to a network: an IPv4 address, or an IPv6 `/64`
 
 ### Messages
 
-A connection sends JSON text. The first message must be `hello` within 10 seconds of connecting. A room holds at most `ROOM.MAX_SOCKETS` (32) open sockets at once, twice its most players, and at most its places of them that have not said `hello`; eight connections at once into a new default room are all accepted and a ninth without `hello` is refused with `tooMany`. Sockets that are closing are counted apart, with a larger limit of `ROOM.MAX_CLOSING_SOCKETS` (64), so clients that never answer a close cannot lock the room or grow without end.
+A connection sends JSON text. The first message must be `hello` within 10 seconds of connecting. A room holds at most `ROOM.MAX_SOCKETS` (32) open sockets at once, twice its most players and without the few that wait by an old code, and at most its places of them that have not said `hello`; eight connections at once into a new default room are all accepted and a ninth without `hello` is refused with `tooMany`. Sockets that are closing are counted apart, with a larger limit of `ROOM.MAX_CLOSING_SOCKETS` (64), so clients that never answer a close cannot lock the room or grow without end.
 
 | Message | Fields | Meaning |
 | --- | --- | --- |

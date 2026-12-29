@@ -283,6 +283,15 @@ describe("the limits of a connection", () => {
         "GHJKMN",
       ),
     ).toBe(true);
+    const full = { places: 16, code: ROOM_NOW.code };
+    const inRoom = { open: true, session: { ...openSession(T0, null, "GHJKMN"), player: "player" } };
+    const crowd = [
+      ...Array.from({ length: 16 }, () => inRoom),
+      ...Array.from({ length: 15 }, () => current),
+      ...Array.from({ length: 2 }, () => old),
+    ];
+    expect(canAcceptConnection(crowd, full, "ACDEFG")).toBe(true);
+    expect(canAcceptConnection([...crowd, current], full, "ACDEFG")).toBe(false);
     const closing = Array.from({ length: 32 }, () => ({ ...old, open: false }));
     expect(canAcceptConnection(closing, ROOM_NOW, "GHJKMN")).toBe(false);
     expect(canAcceptConnection(closing, ROOM_NOW, "ACDEFG")).toBe(true);

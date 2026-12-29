@@ -182,6 +182,17 @@ describe("the shell around the reducer", () => {
     expect(timers.pending.size).toBe(1);
   });
 
+  it("ends when a listener closes it and then throws", () => {
+    const { timers, sockets, link } = linkWithSockets();
+    link.subscribe(() => {
+      link.close();
+      throw new Error("a broken screen");
+    });
+    expect(() => sockets[0]?.handlers.onClose(1006)).toThrow("a broken screen");
+    expect(link.getState()).toMatchObject({ phase: "ended", reason: "closed" });
+    expect(timers.pending.size).toBe(0);
+  });
+
   it("takes callbacks that arrive while openSocket is still running", () => {
     const timers = manualTimers();
     const sent: string[] = [];

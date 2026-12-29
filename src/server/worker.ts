@@ -69,6 +69,7 @@ import { handleFetch } from "./worker-entry";
 import {
   alarmTimeOf,
   closeForRenewal,
+  refuseOldCode,
   closeOverdue,
   broadcastNotices,
   broadcastTurn,
@@ -602,11 +603,10 @@ export class MultiplayerRoom extends DurableObject {
     }
     if (op.arrival.kind === "hello" && cameByOldCode(conn.session?.cameBy ?? null, turn.state.code)) {
       const { player } = op.arrival;
-      // An old code only tells a player today's code: a join by that one pays for the rows, this one writes none.
-      if (turn.state.players.some((one) => one.id === player)) {
-        this.#renewRaw(turn, op.ws, nowMs, player);
-        return { turn, handledWs: null, done: { kind: "done", settle: false } };
-      }
+      // An old code only tells a player today's code and refuses everyone else: neither writes a row.
+      if (turn.state.players.some((one) => one.id === player)) this.#renewRaw(turn, op.ws, nowMs, player);
+      else refuseOldCode(conn);
+      return { turn, handledWs: null, done: { kind: "done", settle: false } };
     }
     const leaves = op.arrival.kind === "message" && op.arrival.message.type === "leave";
     if (oldOutsideRound && op.arrival.kind !== "hello" && !leaves) {

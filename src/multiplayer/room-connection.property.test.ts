@@ -138,6 +138,11 @@ function history(seed: number): number {
   const fail = (message: string): never => {
     throw new Error(`seed ${seed}: ${message}`);
   };
+  // The link takes an error of its socket for a lost connection, so what the socket sees wrong is kept and told later.
+  const violations: string[] = [];
+  const violate = (message: string): void => {
+    violations.push(message);
+  };
   const linkOf = (): RoomLink => {
     const found = linkRef.current;
     if (found === null) throw new Error("the link is not ready");
@@ -151,6 +156,7 @@ function history(seed: number): number {
     const beforeJson = JSON.stringify(before);
     run();
     const after = link.getState();
+    if (violations[0] !== undefined) fail(violations[0]);
     if (link.getState() !== after) fail("getState returned another object without a change");
     if (JSON.stringify(after) === beforeJson && after !== before) fail("state was replaced although nothing changed");
     if (after.phase === "ended" && activeTimer !== null) fail("a timer is left after an end");
@@ -167,7 +173,7 @@ function history(seed: number): number {
       };
     },
     openSocket: (path, handlers) => {
-      if (current !== null && !current.disposed) fail(`two sockets at once: ${path}`);
+      if (current !== null && !current.disposed) violate(`two sockets at once: ${path}`);
       const socket: FakeSocket = {
         path,
         handlers,
@@ -178,7 +184,7 @@ function history(seed: number): number {
       };
       current = socket;
       const send = (text: string): void => {
-        if (socket.disposed) fail(`send on a disposed socket: ${text}`);
+        if (socket.disposed) violate(`send on a disposed socket: ${text}`);
         socket.sent.push(text);
         if (socket.sent.length === 1) {
           const value: unknown = JSON.parse(text);
@@ -190,15 +196,15 @@ function history(seed: number): number {
             hello.revision !== 1 ||
             hello.protocol !== ROOM.PROTOCOL
           )
-            fail(`the first message was not hello: ${text}`);
+            violate(`the first message was not hello: ${text}`);
         } else if (!socket.viewSeen) {
-          fail(`a message was sent before the first room view: ${text}`);
+          violate(`a message was sent before the first room view: ${text}`);
         }
         if (text === "ping") return;
         const value: unknown = JSON.parse(text);
         const message = parseClientMessage(value);
         if (message === null) {
-          fail(`not a client message: ${text}`);
+          violate(`not a client message: ${text}`);
           return;
         }
         if (message.type !== "jump") return;
@@ -206,7 +212,7 @@ function history(seed: number): number {
         const pending = state.pendingJump;
         const seedOfRound = pending?.round === message.round ? pending.seed : (state.view?.seed ?? -1);
         if (acceptedJumps.has(jumpKey(message.round, seedOfRound, message.inputs)))
-          fail(`an accepted jump was sent again: ${message.round}:${seedOfRound}:${message.inputs}`);
+          violate(`an accepted jump was sent again: ${message.round}:${seedOfRound}:${message.inputs}`);
       };
       return {
         send,

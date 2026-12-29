@@ -181,9 +181,9 @@ export async function connect(
   ctx: FakeDurableObjectState,
   room: MultiplayerRoom,
   atMs = Date.now(),
+  code: unknown = storedRecord(ctx)?.["code"],
 ): Promise<FakeWebSocket> {
   vi.setSystemTime(atMs);
-  const code = storedRecord(ctx)?.["code"];
   const response = await withUpgradeResponse(() =>
     room.fetch(
       new Request(`https://game.example/api/rooms/${typeof code === "string" ? code : CODE}`, {
