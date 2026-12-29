@@ -1,0 +1,301 @@
+/* The pause menu of the jump screen, over the dimmed picture: its title, rows and fields. */
+.how-to-title:focus-visible {
+  outline: 3px solid var(--tone-yellow);
+  outline-offset: 4px;
+}
+
+/* The pause menu over the dimmed picture. */
+.game .game-toolbar {
+  display: none;
+}
+
+.game.menu-open {
+  background: var(--panel);
+}
+
+/* The open menu is the only readable layer: the picture stays dimly visible, the area under it is plain dark,
+   and nothing of the game's hints, corners or captions shows through the rows. */
+.game.menu-open .game-stage::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--menu-toolbar-bg);
+  pointer-events: none;
+}
+
+.game.menu-open .game-toolbar {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: calc(24px + var(--safe-top)) calc(15px + var(--safe-right)) calc(24px + var(--safe-bottom))
+    calc(15px + var(--safe-left));
+  overflow-y: auto;
+  overscroll-behavior: none;
+  touch-action: pan-y;
+  background: transparent;
+}
+
+.game.menu-open .touch-area {
+  background: transparent;
+}
+
+.game.menu-open .screen-notes,
+.game.menu-open .touch-pad-corners,
+.game.menu-open .touch-pad-title,
+.game.menu-open .touch-pad-hint,
+.game.menu-open .touch-pad-action-label,
+.game.menu-open .after-jump-hints,
+.game.menu-open .record-band,
+.game.menu-open .keep-note,
+.game.menu-open .screen-note,
+.game.menu-open .held-veil,
+.game.menu-open .touch-extra-button {
+  visibility: hidden;
+}
+
+/* The replay controls stay in the accessibility tree for their inert watch, unseen over the solid panel. */
+.game.menu-open .replay-controls,
+.game.menu-open .pause-button {
+  opacity: 0;
+  pointer-events: none;
+}
+
+@supports selector(:has(a)) {
+  html:has(.game.menu-open) {
+    overflow: hidden;
+  }
+}
+
+.pause-panel {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 544px;
+  margin: auto;
+  padding: 0 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.pause-title {
+  margin: 0;
+  color: var(--tone-white);
+  font-family: var(--font-screen);
+  font-size: 32px;
+  font-weight: 400;
+  line-height: 1.25;
+  font-palette: --tone-white;
+}
+
+.pause-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.pause-panel .row {
+  min-height: 54px;
+  font-size: 24px;
+  background: transparent;
+  border-color: transparent;
+}
+
+.pause-panel .row.main-action {
+  border-color: var(--tone-cursor);
+}
+
+.pause-panel .row .row-value,
+.pause-panel .row.row-select .row-value {
+  font-size: inherit;
+}
+
+/* On a computer the key of a row stands at its end, small and white. */
+.pause-panel .row .row-value.row-key {
+  flex: none;
+  font-size: var(--row-second-size);
+  color: var(--tone-white);
+  font-palette: --tone-white;
+  white-space: nowrap;
+}
+
+.pause-panel .row-main {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.pause-panel .row .row-select-native {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.pause-panel .note {
+  max-width: none;
+  margin: 0;
+}
+
+.pause-panel .version-block {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.pause-panel .version-note {
+  margin: 0;
+  padding: 0 8px;
+  background: var(--bg);
+  text-align: center;
+}
+
+.pause-panel .stepper {
+  box-sizing: border-box;
+  width: calc(100% + 2 * var(--row-outset));
+  min-height: 54px;
+  margin: 0 calc(-1 * var(--row-outset));
+  padding: 4px var(--row-pad);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--tone-yellow);
+  font-family: var(--font-screen);
+  font-size: 24px;
+  line-height: 1.25;
+}
+
+.pause-panel .stepper .row {
+  width: 48px;
+  min-width: 48px;
+  height: 48px;
+  min-height: 48px;
+  margin: 0;
+  padding: 0;
+  justify-content: center;
+  border: 3px solid var(--frame);
+}
+
+.pause-panel .stepper .row:focus-visible {
+  border-color: var(--tone-cursor);
+}
+
+.pause-panel .stepper-value {
+  flex: 1 1 auto;
+  min-width: 0;
+  text-align: center;
+}
+
+.pause-panel .tilt-question {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.pause-panel .tilt-question .note {
+  padding-inline: 0;
+}
+
+.pause-panel .how-to,
+.pause-panel .menu-hills {
+  width: 100%;
+  max-width: none;
+}
+
+.pause-panel .menu-hills {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.pause-panel .how-to-title {
+  color: var(--tone-white);
+  font-family: var(--font-screen);
+  font-size: var(--section-size);
+  font-weight: 400;
+  line-height: 1.25;
+}
+
+@media (min-width: 768px) {
+  .pause-panel {
+    gap: 24px;
+  }
+
+  .pause-title {
+    font-size: 56px;
+  }
+
+  .pause-panel .row {
+    min-height: 58px;
+    font-size: 32px;
+  }
+
+  .pause-rows {
+    gap: 6px;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 520px) {
+  .pause-panel {
+    max-width: 820px;
+    gap: 14px;
+  }
+
+  .pause-rows {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: 32px;
+    row-gap: 0;
+    align-items: start;
+  }
+
+  .pause-rows > .note,
+  .pause-rows > .version-block,
+  .pause-rows > .tilt-question {
+    grid-column: 1 / -1;
+  }
+
+  .pause-panel .row {
+    min-height: 50px;
+  }
+}
+
+/* Contrast themes: the controls of the jump screen keep a frame and the focus shows around them. */
+@media (forced-colors: active) {
+  .hint-button,
+  .replay-actions .row,
+  .pause-button,
+  .touch-pad-action,
+  .pause-panel .row,
+  .pause-panel .row-select,
+  .pause-panel .settings-check,
+  .pause-panel .settings-check input[type="checkbox"],
+  .pause-panel .stepper > .row,
+  .pause-panel .pixel-select {
+    border-color: ButtonText;
+    color: ButtonText;
+    forced-color-adjust: auto;
+  }
+
+  .pause-panel .row.main-action {
+    border-color: Highlight;
+  }
+
+  .hint-button:focus-visible,
+  .replay-actions .row:focus-visible,
+  .pause-button:focus-visible,
+  .touch-pad-action:focus-visible,
+  .pause-panel .row:focus-visible,
+  .pause-panel .row-select:focus-within,
+  .pause-panel .settings-check:focus-within,
+  .pause-panel .settings-check input[type="checkbox"]:focus-visible,
+  .pause-panel .stepper > .row:focus-visible,
+  .pause-panel .pixel-select:focus-visible {
+    outline: 3px solid Highlight;
+    outline-offset: 2px;
+  }
+}

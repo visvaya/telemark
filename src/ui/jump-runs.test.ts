@@ -428,6 +428,23 @@ describe("training and its replay", () => {
     expect(t.runs.current().now().jump.state.logic.frame).toBe(1);
   });
 
+  it("pauses and resumes from its control, and ignores the control once it is over", () => {
+    const t = setUp();
+    t.playOut();
+    t.runs.controls.watchReplay();
+    t.runs.controls.toggleReplay();
+    expect(t.replay()).toEqual({ speed: 1, paused: true, origin: "own" });
+    t.runs.controls.toggleReplay();
+    expect(t.replay()).toEqual({ speed: 1, paused: false, origin: "own" });
+    t.playOut();
+    for (let f = 0; f < 1000; f++) {
+      t.runs.current().step(1);
+      t.runs.current().settle(false);
+    }
+    t.runs.controls.toggleReplay();
+    expect(t.replay()).toEqual({ speed: 1, paused: false, origin: "own" });
+  });
+
   it("does not stop a computer jumper's jump on a press", () => {
     const t = setUp();
     t.playOut();

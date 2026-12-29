@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 /**
@@ -6,6 +6,14 @@ import { describe, expect, it } from "vitest";
  * fonts.css is left out: `override-colors` in `@font-palette-values` does not take custom properties.
  */
 const STYLESHEET = readFileSync(new URL("app.css", import.meta.url), "utf8");
+const STYLE_DIR = new URL("styles/", import.meta.url);
+const ALL_STYLESHEETS = [
+  STYLESHEET,
+  ...readdirSync(STYLE_DIR)
+    .filter((name) => name.endsWith(".css"))
+    .toSorted()
+    .map((name) => readFileSync(new URL(name, STYLE_DIR), "utf8")),
+].join("\n");
 const COLOUR_LITERAL = /#[0-9a-f]{3,8}\b|\b(?:rgb|rgba|hsl|hsla)\(/iu;
 
 function outsideRoot(css: string): string {
@@ -69,25 +77,32 @@ const contrast = (a: string, b: string): number => {
   return (light + 0.05) / (dark + 0.05);
 };
 
-describe("app.css", () => {
+describe("the stylesheets", () => {
   // `.error` writes what went wrong in the colour of --danger, on black and on the panel.
   it("keeps the text of an error at 4.5:1 on black and on the panel", () => {
-    expect(STYLESHEET).toMatch(/[.]error [{][^;]*color: var[(]--danger[)]/u);
+    expect(ALL_STYLESHEETS).toMatch(/[.]error [{][^;]*color: var[(]--danger[)]/u);
     const ratios = ["--bg", "--panel"].map((ground) => contrast(token("--danger"), token(ground)));
     expect(Math.min(...ratios)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  // The error colour and the frame stand over the hill backdrop too; #363840 is its lightest part.
+  it("keeps the error colour and the frame readable over the lightest part of the backdrop", () => {
+    const ground = "#363840";
+    expect(contrast(token("--tone-red"), ground)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(token("--frame"), ground)).toBeGreaterThanOrEqual(3);
   });
 
   // A live region taken off the accessibility tree may not be heard when text is put into it.
   it("keeps the silent live regions of the jump screen in the accessibility tree", () => {
     for (const region of [".keep-note", ".screen-note"]) {
-      const empty = new RegExp(`\\${region}:empty[^{}]*[{][^}]*[}]`, "u").exec(STYLESHEET)?.[0];
+      const empty = new RegExp(`\\${region}:empty[^{}]*[{][^}]*[}]`, "u").exec(ALL_STYLESHEETS)?.[0];
       expect(empty).toBeDefined();
       expect(empty).not.toMatch(/display:\s*none|visibility:\s*hidden/u);
     }
   });
 
   it("names every colour as a token in :root", () => {
-    const lines = outsideRoot(STYLESHEET)
+    const lines = outsideRoot(ALL_STYLESHEETS)
       .split("\n")
       .filter((line) => COLOUR_LITERAL.test(line))
       .map((line) => line.trim());
@@ -97,7 +112,7 @@ describe("app.css", () => {
   // In an older browser such a rule is dropped without a word: a chosen colour without its frame, a list without
   // its columns. It goes behind `@supports` with a layout the older browsers keep, or is written another way.
   it("uses nothing the oldest supported browsers lack outside an @supports block", () => {
-    const css = outsideSupports(STYLESHEET.replaceAll(/\/\*[\s\S]*?\*\//g, ""));
+    const css = outsideSupports(ALL_STYLESHEETS.replaceAll(/\/\*[\s\S]*?\*\//g, ""));
     const found = ABOVE_THE_FLOOR.filter(({ pattern }) => css.includes(pattern)).map(
       ({ feature, firstIn }) => `${feature} (${firstIn})`,
     );

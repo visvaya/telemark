@@ -20,5 +20,5 @@ export function useConfirm() {
     setConfirming(key);
     return false;
   };
-  return { confirming, confirmed, disarm: () => setConfirming(null) };
+  return { confirming, confirmed };
 }

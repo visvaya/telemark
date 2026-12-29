@@ -5,46 +5,59 @@ import {
   useRef,
   useState,
   type Dispatch,
+  type ReactNode,
   type RefObject,
   type SetStateAction,
 } from "react";
-import type { DisqualificationRule } from "../game/competition";
 import type { ContestJumpHud } from "../game/competition-board";
-import type { HillChoice } from "../game/hill-choice";
+import type { DisqualificationRule } from "../game/competition";
+import { originalHillNumber, type HillChoice } from "../game/hill-choice";
+import type { Outfit } from "../game/outfit";
 import { pickScenery } from "../game/scenery";
 import { newSeed } from "../game/training-session";
 import type { OfflineState } from "../pwa/offline-state";
-import type { Outfit } from "../game/outfit";
-import type { PointsRule } from "../sim/jump-logic";
+import { PHASE, type PointsRule } from "../sim/jump-logic";
 import type { HillRecord, Settings } from "../storage/save-data";
 import type { ControlScheme, RecordSave } from "../render/jump-view";
 import { UI_TEXT } from "../text/ui-text";
 import { coverConsentBar } from "./consent-bar";
 import { typeset } from "./typeset";
-import { AbandonChoice } from "./abandon-question";
+import { useNowPlaying } from "./now-playing";
 import { ChallengeExit, useChallengeStage, type ChallengeJumpView } from "./challenge-exit";
-import { JumpMenu } from "./jump-menu";
-import { ReplayBar } from "./replay-bar";
+import { AfterJumpHints } from "./jump-overlays";
 import { nextReplaySpeed, replayNote, type JumpRecording, type ReplaySource, type ReplayView } from "./jump-replay";
-import { HeldVeil, useGoOn } from "./held-veil";
+import { RecordBand } from "./record-band";
+import { handOverRpl } from "./rpl-handover";
+import { ownEntry } from "./shelf-replays";
+import { rplExportable } from "./rpl-export";
+import { HeldVeil, heldNote, useGoOn } from "./held-veil";
 import type { FinishedJump, JumpLoopControls } from "./jump-runs";
 import type { KeepOutcome } from "./use-replay-shelf";
 import type { JumpResult } from "./jump-round";
-import { useNowPlaying } from "./now-playing";
-import { TouchPad } from "./touch-pad";
+import {
+  KeepNote,
+  PauseButton,
+  ScreenMenu,
+  ScreenPicture,
+  ScreenTouchArea,
+  SkipButton,
+  type PadPhase,
+} from "./jump-screen-view";
+import { ReplayControls } from "./replay-controls";
+import type { PadAction } from "./touch-pad";
 import { useEntryFocus } from "./use-entry-focus";
-import { useJumpLoop } from "./use-jump-loop";
+import { useJumpLoop, type JumpStatus } from "./use-jump-loop";
 import { useNote } from "./use-note";
 import { TOUCH_QUERY, useMediaQuery } from "./use-media-query";
 import { usePauseMenu } from "./use-pause-menu";
-import { ScreenNote } from "./screen-note";
+import { ScreenNote, useScreenNote } from "./screen-note";
 import type { PageSounds } from "./use-sound-engine";
 import { useSteering } from "./use-steering";
 
 interface Props {
   hill: HillChoice;
   record: HillRecord | undefined;
-  /** How storing the latest new record went, said under it in the picture. */
+  /** How storing the latest new record went, said in the band above the result bar. */
   recordSave: RecordSave;
   settings: Settings;
   onSettings: (change: Partial<Settings>) => void;
@@ -61,6 +74,8 @@ interface Props {
   focusOnEntry: boolean;
   /** Whether the frames of the jump are measured and the measurements shown over the picture. */
   diagnostics: boolean;
+  /** Whether a question stands over the screen and takes the focus and the pointer. */
+  covered?: boolean;
   /** A replay of the original game to play as the screen opens; the training on the hill follows it. */
   openingReplay: ReplaySource | null;
   /** A note shown over the opening replay, such as why it was not added to the list. */
@@ -98,8 +113,6 @@ export interface ContestJump {
   onNext: () => boolean;
   /** Leaves for the menu with the competition kept, after the player chose so. */
   onLeave: () => void;
-  /** Ends the competition, after the player chose so. */
-  onEnd: () => void;
   /** What the picture shows of the competition: the points needed to lead, the total and the place after it. */
   hud: ContestJumpHud;
   /** The jumper as a hill record keeps one. */
@@ -109,6 +122,27 @@ export interface ContestJump {
   /** How the competition counts its points, whatever the setting says since it started. */
   pointsRule: PointsRule;
 }
+
+interface ActionsSource {
+  onward: boolean;
+  replayAvailable: boolean;
+  keys: boolean;
+  onAgain: () => void;
+  onWatchReplay: () => void;
+  onChangeHill?: (() => void) | undefined;
+}
+
+const JUMP_TEXT = () => UI_TEXT.jumpScreen;
+const LANDSCAPE_QUERY = "(orientation: landscape)";
+const NOTHING_KEPT = { text: "", scene: -1 };
+const NOTHING_SAID: JumpStatus = {
+  ready: false,
+  finished: false,
+  phase: PHASE.gate,
+  newRecord: false,
+  previousRecordM: null,
+  previousRecordHolder: null,
+};
 
 /** The way on after a jump, which acts once however many presses or keys ask for it; null where there is none. */
 function useNextOnce(onNext: (() => boolean) | null): (() => void) | null {
@@ -125,40 +159,6 @@ function useNextOnce(onNext: (() => boolean) | null): (() => void) | null {
   return onNext ? next : null;
 }
 
-/** One touch zone of the screen, a half of it for each hand; unseen where the whole screen steers. */
-function Zone(p: {
-  side: "left" | "right";
-  steering: ReturnType<typeof useSteering>;
-  inert: boolean;
-  replaying: boolean;
-}) {
-  const { side, steering } = p;
-  const zones = steering.controls === "touch";
-  return (
-    <TouchPad
-      side={side}
-      inert={p.inert || p.replaying}
-      // A replay takes no hands: the zones keep their place, so the picture does not move, and a touch goes
-      // through to the picture, which pauses the replay.
-      idle={p.replaying}
-      hints={zones ? JUMP_TEXT()[side === "left" ? "leftPadHints" : "rightPadHints"] : []}
-      label={zones ? JUMP_TEXT()[`${side}Pad`] : JUMP_TEXT()[`${side}PadTilt`]}
-      onPress={(finger, down, held, alone) => steering.pressZone(side, finger, down, held, alone)}
-      onDrag={(finger, dy) => steering.dragZone(side, finger, dy)}
-    />
-  );
-}
-
-/** The button that skips a watched computer jump: the jump is computed already, so it only moves on. */
-function SkipButton({ onSkip, touch }: { onSkip: () => void; touch: boolean }) {
-  return (
-    <button type="button" className="pixel-button skip-button" onClick={onSkip}>
-      {UI_TEXT.competition.skip}
-      {touch ? "" : UI_TEXT.competition.skipKey}
-    </button>
-  );
-}
-
 /** The way on of a competition jump, or back to the challenge after one of its jumps. */
 function onNextOf({ contest, challenge }: Props): (() => boolean) | null {
   if (contest) return contest.onNext;
@@ -169,10 +169,25 @@ function onNextOf({ contest, challenge }: Props): (() => boolean) | null {
   };
 }
 
+/** What the menu's leaving choice does and what it says in a competition or a challenge. */
+function menuOfContest(props: Props, run: ReturnType<typeof useChallengeStage>) {
+  const { contest, challenge } = props;
+  return {
+    onExit: props.onExit,
+    contest: contest !== undefined || challenge !== undefined,
+    abandon: contest ? (
+      <button type="button" className="row pixel-button" onClick={contest.onLeave}>
+        {UI_TEXT.competition.leaveJump}
+      </button>
+    ) : challenge ? (
+      <ChallengeExit stage={run.stage} onDone={challenge.onDone} />
+    ) : null,
+  };
+}
+
 /**
  * What a competition or the daily challenge changes on the jump screen: the competitor's colours, the way on after
- * the jump, Enter to skip a computer jumper's jump, and the way out with what it costs. In training all of it
- * stays as it was.
+ * the jump, and the menu's way out. In training all of it stays as it was.
  */
 function useContestJump(props: Props) {
   const { contest, challenge } = props;
@@ -189,16 +204,6 @@ function useContestJump(props: Props) {
     : props.settings;
   const contestNext = useNextOnce(onNextOf(props));
   const cpu = contest?.cpu ?? null;
-  const competing = contest !== undefined || challenge !== undefined;
-  const menuProps = {
-    onExit: props.onExit,
-    contest: competing,
-    abandon: contest ? (
-      <AbandonChoice label={JUMP_TEXT().exit} onLeave={contest.onLeave} onEnd={contest.onEnd} />
-    ) : challenge ? (
-      <ChallengeExit stage={run.stage} onDone={challenge.onDone} />
-    ) : null,
-  };
   const live = {
     contestNext,
     jumperName: contest?.hudName ?? challenge?.name ?? null,
@@ -208,10 +213,17 @@ function useContestJump(props: Props) {
     contestLeader: contest?.leader ?? false,
     challenge: run.hooks,
   };
-  return { settings, contestNext, cpu, menuProps, live, competing };
+  return {
+    settings,
+    contestNext,
+    cpu,
+    menuProps: menuOfContest(props, run),
+    live,
+    competing: contest !== undefined || challenge !== undefined,
+  };
 }
 
-/** Enter skips a watched computer jump, once per press, unless it is meant for a button or a field that has the focus. */
+/** Enter skips a watched computer jump or goes on after a competition jump, once per press, outside controls. */
 function useSkipKey(skip: (() => void) | null): void {
   useEffect(() => {
     if (!skip) return undefined;
@@ -231,7 +243,6 @@ function useSkipKey(skip: (() => void) | null): void {
 function keepRefusedText(refused: NonNullable<KeepOutcome["refused"]>): string {
   if (refused === "notReady") return UI_TEXT.replays.notReady;
   if (refused === "alreadyKept") return UI_TEXT.jumpScreen.replay.alreadyKept;
-  // Shared with the framed notes of the replays screen, so they carry the marks of those notes.
   return typeset(UI_TEXT.replays[refused]);
 }
 
@@ -255,12 +266,9 @@ function useVisitScenery(choice: Settings["scenery"], weather: Settings["weather
   return { scenery, sceneryChosen: choice !== entry.choice || weather !== entry.weather };
 }
 
-const NOTHING_KEPT = { text: "", scene: -1 };
-
 /**
- * Keeps the last jump that ended and leaves a note of what became of it. The note stays, for as long as the player
- * needs to read it, until the next thing happens: the menu opens or closes, or the jump says something new. An
- * opening note stays for the whole opening replay, and is not shown over the player's own replay after it.
+ * Keeps the last jump that ended and leaves a note of what became of it. The note stays until the menu opens or
+ * closes, or the jump says something new. An opening note stays for the whole opening replay.
  */
 function useKeepLastJump(
   loop: JumpLoopControls,
@@ -271,8 +279,6 @@ function useKeepLastJump(
   openingNote: string,
 ) {
   const [kept, setKept] = useNote(NOTHING_KEPT);
-  // Each opening and closing of the menu and each new announcement is a new scene, so neither a menu opened again
-  // nor a later jump that says the same words brings the note back.
   const [seen, setSeen] = useState({ menuOpen, said, scene: 0 });
   if (seen.menuOpen !== menuOpen || seen.said !== said) setSeen({ menuOpen, said, scene: seen.scene + 1 });
   const { scene } = seen;
@@ -284,73 +290,158 @@ function useKeepLastJump(
   return { keepNote: replayNote(replay, typeset(openingNote), keptNote), onKeepLast };
 }
 
-const JUMP_TEXT = () => UI_TEXT.jumpScreen;
+interface LoopSetup {
+  props: Props;
+  settings: Settings;
+  controls: ControlScheme;
+  look: ReturnType<typeof useVisitScenery>;
+  steering: ReturnType<typeof useSteering>;
+  pause: ReturnType<typeof usePauseMenu>;
+  escapeMenu: () => void;
+  contestLive: ReturnType<typeof useContestJump>["live"];
+  replay: ReplayView | null;
+  setReplay: Dispatch<SetStateAction<ReplayView | null>>;
+  setAnnouncement: (text: string) => void;
+  setReplayAvailable: (available: boolean) => void;
+  setStatus: (status: JumpStatus) => void;
+  keepLastRef: RefObject<() => void>;
+}
 
-/** What the replay buttons of the menu do; each closes the menu, apart from the tempo. */
-function replayHandlers(
-  loop: JumpLoopControls,
-  closeMenu: () => void,
-  setReplay: Dispatch<SetStateAction<ReplayView | null>>,
-) {
-  const thenClose = (act: (c: JumpLoopControls) => void) => () => {
-    act(loop);
-    closeMenu();
+/** The loop of jumps of the screen, its refs and what it is told of the screen. */
+function useScreenLoop(o: LoopSetup) {
+  const {
+    stageRef,
+    canvasRef,
+    diagnosticsRef,
+    controls: loop,
+  } = useJumpLoop({
+    hill: o.props.hill,
+    live: {
+      onFinished: o.props.onFinished,
+      record: o.props.record,
+      recordSave: o.props.recordSave,
+      settings: o.settings,
+      controls: o.controls,
+      ...o.look,
+      replay: o.replay,
+      ghost: o.props.recordGhost,
+      ...o.contestLive,
+    },
+    inputRef: o.steering.inputRef,
+    tiltRef: o.steering.tiltRef,
+    resetHands: o.steering.resetHands,
+    soundRef: o.props.sounds.soundRef,
+    originalSounds: o.props.sounds.original,
+    pausedRef: o.pause.pausedRef,
+    covered: o.props.covered === true,
+    hold: o.pause.hold,
+    pauseButtonRef: o.pause.pauseButtonRef,
+    openMenu: o.pause.openMenu,
+    escapeMenu: o.escapeMenu,
+    keepLast: () => o.keepLastRef.current(),
+    announce: o.setAnnouncement,
+    onReplayAvailable: o.setReplayAvailable,
+    onReplayChange: o.setReplay,
+    onJumpStatus: o.setStatus,
+    initialReplay: o.props.contest?.cpu ?? o.props.openingReplay,
+  });
+  return { stageRef, canvasRef, diagnosticsRef, loop };
+}
+
+/** The buttons of the picture's hints and of the touch areas after a jump. */
+function jumpActions(p: {
+  loop: JumpLoopControls;
+  contestNext: (() => void) | null;
+  replayAvailable: boolean;
+  competing: boolean;
+  keys: boolean;
+  enabled: boolean;
+  onChangeHill: () => void;
+}): ActionsSource {
+  const whenReady = (act: () => void) => () => {
+    if (p.enabled) act();
   };
   return {
-    onWatchReplay: thenClose((c) => c.watchReplay()),
-    onReplaySpeed: () => setReplay((view) => view && { ...view, speed: nextReplaySpeed(view.speed) }),
-    onReplayFromStart: thenClose((c) => c.restart()),
-    onReplayEnd: thenClose((c) => c.endReplay()),
+    onward: p.competing,
+    replayAvailable: p.replayAvailable,
+    keys: p.keys,
+    onAgain: whenReady(() => {
+      if (p.contestNext) p.contestNext();
+      else p.loop.restart();
+    }),
+    onWatchReplay: whenReady(() => p.loop.watchReplay()),
+    onChangeHill: p.competing ? undefined : whenReady(p.onChangeHill),
   };
 }
 
-/**
- * What became of a jump kept with the S key, over the picture; with the menu open the menu says it. It stays
- * mounted while empty, so the live region exists before its text (screen readers miss a region added with it).
- */
-function KeepNote({ text }: { text: string }) {
-  return (
-    <p className="keep-note" role="status">
-      {text}
-    </p>
-  );
+/** The two actions of the touch areas after a jump, where the phone is upright. */
+function zoneActions(actions: ActionsSource, afterJump: boolean): { left?: PadAction; right?: PadAction } {
+  if (!afterJump) return {};
+  return {
+    left: {
+      main: true,
+      label: actions.onward ? JUMP_TEXT().continue : JUMP_TEXT().again,
+      onActivate: actions.onAgain,
+    },
+    right: {
+      label: UI_TEXT.hills.watchRecord,
+      disabled: !actions.replayAvailable,
+      onActivate: actions.onWatchReplay,
+    },
+  };
 }
 
-/** The button that opens the menu: a pause sign, or with a mouse the key that does the same. */
-function PauseButton(props: {
-  touch: boolean;
-  menuOpen: boolean;
-  buttonRef: RefObject<HTMLButtonElement | null>;
-  onPause: () => void;
-}) {
-  const { touch, menuOpen } = props;
-  return (
-    <button
-      type="button"
-      className="pause-button"
-      aria-label={touch ? JUMP_TEXT().pause : JUMP_TEXT().pauseKeyName}
-      aria-expanded={menuOpen}
-      inert={menuOpen}
-      ref={props.buttonRef}
-      onClick={props.onPause}
-    >
-      {touch ? (
-        <svg viewBox="0 0 6 6" width="18" height="18" shapeRendering="crispEdges" aria-hidden="true">
-          <rect x="0" y="0" width="2" height="6" fill="currentColor" />
-          <rect x="4" y="0" width="2" height="6" fill="currentColor" />
-        </svg>
-      ) : (
-        // With the mouse captured, or in full screen, the key is the way out: it is what the button says.
-        <span aria-hidden="true">{JUMP_TEXT().pauseKey}</span>
-      )}
-    </button>
-  );
+/** The export of the replay being watched, and the note of what became of it. */
+function useReplayExport(
+  p: Props,
+  loop: JumpLoopControls,
+  replay: ReplayView | null,
+  touch: boolean,
+  menuOpen: boolean,
+): { note: ReactNode; canExport: boolean; onExport: () => void; clear: () => void } {
+  const [shown, setShown] = useState({ note: "", replay, menuOpen });
+  const generation = useRef(0);
+  const stale = shown.replay !== replay || shown.menuOpen !== menuOpen;
+  const clear = useCallback(() => {
+    generation.current += 1;
+    setShown({ note: "", replay, menuOpen });
+  }, [replay, menuOpen]);
+  // Another action takes the note away; an answer for a view since left is ignored.
+  if (stale) setShown({ note: "", replay, menuOpen });
+  const entryOf = () => {
+    if (replay === null) return undefined;
+    const source = replay.origin === "original" ? p.openingReplay?.entry : undefined;
+    const last = replay.origin === "own" ? loop.lastJump() : null;
+    return source ?? (last ? ownEntry("kept", p.hill, last, new Date()) : undefined);
+  };
+  const canExport =
+    replay !== null &&
+    (replay.origin === "original"
+      ? p.openingReplay?.entry !== undefined && rplExportable(p.openingReplay.entry)
+      : originalHillNumber(p.hill.id) !== null);
+  const onExport = () => {
+    const entry = entryOf();
+    if (!entry || !rplExportable(entry)) return;
+    const at = ++generation.current;
+    setShown({ note: "", replay, menuOpen });
+    void handOverRpl(entry, p.hills, touch, (text) => {
+      if (generation.current !== at) return;
+      setShown({ note: typeset(text), replay, menuOpen });
+    });
+  };
+  return {
+    note: (
+      <p className="note replay-note" role="status">
+        {stale ? "" : shown.note}
+      </p>
+    ),
+    canExport,
+    onExport,
+    clear,
+  };
 }
 
-/**
- * The question about tilting stops the jump at once, before the player starts; once per visit, so after a "back"
- * it waits in the menu, above the buttons, until it is answered.
- */
+/** The question about tilting stops the jump at once, before the player starts; once per visit. */
 function useAskAboutTilt(
   steering: { tiltQuestion: boolean; answerTiltQuestion: (yes: boolean) => void },
   jumping: boolean,
@@ -365,21 +456,13 @@ function useAskAboutTilt(
     askedRef.current = true;
     openMenu();
   }, [question, jumping, openMenu]);
-  // After the menu's own focus on its first button (an effect of the pause menu, which runs first).
   useEffect(() => {
     if (menuOpen && question && jumping) yesRef.current?.focus();
   }, [menuOpen, question, jumping]);
   return { tiltQuestion: question, onTiltAnswer: steering.answerTiltQuestion, tiltYesRef: yesRef };
 }
 
-/** The open menu covers the screen: it is a dialog with a name, and what is behind it is inert. */
-const dialogProps = (menuOpen: boolean) =>
-  menuOpen ? { role: "dialog", "aria-modal": true, "aria-label": JUMP_TEXT().menuName } : {};
-
-/**
- * The picture takes the focus when the screen appears (`entry`), and when the menu closes over a replay where there
- * is a keyboard (`afterMenu`): Space there pauses the replay, while on the pause button it would open the menu again.
- */
+/** The picture takes the focus when the screen appears, and when the menu closes over a replay. */
 function usePictureFocus(
   picture: RefObject<HTMLCanvasElement | null>,
   entry: boolean,
@@ -399,22 +482,20 @@ const pictureLabelOf = (hill: HillChoice, controls: ControlScheme, contest: bool
   UI_TEXT.jumpScreen.canvas(UI_TEXT.hillLabel(hill.name, hill.kPointM), controls, contest, letters);
 
 /** The classes of the screen: how it is played, and what is over the picture or under it. */
-function gameClass(c: { touch: boolean; controls: string; menuOpen: boolean; replaying: boolean; bar: boolean }) {
-  const classes = [
+function gameClass(c: { touch: boolean; controls: string; menuOpen: boolean; replaying: boolean; result: boolean }) {
+  return [
     "game",
     c.touch && "touch",
     c.controls !== "touch" && "wide",
     c.menuOpen && "menu-open",
     c.replaying && "replaying",
-    c.bar && "with-bar",
-  ];
-  return classes.filter(Boolean).join(" ");
+    c.result && "result",
+  ]
+    .filter(Boolean)
+    .join(" ");
 }
 
-/**
- * Escape on the jump screen, handed to the app's back gesture too while the screen is shown. Like the menu's own
- * button, it drops what the hands did while the jump stood still.
- */
+/** Escape on the jump screen, handed to the back gesture too, drops what the hands did while the jump stood still. */
 function useEscapeMenu(
   register: Props["setEscapeAction"],
   { openMenu, escapeMenu }: Pick<ReturnType<typeof usePauseMenu>, "openMenu" | "escapeMenu">,
@@ -432,129 +513,370 @@ function useEscapeMenu(
   return escape;
 }
 
-/** The training on one hill: the picture of the jump, the touch zones on a phone, and the menu. */
-export function JumpScreen(props: Props) {
-  const { hill, onSettings } = props;
+/** The buttons of the pause menu, collected from the screen's state and actions. */
+function menuSpec(p: {
+  props: Props;
+  menu: ReturnType<typeof usePauseMenu>;
+  steering: ReturnType<typeof useSteering>;
+  loop: JumpLoopControls;
+  replay: ReplayView | null;
+  cpu: boolean;
+  contestNext: (() => void) | null;
+  replayAvailable: boolean;
+  keepLast: { keepNote: string; onKeepLast: () => void };
+  setReplay: Dispatch<SetStateAction<ReplayView | null>>;
+  menuProps: ReturnType<typeof useContestJump>["menuProps"];
+  tiltAsk: ReturnType<typeof useAskAboutTilt>;
+  onSettings: (change: Partial<Settings>) => void;
+}) {
+  const close = p.menu.closeMenu;
+  return {
+    panel: p.menu.panel,
+    onPanel: p.menu.setPanel,
+    headingRef: p.menu.panelHeadingRef,
+    resumeRef: p.menu.resumeButtonRef,
+    touch: false,
+    controls: p.steering.controls,
+    hills: p.props.hills,
+    records: p.props.records,
+    onPickHill: (picked: HillChoice) => {
+      if (picked.id === p.props.hill.id) p.loop.restart();
+      close();
+      p.props.onPickHill(picked);
+    },
+    onResume: () => p.menu.closeMenu(),
+    onAgain: () => {
+      p.loop.restart();
+      close();
+    },
+    settings: p.props.settings,
+    onSettings: p.onSettings,
+    sounds: p.props.sounds,
+    tiltOn: p.steering.tiltOn,
+    onToggleTilt: p.steering.toggleTilt,
+    tiltNote: p.steering.tiltNote,
+    replay: p.replay,
+    computerJump: p.cpu,
+    replayAvailable: p.replayAvailable,
+    onWatchReplay: () => {
+      p.loop.watchReplay();
+      close();
+    },
+    onReplaySpeed: () => p.setReplay((view) => view && { ...view, speed: nextReplaySpeed(view.speed) }),
+    onReplayFromStart: () => {
+      p.loop.restart();
+      close();
+    },
+    onReplayEnd: () => {
+      p.loop.endReplay();
+      close();
+    },
+    onKeepLast: p.cpu ? undefined : p.keepLast.onKeepLast,
+    keepNote: p.keepLast.keepNote,
+    offline: p.props.offline,
+    onOtherReplay: p.props.onOpenReplays,
+    otherReplayLabel: p.props.otherReplayLabel,
+    ...p.tiltAsk,
+    ...p.menuProps,
+  };
+}
+
+/** The states, the steering, the menu and the loop of the jump screen. */
+function useJumpSetup(props: Props) {
   const { settings, contestNext, cpu, menuProps, live: contestLive, competing } = useContestJump(props);
   const [announcement, setAnnouncement] = useNote("");
-  /** How the replay is being watched; null while jumping. */
   const [replay, setReplay] = useState<ReplayView | null>(null);
   const [replayAvailable, setReplayAvailable] = useState(false);
+  const [status, setStatus] = useState<JumpStatus>(NOTHING_SAID);
   const touch = useMediaQuery(TOUCH_QUERY);
-  const steering = useSteering(touch, settings, onSettings);
-  const { controls, tiltOn } = steering;
-  const { pausedRef, panelHeadingRef, pauseButtonRef, resumeButtonRef, heldButtonRef, ...menu } = usePauseMenu();
+  const landscape = useMediaQuery(LANDSCAPE_QUERY);
+  const steering = useSteering(touch, settings, props.onSettings);
+  const menu = usePauseMenu();
+  const { pausedRef, pauseButtonRef, heldButtonRef } = menu;
   const escapeMenu = useEscapeMenu(props.setEscapeAction, menu, pausedRef, steering.resetHands);
   const look = useVisitScenery(settings.scenery, settings.weather);
-  const ghost = props.recordGhost;
-  const {
+  const keepLastRef = useRef<() => void>(() => undefined);
+  const { stageRef, canvasRef, diagnosticsRef, loop } = useScreenLoop({
+    props,
+    settings,
+    controls: steering.controls,
+    look,
+    steering,
+    pause: menu,
+    escapeMenu,
+    contestLive,
+    replay,
+    setReplay,
+    setAnnouncement,
+    setReplayAvailable,
+    setStatus,
+    keepLastRef,
+  });
+  return {
+    contestNext,
+    cpu,
+    menuProps,
+    competing,
+    settings,
+    announcement,
+    replay,
+    setReplay,
+    replayAvailable,
+    status,
+    touch,
+    landscape,
+    steering,
+    menu,
+    pausedRef,
+    pauseButtonRef,
+    heldButtonRef,
+    look,
+    keepLastRef,
     stageRef,
     canvasRef,
     diagnosticsRef,
-    controls: loop,
-  } = useJumpLoop({
-    hill,
-    live: {
-      onFinished: props.onFinished,
-      record: props.record,
-      recordSave: props.recordSave,
-      settings,
-      controls,
-      ...look,
-      replay,
-      ghost,
-      ...contestLive,
-    },
-    inputRef: steering.inputRef,
-    tiltRef: steering.tiltRef,
-    resetHands: steering.resetHands,
-    soundRef: props.sounds.soundRef,
-    originalSounds: props.sounds.original,
-    pausedRef,
-    hold: menu.hold,
-    pauseButtonRef,
-    openMenu: menu.openMenu,
-    escapeMenu,
-    // The S key; called only after this render, once the handler below exists.
-    keepLast: () => keepLast.onKeepLast(),
-    announce: setAnnouncement,
-    onReplayAvailable: setReplayAvailable,
-    onReplayChange: setReplay,
-    initialReplay: cpu ?? props.openingReplay,
-  });
-  usePictureFocus(canvasRef, props.focusOnEntry, menu.menuOpen, replay !== null && !touch);
+    loop,
+  };
+}
+
+/** What the screen derives from the setup: the actions after a jump, the replay, the keep note and the hints. */
+function useJumpDerived(props: Props, s: ReturnType<typeof useJumpSetup>) {
+  const { hill } = props;
+  const { settings, replay, status, touch, landscape, steering, menu, loop, cpu, competing } = s;
+  const watchingReplay = replay !== null && cpu === null;
+  usePictureFocus(s.canvasRef, props.focusOnEntry, menu.menuOpen, replay !== null && !touch);
   const { training, challenge } = UI_TEXT.nowPlaying;
-  const nowPlaying = props.contest ? UI_TEXT.pageTitle.competition : props.challenge ? challenge : training;
-  useNowPlaying(nowPlaying(UI_TEXT.hillLabel(hill.name, hill.kPointM)));
-  // Not behind the open menu, where Enter is meant for its buttons.
-  useSkipKey(cpu && !menu.menuOpen ? contestNext : null);
-  const keepLast = useKeepLastJump(loop, props.onKeepJump, menu.menuOpen, announcement, replay, props.openingNote);
-  // A computer jumper's competition jump is shown as a jump, without the slider of a replay.
-  const bar = replay !== null && settings.replays.slider && cpu === null;
+  useNowPlaying(
+    (props.contest ? UI_TEXT.pageTitle.competition : props.challenge ? challenge : training)(
+      UI_TEXT.hillLabel(hill.name, hill.kPointM),
+    ),
+  );
+  // Once the jump is scored it is over: the touch zones show its actions while the jumper may still slide out,
+  // but the actions themselves wait for the next jump to be allowed, as they did before.
+  const afterJump = replay === null && (status.finished || status.phase >= PHASE.outrun);
+  useSkipKey(
+    s.contestNext && !menu.menuOpen && props.covered !== true && (cpu !== null || status.ready) ? s.contestNext : null,
+  );
+  const keepLast = useKeepLastJump(loop, props.onKeepJump, menu.menuOpen, s.announcement, replay, props.openingNote);
+  const keepLastRef = s.keepLastRef;
+  useEffect(() => {
+    keepLastRef.current = keepLast.onKeepLast;
+  });
+  const openHills = () => menu.openPanel("hills");
+  const actions = jumpActions({
+    loop,
+    contestNext: s.contestNext,
+    replayAvailable: s.replayAvailable && !cpu,
+    competing,
+    keys: !touch && props.settings.letterShortcuts,
+    enabled: status.ready,
+    onChangeHill: openHills,
+  });
+  const zones = steering.controls === "touch" ? zoneActions(actions, afterJump) : {};
+  const exporter = useReplayExport(props, loop, replay, touch, menu.menuOpen);
   const tiltAsk = useAskAboutTilt(steering, replay === null, menu);
-  const pictureLabel = pictureLabelOf(hill, controls, competing, settings.letterShortcuts);
-  const { waiting, goOn, resume } = useGoOn(menu, steering, canvasRef);
+  const { waiting, goOn, resume } = useGoOn(menu, steering, s.canvasRef);
+  const screenNote = useScreenNote(touch, replay === null, steering.tiltNote);
+  const padPhase: PadPhase = afterJump
+    ? "after"
+    : status.phase === PHASE.gate
+      ? "gate"
+      : status.phase === PHASE.inrun || status.phase === PHASE.crouch
+        ? "takeoff"
+        : "flight";
+  return {
+    watchingReplay,
+    afterJump,
+    keepLast,
+    openHills,
+    actions,
+    zones,
+    exporter,
+    tiltAsk,
+    waiting,
+    goOn,
+    resume,
+    padPhase,
+    screenNote,
+    showHints: afterJump && (!touch || landscape || steering.controls !== "touch"),
+    pictureLabel: pictureLabelOf(hill, steering.controls, competing, settings.letterShortcuts),
+  };
+}
+
+/** The props of the controls shown while a replay plays. */
+function replayPanel(p: {
+  props: Props;
+  replay: ReplayView;
+  loop: JumpLoopControls;
+  s: ReturnType<typeof useJumpSetup>;
+  d: ReturnType<typeof useJumpDerived>;
+}) {
+  const { props, replay, loop, s, d } = p;
+  const clear = d.exporter.clear;
+  return {
+    replay,
+    position: loop.replayPosition,
+    onSeek: (frame: number) => {
+      clear();
+      loop.seekReplay(frame);
+    },
+    slider: s.settings.replays.slider,
+    onTogglePause: () => {
+      clear();
+      loop.toggleReplay();
+    },
+    onSpeed: () => {
+      clear();
+      s.setReplay((view) => view && { ...view, speed: nextReplaySpeed(view.speed) });
+    },
+    onFromStart: () => {
+      clear();
+      loop.restart();
+    },
+    onKeep:
+      replay.origin === "own"
+        ? () => {
+            clear();
+            d.keepLast.onKeepLast();
+          }
+        : undefined,
+    onExport: d.exporter.canExport ? d.exporter.onExport : undefined,
+    onBack:
+      replay.origin === "own"
+        ? () => {
+            clear();
+            loop.endReplay();
+          }
+        : () => {
+            clear();
+            props.onOpenReplays();
+          },
+    backLabel: replay.origin === "own" ? JUMP_TEXT().replay.end : (props.otherReplayLabel ?? JUMP_TEXT().replay.other),
+    onJumpHere:
+      replay.origin === "original"
+        ? () => {
+            clear();
+            loop.endReplay();
+          }
+        : undefined,
+    note: d.exporter.note,
+  };
+}
+
+/** The training on one hill: the picture of the jump, the touch zones on a phone, and the menu. */
+export function JumpScreen(props: Props) {
+  const s = useJumpSetup(props);
+  const d = useJumpDerived(props, s);
+  const { steering, menu, loop, replay, status, touch, landscape, cpu } = s;
+  // A question drawn over the paused menu leaves it open, with the focus back on its main action.
+  const wasCovered = useRef(false);
+  useEffect(() => {
+    if (wasCovered.current && props.covered !== true && menu.menuOpen) menu.resumeButtonRef.current?.focus();
+    wasCovered.current = props.covered === true;
+  }, [props.covered, menu.menuOpen, menu.resumeButtonRef]);
+  const notesInTouch = touch && replay === null;
+  const heldInTouch = d.waiting && notesInTouch && !landscape;
+  const screenNoteText = menu.menuOpen ? "" : d.screenNote;
+  const keepNoteText = menu.menuOpen ? "" : d.keepLast.keepNote;
+  const notes = (
+    <>
+      <ScreenNote text={screenNoteText} />
+      <KeepNote text={keepNoteText} />
+      {heldInTouch && <p className="held-note">{heldNote(touch)}</p>}
+    </>
+  );
+  const overlays = (
+    <>
+      {status.finished && status.newRecord && (
+        <RecordBand
+          recordSave={replay === null && !cpu ? props.recordSave : null}
+          previousRecordM={status.previousRecordM}
+          previousRecordHolder={status.previousRecordHolder}
+        />
+      )}
+      {d.showHints && (
+        <AfterJumpHints
+          touch={touch}
+          {...d.actions}
+          onPause={steering.controls === "touch" && landscape ? menu.openMenu : undefined}
+        />
+      )}
+    </>
+  );
   return (
     <div
-      className={gameClass({ touch, controls, menuOpen: menu.menuOpen, replaying: replay !== null, bar })}
+      className={gameClass({
+        touch,
+        controls: steering.controls,
+        menuOpen: menu.menuOpen,
+        replaying: replay !== null,
+        result: d.afterJump,
+      })}
       ref={coverConsentBar}
     >
-      <PauseButton touch={touch} menuOpen={menu.menuOpen} buttonRef={pauseButtonRef} onPause={menu.openMenu} />
-      <div className="game-stage" ref={stageRef} inert={menu.menuOpen}>
-        <canvas ref={canvasRef} tabIndex={-1} role="img" aria-label={pictureLabel} />
-        <KeepNote text={menu.menuOpen ? "" : keepLast.keepNote} />
-        {cpu && contestNext && !menu.menuOpen && <SkipButton onSkip={contestNext} touch={touch} />}
-        {props.diagnostics && <pre className="jump-diagnostics" aria-hidden="true" ref={diagnosticsRef} />}
-      </div>
-      {bar && <ReplayBar position={loop.replayPosition} onSeek={loop.seekReplay} inert={menu.menuOpen} />}
-      <div className="game-toolbar" {...dialogProps(menu.menuOpen)}>
-        <JumpMenu
-          panel={menu.panel}
-          onPanel={menu.setPanel}
-          headingRef={panelHeadingRef}
-          menuOpen={menu.menuOpen}
-          resumeRef={resumeButtonRef}
-          touch={touch}
-          controls={controls}
-          hills={props.hills}
-          records={props.records}
-          onPickHill={(picked) => {
-            // The hill being jumped starts again; another one replaces this screen.
-            if (picked.id === hill.id) loop.restart();
-            menu.closeMenu();
-            props.onPickHill(picked);
-          }}
-          onResume={resume}
-          onAgain={() => {
-            loop.restart();
-            menu.closeMenu();
-          }}
-          replay={replay}
-          computerJump={cpu !== null}
-          replayAvailable={replayAvailable}
-          {...replayHandlers(loop, menu.closeMenu, setReplay)}
-          {...keepLast}
-          // A watched computer jump is no jump of the player's: there is nothing to keep.
-          onKeepLast={cpu ? undefined : keepLast.onKeepLast}
-          settings={props.settings}
-          onSettings={onSettings}
-          sounds={props.sounds}
-          tiltOn={tiltOn}
-          onToggleTilt={steering.toggleTilt}
-          tiltNote={steering.tiltNote}
-          {...tiltAsk}
-          {...menuProps}
-          offline={props.offline}
-          onOtherReplay={props.onOpenReplays}
-          otherReplayLabel={props.otherReplayLabel}
-        />
-      </div>
-      {touch && <Zone side="left" steering={steering} inert={menu.menuOpen || waiting} replaying={replay !== null} />}
-      {touch && <Zone side="right" steering={steering} inert={menu.menuOpen || waiting} replaying={replay !== null} />}
-      <ScreenNote touch={touch} jumping={replay === null} tiltNote={steering.tiltNote} hidden={menu.menuOpen} />
-      {waiting && <HeldVeil touch={touch} buttonRef={heldButtonRef} onGoOn={goOn} />}
+      <PauseButton
+        touch={touch}
+        menuOpen={menu.menuOpen}
+        replayMenu={touch && d.watchingReplay}
+        buttonRef={s.pauseButtonRef}
+        onPause={menu.openMenu}
+      />
+      <ScreenPicture
+        stageRef={s.stageRef}
+        canvasRef={s.canvasRef}
+        diagnosticsRef={s.diagnosticsRef}
+        label={d.pictureLabel}
+        inert={menu.menuOpen}
+        overlays={overlays}
+        keepNote={notesInTouch ? null : <KeepNote text={keepNoteText} />}
+        skip={cpu && s.contestNext && !menu.menuOpen ? <SkipButton onSkip={s.contestNext} touch={touch} /> : null}
+        diagnostics={props.diagnostics}
+      />
+      {d.watchingReplay && replay !== null ? (
+        <ReplayControls inert={menu.menuOpen} {...replayPanel({ props, replay, loop, s, d })} />
+      ) : (
+        touch &&
+        replay === null && (
+          <ScreenTouchArea
+            steering={steering}
+            inert={menu.menuOpen || d.waiting}
+            leftAction={d.zones.left}
+            rightAction={d.zones.right}
+            afterJump={d.afterJump}
+            phase={d.padPhase}
+            zones={steering.controls === "touch"}
+            landscape={landscape}
+            competing={s.competing}
+            onChangeHill={d.openHills}
+            notes={notes}
+          />
+        )
+      )}
+      <ScreenMenu
+        {...menuSpec({
+          props,
+          menu,
+          steering,
+          loop,
+          replay,
+          cpu: cpu !== null,
+          contestNext: s.contestNext,
+          replayAvailable: s.replayAvailable,
+          keepLast: d.keepLast,
+          setReplay: s.setReplay,
+          menuProps: s.menuProps,
+          tiltAsk: d.tiltAsk,
+          onSettings: props.onSettings,
+        })}
+        menuOpen={menu.menuOpen}
+        touch={touch}
+        controls={steering.controls}
+        onResume={d.resume}
+      />
+      {!notesInTouch && <ScreenNote text={screenNoteText} />}
+      {d.waiting && <HeldVeil touch={touch} buttonRef={s.heldButtonRef} onGoOn={d.goOn} labelOnly={heldInTouch} />}
       <p className="sr-only" aria-live="polite">
-        {announcement}
+        {s.announcement}
       </p>
     </div>
   );

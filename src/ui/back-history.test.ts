@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BASE_ENTRY, backMove, historyState, readHistoryState, showMove } from "./back-history";
+import { BASE_ENTRY, backMove, hillsDepthBelow, historyState, readHistoryState, showMove } from "./back-history";
 
 describe("history entries of the screens", () => {
   it("name the screen and how deep from the main menu they are", () => {
@@ -11,6 +11,18 @@ describe("history entries of the screens", () => {
   it("are read only when they name a screen at a whole depth, the one under the menu included", () => {
     expect(readHistoryState({ screen: "menu", depth: 0 })).toEqual({ screen: "menu", depth: 0 });
     expect(readHistoryState({ screen: "contest-jump", depth: 3 })).toEqual({ screen: "contest-jump", depth: 3 });
+    expect(readHistoryState({ screen: "more", depth: 1 })).toEqual({ screen: "more", depth: 1 });
+    expect(readHistoryState({ screen: "privacy", depth: 2 })).toEqual({ screen: "privacy", depth: 2 });
+    for (const screen of [
+      "rival-edit",
+      "rival-outfit",
+      "team-edit",
+      "contest-resume",
+      "contest-replace",
+      "contest-leave",
+    ] as const) {
+      expect(readHistoryState({ screen, depth: 2 })).toEqual({ screen, depth: 2 });
+    }
     expect(readHistoryState(BASE_ENTRY)).toEqual(BASE_ENTRY);
     expect(readHistoryState(null)).toBeNull();
     expect(readHistoryState("menu")).toBeNull();
@@ -72,6 +84,9 @@ describe("what the back gesture does", () => {
 describe("how another screen changes the history", () => {
   it("adds an entry for a screen opened from another", () => {
     expect(showMove("menu", "hills", 0, undefined)).toEqual({ kind: "push", depth: 1 });
+    expect(showMove("menu", "more", 0, undefined)).toEqual({ kind: "push", depth: 1 });
+    expect(showMove("more", "install", 1, "menu")).toEqual({ kind: "push", depth: 2 });
+    expect(showMove("more", "privacy", 1, "menu")).toEqual({ kind: "push", depth: 2 });
     expect(showMove("contest", "cup-standings", 2, undefined)).toEqual({ kind: "push", depth: 3 });
   });
 
@@ -100,5 +115,31 @@ describe("how another screen changes the history", () => {
 
   it("keeps the setup under a board shown after standings read there from a file", () => {
     expect(showMove("cup-standings", "contest", 2, "contest-setup")).toEqual({ kind: "replace", depth: 2 });
+  });
+
+  it("shows the podium on the final standings' own entry", () => {
+    expect(showMove("cup-standings", "cup-end", 3, "contest")).toEqual({ kind: "replace", depth: 3 });
+  });
+
+  it("puts whatever follows the replace question in its place, never the question again", () => {
+    expect(showMove("contest-replace", "contest", 3, "contest-setup")).toEqual({ kind: "replace", depth: 3 });
+    expect(showMove("contest-replace", "contest-resume", 3, "contest-setup")).toEqual({ kind: "replace", depth: 3 });
+    expect(showMove("contest-replace", "contest-setup", 3, "contest-setup")).toEqual({ kind: "replace", depth: 3 });
+  });
+
+  it("puts a new setup opened from the resume screen in its place, so a back leaves for the menu", () => {
+    expect(showMove("contest-resume", "contest-setup", 1, "menu")).toEqual({ kind: "replace", depth: 1 });
+  });
+});
+
+describe("where the hills list is under a full shelf", () => {
+  it("steps back over the finished jump to the list below it when there is one", () => {
+    expect(hillsDepthBelow(["menu", "hills", "jump", "replay-full"], 3)).toBe(1);
+    expect(hillsDepthBelow(["menu", "hills", "jump"], 2)).toBe(1);
+  });
+
+  it("steps back one screen when the jump was opened from elsewhere than the list", () => {
+    expect(hillsDepthBelow(["menu", "howto", "jump", "replay-full"], 3)).toBe(2);
+    expect(hillsDepthBelow(["menu", "howto", "jump"], 2)).toBe(1);
   });
 });

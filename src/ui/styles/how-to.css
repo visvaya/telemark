@@ -1,0 +1,106 @@
+/* How to jump: the steering row, the numbered steps and the folding rules. */
+/* The instructions: a term and what it means, one under the other, as wide as the menu. */
+.how-to {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: min(100%, 560px);
+  margin: 0;
+  text-align: left;
+}
+
+/* A part of the instructions under a heading of its own (the room the game takes, removing it). */
+.how-to-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.how-to-content {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  align-items: start;
+}
+
+.how-to-main,
+.how-to-side,
+.how-to-folds {
+  min-width: 0;
+}
+
+.how-to-steps {
+  display: block;
+  width: auto;
+  max-width: none;
+  margin: 12px 0 0;
+  padding: 0;
+  gap: 0;
+  list-style: none;
+}
+
+.how-to-step + .how-to-step {
+  margin-top: 12px;
+}
+
+.how-to-steps h2 {
+  margin: 0 0 4px;
+}
+
+.how-to-steps .note {
+  margin: 0 0 6px;
+}
+
+.how-to-steps-rest {
+  margin-top: 12px;
+}
+
+.how-to-folds {
+  margin-top: 14px;
+}
+
+.how-to-section .fold-heading {
+  margin: 0 0 2px;
+}
+
+.how-to-section .note {
+  margin: 0 0 10px;
+}
+
+.screen-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  align-items: flex-start;
+}
+
+.screen-actions .row {
+  width: calc(100% + 2 * var(--row-outset));
+}
+
+@media (min-width: 768px) {
+  .how-to-content {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: 64px;
+  }
+
+  .how-to-steps-rest {
+    margin-top: 0;
+  }
+
+  .how-to-folds {
+    margin-top: 14px;
+  }
+
+  .screen-actions {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 16px 40px;
+    margin-top: 16px;
+  }
+
+  .screen-actions .row {
+    width: auto;
+    margin-inline: calc(-1 * var(--row-outset)) 0;
+  }
+}

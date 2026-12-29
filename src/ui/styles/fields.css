@@ -1,0 +1,278 @@
+/*
+ * The form parts of the screens: fields, steppers, lists to choose from, and the narrow and contrast adjustments
+ * of the shared parts.
+ */
+
+.stepper-value {
+  min-width: 12ch;
+  text-align: center;
+  font-size: var(--menu-item-size);
+  line-height: 1.3;
+  color: var(--tone-white);
+}
+
+/*
+ * A list to choose from (the hill and the levels of a competition), framed like the fields of the settings. Its
+ * arrow is drawn in the pixels of the game, with room on both sides, instead of the system's at the very edge.
+ */
+.pixel-select {
+  appearance: none;
+  /* WebKit up to 18 lets a text longer than the list stick out of it unseen, which widens the whole page. */
+  overflow: hidden;
+  max-width: 100%;
+  min-height: 44px;
+  padding: 0 calc(10px + var(--select-arrow-px) + 12px) 0 10px;
+  cursor: pointer;
+  /* Five squares of two pixels, drawn with gradients: no image, which the content policy of one engine refuses. */
+  background-image:
+    linear-gradient(var(--tone-grey), var(--tone-grey)), linear-gradient(var(--tone-grey), var(--tone-grey)),
+    linear-gradient(var(--tone-grey), var(--tone-grey)), linear-gradient(var(--tone-grey), var(--tone-grey)),
+    linear-gradient(var(--tone-grey), var(--tone-grey));
+  background-repeat: no-repeat;
+  background-size: 2px 2px;
+  background-position:
+    right 20px top calc(50% - 3px),
+    right 18px top calc(50% - 1px),
+    right 16px top calc(50% + 1px),
+    right 14px top calc(50% - 1px),
+    right 12px top calc(50% - 3px);
+  font: inherit;
+  /* The font of the menu on every screen, not the finer one that the settings screen sets for its labels. */
+  font-family: var(--font-body);
+  font-size: var(--row-size);
+  color: var(--tone-white);
+  background-color: var(--bg);
+  border: 3px solid var(--frame);
+  border-radius: 0;
+}
+
+.pixel-select:focus-visible {
+  outline: none;
+  border-color: var(--tone-yellow);
+}
+
+/*
+ * Where the browser lets a page draw the open list (Chromium's customizable select), it takes the game's colours:
+ * the option pointed at on the panel's colour, the chosen one marked in yellow. Elsewhere the system's list stays.
+ */
+@supports (appearance: base-select) {
+  .pixel-select,
+  .pixel-select::picker(select) {
+    appearance: base-select;
+  }
+
+  /* The chosen option stands in the middle of the field's height, as in the system's list. */
+  .pixel-select {
+    display: flex;
+    align-items: center;
+  }
+
+  .pixel-select::picker-icon {
+    display: none;
+  }
+
+  .pixel-select::picker(select) {
+    padding: 0;
+    color: var(--tone-white);
+    background: var(--bg);
+    border: 3px solid var(--frame);
+  }
+
+  .pixel-select option {
+    min-height: 40px;
+    padding: 8px 12px;
+    cursor: pointer;
+  }
+
+  .pixel-select option:hover,
+  .pixel-select option:focus-visible {
+    outline: none;
+    color: var(--tone-white);
+    background: var(--panel);
+  }
+
+  .pixel-select option:checked {
+    color: var(--tone-yellow);
+  }
+
+  .pixel-select option::checkmark {
+    color: var(--tone-yellow);
+  }
+}
+
+/* A contrast theme replaces the border's colour with its own: the focus shows as an outline instead. This comes
+   after the rule above, which takes the outline away, so it wins in such a theme. */
+@media (forced-colors: active) {
+  .pixel-select:focus-visible {
+    outline: 3px solid Highlight;
+    outline-offset: 2px;
+  }
+}
+
+/* A name's field and what is said under it: the pair shrinks with a narrow screen, as the field alone would. */
+.name-entry {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.name-entry > input {
+  display: block;
+}
+/* Field: white label above, dark field with its frame. */
+.screen-frame .field,
+.screen-frame .challenge-name,
+.screen-frame .settings-select {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.screen-frame .challenge-name,
+.screen-frame .settings-select > label {
+  color: var(--tone-white);
+  font-palette: --tone-white;
+  font-family: var(--font-screen);
+  font-size: var(--field-label-size);
+  font-weight: 400;
+  line-height: 1.25;
+}
+
+.screen-frame .contest-name-input,
+.screen-frame .replay-remove-oldest input {
+  box-sizing: border-box;
+  min-height: var(--field-height);
+  padding: 0 9px;
+  border: 3px solid var(--frame);
+  border-radius: 0;
+  background: var(--panel);
+  color: var(--tone-white);
+  font-family: var(--font-screen);
+  font-size: var(--row-size);
+  line-height: 1.25;
+}
+
+.screen-frame .contest-name-input {
+  width: 16em;
+  max-width: 100%;
+}
+
+.screen-frame .contest-name-input:focus-visible,
+.screen-frame .replay-remove-oldest input:focus-visible {
+  outline: 3px solid transparent;
+  border-color: var(--tone-cursor);
+}
+
+.screen-frame .replay-remove-oldest input {
+  width: 6em;
+  max-width: 100%;
+}
+
+.screen-frame .stepper {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 48px;
+  color: var(--tone-white);
+  font-family: var(--font-screen);
+  font-size: var(--row-second-size);
+  line-height: 1.25;
+}
+
+.screen-frame .stepper > .row,
+.screen-frame .stepper > .pixel-button {
+  flex: none;
+  width: 48px;
+  min-width: 48px;
+  height: 48px;
+  min-height: 48px;
+  margin: 0;
+  padding: 0;
+  justify-content: center;
+  border: 3px solid var(--frame);
+  background: transparent;
+  font-size: var(--row-size);
+}
+
+.screen-frame .stepper > .row:focus-visible,
+.screen-frame .stepper > .pixel-button:focus-visible {
+  border-color: var(--tone-cursor);
+}
+
+.screen-frame .stepper-value {
+  flex: 1 1 0;
+  min-width: 0;
+  text-align: center;
+  overflow-wrap: anywhere;
+  font-size: var(--row-second-size);
+  line-height: 1.25;
+  color: var(--tone-white);
+  font-palette: --tone-white;
+}
+
+/* A list to choose one value from. */
+.screen-frame .pixel-select {
+  min-height: var(--field-height);
+  padding: 0 calc(10px + var(--select-arrow-px) + 12px) 0 10px;
+  border: 3px solid var(--frame);
+  border-radius: 0;
+  background-color: var(--panel);
+  color: var(--tone-white);
+  font-family: var(--font-screen);
+  font-size: var(--row-size);
+  line-height: 1.25;
+}
+
+/* The longest name of a country fits its list on the narrowest phone. */
+@media (max-width: 359px) {
+  .screen-frame .pixel-select {
+    font-size: 20px;
+  }
+}
+
+.screen-frame .pixel-select:focus-visible {
+  outline: none;
+  border-color: var(--tone-cursor);
+}
+
+/* Swatches are the choice itself: they keep their colour in a contrast theme. */
+.screen-frame .swatch:focus-within {
+  outline: var(--cursor-frame) solid var(--tone-cursor);
+  outline-offset: 2px;
+}
+
+@media (forced-colors: active) {
+  .screen-frame .row,
+  .screen-frame .settings-check,
+  .screen-frame .row-select,
+  .screen-frame .settings-check input[type="checkbox"],
+  .screen-frame .pixel-select,
+  .screen-frame .stepper > .row,
+  .screen-frame .contest-name-input {
+    border-color: ButtonText;
+    color: ButtonText;
+    forced-color-adjust: auto;
+  }
+
+  .screen-frame .row:focus-visible,
+  .screen-frame .row-select:focus-within,
+  .screen-frame .file-label:focus-within,
+  .screen-frame .settings-check:focus-within,
+  .screen-frame .settings-check input[type="checkbox"]:focus-visible,
+  .screen-frame .pixel-select:focus-visible,
+  .screen-frame .stepper > .row:focus-visible,
+  .screen-frame .contest-name-input:focus-visible {
+    outline: 3px solid Highlight;
+    outline-offset: 2px;
+  }
+}
+
+@media (max-width: 359px) {
+  .screen-frame .contest-name-input,
+  .screen-frame .replay-remove-oldest input {
+    font-size: var(--row-second-size);
+  }
+}

@@ -1,0 +1,329 @@
+/* Buttons, notes and other shared pieces of the screens before their own layouts. */
+.pixel-button {
+  all: unset;
+  box-sizing: border-box;
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+  padding: 8px 14px;
+  font-family: inherit;
+  font-size: clamp(20px, 5.6vw, 28px);
+  line-height: 1.3;
+  color: var(--tone-white);
+  border: 3px solid transparent;
+  cursor: pointer;
+}
+
+/* Hover only where there is a pointer that hovers; on touch screens it would stick after a tap. */
+@media (hover: hover) {
+  .pixel-button:hover {
+    color: var(--tone-yellow);
+  }
+}
+
+.pixel-button:focus-visible {
+  border-color: var(--tone-yellow);
+  color: var(--tone-yellow);
+}
+
+.pause-button:focus-visible {
+  outline: var(--cursor-frame) solid var(--tone-cursor);
+  outline-offset: 2px;
+}
+
+.pixel-button[aria-disabled="true"] {
+  color: var(--tone-grey);
+  cursor: default;
+}
+
+/* An unavailable button keeps its muted colour with the focus, so the focus shows as the border, also in the
+   menu of the jump screen, whose buttons have a border of their own. */
+.pixel-button[aria-disabled="true"]:focus-visible {
+  border-color: var(--tone-yellow);
+}
+
+/*
+ * Every choice answers the pointer the same way: pointed at, its text turns white and a frame lightens; pressed,
+ * a button or a box sinks by a pixel (a list opens instead, so it stays put). The keyboard's focus keeps the yellow
+ * frame.
+ */
+@media (hover: hover) {
+  .settings-check:hover input[type="checkbox"]:not(:focus-visible),
+  .pixel-select:hover:not(:focus-visible) {
+    border-color: var(--tone-grey);
+  }
+}
+
+:is(.pixel-button, .settings-check):active {
+  translate: 0 1px;
+}
+
+.pixel-button[aria-disabled="true"]:active {
+  translate: none;
+}
+
+/* The replays among the settings: the buttons as wide as the others, the boxes and fields under them. */
+.settings-group {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.flag-icon {
+  display: inline-block;
+  flex: none;
+  outline: 2px solid var(--panel);
+}
+
+/* Longer text in the pixel font: smaller, with generous leading and a readable line length. */
+.note {
+  margin: 0;
+  max-width: 60ch;
+  font-size: clamp(13px, 3.6vw, 16px);
+  line-height: 1.75;
+  letter-spacing: 0.02em;
+  color: var(--tone-grey);
+}
+
+/* A status note waits in the page for its text, so a screen reader hears it; while empty it takes no room. */
+.note[role="status"]:empty {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.error {
+  color: var(--danger);
+}
+
+.file-label {
+  position: relative;
+}
+
+.file-label input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/*
+ * The framed notes: the note under the button that could not close the tab, the notes of a new release and the
+ * notes of the replays. Framed, so they are seen; all set one way.
+ */
+.quit-note,
+.framed-note {
+  padding: 10px 12px;
+  border: 3px solid var(--tone-white);
+  color: var(--tone-white);
+}
+
+/*
+ * Where the frame has its full width the text fills it from edge to edge; the last line keeps to the left. The
+ * long words are divided at the end of a line, at the places the text itself marks (src/ui/typeset.ts), so the
+ * gaps between words stay close to a plain space in every browser.
+ */
+@media (min-width: 600px) {
+  .quit-note,
+  .framed-note {
+    text-align: justify;
+    text-align-last: left;
+  }
+}
+
+/* What did not work is framed in red. */
+.framed-note.error-frame {
+  border-color: var(--danger);
+}
+
+.note[tabindex="-1"]:focus-visible {
+  outline: 3px solid var(--tone-cursor);
+  outline-offset: 3px;
+}
+
+/*
+ * The screens in the jump picture's letters (fonts.css, "Telemark Screen"). Headings, section labels and everything
+ * one can choose are set in it, each role in its tone: the game's title and the screen titles yellow and larger,
+ * labels one does not click white, choices yellow, values (the K point, records, a setting's value) white. Longer
+ * text (notes, paragraphs, messages) stays in Silkscreen.
+ *
+ * Headings, section labels, choices and notes start at one edge (a frame shown with the focus stands before it),
+ * with a blank row before a section label.
+ */
+.screen
+  :is(
+    .title,
+    .screen-title,
+    h2,
+    legend,
+    dt,
+    .pixel-button,
+    .settings-check,
+    .settings-select,
+    .stepper-value,
+    .challenge-name
+  ) {
+  font-family: var(--font-screen);
+  font-size: var(--row-size);
+  font-weight: 400;
+  line-height: 1.5;
+  letter-spacing: 0;
+  text-shadow: none;
+}
+
+.screen :is(.title, .screen-title, .pixel-button, .hill-item-name, .settings-check, .settings-select) {
+  color: var(--tone-yellow);
+  font-palette: --tone-yellow;
+}
+
+.screen :is(h2, legend, dt, .hill-item-k, .hill-item-record, .stepper-value, .challenge-name) {
+  color: var(--tone-white);
+  font-palette: --tone-white;
+}
+
+/* What is pointed at or has the focus turns white, as the yellow of every choice cannot get any brighter. */
+.screen .pixel-button:focus-visible,
+.screen .file-label:focus-within {
+  color: var(--tone-white);
+  font-palette: --tone-white;
+}
+
+@media (hover: hover) {
+  .screen .pixel-button:hover,
+  .screen .settings-check:hover .hill-item-name {
+    color: var(--tone-white);
+    font-palette: --tone-white;
+  }
+}
+
+.screen .pixel-button[aria-disabled="true"] {
+  color: var(--tone-grey);
+  font-palette: --tone-grey;
+}
+
+/* Section labels: at the edge, a blank row before each, a step larger than the choices. */
+.screen :is(h2, .hill-section-title) {
+  margin: 1em 0 0;
+  font-size: var(--section-size);
+}
+
+/* A choice's frame (shown with the focus) sits half a character around its text. */
+.screen :is(.pixel-button) {
+  padding-inline: var(--row-pad);
+}
+
+/* Choices whose frame shows only with the focus: their text at the edge, the frame before it. */
+.screen :is(.menu, .settings-group) > .pixel-button,
+.screen > div > .pixel-button {
+  margin-left: calc(-1 * var(--row-outset));
+}
+
+/*
+ * Forced colours (Windows contrast themes) repaint every background with one system colour. The swatches are the
+ * colours being chosen, so they keep their own.
+ */
+@media (forced-colors: active) {
+  /* A contrast theme recolours the letters but not the shadow layer of a colour font: every place that asks for
+     the screen font gets the plain pixel font, which it shows in its own colours. Changing the token rather than
+     the rules keeps the later screens from bringing the colour font back. */
+  :root {
+    --font-screen: var(--font-body);
+  }
+
+  .swatch {
+    forced-color-adjust: none;
+  }
+
+  /* The box of the system, which a contrast theme knows how to show. */
+  .settings-check input[type="checkbox"] {
+    appearance: auto;
+  }
+
+  .settings-check input[type="checkbox"]::before {
+    display: none;
+  }
+
+  /* These controls show the focus by a change of colour, which a contrast theme replaces with its own. */
+  .pixel-button:focus-visible,
+  .file-label:focus-within,
+  .pause-button:focus-visible,
+  .held-veil:focus-visible .held-note,
+  .settings-check input[type="checkbox"]:focus-visible {
+    outline: 3px solid Highlight;
+    outline-offset: 2px;
+  }
+}
+
+/* The questions about data: a quiet frame, in the menu over its choices. */
+.consent-place:empty {
+  display: none;
+}
+
+.consent-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: min(100%, 560px);
+  padding: 12px;
+  border: 3px solid var(--tone-grey);
+  color: var(--tone-white);
+  font-size: 15px;
+  line-height: 1.6;
+  text-align: left;
+}
+
+.consent-bar p {
+  margin: 0;
+}
+
+.consent-bar fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.consent-bar legend {
+  padding: 0;
+  font-family: var(--font-screen);
+  font-size: var(--row-size);
+}
+
+/* Both answers look alike and are as easy to give. */
+.consent-answers {
+  display: flex;
+  gap: 24px;
+}
+
+.screen .consent-bar .pixel-button {
+  margin-left: calc(-1 * var(--row-outset));
+}
+
+.screen .consent-bar summary {
+  min-height: 44px;
+  align-content: center;
+  cursor: pointer;
+  color: var(--tone-yellow);
+  font-palette: --tone-yellow;
+}
+
+/* Above another screen, or where the game's screens failed: no page of its own, only the frame. */
+.screen.consent-host {
+  min-height: 0;
+  padding-bottom: 0;
+}

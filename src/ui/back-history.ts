@@ -2,14 +2,24 @@
 const HISTORY_SCREENS = [
   "menu",
   "hills",
+  "hill",
   "outfit",
   "howto",
   "install",
   "about",
+  "privacy",
+  "more",
   "settings",
   "replays",
+  "replay-full",
   "jump",
   "contest-setup",
+  "contest-resume",
+  "contest-replace",
+  "contest-leave",
+  "rival-edit",
+  "rival-outfit",
+  "team-edit",
   "contest",
   "contest-jump",
   "cup-standings",
@@ -101,10 +111,30 @@ export function showMove(
   if (next === "contest" && (previous === "contest-jump" || previous === "cup-standings" || previous === "cup-end")) {
     return below === "contest" ? { kind: "return", depth: depth - 1 } : { kind: "replace", depth };
   }
+  // Whatever follows the replace question takes its entry: a back returns to the setup under it, never to a
+  // question about a save that is gone.
+  if (previous === "contest-replace") return { kind: "replace", depth };
+  // A new setup opened over the resume screen takes its entry: a back leaves for the menu, not for the screen
+  // that led into it.
+  if (next === "contest-setup" && previous === "contest-resume") return { kind: "replace", depth };
+  // The podium after the final standings takes the standings' entry: the cup's board stays under them.
+  if (next === "cup-end" && previous === "cup-standings") return { kind: "replace", depth };
   // The challenge after one of its jumps or a replay opened there: back to the entry it was left from, or in place
   // of the jump, which a back must not open again.
   if (next === "challenge" && (previous === "challenge-jump" || previous === "jump")) {
     return below === "challenge" ? { kind: "return", depth: depth - 1 } : { kind: "replace", depth };
   }
   return { kind: "push", depth: depth + 1 };
+}
+
+/**
+ * The depth a screen left for the hills list steps back to: the nearest list below it when there is one (a jump
+ * stands between them), or the screen just below when the jump was opened from elsewhere. The finished jump is
+ * never left under the list for the next back to reopen.
+ */
+export function hillsDepthBelow(entries: readonly (HistoryScreen | undefined)[], depth: number): number {
+  for (let at = depth - 1; at >= 0; at--) {
+    if (entries[at] === "hills") return at;
+  }
+  return depth - 1;
 }

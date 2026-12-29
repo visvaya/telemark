@@ -6,7 +6,7 @@ import type { HillChoice } from "../game/hill-choice";
 import { MARK_FIRST_JUMP_FRAME, markOnce } from "../game/performance-marks";
 import { mouseGain, sensitivityGain } from "../game/sensitivity";
 import { tiltStep } from "../game/tilt-input";
-import type { TrainingJump } from "../game/training-session";
+import { nextJumpAllowed, type TrainingJump } from "../game/training-session";
 import type { JumpSimState } from "../sim/jump-sim";
 import { VIEW_HEIGHT_PX, drawJumpView, viewWidthFor, type Scenery } from "../render/jump-view";
 import { UI_TEXT } from "../text/ui-text";
@@ -26,10 +26,27 @@ import {
 import { createJumpSounds } from "./jump-sounds";
 import type { TiltReading } from "./use-steering";
 
+/** What the screen needs of the jump to show its result, record band and actions. */
+export interface JumpStatus {
+  /** The jump is over and the next one may start (the notes are up). */
+  ready: boolean;
+  /** The simulation has stopped. */
+  finished: boolean;
+  /** The phase of the jump (PHASE in the simulation), for what the touch areas show. */
+  phase: number;
+  newRecord: boolean;
+  previousRecordM: number | null;
+  previousRecordHolder: string | number | null;
+}
+
 interface JumpLoopOptions extends RunContext {
   hill: HillChoice;
+  /** Told when what the screen shows of the jump or its record changes. */
+  onJumpStatus: (status: JumpStatus) => void;
   tiltRef: RefObject<TiltReading>;
   pausedRef: RefObject<boolean>;
+  /** Whether another screen stands over the jump: it then takes no key. */
+  covered: boolean;
   /** Makes the jump wait for a click of the player's. */
   hold: () => void;
   pauseButtonRef: RefObject<HTMLElement | null>;
@@ -107,6 +124,7 @@ function drawFrame(picture: JumpPicture, hill: HillChoice, live: LiveProps, v: F
             paused: v.replay.paused,
             menuAtEnd: v.replay.origin === "original",
           },
+          ...(live.settings.replays.slider ? { replayCaption: false } : {}),
         }),
   });
 }
@@ -145,6 +163,7 @@ function inputHandlers(o: () => JumpLoopOptions, loop: ReturnType<typeof startRu
   return {
     interrupted: interrupt,
     paused: () => o().pausedRef.current,
+    covered: () => o().covered,
     mouseGain: () => mouseGain(o().live.settings.sensitivity.mouse),
     restart: runs.controls.restart,
     replaying: runs.replaying,
@@ -165,6 +184,41 @@ function inputHandlers(o: () => JumpLoopOptions, loop: ReturnType<typeof startRu
   };
 }
 
+/** What the screen shows of the jump at a frame: whether the next jump may start and what its record is. */
+function jumpStatusOf(
+  replaying: boolean,
+  jump: TrainingJump,
+  clock: number,
+  record: { newRecord: boolean; previousRecordM: number | null; previousRecordHolder?: string | number },
+): JumpStatus {
+  return {
+    ready: !replaying && nextJumpAllowed(jump.state.logic, clock),
+    finished: jump.state.logic.finished,
+    phase: jump.state.logic.phase,
+    newRecord: record.newRecord,
+    previousRecordM: record.previousRecordM,
+    previousRecordHolder: record.previousRecordHolder ?? null,
+  };
+}
+
+/** Tells the screen of a change of the jump's status, once per change; gives the key of what was told. */
+function tellStatus(shown: string, tell: (status: JumpStatus) => void, status: JumpStatus): string {
+  const key = JSON.stringify(status);
+  if (shown !== key) tell(status);
+  return key;
+}
+
+/** The measurements of the loop, when asked for, over its place on the page. */
+function meterFor(overlay: HTMLPreElement | null) {
+  if (!overlay) return null;
+  const shown = overlay;
+  return createJumpDiagnostics((text, stats) => {
+    shown.textContent = text;
+    // The same numbers for whoever reads them from the page, under the names the statistics have.
+    shown.dataset["stats"] = JSON.stringify(stats);
+  });
+}
+
 /**
  * Runs the training jumps on the hill: steps the simulation at its fixed rate from the player's input, draws
  * each frame, plays the sounds and reports each finished jump. Returns the refs of the elements it draws into,
@@ -178,6 +232,7 @@ export function useJumpLoop(options: JumpLoopOptions) {
   /** For the screen: always the same object, acting on the loop that runs at the time. */
   const [controls] = useState<JumpLoopControls>(() => ({
     restart: () => controlsRef.current.restart(),
+    toggleReplay: () => controlsRef.current.toggleReplay(),
     watchReplay: () => controlsRef.current.watchReplay(),
     endReplay: () => controlsRef.current.endReplay(),
     lastJump: () => controlsRef.current.lastJump(),
@@ -188,6 +243,7 @@ export function useJumpLoop(options: JumpLoopOptions) {
   useEffect(() => {
     latest.current = options;
   });
+  const shownStatus = useRef("");
   const { hill } = options;
 
   useEffect(() => {
@@ -199,14 +255,7 @@ export function useJumpLoop(options: JumpLoopOptions) {
     const input = o().inputRef.current;
     input.reset();
     // The measurements exist only when asked for; without them the loop reads no clock of its own.
-    const overlay = diagnosticsRef.current;
-    const meter = overlay
-      ? createJumpDiagnostics((text, stats) => {
-          overlay.textContent = text;
-          // The same numbers for whoever reads them from the page, under the names the statistics have.
-          overlay.dataset["stats"] = JSON.stringify(stats);
-        })
-      : null;
+    const meter = meterFor(diagnosticsRef.current);
     const sounds = createJumpSounds(
       () => o().soundRef.current,
       () => o().originalSounds,
@@ -270,12 +319,17 @@ export function useJumpLoop(options: JumpLoopOptions) {
       current.step(plan.steps);
       meter?.stepsEnd();
       const { over, clock } = current.settle(paused);
-      const { jump, newRecord, previousRecordM, ghost } = current.now();
-      publishProbe?.(jump.state);
+      const record = current.now();
+      shownStatus.current = tellStatus(
+        shownStatus.current,
+        o().onJumpStatus,
+        jumpStatusOf(runs.replaying(), record.jump, clock, record),
+      );
+      publishProbe?.(record.jump.state);
       const pause = pausedRef.current || document.hidden ? "menu" : view?.paused === true ? "toolbar" : null;
-      sounds.play(jump.state, newRecord, pause);
+      sounds.play(record.jump.state, record.newRecord, pause);
       meter?.drawBegin();
-      const v = { jump, newRecord, previousRecordM, ghost, over, clock, title, replay: view, ...lookOf(runs, live) };
+      const v = { ...record, over, clock, title, replay: view, ...lookOf(runs, live) };
       drawFrame(picture, hill, live, v);
       ctx.putImageData(picture.image, 0, 0);
       meter?.frameEnd(now, plan, paused);

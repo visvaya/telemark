@@ -7,10 +7,10 @@ const PORTRAIT_QUERY = "(orientation: portrait)";
 const LANDSCAPE_NOTE_MS = 8000;
 
 /**
- * A short note over the jump screen: what became of the motion sensor, or, on a touch screen held upright, a
- * suggestion to turn it, once per visit and only until it is turned. The game plays either way.
+ * The text of the short note over the jump screen: what became of the motion sensor, or, on a touch screen held
+ * upright, a suggestion to turn it, once per visit and only until it is turned. The game plays either way.
  */
-function useScreenNote(touch: boolean, jumping: boolean, tiltNote: string): string {
+export function useScreenNote(touch: boolean, jumping: boolean, tiltNote: string): string {
   const portrait = useMediaQuery(PORTRAIT_QUERY);
   const [suggesting, setSuggesting] = useState(true);
   useEffect(() => {
@@ -24,14 +24,13 @@ function useScreenNote(touch: boolean, jumping: boolean, tiltNote: string): stri
 }
 
 /**
- * The note over the jump screen. It stays mounted, so the suggestion is shown once per visit whatever the menu
- * does, and the live region exists before its text (screen readers miss a region added with its text).
+ * The note over the jump screen. It stays mounted while silent, so the live region exists before its text (screen
+ * readers miss a region added with its text).
  */
-export function ScreenNote(p: { touch: boolean; jumping: boolean; tiltNote: string; hidden: boolean }) {
-  const note = useScreenNote(p.touch, p.jumping, p.tiltNote);
+export function ScreenNote({ text }: { text: string }) {
   return (
     <p className="screen-note" role="status">
-      {p.hidden ? "" : note}
+      {text}
     </p>
   );
 }

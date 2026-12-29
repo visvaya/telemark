@@ -1,16 +1,18 @@
-import { Fragment, useEffect, useRef, useState, type ChangeEvent, type RefObject } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 import type { CompetitionKind } from "../game/competition";
-import { ORIGINAL_GAME_URL, SOURCE_CODE_URL, versionLabel } from "../game/version";
-import type { GameFiles } from "../storage/game-files-store";
+import { ORIGINAL_GAME_URL } from "../game/version";
+import { hillOfDay } from "../challenge/challenge-day";
+import { shownHillName } from "../game/hill-choice";
+import { ScreenFrame, versionBar } from "./screen-frame";
 import type { LanguageChoice } from "../storage/save-data";
 import { UI_TEXT } from "../text/ui-text";
 import { placeConsentBar } from "./consent-bar";
-import { OfflineNotice, Subtitle, UpdateCheck, UpdateNotice, useLastingWait } from "./offline-notice";
-import { LanguageFailedNote, LanguageFlag } from "./language-choice";
+import { UpdateNotice, useLastingWait } from "./offline-notice";
+import { LanguageChoice as LanguagePicker, LanguageFailedNote } from "./language-choice";
+import { MenuVersion, useMenuVersion, type MenuVersionView } from "./menu-version";
+import { UpdateDialog } from "./update-dialog";
 import { typeset } from "./typeset";
 import { useEntryFocus } from "./use-entry-focus";
-import { useFocusRescue } from "./use-focus-rescue";
-import { useNote } from "./use-note";
 import { TOUCH_QUERY, useMediaQuery } from "./use-media-query";
 import type { OfflineSupportView } from "./use-offline-state";
 
@@ -18,40 +20,6 @@ import type { OfflineSupportView } from "./use-offline-state";
 const onMac = (): boolean => navigator.platform.startsWith("Mac");
 /** A window that closes is gone before this; one that stays gets the note. */
 const QUIT_NOTE_AFTER_MS = 300;
-
-interface Props {
-  originalCount: number;
-  gameFiles: GameFiles;
-  /** A message shown as the screen appears, such as the game files kept from an earlier visit being unreadable. */
-  initialMessage?: { text: string; error: boolean } | null;
-  /** Whether chosen files are kept for the next visit (false: only until the page closes). */
-  filesRemembered: boolean;
-  /**
-   * Takes in the chosen files; gives back what to tell the player, or null when the files were removed meanwhile:
-   * there is nothing to tell.
-   */
-  onChooseFiles: (files: GameFiles) => Promise<{ text: string; error: boolean } | null>;
-  /** False when the browser would not remove the stored files. */
-  onForgetFiles: () => Promise<boolean>;
-  persistent: boolean;
-  /** Whether replays can be stored only for this visit: the browser store keeps failing. */
-  replaysNotStored: boolean;
-  /** Whether the game can start without a network, and the means to check for and install a new release. */
-  offline: OfflineSupportView;
-  /** Whether the address of the page asked for the diagnostics: the note about offline play then names errors. */
-  diagnostics: boolean;
-  /** Opens another screen of the game. */
-  onOpen: (
-    screen: "hills" | "contest-setup" | "challenge" | "replays" | "outfit" | "settings" | "howto" | "install" | "about",
-  ) => void;
-  /** The kept competitions, one of each kind at most. */
-  kept: readonly KeptContest[];
-  /** Goes on with the kept competition of the kind; gives back why it cannot instead. */
-  onResume: (kind: CompetitionKind) => string | null;
-  /** Whether the heading takes the keyboard focus when the screen appears. */
-  focusOnEntry: boolean;
-  language: LanguageSetting;
-}
 
 /** The language of the settings, as the header of the menu shows and changes it. */
 interface LanguageSetting {
@@ -61,265 +29,246 @@ interface LanguageSetting {
   onChange: (choice: LanguageChoice) => void;
 }
 
+/** A kept competition as the menu shows it: its kind and the short line that tells it. */
+interface KeptContest {
+  kind: CompetitionKind;
+  line: string;
+}
+
+/** A screen the menu opens, other than a competition setup, which carries its kind. */
+export type MenuScreenTarget =
+  | "hills"
+  | "challenge"
+  | "replays"
+  | "outfit"
+  | "settings"
+  | "howto"
+  | "more"
+  | "contest-setup"
+  | "contest-resume";
+
+interface Props {
+  /** A message shown as the screen appears, such as the game files kept from an earlier visit being unreadable. */
+  initialMessage?: { text: string; error: boolean } | null;
+  persistent: boolean;
+  /** Whether replays can be stored only for this visit: the browser store keeps failing. */
+  replaysNotStored: boolean;
+  /** Whether the game can start without a network, and the means to check for and install a new release. */
+  offline: OfflineSupportView;
+  /** Opens another screen of the game. */
+  onOpen: (screen: MenuScreenTarget, competitionKind?: CompetitionKind) => void;
+  /** The kept competitions, one of each kind at most. */
+  kept: readonly KeptContest[];
+  /** Whether the heading takes the keyboard focus when the screen appears. */
+  focusOnEntry: boolean;
+  language: LanguageSetting;
+  /** Whether "later" was chosen for the waiting release; the header still shows that it waits. */
+  updateDeferred: boolean;
+  onDeferUpdate: () => void;
+}
+
 /** The single-file page fetches nothing, so it offers nothing that needs the server. */
 const SERVER_REACHABLE = import.meta.env.MODE !== "single-file";
 
-/** The choices at the top of the menu, in order, with what each opens. */
-const FIRST_CHOICES = [
-  ["contest-setup", "competition"],
-  ["challenge", "challenge"],
-  ["hills", "training"],
-  ["replays", "replays"],
-  ["outfit", "outfit"],
-  ["settings", "settings"],
-  ["howto", "howTo"],
-] as const;
-
-async function bytesOf(files: readonly File[], name: string): Promise<Uint8Array | undefined> {
-  const file = files.find((f) => f.name.toLowerCase() === name);
-  return file ? new Uint8Array(await file.arrayBuffer()) : undefined;
+/** The bottom bar of the menu: the hill of the challenge where there is one, else the version. */
+function menuBottom(hill: ReturnType<typeof hillOfDay>): { name: string; value: string } {
+  if (!SERVER_REACHABLE) return versionBar();
+  return { name: UI_TEXT.screenBar.hillOfDay, value: UI_TEXT.hillLabel(shownHillName(hill), hill.kPointM) };
 }
 
-/**
- * The name of the game with the choice of its language, its version with the check for a new one, the game it
- * follows, and the note of a waiting release.
- */
+interface MenuEntry {
+  key: string;
+  label: string;
+  second?: string;
+  primary?: boolean;
+  onPress: () => void;
+}
+
+/** The name of the game, the language, the version and the game this one follows. */
 function MenuHeader({
   headingRef,
-  offline: { state, updates },
+  version,
   language,
 }: {
   headingRef: RefObject<HTMLHeadingElement | null>;
-  offline: OfflineSupportView;
+  version: MenuVersionView;
   language: LanguageSetting;
 }) {
-  // The same moment the note of a waiting release appears: from then on the note alone says it.
-  const noteShown = useLastingWait(state?.updateWaiting === true);
-  const version = versionLabel();
   return (
-    <header>
-      <div className="title-line">
-        <h1 className="title" tabIndex={-1} ref={headingRef}>
-          {UI_TEXT.appName}
-        </h1>
-        <LanguageFlag value={language.value} onChange={language.onChange} />
-      </div>
-      {language.failed && <LanguageFailedNote />}
-      {updates ? (
-        <UpdateCheck version={version} updates={updates} noteShown={noteShown} failures={state?.updateFailures ?? 0} />
-      ) : (
-        <Subtitle version={version} />
-      )}
-      <p className="note homage">
+    <header className="menu-header">
+      <MenuVersion view={version} />
+      <LanguagePicker value={language.value} onChange={language.onChange} />
+      <h1 className="title" tabIndex={-1} ref={headingRef}>
+        {UI_TEXT.appName}
+      </h1>
+      <p className="menu-homage">
         {UI_TEXT.menu.homage.before}
         <a href={ORIGINAL_GAME_URL} target="_blank" rel="noopener noreferrer">
           {UI_TEXT.menu.homage.original}
         </a>
         {UI_TEXT.menu.homage.after}
       </p>
-      <UpdateNotice state={state} updates={updates} />
     </header>
   );
 }
 
-/** The foot of the menu: the link to the source code, in a new tab. */
-function SourceLink() {
-  return (
-    <footer className="menu-footer">
-      <a className="note" href={SOURCE_CODE_URL} target="_blank" rel="noopener noreferrer">
-        {UI_TEXT.menu.sourceCode}
-      </a>
-    </footer>
-  );
-}
-
-/** A kept competition as the menu shows it: its kind and the line that tells it. */
-interface KeptContest {
-  kind: CompetitionKind;
-  line: string;
-}
-
-/**
- * The buttons that resume the kept competitions, each with the line that tells it under it; a refusal goes to
- * `onRefused`. The buttons name the kind only while there are two to tell apart.
- */
-function ResumeChoices({
-  kept,
-  onResume,
-  onRefused,
+/** The notes under the menu rows: consent questions, warnings, the hint after quit and the update check. */
+function MenuMessages({
+  languageFailed,
+  persistent,
+  replaysNotStored,
+  shown,
+  quitRefused,
+  quitNoteRef,
+  version,
+  offline,
 }: {
-  kept: readonly KeptContest[];
-  onResume: (kind: CompetitionKind) => string | null;
-  onRefused: (text: string) => void;
+  languageFailed: boolean;
+  persistent: boolean;
+  replaysNotStored: boolean;
+  shown: { text: string; error: boolean } | null;
+  quitRefused: boolean;
+  quitNoteRef: RefObject<HTMLParagraphElement | null>;
+  version: MenuVersionView;
+  offline: OfflineSupportView;
 }) {
   return (
-    <>
-      {kept.map(({ kind, line }) => (
-        <Fragment key={kind}>
-          <button
-            type="button"
-            className="pixel-button"
-            aria-describedby={`kept-contest-${kind}`}
-            onClick={() => {
-              const refused = onResume(kind);
-              if (refused !== null) onRefused(refused);
-            }}
-          >
-            {kept.length > 1 ? UI_TEXT.menu.resumeCompetitionOf[kind] : UI_TEXT.menu.resumeCompetition}
-          </button>
-          <p className="note" id={`kept-contest-${kind}`}>
-            {line}
-          </p>
-        </Fragment>
-      ))}
-    </>
-  );
-}
-
-/** The button that closes the game's window and, where the browser refuses, the note that says how to close the tab. */
-function QuitChoice() {
-  const [quitRefused, setQuitRefused] = useState(false);
-  const quitNoteRef = useRef<HTMLParagraphElement>(null);
-  // The note takes the focus, so it is not missed: the eyes are on the button that was just pressed.
-  useEffect(() => {
-    if (quitRefused) quitNoteRef.current?.focus();
-  }, [quitRefused]);
-  /**
-   * Closes the window of the game. A browser lets a page do that only for a window it has nowhere to go back
-   * in (the installed game, a tab opened for it); where it refuses, the player is told how to close the tab.
-   */
-  const quit = () => {
-    globalThis.close();
-    globalThis.setTimeout(() => setQuitRefused(true), QUIT_NOTE_AFTER_MS);
-  };
-  return (
-    <>
-      <button type="button" className="pixel-button" onClick={quit}>
-        {UI_TEXT.menu.quit}
-      </button>
+    <div className="menu-messages">
+      <div className="consent-place" ref={placeConsentBar} />
+      {languageFailed && <LanguageFailedNote />}
+      {!persistent && <p className="note error">{UI_TEXT.menu.notPersistent}</p>}
+      {replaysNotStored && <p className="note error">{UI_TEXT.menu.replaysNotStored}</p>}
+      {shown !== null && (
+        <p className={shown.error ? "note error" : "note"} role="status">
+          {shown.text}
+        </p>
+      )}
       {quitRefused && (
         <p className="note quit-note" role="status" tabIndex={-1} ref={quitNoteRef}>
           {typeset(UI_TEXT.menu.quitRefused(onMac()))}
         </p>
       )}
-    </>
+      <div aria-live="polite">
+        {version.answer !== null && <p className={version.answerError ? "note error" : "note"}>{version.answer}</p>}
+      </div>
+      <UpdateNotice state={offline.state} updates={offline.updates} showWaiting={false} />
+    </div>
   );
 }
 
 export function MenuScreen({
-  originalCount,
-  gameFiles,
   initialMessage = null,
-  filesRemembered,
-  onChooseFiles,
-  onForgetFiles,
   persistent,
   replaysNotStored,
   offline,
-  diagnostics,
   onOpen,
   kept,
-  onResume,
   focusOnEntry,
   language,
+  updateDeferred,
+  onDeferUpdate,
 }: Props) {
   const headingRef = useRef<HTMLHeadingElement>(null);
+  const quitNoteRef = useRef<HTMLParagraphElement>(null);
   useEntryFocus(headingRef, focusOnEntry);
   const touch = useMediaQuery(TOUCH_QUERY);
-  const [message, setMessage] = useNote<{ text: string; error: boolean } | null>(null);
-  // The game files kept from an earlier visit load after the menu first appears; until another message replaces it,
-  // their message is shown like one the menu set itself.
-  const shown = message ?? initialMessage;
-  const filesInputRef = useRef<HTMLInputElement>(null);
-  const rescueFocus = useFocusRescue();
+  const shown = initialMessage;
+  const [quitRefused, setQuitRefused] = useState(false);
+  useEffect(() => {
+    if (quitRefused) quitNoteRef.current?.focus();
+  }, [quitRefused]);
+  const waiting = useLastingWait(offline.state?.updateWaiting === true);
+  const offlineWaiting = offline.state?.updateWaiting === true;
+  // Pressing the version line opens the dialog by hand; once closed, "later" keeps it closed.
+  const [openedByHand, setOpenedByHand] = useState(false);
+  const dialogOpen = offlineWaiting && (openedByHand || (waiting && !updateDeferred));
+  const versionControl = useMenuVersion(offline, waiting, () => setOpenedByHand(true));
+  const [dayHill] = useState(() => hillOfDay(Date.now()));
 
-  const onFiles = async (e: ChangeEvent<HTMLInputElement>) => {
-    const input = e.currentTarget;
-    const files = Array.from(input.files ?? []);
-    // The same files chosen again must still raise a change.
-    input.value = "";
-    if (files.length === 0) return;
-    const chosen = await Promise.all([bytesOf(files, "dsj.exe"), bytesOf(files, "dsj.dat")]).catch(() => null);
-    if (chosen === null) {
-      setMessage({ text: UI_TEXT.fileNotRead, error: true });
-      return;
-    }
-    const [exe, dat] = chosen;
-    // Files may come one at a time (some pickers allow only one), so new ones join those chosen before.
-    const told = await onChooseFiles({ ...(exe ? { exe } : {}), ...(dat ? { dat } : {}) });
-    if (told !== null) setMessage(told);
+  /** Closes the dialog of a waiting release and leaves its sign in the header. */
+  const closeDialog = () => {
+    setOpenedByHand(false);
+    onDeferUpdate();
   };
-
+  const quit = () => {
+    globalThis.close();
+    globalThis.setTimeout(() => setQuitRefused(true), QUIT_NOTE_AFTER_MS);
+  };
+  const lineOf = (kind: CompetitionKind) => kept.find((entry) => entry.kind === kind)?.line;
+  const primaryKind: CompetitionKind =
+    kept.some((entry) => entry.kind === "individual") || !kept.some((entry) => entry.kind === "team")
+      ? "individual"
+      : "team";
+  const chooseCompetition = (kind: CompetitionKind) => {
+    onOpen(lineOf(kind) === undefined ? "contest-setup" : "contest-resume", kind);
+  };
+  const competitionEntry = (kind: CompetitionKind): MenuEntry => {
+    const line = lineOf(kind);
+    return {
+      key: kind,
+      label: UI_TEXT.competition.kinds[kind],
+      ...(line === undefined ? {} : { second: line }),
+      ...(kind === primaryKind ? { primary: true } : {}),
+      onPress: () => chooseCompetition(kind),
+    };
+  };
+  const entries: MenuEntry[] = [
+    ...(SERVER_REACHABLE
+      ? [{ key: "challenge", label: UI_TEXT.menu.challenge, onPress: () => onOpen("challenge") }]
+      : []),
+    competitionEntry("individual"),
+    competitionEntry("team"),
+    { key: "training", label: UI_TEXT.menu.training, onPress: () => onOpen("hills") },
+    { key: "replays", label: UI_TEXT.menu.replays, onPress: () => onOpen("replays") },
+    { key: "outfit", label: UI_TEXT.menu.outfit, onPress: () => onOpen("outfit") },
+    { key: "howto", label: UI_TEXT.menu.howTo, onPress: () => onOpen("howto") },
+    { key: "settings", label: UI_TEXT.menu.settings, onPress: () => onOpen("settings") },
+    { key: "more", label: UI_TEXT.menu.more, onPress: () => onOpen("more") },
+    ...(!touch ? [{ key: "quit", label: UI_TEXT.menu.quit, onPress: quit }] : []),
+  ];
+  const bottom = menuBottom(dayHill);
   return (
-    <main className="screen">
-      <MenuHeader headingRef={headingRef} offline={offline} language={language} />
-      <hr className="rule" />
-      <div className="consent-place" ref={placeConsentBar} />
-      <nav className="menu" aria-label={UI_TEXT.menu.navigation}>
-        <h2>{UI_TEXT.menu.navigation}</h2>
-        <ResumeChoices kept={kept} onResume={onResume} onRefused={(text) => setMessage({ text, error: true })} />
-        {FIRST_CHOICES.filter(([kind]) => kind !== "challenge" || SERVER_REACHABLE).map(([kind, label]) => (
-          <button key={kind} type="button" className="pixel-button" onClick={() => onOpen(kind)}>
-            {UI_TEXT.menu[label]}
-          </button>
-        ))}
-        {/* Also in the installed game: the screen tells the room the game takes and how to remove it. */}
-        <button type="button" className="pixel-button" onClick={() => onOpen("install")}>
-          {UI_TEXT.menu.install}
-        </button>
-        <button type="button" className="pixel-button" onClick={() => onOpen("about")}>
-          {UI_TEXT.menu.about}
-        </button>
-        <label className="pixel-button file-label">
-          {UI_TEXT.menu.loadFiles}
-          {/* No accept filter: iOS does not know .dat and greys such files out. The names are checked instead. */}
-          <input type="file" multiple ref={filesInputRef} onChange={(e) => void onFiles(e)} />
-        </label>
-        {!touch && <QuitChoice />}
-      </nav>
-      <p className="note">{UI_TEXT.menu.filesHelp}</p>
-      {(gameFiles.exe ?? gameFiles.dat) && (
-        <div className="files-status">
-          <p className="note">
-            {originalCount > 0 && UI_TEXT.menu.originalCount(originalCount)}
-            {filesRemembered
-              ? UI_TEXT.menu.filesRemembered(gameFiles.exe !== undefined, gameFiles.dat !== undefined)
-              : UI_TEXT.menu.filesNotRemembered}
-          </p>
-          {filesRemembered && (
-            <button
-              type="button"
-              className="pixel-button small-button"
-              onClick={() => {
-                // The button goes with the files it forgets: the focus goes to the choice of new ones.
-                rescueFocus(() => filesInputRef.current);
-                void onForgetFiles().then((removed) =>
-                  setMessage({
-                    text: removed ? UI_TEXT.menu.filesForgotten : UI_TEXT.menu.filesNotForgotten,
-                    error: !removed,
-                  }),
-                );
-              }}
-            >
-              {UI_TEXT.menu.forgetFiles}
-            </button>
-          )}
-        </div>
+    <>
+      <div className="menu-root" inert={dialogOpen}>
+        <ScreenFrame
+          className="menu-screen"
+          header={<MenuHeader headingRef={headingRef} version={versionControl} language={language} />}
+          bottom={bottom}
+        >
+          <div className="menu-wrap">
+            <nav className="menu" aria-label={UI_TEXT.menu.navigation}>
+              {entries.map((entry) => (
+                <button
+                  key={entry.key}
+                  type="button"
+                  className={
+                    entry.primary === true ? "row pixel-button menu-row main-action" : "row pixel-button menu-row"
+                  }
+                  onClick={entry.onPress}
+                >
+                  <span className="row-text">
+                    <span className="row-label">{entry.label}</span>
+                    {entry.second !== undefined && <span className="row-second">{entry.second}</span>}
+                  </span>
+                </button>
+              ))}
+            </nav>
+            <MenuMessages
+              languageFailed={language.failed}
+              persistent={persistent}
+              replaysNotStored={replaysNotStored}
+              shown={shown}
+              quitRefused={quitRefused}
+              quitNoteRef={quitNoteRef}
+              version={versionControl}
+              offline={offline}
+            />
+          </div>
+        </ScreenFrame>
+      </div>
+      {dialogOpen && offline.state?.updateWaiting === true && (
+        <UpdateDialog state={offline.state} updates={offline.updates} onClose={closeDialog} />
       )}
-      {!persistent && <p className="note error">{UI_TEXT.menu.notPersistent}</p>}
-      {replaysNotStored && <p className="note error">{UI_TEXT.menu.replaysNotStored}</p>}
-      {shown && (
-        <p className={shown.error ? "note error" : "note"} role="status">
-          {shown.text}
-        </p>
-      )}
-      <OfflineNotice
-        state={offline.state}
-        onRetry={offline.updates?.retryReadiness}
-        onReinstall={offline.updates?.reinstall}
-        diagnostics={diagnostics}
-      />
-      <SourceLink />
-    </main>
+    </>
   );
 }

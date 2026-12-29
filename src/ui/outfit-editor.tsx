@@ -1,4 +1,4 @@
-import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type RefObject } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { OWN_HILLS } from "../game/hill-choice";
 import { OUTFIT_PARTS, type Outfit, type OutfitPart } from "../game/outfit";
 import { previewFlightState } from "../game/outfit-preview";
@@ -6,46 +6,15 @@ import { FrameBuffer } from "../render/frame-buffer";
 import { drawJumperPreview } from "../render/jump-view";
 import { OUTFIT_SWATCHES } from "../render/palette";
 import { UI_TEXT } from "../text/ui-text";
-import { previewStacked } from "./outfit-layout";
+import { TeamMarker } from "./team-marker";
 
 const PREVIEW_WIDTH_PX = 84;
 const PREVIEW_HEIGHT_PX = 48;
 
-/**
- * The swatches in two halves that each stay in one row: the colours fill one row when it has room for all of
- * them, and two even rows when not, never leaving a lone swatch in a row of its own.
- */
-const SWATCH_HALF = Math.ceil(OUTFIT_SWATCHES.length / 2);
 const SWATCHES = OUTFIT_SWATCHES.map((rgb, i) => ({ rgb, i }));
-const SWATCH_HALVES = [SWATCHES.slice(0, SWATCH_HALF), SWATCHES.slice(SWATCH_HALF)];
 
 function css([r, g, b]: readonly [number, number, number]): string {
   return `rgb(${r} ${g} ${b})`;
-}
-
-/**
- * Whether the preview has a line of its own because it does not fit beside the colours. The flex layout decides
- * that from the sizes of both, so it is read from the page after each change of the editor's size, before the
- * browser paints, and the preview never shows in the wrong place.
- */
-function usePreviewStacked(
-  editorRef: RefObject<HTMLDivElement | null>,
-  rowsRef: RefObject<HTMLDivElement | null>,
-  previewRef: RefObject<HTMLCanvasElement | null>,
-): boolean {
-  const [stacked, setStacked] = useState(false);
-  useLayoutEffect(() => {
-    const measure = () => {
-      const rows = rowsRef.current?.getBoundingClientRect();
-      const preview = previewRef.current?.getBoundingClientRect();
-      if (rows && preview) setStacked(previewStacked(rows, preview));
-    };
-    measure();
-    const observer = new ResizeObserver(measure);
-    if (editorRef.current) observer.observe(editorRef.current);
-    return () => observer.disconnect();
-  }, [editorRef, rowsRef, previewRef]);
-  return stacked;
 }
 
 interface Props {
@@ -55,14 +24,19 @@ interface Props {
   swatchLabel?: (part: OutfitPart, colour: number) => string;
   /** The name of the preview picture. */
   previewLabel?: string;
+  /** Whether the part chosen carries the screen's cursor frame (the screen itself; not an editor inside another). */
+  mainAction?: boolean;
+  /** A note under the preview, shown on the screen of its own. */
+  note?: string;
 }
 
-/** The colours of the five parts of an outfit, each of twelve swatches, beside the preview of the jumper. */
-export function OutfitEditor({ outfit, onChange, swatchLabel, previewLabel }: Props) {
+/**
+ * The five parts of an outfit, the chosen one's twelve colours in two rows of six, and the preview of the jumper.
+ * The colours are radio buttons of the chosen part, so the keyboard and a screen reader choose them as any group.
+ */
+export function OutfitEditor({ outfit, onChange, swatchLabel, previewLabel, mainAction = false, note }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const editorRef = useRef<HTMLDivElement>(null);
-  const rowsRef = useRef<HTMLDivElement>(null);
-  const stacked = usePreviewStacked(editorRef, rowsRef, canvasRef);
+  const [part, setPart] = useState<OutfitPart>(OUTFIT_PARTS[0]);
   const group = useId();
   const hill = OWN_HILLS[0];
   const flight = useMemo(() => (hill ? previewFlightState(hill) : null), [hill]);
@@ -75,48 +49,73 @@ export function OutfitEditor({ outfit, onChange, swatchLabel, previewLabel }: Pr
     ctx.putImageData(new ImageData(fb.bytes, PREVIEW_WIDTH_PX, PREVIEW_HEIGHT_PX), 0, 0);
   }, [hill, flight, outfit]);
 
-  const swatchName = (part: OutfitPart, i: number): string => swatchLabel?.(part, i) ?? UI_TEXT.outfit.swatch[i] ?? "";
+  const swatchName = (which: OutfitPart, i: number): string =>
+    swatchLabel?.(which, i) ?? UI_TEXT.outfit.swatch[i] ?? "";
+  const chosen = outfit[part];
   return (
-    <div className={stacked ? "outfit-editor stacked" : "outfit-editor"} ref={editorRef}>
-      <div className="outfit-rows" ref={rowsRef}>
-        {OUTFIT_PARTS.map((part) => (
-          <fieldset key={part} className="outfit-row">
-            <legend>{UI_TEXT.outfit.part[part]}</legend>
-            <div className="swatches">
-              {SWATCH_HALVES.map((half) => (
-                <div key={half[0]?.i} className="swatch-half">
-                  {half.map(({ rgb, i }) => {
-                    return (
-                      <label
-                        key={css(rgb)}
-                        className={outfit[part] === i ? "swatch swatch-chosen" : "swatch"}
-                        style={{ background: css(rgb) }}
-                      >
-                        <input
-                          type="radio"
-                          className="sr-only"
-                          name={`${group}-${part}`}
-                          checked={outfit[part] === i}
-                          onChange={() => onChange({ ...outfit, [part]: i })}
-                        />
-                        <span className="sr-only">{swatchName(part, i)}</span>
-                      </label>
-                    );
-                  })}
-                </div>
-              ))}
-            </div>
-          </fieldset>
-        ))}
+    <div className="outfit-editor">
+      <div className="outfit-controls">
+        <div className="outfit-parts">
+          {OUTFIT_PARTS.map((each) => {
+            const rgb = OUTFIT_SWATCHES[outfit[each]];
+            const classes = ["row", "outfit-part"];
+            if (each === part) classes.push("outfit-part-chosen");
+            if (mainAction && each === part) classes.push("main-action");
+            return (
+              <button
+                key={each}
+                type="button"
+                className={classes.join(" ")}
+                aria-pressed={each === part}
+                onClick={() => setPart(each)}
+              >
+                <span className="row-main">
+                  <span
+                    className="outfit-part-colour"
+                    style={rgb === undefined ? undefined : { background: css(rgb) }}
+                    aria-hidden="true"
+                  />
+                  <span>{UI_TEXT.outfit.part[each]}</span>
+                  <TeamMarker />
+                </span>
+                <span className="row-value">{UI_TEXT.outfit.swatch[outfit[each]] ?? ""}</span>
+              </button>
+            );
+          })}
+        </div>
+        <fieldset className="outfit-colours" aria-label={UI_TEXT.outfit.colourOf(UI_TEXT.outfit.part[part])}>
+          <div className="swatches">
+            {SWATCHES.map(({ rgb, i }) => (
+              <label
+                key={i}
+                className={chosen === i ? "swatch swatch-chosen" : "swatch"}
+                style={{ background: css(rgb) }}
+              >
+                <input
+                  type="radio"
+                  className="sr-only"
+                  name={`${group}-${part}`}
+                  checked={chosen === i}
+                  onChange={() => onChange({ ...outfit, [part]: i })}
+                />
+                <span className="sr-only">{swatchName(part, i)}</span>
+                {chosen === i && <span className="swatch-inside" aria-hidden="true" />}
+              </label>
+            ))}
+          </div>
+        </fieldset>
       </div>
-      <canvas
-        ref={canvasRef}
-        className="outfit-preview"
-        width={PREVIEW_WIDTH_PX}
-        height={PREVIEW_HEIGHT_PX}
-        role="img"
-        aria-label={previewLabel ?? UI_TEXT.outfit.preview}
-      />
+      <div className="outfit-preview-block">
+        <canvas
+          ref={canvasRef}
+          className="outfit-preview"
+          width={PREVIEW_WIDTH_PX}
+          height={PREVIEW_HEIGHT_PX}
+          role="img"
+          aria-label={previewLabel ?? UI_TEXT.outfit.preview}
+        />
+        {note !== undefined && <p className="note outfit-note">{note}</p>}
+      </div>
     </div>
   );
 }

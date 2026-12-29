@@ -60,6 +60,7 @@ export function usePauseMenu() {
 
   const setPanel = useCallback((next: MenuPanel) => setState((state) => ({ ...state, panel: next })), []);
   const openMenu = useCallback(() => setState({ open: true, panel: "menu" }), []);
+  const openPanel = useCallback((next: MenuPanel) => setState({ open: true, panel: next }), []);
   const escapeMenu = useCallback(() => setState(afterEscape), []);
   /** At once, so no frame of the jump runs without the player's hands on it. */
   const hold = useCallback(() => {
@@ -78,6 +79,7 @@ export function usePauseMenu() {
     panel,
     setPanel,
     openMenu,
+    openPanel,
     escapeMenu,
     closeMenu,
     held,
