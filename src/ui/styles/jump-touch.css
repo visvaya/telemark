@@ -474,11 +474,3 @@
     padding-bottom: calc(148px + var(--safe-bottom));
   }
 }
-
-@media (forced-colors: active) {
-  .touch-extra-button:focus-visible,
-  .touch-pad:focus-visible {
-    outline: 3px solid Highlight;
-    outline-offset: 2px;
-  }
-}
