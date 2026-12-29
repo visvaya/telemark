@@ -517,6 +517,13 @@ test("the dialog of a waiting release closes with the cross, Escape or later, an
   await button(running, UPDATE_CHECK.button).click();
   const dialog = updateDialog(running);
   await expect(dialog).toBeVisible();
+  // Keys of the dialog do not scroll the inert menu behind it.
+  await running.setViewportSize({ width: 1280, height: 300 });
+  const menuScroll = running.locator(".menu-screen");
+  expect(await menuScroll.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true);
+  await running.keyboard.press("End");
+  expect(await menuScroll.evaluate((el) => el.scrollTop)).toBe(0);
+  await running.setViewportSize({ width: 1280, height: 720 });
   // The focus went into the dialog and stays there, round and round with Tab.
   const inside = () => running.evaluate(() => document.activeElement?.closest('[role="dialog"]') !== null);
   expect(await inside(), "focus in the dialog").toBe(true);

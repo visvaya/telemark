@@ -66,7 +66,7 @@ function KeptData({ challenge }: { challenge: Challenge }) {
 export function OfflineContent(props: {
   onRetry: () => void;
   onTraining: () => void;
-  onBack: () => void;
+  onBack?: (() => void) | undefined;
   pending: boolean;
 }) {
   return (
@@ -85,9 +85,11 @@ export function OfflineContent(props: {
         <button type="button" className="row pixel-button" onClick={props.onTraining}>
           {UI_TEXT.menu.training}
         </button>
-        <button type="button" className="row pixel-button" onClick={props.onBack}>
-          {UI_TEXT.back}
-        </button>
+        {props.onBack !== undefined && (
+          <button type="button" className="row pixel-button" onClick={props.onBack}>
+            {UI_TEXT.back}
+          </button>
+        )}
       </div>
       <div role="status">{props.pending && <p className="note">{T().loading}</p>}</div>
     </div>
@@ -192,7 +194,6 @@ export function TableOnlyFallback(p: {
             p.view.reload();
           }}
           onTraining={p.onTraining}
-          onBack={p.onBack}
         />
       ) : (
         <TableMessages

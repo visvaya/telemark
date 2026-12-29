@@ -50,7 +50,8 @@ import { useChallenge } from "./use-challenge";
 import { screenTitle } from "./screen-title";
 import type { OriginalSoundFiles } from "./settings-controls";
 import { SettingsScreen } from "./settings-screen";
-import { setFold, type SettingsSection } from "./settings-folds";
+import { setFold } from "./folds";
+import type { SettingsSection } from "./settings-folds";
 import { useOfflineState } from "./use-offline-state";
 import type { UpdateControls } from "./use-offline-state";
 import { usePageSounds, type PageSounds } from "./use-sound-engine";
@@ -71,7 +72,15 @@ import { contestJumpScreen } from "./contest-jump-screen";
 import { useContestFlow } from "./use-contest-flow";
 import type { Screen } from "./app-screen";
 import { CONTEST_FILE_MAX_BYTES, readContestFile } from "../storage/contest-file";
-import { BASE_ENTRY, backMove, historyState, readHistoryState, showMove, type HistoryScreen } from "./back-history";
+import {
+  BASE_ENTRY,
+  backMove,
+  hillsDepthBelow,
+  historyState,
+  readHistoryState,
+  showMove,
+  type HistoryScreen,
+} from "./back-history";
 
 interface SideProps {
   kind: "howto" | "install" | "about" | "settings";
@@ -176,6 +185,18 @@ function useBackHistory(display: (next: Screen) => void) {
 
   const show = (next: Screen, replaceEntry = false) => {
     settle();
+    // Not keeping a jump that found no room goes back to the hills list, stepping over the finished jump: the list
+    // under it when there is one, or the screen just under the jump when there is none.
+    if (!replaceEntry && current.current.kind === "replay-full" && next.kind === "hills") {
+      const target = hillsDepthBelow(entries.current, depth.current);
+      if (target >= 0 && target < depth.current) {
+        entries.current[target] = next.kind;
+        pending.current = target;
+        globalThis.history.go(target - depth.current);
+        turnTo(next);
+        return;
+      }
+    }
     const move = replaceEntry
       ? { kind: "replace" as const, depth: depth.current }
       : showMove(current.current.kind, next.kind, depth.current, entries.current[depth.current - 1]);

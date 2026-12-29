@@ -139,6 +139,23 @@ test("keeping a jump with a full shelf on training deletes the oldest, keeps it,
   await expect(page.getByRole("heading", { name: "Nie ma już miejsca" })).toHaveCount(0);
 });
 
+test("not saving a jump from a full shelf goes back to the hills list, and back does not open the jump", async ({
+  page,
+  traits,
+}) => {
+  await seedFullShelf(page);
+  await openJumpFromStart(page, traits);
+  await playCleanJump(page, traits);
+  await openJumpControls(page, traits);
+  await press(button(page, TEXT.keepLast), traits);
+  await expect(page.getByRole("heading", { name: "Nie ma już miejsca" })).toBeVisible();
+  await press(button(page, UI_TEXT.replays.dontSave), traits);
+  await expect(page.getByRole("heading", { name: TEXT.hillListTitle })).toBeVisible();
+  await page.goBack();
+  await expect(page.getByRole("heading", { name: TEXT.menuHeading })).toBeVisible();
+  await expect(jumpCanvas(page)).toHaveCount(0);
+});
+
 test("a full shelf where deleting the oldest would not be enough does not offer to delete them", async ({
   page,
   traits,

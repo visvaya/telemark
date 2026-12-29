@@ -139,7 +139,10 @@ export function useReplayFullScreen(
         jump={unsaved.jump}
         shelf={replays.shelf}
         onChangeShelf={replays.change}
-        onDontSave={() => leaveFull({ kind: "hills" })}
+        onDontSave={() => {
+          setUnsaved(null);
+          show({ kind: "hills" });
+        }}
         onDeleted={() => {
           const outcome = replays.keepJump(unsaved.hill, unsaved.jump);
           if (outcome.refused === null) leaveFull({ kind: "replays" });

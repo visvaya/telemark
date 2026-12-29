@@ -69,7 +69,9 @@ function resultModel(challenge: Challenge, table: DayTable | null, day: string, 
   const own = onDay?.rows.find((row) => row.own);
   const last = lastOn(challenge, day);
   const sent = challenge.sending.at === "sent" && challenge.sending.day === day ? challenge.sending.result : null;
-  const attemptsLeft = sent?.attemptsLeft ?? onDay?.attemptsLeft ?? CHALLENGE.ATTEMPTS_PER_DAY;
+  // A table loaded again may know of attempts used elsewhere since the jump was sent: the lower count wins.
+  const counts = [sent?.attemptsLeft, onDay?.attemptsLeft].filter((count): count is number => count !== undefined);
+  const attemptsLeft = counts.length === 0 ? CHALLENGE.ATTEMPTS_PER_DAY : Math.min(...counts);
   const rows = attemptRowsOf(challenge, day, attemptsLeft);
   const candidates: JumpResultLike[] = rows.map((row) => row.result);
   if (own !== undefined) candidates.push(own);
@@ -119,6 +121,8 @@ interface Props {
   onJump: (hill: HillChoice, attempt: OpenAttempt, name: string) => void;
   /** Whether a new attempt can start from the result: the day shown is today. */
   canStart: boolean;
+  /** Asks the day's table again, as the day's own screen does when a start is refused for the table being stale. */
+  onReloadTable: () => void;
   /** Leaves the result for the day's screen: the name, the calendar and the player's data. */
   onDismiss: () => void;
   onTable: () => void;
@@ -177,15 +181,16 @@ export function StartAttemptButton(p: {
   );
 }
 
-/** Copies the result to the clipboard, or says that it could not. */
-function CopyResult({ text }: { text: string }) {
-  const [note, setNote] = useState("");
+/** Copies the result to the clipboard, or says that it could not; the note clears when the next action starts. */
+function CopyResult({ text, note, onNote }: { text: string; note: string; onNote: (note: string) => void }) {
   const copy = async () => {
+    // Empty first, so that the same word after a second press is said again.
+    onNote("");
     try {
       await navigator.clipboard.writeText(text);
-      setNote(T().resultCopied);
+      onNote(T().resultCopied);
     } catch {
-      setNote(T().copyFailed);
+      onNote(T().copyFailed);
     }
   };
   return (
@@ -281,6 +286,8 @@ function AttemptsTable(p: {
 /** The actions under the result. */
 function ResultActions(p: {
   copied: string;
+  copyNote: string;
+  onCopyNote: (note: string) => void;
   canReplay: boolean;
   attemptsLeft: number;
   canStart: boolean;
@@ -292,6 +299,10 @@ function ResultActions(p: {
   onMenu: () => void;
 }) {
   const offerStart = p.canStart && p.attemptsLeft > 0;
+  const act = (run: () => void) => () => {
+    p.onCopyNote("");
+    run();
+  };
   return (
     <div className="challenge-result-actions">
       {offerStart && (
@@ -302,29 +313,55 @@ function ResultActions(p: {
           attemptsLeft={p.attemptsLeft}
           showValue
           onClick={() => {
-            if (!p.starting) p.onStart();
+            if (p.starting) return;
+            p.onCopyNote("");
+            p.onStart();
           }}
         />
       )}
       <button
         type="button"
         className={offerStart ? "row pixel-button" : "row pixel-button main-action"}
-        onClick={p.onTable}
+        onClick={act(p.onTable)}
       >
         {T().tableOfDay}
       </button>
-      <button type="button" className="row pixel-button" onClick={p.onDay}>
+      <button type="button" className="row pixel-button" onClick={act(p.onDay)}>
         {T().backToChallenge}
       </button>
-      <CopyResult text={p.copied} />
-      <button type="button" className="row pixel-button" aria-disabled={!p.canReplay} onClick={p.onReplay}>
+      <CopyResult text={p.copied} note={p.copyNote} onNote={p.onCopyNote} />
+      <button type="button" className="row pixel-button" aria-disabled={!p.canReplay} onClick={act(p.onReplay)}>
         {T().replay}
       </button>
-      <button type="button" className="row pixel-button" onClick={p.onMenu}>
+      <button type="button" className="row pixel-button" onClick={act(p.onMenu)}>
         {UI_TEXT.jumpScreen.exit}
       </button>
     </div>
   );
+}
+
+/** Keeps the focus on the status line while a jump is sent again, and when its button went with the send. */
+function useSendFocus(
+  busy: boolean,
+  resendRef: RefObject<HTMLButtonElement | null>,
+  outcomeRef: RefObject<HTMLDivElement | null>,
+) {
+  const rescueFocus = useFocusRescue();
+  useEffect(() => {
+    if (busy && document.activeElement === resendRef.current) rescueFocus(() => outcomeRef.current);
+  });
+  const wasBusy = useRef(busy);
+  useEffect(() => {
+    const done = wasBusy.current && !busy;
+    wasBusy.current = busy;
+    if (!done || outcomeRef.current === null) return;
+    const active = document.activeElement;
+    const lost =
+      active === null ||
+      active === document.body ||
+      (active instanceof HTMLElement && active.matches("h1.screen-title"));
+    if (lost) outcomeRef.current.focus({ preventScroll: true });
+  });
 }
 
 /** Starting the next attempt from the result, under the name in the table. */
@@ -333,6 +370,8 @@ function useResultStart(p: {
   day: string;
   hill: HillChoice | undefined;
   onJump: Props["onJump"];
+  onReload: () => void;
+  focusIfControlGone: () => void;
 }) {
   const onScreen = useOnScreen();
   const [starting, setStarting] = useState(false);
@@ -354,7 +393,14 @@ function useResultStart(p: {
       p.onJump(p.hill, answer.value, name);
       return;
     }
-    if (answer !== null) setStartProblem(answer.error);
+    if (answer !== null) {
+      // The table as it is now says what happened, as on the day's own screen: it is asked for again, and its
+      // count of attempts may take the start button away with the focus on it.
+      if (answer.error === "dayOver" || answer.error === "notFound" || answer.error === "noAttempts") {
+        p.focusIfControlGone();
+        p.onReload();
+      } else setStartProblem(answer.error);
+    }
     setStarting(false);
   };
   return { starting, startError, start };
@@ -372,6 +418,7 @@ export function ChallengeResult({
   statusRef,
   onJump,
   canStart,
+  onReloadTable,
   onDismiss,
   onTable,
   onWatch,
@@ -381,11 +428,14 @@ export function ChallengeResult({
   const resendRef = useRef<HTMLButtonElement>(null);
   const ownOutcomeRef = useRef<HTMLDivElement>(null);
   const rescueFocus = useFocusRescue();
+  const [copyNote, setCopyNote] = useState("");
   const { starting, startError, start } = useResultStart({
     challenge,
     day,
     hill: model.knownHill,
     onJump,
+    onReload: onReloadTable,
+    focusIfControlGone: () => rescueFocus(() => ownOutcomeRef.current),
   });
   const busy = challenge.sending.at === "sending";
   const pending = challenge.saved?.pending ?? null;
@@ -398,21 +448,7 @@ export function ChallengeResult({
     ownOutcomeRef.current = node;
     statusRef?.(node);
   };
-  useEffect(() => {
-    if (busy && document.activeElement === resendRef.current) rescueFocus(() => ownOutcomeRef.current);
-  });
-  const wasBusy = useRef(busy);
-  useEffect(() => {
-    const done = wasBusy.current && !busy;
-    wasBusy.current = busy;
-    if (!done || ownOutcomeRef.current === null) return;
-    const active = document.activeElement;
-    const lost =
-      active === null ||
-      active === document.body ||
-      (active instanceof HTMLElement && active.matches("h1.screen-title"));
-    if (lost) ownOutcomeRef.current.focus({ preventScroll: true });
-  });
+  useSendFocus(busy, resendRef, ownOutcomeRef);
   const replay = () => {
     if (model.last === null || model.knownHill === undefined) return;
     const source = challenge.replaySource(model.last);
@@ -446,7 +482,10 @@ export function ChallengeResult({
             busy={busy}
             buttonRef={resendRef}
             focus={() => rescueFocus(() => ownOutcomeRef.current)}
-            resend={challenge.resend}
+            resend={() => {
+              setCopyNote("");
+              return challenge.resend();
+            }}
           />
         )}
         <AttemptsTable
@@ -460,6 +499,8 @@ export function ChallengeResult({
       <div className="challenge-result-side">{tableSection}</div>
       <ResultActions
         copied={model.copied}
+        copyNote={copyNote}
+        onCopyNote={setCopyNote}
         canReplay={model.last !== null && model.knownHill !== undefined}
         attemptsLeft={model.attemptsLeft}
         canStart={canStart}

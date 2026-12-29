@@ -265,13 +265,15 @@ interface OutcomeProps {
   day: string;
   tableError: ClientError | null;
   halfMetres: boolean;
+  /** Takes the status line's element, for the screen to move the focus to it when the result goes. */
+  statusRef?: (node: HTMLDivElement | null) => void;
 }
 
 /**
  * What became of a jump still on its way or refused, on the screen that starts another: its wait, the way to send
  * it again and why it was not taken. A jump the server has kept is told on the result screen.
  */
-function JumpOutcome({ id, challenge, day, tableError, halfMetres }: OutcomeProps) {
+function JumpOutcome({ id, challenge, day, tableError, halfMetres, statusRef }: OutcomeProps) {
   const { saved } = challenge;
   const news = challenge.sending;
   const [followedOn, setFollowedOn] = useState<string | null>(null);
@@ -284,6 +286,10 @@ function JumpOutcome({ id, challenge, day, tableError, halfMetres }: OutcomeProp
   if (waiting && !followed) setFollowedOn(day);
   const lapsed = challenge.lapsed && challenge.day === null;
   const outcomeRef = useRef<HTMLDivElement>(null);
+  const setOutcome = (node: HTMLDivElement | null) => {
+    outcomeRef.current = node;
+    statusRef?.(node);
+  };
   const resendRef = useRef<HTMLButtonElement>(null);
   const rescueFocus = useFocusRescue();
   const busy = sending.at === "sending";
@@ -294,7 +300,7 @@ function JumpOutcome({ id, challenge, day, tableError, halfMetres }: OutcomeProp
   });
   return (
     <div className={quiet ? "challenge-status sr-only" : "challenge-status"}>
-      <div id={id} role="status" className="challenge-outcome" tabIndex={-1} ref={outcomeRef}>
+      <div id={id} role="status" className="challenge-outcome" tabIndex={-1} ref={setOutcome}>
         {sent !== null && <p className="note">{T().yourJump(resultText(sent, halfMetres))}</p>}
         {sent !== null && sent.place !== null && <p className="note">{T().place(sent.place)}</p>}
         {busy && <p className="note">{T().sending}</p>}
@@ -470,6 +476,7 @@ interface StartColumnsProps extends DayProps {
   day: string;
   watchable: boolean;
   tableError: ClientError | null;
+  statusRef: (node: HTMLDivElement | null) => void;
   onBack: () => void;
 }
 
@@ -501,6 +508,7 @@ function StartContent(props: StartColumnsProps) {
         day={props.day}
         tableError={props.tableError}
         halfMetres={props.halfMetres}
+        statusRef={props.statusRef}
       />
       <DayTableFold
         table={table}
@@ -559,6 +567,7 @@ function ResultContent(p: {
         halfMetres={p.props.halfMetres}
         outcomeId={p.outcomeId}
         tableError={p.view.error}
+        onReloadTable={p.view.reload}
         tableSection={
           table === null ? null : (
             <DayTableFold
@@ -595,12 +604,20 @@ function DayContent(p: {
   offline: boolean;
   primary: boolean;
   outcomeId: string;
+  statusRef: (node: HTMLDivElement | null) => void;
   keepFocus: () => void;
 }) {
   const { props, view, challenge, table, day, today, firstDay, offline, outcomeId } = p;
   const shownDay = challenge.day ?? undefined;
   const outcome = (
-    <JumpOutcome id={outcomeId} challenge={challenge} day={day} tableError={view.error} halfMetres={props.halfMetres} />
+    <JumpOutcome
+      id={outcomeId}
+      challenge={challenge}
+      day={day}
+      tableError={view.error}
+      halfMetres={props.halfMetres}
+      statusRef={p.statusRef}
+    />
   );
   const messages = (
     <TableMessages view={view} challenge={challenge} today={today} dayEnded={p.dayEnded} keepFocus={p.keepFocus} />
@@ -645,6 +662,7 @@ function DayContent(p: {
             day={day}
             watchable={view.atMs >= table.replaysFromMs}
             tableError={view.error}
+            statusRef={p.statusRef}
           />
         )}
       </DayColumns>
@@ -669,16 +687,32 @@ export function ChallengeScreen(props: Props) {
   }, []);
   const { day, hasResult, primary, offline } = dayModel(challenge, view, today);
   const resultView = hasResult && !dismissed && !tableOnly;
-  const resultStatusRef = useRef<HTMLDivElement | null>(null);
-  const setResultStatus = (node: HTMLDivElement | null) => {
-    resultStatusRef.current = node;
+  /** The status line of whichever of the result and the day's screen stands: a jump refused keeps it in focus. */
+  const statusLineRef = useRef<HTMLDivElement | null>(null);
+  const setStatusLine = (node: HTMLDivElement | null) => {
+    statusLineRef.current = node;
   };
   const leaveResult = () => {
     rescueFocus(() => headingRef.current);
     setTableOnly(false);
     dismiss();
   };
-  useResultFocus(resultView, resultStatusRef, headingRef);
+  /** Back from the table returns to the result it was opened from; the result was never left. */
+  const backFromTable = () => {
+    rescueFocus(() => headingRef.current);
+    setTableOnly(false);
+  };
+  useResultFocus(resultView, statusLineRef, headingRef);
+  // The result, with the button the player was holding, went away under a refused jump: the status line of the
+  // day's screen, already in place, takes the focus and is read with what happened.
+  const wasResult = useRef(resultView);
+  useEffect(() => {
+    const active = document.activeElement;
+    if (wasResult.current && !resultView && (active === null || active === document.body)) {
+      statusLineRef.current?.focus({ preventScroll: true });
+    }
+    wasResult.current = resultView;
+  }, [resultView]);
   if (tableOnly) {
     if (table === null) {
       return (
@@ -703,7 +737,7 @@ export function ChallengeScreen(props: Props) {
         watchable={view.atMs >= table.replaysFromMs}
         halfMetres={props.halfMetres}
         onWatch={props.onWatch}
-        onBack={leaveResult}
+        onBack={backFromTable}
         headingRef={headingRef}
       />
     );
@@ -728,18 +762,14 @@ export function ChallengeScreen(props: Props) {
           offline={offline}
           dayEnded={dayEnded}
           keepFocus={keepFocus}
-          statusRef={setResultStatus}
+          statusRef={setStatusLine}
           onLeave={leaveResult}
           onTable={() => {
             rescueFocus(() => headingRef.current);
-            dismiss();
             setTableOnly(true);
             if (table === null) view.reload();
           }}
-          onWatch={(watched) => {
-            dismiss();
-            props.onWatch(watched);
-          }}
+          onWatch={props.onWatch}
           onMenu={() => {
             dismiss();
             props.onBack();
@@ -758,6 +788,7 @@ export function ChallengeScreen(props: Props) {
           offline={offline}
           primary={primary}
           outcomeId={outcomeId}
+          statusRef={setStatusLine}
           keepFocus={keepFocus}
         />
       )}

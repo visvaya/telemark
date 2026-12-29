@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import type { CompetitionKind } from "../game/competition";
 import { competitionOf, isCup, type CompetitionRun } from "../game/competition-run";
 import type { SavedContest } from "../game/contest-save";
@@ -147,7 +147,20 @@ export function ContestLeaveScreen({
   saveKept: boolean;
 }) {
   const backRef = useRef<HTMLButtonElement>(null);
+  const leaving = useRef(false);
   useEntryFocus(backRef, focusOnEntry);
+  // Escape is the safe answer: it returns to the pause menu behind the question, as the back button there does.
+  // A key coming again before the screen has left changes nothing.
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || event.repeat || event.defaultPrevented) return;
+      if (event.altKey || event.ctrlKey || event.metaKey || leaving.current) return;
+      leaving.current = true;
+      onBack();
+    };
+    globalThis.addEventListener("keydown", onKey);
+    return () => globalThis.removeEventListener("keydown", onKey);
+  }, [onBack]);
   const { title, line } = leaveText(run);
   return (
     <ScreenFrame title={title} bottom={saveBar(saveKept)}>

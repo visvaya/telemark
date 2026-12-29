@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BASE_ENTRY, backMove, historyState, readHistoryState, showMove } from "./back-history";
+import { BASE_ENTRY, backMove, hillsDepthBelow, historyState, readHistoryState, showMove } from "./back-history";
 
 describe("history entries of the screens", () => {
   it("name the screen and how deep from the main menu they are", () => {
@@ -129,5 +129,17 @@ describe("how another screen changes the history", () => {
 
   it("puts a new setup opened from the resume screen in its place, so a back leaves for the menu", () => {
     expect(showMove("contest-resume", "contest-setup", 1, "menu")).toEqual({ kind: "replace", depth: 1 });
+  });
+});
+
+describe("where the hills list is under a full shelf", () => {
+  it("steps back over the finished jump to the list below it when there is one", () => {
+    expect(hillsDepthBelow(["menu", "hills", "jump", "replay-full"], 3)).toBe(1);
+    expect(hillsDepthBelow(["menu", "hills", "jump"], 2)).toBe(1);
+  });
+
+  it("steps back one screen when the jump was opened from elsewhere than the list", () => {
+    expect(hillsDepthBelow(["menu", "howto", "jump", "replay-full"], 3)).toBe(2);
+    expect(hillsDepthBelow(["menu", "howto", "jump"], 2)).toBe(1);
   });
 });

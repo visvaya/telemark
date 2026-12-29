@@ -126,3 +126,15 @@ export function showMove(
   }
   return { kind: "push", depth: depth + 1 };
 }
+
+/**
+ * The depth a screen left for the hills list steps back to: the nearest list below it when there is one (a jump
+ * stands between them), or the screen just below when the jump was opened from elsewhere. The finished jump is
+ * never left under the list for the next back to reopen.
+ */
+export function hillsDepthBelow(entries: readonly (HistoryScreen | undefined)[], depth: number): number {
+  for (let at = depth - 1; at >= 0; at--) {
+    if (entries[at] === "hills") return at;
+  }
+  return depth - 1;
+}

@@ -61,6 +61,8 @@ interface InputHandlers {
    * Escape belong to the buttons.
    */
   paused: () => boolean;
+  /** Whether another screen covers the jump: it then takes no key at all. */
+  covered: () => boolean;
   /** Lean per mickey of vertical mouse motion. */
   mouseGain: () => number;
   /** The R key: the jump starts again. */
@@ -145,14 +147,23 @@ export function listenToPlayerInput(canvas: PictureTarget, input: PlayerInput, h
     input.setButtons("mouse", mouseButtons(e.buttons));
     input.addMotion(e.movementY * handlers.mouseGain());
   };
+  const releaseKeys = () => {
+    input.release("keys");
+    input.setLeanKeys(0);
+  };
   // Key and button releases are lost while another window has the focus.
   const onBlur = () => {
     input.release("mouse");
-    input.release("keys");
-    input.setLeanKeys(0);
+    releaseKeys();
     handlers.interrupted();
   };
   const onKey = (e: KeyboardEvent, down: boolean) => {
+    // A screen over the jump takes every key: the jump is not to act, nor is Escape meant for its menu. A key
+    // held since the jump and let go there is still let go.
+    if (handlers.covered()) {
+      if (!down) releaseKeys();
+      return;
+    }
     // While the menu is open the keys belong to its buttons; Escape still closes it (or goes back from a panel), and a key let go still
     // counts, so nothing stays held.
     if (handlers.paused() && down && e.code !== "Escape") return;

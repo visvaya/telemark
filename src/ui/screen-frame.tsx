@@ -70,7 +70,9 @@ export function ScreenFrame({
       if (target instanceof Element && target.closest(FIELD)) return;
       if (event.key === " " && target instanceof Element && target.closest(ACTIVATES)) return;
       const scroll = scrollRef.current;
-      if (!scroll || scroll.scrollHeight <= scroll.clientHeight) return;
+      // A screen behind a dialog is inert and stays where it is while the dialog has the keys.
+      const inert = scroll?.closest("[inert]") !== null;
+      if (!scroll || inert || scroll.scrollHeight <= scroll.clientHeight) return;
       const top = scrollTopForKey(scroll, event);
       if (top === null) return;
       scroll.scrollTop = top;

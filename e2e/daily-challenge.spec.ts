@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test";
 import { BLOCKED_PARTS } from "../src/challenge/blocked-words";
 import { DAY_MS, dayAt, dayStartMs } from "../src/challenge/challenge-day";
 import { playerKeyFrom } from "../src/challenge/challenge-client";
-import { CHALLENGE, CHALLENGE_REVISION } from "../src/challenge/challenge-rules";
+import { CHALLENGE_REVISION } from "../src/challenge/challenge-rules";
 import {
   backToMenu,
   builtInHill,
@@ -27,6 +27,7 @@ import {
   refuse,
   serveChallenge,
 } from "./support/challenge-server";
+import { attemptsLeft, goOn, keepAJump, OFFLINE, startAttempt, WAITING } from "./support/challenge-jump";
 import {
   calendarDays,
   heading,
@@ -43,8 +44,6 @@ import { centerOf, nearTheEdge, playJump, startWithMouse, startWithTouch, stopNe
 import { CHALLENGE_KEY } from "../src/storage/save-store";
 
 const BACK_TO_CHALLENGE = "Wróć do wyzwania dnia";
-const OFFLINE = "Brak połączenia z serwerem. Reszta gry działa bez sieci.";
-const WAITING = "Skok czeka na wysłanie. Serwer przyjmie go przez 15 minut od startu próby.";
 /** Past the edge of the takeoff by this much, the attempt is used. */
 const PAST_EDGE_M = -3;
 
@@ -53,23 +52,12 @@ const PAST_EDGE_M = -3;
 test.use({ serviceWorkers: "block" });
 test.beforeEach(({ page }) => page.addInitScript(() => Reflect.deleteProperty(Navigator.prototype, "serviceWorker")));
 
-const attemptsLeft = (page: Page, count: number) =>
-  page.getByRole("button", {
-    name: new RegExp(`^Skacz próba ${CHALLENGE.ATTEMPTS_PER_DAY - count + 1} z ${CHALLENGE.ATTEMPTS_PER_DAY}$`),
-  });
-
 /** Opens the kept data of the challenge, which starts folded. */
 async function openData(page: Page, traits: DeviceTraits): Promise<void> {
   const fold = button(page, /twoje dane/i);
   if ((await fold.getAttribute("aria-expanded")) === "false") await press(fold, traits);
 }
 const storedChallenge = (page: Page) => storedSave(page, CHALLENGE_KEY);
-
-/** Opens the jump of an attempt under the name already in the field, and leaves the gate. */
-async function startAttempt(page: Page, traits: DeviceTraits): Promise<void> {
-  await press(startButton(page), traits);
-  await expect(jumpCanvas(page)).toBeVisible();
-}
 
 async function leaveTheGate(page: Page, traits: DeviceTraits): Promise<void> {
   await (traits.touch ? startWithTouch(page, await centerOf(button(page, TEXT.leftPad))) : startWithMouse(page));
@@ -97,13 +85,6 @@ async function useAttempt(page: Page, traits: DeviceTraits): Promise<void> {
   await leaveTheGate(page, traits);
   await runTo(page, "edge", PAST_EDGE_M);
   await leaveJump(page, traits, "Próba jest już zużyta: po wyjściu ten skok przepadnie.");
-}
-
-/** After the result, a press of the jump goes back to the challenge. */
-async function goOn(page: Page, traits: DeviceTraits): Promise<void> {
-  const action = page.locator(".touch-pad-left:visible, .after-jump-hints .hint-button.main-action:visible").first();
-  await press(traits.touch ? action : jumpCanvas(page), traits);
-  await expect(heading(page)).toBeVisible();
 }
 
 test("a whole jump of the challenge goes into the table under the player's name", async ({ page, traits }) => {
@@ -139,8 +120,13 @@ test("a whole jump of the challenge goes into the table under the player's name"
   await expect(button(page, "Cała tabela")).toHaveCount(0);
   await expect(button(page, "Wstecz")).toHaveClass(/main-action/);
 
-  // Leaving the result for the day's screen keeps it away when the challenge is opened again.
+  // Coming back from the table leads to the result, with the copy and the attempts still there.
   await press(button(page, "Wstecz"), traits);
+  await expect(page.locator(".challenge-best-distance")).toBeVisible();
+  await expect(button(page, "Kopiuj wynik")).toBeVisible();
+  await expect(page.locator(".challenge-attempts")).toBeVisible();
+  // Leaving the result for the day's screen keeps it away when the challenge is opened again.
+  await press(button(page, "Wróć do wyzwania dnia"), traits);
   await expect(nameField(page)).toBeVisible();
   await expect(page.locator(".challenge-best-distance")).toHaveCount(0);
   await expect(button(page, "Kalendarz")).toBeVisible();
@@ -414,27 +400,6 @@ test.describe("without the server", () => {
     expect(await storedChallenge(page)).toMatchObject({ pending: null });
   });
 
-  /** A jump played while the network is away, so that the device keeps it; the server comes back after it. */
-  async function keepAJump(page: Page, traits: DeviceTraits) {
-    const { net } = await serveChallenge(page);
-    await openMenu(page);
-    await openChallenge(page, traits);
-    await nameField(page).fill("Ala");
-    await startAttempt(page, traits);
-    net.down = true;
-    await playJump(page, traits);
-    // The screen sends the jump once more as it opens; with the network back before that, no jump would be left waiting.
-    const sentAgain = page.waitForEvent("requestfailed", (request) => request.url().endsWith("/api/challenge/jump"));
-    await goOn(page, traits);
-    await sentAgain;
-    await expect(page.getByText(WAITING, { exact: true })).toBeVisible();
-    await expect(page.getByText(OFFLINE, { exact: true })).toBeVisible();
-    // The table could not be loaded: the distance measured on the device is shown all the same.
-    await expect(page.locator(".challenge-best-distance")).toContainText("\u00a0m");
-    net.down = false;
-    return net;
-  }
-
   test("a kept jump goes out as the game starts, without a visit to the challenge", async ({ page, traits }) => {
     await keepAJump(page, traits);
     await reloadGame(page);
@@ -478,8 +443,7 @@ test.describe("without the server", () => {
 
   test("a jump sent again while another day is looked at is told there", async ({ page, traits }) => {
     await keepAJump(page, traits);
-    await press(button(page, "Tabela dnia"), traits);
-    await press(button(page, "Wstecz"), traits);
+    await press(button(page, "Wróć do wyzwania dnia"), traits);
     await unfoldCalendar(page, traits);
     await press(button(page, "Poprzedni"), traits);
     // Today's table stays until the other day's is here.
@@ -499,6 +463,7 @@ test.describe("without the server", () => {
       await refuse(page, "jump", "expired");
       await press(button(page, "Tabela dnia"), traits);
       await press(button(page, "Wstecz"), traits);
+      await expect(page.locator(".challenge-best-distance")).toBeVisible();
       await press(startButton(page), traits);
       await expect(said(page, "Skoku nie dało się zapisać: od startu próby minęło ponad 15 minut.")).toBeVisible();
       expect(net.posts.filter((post) => post.action === "attempt")).toHaveLength(1);
@@ -673,8 +638,7 @@ test("the result of a jump is told on its own day only", async ({ page, traits }
   await playJump(page, traits);
   await goOn(page, traits);
   await expect(said(page, "Miejsce w tabeli: 1.")).toBeVisible();
-  await press(button(page, "Tabela dnia"), traits);
-  await press(button(page, "Wstecz"), traits);
+  await press(button(page, "Wróć do wyzwania dnia"), traits);
 
   await press(button(page, "Poprzedni"), traits);
   await expect(startButton(page)).toHaveCount(0);

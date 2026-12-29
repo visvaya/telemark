@@ -333,6 +333,7 @@ function useScreenLoop(o: LoopSetup) {
     soundRef: o.props.sounds.soundRef,
     originalSounds: o.props.sounds.original,
     pausedRef: o.pause.pausedRef,
+    covered: o.props.covered === true,
     hold: o.pause.hold,
     pauseButtonRef: o.pause.pauseButtonRef,
     openMenu: o.pause.openMenu,
@@ -653,7 +654,9 @@ function useJumpDerived(props: Props, s: ReturnType<typeof useJumpSetup>) {
   // Once the jump is scored it is over: the touch zones show its actions while the jumper may still slide out,
   // but the actions themselves wait for the next jump to be allowed, as they did before.
   const afterJump = replay === null && (status.finished || status.phase >= PHASE.outrun);
-  useSkipKey(s.contestNext && !menu.menuOpen && (cpu !== null || status.ready) ? s.contestNext : null);
+  useSkipKey(
+    s.contestNext && !menu.menuOpen && props.covered !== true && (cpu !== null || status.ready) ? s.contestNext : null,
+  );
   const keepLast = useKeepLastJump(loop, props.onKeepJump, menu.menuOpen, s.announcement, replay, props.openingNote);
   const keepLastRef = s.keepLastRef;
   useEffect(() => {

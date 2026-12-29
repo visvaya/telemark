@@ -1,57 +1,18 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import type { DayTable } from "../challenge/protocol";
 import { UI_TEXT } from "../text/ui-text";
 import { ChallengeResult } from "./challenge-result";
-import { lastOn, type Challenge } from "./use-challenge";
-
-const DAY = "2027-01-15";
+import { challenge, DAY } from "./test-support/challenge-fixture";
+import { lastOn } from "./use-challenge";
 
 const jump = { day: DAY, result: { distanceM: 97.25, points: 118.5, fell: false }, seed: 1, inputs: [], name: "Ala" };
-
-const ignore = () => undefined;
-
-function challenge(changes: Partial<Challenge> = {}): Challenge {
-  return {
-    saved: { key: "k".repeat(43), name: "Ala", days: [DAY], pending: null },
-    revision: 0,
-    day: null,
-    setDay: ignore,
-    serverToday: DAY,
-    setServerToday: ignore,
-    folded: { calendar: false, table: false, data: true },
-    setFolded: ignore,
-    name: "Ala",
-    setName: ignore,
-    last: jump,
-    resultLeft: false,
-    dismissResult: ignore,
-    attempts: {},
-    lapsed: false,
-    sending: { at: "idle" },
-    resend: () => Promise.resolve({ at: "idle" }),
-    asking: null,
-    start: () => Promise.resolve({ ok: false, error: "failed" }),
-    rename: () => Promise.resolve(null),
-    jumpHooks: () => ({
-      seed: 1,
-      nowMs: Date.now,
-      lastStartMs: 0,
-      onLapsed: ignore,
-      onUsed: ignore,
-      onScored: ignore,
-    }),
-    replaySource: () => null,
-    forgetState: "idle",
-    forget: () => Promise.resolve(),
-    ...changes,
-  };
-}
 
 function result(change: Partial<Parameters<typeof ChallengeResult>[0]> = {}): string {
   return renderToStaticMarkup(
     createElement(ChallengeResult, {
-      challenge: challenge(),
+      challenge: challenge({ last: jump }),
       table: null,
       day: DAY,
       halfMetres: false,
@@ -59,6 +20,7 @@ function result(change: Partial<Parameters<typeof ChallengeResult>[0]> = {}): st
       tableSection: null,
       onJump: () => undefined,
       canStart: true,
+      onReloadTable: () => undefined,
       onDismiss: () => undefined,
       onTable: () => undefined,
       onWatch: () => undefined,
@@ -106,9 +68,36 @@ describe("the result of a challenge jump", () => {
     expect(shown).not.toContain("(upadek)");
   });
 
+  it("shows the lower count when the table knows of fewer attempts left than the sent jump", () => {
+    const table: DayTable = {
+      day: DAY,
+      firstDay: DAY,
+      endsAtMs: 0,
+      replaysFromMs: 0,
+      hillId: "own-3",
+      attemptsLeft: 0,
+      playerCount: 1,
+      rows: [],
+    };
+    const shown = result({
+      table,
+      challenge: challenge({
+        last: jump,
+        sending: {
+          at: "sent",
+          day: DAY,
+          result: { distanceM: 97.25, points: 118.5, fell: false, place: 1, attemptsLeft: 2 },
+        },
+      }),
+    });
+    expect(shown).toContain("dzisiejsze próby są już wykorzystane");
+    expect(shown).not.toContain(">Skacz<");
+  });
+
   it("offers the table as the main action once no attempt is left", () => {
     const shown = result({
       challenge: challenge({
+        last: jump,
         sending: {
           at: "sent",
           day: DAY,
@@ -125,7 +114,7 @@ describe("the result of a challenge jump", () => {
 
 describe("the last jump of a day", () => {
   it("is shown only on its own day", () => {
-    const today = challenge();
+    const today = challenge({ last: jump });
     expect(lastOn(today, DAY)).toBe(today.last);
     expect(lastOn(today, "2027-01-14")).toBeNull();
     expect(lastOn(challenge({ last: null }), DAY)).toBeNull();

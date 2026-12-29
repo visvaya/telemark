@@ -45,6 +45,8 @@ interface JumpLoopOptions extends RunContext {
   onJumpStatus: (status: JumpStatus) => void;
   tiltRef: RefObject<TiltReading>;
   pausedRef: RefObject<boolean>;
+  /** Whether another screen stands over the jump: it then takes no key. */
+  covered: boolean;
   /** Makes the jump wait for a click of the player's. */
   hold: () => void;
   pauseButtonRef: RefObject<HTMLElement | null>;
@@ -161,6 +163,7 @@ function inputHandlers(o: () => JumpLoopOptions, loop: ReturnType<typeof startRu
   return {
     interrupted: interrupt,
     paused: () => o().pausedRef.current,
+    covered: () => o().covered,
     mouseGain: () => mouseGain(o().live.settings.sensitivity.mouse),
     restart: runs.controls.restart,
     replaying: runs.replaying,
