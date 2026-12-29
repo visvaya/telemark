@@ -16,9 +16,10 @@ The numbers are in `src/multiplayer/room-rules.ts`.
   code) or `"open"` (listed, joined by its list id, or by its code). The leader may change its access at any time and
   may ask for a new code at any time; players in the room stay. The two share a limit: five together in ten
   minutes, kept in the room's state; over it the room answers `tooOften` and stays as it is. Making a room hidden
-  removes its row from the list before the leader is told; the old code stops working at once, also for a new player
-  who connected with it and has not said `hello` yet, and is not given out again for a day (sooner only when the
-  limits on retired codes below are reached).
+  removes its row from the list before the leader is told. The old code stops admitting anybody new at once, also
+  for a new player who connected with it and has not said `hello` yet; a player who is in the room can still come
+  back by it, because the room refuses every other newcomer with that code as `notFound`. The old code is not given
+  out again for a day (sooner only when the limits on retired codes below are reached).
 - A room has eight places unless its maker chooses otherwise, from two to `ROOM.MAX_PLAYERS` (16). It holds at most
   as many players as it has places. The leader may change the places in the lobby with `places`, never below the
   number of players then in the room; the list follows the change as it follows every listed field. The code and the
@@ -172,7 +173,7 @@ The API draws a random id and candidate codes and calls `create` on the room obj
 
 A key's earlier room is asked through `endIfEmpty`: the room decides and settles what follows, even when it holds no state any more. When the maker is not there and others are, the room clears the owner of its claim; when only the maker or nobody is connected, it ends; the API itself never writes to the list.
 
-A join looks the code or list id up in the list object, then hands the WebSocket upgrade to the room object. A code names no room or a list id names no open room: `notFound`. The room object checks that a list id names an open room in `fetch` before accepting and again after every await, and keeps in the connection's session the code or list id it came by: a newcomer's `hello` on that connection is refused as `notFound` once the room is no longer open or its code has changed. A request that reaches a room object with no living room settles it gone in the list, so a dead row goes at the first try to join. A join takes a top-up only in `fetch`, before the socket is accepted, from the network that joins. When the room has at least `ROOM.LOW_ROWS` (170) left of today's grant, a join takes nothing; otherwise, or when its grant is of an earlier day, it takes `ROOM.TOP_UP_ROWS` (300). State, meter and sockets are read again after every `await` in `fetch` (the network hash and the grant), and the checks (ended, open by list id, sockets) are made on what was read last, so two joins at once cannot lose a top-up or overwrite another's change. A join that is refused as `dayFull` leaves a room where others are playing as it was. `GET /api/rooms` has the network's own limit of requests (`LIST_LIMIT` in `deploy/wrangler.jsonc`). A leader's `access` and `newCode` messages together are limited to 5 in 10 minutes, kept in the room's state and checked before the list is asked; over it the room answers `tooOften` and stays. They have one path: the first synchronous stage checks the connection's message and lobby budget, commits the whole cost of the list work, including a possible reversal, to the room's meter, settles the proposed state, and then runs the turn on fresh state. The proposal's `newCode` candidates are five random codes and the old code as fall-back. When the turn did not take the proposal, or the answer was lost, the room settles its stored state again at once by the same rule; there is no undo of its own. Without rows for it, the change is refused as `failed` and the list is not asked.
+A join looks the code or list id up in the list object, then hands the WebSocket upgrade to the room object. A code names its room, also a retired code of a living room, so that a player of the room can return after the leader changed the code; a list id names no open room, or a code names no living room: `notFound`. The room object checks that a list id names an open room in `fetch` before accepting and again after every await, and keeps in the connection's session the code or list id it came by: a newcomer's `hello` on that connection is refused as `notFound` once the room is no longer open or its code has changed, and a newcomer by an older code is refused as `notFound` too, while a player already in the room gets back in. A retired code admits nobody new at `hello`; a removed or banned player stays out. A request for a retired code, before its connection has said `hello`, takes no top-up and writes no row in `fetch`; such a connection is bounded by the room's `places` connections without `hello` and its `MAX_SOCKETS` sockets, is closed as `noHello` at the next alarm (any event in the room arms the alarm for its hello deadline; the idle alarm ends it otherwise), and the network's join limit bounds how often a network can open one. A request that reaches a room object with no living room settles it gone in the list, so a dead row goes at the first try to join. A join by the room's current code takes a top-up only in `fetch`, before the socket is accepted, from the network that joins. When the room has at least `ROOM.LOW_ROWS` (170) left of today's grant, a join takes nothing; otherwise, or when its grant is of an earlier day, it takes `ROOM.TOP_UP_ROWS` (300). State, meter and sockets are read again after every `await` in `fetch` (the network hash and the grant), and the checks (ended, open by list id, sockets) are made on what was read last, so two joins at once cannot lose a top-up or overwrite another's change. A join that is refused as `dayFull` leaves a room where others are playing as it was. `GET /api/rooms` has the network's own limit of requests (`LIST_LIMIT` in `deploy/wrangler.jsonc`). A leader's `access` and `newCode` messages together are limited to 5 in 10 minutes, kept in the room's state and checked before the list is asked; over it the room answers `tooOften` and stays. They have one path: the first synchronous stage checks the connection's message and lobby budget, commits the whole cost of the list work, including a possible reversal, to the room's meter, settles the proposed state, and then runs the turn on fresh state. The proposal's `newCode` candidates are five random codes and the old code as fall-back. When the turn did not take the proposal, or the answer was lost, the room settles its stored state again at once by the same rule; there is no undo of its own. Without rows for it, the change is refused as `failed` and the list is not asked.
 
 The upgrade is refused when `Origin` is missing or is not the origin of the request's own URL. Errors are words from `CHALLENGE_ERRORS` (`src/challenge/protocol.ts`) with their HTTP status, and no answer is ever cached. The security headers are the same as those of the daily challenge.
 
@@ -220,7 +221,7 @@ A connection sends JSON text. The first message must be `hello` within 10 second
 | `rematch` | none | the leader starts over in the lobby after two rounds finished |
 | `leave` | none | the player leaves the room |
 | `access` | `access` | the leader changes the room to `hidden`, `closed` or `open` |
-| `newCode` | none | the leader asks for a new code; the old one stops at once |
+| `newCode` | none | the leader asks for a new code; the old one stops admitting anybody new at once |
 | `remove` | `id` | the leader removes the player with this short id |
 | `ban` | `id`, optional `network` | the leader bans the player; `network: false` keeps their network out of it |
 | `unban` | `id` | the leader lifts the ban with this short id |
@@ -246,7 +247,7 @@ next automatic round starts, the banned names for the leader, the running round'
 and for each player the short id, name, number among players of the same name, host, ready, connected and silenced
 flags, the first round they take part in, phase, scores, total points, place and whether this row is the asker's
 own. The room also refuses `tooOften` after five `access` and `newCode` messages in ten minutes, and `notFound` to a
-newcomer's `hello` on a list-id connection once the room is no longer open. A chat line is refused with `badText`
+newcomer's `hello` on a list-id connection once the room is no longer open, or on a connection by an older code. A chat line is refused with `badText`
 when cleaning leaves nothing, `chatOff` when chat is off, `silenced` from a silenced player and `chatTooFast` after
 five lines in ten seconds; `places` is refused with `badPlaces` for a number outside 2..16 or below the players in
 the room, and `handOver` to a disconnected player with `notInRoom`.
@@ -341,7 +342,8 @@ claim holds the code, the room's id, the hash of the key that made the room or n
 retirement time while it is out of use. At most 10 retired claims of one room and 5,000 retired claims together are
 kept, the oldest dropped first; with the most listed rooms too, the meta row stays about 953 kB, far under the
 2 MB limit. Claims, owners and rows are changed together synchronously in that one row by `settle`; a retired code
-stays out of use until its day passes or it is dropped as the oldest over those limits. Reading the list writes
+stays out of use until its day passes or it is dropped as the oldest over those limits, and while its room lives it
+still names that room for a player coming back by it. Reading the list writes
 nothing: rows and claims past their time are only passed over, and go with the next change of the list. A row that
 cannot be read is replaced by the next write, not a failure of every settle.
 

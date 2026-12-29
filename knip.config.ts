@@ -24,6 +24,10 @@ const config: KnipConfig = {
     // Browser tests (Playwright): the specs, the set-up that bundles the simulation harness, and the page
     // script of that harness, which only Vite's build API is pointed at.
     "e2e/**/*.spec.ts",
+    // The game's side of multiplayer rooms, built before the screens of the next step use it.
+    "src/multiplayer/room-client.ts!",
+    "src/multiplayer/room-connection.ts!",
+    "src/multiplayer/room-link.ts!",
     // The measurements, run only by `pnpm test:browser:perf`.
     "e2e/**/*.perf.ts",
     // The README picture, taken only with BROWSER_TESTS_SCREENSHOTS set (playwright.config.ts).

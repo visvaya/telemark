@@ -322,7 +322,12 @@ describe("listed rooms", () => {
     const newCode = field(field(wsOf(joined).lastMessage(), "view"), "code");
     if (typeof newCode !== "string") throw new TypeError("no code in the view");
     expect(newCode).not.toBe(made.code);
-    expect((await joinAt(world, made.id, made.code, KEY2, "Ola", T0 + 30)).status).toBe(404);
+    // The old code names the living room, but refuses a newcomer at hello.
+    const oldCode = await joinAt(world, made.id, made.code, KEY2, "Ola", T0 + 30);
+    expect(oldCode.status).toBe(101);
+    expect(oldCode.accepted).toBe(false);
+    expect(oldCode.last).toMatchObject({ type: "refused", reason: "notFound" });
+    expect(await world.list.object.resolveCode(made.code)).toBe(made.id);
     expect((await joinAt(world, made.id, newCode, KEY2, "Ola", T0 + 31)).accepted).toBe(true);
     // The old code cannot be claimed by a new room today.
     const list = world.list.object;
@@ -337,6 +342,105 @@ describe("listed rooms", () => {
       T0 + 86_400_000 + 41,
     );
     expect(afterDay).toEqual({ ok: true, code: made.code });
+  });
+
+  it("lets a player of the room return by an old code, refuses newcomers, and keeps removed and banned players out", async () => {
+    const world = apiWorld();
+    const made = await makeRoom(world, { access: "closed", places: 4 });
+    const host = await joinAt(world, made.id, made.code, KEY1, "Ala", T0 + 10);
+    await joinAt(world, made.id, made.code, KEY2, "Ola", T0 + 11);
+    await joinAt(world, made.id, made.code, "C".repeat(43), "Ewa", T0 + 12);
+    const room = roomOf(world, made.id).room;
+    vi.setSystemTime(T0 + 20);
+    await room.webSocketMessage(wsOf(host), JSON.stringify({ type: "newCode" }));
+    const newCode = field(field(wsOf(host).lastMessage(), "view"), "code");
+    if (typeof newCode !== "string") throw new TypeError("no code in the view");
+    expect(await world.list.object.resolveCode(made.code)).toBe(made.id);
+
+    const back = await joinAt(world, made.id, made.code, KEY1, "Ala", T0 + 30);
+    expect(back.status).toBe(101);
+    expect(back.accepted).toBe(true);
+    expect(field(back.last, "view")).toMatchObject({ code: newCode });
+    expect(wsOf(host).closeCalls.at(-1)?.code).toBe(ROOM_CLOSE_CODES.replaced);
+
+    const stranger = await joinAt(world, made.id, made.code, "D".repeat(43), "Jan", T0 + 31);
+    expect(stranger.status).toBe(101);
+    expect(stranger.accepted).toBe(false);
+    expect(stranger.last).toMatchObject({ type: "refused", reason: "notFound" });
+
+    vi.setSystemTime(T0 + 40);
+    await room.webSocketMessage(wsOf(back), JSON.stringify({ type: "remove", id: "p2" }));
+    const removed = await joinAt(world, made.id, made.code, KEY2, "Ola", T0 + 41);
+    expect(removed.accepted).toBe(false);
+    expect(removed.last).toMatchObject({ type: "refused", reason: "notFound" });
+
+    vi.setSystemTime(T0 + 50);
+    await room.webSocketMessage(wsOf(back), JSON.stringify({ type: "ban", id: "p3", network: false }));
+    const banned = await joinAt(world, made.id, made.code, "C".repeat(43), "Ewa", T0 + 51);
+    expect(banned.accepted).toBe(false);
+    expect(["notFound", "banned"]).toContain(field(banned.last, "reason"));
+    expect(storedRecord(roomOf(world, made.id).ctx)?.["players"]).toHaveLength(1);
+  });
+
+  it("takes a top-up for the living code typed in lower case", async () => {
+    const world = apiWorld();
+    const made = await makeRoom(world, { access: "closed", places: 2 });
+    const room = roomOf(world, made.id);
+    const before = storedRecord(room.ctx);
+    if (before === null) throw new TypeError("no stored room");
+    const meter = meterOf(room.ctx);
+    room.ctx.database
+      .prepare("UPDATE room SET content = ? WHERE id = 1")
+      .run(JSON.stringify({ ...before, meter: { ...meter, granted: meter.spent + ROOM.DELETE_ROWS + 10 } }));
+    const grantsBefore = world.allowance.grants.length;
+    const typed = made.code.toLowerCase();
+    expect(typed).not.toBe(made.code);
+    const joined = await joinAt(world, made.id, typed, KEY1, "Ala", T0 + 10);
+    expect(joined.accepted).toBe(true);
+    expect(world.allowance.grants.length).toBe(grantsBefore + 1);
+  });
+
+  it("writes no row and takes no top-up for an old code before hello, and bounds pending connections", async () => {
+    const world = apiWorld();
+    const made = await makeRoom(world, { access: "closed", places: 2 });
+    const host = await joinAt(world, made.id, made.code, KEY1, "Ala", T0 + 10);
+    const room = roomOf(world, made.id);
+    vi.setSystemTime(T0 + 20);
+    await room.room.webSocketMessage(wsOf(host), JSON.stringify({ type: "newCode" }));
+    await settleBackground(room.ctx);
+    const before = storedRecord(room.ctx);
+    if (before === null) throw new TypeError("no stored room");
+    const meter = meterOf(room.ctx);
+    room.ctx.database
+      .prepare("UPDATE room SET content = ? WHERE id = 1")
+      .run(JSON.stringify({ ...before, meter: { ...meter, granted: meter.spent + ROOM.DELETE_ROWS + 10 } }));
+    const rowsBefore = room.ctx.rowsWritten;
+    const grantsBefore = world.allowance.grants.length;
+    const meterBefore = meterOf(room.ctx);
+    const openOldCode = async (atMs: number, network: string) => {
+      vi.setSystemTime(atMs);
+      return withUpgradeResponse(() =>
+        worker.fetch(
+          new Request(`${ORIGIN}/api/rooms/${made.code}`, {
+            headers: { Upgrade: "websocket", Origin: ORIGIN, "CF-Connecting-IP": network },
+          }),
+          world.env,
+        ),
+      );
+    };
+    const first = await openOldCode(T0 + 30, "203.0.113.9");
+    expect(first.status).toBe(101);
+    expect(room.ctx.rowsWritten).toBe(rowsBefore);
+    expect(world.allowance.grants.length).toBe(grantsBefore);
+    expect(meterOf(room.ctx)).toEqual(meterBefore);
+    const second = await openOldCode(T0 + 31, "203.0.113.10");
+    expect(second.status).toBe(101);
+    const third = await openOldCode(T0 + 32, "203.0.113.11");
+    expect(third.status).toBe(429);
+    expect(await third.json()).toEqual({ error: "tooMany" });
+    expect(room.ctx.rowsWritten).toBe(rowsBefore);
+    expect(world.allowance.grants.length).toBe(grantsBefore);
+    expect(meterOf(room.ctx)).toEqual(meterBefore);
   });
 
   it("claims a code for only one of two rooms asking at once", async () => {

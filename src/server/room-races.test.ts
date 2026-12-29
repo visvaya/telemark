@@ -352,7 +352,8 @@ describe("races between turns and list calls", () => {
     expect(claimed).not.toBeNull();
     expect(made.ws.lastMessage()).toMatchObject({ type: "refused", reason: "notHost" });
     expect(await world.list.object.resolveCode(made.code)).toBe(made.id);
-    expect(await world.list.object.resolveCode(String(claimed))).toBeNull();
+    // The code of a failed new code is retired but still names this living room.
+    expect(await world.list.object.resolveCode(String(claimed))).toBe(made.id);
     expect(
       await world.list.object.settle(
         { kind: "live", roomId: "f".repeat(32), codes: [String(claimed)], owner: "other", listed: null },
@@ -657,7 +658,8 @@ describe("code changes after a lost answer", () => {
     expect(fresh).not.toBe(made.code);
     expect(storedState(made.room.ctx)).toMatchObject({ code: fresh });
     expect(await world.list.object.resolveCode(String(fresh))).toBe(made.id);
-    expect(await world.list.object.resolveCode(made.code)).toBeNull();
+    // The old code is retired but still names the room for a player returning to it.
+    expect(await world.list.object.resolveCode(made.code)).toBe(made.id);
     spy.mockRestore();
   });
 });

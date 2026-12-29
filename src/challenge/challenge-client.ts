@@ -12,7 +12,7 @@ import {
 } from "./protocol";
 
 /** A request that has no answer after this long counts as one without a network. */
-const ANSWER_TIMEOUT_MS = 10_000;
+export const ANSWER_TIMEOUT_MS = 10_000;
 
 /** Why the game got no value: the server's refusal, or no answer it can use. */
 export type ClientError = ChallengeError | "offline";
@@ -29,7 +29,14 @@ export type Send = (url: string, init: RequestInit) => Promise<Response>;
 
 const OFFLINE = { ok: false, error: "offline" } as const;
 
-const isError = (v: unknown): v is ChallengeError => typeof v === "string" && Object.hasOwn(CHALLENGE_ERRORS, v);
+/** Whether a word is one of the server's refusals. */
+export const isError = (v: unknown): v is ChallengeError => typeof v === "string" && Object.hasOwn(CHALLENGE_ERRORS, v);
+
+/** The headers of a request: JSON when it posts, and the player's key when it has one. */
+export const requestHeaders = (key: string | null, json: boolean): Record<string, string> => ({
+  ...(json ? { "Content-Type": "application/json" } : {}),
+  ...(key === null ? {} : { Authorization: `Bearer ${key}` }),
+});
 const isNumber = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
 const isText = (v: unknown): v is string => typeof v === "string";
 const isFlag = (v: unknown): v is boolean => typeof v === "boolean";
