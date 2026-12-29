@@ -27,7 +27,8 @@ export interface ListHost {
   turnNow: (op: RoomOperation, context: ListTurnContext, tasks: Promise<void>[]) => Promise<boolean>;
   chargeList: (cost: number, nowMs: number) => boolean;
   settleProposal: (want: SettleWant, nowMs: number) => Promise<SettleAnswer>;
-  settleStored: () => Promise<boolean>;
+  /** Settles what the room stored; `paid` also settles a change whose report the meter has not paid yet. */
+  settleStored: (paid?: boolean) => Promise<boolean>;
   random: (below: number) => number;
   now: () => number;
 }
@@ -58,7 +59,8 @@ const sameWant = (a: SettleWant, b: SettleWant): boolean => JSON.stringify(a) ==
 /** The room's one settlement queue, its memory of the last settle and its one call at a time. */
 export interface RoomLink {
   settleProposal: (want: SettleWant, nowMs: number) => Promise<SettleAnswer>;
-  settleStored: () => Promise<boolean>;
+  /** Settles what the room stored; `paid` also settles a change whose report the meter has not paid yet. */
+  settleStored: (paid?: boolean) => Promise<boolean>;
   settleGone: (nowMs: number) => Promise<void>;
   noteSettled: (want: SettleWant) => void;
 }
@@ -91,10 +93,11 @@ export function createRoomLink(
         throw error;
       }
     });
-  const settleStored = (): Promise<boolean> =>
+  const settleStored = (paid = false): Promise<boolean> =>
     listOp(async () => {
       const state = readState();
       if (
+        !paid &&
         state !== null &&
         !state.ended &&
         state.access !== "hidden" &&
@@ -206,7 +209,7 @@ async function proposeNewCode(
   }
   if (answer === null || !answer.ok || answer.code === null) {
     const alive = await host.turnNow(op, { options: { listFailed: true }, listPaid: true }, tasks);
-    if (alive) await host.settleStored();
+    if (alive) await host.settleStored(true);
     return false;
   }
   const claimed = answer.code;
@@ -215,7 +218,7 @@ async function proposeNewCode(
     { options: { newCode: claimed, expectedCode: before.code }, listPaid: true },
     tasks,
   );
-  if (alive) await host.settleStored();
+  if (alive) await host.settleStored(true);
   return false;
 }
 
@@ -235,16 +238,16 @@ async function proposeAccess(
   }
   if (answer === null) {
     const alive = await host.turnNow(op, { options: { listFailed: true }, listPaid: true }, tasks);
-    if (alive) await host.settleStored();
+    if (alive) await host.settleStored(true);
     return false;
   }
   if (!answer.ok) {
     const options: TurnOptions = answer.reason === "listFull" ? { listFull: true } : { listFailed: true };
     const alive = await host.turnNow(op, { options, listPaid: true }, tasks);
-    if (alive) await host.settleStored();
+    if (alive) await host.settleStored(true);
     return false;
   }
   const alive = await host.turnNow(op, { listPaid: true, reservedRevision: previewState.listedRevision }, tasks);
-  if (alive) await host.settleStored();
+  if (alive) await host.settleStored(true);
   return false;
 }

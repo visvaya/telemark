@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { field } from "../game/field";
 import { ROOM } from "../multiplayer/room-rules";
 import { hashPlayerKey } from "./http";
 import { ROOM_NETWORK_HEADER } from "./room-api";
@@ -177,7 +178,7 @@ describe("the meter of a room over random histories", () => {
           const network = NETWORKS[rand(NETWORKS.length)] ?? "203.0.113.7";
           const response = await withUpgradeResponse(() =>
             room.fetch(
-              new Request("https://game.example/api/rooms/ACDEFG", {
+              new Request(`https://game.example/api/rooms/${String(field(readRoom(), "code"))}`, {
                 headers: { Upgrade: "websocket", [ROOM_NETWORK_HEADER]: network },
               }),
             ),

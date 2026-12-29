@@ -6,7 +6,7 @@ import { cleanTeamName } from "../game/team-competition";
 import { FLIGHT_PHASES, type FlightPhase, type RoomPhase, type RoomRefusal } from "./room-protocol";
 import { leaderOf, listedFieldsOf } from "./room-observe";
 import { expiredHolds, finishRoundIfDone, isParticipant, jumpAt, roundDeadlineMs, startRound } from "./room-round";
-import { ROOM, ROOM_ACCESS, readRoomCode, type RoomAccess } from "./room-rules";
+import { ROOM, ROOM_ACCESS, isRoomId, readRoomCode, type RoomAccess } from "./room-rules";
 
 export { listedFieldsOf, viewFor } from "./room-observe";
 
@@ -158,8 +158,8 @@ export type RoomEvent =
       protocol: number;
       /** Keyed hash of the network the connection came from, never the address. */
       network?: string | null;
-      /** True when the connection came by the room's list id rather than its code. */
-      byListId?: boolean;
+      /** The code or the list id the connection came by. */
+      cameBy?: string;
     }
   | { type: "ready"; player: string; ready: boolean }
   | { type: "settings"; player: string; hillId: string }
@@ -479,9 +479,13 @@ function newHello(state: RoomState, info: HelloInfo, nowMs: number): RoomDecisio
     nextPlayerNumber: state.nextPlayerNumber + 1,
     seen: rememberSeen(state, info.id).seen,
   };
-  next = hostForNewcomer(next, place.hostId, info.id, nowMs);
+  next = reclaimLead(hostForNewcomer(next, place.hostId, info.id, nowMs), info.id, nowMs);
   return { state: renewActivity(next, nowMs), refused: null };
 }
+
+/** Whether a code or list id lets a new player in now: the leader may have changed it since the connection opened. */
+const admitsNow = (state: RoomState, cameBy: string): boolean =>
+  isRoomId(cameBy) ? state.access === "open" : cameBy === state.code;
 
 function hello(state: RoomState, event: Extract<RoomEvent, { type: "hello" }>, deps: RoomDeps): RoomDecision {
   const { nowMs } = deps;
@@ -489,14 +493,11 @@ function hello(state: RoomState, event: Extract<RoomEvent, { type: "hello" }>, d
   if (name === undefined || !isNameAllowed(name)) return refuse(state, "badName");
   if (event.revision !== deps.revision || event.protocol !== ROOM.PROTOCOL) return refuse(state, "otherRevision");
   const info: HelloInfo = { id: event.player, name, network: event.network ?? null };
-  if (event.byListId === true && state.access !== "open" && !state.players.some((player) => player.id === info.id)) {
-    return refuse(state, "notFound");
-  }
+  const isNew = !state.players.some((player) => player.id === info.id);
+  if (isNew && event.cameBy !== undefined && !admitsNow(state, event.cameBy)) return refuse(state, "notFound");
   if (isBannedKey(state, info.id) || isBannedNetwork(state, info.id, info.network)) return refuse(state, "banned");
   // A hold that has run out ends the round before the lost player is back in it.
-  return state.players.some((player) => player.id === info.id)
-    ? returningHello(finishRoundIfDone(state, nowMs), info, nowMs)
-    : newHello(state, info, nowMs);
+  return isNew ? newHello(state, info, nowMs) : returningHello(finishRoundIfDone(state, nowMs), info, nowMs);
 }
 
 function jumpOfPlayer(state: RoomState, event: Extract<RoomEvent, { type: "jump" }>, deps: RoomDeps): RoomDecision {

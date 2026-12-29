@@ -213,6 +213,23 @@ describe("the list follows the room", () => {
     expect(field(active[0], "code")).toBe(shown);
     spyLog.mockRestore();
   });
+  it("keeps the shown code usable after a lost answer while a change of the row still waits to be paid", async () => {
+    const world = apiWorld();
+    const made = await makeRoomByApi(world.allowance, T0, { access: "closed" });
+    const ws = await connect(made.ctx, made.room, T0 + 10);
+    await hello(made.room, ws, KEY1, "Ala", T0 + 10);
+    await settleBackground(made.ctx);
+    const waiting = { ...storedRecord(made.ctx), listedReportedRevision: 0 };
+    made.ctx.database.prepare("UPDATE room SET content = ? WHERE id = 1").run(JSON.stringify(waiting));
+    const spyLog = vi.mocked(console.error).mockImplementation(() => undefined);
+    const restore = world.list.loseNextSettle();
+    vi.setSystemTime(T0 + 20);
+    await made.room.webSocketMessage(ws, JSON.stringify({ type: "newCode" }));
+    restore();
+    expect(await world.list.object.resolveCode(String(field(storedRecord(made.ctx), "code")))).toBe(made.id);
+    spyLog.mockRestore();
+  });
+
   it("refuses a join by an id guessed before the room's claim, and then makes the room", async () => {
     const allowance = testAllowance();
     const world = apiWorld(allowance);

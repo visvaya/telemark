@@ -559,6 +559,7 @@ describe("a day of rooms", () => {
       vi.setSystemTime(now);
       await room.room.webSocketMessage(leader, JSON.stringify({ type: "start" }));
       const state = stateOf(room.ctx);
+      expect(state).toMatchObject({ phase: "round", round });
       const seed = Number(state["roundSeed"]);
       const startsAtMs = Number(state["roundStartedAtMs"]);
       let last = now;
@@ -573,6 +574,9 @@ describe("a day of rooms", () => {
           JSON.stringify({ type: "jump", round, inputs: encodeInputs(inputs) }),
         );
       });
+      const players = stateOf(room.ctx)["players"];
+      if (!Array.isArray(players)) throw new TypeError("no players");
+      expect(players.map((player: unknown) => field(field(player, "jumps"), String(round - 1)))).not.toContain(null);
       now = last + 1000;
     };
     await playRound(1);

@@ -2,7 +2,7 @@ import { DurableObject } from "cloudflare:workers";
 import { createRoom, nextWakeMs, viewFor, type RoomState } from "../multiplayer/room";
 import { coversRound, isLow, planListCharges, planWrite, withTopUp } from "../multiplayer/room-meter";
 import type { SettleAnswer } from "../multiplayer/room-list";
-import { deleteRetryMs, evenBelow, isRoomId, ROOM, utcDayOf } from "../multiplayer/room-rules";
+import { deleteRetryMs, evenBelow, isRoomId, readRoomCode, ROOM, utcDayOf } from "../multiplayer/room-rules";
 import { hmacNetwork, ROOM_ALLOWANCE_NAME, type AllowanceStore } from "./allowance-store";
 import type { DayStore } from "./day-store";
 import { allowanceNetworkOf, HEADERS, hashPlayerKey, refusal } from "./http";
@@ -206,7 +206,7 @@ export class MultiplayerRoom extends DurableObject {
       turnNow: (op, context, tasks) => this.#turnNow(op, context, tasks),
       chargeList: (cost, nowMs) => this.#chargeList(cost, nowMs),
       settleProposal: (want, nowMs) => this.#link.settleProposal(want, nowMs),
-      settleStored: () => this.#link.settleStored(),
+      settleStored: (paid) => this.#link.settleStored(paid),
       random: (below) => evenBelow(randomUint32, below),
       now: () => Date.now(),
     };
@@ -298,12 +298,11 @@ export class MultiplayerRoom extends DurableObject {
     const first = fresh();
     if ("refusal" in first) return first.refusal;
     let state = first.state;
-    let nowMs = Date.now();
+    const nowMs = Date.now();
     const today = utcDayOf(nowMs);
     const left = state.meter.granted - state.meter.spent;
     const topUp = state.meter.day !== today || left < ROOM.LOW_ROWS;
     let rows = 0;
-    const grantAtMs = nowMs;
     if (topUp) {
       try {
         if (!(await this.#allowance().grant(allowanceNetworkOf(network), ROOM.TOP_UP_ROWS, nowMs)))
@@ -316,14 +315,13 @@ export class MultiplayerRoom extends DurableObject {
       const again = fresh();
       if ("refusal" in again) return again.refusal;
       state = again.state;
-      nowMs = Date.now();
     }
-    const nextState = withTopUp(state, rows, grantAtMs);
+    const nextState = withTopUp(state, rows, nowMs);
     const pair = new WebSocketPair();
     const [client, server] = [pair[0], pair[1]];
     const acceptedAtMs = Date.now();
-    const byListId = pathName !== null && isRoomId(pathName);
-    const session = openSession(acceptedAtMs, networkHash, byListId);
+    const cameBy = pathName !== null && isRoomId(pathName) ? pathName : readRoomCode(pathName);
+    const session = openSession(acceptedAtMs, networkHash, cameBy);
     const alarmAt = alarmTimeOf(nextState, acceptedAtMs, this.#connections(), session, isSocketOpen);
     const committed = this.#storage.commit(state, nextState, alarmAt, false, acceptedAtMs);
     if (committed.hardStop) {

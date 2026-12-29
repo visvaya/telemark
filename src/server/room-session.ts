@@ -77,8 +77,8 @@ export interface ConnectionState {
   hello: boolean;
   /** Keyed hash of the network this connection came from, never the address; null before the room hashes it. */
   network: string | null;
-  /** Whether this connection came by the room's list id rather than its code. */
-  byListId: boolean;
+  /** The code or the list id this connection came by; checked again when a new player says hello. */
+  cameBy: string | null;
 }
 
 export type SessionOutcome =
@@ -86,7 +86,11 @@ export type SessionOutcome =
   | { kind: "close"; state: ConnectionState; code: number };
 
 /** The attachment of a connection just accepted. */
-export const openSession = (openedAtMs: number, network: string | null = null, byListId = false): ConnectionState => ({
+export const openSession = (
+  openedAtMs: number,
+  network: string | null = null,
+  cameBy: string | null = null,
+): ConnectionState => ({
   player: null,
   openedAtMs,
   messages: [],
@@ -95,7 +99,7 @@ export const openSession = (openedAtMs: number, network: string | null = null, b
   lobbyChanges: [],
   hello: false,
   network,
-  byListId,
+  cameBy,
 });
 
 const isFiniteNumber = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
@@ -123,23 +127,22 @@ export function readSession(value: unknown): ConnectionState | null {
   const lobbyValue = field(value, "lobbyChanges");
   const helloValue = field(value, "hello");
   const networkValue = field(value, "network");
-  const byListIdValue = field(value, "byListId");
   const phase = phaseValue ?? null;
   const phaseRound = roundValue ?? null;
   const lobbyChanges = lobbyValue === undefined ? [] : numbersOf(lobbyValue);
   const hello = helloValue === undefined ? typeof player === "string" : helloValue === true;
   const network = networkValue ?? null;
-  const byListId = byListIdValue ?? false;
+  const cameBy = field(value, "cameBy") ?? null;
   if (!(player === null || typeof player === "string") || !isFiniteNumber(openedAtMs) || messages === null) {
     return null;
   }
   if (helloValue !== undefined && typeof helloValue !== "boolean") return null;
   if (network !== null && typeof network !== "string") return null;
-  if (typeof byListId !== "boolean") return null;
+  if (cameBy !== null && typeof cameBy !== "string") return null;
   if (phase !== null && !isPlayerPhase(phase)) return null;
   if (phaseRound !== null && !isFiniteNumber(phaseRound)) return null;
   if (lobbyChanges === null) return null;
-  return { player, openedAtMs, messages, phase, phaseRound, lobbyChanges, hello, network, byListId };
+  return { player, openedAtMs, messages, phase, phaseRound, lobbyChanges, hello, network, cameBy };
 }
 
 /** Whether a connection has been silent for too long in a running round: its last ping (or its start) is old. */
@@ -240,14 +243,19 @@ export function readArrival(message: string | ArrayBuffer): ParsedArrival {
   return { kind: "message", message: parsed };
 }
 
-const helloEventOf = (player: string, hello: HelloMessage, network: string | null, byListId: boolean): RoomEvent => ({
+const helloEventOf = (
+  player: string,
+  hello: HelloMessage,
+  network: string | null,
+  cameBy: string | null,
+): RoomEvent => ({
   type: "hello",
   player,
   name: hello.name,
   revision: hello.revision,
   protocol: hello.protocol,
   ...(network === null ? {} : { network }),
-  ...(byListId ? { byListId: true } : {}),
+  ...(cameBy === null ? {} : { cameBy }),
 });
 
 function roomEventOf(message: JoinedMessage, player: string, from: PlayerPhase, newCode: string): RoomEvent {
@@ -307,7 +315,7 @@ export function acceptArrival(session: ConnectionState, arrival: Arrival, nowMs:
     return {
       kind: "event",
       state: { ...counted, player: arrival.player, hello: true },
-      event: helloEventOf(arrival.player, arrival.hello, session.network, session.byListId),
+      event: helloEventOf(arrival.player, arrival.hello, session.network, session.cameBy),
     };
   }
   if (arrival.kind === "hello") {

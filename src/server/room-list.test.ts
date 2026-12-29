@@ -124,7 +124,7 @@ async function getList(world: ReturnType<typeof apiWorld>, atMs = T0, network = 
     if (row === null) throw new Error("the list has a malformed row");
     parsedRows.push(row);
   }
-  return { status: response.status, body: { rooms: parsedRows } };
+  return { status: response.status, body: { rooms: parsedRows }, raw: JSON.stringify(parsed) };
 }
 
 async function joinAt(
@@ -207,8 +207,8 @@ describe("listed rooms", () => {
     expect(list.body.rooms.map((row) => row.access).toSorted()).toEqual(["closed", "open"]);
     const closedRow = list.body.rooms.find((row) => row.access === "closed");
     expect(closedRow).toMatchObject({ name: null, hostName: "Ola", players: 1, places: 8, state: "waiting" });
-    expect(JSON.stringify(list.body)).not.toContain(closed.code);
-    expect(JSON.stringify(list.body)).not.toContain(hidden.code);
+    expect(list.raw).not.toContain(closed.code);
+    expect(list.raw).not.toContain(hidden.code);
 
     const byListId = await joinAt(world, closed.id, closed.id, KEY2, "Ola", T0 + 50, "203.0.113.8");
     expect(byListId.status).toBe(404);
@@ -384,7 +384,7 @@ describe("listed rooms", () => {
     expect(hidden.code).toMatch(/^[0-9A-Z]{6}$/);
   });
 
-  it("drops a stale row when the list is read", async () => {
+  it("hides a stale row from a reader without a write, and drops it with the next settle", async () => {
     const allowance = testAllowance();
     const list = allowance.list.object;
     const id = "1".repeat(32);
@@ -412,8 +412,11 @@ describe("listed rooms", () => {
       T0,
     );
     expect(await list.rooms(T0)).toHaveLength(1);
-    const stale = await list.rooms(T0 + ROOM.LIST_EXPIRE_MS + 1);
-    expect(stale).toEqual([]);
+    const written = allowance.list.ctx.rowsWritten;
+    const lateMs = T0 + ROOM.LIST_EXPIRE_MS + 1;
+    expect(await list.rooms(lateMs)).toEqual([]);
+    expect(allowance.list.ctx.rowsWritten).toBe(written);
+    await list.settle({ kind: "live", roomId: "2".repeat(32), codes: ["ACDEFH"], owner: "p", listed: null }, lateMs);
     expect(listMetaOf(allowance.list.ctx)["listed"]).toEqual([]);
   });
 
@@ -483,7 +486,7 @@ describe("reports, races and named cases", () => {
     const closed = await makeRoom(world, { access: "closed" });
     await joinAt(world, closed.id, closed.code, KEY1, "Ala", T0 + 10);
     const list = await getList(world, T0 + 20);
-    expect(JSON.stringify(list.body)).not.toContain(closed.code);
+    expect(list.raw).not.toContain(closed.code);
     const byListId = await joinAt(world, closed.id, closed.id, KEY2, "Ola", T0 + 30);
     expect(byListId.status).toBe(404);
     expect(JSON.stringify(byListId.last)).not.toContain(closed.code);

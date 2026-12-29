@@ -183,9 +183,10 @@ export async function connect(
   atMs = Date.now(),
 ): Promise<FakeWebSocket> {
   vi.setSystemTime(atMs);
+  const code = storedRecord(ctx)?.["code"];
   const response = await withUpgradeResponse(() =>
     room.fetch(
-      new Request(`https://game.example/api/rooms/${CODE}`, {
+      new Request(`https://game.example/api/rooms/${typeof code === "string" ? code : CODE}`, {
         headers: { Upgrade: "websocket", [ROOM_NETWORK_HEADER]: "203.0.113.1" },
       }),
     ),

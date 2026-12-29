@@ -166,10 +166,6 @@ export const claimsOwnedBy = (codes: readonly CodeClaim[], owner: string): CodeC
 export const roomOfCode = (codes: readonly CodeClaim[], code: string): string | null =>
   codes.find((claim) => claim.code === code && claimIsActive(claim))?.roomId ?? null;
 
-/** The rows that have to be dropped because their room did not renew them. */
-export const staleRows = (listed: readonly ListedRoom[], nowMs: number): ListedRoom[] =>
-  listed.filter((row) => isRowStale(row, nowMs));
-
 const sameListed = (a: ListedRoom, b: ListedRoom): boolean =>
   a.id === b.id &&
   a.access === b.access &&
@@ -277,7 +273,8 @@ export function planSettle(
   }
   const next: ListData = { ...base, codes: nextCodes, listed: nextListed };
   const answer: SettleAnswer = { ok: true, code };
-  return sameData(next, base) ? { answer } : { next, answer };
+  // Outdated rows and claims alone are not worth a write, which this room has not paid for: a later change drops them.
+  return sameData(next, { ...base, codes, listed }) ? { answer } : { next, answer };
 }
 
 /** The listed row a room reports, or null when that room is not listed. */

@@ -4,7 +4,6 @@ import {
   isRowStale,
   planSettle,
   roomOfCode,
-  staleRows,
   visibleRooms,
   type ListedRoomView,
   type SettleAnswer,
@@ -52,14 +51,7 @@ export class RoomList extends DurableObject implements RemoteRoomList {
   rooms(nowMs: number): Promise<ListedRoomView[]> {
     const data = this.#data.read();
     if (data === null) return Promise.resolve([]);
-    const stale = staleRows(data.listed, nowMs);
-    if (stale.length === 0) return Promise.resolve(visibleRooms(data.listed, nowMs));
-    this.#data.commit<boolean>((current) => {
-      if (current === null) return { result: false };
-      const kept = current.listed.filter((row) => !isRowStale(row, nowMs));
-      if (kept.length === current.listed.length) return { result: false };
-      return { next: { ...current, listed: kept }, result: true };
-    });
-    return Promise.resolve(visibleRooms(this.#data.read()?.listed ?? data.listed, nowMs));
+    // Only filtered: this call belongs to no room that could pay for a write; the next `settle` drops old rows.
+    return Promise.resolve(visibleRooms(data.listed, nowMs));
   }
 }

@@ -311,4 +311,16 @@ describe("claims of former leaders", () => {
     expect(state.hostId).toBe(host);
     expect(state.reclaims.some((claim) => claim.player === second)).toBe(false);
   });
+
+  it("gives the lead back to a former leader whose place was taken in the lobby meanwhile", () => {
+    let state: RoomState = { ...invited(["Ala", "Ola"]), places: 2 };
+    state = act(state, { type: "disconnect", player: host }, T0 + 1000).state;
+    state = act(state, { type: "tick" }, T0 + 1000 + ROOM.LEADER_TAKEOVER_MS).state;
+    state = act(state, helloEvent(keyOf(3), "Ewa"), T0 + 1001 + ROOM.LOBBY_DISCONNECT_MS).state;
+    expect(state.players.map((player) => player.id)).toEqual([second, third]);
+    state = act(state, { type: "disconnect", player: third }, T0 + 70_000).state;
+    state = act(state, helloEvent(keyOf(1), "Ala"), T0 + 70_001 + ROOM.LOBBY_DISCONNECT_MS).state;
+    expect(state.players.map((player) => player.id)).toEqual([second, host]);
+    expect(state.hostId).toBe(host);
+  });
 });

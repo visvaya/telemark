@@ -153,7 +153,7 @@ export interface RoomPlayerView {
 export interface RoomView {
   code: string;
   access: RoomAccess;
-  /** The room's own name or the leader's name; null before anyone leads it. */
+  /** The room's own name; null when it has none and goes by its leader's name. */
   name: string | null;
   places: number;
   /** The random id under which the room is listed; null while it is hidden. */

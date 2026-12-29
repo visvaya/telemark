@@ -725,6 +725,28 @@ describe("undoing a show and reporting", () => {
   });
 });
 
+describe("the room's own check of a code", () => {
+  it("refuses a new player whose code was changed before their hello, but not one who was in the room", async () => {
+    const world = apiWorld();
+    const made = await makeAndJoin(world, { access: "closed" });
+    const { ctx, room } = made.room;
+    const late = await connect(ctx, room, T0 + 30);
+    const again = await connect(ctx, room, T0 + 31);
+    await room.webSocketMessage(made.ws, JSON.stringify({ type: "newCode" }));
+    await hello(room, late, KEY2, "Ola", T0 + 40);
+    expect(late.sent.map((text) => JSON.parse(text) as unknown)).toContainEqual({
+      type: "refused",
+      reason: "notFound",
+    });
+    expect(storedRecord(ctx)?.["players"]).toHaveLength(1);
+    await hello(room, again, KEY1, "Ala", T0 + 41);
+    expect(again.readyState).toBe(again.OPEN);
+    const next = await connect(ctx, room, T0 + 50);
+    await hello(room, next, KEY2, "Ola", T0 + 50);
+    expect(storedRecord(ctx)?.["players"]).toHaveLength(2);
+  });
+});
+
 describe("the room's own check of a list id", () => {
   it("refuses a list id directly when the room is not open", async () => {
     const world = apiWorld();
