@@ -93,7 +93,8 @@ function replayOf(v: unknown): Replay | null {
 }
 
 interface Ask {
-  /** The path under the address of the challenge. */
+  /** The address the path is under; the one of the challenge when left out. */
+  api?: string;
   path: string;
   key: string | null;
   /** What is posted; a request without it reads. */
@@ -101,11 +102,15 @@ interface Ask {
 }
 
 /** One request, its answer read with `parse`, which gives null for a body of another shape. */
-async function ask<T>(send: Send, { path, key, body }: Ask, parse: (v: unknown) => T | null): Promise<Answer<T>> {
+export async function ask<T>(
+  send: Send,
+  { api = CHALLENGE_API_PATH, path, key, body }: Ask,
+  parse: (v: unknown) => T | null,
+): Promise<Answer<T>> {
   const abort = new AbortController();
   const timer = setTimeout(() => abort.abort(), ANSWER_TIMEOUT_MS);
   try {
-    const response = await send(`${CHALLENGE_API_PATH}/${path}`, {
+    const response = await send(`${api}/${path}`, {
       method: body === undefined ? "GET" : "POST",
       headers: {
         ...(body === undefined ? {} : { "Content-Type": "application/json" }),

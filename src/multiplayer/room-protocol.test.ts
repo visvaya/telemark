@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  ROOM_EVENT_KINDS,
   ROOM_REFUSALS,
   parseClientMessage,
   parseServerMessage,
@@ -14,10 +15,18 @@ const HILL = "own-15";
 
 const validView = (): RoomView => ({
   code: "ACDEFG",
+  access: "hidden",
+  name: "Ala",
+  places: 8,
+  chatOn: true,
+  listId: null,
   phase: "round",
   round: 1,
   hillId: HILL,
   hostId: "p1",
+  leaderUntilMs: null,
+  nextRoundAtMs: null,
+  banned: [],
   seed: 77,
   roundStartsAtMs: 1_000,
   roundEndsAtMs: 91_000,
@@ -37,6 +46,7 @@ const validView = (): RoomView => ({
       totalPoints: 120.25,
       place: 1,
       own: true,
+      silenced: false,
     },
   ],
 });
@@ -50,11 +60,26 @@ const CLIENT_MESSAGES: readonly ClientMessage[] = [
   { type: "jump", round: 1, inputs: "2:!!" },
   { type: "rematch" },
   { type: "leave" },
+  { type: "access", access: "open" },
+  { type: "newCode" },
+  { type: "remove", id: "p2" },
+  { type: "ban", id: "p2", network: true },
+  { type: "unban", id: "p2" },
+  { type: "chat", text: "Hello" },
+  { type: "chatOn", on: false },
+  { type: "silence", id: "p2" },
+  { type: "unsilence", id: "p2" },
+  { type: "handOver", id: "p2" },
+  { type: "places", places: 8 },
 ];
 
 const sample = (): Record<string, unknown> => ({ ...CLIENT_MESSAGES[0] });
 
 describe("the messages from the game", () => {
+  it("bans the network too when a ban does not say", () => {
+    expect(parseClientMessage({ type: "ban", id: "p2" })).toEqual({ type: "ban", id: "p2", network: true });
+  });
+
   it.each(CLIENT_MESSAGES.map((message) => [message.type, message] as const))(
     "reads a %s message",
     (_type, message) => {
@@ -107,6 +132,37 @@ describe("the messages from the game", () => {
     ["jump with an extra field", { type: "jump", round: 1, inputs: "2:!", x: 1 }],
     ["rematch with an extra field", { type: "rematch", x: 1 }],
     ["leave with an extra field", { type: "leave", x: 1 }],
+    ["access with an unknown word", { type: "access", access: "public" }],
+    ["access with an extra field", { type: "access", access: "open", x: 1 }],
+    ["newCode with a code of its own", { type: "newCode", code: "ACDEFG" }],
+    ["remove without an id", { type: "remove" }],
+    ["remove with an empty id", { type: "remove", id: "" }],
+    ["remove with a number", { type: "remove", id: 2 }],
+    ["unban with an extra field", { type: "unban", id: "p2", network: true }],
+    ["unban with an empty id", { type: "unban", id: "" }],
+    ["ban without an id", { type: "ban", network: true }],
+    ["ban with another field in place of the id", { type: "ban", player: "p2" }],
+    ["ban with an empty id", { type: "ban", id: "" }],
+    ["ban with a number", { type: "ban", id: 2 }],
+    ["ban with a text network flag", { type: "ban", id: "p2", network: "yes" }],
+    ["ban with an extra field", { type: "ban", id: "p2", network: true, x: 1 }],
+    ["chat without text", { type: "chat" }],
+    ["chat with a number", { type: "chat", text: 5 }],
+    ["chat with an extra field", { type: "chat", text: "Hi", x: 1 }],
+    ["chatOn without on", { type: "chatOn" }],
+    ["chatOn with text", { type: "chatOn", on: "no" }],
+    ["chatOn with chatOn instead of on", { type: "chatOn", chatOn: true }],
+    ["chatOn with an extra field", { type: "chatOn", on: true, x: 1 }],
+    ["silence without id", { type: "silence" }],
+    ["silence with an empty id", { type: "silence", id: "" }],
+    ["silence with a number", { type: "silence", id: 2 }],
+    ["unsilence with an extra field", { type: "unsilence", id: "p2", x: 1 }],
+    ["handOver without id", { type: "handOver" }],
+    ["handOver with an empty id", { type: "handOver", id: "" }],
+    ["places without the count", { type: "places" }],
+    ["places with text", { type: "places", places: "8" }],
+    ["places fractional", { type: "places", places: 2.5 }],
+    ["places with an extra field", { type: "places", places: 8, x: 1 }],
   ])("returns null for %s", (_what, value) => {
     expect(parseClientMessage(value)).toBeNull();
   });
@@ -115,6 +171,8 @@ describe("the messages from the game", () => {
 const SERVER_MESSAGES: readonly ServerMessage[] = [
   { type: "room", view: validView() },
   ...ROOM_REFUSALS.map((reason) => ({ type: "refused" as const, reason })),
+  { type: "chat", id: "p1", name: "Ala", number: 1, nowMs: 2_000, text: "Hello" },
+  ...ROOM_EVENT_KINDS.map((kind) => ({ type: "event" as const, kind, id: "p1", name: "Ala" })),
 ];
 
 const withView = (change: Record<string, unknown>) => ({
@@ -136,6 +194,12 @@ describe("the messages from the server", () => {
   it("reads a room with its whole view", () => {
     const message = SERVER_MESSAGES[0];
     expect(parseServerMessage(JSON.parse(JSON.stringify(message)))).toEqual(message);
+  });
+
+  it("reads a chat line and every system event", () => {
+    for (const message of SERVER_MESSAGES.slice(1 + ROOM_REFUSALS.length)) {
+      expect(parseServerMessage(JSON.parse(JSON.stringify(message)))).toEqual(message);
+    }
   });
 
   it.each(ROOM_REFUSALS)("reads the refusal %s", (reason) => {
@@ -200,6 +264,22 @@ describe("the messages from the server", () => {
     ["a text ended flag", withView({ ended: "no" })],
     ["players that are not a list", withView({ players: {} })],
     ["a player that is not an object", withView({ players: [5] })],
+    ["an unknown access", withView({ access: "public" })],
+    ["a number as its name", withView({ name: 5 })],
+    ["no places", withView({ places: 0 })],
+    ["fewer places than a room may have", withView({ places: 1 })],
+    ["more places than a room has", withView({ places: 17 })],
+    ["fractional places", withView({ places: 2.5 })],
+    ["a number as its list id", withView({ listId: 5 })],
+    ["a text deadline of the leader", withView({ leaderUntilMs: "soon" })],
+    ["a text start of the next round", withView({ nextRoundAtMs: "soon" })],
+    ["bans that are not a list", withView({ banned: {} })],
+    ["a ban that is not an object", withView({ banned: [5] })],
+    ["a ban with an extra field", withView({ banned: [{ id: "p2", name: "Ola", network: "1.2.3.4" }] })],
+    ["a ban with an empty id", withView({ banned: [{ id: "", name: "Ola" }] })],
+    ["a ban without a name", withView({ banned: [{ id: "p2", name: null }] })],
+    ["no chatOn flag", withView({ chatOn: undefined })],
+    ["a text chatOn flag", withView({ chatOn: "yes" })],
   ])("returns null for a room view with %s", (_what, value) => {
     expect(parseServerMessage(value)).toBeNull();
   });
@@ -226,6 +306,8 @@ describe("the messages from the server", () => {
     ["a fractional place", withPlayer({ place: 1.5 })],
     ["a text place", withPlayer({ place: "first" })],
     ["a text own flag", withPlayer({ own: "yes" })],
+    ["no silenced flag", withPlayer({ silenced: undefined })],
+    ["a text silenced flag", withPlayer({ silenced: "yes" })],
   ])("returns null for a player with %s", (_what, value) => {
     expect(parseServerMessage(value)).toBeNull();
   });
@@ -234,5 +316,46 @@ describe("the messages from the server", () => {
     expect(parseServerMessage(withScore({ distanceM: undefined }))).toBeNull();
     expect(parseServerMessage(withScore({ points: "two" }))).toBeNull();
     expect(parseServerMessage(withScore({ fell: 1 }))).toBeNull();
+  });
+
+  it.each([
+    ["a chat without its id", { type: "chat", name: "Ala", number: 1, nowMs: 2_000, text: "Hi" }],
+    ["a chat with an empty id", { type: "chat", id: "", name: "Ala", number: 1, nowMs: 2_000, text: "Hi" }],
+    ["a chat with a number name", { type: "chat", id: "p1", name: 5, number: 1, nowMs: 2_000, text: "Hi" }],
+    ["a chat with number zero", { type: "chat", id: "p1", name: "Ala", number: 0, nowMs: 2_000, text: "Hi" }],
+    ["a chat with a fractional number", { type: "chat", id: "p1", name: "Ala", number: 1.5, nowMs: 2_000, text: "Hi" }],
+    ["a chat with a text time", { type: "chat", id: "p1", name: "Ala", number: 1, nowMs: "now", text: "Hi" }],
+    ["a chat with no text", { type: "chat", id: "p1", name: "Ala", number: 1, nowMs: 2_000 }],
+    ["a chat with a number text", { type: "chat", id: "p1", name: "Ala", number: 1, nowMs: 2_000, text: 5 }],
+    ["a chat with empty text", { type: "chat", id: "p1", name: "Ala", number: 1, nowMs: 2_000, text: "" }],
+    [
+      "a chat with text too long",
+      { type: "chat", id: "p1", name: "Ala", number: 1, nowMs: 2_000, text: "x".repeat(121) },
+    ],
+    ["an event with an unknown kind", { type: "event", kind: "dance", id: "p1", name: "Ala" }],
+    ["an event without a name", { type: "event", kind: "joined", id: "p1" }],
+    ["an event with an empty id", { type: "event", kind: "joined", id: "", name: "Ala" }],
+    ["an event with a number name", { type: "event", kind: "joined", id: "p1", name: 5 }],
+  ])("returns null for %s", (_what, value) => {
+    expect(parseServerMessage(value)).toBeNull();
+  });
+
+  it("ignores an unknown field on a chat line and an event", () => {
+    expect(
+      parseServerMessage({ type: "chat", id: "p1", name: "Ala", number: 1, nowMs: 2_000, text: "Hi", x: 1 }),
+    ).toEqual({
+      type: "chat",
+      id: "p1",
+      name: "Ala",
+      number: 1,
+      nowMs: 2_000,
+      text: "Hi",
+    });
+    expect(parseServerMessage({ type: "event", kind: "joined", id: "p1", name: "Ala", x: 1 })).toEqual({
+      type: "event",
+      kind: "joined",
+      id: "p1",
+      name: "Ala",
+    });
   });
 });

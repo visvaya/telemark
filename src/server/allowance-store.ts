@@ -135,6 +135,22 @@ export function createAllowanceStore({ sql, atomically, randomKey, hmac }: Allow
     return { outcome: applied.outcome, createdDay: applied.createdDay };
   }
 
+  /**
+   * Gives unspent rows of a day's grant back to the day's total without changing any network's count. The return
+   * itself writes one row, counted in the total; an earlier day or a missing day row changes nothing.
+   */
+  function returnRows(rows: number, day: number, nowMs: number): boolean {
+    if (!Number.isInteger(rows) || rows <= 0) return false;
+    return atomically(() => {
+      const row = dayRowOf(sql);
+      if (row === null || row.day !== day || day !== utcDayOf(nowMs)) return false;
+      const next = row.total - rows + 1;
+      if (next < 0) return false;
+      sql("UPDATE allowance_day SET total = ? WHERE id = 1", next);
+      return true;
+    });
+  }
+
   function clear(): void {
     atomically(() => {
       sql("DELETE FROM allowance_network");
@@ -151,6 +167,7 @@ export function createAllowanceStore({ sql, atomically, randomKey, hmac }: Allow
 
   return {
     grant,
+    returnRows,
     dayRow: (): DayRow | null => dayRowOf(sql),
     clear,
     noteRetry,

@@ -2,18 +2,29 @@ import { MAX_INPUTS_CHARS } from "../challenge/jump-check";
 import { field } from "../game/field";
 import {
   parseClientMessage,
+  type AccessMessage,
+  type BanMessage,
+  type ChatMessage,
+  type ChatOnMessage,
   type ClientMessage,
+  type HandOverMessage,
   type HelloMessage,
   type JumpMessage,
   type LeaveMessage,
+  type NewCodeMessage,
   type PhaseMessage,
+  type PlacesMessage,
   type ReadyMessage,
   type RematchMessage,
+  type RemoveMessage,
   type SettingsMessage,
+  type SilenceMessage,
   type StartMessage,
+  type UnbanMessage,
+  type UnsilenceMessage,
 } from "../multiplayer/room-protocol";
-import type { RoomEvent } from "../multiplayer/room";
-import { ROOM } from "../multiplayer/room-rules";
+import type { RoomEvent, RoomState } from "../multiplayer/room";
+import { isRoomId, ROOM } from "../multiplayer/room-rules";
 
 /** How long a new connection has to send its hello. */
 export const HELLO_DEADLINE_MS = 10_000;
@@ -48,10 +59,12 @@ export const ROOM_CLOSE_CODES = {
   ended: 4008,
   lobby: 4009,
   renew: 4010,
+  removed: 4011,
+  banned: 4012,
 } as const;
 
 /** A flight phase of one player, kept in the connection and not in the stored room. */
-export type PlayerPhase = "gate" | "flying";
+type PlayerPhase = "gate" | "flying";
 
 /** What a connection keeps in its WebSocket attachment between events: plain JSON, without the key. */
 export interface ConnectionState {
@@ -68,6 +81,12 @@ export interface ConnectionState {
   lobbyChanges: readonly number[];
   /** Whether this connection has had an accepted hello (it may be closing with the player cleared). */
   hello: boolean;
+  /** Keyed hash of the network this connection came from, never the address; null before the room hashes it. */
+  network: string | null;
+  /** The code or the list id this connection came by; checked again when a new player says hello. */
+  cameBy: string | null;
+  /** When this connection last sent a chat line; null before the first one. */
+  chatAtMs: number | null;
 }
 
 export type SessionOutcome =
@@ -75,7 +94,11 @@ export type SessionOutcome =
   | { kind: "close"; state: ConnectionState; code: number };
 
 /** The attachment of a connection just accepted. */
-export const openSession = (openedAtMs: number): ConnectionState => ({
+export const openSession = (
+  openedAtMs: number,
+  network: string | null = null,
+  cameBy: string | null = null,
+): ConnectionState => ({
   player: null,
   openedAtMs,
   messages: [],
@@ -83,6 +106,9 @@ export const openSession = (openedAtMs: number): ConnectionState => ({
   phaseRound: null,
   lobbyChanges: [],
   hello: false,
+  network,
+  cameBy,
+  chatAtMs: null,
 });
 
 const isFiniteNumber = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
@@ -109,18 +135,26 @@ export function readSession(value: unknown): ConnectionState | null {
   const roundValue = field(value, "phaseRound");
   const lobbyValue = field(value, "lobbyChanges");
   const helloValue = field(value, "hello");
+  const networkValue = field(value, "network");
   const phase = phaseValue ?? null;
   const phaseRound = roundValue ?? null;
   const lobbyChanges = lobbyValue === undefined ? [] : numbersOf(lobbyValue);
   const hello = helloValue === undefined ? typeof player === "string" : helloValue === true;
+  const network = networkValue ?? null;
+  const cameBy = field(value, "cameBy") ?? null;
+  const chatValue = field(value, "chatAtMs");
+  const chatAtMs = chatValue ?? null;
   if (!(player === null || typeof player === "string") || !isFiniteNumber(openedAtMs) || messages === null) {
     return null;
   }
   if (helloValue !== undefined && typeof helloValue !== "boolean") return null;
+  if (network !== null && typeof network !== "string") return null;
+  if (cameBy !== null && typeof cameBy !== "string") return null;
+  if (chatAtMs !== null && !isFiniteNumber(chatAtMs)) return null;
   if (phase !== null && !isPlayerPhase(phase)) return null;
   if (phaseRound !== null && !isFiniteNumber(phaseRound)) return null;
   if (lobbyChanges === null) return null;
-  return { player, openedAtMs, messages, phase, phaseRound, lobbyChanges, hello };
+  return { player, openedAtMs, messages, phase, phaseRound, lobbyChanges, hello, network, cameBy, chatAtMs };
 }
 
 /** Whether a connection has been silent for too long in a running round: its last ping (or its start) is old. */
@@ -143,7 +177,13 @@ export const closeSession = (session: ConnectionState): ConnectionState => ({
   phase: null,
   phaseRound: null,
   lobbyChanges: [],
+  network: null,
+  chatAtMs: null,
 });
+
+/** Whether the connection has not yet sent too many messages in the window. */
+export const withinMessageLimit = (session: ConnectionState, nowMs: number): boolean =>
+  session.messages.filter((at) => nowMs - at < MESSAGE_WINDOW_MS).length < MAX_MESSAGES_IN_WINDOW;
 
 /** Whether the connection may change the lobby once more now, and its new state with the change counted. */
 export function lobbyChange(session: ConnectionState, nowMs: number): ConnectionState | null {
@@ -158,16 +198,35 @@ export interface SocketState {
   readonly session: ConnectionState | null;
 }
 
-/** Whether one more socket may be accepted into a room whose sockets have these states. */
-export function canAcceptConnection(sockets: readonly SocketState[]): boolean {
+/** Whether the connection came by a code the room no longer has. */
+export const cameByOldCode = (cameBy: string | null, code: string): boolean =>
+  cameBy !== null && !isRoomId(cameBy) && cameBy !== code;
+
+/** Whether the connection is past its time to say hello. */
+export const helloOverdue = (session: ConnectionState, nowMs: number): boolean =>
+  session.player === null && nowMs - session.openedAtMs > HELLO_DEADLINE_MS;
+
+const saidHello = (session: ConnectionState | null): boolean =>
+  session !== null && (session.hello || session.player !== null);
+
+/**
+ * Whether one more socket may be accepted into the room. Sockets that wait by an old code have a small limit of
+ * their own, on top of the one all others share, so they never take the places of those who know the code or the
+ * list id of today.
+ */
+export function canAcceptConnection(
+  sockets: readonly SocketState[],
+  room: Pick<RoomState, "places" | "code">,
+  cameBy: string | null,
+): boolean {
+  const old = cameByOldCode(cameBy, room.code);
   const open = sockets.filter((socket) => socket.open);
   const closing = sockets.length - open.length;
-  if (closing >= ROOM.MAX_CLOSING_SOCKETS) return false;
-  if (open.length >= ROOM.MAX_SOCKETS) return false;
-  const pending = open.filter(
-    (socket) => socket.session === null || !(socket.session.hello || socket.session.player !== null),
-  ).length;
-  return pending < ROOM.MAX_PLAYERS;
+  if (closing >= (old ? ROOM.MAX_CLOSING_SOCKETS / 2 : ROOM.MAX_CLOSING_SOCKETS)) return false;
+  const waiting = open.filter(({ session }) => !saidHello(session));
+  const waitingByOld = waiting.filter(({ session }) => cameByOldCode(session?.cameBy ?? null, room.code)).length;
+  if (old) return waitingByOld < ROOM.MAX_OLD_CODE_SOCKETS;
+  return open.length - waitingByOld < ROOM.MAX_SOCKETS && waiting.length - waitingByOld < room.places;
 }
 
 const messageBytes = (message: string | ArrayBuffer): number =>
@@ -180,7 +239,18 @@ type JoinedMessage =
   | PhaseMessage
   | JumpMessage
   | RematchMessage
-  | LeaveMessage;
+  | LeaveMessage
+  | AccessMessage
+  | NewCodeMessage
+  | RemoveMessage
+  | BanMessage
+  | UnbanMessage
+  | ChatMessage
+  | ChatOnMessage
+  | SilenceMessage
+  | UnsilenceMessage
+  | HandOverMessage
+  | PlacesMessage;
 
 /** What arrived on a connection after its JSON was read, with a hello's key hashed once that is done. */
 export type Arrival =
@@ -211,15 +281,22 @@ export function readArrival(message: string | ArrayBuffer): ParsedArrival {
   return { kind: "message", message: parsed };
 }
 
-const helloEventOf = (player: string, hello: HelloMessage): RoomEvent => ({
+const helloEventOf = (
+  player: string,
+  hello: HelloMessage,
+  network: string | null,
+  cameBy: string | null,
+): RoomEvent => ({
   type: "hello",
   player,
   name: hello.name,
   revision: hello.revision,
   protocol: hello.protocol,
+  ...(network === null ? {} : { network }),
+  ...(cameBy === null ? {} : { cameBy }),
 });
 
-function roomEventOf(message: JoinedMessage, player: string, from: PlayerPhase): RoomEvent {
+function roomEventOf(message: JoinedMessage, player: string, from: PlayerPhase, newCode: string): RoomEvent {
   switch (message.type) {
     case "ready":
       return { type: "ready", player, ready: message.ready };
@@ -235,6 +312,28 @@ function roomEventOf(message: JoinedMessage, player: string, from: PlayerPhase):
       return { type: "rematch", player };
     case "leave":
       return { type: "leave", player };
+    case "access":
+      return { type: "access", player, access: message.access };
+    case "newCode":
+      return { type: "newCode", player, code: newCode };
+    case "remove":
+      return { type: "remove", player, id: message.id };
+    case "ban":
+      return { type: "ban", player, id: message.id, network: message.network };
+    case "unban":
+      return { type: "unban", player, id: message.id };
+    case "chat":
+      return { type: "chat", player, text: message.text };
+    case "chatOn":
+      return { type: "chatOn", player, on: message.on };
+    case "silence":
+      return { type: "silence", player, id: message.id };
+    case "unsilence":
+      return { type: "unsilence", player, id: message.id };
+    case "handOver":
+      return { type: "handOver", player, id: message.id };
+    case "places":
+      return { type: "places", player, places: message.places };
     default:
       throw new Error("unknown message type");
   }
@@ -244,7 +343,7 @@ function roomEventOf(message: JoinedMessage, player: string, from: PlayerPhase):
  * Applies one arrival to a connection without touching the room: message count, hello deadline and parsing. A hello
  * puts the player into the returned state, which the host writes to the attachment only when the room accepts it.
  */
-export function acceptArrival(session: ConnectionState, arrival: Arrival, nowMs: number): SessionOutcome {
+export function acceptArrival(session: ConnectionState, arrival: Arrival, nowMs: number, newCode = ""): SessionOutcome {
   const recent = session.messages.filter((at) => nowMs - at < MESSAGE_WINDOW_MS);
   const counted: ConnectionState = { ...session, messages: [...recent, nowMs] };
   if (arrival.kind === "tooLarge") {
@@ -266,12 +365,12 @@ export function acceptArrival(session: ConnectionState, arrival: Arrival, nowMs:
     return {
       kind: "event",
       state: { ...counted, player: arrival.player, hello: true },
-      event: helloEventOf(arrival.player, arrival.hello),
+      event: helloEventOf(arrival.player, arrival.hello, session.network, session.cameBy),
     };
   }
   if (arrival.kind === "hello") {
     return { kind: "close", state: counted, code: ROOM_CLOSE_CODES.badMessage };
   }
   const from = arrival.message.type === "phase" ? (phaseOfSession(session, arrival.message.round) ?? "gate") : "gate";
-  return { kind: "event", state: counted, event: roomEventOf(arrival.message, session.player, from) };
+  return { kind: "event", state: counted, event: roomEventOf(arrival.message, session.player, from, newCode) };
 }

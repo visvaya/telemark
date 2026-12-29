@@ -28,10 +28,14 @@ function generator(seed: number) {
 const NAMES = ["Ala", "Ola", "Ala", "Ewa", "", "kurwa"];
 const INPUTS = ["ok", "far", "slow", "bad"];
 const HILLS = [HILL, "own-16", ""];
+const ACCESS = ["hidden", "closed", "open"] as const;
+const CODES = ["GHJKMN", "ACDEFG", "PQRSTU"];
+const TEXTS = ["Hello", "kurwa example.com", "\u200B", "Привет 世界", "\u{1F600}".repeat(80), "k\u200Bu rwa"];
 
 function randomEvent(rand: (below: number) => number): RoomEvent {
-  const kind = rand(11);
+  const kind = rand(25);
   const player = idOf(1 + rand(10));
+  const shortId = `p${1 + rand(10)}`;
   switch (kind) {
     case 0:
       return { type: "ready", player, ready: rand(2) === 0 };
@@ -57,8 +61,36 @@ function randomEvent(rand: (below: number) => number): RoomEvent {
       return { type: "disconnect", player };
     case 8:
       return { type: "tick" };
+    case 9:
+      return { type: "access", player, access: ACCESS[rand(ACCESS.length)] ?? "hidden" };
+    case 10:
+      return { type: "newCode", player, code: CODES[rand(CODES.length)] ?? "GHJKMN" };
+    case 11:
+      return { type: "remove", player, id: shortId };
+    case 12:
+      return { type: "ban", player, id: shortId, network: rand(2) === 0 };
+    case 13:
+      return { type: "unban", player, id: shortId };
+    case 14:
+      return { type: "chat", player, text: TEXTS[rand(TEXTS.length)] ?? "Hi" };
+    case 15:
+      return { type: "chatOn", player, on: rand(2) === 0 };
+    case 16:
+      return { type: "silence", player, id: shortId };
+    case 17:
+      return { type: "unsilence", player, id: shortId };
+    case 18:
+      return { type: "handOver", player, id: shortId };
+    case 19:
+      return { type: "places", player, places: 1 + rand(17) };
     default:
-      return helloEvent(keyOf(1 + rand(10)), NAMES[rand(NAMES.length)] ?? "Ala", rand(10) === 0 ? 2 : 1);
+      return helloEvent(
+        keyOf(1 + rand(10)),
+        NAMES[rand(NAMES.length)] ?? "Ala",
+        rand(10) === 0 ? 2 : 1,
+        ROOM.PROTOCOL,
+        rand(2) === 0 ? "net:a" : "net:b",
+      );
   }
 }
 
@@ -73,10 +105,20 @@ function checkInvariants(state: RoomState): void {
   expect(state.hostId === null || ids.includes(state.hostId)).toBe(true);
   expect(state.roundSeed === null).toBe(state.phase !== "round");
   expect(nextWakeMs(state) === null).toBe(state.ended);
+  expect(state.bans.length).toBeLessThanOrEqual(ROOM.MAX_BANS);
+  expect(state.seen.length).toBeLessThanOrEqual(ROOM.MAX_SEEN_KEYS);
+  expect(state.places).toBeGreaterThanOrEqual(ROOM.MIN_PLACES);
+  expect(state.places).toBeLessThanOrEqual(ROOM.MAX_PLAYERS);
+  expect(typeof state.chatOn).toBe("boolean");
+  expect(new Set(state.silenced).size).toBe(state.silenced.length);
+  expect(state.silenced.length).toBeLessThanOrEqual(ROOM.MAX_SILENCED);
   const view = viewFor(state, idOf(1), T0);
   const json = JSON.stringify(view);
   expect(json).not.toContain("hash:");
   expect(json).not.toContain("inputs");
+  expect(json).not.toContain("net:");
+  const secrets = state.bans.flatMap((ban) => (ban.network === null ? [ban.player] : [ban.player, ban.network]));
+  for (const secret of secrets) expect(json).not.toContain(secret);
   expect(parseServerMessage({ type: "room", view: parseJson(json) })).toEqual({ type: "room", view });
 }
 

@@ -18,6 +18,8 @@ declare module "cloudflare:workers" {
     getTags: (ws: WebSocket) => string[];
     setWebSocketAutoResponse: (pair: WebSocketRequestResponsePair | null) => void;
     getWebSocketAutoResponseTimestamp: (ws: WebSocket) => Date | null;
+    /** Keeps a promise alive after the event answers without making it wait. */
+    waitUntil: (promise: Promise<unknown>) => void;
   }
 
   export abstract class DurableObject {

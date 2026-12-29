@@ -31,6 +31,8 @@ import {
   newRoom,
   openRoom,
   stored,
+  testAllowance,
+  createRequest,
   testEnv,
 } from "./test-support/room-world";
 import worker, { MultiplayerRoom, RoomAllowance } from "./worker";
@@ -85,8 +87,8 @@ describe("a room in the host's runtime", () => {
     const ctx = createFakeDurableObjectState(CODE);
     const room = newRoom(ctx);
     expect(ctx.autoResponse).toEqual({ request: "ping", response: "pong" });
-    expect(await room.create(HILL, T0)).toBe(true);
-    expect(await room.create(HILL, T0 + 1)).toBe(false);
+    expect(await room.create(createRequest(ctx))).toEqual({ ok: true, code: CODE });
+    expect(await room.create(createRequest(ctx, { nowMs: T0 + 1 }))).toEqual({ ok: false, reason: "failed" });
     expect(stored(ctx)).toMatchObject({ code: CODE, hillId: HILL, phase: "lobby", ended: false });
     expect(ctx.alarmMs).toBe(T0 + ROOM.IDLE_ROOM_MS);
   });
@@ -342,7 +344,7 @@ describe("the alarm and round heartbeat", () => {
         { name: "Ola", connected: false },
       ],
     });
-    expect(ctx.alarmMs).toBe(T0 + ROOM.IDLE_ROOM_MS);
+    expect(ctx.alarmMs).toBe(Number(field(stored(ctx), "nextRoundAtMs")));
   });
 
   it("checks lost connections at most once in 12 s, wherever pings fall", async () => {
@@ -386,10 +388,14 @@ describe("the corrected room server", () => {
       room.webSocketMessage(third, helloText("C".repeat(43), "Ewa")),
       room.webSocketMessage(host, JSON.stringify({ type: "settings", hillId: "own-16" })),
     ]);
-    expect(stored(ctx)).toMatchObject({
-      hillId: "own-16",
-      players: [{ name: "Ala" }, { name: "Ola" }, { name: "Ewa" }],
-    });
+    expect(stored(ctx)).toMatchObject({ hillId: "own-16" });
+    const players = field(stored(ctx), "players");
+    if (!Array.isArray(players)) throw new TypeError("no players");
+    expect(players.map((player) => String(field(player, "name"))).toSorted((a, b) => a.localeCompare(b))).toEqual([
+      "Ala",
+      "Ewa",
+      "Ola",
+    ]);
   });
 
   it("keeps the good connection when another connection's hello is refused", async () => {
@@ -459,6 +465,16 @@ describe("the corrected room server", () => {
     vi.setSystemTime(T0 + 2000);
     await withoutSockets.alarm();
     expect(stored(ctx)).toMatchObject({ players: [{ connected: false }] });
+  });
+
+  it("sends no view to a socket whose player is not in the room after a removal or ban", async () => {
+    const { ctx, room, ws: host } = await joinFirst();
+    const ghost = await connect(ctx, room, T0);
+    ghost.serializeAttachment({ ...openSession(T0), player: "a-player-not-in-the-room" });
+    vi.setSystemTime(T0 + 10);
+    await room.webSocketMessage(host, JSON.stringify({ type: "settings", hillId: "own-16" }));
+    expect(ghost.sent).toEqual([]);
+    expect(host.lastMessage()).toMatchObject({ type: "room", view: { hillId: "own-16" } });
   });
 
   it("refuses an unknown hill for settings, through challengeHill", async () => {
@@ -546,16 +562,16 @@ describe("the corrected room server", () => {
     expect(stored(ctx)).toMatchObject({ players: [{ ready: false, connected: true }] });
     vi.setSystemTime(T0 + 10_130);
     await room.webSocketMessage(ws, JSON.stringify({ type: "ready", ready: true }));
-    expect(ws.closeCalls.at(-1)?.code).toBe(ROOM_CLOSE_CODES.lobby);
+    expect(ws.closeCalls.at(-1)?.code).toBe(ROOM_CLOSE_CODES.renew);
     expect(stored(ctx)).toMatchObject({ players: [{ ready: false, connected: false }] });
   });
 
-  it("accepts 8 connections at once, refuses a ninth without hello, and refuses more than 16 open sockets", async () => {
+  it("accepts 8 connections at once, refuses a ninth without hello, and refuses more than 32 open sockets", async () => {
     const pendingRoom = await openRoom();
     const pending = await Promise.all(
-      Array.from({ length: ROOM.MAX_PLAYERS }, (_value, i) => connect(pendingRoom.ctx, pendingRoom.room, T0 + i)),
+      Array.from({ length: ROOM.DEFAULT_PLACES }, (_value, i) => connect(pendingRoom.ctx, pendingRoom.room, T0 + i)),
     );
-    expect(pending).toHaveLength(ROOM.MAX_PLAYERS);
+    expect(pending).toHaveLength(ROOM.DEFAULT_PLACES);
     const refused = await pendingRoom.room.fetch(
       new Request(`https://game.example/api/rooms/${CODE}`, {
         headers: { Upgrade: "websocket", [ROOM_NETWORK_HEADER]: "203.0.113.1" },
@@ -569,15 +585,18 @@ describe("the corrected room server", () => {
     const accepted = await connect(pendingRoom.ctx, pendingRoom.room, T0 + 20);
     expect(accepted.readyState).toBe(accepted.OPEN);
 
-    const full = await openRoom();
-    await joinPlayers(full.ctx, full.room, ROOM.MAX_PLAYERS);
-    await Promise.all(
-      Array.from({ length: ROOM.MAX_SOCKETS - ROOM.MAX_PLAYERS }, (_value, i) =>
-        connect(full.ctx, full.room, T0 + 100 + i),
-      ),
-    );
-    expect(full.ctx.getWebSockets()).toHaveLength(ROOM.MAX_SOCKETS);
-    const tooMany = await full.room.fetch(
+    const wideCtx = createFakeDurableObjectState(CODE);
+    const wide = newRoom(wideCtx);
+    expect(await wide.create(createRequest(wideCtx, { places: ROOM.MAX_PLAYERS }))).toEqual({ ok: true, code: CODE });
+    await joinPlayers(wideCtx, wide, ROOM.MAX_PLAYERS);
+    const openPending = async (index: number): Promise<void> => {
+      if (index >= ROOM.MAX_PLAYERS) return;
+      await connect(wideCtx, wide, T0 + 100 + index);
+      return openPending(index + 1);
+    };
+    await openPending(0);
+    expect(wideCtx.getWebSockets()).toHaveLength(ROOM.MAX_SOCKETS);
+    const tooMany = await wide.fetch(
       new Request(`https://game.example/api/rooms/${CODE}`, {
         headers: { Upgrade: "websocket", [ROOM_NETWORK_HEADER]: "203.0.113.1" },
       }),
@@ -617,10 +636,13 @@ describe("the corrected room server", () => {
     expect(guest.closeCalls.at(-1)?.code).toBe(ROOM_CLOSE_CODES.lost);
     expect(stored(ctx)).toMatchObject({ phase: "between" });
     expect(lostAt).toBeLessThanOrEqual(T0 + 10_000 + 40_000);
-    expect(ctx.alarmMs).toBe(T0 + ROOM.IDLE_ROOM_MS);
+    const state = stored(ctx);
+    expect(ctx.alarmMs).toBe(
+      Math.min(Number(field(state, "nextRoundAtMs")), Number(field(state, "leaderTakeoverAtMs"))),
+    );
   });
 
-  it("deletes the room without writing the ended state and retries after a failed deletion", async () => {
+  it("stores the ended state and retries a failed deletion", async () => {
     const { ctx, room } = await joinFirst();
     const endedAt = T0 + ROOM.IDLE_ROOM_MS;
     vi.setSystemTime(endedAt);
@@ -630,7 +652,7 @@ describe("the corrected room server", () => {
     await expect(room.alarm()).rejects.toThrow("no storage");
     expect(ctx.deleted).toBe(0);
     expect(stored(ctx)).toMatchObject({ ended: true, deleteFailures: 1 });
-    expect(changes(ctx).filter((query) => query.startsWith("UPDATE"))).toHaveLength(1);
+    expect(changes(ctx).filter((query) => query.startsWith("UPDATE"))).toHaveLength(2);
     expect(ctx.alarmMs).toBe(endedAt + 60_000);
     expect(spy).toHaveBeenCalled();
     vi.setSystemTime(ctx.alarmMs ?? endedAt);
@@ -642,13 +664,16 @@ describe("the corrected room server", () => {
     spy.mockRestore();
   });
 
-  it("deletes what is left of an unreadable room when its alarm rings", async () => {
-    const { ctx } = await openRoom();
+  it("deletes what is left of an unreadable room and frees its code when its alarm rings", async () => {
+    const allowance = testAllowance();
+    const { ctx } = await openRoom(allowance);
+    expect(await allowance.list.object.resolveCode(CODE)).toBe(ctx.id.name ?? "");
     ctx.database.prepare("UPDATE room SET content = ? WHERE id = 1").run("{not room");
     // The host has no alarm set while it runs the handler of one.
     vi.spyOn(ctx.storage, "getAlarm").mockResolvedValue(null);
-    await new MultiplayerRoom(ctx, testEnv()).alarm();
+    await new MultiplayerRoom(ctx, allowance.env).alarm();
     expect(ctx.deleted).toBe(1);
+    expect(await allowance.list.object.resolveCode(CODE)).toBeNull();
   });
 
   it("deletes an unreadable room row and frees its code", async () => {
@@ -660,7 +685,7 @@ describe("the corrected room server", () => {
     );
     expect(missing.status).toBe(404);
     expect(ctx.database.prepare("SELECT COUNT(*) AS n FROM room").get()).toEqual({ n: 0 });
-    expect(await fresh.create(HILL, T0 + 10)).toBe(true);
+    expect(await fresh.create(createRequest(ctx, { nowMs: T0 + 10 }))).toEqual({ ok: true, code: CODE });
     expect(stored(ctx)).toMatchObject({ code: CODE, hillId: HILL });
   });
 });
@@ -682,27 +707,32 @@ describe("the Worker entry", () => {
   it("makes a room under its own network limit and answers other paths with an uncached 404", async () => {
     const rooms = new Map<string, { room: MultiplayerRoom; ctx: FakeDurableObjectState }>();
     const keys: string[] = [];
+    const allowance = testAllowance();
     const env = {
       CHALLENGE_DAYS: { getByName: unusedDay },
       ROOMS: {
-        getByName: (code: string) => {
-          let known = rooms.get(code);
+        getByName: (id: string) => {
+          let known = rooms.get(id);
           if (known === undefined) {
-            const ctx = createFakeDurableObjectState(code);
-            known = { room: newRoom(ctx), ctx };
-            rooms.set(code, known);
+            const ctx = createFakeDurableObjectState(id);
+            known = { room: newRoom(ctx, allowance), ctx };
+            rooms.set(id, known);
           }
+          const made = known;
           return {
-            create: (hillId: string, nowMs: number) => known.room.create(hillId, nowMs),
-            fetch: (request: Request) => Promise.resolve(known.room.fetch(request)),
+            create: (request: Parameters<MultiplayerRoom["create"]>[0]) => made.room.create(request),
+            fetch: (request: Request) => Promise.resolve(made.room.fetch(request)),
+            endIfEmpty: (owner: string, nowMs: number) => made.room.endIfEmpty(owner, nowMs),
           };
         },
       },
-      ROOM_ALLOWANCE: testEnv().ROOM_ALLOWANCE,
+      ROOM_LIST: allowance.env.ROOM_LIST,
+      ROOM_ALLOWANCE: allowance.env.ROOM_ALLOWANCE,
       API_LIMIT: rateLimit(),
       START_LIMIT: rateLimit(),
       ROOM_LIMIT: rateLimit(true, keys),
       JOIN_LIMIT: rateLimit(),
+      LIST_LIMIT: rateLimit(),
     };
     const made = await worker.fetch(
       new Request("https://game.example/api/rooms", {
@@ -724,14 +754,17 @@ describe("the Worker entry", () => {
   });
 
   it("answers too many requests as tooMany and a failure as failed, without details", async () => {
+    const allowance = testAllowance();
     const env = {
       CHALLENGE_DAYS: { getByName: unusedDay },
       ROOMS: { getByName: unusedRoom },
-      ROOM_ALLOWANCE: testEnv().ROOM_ALLOWANCE,
+      ROOM_LIST: allowance.env.ROOM_LIST,
+      ROOM_ALLOWANCE: allowance.env.ROOM_ALLOWANCE,
       API_LIMIT: rateLimit(),
       START_LIMIT: rateLimit(),
       ROOM_LIMIT: rateLimit(false),
       JOIN_LIMIT: rateLimit(false),
+      LIST_LIMIT: rateLimit(false),
     };
     const limited = await worker.fetch(
       new Request("https://game.example/api/rooms", {
@@ -748,7 +781,7 @@ describe("the Worker entry", () => {
       ...env,
       ROOM_LIMIT: rateLimit(true),
       ROOMS: { getByName: unusedRoom },
-      ROOM_ALLOWANCE: testEnv().ROOM_ALLOWANCE,
+      ROOM_ALLOWANCE: allowance.env.ROOM_ALLOWANCE,
     };
     const broken = await worker.fetch(
       new Request("https://game.example/api/rooms", {
@@ -761,6 +794,29 @@ describe("the Worker entry", () => {
     expect(await broken.json()).toEqual({ error: "failed" });
     expect(broken.headers.get("Cache-Control")).toBe("no-store");
     expect(errorSpy).toHaveBeenCalled();
+  });
+  it("hands the request's work to the execution context's waitUntil", async () => {
+    const allowance = testAllowance();
+    const env = {
+      CHALLENGE_DAYS: { getByName: unusedDay },
+      ROOMS: { getByName: unusedRoom },
+      ROOM_LIST: allowance.env.ROOM_LIST,
+      ROOM_ALLOWANCE: allowance.env.ROOM_ALLOWANCE,
+      API_LIMIT: rateLimit(),
+      START_LIMIT: rateLimit(),
+      ROOM_LIMIT: rateLimit(),
+      JOIN_LIMIT: rateLimit(),
+      LIST_LIMIT: rateLimit(),
+    };
+    const waited: Promise<unknown>[] = [];
+    const response = await worker.fetch(new Request("https://game.example/nope"), env, {
+      waitUntil: (promise) => {
+        waited.push(promise);
+      },
+    });
+    expect(response.status).toBe(404);
+    expect(waited).toHaveLength(1);
+    expect(await waited[0]).toBe(response);
   });
 });
 

@@ -16,10 +16,17 @@ export function createRoomStorage(storage: Storage) {
     atomically: (change) => storage.transactionSync(change),
   });
 
-  async function create(state: RoomState, granted: number, day: number, alarmAtMs: number): Promise<boolean> {
-    if (ROOM.DELETE_ROWS + CREATE_ROWS > granted)
+  async function create(
+    state: RoomState,
+    granted: number,
+    day: number,
+    alarmAtMs: number,
+    listRows = 0,
+  ): Promise<boolean> {
+    const spent = CREATE_ROWS + listRows;
+    if (ROOM.DELETE_ROWS + spent > granted)
       throw new Error("the making grant does not cover the room and its deletion");
-    if (!store.create({ ...state, meter: { granted, spent: CREATE_ROWS, day }, alarmAtMs })) return false;
+    if (!store.create({ ...state, meter: { granted, spent, day }, alarmAtMs })) return false;
     await storage.setAlarm(alarmAtMs);
     return true;
   }
@@ -36,6 +43,19 @@ export function createRoomStorage(storage: Storage) {
     return { state: plan.state, stored: plan.state, changed: plan.changed, alarm, hardStop: false };
   }
 
+  /** Stores the room as ended before any list or deletion await, paid from the deletion reserve in its grant. */
+  function markEnded(previous: RoomState, next: RoomState): RoomState {
+    if (previous.ended) return previous;
+    const ended: RoomState = {
+      ...next,
+      ended: true,
+      meter: previous.meter,
+      alarmAtMs: previous.alarmAtMs,
+    };
+    store.write(previous, ended);
+    return ended;
+  }
+
   /** Keeps the meter and the failed attempts of a deletion that did not go, then alarms the next try. */
   async function recordDeleteFailure(previous: RoomState, nowMs: number): Promise<RoomState> {
     const next = planDeleteFailure(previous, nowMs);
@@ -49,6 +69,7 @@ export function createRoomStorage(storage: Storage) {
     read: () => store.read(),
     create,
     commit,
+    markEnded,
     recordDeleteFailure,
     retryAlarm: (atMs: number): Promise<void> => storage.setAlarm(atMs),
     removeAll: () => storage.deleteAll(),

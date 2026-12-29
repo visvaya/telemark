@@ -1,19 +1,25 @@
 import { describe, expect, it } from "vitest";
 
-import { ROOM, evenBelow, readRoomCode, roomCode } from "./room-rules";
+import { ROOM, evenBelow, readPlaces, readRoomCode, roomCode } from "./room-rules";
 
 const FORBIDDEN = new Set(Array.from("0O1IL5S82Z"));
 
 describe("the rules of a room", () => {
   it("names every limit with its unit", () => {
-    expect(ROOM.MAX_PLAYERS).toBe(8);
+    expect(ROOM.MAX_PLAYERS).toBe(16);
+    expect(ROOM.MIN_PLACES).toBe(2);
+    expect(ROOM.DEFAULT_PLACES).toBe(8);
+    expect(ROOM.CHAT_MAX_CHARS).toBe(120);
+    expect(ROOM.CHAT_RATE_LIMIT).toBe(5);
+    expect(ROOM.CHAT_RATE_WINDOW_MS).toBe(10_000);
+    expect(ROOM.CHAT_HISTORY).toBe(30);
     expect(ROOM.ROUND_COUNT).toBe(2);
     expect(ROOM.ROUND_MS).toBe(90_000);
     expect(ROOM.IDLE_ROOM_MS).toBe(30 * 60_000);
     expect(ROOM.CODE_CHARS).toBe(6);
     expect(ROOM.LOBBY_DISCONNECT_MS).toBe(60_000);
     expect(ROOM.ROUND_DISCONNECT_MS).toBe(15_000);
-    expect(ROOM.MAX_SOCKETS).toBe(16);
+    expect(ROOM.MAX_SOCKETS).toBe(32);
     expect(ROOM.MAX_CLOSING_SOCKETS).toBe(64);
     expect(ROOM.MAX_ROWS_PER_DAY).toBe(50_000);
     expect(ROOM.MAX_NETWORK_ROWS_PER_DAY).toBe(10_000);
@@ -86,11 +92,24 @@ describe("the rules of a room", () => {
   });
 });
 
+describe("the places of a room", () => {
+  it("reads two to sixteen places, eight when none is typed", () => {
+    expect(readPlaces(undefined)).toBe(ROOM.DEFAULT_PLACES);
+    expect(readPlaces(2)).toBe(2);
+    expect(readPlaces(16)).toBe(16);
+    expect(readPlaces(1)).toBeNull();
+    expect(readPlaces(17)).toBeNull();
+    expect(readPlaces(2.5)).toBeNull();
+    expect(readPlaces("8")).toBeNull();
+  });
+});
+
 describe("the rows of rooms in a day", () => {
   it("keeps one network's grant below the day's whole allowance", () => {
     expect(ROOM.MAX_NETWORK_ROWS_PER_DAY).toBeLessThan(ROOM.MAX_ROWS_PER_DAY);
     expect(ROOM.MAKE_ROOM_ROWS).toBeLessThan(ROOM.TOP_UP_ROWS);
     expect(ROOM.LOW_ROWS).toBeLessThanOrEqual(ROOM.TOP_UP_ROWS);
+    expect(ROOM.LIST_REPORT_AFTER_MS + ROOM.IDLE_ROOM_MS).toBeLessThan(ROOM.LIST_EXPIRE_MS);
   });
 });
 
