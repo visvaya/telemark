@@ -118,7 +118,7 @@ describe("the hill titles of the picture", () => {
 });
 
 describe("the messages that take a count", () => {
-  const counts = [1, 2, 5, 22] as const;
+  const counts = [1, 2, 3, 5, 22] as const;
 
   /** Every message that counts things or units, and the arguments that give it the count. */
   const calls: readonly (readonly [string, (count: number) => readonly unknown[]])[] = [
@@ -169,135 +169,196 @@ describe("the messages that take a count", () => {
     }
   });
 
-  const oldestSummary: Readonly<Record<string, readonly [string, string, string, string]>> = {
+  const oldestSummary: Readonly<Record<string, readonly [string, string, string, string, string]>> = {
     pl: [
       "1 powtórka, bez rekordów",
       "2 powtórki, bez rekordów",
+      "3 powtórki, bez rekordów",
       "5 powtórek, bez rekordów",
       "22 powtórki, bez rekordów",
     ],
-    cs: ["1 záznam, bez rekordů", "2 záznamy, bez rekordů", "5 záznamů, bez rekordů", "22 záznamů, bez rekordů"],
+    cs: [
+      "1 záznam, bez rekordů",
+      "2 záznamy, bez rekordů",
+      "3 záznamy, bez rekordů",
+      "5 záznamů, bez rekordů",
+      "22 záznamů, bez rekordů",
+    ],
     de: [
       "1 Wiederholung, ohne Rekorde",
       "2 Wiederholungen, ohne Rekorde",
+      "3 Wiederholungen, ohne Rekorde",
       "5 Wiederholungen, ohne Rekorde",
       "22 Wiederholungen, ohne Rekorde",
     ],
-    en: ["1 replay, no records", "2 replays, no records", "5 replays, no records", "22 replays, no records"],
+    en: [
+      "1 replay, no records",
+      "2 replays, no records",
+      "3 replays, no records",
+      "5 replays, no records",
+      "22 replays, no records",
+    ],
     fi: [
       "1 uusinta, ilman ennätyksiä",
       "2 uusintaa, ilman ennätyksiä",
+      "3 uusintaa, ilman ennätyksiä",
       "5 uusintaa, ilman ennätyksiä",
       "22 uusintaa, ilman ennätyksiä",
     ],
-    fr: ["1 replay, sans records", "2 replays, sans records", "5 replays, sans records", "22 replays, sans records"],
-    ja: ["1件のリプレイ、記録なし", "2件のリプレイ、記録なし", "5件のリプレイ、記録なし", "22件のリプレイ、記録なし"],
+    fr: [
+      "1 replay, sans records",
+      "2 replays, sans records",
+      "3 replays, sans records",
+      "5 replays, sans records",
+      "22 replays, sans records",
+    ],
+    ja: [
+      "1件のリプレイ、記録なし",
+      "2件のリプレイ、記録なし",
+      "3件のリプレイ、記録なし",
+      "5件のリプレイ、記録なし",
+      "22件のリプレイ、記録なし",
+    ],
     nb: [
       "1 reprise, uten rekorder",
       "2 repriser, uten rekorder",
+      "3 repriser, uten rekorder",
       "5 repriser, uten rekorder",
       "22 repriser, uten rekorder",
     ],
-    sk: ["1 záznam, bez rekordov", "2 záznamy, bez rekordov", "5 záznamov, bez rekordov", "22 záznamov, bez rekordov"],
+    sk: [
+      "1 záznam, bez rekordov",
+      "2 záznamy, bez rekordov",
+      "3 záznamy, bez rekordov",
+      "5 záznamov, bez rekordov",
+      "22 záznamov, bez rekordov",
+    ],
     sl: [
       "1 posnetek, brez rekordov",
       "2 posnetka, brez rekordov",
+      "3 posnetki, brez rekordov",
       "5 posnetkov, brez rekordov",
       "22 posnetkov, brez rekordov",
     ],
   };
 
-  const deleteTitle: Readonly<Record<string, readonly [string, string, string, string]>> = {
-    pl: ["Usunąć 1 powtórkę?", "Usunąć 2 powtórki?", "Usunąć 5 powtórek?", "Usunąć 22 powtórki?"],
-    cs: ["Smazat 1 záznam?", "Smazat 2 záznamy?", "Smazat 5 záznamů?", "Smazat 22 záznamů?"],
+  const deleteTitle: Readonly<Record<string, readonly [string, string, string, string, string]>> = {
+    pl: ["Usunąć 1 powtórkę?", "Usunąć 2 powtórki?", "Usunąć 3 powtórki?", "Usunąć 5 powtórek?", "Usunąć 22 powtórki?"],
+    cs: ["Smazat 1 záznam?", "Smazat 2 záznamy?", "Smazat 3 záznamy?", "Smazat 5 záznamů?", "Smazat 22 záznamů?"],
     de: [
       "1 Wiederholung löschen?",
       "2 Wiederholungen löschen?",
+      "3 Wiederholungen löschen?",
       "5 Wiederholungen löschen?",
       "22 Wiederholungen löschen?",
     ],
-    en: ["Delete 1 replay?", "Delete 2 replays?", "Delete 5 replays?", "Delete 22 replays?"],
+    en: ["Delete 1 replay?", "Delete 2 replays?", "Delete 3 replays?", "Delete 5 replays?", "Delete 22 replays?"],
     fi: [
       "Poistetaanko 1 uusinta?",
       "Poistetaanko 2 uusintaa?",
+      "Poistetaanko 3 uusintaa?",
       "Poistetaanko 5 uusintaa?",
       "Poistetaanko 22 uusintaa?",
     ],
     fr: [
       "Supprimer 1 replay\u00a0?",
       "Supprimer 2 replays\u00a0?",
+      "Supprimer 3 replays\u00a0?",
       "Supprimer 5 replays\u00a0?",
       "Supprimer 22 replays\u00a0?",
     ],
     ja: [
       "1件のリプレイを削除しますか？",
       "2件のリプレイを削除しますか？",
+      "3件のリプレイを削除しますか？",
       "5件のリプレイを削除しますか？",
       "22件のリプレイを削除しますか？",
     ],
-    nb: ["Slette 1 reprise?", "Slette 2 repriser?", "Slette 5 repriser?", "Slette 22 repriser?"],
-    sk: ["Vymazať 1 záznam?", "Vymazať 2 záznamy?", "Vymazať 5 záznamov?", "Vymazať 22 záznamov?"],
-    sl: ["Izbrisati 1 posnetek?", "Izbrisati 2 posnetka?", "Izbrisati 5 posnetkov?", "Izbrisati 22 posnetkov?"],
+    nb: ["Slette 1 reprise?", "Slette 2 repriser?", "Slette 3 repriser?", "Slette 5 repriser?", "Slette 22 repriser?"],
+    sk: [
+      "Vymazať 1 záznam?",
+      "Vymazať 2 záznamy?",
+      "Vymazať 3 záznamy?",
+      "Vymazať 5 záznamov?",
+      "Vymazať 22 záznamov?",
+    ],
+    sl: [
+      "Izbrisati 1 posnetek?",
+      "Izbrisati 2 posnetka?",
+      "Izbrisati 3 posnetke?",
+      "Izbrisati 5 posnetkov?",
+      "Izbrisati 22 posnetkov?",
+    ],
   };
 
-  const deleteTitleRecords: Readonly<Record<string, readonly [string, string, string, string]>> = {
+  const deleteTitleRecords: Readonly<Record<string, readonly [string, string, string, string, string]>> = {
     pl: [
       "Usunąć 1 powtórkę rekordu?",
       "Usunąć 2 powtórki rekordów?",
+      "Usunąć 3 powtórki rekordów?",
       "Usunąć 5 powtórek rekordów?",
       "Usunąć 22 powtórki rekordów?",
     ],
     cs: [
       "Smazat 1 záznam rekordu?",
       "Smazat 2 záznamy rekordů?",
+      "Smazat 3 záznamy rekordů?",
       "Smazat 5 záznamů rekordů?",
       "Smazat 22 záznamů rekordů?",
     ],
     de: [
       "1 Wiederholung des Rekords löschen?",
       "2 Wiederholungen der Rekorde löschen?",
+      "3 Wiederholungen der Rekorde löschen?",
       "5 Wiederholungen der Rekorde löschen?",
       "22 Wiederholungen der Rekorde löschen?",
     ],
     en: [
       "Delete 1 replay of a record?",
       "Delete 2 replays of records?",
+      "Delete 3 replays of records?",
       "Delete 5 replays of records?",
       "Delete 22 replays of records?",
     ],
     fi: [
       "Poistetaanko 1 uusinta ennätyksestä?",
       "Poistetaanko 2 uusintaa ennätyksistä?",
+      "Poistetaanko 3 uusintaa ennätyksistä?",
       "Poistetaanko 5 uusintaa ennätyksistä?",
       "Poistetaanko 22 uusintaa ennätyksistä?",
     ],
     fr: [
       "Supprimer 1 replay d'un record\u00a0?",
       "Supprimer 2 replays de records\u00a0?",
+      "Supprimer 3 replays de records\u00a0?",
       "Supprimer 5 replays de records\u00a0?",
       "Supprimer 22 replays de records\u00a0?",
     ],
     ja: [
       "1件のリプレイ（記録）を削除しますか？",
       "2件のリプレイ（記録）を削除しますか？",
+      "3件のリプレイ（記録）を削除しますか？",
       "5件のリプレイ（記録）を削除しますか？",
       "22件のリプレイ（記録）を削除しますか？",
     ],
     nb: [
       "Slette 1 reprise av rekorden?",
       "Slette 2 repriser av rekordene?",
+      "Slette 3 repriser av rekordene?",
       "Slette 5 repriser av rekordene?",
       "Slette 22 repriser av rekordene?",
     ],
     sk: [
       "Vymazať 1 záznam rekordu?",
       "Vymazať 2 záznamy rekordov?",
+      "Vymazať 3 záznamy rekordov?",
       "Vymazať 5 záznamov rekordov?",
       "Vymazať 22 záznamov rekordov?",
     ],
     sl: [
       "Izbrisati 1 posnetek rekorda?",
       "Izbrisati 2 posnetka rekordov?",
+      "Izbrisati 3 posnetke rekordov?",
       "Izbrisati 5 posnetkov rekordov?",
       "Izbrisati 22 posnetkov rekordov?",
     ],

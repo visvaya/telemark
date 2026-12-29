@@ -3,7 +3,7 @@
   --bg: #14161e;
   --panel: #101018;
   --line: #3c3c46;
-  --frame: #787884;
+  --frame: #868692;
   --touch-area: #2a2e40;
   --plate-bg: rgb(16 16 24 / 80%);
   --plate-bg-soft: rgb(16 16 24 / 50%);
@@ -25,7 +25,7 @@
   --tone-unavailable: #b07a28;
   --tone-cursor: #b4e4f4;
   /* A disqualification in the competition's table and the text of an error (--danger); light enough to read on dark surfaces. */
-  --tone-red: #ff6a5a;
+  --tone-red: #ff7a6c;
   --danger: var(--tone-red);
 
   /* The dark box of a step on the cup podium. */

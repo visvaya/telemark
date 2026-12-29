@@ -128,7 +128,13 @@ test("keeping a jump with a full shelf on training deletes the oldest, keeps it,
   await openJumpControls(page, traits);
   await press(button(page, TEXT.keepLast), traits);
   await expect(page.getByRole("heading", { name: "Nie ma już miejsca" })).toBeVisible();
-  await press(page.getByRole("button", { name: /^Usuń najstarsze/ }), traits);
+  const removeOldest = page.getByRole("button", { name: /^Usuń najstarsze/ });
+  await press(removeOldest, traits);
+  await expect(page.getByRole("button", { name: "Zostaw", exact: true })).toBeFocused();
+  // Leaving the question returns the focus to the button that opened it.
+  await press(page.getByRole("button", { name: "Zostaw", exact: true }), traits);
+  await expect(removeOldest).toBeFocused();
+  await press(removeOldest, traits);
   await expect(page.getByRole("button", { name: "Zostaw", exact: true })).toBeFocused();
   await press(page.getByRole("button", { name: "Usuń", exact: true }), traits);
   await expect(page.getByRole("heading", { name: "Nie ma już miejsca" })).toHaveCount(0);

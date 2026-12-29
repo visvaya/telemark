@@ -47,9 +47,9 @@ const PROPS: ComponentProps<typeof JumpMenu> = {
 };
 
 /** The menu over the jump as a desktop browser first draws it. */
-function menu(changes: Partial<ComponentProps<typeof JumpMenu>>): string {
+function menu(changes: Partial<ComponentProps<typeof JumpMenu>>, fullscreenEnabled = false): string {
   vi.stubGlobal("matchMedia", () => ({ matches: false }));
-  vi.stubGlobal("document", { fullscreenElement: null, fullscreenEnabled: false });
+  vi.stubGlobal("document", { fullscreenElement: null, fullscreenEnabled });
   return renderToStaticMarkup(createElement(JumpMenu, { ...PROPS, ...changes }));
 }
 
@@ -82,6 +82,12 @@ describe("the volume in the menu of the jump", () => {
     expect(shown).toContain(`<span class="row-value">${value}</span>`);
     expect(shown).not.toContain(UI_TEXT.settings.ownVolumeGroup);
     expect(shown).not.toContain(UI_TEXT.settings.volumeTest);
+  });
+});
+
+describe("the status of the full screen in the menu", () => {
+  it("stays mounted while it has nothing to say", () => {
+    expect(menu({}, true)).toContain('<p class="note" role="status"></p>');
   });
 });
 

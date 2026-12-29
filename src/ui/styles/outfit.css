@@ -35,6 +35,15 @@
   background: var(--panel);
 }
 
+/* The chosen part carries the arrow of a chosen team; every part keeps its room, so a choice moves nothing. */
+.outfit-part .contest-team-marker {
+  margin: 0 0 0 10px;
+}
+
+.outfit-part:not(.outfit-part-chosen) .contest-team-marker {
+  visibility: hidden;
+}
+
 .outfit-parts .row-value {
   font-size: var(--row-second-size);
 }
@@ -181,5 +190,9 @@
     forced-color-adjust: none;
     background: CanvasText;
     border-color: Canvas;
+  }
+
+  .outfit-part .contest-team-marker {
+    color: ButtonText;
   }
 }

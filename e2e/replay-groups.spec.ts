@@ -109,8 +109,8 @@ test("the focus of a removed row does not go into a folded group, and leaving th
   await press(page.getByRole("button", { name: "Usuń", exact: true }), traits);
   await expect(page.getByRole("button", { name: "Zostaw", exact: true })).toBeFocused();
   await press(page.getByRole("button", { name: "Zostaw", exact: true }), traits);
-  // The question is left, the selection stays, and the focus is on the screen's heading.
-  await expect(page.getByRole("heading", { name: TEXT.replays, level: 1 })).toBeFocused();
+  // The question is left, the selection stays, and the focus returns to the button that asked.
+  await expect(page.getByRole("button", { name: "Usuń", exact: true })).toBeFocused();
   await expect(page.getByRole("heading", { level: 2, name: "Zaznaczone: 1" })).toBeVisible();
 
   // Removing the selected replay in the group puts the focus on the next row and tells what was done.

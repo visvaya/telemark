@@ -6,6 +6,7 @@ import { FrameBuffer } from "../render/frame-buffer";
 import { drawJumperPreview } from "../render/jump-view";
 import { OUTFIT_SWATCHES } from "../render/palette";
 import { UI_TEXT } from "../text/ui-text";
+import { TeamMarker } from "./team-marker";
 
 const PREVIEW_WIDTH_PX = 84;
 const PREVIEW_HEIGHT_PX = 48;
@@ -75,6 +76,7 @@ export function OutfitEditor({ outfit, onChange, swatchLabel, previewLabel, main
                     aria-hidden="true"
                   />
                   <span>{UI_TEXT.outfit.part[each]}</span>
+                  <TeamMarker />
                 </span>
                 <span className="row-value">{UI_TEXT.outfit.swatch[outfit[each]] ?? ""}</span>
               </button>

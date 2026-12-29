@@ -86,6 +86,7 @@ interface CalendarProps {
 function DayCalendar({ days, firstDay, today, chosen, onChoose }: CalendarProps) {
   const group = useId();
   const weekdayName = dateNamer({ weekday: "narrow" });
+  const weekdayLongName = dateNamer({ weekday: "long" });
   const monthTitle = dateNamer({ month: "long", year: "numeric" });
   const months = [...new Set(days.map((day) => day.slice(0, 7)))];
   const canChoose = (day: string): boolean => day >= firstDay && day <= today;
@@ -98,7 +99,8 @@ function DayCalendar({ days, firstDay, today, chosen, onChoose }: CalendarProps)
             <tr>
               {WEEK.map((day) => (
                 <th key={day} scope="col" className="calendar-weekday">
-                  {weekdayName(day)}
+                  <span aria-hidden="true">{weekdayName(day)}</span>
+                  <span className="sr-only">{weekdayLongName(day)}</span>
                 </th>
               ))}
             </tr>

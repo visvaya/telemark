@@ -171,7 +171,7 @@ export function listenToPlayerInput(canvas: PictureTarget, input: PlayerInput, h
       // Not every browser keeps Escape to itself while the mouse is captured; where the key arrives, it frees
       // the mouse and opens the menu, or closes it, in one press. The browser's own handling of the key is
       // left alone.
-      if (down) handlers.escape();
+      if (down && !e.repeat) handlers.escape();
       return;
     }
     // A letter let go still counts, so a key held when the shortcuts went off does not stay held.

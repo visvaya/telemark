@@ -44,8 +44,7 @@
   width: 100%;
   max-width: 44px;
   height: 40px;
-  border: 0;
-  border-bottom: 3px solid transparent;
+  border: 3px solid transparent;
   background: transparent;
   color: var(--tone-yellow);
   font-family: var(--font-screen);
@@ -55,9 +54,12 @@
   cursor: pointer;
 }
 
-.calendar-day-chosen,
 .calendar-day[aria-current="date"] {
   border-bottom-color: var(--tone-white);
+}
+
+.calendar-day-chosen {
+  border-color: var(--tone-white);
 }
 
 .calendar-day-off {
@@ -114,8 +116,11 @@
     border-color: GrayText;
   }
 
-  .calendar-day-chosen,
   .calendar-day[aria-current="date"] {
     border-bottom-color: Highlight;
+  }
+
+  .calendar-day-chosen {
+    border: 3px solid Highlight;
   }
 }

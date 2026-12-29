@@ -122,11 +122,9 @@ export function MoreScreen({
               filesRemembered={filesRemembered}
               onForget={picker.forget}
             />
-            {shown !== null && (
-              <p className={shown.error ? "note error" : "note"} role="status">
-                {shown.text}
-              </p>
-            )}
+            <p className={shown?.error === true ? "note error" : "note"} role="status">
+              {shown?.text ?? ""}
+            </p>
           </div>
         </div>
         <div className="more-notes">

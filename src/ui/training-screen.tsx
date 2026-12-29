@@ -449,11 +449,9 @@ function FilesPicker({ files }: { files: TrainingFiles }) {
         filesRemembered={files.filesRemembered}
         onForget={picker.forget}
       />
-      {picker.message !== null && (
-        <p className={picker.message.error ? "note error" : "note"} role="status">
-          {picker.message.text}
-        </p>
-      )}
+      <p className={picker.message?.error === true ? "note error" : "note"} role="status">
+        {picker.message?.text ?? ""}
+      </p>
     </div>
   );
 }

@@ -19,6 +19,7 @@ import {
   TEXT,
 } from "./support/app";
 import { encodeInputs } from "../src/storage/input-codec";
+import { messages as UI_TEXT } from "../src/text/locales/pl";
 import { expect, test, type DeviceTraits } from "./support/fixtures";
 import { jumpAndGoOnEarly, playCleanJump } from "./support/jump";
 import { ageStoredReplays } from "./support/replays";
@@ -122,6 +123,27 @@ test("a record keeps its replay, a jump can be kept by hand, and both stay after
   await expect(page.getByRole("status")).toHaveText(asSet("Usunięto powtórek: 1."));
 });
 
+test("the status of the replays stands across the question and speaks the removal", async ({ page, traits }) => {
+  await openJumpFromStart(page, traits);
+  await playCleanJump(page, traits);
+  await openReplays(page, traits);
+  await openGroup(page, "Ostatnie skoki", traits);
+  await replayRows(page, "Ostatnie skoki").getByRole("checkbox").check();
+  const status = await page.evaluateHandle(() => document.querySelector('p.sr-only[role="status"]'));
+  const sameStatus = () => page.evaluate((node) => node === document.querySelector('p.sr-only[role="status"]'), status);
+  expect(await sameStatus(), "the status is there before the question").toBe(true);
+  await press(page.getByRole("button", { name: "Usuń", exact: true }), traits);
+  await expect(page.getByRole("button", { name: "Zostaw", exact: true })).toBeFocused();
+  expect(await sameStatus(), "the status stays mounted through the question").toBe(true);
+  const question = page.getByRole("group", { name: UI_TEXT.replays.deleteTitle(1, false) });
+  await expect(question).toBeVisible();
+  await expect(question).toHaveAccessibleDescription(UI_TEXT.replays.deleteNote);
+  await press(page.getByRole("button", { name: "Usuń", exact: true }), traits);
+  expect(await sameStatus(), "the status is the same element after the removal").toBe(true);
+  await expect(page.getByRole("status")).toHaveText(asSet("Usunięto powtórek: 1."));
+  await status.dispose();
+});
+
 test("keeping or removing replays leaves the focus on the list, and the question is the whole screen", async ({
   page,
   traits,
@@ -137,13 +159,13 @@ test("keeping or removing replays leaves the focus on the list, and the question
   await expect(recent.getByRole("checkbox")).toBeFocused();
   await expect(page.getByRole("status")).toHaveText(asSet("Zachowano."));
 
-  // A removal asks first, on a whole screen; leaving it keeps the selection and the focus returns to the heading.
+  // A removal asks first, on a whole screen; leaving it keeps the selection and returns the focus to the button that asked.
   await recent.getByRole("checkbox").check();
   await press(page.getByRole("button", { name: "Usuń", exact: true }), traits);
   await expect(page.getByRole("button", { name: "Zostaw", exact: true })).toBeFocused();
   await expect(page.getByText("Usunąć 1 powtórkę?")).toBeVisible();
   await press(page.getByRole("button", { name: "Zostaw", exact: true }), traits);
-  await expect(page.getByRole("heading", { name: TEXT.replays, level: 1 })).toBeFocused();
+  await expect(page.getByRole("button", { name: "Usuń", exact: true })).toBeFocused();
   await expect(recent.getByRole("checkbox")).toBeChecked();
 
   // Everything removed: the focus goes to the heading of the empty screen, which says what was done.
@@ -502,6 +524,7 @@ test("the question about removing the oldest names the replays it will remove, a
   await expect(page.getByRole("button", { name: "Zostaw", exact: true })).toBeFocused();
   await expect(page.getByRole("list", { name: "Do usunięcia" })).toContainText("Ćwiczebna K90");
   await press(page.getByRole("button", { name: "Zostaw", exact: true }), traits);
+  await expect(removeOldest).toBeFocused();
   await expect(replayRows(page, "Ostatnie skoki")).toHaveCount(1);
   // Asked again and confirmed, it removes them.
   await press(removeOldest, traits);

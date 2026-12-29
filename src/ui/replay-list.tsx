@@ -23,12 +23,16 @@ export const replayName = (entry: ShelfEntry): string => {
 };
 
 /** The day and the time of a replay, short and on one line. */
-function whenText(dateIso: string): string {
+export function whenText(dateIso: string): string {
   const at = new Date(dateIso);
   const day = new Intl.DateTimeFormat(UI_TEXT.format.dateLocale, { dateStyle: "short" }).format(at);
   const time = new Intl.DateTimeFormat(UI_TEXT.format.dateLocale, { timeStyle: "short" }).format(at);
   return T().when(day, time);
 }
+
+/** The name of a replay as its controls name it: its name, and the day and time it was jumped. */
+const replaySpokenName = (entry: ShelfEntry): string =>
+  [replayName(entry), whenText(entry.dateIso)].join(UI_TEXT.punctuation.list);
 
 /** The second line of a replay's row: its distance, points, day and time, and its size. */
 function resultLine(entry: ShelfEntry): string {
@@ -81,13 +85,14 @@ function ReplayRow({
   keepable: boolean;
 }) {
   const name = replayName(entry);
+  const spoken = replaySpokenName(entry);
   const result = resultLine(entry);
   return (
     <li className="replay-row" data-replay-id={entry.id}>
       <label className="settings-check replay-check">
         <input
           type="checkbox"
-          aria-label={T().select(name)}
+          aria-label={T().select(spoken)}
           checked={p.selected.has(entry.id)}
           onChange={() => p.onToggle(entry)}
         />
@@ -105,7 +110,7 @@ function ReplayRow({
         <button
           type="button"
           className="row pixel-button small-button replay-keep"
-          aria-label={T().rowAction(entry.kind === "record" ? T().keepForGood : T().keep, name)}
+          aria-label={T().rowAction(entry.kind === "record" ? T().keepForGood : T().keep, spoken)}
           onClick={() => p.onKeep(entry)}
         >
           {entry.kind === "record" ? T().keepForGood : T().keep}

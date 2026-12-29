@@ -1,7 +1,7 @@
 import type { Locator, Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { OWN_HILL_SPECS } from "../src/hills/own-hills";
-import { announcement, button, jumpCanvas, list, openJumpFromStart, openMenu, TEXT } from "./support/app";
+import { announcement, button, jumpCanvas, list, openJumpFromStart, openMenu, openOutfit, TEXT } from "./support/app";
 import { expect, test, type DeviceTraits } from "./support/fixtures";
 function versionIn(json: unknown): string {
   if (typeof json !== "object" || json === null) throw new TypeError("package.json is not an object");
@@ -99,6 +99,57 @@ test("the outfit screen is operated with the keyboard alone", async ({ page }) =
   await expectVisibleFocus(page);
   await page.keyboard.press("Enter");
   await expect(page.getByRole("heading", { name: "Telemark" })).toBeFocused();
+});
+
+test("the chosen part of the outfit keeps its arrow apart from the focus, and moving the choice moves nothing", async ({
+  page,
+  traits,
+}) => {
+  await openMenu(page);
+  await openOutfit(page, traits);
+  const parts = page.locator(".outfit-part");
+  const markers = parts.locator(".contest-team-marker");
+  await expect(markers).toHaveCount(5);
+  // On entry the focus is on the heading, not on the part; the chosen part already shows its arrow.
+  await expect(page.getByRole("heading", { name: TEXT.outfitTitle })).toBeFocused();
+  await expect(markers.nth(0)).toBeVisible();
+  await expect(markers.nth(1)).toBeHidden();
+  const boxes = () =>
+    page.evaluate(() =>
+      Array.from(document.querySelectorAll(".outfit-part, .outfit-part .row-value"), (element) => {
+        const rect = element.getBoundingClientRect();
+        return [rect.x, rect.y, rect.width, rect.height];
+      }),
+    );
+  const before = await boxes();
+  await parts.nth(1).focus();
+  await expect(markers.nth(0)).toBeVisible();
+  await page.keyboard.press("Space");
+  await expect(parts.nth(1)).toHaveAttribute("aria-pressed", "true");
+  await expect(markers.nth(1)).toBeVisible();
+  await expect(markers.nth(0)).toBeHidden();
+  expect(await boxes()).toEqual(before);
+});
+
+test("with forced colours the chosen part of the outfit still shows its arrow", async ({
+  page,
+  traits,
+  browserName,
+}) => {
+  test.skip(browserName === "webkit", "forced colours are imitated in WebKit by a style element the policy refuses");
+  await page.emulateMedia({ forcedColors: "active" });
+  await openMenu(page);
+  const forced = await page.evaluate(() => matchMedia("(forced-colors: active)").matches);
+  test.skip(!forced, "this engine does not emulate forced colours");
+  await openOutfit(page, traits);
+  const marker = page.locator(".outfit-part-chosen .contest-team-marker");
+  await expect(marker).toBeVisible();
+  expect(
+    await marker.evaluate((element) => {
+      const style = getComputedStyle(element);
+      return { visibility: style.visibility, width: style.width, height: style.height };
+    }),
+  ).toEqual({ visibility: "visible", width: "14px", height: "8px" });
 });
 
 test("the jump screen is operated with the keyboard alone: Escape opens its menu and closes it", async ({ page }) => {

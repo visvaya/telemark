@@ -358,6 +358,9 @@ function ChallengeTableScreen(props: {
   const ownRef = useRef<HTMLTableRowElement | null>(null);
   const hill = hillOfTable(table);
   const watchable = props.watchable;
+  useEffect(() => {
+    if (ownRef.current !== null) ownRef.current.tabIndex = -1;
+  });
   // A long table leaves rows out until the whole one is asked for; a short table changes nothing by these.
   const canExpand = boardSlice(table.rows, (row) => row.own, false).canExpand;
   const hasOwn = table.rows.some((row) => row.own);
@@ -382,7 +385,12 @@ function ChallengeTableScreen(props: {
             <button
               type="button"
               className={primary === "place" ? "row pixel-button main-action" : "row pixel-button"}
-              onClick={() => ownRef.current?.scrollIntoView({ block: "center" })}
+              onClick={() => {
+                const row = ownRef.current;
+                if (row === null) return;
+                row.focus({ preventScroll: true });
+                row.scrollIntoView({ block: "center" });
+              }}
             >
               {T().myPlace}
             </button>
@@ -391,7 +399,12 @@ function ChallengeTableScreen(props: {
             <button
               type="button"
               className={primary === "top" ? "row pixel-button main-action" : "row pixel-button"}
-              onClick={() => props.headingRef.current?.scrollIntoView({ block: "start" })}
+              onClick={() => {
+                const heading = props.headingRef.current;
+                if (heading === null) return;
+                heading.focus({ preventScroll: true });
+                heading.scrollIntoView({ block: "start" });
+              }}
             >
               {T().fromTop}
             </button>

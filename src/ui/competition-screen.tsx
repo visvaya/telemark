@@ -16,6 +16,7 @@ import { PlaceHead, PlayerArrow, SkippedRow } from "./contest-parts";
 import { FlagIcon } from "./flag-icon";
 import { formatDistance, formatPoints } from "./number-text";
 import { ScreenFrame } from "./screen-frame";
+import { TeamMarker } from "./team-marker";
 import { useFocusReturn } from "./use-focus-return";
 import { TOUCH_QUERY } from "./use-media-query";
 
@@ -369,22 +370,6 @@ function SeriesHead({ round, rounds }: { round: number; rounds: number }) {
         </>
       )}
     </th>
-  );
-}
-
-/** The arrow after the name of the team whose jumpers are shown below the table. */
-function TeamMarker() {
-  return (
-    <svg
-      className="contest-team-marker"
-      aria-hidden="true"
-      width="14"
-      height="8"
-      viewBox="0 0 7 4"
-      shapeRendering="crispEdges"
-    >
-      <path fill="currentColor" d="M0 0h7v1H0zM1 1h5v1H1zM2 2h3v1H2zM3 3h1v1H3z" />
-    </svg>
   );
 }
 

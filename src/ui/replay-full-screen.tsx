@@ -10,13 +10,15 @@ import type { FinishedJump } from "./jump-runs";
 import { exportedReplaysFile } from "./replay-files";
 import { ReplayDeleteScreen } from "./replays-screen";
 import { ScreenFrame } from "./screen-frame";
-import { useEntryFocus } from "./use-entry-focus";
 import { useFocusRescue } from "./use-focus-rescue";
+import { useFocusReturn } from "./use-focus-return";
 import { ownEntry } from "./shelf-replays";
 import { TOUCH_QUERY, useMediaQuery } from "./use-media-query";
 import { typeset } from "./typeset";
 
 const T = () => UI_TEXT.replays;
+/** The button that opens the question before deleting old replays, which takes the focus back when it is left. */
+const REMOVE_OLDEST_ID = "replay-full-remove";
 
 interface Props {
   /** The hill of the jump that found no room. */
@@ -35,9 +37,10 @@ interface Props {
 /** What is said when the space for replays is full and the jump asked to be kept did not fit. */
 function ReplayFullScreen({ hill, jump, shelf, onChangeShelf, onDontSave, onDeleted, focusOnEntry }: Props) {
   const [note, setNote] = useState<{ text: string; error: boolean }>({ text: "", error: false });
-  const [asking, setAsking] = useState<readonly string[] | null>(null);
+  const [asking, setAsking] = useState<{ ids: readonly string[]; opener: string } | null>(null);
+  const [returnFocus, setReturnFocus] = useState<string | null>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
-  useEntryFocus(headingRef, focusOnEntry);
+  useFocusReturn(headingRef, focusOnEntry, returnFocus, () => setReturnFocus(null));
   const rescueFocus = useFocusRescue();
   const preferShare = useMediaQuery(TOUCH_QUERY);
   const used = formatSize(shelfBytes(shelf));
@@ -46,7 +49,7 @@ function ReplayFullScreen({ hill, jump, shelf, onChangeShelf, onDontSave, onDele
   const toRemove = removalsFor(shelf, entry);
   const entries = shelf.filter((item) => toRemove.includes(item.id));
   if (asking !== null) {
-    const gone = shelf.filter((item) => asking.includes(item.id));
+    const gone = shelf.filter((item) => asking.ids.includes(item.id));
     return (
       <ReplayDeleteScreen
         entries={gone}
@@ -54,7 +57,7 @@ function ReplayFullScreen({ hill, jump, shelf, onChangeShelf, onDontSave, onDele
         budget={budget}
         headingRef={headingRef}
         onConfirm={() => {
-          const ids = new Set(asking);
+          const ids = new Set(asking.ids);
           onChangeShelf((current) => withoutEntries(current, ids));
           setAsking(null);
           const outcome = onDeleted();
@@ -65,8 +68,8 @@ function ReplayFullScreen({ hill, jump, shelf, onChangeShelf, onDontSave, onDele
           }
         }}
         onCancel={() => {
+          setReturnFocus(asking.opener);
           setAsking(null);
-          rescueFocus(() => headingRef.current);
         }}
       />
     );
@@ -91,10 +94,11 @@ function ReplayFullScreen({ hill, jump, shelf, onChangeShelf, onDontSave, onDele
           </button>
           <button
             type="button"
+            id={REMOVE_OLDEST_ID}
             className="row pixel-button"
             aria-label={removeName}
             aria-disabled={entries.length === 0}
-            onClick={entries.length === 0 ? undefined : () => setAsking(toRemove)}
+            onClick={entries.length === 0 ? undefined : () => setAsking({ ids: toRemove, opener: REMOVE_OLDEST_ID })}
           >
             <span className="row-text" aria-hidden="true">
               <span>{T().removeOldest}</span>

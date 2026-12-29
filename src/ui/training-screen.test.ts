@@ -148,6 +148,16 @@ describe("the details of a hill", () => {
   });
 });
 
+describe("the status of the files picker", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("stays mounted while it has nothing to say, on the list and on a computer", () => {
+    for (const desk of [false, true]) {
+      expect(listScreen({ desk })).toContain('<p class="note" role="status"></p>');
+    }
+  });
+});
+
 describe("the groups of hills", () => {
   afterEach(() => vi.unstubAllGlobals());
 

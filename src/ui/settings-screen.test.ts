@@ -12,9 +12,14 @@ import type { SettingsSection } from "./settings-folds";
 import { SettingsScreen } from "./settings-screen";
 
 /** The settings screen as a browser first draws it, with no section folded. */
-function screen(settings: Partial<Settings> = {}, folded: readonly SettingsSection[] = [], touch = false): string {
+function screen(
+  settings: Partial<Settings> = {},
+  folded: readonly SettingsSection[] = [],
+  touch = false,
+  fullscreenEnabled = false,
+): string {
   vi.stubGlobal("matchMedia", (query: string) => ({ matches: touch && query.includes("pointer: coarse") }));
-  vi.stubGlobal("document", { fullscreenElement: null, fullscreenEnabled: false });
+  vi.stubGlobal("document", { fullscreenElement: null, fullscreenEnabled });
   return renderToStaticMarkup(
     createElement(SettingsScreen, {
       privacy: { consent: consentStore(memoryBackend(), () => ""), reports: false, onScreen: () => undefined },
@@ -137,6 +142,11 @@ describe("the controls of the settings", () => {
     const shown = screen();
     expect(shown).toMatch(/<input[^>]*type="checkbox"[^>]*role="switch"[^>]*aria-label="Duch rekordu"[^>]*checked=""/u);
     expect(shown).toMatch(/<label class="row row-select"[^>]*>.*?<select/u);
+  });
+
+  it("keeps the notes of the full screen and of a refused tilt mounted while silent", () => {
+    const shown = screen({}, [], false, true);
+    expect(shown.match(/<p class="note" role="status"><\/p>/gu)).toHaveLength(2);
   });
 
   it("puts the choice of how points are counted right below the precision of distances", () => {

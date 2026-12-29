@@ -40,11 +40,9 @@ function FullscreenControl({ touch, rows }: { touch: boolean; rows: boolean }) {
       >
         <RowLabel text={shown === "on" ? T().fullscreenOn : T().fullscreenOff} rows={rows} />
       </button>
-      {note && shown === "on" && (
-        <p className="note" role="status">
-          {T().browserFullscreen}
-        </p>
-      )}
+      <p className="note" role="status">
+        {note && shown === "on" ? T().browserFullscreen : ""}
+      </p>
     </>
   );
 }

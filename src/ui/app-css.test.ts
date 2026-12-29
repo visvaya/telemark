@@ -85,6 +85,13 @@ describe("the stylesheets", () => {
     expect(Math.min(...ratios)).toBeGreaterThanOrEqual(4.5);
   });
 
+  // The error colour and the frame stand over the hill backdrop too; #363840 is its lightest part.
+  it("keeps the error colour and the frame readable over the lightest part of the backdrop", () => {
+    const ground = "#363840";
+    expect(contrast(token("--tone-red"), ground)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(token("--frame"), ground)).toBeGreaterThanOrEqual(3);
+  });
+
   // A live region taken off the accessibility tree may not be heard when text is put into it.
   it("keeps the silent live regions of the jump screen in the accessibility tree", () => {
     for (const region of [".keep-note", ".screen-note"]) {

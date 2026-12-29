@@ -240,6 +240,18 @@ describe("player input on the jump screen", () => {
     t.stop();
   });
 
+  it("acts once for a held Escape", () => {
+    const t = setUp(false);
+    key("keydown", "Escape");
+    key("keydown", "Escape", { repeat: true });
+    expect(t.calls.escape).toBe(1);
+    key("keyup", "Escape");
+    expect(t.calls.escape).toBe(1);
+    key("keydown", "Escape");
+    expect(t.calls.escape).toBe(2);
+    t.stop();
+  });
+
   it("in a replay Space pauses and resumes it, once for a held key, and leaves the page from scrolling", () => {
     const t = setUp(true);
     expect(key("keydown", "Space").defaultPrevented).toBe(true);

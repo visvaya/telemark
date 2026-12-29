@@ -59,11 +59,9 @@ function FullscreenRow({ touch }: { touch: boolean }) {
         value={rowValue(shown === "on" ? T().fullscreenOn : T().fullscreenOff)}
         onChange={toggle}
       />
-      {note && shown === "on" && (
-        <p className="note" role="status">
-          {T().browserFullscreen}
-        </p>
-      )}
+      <p className="note" role="status">
+        {note && shown === "on" ? T().browserFullscreen : ""}
+      </p>
     </>
   );
 }
@@ -173,11 +171,9 @@ function SteeringPart({
           onChange={(letterShortcuts) => onSettings({ letterShortcuts })}
         />
       )}
-      {tiltRefused && (
-        <p className="note error" role="status">
-          {T().tiltRefused}
-        </p>
-      )}
+      <p className={tiltRefused ? "note error" : "note"} role="status">
+        {tiltRefused ? T().tiltRefused : ""}
+      </p>
     </SettingsPart>
   );
 }
