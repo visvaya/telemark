@@ -286,4 +286,18 @@ describe("list lifecycle and bounds", () => {
     expect(ctx.rowsWritten).toBe(goneRows);
     expect(ctx.rowsWritten).toBeGreaterThan(rows);
   });
+
+  it("drops the outdated row of another room when a room ends", async () => {
+    const { ctx, object: list } = testAllowance().list;
+    const [old, fresh] = ["1".repeat(32), "2".repeat(32)] as const;
+    const lateMs = T0 + ROOM.LIST_EXPIRE_MS;
+    await list.settle({ kind: "live", roomId: old, codes: ["ACDEFG"], owner: "a", listed: listedRowAt(old, T0) }, T0);
+    await list.settle(
+      { kind: "live", roomId: fresh, codes: ["GHJKMN"], owner: "b", listed: listedRowAt(fresh, lateMs) },
+      lateMs,
+    );
+    expect(listMetaOf(ctx)["listed"]).toHaveLength(2);
+    await list.settle({ kind: "gone", roomId: fresh }, lateMs + 1);
+    expect(listMetaOf(ctx)["listed"]).toEqual([]);
+  });
 });

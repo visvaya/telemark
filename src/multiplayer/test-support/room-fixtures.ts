@@ -3,7 +3,7 @@ import { challengeHill } from "../../challenge/jump-check";
 import type { JumpCheck } from "../../challenge/jump-check";
 import { ROOM } from "../room-rules";
 import { isRoomStateShape } from "../room-shape";
-import { createRoom, decide, type RoomDeps, type RoomEvent, type RoomState } from "../room";
+import { createRoom, decide, type RoomDecision, type RoomDeps, type RoomEvent, type RoomState } from "../room";
 
 export const T0 = 1_000_000;
 export const HILL = "own-15";
@@ -77,12 +77,7 @@ export function join(
   return decide(state, helloEvent(keyOf(n), name, revision), depsAt(nowMs)).state;
 }
 
-export function act(
-  state: RoomState,
-  event: RoomEvent,
-  nowMs = T0,
-  overrides: Partial<RoomDeps> = {},
-): { state: RoomState; refused: ReturnType<typeof decide>["refused"] } {
+export function act(state: RoomState, event: RoomEvent, nowMs = T0, overrides: Partial<RoomDeps> = {}): RoomDecision {
   return decide(state, event, depsAt(nowMs, overrides));
 }
 

@@ -4,18 +4,24 @@ import {
   parseClientMessage,
   type AccessMessage,
   type BanMessage,
+  type ChatMessage,
+  type ChatOnMessage,
   type ClientMessage,
+  type HandOverMessage,
   type HelloMessage,
   type JumpMessage,
   type LeaveMessage,
   type NewCodeMessage,
   type PhaseMessage,
+  type PlacesMessage,
   type ReadyMessage,
   type RematchMessage,
   type RemoveMessage,
   type SettingsMessage,
+  type SilenceMessage,
   type StartMessage,
   type UnbanMessage,
+  type UnsilenceMessage,
 } from "../multiplayer/room-protocol";
 import type { RoomEvent } from "../multiplayer/room";
 import { ROOM } from "../multiplayer/room-rules";
@@ -79,6 +85,8 @@ export interface ConnectionState {
   network: string | null;
   /** The code or the list id this connection came by; checked again when a new player says hello. */
   cameBy: string | null;
+  /** When this connection last sent a chat line; null before the first one. */
+  chatAtMs: number | null;
 }
 
 export type SessionOutcome =
@@ -100,6 +108,7 @@ export const openSession = (
   hello: false,
   network,
   cameBy,
+  chatAtMs: null,
 });
 
 const isFiniteNumber = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
@@ -133,16 +142,19 @@ export function readSession(value: unknown): ConnectionState | null {
   const hello = helloValue === undefined ? typeof player === "string" : helloValue === true;
   const network = networkValue ?? null;
   const cameBy = field(value, "cameBy") ?? null;
+  const chatValue = field(value, "chatAtMs");
+  const chatAtMs = chatValue ?? null;
   if (!(player === null || typeof player === "string") || !isFiniteNumber(openedAtMs) || messages === null) {
     return null;
   }
   if (helloValue !== undefined && typeof helloValue !== "boolean") return null;
   if (network !== null && typeof network !== "string") return null;
   if (cameBy !== null && typeof cameBy !== "string") return null;
+  if (chatAtMs !== null && !isFiniteNumber(chatAtMs)) return null;
   if (phase !== null && !isPlayerPhase(phase)) return null;
   if (phaseRound !== null && !isFiniteNumber(phaseRound)) return null;
   if (lobbyChanges === null) return null;
-  return { player, openedAtMs, messages, phase, phaseRound, lobbyChanges, hello, network, cameBy };
+  return { player, openedAtMs, messages, phase, phaseRound, lobbyChanges, hello, network, cameBy, chatAtMs };
 }
 
 /** Whether a connection has been silent for too long in a running round: its last ping (or its start) is old. */
@@ -166,6 +178,7 @@ export const closeSession = (session: ConnectionState): ConnectionState => ({
   phaseRound: null,
   lobbyChanges: [],
   network: null,
+  chatAtMs: null,
 });
 
 /** Whether the connection has not yet sent too many messages in the window. */
@@ -212,7 +225,13 @@ type JoinedMessage =
   | NewCodeMessage
   | RemoveMessage
   | BanMessage
-  | UnbanMessage;
+  | UnbanMessage
+  | ChatMessage
+  | ChatOnMessage
+  | SilenceMessage
+  | UnsilenceMessage
+  | HandOverMessage
+  | PlacesMessage;
 
 /** What arrived on a connection after its JSON was read, with a hello's key hashed once that is done. */
 export type Arrival =
@@ -284,6 +303,18 @@ function roomEventOf(message: JoinedMessage, player: string, from: PlayerPhase, 
       return { type: "ban", player, id: message.id, network: message.network };
     case "unban":
       return { type: "unban", player, id: message.id };
+    case "chat":
+      return { type: "chat", player, text: message.text };
+    case "chatOn":
+      return { type: "chatOn", player, on: message.on };
+    case "silence":
+      return { type: "silence", player, id: message.id };
+    case "unsilence":
+      return { type: "unsilence", player, id: message.id };
+    case "handOver":
+      return { type: "handOver", player, id: message.id };
+    case "places":
+      return { type: "places", player, places: message.places };
     default:
       throw new Error("unknown message type");
   }

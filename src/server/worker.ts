@@ -34,6 +34,7 @@ import {
   dayUse,
 } from "./worker-objects";
 import { createRoomStorage, type RoomStorage } from "./room-storage";
+import { createChatMemory } from "./room-chat";
 import {
   PING_RESPONSE,
   PING_TEXT,
@@ -44,9 +45,11 @@ import {
   readArrival,
   readSession,
   type Arrival,
+  type ConnectionState,
   type SocketState,
 } from "./room-session";
 import {
+  chatActivityOf,
   connectionOf,
   createTurn,
   endConnection,
@@ -65,10 +68,12 @@ import {
 import { handleFetch } from "./worker-entry";
 import {
   alarmTimeOf,
+  broadcastNotices,
   broadcastTurn,
   flushAttachments,
   flushClose,
   flushCloses,
+  returnUnspentRows,
   sendMessage,
   viewPhaseFor,
   type AppliedTurn,
@@ -94,6 +99,7 @@ const randomAllowanceKey = (): string => hexOf(crypto.getRandomValues(new Uint8A
 
 /** A fresh random room id: 16 bytes as lowercase hex. */
 const randomRoomId = (): string => hexOf(crypto.getRandomValues(new Uint8Array(16)));
+
 /** One day of the challenge with its database. A class because the host keeps state only in instances of one. */
 export class ChallengeDay extends DurableObject {
   readonly #store: DayStore;
@@ -175,10 +181,12 @@ export class MultiplayerRoom extends DurableObject {
   readonly #link: RoomLink;
   #missingFailures = 0;
   #ending: Promise<void> | null = null;
+  readonly #chat = createChatMemory();
   readonly #listHost: ListHost;
   readonly #turnHost: TurnHost = {
     newSeed: randomUint32,
     lastPingMs: (ws) => this.ctx.getWebSocketAutoResponseTimestamp(ws)?.getTime() ?? null,
+    chat: this.#chat,
   };
 
   constructor(ctx: ConstructorParameters<typeof DurableObject>[0], env: RoomEnv) {
@@ -209,6 +217,7 @@ export class MultiplayerRoom extends DurableObject {
       settleStored: (paid) => this.#link.settleStored(paid),
       random: (below) => evenBelow(randomUint32, below),
       now: () => Date.now(),
+      activityAtMs: () => chatActivityOf(this.#connections()),
     };
     this.ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair(PING_TEXT, PING_RESPONSE));
   }
@@ -322,7 +331,7 @@ export class MultiplayerRoom extends DurableObject {
     const acceptedAtMs = Date.now();
     const cameBy = pathName !== null && isRoomId(pathName) ? pathName : readRoomCode(pathName);
     const session = openSession(acceptedAtMs, networkHash, cameBy);
-    const alarmAt = alarmTimeOf(nextState, acceptedAtMs, this.#connections(), session, isSocketOpen);
+    const alarmAt = this.#alarmAt(nextState, acceptedAtMs, this.#connections(), session);
     const committed = this.#storage.commit(state, nextState, alarmAt, false, acceptedAtMs);
     if (committed.hardStop) {
       await this.#endRoom(
@@ -370,7 +379,7 @@ export class MultiplayerRoom extends DurableObject {
     if (state === null) return;
     if (state.owner === null) return;
     const next: RoomState = { ...state, owner: null };
-    const alarmAt = alarmTimeOf(next, nowMs, this.#connections(), null, isSocketOpen);
+    const alarmAt = this.#alarmAt(next, nowMs, this.#connections());
     const tasks: Promise<void>[] = [];
     const committed = this.#commitState(state, next, alarmAt, false, nowMs, {}, tasks);
     await Promise.all(tasks);
@@ -453,7 +462,8 @@ export class MultiplayerRoom extends DurableObject {
   #closeRaw(ws: WebSocket): void {
     const session = readSession(ws.deserializeAttachment());
     try {
-      if (session !== null) ws.serializeAttachment(closeSession(session));
+      // The chat time stays until the close event: the disconnect it brings stores it and keeps the room alive.
+      if (session !== null) ws.serializeAttachment({ ...closeSession(session), chatAtMs: session.chatAtMs });
     } catch {}
     try {
       ws.close(ROOM_CLOSE_CODES.renew, "renew");
@@ -476,16 +486,13 @@ export class MultiplayerRoom extends DurableObject {
     this.ctx.waitUntil(this.#link.settleStored());
   }
 
-  /** Gives the day the unspent rows of a room whose grant is of today, after its deletion. */
-  async #returnUnspent(meter: RoomState["meter"], nowMs: number): Promise<void> {
-    if (meter.day !== utcDayOf(nowMs)) return;
-    const unspent = meter.granted - meter.spent - ROOM.DELETE_ROWS;
-    if (unspent < ROOM.RETURN_MIN_ROWS) return;
-    try {
-      await this.#allowance().returnRows(unspent, meter.day, nowMs);
-    } catch (error) {
-      logFailure(error, true);
-    }
+  #alarmAt(
+    state: RoomState,
+    nowMs: number,
+    conns: readonly TurnConnection[],
+    extra: ConnectionState | null = null,
+  ): number | null {
+    return alarmTimeOf(state, nowMs, conns, extra, isSocketOpen, chatActivityOf(conns));
   }
 
   /** Commits list work to the room's meter before the list is asked. */
@@ -537,7 +544,7 @@ export class MultiplayerRoom extends DurableObject {
       await this.#endRoom(applied.turn, applied.turn.stored, applied.nowMs);
       return false;
     }
-    return true;
+    return applied.settle;
   }
 
   #applyTurn(op: Operation, context: ListTurnContext, tasks: Promise<void>[]): AppliedTurn {
@@ -569,7 +576,10 @@ export class MultiplayerRoom extends DurableObject {
       turn = step.turn;
     }
     if (turn.state.ended) return { kind: "ended", turn, stored: turn.stored, nowMs };
-    const first = this.#finishTurn(turn, op.kind === "alarm", context, tasks);
+    const isChat = op.kind === "message" && op.arrival.kind === "message" && op.arrival.message.type === "chat";
+    const onlyChat = isChat && turn.state === turn.stored;
+    const beforeState = turn.state;
+    const first = this.#finishTurn(turn, op.kind === "alarm", context, tasks, onlyChat);
     if (first.hardStop) return { kind: "hardStop", turn: first.turn, nowMs };
     turn = first.turn;
     if (handledWs !== null && turn.state.phase !== "round" && isLow(turn.state, today)) {
@@ -578,7 +588,7 @@ export class MultiplayerRoom extends DurableObject {
       turn = renewed.turn;
     }
     if (turn.state.ended) return { kind: "ended", turn, stored: turn.stored, nowMs };
-    return { kind: "done" };
+    return { kind: "done", settle: !onlyChat || turn.state !== beforeState };
   }
 
   #applyMessage(
@@ -591,17 +601,17 @@ export class MultiplayerRoom extends DurableObject {
   ): { turn: Turn; handledWs: WebSocket; done: null } | { turn: Turn; handledWs: null; done: AppliedTurn } {
     const conn = connectionOf(turn, op.ws);
     if (conn === null || !conn.open || conn.ended) {
-      return { turn, handledWs: null, done: { kind: "done" } };
+      return { turn, handledWs: null, done: { kind: "done", settle: true } };
     }
     const leaves = op.arrival.kind === "message" && op.arrival.message.type === "leave";
     if (oldOutsideRound && op.arrival.kind !== "hello" && !leaves) {
       this.#renewRaw(turn, op.ws, nowMs);
-      return { turn, handledWs: null, done: { kind: "done" } };
+      return { turn, handledWs: null, done: { kind: "done", settle: true } };
     }
     const result = onMessageTurn(turn, op.ws, op.arrival, this.#turnHost, context.options ?? {});
     if (result.roundStarted && (oldOutsideRound || !coversRound(result.turn.state))) {
       this.#renewRaw(reconciled, op.ws, nowMs);
-      return { turn: result.turn, handledWs: null, done: { kind: "done" } };
+      return { turn: result.turn, handledWs: null, done: { kind: "done", settle: true } };
     }
     return { turn: result.turn, handledWs: op.ws, done: null };
   }
@@ -655,7 +665,7 @@ export class MultiplayerRoom extends DurableObject {
       const leader = first.turn.conns.find((conn) => conn.open && !conn.ended && conn.session?.player === leaderId);
       if (leader !== undefined) this.#renewRaw(first.turn, leader.ws, nowMs);
     }
-    return { kind: "done" };
+    return { kind: "done", settle: true };
   }
 
   async #handleMissing(conns: TurnConnection[], op: Operation, nowMs: number): Promise<void> {
@@ -686,8 +696,14 @@ export class MultiplayerRoom extends DurableObject {
   }
 
   /** Stores and sends what the turn changed, all of it without an await before the write. */
-  #finishTurn(turn: Turn, forceAlarm: boolean, context: ListTurnContext, tasks: Promise<void>[]): TurnOutcome {
-    const alarmAt = alarmTimeOf(turn.state, turn.nowMs, turn.conns, null, isSocketOpen);
+  #finishTurn(
+    turn: Turn,
+    forceAlarm: boolean,
+    context: ListTurnContext,
+    tasks: Promise<void>[],
+    quietChat = false,
+  ): TurnOutcome {
+    const alarmAt = quietChat ? null : this.#alarmAt(turn.state, turn.nowMs, turn.conns);
     const committed = this.#commitState(turn.stored, turn.state, alarmAt, forceAlarm, turn.nowMs, context, tasks);
     if (committed.hardStop) return { turn, hardStop: true };
     const next: Turn = { ...turn, state: committed.stored, stored: committed.stored };
@@ -753,8 +769,9 @@ export class MultiplayerRoom extends DurableObject {
       const current = connectionOf(next, conn.ws);
       if (!sendMessage(conn, message) && current !== null && !current.ended) failed.push(conn.ws);
     }
+    broadcastNotices(next, failed);
     if (next.broadcast || committed.changed) broadcastTurn(next, failed);
-    const flushed = flushCloses({ ...next, sends: [], broadcast: false });
+    const flushed = flushCloses({ ...next, sends: [], notices: [], broadcast: false });
     return this.#endFailedSends(flushed, failed, context, tasks);
   }
 
@@ -766,24 +783,11 @@ export class MultiplayerRoom extends DurableObject {
     next = flushCloses(next);
     flushAttachments(next.conns);
     if (next.state === previousStored) return { turn: next, hardStop: false };
-    const alarmAt = alarmTimeOf(next.state, next.nowMs, next.conns, null, isSocketOpen);
+    const alarmAt = this.#alarmAt(next.state, next.nowMs, next.conns);
     const committed = this.#commitState(previousStored, next.state, alarmAt, false, next.nowMs, context, tasks);
     if (committed.hardStop) return { turn: next, hardStop: true };
     next = { ...next, state: committed.stored, stored: committed.stored };
-    const sent = this.#endFailedSendsSent(next, committed, context, tasks);
-    return { turn: sent.turn, hardStop: sent.hardStop };
-  }
-
-  #endFailedSendsSent(
-    next: Turn,
-    committed: CommitOutcome,
-    context: ListTurnContext,
-    tasks: Promise<void>[],
-  ): TurnOutcome {
-    flushAttachments(next.conns);
-    const nextFailed: WebSocket[] = [];
-    if (committed.changed) broadcastTurn(next, nextFailed);
-    return this.#endFailedSends(next, nextFailed, context, tasks);
+    return this.#sendTurn(next, committed, context, tasks);
   }
 
   #endRoom(turn: Turn, stored: RoomState, nowMs: number): Promise<void> {
@@ -840,7 +844,12 @@ export class MultiplayerRoom extends DurableObject {
       await this.#recordEndFailure(this.#storage.read() ?? ended, nowMs);
       throw error;
     }
-    await this.#returnUnspent(ended.meter, nowMs);
+    await returnUnspentRows(
+      () => this.#allowance(),
+      ended.meter,
+      nowMs,
+      (error) => logFailure(error, true),
+    );
   }
 }
 

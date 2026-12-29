@@ -58,6 +58,11 @@ const isHeader = (v: Record<string, unknown>): boolean =>
   isAccess(v["access"]) &&
   (v["name"] === null || isText(v["name"])) &&
   isNumber(v["places"]) &&
+  v["places"] >= ROOM.MIN_PLACES &&
+  v["places"] <= ROOM.MAX_PLAYERS &&
+  typeof v["chatOn"] === "boolean" &&
+  Array.isArray(v["silenced"]) &&
+  v["silenced"].every(isText) &&
   isNumber(v["createdAtMs"]) &&
   ROOM_PHASES.some((phase) => phase === v["phase"]) &&
   typeof v["ended"] === "boolean" &&

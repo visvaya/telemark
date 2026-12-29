@@ -1,7 +1,7 @@
 // Runs the built server of multiplayer rooms in the host's own runtime on this machine and plays two rounds with
-// three clients: the server has to come to the same jumps the game computes, one client drops and comes back in the
-// first round, and the host leaves in the second. A foreign Origin, a code with no room and a jump sent too soon
-// must be refused.
+// three clients: the server has to come to the same jumps the game computes, chat and the leader's tools work,
+// one client drops and comes back in the first round, and the host leaves in the second. A foreign Origin, a code
+// with no room and a jump sent too soon must be refused.
 //
 // Usage: node scripts/check-room-server.mjs
 //   (run after `pnpm build` and `pnpm install --frozen-lockfile` in deploy/; takes about a minute, because the server
@@ -250,6 +250,133 @@ async function helloOn(client, key, name, { revision, protocol }) {
     from,
   );
   return answer;
+}
+
+function viewOf(client) {
+  const message = client.messages.toReversed().find((one) => one.type === "room");
+  if (message === undefined) throw problem("a client has no room view");
+  return message.view;
+}
+
+function shortIdOf(client, name) {
+  const player = viewOf(client).players.find((one) => one.name === name);
+  if (player === undefined) throw problem(`the room has no player named ${name}`);
+  return player.id;
+}
+
+async function checkChatAndTools(clients) {
+  const [host, second, third] = clients;
+  const hostId = shortIdOf(host, "Ala");
+  const secondId = shortIdOf(host, "Ola");
+  const events = host.messages.filter((message) => message.type === "event");
+  if (events.some((event) => event.kind === "joined" && event.name === "Ola") !== true) {
+    throw problem("joining Ola sent no joined event");
+  }
+  if (events.some((event) => Object.hasOwn(event, "text")) === true) throw problem("a system event carried text");
+
+  const chatFrom = clients.map((client) => client.cursor());
+  second.send({ type: "chat", text: "  Cześć   załoga  " });
+  const lines = await Promise.all(
+    clients.map((client, i) => client.waitFor((message) => message.type === "chat", chatFrom[i])),
+  );
+  if (
+    lines.some(
+      (line) =>
+        line.text !== "Cześć załoga" ||
+        line.id !== secondId ||
+        line.name !== "Ola" ||
+        line.number !== 1 ||
+        typeof line.nowMs !== "number",
+    )
+  ) {
+    throw problem("a chat line did not reach every player with its sender, number and time");
+  }
+
+  const filteredFrom = clients.map((client) => client.cursor());
+  third.send({ type: "chat", text: "kurwa example.com" });
+  const filtered = await Promise.all(
+    clients.map((client, i) => client.waitFor((message) => message.type === "chat", filteredFrom[i])),
+  );
+  if (filtered.some((line) => line.text !== "***** ***********")) {
+    throw problem("chat did not hide a forbidden word and an address");
+  }
+
+  const offFrom = clients.map((client) => client.cursor());
+  host.send({ type: "chatOn", on: false });
+  await Promise.all(
+    clients.map((client, i) =>
+      client.waitFor((message) => message.type === "room" && message.view.chatOn === false, offFrom[i]),
+    ),
+  );
+  const refusedFrom = second.cursor();
+  second.send({ type: "chat", text: "off now" });
+  const off = await second.waitFor((message) => message.type === "refused" || message.type === "chat", refusedFrom);
+  if (off.type !== "refused" || off.reason !== "chatOff") throw problem("a chat line was accepted with chat off");
+
+  const onFrom = clients.map((client) => client.cursor());
+  host.send({ type: "chatOn", on: true });
+  await Promise.all(
+    clients.map((client, i) =>
+      client.waitFor((message) => message.type === "room" && message.view.chatOn === true, onFrom[i]),
+    ),
+  );
+
+  const silenceFrom = host.cursor();
+  host.send({ type: "silence", id: secondId });
+  await host.waitFor(
+    (message) => message.type === "room" && message.view.players.some((p) => p.id === secondId && p.silenced === true),
+    silenceFrom,
+  );
+  const silentFrom = second.cursor();
+  second.send({ type: "chat", text: "silenced line" });
+  const silenced = await second.waitFor((message) => message.type === "refused" || message.type === "chat", silentFrom);
+  if (silenced.type !== "refused" || silenced.reason !== "silenced") {
+    throw problem("a silenced player's line was not refused as silenced");
+  }
+  const unsilenceFrom = host.cursor();
+  host.send({ type: "unsilence", id: secondId });
+  await host.waitFor(
+    (message) => message.type === "room" && message.view.players.some((p) => p.id === secondId && p.silenced === false),
+    unsilenceFrom,
+  );
+
+  const badPlacesFrom = host.cursor();
+  host.send({ type: "places", places: 2 });
+  const badPlaces = await host.waitFor(
+    (message) => message.type === "refused" || message.type === "room",
+    badPlacesFrom,
+  );
+  if (badPlaces.type !== "refused" || badPlaces.reason !== "badPlaces") {
+    throw problem("places below the players in the room was not refused as badPlaces");
+  }
+  const placesFrom = clients.map((client) => client.cursor());
+  host.send({ type: "places", places: 4 });
+  await Promise.all(
+    clients.map((client, i) =>
+      client.waitFor((message) => message.type === "room" && message.view.places === 4, placesFrom[i]),
+    ),
+  );
+  const restoreFrom = host.cursor();
+  host.send({ type: "places", places: 8 });
+  await host.waitFor((message) => message.type === "room" && message.view.places === 8, restoreFrom);
+
+  const handFrom = clients.map((client) => client.cursor());
+  host.send({ type: "handOver", id: secondId });
+  await Promise.all(
+    clients.map((client, i) =>
+      client.waitFor((message) => message.type === "room" && message.view.hostId === secondId, handFrom[i]),
+    ),
+  );
+  const backFrom = clients.map((client) => client.cursor());
+  second.send({ type: "handOver", id: hostId });
+  await Promise.all(
+    clients.map((client, i) =>
+      client.waitFor((message) => message.type === "room" && message.view.hostId === hostId, backFrom[i]),
+    ),
+  );
+  if (host.messages.some((message) => message.type === "event" && message.kind === "host") !== true) {
+    throw problem("handing over sent no host event");
+  }
 }
 
 async function join(origin, target, key, name, hello) {
@@ -616,7 +743,7 @@ async function waitForRow(origin, id, present) {
 }
 
 async function checkRoomKinds(origin, hello) {
-  const open = await makeRoom(origin, { access: "open", name: "Open room" });
+  const open = await makeRoom(origin, { access: "open", name: "Open room", places: 4 });
   const closed = await makeRoom(origin, { access: "closed" });
   const hidden = await makeRoom(origin);
   const keys = {
@@ -633,6 +760,7 @@ async function checkRoomKinds(origin, hello) {
   if (openRow?.access !== "open" || closedRow?.access !== "closed") {
     throw problem("the list does not have both the open and the closed room");
   }
+  if (openRow?.places !== 4) throw problem("the list does not show the places the room was made with");
   if (listed.rooms.some((row) => row.id === hidden.id) === true) throw problem("the list has the hidden room");
   if (listed.text.includes(closed.code)) throw problem("the list answer holds the code of the closed room");
   await expectRefusedConnection(`${origin.replace(/^http/, "ws")}/api/rooms/${closed.id}`, origin);
@@ -687,6 +815,7 @@ async function check(server, project) {
   await checkUnknownHillPost(origin);
   await checkRefusedHello(origin, code, keys[0], hello, clients[0]);
   await checkUnknownHill(clients[0]);
+  await checkChatAndTools(clients);
   await checkConcurrent(origin, code, hello, clients[0]);
   const { byName1, clients: active } = await playRound1({ project, origin, code, keys, clients, hello });
   const { first, remaining } = await playRound2({ project, clients: active, byName1 });

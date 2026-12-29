@@ -30,9 +30,10 @@ const INPUTS = ["ok", "far", "slow", "bad"];
 const HILLS = [HILL, "own-16", ""];
 const ACCESS = ["hidden", "closed", "open"] as const;
 const CODES = ["GHJKMN", "ACDEFG", "PQRSTU"];
+const TEXTS = ["Hello", "kurwa example.com", "\u200B", "Привет 世界", "\u{1F600}".repeat(80), "k\u200Bu rwa"];
 
 function randomEvent(rand: (below: number) => number): RoomEvent {
-  const kind = rand(17);
+  const kind = rand(25);
   const player = idOf(1 + rand(10));
   const shortId = `p${1 + rand(10)}`;
   switch (kind) {
@@ -70,6 +71,18 @@ function randomEvent(rand: (below: number) => number): RoomEvent {
       return { type: "ban", player, id: shortId, network: rand(2) === 0 };
     case 13:
       return { type: "unban", player, id: shortId };
+    case 14:
+      return { type: "chat", player, text: TEXTS[rand(TEXTS.length)] ?? "Hi" };
+    case 15:
+      return { type: "chatOn", player, on: rand(2) === 0 };
+    case 16:
+      return { type: "silence", player, id: shortId };
+    case 17:
+      return { type: "unsilence", player, id: shortId };
+    case 18:
+      return { type: "handOver", player, id: shortId };
+    case 19:
+      return { type: "places", player, places: 1 + rand(17) };
     default:
       return helloEvent(
         keyOf(1 + rand(10)),
@@ -94,7 +107,11 @@ function checkInvariants(state: RoomState): void {
   expect(nextWakeMs(state) === null).toBe(state.ended);
   expect(state.bans.length).toBeLessThanOrEqual(ROOM.MAX_BANS);
   expect(state.seen.length).toBeLessThanOrEqual(ROOM.MAX_SEEN_KEYS);
+  expect(state.places).toBeGreaterThanOrEqual(ROOM.MIN_PLACES);
   expect(state.places).toBeLessThanOrEqual(ROOM.MAX_PLAYERS);
+  expect(typeof state.chatOn).toBe("boolean");
+  expect(new Set(state.silenced).size).toBe(state.silenced.length);
+  expect(state.silenced.length).toBeLessThanOrEqual(ROOM.MAX_SILENCED);
   const view = viewFor(state, idOf(1), T0);
   const json = JSON.stringify(view);
   expect(json).not.toContain("hash:");
