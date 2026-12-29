@@ -180,6 +180,10 @@
   border: 3px solid var(--frame);
 }
 
+.pause-panel .stepper .row:focus-visible {
+  border-color: var(--tone-cursor);
+}
+
 .pause-panel .stepper-value {
   flex: 1 1 auto;
   min-width: 0;
@@ -265,15 +269,32 @@
   .hint-button,
   .replay-actions .row,
   .pause-button,
-  .touch-pad-action {
+  .touch-pad-action,
+  .pause-panel .row,
+  .pause-panel .row-select,
+  .pause-panel .settings-check,
+  .pause-panel .settings-check input[type="checkbox"],
+  .pause-panel .stepper > .row,
+  .pause-panel .pixel-select {
     border-color: ButtonText;
     color: ButtonText;
+    forced-color-adjust: auto;
+  }
+
+  .pause-panel .row.main-action {
+    border-color: Highlight;
   }
 
   .hint-button:focus-visible,
   .replay-actions .row:focus-visible,
   .pause-button:focus-visible,
-  .touch-pad-action:focus-visible {
+  .touch-pad-action:focus-visible,
+  .pause-panel .row:focus-visible,
+  .pause-panel .row-select:focus-within,
+  .pause-panel .settings-check:focus-within,
+  .pause-panel .settings-check input[type="checkbox"]:focus-visible,
+  .pause-panel .stepper > .row:focus-visible,
+  .pause-panel .pixel-select:focus-visible {
     outline: 3px solid Highlight;
     outline-offset: 2px;
   }

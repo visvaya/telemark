@@ -5,7 +5,7 @@ import type { SavedContest } from "../game/contest-save";
 import type { HillChoice } from "../game/hill-choice";
 import { UI_TEXT } from "../text/ui-text";
 import { ChoiceRow } from "./abandon-question";
-import { competitionTitle, resumeDescription, savedHeading } from "./contest-description";
+import { competitionTitle, resumeDescription, resumeHeading } from "./contest-description";
 import { ScreenFrame } from "./screen-frame";
 import { useEntryFocus } from "./use-entry-focus";
 import { useNote } from "./use-note";
@@ -46,7 +46,7 @@ export function ContestResumeScreen({
   return (
     <ScreenFrame title={T().kinds[kind]} headingRef={headingRef} bottom={saveBar(saveKept)}>
       <div className="contest-state">
-        <h2 className="screen-subtitle contest-state-title">{savedHeading(saved)}</h2>
+        <h2 className="screen-subtitle contest-state-title">{resumeHeading(saved, hills)}</h2>
         <p className="note contest-state-line">{resumeDescription(saved, hills)}</p>
         <p className="note error" role="status">
           {message}

@@ -3,7 +3,7 @@ import type { Page } from "@playwright/test";
 import { DAY_MS, dayAt, dayStartMs } from "../src/challenge/challenge-day";
 import { LANGUAGE_IDS } from "../src/text/language";
 import { memoryApi } from "../src/server/test-support/memory-api";
-import { button, challengeTableHere, keepChallenge, openMenu, press } from "./support/app";
+import { TEXT, button, challengeTableHere, keepChallenge, openMenu, press } from "./support/app";
 import { CATALOGS } from "./support/catalogs";
 import {
   calendarDays,
@@ -22,6 +22,33 @@ import {
   tablesAsked,
 } from "./support/challenge-server";
 import { expect, test } from "./support/fixtures";
+
+/** Whether a value is a plain object this test can read fields from. */
+const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null;
+
+/** Whether a value is an array, kept as unknown items. */
+const isUnknownArray = (value: unknown): value is readonly unknown[] => Array.isArray(value);
+
+type ChallengeApi = Awaited<ReturnType<typeof apiWithJumps>>;
+
+/** An API whose first row of a day's table is a fall, as the mocked server answers it. */
+function withFallRow(api: ChallengeApi): ChallengeApi {
+  const send: ChallengeApi["send"] = api.send;
+  const wrappedSend: ChallengeApi["send"] = async (path, init) => {
+    const answer = await send(path, init);
+    const body: unknown = answer.body;
+    if (!isRecord(body)) return answer;
+    const tableRows = body["rows"];
+    if (!isUnknownArray(tableRows)) return answer;
+    const first = tableRows[0];
+    if (!isRecord(first)) return answer;
+    const changed = tableRows.map((entry, index) =>
+      index === 0 ? { ...first, fell: true, distanceM: 22.85, points: 27.42 } : entry,
+    );
+    return { ...answer, body: { ...body, rows: changed } };
+  };
+  return { ...api, send: wrappedSend };
+}
 
 // The server here is the page's router, as in daily-challenge.spec.ts.
 test.use({ serviceWorkers: "block" });
@@ -315,4 +342,68 @@ test("on a computer the table head is one line and stands over its columns", asy
   expect(geometry.aligned).toEqual([true, true, true, true]);
   expect(geometry.align.slice(2)).toEqual(["right", "right"]);
   expect(geometry.headAlign.slice(2)).toEqual(["right", "right"]);
+});
+
+test("on a computer the steps of the calendar stand two to a line", async ({ page, traits, viewport }) => {
+  test.skip((viewport?.width ?? 0) < 768, "the computer calendar has the wider columns");
+  await serveChallenge(page, await apiWithYesterdaysJump());
+  await openMenu(page);
+  await openChallengeCalendar(page, traits);
+  const lines = await page.evaluate(() => {
+    const counts = new Map<number, number>();
+    for (const step of document.querySelectorAll(".challenge-steps > button")) {
+      const top = Math.round(step.getBoundingClientRect().top);
+      counts.set(top, (counts.get(top) ?? 0) + 1);
+    }
+    return [...counts.values()];
+  });
+  expect(lines).toEqual([2, 2]);
+});
+
+test("the rule under the title stands the same distance from it as on another screen", async ({ page, traits }) => {
+  await serveChallenge(page);
+  await openMenu(page);
+  await openChallenge(page, traits);
+  const gap = () =>
+    page.evaluate(() => {
+      const title = document.querySelector("h1.screen-title");
+      const rule = document.querySelector(".screen-frame > .screen > hr.rule");
+      if (!(title instanceof HTMLElement) || !(rule instanceof HTMLElement)) throw new TypeError("no title or rule");
+      return Math.round(rule.getBoundingClientRect().top - title.getBoundingClientRect().bottom);
+    });
+  const challengeGap = await gap();
+  await press(button(page, TEXT.back), traits);
+  await expect(page.getByRole("heading", { name: TEXT.menuHeading })).toBeVisible();
+  await press(button(page, TEXT.replays), traits);
+  await expect(page.getByRole("heading", { name: TEXT.replays })).toBeVisible();
+  expect(challengeGap, "the rule under the title").toBe(await gap());
+});
+
+test("a fall in the table of the day stands beside its distance on one line", async ({ page, traits, viewport }) => {
+  test.skip((viewport?.width ?? 0) < 768, "the computer table has room for the distance and its fall");
+  const day = dayAt(Date.now());
+  const api = withFallRow(
+    await apiWithJumps([{ key: OTHER_PLAYER_KEY, name: "Jussi", startMs: dayStartMs(day) ?? 0 }]),
+  );
+  await serveChallenge(page, api);
+  await openMenu(page);
+  await openChallenge(page, traits);
+  await challengeTableHere(page);
+  const fall = await page.evaluate(() => {
+    const cell = document.querySelector(".challenge-distance");
+    if (!(cell instanceof HTMLElement)) return null;
+    const range = document.createRange();
+    range.selectNodeContents(cell);
+    const lines = new Set(Array.from(range.getClientRects()).map((box) => Math.round(box.top)));
+    return {
+      text: cell.textContent,
+      lines: lines.size,
+      overflow: cell.scrollWidth - cell.clientWidth,
+      fits: cell.getBoundingClientRect().right <= (cell.parentElement?.getBoundingClientRect().right ?? 0) + 1,
+    };
+  });
+  expect(fall?.text, "the fall beside its distance").toContain("(upadek)");
+  expect(fall?.lines, "lines of a fall's distance").toBe(1);
+  expect(fall?.overflow ?? 1, "width of a fall's distance past its column").toBeLessThanOrEqual(1);
+  expect(fall?.fits, "the fall ends inside its row").toBe(true);
 });

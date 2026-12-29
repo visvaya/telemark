@@ -222,6 +222,34 @@ export async function openJapaneseFullField(page: Page, traits: DeviceTraits): P
   await press(page.getByRole("button", { name: JA.competition.wholeTable }), traits);
 }
 
+/** A name or mark in a table cell that runs past the cell's right or left edge, as drawn. */
+export const nameCellProblems = (page: Page): Promise<string[]> =>
+  page.evaluate(() => {
+    const problems: string[] = [];
+    for (const cell of document.querySelectorAll(".contest-name")) {
+      const cellBox = cell.getBoundingClientRect();
+      if (cellBox.width <= 0) continue;
+      const walker = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT);
+      for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
+        const parent = node.parentElement;
+        if (parent?.closest(".sr-only") !== null) continue;
+        if (parent.getClientRects().length === 0 || (node.textContent ?? "").trim() === "") continue;
+        const range = document.createRange();
+        range.selectNodeContents(node);
+        for (const rect of range.getClientRects()) {
+          if (rect.width <= 2) continue;
+          if (rect.left < cellBox.left - 1 || rect.right > cellBox.right + 1) {
+            problems.push(
+              `"${(node.textContent ?? "").trim()}" runs past its column (${Math.round(rect.left)} to ${Math.round(rect.right)} in ${Math.round(cellBox.left)} to ${Math.round(cellBox.right)})`,
+            );
+            break;
+          }
+        }
+      }
+    }
+    return problems;
+  });
+
 /** Holds the reading of a chosen file until `releaseFileRead` lets it answer, as a slow source would. */
 export async function holdFileRead(page: Page): Promise<void> {
   await page.evaluate(() => {

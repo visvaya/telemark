@@ -87,11 +87,20 @@ function savedHillLabel(contest: SavedContest, hills: readonly HillChoice[]): st
   return hill ? UI_TEXT.hillLabel(hill.name, hill.kPointM) : unnamedHills([id]);
 }
 
-/** The heading of a kept competition on the screen that asks whether to resume it: its cup or its hill. */
+/** The heading of a kept competition on the screen that asks whether to replace it: its cup or its kind. */
 export function savedHeading(contest: SavedContest): string {
   const team = contest.cup.competition.team !== undefined;
   const total = contest.cup.schedule.length;
   return competitionTitle(team, total > 1);
+}
+
+/**
+ * The heading under the kind of competition on the screen that resumes it: the cup of a cup, and the hill of a
+ * single competition, so it never repeats the kind above it.
+ */
+export function resumeHeading(contest: SavedContest, hills: readonly HillChoice[]): string {
+  if (contest.cup.schedule.length === 1) return savedHillLabel(contest, hills);
+  return competitionTitle(contest.cup.competition.team !== undefined, true);
 }
 
 /** Where a kept cup stands, as a short count for the question that offers to replace it ("4 z 13"). */

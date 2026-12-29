@@ -37,16 +37,15 @@
   appearance: none;
   width: 100%;
   min-width: 0;
-  height: 24px;
+  height: 44px;
   margin: 0;
   padding: 0;
-  border: 3px solid var(--frame);
+  border: 0;
   border-radius: 0;
-  background: linear-gradient(
-    to right,
-    var(--tone-yellow) 0 var(--replay-fill, 0%),
-    var(--panel) var(--replay-fill, 0%) 100%
-  );
+  background:
+    linear-gradient(to right, var(--tone-yellow) 0 var(--replay-fill, 0%), var(--panel) var(--replay-fill, 0%) 100%)
+      center / calc(100% - 6px) 18px no-repeat,
+    linear-gradient(var(--frame), var(--frame)) center / 100% 24px no-repeat;
   cursor: pointer;
   touch-action: none;
 }
@@ -155,7 +154,7 @@
   .game.touch .replay-controls {
     gap: 8px;
     padding-block: 8px;
-    max-height: none;
+    max-height: calc(100vh - 72px - var(--safe-top) - var(--safe-bottom));
   }
 
   .game.touch .replay-bar {

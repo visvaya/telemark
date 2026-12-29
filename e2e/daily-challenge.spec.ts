@@ -209,6 +209,13 @@ test("a name in the table is changed without a jump, and tells players of one na
   const change = button(page, "Zmień imię");
   const own = page.locator("tr.challenge-own-row");
   await expect(own).toContainText("Jussi");
+  const last = await own.locator(".challenge-name-text").evaluate((element) => {
+    const style = getComputedStyle(element);
+    return { color: style.color, fontSize: style.fontSize };
+  });
+  const rowSize = await own.locator(".challenge-distance").evaluate((element) => getComputedStyle(element).fontSize);
+  expect(last.color, "the name of the player's row takes the row's colour").toBe("rgb(64, 232, 236)");
+  expect(last.fontSize, "the name of the player's row is the table's size").toBe(rowSize);
   await expect(change).toHaveCount(0);
 
   const [refused = ""] = BLOCKED_PARTS;
@@ -268,9 +275,18 @@ test("the jumps of a past day can be watched, and the way back is to that day", 
   await serveChallenge(page, await apiWithYesterdaysJump());
 
   await openMenu(page);
+  await keepChallenge(page, {
+    key: OTHER_PLAYER_KEY,
+    name: "Jussi",
+    days: [dayAt(Date.now() - DAY_MS)],
+    pending: null,
+  });
   await openChallengeCalendar(page, traits);
   await press(button(page, "Poprzedni"), traits);
   await expect(rows(page)).toContainText("Jussi");
+  const own = page.locator("tr.challenge-own-row");
+  await expect(own, "the player's own row is marked on a past day").toContainText("Jussi");
+  await expect(own.getByRole("img", { name: "twój wiersz" })).toBeVisible();
   await expect(page.getByText("Ten dzień już się skończył.")).toBeVisible();
   await expect(startButton(page)).toHaveCount(0);
   await press(button(page, "Obejrzyj skok: 1. Jussi"), traits);

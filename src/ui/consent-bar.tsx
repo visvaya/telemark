@@ -3,7 +3,7 @@
  * those screens failed: in a narrow frame in the main menu until answered, and above whatever is shown once an
  * error has happened.
  */
-import { useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import type { ErrorWatch } from "../error-reports/error-watch";
 import type { ConsentStore, ConsentTopic } from "../storage/consent-store";
@@ -81,6 +81,17 @@ export function ConsentBar({ consent, ask, errors }: Props) {
   useSyncExternalStore(subscribeLanguage, () => UI_LANGUAGE);
   const rescueFocus = useFocusRescue();
   const topics = answers === null ? [] : ask.filter((topic) => answers[topic] === null);
+  // After the last question of the menu is answered its list may have scrolled to reach them; the menu goes back
+  // to its top so the heading that takes the focus and its rows stand where the screen began.
+  const questionsInMenu = useRef(false);
+  useEffect(() => {
+    const shownInMenu = inMenu !== null && topics.length > 0;
+    if (questionsInMenu.current && !shownInMenu && inMenu !== null) {
+      const screen = inMenu.closest(".screen");
+      if (screen instanceof HTMLElement) screen.scrollTop = 0;
+    }
+    questionsInMenu.current = shownInMenu;
+  }, [inMenu, topics.length]);
   // Set once an error has brought the frame up: it then stays for the other question too.
   const [raised, setRaised] = useState(false);
   if (!raised && failed && topics.includes("reports")) setRaised(true);

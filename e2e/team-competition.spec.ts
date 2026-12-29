@@ -236,6 +236,30 @@ test("the setup and the board of a team competition hold at 320 px", async ({ pa
   await press(button(page, TEXT.contestStart), traits);
   await expectTeamBoard(page);
   expect(await layoutProblems(page), "board").toEqual([]);
+
+  // The names start on one line, and every total ends at the table's right edge.
+  const { nameOffsets, totalProblems } = await page.evaluate(() => {
+    const offsets = Array.from(
+      document.querySelectorAll(
+        ".contest-team-table .contest-name-text, .contest-team-detail-table .contest-name-text",
+      ),
+      (name) => Math.round(name.getBoundingClientRect().left * 10) / 10,
+    );
+    const problems = Array.from(document.querySelectorAll(".contest-team-table .contest-total")).flatMap((cell) => {
+      const box = cell.getBoundingClientRect();
+      const range = document.createRange();
+      range.selectNodeContents(cell);
+      const rects = Array.from(range.getClientRects());
+      const right = Math.max(...rects.map((rect) => rect.right));
+      return right > box.right + 1 || right < box.right - 1
+        ? [`"${cell.textContent.trim()}" ends at ${Math.round(right)}, cell ${Math.round(box.right)}`]
+        : [];
+    });
+    return { nameOffsets: offsets, totalProblems: problems };
+  });
+  expect(nameOffsets.length, "names on the team board").toBeGreaterThan(0);
+  expect(new Set(nameOffsets).size, "the names of the team board start on one line").toBe(1);
+  expect(totalProblems, "the totals of the team board stay at its right edge").toEqual([]);
 });
 
 /**

@@ -352,3 +352,73 @@ test("after the menu closes over a replay the focus is on the picture, so Space 
   await pausedAt(page, slider);
   await expect(button(page, TEXT.replayResume)).toBeHidden();
 });
+
+/** Whether the focused control changes its border or outline, measured on the control that shows the focus. */
+function focusBorderChange(page: Page): Promise<{ name: string; changed: boolean } | null> {
+  return page.evaluate(() => {
+    const active = document.activeElement;
+    if (!(active instanceof HTMLElement) || active === document.body) return null;
+    const shown = active.closest(".row-select, .settings-check") ?? active;
+    const look = (): string => {
+      const style = getComputedStyle(shown);
+      return [
+        style.outlineStyle,
+        style.outlineWidth,
+        style.outlineColor,
+        style.borderTopStyle,
+        style.borderTopWidth,
+        style.borderTopColor,
+        style.borderRightColor,
+        style.borderBottomColor,
+        style.borderLeftColor,
+      ].join(" ");
+    };
+    const focused = look();
+    active.blur();
+    const blurred = look();
+    active.focus();
+    return {
+      name: (shown.getAttribute("aria-label") ?? shown.textContent).trim().slice(0, 40),
+      changed: focused !== blurred,
+    };
+  });
+}
+
+async function expectPauseFocusVisible(page: Page): Promise<number> {
+  // The pause button itself, then every control of the open pause menu.
+  await page.keyboard.press("Tab");
+  await button(page, TEXT.pause).focus();
+  const onPause = await focusBorderChange(page);
+  expect(onPause, "the pause button takes the focus").not.toBeNull();
+  expect(onPause?.changed, `focus visible on "${onPause?.name ?? ""}"`).toBe(true);
+  await page.keyboard.press("Escape");
+  await expect(button(page, TEXT.resume)).toBeFocused();
+  const seen = new Set<string>();
+  for (let step = 0; step < 40; step++) {
+    const report = await focusBorderChange(page);
+    if (report === null || seen.has(report.name)) break;
+    seen.add(report.name);
+    expect(report.changed, `focus visible on "${report.name}"`).toBe(true);
+    await page.keyboard.press("Tab");
+  }
+  expect(seen.size, "controls visited in the pause menu").toBeGreaterThan(10);
+  return seen.size;
+}
+
+test("every control of the pause menu shows the focus by a border or outline", async ({ page, traits }) => {
+  await openJumpFromStart(page, traits);
+  expect(await expectPauseFocusVisible(page)).toBeGreaterThan(10);
+});
+
+test("in forced colours every control of the pause menu shows the focus by a border or outline", async ({
+  page,
+  traits,
+  browserName,
+}) => {
+  test.skip(browserName === "webkit", "forced colours are imitated in WebKit by a style element the policy refuses");
+  await page.emulateMedia({ forcedColors: "active" });
+  await openJumpFromStart(page, traits);
+  const forced = await page.evaluate(() => matchMedia("(forced-colors: active)").matches);
+  test.skip(!forced, "this engine does not emulate forced colours");
+  expect(await expectPauseFocusVisible(page)).toBeGreaterThan(10);
+});

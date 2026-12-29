@@ -27,6 +27,11 @@
   color: var(--tone-yellow);
 }
 
+.pause-button:focus-visible {
+  outline: var(--cursor-frame) solid var(--tone-cursor);
+  outline-offset: 2px;
+}
+
 .pixel-button[aria-disabled="true"] {
   color: var(--tone-grey);
   cursor: default;
@@ -63,10 +68,6 @@
   display: flex;
   flex-direction: column;
   gap: 10px;
-}
-
-.settings-group .hill-section-title {
-  margin: 8px 0 0;
 }
 
 .flag-icon {
@@ -225,10 +226,11 @@
  * colours being chosen, so they keep their own.
  */
 @media (forced-colors: active) {
-  /* A contrast theme recolours the letters but not the shadow layer of a colour font: the screens go back to the
-     plain pixel font, which it shows in its own colours. */
-  .screen :is(.title, .screen-title, h2, legend, dt, .pixel-button, .settings-check, .stepper-value) {
-    font-family: var(--font-body);
+  /* A contrast theme recolours the letters but not the shadow layer of a colour font: every place that asks for
+     the screen font gets the plain pixel font, which it shows in its own colours. Changing the token rather than
+     the rules keeps the later screens from bringing the colour font back. */
+  :root {
+    --font-screen: var(--font-body);
   }
 
   .swatch {

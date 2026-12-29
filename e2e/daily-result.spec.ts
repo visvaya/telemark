@@ -75,6 +75,45 @@ test.describe("without the server", () => {
     await expect(status).toBeVisible();
     await expect(status).toBeFocused();
   });
+
+  test("on a computer the actions under the attempts start at the content edge", async ({ page, traits, viewport }) => {
+    test.skip((viewport?.width ?? 0) < 768, "the computer lays the actions in lines");
+    await keepAJump(page, traits);
+    const layout = await page.evaluate(() => {
+      const screen = document.querySelector(".screen.challenge-screen");
+      if (!(screen instanceof HTMLElement)) return null;
+      const style = getComputedStyle(screen);
+      const contentLeft = screen.getBoundingClientRect().left + Number(style.paddingLeft.replace("px", ""));
+      const outset = Number(style.getPropertyValue("--row-outset").replace("px", ""));
+      const actions = Array.from(document.querySelectorAll(".challenge-result-actions > .row"));
+      const lines = new Map<number, Element>();
+      for (const action of actions) {
+        const top = Math.round(action.getBoundingClientRect().top);
+        if (!lines.has(top)) lines.set(top, action);
+      }
+      return [...lines.values()].map((action) => {
+        const range = document.createRange();
+        range.selectNodeContents(action);
+        return {
+          boxLeft: action.getBoundingClientRect().left,
+          textLeft: range.getBoundingClientRect().left,
+          expectedBox: contentLeft - outset,
+          contentLeft,
+        };
+      });
+    });
+    expect(layout?.length ?? 0).toBeGreaterThan(0);
+    for (const line of layout ?? []) {
+      expect(
+        Math.abs(line.boxLeft - line.expectedBox),
+        "the cursor frame stands outside the content",
+      ).toBeLessThanOrEqual(1);
+      expect(
+        Math.abs(line.textLeft - line.contentLeft),
+        "the action's text starts at the content edge",
+      ).toBeLessThanOrEqual(1);
+    }
+  });
 });
 
 test.describe("when the server refuses", () => {

@@ -1,8 +1,4 @@
 /* The replays screen: its groups, rows, selection, the list of actions and the deletion question. */
-.replays-screen {
-  gap: 14px;
-}
-
 .replays-screen .fold-heading {
   margin: 14px 0 2px;
   font-size: var(--row-size);
@@ -164,11 +160,6 @@
   line-height: 1.25;
   color: var(--tone-white);
   font-palette: --tone-white;
-}
-
-.replay-remove-oldest input {
-  width: 6em;
-  max-width: 100%;
 }
 
 .replay-remove-oldest .row {

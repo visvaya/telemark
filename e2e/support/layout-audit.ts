@@ -239,6 +239,11 @@ export function targetProblems(page: Page): Promise<string[]> {
 
     for (const control of controls) {
       const rect = control.getBoundingClientRect();
+      if (control.matches('input[type="range"]') && (rect.width < 44 || rect.height < 44)) {
+        problems.push(
+          `${name(control)} is ${Math.round(rect.width)} x ${Math.round(rect.height)} px, smaller than 44 px for a range`,
+        );
+      }
       const centre = middle(rect);
       // A control outside the visible part of its scrolling screen is not on screen to be covered; it comes into
       // view as the content scrolls.
@@ -343,6 +348,8 @@ export async function jumpOverlayProblems(page: Page): Promise<string[]> {
     ...outside,
     ...(await overlapProblems(page, {
       selector: OVERLAY_PARTS,
+      // The unseen halves of the whole-screen steering cover everything on purpose; they draw nothing.
+      ignoreMatching: ".wide .touch-pad",
       overlay: true,
       nameChars: 36,
       separateLayers: false,

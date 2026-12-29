@@ -151,8 +151,10 @@ test.describe("when the files of a language cannot be fetched", () => {
 });
 
 test("the rows stand in two columns on a computer and share the height on a phone", async ({ page }) => {
-  await openMenu(page);
+  // The tall phone is set before the page opens: a WebKit phone resized by height alone after the load keeps its
+  // fixed frame at the old height, and sends the page no event of the change.
   await page.setViewportSize({ width: 390, height: 844 });
+  await openMenu(page);
   const phone = await page.evaluate(() => {
     const rows = Array.from(document.querySelectorAll(".menu .menu-row"), (row) => row.getBoundingClientRect());
     const screen = document.querySelector(".screen-frame > .screen");

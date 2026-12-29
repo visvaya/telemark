@@ -142,7 +142,7 @@ export function ChallengeTableRows({ table, watchable, halfMetres, onWatch, whol
                       )}
                       <span>{`${row.place}.`}</span>
                     </td>
-                    <td className="challenge-name">
+                    <td className="challenge-name-cell">
                       <span className="challenge-name-text">{row.name}</span>
                       {tag !== null && <span className="challenge-tag">{` ${tag}`}</span>}
                       {watchable && (

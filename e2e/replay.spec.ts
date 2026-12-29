@@ -13,6 +13,7 @@ import {
 import { messages as UI_TEXT } from "../src/text/locales/pl";
 import { expect, test, type DeviceTraits } from "./support/fixtures";
 import { boxOf } from "./support/geometry";
+import { targetProblems } from "./support/layout-audit";
 import { playCleanJump } from "./support/jump";
 
 /** A replay at full tempo reaches the touchdown a few seconds after it starts; a slow machine gets more. */
@@ -80,6 +81,9 @@ test("the last jump plays again to the same landing, pauses on a press of the pi
   // The slider under the picture goes to a moment of the replay, and back to its start.
   const slider = page.getByRole("slider", { name: "Moment powtórki" });
   await expect(slider).toHaveAttribute("aria-valuetext", /^\d+,\d s z \d+,\d s$/);
+  const sliderBox = await boxOf(slider);
+  expect(sliderBox.height, "height of the replay slider").toBeGreaterThanOrEqual(44);
+  expect(await targetProblems(page), "targets on the replay screen").toEqual([]);
   const length = Number(await slider.getAttribute("max"));
   expect(length).toBeGreaterThan(100);
   await slider.fill(String(Math.round(length / 2)));

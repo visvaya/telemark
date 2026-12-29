@@ -194,7 +194,7 @@
   padding: 0;
 }
 
-.challenge-name {
+.challenge-name-cell {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -211,7 +211,6 @@
 .challenge-tag {
   color: var(--tone-grey);
   font-palette: --tone-grey;
-  white-space: nowrap;
 }
 
 .challenge-distance {
@@ -221,6 +220,13 @@
   grid-row: 2;
   color: var(--tone-grey);
   font-palette: --tone-grey;
+}
+
+/* A fall stays beside its distance where the column has room for both; in the narrowest windows it wraps. */
+@media (min-width: 375px) {
+  .challenge-distance {
+    white-space: nowrap;
+  }
 }
 
 .challenge-table .challenge-own-row {

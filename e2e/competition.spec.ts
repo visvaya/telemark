@@ -28,12 +28,14 @@ import {
   goOnAfterJump,
   hillBox,
   holdFileRead,
+  nameCellProblems,
   openJapaneseFullField,
   openSetupWithCupFile,
   ownHill,
   releaseFileRead,
   setUp,
   startCpuCup,
+  startCpuTeamCup,
   twoOwnHills,
 } from "./support/competition";
 import { centerOf, countClicks, frameNow, jumpToTouchdown, playJump } from "./support/jump";
@@ -48,7 +50,7 @@ const MENU_LINE = "Puchar Świata, 1/2";
 /** From this width of the window the standings of a cup have a column of wins. */
 const WINS_COLUMN_PX = 600;
 /** The widths the board is checked at, from the narrowest phone to a computer, both sides of each breakpoint. */
-const BOARD_WIDTHS = [320, 360, 390, 430, 599, 600, 759, 760, 1280] as const;
+const BOARD_WIDTHS = [320, 390, 412, 599, 600, 700, 759, 760, 768, 844, 1024, 1280] as const;
 
 /** The safe answer of the question before leaving a competition. */
 const backButton = (page: Page) => page.getByRole("button", { name: "Wróć do zawodów", exact: true });
@@ -407,7 +409,7 @@ test("a finished competition jump is not jumped again through the leaving questi
   await expect(page.getByRole("heading", { name: TEXT.menuHeading })).toBeVisible();
   await press(contestRow(page, "individual"), traits);
   await press(button(page, /^Wznów/), traits);
-  await expect(page.getByRole("table").first()).toBeVisible();
+  await expect(page.getByRole("table", { name: /^Wyniki (w trakcie|po) 1\. serii$/ })).toBeVisible();
   await expect(jumpCanvas(page)).toHaveCount(0);
   await expect(rowOf(page, "Gracz 1").locator(".contest-distance").first()).toHaveText(DISTANCE);
 });
@@ -820,7 +822,40 @@ test("a competition file that is slow to read does not start the competition onc
   await expect(page.getByRole("table")).toHaveCount(0);
 });
 
-test("every name of a full field stays whole at the nine widths, in Japanese", async ({ page, traits }) => {
+/** The table's names and layout hold at every width, for the individual, team and cup tables. */
+test("the individual, team and cup tables keep their names in their columns at every width", async ({
+  page,
+  traits,
+}) => {
+  test.skip(!traits.desktop, "the widths are set by the test");
+  const problems: string[] = [];
+  const check = async (what: string): Promise<void> => {
+    for (const width of BOARD_WIDTHS) {
+      await page.setViewportSize({ width, height: 900 });
+      for (const problem of await layoutProblems(page)) problems.push(`${width} px ${what}: ${problem}`);
+      for (const problem of await nameCellProblems(page)) problems.push(`${width} px ${what}: ${problem}`);
+    }
+  };
+
+  await openMenu(page);
+  await startCpuTeamCup(page, traits);
+  await expect(page.getByRole("table", { name: /^(Wyniki po 1\. serii|Wyniki w trakcie)/ })).toBeVisible();
+  await check("team table");
+
+  await openMenu(page);
+  await startCpuCup(page, traits);
+  await press(button(page, NEXT_ROUND), traits);
+  await press(button(page, "Klasyfikacja"), traits);
+  await expect(page.getByRole("table", { name: "Klasyfikacja Pucharu" })).toBeVisible();
+  await check("cup table");
+
+  await openJapaneseFullField(page, traits);
+  await check("individual table");
+
+  expect(problems).toEqual([]);
+});
+
+test("every name of a full field stays whole at every width, in Japanese", async ({ page, traits }) => {
   test.skip(!traits.desktop, "the widths are set by the test");
   await openJapaneseFullField(page, traits);
   await expect(page.locator(".contest-row")).toHaveCount(16);
@@ -835,10 +870,7 @@ test("every name of a full field stays whole at the nine widths, in Japanese", a
   expect(problems).toEqual([]);
 });
 
-test("the widest usual distance and total fit their columns at all nine widths, in Japanese", async ({
-  page,
-  traits,
-}) => {
+test("the widest usual distance and total fit their columns at every width, in Japanese", async ({ page, traits }) => {
   test.skip(!traits.desktop, "the widths are set by the test");
   await openJapaneseFullField(page, traits);
   const columns = async (): Promise<string[]> => {

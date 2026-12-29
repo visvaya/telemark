@@ -1,5 +1,7 @@
 import type { Locator, Page } from "@playwright/test";
+import { CPU_LEVEL_SETTINGS } from "../src/game/competition";
 import {
+  backToMenu,
   builtInHill,
   button,
   keepRecord,
@@ -8,12 +10,15 @@ import {
   openCompetitionSetup,
   openHillList,
   openJump,
+  openJumpFromStart,
   openMenu,
+  openReplays,
   press,
   storedSave,
   TEXT,
 } from "./support/app";
 import { messages as UI_TEXT } from "../src/text/locales/pl";
+import { playCleanJump } from "./support/jump";
 import { expect, test } from "./support/fixtures";
 
 // The menu screens share one left edge and one look of a hill's row: headings, choices and notes start where the
@@ -128,7 +133,7 @@ test("every menu screen sets its title off with a rule, and the link to the orig
   await expect(line.getByRole("link", { name: UI_TEXT.menu.homage.original })).toHaveCSS("color", color);
 });
 
-// The frame of every menu screen: one content edge on either side at the sizes of design.md, a frame and a bottom
+// The frame of every menu screen: one content edge on either side at 390 x 844 and 1280 x 800, a frame and a bottom
 // bar that stand still while the content scrolls, one cursor frame on the screen, and the colours of the parts.
 const FRAME_SIZES = [
   { name: "phone", width: 390, height: 844, edge: 27 },
@@ -253,7 +258,7 @@ for (const size of FRAME_SIZES) {
           text: element.textContent.trim().slice(0, 30),
           color: color(element),
         }));
-        const fields = Array.from(main.querySelectorAll(".settings-select > label, .challenge-name, .field-label")).map(
+        const fields = Array.from(main.querySelectorAll(".settings-select > label, .challenge-name")).map(
           (element) => ({ text: element.textContent.trim().slice(0, 30), color: color(element) }),
         );
         const pressable = Array.from(
@@ -283,6 +288,61 @@ for (const size of FRAME_SIZES) {
     });
   });
 }
+
+// The shared row of parts.css has to let the class of a screen win: otherwise the chosen level of a rival
+// loses its frame and the keep button of a replay leaves its row.
+test("a screen's own row class wins over the shared row", async ({ page, traits }) => {
+  await openMenu(page);
+  await openCompetitionSetup(page, traits);
+  await press(page.locator("#setup-rival-0"), traits);
+  await expect(page.getByRole("heading", { name: "Rywal", level: 1 })).toBeVisible();
+  const levels = page.locator(".choice-row");
+  await expect(levels).toHaveCount(CPU_LEVEL_SETTINGS.length);
+  const chosen = page.locator(".choice-row-chosen");
+  await expect(chosen).toHaveCount(1);
+  const style = await chosen.evaluate((element) => {
+    const computed = getComputedStyle(element);
+    return { border: computed.borderTopColor, justify: computed.justifyContent };
+  });
+  expect(style.border, "frame of the chosen level").toBe("rgb(232, 232, 240)");
+  expect(style.justify, "the level's name at the left edge").toMatch(/^(flex-start|flow-start)$/);
+
+  await press(button(page, "Gotowe"), traits);
+  await backToMenu(page, traits);
+  await openJumpFromStart(page, traits);
+  await playCleanJump(page, traits);
+  await openReplays(page, traits);
+  const toggle = page.getByRole("heading", { level: 2, name: "Ostatnie skoki" }).getByRole("button");
+  await expect(toggle).toHaveAttribute("aria-expanded", "false");
+  await press(toggle, traits);
+  await expect(page.locator(".replay-keep").first()).toBeVisible();
+  const geometry = await page.evaluate(() => {
+    const row = document.querySelector(".replay-row:has(.replay-keep)");
+    const open = row?.querySelector(".replay-open");
+    const keep = row?.querySelector(".replay-keep");
+    const screen = document.querySelector(".screen.replays-screen");
+    if (!(row instanceof HTMLElement) || !(open instanceof HTMLElement) || !(keep instanceof HTMLElement)) return null;
+    if (!(screen instanceof HTMLElement)) return null;
+    const screenStyle = getComputedStyle(screen);
+    const screenBox = screen.getBoundingClientRect();
+    const contentRight = screenBox.right - Number(screenStyle.paddingRight.replace("px", ""));
+    const openBox = open.getBoundingClientRect();
+    const keepBox = keep.getBoundingClientRect();
+    const rowBox = row.getBoundingClientRect();
+    return {
+      contentRight,
+      openRight: openBox.right,
+      keepLeft: keepBox.left,
+      keepRight: keepBox.right,
+      rowRight: rowBox.right,
+    };
+  });
+  expect(geometry).not.toBeNull();
+  expect(geometry?.keepLeft ?? 0, "the keep button clear of the open button").toBeGreaterThanOrEqual(
+    (geometry?.openRight ?? 0) - 1,
+  );
+  expect(geometry?.keepRight ?? 0, "the keep button within the row").toBeLessThanOrEqual((geometry?.rowRight ?? 0) + 1);
+});
 
 test("the version line of the menu is white until a release waits", async ({ page }) => {
   await openMenu(page);

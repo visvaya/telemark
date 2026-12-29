@@ -152,6 +152,8 @@
   grid-column: 1;
   grid-row: 1;
   min-width: 0;
+  /* The colours stand under the preview here, so a sticky preview would cover them on a short screen. */
+  position: static;
 }
 
 .contest-team-edit-colours .outfit-controls {

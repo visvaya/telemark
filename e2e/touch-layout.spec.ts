@@ -167,7 +167,7 @@ async function takeOff(page: Page, traits: DeviceTraits): Promise<void> {
 async function leaveCompetitionJump(page: Page, traits: DeviceTraits): Promise<void> {
   const action = page.locator(".touch-pad-left:visible, .after-jump-hints .hint-button.main-action:visible").first();
   await press(action, traits);
-  await expect(page.getByRole("table").first()).toBeVisible();
+  await expect(page.getByRole("table", { name: /^Wyniki (w trakcie|po) / })).toBeVisible();
 }
 
 /** Two jumps of a competition of the player alone, after the first and after the second. */
@@ -279,4 +279,36 @@ test("no caption, plate, button or note overlaps in any phase at 1280 x 800", as
   test.slow();
   await page.setViewportSize(DESKTOP_SIZE);
   await auditEveryPhase(page, traits, DESKTOP_SIZE);
+});
+
+/** A phone set to larger text, as its browser shows it: every font size of the page as it is, times `factor`. */
+const enlargeText = (page: Page, factor: number): Promise<void> =>
+  page.evaluate((by) => {
+    const elements = [...document.querySelectorAll<HTMLElement>("body *")];
+    const sizes = elements.map((element) => Number(getComputedStyle(element).fontSize.replace("px", "")));
+    elements.forEach((element, i) => element.style.setProperty("font-size", `${(sizes[i] ?? 0) * by}px`));
+  }, factor);
+
+test("with text twice the size the replay controls stay inside the window on a phone held sideways", async ({
+  page,
+  traits,
+}) => {
+  test.skip(!traits.touch || !traits.landscape, "the touch layout on a phone held sideways");
+  test.slow();
+  await page.setViewportSize({ width: 844, height: 390 });
+  await openJumpFromStart(page, traits);
+  await playCleanJump(page, traits);
+  await openJumpControls(page, traits);
+  await press(button(page, /^Obejrzyj ostatni skok/), traits);
+  await expect(announcement(page)).toHaveText(/^Powtórka skoku\./);
+  await enlargeText(page, 2);
+  const controls = await page.locator(".replay-controls").evaluate((element) => {
+    const box = element.getBoundingClientRect();
+    return { top: box.top, bottom: box.bottom, height: box.height, shadow: box.top < 0 };
+  });
+  expect(controls.top, "top of the replay controls").toBeGreaterThanOrEqual(-LAYOUT_SLACK_PX);
+  expect(controls.bottom, "bottom of the replay controls").toBeLessThanOrEqual(390 + LAYOUT_SLACK_PX);
+  expect(controls.height, "height of the replay controls").toBeLessThanOrEqual(390);
+  const maxHeight = await page.locator(".replay-controls").evaluate((element) => getComputedStyle(element).maxHeight);
+  expect(maxHeight, "the replay controls keep a maximum height").not.toBe("none");
 });

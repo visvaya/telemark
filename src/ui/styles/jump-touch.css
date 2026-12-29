@@ -206,6 +206,12 @@
   cursor: pointer;
 }
 
+.touch-extra-button:focus-visible,
+.touch-pad:focus-visible {
+  outline: var(--cursor-frame) solid var(--tone-cursor);
+  outline-offset: 2px;
+}
+
 /* Whole screen steering: two unseen halves over the picture, no zones drawn. */
 .game.touch.wide {
   grid-template-rows: minmax(0, 1fr);
@@ -466,5 +472,13 @@
 
   .game.touch.result:not(.wide) .touch-area.has-extra {
     padding-bottom: calc(148px + var(--safe-bottom));
+  }
+}
+
+@media (forced-colors: active) {
+  .touch-extra-button:focus-visible,
+  .touch-pad:focus-visible {
+    outline: 3px solid Highlight;
+    outline-offset: 2px;
   }
 }

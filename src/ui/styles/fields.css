@@ -130,7 +130,6 @@
   max-width: 100%;
 }
 
-.screen-frame .field-label,
 .screen-frame .challenge-name,
 .screen-frame .settings-select > label {
   color: var(--tone-white);
@@ -168,6 +167,7 @@
 
 .screen-frame .replay-remove-oldest input {
   width: 6em;
+  max-width: 100%;
 }
 
 .screen-frame .stepper {
@@ -250,6 +250,8 @@
   }
 
   .screen-frame .row:focus-visible,
+  .screen-frame .row-select:focus-within,
+  .screen-frame .file-label:focus-within,
   .screen-frame .settings-check:focus-within,
   .screen-frame .settings-check input[type="checkbox"]:focus-visible,
   .screen-frame .pixel-select:focus-visible,

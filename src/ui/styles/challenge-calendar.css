@@ -81,12 +81,19 @@
   padding: 0;
 }
 
-/* The buttons take the width of their whole words, and wrap to the next line as whole buttons. */
+/* The buttons take the width of their whole words; on a computer they stand two to a line. */
 .challenge-steps > .row {
   flex: none;
   width: auto;
   margin: 0 calc(-1 * var(--row-outset));
   overflow-wrap: normal;
+}
+
+@media (min-width: 768px) {
+  .challenge-steps {
+    display: grid;
+    grid-template-columns: auto auto;
+  }
 }
 
 @media (hover: hover) {

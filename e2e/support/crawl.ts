@@ -145,6 +145,12 @@ async function replaysScreen(walk: Walk): Promise<void> {
   await expect(heading(walk, t.replays.title)).toBeVisible();
   await expect(page.getByRole("region", { name: t.replays.groups.loaded })).toBeVisible();
   await visit("replays");
+  for (const group of [t.replays.groups.recent, t.replays.groups.loaded]) {
+    const toggle = page.getByRole("heading", { level: 2, name: new RegExp(`^${escaped(group)}`) }).getByRole("button");
+    if ((await toggle.getAttribute("aria-expanded")) === "false") await tap(walk, toggle);
+    await expect(toggle).toHaveAttribute("aria-expanded", "true");
+  }
+  await visit("replays, all groups open");
   await tap(walk, button(walk, t.replays.selectAll));
   await visit("replays, all selected");
   await tap(walk, button(walk, t.replays.remove));
@@ -181,6 +187,11 @@ async function competitionSetup(walk: Walk): Promise<void> {
   await start(walk);
   await openSetup(walk);
   await visit("competition setup");
+  await tap(walk, page.locator("#setup-rival-0"));
+  await expect(heading(walk, t.competition.rivalTitle)).toBeVisible();
+  await visit("rival editor");
+  await tap(walk, button(walk, t.competition.done));
+  await expect(heading(walk, t.competition.kinds.individual)).toBeVisible();
   await tap(walk, button(walk, t.competition.clearHills));
   await tap(walk, page.getByRole("checkbox", { name: t.competition.takesPart(t.competition.playerName(1)) }));
   await visit("competition setup, nobody and no hill");
@@ -226,16 +237,23 @@ async function playersBoard(walk: Walk): Promise<void> {
   await visit("menu, with a kept competition");
   // With a competition kept, its menu row opens the resume screen; a new one asks before replacing it.
   await tap(walk, startingWith(walk, t.competition.kinds.individual));
-  await expect(heading(walk, t.competition.kinds.individual)).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: t.competition.kinds.individual, exact: true, level: 1 }),
+  ).toBeVisible();
+  // The second heading names the hill: it never repeats the kind above it.
+  await expect(page.locator(".contest-state-title")).not.toHaveText(t.competition.kinds.individual);
   await visit("resume, a saved competition");
   await tap(walk, page.getByRole("button", { name: new RegExp(`^${escaped(t.competition.newCompetition)}`) }));
-  await expect(heading(walk, t.competition.kinds.individual)).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: t.competition.kinds.individual, exact: true, level: 1 }),
+  ).toBeVisible();
   await visit("new competition, over a saved one");
   await tap(walk, startingWith(walk, t.competition.start));
   await expect(heading(walk, t.competition.replaceTitle)).toBeVisible();
   await visit("competition setup, the question before replacing");
   await tap(walk, page.getByRole("button", { name: new RegExp(`^${escaped(t.competition.replaceNo)}`) }));
-  await expect(page.getByRole("table").first()).toBeVisible();
+  const boards = [t.competition.startList, t.competition.duringRound(1), t.competition.afterRound(1)];
+  await expect(page.getByRole("table", { name: new RegExp(`^(${boards.map(escaped).join("|")})$`) })).toBeVisible();
 }
 
 /** A press that the jump takes: on the left pad of a touch screen (with tilt, its half), else on the picture. */
@@ -299,7 +317,7 @@ async function competitionJump(walk: Walk): Promise<void> {
   await visit("competition jump, menu");
   await tap(walk, backToPicture(walk));
   await jump(walk, "competition jump");
-  const board = heading(walk, t.competition.cupTitle);
+  const board = heading(walk, t.competition.kinds.individual);
   await expect(async () => {
     if (!(await board.isVisible())) await pressPicture(walk);
     await expect(board).toBeVisible({ timeout: 500 });
@@ -326,7 +344,7 @@ async function cup(walk: Walk, kind: "individual" | "team"): Promise<void> {
     await tap(walk, button(walk, t.competition.done));
   }
   await tap(walk, startingWith(walk, t.competition.start));
-  await expect(page.getByRole("table").first()).toBeVisible();
+  await expect(page.getByRole("table", { name: t.competition.afterRound(1) })).toBeVisible();
   await visit(`${kind} cup, first results`);
   const standings = heading(walk, t.competition.classification);
   for (let presses = 0; presses < PRESS_LIMIT && !(await standings.isVisible()); presses++) {
@@ -497,6 +515,8 @@ async function dailyChallenge(walk: Walk): Promise<void> {
   await expect(page.getByRole("table", { name: texts.tableOfDay })).toContainText("Jussi");
   await visit("daily challenge, the table of the day");
   await tap(walk, button(walk, t.back));
+  // The day's result stays after the table; the way on to the days is its own button.
+  await tap(walk, button(walk, texts.backToChallenge));
   await tap(walk, button(walk, texts.previousDay));
   await expect(button(walk, texts.watchJump(texts.placeName(1, "Jussi")))).toBeVisible();
   await visit("daily challenge, a past day");

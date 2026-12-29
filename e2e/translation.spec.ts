@@ -9,7 +9,7 @@ import { openMenu, press } from "./support/app";
 import { CATALOGS, chooseLanguage } from "./support/catalogs";
 import { TEAM_CUP, TOURS, type Tour } from "./support/crawl";
 import { expect, test } from "./support/fixtures";
-import { clippedChoices, layoutProblems } from "./support/layout-audit";
+import { clippedChoices, jumpOverlayProblems, layoutProblems } from "./support/layout-audit";
 import { foreignWords } from "./support/words";
 
 const LOCALES: Readonly<Record<LanguageId, string>> = {
@@ -107,6 +107,7 @@ test.describe("every word of a screen is translated", () => {
 /** What does not fit in the state the page is in. */
 const misfits = async (page: Page): Promise<string[]> => [
   ...(await layoutProblems(page)),
+  ...(await jumpOverlayProblems(page)),
   ...(await clippedChoices(page)),
 ];
 
@@ -150,14 +151,15 @@ test.describe("the settings on a phone", () => {
   });
 });
 
-/** The names of a board that end in an ellipsis. */
+/** The names of a board that are cut off by the box that holds them. */
 const cutNames = (page: Page): Promise<string[]> =>
   page.locator(".contest-who").evaluateAll((names) =>
     names
       .filter((name) => {
-        // A numbered name is cut in its head, inside a box that itself never overflows.
-        const head = name.querySelector(".contest-numbered-head") ?? name;
-        return head.scrollWidth > head.clientWidth;
+        // An inline wrapper has no box of its own; the cell around the name is what can cut it.
+        const box = name.closest(".contest-numbered-head, .contest-name, .cup-step-name") ?? name;
+        if (getComputedStyle(box).display === "inline") return false;
+        return box.scrollWidth > box.clientWidth;
       })
       .map((name) => name.textContent.trim()),
   );

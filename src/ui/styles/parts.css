@@ -40,20 +40,19 @@
   max-width: none;
 }
 
-/* The inset from a choice row's box to its letters, for the spacing rule of the challenge screen. */
-:is(.screen-frame, .pause-panel, .replay-controls) .challenge-screen {
-  --button-inset: 9px;
-  gap: calc(var(--screen-gap) + var(--section-size));
-}
-
 :is(.screen-frame, .pause-panel, .replay-controls) .contest-hill-group .settings-check {
   color: var(--tone-yellow);
   font-palette: --tone-yellow;
   font-size: var(--row-second-size);
 }
 
-/* A choice is a text row whose cursor frame stands outside the content edge. */
+/* A choice is a text row whose cursor frame stands outside the content edge. The selector is wrapped in
+   :where so that a class of the screen itself, such as a chosen level or a replay's keep button, wins. */
 :is(.screen-frame, .pause-panel, .replay-controls) .row {
+  line-height: 1.25;
+}
+
+:where(.screen-frame, .pause-panel, .replay-controls) .row {
   box-sizing: border-box;
   flex: none;
   display: flex;
@@ -73,7 +72,6 @@
   font-family: var(--font-screen);
   font-size: var(--row-size);
   font-weight: 400;
-  line-height: 1.25;
   letter-spacing: 0;
   text-align: left;
   text-decoration: none;

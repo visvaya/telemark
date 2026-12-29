@@ -26,7 +26,8 @@ test.skip(({ traits }) => !traits.desktop, "the window is set by the test; one p
 const PHONE_UPRIGHT = { name: "phone upright", width: 390, height: 844 };
 const PHONE_SIDEWAYS = { name: "phone sideways", width: 844, height: 390 };
 const DESKTOP = { name: "desktop", width: 1200, height: 900 };
-const SIZES = [PHONE_UPRIGHT, PHONE_SIDEWAYS, DESKTOP];
+const TABLET_WIDTHS = [520, 600, 640, 768].map((width) => ({ name: `width ${width}`, width, height: 900 }));
+const SIZES = [PHONE_UPRIGHT, ...TABLET_WIDTHS, PHONE_SIDEWAYS, DESKTOP];
 /** A name longer than those of the game's own hills; the original's hills read from the player's files may be this long. */
 const LONG_NAME = "Oberstdorf Heini";
 /** Where the style sheet of the competition table, which has the short forms, takes over from the long ones. */

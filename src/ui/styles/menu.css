@@ -59,7 +59,13 @@
 
 .menu-homage a {
   color: inherit;
-  white-space: nowrap;
+}
+
+/* On a computer the link stands in a narrow column; one box around it keeps its middle pressable. */
+@media (min-width: 768px) {
+  .menu-homage a {
+    display: inline-block;
+  }
 }
 
 .menu-homage a:focus-visible {
@@ -115,6 +121,14 @@
   outline: none;
 }
 
+/* A contrast theme replaces the border colour with its own, so the focus shows as an outline instead. */
+@media (forced-colors: active) {
+  .menu-version-button:focus-visible {
+    outline: 3px solid Highlight;
+    outline-offset: 2px;
+  }
+}
+
 .menu-version-button[aria-disabled="true"] {
   cursor: progress;
 }
@@ -164,6 +178,8 @@
   border: 0;
   opacity: 0;
   appearance: none;
+  /* WebKit lets a text longer than the list stick out of it unseen, which widens the whole page. */
+  overflow: hidden;
   cursor: pointer;
   /* The names are never drawn here, so the one in Japanese must not fetch the game's Japanese face. */
   font-family: sans-serif;

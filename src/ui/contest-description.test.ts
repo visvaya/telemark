@@ -9,6 +9,7 @@ import {
   contestMenuLine,
   missingHillIds,
   missingHillsMessage,
+  resumeHeading,
   savedHeading,
 } from "./contest-description";
 
@@ -42,6 +43,13 @@ describe("the title of a competition", () => {
     const hill = OWN_HILLS[0];
     if (!hill) throw new Error("no hill");
     expect(savedHeading(contest([hill.id]))).toBe("Indywidualne");
+  });
+
+  it("resumes a single competition under its hill and a cup under the cup", () => {
+    const hill = OWN_HILLS[0];
+    if (!hill) throw new Error("no hill");
+    expect(resumeHeading(contest([hill.id]), OWN_HILLS)).toBe(`${hill.name} K${hill.kPointM}`);
+    expect(resumeHeading(contest([hill.id, hill.id]), OWN_HILLS)).toBe("Puchar Świata");
   });
 });
 
