@@ -19,9 +19,8 @@ import {
 import { letGo } from "./support/frame-gate";
 import { STARTED } from "./support/jump-texts";
 import { JUMP_TIMING } from "./support/jump-timing";
+import { steerOnTheWholeScreen, WHOLE_SCREEN, ZONES } from "./support/touch-area";
 
-const ZONES = "Dotyk: dwa pola";
-const WHOLE_SCREEN = "Dotyk: cały ekran";
 const LEFT_HALF = /^Lewa połowa ekranu/;
 const RIGHT_HALF = /^Prawa połowa ekranu/;
 /** How far the finger moves, in CSS pixels, and the frames the body gets to follow it. */
@@ -73,15 +72,6 @@ async function tapBeside(page: Page, half: RegExp, at: Point): Promise<void> {
   const second = finger(button(page, half), 90);
   await second.down(at);
   await second.up(at);
-}
-
-/** Chooses the whole screen in the menu of the jump screen and goes back to the jump. */
-async function steerOnTheWholeScreen(page: Page): Promise<void> {
-  await button(page, TEXT.pause).tap();
-  await button(page, ZONES).tap();
-  await expect(button(page, WHOLE_SCREEN)).toBeVisible();
-  await button(page, TEXT.resume).tap();
-  await expect(button(page, TEXT.resume)).toBeHidden();
 }
 
 /** From a fresh page to a jump steered on the whole screen, taken off with both thumbs; the halves' middles. */

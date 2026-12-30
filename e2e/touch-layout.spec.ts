@@ -1,4 +1,5 @@
-import type { Page } from "@playwright/test";
+import type { BrowserContext, Page } from "@playwright/test";
+import { BAR_HEIGHT_PX } from "../src/render/jump-view-hud";
 import {
   BUILT_IN_HILL_ID,
   SAVE_KEY,
@@ -13,6 +14,7 @@ import {
   press,
   TEXT,
 } from "./support/app";
+import { CATALOGS, chooseLanguage } from "./support/catalogs";
 import { setUp } from "./support/competition";
 import { expect, test, type DeviceTraits } from "./support/fixtures";
 import { boxOf, bottomOf, LAYOUT_SLACK_PX, overlap, receivesPointer, rightOf } from "./support/geometry";
@@ -28,6 +30,7 @@ import {
 } from "./support/jump";
 import { enlargeText, layoutProblems, jumpOverlayProblems } from "./support/layout-audit";
 import { expectTouchZonesPlaced, MIN_TOUCH_TARGET_PX } from "./support/touch-zones";
+import { steerOnTheWholeScreen } from "./support/touch-area";
 
 const PHONE_SIZES = [
   { width: 320, height: 568 },
@@ -335,3 +338,83 @@ test("the start line stands between the touch areas of a phone held sideways", a
   // A snowflake or two may show under the area; a line of text would leave a hundred.
   expect((await textPixels(page, edge)).left).toBeLessThan(20);
 });
+
+/** The bottom of the lowest near-white line of the picture above its bar, on the page. */
+function lowestLineBottom(page: Page): Promise<number> {
+  // By its element: the name of the picture changes with the language.
+  return page.locator(".game canvas").evaluate((element, barHeight) => {
+    const canvas = element instanceof HTMLCanvasElement ? element : null;
+    const context = canvas?.getContext("2d");
+    if (!canvas || !context) return -1;
+    const { data, width, height } = context.getImageData(0, 0, canvas.width, canvas.height - barHeight);
+    const isBright = (at: number) => Math.min(data[at] ?? 0, data[at + 1] ?? 0, data[at + 2] ?? 0) >= 240;
+    const brightIn = (row: number) =>
+      Array.from({ length: width }, (_, x) => (row * width + x) * 4).filter(isBright).length;
+    let row = height - 1;
+    // A snowflake or two may fall below the line.
+    while (row >= 0 && brightIn(row) < 8) row--;
+    const shown = canvas.getBoundingClientRect();
+    return shown.top + ((row + 1) * shown.height) / canvas.height;
+  }, BAR_HEIGHT_PX);
+}
+
+/** A jump of a competition that ends in a fall, steered as asked, with its result and buttons on the screen. */
+async function fallInCompetition(page: Page, traits: DeviceTraits, wholeScreen: boolean): Promise<void> {
+  await openMenu(page);
+  await openCompetitionSetup(page, traits);
+  await press(button(page, /^Rozpocznij/), traits);
+  await press(button(page, /^Dalej: skacze Gracz 1/), traits);
+  await expect(jumpCanvas(page)).toBeVisible();
+  if (wholeScreen) await steerOnTheWholeScreen(page);
+  await startWithTouch(page, await centerOfButton(page, wholeScreen ? /^Lewa połowa ekranu/ : TEXT.leftPad));
+  await expect(announcement(page)).toHaveText(/dalej\.$/, { timeout: 40_000 });
+}
+
+/** Another window switches the language of this one. */
+async function switchToGerman(page: Page, context: BrowserContext): Promise<void> {
+  const other = await context.newPage();
+  await openMenu(other);
+  await button(other, CATALOGS.pl.menu.settings).click();
+  await chooseLanguage(other, "pl", "de");
+  await other.close();
+  await expect(button(page, CATALOGS.de.jumpScreen.continue)).toBeVisible();
+}
+
+/** The last line of the result ends just above the buttons: at most this far, in CSS pixels. */
+const RESULT_GAP_MAX_PX = 40;
+
+async function expectResultAboveButtons(page: Page): Promise<void> {
+  // The picture follows the buttons with its next frame.
+  await expect(async () => {
+    const buttonsTop = (await boxOf(page.locator(".after-jump-hints"))).y;
+    const lineBottom = await lowestLineBottom(page);
+    expect(lineBottom, "the result ends above the buttons").toBeLessThanOrEqual(buttonsTop);
+    expect(lineBottom, "the result stands next to the buttons").toBeGreaterThan(buttonsTop - RESULT_GAP_MAX_PX);
+  }).toPass({ timeout: 5000 });
+}
+
+for (const { width, height, wholeScreen } of [
+  { width: 568, height: 320, wholeScreen: false },
+  { width: 667, height: 375, wholeScreen: false },
+  { width: 844, height: 390, wholeScreen: false },
+  { width: 1080, height: 810, wholeScreen: false },
+  { width: 568, height: 320, wholeScreen: true },
+  { width: 390, height: 844, wholeScreen: true },
+]) {
+  const steering = wholeScreen ? "the whole screen" : "two areas";
+  test(`the result of a competition jump stands above the buttons at ${width} x ${height}, steered on ${steering}`, async ({
+    page,
+    context,
+    traits,
+  }) => {
+    test.skip(!traits.touch || !traits.landscape, "one device of each engine is enough: the test sets the size");
+    test.slow();
+    await page.setViewportSize({ width, height });
+    await fallInCompetition(page, traits, wholeScreen);
+    await expect(page.locator(".after-jump-hints")).toBeVisible();
+    await expectResultAboveButtons(page);
+    // The longest lines of all the languages.
+    await switchToGerman(page, context);
+    await expectResultAboveButtons(page);
+  });
+}
