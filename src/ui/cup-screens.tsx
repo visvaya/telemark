@@ -264,12 +264,24 @@ export function CupStandingsScreen({ run, onNext, onEnd, onLeave, onFinish, focu
   );
 }
 
+/** The cup of the winner in whole pixels, its three golds given by the stylesheet: the shaded parts, the light, the bowl. */
+function Trophy() {
+  return (
+    <svg className="cup-trophy" viewBox="0 0 16 16" shapeRendering="crispEdges" aria-hidden="true">
+      <path d="M0 1h16v4H0zM1 2v2h1V2zM14 2v2h1V2zM12 0h2v5h-1v2h-1zM7 9h2v3h4v4H3v-4h4z" />
+      <path d="M2 0h2v7H3V5H2z" />
+      <path d="M4 0h8v9H4zM5 13h6v2H5z" />
+    </svg>
+  );
+}
+
 /** The podium of the cup: its three steps in reading order, laid out 2-1-3 where there is room and as a list below. */
 function Podium({ rows, who }: { rows: readonly CupStandingRow[]; who: (entrant: number) => CupWho }) {
   return (
     <ol className="cup-podium" aria-label={T().podium}>
       {cupPodium(rows).map((step) => (
         <li key={step.place} className={`cup-step cup-step-${step.place}`}>
+          {step.place === 1 && <Trophy />}
           <ul className="cup-step-names">
             {step.rows.map((row) => {
               const entry = who(row.entrant);

@@ -28,6 +28,22 @@
   order: 3;
 }
 
+.cup-trophy {
+  align-self: center;
+  width: 48px;
+  height: 48px;
+  margin: 0 0 4px;
+  fill: var(--tone-unavailable);
+}
+
+.cup-trophy path + path {
+  fill: var(--tone-yellow);
+}
+
+.cup-trophy path + path + path {
+  fill: var(--tone-orange);
+}
+
 .cup-step-names {
   display: flex;
   flex-direction: column;
@@ -107,6 +123,15 @@
     gap: 12px;
     align-items: center;
     order: 0;
+  }
+
+  /* Beside the points, under the name, so that the name keeps the whole width. */
+  .cup-trophy {
+    grid-area: 1 / 2;
+    place-self: end;
+    width: 32px;
+    height: 32px;
+    margin: 0 0 9px;
   }
 
   .cup-step-names {
