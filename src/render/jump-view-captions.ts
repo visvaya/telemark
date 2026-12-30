@@ -13,7 +13,7 @@ import { TITLE_AT_PX, type JumpViewModel } from "./jump-view-model";
 /** The dark plate behind a caption over the picture, as the screens draw it: rgb(16 16 24 / 80%). */
 const PLATE = { red: 16, green: 16, blue: 24, alpha: 0.8 } as const;
 /** Padding of a caption plate around its lines, and the rows between the tops of two lines. */
-const PLATE_PAD_X = 4;
+export const PLATE_PAD_X = 4;
 const PLATE_PAD_Y = 2;
 const LINE_ROWS = 10;
 /** Rows from a capital's top to the lowest shadow pixel of a glyph with a mark above it. */
@@ -69,15 +69,22 @@ function captionHeight(lines: number): number {
   return lines === 0 ? 0 : (lines - 1) * LINE_ROWS + GLYPH_ROWS + 2 * PLATE_PAD_Y;
 }
 
-/** The lines broken between words so that each is at most `widthPx` wide; a longer single word stays whole. */
+/** Where a word too wide for a line may break: between characters, keeping Latin runs and closing marks whole. */
+const WORD_PIECES = /(?:[!-~]+|.)[、。）」：]*/gu;
+
+/** The lines broken between words so that each is at most `widthPx` wide; a longer word is broken inside. */
 export function wrapLines(lines: readonly string[], widthPx: number): string[] {
   return lines.flatMap((line) => {
     const wrapped: string[] = [];
     for (const word of line.split(" ")) {
-      const last = wrapped.at(-1);
-      if (last !== undefined && textWidth(`${last} ${word}`) <= widthPx)
-        wrapped[wrapped.length - 1] = `${last} ${word}`;
-      else wrapped.push(word);
+      // Japanese puts no spaces between words.
+      const pieces = textWidth(word) <= widthPx ? [word] : (word.match(WORD_PIECES) ?? [word]);
+      pieces.forEach((piece, i) => {
+        const last = wrapped.at(-1);
+        const joined = last === undefined ? piece : `${last}${i === 0 ? " " : ""}${piece}`;
+        if (last !== undefined && textWidth(joined) <= widthPx) wrapped[wrapped.length - 1] = joined;
+        else wrapped.push(piece);
+      });
     }
     return wrapped;
   });

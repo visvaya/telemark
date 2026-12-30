@@ -6,7 +6,7 @@ import type { JumpSimState } from "../sim/jump-sim";
 import { FrameBuffer } from "./frame-buffer";
 import { drawSnowfall } from "./jump-view-snowfall";
 import { BAR_HEIGHT_PX, drawBar, drawNotes, drawStartLight, drawWindBox, prompt } from "./jump-view-hud";
-import { drawCaptionAbove, drawContestPlate, drawNeededToLead, wrapLines } from "./jump-view-captions";
+import { PLATE_PAD_X, drawCaptionAbove, drawContestPlate, drawNeededToLead, wrapLines } from "./jump-view-captions";
 import { drawGhost } from "./jump-view-ghost";
 import { drawHillScene, jumperInPicture } from "./jump-view-scene";
 import { DEFAULT_HILL_LOOK, type HillLook } from "./hill-look";
@@ -50,8 +50,6 @@ const TITLE_INK = 0xcb;
 /** Prompts: the height of a line of text with its spacing, and the gap between the last line and the bar. */
 const PROMPT_LINE_PX = 10;
 const PROMPT_BOTTOM_GAP_PX = 3;
-/** Columns a caption's plate adds around its text, both sides together. */
-const CAPTION_PADDING_PX = 8;
 /** Seconds left on the gate that are counted down on the plate. */
 const GATE_COUNTDOWN_SECONDS = 5;
 
@@ -187,11 +185,11 @@ function drawPrompts(fb: FrameBuffer, m: JumpViewModel, promptLines: readonly st
   const L = m.state.logic;
   const span = m.hintSpanPx;
   const fitted = (lines: readonly string[]) =>
-    span === undefined ? lines : wrapLines(lines, span.right - span.left - CAPTION_PADDING_PX);
+    span === undefined ? lines : wrapLines(lines, span.right - span.left - 2 * PLATE_PAD_X);
   const countdown = L.phase === PHASE.gate ? L.startCountdown : 0;
   if (L.phase === PHASE.gate && (promptLines.length > 0 || (countdown > 0 && countdown <= GATE_COUNTDOWN_SECONDS))) {
     const timed = countdown > 0 && countdown <= GATE_COUNTDOWN_SECONDS ? [UI_TEXT.hud.startIn(countdown)] : [];
-    const beside = span === undefined ? { x: 4 } : { x: span.left + CAPTION_PADDING_PX / 2 };
+    const beside = span === undefined ? { x: 4 } : { x: span.left + PLATE_PAD_X };
     const anchor = m.controls === "mouse" ? { x: 0, centre: true } : beside;
     drawCaptionAbove(fb, fitted([...timed, ...promptLines]), groundBottom, 4, anchor);
     return;

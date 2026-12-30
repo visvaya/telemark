@@ -333,7 +333,7 @@ export function useJumpLoop(options: JumpLoopOptions) {
       sounds.play(record.jump.state, record.newRecord, pause);
       meter?.drawBegin();
       // Read each frame: the areas come and go with a replay and the result, which resize nothing.
-      const hintSpanPx = hintSpanFor(canvas, picture.fb.width);
+      const hintSpanPx = live.controls === "touch" ? hintSpanFor(canvas, picture.fb.width) : undefined;
       const v = { ...record, over, clock, title, hintSpanPx, replay: view, ...lookOf(runs, live) };
       drawFrame(picture, hill, live, v);
       ctx.putImageData(picture.image, 0, 0);

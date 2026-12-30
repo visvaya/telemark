@@ -312,3 +312,34 @@ test("with text twice the size the replay controls stay inside the window on a p
   const maxHeight = await page.locator(".replay-controls").evaluate((element) => getComputedStyle(element).maxHeight);
   expect(maxHeight, "the replay controls keep a maximum height").not.toBe("none");
 });
+
+/** Near-white pixels of the picture's lowest text rows, left of a column of the page and right of it. */
+function textPixels(page: Page, edgePx: number): Promise<{ left: number; right: number }> {
+  return jumpCanvas(page).evaluate((element, edge) => {
+    const canvas = element instanceof HTMLCanvasElement ? element : null;
+    const context = canvas?.getContext("2d");
+    if (!canvas || !context) return { left: -1, right: -1 };
+    const shown = canvas.getBoundingClientRect();
+    const column = Math.floor(((edge - shown.left) * canvas.width) / shown.width);
+    // The rows above the bar, where the start line stands.
+    const { data, width } = context.getImageData(0, canvas.height - 28, canvas.width, 16);
+    const count = { left: 0, right: 0 };
+    for (let at = 0; at < data.length; at += 4) {
+      if (Math.min(data[at] ?? 0, data[at + 1] ?? 0, data[at + 2] ?? 0) < 240) continue;
+      if ((at / 4) % width < column) count.left++;
+      else count.right++;
+    }
+    return count;
+  }, edgePx);
+}
+
+test("the start line stands between the touch areas of a phone held sideways", async ({ page, traits }) => {
+  test.skip(!traits.touch || !traits.landscape, "the areas lie over the picture of a phone held sideways");
+  await page.setViewportSize({ width: 844, height: 390 });
+  await openJumpFromStart(page, traits);
+  const area = await boxOf(button(page, TEXT.leftPad));
+  const edge = area.x + area.width;
+  await expect.poll(async () => (await textPixels(page, edge)).right).toBeGreaterThan(60);
+  // A snowflake or two may show under the area; a line of text would leave a hundred.
+  expect((await textPixels(page, edge)).left).toBeLessThan(20);
+});

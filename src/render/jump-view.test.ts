@@ -8,6 +8,7 @@ import { PHASE, notesShownBy } from "../sim/jump-logic";
 import type { JumpSimState } from "../sim/jump-sim";
 import { makeBot } from "../sim/test-support/synthetic";
 import { messages as de } from "../text/locales/de";
+import { messages as ja } from "../text/locales/ja";
 import { messages as pl } from "../text/locales/pl";
 import { setTexts } from "../text/ui-text";
 import { FrameBuffer } from "./frame-buffer";
@@ -15,7 +16,8 @@ import { VIEW_HEIGHT_PX, drawJumpView, pictureScale, viewWidthFor, type Scenery 
 import { prompt } from "./jump-view-hud";
 import type { ControlScheme } from "./jump-view-model";
 import { hudColour } from "./scene-palette";
-import { textWidth } from "./pixel-font";
+import { JAPANESE_GLYPHS } from "./japanese-glyphs";
+import { setWideGlyphs, textWidth } from "./pixel-font";
 import { fnv } from "./test-support/frame-hash";
 import { JUMP_VIEW_HILL_FILES } from "./test-support/jump-view-hills.cases";
 
@@ -52,6 +54,7 @@ function ownHillModel() {
     playerName: "GRACZ 1",
     state: startTestJump(hill, 7).state,
     pointsRule: "dsj2",
+    hintSpanPx: undefined,
     controls: "mouse",
     frame: 0,
     over: false,
@@ -99,6 +102,7 @@ describe("jump view", { timeout: WHOLE_JUMP_TIMEOUT_MS }, () => {
         hillName: hill.name,
         playerName: "GRACZ 1",
         pointsRule: "dsj2" as const,
+        hintSpanPx: undefined,
       };
       const flying = jump.state.logic.phase === PHASE.flight;
       for (const controls of schemes) {
@@ -176,6 +180,7 @@ describe("jump view", { timeout: WHOLE_JUMP_TIMEOUT_MS }, () => {
       playerName: "GRACZ 1",
       state: jump.state,
       pointsRule: "dsj2" as const,
+      hintSpanPx: undefined,
     };
     drawJumpView(fb, { ...model, controls: "mouse", frame: presentationFrame(jump), over: true });
     // The column of notes under the wind box: no note box (the boxes' dark fill) in it.
@@ -197,6 +202,7 @@ describe("jump view", { timeout: WHOLE_JUMP_TIMEOUT_MS }, () => {
       playerName: "GRACZ 1",
       state: jump.state,
       pointsRule: "dsj2" as const,
+      hintSpanPx: undefined,
     };
     const draw = (scenery: Scenery) => {
       const fb = new FrameBuffer(356, VIEW_HEIGHT_PX);
@@ -211,16 +217,8 @@ describe("jump view", { timeout: WHOLE_JUMP_TIMEOUT_MS }, () => {
   });
 
   it("counts the last five seconds on a plate on the gate, with the line on starting under it", () => {
-    const hill = OWN_HILLS[0];
-    if (!hill) throw new Error("no hill");
-    const start = startTestJump(hill, 7).state;
-    const model = {
-      profile: hill.profile,
-      kPointM: hill.kPointM,
-      hillName: hill.name,
-      playerName: "GRACZ 1",
-      pointsRule: "dsj2" as const,
-    };
+    const model = ownHillModel();
+    const start = model.state;
     const draw = (startCountdown: number) => {
       const state = { ...start, logic: { ...start.logic, startCountdown } };
       const fb = new FrameBuffer(356, VIEW_HEIGHT_PX);
@@ -235,16 +233,8 @@ describe("jump view", { timeout: WHOLE_JUMP_TIMEOUT_MS }, () => {
   });
 
   it("writes the distance in the bar as measured, or cut down to half metres when asked", () => {
-    const hill = OWN_HILLS[0];
-    if (!hill) throw new Error("no hill");
-    const start = startTestJump(hill, 7).state;
-    const model = {
-      profile: hill.profile,
-      kPointM: hill.kPointM,
-      hillName: hill.name,
-      playerName: "GRACZ 1",
-      pointsRule: "dsj2" as const,
-    };
+    const model = ownHillModel();
+    const start = model.state;
     const bar = (distanceM: number, halfMetres: boolean) => {
       const state = { ...start, logic: { ...start.logic, finished: true, distanceM, landedFrame: 0 } };
       const fb = new FrameBuffer(356, VIEW_HEIGHT_PX);
@@ -291,17 +281,22 @@ function changedColumns(a: FrameBuffer, b: FrameBuffer): [number, number] {
 }
 
 describe("hints between the touch areas of a phone held sideways", { timeout: WHOLE_JUMP_TIMEOUT_MS }, () => {
-  // Picture width and the free columns between the areas in a window of 844 x 390 and of 667 x 375.
+  // Picture width and the free columns between the areas in a window of 844 x 390, of 667 x 375 and of 640 x 360.
   const phones = [
     { widthPx: 433, hintSpanPx: { left: 111, right: 302 } },
     { widthPx: 356, hintSpanPx: { left: 115, right: 219 } },
+    // 640 x 360, the narrowest of them.
+    { widthPx: 356, hintSpanPx: { left: 120, right: 213 } },
   ];
 
   it.each([
     ["pl", pl],
     ["de", de],
+    ["ja", ja],
   ] as const)("keeps the start line and the flight hints inside the free columns, in %s", (language, messages) => {
     setTexts(language, messages);
+    // Without its glyphs the font draws Japanese as narrow placeholders.
+    setWideGlyphs(language === "ja" ? JAPANESE_GLYPHS : {});
     for (const { widthPx, hintSpanPx } of phones) {
       for (const state of gateAndFlight()) {
         const model = { ...ownHillModel(), controls: "touch", state, hintSpanPx } as const;
@@ -315,5 +310,6 @@ describe("hints between the touch areas of a phone held sideways", { timeout: WH
       }
     }
     setTexts("pl", pl);
+    setWideGlyphs({});
   });
 });
