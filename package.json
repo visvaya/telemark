@@ -7,7 +7,7 @@
     "type": "git",
     "url": "git+https://github.com/visvaya/telemark.git"
   },
-  "version": "0.50.2",
+  "version": "0.50.3",
   "type": "module",
   "scripts": {
     "preinstall": "node scripts/check-node.mjs",
@@ -44,7 +44,7 @@
   },
   "dependencies": {
     "@fontsource/silkscreen": "5.3.1",
-    "@sentry/browser": "11.28.0",
+    "@sentry/browser": "11.29.0",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },
