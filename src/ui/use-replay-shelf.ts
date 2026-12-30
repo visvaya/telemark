@@ -16,8 +16,9 @@ import { mergedShelf } from "../storage/shelf-merge";
 import type { ReplaySettings } from "../storage/save-data";
 import type { ReplaySource } from "./jump-replay";
 import type { FinishedJump } from "./jump-runs";
-import { ownEntry, recordReplayOf, slimRecording } from "./shelf-replays";
+import { keptEntry, ownEntry, recordReplayOf, slimRecording } from "./shelf-replays";
 import { shelfSync } from "./shelf-sync";
+import { setFold } from "./folds";
 
 const BYTES_PER_KB = 1000;
 
@@ -48,8 +49,9 @@ export function useReplayShelf(settings: ReplaySettings) {
   const [storeName, setStoreName] = useState(store.name);
   // Whether the browser offers a store at all; where it does not, the replays screen says so on its own.
   const [offered] = useState(() => store.name !== "memory");
-  // The groups of the replays screen the player folded: kept while the game is open, not stored.
-  const [folded, setFolded] = useState<ReadonlySet<ShelfKind>>(new Set());
+  // The groups of the replays screen the player folded: kept while the game is open, not stored. The last jumps
+  // and the loaded ones start folded; the records and the kept ones start open.
+  const [folded, setFolded] = useState<ReadonlySet<ShelfKind>>(new Set(["recent", "loaded"]));
   const { maxAgeDays, maxSizeKb } = settings;
   const cleanup = useRef(cleanupOf(settings));
   // oxlint-disable-next-line react/refs -- the clean-up reads the ref when a shelf is taken from the store, not in a render
@@ -65,6 +67,12 @@ export function useReplayShelf(settings: ReplaySettings) {
   const change = (next: (current: Shelf, rules: ShelfCleanup) => Shelf) =>
     update((before) => {
       const after = cleanedShelf(next(before, cleanup.current), cleanup.current, new Date());
+      // A replay kept or loaded opens its group, even when the change was made while another screen was shown.
+      for (const kind of ["kept", "loaded"] as const) {
+        if (after.some((e) => e.kind === kind && !before.some((old) => old.id === e.id))) {
+          setFolded((current) => (current.has(kind) ? setFold(current, kind, false) : current));
+        }
+      }
       sync.changed(before, after);
       return after;
     });
@@ -135,19 +143,13 @@ export function useReplayShelf(settings: ReplaySettings) {
   const keepJump = (hill: HillChoice, jump: FinishedJump): KeepOutcome => {
     // Until the stored replays are in, what is already kept and what room is left are not known.
     if (!loaded) return { refused: "notReady" };
-    const entry = ownEntry("kept", hill, { ...jump, recording: slimRecording(hill, jump.recording) }, new Date());
+    const entry = keptEntry(hill, jump, new Date());
     const result = keepResult(currentShelf(), entry, cleanup.current, new Date());
     if (result.refused === null) change((current) => withKept(current, entry).shelf);
     return result;
   };
 
-  const setGroupFolded = (kind: ShelfKind, fold: boolean) =>
-    setFolded((current) => {
-      const next = new Set(current);
-      if (fold) next.add(kind);
-      else next.delete(kind);
-      return next;
-    });
+  const setGroupFolded = (kind: ShelfKind, fold: boolean) => setFolded((current) => setFold(current, kind, fold));
   const recordHillIds = new Set(shelf.filter((e) => e.kind === "record").map((e) => e.hill.id));
   return {
     shelf,

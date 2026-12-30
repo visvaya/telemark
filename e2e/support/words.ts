@@ -24,7 +24,14 @@ export async function foreignWords(page: Page, allowed: ReadonlySet<string>): Pr
     }
     return found;
   });
-  // NFKC reads the wide letters of Japanese units as the letters they stand for.
-  const words = texts.flatMap((text) => text.normalize("NFKC").match(/\p{Script=Latin}+/gu) ?? []);
+  // NFKC reads the wide letters of Japanese units as the letters they stand for; a soft hyphen only marks where a
+  // word may be divided, so the word stays whole.
+  const words = texts.flatMap(
+    (text) =>
+      text
+        .normalize("NFKC")
+        .replaceAll("\u00ad", "")
+        .match(/\p{Script=Latin}+/gu) ?? [],
+  );
   return [...new Set(words)].filter((word) => !allowed.has(word));
 }

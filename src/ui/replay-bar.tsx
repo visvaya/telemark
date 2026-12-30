@@ -25,20 +25,25 @@ export function frameAfterKey(key: string, frame: number, length: number): numbe
   return null;
 }
 
-/** Puts a moment of the replay on the slider and on the time beside it. */
+/** Puts a moment of the replay on the slider and its time at both ends. */
 function show(
   inputRef: RefObject<HTMLInputElement | null>,
-  timeRef: RefObject<HTMLSpanElement | null>,
+  startRef: RefObject<HTMLSpanElement | null>,
+  endRef: RefObject<HTMLSpanElement | null>,
   at: ReplayPosition,
   text: typeof UI_TEXT.jumpScreen.replay,
 ): void {
   const input = inputRef.current;
-  const time = timeRef.current;
   if (input === null) return;
   input.max = String(at.length);
   input.value = String(at.frame);
+  const fill = at.length > 0 ? Math.min(100, Math.max(0, (at.frame / at.length) * 100)) : 0;
+  input.style.setProperty("--replay-fill", `${fill}%`);
   input.setAttribute("aria-valuetext", text.positionValue(secondsOf(at.frame), secondsOf(at.length)));
-  if (time) time.textContent = text.positionShort(secondsOf(at.frame), secondsOf(at.length));
+  const start = startRef.current;
+  const end = endRef.current;
+  if (start) start.textContent = text.positionAt(secondsOf(at.frame));
+  if (end) end.textContent = text.positionAt(secondsOf(at.length));
 }
 
 /**
@@ -47,7 +52,8 @@ function show(
  */
 export function ReplayBar({ position, onSeek, inert }: Props) {
   const inputRef = useRef<HTMLInputElement>(null);
-  const timeRef = useRef<HTMLSpanElement>(null);
+  const startRef = useRef<HTMLSpanElement>(null);
+  const endRef = useRef<HTMLSpanElement>(null);
   const held = useRef(false);
   const text = UI_TEXT.jumpScreen.replay;
   useEffect(() => {
@@ -58,7 +64,7 @@ export function ReplayBar({ position, onSeek, inert }: Props) {
       const moved = at !== null && (shown === null || at.frame !== shown.frame || at.length !== shown.length);
       if (at !== null && moved && !held.current) {
         shown = at;
-        show(inputRef, timeRef, at, text);
+        show(inputRef, startRef, endRef, at, text);
       }
       frameId = requestAnimationFrame(follow);
     };
@@ -70,10 +76,11 @@ export function ReplayBar({ position, onSeek, inert }: Props) {
   };
   const seek = (frame: number, length: number) => {
     onSeek(frame);
-    show(inputRef, timeRef, { frame, length }, text);
+    show(inputRef, startRef, endRef, { frame, length }, text);
   };
   return (
     <div className="replay-bar" inert={inert}>
+      <span className="replay-bar-time replay-bar-start" aria-hidden="true" ref={startRef} />
       <input
         ref={inputRef}
         type="range"
@@ -97,7 +104,7 @@ export function ReplayBar({ position, onSeek, inert }: Props) {
         }}
         onChange={(e) => seek(Number(e.currentTarget.value), Number(e.currentTarget.max))}
       />
-      <span className="replay-bar-time" aria-hidden="true" ref={timeRef} />
+      <span className="replay-bar-time replay-bar-end" aria-hidden="true" ref={endRef} />
     </div>
   );
 }

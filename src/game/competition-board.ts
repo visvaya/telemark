@@ -145,7 +145,14 @@ export interface ContestJumpHud {
   firstDistanceM: number | null;
   /** The totals of the others who have jumped, for the place after this jump. */
   otherTotalsPoints: readonly number[];
+  /** The competitor's points from the first jump, in the second round. */
+  firstPoints: number | null;
+  /** How many jumps count after this one, for the place it gives. */
+  jumpsAfter: number;
 }
+
+const jumpsCounted = (state: CompetitionState): number =>
+  state.scores.reduce((count, round) => count + round.reduce((n, score) => n + (score === null ? 0 : 1), 0), 0);
 
 /** The competition values for the jump of `competitor`, on a hill with its K point at `kPointM`. */
 export function contestJumpHud(state: CompetitionState, competitor: number, kPointM: number): ContestJumpHud {
@@ -157,6 +164,8 @@ export function contestJumpHud(state: CompetitionState, competitor: number, kPoi
     neededDistanceM: neededPoints === null ? null : neededDistanceM(neededPoints, kPointM),
     totalBeforePoints: own?.totalPoints ?? 0,
     firstDistanceM: first === null ? null : first.distanceM,
+    firstPoints: first === null ? null : first.points,
+    jumpsAfter: jumpsCounted(state) + 1,
     otherTotalsPoints: rows.filter((r) => !r.own).map((r) => r.totalPoints),
   };
 }

@@ -74,17 +74,25 @@ test("held sideways, a phone shows the preview right of the swatches and inside 
       swatchesTop: document.querySelector(".swatch")?.getBoundingClientRect().top ?? 0,
     }));
     const preview = await boxOf(page.locator(".outfit-preview"));
-    expect(preview.x, `preview right of the swatches at ${where}`).toBeGreaterThan(swatchesRight);
-    // It starts level with the first row of colours, not with the name above them.
-    expect(Math.abs(preview.y - swatchesTop), `preview level with the colours at ${where}`).toBeLessThanOrEqual(
+    expect(preview.x, `preview right of the colours at ${where}`).toBeGreaterThan(swatchesRight);
+    // It starts level with the first part row, above the colours.
+    const firstPartTop = await page
+      .locator(".outfit-part")
+      .first()
+      .evaluate((part) => part.getBoundingClientRect().top);
+    expect(Math.abs(preview.y - firstPartTop), `preview level with the parts at ${where}`).toBeLessThanOrEqual(
       LAYOUT_SLACK_PX,
     );
+    expect(swatchesTop, `colours under the parts at ${where}`).toBeGreaterThan(firstPartTop);
     expect(rightOf(preview), `preview inside the window at ${where}`).toBeLessThanOrEqual(size.width + LAYOUT_SLACK_PX);
     expect(bottomOf(preview), `preview inside the window at ${where}`).toBeLessThanOrEqual(
       size.height + LAYOUT_SLACK_PX,
     );
     // Scrolled to the end, the preview is still in sight and the way back can be reached.
-    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    await page.evaluate(() => {
+      const screen = document.querySelector(".screen-frame .screen");
+      if (screen) screen.scrollTop = screen.scrollHeight;
+    });
     await expect(page.locator(".outfit-preview")).toBeInViewport({ ratio: 1 });
     await expect(button(page, TEXT.back)).toBeInViewport();
   }
@@ -135,17 +143,14 @@ test("no screen springs back past its end, and an open jump menu keeps the page 
   await expect(page.locator(".game.menu-open .game-toolbar")).toHaveCSS("overscroll-behavior-y", "none");
 });
 
-test("the frame around the jumper of the outfit editor is grey like the outlines of the colours", async ({
-  page,
-  traits,
-}) => {
+test("the frame around the jumper of the outfit editor is the frame of the colours", async ({ page, traits }) => {
   await openMenu(page);
   await openOutfit(page, traits);
   const colours = await page.evaluate(() => {
     const swatch = document.querySelector(".swatch");
     const preview = document.querySelector(".outfit-preview");
     return {
-      swatch: swatch === null ? "none" : getComputedStyle(swatch).outlineColor,
+      swatch: swatch === null ? "none" : getComputedStyle(swatch).borderTopColor,
       preview: preview === null ? "" : getComputedStyle(preview).borderTopColor,
     };
   });

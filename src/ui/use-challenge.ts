@@ -28,7 +28,10 @@ import {
 } from "../storage/challenge-save";
 import { encodeInputs } from "../storage/input-codec";
 import { withChallenge, type SaveData } from "../storage/save-data";
+import { asServerKeeps, withAttempt, withoutAttempt, type DayAttempts } from "./challenge-attempts";
 import type { ChallengeHooks } from "./challenge-run";
+import type { FrameInput } from "../sim/jump-logic";
+import { recordingSource, type ReplaySource } from "./jump-replay";
 import type { JumpResult } from "./jump-round";
 import { useLatest } from "./use-latest";
 
@@ -48,6 +51,8 @@ export interface ChallengeJumpRef extends AttemptRef {
   name: string;
   /** When the attempt was asked for, by this device's clock. */
   askedAtMs: number;
+  /** How many attempts the server said were left when it started this one. */
+  attemptsLeft: number;
 }
 
 /** How long another day has to stay chosen before it is asked for: an arrow key held in the calendar passes many. */
@@ -113,22 +118,29 @@ export function useDayTable(day: string | null, key: string | null, revision: nu
   return { table: shown?.table ?? null, atMs: shown?.atMs ?? 0, chosen, pending, error, reload };
 }
 
-/** Where the sending is, and the day of the jump that a result belongs to. */
-type News = Sending & { day?: string };
+/** Where the sending is, the day of the jump that a result belongs to and when an answer arrived. */
+type News = Sending & { day?: string; atMs?: number };
 
 /**
  * Sends the finished jump the device keeps: once the save has been read, when asked for, and again when the network
  * is back.
  */
-function useSending(saved: RefObject<ChallengeSave | null>, known: boolean, keep: Keep, changed: () => void) {
+function useSending(
+  saved: RefObject<ChallengeSave | null>,
+  known: boolean,
+  keep: Keep,
+  changed: () => void,
+  refused: (jump: AttemptRef) => void,
+) {
   const [sending, setSending] = useState<News>({ at: "idle" });
   const inFlight = useRef<Promise<Sending> | null>(null);
   const deliver = async (key: string, jump: PendingJump): Promise<Sending> => {
     setSending({ at: "sending" });
     const next = sendingAfter(await sendJump(send, key, jump));
     if (next.at !== "waiting") keep((challenge) => withoutPendingJump(challenge, jump.attempt));
-    setSending({ ...next, day: jump.day });
+    setSending({ ...next, day: jump.day, atMs: Date.now() });
     if (next.at === "sent") changed();
+    if (next.at === "dropped") refused(jump);
     return next;
   };
   const resend = async (jump = saved.current?.pending): Promise<Sending> => {
@@ -199,30 +211,40 @@ function useDayChoice(screenKind: string) {
   return { day, setDay, serverToday, setServerToday };
 }
 
-/**
- * The daily challenge for as long as the game is open: what its screen shows, the attempt left open, the jump on
- * its way to the server and the removal of the player's results. What outlives the page is in the save.
- */
-export function useChallenge(save: SaveData, update: Update, screenKind: string) {
-  const saved = useLatest(save.challenge);
-  const keep: Keep = (change) => update((prev) => withChallenge(prev, (challenge) => challenge && change(challenge)));
-  /** Moves on with everything that changes a table. */
-  const [revision, setRevision] = useState(0);
-  const changed = () => setRevision((count) => count + 1);
-  const dayChoice = useDayChoice(screenKind);
-  const [folded, setFolded] = useState({ calendar: true, table: false });
-  /** The name as typed; null until it is, and the stored one shows. */
-  const [name, setName] = useState<string | null>(null);
-  /** The jump made last, as this device computed it, and its day. */
-  const [last, setLast] = useState<{ day: string; result: JumpResult } | null>(null);
-  /** The jumper of the last attempt stayed on the gate too long. */
-  const [lapsed, setLapsed] = useState(false);
-  const memory = useRef<AttemptMemory>(NO_ATTEMPT);
-  /** What is on its way to the server, also after the screen that asked for it has been left. */
-  const [asking, setAsking] = useState<"start" | "name" | null>(null);
-  const { sending, resend, reset } = useSending(saved, save.challenge !== null, keep, changed);
-  const { forgetState, forget, resetForget } = useForget(saved, keep, changed);
+/** How a finished jump of the challenge plays again, from its seed and the input of its frames. */
+function replaySourceOf(scored: { seed: number; inputs: readonly FrameInput[]; name: string }): ReplaySource | null {
+  try {
+    const source = recordingSource({
+      seed: scored.seed,
+      inputs: scored.inputs,
+      pointsRule: "centimetre",
+      newRecord: false,
+    });
+    return { ...source, origin: "original", jumperName: scored.name };
+  } catch {
+    return null;
+  }
+}
 
+interface RequestPorts {
+  saved: RefObject<ChallengeSave | null>;
+  resend: () => Promise<Sending>;
+  update: Update;
+  keep: Keep;
+  changed: () => void;
+  memory: RefObject<AttemptMemory>;
+  reset: () => void;
+  resetForget: () => void;
+  setLast: (last: null) => void;
+  resetResult: () => void;
+  setLapsed: (lapsed: boolean) => void;
+}
+
+/** Asking the server for an attempt and for a name, with what is on its way. */
+function useChallengeRequests(p: RequestPorts) {
+  const { saved, resend, update, keep, changed, reset, resetForget, setLast, resetResult, setLapsed } = p;
+  const memory = p.memory;
+  const [asking, setAsking] = useState<"start" | "name" | null>(null);
   /** Null when the jump kept from before was refused, which the screen says: the next press starts. */
   const ask = async (today: string, jumper: string): Promise<Start | null> => {
     if (saved.current?.pending) {
@@ -247,6 +269,7 @@ export function useChallenge(save: SaveData, update: Update, screenKind: string)
     });
     if (answer.ok) {
       setLast(null);
+      resetResult();
       reset();
       resetForget();
     }
@@ -272,9 +295,58 @@ export function useChallenge(save: SaveData, update: Update, screenKind: string)
       setAsking(null);
     }
   };
+  return { asking, start, rename };
+}
+
+/**
+ * The daily challenge for as long as the game is open: what its screen shows, the attempt left open, the jump on
+ * its way to the server and the removal of the player's results. What outlives the page is in the save.
+ */
+export function useChallenge(save: SaveData, update: Update, screenKind: string) {
+  const saved = useLatest(save.challenge);
+  const keep: Keep = (change) => update((prev) => withChallenge(prev, (challenge) => challenge && change(challenge)));
+  /** Moves on with everything that changes a table. */
+  const [revision, setRevision] = useState(0);
+  const changed = () => setRevision((count) => count + 1);
+  const dayChoice = useDayChoice(screenKind);
+  const [folded, setFolded] = useState({ calendar: false, table: false, data: true });
+  /** The name as typed; null until it is, and the stored one shows. */
+  const [name, setName] = useState<string | null>(null);
+  /** The jump made last, as this device computed it, and what makes it play again. */
+  const [last, setLast] = useState<{
+    day: string;
+    result: JumpResult;
+    seed: number;
+    inputs: readonly FrameInput[];
+    name: string;
+  } | null>(null);
+  /** Whether the result shown last was left for the day's screen; a new jump brings a new result. */
+  const [resultLeft, setResultLeft] = useState(false);
+  /** The jumps of each day made on this screen, without those the server refused. */
+  const [attempts, setAttempts] = useState<DayAttempts>({});
+  /** The jumper of the last attempt stayed on the gate too long. */
+  const [lapsed, setLapsed] = useState(false);
+  const memory = useRef<AttemptMemory>(NO_ATTEMPT);
+  const { sending, resend, reset } = useSending(saved, save.challenge !== null, keep, changed, (jump) =>
+    setAttempts((now) => withoutAttempt(now, jump)),
+  );
+  const { forgetState, forget, resetForget } = useForget(saved, keep, changed);
+  const { asking, start, rename } = useChallengeRequests({
+    saved,
+    resend,
+    update,
+    keep,
+    changed,
+    memory,
+    reset,
+    resetForget,
+    setLast,
+    resetResult: () => setResultLeft(false),
+    setLapsed,
+  });
   /** `leave` goes back from the jump to the challenge. */
   const jumpHooks = (
-    { seed, attempt, name: jumper, day: jumpDay, askedAtMs }: ChallengeJumpRef,
+    { seed, attempt, name: jumper, day: jumpDay, askedAtMs, attemptsLeft }: ChallengeJumpRef,
     leave: () => void,
   ): ChallengeHooks => ({
     seed,
@@ -289,7 +361,8 @@ export function useChallenge(save: SaveData, update: Update, screenKind: string)
       const key = saved.current?.key;
       if (key !== undefined) void report(key, { day: jumpDay, attempt }, changed);
     },
-    onScored: (result, inputs) => {
+    onScored: (scored, inputs) => {
+      const result = asServerKeeps(scored);
       const jump = {
         day: jumpDay,
         attempt,
@@ -297,7 +370,9 @@ export function useChallenge(save: SaveData, update: Update, screenKind: string)
         inputs: encodeInputs(inputs),
         revision: CHALLENGE_REVISION,
       };
-      setLast({ day: jumpDay, result });
+      setLast({ day: jumpDay, result, seed, inputs, name: jumper });
+      setResultLeft(false);
+      setAttempts((now) => withAttempt(now, { day: jumpDay, attempt }, attemptsLeft, result));
       keep((challenge) => withPendingJump(challenge, jump));
       void resend(jump);
     },
@@ -311,6 +386,9 @@ export function useChallenge(save: SaveData, update: Update, screenKind: string)
     name,
     setName,
     last,
+    resultLeft,
+    dismissResult: () => setResultLeft(true),
+    attempts,
     lapsed,
     sending,
     resend,
@@ -318,6 +396,7 @@ export function useChallenge(save: SaveData, update: Update, screenKind: string)
     start,
     rename,
     jumpHooks,
+    replaySource: replaySourceOf,
     forgetState,
     forget: async () => {
       // The open attempt goes with the results, as the server would refuse its jump.
@@ -325,6 +404,8 @@ export function useChallenge(save: SaveData, update: Update, screenKind: string)
       // The field shows the stored name again, which goes with the results.
       setName(null);
       setLast(null);
+      setResultLeft(false);
+      setAttempts({});
       setLapsed(false);
       reset();
       await forget();
@@ -333,3 +414,9 @@ export function useChallenge(save: SaveData, update: Update, screenKind: string)
 }
 
 export type Challenge = ReturnType<typeof useChallenge>;
+
+/** The last jump when it is of the day asked for, else none. */
+export function lastOn(challenge: Challenge, day: string): Challenge["last"] {
+  const last = challenge.last;
+  return last?.day === day ? last : null;
+}

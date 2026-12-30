@@ -1,0 +1,76 @@
+/* The screens about the game and installing it, and the text about privacy on its own screen. */
+.privacy-text {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  /* The addresses are long words. */
+  overflow-wrap: anywhere;
+}
+
+.privacy-text p {
+  margin: 4px 0 0;
+  font-size: 15px;
+  line-height: 1.7;
+  color: var(--tone-white);
+}
+
+.info-list {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  width: min(100%, 760px);
+  margin: 0;
+  text-align: left;
+}
+
+.info-entry dt {
+  margin: 0;
+  font-family: var(--font-screen);
+  font-size: var(--row-size);
+  font-weight: 400;
+  line-height: 1.25;
+  color: var(--tone-white);
+  font-palette: --tone-white;
+}
+
+.info-entry dd {
+  margin: 6px 0 0;
+  font-family: var(--font-body);
+  font-size: var(--body-size);
+  line-height: var(--body-line);
+  color: var(--tone-grey);
+  overflow-wrap: anywhere;
+}
+
+.info-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: min(100%, 760px);
+}
+
+.info-section h2 {
+  margin: 0;
+  font-family: var(--font-screen);
+  font-size: var(--section-size);
+  font-weight: 400;
+  line-height: 1.25;
+  color: var(--tone-white);
+  font-palette: --tone-white;
+}
+
+.screen-frame .privacy-text {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-width: 760px;
+}
+
+.screen-frame .privacy-text p {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: var(--body-size);
+  line-height: var(--body-line);
+  color: var(--tone-grey);
+  overflow-wrap: anywhere;
+}

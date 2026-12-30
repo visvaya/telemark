@@ -67,14 +67,16 @@ function contentPlacements(page: Page): Promise<Placement[]> {
       const box = element.getBoundingClientRect();
       if (box.width === 0 || box.height === 0 || getComputedStyle(element).visibility === "hidden") continue;
       const list = element.closest(".game.menu-open .game-toolbar");
+      const scroller = element.closest(".screen-frame > .screen");
       const listBox = list?.getBoundingClientRect();
       const area = listBox ?? pageArea;
-      const scrolls = list !== null && list.scrollHeight > list.clientHeight;
+      const scrollBox = list ?? scroller;
+      const scrolls = scrollBox !== null && scrollBox.scrollHeight > scrollBox.clientHeight;
       const offsetY = listBox ? 0 : window.scrollY;
       placements.push({
         what: `${element.tagName.toLowerCase()} "${element.textContent.trim().slice(0, 30)}"`,
         fromLeft: box.left - area.left,
-        fromTop: box.top + offsetY - area.top + (list?.scrollTop ?? 0),
+        fromTop: box.top + offsetY - area.top + (scrollBox?.scrollTop ?? 0),
         fromRight: area.right - box.right,
         fromBottom: scrolls ? null : area.bottom - (box.bottom + offsetY),
       });

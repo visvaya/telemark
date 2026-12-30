@@ -1,5 +1,6 @@
 import type { ConsentStore, ConsentTopic } from "../storage/consent-store";
 import { UI_TEXT } from "../text/ui-text";
+import { rowLabel, rowValue, ToggleRow } from "./settings-rows";
 import { typeset } from "./typeset";
 import { useConsent } from "./use-consent";
 
@@ -13,19 +14,18 @@ interface Props {
 export function PrivacySwitches({ consent, reports }: Props) {
   const answers = useConsent(consent);
   const { settings: text, consent: asked } = UI_TEXT;
-  const toggle = (topic: ConsentTopic, names: { on: string; off: string; note: string }) => {
+  const toggle = (topic: ConsentTopic, label: string, names: { on: string; off: string; note: string }) => {
     const on = answers?.[topic]?.allowed === true;
     const noteId = `consent-${topic}-note`;
     return (
       <>
-        <button
-          type="button"
-          className="pixel-button"
-          aria-describedby={noteId}
-          onClick={() => void consent.answer(topic, !on)}
-        >
-          {on ? names.on : names.off}
-        </button>
+        <ToggleRow
+          label={label}
+          checked={on}
+          value={rowValue(on ? names.on : names.off)}
+          describedBy={noteId}
+          onChange={(checked) => void consent.answer(topic, checked)}
+        />
         <p className="note" id={noteId}>
           {typeset(names.note)}
         </p>
@@ -34,8 +34,17 @@ export function PrivacySwitches({ consent, reports }: Props) {
   };
   return (
     <>
-      {reports && toggle("reports", { on: text.reportsOn, off: text.reportsOff, note: text.reportsNote })}
-      {toggle("visits", { on: text.countVisitsOn, off: text.countVisitsOff, note: text.countVisitsNote })}
+      {reports &&
+        toggle("reports", rowLabel(text.reportsOn), {
+          on: text.reportsOn,
+          off: text.reportsOff,
+          note: text.reportsNote,
+        })}
+      {toggle("visits", text.labels.visits, {
+        on: text.countVisitsOn,
+        off: text.countVisitsOff,
+        note: text.countVisitsNote,
+      })}
       <p className="note">{typeset(asked.underAge)}</p>
     </>
   );

@@ -67,6 +67,7 @@ function setUp(
   lastJump = false,
   letterShortcuts: () => boolean = () => true,
   paused: () => boolean = () => false,
+  covered: () => boolean = () => false,
 ) {
   let captured = 0;
   const picture = Object.assign(new EventTarget(), {
@@ -79,6 +80,7 @@ function setUp(
   const calls = { restart: 0, escape: 0, replayPress: 0, watchLast: 0, keepLast: 0, interrupted: 0 };
   const stop = listenToPlayerInput(picture, input, {
     paused,
+    covered,
     mouseGain: () => 1,
     restart: () => calls.restart++,
     escape: () => calls.escape++,
@@ -105,6 +107,42 @@ describe("player input on the jump screen", () => {
     expect(t.input.left).toBe(false);
     key("keydown", "KeyR");
     expect(t.calls.restart).toBe(1);
+    t.stop();
+  });
+
+  it("lets go of a key held since the jump when it is released on the screen over it", () => {
+    let covered = false;
+    const t = setUp(
+      false,
+      false,
+      () => true,
+      () => covered,
+      () => covered,
+    );
+    key("keydown", "KeyZ");
+    expect(t.input.left).toBe(true);
+    covered = true;
+    key("keyup", "KeyZ");
+    expect(t.input.left).toBe(false);
+    t.stop();
+  });
+
+  it("takes no key at all while another screen covers the jump, Escape and the arrows included", () => {
+    const t = setUp(
+      false,
+      true,
+      () => true,
+      () => true,
+      () => true,
+    );
+    for (const code of ["KeyR", "KeyP", "KeyS", "KeyZ", "KeyX", "ArrowUp", "ArrowDown", "Escape"]) {
+      expect(key("keydown", code).defaultPrevented).toBe(false);
+      expect(key("keyup", code).defaultPrevented).toBe(false);
+    }
+    expect(t.calls).toMatchObject({ restart: 0, escape: 0, watchLast: 0, keepLast: 0, replayPress: 0 });
+    expect(t.input.left).toBe(false);
+    expect(t.input.right).toBe(false);
+    expect(t.input.takeFrame().dy).toBe(0);
     t.stop();
   });
 
@@ -199,6 +237,18 @@ describe("player input on the jump screen", () => {
     key("keydown", "KeyP");
     key("keydown", "KeyS");
     expect(t.calls).toMatchObject({ watchLast: 0, keepLast: 0 });
+    t.stop();
+  });
+
+  it("acts once for a held Escape", () => {
+    const t = setUp(false);
+    key("keydown", "Escape");
+    key("keydown", "Escape", { repeat: true });
+    expect(t.calls.escape).toBe(1);
+    key("keyup", "Escape");
+    expect(t.calls.escape).toBe(1);
+    key("keydown", "Escape");
+    expect(t.calls.escape).toBe(2);
     t.stop();
   });
 

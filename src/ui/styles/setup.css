@@ -1,0 +1,359 @@
+/* The setup of a competition and the screens that resume, replace or leave it. */
+.contest-hill-group .settings-check > span {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas:
+    "flag name k"
+    ". record record";
+  align-items: center;
+  align-content: center;
+  column-gap: 12px;
+}
+
+/* The boxes are as wide as the longest row, so the K points stand at one edge. */
+.contest-hill-group {
+  width: fit-content;
+  max-width: 100%;
+}
+
+/* A box with a record keeps less room under it than a plain one. */
+.contest-hill-group .settings-check {
+  padding-bottom: 4px;
+}
+
+.contest-hill-group .settings-check > span {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.contest-hill-group .settings-check > span > span:first-child {
+  display: contents;
+}
+
+.contest-hill-group .flag-icon {
+  grid-area: flag;
+}
+
+.hill-item-name {
+  grid-area: name;
+  overflow-wrap: anywhere;
+}
+
+.hill-item-k {
+  grid-area: k;
+  color: var(--tone-white);
+}
+
+/* The colour of values, as the K point; in the text font, which reads small where the screens' font does not. */
+.hill-item-record {
+  grid-area: record;
+  font-family: var(--font-body);
+  font-size: 13px;
+  line-height: 1.3;
+  color: var(--tone-white);
+}
+
+.contest-short {
+  display: none;
+}
+
+@media (max-width: 759px) {
+  .contest-long {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .contest-short {
+    display: inline;
+  }
+}
+
+.contest-setup {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.contest-setup-lead .contest-setup-subtitle {
+  margin: 0 0 6px;
+}
+
+.contest-setup-note {
+  margin: 0 0 4px;
+}
+
+.contest-setup .settings-group {
+  gap: 0;
+}
+
+.contest-setup .fold-heading {
+  margin: 14px 0 2px;
+  font-size: var(--row-size);
+}
+
+.contest-setup .fold-heading .row {
+  padding-top: 0;
+  padding-bottom: 0;
+}
+
+.contest-setup-columns,
+.contest-people,
+.contest-setup-col {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.contest-setup-columns,
+.contest-people {
+  gap: 14px;
+}
+
+.contest-entry-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.contest-entry {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.contest-entry-check {
+  flex: none;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  width: 48px;
+  min-height: 48px;
+  margin-left: calc(-1 * var(--row-outset));
+  padding-left: var(--row-outset);
+  cursor: pointer;
+}
+
+.contest-entry-check input[type="checkbox"],
+.choice-box {
+  appearance: none;
+  flex: none;
+  display: grid;
+  place-content: center;
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  background: var(--panel);
+  border: 3px solid var(--frame);
+  border-radius: 0;
+  cursor: pointer;
+}
+
+.contest-entry-check input[type="checkbox"]::before {
+  content: "";
+  width: 12px;
+  height: 12px;
+  background: var(--tone-yellow);
+  visibility: hidden;
+}
+
+.contest-entry-check input[type="checkbox"]:checked::before {
+  visibility: visible;
+}
+
+.contest-entry-check input[type="checkbox"]:focus-visible {
+  outline: var(--cursor-frame) solid var(--tone-cursor);
+  outline-offset: 2px;
+}
+
+.contest-entry-check input[type="checkbox"][aria-disabled="true"] {
+  cursor: default;
+}
+
+.contest-entry-check input[type="checkbox"][aria-disabled="true"]::before {
+  background: var(--tone-unavailable);
+}
+
+.contest-entry .contest-entry-open {
+  flex: 1 1 auto;
+  width: auto;
+  min-width: 0;
+  margin: 0;
+}
+
+.contest-entry-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.contest-entry-flag {
+  flex: none;
+  display: inline-flex;
+  margin-right: 10px;
+}
+
+.contest-outfit-swatch {
+  flex: none;
+  display: inline-block;
+  width: 21px;
+  height: 21px;
+  margin-right: 12px;
+  border: 3px solid var(--frame);
+  background: var(--panel);
+}
+
+.contest-hill-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 12px;
+  margin: 8px -12px 0;
+}
+
+.contest-hill-actions .contest-hill-action {
+  flex: none;
+  width: auto;
+  margin: 0;
+  font-size: var(--row-second-size);
+}
+
+.contest-remaining {
+  width: calc(100% + 2 * var(--row-outset));
+}
+
+.contest-rules .row-select {
+  min-height: var(--row-min-h);
+}
+
+.contest-rules .row-select .row-value {
+  max-width: 60%;
+  margin-left: auto;
+  overflow-wrap: anywhere;
+}
+
+.contest-setup .note {
+  margin: 8px 0 0;
+}
+
+.screen .contest-setup .settings-group > .contest-hill-note {
+  margin: 8px 0 0 var(--check-text-x);
+}
+
+.contest-setup .contest-hill-group + .contest-hill-actions {
+  margin-top: 8px;
+}
+
+.contest-setup .contest-hill-group {
+  display: flex;
+  flex-direction: column;
+}
+
+.contest-setup .contest-hill-group .settings-check {
+  padding-top: 4px;
+  padding-bottom: 4px;
+}
+
+.contest-state {
+  display: flex;
+  flex-direction: column;
+}
+
+.contest-state .contest-state-title {
+  margin: 0 0 6px;
+}
+
+.contest-state .contest-state-line {
+  margin: 0 0 14px;
+}
+
+.contest-state-actions {
+  display: flex;
+  flex-direction: column;
+}
+
+.contest-state .row-second {
+  color: var(--tone-white);
+  font-palette: --tone-white;
+}
+
+@media (min-width: 768px) {
+  .contest-setup-columns {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 24px 64px;
+    align-items: start;
+  }
+
+  .contest-team-columns .contest-team-hills,
+  .contest-setup-columns .contest-solo-hills {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .contest-team-columns .contest-team-teams,
+  .contest-setup-columns .contest-solo-people {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .contest-team-columns .contest-team-rules,
+  .contest-setup-columns .contest-solo-actions {
+    grid-column: 2;
+    grid-row: 2;
+  }
+
+  .contest-setup-columns .contest-solo-rules {
+    grid-column: 1;
+    grid-row: 2;
+  }
+
+  .contest-setup-actions .row,
+  .contest-hill-actions .row {
+    font-size: var(--row-size);
+  }
+
+  .contest-hill-actions {
+    flex-direction: column;
+  }
+
+  .contest-hill-actions .contest-hill-action {
+    width: 100%;
+  }
+}
+
+@media (max-width: 359px) {
+  .hill-item-name {
+    font-size: var(--row-second-size);
+  }
+
+  .contest-entry-check {
+    width: 44px;
+  }
+}
+
+@media (forced-colors: active) {
+  .contest-entry-check {
+    border: 3px solid ButtonText;
+    padding-left: 9px;
+  }
+
+  .contest-entry-check input[type="checkbox"],
+  .contest-outfit-swatch {
+    forced-color-adjust: auto;
+    border-color: ButtonText;
+    color: ButtonText;
+  }
+
+  .contest-entry-check input[type="checkbox"]::before {
+    forced-color-adjust: none;
+    background: ButtonText;
+  }
+
+  .contest-entry-check input[type="checkbox"]:focus-visible {
+    outline: 3px solid Highlight;
+    outline-offset: 2px;
+  }
+}

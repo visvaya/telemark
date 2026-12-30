@@ -3,7 +3,7 @@ import { startStaticServer, type ServedRequest, type StaticServer } from "../scr
 import { DIST_DIR } from "./releases/paths";
 import { expect, test } from "./support/fixtures";
 import { reportMeasurement } from "./support/measurement-log";
-import { OFFLINE_NOTE, openGame, requireServiceWorkers } from "./support/pwa";
+import { expectOfflineReady, openGame, requireServiceWorkers } from "./support/pwa";
 
 // What a browser really fetches on a first visit: how many requests and how many bytes until the first screen
 // is there, and until the game is stored for playing without a network. The sizes of the files in dist/ are
@@ -111,11 +111,21 @@ test.skip(({ traits }) => !traits.desktop, "the first visit is measured once per
  * the question about error reports and visits.
  * Raised on 2026-12-29 to 456 600 until the game is stored (measured at 456 503):
  * the requests of the daily challenge shared with the rooms.
+ * Raised on 2026-12-29 to 291 000 bytes until the first screen (Firefox measured 290 809)
+ * and to 498 400 until the game is stored (Chromium measured 498 143):
+ * every screen drawn anew, with a pixel font that carries its own shadow, and tables with their roles named.
+ * Raised on 2026-12-30 to 291 200 bytes until the first screen (Firefox measured 291 132)
+ * and to 498 800 until the game is stored (Chromium measured 498 738):
+ * smaller letters on the narrowest phone, soft hyphens in long labels and attempts numbered as the server does.
+ * Raised again on 2026-12-30 to 291 400 bytes until the first screen (Firefox measured 291 349)
+ * and to 499 000 until the game is stored (Chromium measured 498 955):
+ * the attempts of the day kept in the hundredths of the server, without a refused one.
+ * Measured in the workflow, whose build is about 100 bytes larger than a local one: set a new limit from its number.
  */
 const FIRST_VISIT_BUDGET = {
-  FIRST_SCREEN_BYTES: 257_300,
+  FIRST_SCREEN_BYTES: 291_400,
   READY_REQUESTS: 32,
-  READY_BYTES: 456_600,
+  READY_BYTES: 499_000,
 } as const;
 
 /** Requests until the first screen, as measured in each engine; 15% of four requests is less than one request. */
@@ -217,7 +227,7 @@ test("a first visit fetches each file once and stays within the budget of reques
     const before = server.requests.length;
     await openGame(page, server.origin);
     await requireServiceWorkers(page);
-    await expect(page.getByText(OFFLINE_NOTE.ready)).toBeVisible();
+    await expectOfflineReady(page);
     await untilQuiet(server);
     const ready = stageOf(server.requests.slice(before));
     const repeated = repeatedDownloads(ready.requests);

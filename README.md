@@ -10,12 +10,12 @@ Telemark is a working title.
 
 ## Status
 
-As of 2026-12-26: in active development. The daily challenge, the first online part of the game, is the newest
-feature.
+As of 2026-12-30: in active development. All screens have a new look in the spirit of the original, and the daily
+challenge, the first online part of the game, is the newest feature.
 
 - The interface is in Polish, English, German, Norwegian, Slovene, Finnish, French, Japanese, Czech and Slovak,
-  after the browser's language or as chosen in Settings or with the flag at the top of the main menu. No native
-  speaker has read the translations yet; corrections are welcome.
+  after the browser's language or as chosen in Settings or with the globe and language code at the top of the main
+  menu. No native speaker has read the translations yet; corrections are welcome.
 
 - Playable: training mode on 23 built-in hills (K50 to K300) and on the 37 original hills, a replay of the last jump
   (pause, half and quarter speed), the original's `.rpl` replays from your own copy of the game, and competitions
@@ -46,8 +46,12 @@ feature.
 - Jump physics, wind, landing and judges' notes identical to DSJ2 v2.10P (deterministic on every device).
 - Points are counted from the distance to the centimetre, with two decimals. This departs from DSJ2 on purpose,
   which first rounds the distance down to half a metre; DSJ2's way is a choice in Settings.
-- 23 built-in hills, from K50 to ski flying hills of K300; the 37 hills of the original become available when you load `Dsj.exe` from your own copy
-  of the game. The file is read in the browser and kept only there; nothing from the original is distributed.
+- 23 built-in hills, from K50 to ski flying hills of K300; the 37 hills of the original become available when you
+  load `Dsj.exe` from your own copy of the game, on the "More" screen or on the training screen. The file is read in
+  the browser and kept only there; nothing from the original is distributed.
+- Screens in the pixel look of the original: yellow rows on a dark backing, one frame, and the same functions on a
+  phone and a computer. "More" holds the files of DSJ2, the app, the game, its original, privacy and the source code;
+  the files of DSJ2 can also be loaded on the training screen.
 - Mouse, keyboard and touch controls; on phones tilt steering by default, with the finger as the fallback and the
   choice, on two areas or, as an option, on the whole screen; haptics where supported.
 - Pixel graphics with a responsive width, time of day (day, dusk, night) and weather (snow, fog).
@@ -183,7 +187,7 @@ Telemark is made by Maciej Budzyński.
 ## Privacy
 
 Settings, records, replays and the player's own files of the original game stay in the browser and are never sent
-anywhere. The game says the same, in the player's language, under "About the game", section "Privacy".
+anywhere. The game says the same, in the player's language, on the "Privacy" screen, opened from "More".
 
 Controller of the data below: Maciej Budzyński, <visvaya@disroot.org>.
 

@@ -2,14 +2,24 @@
 const HISTORY_SCREENS = [
   "menu",
   "hills",
+  "hill",
   "outfit",
   "howto",
   "install",
   "about",
+  "privacy",
+  "more",
   "settings",
   "replays",
+  "replay-full",
   "jump",
   "contest-setup",
+  "contest-resume",
+  "contest-replace",
+  "contest-leave",
+  "rival-edit",
+  "rival-outfit",
+  "team-edit",
   "contest",
   "contest-jump",
   "cup-standings",
@@ -95,16 +105,39 @@ export function showMove(
   // Deeper than 0 there is an entry under the screen shown for the menu; at 0 the page is on it already.
   if (next === "menu") return { kind: depth > 0 ? "return" : "replace", depth: 0 };
   if (next === previous) return { kind: "replace", depth };
+  // The full-shelf screen after a finished jump takes the jump's entry: a back must never reopen that jump as a
+  // new one, and leaving it goes as its own "do not save" does, past the jump.
+  if (next === "replay-full" && previous === "jump") return { kind: "replace", depth };
   // The board after one of its jumps, the cup standings or the end of a cup takes their place: a back must never
   // show those screens with the run that has moved on. A step back only onto a board: a cup read from a file in the
   // setup has the setup under it, which stays.
   if (next === "contest" && (previous === "contest-jump" || previous === "cup-standings" || previous === "cup-end")) {
     return below === "contest" ? { kind: "return", depth: depth - 1 } : { kind: "replace", depth };
   }
+  // Whatever follows the replace question takes its entry: a back returns to the setup under it, never to a
+  // question about a save that is gone.
+  if (previous === "contest-replace") return { kind: "replace", depth };
+  // A new setup opened over the resume screen takes its entry: a back leaves for the menu, not for the screen
+  // that led into it.
+  if (next === "contest-setup" && previous === "contest-resume") return { kind: "replace", depth };
+  // The podium after the final standings takes the standings' entry: the cup's board stays under them.
+  if (next === "cup-end" && previous === "cup-standings") return { kind: "replace", depth };
   // The challenge after one of its jumps or a replay opened there: back to the entry it was left from, or in place
   // of the jump, which a back must not open again.
   if (next === "challenge" && (previous === "challenge-jump" || previous === "jump")) {
     return below === "challenge" ? { kind: "return", depth: depth - 1 } : { kind: "replace", depth };
   }
   return { kind: "push", depth: depth + 1 };
+}
+
+/**
+ * The depth a screen left for the hills list steps back to: the nearest list below it when there is one (a jump
+ * stands between them), or the screen just below when the jump was opened from elsewhere. The finished jump is
+ * never left under the list for the next back to reopen.
+ */
+export function hillsDepthBelow(entries: readonly (HistoryScreen | undefined)[], depth: number): number {
+  for (let at = depth - 1; at >= 0; at--) {
+    if (entries[at] === "hills") return at;
+  }
+  return depth - 1;
 }

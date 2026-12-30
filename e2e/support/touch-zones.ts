@@ -7,8 +7,8 @@ import { bottomOf, boxOf, LAYOUT_SLACK_PX, overlap, rightOf } from "./geometry";
 export const MIN_TOUCH_TARGET_PX = 44;
 
 /**
- * The L and P zones are on screen, large enough, clear of the picture and of each other, and placed for the
- * orientation: one on each side of the picture in landscape, both below it in portrait.
+ * The L and P zones are on screen, large enough, clear of each other, and placed for the orientation: below the
+ * picture in portrait, and over its lower corners in landscape.
  */
 export async function expectTouchZonesPlaced(page: Page, screen: { width: number; height: number }): Promise<void> {
   const left = button(page, TEXT.leftPad);
@@ -22,7 +22,6 @@ export async function expectTouchZonesPlaced(page: Page, screen: { width: number
   for (const zone of [leftBox, rightBox]) {
     expect(zone.width).toBeGreaterThanOrEqual(MIN_TOUCH_TARGET_PX);
     expect(zone.height).toBeGreaterThanOrEqual(MIN_TOUCH_TARGET_PX);
-    expect(overlap(zone, picture)).toBe(false);
     expect(zone.x).toBeGreaterThanOrEqual(-LAYOUT_SLACK_PX);
     expect(zone.y).toBeGreaterThanOrEqual(-LAYOUT_SLACK_PX);
     expect(rightOf(zone)).toBeLessThanOrEqual(screen.width + LAYOUT_SLACK_PX);
@@ -31,8 +30,14 @@ export async function expectTouchZonesPlaced(page: Page, screen: { width: number
   expect(overlap(leftBox, rightBox)).toBe(false);
   expect(leftBox.x).toBeLessThan(rightBox.x);
 
-  const beside = rightOf(leftBox) <= picture.x + LAYOUT_SLACK_PX && rightBox.x >= rightOf(picture) - LAYOUT_SLACK_PX;
-  const below = leftBox.y >= bottomOf(picture) - LAYOUT_SLACK_PX && rightBox.y >= bottomOf(picture) - LAYOUT_SLACK_PX;
   const landscape = screen.width > screen.height;
-  expect({ beside, below }).toEqual({ beside: landscape, below: !landscape });
+  if (landscape) {
+    expect(overlap(leftBox, picture)).toBe(true);
+    expect(overlap(rightBox, picture)).toBe(true);
+  } else {
+    expect(overlap(leftBox, picture)).toBe(false);
+    expect(overlap(rightBox, picture)).toBe(false);
+    expect(leftBox.y).toBeGreaterThanOrEqual(bottomOf(picture) - LAYOUT_SLACK_PX);
+    expect(rightBox.y).toBeGreaterThanOrEqual(bottomOf(picture) - LAYOUT_SLACK_PX);
+  }
 }

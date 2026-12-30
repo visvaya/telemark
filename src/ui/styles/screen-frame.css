@@ -1,0 +1,149 @@
+/*
+ * The frame every menu screen stands in: the hill backdrop under the page colour, a thin yellow frame inset from
+ * the edge, a heading with its rule, the content scrolling between them, and the bar that stays at the bottom.
+ * The frame and the bar stand still; only the main element scrolls.
+ */
+.screen-frame {
+  position: fixed;
+  inset: calc(var(--safe-top) + var(--frame-inset)) calc(var(--safe-right) + var(--frame-inset))
+    calc(var(--safe-bottom) + var(--frame-inset)) calc(var(--safe-left) + var(--frame-inset));
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  overflow: hidden;
+  border: var(--frame-border) solid var(--tone-yellow);
+  background-color: var(--bg);
+  background-image: url("../backdrop.png");
+  background-repeat: no-repeat;
+  background-size: cover;
+  background-position: var(--backdrop-position);
+  image-rendering: pixelated;
+  color: var(--tone-white);
+}
+
+.screen {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  margin: 0;
+  max-width: none;
+  padding: var(--frame-pad-top) var(--frame-pad-x) var(--frame-pad-bottom);
+  display: flex;
+  flex-direction: column;
+  gap: var(--screen-gap);
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  scrollbar-color: var(--frame) var(--panel);
+}
+
+.screen > * {
+  flex: none;
+}
+
+.screen-header {
+  margin: 0;
+}
+
+.screen-frame .screen-title {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-family: var(--font-screen);
+  font-size: var(--title-size);
+  font-weight: 400;
+  line-height: 1.25;
+  letter-spacing: 0;
+  color: var(--tone-orange);
+  font-palette: --tone-orange;
+}
+
+.screen-subtitle {
+  margin: 8px 0 0;
+  font-family: var(--font-screen);
+  font-size: var(--subtitle-size);
+  font-weight: 400;
+  line-height: 1.25;
+  color: var(--tone-white);
+  font-palette: --tone-white;
+}
+
+.screen-frame .screen-title:focus-visible {
+  outline: var(--cursor-frame) solid var(--tone-cursor);
+  outline-offset: 4px;
+}
+
+.rule {
+  flex: none;
+  height: var(--rule-line);
+  margin: 0;
+  border: 0;
+  background: var(--tone-yellow);
+}
+
+.screen-bar {
+  box-sizing: border-box;
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  align-content: center;
+  justify-content: space-between;
+  gap: 0 12px;
+  min-height: var(--bar-min-h);
+  padding: 3px var(--frame-pad-x);
+  border-top: var(--bar-line) solid var(--frame);
+  background: var(--panel);
+  color: var(--tone-white);
+  font-family: var(--font-screen);
+  font-size: var(--bar-text-size);
+  font-weight: 400;
+  line-height: 1.25;
+}
+
+.screen-bar-name {
+  flex: none;
+  color: var(--tone-orange);
+  font-palette: --tone-orange;
+}
+
+.screen-bar-value {
+  min-width: 0;
+  margin-left: auto;
+  text-align: right;
+  overflow-wrap: anywhere;
+  color: var(--tone-white);
+  font-palette: --tone-white;
+}
+
+/* The long set-up screens put their main action in the bar; the cursor frame sits around it. */
+.screen-bar-action {
+  min-height: 60px;
+}
+
+@media (min-width: 768px) {
+  .screen-bar-action {
+    min-height: 64px;
+  }
+}
+
+@media (forced-colors: active) {
+  .screen-frame {
+    background-image: none;
+  }
+
+  .screen-bar,
+  .screen-bar-name,
+  .screen-bar-value {
+    color: CanvasText;
+  }
+
+  .screen-bar-name {
+    color: ButtonText;
+  }
+
+  .screen-frame :focus-visible {
+    outline: 3px solid Highlight;
+    outline-offset: 2px;
+  }
+}

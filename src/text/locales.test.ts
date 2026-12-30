@@ -16,6 +16,8 @@ import {
 } from "./test-support/same-as-source";
 import { messages as english } from "./locales/en";
 import { messages as polish } from "./locales/pl";
+import { messages as french } from "./locales/fr";
+import { messages as japaneseCatalog } from "./locales/ja";
 
 const CATALOGS = import.meta.glob<{ messages: Messages }>(["./locales/*.ts", "!./locales/pl.ts"], { eager: true });
 
@@ -51,13 +53,43 @@ const ALL_CATALOGS: [string, Messages][] = [
   ...Object.entries(CATALOGS).map(([path, { messages }]): [string, Messages] => [idOf(path), messages]),
 ];
 
+/** Whether a value is an object with keys that can be read. */
+const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>
+  typeof value === "object" && value !== null;
+
+/** Whether a value can be called, as a text function is. */
+const isFunction = (value: unknown): value is (...args: readonly unknown[]) => unknown => typeof value === "function";
+
+/** The part of a catalog at a dotted path. */
+const atPath = (catalog: unknown, path: string): unknown =>
+  path.split(".").reduce<unknown>((part, key) => (isRecord(part) ? part[key] : undefined), catalog);
+
+describe("the count of players in the table", () => {
+  const expected: Readonly<Record<string, readonly [string, string, string]>> = {
+    pl: ["Tabela, 1 gracz", "Tabela, 2 graczy", "Tabela, 5 graczy"],
+    en: ["Table, 1 player", "Table, 2 players", "Table, 5 players"],
+    de: ["Tabelle, 1 Spieler", "Tabelle, 2 Spieler", "Tabelle, 5 Spieler"],
+    nb: ["Tabell, 1 hopper", "Tabell, 2 hoppere", "Tabell, 5 hoppere"],
+    sl: ["Tabela, 1 skakalec", "Tabela, 2 skakalca", "Tabela, 5 skakalcev"],
+    fi: ["Taulukko, 1 hyppääjä", "Taulukko, 2 hyppääjää", "Taulukko, 5 hyppääjää"],
+    fr: ["Tableau, 1 sauteur", "Tableau, 2 sauteurs", "Tableau, 5 sauteurs"],
+    ja: ["順位表、1人", "順位表、2人", "順位表、5人"],
+    cs: ["Tabulka, 1 hráč", "Tabulka, 2 hráči", "Tabulka, 5 hráčů"],
+    sk: ["Tabuľka, 1 skokan", "Tabuľka, 2 skokani", "Tabuľka, 5 skokanov"],
+  };
+
+  it.each(ALL_CATALOGS)("uses the right forms in %s", (id, messages) => {
+    expect([1, 2, 5].map((count) => messages.challenge.tableCount(count))).toEqual(expected[id]);
+  });
+});
+
 describe("the words of the names of downloaded files", () => {
   it.each(ALL_CATALOGS)("are ASCII in %s", (_id, messages) => {
     expect(Object.values(messages.fileNames).filter((word) => !/^[a-z]+$/u.test(word))).toEqual([]);
   });
 });
 
-// The last paragraph about privacy, in "About", is the daily challenge's; it tells how long it keeps a jump.
+// The last paragraph of the privacy text is the daily challenge's; it tells how long it keeps a jump.
 describe("the days the daily challenge keeps a jump", () => {
   it.each(ALL_CATALOGS)("are told as the rules have them in %s", (_id, messages) => {
     expect(messages.about.privacy.paragraphs.at(-1)).toContain(String(CHALLENGE.RETENTION_DAYS));
@@ -84,6 +116,297 @@ describe("the hill titles of the picture", () => {
       ...messages.townHills.map((name) => messages.hillLabel(name, LONG_K_POINT_M)),
     ];
     expect(titles.filter((title) => textWidth(title) > HILL_TITLE_MAX_WIDTH_PX)).toEqual([]);
+  });
+});
+
+describe("the messages that take a count", () => {
+  const counts = [1, 2, 3, 5, 22] as const;
+
+  /** Every message that counts things or units, and the arguments that give it the count. */
+  const calls: readonly (readonly [string, (count: number) => readonly unknown[]])[] = [
+    ["hud.contestPlace", (count) => [1, count]],
+    ["menu.originalCount", (count) => [count]],
+    ["competition.teamSummary", (count) => [count]],
+    ["competition.summary", (count) => [count]],
+    ["competition.eventCount", (count) => [count]],
+    ["competition.podiumEntry", (count) => [1, "Name", 180, count]],
+    ["competition.podiumWins", (count) => [count]],
+    ["challenge.resultNote", (count) => ["Day", count]],
+    ["challenge.tableCount", (count) => [count]],
+    ["challenge.keeps", (count) => [count]],
+    ["challenge.watchAfter", (count) => [count]],
+    ["challenge.waiting.kept", (count) => [count]],
+    ["challenge.dropped.expired", (count) => [count]],
+    ["replays.removed", (count) => [count]],
+    ["replays.olderRemoved", (count) => [count]],
+    ["replays.foldedSelected", (count) => [count]],
+    ["replays.imported", (count) => [count, count]],
+    ["replays.importUnreadable", (count) => [count]],
+    ["replays.importSkipped", (count) => [count]],
+    ["replays.importUnplaceable", (count) => [count, ["Reason"]]],
+    ["replays.importCleanedAway", (count) => [count]],
+    ["replays.importUntrue", (count) => [count]],
+    ["replays.rplCheckingMany", (count) => [count, count]],
+    ["replays.rplExportedMany", (count) => [count, "shared", { approximate: 0, unfit: 0, ownHills: 0 }]],
+    ["replays.rplExportedMany", (count) => [2, "downloaded", { approximate: count, unfit: count, ownHills: count }]],
+    ["replays.rplNoneFit", (count) => [count, count]],
+    ["replays.deleteTitle", (count) => [count, false]],
+    ["replays.deleteTitle", (count) => [count, true]],
+    ["replays.oldestSummary", (count) => [count]],
+    ["gameFiles.loaded", (count) => [count]],
+    ["gameFiles.loadedWithNames", (count) => [count]],
+    ["gameFiles.loadedWithoutDat", (count) => [count]],
+    ["settings.replays.recent", (count) => [count]],
+  ];
+
+  it.each(ALL_CATALOGS)("give the count for every count in %s", (id, messages) => {
+    for (const [path, argsOf] of calls) {
+      const give = atPath(messages, path);
+      if (!isFunction(give)) throw new TypeError(`${id} ${path}: not a function`);
+      for (const count of counts) {
+        const text = give(...argsOf(count));
+        if (typeof text !== "string") throw new TypeError(`${id} ${path} ${count}: not a text`);
+        expect(text).toContain(String(count));
+      }
+    }
+  });
+
+  const oldestSummary: Readonly<Record<string, readonly [string, string, string, string, string]>> = {
+    pl: [
+      "1 powtórka, bez rekordów",
+      "2 powtórki, bez rekordów",
+      "3 powtórki, bez rekordów",
+      "5 powtórek, bez rekordów",
+      "22 powtórki, bez rekordów",
+    ],
+    cs: [
+      "1 záznam, bez rekordů",
+      "2 záznamy, bez rekordů",
+      "3 záznamy, bez rekordů",
+      "5 záznamů, bez rekordů",
+      "22 záznamů, bez rekordů",
+    ],
+    de: [
+      "1 Wiederholung, ohne Rekorde",
+      "2 Wiederholungen, ohne Rekorde",
+      "3 Wiederholungen, ohne Rekorde",
+      "5 Wiederholungen, ohne Rekorde",
+      "22 Wiederholungen, ohne Rekorde",
+    ],
+    en: [
+      "1 replay, no records",
+      "2 replays, no records",
+      "3 replays, no records",
+      "5 replays, no records",
+      "22 replays, no records",
+    ],
+    fi: [
+      "1 uusinta, ilman ennätyksiä",
+      "2 uusintaa, ilman ennätyksiä",
+      "3 uusintaa, ilman ennätyksiä",
+      "5 uusintaa, ilman ennätyksiä",
+      "22 uusintaa, ilman ennätyksiä",
+    ],
+    fr: [
+      "1 replay, sans records",
+      "2 replays, sans records",
+      "3 replays, sans records",
+      "5 replays, sans records",
+      "22 replays, sans records",
+    ],
+    ja: [
+      "1件のリプレイ、記録なし",
+      "2件のリプレイ、記録なし",
+      "3件のリプレイ、記録なし",
+      "5件のリプレイ、記録なし",
+      "22件のリプレイ、記録なし",
+    ],
+    nb: [
+      "1 reprise, uten rekorder",
+      "2 repriser, uten rekorder",
+      "3 repriser, uten rekorder",
+      "5 repriser, uten rekorder",
+      "22 repriser, uten rekorder",
+    ],
+    sk: [
+      "1 záznam, bez rekordov",
+      "2 záznamy, bez rekordov",
+      "3 záznamy, bez rekordov",
+      "5 záznamov, bez rekordov",
+      "22 záznamov, bez rekordov",
+    ],
+    sl: [
+      "1 posnetek, brez rekordov",
+      "2 posnetka, brez rekordov",
+      "3 posnetki, brez rekordov",
+      "5 posnetkov, brez rekordov",
+      "22 posnetkov, brez rekordov",
+    ],
+  };
+
+  const deleteTitle: Readonly<Record<string, readonly [string, string, string, string, string]>> = {
+    pl: ["Usunąć 1 powtórkę?", "Usunąć 2 powtórki?", "Usunąć 3 powtórki?", "Usunąć 5 powtórek?", "Usunąć 22 powtórki?"],
+    cs: ["Smazat 1 záznam?", "Smazat 2 záznamy?", "Smazat 3 záznamy?", "Smazat 5 záznamů?", "Smazat 22 záznamů?"],
+    de: [
+      "1 Wiederholung löschen?",
+      "2 Wiederholungen löschen?",
+      "3 Wiederholungen löschen?",
+      "5 Wiederholungen löschen?",
+      "22 Wiederholungen löschen?",
+    ],
+    en: ["Delete 1 replay?", "Delete 2 replays?", "Delete 3 replays?", "Delete 5 replays?", "Delete 22 replays?"],
+    fi: [
+      "Poistetaanko 1 uusinta?",
+      "Poistetaanko 2 uusintaa?",
+      "Poistetaanko 3 uusintaa?",
+      "Poistetaanko 5 uusintaa?",
+      "Poistetaanko 22 uusintaa?",
+    ],
+    fr: [
+      "Supprimer 1 replay\u00a0?",
+      "Supprimer 2 replays\u00a0?",
+      "Supprimer 3 replays\u00a0?",
+      "Supprimer 5 replays\u00a0?",
+      "Supprimer 22 replays\u00a0?",
+    ],
+    ja: [
+      "1件のリプレイを削除しますか？",
+      "2件のリプレイを削除しますか？",
+      "3件のリプレイを削除しますか？",
+      "5件のリプレイを削除しますか？",
+      "22件のリプレイを削除しますか？",
+    ],
+    nb: ["Slette 1 reprise?", "Slette 2 repriser?", "Slette 3 repriser?", "Slette 5 repriser?", "Slette 22 repriser?"],
+    sk: [
+      "Vymazať 1 záznam?",
+      "Vymazať 2 záznamy?",
+      "Vymazať 3 záznamy?",
+      "Vymazať 5 záznamov?",
+      "Vymazať 22 záznamov?",
+    ],
+    sl: [
+      "Izbrisati 1 posnetek?",
+      "Izbrisati 2 posnetka?",
+      "Izbrisati 3 posnetke?",
+      "Izbrisati 5 posnetkov?",
+      "Izbrisati 22 posnetkov?",
+    ],
+  };
+
+  const deleteTitleRecords: Readonly<Record<string, readonly [string, string, string, string, string]>> = {
+    pl: [
+      "Usunąć 1 powtórkę rekordu?",
+      "Usunąć 2 powtórki rekordów?",
+      "Usunąć 3 powtórki rekordów?",
+      "Usunąć 5 powtórek rekordów?",
+      "Usunąć 22 powtórki rekordów?",
+    ],
+    cs: [
+      "Smazat 1 záznam rekordu?",
+      "Smazat 2 záznamy rekordů?",
+      "Smazat 3 záznamy rekordů?",
+      "Smazat 5 záznamů rekordů?",
+      "Smazat 22 záznamů rekordů?",
+    ],
+    de: [
+      "1 Wiederholung des Rekords löschen?",
+      "2 Wiederholungen der Rekorde löschen?",
+      "3 Wiederholungen der Rekorde löschen?",
+      "5 Wiederholungen der Rekorde löschen?",
+      "22 Wiederholungen der Rekorde löschen?",
+    ],
+    en: [
+      "Delete 1 replay of a record?",
+      "Delete 2 replays of records?",
+      "Delete 3 replays of records?",
+      "Delete 5 replays of records?",
+      "Delete 22 replays of records?",
+    ],
+    fi: [
+      "Poistetaanko 1 uusinta ennätyksestä?",
+      "Poistetaanko 2 uusintaa ennätyksistä?",
+      "Poistetaanko 3 uusintaa ennätyksistä?",
+      "Poistetaanko 5 uusintaa ennätyksistä?",
+      "Poistetaanko 22 uusintaa ennätyksistä?",
+    ],
+    fr: [
+      "Supprimer 1 replay d'un record\u00a0?",
+      "Supprimer 2 replays de records\u00a0?",
+      "Supprimer 3 replays de records\u00a0?",
+      "Supprimer 5 replays de records\u00a0?",
+      "Supprimer 22 replays de records\u00a0?",
+    ],
+    ja: [
+      "1件のリプレイ（記録）を削除しますか？",
+      "2件のリプレイ（記録）を削除しますか？",
+      "3件のリプレイ（記録）を削除しますか？",
+      "5件のリプレイ（記録）を削除しますか？",
+      "22件のリプレイ（記録）を削除しますか？",
+    ],
+    nb: [
+      "Slette 1 reprise av rekorden?",
+      "Slette 2 repriser av rekordene?",
+      "Slette 3 repriser av rekordene?",
+      "Slette 5 repriser av rekordene?",
+      "Slette 22 repriser av rekordene?",
+    ],
+    sk: [
+      "Vymazať 1 záznam rekordu?",
+      "Vymazať 2 záznamy rekordov?",
+      "Vymazať 3 záznamy rekordov?",
+      "Vymazať 5 záznamov rekordov?",
+      "Vymazať 22 záznamov rekordov?",
+    ],
+    sl: [
+      "Izbrisati 1 posnetek rekorda?",
+      "Izbrisati 2 posnetka rekordov?",
+      "Izbrisati 3 posnetke rekordov?",
+      "Izbrisati 5 posnetkov rekordov?",
+      "Izbrisati 22 posnetkov rekordov?",
+    ],
+  };
+
+  it.each(ALL_CATALOGS)("names the oldest replays in %s", (id, messages) => {
+    expect(counts.map((count) => messages.replays.oldestSummary(count))).toEqual(oldestSummary[id]);
+  });
+
+  it.each(ALL_CATALOGS)("asks to delete replays in %s", (id, messages) => {
+    expect(counts.map((count) => messages.replays.deleteTitle(count, false))).toEqual(deleteTitle[id]);
+    expect(counts.map((count) => messages.replays.deleteTitle(count, true))).toEqual(deleteTitleRecords[id]);
+  });
+});
+
+describe("the general request failure of the daily challenge", () => {
+  const neutral: Readonly<Record<string, string>> = {
+    pl: "Serwer nie odpowiedział poprawnie. Możesz spróbować za chwilę.",
+    en: "The server did not answer properly. You can try again in a moment.",
+    de: "Der Server hat nicht richtig geantwortet. Du kannst es gleich noch einmal versuchen.",
+    nb: "Serveren svarte ikke riktig. Du kan prøve igjen om litt.",
+    sl: "Strežnik ni odgovoril pravilno. Čez trenutek lahko poskusiš znova.",
+    fi: "Palvelin ei vastannut oikein. Voit yrittää hetken kuluttua uudelleen.",
+    fr: "Le serveur n’a pas répondu correctement. Tu pourras réessayer dans un instant.",
+    ja: "サーバーが正しく応答しませんでした。少し待てばもう一度試せます。",
+    cs: "Server neodpověděl správně: za chvíli to můžeš zkusit znovu.",
+    sk: "Server neodpovedal správne: o chvíľu to môžeš skúsiť znova.",
+  };
+
+  it.each(ALL_CATALOGS)("speaks of the server and a new try, not of saving, in %s", (id, messages) => {
+    expect(messages.challenge.errors.failed).toBe(neutral[id]);
+  });
+});
+
+describe("the place of a daily challenge jump in French", () => {
+  it("uses the ordinal of the place, so first place is 1re place", () => {
+    expect(french.challenge.resultPlace(1)).toBe("1re place");
+    expect(french.challenge.resultPlace(2)).toBe("2e place");
+  });
+});
+
+describe("the two sentences of the challenge beside the training action and the table", () => {
+  it("are about this game and about the day, not another game or today, in Japanese", () => {
+    expect(japaneseCatalog.challenge.offlineNote).toContain("ゲームのほかの部分");
+    expect(japaneseCatalog.challenge.offlineNote).not.toContain("ほかのゲーム");
+    expect(japaneseCatalog.challenge.tableOfDay).not.toContain("今日");
   });
 });
 

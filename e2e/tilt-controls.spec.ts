@@ -2,7 +2,9 @@ import type { Page } from "@playwright/test";
 import { button, jumpCanvas, openJumpFromStart, storedSave, TEXT } from "./support/app";
 import { expect, test } from "./support/fixtures";
 import { boxOf, LAYOUT_SLACK_PX, overlap, receivesPointer } from "./support/geometry";
-import { startWithTouch } from "./support/jump";
+import { centerOf, inFlight, nearTheEdge, startWithTouch, stopNearTheEdge } from "./support/jump";
+import { letGo } from "./support/frame-gate";
+import { jumpOverlayProblems, layoutProblems } from "./support/layout-audit";
 
 const TILT_OFF = "Pochylanie: palec";
 const TILT_ON = "Pochylanie: przechył";
@@ -27,6 +29,52 @@ async function switchSteering(page: Page, from: string): Promise<void> {
 /** Waits until the saved settings lean with the finger. */
 async function expectFingerSaved(page: Page): Promise<void> {
   await expect.poll(() => storedSave(page)).toMatchObject({ settings: { leanControl: "drag" } });
+}
+
+/** A finger that stays down, sent as the pointer events a browser sends for it. */
+function finger(target: ReturnType<typeof button>, pointerId: number) {
+  let isDown = false;
+  const send = (type: string, at: { x: number; y: number }) =>
+    target.dispatchEvent(type, { pointerId, pointerType: "touch", clientX: at.x, clientY: at.y });
+  const lift = (type: string) => (at: { x: number; y: number }) => {
+    isDown = false;
+    return send(type, at);
+  };
+  return {
+    down: (at: { x: number; y: number }) => {
+      if (isDown) throw new Error(`Finger ${pointerId} is down already`);
+      isDown = true;
+      return send("pointerdown", at);
+    },
+    up: lift("pointerup"),
+  };
+}
+
+/** Starts on the halves, takes off with both thumbs and lets the jump run without landing. */
+async function takeOffOnHalves(page: Page): Promise<void> {
+  const left = await centerOf(button(page, LEFT_HALF));
+  const right = await centerOf(button(page, RIGHT_HALF));
+  await stopNearTheEdge(page);
+  await startWithTouch(page, right);
+  expect(await nearTheEdge(page), "the jumper reaches the edge").not.toBeNull();
+  const first = finger(button(page, LEFT_HALF), 11);
+  const second = finger(button(page, RIGHT_HALF), 90);
+  await first.down(left);
+  await second.down(right);
+  await second.up(right);
+  await first.up(left);
+  expect(await inFlight(page), "the jumper flies").not.toBeNull();
+  await letGo(page);
+}
+
+/** The after-jump buttons show without covering anything. */
+async function expectAfterJumpActions(page: Page): Promise<void> {
+  await expect(page.locator(".after-jump-hints")).toBeVisible({ timeout: 40_000 });
+  await expect(button(page, "Jeszcze raz")).toBeVisible();
+  await expect(button(page, "Powtórka")).toBeVisible();
+  await expect(button(page, TEXT.toHills)).toBeVisible();
+  expect(await layoutProblems(page), "layout problems after the jump").toEqual([]);
+  expect(await jumpOverlayProblems(page), "overlaps after the jump").toEqual([]);
 }
 
 test.describe("with a motion sensor", () => {
@@ -73,13 +121,23 @@ test.describe("with a motion sensor", () => {
     await startWithTouch(page, { x: right.x + right.width / 2, y: right.y + right.height * 0.75 });
   });
 
-  test("held sideways, the picture is wider beside the zones than it is without them", async ({ page, traits }) => {
+  test("after a jump with tilt steering the after-jump buttons show without covering anything", async ({
+    page,
+    traits,
+  }) => {
+    await openJumpFromStart(page, traits);
+    await expect(button(page, LEFT_HALF)).toBeVisible();
+    await takeOffOnHalves(page);
+    await expectAfterJumpActions(page);
+  });
+
+  test("held sideways, the zones lie over the picture without changing its size", async ({ page, traits }) => {
     test.skip(!traits.landscape, "the zones sit below the picture when the phone is upright");
     await openJumpFromStart(page, traits);
     const picture = await boxOf(jumpCanvas(page));
     await switchSteering(page, TILT_ON);
     await expect(button(page, TEXT.leftPad)).toBeVisible();
-    expect(picture.width).toBeGreaterThan((await boxOf(jumpCanvas(page))).width);
+    expect((await boxOf(jumpCanvas(page))).width).toBeCloseTo(picture.width, 0);
   });
 });
 
@@ -139,6 +197,21 @@ test.describe("with a browser that asks and is refused", () => {
     await expect(button(page, TEXT.leftPad)).toBeVisible();
     await expectFingerSaved(page);
   });
+});
+
+test("after a jump with whole-screen steering the after-jump buttons show without covering anything", async ({
+  page,
+  traits,
+}) => {
+  await openJumpFromStart(page, traits);
+  await button(page, TEXT.pause).tap();
+  await button(page, "Dotyk: dwa pola").tap();
+  await expect(button(page, "Dotyk: cały ekran")).toBeVisible();
+  await button(page, TEXT.resume).tap();
+  await expect(button(page, TEXT.resume)).toBeHidden();
+  await expect(button(page, LEFT_HALF)).toBeVisible();
+  await takeOffOnHalves(page);
+  await expectAfterJumpActions(page);
 });
 
 test("held upright, the jump screen suggests turning the phone, and plays on", async ({ page, traits }) => {

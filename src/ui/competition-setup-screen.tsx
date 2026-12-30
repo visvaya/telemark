@@ -1,25 +1,18 @@
-import { useEffect, useRef, useState, type ChangeEvent } from "react";
-import {
-  COMPETITION_KINDS,
-  DISQUALIFICATION_RULES,
-  participantCount,
-  type CompetitionKind,
-  type CompetitionSettings,
-} from "../game/competition";
+import { useRef, type ChangeEvent, type ReactElement, type RefObject } from "react";
+import { participantCount, type CompetitionKind, type CompetitionSettings } from "../game/competition";
 import { cupSchedule } from "../game/cup";
 import type { HillChoice } from "../game/hill-choice";
-import { DEFAULT_OUTFIT, type Outfit } from "../game/outfit";
-import { RIVAL_LANDINGS } from "../game/rival-landing";
+import type { Outfit } from "../game/outfit";
 import type { HillRecord } from "../storage/save-data";
-import { formatDistance } from "./number-text";
 import { UI_TEXT } from "../text/ui-text";
-import { FlagIcon } from "./flag-icon";
-import { IndividualSetup, type SetupFolds } from "./individual-setup";
-import { RecordText } from "./record-text";
-import { Check, RuleChoice } from "./setup-controls";
+import { IndividualSetup } from "./individual-setup";
+import { ScreenFrame } from "./screen-frame";
+import { HillsSection, RulesSection } from "./setup-sections";
+import type { SetupFolds } from "./setup-parts";
 import { TeamSetup } from "./team-setup";
-import { useEntryFocus } from "./use-entry-focus";
+import { useFocusReturn } from "./use-focus-return";
 import { useLatest } from "./use-latest";
+import { useMediaQuery } from "./use-media-query";
 import { useNote } from "./use-note";
 import { useOnScreen } from "./use-on-screen";
 
@@ -27,8 +20,16 @@ const T = () => UI_TEXT.competition;
 /** The notes that say why a competition cannot start; the start button is described by them. */
 const NOBODY_ID = "contest-nobody";
 const NO_HILL_ID = "contest-no-hill";
+const SUMMARY_ID = "contest-summary";
+const WIDE_QUERY = "(min-width: 768px)";
+
+/** A chosen competition file: refused with the reason, or ready to go on with. */
+export type ChosenContest =
+  | { kind: "refused"; message: string }
+  | { kind: "ready"; contestKind: CompetitionKind; go: () => void };
 
 interface Props {
+  kind: CompetitionKind;
   hills: readonly HillChoice[];
   /** The hill records kept on this device, by hill id. */
   records: Readonly<Record<string, HillRecord>>;
@@ -36,43 +37,24 @@ interface Props {
   playerOutfit?: Outfit | undefined;
   settings: CompetitionSettings;
   onChange: (settings: CompetitionSettings) => void;
-  /** Which lists of the individual setup are folded; kept by the game while it is open. */
+  /** Which lists of the setup are folded or opened; kept by the game while it is open. */
   folds: SetupFolds;
   /** Starts a competition on each of the hills, in this order. */
-  onStart: (hills: HillChoice[]) => void;
+  onStart: (hills: HillChoice[], settings: CompetitionSettings) => void;
   onBack: () => void;
   focusOnEntry: boolean;
+  /** The row or button that takes the focus when the screen returns from an editor; null otherwise. */
+  focusId?: string | null;
+  onFocusReturned?: () => void;
   /** For each kind, the line of the competition a new one of it would replace; null when none is kept. */
   kept: Readonly<Record<CompetitionKind, string | null>>;
+  /** Asks before a new competition or a file replaces the kept one of `kind`. */
+  onAskReplace: (kind: CompetitionKind, go: () => void) => void;
   /** Reads a chosen competition file: why it cannot go on, or the way to go on with it. */
   onReadFile: (file: File) => Promise<ChosenContest>;
-}
-
-/** A chosen competition file: refused with the reason, or ready to go on with. */
-export type ChosenContest =
-  | { kind: "refused"; message: string }
-  | { kind: "ready"; contestKind: CompetitionKind; go: () => void };
-
-/**
- * Before a new competition replaces the kept one: the question, with the focus on its safe answer; answered no, the
- * focus goes back to the start button.
- */
-function ReplaceQuestion({ kept, onYes, onNo }: { kept: string; onYes: () => void; onNo: () => void }) {
-  const noRef = useRef<HTMLButtonElement>(null);
-  useEffect(() => noRef.current?.focus(), []);
-  return (
-    <div className="tilt-question" role="group" aria-labelledby="replace-question-text">
-      <p className="note" id="replace-question-text">
-        {T().replaceQuestion(kept)}
-      </p>
-      <button type="button" className="pixel-button" onClick={onYes}>
-        {T().replaceYes}
-      </button>
-      <button type="button" className="pixel-button" ref={noRef} onClick={onNo}>
-        {T().replaceNo}
-      </button>
-    </div>
-  );
+  onEditPlayer: (slot: number) => void;
+  onEditRival: (slot: number) => void;
+  onEditTeam: (slot: number) => void;
 }
 
 /** The ticked hills' ids in the order of the list; none ticked yet shows the first hill ticked. */
@@ -82,170 +64,6 @@ const tickedIds = (hills: readonly HillChoice[], hillIds: readonly string[] | nu
     hills.map((h) => h.id),
     false,
   );
-
-/** One group of hills, each with its box, under a small heading when there are two groups. */
-function HillGroup({
-  title,
-  hills,
-  records,
-  ticked,
-  onTick,
-}: {
-  title: string | null;
-  hills: readonly HillChoice[];
-  records: Readonly<Record<string, HillRecord>>;
-  ticked: readonly string[];
-  onTick: (id: string, on: boolean) => void;
-}) {
-  if (hills.length === 0) return null;
-  return (
-    <div className="contest-hill-group">
-      {title !== null && <h3 className="contest-hill-group-title">{title}</h3>}
-      {hills.map((h) => {
-        const record = records[h.id];
-        return (
-          <Check
-            key={h.id}
-            label={
-              <>
-                <FlagIcon country={h.country} /> <span className="hill-item-name">{h.name}</span>{" "}
-                <span className="hill-item-k">{UI_TEXT.hills.kPoint(h.kPointM)}</span>
-              </>
-            }
-            note={record === undefined ? undefined : <RecordText distance={formatDistance(record.distanceM, false)} />}
-            checked={ticked.includes(h.id)}
-            onChange={(on) => onTick(h.id, on)}
-          />
-        );
-      })}
-    </div>
-  );
-}
-
-/** The hills and the double cup, which individual and team competitions each choose for themselves. */
-type HillsSettings = Pick<CompetitionSettings, "hillIds" | "doubleCup">;
-
-/** The hills of the competitions, own and original apart, with the buttons for the whole list and the double cup. */
-function HillsChoice({
-  hills,
-  records,
-  doubled,
-  ticked,
-  onChange,
-}: {
-  hills: readonly HillChoice[];
-  records: Readonly<Record<string, HillRecord>>;
-  doubled: boolean;
-  ticked: readonly string[];
-  onChange: (change: Partial<HillsSettings>) => void;
-}) {
-  const tick = (id: string, on: boolean) => {
-    const next = on ? [...ticked, id] : ticked.filter((t) => t !== id);
-    onChange({ hillIds: hills.map((h) => h.id).filter((h) => next.includes(h)) });
-  };
-  const own = hills.filter((h) => h.source === "own");
-  const original = hills.filter((h) => h.source === "original");
-  const grouped = own.length > 0 && original.length > 0;
-  return (
-    <section className="settings-group" aria-labelledby="contest-hill">
-      <h2 className="hill-section-title" id="contest-hill">
-        {T().hills}
-      </h2>
-      <div className="contest-hill-actions">
-        <button type="button" className="pixel-button" onClick={() => onChange({ hillIds: hills.map((h) => h.id) })}>
-          {T().selectAllHills}
-        </button>
-        <button type="button" className="pixel-button" onClick={() => onChange({ hillIds: [] })}>
-          {T().clearHills}
-        </button>
-      </div>
-      <HillGroup title={grouped ? T().ownHills : null} hills={own} records={records} ticked={ticked} onTick={tick} />
-      <HillGroup
-        title={grouped ? T().originalHills : null}
-        hills={original}
-        records={records}
-        ticked={ticked}
-        onTick={tick}
-      />
-      <Check label={T().doubleCup} checked={doubled} onChange={(doubleCup) => onChange({ doubleCup })} />
-      <p className="note contest-hill-note">{T().doubleCupNote(doubled)}</p>
-    </section>
-  );
-}
-
-/** What waits for the answer to the question: the start of the setup as it is then, or a chosen file. */
-type Pending = { kind: "start" } | { kind: "file"; contestKind: CompetitionKind; go: () => void };
-
-/**
- * What starts a competition while another of its kind is kept: the question first. Also reads a chosen competition
- * file, which goes on as a kept one does once the question is answered. `begin` starts the setup as it is when it is
- * called, so a change made while the question shows counts, and so does its kind.
- */
-function useReplacing(
-  kept: Props["kept"],
-  setupKind: CompetitionKind,
-  onReadFile: (file: File) => Promise<ChosenContest>,
-  begin: () => void,
-) {
-  const [pending, setPending] = useState<Pending | null>(null);
-  const [fileMessage, setFileMessage] = useNote("");
-  const onScreen = useOnScreen();
-  // A file read slowly goes on with the competition kept by then, not the one kept when it was chosen.
-  const keptNow = useLatest(kept);
-  const kindOf = (what: Pending) => (what.kind === "start" ? setupKind : what.contestKind);
-  const go = (what: Pending) => (what.kind === "start" ? begin() : what.go());
-  /** Goes on at once without a kept competition, else after the question. */
-  const replacing = (what: Pending) => (keptNow.current[kindOf(what)] === null ? go(what) : setPending(what));
-  const answerYes = () => {
-    setPending(null);
-    if (pending) go(pending);
-  };
-  const onFile = async (e: ChangeEvent<HTMLInputElement>) => {
-    const input = e.currentTarget;
-    const file = input.files?.[0];
-    if (!file) return;
-    // The same file may be chosen again after a change, also after a read that failed.
-    input.value = "";
-    const chosen = await onReadFile(file);
-    if (!onScreen.current) return;
-    setFileMessage(chosen.kind === "refused" ? chosen.message : "");
-    if (chosen.kind === "ready") replacing({ kind: "file", contestKind: chosen.contestKind, go: chosen.go });
-  };
-  const asked = pending === null ? null : kept[kindOf(pending)];
-  // Nothing of the chosen kind to replace: the question is dropped, so it does not come back by itself.
-  if (pending !== null && asked === null) setPending(null);
-  return { asked, setPending, replacing, answerYes, fileMessage, onFile };
-}
-
-/** The rules of every jump of the competition: what a disqualification costs, and how the rivals land. */
-function JumpRules({
-  settings,
-  onChange,
-}: {
-  settings: CompetitionSettings;
-  onChange: (settings: CompetitionSettings) => void;
-}) {
-  return (
-    <>
-      <RuleChoice
-        id="contest-dq"
-        title={T().disqualificationRule}
-        rules={DISQUALIFICATION_RULES}
-        names={T().disqualificationRules}
-        value={settings.disqualification}
-        onChange={(disqualification) => onChange({ ...settings, disqualification })}
-      />
-      <RuleChoice
-        id="contest-landing"
-        title={T().rivalLanding}
-        rules={RIVAL_LANDINGS}
-        names={T().rivalLandings}
-        value={settings.rivalLanding}
-        onChange={(rivalLanding) => onChange({ ...settings, rivalLanding })}
-      />
-    </>
-  );
-}
 
 /** Why the competition cannot start: the ids are what the start button is described by. */
 function StartProblems({ nobody, noHill }: { nobody: boolean; noHill: boolean }) {
@@ -265,11 +83,103 @@ function StartProblems({ nobody, noHill }: { nobody: boolean; noHill: boolean })
   );
 }
 
-/**
- * The setup of a competition: individual or team, the hills, who takes part, and whether the computer jumpers are
- * watched.
- */
+/** The load-from-file and back rows, with what a chosen file said. */
+function SetupActions({
+  fileMessage,
+  onFile,
+  onBack,
+}: {
+  fileMessage: string;
+  onFile: (event: ChangeEvent<HTMLInputElement>) => void;
+  onBack: () => void;
+}) {
+  return (
+    <div className="contest-setup-actions">
+      <label className="row pixel-button file-label contest-load">
+        <span>{T().loadFromFile}</span>
+        <input type="file" accept="application/json,.json" onChange={(e) => onFile(e)} />
+      </label>
+      <button type="button" className="row pixel-button" onClick={onBack}>
+        {UI_TEXT.back}
+      </button>
+      <p className={fileMessage === "" ? "note" : "note error"} role="status">
+        {fileMessage}
+      </p>
+    </div>
+  );
+}
+
+/** The lead of the setup: what will be started and what kind of competition it is. */
+function SetupLead({ kind }: { kind: CompetitionKind }) {
+  const team = kind === "team";
+  return (
+    <div className="contest-setup-lead">
+      <h2 className="screen-subtitle contest-setup-subtitle">{team ? T().teamSubtitle : T().soloSubtitle}</h2>
+      <p className="note contest-setup-note">{team ? T().teamNote : T().soloNote}</p>
+    </div>
+  );
+}
+
+/** Listens for a file chosen in the setup and goes on with it, asking when it would replace a kept one. */
+function useChosenFile(kept: Props["kept"], onReadFile: Props["onReadFile"], onAskReplace: Props["onAskReplace"]) {
+  const [fileMessage, setFileMessage] = useNote("");
+  const onScreen = useOnScreen();
+  const latestKept = useLatest(kept);
+  const onFile = async (e: ChangeEvent<HTMLInputElement>) => {
+    const input = e.currentTarget;
+    const file = input.files?.[0];
+    if (!file) return;
+    // The same file may be chosen again after a change, also after a read that failed.
+    input.value = "";
+    const chosen = await onReadFile(file);
+    if (!onScreen.current) return;
+    setFileMessage(chosen.kind === "refused" ? chosen.message : "");
+    if (chosen.kind !== "ready") return;
+    if (latestKept.current[chosen.contestKind] !== null) onAskReplace(chosen.contestKind, chosen.go);
+    else chosen.go();
+  };
+  return { fileMessage, onFile };
+}
+
+/** The start button in the bottom bar: what it starts, or why it cannot start. */
+function StartButton({
+  ready,
+  noHill,
+  summary,
+  describedBy,
+  buttonRef,
+  onClick,
+}: {
+  ready: boolean;
+  noHill: boolean;
+  summary: string;
+  describedBy: string;
+  buttonRef: RefObject<HTMLButtonElement | null>;
+  onClick: (() => void) | undefined;
+}) {
+  return (
+    <button
+      type="button"
+      id="contest-start"
+      className="row pixel-button main-action"
+      aria-disabled={!ready}
+      aria-describedby={describedBy}
+      onClick={onClick}
+      ref={buttonRef}
+    >
+      <span>{T().start}</span>
+      {!noHill && (
+        <span className="row-value" id={SUMMARY_ID}>
+          {summary}
+        </span>
+      )}
+    </button>
+  );
+}
+
+/** The setup of an individual or a team competition, the hills, who takes part and the rules. */
 export function CompetitionSetupScreen({
+  kind,
   hills,
   records,
   playerOutfit,
@@ -279,106 +189,190 @@ export function CompetitionSetupScreen({
   onStart,
   onBack,
   focusOnEntry,
+  focusId = null,
+  onFocusReturned,
   kept,
+  onAskReplace,
   onReadFile,
+  onEditPlayer,
+  onEditRival,
+  onEditTeam,
 }: Props) {
   const headingRef = useRef<HTMLHeadingElement>(null);
-  useEntryFocus(headingRef, focusOnEntry);
+  useFocusReturn(headingRef, focusOnEntry, focusId, onFocusReturned);
   const startRef = useRef<HTMLButtonElement>(null);
-  const team = settings.kind === "team";
-  const choice: HillsSettings = team ? settings.team : settings;
+  const wide = useMediaQuery(WIDE_QUERY);
+  const team = kind === "team";
+  const choice = team ? settings.team : settings;
   const ticked = tickedIds(hills, choice.hillIds);
   const schedule = cupSchedule(
     ticked,
     hills.map((h) => h.id),
     choice.doubleCup,
   );
-  const chooseHills = (change: Partial<HillsSettings>) =>
+  const chooseHills = (change: Partial<Pick<CompetitionSettings, "hillIds" | "doubleCup">>) =>
     onChange(team ? { ...settings, team: { ...settings.team, ...change } } : { ...settings, ...change });
   const scheduled = schedule.flatMap((id) => hills.filter((h) => h.id === id));
   const nobody = !team && participantCount(settings) === 0;
   const noHill = scheduled.length === 0;
   const ready = !nobody && !noHill;
   const begin = () => {
-    if (ready) onStart(scheduled);
+    if (ready) onStart(scheduled, { ...settings, kind });
     // The question is gone with its button: the focus goes to the one that says why it cannot start.
     else startRef.current?.focus();
   };
-  const { asked, setPending, replacing, answerYes, fileMessage, onFile } = useReplacing(
-    kept,
-    settings.kind,
-    onReadFile,
-    begin,
-  );
-  const start = ready ? () => replacing({ kind: "start" }) : undefined;
+  const start = ready
+    ? () => {
+        if (kept[kind] !== null) onAskReplace(kind, begin);
+        else begin();
+      }
+    : undefined;
+  const { fileMessage, onFile } = useChosenFile(kept, onReadFile, onAskReplace);
   // The summary says what the button starts; each reason it cannot start is linked too.
-  const describedBy = [!noHill && "contest-summary", nobody && NOBODY_ID, noHill && NO_HILL_ID]
-    .filter(Boolean)
-    .join(" ");
+  const describedBy = [!noHill && SUMMARY_ID, nobody && NOBODY_ID, noHill && NO_HILL_ID].filter(Boolean).join(" ");
+  const summary = team ? T().teamSummary(schedule.length) : T().summary(schedule.length);
+  const changeSettings = (next: CompetitionSettings) => onChange({ ...next, kind });
+  const actions = <SetupActions fileMessage={fileMessage} onFile={(e) => void onFile(e)} onBack={onBack} />;
+  const hillsSection = (
+    <HillsSection
+      hills={hills}
+      records={records}
+      doubled={choice.doubleCup}
+      ticked={ticked}
+      wide={wide}
+      view={folds}
+      onChange={chooseHills}
+    />
+  );
   return (
-    <main className="screen">
-      <h1 className="screen-title" tabIndex={-1} ref={headingRef}>
-        {T().setupTitle}
-      </h1>
-      <hr className="rule" />
-      <RuleChoice
-        id="contest-kind"
-        title={T().kind}
-        rules={COMPETITION_KINDS}
-        names={T().kinds}
-        value={settings.kind}
-        onChange={(kind) => onChange({ ...settings, kind })}
-      />
-      <HillsChoice hills={hills} records={records} doubled={choice.doubleCup} ticked={ticked} onChange={chooseHills} />
-      {team ? (
-        <TeamSetup settings={settings} playerOutfit={playerOutfit} onChange={onChange} />
-      ) : (
-        <IndividualSetup
-          settings={settings}
-          ownOutfit={playerOutfit ?? DEFAULT_OUTFIT}
-          folds={folds}
-          onChange={onChange}
-        />
-      )}
-      <JumpRules settings={settings} onChange={onChange} />
-      <div className="menu">
-        <button
-          type="button"
-          className="pixel-button"
-          aria-disabled={!ready}
-          aria-describedby={describedBy}
-          onClick={start}
-          ref={startRef}
-        >
-          {T().start}
-        </button>
-        {asked !== null && (
-          <ReplaceQuestion
-            kept={asked}
-            onYes={answerYes}
-            onNo={() => {
-              setPending(null);
-              startRef.current?.focus();
-            }}
+    <ScreenFrame
+      title={T().kinds[kind]}
+      headingRef={headingRef}
+      bottom={{
+        action: (
+          <StartButton
+            ready={ready}
+            noHill={noHill}
+            summary={summary}
+            describedBy={describedBy}
+            buttonRef={startRef}
+            onClick={start}
+          />
+        ),
+      }}
+    >
+      <div className="contest-setup">
+        <SetupLead kind={kind} />
+        {team ? (
+          <TeamColumns
+            settings={settings}
+            playerOutfit={playerOutfit}
+            folds={folds}
+            hills={hillsSection}
+            onChange={changeSettings}
+            problems={<StartProblems nobody={nobody} noHill={noHill} />}
+            actions={actions}
+            onEditTeam={onEditTeam}
+          />
+        ) : (
+          <SoloColumns
+            settings={settings}
+            folds={folds}
+            hills={hillsSection}
+            wide={wide}
+            onChange={changeSettings}
+            problems={<StartProblems nobody={nobody} noHill={noHill} />}
+            actions={actions}
+            onEditPlayer={onEditPlayer}
+            onEditRival={onEditRival}
           />
         )}
-        {!noHill && (
-          <p className="note" id="contest-summary">
-            {team ? T().teamSummary(schedule.length) : T().summary(schedule.length)}
-          </p>
-        )}
-        <StartProblems nobody={nobody} noHill={noHill} />
-        <label className="pixel-button file-label">
-          {T().loadFromFile}
-          <input type="file" accept="application/json,.json" onChange={(e) => void onFile(e)} />
-        </label>
-        <p className="note error" role="status">
-          {fileMessage}
-        </p>
-        <button type="button" className="pixel-button" onClick={onBack}>
-          {UI_TEXT.back}
-        </button>
       </div>
-    </main>
+    </ScreenFrame>
+  );
+}
+
+/** The two columns of the individual setup: hills, people, rules and the actions on a computer. */
+function SoloColumns({
+  settings,
+  folds,
+  hills,
+  wide,
+  onChange,
+  problems,
+  actions,
+  onEditPlayer,
+  onEditRival,
+}: {
+  settings: CompetitionSettings;
+  folds: SetupFolds;
+  hills: ReactElement;
+  wide: boolean;
+  onChange: (settings: CompetitionSettings) => void;
+  problems: ReactElement;
+  actions: ReactElement;
+  onEditPlayer: (slot: number) => void;
+  onEditRival: (slot: number) => void;
+}) {
+  return (
+    <div className="contest-setup-columns">
+      <div className="contest-setup-col contest-solo-hills">{hills}</div>
+      <div className="contest-setup-col contest-solo-people">
+        <IndividualSetup
+          settings={settings}
+          folds={folds}
+          wide={wide}
+          onChange={onChange}
+          onEditPlayer={onEditPlayer}
+          onEditRival={onEditRival}
+        />
+      </div>
+      <div className="contest-setup-col contest-solo-rules">
+        <RulesSection settings={settings} team={false} view={folds} onChange={onChange} />
+        {problems}
+      </div>
+      <div className="contest-setup-col contest-solo-actions">{actions}</div>
+    </div>
+  );
+}
+
+/** The two columns of the team setup: hills, and teams with their rules and actions. */
+function TeamColumns({
+  settings,
+  playerOutfit,
+  folds,
+  hills,
+  onChange,
+  problems,
+  actions,
+  onEditTeam,
+}: {
+  settings: CompetitionSettings;
+  playerOutfit: Outfit | undefined;
+  folds: SetupFolds;
+  hills: ReactElement;
+  onChange: (settings: CompetitionSettings) => void;
+  problems: ReactElement;
+  actions: ReactElement;
+  onEditTeam: (slot: number) => void;
+}) {
+  return (
+    <div className="contest-setup-columns contest-team-columns">
+      <div className="contest-setup-col contest-team-teams">
+        <TeamSetup
+          settings={settings}
+          playerOutfit={playerOutfit}
+          folds={folds}
+          onChange={onChange}
+          onEdit={onEditTeam}
+        />
+      </div>
+      <div className="contest-setup-col contest-team-hills">{hills}</div>
+      <div className="contest-setup-col contest-team-rules">
+        <RulesSection settings={settings} team view={folds} onChange={onChange} />
+        {problems}
+        {actions}
+      </div>
+    </div>
   );
 }

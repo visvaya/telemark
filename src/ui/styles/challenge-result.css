@@ -1,0 +1,297 @@
+.challenge-result {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  min-width: 0;
+}
+
+.challenge-result-side {
+  display: none;
+}
+
+.challenge-result-main > .note {
+  margin: 0 0 14px;
+}
+
+.challenge-best-label {
+  margin: 0;
+  font-family: var(--font-screen);
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 1.25;
+  color: var(--tone-grey);
+  font-palette: --tone-grey;
+}
+
+.challenge-best-distance {
+  margin: 0;
+  font-family: var(--font-screen);
+  font-size: 48px;
+  font-weight: 400;
+  line-height: 1.25;
+  color: var(--tone-white);
+  font-palette: --tone-white;
+  overflow-wrap: anywhere;
+}
+
+.challenge-result-status {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 4px 0 14px;
+}
+
+.challenge-result-line {
+  margin: 0;
+  font-family: var(--font-screen);
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 1.25;
+  color: var(--tone-white);
+  font-palette: --tone-white;
+}
+
+.challenge-attempts th {
+  height: 40px;
+  padding: 0;
+  border-bottom: 3px solid var(--tone-orange);
+  color: var(--tone-orange);
+  font-palette: --tone-orange;
+  font-weight: 400;
+  text-align: left;
+}
+
+.challenge-attempts th:nth-child(1) {
+  width: 40%;
+}
+
+.challenge-attempts th:nth-child(2) {
+  text-align: right;
+}
+
+.challenge-attempts th:nth-child(3) {
+  width: 88px;
+  text-align: right;
+}
+
+.challenge-attempts td {
+  height: 36px;
+  padding: 0 8px 0 0;
+  vertical-align: top;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.challenge-attempts td:nth-child(2),
+.challenge-attempts td:nth-child(3) {
+  padding-right: 0;
+  text-align: right;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+/* The narrowest phone sizes the columns by their headings. */
+@media (max-width: 359px) {
+  .challenge-attempts th:nth-child(n) {
+    width: auto;
+    white-space: nowrap;
+  }
+
+  .challenge-attempts th:nth-child(n + 2) {
+    padding-left: 12px;
+  }
+
+  .challenge-attempts td:nth-child(1) {
+    white-space: normal;
+  }
+}
+
+.challenge-result-actions > .note {
+  margin: 4px 0 0;
+}
+
+.challenge-offline > .note {
+  margin: 0 0 14px;
+}
+
+.challenge-table-screen > .note {
+  margin: 0 0 12px;
+}
+
+.challenge-table-screen .challenge-actions {
+  margin-top: 16px;
+}
+
+@media (min-width: 768px) {
+  .challenge-start-columns {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: 64px;
+    align-items: start;
+  }
+
+  .challenge-start-col {
+    gap: 18px;
+  }
+
+  .challenge-start-actions .challenge-name {
+    font-size: var(--row-size);
+  }
+
+  .challenge-result {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: 64px;
+    align-items: start;
+  }
+
+  .challenge-result-main {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .challenge-result-side {
+    display: flex;
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .challenge-result-actions {
+    grid-column: 1 / -1;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 16px 40px;
+    margin-top: 16px;
+  }
+
+  .challenge-result-actions > .row {
+    width: auto;
+    margin: 0 calc(-1 * var(--row-outset));
+  }
+
+  .challenge-result-actions > .note {
+    flex-basis: 100%;
+    margin: 0;
+  }
+
+  .challenge-best-label {
+    font-size: 24px;
+  }
+
+  .challenge-best-distance {
+    font-size: 80px;
+  }
+
+  .challenge-result-line {
+    font-size: 24px;
+  }
+
+  .challenge-table {
+    font-size: 24px;
+  }
+
+  .challenge-table th,
+  .challenge-table td {
+    height: 40px;
+    padding-right: 16px;
+  }
+
+  .challenge-table tr > :last-child {
+    padding-right: 0;
+  }
+
+  .challenge-table thead th:first-child {
+    width: 8.5%;
+  }
+
+  .challenge-table thead th:nth-child(3) {
+    width: 30%;
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  .challenge-table thead th:nth-child(4) {
+    width: 19.5%;
+  }
+
+  .challenge-table :is(.challenge-skipped-row, .challenge-problem-row) td {
+    height: auto;
+    padding: 8px 0;
+  }
+
+  .screen-frame .challenge-name-cell .row.small-button {
+    display: inline-flex;
+    width: auto;
+    margin: 0 0 0 16px;
+    font-size: inherit;
+    vertical-align: middle;
+  }
+
+  .challenge-table .challenge-distance {
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  .challenge-own-arrow {
+    left: -16px;
+  }
+
+  .challenge-attempts {
+    font-size: 24px;
+  }
+
+  .challenge-attempts th {
+    font-size: 24px;
+  }
+
+  .challenge-attempts th:nth-child(1) {
+    width: 42%;
+  }
+
+  .challenge-attempts th:nth-child(2) {
+    width: 34%;
+  }
+
+  .challenge-attempts th:nth-child(3) {
+    width: 24%;
+  }
+}
+
+/* Half of a computer's window holds the table in the smaller letters. */
+@media (min-width: 1200px) {
+  .challenge-start-columns .challenge-table,
+  .challenge-result .challenge-table {
+    font-size: 16px;
+  }
+}
+
+/* An upright tablet has no room for a fall beside its distance and the button that shows the jump. */
+@media (orientation: portrait) and (min-width: 768px) and (max-width: 899px) {
+  .challenge-table .challenge-distance {
+    white-space: normal;
+  }
+}
+
+/* Below a computer's width the two columns would squeeze a long fall's distance; the day stands in one column. */
+@media (min-width: 768px) and (max-width: 1199px) {
+  .challenge-start-columns,
+  .challenge-result {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .challenge-result > * {
+    grid-column: 1;
+    grid-row: auto;
+  }
+}
+
+@media (forced-colors: active) {
+  .challenge-table,
+  .challenge-attempts {
+    color: CanvasText;
+  }
+
+  .challenge-own-arrow {
+    color: Highlight;
+  }
+}

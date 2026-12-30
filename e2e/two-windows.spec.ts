@@ -1,4 +1,6 @@
+import { messages as UI_TEXT } from "../src/text/locales/pl";
 import {
+  SAVE_KEY,
   TEXT,
   button,
   closeJumpControls,
@@ -10,8 +12,10 @@ import {
   openReplays,
   press,
   replayRows,
+  showBuiltInHillDetails,
 } from "./support/app";
 import { expect, test } from "./support/fixtures";
+import { holdFileRead, openSetupWithCupFile, releaseFileRead, startCpuCup } from "./support/competition";
 import { playCleanJump } from "./support/jump";
 
 const metres = (distance: string | undefined): number => Number((distance ?? "0").replace(",", "."));
@@ -50,11 +54,44 @@ test("two windows of the game keep each other's replays and records", async ({ p
     await expect(replayRows(window, "Rekordy skoczni")).toHaveCount(1);
     await expect(replayRows(window, "Rekordy skoczni")).toContainText(`${record} m`);
     await expect(replayRows(window, "Zachowane")).toHaveCount(1);
+    const recentToggle = window.getByRole("heading", { level: 2, name: "Ostatnie skoki" }).getByRole("button");
+    await press(recentToggle, traits);
     await expect(replayRows(window, "Ostatnie skoki").filter({ hasText: `${first.distance ?? ""} m` })).not.toHaveCount(
       0,
     );
     await press(button(window, TEXT.back), traits);
     await press(button(window, TEXT.training), traits);
+    await showBuiltInHillDetails(window, traits);
     await expect(button(window, /^Powtórka rekordu: /)).toHaveCount(1);
   }
+});
+
+test("a file loaded after another window saved a competition asks before it replaces it", async ({
+  page,
+  context,
+  traits,
+}) => {
+  const { file, input } = await openSetupWithCupFile(page, traits);
+  // The file arrives only when the test lets it, as one from a slow source does.
+  await holdFileRead(page);
+  await input.setInputFiles(file);
+  // Another window starts a competition of the same kind, which is saved while the file is still being read.
+  const other = await context.newPage();
+  await openMenu(other);
+  await startCpuCup(other, traits);
+  await expect
+    .poll(() =>
+      page.evaluate((key) => {
+        const parsed: unknown = JSON.parse(localStorage.getItem(key) ?? "{}");
+        const contest: unknown = typeof parsed === "object" && parsed !== null ? Reflect.get(parsed, "contest") : null;
+        return contest !== null && contest !== undefined;
+      }, SAVE_KEY),
+    )
+    .toBe(true);
+  await page.bringToFront();
+  // Let another window's save reach this one after its write.
+  await page.evaluate(() => new Promise<void>((resolve) => setTimeout(resolve, 100)));
+  await releaseFileRead(page);
+  await expect(page.getByRole("heading", { name: UI_TEXT.competition.replaceTitle })).toBeVisible();
+  await other.close();
 });

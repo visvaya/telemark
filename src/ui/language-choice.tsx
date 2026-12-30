@@ -1,9 +1,8 @@
-import type { CountryCode } from "../render/flags";
 import { LANGUAGE_CHOICES, type LanguageChoice } from "../storage/save-data";
-import { LANGUAGE_NAMES, type LanguageId } from "../text/language";
+import { LANGUAGE_NAMES } from "../text/language";
 import { UI_LANGUAGE, UI_TEXT } from "../text/ui-text";
 import { ChoiceSelect } from "./choice-select";
-import { FlagIcon } from "./flag-icon";
+import { GLOBE_ROWS, PixelIcon } from "./pixel-icon";
 
 /** The choices of a list of languages: the browser's, then each language, named in itself. */
 export const languageOptions = () => ({
@@ -12,22 +11,8 @@ export const languageOptions = () => ({
   langOf: (choice: LanguageChoice) => (choice === "auto" ? undefined : choice),
 });
 
-/** The flag that stands for each language. */
-const LANGUAGE_FLAGS: Readonly<Record<LanguageId, CountryCode>> = {
-  pl: "PL",
-  en: "GB",
-  de: "DE",
-  nb: "NO",
-  sl: "SI",
-  fi: "FI",
-  fr: "FR",
-  ja: "JP",
-  cs: "CZ",
-  sk: "SK",
-};
-
-/** The flag of the language shown, which opens the list of languages. */
-export function LanguageFlag({
+/** The language shown, as a globe and its code; the browser's own list lies over it and keeps the focus. */
+export function LanguageChoice({
   value,
   onChange,
 }: {
@@ -35,16 +20,17 @@ export function LanguageFlag({
   onChange: (choice: LanguageChoice) => void;
 }) {
   return (
-    <div className="language-flag">
+    <div className="language-choice">
       <ChoiceSelect<LanguageChoice>
+        className="language-choice-select"
         label={UI_TEXT.settings.language}
         {...languageOptions()}
         value={value}
         onChange={onChange}
       />
-      {/* The list names the choice, so the picture is not read out. */}
-      <span aria-hidden="true">
-        <FlagIcon country={LANGUAGE_FLAGS[UI_LANGUAGE]} />
+      <span className="language-choice-face" aria-hidden="true">
+        <PixelIcon rows={GLOBE_ROWS} width={18} height={18} />
+        <span className="language-choice-code">{UI_LANGUAGE.toUpperCase()}</span>
       </span>
     </div>
   );

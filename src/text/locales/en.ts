@@ -3,6 +3,10 @@ import { pluralIn } from "../plural";
 
 const plural = pluralIn("en");
 const counted = (count: number, one: string, other: string): string => `${count} ${plural(count, { one, other })}`;
+const countedUnit = (count: number, one: string, other: string): string =>
+  `${count}\u00a0${plural(count, { one, other })}`;
+const dayCount = (count: number): string => countedUnit(count, "day", "days");
+const minuteCount = (count: number): string => countedUnit(count, "minute", "minutes");
 const events = (count: number): string => counted(count, "event", "events");
 const replayCount = (count: number): string => counted(count, "replay", "replays");
 
@@ -26,12 +30,32 @@ const mouseSteps = (letters: boolean): readonly string[] => [
   "Esc opens the menu with the settings and these instructions; the game waits meanwhile. You can turn on full screen in the menu or with the F11 key in the browser.",
 ];
 
-const CONFIRM_REMOVE = "Really remove?";
-
 export const messages: Messages = {
   appName: "Telemark",
   version: (version) => `version ${version}`,
   back: "Back",
+
+  screenBar: {
+    hillOfDay: "Hill of the day",
+    record: "Record",
+    jumper: "Jumper",
+    save: "Saving",
+    onThisDevice: "On this device",
+    notStored: "Nothing is being saved",
+    used: "Used",
+    usedOf: (used: string, budget: string) => `${used} of ${budget}`,
+    newHill: "New hill",
+    atTime: (time: string) => `at\u00a0${time}`,
+    next: "Next",
+    winner: "Winner",
+    version: "Version",
+    event: (n: number, of: number) => `${n} of ${of}`,
+    starts: (name: string) => `${name} starts`,
+    nextEvent: (hill: string, n: number, of: number) => `${hill}, ${n} of ${of}`,
+    state: "State",
+    offline: "offline",
+    replays: "Replays",
+  },
   fileNotRead: "The chosen file could not be read. You can choose it again.",
   nameLettersMissing: "The game has no such letters or signs: you can write the name in Latin letters.",
   hillLabel: (name, kPointM) => `${name} K${kPointM}`,
@@ -82,6 +106,8 @@ export const messages: Messages = {
     about: "About the game",
     settings: "Settings",
     replays: "Replays",
+    more: "More",
+    privacy: "Privacy",
     competitionSetup: "Competition",
     competition: (hillLabel) => `Competition: ${hillLabel}`,
     cupStandings: "World Cup: standings",
@@ -98,7 +124,6 @@ export const messages: Messages = {
   },
 
   menu: {
-    tagline: "DOS ski jumping",
     homage: {
       before: "Inspired by ",
       original: "Deluxe Ski Jump 2",
@@ -106,7 +131,6 @@ export const messages: Messages = {
     },
     navigation: "Main menu",
     training: "Training",
-    competition: "Competition",
     challenge: "Daily challenge",
     replays: "Replays",
     outfit: "Outfit",
@@ -114,17 +138,11 @@ export const messages: Messages = {
     howTo: "How to jump",
     install: "Game as an app",
     about: "About the game",
+    more: "More",
     loadFiles: "Load DSJ2 files",
-    resumeCompetition: "Resume competition",
-    resumeCompetitionOf: {
-      individual: "Resume individual competition",
-      team: "Resume team competition",
-    },
     quit: "Quit game",
     quitRefused: (mac) =>
       `The game cannot close this tab by itself. You can close it with the cross or with ${mac ? "Cmd+W" : "Ctrl+W"}, and leave full screen with ${mac ? "Ctrl+Cmd+F" : "the F11 key"}.`,
-    filesHelp:
-      "The DSJ2 hills are in the Dsj.exe file from your copy of the game: choosing it is enough. Dsj.dat is not required; it brings the original's sounds. The files stay in the browser, nothing is sent anywhere.",
     originalCount: (count) => `DSJ2 hills: ${count}. `,
     filesRemembered: (withExe: boolean, withDat: boolean) =>
       `Files (${[withExe && "Dsj.exe", withDat && "Dsj.dat"].filter(Boolean).join(", ")}) remembered in this browser.`,
@@ -136,12 +154,22 @@ export const messages: Messages = {
     forgetFiles: "Remove remembered DSJ2 files from the game",
     notPersistent: "The browser does not allow data to be saved: records will be lost when the page is closed.",
     replaysNotStored: "The replays could not be saved: new ones may be lost when the page is closed.",
-    sourceCode: "Source code on GitHub (new tab)",
+  },
+
+  more: {
+    filesHelp:
+      "The DSJ2 hills are in the Dsj.exe file from your copy of the game. The files stay in the browser, nothing is sent anywhere.",
+    homage:
+      "Telemark is inspired by Deluxe Ski Jump 2. Jussi Koskela made a game in which a few mouse movements are enough to feel the flight.",
+    dsj2: "DSJ2",
+    dsj2Site: "mediamond.fi",
+    dsj2Label: "Deluxe Ski Jump 2, Mediamond site, opens in the browser",
+    sourceCode: "Source code",
+    sourceCodeHost: "GitHub",
+    sourceCodeLabel: "Source code on GitHub, opens in the browser",
   },
 
   competition: {
-    setupTitle: "Competition",
-    kind: "Type of competition",
     kinds: { individual: "Individual", team: "Team" },
     teams: "Teams",
     teamName: (number) => `Team ${number}`,
@@ -152,23 +180,14 @@ export const messages: Messages = {
     country: "Country",
     noCountry: "none",
     controlLabel: (who) => `Control: ${who}`,
-    setMembers: "Set up jumpers",
-    setMembersOf: (team) => `Set up jumpers: ${team}`,
-    teamNameLabel: (team) => `Team name: ${team}`,
     memberNameLabel: (who) => `Jumper's name: ${who}`,
-    editJumper: "Edit jumper",
-    editJumperOf: (who) => `Edit jumper: ${who}`,
-    editTeam: "Edit team",
-    editColours: "Edit team colours",
-    editColoursOf: (team) => `Edit team colours: ${team}`,
     defaultColours: "Default colours",
     defaultColoursOf: (team) => `Default colours: ${team}`,
-    teamColours: (team) => `Team colours: ${team}`,
     swatchOf: (who, part, colour) => `${who}, ${part}: ${colour}`,
     previewOf: (who) => `Preview of a jumper in the chosen outfit: ${who}`,
     teamWatchCpu: "Watch computer jumps",
-    teamSummary: (count) => (count === 1 ? "1 team event" : `Team Cup: ${events(count)}`),
-    secondRound: "Order in the second round",
+    teamSummary: (count) => events(count),
+    secondRound: "Second round",
     secondRounds: {
       fis: "last team first (FIS)",
       original: "as in the first round (DSJ2)",
@@ -184,20 +203,28 @@ export const messages: Messages = {
       on
         ? "Each selected hill will host two events: first one on every hill in turn, then again in the same order."
         : "Each selected hill will host one event. With the Double Cup on there will be two, with the hills in the same order.",
-    summary: (count) => (count === 1 ? "1 event" : `World Cup: ${events(count)}`),
-    competitionOf: (n, of) => `Event ${n} of ${of}`,
-    toCupStandings: "Next: Cup standings",
+    summary: (count) => events(count),
+    classification: "Standings",
     toCupEnd: "Final results",
     cupTitle: "World Cup",
     teamCupTitle: "Team Cup",
-    cupAfter: (n, of) => `Standings after ${n} of ${of} events`,
-    cupEndSubtitle: (count) => `Final results · ${events(count)}`,
-    cupNext: (hillLabel, n, of) => `Next: ${hillLabel} (event ${n} of ${of})`,
+    cupAfter: (n, of) => `After ${n} of ${of} events`,
+    eventCount: (count) => events(count),
+    cupNext: "Next competition",
     cupPoints: "Points",
     cupLastPoints: "Latest",
-    cupGained: (points) => `+${points}`,
+    cupGained: (points) => (points === 0 ? "0" : `+${points}`),
     leader: "leader",
     repeat: "Repeat competition",
+    cupTableName: "Cup standings",
+    teamCupTableName: "Team standings",
+    skippedPlaces: "skipped places",
+    yourRow: "your row",
+    wholeTable: "Whole table",
+    less: "Less",
+    wholeStandings: "Whole standings",
+    placeNamed: (place) => `Place ${place}.`,
+    teamJumps: "Team jumps",
     podium: "Podium",
     podiumEntry: (place, name, points, wins) =>
       `${ordinal(place)} place: ${name}, ${counted(points, "point", "points")}, ${counted(wins, "win", "wins")}`,
@@ -205,7 +232,7 @@ export const messages: Messages = {
     cupPointsText: (points) => `${points} pts`,
     players: "Players",
     playerName: (number) => `Player ${number}`,
-    cpus: "Computer rivals",
+    cpus: "Rivals",
     levels: ["weakest", "weak", "medium", "good", "super", "random"],
     levelLabel: (name) => `Level: ${name}`,
     takesPart: (name) => `${name} takes part`,
@@ -215,25 +242,28 @@ export const messages: Messages = {
       original: "penalty points (DSJ2)",
       fis: "0 points for the round (FIS)",
     },
-    rivalLanding: "Computer rivals' landing",
+    rivalLanding: "Rivals' landing",
     rivalLandings: {
       original: "as in DSJ2",
       improved: "improved",
     },
-    start: "Start competition",
+    start: "Start",
     nobody: "A competition needs at least one jumper.",
     boardTitle: "Event",
     round: (round) => `Round ${round}`,
+    teamRound: (round) => `round ${round}`,
+    afterRoundShort: (round) => `After round ${round}`,
     afterRound: (round) => `Results after round ${round}`,
     finalTitle: "Final standings",
     next: (name) => `Next: ${name} jumps`,
-    nextRound: (round) => `Start round ${round}`,
+    nextRound: "Next round",
     menu: "Menu",
-    abandon: "Abandon competition",
+    leaveJump: "Leave competition",
+
     abandonQuestion: "Leave the competition?",
-    abandonLeave: "Exit to menu (the competition will be saved)",
-    abandonEnd: "End competition (the saved competition will be deleted)",
-    abandonBack: "Go back",
+    abandonLeave: "Exit",
+    abandonEnd: "End competition",
+    abandonBack: "Back to competition",
     keptLine: (parts) => parts.join(" · "),
     keptCompetition: (n, of) => `event ${n} of ${of}`,
     keptStandings: (n, of) => `standings after ${n} of ${of}`,
@@ -246,21 +276,20 @@ export const messages: Messages = {
     missingHills: (hills, originalOnly) =>
       `Hills of this competition are missing: ${hills}. ${
         originalOnly
-          ? "The DSJ2 hills will appear once the DSJ2 files are loaded in the main menu; the saved competition will wait."
+          ? "The DSJ2 hills will appear once the DSJ2 files are loaded on the “More” screen; the saved competition will wait."
           : "The game's own hills on this list are not in this version of the game, so this competition cannot be finished here."
       }`,
-    replaceQuestion: (kept) =>
-      `You have a saved competition (${kept}). Start a new one? It will replace the saved one.`,
-    replaceYes: "Yes, start a new one",
-    replaceNo: "No, go back",
-    saveToFile: "Save competition to a file",
+    replaceQuestion: (kept) => `Saved competition: ${kept}. A new one will replace it.`,
+    replaceYes: "Start new",
+    replaceNo: "Back to saved",
+    saveToFile: "Save to a file",
     fileTitle: "Competition from Telemark",
     fileSaved: {
       shared: "The competition file has been shared.",
       downloaded: "The competition file is ready: the browser will save it or ask you where to save it.",
       cancelled: "",
     },
-    loadFromFile: "Load competition from a file",
+    loadFromFile: "Load from a file",
     fileRefused: {
       notContest: "This is not a Telemark competition file.",
       newer: "A newer version of the game saved this file.",
@@ -275,18 +304,21 @@ export const messages: Messages = {
       startNumberShort: "Bib",
       name: "Jumper",
       team: "Team",
-      jump: (round) => `Rd ${round}`,
-      total: "Total",
+      jump: (round) => `Jump ${round}`,
+      jumper: "Jumper",
+      loss: "Gap",
+      distance: "Distance",
+      jumps: "Jumps (m)",
+      series: (round) => `Round ${round}`,
+      rounds: "Rounds 1 and 2",
       wins: "Wins",
     },
     cupTieRule:
       "On equal points, the jumper with more wins ranks higher, then with more second places and so on; if they are level on all of these, lots are drawn.",
     teamCupTieRule:
       "On equal points, the team with more wins ranks higher, then with more second places and so on; if they are level on all of these, lots are drawn.",
-    cupTieNarrow: "Wins are shown in the table on a wider screen, for example after turning your phone.",
     distance: (distance) => `${distance} m`,
     pointsUnit: "pts",
-    pointsUnitShort: "p",
     fell: "fall",
     disqualifiedShort: "DSQ",
     disqualified: "disqualified",
@@ -295,13 +327,36 @@ export const messages: Messages = {
     noJump: "-",
     nextJumper: "jumping now",
     nextJumperShort: "up now",
-    hillRecord: (distance, holder) =>
-      `Record on this device: ${distance} m${holder === undefined ? "" : ` · ${holder}`}`,
-    noHillRecord: "Record on this device: -",
+    hillRecord: (distance, holder) => `Record: ${distance} m${holder === undefined ? "" : `, ${holder}`}`,
+    noHillRecord: "Record: -",
     nextWithPlace: (name, place) => `Next: ${name} jumps (${ordinal(place)})`,
     hudName: (name, round) => `${name.toUpperCase()} · ROUND ${round}`,
     skip: "Skip",
     skipKey: " (Enter)",
+    soloSubtitle: "New World Cup",
+    teamSubtitle: "New Team Cup",
+    soloNote: "An event on every selected hill. The computer steers the rivals.",
+    teamNote: "An event on every selected hill.",
+    rules: "Rules",
+    remainingHills: "More hills",
+    remainingRivals: "More rivals",
+    rivalTitle: "Rival",
+    teamTitle: "Team",
+    personName: "Name",
+    teamNameField: "Team name",
+    done: "Done",
+    changeOutfit: "Change outfit",
+    resume: "Resume",
+    newCompetition: "New competition",
+    newCompetitionNote: "the save disappears only at the start",
+    replaceTitle: "Start a new competition?",
+    replaceDelete: (saved) => `saved competition (${saved}) will be deleted`,
+    levelTitle: "Level",
+    members: "Jumpers",
+    colours: "Colours",
+    teamOpenNote: "Choosing a team opens its name, jumpers and colours.",
+    abandonLeaveNote: "the competition will be saved",
+    abandonEndNote: "the save will be deleted",
   },
 
   size: {
@@ -316,17 +371,15 @@ export const messages: Messages = {
 
   challenge: {
     title: "Daily challenge",
-    intro: (attempts: number) =>
-      `One hill and the same wind for everyone. You have ${attempts} attempts a day, and the best one goes into the table. An attempt counts only after the takeoff.`,
+    intro:
+      "One hill and the same wind for everyone. The best attempt goes into the table, and an attempt counts only after the takeoff.",
     today: "Today",
     dayHeading: (day: string, hillLabel: string) => `${day}: ${hillLabel}`,
     calendar: "Calendar",
-    firstDay: "First day",
-    previousDay: "Previous day",
-    nextDay: "Next day",
-    nextHill: (time: string) => `A new hill at\u00a0${time}.`,
+    firstDay: "First",
+    previousDay: "Previous",
+    nextDay: "Next",
     dayPast: "This day is over. You can look at the table and watch the jumps.",
-    attemptsLeft: (count: number) => `Attempts left: ${count}`,
     noAttempts: "Today’s attempts are all used.",
     name: "Name in the table",
     nameMissing: "A jump needs a name for the table.",
@@ -340,7 +393,8 @@ export const messages: Messages = {
     errors: {
       offline: "No connection to the server. The rest of the game works without a network.",
       tooMany: "Too many requests in a short time: you can try again in a moment.",
-      failed: "The server did not answer correctly. You can try again in a moment.",
+
+      failed: "The server did not answer properly. You can try again in a moment.",
       otherRevision:
         "This version of the game is older than the challenge. The challenge opens once the game is updated.",
       dayFull: "The server takes no more new attempts today.",
@@ -348,14 +402,12 @@ export const messages: Messages = {
     },
     tableName: "Table",
     placeName: (place: number, name: string) => `${place}. ${name}`,
-    ownName: (name: string) => `${name} (you)`,
     points: (points: string) => `${points}\u00a0pts`,
     empty: "The table is still empty.",
     watch: "Watch",
     watchJump: (name: string) => `Watch the jump: ${name}`,
-    watchLater: (minutes: number) => `The jumps of this day can be watched ${minutes}\u00a0minutes after it ends.`,
     keeps: (days: number) =>
-      `The server keeps the name, the jump with its result, the times it started and was sent, and a code made on this device for ${days}\u00a0days after the day of the jump. Everyone sees the name and the result in the table, with three characters made from the code when a name repeats, and can watch the jump once the day is over. During the day the server counts the attempts used with the code. It asks for no e-mail and no password.`,
+      `The server keeps the name, the jump with its result, the times it started and was sent, and a code made on this device for ${dayCount(days)} after the day of the jump. Everyone sees the name and the result in the table, with three characters made from the code when a name repeats, and can watch the jump once the day is over. During the day the server counts the attempts used with the code. It asks for no e-mail and no password.`,
     forget: "Delete my results",
     confirmForget: "Really delete your results?",
     confirmForgetNote: "They are deleted when you choose “Really delete your results?” once more.",
@@ -367,7 +419,7 @@ export const messages: Messages = {
     sending: "Sending the jump…",
     waiting: {
       kept: (minutes: number) =>
-        `The jump waits to be sent. The server takes it for ${minutes}\u00a0minutes from the start of its attempt.`,
+        `The jump waits to be sent. The server takes it for ${minuteCount(minutes)} from the start of its attempt.`,
     },
     resend: "Send again",
     pendingFirst: "The previous jump has to arrive first.",
@@ -375,7 +427,7 @@ export const messages: Messages = {
       "The jump did not begin: the wait on the gate was so long that the server would no longer take it. No attempt is used.",
     dropped: {
       expired: (minutes: number) =>
-        `The jump could not be saved: more than ${minutes} minutes passed since the attempt began.`,
+        `The jump could not be saved: more than ${minuteCount(minutes)} passed since the attempt began.`,
       alreadySent: "This attempt already has a saved jump.",
       otherRevision:
         "The jump could not be saved: it comes from another version of the game than the current challenge.",
@@ -388,30 +440,49 @@ export const messages: Messages = {
       used: "The attempt is used: leaving now loses this jump.",
       scored: "The result of the jump counts.",
     },
+    todayButton: "Today",
+    attemptOf: (number: number, all: number) => `attempt ${number} of ${all}`,
+    bestJump: "Best jump",
+    attemptsTitle: "Attempts",
+    attemptColumn: "Attempt",
+    attemptBest: (number: number) => `${number} best`,
+    resultNote: (day: string, left: number) =>
+      left === 0 ? `${day}, today’s attempts are all used` : `${day}, attempts left: ${left}`,
+    resultPlace: (place: number) => `place ${place}`,
+    copyResult: "Copy result",
+    resultCopied: "Result copied.",
+    copyFailed: "The result could not be copied: you can try again.",
+    offlineTitle: "No connection",
+    offlineNote: "The rest of the game works without a network.",
+    watchAfter: (minutes: number) => `The jumps of this day can be watched ${minuteCount(minutes)} after it ends.`,
+    tableOfDay: "Table of the day",
+    jumperColumn: "Jumper",
+    distanceColumn: "Distance",
+    replay: "Replay",
+    keptData: "Your data",
+    beganOn: (day: string) => `The challenge began on ${day}: there are no earlier days.`,
+    tableCount: (count: number) => `Table, ${count} ${plural(count, { one: "player", other: "players" })}`,
+    myPlace: "My place",
+    fromTop: "From the top",
   },
 
   replays: {
     title: "Replays",
-    intro:
-      "Here you find replays of hill records, kept and recent jumps, and loaded replays: .rpl files from DSJ2 and replay files of this game. A hill record saves itself; you can keep any other jump in the jump menu or the replay menu: “Keep last jump”.",
-    load: "Load replays (*.rpl, a *.json replay file or a *.zip archive)",
-    needsGame: "DSJ2 replays need the DSJ2 hills, and those appear once the DSJ2 files are loaded in the main menu.",
+    load: "Load replays",
+    needsGame:
+      "DSJ2 replays need the DSJ2 hills, and those appear once the DSJ2 files are loaded on the “More” screen.",
     notReplay: "This is not a DSJ2 replay file (.rpl).",
     damaged: "The replay file is damaged: the check|sum does not match.",
     badValues: "The replay has invalid data and cannot be played.",
     noHill: (hillNumber) => `The loaded Dsj.exe has no hill no. ${hillNumber}, which this replay is from.`,
     groups: { record: "Hill records", kept: "Kept", recent: "Recent jumps", loaded: "Loaded" },
-    groupTitle: (name, count) => `${name} (${count})`,
-    empty: "No replays saved yet.",
+    empty: "Nothing here yet",
     row: (distance, points, date, size) => `${distance} · ${points}\u00a0pts · ${date} · ${size}`,
     when: (day, time) => `${day}\u00a0${time}`,
     distance: (metres, fell) => (fell ? `${metres}\u00a0m (fall)` : `${metres}\u00a0m`),
     watch: "Watch",
     keep: "Keep",
     remove: "Remove",
-    confirmRemove: CONFIRM_REMOVE,
-    confirmRemoveRow: (replay) => `Really remove the replay ${replay}?`,
-    usage: (count, used, budget) => `Replays: ${count}; ${used} of ${budget} used.`,
     removeOldest: "Remove oldest",
     removeOldestCount: "How many of the oldest to remove (records stay)",
     removed: (count) => `Replays removed: ${count}.`,
@@ -422,15 +493,12 @@ export const messages: Messages = {
     cleanedAway: "Not kept. The replay clean-up rule in the settings would remove it at once.",
     olderRemoved: (count) => `The replay clean-up rule in the settings removed older replays: ${count}.`,
     notReady: "Replays are still loading; you can try again in a moment.",
-    removeArmed: `Nothing is removed until you choose “${CONFIRM_REMOVE}” once more.`,
     select: (replay) => `Select: ${replay}`,
     rowAction: (action, replay) => `${action}: ${replay}`,
     foldedSelected: (count) => `Selected: ${count}`,
     selectAll: "Select all",
     selectNone: "Deselect all",
-    exportSelected: (count) => `Export selected (${count})`,
-    removeSelected: (count) => `Remove selected (${count})`,
-    confirmRemoveSelected: (count) => `Really remove ${replayCount(count)}?`,
+    exportSelected: "Export",
     exportTitle: "Replays from Telemark",
     exported: {
       shared: "The replay file has been shared.",
@@ -452,16 +520,14 @@ export const messages: Messages = {
       "Replays already fill all the space set aside for them. To save new ones, removing older ones is enough.",
     notTrue: "This replay does not fit this version of the game or is damaged, so it cannot be watched.",
     hillMissing:
-      "The hill of this replay is not in the game: the DSJ2 hills will appear once the DSJ2 files are loaded in the main menu.",
+      "The hill of this replay is not in the game: the DSJ2 hills will appear once the DSJ2 files are loaded on the “More” screen.",
     hillRetired:
       "This jump was made on an earlier shape of this hill, which the game no longer has, so the replay cannot be watched. You can remove it.",
     retiredHill: (hillLabel) => `${hillLabel} (old shape)`,
     rplExport: "Export .rpl",
-    rplExportLabel: (replay) => `Export to a DSJ2 file (.rpl): ${replay}`,
     rplTitle: "Replay for DSJ2",
     rplApproximate:
       "In DSJ2 this jump gives the same result, but the jumper's movements (for example after a fall) may look a little different.",
-    rplExportSelected: (count) => `Export selected to .rpl (${count})`,
     rplCheckingMany: (done, all) => `Checking jumps for DSJ2 files: ${done} of ${all}…`,
     rplExportedMany: (files, outcome, counts) =>
       [
@@ -495,6 +561,19 @@ export const messages: Messages = {
     rplUnfitMotion:
       "This jump cannot be saved as .rpl. A DSJ2 file holds about 15 s of leaning (by mouse, finger or tilt), and in this jump it lasted longer, for example after a fall.",
     rplUnfitDiffers: "This jump cannot be saved as .rpl: a DSJ2 file would play back a different jump.",
+    emptyNote: "A hill record saves itself. You can keep another jump after landing.",
+    tidy: "Tidy up",
+    deleteTitle: (count: number, records: boolean) =>
+      `Delete ${replayCount(count)}${records ? (count === 1 ? " of a record" : " of records") : ""}?`,
+    deleteNote: "The replays of these jumps will disappear. They cannot be recovered.",
+    toDelete: "To remove",
+    leave: "Leave",
+    oldestSummary: (count: number) => `${replayCount(count)}, no records`,
+    noSpaceTitle: "No room left",
+    noSpaceNote: (used: string, budget: string) =>
+      `Replays take ${used} of ${budget}. This jump is not saved. Remove older replays or save them to a file.`,
+    dontSave: "Do not save",
+    listTitle: "List",
   },
 
   gameFiles: {
@@ -515,6 +594,15 @@ export const messages: Messages = {
     recordShort: "R.",
     watchRecord: "Replay",
     watchRecordLabel: (hillLabel) => `Replay of the record: ${hillLabel}`,
+    choose: "Choose a hill",
+    columnHill: "Hill",
+    kPointLabel: "K point",
+    noRecord: "No record yet",
+    recordReplay: "Record replay",
+    previous: "Previous",
+    next: "Next",
+    pages: "Hill pages",
+    selected: "Selected hill",
   },
 
   flags: {
@@ -531,6 +619,28 @@ export const messages: Messages = {
 
   settings: {
     title: "Settings",
+    sections: {
+      steering: "Steering",
+      picture: "Picture",
+      sound: "Sound",
+      results: "Results",
+      replays: "Replays",
+      game: "Game",
+    },
+    labels: {
+      sensitivity: "Sensitivity",
+      hints: "Hints",
+      shortcuts: (keys: readonly string[]) => `Keys ${keys.join(", ")}`,
+      soundSet: "Set",
+      precision: "Jump precision",
+      points: "Points for distance",
+      recent: "Recent jumps",
+      maxAge: "Remove after",
+      maxSize: "Space limit",
+      visits: "Count visits",
+      daysUnit: "days",
+    },
+    never: "never",
     language: "Language",
     languageAuto: "from the browser",
     languageFailed: "This language could not be downloaded. Reloading the page while online should help.",
@@ -544,10 +654,7 @@ export const messages: Messages = {
     sensitivityDown: "Less sensitive",
     sensitivityUp: "More sensitive",
     replays: {
-      group: "Replay settings",
       recent: (count) => (count === 0 ? "Save recent jumps: off" : `Save recent jumps: ${count}`),
-      maxAge: "Remove replays older than (days)",
-      maxSize: "Remove the oldest when replays take more than (MB)",
       recordsStay:
         "Both rules remove kept and loaded replays and recent jumps; age counts from the day of the jump. They do not remove hill records.",
       sliderOn: "Replay slider: on",
@@ -558,7 +665,7 @@ export const messages: Messages = {
       ghostNote:
         "In training, a see-through ghost jumps next to your jumper and repeats the hill record saved on this device.",
     },
-    sensitivity: "Sensitivity: ",
+    sensitivity: "Sensitivity ",
     scenery: "Time of day",
     sceneryName: { varied: "varied", day: "day", dusk: "dusk", night: "night" },
     weather: "Weather",
@@ -571,16 +678,15 @@ export const messages: Messages = {
     },
     soundOn: "Sound: on",
     soundOff: "Sound: off",
-    soundSet: "Sound set",
     soundSetName: { own: "new", original: "original" },
     originalNeedsDat: (loadButton) =>
-      `The original sounds are in the Dsj.dat file, which you can load in the main menu (“${loadButton}”). Without it the new ones play.`,
+      `The original sounds are in the Dsj.dat file, which you can load on the “More” screen (“${loadButton}”). Without it the new ones play.`,
     originalDatIncomplete: "The loaded Dsj.dat does not have all the original sounds. Without them the new ones play.",
     ownVolumeGroup: "Volume of the new sounds",
     originalVolumeGroup: "Volume of the original sounds",
     volumeDown: "Quieter",
     volumeUp: "Louder",
-    volume: (volume) => `Volume: ${volume}%`,
+    volume: (volume) => `Volume ${volume}%`,
     volumeTest: "Test volume",
     originalImprovedOn: "Improvements to original sounds: on",
     originalImprovedOff: "Improvements to original sounds: off",
@@ -594,28 +700,27 @@ export const messages: Messages = {
     fullscreenOff: "Full screen: off",
     vibrationOn: "Vibration: on",
     vibrationOff: "Vibration: off",
-    distancePrecision: "Distance precision",
     distancePrecisionName: { cm: "0.01 m", half: "0.5 m, as in DSJ2" },
     halfMetresNote:
       "Example: a jump of 100.37 m. At 0.01 m the jump bar and the competition table show 100.37 m, at 0.5 m they show 100.0 m. Records and the replay list always give centimetres.",
-    pointsRule: "Counting points",
     pointsRuleName: { centimetre: "to 1 cm", dsj2: "to 0.5 m, as in DSJ2" },
     pointsRuleNote:
       "Example: a jump of 100.37 m on a K90 hill. Counted to 1 cm, the distance gives 80.74 points; to 0.5 m, as in DSJ2, it gives 80.0 points. A competition under way keeps the way it started with.",
     countVisitsOn: "Count my visits: on",
     countVisitsOff: "Count my visits: off",
-    countVisitsNote:
-      "The change takes effect the next time the game loads. Details: “About the game”, section “Privacy”.",
+    countVisitsNote: "The change takes effect the next time the game loads. Details: “Privacy” on the “More” screen.",
     reportsOn: "Send error reports: on",
     reportsOff: "Send error reports: off",
     reportsNote:
-      "With it on, the game sends Sentry short reports of errors. The change takes effect at once. Details: “About the game”, section “Privacy”.",
+      "With it on, the game sends Sentry short reports of errors. The change takes effect at once. Details: “Privacy” on the “More” screen.",
     tiltRefused: "No permission for the motion sensor: you lean the jumper with your finger.",
     browserFullscreen: "The browser turned on this full screen. You can leave it with the F11 key.",
   },
 
   outfit: {
-    title: "Edit outfit colours",
+    title: "Outfit",
+    colourOf: (part: string) => `Colour: ${part}`,
+    savedNote: "The change is saved at once.",
     part: { pants: "Trousers", sleeves: "Sleeves", gloves: "Gloves", helmet: "Helmet", skis: "Skis" },
     swatch: [
       "black",
@@ -777,6 +882,7 @@ export const messages: Messages = {
 
   howTo: {
     title: "How to jump",
+    try: "Try it",
     steering: "Controls",
     steeringName: {
       mouse: "mouse and keyboard",
@@ -812,7 +918,6 @@ export const messages: Messages = {
         "You slide a thumb up and down anywhere on the screen, and the jumper leans. The thumb can stay there for the whole flight; you can also lift it and put it down again. One thumb on its own only leans in flight.",
       telemark: `${TELEMARK} You keep one thumb on the screen and, just above the ground, tap with the other thumb, ideally about 0.4 seconds before landing. A second tap with that thumb right after the first gives a narrow telemark; the longer the gap, the wider it gets.`,
     },
-    competitionTitle: "Competition",
     competition: [
       {
         title: "Event",
@@ -879,10 +984,15 @@ export const messages: Messages = {
     installing: "In|stalling…",
     installFailed: "The instal|lation failed: you can try once more.",
     check: {
-      button: "Check for updates",
+      normalLabel: (version: string) => `Check for updates: version ${version}`,
+      currentText: (version: string) => `${version}, up to date`,
+      currentLabel: (version: string) => `Check again: version ${version} is the latest`,
+      waitingText: (version: string | null) => (version === null ? "new version" : `new ${version}`),
+      waitingLabel: (version: string | null) =>
+        version === null
+          ? "Open: a new version of the game is available"
+          : `Open: a new version ${version} is available`,
       checking: "Checking…",
-      latest: "You have the latest version.",
-      close: "Close message",
       found: "A new version of the game is out. Downloading it.",
       downloadFailed: "The new version could not be downloaded: you can try later.",
       saving: "The game is still being stored.",
@@ -890,13 +1000,22 @@ export const messages: Messages = {
       unsaved: "The game is not stored yet: first “Try again”.",
       unavailable: "This browser does not allow checking.",
     },
+    updateDialog: {
+      title: "New version",
+      body: (current: string) => `You have ${current}. The game will load again. Saves, records and replays will stay.`,
+      installButton: "Update",
+      whatsNew: "What's new",
+      later: "Later",
+      close: "Close",
+    },
   },
 
   jumpScreen: {
     pause: "Pause and settings",
+    pauseTitle: "Pause",
     menuName: "Jump menu",
-    pauseKey: "ESC: MENU",
-    pauseKeyName: "ESC: MENU, pause and settings",
+    pauseKey: "esc: pause",
+    pauseKeyName: "esc: pause, pause and settings",
     canvas: (hillLabel, controls, contest = false, letters = true) => {
       const next = contest ? "continue" : "jump again";
       const how = {
@@ -908,18 +1027,20 @@ export const messages: Messages = {
       return `Jump on ${hillLabel}. ${how[controls]}`;
     },
     resume: "Back to the game",
+    continue: "Continue",
     held: (touch) => `Paused. A ${touch ? "tap" : "click"} continues the jump.`,
     resumeKey: " (Esc)",
-    again: "Jump again",
+    again: "Again",
     againKey: " (R)",
     watchKey: " (P)",
     keepKey: " (S)",
     changeHill: "Change hill",
-    exit: "Exit to main menu",
+    scenery: "Scenery",
+    exit: "Main menu",
     replay: {
       watch: "Watch last jump",
       speed: (speed) => `Speed: ${speed}`,
-      fromStart: "Watch from the start",
+      fromStart: "From start",
       end: "Back to jumping",
       resume: "Back to the replay",
       other: "Back to replays",
@@ -928,7 +1049,7 @@ export const messages: Messages = {
       notYet: "You can watch and keep a jump once the jumper stops in the outrun.",
       position: "Replay position",
       positionValue: (now, total) => `${now} s of ${total} s`,
-      positionShort: (now, total) => `${now} / ${total}\u00a0s`,
+      positionAt: (seconds) => `${seconds} s`,
       keptLast: "The last jump is kept on the “Replays” screen.",
       alreadyKept: "This jump is already kept.",
     },
@@ -940,8 +1061,10 @@ export const messages: Messages = {
     turnLandscape: "If you turn your phone sideways, there will be more room for the jump.",
     padKey: { left: "L", right: "R" },
     padName: (label, shown) => `${label}. ${shown.join(", ")}`,
-    leftPadHints: ["drag: lean"],
-    rightPadHints: ["L+R: takeoff", "R: telemark", "second R quickly: narrow telemark", "L+R in flight: two feet"],
+    leftPadHints: ["Lean", "slide your finger"],
+    rightPadHints: ["Land", "1: telemark, both pads: 2 feet"],
+    gatePadHint: "after takeoff",
+    startPad: "Start",
     leftPadTilt:
       "Left half of the screen: the first thumb on the screen is the left button, the second is the right one",
     leftPad: "Left button: start and takeoff; in flight, sliding up and down leans the jumper",
@@ -949,6 +1072,7 @@ export const messages: Messages = {
       "Right half of the screen: the first thumb on the screen is the left button, the second is the right one",
     rightPad:
       "Right button: takeoff together with the left; in flight a telemark, and together with the left a two-footed landing",
+    resumeJump: "Back to jump",
   },
 
   announcement: {
@@ -987,15 +1111,19 @@ export const messages: Messages = {
   hud: {
     playerName: "PLAYER 1",
     newRecord: "NEW RECORD ON THIS DEVICE!",
-    recordNew: (distance) => `NEW: ${distance} ｍ`,
-    recordOld: (distance) => `OLD: ${distance} ｍ`,
+    recordOld: (distance, author) =>
+      author !== undefined && author !== "" ? `OLD: ${distance} m, ${author}` : `OLD: ${distance} m`,
     recordSave: {
       saving: "SAVING...",
       saved: "SAVED",
       visit: "WILL BE LOST WHEN THE PAGE CLOSES",
       failed: "IT COULD NOT BE SAVED",
     },
+    startIn: (seconds) => `Start in ${seconds} s`,
     neededToLead: (points, distance) => `TO LEAD: ${points} ｐｔ (= ${distance} ｍ)`,
+    contestFirst: (distance, points) => `Jump 1: ${distance}, ${points}`,
+    contestSum: (points) => `Total ${points} pts`,
+    contestPlace: (place, jumps) => `Place ${place} after ${jumps} ${jumps === 1 ? "jump" : "jumps"}`,
     contestTotal: (points, place) => `${points} (${place})`,
     disqualified: (reason) => `DSQ: ${reason}`,
     distance: (distance) => `${distance}\u2009ｍ`,
@@ -1018,7 +1146,6 @@ export const messages: Messages = {
         replayMenu: "CLICK: MENU",
         nextJump: "CLICK: JUMP AGAIN   ESC: MENU",
         onward: "CLICK: CONTINUE   ESC: MENU",
-        replayReady: "P: WATCH · S: KEEP",
         start: "LEFT BUTTON: START",
         takeoff: "BOTH BUTTONS AT THE EDGE",
         lean: "MOUSE: LEAN",
@@ -1031,8 +1158,7 @@ export const messages: Messages = {
         replayMenu: "TAP THE PICTURE: MENU",
         nextJump: "L: JUMP AGAIN",
         onward: "L: CONTINUE",
-        replayReady: "IN THE MENU: WATCH OR KEEP THE JUMP",
-        start: "L: START",
+        start: "You can start",
         takeoff: "L+R AT THE EDGE: TAKEOFF",
         lean: "DRAG ON PAD L: LEAN",
         telemark: "R JUST ABOVE GROUND: TELEMARK",
@@ -1049,8 +1175,7 @@ export const messages: Messages = {
         replayMenu: "TAP THE PICTURE: MENU",
         nextJump: "TAP THE SCREEN: JUMP AGAIN",
         onward: "TAP THE SCREEN: CONTINUE",
-        replayReady: "IN THE MENU: WATCH OR KEEP THE JUMP",
-        start: "TAP THE SCREEN: START",
+        start: "You can start",
         takeoff: "TWO THUMBS AT THE EDGE: TAKEOFF",
         lean: "TILT THE PHONE: LEAN",
         telemark: "THUMB JUST ABOVE GROUND: TELEMARK",

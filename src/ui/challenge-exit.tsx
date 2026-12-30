@@ -40,7 +40,7 @@ export function ChallengeExit({ stage, onDone }: { stage: Stage; onDone: () => v
       <p className="note" id={costId}>
         {UI_TEXT.challenge.leave[stage]}
       </p>
-      <button type="button" className="pixel-button" aria-describedby={costId} onClick={onDone}>
+      <button type="button" className="row pixel-button" aria-describedby={costId} onClick={onDone}>
         {UI_TEXT.challenge.backToChallenge}
       </button>
     </>

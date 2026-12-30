@@ -4,7 +4,7 @@
  * however the words are divided.
  */
 
-const SOFT_HYPHEN = "­";
+export const SOFT_HYPHEN = String.fromCodePoint(0xad);
 const SPECIAL = /[.*+?^${}()|[\]\\]/g;
 
 /** The source of a pattern that matches `text` with a soft hyphen after any character and any kind of space. */

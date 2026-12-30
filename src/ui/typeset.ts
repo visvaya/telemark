@@ -1,5 +1,5 @@
 /** Written by number: as characters in the source they could not be told from nothing and from a space. */
-const SOFT_HYPHEN = String.fromCodePoint(0xad);
+export const SOFT_HYPHEN = String.fromCodePoint(0xad);
 const NO_BREAK_SPACE = String.fromCodePoint(0xa0);
 
 /**

@@ -14,6 +14,7 @@ import {
   press,
 } from "./support/app";
 import { CATALOGS } from "./support/catalogs";
+import { openMoreScreen } from "./support/pwa";
 import { expect, test } from "./support/fixtures";
 import { asSet } from "./support/typeset-text";
 
@@ -85,6 +86,7 @@ const CASES = [
 for (const { name, file, message } of CASES) {
   test(`${name} is refused in Polish and nothing is stored`, async ({ page, traits }) => {
     await openMenu(page);
+    await openMoreScreen(page);
     await page
       .locator('input[type="file"]')
       .setInputFiles({ name: file.name, mimeType: file.mimeType, buffer: Buffer.from(file.text, "utf8") });
@@ -113,6 +115,7 @@ test("a file the browser cannot read is told on every screen that reads one", as
   const input = page.locator('input[type="file"]');
 
   await openMenu(page);
+  await openMoreScreen(page);
   await input.setInputFiles(file);
   await expect(page.getByRole("status")).toHaveText(told);
   await expect(page.getByRole("status")).toHaveClass(/error/);
@@ -124,10 +127,10 @@ test("a file the browser cannot read is told on every screen that reads one", as
 
   await openMenu(page);
   await openCompetitionSetup(page, traits);
-  await page.getByLabel("Wczytaj zawody z pliku").setInputFiles({ ...file, name: "zawody.json" });
+  await page.getByLabel("Wczytaj z pliku").setInputFiles({ ...file, name: "zawody.json" });
   await expect(page.getByText(told)).toBeVisible();
   // The chosen file is let go, so choosing the same one again raises a change again.
-  await expect(page.getByLabel("Wczytaj zawody z pliku")).toHaveValue("");
+  await expect(page.getByLabel("Wczytaj z pliku")).toHaveValue("");
 });
 
 /** Stores a record as an earlier visit or another window would have left it, in the game's own schema. */
@@ -181,6 +184,10 @@ test("game files from an earlier visit that cannot be read are dropped, and the 
 
 /** The note of the dropped files must not come back with another language once it no longer holds. */
 async function expectNoUnreadableNoteInGerman(page: Page): Promise<void> {
+  if (!(await page.getByRole("heading", { name: TEXT.menuHeading }).isVisible())) {
+    await button(page, TEXT.back).click();
+    await expect(page.getByRole("heading", { name: TEXT.menuHeading })).toBeVisible();
+  }
   await page.getByRole("combobox", { name: pl.settings.language, exact: true }).selectOption("de");
   await expect(button(page, de.menu.settings)).toBeVisible();
   await expect(page.getByText(de.gameFiles.unreadable)).toHaveCount(0);
@@ -192,6 +199,7 @@ test("the note of unreadable stored files is gone for good once good files are l
   await storeGameFiles(page, { exe: [77, 90, 0, 0, 1, 2, 3] });
   await openMenu(page);
   await expect(page.getByRole("status")).toHaveText(UNREADABLE_GAME_FILE);
+  await openMoreScreen(page);
   await page.locator('input[type="file"]').setInputFiles(chosenFile("Dsj.exe", standInExe(105)));
   await expect.poll(() => storedGameFiles(page)).toEqual(["exe"]);
   await expect(page.getByText(UNREADABLE_GAME_FILE)).toHaveCount(0);
@@ -204,6 +212,7 @@ test("the note of unreadable stored files is gone for good once the files are fo
   await storeGameFiles(page, { exe: [77, 90, 0, 0, 1, 2, 3], dat: standInDat(1) });
   await openMenu(page);
   await expect(page.getByRole("status")).toHaveText(UNREADABLE_GAME_FILE);
+  await openMoreScreen(page);
   await press(button(page, FORGET_FILES), traits);
   await expect(page.getByRole("status")).toHaveText(FORGOTTEN);
   await expectNoUnreadableNoteInGerman(page);
@@ -226,6 +235,7 @@ const chosenFile = (name: string, bytes: number[]) => ({
 
 test("choosing Dsj.exe alone keeps the Dsj.dat another window stored meanwhile", async ({ page }) => {
   await openMenu(page);
+  await openMoreScreen(page);
   const input = page.locator('input[type="file"]');
   await input.setInputFiles([chosenFile("Dsj.exe", standInExe(105)), chosenFile("Dsj.dat", standInDat(1))]);
   await expect.poll(() => storedGameFiles(page)).toEqual(["exe", "dat"]);
@@ -242,6 +252,7 @@ test("a Dsj.dat kept without a Dsj.exe is listed by its own name and can be remo
   await storeGameFiles(page, { exe: [77, 90, 0, 0, 1, 2, 3], dat: standInDat(1) });
   await openMenu(page);
   await expect(page.getByRole("status")).toHaveText(UNREADABLE_GAME_FILE);
+  await openMoreScreen(page);
   const listed = page.getByText("Pliki (Dsj.dat) zapamiętane w tej przeglądarce.", { exact: true });
   await expect(listed).toBeVisible();
 
@@ -252,6 +263,7 @@ test("a Dsj.dat kept without a Dsj.exe is listed by its own name and can be remo
 
 test("hills of a Dsj.exe another window forgot go once this window takes in a lone Dsj.dat", async ({ page }) => {
   await openMenu(page);
+  await openMoreScreen(page);
   const input = page.locator('input[type="file"]');
   await input.setInputFiles([chosenFile("Dsj.exe", standInExe(105)), chosenFile("Dsj.dat", standInDat(1))]);
   await expect(page.getByText(/Skocznie z DSJ2: 1\./)).toBeVisible();
@@ -299,6 +311,7 @@ const holdGameFiles = (page: Page) =>
 
 test("files removed while newly chosen ones are still being read do not come back", async ({ page, traits }) => {
   await openMenu(page);
+  await openMoreScreen(page);
   const input = page.locator('input[type="file"]');
   await input.setInputFiles([chosenFile("Dsj.exe", standInExe(105)), chosenFile("Dsj.dat", standInDat(1))]);
   await expect.poll(() => storedGameFiles(page)).toEqual(["exe", "dat"]);
@@ -318,6 +331,7 @@ test("files removed while newly chosen ones are still being read do not come bac
 
 test("a removal the browser refuses is told rather than claimed", async ({ page, traits }) => {
   await openMenu(page);
+  await openMoreScreen(page);
   await page.locator('input[type="file"]').setInputFiles(chosenFile("Dsj.exe", standInExe(105)));
   await expect.poll(() => storedGameFiles(page)).toEqual(["exe"]);
 

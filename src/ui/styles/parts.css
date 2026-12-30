@@ -1,0 +1,338 @@
+/*
+ * The shared parts of the screens: choice rows, the main action with the cursor frame, check boxes, folding
+ * headings, fields, steppers and lists to choose from.
+ */
+:is(.screen-frame, .pause-panel, .replay-controls) h2,
+:is(.screen-frame, .pause-panel, .replay-controls) h3 {
+  margin: 0;
+  overflow-wrap: anywhere;
+  color: var(--tone-white);
+  font-palette: --tone-white;
+  font-family: var(--font-screen);
+  font-size: var(--section-size);
+  font-weight: 400;
+  line-height: 1.25;
+}
+
+:is(.screen-frame, .pause-panel, .replay-controls) legend,
+:is(.screen-frame, .pause-panel, .replay-controls) dt {
+  color: var(--tone-white);
+  font-palette: --tone-white;
+  font-family: var(--font-screen);
+  font-weight: 400;
+}
+
+:is(.screen-frame, .pause-panel, .replay-controls) .note {
+  max-width: 760px;
+  font-family: var(--font-body);
+  font-size: var(--body-size);
+  line-height: var(--body-line);
+  letter-spacing: 0;
+  color: var(--tone-grey);
+}
+
+:is(.screen-frame, .pause-panel, .replay-controls) .error {
+  color: var(--danger);
+}
+
+/* The menu column fills the content width; its rows carry the value of a choice on the same line. */
+:is(.screen-frame, .pause-panel, .replay-controls) .menu {
+  max-width: none;
+}
+
+:is(.screen-frame, .pause-panel, .replay-controls) .contest-hill-group .settings-check {
+  color: var(--tone-yellow);
+  font-palette: --tone-yellow;
+  font-size: var(--row-second-size);
+}
+
+/* A choice is a text row whose cursor frame stands outside the content edge. The selector is wrapped in
+   :where so that a class of the screen itself, such as a chosen level or a replay's keep button, wins. */
+:is(.screen-frame, .pause-panel, .replay-controls) .row {
+  line-height: 1.25;
+}
+
+:where(.screen-frame, .pause-panel, .replay-controls) .row {
+  box-sizing: border-box;
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+  width: calc(100% + 2 * var(--row-outset));
+  min-height: var(--row-min-h);
+  margin: 0 calc(-1 * var(--row-outset));
+  padding: 4px var(--row-pad);
+  border: var(--cursor-frame) solid transparent;
+  border-radius: 0;
+  background: transparent;
+  color: var(--tone-yellow);
+  font-palette: --tone-yellow;
+  font-family: var(--font-screen);
+  font-size: var(--row-size);
+  font-weight: 400;
+  letter-spacing: 0;
+  text-align: left;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+  /* Rows keep their place when pressed, over base.css's sinking button. */
+  translate: none !important;
+}
+
+/* The menu on a computer is a step larger than the other rows. */
+:is(.screen-frame, .pause-panel, .replay-controls) .menu > .row {
+  min-height: var(--menu-row-min-h);
+}
+
+@media (max-width: 359px), (min-width: 1100px) {
+  :is(.screen-frame, .pause-panel, .replay-controls) .menu > .row {
+    font-size: var(--menu-row-size);
+  }
+}
+
+:is(.screen-frame, .pause-panel, .replay-controls) .row.small-button {
+  font-size: var(--row-second-size);
+}
+
+:is(.screen-frame, .pause-panel, .replay-controls) .row > .row-main,
+:is(.screen-frame, .pause-panel, .replay-controls) .row-main {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+:is(.screen-frame, .pause-panel, .replay-controls) .row-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+:is(.screen-frame, .pause-panel, .replay-controls) .row > .row-second,
+:is(.screen-frame, .pause-panel, .replay-controls) .row-second {
+  font-size: var(--row-second-size);
+  line-height: 1.25;
+  color: var(--tone-grey);
+  font-palette: --tone-grey;
+}
+
+:is(.screen-frame, .pause-panel, .replay-controls) .row-value {
+  flex: none;
+  min-width: 0;
+  margin-left: auto;
+  text-align: right;
+  overflow-wrap: anywhere;
+  font-size: var(--row-second-size);
+  line-height: 1.25;
+  color: var(--tone-white);
+  font-palette: --tone-white;
+}
+
+/* One cursor-coloured frame on the screen: the main action, or the element the keyboard has moved the focus to. */
+:is(.screen-frame, .pause-panel, .replay-controls) .row.main-action,
+:is(.screen-frame, .pause-panel, .replay-controls) .main-action {
+  border-color: var(--tone-cursor);
+}
+
+:is(.screen-frame, .pause-panel, .replay-controls) .row:focus-visible,
+:is(.screen-frame, .pause-panel, .replay-controls) .file-label:focus-within,
+:is(.screen-frame, .pause-panel, .replay-controls) .row-select:focus-within {
+  border-color: var(--tone-cursor);
+  color: var(--tone-white);
+  font-palette: --tone-white;
+  outline: none;
+}
+
+@supports selector(:has(*)) {
+  /* A list in a row shows the frame only for the keyboard, not after a press by mouse or finger. */
+  :is(.screen-frame, .pause-panel, .replay-controls) .row-select:not(:has(select:focus-visible)) {
+    border-color: transparent;
+  }
+}
+
+:is(.screen-frame, .pause-panel, .replay-controls) .row[aria-disabled="true"] {
+  color: var(--tone-unavailable);
+  font-palette: --tone-unavailable;
+  cursor: default;
+}
+
+@media (hover: hover) {
+  :is(.screen-frame, .pause-panel, .replay-controls) .row:not([aria-disabled="true"]):hover,
+  :is(.screen-frame, .pause-panel, .replay-controls) .row:not([aria-disabled="true"]):focus-visible {
+    color: var(--tone-white);
+    font-palette: --tone-white;
+  }
+
+  :is(.screen-frame, .pause-panel, .replay-controls) .row.main-action:not([aria-disabled="true"]):hover {
+    color: var(--tone-white);
+    font-palette: --tone-white;
+  }
+}
+
+@supports selector(:has(*)) {
+  /* A row with a second line keeps the taller height. */
+  :is(.screen-frame, .pause-panel, .replay-controls) .row:has(.row-second) {
+    min-height: var(--row-second-min-h);
+  }
+
+  /* With the keyboard the cursor frame leaves the main action for whatever else has the focus. */
+  :is(.screen-frame, .pause-panel, .replay-controls):has(:focus-visible)
+    .main-action:not(:focus-visible):not(:focus-within) {
+    border-color: transparent;
+  }
+
+  :is(.screen-frame, .pause-panel, .replay-controls) .settings-check:has(input:focus-visible) {
+    border-color: var(--tone-cursor);
+  }
+
+  :is(.screen-frame, .pause-panel, .replay-controls) .settings-check:has(input:focus-visible) input[type="checkbox"] {
+    outline: none;
+  }
+}
+
+:is(.screen-frame, .pause-panel, .replay-controls) .row-select {
+  position: relative;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: calc(100% + 2 * var(--row-outset));
+  min-height: var(--row-min-h);
+  margin: 0 calc(-1 * var(--row-outset));
+  padding: 4px var(--row-pad);
+  border: var(--cursor-frame) solid transparent;
+  color: var(--tone-yellow);
+  font-palette: --tone-yellow;
+  font-family: var(--font-screen);
+  font-size: var(--row-size);
+  line-height: 1.25;
+  cursor: pointer;
+}
+
+:is(.screen-frame, .pause-panel, .replay-controls) .row-select-label {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+:is(.screen-frame, .pause-panel, .replay-controls) .row-select select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+/* Check box: a square with a yellow square inside when on. */
+:is(.screen-frame, .pause-panel, .replay-controls) .settings-check {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: calc(100% + 2 * var(--row-outset));
+  min-height: var(--row-min-h);
+  margin: 0 calc(-1 * var(--row-outset));
+  padding: 4px var(--row-pad);
+  border: var(--cursor-frame) solid transparent;
+  color: var(--tone-yellow);
+  font-palette: --tone-yellow;
+  font-family: var(--font-screen);
+  font-size: var(--row-size);
+  font-weight: 400;
+  line-height: 1.25;
+  cursor: pointer;
+}
+
+:is(.screen-frame, .pause-panel, .replay-controls) .settings-check input[type="checkbox"] {
+  appearance: none;
+  flex: none;
+  display: grid;
+  place-content: center;
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  font: inherit;
+  background: var(--panel);
+  border: 3px solid var(--frame);
+  border-radius: 0;
+  cursor: pointer;
+}
+
+:is(.screen-frame, .pause-panel, .replay-controls) .settings-check input[type="checkbox"]::before {
+  content: "";
+  width: 12px;
+  height: 12px;
+  background: var(--tone-yellow);
+  visibility: hidden;
+}
+
+:is(.screen-frame, .pause-panel, .replay-controls) .settings-check input[type="checkbox"]:checked::before {
+  visibility: visible;
+}
+
+:is(.screen-frame, .pause-panel, .replay-controls) .settings-check:focus-within {
+  border-color: var(--tone-cursor);
+}
+
+:is(.screen-frame, .pause-panel, .replay-controls) .settings-check input[type="checkbox"]:focus-visible {
+  outline: none;
+  border-color: var(--frame);
+}
+
+@supports selector(:has(*)) {
+  :is(.screen-frame, .pause-panel, .replay-controls) .settings-check:focus-within {
+    border-color: transparent;
+  }
+
+  :is(.screen-frame, .pause-panel, .replay-controls) .settings-check:has(input:focus-visible) {
+    border-color: var(--tone-cursor);
+  }
+}
+
+:is(.screen-frame, .pause-panel, .replay-controls)
+  .settings-check
+  input[type="checkbox"][aria-disabled="true"]::before {
+  background: var(--tone-unavailable);
+}
+
+@media (hover: hover) {
+  :is(.screen-frame, .pause-panel, .replay-controls) .settings-check:hover {
+    color: var(--tone-white);
+    font-palette: --tone-white;
+  }
+}
+
+/* Folding heading: yellow text with an arrow, and a white count at the right end. */
+:is(.screen-frame, .pause-panel, .replay-controls) .fold-heading {
+  margin: 0;
+}
+
+:is(.screen-frame, .pause-panel, .replay-controls) .fold-heading .row {
+  font-size: inherit;
+}
+
+:is(.screen-frame, .pause-panel, .replay-controls) .fold-heading-label {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+:is(.screen-frame, .pause-panel, .replay-controls) .fold-marker {
+  flex: none;
+  width: 21px;
+  height: 21px;
+  margin-right: 9px;
+  background: transparent;
+  clip-path: none;
+  color: inherit;
+}
+
+:is(.screen-frame, .pause-panel, .replay-controls) .fold-heading .row-value {
+  font-size: var(--row-second-size);
+}

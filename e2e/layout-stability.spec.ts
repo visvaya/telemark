@@ -2,6 +2,7 @@ import type { Page, TestInfo } from "@playwright/test";
 import {
   button,
   closeJumpControls,
+  openMenu,
   jumpCanvas,
   list,
   openJumpControls,
@@ -67,7 +68,7 @@ test("settings and the pause controls do not move the picture or the main contro
 
   await openJumpControls(page, traits);
   await press(button(page, TEXT.sound), traits);
-  await expect(button(page, TEXT.sound)).toHaveText("Dźwięk: wył.");
+  await expect(button(page, TEXT.sound)).toHaveText("Dźwięk wyłączony");
   await list(page, TEXT.scenery).selectOption("day");
   await expect(list(page, TEXT.scenery)).toHaveValue("day");
   await closeJumpControls(page, traits);
@@ -131,4 +132,33 @@ test("the first screen is already drawn in the web fonts, which are not fetched 
 
   expect(shift.px, `${shift.what} moved on the menu`).toBeLessThanOrEqual(LAYOUT_SLACK_PX);
   expect(fontRequests, "fonts fetched as separate files").toEqual([]);
+});
+
+// A message that appears under the rows of the menu (a warning, the hint after quit) must not move them.
+test.describe("a note shown under the menu", () => {
+  test.use({
+    expectedProblems: /Failed to load resource|net::ERR_FAILED|Importing a module script|dynamically imported module/,
+  });
+
+  test("a language that cannot be fetched does not move the rows", async ({ page }, testInfo) => {
+    await page.route(/\/assets\/fi-[^/]+\.js$/, (route) => route.abort());
+    await openMenu(page);
+    const before = await menuPositions(page);
+    await page.getByRole("combobox", { name: "Język", exact: true }).selectOption("fi");
+    await expect(page.getByText(/Nie udało się pobrać tego języka/)).toBeVisible();
+    const shift = largestShift(before, await menuPositions(page));
+    report(testInfo, "a language that could not be fetched", shift);
+    expect(shift.px, `${shift.what} moved`).toBeLessThanOrEqual(LAYOUT_SLACK_PX);
+  });
+
+  test("the hint after quit does not move the rows", async ({ page, traits }, testInfo) => {
+    test.skip(!traits.desktop, "the item to quit is on a computer only");
+    await openMenu(page);
+    const before = await menuPositions(page);
+    await press(button(page, "Wyłącz grę"), traits);
+    await expect(page.locator(".quit-note")).toBeVisible();
+    const shift = largestShift(before, await menuPositions(page));
+    report(testInfo, "the hint after quit", shift);
+    expect(shift.px, `${shift.what} moved`).toBeLessThanOrEqual(LAYOUT_SLACK_PX);
+  });
 });

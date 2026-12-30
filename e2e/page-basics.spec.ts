@@ -1,4 +1,5 @@
-import { button, onEveryScreen, openHillList, openMenu, press, TEXT } from "./support/app";
+import { button, onEveryScreen, openHillList, openMenu, openMore, press, TEXT } from "./support/app";
+import { CATALOGS } from "./support/catalogs";
 import { expect, test } from "./support/fixtures";
 import { boxOf, LAYOUT_SLACK_PX } from "./support/geometry";
 
@@ -6,14 +7,16 @@ const TITLES: Readonly<Record<string, string>> = {
   menu: "Telemark",
   outfit: "Strój · Telemark",
   "how to jump": "Jak skakać · Telemark",
+  more: "Więcej · Telemark",
   install: "Gra jako aplikacja · Telemark",
   about: "O grze · Telemark",
+  privacy: "Prywatność · Telemark",
   settings: "Ustawienia · Telemark",
   replays: "Powtórki · Telemark",
   "daily challenge": "Wyzwanie dnia · Telemark",
   "hill list": "Wybór skoczni · Telemark",
   jump: "Skok: Ćwiczebna K90 · Telemark",
-  "competition setup": "Zawody · Telemark",
+  "competition setup": "Indywidualne · Telemark",
   "competition board": "Zawody: Ćwiczebna K90 · Telemark",
   // Opening the controls of the jump screen does not change where the player is.
   "jump with the controls open": "Skok: Ćwiczebna K90 · Telemark",
@@ -40,15 +43,17 @@ test("each screen has its own title and the page background is set on the root e
       titles.get("menu"),
       titles.get("outfit"),
       titles.get("how to jump"),
+      titles.get("more"),
       titles.get("install"),
       titles.get("about"),
+      titles.get("privacy"),
       titles.get("settings"),
       titles.get("hill list"),
       titles.get("jump"),
       titles.get("competition setup"),
       titles.get("competition board"),
     ]).size,
-  ).toBe(10);
+  ).toBe(12);
 });
 
 // A window too short for the menu and for the hill list, so that both scroll on every device profile. The hill
@@ -61,10 +66,12 @@ test("a screen opens at its top, whatever the scroll position of the one before"
   viewport,
 }) => {
   await page.setViewportSize({ width: (viewport ?? { width: 0 }).width, height: SHORT_WINDOW_HEIGHT_PX });
-  const scrolledBy = (): Promise<number> => page.evaluate(() => window.scrollY);
+  const scrolledBy = (): Promise<number> =>
+    page.evaluate(() => document.querySelector(".screen-frame .screen")?.scrollTop ?? 0);
   const scrollToEnd = (): Promise<void> =>
     page.evaluate(() => {
-      window.scrollTo(0, document.documentElement.scrollHeight);
+      const screen = document.querySelector(".screen-frame .screen");
+      if (screen) screen.scrollTop = screen.scrollHeight;
     });
   const title = page.getByRole("heading", { name: "Telemark" });
 
@@ -86,14 +93,23 @@ test("a screen opens at its top, whatever the scroll position of the one before"
   );
 });
 
-test("the foot of the main menu links to the source code in a new tab", async ({ page }) => {
+test("the screen More links to the source code in a new tab", async ({ page, traits }) => {
   await openMenu(page);
-  // The new tab is said in the link's own text.
-  const link = page.getByRole("link", { name: "Kod źródłowy na GitHubie (nowa karta)" });
+  await openMore(page, traits);
+  // The new tab is said in the link's own name.
+  const link = page.getByRole("link", {
+    name: "Kod źródłowy GitHub: Kod źródłowy na GitHubie, otwiera się w przeglądarce",
+  });
   await expect(link).toHaveAttribute("href", "https://github.com/visvaya/telemark");
   // A new tab, which gets neither this page's window nor its address.
   await expect(link).toHaveAttribute("target", "_blank");
   await expect(link).toHaveAttribute("rel", "noopener noreferrer");
+  const site = page.getByRole("link", {
+    name: "DSJ2 mediamond.fi: Deluxe Ski Jump 2, strona Mediamond, otwiera się w przeglądarce",
+  });
+  await expect(site).toHaveAttribute("href", "https://www.mediamond.fi/dsj2/");
+  await expect(site).toHaveAttribute("target", "_blank");
+  await expect(site).toHaveAttribute("rel", "noopener noreferrer");
 });
 
 test("the screen about the application tells the room the game takes and how to remove it", async ({
@@ -101,6 +117,7 @@ test("the screen about the application tells the room the game takes and how to 
   traits,
 }) => {
   await openMenu(page);
+  await openMore(page, traits);
   await press(button(page, TEXT.install), traits);
   await expect(page.getByRole("heading", { name: "Miejsce na urządzeniu" })).toBeVisible();
   // Every engine of the matrix either counts the bytes or says it does not; the count never stays pending.
@@ -125,4 +142,17 @@ test.describe("without scripts", () => {
     await page.waitForTimeout(2000);
     await expect(page.locator("#root .boot-note")).toBeHidden();
   });
+});
+
+test("the menu names the hill of the day and More tells what the screen is", async ({ page, traits }) => {
+  await openMenu(page);
+  const bar = page.locator(".screen-bar");
+  await expect(bar).toContainText("Skocznia dnia");
+  await expect(bar).toContainText(/K\d+/);
+  await openMore(page, traits);
+  await expect(page.locator(".screen-bar")).toContainText("Wersja");
+  await expect(page.locator(".screen-bar")).toContainText(/\d+\.\d+\.\d+/);
+  const { more } = CATALOGS.pl;
+  await expect(page.getByText(more.filesHelp)).toBeVisible();
+  await expect(page.getByText(more.homage)).toBeVisible();
 });

@@ -14,6 +14,7 @@ import {
   openOutfit,
   press,
   SAVE_KEY,
+  settingSwitch,
   storedSave,
   TEXT,
 } from "./support/app";
@@ -68,7 +69,7 @@ test("sound starts when the jump screen opens and the sound switch silences it",
 
   await openJumpControls(page, traits);
   await press(button(page, TEXT.sound), traits);
-  await expect(button(page, TEXT.sound)).toHaveText("Dźwięk: wył.");
+  await expect(button(page, TEXT.sound)).toHaveText("Dźwięk wyłączony");
   await closeJumpControls(page, traits);
   // Behind the menu the wind is hushed anyway, so it is given time to come back before the silence counts.
   // oxlint-disable-next-line playwright/no-wait-for-timeout -- the point is that no sound starts in this time
@@ -94,7 +95,7 @@ test("with sound switched off in the saved settings a new visit stays silent", a
   await openJumpFromStart(page, traits);
   await openJumpControls(page, traits);
   await press(button(page, TEXT.sound), traits);
-  await expect(button(page, TEXT.sound)).toHaveText("Dźwięk: wył.");
+  await expect(button(page, TEXT.sound)).toHaveText("Dźwięk wyłączony");
 
   await openJumpFromStart(page, traits);
   await firstGesture(page, traits);
@@ -206,7 +207,7 @@ test("the phone is told that a jump belongs to a competition", async ({ page, tr
  * constant of 1/128 that is not heard, under this level, while the tones at 100% are far above it.
  */
 const VOLUME_ZERO_LEVEL = 0.01;
-const SOUND_SET = "Dźwięki";
+const SETTING_SOUND_SET = "Zestaw";
 
 /** Leaves the gate with the device's own way of steering. */
 async function startJump(page: Page, traits: DeviceTraits): Promise<void> {
@@ -225,7 +226,7 @@ test("the original's sounds play the jump once its Dsj.dat is loaded and they ar
   await loadToneDat(page);
 
   await press(button(page, TEXT.settings), traits);
-  const sounds = list(page, SOUND_SET);
+  const sounds = list(page, SETTING_SOUND_SET);
   await expect(sounds).toHaveValue("own");
   // The own set made silent leaves the original's sounds as loud as they are set.
   for (let step = 0; step < 10; step++) await press(button(page, "Ciszej"), traits);
@@ -234,21 +235,23 @@ test("the original's sounds play the jump once its Dsj.dat is loaded and they ar
   await sounds.focus();
   await sounds.selectOption({ label: "oryginalne" });
   const volume = page.getByRole("group", { name: "Głośność oryginalnych dźwięków" });
-  await expect(volume).toContainText("Głośność: 100%");
+  await expect(volume).toContainText("Głośność 100%");
   // The button plays the sound of the gate at the volume chosen: nothing at 0%, loud at 100%.
   for (let step = 0; step < 10; step++) await press(button(page, "Ciszej"), traits);
-  await expect(volume).toContainText("Głośność: 0%");
+  await expect(volume).toContainText("Głośność 0%");
   await press(button(page, "Sprawdź głośność"), traits);
   // oxlint-disable-next-line playwright/no-wait-for-timeout -- the point is that no sound starts in this time
   await page.waitForTimeout(SETTLE_MS);
   expect((await audioState(page)).level).toBeLessThan(VOLUME_ZERO_LEVEL);
   for (let step = 0; step < 10; step++) await press(button(page, "Głośniej"), traits);
-  await expect(volume).toContainText("Głośność: 100%");
+  await expect(volume).toContainText("Głośność 100%");
   await press(button(page, "Sprawdź głośność"), traits);
   await expect.poll(level(page)).toBeGreaterThan(ORIGINAL_LEVEL);
   // The improvements are on until the player asks for exactly what the original plays.
-  await press(button(page, "Ulepszenia oryginalnych dźwięków: wł."), traits);
-  await expect(button(page, "Ulepszenia oryginalnych dźwięków: wył.")).toBeVisible();
+  const improvements = settingSwitch(page, "Ulepszenia oryginalnych dźwięków");
+  await expect(improvements).toBeChecked();
+  await press(improvements, traits);
+  await expect(improvements).not.toBeChecked();
 
   await backToMenu(page, traits);
   await openHillList(page, traits);
@@ -277,7 +280,7 @@ test("with the original's sounds chosen, the menus sound under the pointer and n
   await press(button(page, TEXT.settings), traits);
   await expect.poll(level(page)).toBeGreaterThan(AUDIBLE_LEVEL);
   await expect.poll(level(page)).toBeLessThan(SILENT_LEVEL);
-  await list(page, SOUND_SET).selectOption({ label: "oryginalne" });
+  await list(page, SETTING_SOUND_SET).selectOption({ label: "oryginalne" });
 
   // The click sounds on although it leads to another screen.
   await press(button(page, TEXT.back), traits);
@@ -289,7 +292,7 @@ test("with the original's sounds chosen, the menus sound under the pointer and n
   await page.mouse.move(0, 0);
   await button(page, TEXT.settings).focus();
   await page.keyboard.press("Enter");
-  await expect(list(page, SOUND_SET)).toBeVisible();
+  await expect(list(page, SETTING_SOUND_SET)).toBeVisible();
   // oxlint-disable-next-line playwright/no-wait-for-timeout -- the point is that no sound starts in this time
   await page.waitForTimeout(SETTLE_MS);
   expect((await audioState(page)).level).toBeLessThan(SILENT_LEVEL);
@@ -314,10 +317,10 @@ test("the volume is changed by keyboard in the menu of the jump, at once", async
 
   await openJumpControls(page, traits);
   const volume = page.getByRole("group", { name: "Głośność nowych dźwięków" });
-  await expect(volume).toContainText("Głośność: 100%");
+  await expect(volume).toContainText("Głośność 100%");
   await button(page, "Ciszej").focus();
   for (let step = 0; step < 10; step++) await page.keyboard.press(step % 2 === 0 ? "Enter" : "Space");
-  await expect(volume).toContainText("Głośność: 0%");
+  await expect(volume).toContainText("Głośność 0%");
 
   await closeJumpControls(page, traits);
   // Behind the menu the wind is hushed anyway, so it is given time to come back before the silence counts.
@@ -327,7 +330,7 @@ test("the volume is changed by keyboard in the menu of the jump, at once", async
   await openJumpControls(page, traits);
   await button(page, "Głośniej").focus();
   for (let step = 0; step < 10; step++) await page.keyboard.press("Enter");
-  await expect(volume).toContainText("Głośność: 100%");
+  await expect(volume).toContainText("Głośność 100%");
   // The wind is hushed behind the open menu, so what is heard is the test.
   await expect.poll(level(page)).toBeLessThan(SILENT_LEVEL);
   await button(page, "Sprawdź głośność").press("Enter");
@@ -345,14 +348,14 @@ test("the own sounds have a volume of their own, heard with its test button and 
   await openMenu(page);
   await press(button(page, TEXT.settings), traits);
   const volume = page.getByRole("group", { name: "Głośność nowych dźwięków" });
-  await expect(volume).toContainText("Głośność: 100%");
+  await expect(volume).toContainText("Głośność 100%");
   await expect.poll(level(page)).toBeLessThan(SILENT_LEVEL);
   // With the keyboard, which no menu click sounds for, so what is heard is the test.
   await button(page, "Sprawdź głośność").press("Enter");
   await expect.poll(level(page)).toBeGreaterThan(AUDIBLE_LEVEL);
 
   for (let step = 0; step < 10; step++) await press(button(page, "Ciszej"), traits);
-  await expect(volume).toContainText("Głośność: 0%");
+  await expect(volume).toContainText("Głośność 0%");
   await expect.poll(level(page)).toBeLessThan(SILENT_LEVEL);
   await button(page, "Sprawdź głośność").press("Enter");
   // oxlint-disable-next-line playwright/no-wait-for-timeout -- the point is that no sound starts in this time
@@ -371,8 +374,9 @@ test("a menu item sounds under the mouse again once the sound is switched off an
   await installAudioProbe(page);
   await openMenu(page);
   await press(button(page, TEXT.settings), traits);
-  await press(button(page, TEXT.sound), traits);
-  await press(button(page, TEXT.sound), traits);
+  const soundSwitch = settingSwitch(page, "Dźwięk");
+  await press(soundSwitch, traits);
+  await press(soundSwitch, traits);
   // A hover makes no sound until the new context runs.
   await expect.poll(async () => (await audioState(page)).running).toBe(1);
   await expect.poll(level(page)).toBeLessThan(SILENT_LEVEL);
@@ -397,7 +401,7 @@ test("with the original's sounds chosen, the menu items sound when the mouse com
   await openMenu(page);
   await loadToneDat(page);
   await press(button(page, TEXT.settings), traits);
-  await list(page, SOUND_SET).selectOption({ label: "oryginalne" });
+  await list(page, SETTING_SOUND_SET).selectOption({ label: "oryginalne" });
   await page.keyboard.press("Shift");
   // No hover sounds while a click does, and the clock that tells starts late after the first click.
   await expect.poll(() => audioClock(page)).toBeGreaterThan(0.5);
@@ -440,7 +444,7 @@ test("without the Dsj.dat the choice of the original's sounds is kept and the ow
   await installAudioProbe(page);
   await openMenu(page);
   await press(button(page, TEXT.settings), traits);
-  const sounds = list(page, SOUND_SET);
+  const sounds = list(page, SETTING_SOUND_SET);
   await expect(sounds).toHaveValue("original");
   await expect(sounds.locator("option", { hasText: "oryginalne" })).toBeDisabled();
   await expect(sounds).toHaveAccessibleDescription(/^Oryginalne dźwięki są w pliku Dsj.dat/);

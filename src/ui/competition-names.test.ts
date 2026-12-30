@@ -12,7 +12,6 @@ import {
   competitorOutfit,
   competitorRecordHolder,
   rivalsOf,
-  tableShortNames,
   teamCountry,
   teamName,
 } from "./competition-names";
@@ -22,11 +21,10 @@ const CATALOGS = import.meta.glob<{ messages: Messages }>("../text/locales/*.ts"
 const record = { form1: 0, form2: 0, talent1: 0, talent2: 0, level: 2 };
 
 describe("competitor names", () => {
-  it("shorten a computer jumper to the initial and the surname, and keep a player's name", () => {
+  it("name a computer jumper in full and a player by number", () => {
     expect(competitorName({ kind: "cpu", slot: 3, record }, RIVALS)).toBe("Kenji Morioka");
-    expect(tableShortNames([{ kind: "cpu", slot: 3, record }], RIVALS)[0]).toBe("K. Morioka");
-    expect(tableShortNames([{ kind: "cpu", slot: 0, record }], RIVALS)[0]).toBe("A. Lehtovaara");
-    expect(tableShortNames([{ kind: "player", slot: 1 }], RIVALS)[0]).toBe("Gracz 2");
+    expect(competitorName({ kind: "cpu", slot: 0, record }, RIVALS)).toBe("Aatu Lehtovaara");
+    expect(competitorName({ kind: "player", slot: 1 }, RIVALS)).toBe("Gracz 2");
   });
 
   it("keep a record under a name, or under the number of a player who has none", () => {
@@ -70,12 +68,10 @@ describe("custom team and competitor names and colours", () => {
     expect(teamName(1, teams)).toBe("Orły");
     expect(teamCountry(1)).toBe("FI");
     expect(competitorName({ kind: "cpu", slot: 4, record: cpuRecord }, TEAM_RIVALS, teams)).toBe("Bolek");
-    expect(tableShortNames([{ kind: "cpu", slot: 4, record: cpuRecord }], TEAM_RIVALS, teams)[0]).toBe("Bolek");
     expect(competitorName({ kind: "player", slot: 0 }, TEAM_RIVALS, teams)).toBe("Ala");
-    expect(tableShortNames([{ kind: "player", slot: 0 }], TEAM_RIVALS, teams)[0]).toBe("Ala");
-    // A computer jumper's own name of two words shortens where room is short.
+    // A computer jumper's own name of two words shortens in a record.
     const twoWords = teamsWithMemberName(teams, { slot: 2, member: 1 }, "Jan Kowalski");
-    expect(tableShortNames([{ kind: "cpu", slot: 9, record: cpuRecord }], TEAM_RIVALS, twoWords)[0]).toBe(
+    expect(competitorRecordHolder({ kind: "cpu", slot: 9, record: cpuRecord }, TEAM_RIVALS, twoWords)).toBe(
       "J. Kowalski",
     );
     // Without an edited name the default stays.
@@ -144,7 +140,6 @@ describe("a jumper's own details in an individual competition", () => {
 
   it("show its name, country and colours, and keep a record under the name", () => {
     expect([player, rival].map((c) => competitorName(c, RIVALS, chosen))).toEqual(["Jan Mucha", "Adam Orzeł"]);
-    expect(tableShortNames([player, rival], RIVALS, chosen)).toEqual(["Jan Mucha", "A. Orzeł"]);
     expect([player, rival].map((c) => competitorRecordHolder(c, RIVALS, chosen))).toEqual(["Jan Mucha", "A. Orzeł"]);
     expect([player, rival].map((c) => competitorCountry(c, RIVALS, chosen))).toEqual(["PL", null]);
     const index = state.competitors.findIndex((c) => c.kind === "cpu" && c.slot === 3);
@@ -161,78 +156,19 @@ describe("a jumper's own details in an individual competition", () => {
   });
 });
 
-/** The table's short names with the computer jumpers of the first places renamed. */
-const shortNamesOf = (...names: string[]) => {
-  const { playerDetails, cpus } = DEFAULT_COMPETITION_SETTINGS;
-  const renamed = cpus.map((cpu, i) => (names[i] === undefined ? cpu : { ...cpu, name: names[i] }));
-  const competitors = names.map((_name, slot) => ({ kind: "cpu", slot }) as const);
-  return tableShortNames(competitors, RIVALS, { playerDetails, cpus: renamed });
-};
-
-describe("the short names of a table", () => {
-  it("stay as they are while what shows of each differs", () => {
-    expect(shortNamesOf("Aatu Lehtovaara", "Aatu Lehtinen")).toEqual(["A. Lehtovaara", "A. Lehtinen"]);
-    expect(shortNamesOf("Aatu Lehtovaara", "Aatu Lehtovaara")).toEqual(["A. Lehtovaara", "A. Lehtovaara"]);
-  });
-
-  it("give the initial's room to surnames that would read the same when cut", () => {
-    expect(shortNamesOf("Aatu Lehtovaara", "Aatu Lehtovirta")).toEqual(["Lehtovaara", "Lehtovirta"]);
-  });
-
-  it("leave out the middle where the surnames only differ at their ends", () => {
-    expect(shortNamesOf("Aatu Lehtovaara", "Aatu Lehtovaarinen")).toEqual(["Leht\u2026aara", "Leht\u2026inen"]);
-  });
-
-  it("pass over a form that would read as a third name", () => {
-    expect(shortNamesOf("Adam Kowalski", "Adam Kowalska", "Kowalski")).toEqual([
-      "Adam\u2026lski",
-      "Kowalska",
-      "Kowalski",
-    ]);
-  });
-
-  it.each([
-    ["Bob", "Bob "],
-    ["Anna", "Anna"],
-  ])("keep both ends of the full names where Adam and %s share two surnames", (other, shown) => {
-    expect(shortNamesOf("Adam Kowalski", "Adam Kowalska", `${other} Kowalski`, `${other} Kowalska`)).toEqual([
-      "Adam\u2026lski",
-      "Adam\u2026lska",
-      `${shown}\u2026lski`,
-      `${shown}\u2026lska`,
-    ]);
-  });
-
-  it("go by the full names where only the first names differ", () => {
-    expect(shortNamesOf("Aatu Lehtovaara", "Antti Lehtovaara")).toEqual(["Aatu Lehtovaara", "Antti Lehtovaara"]);
-  });
-});
-
-/** The table's short names of players under these names of their own. */
-const playersNamed = (...names: string[]) => {
-  const playerDetails = names.map((name) => ({ name }));
-  const players = names.map((_name, slot) => ({ kind: "player", slot }) as const);
-  return tableShortNames(players, RIVALS, { playerDetails, cpus: DEFAULT_COMPETITION_SETTINGS.cpus });
-};
-
-describe("the numbers names end with", () => {
+describe("the default names of the players", () => {
   afterAll(() => {
     const polish = CATALOGS["../text/locales/pl.ts"];
     if (polish) setTexts("pl", polish.messages);
   });
 
-  it.each(LANGUAGE_IDS)("keep the default names of all the players whole in %s", (language) => {
+  it.each(LANGUAGE_IDS)("name all the players whole in %s", (language) => {
     const messages = CATALOGS[`../text/locales/${language}.ts`]?.messages;
     if (!messages) throw new Error(`no catalog for ${language}`);
     setTexts(language, messages);
     const players = Array.from({ length: TEAM_COUNT * TEAM_SIZE }, (_v, slot) => ({ kind: "player", slot }) as const);
-    expect(tableShortNames(players, RIVALS)).toEqual(
+    expect(players.map((player) => competitorName(player, RIVALS))).toEqual(
       players.map(({ slot }) => messages.competition.playerName(slot + 1)),
     );
-  });
-
-  it("tell names apart by themselves, up to two digits", () => {
-    expect(playersNamed("Kowalczyk 1", "Kowalczyk 10")).toEqual(["Kowalczyk 1", "Kowalczyk 10"]);
-    expect(playersNamed("Kowalczyk 100", "Kowalczyk 101")).not.toEqual(["Kowalczyk 100", "Kowalczyk 101"]);
   });
 });

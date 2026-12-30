@@ -11,6 +11,7 @@ import { UpdateNotice } from "./offline-notice";
 import { REPLAY_SPEED_LABEL, type ReplayView } from "./jump-replay";
 import { RecordGhostToggle, ReplaySliderToggle } from "./replay-settings";
 import { ChosenSoundVolume, SettingsControls } from "./settings-controls";
+import { splitRowText } from "./row-text";
 import type { MenuPanel } from "./use-pause-menu";
 import type { PageSounds } from "./use-sound-engine";
 
@@ -73,104 +74,136 @@ interface Props {
 
 const REPLAY_TEXT = () => JUMP_TEXT().replay;
 
+/** A button row of the pause menu, with a value at its right end where its text carries one. */
+function MenuRow(p: {
+  text: string;
+  main?: boolean;
+  disabled?: boolean;
+  shortcut?: string | undefined;
+  /** The key as the row shows it at its right end, on a computer only. */
+  keyLabel?: string | undefined;
+  onClick?: (() => void) | undefined;
+  opensPanel?: MenuPanel | undefined;
+  buttonRef?: RefObject<HTMLButtonElement | null> | undefined;
+}) {
+  const { label, value } = splitRowText(p.text);
+  return (
+    <button
+      type="button"
+      className={p.main === true ? "row pixel-button main-action" : "row pixel-button"}
+      aria-label={value === null ? undefined : p.text}
+      aria-disabled={p.disabled === true ? true : undefined}
+      aria-keyshortcuts={p.shortcut}
+      data-opens-panel={p.opensPanel}
+      ref={p.buttonRef}
+      onClick={p.disabled === true ? undefined : p.onClick}
+    >
+      <span className="row-main">
+        <span className="row-text">{label}</span>
+      </span>
+      {value !== null && (
+        <>
+          {" "}
+          <span className="row-value">{value}</span>
+        </>
+      )}
+      {p.keyLabel !== undefined && <span className="row-value row-key">{p.keyLabel}</span>}
+    </button>
+  );
+}
+
 /**
  * In a replay the menu holds what the replay needs: its tempo, its start and whether its slider shows, then the
  * way on. After the player's own jump that is keeping the jump or back to jumping; a replay opened on the replay
  * screen (a file of the original or a kept jump) leads back there, or to training on its hill.
  */
-function ReplayButtons(p: ReplayButtonsProps) {
+function ReplayButtons(p: {
+  replay: ReplayView;
+  keys: boolean;
+  onReplaySpeed: () => void;
+  onReplayFromStart: () => void;
+  onReplayEnd: () => void;
+  onOtherReplay: () => void;
+  onKeepLast: (() => void) | undefined;
+  settings: Settings;
+  onSettings: (change: Partial<Settings>) => void;
+  computerJump: boolean;
+  otherReplayLabel?: string | undefined;
+}) {
   const { replay, keys, onReplaySpeed, onReplayFromStart, onReplayEnd, onOtherReplay } = p;
   return (
     <>
-      <button type="button" className="pixel-button" onClick={onReplaySpeed}>
-        {REPLAY_TEXT().speed(REPLAY_SPEED_LABEL[replay.speed])}
-      </button>
-      <button type="button" className="pixel-button" onClick={onReplayFromStart}>
-        {REPLAY_TEXT().fromStart}
-        {keys ? JUMP_TEXT().againKey : ""}
-      </button>
-      {!p.computerJump && <ReplaySliderToggle replays={p.settings.replays} onSettings={p.onSettings} note={false} />}
+      <MenuRow text={REPLAY_TEXT().speed(REPLAY_SPEED_LABEL[replay.speed])} onClick={onReplaySpeed} />
+      <MenuRow
+        text={REPLAY_TEXT().fromStart}
+        shortcut={keys ? "R" : undefined}
+        keyLabel={keys ? JUMP_TEXT().againKey : undefined}
+        onClick={onReplayFromStart}
+      />
+      {!p.computerJump && (
+        <ReplaySliderToggle rows replays={p.settings.replays} onSettings={p.onSettings} note={false} />
+      )}
       {replay.origin === "own" ? (
         <>
           {p.onKeepLast && (
-            <button type="button" className="pixel-button" onClick={p.onKeepLast}>
-              {REPLAY_TEXT().keepLast}
-              {keys ? JUMP_TEXT().keepKey : ""}
-            </button>
+            <MenuRow
+              text={REPLAY_TEXT().keepLast}
+              shortcut={keys ? "S" : undefined}
+              keyLabel={keys ? JUMP_TEXT().keepKey : undefined}
+              onClick={p.onKeepLast}
+            />
           )}
-          <button type="button" className="pixel-button" onClick={onReplayEnd}>
-            {REPLAY_TEXT().end}
-          </button>
+          <MenuRow text={REPLAY_TEXT().end} onClick={onReplayEnd} />
         </>
       ) : (
         <>
-          <button type="button" className="pixel-button" onClick={onOtherReplay}>
-            {p.otherReplayLabel ?? REPLAY_TEXT().other}
-          </button>
-          <button type="button" className="pixel-button" onClick={onReplayEnd}>
-            {REPLAY_TEXT().jumpHere}
-          </button>
+          <MenuRow text={p.otherReplayLabel ?? REPLAY_TEXT().other} onClick={onOtherReplay} />
+          <MenuRow text={REPLAY_TEXT().jumpHere} onClick={onReplayEnd} />
         </>
       )}
     </>
   );
 }
 
-/** `keys`: whether the buttons name their single-letter keys (a keyboard is in use and the keys act). */
-type ReplayButtonsProps = Pick<
-  Props,
-  | "onReplaySpeed"
-  | "onReplayFromStart"
-  | "onReplayEnd"
-  | "onOtherReplay"
-  | "onKeepLast"
-  | "settings"
-  | "onSettings"
-  | "computerJump"
-> & { otherReplayLabel?: string | undefined; replay: ReplayView; keys: boolean };
-
 /** While jumping: a new jump, the last one again, the instructions and another hill. */
-function TrainingButtons(
-  p: Pick<Props, "onAgain" | "replayAvailable" | "onWatchReplay" | "onKeepLast" | "onPanel" | "contest"> & {
-    keys: boolean;
-  },
-) {
+function TrainingButtons(p: {
+  onAgain: () => void;
+  replayAvailable: boolean;
+  onWatchReplay: () => void;
+  onKeepLast: (() => void) | undefined;
+  onPanel: (panel: MenuPanel) => void;
+  contest: boolean;
+  keys: boolean;
+}) {
   return (
     <>
       {!p.contest && (
-        <button type="button" className="pixel-button" onClick={p.onAgain}>
-          {JUMP_TEXT().again}
-          {p.keys ? JUMP_TEXT().againKey : ""}
-        </button>
+        <MenuRow
+          text={JUMP_TEXT().again}
+          main={false}
+          shortcut={p.keys ? "R" : undefined}
+          keyLabel={p.keys ? JUMP_TEXT().againKey : undefined}
+          onClick={p.onAgain}
+        />
       )}
       {/* Unavailable rather than disabled, so the keyboard and a screen reader still find it. */}
-      <button
-        type="button"
-        className="pixel-button"
-        aria-disabled={!p.replayAvailable}
-        onClick={p.replayAvailable ? p.onWatchReplay : undefined}
-      >
-        {REPLAY_TEXT().watch}
-        {p.keys ? JUMP_TEXT().watchKey : ""}
-      </button>
-      <button
-        type="button"
-        className="pixel-button"
-        aria-disabled={!p.replayAvailable}
-        onClick={p.replayAvailable ? p.onKeepLast : undefined}
-      >
-        {REPLAY_TEXT().keepLast}
-        {p.keys ? JUMP_TEXT().keepKey : ""}
-      </button>
+      <MenuRow
+        text={REPLAY_TEXT().watch}
+        disabled={!p.replayAvailable}
+        shortcut={p.keys ? "P" : undefined}
+        keyLabel={p.keys ? JUMP_TEXT().watchKey : undefined}
+        onClick={p.onWatchReplay}
+      />
+      <MenuRow
+        text={REPLAY_TEXT().keepLast}
+        disabled={!p.replayAvailable || p.onKeepLast === undefined}
+        shortcut={p.keys ? "S" : undefined}
+        keyLabel={p.keys ? JUMP_TEXT().keepKey : undefined}
+        onClick={p.onKeepLast}
+      />
       {!p.replayAvailable && <p className="note">{REPLAY_TEXT().notYet}</p>}
-      <button type="button" className="pixel-button" onClick={() => p.onPanel("help")} data-opens-panel="help">
-        {UI_TEXT.menu.howTo}
-      </button>
-      {!p.contest && (
-        <button type="button" className="pixel-button" onClick={() => p.onPanel("hills")} data-opens-panel="hills">
-          {JUMP_TEXT().changeHill}
-        </button>
-      )}
+      <MenuRow text={UI_TEXT.menu.howTo} opensPanel="help" onClick={() => p.onPanel("help")} />
+      {!p.contest && <MenuRow text={JUMP_TEXT().changeHill} opensPanel="hills" onClick={() => p.onPanel("hills")} />}
     </>
   );
 }
@@ -198,12 +231,8 @@ function TiltQuestion({
       <p className="note" id="tilt-question-text">
         {JUMP_TEXT().tiltQuestion}
       </p>
-      <button type="button" className="pixel-button" ref={focusRef} onClick={() => answer(true)}>
-        {JUMP_TEXT().tiltYes}
-      </button>
-      <button type="button" className="pixel-button" onClick={() => answer(false)}>
-        {JUMP_TEXT().tiltNo}
-      </button>
+      <MenuRow text={JUMP_TEXT().tiltYes} buttonRef={focusRef} onClick={() => answer(true)} />
+      <MenuRow text={JUMP_TEXT().tiltNo} onClick={() => answer(false)} />
     </div>
   );
 }
@@ -212,7 +241,7 @@ function TiltQuestion({
 export function JumpMenu({ headingRef, resumeRef, ...p }: Props) {
   if (p.panel !== "menu") {
     return (
-      <>
+      <div className="pause-panel pause-panel-inner">
         <h2 className="how-to-title" tabIndex={-1} ref={headingRef}>
           {p.panel === "help" ? UI_TEXT.howTo.title : UI_TEXT.hills.title}
         </h2>
@@ -223,71 +252,104 @@ export function JumpMenu({ headingRef, resumeRef, ...p }: Props) {
             <HillLists hills={p.hills} records={p.records} onPick={p.onPickHill} />
           </div>
         )}
-        <button type="button" className="pixel-button" onClick={() => p.onPanel("menu")}>
-          {UI_TEXT.back}
-        </button>
-      </>
+        <MenuRow text={UI_TEXT.back} onClick={() => p.onPanel("menu")} />
+      </div>
     );
   }
   const keys = !p.touch && p.settings.letterShortcuts;
   const asking = p.menuOpen && p.tiltQuestion && p.replay === null;
   return (
-    <>
-      {asking && <TiltQuestion onAnswer={p.onTiltAnswer} onResume={p.onResume} focusRef={p.tiltYesRef} />}
-      {p.menuOpen && (
-        <button type="button" className="pixel-button resume-button" ref={resumeRef} onClick={p.onResume}>
-          {p.replay ? REPLAY_TEXT().resume : JUMP_TEXT().resume}
-          {p.touch ? "" : JUMP_TEXT().resumeKey}
-        </button>
-      )}
-      {p.replay ? <ReplayButtons {...p} keys={keys} replay={p.replay} /> : <TrainingButtons {...p} keys={keys} />}
-      {/* A replay takes no hands, so the settings of the steering are left out of its menu. */}
-      <SettingsControls
-        settings={p.settings}
-        onSettings={p.onSettings}
-        controls={p.controls}
-        touch={p.touch}
-        steering={p.replay === null}
-        tiltOn={p.tiltOn}
-        onToggleTilt={p.onToggleTilt}
-        underSound={
-          p.settings.sound && (
-            <ChosenSoundVolume
-              settings={p.settings}
-              onSettings={p.onSettings}
-              original={p.sounds.original !== null}
-              onTestSound={p.sounds.onTest}
-            />
-          )
-        }
-      />
-      {/* The ghost runs beside training jumps only, so a replay's menu leaves it out. */}
-      {p.replay === null && !p.contest && (
-        <RecordGhostToggle recordGhost={p.settings.recordGhost} onSettings={p.onSettings} note={false} />
-      )}
-      {/* Closing the menu takes the question about leaving back: the next opening starts without it. */}
-      <Fragment key={String(p.menuOpen)}>
-        {p.abandon ?? (
-          <button type="button" className="pixel-button" onClick={p.onExit}>
-            {JUMP_TEXT().exit}
+    <div className="pause-panel">
+      <h1 className="pause-title">{JUMP_TEXT().pauseTitle}</h1>
+      <div className="pause-rows">
+        {asking && <TiltQuestion onAnswer={p.onTiltAnswer} onResume={p.onResume} focusRef={p.tiltYesRef} />}
+        {p.menuOpen && (
+          <button
+            type="button"
+            className="row pixel-button main-action resume-button"
+            aria-keyshortcuts="Escape"
+            ref={resumeRef}
+            onClick={p.onResume}
+          >
+            <span className="row-main">
+              <span className="row-text">
+                {p.replay ? REPLAY_TEXT().resume : p.contest ? JUMP_TEXT().resumeJump : JUMP_TEXT().resume}
+              </span>
+            </span>
+            {!p.touch && <span className="row-value row-key">{JUMP_TEXT().resumeKey}</span>}
           </button>
         )}
-      </Fragment>
-      {p.keepNote !== "" && (
-        <p className="note" role="status">
-          {p.keepNote}
-        </p>
-      )}
-      {p.tiltNote !== "" && (
-        <p className="note error" role="status">
-          {p.tiltNote}
-        </p>
-      )}
-      {/* One block in the column of buttons: the empty region of the note adds no gap. */}
-      <div className="version-block">
-        <UpdateNotice state={p.offline} />
-        <p className="note version-note">{versionLabel()}</p>
+        {p.replay ? (
+          <ReplayButtons
+            replay={p.replay}
+            keys={keys}
+            onReplaySpeed={p.onReplaySpeed}
+            onReplayFromStart={p.onReplayFromStart}
+            onReplayEnd={p.onReplayEnd}
+            onOtherReplay={p.onOtherReplay}
+            onKeepLast={p.onKeepLast}
+            settings={p.settings}
+            onSettings={p.onSettings}
+            computerJump={p.computerJump}
+            otherReplayLabel={p.otherReplayLabel}
+          />
+        ) : (
+          <TrainingButtons
+            onAgain={p.onAgain}
+            replayAvailable={p.replayAvailable}
+            onWatchReplay={p.onWatchReplay}
+            onKeepLast={p.onKeepLast}
+            onPanel={p.onPanel}
+            contest={p.contest}
+            keys={keys}
+          />
+        )}
+        {/* A replay takes no hands, so the settings of the steering are left out of its menu. */}
+        <SettingsControls
+          rows
+          settings={p.settings}
+          onSettings={p.onSettings}
+          controls={p.controls}
+          touch={p.touch}
+          steering={p.replay === null}
+          tiltOn={p.tiltOn}
+          onToggleTilt={p.onToggleTilt}
+          underSound={
+            p.settings.sound && (
+              <ChosenSoundVolume
+                rows
+                settings={p.settings}
+                onSettings={p.onSettings}
+                original={p.sounds.original !== null}
+                onTestSound={p.sounds.onTest}
+              />
+            )
+          }
+        />
+        {/* The ghost runs beside training jumps only, so a replay's menu leaves it out. */}
+        {p.replay === null && !p.contest && (
+          <RecordGhostToggle rows recordGhost={p.settings.recordGhost} onSettings={p.onSettings} note={false} />
+        )}
+        {/* Closing the menu takes the question about leaving back: the next opening starts without it. */}
+        <Fragment key={String(p.menuOpen)}>
+          {p.abandon ?? <MenuRow text={JUMP_TEXT().exit} onClick={p.onExit} />}
+        </Fragment>
+        {p.keepNote !== "" && (
+          <p className="note" role="status">
+            {p.keepNote}
+          </p>
+        )}
+        {p.tiltNote !== "" && (
+          <p className="note error" role="status">
+            {p.tiltNote}
+          </p>
+        )}
+        {/* One block in the column of buttons: the empty region of the note adds no gap. */}
+        <div className="version-block">
+          <UpdateNotice state={p.offline} />
+          <p className="note version-note">{versionLabel()}</p>
+        </div>
       </div>
-    </>
+    </div>
   );
 }

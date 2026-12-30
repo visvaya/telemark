@@ -3,7 +3,7 @@
  * those screens failed: in a narrow frame in the main menu until answered, and above whatever is shown once an
  * error has happened.
  */
-import { useState, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import type { ErrorWatch } from "../error-reports/error-watch";
 import type { ConsentStore, ConsentTopic } from "../storage/consent-store";
@@ -62,10 +62,10 @@ function Question({ topic, onAnswer }: { topic: ConsentTopic; onAnswer: (allowed
         {typeset(text[topic].summary)}
       </p>
       <div className="consent-answers">
-        <button type="button" className="pixel-button" onClick={() => onAnswer(true)}>
+        <button type="button" className="row pixel-button" onClick={() => onAnswer(true)}>
           {text.yes}
         </button>
-        <button type="button" className="pixel-button" onClick={() => onAnswer(false)}>
+        <button type="button" className="row pixel-button" onClick={() => onAnswer(false)}>
           {text.no}
         </button>
       </div>
@@ -81,13 +81,20 @@ export function ConsentBar({ consent, ask, errors }: Props) {
   useSyncExternalStore(subscribeLanguage, () => UI_LANGUAGE);
   const rescueFocus = useFocusRescue();
   const topics = answers === null ? [] : ask.filter((topic) => answers[topic] === null);
+  // The menu may have scrolled to reach the questions: once the last is answered it goes back to its top, so the
+  // heading that takes the focus and the rows stand where the screen began.
+  const asked = topics.length > 0;
+  useEffect(() => {
+    if (inMenu === null || !asked) return undefined;
+    return () => inMenu.closest(".screen")?.scrollTo(0, 0);
+  }, [inMenu, asked]);
   // Set once an error has brought the frame up: it then stays for the other question too.
   const [raised, setRaised] = useState(false);
   if (!raised && failed && topics.includes("reports")) setRaised(true);
   // Where the screens are gone it stays after the last answer: nothing else is left to hold the focus.
   const screensGone = document.querySelector("#root")?.childElementCount === 0;
-  const above = !underJump && raised && (topics.length > 0 || screensGone);
-  const shown = inMenu === null ? above : topics.length > 0;
+  const above = !underJump && raised && (asked || screensGone);
+  const shown = inMenu === null ? above : asked;
   if (!shown) return null;
 
   const onAnswer = (topic: ConsentTopic, allowed: boolean) => {

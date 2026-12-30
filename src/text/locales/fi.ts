@@ -5,6 +5,11 @@ import { pluralIn } from "../plural";
 const plural = pluralIn("fi");
 const competitions = (count: number): string => `${count} ${plural(count, { one: "kilpailu", other: "kilpailua" })}`;
 const winsText = (count: number): string => `${count} ${plural(count, { one: "voitto", other: "voittoa" })}`;
+const replayCount = (count: number): string => `${count} ${plural(count, { one: "uusinta", other: "uusintaa" })}`;
+const recordWord = (count: number): string => plural(count, { one: "ennätyksestä", other: "ennätyksistä" });
+const dayCount = (count: number): string => `${count}\u00a0${plural(count, { one: "päivä", other: "päivää" })}`;
+const minuteCount = (count: number): string =>
+  `${count}\u00a0${plural(count, { one: "minuutin", other: "minuuttia" })}`;
 
 /** What a telemark is, said first in the step of the telemark for every way of steering. */
 const TELEMARK = "Telemark on alastulo, jossa toinen jalka on toisen edellä.";
@@ -20,13 +25,32 @@ const mouseSteps = (letters: boolean): readonly string[] => [
   "Esc avaa valikon, jossa ovat asetukset ja nämä ohjeet; peli on silloin pysähdyksissä. Koko näytön saat valikosta tai selaimen näppäimellä F11.",
 ];
 
-/** What a replay's remove button asks after its first press; the note of the question names it. */
-const CONFIRM_REMOVE = "Poistetaanko varmasti?";
-
 export const messages: Messages = {
   appName: "Telemark",
   version: (version: string) => `versio ${version}`,
   back: "Takaisin",
+
+  screenBar: {
+    hillOfDay: "Päivän mäki",
+    record: "Ennätys",
+    jumper: "Hyppääjä",
+    save: "Tallennus",
+    onThisDevice: "Tälle laitteelle",
+    notStored: "Mitään ei tallenneta",
+    used: "Käytössä",
+    usedOf: (used: string, budget: string) => `${used} / ${budget}`,
+    newHill: "Uusi mäki",
+    atTime: (time: string) => `kello\u00a0${time}`,
+    next: "Seuraava",
+    winner: "Voittaja",
+    version: "Versio",
+    event: (n: number, of: number) => `${n} / ${of}`,
+    starts: (name: string) => `aloittaa ${name}`,
+    nextEvent: (hill: string, n: number, of: number) => `${hill}, ${n} / ${of}`,
+    state: "Tila",
+    offline: "ilman verkkoa",
+    replays: "Uusintoja",
+  },
   fileNotRead: "Valittua tiedostoa ei voitu lukea. Voit valita sen uudelleen.",
   nameLettersMissing: "Pelissä ei ole tällaisia kirjaimia tai merkkejä: voit kirjoittaa nimen latinalaisin kirjaimin.",
   hillLabel: (name: string, kPointM: number) => `${name} K${kPointM}`,
@@ -73,10 +97,12 @@ export const messages: Messages = {
     hills: "Mäen valinta",
     outfit: "Asu",
     howTo: "Näin hypätään",
-    install: "Peli sovelluksena",
+    install: "Peli sovel\u00adluksena",
     about: "Tietoja pelistä",
     settings: "Asetukset",
     replays: "Uusinnat",
+    more: "Lisää",
+    privacy: "Tietosuoja",
     competitionSetup: "Kilpailu",
     competition: (hillLabel: string) => `Kilpailu: ${hillLabel}`,
     cupStandings: "Maailmancup: kokonaistilanne",
@@ -93,26 +119,21 @@ export const messages: Messages = {
   },
 
   menu: {
-    tagline: "DOS-mäkihyppy",
     homage: { before: "Esikuvana ", original: "Deluxe Ski Jump 2", after: " (Mediamond, Jussi Koskela)" },
     navigation: "Päävalikko",
     training: "Harjoittelu",
-    competition: "Kilpailu",
     challenge: "Päivän haaste",
     replays: "Uusinnat",
     outfit: "Asu",
     settings: "Asetukset",
     howTo: "Näin hypätään",
-    install: "Peli sovelluksena",
+    install: "Peli sovel\u00adluksena",
     about: "Tietoja pelistä",
+    more: "Lisää",
     loadFiles: "Tuo DSJ2-tiedostot",
-    resumeCompetition: "Jatka kilpailua",
-    resumeCompetitionOf: { individual: "Jatka henkilökilpailua", team: "Jatka joukkuekilpailua" },
     quit: "Sulje peli",
     quitRefused: (mac: boolean) =>
       `Peli ei voi itse sulkea tätä vä|li|leh|teä. Voit sulkea sen rastista tai näp|päi|mil|lä ${mac ? "Cmd+W" : "Ctrl+W"}, ja koko näytön tilasta pääset pois ${mac ? "näp|päi|mil|lä Ctrl+Cmd+F" : "näp|päi|mel|lä F11"}.`,
-    filesHelp:
-      "DSJ2:n mäet ovat oman pelikopiosi tiedostossa Dsj.exe: sen valitseminen riittää. Dsj.dat ei ole välttämätön, mutta siitä saadaan alkuperäiset äänet. Tiedostot pysyvät selaimessa, mitään ei lähetetä.",
     originalCount: (count: number) => `DSJ2:n mäkiä: ${count}. `,
     filesRemembered: (withExe: boolean, withDat: boolean) =>
       `Tiedostot (${[withExe && "Dsj.exe", withDat && "Dsj.dat"].filter(Boolean).join(", ")}) on tallennettu tähän selaimeen.`,
@@ -123,13 +144,23 @@ export const messages: Messages = {
     forgetFiles: "Poista tallennetut DSJ2-tiedostot pelistä",
     notPersistent: "Selain ei anna tallentaa tietoja: ennätykset häviävät, kun sivu suljetaan.",
     replaysNotStored: "Uusintojen tallennus ei onnistunut: uudet voivat hävitä, kun sivu suljetaan.",
-    sourceCode: "Lähdekoodi GitHubissa (uusi välilehti)",
+  },
+
+  more: {
+    filesHelp:
+      "DSJ2:n mäet ovat oman pelikopiosi tiedostossa Dsj.exe. Tiedostot pysyvät selaimessa, mitään ei lähetetä.",
+    homage:
+      "Telemark pohjautuu peliin Deluxe Ski Jump 2. Jussi Koskela teki pelin, jossa muutama hiiren liike riittää lennon tuntemiseen.",
+    dsj2: "DSJ2",
+    dsj2Site: "mediamond.fi",
+    dsj2Label: "Deluxe Ski Jump 2, Mediamondin sivusto, avautuu selaimessa",
+    sourceCode: "Lähdekoodi",
+    sourceCodeHost: "GitHub",
+    sourceCodeLabel: "Lähdekoodi GitHubissa, avautuu selaimessa",
   },
 
   competition: {
-    setupTitle: "Kilpailu",
-    kind: "Kilpailun tyyppi",
-    kinds: { individual: "Henkilökilpailu", team: "Joukkuekilpailu" },
+    kinds: { individual: "Henkilö\u00adkilpailu", team: "Joukkue\u00adkilpailu" },
     teams: "Joukkueet",
     teamName: (number: number) => `Joukkue ${number}`,
     lastTeam: "Kilpailussa täytyy olla mukana vähintään yksi joukkue.",
@@ -139,23 +170,14 @@ export const messages: Messages = {
     country: "Maa",
     noCountry: "ei maata",
     controlLabel: (who: string) => `Ohjaus: ${who}`,
-    setMembers: "Muokkaa hyppääjiä",
-    setMembersOf: (team: string) => `Muokkaa hyppääjiä: ${team}`,
-    teamNameLabel: (team: string) => `Joukkueen nimi: ${team}`,
     memberNameLabel: (who: string) => `Hyppääjän nimi: ${who}`,
-    editJumper: "Muokkaa hyppääjää",
-    editJumperOf: (who: string) => `Muokkaa hyppääjää: ${who}`,
-    editTeam: "Joukkueen muokkaus",
-    editColours: "Joukkueen värien muokkaus",
-    editColoursOf: (team: string) => `Joukkueen värien muokkaus: ${team}`,
     defaultColours: "Oletusvärit",
     defaultColoursOf: (team: string) => `Oletusvärit: ${team}`,
-    teamColours: (team: string) => `Joukkueen värit: ${team}`,
     swatchOf: (who: string, part: string, colour: string) => `${who}, ${part}: ${colour}`,
     previewOf: (who: string) => `Esikatselu hyppääjästä valitussa asussa: ${who}`,
     teamWatchCpu: "Katso tietokoneen hypyt",
-    teamSummary: (count: number) => (count === 1 ? "1 joukkuekilpailu" : `Joukkuecup: ${competitions(count)}`),
-    secondRound: "Järjestys toisella kierroksella",
+    teamSummary: (count: number) => competitions(count),
+    secondRound: "Toinen kierros",
     secondRounds: {
       fis: "viimeinen ensin (FIS)",
       original: "kuten ensimmäisellä (DSJ2)",
@@ -171,20 +193,28 @@ export const messages: Messages = {
       on
         ? "Jokaisessa valitussa mäessä käydään kaksi kilpailua: ensin kaikissa vuorollaan, sitten uudelleen samassa järjestyksessä."
         : "Jokaisessa valitussa mäessä käydään yksi kilpailu. Kun Tuplacup on päällä, niitä on kaksi, mäet samassa järjestyksessä.",
-    summary: (count: number) => (count === 1 ? "1 kilpailu" : `Maailmancup: ${competitions(count)}`),
-    competitionOf: (n: number, of: number) => `Kilpailu ${n}/${of}`,
-    toCupStandings: "Seuraavaksi: cupin tilanne",
+    summary: (count: number) => competitions(count),
+    classification: "Tilanne",
     toCupEnd: "Lopputulokset",
     cupTitle: "Maailmancup",
     teamCupTitle: "Joukkuecup",
-    cupAfter: (n: number, of: number) => `Kokonaistilanne, kilpailuja käyty ${n}/${of}`,
-    cupEndSubtitle: (count: number) => `Lopputulokset · ${competitions(count)}`,
-    cupNext: (hillLabel: string, n: number, of: number) => `Seuraavaksi: ${hillLabel} (kilpailu ${n}/${of})`,
+    cupAfter: (n: number, of: number) => `Kilpailuja käyty ${n}/${of}`,
+    eventCount: (count: number) => competitions(count),
+    cupNext: "Seuraava kilpailu",
     cupPoints: "Pisteet",
     cupLastPoints: "Viim.",
-    cupGained: (points: number) => `+${points}`,
+    cupGained: (points: number) => (points === 0 ? "0" : `+${points}`),
     leader: "kärjessä",
     repeat: "Kilpaile uudelleen",
+    cupTableName: "Cupin tilanne",
+    teamCupTableName: "Joukkueiden tilanne",
+    skippedPlaces: "väliin jääneet sijat",
+    yourRow: "sinun rivisi",
+    wholeTable: "Koko taulukko",
+    less: "Vähemmän",
+    wholeStandings: "Koko tilanne",
+    placeNamed: (place: number) => `Sija ${place}.`,
+    teamJumps: "Joukkueen hypyt",
     podium: "Palkintokoroke",
     podiumEntry: (place: number, name: string, points: number, wins: number) =>
       `${place}. sija: ${name}, ${points} pist., ${winsText(wins)}`,
@@ -192,35 +222,38 @@ export const messages: Messages = {
     cupPointsText: (points: number) => `${points} p`,
     players: "Pelaajat",
     playerName: (number: number) => `Pelaaja ${number}`,
-    cpus: "Tietokonevastustajat",
+    cpus: "Vastustajat",
     levels: ["heikoin", "heikko", "keskitaso", "hyvä", "super", "satunnainen"],
     levelLabel: (name: string) => `Taso: ${name}`,
     takesPart: (name: string) => `${name} on mukana`,
     watchCpu: "Katso vastustajien hypyt",
     disqualificationRule: "Hylkäys",
     disqualificationRules: {
-      original: "rangaistuspisteet (DSJ2)",
+      original: "rangais\u00adtus\u00adpisteet (DSJ2)",
       fis: "0 pistettä kierrokselta (FIS)",
     },
-    rivalLanding: "Tietokonevastustajien alastulo",
+    rivalLanding: "Vastustajien alastulo",
     rivalLandings: {
       original: "kuten DSJ2:ssa",
       improved: "paranneltu",
     },
-    start: "Aloita kilpailu",
+    start: "Aloita",
     nobody: "Kilpailussa täytyy olla mukana vähintään yksi hyppääjä.",
     boardTitle: "Kilpailu",
     round: (round: number) => `${round}. kierros`,
+    teamRound: (round: number) => `kierros ${round}`,
+    afterRoundShort: (round: number) => `Kierroksen ${round} jälkeen`,
     afterRound: (round: number) => `Tulokset ${round}. kierroksen jälkeen`,
     finalTitle: "Lopulliset sijoitukset",
     next: (name: string) => `Seuraavana hyppää ${name}`,
-    nextRound: (round: number) => `Aloita ${round}. kierros`,
+    nextRound: "Seuraava kierros",
     menu: "Valikko",
-    abandon: "Keskeytä kilpailu",
+    leaveJump: "Poistu kilpailusta",
+
     abandonQuestion: "Poistutaanko kilpailusta?",
-    abandonLeave: "Palaa valikkoon (kilpailu tallennetaan)",
-    abandonEnd: "Lopeta kilpailu (tallennus poistetaan)",
-    abandonBack: "Palaa",
+    abandonLeave: "Poistu",
+    abandonEnd: "Lopeta kilpailu",
+    abandonBack: "Takaisin kilpailuun",
     keptLine: (parts: readonly string[]) => parts.join(" · "),
     keptCompetition: (n: number, of: number) => `kilpailu ${n}/${of}`,
     keptStandings: (n: number, of: number) => `tilanne, kilpailuja käyty ${n}/${of}`,
@@ -233,21 +266,20 @@ export const messages: Messages = {
     missingHills: (hills: string, originalOnly: boolean) =>
       `Tämän kilpailun mäkiä puuttuu: ${hills}. ${
         originalOnly
-          ? "DSJ2:n mäet tulevat näkyviin, kun DSJ2-tiedostot on ladattu päävalikossa; tallennettu kilpailu odottaa."
+          ? "DSJ2:n mäet tulevat näkyviin, kun DSJ2-tiedostot on ladattu näkymässä ”Lisää”; tallennettu kilpailu odottaa."
           : "Luettelon omia mäkiä ei ole tässä peliversiossa, joten kilpailua ei voi käydä täällä loppuun."
       }`,
-    replaceQuestion: (kept: string) =>
-      `Sinulla on tallennettu kilpailu (${kept}). Aloitetaanko uusi? Uusi korvaa tallennetun.`,
-    replaceYes: "Kyllä, aloita uusi",
-    replaceNo: "Ei, palaa",
-    saveToFile: "Tallenna kilpailu tiedostoon",
+    replaceQuestion: (kept: string) => `Tallennettu kilpailu: ${kept}. Uusi korvaa sen.`,
+    replaceYes: "Aloita uusi",
+    replaceNo: "Takaisin tallennettuun",
+    saveToFile: "Tallenna tiedostoon",
     fileTitle: "Telemark-pelin kilpailu",
     fileSaved: {
       shared: "Kilpailutiedosto jaettiin.",
       downloaded: "Kilpailutiedosto on valmis: selain tallentaa sen tai kysyy, minne se tallennetaan.",
       cancelled: "",
     },
-    loadFromFile: "Tuo kilpailu tiedostosta",
+    loadFromFile: "Lataa tiedostosta",
     fileRefused: {
       notContest: "Tämä ei ole Telemarkin kilpailutiedosto.",
       newer: "Tiedoston on tallentanut pelin uudempi versio.",
@@ -262,18 +294,21 @@ export const messages: Messages = {
       startNumberShort: "Nro",
       name: "Hyppääjä",
       team: "Joukkue",
-      jump: (round: number) => `${round}. kierr.`,
-      total: "Yht.",
+      jump: (round: number) => `${round}. hyppy`,
+      jumper: "Hyppääjä",
+      loss: "Ero",
+      distance: "Pituus",
+      jumps: "Hypyt (m)",
+      series: (round: number) => `${round}. kierros`,
+      rounds: "Kierrokset 1 ja 2",
       wins: "Voitot",
     },
     cupTieRule:
       "Tasapisteissä edellä on se, jolla on enemmän voittoja, sitten toisia sijoja ja niin edelleen; jos kaikki on tasan, arpa ratkaisee.",
     teamCupTieRule:
       "Tasapisteissä edellä on joukkue, jolla on enemmän voittoja, sitten toisia sijoja ja niin edelleen; jos kaikki on tasan, arpa ratkaisee.",
-    cupTieNarrow: "Voitot näkyvät taulukossa leveämmällä näytöllä, esimerkiksi kun käännät puhelimen.",
     distance: (distance: string) => `${distance} m`,
     pointsUnit: "pist.",
-    pointsUnitShort: "p",
     fell: "kaatui",
     disqualifiedShort: "hyl.",
     disqualified: "hylätty",
@@ -283,12 +318,36 @@ export const messages: Messages = {
     nextJumper: "hyppää nyt",
     nextJumperShort: "hyppää",
     hillRecord: (distance: string, holder: string | undefined) =>
-      `Ennätys tällä laitteella: ${distance} m${holder === undefined ? "" : ` · ${holder}`}`,
-    noHillRecord: "Ennätys tällä laitteella: -",
+      `Ennätys: ${distance} m${holder === undefined ? "" : `, ${holder}`}`,
+    noHillRecord: "Ennätys: -",
     nextWithPlace: (name: string, place: number) => `Seuraavana hyppää ${name} (${place}.)`,
     hudName: (name: string, round: number) => `${name.toUpperCase()} · ${round}. KRS`,
     skip: "Ohita",
     skipKey: " (Enter)",
+    soloSubtitle: "Uusi maailmancup",
+    teamSubtitle: "Uusi joukkuecup",
+    soloNote: "Kilpailu jokaisella valitulla mäellä. Vastustajia ohjaa tietokone.",
+    teamNote: "Kilpailu jokaisella valitulla mäellä.",
+    rules: "Säännöt",
+    remainingHills: "Muut mäet",
+    remainingRivals: "Muut vastustajat",
+    rivalTitle: "Vastustaja",
+    teamTitle: "Joukkue",
+    personName: "Nimi",
+    teamNameField: "Joukkueen nimi",
+    done: "Valmis",
+    changeOutfit: "Vaihda asu",
+    resume: "Jatka",
+    newCompetition: "Uusi kilpailu",
+    newCompetitionNote: "tallennus katoaa vasta lähdössä",
+    replaceTitle: "Aloitetaanko uusi kilpailu?",
+    replaceDelete: (saved: string) => `tallennettu kilpailu (${saved}) poistetaan`,
+    levelTitle: "Taso",
+    members: "Hyppääjät",
+    colours: "Värit",
+    teamOpenNote: "Joukkueen valinta avaa nimen, hyppääjät ja värit.",
+    abandonLeaveNote: "kilpailu tallennetaan",
+    abandonEndNote: "tallennus poistetaan",
   },
 
   size: {
@@ -303,17 +362,15 @@ export const messages: Messages = {
 
   challenge: {
     title: "Päivän haaste",
-    intro: (attempts: number) =>
-      `Sama mäki ja sama tuuli kaikille. Sinulla on ${attempts} yritystä päivässä, ja paras niistä pääsee taulukkoon. Yritys lasketaan vasta ponnistuksen jälkeen.`,
+    intro:
+      "Yksi mäki ja sama tuuli kaikille. Taulukkoon lasketaan paras yritys, ja yritys lasketaan vasta ponnistuksen jälkeen.",
     today: "Tänään",
     dayHeading: (day: string, hillLabel: string) => `${day}: ${hillLabel}`,
     calendar: "Kalenteri",
-    firstDay: "Ensimmäinen päivä",
-    previousDay: "Edellinen päivä",
-    nextDay: "Seuraava päivä",
-    nextHill: (time: string) => `Uusi mäki kello\u00a0${time}.`,
+    firstDay: "Ensimmäinen",
+    previousDay: "Edellinen",
+    nextDay: "Seuraava",
     dayPast: "Tämä päivä on päättynyt. Voit katsoa taulukkoa ja hyppyjä.",
-    attemptsLeft: (count: number) => `Yrityksiä jäljellä: ${count}`,
     noAttempts: "Tämän päivän yritykset on käytetty.",
     name: "Nimi taulukossa",
     nameMissing: "Hyppyyn tarvitaan nimi taulukkoa varten.",
@@ -327,22 +384,20 @@ export const messages: Messages = {
     errors: {
       offline: "Palvelimeen ei saada yhteyttä. Muu peli toimii ilman verkkoa.",
       tooMany: "Liian monta pyyntöä lyhyessä ajassa: voit yrittää hetken kuluttua uudelleen.",
-      failed: "Palvelin ei vastannut oikein. Voit yrittää hetken kuluttua.",
+
+      failed: "Palvelin ei vastannut oikein. Voit yrittää hetken kuluttua uudelleen.",
       otherRevision: "Tämä pelin versio on haastetta vanhempi. Haaste aukeaa, kun peli on päivitetty.",
       dayFull: "Palvelin ei ota tänään enää uusia yrityksiä.",
       dayOver: "Se päivä on päättynyt: alla on uusi mäki.",
     },
     tableName: "Taulukko",
     placeName: (place: number, name: string) => `${place}. ${name}`,
-    ownName: (name: string) => `${name} (sinä)`,
     points: (points: string) => `${points}\u00a0p`,
     empty: "Taulukko on vielä tyhjä.",
     watch: "Katso",
     watchJump: (name: string) => `Katso hyppy: ${name}`,
-    watchLater: (minutes: number) =>
-      `Tämän päivän hypyt voi katsoa ${minutes}\u00a0minuuttia päivän päättymisen jälkeen.`,
     keeps: (days: number) =>
-      `Palvelin säilyttää nimen, hypyn tuloksineen, sen alkamis- ja lähetysajan sekä tällä laitteella luodun koodin ${days}\u00a0päivää hyppypäivän jälkeen. Kaikki näkevät nimen ja tuloksen taulukossa, saman nimen toistuessa myös kolme koodista muodostettua merkkiä, ja päivän päätyttyä kuka tahansa voi katsoa hypyn. Päivän aikana palvelin laskee koodilla käytetyt yritykset. Se ei kysy sähköpostia eikä salasanaa.`,
+      `Palvelin säilyttää nimen, hypyn tuloksineen, sen alkamis- ja lähetysajan sekä tällä laitteella luodun koodin ${dayCount(days)} hyppypäivän jälkeen. Kaikki näkevät nimen ja tuloksen taulukossa, saman nimen toistuessa myös kolme koodista muodostettua merkkiä, ja päivän päätyttyä kuka tahansa voi katsoa hypyn. Päivän aikana palvelin laskee koodilla käytetyt yritykset. Se ei kysy sähköpostia eikä salasanaa.`,
     forget: "Poista tulokseni",
     confirmForget: "Poistetaanko tuloksesi varmasti?",
     confirmForgetNote: "Tulokset poistetaan, kun valitset vielä kerran ”Poistetaanko tuloksesi varmasti?”.",
@@ -361,7 +416,7 @@ export const messages: Messages = {
     lapsed:
       "Hyppy ei alkanut: odotus puomilla kesti niin kauan, ettei palvelin enää ottaisi sitä vastaan. Yritystä ei käytetty.",
     dropped: {
-      expired: (minutes: number) => `Hyppyä ei voitu tallentaa: yrityksen alusta on yli ${minutes} minuuttia.`,
+      expired: (minutes: number) => `Hyppyä ei voitu tallentaa: yrityksen alusta on yli ${minuteCount(minutes)}.`,
       alreadySent: "Tälle yritykselle on jo tallennettu hyppy.",
       otherRevision: "Hyppyä ei voitu tallentaa: se on tehty eri peliversiolla kuin nykyinen haaste.",
       badName: "Hyppyä ei voitu tallentaa: tämä nimi ei voi olla taulukossa.",
@@ -373,23 +428,50 @@ export const messages: Messages = {
       used: "Yritys on jo käytetty: jos poistut, tämä hyppy menetetään.",
       scored: "Hypyn tulos lasketaan.",
     },
+    todayButton: "Tänään",
+    attemptOf: (number: number, all: number) => `yritys ${number}/${all}`,
+    bestJump: "Paras hyppy",
+    attemptsTitle: "Yritykset",
+    attemptColumn: "Yritys",
+    attemptBest: (number: number) => `${number} paras`,
+    resultNote: (day: string, left: number) =>
+      left === 0 ? `${day}, tämän päivän yritykset on käytetty` : `${day}, yrityksiä jäljellä: ${left}`,
+    resultPlace: (place: number) => `sija ${place}`,
+    copyResult: "Kopioi tulos",
+    resultCopied: "Tulos on kopioitu.",
+    copyFailed: "Tulosta ei voitu kopioida: voit yrittää uudelleen.",
+    offlineTitle: "Ei yhteyttä",
+    offlineNote: "Pelin muu osa toimii ilman verkkoa.",
+    watchAfter: (minutes: number) =>
+      `Tämän päivän hypyt voi katsoa ${minuteCount(minutes)} päivän päättymisen jälkeen.`,
+    tableOfDay: "Päivän taulukko",
+    jumperColumn: "Hyppääjä",
+    distanceColumn: "Pituus",
+    replay: "Uusinta",
+    keptData: "Tietosi",
+    beganOn: (day: string) => `Haaste alkoi ${day}: aiempia päiviä ei ole.`,
+    tableCount: (count: number) => `Taulukko, ${count} ${plural(count, { one: "hyppääjä", other: "hyppääjää" })}`,
+    myPlace: "Oma sija",
+    fromTop: "Alusta",
   },
 
   replays: {
     title: "Uusinnat",
-    intro:
-      "Täällä ovat mäkiennätysten uusinnat, säilytetyt ja viimeisimmät hypyt sekä ladatut uusinnat: DSJ2:n .rpl-tiedostot ja tämän pelin uusintatiedostot. Mäkiennätys tallentuu itsestään; muun hypyn säilytät hypyn tai uusinnan valikossa: ”Säilytä viimeisin hyppy”.",
-    load: "Tuo uusintoja (*.rpl, uusintatiedosto *.json tai arkisto *.zip)",
+    load: "Lataa uusinnat",
     needsGame:
-      "DSJ2-uusinnat tar|vit|se|vat DSJ2:n mäet, ja ne tulevat näkyviin, kun DSJ2-tiedostot on ladattu pää|va|li|kos|sa.",
+      "DSJ2-uusinnat tar|vit|se|vat DSJ2:n mäet, ja ne tulevat näkyviin, kun DSJ2-tiedostot on ladattu nä|ky|mäs|sä ”Lisää”.",
     notReplay: "Tämä ei ole DSJ2:n uu|sin|ta|tie|dos|to (.rpl).",
     damaged: "Uu|sin|ta|tie|dos|to on vi|oit|tu|nut: tar|kis|tus|sum|ma ei täsmää.",
     badValues: "Uu|sin|nas|sa on vir|heel|li|siä tietoja, eikä sitä voi toistaa.",
     noHill: (hillNumber: number) =>
       `Ladatussa Dsj.exe-tie|dos|tos|sa ei ole mäkeä nro ${hillNumber}, josta tämä uusinta on.`,
-    groups: { record: "Mäkiennätykset", kept: "Säilytetyt", recent: "Viimeisimmät hypyt", loaded: "Ladatut" },
-    groupTitle: (name: string, count: number) => `${name} (${count})`,
-    empty: "Tallennettuja uusintoja ei vielä ole.",
+    groups: {
+      record: "Mäki\u00adennätyk\u00adset",
+      kept: "Säilytetyt",
+      recent: "Viimeisimmät hypyt",
+      loaded: "Ladatut",
+    },
+    empty: "Täällä ei ole vielä mitään",
     row: (distance: string, points: string, date: string, size: string) =>
       `${distance} · ${points}\u00a0p · ${date} · ${size}`,
     when: (day: string, time: string) => `${day}\u00a0${time}`,
@@ -397,9 +479,6 @@ export const messages: Messages = {
     watch: "Katso",
     keep: "Säilytä",
     remove: "Poista",
-    confirmRemove: CONFIRM_REMOVE,
-    confirmRemoveRow: (replay: string) => `Poistetaanko varmasti uusinta ${replay}?`,
-    usage: (count: number, used: string, budget: string) => `Uusintoja: ${count}; käytössä ${used} / ${budget}.`,
     removeOldest: "Poista vanhimmat",
     removeOldestCount: "Montako vanhinta poistetaan (ennätykset jäävät)",
     removed: (count: number) => `Uusintoja poistettu: ${count}.`,
@@ -410,16 +489,12 @@ export const messages: Messages = {
     cleanedAway: "Ei säi|ly|tet|ty. Asetusten pois|to|sään|tö poistaisi sen heti.",
     olderRemoved: (count: number) => `Asetusten pois|to|sään|tö poisti vanhempia uusintoja: ${count}.`,
     notReady: "Uusintoja ladataan vielä; voit yrittää hetken päästä uudelleen.",
-    removeArmed: `Pois|ta|mi|nen tapahtuu, kun valitset uudelleen ”${CONFIRM_REMOVE}”.`,
     select: (replay: string) => `Valitse: ${replay}`,
     rowAction: (action: string, replay: string) => `${action}: ${replay}`,
     foldedSelected: (count: number) => `Valittuja: ${count}`,
     selectAll: "Valitse kaikki",
     selectNone: "Poista valinnat",
-    exportSelected: (count: number) => `Vie valitut (${count})`,
-    removeSelected: (count: number) => `Poista valitut (${count})`,
-    confirmRemoveSelected: (count: number) =>
-      `Poistetaanko varmasti ${count} ${plural(count, { one: "uusinta", other: "uusintaa" })}?`,
+    exportSelected: "Vie",
     exportTitle: "Telemark-pelin uusinnat",
     exported: {
       shared: "Uu|sin|ta|tie|dos|to jaettiin.",
@@ -440,16 +515,14 @@ export const messages: Messages = {
     budgetFull: "Uusinnat vievät jo koko niille varatun tilan. Uusia voit tallentaa, kun poistat vanhempia.",
     notTrue: "Tämä uusinta ei sovi tähän pe|li|ver|si|oon tai on vi|oit|tu|nut, joten sitä ei voi katsoa.",
     hillMissing:
-      "Tämän uusinnan mäkeä ei ole pelissä: DSJ2:n mäet tulevat näkyviin, kun DSJ2-tiedostot on ladattu pää|va|li|kos|sa.",
+      "Tämän uusinnan mäkeä ei ole pelissä: DSJ2:n mäet tulevat näkyviin, kun DSJ2-tiedostot on ladattu nä|ky|mäs|sä ”Lisää”.",
     hillRetired:
       "Tämä hyppy on hypätty mäen aiemmassa muodossa, jota pelissä ei enää ole, joten uusintaa ei voi katsoa. Voit poistaa sen.",
     retiredHill: (hillLabel: string) => `${hillLabel} (vanha muoto)`,
     rplExport: "Vie .rpl",
-    rplExportLabel: (replay: string) => `Vie DSJ2-tiedostoon (.rpl): ${replay}`,
     rplTitle: "Uusinta DSJ2:een",
     rplApproximate:
       "DSJ2:ssa tästä hypystä tulee sama tulos, mutta hyppääjän liikkeet (esi|mer|kik|si kaa|tu|mi|sen jälkeen) voivat näyttää hieman eri|lai|sil|ta.",
-    rplExportSelected: (count: number) => `Vie valitut .rpl-muotoon (${count})`,
     rplCheckingMany: (done: number, all: number) => `Tar|kis|te|taan hyppyjä DSJ2-tie|dos|toi|hin: ${done}/${all}…`,
     rplExportedMany: (
       files: number,
@@ -485,6 +558,19 @@ export const messages: Messages = {
     rplUnfitMotion:
       "Tätä hyppyä ei voi tallentaa .rpl-muodossa. DSJ2-tie|dos|toon mahtuu noin 15 sekuntia nojan säätöä (hiirellä, sormella tai kal|lis|ta|mal|la), ja tässä hypyssä sitä kesti kauemmin, esi|mer|kik|si kaa|tu|mi|sen jälkeen.",
     rplUnfitDiffers: "Tätä hyppyä ei voi tallentaa .rpl-muodossa: DSJ2-tiedosto toistaisi erilaisen hypyn.",
+    emptyNote: "Mäen ennätys tallentuu itsestään. Toisen hypyn voit säästää laskeutumisen jälkeen.",
+    tidy: "Siivoa",
+    deleteTitle: (count: number, records: boolean) =>
+      `Poistetaanko ${replayCount(count)}${records ? ` ${recordWord(count)}` : ""}?`,
+    deleteNote: "Näiden hyppyjen uusinnat katoavat. Niitä ei voi palauttaa.",
+    toDelete: "Poistettavat",
+    leave: "Jätä",
+    oldestSummary: (count: number) => `${replayCount(count)}, ilman ennätyksiä`,
+    noSpaceTitle: "Tilaa ei ole enää",
+    noSpaceNote: (used: string, budget: string) =>
+      `Uusinnat vievät ${used} / ${budget}. Tätä hyppyä ei ole tallennettu. Poista vanhempia uusintoja tai tallenna ne tiedostoon.`,
+    dontSave: "Älä tallenna",
+    listTitle: "Luettelo",
   },
 
   gameFiles: {
@@ -505,6 +591,15 @@ export const messages: Messages = {
     recordShort: "E.",
     watchRecord: "Uusinta",
     watchRecordLabel: (hillLabel: string) => `Ennätyksen uusinta: ${hillLabel}`,
+    choose: "Valitse mäki",
+    columnHill: "Mäki",
+    kPointLabel: "K-piste",
+    noRecord: "Ei vielä ennä\u00adtystä",
+    recordReplay: "Ennätyksen uusinta",
+    previous: "Edellinen",
+    next: "Seuraava",
+    pages: "Mäkisivut",
+    selected: "Valittu mäki",
   },
 
   flags: {
@@ -521,6 +616,28 @@ export const messages: Messages = {
 
   settings: {
     title: "Asetukset",
+    sections: {
+      steering: "Ohjaus",
+      picture: "Kuva",
+      sound: "Ääni",
+      results: "Tulokset",
+      replays: "Uusinnat",
+      game: "Peli",
+    },
+    labels: {
+      sensitivity: "Herkkyys",
+      hints: "Vihjeet",
+      shortcuts: (keys: readonly string[]) => `Näppäimet ${keys.join(", ")}`,
+      soundSet: "Sarja",
+      precision: "Hypyn tarkkuus",
+      points: "Pisteet pituudesta",
+      recent: "Viimeisimmät hypyt",
+      maxAge: "Poista",
+      maxSize: "Tila\u00adraja",
+      visits: "Laske käynnit",
+      daysUnit: "päivää",
+    },
+    never: "ei koskaan",
     language: "Kieli",
     languageAuto: "selaimen mukaan",
     languageFailed: "Kielen lataaminen ei onnistunut. Sivun lataaminen uudelleen verkossa auttaa.",
@@ -534,11 +651,8 @@ export const messages: Messages = {
     sensitivityDown: "Vähemmän herkkä",
     sensitivityUp: "Herkempi",
     replays: {
-      group: "Uusintojen asetukset",
       recent: (count: number) =>
         count === 0 ? "Tallenna viimeisimmät hypyt: pois" : `Tallenna viimeisimmät hypyt: ${count}`,
-      maxAge: "Poista uusinnat, jotka ovat vanhempia kuin (päivää)",
-      maxSize: "Poista vanhimmat, kun uusinnat vievät yli (Mt)",
       recordsStay:
         "Molemmat säännöt poistavat säilytettyjä ja ladattuja uusintoja sekä viimeisimpiä hyppyjä; ikä lasketaan hyppypäivästä. Mäkiennätyksiä ne eivät poista.",
       sliderOn: "Uusinnan liukusäädin: päällä",
@@ -549,24 +663,23 @@ export const messages: Messages = {
       ghostNote:
         "Harjoittelussa hyppääjäsi vierellä hyppää puoliläpinäkyvä haamu, joka toistaa tälle laitteelle tallennetun mäkiennätyksen.",
     },
-    sensitivity: "Herkkyys: ",
-    scenery: "Vuorokaudenaika",
+    sensitivity: "Herkkyys ",
+    scenery: "Vuoro\u00adkauden\u00adaika",
     sceneryName: { varied: "vaihteleva", day: "päivä", dusk: "hämärä", night: "yö" },
     weather: "Sää",
     weatherName: { varied: "vaihteleva", clear: "pouta", snow: "lumisade", fog: "sumu", snowFog: "lumisade ja sumu" },
     soundOn: "Ääni: päällä",
     soundOff: "Ääni: pois",
-    soundSet: "Äänet",
     soundSetName: { own: "uudet", original: "alkuperäiset" },
     originalNeedsDat: (loadButton: string) =>
-      `Alkuperäiset äänet ovat tiedostossa Dsj.dat, jonka voit ladata päävalikossa (”${loadButton}”). Ilman sitä soivat uudet.`,
+      `Alkuperäiset äänet ovat tiedostossa Dsj.dat, jonka voit ladata näkymässä ”Lisää” (”${loadButton}”). Ilman sitä soivat uudet.`,
     originalDatIncomplete: "Ladatussa Dsj.dat-tiedostossa ei ole kaikkia alkuperäisiä ääniä. Ilman niitä soivat uudet.",
     ownVolumeGroup: "Uusien äänten voimakkuus",
     originalVolumeGroup: "Alkuperäisten äänten voimakkuus",
     volumeDown: "Hiljemmalle",
     volumeUp: "Kovemmalle",
-    volume: (volume: number) => `Äänenvoimakkuus: ${volume}%`,
-    volumeTest: "Testaa äänenvoimakkuus",
+    volume: (volume: number) => `Äänen\u00advoimak\u00adkuus ${volume}%`,
+    volumeTest: "Testaa äänen\u00advoimak\u00adkuus",
     originalImprovedOn: "Alkuperäisten äänten parannukset: päällä",
     originalImprovedOff: "Alkuperäisten äänten parannukset: pois",
     originalImprovedNote:
@@ -579,28 +692,28 @@ export const messages: Messages = {
     fullscreenOff: "Koko näyttö: pois",
     vibrationOn: "Värinä: päällä",
     vibrationOff: "Värinä: pois",
-    distancePrecision: "Pituuden tarkkuus",
     distancePrecisionName: { cm: "0,01 m", half: "0,5 m, kuten DSJ2:ssa" },
     halfMetresNote:
       "Esimerkki: hyppy 100,37 m. Tarkkuudella 0,01 m hypyn palkki ja kilpailun taulukko näyttävät 100,37 m, tarkkuudella 0,5 m ne näyttävät 100,0 m. Ennätykset ja uusintaluettelo ilmoittavat aina senttimetrit.",
-    pointsRule: "Pisteiden laskenta",
     pointsRuleName: { centimetre: "1 cm:n välein", dsj2: "0,5 m:n välein, kuten DSJ2" },
     pointsRuleNote:
       "Esimerkki: hyppy 100,37 m K90-mäessä. 1 cm:n välein laskettuna pituudesta saa 80,74 pistettä, 0,5 m:n välein, kuten DSJ2:ssa, 80,0 pistettä. Kesken oleva kilpailu lasketaan loppuun samalla tavalla kuin se alkoi.",
     countVisitsOn: "Laske käyntini: päällä",
     countVisitsOff: "Laske käyntini: pois",
     countVisitsNote:
-      "Muutos tulee voimaan, kun peli ladataan seuraavan kerran. Lisätietoja: ”Tietoja pelistä”, kohta ”Tietosuoja”.",
+      "Muutos tulee voimaan, kun peli ladataan seuraavan kerran. Lisätietoja: ”Tietosuoja” näkymässä ”Lisää”.",
     reportsOn: "Lähetä virheraportit: päällä",
     reportsOff: "Lähetä virheraportit: pois",
     reportsNote:
-      "Kun asetus on päällä, peli lähettää Sentrylle lyhyitä raportteja virheistä. Muutos tulee voimaan heti. Lisätietoja: ”Tietoja pelistä”, kohta ”Tietosuoja”.",
+      "Kun asetus on päällä, peli lähettää Sentrylle lyhyitä raportteja virheistä. Muutos tulee voimaan heti. Lisätietoja: ”Tietosuoja” näkymässä ”Lisää”.",
     tiltRefused: "Liiketunnistinta ei sallittu: hyppääjän noja säädetään sormella.",
     browserFullscreen: "Selain avasi tämän koko näytön tilan. Voit poistua siitä näppäimellä F11.",
   },
 
   outfit: {
-    title: "Asun värien muokkaus",
+    title: "Asu",
+    colourOf: (part: string) => `Väri: ${part}`,
+    savedNote: "Muutos tallennetaan heti.",
     part: { pants: "Housut", sleeves: "Hihat", gloves: "Käsineet", helmet: "Kypärä", skis: "Sukset" },
     swatch: [
       "musta",
@@ -669,8 +782,8 @@ export const messages: Messages = {
         "Asetukset, ennätykset, uusinnat ja DSJ2-tiedostot pysyvät selaimessa, eikä niitä lähetetä minnekään. Siellä säilytetään myös vastauksesi virheraporteista ja käyntien laskemisesta, päivämäärän ja tämän tekstin version kanssa.",
         "Virheraportit ja käyntien laskeminen ovat käytössä vain verkossa julkaistussa pelissä ja vain, kun olet vastannut kumpaankin erikseen kyllä. Niiden oikeusperuste on tämä suostumus (yleisen tietosuoja-asetuksen 6 artiklan 1 kohdan a alakohta). Sitä ei tarvitse antaa: peli toimii ilman sitä samalla tavalla. Jos olet alle 16-vuotias, päätöksen tekee vanhempi tai huoltaja.",
         "Virheraportti auttaa löytämään ja korjaamaan virheen. Siinä on virhe ja kohta koodissa, jossa se tapahtui, pelin versio, selaimen ja järjestelmän nimi ja versio, avoinna ollut näyttö ja aika. Siinä ei ole tallennuksia, asetuksia, nimiä, uusintoja eikä tiedostoja, ei evästeitä eikä tietoja siitä, mitä teet. Peli ei lisää siihen IP-osoitetta ja pyytää Sentryä olemaan ottamatta sitä yhteydestä; kuten mikä tahansa palvelin, Sentry näkee kuitenkin, mistä osoitteesta raportti tulee.",
-        "Raportit saa Sentry: Functional Software, Inc., 45 Fremont Street, San Francisco, Yhdysvallat, joka käsittelee niitä rekisterinpitäjän lukuun. Niitä säilytetään Euroopan unionissa (Frankfurt, Saksa) 30 päivää. Sentry ja sen alikäsittelijät voivat käsitellä niitä myös Yhdysvalloissa; silloin ne nojaavat EU:n ja Yhdysvaltain tietosuojakehykseen ja, jos se ei päde, Euroopan komission vakiosopimuslausekkeisiin. Tietojenkäsittelysopimus: https://sentry.io/legal/dpa/",
-        "Käynnit laskee Cloudflare Web Analytics, jotta nähdään, moniko pelaa. Aina kun peli ladataan, Cloudflaren komentosarja lukee selaimessa sivun ja edellisen sivun osoitteen (ilman kysymysmerkin jälkeistä osaa), latausajat sekä selaimen ja järjestelmän nimen ja version ja lähettää ne Cloudflare, Inc. -yhtiölle Yhdysvaltoihin; Cloudflare päättelee maan IP-osoitteesta. Komentosarja ei tallenna laitteelle mitään, ja Cloudflare ilmoittaa, ettei se seuraa kävijöitä sivustojen välillä. Kaikki tiedot säilytetään 7 päivää ja otos niistä enintään kuusi kuukautta. Cloudflare voi käsitellä niitä Euroopan talousalueen ulkopuolella tietosuojakehyksen tai vakiosopimuslausekkeiden nojalla: https://www.cloudflare.com/cloudflare-customer-dpa/",
+        "Raportit saa Sentry: Functional Software, Inc., 45 Fremont Street, San Francisco, Yhdysvallat, joka käsittelee niitä rekisterinpitäjän lukuun. Niitä säilytetään Euroopan unionissa (Frankfurt, Saksa) 30 päivää. Sentry ja sen alikäsittelijät voivat käsitellä niitä myös Yhdysvalloissa; silloin ne nojaavat EU:n ja Yhdysvaltain tietosuojakehykseen ja, jos se ei päde, Euroopan komission vakio\u00adsopimus\u00adlausekkeisiin. Tietojenkäsittelysopimus: https://sentry.io/legal/dpa/",
+        "Käynnit laskee Cloudflare Web Analytics, jotta nähdään, moniko pelaa. Aina kun peli ladataan, Cloudflaren komentosarja lukee selaimessa sivun ja edellisen sivun osoitteen (ilman kysymysmerkin jälkeistä osaa), latausajat sekä selaimen ja järjestelmän nimen ja version ja lähettää ne Cloudflare, Inc. -yhtiölle Yhdysvaltoihin; Cloudflare päättelee maan IP-osoitteesta. Komentosarja ei tallenna laitteelle mitään, ja Cloudflare ilmoittaa, ettei se seuraa kävijöitä sivustojen välillä. Kaikki tiedot säilytetään 7 päivää ja otos niistä enintään kuusi kuukautta. Cloudflare voi käsitellä niitä Euroopan talousalueen ulkopuolella tietosuojakehyksen tai vakio\u00adsopimus\u00adlausekkeiden nojalla: https://www.cloudflare.com/cloudflare-customer-dpa/",
         "Voit perua suostumuksen milloin tahansa asetuksissa. Raporttien lähetys loppuu heti ja käyntien laskeminen seuraavasta latauksesta; aiemmin lähetetty pysyy lainmukaisena. Voit pyytää pääsyä tietoihisi, niiden oikaisemista tai poistamista, käsittelyn rajoittamista tai kopiota siirrettäväksi muualle. Raportti ei nimeä ketään, joten kerro suunnilleen, milloin virhe tapahtui ja mikä se oli, jotta omasi löytyy. Voit valittaa Puolan henkilötietojen suojaviraston johtajalle: Prezes Urzędu Ochrony Danych Osobowych, ul. Stanisława Moniuszki 1A, 00-014 Warszawa (uodo.gov.pl). Sinua koskevia päätöksiä ei tehdä automaattisesti eikä sinua profiloida.",
         "Päivän haaste säilyttää palvelimella taulukon nimen, hypyn tuloksineen, sen alkamis- ja lähetysajan sekä laitteella luodun koodin 30 päivää hyppypäivän jälkeen; haasteen näytön ”Poista tulokseni” poistaa ne aiemmin. Kaikki näkevät nimen ja tuloksen taulukossa, saman nimen toistuessa myös kolme koodista muodostettua merkkiä, ja päivän päätyttyä kuka tahansa voi katsoa hypyn. Päivän aikana palvelin laskee koodilla käytetyt yritykset. Verkko-osoitetta käytetään vain pyyntöjen määrän rajoittamiseen, eikä sitä tallenneta. Palvelin ei kysy sähköpostia eikä salasanaa.",
       ],
@@ -678,7 +791,7 @@ export const messages: Messages = {
   },
 
   install: {
-    title: "Peli sovelluksena",
+    title: "Peli sovel\u00adluksena",
     intro: "Telemarkin voi lisätä puhelimen aloitusnäytölle tai asentaa tietokoneelle.",
     steps: [
       {
@@ -703,7 +816,7 @@ export const messages: Messages = {
       },
       {
         title: "Tietokone: Firefox (Windows: versiosta 143, Microsoftin kaupan versio 150 alkaen)",
-        text: "Klikkaa osoiterivin verkkosovelluskuvaketta ja lisää peli tehtäväpalkkiin.",
+        text: "Klikkaa osoiterivin verkko\u00adsovellus\u00adkuvaketta ja lisää peli tehtäväpalkkiin.",
       },
       {
         title: "Tietokone: Safari (Mac, macOS 14 alkaen)",
@@ -747,7 +860,7 @@ export const messages: Messages = {
       },
       {
         title: "Tietokone: Firefox",
-        text: "Klikkaa pelin viimeisessä avoimessa ikkunassa osoiterivin verkkosovelluskuvaketta: peli palaa tavalliseen Firefox-välilehteen ja häviää tehtäväpalkista.",
+        text: "Klikkaa pelin viimeisessä avoimessa ikkunassa osoiterivin verkko\u00adsovellus\u00adkuvaketta: peli palaa tavalliseen Firefox-välilehteen ja häviää tehtäväpalkista.",
       },
       {
         title: "Tietokone: Mac",
@@ -762,6 +875,7 @@ export const messages: Messages = {
 
   howTo: {
     title: "Näin hypätään",
+    try: "Kokeile",
     steering: "Ohjaus",
     steeringName: {
       mouse: "hiiri ja näppäimistö",
@@ -797,7 +911,6 @@ export const messages: Messages = {
         "Liu'utat peukaloa ylös ja alas missä tahansa näytöllä, niin hyppääjän noja muuttuu. Peukalo voi olla paikallaan koko lennon ajan; voit myös nostaa sen ja laskea uudelleen. Yksi peukalo yksinään vain muuttaa nojaa lennossa.",
       telemark: `${TELEMARK} Pidät yhden peukalon näytöllä ja juuri ennen maata kosketat näyttöä toisella peukalolla, mieluiten noin 0,4 sekuntia ennen alastuloa. Heti perään tehty toinen kosketus samalla peukalolla tekee kapean telemarkin; mitä pidempi väli, sitä leveämpi.`,
     },
-    competitionTitle: "Kilpailut",
     competition: [
       {
         title: "Kilpailu",
@@ -865,10 +978,13 @@ export const messages: Messages = {
     installing: "Asen|ne|taan…",
     installFailed: "Asennus ei on|nis|tu|nut: voit yrittää vielä kerran.",
     check: {
-      button: "Etsi päivityksiä",
+      normalLabel: (version: string) => `Tarkista päivitykset: versio ${version}`,
+      currentText: (version: string) => `${version}, uusin`,
+      currentLabel: (version: string) => `Tarkista uudelleen: versio ${version} on uusin`,
+      waitingText: (version: string | null) => (version === null ? "uusi versio" : `uusi ${version}`),
+      waitingLabel: (version: string | null) =>
+        version === null ? "Avaa: pelistä on uusi versio" : `Avaa: uusi versio ${version} on saatavilla`,
       checking: "Tarkistetaan…",
-      latest: "Sinulla on uusin versio.",
-      close: "Sulje ilmoitus",
       found: "Pelistä on uusi versio. Lataan sen.",
       downloadFailed: "Uuden version lataus ei onnistunut: voit yrittää myöhemmin.",
       saving: "Peliä tallennetaan vielä.",
@@ -876,13 +992,23 @@ export const messages: Messages = {
       unsaved: "Peliä ei ole vielä tallennettu: ensin ”Yritä uudelleen”.",
       unavailable: "Tämä selain ei anna tarkistaa.",
     },
+    updateDialog: {
+      title: "Uusi versio",
+      body: (current: string) =>
+        `Sinulla on ${current}. Peli latautuu uudelleen. Tallennukset, ennätykset ja uusinnat säilyvät.`,
+      installButton: "Päivitä",
+      whatsNew: "Mitä uutta",
+      later: "Myöhemmin",
+      close: "Sulje",
+    },
   },
 
   jumpScreen: {
     pause: "Tauko ja asetukset",
+    pauseTitle: "Tauko",
     menuName: "Hypyn valikko",
-    pauseKey: "ESC: VALIKKO",
-    pauseKeyName: "ESC: VALIKKO, tauko ja asetukset",
+    pauseKey: "esc: tauko",
+    pauseKeyName: "esc: tauko, tauko ja asetukset",
     canvas: (hillLabel: string, controls: ControlScheme, contest = false, letters = true) => {
       const next = contest ? "jatka" : "uudestaan";
       const how = {
@@ -894,27 +1020,29 @@ export const messages: Messages = {
       return `Hyppy, mäki ${hillLabel}. ${how[controls]}`;
     },
     resume: "Palaa peliin",
+    continue: "Jatka",
     held: (touch: boolean) => `Tauko. ${touch ? "Kosketuksen" : "Klikkauksen"} jälkeen hyppy jatkuu.`,
     resumeKey: " (Esc)",
-    again: "Hyppää uudestaan",
+    again: "Uudelleen",
     againKey: " (R)",
     watchKey: " (P)",
     keepKey: " (S)",
     changeHill: "Vaihda mäkeä",
-    exit: "Poistu päävalikkoon",
+    scenery: "Maisema",
+    exit: "Päävalikko",
     replay: {
       watch: "Katso viimeisin hyppy",
       speed: (speed: string) => `Nopeus: ${speed}`,
-      fromStart: "Katso alusta",
+      fromStart: "Alusta",
       end: "Palaa hyppäämään",
       resume: "Palaa uusintaan",
-      other: "Palaa uusintoihin",
+      other: "Palaa uusin\u00adtoihin",
       jumpHere: "Hyppää tästä mäestä",
       keepLast: "Säilytä viimeisin hyppy",
       notYet: "Voit katsoa ja säilyttää hypyn, kun hyppääjä pysähtyy loppuliu'ussa.",
       position: "Uusinnan kohta",
       positionValue: (now: string, total: string) => `${now} s / ${total} s`,
-      positionShort: (now: string, total: string) => `${now} / ${total}\u00a0s`,
+      positionAt: (seconds) => `${seconds} s`,
       keptLast: "Viimeisin hyppy on säilytetty näkymässä ”Uusinnat”.",
       alreadyKept: "Tämä hyppy on jo säilytetty.",
     },
@@ -925,12 +1053,15 @@ export const messages: Messages = {
     turnLandscape: "Kun käännät puhelimen vaakaan, hypylle jää enemmän tilaa.",
     padKey: { left: "V", right: "O" },
     padName: (label: string, shown: readonly string[]) => `${label}. ${shown.join(", ")}`,
-    leftPadHints: ["liu'uta: noja"],
-    rightPadHints: ["V+O: ponnistus", "O: telemark", "nopeasti toinen O: kapea telemark", "V+O lennossa: tasajalka"],
+    leftPadHints: ["Nojaa", "liu'uta sormea"],
+    rightPadHints: ["Laskeudu", "1: telemark, 2 painiketta: 2 jalkaa"],
+    gatePadHint: "ponnistuksen jälkeen",
+    startPad: "Lähtö",
     leftPadTilt: "Näytön vasen puoli: ensimmäinen peukalo näytöllä on vasen painike, toinen on oikea",
     leftPad: "Vasen painike: lähtö ja ponnistus; lennossa liu'utus pystysuunnassa säätää hyppääjän nojaa",
     rightPadTilt: "Näytön oikea puoli: ensimmäinen peukalo näytöllä on vasen painike, toinen on oikea",
     rightPad: "Oikea painike: ponnistus yhdessä vasemman kanssa; lennossa telemark, vasemman kanssa tasajalka-alastulo",
+    resumeJump: "Takaisin hyppyyn",
   },
 
   announcement: {
@@ -969,15 +1100,19 @@ export const messages: Messages = {
   hud: {
     playerName: "PELAAJA 1",
     newRecord: "UUSI ENNÄTYS TÄLLÄ LAITTEELLA!",
-    recordNew: (distance: string) => `UUSI: ${distance} ｍ`,
-    recordOld: (distance: string) => `VANHA: ${distance} ｍ`,
+    recordOld: (distance, author) =>
+      author !== undefined && author !== "" ? `VANHA: ${distance} m, ${author}` : `VANHA: ${distance} m`,
     recordSave: {
       saving: "TALLENNETAAN...",
       saved: "TALLENNETTU",
       visit: "HÄVIÄÄ, KUN SIVU SULJETAAN",
       failed: "TALLENNUS EI ONNISTUNUT",
     },
+    startIn: (seconds) => `Aloitus: ${seconds} s`,
     neededToLead: (points: string, distance: string) => `KÄRKEEN: ${points} ｐ (= ${distance} ｍ)`,
+    contestFirst: (distance, points) => `Hyppy 1: ${distance}, ${points}`,
+    contestSum: (points) => `Yhteensä ${points} p`,
+    contestPlace: (place, jumps) => `${place}. sija ${jumps} hypyn jälkeen`,
     contestTotal: (points: string, place: number) => `${points} (${place})`,
     disqualified: (reason: string) => `HYL. ${reason}`,
     distance: (distance: string) => `${distance}\u2009ｍ`,
@@ -1000,7 +1135,6 @@ export const messages: Messages = {
         replayMenu: "KLIKKAA: VALIKKO",
         nextJump: "KLIKKAA: UUDESTAAN   ESC: VALIKKO",
         onward: "KLIKKAA: JATKA   ESC: VALIKKO",
-        replayReady: "P: KATSO · S: SÄILYTÄ",
         start: "VASEN PAINIKE: LÄHTÖ",
         takeoff: "MOLEMMAT PAINIKKEET NOKALLA",
         lean: "HIIRI: NOJA",
@@ -1013,8 +1147,7 @@ export const messages: Messages = {
         replayMenu: "KOSKETA KUVAA: VALIKKO",
         nextJump: "V: UUDESTAAN",
         onward: "V: JATKA",
-        replayReady: "VALIKOSSA: KATSO TAI SÄILYTÄ HYPPY",
-        start: "V: LÄHTÖ",
+        start: "Voit aloittaa",
         takeoff: "V+O NOKALLA: PONNISTUS",
         lean: "LIU'UTA KENTÄSSÄ V: NOJA",
         telemark: "O JUURI ENNEN MAATA: TELEMARK",
@@ -1031,8 +1164,7 @@ export const messages: Messages = {
         replayMenu: "KOSKETA KUVAA: VALIKKO",
         nextJump: "KOSKETA NÄYTTÖÄ: UUDESTAAN",
         onward: "KOSKETA NÄYTTÖÄ: JATKA",
-        replayReady: "VALIKOSSA: KATSO TAI SÄILYTÄ HYPPY",
-        start: "KOSKETA NÄYTTÖÄ: LÄHTÖ",
+        start: "Voit aloittaa",
         takeoff: "KAKSI PEUKALOA NOKALLA: PONNISTUS",
         lean: "KALLISTA PUHELINTA: NOJA",
         telemark: "PEUKALO JUURI ENNEN MAATA: TELEMARK",

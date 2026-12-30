@@ -6,7 +6,7 @@ import { button, openMenu, press, SAVE_KEY } from "./support/app";
 import { CATALOGS, chooseLanguage, pageTitle } from "./support/catalogs";
 import { startCpuCup } from "./support/competition";
 import { expect, test } from "./support/fixtures";
-import { openSeededReplays, REMOVE_OF_A_REPLAY } from "./support/replays";
+import { openSeededReplays } from "./support/replays";
 import { setWithin } from "./support/typeset-text";
 
 // The saved language is Polish's rival here, so the browser asks for German.
@@ -197,18 +197,16 @@ test.describe("what a screen has said, after another window has changed the lang
     await expect(page.getByRole("status").filter({ hasText: en.competition.fileSaved.downloaded })).toBeVisible();
   });
 
-  test("a question about a removal that lapsed does not come back", async ({ page, context, traits }) => {
+  test("the question about removing replays is told in the new language", async ({ page, context, traits }) => {
     await openSeededReplays(page, traits);
-    await press(page.getByRole("button", { name: REMOVE_OF_A_REPLAY }).first(), traits);
-    const question = page.getByText(noteShowing(pl.replays.removeArmed));
-    // Shown in its place and read out, so the note stands twice.
-    await expect(question).toHaveCount(2);
-    // The question lapses after its 5 s.
-    await expect(question).toHaveCount(0, { timeout: 10_000 });
+    await press(button(page, pl.replays.selectAll), traits);
+    await press(page.getByRole("button", { name: pl.replays.remove, exact: true }), traits);
+    const question = page.getByText(noteShowing(pl.replays.deleteNote));
+    await expect(question).toBeVisible();
     await chooseInAnotherWindow(context, "pl", "en");
     await expect(page.getByRole("heading", { level: 1, name: en.replays.title, exact: true })).toBeVisible();
     await expect(question).toHaveCount(0);
-    await expect(page.getByText(noteShowing(en.replays.removeArmed))).toHaveCount(0);
+    await expect(page.getByText(noteShowing(en.replays.deleteNote))).toBeVisible();
   });
 
   test("a note about a refused file is not left in the language left behind", async ({ page, context, traits }) => {

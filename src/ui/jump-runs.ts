@@ -87,7 +87,13 @@ interface JumpRun {
    * had none, or in a replay, which does not keep it), and the record's jump at the same moment while it is shown
    * as a ghost.
    */
-  now: () => { jump: TrainingJump; newRecord: boolean; previousRecordM: number | null; ghost: JumpSimState | null };
+  now: () => {
+    jump: TrainingJump;
+    newRecord: boolean;
+    previousRecordM: number | null;
+    previousRecordHolder?: string | number;
+    ghost: JumpSimState | null;
+  };
 }
 
 /** Feels and plays the moments of the jump, and tells a screen reader when the jumper leaves the gate. */
@@ -191,6 +197,7 @@ function createTrainingRun(
   let toldOver = false;
   let newRecord = false;
   let previousRecordM: number | null = null;
+  let previousRecordHolder: string | number | undefined;
   let leftDown = false;
   let leftWasDown = false;
   const ghosts = createGhostTrack(hill, () => c().live.ghost);
@@ -208,6 +215,7 @@ function createTrainingRun(
     toldOver = false;
     newRecord = false;
     previousRecordM = null;
+    previousRecordHolder = undefined;
     sounds.reset();
     c().announce("");
   };
@@ -218,6 +226,7 @@ function createTrainingRun(
     // given at touchdown.
     newRecord = beatsRecord(result, c().live.record);
     previousRecordM = newRecord ? (c().live.record?.distanceM ?? null) : null;
+    previousRecordHolder = newRecord ? c().live.record?.holder : undefined;
     // A jump left while the jumper still slides out is kept as far as it went; the replay plays the rest with
     // no hands, after the result was settled.
     const { pointsRule } = jump.setup;
@@ -270,6 +279,7 @@ function createTrainingRun(
       if (stepped.touchdown) {
         newRecord = stepped.touchdown.newRecord;
         previousRecordM = newRecord ? (c().live.record?.distanceM ?? null) : null;
+        previousRecordHolder = newRecord ? c().live.record?.holder : undefined;
         c().announce(touchdownAnnouncement(jump.state.logic, newRecord));
         kind.scored(jump, inputs);
       }
@@ -295,7 +305,13 @@ function createTrainingRun(
       return { over, clock };
     },
     restart,
-    now: () => ({ jump, newRecord, previousRecordM, ghost: ghosts.shown(jump) }),
+    now: () => ({
+      jump,
+      newRecord,
+      previousRecordM,
+      ...(previousRecordHolder === undefined ? {} : { previousRecordHolder }),
+      ghost: ghosts.shown(jump),
+    }),
     lastJump() {
       settleLanded();
       return last;
@@ -410,6 +426,8 @@ export interface FinishedJump {
 export interface JumpLoopControls {
   /** Starts the jump again: a new training jump, or the replay from its start. */
   restart: () => void;
+  /** Pauses or resumes the replay being watched; nothing in training. */
+  toggleReplay: () => void;
   /** Plays the last finished jump again. */
   watchReplay: () => void;
   /** Leaves the replay for a new training jump. */
@@ -424,6 +442,7 @@ export interface JumpLoopControls {
 
 export const NO_CONTROLS: JumpLoopControls = {
   restart: () => undefined,
+  toggleReplay: () => undefined,
   watchReplay: () => undefined,
   endReplay: () => undefined,
   lastJump: () => null,
@@ -499,6 +518,10 @@ export function createRunSwitch(
         current().restart();
         // A replay started again plays, even if it was paused.
         if (replay) c().onReplayChange((view) => view && { ...view, paused: false });
+      },
+      toggleReplay() {
+        if (!replay || replay.ended()) return;
+        c().onReplayChange((view) => view && { ...view, paused: !view.paused });
       },
       watchReplay,
       endReplay,

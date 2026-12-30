@@ -11,7 +11,7 @@ test("every control is a large enough target and nothing covers it", async ({ pa
     expect(await targetProblems(page), `targets on "${screen}"`).toEqual([]);
     checked.push(screen);
   });
-  expect(checked.length).toBe(13);
+  expect(checked.length).toBe(15);
 });
 
 test("the headings of the replay groups are large enough targets, open and folded", async ({ page, traits }) => {

@@ -49,42 +49,61 @@ export async function ageStoredReplays(page: Page, days: number, { records = fal
   await reloadGame(page);
 }
 
+/** An edit of the stored shelf made as another window would: a record replay moved or replays dropped. */
+type ShelfEdit =
+  | { kind: "move"; hill: { id: string; name: string; kPointM: number } }
+  | { kind: "drop"; drop: readonly string[] | "other-than-records" | "all" };
+
+/** Changes the stored shelf in the page and says how many entries the change touched. */
+async function editStoredShelf(page: Page, edit: ShelfEdit): Promise<number> {
+  return page.evaluate(
+    (change) =>
+      new Promise<number>((resolve, reject) => {
+        const open = indexedDB.open("telemark-replays");
+        open.addEventListener("error", () => reject(new Error("The database of the replays did not open")));
+        open.addEventListener("success", () => {
+          const db = open.result;
+          const tx = db.transaction("replays", "readwrite");
+          const store = tx.objectStore("replays");
+          const read = store.get("shelf");
+          let changed = 0;
+          read.addEventListener("success", () => {
+            const shelf: unknown = read.result;
+            const found: unknown = typeof shelf === "object" && shelf !== null ? Reflect.get(shelf, "entries") : [];
+            const entries: unknown[] = Array.isArray(found) ? found : [];
+            const records = entries.filter(
+              (e) => typeof e === "object" && e !== null && Reflect.get(e, "kind") === "record",
+            );
+            let kept = entries;
+            if (change.kind === "move") {
+              kept = entries.map((e) =>
+                records.includes(e) && typeof e === "object" ? { ...e, hill: change.hill } : e,
+              );
+              changed = records.length;
+            } else {
+              kept = entries.filter((entry) => {
+                if (change.drop === "all") return false;
+                if (typeof entry !== "object" || entry === null) return true;
+                if (change.drop === "other-than-records") return Reflect.get(entry, "kind") === "record";
+                return !change.drop.includes(String(Reflect.get(entry, "id")));
+              });
+            }
+            if (typeof shelf === "object" && shelf !== null) store.put({ ...shelf, entries: kept }, "shelf");
+          });
+          tx.addEventListener("complete", () => {
+            db.close();
+            resolve(changed);
+          });
+          tx.addEventListener("error", () => reject(tx.error));
+        });
+      }),
+    edit,
+  );
+}
+
 /** Gives the replay of the hill record in the browser's store to another hill (with its record), then loads the game again. */
 export async function moveRecordReplay(page: Page, hill: { id: string; name: string; kPointM: number }): Promise<void> {
-  await expect
-    .poll(() =>
-      page.evaluate(
-        (moved) =>
-          new Promise<number>((resolve, reject) => {
-            const open = indexedDB.open("telemark-replays");
-            open.addEventListener("error", () => reject(new Error("The database of the replays did not open")));
-            open.addEventListener("success", () => {
-              const db = open.result;
-              const tx = db.transaction("replays", "readwrite");
-              const store = tx.objectStore("replays");
-              const read = store.get("shelf");
-              read.addEventListener("success", () => {
-                const shelf: unknown = read.result;
-                const found: unknown = typeof shelf === "object" && shelf !== null ? Reflect.get(shelf, "entries") : [];
-                const entries: unknown[] = Array.isArray(found) ? found : [];
-                const records = entries.filter(
-                  (e) => typeof e === "object" && e !== null && Reflect.get(e, "kind") === "record",
-                );
-                const put = entries.map((e) =>
-                  records.includes(e) && typeof e === "object" ? { ...e, hill: moved } : e,
-                );
-                if (typeof shelf === "object" && shelf !== null) store.put({ ...shelf, entries: put }, "shelf");
-                tx.addEventListener("complete", () => {
-                  db.close();
-                  resolve(records.length);
-                });
-              });
-            });
-          }),
-        hill,
-      ),
-    )
-    .toBeGreaterThan(0);
+  await expect.poll(() => editStoredShelf(page, { kind: "move", hill })).toBeGreaterThan(0);
   await reloadGame(page);
 }
 
@@ -132,20 +151,25 @@ export async function seedReplayShelf(page: Page): Promise<void> {
   await fontsReady(page);
 }
 
-/** The replays screen with a seeded shelf: its four groups, open. */
+/** The replays screen with a seeded shelf: its four groups, all open. */
 export async function openSeededReplays(page: Page, traits: DeviceTraits): Promise<void> {
   await openMenu(page);
   await seedReplayShelf(page);
   await press(button(page, TEXT.replays), traits);
+  const toggles = page.getByRole("heading", { level: 2 }).getByRole("button");
+  for (const toggle of await toggles.all()) {
+    if ((await toggle.getAttribute("aria-expanded")) === "false") await press(toggle, traits);
+  }
   await expect(page.getByRole("heading", { level: 2, name: /^Wczytane/ })).toBeVisible();
 }
 
 /** Folds every group of the replays screen. */
 export async function foldAllGroups(page: Page, traits: DeviceTraits): Promise<void> {
   const toggles = page.getByRole("heading", { level: 2 }).getByRole("button");
-  const all = await toggles.all();
-  for (const toggle of all) await press(toggle, traits);
-  for (const toggle of all) await expect(toggle).toHaveAttribute("aria-expanded", "false");
+  for (const toggle of await toggles.all()) {
+    if ((await toggle.getAttribute("aria-expanded")) === "true") await press(toggle, traits);
+  }
+  for (const toggle of await toggles.all()) await expect(toggle).toHaveAttribute("aria-expanded", "false");
 }
 
 /**
@@ -154,8 +178,19 @@ export async function foldAllGroups(page: Page, traits: DeviceTraits): Promise<v
  */
 export const REPLAY_FILE_BYTES = 1222;
 
-/** The button that removes one replay, by its name: what it does, then the replay. */
-export const REMOVE_OF_A_REPLAY = /^(Usuń: |Na pewno usunąć powtórkę )/;
-
-/** Well under the 5 s after which an unanswered question of a removal lapses, so a check cannot pass by waiting it out. */
-export const QUESTION_GONE_MS = 2000;
+/**
+ * Removes replays from the browser's store as another window would: the named ids, every replay that is not a hill
+ * record, or all of them. The window that shows the screen is then told it came back into view, which reads the
+ * store again.
+ */
+export async function dropStoredReplays(
+  source: Page,
+  drop: readonly string[] | "other-than-records" | "all",
+  target: Page = source,
+): Promise<void> {
+  await editStoredShelf(source, { kind: "drop", drop });
+  await target.evaluate(() => {
+    Object.defineProperty(document, "visibilityState", { value: "visible", configurable: true });
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
+}

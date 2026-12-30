@@ -2,16 +2,27 @@ import { Fragment, useRef, type PointerEvent as ReactPointerEvent } from "react"
 import { UI_TEXT } from "../text/ui-text";
 import { withoutTapClicks } from "./tap-clicks";
 
+/** What a touch zone does after a jump: a yellow action in place of the steering hint. */
+export interface PadAction {
+  label: string;
+  /** The main action of the screen, with the cursor frame. */
+  main?: boolean;
+  disabled?: boolean;
+  onActivate: () => void;
+}
+
 interface TouchPadProps {
   side: "left" | "right";
   /** Accessible name; it starts with the name of the button the zone stands for. */
   label: string;
-  /** What the zone does, one line each, under its letter. */
+  /** What the zone does, the first line its name over the calm hint under it. */
   hints: readonly string[];
   /** Out of reach of the pointer and the keyboard while the pause controls cover the zone. */
   inert: boolean;
-  /** Kept in its place but not shown, and touches go through it. */
-  idle: boolean;
+  /** After a jump, the zone shows this action in place of the steering hint. */
+  action?: PadAction | undefined;
+  /** The look of a hint that is not yet the main action: greyed, or the start with the cursor frame. */
+  look?: "quiet" | "start" | undefined;
   /** A finger on or off the zone; `held` while the zone still has one, `alone` when no other touch is on the screen. */
   onPress: (finger: number, down: boolean, held: boolean, alone?: boolean) => void;
   onDrag: (finger: number, dy: number) => void;
@@ -24,24 +35,58 @@ const place = (e: ReactPointerEvent<HTMLButtonElement>) => ({
   turn: `${window.innerWidth} ${screen.orientation?.angle}`,
 });
 
+/** The four corner marks of a zone, in the yellow of the choices. */
+function Corners() {
+  const mark = (
+    <svg viewBox="0 0 8 8" width="24" height="24" shapeRendering="crispEdges" aria-hidden="true">
+      <path fill="currentColor" d="M0 0h8v1H1v7H0z" />
+    </svg>
+  );
+  return (
+    <span className="touch-pad-corners" aria-hidden="true">
+      <span className="touch-pad-corner touch-pad-corner-tl">{mark}</span>
+      <span className="touch-pad-corner touch-pad-corner-tr">{mark}</span>
+      <span className="touch-pad-corner touch-pad-corner-br">{mark}</span>
+      <span className="touch-pad-corner touch-pad-corner-bl">{mark}</span>
+    </span>
+  );
+}
+
 /**
  * A touch zone standing in for a mouse button; dragging in it leans like the mouse. In flight the left button only
- * leans and the right one lands (`leftTouchLeansOnly`).
+ * leans and the right one lands (`leftTouchLeansOnly`). After a jump it becomes the yellow action of the area.
  */
-export function TouchPad({ side, label, hints, inert, idle, onPress, onDrag }: TouchPadProps) {
+export function TouchPad({ side, label, hints, inert, action, look, onPress, onDrag }: TouchPadProps) {
   /** Where each finger on the zone was last, and how the screen was turned then. */
   const fingers = useRef(new Map<number, { y: number; turn: string }>());
   const release = (e: ReactPointerEvent<HTMLButtonElement>) => {
     if (fingers.current.delete(e.pointerId)) onPress(e.pointerId, false, fingers.current.size > 0);
   };
+  const [title, ...rest] = hints;
+  const className = [
+    "touch-pad",
+    `touch-pad-${side}`,
+    action && "touch-pad-action",
+    action?.main === true && "main-action",
+    look !== undefined && `touch-pad-${look}`,
+  ]
+    .filter(Boolean)
+    .join(" ");
+  const name = action ? action.label : UI_TEXT.jumpScreen.padName(label, [UI_TEXT.jumpScreen.padKey[side], ...hints]);
   return (
     <button
       type="button"
-      className={`touch-pad touch-pad-${side}${idle ? " touch-pad-idle" : ""}`}
+      className={className}
       inert={inert}
+      aria-disabled={action?.disabled === true ? true : undefined}
       ref={withoutTapClicks}
-      aria-label={UI_TEXT.jumpScreen.padName(label, [UI_TEXT.jumpScreen.padKey[side], ...hints])}
+      aria-label={name}
       onPointerDown={(e) => {
+        if (action) {
+          e.preventDefault();
+          if (action.disabled !== true) action.onActivate();
+          return;
+        }
         try {
           e.currentTarget.setPointerCapture(e.pointerId);
         } catch {
@@ -52,6 +97,7 @@ export function TouchPad({ side, label, hints, inert, idle, onPress, onDrag }: T
         onPress(e.pointerId, true, true, e.isPrimary && e.pointerType === "touch");
       }}
       onPointerMove={(e) => {
+        if (action) return;
         const prev = fingers.current.get(e.pointerId);
         if (prev === undefined) return;
         const next = place(e);
@@ -63,16 +109,26 @@ export function TouchPad({ side, label, hints, inert, idle, onPress, onDrag }: T
       onPointerCancel={release}
       // A capture lost with the finger still down: its release would reach another element.
       onLostPointerCapture={release}
+      onClick={(e) => {
+        // A keyboard press is a click without a pointer; a pointer press acted as it went down.
+        if (action && e.detail === 0 && action.disabled !== true) action.onActivate();
+      }}
       onContextMenu={(e) => e.preventDefault()}
     >
-      <span className="touch-pad-key">{UI_TEXT.jumpScreen.padKey[side]}</span>
-      {/* Spaces between the parts keep the visible text in words, as the name repeats it (label in name). */}
-      {hints.map((hint) => (
-        <Fragment key={hint}>
-          {" "}
-          <span className="touch-pad-hint">{hint}</span>
-        </Fragment>
-      ))}
+      <Corners />
+      {action ? (
+        <span className="touch-pad-action-label">{action.label}</span>
+      ) : (
+        <>
+          {title !== undefined && <span className="touch-pad-title">{title}</span>}
+          {rest.map((hint) => (
+            <Fragment key={hint}>
+              {" "}
+              <span className="touch-pad-hint">{hint}</span>
+            </Fragment>
+          ))}
+        </>
+      )}
     </button>
   );
 }

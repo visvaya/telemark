@@ -57,11 +57,6 @@ const START_LIGHT = { gap: 4, width: 16 } as const;
  * @internal Exported for tests and tools; the game does not import it.
  */
 export const HUD_TOP_RIGHT_RESERVED_PX = WIND_BOX.right + WIND_BOX.width + 2 * START_LIGHT.gap + START_LIGHT.width;
-/**
- * Columns the wind box and the notes under it take at the right of the picture once the jumper has landed.
- * @internal Exported for tests and tools; the game does not import it.
- */
-export const HUD_RIGHT_COLUMN_PX = WIND_BOX.right + Math.max(WIND_BOX.width, NOTE_BOX.width);
 /** Bevelled frame of both boxes: palette indices of the inside, the top, left, right and bottom edges. */
 const FRAME = { inside: 0x08, top: 0x18, topCorner: 0xe6, left: 0x14, right: 0x0c, bottom: 0xe4, bottomLeft: 0xe5 };
 
@@ -205,8 +200,6 @@ interface Prompts {
   nextJump: string;
   /** In its place where the jump is not jumped again: what goes on. */
   onward: string;
-  /** Under the next jump's prompt once the jumper stands still: how to watch and keep the jump. */
-  replayReady: string;
   /** What pauses a replay, and how to reach the menu. */
   replay: string;
   /** Once a replay of the original is over: what opens the menu. */
@@ -227,6 +220,7 @@ export function prompt(m: JumpViewModel, nextJumpAllowed: boolean): readonly str
   const text = prompts[m.controls];
   const next = m.onwards === true ? text.onward : text.nextJump;
   if (m.replay) {
+    if (m.replayCaption === false) return [];
     // The replay is always named, so it is not taken for a jump; once it is over a press starts a new jump.
     const { speedLabel, paused, menuAtEnd } = m.replay;
     const title = paused ? UI_TEXT.hud.replayPaused(speedLabel) : UI_TEXT.hud.replay(speedLabel);
@@ -237,11 +231,9 @@ export function prompt(m: JumpViewModel, nextJumpAllowed: boolean): readonly str
   // A player who knows the game can switch every prompt on the hill off.
   if (m.hints === false) return [];
   const phase = m.state.logic.phase;
-  // The next jump can start as soon as the notes are up; the jumper may still be sliding out. Once the jumper
-  // stands still the jump can be watched again and kept (keys P and S, or the menu).
-  // Without the letter keys the mouse is told what a touch screen is: the menu watches and keeps the jump.
-  const ready = m.letterShortcuts === false ? prompts.touch.replayReady : text.replayReady;
-  if (nextJumpAllowed) return m.over ? [next, ready] : [next];
+  // Once the notes are up the screen shows its own buttons for the next jump, the replay and keeping it, so
+  // the picture carries no prompt that would repeat them.
+  if (nextJumpAllowed) return [];
   if (phase === PHASE.gate) return [text.start];
   if (phase === PHASE.inrun || phase === PHASE.crouch) return [text.takeoff];
   // The original starts the landing (telemark) on a press of either button; about 0.4 s before touchdown scores

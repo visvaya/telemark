@@ -12,29 +12,34 @@ import { typeset } from "./typeset";
 import { formatDistance, formatPoints, formatSize } from "./number-text";
 import { replayHillLabel } from "./replay-hill";
 import { GROUPS, groupEntries } from "./replay-order";
-import { RPL_EXPORT_OFFERED, rplExportable } from "./rpl-export";
 
 const T = () => UI_TEXT.replays;
 
 /** The name of a replay: its hill, and the jumper's name for a file of the original. */
-const replayName = (entry: ShelfEntry): string => {
+export const replayName = (entry: ShelfEntry): string => {
   const name = replayHillLabel(entry);
   const jumper = entry.replay.kind === "original" ? entry.replay.jumperName : undefined;
   return jumper === undefined ? name : `${name}${UI_TEXT.punctuation.parts}${jumper}`;
 };
 
-/** The day and the time of a replay, to the second, so that jumps of one session are told apart. */
-function whenText(dateIso: string): string {
-  const when = new Date(dateIso);
-  const locale = UI_TEXT.format.dateLocale;
-  return T().when(when.toLocaleDateString(locale), when.toLocaleTimeString(locale));
+/** The day and the time of a replay, short and on one line. */
+export function whenText(dateIso: string): string {
+  const at = new Date(dateIso);
+  const day = new Intl.DateTimeFormat(UI_TEXT.format.dateLocale, { dateStyle: "short" }).format(at);
+  const time = new Intl.DateTimeFormat(UI_TEXT.format.dateLocale, { timeStyle: "short" }).format(at);
+  return T().when(day, time);
 }
 
-/** The line under a replay's name: its result, when it was jumped and what it weighs. */
-function rowText(entry: ShelfEntry): string {
+/** The name of a replay as its controls name it: its name, and the day and time it was jumped. */
+const replaySpokenName = (entry: ShelfEntry): string =>
+  [replayName(entry), whenText(entry.dateIso)].join(UI_TEXT.punctuation.list);
+
+/** The second line of a replay's row: its distance, points, day and time, and its size. */
+function resultLine(entry: ShelfEntry): string {
   const { distanceM, points, fell } = entry.result;
+  const distance = UI_TEXT.replays.distance(formatDistance(distanceM, false), fell);
   return T().row(
-    T().distance(formatDistance(distanceM, false), fell),
+    distance,
     formatPoints(points, pointsRuleOf(entry)),
     whenText(entry.dateIso),
     formatSize(entryBytes(entry)),
@@ -57,8 +62,6 @@ export function FramedNote({ text, error }: { text: string; error: boolean }) {
 interface ListProps {
   shelf: Shelf;
   selected: ReadonlySet<string>;
-  /** The replay whose removal waits for a second press. */
-  confirming: string | null;
   /** What the screen tells, shown under the replay it is about. */
   note: { text: string; error: boolean; at: string } | null;
   /** The groups the player folded. */
@@ -68,64 +71,51 @@ interface ListProps {
   onToggle: (entry: ShelfEntry) => void;
   onWatch: (entry: ShelfEntry) => void;
   onKeep: (entry: ShelfEntry) => void;
-  onRemove: (entry: ShelfEntry) => void;
-  /** Gives the replay as a file of the original game. */
-  onExportRpl: (entry: ShelfEntry) => void;
 }
 
-function ReplayRow({ entry, p, keepable }: { entry: ShelfEntry; p: ListProps; keepable: boolean }) {
+function ReplayRow({
+  entry,
+  p,
+  mainAction,
+  keepable,
+}: {
+  entry: ShelfEntry;
+  p: ListProps;
+  mainAction: boolean;
+  keepable: boolean;
+}) {
   const name = replayName(entry);
+  const spoken = replaySpokenName(entry);
+  const result = resultLine(entry);
   return (
     <li className="replay-row" data-replay-id={entry.id}>
-      <label className="settings-check replay-row-hill">
+      <label className="settings-check replay-check">
         <input
           type="checkbox"
-          aria-label={T().select(name)}
+          aria-label={T().select(spoken)}
           checked={p.selected.has(entry.id)}
           onChange={() => p.onToggle(entry)}
         />
-        {name}
       </label>
-      <span className="replay-row-detail">{rowText(entry)}</span>
-      <span className="replay-row-actions">
+      <button
+        type="button"
+        className={mainAction ? "replay-open main-action" : "replay-open"}
+        onClick={() => p.onWatch(entry)}
+      >
+        <span className="sr-only">{`${T().watch}: `}</span>
+        <span className="replay-open-name">{name}</span>
+        <span className="replay-open-result">{result}</span>
+      </button>
+      {keepable && (
         <button
           type="button"
-          className="pixel-button small-button"
-          aria-label={T().rowAction(T().watch, name)}
-          onClick={() => p.onWatch(entry)}
+          className="row pixel-button small-button replay-keep"
+          aria-label={T().rowAction(entry.kind === "record" ? T().keepForGood : T().keep, spoken)}
+          onClick={() => p.onKeep(entry)}
         >
-          {T().watch}
+          {entry.kind === "record" ? T().keepForGood : T().keep}
         </button>
-        {keepable && (
-          <button
-            type="button"
-            className="pixel-button small-button"
-            aria-label={T().rowAction(entry.kind === "record" ? T().keepForGood : T().keep, name)}
-            onClick={() => p.onKeep(entry)}
-          >
-            {/* A record's replay goes once the record is beaten; kept, it stays. */}
-            {entry.kind === "record" ? T().keepForGood : T().keep}
-          </button>
-        )}
-        {RPL_EXPORT_OFFERED && rplExportable(entry) && (
-          <button
-            type="button"
-            className="pixel-button small-button"
-            aria-label={T().rplExportLabel(name)}
-            onClick={() => p.onExportRpl(entry)}
-          >
-            {T().rplExport}
-          </button>
-        )}
-        <button
-          type="button"
-          className="pixel-button small-button"
-          aria-label={p.confirming === entry.id ? T().confirmRemoveRow(name) : T().rowAction(T().remove, name)}
-          onClick={() => p.onRemove(entry)}
-        >
-          {p.confirming === entry.id ? T().confirmRemove : T().remove}
-        </button>
-      </span>
+      )}
       {p.note?.at === entry.id && <FramedNote text={p.note.text} error={p.note.error} />}
     </li>
   );
@@ -136,7 +126,7 @@ function ReplayRow({ entry, p, keepable }: { entry: ShelfEntry; p: ListProps; ke
  * heading. The heading stays a heading for a screen reader: the button is inside it.
  */
 export function ReplayList(p: ListProps) {
-  const kept = p.shelf.filter((e) => e.kind === "kept");
+  const firstEntry = GROUPS.flatMap((kind) => groupEntries(p.shelf, kind))[0]?.id;
   return GROUPS.map((kind) => {
     const entries = groupEntries(p.shelf, kind);
     if (entries.length === 0) return null;
@@ -145,8 +135,8 @@ export function ReplayList(p: ListProps) {
     const tickedId = !open && ticked > 0 ? `ticked-${kind}` : undefined;
     return (
       <section key={kind} className="replay-group" aria-label={T().groups[kind]}>
-        <FoldHeading open={open} describedBy={tickedId} onToggle={() => p.onFold(kind, open)}>
-          {T().groupTitle(T().groups[kind], entries.length)}
+        <FoldHeading open={open} describedBy={tickedId} count={entries.length} onToggle={() => p.onFold(kind, open)}>
+          {T().groups[kind]}
         </FoldHeading>
         {tickedId !== undefined && (
           <p className="note" id={tickedId}>
@@ -160,7 +150,8 @@ export function ReplayList(p: ListProps) {
                 key={entry.id}
                 entry={entry}
                 p={p}
-                keepable={kind !== "kept" && !kept.some((k) => sameReplay(k, entry))}
+                mainAction={entry.id === firstEntry}
+                keepable={kind !== "kept" && !p.shelf.some((k) => k.kind === "kept" && sameReplay(k, entry))}
               />
             ))}
           </ul>

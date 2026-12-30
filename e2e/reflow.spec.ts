@@ -1,5 +1,15 @@
-import type { Page } from "@playwright/test";
-import { TEXT, button, onEachMenuScreen, openPastChallengeDay, press } from "./support/app";
+import type { Locator, Page } from "@playwright/test";
+import {
+  TEXT,
+  backToMenu,
+  button,
+  onEachMenuScreen,
+  openCompetitionSetup,
+  openPastChallengeDay,
+  press,
+  replayRows,
+  settingSwitch,
+} from "./support/app";
 import { expect, test, type DeviceTraits } from "./support/fixtures";
 import { focusReport } from "./support/focus";
 import { layoutProblems } from "./support/layout-audit";
@@ -16,7 +26,7 @@ const TEXT_SPACING_CSS = `
   * { line-height: 1.5 !important; letter-spacing: 0.12em !important; word-spacing: 0.16em !important; }
   p { margin-bottom: 2em !important; }
 `;
-const SCREEN_COUNT = 11;
+const SCREEN_COUNT = 13;
 
 test.skip(({ traits }) => !PROJECTS.includes(traits.project), `reflow is checked on ${PROJECTS.join(", ")}`);
 
@@ -113,7 +123,8 @@ function forcedColourReport(page: Page): Promise<{ invisible: string[]; swatchCo
 async function focusChangesPixels(page: Page): Promise<boolean> {
   const clip = await page.evaluate(() => {
     const active = document.activeElement;
-    const shown = active?.closest("label") ?? active;
+    // Some controls carry the focus frame on their row or label, which may stand around a hidden input.
+    const shown = active?.closest(".row") ?? active?.closest("label") ?? active;
     const rect = shown?.getBoundingClientRect() ?? new DOMRect();
     const MARGIN_PX = 8;
     return {
@@ -157,15 +168,82 @@ test("with forced colours every control is still visible", async ({ page, traits
   expect(checked.length).toBe(SCREEN_COUNT);
 });
 
-test("with forced colours the focus is still visible", async ({ page, traits, browserName }) => {
+/** A check box's appearance and whether it is ticked. */
+const boxState = (box: Locator) =>
+  box.evaluate((element) => {
+    if (!(element instanceof HTMLInputElement)) return null;
+    return { appearance: getComputedStyle(element).appearance, checked: element.checked };
+  });
+
+test("with forced colours a chosen check box shows its mark in the replays and in the list of hills", async ({
+  page,
+  traits,
+  browserName,
+}) => {
+  test.skip(!traits.desktop, "the check boxes are checked on a desktop");
+  await openWithForcedColours(page, browserName);
+  await openSeededReplays(page, traits);
+  const replayBox = replayRows(page, "Zachowane").first().getByRole("checkbox");
+  await replayBox.check();
+  expect(await boxState(replayBox)).toEqual({ appearance: "auto", checked: true });
+  await backToMenu(page, traits);
+  await openCompetitionSetup(page, traits);
+  const hillBox = page.locator(".contest-hill-group input[type='checkbox']").first();
+  await hillBox.check();
+  expect(await boxState(hillBox)).toEqual({ appearance: "auto", checked: true });
+});
+
+/** The controls of the screen that the keyboard can reach: shown, enabled and not behind a dialog. */
+const FOCUSABLE =
+  ".screen-frame :is(button, a[href], input:not([type='hidden']), select, textarea, summary, [tabindex])";
+
+/** Marks the controls of the screen the keyboard can reach and gives their count. */
+function markFocusableControls(page: Page): Promise<number> {
+  return page.evaluate((selector) => {
+    const controls: HTMLElement[] = [];
+    for (const element of document.querySelectorAll(selector)) {
+      if (!(element instanceof HTMLElement)) continue;
+      if (element.tabIndex < 0 || element.closest("[inert]") !== null) continue;
+      if (element instanceof HTMLButtonElement && element.disabled) continue;
+      if (element.getClientRects().length === 0) continue;
+      const style = getComputedStyle(element);
+      if (style.visibility === "hidden" || style.display === "none") continue;
+      controls.push(element);
+    }
+    for (const [index, control] of controls.entries()) control.dataset["focusOrder"] = String(index);
+    return controls.length;
+  }, FOCUSABLE);
+}
+
+/** Focuses the marked control at `index`, the way the keyboard would. */
+async function focusControlAt(page: Page, index: number): Promise<boolean> {
+  // A key first, so the browser treats the focus put on the control as the keyboard's.
+  await page.keyboard.press("Tab");
+  return page.evaluate((at) => {
+    const control = document.querySelector(`[data-focus-order="${at}"]`);
+    if (!(control instanceof HTMLElement)) return false;
+    control.focus();
+    return document.activeElement === control;
+  }, index);
+}
+
+test("with forced colours the focus is still visible on every control of every menu screen", async ({
+  page,
+  traits,
+  browserName,
+}) => {
   test.skip(!traits.desktop, "the focus is moved with the keyboard, on a desktop");
   await openWithForcedColours(page, browserName);
   const checked: string[] = [];
   await onEachMenuScreen(page, traits, async (screen) => {
-    await page.keyboard.press("Tab");
-    const focus = await focusReport(page);
-    expect(focus.onBody, `a control takes the focus on "${screen}"`).toBe(false);
-    expect(await focusChangesPixels(page), `focus on "${focus.name}" is visible on "${screen}"`).toBe(true);
+    const controls = await markFocusableControls(page);
+    expect(controls, `controls on "${screen}"`).toBeGreaterThan(0);
+    for (let index = 0; index < controls; index++) {
+      expect(await focusControlAt(page, index), `control ${index} takes the focus on "${screen}"`).toBe(true);
+      const focus = await focusReport(page);
+      expect(focus.onBody, `a control keeps the focus on "${screen}"`).toBe(false);
+      expect(await focusChangesPixels(page), `focus on "${focus.name}" is visible on "${screen}"`).toBe(true);
+    }
     checked.push(screen);
   });
   expect(checked.length).toBe(SCREEN_COUNT);
@@ -178,27 +256,58 @@ test("with forced colours the focus shows on a checkbox and on a number field", 
 }) => {
   test.skip(!traits.desktop, "the focus is moved with the keyboard, on a desktop");
   await openWithForcedColours(page, browserName);
-  await press(button(page, TEXT.replays), traits);
-  const rule = page.getByRole("checkbox", { name: "Usuwaj powtórki starsze niż (dni)" });
+  await press(button(page, TEXT.settings), traits);
+  const toggle = settingSwitch(page, "Podpowiedzi");
   // A key pressed first, so that the focus put on the box by the test is shown as the keyboard's.
   await page.keyboard.press("Tab");
-  await rule.focus();
+  await toggle.focus();
   expect(await focusChangesPixels(page), "focus on the checkbox").toBe(true);
-  // Switched on from the keyboard, the box enables the number field behind it.
+  // Switched on from the keyboard, the clean-up box enables the number field behind it.
+  const rule = page.getByRole("switch", { name: "Usuwaj po", exact: true });
   await rule.focus();
   await page.keyboard.press("Space");
-  const field = page.getByRole("spinbutton", { name: "Usuwaj powtórki starsze niż (dni)" });
+  const field = page.getByRole("spinbutton", { name: "Usuwaj po (dni)" });
   await field.focus();
   // Not by pixels: the caret of a focused field blinks, which alone makes two pictures differ.
   await expect(field).not.toHaveCSS("outline-style", "none");
 });
 
-test("with forced colours the focus shows around the flag of the language", async ({ page, traits, browserName }) => {
+test("with forced colours the focus shows around the language picker", async ({ page, traits, browserName }) => {
   test.skip(!traits.desktop, "the focus is moved with the keyboard, on a desktop");
   await openWithForcedColours(page, browserName);
   await expect(page.getByRole("heading", { name: TEXT.menuHeading })).toBeVisible();
-  // The first stop of the menu; its list is unseen, so only the frame around the flag can show the focus.
+  // The version comes first; the list of the language is unseen, so only the globe and code can show the focus.
+  await page.keyboard.press("Tab");
   await page.keyboard.press("Tab");
   await expect(page.getByRole("combobox", { name: "Język", exact: true })).toBeFocused();
-  expect(await focusChangesPixels(page), "focus on the flag").toBe(true);
+  expect(await focusChangesPixels(page), "focus on the language picker").toBe(true);
+});
+
+test("with forced colours the screens use the plain font, not the colour font", async ({
+  page,
+  traits,
+  browserName,
+}) => {
+  await openWithForcedColours(page, browserName);
+  const checked: string[] = [];
+  await onEachMenuScreen(page, traits, async (screen) => {
+    const using = await page.evaluate(() =>
+      Array.from(document.querySelectorAll("body *"))
+        .filter((element) => {
+          const rect = element.getBoundingClientRect();
+          const style = getComputedStyle(element);
+          return (
+            rect.width > 1 &&
+            rect.height > 1 &&
+            style.visibility !== "hidden" &&
+            style.display !== "none" &&
+            style.fontFamily.includes('"Telemark Screen"')
+          );
+        })
+        .map((element) => `<${element.tagName.toLowerCase()}> "${element.textContent.trim().slice(0, 20)}"`),
+    );
+    expect(using, `colour font in forced colours on "${screen}"`).toEqual([]);
+    checked.push(screen);
+  });
+  expect(checked.length).toBe(SCREEN_COUNT);
 });

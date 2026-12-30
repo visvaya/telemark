@@ -1,0 +1,174 @@
+/* The dialog of a waiting release: a framed panel over a dimmed screen, with its rows. */
+.update-dialog-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+}
+
+.update-dialog-veil {
+  position: absolute;
+  inset: 0;
+  background: var(--dialog-veil);
+}
+
+.update-dialog {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  translate: -50% -50%;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  width: min(480px, calc(100% - 2 * var(--content-edge)));
+  min-height: min(336px, calc(100% - 2 * var(--content-edge)));
+  max-height: calc(100% - 2 * var(--content-edge));
+  overflow-y: auto;
+  padding: 12px 24px 16px;
+  border: var(--frame-border) solid var(--frame);
+  background: var(--panel);
+  color: var(--tone-white);
+}
+
+.update-dialog-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-right: calc(-1 * var(--row-outset));
+}
+
+.update-dialog-head h2 {
+  margin: 0;
+  font-family: var(--font-screen);
+  font-size: 24px;
+  font-weight: 400;
+  line-height: 1.25;
+  color: var(--tone-orange);
+  font-palette: --tone-orange;
+}
+
+.update-dialog-head h2:focus-visible {
+  outline: var(--cursor-frame) solid var(--tone-cursor);
+  outline-offset: 4px;
+}
+
+.update-dialog-version {
+  margin: 4px 0 8px;
+  font-family: var(--font-screen);
+  font-size: 24px;
+  line-height: 1.25;
+  color: var(--tone-white);
+  font-palette: --tone-white;
+}
+
+.update-dialog > .note {
+  margin: 0 0 14px;
+  max-width: none;
+}
+
+.update-dialog-actions {
+  display: flex;
+  flex-direction: column;
+  margin-top: auto;
+}
+
+/* The rows inside the dialog carry the same look as the rows of the screens. */
+.update-dialog .row {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: calc(100% + 2 * var(--row-outset));
+  min-height: var(--row-min-h);
+  margin: 0 calc(-1 * var(--row-outset));
+  padding: 4px var(--row-pad);
+  border: var(--cursor-frame) solid transparent;
+  background: transparent;
+  color: var(--tone-yellow);
+  font-palette: --tone-yellow;
+  font-family: var(--font-screen);
+  font-size: var(--row-size);
+  font-weight: 400;
+  line-height: 1.25;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.update-dialog .update-dialog-close {
+  flex: none;
+  width: 48px;
+  height: 48px;
+  min-height: 48px;
+  margin: 0;
+  padding: 0;
+  justify-content: center;
+  align-items: center;
+  border-color: transparent;
+  color: var(--tone-yellow);
+}
+
+.update-dialog .row.main-action {
+  border-color: var(--tone-cursor);
+}
+
+.update-dialog .row:focus-visible {
+  border-color: var(--tone-cursor);
+  color: var(--tone-white);
+  font-palette: --tone-white;
+  outline: none;
+}
+
+.update-dialog .row[aria-disabled="true"] {
+  color: var(--tone-unavailable);
+  font-palette: --tone-unavailable;
+  cursor: default;
+}
+
+@supports selector(:has(*)) {
+  .update-dialog:has(:focus-visible) .main-action:not(:focus-visible):not(:focus-within) {
+    border-color: transparent;
+  }
+}
+
+@media (hover: hover) {
+  .update-dialog .row:not([aria-disabled="true"]):hover {
+    color: var(--tone-white);
+    font-palette: --tone-white;
+  }
+}
+
+.update-dialog-actions [aria-live] {
+  margin-top: 8px;
+}
+
+.update-dialog-actions [aria-live] .note {
+  margin: 0;
+}
+
+@media (min-width: 768px) {
+  .update-dialog {
+    min-height: min(400px, calc(100% - 2 * var(--content-edge)));
+    padding: 20px 32px 24px;
+  }
+
+  .update-dialog-head h2 {
+    font-size: 32px;
+  }
+}
+
+@media (forced-colors: active) {
+  .update-dialog .row,
+  .update-dialog .update-dialog-close {
+    border-color: ButtonText;
+    color: ButtonText;
+    forced-color-adjust: auto;
+  }
+
+  .update-dialog .row:focus-visible,
+  .update-dialog-head h2:focus-visible {
+    outline: 3px solid Highlight;
+    outline-offset: 2px;
+  }
+}

@@ -13,10 +13,12 @@ import {
   openMenu,
   press,
   SAVE_KEY,
+  settingSwitch,
   storedSave,
   TEXT,
 } from "./support/app";
 import { expect, test } from "./support/fixtures";
+import { boxOf, LAYOUT_SLACK_PX } from "./support/geometry";
 import { PUBLISHED, standInForPublished } from "./support/published";
 
 /** A host no name server knows, in place of Sentry's: nothing can leave the machine. */
@@ -195,12 +197,14 @@ test.describe("the questions about data", () => {
     await openMenu(page, `${PUBLISHED}/`);
     await press(answer(page, "reports", asked.yes), traits);
     await press(button(page, TEXT.settings), traits);
-    await press(button(page, settings.reportsOn), traits);
-    await expect(button(page, settings.reportsOff)).toBeVisible();
+    const reports = settingSwitch(page, "Wysyłaj raporty o błędach");
+    await expect(reports).toBeChecked();
+    await press(reports, traits);
+    await expect(reports).not.toBeChecked();
 
     await breakOpening(page, "withdrawn");
     await backToMenu(page, traits);
-    await press(button(page, TEXT.about), traits);
+    await press(button(page, TEXT.more), traits);
     await settle(page);
     expect(sent).toEqual([]);
   });
@@ -226,11 +230,12 @@ test.describe("the questions about data", () => {
     await expect(question(page, "reports")).toBeVisible();
     await expect(question(page, "visits")).toHaveCount(0);
     await press(button(page, TEXT.settings), traits);
-    await expect(button(page, settings.countVisitsOff)).toBeVisible();
+    const visits = settingSwitch(page, settings.labels.visits);
+    await expect(visits).not.toBeChecked();
     expect(asking).toEqual([]);
 
     // A yes given now is written where earlier releases look for it, too.
-    await press(button(page, settings.countVisitsOff), traits);
+    await press(visits, traits);
     await expect.poll(() => storedSave(page)).toMatchObject({ settings: { countVisits: true } });
     await page.reload();
     await expect(page.locator("script[data-cf-beacon]")).toHaveCount(1);
@@ -266,7 +271,7 @@ test.describe("the questions about data", () => {
       await openMenu(other, `${PUBLISHED}/`);
 
       await press(button(page, TEXT.settings), traits);
-      await press(button(page, settings.countVisitsOff), traits);
+      await press(settingSwitch(page, settings.labels.visits), traits);
       await expect.poll(() => storedSave(page)).toMatchObject({ settings: { countVisits: true } });
       // Past the late storage event, in the window that hears late: it must have written nothing.
       await other.waitForTimeout(2000);
@@ -399,6 +404,24 @@ test.describe("the questions about data", () => {
       .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
       .analyze();
     expect(results.violations).toEqual([]);
+  });
+
+  test("the questions come and go without moving the rows of the menu", async ({ page, baseURL, traits }) => {
+    await published(page, baseURL);
+    await openMenu(page, `${PUBLISHED}/`);
+    await expect(question(page, "reports")).toBeVisible();
+    const rows = () => page.locator(".menu .menu-row");
+    const before = await Promise.all([0, 1, 5].map(async (at) => boxOf(rows().nth(at))));
+    await press(answer(page, "reports", asked.no), traits);
+    await press(answer(page, "visits", asked.no), traits);
+    await expect(bar(page)).toHaveCount(0);
+    const after = await Promise.all([0, 1, 5].map(async (at) => boxOf(rows().nth(at))));
+    for (const [at, first] of before.entries()) {
+      expect(after[at], `row ${at} still there`).toBeDefined();
+      const second = after[at] ?? first;
+      expect(Math.abs(first.y - second.y), `row ${at} moved`).toBeLessThanOrEqual(LAYOUT_SLACK_PX);
+      expect(Math.abs(first.height - second.height), `row ${at} changed height`).toBeLessThanOrEqual(LAYOUT_SLACK_PX);
+    }
   });
 
   test("the question and the whole text fit a screen 320 px wide", async ({ page, baseURL }) => {
