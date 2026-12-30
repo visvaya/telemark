@@ -734,6 +734,7 @@ async function expectTeamStandings(page: Page): Promise<void> {
 async function expectTeamPodium(page: Page): Promise<void> {
   await expect(page.getByRole("heading", { name: CUP_TITLE, level: 1 })).toBeVisible();
   const podium = page.getByRole("list", { name: "Podium" });
+  await expect(podium.locator(".cup-trophy")).toHaveCount(1);
   await expect(podium.getByText(new RegExp(`^1\\. miejsce: (${TEAMS.join("|")}), \\d+ pkt, `))).toBeAttached();
   await expect(podium.getByText(/^\d\. miejsce: /)).toHaveCount(3);
   await expect(page.getByRole("button", { name: "Cała klasyfikacja" })).toBeVisible();
