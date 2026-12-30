@@ -30,7 +30,7 @@ import {
 } from "./support/competition";
 import { expect, test, type DeviceTraits } from "./support/fixtures";
 import { playCleanJump, playJump } from "./support/jump";
-import { layoutProblems, targetProblems } from "./support/layout-audit";
+import { enlargeText, layoutProblems, targetProblems } from "./support/layout-audit";
 
 const TEAMS = ["Drużyna 1", "Finlandia", "Norwegia", "Austria"];
 const NEXT_ROUND = /^Następna seria$/;
@@ -279,14 +279,6 @@ const pastRightMargin = (page: Page): Promise<string[]> =>
       .map((element) => `<${element.tagName.toLowerCase()} class="${element.getAttribute("class") ?? ""}">`);
     return root.scrollWidth > root.clientWidth ? [`the page scrolls sideways`, ...past] : past;
   });
-
-/** A phone set to larger text, as its browser shows it: every font size of the page as it is, times `factor`. */
-const enlargeText = (page: Page, factor: number): Promise<void> =>
-  page.evaluate((by) => {
-    const elements = [...document.querySelectorAll<HTMLElement>("body *")];
-    const sizes = elements.map((element) => Number(getComputedStyle(element).fontSize.replace("px", "")));
-    elements.forEach((element, i) => element.style.setProperty("font-size", `${(sizes[i] ?? 0) * by}px`));
-  }, factor);
 
 test("a team's jumpers show their points once with one round and beside each jump with two", async ({
   page,

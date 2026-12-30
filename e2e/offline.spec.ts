@@ -76,6 +76,30 @@ function testServer(): StaticServer {
   return started;
 }
 
+/** Opens the game online, installs RELEASE_A, plants player data and leaves a second window open. */
+async function openReleaseWithTwoWindows(
+  page: Page,
+  context: BrowserContext,
+): Promise<{ server: StaticServer; first: Page; second: Page }> {
+  const server = testServer();
+  await openGame(page, server.origin);
+  await requireServiceWorkers(page);
+  await expectOfflineReady(page);
+  await page.close();
+  const first = await relaunchUntil(context, server.origin, RELEASE_A);
+  await plantPlayerData(first);
+  const second = await context.newPage();
+  await openGame(second, server.origin);
+  return { server, first, second };
+}
+
+/** Marks the page itself, so the marker is gone if anything reloads it. */
+async function markUntouched(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    document.documentElement.dataset["untouched"] = "yes";
+  });
+}
+
 const GAME_CACHE = /^telemark-shell-[0-9a-f]{16}$/;
 /**
  * What an engine logs when a request gets no answer because the test has taken the network away, at the server or
@@ -343,20 +367,8 @@ test.describe("after every window of the release before is closed", () => {
     page,
     context,
   }) => {
-    const server = testServer();
-    await openGame(page, server.origin);
-    await requireServiceWorkers(page);
-    await expectOfflineReady(page);
-    await page.close();
-
-    const first = await relaunchUntil(context, server.origin, RELEASE_A);
-    await plantPlayerData(first);
-    const second = await context.newPage();
-    await openGame(second, server.origin);
-    // Set on the page itself: gone if anything reloads it.
-    await first.evaluate(() => {
-      document.documentElement.dataset["untouched"] = "yes";
-    });
+    const { server, first, second } = await openReleaseWithTwoWindows(page, context);
+    await markUntouched(first);
 
     server.setRoot(RELEASE_B.dir);
     expect(await checkForUpdate(first)).toBe("installed");
@@ -426,22 +438,10 @@ test("a release found on demand installs at once in the window that asks, and ot
   context,
   traits,
 }) => {
-  const server = testServer();
   // Two launches, a check, an install with a reload and a visit to the jump screen.
   test.slow();
-  await openGame(page, server.origin);
-  await requireServiceWorkers(page);
-  await expectOfflineReady(page);
-  await page.close();
-
-  const first = await relaunchUntil(context, server.origin, RELEASE_A);
-  await plantPlayerData(first);
-  const second = await context.newPage();
-  await openGame(second, server.origin);
-  // Set on the page itself: gone if anything reloads it.
-  await second.evaluate(() => {
-    document.documentElement.dataset["untouched"] = "yes";
-  });
+  const { server, first, second } = await openReleaseWithTwoWindows(page, context);
+  await markUntouched(second);
 
   await finishUpdateChecks(first);
   server.setRoot(RELEASE_B.dir);
