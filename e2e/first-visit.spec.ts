@@ -117,14 +117,15 @@ test.skip(({ traits }) => !traits.desktop, "the first visit is measured once per
  * Raised on 2026-12-30 to 291 200 bytes until the first screen (Firefox measured 291 132)
  * and to 498 800 until the game is stored (Chromium measured 498 738):
  * smaller letters on the narrowest phone, soft hyphens in long labels and attempts numbered as the server does.
- * Raised again on 2026-12-30 to 291 300 bytes until the first screen (Firefox measured 291 238)
- * and to 498 900 until the game is stored (Chromium measured 498 847):
+ * Raised again on 2026-12-30 to 291 400 bytes until the first screen (Firefox measured 291 349)
+ * and to 499 000 until the game is stored (Chromium measured 498 955):
  * the attempts of the day kept in the hundredths of the server, without a refused one.
+ * Measured in the workflow, whose build is about 100 bytes larger than a local one: set a new limit from its number.
  */
 const FIRST_VISIT_BUDGET = {
-  FIRST_SCREEN_BYTES: 291_300,
+  FIRST_SCREEN_BYTES: 291_400,
   READY_REQUESTS: 32,
-  READY_BYTES: 498_900,
+  READY_BYTES: 499_000,
 } as const;
 
 /** Requests until the first screen, as measured in each engine; 15% of four requests is less than one request. */
