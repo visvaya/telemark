@@ -69,6 +69,20 @@ function captionHeight(lines: number): number {
   return lines === 0 ? 0 : (lines - 1) * LINE_ROWS + GLYPH_ROWS + 2 * PLATE_PAD_Y;
 }
 
+/** The lines broken between words so that each is at most `widthPx` wide; a longer single word stays whole. */
+export function wrapLines(lines: readonly string[], widthPx: number): string[] {
+  return lines.flatMap((line) => {
+    const wrapped: string[] = [];
+    for (const word of line.split(" ")) {
+      const last = wrapped.at(-1);
+      if (last !== undefined && textWidth(`${last} ${word}`) <= widthPx)
+        wrapped[wrapped.length - 1] = `${last} ${word}`;
+      else wrapped.push(word);
+    }
+    return wrapped;
+  });
+}
+
 /** The first and second line of a text with a colon, split there for a narrow picture. */
 function splitAtColon(text: string): [string, string] | null {
   const at = text.search(/[:：]/u);

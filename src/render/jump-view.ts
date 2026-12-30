@@ -6,7 +6,7 @@ import type { JumpSimState } from "../sim/jump-sim";
 import { FrameBuffer } from "./frame-buffer";
 import { drawSnowfall } from "./jump-view-snowfall";
 import { BAR_HEIGHT_PX, drawBar, drawNotes, drawStartLight, drawWindBox, prompt } from "./jump-view-hud";
-import { drawCaptionAbove, drawContestPlate, drawNeededToLead } from "./jump-view-captions";
+import { drawCaptionAbove, drawContestPlate, drawNeededToLead, wrapLines } from "./jump-view-captions";
 import { drawGhost } from "./jump-view-ghost";
 import { drawHillScene, jumperInPicture } from "./jump-view-scene";
 import { DEFAULT_HILL_LOOK, type HillLook } from "./hill-look";
@@ -50,6 +50,8 @@ const TITLE_INK = 0xcb;
 /** Prompts: the height of a line of text with its spacing, and the gap between the last line and the bar. */
 const PROMPT_LINE_PX = 10;
 const PROMPT_BOTTOM_GAP_PX = 3;
+/** Columns a caption's plate adds around its text, both sides together. */
+const CAPTION_PADDING_PX = 8;
 /** Seconds left on the gate that are counted down on the plate. */
 const GATE_COUNTDOWN_SECONDS = 5;
 
@@ -173,26 +175,34 @@ function drawScene(fb: FrameBuffer, m: JumpViewModel, scenery: Scenery): void {
   const finished = s.logic.finished;
   const notesShown = notesShownBy(s.logic, m.frame);
   const promptLines = prompt(m, nextJumpAllowed(s.logic, m.frame));
-  const countdown = s.logic.phase === PHASE.gate ? s.logic.startCountdown : 0;
-  if (
-    s.logic.phase === PHASE.gate &&
-    (promptLines.length > 0 || (countdown > 0 && countdown <= GATE_COUNTDOWN_SECONDS))
-  ) {
-    const timed = countdown > 0 && countdown <= GATE_COUNTDOWN_SECONDS ? [UI_TEXT.hud.startIn(countdown)] : [];
-    const lines = [...timed, ...promptLines];
-    const anchor = m.controls === "mouse" ? { x: 0, centre: true } : { x: 4 };
-    drawCaptionAbove(fb, lines, groundBottom, 4, anchor);
-  } else {
-    // At the bottom of the picture, above the bar: the jumper is always in its upper part, and three lines in
-    // the middle of the sky covered him.
-    const firstLineY = groundBottom - PROMPT_BOTTOM_GAP_PX - promptLines.length * PROMPT_LINE_PX;
-    promptLines.forEach((line, i) => {
-      const x = Math.round((fb.width - textWidth(line)) / 2);
-      drawText(fb, x, firstLineY + i * PROMPT_LINE_PX, line, color("white"), color("black"));
-    });
-  }
+  drawPrompts(fb, m, promptLines, groundBottom);
   // A disqualified jump (no distance) has no judges' notes to show.
   if (finished && s.logic.distanceM > 0) drawNotes(fb, s, m.frame);
   drawContestPlate(fb, m, groundBottom);
   drawBar(fb, m, groundBottom, notesShown);
+}
+
+/** The start line on its plate at the gate, later the hints above the bar; between the touch areas where they lie. */
+function drawPrompts(fb: FrameBuffer, m: JumpViewModel, promptLines: readonly string[], groundBottom: number): void {
+  const L = m.state.logic;
+  const span = m.hintSpanPx;
+  const fitted = (lines: readonly string[]) =>
+    span === undefined ? lines : wrapLines(lines, span.right - span.left - CAPTION_PADDING_PX);
+  const countdown = L.phase === PHASE.gate ? L.startCountdown : 0;
+  if (L.phase === PHASE.gate && (promptLines.length > 0 || (countdown > 0 && countdown <= GATE_COUNTDOWN_SECONDS))) {
+    const timed = countdown > 0 && countdown <= GATE_COUNTDOWN_SECONDS ? [UI_TEXT.hud.startIn(countdown)] : [];
+    const beside = span === undefined ? { x: 4 } : { x: span.left + CAPTION_PADDING_PX / 2 };
+    const anchor = m.controls === "mouse" ? { x: 0, centre: true } : beside;
+    drawCaptionAbove(fb, fitted([...timed, ...promptLines]), groundBottom, 4, anchor);
+    return;
+  }
+  // At the bottom of the picture, above the bar: the jumper is always in its upper part, and three lines in
+  // the middle of the sky covered him.
+  const lines = fitted(promptLines);
+  const middle = span === undefined ? fb.width / 2 : (span.left + span.right) / 2;
+  const firstLineY = groundBottom - PROMPT_BOTTOM_GAP_PX - lines.length * PROMPT_LINE_PX;
+  lines.forEach((line, i) => {
+    const x = Math.round(middle - textWidth(line) / 2);
+    drawText(fb, x, firstLineY + i * PROMPT_LINE_PX, line, color("white"), color("black"));
+  });
 }

@@ -484,3 +484,16 @@
     padding-bottom: calc(148px + var(--safe-bottom));
   }
 }
+
+/*
+ * On a phone held sideways a note stands under the pause button, the wind and the start light, and right of the
+ * middle, clear of the name of the hill and of what a competition shows under it.
+ */
+@media (orientation: landscape) and (max-height: 520px) {
+  .game.touch:not(.wide) .screen-notes,
+  .game.touch.wide .screen-notes {
+    top: calc(64px + var(--safe-top));
+    left: 40%;
+    right: calc(8px + var(--safe-right));
+  }
+}

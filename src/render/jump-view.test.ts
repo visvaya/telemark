@@ -5,7 +5,11 @@ import { OWN_HILLS } from "../game/hill-choice";
 import { isJumpOver, presentationFrame, stepTrainingJump } from "../game/training-session";
 import { startTestJump } from "../game/test-support/test-jump";
 import { PHASE, notesShownBy } from "../sim/jump-logic";
+import type { JumpSimState } from "../sim/jump-sim";
 import { makeBot } from "../sim/test-support/synthetic";
+import { messages as de } from "../text/locales/de";
+import { messages as pl } from "../text/locales/pl";
+import { setTexts } from "../text/ui-text";
 import { FrameBuffer } from "./frame-buffer";
 import { VIEW_HEIGHT_PX, drawJumpView, pictureScale, viewWidthFor, type Scenery } from "./jump-view";
 import { prompt } from "./jump-view-hud";
@@ -260,5 +264,56 @@ describe("the own hills' jump view tests", () => {
     const files = readdirSync(here).filter((name) => /^jump-view\.hills-\d+\.test\.ts$/.test(name));
     const expected = Array.from({ length: JUMP_VIEW_HILL_FILES }, (_v, i) => `jump-view.hills-${i + 1}.test.ts`);
     expect(files.toSorted()).toEqual(expected.toSorted());
+  });
+});
+
+/** A state on the gate and one early in flight, of a jump on the first own hill. */
+function gateAndFlight(): JumpSimState[] {
+  const hill = OWN_HILLS[0];
+  if (!hill) throw new Error("no hill");
+  let jump = startTestJump(hill, 7);
+  const gate = jump.state;
+  const bot = makeBot(
+    hill.profile,
+    { startFrame: 70, takeoffLeadM: 3, landingHeightM: 2.5, leanPattern: () => 0 },
+    () => jump.state,
+  );
+  while (jump.state.logic.phase !== PHASE.flight && !isJumpOver(jump)) {
+    jump = stepTrainingJump(jump, bot(jump.state.logic.frame + 1));
+  }
+  return [gate, jump.state];
+}
+
+/** The first and last column in which the two pictures differ. */
+function changedColumns(a: FrameBuffer, b: FrameBuffer): [number, number] {
+  const columns = [...a.pixels.keys()].filter((i) => a.pixels[i] !== b.pixels[i]).map((i) => i % a.width);
+  return [Math.min(...columns), Math.max(...columns)];
+}
+
+describe("hints between the touch areas of a phone held sideways", { timeout: WHOLE_JUMP_TIMEOUT_MS }, () => {
+  // Picture width and the free columns between the areas in a window of 844 x 390 and of 667 x 375.
+  const phones = [
+    { widthPx: 433, hintSpanPx: { left: 111, right: 302 } },
+    { widthPx: 356, hintSpanPx: { left: 115, right: 219 } },
+  ];
+
+  it.each([
+    ["pl", pl],
+    ["de", de],
+  ] as const)("keeps the start line and the flight hints inside the free columns, in %s", (language, messages) => {
+    setTexts(language, messages);
+    for (const { widthPx, hintSpanPx } of phones) {
+      for (const state of gateAndFlight()) {
+        const model = { ...ownHillModel(), controls: "touch", state, hintSpanPx } as const;
+        const shown = new FrameBuffer(widthPx, VIEW_HEIGHT_PX);
+        const hidden = new FrameBuffer(widthPx, VIEW_HEIGHT_PX);
+        drawJumpView(shown, model);
+        drawJumpView(hidden, { ...model, hints: false });
+        const [first, last] = changedColumns(shown, hidden);
+        expect(first).toBeGreaterThanOrEqual(hintSpanPx.left);
+        expect(last).toBeLessThan(hintSpanPx.right);
+      }
+    }
+    setTexts("pl", pl);
   });
 });

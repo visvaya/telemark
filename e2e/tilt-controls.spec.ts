@@ -155,6 +155,34 @@ test.describe("with a sensor that gives no readings", () => {
   });
 });
 
+for (const size of [
+  { width: 844, height: 390 },
+  { width: 667, height: 375 },
+]) {
+  test.describe(`with a silent sensor on a phone held sideways, ${size.width} x ${size.height}`, () => {
+    test.use({ motionSensor: "silent" });
+
+    test("the note stands clear of the name of the hill, the pause button, the wind and the start light", async ({
+      page,
+      traits,
+    }) => {
+      test.skip(!traits.landscape, "the note over the picture of a phone held sideways");
+      await page.setViewportSize(size);
+      await openJumpFromStart(page, traits);
+      const note = page.getByRole("status").filter({ hasText: NO_READINGS });
+      await expect(note).toBeVisible();
+      const picture = await boxOf(jumpCanvas(page));
+      const box = await boxOf(note);
+      // The name, the wind box and the start light are drawn into the picture, in its top 30 rows of 200.
+      expect(box.y).toBeGreaterThanOrEqual(picture.y + (picture.height * 30) / 200);
+      expect(overlap(box, await boxOf(button(page, TEXT.pause)))).toBe(false);
+      for (const pad of [TEXT.leftPad, TEXT.rightPad]) {
+        expect(overlap(box, await boxOf(button(page, pad)))).toBe(false);
+      }
+    });
+  });
+}
+
 test.describe("with a browser that asks first", () => {
   test.use({ motionSensor: "asks-grant" });
 
