@@ -84,10 +84,9 @@ Safari 18.4), a compatibility build with polyfills in the older browsers above
 
 ## Plans
 
-As of 2026-12-26. These are plans, not promises, and their order can change.
+As of 2026-12-30. These are plans, not promises, and their order can change.
 
-- **Players and records:** names, outfits and nationality for each player and computer jumper, as the original's
-  editor allows; hill records that count only in competitions, with a table of local records that can be cleared.
+- **Records:** hill records that count only in competitions, with a table of local records that can be cleared.
 - **Competition options beyond the original:** optional points for wind and for the starting gate next to the
   original's scoring, and a choice of the starting gate.
 - **Training tools:** setting the wind's direction and strength, and another attempt in the same

@@ -26,7 +26,7 @@ import {
   touchTakeoff,
   whenReached,
 } from "./support/jump";
-import { layoutProblems, jumpOverlayProblems } from "./support/layout-audit";
+import { enlargeText, layoutProblems, jumpOverlayProblems } from "./support/layout-audit";
 import { expectTouchZonesPlaced, MIN_TOUCH_TARGET_PX } from "./support/touch-zones";
 
 const PHONE_SIZES = [
@@ -280,14 +280,6 @@ test("no caption, plate, button or note overlaps in any phase at 1280 x 800", as
   await page.setViewportSize(DESKTOP_SIZE);
   await auditEveryPhase(page, traits, DESKTOP_SIZE);
 });
-
-/** A phone set to larger text, as its browser shows it: every font size of the page as it is, times `factor`. */
-const enlargeText = (page: Page, factor: number): Promise<void> =>
-  page.evaluate((by) => {
-    const elements = [...document.querySelectorAll<HTMLElement>("body *")];
-    const sizes = elements.map((element) => Number(getComputedStyle(element).fontSize.replace("px", "")));
-    elements.forEach((element, i) => element.style.setProperty("font-size", `${(sizes[i] ?? 0) * by}px`));
-  }, factor);
 
 test("with text twice the size the replay controls stay inside the window on a phone held sideways", async ({
   page,
