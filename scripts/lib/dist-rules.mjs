@@ -162,11 +162,11 @@ import { isReportSenderFile } from "./error-reports.mjs";
 // of the hill; each of these budgets raised in the same way.
 // Measured on 2026-12-30 at 249333 bytes of the compatibility bundle with the trophy of a cup's winner; its budget raised
 // in the same way.
-// Measured on 2026-12-30 at 252111 bytes of the compatibility bundle built with Vite 8.4.5 and its legacy plugin
-// 8.2.7, with the code of the game unchanged; its budget raised in the same way.
+// Measured on 2026-12-30 at 224168 bytes of JavaScript and 249424 bytes of the compatibility bundle with the lines of a
+// competition result kept above the buttons of a phone; both budgets raised in the same way.
 export const DIST_BUDGETS = {
-  JS_GZIP_BUDGET_BYTES: 224_100,
-  COMPAT_JS_GZIP_BUDGET_BYTES: 252_200,
+  JS_GZIP_BUDGET_BYTES: 224_300,
+  COMPAT_JS_GZIP_BUDGET_BYTES: 249_500,
   LANGUAGE_GZIP_BUDGET_BYTES: 19_500,
   REPORT_SENDER_GZIP_BUDGET_BYTES: 21_000,
   CSS_GZIP_BUDGET_BYTES: 40_500,
