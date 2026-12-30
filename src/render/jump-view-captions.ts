@@ -70,36 +70,34 @@ function captionHeight(lines: number): number {
 }
 
 /** Where a word too wide for a line may break: between characters, keeping Latin runs and closing marks whole. */
-const WORD_PIECES = /(?:[!-~]+|.)[、。）」：]*/gu;
+const WORD_PIECES = /(?:[!-~\p{Script=Latin}]+|.)[、。）」：]*/gu;
 
-/** The parts of a word that may stand on lines of their own; a Latin run too wide for a line goes letter by letter. */
-function wordPieces(word: string, widthPx: number): string[] {
-  if (textWidth(word) <= widthPx) return [word];
-  return (word.match(WORD_PIECES) ?? [word]).flatMap((run) => (textWidth(run) <= widthPx ? [run] : Array.from(run)));
-}
-
-/** The lines broken between words so that each is at most `widthPx` wide; a longer word is broken inside. */
-function wrapLines(lines: readonly string[], widthPx: number): string[] {
-  return lines.flatMap((line) => {
-    const wrapped: string[] = [];
-    for (const word of line.split(" ")) {
-      // Japanese puts no spaces between words.
-      wordPieces(word, widthPx).forEach((piece, i) => {
-        const last = wrapped.at(-1);
-        const joined = last === undefined ? piece : `${last}${i === 0 ? " " : ""}${piece}`;
-        if (last !== undefined && textWidth(joined) <= widthPx) wrapped[wrapped.length - 1] = joined;
-        else wrapped.push(piece);
-      });
-    }
-    return wrapped;
-  });
+/** The lines of one hint broken between words to `widthPx`; null where a run that must stay whole is wider than a line. */
+function wrapHint(hint: string, widthPx: number): string[] | null {
+  const wrapped: string[] = [];
+  for (const word of hint.split(" ")) {
+    // Japanese puts no spaces between words.
+    const runs = textWidth(word) <= widthPx ? [word] : (word.match(WORD_PIECES) ?? [word]);
+    if (runs.some((run) => textWidth(run) > widthPx)) return null;
+    runs.forEach((piece, i) => {
+      const last = wrapped.at(-1);
+      const joined = last === undefined ? piece : `${last}${i === 0 ? " " : ""}${piece}`;
+      if (last !== undefined && textWidth(joined) <= widthPx) wrapped[wrapped.length - 1] = joined;
+      else wrapped.push(piece);
+    });
+  }
+  return wrapped;
 }
 
 /** The hints wrapped to `widthPx`, whole ones from the first on, as many as `maxLines` lines hold. */
 export function hintsThatFit(hints: readonly string[], widthPx: number, maxLines: number): string[] {
-  const wrapped = hints.map((hint) => wrapLines([hint], widthPx));
-  const over = wrapped.findIndex((_, i) => wrapped.slice(0, i + 1).flat().length > maxLines);
-  return wrapped.slice(0, over === -1 ? wrapped.length : over).flat();
+  const fitted: string[] = [];
+  for (const hint of hints) {
+    const wrapped = wrapHint(hint, widthPx);
+    if (wrapped === null || fitted.length + wrapped.length > maxLines) break;
+    fitted.push(...wrapped);
+  }
+  return fitted;
 }
 
 /** The first and second line of a text with a colon, split there for a narrow picture. */

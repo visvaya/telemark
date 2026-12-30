@@ -13,7 +13,7 @@ import { messages as pl } from "../text/locales/pl";
 import { setTexts } from "../text/ui-text";
 import { FrameBuffer } from "./frame-buffer";
 import { VIEW_HEIGHT_PX, drawJumpView, pictureScale, viewWidthFor, type Scenery } from "./jump-view";
-import { hintsThatFit } from "./jump-view-captions";
+import { PLATE_PAD_X, hintsThatFit } from "./jump-view-captions";
 import { prompt } from "./jump-view-hud";
 import type { ControlScheme } from "./jump-view-model";
 import { jumperInPicture } from "./jump-view-scene";
@@ -219,6 +219,17 @@ describe("jump view", { timeout: WHOLE_JUMP_TIMEOUT_MS }, () => {
     expect(barRows(night)).toEqual(barRows(day));
   });
 
+  it("draws no hint and no empty plate where the Polish words are wider than the space between the touch areas", () => {
+    for (const state of gateAndFlight()) {
+      const model = { ...ownHillModel(), controls: "touch", state, hintSpanPx: { left: 137, right: 195 } } as const;
+      const shown = new FrameBuffer(356, VIEW_HEIGHT_PX);
+      const hidden = new FrameBuffer(356, VIEW_HEIGHT_PX);
+      drawJumpView(shown, model);
+      drawJumpView(hidden, { ...model, hints: false });
+      expect(shown.pixels).toEqual(hidden.pixels);
+    }
+  });
+
   it("counts the last five seconds on a plate on the gate, with the line on starting under it", () => {
     const model = ownHillModel();
     const start = model.state;
@@ -301,6 +312,32 @@ describe("hintsThatFit", () => {
   it("shows nothing where not even the first hint fits", () => {
     expect(hintsThatFit(hints, -4, 8)).toEqual([]);
   });
+
+  it("leaves out a hint with a word wider than the columns, and every hint after it", () => {
+    const widthPx = textWidth("AAAA") + 2;
+    expect(hintsThatFit(["AAAA BBBB", "CCCCCCCCC", "DDDD"], widthPx, 8)).toEqual(["AAAA", "BBBB"]);
+    expect(hintsThatFit(["CCCCCCCCC", "DDDD"], widthPx, 8)).toEqual([]);
+    expect(hintsThatFit(["PRZECIĄGAJ"], textWidth("PRZECIĄGAJ") - 1, 8)).toEqual([]);
+    expect(hintsThatFit(["POCHYLENIE"], textWidth("POCHYLENIE") - 1, 8)).toEqual([]);
+  });
+
+  it.each([
+    ["Japanese", "あいうえお", ["あい", "うえ", "お"]],
+    ["Chinese", "中文中文中", ["中文", "中文", "中"]],
+  ])("breaks %s between characters", (_language, text, lines) => {
+    setWideGlyphs(JAPANESE_GLYPHS);
+    try {
+      expect(hintsThatFit([text], textWidth("あい") + 2, 8)).toEqual(lines);
+    } finally {
+      setWideGlyphs({});
+    }
+  });
+
+  it("keeps the seconds on the gate at 568 x 320 when the line after them is left out", () => {
+    const columns = 195 - 137 - 2 * PLATE_PAD_X;
+    const timed = pl.hud.startIn(5);
+    expect(hintsThatFit([timed, pl.hud.prompts.touch.start], columns, 8).join(" ")).toBe(timed);
+  });
 });
 
 describe("hints between the touch areas of a phone held sideways", { timeout: WHOLE_JUMP_TIMEOUT_MS }, () => {
@@ -310,8 +347,8 @@ describe("hints between the touch areas of a phone held sideways", { timeout: WH
     { widthPx: 356, hintSpanPx: { left: 115, right: 219 } },
     // 640 x 360.
     { widthPx: 356, hintSpanPx: { left: 120, right: 213 } },
-    // 568 x 320, where a word is wider than the free columns.
-    { widthPx: 356, hintSpanPx: { left: 137, right: 195 } },
+    // 568 x 320, where the words of the Polish hints are wider than the free columns: see the test above.
+    { widthPx: 356, hintSpanPx: { left: 137, right: 195 }, tooNarrowIn: "pl" },
   ];
 
   it.each([
@@ -322,7 +359,7 @@ describe("hints between the touch areas of a phone held sideways", { timeout: WH
     setTexts(language, messages);
     // Without its glyphs the font draws Japanese as narrow placeholders.
     setWideGlyphs(language === "ja" ? JAPANESE_GLYPHS : {});
-    for (const { widthPx, hintSpanPx } of phones) {
+    for (const { widthPx, hintSpanPx } of phones.filter((phone) => phone.tooNarrowIn !== language)) {
       for (const state of gateAndFlight()) {
         const model = { ...ownHillModel(), controls: "touch", state, hintSpanPx } as const;
         const shown = new FrameBuffer(widthPx, VIEW_HEIGHT_PX);
