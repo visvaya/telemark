@@ -331,7 +331,8 @@ function useCalendar({ day: selected, serverToday, setServerToday }: Challenge, 
   // Until the server has named it there is no way back to offer.
   const [firstDay, setFirstDay] = useState(selected ?? today);
   if (loaded !== null && loaded.firstDay !== firstDay) setFirstDay(loaded.firstDay);
-  const [opened, setOpened] = useState<string | null>(null);
+  // The day already named is the one opened: the first table of a way back may be of the next one.
+  const [opened, setOpened] = useState(serverToday);
   const current = selected === null ? (loaded?.day ?? null) : null;
   if (current !== null && current !== today) setToday(current);
   useEffect(() => {
