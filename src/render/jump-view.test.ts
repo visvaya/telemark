@@ -5,13 +5,22 @@ import { OWN_HILLS } from "../game/hill-choice";
 import { isJumpOver, presentationFrame, stepTrainingJump } from "../game/training-session";
 import { startTestJump } from "../game/test-support/test-jump";
 import { PHASE, notesShownBy } from "../sim/jump-logic";
+import type { JumpSimState } from "../sim/jump-sim";
 import { makeBot } from "../sim/test-support/synthetic";
+import { messages as de } from "../text/locales/de";
+import { messages as ja } from "../text/locales/ja";
+import { messages as pl } from "../text/locales/pl";
+import { setTexts } from "../text/ui-text";
 import { FrameBuffer } from "./frame-buffer";
 import { VIEW_HEIGHT_PX, drawJumpView, pictureScale, viewWidthFor, type Scenery } from "./jump-view";
+import { hintsThatFit } from "./jump-view-captions";
 import { prompt } from "./jump-view-hud";
 import type { ControlScheme } from "./jump-view-model";
+import { jumperInPicture } from "./jump-view-scene";
+import { SQUARE_PIXEL_WIDTH } from "./scene-layers";
 import { hudColour } from "./scene-palette";
-import { textWidth } from "./pixel-font";
+import { JAPANESE_GLYPHS } from "./japanese-glyphs";
+import { setWideGlyphs, textWidth } from "./pixel-font";
 import { fnv } from "./test-support/frame-hash";
 import { JUMP_VIEW_HILL_FILES } from "./test-support/jump-view-hills.cases";
 
@@ -48,6 +57,7 @@ function ownHillModel() {
     playerName: "GRACZ 1",
     state: startTestJump(hill, 7).state,
     pointsRule: "dsj2",
+    hintSpanPx: undefined,
     controls: "mouse",
     frame: 0,
     over: false,
@@ -95,6 +105,7 @@ describe("jump view", { timeout: WHOLE_JUMP_TIMEOUT_MS }, () => {
         hillName: hill.name,
         playerName: "GRACZ 1",
         pointsRule: "dsj2" as const,
+        hintSpanPx: undefined,
       };
       const flying = jump.state.logic.phase === PHASE.flight;
       for (const controls of schemes) {
@@ -172,6 +183,7 @@ describe("jump view", { timeout: WHOLE_JUMP_TIMEOUT_MS }, () => {
       playerName: "GRACZ 1",
       state: jump.state,
       pointsRule: "dsj2" as const,
+      hintSpanPx: undefined,
     };
     drawJumpView(fb, { ...model, controls: "mouse", frame: presentationFrame(jump), over: true });
     // The column of notes under the wind box: no note box (the boxes' dark fill) in it.
@@ -193,6 +205,7 @@ describe("jump view", { timeout: WHOLE_JUMP_TIMEOUT_MS }, () => {
       playerName: "GRACZ 1",
       state: jump.state,
       pointsRule: "dsj2" as const,
+      hintSpanPx: undefined,
     };
     const draw = (scenery: Scenery) => {
       const fb = new FrameBuffer(356, VIEW_HEIGHT_PX);
@@ -207,16 +220,8 @@ describe("jump view", { timeout: WHOLE_JUMP_TIMEOUT_MS }, () => {
   });
 
   it("counts the last five seconds on a plate on the gate, with the line on starting under it", () => {
-    const hill = OWN_HILLS[0];
-    if (!hill) throw new Error("no hill");
-    const start = startTestJump(hill, 7).state;
-    const model = {
-      profile: hill.profile,
-      kPointM: hill.kPointM,
-      hillName: hill.name,
-      playerName: "GRACZ 1",
-      pointsRule: "dsj2" as const,
-    };
+    const model = ownHillModel();
+    const start = model.state;
     const draw = (startCountdown: number) => {
       const state = { ...start, logic: { ...start.logic, startCountdown } };
       const fb = new FrameBuffer(356, VIEW_HEIGHT_PX);
@@ -231,16 +236,8 @@ describe("jump view", { timeout: WHOLE_JUMP_TIMEOUT_MS }, () => {
   });
 
   it("writes the distance in the bar as measured, or cut down to half metres when asked", () => {
-    const hill = OWN_HILLS[0];
-    if (!hill) throw new Error("no hill");
-    const start = startTestJump(hill, 7).state;
-    const model = {
-      profile: hill.profile,
-      kPointM: hill.kPointM,
-      hillName: hill.name,
-      playerName: "GRACZ 1",
-      pointsRule: "dsj2" as const,
-    };
+    const model = ownHillModel();
+    const start = model.state;
     const bar = (distanceM: number, halfMetres: boolean) => {
       const state = { ...start, logic: { ...start.logic, finished: true, distanceM, landedFrame: 0 } };
       const fb = new FrameBuffer(356, VIEW_HEIGHT_PX);
@@ -260,5 +257,86 @@ describe("the own hills' jump view tests", () => {
     const files = readdirSync(here).filter((name) => /^jump-view\.hills-\d+\.test\.ts$/.test(name));
     const expected = Array.from({ length: JUMP_VIEW_HILL_FILES }, (_v, i) => `jump-view.hills-${i + 1}.test.ts`);
     expect(files.toSorted()).toEqual(expected.toSorted());
+  });
+});
+
+/** A state on the gate and one early in flight, of a jump on the first own hill. */
+function gateAndFlight(): JumpSimState[] {
+  const hill = OWN_HILLS[0];
+  if (!hill) throw new Error("no hill");
+  let jump = startTestJump(hill, 7);
+  const gate = jump.state;
+  const bot = makeBot(
+    hill.profile,
+    { startFrame: 70, takeoffLeadM: 3, landingHeightM: 2.5, leanPattern: () => 0 },
+    () => jump.state,
+  );
+  while (jump.state.logic.phase !== PHASE.flight && !isJumpOver(jump)) {
+    jump = stepTrainingJump(jump, bot(jump.state.logic.frame + 1));
+  }
+  return [gate, jump.state];
+}
+
+/** The columns and the first row in which the two pictures differ. */
+function changedArea(a: FrameBuffer, b: FrameBuffer): { left: number; right: number; top: number } {
+  const changed = [...a.pixels.keys()].filter((i) => a.pixels[i] !== b.pixels[i]);
+  const columns = changed.map((i) => i % a.width);
+  expect(changed.length, "drawn hints").toBeGreaterThan(0);
+  return {
+    left: Math.min(...columns),
+    right: Math.max(...columns),
+    top: Math.floor(Math.min(...changed) / a.width),
+  };
+}
+
+describe("hintsThatFit", () => {
+  const hints = ["AAA BBB CCC", "DDD EEE FFF", "GGG HHH III"];
+  const oneWordPx = textWidth("AAA") + 2;
+
+  it("leaves out whole hints from the last one on", () => {
+    expect(hintsThatFit(hints, oneWordPx, 8)).toEqual(["AAA", "BBB", "CCC", "DDD", "EEE", "FFF"]);
+    expect(hintsThatFit(hints, oneWordPx, 9)).toHaveLength(9);
+  });
+
+  it("shows nothing where not even the first hint fits", () => {
+    expect(hintsThatFit(hints, -4, 8)).toEqual([]);
+  });
+});
+
+describe("hints between the touch areas of a phone held sideways", { timeout: WHOLE_JUMP_TIMEOUT_MS }, () => {
+  // Picture width and the free columns between the areas in a window of 844 x 390, of 667 x 375, 640 x 360 and 568 x 320.
+  const phones = [
+    { widthPx: 433, hintSpanPx: { left: 111, right: 302 } },
+    { widthPx: 356, hintSpanPx: { left: 115, right: 219 } },
+    // 640 x 360.
+    { widthPx: 356, hintSpanPx: { left: 120, right: 213 } },
+    // 568 x 320, where a word is wider than the free columns.
+    { widthPx: 356, hintSpanPx: { left: 137, right: 195 } },
+  ];
+
+  it.each([
+    ["pl", pl],
+    ["de", de],
+    ["ja", ja],
+  ] as const)("keeps the start line and the flight hints inside the free columns, in %s", (language, messages) => {
+    setTexts(language, messages);
+    // Without its glyphs the font draws Japanese as narrow placeholders.
+    setWideGlyphs(language === "ja" ? JAPANESE_GLYPHS : {});
+    for (const { widthPx, hintSpanPx } of phones) {
+      for (const state of gateAndFlight()) {
+        const model = { ...ownHillModel(), controls: "touch", state, hintSpanPx } as const;
+        const shown = new FrameBuffer(widthPx, VIEW_HEIGHT_PX);
+        const hidden = new FrameBuffer(widthPx, VIEW_HEIGHT_PX);
+        drawJumpView(shown, model);
+        drawJumpView(hidden, { ...model, hints: false });
+        const area = changedArea(shown, hidden);
+        expect(area.left).toBeGreaterThanOrEqual(hintSpanPx.left);
+        expect(area.right).toBeLessThan(hintSpanPx.right);
+        // Below the skis of the jumper in the air.
+        expect(area.top).toBeGreaterThan(jumperInPicture(widthPx, SQUARE_PIXEL_WIDTH).y + 11);
+      }
+    }
+    setTexts("pl", pl);
+    setWideGlyphs({});
   });
 });

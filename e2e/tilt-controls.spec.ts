@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import { textWidth } from "../src/render/pixel-font";
 import { button, jumpCanvas, openJumpFromStart, storedSave, TEXT } from "./support/app";
 import { expect, test } from "./support/fixtures";
 import { boxOf, LAYOUT_SLACK_PX, overlap, receivesPointer } from "./support/geometry";
@@ -154,6 +155,48 @@ test.describe("with a sensor that gives no readings", () => {
     expect(JSON.stringify((await storedSave(page)) ?? {})).not.toContain('"leanControl":"drag"');
   });
 });
+
+for (const size of [
+  { width: 844, height: 390 },
+  { width: 667, height: 375 },
+  { width: 932, height: 500 },
+]) {
+  test.describe(`with a silent sensor on a phone held sideways, ${size.width} x ${size.height}`, () => {
+    test.use({ motionSensor: "silent" });
+
+    test("the note stands clear of the name of the hill, the pause button, the wind and the start light", async ({
+      page,
+      traits,
+    }) => {
+      test.skip(!traits.landscape, "the note over the picture of a phone held sideways");
+      await page.setViewportSize(size);
+      await openJumpFromStart(page, traits);
+      const note = page.getByRole("status").filter({ hasText: NO_READINGS });
+      await expect(note).toBeVisible();
+      const picture = await boxOf(jumpCanvas(page));
+      const box = await boxOf(note);
+      // The name, the wind box and the start light are drawn into the picture, in its top 30 rows of 200.
+      expect(box.y).toBeGreaterThanOrEqual(picture.y + (picture.height * 30) / 200);
+      expect(overlap(box, await boxOf(button(page, TEXT.pause)))).toBe(false);
+      for (const pad of [TEXT.leftPad, TEXT.rightPad]) {
+        expect(overlap(box, await boxOf(button(page, pad)))).toBe(false);
+      }
+      // A competition shows the points to lead on a plate under the name, drawn into the picture: right of the
+      // pause button, as wide as its longest line and the plate's padding.
+      const scale = picture.height / 200;
+      const pause = await boxOf(button(page, TEXT.pause));
+      const plateLeft = Math.ceil((pause.x + pause.width - picture.x) / scale) + 3 - 4;
+      const plateRight = picture.x + (plateLeft + textWidth("245,3 pkt (= 123 m)") + 8) * scale;
+      expect(box.x, "the note beside the competition's plate").toBeGreaterThanOrEqual(plateRight);
+      // A jump that waits shows its box in the middle of the screen; the note must not lie on it.
+      await page.evaluate(() => globalThis.dispatchEvent(new Event("blur")));
+      await expect(button(page, TEXT.held)).toBeVisible();
+      const waiting = await boxOf(page.locator(".held-veil .held-note"));
+      const hidden = await note.evaluate((element) => getComputedStyle(element).opacity === "0");
+      expect(hidden || !overlap(await boxOf(note), waiting), "the note clear of the waiting box").toBe(true);
+    });
+  });
+}
 
 test.describe("with a browser that asks first", () => {
   test.use({ motionSensor: "asks-grant" });

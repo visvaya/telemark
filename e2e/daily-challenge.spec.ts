@@ -653,6 +653,19 @@ test("the end of a day is said once", async ({ page, traits }) => {
   await expect(ended).toHaveCount(0);
 });
 
+test("a day that ends before the way back from the result is said to be over", async ({ page, traits }) => {
+  const { net } = await serveChallenge(page);
+  await openMenu(page);
+  await openChallenge(page, traits);
+  await nameField(page).fill("Ala");
+  await startAttempt(page, traits);
+  await playJump(page, traits);
+  net.aheadMs = DAY_MS;
+  await goOn(page, traits);
+  await expect(said(page, "Tamten dzień się skończył: poniżej jest nowa skocznia.")).toBeVisible();
+  await expect(startButton(page)).toBeVisible();
+});
+
 test("the result of a jump is told on its own day only", async ({ page, traits }) => {
   await serveChallenge(page);
   await openMenu(page);

@@ -41,6 +41,7 @@ function modelOf(state: JumpSimState, contest?: ContestJumpHud, rule?: Disqualif
     playerName: "GRACZ 1",
     state,
     pointsRule: "dsj2",
+    hintSpanPx: undefined,
     controls: "mouse",
     frame: state.logic.frame,
     over: false,

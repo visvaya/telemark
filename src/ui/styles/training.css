@@ -342,6 +342,13 @@
   }
 }
 
+/* A low computer window: the parts of the screen stand closer, so that the row under the list stays whole. */
+@media (min-width: 1200px) and (max-height: 800px) {
+  .screen.training-screen-desk {
+    gap: 10px;
+  }
+}
+
 /* The number of the page ends the line here, at the content edge that the frames of the buttons stand outside of. */
 @media (max-width: 359px) {
   .training-hill-name {

@@ -9,11 +9,19 @@ import { tiltStep } from "../game/tilt-input";
 import { nextJumpAllowed, type TrainingJump } from "../game/training-session";
 import type { JumpSimState } from "../sim/jump-sim";
 import { VIEW_HEIGHT_PX, drawJumpView, viewWidthFor, type Scenery } from "../render/jump-view";
+import type { HintSpan } from "../render/jump-view-model";
 import { UI_TEXT } from "../text/ui-text";
 import { createJumpDiagnostics } from "./jump-diagnostics";
 import { jumpProbePublisher } from "./jump-probe";
 import { listenToPlayerInput, watchPointerLock, type PointerLockWatch } from "./jump-input-listeners";
-import { makePicture, pictureSize, titlePlaceFor, type TitlePlace, type JumpPicture } from "./jump-picture";
+import {
+  hintSpanFor,
+  makePicture,
+  pictureSize,
+  titlePlaceFor,
+  type TitlePlace,
+  type JumpPicture,
+} from "./jump-picture";
 import { REPLAY_SPEED_LABEL, type ReplaySource, type ReplayView } from "./jump-replay";
 import {
   NO_CONTROLS,
@@ -67,6 +75,7 @@ interface FrameView {
   over: boolean;
   clock: number;
   title: TitlePlace;
+  hintSpanPx: HintSpan | undefined;
   replay: ReplayView | null;
   playerName: string;
   scenery: Scenery;
@@ -94,6 +103,7 @@ function drawFrame(picture: JumpPicture, hill: HillChoice, live: LiveProps, v: F
     titleInsetPx: v.title.insetPx,
     ...(v.title.topPx === null ? {} : { titleTopPx: v.title.topPx }),
     hints: live.settings.hillHints,
+    hintSpanPx: v.hintSpanPx,
     frame: v.clock,
     // On the gate of a challenge jump the clock stands, and the scenery goes on.
     sceneFrame: v.clock + v.jump.heldFrames,
@@ -322,7 +332,9 @@ export function useJumpLoop(options: JumpLoopOptions) {
       const pause = pausedRef.current || document.hidden ? "menu" : view?.paused === true ? "toolbar" : null;
       sounds.play(record.jump.state, record.newRecord, pause);
       meter?.drawBegin();
-      const v = { ...record, over, clock, title, replay: view, ...lookOf(runs, live) };
+      // Read each frame: the areas come and go with a replay and the result, which resize nothing.
+      const hintSpanPx = live.controls === "touch" ? hintSpanFor(canvas, picture.fb.width) : undefined;
+      const v = { ...record, over, clock, title, hintSpanPx, replay: view, ...lookOf(runs, live) };
       drawFrame(picture, hill, live, v);
       ctx.putImageData(picture.image, 0, 0);
       meter?.frameEnd(now, plan, paused);

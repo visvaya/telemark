@@ -45,6 +45,7 @@ function barWith(
     playerName,
     state: stateOf(moment),
     pointsRule: "dsj2" as const,
+    hintSpanPx: undefined,
     controls: "mouse" as const,
     frame: 1,
     over: false,

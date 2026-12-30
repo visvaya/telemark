@@ -3,6 +3,7 @@ import { OWN_HILL_SPECS } from "../src/hills/own-hills";
 import { buildImage, mzExecutable } from "../src/original/test-support/hill-table-image";
 import {
   announcement,
+  button,
   jumpCanvas,
   keepRecord,
   openHillList,
@@ -16,6 +17,7 @@ import { tabTo } from "./support/focus";
 import { SOFT_HYPHEN } from "./support/typeset-text";
 import { playCleanJump } from "./support/jump";
 import { expect, test, type DeviceTraits } from "./support/fixtures";
+import { boxOf } from "./support/geometry";
 
 // The training screen: pages of ten hills, the details of a hill on a phone, both groups and the back gesture.
 test.skip(({ traits }) => !traits.desktop, "the window is set by the test; one profile per engine is enough");
@@ -214,4 +216,17 @@ test("the first hill's record replay is reached by keyboard and by a mouse movin
   await expect(again).toBeVisible();
   await press(again, traits);
   await expect(announcement(page)).toHaveText(/^Powtórka skoku\./);
+});
+
+test("on a computer window 800 px high the last row of the list stands whole over the bar", async ({
+  page,
+  traits,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await openTraining(page, traits);
+  const barTop = (await boxOf(page.locator(".screen-bar"))).y;
+  for (const control of [button(page, TEXT.nextPage), button(page, TEXT.back)]) {
+    const box = await boxOf(control);
+    expect(box.y + box.height).toBeLessThanOrEqual(barTop);
+  }
 });

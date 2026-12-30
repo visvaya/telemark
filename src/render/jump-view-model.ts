@@ -31,6 +31,12 @@ export type RecordSave = "saving" | "saved" | "visit" | "failed";
  */
 export const TITLE_AT_PX = { x: 5, y: 5 } as const;
 
+/** Columns of the picture that no control of the page covers: from `left` up to, not including, `right`. */
+export interface HintSpan {
+  left: number;
+  right: number;
+}
+
 export interface JumpViewModel {
   profile: HillProfile;
   kPointM: number;
@@ -43,6 +49,11 @@ export interface JumpViewModel {
   titleInsetPx?: number;
   /** Row the name of the hill's capitals start at, when a control of the page beside it sets it. */
   titleTopPx?: number;
+  /**
+   * Where the start line and the hints stand when touch areas lie over the bottom corners of the picture;
+   * undefined where they have the whole picture.
+   */
+  hintSpanPx: HintSpan | undefined;
   playerName: string;
   state: JumpSimState;
   controls: ControlScheme;

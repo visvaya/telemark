@@ -484,3 +484,31 @@
     padding-bottom: calc(148px + var(--safe-bottom));
   }
 }
+
+/*
+ * On a phone held sideways a note stands under the pause button, the wind and the start light (the top 30 of the
+ * picture's 200 rows, which outgrow a fixed distance on a higher window), and right of the middle, clear of the name
+ * of the hill and of what a competition shows under it. While the jump waits, the box that says so has the screen.
+ */
+@media (orientation: landscape) and (max-height: 520px) {
+  .game.touch:not(.wide) .screen-notes,
+  .game.touch.wide .screen-notes {
+    top: calc(max(64px, 16vh) + var(--safe-top));
+    left: 55%;
+    right: calc(8px + var(--safe-right));
+  }
+
+  /* White letters over snow need the dark plate that the captions of the picture have. */
+  .game.touch .screen-notes :is(.screen-note, .keep-note):not(:empty) {
+    align-self: flex-start;
+    padding: 4px 8px;
+    background: var(--plate-bg);
+  }
+
+  /* Seen through rather than hidden, so that a screen reader still hears it. */
+  @supports selector(:has(*)) {
+    .game.touch:has(.held-veil) .screen-notes .screen-note {
+      opacity: 0;
+    }
+  }
+}

@@ -1,5 +1,6 @@
 import { FrameBuffer } from "../render/frame-buffer";
 import { VIEW_HEIGHT_PX, pictureScale, viewWidthFor } from "../render/jump-view";
+import type { HintSpan } from "../render/jump-view-model";
 
 /** The picture of the jump in game pixels, and the same bytes as the canvas takes them. */
 export interface JumpPicture {
@@ -49,6 +50,34 @@ export function titlePlaceFor(canvas: HTMLCanvasElement, pause: HTMLElement | nu
   return {
     insetPx: Math.ceil((button.right - picture.left) / scale) + TITLE_GAP_PX,
     topPx: Math.max(1, Math.round(middle - CAP_ROWS_PX / 2)),
+  };
+}
+
+/** The height in CSS pixels up to which a picture is that of a phone held sideways, as the stylesheets take it. */
+const SIDEWAYS_PHONE_MAX_HEIGHT_PX = 520;
+/** Game pixels kept between a touch area and a hint. */
+const HINT_GAP_PX = 2;
+
+/**
+ * The columns of the picture between the two touch areas, on a phone held sideways, where they lie over its bottom
+ * corners; undefined where the hints have the whole picture.
+ */
+export function hintSpanFor(canvas: HTMLCanvasElement, widthPx: number): HintSpan | undefined {
+  const game = canvas.closest(".game");
+  const leftArea = game?.querySelector(".touch-pad-left");
+  const rightArea = game?.querySelector(".touch-pad-right");
+  if (!leftArea || !rightArea) return undefined;
+  const picture = canvas.getBoundingClientRect();
+  if (picture.height === 0 || picture.height > SIDEWAYS_PHONE_MAX_HEIGHT_PX) return undefined;
+  const left = leftArea.getBoundingClientRect();
+  const right = rightArea.getBoundingClientRect();
+  // Under an upright picture the areas cover nothing of it; the unseen halves of whole-screen steering meet.
+  const over = left.width > 0 && right.width > 0 && left.top < picture.bottom && right.top < picture.bottom;
+  if (!over || right.left - left.right < 1) return undefined;
+  const scale = picture.width / widthPx;
+  return {
+    left: Math.ceil((left.right - picture.left) / scale) + HINT_GAP_PX,
+    right: Math.floor((right.left - picture.left) / scale) - HINT_GAP_PX,
   };
 }
 

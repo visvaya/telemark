@@ -46,6 +46,7 @@ describe("the ghost of the record", { timeout: GHOST_TIMEOUT_MS }, () => {
       playerName: "GRACZ 1",
       state: player.state,
       pointsRule: "dsj2",
+      hintSpanPx: undefined,
       controls: "mouse",
       frame: player.state.logic.frame,
       over: false,
