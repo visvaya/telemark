@@ -499,7 +499,7 @@
   }
 
   /* White letters over snow need the dark plate that the captions of the picture have. */
-  .game.touch .screen-notes .screen-note:not(:empty) {
+  .game.touch .screen-notes :is(.screen-note, .keep-note):not(:empty) {
     align-self: flex-start;
     padding: 4px 8px;
     background: var(--plate-bg);
