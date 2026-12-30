@@ -666,63 +666,45 @@ function BoardActions({
   onLeave: () => void;
 }) {
   const state = competitionOf(run);
+  const leave =
+    state.finished && !isCup(run)
+      ? { label: UI_TEXT.jumpScreen.exit, onClick: onMenu }
+      : { label: T().leaveJump, onClick: onLeave };
   return (
     <div className="screen-actions">
       {state.finished && isCup(run) ? (
-        <>
-          <button
-            type="button"
-            className="row pixel-button main-action"
-            onClick={onStandings}
-            ref={primaryRef}
-            aria-describedby={BOARD_ID}
-          >
-            {T().classification}
-          </button>
-          {canExpand && (
-            <button type="button" className="row pixel-button" aria-expanded={whole} onClick={onWhole}>
-              {whole ? T().less : T().wholeTable}
-            </button>
-          )}
-          <button type="button" id="contest-leave" className="row pixel-button" onClick={onLeave}>
-            {T().leaveJump}
-          </button>
-        </>
+        <button
+          type="button"
+          className="row pixel-button main-action"
+          onClick={onStandings}
+          ref={primaryRef}
+          aria-describedby={BOARD_ID}
+        >
+          {T().classification}
+        </button>
       ) : state.finished ? (
-        <>
-          <button type="button" className="row pixel-button main-action" onClick={onAgain}>
-            {T().repeat}
-          </button>
-          {canExpand && (
-            <button type="button" className="row pixel-button" aria-expanded={whole} onClick={onWhole}>
-              {whole ? T().less : T().wholeTable}
-            </button>
-          )}
-          <button type="button" id="contest-leave" className="row pixel-button" onClick={onMenu}>
-            {UI_TEXT.jumpScreen.exit}
-          </button>
-        </>
+        <button type="button" className="row pixel-button main-action" onClick={onAgain}>
+          {T().repeat}
+        </button>
       ) : (
-        <>
-          <button
-            type="button"
-            className="row pixel-button main-action"
-            onClick={onNext}
-            ref={primaryRef}
-            aria-describedby={BOARD_ID}
-          >
-            {nextLabel(run)}
-          </button>
-          {canExpand && (
-            <button type="button" className="row pixel-button" aria-expanded={whole} onClick={onWhole}>
-              {whole ? T().less : T().wholeTable}
-            </button>
-          )}
-          <button type="button" id="contest-leave" className="row pixel-button" onClick={onLeave}>
-            {T().leaveJump}
-          </button>
-        </>
+        <button
+          type="button"
+          className="row pixel-button main-action"
+          onClick={onNext}
+          ref={primaryRef}
+          aria-describedby={BOARD_ID}
+        >
+          {nextLabel(run)}
+        </button>
       )}
+      {canExpand && (
+        <button type="button" className="row pixel-button" aria-expanded={whole} onClick={onWhole}>
+          {whole ? T().less : T().wholeTable}
+        </button>
+      )}
+      <button type="button" id="contest-leave" className="row pixel-button" onClick={leave.onClick}>
+        {leave.label}
+      </button>
       <ContestFileButton contest={keptOf(run, "board")} />
     </div>
   );

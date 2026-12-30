@@ -38,6 +38,26 @@ const inkLeft = (locator: Locator): Promise<number> =>
   });
 
 const colourOf = (locator: Locator): Promise<string> => locator.evaluate((element) => getComputedStyle(element).color);
+
+/** The boxes of the screen's frame and bottom bar. */
+const frameAndBarBoxes = (
+  page: Page,
+): Promise<{
+  frame: { x: number; y: number; width: number; height: number };
+  bar: { x: number; y: number; width: number; height: number };
+}> =>
+  page.evaluate(() => {
+    const frame = document.querySelector(".screen-frame");
+    const bar = document.querySelector(".screen-frame > .screen-bar");
+    if (!(frame instanceof HTMLElement) || !(bar instanceof HTMLElement)) throw new TypeError("no frame");
+    const frameBox = frame.getBoundingClientRect();
+    const barBox = bar.getBoundingClientRect();
+    return {
+      frame: { x: frameBox.x, y: frameBox.y, width: frameBox.width, height: frameBox.height },
+      bar: { x: barBox.x, y: barBox.y, width: barBox.width, height: barBox.height },
+    };
+  });
+
 /** The colour of a record in the training list: the grey of a second line on a phone, the white of a value on a computer. */
 const trainingRecordColour = async (page: Page): Promise<string> =>
   (await page.locator(".training-hill-phone").count()) > 0 ? "rgb(180, 186, 203)" : "rgb(232, 232, 240)";
@@ -238,17 +258,7 @@ for (const size of FRAME_SIZES) {
         screen === "menu" ? "rgb(230, 230, 62)" : "rgb(244, 182, 44)",
       );
 
-      const before = await page.evaluate(() => {
-        const frame = document.querySelector(".screen-frame");
-        const bar = document.querySelector(".screen-frame > .screen-bar");
-        if (!(frame instanceof HTMLElement) || !(bar instanceof HTMLElement)) throw new TypeError("no frame");
-        const frameBox = frame.getBoundingClientRect();
-        const barBox = bar.getBoundingClientRect();
-        return {
-          frame: { x: frameBox.x, y: frameBox.y, width: frameBox.width, height: frameBox.height },
-          bar: { x: barBox.x, y: barBox.y, width: barBox.width, height: barBox.height },
-        };
-      });
+      const before = await frameAndBarBoxes(page);
       const scrolled = await page.evaluate(() => {
         const scroller = document.querySelector(".screen-frame > .screen");
         if (!(scroller instanceof HTMLElement)) throw new TypeError("no screen");
@@ -261,17 +271,7 @@ for (const size of FRAME_SIZES) {
         return { top: scroller.scrollTop, first: scroller.firstElementChild?.getBoundingClientRect().top ?? 0 };
       });
       expect(scrolled.top, `content scrolls on ${where}`).toBeGreaterThan(0);
-      const after = await page.evaluate(() => {
-        const frame = document.querySelector(".screen-frame");
-        const bar = document.querySelector(".screen-frame > .screen-bar");
-        if (!(frame instanceof HTMLElement) || !(bar instanceof HTMLElement)) throw new TypeError("no frame");
-        const frameBox = frame.getBoundingClientRect();
-        const barBox = bar.getBoundingClientRect();
-        return {
-          frame: { x: frameBox.x, y: frameBox.y, width: frameBox.width, height: frameBox.height },
-          bar: { x: barBox.x, y: barBox.y, width: barBox.width, height: barBox.height },
-        };
-      });
+      const after = await frameAndBarBoxes(page);
       expect(after.frame, `frame stands still on ${where}`).toEqual(before.frame);
       expect(after.bar, `bottom bar stands still on ${where}`).toEqual(before.bar);
 

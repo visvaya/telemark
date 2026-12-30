@@ -1,5 +1,14 @@
 import type { Page } from "@playwright/test";
 
+/** A phone set to larger text, as its browser shows it: every font size of the page as it is, times `factor`. */
+export async function enlargeText(page: Page, factor: number): Promise<void> {
+  await page.evaluate((by) => {
+    const elements = [...document.querySelectorAll<HTMLElement>("body *")];
+    const sizes = elements.map((element) => Number(getComputedStyle(element).fontSize.replace("px", "")));
+    elements.forEach((element, i) => element.style.setProperty("font-size", `${(sizes[i] ?? 0) * by}px`));
+  }, factor);
+}
+
 /**
  * Looks at the page as laid out and lists what a player would see as broken: a page that scrolls sideways, an
  * element that sticks out of the page, text cut off by its box or spilling out of it, and blocks drawn on top of
