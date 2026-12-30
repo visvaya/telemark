@@ -1,8 +1,10 @@
 import { UI_TEXT } from "../text/ui-text";
 import type { Screen } from "./app-screen";
+import { SOFT_HYPHEN } from "./typeset";
 
 const T = () => UI_TEXT.pageTitle;
-const withApp = (screen: string): string => T().withApp(screen, UI_TEXT.appName);
+/** A tab and a screen reader need no places where a long word may be divided. */
+const withApp = (screen: string): string => T().withApp(screen.replaceAll(SOFT_HYPHEN, ""), UI_TEXT.appName);
 
 /** What the title needs to know about the screen shown; a hill may come with only its name and K point. */
 export type TitledScreen =

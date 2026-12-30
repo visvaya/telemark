@@ -5,6 +5,7 @@ import { decodeReplayFile, parseReplayRecord } from "../sim/replay";
 import { decodeInputs, encodeInputs } from "../storage/input-codec";
 import { ENGINE_REVISION, pointsRuleOf, type ShelfEntry, type ShelfKind } from "../storage/replay-shelf";
 import { originalReplaySource, recordingSource, type JumpRecording, type ReplaySource } from "./jump-replay";
+import type { FinishedJump } from "./jump-runs";
 import { jumpResult, stepJump, type JumpResult } from "./jump-round";
 
 /** The longest a replay may run before it counts as one that never ends (a jump is 900 to 1600 frames). */
@@ -41,6 +42,11 @@ export function ownEntry(
       ...(jump.recording.scenery === undefined ? {} : { scenery: jump.recording.scenery }),
     },
   };
+}
+
+/** A training jump kept by hand, with the slimmed recording the shelf stores. */
+export function keptEntry(hill: HillChoice, jump: FinishedJump, now: Date): ShelfEntry {
+  return ownEntry("kept", hill, { ...jump, recording: slimRecording(hill, jump.recording) }, now);
 }
 
 /** The bytes of a text in base64; null when it is not one. */

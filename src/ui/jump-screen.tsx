@@ -29,7 +29,7 @@ import { nextReplaySpeed, replayNote, type JumpRecording, type ReplaySource, typ
 import { RecordBand } from "./record-band";
 import { handOverRpl } from "./rpl-handover";
 import { ownEntry } from "./shelf-replays";
-import { rplExportable } from "./rpl-export";
+import { RPL_EXPORT_OFFERED, rplExportable } from "./rpl-export";
 import { HeldVeil, heldNote, useGoOn } from "./held-veil";
 import type { FinishedJump, JumpLoopControls } from "./jump-runs";
 import type { KeepOutcome } from "./use-replay-shelf";
@@ -416,12 +416,13 @@ function useReplayExport(
   };
   const canExport =
     replay !== null &&
+    RPL_EXPORT_OFFERED &&
     (replay.origin === "original"
       ? p.openingReplay?.entry !== undefined && rplExportable(p.openingReplay.entry)
       : originalHillNumber(p.hill.id) !== null);
   const onExport = () => {
     const entry = entryOf();
-    if (!entry || !rplExportable(entry)) return;
+    if (!canExport || !entry) return;
     const at = ++generation.current;
     setShown({ note: "", replay, menuOpen });
     void handOverRpl(entry, p.hills, touch, (text) => {

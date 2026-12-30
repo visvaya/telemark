@@ -386,7 +386,7 @@ export const messages: Messages = {
       offline: "Chýba spojenie so serverom. Zvyšok hry funguje bez siete.",
       tooMany: "Priveľa požiadaviek v krátkom čase: o chvíľu to môžeš skúsiť znova.",
 
-      failed: "Nepodarilo sa ho uložiť",
+      failed: "Server neodpovedal správne: o chvíľu to môžeš skúsiť znova.",
       otherRevision: "Táto verzia hry je staršia ako výzva. Výzva sa sprístupní po aktualizácii hry.",
       dayFull: "Server dnes už neprijíma nové pokusy.",
       dayOver: "Ten deň sa skončil: nižšie je nový mostík.",
@@ -434,7 +434,7 @@ export const messages: Messages = {
     bestJump: "Najlepší skok",
     attemptsTitle: "Pokusy",
     attemptColumn: "Pokus",
-    attemptBest: (number: number) => `${number} najlepší`,
+    attemptBest: (number: number) => `${number} naj\u00adlepší`,
     resultNote: (day: string, left: number) =>
       left === 0 ? `${day}, dnešné pokusy sú už vyčerpané` : `${day}, zostáva pokusov: ${left}`,
     resultPlace: (place: number) => `${place}. miesto`,
@@ -1059,7 +1059,7 @@ export const messages: Messages = {
     padKey: { left: "Ľ", right: "P" },
     padName: (label: string, shown: readonly string[]) => `${label}. ${shown.join(", ")}`,
     leftPadHints: ["Nakloň", "posuň prstom"],
-    rightPadHints: ["Dosadni", "1 prst: telemark, 2: na obe nohy"],
+    rightPadHints: ["Dosadni", "1: telemark, 2 tlačidlá: 2 nohy"],
     gatePadHint: "po odraze",
     startPad: "Štart",
     leftPadTilt: "Ľavá polovica displeja: prvý palec na displeji je ľavé tlačidlo, druhý je pravé",

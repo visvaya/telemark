@@ -255,6 +255,12 @@
   outline: none;
 }
 
+@supports selector(:has(*)) {
+  .game:has(.hint-button:focus-visible) .hint-button.main-action:not(:focus-visible) {
+    border-color: transparent;
+  }
+}
+
 @media (min-width: 768px) {
   .record-band {
     flex-direction: row;

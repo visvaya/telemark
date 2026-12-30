@@ -226,13 +226,6 @@
   line-height: 1.25;
 }
 
-/* The longest name of a country fits its list on the narrowest phone. */
-@media (max-width: 359px) {
-  .screen-frame .pixel-select {
-    font-size: 20px;
-  }
-}
-
 .screen-frame .pixel-select:focus-visible {
   outline: none;
   border-color: var(--tone-cursor);
@@ -271,6 +264,10 @@
 }
 
 @media (max-width: 359px) {
+  .screen-frame .pixel-select {
+    padding: 0 calc(6px + var(--select-arrow-px) + 10px) 0 6px;
+  }
+
   .screen-frame .contest-name-input,
   .screen-frame .replay-remove-oldest input {
     font-size: var(--row-second-size);

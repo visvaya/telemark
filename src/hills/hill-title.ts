@@ -1,5 +1,6 @@
 import { HUD_TOP_RIGHT_RESERVED_PX } from "../render/jump-view-hud";
-import { TITLE_AT_PX, VIEW_MIN_WIDTH_PX } from "../render/jump-view";
+import { VIEW_MIN_WIDTH_PX } from "../render/jump-view";
+import { TITLE_AT_PX } from "../render/jump-view-model";
 
 /**
  * Where the hill's title starts at the latest: right of the pause button when it lies over the picture's top left

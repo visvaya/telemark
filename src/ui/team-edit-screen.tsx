@@ -7,6 +7,7 @@ import {
   TEAM_SIZE,
   teamEntry,
   teamsWithDetail,
+  teamsWithTeamOn,
   teamsWithMemberName,
   teamsWithMembers,
   type TeamSettings,
@@ -77,7 +78,8 @@ function TeamMembers({ slot, teams, onChange }: { slot: number; teams: Teams; on
   const [open, setOpen] = useState<number | null>(null);
   const team = teams[slot];
   if (team === undefined) return null;
-  const entry = teamEntry({ teams, secondRound: "fis" });
+  // A team not taking part yet still shows the numbers its players get once it does.
+  const entry = teamEntry({ teams: teamsWithTeamOn(teams, slot, true), secondRound: "fis" });
   const places = entry.teams.find((t) => t.slot === slot)?.members ?? [];
   const change = (member: number, part: Partial<Member>) => onChange(teamsWithMembers(teams, { slot, member }, part));
   return (

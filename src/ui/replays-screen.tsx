@@ -92,13 +92,14 @@ const REMOVE_OLDEST_ID = "replay-remove-oldest";
 
 /** Frees room in one go: how many of the oldest replays that are not hill records to remove. */
 function RemoveOldest(p: {
+  /** Kept as typed, so the field can be cleared to type another number; it is a count only when it is a whole one. */
+  typed: string;
+  onTyped: (text: string) => void;
   onRemove: (count: number) => void;
   /** How many replays the clean-up can remove at all. */
   removable: number;
 }) {
-  // Kept as typed, so the field can be cleared to type another number; it is a count only when it is a whole one.
-  const [typed, setTyped] = useState(String(REMOVE_OLDEST_DEFAULT));
-  const asked = typedCount(typed);
+  const asked = typedCount(p.typed);
   const none = asked === null || p.removable === 0;
   return (
     <div className="replay-remove-oldest">
@@ -108,8 +109,8 @@ function RemoveOldest(p: {
           type="number"
           min={1}
           max={REPLAY_LIMITS.KEPT_MAX_COUNT + REPLAY_LIMITS.RECENT_MAX_COUNT + REPLAY_LIMITS.LOADED_MAX_COUNT}
-          value={typed}
-          onChange={(e) => setTyped(e.currentTarget.value)}
+          value={p.typed}
+          onChange={(e) => p.onTyped(e.currentTarget.value)}
         />
       </label>
       <button
@@ -190,33 +191,38 @@ type Asking = {
   opener: string;
 } | null;
 
-/** What the replay screen does with the replays and with a chosen file. */
-function useReplayActions(p: Props, setMessage: (message: Message) => void, heading: RefObject<HTMLElement | null>) {
-  const { shelf, hills, originalHills, onPlay, onChangeShelf } = p;
+/** The selection and the question before removing replays, with the focus they go back to. */
+function useReplayRemoval(
+  p: Props,
+  setMessage: (message: Message) => void,
+  heading: RefObject<HTMLElement | null>,
+  rescueFocus: ReturnType<typeof useFocusRescue>,
+) {
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
   const [asking, setAsking] = useState<Asking>(null);
+  const [typed, setTyped] = useState(String(REMOVE_OLDEST_DEFAULT));
   const [returnFocus, setReturnFocus] = useState<string | null>(null);
   useFocusReturn(heading, p.focusOnEntry, returnFocus, () => setReturnFocus(null));
-  const rescueFocus = useFocusRescue();
-  const preferShare = useMediaQuery(TOUCH_QUERY);
-  const onScreen = useOnScreen();
-  const latest = useLatest(p);
-  const { sayAt, checkRpl } = useNotes(setMessage);
+  const chosen = p.shelf.filter((e) => selected.has(e.id));
+  if (asking !== null && !p.shelf.some((entry) => asking.ids.includes(entry.id))) {
+    setReturnFocus(asking.opener);
+    setAsking(null);
+  }
   const remove = (ids: ReadonlySet<string>) => {
     rescueFocus(() => heading.current);
-    onChangeShelf((current) => withoutEntries(current, ids));
+    p.onChangeShelf((current) => withoutEntries(current, ids));
     setSelected((current) => new Set([...current].filter((id) => !ids.has(id))));
   };
-  const chosen = shelf.filter((e) => selected.has(e.id));
   const askRemove = (ids: readonly string[], at: typeof AT_SELECTION | typeof AT_CLEANUP, opener: string) => {
     if (ids.length === 0) return;
     setAsking({ ids, at, opener });
   };
   const confirmRemove = () => {
     if (asking === null) return;
-    const count = asking.ids.length;
+    const ids = new Set(asking.ids);
+    const count = p.shelf.filter((entry) => ids.has(entry.id)).length;
     const at = asking.at;
-    remove(new Set(asking.ids));
+    remove(ids);
     setAsking(null);
     setMessage({ text: T().removed(count), error: false, at });
   };
@@ -229,6 +235,8 @@ function useReplayActions(p: Props, setMessage: (message: Message) => void, head
     selected,
     chosen,
     asking,
+    typed,
+    setTyped,
     askRemove,
     confirmRemove,
     cancelRemove,
@@ -241,6 +249,20 @@ function useReplayActions(p: Props, setMessage: (message: Message) => void, head
     },
     selectAll: () => setSelected(new Set(p.currentShelf().map((e) => e.id))),
     selectNone: () => setSelected(new Set()),
+  };
+}
+
+/** What the replay screen does with the replays and with a chosen file. */
+function useReplayActions(p: Props, setMessage: (message: Message) => void, heading: RefObject<HTMLElement | null>) {
+  const { hills, originalHills, onPlay, onChangeShelf } = p;
+  const rescueFocus = useFocusRescue();
+  const removal = useReplayRemoval(p, setMessage, heading, rescueFocus);
+  const preferShare = useMediaQuery(TOUCH_QUERY);
+  const onScreen = useOnScreen();
+  const latest = useLatest(p);
+  const { sayAt, checkRpl } = useNotes(setMessage);
+  return {
+    ...removal,
     watch: (entry: ShelfEntry) => {
       const hill = hills.find((h) => h.id === entry.hill.id);
       if (!hill) return sayAt(entry.id)(missingHillNote(entry), true);
@@ -263,11 +285,14 @@ function useReplayActions(p: Props, setMessage: (message: Message) => void, head
     },
     exportSelected: async () => {
       const now = new Date();
-      const file = exportedReplaysFile(chosen, now);
+      const file = exportedReplaysFile(removal.chosen, now);
       const outcome = await handOverFile(file, T().exportTitle, preferShare);
       sayAt(AT_SELECTION)(outcome === "cancelled" ? "" : T().exported[outcome]);
     },
-    exportSelectedRpl: () => checkRpl(AT_SELECTION, (say) => handOverManyRpl(chosen, hills, preferShare, say)),
+    exportSelectedRpl: () => {
+      if (!RPL_EXPORT_OFFERED) return;
+      void checkRpl(AT_SELECTION, (say) => handOverManyRpl(removal.chosen, hills, preferShare, say));
+    },
     readFile: async (file: File) => {
       const say = sayAt(AT_FILE);
       if (!latest.current.loaded) return say(T().notReady, true);
@@ -429,7 +454,7 @@ function ReplaySelection(p: { a: Actions; shown: Message }) {
             type="button"
             className="row pixel-button"
             aria-disabled={rplCount === 0}
-            onClick={rplCount === 0 ? undefined : () => void a.exportSelectedRpl()}
+            onClick={rplCount === 0 ? undefined : () => a.exportSelectedRpl()}
           >
             {T().rplExport}
           </button>
@@ -485,6 +510,8 @@ function ReplayListSection(p: {
         </button>
       </div>
       <RemoveOldest
+        typed={a.typed}
+        onTyped={a.setTyped}
         onRemove={(count) => a.askRemove([...oldestRemovable(p.shelf, count)], AT_CLEANUP, REMOVE_OLDEST_ID)}
         removable={p.shelf.filter((e) => e.kind !== "record").length}
       />

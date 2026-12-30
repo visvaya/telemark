@@ -223,7 +223,11 @@ const COMPUTED: Readonly<Record<string, string>> = {
   "offline.cause": "why the offline game is not ready, chosen by its cause",
   "offline.retry": "the answer to asking again, chosen by its state",
   "offline.reinstall": "the state of reinstalling, chosen by its state",
-  "offline.check": "the state of checking for a release, chosen by its state",
+  "offline.check.checking": "the state of checking for a release, chosen by its state",
+  "offline.check.saving": "the state of checking for a release, chosen by its state",
+  "offline.check.unreachable": "the state of checking for a release, chosen by its state",
+  "offline.check.unsaved": "the state of checking for a release, chosen by its state",
+  "offline.check.unavailable": "the state of checking for a release, chosen by its state",
   "jumpScreen.padKey": "the pad key, chosen by the side",
   "jumpScreen.leftPadHints": "the hints of the left pad, indexed and chosen by the phase",
   "jumpScreen.rightPadHints": "the hints of the right pad, indexed and chosen by the phase",
@@ -301,5 +305,12 @@ describe("the keys of the catalog", () => {
     expect(entries.filter(([prefix]) => !nodes.has(prefix) && !leaves.has(prefix)).map(([prefix]) => prefix)).toEqual(
       [],
     );
+  });
+
+  it("exempts only the keys chosen by the state of a check for a release", () => {
+    for (const state of ["checking", "saving", "unreachable", "unsaved", "unavailable"]) {
+      expect(isComputed(`offline.check.${state}`)).toBe(true);
+    }
+    expect(isComputed("offline.check.newKey")).toBe(false);
   });
 });

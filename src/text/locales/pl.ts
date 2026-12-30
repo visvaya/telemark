@@ -322,7 +322,7 @@ export const messages = {
 
   competition: {
     /** The kinds of competition. */
-    kinds: { individual: "Indywidualne", team: "Drużynowe" },
+    kinds: { individual: "Indywi\u00addualne", team: "Drużynowe" },
     /** The teams of a team competition, as they are set. */
     teams: "Drużyny",
     teamName: (number: number) => `Drużyna ${number}`,
@@ -404,7 +404,7 @@ export const messages = {
     takesPart: (name: string) => `${name} startuje`,
     watchCpu: "Oglądaj skoki rywali",
     /** The rule for a disqualified jump, chosen in the setup; the original's first, as the default. */
-    disqualificationRule: "Dyskwalifikacja",
+    disqualificationRule: "Dyskwa\u00adlifi\u00adkacja",
     disqualificationRules: {
       original: "punkty karne (DSJ2)",
       fis: "0 punktów za serię (FIS)",
@@ -634,7 +634,7 @@ export const messages = {
     bestJump: "Najlepszy skok",
     attemptsTitle: "Próby",
     attemptColumn: "Próba",
-    attemptBest: (number: number) => `${number} najlepsza`,
+    attemptBest: (number: number) => `${number} naj\u00adlepsza`,
     resultNote: (day: string, left: number) =>
       left === 0 ? `${day}, dzisiejsze próby są już wykorzystane` : `${day}, pozostało prób: ${left}`,
     resultPlace: (place: number) => `${place}. miejsce`,
@@ -1310,7 +1310,7 @@ export const messages = {
     /** A touch zone's name ends with the text it shows, so speech input can say what is on screen (WCAG 2.5.3). */
     padName: (label: string, shown: readonly string[]) => `${label}. ${shown.join(", ")}`,
     leftPadHints: ["Pochyl", "przesuń palcem"],
-    rightPadHints: ["Ląduj", "1 palec: telemark, 2: na dwie nogi"],
+    rightPadHints: ["Ląduj", "1: telemark, oba przyciski: 2 nogi"],
     gatePadHint: "po wybiciu",
     startPad: "Start",
     leftPadTilt: "Lewa połowa ekranu: pierwszy kciuk na ekranie to lewy przycisk, drugi to prawy",

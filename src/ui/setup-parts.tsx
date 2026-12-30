@@ -3,6 +3,7 @@ import type { Outfit } from "../game/outfit";
 import { OUTFIT_SWATCHES } from "../render/palette";
 import { UI_TEXT } from "../text/ui-text";
 import { FoldHeading } from "./fold-heading";
+import { hyphenateName } from "./name-hyphens";
 
 const T = () => UI_TEXT.competition;
 
@@ -92,7 +93,7 @@ export function EntryRow({
       <button type="button" id={id} className="row pixel-button contest-entry-open" onClick={onOpen}>
         <span className="row-main">
           {leading}
-          <span className="contest-entry-name">{name}</span>
+          <span className="contest-entry-name">{hyphenateName(name)}</span>
         </span>
         {value !== undefined && <span className="row-value">{value}</span>}
       </button>

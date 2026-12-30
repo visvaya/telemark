@@ -16,7 +16,7 @@ import { mergedShelf } from "../storage/shelf-merge";
 import type { ReplaySettings } from "../storage/save-data";
 import type { ReplaySource } from "./jump-replay";
 import type { FinishedJump } from "./jump-runs";
-import { ownEntry, recordReplayOf, slimRecording } from "./shelf-replays";
+import { keptEntry, ownEntry, recordReplayOf, slimRecording } from "./shelf-replays";
 import { shelfSync } from "./shelf-sync";
 import { setFold } from "./folds";
 
@@ -143,7 +143,7 @@ export function useReplayShelf(settings: ReplaySettings) {
   const keepJump = (hill: HillChoice, jump: FinishedJump): KeepOutcome => {
     // Until the stored replays are in, what is already kept and what room is left are not known.
     if (!loaded) return { refused: "notReady" };
-    const entry = ownEntry("kept", hill, { ...jump, recording: slimRecording(hill, jump.recording) }, new Date());
+    const entry = keptEntry(hill, jump, new Date());
     const result = keepResult(currentShelf(), entry, cleanup.current, new Date());
     if (result.refused === null) change((current) => withKept(current, entry).shelf);
     return result;

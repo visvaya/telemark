@@ -395,7 +395,7 @@ export const messages: Messages = {
       offline: "Ni povezave s strežnikom. Preostala igra deluje brez omrežja.",
       tooMany: "Preveč zahtev v kratkem času: čez trenutek lahko poskusiš znova.",
 
-      failed: "Ni ga bilo mogoče shraniti",
+      failed: "Strežnik ni odgovoril pravilno. Čez trenutek lahko poskusiš znova.",
       otherRevision: "Ta različica igre je starejša od izziva. Izziv bo na voljo po posodobitvi igre.",
       dayFull: "Strežnik danes ne sprejema več novih poskusov.",
       dayOver: "Tisti dan se je končal: spodaj je nova skakalnica.",
@@ -444,7 +444,7 @@ export const messages: Messages = {
     bestJump: "Najboljši skok",
     attemptsTitle: "Poskusi",
     attemptColumn: "Poskus",
-    attemptBest: (number: number) => `${number} najboljši`,
+    attemptBest: (number: number) => `${number} naj\u00adboljši`,
     resultNote: (day: string, left: number) =>
       left === 0 ? `${day}, današnji poskusi so porabljeni` : `${day}, preostali poskusi: ${left}`,
     resultPlace: (place: number) => `${place}. mesto`,
@@ -1065,7 +1065,7 @@ export const messages: Messages = {
     padKey: { left: "L", right: "D" },
     padName: (label: string, shown: readonly string[]) => `${label}. ${shown.join(", ")}`,
     leftPadHints: ["Nagib", "potegni s prstom"],
-    rightPadHints: ["Pristani", "1 prst: telemark, 2: na obe nogi"],
+    rightPadHints: ["Pristani", "1: telemark, oba gumba: 2 nogi"],
     gatePadHint: "po odskoku",
     startPad: "Štart",
     leftPadTilt: "Leva polovica zaslona: prvi palec na zaslonu je levi gumb, drugi je desni",

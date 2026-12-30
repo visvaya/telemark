@@ -16,9 +16,9 @@ export function useFocusReturn(
   useEntryFocus(heading, entryFocus);
   useEffect(() => {
     if (focusId === null) return;
-    const target = document.querySelector<HTMLElement>(`[id="${focusId}"]`);
+    const target = document.querySelector<HTMLElement>(`[id="${focusId}"]`) ?? heading.current;
     target?.focus({ preventScroll: true });
     target?.scrollIntoView({ block: "center" });
     onFocusReturned?.();
-  }, [focusId, onFocusReturned]);
+  }, [focusId, heading, onFocusReturned]);
 }

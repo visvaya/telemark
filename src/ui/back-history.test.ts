@@ -94,6 +94,15 @@ describe("how another screen changes the history", () => {
     expect(showMove("jump", "jump", 2, undefined)).toEqual({ kind: "replace", depth: 2 });
   });
 
+  it("puts the full-shelf screen after a finished jump in the jump's place, so a back leaves it as its way out does", () => {
+    expect(showMove("jump", "replay-full", 2, "hills")).toEqual({ kind: "replace", depth: 2 });
+    expect(backMove({ screen: "replay-full", depth: 2 }, historyState("hills", 1))).toEqual({
+      kind: "go",
+      screen: "hills",
+      depth: 1,
+    });
+  });
+
   it("goes back to the menu's own entry for the menu", () => {
     expect(showMove("jump", "menu", 2, undefined)).toEqual({ kind: "return", depth: 0 });
     expect(showMove("jump", "menu", 0, undefined)).toEqual({ kind: "replace", depth: 0 });
