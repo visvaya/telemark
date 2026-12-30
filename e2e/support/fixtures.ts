@@ -98,8 +98,9 @@ function watchFocusLoss(settleMs: number): void {
     settled = new Promise((done) => {
       setTimeout(() => {
         pending = false;
+        // The browser moves the focus off a hidden or inert element only with the next frame, which may come late.
         const active = document.activeElement;
-        if (last === lost && (active === null || active === document.body)) {
+        if (last === lost && (active === null || active === document.body || (active === lost && gone(lost)))) {
           // oxlint-disable-next-line no-console -- the test's watch on console errors turns this into a failure
           console.error(`focus lost: ${describe(lost)} was removed, hidden or made inert while it had the focus`);
           last = null;

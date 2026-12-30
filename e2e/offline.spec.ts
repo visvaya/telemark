@@ -640,7 +640,8 @@ test.describe("when the next release is damaged on the server", () => {
     for (const kind of ["missing", "corrupt"] as const) {
       server.setFaults([{ path: scriptPathOf(RELEASE_B), kind }]);
       expect(await checkForUpdate(running), `a ${kind} script`).toBe("redundant");
-      expect(await workerStates(running)).toEqual({ installing: false, waiting: false, active: true });
+      // A failed worker turns redundant before its registration lets go of it, so the slot may empty a moment later.
+      await expect.poll(() => workerStates(running)).toEqual({ installing: false, waiting: false, active: true });
       expect(await cacheNames(running), "no part of the failed release is kept").toEqual(cachesBefore);
       await expect(updateDialog(running)).toHaveCount(0);
       await expectOfflineReady(running);
