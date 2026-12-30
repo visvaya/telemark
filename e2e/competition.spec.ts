@@ -530,6 +530,7 @@ test("a world cup of two hills runs from the start list to its podium", async ({
   await expect(page.getByText("2 konkursy")).toBeVisible();
   const podium = page.getByRole("list", { name: "Podium" });
   await expect(podium).toBeVisible();
+  await expect(podium.locator(".cup-trophy")).toHaveCount(1);
   await expect(podium.getByText(/^1\. miejsce: .+, \d+ pkt, \d+ zwycięstw?[oa]?$/).first()).toBeAttached();
   // Each entrant's wins under the points, as they settle tied points in the final standings.
   await expect(podium.getByText(/^\d+ zw\.$/).first()).toBeVisible();
