@@ -191,7 +191,7 @@ function DeskHillRow({
   onLastHill: (hillId: string) => void;
   onHoverHill: (hillId: string) => void;
   onHoverEnd: () => void;
-  onMoveHill: (hillId: string, key: MoveKey) => void;
+  onMoveHill?: (hillId: string, key: MoveKey) => void;
 }) {
   return (
     <li className="training-row">
@@ -207,13 +207,17 @@ function DeskHillRow({
           if (event.movementX !== 0 || event.movementY !== 0) onHoverHill(hill.id);
         }}
         onPointerLeave={onHoverEnd}
-        onKeyDown={(event) => {
-          const key = event.key;
-          if (key === "ArrowUp" || key === "ArrowDown" || key === "Home" || key === "End") {
-            event.preventDefault();
-            onMoveHill(hill.id, key);
-          }
-        }}
+        onKeyDown={
+          onMoveHill === undefined
+            ? undefined
+            : (event) => {
+                const key = event.key;
+                if (key === "ArrowUp" || key === "ArrowDown" || key === "Home" || key === "End") {
+                  event.preventDefault();
+                  onMoveHill(hill.id, key);
+                }
+              }
+        }
       >
         <span className="training-hill-main">
           <FlagIcon country={hill.country} />
@@ -261,7 +265,6 @@ export function HillChoiceRows({
             onLastHill={ignoreRow}
             onHoverHill={ignoreRow}
             onHoverEnd={ignoreRow}
-            onMoveHill={ignoreRow}
           />
         ) : (
           <PhoneHillRow key={hill.id} hill={hill} record={record} main={false} rowRef={ignoreRow} onOpenHill={onPick} />

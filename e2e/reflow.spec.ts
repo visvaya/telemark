@@ -1,5 +1,15 @@
-import type { Page } from "@playwright/test";
-import { TEXT, button, onEachMenuScreen, openPastChallengeDay, press, settingSwitch } from "./support/app";
+import type { Locator, Page } from "@playwright/test";
+import {
+  TEXT,
+  backToMenu,
+  button,
+  onEachMenuScreen,
+  openCompetitionSetup,
+  openPastChallengeDay,
+  press,
+  replayRows,
+  settingSwitch,
+} from "./support/app";
 import { expect, test, type DeviceTraits } from "./support/fixtures";
 import { focusReport } from "./support/focus";
 import { layoutProblems } from "./support/layout-audit";
@@ -156,6 +166,31 @@ test("with forced colours every control is still visible", async ({ page, traits
     checked.push(screen);
   });
   expect(checked.length).toBe(SCREEN_COUNT);
+});
+
+/** A check box's appearance and whether it is ticked. */
+const boxState = (box: Locator) =>
+  box.evaluate((element) => {
+    if (!(element instanceof HTMLInputElement)) return null;
+    return { appearance: getComputedStyle(element).appearance, checked: element.checked };
+  });
+
+test("with forced colours a chosen check box shows its mark in the replays and in the list of hills", async ({
+  page,
+  traits,
+  browserName,
+}) => {
+  test.skip(!traits.desktop, "the check boxes are checked on a desktop");
+  await openWithForcedColours(page, browserName);
+  await openSeededReplays(page, traits);
+  const replayBox = replayRows(page, "Zachowane").first().getByRole("checkbox");
+  await replayBox.check();
+  expect(await boxState(replayBox)).toEqual({ appearance: "auto", checked: true });
+  await backToMenu(page, traits);
+  await openCompetitionSetup(page, traits);
+  const hillBox = page.locator(".contest-hill-group input[type='checkbox']").first();
+  await hillBox.check();
+  expect(await boxState(hillBox)).toEqual({ appearance: "auto", checked: true });
 });
 
 /** The controls of the screen that the keyboard can reach: shown, enabled and not behind a dialog. */

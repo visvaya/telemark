@@ -10,6 +10,7 @@ import { placeConsentBar } from "./consent-bar";
 import { UpdateNotice, useLastingWait } from "./offline-notice";
 import { LanguageChoice as LanguagePicker, LanguageFailedNote } from "./language-choice";
 import { MenuVersion, useMenuVersion, type MenuVersionView } from "./menu-version";
+import { watchDayHill } from "./day-hill";
 import { UpdateDialog } from "./update-dialog";
 import { typeset } from "./typeset";
 import { useEntryFocus } from "./use-entry-focus";
@@ -74,6 +75,13 @@ const SERVER_REACHABLE = import.meta.env.MODE !== "single-file";
 function menuBottom(hill: ReturnType<typeof hillOfDay>): { name: string; value: string } {
   if (!SERVER_REACHABLE) return versionBar();
   return { name: UI_TEXT.screenBar.hillOfDay, value: UI_TEXT.hillLabel(shownHillName(hill), hill.kPointM) };
+}
+
+/** The hill of the day, followed as the UTC day changes while the menu is open or the page comes back. */
+function useDayHill() {
+  const [hill, setHill] = useState(() => hillOfDay(Date.now()));
+  useEffect(() => watchDayHill(Date.now, setHill), []);
+  return hill;
 }
 
 interface MenuEntry {
@@ -183,7 +191,7 @@ export function MenuScreen({
   const [openedByHand, setOpenedByHand] = useState(false);
   const dialogOpen = offlineWaiting && (openedByHand || (waiting && !updateDeferred));
   const versionControl = useMenuVersion(offline, waiting, () => setOpenedByHand(true));
-  const [dayHill] = useState(() => hillOfDay(Date.now()));
+  const dayHill = useDayHill();
 
   /** Closes the dialog of a waiting release and leaves its sign in the header. */
   const closeDialog = () => {

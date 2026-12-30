@@ -249,9 +249,9 @@
     forced-color-adjust: none;
   }
 
-  /* The box of the system, which a contrast theme knows how to show. */
+  /* The box of the system, which a contrast theme knows how to show, over the box the screens draw. */
   .settings-check input[type="checkbox"] {
-    appearance: auto;
+    appearance: auto !important;
   }
 
   .settings-check input[type="checkbox"]::before {

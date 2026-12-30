@@ -1,7 +1,7 @@
 import { useRef, useState, type ReactElement } from "react";
 import type { HillChoice } from "../game/hill-choice";
 import type { Screen } from "./app-screen";
-import { REPLAY_LIMITS, removalsFor, shelfBytes, withoutEntries, type Shelf } from "../storage/replay-shelf";
+import { REPLAY_LIMITS, removalsFor, shelfBytes, withKept, withoutEntries, type Shelf } from "../storage/replay-shelf";
 import { UI_TEXT } from "../text/ui-text";
 import { handOverFile } from "./hand-over-file";
 import { formatSize } from "./number-text";
@@ -12,7 +12,7 @@ import { ReplayDeleteScreen } from "./replays-screen";
 import { ScreenFrame } from "./screen-frame";
 import { useFocusRescue } from "./use-focus-rescue";
 import { useFocusReturn } from "./use-focus-return";
-import { ownEntry } from "./shelf-replays";
+import { keptEntry } from "./shelf-replays";
 import { TOUCH_QUERY, useMediaQuery } from "./use-media-query";
 import { typeset } from "./typeset";
 
@@ -45,9 +45,18 @@ function ReplayFullScreen({ hill, jump, shelf, onChangeShelf, onDontSave, onDele
   const preferShare = useMediaQuery(TOUCH_QUERY);
   const used = formatSize(shelfBytes(shelf));
   const budget = formatSize(REPLAY_LIMITS.BUDGET_BYTES);
-  const [entry] = useState(() => ownEntry("kept", hill, jump, new Date()));
+  const [entry] = useState(() => keptEntry(hill, jump, new Date()));
   const toRemove = removalsFor(shelf, entry);
+  const fits = withKept(shelf, entry).refused === null;
   const entries = shelf.filter((item) => toRemove.includes(item.id));
+  const keep = () => {
+    const outcome = onDeleted();
+    if (outcome.refused !== null) {
+      const refused = outcome.refused === "notReady" ? T().notReady : T()[outcome.refused];
+      setNote({ text: typeset(refused), error: true });
+      rescueFocus(() => headingRef.current);
+    }
+  };
   if (asking !== null) {
     const gone = shelf.filter((item) => asking.ids.includes(item.id));
     return (
@@ -60,12 +69,7 @@ function ReplayFullScreen({ hill, jump, shelf, onChangeShelf, onDontSave, onDele
           const ids = new Set(asking.ids);
           onChangeShelf((current) => withoutEntries(current, ids));
           setAsking(null);
-          const outcome = onDeleted();
-          if (outcome.refused !== null) {
-            const refused = outcome.refused === "notReady" ? T().notReady : T()[outcome.refused];
-            setNote({ text: typeset(refused), error: true });
-            rescueFocus(() => headingRef.current);
-          }
+          keep();
         }}
         onCancel={() => {
           setReturnFocus(asking.opener);
@@ -89,7 +93,12 @@ function ReplayFullScreen({ hill, jump, shelf, onChangeShelf, onDontSave, onDele
         <h2 className="screen-subtitle">{T().noSpaceTitle}</h2>
         <p className="note">{T().noSpaceNote(used, budget)}</p>
         <div className="replay-actions">
-          <button type="button" className="row pixel-button main-action" onClick={() => void save()}>
+          {fits && (
+            <button type="button" className="row pixel-button main-action" onClick={keep}>
+              {T().keep}
+            </button>
+          )}
+          <button type="button" className={`row pixel-button${fits ? "" : " main-action"}`} onClick={() => void save()}>
             {UI_TEXT.competition.saveToFile}
           </button>
           <button
