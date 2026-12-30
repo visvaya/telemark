@@ -177,7 +177,7 @@ test("a team competition with unwatched rivals runs from the setup to the final 
   await expect(button(page, PLAYER_NEXT).or(jumpCanvas(page))).toBeVisible();
   await resume(page, traits);
   await expect(summaryTable(page)).toBeVisible();
-  await expect(page.getByText(/^Po 2\. serii, rekord/)).toBeVisible();
+  await expect(page.getByText(/^2\. seria, rekord/)).toBeVisible();
   await press(button(page, PLAYER_NEXT), traits);
   await playerJump(page, traits, 2);
 

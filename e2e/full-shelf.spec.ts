@@ -185,6 +185,27 @@ test("when another window makes room while the full shelf is open, the jump can 
   await other.close();
 });
 
+test("the question about the oldest replays closes when another window removed them", async ({
+  page,
+  context,
+  traits,
+}) => {
+  await seedFullShelf(page);
+  await openJumpFromStart(page, traits);
+  await playCleanJump(page, traits);
+  await openJumpControls(page, traits);
+  await press(button(page, TEXT.keepLast), traits);
+  await press(page.getByRole("button", { name: /^Usuń najstarsze/ }), traits);
+  const cancel = page.getByRole("button", { name: "Zostaw", exact: true });
+  await expect(cancel).toBeVisible();
+  const other = await context.newPage();
+  await openMenu(other);
+  await dropStoredReplays(other, "other-than-records", page);
+  await expect(page.getByRole("button", { name: UI_TEXT.replays.keep, exact: true })).toBeVisible();
+  await expect(cancel).toHaveCount(0);
+  await other.close();
+});
+
 test("not saving a jump from a full shelf goes back to the hills list, and back does not open the jump", async ({
   page,
   traits,

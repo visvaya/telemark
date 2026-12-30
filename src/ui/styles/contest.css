@@ -37,7 +37,7 @@
 }
 
 /* The start numbers of a team's jumpers have two digits. */
-.contest-table.contest-team-detail-table {
+.contest-table:is(.contest-team-table, .contest-team-detail-table) {
   --place-col: 48px;
 }
 
