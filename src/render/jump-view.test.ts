@@ -13,8 +13,11 @@ import { messages as pl } from "../text/locales/pl";
 import { setTexts } from "../text/ui-text";
 import { FrameBuffer } from "./frame-buffer";
 import { VIEW_HEIGHT_PX, drawJumpView, pictureScale, viewWidthFor, type Scenery } from "./jump-view";
+import { hintsThatFit } from "./jump-view-captions";
 import { prompt } from "./jump-view-hud";
 import type { ControlScheme } from "./jump-view-model";
+import { jumperInPicture } from "./jump-view-scene";
+import { SQUARE_PIXEL_WIDTH } from "./scene-layers";
 import { hudColour } from "./scene-palette";
 import { JAPANESE_GLYPHS } from "./japanese-glyphs";
 import { setWideGlyphs, textWidth } from "./pixel-font";
@@ -274,19 +277,41 @@ function gateAndFlight(): JumpSimState[] {
   return [gate, jump.state];
 }
 
-/** The first and last column in which the two pictures differ. */
-function changedColumns(a: FrameBuffer, b: FrameBuffer): [number, number] {
-  const columns = [...a.pixels.keys()].filter((i) => a.pixels[i] !== b.pixels[i]).map((i) => i % a.width);
-  return [Math.min(...columns), Math.max(...columns)];
+/** The columns and the first row in which the two pictures differ. */
+function changedArea(a: FrameBuffer, b: FrameBuffer): { left: number; right: number; top: number } {
+  const changed = [...a.pixels.keys()].filter((i) => a.pixels[i] !== b.pixels[i]);
+  const columns = changed.map((i) => i % a.width);
+  expect(changed.length, "drawn hints").toBeGreaterThan(0);
+  return {
+    left: Math.min(...columns),
+    right: Math.max(...columns),
+    top: Math.floor(Math.min(...changed) / a.width),
+  };
 }
 
+describe("hintsThatFit", () => {
+  const hints = ["AAA BBB CCC", "DDD EEE FFF", "GGG HHH III"];
+  const oneWordPx = textWidth("AAA") + 2;
+
+  it("leaves out whole hints from the last one on", () => {
+    expect(hintsThatFit(hints, oneWordPx, 8)).toEqual(["AAA", "BBB", "CCC", "DDD", "EEE", "FFF"]);
+    expect(hintsThatFit(hints, oneWordPx, 9)).toHaveLength(9);
+  });
+
+  it("shows nothing where not even the first hint fits", () => {
+    expect(hintsThatFit(hints, -4, 8)).toEqual([]);
+  });
+});
+
 describe("hints between the touch areas of a phone held sideways", { timeout: WHOLE_JUMP_TIMEOUT_MS }, () => {
-  // Picture width and the free columns between the areas in a window of 844 x 390, of 667 x 375 and of 640 x 360.
+  // Picture width and the free columns between the areas in a window of 844 x 390, of 667 x 375, 640 x 360 and 568 x 320.
   const phones = [
     { widthPx: 433, hintSpanPx: { left: 111, right: 302 } },
     { widthPx: 356, hintSpanPx: { left: 115, right: 219 } },
-    // 640 x 360, the narrowest of them.
+    // 640 x 360.
     { widthPx: 356, hintSpanPx: { left: 120, right: 213 } },
+    // 568 x 320, where a word is wider than the free columns.
+    { widthPx: 356, hintSpanPx: { left: 137, right: 195 } },
   ];
 
   it.each([
@@ -304,9 +329,11 @@ describe("hints between the touch areas of a phone held sideways", { timeout: WH
         const hidden = new FrameBuffer(widthPx, VIEW_HEIGHT_PX);
         drawJumpView(shown, model);
         drawJumpView(hidden, { ...model, hints: false });
-        const [first, last] = changedColumns(shown, hidden);
-        expect(first).toBeGreaterThanOrEqual(hintSpanPx.left);
-        expect(last).toBeLessThan(hintSpanPx.right);
+        const area = changedArea(shown, hidden);
+        expect(area.left).toBeGreaterThanOrEqual(hintSpanPx.left);
+        expect(area.right).toBeLessThan(hintSpanPx.right);
+        // Below the skis of the jumper in the air.
+        expect(area.top).toBeGreaterThan(jumperInPicture(widthPx, SQUARE_PIXEL_WIDTH).y + 11);
       }
     }
     setTexts("pl", pl);

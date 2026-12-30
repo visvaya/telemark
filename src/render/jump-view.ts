@@ -6,7 +6,7 @@ import type { JumpSimState } from "../sim/jump-sim";
 import { FrameBuffer } from "./frame-buffer";
 import { drawSnowfall } from "./jump-view-snowfall";
 import { BAR_HEIGHT_PX, drawBar, drawNotes, drawStartLight, drawWindBox, prompt } from "./jump-view-hud";
-import { PLATE_PAD_X, drawCaptionAbove, drawContestPlate, drawNeededToLead, wrapLines } from "./jump-view-captions";
+import { PLATE_PAD_X, drawCaptionAbove, drawContestPlate, drawNeededToLead, hintsThatFit } from "./jump-view-captions";
 import { drawGhost } from "./jump-view-ghost";
 import { drawHillScene, jumperInPicture } from "./jump-view-scene";
 import { DEFAULT_HILL_LOOK, type HillLook } from "./hill-look";
@@ -50,6 +50,8 @@ const TITLE_INK = 0xcb;
 /** Prompts: the height of a line of text with its spacing, and the gap between the last line and the bar. */
 const PROMPT_LINE_PX = 10;
 const PROMPT_BOTTOM_GAP_PX = 3;
+/** Rows from the jumper's foot to the first hint under it: the skis of a jumper in the air reach below the foot. */
+const HINT_BELOW_FOOT_PX = 12;
 /** Seconds left on the gate that are counted down on the plate. */
 const GATE_COUNTDOWN_SECONDS = 5;
 
@@ -184,8 +186,11 @@ function drawScene(fb: FrameBuffer, m: JumpViewModel, scenery: Scenery): void {
 function drawPrompts(fb: FrameBuffer, m: JumpViewModel, promptLines: readonly string[], groundBottom: number): void {
   const L = m.state.logic;
   const span = m.hintSpanPx;
+  // What is left out for room: the areas name leaning and both landings, not the timing or the narrow telemark.
+  const highest = jumperInPicture(fb.width, SQUARE_PIXEL_WIDTH).y + HINT_BELOW_FOOT_PX;
+  const maxLines = Math.floor((groundBottom - PROMPT_BOTTOM_GAP_PX - highest) / PROMPT_LINE_PX);
   const fitted = (lines: readonly string[]) =>
-    span === undefined ? lines : wrapLines(lines, span.right - span.left - 2 * PLATE_PAD_X);
+    span === undefined ? lines : hintsThatFit(lines, span.right - span.left - 2 * PLATE_PAD_X, maxLines);
   const countdown = L.phase === PHASE.gate ? L.startCountdown : 0;
   if (L.phase === PHASE.gate && (promptLines.length > 0 || (countdown > 0 && countdown <= GATE_COUNTDOWN_SECONDS))) {
     const timed = countdown > 0 && countdown <= GATE_COUNTDOWN_SECONDS ? [UI_TEXT.hud.startIn(countdown)] : [];

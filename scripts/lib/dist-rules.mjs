@@ -157,12 +157,12 @@ import { isReportSenderFile } from "./error-reports.mjs";
 // Measured on 2026-12-30 at 248702 bytes of the compatibility bundle with the day's attempts kept as the server keeps
 // them and a refused jump taken out of them, and at 40306 bytes of CSS with the buttons under a team at the edge of the
 // screen; both budgets raised in the same way.
-// Measured on 2026-12-30 at 223842 bytes of JavaScript, 249074 bytes of the compatibility bundle and 40399 bytes of CSS
+// Measured on 2026-12-30 at 223951 bytes of JavaScript, 249190 bytes of the compatibility bundle and 40399 bytes of CSS
 // with the hints of a jump kept between the touch areas of a phone held sideways and its note on a plate beside the name
 // of the hill; each of these budgets raised in the same way.
 export const DIST_BUDGETS = {
-  JS_GZIP_BUDGET_BYTES: 223_900,
-  COMPAT_JS_GZIP_BUDGET_BYTES: 249_200,
+  JS_GZIP_BUDGET_BYTES: 224_100,
+  COMPAT_JS_GZIP_BUDGET_BYTES: 249_300,
   LANGUAGE_GZIP_BUDGET_BYTES: 19_500,
   REPORT_SENDER_GZIP_BUDGET_BYTES: 21_000,
   CSS_GZIP_BUDGET_BYTES: 40_500,

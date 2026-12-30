@@ -72,14 +72,19 @@ function captionHeight(lines: number): number {
 /** Where a word too wide for a line may break: between characters, keeping Latin runs and closing marks whole. */
 const WORD_PIECES = /(?:[!-~]+|.)[、。）」：]*/gu;
 
+/** The parts of a word that may stand on lines of their own; a Latin run too wide for a line goes letter by letter. */
+function wordPieces(word: string, widthPx: number): string[] {
+  if (textWidth(word) <= widthPx) return [word];
+  return (word.match(WORD_PIECES) ?? [word]).flatMap((run) => (textWidth(run) <= widthPx ? [run] : Array.from(run)));
+}
+
 /** The lines broken between words so that each is at most `widthPx` wide; a longer word is broken inside. */
-export function wrapLines(lines: readonly string[], widthPx: number): string[] {
+function wrapLines(lines: readonly string[], widthPx: number): string[] {
   return lines.flatMap((line) => {
     const wrapped: string[] = [];
     for (const word of line.split(" ")) {
       // Japanese puts no spaces between words.
-      const pieces = textWidth(word) <= widthPx ? [word] : (word.match(WORD_PIECES) ?? [word]);
-      pieces.forEach((piece, i) => {
+      wordPieces(word, widthPx).forEach((piece, i) => {
         const last = wrapped.at(-1);
         const joined = last === undefined ? piece : `${last}${i === 0 ? " " : ""}${piece}`;
         if (last !== undefined && textWidth(joined) <= widthPx) wrapped[wrapped.length - 1] = joined;
@@ -88,6 +93,13 @@ export function wrapLines(lines: readonly string[], widthPx: number): string[] {
     }
     return wrapped;
   });
+}
+
+/** The hints wrapped to `widthPx`, whole ones from the first on, as many as `maxLines` lines hold. */
+export function hintsThatFit(hints: readonly string[], widthPx: number, maxLines: number): string[] {
+  const wrapped = hints.map((hint) => wrapLines([hint], widthPx));
+  const over = wrapped.findIndex((_, i) => wrapped.slice(0, i + 1).flat().length > maxLines);
+  return wrapped.slice(0, over === -1 ? wrapped.length : over).flat();
 }
 
 /** The first and second line of a text with a colon, split there for a narrow picture. */
