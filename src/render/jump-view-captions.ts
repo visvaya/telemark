@@ -188,5 +188,6 @@ export function drawContestPlate(fb: FrameBuffer, m: JumpViewModel, groundBottom
   const lines = contestPlateLines(m, m.state);
   if (lines.length === 0) return;
   const mouse = m.controls === "mouse";
-  drawCaptionAbove(fb, lines, groundBottom, mouse ? 21 : 4, mouse ? { x: 0, centre: true } : { x: 4 });
+  const bottom = Math.min(groundBottom, m.afterJumpTopPx ?? groundBottom);
+  drawCaptionAbove(fb, lines, bottom, mouse ? 21 : 4, mouse ? { x: 0, centre: true } : { x: 4 });
 }

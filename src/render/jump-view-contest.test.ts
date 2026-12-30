@@ -432,6 +432,25 @@ describe("the plate of a competition after a jump", () => {
     expect(plateOf(fallen, contest(null)).pixels).toEqual(plateWith(lines).pixels);
   });
 
+  it("ends above the after-jump buttons of a phone", () => {
+    const fallen = { ...first, logic: { ...first.logic, fallType: 2 } };
+    const hud = contest(90.25, { firstPoints: 113, totalBeforePoints: 113, otherTotalsPoints: [1000] });
+    const lines = [
+      UI_TEXT.hud.phase.crash,
+      UI_TEXT.hud.contestFirst(UI_TEXT.hud.distance(formatDistance(90.25, false)), formatPoints(113, "dsj2")),
+      UI_TEXT.hud.contestSum(formatPoints(143.3, "dsj2")),
+      UI_TEXT.hud.contestPlace(2, 9),
+    ];
+    const fb = new FrameBuffer(WIDTH_PX, HEIGHT_PX);
+    const model = { ...modelOf(fallen, hud), controls: "touch" as const, afterJumpTopPx: 150 };
+    drawContestPlate(fb, model, HEIGHT_PX - BAR_HEIGHT_PX);
+    const expected = new FrameBuffer(WIDTH_PX, HEIGHT_PX);
+    drawCaptionAbove(expected, lines, 150, 4, { x: 4 });
+    expect(fb.pixels).toEqual(expected.pixels);
+    // Nothing of the plate reaches the buttons or the rows below the gap.
+    expect(fb.pixels.slice(150 * WIDTH_PX).every((pixel) => pixel === 0)).toBe(true);
+  });
+
   it("is not drawn before the jump has finished", () => {
     const flying = { ...first, logic: { ...first.logic, finished: false } };
     expect(plateOf(flying, contest(null)).pixels).toEqual(new FrameBuffer(WIDTH_PX, HEIGHT_PX).pixels);

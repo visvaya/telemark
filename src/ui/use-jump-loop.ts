@@ -15,6 +15,7 @@ import { createJumpDiagnostics } from "./jump-diagnostics";
 import { jumpProbePublisher } from "./jump-probe";
 import { listenToPlayerInput, watchPointerLock, type PointerLockWatch } from "./jump-input-listeners";
 import {
+  afterJumpTopFor,
   hintSpanFor,
   makePicture,
   pictureSize,
@@ -76,6 +77,7 @@ interface FrameView {
   clock: number;
   title: TitlePlace;
   hintSpanPx: HintSpan | undefined;
+  afterJumpTopPx: number | undefined;
   replay: ReplayView | null;
   playerName: string;
   scenery: Scenery;
@@ -104,6 +106,7 @@ function drawFrame(picture: JumpPicture, hill: HillChoice, live: LiveProps, v: F
     ...(v.title.topPx === null ? {} : { titleTopPx: v.title.topPx }),
     hints: live.settings.hillHints,
     hintSpanPx: v.hintSpanPx,
+    afterJumpTopPx: v.afterJumpTopPx,
     frame: v.clock,
     // On the gate of a challenge jump the clock stands, and the scenery goes on.
     sceneFrame: v.clock + v.jump.heldFrames,
@@ -332,9 +335,10 @@ export function useJumpLoop(options: JumpLoopOptions) {
       const pause = pausedRef.current || document.hidden ? "menu" : view?.paused === true ? "toolbar" : null;
       sounds.play(record.jump.state, record.newRecord, pause);
       meter?.drawBegin();
-      // Read each frame: the areas come and go with a replay and the result, which resize nothing.
+      // Read each frame: the areas and buttons come and go with a replay and the result, which resize nothing.
       const hintSpanPx = live.controls === "touch" ? hintSpanFor(canvas, picture.fb.width) : undefined;
-      const v = { ...record, over, clock, title, hintSpanPx, replay: view, ...lookOf(runs, live) };
+      const afterJumpTopPx = live.controls !== "mouse" ? afterJumpTopFor(canvas, picture.fb.width) : undefined;
+      const v = { ...record, over, clock, title, hintSpanPx, afterJumpTopPx, replay: view, ...lookOf(runs, live) };
       drawFrame(picture, hill, live, v);
       ctx.putImageData(picture.image, 0, 0);
       meter?.frameEnd(now, plan, paused);
