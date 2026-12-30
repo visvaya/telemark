@@ -54,6 +54,11 @@ export interface JumpViewModel {
    * undefined where they have the whole picture.
    */
   hintSpanPx: HintSpan | undefined;
+  /**
+   * Top row of the buttons shown after a jump over the picture of a touch screen; undefined where they are not shown over
+   * it. The plate of a competition ends above this row.
+   */
+  afterJumpTopPx?: number | undefined;
   playerName: string;
   state: JumpSimState;
   controls: ControlScheme;

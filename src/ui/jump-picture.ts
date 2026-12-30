@@ -81,6 +81,19 @@ export function hintSpanFor(canvas: HTMLCanvasElement, widthPx: number): HintSpa
   };
 }
 
+/**
+ * The top row of the after-jump buttons of a touch screen, where they lie over the picture; undefined where they cover
+ * nothing of it.
+ */
+export function afterJumpTopFor(canvas: HTMLCanvasElement, widthPx: number): number | undefined {
+  const hints = canvas.closest(".game")?.querySelector(".after-jump-hints");
+  if (!hints) return undefined;
+  const picture = canvas.getBoundingClientRect();
+  const box = hints.getBoundingClientRect();
+  if (picture.width === 0 || box.width === 0 || box.top >= picture.bottom) return undefined;
+  return Math.floor((box.top - picture.top) / (picture.width / widthPx));
+}
+
 /** How the canvas is sized for a stage: game pixels across, and the size on the page in CSS pixels. */
 export interface PictureSize {
   widthPx: number;
