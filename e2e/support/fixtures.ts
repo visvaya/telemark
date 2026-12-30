@@ -80,9 +80,9 @@ const FOCUS_SETTLE_MS = 300;
 
 /**
  * Runs in the page before its scripts: reports, as a console error the test then fails on, a focus lost to the
- * page's body because the element holding it was removed, hidden or made inert (a button replaced by a question, a
- * panel closed) and nothing took the focus within `FOCUS_SETTLE_MS`. A click on the background, which moves the focus to
- * the body on purpose, leaves its element in place and is not reported.
+ * page's body, or left on an element that cannot hold it, because that element was removed, hidden or made inert (a
+ * button replaced by a question, a panel closed) and nothing took the focus within `FOCUS_SETTLE_MS`. A click on the
+ * background, which moves the focus to the body on purpose, leaves its element in place and is not reported.
  */
 function watchFocusLoss(settleMs: number): void {
   let last: Element | null = null;

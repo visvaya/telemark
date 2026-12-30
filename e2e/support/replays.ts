@@ -74,7 +74,7 @@ async function editStoredShelf(page: Page, edit: ShelfEdit): Promise<number> {
             const records = entries.filter(
               (e) => typeof e === "object" && e !== null && Reflect.get(e, "kind") === "record",
             );
-            let kept = entries;
+            let kept: unknown[];
             if (change.kind === "move") {
               kept = entries.map((e) =>
                 records.includes(e) && typeof e === "object" ? { ...e, hill: change.hill } : e,

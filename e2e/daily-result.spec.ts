@@ -5,7 +5,7 @@ import { button, jumpCanvas, keepChallenge, openMenu, press, storedSave } from "
 import { attemptsLeft, goOn, keepAJump, startAttempt } from "./support/challenge-jump";
 import { apiWithJumps, hold, OTHER_PLAYER_KEY, refuse, serveChallenge, tablesAsked } from "./support/challenge-server";
 import { nameField, openChallenge, said, startButton } from "./support/challenge-screen";
-import { expect, test } from "./support/fixtures";
+import { expect, test, type DeviceTraits } from "./support/fixtures";
 import { playJump } from "./support/jump";
 import { layoutProblems } from "./support/layout-audit";
 
@@ -182,6 +182,13 @@ test.describe("without the server", () => {
   });
 });
 
+/** The result asks for the table as it opens; a test that then changes the day or the server waits for that answer. */
+async function goOnToTable(page: Page, traits: DeviceTraits): Promise<void> {
+  const table = page.waitForResponse((response) => new URL(response.url()).pathname === "/api/challenge/today");
+  await goOn(page, traits);
+  await table;
+}
+
 test.describe("when the server refuses", () => {
   test.use({ expectedProblems: /status of (404|409|500|503)/ });
 
@@ -195,7 +202,7 @@ test.describe("when the server refuses", () => {
     await nameField(page).fill("Ala");
     await startAttempt(page, traits);
     await playJump(page, traits);
-    await goOn(page, traits);
+    await goOnToTable(page, traits);
     await expect(attemptsLeft(page, 2)).toBeVisible();
     const key = await playerKey(page);
     // Used up meanwhile, as from another tab.
@@ -224,7 +231,7 @@ test.describe("when the server refuses", () => {
     await nameField(page).fill("Ala");
     await startAttempt(page, traits);
     await playJump(page, traits);
-    await goOn(page, traits);
+    await goOnToTable(page, traits);
     await expect(attemptsLeft(page, 2)).toBeVisible();
     const asked = tablesAsked(page);
     net.aheadMs = DAY_MS;
