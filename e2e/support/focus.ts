@@ -1,5 +1,6 @@
 import type { Locator, Page } from "@playwright/test";
 import { expect } from "./fixtures";
+import { SOFT_HYPHEN } from "./typeset-text";
 
 interface FocusReport {
   /** Accessible text of the focused element, for the failure message. */
@@ -47,7 +48,7 @@ function scrollingStopped(page: Page): Promise<void> {
  */
 export async function focusReport(page: Page): Promise<FocusReport> {
   await scrollingStopped(page);
-  return page.evaluate(() => {
+  const report = await page.evaluate(() => {
     const active = document.activeElement;
     if (!(active instanceof HTMLElement) || active === document.body) {
       return { name: "", onBody: true, inViewport: false, unobscured: false, indicator: false };
@@ -85,6 +86,7 @@ export async function focusReport(page: Page): Promise<FocusReport> {
       indicator: focused !== blurred,
     };
   });
+  return { ...report, name: report.name.replaceAll(SOFT_HYPHEN, "") };
 }
 
 /** The focus is on a visible, unobscured element with a visible focus indicator; returns that element's name. */

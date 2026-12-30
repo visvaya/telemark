@@ -18,6 +18,7 @@ import {
   TEXT,
 } from "./support/app";
 import { messages as UI_TEXT } from "../src/text/locales/pl";
+import { openTeamEditor, openTeamSetup } from "./support/competition";
 import { playCleanJump } from "./support/jump";
 import { expect, test } from "./support/fixtures";
 
@@ -56,6 +57,32 @@ test("choices and lists start at the edge of the label above them", async ({ pag
   const lead = page.locator(".contest-setup-subtitle");
   const firstBox = page.locator(".contest-hill-group .settings-check").first();
   expect(Math.abs((await inkLeft(firstBox)) - (await inkLeft(lead)))).toBeLessThanOrEqual(EDGE_SLACK_PX);
+});
+
+test("the buttons under a team start at the edge of its name on a tablet", async ({ page, traits }) => {
+  await page.setViewportSize({ width: 820, height: 1180 });
+  await openMenu(page);
+  await openTeamSetup(page, traits);
+  await openTeamEditor(page, traits, "Finlandia");
+  const label = await inkLeft(page.getByText("Nazwa drużyny", { exact: true }));
+  expect(Math.abs((await inkLeft(button(page, "Gotowe"))) - label)).toBeLessThanOrEqual(EDGE_SLACK_PX);
+});
+
+test("the mark of the next jumper is no larger than the name on a tablet", async ({ page, traits }) => {
+  await page.setViewportSize({ width: 820, height: 1180 });
+  await openMenu(page);
+  await openCompetitionSetup(page, traits);
+  await press(button(page, TEXT.contestStart), traits);
+  await expect(page.locator(".contest-row .contest-mark")).toBeVisible();
+  const sizesOf = (selector: string) =>
+    page
+      .locator(selector)
+      .evaluateAll((elements) =>
+        elements.map((element) => Number(getComputedStyle(element).fontSize.replace("px", ""))),
+      );
+  const marks = await sizesOf(".contest-row .contest-mark");
+  expect(marks).toHaveLength(1);
+  expect(Math.max(...marks)).toBeLessThanOrEqual(Math.min(...(await sizesOf(".contest-row .contest-name-text"))));
 });
 
 test("on a computer the two columns of the menu each start at one edge", async ({ page, viewport }) => {

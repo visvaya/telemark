@@ -28,3 +28,24 @@ describe("the table screen without a table, offline", () => {
     expect(html).toMatch(/class="row pixel-button main-action"[^>]*>Wstecz</u);
   });
 });
+
+describe("the day screen with a refused table request", () => {
+  it("says the request to the server failed, without speaking of saving", () => {
+    const html = renderToStaticMarkup(
+      createElement(TableOnlyFallback, {
+        offline: false,
+        view: { table: null, atMs: 0, chosen: false, pending: false, error: "failed", reload: ignore },
+        challenge: challenge(),
+        today: DAY,
+        dayEnded: false,
+        keepFocus: ignore,
+        headingRef: createRef<HTMLHeadingElement>(),
+        onTraining: ignore,
+        onBack: ignore,
+        onLeave: ignore,
+      }),
+    );
+    expect(html).toContain(UI_TEXT.challenge.errors.failed);
+    expect(html).not.toMatch(/zapis/iu);
+  });
+});

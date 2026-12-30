@@ -13,6 +13,7 @@ import {
   TEXT,
 } from "./support/app";
 import { tabTo } from "./support/focus";
+import { SOFT_HYPHEN } from "./support/typeset-text";
 import { playCleanJump } from "./support/jump";
 import { expect, test, type DeviceTraits } from "./support/fixtures";
 
@@ -28,9 +29,11 @@ async function openTraining(page: Page, traits: DeviceTraits): Promise<void> {
   await openHillList(page, traits);
 }
 
-/** The names of the hills shown on the current page of the first group. */
-const shownNames = (page: Page): Promise<string[]> =>
-  page.locator(".training-hill-phone .training-hill-name, .training-hill-desk .training-hill-name").allTextContents();
+/** The names of the hills shown on the current page of the first group, without the places to divide a long one. */
+const shownNames = async (page: Page): Promise<string[]> => {
+  const names = page.locator(".training-hill-phone .training-hill-name, .training-hill-desk .training-hill-name");
+  return (await names.allTextContents()).map((name) => name.replaceAll(SOFT_HYPHEN, ""));
+};
 
 test("the own hills stand ten to a page: first, last and a single page", async ({ page, traits }) => {
   await page.setViewportSize(PHONE);

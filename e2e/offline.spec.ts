@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import type { Page } from "@playwright/test";
+import type { BrowserContext, Page } from "@playwright/test";
 import { startStaticServer, type StaticServer } from "../scripts/lib/static-server.mjs";
 import { LANGUAGE_IDS, type LanguageId } from "../src/text/language";
 import { RELEASE_A, RELEASE_B, RELEASE_COMPAT } from "./releases/paths";
@@ -502,10 +502,8 @@ test("a release found on demand installs at once in the window that asks, and ot
   await expect(second.getByText(UPDATE_CHECK.elsewhere)).toHaveCount(0);
 });
 
-test("the dialog of a waiting release closes with the cross, Escape or later, and keeps the focus inside", async ({
-  page,
-  context,
-}) => {
+/** Opens the game on the menu with a newer release waiting and shows its dialog, returning the window. */
+async function openWaitingDialog(page: Page, context: BrowserContext): Promise<Page> {
   const server = testServer();
   await openGame(page, server.origin);
   await requireServiceWorkers(page);
@@ -515,8 +513,16 @@ test("the dialog of a waiting release closes with the cross, Escape or later, an
   await finishUpdateChecks(running);
   server.setRoot(RELEASE_B.dir);
   await button(running, UPDATE_CHECK.button).click();
+  await expect(updateDialog(running)).toBeVisible();
+  return running;
+}
+
+test("the dialog of a waiting release closes with the cross, Escape or later, and keeps the focus inside", async ({
+  page,
+  context,
+}) => {
+  const running = await openWaitingDialog(page, context);
   const dialog = updateDialog(running);
-  await expect(dialog).toBeVisible();
   // Keys of the dialog do not scroll the inert menu behind it.
   await running.setViewportSize({ width: 1280, height: 300 });
   const menuScroll = running.locator(".menu-screen");
@@ -550,6 +556,42 @@ test("the dialog of a waiting release closes with the cross, Escape or later, an
   await expect(dialog).toHaveCount(0);
   await expect(running.getByText(UPDATE_CHECK.waiting)).toBeVisible();
   await expect(waitingButton).toBeFocused();
+});
+
+test("the update dialog stays inside a short window", async ({ page, context }) => {
+  const running = await openWaitingDialog(page, context);
+  const dialog = updateDialog(running);
+  await running.setViewportSize({ width: 800, height: 300 });
+  await expect
+    .poll(async () => {
+      const box = await dialog.boundingBox();
+      return box !== null && box.height <= 300 && box.y >= 0 && box.y + box.height <= 300;
+    })
+    .toBe(true);
+});
+
+test("the close button of the update dialog keeps its 48 px box with no padding or outset", async ({
+  page,
+  context,
+}) => {
+  const running = await openWaitingDialog(page, context);
+  const close = button(running, UPDATE_CHECK.close);
+  const box = await close.evaluate((element) => {
+    const rect = element.getBoundingClientRect();
+    const style = getComputedStyle(element);
+    return {
+      width: rect.width,
+      height: rect.height,
+      padding: [style.paddingTop, style.paddingRight, style.paddingBottom, style.paddingLeft],
+      margin: [style.marginTop, style.marginRight, style.marginBottom, style.marginLeft],
+    };
+  });
+  expect(box).toEqual({
+    width: 48,
+    height: 48,
+    padding: ["0px", "0px", "0px", "0px"],
+    margin: ["0px", "0px", "0px", "0px"],
+  });
 });
 
 test("the update dialog does not open over a jump or a competition", async ({ page, context, traits }) => {

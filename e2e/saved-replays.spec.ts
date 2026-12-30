@@ -22,7 +22,7 @@ import { encodeInputs } from "../src/storage/input-codec";
 import { messages as UI_TEXT } from "../src/text/locales/pl";
 import { expect, test, type DeviceTraits } from "./support/fixtures";
 import { jumpAndGoOnEarly, playCleanJump } from "./support/jump";
-import { ageStoredReplays } from "./support/replays";
+import { ageStoredReplays, dropStoredReplays, openSeededReplays } from "./support/replays";
 import { asSet } from "./support/typeset-text";
 
 /** The landing of a jump followed by an early start of the next one, tried up to three times. */
@@ -531,4 +531,56 @@ test("the question about removing the oldest names the replays it will remove, a
   await expect(page.getByRole("button", { name: "Usuń", exact: true })).toBeVisible();
   await press(page.getByRole("button", { name: "Usuń", exact: true }), traits);
   await expect(replayRows(page, "Ostatnie skoki")).toHaveCount(0);
+});
+
+test("the note after a removal counts the replays really removed", async ({ page, context, traits }) => {
+  await openSeededReplays(page, traits);
+  const kept = replayRows(page, "Zachowane");
+  await kept.nth(0).getByRole("checkbox").check();
+  await kept.nth(1).getByRole("checkbox").check();
+  await press(page.getByRole("button", { name: "Usuń", exact: true }), traits);
+  const list = page.getByRole("list", { name: "Do usunięcia" });
+  await expect(list.getByRole("listitem")).toHaveCount(2);
+  const other = await context.newPage();
+  await openMenu(other);
+  await dropStoredReplays(other, ["seed-kept-1"], page);
+  await expect(list.getByRole("listitem")).toHaveCount(1);
+  await press(page.getByRole("button", { name: "Usuń", exact: true }), traits);
+  await expect(page.getByRole("status")).toHaveText(asSet("Usunięto powtórek: 1."));
+  await other.close();
+});
+
+test("a question closed by another window leaves the focus on its opener or the heading", async ({
+  page,
+  context,
+  traits,
+}) => {
+  await openSeededReplays(page, traits);
+  const other = await context.newPage();
+  await openMenu(other);
+  const kept = replayRows(page, "Zachowane");
+  await kept.nth(0).getByRole("checkbox").check();
+  const remove = page.getByRole("button", { name: "Usuń", exact: true });
+  await press(remove, traits);
+  await expect(page.getByRole("button", { name: "Zostaw", exact: true })).toBeFocused();
+  await dropStoredReplays(other, ["seed-kept-2"], page);
+  await expect(page.getByRole("button", { name: "Zostaw", exact: true })).toHaveCount(0);
+  await expect(remove).toBeFocused();
+  await press(button(page, "Zaznacz wszystkie"), traits);
+  await press(remove, traits);
+  await expect(page.getByRole("button", { name: "Zostaw", exact: true })).toBeFocused();
+  await dropStoredReplays(other, "all", page);
+  await expect(page.getByText("Jeszcze nic tu nie ma")).toBeVisible();
+  await expect(page.getByRole("heading", { name: TEXT.replays, level: 1 })).toBeFocused();
+  await other.close();
+});
+
+test("the number typed for the oldest replays stays after the question is left", async ({ page, traits }) => {
+  await openSeededReplays(page, traits);
+  const count = page.getByRole("spinbutton", { name: /^Ile najstarszych usunąć/ });
+  await count.fill("7");
+  await press(page.getByRole("button", { name: "Usuń najstarsze", exact: true }), traits);
+  await expect(page.getByRole("button", { name: "Zostaw", exact: true })).toBeFocused();
+  await press(page.getByRole("button", { name: "Zostaw", exact: true }), traits);
+  await expect(count).toHaveValue("7");
 });

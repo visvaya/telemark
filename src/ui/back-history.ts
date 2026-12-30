@@ -105,6 +105,9 @@ export function showMove(
   // Deeper than 0 there is an entry under the screen shown for the menu; at 0 the page is on it already.
   if (next === "menu") return { kind: depth > 0 ? "return" : "replace", depth: 0 };
   if (next === previous) return { kind: "replace", depth };
+  // The full-shelf screen after a finished jump takes the jump's entry: a back must never reopen that jump as a
+  // new one, and leaving it goes as its own "do not save" does, past the jump.
+  if (next === "replay-full" && previous === "jump") return { kind: "replace", depth };
   // The board after one of its jumps, the cup standings or the end of a cup takes their place: a back must never
   // show those screens with the run that has moved on. A step back only onto a board: a cup read from a file in the
   // setup has the setup under it, which stays.

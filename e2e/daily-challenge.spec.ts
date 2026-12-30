@@ -472,7 +472,8 @@ test.describe("without the server", () => {
   });
 
   test.describe("and with a refusal", () => {
-    test.use({ expectedProblems: /ERR_INTERNET_DISCONNECTED|status of 410/ });
+    // The page's router refuses the jump in place of the server, which then does not know its attempt (404).
+    test.use({ expectedProblems: /ERR_INTERNET_DISCONNECTED|status of (404|410)/ });
 
     test("of the kept jump, it is read before the next attempt starts", async ({ page, traits }) => {
       const net = await keepAJump(page, traits);
@@ -483,7 +484,14 @@ test.describe("without the server", () => {
       await press(startButton(page), traits);
       await expect(said(page, "Skoku nie dało się zapisać: od startu próby minęło ponad 15 minut.")).toBeVisible();
       expect(net.posts.filter((post) => post.action === "attempt")).toHaveLength(1);
+      // The refused jump is no attempt of the day any more: the next one takes its number, alone and the best.
+      await page.unroute("**/api/challenge/jump");
       await startAttempt(page, traits);
+      await playJump(page, traits);
+      await goOn(page, traits);
+      const attempts = page.locator(".challenge-attempts tbody tr");
+      await expect(attempts).toHaveCount(1);
+      await expect(attempts).toContainText("1 najlepsza");
     });
   });
 

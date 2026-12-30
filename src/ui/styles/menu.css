@@ -349,7 +349,6 @@
   }
 
   .screen-frame .menu > .menu-row {
-    font-size: var(--menu-row-size);
     line-height: 1;
   }
 }

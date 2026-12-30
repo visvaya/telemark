@@ -107,6 +107,38 @@ describe("the editor of a team", () => {
   });
 });
 
+describe("the editor of a team that does not take part", () => {
+  it("numbers its unnamed players as they will be once the team takes part, without changing the settings", () => {
+    const base = settingsFor();
+    const settings: CompetitionSettings = {
+      ...base,
+      kind: "team",
+      team: {
+        ...base.team,
+        teams: base.team.teams.map((team, slot) =>
+          slot === 2
+            ? { ...team, on: false, members: team.members.map((member) => ({ ...member, control: "player" })) }
+            : team,
+        ),
+      },
+    };
+    const before = JSON.stringify(settings);
+    const html = renderToStaticMarkup(
+      createElement(TeamEditScreen, {
+        slot: 2,
+        settings,
+        playerOutfit: DEFAULT_OUTFIT,
+        onChange: nothing,
+        onBack: nothing,
+        focusOnEntry: false,
+      }),
+    );
+    for (const number of [2, 3, 4, 5]) expect(html).toContain(`<span class="row-main">Gracz ${number}</span>`);
+    expect(html).not.toContain('<span class="row-main">Gracz 1</span>');
+    expect(JSON.stringify(settings)).toBe(before);
+  });
+});
+
 describe("the screens of a saved competition and of leaving", () => {
   const hill = OWN_HILLS[0];
   if (!hill) throw new Error("no hill");

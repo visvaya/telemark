@@ -15,6 +15,7 @@ import {
 } from "./support/app";
 import { expect, test, type DeviceTraits } from "./support/fixtures";
 import { ownHill } from "./support/competition";
+import { boxOf } from "./support/geometry";
 import { playCleanJump } from "./support/jump";
 import { moveRecordReplay } from "./support/replays";
 
@@ -189,6 +190,9 @@ test("a long record in the details of the hill does not lie over the button of i
     await showDetailsOf(page, traits, LAST_HILL.name);
     const replay = page.getByRole("button", { name: /^Powtórka rekordu: / });
     await expect(replay).toBeVisible();
+    const list = await boxOf(page.locator(".hill-details-list"));
+    const replayBox = await boxOf(replay);
+    expect(replayBox.y, `below the record, ${size.name}`).toBeGreaterThanOrEqual(list.y + list.height);
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     expect(overflow, `the page does not scroll sideways, ${size.name}`).toBeLessThanOrEqual(0);
   }

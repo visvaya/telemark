@@ -63,8 +63,6 @@ interface JumpLoopOptions extends RunContext {
 
 interface FrameView {
   jump: TrainingJump;
-  newRecord: boolean;
-  previousRecordM: number | null;
   ghost: JumpSimState | null;
   over: boolean;
   clock: number;
@@ -91,7 +89,6 @@ function drawFrame(picture: JumpPicture, hill: HillChoice, live: LiveProps, v: F
     playerName: v.playerName,
     state: v.jump.state,
     controls: live.controls,
-    letterShortcuts: live.settings.letterShortcuts,
     halfMetres: live.settings.halfMetreDistances,
     pointsRule: v.jump.setup.pointsRule,
     titleInsetPx: v.title.insetPx,
@@ -102,10 +99,6 @@ function drawFrame(picture: JumpPicture, hill: HillChoice, live: LiveProps, v: F
     sceneFrame: v.clock + v.jump.heldFrames,
     onwards: live.challenge !== null,
     over: v.over,
-    newRecord: v.newRecord,
-    ...(v.previousRecordM === null ? {} : { previousRecordM: v.previousRecordM }),
-    // A replay stores nothing, so only the jump being made says how its record was stored.
-    ...(v.newRecord && v.replay === null ? { recordSave: live.recordSave } : {}),
     scenery: v.scenery,
     outfit: live.settings.outfit,
     ...(live.contestLeader ? { leader: true } : {}),

@@ -5,9 +5,10 @@ import type { JumpSimState } from "../sim/jump-sim";
 import { formatDistance, formatPoints } from "../text/decimal";
 import { UI_TEXT } from "../text/ui-text";
 import type { FrameBuffer } from "./frame-buffer";
+import { HUD_TOP_RIGHT_RESERVED_PX } from "./jump-view-hud";
 import { color } from "./palette";
 import { drawText, textWidth } from "./pixel-font";
-import type { JumpViewModel } from "./jump-view-model";
+import { TITLE_AT_PX, type JumpViewModel } from "./jump-view-model";
 
 /** The dark plate behind a caption over the picture, as the screens draw it: rgb(16 16 24 / 80%). */
 const PLATE = { red: 16, green: 16, blue: 24, alpha: 0.8 } as const;
@@ -77,14 +78,15 @@ function splitAtColon(text: string): [string, string] | null {
   return rest === "" ? null : [first, rest];
 }
 
-/** Where the points needed to lead start: under the hill's name. */
-const NEEDED_TOP_PX = 17;
+/** Rows from the hill's name to the points needed to lead under it. */
+const NEEDED_BELOW_TITLE_PX = 12;
 /** The ink of that caption, the yellow the original uses (0xCD). */
 const NEEDED_INK = 0xcd;
 
 /**
  * In a competition, while the jumper waits on the gate and the countdown runs: the points that would equal the
- * leader and the distance they take, on a dark plate under the hill's name. On a phone the text takes two lines.
+ * leader and the distance they take, on a dark plate under the hill's name, which moves with the name where a button
+ * lies over that corner. On a phone, and where one line would reach the start light, the text takes two.
  */
 export function drawNeededToLead(fb: FrameBuffer, m: JumpViewModel): void {
   const needed = m.contest?.neededPoints ?? null;
@@ -92,14 +94,23 @@ export function drawNeededToLead(fb: FrameBuffer, m: JumpViewModel): void {
   const L = m.state.logic;
   if (needed === null || distance === null || L.phase !== PHASE.gate || L.startCountdown <= 0) return;
   const text = UI_TEXT.hud.neededToLead(formatPoints(needed, m.pointsRule), String(distance));
-  const pair = m.controls === "mouse" ? null : splitAtColon(text);
+  const left = Math.max(PLATE_PAD_X, m.titleInsetPx ?? 0);
+  const fits = left + textWidth(text) + PLATE_PAD_X <= fb.width - HUD_TOP_RIGHT_RESERVED_PX;
+  const pair = m.controls === "mouse" && fits ? null : splitAtColon(text);
   const lines = pair ?? [text];
   const widest = Math.max(...lines.map(textWidth));
   const plateWidth = widest + 2 * PLATE_PAD_X;
-  const plateTop = NEEDED_TOP_PX - MARK_ABOVE_ROWS - PLATE_PAD_Y;
-  drawPlate(fb, 0, plateTop, plateWidth, (lines.length - 1) * LINE_ROWS + GLYPH_ROWS + 2 * PLATE_PAD_Y);
+  const top = (m.titleTopPx ?? TITLE_AT_PX.y) + NEEDED_BELOW_TITLE_PX;
+  const plateTop = top - MARK_ABOVE_ROWS - PLATE_PAD_Y;
+  drawPlate(
+    fb,
+    left - PLATE_PAD_X,
+    plateTop,
+    plateWidth,
+    (lines.length - 1) * LINE_ROWS + GLYPH_ROWS + 2 * PLATE_PAD_Y,
+  );
   lines.forEach((line, i) => {
-    drawText(fb, PLATE_PAD_X, NEEDED_TOP_PX + i * LINE_ROWS, line, { ramp: NEEDED_INK });
+    drawText(fb, left, top + i * LINE_ROWS, line, { ramp: NEEDED_INK });
   });
 }
 

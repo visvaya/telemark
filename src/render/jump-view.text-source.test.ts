@@ -11,7 +11,7 @@ import { setTexts, UI_TEXT } from "../text/ui-text";
 import { FrameBuffer } from "./frame-buffer";
 import { drawJumpView, VIEW_HEIGHT_PX } from "./jump-view";
 import { prompt } from "./jump-view-hud";
-import type { ControlScheme, JumpViewModel, RecordSave } from "./jump-view-model";
+import type { ControlScheme, JumpViewModel } from "./jump-view-model";
 import type { drawText } from "./pixel-font";
 
 /**
@@ -87,8 +87,6 @@ const CONTEST: NonNullable<JumpViewModel["contest"]> = {
   otherTotalsPoints: [1000, 999],
 };
 
-const RECORD_SAVES: readonly RecordSave[] = ["saving", "saved", "visit", "failed"];
-
 /** Draws a jump of a player; `extra` is what the screen adds to the picture in the case at hand. */
 function drawJump(controls: ControlScheme, seed: number, player: Player, extra: Partial<JumpViewModel> = {}): void {
   if (!hill) throw new Error("no hill");
@@ -111,7 +109,6 @@ function drawJump(controls: ControlScheme, seed: number, player: Player, extra: 
       frame,
       over: isJumpOver(jump),
       recordM: 80,
-      newRecord: true,
       ...extra,
     };
     const { logic } = jump.state;
@@ -142,8 +139,7 @@ describe("texts in the picture of the jump", { timeout: TIMEOUT_MS }, () => {
     }
     const paused = { speedLabel: "1/4", paused: true, menuAtEnd: false };
     drawJump("mouse", 7, botPlayer(2.5), { replay: paused });
-    // A record that beat another, however its storing went; in half metres once.
-    for (const recordSave of RECORD_SAVES) drawJump("mouse", 7, botPlayer(2.5), { previousRecordM: 79, recordSave });
+    // Distances in half metres once.
     drawJump("touch", 7, botPlayer(2.5), { halfMetres: true });
     // A challenge jump, which goes on instead of being jumped again.
     for (const controls of ["mouse", "touch", "screen", "tilt"] as const) {
@@ -156,8 +152,7 @@ describe("texts in the picture of the jump", { timeout: TIMEOUT_MS }, () => {
     // A competition jump: landed, and disqualified, which its rule scores.
     drawJump("mouse", 7, botPlayer(2.5), { contest: CONTEST, contestDisqualification: "fis" });
     drawJump("mouse", 5, idlePlayer, { contest: CONTEST, contestDisqualification: "original" });
-    // A player without the letter keys, and one who has switched the prompts off.
-    drawJump("mouse", 7, botPlayer(2.5), { letterShortcuts: false });
+    // A player who has switched the prompts off.
     drawJump("mouse", 7, botPlayer(2.5), { hints: false });
     drawJump("mouse", 7, botPlayer(2.5), { hints: false, replay: paused });
 

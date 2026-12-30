@@ -20,7 +20,7 @@
   display: flex;
   flex-direction: column;
   width: min(480px, calc(100% - 2 * var(--content-edge)));
-  min-height: 336px;
+  min-height: min(336px, calc(100% - 2 * var(--content-edge)));
   max-height: calc(100% - 2 * var(--content-edge));
   overflow-y: auto;
   padding: 12px 24px 16px;
@@ -50,19 +50,6 @@
 .update-dialog-head h2:focus-visible {
   outline: var(--cursor-frame) solid var(--tone-cursor);
   outline-offset: 4px;
-}
-
-.update-dialog .update-dialog-close {
-  flex: none;
-  width: 48px;
-  height: 48px;
-  min-height: 48px;
-  margin: 0;
-  padding: 0;
-  justify-content: center;
-  align-items: center;
-  border-color: transparent;
-  color: var(--tone-yellow);
 }
 
 .update-dialog-version {
@@ -109,6 +96,19 @@
   cursor: pointer;
 }
 
+.update-dialog .update-dialog-close {
+  flex: none;
+  width: 48px;
+  height: 48px;
+  min-height: 48px;
+  margin: 0;
+  padding: 0;
+  justify-content: center;
+  align-items: center;
+  border-color: transparent;
+  color: var(--tone-yellow);
+}
+
 .update-dialog .row.main-action {
   border-color: var(--tone-cursor);
 }
@@ -149,7 +149,7 @@
 
 @media (min-width: 768px) {
   .update-dialog {
-    min-height: 400px;
+    min-height: min(400px, calc(100% - 2 * var(--content-edge)));
     padding: 20px 32px 24px;
   }
 

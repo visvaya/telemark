@@ -140,9 +140,8 @@ test("the sections stand equally far from each other", async ({ page, traits }) 
   await expect(rows(page)).toHaveCount(0);
   const folded = { left: await gaps([INTRO, BACK, TABLE]), right: await gaps(RIGHT) };
   for (const found of [today, past, folded]) {
-    for (const side of [found.left, found.right]) {
-      expect(Math.max(...side) - Math.min(...side), `gaps of ${side.join(", ")} px`).toBeLessThan(TOLERANCE_PX);
-    }
+    const all = [...found.left, ...found.right];
+    expect(Math.max(...all) - Math.min(...all), `gaps of ${all.join(", ")} px`).toBeLessThan(TOLERANCE_PX);
   }
 });
 

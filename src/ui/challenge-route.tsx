@@ -47,8 +47,12 @@ export function ChallengeRoute(props: Props) {
         challenge={challenge}
         halfMetres={save.settings.halfMetreDistances}
         offline={{ state: props.offline, updates: props.updates }}
-        onJump={(hill, { day, id, seed, askedAtMs }, name) =>
-          show({ kind: "challenge-jump", hill, jump: { day, attempt: id, seed, name, askedAtMs } })
+        onJump={(hill, { day, id, seed, askedAtMs, attemptsLeft }, name) =>
+          show({
+            kind: "challenge-jump",
+            hill,
+            jump: { day, attempt: id, seed, name, askedAtMs, attemptsLeft },
+          })
         }
         onWatch={({ hill, replay }) => show({ kind: "jump", hill, replay, fromChallenge: true })}
         onBack={props.back}

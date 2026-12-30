@@ -439,14 +439,12 @@ const formatRoundPoints = (points: number | null, rule: PointsRule): string =>
 function TeamMemberRow({
   run,
   row,
-  memberNumber,
   rounds,
   halfMetres,
   nextRef,
 }: {
   run: CompetitionRun;
   row: BoardRow;
-  memberNumber: number;
   rounds: number;
   halfMetres: boolean;
   nextRef: RefObject<HTMLTableRowElement | null>;
@@ -462,8 +460,8 @@ function TeamMemberRow({
     <tr role="row" className={classes.filter(Boolean).join(" ")} ref={next ? nextRef : undefined}>
       <td role="cell" className="contest-place">
         {player && <PlayerArrow />}
-        <span aria-hidden="true">{`${memberNumber}.`}</span>
-        <span className="sr-only">{T().startNumberSpoken(memberNumber)}</span>
+        <span aria-hidden="true">{`${row.startNumber}.`}</span>
+        <span className="sr-only">{T().startNumberSpoken(row.startNumber)}</span>
       </td>
       <th role="rowheader" scope="row" className="contest-name">
         <NameContent
@@ -542,12 +540,11 @@ function TeamDetail({
           </tr>
         </thead>
         <tbody role="rowgroup">
-          {team.members.map((row, i) => (
+          {team.members.map((row) => (
             <TeamMemberRow
               key={row.competitor}
               run={run}
               row={row}
-              memberNumber={i + 1}
               rounds={rounds}
               halfMetres={halfMetres}
               nextRef={nextRef}
@@ -767,7 +764,7 @@ export function CompetitionScreen({
   }, []);
   const rounds = shownRound(run);
   const roundLabel = T().round(rounds);
-  const teamRoundLabel = T().afterRoundShort(rounds);
+  const teamRoundLabel = roundJustEnded(run) ? T().afterRoundShort(rounds) : roundLabel;
   const recordText = record === undefined ? T().noHillRecord : recordLine(record);
   const teamRows = team ? teamBoardRows(state) : [];
   const individualRows = team ? [] : boardRows(state);

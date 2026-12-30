@@ -1,4 +1,5 @@
 import type { CompetitionSettings } from "../game/competition";
+import { hyphenateName } from "./name-hyphens";
 import { DISQUALIFICATION_RULES } from "../game/competition";
 import { RIVAL_LANDINGS } from "../game/rival-landing";
 import { SECOND_ROUND_RULES } from "../game/team-competition";
@@ -45,7 +46,7 @@ function HillGroup({
             label={
               <>
                 <FlagIcon country={h.country} />
-                <span className="hill-item-name">{h.name}</span>
+                <span className="hill-item-name">{hyphenateName(h.name)}</span>
                 <span className="hill-item-k">{UI_TEXT.hills.kPoint(h.kPointM)}</span>
               </>
             }

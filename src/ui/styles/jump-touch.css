@@ -177,6 +177,16 @@
   overflow-wrap: anywhere;
 }
 
+@media (max-width: 359px) {
+  .touch-pad-title {
+    font-size: var(--row-size);
+  }
+
+  .touch-pad-action-label {
+    font-size: var(--row-second-size);
+  }
+}
+
 .touch-pad-action.main-action .touch-pad-action-label {
   border-color: var(--tone-cursor);
 }

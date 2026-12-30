@@ -16,6 +16,8 @@ import {
 } from "./test-support/same-as-source";
 import { messages as english } from "./locales/en";
 import { messages as polish } from "./locales/pl";
+import { messages as french } from "./locales/fr";
+import { messages as japaneseCatalog } from "./locales/ja";
 
 const CATALOGS = import.meta.glob<{ messages: Messages }>(["./locales/*.ts", "!./locales/pl.ts"], { eager: true });
 
@@ -371,6 +373,40 @@ describe("the messages that take a count", () => {
   it.each(ALL_CATALOGS)("asks to delete replays in %s", (id, messages) => {
     expect(counts.map((count) => messages.replays.deleteTitle(count, false))).toEqual(deleteTitle[id]);
     expect(counts.map((count) => messages.replays.deleteTitle(count, true))).toEqual(deleteTitleRecords[id]);
+  });
+});
+
+describe("the general request failure of the daily challenge", () => {
+  const neutral: Readonly<Record<string, string>> = {
+    pl: "Serwer nie odpowiedział poprawnie. Możesz spróbować za chwilę.",
+    en: "The server did not answer properly. You can try again in a moment.",
+    de: "Der Server hat nicht richtig geantwortet. Du kannst es gleich noch einmal versuchen.",
+    nb: "Serveren svarte ikke riktig. Du kan prøve igjen om litt.",
+    sl: "Strežnik ni odgovoril pravilno. Čez trenutek lahko poskusiš znova.",
+    fi: "Palvelin ei vastannut oikein. Voit yrittää hetken kuluttua uudelleen.",
+    fr: "Le serveur n’a pas répondu correctement. Tu pourras réessayer dans un instant.",
+    ja: "サーバーが正しく応答しませんでした。少し待てばもう一度試せます。",
+    cs: "Server neodpověděl správně: za chvíli to můžeš zkusit znovu.",
+    sk: "Server neodpovedal správne: o chvíľu to môžeš skúsiť znova.",
+  };
+
+  it.each(ALL_CATALOGS)("speaks of the server and a new try, not of saving, in %s", (id, messages) => {
+    expect(messages.challenge.errors.failed).toBe(neutral[id]);
+  });
+});
+
+describe("the place of a daily challenge jump in French", () => {
+  it("uses the ordinal of the place, so first place is 1re place", () => {
+    expect(french.challenge.resultPlace(1)).toBe("1re place");
+    expect(french.challenge.resultPlace(2)).toBe("2e place");
+  });
+});
+
+describe("the two sentences of the challenge beside the training action and the table", () => {
+  it("are about this game and about the day, not another game or today, in Japanese", () => {
+    expect(japaneseCatalog.challenge.offlineNote).toContain("ゲームのほかの部分");
+    expect(japaneseCatalog.challenge.offlineNote).not.toContain("ほかのゲーム");
+    expect(japaneseCatalog.challenge.tableOfDay).not.toContain("今日");
   });
 });
 
