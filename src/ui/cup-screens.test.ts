@@ -65,7 +65,7 @@ describe("the trophy of the cup podium", () => {
     expect(trophy).toContain('aria-hidden="true"');
     expect(trophy).not.toMatch(/\b(?:role|aria-label|aria-labelledby|title|tabindex)=/u);
     const trophyBody = /<svg[^>]*class="cup-trophy"[^>]*>([\s\S]*?)<\/svg>/u.exec(markup)?.[1] ?? "";
-    expect(trophyBody.replaceAll(/<[^>]+>/gu, "")).toBe("");
+    expect(trophyBody).not.toMatch(/>[^<]/u);
     expect(markup.match(/<li[ >]/gu)).toHaveLength(3 + stepRows.reduce((sum, count) => sum + count, 0));
     expect(markup).toContain('<ol class="cup-podium" aria-label="Podium">');
     const spoken = markup.match(/class="sr-only">[^<]+<\/span>/gu) ?? [];
