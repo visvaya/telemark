@@ -256,7 +256,7 @@
 }
 
 @supports selector(:has(*)) {
-  .game:has(:focus-visible) .hint-button.main-action:not(:focus-visible):not(:focus-within) {
+  .game:has(.hint-button:focus-visible) .hint-button.main-action:not(:focus-visible) {
     border-color: transparent;
   }
 }

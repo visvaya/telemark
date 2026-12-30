@@ -13,7 +13,7 @@ import {
   type Send,
 } from "../challenge/challenge-client";
 import { tableWaitMs } from "../challenge/challenge-day";
-import { CHALLENGE_REVISION, attemptNumber } from "../challenge/challenge-rules";
+import { CHALLENGE_REVISION } from "../challenge/challenge-rules";
 import type { DayTable } from "../challenge/protocol";
 import { reportRetryDelayMs, sendingAfter, type Sending } from "../challenge/sending";
 import {
@@ -28,6 +28,7 @@ import {
 } from "../storage/challenge-save";
 import { encodeInputs } from "../storage/input-codec";
 import { withChallenge, type SaveData } from "../storage/save-data";
+import { asServerKeeps, withAttempt, withoutAttempt, type DayAttempts } from "./challenge-attempts";
 import type { ChallengeHooks } from "./challenge-run";
 import type { FrameInput } from "../sim/jump-logic";
 import { recordingSource, type ReplaySource } from "./jump-replay";
@@ -52,12 +53,6 @@ export interface ChallengeJumpRef extends AttemptRef {
   askedAtMs: number;
   /** How many attempts the server said were left when it started this one. */
   attemptsLeft: number;
-}
-
-/** A scored jump of the day made on this screen, with the number its attempt had when the server started it. */
-interface AttemptedJump {
-  number: number;
-  result: JumpResult;
 }
 
 /** How long another day has to stay chosen before it is asked for: an arrow key held in the calendar passes many. */
@@ -130,7 +125,13 @@ type News = Sending & { day?: string; atMs?: number };
  * Sends the finished jump the device keeps: once the save has been read, when asked for, and again when the network
  * is back.
  */
-function useSending(saved: RefObject<ChallengeSave | null>, known: boolean, keep: Keep, changed: () => void) {
+function useSending(
+  saved: RefObject<ChallengeSave | null>,
+  known: boolean,
+  keep: Keep,
+  changed: () => void,
+  refused: (jump: AttemptRef) => void,
+) {
   const [sending, setSending] = useState<News>({ at: "idle" });
   const inFlight = useRef<Promise<Sending> | null>(null);
   const deliver = async (key: string, jump: PendingJump): Promise<Sending> => {
@@ -139,6 +140,7 @@ function useSending(saved: RefObject<ChallengeSave | null>, known: boolean, keep
     if (next.at !== "waiting") keep((challenge) => withoutPendingJump(challenge, jump.attempt));
     setSending({ ...next, day: jump.day, atMs: Date.now() });
     if (next.at === "sent") changed();
+    if (next.at === "dropped") refused(jump);
     return next;
   };
   const resend = async (jump = saved.current?.pending): Promise<Sending> => {
@@ -320,12 +322,14 @@ export function useChallenge(save: SaveData, update: Update, screenKind: string)
   } | null>(null);
   /** Whether the result shown last was left for the day's screen; a new jump brings a new result. */
   const [resultLeft, setResultLeft] = useState(false);
-  /** The jumps of each day made on this screen, in order, as the server scored them. */
-  const [attempts, setAttempts] = useState<Readonly<Record<string, readonly AttemptedJump[]>>>({});
+  /** The jumps of each day made on this screen, without those the server refused. */
+  const [attempts, setAttempts] = useState<DayAttempts>({});
   /** The jumper of the last attempt stayed on the gate too long. */
   const [lapsed, setLapsed] = useState(false);
   const memory = useRef<AttemptMemory>(NO_ATTEMPT);
-  const { sending, resend, reset } = useSending(saved, save.challenge !== null, keep, changed);
+  const { sending, resend, reset } = useSending(saved, save.challenge !== null, keep, changed, (jump) =>
+    setAttempts((now) => withoutAttempt(now, jump)),
+  );
   const { forgetState, forget, resetForget } = useForget(saved, keep, changed);
   const { asking, start, rename } = useChallengeRequests({
     saved,
@@ -357,7 +361,8 @@ export function useChallenge(save: SaveData, update: Update, screenKind: string)
       const key = saved.current?.key;
       if (key !== undefined) void report(key, { day: jumpDay, attempt }, changed);
     },
-    onScored: (result, inputs) => {
+    onScored: (scored, inputs) => {
+      const result = asServerKeeps(scored);
       const jump = {
         day: jumpDay,
         attempt,
@@ -367,8 +372,7 @@ export function useChallenge(save: SaveData, update: Update, screenKind: string)
       };
       setLast({ day: jumpDay, result, seed, inputs, name: jumper });
       setResultLeft(false);
-      const number = attemptNumber(attemptsLeft);
-      setAttempts((now) => ({ ...now, [jumpDay]: [...(now[jumpDay] ?? []), { number, result }] }));
+      setAttempts((now) => withAttempt(now, { day: jumpDay, attempt }, attemptsLeft, result));
       keep((challenge) => withPendingJump(challenge, jump));
       void resend(jump);
     },

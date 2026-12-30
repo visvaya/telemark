@@ -277,11 +277,11 @@ test("the tap that goes on after a jump presses nothing on the board that comes 
   await devTools.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [zone] });
   await expect(page.getByRole("table", { name: "Wyniki po 1. serii" })).toBeVisible();
   await devTools.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
-  const clicksBeforeNext = await clicks();
+  expect(await clicks()).toBe(0);
   // This button does make a click, so by then any click of the finger that left the action would have come.
   await press(button(page, NEXT_ROUND), traits);
   await expect(jumpCanvas(page)).toBeVisible();
-  expect(await clicks()).toBe(Number(clicksBeforeNext) + 1);
+  expect(await clicks()).toBe(1);
 });
 
 test("a tap on the picture of a watched jump makes no click", async ({ page, traits }) => {

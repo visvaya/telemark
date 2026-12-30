@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { DayTable, TableRow } from "../challenge/protocol";
 import { UI_TEXT } from "../text/ui-text";
+import { asServerKeeps, withAttempt, withoutAttempt } from "./challenge-attempts";
 import { ChallengeResult } from "./challenge-result";
 import { formatDistance } from "./number-text";
 import { challenge, DAY } from "./test-support/challenge-fixture";
@@ -178,7 +179,7 @@ describe("the attempts of the day", () => {
     const shown = result({
       challenge: challenge({
         last: offlineJump,
-        attempts: { [DAY]: [{ number: 2, result: offlineJump.result }] },
+        attempts: { [DAY]: [{ attempt: "a", number: 2, result: offlineJump.result }] },
         sending: { at: "waiting", day: DAY, error: "offline" },
       }),
       table: tableOf([], 2),
@@ -194,7 +195,7 @@ describe("the attempts of the day", () => {
     const shown = result({
       challenge: challenge({
         last: offlineJump,
-        attempts: { [DAY]: [{ number: 3, result: offlineJump.result }] },
+        attempts: { [DAY]: [{ attempt: "a", number: 3, result: offlineJump.result }] },
         sending: { at: "waiting", day: DAY, error: "offline" },
       }),
       table: tableOf([], 1),
@@ -205,34 +206,60 @@ describe("the attempts of the day", () => {
   });
 });
 
-describe("a jump the server refused for good", () => {
-  const refused = { distanceM: 120.5, points: 125, fell: false };
+describe("a jump scored on the device in single precision", () => {
+  const scored = { distanceM: Math.fround(85.36), points: Math.fround(108.22), fell: false };
+  const accepted = { distanceM: 85.36, points: 108.22, fell: false };
+  const answer = (place: number) => ({
+    at: "sent" as const,
+    day: DAY,
+    atMs: 200,
+    result: { ...accepted, place, attemptsLeft: 2 },
+  });
+  const ref = { day: DAY, attempt: "a" };
+  const kept = asServerKeeps(scored);
 
-  it("is not the best result of the day and gets no place", () => {
+  it("has the place and the mark of the best that the server's hundredths give it", () => {
+    expect(scored.points).not.toBe(accepted.points);
+    expect(kept).toEqual(accepted);
     const shown = result({
       challenge: challenge({
-        last: { ...jump, result: refused },
-        attempts: { [DAY]: [{ number: 1, result: refused }] },
-        sending: { at: "dropped", day: DAY, error: "badName" },
+        last: { ...jump, result: kept },
+        attempts: withAttempt({}, ref, 3, kept),
+        sending: answer(2),
       }),
-      table: tableOf([ownRow(3)], 2),
     });
-    expect(shown).toContain(distanceText(97.25));
-    expect(shown).not.toContain(distanceText(120.5));
-    expect(shown).toContain(UI_TEXT.challenge.resultPlace(3));
-    expect(shown).not.toContain(UI_TEXT.challenge.yourJump(""));
+    expect(shown).toContain(UI_TEXT.challenge.resultPlace(2));
+    expect(shown).toContain(UI_TEXT.challenge.attemptBest(1));
   });
 
-  it("leaves an empty best when the table has none", () => {
+  it("keeps the place of the day's best jump after a worse one", () => {
+    const first = { distanceM: 97.25, points: 118.5, fell: false };
     const shown = result({
       challenge: challenge({
-        last: { ...jump, result: refused },
-        attempts: { [DAY]: [{ number: 1, result: refused }] },
-        sending: { at: "dropped", day: DAY, error: "badName" },
+        last: { ...jump, result: kept },
+        attempts: withAttempt(withAttempt({}, { day: DAY, attempt: "b" }, 3, first), ref, 2, kept),
+        sending: answer(4),
+      }),
+    });
+    expect(shown).toContain(distanceText(97.25));
+    expect(shown).toContain(UI_TEXT.challenge.resultPlace(4));
+  });
+});
+
+describe("a jump the server refused for good", () => {
+  it("is no attempt of the day once the next one is made", () => {
+    const refused = { distanceM: 120.5, points: 125, fell: false };
+    const after = withoutAttempt(withAttempt({}, { day: DAY, attempt: "a" }, 3, refused), { day: DAY, attempt: "a" });
+    const shown = result({
+      challenge: challenge({
+        last: jump,
+        attempts: withAttempt(after, { day: DAY, attempt: "b" }, 2, jump.result),
+        sending: { at: "sent", day: DAY, atMs: 200, result: { ...jump.result, place: 2, attemptsLeft: 1 } },
       }),
     });
     expect(shown).not.toContain(distanceText(120.5));
-    expect(shown).not.toContain(UI_TEXT.challenge.points(""));
+    expect(shown).toContain(UI_TEXT.challenge.attemptBest(2));
+    expect(shown).toContain(UI_TEXT.challenge.resultPlace(2));
   });
 });
 
@@ -242,7 +269,7 @@ describe("a jump still waiting to be sent", () => {
     const shown = result({
       challenge: challenge({
         last: { ...jump, result: waiting },
-        attempts: { [DAY]: [{ number: 1, result: waiting }] },
+        attempts: { [DAY]: [{ attempt: "a", number: 1, result: waiting }] },
         sending: { at: "waiting", day: DAY, error: "offline" },
       }),
       table: tableOf([ownRow(3)], 2),

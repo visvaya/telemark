@@ -211,7 +211,7 @@
 
   .contest-edit-actions .row {
     width: auto;
-    margin: 0;
+    margin: 0 0 0 calc(-1 * var(--row-outset));
   }
 
   .contest-team-edit-colours .swatches {

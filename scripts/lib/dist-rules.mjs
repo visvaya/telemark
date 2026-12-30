@@ -154,12 +154,15 @@ import { isReportSenderFile } from "./error-reports.mjs";
 // for screen readers; each of these budgets raised to a full 100 at least 40 above it. CSS measured again the same
 // day at 40173 bytes with the rules that fit long words on a phone 320 pixels wide and on an upright tablet, and its
 // budget raised in the same way.
+// Measured on 2026-12-30 at 248702 bytes of the compatibility bundle with the day's attempts kept as the server keeps
+// them and a refused jump taken out of them, and at 40306 bytes of CSS with the buttons under a team at the edge of the
+// screen; both budgets raised in the same way.
 export const DIST_BUDGETS = {
   JS_GZIP_BUDGET_BYTES: 223_500,
-  COMPAT_JS_GZIP_BUDGET_BYTES: 248_600,
+  COMPAT_JS_GZIP_BUDGET_BYTES: 248_800,
   LANGUAGE_GZIP_BUDGET_BYTES: 19_500,
   REPORT_SENDER_GZIP_BUDGET_BYTES: 21_000,
-  CSS_GZIP_BUDGET_BYTES: 40_300,
+  CSS_GZIP_BUDGET_BYTES: 40_400,
   // Measured on 2026-10-13: the service worker 3890 bytes gzip (3160 before it kept the release before for the
   // pages that still need it), the four icons 9682 bytes. Measured again on 2026-12-11: the service worker 4500
   // bytes gzip, the old budget used up by the features since (retry, reinstall, release check, origin check);

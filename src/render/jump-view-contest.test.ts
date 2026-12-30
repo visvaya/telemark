@@ -10,7 +10,7 @@ import { UI_TEXT } from "../text/ui-text";
 import { FrameBuffer } from "./frame-buffer";
 import { VIEW_MIN_WIDTH_PX, drawJumpView, type JumpViewModel } from "./jump-view";
 import { drawCaptionAbove, drawContestPlate } from "./jump-view-captions";
-import { BAR_HEIGHT_PX, drawBar } from "./jump-view-hud";
+import { BAR_HEIGHT_PX, drawBar, HUD_TOP_RIGHT_RESERVED_PX } from "./jump-view-hud";
 import { textWidth } from "./pixel-font";
 import { LINE_COLOUR, distanceLines } from "./scene-hill";
 
@@ -111,6 +111,15 @@ describe("the points needed to lead, on the gate", () => {
     const secondLineTop = NEEDED_TOP_PX + 10;
     expect(differs(plainMouse, mouse, secondLineTop + 1, secondLineTop + 6)).toBe(false);
     expect(differs(plainPhone, phone, secondLineTop + 1, secondLineTop + 6)).toBe(true);
+  });
+
+  it("leave the start light free in the narrowest picture with a mouse", () => {
+    const state = gateState();
+    const right = VIEW_MIN_WIDTH_PX - HUD_TOP_RIGHT_RESERVED_PX;
+    const plain = draw(modelOf(state), VIEW_MIN_WIDTH_PX);
+    const needed = draw(modelOf(state, HUD), VIEW_MIN_WIDTH_PX);
+    expect(differs(plain, needed, 0, 60, right)).toBe(false);
+    expect(differs(plain, needed, 0, 60, 0, right)).toBe(true);
   });
 
   it("move with the hill's name where the pause button lies over that corner", () => {

@@ -13,6 +13,7 @@ import { failureText } from "./challenge-text";
 import { resultText } from "./challenge-table";
 import type { ChallengeReplay } from "./challenge-replay";
 import { formatDistance, formatPoints } from "./number-text";
+import { SOFT_HYPHEN } from "./typeset";
 import { lastOn, type Challenge, type StartFailure } from "./use-challenge";
 import { useFocusRescue } from "./use-focus-rescue";
 import { useOnScreen } from "./use-on-screen";
@@ -58,25 +59,11 @@ function hillOf(day: string, table: DayTable | null): HillChoice | undefined {
 }
 
 /** The attempts of the day shown, the last of them when none were seen on this screen. */
-function attemptRowsOf(
-  challenge: Challenge,
-  day: string,
-  attemptsLeft: number,
-  last: Challenge["last"],
-  includeLast: boolean,
-): AttemptRow[] {
+function attemptRowsOf(challenge: Challenge, day: string, attemptsLeft: number): readonly AttemptRow[] {
   const recorded = challenge.attempts[day] ?? [];
-  if (recorded.length > 0) {
-    const lastEntry = recorded.at(-1);
-    const kept =
-      !includeLast && last !== null && lastEntry !== undefined && sameJump(lastEntry.result, last.result)
-        ? recorded.slice(0, -1)
-        : recorded;
-    return kept.map(({ number, result }) => ({ number, result }));
-  }
-  return !includeLast || last === null
-    ? []
-    : [{ number: Math.max(1, CHALLENGE.ATTEMPTS_PER_DAY - attemptsLeft), result: last.result }];
+  if (recorded.length > 0) return recorded;
+  const last = lastOn(challenge, day);
+  return last === null ? [] : [{ number: Math.max(1, CHALLENGE.ATTEMPTS_PER_DAY - attemptsLeft), result: last.result }];
 }
 
 /** The best jump of the day among its rows, the table's own row, the last jump and the answer. */
@@ -96,21 +83,21 @@ function bestResult(
   );
 }
 
-/** The place of the best jump: the table's own when it loaded after the answer, the answer's before it. */
+/**
+ * The place the server gave the best jump of the day, from the newer of the table and the answer to a jump. A jump
+ * on its way that beats what the server knows has none yet.
+ */
 function placeOf(
   best: JumpResultLike | null,
   own: TableRow | undefined,
-  sent: (JumpResultLike & { place: number | null }) | null,
-  tableLoaded: boolean,
-  tableAtMs: number,
-  sentAtMs: number,
+  sent: { place: number | null } | null,
+  unsent: JumpResultLike | null,
+  tableIsNewer: boolean,
 ): number | null {
   if (best === null) return null;
-  if (tableLoaded && tableAtMs > sentAtMs) {
-    return own !== undefined && sameJump(own, best) ? own.place : null;
-  }
-  if (sent !== null && sameJump(sent, best)) return sent.place;
-  return own !== undefined && sameJump(own, best) ? own.place : null;
+  const known = own !== undefined && sameJump(own, best);
+  if (unsent !== null && sameJump(unsent, best) && !known) return null;
+  return (tableIsNewer || sent === null ? own?.place : sent.place) ?? null;
 }
 
 /** How many attempts are left after the jump, following the number its attempt had when it started. */
@@ -140,18 +127,21 @@ function resultModel(
   const news = challenge.sending;
   const sent = news.at === "sent" && news.day === day ? news.result : null;
   const sentAtMs = news.at === "sent" && news.day === day ? (news.atMs ?? 0) : 0;
-  // A jump the server refused for good is not a result of the day; one still waiting to be sent stays shown.
-  const dropped = news.at === "dropped" && news.day === day;
-  const keptLast = dropped ? null : last;
   // A table loaded again may know of attempts used elsewhere since the jump was sent: the lower count wins.
   const counts = [sent?.attemptsLeft, onDay?.attemptsLeft].filter((count): count is number => count !== undefined);
   const attemptsLeft = counts.length === 0 ? CHALLENGE.ATTEMPTS_PER_DAY : Math.min(...counts);
-  const rows = attemptRowsOf(challenge, day, attemptsLeft, last, !dropped);
-  const best = bestResult(rows, own, keptLast, sent);
+  const rows = attemptRowsOf(challenge, day, attemptsLeft);
+  const best = bestResult(rows, own, last, sent);
   const bestAt = rows.findIndex((row) => best !== null && sameJump(row.result, best));
-  const place = placeOf(best, own, sent, onDay !== null, tableAtMs, sentAtMs);
-  const shownAttemptsLeft = shownLeftOf(attemptsLeft, rows, keptLast, sent);
-  const bestNote = keptLast === null ? "" : T().yourJump(resultText(keptLast.result, halfMetres));
+  const place = placeOf(
+    best,
+    own,
+    sent,
+    sent === null && last !== null ? last.result : null,
+    onDay !== null && tableAtMs > sentAtMs,
+  );
+  const shownAttemptsLeft = shownLeftOf(attemptsLeft, rows, last, sent);
+  const bestNote = last === null ? "" : T().yourJump(resultText(last.result, halfMetres));
   const pointsText = best === null ? "" : T().points(formatPoints(best.points, "centimetre"));
   const copied = [
     T().title,
@@ -161,7 +151,8 @@ function resultModel(
     place === null ? "" : T().resultPlace(place),
   ]
     .filter((part) => part !== "")
-    .join(UI_TEXT.punctuation.list);
+    .join(UI_TEXT.punctuation.list)
+    .replaceAll(SOFT_HYPHEN, "");
   return { knownHill, last, attemptsLeft: shownAttemptsLeft, rows, best, bestAt, place, bestNote, pointsText, copied };
 }
 

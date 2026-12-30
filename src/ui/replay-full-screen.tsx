@@ -49,6 +49,11 @@ function ReplayFullScreen({ hill, jump, shelf, onChangeShelf, onDontSave, onDele
   const toRemove = removalsFor(shelf, entry);
   const fits = withKept(shelf, entry).refused === null;
   const entries = shelf.filter((item) => toRemove.includes(item.id));
+  // Another window removed all that the question is about.
+  if (asking !== null && !shelf.some((item) => asking.ids.includes(item.id))) {
+    setReturnFocus(asking.opener);
+    setAsking(null);
+  }
   const keep = () => {
     const outcome = onDeleted();
     if (outcome.refused !== null) {
