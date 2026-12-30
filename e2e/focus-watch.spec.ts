@@ -37,6 +37,23 @@ test("the tests' watch reports a focus lost with an element made inert", async (
   await expect.poll(() => pageProblems.length).toBe(1);
 });
 
+test("the tests' watch reports a focus the browser has not yet moved off an inert element", async ({
+  page,
+  pageProblems,
+}) => {
+  await openMenu(page);
+  await page.evaluate(() => {
+    const button = document.createElement("button");
+    button.textContent = "Do usunięcia";
+    document.body.append(button);
+    button.focus();
+    // The focus leaves the button with the next frame; here that frame never comes.
+    Object.defineProperty(document, "activeElement", { get: () => button });
+    button.inert = true;
+  });
+  await expect.poll(() => pageProblems.length).toBe(1);
+});
+
 // The watch judges a loss after its settle time; the end of a test waits for that, so a test that ends with the
 // removal fails (here that failure is the expected result).
 test.describe("at the end of a test", () => {
