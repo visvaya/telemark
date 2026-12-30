@@ -325,6 +325,10 @@
 }
 
 @media (max-width: 359px) {
+  .hill-item-name {
+    font-size: var(--row-second-size);
+  }
+
   .contest-entry-check {
     width: 44px;
   }

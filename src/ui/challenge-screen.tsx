@@ -9,7 +9,7 @@ import type { Sending } from "../challenge/sending";
 import type { HillChoice } from "../game/hill-choice";
 import { cleanTeamName } from "../game/team-competition";
 import { UI_TEXT } from "../text/ui-text";
-import { dayHeading, hillOfTable } from "./challenge-calendar";
+import { dayHeading, hillOfTable, shownTableDay } from "./challenge-calendar";
 import { DayColumns, OfflineContent, TableMessages, TableOnlyFallback } from "./challenge-day-sides";
 import { failureText } from "./challenge-text";
 import { dayBar } from "./challenge-time";
@@ -577,6 +577,7 @@ function ResultContent(p: {
         halfMetres={p.props.halfMetres}
         outcomeId={p.outcomeId}
         tableError={p.view.error}
+        tableAtMs={p.view.atMs}
         onReloadTable={p.view.reload}
         tableSection={
           table === null ? null : (
@@ -618,7 +619,7 @@ function DayContent(p: {
   keepFocus: () => void;
 }) {
   const { props, view, challenge, table, day, today, firstDay, offline, outcomeId } = p;
-  const shownDay = challenge.day ?? undefined;
+  const shownDay = shownTableDay(table, today);
   const outcome = (
     <JumpOutcome
       id={outcomeId}

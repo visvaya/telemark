@@ -394,7 +394,7 @@ export const messages: Messages = {
       offline: "No connection to the server. The rest of the game works without a network.",
       tooMany: "Too many requests in a short time: you can try again in a moment.",
 
-      failed: "It could not be saved",
+      failed: "The server did not answer properly. You can try again in a moment.",
       otherRevision:
         "This version of the game is older than the challenge. The challenge opens once the game is updated.",
       dayFull: "The server takes no more new attempts today.",
@@ -1062,7 +1062,7 @@ export const messages: Messages = {
     padKey: { left: "L", right: "R" },
     padName: (label, shown) => `${label}. ${shown.join(", ")}`,
     leftPadHints: ["Lean", "slide your finger"],
-    rightPadHints: ["Land", "1 finger: telemark, 2: two feet"],
+    rightPadHints: ["Land", "1: telemark, both pads: 2 feet"],
     gatePadHint: "after takeoff",
     startPad: "Start",
     leftPadTilt:

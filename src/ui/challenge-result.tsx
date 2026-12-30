@@ -4,7 +4,7 @@ import type { ClientError } from "../challenge/challenge-client";
 import { dayStartMs, hillOfDay } from "../challenge/challenge-day";
 import { CHALLENGE, attemptNumber } from "../challenge/challenge-rules";
 import { isNameAllowed } from "../challenge/name-check";
-import type { DayTable } from "../challenge/protocol";
+import type { DayTable, TableRow } from "../challenge/protocol";
 import { cleanTeamName } from "../game/team-competition";
 import { OWN_HILLS, type HillChoice } from "../game/hill-choice";
 import { UI_TEXT } from "../text/ui-text";
@@ -13,6 +13,7 @@ import { failureText } from "./challenge-text";
 import { resultText } from "./challenge-table";
 import type { ChallengeReplay } from "./challenge-replay";
 import { formatDistance, formatPoints } from "./number-text";
+import { SOFT_HYPHEN } from "./typeset";
 import { lastOn, type Challenge, type StartFailure } from "./use-challenge";
 import { useFocusRescue } from "./use-focus-rescue";
 import { useOnScreen } from "./use-on-screen";
@@ -32,6 +33,9 @@ interface AttemptRow {
 
 const better = (a: JumpResultLike, b: JumpResultLike): boolean =>
   a.points > b.points || (a.points === b.points && a.distanceM > b.distanceM);
+
+const sameJump = (a: JumpResultLike, b: JumpResultLike): boolean =>
+  a.distanceM === b.distanceM && a.points === b.points && a.fell === b.fell;
 
 const dayText = (day: string): string =>
   new Intl.DateTimeFormat(UI_TEXT.format.dateLocale, { day: "numeric", month: "long", timeZone: "UTC" }).format(
@@ -55,41 +59,88 @@ function hillOf(day: string, table: DayTable | null): HillChoice | undefined {
 }
 
 /** The attempts of the day shown, the last of them when none were seen on this screen. */
-function attemptRowsOf(challenge: Challenge, day: string, attemptsLeft: number): AttemptRow[] {
+function attemptRowsOf(challenge: Challenge, day: string, attemptsLeft: number): readonly AttemptRow[] {
   const recorded = challenge.attempts[day] ?? [];
-  if (recorded.length > 0) return recorded.map((result, index) => ({ number: index + 1, result }));
+  if (recorded.length > 0) return recorded;
   const last = lastOn(challenge, day);
   return last === null ? [] : [{ number: Math.max(1, CHALLENGE.ATTEMPTS_PER_DAY - attemptsLeft), result: last.result }];
 }
 
-/** What the result screen shows, worked out from the table, the last jump and the server's answer. */
-function resultModel(challenge: Challenge, table: DayTable | null, day: string, halfMetres: boolean) {
-  const onDay = tableOn(table, day);
-  const knownHill = hillOf(day, table);
-  const own = onDay?.rows.find((row) => row.own);
-  const last = lastOn(challenge, day);
-  const sent = challenge.sending.at === "sent" && challenge.sending.day === day ? challenge.sending.result : null;
-  // A table loaded again may know of attempts used elsewhere since the jump was sent: the lower count wins.
-  const counts = [sent?.attemptsLeft, onDay?.attemptsLeft].filter((count): count is number => count !== undefined);
-  const attemptsLeft = counts.length === 0 ? CHALLENGE.ATTEMPTS_PER_DAY : Math.min(...counts);
-  const rows = attemptRowsOf(challenge, day, attemptsLeft);
+/** The best jump of the day among its rows, the table's own row, the last jump and the answer. */
+function bestResult(
+  rows: readonly AttemptRow[],
+  own: TableRow | undefined,
+  last: Challenge["last"],
+  sent: JumpResultLike | null,
+): JumpResultLike | null {
   const candidates: JumpResultLike[] = rows.map((row) => row.result);
   if (own !== undefined) candidates.push(own);
   if (last !== null) candidates.push(last.result);
   if (sent !== null) candidates.push(sent);
-  const best = candidates.reduce<JumpResultLike | null>(
+  return candidates.reduce<JumpResultLike | null>(
     (found, candidate) => (found === null || better(candidate, found) ? candidate : found),
     null,
   );
-  const bestAt = rows.findIndex(
-    (row) => best !== null && row.result.distanceM === best.distanceM && row.result.points === best.points,
+}
+
+/**
+ * The place the server gave the best jump of the day, from the newer of the table and the answer to a jump. A jump
+ * on its way that beats what the server knows has none yet.
+ */
+function placeOf(
+  best: JumpResultLike | null,
+  own: TableRow | undefined,
+  sent: { place: number | null } | null,
+  unsent: JumpResultLike | null,
+  tableIsNewer: boolean,
+): number | null {
+  if (best === null) return null;
+  const known = own !== undefined && sameJump(own, best);
+  if (unsent !== null && sameJump(unsent, best) && !known) return null;
+  return (tableIsNewer || sent === null ? own?.place : sent.place) ?? null;
+}
+
+/** How many attempts are left after the jump, following the number its attempt had when it started. */
+function shownLeftOf(
+  attemptsLeft: number,
+  rows: readonly AttemptRow[],
+  last: Challenge["last"],
+  sent: JumpResultLike | null,
+): number {
+  if (last === null || sent !== null) return Math.max(0, attemptsLeft);
+  const lastNumber = rows.at(-1)?.number ?? Math.max(1, CHALLENGE.ATTEMPTS_PER_DAY - attemptsLeft);
+  return Math.max(0, Math.min(attemptsLeft, CHALLENGE.ATTEMPTS_PER_DAY - lastNumber));
+}
+
+/** What the result screen shows, worked out from the table, the last jump and the server's answer. */
+function resultModel(
+  challenge: Challenge,
+  table: DayTable | null,
+  day: string,
+  halfMetres: boolean,
+  tableAtMs: number,
+) {
+  const onDay = tableOn(table, day);
+  const knownHill = hillOf(day, table);
+  const own = onDay?.rows.find((row) => row.own);
+  const last = lastOn(challenge, day);
+  const news = challenge.sending;
+  const sent = news.at === "sent" && news.day === day ? news.result : null;
+  const sentAtMs = news.at === "sent" && news.day === day ? (news.atMs ?? 0) : 0;
+  // A table loaded again may know of attempts used elsewhere since the jump was sent: the lower count wins.
+  const counts = [sent?.attemptsLeft, onDay?.attemptsLeft].filter((count): count is number => count !== undefined);
+  const attemptsLeft = counts.length === 0 ? CHALLENGE.ATTEMPTS_PER_DAY : Math.min(...counts);
+  const rows = attemptRowsOf(challenge, day, attemptsLeft);
+  const best = bestResult(rows, own, last, sent);
+  const bestAt = rows.findIndex((row) => best !== null && sameJump(row.result, best));
+  const place = placeOf(
+    best,
+    own,
+    sent,
+    sent === null && last !== null ? last.result : null,
+    onDay !== null && tableAtMs > sentAtMs,
   );
-  const place = own?.place ?? sent?.place ?? null;
-  const shownLeft =
-    last !== null && sent === null
-      ? Math.min(attemptsLeft, CHALLENGE.ATTEMPTS_PER_DAY - Math.max(rows.length, 1))
-      : attemptsLeft;
-  const shownAttemptsLeft = Math.max(0, shownLeft);
+  const shownAttemptsLeft = shownLeftOf(attemptsLeft, rows, last, sent);
   const bestNote = last === null ? "" : T().yourJump(resultText(last.result, halfMetres));
   const pointsText = best === null ? "" : T().points(formatPoints(best.points, "centimetre"));
   const copied = [
@@ -100,7 +151,8 @@ function resultModel(challenge: Challenge, table: DayTable | null, day: string, 
     place === null ? "" : T().resultPlace(place),
   ]
     .filter((part) => part !== "")
-    .join(UI_TEXT.punctuation.list);
+    .join(UI_TEXT.punctuation.list)
+    .replaceAll(SOFT_HYPHEN, "");
   return { knownHill, last, attemptsLeft: shownAttemptsLeft, rows, best, bestAt, place, bestNote, pointsText, copied };
 }
 
@@ -113,6 +165,8 @@ interface Props {
   outcomeId: string;
   /** Why the table of the day could not be loaded, so that the same word is not said twice. */
   tableError?: ClientError | null;
+  /** When the table shown was loaded, by the device's clock. */
+  tableAtMs?: number;
   /** The watchable rows of the table of the day, shown beside the result on a computer. */
   tableSection: ReactNode;
   /** Takes the status line's element, for the screen to move the focus to it after a send. */
@@ -414,6 +468,7 @@ export function ChallengeResult({
   halfMetres,
   outcomeId,
   tableError = null,
+  tableAtMs = 0,
   tableSection,
   statusRef,
   onJump,
@@ -424,7 +479,7 @@ export function ChallengeResult({
   onWatch,
   onMenu,
 }: Props) {
-  const model = resultModel(challenge, table, day, halfMetres);
+  const model = resultModel(challenge, table, day, halfMetres, tableAtMs);
   const resendRef = useRef<HTMLButtonElement>(null);
   const ownOutcomeRef = useRef<HTMLDivElement>(null);
   const rescueFocus = useFocusRescue();

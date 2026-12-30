@@ -97,7 +97,7 @@ export const messages: Messages = {
     hills: "Mäen valinta",
     outfit: "Asu",
     howTo: "Näin hypätään",
-    install: "Peli sovelluksena",
+    install: "Peli sovel\u00adluksena",
     about: "Tietoja pelistä",
     settings: "Asetukset",
     replays: "Uusinnat",
@@ -127,7 +127,7 @@ export const messages: Messages = {
     outfit: "Asu",
     settings: "Asetukset",
     howTo: "Näin hypätään",
-    install: "Peli sovelluksena",
+    install: "Peli sovel\u00adluksena",
     about: "Tietoja pelistä",
     more: "Lisää",
     loadFiles: "Tuo DSJ2-tiedostot",
@@ -160,7 +160,7 @@ export const messages: Messages = {
   },
 
   competition: {
-    kinds: { individual: "Henkilökilpailu", team: "Joukkuekilpailu" },
+    kinds: { individual: "Henkilö\u00adkilpailu", team: "Joukkue\u00adkilpailu" },
     teams: "Joukkueet",
     teamName: (number: number) => `Joukkue ${number}`,
     lastTeam: "Kilpailussa täytyy olla mukana vähintään yksi joukkue.",
@@ -229,7 +229,7 @@ export const messages: Messages = {
     watchCpu: "Katso vastustajien hypyt",
     disqualificationRule: "Hylkäys",
     disqualificationRules: {
-      original: "rangaistuspisteet (DSJ2)",
+      original: "rangais\u00adtus\u00adpisteet (DSJ2)",
       fis: "0 pistettä kierrokselta (FIS)",
     },
     rivalLanding: "Vastustajien alastulo",
@@ -385,7 +385,7 @@ export const messages: Messages = {
       offline: "Palvelimeen ei saada yhteyttä. Muu peli toimii ilman verkkoa.",
       tooMany: "Liian monta pyyntöä lyhyessä ajassa: voit yrittää hetken kuluttua uudelleen.",
 
-      failed: "Tallennus ei onnistunut",
+      failed: "Palvelin ei vastannut oikein. Voit yrittää hetken kuluttua uudelleen.",
       otherRevision: "Tämä pelin versio on haastetta vanhempi. Haaste aukeaa, kun peli on päivitetty.",
       dayFull: "Palvelin ei ota tänään enää uusia yrityksiä.",
       dayOver: "Se päivä on päättynyt: alla on uusi mäki.",
@@ -441,7 +441,7 @@ export const messages: Messages = {
     resultCopied: "Tulos on kopioitu.",
     copyFailed: "Tulosta ei voitu kopioida: voit yrittää uudelleen.",
     offlineTitle: "Ei yhteyttä",
-    offlineNote: "Muu peli toimii ilman verkkoa.",
+    offlineNote: "Pelin muu osa toimii ilman verkkoa.",
     watchAfter: (minutes: number) =>
       `Tämän päivän hypyt voi katsoa ${minuteCount(minutes)} päivän päättymisen jälkeen.`,
     tableOfDay: "Päivän taulukko",
@@ -465,7 +465,12 @@ export const messages: Messages = {
     badValues: "Uu|sin|nas|sa on vir|heel|li|siä tietoja, eikä sitä voi toistaa.",
     noHill: (hillNumber: number) =>
       `Ladatussa Dsj.exe-tie|dos|tos|sa ei ole mäkeä nro ${hillNumber}, josta tämä uusinta on.`,
-    groups: { record: "Mäkiennätykset", kept: "Säilytetyt", recent: "Viimeisimmät hypyt", loaded: "Ladatut" },
+    groups: {
+      record: "Mäki\u00adennätyk\u00adset",
+      kept: "Säilytetyt",
+      recent: "Viimeisimmät hypyt",
+      loaded: "Ladatut",
+    },
     empty: "Täällä ei ole vielä mitään",
     row: (distance: string, points: string, date: string, size: string) =>
       `${distance} · ${points}\u00a0p · ${date} · ${size}`,
@@ -589,7 +594,7 @@ export const messages: Messages = {
     choose: "Valitse mäki",
     columnHill: "Mäki",
     kPointLabel: "K-piste",
-    noRecord: "Ei vielä ennätystä",
+    noRecord: "Ei vielä ennä\u00adtystä",
     recordReplay: "Ennätyksen uusinta",
     previous: "Edellinen",
     next: "Seuraava",
@@ -628,7 +633,7 @@ export const messages: Messages = {
       points: "Pisteet pituudesta",
       recent: "Viimeisimmät hypyt",
       maxAge: "Poista",
-      maxSize: "Tilaraja",
+      maxSize: "Tila\u00adraja",
       visits: "Laske käynnit",
       daysUnit: "päivää",
     },
@@ -659,7 +664,7 @@ export const messages: Messages = {
         "Harjoittelussa hyppääjäsi vierellä hyppää puoliläpinäkyvä haamu, joka toistaa tälle laitteelle tallennetun mäkiennätyksen.",
     },
     sensitivity: "Herkkyys ",
-    scenery: "Vuorokaudenaika",
+    scenery: "Vuoro\u00adkauden\u00adaika",
     sceneryName: { varied: "vaihteleva", day: "päivä", dusk: "hämärä", night: "yö" },
     weather: "Sää",
     weatherName: { varied: "vaihteleva", clear: "pouta", snow: "lumisade", fog: "sumu", snowFog: "lumisade ja sumu" },
@@ -673,8 +678,8 @@ export const messages: Messages = {
     originalVolumeGroup: "Alkuperäisten äänten voimakkuus",
     volumeDown: "Hiljemmalle",
     volumeUp: "Kovemmalle",
-    volume: (volume: number) => `Äänenvoimakkuus ${volume}%`,
-    volumeTest: "Testaa äänenvoimakkuus",
+    volume: (volume: number) => `Äänen\u00advoimak\u00adkuus ${volume}%`,
+    volumeTest: "Testaa äänen\u00advoimak\u00adkuus",
     originalImprovedOn: "Alkuperäisten äänten parannukset: päällä",
     originalImprovedOff: "Alkuperäisten äänten parannukset: pois",
     originalImprovedNote:
@@ -777,8 +782,8 @@ export const messages: Messages = {
         "Asetukset, ennätykset, uusinnat ja DSJ2-tiedostot pysyvät selaimessa, eikä niitä lähetetä minnekään. Siellä säilytetään myös vastauksesi virheraporteista ja käyntien laskemisesta, päivämäärän ja tämän tekstin version kanssa.",
         "Virheraportit ja käyntien laskeminen ovat käytössä vain verkossa julkaistussa pelissä ja vain, kun olet vastannut kumpaankin erikseen kyllä. Niiden oikeusperuste on tämä suostumus (yleisen tietosuoja-asetuksen 6 artiklan 1 kohdan a alakohta). Sitä ei tarvitse antaa: peli toimii ilman sitä samalla tavalla. Jos olet alle 16-vuotias, päätöksen tekee vanhempi tai huoltaja.",
         "Virheraportti auttaa löytämään ja korjaamaan virheen. Siinä on virhe ja kohta koodissa, jossa se tapahtui, pelin versio, selaimen ja järjestelmän nimi ja versio, avoinna ollut näyttö ja aika. Siinä ei ole tallennuksia, asetuksia, nimiä, uusintoja eikä tiedostoja, ei evästeitä eikä tietoja siitä, mitä teet. Peli ei lisää siihen IP-osoitetta ja pyytää Sentryä olemaan ottamatta sitä yhteydestä; kuten mikä tahansa palvelin, Sentry näkee kuitenkin, mistä osoitteesta raportti tulee.",
-        "Raportit saa Sentry: Functional Software, Inc., 45 Fremont Street, San Francisco, Yhdysvallat, joka käsittelee niitä rekisterinpitäjän lukuun. Niitä säilytetään Euroopan unionissa (Frankfurt, Saksa) 30 päivää. Sentry ja sen alikäsittelijät voivat käsitellä niitä myös Yhdysvalloissa; silloin ne nojaavat EU:n ja Yhdysvaltain tietosuojakehykseen ja, jos se ei päde, Euroopan komission vakiosopimuslausekkeisiin. Tietojenkäsittelysopimus: https://sentry.io/legal/dpa/",
-        "Käynnit laskee Cloudflare Web Analytics, jotta nähdään, moniko pelaa. Aina kun peli ladataan, Cloudflaren komentosarja lukee selaimessa sivun ja edellisen sivun osoitteen (ilman kysymysmerkin jälkeistä osaa), latausajat sekä selaimen ja järjestelmän nimen ja version ja lähettää ne Cloudflare, Inc. -yhtiölle Yhdysvaltoihin; Cloudflare päättelee maan IP-osoitteesta. Komentosarja ei tallenna laitteelle mitään, ja Cloudflare ilmoittaa, ettei se seuraa kävijöitä sivustojen välillä. Kaikki tiedot säilytetään 7 päivää ja otos niistä enintään kuusi kuukautta. Cloudflare voi käsitellä niitä Euroopan talousalueen ulkopuolella tietosuojakehyksen tai vakiosopimuslausekkeiden nojalla: https://www.cloudflare.com/cloudflare-customer-dpa/",
+        "Raportit saa Sentry: Functional Software, Inc., 45 Fremont Street, San Francisco, Yhdysvallat, joka käsittelee niitä rekisterinpitäjän lukuun. Niitä säilytetään Euroopan unionissa (Frankfurt, Saksa) 30 päivää. Sentry ja sen alikäsittelijät voivat käsitellä niitä myös Yhdysvalloissa; silloin ne nojaavat EU:n ja Yhdysvaltain tietosuojakehykseen ja, jos se ei päde, Euroopan komission vakio\u00adsopimus\u00adlausekkeisiin. Tietojenkäsittelysopimus: https://sentry.io/legal/dpa/",
+        "Käynnit laskee Cloudflare Web Analytics, jotta nähdään, moniko pelaa. Aina kun peli ladataan, Cloudflaren komentosarja lukee selaimessa sivun ja edellisen sivun osoitteen (ilman kysymysmerkin jälkeistä osaa), latausajat sekä selaimen ja järjestelmän nimen ja version ja lähettää ne Cloudflare, Inc. -yhtiölle Yhdysvaltoihin; Cloudflare päättelee maan IP-osoitteesta. Komentosarja ei tallenna laitteelle mitään, ja Cloudflare ilmoittaa, ettei se seuraa kävijöitä sivustojen välillä. Kaikki tiedot säilytetään 7 päivää ja otos niistä enintään kuusi kuukautta. Cloudflare voi käsitellä niitä Euroopan talousalueen ulkopuolella tietosuojakehyksen tai vakio\u00adsopimus\u00adlausekkeiden nojalla: https://www.cloudflare.com/cloudflare-customer-dpa/",
         "Voit perua suostumuksen milloin tahansa asetuksissa. Raporttien lähetys loppuu heti ja käyntien laskeminen seuraavasta latauksesta; aiemmin lähetetty pysyy lainmukaisena. Voit pyytää pääsyä tietoihisi, niiden oikaisemista tai poistamista, käsittelyn rajoittamista tai kopiota siirrettäväksi muualle. Raportti ei nimeä ketään, joten kerro suunnilleen, milloin virhe tapahtui ja mikä se oli, jotta omasi löytyy. Voit valittaa Puolan henkilötietojen suojaviraston johtajalle: Prezes Urzędu Ochrony Danych Osobowych, ul. Stanisława Moniuszki 1A, 00-014 Warszawa (uodo.gov.pl). Sinua koskevia päätöksiä ei tehdä automaattisesti eikä sinua profiloida.",
         "Päivän haaste säilyttää palvelimella taulukon nimen, hypyn tuloksineen, sen alkamis- ja lähetysajan sekä laitteella luodun koodin 30 päivää hyppypäivän jälkeen; haasteen näytön ”Poista tulokseni” poistaa ne aiemmin. Kaikki näkevät nimen ja tuloksen taulukossa, saman nimen toistuessa myös kolme koodista muodostettua merkkiä, ja päivän päätyttyä kuka tahansa voi katsoa hypyn. Päivän aikana palvelin laskee koodilla käytetyt yritykset. Verkko-osoitetta käytetään vain pyyntöjen määrän rajoittamiseen, eikä sitä tallenneta. Palvelin ei kysy sähköpostia eikä salasanaa.",
       ],
@@ -786,7 +791,7 @@ export const messages: Messages = {
   },
 
   install: {
-    title: "Peli sovelluksena",
+    title: "Peli sovel\u00adluksena",
     intro: "Telemarkin voi lisätä puhelimen aloitusnäytölle tai asentaa tietokoneelle.",
     steps: [
       {
@@ -811,7 +816,7 @@ export const messages: Messages = {
       },
       {
         title: "Tietokone: Firefox (Windows: versiosta 143, Microsoftin kaupan versio 150 alkaen)",
-        text: "Klikkaa osoiterivin verkkosovelluskuvaketta ja lisää peli tehtäväpalkkiin.",
+        text: "Klikkaa osoiterivin verkko\u00adsovellus\u00adkuvaketta ja lisää peli tehtäväpalkkiin.",
       },
       {
         title: "Tietokone: Safari (Mac, macOS 14 alkaen)",
@@ -855,7 +860,7 @@ export const messages: Messages = {
       },
       {
         title: "Tietokone: Firefox",
-        text: "Klikkaa pelin viimeisessä avoimessa ikkunassa osoiterivin verkkosovelluskuvaketta: peli palaa tavalliseen Firefox-välilehteen ja häviää tehtäväpalkista.",
+        text: "Klikkaa pelin viimeisessä avoimessa ikkunassa osoiterivin verkko\u00adsovellus\u00adkuvaketta: peli palaa tavalliseen Firefox-välilehteen ja häviää tehtäväpalkista.",
       },
       {
         title: "Tietokone: Mac",
@@ -1031,7 +1036,7 @@ export const messages: Messages = {
       fromStart: "Alusta",
       end: "Palaa hyppäämään",
       resume: "Palaa uusintaan",
-      other: "Palaa uusintoihin",
+      other: "Palaa uusin\u00adtoihin",
       jumpHere: "Hyppää tästä mäestä",
       keepLast: "Säilytä viimeisin hyppy",
       notYet: "Voit katsoa ja säilyttää hypyn, kun hyppääjä pysähtyy loppuliu'ussa.",
@@ -1049,7 +1054,7 @@ export const messages: Messages = {
     padKey: { left: "V", right: "O" },
     padName: (label: string, shown: readonly string[]) => `${label}. ${shown.join(", ")}`,
     leftPadHints: ["Nojaa", "liu'uta sormea"],
-    rightPadHints: ["Laskeudu", "1 sormi: telemark, 2: molemmat jalat"],
+    rightPadHints: ["Laskeudu", "1: telemark, 2 painiketta: 2 jalkaa"],
     gatePadHint: "ponnistuksen jälkeen",
     startPad: "Lähtö",
     leftPadTilt: "Näytön vasen puoli: ensimmäinen peukalo näytöllä on vasen painike, toinen on oikea",

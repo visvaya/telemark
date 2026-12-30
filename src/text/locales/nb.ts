@@ -378,7 +378,7 @@ export const messages: Messages = {
       offline: "Ingen forbindelse med serveren. Resten av spillet virker uten nett.",
       tooMany: "For mange forespørsler på kort tid: du kan prøve igjen om litt.",
 
-      failed: "Kunne ikke lagres",
+      failed: "Serveren svarte ikke riktig. Du kan prøve igjen om litt.",
       otherRevision:
         "Denne versjonen av spillet er eldre enn utfordringen. Utfordringen åpner når spillet er oppdatert.",
       dayFull: "Serveren tar ikke imot flere nye forsøk i dag.",
@@ -438,7 +438,7 @@ export const messages: Messages = {
     offlineTitle: "Ingen forbindelse",
     offlineNote: "Resten av spillet virker uten nett.",
     watchAfter: (minutes: number) => `Hoppene fra denne dagen kan ses ${minuteCount(minutes)} etter at dagen er over.`,
-    tableOfDay: "Dagens tabell",
+    tableOfDay: "Tabellen for dagen",
     jumperColumn: "Hopper",
     distanceColumn: "Distanse",
     replay: "Reprise",
@@ -1046,7 +1046,7 @@ export const messages: Messages = {
     padKey: { left: "V", right: "H" },
     padName: (label, shown) => `${label}. ${shown.join(", ")}`,
     leftPadHints: ["Len", "dra fingeren"],
-    rightPadHints: ["Land", "1 finger: telemark, 2: begge føtter"],
+    rightPadHints: ["Land", "1: telemark, begge knapper: 2 bein"],
     gatePadHint: "etter sats",
     startPad: "Start",
     leftPadTilt: "Venstre halvdel av skjermen: første tommel på skjermen er venstre knapp, den andre er høyre",

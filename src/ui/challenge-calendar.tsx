@@ -17,6 +17,11 @@ const dateNamer = (options: Intl.DateTimeFormatOptions): ((day: string) => strin
 const dayNamer = () => dateNamer({ day: "numeric", month: "long" });
 const monthNamer = () => dateNamer({ month: "long" });
 
+/** The day of the table shown, as the calendar names days: undefined for today and no table. */
+export function shownTableDay(table: Pick<DayTable, "day"> | null, today: string): string | undefined {
+  return table === null || table.day === today ? undefined : table.day;
+}
+
 /** The hill of a table's day, when the game has it. */
 export function hillOfTable(table: Pick<DayTable, "hillId">): HillChoice | undefined {
   return OWN_HILLS.find((known) => known.id === table.hillId);
