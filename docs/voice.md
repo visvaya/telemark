@@ -12,8 +12,9 @@ the texts").
   ago, sometimes someone who never heard of it. No account, no sign-in, no technical knowledge assumed. They read
   in short moments: in the menu before a jump, in the jump menu mid-session, under a button after it did something
   unexpected.
-- **Form of address**: the informal second person singular, with the pronoun in small letters: "ty", "twój",
-  "ci". Never a capital "Twój" or "Twoja": interface text is not a letter.
+- **Form of address**: the informal second person singular, with the pronoun in small letters in sentences: "ty",
+  "twój", "ci". A label that stands alone starts with a capital, as every label does: "Twoja nazwa" on the rooms.
+  Never a capital "Twój" or "Twoja" inside a sentence: interface text is not a letter.
   - Good: "Dsj.dat nie jest konieczny, ale daje nazwy skoczni z twojej wersji gry."
 - **Gender-neutral**: no verb in the past tense of the player ("zrobiłeś", "zrobiłaś") and no "zrobiłeś/aś" splits.
   Use the present or the future ("obejrzysz", "zamkniesz"), an impersonal form ("Wczytano", "Zachowano") or a noun
