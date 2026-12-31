@@ -76,11 +76,12 @@ interface WaitingProps {
 
 export function WaitingScreen({ text, bottom, onBack }: WaitingProps) {
   const headingRef = useRef<HTMLHeadingElement>(null);
+  const textId = useId();
   useEntryFocus(headingRef, true);
   return (
-    <ScreenFrame title={UI_TEXT.menu.multiplayer} headingRef={headingRef} bottom={bottom}>
+    <ScreenFrame title={UI_TEXT.menu.multiplayer} headingRef={headingRef} headingDescribedBy={textId} bottom={bottom}>
       <div className="rooms-stack">
-        <p className="note" role="status">
+        <p id={textId} className="note" role="status">
           {text}
         </p>
         <div className="rooms-actions">
