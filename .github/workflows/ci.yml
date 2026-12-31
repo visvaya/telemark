@@ -185,14 +185,19 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # Chromium (three profiles) is split between two machines and WebKit (four) between three, so no job
-          # takes much longer than the others; the test step below holds their weights.
-          - { suite: browser, engine: chromium, part: 1, parts: 2 }
-          - { suite: browser, engine: chromium, part: 2, parts: 2 }
+          # Chromium (three profiles) is split between four machines and WebKit (four) between five, so no job
+          # takes much longer than the others; the test step below holds their weights. With the tests of rooms and
+          # turns, two and three machines ran into the job's limit (2026-12-31).
+          - { suite: browser, engine: chromium, part: 1, parts: 4 }
+          - { suite: browser, engine: chromium, part: 2, parts: 4 }
+          - { suite: browser, engine: chromium, part: 3, parts: 4 }
+          - { suite: browser, engine: chromium, part: 4, parts: 4 }
           - { suite: browser, engine: firefox, part: 1, parts: 1 }
-          - { suite: browser, engine: webkit, part: 1, parts: 3 }
-          - { suite: browser, engine: webkit, part: 2, parts: 3 }
-          - { suite: browser, engine: webkit, part: 3, parts: 3 }
+          - { suite: browser, engine: webkit, part: 1, parts: 5 }
+          - { suite: browser, engine: webkit, part: 2, parts: 5 }
+          - { suite: browser, engine: webkit, part: 3, parts: 5 }
+          - { suite: browser, engine: webkit, part: 4, parts: 5 }
+          - { suite: browser, engine: webkit, part: 5, parts: 5 }
           - { suite: perf, engine: chromium, part: 1, parts: 1 }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -301,7 +306,7 @@ jobs:
           # One value for all parts of an engine: with different weights in two parts, some tests would run in none.
           # Playwright fills the parts profile by profile and counts the tests that a profile skips, so equal parts
           # took 17.5 and 9.4 minutes (2026-12-25). When the times drift apart, set the weights again.
-          PWTEST_SHARD_WEIGHTS: ${{ matrix.engine == 'chromium' && '44:56' || matrix.engine == 'webkit' && '26:33:41' || '' }}
+          PWTEST_SHARD_WEIGHTS: ${{ matrix.engine == 'chromium' && '21:21:28:30' || matrix.engine == 'webkit' && '20:18:18:21:23' || '' }}
         run: pnpm test:browser --shard="$SHARD"
       - name: The game keeps its time and memory budgets
         if: matrix.suite == 'perf'

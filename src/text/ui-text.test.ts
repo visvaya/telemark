@@ -260,6 +260,12 @@ function everyText(value: unknown, path: string): Found {
 /** A past-tense verb of the player in one gender ("zapisałeś", "zrobiłabyś"). */
 const GENDERED = /\p{L}(?:łeś|łaś|łbyś|łabyś)(?!\p{L})/u;
 
+/**
+ * A form that gives the player a gender without a past tense: "Gotowi", "gotów", "jesteś pewna". "Gotowy" alone
+ * stays out: a file is "gotowy" too.
+ */
+const GENDERED_FORM = /(?<!\p{L})(?:gotów|gotowi|pewien|(?:jestem|jesteś) (?:gotowy|gotowa|pewny|pewna))(?!\p{L})/iu;
+
 /** A text as the player reads it: without the marks of `typeset` and without the names it quotes („…”). */
 const asRead = (text: string): string =>
   text
@@ -269,7 +275,7 @@ const asRead = (text: string): string =>
 
 /** Imperatives that give the player an order when they stand in a sentence (docs/voice.md). */
 const ORDER =
-  /(?<!\p{L})(kliknij|naciśnij|dotknij|przeciągnij|przesuwaj|przechylaj|obróć|obracaj|wybierz|zaznacz|odznacz|otwórz|zamknij|przytrzymaj|wczytaj|zapisz|zachowaj|skopiuj|eksportuj|usuń|zainstaluj|uruchom|przeładuj|sprawdź|spróbuj|poczekaj|potwierdź|puść|włącz|wyłącz|zmień|wróć|wyjdź|obejrzyj|skocz|rozpocznij|przerwij|zakończ|powtórz|pomiń|wznów|zapomnij|szukaj)(?!\p{L})/giu;
+  /(?<!\p{L})(kliknij|naciśnij|dotknij|przeciągnij|przesuwaj|przechylaj|obróć|obracaj|wybierz|zaznacz|odznacz|otwórz|zamknij|przytrzymaj|wczytaj|zapisz|zachowaj|skopiuj|eksportuj|usuń|zainstaluj|uruchom|przeładuj|sprawdź|spróbuj|poczekaj|potwierdź|puść|włącz|wyłącz|zmień|wróć|wyjdź|obejrzyj|skocz|rozpocznij|przerwij|zakończ|powtórz|pomiń|wznów|zapomnij|szukaj|załóż|zaktualizuj|odczekaj|pisz|napisz|podawaj|podaj|obrażaj|strasz|dołącz|wpisz|ukryj|pokaż|zgłoś|wyślij|odśwież|zostań|oddaj|cofnij)(?!\p{L})/giu;
 
 /**
  * A full stop, question or exclamation mark that ends a sentence: at the end of the text or before a capital. Not
@@ -346,16 +352,27 @@ describe("the voice of the texts (docs/voice.md)", () => {
         "Wynik jest gotowy: obejrzyj go w menu",
       ].filter(givesOrder),
     ).toHaveLength(3);
+    // The orders of the rooms: of a chat rule, of a wait and of an update.
+    expect(
+      [
+        "Nie obrażaj i nie strasz.",
+        "Załóż swój. Inni zobaczą go na tej liście.",
+        "Najpierw zaktualizuj grę.",
+        "Odczekaj chwilę.",
+      ].filter(givesOrder),
+    ).toHaveLength(4);
   });
 
-  it("writes the pronoun of the player in small letters in sentences and no verb in one gender", () => {
+  it("writes the pronoun of the player in small letters in sentences and no form in one gender", () => {
     // A field label stands alone and starts with a capital, as every label does.
     const label = ROOMS_TEXT.yourName;
     expect(texts.filter((text) => text !== label && /(?<!\p{L})Tw(?:ój|oj|oi)/u.test(text))).toEqual([]);
-    expect(texts.filter((text) => GENDERED.test(asRead(text)))).toEqual([]);
+    expect(texts.filter((text) => GENDERED.test(asRead(text)) || GENDERED_FORM.test(asRead(text)))).toEqual([]);
     expect(
       ["Zapisałeś.", "Zapisałaś.", "Zrobiłbyś to?", "Zrobiłabyś to?"].filter((t) => GENDERED.test(t)),
     ).toHaveLength(4);
+    expect(["Gotowi 2 z 3", "Jesteś pewna?", "Jestem gotów"].filter((t) => GENDERED_FORM.test(t))).toHaveLength(3);
+    expect(["Plik jest gotowy.", "Gotowość 2 z 3"].filter((t) => GENDERED_FORM.test(t))).toEqual([]);
   });
 
   it("finds a text in every function of the module", () => {

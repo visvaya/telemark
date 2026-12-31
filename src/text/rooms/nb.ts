@@ -34,7 +34,7 @@ export const rooms: RoomsMessages = {
   },
   list: {
     loading: "Laster romlisten…",
-    empty: "Ingen spiller i et synlig rom nå. Lag ditt eget. Andre ser det i denne listen.",
+    empty: "Ingen spiller i et synlig rom nå. Du kan lage ditt eget: andre ser det i denne listen.",
     emptyOpen: "Lag et åpent rom",
     emptyHidden: "Lag et skjult rom",
     emptyHiddenNote: "for venner, med lenke",
@@ -70,7 +70,7 @@ export const rooms: RoomsMessages = {
     busy: "Lager rommet…",
     nameMissing: "Et eget navn trengs for rommet.",
     badName: "Dette navnet går ikke i rommet: et annet trengs.",
-    inRoom: "Du har allerede et rom åpent i et annet vindu. Lukk det og prøv igjen.",
+    inRoom: "Du har allerede et rom åpent i et annet vindu. Du kan lukke det og prøve igjen.",
     listFull: "Listen har ikke plass til flere rom. Du kan prøve senere.",
     dayFull: "Tjeneren tar ikke nye rom i dag. Du kan prøve i morgen.",
     failed: "Rommet kunne ikke lages. Du kan prøve igjen.",
@@ -112,7 +112,7 @@ export const rooms: RoomsMessages = {
     notCounted: "Serveren telte ikke dette hoppet.",
     fromRound: (round) => `Du hopper fra ${round}. omgang.`,
     fromRematch: "Du hopper etter revansje.",
-    reload: "Denne versjonen kjenner ikke bakken i omgangen. Oppdater spillet først.",
+    reload: "Denne versjonen kjenner ikke bakken i omgangen. Spillet må oppdateres først.",
   },
   player: {
     hide: "Skjul meldinger",
@@ -163,7 +163,7 @@ export const rooms: RoomsMessages = {
     off: "Samtalen er av.",
     silenced: "Lederen har dempet meldingene dine.",
     refusal: {
-      chatTooFast: "Du sender meldinger for fort. Vent et øyeblikk.",
+      chatTooFast: "Du sender meldinger for fort. Om et øyeblikk kan du prøve igjen.",
       badText: "Meldingen er tom eller har forbudte tegn.",
     },
     notices: {
@@ -180,11 +180,11 @@ export const rooms: RoomsMessages = {
     body: (code, sender, time, text) => `Romkode: ${code}\nAvsender: ${sender}\nTid: ${time}\nTekst: ${text}`,
   },
   rules: {
-    p1: "Skriv slik at alle har det godt. Ikke fornærme og ikke skrem.",
-    p2: "Ikke oppgi adresse, telefon, skole eller passord. Fremmede kan være i rommet.",
+    p1: "Meldingene skal være slik at alle har det godt: ingen fornærmelser og ingen skremsler.",
+    p2: "Adresse, telefon, skole og passord hører ikke hjemme i samtalen: fremmede kan være i rommet.",
     p3: "Spillet lagrer ikke samtaler. De forsvinner med rommet.",
     helpTitle: "Noe er galt?",
-    help: "Skjul meldingene til denne personen eller forlat rommet. «Rapporter melding» åpner en e-post med teksten.",
+    help: "Du kan skjule meldingene til denne personen eller forlate rommet. «Rapporter melding» åpner en e-post med teksten.",
     contact: (address) => `Kontakt: ${address}`,
     accept: "Jeg forstår",
     barValue: "opptil 120 tegn",
@@ -222,7 +222,7 @@ export const rooms: RoomsMessages = {
   endReasons: {
     ended: "Rommet er avsluttet.",
     badName: "Dette navnet går ikke i rommet.",
-    otherRevision: "Denne spill­ver­sjo­nen passer ikke til rommet. Oppdater spillet først.",
+    otherRevision: "Denne spill­ver­sjo­nen passer ikke til rommet. Spillet må oppdateres først.",
     badHill: "Rommet har en bakke som spillet ikke kjenner.",
     full: "Det er ingen ledige plasser i rommet.",
     notInRoom: "Du er ikke lenger i dette rommet.",
@@ -242,7 +242,7 @@ export const rooms: RoomsMessages = {
     failed: "Noe gikk galt. Du kan prøve igjen.",
     notFound: "Det finnes ikke noe slikt rom.",
     tooOften: "For mange endringer på en gang. Du kan prøve igjen om noen minutter.",
-    chatTooFast: "Du sender meldinger for fort. Vent et øyeblikk.",
+    chatTooFast: "Du sender meldinger for fort. Om et øyeblikk kan du prøve igjen.",
     silenced: "Lederen har dempet deg i samtalen.",
     chatOff: "Samtalen er av.",
     badText: "Meldingen er tom eller har forbudte tegn.",

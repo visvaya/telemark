@@ -18,6 +18,12 @@ export function lockLossAction(loss: LockLoss): "menu" | "stay" {
   return loss.focused && !loss.hidden ? "menu" : "stay";
 }
 
+/** Elements a capture was asked for whose answer is not handled yet. */
+const awaited = new WeakSet<object>();
+
+/** Whether such a request was open on `element`; it is settled by asking. */
+export const takeCaptureRequest = (element: object): boolean => awaited.delete(element);
+
 /**
  * Asks the browser to capture the mouse on `element`. Engines differ in how they refuse: newer ones return a
  * promise that rejects, older ones return nothing, and some throw. The game is playable without the capture, so
@@ -26,6 +32,7 @@ export function lockLossAction(loss: LockLoss): "menu" | "stay" {
 export function requestMouseCapture(element: { requestPointerLock: () => unknown }): void {
   try {
     const pending = element.requestPointerLock();
+    awaited.add(element);
     if (pending instanceof Promise) pending.catch(() => undefined);
   } catch {
     // Refused outright (no user gesture, or a sandboxed frame).
