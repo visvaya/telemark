@@ -389,8 +389,24 @@ test("a key pressed again and again starts the jump four seconds after it opened
   page,
   traits,
 }) => {
+  // Timed in the page: from the jump coming on to the first key that reaches it.
+  await page.addInitScript(() => {
+    let openedAtMs = 0;
+    new MutationObserver(() => {
+      if (openedAtMs === 0 && document.querySelector(".game canvas") !== null) openedAtMs = performance.now();
+    }).observe(document, { childList: true, subtree: true });
+    // A key that is held never gets this far: it is stopped on its way down.
+    addEventListener("keydown", (event) => {
+      if (openedAtMs !== 0 && event.key === "z")
+        document.documentElement.dataset["passedMs"] ??= String(event.timeStamp - openedAtMs);
+    });
+  });
   const leftGate = await typeIntoTheJump(page, traits);
-  // Some five seconds with no second without a key.
-  await pressZ(page, 17, 300);
+  // Some six seconds with no second without a key.
+  await pressZ(page, 40, 100);
   await expect.poll(leftGate).toBe(true);
+  const passedMs = Number(await page.locator("html").getAttribute("data-passed-ms"));
+  expect(passedMs).toBeGreaterThan(0);
+  // Four seconds and the time between two keys, with room for a slow machine; five seconds would be over it.
+  expect(passedMs).toBeLessThan(4700);
 });

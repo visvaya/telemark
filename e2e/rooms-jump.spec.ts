@@ -161,12 +161,11 @@ test("a connection lost in the air and back before the end keeps the jump and se
   traits,
 }) => {
   const { world, room, jump } = await startOwnHillRound(page, traits);
-  await playJump(page, traits, {
-    afterStart: async () => {
-      dropSockets(room);
-      await expect(jump).toBeVisible();
-    },
-  });
+  await jumpIntoFlight(page, traits);
+  dropSockets(room);
+  await expect(jump).toBeVisible();
+  await letGo(page);
+  await finishedOutcome(page);
   await expect.poll(() => world.messages.filter(({ message }) => message["type"] === "jump")).toHaveLength(1);
   await expect.poll(() => room.playerByName(OWN_NAME)?.scores[0] ?? null).not.toBeNull();
   await goOnFromJump(page, traits);
@@ -178,14 +177,12 @@ test("the round ends in the air: the jump goes on, then the room says the round 
   traits,
 }) => {
   const { world, room, jump } = await startOwnHillRound(page, traits);
-  await playJump(page, traits, {
-    afterStart: async () => {
-      await expect.poll(() => world.messages.some(({ message }) => message["type"] === "phase")).toBe(true);
-      await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())));
-      finishRound(room);
-      await expect(jump).toBeVisible();
-    },
-  });
+  await jumpIntoFlight(page, traits);
+  await expect.poll(() => world.messages.some(({ message }) => message["type"] === "phase")).toBe(true);
+  finishRound(room);
+  await expect(jump).toBeVisible();
+  await letGo(page);
+  await finishedOutcome(page);
   await goOnFromJump(page, traits);
   await expect(page.getByText(pl.rooms.jump.roundEnded)).toBeVisible();
   await expect(page.getByText(pl.rooms.jump.notCounted)).toBeVisible();
@@ -218,7 +215,7 @@ test("a player removed in the air sees the end of the room at once", async ({ pa
   const room = addRoom(world, { code: "ACDEFG", access: "hidden", hillId: "own-3" });
   await joinByLink(page, traits, "ACDEFG", world, OWN_NAME);
   await startRound(page, traits);
-  await leaveTheGate(page, traits);
+  await jumpIntoFlight(page, traits);
   const own = room.playerByName(OWN_NAME)?.id ?? "";
   forceRemove(room, own);
   await expect(page.getByText(pl.rooms.endReasons.removed)).toBeVisible();

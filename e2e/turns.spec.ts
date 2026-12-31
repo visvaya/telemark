@@ -697,6 +697,7 @@ async function countSaveWrites(page: Page): Promise<() => number> {
 }
 
 const TURNS_CSS = /turns[^/]*\.css$/u;
+const TURNS_MODULE = /turns-entry[^/]*\.js$/u;
 /** The read of a worker off a registration that blocked workers leave out, as Chromium, Firefox and WebKit word it. */
 const NO_WORKER = /reading 'active'|property "active"|\.active'\)/u;
 
@@ -709,6 +710,7 @@ test.describe("with the stylesheet of turns held back", () => {
     page,
     traits,
   }) => {
+    const moduleIn = page.waitForEvent("requestfinished", (request) => TURNS_MODULE.test(request.url()));
     await openMenu(page);
     const gate = Promise.withResolvers<undefined>();
     let asked = 0;
@@ -724,8 +726,7 @@ test.describe("with the stylesheet of turns held back", () => {
     await expect.poll(() => asked).toBeGreaterThan(0);
     await expect(page.getByText(TURN.loading, { exact: true })).toBeVisible();
     // The module arrives meanwhile: only the stylesheet is still missing when turns are chosen again.
-    // oxlint-disable-next-line playwright/no-wait-for-timeout -- the page shows nothing when the module arrives
-    await page.waitForTimeout(500);
+    await moduleIn;
     await page.goBack();
     await press(pick, traits);
     // Pressed once more where the button was, as after a press that did nothing. From inside the page, without
