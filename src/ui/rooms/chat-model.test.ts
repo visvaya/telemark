@@ -7,7 +7,7 @@ import {
   chatRefusalText,
   chatSenderName,
   chatSpeech,
-  latestOwnLineKey,
+  rememberOwnKeys,
   newChatEntries,
   noticeText,
   settleWaitingChat,
@@ -49,23 +49,23 @@ describe("the chat of a room", () => {
 
   it("words notices and names senders, telling players of one name apart by number", () => {
     const players = [playerOf({ id: "one", name: "Ala", number: 2 }), playerOf({ id: "two", name: "Ala", number: 1 })];
-    expect(noticeText(notice("joined"), players)).toBe("Ala 2 wchodzi do pokoju.");
-    expect(noticeText(notice("left"), players)).toBe("Ala 2 wychodzi z pokoju.");
-    expect(plain(noticeText(notice("removed"), players))).toBe("Prowadzący wyrzuca: Ala 2.");
-    expect(plain(noticeText(notice("banned"), players))).toBe("Prowadzący blokuje wejście: Ala 2.");
-    expect(noticeText(notice("host"), players)).toBe("Ala 2 prowadzi teraz pokój.");
-    expect(chatSpeech(line({ id: "one", name: "Ala" }), players)).toBe("Ala 2: Cześć");
-    expect(chatSpeech(notice("joined"), players)).toBe("Ala 2 wchodzi do pokoju.");
+    expect(noticeText(notice("joined"), players)).toBe("Ala #2 wchodzi do pokoju.");
+    expect(noticeText(notice("left"), players)).toBe("Ala #2 wychodzi z pokoju.");
+    expect(plain(noticeText(notice("removed"), players))).toBe("Prowadzący wyrzuca: Ala #2.");
+    expect(plain(noticeText(notice("banned"), players))).toBe("Prowadzący blokuje wejście: Ala #2.");
+    expect(noticeText(notice("host"), players)).toBe("Ala #2 prowadzi teraz pokój.");
+    expect(chatSpeech(line({ id: "one", name: "Ala" }), players)).toBe("Ala #2: Cześć");
+    expect(chatSpeech(notice("joined"), players)).toBe("Ala #2 wchodzi do pokoju.");
   });
 
   it("hands over plain names for the chat to divide where it draws them, also in what it speaks", () => {
     const long = "Konstantynopolit";
     const players = [playerOf({ id: "one", name: long, number: 2 })];
-    expect(chatSenderName(line({ id: "one", name: long }), players)).toBe(`${long} 2`);
+    expect(chatSenderName(line({ id: "one", name: long }), players)).toBe(`${long} #2`);
     expect(chatSenderName(line({ id: "one", name: long }), players)).not.toContain("\u00ad");
-    expect(noticeText(notice("joined", long), players)).toBe(`${long} 2 wchodzi do pokoju.`);
+    expect(noticeText(notice("joined", long), players)).toBe(`${long} #2 wchodzi do pokoju.`);
     expect(noticeText(notice("joined", long), players)).not.toContain("\u00ad");
-    expect(chatSpeech(line({ id: "one", name: long }), players)).toBe(`${long} 2: Cześć`);
+    expect(chatSpeech(line({ id: "one", name: long }), players)).toBe(`${long} #2: Cześć`);
     expect(chatSpeech(notice("removed", long), players)).not.toContain("\u00ad");
   });
 
@@ -108,9 +108,9 @@ describe("the chat of a room", () => {
   });
 });
 
-const waiting = (text: string, baseOwnKey: string | null, generation = 1): WaitingChat => ({
+const waiting = (text: string, earlierKey: string | null, generation = 1): WaitingChat => ({
   text,
-  baseOwnKey,
+  earlierKeys: new Set(earlierKey === null ? [] : [earlierKey]),
   generation,
 });
 
@@ -313,9 +313,8 @@ describe("the wait for the answer to a chat line", () => {
     expect(result.draft).toBe(row.expected.draft);
   });
 
-  it("names the key of the latest own line", () => {
-    expect(latestOwnLineKey([])).toBeNull();
-    expect(latestOwnLineKey([own(1)])).toBe("me:1:10");
-    expect(latestOwnLineKey([own(1), own(2)])).toBe("me:2:20");
+  it("remembers the own lines seen, also those no longer kept", () => {
+    const first = rememberOwnKeys(new Set(), [own(1)]);
+    expect([...rememberOwnKeys(first, [own(2)])]).toEqual(["me:1:10", "me:2:20"]);
   });
 });

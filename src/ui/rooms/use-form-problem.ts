@@ -29,22 +29,39 @@ export function useFormProblem<Field extends string = never>() {
   return { problem, problemText: problem?.text ?? null, problemRef, say, clear };
 }
 
-/** The name field of a room form, its error line and the text checked as the room would check it. */
+/**
+ * The name field of a room form, its error line and the text checked as the room would check it. A form with a
+ * second field, the room's name, says what is wrong there with `say(text, "room")`; a line with no field, such as
+ * the server's answer, goes as either field changes.
+ */
 export function useNameField(savedName: string) {
-  const { problem, problemText, problemRef, say, clear } = useFormProblem();
+  const { problem, problemText, problemRef, say, clear } = useFormProblem<"name" | "room">();
   const nameRef = useRef<HTMLInputElement>(null);
   const [name, setName] = useState(savedName);
+  const clearFor = (field: "name" | "room") => {
+    if (problem === null || problem.field === null || problem.field === field) clear();
+  };
   const typeName = (text: string) => {
     setName(text);
-    clear();
+    clearFor("name");
   };
   /** The trimmed name when it may be used, or null after showing why it may not. */
   const checkedName = (): string | null => {
     const found = playerNameProblem(name);
     if (found === null) return name.trim();
-    say(found === "missing" ? ROOMS_TEXT.make.nameMissing : ROOMS_TEXT.make.badName);
+    say(found === "missing" ? ROOMS_TEXT.make.nameMissing : ROOMS_TEXT.make.badName, "name");
     nameRef.current?.focus();
     return null;
   };
-  return { name, nameRef, problem, problemText, problemRef, say, typeName, checkedName };
+  return {
+    name,
+    nameRef,
+    field: problem?.field ?? null,
+    problemText,
+    problemRef,
+    say,
+    clearFor,
+    typeName,
+    checkedName,
+  };
 }

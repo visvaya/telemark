@@ -36,8 +36,13 @@ export function MakeScreen({ savedName, initialAccess, onMake, onBack, focusOnEn
   const problemId = useId();
   const formId = useId();
   const headingId = useId();
-  const { name, nameRef, problem, problemText, problemRef, say, typeName, checkedName } = useNameField(savedName);
+  const { name, nameRef, field, problemText, problemRef, say, clearFor, typeName, checkedName } =
+    useNameField(savedName);
   const [roomName, setRoomName] = useState("");
+  const typeRoomName = (text: string) => {
+    setRoomName(text);
+    clearFor("room");
+  };
   const [access, setAccess] = useState<RoomAccess>(initialAccess);
   const [places, setPlaces] = useState<number>(ROOM.DEFAULT_PLACES);
   const [busy, setBusy] = useState(false);
@@ -48,7 +53,7 @@ export function MakeScreen({ savedName, initialAccess, onMake, onBack, focusOnEn
     if (checked === null) return;
     const readName = readRoomName(roomName);
     if (!readName.ok) {
-      say(T().make.badName);
+      say(T().make.badName, "room");
       roomNameRef.current?.focus();
       return;
     }
@@ -80,17 +85,17 @@ export function MakeScreen({ savedName, initialAccess, onMake, onBack, focusOnEn
           inputRef={nameRef}
           label={T().yourName}
           value={name}
-          invalid={problem !== null}
-          describedBy={problem === null ? undefined : problemId}
+          invalid={field === "name"}
+          describedBy={field === "name" ? problemId : undefined}
           onType={typeName}
         />
         <PlayerNameField
           inputRef={roomNameRef}
           label={T().make.roomName}
           value={roomName}
-          invalid={false}
-          describedBy={undefined}
-          onType={setRoomName}
+          invalid={field === "room"}
+          describedBy={field === "room" ? problemId : undefined}
+          onType={typeRoomName}
         />
         <AccessChoice value={access} onChange={setAccess} />
         <PlacesStepper

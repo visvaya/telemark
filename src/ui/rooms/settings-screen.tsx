@@ -46,10 +46,10 @@ export function SettingsScreen({
   const accessRef = useRef<HTMLDivElement>(null);
   const rescueFocus = useFocusRescue();
   useEntryFocus(headingRef, true);
-  const [accessChoice, setAccessChoice] = useState<AccessChoiceState>({ room: view.access, chosen: view.access });
+  const [accessChoice, setAccessChoice] = useState<AccessChoiceState>({ room: view.access, chosen: null });
   const settledChoice = settleAccessChoice(accessChoice, view.access);
   if (settledChoice !== accessChoice) setAccessChoice(settledChoice);
-  const choice = settledChoice.chosen;
+  const choice = settledChoice.chosen ?? view.access;
   const setChoice = (next: typeof view.access) => setAccessChoice((now) => ({ ...now, chosen: next }));
   const [folded, setFolded] = useState<Readonly<Record<string, boolean>>>(() => ({
     banned: isRoomFold("banned"),

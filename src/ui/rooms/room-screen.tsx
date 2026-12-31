@@ -141,6 +141,7 @@ function RoomPrimary({ view }: { view: RoomView }) {
     try {
       if (typeof navigator.share === "function") {
         await navigator.share({ url });
+        setNote(null);
         return;
       }
       await navigator.clipboard.writeText(url);
