@@ -7,7 +7,7 @@ import { createRoomLink, type RoomLink } from "../../multiplayer/room-link";
 import type { ChatLineMessage, RoomView } from "../../multiplayer/room-protocol";
 import { ROOMS_TEXT } from "../../text/ui-text";
 import { MakeScreen } from "./make-screen";
-import { RoomRoute } from "./room-route";
+import { RoomRoute, WaitingScreen } from "./room-route";
 import { markChatRulesSeen } from "./rooms-memory";
 import { mountOnFakeDom, playerOf, settled, viewOf } from "./test-support/views";
 
@@ -77,6 +77,16 @@ describe("a room that cannot be reached", () => {
     expect(trying).toContain("Łączę z pokojem");
     expect(trying).not.toContain("Kod pokoju może być błędny");
     link.close();
+  });
+});
+
+describe("a screen that waits", () => {
+  it("has its line read with the heading, as the line comes together with its status", () => {
+    const bottom = { name: "Pokój", value: "ACDEFG" };
+    const html = renderToStaticMarkup(createElement(WaitingScreen, { text: "Czekaj", bottom, onBack: nothing }));
+    const described = /<h1[^>]*aria-describedby="([^"]+)"/.exec(html)?.[1];
+    expect(described).toBeDefined();
+    expect(html).toContain(`<p id="${described}" class="note" role="status">Czekaj</p>`);
   });
 });
 
