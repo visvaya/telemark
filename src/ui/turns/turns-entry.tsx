@@ -34,7 +34,7 @@ import { ScreenFrame } from "../screen-frame";
 import { TOUCH_QUERY, useMediaQuery } from "../use-media-query";
 import { guardHeldPress } from "../held-key";
 import { useFocusReturn } from "../use-focus-return";
-import { formatExactDistance, formatPoints } from "../number-text";
+import { formatDistance, formatPoints } from "../number-text";
 import { hyphenateName } from "../name-hyphens";
 import { longestWordEm, twoLineEm } from "./name-fit";
 
@@ -275,7 +275,7 @@ function TurnFacts({ run, competitor, halfMetres }: { run: CompetitionRun; compe
         <Fact
           label={T().columns.jump(1)}
           value={
-            first.distanceM > 0 ? T().distance(formatExactDistance(first.distanceM, halfMetres)) : T().disqualifiedShort
+            first.distanceM > 0 ? T().distance(formatDistance(first.distanceM, halfMetres)) : T().disqualifiedShort
           }
         />
       )}
@@ -392,14 +392,12 @@ function ResultTable({
               rule={run.pointsRule}
               halfMetres={halfMetres}
               roundClass="contest-jump-1"
-              exact
             />
             <JumpCell
               score={row.scores[1] ?? null}
               rule={run.pointsRule}
               halfMetres={halfMetres}
               roundClass="contest-jump-2"
-              exact
             />
             <TotalCell points={row.totalPoints} rule={run.pointsRule} />
           </tr>
@@ -426,7 +424,7 @@ function TurnsResult(p: TurnsProps & { run: CompetitionRun }) {
   const longestValue =
     longest === null
       ? N().noJumps
-      : `${T().distance(formatExactDistance(longest.distanceM, p.halfMetres))}${UI_TEXT.punctuation.list}${nameOf(run, longest.competitor)}`;
+      : `${T().distance(formatDistance(longest.distanceM, p.halfMetres))}${UI_TEXT.punctuation.list}${nameOf(run, longest.competitor)}`;
   return (
     <ScreenFrame title={UI_TEXT.menu.multiplayer} bottom={{ name: N().longest, value: longestValue }}>
       <div className="turns-result">

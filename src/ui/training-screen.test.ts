@@ -209,6 +209,6 @@ describe("the computer's first hill", () => {
       records: { [second.id]: called },
       lastHillId: second.id,
     });
-    expect(shown).toContain('<span class="screen-bar-value">Hill 2 K55, 88,5 m, Ala</span>');
+    expect(shown).toContain('<span class="screen-bar-value">Hill 2 K55, 88,50 m, Ala</span>');
   });
 });

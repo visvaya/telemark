@@ -15,7 +15,7 @@ import { ContestFileButton } from "./contest-file-button";
 import { JumpCell, JumpHead, TotalCell } from "./contest-cells";
 import { PlaceHead, PlayerArrow, SkippedRow } from "./contest-parts";
 import { FlagIcon } from "./flag-icon";
-import { formatDistance, formatExactDistance, formatPoints } from "./number-text";
+import { formatDistance, formatPoints } from "./number-text";
 import { ScreenFrame } from "./screen-frame";
 import { TeamMarker } from "./team-marker";
 import { useFocusReturn } from "./use-focus-return";
@@ -28,9 +28,9 @@ const BOARD_ID = "contest-board";
 const TEAM_DETAIL_ID = "contest-team-detail";
 
 /** The record of the hill, with its holder when one was kept. */
-function recordLine({ distanceM, holder }: HillRecord, exact: boolean): string {
+function recordLine({ distanceM, holder }: HillRecord): string {
   const name = typeof holder === "number" ? T().playerName(holder) : holder;
-  return T().hillRecord((exact ? formatExactDistance : formatDistance)(distanceM, false), name);
+  return T().hillRecord(formatDistance(distanceM, false), name);
 }
 
 interface Props {
@@ -233,7 +233,6 @@ function IndividualBoard({
                   rule={run.pointsRule}
                   halfMetres={halfMetres}
                   roundClass={`contest-jump-${round}`}
-                  exact={run.settings.turns === true}
                 />
               ))}
               <TotalCell points={row.totalPoints} rule={run.pointsRule} />
@@ -656,7 +655,7 @@ export function CompetitionScreen({
   const rounds = shownRound(run);
   const roundLabel = T().round(rounds);
   const teamRoundLabel = roundJustEnded(run) ? T().afterRoundShort(rounds) : roundLabel;
-  const recordText = record === undefined ? T().noHillRecord : recordLine(record, turns);
+  const recordText = record === undefined ? T().noHillRecord : recordLine(record);
   const teamRows = team ? teamBoardRows(state) : [];
   const individualRows = team ? [] : boardRows(state);
   const canExpand =

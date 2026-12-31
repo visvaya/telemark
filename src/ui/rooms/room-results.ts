@@ -2,7 +2,7 @@ import type { PendingJump } from "../../multiplayer/room-connection";
 import type { RoomPlayerView, RoomScoreView, RoomView } from "../../multiplayer/room-protocol";
 import { ROOM } from "../../multiplayer/room-rules";
 import { ROOMS_TEXT, UI_TEXT } from "../../text/ui-text";
-import { formatExactDistance, formatPoints } from "../number-text";
+import { formatDistance, formatPoints } from "../number-text";
 import { numberedName } from "./names";
 import { playerActivityText, type PlayerActivity } from "./room-model";
 
@@ -41,7 +41,7 @@ export interface RoomResults {
 
 /** A jump as the table reads it, with a fall named. */
 function scoreText(score: RoomScoreView, halfMetres: boolean): string {
-  return UI_TEXT.replays.distance(formatExactDistance(score.distanceM, halfMetres), score.fell);
+  return UI_TEXT.replays.distance(formatDistance(score.distanceM, halfMetres), score.fell);
 }
 
 function cellOf(
@@ -57,7 +57,7 @@ function cellOf(
     return {
       kind: "score",
       text: scoreText(score, halfMetres),
-      distanceText: formatExactDistance(score.distanceM, halfMetres),
+      distanceText: formatDistance(score.distanceM, halfMetres),
       fell: score.fell,
     };
   }

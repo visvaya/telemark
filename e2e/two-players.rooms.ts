@@ -236,7 +236,7 @@ test("two players play a whole contest, with the chat and a lost connection in t
   [leader, guest].forEach((player, index) => {
     const row = table.rows.find((cells) => cells[1]?.startsWith(player.name) === true) ?? [];
     for (const [column, distance] of [first[index], second[index]].entries()) {
-      // The table keeps both digits of the hundredths and the announcement drops a zero: compared as metres.
+      // Compared as metres: the table may cut a distance to the half metre, the announcement never does.
       const cell = row[2 + column]?.match(/\d+,\d+/)?.[0];
       expect(metres(cell), `jump ${column + 1} of ${player.name}`).toBe(metres(distance));
     }
