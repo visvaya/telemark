@@ -82,16 +82,22 @@
   white-space: nowrap;
 }
 
-.challenge-attempts td:nth-child(2),
-.challenge-attempts td:nth-child(3) {
+.challenge-attempts td:nth-child(n + 2) {
   padding-right: 0;
   text-align: right;
+}
+
+.challenge-attempts td:nth-child(2) {
   white-space: normal;
   overflow-wrap: anywhere;
 }
 
-/* The narrowest phone sizes the columns by their headings. */
+/* The narrowest phone sizes the columns by their headings, in smaller letters: the best attempt's word needs the room. */
 @media (max-width: 359px) {
+  .challenge-attempts {
+    font-size: 12px;
+  }
+
   .challenge-attempts th:nth-child(n) {
     width: auto;
     white-space: nowrap;
