@@ -16,6 +16,14 @@ export function formatDistance(distanceM: number, halfMetres: boolean): string {
   return text.endsWith("0") ? text.slice(0, -1) : text;
 }
 
+/**
+ * A distance where players are compared with each other, in a room and in a game of turns: both digits of the
+ * hundredths, so that the values line up, or the half metre.
+ */
+export function formatExactDistance(distanceM: number, halfMetres: boolean): string {
+  return halfMetres ? formatDistance(distanceM, true) : formatDecimal(distanceM, 2);
+}
+
 /** Points as the player reads them: to the hundredth where they are counted so, to the tenth as DSJ2 writes them. */
 export function formatPoints(points: number, rule: PointsRule): string {
   return formatDecimal(points, rule === "centimetre" ? 2 : 1);

@@ -3,6 +3,7 @@ import type { HillChoice } from "../game/hill-choice";
 import type { ChallengeRouteScreen } from "./challenge-route";
 import type { Place } from "./competitor-edit-model";
 import type { ReplaySource } from "./jump-replay";
+import type { RoomJoinLink } from "./rooms/room-join";
 
 /** Every screen of the application. */
 export type Screen =
@@ -31,11 +32,11 @@ export type Screen =
   | ChallengeRouteScreen
   | { kind: "contest-setup"; competitionKind: CompetitionKind }
   /** The saved competition's screen: resume it, start a new one, or go back. */
-  | { kind: "contest-resume"; competitionKind: CompetitionKind }
+  | { kind: "contest-resume"; competitionKind: CompetitionKind; turns?: boolean }
   /** The question before a new competition replaces the saved one. */
-  | { kind: "contest-replace"; competitionKind: CompetitionKind }
-  /** The question before leaving a competition. */
-  | { kind: "contest-leave" }
+  | { kind: "contest-replace"; competitionKind: CompetitionKind; turns?: boolean }
+  /** The question before leaving a competition; turns names its title. */
+  | { kind: "contest-leave"; turns?: boolean }
   /** The editor of a rival or a player. */
   | { kind: "rival-edit"; place: Place }
   /** The colours of a rival or a player. */
@@ -49,4 +50,10 @@ export type Screen =
   /** The cup standings between two competitions of a world cup. */
   | { kind: "cup-standings"; teams: boolean }
   /** The end of a world cup: the podium and the final standings. */
-  | { kind: "cup-end"; teams: boolean };
+  | { kind: "cup-end"; teams: boolean }
+  /** The screens of multiplayer rooms, with a join request from a link when the page had one. */
+  | { kind: "rooms"; join?: RoomJoinLink }
+  /** The setup of turns on one device, with the part the focus goes to when opened from a finished game. */
+  | { kind: "turns-setup"; focus?: "players" | "hill" }
+  /** A game of turns on one device: the hand over before a jump, the board, or the result. */
+  | { kind: "turns" };

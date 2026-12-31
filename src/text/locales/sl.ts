@@ -134,6 +134,7 @@ export const messages: Messages = {
     navigation: "Glavni meni",
     training: "Trening",
     challenge: "Izziv dneva",
+    multiplayer: "Več igralcev",
     replays: "Posnetki",
     outfit: "Dres",
     settings: "Nastavitve",
@@ -155,6 +156,13 @@ export const messages: Messages = {
     forgetFiles: "Odstrani shranjene datoteke DSJ2 iz igre",
     notPersistent: "Brskalnik ne dovoli shranjevanja podatkov: rekordi bodo po zaprtju strani izginili.",
     replaysNotStored: "Posnetkov ni bilo mogoče shraniti: novi lahko po zaprtju strani izginejo.",
+  },
+
+  rooms: {
+    loader: {
+      waiting: "Nalagam sobe…",
+      failed: "Sob ni bilo mogoče naložiti. Ob povezavi lahko poskusiš znova.",
+    },
   },
 
   more: {

@@ -26,6 +26,9 @@ const HISTORY_SCREENS = [
   "cup-end",
   "challenge",
   "challenge-jump",
+  "rooms",
+  "turns-setup",
+  "turns",
 ] as const;
 
 export type HistoryScreen = (typeof HISTORY_SCREENS)[number];
@@ -85,7 +88,12 @@ export function backMove(
       ? { kind: "ignore" }
       : { kind: "stale", ahead: landed.depth - current.depth };
   }
-  if (current.screen === "jump" || current.screen === "contest-jump" || current.screen === "challenge-jump") {
+  if (
+    current.screen === "jump" ||
+    current.screen === "contest-jump" ||
+    current.screen === "challenge-jump" ||
+    current.screen === "rooms"
+  ) {
     return { kind: "escape", depth: landed.depth + 1 };
   }
   if (landed.depth === BASE_ENTRY.depth) return { kind: "stay" };
@@ -110,9 +118,12 @@ export function showMove(
   if (next === "replay-full" && previous === "jump") return { kind: "replace", depth };
   // The board after one of its jumps, the cup standings or the end of a cup takes their place: a back must never
   // show those screens with the run that has moved on. A step back only onto a board: a cup read from a file in the
-  // setup has the setup under it, which stays.
-  if (next === "contest" && (previous === "contest-jump" || previous === "cup-standings" || previous === "cup-end")) {
-    return below === "contest" ? { kind: "return", depth: depth - 1 } : { kind: "replace", depth };
+  // setup has the setup under it, which stays. The game of turns stands as its own board does.
+  if (
+    (next === "contest" || next === "turns") &&
+    (previous === "contest-jump" || previous === "cup-standings" || previous === "cup-end")
+  ) {
+    return below === next ? { kind: "return", depth: depth - 1 } : { kind: "replace", depth };
   }
   // Whatever follows the replace question takes its entry: a back returns to the setup under it, never to a
   // question about a save that is gone.

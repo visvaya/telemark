@@ -10,6 +10,7 @@ describe("history entries of the screens", () => {
 
   it("are read only when they name a screen at a whole depth, the one under the menu included", () => {
     expect(readHistoryState({ screen: "menu", depth: 0 })).toEqual({ screen: "menu", depth: 0 });
+    expect(readHistoryState({ screen: "rooms", depth: 1 })).toEqual({ screen: "rooms", depth: 1 });
     expect(readHistoryState({ screen: "contest-jump", depth: 3 })).toEqual({ screen: "contest-jump", depth: 3 });
     expect(readHistoryState({ screen: "more", depth: 1 })).toEqual({ screen: "more", depth: 1 });
     expect(readHistoryState({ screen: "privacy", depth: 2 })).toEqual({ screen: "privacy", depth: 2 });
@@ -42,6 +43,11 @@ describe("what the back gesture does", () => {
     expect(backMove({ screen: "challenge-jump", depth: 2 }, historyState("challenge", 1))).toEqual({
       kind: "escape",
       depth: 2,
+    });
+    // The room screens take the back gesture themselves, as leaving the room does.
+    expect(backMove({ screen: "rooms", depth: 1 }, historyState("menu", 0))).toEqual({
+      kind: "escape",
+      depth: 1,
     });
     // A step over several entries at once.
     expect(backMove({ screen: "jump", depth: 2 }, historyState("menu", 0))).toEqual({ kind: "escape", depth: 1 });
@@ -116,6 +122,11 @@ describe("how another screen changes the history", () => {
       expect(showMove(previous, "contest", 1, "menu")).toEqual({ kind: "replace", depth: 1 });
     },
   );
+
+  it("puts the game of turns back on its own entry after a jump, and replaces the jump when no entry is below", () => {
+    expect(showMove("contest-jump", "turns", 3, "turns")).toEqual({ kind: "return", depth: 2 });
+    expect(showMove("contest-jump", "turns", 1, "menu")).toEqual({ kind: "replace", depth: 1 });
+  });
 
   it.each(["challenge-jump", "jump"] as const)("goes back to the challenge it came from after a %s", (previous) => {
     expect(showMove(previous, "challenge", 2, "challenge")).toEqual({ kind: "return", depth: 1 });

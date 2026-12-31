@@ -170,9 +170,12 @@ import { isReportSenderFile } from "./error-reports.mjs";
 // Measured on 2026-12-31 at 223606 bytes of JavaScript and 252800 bytes of the compatibility bundle with the jump
 // screen and the shared parts of the screens opened to jumps and rows of other kinds, and the save keeping the setup
 // of turns; both budgets raised in the same way.
+// Measured on 2026-12-31 at 223699 bytes of JavaScript and 252897 bytes of the compatibility bundle with the history
+// and the titles of the room screens and the words the main catalogs have for them; both budgets raised in the same
+// way.
 export const DIST_BUDGETS = {
-  JS_GZIP_BUDGET_BYTES: 223_700,
-  COMPAT_JS_GZIP_BUDGET_BYTES: 252_900,
+  JS_GZIP_BUDGET_BYTES: 223_800,
+  COMPAT_JS_GZIP_BUDGET_BYTES: 253_000,
   LANGUAGE_GZIP_BUDGET_BYTES: 19_500,
   REPORT_SENDER_GZIP_BUDGET_BYTES: 21_000,
   CSS_GZIP_BUDGET_BYTES: 40_500,

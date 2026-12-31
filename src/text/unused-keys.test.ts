@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 import { parseSync } from "oxc-parser";
 import { describe, expect, it } from "vitest";
 import { messages } from "./locales/pl";
+import { rooms } from "./rooms/pl";
 
 const SRC = fileURLToPath(new URL("..", import.meta.url));
 
@@ -75,6 +76,8 @@ function catalogPaths(): { readonly leaves: Set<string>; readonly nodes: Set<str
     }
   };
   collect(messages, "");
+  // The room texts are a catalog of their own, named through ROOMS_TEXT.
+  collect(rooms, "rooms");
   return { leaves, nodes };
 }
 
@@ -111,22 +114,35 @@ function chainOf(node: Node, aliases: ReadonlyMap<string, string>): Chain | null
 }
 
 const SOURCE_IMPORT = /(?:^|\/)(?:ui-text|locales\/pl)(?:\.ts)?$/u;
+const ROOMS_IMPORT = /(?:^|\/)rooms\/pl(?:\.ts)?$/u;
 
 /** The local names of the catalog and of `UI_TEXT`, with any name that stands for a part of a catalog. */
 function localAliases(ast: Node): { readonly aliases: Map<string, string>; readonly fnAliases: Set<string> } {
   const aliases = new Map<string, string>();
   const fnAliases = new Set<string>();
   walk(ast, (node) => {
-    if (typeOf(node) !== "ImportDeclaration") return;
+    if (typeOf(node) !== "ImportDeclaration" || get(node, "importKind") === "type") return;
     const source = child(node, "source");
     const value = source === null ? undefined : get(source, "value");
-    if (typeof value !== "string" || !SOURCE_IMPORT.test(value)) return;
+    if (typeof value !== "string") return;
+    const fromText = SOURCE_IMPORT.test(value);
+    const fromRooms = ROOMS_IMPORT.test(value);
+    if (!fromText && !fromRooms) return;
     for (const specifier of childNodes(node)) {
-      if (typeOf(specifier) !== "ImportSpecifier") continue;
+      if (typeOf(specifier) !== "ImportSpecifier" || get(specifier, "importKind") === "type") continue;
       const imported = nameOf(child(specifier, "imported"));
-      if (imported !== "UI_TEXT" && imported !== "messages") continue;
+      const base = fromRooms
+        ? imported === "rooms"
+          ? "rooms"
+          : undefined
+        : imported === "ROOMS_TEXT"
+          ? "rooms"
+          : imported === "UI_TEXT" || imported === "messages"
+            ? ""
+            : undefined;
+      if (base === undefined) continue;
       const local = nameOf(child(specifier, "local"));
-      if (local !== undefined) aliases.set(local, "");
+      if (local !== undefined) aliases.set(local, base);
     }
   });
   let changed = true;
@@ -240,6 +256,9 @@ const COMPUTED: Readonly<Record<string, string>> = {
   "announcement.nextJump": "what is said for the next jump, chosen by the controls",
   "announcement.contestNext": "what is said for the next jumper, chosen by the controls",
   "hud.recordSave": "the state of saving a new record, chosen by its state",
+  "rooms.access": "who may enter a room, chosen by its kind",
+  "rooms.chat.refusal": "why a chat line was refused, chosen by its kind",
+  "rooms.endReasons": "why a room connection ended, chosen by its kind",
 };
 
 const isComputed = (path: string): boolean =>
@@ -272,6 +291,7 @@ function usedPaths(leaves: ReadonlySet<string>, nodes: ReadonlySet<string>): Set
         (type === "CallExpression" && callee !== null && typeOf(callee) === "Identifier") ||
         (type === "Identifier" && name !== undefined && fnAliases.has(name));
       const parentType = parent === null ? undefined : typeOf(parent);
+      const importBinding = parentType?.startsWith("Import") === true;
       const binding =
         type === "Identifier" &&
         ((parentType === "VariableDeclarator" && childOf(parent, "id") === node) ||
@@ -281,7 +301,13 @@ function usedPaths(leaves: ReadonlySet<string>, nodes: ReadonlySet<string>): Set
         (parentType === "ArrowFunctionExpression" && childOf(parent, "body") === node) ||
         (parentType === "VariableDeclarator" && childOf(parent, "init") === node) ||
         binding;
-      if (chain.path !== "" && chain.dynamic === null && !baseCall && !(aliasDef && nodes.has(chain.path))) {
+      if (
+        chain.path !== "" &&
+        chain.dynamic === null &&
+        !baseCall &&
+        !importBinding &&
+        !(aliasDef && nodes.has(chain.path))
+      ) {
         mark(chain.path);
       }
     });

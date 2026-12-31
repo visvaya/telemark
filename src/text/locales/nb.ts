@@ -118,6 +118,7 @@ export const messages: Messages = {
     navigation: "Hovedmeny",
     training: "Trening",
     challenge: "Dagens utfordring",
+    multiplayer: "Flerspiller",
     replays: "Repriser",
     outfit: "Drakt",
     settings: "Innstillinger",
@@ -139,6 +140,13 @@ export const messages: Messages = {
     forgetFiles: "Fjern de huskede DSJ2-filene fra spillet",
     notPersistent: "Nettleseren tillater ikke lagring av data: rekordene forsvinner når siden lukkes.",
     replaysNotStored: "Reprisene kunne ikke lagres: nye repriser kan forsvinne når siden lukkes.",
+  },
+
+  rooms: {
+    loader: {
+      waiting: "Laster rommene…",
+      failed: "Rommene kunne ikke lastes. Med en forbindelse kan du prøve igjen.",
+    },
   },
 
   more: {

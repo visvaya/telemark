@@ -1,0 +1,502 @@
+@import "./rooms-results.css";
+/*
+ * The screens of multiplayer rooms: the list, the forms, the room with its chat, the player's tools and rules.
+ *
+ * This sheet's link is put at the top of the head (load-stylesheet.ts), before the game's own styles, so a rule here
+ * that overrides a shared one needs the higher specificity: a tie goes to the shared rule.
+ */
+.rooms-stack,
+.rooms-form,
+.rooms-primary,
+.rooms-side,
+.rooms-chat,
+.rooms-more {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.rooms-stack,
+.rooms-form {
+  gap: 10px;
+}
+.rooms-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0;
+  min-width: 0;
+}
+.rooms-form .name-entry,
+.rooms-form .field {
+  width: 100%;
+}
+
+@media (min-width: 768px) {
+  /* Without the blank row over its heading the form of a new room keeps its places in an 800 px high window. */
+  .screen .rooms-form > h2 {
+    margin-top: 0;
+  }
+}
+.screen-frame .contest-name-input.rooms-chat-input {
+  width: 100%;
+}
+/* The hint has no second line: where letters at the size of the field would be cut, it is as large as fits whole. */
+.rooms-chat > form {
+  container-type: inline-size;
+}
+.screen-frame .rooms-chat-input::placeholder {
+  color: var(--tone-grey);
+  font-palette: --tone-grey;
+  /* 24px: the frame and padding of the field; 0.9: a letter of the screen font, in its own size. */
+  font-size: min(1em, (100cqi - 24px) / (var(--hint-chars, 1) * var(--hint-letter, 0.9)));
+}
+.screen-frame .rooms-chat-input:lang(ja) {
+  --hint-letter: 1.4;
+}
+.rooms-access {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  min-width: 0;
+}
+.rooms-access .field-label {
+  margin-bottom: 6px;
+}
+.rooms-access .choice-row {
+  align-items: flex-start;
+}
+.rooms-access .choice-box {
+  margin-top: 3px;
+}
+.rooms-access .row-text {
+  flex: 1 1 auto;
+  align-items: flex-start;
+  min-width: 0;
+}
+.rooms-stepper-row > span:first-child {
+  min-width: 0;
+}
+.rooms-stepper-row .stepper {
+  flex: none;
+}
+.rooms-list-head {
+  display: none;
+}
+.rooms-list,
+.rooms-players,
+.rooms-banned,
+.rooms-report-lines,
+.rooms-chat-lines {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.screen-frame .rooms-list-row {
+  display: grid;
+  /* A long state text wraps in its column instead of taking the room's name its width. */
+  grid-template-columns: minmax(0, 1fr) fit-content(42%);
+  align-content: center;
+  align-items: baseline;
+  gap: 0 12px;
+  min-height: var(--row-second-min-h);
+}
+.rooms-list-name {
+  grid-column: 1;
+  grid-row: 1;
+  min-width: 0;
+  overflow-wrap: break-word;
+  color: var(--tone-yellow);
+  font-palette: --tone-yellow;
+}
+.rooms-list-meta {
+  grid-column: 1;
+  grid-row: 2;
+  min-width: 0;
+  font-family: var(--font-screen);
+  font-size: var(--row-second-size);
+  line-height: 1.25;
+  color: var(--tone-grey);
+  font-palette: --tone-grey;
+  overflow-wrap: anywhere;
+}
+.rooms-list-end {
+  display: contents;
+}
+.rooms-list-players,
+.rooms-list-state {
+  grid-column: 2;
+  justify-self: end;
+  text-align: right;
+  font-family: var(--font-screen);
+  font-size: var(--row-second-size);
+  line-height: 1.25;
+}
+.rooms-list-players {
+  grid-row: 1;
+  color: var(--tone-white);
+  font-palette: --tone-white;
+}
+.rooms-list-state {
+  grid-row: 2;
+  color: var(--tone-grey);
+  font-palette: --tone-grey;
+}
+/* A full room takes the row's unavailable colour; its leader and hill stay grey so that they can be read. */
+.screen-frame .rooms-list-row[aria-disabled="true"] :is(.rooms-list-name, .rooms-list-players, .rooms-list-state) {
+  color: inherit;
+  font-palette: inherit;
+}
+.screen-frame .rooms-list-row[aria-disabled="true"] :is(.rooms-list-leader, .rooms-list-hill) {
+  color: var(--tone-grey);
+  font-palette: --tone-grey;
+}
+
+@media (min-width: 1280px) {
+  .rooms-list-head,
+  .screen-frame .rooms-list-row {
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr) minmax(0, 1.1fr) 128px 216px;
+    gap: 0 25px;
+  }
+  .rooms-list-head {
+    display: grid;
+    box-sizing: border-box;
+    width: calc(100% + 2 * var(--row-outset));
+    margin: 0 calc(-1 * var(--row-outset));
+    padding: 4px calc(var(--row-pad) + var(--cursor-frame));
+    border-bottom: var(--cursor-frame) solid var(--tone-orange);
+    font-family: var(--font-screen);
+    font-size: var(--row-second-size);
+    line-height: 1.25;
+    color: var(--tone-orange);
+    font-palette: --tone-orange;
+  }
+  .screen-frame .rooms-list-row {
+    min-height: var(--row-min-h);
+  }
+  .rooms-list-meta {
+    display: contents;
+  }
+  .rooms-list-comma {
+    display: none;
+  }
+  .rooms-list-name,
+  .rooms-list-leader,
+  .rooms-list-hill,
+  .rooms-list-players,
+  .rooms-list-state {
+    grid-area: auto;
+    justify-self: start;
+    min-width: 0;
+    text-align: left;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: inherit;
+    overflow-wrap: break-word;
+  }
+  .rooms-list-leader,
+  .rooms-list-hill {
+    color: var(--tone-white);
+    font-palette: --tone-white;
+  }
+}
+/* On a phone the hill takes its own line, so no line under a long name starts with the comma. */
+@media (max-width: 479px) {
+  .rooms-list-leader {
+    display: block;
+  }
+  .rooms-list-comma {
+    display: none;
+  }
+}
+@media (max-width: 359px) {
+  .screen-frame .rooms-list-row {
+    column-gap: 20px;
+  }
+}
+.rooms-layout {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.rooms-primary {
+  gap: 8px;
+}
+.rooms-side {
+  gap: 4px;
+}
+/* The lists stand right under their headings. */
+.rooms-side .settings-group {
+  gap: 0;
+}
+/* An empty live region stays for screen readers and takes no gap of the column. */
+.rooms-primary > [role="status"]:empty,
+.rooms-chat > [role="status"]:empty {
+  position: absolute;
+}
+.rooms-more {
+  gap: 0;
+}
+.rooms-room-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0;
+  min-width: 0;
+}
+
+@media (min-width: 768px) and (min-height: 600px) {
+  .rooms-room-actions {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 40px;
+  }
+  .rooms-room-actions > .row {
+    width: auto;
+    margin-inline: calc(-1 * var(--row-outset)) 0;
+  }
+  .rooms-actions.rooms-list-actions {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 40px;
+  }
+  .rooms-actions.rooms-list-actions > .row {
+    width: auto;
+    margin-inline: calc(-1 * var(--row-outset)) 0;
+  }
+  .rooms-actions.rooms-list-actions > :last-child {
+    margin-left: auto;
+  }
+}
+
+/* Two columns only where each still holds a name of the longest length on two lines beside its state. */
+@media (min-width: 1100px) and (min-height: 600px) {
+  .rooms-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas:
+      "primary side"
+      "more side";
+    column-gap: 64px;
+    align-items: start;
+  }
+  .rooms-primary {
+    grid-area: primary;
+  }
+  .rooms-side {
+    grid-area: side;
+  }
+  .rooms-more {
+    grid-area: more;
+  }
+}
+.rooms-code-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.rooms-code {
+  margin: 0 0 8px;
+  font-family: var(--font-screen);
+  font-size: min(48px, calc((100vw - 2 * var(--content-edge)) / 4.8));
+  font-weight: 400;
+  line-height: 1.1;
+  color: var(--tone-white);
+  font-palette: --tone-white;
+  overflow-wrap: anywhere;
+}
+
+@media (min-width: 768px) {
+  .rooms-code {
+    font-size: min(80px, calc((100vw - 176px) / 9.6));
+    line-height: 1.15;
+  }
+}
+.rooms-chat-lines {
+  gap: 7px;
+  margin: 0 0 8px;
+}
+.rooms-chat-lines:empty {
+  display: none;
+}
+.rooms-chat-line {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: var(--body-size);
+  line-height: 1.35;
+  color: var(--tone-white);
+  overflow-wrap: anywhere;
+}
+.rooms-chat-sender,
+.rooms-chat-notice {
+  color: var(--tone-grey);
+  font-palette: --tone-grey;
+}
+.screen-frame .contest-entry > span.row.rooms-player-own {
+  color: var(--tone-cyan);
+  font-palette: --tone-cyan;
+}
+/* The state shares the name's first line; where the name would be left too little, the state goes under it. */
+.screen-frame .rooms-players .row {
+  flex-wrap: wrap;
+  align-content: center;
+  align-items: baseline;
+  min-height: 44px;
+}
+.screen-frame .rooms-players .contest-entry-open {
+  margin: 0 calc(-1 * var(--row-outset));
+}
+/* The name takes what the state leaves; a long state wraps beside it instead of dropping under it. */
+.screen-frame .rooms-players .row > .row-main {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 5em;
+}
+.screen-frame .rooms-players .row-value {
+  max-width: max(45%, 8.5em);
+  color: var(--tone-grey);
+  font-palette: --tone-grey;
+}
+.rooms-players .contest-entry > span.row {
+  cursor: default;
+}
+/* A row that only tells: not the look or the pointer of something to press, which is yellow. */
+.screen-frame .row:is(.rooms-readonly-row, .rooms-stepper-row) {
+  color: var(--tone-white);
+  font-palette: --tone-white;
+  cursor: default;
+}
+.rooms-report-text,
+.rooms-contact {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.rooms-chat {
+  gap: 4px;
+}
+
+/* The jump of a room: the plate of the others over the picture, and nothing else added to the jump screen. */
+.live-plate {
+  position: absolute;
+  left: var(--plate-left, 2%);
+  top: var(--plate-top, 8%);
+  z-index: 1;
+  box-sizing: border-box;
+  /* A window of 820 px has room for the longest name beside the longest state. */
+  max-width: min(52%, 28em);
+  margin: 0;
+  padding: 6px 9px;
+  list-style: none;
+  background: var(--plate-bg);
+  display: grid;
+  /* The name gives way first and keeps room for six letters and the ellipsis; the state is never cut. */
+  grid-template-columns: minmax(8ch, 1fr) auto;
+  gap: 4px 16px;
+  font-family: var(--font-screen);
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 1.25;
+  color: var(--tone-white);
+  font-palette: --tone-white;
+  pointer-events: none;
+  user-select: none;
+}
+.live-plate-row {
+  display: contents;
+}
+/* The words for the time to start are longer than most names: they take both columns. */
+.live-plate-time {
+  display: flex;
+  grid-column: 1 / -1;
+  justify-content: space-between;
+  column-gap: 9px;
+}
+.live-plate-name {
+  min-width: 0;
+  /* The box that cuts a long name is taller than its line, for the marks over letters; the row is not. */
+  margin-block: -2px;
+  padding-block: 2px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-transform: uppercase;
+  color: var(--tone-white);
+}
+.live-plate-state {
+  text-align: right;
+  white-space: nowrap;
+  color: var(--tone-grey);
+  font-palette: --tone-grey;
+}
+/*
+ * A short window has sky for the plate only beside the start light: under the hill name it would lie on the inrun.
+ * It leaves the screen while the jumper is in the air (until the jump ends, also by a fall), and while a note is written
+ * across the top.
+ */
+@media (max-height: 600px) {
+  .jump-picture .live-plate {
+    left: auto;
+    right: 16%;
+    top: 2%;
+    row-gap: 0;
+    padding-block: 4px;
+    line-height: 1.1;
+  }
+  .game.in-flight:not(.result) .jump-picture .live-plate {
+    display: none;
+  }
+  @supports selector(:has(*)) {
+    .game:has(.screen-note:not(:empty)) .jump-picture .live-plate {
+      display: none;
+    }
+  }
+}
+/* A narrow upright window without touch zones: the picture is too small for the plate, which goes under it. */
+@media (max-width: 600px) and (orientation: portrait) {
+  .jump-picture .live-plate {
+    position: fixed;
+    top: auto;
+    right: calc(9px + var(--safe-right));
+    bottom: calc(8px + var(--safe-bottom));
+    left: calc(9px + var(--safe-left));
+    max-width: none;
+  }
+}
+.screen-notes .live-plate {
+  position: static;
+  width: 100%;
+  max-width: 100%;
+  margin: 0 0 4px;
+  padding: 4px 9px;
+  row-gap: 0;
+  line-height: 1.1;
+}
+/* Where the whole screen is the touch zone, the notes stand at the bottom and the free strip is under the pause button. */
+@media (orientation: portrait) {
+  .game.wide .screen-notes .live-plate {
+    position: fixed;
+    top: calc(60px + var(--safe-top));
+    right: calc(9px + var(--safe-right));
+    left: calc(9px + var(--safe-left));
+    width: auto;
+  }
+}
+/* On the shortest phones a full plate leaves the pads their words. */
+@media (max-height: 600px) {
+  .screen-notes .live-plate {
+    margin: 0;
+    padding-block: 2px;
+  }
+}
+/* In the air the pads and their notes need the height of a short phone. */
+@media (max-height: 700px) {
+  .game.in-flight:not(.result) .screen-notes .live-plate {
+    display: none;
+  }
+}

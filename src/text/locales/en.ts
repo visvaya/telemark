@@ -132,6 +132,7 @@ export const messages: Messages = {
     navigation: "Main menu",
     training: "Training",
     challenge: "Daily challenge",
+    multiplayer: "Multiplayer",
     replays: "Replays",
     outfit: "Outfit",
     settings: "Settings",
@@ -154,6 +155,13 @@ export const messages: Messages = {
     forgetFiles: "Remove remembered DSJ2 files from the game",
     notPersistent: "The browser does not allow data to be saved: records will be lost when the page is closed.",
     replaysNotStored: "The replays could not be saved: new ones may be lost when the page is closed.",
+  },
+
+  rooms: {
+    loader: {
+      waiting: "Loading the rooms…",
+      failed: "The rooms could not be loaded. With a connection you can try again.",
+    },
   },
 
   more: {

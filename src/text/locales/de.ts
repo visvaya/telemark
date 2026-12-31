@@ -122,6 +122,7 @@ export const messages: Messages = {
     navigation: "Hauptmenü",
     training: "Training",
     challenge: "Tägliche Heraus\u00adforde\u00adrung",
+    multiplayer: "Mehrspieler",
     replays: "Wieder\u00adholun\u00adgen",
     outfit: "Outfit",
     settings: "Ein\u00adstel\u00adlungen",
@@ -145,6 +146,13 @@ export const messages: Messages = {
     notPersistent: "Der Browser lässt kein Speichern zu: Rekorde verschwinden beim Schließen der Seite.",
     replaysNotStored:
       "Die Wiederholungen ließen sich nicht speichern: Neue können beim Schließen der Seite verschwinden.",
+  },
+
+  rooms: {
+    loader: {
+      waiting: "Räume werden geladen…",
+      failed: "Die Räume konnten nicht geladen werden. Mit einer Verbindung kannst du es noch einmal versuchen.",
+    },
   },
 
   more: {

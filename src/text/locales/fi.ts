@@ -123,6 +123,7 @@ export const messages: Messages = {
     navigation: "Päävalikko",
     training: "Harjoittelu",
     challenge: "Päivän haaste",
+    multiplayer: "Moninpeli",
     replays: "Uusinnat",
     outfit: "Asu",
     settings: "Asetukset",
@@ -144,6 +145,13 @@ export const messages: Messages = {
     forgetFiles: "Poista tallennetut DSJ2-tiedostot pelistä",
     notPersistent: "Selain ei anna tallentaa tietoja: ennätykset häviävät, kun sivu suljetaan.",
     replaysNotStored: "Uusintojen tallennus ei onnistunut: uudet voivat hävitä, kun sivu suljetaan.",
+  },
+
+  rooms: {
+    loader: {
+      waiting: "Ladataan huoneita…",
+      failed: "Huoneita ei saatu ladattua. Yhteyden kanssa voit yrittää uudelleen.",
+    },
   },
 
   more: {

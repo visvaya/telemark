@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { messages as en } from "../text/locales/en";
 import { messages as pl } from "../text/locales/pl";
 import { setTexts } from "../text/ui-text";
-import { formatDecimal, formatDistance, formatPoints, formatSize } from "./number-text";
+import { formatDecimal, formatDistance, formatExactDistance, formatPoints, formatSize } from "./number-text";
 
 describe("numbers as the player reads them", () => {
   afterEach(() => {
@@ -37,6 +37,12 @@ describe("numbers as the player reads them", () => {
     expect(formatDistance(100.5, false)).toBe("100,5");
     expect(formatDistance(100, false)).toBe("100,0");
     expect(formatDistance(95.09999847412109, false)).toBe("95,1");
+  });
+
+  it("keep both digits of the hundredths where players are compared, and one for the half metre", () => {
+    expect(formatExactDistance(95, false)).toBe("95,00");
+    expect(formatExactDistance(100.5, false)).toBe("100,50");
+    expect(formatExactDistance(100.99, true)).toBe("100,5");
   });
 
   it("give a distance in half metres, cut down as the points are, when asked for", () => {

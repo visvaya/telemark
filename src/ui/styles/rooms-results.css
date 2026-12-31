@@ -1,0 +1,295 @@
+/* The screens after a jump of a room: the wait with its table, the time between rounds and the end. */
+.rooms-layout.rooms-layout-stage,
+.rooms-layout.rooms-layout-stage .rooms-primary,
+.rooms-layout.rooms-layout-stage .rooms-side {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.rooms-layout.rooms-layout-stage {
+  gap: var(--screen-gap);
+}
+.rooms-layout.rooms-layout-stage .rooms-primary {
+  gap: 10px;
+}
+@media (min-width: 1280px) {
+  .rooms-layout.rooms-layout-stage {
+    display: grid;
+    /* The table needs the width; the chat keeps enough for its field. */
+    grid-template-columns: minmax(0, 1fr) 320px;
+    grid-template-areas: "primary side";
+    column-gap: 24px;
+    align-items: start;
+  }
+  .rooms-layout.rooms-layout-stage .rooms-primary {
+    grid-area: primary;
+  }
+  .rooms-layout.rooms-layout-stage .rooms-side {
+    grid-area: side;
+  }
+}
+.rooms-players-host {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.rooms-players-host:empty {
+  display: none;
+}
+.screen .rooms-stage-title {
+  margin: 8px 0 0;
+  padding: 0 0 4px;
+  border-bottom: var(--rule-line) solid var(--tone-orange);
+  font-family: var(--font-screen);
+  font-size: var(--row-second-size);
+  font-weight: 400;
+  line-height: 1.25;
+  color: var(--tone-orange);
+  font-palette: --tone-orange;
+}
+.rooms-own,
+.rooms-stage-actions,
+.rooms-winner-block {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.rooms-own-label,
+.rooms-winner-label {
+  margin: 0;
+  font-family: var(--font-screen);
+  font-size: var(--row-second-size);
+  font-weight: 400;
+  line-height: 1.25;
+  color: var(--tone-grey);
+  font-palette: --tone-grey;
+}
+.rooms-own-distance {
+  margin: 0 0 4px;
+  font-family: var(--font-screen);
+  font-size: 48px;
+  font-weight: 400;
+  line-height: 1.25;
+  color: var(--tone-white);
+  font-palette: --tone-white;
+  overflow-wrap: normal;
+}
+.screen h2.rooms-winner {
+  margin: 0;
+  font-family: var(--font-screen);
+  font-size: 48px;
+  font-weight: 400;
+  line-height: 1.25;
+  color: var(--tone-white);
+  font-palette: --tone-white;
+  overflow-wrap: break-word;
+}
+.rooms-jumping {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.rooms-jumping-list {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.rooms-jumping-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+  border-bottom: 1px solid var(--line);
+  font-family: var(--font-screen);
+  font-size: var(--row-second-size);
+  font-weight: 400;
+  line-height: 1.25;
+  color: var(--tone-white);
+  font-palette: --tone-white;
+}
+.rooms-jumping-state {
+  flex: none;
+  max-width: 50%;
+  text-align: right;
+  overflow-wrap: anywhere;
+  color: var(--tone-grey);
+  font-palette: --tone-grey;
+}
+.rooms-table-name {
+  display: inline-flex;
+  align-items: center;
+  vertical-align: middle;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 44px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  font-palette: inherit;
+  text-align: left;
+  overflow-wrap: normal;
+}
+/*
+ * A word of a name moves to the next line whole; only one that no line holds is divided. It hangs from the top of its
+ * line, so what stands beside the name keeps to the name's first line.
+ */
+.rooms-word {
+  display: inline-block;
+  vertical-align: top;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.rooms-table-open {
+  cursor: pointer;
+  color: var(--tone-yellow);
+  font-palette: --tone-yellow;
+}
+.rooms-table-open:focus-visible {
+  outline: var(--cursor-frame) solid var(--tone-cursor);
+  outline-offset: 2px;
+}
+.rooms-table-away {
+  color: var(--tone-grey);
+  font-palette: --tone-grey;
+}
+.contest-table.rooms-table .contest-jump,
+.contest-table.rooms-table .contest-total {
+  text-align: right;
+}
+.contest-table.rooms-table .contest-name {
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+@media (min-width: 768px) {
+  .rooms-own-distance,
+  .screen h2.rooms-winner {
+    font-size: 80px;
+  }
+}
+/* Beside the chat two distances with a fall each leave a name its room only with these sizes. */
+@media (min-width: 1280px) {
+  .contest-table.rooms-table.rounds-2 {
+    font-size: 20px;
+  }
+  .contest-table.rooms-table.rounds-2 th.contest-place {
+    width: 6%;
+  }
+  .contest-table.rooms-table.rounds-2 th.contest-total {
+    width: 12%;
+  }
+}
+/* Two jumps with a fall each would read as one run of words. */
+@media (min-width: 1100px) {
+  .contest-table.rooms-table.rounds-2 .contest-jump-2 {
+    padding-left: 16px;
+  }
+}
+@media (max-width: 1099px) {
+  .contest-table.rooms-table tr {
+    column-gap: 16px;
+  }
+  .contest-table.rooms-table tbody .contest-place,
+  .contest-table.rooms-table tbody .contest-name {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+  }
+  .contest-table.rooms-table tbody .contest-place {
+    position: relative;
+  }
+  .contest-table.rooms-table tbody .contest-name .rooms-table-name {
+    min-height: 0;
+  }
+}
+@media (max-width: 359px) {
+  .rooms-own-distance,
+  .screen h2.rooms-winner {
+    font-size: 40px;
+  }
+}
+/* A tablet has room for the place, the name, both jumps and the points on one line. */
+@media (min-width: 820px) and (max-width: 1099px) {
+  .contest-table.rooms-table.rounds-2 tr {
+    /* A jump column holds the longest distance with a fall beside it. */
+    grid-template-columns: var(--place-col) minmax(0, 1fr) 11.5em 11.5em var(--total-col);
+    align-items: center;
+  }
+  .contest-table.rooms-table.rounds-2 :is(.contest-place, .contest-name, .contest-jump, .contest-total) {
+    grid-row: 1;
+  }
+  .contest-table.rooms-table.rounds-2 .contest-name {
+    grid-column: 2;
+  }
+  .contest-table.rooms-table.rounds-2 .contest-jump-1 {
+    grid-column: 3;
+  }
+  .contest-table.rooms-table.rounds-2 .contest-jump-2 {
+    grid-column: 4;
+  }
+  .contest-table.rooms-table.rounds-2 .contest-total {
+    grid-column: 5;
+  }
+}
+/* A narrow phone puts the points on the line of the name and each jump on a whole line of its own below. */
+@media (max-width: 479px) {
+  .contest-table.rooms-table {
+    --place-col: 32px;
+  }
+  /* The points take what they need, so the name gets the rest; their heading is wider than they are. */
+  .contest-table.rooms-table:is(.rounds-1, .rounds-2) tr {
+    grid-template-columns: var(--place-col) minmax(0, 1fr) auto;
+  }
+  .contest-table.rooms-table .contest-name {
+    grid-column: 2;
+  }
+  .contest-table.rooms-table .contest-total {
+    grid-column: 3;
+    grid-row: 1;
+  }
+  .contest-table.rooms-table tbody .contest-total {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    min-height: 44px;
+  }
+  .contest-table.rooms-table .contest-jump-1 {
+    grid-column: 2 / -1;
+    grid-row: 2;
+  }
+  .contest-table.rooms-table .contest-jump-2 {
+    grid-column: 2 / -1;
+    grid-row: 3;
+  }
+  /* Out of sight and still a header, so that the screen reader counts as many as the cells. */
+  .contest-table.rooms-table.rounds-2 thead .contest-jump-2 {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .contest-table.rooms-table.rounds-2 thead .contest-jump-label {
+    display: none;
+  }
+  .contest-table.rooms-table.rounds-2 thead .contest-jump-1 .contest-jumps-label {
+    display: inline;
+  }
+  .contest-table.rooms-table.rounds-2 .contest-unit {
+    display: none;
+  }
+}
+@media (forced-colors: active) {
+  .contest-table.rooms-table thead tr {
+    border-bottom-color: CanvasText;
+  }
+  .rooms-table-open:focus-visible {
+    outline-color: Highlight;
+  }
+}
