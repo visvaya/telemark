@@ -174,6 +174,14 @@ test("the screen of turns that still loads has its line read with the heading", 
   await expect(heading(page, pl.menu.multiplayer)).toHaveAccessibleDescription(pl.turns.loading);
 });
 
+test("the screen of rooms that still loads has its line read with the heading", async ({ page, traits }) => {
+  // The screens of rooms are never answered for, so the frame that waits for them stays.
+  await page.route("**/assets/rooms-entry*", () => undefined);
+  await openMenu(page);
+  await press(button(page, pl.menu.multiplayer), traits);
+  await expect(heading(page, pl.menu.multiplayer)).toHaveAccessibleDescription(pl.rooms.loader.waiting);
+});
+
 test("the focus on the heading after a jump tells the own distance, then the own row", async ({ page, traits }) => {
   const world = roomWorld();
   const room = ownStageRoom(world, {

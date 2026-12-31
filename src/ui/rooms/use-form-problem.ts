@@ -10,7 +10,7 @@ interface ProblemState<Field extends string> {
 
 /**
  * The line under a form that says what went wrong, focused as it appears, and cleared when its field changes.
- * `field` names the field the problem is about, or null when the form has one field.
+ * `field` names the field the problem is about; it is null when none is named, as for an answer of the server.
  */
 export function useFormProblem<Field extends string = never>() {
   const problemRef = useRef<HTMLParagraphElement>(null);

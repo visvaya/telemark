@@ -58,7 +58,7 @@ const markGate = (now: OwnJump | null, plan: JumpPlan): OwnJump | null => {
   return same === null ? now : { ...same, leftGate: true };
 };
 
-/** The player's own name in the picture, whose letters have no "#"; there nobody else's name stands beside it. */
+/** The player's own name as the picture draws it, whose letters have no "#"; the plate never lists the player. */
 const pictureName = ({ name, number }: RoomPlayerView): string => (number > 1 ? `${name} ${number}` : name);
 
 /** The view the jump screen of the room gets: its hooks, the player's name, the menu exit and the plate. */
