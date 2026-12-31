@@ -60,8 +60,8 @@ const contestOfSave = (save: unknown): unknown => {
   return contest;
 };
 
-/** Keeps an ordinary competition through the leaving question, then opens turns and its replace question. */
-async function keepOrdinaryAndAskToReplace(page: Page, traits: DeviceTraits): Promise<void> {
+/** Keeps an ordinary competition through the leaving question and ends in the main menu. */
+async function keepOrdinary(page: Page, traits: DeviceTraits): Promise<void> {
   await openMenu(page);
   await openCompetitionSetup(page, traits);
   await press(button(page, TEXT.contestStart), traits);
@@ -69,11 +69,42 @@ async function keepOrdinaryAndAskToReplace(page: Page, traits: DeviceTraits): Pr
   await press(button(page, TEXT.contestAbandon), traits);
   await press(page.getByRole("button", { name: new RegExp(`^${pl.competition.abandonLeave}`) }), traits);
   await expect(keptLines(page)).toHaveCount(1);
+}
+
+/** Opens turns over a kept game and its replace question. */
+async function askToReplaceFromTurns(page: Page, traits: DeviceTraits): Promise<void> {
   await openMultiplayer(page, traits);
   await press(page.getByRole("button", { name: pl.rooms.mode.turnsPick, exact: true }), traits);
   await expect(startButton(page)).toBeVisible();
   await press(startButton(page), traits);
   await expect(page.getByRole("heading", { name: pl.competition.replaceTitle, level: 2 })).toBeVisible();
+}
+
+async function keepOrdinaryAndAskToReplace(page: Page, traits: DeviceTraits): Promise<void> {
+  await keepOrdinary(page, traits);
+  await askToReplaceFromTurns(page, traits);
+}
+
+/** Puts the kept game on a hill of the original, which this device has not loaded, so it cannot be resumed. */
+async function moveKeptGameToMissingHill(page: Page): Promise<void> {
+  await page.evaluate(
+    ({ key, hills }) => {
+      const stored = String(localStorage.getItem(key));
+      localStorage.setItem(
+        key,
+        hills.reduce((now, id) => now.replaceAll(`"${id}"`, '"dsj-2"'), stored),
+      );
+    },
+    { key: SAVE_KEY, hills: OWN_HILLS.map((hill) => hill.id) },
+  );
+  await reloadGame(page);
+}
+
+/** Goes back to the kept game from the question of turns and asks its resume screen for a new one. */
+async function newGameInsteadOfTheKept(page: Page, traits: DeviceTraits): Promise<void> {
+  await askToReplaceFromTurns(page, traits);
+  await press(page.getByRole("button", { name: new RegExp(`^${pl.competition.replaceNo}`) }), traits);
+  await press(page.getByRole("button", { name: new RegExp(`^${pl.competition.newCompetition}`) }), traits);
 }
 
 test("two people play two rounds, see the result and rematch with a changed name", async ({ page, traits }) => {
@@ -399,24 +430,29 @@ async function atKeptFinishedGame(page: Page, traits: DeviceTraits) {
 test("a new game from the resume screen of a game of turns opens the setup of turns", async ({ page, traits }) => {
   await openMenu(page);
   await keepTurnsContest(page, turnsContest("between"));
-  // The same game on a hill of the original, which this device has not loaded.
-  await page.evaluate(
-    ({ key, hills }) => {
-      const stored = String(localStorage.getItem(key));
-      localStorage.setItem(
-        key,
-        hills.reduce((now, id) => now.replaceAll(`"${id}"`, '"dsj-2"'), stored),
-      );
-    },
-    { key: SAVE_KEY, hills: OWN_HILLS.map((hill) => hill.id) },
-  );
-  await reloadGame(page);
-  await openMultiplayer(page, traits);
-  await press(page.getByRole("button", { name: pl.rooms.mode.turnsPick }), traits);
-  await press(startButton(page), traits);
-  await press(page.getByRole("button", { name: new RegExp(`^${pl.competition.replaceNo}`) }), traits);
-  await press(page.getByRole("button", { name: new RegExp(`^${pl.competition.newCompetition}`) }), traits);
+  await moveKeptGameToMissingHill(page);
+  await newGameInsteadOfTheKept(page, traits);
   await expect(startButton(page)).toBeVisible();
+});
+
+test("a new game asked for from turns opens their setup, also over a kept ordinary competition", async ({
+  page,
+  traits,
+}) => {
+  await keepOrdinary(page, traits);
+  await moveKeptGameToMissingHill(page);
+  await newGameInsteadOfTheKept(page, traits);
+  await expect(startButton(page)).toBeVisible();
+});
+
+test("a new game asked for from the menu opens the ordinary setup, also over a kept game of turns", async ({
+  page,
+  traits,
+}) => {
+  await openMenu(page);
+  await keepTurnsContest(page, turnsContest("between"));
+  await openSetupAcrossKept(page, traits, "individual");
+  await expect(button(page, TEXT.contestStart)).toBeVisible();
 });
 
 test("every way out of a resumed result removes the finished game", async ({ page, traits }) => {

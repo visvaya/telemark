@@ -14,6 +14,7 @@ import { ContestLeaveScreen, ContestReplaceScreen, ContestResumeScreen } from ".
 import type { SetupFolds } from "./setup-parts";
 import { TeamEditScreen } from "./team-edit-screen";
 import type { HistoryScreen } from "./back-history";
+import type { ResumeScreen } from "./use-contest-flow";
 
 /** What the screens added by the redesigned setup take from the application. */
 export interface ExtraContext {
@@ -31,7 +32,7 @@ export interface ExtraContext {
   askLeave: (returnScreen?: HistoryScreen, returnId?: string, turns?: boolean) => void;
   askReplace: (kind: CompetitionKind, go: () => void, turns?: boolean) => void;
   confirmReplace: () => void;
-  keepSaved: (kind: CompetitionKind, turns?: boolean) => void;
+  keepSaved: (kind: CompetitionKind, turns?: boolean, fromTurns?: boolean) => void;
   openPlayerEdit: (slot: number, returnScreen?: "contest-setup" | "turns-setup") => void;
   openRivalEdit: (slot: number) => void;
   openTeamEdit: (slot: number) => void;
@@ -85,7 +86,7 @@ function StepBack({ onBack }: { onBack: () => void }): null {
   return null;
 }
 
-function resumeScreen(screen: Extract<Screen, { kind: "contest-resume" }>, c: ExtraContext): ReactElement | null {
+function resumeScreen(screen: ResumeScreen, c: ExtraContext): ReactElement | null {
   const kind = screen.competitionKind;
   const saved = c.save.contests[kind];
   if (saved === null) return <StepBack onBack={c.back} />;
@@ -95,9 +96,11 @@ function resumeScreen(screen: Extract<Screen, { kind: "contest-resume" }>, c: Ex
       saved={saved}
       hills={c.hills}
       onResume={() => c.resumeKept(kind)}
-      // A game of turns that could not be resumed stays in its own mode.
+      // The player's way here decides, not the kept game, which may be of the other mode.
       onNew={() =>
-        c.navigate(screen.turns === true ? { kind: "turns-setup" } : { kind: "contest-setup", competitionKind: kind })
+        c.navigate(
+          screen.fromTurns === true ? { kind: "turns-setup" } : { kind: "contest-setup", competitionKind: kind },
+        )
       }
       onBack={c.back}
       focusOnEntry={c.navigated}
@@ -117,7 +120,7 @@ function replaceScreen(screen: Extract<Screen, { kind: "contest-replace" }>, c: 
       kept={kept}
       where={where}
       onConfirm={c.confirmReplace}
-      onSaved={() => c.keepSaved(kind, saved?.settings.turns === true)}
+      onSaved={() => c.keepSaved(kind, saved?.settings.turns === true, screen.turns === true)}
       onBack={c.back}
       focusOnEntry={c.navigated}
       saveKept={c.saveKept}

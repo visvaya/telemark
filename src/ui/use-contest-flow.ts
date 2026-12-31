@@ -4,6 +4,9 @@ import type { Screen } from "./app-screen";
 import type { HistoryScreen } from "./back-history";
 import type { Place } from "./competitor-edit-model";
 
+/** The resume screen, with whether the setup of turns asked the question that led to it. */
+export type ResumeScreen = Extract<Screen, { kind: "contest-resume" }> & { fromTurns?: boolean };
+
 /**
  * What the screens of a competition do besides showing it: go to another screen, ask before replacing a saved
  * competition, ask before leaving, open the editors, and keep the place of the focus across an editor.
@@ -34,11 +37,17 @@ export function useContestFlow(show: (next: Screen) => void, resumeKept: (kind: 
     setReturnFocus({});
     pending?.go();
   };
-  const keepSaved = (kind: CompetitionKind, turns = false) => {
+  const keepSaved = (kind: CompetitionKind, turns = false, fromTurns = false) => {
     pendingReplace.current = null;
     setReturnFocus({});
     if (resumeKept(kind) !== null) {
-      show({ kind: "contest-resume", competitionKind: kind, ...(turns ? { turns: true } : {}) });
+      const next: ResumeScreen = {
+        kind: "contest-resume",
+        competitionKind: kind,
+        ...(turns ? { turns: true } : {}),
+        ...(fromTurns ? { fromTurns: true } : {}),
+      };
+      show(next);
     }
   };
   const openPlayerEdit = (slot: number, returnScreen: "contest-setup" | "turns-setup" = "contest-setup") => {
