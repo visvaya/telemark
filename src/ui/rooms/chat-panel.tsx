@@ -115,7 +115,10 @@ export function ChatPanel({ view, chat, hidden, refusal, draft, onDraft, onSend,
       <button type="button" className="row pixel-button small-button rooms-chat-rules" onClick={onOpenRules}>
         {T().rules}
       </button>
-      <div role="status">{refusal !== null && <p className="note error">{chatRefusalText(refusal)}</p>}</div>
+      {/* While the field is away its note says why, so a refusal of the last line would only repeat it. */}
+      <div role="status">
+        {blocked === null && refusal !== null && <p className="note error">{chatRefusalText(refusal)}</p>}
+      </div>
     </div>
   );
 }

@@ -367,6 +367,8 @@ describe("the capture of the mouse during a jump", () => {
     const t = watchedPicture();
     requestMouseCapture(t.canvas);
     page.document.dispatchEvent(new Event("pointerlockerror"));
+    // The refused request must not stay open: this change would then read as a capture taken back.
+    page.document.dispatchEvent(new Event("pointerlockchange"));
     captureElsewhere();
     expect(t.calls).toEqual({ menu: 0, interrupted: 0 });
     t.watch.dispose();

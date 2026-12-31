@@ -421,6 +421,13 @@
 .live-plate-time .live-plate-state {
   min-width: 4ch;
 }
+.live-plate-who {
+  display: flex;
+  min-width: 0;
+}
+.live-plate-number {
+  white-space: pre;
+}
 .live-plate-name {
   min-width: 0;
   /* The box that cuts a long name is taller than its line, for the marks over letters; the row is not. */
@@ -448,6 +455,8 @@
     left: auto;
     right: 16%;
     top: 2%;
+    /* The longest states, which are never cut, need this much on the smallest of these windows. */
+    max-width: min(55%, 28em);
     row-gap: 0;
     padding-block: 4px;
     line-height: 1.1;

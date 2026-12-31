@@ -19,6 +19,7 @@ function keptRules(first: PointsRule, next: PointsRule): PointsRule[] {
       () => undefined,
       DEFAULT_SETTINGS.outfit,
       (_kind, saved) => saved && kept.push(saved.pointsRule),
+      () => undefined,
     );
     if (step === 0) {
       step = 1;

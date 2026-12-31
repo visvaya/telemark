@@ -94,7 +94,7 @@ export const rooms: RoomsMessages = {
     start: "Začínáme",
     readyName: "Připraveno",
     readyCount: (ready, total) => `Připraveno ${ready} z ${total}`,
-    readyCheck: "Můžeme začít",
+    readyCheck: "Můžu začít",
     connecting: "Připojuji se k místnosti…",
     reconnecting: "Bez spojení. Připojuji se znovu…",
     reconnected: "Spojení je zpět.",
@@ -180,7 +180,7 @@ export const rooms: RoomsMessages = {
     body: (code, sender, time, text) => `Kód místnosti: ${code}\nOdesílatel: ${sender}\nČas: ${time}\nText: ${text}`,
   },
   rules: {
-    p1: "Zprávy mají být takové, aby se všem bylo dobře: bez urážek a strašení.",
+    p1: "Zprávy mají být takové, aby bylo všem dobře: bez urážek a strašení.",
     p2: "Adresa, telefon, škola ani hesla do chatu nepatří: v místnosti mohou být cizí lidé.",
     p3: "Hra rozhovory neukládá. Zmizí spolu s místností.",
     helpTitle: "Něco je špatně?",

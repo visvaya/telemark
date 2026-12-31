@@ -20,7 +20,9 @@ import {
   startCpuTeamCup,
   teamBox,
 } from "./support/competition";
+import { CATALOGS } from "./support/catalogs";
 import { expect, test } from "./support/fixtures";
+import { keepTurnsContest, openMultiplayer, turnsContest } from "./support/turns";
 import { foldAllGroups, openSeededReplays } from "./support/replays";
 
 const WCAG_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
@@ -176,6 +178,40 @@ test("the setup of an individual competition with a jumper's editor open and a l
   await scan(page, "competition setup with a jumper's editor", result);
   await recordUnverified(testInfo, result.unverified);
   expect(result.scanned).toEqual(["competition setup with a jumper's editor"]);
+});
+
+test("the screens of turns on one device pass an axe WCAG 2.2 AA scan", async ({ page, traits }, testInfo) => {
+  const pl = CATALOGS.pl;
+  const result: Scan = { scanned: [], unverified: [] };
+  await openMenu(page);
+  await openMultiplayer(page, traits);
+  await press(page.getByRole("button", { name: pl.rooms.mode.turnsPick, exact: true }), traits);
+  await expect(page.locator("#turns-start")).toBeVisible();
+  await scan(page, "turns setup", result);
+  await press(page.locator("#turns-start"), traits);
+  await expect(page.locator(".turns-current")).toBeVisible();
+  await scan(page, "turns hand over", result);
+  await press(page.getByRole("button", { name: pl.turns.table, exact: true }), traits);
+  await expect(page.getByRole("table", { name: pl.competition.startList })).toBeVisible();
+  await scan(page, "turns board from the table", result);
+  await keepTurnsContest(page, turnsContest("between"));
+  await openMultiplayer(page, traits);
+  await press(page.getByRole("button", { name: pl.competition.resume, exact: true }), traits);
+  await expect(page.getByRole("table", { name: pl.competition.afterRound(1) })).toBeVisible();
+  await scan(page, "turns board between rounds", result);
+  await keepTurnsContest(page, turnsContest("finished"));
+  await openMultiplayer(page, traits);
+  await press(page.getByRole("button", { name: pl.competition.resume, exact: true }), traits);
+  await expect(page.getByText(pl.turns.finalNote)).toBeVisible();
+  await scan(page, "turns result", result);
+  await recordUnverified(testInfo, result.unverified);
+  expect(result.scanned).toEqual([
+    "turns setup",
+    "turns hand over",
+    "turns board from the table",
+    "turns board between rounds",
+    "turns result",
+  ]);
 });
 
 test("the board and the cup standings carry explicit table roles where CSS changes their display", async ({

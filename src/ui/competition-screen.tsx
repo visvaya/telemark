@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
-import { currentJumper, isDisqualified, type JumpScore } from "../game/competition";
+import { currentJumper } from "../game/competition";
 import { boardRows, placeBeforeJump, teamBoardRows, type BoardRow, type TeamBoardRow } from "../game/competition-board";
 import { hundredths } from "../game/competition-common";
 import { competitionOf, isCup, roundJustEnded, type CompetitionRun } from "../game/competition-run";
@@ -12,9 +12,10 @@ import { boardSlice } from "./board-rows";
 import { chosenOf, competitorCountry, competitorName, rivalsOf, teamCountry, teamName } from "./competition-names";
 import { competitionTitle } from "./contest-description";
 import { ContestFileButton } from "./contest-file-button";
+import { JumpCell, JumpHead, TotalCell } from "./contest-cells";
 import { PlaceHead, PlayerArrow, SkippedRow } from "./contest-parts";
 import { FlagIcon } from "./flag-icon";
-import { formatDistance, formatPoints } from "./number-text";
+import { formatDistance, formatExactDistance, formatPoints } from "./number-text";
 import { ScreenFrame } from "./screen-frame";
 import { TeamMarker } from "./team-marker";
 import { useFocusReturn } from "./use-focus-return";
@@ -27,9 +28,9 @@ const BOARD_ID = "contest-board";
 const TEAM_DETAIL_ID = "contest-team-detail";
 
 /** The record of the hill, with its holder when one was kept. */
-function recordLine({ distanceM, holder }: HillRecord): string {
+function recordLine({ distanceM, holder }: HillRecord, exact: boolean): string {
   const name = typeof holder === "number" ? T().playerName(holder) : holder;
-  return T().hillRecord(formatDistance(distanceM, false), name);
+  return T().hillRecord((exact ? formatExactDistance : formatDistance)(distanceM, false), name);
 }
 
 interface Props {
@@ -62,82 +63,6 @@ function Mark({ long, short }: { long: string; short: string }) {
         {short}
       </span>
     </span>
-  );
-}
-
-/** A disqualification where a value would stand: a short word in red, read out in full. */
-function Disqualified() {
-  return (
-    <span className="contest-distance contest-dq-word">
-      <span aria-hidden="true">{T().disqualifiedShort}</span>
-      <span className="sr-only">{T().disqualified}</span>
-    </span>
-  );
-}
-
-/**
- * A jump in its round's cell: the distance, its unit and, for a screen reader, its points. A fall is written as a
- * word, and a disqualified jump in the red of the jump view, with the penalty the rule gives it.
- */
-function JumpCell({
-  score,
-  rule,
-  halfMetres,
-  roundClass,
-  showPoints = false,
-}: {
-  score: JumpScore | null;
-  rule: PointsRule;
-  halfMetres: boolean;
-  roundClass: string;
-  /** Whether the jump's points show beside its distance, where the table has room for them. */
-  showPoints?: boolean;
-}) {
-  if (score === null) {
-    return (
-      <td role="cell" className={`contest-jump ${roundClass}`}>
-        {T().noJump}
-      </td>
-    );
-  }
-  const disqualified = isDisqualified(score);
-  const fell = score.fell && !disqualified;
-  return (
-    <td role="cell" className={`contest-jump ${roundClass}${fell ? " contest-fell" : ""}`}>
-      {disqualified ? (
-        <Disqualified />
-      ) : (
-        <>
-          <span className="contest-distance">
-            {formatDistance(score.distanceM, halfMetres)}
-            <span className="contest-unit">{T().distance("")}</span>
-          </span>
-          {fell && (
-            <>
-              {" "}
-              <span className="contest-fell">{T().fell}</span>
-            </>
-          )}
-        </>
-      )}
-      {showPoints ? (
-        <>
-          {" "}
-          <span className="contest-jump-points">{`${formatPoints(score.points, rule)} ${T().pointsUnit}`}</span>
-        </>
-      ) : (
-        <span className="sr-only">{` ${formatPoints(score.points, rule)} ${T().pointsUnit}`}</span>
-      )}
-    </td>
-  );
-}
-
-/** A total in its cell; a dash before the first jump. */
-function TotalCell({ points, rule }: { points: number | null; rule: PointsRule }) {
-  return (
-    <td role="cell" className="contest-total">
-      {points === null ? T().noJump : <span className="contest-total-value">{formatPoints(points, rule)}</span>}
-    </td>
   );
 }
 
@@ -182,7 +107,12 @@ function NameContent({
         )}
         <span className="contest-name-text">{name}</span>
       </span>
-      {next && <Mark long={T().nextJumper} short={T().nextJumperShort} />}
+      {next && (
+        <>
+          {" "}
+          <Mark long={T().nextJumper} short={T().nextJumperShort} />
+        </>
+      )}
     </>
   );
 }
@@ -229,36 +159,6 @@ function leaderTotalOf(rows: readonly { totalPoints: number | null }[]): number 
   return best;
 }
 
-/** A round's jump header; a narrow table writes the distances' unit in one heading over both jumps. */
-function JumpHead({ round, rounds }: { round: number; rounds: number }) {
-  const label = T().columns.jump(round);
-  return (
-    <th role="columnheader" scope="col" className={`contest-jump contest-jump-${round}`} aria-label={label}>
-      {rounds === 1 ? (
-        <>
-          <span className="contest-phone" aria-hidden="true">
-            {T().columns.distance}
-          </span>
-          <span className="contest-desk" aria-hidden="true">
-            {label}
-          </span>
-        </>
-      ) : (
-        <>
-          <span className="contest-jump-label" aria-hidden="true">
-            {label}
-          </span>
-          {round === 1 && (
-            <span className="contest-jumps-label" aria-hidden="true">
-              {T().columns.jumps}
-            </span>
-          )}
-        </>
-      )}
-    </th>
-  );
-}
-
 /** The competitor rows of the individual table, with the skipped places marked. */
 function IndividualBoard({
   run,
@@ -266,26 +166,28 @@ function IndividualBoard({
   whole,
   halfMetres,
   nextRef,
+  markPlayer,
 }: {
   run: CompetitionRun;
   rows: readonly BoardRow[];
   whole: boolean;
   halfMetres: boolean;
   nextRef: RefObject<HTMLTableRowElement | null>;
+  markPlayer: boolean;
 }) {
   const state = competitionOf(run);
   const rivals = rivalsOf(state);
   const chosen = chosenOf(run.settings);
   const rounds = shownRound(run);
   const leaderTotal = leaderTotalOf(rows);
-  const isPlayer = (row: BoardRow) => state.competitors[row.competitor]?.kind === "player";
+  const isPlayer = (row: BoardRow) => markPlayer && state.competitors[row.competitor]?.kind === "player";
   const { items } = boardSlice(rows, isPlayer, whole);
   const columns = rounds + 4;
   return (
     <table role="table" id={BOARD_ID} aria-label={captionOf(run)} className={`contest-table rounds-${rounds}`}>
       <thead role="rowgroup">
         <tr role="row">
-          <PlaceHead />
+          <PlaceHead startNumbers={rows.every((row) => row.totalPoints === null)} />
           <th role="columnheader" scope="col" className="contest-name">
             {T().columns.jumper}
           </th>
@@ -306,7 +208,7 @@ function IndividualBoard({
           const { row } = item;
           const competitor = state.competitors[row.competitor];
           const next = row.competitor === currentJumper(state);
-          const player = competitor?.kind === "player";
+          const player = markPlayer && competitor?.kind === "player";
           const classes = ["contest-row", player && "contest-player", next && "contest-next"];
           return (
             <tr
@@ -331,6 +233,7 @@ function IndividualBoard({
                   rule={run.pointsRule}
                   halfMetres={halfMetres}
                   roundClass={`contest-jump-${round}`}
+                  exact={run.settings.turns === true}
                 />
               ))}
               <TotalCell points={row.totalPoints} rule={run.pointsRule} />
@@ -636,9 +539,11 @@ function nextLabel(run: CompetitionRun): string {
   return place === null ? T().next(name) : T().nextWithPlace(name, place);
 }
 
-/** The competition's title: the kind of competition, or the cup it belongs to. */
+/** The competition's title: the kind of competition, the cup it belongs to or turns on one device. */
 function titleOf(run: CompetitionRun): string {
-  return competitionTitle(competitionOf(run).team !== undefined, isCup(run));
+  return run.settings.turns === true
+    ? UI_TEXT.menu.multiplayer
+    : competitionTitle(competitionOf(run).team !== undefined, isCup(run));
 }
 
 /** The choices below the board: the way on, the whole table, leaving and saving. */
@@ -666,13 +571,16 @@ function BoardActions({
   onLeave: () => void;
 }) {
   const state = competitionOf(run);
+  const turns = run.settings.turns === true;
+  // The board of a game of turns is only looked at: its end has a screen of its own.
+  const finished = state.finished && !turns;
   const leave =
-    state.finished && !isCup(run)
+    finished && !isCup(run)
       ? { label: UI_TEXT.jumpScreen.exit, onClick: onMenu }
       : { label: T().leaveJump, onClick: onLeave };
   return (
     <div className="screen-actions">
-      {state.finished && isCup(run) ? (
+      {finished && isCup(run) ? (
         <button
           type="button"
           className="row pixel-button main-action"
@@ -682,7 +590,7 @@ function BoardActions({
         >
           {T().classification}
         </button>
-      ) : state.finished ? (
+      ) : finished ? (
         <button type="button" className="row pixel-button main-action" onClick={onAgain}>
           {T().repeat}
         </button>
@@ -694,10 +602,10 @@ function BoardActions({
           ref={primaryRef}
           aria-describedby={BOARD_ID}
         >
-          {nextLabel(run)}
+          {turns && !roundJustEnded(run) ? UI_TEXT.back : nextLabel(run)}
         </button>
       )}
-      {canExpand && (
+      {canExpand && !turns && (
         <button type="button" className="row pixel-button" aria-expanded={whole} onClick={onWhole}>
           {whole ? T().less : T().wholeTable}
         </button>
@@ -705,7 +613,7 @@ function BoardActions({
       <button type="button" id="contest-leave" className="row pixel-button" onClick={leave.onClick}>
         {leave.label}
       </button>
-      <ContestFileButton contest={keptOf(run, "board")} />
+      {!turns && <ContestFileButton contest={keptOf(run, "board")} />}
     </div>
   );
 }
@@ -729,6 +637,7 @@ export function CompetitionScreen({
   focusId = null,
   onFocusReturned,
 }: Props) {
+  const turns = run.settings.turns === true;
   const primaryRef = useRef<HTMLButtonElement>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const nextRef = useRef<HTMLTableRowElement>(null);
@@ -747,11 +656,13 @@ export function CompetitionScreen({
   const rounds = shownRound(run);
   const roundLabel = T().round(rounds);
   const teamRoundLabel = roundJustEnded(run) ? T().afterRoundShort(rounds) : roundLabel;
-  const recordText = record === undefined ? T().noHillRecord : recordLine(record);
+  const recordText = record === undefined ? T().noHillRecord : recordLine(record, turns);
   const teamRows = team ? teamBoardRows(state) : [];
   const individualRows = team ? [] : boardRows(state);
   const canExpand =
-    !team && boardSlice(individualRows, (row) => state.competitors[row.competitor]?.kind === "player", whole).canExpand;
+    !team &&
+    !turns &&
+    boardSlice(individualRows, (row) => state.competitors[row.competitor]?.kind === "player", whole).canExpand;
   const title = titleOf(run);
   const bottom = state.finished
     ? {
@@ -766,7 +677,7 @@ export function CompetitionScreen({
         };
   return (
     <ScreenFrame
-      className={team ? "contest-team-screen" : ""}
+      className={team ? "contest-team-screen" : turns ? "contest-turns-screen" : ""}
       header={
         <header className="screen-header">
           <h1 className="screen-title" tabIndex={-1} ref={headingRef} aria-describedby={BOARD_ID}>
@@ -800,7 +711,14 @@ export function CompetitionScreen({
         {team ? (
           <TeamBoard run={run} teams={teamRows} halfMetres={halfMetres} nextRef={nextRef} />
         ) : (
-          <IndividualBoard run={run} rows={individualRows} whole={whole} halfMetres={halfMetres} nextRef={nextRef} />
+          <IndividualBoard
+            run={run}
+            rows={individualRows}
+            whole={whole}
+            halfMetres={halfMetres}
+            nextRef={nextRef}
+            markPlayer={!turns}
+          />
         )}
       </section>
       <BoardActions

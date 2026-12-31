@@ -16,7 +16,7 @@ export const rooms: RoomsMessages = {
   state: {
     waiting: "Čaka",
     jumping: "Skakajo",
-    ready: "Pripravljeno",
+    ready: "Pri­prav­ljeno",
     offline: "Ni povezave",
     flying: "Skaka",
     gate: "Na klopi",
@@ -94,7 +94,7 @@ export const rooms: RoomsMessages = {
     start: "Začnimo",
     readyName: "Pri­prav­lje­no",
     readyCount: (ready, total) => `Pri­prav­lje­no ${ready} od ${total}`,
-    readyCheck: "Lahko začnemo",
+    readyCheck: "Lahko začnem",
     connecting: "Povezujem se s sobo…",
     reconnecting: "Ni povezave. Znova se povezujem…",
     reconnected: "Povezava je spet tu.",

@@ -3,13 +3,14 @@
 // or to take a picture of it. The words to press come from the catalog of the language.
 import { expect, type Locator, type Page } from "@playwright/test";
 import type { LanguageId } from "../../src/text/language";
-import type { Messages } from "../../src/text/messages";
 import { press } from "./app";
-import { CATALOGS } from "./catalogs";
+import { CATALOGS, type Catalog } from "./catalogs";
 import { apiWithYesterdaysJump, serveChallenge } from "./challenge-server";
 import type { DeviceTraits } from "./fixtures";
 import { pageNow, waitForPageTime } from "./jump";
 import { REPLAY_FILE_BYTES, seedReplayShelf } from "./replays";
+import { finishRound, roomWorld, serveRooms } from "./rooms-world";
+import { keepTurnsContest, turnsContest } from "./turns";
 import { asSet } from "./typeset-text";
 
 interface Stop {
@@ -21,7 +22,7 @@ interface Stop {
 }
 
 /** A stop with the words of its language. */
-type Walk = Stop & { t: Messages };
+type Walk = Stop & { t: Catalog };
 
 /** How long a jump may take from the gate until the jumper has stopped. */
 const JUMP_TIMEOUT_MS = 45_000;
@@ -557,6 +558,150 @@ export const INDIVIDUAL_CUP = tour("a cup", (walk) => cup(walk, "individual"));
 /** The tour of the boards with the most names: those of four teams. */
 export const TEAM_CUP = tour("a team cup", (walk) => cup(walk, "team"));
 
+/** The screens of multiplayer rooms: the choice, the list, making a room, the room, a player, its report and settings. */
+async function rooms(walk: Walk): Promise<void> {
+  const { t, page, visit } = walk;
+  const world = roomWorld({ listMode: "empty", bots: ["Jussi"] });
+  await serveRooms(page, world);
+  await start(walk);
+  await tap(walk, button(walk, t.menu.multiplayer));
+  await expect(heading(walk, t.menu.multiplayer)).toBeVisible();
+  await visit("multiplayer");
+  await tap(walk, button(walk, t.rooms.mode.join));
+  await expect(heading(walk, t.rooms.mode.join)).toBeVisible();
+  await visit("join with a code");
+  await tap(walk, button(walk, t.back));
+  await tap(walk, button(walk, t.rooms.mode.list));
+  await expect(page.getByText(t.rooms.list.empty)).toBeVisible();
+  await visit("room list, empty");
+  world.listMode = "ok";
+  world.listed = [
+    {
+      id: "a".repeat(32),
+      access: "open",
+      name: null,
+      hostName: null,
+      hillId: "own-3",
+      players: 2,
+      places: 8,
+      state: "waiting",
+    },
+  ];
+  await tap(walk, button(walk, t.rooms.list.refresh));
+  await expect(page.locator(".rooms-list-row")).toHaveCount(1);
+  await visit("room list, a room");
+  await tap(walk, button(walk, t.rooms.mode.make));
+  await expect(heading(walk, t.rooms.make.subtitle)).toBeVisible();
+  await page.getByRole("textbox", { name: t.rooms.yourName }).fill("Jussi");
+  await visit("making a room");
+  await tap(walk, button(walk, t.rooms.make.submit));
+  await expect(page.locator(".rooms-code")).toBeVisible();
+  await visit("the room as leader");
+  await tap(walk, button(walk, t.rooms.chat.rules));
+  await expect(heading(walk, t.rooms.chat.rules)).toBeVisible();
+  await visit("chat rules");
+  await tap(walk, button(walk, t.rooms.rules.accept));
+  await expect(page.locator(".rooms-code")).toBeVisible();
+  await tap(walk, page.locator(".rooms-players").getByRole("button").first());
+  await expect(heading(walk, "Jussi #2")).toBeVisible();
+  await visit("a player screen");
+  await tap(walk, button(walk, t.rooms.player.report));
+  await expect(heading(walk, t.rooms.player.report)).toBeVisible();
+  await visit("reporting a message");
+  await tap(walk, button(walk, t.back));
+  await tap(walk, button(walk, t.back));
+  await expect(page.locator(".rooms-code")).toBeVisible();
+  await tap(walk, button(walk, t.rooms.room.settings));
+  await expect(heading(walk, t.rooms.room.settings)).toBeVisible();
+  await visit("room settings");
+  await tap(walk, button(walk, t.back));
+  await expect(page.locator(".rooms-code")).toBeVisible();
+  await tap(walk, button(walk, t.rooms.room.leave));
+  await expect(heading(walk, t.rooms.questions.leave)).toBeVisible();
+  await visit("the question before leaving");
+  await tap(walk, button(walk, t.rooms.questions.stay));
+  await expect(page.locator(".rooms-code")).toBeVisible();
+  await tap(walk, startingWith(walk, t.rooms.room.start));
+  await expect(page.locator(".game canvas")).toBeVisible();
+  await visit("the jump of a room");
+  await jump(walk, "the jump of a room");
+  const roomAction = page
+    .locator(".touch-pad-left.main-action:visible, .after-jump-hints .hint-button.main-action:visible")
+    .first();
+  const ownDistance = page.locator(".rooms-own-distance");
+  await expect(async () => {
+    if (!(await ownDistance.isVisible())) await tap(walk, roomAction);
+    await expect(ownDistance).toBeVisible({ timeout: 500 });
+  }).toPass();
+  const made = world.rooms.at(-1);
+  if (made === undefined) throw new Error("the made room is gone");
+  await visit("the room after a jump");
+  finishRound(made);
+  await expect(page.getByRole("table", { name: t.competition.afterRound(1) })).toBeVisible();
+  await visit("the room between rounds");
+  await tap(walk, button(walk, t.rooms.between.next));
+  await expect(page.locator(".game canvas")).toBeVisible();
+  finishRound(made);
+  await expect(page.getByRole("table", { name: t.rooms.result.note })).toBeVisible();
+  await visit("the room at the end");
+  await tap(walk, button(walk, t.rooms.result.rematch));
+  await expect(page.locator(".rooms-code")).toBeVisible();
+  await page.goto("/?invalid=1#room=346793");
+  await expect(heading(walk, t.menu.multiplayer)).toBeVisible();
+  await expect(page.getByRole("textbox", { name: t.rooms.join.codeLabel })).toHaveValue("346793");
+  const nameBox = page.getByRole("textbox", { name: t.rooms.yourName });
+  if (await nameBox.isVisible()) await nameBox.fill("Jussi");
+  await tap(walk, button(walk, t.rooms.join.submit));
+  await expect(heading(walk, t.rooms.room.unreachableTitle)).toBeVisible();
+  await visit("a room that cannot be reached");
+}
+
+/** The screens of turns on one device: the choice, the setup, the hand over, the board and the result. */
+async function turns(walk: Walk): Promise<void> {
+  const { t, page, visit } = walk;
+  await start(walk);
+  await tap(walk, button(walk, t.menu.multiplayer));
+  await expect(page.getByRole("heading", { name: t.rooms.mode.turnsTitle, level: 2 })).toBeVisible();
+  await visit("multiplayer");
+  await tap(walk, button(walk, t.rooms.mode.turnsPick));
+  await expect(page.locator("#turns-start")).toBeVisible();
+  await visit("turns setup");
+  const second = page.getByRole("checkbox", { name: t.competition.takesPart(t.competition.playerName(2)) });
+  await tap(walk, second);
+  await expect(second).not.toBeChecked();
+  await visit("turns setup, one player");
+  await tap(walk, second);
+  await expect(second).toBeChecked();
+  await tap(walk, startingWith(walk, t.turns.start));
+  await expect(page.locator(".turns-current")).toBeVisible();
+  await visit("turns, hand over");
+  await tap(walk, button(walk, t.turns.table));
+  await expect(page.getByRole("table", { name: t.competition.startList })).toBeVisible();
+  await visit("turns, the board from the table");
+  await tap(walk, button(walk, t.back));
+  await expect(page.locator(".turns-current")).toBeVisible();
+
+  await keepTurnsContest(page, turnsContest("between"));
+  await tap(walk, button(walk, t.menu.multiplayer));
+  await expect(page.getByRole("heading", { name: t.rooms.mode.turnsTitle, level: 2 })).toBeVisible();
+  await tap(walk, button(walk, t.competition.resume));
+  await expect(page.getByRole("table", { name: t.competition.afterRound(1) })).toBeVisible();
+  await visit("turns, the board after the first round");
+  await tap(walk, button(walk, t.competition.nextRound));
+  await expect(page.locator(".turns-current")).toBeVisible();
+  await visit("turns, hand over in the second round");
+
+  await keepTurnsContest(page, turnsContest("finished"));
+  await tap(walk, button(walk, t.menu.multiplayer));
+  await expect(page.getByRole("heading", { name: t.rooms.mode.turnsTitle, level: 2 })).toBeVisible();
+  await tap(walk, button(walk, t.competition.resume));
+  await expect(page.getByText(t.turns.finalNote)).toBeVisible();
+  await visit("turns, the result");
+}
+
+/** The tour of the screens with the least room for a word. */
+export const ROOMS = tour("the screens of multiplayer rooms", rooms);
+
 export const TOURS: readonly Tour[] = [
   tour("the menu and its screens", menuAndItsScreens),
   tour("the replay screen", replaysScreen),
@@ -569,4 +714,6 @@ export const TOURS: readonly Tour[] = [
   tour("a refused motion sensor", refusedSensor, "asks-deny"),
   tour("a silent motion sensor", silentSensor, "silent"),
   tour("the daily challenge", dailyChallenge),
+  ROOMS,
+  tour("turns on one device", turns),
 ];

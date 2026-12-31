@@ -6,6 +6,7 @@ import type { RoomConnectionState } from "../../multiplayer/room-connection";
 import { createRoomLink, type RoomLink } from "../../multiplayer/room-link";
 import type { ChatLineMessage, RoomView } from "../../multiplayer/room-protocol";
 import { ROOMS_TEXT } from "../../text/ui-text";
+import { ChatPanel } from "./chat-panel";
 import { MakeScreen } from "./make-screen";
 import { RoomRoute, WaitingScreen } from "./room-route";
 import { markChatRulesSeen } from "./rooms-memory";
@@ -87,6 +88,25 @@ describe("a screen that waits", () => {
     const described = /<h1[^>]*aria-describedby="([^"]+)"/.exec(html)?.[1];
     expect(described).toBeDefined();
     expect(html).toContain(`<p id="${described}" class="note" role="status">Czekaj</p>`);
+  });
+});
+
+describe("the chat of a player who is silenced", () => {
+  it("says so once, without the refusal of a line that says the same", () => {
+    const own = playerOf({ id: "me", own: true, silenced: true });
+    const html = renderToStaticMarkup(
+      createElement(ChatPanel, {
+        view: viewOf({ players: [own] }),
+        chat: [],
+        hidden: new Set<string>(),
+        refusal: "silenced",
+        draft: "",
+        onDraft: nothing,
+        onSend: nothing,
+        onOpenRules: nothing,
+      }),
+    );
+    expect(html.split(ROOMS_TEXT.chat.silenced)).toHaveLength(2);
   });
 });
 

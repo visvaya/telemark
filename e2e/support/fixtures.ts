@@ -1,4 +1,4 @@
-import { test as base, expect, type Page } from "@playwright/test";
+import { test as base, expect, type BrowserContext, type Page } from "@playwright/test";
 import { silenceOutput } from "./audio-probe";
 
 /** What a test needs to know about the device profile it runs on. */
@@ -132,19 +132,38 @@ async function focusVerdict(page: Page): Promise<void> {
     .catch(() => undefined);
 }
 
+/** Runs in every page of a context before its scripts: what a test's browser has, and the watch on the focus. */
+export async function prepareContext(context: BrowserContext, motionSensor: MotionSensor): Promise<void> {
+  await context.addInitScript(fakeMotionSensor, motionSensor);
+  await context.addInitScript(watchFocusLoss, FOCUS_SETTLE_MS);
+  await context.addInitScript(silenceOutput);
+  if (REFUSE_MOUSE_CAPTURE) {
+    await context.addInitScript(() => {
+      Element.prototype.requestPointerLock = () =>
+        Promise.reject(new DOMException("The mouse is not captured in local tests", "NotSupportedError"));
+    });
+  }
+}
+
+/**
+ * Adds the uncaught page errors and console errors of a context's pages to `problems`. Returns the wait for the
+ * verdicts of a focus lost just before the end, which are console errors too.
+ */
+export function collectProblems(context: BrowserContext, problems: string[]): () => Promise<void> {
+  context.on("weberror", (webError) => problems.push(`page error: ${webError.error().message}`));
+  context.on("console", (message) => {
+    if (message.type() === "error") problems.push(`console error: ${message.text()}`);
+  });
+  return async () => {
+    for (const page of context.pages()) await focusVerdict(page);
+  };
+}
+
 export const test = base.extend<Fixtures & Options>({
   expectedProblems: [null, { option: true }],
   motionSensor: ["none", { option: true }],
   context: async ({ context, motionSensor }, provide) => {
-    await context.addInitScript(fakeMotionSensor, motionSensor);
-    await context.addInitScript(watchFocusLoss, FOCUS_SETTLE_MS);
-    await context.addInitScript(silenceOutput);
-    if (REFUSE_MOUSE_CAPTURE) {
-      await context.addInitScript(() => {
-        Element.prototype.requestPointerLock = () =>
-          Promise.reject(new DOMException("The mouse is not captured in local tests", "NotSupportedError"));
-      });
-    }
+    await prepareContext(context, motionSensor);
     await provide(context);
   },
   traits: async ({ hasTouch, viewport }, provide, testInfo) => {
@@ -161,14 +180,11 @@ export const test = base.extend<Fixtures & Options>({
   pageProblems: [
     async ({ context, expectedProblems, javaScriptEnabled }, provide) => {
       const problems: string[] = [];
-      context.on("weberror", (webError) => problems.push(`page error: ${webError.error().message}`));
-      context.on("console", (message) => {
-        if (message.type() === "error") problems.push(`console error: ${message.text()}`);
-      });
+      const focusVerdicts = collectProblems(context, problems);
       await provide(problems);
       // A focus lost in the last moments of the test is judged by the watch after its settle time: wait for that.
       // Where scripts are off there is no watch, and Firefox never answers an evaluation in such a page.
-      if (javaScriptEnabled) for (const page of context.pages()) await focusVerdict(page);
+      if (javaScriptEnabled) await focusVerdicts();
       const unexpected = problems.filter(
         (problem) => !CANCELED_BY_THE_PAGE.test(problem) && expectedProblems?.test(problem) !== true,
       );

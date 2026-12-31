@@ -1,4 +1,4 @@
-import type { ReactElement } from "react";
+import { useEffect, useRef, type ReactElement } from "react";
 import type { CompetitionKind, CompetitionSettings } from "../game/competition";
 import type { HillChoice } from "../game/hill-choice";
 import type { useCompetition } from "./use-competition";
@@ -14,6 +14,7 @@ import { ContestLeaveScreen, ContestReplaceScreen, ContestResumeScreen } from ".
 import type { SetupFolds } from "./setup-parts";
 import { TeamEditScreen } from "./team-edit-screen";
 import type { HistoryScreen } from "./back-history";
+import type { ResumeScreen } from "./use-contest-flow";
 
 /** What the screens added by the redesigned setup take from the application. */
 export interface ExtraContext {
@@ -28,11 +29,11 @@ export interface ExtraContext {
   onSettings: (change: Partial<Settings>) => void;
   back: () => void;
   navigate: (next: Screen) => void;
-  askLeave: (returnScreen?: HistoryScreen, returnId?: string) => void;
-  askReplace: (kind: CompetitionKind, go: () => void) => void;
+  askLeave: (returnScreen?: HistoryScreen, returnId?: string, turns?: boolean) => void;
+  askReplace: (kind: CompetitionKind, go: () => void, turns?: boolean) => void;
   confirmReplace: () => void;
-  keepSaved: (kind: CompetitionKind) => void;
-  openPlayerEdit: (slot: number) => void;
+  keepSaved: (kind: CompetitionKind, turns?: boolean, fromTurns?: boolean) => void;
+  openPlayerEdit: (slot: number, returnScreen?: "contest-setup" | "turns-setup") => void;
   openRivalEdit: (slot: number) => void;
   openTeamEdit: (slot: number) => void;
   openRivalOutfit: (place: Place) => void;
@@ -71,17 +72,36 @@ function setupScreen(screen: Extract<Screen, { kind: "contest-setup" }>, c: Extr
   );
 }
 
-function resumeScreen(screen: Extract<Screen, { kind: "contest-resume" }>, c: ExtraContext): ReactElement | null {
+/**
+ * Takes one step back from a screen that has nothing left to show: the resume screen of a finished game that was
+ * removed when its result was left.
+ */
+function StepBack({ onBack }: { onBack: () => void }): null {
+  const stepped = useRef(false);
+  useEffect(() => {
+    if (stepped.current) return;
+    stepped.current = true;
+    onBack();
+  }, [onBack]);
+  return null;
+}
+
+function resumeScreen(screen: ResumeScreen, c: ExtraContext): ReactElement | null {
   const kind = screen.competitionKind;
   const saved = c.save.contests[kind];
-  if (saved === null) return null;
+  if (saved === null) return <StepBack onBack={c.back} />;
   return (
     <ContestResumeScreen
       kind={kind}
       saved={saved}
       hills={c.hills}
       onResume={() => c.resumeKept(kind)}
-      onNew={() => c.navigate({ kind: "contest-setup", competitionKind: kind })}
+      // The player's way here decides, not the kept game, which may be of the other mode.
+      onNew={() =>
+        c.navigate(
+          screen.fromTurns === true ? { kind: "turns-setup" } : { kind: "contest-setup", competitionKind: kind },
+        )
+      }
       onBack={c.back}
       focusOnEntry={c.navigated}
       saveKept={c.saveKept}
@@ -96,11 +116,11 @@ function replaceScreen(screen: Extract<Screen, { kind: "contest-replace" }>, c: 
   const kept = saved === null ? where : [savedHeading(saved), where].join(UI_TEXT.punctuation.list);
   return (
     <ContestReplaceScreen
-      kind={kind}
+      title={screen.turns === true ? UI_TEXT.menu.multiplayer : UI_TEXT.competition.kinds[kind]}
       kept={kept}
       where={where}
       onConfirm={c.confirmReplace}
-      onSaved={() => c.keepSaved(kind)}
+      onSaved={() => c.keepSaved(kind, saved?.settings.turns === true, screen.turns === true)}
       onBack={c.back}
       focusOnEntry={c.navigated}
       saveKept={c.saveKept}

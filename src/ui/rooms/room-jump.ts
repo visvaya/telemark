@@ -8,7 +8,6 @@ import { ROOMS_TEXT, UI_TEXT } from "../../text/ui-text";
 import type { BackAction } from "../back-action";
 import type { JumpHooks } from "../challenge-run";
 import type { JumpView } from "../challenge-exit";
-import { numberedName } from "./names";
 
 /** What a room knows of the jump on this device: its seed and round, leaving the gate and going on. */
 export interface OwnJump {
@@ -191,6 +190,7 @@ type LivePlateState = "gate" | "flying" | "distance" | "offline";
 export interface LivePlateRow {
   readonly id: string;
   readonly name: string;
+  readonly number: number;
   readonly state: LivePlateState;
   readonly distanceM: number | null;
   readonly fell: boolean;
@@ -202,7 +202,7 @@ const signatureOf = (row: Omit<LivePlateRow, "id" | "name">): string =>
 /** A player's state in the plate: their distance once scored, then their connection and what they do. */
 function liveRowOf(player: RoomPlayerView, view: RoomView): LivePlateRow {
   const score = player.scores[view.round - 1] ?? null;
-  const base = { id: player.id, name: numberedName(player.name, player.number) };
+  const base = { id: player.id, name: player.name, number: player.number };
   if (score !== null) {
     return { ...base, state: "distance", distanceM: score.distanceM, fell: score.fell };
   }

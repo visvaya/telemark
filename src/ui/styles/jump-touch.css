@@ -185,6 +185,14 @@
   .touch-pad-action-label {
     font-size: var(--row-second-size);
   }
+
+  /* The mark has its own size, so it shrinks with its box. */
+  .game.touch .touch-pad-corner,
+  .game.touch .touch-pad-corner > svg {
+    display: block;
+    width: 16px;
+    height: 16px;
+  }
 }
 
 .touch-pad-action.main-action .touch-pad-action-label {

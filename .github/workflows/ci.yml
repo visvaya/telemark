@@ -173,6 +173,7 @@ jobs:
   # run the desktop, phone and tablet profiles of one engine (chosen in playwright.config.ts, so a new profile joins
   # the job of its engine). The perf suite times the game in Chromium on a slowed processor and checks what a
   # series of jumps leaves in memory; it has a machine of its own, so nothing else is measured along with the game.
+  # The rooms suite plays competitions in two browsers against the built room server.
   browser:
     name: ${{ matrix.suite }} (${{ matrix.engine }}${{ matrix.parts > 1 && format(' {0}/{1}', matrix.part, matrix.parts) || '' }})
     needs: build
@@ -199,6 +200,7 @@ jobs:
           - { suite: browser, engine: webkit, part: 4, parts: 5 }
           - { suite: browser, engine: webkit, part: 5, parts: 5 }
           - { suite: perf, engine: chromium, part: 1, parts: 1 }
+          - { suite: rooms, engine: chromium, part: 1, parts: 1 }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -311,6 +313,13 @@ jobs:
       - name: The game keeps its time and memory budgets
         if: matrix.suite == 'perf'
         run: pnpm test:browser:perf
+      # Players in separate browser contexts against the room server in the host's runtime, which serves the page
+      # as well (docs/testing.md). The server's tool installs from its own lockfile.
+      - name: Players in browsers play rooms against the server
+        if: matrix.suite == 'rooms'
+        run: |
+          pnpm --dir deploy install --frozen-lockfile
+          pnpm test:browser:rooms
       # A measurement that failed and then passed on its retry leaves the run green; the trace of the failed attempt
       # is the only record of what went wrong, so it is kept as well, after a secret scan of what it holds.
       - name: No secrets in the test reports

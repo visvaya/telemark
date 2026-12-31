@@ -10,7 +10,10 @@ export type NameProblem = "missing" | "bad";
  * A player's name with its number when another player in the room has the same name. No name can hold the "#",
  * so a numbered name never reads as one that somebody typed.
  */
-export const numberedName = (name: string, number: number): string => (number > 1 ? `${name} #${number}` : name);
+export const numberedName = (name: string, number: number): string => `${name}${numberSuffix(number)}`;
+
+/** What follows a name that needs its number, and nothing for the first of that name. */
+export const numberSuffix = (number: number): string => (number > 1 ? ` #${number}` : "");
 
 /** The name of a player in the room, from the current view or the fallback the message carries. */
 export function playerNameOf(players: readonly RoomPlayerView[], id: string, fallback: string): string {

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type RefObject } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type RefObject } from "react";
 import type { CompetitionKind } from "../game/competition";
 import { ORIGINAL_GAME_URL } from "../game/version";
 import { hillOfDay } from "../challenge/challenge-day";
@@ -40,6 +40,7 @@ interface KeptContest {
 export type MenuScreenTarget =
   | "hills"
   | "challenge"
+  | "rooms"
   | "replays"
   | "outfit"
   | "settings"
@@ -118,6 +119,12 @@ function MenuHeader({
       </p>
     </header>
   );
+}
+
+/** The rows of each of the two columns of a wide menu; the left one takes the odd row. */
+function columnRows(count: number): CSSProperties {
+  const style: CSSProperties & Record<"--column-rows", number> = { "--column-rows": Math.ceil(count / 2) };
+  return style;
 }
 
 /** The notes under the menu rows: consent questions, warnings, the hint after quit and the update check. */
@@ -222,7 +229,10 @@ export function MenuScreen({
   };
   const entries: MenuEntry[] = [
     ...(SERVER_REACHABLE
-      ? [{ key: "challenge", label: UI_TEXT.menu.challenge, onPress: () => onOpen("challenge") }]
+      ? [
+          { key: "challenge", label: UI_TEXT.menu.challenge, onPress: () => onOpen("challenge") },
+          { key: "rooms", label: UI_TEXT.menu.multiplayer, onPress: () => onOpen("rooms") },
+        ]
       : []),
     competitionEntry("individual"),
     competitionEntry("team"),
@@ -244,7 +254,7 @@ export function MenuScreen({
           bottom={bottom}
         >
           <div className="menu-wrap">
-            <nav className="menu" aria-label={UI_TEXT.menu.navigation}>
+            <nav className="menu" aria-label={UI_TEXT.menu.navigation} style={columnRows(entries.length)}>
               {entries.map((entry) => (
                 <button
                   key={entry.key}

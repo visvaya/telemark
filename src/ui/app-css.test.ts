@@ -119,3 +119,14 @@ describe("the stylesheets", () => {
     expect(found).toEqual([]);
   });
 });
+
+describe("the stylesheet of the turns screens", () => {
+  // The loader puts it before the application's own sheet, where a rule of equal weight would lose.
+  it("starts every selector at the screen that holds it", () => {
+    const css = readFileSync(new URL("turns.css", STYLE_DIR), "utf8").replaceAll(/\/\*[\s\S]*?\*\//gu, "");
+    const preludes = [...css.matchAll(/(?<=^|[{};])[^{};]+(?=\{)/gu)].map(([prelude]) => prelude.trim());
+    const selectors = preludes.filter((prelude) => !prelude.startsWith("@")).flatMap((prelude) => prelude.split(","));
+    expect(selectors.length).toBeGreaterThan(0);
+    expect(selectors.filter((selector) => !/^\.screen(?:-frame)?[ .]/u.test(selector.trim()))).toEqual([]);
+  });
+});

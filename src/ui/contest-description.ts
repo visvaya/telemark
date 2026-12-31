@@ -4,8 +4,9 @@ import { UI_TEXT } from "../text/ui-text";
 
 const T = () => UI_TEXT.competition;
 
-/** The title of a competition: a single one by its kind, a cup by the kind of cup. */
-export function competitionTitle(team: boolean, cup: boolean): string {
+/** The title of a competition: a single one by its kind, a cup by the kind of cup, turns on one device by its name. */
+export function competitionTitle(team: boolean, cup: boolean, turns = false): string {
+  if (turns) return UI_TEXT.menu.multiplayer;
   if (team) return cup ? T().teamCupTitle : T().kinds.team;
   return cup ? T().cupTitle : T().kinds.individual;
 }
@@ -91,7 +92,7 @@ function savedHillLabel(contest: SavedContest, hills: readonly HillChoice[]): st
 export function savedHeading(contest: SavedContest): string {
   const team = contest.cup.competition.team !== undefined;
   const total = contest.cup.schedule.length;
-  return competitionTitle(team, total > 1);
+  return competitionTitle(team, total > 1, contest.settings.turns === true);
 }
 
 /**

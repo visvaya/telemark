@@ -30,6 +30,14 @@ describe("the Polish plural form", () => {
     expect(UI_TEXT.competition.summary(23)).toBe("23 konkursy");
     expect(UI_TEXT.competition.eventCount(5)).toBe("5 konkursów");
   });
+
+  it("names the players of a game of turns", () => {
+    expect(UI_TEXT.turns.playerCount(1)).toBe("1 gracz");
+    expect(UI_TEXT.turns.playerCount(2)).toBe("2 graczy");
+    expect(UI_TEXT.turns.playerCount(4)).toBe("4 graczy");
+    expect(UI_TEXT.turns.playerCount(5)).toBe("5 graczy");
+    expect(UI_TEXT.turns.playerCount(22)).toBe("22 graczy");
+  });
 });
 
 describe("the plural forms of the other languages", () => {

@@ -218,7 +218,7 @@ What the files in `e2e/` check:
 | `page-basics.spec.ts` | a separate page title for each screen; the background set on `html`; a new screen opens at the top, without the scroll position of the previous one; the links in More to the source code and to DSJ2, in a new tab; the room the game takes and its removal on "Gra jako aplikacja" in More | all |
 | `language.spec.ts` | a language chosen on the settings screen is shown at once and kept; a saved language is drawn from the first screen, with its font; the device's faces chosen for a language's own signs leave the file of the game's font unfetched; with a language that cannot be fetched the game starts in another one or says so | all |
 | `menu-header.spec.ts` | the header of the main menu: in every language, at the widths of common phones, the version and language on one line and the title below them, and the game it follows on at most two; the globe and language code at the right edge change the language, keep the focus, are kept after a reload and say when a language cannot be fetched | all |
-| `translation.spec.ts` | a walk through every screen and state: no word of another language on the Japanese screens; nothing cut off, overlapping or divided inside a word without a hyphen on a phone in German and Finnish, on the narrowest phone (320 px) also in Polish, on an upright tablet in German and Finnish, and in the boards of a team cup in French and Japanese; with `SHOTS_DIR` set, pictures of every state in every language | one computer and one phone of each engine; layout: phones and `desktop-firefox` at their size |
+| `translation.spec.ts` | a walk through every screen and state: no word of another language on the Japanese screens; nothing cut off, overlapping or divided inside a word without a hyphen on a phone in German and Finnish, on the narrowest phone (320 px) also in Polish (the screens of multiplayer rooms there in every language), on an upright tablet in German and Finnish, and in the boards of a team cup in French and Japanese; with `SHOTS_DIR` set, pictures of every state in every language | one computer and one phone of each engine; layout: phones and `desktop-firefox` at their size |
 | `version.spec.ts` | the main menu and the jump menu show the version number from `package.json`, and `release.json` gives the same | all |
 | `first-visit.spec.ts` | first visit: the number of requests and the bytes up to the first screen and up to being ready without a network against the budget; in Chromium and Firefox no file is fetched in full twice, in WebKit at most once more (described in "Performance measurement") | desktops (three engines) |
 | `offline.spec.ts` | after one visit the game starts and can be played without a network (a whole jump, the record after a reload); a first visit without a network gives no game; a new release waits while at least one window is open, then takes over the page, and the save stays; the check on demand says the version is the latest, and without a network that it cannot check; a found release opens the dialog of the waiting release, and "Zaktualizuj" in it reloads only this window into the new version with the save kept, the jump menu does not offer the installation, and the second window is not reloaded and keeps working; a release with a missing or damaged file and a release swapped during the download leave no part and do not touch the working one; a rollback to an older release reaches a player with a newer one; after the takeover by the new release the page of the previous one still gets its script, and the previous release disappears only after the page of the new one starts; a missing script on the first visit leaves the text with a link, without a reload loop; with less room than one file (Chromium, `Storage.overrideQuotaForOrigin`) the game is played, says it is not ready without a network and why, and keeps no part of the release | desktops (three engines) |
@@ -295,6 +295,32 @@ a visible change makes the old picture misleading. The wind is drawn at random, 
 pnpm screenshot:readme        # in Playwright's Chromium
 pnpm screenshot:readme:edge   # in Microsoft Edge
 ```
+
+### Rooms against the real server
+
+The room tests of the ordinary run answer the page's requests with a fake server, and
+`scripts/check-room-server.mjs` speaks to the real server without a page. The mode `BROWSER_TESTS_ROOMS` puts the
+two together: `e2e/two-players.rooms.ts` plays in separate browser contexts (a computer and a phone profile,
+Chromium only) against the built server in the host's runtime, which serves the built game from the same origin.
+Each test starts a server of its own with fresh state, so the limits on making and joining rooms start over.
+
+```sh
+pnpm build
+pnpm --dir deploy install --frozen-lockfile
+pnpm test:browser:rooms
+```
+
+Unlike the local mode of the ordinary run it builds nothing: an old `dist/` or `dist-server/` is tested as it is.
+It covers a contest of two rounds with real jumps (both players see the same final table, with the distances each
+page announced), a room joined by its code and one joined by its link, the chat, a connection cut in the lobby and
+taken up again by the same player, a leader who leaves, and a public and a hidden room on the list. An error in a
+page's console or a request that fails or is refused fails the test. The connection is cut by passing the sockets
+of one player through the test, which forwards their messages unchanged.
+
+CI runs it as the `rooms (chromium)` job beside the other browser tests and under the same condition: on the
+default branch, and for a pull request that touches the game, the browser tests or the server's tool (`deploy/`;
+`scripts/lib/change-rules.mjs`). A failed run keeps its report and trace in the
+`playwright-report-rooms-chromium-1` artifact, after the secret scan.
 
 Emulation is not a device: the phone and tablet profiles set the window size, the pixel density, touch and the
 browser header, but the engine stays a desktop one. No engine in the tests installs the page on the home screen,

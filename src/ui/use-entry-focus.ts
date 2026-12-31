@@ -1,4 +1,5 @@
 import { useEffect, type RefObject } from "react";
+import { guardHeldPress } from "./held-key";
 
 /**
  * Moves the keyboard focus to `target`, an element of a screen, when the screen appears. The control that opened the screen
@@ -7,6 +8,8 @@ import { useEffect, type RefObject } from "react";
  */
 export function useEntryFocus(target: RefObject<HTMLElement | null>, enabled: boolean): void {
   useEffect(() => {
-    if (enabled) target.current?.focus({ preventScroll: true });
+    if (!enabled) return;
+    guardHeldPress(target.current);
+    target.current?.focus({ preventScroll: true });
   }, [target, enabled]);
 }

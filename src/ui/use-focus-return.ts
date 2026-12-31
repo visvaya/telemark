@@ -1,4 +1,5 @@
 import { useEffect, useState, type RefObject } from "react";
+import { guardHeldPress } from "./held-key";
 import { useEntryFocus } from "./use-entry-focus";
 
 /**
@@ -17,6 +18,7 @@ export function useFocusReturn(
   useEffect(() => {
     if (focusId === null) return;
     const target = document.querySelector<HTMLElement>(`[id="${focusId}"]`) ?? heading.current;
+    guardHeldPress(target);
     target?.focus({ preventScroll: true });
     target?.scrollIntoView({ block: "center" });
     onFocusReturned?.();

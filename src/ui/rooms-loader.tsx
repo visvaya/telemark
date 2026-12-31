@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { readRoomCode } from "../multiplayer/room-rules";
 import type { LanguageId } from "../text/language";
 import { UI_TEXT } from "../text/ui-text";
@@ -76,6 +76,7 @@ export function RoomsLoader({ onExit, setEscapeAction, language, focusOnEntry, .
   const [request, setRequest] = useState(() => ({ language, tries: 0 }));
   if (request.language !== language) setRequest({ language, tries: 0 });
   const headingRef = useRef<HTMLHeadingElement>(null);
+  const noteId = useId();
   const rescueFocus = useFocusRescue();
   // A visit by a link moves no focus: the frame must not take one that the screen after it leaves behind.
   useEntryFocus(headingRef, focusOnEntry && load.kind !== "ready");
@@ -110,8 +111,8 @@ export function RoomsLoader({ onExit, setEscapeAction, language, focusOnEntry, .
   // there while waiting too, as a request may stay unanswered for long and an installed game has no back button.
   const failed = load.kind === "failed";
   return (
-    <ScreenFrame title={UI_TEXT.menu.multiplayer} headingRef={headingRef}>
-      <p className={failed ? "note error" : "note"} role="status">
+    <ScreenFrame title={UI_TEXT.menu.multiplayer} headingRef={headingRef} headingDescribedBy={noteId}>
+      <p id={noteId} className={failed ? "note error" : "note"} role="status">
         {failed ? L().failed : L().waiting}
       </p>
       <div className="screen-actions">

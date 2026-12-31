@@ -3,6 +3,7 @@ import type { RoomLink } from "../../multiplayer/room-link";
 import { ROOMS_TEXT, UI_TEXT } from "../../text/ui-text";
 import { titlePlaceFor } from "../jump-picture";
 import { playerActivityText } from "./room-model";
+import { numberSuffix } from "./names";
 import { gateSaid, gateSecondsLeft, type LivePlateRow } from "./room-jump";
 import { useServerNow } from "./use-server-now";
 import { formatExactDistance } from "../number-text";
@@ -113,8 +114,12 @@ export function LivePlate({
       )}
       {shown.map((row) => (
         <li key={row.id} className="live-plate-row">
-          <span className="live-plate-name" data-ellipsis="">
-            <span className="live-plate-text">{roomName(row.name)}</span>
+          {/* The number stands beside the name, not in it, so that no ellipsis takes it. */}
+          <span className="live-plate-who">
+            <span className="live-plate-name" data-ellipsis="">
+              <span className="live-plate-text">{roomName(row.name)}</span>
+            </span>
+            {row.number > 1 && <span className="live-plate-number">{numberSuffix(row.number)}</span>}
           </span>
           <span className="live-plate-state">{rowStateText(row, halfMetres)}</span>
         </li>

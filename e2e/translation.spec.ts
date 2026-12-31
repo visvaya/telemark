@@ -7,7 +7,7 @@ import { TEAM_RIVALS, RIVALS } from "../src/game/competition-rivals";
 import { LANGUAGE_IDS, LANGUAGE_NAMES, type LanguageId } from "../src/text/language";
 import { openMenu, press } from "./support/app";
 import { CATALOGS, chooseLanguage } from "./support/catalogs";
-import { TEAM_CUP, TOURS, type Tour } from "./support/crawl";
+import { ROOMS, TEAM_CUP, TOURS, type Tour } from "./support/crawl";
 import { expect, test } from "./support/fixtures";
 import { clippedChoices, jumpOverlayProblems, layoutProblems } from "./support/layout-audit";
 import { foreignWords } from "./support/words";
@@ -44,8 +44,8 @@ const KEPT = [
   "edge brave apps GitHub",
   // The licence, the fonts and the counting of visits.
   "GPL or later Silkscreen Fusion Pixel SIL Open Font License Cloudflare Web Analytics IP",
-  // The privacy text: the contact, the companies and the office with their addresses, and point a of the GDPR's article.
-  "visvaya disroot org GDPR a EU Sentry Functional Software Inc Fremont Street San Francisco",
+  // The privacy text: the contact, the companies and the office with their addresses, UTC, and point a of the GDPR's article.
+  "visvaya disroot org GDPR a EU Sentry Functional Software Inc Fremont Street San Francisco UTC",
   "https www com io sentry cloudflare legal dpa customer uodo gov pl",
   "Prezes Urzędu Ochrony Danych Osobowych ul Stanisława Moniuszki Warszawa",
   // Units, and the K point of a hill's name.
@@ -76,8 +76,8 @@ const WORD_PROJECTS = new Set([
 const PHONE_PROJECTS = new Set(["desktop-firefox", "android-portrait", "iphone-portrait"]);
 
 /** A group of tests for each tour, with the motion sensor it needs. */
-function describeTours(body: (tour: Tour) => void): void {
-  for (const tour of TOURS) {
+function describeTours(body: (tour: Tour) => void, tours: readonly Tour[] = TOURS): void {
+  for (const tour of tours) {
     const { name, sensor } = tour;
     test.describe(name, () => {
       if (sensor !== undefined) {
@@ -125,7 +125,21 @@ const TIGHT_SIZES = [
   { name: "an upright tablet", viewport: TABLET, language: "fi", projects: ONE_PROJECT },
 ] as const;
 
-for (const { name, viewport, language, projects } of TIGHT_SIZES) {
+/** A value in a row of a room is narrow for a word of any language: the rooms stand at 320 px in the others too. */
+const ROOM_SIZES = LANGUAGE_IDS.filter(
+  (id) => !TIGHT_SIZES.some((size) => size.viewport === NARROWEST && size.language === id),
+).map((language) => ({
+  name: "the narrowest phone",
+  viewport: NARROWEST,
+  language,
+  projects: ONE_PROJECT,
+  tours: [ROOMS],
+}));
+
+for (const { name, viewport, language, projects, tours } of [
+  ...TIGHT_SIZES.map((size) => ({ ...size, tours: TOURS })),
+  ...ROOM_SIZES,
+]) {
   test.describe(`on ${name} in ${language}`, () => {
     test.skip(({ traits }) => !projects.has(traits.project), "the projects named for the size");
     test.use({ locale: LOCALES[language], viewport });
@@ -140,7 +154,7 @@ for (const { name, viewport, language, projects } of TIGHT_SIZES) {
         await tour.walk({ page, traits, language, visit });
         expect([...problems]).toEqual([]);
       });
-    });
+    }, tours);
   });
 }
 

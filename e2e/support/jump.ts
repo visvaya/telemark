@@ -221,6 +221,21 @@ async function driveWithTouch(page: Page, options: JumpOptions): Promise<void> {
   });
 }
 
+/** Leaves the gate, takes off and stops the jump in the flight, where it stands until `letGo` or the next aim. */
+export async function jumpIntoFlight(page: Page, traits: DeviceTraits): Promise<void> {
+  await stopNearTheEdge(page);
+  if (traits.touch) {
+    await startWithTouch(page, await centerOf(button(page, TEXT.leftPad)));
+    await nearTheEdge(page);
+    await touchTakeoff(page, await centerOf(button(page, TEXT.leftPad)), await centerOf(button(page, TEXT.rightPad)));
+  } else {
+    await startWithMouse(page);
+    await nearTheEdge(page);
+    await mouseChord(page);
+  }
+  expect(await inFlight(page), "the jumper is in flight").not.toBeNull();
+}
+
 /** Waits until the jumper has stopped and returns what the page announced. */
 export async function finishedOutcome(page: Page): Promise<JumpOutcome> {
   await expect(announcement(page)).toHaveText(RESULT, { timeout: RESULT_TIMEOUT_MS });

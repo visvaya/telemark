@@ -307,7 +307,7 @@
   .screen-frame .menu-wrap > .menu {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    grid-template-rows: repeat(5, auto);
+    grid-template-rows: repeat(var(--column-rows), auto);
     grid-auto-flow: column;
     column-gap: 36px;
     row-gap: 8px;
@@ -325,6 +325,32 @@
 
   .menu-messages {
     position: static;
+  }
+}
+
+/* Eleven rows and the header fit a tall phone: the space around them is kept small, the rows keep their height. */
+@media (max-width: 767px) {
+  .screen.menu-screen {
+    padding-block: 12px;
+  }
+
+  .screen.menu-screen > .rule {
+    margin: 8px 0 10px;
+  }
+
+  .screen-frame .menu-wrap > .menu {
+    gap: 4px;
+  }
+}
+
+/* On a low window of a computer the six rows leave room for a note under them only when they stand closer. */
+@media (min-width: 768px) and (max-height: 759px) {
+  .screen.menu-screen > .rule {
+    margin: 8px 0 12px;
+  }
+
+  .screen-frame .menu-wrap > .menu {
+    row-gap: 2px;
   }
 }
 

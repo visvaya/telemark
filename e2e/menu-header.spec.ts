@@ -150,7 +150,7 @@ test.describe("when the files of a language cannot be fetched", () => {
   });
 });
 
-test("the rows stand in two columns on a computer and share the height on a phone", async ({ page }) => {
+test("the rows stand in two columns on a computer and share the height on a phone", async ({ page, traits }) => {
   // The tall phone is set before the page opens: a WebKit phone resized by height alone after the load keeps its
   // fixed frame at the old height, and sends the page no event of the change.
   await page.setViewportSize({ width: 390, height: 844 });
@@ -174,11 +174,14 @@ test("the rows stand in two columns on a computer and share the height on a phon
       return { x: Math.round(box.x), y: Math.round(box.y) };
     }),
   );
-  expect(desktop).toHaveLength(desktop.length >= 10 ? 10 : 9);
-  const leftColumn = desktop.slice(0, 5).map(({ x }) => x);
-  const rightColumn = desktop.slice(5).map(({ x }) => x);
+  // Only a computer has the row that closes the game. The left column takes the odd row.
+  const rows = 10 + Number(traits.desktop);
+  const left = Math.ceil(rows / 2);
+  expect(desktop).toHaveLength(rows);
+  const leftColumn = desktop.slice(0, left).map(({ x }) => x);
+  const rightColumn = desktop.slice(left).map(({ x }) => x);
   expect(new Set(leftColumn).size).toBe(1);
   expect(new Set(rightColumn).size).toBe(1);
   expect(rightColumn[0] ?? 0).toBeGreaterThan((leftColumn[0] ?? 0) + 200);
-  expect(desktop[0]?.y).toBe(desktop[5]?.y);
+  expect(desktop[0]?.y).toBe(desktop[left]?.y);
 });

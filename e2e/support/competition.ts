@@ -20,6 +20,9 @@ import { centerOf } from "./jump";
 
 const PRESS_LIMIT = 40;
 
+/** The row of the board's table of a competitor, by the name in its row header. */
+export const rowOf = (page: Page, name: string) => page.getByRole("row", { name: new RegExp(name) });
+
 /** A box of the setup by the name after the flag (a computer jumper's box is named with the country first). */
 export const box = (page: Page, name: string) =>
   page.getByRole("checkbox", { name: new RegExp(`(^| )${name}( startuje)?$`) });
@@ -81,10 +84,9 @@ export async function startCpuTeamCup(page: Page, traits: DeviceTraits): Promise
   await startCupOfTwoHills(page, traits);
 }
 
-/** After a player's jump: presses of the left button, as a player goes on, until the board is back. */
-export async function goOnAfterJump(page: Page, traits: DeviceTraits): Promise<void> {
-  const board = page.getByRole("table", { name: /^Wyniki/ });
-  for (let attempt = 0; attempt < PRESS_LIMIT && !(await board.isVisible()); attempt++) {
+/** Presses the action after a jump, as a player goes on, until `target` is on the screen. */
+export async function goOnUntil(page: Page, traits: DeviceTraits, target: Locator): Promise<void> {
+  for (let attempt = 0; attempt < PRESS_LIMIT && !(await target.isVisible()); attempt++) {
     if (traits.touch) {
       const action = page.locator(".touch-pad-left:visible, .after-jump-hints .hint-button.main-action:visible");
       if ((await action.count()) > 0) {
@@ -98,10 +100,15 @@ export async function goOnAfterJump(page: Page, traits: DeviceTraits): Promise<v
       const middle = await centerOf(jumpCanvas(page));
       await page.mouse.click(middle.x, middle.y);
     }
-    // oxlint-disable-next-line playwright/no-wait-for-timeout -- paces the presses for the game's frame clock; the board is checked before each press
+    // oxlint-disable-next-line playwright/no-wait-for-timeout -- paces the presses for the game's frame clock; the target is checked before each press
     await page.waitForTimeout(250);
   }
-  await expect(board).toBeVisible();
+  await expect(target).toBeVisible();
+}
+
+/** After a player's jump: presses of the left button, as a player goes on, until the board is back. */
+export async function goOnAfterJump(page: Page, traits: DeviceTraits): Promise<void> {
+  await goOnUntil(page, traits, page.getByRole("table", { name: /^Wyniki/ }));
 }
 
 /** From the menu to the setup of a team competition. */

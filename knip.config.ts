@@ -28,12 +28,10 @@ const config: KnipConfig = {
     "src/multiplayer/room-client.ts!",
     "src/multiplayer/room-connection.ts!",
     "src/multiplayer/room-link.ts!",
-    // The setup of turns on one device and the screens of rooms, built before the game opens them.
-    "src/game/turns.ts!",
-    "src/ui/rooms-loader.tsx!",
-    "src/ui/rooms/room-jump.ts!",
     // The measurements, run only by `pnpm test:browser:perf`.
     "e2e/**/*.perf.ts",
+    // Rooms against the real server, run only by `pnpm test:browser:rooms`.
+    "e2e/**/*.rooms.ts",
     // The README picture, taken only with BROWSER_TESTS_SCREENSHOTS set (playwright.config.ts).
     "e2e/**/*.shot.ts",
     "e2e/**/*.setup.ts",
