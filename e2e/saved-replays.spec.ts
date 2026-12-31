@@ -290,7 +290,7 @@ test("a replay that the clean-up would remove at once is not kept, and the scree
   await press(button(page, TEXT.settings), traits);
   // The rule removes the aged last jump at once; the hill record, which it never removes, stays.
   await press(settingSwitch(page, CLEANUP_AGE), traits);
-  await press(button(page, TEXT.back), traits);
+  await backToMenu(page, traits);
   await press(button(page, TEXT.replays), traits);
   await expect(page.getByRole("region", { name: "Ostatnie skoki" })).toHaveCount(0);
   const record = replayRows(page, "Rekordy skoczni");
@@ -351,7 +351,7 @@ test("the screen tells of older replays the size rule removed, but not of a copy
   await press(settingSwitch(page, CLEANUP_SIZE), traits);
   await page.getByRole("spinbutton", { name: FIELD_SIZE }).fill("0.1");
   await page.getByRole("spinbutton", { name: FIELD_SIZE }).press("Enter");
-  await press(button(page, TEXT.back), traits);
+  await backToMenu(page, traits);
   await press(button(page, TEXT.replays), traits);
   const chooser = page.locator('input[type="file"]');
   // Nine of about 11 kB fit under 100 kB, a tenth does not.
@@ -377,7 +377,7 @@ test("a file slow to read follows the clean-up as it is set when the file arrive
   const file = await fileOfAnOldJump(page, traits);
   await openReplaySettings(page, traits);
   await press(settingSwitch(page, CLEANUP_AGE), traits);
-  await press(button(page, TEXT.back), traits);
+  await backToMenu(page, traits);
   await press(button(page, TEXT.replays), traits);
   // The file arrives only when the test lets it, as one from a slow source does.
   await page.evaluate(() => {
@@ -392,7 +392,7 @@ test("a file slow to read follows the clean-up as it is set when the file arrive
   await backToMenu(page, traits);
   await press(button(page, TEXT.settings), traits);
   await press(settingSwitch(page, CLEANUP_AGE), traits);
-  await press(button(page, TEXT.back), traits);
+  await backToMenu(page, traits);
   await press(button(page, TEXT.replays), traits);
   await page.evaluate(() => {
     const release: unknown = Reflect.get(globalThis, "releaseFile");
@@ -408,7 +408,7 @@ test("a file of old replays is told as left out, not as read, while the clean-up
   const file = await fileOfAnOldJump(page, traits);
   await openReplaySettings(page, traits);
   await press(settingSwitch(page, CLEANUP_AGE), traits);
-  await press(button(page, TEXT.back), traits);
+  await backToMenu(page, traits);
   await press(button(page, TEXT.replays), traits);
   await page.locator('input[type="file"]').setInputFiles(file);
   const said = "Wczytano powtórek: 0. Pominięte, bo zasada usuwania powtórek z ustawień usunęłaby je od razu: 1.";
