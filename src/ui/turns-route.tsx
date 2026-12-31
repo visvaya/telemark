@@ -81,6 +81,9 @@ export const clearTurns =
 export const keepStoredUnlessTurns =
   (known: SavedContest) =>
   (local: SaveData, stored: SaveData): SaveData => {
+    const mine = local.contests.individual;
+    // The window has put another competition there since it removed the game: that one stands.
+    if (mine !== null && !isKnownTurns(mine, known)) return local;
     const held = stored.contests.individual;
     const kept = isKnownTurns(held, known) ? null : held;
     return local.contests.individual === kept ? local : withContest(local, "individual", kept);

@@ -4,7 +4,7 @@ import { startRun, withNextRound, withScore } from "../game/competition-run";
 import { keptOf, type SavedContest } from "../game/contest-save";
 import { OWN_HILLS } from "../game/hill-choice";
 import { DEFAULT_TURNS_SETUP, turnsCompetitionSettings } from "../game/turns";
-import { emptySave, withContest, type SaveData } from "../storage/save-data";
+import { emptySave, withContest, withSettings, type SaveData } from "../storage/save-data";
 import { loadSave, memoryBackend, saveSave, type StorageBackend } from "../storage/save-store";
 import { saveSync } from "./save-sync";
 import { clearTurns, keepStoredUnlessTurns } from "./turns-route";
@@ -99,5 +99,70 @@ describe("removing a game of turns that went on in another window", () => {
     window.sync.update({ next: clearTurns(mine), keep: keepStoredUnlessTurns(mine), onStored: () => undefined });
     await settled();
     expect(window.save().contests.individual).toEqual(ordinary);
+  });
+});
+
+/** A window holding `mine` over a storage with `stored`, after its removal of `mine` could not be written. */
+async function refusedRemoval(mine: SavedContest, stored: SavedContest) {
+  const memory = memoryBackend();
+  await saveSave(memory, withContest(emptySave(), "individual", stored));
+  let full = true;
+  const backend: StorageBackend = {
+    ...memory,
+    set: (key, value) => (full ? Promise.reject(new Error("The storage is full")) : memory.set(key, value)),
+  };
+  const window = windowOn(backend, withContest(emptySave(), "individual", mine));
+  window.sync.update({ next: clearTurns(mine), keep: keepStoredUnlessTurns(mine), onStored: () => undefined });
+  await settled();
+  const change = async (next: (save: SaveData) => SaveData) => {
+    window.sync.update({ next, onStored: () => undefined });
+    await settled();
+  };
+  return {
+    window,
+    change,
+    recover: () => void (full = false),
+    storage: async () => (await loadSave(memory)).contests.individual,
+  };
+}
+
+const soundOff = (save: SaveData) => withSettings(save, { sound: false });
+
+describe("a removal of a game of turns that the storage refused", () => {
+  const mine = turnsContest("between");
+
+  it.each([
+    ["another game of turns", { ...mine, drawSeed: 8 }],
+    ["an ordinary competition", ordinaryContest()],
+  ])("keeps %s of another window when a later change is stored", async (_name, other) => {
+    const here = await refusedRemoval(mine, other);
+    here.recover();
+    await here.change(soundOff);
+    expect(await here.storage()).toEqual(other);
+    expect(here.window.save().contests.individual).toEqual(other);
+  });
+
+  it("removes the game with the next change when nothing else took its place", async () => {
+    const here = await refusedRemoval(mine, mine);
+    here.recover();
+    await here.change(soundOff);
+    expect(await here.storage()).toBeNull();
+    expect(here.window.save().contests.individual).toBeNull();
+  });
+
+  it("does not bring the game back when the stored save is read again first", async () => {
+    const here = await refusedRemoval(mine, mine);
+    here.window.sync.refresh();
+    await settled();
+    expect(here.window.save().contests.individual).toBeNull();
+  });
+
+  it("keeps a competition the window has started since", async () => {
+    const here = await refusedRemoval(mine, mine);
+    const started = ordinaryContest();
+    here.recover();
+    await here.change((save) => withContest(save, "individual", started));
+    expect(await here.storage()).toEqual(started);
+    expect(here.window.save().contests.individual).toEqual(started);
   });
 });
