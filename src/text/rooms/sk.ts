@@ -94,7 +94,7 @@ export const rooms: RoomsMessages = {
     start: "Začíname",
     readyName: "Pripravené",
     readyCount: (ready, total) => `Pripravené ${ready} z ${total}`,
-    readyCheck: "Môžeme začať",
+    readyCheck: "Môžem začať",
     connecting: "Pripájam sa k miestnosti…",
     reconnecting: "Bez spojenia. Pripájam sa znova…",
     reconnected: "Spojenie je späť.",
