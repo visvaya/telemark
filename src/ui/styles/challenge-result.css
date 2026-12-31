@@ -95,7 +95,7 @@
   white-space: nowrap;
 }
 
-/* The narrowest phone keeps the unit beside the distance and sizes the columns by their headings, in smaller letters: the best attempt's word needs the room. */
+/* The narrowest phone: smaller letters and columns sized by their headings, so the best attempt's word fits. */
 @media (max-width: 359px) {
   .challenge-best-distance {
     font-size: 40px;

@@ -164,9 +164,9 @@ import { isReportSenderFile } from "./error-reports.mjs";
 // in the same way.
 // Measured on 2026-12-30 at 224168 bytes of JavaScript and 249424 bytes of the compatibility bundle with the lines of a
 // competition result kept above the buttons of a phone; both budgets raised in the same way.
-// Measured on 2026-12-30 at 252202 bytes of the compatibility bundle built with Vite 8.4.5 and its legacy plugin
-// 8.2.7, with the code of the game unchanged; its budget raised in the same way. The JavaScript of the same build came
-// to 223002 bytes; its budget lowered to match.
+// Measured on 2026-12-30 at 252202 bytes of the compatibility bundle with the code of the game unchanged: its
+// polyfills grew with core-js 3.52.0, updated together with Vite 8.4.5; its budget raised in the same way. The
+// JavaScript of the same build came to 223002 bytes; its budget lowered to match.
 // Measured on 2026-12-30 with the room and turns screens loaded on demand: their entry chunks (modern and
 // compatibility) and their stylesheets are fetched when their screens open, though the worker keeps them offline,
 // so they are outside the JavaScript and CSS sums and each has a budget of its own: the room entry measured 23232,
@@ -213,7 +213,27 @@ export const DIST_BUDGETS = {
   // 2026-10-15: 11363 bytes, drawn from the jump scene as the original draws it (a fence and a snowy tree in the
   // picture compress less than the earlier plain backdrop); the budget keeps a margin of about 13%.
   ICONS_BUDGET_BYTES: 12_800,
+  // What a first visit transfers until the game is stored for playing without a network. The browser test of the
+  // first visit (e2e/first-visit.spec.ts) holds the bytes it counts on the wire to this same limit; how the limit
+  // came about is written there.
+  FIRST_VISIT_BUDGET_BYTES: 578_700,
 };
+
+// The workflow's build is about 100 bytes larger than a local one, most of it the address for error reports, which
+// a local build leaves out. A local build has to leave that much free, or the limit would fail only in the workflow.
+export const LOCAL_BUILD_RESERVE_BYTES = 100;
+
+/**
+ * The budgets a build is held to: the workflow's own build may use the whole first visit budget.
+ * @param {{ inCi: boolean }} build
+ */
+export const budgetsFor = ({ inCi }) =>
+  inCi
+    ? DIST_BUDGETS
+    : {
+        ...DIST_BUDGETS,
+        FIRST_VISIT_BUDGET_BYTES: DIST_BUDGETS.FIRST_VISIT_BUDGET_BYTES - LOCAL_BUILD_RESERVE_BYTES,
+      };
 
 // What the build produces, by exact name: the page, what makes it installable and usable without a network,
 // the host's headers file, the rules for crawlers, the security contact and the licences of the fonts. Every one
@@ -384,6 +404,11 @@ function findBudgetProblems(files, budgets) {
       budgetBytes: budgets.SERVICE_WORKER_GZIP_BUDGET_BYTES,
     },
     { label: "Icons size", bytes: sizes.iconsBytes, budgetBytes: budgets.ICONS_BUDGET_BYTES },
+    {
+      label: "First visit transfer",
+      bytes: sizes.offlineTransferBytes,
+      budgetBytes: budgets.FIRST_VISIT_BUDGET_BYTES,
+    },
     ...files.filter(isLanguageChunk).map((file) => ({
       label: `Language chunk ${file.path} gzip size`,
       bytes: file.gzipBytes,
@@ -437,6 +462,6 @@ export function formatDistSummary(files, budgets) {
     `report sender gzip ${sizes.reportSenderGzipBytes} of ${budgets.REPORT_SENDER_GZIP_BUDGET_BYTES} bytes; ` +
     `service worker gzip ${sizes.serviceWorkerGzipBytes} of ${budgets.SERVICE_WORKER_GZIP_BUDGET_BYTES} bytes; ` +
     `icons ${sizes.iconsBytes} of ${budgets.ICONS_BUDGET_BYTES} bytes; ` +
-    `first visit transfers ${sizes.offlineTransferBytes} bytes`
+    `first visit transfers ${sizes.offlineTransferBytes} of ${budgets.FIRST_VISIT_BUDGET_BYTES} bytes`
   );
 }
