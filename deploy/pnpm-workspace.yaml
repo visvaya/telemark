@@ -14,9 +14,8 @@ allowBuilds:
   esbuild: false
   workerd: false
 
-# miniflare, which wrangler pulls in, pins ws to an exact release affected by GHSA-37g9-w4hg-h9qr,
-# GHSA-rx28-c24h-x234 and GHSA-w7p6-25gg-jppr (memory exhaustion and a crash of a server that reads hostile
-# frames). 8.23.2 is the first release of the same major line without any of them; miniflare 5.20261217.1 pins 8.23.1.
+# miniflare 5.20261217.1, which wrangler pulls in, pins ws to exactly 8.23.1, affected by GHSA-rx28-c24h-x234 and
+# GHSA-w7p6-25gg-jppr (memory exhaustion and a crash while reading hostile frames). 8.23.2 is the first fixed release.
 # Remove once miniflare pins 8.23.2 or newer.
 overrides:
   miniflare>ws: 8.23.4
