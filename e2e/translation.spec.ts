@@ -44,8 +44,8 @@ const KEPT = [
   "edge brave apps GitHub",
   // The licence, the fonts and the counting of visits.
   "GPL or later Silkscreen Fusion Pixel SIL Open Font License Cloudflare Web Analytics IP",
-  // The privacy text: the contact, the companies and the office with their addresses, and point a of the GDPR's article.
-  "visvaya disroot org GDPR a EU Sentry Functional Software Inc Fremont Street San Francisco",
+  // The privacy text: the contact, the companies and the office with their addresses, UTC, and point a of the GDPR's article.
+  "visvaya disroot org GDPR a EU Sentry Functional Software Inc Fremont Street San Francisco UTC",
   "https www com io sentry cloudflare legal dpa customer uodo gov pl",
   "Prezes Urzędu Ochrony Danych Osobowych ul Stanisława Moniuszki Warszawa",
   // Units, and the K point of a hill's name.

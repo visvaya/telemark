@@ -296,6 +296,32 @@ pnpm screenshot:readme        # in Playwright's Chromium
 pnpm screenshot:readme:edge   # in Microsoft Edge
 ```
 
+### Rooms against the real server
+
+The room tests of the ordinary run answer the page's requests with a fake server, and
+`scripts/check-room-server.mjs` speaks to the real server without a page. The mode `BROWSER_TESTS_ROOMS` puts the
+two together: `e2e/two-players.rooms.ts` plays in separate browser contexts (a computer and a phone profile,
+Chromium only) against the built server in the host's runtime, which serves the built game from the same origin.
+Each test starts a server of its own with fresh state, so the limits on making and joining rooms start over.
+
+```sh
+pnpm build
+pnpm --dir deploy install --frozen-lockfile
+pnpm test:browser:rooms
+```
+
+Unlike the local mode of the ordinary run it builds nothing: an old `dist/` or `dist-server/` is tested as it is.
+It covers a contest of two rounds with real jumps (both players see the same final table, with the distances each
+page announced), a room joined by its code and one joined by its link, the chat, a connection cut in the lobby and
+taken up again by the same player, a leader who leaves, and a public and a hidden room on the list. An error in a
+page's console or a request that fails or is refused fails the test. The connection is cut by passing the sockets
+of one player through the test, which forwards their messages unchanged.
+
+CI runs it as the `rooms (chromium)` job beside the other browser tests and under the same condition: on the
+default branch, and for a pull request that touches the game, the browser tests or the server's tool (`deploy/`;
+`scripts/lib/change-rules.mjs`). A failed run keeps its report and trace in the
+`playwright-report-rooms-chromium-1` artifact, after the secret scan.
+
 Emulation is not a device: the phone and tablet profiles set the window size, the pixel density, touch and the
 browser header, but the engine stays a desktop one. No engine in the tests installs the page on the home screen,
 has real screen insets or a mode without the browser bar; the tests check the manifest, the icons and what the

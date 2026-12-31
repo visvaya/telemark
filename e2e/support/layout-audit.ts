@@ -222,6 +222,7 @@ const OVERLAY_PARTS = [
   ".after-jump-hints .hint-button",
   ".skip-button",
   ".replay-controls input",
+  ".live-plate",
   ".replay-controls button",
   ".replay-controls .replay-note",
   ".replay-controls .replay-bar-time",

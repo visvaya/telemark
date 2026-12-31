@@ -19,4 +19,8 @@ describe("names divided in a narrow column", () => {
     expect(hyphenateName("Wielka Brytania 1")).toBe("Wielka Brytania 1");
     expect(hyphenateName("山田太郎")).toBe("山田太郎");
   });
+
+  it("breaks a long word with no place between syllables into short pieces", () => {
+    expect(hyphenateName("bcdfghjklm")).toBe(`bcd${SHY}fgh${SHY}jkl${SHY}m`);
+  });
 });

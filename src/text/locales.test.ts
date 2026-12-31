@@ -3,6 +3,7 @@ import { CHALLENGE } from "../challenge/challenge-rules";
 import { ORIGINAL_HILL_COUNTRY } from "../game/hill-choice";
 import { HILL_TITLE_MAX_WIDTH_PX } from "../hills/hill-title";
 import { OWN_HILL_SPECS } from "../hills/own-hills";
+import { ROOM } from "../multiplayer/room-rules";
 import { JAPANESE_GLYPHS } from "../render/japanese-glyphs";
 import { fontDraws, setWideGlyphs, textWidth } from "../render/pixel-font";
 import { LANGUAGE_IDS } from "./language";
@@ -133,6 +134,13 @@ describe("the words of the names of downloaded files", () => {
 describe("the days the daily challenge keeps a jump", () => {
   it.each(ALL_CATALOGS)("are told as the rules have them in %s", (_id, messages) => {
     expect(messages.about.privacy.paragraphs.at(-1)).toContain(String(CHALLENGE.RETENTION_DAYS));
+  });
+});
+
+// The paragraph before the daily challenge's is the rooms'; it tells how long a room is kept without activity.
+describe("the minutes a multiplayer room is kept", () => {
+  it.each(ALL_CATALOGS)("are told as the rules have them in %s", (_id, messages) => {
+    expect(messages.about.privacy.paragraphs.at(-2)).toContain(String(ROOM.IDLE_ROOM_MS / 60_000));
   });
 });
 

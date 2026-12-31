@@ -17,6 +17,8 @@ function stillUnread(stored: SaveData, current: SaveData): SaveData {
 interface SaveChange {
   next: (current: SaveData) => SaveData;
   onStored: (write: RecordWrite) => void;
+  /** When set, the write keeps of the save read just now what `keep` leaves, taking the local change for the rest. */
+  keep?: (local: SaveData, stored: SaveData) => SaveData;
 }
 
 /** Told after the update under way, never inside it. */
@@ -92,16 +94,16 @@ export function saveSync(backend: StorageBackend, setSave: (update: (current: Sa
   return {
     refresh,
     /** Changes the save and stores it; a change made before the stored save is in is stored with it. */
-    update: ({ next, onStored }: SaveChange) => {
+    update: ({ next, onStored, keep }: SaveChange) => {
       if (early !== null) {
-        early.push({ next, onStored });
+        early.push({ next, onStored, ...(keep === undefined ? {} : { keep }) });
         setSave(next);
         return;
       }
       setSave((current) => {
         const changed = next(current);
         if (changed === current) tellUnchanged(onStored);
-        else write(changed, [onStored]);
+        else write(changed, [onStored], keep === undefined ? undefined : (stored) => keep(changed, stored));
         return changed;
       });
     },
@@ -113,15 +115,23 @@ export function saveSync(backend: StorageBackend, setSave: (update: (current: Sa
       let save = read;
       const told: SaveChange["onStored"][] = [];
       const changes = early ?? [];
-      for (const { next, onStored } of changes) {
-        const changed = next(save);
+      for (const { next, onStored, keep } of changes) {
+        const after = next(save);
+        const changed = keep === undefined ? after : keep(after, save);
         if (changed === save) tellUnchanged(onStored);
         else told.push(onStored);
         save = changed;
       }
       early = null;
       setSave(() => save);
-      if (save !== read) write(read, told, (stored) => changes.reduce((now, { next }) => next(now), stored));
+      if (save !== read) {
+        write(read, told, (stored) =>
+          changes.reduce((now, { next, keep }) => {
+            const after = next(now);
+            return keep === undefined ? after : keep(after, now);
+          }, stored),
+        );
+      }
     },
     /** Listens for the other windows and for the page being shown again; gives back the means to stop. */
     connect: () => {

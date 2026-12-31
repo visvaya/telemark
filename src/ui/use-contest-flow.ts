@@ -19,14 +19,14 @@ export function useContestFlow(show: (next: Screen) => void, resumeKept: (kind: 
     setReturnFocus({});
     show(next);
   };
-  const askLeave = (returnScreen?: HistoryScreen, returnId?: string) => {
+  const askLeave = (returnScreen?: HistoryScreen, returnId?: string, turns = false) => {
     setReturnFocus(returnScreen === undefined || returnId === undefined ? {} : { [returnScreen]: returnId });
-    show({ kind: "contest-leave" });
+    show({ kind: "contest-leave", ...(turns ? { turns: true } : {}) });
   };
-  const askReplace = (kind: CompetitionKind, go: () => void) => {
+  const askReplace = (kind: CompetitionKind, go: () => void, turns = false) => {
     pendingReplace.current = { kind, go };
-    setReturnFocus({ "contest-setup": "contest-start" });
-    show({ kind: "contest-replace", competitionKind: kind });
+    setReturnFocus(turns ? { "turns-setup": "turns-start" } : { "contest-setup": "contest-start" });
+    show({ kind: "contest-replace", competitionKind: kind, ...(turns ? { turns: true } : {}) });
   };
   const confirmReplace = () => {
     const pending = pendingReplace.current;
@@ -34,13 +34,16 @@ export function useContestFlow(show: (next: Screen) => void, resumeKept: (kind: 
     setReturnFocus({});
     pending?.go();
   };
-  const keepSaved = (kind: CompetitionKind) => {
+  const keepSaved = (kind: CompetitionKind, turns = false) => {
     pendingReplace.current = null;
     setReturnFocus({});
-    if (resumeKept(kind) !== null) show({ kind: "contest-resume", competitionKind: kind });
+    if (resumeKept(kind) !== null) {
+      show({ kind: "contest-resume", competitionKind: kind, ...(turns ? { turns: true } : {}) });
+    }
   };
-  const openPlayerEdit = (slot: number) => {
-    setReturnFocus((now) => ({ ...now, "contest-setup": `setup-player-${slot}` }));
+  const openPlayerEdit = (slot: number, returnScreen: "contest-setup" | "turns-setup" = "contest-setup") => {
+    const id = `${returnScreen === "turns-setup" ? "turns-player" : "setup-player"}-${slot}`;
+    setReturnFocus((now) => ({ ...now, [returnScreen]: id }));
     show({ kind: "rival-edit", place: { kind: "player", slot } });
   };
   const openRivalEdit = (slot: number) => {

@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
-import type { CompetitionKind } from "../game/competition";
 import { competitionOf, isCup, type CompetitionRun } from "../game/competition-run";
+import type { CompetitionKind } from "../game/competition";
 import type { SavedContest } from "../game/contest-save";
 import type { HillChoice } from "../game/hill-choice";
 import { UI_TEXT } from "../text/ui-text";
@@ -44,7 +44,11 @@ export function ContestResumeScreen({
   useEntryFocus(headingRef, focusOnEntry);
   const [message, setMessage] = useNote("");
   return (
-    <ScreenFrame title={T().kinds[kind]} headingRef={headingRef} bottom={saveBar(saveKept)}>
+    <ScreenFrame
+      title={saved.settings.turns === true ? UI_TEXT.menu.multiplayer : T().kinds[kind]}
+      headingRef={headingRef}
+      bottom={saveBar(saveKept)}
+    >
       <div className="contest-state">
         <h2 className="screen-subtitle contest-state-title">{resumeHeading(saved, hills)}</h2>
         <p className="note contest-state-line">{resumeDescription(saved, hills)}</p>
@@ -74,7 +78,7 @@ export function ContestResumeScreen({
 
 /** The question before a new competition replaces the saved one; the safe answer is at the cursor. */
 export function ContestReplaceScreen({
-  kind,
+  title,
   kept,
   where,
   onConfirm,
@@ -83,7 +87,8 @@ export function ContestReplaceScreen({
   focusOnEntry,
   saveKept,
 }: {
-  kind: CompetitionKind;
+  /** The mode of the competition the question starts, named above it. */
+  title: string;
   /** The saved competition as the question names it, with its place. */
   kept: string;
   /** The shorter line of the same save ("4 z 13"). */
@@ -98,7 +103,7 @@ export function ContestReplaceScreen({
   const noRef = useRef<HTMLButtonElement>(null);
   useEntryFocus(noRef, focusOnEntry);
   return (
-    <ScreenFrame title={T().kinds[kind]} bottom={saveBar(saveKept)}>
+    <ScreenFrame title={title} bottom={saveBar(saveKept)}>
       <div className="contest-state" role="group" aria-labelledby="replace-question-title">
         <h2 className="screen-subtitle contest-state-title" id="replace-question-title">
           {T().replaceTitle}
@@ -119,7 +124,7 @@ export function ContestReplaceScreen({
 /** The title and the line of the competition that the leaving question talks about. */
 function leaveText(run: CompetitionRun): { title: string; line: string } {
   const state = competitionOf(run);
-  const title = competitionTitle(state.team !== undefined, isCup(run));
+  const title = competitionTitle(state.team !== undefined, isCup(run), run.settings.turns === true);
   const hill = UI_TEXT.hillLabel(run.hill.name, run.hill.kPointM);
   const place = isCup(run)
     ? T().keptCompetition(run.cup.index + 1, run.cup.schedule.length)

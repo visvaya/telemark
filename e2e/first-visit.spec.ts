@@ -129,12 +129,20 @@ test.skip(({ traits }) => !traits.desktop, "the first visit is measured once per
  * Raised again on 2026-12-30 to 292 300 bytes until the first screen and to 499 900 until the game is stored, from the
  * numbers above and the bytes the bundle grew by, under a hundred: the lines of a competition result kept above the
  * buttons of a phone.
+ * Measured on 2026-12-30 with the room and turns screens, whose entries, stylesheets and room catalogs the worker
+ * keeps offline though the page fetches them only when those screens open: the first screen took 298 060 bytes in
+ * Firefox, 296 478 in Chromium and 294 963 in WebKit (no file of those screens was fetched there); the game was
+ * stored after 46 requests in Firefox and 45 in Chromium and WebKit, at 577 666 bytes in Chromium and Firefox and
+ * 872 629 in WebKit with its second copy. Raised to 298 200 bytes until the first screen, 46 requests and 577 800
+ * bytes until the game is stored.
+ * Raised on 2026-12-31 to 578 100 bytes until the game is stored (Chromium and Firefox measured 577 928): the words for
+ * screen readers in the rooms and the time to start a room jump.
  * Measured in the workflow, whose build is about 100 bytes larger than a local one: set a new limit from its number.
  */
 const FIRST_VISIT_BUDGET = {
-  FIRST_SCREEN_BYTES: 292_300,
-  READY_REQUESTS: 32,
-  READY_BYTES: 499_900,
+  FIRST_SCREEN_BYTES: 298_200,
+  READY_REQUESTS: 46,
+  READY_BYTES: 578_100,
 } as const;
 
 /** Requests until the first screen, as measured in each engine; 15% of four requests is less than one request. */

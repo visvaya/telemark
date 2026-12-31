@@ -10,8 +10,8 @@ Telemark is a working title.
 
 ## Status
 
-As of 2026-12-30: in active development. All screens have a new look in the spirit of the original, and the daily
-challenge, the first online part of the game, is the newest feature.
+As of 2026-12-30: in active development. All screens have a new look in the spirit of the original. The daily
+challenge is the first online part of the game, and players can also jump together in multiplayer rooms.
 
 - The interface is in Polish, English, German, Norwegian, Slovene, Finnish, French, Japanese, Czech and Slovak,
   after the browser's language or as chosen in Settings or with the globe and language code at the top of the main
@@ -38,6 +38,9 @@ challenge, the first online part of the game, is the newest feature.
   (`docs/deployment.md`). Checked by hand on one iPhone and in one desktop browser; not yet on Android.
 - Playable online: the daily challenge, one built-in hill and one wind a day for everyone, with three attempts and
   a table.
+- Playable in turns on one device: two to eight players, one hill, two rounds.
+- Playable together in multiplayer rooms: eight places by default, up to sixteen players, two rounds, open, closed
+  or hidden rooms, and a chat with the leader's tools.
 - Every published change of the game gets a version number, shown in the game and listed under the
   repository's releases.
 

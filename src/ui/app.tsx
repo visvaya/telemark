@@ -11,16 +11,8 @@ import {
 import { OWN_HILLS, type HillChoice } from "../game/hill-choice";
 import { MARK_FIRST_SCREEN, markOnce } from "../game/performance-marks";
 import { tiltSupported } from "../game/tilt-input";
-import { COMPETITION_KINDS, type CompetitionKind } from "../game/competition";
-import {
-  beatsRecord,
-  emptySave,
-  withContest,
-  withJump,
-  withSettings,
-  type SaveData,
-  type Settings,
-} from "../storage/save-data";
+import type { CompetitionKind } from "../game/competition";
+import { beatsRecord, emptySave, withJump, withSettings, type SaveData, type Settings } from "../storage/save-data";
 import type { ConsentStore } from "../storage/consent-store";
 import { detectGameFilesStore, type GameFiles, type GameFilesStore } from "../storage/game-files-store";
 import { detectBackend, openSave, type StorageBackend } from "../storage/save-store";
@@ -36,14 +28,10 @@ import type { JumpResult } from "./jump-round";
 import { JumpScreen } from "./jump-screen";
 import type { BackAction } from "./back-action";
 import type { JumpRecording, ReplaySource } from "./jump-replay";
-import type { FinishedJump } from "./jump-runs";
-import type { OfflineState } from "../pwa/offline-state";
-import type { KeepOutcome } from "./use-replay-shelf";
 import type { Privacy } from "./start-privacy";
 import { useConsent } from "./use-consent";
-import { MenuScreen, type MenuScreenTarget } from "./menu-screen";
+import type { MenuScreenTarget } from "./menu-screen";
 import { OutfitScreen } from "./outfit-screen";
-import type { SetupFolds } from "./setup-parts";
 import { ReplaysScreen } from "./replays-screen";
 import { useReplayFullScreen } from "./replay-full-screen";
 import { ChallengeRoute } from "./challenge-route";
@@ -61,20 +49,21 @@ import { useFocusRules } from "./use-focus-rules";
 import { useLanguage } from "./use-language";
 import { useRecordGhost, useReplayShelf } from "./use-replay-shelf";
 import { importGameFiles, restoreGameFiles } from "./game-files-startup";
-import { useCompetition } from "./use-competition";
 import { recordSaveOf, type RecordWrite } from "./record-save";
-import type { RecordSave } from "../render/jump-view";
 import { CompetitionScreen } from "./competition-screen";
 import { CupEndScreen, CupStandingsScreen } from "./cup-screens";
-import { contestDescription, contestMenuLine, missingHillsMessage } from "./contest-description";
-import type { ChosenContest } from "./competition-setup-screen";
-import { extraContestScreen, type ExtraContext } from "./contest-extra-screens";
+import { extraContestScreen } from "./contest-extra-screens";
 import { contestJumpScreen } from "./contest-jump-screen";
 import { useContestFlow } from "./use-contest-flow";
 import type { Screen } from "./app-screen";
-import { CONTEST_FILE_MAX_BYTES, readContestFile } from "../storage/contest-file";
+import { useLeaveTurnsResult, turnsRoute } from "./turns-route";
+import { useKeptContest } from "./use-kept-contest";
+import { roomsRoute } from "./rooms-route";
+import type { PlayContext } from "./play-context";
+import { startHistory } from "./back-history-start";
+import { parseRoomHash, useInitialRoomScreen, useRoomHashLink } from "./rooms-loader";
+import { menuScreen } from "./app-menu";
 import {
-  BASE_ENTRY,
   backMove,
   hillsDepthBelow,
   historyState,
@@ -143,6 +132,15 @@ const MENU: Screen = { kind: "menu" };
 
 const historyBack = (): void => globalThis.history.back();
 
+/** What the back gesture does on the jump screen, registered while it is shown. */
+function useEscapeAction() {
+  const escapeRef = useRef<BackAction | null>(null);
+  const setEscapeAction = useCallback((action: BackAction | null) => {
+    escapeRef.current = action;
+  }, []);
+  return [escapeRef, setEscapeAction] as const;
+}
+
 /**
  * The history behind the browser's back gesture. Leaving the menu for a screen adds an entry; a screen opened from
  * another adds one more. The screen's own back goes through the history, and a popstate takes the screen's back
@@ -152,8 +150,8 @@ const historyBack = (): void => globalThis.history.back();
  * No entry is added inside a popstate: without a tap or key since, Chromium would then pass over every entry of the
  * game on the next back. The entry is owed until the next activation; a further back lands one entry lower.
  */
-function useBackHistory(display: (next: Screen) => void) {
-  const current = useRef(MENU);
+function useBackHistory(display: (next: Screen) => void, initial: Screen) {
+  const current = useRef(initial);
   const depth = useRef(0);
   /** Whether the page is one entry below the one of the screen shown, to be added at the next activation. */
   const owed = useRef(false);
@@ -161,12 +159,10 @@ function useBackHistory(display: (next: Screen) => void) {
   const entries = useRef<HistoryScreen[]>([]);
   /** Set by a step through the history of the game's own: the depth it lands at. Its popstate does nothing else. */
   const pending = useRef<number | null>(null);
-  const remembered = useRef<Partial<Record<HistoryScreen, Screen>>>({ menu: MENU });
-  /** What the back gesture does on the jump screen, registered while it is shown. */
-  const escapeRef = useRef<BackAction | null>(null);
-  const setEscapeAction = useCallback((action: BackAction | null) => {
-    escapeRef.current = action;
-  }, []);
+  const remembered = useRef<Partial<Record<HistoryScreen, Screen>>>(
+    initial.kind === "menu" ? { menu: MENU } : { menu: MENU, [initial.kind]: initial },
+  );
+  const [escapeRef, setEscapeAction] = useEscapeAction();
 
   const turnTo = useCallback(
     (next: Screen) => {
@@ -213,23 +209,23 @@ function useBackHistory(display: (next: Screen) => void) {
     turnTo(next);
   };
 
+  /** A link followed in the open game: the browser has added its entry already, and the next screen takes it. */
+  const showLinked = (next: Screen) => {
+    depth.current += 1;
+    entries.current[depth.current] = next.kind;
+    globalThis.history.replaceState(historyState(next.kind, depth.current), "");
+    turnTo(next);
+  };
+
   useEffect(() => {
     // Every screen starts at its top (below); a step through the history would bring back an old scroll position.
     globalThis.history.scrollRestoration = "manual";
-    const entry = readHistoryState(globalThis.history.state);
-    if (entry === null) {
-      // A first load: the entry under the menu, then the menu's own.
-      globalThis.history.replaceState(BASE_ENTRY, "");
-      globalThis.history.pushState(historyState("menu", 0), "");
-    } else if (entry.depth > 0 && pending.current === null) {
-      // A reload deeper in the game starts on the menu again: go back to its entry.
-      pending.current = 0;
-      globalThis.history.go(-entry.depth);
-    } else {
-      owed.current = entry.depth === BASE_ENTRY.depth;
-      // A back over several entries can leave the menu's entry under the name of a screen since left.
-      if (entry.depth === 0) globalThis.history.replaceState(historyState("menu", 0), "");
-    }
+    const started = startHistory(initial, readHistoryState(globalThis.history.state), pending.current === null);
+    current.current = started.current;
+    depth.current = started.depth;
+    entries.current = [...started.entries];
+    pending.current = started.pending;
+    owed.current = started.owed;
     const onPop = (event: PopStateEvent) => {
       if (pending.current !== null) {
         depth.current = pending.current;
@@ -266,6 +262,9 @@ function useBackHistory(display: (next: Screen) => void) {
           break;
         }
         case "ignore":
+          // A room link followed while an entry is owed: the browser's entry for it stands where the owed one belongs,
+          // so showing the link's screen must not count one level more.
+          if (owed.current && parseRoomHash(globalThis.location.hash) !== null) depth.current -= 1;
           owed.current = false;
           break;
       }
@@ -284,9 +283,9 @@ function useBackHistory(display: (next: Screen) => void) {
       globalThis.removeEventListener("pointerup", onActivation, true);
       globalThis.removeEventListener("keydown", onActivation, true);
     };
-  }, [turnTo, settle]);
+  }, [turnTo, settle, initial, escapeRef]);
 
-  return { show, back: historyBack, setEscapeAction };
+  return { show, showLinked, back: historyBack, setEscapeAction };
 }
 
 /** The sections of the settings the player folded: kept while the game is open, all open at first. */
@@ -300,15 +299,15 @@ function useSettingsFolds() {
 }
 
 /** The screen shown, and the ways to another one; `onLeaveMenu` hears that the menu is being left. */
-function useScreens(onLeaveMenu: () => void) {
-  const [screen, setScreen] = useState(MENU);
+function useScreens(onLeaveMenu: () => void, initial: Screen) {
+  const [screen, setScreen] = useState(initial);
   // The first screen leaves the focus where the browser put it; every later one takes it (see useEntryFocus).
   const [navigated, setNavigated] = useState(false);
   const display = useCallback((next: Screen) => {
     setNavigated(true);
     setScreen(next);
   }, []);
-  const backHistory = useBackHistory(display);
+  const backHistory = useBackHistory(display, initial);
 
   // What follows the screen: the title of the page, and the scroll position. A new screen starts at its top; the
   // page would otherwise keep the scroll position of the screen before it, so a screen opened from the end of a
@@ -338,6 +337,10 @@ function useScreens(onLeaveMenu: () => void) {
     leaveMenu(next);
     backHistory.show(next, true);
   };
+  useRoomHashLink((next) => {
+    leaveMenu(next);
+    backHistory.showLinked(next);
+  });
   return { screen, navigated, ...backHistory, show, replace };
 }
 
@@ -456,18 +459,23 @@ function useStoredSave() {
     };
   }, [backend, sync]);
 
+  /** Tells the caller and the screen how the write went, or that the change left the save as it was. */
+  const hearing = (onStored?: (write: RecordWrite) => void) => (write: RecordWrite) => {
+    if (write === "failed") setSaveFailed(true);
+    onStored?.(write);
+  };
   /** Stores the change; `onStored` hears how the write went, or that the change left the save as it was. */
   const update = (next: (current: SaveData) => SaveData, onStored?: (write: RecordWrite) => void) =>
-    sync.update({
-      next,
-      onStored: (write) => {
-        if (write === "failed") setSaveFailed(true);
-        onStored?.(write);
-      },
-    });
+    sync.update({ next, onStored: hearing(onStored) });
+  /** Stores the change, keeping of the save read at the write what `keep` leaves, and taking the rest from here. */
+  const updateKeepingStored = (
+    next: (current: SaveData) => SaveData,
+    keep: (local: SaveData, stored: SaveData) => SaveData,
+    onStored?: (write: RecordWrite) => void,
+  ) => sync.update({ next, keep, onStored: hearing(onStored) });
   const persistent = backend.name !== "memory" && !saveFailed;
   const kept = backend.name !== "memory";
-  return { save, loaded, persistent, kept, saveKept: kept && persistent, update };
+  return { save, loaded, persistent, kept, saveKept: kept && persistent, update, updateKeepingStored };
 }
 
 /**
@@ -481,21 +489,11 @@ function useSettings({ language, signFont }: Settings, update: ReturnType<typeof
   return { onSettings, languageChoice: choice };
 }
 
-/** What the screens with a jump, and those of a competition and the challenge, take from the application. */
-export interface PlayContext extends ExtraContext {
-  recordSave: RecordSave;
-  onFinished: (hill: HillChoice, result: JumpResult, recording: JumpRecording, holder?: string | number) => void;
-  keepJump: (hill: HillChoice, jump: FinishedJump, opensFullScreen: boolean) => KeepOutcome;
-  diagnostics: boolean;
-  offline: OfflineState | null;
-  sounds: PageSounds;
-  setEscapeAction: (action: BackAction | null) => void;
-}
-
 /** The screens of a competition: its setup, the board between its jumps, and its jumps; null for other screens. */
 function contestScreen(screen: Screen, c: PlayContext): ReactElement | null {
   const jump = contestJumpScreen(screen, c);
   if (jump) return jump;
+  if (screen.kind === "turns-setup" || screen.kind === "turns") return turnsRoute(screen, c);
   const extra = extraContestScreen(screen, c);
   if (extra) return extra;
   const run = c.contest.run;
@@ -579,64 +577,6 @@ function jumpScreen(
       setEscapeAction={c.setEscapeAction}
     />
   );
-}
-
-const refused = (message: string): ChosenContest => ({ kind: "refused", message });
-
-/**
- * The competition being run, and the one kept in the save: the line that tells it, going on with it, and reading
- * a competition file.
- */
-function useKeptContest(
-  show: (next: Screen) => void,
-  save: SaveData,
-  update: (next: (current: SaveData) => SaveData) => void,
-  allHills: readonly HillChoice[],
-) {
-  const contest = useCompetition(show, save.settings.outfit, (kind, kept) =>
-    update((prev) => withContest(prev, kind, kept)),
-  );
-  const [folded, setFolded] = useState<Record<string, boolean>>({});
-  const [expanded, setExpanded] = useState<Record<string, boolean>>({});
-  const setupFolds: SetupFolds = {
-    folded,
-    expanded,
-    onFold: (section) => setFolded((now) => ({ ...now, [section]: now[section] !== true })),
-    onExpand: (list) => setExpanded((now) => ({ ...now, [list]: now[list] !== true })),
-  };
-  const kept = COMPETITION_KINDS.flatMap((kind) => {
-    const saved = save.contests[kind];
-    return saved === null
-      ? []
-      : [{ kind, line: contestDescription(saved, allHills), menuLine: contestMenuLine(saved, allHills) }];
-  });
-  /** Goes on with the kept competition; a message instead when this device lacks one of its hills. */
-  const resumeKept = (kind: CompetitionKind): string | null => {
-    const saved = save.contests[kind];
-    if (saved === null) return null;
-    return contest.resume(saved, allHills) ? null : missingHillsMessage(saved, allHills);
-  };
-  /** A chosen competition file: refused with the reason, or ready to go on with as a kept one is. */
-  const readContest = async (file: File): Promise<ChosenContest> => {
-    if (file.size > CONTEST_FILE_MAX_BYTES) return refused(UI_TEXT.competition.fileRefused.notContest);
-    const text = await file.text().catch(() => null);
-    if (text === null) return refused(UI_TEXT.fileNotRead);
-    const read = readContestFile(text);
-    if (!read.ok) return refused(UI_TEXT.competition.fileRefused[read.refusal]);
-    const missing = missingHillsMessage(read.contest, allHills);
-    if (missing !== null) return refused(missing);
-    return {
-      kind: "ready",
-      contestKind: read.contest.settings.kind,
-      go: () => contest.resume(read.contest, allHills),
-    };
-  };
-  /** The line of what a new competition of the kind would replace; null for nothing. */
-  const replacedBy = (kind: CompetitionKind): string | null =>
-    kept.find((entry) => entry.kind === kind)?.line ??
-    (save.unreadContests?.[kind] === undefined ? null : UI_TEXT.competition.keptUnreadable);
-  const replaced = { individual: replacedBy("individual"), team: replacedBy("team") };
-  return { contest, kept, replaced, resumeKept, readContest, setupFolds };
 }
 
 /**
@@ -765,7 +705,12 @@ function openFromMenu(
   }
   if (next === "contest-resume") {
     if (competitionKind === undefined) return;
-    navigate({ kind: "contest-resume", competitionKind });
+    const saved = save.contests[competitionKind];
+    navigate({
+      kind: "contest-resume",
+      competitionKind,
+      ...(saved?.settings.turns === true ? { turns: true } : {}),
+    });
     return;
   }
   navigate({ kind: next });
@@ -803,7 +748,8 @@ export function App({ diagnostics, privacy }: AppProps) {
   // The startup message belongs to the first menu: leaving the menu drops it, as the menu drops its own messages.
   const gameFiles = useGameFiles();
   const { originalHills, filesMessage, clearFilesMessage } = gameFiles;
-  const { screen, navigated, show, replace, back, setEscapeAction } = useScreens(clearFilesMessage);
+  const initialScreen = useInitialRoomScreen();
+  const { screen, navigated, show, replace, back, setEscapeAction } = useScreens(clearFilesMessage, initialScreen);
   useFocusRules();
   const offline = useOfflineState();
   const updateDeferred = useUpdateDeferral(offline.state?.updateWaiting === true);
@@ -811,13 +757,15 @@ export function App({ diagnostics, privacy }: AppProps) {
   const { save, persistent, saveKept, update } = stored;
   const { replays, ghost, onFinished, recordSave } = useJumps(stored, screen);
 
-  const sounds = usePageSounds(screen.kind, save.settings, gameFiles.originalSounds.samples);
+  const [roomJumpShown, setRoomJumpShown] = useState(false);
+  const sounds = usePageSounds(screen.kind, save.settings, gameFiles.originalSounds.samples, roomJumpShown);
   const { onSettings, languageChoice } = useSettings(save.settings, update);
   useVisitsAnswerInSettings(privacy.consent, stored, onSettings);
   // Named while drawing, so that an error of drawing a screen carries its name.
   privacy.onScreen(screen.kind);
   const allHills = [...OWN_HILLS, ...originalHills];
-  const keptContest = useKeptContest(show, save, update, allHills);
+  const { updateKeepingStored } = stored;
+  const keptContest = useKeptContest(show, save, update, updateKeepingStored, allHills);
   const challenge = useChallenge(save, update, screen.kind);
   const settingsFolds = useSettingsFolds();
   const training = useTrainingRoute({
@@ -854,17 +802,17 @@ export function App({ diagnostics, privacy }: AppProps) {
     back,
     ...flow,
     setEscapeAction,
+    onTurnsResultDrawn: useLeaveTurnsResult(screen, keptContest),
   };
   const contestShown = contestScreen(screen, context);
   if (contestShown) return contestShown;
   const challengeShown = challengeScreen(screen, context, challenge, show, offline.updates);
   if (challengeShown) return challengeShown;
+  if (screen.kind === "rooms") return roomsRoute(screen, context, update, show, setRoomJumpShown, offline.updates);
   if (screen.kind === "jump") return jumpScreen(screen, context, ghost, show);
   const side = sideProps(stored, save, onSettings, show, back, navigated, settingsFolds);
-  if (screen.kind === "replay-full") {
-    const full = replayFull.fullScreen(navigated);
-    if (full !== null) return full;
-  }
+  const full = screen.kind === "replay-full" ? replayFull.fullScreen(navigated) : null;
+  if (full !== null) return full;
   if (screen.kind === "replays") {
     return (
       <ReplaysScreen
@@ -879,9 +827,7 @@ export function App({ diagnostics, privacy }: AppProps) {
     );
   }
   if (screen.kind === "privacy") return <PrivacyScreen onBack={back} focusOnEntry={navigated} />;
-  if (screen.kind === "more") {
-    return moreScreen(gameFiles, offline, diagnostics, show, back, navigated);
-  }
+  if (screen.kind === "more") return moreScreen(gameFiles, offline, diagnostics, show, back, navigated);
   if (screen.kind === "howto" || screen.kind === "install" || screen.kind === "about" || screen.kind === "settings") {
     const shared = {
       ...side,
@@ -905,22 +851,19 @@ export function App({ diagnostics, privacy }: AppProps) {
   }
   if (screen.kind === "hills") return training.list;
   if (screen.kind === "hill") return training.details(screen.hill);
-  return (
-    <MenuScreen
-      initialMessage={filesMessage}
-      persistent={persistent}
-      replaysNotStored={replays.notStored}
-      offline={offline}
-      onOpen={(next, competitionKind) => {
-        // Entering training from the menu starts at its heading; the remembered page and hill still come back.
-        if (next === "hills") training.clearFocus();
-        openFromMenu(next, competitionKind, save, onSettings, flow.navigate);
-      }}
-      kept={keptContest.kept.map(({ kind, menuLine }) => ({ kind, line: menuLine }))}
-      focusOnEntry={navigated}
-      language={languageChoice}
-      updateDeferred={updateDeferred.deferred}
-      onDeferUpdate={updateDeferred.defer}
-    />
-  );
+  return menuScreen({
+    filesMessage,
+    persistent,
+    replaysNotStored: replays.notStored,
+    offline,
+    save,
+    onSettings,
+    training,
+    navigated,
+    open: (next, kind) => openFromMenu(next, kind, save, onSettings, flow.navigate),
+    kept: keptContest.kept.map(({ kind, menuLine }) => ({ kind, line: menuLine })),
+    language: languageChoice,
+    updateDeferred: updateDeferred.deferred,
+    deferUpdate: updateDeferred.defer,
+  });
 }

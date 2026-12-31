@@ -82,6 +82,19 @@ export async function press(target: Locator, traits: DeviceTraits): Promise<void
 }
 
 /**
+ * Presses Enter on the focused control, keeps the key down until `opened` has the focus and lets it repeat there.
+ * A key held down accepts nothing on the screen it opened.
+ */
+export async function holdEnterInto(page: Page, opened: Locator): Promise<void> {
+  await page.keyboard.down("Enter");
+  await expect(opened).toBeFocused();
+  // The key is still down, so this press is a repeat.
+  await page.keyboard.down("Enter");
+  await page.keyboard.up("Enter");
+  await expect(opened).toBeFocused();
+}
+
+/**
  * A screen's own back to the main menu. It goes through the browser's history, so the menu arrives a moment after
  * the press; a press on the menu that did not wait could still hit the screen left.
  */
@@ -119,6 +132,14 @@ export async function openMenu(page: Page, address = "/"): Promise<void> {
   await page.goto(address);
   await expect(page.getByRole("heading", { name: TEXT.menuHeading })).toBeVisible();
   await fontsReady(page);
+}
+
+/**
+ * Waits two frames. A screen shows before its effects have run, so what they set up (a listener, the back of the
+ * screen) is not there yet for a step taken at once.
+ */
+export async function effectsRun(page: Page): Promise<void> {
+  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
 }
 
 export async function openHillList(page: Page, traits: DeviceTraits): Promise<void> {

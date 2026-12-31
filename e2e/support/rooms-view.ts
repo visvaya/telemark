@@ -1,0 +1,96 @@
+import { countedPoints } from "../../src/game/competition";
+import type { RoomView, RoomScoreView } from "../../src/multiplayer/room-protocol";
+import type { RoomAccess } from "../../src/multiplayer/room-rules";
+
+/** A player of a fake room, as the view of the room needs them. */
+export interface ViewPlayer {
+  readonly id: string;
+  readonly name: string;
+  readonly host: boolean;
+  readonly ready: boolean;
+  readonly connected: boolean;
+  readonly silenced: boolean;
+  readonly phase: "gate" | "flying";
+  readonly joinsFromRound: number;
+  readonly scores: readonly (RoomScoreView | null)[];
+}
+
+/** A fake room, as the view of the room needs it. */
+export interface ViewRoom<P extends ViewPlayer = ViewPlayer> {
+  readonly id: string;
+  readonly code: string;
+  readonly access: RoomAccess;
+  readonly name: string | null;
+  readonly places: number;
+  readonly chatOn: boolean;
+  readonly phase: RoomView["phase"];
+  readonly round: number;
+  readonly hillId: string;
+  readonly hostId: string | null;
+  readonly nextRoundAtMs: number | null;
+  readonly banned: readonly { readonly id: string; readonly name: string }[];
+  readonly roundSeed: number | null;
+  readonly roundStartsAtMs: number | null;
+  readonly roundEndsAtMs: number | null;
+  readonly players: readonly P[];
+}
+
+/** The view of a fake room, with places and totals counted as the room server counts them. */
+export function viewOfRoom<P extends ViewPlayer>(
+  room: ViewRoom<P>,
+  viewerId: string,
+  numberOf: (player: P) => number,
+): RoomView {
+  const inRound = room.phase === "round";
+  const ranked = room.players.map((player, index) => {
+    const total = player.scores.reduce(
+      (sum, score) =>
+        sum +
+        (score === null
+          ? 0
+          : Math.round(countedPoints({ distanceM: score.distanceM, points: score.points }, "fis") * 100)),
+      0,
+    );
+    return { player, index, total, tookPart: player.joinsFromRound <= room.round };
+  });
+  const totals = ranked
+    .filter((row) => row.tookPart)
+    .map((row) => row.total)
+    .toSorted((a, b) => b - a);
+  const players = ranked.map(({ player, total, tookPart }) => ({
+    id: player.id,
+    name: player.name,
+    number: numberOf(player),
+    host: player.id === room.hostId,
+    ready: player.ready,
+    connected: player.connected,
+    joinsFromRound: player.joinsFromRound,
+    phase: inRound && player.joinsFromRound <= room.round ? player.phase : null,
+    scores: [player.scores[0] ?? null, player.scores[1] ?? null],
+    totalPoints: total / 100,
+    place: tookPart ? totals.indexOf(total) + 1 : null,
+    own: player.id === viewerId,
+    silenced: player.silenced,
+  }));
+  return {
+    code: room.code,
+    access: room.access,
+    name: room.name,
+    places: room.places,
+    chatOn: room.chatOn,
+    listId: room.access === "hidden" ? null : room.id,
+    phase: room.phase,
+    round: room.round,
+    hillId: room.hillId,
+    hostId: room.hostId,
+    leaderUntilMs: null,
+    nextRoundAtMs: room.phase === "between" ? room.nextRoundAtMs : null,
+    banned: room.banned,
+    seed: inRound ? room.roundSeed : null,
+    roundStartsAtMs: inRound ? room.roundStartsAtMs : null,
+    roundEndsAtMs: inRound ? room.roundEndsAtMs : null,
+    nowMs: Date.now(),
+    ended: false,
+    players,
+  };
+}

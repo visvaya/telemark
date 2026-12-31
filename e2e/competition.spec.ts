@@ -33,6 +33,7 @@ import {
   openSetupWithCupFile,
   ownHill,
   releaseFileRead,
+  rowOf,
   setUp,
   startCpuCup,
   startCpuTeamCup,
@@ -55,12 +56,17 @@ const BOARD_WIDTHS = [320, 359, 360, 390, 430, 767, 768, 1099, 1100, 1280] as co
 /** The safe answer of the question before leaving a competition. */
 const backButton = (page: Page) => page.getByRole("button", { name: "Wróć do zawodów", exact: true });
 
-/** The row of the board's table of a competitor, by the name in its row header. */
-const rowOf = (page: Page, name: string) => page.getByRole("row", { name: new RegExp(name) });
+/** The header of the first column: start numbers until somebody has jumped, places from then on. */
+async function firstHeader(page: Page): Promise<string> {
+  const table = page.locator(".contest-table");
+  await expect(table).toBeVisible();
+  // The order of the start is drawn, so a board may open with jumps already made.
+  return (await table.getAttribute("aria-label")) === "Lista startowa" ? "Numer startowy" : "Miejsce";
+}
 
 /** The board's table: the column headers, one row per competitor, and the hill record under it. */
 async function expectBoard(page: Page, rows: number): Promise<void> {
-  for (const header of ["Miejsce", "Skoczek", "Punkty"]) {
+  for (const header of [await firstHeader(page), "Skoczek", "Punkty"]) {
     await expect(page.getByRole("columnheader", { name: header, exact: true })).toBeVisible();
   }
   await expect(page.locator(".contest-row")).toHaveCount(rows);

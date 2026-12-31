@@ -167,18 +167,31 @@ import { isReportSenderFile } from "./error-reports.mjs";
 // Measured on 2026-12-30 at 252202 bytes of the compatibility bundle built with Vite 8.4.5 and its legacy plugin
 // 8.2.7, with the code of the game unchanged; its budget raised in the same way. The JavaScript of the same build came
 // to 223002 bytes; its budget lowered to match.
-// Measured on 2026-12-31 at 223606 bytes of JavaScript and 252800 bytes of the compatibility bundle with the jump
-// screen and the shared parts of the screens opened to jumps and rows of other kinds, and the save keeping the setup
-// of turns; both budgets raised in the same way.
-// Measured on 2026-12-31 at 223699 bytes of JavaScript and 252897 bytes of the compatibility bundle with the history
-// and the titles of the room screens and the words the main catalogs have for them; both budgets raised in the same
-// way.
+// Measured on 2026-12-30 with the room and turns screens loaded on demand: their entry chunks (modern and
+// compatibility) and their stylesheets are fetched when their screens open, though the worker keeps them offline,
+// so they are outside the JavaScript and CSS sums and each has a budget of its own: the room entry measured 23232,
+// the turns entry 3121, the room stylesheet 2781 and the turns stylesheet 1074 bytes, and each budget is a full 100
+// at least 40 above. With the rooms and turns features the rest of the game measured 229387 bytes of JavaScript,
+// 254671 of the compatibility bundle, 40480 bytes of CSS (under its budget), 7959 bytes for the service worker
+// with the room and turns files it keeps offline and 20183 bytes for the largest language chunk (French
+// compatibility, with the texts of those screens); the exceeded budgets were raised in the same way.
+// Measured on 2026-12-31 at 257980 bytes of the compatibility bundle, 40538 bytes of CSS, 2905 bytes for the room
+// stylesheet and 1280 for the turns stylesheet, built with Vite 8.4.5 and with the screens of rooms and turns fitted
+// into low and narrow windows; each of these budgets raised in the same way.
+// The JavaScript of the same build came to 228630 bytes; its budget lowered to match.
+// Measured again on 2026-12-31: rooms entry 23121 and largest language chunk 20140 bytes; both budgets lowered to match.
+// Measured on 2026-12-31 at 23796 bytes of the rooms entry with the words for screen readers and the time to start a
+// jump; its budget raised in the same way.
 export const DIST_BUDGETS = {
-  JS_GZIP_BUDGET_BYTES: 223_800,
-  COMPAT_JS_GZIP_BUDGET_BYTES: 253_000,
-  LANGUAGE_GZIP_BUDGET_BYTES: 19_500,
+  JS_GZIP_BUDGET_BYTES: 228_700,
+  COMPAT_JS_GZIP_BUDGET_BYTES: 258_100,
+  LANGUAGE_GZIP_BUDGET_BYTES: 20_200,
+  ROOMS_ENTRY_GZIP_BUDGET_BYTES: 23_900,
+  TURNS_ENTRY_GZIP_BUDGET_BYTES: 3_200,
+  ROOMS_CSS_GZIP_BUDGET_BYTES: 3_000,
+  TURNS_CSS_GZIP_BUDGET_BYTES: 1_400,
   REPORT_SENDER_GZIP_BUDGET_BYTES: 21_000,
-  CSS_GZIP_BUDGET_BYTES: 40_500,
+  CSS_GZIP_BUDGET_BYTES: 40_600,
   // Measured on 2026-10-13: the service worker 3890 bytes gzip (3160 before it kept the release before for the
   // pages that still need it), the four icons 9682 bytes. Measured again on 2026-12-11: the service worker 4500
   // bytes gzip, the old budget used up by the features since (retry, reinstall, release check, origin check);
@@ -186,7 +199,7 @@ export const DIST_BUDGETS = {
   // the compatibility bundle and the built-ins that decide whether it keeps that bundle; same margin. Measured on
   // 2026-12-24: 6462 bytes, the list of what it keeps offline naming the chunk of every language in both bundles. Measured on
   // 2026-12-26: 6515 bytes, the worker leaving the addresses of the daily challenge to the network.
-  SERVICE_WORKER_GZIP_BUDGET_BYTES: 6_600,
+  SERVICE_WORKER_GZIP_BUDGET_BYTES: 8_000,
   // The icons are PNG, which gzip does not shrink, so their budget is in stored bytes. Measured again on
   // 2026-10-15: 11363 bytes, drawn from the jump scene as the original draws it (a fence and a snowy tree in the
   // picture compress less than the earlier plain backdrop); the budget keeps a margin of about 13%.
@@ -244,14 +257,31 @@ function startsWithMzSignature(head) {
 
 const isModernBundle = (file) => isBundle(file.path) && !isCompatBundleFile(file.path);
 
-// The catalog of a language, and the glyphs the Japanese picture draws with: chunks of their own, of which a page
-// loads only those of the languages it shows (the service worker keeps them all).
-const LANGUAGE_CHUNK_PATTERN = /^assets\/(?:pl|en|de|nb|sl|fi|fr|ja|cs|sk|japanese-glyphs)(?:-legacy)?-[\w-]{8}\.js$/;
+// The catalog of a language, the room texts of a language, and the glyphs the Japanese picture draws with:
+// chunks of their own, of which a page loads only those of the language it shows (the service worker keeps them
+// all).
+const LANGUAGE_CHUNK_PATTERN =
+  /^assets\/(?:(?:rooms-)?(?:pl|en|de|nb|sl|fi|fr|ja|cs|sk)|japanese-glyphs)(?:-legacy)?-[\w-]{8}\.js$/;
 
 const isLanguageChunk = (file) => LANGUAGE_CHUNK_PATTERN.test(file.path);
 const isReportSender = (file) => isReportSenderFile(file.path);
+
+// The room and turns screens are fetched only when they open: their entry chunks, modern and compatibility, and
+// their stylesheets have budgets of their own, outside the JavaScript and CSS sums of the game.
+const ROOMS_ENTRY_PATTERN = /^assets\/rooms-entry(?:-legacy)?-[\w-]{8}\.js$/;
+const TURNS_ENTRY_PATTERN = /^assets\/turns-entry(?:-legacy)?-[\w-]{8}\.js$/;
+const ROOMS_CSS_PATTERN = /^assets\/rooms-[\w-]{8}\.css$/;
+const TURNS_CSS_PATTERN = /^assets\/turns-[\w-]{8}\.css$/;
+
+const isRoomsEntry = (file) => ROOMS_ENTRY_PATTERN.test(file.path);
+const isTurnsEntry = (file) => TURNS_ENTRY_PATTERN.test(file.path);
+const isRoomsCss = (file) => ROOMS_CSS_PATTERN.test(file.path);
+const isTurnsCss = (file) => TURNS_CSS_PATTERN.test(file.path);
+const isOnDemandChunk = (file) => isRoomsEntry(file) || isTurnsEntry(file);
+const isOnDemandStylesheet = (file) => isRoomsCss(file) || isTurnsCss(file);
+
 // The JavaScript of the game itself: the chunks above have budgets of their own.
-const isGameChunk = (file) => !isLanguageChunk(file) && !isReportSender(file);
+const isGameChunk = (file) => !isLanguageChunk(file) && !isReportSender(file) && !isOnDemandChunk(file);
 
 function sum(files, sizeOf) {
   return files.reduce((total, file) => total + sizeOf(file), 0);
@@ -279,8 +309,13 @@ export function measureDist(files) {
     largestLanguageGzipBytes: Math.max(0, ...files.filter(isLanguageChunk).map(gzipOf)),
     // Loaded only after consent; the larger of the two bundles' chunks.
     reportSenderGzipBytes: Math.max(0, ...files.filter(isReportSender).map(gzipOf)),
+    // Fetched only when the room or turns screen opens; the larger of the two bundles' chunks.
+    roomsEntryGzipBytes: Math.max(0, ...files.filter(isRoomsEntry).map(gzipOf)),
+    turnsEntryGzipBytes: Math.max(0, ...files.filter(isTurnsEntry).map(gzipOf)),
+    roomsCssGzipBytes: Math.max(0, ...files.filter(isRoomsCss).map(gzipOf)),
+    turnsCssGzipBytes: Math.max(0, ...files.filter(isTurnsCss).map(gzipOf)),
     cssGzipBytes: sum(
-      bundles.filter((file) => file.path.endsWith(".css")),
+      bundles.filter((file) => file.path.endsWith(".css") === true && !isOnDemandStylesheet(file)),
       gzipOf,
     ),
     serviceWorkerGzipBytes: sum(
@@ -308,7 +343,27 @@ function findBudgetProblems(files, budgets) {
       bytes: sizes.compatJsGzipBytes,
       budgetBytes: budgets.COMPAT_JS_GZIP_BUDGET_BYTES,
     },
+    {
+      label: "Rooms entry gzip size",
+      bytes: sizes.roomsEntryGzipBytes,
+      budgetBytes: budgets.ROOMS_ENTRY_GZIP_BUDGET_BYTES,
+    },
+    {
+      label: "Turns entry gzip size",
+      bytes: sizes.turnsEntryGzipBytes,
+      budgetBytes: budgets.TURNS_ENTRY_GZIP_BUDGET_BYTES,
+    },
     { label: "CSS gzip size", bytes: sizes.cssGzipBytes, budgetBytes: budgets.CSS_GZIP_BUDGET_BYTES },
+    {
+      label: "Rooms CSS gzip size",
+      bytes: sizes.roomsCssGzipBytes,
+      budgetBytes: budgets.ROOMS_CSS_GZIP_BUDGET_BYTES,
+    },
+    {
+      label: "Turns CSS gzip size",
+      bytes: sizes.turnsCssGzipBytes,
+      budgetBytes: budgets.TURNS_CSS_GZIP_BUDGET_BYTES,
+    },
     {
       label: "Report sender gzip size",
       bytes: sizes.reportSenderGzipBytes,
@@ -365,7 +420,11 @@ export function formatDistSummary(files, budgets) {
     `${files.length} files; JavaScript gzip ${sizes.jsGzipBytes} of ${budgets.JS_GZIP_BUDGET_BYTES} bytes; ` +
     `compatibility JavaScript gzip ${sizes.compatJsGzipBytes} of ${budgets.COMPAT_JS_GZIP_BUDGET_BYTES} bytes; ` +
     `largest language chunk gzip ${sizes.largestLanguageGzipBytes} of ${budgets.LANGUAGE_GZIP_BUDGET_BYTES} bytes; ` +
+    `rooms entry gzip ${sizes.roomsEntryGzipBytes} of ${budgets.ROOMS_ENTRY_GZIP_BUDGET_BYTES} bytes; ` +
+    `turns entry gzip ${sizes.turnsEntryGzipBytes} of ${budgets.TURNS_ENTRY_GZIP_BUDGET_BYTES} bytes; ` +
     `CSS gzip ${sizes.cssGzipBytes} of ${budgets.CSS_GZIP_BUDGET_BYTES} bytes; ` +
+    `rooms CSS gzip ${sizes.roomsCssGzipBytes} of ${budgets.ROOMS_CSS_GZIP_BUDGET_BYTES} bytes; ` +
+    `turns CSS gzip ${sizes.turnsCssGzipBytes} of ${budgets.TURNS_CSS_GZIP_BUDGET_BYTES} bytes; ` +
     `report sender gzip ${sizes.reportSenderGzipBytes} of ${budgets.REPORT_SENDER_GZIP_BUDGET_BYTES} bytes; ` +
     `service worker gzip ${sizes.serviceWorkerGzipBytes} of ${budgets.SERVICE_WORKER_GZIP_BUDGET_BYTES} bytes; ` +
     `icons ${sizes.iconsBytes} of ${budgets.ICONS_BUDGET_BYTES} bytes; ` +

@@ -6,6 +6,7 @@ import { startRun } from "../game/competition-run";
 import { keptOf } from "../game/contest-save";
 import { OWN_HILLS } from "../game/hill-choice";
 import { DEFAULT_OUTFIT } from "../game/outfit";
+import { DEFAULT_TURNS_SETUP, turnsCompetitionSettings } from "../game/turns";
 import { UI_TEXT } from "../text/ui-text";
 import { CompetitorEditScreen, CompetitorOutfitScreen } from "./competitor-edit-screen";
 import { ContestLeaveScreen, ContestReplaceScreen, ContestResumeScreen } from "./contest-state-screens";
@@ -185,7 +186,7 @@ describe("the screens of a saved competition and of leaving", () => {
   it("asks before replacing with the safe answer at the cursor and before leaving competition", () => {
     const replace = renderToStaticMarkup(
       createElement(ContestReplaceScreen, {
-        kind: "individual",
+        title: "Indywidualne",
         kept: "Puchar Świata, 4 z 13",
         where: "4 z 13",
         onConfirm: nothing,
@@ -222,5 +223,37 @@ describe("the screens of a saved competition and of leaving", () => {
     expect(leave).toContain(UI_TEXT.competition.abandonLeaveNote);
     expect(leave).toContain(UI_TEXT.competition.abandonEnd);
     expect(leave).toContain(UI_TEXT.competition.abandonEndNote);
+  });
+
+  it("names turns on one device on the resume screen and the question before leaving", () => {
+    const settings = turnsCompetitionSettings(DEFAULT_COMPETITION_SETTINGS, DEFAULT_TURNS_SETUP.players, hill.id);
+    const run = startRun([hill], settings, 5, () => 1, "centimetre");
+    if (!run) throw new Error("no run");
+    const resume = renderToStaticMarkup(
+      createElement(ContestResumeScreen, {
+        kind: "individual",
+        saved: keptOf(run, "board"),
+        hills: OWN_HILLS,
+        onResume: () => null,
+        onNew: nothing,
+        onBack: nothing,
+        focusOnEntry: false,
+        saveKept: true,
+      }),
+    );
+    expect(resume).toContain(`>${UI_TEXT.menu.multiplayer}</h1>`);
+    expect(resume).not.toContain(`>${UI_TEXT.competition.kinds.individual}</h1>`);
+    const leave = renderToStaticMarkup(
+      createElement(ContestLeaveScreen, {
+        run,
+        onBack: nothing,
+        onLeave: nothing,
+        onEnd: nothing,
+        focusOnEntry: false,
+        saveKept: true,
+      }),
+    );
+    expect(leave).toContain(`>${UI_TEXT.menu.multiplayer}</h1>`);
+    expect(leave).not.toContain(`>${UI_TEXT.competition.kinds.individual}</h1>`);
   });
 });

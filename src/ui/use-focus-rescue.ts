@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { guardHeldPress } from "./held-key";
 
 /**
  * For a control that goes away once it has done its job (a button that is replaced, a row that is removed): without
@@ -23,7 +24,9 @@ export function useFocusRescue(): (find: () => HTMLElement | null) => void {
     const find = pending.current;
     if (find === null || (document.activeElement !== null && document.activeElement !== document.body)) return;
     pending.current = null;
-    find()?.focus();
+    const target = find();
+    guardHeldPress(target);
+    target?.focus();
   });
   return (find) => {
     pending.current = find;

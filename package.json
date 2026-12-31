@@ -31,6 +31,7 @@
     "test:scripts": "node --test \"scripts/**/*.test.mjs\"",
     "test:browser": "playwright test",
     "test:browser:edge": "cross-env BROWSER_TESTS_EDGE=1 playwright test",
+    "test:browser:rooms": "cross-env BROWSER_TESTS_ROOMS=1 playwright test",
     "test:browser:perf": "cross-env BROWSER_TESTS_PERF=1 playwright test",
     "test:browser:perf:edge": "cross-env BROWSER_TESTS_PERF=1 BROWSER_TESTS_EDGE=1 playwright test",
     "screenshot:readme": "cross-env BROWSER_TESTS_SCREENSHOTS=1 playwright test",

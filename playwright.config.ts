@@ -21,6 +21,11 @@ import { defineConfig, devices, type PlaywrightTestProject as Project } from "@p
  *
  * With BROWSER_TESTS_SCREENSHOTS set only `screenshots-chromium` runs: it plays a jump and writes the picture of
  * the README (`*.shot.ts`, described in docs/testing.md). Without the variable those files are not run either.
+ *
+ * With BROWSER_TESTS_ROOMS set (`pnpm test:browser:rooms`) only `rooms-server-chromium` runs: players in separate
+ * browser contexts against the built room server in the host's runtime (`*.rooms.ts`), one test at a time. Each
+ * test starts that server itself, from dist/, dist-server/ and the tool installed in deploy/; nothing is built
+ * or served here.
  */
 const PORT = 4317;
 const BASE_URL = `http://127.0.0.1:${PORT}`;
@@ -31,6 +36,7 @@ const inCi = Boolean(process.env["CI"]);
 const inEdge = Boolean(process.env["BROWSER_TESTS_EDGE"]);
 const measuring = Boolean(process.env["BROWSER_TESTS_PERF"]);
 const screenshots = Boolean(process.env["BROWSER_TESTS_SCREENSHOTS"]);
+const roomsServer = Boolean(process.env["BROWSER_TESTS_ROOMS"]);
 const ENGINES = ["chromium", "firefox", "webkit"] as const;
 const engine = process.env["BROWSER_TESTS_ENGINE"] ?? "";
 if (engine !== "" && !ENGINES.some((known) => known === engine)) {
@@ -112,7 +118,22 @@ const screenshotProjects: Project[] = [
   },
 ];
 
-const chosenProjects = measuring ? measuringProjects : screenshots ? screenshotProjects : functionalProjects;
+/** Rooms against the real server: one player on a computer profile, the others as the test makes them. */
+const roomsServerProjects: Project[] = [
+  {
+    name: "rooms-server-chromium",
+    testMatch: "**/*.rooms.ts",
+    use: { ...devices["Desktop Chrome"], viewport: DESKTOP_VIEWPORT, ...chromiumChannel },
+  },
+];
+
+const chosenProjects = measuring
+  ? measuringProjects
+  : screenshots
+    ? screenshotProjects
+    : roomsServer
+      ? roomsServerProjects
+      : functionalProjects;
 
 export default defineConfig({
   testDir: "e2e",
@@ -130,7 +151,7 @@ export default defineConfig({
   maxFailures: inCi ? 10 : 0,
   // The game keeps real time, so a crowded machine makes it drop simulation steps: one worker fewer than the
   // runner has processors, two on a developer's machine, unless TEST_WORKERS names how many that machine carries.
-  workers: measuring ? 1 : inCi ? 3 : Number(process.env["TEST_WORKERS"] ?? 2),
+  workers: measuring || roomsServer ? 1 : inCi ? 3 : Number(process.env["TEST_WORKERS"] ?? 2),
   fullyParallel: false,
   outputDir: measuring ? "test-results-perf" : "test-results",
   reporter: [
@@ -149,10 +170,14 @@ export default defineConfig({
   projects: chosenProjects,
   // The tests run against the production build. CI has built it in an earlier step and serves exactly the files
   // it has just checked; the local mode builds first, so a stale dist/ is never tested.
-  webServer: {
-    command: inCi ? SERVE : `${BUILD} && ${SERVE}`,
-    url: BASE_URL,
-    reuseExistingServer: false,
-    timeout: 120_000,
-  },
+  ...(roomsServer
+    ? {}
+    : {
+        webServer: {
+          command: inCi ? SERVE : `${BUILD} && ${SERVE}`,
+          url: BASE_URL,
+          reuseExistingServer: false,
+          timeout: 120_000,
+        },
+      }),
 });

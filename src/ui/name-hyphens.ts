@@ -7,6 +7,8 @@ const VOWEL =
 const LATIN_WORD = /^\p{Script=Latin}+$/u;
 /** Longer words may not fit a narrow column, so they receive places where they may be divided. */
 const HYPHENATE_ABOVE = 8;
+/** Places between letters of a long word with no syllable to divide. */
+const UNBREAKABLE_CHUNK = 3;
 /** Two letters that stand for one consonant in names of these languages. */
 const DIGRAPHS = new Set(["ch", "cz", "sz", "rz", "dz", "d\u017a", "d\u017c"]);
 
@@ -33,6 +35,11 @@ function hyphenatedWord(word: string): string {
         ? first
         : first + (DIGRAPHS.has(`${chars[first] ?? ""}${chars[first + 1] ?? ""}`.toLowerCase()) ? 2 : 1);
     breaks.add(breakAt);
+  }
+  // A long word with no division between its syllables still gets a place to break, so it can wrap instead of
+  // being cut in the middle of its letters.
+  if (breaks.size === 0) {
+    for (let at = UNBREAKABLE_CHUNK; at < chars.length; at += UNBREAKABLE_CHUNK) breaks.add(at);
   }
   return chars.map((ch, i) => (breaks.has(i) ? `${SOFT_HYPHEN}${ch}` : ch)).join("");
 }
