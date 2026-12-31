@@ -34,7 +34,8 @@ export const rooms: RoomsMessages = {
   },
   list: {
     loading: "Raumliste wird geladen…",
-    empty: "Gerade spielt niemand in einem sichtbaren Raum. Eröffne deinen. Andere sehen ihn in dieser Liste.",
+    empty:
+      "Gerade spielt niemand in einem sichtbaren Raum. Du kannst deinen eröffnen: Andere sehen ihn in dieser Liste.",
     emptyOpen: "Offenen Raum eröffnen",
     emptyHidden: "Versteckten Raum eröffnen",
     emptyHiddenNote: "für Freunde, mit Link",
@@ -70,10 +71,11 @@ export const rooms: RoomsMessages = {
     busy: "Raum wird eröffnet…",
     nameMissing: "Für einen Raum brauchst du einen eigenen Namen.",
     badName: "Dieser Name geht im Raum nicht: ein anderer muss her.",
-    inRoom: "Du hast schon einen Raum in einem anderen Fenster offen. Schließe ihn und versuche es noch einmal.",
-    listFull: "In der Liste ist kein Platz mehr für neue Räume. Versuche es später.",
-    dayFull: "Der Server nimmt heute keine neuen Räume mehr an. Versuche es morgen.",
-    failed: "Der Raum konnte nicht eröffnet werden. Versuche es noch einmal.",
+    inRoom:
+      "Du hast schon einen Raum in einem anderen Fenster offen. Du kannst ihn schließen und es noch einmal versuchen.",
+    listFull: "In der Liste ist kein Platz mehr für neue Räume. Du kannst es später versuchen.",
+    dayFull: "Der Server nimmt heute keine neuen Räume mehr an. Du kannst es morgen versuchen.",
+    failed: "Der Raum konnte nicht eröffnet werden. Du kannst es noch einmal versuchen.",
   },
   join: {
     codeLabel: "Raumcode",
@@ -85,8 +87,8 @@ export const rooms: RoomsMessages = {
     codeLabel: "Raumcode",
     sendLink: "Link senden",
     copied: "Link kopiert.",
-    copyFailed: "Der Link konnte nicht kopiert werden. Versuche es noch einmal.",
-    shareFailed: "Der Link konnte nicht geteilt werden. Versuche es noch einmal.",
+    copyFailed: "Der Link konnte nicht kopiert werden. Du kannst es noch einmal versuchen.",
+    shareFailed: "Der Link konnte nicht geteilt werden. Du kannst es noch einmal versuchen.",
     chat: "Chat",
     hill: "Schanze",
     settings: "Raum­ein­stel­lun­gen",
@@ -101,7 +103,8 @@ export const rooms: RoomsMessages = {
     host: (name) => `${name}, leitet`,
     endTitle: "Raum beendet",
     unreachableTitle: "Keine Verbindung zum Raum",
-    unreachable: "Der Raumcode ist vielleicht falsch oder es gibt keine Verbindung. Versuche es noch einmal.",
+    unreachable:
+      "Der Raumcode ist vielleicht falsch oder es gibt keine Verbindung. Du kannst es noch einmal versuchen.",
     lobbyBack: "Der Raum ist wieder in der Lobby.",
   },
   jump: {
@@ -112,7 +115,7 @@ export const rooms: RoomsMessages = {
     notCounted: "Der Server hat diesen Sprung nicht gezählt.",
     fromRound: (round) => `Du springst ab dem ${round}. Durchgang.`,
     fromRematch: "Du springst nach der Revanche.",
-    reload: "Diese Version kennt die Schanze des Durchgangs nicht. Aktualisiere erst das Spiel.",
+    reload: "Diese Version kennt die Schanze des Durchgangs nicht. Erst braucht das Spiel ein Update.",
   },
   player: {
     hide: "Nachrichten ausblenden",
@@ -154,7 +157,7 @@ export const rooms: RoomsMessages = {
     unban: "Sperre aufheben",
     applyAccess: "Eintritt ändern",
     tooOften: "Zu viele Änderungen auf einmal. In ein paar Minuten kannst du es noch einmal versuchen.",
-    failed: "Der Raum konnte nicht geändert werden. Versuche es noch einmal.",
+    failed: "Der Raum konnte nicht geändert werden. Du kannst es noch einmal versuchen.",
   },
   chat: {
     field: "Chat­nach­richt",
@@ -163,7 +166,7 @@ export const rooms: RoomsMessages = {
     off: "Der Chat ist aus.",
     silenced: "Der Leiter hat deine Nachrichten stumm­ge­schal­tet.",
     refusal: {
-      chatTooFast: "Du sendest zu schnell Nachrichten. Warte einen Augenblick.",
+      chatTooFast: "Du sendest zu schnell Nachrichten. Gleich kannst du es noch einmal versuchen.",
       badText: "Die Nachricht ist leer oder enthält verbotene Zeichen.",
     },
     notices: {
@@ -180,12 +183,12 @@ export const rooms: RoomsMessages = {
     body: (code, sender, time, text) => `Raumcode: ${code}\nAbsender: ${sender}\nZeit: ${time}\nText: ${text}`,
   },
   rules: {
-    p1: "Schreib so, dass alle sich wohlfühlen. Beleidige nicht und mach niemandem Angst.",
-    p2: "Gib keine Adresse, Te­le­fon­num­mer, Schule und keine Passwörter preis. Im Raum können Fremde sein.",
+    p1: "Alle sollen sich im Chat wohlfühlen: ohne Beleidigungen und ohne Angstmachen.",
+    p2: "Adresse, Te­le­fon­num­mer, Schule und Passwörter gehören nicht in den Chat: Im Raum können Fremde sein.",
     p3: "Das Spiel speichert keine Gespräche. Sie ver­schwin­den mit dem Raum.",
     helpTitle: "Etwas stimmt nicht?",
-    help: "Blende die Nachrichten dieser Person aus oder verlasse den Raum. „Nachricht melden“ öffnet eine E-\u2060Mail mit ihrem Text.",
-    contact: (address) => `Schreib an: ${address}`,
+    help: "Du kannst die Nachrichten dieser Person ausblenden oder den Raum verlassen. „Nachricht melden“ öffnet eine E-\u2060Mail mit ihrem Text.",
+    contact: (address) => `Kontakt: ${address}`,
     accept: "Verstanden",
     barValue: "bis 120 Zeichen",
   },
@@ -222,7 +225,7 @@ export const rooms: RoomsMessages = {
   endReasons: {
     ended: "Der Raum ist beendet.",
     badName: "Dieser Name geht im Raum nicht.",
-    otherRevision: "Diese Spiel­ver­sion passt nicht zum Raum. Aktualisiere erst das Spiel.",
+    otherRevision: "Diese Spiel­ver­sion passt nicht zum Raum. Erst braucht das Spiel ein Update.",
     badHill: "Der Raum hat eine Schanze, die dieses Spiel nicht kennt.",
     full: "Im Raum sind keine Plätze mehr frei.",
     notInRoom: "Du bist nicht mehr in diesem Raum.",
@@ -242,7 +245,7 @@ export const rooms: RoomsMessages = {
     failed: "Etwas ist schief­ge­gan­gen. Du kannst es noch einmal versuchen.",
     notFound: "Diesen Raum gibt es nicht.",
     tooOften: "Zu viele Änderungen auf einmal. In ein paar Minuten kannst du es noch einmal versuchen.",
-    chatTooFast: "Du sendest zu schnell Nachrichten. Warte einen Augenblick.",
+    chatTooFast: "Du sendest zu schnell Nachrichten. Gleich kannst du es noch einmal versuchen.",
     silenced: "Der Leiter hat dich im Chat stumm­ge­schal­tet.",
     chatOff: "Der Chat ist aus.",
     badText: "Die Nachricht ist leer oder enthält verbotene Zeichen.",

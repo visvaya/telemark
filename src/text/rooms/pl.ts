@@ -29,7 +29,7 @@ export const rooms = {
   },
   list: {
     loading: "Wczytuję listę pokoi…",
-    empty: "Teraz nikt nie gra w widocznym pokoju. Załóż swój. Inni zobaczą go na tej liście.",
+    empty: "Teraz nikt nie gra w widocznym pokoju. Możesz założyć swój: inni zobaczą go na tej liście.",
     emptyOpen: "Załóż otwarty pokój",
     emptyHidden: "Załóż ukryty pokój",
     emptyHiddenNote: "dla znajomych, z linkiem",
@@ -81,8 +81,8 @@ export const rooms = {
     settings: "Usta­wie­nia pokoju",
     leave: "Wyjdź z pokoju",
     start: "Zaczynamy",
-    readyName: "Gotowi",
-    readyCount: (ready: number, total: number) => `Gotowi ${ready} z ${total}`,
+    readyName: "Gotowość",
+    readyCount: (ready: number, total: number) => `Gotowość ${ready} z ${total}`,
     readyCheck: "Jestem w gotowości",
     connecting: "Łączę z pokojem…",
     reconnecting: "Brak połączenia. Łączę ponownie…",
@@ -126,7 +126,7 @@ export const rooms = {
   endReasons: {
     ended: "Pokój został zakończony.",
     badName: "Ta nazwa nie może być w pokoju.",
-    otherRevision: "Ta wersja gry nie pasuje do pokoju. Najpierw zaktualizuj grę.",
+    otherRevision: "Ta wersja gry nie pasuje do pokoju. Najpierw potrzebna jest aktualizacja gry.",
     badHill: "Pokój ma skocznię, której ta gra nie zna.",
     full: "W pokoju nie ma już miejsc.",
     notInRoom: "Nie ma cię już w tym pokoju.",
@@ -146,7 +146,7 @@ export const rooms = {
     failed: "Coś poszło nie tak. Możesz spróbować jeszcze raz.",
     notFound: "Nie ma takiego pokoju.",
     tooOften: "Za dużo zmian naraz. Za kilka minut możesz spróbować ponownie.",
-    chatTooFast: "Za szybko wysyłasz wiadomości. Odczekaj chwilę.",
+    chatTooFast: "Za szybko wysyłasz wiadomości. Za chwilę możesz spróbować ponownie.",
     silenced: "Prowadzący wyciszył cię na czacie.",
     chatOff: "Czat jest wyłączony.",
     badText: "Wiadomość jest pusta albo ma nie­do­zwo­lo­ne znaki.",
@@ -170,7 +170,7 @@ export const rooms = {
     notCounted: "Serwer nie zaliczył tego skoku.",
     fromRound: (round: number) => `Skaczesz od ${round}. serii.`,
     fromRematch: "Skaczesz po rewanżu.",
-    reload: "Ta wersja gry nie zna skoczni tej serii. Najpierw zaktualizuj grę.",
+    reload: "Ta wersja gry nie zna skoczni tej serii. Najpierw potrzebna jest aktualizacja gry.",
   },
   player: {
     hide: "Ukryj wiadomości",
@@ -221,7 +221,7 @@ export const rooms = {
     off: "Czat jest wyłączony.",
     silenced: "Prowadzący wyciszył twoje wiadomości.",
     refusal: {
-      chatTooFast: "Za szybko wysyłasz wiadomości. Odczekaj chwilę.",
+      chatTooFast: "Za szybko wysyłasz wiadomości. Za chwilę możesz spróbować ponownie.",
       badText: "Wiadomość jest pusta albo ma nie­do­zwo­lo­ne znaki.",
     },
     notices: {
@@ -239,8 +239,8 @@ export const rooms = {
       `Kod pokoju: ${code}\nNadawca: ${sender}\nCzas: ${time}\nTreść: ${text}`,
   },
   rules: {
-    p1: "Pisz tak, żeby każdemu było miło. Nie obrażaj i nie strasz.",
-    p2: "Nie podawaj adresu, telefonu, szkoły ani haseł. W pokoju mogą być obcy.",
+    p1: "Na czacie ma być miło każdemu: bez obrażania i straszenia.",
+    p2: "Adres, telefon, szkoła i hasła zostają poza czatem: w pokoju mogą być obcy.",
     p3: "Gra nie zapisuje rozmów. Znikają razem z pokojem.",
     helpTitle: "Coś jest nie tak?",
     help: "Możesz ukryć wiadomości tej osoby albo wyjść z pokoju. „Zgłoś wiadomość” otworzy e-\u2060mail z jej treścią.",

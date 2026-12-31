@@ -57,7 +57,7 @@ describe("the shape of a translation of the rooms", () => {
         : false
       : false = true;
     const stringsAccepted: [string, string] extends Parameters<typeof readyCount> ? true : false = false;
-    expect(readyCount(1, 2)).toBe("Gotowi 1 z 2");
+    expect(readyCount(1, 2)).toBe("Gotowość 1 z 2");
     expect([numbersAccepted, stringsAccepted]).toEqual([true, false]);
   });
 });
