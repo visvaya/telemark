@@ -105,7 +105,7 @@ export const rooms: RoomsMessages = {
     lobbyBack: "Der Raum ist wieder in der Lobby.",
   },
   jump: {
-    timeToStart: "Zeit bis zum Start",
+    timeToStart: "Zeit zum Starten",
     roundGoesOn: "Der Durchgang läuft für die anderen weiter, während dieses Menü offen ist.",
     timeOver: "Die Zeit für diesen Sprung ist vorbei.",
     roundEnded: "Der Durchgang ist zu Ende.",
