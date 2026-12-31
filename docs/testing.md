@@ -35,8 +35,8 @@ Tests that draw many whole frames or step a whole jump have an explicit time lim
 Vitest's default 5 s), because on a loaded machine under `test:coverage` they take several seconds each.
 
 A deliberate change of the look requires refreshing the pixel snapshot:
-`pnpm test -u src/render/jump-view.pixels.test.ts`. The snapshot diff shows which scenes changed; a change in a
-scene the work did not concern is an error.
+`pnpm test src/render/jump-view.pixels.test.ts -u` (the option last: before the path it takes the path for its
+value). The snapshot diff shows which scenes changed; a change in a scene the work did not concern is an error.
 
 ## Performance measurement
 

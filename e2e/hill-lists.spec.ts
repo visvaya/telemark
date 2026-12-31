@@ -137,7 +137,7 @@ test("a record reads R. where the table has its short forms and says the word in
     await page.setViewportSize(size);
     const shown = await short.evaluate((element) => getComputedStyle(element).display !== "none");
     expect(shown, `the short form at ${size.name}`).toBe(size.width < SHORT_FORMS_BELOW_PX);
-    await expect(hill, `description at ${size.name}`).toHaveAccessibleDescription("rekord 123,5 m");
+    await expect(hill, `description at ${size.name}`).toHaveAccessibleDescription("rekord 123,50 m");
   }
 });
 

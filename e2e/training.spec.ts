@@ -130,7 +130,7 @@ test("the details of a hill with a record show its distance, holder and record r
   await press(page.locator(".training-hill-phone").first(), traits);
   await expect(page.getByRole("heading", { level: 2, name: new RegExp(OWN_HILL_SPECS[0]?.name ?? "") })).toBeVisible();
   await expect(page.getByText("Brak rekordu")).toHaveCount(0);
-  await expect(page.locator(".hill-details-list dd").filter({ hasText: "123,5 m" }).first()).toBeVisible();
+  await expect(page.locator(".hill-details-list dd").filter({ hasText: "123,50 m" }).first()).toBeVisible();
   await expect(page.getByRole("button", { name: "Skacz", exact: true })).toBeVisible();
 });
 

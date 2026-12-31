@@ -43,7 +43,7 @@ describe("the bar of a stage screen", () => {
       players: [playerOf({ id: "me", name: "Ala", own: true, host: true, scores: [scored, null] })],
     });
     const longest = (halfMetres: boolean) => stageBottom(view, roomResults(view), null, halfMetres).value;
-    expect(longest(false)).toContain("90,00 m");
-    expect(longest(true)).toContain("90,0 m");
+    expect(longest(false)).toContain("90,00\u00a0m");
+    expect(longest(true)).toContain("90,0\u00a0m");
   });
 });

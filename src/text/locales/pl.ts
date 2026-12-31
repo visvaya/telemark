@@ -85,7 +85,7 @@ const hud = {
   newRecord: "NOWY REKORD NA TYM URZĄDZENIU!",
   /** Under the distances: the old record and its holder, as the original writes them. */
   recordOld: (distance: string, author?: string) =>
-    author !== undefined && author !== "" ? `STARY: ${distance} m, ${author}` : `STARY: ${distance} m`,
+    author !== undefined && author !== "" ? `STARY: ${distance}\u00a0m, ${author}` : `STARY: ${distance}\u00a0m`,
   /** Under the distances: whether the record is stored on the device. */
   recordSave: {
     saving: "ZAPISUJĘ...",
@@ -534,7 +534,7 @@ export const messages = {
     teamCupTieRule:
       "Przy równych punktach wyżej jest drużyna z większą liczbą zwycięstw, potem drugich miejsc i kolejnych; przy pełnej równości decyduje losowanie.",
     /** A plain space: a reader's wider text spacing may break the unit to a line of its own in the board's column. */
-    distance: (distance: string) => `${distance} m`,
+    distance: (distance: string) => `${distance}\u00a0m`,
     /** The unit of points in the table: in full, and the letter it shrinks to where the table is narrow. */
     pointsUnit: "pkt",
     /** Read out for a fall: the table shows a fall by its slanted letters. */

@@ -11,7 +11,7 @@ describe("the plate of the others", () => {
     );
 
   it("writes a distance with both decimals, or with one as DSJ2 does with its setting", () => {
-    expect(drawn(false)).toContain("95,00 m");
-    expect(drawn(true)).toContain("95,0 m");
+    expect(drawn(false)).toContain("95,00\u00a0m");
+    expect(drawn(true)).toContain("95,0\u00a0m");
   });
 });
