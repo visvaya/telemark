@@ -149,6 +149,7 @@ describe("how another screen changes the history", () => {
 
   it("puts a new setup opened from the resume screen in its place, so a back leaves for the menu", () => {
     expect(showMove("contest-resume", "contest-setup", 1, "menu")).toEqual({ kind: "replace", depth: 1 });
+    expect(showMove("contest-resume", "turns-setup", 2, "turns-setup")).toEqual({ kind: "replace", depth: 2 });
   });
 });
 
