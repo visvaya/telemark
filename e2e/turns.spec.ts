@@ -433,6 +433,9 @@ test("a new game from the resume screen of a game of turns opens the setup of tu
   await moveKeptGameToMissingHill(page);
   await newGameInsteadOfTheKept(page, traits);
   await expect(startButton(page)).toBeVisible();
+  // The setup was under the resume screen already: it does not stand there twice.
+  await page.goBack();
+  await expect(page.getByRole("button", { name: pl.rooms.mode.turnsPick, exact: true })).toBeVisible();
 });
 
 test("a new game asked for from turns opens their setup, also over a kept ordinary competition", async ({

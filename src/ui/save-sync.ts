@@ -23,7 +23,7 @@ type Keep = (local: SaveData, stored: SaveData) => SaveData;
 const takenOut = (keeps: readonly Keep[], stored: SaveData): SaveData =>
   keeps.reduce((now, keep) => keep(now, now), stored);
 
-/** The change of a write of the window's `local` save while `keeps` are not yet stored; none with no keep. */
+/** The change of a write of the window's `local` save while `keeps` are owed; none with no keep. */
 function keptChange(keeps: readonly Keep[], local: SaveData) {
   if (keeps.length === 0) return undefined;
   return (stored: SaveData) => {

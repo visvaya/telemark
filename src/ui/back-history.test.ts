@@ -149,8 +149,15 @@ describe("how another screen changes the history", () => {
 
   it("puts a new setup opened from the resume screen in its place, so a back leaves for the menu", () => {
     expect(showMove("contest-resume", "contest-setup", 1, "menu")).toEqual({ kind: "replace", depth: 1 });
-    expect(showMove("contest-resume", "turns-setup", 2, "turns-setup")).toEqual({ kind: "replace", depth: 2 });
+    expect(showMove("contest-resume", "turns-setup", 1, "menu")).toEqual({ kind: "replace", depth: 1 });
   });
+
+  it.each(["contest-setup", "turns-setup"] as const)(
+    "steps back to a %s under the resume screen, so it does not stand there twice",
+    (setup) => {
+      expect(showMove("contest-resume", setup, 2, setup)).toEqual({ kind: "return", depth: 1 });
+    },
+  );
 });
 
 describe("where the hills list is under a full shelf", () => {
