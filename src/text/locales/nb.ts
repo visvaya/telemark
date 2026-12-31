@@ -163,7 +163,7 @@ export const messages: Messages = {
   },
 
   turns: {
-    subtitle: "Kven hopper?",
+    subtitle: "Hvem hopper?",
     note: "Etter tur, på én enhet",
     pickNote: "Valget merker hvem som hopper. Et navn åpner hopperens antrekk.",
     rounds: "Omganger",
@@ -181,7 +181,7 @@ export const messages: Messages = {
     jump: "Hopp",
     table: "Tabell",
     finalNote: "Sluttresultat etter 2 omganger",
-    rematch: "Revanche",
+    rematch: "Revansje",
     changePlayers: "Bytt spillere",
     longest: "Lengste hopp",
     noJumps: "Ingen hopp",
