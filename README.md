@@ -10,7 +10,7 @@ Telemark is a working title.
 
 ## Status
 
-As of 2026-12-30: in active development. All screens have a new look in the spirit of the original. The daily
+As of 2026-12-31: in active development. All screens have a new look in the spirit of the original. The daily
 challenge is the first online part of the game, and players can also jump together in multiplayer rooms.
 
 - The interface is in Polish, English, German, Norwegian, Slovene, Finnish, French, Japanese, Czech and Slovak,
