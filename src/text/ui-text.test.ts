@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import { parseSync } from "oxc-parser";
 import { describe, expect, it, vi } from "vitest";
 import { OWN_HILL_SPECS } from "../hills/own-hills";
-import { UI_TEXT } from "./ui-text";
+import { ROOMS_TEXT, UI_TEXT } from "./ui-text";
 
 const SRC = fileURLToPath(new URL("..", import.meta.url));
 const repositoryFile = (path: string): string => readFileSync(join(SRC, "..", path), "utf8");
@@ -13,7 +13,7 @@ const repositoryFile = (path: string): string => readFileSync(join(SRC, "..", pa
  * Where Polish letters with diacritics may stay outside the text module. The simulation, the reading of the
  * original's files and the glyphs of the pixel font are left out as a whole; tests are left out too.
  */
-const SKIPPED = [/^text\//, /^sim\//, /^original\//, /^render\/pixel-font\.ts$/, /\.test\.tsx?$/];
+const SKIPPED = [/^text\/(?:locales|rooms)\//, /^sim\//, /^original\//, /^render\/pixel-font\.ts$/, /\.test\.tsx?$/];
 
 const ALLOWED = {
   // The names of hills are data: the original's Polish hills, as v2.10P names them, and the game's own hills.
@@ -260,6 +260,12 @@ function everyText(value: unknown, path: string): Found {
 /** A past-tense verb of the player in one gender ("zapisałeś", "zrobiłabyś"). */
 const GENDERED = /\p{L}(?:łeś|łaś|łbyś|łabyś)(?!\p{L})/u;
 
+/**
+ * A form that gives the player a gender without a past tense: "Gotowi", "gotów", "jesteś pewna". "Gotowy" alone
+ * stays out: a file is "gotowy" too.
+ */
+const GENDERED_FORM = /(?<!\p{L})(?:gotów|gotowi|pewien|(?:jestem|jesteś) (?:gotowy|gotowa|pewny|pewna))(?!\p{L})/iu;
+
 /** A text as the player reads it: without the marks of `typeset` and without the names it quotes („…”). */
 const asRead = (text: string): string =>
   text
@@ -269,7 +275,7 @@ const asRead = (text: string): string =>
 
 /** Imperatives that give the player an order when they stand in a sentence (docs/voice.md). */
 const ORDER =
-  /(?<!\p{L})(kliknij|naciśnij|dotknij|przeciągnij|przesuwaj|przechylaj|obróć|obracaj|wybierz|zaznacz|odznacz|otwórz|zamknij|przytrzymaj|wczytaj|zapisz|zachowaj|skopiuj|eksportuj|usuń|zainstaluj|uruchom|przeładuj|sprawdź|spróbuj|poczekaj|potwierdź|puść|włącz|wyłącz|zmień|wróć|wyjdź|obejrzyj|skocz|rozpocznij|przerwij|zakończ|powtórz|pomiń|wznów|zapomnij|szukaj)(?!\p{L})/giu;
+  /(?<!\p{L})(kliknij|naciśnij|dotknij|przeciągnij|przesuwaj|przechylaj|obróć|obracaj|wybierz|zaznacz|odznacz|otwórz|zamknij|przytrzymaj|wczytaj|zapisz|zachowaj|skopiuj|eksportuj|usuń|zainstaluj|uruchom|przeładuj|sprawdź|spróbuj|poczekaj|potwierdź|puść|włącz|wyłącz|zmień|wróć|wyjdź|obejrzyj|skocz|rozpocznij|przerwij|zakończ|powtórz|pomiń|wznów|zapomnij|szukaj|załóż|zaktualizuj|odczekaj|pisz|napisz|podawaj|podaj|obrażaj|strasz|dołącz|wpisz|ukryj|pokaż|zgłoś|wyślij|odśwież|zostań|oddaj|cofnij)(?!\p{L})/giu;
 
 /**
  * A full stop, question or exclamation mark that ends a sentence: at the end of the text or before a capital. Not
@@ -303,7 +309,8 @@ function givesOrder(text: string): boolean {
 
 describe("the voice of the texts (docs/voice.md)", () => {
   const found = everyText(UI_TEXT, "UI_TEXT");
-  const texts = found.texts;
+  const roomFound = everyText(ROOMS_TEXT, "ROOMS_TEXT");
+  const texts = [...found.texts, ...roomFound.texts];
 
   it("invites and explains in sentences instead of giving orders, except in the steps for a platform", () => {
     const platformSteps = new Set<string>(
@@ -345,18 +352,31 @@ describe("the voice of the texts (docs/voice.md)", () => {
         "Wynik jest gotowy: obejrzyj go w menu",
       ].filter(givesOrder),
     ).toHaveLength(3);
-  });
-
-  it("writes the pronoun of the player in small letters and no verb in one gender", () => {
-    expect(texts.filter((text) => /(?<!\p{L})Tw(?:ój|oj|oi)/u.test(text))).toEqual([]);
-    expect(texts.filter((text) => GENDERED.test(asRead(text)))).toEqual([]);
+    // The orders of the rooms: of a chat rule, of a wait and of an update.
     expect(
-      ["Zapisałeś.", "Zapisałaś.", "Zrobiłbyś to?", "Zrobiłabyś to?"].filter((t) => GENDERED.test(t)),
+      [
+        "Nie obrażaj i nie strasz.",
+        "Załóż swój. Inni zobaczą go na tej liście.",
+        "Najpierw zaktualizuj grę.",
+        "Odczekaj chwilę.",
+      ].filter(givesOrder),
     ).toHaveLength(4);
   });
 
+  it("writes the pronoun of the player in small letters in sentences and no form in one gender", () => {
+    // A field label stands alone and starts with a capital, as every label does.
+    const label = ROOMS_TEXT.yourName;
+    expect(texts.filter((text) => text !== label && /(?<!\p{L})Tw(?:ój|oj|oi)/u.test(text))).toEqual([]);
+    expect(texts.filter((text) => GENDERED.test(asRead(text)) || GENDERED_FORM.test(asRead(text)))).toEqual([]);
+    expect(
+      ["Zapisałeś.", "Zapisałaś.", "Zrobiłbyś to?", "Zrobiłabyś to?"].filter((t) => GENDERED.test(t)),
+    ).toHaveLength(4);
+    expect(["Gotowi 2 z 3", "Jesteś pewna?", "Jestem gotów"].filter((t) => GENDERED_FORM.test(t))).toHaveLength(3);
+    expect(["Plik jest gotowy.", "Gotowość 2 z 3"].filter((t) => GENDERED_FORM.test(t))).toEqual([]);
+  });
+
   it("finds a text in every function of the module", () => {
-    expect(found.silent).toEqual([]);
+    expect([...found.silent, ...roomFound.silent]).toEqual([]);
   });
 });
 
@@ -445,6 +465,7 @@ describe("texts of the framed notes", () => {
 /** What is read only later: the body of a function, and the types, which are not read at all. */
 const READ_LATER =
   /^(?:ArrowFunctionExpression|FunctionExpression|FunctionDeclaration|ImportDeclaration|TSType.*|TSInterfaceDeclaration)$/;
+const TEXT_BINDINGS = new Set(["UI_TEXT", "ROOMS_TEXT"]);
 
 /** The places a module reads the texts while it is imported, as offsets into its source. */
 function readsAtImport(node: unknown): number[] {
@@ -452,7 +473,9 @@ function readsAtImport(node: unknown): number[] {
   if (typeof node !== "object" || node === null) return [];
   const type: unknown = Reflect.get(node, "type");
   if (typeof type === "string" && READ_LATER.test(type)) return [];
-  if (type === "Identifier" && Reflect.get(node, "name") === "UI_TEXT") return [Number(Reflect.get(node, "start"))];
+  if (type === "Identifier" && TEXT_BINDINGS.has(String(Reflect.get(node, "name")))) {
+    return [Number(Reflect.get(node, "start"))];
+  }
   return Object.values(node).flatMap(readsAtImport);
 }
 
@@ -462,7 +485,7 @@ const textReadsAtImport = (file: string, source: string): number[] => readsAtImp
 // would be read before there is any, or stay in the language of then.
 describe("texts read when a module is imported", () => {
   it("are told apart from texts read later", () => {
-    const source = `import { UI_TEXT } from "./ui-text";
+    const source = `import { ROOMS_TEXT, UI_TEXT } from "./ui-text";
       const a = UI_TEXT.menu;
       const b: typeof UI_TEXT.menu | null = null;
       const c = () => UI_TEXT.menu;

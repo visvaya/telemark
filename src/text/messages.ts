@@ -1,7 +1,7 @@
 import type { messages } from "./locales/pl";
 
 /** A part of the Polish catalog with any words in place of its own; keys, lengths and parameters stay. */
-type Translated<T> = T extends string
+export type Translated<T> = T extends string
   ? string
   : T extends (...args: infer Args) => infer Result
     ? (...args: Args) => Translated<Result>

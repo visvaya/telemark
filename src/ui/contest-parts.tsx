@@ -3,11 +3,12 @@ import { UI_TEXT } from "../text/ui-text";
 const T = () => UI_TEXT.competition;
 
 /** The head of a table's place column: short on the screen, full to a screen reader. */
-export function PlaceHead() {
+export function PlaceHead({ startNumbers = false }: { startNumbers?: boolean }) {
+  const columns = T().columns;
   return (
     <th role="columnheader" scope="col" className="contest-place">
-      <span aria-hidden="true">{T().columns.placeShort}</span>
-      <span className="sr-only">{T().columns.place}</span>
+      <span aria-hidden="true">{startNumbers ? columns.startNumberShort : columns.placeShort}</span>
+      <span className="sr-only">{startNumbers ? columns.startNumber : columns.place}</span>
     </th>
   );
 }

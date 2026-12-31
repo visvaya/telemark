@@ -1,6 +1,7 @@
 import type { FlightPhase } from "./room-protocol";
 import type { RoomAccess } from "./room-rules";
 import {
+  keepsWhileClosed,
   reduceRoomConnection,
   serverNowMs as serverNowOf,
   startRoomConnection,
@@ -200,21 +201,38 @@ interface Runtime {
   act: (message: RoomCommand) => boolean;
 }
 
-/** What a screen can show; the clocks of the connection change with every ping and wake nobody. */
-const SHOWN = [
-  "phase",
-  "view",
-  "reason",
-  "tryNumber",
-  "unreachable",
-  "chat",
-  "chatRefusal",
-  "clockOffsetMs",
-  "pendingJump",
-] as const satisfies readonly (keyof RoomConnectionState)[];
+/**
+ * Which fields of the connection a screen reads, and so which changes wake it. Every field is marked, so a new one
+ * does not compile until it is decided. The clocks of the connection still wake nobody.
+ */
+const SHOWN: Readonly<Record<keyof RoomConnectionState, boolean>> = {
+  phase: true,
+  view: true,
+  reason: true,
+  tryNumber: false,
+  unreachable: true,
+  chat: true,
+  chatRefusal: true,
+  refusal: true,
+  clockOffsetMs: false,
+  pendingJump: true,
+  lastPhase: false,
+  target: true,
+  hello: false,
+  socket: true,
+  generation: false,
+  pingAtMs: false,
+  deadAtMs: false,
+  unansweredSinceMs: false,
+  reconnectAtMs: false,
+  outageStartMs: false,
+  unopenedFailures: false,
+};
+const isStateField = (field: string): field is keyof RoomConnectionState => Object.hasOwn(SHOWN, field);
+const SHOWN_FIELDS = Object.keys(SHOWN).filter(isStateField);
 
 const isShownChange = (before: RoomConnectionState, after: RoomConnectionState): boolean =>
-  SHOWN.some((field) => before[field] !== after[field]);
+  SHOWN_FIELDS.some((field) => SHOWN[field] && before[field] !== after[field]);
 
 /** Runs the pure reducer with one live socket, one timer and the store a screen subscribes to. */
 function createRuntime(options: RoomLinkOptions): Runtime {
@@ -321,7 +339,9 @@ function createRuntime(options: RoomLinkOptions): Runtime {
       dispatch({ type: "close", ...at() });
     },
     act: (message) => {
-      if (closed || state.phase !== "inRoom" || state.socket !== "open") return false;
+      if (closed) return false;
+      const open = state.phase === "inRoom" && state.socket === "open";
+      if (!open && !keepsWhileClosed(state, message)) return false;
       dispatch({ type: "command", message, ...at() });
       return true;
     },

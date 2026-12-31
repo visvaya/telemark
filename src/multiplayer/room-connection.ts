@@ -59,6 +59,8 @@ export interface RoomConnectionState {
   /** The last lines and events of this visit, in order, at most 100. */
   readonly chat: readonly (ChatLineMessage | NoticeMessage)[];
   readonly chatRefusal: ChatRefusal | null;
+  /** The last refusal in the room other than chat and phase, a new object each time; kept until the next request. */
+  readonly refusal: { readonly reason: RoomRefusal } | null;
   /** The device's clock minus the server's, the smallest seen on the current socket. */
   readonly clockOffsetMs: number;
   readonly pendingJump: PendingJump | null;
@@ -179,6 +181,7 @@ export function startRoomConnection(start: ConnectionStart, nowMs: number): Room
     unreachable: false,
     chat: [],
     chatRefusal: null,
+    refusal: null,
     clockOffsetMs: 0,
     pendingJump: null,
     lastPhase: null,
@@ -249,7 +252,7 @@ function ended(
     tryNumber: 0,
     pendingJump: null,
     lastPhase: null,
-    ...(clearChat ? { chat: [], chatRefusal: null } : {}),
+    ...(clearChat ? { chat: [], chatRefusal: null, refusal: null } : {}),
   };
   const effects: RoomEffect[] = closeSocket && state.socket !== "none" ? [{ type: "close" }] : [];
   return { state: next, effects };
@@ -383,7 +386,7 @@ function applyRefused(
 ): { state: RoomConnectionState; effects: RoomEffect[] } {
   if (state.phase !== "inRoom") return ended(state, reason, true);
   if (isChatRefusal(reason)) return { state: { ...state, chatRefusal: reason }, effects: [] };
-  return { state, effects: [] };
+  return { state: { ...state, refusal: { reason } }, effects: [] };
 }
 
 function applyServerMessage(
@@ -528,55 +531,86 @@ function handleTimer(state: RoomConnectionState, event: RoomConnectionEvent): Ro
   return finish(state, state, [], event);
 }
 
-function handleCommand(state: RoomConnectionState, event: Extract<RoomConnectionEvent, { type: "command" }>): RoomStep {
-  if (state.phase !== "inRoom" || state.socket !== "open") return finish(state, state, [], event);
-  const { message } = event;
-  if (message.type === "leave") {
-    const done = ended(state, "left", true, true);
-    return finish(state, done.state, [sendMessage(message), ...done.effects], event);
-  }
-  const effects: RoomEffect[] = [sendMessage(message)];
+/** The refusal a command answers: chat lifts a chat refusal, phase keeps both, others lift the room refusal. */
+function refusalClearedBy(message: RoomCommand): "chatRefusal" | "refusal" | null {
+  if (message.type === "chat") return "chatRefusal";
+  return message.type === "phase" ? null : "refusal";
+}
+
+function afterCommand(state: RoomConnectionState, message: RoomCommand): RoomConnectionState {
+  const cleared = refusalClearedBy(message);
+  return cleared === null || state[cleared] === null ? state : { ...state, [cleared]: null };
+}
+
+/** The generation of a jump or phase that was never sent: every open socket has a positive generation. */
+const NEVER_SENT = 0;
+
+/** Whether a jump or a flight phase of the round shown may be kept while the socket is not open. */
+export function keepsWhileClosed(
+  state: RoomConnectionState,
+  message: RoomCommand,
+): message is Extract<RoomCommand, { type: "jump" | "phase" }> {
+  if (state.phase !== "inRoom" && state.phase !== "reconnecting") return false;
   const view = state.view;
-  let next = state;
-  if (message.type === "jump" && view !== null && view.round === message.round && view.seed !== null) {
+  if (view?.phase !== "round" || view.seed === null) return false;
+  if (message.type !== "jump" && message.type !== "phase") return false;
+  return message.round === view.round;
+}
+
+/** Stores the jump or flight phase of the round shown with the generation it went out on. */
+function rememberCommand(
+  state: RoomConnectionState,
+  message: Extract<RoomCommand, { type: "jump" | "phase" }>,
+  sentOnGeneration: number,
+): RoomConnectionState {
+  const view = state.view;
+  if (view === null || view.round !== message.round || view.seed === null) return state;
+  if (message.type === "jump") {
     const pending = state.pendingJump;
     const same =
       pending !== null &&
       pending.round === message.round &&
       pending.seed === view.seed &&
       pending.inputs === message.inputs &&
-      pending.sentOnGeneration === state.generation;
-    if (!same) {
-      next = {
-        ...state,
-        pendingJump: {
-          round: message.round,
-          seed: view.seed,
-          inputs: message.inputs,
-          sentOnGeneration: state.generation,
-        },
-      };
-    }
-  } else if (message.type === "phase" && view !== null && view.round === message.round && view.seed !== null) {
-    const last = state.lastPhase;
-    const same =
-      last !== null &&
-      last.phase === message.phase &&
-      last.round === message.round &&
-      last.seed === view.seed &&
-      last.sentOnGeneration === state.generation;
-    if (!same) {
-      next = {
-        ...state,
-        lastPhase: {
-          phase: message.phase,
-          round: message.round,
-          seed: view.seed,
-          sentOnGeneration: state.generation,
-        },
-      };
-    }
+      pending.sentOnGeneration === sentOnGeneration;
+    return same
+      ? state
+      : {
+          ...state,
+          pendingJump: { round: message.round, seed: view.seed, inputs: message.inputs, sentOnGeneration },
+        };
   }
+  const last = state.lastPhase;
+  const same =
+    last !== null &&
+    last.phase === message.phase &&
+    last.round === message.round &&
+    last.seed === view.seed &&
+    last.sentOnGeneration === sentOnGeneration;
+  return same
+    ? state
+    : {
+        ...state,
+        lastPhase: { phase: message.phase, round: message.round, seed: view.seed, sentOnGeneration },
+      };
+}
+
+function handleCommand(state: RoomConnectionState, event: Extract<RoomConnectionEvent, { type: "command" }>): RoomStep {
+  const { message } = event;
+  const open = state.phase === "inRoom" && state.socket === "open";
+  if (!open) {
+    if (!keepsWhileClosed(state, message)) return finish(state, state, [], event);
+    const kept = rememberCommand(afterCommand(state, message), message, NEVER_SENT);
+    return finish(state, kept, [], event);
+  }
+  if (message.type === "leave") {
+    const done = ended(state, "left", true, true);
+    return finish(state, done.state, [sendMessage(message), ...done.effects], event);
+  }
+  const effects: RoomEffect[] = [sendMessage(message)];
+  const asking = afterCommand(state, message);
+  const next =
+    message.type === "jump" || message.type === "phase" ? rememberCommand(asking, message, state.generation) : asking;
   return finish(state, next, effects, event);
 }
 
@@ -593,6 +627,7 @@ function handleChangeRoom(
     unreachable: false,
     chat: [],
     chatRefusal: null,
+    refusal: null,
     clockOffsetMs: 0,
     pendingJump: null,
     lastPhase: null,

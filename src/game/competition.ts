@@ -60,6 +60,11 @@ export interface CompetitionSettings {
   kind: CompetitionKind;
   team: TeamCompetitionSettings;
   /**
+   * Set for a contest of turns on one device: an individual contest of the chosen players on one hill, without
+   * rivals (`turns.ts`). Absent in an ordinary competition and in every save written before turns existed.
+   */
+  turns?: boolean;
+  /**
    * The chosen hills, by HillChoice.id: one for a single competition, more for a cup. Null means never chosen (the
    * first hill on the list); a hill no longer on the list is left out.
    */
@@ -142,6 +147,7 @@ export function parseCompetitionSettings(v: unknown): CompetitionSettings {
   const watchCpu = field(v, "watchCpu");
   const disqualification = DISQUALIFICATION_RULES.find((rule) => rule === field(v, "disqualification"));
   const rivalLanding = RIVAL_LANDINGS.find((landing) => landing === field(v, "rivalLanding"));
+  const turns = field(v, "turns");
   const parsed: CompetitionSettings = {
     kind: COMPETITION_KINDS.find((kind) => kind === field(v, "kind")) ?? D.kind,
     team: parseTeamCompetitionSettings(field(v, "team")),
@@ -167,6 +173,7 @@ export function parseCompetitionSettings(v: unknown): CompetitionSettings {
     watchCpu: typeof watchCpu === "boolean" ? watchCpu : D.watchCpu,
     disqualification: disqualification ?? D.disqualification,
     rivalLanding: rivalLanding ?? D.rivalLanding,
+    ...(turns === true ? { turns: true } : {}),
   };
   return participantCount(parsed) > 0 ? parsed : { ...parsed, players: D.players };
 }

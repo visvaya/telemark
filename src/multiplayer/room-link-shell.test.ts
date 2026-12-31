@@ -1,8 +1,39 @@
 import { describe, expect, it } from "vitest";
 import { ROOM } from "./room-rules";
+import { viewOf } from "./test-support/room-views";
 import { createRoomLink, type RoomSocket, type SocketHandlers } from "./room-link";
 
 const KEY = "A".repeat(43);
+
+const roundMessage = (seed: number, nowMs: number): string =>
+  JSON.stringify({
+    type: "room",
+    view: viewOf({
+      phase: "round",
+      round: 1,
+      seed,
+      roundStartsAtMs: 0,
+      roundEndsAtMs: ROOM.ROUND_MS,
+      nowMs,
+      players: [
+        {
+          id: "p1",
+          name: "Ala",
+          number: 1,
+          host: true,
+          ready: false,
+          connected: true,
+          joinsFromRound: 1,
+          phase: "gate",
+          scores: [null, null],
+          totalPoints: 0,
+          place: null,
+          own: true,
+          silenced: false,
+        },
+      ],
+    }),
+  });
 
 interface Timers {
   readonly pending: Map<number, () => void>;
@@ -93,7 +124,7 @@ describe("the shell around the reducer", () => {
       calls += 1;
     });
     handlers().onOpen();
-    expect(calls).toBe(0);
+    expect(calls).toBe(1);
     expect(hello(sent[0] ?? "")).toEqual({
       type: "hello",
       key: KEY,
@@ -105,11 +136,11 @@ describe("the shell around the reducer", () => {
     handlers().onOpen();
     expect(link.getState()).toBe(opened);
     handlers().onMessage("pong");
-    expect(calls).toBe(0);
+    expect(calls).toBe(1);
 
     unsubscribe();
     handlers().onClose(1006);
-    expect(calls).toBe(0);
+    expect(calls).toBe(1);
     expect(link.getState().phase).toBe("reconnecting");
     expect(timers.pending.size).toBe(1);
 
@@ -128,6 +159,91 @@ describe("the shell around the reducer", () => {
     expect(link.serverNowMs(100)).toBe(100);
     handlers().onOpen();
     expect(link.getState()).toBe(ended);
+  });
+
+  it("notifies for a refusal and for the same refusal again, but not for a ping", () => {
+    const { sockets, link } = linkWithSockets();
+    let calls = 0;
+    link.subscribe(() => {
+      calls += 1;
+    });
+    sockets[0]?.handlers.onOpen();
+    sockets[0]?.handlers.onMessage(JSON.stringify({ type: "room", view: viewOf() }));
+    expect(link.getState().phase).toBe("inRoom");
+    const viewCalls = calls;
+    sockets[0]?.handlers.onMessage(JSON.stringify({ type: "refused", reason: "tooOften" }));
+    expect(calls).toBe(viewCalls + 1);
+    sockets[0]?.handlers.onMessage(JSON.stringify({ type: "refused", reason: "tooOften" }));
+    expect(calls).toBe(viewCalls + 2);
+    sockets[0]?.handlers.onMessage("pong");
+    expect(calls).toBe(viewCalls + 2);
+  });
+
+  it("keeps a jump or a phase given while reconnecting and sends it once after the next view of the round", () => {
+    const timers = manualTimers();
+    const sockets: { handlers: SocketHandlers; sent: string[] }[] = [];
+    const link = createRoomLink({
+      openSocket: (_path, handlers) => {
+        const socket = { handlers, sent: [] as string[] };
+        sockets.push(socket);
+        return { send: (text) => socket.sent.push(text), close: () => undefined };
+      },
+      setTimer: timers.setTimer,
+      nowMs: timers.nowMs,
+      random: timers.random,
+      target: "ACDEFG",
+      key: KEY,
+      name: "Ala",
+      revision: 1,
+    });
+    sockets[0]?.handlers.onOpen();
+    sockets[0]?.handlers.onMessage(roundMessage(7, 0));
+    sockets[0]?.handlers.onClose(1006);
+    expect(link.getState().phase).toBe("reconnecting");
+    const before = sockets[0]?.sent.length ?? 0;
+    expect(link.jump(1, "2:one")).toBe(true);
+    expect(link.phase("flying", 1)).toBe(true);
+    expect(link.ready(true)).toBe(false);
+    expect(sockets[0]?.sent.length).toBe(before);
+
+    timers.tick(500);
+    const timersToRun = [...timers.pending.values()];
+    timers.pending.clear();
+    for (const run of timersToRun) run();
+    expect(sockets).toHaveLength(2);
+    sockets[1]?.handlers.onOpen();
+    const sentBeforeView = sockets[1]?.sent.length ?? 0;
+    sockets[1]?.handlers.onMessage(roundMessage(7, 600));
+    const sent = sockets[1]?.sent.slice(sentBeforeView) ?? [];
+    expect(sent.map((text) => JSON.parse(text) as unknown)).toEqual([
+      { type: "phase", phase: "flying", round: 1 },
+      { type: "jump", round: 1, inputs: "2:one" },
+    ]);
+    const sentAfterJoin = sockets[1]?.sent.length ?? 0;
+    sockets[1]?.handlers.onMessage(roundMessage(7, 610));
+    expect(sockets[1]?.sent.length).toBe(sentAfterJoin);
+  });
+
+  it("notifies for a jump held while the connection is down, which the table shows", () => {
+    const { sockets, link } = linkWithSockets();
+    sockets[0]?.handlers.onOpen();
+    sockets[0]?.handlers.onMessage(roundMessage(7, 0));
+    sockets[0]?.handlers.onClose(1006);
+    let calls = 0;
+    link.subscribe(() => {
+      calls += 1;
+    });
+    expect(link.jump(1, "2:one")).toBe(true);
+    expect(calls).toBe(1);
+  });
+
+  it("accepts no jump or phase while reconnecting when the view is not of a round of that number", () => {
+    const { sockets, link } = linkWithSockets();
+    sockets[0]?.handlers.onOpen();
+    sockets[0]?.handlers.onMessage(JSON.stringify({ type: "room", view: viewOf() }));
+    sockets[0]?.handlers.onClose(1006);
+    expect(link.jump(1, "2:one")).toBe(false);
+    expect(link.phase("flying", 1)).toBe(false);
   });
 
   it("waits only half a second after a first socket that fails at once", () => {

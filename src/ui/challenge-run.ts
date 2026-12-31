@@ -12,8 +12,8 @@ import {
 import { START_MIN_FRAME, type FrameInput, type JumpLogicState, type PointsRule } from "../sim/jump-logic";
 import { jumpResult, type JumpResult } from "./jump-round";
 
-/** What a jump of the daily challenge tells the screen. */
-export interface ChallengeHooks {
+/** What a jump with hooks of its own tells the screen: the daily challenge, a room. */
+export interface JumpHooks {
   /** The seed the server gave for the attempt. */
   seed: number;
   nowMs: () => number;
@@ -25,6 +25,8 @@ export interface ChallengeHooks {
   onUsed: () => void;
   /** The jump is scored: with the seed, the input of its frames makes it again. */
   onScored: (result: JumpResult, inputs: readonly FrameInput[]) => void;
+  /** Told once in the step that leaves the gate. */
+  onLeftGate?: () => void;
 }
 
 /** How the run of the player's jumps makes and steps them. */
@@ -45,10 +47,11 @@ const TRAINING = (hill: HillChoice): JumpKind => ({
 });
 
 /** A jump of the challenge: from the server's seed, waiting on the gate, watched for when its attempt is used. */
-function challengeKind(hill: HillChoice, hooks: () => ChallengeHooks): JumpKind {
+function challengeKind(hill: HillChoice, hooks: () => JumpHooks): JumpKind {
   let framesPastEdge = 0;
   let used = false;
   let lapsed = false;
+  let leftGate = false;
   /** The frames simulated, and how many of them there were when the jump was scored. */
   let framesSimulated = 0;
   let framesToScore = 0;
@@ -62,6 +65,10 @@ function challengeKind(hill: HillChoice, hooks: () => ChallengeHooks): JumpKind 
         return holdTrainingJump(jump);
       }
       const next = stepChallengeJump(jump, input);
+      if (!leftGate && jump.state.logic.frame < START_MIN_FRAME && next.state.logic.frame >= START_MIN_FRAME) {
+        leftGate = true;
+        hooks().onLeftGate?.();
+      }
       if (next.state !== jump.state) {
         framesSimulated++;
         if (next.state.jumper.xM > hill.profile.takeoffXM) framesPastEdge++;
@@ -80,7 +87,7 @@ function challengeKind(hill: HillChoice, hooks: () => ChallengeHooks): JumpKind 
 }
 
 /** The kind of jump the screen asks for: a challenge jump while it gives the hooks of one, training otherwise. */
-export function jumpKind(hill: HillChoice, challenge: () => ChallengeHooks | null): JumpKind {
+export function jumpKind(hill: HillChoice, challenge: () => JumpHooks | null): JumpKind {
   const given = challenge();
   return given === null ? TRAINING(hill) : challengeKind(hill, () => challenge() ?? given);
 }

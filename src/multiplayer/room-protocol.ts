@@ -639,7 +639,6 @@ function viewOf(v: unknown): RoomView | null {
 
 /**
  * Reads a message from the server, ignoring fields it does not know; null when a known field is missing or wrong.
- * @internal Exported for the game's room side and tests; the room server does not parse its own messages.
  */
 export function parseServerMessage(v: unknown): ServerMessage | null {
   const message = objectOf(v);

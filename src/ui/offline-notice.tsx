@@ -1,4 +1,4 @@
-import { useEffect, useReducer, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useReducer, useRef, useState } from "react";
 import {
   reduceReadinessRetry,
   reduceReinstall,
@@ -9,7 +9,7 @@ import {
 import { UI_TEXT } from "../text/ui-text";
 import { typeset } from "./typeset";
 import { useFocusRescue } from "./use-focus-rescue";
-import type { UpdateControls } from "./use-offline-state";
+import type { OfflineSupportView, UpdateControls } from "./use-offline-state";
 
 /**
  * Whether the game can be played without a network; when it cannot, why (as far as the page can tell) and a
@@ -183,4 +183,16 @@ export function UpdateNotice({
       {elsewhere && <ElsewhereNote onReload={updates?.reloadNow} />}
     </div>
   );
+}
+
+/**
+ * Said under a refusal of an older release: the newer one is looked for at once, as loading the page again serves
+ * this release until the newer one is installed.
+ */
+export function NewerReleaseNotice({ offline }: { offline: OfflineSupportView }) {
+  const look = useEffectEvent(() => void offline.updates?.checkNow());
+  useEffect(() => {
+    look();
+  }, []);
+  return <UpdateNotice state={offline.state} updates={offline.updates} />;
 }

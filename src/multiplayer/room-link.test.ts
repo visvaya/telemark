@@ -32,6 +32,7 @@ function wire(made: Awaited<ReturnType<typeof makeRoomByApi>>) {
   let clock = T0;
   vi.setSystemTime(clock);
   let chain = Promise.resolve();
+  const clientSent: string[] = [];
   let liveEntry: ClientEntry | null = null;
   const entries: ClientEntry[] = [];
   const timers = new Map<number, { at: number; run: () => void }>();
@@ -73,6 +74,7 @@ function wire(made: Awaited<ReturnType<typeof makeRoomByApi>>) {
         entry.handlers.onClose(last.code);
       },
       send: (text) => {
+        clientSent.push(text);
         if (entry.dropNext) {
           entry.dropNext = false;
           track(async () => {
@@ -204,6 +206,7 @@ function wire(made: Awaited<ReturnType<typeof makeRoomByApi>>) {
     link,
     entries,
     timers,
+    clientSent,
     advance,
     flush,
     idle,
@@ -211,6 +214,15 @@ function wire(made: Awaited<ReturnType<typeof makeRoomByApi>>) {
     dropNextSend: () => {
       if (liveEntry === null) throw new Error("no live client socket");
       liveEntry.dropNext = true;
+    },
+    dropConnection: async () => {
+      const entry = liveEntry;
+      const server = entry?.server ?? null;
+      if (entry === null || server === null) throw new Error("no live client socket");
+      entry.disposed = true;
+      liveEntry = null;
+      await made.room.webSocketClose(server.socket, 1006, "dropped");
+      entry.handlers.onClose(1006);
     },
   };
 }
@@ -224,6 +236,24 @@ beforeEach(() => {
 afterEach(() => {
   vi.useRealTimers();
 });
+
+/** A room with its first round started and the clock advanced to the moment of a pilot jump. */
+async function wiredRound() {
+  const made = await makeRoomByApi(testAllowance(), T0, { access: "closed", hillId: HILL });
+  const wired = wire(made);
+  await wired.idle();
+  if (!wired.link.start()) throw new TypeError("the round did not start");
+  await wired.idle();
+  const round = wired.link.getState().view;
+  if (round?.seed === null || round?.seed === undefined || round.roundStartsAtMs === null) {
+    throw new TypeError("the round did not start");
+  }
+  const jump = pilotJump(HILL, round.seed, 1);
+  const inputs = encodeInputs(jump.inputs);
+  const frameMs = (jump.logic.frame / ROOM.FRAMES_PER_SECOND) * 1000;
+  await wired.advance(Math.max(0, round.roundStartsAtMs + frameMs + 1 - T0));
+  return { wired, seed: round.seed, inputs, frameMs };
+}
 
 describe("a room link over the real room object", () => {
   it("joins, sends chat, keeps a chat refusal until the next accepted line and closes cleanly", async () => {
@@ -262,19 +292,7 @@ describe("a room link over the real room object", () => {
   });
 
   it("keeps a jump sent on a socket that drops in a round, sends it after the return and sees it accepted", async () => {
-    const made = await makeRoomByApi(testAllowance(), T0, { access: "closed", hillId: HILL });
-    const wired = wire(made);
-    await wired.idle();
-    expect(wired.link.start()).toBe(true);
-    await wired.idle();
-    const round = wired.link.getState().view;
-    if (round?.seed === null || round?.seed === undefined || round.roundStartsAtMs === null) {
-      throw new TypeError("the round did not start");
-    }
-    const jump = pilotJump(HILL, round.seed, 1);
-    const inputs = encodeInputs(jump.inputs);
-    const frameMs = (jump.logic.frame / ROOM.FRAMES_PER_SECOND) * 1000;
-    await wired.advance(Math.max(0, round.roundStartsAtMs + frameMs + 1 - T0));
+    const { wired, seed, inputs } = await wiredRound();
 
     wired.dropNextSend();
     expect(wired.link.jump(1, inputs)).toBe(true);
@@ -282,7 +300,7 @@ describe("a room link over the real room object", () => {
     const dropped = wired.link.getState();
     expect(dropped.phase).toBe("reconnecting");
     expect(dropped.tryNumber).toBe(1);
-    expect(dropped.pendingJump).toMatchObject({ round: 1, seed: round.seed, inputs });
+    expect(dropped.pendingJump).toMatchObject({ round: 1, seed, inputs });
     expect(wired.firstPlayerJumps()).toEqual([null, null]);
 
     await wired.advance(500);
@@ -294,6 +312,41 @@ describe("a room link over the real room object", () => {
     if (!Array.isArray(jumps)) throw new TypeError("no stored jumps");
     const items: unknown[] = jumps;
     expect(items[0]).not.toBeNull();
+  });
+
+  it("keeps a jump made while the connection is lost and sends exactly one after the return before the end", async () => {
+    const { wired, inputs } = await wiredRound();
+
+    await wired.dropConnection();
+    expect(wired.link.getState().phase).toBe("reconnecting");
+    expect(wired.link.jump(1, inputs)).toBe(true);
+    expect(wired.clientSent.filter((text) => text.includes('"type":"jump"'))).toEqual([]);
+
+    await wired.advance(500);
+    const returned = wired.link.getState();
+    expect(returned.phase).toBe("inRoom");
+    expect(returned.pendingJump).toBeNull();
+    expect(returned.view?.players[0]?.scores[0]).not.toBeNull();
+    expect(wired.clientSent.filter((text) => text.includes('"type":"jump"'))).toHaveLength(1);
+    const jumps = wired.firstPlayerJumps();
+    if (!Array.isArray(jumps)) throw new TypeError("no stored jumps");
+    expect(jumps[0]).not.toBeNull();
+  });
+
+  it("drops a jump made while the connection is lost when the return is after the end of the round", async () => {
+    const { wired, inputs, frameMs } = await wiredRound();
+
+    await wired.advance(ROOM.ROUND_MS - frameMs - 100);
+    await wired.dropConnection();
+    expect(wired.link.jump(1, inputs)).toBe(true);
+    await wired.advance(500);
+    const returned = wired.link.getState();
+    expect(returned.phase).toBe("inRoom");
+    expect(returned.pendingJump).toBeNull();
+    expect(wired.clientSent.filter((text) => text.includes('"type":"jump"'))).toEqual([]);
+    const jumps = wired.firstPlayerJumps();
+    if (!Array.isArray(jumps)) throw new TypeError("no stored jumps");
+    expect(jumps[0]).toBeNull();
   });
 
   it("ends with the room's reason when the room ends and leaves no timer or socket", async () => {

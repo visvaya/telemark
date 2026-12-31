@@ -6,8 +6,10 @@ import { runInNewContext } from "node:vm";
 import { describe, expect, it } from "vitest";
 import { detectLanguage, LANGUAGE_IDS } from "./language";
 import type { Messages } from "./messages";
+import type { RoomsMessages } from "./rooms-messages";
 
 const CATALOGS = import.meta.glob<{ messages: Messages }>("./locales/*.ts", { eager: true });
+const ROOM_CATALOGS = import.meta.glob<{ rooms: RoomsMessages }>("./rooms/*.ts", { eager: true });
 const PAGE = readFileSync(new URL("../../index.html", import.meta.url), "utf8");
 /**
  * The page as one line, without the space the formatter leaves inside a closing bracket, and with the only entity its
@@ -68,5 +70,19 @@ describe("the notes of the page a player can see before the game starts", () => 
   it("are shown where a browser names one language only, or none", () => {
     expect(shownFor({ language: "fi-FI" })).toEqual(["fi"]);
     expect(shownFor({})).toEqual(["en"]);
+  });
+});
+
+// The room catalogs arrive after the page's notes have been shown, so no note of the page may live in them.
+describe("the room catalogs", () => {
+  it.each(LANGUAGE_IDS)("are there for %s and hold no note of the page", (id) => {
+    const catalog = ROOM_CATALOGS[`./rooms/${id}.ts`];
+    if (catalog === undefined) throw new Error(`no room catalog of ${id}`);
+    expect("page" in catalog.rooms).toBe(false);
+  });
+
+  it("have no language of their own", () => {
+    const ids = Object.keys(ROOM_CATALOGS).map((path) => path.replace(/^\.\/rooms\/(.*)\.ts$/u, "$1"));
+    expect(ids.filter((id) => !(LANGUAGE_IDS as readonly string[]).includes(id))).toEqual([]);
   });
 });

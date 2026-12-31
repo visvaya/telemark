@@ -6,6 +6,7 @@ export function ChoiceRow({
   note,
   main,
   buttonRef,
+  describedBy,
   onClick,
 }: {
   label: string;
@@ -14,6 +15,8 @@ export function ChoiceRow({
   /** Whether this is the safe answer, which carries the cursor frame. */
   main?: boolean;
   buttonRef?: RefObject<HTMLButtonElement | null>;
+  /** The notes of the question, told with the focused answer. */
+  describedBy?: string;
   onClick: () => void;
 }) {
   return (
@@ -21,6 +24,7 @@ export function ChoiceRow({
       type="button"
       className={main === true ? "row pixel-button main-action" : "row pixel-button"}
       ref={buttonRef}
+      aria-describedby={describedBy}
       onClick={onClick}
     >
       <span className="row-text">

@@ -12,7 +12,7 @@ import { PHASE, type FrameInput, type JumpLogicState } from "../sim/jump-logic";
 import type { JumpSimState } from "../sim/jump-sim";
 import { beatsRecord, type HillRecord, type Settings } from "../storage/save-data";
 import { UI_TEXT } from "../text/ui-text";
-import { jumpKind, type ChallengeHooks } from "./challenge-run";
+import { jumpKind, type JumpHooks } from "./challenge-run";
 import { replayOverAnnouncement, resultAnnouncement, touchdownAnnouncement } from "./jump-announcement";
 import { recordingSource, replayStart, type JumpRecording, type ReplaySource, type ReplayView } from "./jump-replay";
 import { jumpResult, stepJump, type JumpResult } from "./jump-round";
@@ -50,8 +50,8 @@ export interface LiveProps {
   contestDisqualification: DisqualificationRule | null;
   /** The jumper leads the World Cup (the original's yellow torso); false in training. */
   contestLeader: boolean;
-  /** A jump of the daily challenge; null in training and in a competition. */
-  challenge: ChallengeHooks | null;
+  /** The hooks of a jump that brings its own, such as the daily challenge or a room; null in training. */
+  challenge: JumpHooks | null;
 }
 
 /** What the runs need from the screen. */

@@ -1,9 +1,9 @@
 // Which parts of CI a change needs, decided from the files it changes. scripts/classify-changes.mjs reads the
 // change from git and hands it here; .github/workflows/ci.yml runs the parts these rules ask for.
 
-// Files that reach the browser or the tests of it.
+// Files that reach the browser or the tests of it, the server of the room tests among them.
 const BROWSER_RELEVANT =
-  /^(src\/|e2e\/|public\/|scripts\/|\.github\/workflows\/|\.github\/actions\/|index\.html$|package\.json$|pnpm-lock\.yaml$|pnpm-workspace\.yaml$|tsconfig\.json$|vite\.config\.ts$|vite\.server\.config\.ts$|playwright\.config\.ts$|lighthouserc\.yml$)/;
+  /^(src\/|e2e\/|public\/|deploy\/|scripts\/|\.github\/workflows\/|\.github\/actions\/|index\.html$|package\.json$|pnpm-lock\.yaml$|pnpm-workspace\.yaml$|tsconfig\.json$|vite\.config\.ts$|vite\.server\.config\.ts$|playwright\.config\.ts$|lighthouserc\.yml$)/;
 // Unit tests and their support files, which the browser never gets.
 const BROWSER_IRRELEVANT = /(\.test\.ts$|\.snap$|^src\/sim\/test-support\/|^src\/original\/test-support\/)/;
 // The deployment tool, its configuration and the way it is run, and what makes the server that it publishes.

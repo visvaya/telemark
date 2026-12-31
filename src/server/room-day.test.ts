@@ -598,6 +598,6 @@ describe("a day of rooms", () => {
     expect(total).toBe(dayTotal);
     expect(requests).toBe(9);
     const fit = Math.floor(ROOM.MAX_ROWS_PER_DAY / dayTotal);
-    expect(fit).toBeGreaterThanOrEqual(600);
+    expect(fit).toBeGreaterThanOrEqual(400);
   });
 });

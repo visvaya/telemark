@@ -9,7 +9,7 @@ import { makeBot } from "../sim/test-support/synthetic";
 import { encodeInputs } from "../storage/input-codec";
 import { DEFAULT_SETTINGS, type HillRecord } from "../storage/save-data";
 import { UI_TEXT } from "../text/ui-text";
-import type { ChallengeHooks } from "./challenge-run";
+import type { JumpHooks } from "./challenge-run";
 import { recordingSource, type ReplaySource, type ReplayView } from "./jump-replay";
 import type { JumpResult } from "./jump-round";
 import { createRunSwitch, type RunContext } from "./jump-runs";
@@ -87,7 +87,7 @@ interface SetUp {
   /** Hands that take the place of the ones above. */
   player?: PlayerInput;
   /** A jump of the daily challenge. */
-  challenge?: ChallengeHooks | null;
+  challenge?: JumpHooks | null;
 }
 
 /** The bot of the pixel tests' telemark landing. */
