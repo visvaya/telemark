@@ -80,7 +80,7 @@ export const rooms = {
     hill: "Skocznia",
     settings: "Usta­wie­nia pokoju",
     leave: "Wyjdź z pokoju",
-    start: "Zaczynamy",
+    start: "Zacznij",
     readyName: "Gotowość",
     readyCount: (ready: number, total: number) => `Gotowość ${ready} z ${total}`,
     readyCheck: "Jestem w gotowości",
