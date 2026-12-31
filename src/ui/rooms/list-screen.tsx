@@ -7,7 +7,6 @@ import { useEntryFocus } from "../use-entry-focus";
 import { roomListRows, type RoomListRow } from "./list-model";
 import { send } from "../send";
 import { NameWords } from "./name-words";
-import { SaidOnChange } from "./said-on-change";
 
 const T = () => ROOMS_TEXT;
 
@@ -162,10 +161,11 @@ export function ListScreen({ onOpen, onMake, onJoin, onBack, focusOnEntry }: Pro
   const rows = state.kind === "ready" ? roomListRows(state.rooms) : [];
   const actions = { onRefresh: refresh, onMake, onJoin, onBack };
   const count = state.kind === "ready" ? String(rows.length) : "";
-  const said = {
-    loading: T().list.loading,
-    error: T().list.error,
-    ready: rows.length === 0 ? T().list.empty : `${T().list.barName} ${count}`,
+  // One status that stays on the page, so that each change is said; the count is heard and not seen.
+  const line = {
+    loading: { className: "note", text: T().list.loading },
+    error: { className: "note error", text: T().list.error },
+    ready: { className: "sr-only", text: `${T().list.barName} ${count}` },
   }[state.kind];
   return (
     <ScreenFrame
@@ -175,20 +175,18 @@ export function ListScreen({ onOpen, onMake, onJoin, onBack, focusOnEntry }: Pro
     >
       <div className="rooms-stack">
         <h2 className="screen-subtitle">{T().mode.list}</h2>
-        <SaidOnChange text={said} />
-        {state.kind === "loading" && <p className="note">{T().list.loading}</p>}
+        <p className={line.className} role="status">
+          {line.text}
+        </p>
         {state.kind === "error" && (
-          <>
-            <p className="note error">{T().list.error}</p>
-            <div className="rooms-actions rooms-list-actions">
-              <button type="button" className="row pixel-button main-action" onClick={refresh}>
-                {T().list.refresh}
-              </button>
-              <button type="button" className="row pixel-button" onClick={onBack}>
-                {UI_TEXT.back}
-              </button>
-            </div>
-          </>
+          <div className="rooms-actions rooms-list-actions">
+            <button type="button" className="row pixel-button main-action" onClick={refresh}>
+              {T().list.refresh}
+            </button>
+            <button type="button" className="row pixel-button" onClick={onBack}>
+              {UI_TEXT.back}
+            </button>
+          </div>
         )}
         {state.kind === "ready" && rows.length === 0 && <EmptyList {...actions} />}
         {state.kind === "ready" && rows.length > 0 && (
