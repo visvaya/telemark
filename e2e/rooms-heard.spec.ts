@@ -1,7 +1,7 @@
 // What the screens of rooms and turns show is also said, in an order that makes sense to someone who cannot see it.
 import type { Page } from "@playwright/test";
 import { ROOM } from "../src/multiplayer/room-rules";
-import { openMenu, press, TEXT } from "./support/app";
+import { effectsRun, openMenu, press, TEXT } from "./support/app";
 import { expect, test, type DeviceTraits } from "./support/fixtures";
 import { centerOf, playJump, startWithMouse, startWithTouch } from "./support/jump";
 import {
@@ -16,7 +16,7 @@ import {
   pl,
   seat,
 } from "./support/rooms-app";
-import { addRoom, dropSockets, finishRound, roomChat, roomWorld, serveRooms } from "./support/rooms-world";
+import { addRoom, dropSockets, finishRound, roomChat, roomView, roomWorld, serveRooms } from "./support/rooms-world";
 import { keepTurnsContest, openMultiplayer, turnsContest } from "./support/turns";
 
 const START = new RegExp(`^${pl.rooms.room.start}`);
@@ -64,6 +64,35 @@ test("a change of the count of the ready is said in a status that was on the pag
   // The host counts as ready while connected: the own box makes it two of two.
   await press(page.getByRole("checkbox", { name: pl.rooms.room.readyCheck }), traits);
   await expect(saidBefore(page, pl.rooms.room.readyCount(2, 2))).toHaveCount(1);
+});
+
+test("the phase is said when it changes, not on every entry of the room screen", async ({ page, traits }) => {
+  const world = roomWorld();
+  ownStageRoom(world, { phase: "finished" });
+  await joinAsOwn(page, traits, "ACDEFG", world);
+  const status = page.getByRole("status");
+  await effectsRun(page);
+  await expect(status.filter({ hasText: pl.rooms.result.note })).toHaveCount(0);
+  await press(button(page, pl.rooms.result.rematch), traits);
+  await expect(status.filter({ hasText: pl.rooms.room.lobbyBack })).toHaveCount(1);
+  await press(button(page, pl.rooms.room.settings), traits);
+  await expect(heading(page, pl.rooms.room.settings, 2)).toBeVisible();
+  await press(button(page, pl.back), traits);
+  await expect(page.locator(".rooms-code")).toBeVisible();
+  await effectsRun(page);
+  await expect(status.filter({ hasText: pl.rooms.room.lobbyBack })).toHaveCount(0);
+});
+
+test("the count of the ready is not said in a phase that does not show it", async ({ page, traits }) => {
+  const world = roomWorld();
+  const room = ownStageRoom(world, { phase: "between", hostSeat: HOST() });
+  await joinAsOwn(page, traits, "ACDEFG", world);
+  room.players.push(seat({ id: "p-later", key: "later-key", name: "Zosia" }));
+  roomView(room);
+  await expect(page.getByText("Zosia").first()).toBeAttached();
+  await effectsRun(page);
+  const anyCount = new RegExp(pl.rooms.room.readyCount(0, 0).replaceAll("0", String.raw`\d+`));
+  await expect(page.getByRole("status").filter({ hasText: anyCount })).toHaveCount(0);
 });
 
 test("a line of the chat is said with the chat folded", async ({ page, traits }) => {
@@ -248,20 +277,52 @@ async function joinAsOwnAtGate(page: Page, traits: DeviceTraits, world: ReturnTy
   await joinAsOwn(page, traits, "ACDEFG", world, "Jussi", pl, page.getByRole("img", { name: JUMP_PICTURE }));
 }
 
-test("what is being typed in the chat does not jump when the round opens", async ({ page, traits }) => {
+/**
+ * Types in the chat while the round opens, Z after Z, until the jump shows: its keys are kept from the first one on,
+ * however slow the machine. Returns whether the jumper has left the gate.
+ */
+async function typeIntoTheJump(page: Page, traits: DeviceTraits): Promise<() => boolean> {
   const { world, room } = await joinAsGuest(page, traits);
-  const chat = page.getByRole("textbox", { name: pl.rooms.chat.field });
-  await chat.pressSequentially("cze");
+  await page.getByRole("textbox", { name: pl.rooms.chat.field }).pressSequentially("cze");
+  const picture = page.getByRole("img", { name: JUMP_PICTURE });
+  await page.keyboard.press("z");
   room.startRound(1);
-  await expect(page.getByRole("img", { name: JUMP_PICTURE })).toBeVisible();
-  const leftGate = () => world.messages.some(({ message }) => message["type"] === "phase");
-  // The typing goes on into the jump: Z would start it.
-  for (let letter = 0; letter < 6; letter += 1) {
+  await expect
+    .poll(
+      async () => {
+        await page.keyboard.press("z", { delay: 50 });
+        return picture.isVisible();
+      },
+      { intervals: [150] },
+    )
+    .toBe(true);
+  return () => world.messages.some(({ message }) => message["type"] === "phase");
+}
+
+/** Z again and again, which would start the jump, with the pause in milliseconds after each. */
+async function pressZ(page: Page, times: number, pauseMs: number): Promise<void> {
+  for (let count = 0; count < times; count += 1) {
     await page.keyboard.press("z", { delay: 50 });
-    await pause(page, 150);
+    await pause(page, pauseMs);
   }
+}
+
+test("what is being typed in the chat does not jump when the round opens", async ({ page, traits }) => {
+  const leftGate = await typeIntoTheJump(page, traits);
+  // The gate takes a start only about a second after the jump shows: the presses go on well past that.
+  await pressZ(page, 8, 150);
   expect(leftGate()).toBe(false);
   await pause(page, 1200);
   await page.keyboard.press("z", { delay: 100 });
+  await expect.poll(leftGate).toBe(true);
+});
+
+test("a key pressed again and again starts the jump four seconds after it opened at the latest", async ({
+  page,
+  traits,
+}) => {
+  const leftGate = await typeIntoTheJump(page, traits);
+  // Some five seconds with no second without a key.
+  await pressZ(page, 17, 300);
   await expect.poll(leftGate).toBe(true);
 });

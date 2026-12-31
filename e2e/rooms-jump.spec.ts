@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import { ROOM } from "../src/multiplayer/room-rules";
 import { announcement, press, storedSave, TEXT } from "./support/app";
 import {
   centerOf,
@@ -483,6 +484,26 @@ test("a plate that gets its first row during the jump stands at its place", asyn
   const place = await page.locator(".live-plate").evaluate((plate) => plate.style.getPropertyValue("--plate-left"));
   expect(place).not.toBe("");
   expect(await plateProblems(page, 1280, 800)).toEqual([]);
+});
+
+test("the plate keeps its width as the seconds to start lose a digit", async ({ page, traits }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  const world = roomWorld({ bots: ["Ola"] });
+  const room = addRoom(world, { code: "ACDEFG", access: "hidden", hillId: "own-3" });
+  await joinByLink(page, traits, "ACDEFG", world, OWN_NAME);
+  await startRound(page, traits);
+  const plate = page.locator(".live-plate");
+  const seconds = plate.locator(".live-plate-time .live-plate-state");
+  await expect(seconds).toBeVisible();
+  // The round is cut short, so that the time to start has two digits for a moment.
+  room.roundEndsAtMs = Date.now() + ROOM.JUMP_ROOM_MS + 12_000;
+  roomView(room);
+  await expect(seconds).toHaveText(pl.rooms.countdown.seconds(11));
+  const widthPx = () => plate.evaluate((element) => element.getBoundingClientRect().width);
+  const twoDigitsPx = await widthPx();
+  await expect(seconds).toHaveText(pl.rooms.countdown.seconds(9));
+  // Within a pixel: the engines round the sum of the letters differently.
+  expect(await widthPx()).toBeCloseTo(twoDigitsPx, 0);
 });
 
 /** The touch pads whose words do not fit them. */

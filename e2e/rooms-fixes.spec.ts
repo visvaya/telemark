@@ -448,6 +448,8 @@ test("a new link without an error leaves the focus on the heading when entry foc
   const title = heading(page, pl.menu.multiplayer);
   await expect(title).toBeVisible();
   const code = page.getByRole("textbox", { name: pl.rooms.join.codeLabel });
+  // The heading shows before the game listens for links; the first code comes with a later screen, after it does.
+  await expect(code).toHaveValue("K7M4PQ");
   await page.evaluate(() => {
     globalThis.location.hash = "#room=JHKMPQ";
   });

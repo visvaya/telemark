@@ -147,7 +147,7 @@ test("the leader plays two rounds to the end and rematches, with the table fitti
   await press(button(page, pl.rooms.result.rematch), traits);
   await expect(page.locator(".rooms-code")).toHaveText("ACDEFG");
   await expect(page.getByRole("table")).toHaveCount(0);
-  await expect(page.locator(".rooms-phase-live")).toContainText(pl.rooms.room.lobbyBack);
+  await expect(page.getByRole("status").filter({ hasText: pl.rooms.room.lobbyBack })).toHaveCount(1);
   expect(room.players.every((player) => player.joinsFromRound === 1)).toBe(true);
   expect(room.players.every((player) => player.scores.every((score) => score === null))).toBe(true);
   await expect(button(page, START)).toBeVisible();
