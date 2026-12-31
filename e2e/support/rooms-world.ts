@@ -4,9 +4,10 @@ import { CHALLENGE_ERRORS } from "../../src/challenge/protocol";
 import type { ListedRoomView } from "../../src/multiplayer/room-list";
 import type { ChatLineMessage, RoomScoreView } from "../../src/multiplayer/room-protocol";
 import { ROOM, type RoomAccess } from "../../src/multiplayer/room-rules";
-import { CODES, FakeRoom, isRoomAccess, type FakePlayer } from "./rooms-server";
+import { CODES, fakeRoom, isRoomAccess, type FakePlayer, type FakeRoom, type RoomState } from "./rooms-server";
 
-export class RoomsWorld {
+/** What the fake rooms server holds. */
+interface WorldState {
   rooms: FakeRoom[];
   listed: ListedRoomView[];
   listMode: "ok" | "empty" | "fail";
@@ -35,43 +36,35 @@ export class RoomsWorld {
   bots: string[];
   /** Called after a player enters, for a test that wants to send a line or a notice. */
   onJoin: ((room: FakeRoom, player: FakePlayer) => void) | null;
+}
 
-  constructor(overrides: Partial<RoomsWorld> = {}) {
-    this.rooms = overrides.rooms ?? [];
-    this.listed = overrides.listed ?? [];
-    this.listMode = overrides.listMode ?? "ok";
-    this.listRequests = overrides.listRequests ?? 0;
-    this.makeRequests = overrides.makeRequests ?? [];
-    this.makeError = overrides.makeError ?? null;
-    this.chatRefusal = overrides.chatRefusal ?? null;
-    this.accessRefusal = overrides.accessRefusal ?? null;
-    this.startRefusal = overrides.startRefusal ?? null;
-    this.settingsRefusal = overrides.settingsRefusal ?? null;
-    this.holdChat = overrides.holdChat ?? false;
-    this.heldChats = overrides.heldChats ?? [];
-    this.holdAccess = overrides.holdAccess ?? false;
-    this.heldAccess = overrides.heldAccess ?? [];
-    this.codeSeq = overrides.codeSeq ?? 0;
-    this.chatSeq = overrides.chatSeq ?? 0;
-    this.nextRoundInMs = overrides.nextRoundInMs ?? ROOM.NEXT_ROUND_MS;
-    this.leaderPassInMs = overrides.leaderPassInMs ?? ROOM.LEADER_PASS_MS;
-    this.messages = overrides.messages ?? [];
-    this.sockets = overrides.sockets ?? [];
-    this.bots = overrides.bots ?? [];
-    this.onJoin = overrides.onJoin ?? null;
-  }
+/** The fake rooms server: its rooms, what it was asked, and what it does. */
+export interface RoomsWorld extends WorldState {
+  addRoom(fields: RoomFields): FakeRoom;
+  roomByTarget(target: string): FakeRoom | null;
+  say(room: FakeRoom, author: { id: string; name: string }, text: string): void;
+  releaseChats(): void;
+  releaseAccess(): void;
+  listAnswer(route: Route): Promise<void>;
+  makeAnswer(route: Route): Promise<void>;
+  hello(target: string, route: WebSocketRoute, key: string, message: Record<string, unknown>): FakeRoom | null;
+  acceptSocket(route: WebSocketRoute): void;
+}
 
-  addRoom(fields: Partial<Omit<FakeRoom, "world" | "sockets" | "botsAdded">> & { code: string }): FakeRoom {
-    const room = new FakeRoom(this, fields);
+type RoomFields = Partial<Omit<RoomState, "world" | "sockets" | "botsAdded">> & { code: string };
+
+const worldMethods: Omit<RoomsWorld, keyof WorldState> & ThisType<RoomsWorld> = {
+  addRoom(fields: RoomFields): FakeRoom {
+    const room = fakeRoom(this, fields);
     this.rooms.push(room);
     return room;
-  }
+  },
 
   roomByTarget(target: string): FakeRoom | null {
     const byCode = this.rooms.find((room) => room.code === target);
     if (byCode !== undefined) return byCode;
     return this.rooms.find((room) => room.id === target && room.access === "open") ?? null;
-  }
+  },
 
   say(room: FakeRoom, author: { id: string; name: string }, text: string): void {
     this.chatSeq += 1;
@@ -85,18 +78,18 @@ export class RoomsWorld {
     };
     room.remember(line);
     room.send(line);
-  }
+  },
 
   releaseChats(): void {
     for (const held of this.heldChats.splice(0)) this.say(held.room, held.author, held.text);
-  }
+  },
 
   releaseAccess(): void {
     for (const held of this.heldAccess.splice(0)) {
       held.room.access = held.access;
       held.room.broadcastView();
     }
-  }
+  },
 
   async listAnswer(route: Route): Promise<void> {
     this.listRequests += 1;
@@ -107,7 +100,7 @@ export class RoomsWorld {
     } else {
       await route.fulfill({ status: 200, json: { rooms: this.listed } });
     }
-  }
+  },
 
   async makeAnswer(route: Route): Promise<void> {
     const body: unknown = route.request().postDataJSON();
@@ -136,7 +129,7 @@ export class RoomsWorld {
       places: picked.places ?? 8,
     });
     await route.fulfill({ status: 200, json: { code: room.code, id: room.id } });
-  }
+  },
 
   hello(target: string, route: WebSocketRoute, key: string, message: Record<string, unknown>): FakeRoom | null {
     const room = this.roomByTarget(target);
@@ -147,7 +140,7 @@ export class RoomsWorld {
     }
     room.hello(target, route, key, message);
     return room;
-  }
+  },
 
   acceptSocket(route: WebSocketRoute): void {
     const target = decodeURIComponent(route.url().split("/api/rooms/")[1] ?? "");
@@ -188,17 +181,38 @@ export class RoomsWorld {
       this.sockets = this.sockets.filter((one) => one.route !== route);
       current = null;
     });
-  }
+  },
+};
+
+export function roomWorld(overrides: Partial<WorldState> = {}): RoomsWorld {
+  return {
+    rooms: overrides.rooms ?? [],
+    listed: overrides.listed ?? [],
+    listMode: overrides.listMode ?? "ok",
+    listRequests: overrides.listRequests ?? 0,
+    makeRequests: overrides.makeRequests ?? [],
+    makeError: overrides.makeError ?? null,
+    chatRefusal: overrides.chatRefusal ?? null,
+    accessRefusal: overrides.accessRefusal ?? null,
+    startRefusal: overrides.startRefusal ?? null,
+    settingsRefusal: overrides.settingsRefusal ?? null,
+    holdChat: overrides.holdChat ?? false,
+    heldChats: overrides.heldChats ?? [],
+    holdAccess: overrides.holdAccess ?? false,
+    heldAccess: overrides.heldAccess ?? [],
+    codeSeq: overrides.codeSeq ?? 0,
+    chatSeq: overrides.chatSeq ?? 0,
+    nextRoundInMs: overrides.nextRoundInMs ?? ROOM.NEXT_ROUND_MS,
+    leaderPassInMs: overrides.leaderPassInMs ?? ROOM.LEADER_PASS_MS,
+    messages: overrides.messages ?? [],
+    sockets: overrides.sockets ?? [],
+    bots: overrides.bots ?? [],
+    onJoin: overrides.onJoin ?? null,
+    ...worldMethods,
+  };
 }
 
-export function roomWorld(overrides: Partial<RoomsWorld> = {}): RoomsWorld {
-  return new RoomsWorld(overrides);
-}
-
-export function addRoom(
-  world: RoomsWorld,
-  fields: Partial<Omit<FakeRoom, "world" | "sockets" | "botsAdded">> & { code: string },
-): FakeRoom {
+export function addRoom(world: RoomsWorld, fields: RoomFields): FakeRoom {
   return world.addRoom(fields);
 }
 

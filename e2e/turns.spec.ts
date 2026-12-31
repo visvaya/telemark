@@ -761,8 +761,12 @@ test.describe("with the stylesheet of turns held back", () => {
     await press(pick, traits);
     await expect.poll(() => asked).toBeGreaterThan(0);
     await expect(page.getByText(TURN.loading, { exact: true })).toBeVisible();
-    // The module arrives meanwhile: only the stylesheet is still missing when turns are chosen again.
-    await moduleIn;
+    // The module arrives and runs meanwhile: only the stylesheet is still missing when turns are chosen again. The
+    // page's import of the same address resolves once the game's own has, as both share the module.
+    const address = (await moduleIn).url();
+    await page.evaluate(async (url) => {
+      await import(url);
+    }, address);
     await page.goBack();
     await press(pick, traits);
     // Pressed once more where the button was, as after a press that did nothing. From inside the page, without
