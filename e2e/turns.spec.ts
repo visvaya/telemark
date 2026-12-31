@@ -433,6 +433,10 @@ test("a new game from the resume screen of a game of turns opens the setup of tu
   await moveKeptGameToMissingHill(page);
   await newGameInsteadOfTheKept(page, traits);
   await expect(startButton(page)).toBeVisible();
+  // The setup was under the resume screen already: it does not stand there twice.
+  await expect.poll(() => page.evaluate(() => history.state as unknown)).toEqual({ screen: "turns-setup", depth: 2 });
+  await page.goBack();
+  await expect(page.getByRole("button", { name: pl.rooms.mode.turnsPick, exact: true })).toBeVisible();
 });
 
 test("a new game asked for from turns opens their setup, also over a kept ordinary competition", async ({
@@ -761,8 +765,12 @@ test.describe("with the stylesheet of turns held back", () => {
     await press(pick, traits);
     await expect.poll(() => asked).toBeGreaterThan(0);
     await expect(page.getByText(TURN.loading, { exact: true })).toBeVisible();
-    // The module arrives meanwhile: only the stylesheet is still missing when turns are chosen again.
-    await moduleIn;
+    // The module arrives and runs meanwhile: only the stylesheet is still missing when turns are chosen again. The
+    // page's import of the same address resolves once the game's own has, as both share the module.
+    const address = (await moduleIn).url();
+    await page.evaluate(async (url) => {
+      await import(url);
+    }, address);
     await page.goBack();
     await press(pick, traits);
     // Pressed once more where the button was, as after a press that did nothing. From inside the page, without

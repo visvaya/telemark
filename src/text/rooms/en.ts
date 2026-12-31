@@ -180,8 +180,8 @@ export const rooms: RoomsMessages = {
     body: (code, sender, time, text) => `Room code: ${code}\nSender: ${sender}\nTime: ${time}\nText: ${text}`,
   },
   rules: {
-    p1: "Messages should leave everyone comfortable: no insults and nothing meant to frighten.",
-    p2: "Addresses, phone numbers, schools and passwords stay out of the chat: strangers may be in the room.",
+    p1: "Insulting or frightening others is not allowed.",
+    p2: "There may be strangers in the room. It is better not to give an address, phone number, school or password.",
     p3: "The game does not save con­ver­sa­tions. They disappear with the room.",
     helpTitle: "Something is wrong?",
     help: "You can hide the messages of that person or leave the room. “Report message” will open an e-\u2060mail with its text.",

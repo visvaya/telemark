@@ -32,7 +32,7 @@ export type Screen =
   | ChallengeRouteScreen
   | { kind: "contest-setup"; competitionKind: CompetitionKind }
   /** The saved competition's screen: resume it, start a new one, or go back. */
-  | { kind: "contest-resume"; competitionKind: CompetitionKind; turns?: boolean }
+  | { kind: "contest-resume"; competitionKind: CompetitionKind; turns?: boolean; fromTurns?: boolean }
   /** The question before a new competition replaces the saved one. */
   | { kind: "contest-replace"; competitionKind: CompetitionKind; turns?: boolean }
   /** The question before leaving a competition; turns names its title. */

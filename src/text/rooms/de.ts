@@ -183,8 +183,8 @@ export const rooms: RoomsMessages = {
     body: (code, sender, time, text) => `Raumcode: ${code}\nAbsender: ${sender}\nZeit: ${time}\nText: ${text}`,
   },
   rules: {
-    p1: "Alle sollen sich im Chat wohlfühlen: ohne Beleidigungen und ohne Angstmachen.",
-    p2: "Adresse, Te­le­fon­num­mer, Schule und Passwörter gehören nicht in den Chat: Im Raum können Fremde sein.",
+    p1: "Andere beleidigen oder ihnen Angst machen ist nicht erlaubt.",
+    p2: "Im Raum können Fremde sein. Adresse, Te­le­fon­num­mer, Schule und Passwörter gibt man besser nicht an.",
     p3: "Das Spiel speichert keine Gespräche. Sie ver­schwin­den mit dem Raum.",
     helpTitle: "Etwas stimmt nicht?",
     help: "Du kannst die Nachrichten dieser Person ausblenden oder den Raum verlassen. „Nachricht melden“ öffnet eine E-\u2060Mail mit ihrem Text.",

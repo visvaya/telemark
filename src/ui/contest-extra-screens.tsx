@@ -14,7 +14,6 @@ import { ContestLeaveScreen, ContestReplaceScreen, ContestResumeScreen } from ".
 import type { SetupFolds } from "./setup-parts";
 import { TeamEditScreen } from "./team-edit-screen";
 import type { HistoryScreen } from "./back-history";
-import type { ResumeScreen } from "./use-contest-flow";
 
 /** What the screens added by the redesigned setup take from the application. */
 export interface ExtraContext {
@@ -86,7 +85,7 @@ function StepBack({ onBack }: { onBack: () => void }): null {
   return null;
 }
 
-function resumeScreen(screen: ResumeScreen, c: ExtraContext): ReactElement | null {
+function resumeScreen(screen: Extract<Screen, { kind: "contest-resume" }>, c: ExtraContext): ReactElement | null {
   const kind = screen.competitionKind;
   const saved = c.save.contests[kind];
   if (saved === null) return <StepBack onBack={c.back} />;

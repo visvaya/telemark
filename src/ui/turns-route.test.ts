@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { DEFAULT_COMPETITION_SETTINGS, type JumpScore } from "../game/competition";
 import { startRun, withNextRound, withScore } from "../game/competition-run";
 import { keptOf, type SavedContest } from "../game/contest-save";
@@ -107,9 +107,13 @@ async function refusedRemoval(mine: SavedContest, stored: SavedContest) {
   const memory = memoryBackend();
   await saveSave(memory, withContest(emptySave(), "individual", stored));
   let full = true;
+  let delayMs = 0;
+  const late = <T>(call: () => Promise<T>): Promise<T> =>
+    delayMs === 0 ? call() : new Promise((resolve) => setTimeout(resolve, delayMs)).then(call);
   const backend: StorageBackend = {
     ...memory,
-    set: (key, value) => (full ? Promise.reject(new Error("The storage is full")) : memory.set(key, value)),
+    get: (key) => late(() => memory.get(key)),
+    set: (key, value) => late(() => (full ? Promise.reject(new Error("The storage is full")) : memory.set(key, value))),
   };
   const window = windowOn(backend, withContest(emptySave(), "individual", mine));
   window.sync.update({ next: clearTurns(mine), keep: keepStoredUnlessTurns(mine), onStored: () => undefined });
@@ -122,6 +126,12 @@ async function refusedRemoval(mine: SavedContest, stored: SavedContest) {
     window,
     change,
     recover: () => void (full = false),
+    /** Makes every later call of the storage answer only after `ms`. */
+    slowDown: (ms: number) => void (delayMs = ms),
+    /** Another window stores `contest` in the place. */
+    otherStores: async (contest: SavedContest) => {
+      await saveSave(memory, withContest(emptySave(), "individual", contest));
+    },
     storage: async () => (await loadSave(memory)).contests.individual,
   };
 }
@@ -164,5 +174,35 @@ describe("a removal of a game of turns that the storage refused", () => {
     await here.change((save) => withContest(save, "individual", started));
     expect(await here.storage()).toEqual(started);
     expect(here.window.save().contests.individual).toEqual(started);
+  });
+
+  // The second change falls between the first write and the read that shows the window what it left.
+  it.each([35, 40])("keeps another window's competition through two changes %i ms apart", async (apartMs) => {
+    const other = ordinaryContest();
+    const here = await refusedRemoval(mine, other);
+    here.recover();
+    here.slowDown(5);
+    vi.useFakeTimers();
+    here.window.sync.update({ next: soundOff, onStored: () => undefined });
+    await vi.advanceTimersByTimeAsync(apartMs);
+    here.window.sync.update({ next: (save) => withSettings(save, { sound: true }), onStored: () => undefined });
+    await vi.advanceTimersByTimeAsync(1000);
+    vi.useRealTimers();
+    expect(await here.storage()).toEqual(other);
+    expect(here.window.save().contests.individual).toEqual(other);
+  });
+
+  it("does not bring back a competition the window has taken in since, resumed and ended", async () => {
+    const here = await refusedRemoval(mine, mine);
+    const other = ordinaryContest();
+    await here.otherStores(other);
+    here.window.sync.refresh();
+    await settled();
+    expect(here.window.save().contests.individual).toEqual(other);
+    await here.change((save) => withContest(save, "individual", other));
+    here.recover();
+    await here.change((save) => withContest(save, "individual", null));
+    expect(await here.storage()).toBeNull();
+    expect(here.window.save().contests.individual).toBeNull();
   });
 });

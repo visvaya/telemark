@@ -27,7 +27,8 @@ export interface FakePlayer {
   jumpInputs: (string | null)[];
 }
 
-export class FakeRoom {
+/** What a fake room holds. */
+export interface RoomState {
   readonly world: RoomsWorld;
   code: string;
   id: string;
@@ -52,49 +53,99 @@ export class FakeRoom {
   leaderActAtMs: number;
   leaderWaitFromMs: number | null;
   leaderPassTimer: NodeJS.Timeout | null;
+}
 
-  constructor(
-    world: RoomsWorld,
-    fields: Partial<Omit<FakeRoom, "world" | "sockets" | "botsAdded">> & { code: string },
-  ) {
-    this.world = world;
-    this.code = fields.code;
-    this.id =
+/** A fake room: what it holds and what it does. */
+export interface FakeRoom extends RoomState {
+  clearLeaderPassTimer(): void;
+  leaderPassDue(): number | null;
+  scheduleLeaderPass(): void;
+  passLeader(): void;
+  endRoundIfDone(): boolean;
+  playerByKey(key: string): FakePlayer | undefined;
+  playerById(id: string): FakePlayer | undefined;
+  playerByName(name: string): FakePlayer | undefined;
+  playerNumber(player: FakePlayer): number;
+  viewFor(viewerId: string): RoomView;
+  send(message: ServerMessage | string, exceptKey?: string): void;
+  broadcastView(): void;
+  refuse(key: string, reason: string): void;
+  refuseRoute(route: WebSocketRoute, reason: string, code: number): void;
+  addBots(): void;
+  hello(target: string, route: WebSocketRoute, key: string, message: Record<string, unknown>): void;
+  disconnect(route: WebSocketRoute): void;
+  remember(line: ChatLineMessage): void;
+  setHost(playerId: string): void;
+  command(key: string, message: Record<string, unknown>): void;
+  requireHost(key: string): FakePlayer | null;
+  commandReady(key: string, message: Record<string, unknown>): void;
+  commandSettings(key: string, message: Record<string, unknown>): void;
+  commandStart(key: string): void;
+  clearNextRoundTimer(): void;
+  startRound(round: number): void;
+  endRound(): void;
+  commandRematch(key: string): void;
+  commandPhase(key: string, message: Record<string, unknown>): void;
+  commandJump(key: string, message: Record<string, unknown>): void;
+  chat(key: string, message: Record<string, unknown>): void;
+  commandLeave(key: string): void;
+  commandAccess(key: string, message: Record<string, unknown>): void;
+  commandNewCode(key: string): void;
+  commandPlaces(key: string, message: Record<string, unknown>): void;
+  commandChatOn(key: string, message: Record<string, unknown>): void;
+  commandSilence(key: string, type: "silence" | "unsilence", message: Record<string, unknown>): void;
+  commandHandOver(key: string, message: Record<string, unknown>): void;
+  commandRemove(key: string, type: "remove" | "ban", message: Record<string, unknown>): void;
+  commandUnban(message: Record<string, unknown>): void;
+  removePlayer(playerId: string): void;
+  dropSockets(): void;
+}
+
+type RoomFields = Partial<Omit<RoomState, "world" | "sockets" | "botsAdded">> & { code: string };
+
+export function fakeRoom(world: RoomsWorld, fields: RoomFields): FakeRoom {
+  return {
+    world,
+    code: fields.code,
+    id:
       fields.id ??
       fields.code
         .toLowerCase()
         .padEnd(32, "0")
         .slice(0, 32)
-        .replaceAll(/[^0-9a-f]/gu, "a");
-    this.access = fields.access ?? "open";
-    this.name = fields.name ?? null;
-    this.hillId = fields.hillId ?? "own-3";
-    this.places = fields.places ?? 8;
-    this.chatOn = fields.chatOn ?? true;
-    this.phase = fields.phase ?? "lobby";
-    this.round = fields.round ?? 0;
-    this.roundSeed = fields.roundSeed ?? null;
-    this.roundStartsAtMs = fields.roundStartsAtMs ?? null;
-    this.roundEndsAtMs = fields.roundEndsAtMs ?? null;
-    this.nextRoundAtMs = fields.nextRoundAtMs ?? null;
-    this.hostId = fields.hostId ?? null;
-    this.players = fields.players ?? [];
-    this.banned = fields.banned ?? [];
-    this.history = fields.history ?? [];
-    this.sockets = [];
-    this.botsAdded = false;
-    this.nextRoundTimer = null;
-    this.leaderActAtMs = Date.now();
-    this.leaderWaitFromMs = null;
-    this.leaderPassTimer = null;
-  }
+        .replaceAll(/[^0-9a-f]/gu, "a"),
+    access: fields.access ?? "open",
+    name: fields.name ?? null,
+    hillId: fields.hillId ?? "own-3",
+    places: fields.places ?? 8,
+    chatOn: fields.chatOn ?? true,
+    phase: fields.phase ?? "lobby",
+    round: fields.round ?? 0,
+    roundSeed: fields.roundSeed ?? null,
+    roundStartsAtMs: fields.roundStartsAtMs ?? null,
+    roundEndsAtMs: fields.roundEndsAtMs ?? null,
+    nextRoundAtMs: fields.nextRoundAtMs ?? null,
+    hostId: fields.hostId ?? null,
+    players: fields.players ?? [],
+    banned: fields.banned ?? [],
+    history: fields.history ?? [],
+    sockets: [],
+    botsAdded: false,
+    nextRoundTimer: null,
+    leaderActAtMs: Date.now(),
+    leaderWaitFromMs: null,
+    leaderPassTimer: null,
+    ...roomMethods,
+  };
+}
 
+const roomMethods: Omit<FakeRoom, keyof RoomState> & ThisType<FakeRoom> = {
   clearLeaderPassTimer(): void {
     if (this.leaderPassTimer !== null) {
       clearTimeout(this.leaderPassTimer);
       this.leaderPassTimer = null;
     }
-  }
+  },
 
   /** When an idle leader must pass the lead, or null while nobody waits for that. */
   leaderPassDue(): number | null {
@@ -105,7 +156,7 @@ export class FakeRoom {
     if (others.length === 0 || others.some((player) => !player.ready)) return null;
     this.leaderWaitFromMs ??= Date.now();
     return Math.max(this.leaderWaitFromMs, this.leaderActAtMs) + this.world.leaderPassInMs;
-  }
+  },
 
   scheduleLeaderPass(): void {
     this.clearLeaderPassTimer();
@@ -123,7 +174,7 @@ export class FakeRoom {
       this.scheduleLeaderPass();
     }, due - Date.now());
     this.leaderPassTimer.unref();
-  }
+  },
 
   passLeader(): void {
     const leader = this.hostId === null ? undefined : this.playerById(this.hostId);
@@ -138,7 +189,7 @@ export class FakeRoom {
     this.leaderWaitFromMs = null;
     this.broadcastView();
     this.scheduleLeaderPass();
-  }
+  },
 
   /** Ends the running round once no connected participant is left without a jump. */
   endRoundIfDone(): boolean {
@@ -150,19 +201,19 @@ export class FakeRoom {
     if (pending) return false;
     this.endRound();
     return true;
-  }
+  },
 
   playerByKey(key: string): FakePlayer | undefined {
     return this.players.find((player) => player.key === key);
-  }
+  },
 
   playerById(id: string): FakePlayer | undefined {
     return this.players.find((player) => player.id === id);
-  }
+  },
 
   playerByName(name: string): FakePlayer | undefined {
     return this.players.find((player) => player.name === name);
-  }
+  },
 
   playerNumber(player: FakePlayer): number {
     const key = player.name.toLowerCase();
@@ -172,33 +223,33 @@ export class FakeRoom {
       if (one === player) return number;
     }
     return number;
-  }
+  },
 
   viewFor(viewerId: string): RoomView {
     return viewOfRoom(this, viewerId, (player) => this.playerNumber(player));
-  }
+  },
 
   send(message: ServerMessage | string, exceptKey?: string): void {
     const text = typeof message === "string" ? message : JSON.stringify(message);
     for (const socket of this.sockets) {
       if (socket.key !== exceptKey) socket.route.send(text);
     }
-  }
+  },
 
   broadcastView(): void {
     for (const socket of this.sockets) {
       socket.route.send(JSON.stringify({ type: "room", view: this.viewFor(socket.playerId) }));
     }
-  }
+  },
 
   refuse(key: string, reason: string): void {
     this.sockets.find((one) => one.key === key)?.route.send(JSON.stringify({ type: "refused", reason }));
-  }
+  },
 
   refuseRoute(route: WebSocketRoute, reason: string, code: number): void {
     route.send(JSON.stringify({ type: "refused", reason }));
     void route.close({ code, reason: "refused" });
-  }
+  },
 
   addBots(): void {
     if (this.botsAdded || this.world.bots.length === 0) return;
@@ -218,7 +269,7 @@ export class FakeRoom {
         jumpInputs: [null, null],
       });
     });
-  }
+  },
 
   hello(target: string, route: WebSocketRoute, key: string, message: Record<string, unknown>): void {
     if (this.world.rooms.some((room) => room.id === target && room.access !== "open")) {
@@ -263,20 +314,20 @@ export class FakeRoom {
     this.endRoundIfDone();
     this.scheduleLeaderPass();
     this.world.onJoin?.(this, player);
-  }
+  },
 
   disconnect(route: WebSocketRoute): void {
     this.sockets = this.sockets.filter((one) => one.route !== route);
-  }
+  },
 
   remember(line: ChatLineMessage): void {
     this.history = [...this.history, line].slice(-ROOM.CHAT_HISTORY);
-  }
+  },
 
   setHost(playerId: string): void {
     this.hostId = playerId;
     for (const player of this.players) player.host = player.id === this.hostId;
-  }
+  },
 
   command(key: string, message: Record<string, unknown>): void {
     if (this.playerByKey(key) === undefined) return;
@@ -297,7 +348,7 @@ export class FakeRoom {
     else if (type === "handOver") this.commandHandOver(key, message);
     else if (type === "remove" || type === "ban") this.commandRemove(key, type, message);
     else if (type === "unban") this.commandUnban(message);
-  }
+  },
 
   requireHost(key: string): FakePlayer | null {
     const player = this.playerByKey(key);
@@ -307,7 +358,7 @@ export class FakeRoom {
       return null;
     }
     return player;
-  }
+  },
 
   commandReady(key: string, message: Record<string, unknown>): void {
     const player = this.playerByKey(key);
@@ -319,7 +370,7 @@ export class FakeRoom {
     player.ready = message["ready"] === true;
     this.broadcastView();
     this.scheduleLeaderPass();
-  }
+  },
 
   commandSettings(key: string, message: Record<string, unknown>): void {
     if (this.requireHost(key) === null) return;
@@ -338,7 +389,7 @@ export class FakeRoom {
     this.leaderActAtMs = Date.now();
     this.broadcastView();
     this.scheduleLeaderPass();
-  }
+  },
 
   commandStart(key: string): void {
     if (this.requireHost(key) === null) return;
@@ -358,14 +409,14 @@ export class FakeRoom {
       return;
     }
     this.startRound(round);
-  }
+  },
 
   clearNextRoundTimer(): void {
     if (this.nextRoundTimer !== null) {
       clearTimeout(this.nextRoundTimer);
       this.nextRoundTimer = null;
     }
-  }
+  },
 
   /** Starts a round of the room with a seed and times fixed for its whole length. */
   startRound(round: number): void {
@@ -383,7 +434,7 @@ export class FakeRoom {
       player.ready = false;
     }
     this.broadcastView();
-  }
+  },
 
   /** Ends the running round, as the room does at its deadline or when everyone jumped. */
   endRound(): void {
@@ -410,7 +461,7 @@ export class FakeRoom {
     }, this.world.nextRoundInMs);
     this.nextRoundTimer.unref();
     this.broadcastView();
-  }
+  },
 
   /** Starts the contest again with every jump cleared, from the end of the room. */
   commandRematch(key: string): void {
@@ -437,7 +488,7 @@ export class FakeRoom {
       player.phase = "gate";
     }
     this.broadcastView();
-  }
+  },
 
   commandPhase(key: string, message: Record<string, unknown>): void {
     const player = this.playerByKey(key);
@@ -462,7 +513,7 @@ export class FakeRoom {
     if (phase !== "gate" && phase !== "flying") return;
     player.phase = phase;
     this.broadcastView();
-  }
+  },
 
   commandJump(key: string, message: Record<string, unknown>): void {
     const player = this.playerByKey(key);
@@ -509,7 +560,7 @@ export class FakeRoom {
     };
     player.phase = "gate";
     if (!this.endRoundIfDone()) this.broadcastView();
-  }
+  },
 
   chat(key: string, message: Record<string, unknown>): void {
     const player = this.playerByKey(key);
@@ -538,7 +589,7 @@ export class FakeRoom {
       return;
     }
     this.world.say(this, { id: player.id, name: player.name }, text);
-  }
+  },
 
   commandLeave(key: string): void {
     const player = this.playerByKey(key);
@@ -551,7 +602,7 @@ export class FakeRoom {
     }
     if (!this.endRoundIfDone()) this.broadcastView();
     this.scheduleLeaderPass();
-  }
+  },
 
   commandAccess(key: string, message: Record<string, unknown>): void {
     if (this.requireHost(key) === null || !isRoomAccess(message["access"])) return;
@@ -567,7 +618,7 @@ export class FakeRoom {
     }
     this.access = message["access"];
     this.broadcastView();
-  }
+  },
 
   commandNewCode(key: string): void {
     if (this.requireHost(key) === null) return;
@@ -580,7 +631,7 @@ export class FakeRoom {
     this.code = CODES[this.world.codeSeq % CODES.length] ?? "ACDEFG";
     this.world.codeSeq += 1;
     this.broadcastView();
-  }
+  },
 
   commandPlaces(key: string, message: Record<string, unknown>): void {
     if (this.requireHost(key) === null) return;
@@ -591,14 +642,14 @@ export class FakeRoom {
     }
     this.places = places;
     this.broadcastView();
-  }
+  },
 
   commandChatOn(key: string, message: Record<string, unknown>): void {
     if (this.requireHost(key) === null || typeof message["on"] !== "boolean") return;
     this.chatOn = message["on"];
     if (!this.chatOn) this.history = [];
     this.broadcastView();
-  }
+  },
 
   commandSilence(key: string, type: "silence" | "unsilence", message: Record<string, unknown>): void {
     if (this.requireHost(key) === null || typeof message["id"] !== "string") return;
@@ -609,7 +660,7 @@ export class FakeRoom {
     }
     target.silenced = type === "silence";
     this.broadcastView();
-  }
+  },
 
   commandHandOver(key: string, message: Record<string, unknown>): void {
     if (this.requireHost(key) === null || typeof message["id"] !== "string") return;
@@ -631,7 +682,7 @@ export class FakeRoom {
     this.leaderWaitFromMs = null;
     this.broadcastView();
     this.scheduleLeaderPass();
-  }
+  },
 
   commandRemove(key: string, type: "remove" | "ban", message: Record<string, unknown>): void {
     if (this.requireHost(key) === null || typeof message["id"] !== "string") return;
@@ -661,13 +712,13 @@ export class FakeRoom {
     }
     if (!this.endRoundIfDone()) this.broadcastView();
     this.scheduleLeaderPass();
-  }
+  },
 
   commandUnban(message: Record<string, unknown>): void {
     if (typeof message["id"] !== "string") return;
     this.banned = this.banned.filter((one) => one.id !== message["id"]);
     this.broadcastView();
-  }
+  },
 
   removePlayer(playerId: string): void {
     const target = this.playerById(playerId);
@@ -685,14 +736,14 @@ export class FakeRoom {
     }
     if (!this.endRoundIfDone()) this.broadcastView();
     this.scheduleLeaderPass();
-  }
+  },
 
   dropSockets(): void {
     const sockets = [...this.sockets];
     this.sockets = [];
     for (const socket of sockets) void socket.route.close();
-  }
-}
+  },
+};
 
 function playerIdOf(key: string): string {
   return `p-${key.slice(-6)}`;

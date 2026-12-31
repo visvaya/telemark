@@ -1,5 +1,5 @@
 import type { CompetitionKind } from "../game/competition";
-import { mergedSave, withTeamOf, type SaveData } from "../storage/save-data";
+import { emptySave, mergedSave, withTeamOf, type SaveData } from "../storage/save-data";
 import { readSave, saveSave, type StorageBackend } from "../storage/save-store";
 import type { RecordWrite } from "./record-save";
 
@@ -13,14 +13,17 @@ function stillUnread(stored: SaveData, current: SaveData): SaveData {
   return { ...stored, unreadContests: { individual: of("individual"), team: of("team") } };
 }
 
-/** What a write keeps of the save read just now (`stored`), taking the window's (`local`) for the rest. */
+/**
+ * What a write keeps of the save read just now (`stored`), taking the window's (`local`) for the rest; `local`
+ * itself when there is nothing to take out of `stored`.
+ */
 type Keep = (local: SaveData, stored: SaveData) => SaveData;
 
 /** The stored save with everything taken out that the writes of `keeps` were to take out. */
 const takenOut = (keeps: readonly Keep[], stored: SaveData): SaveData =>
   keeps.reduce((now, keep) => keep(now, now), stored);
 
-/** The change of a write of the window's `local` save while `keeps` are not yet stored; none with no keep. */
+/** The change of a write of the window's `local` save while `keeps` are owed; none with no keep. */
 function keptChange(keeps: readonly Keep[], local: SaveData) {
   if (keeps.length === 0) return undefined;
   return (stored: SaveData) => {
@@ -36,7 +39,13 @@ interface SaveChange {
   keep?: Keep;
 }
 
-/** Told after the update under way, never inside it. */
+/** The window's `save` after `change`. */
+const applied = (save: SaveData, { next, keep }: SaveChange): SaveData => {
+  const after = next(save);
+  return keep === undefined ? after : keep(after, save);
+};
+
+/** Told after the call that made the change, never inside it. */
 function tellUnchanged(onStored: SaveChange["onStored"]): void {
   void Promise.resolve().then(() => onStored("unchanged"));
 }
@@ -53,6 +62,13 @@ function tellUnchanged(onStored: SaveChange["onStored"]): void {
  */
 export function saveSync(backend: StorageBackend, setSave: (update: (current: SaveData) => SaveData) => void) {
   let channel: BroadcastChannel | null = null;
+  // The window's save as the screen is to show it. Only this module changes it, so a change is made and stored here,
+  // and the screen's state takes the result alone.
+  let shown = emptySave();
+  const show = (next: SaveData) => {
+    shown = next;
+    setSave(() => next);
+  };
   // Saves of this window begun and not yet ended, and how many were begun in all.
   let inFlight = 0;
   let begun = 0;
@@ -61,8 +77,9 @@ export function saveSync(backend: StorageBackend, setSave: (update: (current: Sa
   let taken = 0;
   // The changes made while the stored save is being read; null once it is in.
   let early: SaveChange[] | null = [];
-  // The `keep` of every write not yet stored: until a later write is, it holds for that one and for the reads,
-  // or what this window has emptied would be written over what another window has put there.
+  // The `keep` of every removal this window has not read back as done. Until a read taken in whole has nothing left
+  // for it to take out, it holds for the writes and the reads, or what this window has emptied would be written over
+  // what another window has put there.
   let owed: readonly Keep[] = [];
   /** This window begins to store the save; the call it gives back ends that, saying whether it was stored. */
   const saving = () => {
@@ -86,11 +103,14 @@ export function saveSync(backend: StorageBackend, setSave: (update: (current: Sa
       // The read may also be older than that save, so an unread competition comes in only if this window still holds
       // one.
       const ownSettings = inFlight > 0 || begun !== begunBefore || Boolean(early?.length);
-      setSave((current) => {
-        const stored = takenOut(owed, result.teamRead ? result.save : withTeamOf(result.save, current));
-        if (!ownSettings) return mergedSave(current, stored, stored);
-        return mergedSave(stored, current, stillUnread(stored, current));
-      });
+      const disk = result.teamRead ? result.save : withTeamOf(result.save, shown);
+      const stored = takenOut(owed, disk);
+      if (ownSettings) {
+        show(mergedSave(stored, shown, stillUnread(stored, shown)));
+        return;
+      }
+      owed = owed.filter((keep) => keep(disk, disk) !== disk);
+      show(mergedSave(shown, stored, stored));
     });
   };
   const write = (
@@ -100,14 +120,12 @@ export function saveSync(backend: StorageBackend, setSave: (update: (current: Sa
     change?: (stored: SaveData) => SaveData,
   ) => {
     owed = [...owed, ...keeps.filter((keep) => keep !== undefined)];
-    const held = owed;
-    const made = change ?? keptChange(held, data);
+    const made = change ?? keptChange(owed, data);
     const done = saving();
     saveSave(backend, data, made).then(
       (stored) => {
         done(true);
-        owed = owed.filter((keep) => !held.includes(keep));
-        setSave((current) => mergedSave(stored, current));
+        show(mergedSave(stored, shown));
         // A change made to what was stored by then may have met what this window has not seen: take that in.
         if (made !== undefined) refresh();
         for (const onStored of told) onStored("stored");
@@ -124,15 +142,16 @@ export function saveSync(backend: StorageBackend, setSave: (update: (current: Sa
     update: ({ next, onStored, keep }: SaveChange) => {
       if (early !== null) {
         early.push({ next, onStored, ...(keep === undefined ? {} : { keep }) });
-        setSave(next);
+        show(next(shown));
         return;
       }
-      setSave((current) => {
-        const changed = next(current);
-        if (changed === current) tellUnchanged(onStored);
-        else write(changed, [onStored], [keep]);
-        return changed;
-      });
+      const changed = next(shown);
+      if (changed === shown) {
+        tellUnchanged(onStored);
+        return;
+      }
+      show(changed);
+      write(changed, [onStored], [keep]);
     },
     /**
      * The stored save has been read: shows it with the changes made meanwhile and, when they changed anything, makes
@@ -142,25 +161,20 @@ export function saveSync(backend: StorageBackend, setSave: (update: (current: Sa
       let save = read;
       const told: SaveChange["onStored"][] = [];
       const changes = early ?? [];
-      for (const { next, onStored, keep } of changes) {
-        const after = next(save);
-        const changed = keep === undefined ? after : keep(after, save);
-        if (changed === save) tellUnchanged(onStored);
-        else told.push(onStored);
+      for (const change of changes) {
+        const changed = applied(save, change);
+        if (changed === save) tellUnchanged(change.onStored);
+        else told.push(change.onStored);
         save = changed;
       }
       early = null;
-      setSave(() => save);
+      show(save);
       if (save !== read) {
         write(
           read,
           told,
           changes.map(({ keep }) => keep),
-          (stored) =>
-            changes.reduce((now, { next, keep }) => {
-              const after = next(now);
-              return keep === undefined ? after : keep(after, now);
-            }, stored),
+          (stored) => changes.reduce((now, change) => applied(now, change), stored),
         );
       }
     },
