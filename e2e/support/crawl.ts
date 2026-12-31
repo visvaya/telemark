@@ -603,7 +603,7 @@ async function rooms(walk: Walk): Promise<void> {
   await tap(walk, button(walk, t.rooms.rules.accept));
   await expect(page.locator(".rooms-code")).toBeVisible();
   await tap(walk, page.locator(".rooms-players").getByRole("button").first());
-  await expect(heading(walk, "Jussi 2")).toBeVisible();
+  await expect(heading(walk, "Jussi #2")).toBeVisible();
   await visit("a player screen");
   await tap(walk, button(walk, t.rooms.player.report));
   await expect(heading(walk, t.rooms.player.report)).toBeVisible();

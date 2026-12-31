@@ -114,6 +114,57 @@ test("the line that two players are needed is said in a status that stays", asyn
   await expect(saidBefore(page, pl.turns.needTwo)).toHaveCount(1);
 });
 
+test("chat turned off and a silenced player are said when it happens", async ({ page, traits }) => {
+  const { room } = await joinAsGuest(page, traits);
+  await markStatuses(page);
+  room.chatOn = false;
+  roomView(room);
+  await expect(saidBefore(page, pl.rooms.chat.off)).toHaveCount(1);
+  for (const own of room.players.filter((player) => player.name === "Jussi")) own.silenced = true;
+  room.chatOn = true;
+  roomView(room);
+  await expect(saidBefore(page, pl.rooms.chat.silenced)).toHaveCount(1);
+});
+
+test("a refreshed list of rooms says how many it shows", async ({ page, traits }) => {
+  const listed = {
+    id: "a".repeat(32),
+    access: "open" as const,
+    name: "Piątkowe skoki",
+    hostName: "Ola",
+    hillId: "own-3",
+    players: 3,
+    places: 8,
+    state: "waiting" as const,
+  };
+  await serveRooms(page, roomWorld({ listed: [listed] }));
+  await openRooms(page, traits);
+  await press(button(page, pl.rooms.mode.list), traits);
+  await expect(page.locator(".rooms-list-row")).toHaveCount(1);
+  await markStatuses(page);
+  await press(button(page, pl.rooms.list.refresh), traits);
+  await expect(saidBefore(page, `${pl.rooms.list.barName} 1`)).toHaveCount(1);
+});
+
+test("the state of another player is a status on the screen about them", async ({ page, traits }) => {
+  await joinAsGuest(page, traits);
+  await press(button(page, /^Ola/), traits);
+  await expect(heading(page, "Ola", 2)).toBeVisible();
+  await expect(page.locator(".rooms-stack > p.note")).toHaveRole("status");
+});
+
+test("the fields a room cannot be entered without say that they are required", async ({ page, traits }) => {
+  await serveRooms(page, roomWorld());
+  await openRooms(page, traits);
+  await press(button(page, pl.rooms.mode.join), traits);
+  for (const name of [pl.rooms.join.codeLabel, pl.rooms.yourName])
+    await expect(page.getByRole("textbox", { name })).toHaveAttribute("aria-required", "true");
+  await press(button(page, pl.back), traits);
+  await press(button(page, pl.rooms.mode.make), traits);
+  await expect(page.getByRole("textbox", { name: pl.rooms.yourName })).toHaveAttribute("aria-required", "true");
+  await expect(page.getByRole("textbox", { name: pl.rooms.make.roomName })).toHaveAttribute("aria-required", "false");
+});
+
 test("the focus on the heading after a jump tells the own distance, then the own row", async ({ page, traits }) => {
   const world = roomWorld();
   const room = ownStageRoom(world, {
