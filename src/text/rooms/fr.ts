@@ -182,8 +182,8 @@ export const rooms: RoomsMessages = {
       `Code du salon : ${code}\nExpéditeur : ${sender}\nHeure : ${time}\nTexte : ${text}`,
   },
   rules: {
-    p1: "Ici, les messages doivent mettre tout le monde à l’aise : pas d’insultes, rien qui fasse peur.",
-    p2: "Adresse, téléphone, école et mots de passe restent hors de la discussion : des inconnus peuvent être dans le salon.",
+    p1: "Il est interdit d’insulter les autres ou de leur faire peur.",
+    p2: "Il peut y avoir des inconnus dans le salon. Mieux vaut ne pas donner d’adresse, de téléphone, d’école ni de mot de passe.",
     p3: "Le jeu n’enregistre pas les con­ver­sa­tions. Elles dis­pa­rais­sent avec le salon.",
     helpTitle: "Quelque chose ne va pas ?",
     help: "Tu peux masquer les messages de cette personne ou quitter le salon. « Signaler un message » ouvrira un e-\u2060mail avec son texte.",

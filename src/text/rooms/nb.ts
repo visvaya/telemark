@@ -180,8 +180,8 @@ export const rooms: RoomsMessages = {
     body: (code, sender, time, text) => `Romkode: ${code}\nAvsender: ${sender}\nTid: ${time}\nTekst: ${text}`,
   },
   rules: {
-    p1: "Meldingene skal være slik at alle har det godt: ingen fornærmelser og ingen skremsler.",
-    p2: "Adresse, telefon, skole og passord hører ikke hjemme i samtalen: fremmede kan være i rommet.",
+    p1: "Det er ikke lov å fornærme eller skremme andre.",
+    p2: "Det kan være fremmede i rommet. Det er best å ikke oppgi adresse, telefon, skole eller passord.",
     p3: "Spillet lagrer ikke samtaler. De forsvinner med rommet.",
     helpTitle: "Noe er galt?",
     help: "Du kan skjule meldingene til denne personen eller forlate rommet. «Rapporter melding» åpner en e-post med teksten.",

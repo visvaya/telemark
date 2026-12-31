@@ -180,8 +180,8 @@ export const rooms: RoomsMessages = {
     body: (code, sender, time, text) => `Koda sobe: ${code}\nPošiljatelj: ${sender}\nČas: ${time}\nBesedilo: ${text}`,
   },
   rules: {
-    p1: "Sporočila naj bodo taka, da bo vsem prijetno: brez žaljivk in strašenja.",
-    p2: "Naslov, telefon, šola in gesla ne sodijo v klepet: v sobi so lahko tujci.",
+    p1: "Žaljenje in strašenje drugih ni dovoljeno.",
+    p2: "V sobi so lahko tujci. Bolje je ne navajati naslova, telefona, šole in gesel.",
     p3: "Igra pogovorov ne shranjuje. Izginejo skupaj s sobo.",
     helpTitle: "Je kaj narobe?",
     help: "Lahko skriješ sporočila te osebe ali zapustiš sobo. „Prijavi sporočilo“ odpre e-pošto z njenim besedilom.",

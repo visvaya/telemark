@@ -180,8 +180,8 @@ export const rooms: RoomsMessages = {
     body: (code, sender, time, text) => `Huoneen koodi: ${code}\nLähettäjä: ${sender}\nAika: ${time}\nTeksti: ${text}`,
   },
   rules: {
-    p1: "Viestien on tarkoitus olla kaikille mukavia: ei solvauksia eikä pelottelua.",
-    p2: "Osoite, puhelin, koulu ja salasanat eivät kuulu keskusteluun: huoneessa voi olla vieraita.",
+    p1: "Muita ei saa solvata eikä pelotella.",
+    p2: "Huoneessa voi olla vieraita. Osoitetta, puhelinnumeroa, koulua tai salasanoja ei kannata kertoa.",
     p3: "Peli ei tallenna kes­kus­te­lu­ja. Ne katoavat huoneen mukana.",
     helpTitle: "Onko jotain vialla?",
     help: "Voit piilottaa tämän henkilön viestit tai poistua huoneesta. ”Ilmoita viestistä” avaa sähköpostin sen tekstillä.",

@@ -180,8 +180,8 @@ export const rooms: RoomsMessages = {
     body: (code, sender, time, text) => `Kód miestnosti: ${code}\nOdosielateľ: ${sender}\nČas: ${time}\nText: ${text}`,
   },
   rules: {
-    p1: "Správy majú byť také, aby bolo všetkým dobre: bez urážok a strašenia.",
-    p2: "Adresa, telefón, škola ani heslá do chatu nepatria: v miestnosti môžu byť cudzí ľudia.",
+    p1: "Urážať a strašiť ostatných nie je dovolené.",
+    p2: "V miestnosti môžu byť cudzí ľudia. Adresu, telefón, školu ani heslá je lepšie neuvádzať.",
     p3: "Hra rozhovory neukladá. Zmiznú spolu s miestnosťou.",
     helpTitle: "Niečo je zle?",
     help: "Správy toho človeka môžeš skryť alebo môžeš miestnosť opustiť. „Nahlásiť správu“ otvorí e-\u2060mail s jej textom.",
