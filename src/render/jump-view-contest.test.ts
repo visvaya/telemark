@@ -216,8 +216,8 @@ describe("the bar after a competition jump", () => {
   it("holds both distances in the second round, the first left of this one", () => {
     const first = bar(HUD);
     const one = bar({ ...HUD, firstDistanceM: null });
-    const distanceAt = Math.round((WIDTH_PX - textWidth(UI_TEXT.hud.distance("95,6"))) / 2);
-    const room = textWidth(UI_TEXT.hud.distance("27,5")) + 12;
+    const distanceAt = Math.round((WIDTH_PX - writtenWidth(95.6)) / 2);
+    const room = writtenWidth(27.5) + 12;
     expect(differs(first, one, top, bottom, distanceAt - room, distanceAt)).toBe(true);
     expect(differs(first, one, top, bottom, distanceAt, WIDTH_PX)).toBe(false);
   });
@@ -345,8 +345,8 @@ describe("where the bar after a jump writes the distance", () => {
   });
 
   it("moves it right of the middle when the first distance of the round needs the room", () => {
-    const firstWidth = textWidth(`${UI_TEXT.hud.distance("27,5")}  `);
-    const centredAt = Math.round((WIDTH_PX - textWidth(UI_TEXT.hud.distance("95,6"))) / 2);
+    const firstWidth = textWidth(`${UI_TEXT.hud.distance(formatDistance(27.5, false))}  `);
+    const centredAt = Math.round((WIDTH_PX - writtenWidth(95.6)) / 2);
     // The first name under which the first distance no longer fits before a centred one.
     const length = Array.from({ length: 30 }, (_, i) => i + 1).find(
       (n) => SIDE_PX + textWidth("I".repeat(n)) + SIDE_PX + firstWidth > centredAt + 2,

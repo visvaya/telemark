@@ -351,7 +351,7 @@ export const messages: Messages = {
       "On equal points, the jumper with more wins ranks higher, then with more second places and so on; if they are level on all of these, lots are drawn.",
     teamCupTieRule:
       "On equal points, the team with more wins ranks higher, then with more second places and so on; if they are level on all of these, lots are drawn.",
-    distance: (distance) => `${distance} m`,
+    distance: (distance) => `${distance}\u00a0m`,
     pointsUnit: "pts",
     fell: "fall",
     disqualifiedShort: "DSQ",
@@ -361,7 +361,7 @@ export const messages: Messages = {
     noJump: "-",
     nextJumper: "jumping now",
     nextJumperShort: "up now",
-    hillRecord: (distance, holder) => `Record: ${distance} m${holder === undefined ? "" : `, ${holder}`}`,
+    hillRecord: (distance, holder) => `Record: ${distance}\u00a0m${holder === undefined ? "" : `, ${holder}`}`,
     noHillRecord: "Record: -",
     nextWithPlace: (name, place) => `Next: ${name} jumps (${ordinal(place)})`,
     hudName: (name, round) => `${name.toUpperCase()} · ROUND ${round}`,

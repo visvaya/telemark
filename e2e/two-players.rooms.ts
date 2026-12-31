@@ -158,9 +158,6 @@ async function cuttableLine(context: BrowserContext): Promise<{ cut: () => Promi
   };
 }
 
-/** A distance written with a decimal comma, as a number. */
-const metres = (text: string | null | undefined): number => Number(text?.replace(",", "."));
-
 /** Both jump the running round at the same time and go back to the room; gives back the distance each was told. */
 async function jumpRound(players: readonly Player[]): Promise<(string | null)[]> {
   return Promise.all(
@@ -236,9 +233,8 @@ test("two players play a whole contest, with the chat and a lost connection in t
   [leader, guest].forEach((player, index) => {
     const row = table.rows.find((cells) => cells[1]?.startsWith(player.name) === true) ?? [];
     for (const [column, distance] of [first[index], second[index]].entries()) {
-      // Compared as metres: the table may cut a distance to the half metre, the announcement never does.
       const cell = row[2 + column]?.match(/\d+,\d+/)?.[0];
-      expect(metres(cell), `jump ${column + 1} of ${player.name}`).toBe(metres(distance));
+      expect(cell, `jump ${column + 1} of ${player.name}`).toBe(distance);
     }
     expect(row[4], `points of ${player.name}`).toMatch(/^\d/);
   });

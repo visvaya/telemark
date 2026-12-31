@@ -343,7 +343,7 @@ export const messages: Messages = {
       "Bei Punktgleichheit liegt vorn, wer mehr Siege hat, dann mehr zweite Plätze und so weiter; bei völligem Gleichstand entscheidet das Los.",
     teamCupTieRule:
       "Bei Punktgleichheit liegt das Team mit mehr Siegen vorn, dann mit mehr zweiten Plätzen und so weiter; bei völligem Gleichstand entscheidet das Los.",
-    distance: (distance: string) => `${distance} m`,
+    distance: (distance: string) => `${distance}\u00a0m`,
     pointsUnit: "Pkt.",
     fell: "Sturz",
     disqualifiedShort: "disq.",
@@ -354,7 +354,7 @@ export const messages: Messages = {
     nextJumper: "springt jetzt",
     nextJumperShort: "springt",
     hillRecord: (distance: string, holder: string | undefined) =>
-      `Rekord: ${distance} m${holder === undefined ? "" : `, ${holder}`}`,
+      `Rekord: ${distance}\u00a0m${holder === undefined ? "" : `, ${holder}`}`,
     noHillRecord: "Rekord: -",
     nextWithPlace: (name: string, place: number) => `Weiter: ${name} springt (${place}.)`,
     hudName: (name: string, round: number) => `${name.toUpperCase()} · ${round}. DG`,

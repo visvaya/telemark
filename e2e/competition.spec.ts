@@ -505,7 +505,7 @@ test("the setup shows the record of a hill kept on this device after its name", 
   await openMenu(page);
   await openCompetitionSetup(page, traits);
   // The box keeps the hill's label as its name; the record describes it.
-  await expect(hillBox(page, hill.name)).toHaveAccessibleDescription("rekord 123,5 m");
+  await expect(hillBox(page, hill.name)).toHaveAccessibleDescription("rekord 123,50 m");
   await expect(page.locator(".contest-hill-group .hill-item-record").first()).toContainText("123,50 m");
 });
 

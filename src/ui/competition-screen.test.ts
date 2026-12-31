@@ -64,7 +64,7 @@ describe("a fall on the board", () => {
       }),
     );
     expect(shown).toMatch(
-      /<td role="cell" class="contest-jump contest-jump-1 contest-fell"><span class="contest-distance">81,00<span class="contest-unit"> m<\/span><\/span> <span class="contest-fell">upadek<\/span>/u,
+      /<td role="cell" class="contest-jump contest-jump-1 contest-fell"><span class="contest-distance">81,00<span class="contest-unit">\u00a0m<\/span><\/span> <span class="contest-fell">upadek<\/span>/u,
     );
   });
 });
@@ -102,7 +102,7 @@ describe("the detail of a team on the board", () => {
     expect(markup).toContain(
       '<th role="columnheader" scope="col" class="contest-jump contest-jump-1" aria-label="Odległość"><span aria-hidden="true">Odległość</span></th>',
     );
-    expect(markup).toContain('<span class="contest-distance">90,50<span class="contest-unit"> m</span></span>');
+    expect(markup).toContain('<span class="contest-distance">90,50<span class="contest-unit">\u00a0m</span></span>');
     expect(markup).toContain('<span class="contest-total-value">100,00</span>');
   });
 });

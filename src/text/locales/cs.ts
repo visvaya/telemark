@@ -338,7 +338,7 @@ export const messages: Messages = {
       "Při rovnosti bodů je výš závodník s více vítězstvími, potom druhými místy a dalšími; při úplné shodě rozhoduje los.",
     teamCupTieRule:
       "Při rovnosti bodů je výš družstvo s více vítězstvími, potom druhými místy a dalšími; při úplné shodě rozhoduje los.",
-    distance: (distance) => `${distance} m`,
+    distance: (distance) => `${distance}\u00a0m`,
     pointsUnit: "b.",
     fell: "pád",
     disqualifiedShort: "diskv.",
@@ -348,7 +348,7 @@ export const messages: Messages = {
     noJump: "-",
     nextJumper: "právě skáče",
     nextJumperShort: "skáče",
-    hillRecord: (distance, holder) => `Rekord: ${distance} m${holder === undefined ? "" : `, ${holder}`}`,
+    hillRecord: (distance, holder) => `Rekord: ${distance}\u00a0m${holder === undefined ? "" : `, ${holder}`}`,
     noHillRecord: "Rekord: -",
     nextWithPlace: (name, place) => `Dál: skáče ${name} (${place}.)`,
     hudName: (name, round) => `${name.toUpperCase()} · ${round}. KOLO`,
