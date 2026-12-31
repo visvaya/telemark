@@ -281,6 +281,7 @@ export const messages = {
     navigation: "Główne menu",
     training: "Trening",
     challenge: "Wyzwanie dnia",
+    multiplayer: "Wielu graczy",
     replays: "Powtórki",
     outfit: "Strój",
     settings: "Ustawienia",
@@ -304,6 +305,14 @@ export const messages = {
     forgetFiles: "Usuń z gry zapamiętane pliki DSJ2",
     notPersistent: "Przeglądarka nie pozwala zapisywać danych: rekordy znikną po zamknięciu strony.",
     replaysNotStored: "Nie udało się zapisać powtórek: nowe mogą zniknąć po zamknięciu strony.",
+  },
+
+  /** The screens of multiplayer rooms: choosing one, the list, making and joining, the room and its chat. */
+  rooms: {
+    loader: {
+      waiting: "Wczytuję pokoje…",
+      failed: "Nie udało się wczytać pokoi. Przy połączeniu z internetem możesz spróbować jeszcze raz.",
+    },
   },
 
   /** The screen "More": its links, the files of DSJ2 and the notes under them. */

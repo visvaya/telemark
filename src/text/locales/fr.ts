@@ -128,6 +128,7 @@ export const messages: Messages = {
     navigation: "Menu principal",
     training: "Entraînement",
     challenge: "Défi du jour",
+    multiplayer: "Multijoueur",
     replays: "Replays",
     outfit: "Tenue",
     settings: "Réglages",
@@ -152,6 +153,13 @@ export const messages: Messages = {
       "Le navigateur ne permet pas d'enregistrer des données\u00a0: les records disparaîtront à la fermeture de la page.",
     replaysNotStored:
       "Impossible d'enregistrer les replays\u00a0: les nouveaux risquent de disparaître à la fermeture de la page.",
+  },
+
+  rooms: {
+    loader: {
+      waiting: "Chargement des salons…",
+      failed: "Les salons n’ont pas pu être chargés. Avec une connexion, tu peux réessayer.",
+    },
   },
 
   more: {

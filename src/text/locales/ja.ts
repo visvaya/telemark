@@ -118,6 +118,7 @@ export const messages: Messages = {
     navigation: "メインメニュー",
     training: "練習",
     challenge: "今日のチャレンジ",
+    multiplayer: "マルチプレイ",
     replays: "リプレイ",
     outfit: "ウェア",
     settings: "設定",
@@ -139,6 +140,13 @@ export const messages: Messages = {
     forgetFiles: "保存したDSJ2ファイルを削除",
     notPersistent: "このブラウザはデータを保存できません。ページを閉じると記録は消えます。",
     replaysNotStored: "リプレイを保存できませんでした。新しいリプレイは、ページを閉じると消えることがあります。",
+  },
+
+  rooms: {
+    loader: {
+      waiting: "ルームを読み込んでいます…",
+      failed: "ルームを読み込めませんでした。接続できればもう一度試せます。",
+    },
   },
 
   more: {

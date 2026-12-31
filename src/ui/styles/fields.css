@@ -131,6 +131,7 @@
 }
 
 .screen-frame .challenge-name,
+.screen-frame .field-label,
 .screen-frame .settings-select > label {
   color: var(--tone-white);
   font-palette: --tone-white;

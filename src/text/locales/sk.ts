@@ -124,6 +124,7 @@ export const messages: Messages = {
     navigation: "Hlavné menu",
     training: "Tréning",
     challenge: "Výzva dňa",
+    multiplayer: "Viacerí hráči",
     replays: "Záznamy",
     outfit: "Oblečenie",
     settings: "Nastavenia",
@@ -145,6 +146,13 @@ export const messages: Messages = {
     forgetFiles: "Odstrániť z hry zapamätané súbory DSJ2",
     notPersistent: "Prehliadač nedovolí ukladať údaje: po zatvorení stránky rekordy zmiznú.",
     replaysNotStored: "Záznamy sa nepodarilo uložiť: nové môžu po zatvorení stránky zmiznúť.",
+  },
+
+  rooms: {
+    loader: {
+      waiting: "Načítavam miestnosti…",
+      failed: "Miestnosti sa nepodarilo načítať. So spojením môžeš skúsiť znova.",
+    },
   },
 
   more: {

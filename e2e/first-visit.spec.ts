@@ -129,12 +129,14 @@ test.skip(({ traits }) => !traits.desktop, "the first visit is measured once per
  * Raised again on 2026-12-30 to 292 300 bytes until the first screen and to 499 900 until the game is stored, from the
  * numbers above and the bytes the bundle grew by, under a hundred: the lines of a competition result kept above the
  * buttons of a phone.
+ * Raised on 2026-12-31 to 500 000 bytes until the game is stored (Chromium and Firefox measured 499 810 locally): the
+ * history and the titles of the room screens and the words the main catalogs have for them.
  * Measured in the workflow, whose build is about 100 bytes larger than a local one: set a new limit from its number.
  */
 const FIRST_VISIT_BUDGET = {
   FIRST_SCREEN_BYTES: 292_300,
   READY_REQUESTS: 32,
-  READY_BYTES: 499_900,
+  READY_BYTES: 500_000,
 } as const;
 
 /** Requests until the first screen, as measured in each engine; 15% of four requests is less than one request. */

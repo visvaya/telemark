@@ -7,6 +7,7 @@ import { JAPANESE_GLYPHS } from "../render/japanese-glyphs";
 import { fontDraws, setWideGlyphs, textWidth } from "../render/pixel-font";
 import { LANGUAGE_IDS } from "./language";
 import type { Messages } from "./messages";
+import type { RoomsMessages } from "./rooms-messages";
 import { catalogProblems } from "./test-support/catalog-rules";
 import {
   ASCII_IN_JAPANESE,
@@ -14,18 +15,20 @@ import {
   SAME_IN_EVERY_LANGUAGE,
   SAME_IN_LANGUAGES,
 } from "./test-support/same-as-source";
-import { messages as english } from "./locales/en";
 import { messages as polish } from "./locales/pl";
 import { messages as french } from "./locales/fr";
 import { messages as japaneseCatalog } from "./locales/ja";
+import { rooms as polishRooms } from "./rooms/pl";
 
 const CATALOGS = import.meta.glob<{ messages: Messages }>(["./locales/*.ts", "!./locales/pl.ts"], { eager: true });
+const ROOM_CATALOGS = import.meta.glob<{ rooms: RoomsMessages }>(["./rooms/*.ts", "!./rooms/pl.ts"], { eager: true });
 
 /** Widths the picture of the jump has for a prompt, in game pixels (jump-view.test.ts has the same). */
 const PROMPT_MAX_PX = { mouse: 316, touch: 252, screen: 252, tilt: 252 } as const;
 const SCHEMES = ["mouse", "touch", "screen", "tilt"] as const;
 
 const idOf = (path: string): string => path.replace(/^\.\/locales\/(.*)\.ts$/u, "$1");
+const roomIdOf = (path: string): string => path.replace(/^\.\/rooms\/(.*)\.ts$/u, "$1");
 
 /** The paths of an exception list that name this language. */
 const listedFor = (list: typeof SAME_IN_LANGUAGES, id: string): string[] =>
@@ -44,14 +47,43 @@ function strings(part: unknown, path: string): [string, string][] {
 const LONG_K_POINT_M = 200;
 
 /** The paths of the plain texts that carry a break mark. */
-const marked = (catalog: Messages): string[] =>
+const marked = (catalog: unknown): string[] =>
   strings(catalog, "").flatMap(([at, text]) => (/[|~]/u.test(text) ? [at] : []));
 
+/** The main catalog and the room catalog of one language, as the screens show them together. */
+type Catalog = Omit<Messages, "rooms"> & { readonly rooms: Messages["rooms"] & RoomsMessages };
+
+/** The room catalog of every language, by its id. */
+const ROOM_CATALOGS_BY_ID: Readonly<Record<string, RoomsMessages>> = {
+  pl: polishRooms,
+  ...Object.fromEntries(
+    Object.entries(ROOM_CATALOGS).map(([path, { rooms }]): [string, RoomsMessages] => [roomIdOf(path), rooms]),
+  ),
+};
+
+/** One language's main catalog with its room catalog joined into `rooms`. */
+const joined = (id: string, messages: Messages): Catalog => {
+  const rooms = ROOM_CATALOGS_BY_ID[id];
+  if (rooms === undefined) throw new Error(`no room catalog for ${id}`);
+  return { ...messages, rooms: { ...messages.rooms, ...rooms } };
+};
+
+const POLISH = joined("pl", polish);
+const OTHER_CATALOGS: readonly [string, Catalog][] = Object.entries(CATALOGS).map(
+  ([path, { messages }]): [string, Catalog] => {
+    const id = idOf(path);
+    return [id, joined(id, messages)];
+  },
+);
+const catalogFor = (id: string): Catalog => {
+  const found = OTHER_CATALOGS.find(([one]) => one === id);
+  if (found === undefined) throw new Error(`no catalog for ${id}`);
+  return found[1];
+};
+const ENGLISH = catalogFor("en");
+
 /** Every catalog of the game, the Polish one first. */
-const ALL_CATALOGS: [string, Messages][] = [
-  ["pl", polish],
-  ...Object.entries(CATALOGS).map(([path, { messages }]): [string, Messages] => [idOf(path), messages]),
-];
+const ALL_CATALOGS: readonly [string, Catalog][] = [["pl", POLISH], ...OTHER_CATALOGS];
 
 /** Whether a value is an object with keys that can be read. */
 const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>
@@ -63,6 +95,14 @@ const isFunction = (value: unknown): value is (...args: readonly unknown[]) => u
 /** The part of a catalog at a dotted path. */
 const atPath = (catalog: unknown, path: string): unknown =>
   path.split(".").reduce<unknown>((part, key) => (isRecord(part) ? part[key] : undefined), catalog);
+
+describe("the report mail of a chat line in a room", () => {
+  it.each(ALL_CATALOGS)("holds no soft hyphen in its words or fields in %s", (_id, messages) => {
+    const body = messages.rooms.report.body("ACDEFG", "Konstantynopolit", "2026-12-30T00:00:00.000Z", "Cześć");
+    expect(body).not.toContain("\u00ad");
+    expect(messages.rooms.report.subject("ACDEFG")).not.toContain("\u00ad");
+  });
+});
 
 describe("the count of players in the table", () => {
   const expected: Readonly<Record<string, readonly [string, string, string]>> = {
@@ -412,13 +452,11 @@ describe("the two sentences of the challenge beside the training action and the 
 
 describe("the catalogs of the other languages", () => {
   it("are named after a language of the game", () => {
-    const ids = Object.keys(CATALOGS).map(idOf);
+    const ids = [...Object.keys(CATALOGS).map(idOf), ...Object.keys(ROOM_CATALOGS).map(roomIdOf)];
     expect(ids.filter((id) => !(LANGUAGE_IDS as readonly string[]).includes(id))).toEqual([]);
   });
 
-  for (const [path, { messages }] of Object.entries(CATALOGS)) {
-    const id = idOf(path);
-
+  for (const [id, messages] of OTHER_CATALOGS) {
     describe(`language ${id}`, () => {
       const listed = listedFor(SAME_IN_LANGUAGES, id);
 
@@ -426,17 +464,17 @@ describe("the catalogs of the other languages", () => {
         const japanese = id === "ja";
         const allowSame = [...SAME_IN_EVERY_LANGUAGE, ...listed, ...(japanese ? ASCII_IN_JAPANESE : [])];
         const rules = { allowSame, japanese };
-        expect(catalogProblems(polish, messages, rules)).toEqual([]);
+        expect(catalogProblems(POLISH, messages, rules)).toEqual([]);
       });
 
       it("needs each exception listed for it", () => {
-        const problems = catalogProblems(polish, messages, { allowSame: [] });
+        const problems = catalogProblems(POLISH, messages, { allowSame: [] });
         expect(listed.filter((at) => !problems.includes(`${at}: same as the source`))).toEqual([]);
       });
 
       // "|" and "~" are marks only where the page sets a text (src/ui/typeset.ts); anywhere else they are shown.
       it("marks breaks only in texts the page sets, which the Polish catalog marks too", () => {
-        const set = new Set(marked(polish));
+        const set = new Set(marked(POLISH));
         // The About screen sets every section and paragraph, also one whose Polish text needs no mark.
         const stray = marked(messages).filter((at) => !set.has(at) && !/^\.about\.(sections|privacy)\./u.test(at));
         expect(stray).toEqual([]);
@@ -467,21 +505,19 @@ describe("the catalogs of the other languages", () => {
 
 // Where a text differs from Polish it can still be the English one, left in place.
 describe("the catalogs translated besides English", () => {
-  const others = Object.entries(CATALOGS).filter(([path]) => idOf(path) !== "en");
+  const others = OTHER_CATALOGS.filter(([id]) => id !== "en");
 
-  for (const [path, { messages }] of others) {
-    const id = idOf(path);
-
+  for (const [id, messages] of others) {
     describe(`language ${id}`, () => {
       const asEnglish = listedFor(SAME_AS_ENGLISH_IN_LANGUAGES, id);
 
       it("leaves no text in English", () => {
         const allowSame = [...SAME_IN_EVERY_LANGUAGE, ...asEnglish];
-        expect(catalogProblems(english, messages, { allowSame })).toEqual([]);
+        expect(catalogProblems(ENGLISH, messages, { allowSame })).toEqual([]);
       });
 
       it("needs each English exception listed for it", () => {
-        const problems = catalogProblems(english, messages, { allowSame: [] });
+        const problems = catalogProblems(ENGLISH, messages, { allowSame: [] });
         expect(asEnglish.filter((at) => !problems.includes(`${at}: same as the source`))).toEqual([]);
       });
     });
