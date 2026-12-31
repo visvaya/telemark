@@ -699,6 +699,9 @@ async function turns(walk: Walk): Promise<void> {
   await visit("turns, the result");
 }
 
+/** The tour of the screens with the least room for a word. */
+export const ROOMS = tour("the screens of multiplayer rooms", rooms);
+
 export const TOURS: readonly Tour[] = [
   tour("the menu and its screens", menuAndItsScreens),
   tour("the replay screen", replaysScreen),
@@ -711,6 +714,6 @@ export const TOURS: readonly Tour[] = [
   tour("a refused motion sensor", refusedSensor, "asks-deny"),
   tour("a silent motion sensor", silentSensor, "silent"),
   tour("the daily challenge", dailyChallenge),
-  tour("the screens of multiplayer rooms", rooms),
+  ROOMS,
   tour("turns on one device", turns),
 ];
