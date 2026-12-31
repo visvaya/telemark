@@ -137,7 +137,6 @@ describe("the days the daily challenge keeps a jump", () => {
   });
 });
 
-// The paragraph before the daily challenge's is the rooms'; it tells how long a room is kept without activity.
 describe("a distance and its unit", () => {
   it.each(ALL_CATALOGS)("stay on one line in %s", (_id, { competition, hud, replays }) => {
     const texts = [
@@ -145,12 +144,14 @@ describe("a distance and its unit", () => {
       competition.hillRecord("100,50", "Ala"),
       replays.distance("100,50", true),
       hud.recordOld("100,50", "Ala"),
+      hud.recordOld("100,50"),
     ];
     // Either no space, as Japanese may write it, or one that never breaks.
     for (const text of texts) expect(text).toMatch(/100,50\u00a0?m/u);
   });
 });
 
+// The paragraph before the daily challenge's is the rooms'; it tells how long a room is kept without activity.
 describe("the minutes a multiplayer room is kept", () => {
   it.each(ALL_CATALOGS)("are told as the rules have them in %s", (_id, messages) => {
     expect(messages.about.privacy.paragraphs.at(-2)).toContain(String(ROOM.IDLE_ROOM_MS / 60_000));
