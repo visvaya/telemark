@@ -444,6 +444,21 @@ function useResultFocus(
   }, [resultView, statusRef, headingRef]);
 }
 
+/** The table that arrives while its screen is open brings a new heading: moves the focus over to it. */
+function useTableFocus(tableOnly: boolean, tableHere: boolean, headingRef: RefObject<HTMLHeadingElement | null>) {
+  const wasHere = useRef(tableHere);
+  useEffect(() => {
+    if (
+      tableOnly &&
+      tableHere !== wasHere.current &&
+      (document.activeElement === null || document.activeElement === document.body)
+    ) {
+      headingRef.current?.focus({ preventScroll: true });
+    }
+    wasHere.current = tableHere;
+  }, [tableOnly, tableHere, headingRef]);
+}
+
 /** What the day screen shows, computed from the table and the jump state. */
 function dayModel(challenge: Challenge, view: ReturnType<typeof useDayTable>, today: string) {
   const table = view.table;
@@ -725,6 +740,7 @@ export function ChallengeScreen(props: Props) {
     }
     wasResult.current = resultView;
   }, [resultView]);
+  useTableFocus(tableOnly, table !== null, headingRef);
   if (tableOnly) {
     if (table === null) {
       return (
