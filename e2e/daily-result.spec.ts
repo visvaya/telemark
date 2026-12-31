@@ -89,13 +89,15 @@ test("the result stands in one column under a computer's width, with the own jum
   await expect(own.locator(".challenge-distance")).toHaveText("130,25 m (upadek)");
   // The attempts show the jump as the device measured it, which depends on the hill of the day: the widest row instead.
   const attempt = page.locator(".challenge-attempts tbody tr").first().locator("td");
-  for (const [at, text] of ["3 najlepsza", "285,25\u00a0m", "-101,36"].entries())
+  for (const [at, text] of ["3 naj\u00adlepsza", "285,25\u00a0m", "-101,36"].entries())
     await attempt.nth(at).evaluate((cell, shown) => cell.replaceChildren(shown), text);
 
   // A phone shows the table of the day on a screen of its own, so only the attempts are here.
-  for (const width of [320, 390]) {
+  for (const width of [320, 360, 375, 390]) {
     await page.setViewportSize({ width, height: 900 });
     expect(await layoutProblems(page), `layout at ${width} px`).toEqual([]);
+    const best = await page.locator(".challenge-best-distance").boundingBox();
+    expect(best?.height, `the best distance on one line at ${width} px`).toBeLessThanOrEqual(60);
   }
   for (const width of [768, 1024, 1200]) {
     await page.setViewportSize({ width, height: 900 });

@@ -62,7 +62,7 @@
 }
 
 .challenge-attempts th:nth-child(1) {
-  width: 40%;
+  width: 36%;
 }
 
 .challenge-attempts th:nth-child(2) {
@@ -79,7 +79,6 @@
   padding: 0 8px 0 0;
   vertical-align: top;
   text-align: left;
-  white-space: nowrap;
 }
 
 .challenge-attempts td:nth-child(n + 2) {
@@ -88,12 +87,20 @@
 }
 
 .challenge-attempts td:nth-child(2) {
-  white-space: normal;
   overflow-wrap: anywhere;
 }
 
-/* The narrowest phone sizes the columns by their headings, in smaller letters: the best attempt's word needs the room. */
+.challenge-attempts td:nth-child(3) {
+  padding-left: 8px;
+  white-space: nowrap;
+}
+
+/* The narrowest phone keeps the unit beside the distance and sizes the columns by their headings, in smaller letters: the best attempt's word needs the room. */
 @media (max-width: 359px) {
+  .challenge-best-distance {
+    font-size: 40px;
+  }
+
   .challenge-attempts {
     font-size: 12px;
   }
@@ -105,10 +112,6 @@
 
   .challenge-attempts th:nth-child(n + 2) {
     padding-left: 12px;
-  }
-
-  .challenge-attempts td:nth-child(1) {
-    white-space: normal;
   }
 }
 
