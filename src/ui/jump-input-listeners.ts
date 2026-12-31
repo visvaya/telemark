@@ -1,5 +1,5 @@
 import { mouseButtons, type PlayerInput } from "../game/player-input";
-import { lockLossAction, requestMouseCapture } from "../game/pointer-lock";
+import { lockLossAction, requestMouseCapture, takeCaptureRequest } from "../game/pointer-lock";
 import { withoutTapClicks } from "./tap-clicks";
 
 export interface PointerLockWatch {
@@ -24,13 +24,14 @@ export function watchPointerLock(canvas: PictureTarget, input: PlayerInput, on: 
   let releasing = false;
   let held = false;
   const onLockChange = () => {
+    const asked = takeCaptureRequest(canvas);
     if (document.pointerLockElement === canvas) {
       held = true;
       releasing = false;
       return;
     }
-    // A canvas that never held the mouse cannot lose it: the change belongs to another canvas.
-    if (!held) return;
+    // The change belongs to another canvas, unless this one was granted the mouse and lost it before this.
+    if (!held && !(asked && document.pointerLockElement === null)) return;
     held = false;
     // A release that happened while the mouse was captured elsewhere never arrives.
     input.release("mouse");
@@ -40,7 +41,9 @@ export function watchPointerLock(canvas: PictureTarget, input: PlayerInput, on: 
     on.interrupted();
     if (lockLossAction(loss) === "menu") on.openMenu();
   };
+  const onLockError = () => takeCaptureRequest(canvas);
   document.addEventListener("pointerlockchange", onLockChange);
+  document.addEventListener("pointerlockerror", onLockError);
   return {
     release() {
       if (document.pointerLockElement !== canvas) return false;
@@ -50,6 +53,7 @@ export function watchPointerLock(canvas: PictureTarget, input: PlayerInput, on: 
     },
     dispose() {
       document.removeEventListener("pointerlockchange", onLockChange);
+      document.removeEventListener("pointerlockerror", onLockError);
       if (document.pointerLockElement === canvas) document.exitPointerLock();
     },
   };

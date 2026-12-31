@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createPlayerInput } from "../game/player-input";
+import { requestMouseCapture } from "../game/pointer-lock";
 import { listenToPlayerInput, watchPointerLock } from "./jump-input-listeners";
 
 /** The document as the listeners see it: what holds the mouse, and whether the page has the focus and is seen. */
@@ -317,34 +318,58 @@ describe("player input on the jump screen", () => {
   });
 });
 
-/** A picture that holds the mouse, and what the game is told when that changes. */
-function capturedPicture() {
+/** A picture watched for the capture of the mouse, and what the game is told about it. */
+function watchedPicture() {
   const canvas = Object.assign(new EventTarget(), { requestPointerLock: () => Promise.resolve() });
   const calls = { menu: 0, interrupted: 0 };
   const watch = watchPointerLock(canvas, createPlayerInput(), {
     openMenu: () => calls.menu++,
     interrupted: () => calls.interrupted++,
   });
+  return { canvas, calls, watch };
+}
+
+/** A picture that holds the mouse. */
+function capturedPicture() {
+  const { canvas, calls, watch } = watchedPicture();
   page.document.pointerLockElement = canvas;
   page.document.dispatchEvent(new Event("pointerlockchange"));
   return { calls, watch };
 }
 
+/** Another canvas takes the mouse and lets it go. */
+const captureElsewhere = (): void => {
+  page.document.pointerLockElement = {};
+  page.document.dispatchEvent(new Event("pointerlockchange"));
+  page.document.pointerLockElement = null;
+  page.document.dispatchEvent(new Event("pointerlockchange"));
+};
+
 describe("the capture of the mouse during a jump", () => {
   it("tells nothing when the mouse changes while this canvas never held it", () => {
-    const canvas = Object.assign(new EventTarget(), { requestPointerLock: () => Promise.resolve() });
-    const other = Object.assign(new EventTarget(), { requestPointerLock: () => Promise.resolve() });
-    const calls = { menu: 0, interrupted: 0 };
-    const watch = watchPointerLock(canvas, createPlayerInput(), {
-      openMenu: () => calls.menu++,
-      interrupted: () => calls.interrupted++,
-    });
-    page.document.pointerLockElement = other;
+    const t = watchedPicture();
+    captureElsewhere();
+    expect(t.calls).toEqual({ menu: 0, interrupted: 0 });
+    t.watch.dispose();
+  });
+
+  it("granted and taken back before the first change is handled still interrupts the jump", () => {
+    const t = watchedPicture();
+    requestMouseCapture(t.canvas);
+    // The browser reports both changes once the mouse is free again.
     page.document.dispatchEvent(new Event("pointerlockchange"));
-    page.document.pointerLockElement = null;
     page.document.dispatchEvent(new Event("pointerlockchange"));
-    expect(calls).toEqual({ menu: 0, interrupted: 0 });
-    watch.dispose();
+    expect(t.calls).toEqual({ menu: 1, interrupted: 1 });
+    t.watch.dispose();
+  });
+
+  it("refused tells nothing, then or when another canvas changes the mouse", () => {
+    const t = watchedPicture();
+    requestMouseCapture(t.canvas);
+    page.document.dispatchEvent(new Event("pointerlockerror"));
+    captureElsewhere();
+    expect(t.calls).toEqual({ menu: 0, interrupted: 0 });
+    t.watch.dispose();
   });
 
   it("taken away while the page keeps the focus interrupts the jump and opens the menu, as Escape does", () => {
