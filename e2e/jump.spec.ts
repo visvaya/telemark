@@ -1,3 +1,4 @@
+import { messages as pl } from "../src/text/locales/pl";
 import {
   BUILT_IN_HILL_ID,
   builtInHill,
@@ -20,7 +21,8 @@ declare global {
 
 /** The training list writes the distance with the record's holder on a phone, without the word "record". */
 function trainingName(distance: string, traits: DeviceTraits): RegExp {
-  return traits.desktop ? new RegExp(`${distance} m$`) : new RegExp(`${distance} m, Gracz 1 K90$`);
+  const written = pl.competition.distance(distance);
+  return new RegExp(traits.desktop ? `${written}$` : `${written}, Gracz 1 K90$`);
 }
 
 test("a whole jump ends in a record that the hill list shows and a reload keeps", async ({ page, traits }) => {

@@ -1,7 +1,7 @@
 import { isDisqualified, type JumpScore } from "../game/competition";
 import type { PointsRule } from "../sim/jump-logic";
 import { UI_TEXT } from "../text/ui-text";
-import { formatDistance, formatExactDistance, formatPoints } from "./number-text";
+import { formatDistance, formatPoints } from "./number-text";
 
 const T = () => UI_TEXT.competition;
 
@@ -25,7 +25,6 @@ export function JumpCell({
   halfMetres,
   roundClass,
   showPoints = false,
-  exact = false,
 }: {
   score: JumpScore | null;
   rule: PointsRule;
@@ -33,8 +32,6 @@ export function JumpCell({
   roundClass: string;
   /** Whether the jump's points show beside its distance, where the table has room for them. */
   showPoints?: boolean;
-  /** Whether the distance keeps both digits of the hundredths, as in a game of turns. */
-  exact?: boolean;
 }) {
   if (score === null) {
     return (
@@ -52,7 +49,7 @@ export function JumpCell({
       ) : (
         <>
           <span className="contest-distance">
-            {(exact ? formatExactDistance : formatDistance)(score.distanceM, halfMetres)}
+            {formatDistance(score.distanceM, halfMetres)}
             <span className="contest-unit">{T().distance("")}</span>
           </span>
           {fell && (

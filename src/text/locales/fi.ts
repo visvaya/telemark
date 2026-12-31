@@ -341,7 +341,7 @@ export const messages: Messages = {
       "Tasapisteissä edellä on se, jolla on enemmän voittoja, sitten toisia sijoja ja niin edelleen; jos kaikki on tasan, arpa ratkaisee.",
     teamCupTieRule:
       "Tasapisteissä edellä on joukkue, jolla on enemmän voittoja, sitten toisia sijoja ja niin edelleen; jos kaikki on tasan, arpa ratkaisee.",
-    distance: (distance: string) => `${distance} m`,
+    distance: (distance: string) => `${distance}\u00a0m`,
     pointsUnit: "pist.",
     fell: "kaatui",
     disqualifiedShort: "hyl.",
@@ -352,7 +352,7 @@ export const messages: Messages = {
     nextJumper: "hyppää nyt",
     nextJumperShort: "hyppää",
     hillRecord: (distance: string, holder: string | undefined) =>
-      `Ennätys: ${distance} m${holder === undefined ? "" : `, ${holder}`}`,
+      `Ennätys: ${distance}\u00a0m${holder === undefined ? "" : `, ${holder}`}`,
     noHillRecord: "Ennätys: -",
     nextWithPlace: (name: string, place: number) => `Seuraavana hyppää ${name} (${place}.)`,
     hudName: (name: string, round: number) => `${name.toUpperCase()} · ${round}. KRS`,
@@ -1136,7 +1136,7 @@ export const messages: Messages = {
     playerName: "PELAAJA 1",
     newRecord: "UUSI ENNÄTYS TÄLLÄ LAITTEELLA!",
     recordOld: (distance, author) =>
-      author !== undefined && author !== "" ? `VANHA: ${distance} m, ${author}` : `VANHA: ${distance} m`,
+      author !== undefined && author !== "" ? `VANHA: ${distance}\u00a0m, ${author}` : `VANHA: ${distance}\u00a0m`,
     recordSave: {
       saving: "TALLENNETAAN...",
       saved: "TALLENNETTU",

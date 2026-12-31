@@ -335,7 +335,7 @@ export const messages: Messages = {
       "Ved poenglikhet står den med flest seire øverst, deretter teller andreplasser og så videre; er alt likt, avgjør loddtrekning.",
     teamCupTieRule:
       "Ved poenglikhet står laget med flest seire øverst, deretter teller andreplasser og så videre; er alt likt, avgjør loddtrekning.",
-    distance: (distance) => `${distance} m`,
+    distance: (distance) => `${distance}\u00a0m`,
     pointsUnit: "poeng",
     fell: "fall",
     disqualifiedShort: "disk.",
@@ -345,7 +345,7 @@ export const messages: Messages = {
     noJump: "-",
     nextJumper: "hopper nå",
     nextJumperShort: "hopper",
-    hillRecord: (distance, holder) => `Rekord: ${distance} m${holder === undefined ? "" : `, ${holder}`}`,
+    hillRecord: (distance, holder) => `Rekord: ${distance}\u00a0m${holder === undefined ? "" : `, ${holder}`}`,
     noHillRecord: "Rekord: -",
     nextWithPlace: (name, place) => `Neste: ${name} hopper (${place}.)`,
     hudName: (name, round) => `${name.toUpperCase()} · ${round}. OMG.`,
@@ -1128,7 +1128,7 @@ export const messages: Messages = {
     playerName: "SPILLER 1",
     newRecord: "NY REKORD PÅ DENNE ENHETEN!",
     recordOld: (distance, author) =>
-      author !== undefined && author !== "" ? `GAMMEL: ${distance} m, ${author}` : `GAMMEL: ${distance} m`,
+      author !== undefined && author !== "" ? `GAMMEL: ${distance}\u00a0m, ${author}` : `GAMMEL: ${distance}\u00a0m`,
     recordSave: {
       saving: "LAGRER...",
       saved: "LAGRET",

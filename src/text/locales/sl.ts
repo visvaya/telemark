@@ -353,7 +353,7 @@ export const messages: Messages = {
       "Pri enakem številu točk je višje skakalec z več zmagami, nato z več drugimi in nadaljnjimi mesti; pri popolni izenačenosti odloča žreb.",
     teamCupTieRule:
       "Pri enakem številu točk je višje ekipa z več zmagami, nato z več drugimi in nadaljnjimi mesti; pri popolni izenačenosti odloča žreb.",
-    distance: (distance: string) => `${distance} m`,
+    distance: (distance: string) => `${distance}${NBSP}m`,
     pointsUnit: "točke",
     fell: "padec",
     disqualifiedShort: "diskv.",
@@ -364,7 +364,7 @@ export const messages: Messages = {
     nextJumper: "zdaj skače",
     nextJumperShort: "skače",
     hillRecord: (distance: string, holder: string | undefined) =>
-      `Rekord: ${distance} m${holder === undefined ? "" : `, ${holder}`}`,
+      `Rekord: ${distance}${NBSP}m${holder === undefined ? "" : `, ${holder}`}`,
     noHillRecord: "Rekord: -",
     nextWithPlace: (name: string, place: number) => `Naprej: skače ${name} (${place}.)`,
     hudName: (name: string, round: number) => `${name.toUpperCase()} · ${round}. SER.`,
@@ -1148,7 +1148,7 @@ export const messages: Messages = {
     playerName: "IGRALEC 1",
     newRecord: "NOV REKORD NA TEJ NAPRAVI!",
     recordOld: (distance, author) =>
-      author !== undefined && author !== "" ? `STARI: ${distance} m, ${author}` : `STARI: ${distance} m`,
+      author !== undefined && author !== "" ? `STARI: ${distance}${NBSP}m, ${author}` : `STARI: ${distance}${NBSP}m`,
     recordSave: {
       saving: "SHRANJUJEM...",
       saved: "SHRANJEN",

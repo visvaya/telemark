@@ -1095,7 +1095,7 @@ export const messages: Messages = {
     playerName: "プレイヤー1",
     newRecord: "この端末の新記録！",
     recordOld: (distance, author) =>
-      author !== undefined && author !== "" ? `旧記録：${distance} m、${author}` : `旧記録：${distance} m`,
+      author !== undefined && author !== "" ? `旧記録：${distance}\u00a0m、${author}` : `旧記録：${distance}\u00a0m`,
     recordSave: {
       saving: "保存中...",
       saved: "保存しました",

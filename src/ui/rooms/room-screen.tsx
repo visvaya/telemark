@@ -30,7 +30,7 @@ import {
   readyCount,
   roomShareUrl,
 } from "./room-model";
-import { formatExactDistance } from "../number-text";
+import { formatDistance } from "../number-text";
 import { longestJumpOf, roomResults, type RoomResults } from "./room-results";
 import { BetweenStage, FinishedStage, StageActions, WaitStage } from "./room-stages";
 import { isRoomFold, setRoomFold, type RoomFold } from "./rooms-memory";
@@ -65,7 +65,7 @@ export function stageBottom(
   const value =
     longest === null
       ? ROOMS_TEXT.result.noJumps
-      : `${UI_TEXT.competition.distance(formatExactDistance(longest.distanceM, halfMetres))}${UI_TEXT.punctuation.list}${roomName(longest.name)}`;
+      : `${UI_TEXT.competition.distance(formatDistance(longest.distanceM, halfMetres))}${UI_TEXT.punctuation.list}${roomName(longest.name)}`;
   return { name: ROOMS_TEXT.result.longest, value };
 }
 

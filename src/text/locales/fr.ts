@@ -349,7 +349,7 @@ export const messages: Messages = {
       "À égalité de points, le sauteur qui a le plus de victoires est devant, puis celui qui a le plus de deuxièmes places et ainsi de suite\u00a0; en cas d'égalité parfaite, le tirage au sort décide.",
     teamCupTieRule:
       "À égalité de points, l'équipe qui a le plus de victoires est devant, puis celle qui a le plus de deuxièmes places et ainsi de suite\u00a0; en cas d'égalité parfaite, le tirage au sort décide.",
-    distance: (distance) => `${distance} m`,
+    distance: (distance) => `${distance}\u00a0m`,
     pointsUnit: "pts",
     fell: "chute",
     disqualifiedShort: "disq.",
@@ -360,7 +360,7 @@ export const messages: Messages = {
     noJump: "-",
     nextJumper: "saute maintenant",
     nextJumperShort: "saute",
-    hillRecord: (distance, holder) => `Record : ${distance} m${holder === undefined ? "" : `, ${holder}`}`,
+    hillRecord: (distance, holder) => `Record : ${distance}\u00a0m${holder === undefined ? "" : `, ${holder}`}`,
     noHillRecord: "Record : -",
     nextWithPlace: (name, place) => `Suite\u00a0: au tour de ${name} (${ordinal(place)})`,
     hudName: (name, round) => `${name.toUpperCase()} · MANCHE ${round}`,
@@ -1165,7 +1165,7 @@ export const messages: Messages = {
     playerName: "JOUEUR 1",
     newRecord: "NOUVEAU RECORD SUR CET APPAREIL !",
     recordOld: (distance, author) =>
-      author !== undefined && author !== "" ? `ANCIEN : ${distance} m, ${author}` : `ANCIEN : ${distance} m`,
+      author !== undefined && author !== "" ? `ANCIEN : ${distance}\u00a0m, ${author}` : `ANCIEN : ${distance}\u00a0m`,
     recordSave: {
       saving: "ENREGISTREMENT...",
       saved: "ENREGISTRÉ",

@@ -6,7 +6,7 @@ import { playerActivityText } from "./room-model";
 import { numberSuffix } from "./names";
 import { gateSaid, gateSecondsLeft, type LivePlateRow } from "./room-jump";
 import { useServerNow } from "./use-server-now";
-import { formatExactDistance } from "../number-text";
+import { formatDistance } from "../number-text";
 import { roomName } from "./room-name";
 
 /** The way out of a room jump in its menu, saying that the round goes on for the others meanwhile. */
@@ -27,7 +27,7 @@ export function RoomJumpExit({ onLeave }: { onLeave: () => void }) {
 function rowStateText(row: LivePlateRow, halfMetres: boolean): string {
   if (row.state === "distance" && row.distanceM !== null) {
     // Without brackets, as the result tables write a fall: the plate has no room to spare.
-    const distance = UI_TEXT.competition.distance(formatExactDistance(row.distanceM, halfMetres));
+    const distance = UI_TEXT.competition.distance(formatDistance(row.distanceM, halfMetres));
     return row.fell ? `${distance} ${UI_TEXT.competition.fell}` : distance;
   }
   if (row.state === "distance") return "";

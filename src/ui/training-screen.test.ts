@@ -131,7 +131,7 @@ describe("the details of a hill", () => {
   it("show the K point, the record, the jumper and the jump, with the record's replay when there is one", () => {
     const shown = detailScreen(RECORD, new Set([HILLS[0]?.id ?? ""]));
     expect(shown).toContain(UI_TEXT.hills.kPointLabel);
-    expect(shown).toContain(`50 m`);
+    expect(shown).toContain("50\u00a0m");
     expect(shown).toContain(UI_TEXT.screenBar.record);
     expect(shown).toContain(UI_TEXT.competition.distance(formatDistance(96.5, false)));
     expect(shown).toContain(UI_TEXT.competition.playerName(1));
@@ -209,6 +209,6 @@ describe("the computer's first hill", () => {
       records: { [second.id]: called },
       lastHillId: second.id,
     });
-    expect(shown).toContain('<span class="screen-bar-value">Hill 2 K55, 88,5 m, Ala</span>');
+    expect(shown).toContain('<span class="screen-bar-value">Hill 2 K55, 88,50\u00a0m, Ala</span>');
   });
 });
