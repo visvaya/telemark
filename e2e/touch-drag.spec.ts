@@ -38,9 +38,9 @@ test("a finger dragged on the left zone leans the jumper in flight, down one way
   traits,
 }) => {
   await openJumpFromStart(page, traits);
-  await stopNearTheEdge(page);
+  await stopNearTheEdge(page, "touch");
   await startWithTouch(page, await centerOf(button(page, TEXT.leftPad)));
-  expect(await nearTheEdge(page), "the jumper reaches the edge").not.toBeNull();
+  expect(await nearTheEdge(page, "touch"), "the jumper reaches the edge").not.toBeNull();
   const left = await centerOf(button(page, TEXT.leftPad));
   const right = await centerOf(button(page, TEXT.rightPad));
   await touchTakeoff(page, left, right);

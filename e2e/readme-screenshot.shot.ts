@@ -25,9 +25,9 @@ test("the README picture: a jump in flight", async ({ page, context, traits }) =
     { key: SAVE_KEY, settings: LOOK },
   );
   await openJumpFromStart(page, traits);
-  await stopNearTheEdge(page);
+  await stopNearTheEdge(page, "mouse");
   await startWithMouse(page);
-  const takeoff = await nearTheEdge(page);
+  const takeoff = await nearTheEdge(page, "mouse");
   expect(takeoff, "the jump ended before the takeoff").not.toBeNull();
   await Promise.all([page.mouse.down({ button: "left" }), page.mouse.down({ button: "right" })]);
   await holdFor(page, JUMP_TIMING.PRESS_HOLD_FRAMES);

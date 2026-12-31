@@ -9,6 +9,9 @@ import { JUMP_TIMING } from "./jump-timing";
 const RESULT = /(jeszcze raz|dalej)\.$/;
 
 const { TAKEOFF_LEAD_M, LANDING_AFTER_TAKEOFF_FRAMES, FRAMES_AFTER_RELEASE, PRESS_HOLD_FRAMES } = JUMP_TIMING;
+/** What presses the buttons: it decides how far before the edge they go down. */
+type Hand = keyof typeof TAKEOFF_LEAD_M;
+export const handOf = (traits: DeviceTraits): Hand => (traits.touch ? "touch" : "mouse");
 /** How long a press outside the jump, where no frame is aimed at, holds its button down. */
 const PRESS_HOLD_MS = 60;
 /** A tap on the left zone starts the jump only once the gate opens, about a second in; until then it is repeated. */
@@ -74,10 +77,12 @@ const saidNow = (page: Page): Promise<string | null> =>
 const tellsTheEnd = (said: string | null): boolean => said === null || (said !== "" && said !== STARTED);
 
 /** Runs the jump on to where the jumper is close enough to the edge to take off; null once the jump has ended. */
-export const nearTheEdge = (page: Page): Promise<number | null> => runTo(page, "edge", TAKEOFF_LEAD_M);
+export const nearTheEdge = (page: Page, hand: Hand): Promise<number | null> =>
+  runTo(page, "edge", TAKEOFF_LEAD_M[hand]);
 
 /** Before the start: the jump will stop where `nearTheEdge` waits for it, however late that call comes. */
-export const stopNearTheEdge = (page: Page): Promise<void> => aimBeforeStart(page, "edge", TAKEOFF_LEAD_M);
+export const stopNearTheEdge = (page: Page, hand: Hand): Promise<void> =>
+  aimBeforeStart(page, "edge", TAKEOFF_LEAD_M[hand]);
 
 /** Runs the jump on to `frame`, where it stops; null once the jump has ended. */
 export const whenReached = (page: Page, frame: number): Promise<number | null> => runTo(page, "frame", frame);
@@ -93,6 +98,7 @@ export const inFlight = (page: Page): Promise<number | null> => runTo(page, "fli
 export const frameNow = (page: Page): Promise<number> => page.evaluate(() => globalThis.telemarkJumpProbe?.frame ?? -1);
 
 interface Hands {
+  hand: Hand;
   takeoff: () => Promise<void>;
   /** Prepares the landing; when there is no `telemark`, it also puts the telemark down. */
   landing: () => Promise<void>;
@@ -107,7 +113,7 @@ interface Hands {
  * jump has ended.
  */
 async function pressThroughJump(page: Page, hands: Hands): Promise<void> {
-  const takeoffSeen = await nearTheEdge(page);
+  const takeoffSeen = await nearTheEdge(page, hands.hand);
   if (takeoffSeen === null) return;
   await hands.takeoff();
   const released = await frameNow(page);
@@ -175,10 +181,10 @@ async function mouseChord(page: Page): Promise<void> {
  * window of 28 frames, and the jumper fell.
  */
 async function driveWithMouse(page: Page, options: JumpOptions): Promise<void> {
-  await stopNearTheEdge(page);
+  await stopNearTheEdge(page, "mouse");
   await startWithMouse(page);
   await options.afterStart?.();
-  await pressThroughJump(page, { takeoff: () => mouseChord(page), landing: () => mouseChord(page) });
+  await pressThroughJump(page, { hand: "mouse", takeoff: () => mouseChord(page), landing: () => mouseChord(page) });
 }
 
 /** The takeoff on the touch zones, both thumbs in one frame: the jump stands still until both taps have arrived. */
@@ -202,7 +208,7 @@ export async function startWithTouch(page: Page, left: Point): Promise<void> {
 }
 
 async function driveWithTouch(page: Page, options: JumpOptions): Promise<void> {
-  await stopNearTheEdge(page);
+  await stopNearTheEdge(page, "touch");
   await startWithTouch(page, await centerOf(button(page, TEXT.leftPad)));
   await options.afterStart?.();
   // Measured after the start: what happens right after it may move the zones (a turn of the phone).
@@ -210,6 +216,7 @@ async function driveWithTouch(page: Page, options: JumpOptions): Promise<void> {
   const right = await centerOf(button(page, TEXT.rightPad));
   const tap = (at: Point) => page.touchscreen.tap(at.x, at.y);
   await pressThroughJump(page, {
+    hand: "touch",
     takeoff: () => touchTakeoff(page, left, right),
     landing: async () => {
       await tap(right);
@@ -223,14 +230,14 @@ async function driveWithTouch(page: Page, options: JumpOptions): Promise<void> {
 
 /** Leaves the gate, takes off and stops the jump in the flight, where it stands until `letGo` or the next aim. */
 export async function jumpIntoFlight(page: Page, traits: DeviceTraits): Promise<void> {
-  await stopNearTheEdge(page);
+  await stopNearTheEdge(page, handOf(traits));
   if (traits.touch) {
     await startWithTouch(page, await centerOf(button(page, TEXT.leftPad)));
-    await nearTheEdge(page);
+    await nearTheEdge(page, "touch");
     await touchTakeoff(page, await centerOf(button(page, TEXT.leftPad)), await centerOf(button(page, TEXT.rightPad)));
   } else {
     await startWithMouse(page);
-    await nearTheEdge(page);
+    await nearTheEdge(page, "mouse");
     await mouseChord(page);
   }
   expect(await inFlight(page), "the jumper is in flight").not.toBeNull();

@@ -41,12 +41,14 @@ import {
 } from "./support/challenge-screen";
 import { expect, test, type DeviceTraits } from "./support/fixtures";
 import { aimBeforeStart, letGo, runTo } from "./support/frame-gate";
-import { centerOf, nearTheEdge, playJump, startWithMouse, startWithTouch, stopNearTheEdge } from "./support/jump";
+import { centerOf, playJump, startWithMouse, startWithTouch } from "./support/jump";
 import { CHALLENGE_KEY } from "../src/storage/save-store";
 
 const BACK_TO_CHALLENGE = "Wróć do wyzwania dnia";
 /** Past the edge of the takeoff by this much, the attempt is used. */
 const PAST_EDGE_M = -3;
+/** On the inrun, far enough that a stop a few frames late is still before the edge on the fastest hill. */
+const BEFORE_EDGE_M = 10;
 
 // The server here is the page's router, which a service worker would answer past: blocked, and hidden from the page,
 // which otherwise meets a registration that gives nothing.
@@ -159,9 +161,9 @@ test("leaving on the inrun costs nothing and leaving in the air costs the attemp
   await nameField(page).fill("Ala");
 
   await startAttempt(page, traits);
-  await stopNearTheEdge(page);
+  await aimBeforeStart(page, "edge", BEFORE_EDGE_M);
   await leaveTheGate(page, traits);
-  await nearTheEdge(page);
+  await runTo(page, "edge", BEFORE_EDGE_M);
   await leaveJump(page, traits, "Wyjście przed progiem nie zużywa próby.");
   await expect(attemptsLeft(page, 3)).toBeVisible();
 
