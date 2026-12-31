@@ -431,6 +431,17 @@ test.describe("without the server", () => {
     await expect(said(page, "Miejsce w tabeli: 1.")).toBeVisible();
   });
 
+  test("the focus stays on the heading when the table arrives after its screen", async ({ page, traits }) => {
+    await keepAJump(page, traits);
+    const release = await hold(page, "today");
+    await press(button(page, "Tabela dnia"), traits);
+    await expect(button(page, "Wstecz")).toBeVisible();
+    await expect(heading(page)).toBeFocused();
+    release();
+    await expect(page.locator(".challenge-table-screen")).toBeVisible();
+    await expect(heading(page)).toBeFocused();
+  });
+
   test("the button that sends again stays with the focus while it sends", async ({ page, traits }) => {
     await keepAJump(page, traits);
     const release = await hold(page, "jump");
