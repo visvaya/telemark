@@ -165,6 +165,15 @@ test("the fields a room cannot be entered without say that they are required", a
   await expect(page.getByRole("textbox", { name: pl.rooms.make.roomName })).toHaveAttribute("aria-required", "false");
 });
 
+test("the screen of turns that still loads has its line read with the heading", async ({ page, traits }) => {
+  // The screens of turns are never answered for, so the frame that waits for them stays.
+  await page.route("**/assets/turns-entry*", () => undefined);
+  await openMenu(page);
+  await openMultiplayer(page, traits);
+  await press(button(page, pl.rooms.mode.turnsPick), traits);
+  await expect(heading(page, pl.menu.multiplayer)).toHaveAccessibleDescription(pl.turns.loading);
+});
+
 test("the focus on the heading after a jump tells the own distance, then the own row", async ({ page, traits }) => {
   const world = roomWorld();
   const room = ownStageRoom(world, {

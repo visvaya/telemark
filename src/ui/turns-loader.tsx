@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ComponentType } from "react";
+import { useEffect, useId, useRef, useState, type ComponentType } from "react";
 import turnsCss from "./styles/turns.css?url";
 import { UI_TEXT } from "../text/ui-text";
 import { loadStylesheet } from "./load-stylesheet";
@@ -39,6 +39,7 @@ export function TurnsLoader(props: TurnsProps) {
     loadedModule === null ? { kind: "loading" } : { kind: "ready", App: loadedModule.TurnsApp },
   );
   const headingRef = useRef<HTMLHeadingElement>(null);
+  const noteId = useId();
   const rescueFocus = useFocusRescue();
   useEntryFocus(headingRef, load.kind !== "ready");
   useEffect(() => {
@@ -68,9 +69,9 @@ export function TurnsLoader(props: TurnsProps) {
   const failed = load.kind === "failed";
   // The way back is there while waiting too, as a request may stay unanswered for long.
   return (
-    <ScreenFrame title={UI_TEXT.menu.multiplayer} headingRef={headingRef}>
+    <ScreenFrame title={UI_TEXT.menu.multiplayer} headingRef={headingRef} headingDescribedBy={noteId}>
       <div className="turns-load">
-        <p className={failed ? "note error" : "note"} role="status">
+        <p id={noteId} className={failed ? "note error" : "note"} role="status">
           {failed ? UI_TEXT.turns.loadError : UI_TEXT.turns.loading}
         </p>
         <div className="screen-actions">
