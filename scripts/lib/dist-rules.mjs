@@ -182,13 +182,16 @@ import { isReportSenderFile } from "./error-reports.mjs";
 // Measured again on 2026-12-31: rooms entry 23121 and largest language chunk 20140 bytes; both budgets lowered to match.
 // Measured on 2026-12-31 at 23796 bytes of the rooms entry with the words for screen readers and the time to start a
 // jump; its budget raised in the same way.
+// Measured on 2026-12-31 at 228720 bytes of JavaScript with a pointer capture that is lost before it is reported
+// interrupting the jump, and at 3161 bytes of the turns entry, 2963 of the room stylesheet and 7965 of the service
+// worker, each less than 40 bytes under its budget; the four budgets raised in the same way.
 export const DIST_BUDGETS = {
-  JS_GZIP_BUDGET_BYTES: 228_700,
+  JS_GZIP_BUDGET_BYTES: 228_800,
   COMPAT_JS_GZIP_BUDGET_BYTES: 258_100,
   LANGUAGE_GZIP_BUDGET_BYTES: 20_200,
   ROOMS_ENTRY_GZIP_BUDGET_BYTES: 23_900,
-  TURNS_ENTRY_GZIP_BUDGET_BYTES: 3_200,
-  ROOMS_CSS_GZIP_BUDGET_BYTES: 3_000,
+  TURNS_ENTRY_GZIP_BUDGET_BYTES: 3_300,
+  ROOMS_CSS_GZIP_BUDGET_BYTES: 3_100,
   TURNS_CSS_GZIP_BUDGET_BYTES: 1_400,
   REPORT_SENDER_GZIP_BUDGET_BYTES: 21_000,
   CSS_GZIP_BUDGET_BYTES: 40_600,
@@ -199,7 +202,7 @@ export const DIST_BUDGETS = {
   // the compatibility bundle and the built-ins that decide whether it keeps that bundle; same margin. Measured on
   // 2026-12-24: 6462 bytes, the list of what it keeps offline naming the chunk of every language in both bundles. Measured on
   // 2026-12-26: 6515 bytes, the worker leaving the addresses of the daily challenge to the network.
-  SERVICE_WORKER_GZIP_BUDGET_BYTES: 8_000,
+  SERVICE_WORKER_GZIP_BUDGET_BYTES: 8_100,
   // The icons are PNG, which gzip does not shrink, so their budget is in stored bytes. Measured again on
   // 2026-10-15: 11363 bytes, drawn from the jump scene as the original draws it (a fence and a snowy tree in the
   // picture compress less than the earlier plain backdrop); the budget keeps a margin of about 13%.

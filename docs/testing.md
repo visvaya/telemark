@@ -271,7 +271,7 @@ all projects and needs Playwright's browsers (`pnpm exec playwright install chro
 tests the `dist/` built by the `build` job, outside CI it builds the game itself. The variable
 `BROWSER_TESTS_ENGINE` (`chromium`, `firefox` or `webkit`) narrows the run to the projects of one engine, and
 `TEST_WORKERS` raises the number of tests that run at once outside CI (two by default; 6 passed on 8 processors). CI runs
-the jobs of the `browser` matrix in parallel: Chromium in two parts and WebKit in three (`--shard`, because they
+the jobs of the `browser` matrix in parallel: Chromium in four parts and WebKit in five (`--shard`, because they
 have the most profiles), Firefox and the measurement mode. The code checks and the unit tests run alongside in the
 `checks` job; the aggregate `web` job waits for all of them. In the local mode the tests refuse the game pointer
 lock: a headless browser can still take the cursor of the whole machine for the duration of a jump. The game then

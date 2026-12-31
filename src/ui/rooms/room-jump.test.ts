@@ -429,10 +429,15 @@ describe("the time to start on the gate", () => {
 
 describe("keys right after typing", () => {
   it("are still typing within a second of the last one, which moves the end along", () => {
-    expect(typingGoesOnUntil(1000, 999)).toBe(1999);
+    expect(typingGoesOnUntil(1000, 999, 4000)).toBe(1999);
+  });
+
+  it("are the game's from the latest moment on, however many keys came before it", () => {
+    expect(typingGoesOnUntil(3900, 3500, 4000)).toBe(4000);
+    expect(typingGoesOnUntil(4000, 4000, 4000)).toBeNull();
   });
 
   it("are the game's after a second without a key", () => {
-    expect(typingGoesOnUntil(1000, 1000)).toBeNull();
+    expect(typingGoesOnUntil(1000, 1000, 4000)).toBeNull();
   });
 });

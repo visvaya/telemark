@@ -31,8 +31,12 @@ export const gateSecondsLeft = (lastStartMs: number, nowMs: number): number | nu
 export const gateSaid = (said: number | null, left: number): number =>
   said === null || (said > 15 && left <= 15) ? left : said;
 
-/** A key at `atMs` while the typing before the jump goes on: when it now ends, or null for a key of the game. */
-export const typingGoesOnUntil = (until: number, atMs: number): number | null => (atMs < until ? atMs + 1000 : null);
+/**
+ * A key at `atMs` while the typing before the jump goes on: when it now ends, at `latestMs` at the latest, or null for
+ * a key of the game.
+ */
+export const typingGoesOnUntil = (until: number, atMs: number, latestMs: number): number | null =>
+  atMs < until ? Math.min(atMs + 1000, latestMs) : null;
 
 /** A line the room screen shows about the last jump. */
 export type RoomJumpNotice =

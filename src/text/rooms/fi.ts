@@ -19,7 +19,7 @@ export const rooms: RoomsMessages = {
     ready: "Valmis",
     offline: "Ei yhteyttä",
     flying: "Ilmassa",
-    gate: "Läh­tö­la­val­la",
+    gate: "Puomilla",
   },
   mode: {
     turnsTitle: "Vuorotellen",
@@ -34,7 +34,7 @@ export const rooms: RoomsMessages = {
   },
   list: {
     loading: "Ladataan huonelistaa…",
-    empty: "Kukaan ei pelaa näkyvässä huoneessa juuri nyt. Perusta oma. Muut näkevät sen tällä listalla.",
+    empty: "Kukaan ei pelaa näkyvässä huoneessa juuri nyt. Voit perustaa oman: muut näkevät sen tällä listalla.",
     emptyOpen: "Perusta avoin huone",
     emptyHidden: "Perusta piilotettu huone",
     emptyHiddenNote: "ystäville, linkin kanssa",
@@ -70,7 +70,7 @@ export const rooms: RoomsMessages = {
     busy: "Perustetaan huonetta…",
     nameMissing: "Huoneeseen tarvitaan oma nimesi.",
     badName: "Tämä nimi ei käy huoneessa: tarvitaan toinen.",
-    inRoom: "Sinulla on jo huone auki toisessa ikkunassa. Sulje se ja yritä uudelleen.",
+    inRoom: "Sinulla on jo huone auki toisessa ikkunassa. Voit sulkea sen ja yrittää uudelleen.",
     listFull: "Listalla ei ole tilaa uusille huoneille. Voit yrittää myöhemmin.",
     dayFull: "Palvelin ei ota tänään uusia huoneita. Voit yrittää huomenna.",
     failed: "Huonetta ei saatu perustettua. Voit yrittää uudelleen.",
@@ -112,7 +112,7 @@ export const rooms: RoomsMessages = {
     notCounted: "Palvelin ei laskenut tätä hyppyä.",
     fromRound: (round) => `Hypit ${round}. kier­rok­sel­ta.`,
     fromRematch: "Hypit uusinnan jälkeen.",
-    reload: "Tämä versio ei tunne kierroksen mäkeä. Päivitä ensin peli.",
+    reload: "Tämä versio ei tunne kierroksen mäkeä. Ensin peli täytyy päivittää.",
   },
   player: {
     hide: "Piilota viestit",
@@ -163,7 +163,7 @@ export const rooms: RoomsMessages = {
     off: "Keskustelu on pois käytöstä.",
     silenced: "Johtaja on vaimentanut viestisi.",
     refusal: {
-      chatTooFast: "Lähetät viestejä liian nopeasti. Odota hetki.",
+      chatTooFast: "Lähetät viestejä liian nopeasti. Hetken päästä voit yrittää uudelleen.",
       badText: "Viesti on tyhjä tai sisältää kiellettyjä merkkejä.",
     },
     notices: {
@@ -180,11 +180,11 @@ export const rooms: RoomsMessages = {
     body: (code, sender, time, text) => `Huoneen koodi: ${code}\nLähettäjä: ${sender}\nAika: ${time}\nTeksti: ${text}`,
   },
   rules: {
-    p1: "Kirjoita niin, että kaikilla on mukavaa. Älä solvaa äläkä pelottele.",
-    p2: "Älä anna osoitetta, puhelinta, koulua tai salasanoja. Huoneessa voi olla vieraita.",
+    p1: "Viestien on tarkoitus olla kaikille mukavia: ei solvauksia eikä pelottelua.",
+    p2: "Osoite, puhelin, koulu ja salasanat eivät kuulu keskusteluun: huoneessa voi olla vieraita.",
     p3: "Peli ei tallenna kes­kus­te­lu­ja. Ne katoavat huoneen mukana.",
     helpTitle: "Onko jotain vialla?",
-    help: "Piilota tämän henkilön viestit tai poistu huoneesta. ”Ilmoita viestistä” avaa sähköpostin sen tekstillä.",
+    help: "Voit piilottaa tämän henkilön viestit tai poistua huoneesta. ”Ilmoita viestistä” avaa sähköpostin sen tekstillä.",
     contact: (address) => `Yhteys: ${address}`,
     accept: "Ymmärrän",
     barValue: "enintään 120 merkkiä",
@@ -222,7 +222,7 @@ export const rooms: RoomsMessages = {
   endReasons: {
     ended: "Huone on päättynyt.",
     badName: "Tämä nimi ei käy huoneessa.",
-    otherRevision: "Tämä peliversio ei sovi huoneeseen. Päivitä ensin peli.",
+    otherRevision: "Tämä peliversio ei sovi huoneeseen. Ensin peli täytyy päivittää.",
     badHill: "Huoneessa on hyppyrimäki, jota tämä peli ei tunne.",
     full: "Huoneessa ei ole vapaita paikkoja.",
     notInRoom: "Et ole enää tässä huoneessa.",
@@ -242,7 +242,7 @@ export const rooms: RoomsMessages = {
     failed: "Jokin meni pieleen. Voit yrittää uudelleen.",
     notFound: "Sellaista huonetta ei ole.",
     tooOften: "Liian monta muutosta kerralla. Voit yrittää uudelleen muutaman minuutin kuluttua.",
-    chatTooFast: "Lähetät viestejä liian nopeasti. Odota hetki.",
+    chatTooFast: "Lähetät viestejä liian nopeasti. Hetken päästä voit yrittää uudelleen.",
     silenced: "Johtaja on vaimentanut sinut kes­kus­te­lus­sa.",
     chatOff: "Keskustelu on pois käytöstä.",
     badText: "Viesti on tyhjä tai sisältää kiellettyjä merkkejä.",

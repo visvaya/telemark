@@ -17,7 +17,6 @@ import { NameWords } from "./name-words";
 import { ScreenRefusal } from "./refusal-note";
 import { ReconnectingNote } from "./phase-note";
 import { SaidOnChange } from "./said-on-change";
-import { useAfterPaint } from "./use-after-paint";
 import { useServerNow } from "./use-server-now";
 import { countdownFor, waitingBar } from "./room-countdown";
 import {
@@ -70,7 +69,7 @@ export function stageBottom(
   return { name: ROOMS_TEXT.result.longest, value };
 }
 
-/** The words a screen reader hears once when the table changes phase, never once per second. */
+/** The words for the phase of the table, said when it changes and never once per second. */
 function phaseAnnouncement(view: RoomView): string {
   if (view.phase === "round") return ROOMS_TEXT.wait.table;
   if (view.phase === "between") return UI_TEXT.competition.afterRound(view.round);
@@ -467,7 +466,6 @@ export function RoomScreen(props: Props) {
   }));
   useEntryFocus(headingRef, true);
   useStageFocusRescue(headingRef, view.phase !== "lobby");
-  const painted = useAfterPaint();
 
   const leader = isLeader(view);
   const own = ownPlayerOf(view);
@@ -511,10 +509,9 @@ export function RoomScreen(props: Props) {
       notice={<ReconnectingNote reconnecting={reconnecting} />}
       bottom={bottom}
     >
-      <p className="sr-only rooms-phase-live" role="status" aria-live="polite">
-        {painted && <span key={`${view.phase}:${view.round}`}>{phaseAnnouncement(view)}</span>}
-      </p>
-      <SaidOnChange key={view.phase} text={R().room.readyCount(ready.ready, ready.total)} />
+      <SaidOnChange text={phaseAnnouncement(view)} />
+      {/* The count of the ready is on the screen only where no round is being counted. */}
+      {!counting && <SaidOnChange key={view.phase} text={R().room.readyCount(ready.ready, ready.total)} />}
       <RoomBody
         props={props}
         view={view}

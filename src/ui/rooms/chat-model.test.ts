@@ -70,7 +70,9 @@ describe("the chat of a room", () => {
   });
 
   it("says why the chat line was refused", () => {
-    expect(plain(chatRefusalText("chatTooFast"))).toBe("Za szybko wysyłasz wiadomości. Odczekaj chwilę.");
+    expect(plain(chatRefusalText("chatTooFast"))).toBe(
+      "Za szybko wysyłasz wiadomości. Za chwilę możesz spróbować ponownie.",
+    );
     expect(plain(chatRefusalText("silenced"))).toBe("Prowadzący wyciszył twoje wiadomości.");
     expect(plain(chatRefusalText("chatOff"))).toBe("Czat jest wyłączony.");
     expect(plain(chatRefusalText("badText"))).toBe("Wiadomość jest pusta albo ma niedozwolone znaki.");
