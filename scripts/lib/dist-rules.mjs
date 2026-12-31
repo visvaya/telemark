@@ -189,9 +189,11 @@ import { isReportSenderFile } from "./error-reports.mjs";
 // switches and the list count told to a screen reader; its budget raised in the same way.
 // Measured on 2026-12-31 at 258062 bytes of the compatibility bundle with the loading screen of turns read with its
 // heading, less than 40 bytes under its budget; raised in the same way.
+// Measured on 2026-12-31 at 228887 bytes of JavaScript and 258228 bytes of the compatibility bundle with a refused
+// removal of a game of turns remembered until it can be written; both budgets raised in the same way.
 export const DIST_BUDGETS = {
-  JS_GZIP_BUDGET_BYTES: 228_800,
-  COMPAT_JS_GZIP_BUDGET_BYTES: 258_200,
+  JS_GZIP_BUDGET_BYTES: 229_000,
+  COMPAT_JS_GZIP_BUDGET_BYTES: 258_300,
   LANGUAGE_GZIP_BUDGET_BYTES: 20_200,
   ROOMS_ENTRY_GZIP_BUDGET_BYTES: 24_100,
   TURNS_ENTRY_GZIP_BUDGET_BYTES: 3_300,
