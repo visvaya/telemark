@@ -187,9 +187,11 @@ import { isReportSenderFile } from "./error-reports.mjs";
 // worker, each less than 40 bytes under its budget; the four budgets raised in the same way.
 // Measured on 2026-12-31 at 23987 bytes of the rooms entry with the chat's memory of its own lines and the chat
 // switches and the list count told to a screen reader; its budget raised in the same way.
+// Measured on 2026-12-31 at 258062 bytes of the compatibility bundle with the loading screen of turns read with its
+// heading, less than 40 bytes under its budget; raised in the same way.
 export const DIST_BUDGETS = {
   JS_GZIP_BUDGET_BYTES: 228_800,
-  COMPAT_JS_GZIP_BUDGET_BYTES: 258_100,
+  COMPAT_JS_GZIP_BUDGET_BYTES: 258_200,
   LANGUAGE_GZIP_BUDGET_BYTES: 20_200,
   ROOMS_ENTRY_GZIP_BUDGET_BYTES: 24_100,
   TURNS_ENTRY_GZIP_BUDGET_BYTES: 3_300,
