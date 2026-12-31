@@ -356,10 +356,8 @@ export function measureDist(files) {
       bytesOf,
     ),
     // What a first visit transfers before the game works without a network: everything, compressed where
-    // the host compresses. PNG files are already compressed and are sent as stored.
-    offlineTransferBytes: sum(downloaded, (file) =>
-      file.path.endsWith(".png") === true ? file.bytes : file.gzipBytes,
-    ),
+    // the host compresses. PNG and WOFF2 files are already compressed and are sent as stored.
+    offlineTransferBytes: sum(downloaded, (file) => (/\.(?:png|woff2)$/.test(file.path) ? file.bytes : file.gzipBytes)),
   };
 }
 

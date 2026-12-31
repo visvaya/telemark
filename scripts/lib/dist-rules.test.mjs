@@ -205,11 +205,11 @@ test("a local build leaves room for what the workflow's build adds to a first vi
   });
 });
 
-test("the first visit counts every file the browser gets: text compressed, images as stored", () => {
+test("the first visit counts every file the browser gets: text compressed, images and the font as stored", () => {
   const sizes = measureDist(CLEAN_LISTING);
-  // Thirteen required files and the Japanese font, 100 gzip bytes each: the headers file is never served, robots.txt
-  // and security.txt are not for the browser, the four icons count 300 each.
-  assert.equal(sizes.offlineTransferBytes, 108_000 + 7 * 100 + 4 * 300);
+  // The required text files, 100 gzip bytes each: the headers file is never served, robots.txt and security.txt are
+  // not for the browser. The four icons and the Japanese font count 300 each.
+  assert.equal(sizes.offlineTransferBytes, 108_000 + 6 * 100 + 5 * 300);
 });
 
 test("the compatibility bundle has its own budget and is not part of a current browser's first visit", () => {
@@ -318,7 +318,7 @@ test("the summary gives the file count and every sum against its budget", () => 
       `turns CSS gzip 0 of ${DIST_BUDGETS.TURNS_CSS_GZIP_BUDGET_BYTES} bytes; ` +
       `report sender gzip 0 of ${DIST_BUDGETS.REPORT_SENDER_GZIP_BUDGET_BYTES} bytes; ` +
       `service worker gzip 100 of ${DIST_BUDGETS.SERVICE_WORKER_GZIP_BUDGET_BYTES} bytes; ` +
-      `icons 1200 of ${DIST_BUDGETS.ICONS_BUDGET_BYTES} bytes; first visit transfers 109900 of ${DIST_BUDGETS.FIRST_VISIT_BUDGET_BYTES} bytes`,
+      `icons 1200 of ${DIST_BUDGETS.ICONS_BUDGET_BYTES} bytes; first visit transfers 110100 of ${DIST_BUDGETS.FIRST_VISIT_BUDGET_BYTES} bytes`,
   );
 });
 
