@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
 import { ROOM } from "../src/multiplayer/room-rules";
+import { HUD_TOP_RIGHT_RESERVED_PX } from "../src/render/jump-view-hud";
 import { announcement, press, storedSave, TEXT } from "./support/app";
 import {
   centerOf,
@@ -13,7 +14,17 @@ import {
 import { letGo } from "./support/frame-gate";
 import { expect, test, type DeviceTraits } from "./support/fixtures";
 import { jumpOverlayProblems } from "./support/layout-audit";
-import { button, goOnFromJump, heading, joinByLink, joinRunningRound, pl, seat } from "./support/rooms-app";
+import {
+  button,
+  goOnFromJump,
+  heading,
+  joinAsOwn,
+  joinByLink,
+  joinRunningRound,
+  ownStageRoom,
+  pl,
+  seat,
+} from "./support/rooms-app";
 import {
   addRoom,
   dropSockets,
@@ -451,6 +462,71 @@ for (const [width, height] of [
     await page.setViewportSize({ width, height });
     await openFullPlate(page, traits);
     expect(await plateProblems(page, width, height)).toEqual([]);
+  });
+}
+
+// The two short windows with the least room: the plate stands beside the start light there.
+for (const [width, height] of [
+  [844, 390],
+  [568, 320],
+] as const) {
+  test(`the number of a long name stays where the plate cuts the name, clear of the wind and the lights at ${width}x${height}`, async ({
+    page,
+    traits,
+  }) => {
+    await page.setViewportSize({ width, height });
+    const world = roomWorld();
+    ownStageRoom(world, {
+      hostSeat: seat({ id: "p-host", key: "host-key", name: "Ola", host: true }),
+      others: [
+        // The two longest states: a fall beside a distance of three digits, and a lost connection.
+        seat({
+          id: "p-one",
+          key: "one-key",
+          name: WIDE_NAME,
+          scores: [{ distanceM: 188.25, points: 60, fell: true }, null],
+        }),
+        seat({ id: "p-two", key: "two-key", name: WIDE_NAME, connected: false }),
+      ],
+    });
+    const picture = page.getByRole("img", { name: /^Skok na skoczni/ });
+    await joinAsOwn(page, traits, "ACDEFG", world, OWN_NAME, undefined, picture);
+    const row = page.locator(".live-plate-row").filter({ hasText: "#2" });
+    await expect(row).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+    // The letters of the number against every box around them that cuts what sticks out of it.
+    const seen = await row.evaluate((element) => {
+      const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+      let node = walker.nextNode();
+      while (node !== null && !(node.textContent ?? "").includes("#")) node = walker.nextNode();
+      if (node === null) return { width: 0, cutBy: ["no number"], nameCut: false };
+      const range = document.createRange();
+      range.setStart(node, (node.textContent ?? "").indexOf("#"));
+      range.setEnd(node, (node.textContent ?? "").length);
+      const letters = range.getBoundingClientRect();
+      const cutBy: string[] = [];
+      for (let box = node.parentElement; box !== null && box !== element.parentElement; box = box.parentElement) {
+        if (getComputedStyle(box).overflowX !== "visible" && letters.right > box.getBoundingClientRect().right + 0.5) {
+          cutBy.push(box.className);
+        }
+      }
+      const name = element.querySelector(".live-plate-name");
+      return { width: letters.width, cutBy, nameCut: name !== null && name.scrollWidth > name.clientWidth + 1 };
+    });
+    expect(seen.cutBy).toEqual([]);
+    expect(seen.width).toBeGreaterThan(0);
+    expect(seen.nameCut).toBe(true);
+    // The pause button is a named part; the wind box and the start light are drawn in the picture, and the
+    // columns reserved for them begin with a gap of 4 left of the light, which is not the light.
+    expect(await jumpOverlayProblems(page)).toEqual([]);
+    const clearPx = await page.evaluate((reservedPx) => {
+      const canvas = document.querySelector<HTMLCanvasElement>(".game canvas");
+      const plate = document.querySelector(".live-plate");
+      if (canvas === null || plate === null) return -1;
+      const drawn = canvas.getBoundingClientRect();
+      return drawn.right - (reservedPx * drawn.width) / canvas.width - plate.getBoundingClientRect().right;
+    }, HUD_TOP_RIGHT_RESERVED_PX - 4);
+    expect(clearPx).toBeGreaterThanOrEqual(0);
   });
 }
 

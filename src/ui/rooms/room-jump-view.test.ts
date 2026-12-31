@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { LivePlate } from "./room-jump-view";
 
 describe("the plate of the others", () => {
-  const rows = [{ id: "ola", name: "Ola", state: "distance" as const, distanceM: 95, fell: false }];
+  const rows = [{ id: "ola", name: "Ola", number: 1, state: "distance" as const, distanceM: 95, fell: false }];
   const drawn = (halfMetres: boolean) =>
     renderToStaticMarkup(
       createElement(LivePlate, { rows, halfMetres, link: { serverNowMs: (now: number) => now }, lastStartMs: null }),
