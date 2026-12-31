@@ -170,15 +170,15 @@ import { isReportSenderFile } from "./error-reports.mjs";
 // Measured on 2026-12-31 at 223606 bytes of JavaScript and 252800 bytes of the compatibility bundle with the jump
 // screen and the shared parts of the screens opened to jumps and rows of other kinds, and the save keeping the setup
 // of turns; both budgets raised in the same way.
-// Measured on 2026-12-31 at 223699 bytes of JavaScript and 252897 bytes of the compatibility bundle with the history
-// and the titles of the room screens and the words the main catalogs have for them; both budgets raised in the same
-// way.
+// Measured on 2026-12-31 at 223781 bytes of JavaScript, 252996 bytes of the compatibility bundle, 40490 bytes of CSS
+// and 19464 bytes of the largest language chunk with the history and the titles of the room screens and the words the
+// main catalogs have for them; each of these budgets raised in the same way.
 export const DIST_BUDGETS = {
-  JS_GZIP_BUDGET_BYTES: 223_800,
-  COMPAT_JS_GZIP_BUDGET_BYTES: 253_000,
-  LANGUAGE_GZIP_BUDGET_BYTES: 19_500,
+  JS_GZIP_BUDGET_BYTES: 223_900,
+  COMPAT_JS_GZIP_BUDGET_BYTES: 253_100,
+  LANGUAGE_GZIP_BUDGET_BYTES: 19_600,
   REPORT_SENDER_GZIP_BUDGET_BYTES: 21_000,
-  CSS_GZIP_BUDGET_BYTES: 40_500,
+  CSS_GZIP_BUDGET_BYTES: 40_600,
   // Measured on 2026-10-13: the service worker 3890 bytes gzip (3160 before it kept the release before for the
   // pages that still need it), the four icons 9682 bytes. Measured again on 2026-12-11: the service worker 4500
   // bytes gzip, the old budget used up by the features since (retry, reinstall, release check, origin check);
