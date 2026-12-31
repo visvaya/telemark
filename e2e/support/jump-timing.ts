@@ -18,8 +18,8 @@ export const JUMP_TIMING = {
   /**
    * How far before the edge both buttons go down. A tap too early starts the takeoff so soon that the jumper leaves
    * the inrun before the edge, and the slower the inrun, the shorter the way that is too early: 4.1 m on the hill
-   * K50, about 5 m on K90. Buttons held by a mouse take off cleanly from 4.5 m on every built-in hill, and a slow
-   * mouse needs at least 4.4 m (2026-12-31, src/game/scripted-jump-timing.test.ts).
+   * K50, 4.8 m on K90. Buttons held by a mouse take off cleanly from 4.5 m on every built-in hill, and a slow
+   * mouse whose press comes 22 frames late needs at least 4.4 m (2026-12-31, src/game/scripted-jump-timing.test.ts).
    */
   TAKEOFF_LEAD_M: { mouse: 4.5, touch: 3.5 },
   LANDING_AFTER_TAKEOFF_FRAMES: 41,

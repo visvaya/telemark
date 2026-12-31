@@ -81,6 +81,7 @@ async function takeOff(page: Page, traits: Parameters<typeof openJumpFromStart>[
   const left = await centerOf(button(page, LEFT_HALF));
   const right = await centerOf(button(page, RIGHT_HALF));
   // The first thumb is the left button on either half: a tap on the right one starts the jump.
+  await stopNearTheEdge(page, "touch");
   await startWithTouch(page, right);
   const edgeFrame = await nearTheEdge(page, "touch");
   expect(edgeFrame, "the jumper reaches the edge").not.toBeNull();

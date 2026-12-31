@@ -244,7 +244,9 @@ zone and, a few frames later, the left one. Only the frame measurement (`e2e/per
 a press. The timing is described in
 `e2e/support/jump-timing.ts`; the test `src/game/scripted-jump-timing.test.ts` checks, with a mouse that holds the
 buttons, with the slow mouse measured in WebKit and with taps that count for one frame, that they give a clean
-landing with every press up to half a second late (the slow mouse: up to the 22 frames measured). A fall therefore
+landing with every press up to half a second late (the slow mouse: up to the 22 frames measured) on the first
+built-in hill, and up to 7 frames late on every other one, because the daily challenge plays any of them. Touch takes
+off closer to the edge than the mouse: on a slow inrun an early tap makes the jumper fall. A fall therefore
 fails the test: the page lost or misread a press.
 
 The regression scenarios of the simulation are in `src/sim/test-support/regression-scenarios.ts`; the Vitest test
