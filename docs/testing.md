@@ -109,7 +109,9 @@ so no file goes twice, and the test enforces this. WebKit in the browser tests d
 cache: the page, the manifest, the script and the style sheet go in full a second time (measured on 2026-10-13 in
 CI: 268 840 bytes until ready without a network instead of 142 275). The test allows that one extra copy there and
 nothing beyond it. Whether Safari on a phone does the same has not been measured. Budgets and the measured values
-of each engine: `FIRST_VISIT_BUDGET` and the constants next to it in the test file.
+of each engine: `FIRST_VISIT_BUDGET` and the constants next to it in the test file. The bytes until ready without a
+network have their limit in `scripts/lib/dist-rules.mjs`, and `pnpm check:dist` compares every build with it; a local
+build must stay 100 bytes below, because the build in CI is about that much larger.
 
 **Time and memory** (`e2e/perf/*.perf.ts`, a separate mode, Chromium only). Time tests cannot run alongside other
 tests, because a busy machine drops simulation steps; the variable `BROWSER_TESTS_PERF` therefore switches the

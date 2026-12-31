@@ -2,7 +2,15 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { LANGUAGE_IDS } from "../../src/text/language.ts";
-import { DIST_BUDGETS, REQUIRED_PATHS, findDistProblems, formatDistSummary, measureDist } from "./dist-rules.mjs";
+import {
+  DIST_BUDGETS,
+  LOCAL_BUILD_RESERVE_BYTES,
+  REQUIRED_PATHS,
+  budgetsFor,
+  findDistProblems,
+  formatDistSummary,
+  measureDist,
+} from "./dist-rules.mjs";
 
 const TEXT_HEAD = Uint8Array.from([0x3c, 0x21]);
 const MZ_HEAD = Uint8Array.from([0x4d, 0x5a]);
@@ -25,6 +33,7 @@ const GENEROUS = {
   CSS_GZIP_BUDGET_BYTES: 1_000_000,
   SERVICE_WORKER_GZIP_BUDGET_BYTES: 1_000_000,
   ICONS_BUDGET_BYTES: 1_000_000,
+  FIRST_VISIT_BUDGET_BYTES: 1_000_000,
 };
 
 const without = (path) => CLEAN_LISTING.filter((entry) => entry.path !== path);
@@ -175,15 +184,32 @@ test("a sum equal to its budget passes", () => {
     CSS_GZIP_BUDGET_BYTES: sizes.cssGzipBytes,
     SERVICE_WORKER_GZIP_BUDGET_BYTES: sizes.serviceWorkerGzipBytes,
     ICONS_BUDGET_BYTES: sizes.iconsBytes,
+    FIRST_VISIT_BUDGET_BYTES: sizes.offlineTransferBytes,
   };
   assert.deepEqual(findDistProblems(CLEAN_LISTING, exact), []);
 });
 
-test("the first visit counts every file the browser gets: text compressed, images as stored", () => {
+test("a first visit over its budget is reported", () => {
+  const { offlineTransferBytes } = measureDist(CLEAN_LISTING);
+  const budgets = { ...GENEROUS, FIRST_VISIT_BUDGET_BYTES: offlineTransferBytes - 1 };
+  assert.deepEqual(findDistProblems(CLEAN_LISTING, budgets), [
+    `First visit transfer ${offlineTransferBytes} bytes exceeds the budget of ${offlineTransferBytes - 1} bytes`,
+  ]);
+});
+
+test("a local build leaves room for what the workflow's build adds to a first visit", () => {
+  assert.deepEqual(budgetsFor({ inCi: true }), DIST_BUDGETS);
+  assert.deepEqual(budgetsFor({ inCi: false }), {
+    ...DIST_BUDGETS,
+    FIRST_VISIT_BUDGET_BYTES: DIST_BUDGETS.FIRST_VISIT_BUDGET_BYTES - LOCAL_BUILD_RESERVE_BYTES,
+  });
+});
+
+test("the first visit counts every file the browser gets: text compressed, images and the font as stored", () => {
   const sizes = measureDist(CLEAN_LISTING);
-  // Thirteen required files and the Japanese font, 100 gzip bytes each: the headers file is never served, robots.txt
-  // and security.txt are not for the browser, the four icons count 300 each.
-  assert.equal(sizes.offlineTransferBytes, 108_000 + 7 * 100 + 4 * 300);
+  // The required text files, 100 gzip bytes each: the headers file is never served, robots.txt and security.txt are
+  // not for the browser. The four icons and the Japanese font count 300 each.
+  assert.equal(sizes.offlineTransferBytes, 108_000 + 6 * 100 + 5 * 300);
 });
 
 test("the compatibility bundle has its own budget and is not part of a current browser's first visit", () => {
@@ -292,7 +318,7 @@ test("the summary gives the file count and every sum against its budget", () => 
       `turns CSS gzip 0 of ${DIST_BUDGETS.TURNS_CSS_GZIP_BUDGET_BYTES} bytes; ` +
       `report sender gzip 0 of ${DIST_BUDGETS.REPORT_SENDER_GZIP_BUDGET_BYTES} bytes; ` +
       `service worker gzip 100 of ${DIST_BUDGETS.SERVICE_WORKER_GZIP_BUDGET_BYTES} bytes; ` +
-      `icons 1200 of ${DIST_BUDGETS.ICONS_BUDGET_BYTES} bytes; first visit transfers 109900 bytes`,
+      `icons 1200 of ${DIST_BUDGETS.ICONS_BUDGET_BYTES} bytes; first visit transfers 110100 of ${DIST_BUDGETS.FIRST_VISIT_BUDGET_BYTES} bytes`,
   );
 });
 

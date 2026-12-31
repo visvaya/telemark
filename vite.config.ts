@@ -97,7 +97,7 @@ if (!["all", "measured", "rest"].includes(TEST_PART)) throw new Error(`TEST_PART
 /** The mode of the build behind the single-file page (scripts/build-single-file.mjs). */
 const SINGLE_FILE_MODE = "single-file";
 
-/** Browserslist queries ("chrome >= 109") in the form build.target and build.cssTarget take ("chrome109"). */
+/** Browserslist queries ("chrome >= 109") in the form build.target takes ("chrome109"). */
 const buildTargets = (queries: readonly string[]): string[] =>
   queries.map((query) => query.replace(" >= ", "").replace("ios_saf", "ios"));
 
@@ -150,9 +150,8 @@ export default defineConfig(({ mode }) => ({
     // it as a <style> element, which the page's policy refuses; all the styles are the game's, which is one chunk
     // (the others are the language files, with no styles), so the split gains nothing.
     cssCodeSplit: false,
-    // The stylesheet is written for the oldest browsers of the compatibility bundle; the plugin would set
-    // Chrome 61, and the CSS would carry rewrites that no supported browser needs.
-    cssTarget: buildTargets(BUNDLE_TARGETS.COMPAT),
+    // No cssTarget: for the served game the legacy plugin sets it from its `targets`, the oldest browsers of the
+    // compatibility bundle.
     ...(mode === SINGLE_FILE_MODE ? SINGLE_FILE_BUILD : SERVED_BUILD),
   },
   test: {

@@ -6,7 +6,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 
-import { DIST_BUDGETS, findDistProblems, formatDistSummary } from "./lib/dist-rules.mjs";
+import { budgetsFor, findDistProblems, formatDistSummary } from "./lib/dist-rules.mjs";
 
 const DIST_DIR = "dist";
 const HEAD_LENGTH_BYTES = 2;
@@ -38,10 +38,11 @@ function main() {
     console.error("check:dist: dist/ is empty; run `pnpm build` first.");
     return 1;
   }
-  const problems = findDistProblems(files, DIST_BUDGETS);
+  const budgets = budgetsFor({ inCi: Boolean(process.env.CI) });
+  const problems = findDistProblems(files, budgets);
   for (const problem of problems) console.error(`check:dist: ${problem}`);
   if (problems.length > 0) return 1;
-  console.log(`check:dist: ${formatDistSummary(files, DIST_BUDGETS)}`);
+  console.log(`check:dist: ${formatDistSummary(files, budgets)}`);
   return 0;
 }
 
