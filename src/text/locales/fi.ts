@@ -1136,7 +1136,7 @@ export const messages: Messages = {
     playerName: "PELAAJA 1",
     newRecord: "UUSI ENNÄTYS TÄLLÄ LAITTEELLA!",
     recordOld: (distance, author) =>
-      author !== undefined && author !== "" ? `VANHA: ${distance} m, ${author}` : `VANHA: ${distance} m`,
+      author !== undefined && author !== "" ? `VANHA: ${distance}\u00a0m, ${author}` : `VANHA: ${distance}\u00a0m`,
     recordSave: {
       saving: "TALLENNETAAN...",
       saved: "TALLENNETTU",

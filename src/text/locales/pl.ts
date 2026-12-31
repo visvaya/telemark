@@ -85,7 +85,7 @@ const hud = {
   newRecord: "NOWY REKORD NA TYM URZĄDZENIU!",
   /** Under the distances: the old record and its holder, as the original writes them. */
   recordOld: (distance: string, author?: string) =>
-    author !== undefined && author !== "" ? `STARY: ${distance} m, ${author}` : `STARY: ${distance} m`,
+    author !== undefined && author !== "" ? `STARY: ${distance}\u00a0m, ${author}` : `STARY: ${distance}\u00a0m`,
   /** Under the distances: whether the record is stored on the device. */
   recordSave: {
     saving: "ZAPISUJĘ...",

@@ -1123,7 +1123,7 @@ export const messages: Messages = {
     playerName: "HRÁČ 1",
     newRecord: "NOVÝ REKORD NA TOMTO ZAŘÍZENÍ!",
     recordOld: (distance, author) =>
-      author !== undefined && author !== "" ? `STARÝ: ${distance} m, ${author}` : `STARÝ: ${distance} m`,
+      author !== undefined && author !== "" ? `STARÝ: ${distance}\u00a0m, ${author}` : `STARÝ: ${distance}\u00a0m`,
     recordSave: {
       saving: "UKLÁDÁM...",
       saved: "ULOŽEN",

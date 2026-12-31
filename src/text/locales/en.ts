@@ -1147,7 +1147,7 @@ export const messages: Messages = {
     playerName: "PLAYER 1",
     newRecord: "NEW RECORD ON THIS DEVICE!",
     recordOld: (distance, author) =>
-      author !== undefined && author !== "" ? `OLD: ${distance} m, ${author}` : `OLD: ${distance} m`,
+      author !== undefined && author !== "" ? `OLD: ${distance}\u00a0m, ${author}` : `OLD: ${distance}\u00a0m`,
     recordSave: {
       saving: "SAVING...",
       saved: "SAVED",

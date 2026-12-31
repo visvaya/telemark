@@ -1162,7 +1162,7 @@ export const messages: Messages = {
     playerName: "SPIELER 1",
     newRecord: "NEUER REKORD AUF DIESEM GERÄT!",
     recordOld: (distance, author) =>
-      author !== undefined && author !== "" ? `ALT: ${distance} m, ${author}` : `ALT: ${distance} m`,
+      author !== undefined && author !== "" ? `ALT: ${distance}\u00a0m, ${author}` : `ALT: ${distance}\u00a0m`,
     recordSave: {
       saving: "SPEICHERE...",
       saved: "GESPEICHERT",
