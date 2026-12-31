@@ -7,16 +7,21 @@
  * simulation for one animation frame), so the jumper falls behind the clock and a press by time comes early.
  *
  * The values sit inside windows measured by running the built-in hill in the simulation with 12 seeds
- * (2026-11-03): both buttons pressed 4.5 m before the edge of the takeoff, or up to 35 frames (half a second) after
- * that, take off cleanly, held for a moment as a mouse holds them or tapped one after the other as on a touch
- * screen (a tap counts for one frame); a press of the right button between 14 and 101 frames after the takeoff
+ * (2026-11-03): both buttons pressed at the lead below before the edge of the takeoff, or up to 35 frames (half a
+ * second) after that, take off cleanly, held for a moment as a mouse holds them or tapped one after the other as on
+ * a touch screen (a tap counts for one frame); a press of the right button between 14 and 101 frames after the takeoff
  * prepares the landing, and the left button up to 28 frames after it puts the telemark down at once, which makes
- * the landing clean wherever in the flight it happens. Earlier than about 5 m a tap starts the takeoff so soon
- * that the jumper leaves the inrun before the edge. The mouse presses both buttons for the landing as one chord:
+ * the landing clean wherever in the flight it happens. The mouse presses both buttons for the landing as one chord:
  * pressed apart in WebKit, the left one came up to 38 frames after the right one.
  */
 export const JUMP_TIMING = {
-  TAKEOFF_LEAD_M: 4.5,
+  /**
+   * How far before the edge both buttons go down. A tap too early starts the takeoff so soon that the jumper leaves
+   * the inrun before the edge, and the slower the inrun, the shorter the way that is too early: 4.1 m on the hill
+   * K50, about 5 m on K90. Buttons held by a mouse take off cleanly from 4.5 m on every built-in hill, and a slow
+   * mouse needs at least 4.4 m (2026-12-31, src/game/scripted-jump-timing.test.ts).
+   */
+  TAKEOFF_LEAD_M: { mouse: 4.5, touch: 3.5 },
   LANDING_AFTER_TAKEOFF_FRAMES: 41,
   /**
    * For a jump that does not stop for the presses (the measurement of its frames, `neverStops` in jump.ts): the

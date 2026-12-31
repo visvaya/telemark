@@ -55,9 +55,9 @@ function finger(target: ReturnType<typeof button>, pointerId: number) {
 async function takeOffOnHalves(page: Page): Promise<void> {
   const left = await centerOf(button(page, LEFT_HALF));
   const right = await centerOf(button(page, RIGHT_HALF));
-  await stopNearTheEdge(page);
+  await stopNearTheEdge(page, "touch");
   await startWithTouch(page, right);
-  expect(await nearTheEdge(page), "the jumper reaches the edge").not.toBeNull();
+  expect(await nearTheEdge(page, "touch"), "the jumper reaches the edge").not.toBeNull();
   const first = finger(button(page, LEFT_HALF), 11);
   const second = finger(button(page, RIGHT_HALF), 90);
   await first.down(left);

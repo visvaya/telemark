@@ -41,7 +41,15 @@ import {
 } from "./support/challenge-screen";
 import { expect, test, type DeviceTraits } from "./support/fixtures";
 import { aimBeforeStart, letGo, runTo } from "./support/frame-gate";
-import { centerOf, nearTheEdge, playJump, startWithMouse, startWithTouch, stopNearTheEdge } from "./support/jump";
+import {
+  centerOf,
+  handOf,
+  nearTheEdge,
+  playJump,
+  startWithMouse,
+  startWithTouch,
+  stopNearTheEdge,
+} from "./support/jump";
 import { CHALLENGE_KEY } from "../src/storage/save-store";
 
 const BACK_TO_CHALLENGE = "Wróć do wyzwania dnia";
@@ -159,9 +167,9 @@ test("leaving on the inrun costs nothing and leaving in the air costs the attemp
   await nameField(page).fill("Ala");
 
   await startAttempt(page, traits);
-  await stopNearTheEdge(page);
+  await stopNearTheEdge(page, handOf(traits));
   await leaveTheGate(page, traits);
-  await nearTheEdge(page);
+  await nearTheEdge(page, handOf(traits));
   await leaveJump(page, traits, "Wyjście przed progiem nie zużywa próby.");
   await expect(attemptsLeft(page, 3)).toBeVisible();
 

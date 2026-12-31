@@ -20,6 +20,7 @@ import { expect, test, type DeviceTraits } from "./support/fixtures";
 import { boxOf, bottomOf, LAYOUT_SLACK_PX, overlap, receivesPointer, rightOf } from "./support/geometry";
 import {
   inFlight,
+  handOf,
   nearTheEdge,
   playCleanJump,
   startWithMouse,
@@ -142,10 +143,10 @@ async function expectJumpLayout(page: Page, where: string): Promise<void> {
 
 /** Starts the jump on its gate and stops it near the edge of the takeoff. */
 async function reachTheEdge(page: Page, traits: DeviceTraits): Promise<void> {
-  await stopNearTheEdge(page);
+  await stopNearTheEdge(page, handOf(traits));
   if (traits.touch) await startWithTouch(page, await centerOfButton(page, TEXT.leftPad));
   else await startWithMouse(page);
-  expect(await nearTheEdge(page), "the jumper reaches the edge").not.toBeNull();
+  expect(await nearTheEdge(page, handOf(traits)), "the jumper reaches the edge").not.toBeNull();
 }
 
 async function centerOfButton(page: Page, name: RegExp | string) {

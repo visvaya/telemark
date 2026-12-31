@@ -6,12 +6,12 @@ import { isJumpOver, stepTrainingJump } from "./training-session";
 import { startTestJump } from "./test-support/test-jump";
 
 /**
- * The browser tests press by the state of the jump on the built-in hill (e2e/support/jump-timing.ts). A change of
- * the hill or of the simulation that moves the windows of those presses must move them too, and this test says so
- * before the slow browser run does.
+ * The browser tests press by the state of the jump (e2e/support/jump-timing.ts), most on the first built-in hill,
+ * those of the daily challenge on the hill of the day, which is any of them. A change of a hill or of the simulation
+ * that moves the windows of those presses must move them too, and this test says so before the slow browser run does.
  */
 
-const HOLD_FRAMES = JUMP_TIMING.PRESS_HOLD_FRAMES;
+const { TAKEOFF_LEAD_M, PRESS_HOLD_FRAMES: HOLD_FRAMES } = JUMP_TIMING;
 const SEEDS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] as const;
 /**
  * How many frames a press may be late and the jump still ends clean. Half a second: only the measurement of the
@@ -56,6 +56,7 @@ const OLD_TELEMARK_AFTER_LANDING_FRAMES = 7;
  */
 const HANDS = {
   mouse: {
+    leadM: TAKEOFF_LEAD_M.mouse,
     holdFrames: HOLD_FRAMES,
     rightAfterLeftFrames: 0,
     telemarkApart: false,
@@ -63,6 +64,7 @@ const HANDS = {
     lateFrames: LATE_FRAMES,
   },
   "slow mouse": {
+    leadM: TAKEOFF_LEAD_M.mouse,
     holdFrames: SLOW_MOUSE_HOLD_FRAMES,
     rightAfterLeftFrames: 0,
     telemarkApart: false,
@@ -70,6 +72,7 @@ const HANDS = {
     lateFrames: SLOW_MOUSE_LATE_FRAMES,
   },
   touch: {
+    leadM: TAKEOFF_LEAD_M.touch,
     holdFrames: 1,
     rightAfterLeftFrames: TAP_GAP_FRAMES,
     telemarkApart: true,
@@ -78,6 +81,7 @@ const HANDS = {
   },
   /** How touch took off before: the right zone tapped a round trip of the test runner after the left one. */
   "touch tapping apart": {
+    leadM: TAKEOFF_LEAD_M.touch,
     holdFrames: 1,
     rightAfterLeftFrames: TAPS_APART_FRAMES,
     telemarkApart: true,
@@ -86,6 +90,7 @@ const HANDS = {
   },
   /** How the mouse landed before: the left button pressed on its own after the right one. */
   "mouse pressing apart": {
+    leadM: TAKEOFF_LEAD_M.mouse,
     holdFrames: HOLD_FRAMES,
     rightAfterLeftFrames: 0,
     telemarkApart: true,
@@ -100,13 +105,13 @@ const HANDS = {
  * mouse both buttons again, with touch the right zone and then the left one.
  */
 function landsClean(hill: HillChoice, seed: number, late: Lateness, hand: keyof typeof HANDS): boolean {
-  const { holdFrames, rightAfterLeftFrames, telemarkApart, telemarkAfterLanding } = HANDS[hand];
+  const { leadM, holdFrames, rightAfterLeftFrames, telemarkApart, telemarkAfterLanding } = HANDS[hand];
   let jump = startTestJump(hill, seed);
   // The frame in which the test sees the moment of the takeoff; the press reaches the page `late.takeoff` later.
   let takeoffSeen = -1;
   for (let f = 0; f < FRAME_LIMIT && !isJumpOver(jump); f++) {
     const { logic, jumper } = jump.state;
-    if (takeoffSeen < 0 && hill.profile.takeoffXM - jumper.xM <= JUMP_TIMING.TAKEOFF_LEAD_M) {
+    if (takeoffSeen < 0 && hill.profile.takeoffXM - jumper.xM <= leadM) {
       takeoffSeen = logic.frame;
     }
     const takeoffAt = takeoffSeen + late.takeoff;
@@ -134,6 +139,8 @@ function landsClean(hill: HillChoice, seed: number, late: Lateness, hand: keyof 
 }
 
 const ON_TIME: Lateness = { takeoff: 0, landing: 0, telemark: 0 };
+/** One animation frame runs at most 8 steps, so a test may see its moment this many frames after it came. */
+const SEEN_LATE_FRAMES = 7;
 
 const casesFor = (late: number): [string, Lateness][] => [
   ["on time", ON_TIME],
@@ -153,6 +160,16 @@ describe("presses of the browser tests", () => {
     ),
   )("give a clean landing on the built-in hill with the %s: %s", (hand, _, late) => {
     expect(SEEDS.filter((seed) => !landsClean(hill, seed, late, hand))).toEqual([]);
+  });
+
+  it.each(OWN_HILLS.map((each) => [each.name, each] as const))("give a clean landing on %s", (_, each) => {
+    const seenLate = { ...ON_TIME, takeoff: SEEN_LATE_FRAMES, landing: SEEN_LATE_FRAMES };
+    const unclean = (["mouse", "slow mouse", "touch"] as const).flatMap((hand) =>
+      [ON_TIME, seenLate].flatMap((late) =>
+        SEEDS.filter((seed) => !landsClean(each, seed, late, hand)).map((seed) => [hand, late.takeoff, seed]),
+      ),
+    );
+    expect(unclean).toEqual([]);
   });
 
   it("give a clean landing on touch when the telemark tap comes a whole round trip after the landing tap", () => {
@@ -184,8 +201,7 @@ function chordJump(hill: HillChoice, seed: number, late: number, secondCounts: b
   let takeoffAt = -1;
   for (let f = 0; f < FRAME_LIMIT && !isJumpOver(jump); f++) {
     const { logic, jumper } = jump.state;
-    if (takeoffAt < 0 && hill.profile.takeoffXM - jumper.xM <= JUMP_TIMING.TAKEOFF_LEAD_M)
-      takeoffAt = logic.frame + late;
+    if (takeoffAt < 0 && hill.profile.takeoffXM - jumper.xM <= TAKEOFF_LEAD_M.mouse) takeoffAt = logic.frame + late;
     const landingAt = takeoffAt + JUMP_TIMING.LANDING_CHORD_AFTER_TAKEOFF_FRAMES + late;
     const held = (from: number) => takeoffAt >= 0 && logic.frame >= from && logic.frame < from + CHORD_HOLD_FRAMES;
     jump = stepTrainingJump(jump, {

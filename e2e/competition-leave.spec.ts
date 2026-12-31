@@ -3,7 +3,7 @@ import { messages as UI_TEXT } from "../src/text/locales/pl";
 import { button, jumpCanvas, openCompetitionSetup, openMenu, press, TEXT } from "./support/app";
 import { expect, test, type DeviceTraits } from "./support/fixtures";
 import { aimBeforeStart, letGo, runTo } from "./support/frame-gate";
-import { centerOf, frameNow, startWithMouse, startWithTouch, touchTakeoff, whenReached } from "./support/jump";
+import { centerOf, frameNow, handOf, startWithMouse, startWithTouch, touchTakeoff, whenReached } from "./support/jump";
 import { JUMP_TIMING } from "./support/jump-timing";
 
 const question = (page: Page) => page.getByRole("heading", { name: UI_TEXT.competition.abandonQuestion });
@@ -21,10 +21,11 @@ async function leaveQuestionInFlight(page: Page, traits: DeviceTraits): Promise<
   await press(button(page, TEXT.contestStart), traits);
   await press(button(page, /^Dalej: skacze Gracz 1/), traits);
   await expect(jumpCanvas(page)).toBeVisible();
-  await aimBeforeStart(page, "edge", JUMP_TIMING.TAKEOFF_LEAD_M);
+  const lead = JUMP_TIMING.TAKEOFF_LEAD_M[handOf(traits)];
+  await aimBeforeStart(page, "edge", lead);
   if (traits.touch) await startWithTouch(page, await centerOf(button(page, TEXT.leftPad)));
   else await startWithMouse(page);
-  expect(await runTo(page, "edge", JUMP_TIMING.TAKEOFF_LEAD_M)).not.toBeNull();
+  expect(await runTo(page, "edge", lead)).not.toBeNull();
   if (traits.touch) {
     await touchTakeoff(page, await centerOf(button(page, TEXT.leftPad)), await centerOf(button(page, TEXT.rightPad)));
   } else {
