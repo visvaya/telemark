@@ -114,9 +114,10 @@ describe("reading the save another window stored", () => {
     if (!run) throw new Error("no run");
     await saveSave(backend, withContest(emptySave(), "individual", keptOf(run, "board")));
     const held = withContest(emptySave(), "team", keptOf(run, "board"));
-    const next = await new Promise<SaveData>((resolve) => {
-      saveSync(backend, (update) => resolve(update(held))).refresh();
-    });
+    const here = windowHolding(backend, held);
+    here.sync.refresh();
+    await settled();
+    const next = here.shown();
     expect(next.contests.individual).not.toBeNull();
     // Its team competition stays: the failed read says nothing about it.
     expect(next.contests.team).toBe(held.contests.team);
@@ -246,6 +247,23 @@ describe("changing the save while the stored one is being read", () => {
     await settled();
     expect(shown()).toBe(read);
     expect(writes).toEqual(["unchanged"]);
+  });
+});
+
+describe("the update the screen is given", () => {
+  it("is not what stores a change: it may be run later, twice or never", async () => {
+    const backend = memoryBackend();
+    const set = vi.spyOn(backend, "set");
+    const updates: ((current: SaveData) => SaveData)[] = [];
+    const sync = saveSync(backend, (update) => updates.push(update));
+    sync.loaded(emptySave());
+    sync.update({ next: (save) => withSettings(save, { sound: false }), onStored: () => undefined });
+    await settled();
+    expect((await loadSave(backend)).settings.sound).toBe(false);
+    const writes = set.mock.calls.length;
+    for (const update of [...updates, ...updates]) update(emptySave());
+    await settled();
+    expect(set).toHaveBeenCalledTimes(writes);
   });
 });
 
