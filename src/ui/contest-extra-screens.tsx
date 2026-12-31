@@ -95,7 +95,10 @@ function resumeScreen(screen: Extract<Screen, { kind: "contest-resume" }>, c: Ex
       saved={saved}
       hills={c.hills}
       onResume={() => c.resumeKept(kind)}
-      onNew={() => c.navigate({ kind: "contest-setup", competitionKind: kind })}
+      // A game of turns that could not be resumed stays in its own mode.
+      onNew={() =>
+        c.navigate(screen.turns === true ? { kind: "turns-setup" } : { kind: "contest-setup", competitionKind: kind })
+      }
       onBack={c.back}
       focusOnEntry={c.navigated}
       saveKept={c.saveKept}

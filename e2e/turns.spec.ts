@@ -14,6 +14,7 @@ import {
   storedSave,
   TEXT,
 } from "./support/app";
+import { OWN_HILLS } from "../src/game/hill-choice";
 import { CATALOGS } from "./support/catalogs";
 import { box, goOnUntil, rowOf } from "./support/competition";
 import { expect, test, type DeviceTraits } from "./support/fixtures";
@@ -394,6 +395,29 @@ async function atKeptFinishedGame(page: Page, traits: DeviceTraits) {
   await openMultiplayer(page, traits);
   return { kept, resume: page.getByRole("button", { name: pl.competition.resume, exact: true }) };
 }
+
+test("a new game from the resume screen of a game of turns opens the setup of turns", async ({ page, traits }) => {
+  await openMenu(page);
+  await keepTurnsContest(page, turnsContest("between"));
+  // The same game on a hill of the original, which this device has not loaded.
+  await page.evaluate(
+    ({ key, hills }) => {
+      const stored = String(localStorage.getItem(key));
+      localStorage.setItem(
+        key,
+        hills.reduce((now, id) => now.replaceAll(`"${id}"`, '"dsj-2"'), stored),
+      );
+    },
+    { key: SAVE_KEY, hills: OWN_HILLS.map((hill) => hill.id) },
+  );
+  await reloadGame(page);
+  await openMultiplayer(page, traits);
+  await press(page.getByRole("button", { name: pl.rooms.mode.turnsPick }), traits);
+  await press(startButton(page), traits);
+  await press(page.getByRole("button", { name: new RegExp(`^${pl.competition.replaceNo}`) }), traits);
+  await press(page.getByRole("button", { name: new RegExp(`^${pl.competition.newCompetition}`) }), traits);
+  await expect(startButton(page)).toBeVisible();
+});
 
 test("every way out of a resumed result removes the finished game", async ({ page, traits }) => {
   for (const { leave, left } of waysOutOfResult(traits)) {
