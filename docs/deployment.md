@@ -57,7 +57,7 @@ after the other without refreshing the second, can carry the same number; then t
 publication and the number has to be raised in a new PR.
 
 `pnpm check:dist` (`scripts/lib/dist-rules.mjs`) requires that `dist/` holds all the files from the list and
-nothing else, no files of the original game, within the size budgets (bundles, worker, icons). The single-file
+nothing else, no files of the original game, within the size budgets (bundles, worker, icons, first visit). The single-file
 preview (`pnpm build:single`) goes to `dist-single/` and is not part of the package: it has no manifest, icons or
 worker.
 

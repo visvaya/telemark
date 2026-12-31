@@ -150,7 +150,8 @@ export default defineConfig(({ mode }) => ({
     // it as a <style> element, which the page's policy refuses; all the styles are the game's, which is one chunk
     // (the others are the language files, with no styles), so the split gains nothing.
     cssCodeSplit: false,
-    // No cssTarget: the legacy plugin sets it from its `targets`, the oldest browsers of the compatibility bundle.
+    // No cssTarget: for the served game the legacy plugin sets it from its `targets`, the oldest browsers of the
+    // compatibility bundle.
     ...(mode === SINGLE_FILE_MODE ? SINGLE_FILE_BUILD : SERVED_BUILD),
   },
   test: {
