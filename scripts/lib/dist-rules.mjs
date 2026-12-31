@@ -185,11 +185,13 @@ import { isReportSenderFile } from "./error-reports.mjs";
 // Measured on 2026-12-31 at 228720 bytes of JavaScript with a pointer capture that is lost before it is reported
 // interrupting the jump, and at 3161 bytes of the turns entry, 2963 of the room stylesheet and 7965 of the service
 // worker, each less than 40 bytes under its budget; the four budgets raised in the same way.
+// Measured on 2026-12-31 at 23987 bytes of the rooms entry with the chat's memory of its own lines and the chat
+// switches and the list count told to a screen reader; its budget raised in the same way.
 export const DIST_BUDGETS = {
   JS_GZIP_BUDGET_BYTES: 228_800,
   COMPAT_JS_GZIP_BUDGET_BYTES: 258_100,
   LANGUAGE_GZIP_BUDGET_BYTES: 20_200,
-  ROOMS_ENTRY_GZIP_BUDGET_BYTES: 23_900,
+  ROOMS_ENTRY_GZIP_BUDGET_BYTES: 24_100,
   TURNS_ENTRY_GZIP_BUDGET_BYTES: 3_300,
   ROOMS_CSS_GZIP_BUDGET_BYTES: 3_100,
   TURNS_CSS_GZIP_BUDGET_BYTES: 1_400,
