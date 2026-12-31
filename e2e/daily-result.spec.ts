@@ -47,6 +47,9 @@ test("the replay and the table of the result lead back to it", async ({ page, tr
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null;
 
+/** A fall early on a big hill: the points with the most signs a result has. */
+const OWN_FALL = { distanceM: 130.25, points: -101.36, fell: true };
+
 /** The server's table of today with the player's own jump the longest, with a fall, as this test needs it. */
 function withOwnFall(api: Awaited<ReturnType<typeof apiWithJumps>>) {
   const send: typeof api.send = async (path, init) => {
@@ -56,7 +59,7 @@ function withOwnFall(api: Awaited<ReturnType<typeof apiWithJumps>>) {
     const rows = body["rows"];
     if (!Array.isArray(rows) || rows.length === 0 || !isRecord(rows[0])) return answer;
     const first = rows[0];
-    const own = { ...first, distanceM: 130.25, points: 100.86, fell: true, own: true };
+    const own = { ...first, ...OWN_FALL, own: true };
     const rest = rows.slice(1).flatMap((row) => (isRecord(row) ? [row] : []));
     return { ...answer, body: { ...body, rows: [own, ...rest] } };
   };
@@ -72,7 +75,7 @@ test("the result stands in one column under a computer's width, with the own jum
   const api = withOwnFall(await apiWithJumps([{ key: OTHER_PLAYER_KEY, name: "Jussi", startMs: dayMs }]));
   await serveChallenge(page, api);
   await page.route("**/api/challenge/jump", (route) =>
-    route.fulfill({ json: { distanceM: 130.25, points: 100.86, fell: true, place: 1, attemptsLeft: 2 } }),
+    route.fulfill({ json: { ...OWN_FALL, place: 1, attemptsLeft: 2 } }),
   );
   await openMenu(page);
   await keepChallenge(page, { key: OTHER_PLAYER_KEY, name: "Jussi", days: [day], pending: null });
@@ -84,7 +87,18 @@ test("the result stands in one column under a computer's width, with the own jum
   const own = page.locator(".challenge-own-row");
   await expect(own).toContainText("Jussi");
   await expect(own.locator(".challenge-distance")).toHaveText("130,25 m (upadek)");
+  // The attempts show the jump as the device measured it, which depends on the hill of the day: the widest row instead.
+  const attempt = page.locator(".challenge-attempts tbody tr").first().locator("td");
+  for (const [at, text] of ["3 naj\u00adlepsza", "285,25\u00a0m", "-101,36"].entries())
+    await attempt.nth(at).evaluate((cell, shown) => cell.replaceChildren(shown), text);
 
+  // A phone shows the table of the day on a screen of its own, so only the attempts are here.
+  for (const width of [320, 360, 375, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    expect(await layoutProblems(page), `layout at ${width} px`).toEqual([]);
+    const best = await page.locator(".challenge-best-distance").boundingBox();
+    expect(best?.height, `the best distance on one line at ${width} px`).toBeLessThanOrEqual(60);
+  }
   for (const width of [768, 1024, 1200]) {
     await page.setViewportSize({ width, height: 900 });
     expect(await layoutProblems(page), `layout at ${width} px`).toEqual([]);
