@@ -218,6 +218,8 @@ test("not saving a jump from a full shelf goes back to the hills list, and back 
   await expect(page.getByRole("heading", { name: "Nie ma już miejsca" })).toBeVisible();
   await press(button(page, UI_TEXT.replays.dontSave), traits);
   await expect(page.getByRole("heading", { name: TEXT.hillListTitle })).toBeVisible();
+  // The list shows before the game's own step back to it has landed.
+  await expect.poll(() => page.evaluate(() => history.state as unknown)).toEqual({ screen: "hills", depth: 1 });
   await page.goBack();
   await expect(page.getByRole("heading", { name: TEXT.menuHeading })).toBeVisible();
   await expect(jumpCanvas(page)).toHaveCount(0);

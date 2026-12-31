@@ -434,6 +434,7 @@ test("a new game from the resume screen of a game of turns opens the setup of tu
   await newGameInsteadOfTheKept(page, traits);
   await expect(startButton(page)).toBeVisible();
   // The setup was under the resume screen already: it does not stand there twice.
+  await expect.poll(() => page.evaluate(() => history.state as unknown)).toEqual({ screen: "turns-setup", depth: 2 });
   await page.goBack();
   await expect(page.getByRole("button", { name: pl.rooms.mode.turnsPick, exact: true })).toBeVisible();
 });
