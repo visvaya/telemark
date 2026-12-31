@@ -80,7 +80,7 @@ export const SAME_IN_LANGUAGES: Readonly<Record<string, readonly LanguageId[]>> 
   "menu.training": ["nb", "sl"],
   "nowPlaying.training": ["nb", "sl"],
   "pageTitle.jump": ["cs", "sk", "sl"],
-  "rooms.rules.contact": ["nb"],
+  "rooms.rules.contact": ["de", "nb", "sl"],
   "screenBar.event": ["cs", "sk"],
   "screenBar.record": ["cs", "sk", "sl"],
   "screenBar.nextEvent": ["cs", "sk"],

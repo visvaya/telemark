@@ -1,10 +1,9 @@
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import type { RoomLink } from "../../multiplayer/room-link";
 import { ROOMS_TEXT, UI_TEXT } from "../../text/ui-text";
 import { titlePlaceFor } from "../jump-picture";
 import { playerActivityText } from "./room-model";
 import { gateSaid, gateSecondsLeft, type LivePlateRow } from "./room-jump";
-import { useAfterPaint } from "./use-after-paint";
 import { useServerNow } from "./use-server-now";
 import { formatExactDistance } from "../number-text";
 import { roomName } from "./room-name";
@@ -57,6 +56,16 @@ function keepInPlace(plate: HTMLElement | null) {
     observer.disconnect();
     globalThis.removeEventListener("resize", place);
   };
+}
+
+/** False until the screen has been painted once: what a status says must come after the status itself. */
+function useAfterPaint(): boolean {
+  const [painted, setPainted] = useState(false);
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => setPainted(true));
+    return () => cancelAnimationFrame(frame);
+  }, []);
+  return painted;
 }
 
 /** The seconds left to start the jump, null once over or off the gate, and the words a screen reader is told. */
