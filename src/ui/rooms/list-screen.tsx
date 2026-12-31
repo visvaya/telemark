@@ -7,6 +7,7 @@ import { useEntryFocus } from "../use-entry-focus";
 import { roomListRows, type RoomListRow } from "./list-model";
 import { send } from "../send";
 import { NameWords } from "./name-words";
+import { SaidOnChange } from "./said-on-change";
 
 const T = () => ROOMS_TEXT;
 
@@ -160,24 +161,25 @@ export function ListScreen({ onOpen, onMake, onJoin, onBack, focusOnEntry }: Pro
   };
   const rows = state.kind === "ready" ? roomListRows(state.rooms) : [];
   const actions = { onRefresh: refresh, onMake, onJoin, onBack };
+  const count = state.kind === "ready" ? String(rows.length) : "";
+  const said = {
+    loading: T().list.loading,
+    error: T().list.error,
+    ready: rows.length === 0 ? T().list.empty : `${T().list.barName} ${count}`,
+  }[state.kind];
   return (
     <ScreenFrame
       title={UI_TEXT.menu.multiplayer}
       headingRef={headingRef}
-      bottom={{ name: T().list.barName, value: state.kind === "ready" ? String(rows.length) : "" }}
+      bottom={{ name: T().list.barName, value: count }}
     >
       <div className="rooms-stack">
         <h2 className="screen-subtitle">{T().mode.list}</h2>
-        {state.kind === "loading" && (
-          <p className="note" role="status">
-            {T().list.loading}
-          </p>
-        )}
+        <SaidOnChange text={said} />
+        {state.kind === "loading" && <p className="note">{T().list.loading}</p>}
         {state.kind === "error" && (
           <>
-            <p className="note error" role="status">
-              {T().list.error}
-            </p>
+            <p className="note error">{T().list.error}</p>
             <div className="rooms-actions rooms-list-actions">
               <button type="button" className="row pixel-button main-action" onClick={refresh}>
                 {T().list.refresh}

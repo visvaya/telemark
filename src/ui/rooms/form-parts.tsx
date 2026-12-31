@@ -39,7 +39,7 @@ export function FormButtons({ busy, submit, onBack }: { busy: boolean; submit: s
   );
 }
 
-/** The name field of a room form, with the way it marks a problem and names the line under it. */
+/** The name field of a room form, required unless `optional`, with the way it marks a problem and names its line. */
 export function PlayerNameField({
   label,
   value,
@@ -47,6 +47,7 @@ export function PlayerNameField({
   invalid,
   describedBy,
   onType,
+  optional = false,
 }: {
   label: string;
   value: string;
@@ -54,6 +55,7 @@ export function PlayerNameField({
   invalid: boolean;
   describedBy: string | undefined;
   onType: (text: string) => void;
+  optional?: boolean;
 }) {
   return (
     <NameEntry
@@ -61,6 +63,7 @@ export function PlayerNameField({
       label={label}
       value={value}
       aria-invalid={invalid}
+      aria-required={!optional}
       aria-describedby={describedBy}
       onType={onType}
     />

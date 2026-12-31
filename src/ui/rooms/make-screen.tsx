@@ -96,6 +96,7 @@ export function MakeScreen({ savedName, initialAccess, onMake, onBack, focusOnEn
           invalid={field === "room"}
           describedBy={field === "room" ? problemId : undefined}
           onType={typeRoomName}
+          optional
         />
         <AccessChoice value={access} onChange={setAccess} />
         <PlacesStepper

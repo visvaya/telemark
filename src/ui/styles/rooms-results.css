@@ -269,6 +269,7 @@
   }
   /* Out of sight and still a header, so that the screen reader counts as many as the cells. */
   .contest-table.rooms-table.rounds-2 thead .contest-jump-2 {
+    display: block;
     position: absolute;
     width: 1px;
     height: 1px;

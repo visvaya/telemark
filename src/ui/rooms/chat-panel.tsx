@@ -16,6 +16,7 @@ import {
 import { clampChatDraft, playerNameOf } from "./names";
 import { ownPlayerOf } from "./room-model";
 import { roomName } from "./room-name";
+import { SaidOnChange } from "./said-on-change";
 const T = () => ROOMS_TEXT.chat;
 
 interface Props {
@@ -58,6 +59,7 @@ export function ChatPanel({ view, chat, hidden, refusal, draft, onDraft, onSend,
   const keys = chatEntryKeys(entries);
   const own = ownPlayerOf(view);
   const blocked = chatBlocked(view, own);
+  const blockedNote = blocked === null ? "" : blocked === "chatOff" ? T().off : T().silenced;
   const submit = (event: SubmitEvent) => {
     event.preventDefault();
     const text = draft.trim();
@@ -107,11 +109,12 @@ export function ChatPanel({ view, chat, hidden, refusal, draft, onDraft, onSend,
           />
         </form>
       ) : (
-        <p className="note">{blocked === "chatOff" ? T().off : T().silenced}</p>
+        <p className="note">{blockedNote}</p>
       )}
       <button type="button" className="row pixel-button small-button rooms-chat-rules" onClick={onOpenRules}>
         {T().rules}
       </button>
+      <SaidOnChange text={blockedNote} />
       <div role="status">{refusal !== null && <p className="note error">{chatRefusalText(refusal)}</p>}</div>
     </div>
   );
