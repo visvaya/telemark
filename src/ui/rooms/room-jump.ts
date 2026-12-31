@@ -152,7 +152,8 @@ function planOutsideRound(view: RoomView, ownJump: OwnJump | null, own: RoomPlay
   }
   if (view.phase !== "between" && view.phase !== "finished") return room();
   if (ownScoreOf(own, ownJump.round) !== null) return room();
-  return room({ kind: "roundEnded" }, { kind: "notCounted" });
+  // A jump that lapsed on the gate was never sent, so only its time is over.
+  return ownJump.leftGate ? room({ kind: "roundEnded" }, { kind: "notCounted" }) : room({ kind: "timeOver" });
 }
 
 /** The plan while a round runs: who takes part, the hill, the score, the time left and the jump of this seed. */

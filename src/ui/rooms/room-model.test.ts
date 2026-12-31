@@ -34,7 +34,7 @@ describe("the room as its screen shows it", () => {
   it("hands over a player's name whole, with its number, for the screen to divide", () => {
     const long = "Konstantynopolit";
     expect(playerShownName(playerOf({ name: long, number: 1 }))).toBe(long);
-    expect(playerShownName(playerOf({ name: long, number: 2 }))).toBe(`${long} 2`);
+    expect(playerShownName(playerOf({ name: long, number: 2 }))).toBe(`${long} #2`);
     expect(playerShownName(playerOf({ name: long, number: 2 }))).not.toContain("\u00ad");
   });
 
@@ -160,14 +160,14 @@ describe("the room as its screen shows it", () => {
   it("keeps a newer access choice when the answer to an older one changes the room", () => {
     const same = { room: "hidden" as const, chosen: "hidden" as const };
     expect(settleAccessChoice(same, "hidden")).toBe(same);
+    // "open" was applied, then "hidden" chosen again before the reply arrived.
     expect(settleAccessChoice({ room: "hidden", chosen: "hidden" }, "open")).toEqual({
       room: "open",
-      chosen: "open",
+      chosen: "hidden",
     });
-    expect(settleAccessChoice({ room: "hidden", chosen: "open" }, "open")).toEqual({
-      room: "open",
-      chosen: "open",
-    });
+    // Nothing chosen, or the room shows what was chosen: the screen follows the room.
+    expect(settleAccessChoice({ room: "hidden", chosen: null }, "open")).toEqual({ room: "open", chosen: null });
+    expect(settleAccessChoice({ room: "hidden", chosen: "open" }, "open")).toEqual({ room: "open", chosen: null });
     expect(settleAccessChoice({ room: "hidden", chosen: "closed" }, "open")).toEqual({
       room: "open",
       chosen: "closed",

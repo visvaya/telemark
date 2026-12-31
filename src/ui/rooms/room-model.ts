@@ -113,15 +113,14 @@ export function refusalOnScreen(
   return refusal.reason === "removed" || refusal.reason === "banned" ? null : refusal;
 }
 
-/** What the settings screen chose to enter the room as, beside the access the view has shown so far. */
+/** The access chosen on the settings screen, null while it follows the room, beside the access the view showed. */
 export interface AccessChoiceState {
   readonly room: RoomAccess;
-  readonly chosen: RoomAccess;
+  readonly chosen: RoomAccess | null;
 }
 
-/** A newer access choice survives the answer to an older one: reset only when it equals the old or the new room value. */
+/** A newer access choice survives the answer to an older one: it is forgotten only once the room shows it. */
 export function settleAccessChoice(state: AccessChoiceState, room: RoomAccess): AccessChoiceState {
   if (state.room === room) return state;
-  const chosen = state.chosen === state.room || state.chosen === room ? room : state.chosen;
-  return { room, chosen };
+  return { room, chosen: state.chosen === room ? null : state.chosen };
 }

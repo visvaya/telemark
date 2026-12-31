@@ -55,7 +55,10 @@ export function PlayerScreen({ view, target, refusal, hidden, onBack, onHide, on
         <h2 className="screen-subtitle">
           <NameWords text={name} />
         </h2>
-        <p className="note">{`${playerStateText(target, view.phase)}${UI_TEXT.punctuation.sentenceEnd}`}</p>
+        <p
+          className="note"
+          role="status"
+        >{`${playerStateText(target, view.phase)}${UI_TEXT.punctuation.sentenceEnd}`}</p>
         <div className="rooms-actions">
           <button type="button" className="row pixel-button main-action" aria-label={hideLabel} onClick={onHide}>
             <span className="row-text">

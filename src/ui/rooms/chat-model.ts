@@ -80,10 +80,10 @@ export function chatEntryKeys(chat: readonly ChatEntry[]): readonly string[] {
   });
 }
 
-/** A chat line sent and not answered yet: its trimmed text, the own line before it and the socket generation it went on. */
+/** A chat line sent and not answered yet: its trimmed text, the own lines before it and the socket generation it went on. */
 export interface WaitingChat {
   readonly text: string;
-  readonly baseOwnKey: string | null;
+  readonly earlierKeys: ReadonlySet<string>;
   readonly generation: number;
 }
 
@@ -95,15 +95,13 @@ export interface ChatWait {
 
 const ownChatKey = (line: ChatLineMessage): string => `${line.id}:${line.number}:${line.nowMs}`;
 
-/** The key of the latest own chat line kept, or null when there is none. */
-export function latestOwnLineKey(ownLines: readonly ChatLineMessage[]): string | null {
-  const last = ownLines.at(-1);
-  return last === undefined ? null : ownChatKey(last);
-}
+/** The keys of the own chat lines seen before, with those kept now. */
+export const rememberOwnKeys = (seen: ReadonlySet<string>, ownLines: readonly ChatLineMessage[]): ReadonlySet<string> =>
+  new Set([...seen, ...ownLines.map(ownChatKey)]);
 
 /**
- * Decides what happens to a chat line that waits for its answer from the connection: an own line newer than the
- * one before it clears the field when the draft still says the sent text; a refusal ends the wait and keeps the
+ * Decides what happens to a chat line that waits for its answer from the connection: an own line that was not
+ * there before it was sent clears the field when the draft still says the sent text; a refusal ends the wait and keeps the
  * draft; a reconnect that brings no own line ends the wait with the draft kept, while an outage keeps waiting.
  * A stored line whose echo was lost and which the replayed history lacks (over 30 newer lines, a player already
  * dropped, a restarted server) stays in the field and can be sent again.
@@ -117,8 +115,7 @@ export function settleWaitingChat(
 ): ChatWait {
   if (waiting === null) return { waiting: null, draft };
   if (connection.phase !== "inRoom" || connection.socket !== "open") return { waiting, draft };
-  const ownKey = latestOwnLineKey(ownLines);
-  if (ownKey !== null && ownKey !== waiting.baseOwnKey) {
+  if (ownLines.some((line) => !waiting.earlierKeys.has(ownChatKey(line)))) {
     return { waiting: null, draft: draft.trim() === waiting.text ? "" : draft };
   }
   if (refusal !== null || connection.generation !== waiting.generation) return { waiting: null, draft };

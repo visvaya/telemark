@@ -16,7 +16,7 @@ import { ROOMS_TEXT, UI_TEXT } from "../../text/ui-text";
 import { ScreenFrame } from "../screen-frame";
 import { useEntryFocus } from "../use-entry-focus";
 import { useLatest } from "../use-latest";
-import { latestOwnLineKey, settleWaitingChat, type WaitingChat } from "./chat-model";
+import { rememberOwnKeys, settleWaitingChat, type WaitingChat } from "./chat-model";
 import { EndScreen } from "./end-screen";
 import { PlayerScreen } from "./player-screen";
 import { QuestionScreen } from "./question-screen";
@@ -103,22 +103,20 @@ function useRoomChat(link: RoomLink, state: RoomConnectionState) {
   const [draft, setDraft] = useState("");
   const latestDraft = useLatest(draft);
   const pending = useRef<WaitingChat | null>(null);
+  // Every own line seen so far: notices push old ones out, and a reconnect replays them.
+  const seenKeys = useRef<ReadonlySet<string>>(new Set());
   useEffect(() => {
-    const result = settleWaitingChat(
-      pending.current,
-      state,
-      ownChatLines(state),
-      state.chatRefusal,
-      latestDraft.current,
-    );
+    const lines = ownChatLines(state);
+    const result = settleWaitingChat(pending.current, state, lines, state.chatRefusal, latestDraft.current);
+    seenKeys.current = rememberOwnKeys(seenKeys.current, lines);
     pending.current = result.waiting;
     if (result.draft !== latestDraft.current) setDraft(result.draft);
   }, [state, latestDraft]);
   const sendNow = (text: string) => {
     if (pending.current !== null) return;
-    const baseOwnKey = latestOwnLineKey(ownChatLines(state));
+    const earlierKeys = rememberOwnKeys(seenKeys.current, ownChatLines(state));
     if (!link.chat(text)) return;
-    pending.current = { text, baseOwnKey, generation: state.generation };
+    pending.current = { text, earlierKeys, generation: state.generation };
   };
   return { draft, setDraft, sendNow };
 }
@@ -522,8 +520,10 @@ export function RoomRoute(props: Props) {
 
   useEffect(() => {
     if (view === null) return;
-    setSubview((now) => settleSubview(previousView.current, view, now));
+    // Read now: React may run the update later, after the ref holds the new view.
+    const previous = previousView.current;
     previousView.current = view;
+    setSubview((now) => settleSubview(previous, view, now));
   }, [view]);
   useEffect(() => {
     if (view !== null) rememberRoomHill(view.hillId);

@@ -19,7 +19,6 @@ import {
 } from "./room-jump";
 import { holdTyping } from "./hold-typing";
 import { LivePlate, RoomJumpExit } from "./room-jump-view";
-import { playerShownName } from "./room-model";
 
 interface Options {
   link: RoomLink;
@@ -59,6 +58,9 @@ const markGate = (now: OwnJump | null, plan: JumpPlan): OwnJump | null => {
   return same === null ? now : { ...same, leftGate: true };
 };
 
+/** The player's own name in the picture, whose letters have no "#"; there nobody else's name stands beside it. */
+const pictureName = ({ name, number }: RoomPlayerView): string => (number > 1 ? `${name} ${number}` : name);
+
 /** The view the jump screen of the room gets: its hooks, the player's name, the menu exit and the plate. */
 function jumpViewOf(
   plan: RoomJumpPlan,
@@ -71,7 +73,7 @@ function jumpViewOf(
   if (plan.screen !== "jump" || hooks === null) return null;
   return {
     hooks,
-    name: ownPlayer === null ? "" : playerShownName(ownPlayer),
+    name: ownPlayer === null ? "" : pictureName(ownPlayer),
     onDone: () => setOwnJump((now) => markDone(now, plan)),
     nowPlaying: `${ROOMS_TEXT.mode.subtitle}: ${UI_TEXT.hillLabel(plan.hill.name, plan.hill.kPointM)}`,
     exit: <RoomJumpExit onLeave={requestLeave} />,

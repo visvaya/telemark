@@ -127,6 +127,8 @@ describe("which screen follows a room view", () => {
       ),
     };
     expect(roomJumpPlan(scored, done)).toEqual({ screen: "room", notices: [] });
+    const lapsed = own({ done: true });
+    expect(roomJumpPlan(between, lapsed)).toEqual({ screen: "room", notices: [{ kind: "timeOver" }] });
   });
 
   it("goes to the room once scored and gone on and never starts the same seed twice", () => {

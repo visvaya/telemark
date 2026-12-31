@@ -22,7 +22,7 @@ export function NamePromptScreen({
   const headingRef = useRef<HTMLHeadingElement>(null);
   const onScreen = useOnScreen();
   const problemId = useId();
-  const { name, nameRef, problem, problemText, problemRef, say, typeName, checkedName } = useNameField(savedName);
+  const { name, nameRef, field, problemText, problemRef, say, typeName, checkedName } = useNameField(savedName);
   const [busy, setBusy] = useState(false);
   useEntryFocus(headingRef, focusOnEntry);
   const submit = async (event: SubmitEvent) => {
@@ -44,8 +44,8 @@ export function NamePromptScreen({
           inputRef={nameRef}
           label={T().yourName}
           value={name}
-          invalid={problem !== null}
-          describedBy={problem === null ? undefined : problemId}
+          invalid={field === "name"}
+          describedBy={field === "name" ? problemId : undefined}
           onType={typeName}
         />
         <FormProblem id={problemId} text={problemText} noteRef={problemRef} />

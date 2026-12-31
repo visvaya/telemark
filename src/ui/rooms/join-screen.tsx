@@ -94,6 +94,7 @@ export function JoinScreen({ initialCode, linkSeq, savedName, onJoin, onBack, fo
             autoCorrect="off"
             autoComplete="off"
             autoCapitalize="characters"
+            aria-required="true"
             aria-invalid={problem?.field === "code"}
             aria-describedby={problem?.field === "code" ? problemId : undefined}
             onChange={(event) => {
