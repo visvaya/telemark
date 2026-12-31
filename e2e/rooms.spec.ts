@@ -20,6 +20,8 @@ test.use({ expectedProblems: /Failed to load resource: (the server responded wit
 async function stubClipboard(page: Page): Promise<void> {
   await page.evaluate(() => {
     Reflect.set(globalThis, "__copied", null);
+    // The button copies only where the system cannot share, which Edge on Windows can.
+    Object.defineProperty(navigator, "share", { configurable: true, value: undefined });
     Object.defineProperty(navigator, "clipboard", {
       configurable: true,
       value: {
