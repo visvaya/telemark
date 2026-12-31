@@ -2,11 +2,14 @@ import type { HillChoice } from "../game/hill-choice";
 import type { OfflineState } from "../pwa/offline-state";
 import type { RecordSave } from "../render/jump-view";
 import type { SaveData, Settings } from "../storage/save-data";
+import { UI_TEXT } from "../text/ui-text";
 import { ChallengeScreen } from "./challenge-screen";
+import { ChallengeExit, useChallengeStage, type JumpView } from "./challenge-exit";
 import type { ReplaySource, JumpRecording } from "./jump-replay";
 import type { JumpResult } from "./jump-round";
 import type { FinishedJump } from "./jump-runs";
-import { JumpScreen, type BackAction } from "./jump-screen";
+import { JumpScreen } from "./jump-screen";
+import type { BackAction } from "./back-action";
 import type { Challenge, ChallengeJumpRef } from "./use-challenge";
 import type { UpdateControls } from "./use-offline-state";
 import type { KeepOutcome } from "./use-replay-shelf";
@@ -39,6 +42,50 @@ interface Props {
   setEscapeAction: (action: BackAction | null) => void;
 }
 
+type ChallengeJumpScreen = Extract<ChallengeRouteScreen, { kind: "challenge-jump" }>;
+
+/** One attempt of the daily challenge: its jump screen and what leaving it costs. */
+function ChallengeJump(props: Props & { screen: ChallengeJumpScreen }) {
+  const { screen, challenge, save, recordSave, onSettings, onFinished, keepJump, show, navigated } = props;
+  const { hill, jump } = screen;
+  const done = () => show({ kind: "challenge" });
+  const jumpHooks = challenge.jumpHooks(jump, done);
+  const run = useChallengeStage({ hooks: jumpHooks });
+  const view: JumpView = {
+    hooks: run.hooks,
+    name: jump.name,
+    onDone: done,
+    nowPlaying: UI_TEXT.nowPlaying.challenge(UI_TEXT.hillLabel(hill.name, hill.kPointM)),
+    exit: <ChallengeExit stage={run.stage} onDone={done} />,
+  };
+  return (
+    <JumpScreen
+      hill={hill}
+      record={save.records[hill.id]}
+      recordSave={recordSave}
+      settings={save.settings}
+      onSettings={onSettings}
+      // The jump counts for the hill record on this device under the name it has in the table.
+      onFinished={(result, recording) => onFinished(hill, result, recording, jump.name)}
+      onKeepJump={(kept) => keepJump(hill, kept)}
+      hills={[]}
+      records={save.records}
+      onPickHill={() => undefined}
+      onExit={done}
+      onOpenReplays={() => undefined}
+      focusOnEntry={navigated}
+      diagnostics={props.diagnostics}
+      openingReplay={null}
+      openingNote=""
+      recordGhost={null}
+      offline={props.offline}
+      view={view}
+      sounds={props.sounds}
+      setEscapeAction={props.setEscapeAction}
+    />
+  );
+}
+
 export function ChallengeRoute(props: Props) {
   const { screen, challenge, save, show } = props;
   if (screen.kind === "challenge") {
@@ -61,33 +108,5 @@ export function ChallengeRoute(props: Props) {
       />
     );
   }
-  const { hill, jump } = screen;
-  const done = () => show({ kind: "challenge" });
-  return (
-    <JumpScreen
-      key={jump.attempt}
-      hill={hill}
-      record={save.records[hill.id]}
-      recordSave={props.recordSave}
-      settings={save.settings}
-      onSettings={props.onSettings}
-      // The jump counts for the hill record on this device under the name it has in the table.
-      onFinished={(result, recording) => props.onFinished(hill, result, recording, jump.name)}
-      onKeepJump={(kept) => props.keepJump(hill, kept)}
-      hills={[]}
-      records={save.records}
-      onPickHill={() => undefined}
-      onExit={done}
-      onOpenReplays={() => undefined}
-      focusOnEntry={props.navigated}
-      diagnostics={props.diagnostics}
-      openingReplay={null}
-      openingNote=""
-      recordGhost={null}
-      offline={props.offline}
-      challenge={{ hooks: challenge.jumpHooks(jump, done), name: jump.name, onDone: done }}
-      sounds={props.sounds}
-      setEscapeAction={props.setEscapeAction}
-    />
-  );
+  return <ChallengeJump key={screen.jump.attempt} {...props} screen={screen} />;
 }

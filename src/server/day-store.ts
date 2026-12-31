@@ -30,11 +30,23 @@ export interface JumpToRecord {
 }
 
 /**
- * Bounds what a flood of made-up players can write in a day: an attempt writes at most 7 rows, from its start to its
- * place in the table, up to 5 more when its player deletes it, and 2 on the next day when it goes without a jump. The
- * host allows 100 000 a day on its free plan. An open attempt started again writes 2 on top, and so does a change of
- * the name; only the limit of starts holds them back. That limit (START_LIMIT in deploy/wrangler.jsonc) has to leave
- * room in a day for others.
+ * Rows an attempt writes in its own day, from its start to its place in the table.
+ * @internal Exported for tests; the game does not import it.
+ */
+export const ATTEMPT_ROWS = 7;
+/**
+ * Rows an attempt without a jump writes on the next day, when its empty row is dropped.
+ * @internal Exported for tests; the game does not import it.
+ */
+export const ATTEMPT_LEFTOVER_ROWS = 2;
+
+/**
+ * Bounds what a flood of made-up players can write in a day: an attempt writes at most ATTEMPT_ROWS rows in its own
+ * day and ATTEMPT_LEFTOVER_ROWS on the next day when it goes without a jump. The host allows 100 000 a day on its
+ * free plan, shared with the rooms; a test sums the attempts of a day, their leftovers, the rooms' allowance and the
+ * deletion of its day's rows under that limit. The sum leaves out up to 5 more rows when a player deletes an attempt,
+ * 2 when an open attempt is started again, and 2 when a player changes the name; only the limit of starts holds them
+ * back. That limit (START_LIMIT in deploy/wrangler.jsonc) has to leave room in a day for others.
  * @internal Exported for tests; the game does not import it.
  */
 export const MAX_ATTEMPTS_PER_DAY = 7000;

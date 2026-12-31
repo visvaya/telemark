@@ -167,9 +167,12 @@ import { isReportSenderFile } from "./error-reports.mjs";
 // Measured on 2026-12-30 at 252202 bytes of the compatibility bundle built with Vite 8.4.5 and its legacy plugin
 // 8.2.7, with the code of the game unchanged; its budget raised in the same way. The JavaScript of the same build came
 // to 223002 bytes; its budget lowered to match.
+// Measured on 2026-12-31 at 223606 bytes of JavaScript and 252800 bytes of the compatibility bundle with the jump
+// screen and the shared parts of the screens opened to jumps and rows of other kinds, and the save keeping the setup
+// of turns; both budgets raised in the same way.
 export const DIST_BUDGETS = {
-  JS_GZIP_BUDGET_BYTES: 223_100,
-  COMPAT_JS_GZIP_BUDGET_BYTES: 252_300,
+  JS_GZIP_BUDGET_BYTES: 223_700,
+  COMPAT_JS_GZIP_BUDGET_BYTES: 252_900,
   LANGUAGE_GZIP_BUDGET_BYTES: 19_500,
   REPORT_SENDER_GZIP_BUDGET_BYTES: 21_000,
   CSS_GZIP_BUDGET_BYTES: 40_500,

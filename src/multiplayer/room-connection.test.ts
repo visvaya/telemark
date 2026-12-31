@@ -10,12 +10,14 @@ import {
   reduceRoomConnection,
   serverNowMs,
   startRoomConnection,
+  type RoomCommand,
   type RoomConnectionEvent,
   type RoomConnectionState,
   type RoomEffect,
   type RoomStep,
 } from "./room-connection";
 import type { RoomPlayerView, RoomView } from "./room-protocol";
+import { viewOf } from "./test-support/room-views";
 import { ROOM } from "./room-rules";
 import { PING_TEXT as SERVER_PING_TEXT, ROOM_CLOSE_CODES } from "../server/room-session";
 
@@ -28,50 +30,6 @@ const event = (type: "socketOpen" | "timer" | "retry" | "close", nowMs: number, 
   if (type === "retry") return { type, nowMs, random };
   return { type: "close", nowMs, random };
 };
-
-function playerOf(overrides: Partial<RoomPlayerView> = {}): RoomPlayerView {
-  return {
-    id: "p1",
-    name: "Ala",
-    number: 1,
-    host: true,
-    ready: false,
-    connected: true,
-    joinsFromRound: 1,
-    phase: null,
-    scores: [null, null],
-    totalPoints: 0,
-    place: null,
-    own: true,
-    silenced: false,
-    ...overrides,
-  };
-}
-
-function viewOf(overrides: Partial<RoomView> = {}, own: Partial<RoomPlayerView> = {}): RoomView {
-  return {
-    code: CODE,
-    access: "hidden",
-    name: null,
-    places: 8,
-    chatOn: true,
-    listId: null,
-    phase: "lobby",
-    round: 0,
-    hillId: "own-15",
-    hostId: "p1",
-    leaderUntilMs: null,
-    nextRoundAtMs: null,
-    banned: [],
-    seed: null,
-    roundStartsAtMs: null,
-    roundEndsAtMs: null,
-    nowMs: 0,
-    ended: false,
-    players: [playerOf(own)],
-    ...overrides,
-  };
-}
 
 const roundView = (seed = 7, overrides: Partial<RoomView> = {}, own: Partial<RoomPlayerView> = {}): RoomView =>
   viewOf({ phase: "round", round: 1, seed, roundStartsAtMs: 0, roundEndsAtMs: ROOM.ROUND_MS, ...overrides }, own);
@@ -95,6 +53,13 @@ function withView(view: RoomView = viewOf(), openAt = 0, viewAt = 0): RoomConnec
   const opened = openState(openAt);
   return reduceRoomConnection(opened.state, viewMessage({ ...view, nowMs: view.nowMs || viewAt }, viewAt)).state;
 }
+
+const commandEvent = (message: RoomCommand, nowMs: number): RoomConnectionEvent => ({
+  type: "command",
+  message,
+  nowMs,
+  random: 0,
+});
 
 const sendsOf = (effects: readonly RoomEffect[]): string[] =>
   effects.flatMap((effect) => (effect.type === "send" ? [effect.text] : []));
@@ -450,13 +415,41 @@ describe("a refused hello and a refused command", () => {
     },
   );
 
-  it("ignores a refusal that is not of chat while in the room", () => {
+  it("keeps a refusal that is not of chat apart, until the player asks for something else", () => {
     const state = withView(viewOf(), 0, 0);
     const withRefusal = reduceRoomConnection(state, refusedMessage("chatOff", 100)).state;
-    const ignored = reduceRoomConnection(withRefusal, refusedMessage("notHost", 200));
-    expect(ignored.state.phase).toBe("inRoom");
-    expect(ignored.state.chatRefusal).toBe("chatOff");
-    expect(ignored.effects).toEqual([]);
+    const refused = reduceRoomConnection(withRefusal, refusedMessage("tooOften", 200));
+    expect(refused.state.phase).toBe("inRoom");
+    expect(refused.state.chatRefusal).toBe("chatOff");
+    expect(refused.state.refusal).toEqual({ reason: "tooOften" });
+    expect(refused.effects).toEqual([]);
+
+    const viewed = reduceRoomConnection(refused.state, viewMessage(viewOf(), 300)).state;
+    const chatted = reduceRoomConnection(viewed, commandEvent({ type: "chat", text: "Hi" }, 400)).state;
+    expect(chatted.refusal).toEqual({ reason: "tooOften" });
+    expect(chatted.chatRefusal).toBeNull();
+    const refusedAgain = reduceRoomConnection(chatted, refusedMessage("silenced", 450)).state;
+    const asked = reduceRoomConnection(refusedAgain, commandEvent({ type: "places", places: 4 }, 500)).state;
+    expect(asked.refusal).toBeNull();
+    expect(asked.chatRefusal).toBe("silenced");
+  });
+
+  it("clears the chat refusal when a chat line is sent, so the same refusal is new again", () => {
+    const state = withView(viewOf(), 0, 0);
+    const refused = reduceRoomConnection(state, refusedMessage("chatTooFast", 100)).state;
+    expect(refused.chatRefusal).toBe("chatTooFast");
+    const sent = reduceRoomConnection(refused, commandEvent({ type: "chat", text: "Hi" }, 200));
+    expect(sent.state.chatRefusal).toBeNull();
+    expect(messagesOf(sent.effects)).toEqual([{ type: "chat", text: "Hi" }]);
+    const again = reduceRoomConnection(sent.state, refusedMessage("chatTooFast", 300)).state;
+    expect(again.chatRefusal).toBe("chatTooFast");
+    expect(again).not.toBe(sent.state);
+  });
+
+  it("tells the same refusal twice as two refusals", () => {
+    const first = reduceRoomConnection(withView(), refusedMessage("tooOften", 100)).state;
+    const second = reduceRoomConnection(first, refusedMessage("tooOften", 200)).state;
+    expect(second.refusal).not.toBe(first.refusal);
   });
 });
 
@@ -748,6 +741,7 @@ describe("the room's chat and events", () => {
       messageEvent(JSON.stringify({ type: "chat", id: "p2", name: "Ola", number: 1, nowMs: 10, text: "Hi" }), 10),
     ).state;
     state = reduceRoomConnection(state, refusedMessage("silenced", 20)).state;
+    state = reduceRoomConnection(state, refusedMessage("tooOften", 25)).state;
 
     const changed = reduceRoomConnection(state, { type: "changeRoom", target: "GHJKMN", nowMs: 100, random: 0 });
     expect(changed.state.phase).toBe("connecting");
@@ -755,6 +749,7 @@ describe("the room's chat and events", () => {
     expect(changed.state.view).toBeNull();
     expect(changed.state.chat).toEqual([]);
     expect(changed.state.chatRefusal).toBeNull();
+    expect(changed.state.refusal).toBeNull();
     expect(changed.state.clockOffsetMs).toBe(0);
     expect(changed.effects[0]).toEqual({ type: "close" });
     expect(openPaths(changed.effects)).toEqual(["/api/rooms/GHJKMN"]);
@@ -766,6 +761,7 @@ describe("the room's chat and events", () => {
     expect(closed.state.reason).toBe("closed");
     expect(closed.state.chat).toEqual([]);
     expect(closed.state.chatRefusal).toBeNull();
+    expect(closed.state.refusal).toBeNull();
     expect(hasType(closed.effects, "close")).toBe(true);
     expect(timerOf(closed.effects)).toBe(null);
   });
@@ -800,5 +796,79 @@ describe("the room's chat and events", () => {
     const state = withView(viewOf(), 0, 0);
     const ended = reduceRoomConnection(state, { type: "socketClosed", code: 4008, nowMs: 10, random: 0 }).state;
     expect(reduceRoomConnection(ended, viewMessage(viewOf(), 20)).state).toBe(ended);
+  });
+});
+
+const reconnectingAt = (state: RoomConnectionState): RoomConnectionState =>
+  reduceRoomConnection(state, { type: "socketClosed", code: 4007, nowMs: 50, random: 0 }).state;
+
+const reopenedAt = (state: RoomConnectionState, view: RoomView): RoomStep => {
+  const waiting = reduceRoomConnection(state, event("timer", 550));
+  const opened = reduceRoomConnection(waiting.state, event("socketOpen", 550));
+  return reduceRoomConnection(opened.state, viewMessage(view, 560));
+};
+
+describe("a jump or a flight phase kept while the socket is not open", () => {
+  it("keeps a jump made while reconnecting and sends it once on the next view of the same round", () => {
+    const state = reconnectingAt(withView(roundView(7), 0, 0));
+    const kept = reduceRoomConnection(state, commandEvent({ type: "jump", round: 1, inputs: "2:one" }, 100));
+    expect(messagesOf(kept.effects)).toEqual([]);
+    expect(kept.state.pendingJump).toMatchObject({ round: 1, seed: 7, inputs: "2:one" });
+
+    const returned = reopenedAt(kept.state, roundView(7, { nowMs: 560 }));
+    expect(messagesOf(returned.effects)).toEqual([{ type: "jump", round: 1, inputs: "2:one" }]);
+    expect(returned.state.pendingJump).not.toBeNull();
+
+    const again = reduceRoomConnection(returned.state, viewMessage(roundView(7, { nowMs: 570 }), 570));
+    expect(messagesOf(again.effects)).toEqual([]);
+  });
+
+  it("keeps a flight phase made while reconnecting and sends it once on the next view of the same round", () => {
+    const state = reconnectingAt(withView(roundView(7), 0, 0));
+    const kept = reduceRoomConnection(state, commandEvent({ type: "phase", phase: "flying", round: 1 }, 100));
+    expect(messagesOf(kept.effects)).toEqual([]);
+    expect(kept.state.lastPhase).toMatchObject({ phase: "flying", round: 1, seed: 7 });
+
+    const returned = reopenedAt(kept.state, roundView(7, { nowMs: 560 }));
+    expect(messagesOf(returned.effects)).toEqual([{ type: "phase", phase: "flying", round: 1 }]);
+    const again = reduceRoomConnection(returned.state, viewMessage(roundView(7, { nowMs: 570 }), 570));
+    expect(messagesOf(again.effects)).toEqual([]);
+  });
+
+  it("drops a kept jump when the round ended before the return", () => {
+    const state = reconnectingAt(withView(roundView(7), 0, 0));
+    const kept = reduceRoomConnection(state, commandEvent({ type: "jump", round: 1, inputs: "2:one" }, 100));
+    const ended = reopenedAt(kept.state, viewOf({ phase: "between", round: 1, nowMs: 560 }));
+    expect(messagesOf(ended.effects)).toEqual([]);
+    expect(ended.state.pendingJump).toBeNull();
+  });
+
+  it("drops a kept jump when a new round with another seed arrives", () => {
+    const state = reconnectingAt(withView(roundView(7), 0, 0));
+    const kept = reduceRoomConnection(state, commandEvent({ type: "jump", round: 1, inputs: "2:one" }, 100));
+    const next = reopenedAt(kept.state, roundView(9, { round: 2, nowMs: 560 }));
+    expect(messagesOf(next.effects)).toEqual([]);
+    expect(next.state.pendingJump).toBeNull();
+  });
+
+  it("still drops every other command while reconnecting", () => {
+    const state = reconnectingAt(withView(roundView(7), 0, 0));
+    for (const message of [
+      { type: "ready", ready: true },
+      { type: "chat", text: "Hi" },
+      { type: "leave" },
+      { type: "start" },
+    ] as const) {
+      const dropped = reduceRoomConnection(state, commandEvent(message, 100));
+      expect(dropped.state).toBe(state);
+      expect(dropped.effects).toEqual([]);
+    }
+  });
+
+  it("drops a jump for a round that is not the view's while reconnecting", () => {
+    const state = reconnectingAt(withView(roundView(7), 0, 0));
+    const dropped = reduceRoomConnection(state, commandEvent({ type: "jump", round: 2, inputs: "2:one" }, 100));
+    expect(dropped.state).toBe(state);
+    expect(dropped.effects).toEqual([]);
   });
 });

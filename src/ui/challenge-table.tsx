@@ -9,7 +9,7 @@ import { challengeReplay, type ChallengeReplay } from "./challenge-replay";
 import { FoldHeading } from "./fold-heading";
 import { formatDistance, formatPoints } from "./number-text";
 import { typeset } from "./typeset";
-import { send } from "./use-challenge";
+import { send } from "./send";
 import { useOnScreen } from "./use-on-screen";
 
 const T = () => UI_TEXT.challenge;

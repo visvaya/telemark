@@ -19,7 +19,7 @@ import { toggleFold } from "./folds";
 import type { ChallengeReplay } from "./challenge-replay";
 import { ChallengeTable, ChallengeTableRows, resultText } from "./challenge-table";
 import { NameEntry } from "./name-entry";
-import { UpdateNotice } from "./offline-notice";
+import { NewerReleaseNotice } from "./offline-notice";
 import { typeset } from "./typeset";
 import { lastOn, useDayTable, type Challenge, type StartFailure } from "./use-challenge";
 import { ScreenFrame } from "./screen-frame";
@@ -44,16 +44,12 @@ interface Props {
 
 /** The game is older than the challenge: said, with the newer release looked for and offered as the menu does. */
 function GameTooOld({ offline, ref }: { offline: OfflineSupportView; ref?: Ref<HTMLParagraphElement> }) {
-  const look = useEffectEvent(() => void offline.updates?.checkNow());
-  useEffect(() => {
-    look();
-  }, []);
   return (
     <>
       <p className="note error" tabIndex={-1} ref={ref}>
         {T().errors.otherRevision}
       </p>
-      <UpdateNotice state={offline.state} updates={offline.updates} />
+      <NewerReleaseNotice offline={offline} />
     </>
   );
 }

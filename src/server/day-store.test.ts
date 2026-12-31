@@ -6,7 +6,7 @@ import { hillOfDay } from "../challenge/challenge-day";
 import { CHALLENGE, CHALLENGE_REVISION } from "../challenge/challenge-rules";
 import { pilotJump } from "../challenge/test-support/pilot-jump";
 import { encodeInputs } from "../storage/input-codec";
-import { MAX_ATTEMPTS_PER_DAY } from "./day-store";
+import { ATTEMPT_LEFTOVER_ROWS, ATTEMPT_ROWS, MAX_ATTEMPTS_PER_DAY } from "./day-store";
 import { putJump, type Sql } from "./day-table";
 import { memoryDay, TEST_SEED } from "./test-support/memory-day";
 
@@ -134,6 +134,29 @@ describe("a day of the challenge", () => {
     const startsPerDay = Number(limit) * (DAY_MS / MINUTE_MS);
     expect(startsPerDay).toBeGreaterThan(0);
     expect(startsPerDay).toBeLessThan(MAX_ATTEMPTS_PER_DAY);
+  });
+
+  it("writes no more rows for an attempt than its constants allow", () => {
+    const { store, database } = openDay();
+    // Another attempt opens the day and fills the table first, so neither its rows nor the day's are counted here.
+    store.issue("z", "1", CHALLENGE_REVISION, NOON_MS);
+    store.use("z", "1", NOON_MS);
+    store.record({ player: "z", attempt: "1", name: "Z", inputs: jumpNumber(0).inputs }, NOON_MS + MINUTE_MS);
+    const changes = () => Number(database.prepare("SELECT total_changes() AS n").get()?.["n"]);
+    const beforeAttempt = changes();
+    store.issue("a", "1", CHALLENGE_REVISION, NOON_MS);
+    store.use("a", "1", NOON_MS);
+    store.record({ player: "a", attempt: "1", name: "A", inputs: jumpNumber(0).inputs }, NOON_MS + MINUTE_MS);
+    // total_changes() counts rows alone; the host also counts the entries written to UNIQUE (player, attempt) for
+    // the start and to best_order for the place in the table.
+    const attemptIndexEntries = 2;
+    expect(changes() - beforeAttempt + attemptIndexEntries).toBe(ATTEMPT_ROWS);
+    store.issue("b", "1", CHALLENGE_REVISION, NOON_MS);
+    const beforeLeftover = changes();
+    store.dropEmptyAttempts();
+    // Deleting the empty attempt also deletes its entry in UNIQUE (player, attempt).
+    const leftoverIndexEntries = 1;
+    expect(changes() - beforeLeftover + leftoverIndexEntries).toBe(ATTEMPT_LEFTOVER_ROWS);
   });
 
   it("counts a jump that is sent, also when its use was never told", () => {

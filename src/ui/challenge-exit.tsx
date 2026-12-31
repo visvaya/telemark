@@ -1,33 +1,40 @@
-import { useId, useState } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { UI_TEXT } from "../text/ui-text";
-import type { ChallengeHooks } from "./challenge-run";
+import type { JumpHooks } from "./challenge-run";
 
-/** A jump of the daily challenge on the jump screen: what its run tells, under whose name, and the way back. */
-export interface ChallengeJumpView {
-  hooks: ChallengeHooks;
+/**
+ * A jump whose view brings its own hooks, the name on the picture, the way on after it, the text of what is
+ * playing, the way out in the menu and a node drawn over the picture.
+ */
+export interface JumpView {
+  hooks: JumpHooks;
   name: string;
   onDone: () => void;
+  /** The text the system shows as playing. */
+  nowPlaying: string;
+  /** The way out shown in the menu. */
+  exit: ReactNode;
+  /** A node drawn over the picture; absent for none. */
+  overlay?: ReactNode;
 }
 
 /** Whether leaving the jump now still costs nothing, costs the attempt, or comes after its result. */
 type Stage = "free" | "used" | "scored";
 
 /** The hooks of the jump, watched for what leaving it would cost. */
-export function useChallengeStage(view: ChallengeJumpView | undefined) {
+export function useChallengeStage(view: { hooks: JumpHooks }) {
   const [stage, setStage] = useState<Stage>("free");
-  const hooks: ChallengeHooks | null = view
-    ? {
-        ...view.hooks,
-        onUsed: () => {
-          setStage("used");
-          view.hooks.onUsed();
-        },
-        onScored: (result, inputs) => {
-          setStage("scored");
-          view.hooks.onScored(result, inputs);
-        },
-      }
-    : null;
+  const hooks: JumpHooks = {
+    ...view.hooks,
+    onUsed: () => {
+      setStage("used");
+      view.hooks.onUsed();
+    },
+    onScored: (result, inputs) => {
+      setStage("scored");
+      view.hooks.onScored(result, inputs);
+    },
+  };
   return { stage, hooks };
 }
 

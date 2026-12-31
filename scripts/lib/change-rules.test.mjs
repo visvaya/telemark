@@ -31,6 +31,9 @@ test("game code, the page, the build setup and the Lighthouse config need the br
     "vite.config.ts",
     "lighthouserc.yml",
     ".github/actions/built-package/action.yml",
+    "deploy/wrangler.jsonc",
+    "src/ui/rooms/room-screen.tsx",
+    "e2e/two-players.rooms.ts",
   ]) {
     assert.equal(pr([path]).browserTests, true, path);
   }

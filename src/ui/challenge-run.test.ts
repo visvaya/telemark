@@ -1,12 +1,12 @@
 import { describe, expect, it, vi } from "vitest";
 import { OWN_HILLS } from "../game/hill-choice";
 import { START_MIN_FRAME } from "../sim/jump-logic";
-import { jumpKind, type ChallengeHooks } from "./challenge-run";
+import { jumpKind, type JumpHooks } from "./challenge-run";
 
 const IDLE = { left: false, right: false, dy: 0 };
 const START = { left: true, right: false, dy: 0 };
 
-const hooksWith = (given: Partial<ChallengeHooks>): ChallengeHooks => ({
+const hooksWith = (given: Partial<JumpHooks>): JumpHooks => ({
   seed: 77,
   nowMs: () => 0,
   lastStartMs: 1000,

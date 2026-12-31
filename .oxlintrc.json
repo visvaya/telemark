@@ -148,8 +148,11 @@
       "files": [
         "src/ui/challenge-table.tsx",
         "src/ui/competition-screen.tsx",
+        "src/ui/contest-cells.tsx",
         "src/ui/contest-parts.tsx",
-        "src/ui/cup-screens.tsx"
+        "src/ui/cup-screens.tsx",
+        "src/ui/rooms/room-table.tsx",
+        "src/ui/turns/turns-entry.tsx"
       ],
       "rules": {
         "jsx-a11y/no-redundant-roles": "off",
@@ -162,6 +165,25 @@
       "files": ["src/text/locales/**"],
       "rules": {
         "max-lines": "off"
+      }
+    },
+    {
+      // A language's room texts are a chunk of its own, fetched when the rooms open; only the loader imports
+      // one, and it does so dynamically. Tests and src/text read the catalogs directly.
+      "files": ["src/**"],
+      "excludeFiles": ["src/text/**", "src/ui/rooms-loading.ts", "**/*.test.ts", "**/*.test.tsx", "**/test-support/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["**/text/rooms/*"],
+                "message": "Load the room texts through loadRoomsTexts in src/ui/rooms-loading.ts: each language is a chunk fetched when the rooms open."
+              }
+            ]
+          }
+        ]
       }
     },
     {
@@ -234,6 +256,10 @@
                   "react-dom"
                 ],
                 "message": "The simulation is self-contained: pass the value in from the caller instead of importing it."
+              },
+              {
+                "group": ["**/text/rooms/*"],
+                "message": "Load the room texts through loadRoomsTexts in src/ui/rooms-loading.ts: each language is a chunk fetched when the rooms open."
               }
             ]
           }
@@ -333,6 +359,10 @@
               {
                 "group": ["../audio/*", "../original/*", "../pwa/*", "../ui/*", "react", "react-dom"],
                 "message": "The server runs this without a screen: move what both need out of the interface."
+              },
+              {
+                "group": ["**/text/rooms/*"],
+                "message": "Load the room texts through loadRoomsTexts in src/ui/rooms-loading.ts: each language is a chunk fetched when the rooms open."
               }
             ]
           }

@@ -216,7 +216,7 @@ function claimsWithoutRoom(
   if (selectedIndex < 0) {
     const retired = codes.map((claim) =>
       claim.roomId === roomId && claim.retiredUntilMs === null
-        ? { ...claim, retiredUntilMs: nowMs + ROOM.CODE_RETIRE_MS }
+        ? { ...claim, owner: null, retiredUntilMs: nowMs + ROOM.CODE_RETIRE_MS }
         : claim,
     );
     return pruneClaims([...retired, { code, roomId, owner, retiredUntilMs: null }], nowMs);
@@ -224,7 +224,7 @@ function claimsWithoutRoom(
   const next = codes.map((claim, index) => {
     if (index === selectedIndex) return { ...claim, owner, retiredUntilMs: null };
     if (claim.roomId === roomId && claim.retiredUntilMs === null) {
-      return { ...claim, retiredUntilMs: nowMs + ROOM.CODE_RETIRE_MS };
+      return { ...claim, owner: null, retiredUntilMs: nowMs + ROOM.CODE_RETIRE_MS };
     }
     return claim;
   });
@@ -248,7 +248,7 @@ export function planSettle(
       ? pruneClaims(
           codes.map((claim) =>
             claim.roomId === want.roomId && claim.retiredUntilMs === null
-              ? { ...claim, retiredUntilMs: nowMs + ROOM.CODE_RETIRE_MS }
+              ? { ...claim, owner: null, retiredUntilMs: nowMs + ROOM.CODE_RETIRE_MS }
               : claim,
           ),
           nowMs,

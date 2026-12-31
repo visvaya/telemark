@@ -22,11 +22,16 @@ interface LockLossHandlers {
  */
 export function watchPointerLock(canvas: PictureTarget, input: PlayerInput, on: LockLossHandlers): PointerLockWatch {
   let releasing = false;
+  let held = false;
   const onLockChange = () => {
     if (document.pointerLockElement === canvas) {
+      held = true;
       releasing = false;
       return;
     }
+    // A canvas that never held the mouse cannot lose it: the change belongs to another canvas.
+    if (!held) return;
+    held = false;
     // A release that happened while the mouse was captured elsewhere never arrives.
     input.release("mouse");
     const loss = { releasedByGame: releasing, focused: document.hasFocus(), hidden: document.hidden };

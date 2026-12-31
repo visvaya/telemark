@@ -45,6 +45,24 @@ function bundleChoice(): Plugin {
   };
 }
 
+/**
+ * The single-file page fetches nothing, so it has no room or turns stylesheet of its own. The served page keeps
+ * those stylesheets as files of their own, fetched when their screens open.
+ */
+function singleFileRoomCss(): Plugin {
+  const EMPTY = "\0telemark-rooms-css";
+  return {
+    name: "telemark:single-file-rooms-css",
+    enforce: "pre",
+    resolveId(source) {
+      return source.endsWith("styles/rooms.css?url") || source.endsWith("styles/turns.css?url") ? EMPTY : null;
+    },
+    load(id) {
+      return id === EMPTY ? "export default '';" : null;
+    },
+  };
+}
+
 /** The address of the error reports, from the environment, into the page; the build fails on a wrong one. */
 function errorReports(dsn: string): Plugin[] {
   if (dsn === "") return [];
@@ -94,6 +112,12 @@ const SINGLE_FILE_BUILD: BuildEnvironmentOptions = {
   rolldownOptions: { output: { codeSplitting: false } },
 };
 
+/** A room catalog is a chunk of its own, named so that it is told apart from the main catalog of its language. */
+function roomCatalogChunk(id: string | null): string | null {
+  const match = id === null ? null : /\/src\/text\/rooms\/([a-z]{2})\.ts$/u.exec(id);
+  return match === null ? null : `assets/rooms-${match[1] ?? ""}-[hash].js`;
+}
+
 /** The game as it is served: two bundles for the page to choose from. */
 const SERVED_BUILD: BuildEnvironmentOptions = {
   // The fonts go into the stylesheet instead of separate files: a font fetched on its own arrives after the
@@ -101,6 +125,11 @@ const SERVED_BUILD: BuildEnvironmentOptions = {
   // font stays a file: inlined, every player would download it with the stylesheet.
   assetsInlineLimit: (filePath) =>
     filePath.endsWith(".woff2") ? !filePath.endsWith("/telemark-japanese.woff2") : undefined,
+  rolldownOptions: {
+    output: {
+      chunkFileNames: (chunk) => roomCatalogChunk(chunk.facadeModuleId) ?? "assets/[name]-[hash].js",
+    },
+  },
 };
 
 export default defineConfig(({ mode }) => ({
@@ -108,7 +137,7 @@ export default defineConfig(({ mode }) => ({
   // without a working bundle does not apply: the page chooses by the targets' built-ins instead.
   plugins:
     mode === SINGLE_FILE_MODE
-      ? [react()]
+      ? [react(), singleFileRoomCss()]
       : [
           react(),
           legacy({ targets: BUNDLE_TARGETS.COMPAT, modernTargets: BUNDLE_TARGETS.MODERN }),

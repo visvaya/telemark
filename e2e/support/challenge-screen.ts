@@ -19,3 +19,9 @@ export async function openChallengeCalendar(page: Page, traits: DeviceTraits): P
   await openChallenge(page, traits);
   await unfoldCalendar(page, traits);
 }
+
+/** Opens the kept data of the challenge, which starts folded. */
+export async function openData(page: Page, traits: DeviceTraits): Promise<void> {
+  const fold = button(page, /twoje dane/i);
+  if ((await fold.getAttribute("aria-expanded")) === "false") await press(fold, traits);
+}

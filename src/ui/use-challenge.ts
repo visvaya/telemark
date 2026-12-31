@@ -10,7 +10,6 @@ import {
   sendJump,
   type AttemptRef,
   type ClientError,
-  type Send,
 } from "../challenge/challenge-client";
 import { tableWaitMs } from "../challenge/challenge-day";
 import { CHALLENGE_REVISION } from "../challenge/challenge-rules";
@@ -29,13 +28,12 @@ import {
 import { encodeInputs } from "../storage/input-codec";
 import { withChallenge, type SaveData } from "../storage/save-data";
 import { asServerKeeps, withAttempt, withoutAttempt, type DayAttempts } from "./challenge-attempts";
-import type { ChallengeHooks } from "./challenge-run";
+import type { JumpHooks } from "./challenge-run";
 import type { FrameInput } from "../sim/jump-logic";
 import { recordingSource, type ReplaySource } from "./jump-replay";
 import type { JumpResult } from "./jump-round";
+import { send } from "./send";
 import { useLatest } from "./use-latest";
-
-export const send: Send = async (url, init) => fetch(url, init);
 
 /**
  * Why a jump of the challenge did not start or a name did not change: the server or the network, or the jump before it
@@ -348,7 +346,7 @@ export function useChallenge(save: SaveData, update: Update, screenKind: string)
   const jumpHooks = (
     { seed, attempt, name: jumper, day: jumpDay, askedAtMs, attemptsLeft }: ChallengeJumpRef,
     leave: () => void,
-  ): ChallengeHooks => ({
+  ): JumpHooks => ({
     seed,
     nowMs: Date.now,
     lastStartMs: lastStartMs(askedAtMs),

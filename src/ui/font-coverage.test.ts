@@ -163,8 +163,9 @@ function signFamilies(): string[] {
  * function counts too, and an escape counts as what it writes. Spaces and format characters draw nothing.
  */
 function catalogCharacters(language: LanguageId): string[] {
-  const source = read(`../text/locales/${language}.ts`)
-    .toString("utf8")
+  const source = [`../text/locales/${language}.ts`, `../text/rooms/${language}.ts`]
+    .map((path) => read(path).toString("utf8"))
+    .join("\n")
     .replaceAll(/\\u([0-9a-f]{4})/giu, (_escape, code: string) => String.fromCharCode(Number.parseInt(code, 16)));
   return [...new Set(source)].filter((ch) => ch > "~" && !/[\s\p{Cf}]/u.test(ch));
 }

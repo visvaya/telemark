@@ -1,6 +1,5 @@
-import { hillChoiceOf, type HillChoice } from "../game/hill-choice";
+import { OWN_HILLS, type HillChoice } from "../game/hill-choice";
 import { startTrainingJump, stepTrainingJump, type TrainingJump } from "../game/training-session";
-import { OWN_HILL_SPECS } from "../hills/own-hills";
 import { START_MIN_FRAME, type FrameInput } from "../sim/jump-logic";
 import { decodeInputs } from "../storage/input-codec";
 
@@ -22,8 +21,7 @@ export type JumpCheck = { ok: true; jump: CheckedJump } | { ok: false; error: "b
 const BAD: JumpCheck = { ok: false, error: "badInputs" };
 
 export function challengeHill(hillId: string): HillChoice | null {
-  const spec = OWN_HILL_SPECS.find((hill) => hill.id === hillId);
-  return spec === undefined ? null : hillChoiceOf(spec);
+  return OWN_HILLS.find((hill) => hill.id === hillId) ?? null;
 }
 
 export const startChallengeJump = (hill: HillChoice, seed: number): TrainingJump =>

@@ -19,6 +19,8 @@ interface Props {
   header?: ReactNode;
   /** The bar along the bottom: what is now or next, or the main action. */
   bottom?: ScreenBar;
+  /** A note that belongs to the screen as a whole, drawn under the rule on every screen of a room. */
+  notice?: ReactNode;
   /** Additional class for the scrolling element. */
   className?: string;
   headingRef?: RefObject<HTMLHeadingElement | null>;
@@ -53,6 +55,7 @@ export function ScreenFrame({
   subtitle,
   header,
   bottom,
+  notice,
   className,
   headingRef,
   headingDescribedBy,
@@ -102,6 +105,7 @@ export function ScreenFrame({
           </header>
         )}
         <hr className="rule" />
+        {notice}
         {children}
       </main>
       {bar}

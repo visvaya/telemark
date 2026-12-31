@@ -1,5 +1,8 @@
 import { JUMP_FRAMES_PER_SECOND } from "../challenge/jump-time";
 
+/** The last moment a jump of a room may start, from the end of its round. */
+export const lastJumpStartMs = (roundEndsAtMs: number): number => roundEndsAtMs - ROOM.JUMP_ROOM_MS;
+
 /** The length of a UTC day, in milliseconds. */
 const DAY_MS = 86_400_000;
 
@@ -30,6 +33,8 @@ export const ROOM = {
   DEFAULT_PLACES: 8,
   ROUND_COUNT: 2,
   ROUND_MS: 90_000,
+  /** The time kept for a whole jump and its sending, before the end of the round. */
+  JUMP_ROOM_MS: 28_000,
   IDLE_ROOM_MS: 30 * 60_000,
   /** A lost leader's place is kept this long before the next connected player leads. */
   LEADER_TAKEOVER_MS: 30_000,
@@ -105,7 +110,7 @@ export const ROOM = {
   /** How often a running round looks for lost connections, in milliseconds. */
   LOSS_CHECK_MS: 12_000,
   /** The most room rows all networks together may be granted in a UTC day. */
-  MAX_ROWS_PER_DAY: 50_000,
+  MAX_ROWS_PER_DAY: 32_000,
   /** The most room rows one network may be granted in a UTC day. */
   MAX_NETWORK_ROWS_PER_DAY: 10_000,
   /** Rows granted for making one room, covering its creation, its list claim, a later chosen code and its deletion. */

@@ -331,6 +331,22 @@ function capturedPicture() {
 }
 
 describe("the capture of the mouse during a jump", () => {
+  it("tells nothing when the mouse changes while this canvas never held it", () => {
+    const canvas = Object.assign(new EventTarget(), { requestPointerLock: () => Promise.resolve() });
+    const other = Object.assign(new EventTarget(), { requestPointerLock: () => Promise.resolve() });
+    const calls = { menu: 0, interrupted: 0 };
+    const watch = watchPointerLock(canvas, createPlayerInput(), {
+      openMenu: () => calls.menu++,
+      interrupted: () => calls.interrupted++,
+    });
+    page.document.pointerLockElement = other;
+    page.document.dispatchEvent(new Event("pointerlockchange"));
+    page.document.pointerLockElement = null;
+    page.document.dispatchEvent(new Event("pointerlockchange"));
+    expect(calls).toEqual({ menu: 0, interrupted: 0 });
+    watch.dispose();
+  });
+
   it("taken away while the page keeps the focus interrupts the jump and opens the menu, as Escape does", () => {
     const t = capturedPicture();
     page.document.exitPointerLock();

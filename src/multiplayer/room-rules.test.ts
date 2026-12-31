@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { ROOM, evenBelow, readPlaces, readRoomCode, roomCode } from "./room-rules";
+import { hillChoiceOf } from "../game/hill-choice";
+import { OWN_HILL_SPECS } from "../hills/own-hills";
+import { ATTEMPT_LEFTOVER_ROWS, ATTEMPT_ROWS, MAX_ATTEMPTS_PER_DAY } from "../server/day-store";
+import { RIVAL_PLAYER_LEVELS, rivalJump } from "../hills/hill-players";
+import { ROOM, evenBelow, lastJumpStartMs, readPlaces, readRoomCode, roomCode } from "./room-rules";
 
 const FORBIDDEN = new Set(Array.from("0O1IL5S82Z"));
 
@@ -21,7 +25,7 @@ describe("the rules of a room", () => {
     expect(ROOM.ROUND_DISCONNECT_MS).toBe(15_000);
     expect(ROOM.MAX_SOCKETS).toBe(32);
     expect(ROOM.MAX_CLOSING_SOCKETS).toBe(64);
-    expect(ROOM.MAX_ROWS_PER_DAY).toBe(50_000);
+    expect(ROOM.MAX_ROWS_PER_DAY).toBe(32_000);
     expect(ROOM.MAX_NETWORK_ROWS_PER_DAY).toBe(10_000);
     expect(ROOM.PROTOCOL).toBe(1);
   });
@@ -111,6 +115,15 @@ describe("the rows of rooms in a day", () => {
     expect(ROOM.LOW_ROWS).toBeLessThanOrEqual(ROOM.TOP_UP_ROWS);
     expect(ROOM.LIST_REPORT_AFTER_MS + ROOM.IDLE_ROOM_MS).toBeLessThan(ROOM.LIST_EXPIRE_MS);
   });
+
+  it("holds all attempts of a day, their leftovers and the rooms' allowance and deletion under the host's limit", () => {
+    const hostRowsPerDay = 100_000;
+    const attemptRows = MAX_ATTEMPTS_PER_DAY * (ATTEMPT_ROWS + ATTEMPT_LEFTOVER_ROWS);
+    const deletionRows = Math.floor(ROOM.MAX_ROWS_PER_DAY / ROOM.MAKE_ROOM_ROWS);
+    expect(ATTEMPT_ROWS).toBe(7);
+    expect(ATTEMPT_LEFTOVER_ROWS).toBe(2);
+    expect(attemptRows + ROOM.MAX_ROWS_PER_DAY + deletionRows).toBeLessThan(hostRowsPerDay);
+  });
 });
 
 describe("evenBelow", () => {
@@ -123,5 +136,23 @@ describe("evenBelow", () => {
 
   it("keeps the first draw below that", () => {
     expect(evenBelow(() => 51, 25)).toBe(1);
+  });
+});
+
+describe("the last moment a room jump may start", () => {
+  it("is ROOM.JUMP_ROOM_MS before the end of the round", () => {
+    expect(ROOM.JUMP_ROOM_MS).toBe(28_000);
+    expect(lastJumpStartMs(1_000_000)).toBe(972_000);
+  });
+
+  it("leaves at least 3 seconds of the kept time over a whole bot jump on every own hill at 70 frames a second", () => {
+    const tooLong: string[] = [];
+    for (const spec of OWN_HILL_SPECS) {
+      const hill = hillChoiceOf(spec);
+      const jump = rivalJump(hill, 1, RIVAL_PLAYER_LEVELS.good, 1);
+      const ms = (jump.frames / ROOM.FRAMES_PER_SECOND) * 1000;
+      if (ms > ROOM.JUMP_ROOM_MS - 3000) tooLong.push(`${hill.id}: ${Math.round(ms)} ms`);
+    }
+    expect(tooLong).toEqual([]);
   });
 });

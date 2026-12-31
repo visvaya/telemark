@@ -56,4 +56,8 @@ describe("the check of a jump", () => {
   it("knows no hill of another game", () => {
     expect(challengeHill("original-1")).toBeNull();
   });
+
+  it("gives the same hill object for the same id", () => {
+    expect(challengeHill(HILL_ID)).toBe(challengeHill(HILL_ID));
+  });
 });
