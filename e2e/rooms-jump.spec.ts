@@ -462,12 +462,13 @@ for (const [width, height] of [
   });
 }
 
-// The two short windows with the least room: the plate stands beside the start light there.
-for (const [width, height] of [
-  [844, 390],
-  [568, 320],
+// The two short windows with the least room: the plate stands beside the start light there. The smaller one
+// has to cut the longest name, the other holds it whole.
+for (const [width, height, cuts] of [
+  [844, 390, false],
+  [568, 320, true],
 ] as const) {
-  test(`the number of a long name stays where the plate cuts the name, clear of the wind and the lights at ${width}x${height}`, async ({
+  test(`the number of a long name is never cut, clear of the wind and the lights at ${width}x${height}`, async ({
     page,
     traits,
   }) => {
@@ -512,7 +513,7 @@ for (const [width, height] of [
     });
     expect(seen.cutBy).toEqual([]);
     expect(seen.width).toBeGreaterThan(0);
-    expect(seen.nameCut).toBe(true);
+    expect(seen.nameCut).toBe(cuts);
     // The pause button is a named part; the wind box and the start light are drawn in the picture, and the
     // columns reserved for them begin with a gap of 4 left of the light, which is not the light.
     expect(await jumpOverlayProblems(page)).toEqual([]);
@@ -524,6 +525,13 @@ for (const [width, height] of [
       return drawn.right - (reservedPx * drawn.width) / canvas.width - plate.getBoundingClientRect().right;
     }, HUD_TOP_RIGHT_RESERVED_PX - 4);
     expect(clearPx).toBeGreaterThanOrEqual(0);
+    // No text of the plate reaches past its edge: the states are never cut, so the plate has to hold them.
+    const pastPx = await page.locator(".live-plate").evaluate((plate) => {
+      const edge = plate.getBoundingClientRect().right;
+      const parts = plate.querySelectorAll(".live-plate-name, .live-plate-number, .live-plate-state");
+      return Math.max(...Array.from(parts, (part) => part.getBoundingClientRect().right - edge));
+    });
+    expect(pastPx).toBeLessThanOrEqual(0);
   });
 }
 

@@ -455,6 +455,8 @@
     left: auto;
     right: 16%;
     top: 2%;
+    /* The longest states, which are never cut, need this much on the smallest of these windows. */
+    max-width: min(55%, 28em);
     row-gap: 0;
     padding-block: 4px;
     line-height: 1.1;
