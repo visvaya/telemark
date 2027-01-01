@@ -224,7 +224,7 @@ export const DIST_BUDGETS = {
   // What a first visit transfers until the game is stored for playing without a network. The browser test of the
   // first visit (e2e/first-visit.spec.ts) holds the bytes it counts on the wire to this same limit; how the limit
   // came about is written there.
-  FIRST_VISIT_BUDGET_BYTES: 579_700,
+  FIRST_VISIT_BUDGET_BYTES: 579_800,
 };
 
 // The workflow's build is about 100 bytes larger than a local one, most of it the address for error reports, which

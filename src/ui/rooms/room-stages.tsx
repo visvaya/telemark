@@ -165,7 +165,9 @@ export function FinishedStage({ view, results, folds, onOpenPlayer }: FoldedStag
       <p className="note">{note}</p>
       <div className="rooms-own rooms-winner-block">
         {winners.length > 0 && <p className="rooms-winner-label">{ROOMS_TEXT.result.wins}</p>}
-        <h2 className="rooms-winner">{winners.length === 0 ? ROOMS_TEXT.result.noWinner : winnerNames}</h2>
+        <h2 className={winners.length > 1 ? "rooms-winner rooms-winner-shared" : "rooms-winner"}>
+          {winners.length === 0 ? ROOMS_TEXT.result.noWinner : winnerNames}
+        </h2>
       </div>
       {total > 1 ? (
         <>
