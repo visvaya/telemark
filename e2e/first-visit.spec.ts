@@ -130,7 +130,7 @@ test.skip(({ traits }) => !traits.desktop, "the first visit is measured once per
  * Raised again on 2026-12-30 to 292 300 bytes until the first screen and to 499 900 until the game is stored, from the
  * numbers above and the bytes the bundle grew by, under a hundred: the lines of a competition result kept above the
  * buttons of a phone.
- * Measured on 2026-12-30 with the room and shared device screens, whose entries, stylesheets and room catalogs the worker
+ * Measured on 2026-12-30 with the room and turns screens, whose entries, stylesheets and room catalogs the worker
  * keeps offline though the page fetches them only when those screens open: the first screen took 298 060 bytes in
  * Firefox, 296 478 in Chromium and 294 963 in WebKit (no file of those screens was fetched there); the game was
  * stored after 46 requests in Firefox and 45 in Chromium and WebKit, at 577 666 bytes in Chromium and Firefox and
@@ -141,13 +141,15 @@ test.skip(({ traits }) => !traits.desktop, "the first visit is measured once per
  * Raised on 2026-12-31 to 578 300 bytes until the game is stored (Chromium and Firefox measured 578 127 locally): a
  * pointer capture that is lost before it is reported interrupts the jump.
  * Raised on 2026-12-31 to 578 500 bytes until the game is stored (Chromium and Firefox measured 578 323 locally): the
- * loading screen of the shared device read with its heading; the workflow's build comes to about 578 420.
+ * loading screen of turns read with its heading; the workflow's build comes to about 578 420.
  * Raised on 2026-12-31 to 578 600 bytes until the game is stored (Chromium and Firefox measured 578 418 locally): the
  * plate keeps the number of a long name and the loading screen of rooms is read with its heading; the workflow's build
  * comes to about 578 520.
  * Raised on 2026-12-31 to 578 700 bytes until the game is stored (578 553 measured locally): a refused removal of
- * a finished competition is remembered until it can be written; the workflow's build comes to about 578 650.
+ * a game of turns is remembered until it can be written; the workflow's build comes to about 578 650.
  * Measured in the workflow, whose build is about 100 bytes larger than a local one: set a new limit from its number.
+ * Lowered on 2027-01-01 to 575 400 bytes until the game is stored (575 094 counted by the check of a local build):
+ * the screens of taking turns are part of the individual competition.
  */
 const FIRST_VISIT_BUDGET = {
   FIRST_SCREEN_BYTES: 298_200,

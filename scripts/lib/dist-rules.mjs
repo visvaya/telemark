@@ -167,38 +167,41 @@ import { isReportSenderFile } from "./error-reports.mjs";
 // Measured on 2026-12-30 at 252202 bytes of the compatibility bundle with the code of the game unchanged: its
 // polyfills grew with core-js 3.52.0, updated together with Vite 8.4.5; its budget raised in the same way. The
 // JavaScript of the same build came to 223002 bytes; its budget lowered to match.
-// Measured on 2026-12-30 with the room and shared device screens loaded on demand: their entry chunks (modern and
+// Measured on 2026-12-30 with the room and turns screens loaded on demand: their entry chunks (modern and
 // compatibility) and their stylesheets are fetched when their screens open, though the worker keeps them offline,
 // so they are outside the JavaScript and CSS sums and each has a budget of its own: the room entry measured 23232,
-// the shared device entry 3121, the room stylesheet 2781 and the shared device stylesheet 1074 bytes, and each budget is a full 100
-// at least 40 above. With the rooms and shared device features the rest of the game measured 229387 bytes of JavaScript,
+// the turns entry 3121, the room stylesheet 2781 and the turns stylesheet 1074 bytes, and each budget is a full 100
+// at least 40 above. With the rooms and turns features the rest of the game measured 229387 bytes of JavaScript,
 // 254671 of the compatibility bundle, 40480 bytes of CSS (under its budget), 7959 bytes for the service worker
-// with the room and shared device files it keeps offline and 20183 bytes for the largest language chunk (French
+// with the room and turns files it keeps offline and 20183 bytes for the largest language chunk (French
 // compatibility, with the texts of those screens); the exceeded budgets were raised in the same way.
 // Measured on 2026-12-31 at 257980 bytes of the compatibility bundle, 40538 bytes of CSS, 2905 bytes for the room
-// stylesheet and 1280 for the shared device stylesheet, built with Vite 8.4.5 and with those screens fitted
+// stylesheet and 1280 for the turns stylesheet, built with Vite 8.4.5 and with the screens of rooms and turns fitted
 // into low and narrow windows; each of these budgets raised in the same way.
 // The JavaScript of the same build came to 228630 bytes; its budget lowered to match.
 // Measured again on 2026-12-31: rooms entry 23121 and largest language chunk 20140 bytes; both budgets lowered to match.
 // Measured on 2026-12-31 at 23796 bytes of the rooms entry with the words for screen readers and the time to start a
 // jump; its budget raised in the same way.
 // Measured on 2026-12-31 at 228720 bytes of JavaScript with a pointer capture that is lost before it is reported
-// interrupting the jump, and at 3161 bytes of the shared device entry, 2963 of the room stylesheet and 7965 of the service
+// interrupting the jump, and at 3161 bytes of the turns entry, 2963 of the room stylesheet and 7965 of the service
 // worker, each less than 40 bytes under its budget; the four budgets raised in the same way.
 // Measured on 2026-12-31 at 23987 bytes of the rooms entry with the chat's memory of its own lines and the chat
 // switches and the list count told to a screen reader; its budget raised in the same way.
-// Measured on 2026-12-31 at 258062 bytes of the compatibility bundle with the loading screen of the shared device read with its
+// Measured on 2026-12-31 at 258062 bytes of the compatibility bundle with the loading screen of turns read with its
 // heading, less than 40 bytes under its budget; raised in the same way.
 // Measured on 2026-12-31 at 228887 bytes of JavaScript and 258228 bytes of the compatibility bundle with a refused
-// removal of a finished competition remembered until it can be written; both budgets raised in the same way.
+// removal of a game of turns remembered until it can be written; both budgets raised in the same way.
+// Measured on 2027-01-01 at 228218 bytes of JavaScript, 257565 of the compatibility bundle, 2128 of the shared device
+// entry and 876 of its stylesheet, the screens of taking turns being part of the individual competition; these four
+// budgets lowered to match.
 export const DIST_BUDGETS = {
-  JS_GZIP_BUDGET_BYTES: 229_000,
-  COMPAT_JS_GZIP_BUDGET_BYTES: 258_300,
+  JS_GZIP_BUDGET_BYTES: 228_400,
+  COMPAT_JS_GZIP_BUDGET_BYTES: 257_800,
   LANGUAGE_GZIP_BUDGET_BYTES: 20_200,
   ROOMS_ENTRY_GZIP_BUDGET_BYTES: 24_100,
-  SHARED_DEVICE_ENTRY_GZIP_BUDGET_BYTES: 3_300,
+  SHARED_DEVICE_ENTRY_GZIP_BUDGET_BYTES: 2_300,
   ROOMS_CSS_GZIP_BUDGET_BYTES: 3_100,
-  SHARED_DEVICE_CSS_GZIP_BUDGET_BYTES: 1_400,
+  SHARED_DEVICE_CSS_GZIP_BUDGET_BYTES: 1_000,
   REPORT_SENDER_GZIP_BUDGET_BYTES: 21_000,
   CSS_GZIP_BUDGET_BYTES: 40_600,
   // Measured on 2026-10-13: the service worker 3890 bytes gzip (3160 before it kept the release before for the
@@ -216,7 +219,7 @@ export const DIST_BUDGETS = {
   // What a first visit transfers until the game is stored for playing without a network. The browser test of the
   // first visit (e2e/first-visit.spec.ts) holds the bytes it counts on the wire to this same limit; how the limit
   // came about is written there.
-  FIRST_VISIT_BUDGET_BYTES: 578_700,
+  FIRST_VISIT_BUDGET_BYTES: 575_400,
 };
 
 // The workflow's build is about 100 bytes larger than a local one, most of it the address for error reports, which
