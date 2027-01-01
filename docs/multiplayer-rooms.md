@@ -1,6 +1,7 @@
 # Multiplayer rooms
 
-Rooms let up to sixteen players jump together for two rounds. This document describes the rules, the server that
+Rooms let up to sixteen players jump together, two rounds on a hill: on one hill, or on several one after another
+with a cup classification. This document describes the rules, the server that
 keeps them, the list of open and closed rooms, the messages between the game and the server, and what is stored and
 for how long. The pure rules live in `src/multiplayer/`, the server in `src/server/`.
 
@@ -33,20 +34,18 @@ The numbers are in `src/multiplayer/room-rules.ts`.
   the leader's name changes. Two rooms may have one name.
 - The list shows listed rooms that have someone connected and are not full. It is ordered waiting first, then the
   rooms with more players, then the newer, and gives at most 50. It gives the list id, access, the room's name or
-  null, the leader's name, hill, number of players, places and state (`waiting` or `playing`). No other player's
+  null, the leader's name, current hill (`hillId`), how many competitions the room jumps (`hillCount`: its hills,
+  twice over in a double cup), number of players, places and state (`waiting` or `playing`). No other player's
   name, player id or hash is in it. A row nobody has joined counts toward the 500 rows only for its first 2 minutes.
-- What a player sees of a room is its code, access, name, places, list id (when listed), phase, round, hill, leader,
-  the times of the leader's loss and the next automatic round, the running round's seed and times, the server's time,
-  and for each player the short id, name, number among players of the same name, host, ready and connected flags, the
-  first round they take part in, phase, scores, total points, place and whether this row is the asker's own. The
-  leader also sees the names of the banned players, with the short id of each ban, and may lift a ban.
+- What a player sees of a room is listed under "Messages" below. The leader also sees the names of the banned
+  players, with the short id of each ban, and may lift a ban.
 - A room has one leader. "Next" is the connected player who has been in the room longest.
   - The leader leaves: the next one leads at once and for good. Whoever left comes back as an ordinary player.
   - The leader's connection is lost: nothing changes for 30 s (the view says until when), then the next one leads.
     The former leader gets the lead back only when they return within 5 minutes of the loss; later it stays where it
     is. When the stand-in is lost as well, the same rule finds the next one.
-  - The leader is there but does nothing. Between the rounds the next round starts by itself after 60 s (the view
-    says when). In the lobby and after the end: when at least one other player is connected and all the others have
+  - The leader is there but does nothing. Between the rounds, also between two hills, the next round starts by itself
+    after 60 s (the view says when). In the lobby and after the end: when at least one other player is connected and all the others have
     been ready for 60 s, the lead passes for good to the next one. `ready` therefore also works after the end. Any
     act of the leader starts the 60 s again.
   - Nobody is connected: the lead stays; whoever returns first leads when the leader's 30 s are over. When the last
@@ -54,9 +53,19 @@ The numbers are in `src/multiplayer/room-rules.ts`.
   - A new leader takes over everything, bans and the code included, and their own silence is lifted. A stand-in who
     hands the lead over keeps the claims of the others and gives none to the one who hands over, so a lost leader
     may still take the lead back within five minutes.
-- A room plays two rounds on one hill, 90 seconds each. The leader chooses the hill in the lobby and starts each
-  round, except for the automatic next round above. A player who joins after a round has started waits for the
-  next one and scores nothing in the running one.
+- A room jumps two rounds on each of its hills, 90 seconds each. The leader chooses the hills in the lobby, any
+  number of those the server knows and at least one, and whether the series is doubled; the leader starts each round,
+  except for the automatic next round above. The hills are jumped in the order of the game's list, and a double series
+  goes through them twice, as the cup of the individual competition does (`cupSchedule`). The number of the round
+  counts on through the whole series: the first hill has rounds 1 and 2, the second rounds 3 and 4. A player who joins
+  after a round has started waits for the next one and scores nothing in the running one.
+- A room with several hills keeps a cup classification. As the second round of a hill ends, every player who made a
+  jump there gets a place on it, equal totals sharing one, and cup points for that place by the table of the cup; a
+  player who was away or made no jump gets neither. A place once given does not change, also when players leave.
+  Players are ordered by cup points, then by the number of wins, of second places and so on, and players equal on all
+  of that share a place, at the end too. After a hill that is not the last, the room is between rounds: the next start
+  opens the next hill, on which everybody in the room takes part from its first round. After the last hill the series
+  is finished, and `rematch` starts over with empty results.
 - The server computes every jump from the player's input with the same code as the daily challenge (`src/sim`), in
   the room's hill and the round's seed. It accepts no distance, points or result from a client. A hill the server
   cannot compute is refused as `badHill`. A jump is refused when it is sent sooner than its number of frames allows,
@@ -131,6 +140,8 @@ The numbers are in `src/multiplayer/room-rules.ts`.
 | `src/multiplayer/room-chat.ts` | cleaning chat text, the shared forbidden-word filter and addresses, chat decisions |
 | `src/multiplayer/room-notices.ts` | the system events of a change: who came, left, was removed, was banned or leads |
 | `src/multiplayer/room-round.ts` | who takes part in a round, and its start and end |
+| `src/multiplayer/room-schedule.ts` | the hills a room jumps and how its rounds divide among them |
+| `src/multiplayer/room-standings.ts` | places on a finished hill and the cup classification |
 | `src/multiplayer/room-observe.ts` | what others may see of a room: who leads, and the view of each player |
 | `src/multiplayer/room-shape.ts` | whether a stored value has the shape of a room of this version |
 | `src/multiplayer/room-list.ts` | the list's rows, claims, order and pure rules |
@@ -204,6 +215,11 @@ Limit bindings of the host apply to a network: an IPv4 address, or an IPv6 `/64`
 - For the allowance an IPv6 address counts under its first 48 bits; the rate limits stay on `/64`. A grant writes its day row and the network's row and has no secondary index. The allowance stores each network only as an HMAC-SHA-256 of it under a random key the object makes for the day and keeps beside the rows. When the day is over, key and rows are deleted by an alarm set once a day just after the UTC day's end, and also by the first grant of a new day if the alarm has not run; no address or hash outlives its day. A deletion that keeps failing is tried again after 1 minute, then twice as late each time, at most once in 6 hours; the failure is thrown so the host retries it. Hashing is asynchronous and done before the day's counts are read; from that read to the write there is no await, so two grants at once cannot both pass on the last free rows.
 - Meter of a room: the room's single stored row keeps the rows granted, the rows spent and the UTC day of the grant. State and meter are written together as one row. Every write of the room's object goes through `src/server/room-storage.ts`, which adds to the meter: writing the row and `setAlarm`, while deletion uses the reserve kept back. The meter survives hibernation. An event that only sets an alarm writes the row too, and both count. The list object has no meter: every write of the list goes through `src/server/room-list-storage.ts` and writes its one meta row. The room's meter counts the list's claim of its code and first row (`ROOM.LIST_CLAIM_ROWS`, 3: its table and meta row), each report or renewal (`ROOM.LIST_REPORT_ROWS`, 1), each change of code or owner (`ROOM.LIST_CODE_ROWS`, 1) and the making hidden or listing of the room (`ROOM.LIST_ACCESS_ROWS`, 1); one settlement writes one meta row, so a change that alters claim and row together is counted once. An `access` or `newCode` change pays its list work and a possible reversal (two rows) before the list is asked; the turn after it charges none of that again. A row past its time costs no write of its own: it goes with the next change of the list. Uncounted by the meter are the rows paid from the deletion reserve: storing `ended`, the one meta row of the settlement `gone` and the storage deletion; also an alarm set when a room has no rows left to count a failed deletion, and the release and deletion of a room whose row cannot be read. They are recorded here as the uncounted writes.
 - Bounds measured by tests with 16 players: a 16-player contest and rematch writes 92 rows in a room (22 to make it and join the players, 34 more for the two rounds and 36 for the rematch), and a round at its worst with 16 players wrote 36 rows in the measured case; `ROOM.ROUND_WORST_ROWS` is 120, `ROOM.LOW_ROWS` 170 and `ROOM.TOP_UP_ROWS` 300. A listed room with 8 players and one rematch from making to ending wrote 54 room rows, 16 list rows and 10 allowance rows (80 in all), and the day's allowance total grew by the same 80; it took 9 client HTTP requests (one make and eight joins). When each room is made, joined, played by eight and ended, with the unspent rows returned, 400 such rooms fit in the 32,000 rows of a day (a test holds at least 400). A test also keeps the allowance, list and rooms under 16,000 rows on one UTC day when nobody jumps, and property tests sum the real writes of the room, the list and the allowance and hold them under the day's 32,000, with a room writing no more rows than it was granted across random histories with changes of access and code, bans, restarts and a leader's socket replaced while a list call is held; after every step the list rows and the room's rows are at most what its meter has spent plus its deletion reserve, setting any of the report, code, access or claim charges to 0 breaks it, and after list calls that fail before the write or lose their answer after it, once the faults stop and one more event or alarm comes, the list says exactly what the room's state says, with nothing left of ended rooms and their alarms.
+- A series on all 23 built-in hills (46 rounds) in a listed room, with every hill scored, runs to its end for 2, 8
+  and 16 players, also across midnight. It writes 831, 1,116 and 1,495 room rows and takes 1,212, 1,512 and 1,812
+  granted rows; with the list and the allowance the day's total grows by 1,227, 1,529 and 1,831. So 26, 20 and 17 such
+  series fit the 32,000 rows of a day, and 8, 6 and 5 fit the 10,000 of one network when that network takes every
+  grant. A test runs these series and holds that at least one fits; the counts are those of its run.
 - The most they may write is what was granted, and after midnight the rounds that are still played on the grants of the day before. A deletion keeps back `ROOM.DELETE_ROWS` (4) rows: one to store the ended room, two to delete the room and one for the list's `gone` settlement (which also retires its code and removes its listed row in the one meta row). A settlement or deletion that fails leaves the room's alarm and is tried again like a deletion that failed; only after the `gone` settlement does the room delete itself, and rows returned to the day are counted from the state read at the deletion. The ended row, the `gone` meta row and the storage deletion are paid from this reserve and not added to the meter's spent rows; an alarm that cannot be counted waits six hours.
 - What stays possible: a few networks together can spend the day's 32,000 room rows on rooms of their own, so no new room or connection is granted until the next UTC day, but the rest of the host's limit stays for the daily challenge, and the two together stay under it. The number of requests a day is a limit of the whole account that these rules do not protect.
 
@@ -215,11 +231,11 @@ A connection sends JSON text. The first message must be `hello` within 10 second
 | --- | --- | --- |
 | `hello` | `key`, `name`, `revision`, `protocol` | joins the room; `key` is the player's key, hashed at once |
 | `ready` | `ready` | the player is ready in the lobby or after the end |
-| `settings` | `hillId` | the leader changes the hill in the lobby |
+| `settings` | `hillIds`, `doubleCup` | the leader chooses the hills, and whether the series is doubled, in the lobby |
 | `start` | none | the leader starts a round, or the next one |
 | `phase` | `phase`, `round` | the player's phase in the round: `gate` then `flying` |
 | `jump` | `round`, `inputs` | the input of the player's jump, as the daily challenge encodes it |
-| `rematch` | none | the leader starts over in the lobby after two rounds finished |
+| `rematch` | none | the leader starts over in the lobby after the last round |
 | `leave` | none | the player leaves the room |
 | `access` | `access` | the leader changes the room to `hidden`, `closed` or `open` |
 | `newCode` | none | the leader asks for a new code; the old one stops admitting anybody new at once |
@@ -243,11 +259,15 @@ The server answers with JSON text:
 | `event` | `kind`, `id`, `name` | a system line: `joined`, `left`, `removed`, `banned` or `host`, with the short id and cleaned name |
 
 A view carries no key, no hash of a key and no other player's input. It shows the room's code, access, name, places,
-whether chat is on (`chatOn`), list id when listed, phase, round, hill, leader, when the leader's loss ends and the
-next automatic round starts, the banned names for the leader, the running round's seed and times, the server's time,
-and for each player the short id, name, number among players of the same name, host, ready, connected and silenced
-flags, the first round they take part in, phase, scores, total points, place and whether this row is the asker's
-own. The room also refuses `tooOften` after five `access` and `newCode` messages in ten minutes, and `notFound` to a
+whether chat is on (`chatOn`), list id when listed, phase, round, the chosen hills (`hillIds`, `doubleCup`), the
+hill of the current or just finished round (`hillId`; in the lobby the first one), leader, when the leader's loss ends
+and the next automatic round starts, the banned names for the leader, the running round's seed and times, the server's
+time, and for each player the short id, name, number among players of the same name, host, ready, connected and
+silenced flags, the first round they take part in, phase, the scores, total points and place of that hill, the cup
+points (`cupPoints`), the cup place (`cupPlace`, null until the player has a place on a finished hill), the cup points
+of the last finished hill (`lastCupPoints`) and whether this row is the asker's own. The jumps of earlier hills are
+not sent. A `jump` or `phase` message of a round on an earlier hill is refused as `wrongRound`; a repeated `jump`
+whose answer was lost is accepted again without a change while its hill is the current one. The room also refuses `tooOften` after five `access` and `newCode` messages in ten minutes, and `notFound` to a
 newcomer's `hello` on a list-id connection once the room is no longer open, or on a connection by an older code. A chat line is refused with `badText`
 when cleaning leaves nothing, `chatOff` when chat is off, `silenced` from a silenced player and `chatTooFast` after
 five lines in ten seconds; `places` is refused with `badPlaces` for a number outside 2..16 or below the players in
@@ -326,20 +346,22 @@ most once a minute, and a write fails when the stored row differs from the one t
 row, every `setAlarm` and the deletion go through `src/server/room-storage.ts` and add to the meter; a test keeps
 all other calls out of the room object. The row holds the random id, code, access, name, places, whether chat is on
 and the silenced player hashes (at most `ROOM.MAX_SILENCED`, 256, oldest forgotten), and creation time,
-phase, hill, leader, when the leader's loss or takeover counts from, the former leaders' five-minute claims, the
+phase, chosen hills and whether the series is doubled, leader, when the leader's loss or takeover counts from, the former leaders' five-minute claims, the
 last leader act and the next automatic round, the round and seed, the last activity time, the next alarm and loss
 check, failed deletion attempts, the last listed revision, the revision and time last reported, the owner while
 the maker is still a player, the times of the latest `access` and `newCode` messages in their window, a random
 network key, and for each player: the SHA-256 hash of the player's key as their id, a short id made by the room, name, connection and ready
 state (and when they became ready), join time, birth in the room for their network, the first round they take part
-in, the keyed hash of the network they came from, and each jump's input and result. The input is kept so that the
+in, the keyed hash of the network they came from, the place on each finished hill (null where they made no jump),
+and the input and result of each jump on the hill being jumped, none of an earlier hill. The input is kept so that the
 same jump sent again gives the same answer and so that the room can check a repeated jump; it is never sent in a
 view. The banned entries keep the short id, name, player hash, keyed network hash (or null) and time; the seen hashes
 keep the keys that were in the room so a network ban does not shut them out, both bounded.
 
 The list object has one meta row, which is also the ready row the list is read from; it holds the code claims and
 the listed rooms. There is no separate `listed_room` table. A listed room row holds the list id, access, name,
-leader's name, hill, players connected and present, places, state, creation and update times and revision. A code
+leader's name, current hill, number of competitions, players connected and present, places, state, creation and
+update times and revision; a row stored without the number of competitions reads as one. A code
 claim holds the code, the room's id, the hash of the key that made the room while it is active and null once the
 maker has left or the code retires, and a retirement time while it is out of use. At most 10 retired claims of one room and 5,000 retired claims together are
 kept, the oldest dropped first; with the most listed rooms too, the meta row stays about 953 kB, far under the
