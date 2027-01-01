@@ -44,13 +44,14 @@ const renewed = (ws: FakeWebSocket): boolean => ws.closeCalls.some((call) => cal
 /**
  * An open room of `count` players, all on one network, whose game joins again whenever the room says `renew`. With
  * `computers`, computer jumpers of the middle level take every other place. The last person's jump lands about
- * `landedByMs` after a start, and a start the room did not take is pressed or waited for `retries` more times.
+ * `landedByMs` after a start. Every start has to be taken at the first press or on time, unless `retries` allows
+ * more.
  */
 async function roomOf(
   count: number,
   hillIds: readonly string[],
   startMs: number,
-  { doubleCup = false, computers = false, landedByMs = 80_000, retries = 2 } = {},
+  { doubleCup = false, computers = false, landedByMs = 80_000, retries = 0 } = {},
 ) {
   const schedule = doubleCup ? [...hillIds, ...hillIds] : hillIds;
   const allowance = testAllowance();
@@ -234,7 +235,8 @@ describe("a competition on every built-in hill", () => {
 
   it("is jumped to its end across midnight, renewing the grant of the day before", async () => {
     const midnight = (Math.floor(T0 / DAY_MS) + 1) * DAY_MS;
-    const played = await roomOf(16, LIST, midnight - 50 * 60_000);
+    // The first start of the new day renews the grant instead of starting the round.
+    const played = await roomOf(16, LIST, midnight - 50 * 60_000, { retries: 1 });
     await played.playAll();
     expectWhole(played, 16);
     expect(played.now()).toBeGreaterThan(midnight);
@@ -260,7 +262,7 @@ describe("a competition with computer jumpers in the free places", () => {
     "starts every round at the first press or on time after %i people, done early, and computer jumpers",
     async (count) => {
       const hills = 7;
-      const early = { computers: true, landedByMs: 20_000, retries: 0 };
+      const early = { computers: true, landedByMs: 20_000 };
       const played = await roomOf(count, LIST.slice(0, hills), T0, early);
       await played.playAll();
       expectWhole(played, ROOM.MAX_PLAYERS, hills);
