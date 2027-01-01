@@ -19,6 +19,13 @@ export interface ViewPlayer {
   readonly hillPlaces?: readonly (number | null)[];
 }
 
+/** A computer jumper of a fake room. */
+export interface ViewComputer {
+  readonly person: number;
+  readonly scores: readonly (RoomScoreView | null)[];
+  readonly hillPlaces?: readonly (number | null)[];
+}
+
 /** A fake room, as the view of the room needs it. */
 export interface ViewRoom<P extends ViewPlayer = ViewPlayer> {
   readonly id: string;
@@ -38,7 +45,19 @@ export interface ViewRoom<P extends ViewPlayer = ViewPlayer> {
   readonly roundStartsAtMs: number | null;
   readonly roundEndsAtMs: number | null;
   readonly players: readonly P[];
+  readonly computerLevel: RoomView["computerLevel"];
+  readonly computers: readonly ViewComputer[];
 }
+
+const totalOf = (scores: readonly (RoomScoreView | null)[]) =>
+  scores.reduce(
+    (sum, score) =>
+      sum +
+      (score === null
+        ? 0
+        : Math.round(countedPoints({ distanceM: score.distanceM, points: score.points }, "fis") * 100)),
+    0,
+  );
 
 /** The view of a fake room, with places and totals counted as the room server counts them. */
 export function viewOfRoom<P extends ViewPlayer>(
@@ -47,22 +66,26 @@ export function viewOfRoom<P extends ViewPlayer>(
   numberOf: (player: P) => number,
 ): RoomView {
   const inRound = room.phase === "round";
-  const ranked = room.players.map((player, index) => {
-    const total = player.scores.reduce(
-      (sum, score) =>
-        sum +
-        (score === null
-          ? 0
-          : Math.round(countedPoints({ distanceM: score.distanceM, points: score.points }, "fis") * 100)),
-      0,
-    );
-    return { player, index, total, tookPart: player.joinsFromRound <= room.round };
+  const ranked = room.players.map((player, index) => ({
+    player,
+    index,
+    total: totalOf(player.scores),
+    tookPart: player.joinsFromRound <= room.round,
+  }));
+  const totals = [
+    ...ranked.filter((row) => row.tookPart).map((row) => row.total),
+    ...room.computers.map((computer) => totalOf(computer.scores)),
+  ].toSorted((a, b) => b - a);
+  const cup = cupStandingsOf(
+    [...room.players, ...room.computers].map((jumper) => ({ hillPlaces: [...(jumper.hillPlaces ?? [])] })),
+  );
+  const cupOf = (index: number) => ({
+    cupPoints: cup[index]?.cupPoints ?? 0,
+    cupPlace: cup[index]?.cupPlace ?? null,
+    lastCupPoints: cup[index]?.lastCupPoints ?? 0,
   });
-  const totals = ranked
-    .filter((row) => row.tookPart)
-    .map((row) => row.total)
-    .toSorted((a, b) => b - a);
-  const cup = cupStandingsOf(room.players.map((player) => ({ hillPlaces: [...(player.hillPlaces ?? [])] })));
+  const placeOf = (scores: readonly (RoomScoreView | null)[]) =>
+    scores.some((score) => score !== null) ? totals.indexOf(totalOf(scores)) + 1 : null;
   const players = ranked.map(({ player, index, total, tookPart }) => ({
     id: player.id,
     name: player.name,
@@ -74,10 +97,8 @@ export function viewOfRoom<P extends ViewPlayer>(
     phase: inRound && player.joinsFromRound <= room.round ? player.phase : null,
     scores: [player.scores[0] ?? null, player.scores[1] ?? null],
     totalPoints: total / 100,
-    place: tookPart && player.scores.some((score) => score !== null) ? totals.indexOf(total) + 1 : null,
-    cupPoints: cup[index]?.cupPoints ?? 0,
-    cupPlace: cup[index]?.cupPlace ?? null,
-    lastCupPoints: cup[index]?.lastCupPoints ?? 0,
+    place: tookPart ? placeOf(player.scores) : null,
+    ...cupOf(index),
     own: player.id === viewerId,
     silenced: player.silenced,
   }));
@@ -103,5 +124,13 @@ export function viewOfRoom<P extends ViewPlayer>(
     nowMs: Date.now(),
     ended: false,
     players,
+    computerLevel: room.computerLevel,
+    computers: room.computers.map((computer, at) => ({
+      person: computer.person,
+      scores: [computer.scores[0] ?? null, computer.scores[1] ?? null],
+      totalPoints: totalOf(computer.scores) / 100,
+      place: placeOf(computer.scores),
+      ...cupOf(room.players.length + at),
+    })),
   };
 }

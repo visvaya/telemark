@@ -1,8 +1,8 @@
-import type { FlightPhase, RoomPlayerView, RoomScoreView, RoomView } from "./room-protocol";
+import type { FlightPhase, RoomComputerView, RoomPlayerView, RoomScoreView, RoomView } from "./room-protocol";
 import { ROOM } from "./room-rules";
 import { hillOfRound, scheduleOf } from "./room-schedule";
 import { cupStandingsOf, hasJumped, hillTotal } from "./room-standings";
-import type { RoomJump, RoomPlayer, RoomState } from "./room";
+import type { RoomPlayer, RoomState } from "./room";
 
 /** The player who leads the room now. */
 export function leaderOf(state: RoomState): RoomPlayer | null {
@@ -47,7 +47,7 @@ export function listedFieldsOf(state: RoomState): ListedFields {
   };
 }
 
-const scoreViewOf = (jump: RoomJump | null): RoomScoreView | null =>
+const scoreViewOf = (jump: RoomScoreView | null): RoomScoreView | null =>
   jump === null ? null : { distanceM: jump.distanceM, points: jump.points, fell: jump.fell };
 
 /** The whole room as one player (their hash, or null for a spectator) sees it at `nowMs`; no key, no hash, no inputs. */
@@ -64,12 +64,30 @@ export function viewFor(
     nameNumbers.set(key, number);
     return { one, number, total: hillTotal(one.jumps), tookPart: one.joinsFromRound <= state.round };
   });
-  const totals = ranked
-    .filter((row) => row.tookPart)
-    .map((row) => row.total)
-    .toSorted((a, b) => b - a);
+  const computerTotals = state.computers.map((computer) => hillTotal(computer.jumps));
+  const totals = [...ranked.filter((row) => row.tookPart).map((row) => row.total), ...computerTotals].toSorted(
+    (a, b) => b - a,
+  );
+  // No place without a jump on the hill: the cup pays for none.
+  const placeOf = (jumps: readonly (RoomScoreView | null)[], total: number): number | null =>
+    hasJumped({ jumps }) ? totals.indexOf(total) + 1 : null;
   const leader = leaderOf(state);
-  const cup = cupStandingsOf(state.players);
+  const cup = cupStandingsOf([...state.players, ...state.computers]);
+  const cupValues = (at: number) => ({
+    cupPoints: cup[at]?.cupPoints ?? 0,
+    cupPlace: cup[at]?.cupPlace ?? null,
+    lastCupPoints: cup[at]?.lastCupPoints ?? 0,
+  });
+  const computers: RoomComputerView[] = state.computers.map((computer, index) => {
+    const total = computerTotals[index] ?? 0;
+    return {
+      person: computer.person,
+      scores: computer.jumps.map(scoreViewOf),
+      totalPoints: total / 100,
+      place: placeOf(computer.jumps, total),
+      ...cupValues(state.players.length + index),
+    };
+  });
   const players: RoomPlayerView[] = ranked.map(({ one, number, total, tookPart }, index) => ({
     id: one.shortId,
     name: one.name,
@@ -81,11 +99,8 @@ export function viewFor(
     phase: state.phase === "round" && one.joinsFromRound <= state.round ? (phaseOf(one.id) ?? "gate") : null,
     scores: one.jumps.map(scoreViewOf),
     totalPoints: total / 100,
-    // No place without a jump on the hill: the cup pays for none.
-    place: tookPart && hasJumped(one) ? totals.indexOf(total) + 1 : null,
-    cupPoints: cup[index]?.cupPoints ?? 0,
-    cupPlace: cup[index]?.cupPlace ?? null,
-    lastCupPoints: cup[index]?.lastCupPoints ?? 0,
+    place: tookPart ? placeOf(one.jumps, total) : null,
+    ...cupValues(index),
     own: player !== null && one.id === player,
     silenced: state.silenced.includes(one.id),
   }));
@@ -113,6 +128,8 @@ export function viewFor(
     nowMs,
     ended: state.ended,
     players,
+    computerLevel: state.computerLevel,
+    computers,
   };
 }
 

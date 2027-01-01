@@ -23,6 +23,7 @@ const LOBBY_EVENTS: ReadonlySet<RoomEvent["type"]> = new Set([
   "unsilence",
   "handOver",
   "places",
+  "computers",
 ]);
 
 /** Whether an accepted event of this kind changes the lobby itself and is an act of the leader. */
@@ -129,4 +130,16 @@ export function placesEvent(
   if (places < state.players.length) return { state, refused: "badPlaces" };
   if (places === state.places) return { state, refused: null };
   return { state: renewActivity({ ...state, places }, nowMs), refused: null };
+}
+
+export function computersEvent(
+  state: RoomState,
+  event: Extract<RoomEvent, { type: "computers" }>,
+  nowMs: number,
+): ToolDecision {
+  const denied = ifLeader(state, event);
+  if (denied !== null) return { state, refused: denied };
+  if (state.phase !== "lobby") return { state, refused: "wrongPhase" };
+  if (state.computerLevel === event.level) return { state, refused: null };
+  return { state: renewActivity({ ...state, computerLevel: event.level }, nowMs), refused: null };
 }

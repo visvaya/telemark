@@ -9,6 +9,8 @@ import type {
   RoomRefusal,
   ServerMessage,
 } from "../multiplayer/room-protocol";
+import { DEFAULT_COMPETITION_SETTINGS } from "../game/competition";
+import { cpuCompetitionJump } from "../game/competition-jump";
 import { OWN_HILLS } from "../game/hill-choice";
 import { decodeInputs } from "../storage/input-codec";
 import type { ChatMemory } from "./room-chat";
@@ -177,6 +179,13 @@ const checkRoomJump = (hillId: string, seed: number, inputs: string): JumpCheck 
   return hill === null ? { ok: false, error: "badInputs" } : checkJump(hill, seed, inputs);
 };
 
+/** A computer jumper's jump, as the individual competition computes one: its landing, and points as rooms count them. */
+const computerJump: RoomDeps["computerJump"] = (hillId, record, seed) => {
+  const hill = challengeHill(hillId);
+  if (hill === null) throw new Error("a computer jumper needs a hill the server knows");
+  return cpuCompetitionJump(hill, record, seed, DEFAULT_COMPETITION_SETTINGS.rivalLanding, "centimetre").score;
+};
+
 export interface TurnOptions {
   /** The fresh code the list gave the room for a `newCode` message; null when it gave none. */
   readonly newCode?: string | null;
@@ -195,11 +204,13 @@ interface TurnDepsOptions {
   readonly activityAtMs?: number;
 }
 
-const roomDepsAt = (nowMs: number, newSeed: number, options: TurnDepsOptions = {}): RoomDeps => ({
+const roomDepsAt = (nowMs: number, draw: TurnHost["newSeed"], options: TurnDepsOptions = {}): RoomDeps => ({
   nowMs,
-  newSeed,
+  newSeed: draw(),
+  secretSeed: draw,
   revision: CHALLENGE_REVISION,
   checkJump: checkRoomJump,
+  computerJump,
   hillIds: OWN_HILLS.map((hill) => hill.id),
   framesOf: (inputs) => decodeInputs(inputs)?.length ?? null,
   listFull: options.listFull === true,
@@ -210,7 +221,11 @@ const roomDepsAt = (nowMs: number, newSeed: number, options: TurnDepsOptions = {
 
 /** Decides one event on a state without a turn, for a check before an asynchronous list operation. */
 export const previewDecide = (state: RoomState, event: RoomEvent, nowMs: number, activityAtMs: number) =>
-  decide(state, event, roomDepsAt(nowMs, 0, { activityAtMs }));
+  decide(
+    state,
+    event,
+    roomDepsAt(nowMs, () => 0, { activityAtMs }),
+  );
 
 const decideTurn = (
   turn: Turn,
@@ -219,7 +234,7 @@ const decideTurn = (
   listFull = false,
   activityAtMs = chatActivityOf(turn.conns),
 ): Turn => {
-  const result = decide(turn.state, event, roomDepsAt(turn.nowMs, host.newSeed(), { listFull, activityAtMs }));
+  const result = decide(turn.state, event, roomDepsAt(turn.nowMs, host.newSeed, { listFull, activityAtMs }));
   return withNoticeResult(withState(turn, result.state), result.notices);
 };
 
@@ -275,7 +290,7 @@ function applyHello(
   const result = decide(
     turn.state,
     event,
-    roomDepsAt(turn.nowMs, host.newSeed(), { activityAtMs: chatActivityOf(turn.conns) }),
+    roomDepsAt(turn.nowMs, host.newSeed, { activityAtMs: chatActivityOf(turn.conns) }),
   );
   let next = withNoticeResult(withState(turn, result.state, false), result.notices);
   const conn = connectionOf(next, ws);
@@ -338,7 +353,7 @@ function applyJoined(
   const result = decide(
     turn.state,
     event,
-    roomDepsAt(turn.nowMs, host.newSeed(), {
+    roomDepsAt(turn.nowMs, host.newSeed, {
       listFull: options.listFull === true,
       listFailed: options.listFailed === true,
       ...(options.expectedCode === undefined ? {} : { expectedCode: options.expectedCode }),

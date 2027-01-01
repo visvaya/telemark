@@ -2,7 +2,7 @@
 import { setTimeout as nodeSetTimeout } from "node:timers";
 import type { WebSocketRoute } from "@playwright/test";
 import { checkJump, challengeHill } from "../../src/challenge/jump-check";
-import { viewOfRoom } from "./rooms-view";
+import { viewOfRoom, type ViewComputer } from "./rooms-view";
 import type {
   ChatLineMessage,
   FlightPhase,
@@ -49,6 +49,8 @@ interface RoomState {
   nextRoundAtMs: number | null;
   hostId: string | null;
   players: FakePlayer[];
+  computerLevel: RoomView["computerLevel"];
+  computers: ViewComputer[];
   banned: { id: string; name: string }[];
   history: ChatLineMessage[];
   sockets: { route: WebSocketRoute; key: string; playerId: string }[];
@@ -137,6 +139,8 @@ export function fakeRoom(world: RoomsWorld, fields: RoomFields): FakeRoom {
     nextRoundAtMs: fields.nextRoundAtMs ?? null,
     hostId: fields.hostId ?? null,
     players: fields.players ?? [],
+    computerLevel: fields.computerLevel ?? null,
+    computers: fields.computers ?? [],
     banned: fields.banned ?? [],
     history: fields.history ?? [],
     sockets: [],

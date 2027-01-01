@@ -1,6 +1,8 @@
 import { MAX_INPUTS_CHARS } from "../challenge/jump-check";
 import { isPlayerKey } from "../challenge/protocol";
 import { isHillId } from "../game/competition";
+import { levelOf, type CpuLevelSetting } from "../game/competition-common";
+import { ROOM_RIVALS } from "../game/competition-rivals";
 import { field } from "../game/field";
 import { ROOM, ROOM_ACCESS, readRoomCode, type RoomAccess } from "./room-rules";
 import { roundsInAll } from "./room-schedule";
@@ -145,6 +147,12 @@ export interface PlacesMessage {
   places: number;
 }
 
+export interface ComputersMessage {
+  type: "computers";
+  /** The level of the computer jumpers who take the free places, or null for none. */
+  level: CpuLevelSetting | null;
+}
+
 /** What the game says to the server. */
 export type ClientMessage =
   | HelloMessage
@@ -165,7 +173,8 @@ export type ClientMessage =
   | SilenceMessage
   | UnsilenceMessage
   | HandOverMessage
-  | PlacesMessage;
+  | PlacesMessage
+  | ComputersMessage;
 
 export interface RoomScoreView {
   distanceM: number;
@@ -202,6 +211,18 @@ export interface RoomPlayerView {
   silenced: boolean;
 }
 
+/** A computer jumper as every player sees it; the game takes name, flag and colours from the person's number. */
+export interface RoomComputerView {
+  person: number;
+  /** As a player's `scores`, `totalPoints`, `place` and cup values. */
+  scores: readonly (RoomScoreView | null)[];
+  totalPoints: number;
+  place: number | null;
+  cupPoints: number;
+  cupPlace: number | null;
+  lastCupPoints: number;
+}
+
 /** The whole room as one player sees it: no key, no hash and no other player's inputs. */
 export interface RoomView {
   code: string;
@@ -236,6 +257,10 @@ export interface RoomView {
   nowMs: number;
   ended: boolean;
   players: readonly RoomPlayerView[];
+  /** The level of the computer jumpers who take the free places as a competition starts, or null for none. */
+  computerLevel: CpuLevelSetting | null;
+  /** The computer jumpers of the competition under way or just over; none in the lobby. */
+  computers: readonly RoomComputerView[];
 }
 
 interface RoomMessage {
@@ -371,6 +396,15 @@ function parsePlacesMessage(message: object): PlacesMessage | null {
   return isInteger(places) ? { type: "places", places } : null;
 }
 
+/** A level of computer jumpers or none; undefined for anything else. */
+const computerLevelOf = (v: unknown): CpuLevelSetting | null | undefined => (v === null ? null : levelOf(v));
+
+function parseComputersMessage(message: object): ComputersMessage | null {
+  if (!onlyKeys(message, ["type", "level"])) return null;
+  const level = computerLevelOf(field(message, "level"));
+  return level === undefined ? null : { type: "computers", level };
+}
+
 function parseBanMessage(message: object): BanMessage | null {
   const hasNetwork = Object.hasOwn(message, "network");
   if (Object.keys(message).length !== (hasNetwork ? 3 : 2)) return null;
@@ -412,6 +446,8 @@ export function parseClientMessage(v: unknown): ClientMessage | null {
       return parseChatOnMessage(message);
     case "places":
       return parsePlacesMessage(message);
+    case "computers":
+      return parseComputersMessage(message);
     case "remove":
     case "unban":
     case "silence":
@@ -473,6 +509,18 @@ const VIEW_KEYS = [
   "nowMs",
   "ended",
   "players",
+  "computerLevel",
+  "computers",
+] as const;
+
+const COMPUTER_VIEW_KEYS = [
+  "person",
+  "scores",
+  "totalPoints",
+  "place",
+  "cupPoints",
+  "cupPlace",
+  "lastCupPoints",
 ] as const;
 
 const BAN_VIEW_KEYS = ["id", "name"] as const;
@@ -503,6 +551,22 @@ function viewCupOf(player: object): ViewCup | null {
   return { cupPoints, cupPlace, lastCupPoints };
 }
 
+/** The jumps of a hill, one for each of its rounds. */
+function scoresOf(v: unknown): (RoomScoreView | null)[] | null {
+  if (!Array.isArray(v) || v.length !== ROOM.ROUND_COUNT) return null;
+  const scores: (RoomScoreView | null)[] = [];
+  for (const item of v) {
+    if (item === null) {
+      scores.push(null);
+      continue;
+    }
+    const score = scoreOf(item);
+    if (score === null) return null;
+    scores.push(score);
+  }
+  return scores;
+}
+
 function playerViewOf(v: unknown, rounds: number): RoomPlayerView | null {
   const player = objectOf(v);
   if (player === null || !hasKeys(player, PLAYER_VIEW_KEYS)) return null;
@@ -514,7 +578,7 @@ function playerViewOf(v: unknown, rounds: number): RoomPlayerView | null {
   const connected = field(player, "connected");
   const joinsFromRound = field(player, "joinsFromRound");
   const phase = field(player, "phase");
-  const scores = field(player, "scores");
+  const scores = scoresOf(field(player, "scores"));
   const totalPoints = field(player, "totalPoints");
   const place = field(player, "place");
   const own = field(player, "own");
@@ -524,17 +588,7 @@ function playerViewOf(v: unknown, rounds: number): RoomPlayerView | null {
   if (!isBoolean(silenced)) return null;
   if (!isInteger(joinsFromRound) || joinsFromRound < 1 || joinsFromRound > rounds + 1) return null;
   if (phase !== null && !isOneOf(FLIGHT_PHASES, phase)) return null;
-  if (!Array.isArray(scores) || scores.length !== ROOM.ROUND_COUNT) return null;
-  const parsedScores: (RoomScoreView | null)[] = [];
-  for (const item of scores) {
-    if (item === null) {
-      parsedScores.push(null);
-      continue;
-    }
-    const score = scoreOf(item);
-    if (score === null) return null;
-    parsedScores.push(score);
-  }
+  if (scores === null) return null;
   const cup = viewCupOf(player);
   if (!isFiniteNumber(totalPoints) || !isPlace(place) || cup === null) return null;
   return {
@@ -546,13 +600,36 @@ function playerViewOf(v: unknown, rounds: number): RoomPlayerView | null {
     connected,
     joinsFromRound,
     phase,
-    scores: parsedScores,
+    scores,
     totalPoints,
     place,
     ...cup,
     own,
     silenced,
   };
+}
+
+const isPerson = (v: unknown): v is number => isInteger(v) && v >= 0 && v < ROOM_RIVALS.length;
+
+function computerViewOf(v: unknown): RoomComputerView | null {
+  const computer = objectOf(v);
+  if (computer === null || !onlyKeys(computer, COMPUTER_VIEW_KEYS)) return null;
+  const person = field(computer, "person");
+  const scores = scoresOf(field(computer, "scores"));
+  const totalPoints = field(computer, "totalPoints");
+  const place = field(computer, "place");
+  const cup = viewCupOf(computer);
+  if (!isPerson(person) || scores === null || !isFiniteNumber(totalPoints) || !isPlace(place) || cup === null) {
+    return null;
+  }
+  return { person, scores, totalPoints, place, ...cup };
+}
+
+/** The computer jumpers of a view: different people, at most as many as a room has places for. */
+function computerViewsOf(v: unknown): RoomComputerView[] | null {
+  const computers = parseAll(v, computerViewOf);
+  if (computers === null || computers.length >= ROOM.MAX_PLAYERS) return null;
+  return new Set(computers.map((one) => one.person)).size === computers.length ? computers : null;
 }
 
 function bannedViewOf(v: unknown): { id: string; name: string } | null {
@@ -662,6 +739,9 @@ function viewOf(v: unknown): RoomView | null {
   const rounds = roundsInAll(progress);
   const players = parseAll(field(view, "players"), (player) => playerViewOf(player, rounds));
   if (players === null) return null;
+  const computerLevel = computerLevelOf(field(view, "computerLevel"));
+  const computers = computerViewsOf(field(view, "computers"));
+  if (computerLevel === undefined || computers === null) return null;
   return {
     code: identity.code,
     access: identity.access,
@@ -684,6 +764,8 @@ function viewOf(v: unknown): RoomView | null {
     nowMs: progress.nowMs,
     ended: progress.ended,
     players,
+    computerLevel,
+    computers,
   };
 }
 

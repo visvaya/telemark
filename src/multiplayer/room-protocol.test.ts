@@ -54,6 +54,18 @@ const validView = (): RoomView => ({
       silenced: false,
     },
   ],
+  computerLevel: 2,
+  computers: [
+    {
+      person: 3,
+      scores: [{ distanceM: 98, points: 110.5, fell: false }, null],
+      totalPoints: 110.5,
+      place: 2,
+      cupPoints: 0,
+      cupPlace: null,
+      lastCupPoints: 0,
+    },
+  ],
 });
 
 const CLIENT_MESSAGES: readonly ClientMessage[] = [
@@ -72,6 +84,7 @@ const CLIENT_MESSAGES: readonly ClientMessage[] = [
   { type: "unban", id: "p2" },
   { type: "chat", text: "Hello" },
   { type: "chatOn", on: false },
+  { type: "computers", level: 4 },
   { type: "silence", id: "p2" },
   { type: "unsilence", id: "p2" },
   { type: "handOver", id: "p2" },

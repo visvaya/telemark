@@ -82,6 +82,8 @@ function randomView(rand: (below: number) => number, clock: number, pending: Pen
       playerOf("p1", "Ala", true, scores),
       ...(rand(2) === 0 ? [playerOf("p2", "Ola", false, [null, null])] : []),
     ],
+    computerLevel: null,
+    computers: [],
   };
 }
 

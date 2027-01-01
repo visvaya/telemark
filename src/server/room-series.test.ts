@@ -41,8 +41,11 @@ async function sequence(count: number, action: (index: number) => Promise<void> 
 
 const renewed = (ws: FakeWebSocket): boolean => ws.closeCalls.some((call) => call.code === ROOM_CLOSE_CODES.renew);
 
-/** An open room of `count` players, all on one network, whose game joins again whenever the room says `renew`. */
-async function roomOf(count: number, hillIds: readonly string[], startMs: number) {
+/**
+ * An open room of `count` players, all on one network, whose game joins again whenever the room says `renew`. With
+ * `computers`, computer jumpers of the middle level take every other place.
+ */
+async function roomOf(count: number, hillIds: readonly string[], startMs: number, computers = false) {
   const allowance = testAllowance();
   vi.setSystemTime(startMs);
   const made = await makeRoomByApi(allowance, startMs, { access: "open", places: ROOM.MAX_PLAYERS });
@@ -111,6 +114,7 @@ async function roomOf(count: number, hillIds: readonly string[], startMs: number
     await join(i);
   });
   await send(leader(), { type: "settings", hillIds, doubleCup: false });
+  if (computers) await send(leader(), { type: "computers", level: 2 });
 
   /** The leader presses start, again after a renewal swallowed the press. */
   const pressStart = async (attempt = 0): Promise<void> => {
@@ -128,7 +132,14 @@ async function roomOf(count: number, hillIds: readonly string[], startMs: number
     await awaitStart(attempt + 1);
   };
 
-  /** One round in which the last jump lands about 80 s after the start. */
+  /** Rings the alarms until the jumpers left when the people are done have jumped. */
+  const ringRest = async (): Promise<void> => {
+    if (state()["phase"] !== "round") return;
+    await pass(made.ctx.alarmMs ?? now + 1);
+    await ringRest();
+  };
+
+  /** One round in which the last person's jump lands about 80 s after the start. */
   const playRound = async (round: number, byItself: boolean): Promise<void> => {
     if (byItself) await awaitStart();
     else await pressStart();
@@ -142,6 +153,7 @@ async function roomOf(count: number, hillIds: readonly string[], startMs: number
       await pass(startsAtMs + Math.max(flownMs, (80_000 * (i + 1)) / count));
       await send(i, { type: "jump", round, inputs: encodeInputs(inputs) });
     });
+    await ringRest();
   };
 
   /** Every round of the competition; each second one starts by itself. */
@@ -166,12 +178,13 @@ async function roomOf(count: number, hillIds: readonly string[], startMs: number
 
 type Played = Awaited<ReturnType<typeof roomOf>>;
 
-/** What a finished competition has to show: every hill scored for everyone, and no room cut short. */
-function expectWhole(played: Played, count: number): void {
+/** What a finished competition has to show: every hill scored for every jumper, and no room cut short. */
+function expectWhole(played: Played, count: number, hills = LIST.length): void {
   const state = played.state();
-  expect(state).toMatchObject({ phase: "finished", round: LIST.length * ROOM.ROUND_COUNT });
-  const placed = [state["players"]].flat().map((player) => [field(player, "hillPlaces")].flat().length);
-  expect(placed).toEqual(Array.from({ length: count }, () => LIST.length));
+  expect(state).toMatchObject({ phase: "finished", round: hills * ROOM.ROUND_COUNT });
+  const jumpers = [state["players"], state["computers"]].flat();
+  const placed = jumpers.map((jumper) => [field(jumper, "hillPlaces")].flat().length);
+  expect(placed).toEqual(Array.from({ length: count }, () => hills));
   expect(played.allowance.grants.every((grant) => grant.outcome === "granted")).toBe(true);
   expect(played.ctx.deleted).toBe(0);
   const ended = played.sockets.flatMap((ws) => ws.closeCalls).filter((call) => call.code === ROOM_CLOSE_CODES.ended);
@@ -211,6 +224,20 @@ describe("a competition on every built-in hill", () => {
     expect(played.now()).toBeGreaterThan(midnight);
     expect(meterOf(played.ctx).day).toBe(midnight / DAY_MS);
   }, 60_000);
+});
+
+describe("a competition with computer jumpers in the free places", () => {
+  it.each([1, 5, LIST.length])(
+    "is jumped to its end by two people and fourteen computer jumpers on %i hills",
+    async (hills) => {
+      const played = await roomOf(2, LIST.slice(0, hills), T0, true);
+      await played.playAll();
+      expectWhole(played, ROOM.MAX_PLAYERS, hills);
+      const networkGrants = grantedRows(played.allowance);
+      expect(Math.floor(ROOM.MAX_NETWORK_ROWS_PER_DAY / networkGrants)).toBeGreaterThanOrEqual(1);
+    },
+    120_000,
+  );
 });
 
 describe("between the hills of a room", () => {

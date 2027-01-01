@@ -45,6 +45,8 @@ export function viewOf(overrides: Partial<RoomView> = {}, own: Partial<RoomPlaye
     nowMs: 0,
     ended: false,
     players: [playerOf(own)],
+    computerLevel: null,
+    computers: [],
     ...overrides,
   };
 }
