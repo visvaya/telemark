@@ -304,14 +304,17 @@
     display: none;
   }
 
-  /* Narrower places and total, and a gap, so that two falls side by side stay apart. */
-  .contest-table.rounds-2:not(.contest-team-table, .contest-team-detail-table) tr {
+  /*
+   * Narrower places and total, and a gap, so that two falls side by side stay apart. The table of a room has
+   * columns of its own (rooms-results.css).
+   */
+  .contest-table.rounds-2:not(.contest-team-table, .contest-team-detail-table, .rooms-table) tr {
     grid-template-columns: 36px minmax(0, 1fr) minmax(0, 1fr) 72px;
     column-gap: 6px;
   }
 
   /* A heading of the total wider than its column grows towards the jumps. */
-  .contest-table.rounds-2 thead .contest-total {
+  .contest-table.rounds-2:not(.rooms-table) thead .contest-total {
     justify-self: end;
     width: max-content;
   }
