@@ -6,6 +6,7 @@ import { isLeader } from "./room-model";
 export type RoomSubview =
   | { readonly kind: "room" }
   | { readonly kind: "settings" }
+  | { readonly kind: "hills" }
   | { readonly kind: "player"; readonly id: string }
   | { readonly kind: "report"; readonly id: string }
   | { readonly kind: "question"; readonly tool: "handOver" | "remove" | "ban"; readonly id: string }
@@ -15,12 +16,13 @@ export type RoomSubview =
 const playerIn = (view: RoomView, id: string): boolean => view.players.some((player) => player.id === id);
 
 /**
- * The screen to stay on after a new view arrives: a leader's screen closes when the lead passes, and a screen
- * about a player closes when that player leaves.
+ * The screen to stay on after a new view arrives: a leader's screen closes when the lead passes, the choice of
+ * hills also when a round starts, and a screen about a player closes when that player leaves.
  */
 export function settleSubview(previous: RoomView | null, view: RoomView, subview: RoomSubview): RoomSubview {
   const room: RoomSubview = { kind: "room" };
   if (subview.kind === "settings") return isLeader(view) ? subview : room;
+  if (subview.kind === "hills") return isLeader(view) && view.phase === "lobby" ? subview : room;
   if (subview.kind === "room") return room;
   if (subview.kind === "leave-question" || subview.kind === "rules") return subview;
   if (!playerIn(view, subview.id)) return room;

@@ -55,6 +55,10 @@ describe("the rows of the list of rooms", () => {
     }
   });
 
+  it("says how many competitions a room of several hills holds", () => {
+    expect(roomListRow({ ...base, hillCount: 5 }).hill).toBe("Ćwiczebna K90, 5 konkursów");
+  });
+
   it("keeps the order the list gave", () => {
     const rows = roomListRows([base, { ...base, id: "b".repeat(32), hostName: "Marek" }]);
     expect(rows.map((row) => row.leader)).toEqual(["Ola", "Marek"]);

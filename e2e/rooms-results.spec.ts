@@ -4,7 +4,7 @@ import { press } from "./support/app";
 import { CATALOGS } from "./support/catalogs";
 import { expect, test } from "./support/fixtures";
 import { layoutProblems } from "./support/layout-audit";
-import { button, expectAxe, heading, joinAsOwn, ownStageRoom, pl, seat } from "./support/rooms-app";
+import { button, expectFits, heading, joinAsOwn, ownStageRoom, pl, seat } from "./support/rooms-app";
 import {
   addRoom,
   finishRound,
@@ -40,12 +40,9 @@ async function joinRoom(
   await expect(page.locator(".rooms-code, .rooms-table")).toBeVisible();
 }
 
-async function expectFits(page: Page, screen: string): Promise<void> {
-  await expectAxe(page, screen);
-  expect(await layoutProblems(page), `layout problems on "${screen}"`).toEqual([]);
-}
-
 const START = new RegExp(`^${pl.rooms.room.start}`);
+/** The leader's way to the choice of hills in the lobby. */
+const HILL = new RegExp(`^${pl.rooms.room.hill}`);
 
 type Traits = Parameters<typeof press>[1];
 
@@ -110,7 +107,7 @@ test("the leader plays two rounds to the end and rematches, with the table fitti
   await expect(page.locator(".screen-bar")).toContainText(/\d+ s/u);
   await expect(button(page, pl.rooms.between.next)).toBeVisible();
   await expect(page.getByRole("checkbox", { name: pl.rooms.room.readyCheck })).toHaveCount(0);
-  await expect(page.getByRole("combobox", { name: pl.rooms.room.hill })).toHaveCount(0);
+  await expect(button(page, HILL)).toHaveCount(0);
   await expect(page.locator(".rooms-chat-input")).toBeVisible();
   await expectFits(page, "between the rounds");
 
@@ -141,7 +138,7 @@ test("the leader plays two rounds to the end and rematches, with the table fitti
   await expect(page.locator(".screen-bar")).toContainText("95,00 m");
   await expect(page.locator(".screen-bar")).toContainText("Ola");
   await expect(page.getByRole("checkbox", { name: pl.rooms.room.readyCheck })).toHaveCount(0);
-  await expect(page.getByRole("combobox", { name: pl.rooms.room.hill })).toHaveCount(0);
+  await expect(button(page, HILL)).toHaveCount(0);
   await expectFits(page, "the end of the contest");
 
   await press(button(page, pl.rooms.result.rematch), traits);
@@ -151,7 +148,7 @@ test("the leader plays two rounds to the end and rematches, with the table fitti
   expect(room.players.every((player) => player.joinsFromRound === 1)).toBe(true);
   expect(room.players.every((player) => player.scores.every((score) => score === null))).toBe(true);
   await expect(button(page, START)).toBeVisible();
-  await expect(page.getByRole("combobox", { name: pl.rooms.room.hill })).toBeVisible();
+  await expect(button(page, HILL)).toBeVisible();
 });
 
 test("another player follows the two rounds and the rematch without the leader's buttons", async ({ page, traits }) => {
@@ -171,7 +168,7 @@ test("another player follows the two rounds and the rematch without the leader's
   room.command(host.key, { type: "rematch" });
   await expect(page.locator(".rooms-code")).toHaveText("ACDEFG");
   await expect(page.getByRole("checkbox", { name: pl.rooms.room.readyCheck })).toBeVisible();
-  await expect(page.getByRole("combobox", { name: pl.rooms.room.hill })).toHaveCount(0);
+  await expect(button(page, HILL)).toHaveCount(0);
 });
 
 test("the leader leaves between the rounds and the new leader gets the next round button", async ({ page, traits }) => {

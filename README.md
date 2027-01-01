@@ -39,8 +39,8 @@ challenge is the first online part of the game, and players can also jump togeth
 - Playable online: the daily challenge, one built-in hill and one wind a day for everyone, with three attempts and
   a table.
 - Playable in turns on one device: two to eight players, one hill, two rounds.
-- Playable together in multiplayer rooms: eight places by default, up to sixteen players, two rounds, open, closed
-  or hidden rooms, and a chat with the leader's tools.
+- Playable together in multiplayer rooms: eight places by default, up to sixteen players, two rounds on one hill or
+  on each of several hills with a cup classification, open, closed or hidden rooms, and a chat with the leader's tools.
 - Every published change of the game gets a version number, shown in the game and listed under the
   repository's releases.
 

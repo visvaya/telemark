@@ -1,7 +1,7 @@
 import { OWN_HILLS } from "../../game/hill-choice";
 
 /** What the multiplayer screens remember while the game stays open: one page session. */
-export type RoomFold = "players" | "chat" | "banned";
+export type RoomFold = "players" | "chat" | "banned" | "hills" | "roomHills" | "hillResults" | "cup";
 
 let folds: Partial<Record<RoomFold, boolean>> = {};
 let rulesSeen = false;

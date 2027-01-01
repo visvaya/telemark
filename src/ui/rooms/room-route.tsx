@@ -18,12 +18,13 @@ import { useEntryFocus } from "../use-entry-focus";
 import { useLatest } from "../use-latest";
 import { rememberOwnKeys, settleWaitingChat, type WaitingChat } from "./chat-model";
 import { EndScreen } from "./end-screen";
+import { HillsScreen } from "./hills-screen";
 import { PlayerScreen } from "./player-screen";
 import { QuestionScreen } from "./question-screen";
 import { ReportScreen } from "./report-screen";
 import type { RoomJoinLink } from "./room-join";
 import { roomLinkAction, settleSubview, type RoomSubview } from "./room-navigation";
-import { isLeader, leaveNeedsQuestion, playerShownName, type LeaderTool } from "./room-model";
+import { isLeader, leaveNeedsQuestion, leavingLosesJumps, playerShownName, type LeaderTool } from "./room-model";
 import { RoomScreen } from "./room-screen";
 import type { DrawRoomJump } from "./room-jump";
 import { areChatRulesSeen, markChatRulesSeen, rememberRoomHill } from "./rooms-memory";
@@ -178,7 +179,7 @@ function LeaveQuestion({
 }) {
   const notes: string[] = [];
   if (isLeader(view) && view.players.some((player) => !player.own)) notes.push(Q().leaveLeader);
-  if (view.phase === "round" || view.phase === "between") notes.push(Q().leaveRound);
+  if (leavingLosesJumps(view)) notes.push(Q().leaveRound);
   return (
     <QuestionScreen
       title={Q().leave}
@@ -216,13 +217,10 @@ interface SubViewProps {
   updateNotice: ReactNode;
 }
 
-function SubView(p: SubViewProps) {
-  const { link, view, safe, state, hidden, draft, rulesSeen, setSubview } = p;
+/** The leader's screens that set the room up: its settings and the choice of its hills. */
+function LeaderSetup({ kind, link, view, state, backToRoom }: SubViewProps & { kind: "settings" | "hills" }) {
   const reconnecting = state.phase === "reconnecting";
-  if (safe.kind === "rules") {
-    return <RulesScreen onAccept={p.markRulesSeen} reconnecting={reconnecting} />;
-  }
-  if (safe.kind === "settings" && isLeader(view)) {
+  if (kind === "settings") {
     return (
       <SettingsScreen
         view={view}
@@ -232,10 +230,32 @@ function SubView(p: SubViewProps) {
         onPlaces={(places) => link.places(places)}
         onChatOn={(on) => link.chatOn(on)}
         onUnban={(id) => link.unban(id)}
-        onBack={p.backToRoom}
+        onBack={backToRoom}
         reconnecting={reconnecting}
       />
     );
+  }
+  return (
+    <HillsScreen
+      view={view}
+      onChoose={(hillIds, doubleCup) => {
+        // Not sent without a connection: the choice then stays on the screen.
+        if (link.settings(hillIds, doubleCup)) backToRoom();
+      }}
+      onBack={backToRoom}
+      reconnecting={reconnecting}
+    />
+  );
+}
+
+function SubView(p: SubViewProps) {
+  const { link, view, safe, state, hidden, draft, rulesSeen, setSubview } = p;
+  const reconnecting = state.phase === "reconnecting";
+  if (safe.kind === "rules") {
+    return <RulesScreen onAccept={p.markRulesSeen} reconnecting={reconnecting} />;
+  }
+  if ((safe.kind === "settings" || safe.kind === "hills") && isLeader(view)) {
+    return <LeaderSetup {...p} kind={safe.kind} />;
   }
   const target =
     safe.kind === "player" || safe.kind === "report" || safe.kind === "question"
@@ -318,6 +338,7 @@ function SubView(p: SubViewProps) {
       }}
       onOpenRules={() => setSubview({ kind: "rules" })}
       onOpenPlayer={(player) => setSubview({ kind: "player", id: player.id })}
+      onOpenHills={() => setSubview({ kind: "hills" })}
       onOpenSettings={() => setSubview({ kind: "settings" })}
       onLeave={p.requestLeave}
       onStart={() => {

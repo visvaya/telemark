@@ -56,6 +56,16 @@ const withView = (overrides: Parameters<typeof viewOf>[0] = {}, scene: RoomScene
 /** The text as the reader sees it, without the soft hyphens that only mark where a word may break. */
 const plain = (text: string): string => text.replaceAll("\u00ad", "");
 
+/** The plan of a running round of two hills for a player who jumps from a later round. */
+const joiningLate = (round: number, joinsFromRound: number) =>
+  roomJumpPlan(
+    {
+      phase: "inRoom",
+      view: viewOf({ phase: "round", round, hillIds: [HILL, "own-3"], hillId: HILL, seed: 7 }, { joinsFromRound }),
+    },
+    null,
+  );
+
 describe("which screen follows a room view", () => {
   it("shows the jump in a round when the player takes part, has no score and no jump of this seed", () => {
     const plan = roomJumpPlan(IN_ROUND, null);
@@ -162,6 +172,11 @@ describe("which screen follows a room view", () => {
       ),
     };
     expect(roomJumpPlan(scene, null)).toEqual({ screen: "room", notices: [{ kind: "fromRound", round: 2 }] });
+  });
+
+  it("numbers the round on its hill, and names the next hill instead of its first round", () => {
+    expect(joiningLate(3, 4)).toEqual({ screen: "room", notices: [{ kind: "fromRound", round: 2 }] });
+    expect(joiningLate(2, 3)).toEqual({ screen: "room", notices: [{ kind: "fromNextHill" }] });
   });
 
   it("sends a player who joined in the last round to the room with the word of a rematch", () => {

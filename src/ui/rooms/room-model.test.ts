@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { OWN_HILLS } from "../../game/hill-choice";
 import {
   accessName,
   accessNote,
@@ -7,7 +6,6 @@ import {
   isLeader,
   leaderToolsFor,
   leaveNeedsQuestion,
-  ownHillChoices,
   ownPlayerOf,
   playerShownName,
   playerStateText,
@@ -125,10 +123,8 @@ describe("the room as its screen shows it", () => {
     ]);
   });
 
-  it("offers only the game's own hills and labels them as the hill list does", () => {
-    expect(ownHillChoices().map((hill) => hill.id)).toEqual(OWN_HILLS.map((hill) => hill.id));
+  it("labels a hill as the hill list does", () => {
     expect(hillLabelOf("own-3")).toBe("Ćwiczebna K90");
-    expect(ownHillChoices()[0]?.label).toBe("Ćwiczebna K90");
     expect(hillLabelOf("some-other")).toBe("some-other");
   });
 

@@ -18,6 +18,7 @@ import {
   type RoomJumpPlan,
 } from "./room-jump";
 import { holdTyping } from "./hold-typing";
+import { competitionNumberOf } from "./room-model";
 import { LivePlate, RoomJumpExit } from "./room-jump-view";
 
 interface Options {
@@ -140,7 +141,15 @@ export function useRoomJump({ link, state, view, halfMetres, requestLeave }: Opt
   const ownPlayer = view?.players.find((player) => player.own) ?? null;
   // The time to start is shown until the jumper leaves the gate.
   const lastStartMs = plan.screen === "jump" && current?.leftGate !== true ? plan.lastStartMs : null;
-  const plateNode = <LivePlate rows={rows} halfMetres={halfMetres} link={link} lastStartMs={lastStartMs} />;
+  const plateNode = (
+    <LivePlate
+      rows={rows}
+      halfMetres={halfMetres}
+      link={link}
+      lastStartMs={lastStartMs}
+      competition={view === null ? null : competitionNumberOf(view)}
+    />
+  );
   const jumpView = jumpViewOf(plan, jumpActions, ownPlayer, plateNode, requestLeave, setOwnJump);
 
   return {

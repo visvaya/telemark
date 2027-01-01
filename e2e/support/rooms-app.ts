@@ -6,6 +6,7 @@ import { CHALLENGE_KEY } from "../../src/storage/save-store";
 import { openMenu, press } from "./app";
 import { CATALOGS } from "./catalogs";
 import { expect, type DeviceTraits } from "./fixtures";
+import { layoutProblems } from "./layout-audit";
 import { addRoom, roomWorld, serveRooms, type RoomsWorld } from "./rooms-world";
 
 export const pl = CATALOGS.pl;
@@ -24,6 +25,12 @@ export async function expectAxe(page: Page, screen: string): Promise<void> {
         .join(", ")}`,
   );
   expect(violations, `axe violations on "${screen}"`).toEqual([]);
+}
+
+/** No accessibility violation and no layout fault on the screen. */
+export async function expectFits(page: Page, screen: string): Promise<void> {
+  await expectAxe(page, screen);
+  expect(await layoutProblems(page), `layout problems on "${screen}"`).toEqual([]);
 }
 
 export async function openRooms(page: Page, traits: DeviceTraits): Promise<void> {

@@ -16,6 +16,8 @@ interface Props {
   caption: string;
   /** Opens a player's screen; the player's own row stays plain text. */
   onOpenPlayer: (id: string) => void;
+  /** A second table on one screen, whose own row leaves the id to the first. */
+  second?: boolean;
 }
 
 /** The name in the table row: the host as the lobby names them, with the lost connection as a state of its own. */
@@ -31,7 +33,7 @@ function RowName({ row }: { row: RoomTableRow }) {
 }
 
 /** The one table of the three result screens: a real table, two lines a person on a phone, one line on a computer. */
-export function RoomTable({ rows, columns, caption, onOpenPlayer }: Props) {
+export function RoomTable({ rows, columns, caption, onOpenPlayer, second = false }: Props) {
   if (rows.length === 0) return null;
   return (
     <table role="table" className={`contest-table rooms-table rounds-${columns.length}`} aria-label={caption}>
@@ -72,7 +74,7 @@ export function RoomTable({ rows, columns, caption, onOpenPlayer }: Props) {
           <tr
             role="row"
             key={row.id}
-            id={row.own ? "rooms-own-row" : undefined}
+            id={row.own && !second ? "rooms-own-row" : undefined}
             className={row.own ? "contest-row contest-player rooms-own-row" : "contest-row"}
           >
             <td role="cell" className="contest-place">

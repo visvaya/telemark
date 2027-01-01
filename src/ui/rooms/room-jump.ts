@@ -44,6 +44,7 @@ export type RoomJumpNotice =
   | { readonly kind: "roundEnded" }
   | { readonly kind: "notCounted" }
   | { readonly kind: "fromRound"; readonly round: number }
+  | { readonly kind: "fromNextHill" }
   | { readonly kind: "fromRematch" }
   | { readonly kind: "reload" };
 
@@ -124,6 +125,7 @@ function noticeText(notice: RoomJumpNotice): string {
   if (notice.kind === "notCounted") return ROOMS_TEXT.jump.notCounted;
   if (notice.kind === "reload") return ROOMS_TEXT.jump.reload;
   if (notice.kind === "fromRematch") return ROOMS_TEXT.jump.fromRematch;
+  if (notice.kind === "fromNextHill") return ROOMS_TEXT.series.fromNextHill;
   return ROOMS_TEXT.jump.fromRound(notice.round);
 }
 
@@ -163,7 +165,9 @@ function planInRound(view: RoomView, ownJump: OwnJump | null, own: RoomPlayerVie
   if (own === null) return room();
   if (own.joinsFromRound > round) {
     if (own.joinsFromRound > roundsInAll(view)) return room({ kind: "fromRematch" });
-    return room({ kind: "fromRound", round: own.joinsFromRound });
+    // A player who comes later jumps from the next round, whose number counts on its hill.
+    const onHill = roundOnHill(own.joinsFromRound);
+    return room(onHill === 1 ? { kind: "fromNextHill" } : { kind: "fromRound", round: onHill });
   }
   const seed = view.seed;
   if (seed === null) return room();

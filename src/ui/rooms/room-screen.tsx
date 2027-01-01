@@ -2,8 +2,8 @@ import { useEffect, useLayoutEffect, useRef, useState, type RefObject, type Reac
 import type { ChatRefusal, PendingJump, RoomConnectionState } from "../../multiplayer/room-connection";
 import type { RoomLink } from "../../multiplayer/room-link";
 import type { RoomPlayerView, RoomView } from "../../multiplayer/room-protocol";
+import { roundOnHill } from "../../multiplayer/room-schedule";
 import { ROOMS_TEXT, UI_TEXT } from "../../text/ui-text";
-import { ChoiceSelect } from "../choice-select";
 import { PlayerArrow } from "../contest-parts";
 import { ScreenFrame } from "../screen-frame";
 import { Check } from "../setup-controls";
@@ -21,17 +21,20 @@ import { useServerNow } from "./use-server-now";
 import { countdownFor, waitingBar } from "./room-countdown";
 import {
   accessName,
+  competitionsOf,
   hillLabelOf,
   isLeader,
-  ownHillChoices,
+  lobbyHillsValue,
+  nextHillTitleOf,
   ownPlayerOf,
   playerShownName,
   playerStateText,
   readyCount,
   roomShareUrl,
+  seriesHillTitleOf,
 } from "./room-model";
 import { formatDistance } from "../number-text";
-import { longestJumpOf, roomResults, type RoomResults } from "./room-results";
+import { longestJumpOf, roomResults, winnersOf, type RoomResults } from "./room-results";
 import { BetweenStage, FinishedStage, StageActions, WaitStage } from "./room-stages";
 import { isRoomFold, setRoomFold, type RoomFold } from "./rooms-memory";
 import { roomName } from "./room-name";
@@ -59,7 +62,12 @@ export function stageBottom(
     return { name, value: waitingBar(results.jumping.length, countdown) };
   }
   if (view.phase === "between") {
-    return { name: ROOMS_TEXT.between.next, value: countdown ?? "" };
+    const name = nextHillTitleOf(view) === null ? ROOMS_TEXT.between.next : ROOMS_TEXT.series.nextHill;
+    return { name, value: countdown ?? "" };
+  }
+  if (competitionsOf(view) > 1) {
+    const winners = winnersOf(view).map(roomName).join(UI_TEXT.punctuation.list);
+    return { name: UI_TEXT.screenBar.winner, value: winners || ROOMS_TEXT.result.noWinner };
   }
   const longest = longestJumpOf(view);
   const value =
@@ -72,9 +80,10 @@ export function stageBottom(
 /** The words for the phase of the table, said when it changes and never once per second. */
 function phaseAnnouncement(view: RoomView): string {
   if (view.phase === "round") return ROOMS_TEXT.wait.table;
-  if (view.phase === "between") return UI_TEXT.competition.afterRound(view.round);
-  if (view.phase === "finished") return ROOMS_TEXT.result.note;
-  return ROOMS_TEXT.room.lobbyBack;
+  if (view.phase === "between") return UI_TEXT.competition.afterRound(roundOnHill(view.round));
+  if (view.phase !== "finished") return ROOMS_TEXT.room.lobbyBack;
+  const total = competitionsOf(view);
+  return total > 1 ? ROOMS_TEXT.series.endNote(total) : ROOMS_TEXT.result.note;
 }
 
 /**
@@ -209,6 +218,51 @@ function RoomPlayers({
   );
 }
 
+/** The hills in the lobby: the leader's way to choose them; the others read them. */
+function RoomHills({
+  view,
+  leader,
+  folds,
+  onOpenHills,
+}: {
+  view: RoomView;
+  leader: boolean;
+  folds: FoldView<RoomFold>;
+  onOpenHills: () => void;
+}) {
+  const several = competitionsOf(view) > 1;
+  const label = several ? UI_TEXT.competition.hills : R().room.hill;
+  const value = lobbyHillsValue(view);
+  if (leader) {
+    return (
+      <button type="button" className="row pixel-button" onClick={onOpenHills}>
+        <span className="row-select-label">{label}</span>
+        <span className="row-value">{value}</span>
+      </button>
+    );
+  }
+  if (!several) {
+    return (
+      <div className="row rooms-readonly-row">
+        <span className="row-select-label">{label}</span>
+        <span className="row-value">{value}</span>
+      </div>
+    );
+  }
+  return (
+    <FoldSection<RoomFold> id="roomHills" title={label} count={value} view={folds}>
+      <ul className="rooms-hills">
+        {view.hillIds.map((id) => (
+          <li key={id} className="row rooms-readonly-row">
+            {hillLabelOf(id)}
+          </li>
+        ))}
+      </ul>
+      {view.doubleCup && <p className="note">{UI_TEXT.competition.doubleCupNote(true)}</p>}
+    </FoldSection>
+  );
+}
+
 function RoomMore({
   view,
   link,
@@ -216,6 +270,8 @@ function RoomMore({
   leader,
   wide,
   ownReady,
+  folds,
+  onOpenHills,
   onOpenSettings,
   onLeave,
   onStart,
@@ -226,14 +282,12 @@ function RoomMore({
   leader: boolean;
   wide: boolean;
   ownReady: boolean;
+  folds: FoldView<RoomFold>;
+  onOpenHills: () => void;
   onOpenSettings: () => void;
   onLeave: () => void;
   onStart: () => void;
 }) {
-  const choices = ownHillChoices();
-  const ids = choices.map((hill) => hill.id);
-  const names: Record<string, string> = {};
-  for (const hill of choices) names[hill.id] = hill.label;
   return (
     <div className="rooms-more">
       {!leader && (
@@ -245,25 +299,7 @@ function RoomMore({
           }}
         />
       )}
-      {leader ? (
-        <label className="row row-select">
-          <span className="row-select-label">{R().room.hill}</span>
-          <span className="row-value">{hillLabelOf(view.hillId)}</span>
-          <ChoiceSelect
-            className="pixel-select row-select-native"
-            label={R().room.hill}
-            choices={ids}
-            names={names}
-            value={view.hillId}
-            onChange={(hillId) => link.settings([hillId], false)}
-          />
-        </label>
-      ) : (
-        <div className="row rooms-readonly-row">
-          <span className="row-select-label">{R().room.hill}</span>
-          <span className="row-value">{hillLabelOf(view.hillId)}</span>
-        </div>
-      )}
+      <RoomHills view={view} leader={leader} folds={folds} onOpenHills={onOpenHills} />
       {leader && (
         <button type="button" className="row pixel-button" onClick={onOpenSettings}>
           {R().room.settings}
@@ -294,6 +330,7 @@ interface StageProps {
   updateNotice: ReactNode;
   ownReady: boolean;
   ready: { readonly ready: number; readonly total: number };
+  folds: FoldView<RoomFold>;
   onReady: (ready: boolean) => void;
   onOpenPlayer: (id: string) => void;
   onOpenSettings: () => void;
@@ -319,16 +356,26 @@ function JumpNotices({ notices, updateNotice }: { notices: readonly string[]; up
 
 /** The screen after the own jump, between the rounds or at the end, above its chat. */
 function StageContent(props: StageProps) {
-  const { view, results, leader } = props;
+  const { view, results, leader, folds } = props;
+  const total = competitionsOf(view);
+  const nextHill = nextHillTitleOf(view);
   return (
     <>
-      <h2 className="screen-subtitle">{hillLabelOf(view.hillId)}</h2>
+      <h2 className="screen-subtitle">
+        {view.phase === "finished" && total > 1 ? UI_TEXT.competition.eventCount(total) : seriesHillTitleOf(view)}
+      </h2>
       <ScreenRefusal refusal={props.refusal} quiet={props.refusalQuiet} />
       <JumpNotices notices={props.notices} updateNotice={props.updateNotice} />
       {view.phase === "round" && <WaitStage view={view} results={results} onOpenPlayer={props.onOpenPlayer} />}
-      {view.phase === "between" && <BetweenStage view={view} results={results} onOpenPlayer={props.onOpenPlayer} />}
-      {view.phase === "finished" && <FinishedStage view={view} results={results} onOpenPlayer={props.onOpenPlayer} />}
-      {!leader && view.phase === "between" && <p className="note">{ROOMS_TEXT.between.byItself}</p>}
+      {view.phase === "between" && (
+        <BetweenStage view={view} results={results} folds={folds} onOpenPlayer={props.onOpenPlayer} />
+      )}
+      {view.phase === "finished" && (
+        <FinishedStage view={view} results={results} folds={folds} onOpenPlayer={props.onOpenPlayer} />
+      )}
+      {!leader && view.phase === "between" && (
+        <p className="note">{nextHill === null ? ROOMS_TEXT.between.byItself : ROOMS_TEXT.series.nextByItself}</p>
+      )}
       {!leader && view.phase === "finished" && <p className="note">{ROOMS_TEXT.result.rematchByLeader}</p>}
       <StageActions
         leader={leader}
@@ -341,6 +388,7 @@ function StageContent(props: StageProps) {
         onReady={props.onReady}
         ownReady={props.ownReady}
         ready={props.ready}
+        nextLabel={nextHill === null ? ROOMS_TEXT.between.next : ROOMS_TEXT.series.nextHill}
       />
     </>
   );
@@ -367,6 +415,7 @@ interface Props {
   onSend: (text: string) => void;
   onOpenRules: () => void;
   onOpenPlayer: (player: RoomPlayerView) => void;
+  onOpenHills: () => void;
   onOpenSettings: () => void;
   onLeave: () => void;
   onStart: () => void;
@@ -406,6 +455,7 @@ function RoomBody({ props, view, stage, results, leader, live, wide, ownReady, r
             updateNotice={props.updateNotice}
             ownReady={ownReady}
             ready={ready}
+            folds={folds}
             onReady={props.onReady}
             onOpenPlayer={openPlayer}
             onOpenSettings={props.onOpenSettings}
@@ -447,6 +497,8 @@ function RoomBody({ props, view, stage, results, leader, live, wide, ownReady, r
           leader={leader}
           wide={wide}
           ownReady={ownReady}
+          folds={folds}
+          onOpenHills={props.onOpenHills}
           onOpenSettings={props.onOpenSettings}
           onLeave={props.onLeave}
           onStart={props.onStart}
@@ -464,6 +516,9 @@ export function RoomScreen(props: Props) {
   const [folds, setFolds] = useState<Record<string, boolean>>(() => ({
     players: isRoomFold("players"),
     chat: isRoomFold("chat"),
+    roomHills: isRoomFold("roomHills"),
+    hillResults: isRoomFold("hillResults"),
+    cup: isRoomFold("cup"),
   }));
   useEntryFocus(headingRef, true);
   useStageFocusRescue(headingRef, view.phase !== "lobby");

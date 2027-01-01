@@ -4,7 +4,8 @@ import { CHALLENGE_ERRORS } from "../../src/challenge/protocol";
 import type { ListedRoomView } from "../../src/multiplayer/room-list";
 import type { ChatLineMessage, RoomScoreView } from "../../src/multiplayer/room-protocol";
 import { ROOM, type RoomAccess } from "../../src/multiplayer/room-rules";
-import { CODES, fakeRoom, isRoomAccess, type FakePlayer, type FakeRoom, type RoomState } from "./rooms-server";
+import { roundOnHill } from "../../src/multiplayer/room-schedule";
+import { CODES, fakeRoom, isRoomAccess, type FakePlayer, type FakeRoom, type RoomFields } from "./rooms-server";
 
 /** What the fake rooms server holds. */
 interface WorldState {
@@ -50,8 +51,6 @@ export interface RoomsWorld extends WorldState {
   hello(target: string, route: WebSocketRoute, key: string, message: Record<string, unknown>): FakeRoom | null;
   acceptSocket(route: WebSocketRoute): void;
 }
-
-type RoomFields = Partial<Omit<RoomState, "world" | "sockets" | "botsAdded">> & { code: string };
 
 const worldMethods: Omit<RoomsWorld, keyof WorldState> & ThisType<RoomsWorld> = {
   addRoom(fields: RoomFields): FakeRoom {
@@ -274,7 +273,7 @@ export function setPlayerFlying(room: FakeRoom, playerId: string, flying = true)
 export function setPlayerScore(room: FakeRoom, playerId: string, score: RoomScoreView): void {
   const player = room.playerById(playerId);
   if (player === undefined) return;
-  player.scores[room.round - 1] = score;
+  player.scores[roundOnHill(room.round) - 1] = score;
   room.broadcastView();
 }
 

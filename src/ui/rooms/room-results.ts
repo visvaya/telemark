@@ -4,14 +4,15 @@ import { roundOnHill, roundsInAll } from "../../multiplayer/room-schedule";
 import { ROOMS_TEXT, UI_TEXT } from "../../text/ui-text";
 import { formatDistance, formatPoints } from "../number-text";
 import { numberedName } from "./names";
-import { playerActivityText, type PlayerActivity } from "./room-model";
+import { competitionsOf, playerActivityText, type PlayerActivity } from "./room-model";
 
-/** One drawn cell of the room table: a jump, a missed jump, a round before the player joined or a jump on its way. */
+/** One drawn cell of a room table: a jump, a missed jump, an earlier round, a jump on its way or points added. */
 type RoomTableCell =
   | { readonly kind: "score"; readonly text: string; readonly distanceText: string; readonly fell: boolean }
   | { readonly kind: "noJump"; readonly text: string }
   | { readonly kind: "earlier"; readonly text: string }
-  | { readonly kind: "pending"; readonly text: string };
+  | { readonly kind: "pending"; readonly text: string }
+  | { readonly kind: "points"; readonly text: string };
 
 /** One player in the result table, with the place the server gave and not counted again. */
 export interface RoomTableRow {
@@ -85,6 +86,20 @@ const rowOf = (player: RoomPlayerView, cells: readonly RoomTableCell[]): RoomTab
   totalText: formatPoints(player.totalPoints, "centimetre"),
 });
 
+/** Places from the first; those without one come last, and equal ones keep their order. */
+const byPlace = (first: number | null, second: number | null): number =>
+  first === second ? 0 : (first ?? Number.POSITIVE_INFINITY) - (second ?? Number.POSITIVE_INFINITY);
+
+/** The classification of a room with several competitions: the points the last hill added and the total. */
+export const cupRows = (view: RoomView): RoomTableRow[] =>
+  view.players
+    .toSorted((a, b) => byPlace(a.cupPlace, b.cupPlace))
+    .map((player) => ({
+      ...rowOf(player, [{ kind: "points", text: UI_TEXT.competition.cupGained(player.lastCupPoints) }]),
+      place: player.cupPlace,
+      totalText: String(player.cupPoints),
+    }));
+
 /** Whether a running round already has something of this player to show. */
 const aboutToShow = (player: RoomPlayerView, cells: readonly RoomTableCell[]): boolean =>
   player.own || cells.at(-1)?.kind === "score";
@@ -97,19 +112,14 @@ const aboutToShow = (player: RoomPlayerView, cells: readonly RoomTableCell[]): b
 export function roomResults(view: RoomView, halfMetres = false, pendingJump: PendingJump | null = null): RoomResults {
   // The cells are the rounds of the shown hill; `view.round` counts through all hills.
   const shownRounds = roundOnHill(view.round);
-  const indexed = view.players.map((player, index) => ({
+  const ranked = view.players.map((player) => ({
     player,
-    index,
     cells: Array.from({ length: shownRounds }, (_value, at) =>
       cellOf(player, view.round - shownRounds + at + 1, view, halfMetres, pendingJump),
     ),
   }));
-  indexed.sort((a, b) => {
-    const first = a.player.place ?? Number.POSITIVE_INFINITY;
-    const second = b.player.place ?? Number.POSITIVE_INFINITY;
-    return first === second ? a.index - b.index : first - second;
-  });
-  const shown = indexed.filter(({ player, cells }) => (view.phase === "round" ? aboutToShow(player, cells) : true));
+  ranked.sort((a, b) => byPlace(a.player.place, b.player.place));
+  const shown = ranked.filter(({ player, cells }) => (view.phase === "round" ? aboutToShow(player, cells) : true));
   const rows = shown.map(({ player, cells }) => rowOf(player, cells));
   const jumping: WaitingRow[] = [];
   const late: WaitingRow[] = [];
@@ -132,8 +142,9 @@ export function roomResults(view: RoomView, halfMetres = false, pendingJump: Pen
   return { rows, jumping, late };
 }
 
-/** The winners of the contest: the players with a score who share first place, or nobody. */
+/** The winners: those first in the cup of several competitions, else those first on the hill with a score. */
 export function winnersOf(view: RoomView): string[] {
+  if (competitionsOf(view) > 1) return view.players.filter((player) => player.cupPlace === 1).map(displayName);
   return roomResults(view)
     .rows.filter((row) => row.place === 1 && row.cells.some((cell) => cell.kind === "score"))
     .map((row) => row.name);

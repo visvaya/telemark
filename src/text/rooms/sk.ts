@@ -34,7 +34,7 @@ export const rooms: RoomsMessages = {
   },
   list: {
     loading: "Načítavam zoznam miestností…",
-    empty: "Vo viditeľnej miestnosti teraz nikto nehrá. Môžeš založiť svoju: ostatní ju uvidia v tomto zozname.",
+    empty: "V zozname teraz nie je žiadna miestnosť. Keď založíš viditeľnú miestnosť, ostatní ju tu uvidia.",
     emptyOpen: "Založiť otvorenú miestnosť",
     emptyHidden: "Založiť skrytú miestnosť",
     emptyHiddenNote: "pre priateľov, s odkazom",
@@ -141,7 +141,7 @@ export const rooms: RoomsMessages = {
     no: "Nie, späť",
     leave: "Opustiť miestnosť?",
     leaveLeader: "V miestnosti sú ďalší hráči: vedenie prevezme ďalší.",
-    leaveRound: "Beží súťaž: odchod v nej ukončí tvoj skok.",
+    leaveRound: "Súťaž ešte beží. Ak odídeš, tvoje skoky zmiznú z výsledkov.",
     confirmLeave: "Áno, odísť",
     stay: "Zostať v miestnosti",
   },
@@ -211,6 +211,15 @@ export const rooms: RoomsMessages = {
     rematchByLeader: "Odvetu môže spustiť vedúci.",
     longest: "Najdlhší",
     noJumps: "Žiadne skoky",
+  },
+  series: {
+    competition: "Súťaž",
+    choose: "Vybrať",
+    results: "Výsledky mostíka",
+    nextHill: "Ďalší mostík",
+    nextByItself: "Ďalší mostík začne sám.",
+    fromNextHill: "Skáčeš od ďalšieho mostíka.",
+    endNote: (count) => `Konečné poradie po ${count} súťažiach`,
   },
   table: {
     noJump: "Žiadny skok",

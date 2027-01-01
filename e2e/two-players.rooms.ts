@@ -244,6 +244,59 @@ test("two players play a whole contest, with the chat and a lost connection in t
   expect(new Set(table.winner.split(pl.punctuation.list))).toEqual(new Set(names));
 });
 
+/** The rows of the table with this name, each as the texts of its cells. */
+async function tableRows(page: Page, name: string): Promise<string[][]> {
+  const table = page.getByRole("table", { name });
+  await expect(table).toBeVisible();
+  return table
+    .locator("tbody tr")
+    .evaluateAll((all) =>
+      all.map((row) =>
+        Array.from(row.querySelectorAll("th, td"), (cell) => cell.textContent.replaceAll("\u00ad", "").trim()),
+      ),
+    );
+}
+
+test("two players play a whole competition of two hills", async ({ page, join }) => {
+  test.setTimeout(2 * CONTEST_TIMEOUT_MS);
+  const leader: Player = { page, traits: COMPUTER, name: "Ala" };
+  const guest = await join("Ola", PHONE);
+  const players = [leader, guest];
+
+  const code = await makeRoom(leader, "hidden", "Puchar");
+  await openMenu(guest.page);
+  await joinWithCode(guest, code);
+
+  await press(button(leader.page, new RegExp(`^${pl.rooms.room.hill}`)), leader.traits);
+  await leader.page.locator(".contest-hill-group").getByRole("checkbox", { checked: false }).first().click();
+  await press(button(leader.page, new RegExp(`^${pl.rooms.series.choose}`)), leader.traits);
+  await expect(button(leader.page, new RegExp(`^${pl.competition.hills}`))).toContainText(pl.competition.eventCount(2));
+  await expect(button(guest.page, new RegExp(`^${pl.competition.hills}`))).toContainText(pl.competition.eventCount(2));
+
+  await press(guest.page.getByRole("checkbox", { name: pl.rooms.room.readyCheck }), guest.traits);
+  await expect(lobbyLine(leader.page, guest.name)).toContainText(pl.rooms.state.ready);
+  await press(button(leader.page, START), leader.traits);
+  await jumpRound(players);
+  await press(button(leader.page, pl.rooms.between.next), leader.traits);
+  await jumpRound(players);
+
+  // Between the hills both read the same classification.
+  const afterFirst = await tableRows(leader.page, pl.competition.classification);
+  expect(await tableRows(guest.page, pl.competition.classification)).toEqual(afterFirst);
+  await press(button(leader.page, pl.rooms.series.nextHill), leader.traits);
+  await jumpRound(players);
+  await press(button(leader.page, pl.rooms.between.next), leader.traits);
+  await jumpRound(players);
+
+  await expect(guest.page.getByText(pl.rooms.series.endNote(2))).toBeVisible();
+  const cup = await tableRows(leader.page, pl.competition.classification);
+  expect(await tableRows(guest.page, pl.competition.classification)).toEqual(cup);
+  expect(cup).toHaveLength(2);
+  // The winner of a competition gets 100 points and the next one 80, equal places share them.
+  const total = cup.reduce((sum, row) => sum + Number(row.at(-1)), 0);
+  expect([360, 380, 400]).toContain(total);
+});
+
 test("a room is listed only when public, is joined by its link and goes on without its first leader", async ({
   page,
   join,
