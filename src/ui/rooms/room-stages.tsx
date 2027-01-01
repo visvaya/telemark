@@ -131,7 +131,8 @@ export function BetweenStage({ view, results, folds, onOpenPlayer }: FoldedStage
           onOpenPlayer={onOpenPlayer}
         />
       </FoldSection>
-      <CupSection view={view} folds={folds} onOpenPlayer={onOpenPlayer} second />
+      {/* The own row gives the screen's description: a folded table leaves it to the other one. */}
+      <CupSection view={view} folds={folds} onOpenPlayer={onOpenPlayer} second={folds.folded["hillResults"] !== true} />
       <div className="rooms-own">
         <p className="rooms-own-label">{ROOMS_TEXT.series.nextHill}</p>
         <p className="note">{next}</p>
@@ -155,7 +156,7 @@ export function FinishedStage({ view, results, folds, onOpenPlayer }: FoldedStag
       columns={bothJumps()}
       caption={total > 1 ? ROOMS_TEXT.series.results : note}
       onOpenPlayer={onOpenPlayer}
-      second={total > 1}
+      second={total > 1 && folds.folded["cup"] !== true}
     />
   );
   return (

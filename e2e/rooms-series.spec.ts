@@ -152,6 +152,9 @@ test("a series shows each hill, then the classification and the next hill, and e
   );
   await expect(page.locator(".screen-bar")).toContainText("Ola");
   await expectFits(page, "the end of a series");
+  // The own row that describes the screen stays with the table still open.
+  await press(button(page, new RegExp(`^${pl.competition.classification}`, "u")), traits);
+  await expect(page.locator("#rooms-own-row")).toHaveCount(1);
 
   await press(button(page, pl.rooms.result.rematch), traits);
   await expect(button(page, HILL_ROW)).toContainText(pl.competition.eventCount(3));
