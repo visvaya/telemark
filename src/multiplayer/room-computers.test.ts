@@ -64,8 +64,8 @@ const scoring = (points: readonly number[]) => {
 };
 const scoredRound = (state: RoomState, points: readonly number[]) =>
   finishComputers(jump(start(state), 1), T0, scoring(points));
-const twoHills = () =>
-  apply(room(["Ala"], 4), { type: "settings", player: host, hillIds: [FIRST, SECOND], doubleCup: false });
+const twoHills = (names: readonly string[] = ["Ala"], places = 4) =>
+  apply(room(names, places), { type: "settings", player: host, hillIds: [FIRST, SECOND], doubleCup: false });
 
 /** A round the person lets pass: its three computer jumpers jump while the room waits, then its deadline comes. */
 function computersAlone(state: RoomState): RoomState {
@@ -171,12 +171,7 @@ describe("the computer jumpers of a room", () => {
   });
 
   it("jump the second round with the same field and every next hill with new forms", () => {
-    const series = apply(room(["Ala"], 4), {
-      type: "settings",
-      player: host,
-      hillIds: [FIRST, SECOND],
-      doubleCup: false,
-    });
+    const series = twoHills();
     const first = round(series, [1]);
     const secondRound = start(first);
     expect(secondRound.computers.map((one) => one.record)).toEqual(first.computers.map((one) => one.record));
@@ -198,17 +193,9 @@ describe("the computer jumpers of a room", () => {
   });
 
   it("stand on the hill and in the cup with the people, equal totals sharing a place", () => {
-    const series = apply(room(["Ala"], 3), {
-      type: "settings",
-      player: host,
-      hillIds: [FIRST, SECOND],
-      doubleCup: false,
-    });
+    const series = twoHills(["Ala"], 3);
     // The person jumps 50 points a round, and so does the first computer jumper; the other 45.
-    let calls = 0;
-    const overrides = { computerJump: () => ({ distanceM: 100, points: calls++ % 2 === 0 ? 50 : 45, fell: false }) };
-    const oneRound = (state: RoomState) => finishComputers(jump(start(state), 1), T0, overrides);
-    const state = oneRound(oneRound(series));
+    const state = scoredRound(scoredRound(series, [50, 45]), [50, 45]);
     const view = viewFor(state, host, T0);
     expect(view.players.map((one) => [one.totalPoints, one.place, one.cupPoints, one.cupPlace])).toEqual([
       [100, 1, 100, 1],
@@ -272,12 +259,7 @@ describe("the computer jumpers of a room", () => {
   });
 
   it("take the place of somebody who left only from the next hill on", () => {
-    const series = apply(room(["Ala", "Ola"], 4), {
-      type: "settings",
-      player: host,
-      hillIds: [FIRST, SECOND],
-      doubleCup: false,
-    });
+    const series = twoHills(["Ala", "Ola"]);
     const gone = apply(start(series), { type: "leave", player: idOf(2) });
     const secondRound = start(finishComputers(jump(gone, 1)));
     expect(secondRound.computers).toHaveLength(2);
@@ -289,12 +271,7 @@ describe("the computer jumpers of a room", () => {
   });
 
   it("do not carry a series on by themselves: after a hill no person jumped, the next waits for the leader", () => {
-    const series = apply(room(["Ala"], 4), {
-      type: "settings",
-      player: host,
-      hillIds: [FIRST, SECOND],
-      doubleCup: false,
-    });
+    const series = twoHills();
     const over = computersAlone(computersAlone(series));
     expect(over.computers.flatMap((one) => one.hillPlaces)).not.toContain(null);
     expect([over.phase, over.round, over.nextRoundAtMs]).toEqual(["between", 2, null]);
