@@ -42,7 +42,8 @@ async function sequence(count: number, action: (index: number) => Promise<void> 
 const renewed = (ws: FakeWebSocket): boolean => ws.closeCalls.some((call) => call.code === ROOM_CLOSE_CODES.renew);
 
 /** An open room of `count` players, all on one network, whose game joins again whenever the room says `renew`. */
-async function roomOf(count: number, hillIds: readonly string[], startMs: number) {
+async function roomOf(count: number, hillIds: readonly string[], startMs: number, doubleCup = false) {
+  const schedule = doubleCup ? [...hillIds, ...hillIds] : hillIds;
   const allowance = testAllowance();
   vi.setSystemTime(startMs);
   const made = await makeRoomByApi(allowance, startMs, { access: "open", places: ROOM.MAX_PLAYERS });
@@ -110,7 +111,7 @@ async function roomOf(count: number, hillIds: readonly string[], startMs: number
     now += 10;
     await join(i);
   });
-  await send(leader(), { type: "settings", hillIds, doubleCup: false });
+  await send(leader(), { type: "settings", hillIds, doubleCup });
 
   /** The leader presses start, again after a renewal swallowed the press. */
   const pressStart = async (attempt = 0): Promise<void> => {
@@ -135,7 +136,7 @@ async function roomOf(count: number, hillIds: readonly string[], startMs: number
     expect(state()).toMatchObject({ phase: "round", round });
     const seed = Number(state()["roundSeed"]);
     const startsAtMs = Number(state()["roundStartedAtMs"]);
-    const hillId = hillIds[Math.ceil(round / ROOM.ROUND_COUNT) - 1] ?? "";
+    const hillId = schedule[Math.ceil(round / ROOM.ROUND_COUNT) - 1] ?? "";
     await sequence(count, async (i) => {
       const { inputs, logic } = pilotJump(hillId, seed, i + 1);
       const flownMs = (logic.frame / ROOM.FRAMES_PER_SECOND) * 1000 + 1;
@@ -146,7 +147,7 @@ async function roomOf(count: number, hillIds: readonly string[], startMs: number
 
   /** Every round of the competition; each second one starts by itself. */
   const playAll = async (round = 1): Promise<void> => {
-    if (round > hillIds.length * ROOM.ROUND_COUNT) return;
+    if (round > schedule.length * ROOM.ROUND_COUNT) return;
     await playRound(round, round % 2 === 0 || round % 6 === 3);
     await playAll(round + 1);
   };
@@ -167,11 +168,11 @@ async function roomOf(count: number, hillIds: readonly string[], startMs: number
 type Played = Awaited<ReturnType<typeof roomOf>>;
 
 /** What a finished competition has to show: every hill scored for everyone, and no room cut short. */
-function expectWhole(played: Played, count: number): void {
+function expectWhole(played: Played, count: number, hills = LIST.length): void {
   const state = played.state();
-  expect(state).toMatchObject({ phase: "finished", round: LIST.length * ROOM.ROUND_COUNT });
+  expect(state).toMatchObject({ phase: "finished", round: hills * ROOM.ROUND_COUNT });
   const placed = [state["players"]].flat().map((player) => [field(player, "hillPlaces")].flat().length);
-  expect(placed).toEqual(Array.from({ length: count }, () => LIST.length));
+  expect(placed).toEqual(Array.from({ length: count }, () => hills));
   expect(played.allowance.grants.every((grant) => grant.outcome === "granted")).toBe(true);
   expect(played.ctx.deleted).toBe(0);
   const ended = played.sockets.flatMap((ws) => ws.closeCalls).filter((call) => call.code === ROOM_CLOSE_CODES.ended);
@@ -182,12 +183,21 @@ function expectWhole(played: Played, count: number): void {
 }
 
 describe("a competition on every built-in hill", () => {
-  it.each([2, 8, 16])(
-    "is jumped to its end by %i players, and several fit in a day of rows",
-    async (count) => {
-      const played = await roomOf(count, LIST, T0);
+  // A double series takes about four hours: from the start of a day it is counted against that day's rows alone.
+  const dayStartMs = Math.floor(T0 / DAY_MS) * DAY_MS;
+
+  it.each([
+    [2, false, T0],
+    [8, false, T0],
+    [16, false, T0],
+    [2, true, dayStartMs],
+    [16, true, dayStartMs],
+  ])(
+    "is jumped to its end by %i players, doubled: %s, and several fit in a day of rows",
+    async (count, doubleCup, startMs) => {
+      const played = await roomOf(count, LIST, startMs, doubleCup);
       await played.playAll();
-      expectWhole(played, count);
+      expectWhole(played, count, doubleCup ? LIST.length * 2 : LIST.length);
       const networkGrants = grantedRows(played.allowance);
       // The room ends idle and gives the unspent rows of its grant back to the day's total.
       await played.pass(played.now() + ROOM.IDLE_ROOM_MS + 1_000);
@@ -200,7 +210,7 @@ describe("a competition on every built-in hill", () => {
       expect(fitInDay).toBeGreaterThanOrEqual(1);
       expect(fitOnNetwork).toBeGreaterThanOrEqual(1);
     },
-    60_000,
+    120_000,
   );
 
   it("is jumped to its end across midnight, renewing the grant of the day before", async () => {
