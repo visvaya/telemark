@@ -43,13 +43,14 @@ const renewed = (ws: FakeWebSocket): boolean => ws.closeCalls.some((call) => cal
 
 /**
  * An open room of `count` players, all on one network, whose game joins again whenever the room says `renew`. With
- * `computers`, computer jumpers of the middle level take every other place.
+ * `computers`, computer jumpers of the middle level take every other place. The last person's jump lands about
+ * `landedByMs` after a start, and a start the room did not take is pressed or waited for `retries` more times.
  */
 async function roomOf(
   count: number,
   hillIds: readonly string[],
   startMs: number,
-  { doubleCup = false, computers = false } = {},
+  { doubleCup = false, computers = false, landedByMs = 80_000, retries = 2 } = {},
 ) {
   const schedule = doubleCup ? [...hillIds, ...hillIds] : hillIds;
   const allowance = testAllowance();
@@ -125,7 +126,7 @@ async function roomOf(
   /** The leader presses start, again after a renewal swallowed the press. */
   const pressStart = async (attempt = 0): Promise<void> => {
     if (state()["phase"] === "round") return;
-    if (attempt > 2) throw new Error("the round did not start");
+    if (attempt > retries) throw new Error("the round did not start");
     now += 500;
     await send(leader(), { type: "start" });
     await pressStart(attempt + 1);
@@ -133,7 +134,7 @@ async function roomOf(
   /** Waits for the automatic start, which a refused one sets again once the leader is back. */
   const awaitStart = async (attempt = 0): Promise<void> => {
     if (state()["phase"] === "round") return;
-    if (attempt > 2) throw new Error("the round did not start by itself");
+    if (attempt > retries) throw new Error("the round did not start by itself");
     await pass(Number(state()["nextRoundAtMs"]));
     await awaitStart(attempt + 1);
   };
@@ -145,7 +146,7 @@ async function roomOf(
     await ringRest();
   };
 
-  /** One round in which the last person's jump lands about 80 s after the start. */
+  /** One whole round. */
   const playRound = async (round: number, byItself: boolean): Promise<void> => {
     if (byItself) await awaitStart();
     else await pressStart();
@@ -156,7 +157,7 @@ async function roomOf(
     await sequence(count, async (i) => {
       const { inputs, logic } = pilotJump(hillId, seed, i + 1);
       const flownMs = (logic.frame / ROOM.FRAMES_PER_SECOND) * 1000 + 1;
-      await pass(startsAtMs + Math.max(flownMs, (80_000 * (i + 1)) / count));
+      await pass(startsAtMs + Math.max(flownMs, (landedByMs * (i + 1)) / count));
       await send(i, { type: "jump", round, inputs: encodeInputs(inputs) });
     });
     await ringRest();
@@ -250,6 +251,20 @@ describe("a competition with computer jumpers in the free places", () => {
       expectWhole(played, ROOM.MAX_PLAYERS, hills);
       const networkGrants = grantedRows(played.allowance);
       expect(Math.floor(ROOM.MAX_NETWORK_ROWS_PER_DAY / networkGrants)).toBeGreaterThanOrEqual(1);
+    },
+    120_000,
+  );
+
+  // People are done early, so the last computer jumpers jump after them and their jumps end the rounds.
+  it.each([2, 4])(
+    "starts every round at the first press or on time after %i people, done early, and computer jumpers",
+    async (count) => {
+      const hills = 7;
+      const early = { computers: true, landedByMs: 20_000, retries: 0 };
+      const played = await roomOf(count, LIST.slice(0, hills), T0, early);
+      await played.playAll();
+      expectWhole(played, ROOM.MAX_PLAYERS, hills);
+      expect(played.renewals()).toBeGreaterThan(0);
     },
     120_000,
   );

@@ -464,5 +464,15 @@ export function onAlarmTurn(turn: Turn, host: TurnHost): Turn {
   return decideTurn(next, { type: "tick" }, host);
 }
 
+/**
+ * The connection that stands in for a sender after an alarm ended a round of a room with computer jumpers: their
+ * jumps end rounds without a message, and a room renews its rows only through a connection. Null otherwise.
+ */
+export function standInAfterRound({ stored, state, conns }: Turn): WebSocket | null {
+  if (stored.phase !== "round" || state.phase === "round" || stored.computers.length === 0) return null;
+  const conn = conns.find((one) => one.open && !one.ended && typeof one.session?.player === "string");
+  return conn?.ws ?? null;
+}
+
 /** Whether a connection is still open in the host, for the turn to see. */
 export const isSocketOpen = (ws: WebSocket): boolean => ws.readyState === WS_OPEN;
