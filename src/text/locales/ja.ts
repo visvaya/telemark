@@ -162,15 +162,7 @@ export const messages: Messages = {
     sourceCodeLabel: "GitHubのソースコード、ブラウザで開きます",
   },
 
-  turns: {
-    subtitle: "誰が飛ぶ？",
-    note: "順番に、1台の端末で",
-    pickNote: "選んだ人が飛びます。名前を選ぶと、その選手の姿が開きます。",
-    rounds: "ラウンド",
-    noRivals: "なし",
-    start: "はじめる",
-    playerCount: (count: number) => `${count}人`,
-    needTwo: "遊ぶには2人以上の選手が必要です。",
+  sharedDevice: {
     jumpOf: (n: number, of: number) => `ジャンプ ${n} / ${of}`,
     nowJumps: "次に飛ぶのは",
     leads: "トップ",

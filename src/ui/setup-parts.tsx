@@ -8,7 +8,7 @@ import { hyphenateName } from "./name-hyphens";
 const T = () => UI_TEXT.competition;
 
 /** The sections of a competition setup that fold. */
-export type SetupSection = "hills" | "players" | "rivals" | "rules" | "teams" | "turns-players";
+export type SetupSection = "hills" | "players" | "rivals" | "rules" | "teams";
 
 /** The long lists of a competition setup that show a part and open the rest. */
 type SetupExpanded = "hills" | "rivals";

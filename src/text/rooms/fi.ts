@@ -22,14 +22,12 @@ export const rooms: RoomsMessages = {
     gate: "Puomilla",
   },
   mode: {
-    turnsTitle: "Vuorotellen",
-    turnsIntro: "Yksi laite. Hyppäätte vuorotellen, enintään 8 henkilöä.",
-    turnsPick: "Valitse pelaajat",
     subtitle: "Sa­ma­nai­kai­ses­ti",
     intro: "Jokainen omalla lait­teel­laan. Hyppäätte kaikki samalla hetkellä.",
     list: "Huonelista",
     make: "Perusta huone",
     join: "Liity koodilla",
+    oneDevice: "Useampi voi hypätä myös samalla laitteella: henkilökilpailuun valitaan silloin useampi pelaaja.",
     barValue: "enintään 16",
   },
   list: {

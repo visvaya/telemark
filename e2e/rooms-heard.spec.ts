@@ -1,7 +1,7 @@
-// What the screens of rooms and turns show is also said, in an order that makes sense to someone who cannot see it.
+// What the screens of rooms, and of players sharing a device, show is also said, in an order that makes sense to someone who cannot see it.
 import type { Page } from "@playwright/test";
 import { ROOM } from "../src/multiplayer/room-rules";
-import { effectsRun, openMenu, press, TEXT } from "./support/app";
+import { contestRow, effectsRun, openMenu, press, TEXT } from "./support/app";
 import { expect, test, type DeviceTraits } from "./support/fixtures";
 import { centerOf, playJump, startWithMouse, startWithTouch } from "./support/jump";
 import {
@@ -17,7 +17,7 @@ import {
   seat,
 } from "./support/rooms-app";
 import { addRoom, dropSockets, finishRound, roomChat, roomView, roomWorld, serveRooms } from "./support/rooms-world";
-import { keepTurnsContest, openMultiplayer, turnsContest } from "./support/turns";
+import { keepContest, sharedContest } from "./support/shared-device";
 
 const START = new RegExp(`^${pl.rooms.room.start}`);
 
@@ -104,16 +104,6 @@ test("a line of the chat is said with the chat folded", async ({ page, traits })
   await expect(saidBefore(page, "Dzień dobry")).toHaveCount(1);
 });
 
-test("the line that two players are needed is said in a status that stays", async ({ page, traits }) => {
-  await openMenu(page);
-  await openMultiplayer(page, traits);
-  await press(button(page, pl.rooms.mode.turnsPick), traits);
-  await expect(page.locator("#turns-start")).toBeVisible();
-  await markStatuses(page);
-  await press(page.getByRole("checkbox", { name: "Gracz 2" }), traits);
-  await expect(saidBefore(page, pl.turns.needTwo)).toHaveCount(1);
-});
-
 test("chat turned off and a silenced player are said when it happens", async ({ page, traits }) => {
   const { room } = await joinAsGuest(page, traits);
   await markStatuses(page);
@@ -166,13 +156,14 @@ test("the fields a room cannot be entered without say that they are required", a
   await expect(page.getByRole("textbox", { name: pl.rooms.make.roomName })).toHaveAttribute("aria-required", "false");
 });
 
-test("the screen of turns that still loads has its line read with the heading", async ({ page, traits }) => {
-  // The screens of turns are never answered for, so the frame that waits for them stays.
-  await page.route("**/assets/turns-entry*", () => undefined);
+test("the screen of a result that still loads has its line read with the heading", async ({ page, traits }) => {
+  // The screens of a shared device are never answered for, so the frame that waits for them stays.
+  await page.route("**/assets/shared-device-entry*", () => undefined);
   await openMenu(page);
-  await openMultiplayer(page, traits);
-  await press(button(page, pl.rooms.mode.turnsPick), traits);
-  await expect(heading(page, pl.menu.multiplayer)).toHaveAccessibleDescription(pl.turns.loading);
+  await keepContest(page, sharedContest("finished"));
+  await press(contestRow(page, "individual"), traits);
+  await press(button(page, pl.competition.resume), traits);
+  await expect(heading(page, TEXT.individual)).toHaveAccessibleDescription(pl.sharedDevice.loading);
 });
 
 test("the screen of rooms that still loads has its line read with the heading", async ({ page, traits }) => {
@@ -254,15 +245,15 @@ test("the table of a room states its roles and keeps every header on the narrowe
   expect(await removedHeaders(page)).toEqual([]);
 });
 
-test("the table of turns keeps every header on the narrowest phone", async ({ page, traits }) => {
+test("the table of a result keeps every header on the narrowest phone", async ({ page, traits }) => {
   await page.setViewportSize({ width: 320, height: 568 });
   await openMenu(page);
-  await keepTurnsContest(page, turnsContest("finished"));
-  await openMultiplayer(page, traits);
+  await keepContest(page, sharedContest("finished"));
+  await press(contestRow(page, "individual"), traits);
   await press(button(page, pl.competition.resume), traits);
-  await expect(page.locator(".turns-result-table")).toBeVisible();
+  await expect(page.locator(".contest-result-table")).toBeVisible();
   expect(await removedHeaders(page)).toEqual([]);
-  const winner = page.locator(".turns-winner");
+  const winner = page.locator(".contest-result-winner");
   await expect(winner).toBeFocused();
   await expect(winner).toHaveAccessibleDescription(pl.screenBar.winner);
 });

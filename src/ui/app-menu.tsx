@@ -54,9 +54,6 @@ export function roomsScreen(p: {
   navigated: boolean;
   language: LanguageId;
   drawJump: DrawRoomJump;
-  turnsKept: boolean;
-  onTurns: () => void;
-  onResumeTurns: () => string | null;
   updateNotice: ReactNode;
 }): ReactElement {
   return (
@@ -70,9 +67,6 @@ export function roomsScreen(p: {
       setEscapeAction={p.setEscapeAction}
       focusOnEntry={p.navigated}
       language={p.language}
-      turnsKept={p.turnsKept}
-      onTurns={p.onTurns}
-      onResumeTurns={p.onResumeTurns}
       updateNotice={p.updateNotice}
     />
   );

@@ -22,14 +22,12 @@ export const rooms: RoomsMessages = {
     gate: "Na klopi",
   },
   mode: {
-    turnsTitle: "Izmenično",
-    turnsIntro: "Ena naprava. Skačete po vrsti, do 8 oseb.",
-    turnsPick: "Izberi igralce",
     subtitle: "Hkrati",
     intro: "Vsak na svoji napravi. Vsi skačete v istem trenutku.",
     list: "Seznam sob",
     make: "Ustvari sobo",
     join: "Pridruži se s kodo",
+    oneDevice: "Na eni napravi lahko skače tudi več ljudi: v posamični tekmi je treba označiti več igralcev.",
     barValue: "največ 16",
   },
   list: {

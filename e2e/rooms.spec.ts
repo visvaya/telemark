@@ -62,12 +62,10 @@ test("the list shows rooms, the empty state, a failure and asks again only on re
   });
   await serveRooms(page, world);
   await openRooms(page, traits);
-  await expect(heading(page, pl.rooms.mode.turnsTitle, 2)).toBeVisible();
-  await expect(page.getByText(pl.rooms.mode.turnsIntro)).toBeVisible();
-  await expect(button(page, pl.rooms.mode.turnsPick)).toBeVisible();
   await expect(heading(page, pl.rooms.mode.subtitle, 2)).toBeVisible();
   await expect(page.getByText(pl.rooms.mode.intro)).toBeVisible();
-  await expect(button(page, pl.rooms.mode.list)).toBeVisible();
+  await expect(button(page, pl.rooms.mode.list)).toHaveClass(/main-action/);
+  await expect(page.getByText(pl.rooms.mode.oneDevice)).toBeVisible();
   await expectAxe(page, "the choice of multiplayer");
   await press(button(page, pl.rooms.mode.list), traits);
   await expect(page.locator(".rooms-list-row")).toHaveCount(3);
@@ -584,7 +582,7 @@ test("a second link while the join screen is open puts its code in the field", a
   await expect(page).not.toHaveURL(/#/);
 });
 
-test("a link followed back to the choice, then turns and back, shows the choice and not the join form", async ({
+test("a link followed back to the choice, then the list and back, shows the choice and not the join form", async ({
   page,
   traits,
 }) => {
@@ -593,11 +591,11 @@ test("a link followed back to the choice, then turns and back, shows the choice 
   await page.goto("/#room=JHKMPQ");
   await expect(heading(page, pl.rooms.mode.join, 2)).toBeVisible();
   await press(button(page, "Wstecz"), traits);
-  await expect(heading(page, pl.rooms.mode.turnsTitle, 2)).toBeVisible();
-  await press(button(page, pl.rooms.mode.turnsPick), traits);
-  await expect(page.locator("#turns-start")).toBeVisible();
+  await expect(heading(page, pl.rooms.mode.subtitle, 2)).toBeVisible();
+  await press(button(page, pl.rooms.mode.list), traits);
+  await expect(heading(page, pl.rooms.mode.list, 2)).toBeVisible();
   await press(button(page, "Wstecz"), traits);
-  await expect(heading(page, pl.rooms.mode.turnsTitle, 2)).toBeVisible();
+  await expect(heading(page, pl.rooms.mode.subtitle, 2)).toBeVisible();
   await expect(heading(page, pl.rooms.mode.join, 2)).toHaveCount(0);
 });
 

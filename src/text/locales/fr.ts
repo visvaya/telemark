@@ -175,15 +175,7 @@ export const messages: Messages = {
     sourceCodeLabel: "Code source sur GitHub, s'ouvre dans le navigateur",
   },
 
-  turns: {
-    subtitle: "Qui saute ?",
-    note: "À tour de rôle, sur un seul appareil",
-    pickNote: "La sélection indique qui saute. Choisir un nom ouvre la tenue du sauteur.",
-    rounds: "Manches",
-    noRivals: "aucun",
-    start: "On commence",
-    playerCount: (count: number) => `${count} ${plural(count, { one: "joueur", other: "joueurs" })}`,
-    needTwo: "Il faut au moins deux joueurs pour jouer.",
+  sharedDevice: {
     jumpOf: (n: number, of: number) => `saut ${n} sur ${of}`,
     nowJumps: "C’est au tour de",
     leads: "En tête",

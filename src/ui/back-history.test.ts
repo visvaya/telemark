@@ -123,11 +123,6 @@ describe("how another screen changes the history", () => {
     },
   );
 
-  it("puts the game of turns back on its own entry after a jump, and replaces the jump when no entry is below", () => {
-    expect(showMove("contest-jump", "turns", 3, "turns")).toEqual({ kind: "return", depth: 2 });
-    expect(showMove("contest-jump", "turns", 1, "menu")).toEqual({ kind: "replace", depth: 1 });
-  });
-
   it.each(["challenge-jump", "jump"] as const)("goes back to the challenge it came from after a %s", (previous) => {
     expect(showMove(previous, "challenge", 2, "challenge")).toEqual({ kind: "return", depth: 1 });
     expect(showMove(previous, "challenge", 1, "menu")).toEqual({ kind: "replace", depth: 1 });
@@ -147,17 +142,20 @@ describe("how another screen changes the history", () => {
     expect(showMove("contest-replace", "contest-setup", 3, "contest-setup")).toEqual({ kind: "replace", depth: 3 });
   });
 
-  it("puts a new setup opened from the resume screen in its place, so a back leaves for the menu", () => {
-    expect(showMove("contest-resume", "contest-setup", 1, "menu")).toEqual({ kind: "replace", depth: 1 });
-    expect(showMove("contest-resume", "turns-setup", 1, "menu")).toEqual({ kind: "replace", depth: 1 });
-  });
-
-  it.each(["contest-setup", "turns-setup"] as const)(
-    "steps back to a %s under the resume screen, so it does not stand there twice",
-    (setup) => {
-      expect(showMove("contest-resume", setup, 2, setup)).toEqual({ kind: "return", depth: 1 });
+  it.each(["contest", "cup-end"] as const)(
+    "puts a competition begun from the question over a %s screen on that screen's entry",
+    (below) => {
+      expect(showMove("contest-replace", "contest", 3, below)).toEqual({ kind: "return", depth: 2 });
     },
   );
+
+  it("puts a new setup opened from the resume screen in its place, so a back leaves for the menu", () => {
+    expect(showMove("contest-resume", "contest-setup", 1, "menu")).toEqual({ kind: "replace", depth: 1 });
+  });
+
+  it("steps back to the setup under the resume screen, so it does not stand there twice", () => {
+    expect(showMove("contest-resume", "contest-setup", 2, "contest-setup")).toEqual({ kind: "return", depth: 1 });
+  });
 });
 
 describe("where the hills list is under a full shelf", () => {

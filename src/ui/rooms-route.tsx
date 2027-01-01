@@ -1,6 +1,5 @@
 import type { ReactElement } from "react";
 import type { SaveData } from "../storage/save-data";
-import { isTurns } from "../game/turns";
 import { UI_LANGUAGE } from "../text/ui-text";
 import { roomsScreen } from "./app-menu";
 import { NewerReleaseNotice } from "./offline-notice";
@@ -18,10 +17,6 @@ export function roomsRoute(
   onJumpShown: (shown: boolean) => void,
   updates: UpdateControls | null,
 ): ReactElement {
-  const onTurns = () => {
-    context.onSettings({ competition: { ...context.save.settings.competition, kind: "individual" } });
-    context.navigate({ kind: "turns-setup" });
-  };
   return roomsScreen({
     screen,
     save: context.save,
@@ -31,9 +26,6 @@ export function roomsRoute(
     navigated: context.navigated,
     language: UI_LANGUAGE,
     drawJump: roomJumpDrawer(context, onJumpShown),
-    turnsKept: isTurns(context.save.contests.individual),
-    onTurns,
-    onResumeTurns: () => context.resumeKept("individual"),
     updateNotice: <NewerReleaseNotice offline={{ state: context.offline, updates }} />,
   });
 }

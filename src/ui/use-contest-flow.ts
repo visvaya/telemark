@@ -19,14 +19,19 @@ export function useContestFlow(show: (next: Screen) => void, resumeKept: (kind: 
     setReturnFocus({});
     show(next);
   };
-  const askLeave = (returnScreen?: HistoryScreen, returnId?: string, turns = false) => {
+  const askLeave = (returnScreen?: HistoryScreen, returnId?: string) => {
     setReturnFocus(returnScreen === undefined || returnId === undefined ? {} : { [returnScreen]: returnId });
-    show({ kind: "contest-leave", ...(turns ? { turns: true } : {}) });
+    show({ kind: "contest-leave" });
   };
-  const askReplace = (kind: CompetitionKind, go: () => void, turns = false) => {
+  /** `returnTo` names the control that takes the focus when the question is left without an answer. */
+  const askReplace = (
+    kind: CompetitionKind,
+    go: () => void,
+    returnTo: Partial<Record<HistoryScreen, string>> = { "contest-setup": "contest-start" },
+  ) => {
     pendingReplace.current = { kind, go };
-    setReturnFocus(turns ? { "turns-setup": "turns-start" } : { "contest-setup": "contest-start" });
-    show({ kind: "contest-replace", competitionKind: kind, ...(turns ? { turns: true } : {}) });
+    setReturnFocus(returnTo);
+    show({ kind: "contest-replace", competitionKind: kind });
   };
   const confirmReplace = () => {
     const pending = pendingReplace.current;
@@ -34,21 +39,13 @@ export function useContestFlow(show: (next: Screen) => void, resumeKept: (kind: 
     setReturnFocus({});
     pending?.go();
   };
-  const keepSaved = (kind: CompetitionKind, turns = false, fromTurns = false) => {
+  const keepSaved = (kind: CompetitionKind) => {
     pendingReplace.current = null;
     setReturnFocus({});
-    if (resumeKept(kind) !== null) {
-      show({
-        kind: "contest-resume",
-        competitionKind: kind,
-        ...(turns ? { turns: true } : {}),
-        ...(fromTurns ? { fromTurns: true } : {}),
-      });
-    }
+    if (resumeKept(kind) !== null) show({ kind: "contest-resume", competitionKind: kind });
   };
-  const openPlayerEdit = (slot: number, returnScreen: "contest-setup" | "turns-setup" = "contest-setup") => {
-    const id = `${returnScreen === "turns-setup" ? "turns-player" : "setup-player"}-${slot}`;
-    setReturnFocus((now) => ({ ...now, [returnScreen]: id }));
+  const openPlayerEdit = (slot: number) => {
+    setReturnFocus((now) => ({ ...now, "contest-setup": `setup-player-${slot}` }));
     show({ kind: "rival-edit", place: { kind: "player", slot } });
   };
   const openRivalEdit = (slot: number) => {

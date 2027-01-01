@@ -17,14 +17,13 @@ export const rooms = {
     gate: "Na belce",
   },
   mode: {
-    turnsTitle: "Na zmianę",
-    turnsIntro: "Jedno urządzenie. Skaczecie po kolei, do 8 osób.",
-    turnsPick: "Wybierz graczy",
     subtitle: "Jed­no­cześ­nie",
     intro: "Każdy na swoim urządzeniu. Wszyscy skaczą w tej samej chwili.",
     list: "Lista pokoi",
     make: "Załóż pokój",
     join: "Dołącz z kodem",
+    oneDevice:
+      "Kilka osób może też skakać na jednym urządzeniu: w zawodach indywidualnych wystarczy zaznaczyć więcej graczy.",
     barValue: "do 16",
   },
   list: {

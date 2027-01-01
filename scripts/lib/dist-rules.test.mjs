@@ -27,9 +27,9 @@ const GENEROUS = {
   COMPAT_JS_GZIP_BUDGET_BYTES: 1_000_000,
   LANGUAGE_GZIP_BUDGET_BYTES: 1_000_000,
   ROOMS_ENTRY_GZIP_BUDGET_BYTES: 1_000_000,
-  TURNS_ENTRY_GZIP_BUDGET_BYTES: 1_000_000,
+  SHARED_DEVICE_ENTRY_GZIP_BUDGET_BYTES: 1_000_000,
   ROOMS_CSS_GZIP_BUDGET_BYTES: 1_000_000,
-  TURNS_CSS_GZIP_BUDGET_BYTES: 1_000_000,
+  SHARED_DEVICE_CSS_GZIP_BUDGET_BYTES: 1_000_000,
   CSS_GZIP_BUDGET_BYTES: 1_000_000,
   SERVICE_WORKER_GZIP_BUDGET_BYTES: 1_000_000,
   ICONS_BUDGET_BYTES: 1_000_000,
@@ -178,9 +178,9 @@ test("a sum equal to its budget passes", () => {
     COMPAT_JS_GZIP_BUDGET_BYTES: sizes.compatJsGzipBytes,
     LANGUAGE_GZIP_BUDGET_BYTES: sizes.largestLanguageGzipBytes,
     ROOMS_ENTRY_GZIP_BUDGET_BYTES: sizes.roomsEntryGzipBytes,
-    TURNS_ENTRY_GZIP_BUDGET_BYTES: sizes.turnsEntryGzipBytes,
+    SHARED_DEVICE_ENTRY_GZIP_BUDGET_BYTES: sizes.sharedDeviceEntryGzipBytes,
     ROOMS_CSS_GZIP_BUDGET_BYTES: sizes.roomsCssGzipBytes,
-    TURNS_CSS_GZIP_BUDGET_BYTES: sizes.turnsCssGzipBytes,
+    SHARED_DEVICE_CSS_GZIP_BUDGET_BYTES: sizes.sharedDeviceCssGzipBytes,
     CSS_GZIP_BUDGET_BYTES: sizes.cssGzipBytes,
     SERVICE_WORKER_GZIP_BUDGET_BYTES: sizes.serviceWorkerGzipBytes,
     ICONS_BUDGET_BYTES: sizes.iconsBytes,
@@ -260,46 +260,50 @@ test("each room catalog is a language chunk too, with its own budget and outside
   );
 });
 
-test("the room and turns entries are outside the JavaScript sums, each with a budget of its own", () => {
+test("the room and shared device entries are outside the JavaScript sums, each with a budget of its own", () => {
   const chunks = [
     file("assets/rooms-entry-AAAAAAAA.js", 20_000),
     file("assets/rooms-entry-legacy-BBBBBBBB.js", 21_000),
-    file("assets/turns-entry-CCCCCCCC.js", 3_000),
-    file("assets/turns-entry-legacy-DDDDDDDD.js", 3_500),
+    file("assets/shared-device-entry-CCCCCCCC.js", 3_000),
+    file("assets/shared-device-entry-legacy-DDDDDDDD.js", 3_500),
   ];
   const listing = [...CLEAN_LISTING, ...chunks];
   const sizes = measureDist(listing);
   assert.equal(sizes.jsGzipBytes, 100_000);
   assert.equal(sizes.compatJsGzipBytes, 0);
   assert.equal(sizes.roomsEntryGzipBytes, 21_000);
-  assert.equal(sizes.turnsEntryGzipBytes, 3_500);
+  assert.equal(sizes.sharedDeviceEntryGzipBytes, 3_500);
   const problems = findDistProblems(listing, {
     ...GENEROUS,
     ROOMS_ENTRY_GZIP_BUDGET_BYTES: 20_999,
-    TURNS_ENTRY_GZIP_BUDGET_BYTES: 3_499,
+    SHARED_DEVICE_ENTRY_GZIP_BUDGET_BYTES: 3_499,
   });
   assert.deepEqual(problems, [
     "Rooms entry gzip size 21000 bytes exceeds the budget of 20999 bytes",
-    "Turns entry gzip size 3500 bytes exceeds the budget of 3499 bytes",
+    "Shared device entry gzip size 3500 bytes exceeds the budget of 3499 bytes",
   ]);
   const unknown = [...CLEAN_LISTING, file("assets/unknown-entry-EEEEEEEE.js", 500)];
   assert.equal(measureDist(unknown).jsGzipBytes, 100_500);
 });
 
-test("the room and turns stylesheets are outside the CSS sum, each with a budget of its own", () => {
-  const listing = [...CLEAN_LISTING, file("assets/rooms-AAAAAAAA.css", 2_000), file("assets/turns-BBBBBBBB.css", 900)];
+test("the room and shared device stylesheets are outside the CSS sum, each with a budget of its own", () => {
+  const listing = [
+    ...CLEAN_LISTING,
+    file("assets/rooms-AAAAAAAA.css", 2_000),
+    file("assets/shared-device-BBBBBBBB.css", 900),
+  ];
   const sizes = measureDist(listing);
   assert.equal(sizes.cssGzipBytes, 8_000);
   assert.equal(sizes.roomsCssGzipBytes, 2_000);
-  assert.equal(sizes.turnsCssGzipBytes, 900);
+  assert.equal(sizes.sharedDeviceCssGzipBytes, 900);
   const problems = findDistProblems(listing, {
     ...GENEROUS,
     ROOMS_CSS_GZIP_BUDGET_BYTES: 1_999,
-    TURNS_CSS_GZIP_BUDGET_BYTES: 899,
+    SHARED_DEVICE_CSS_GZIP_BUDGET_BYTES: 899,
   });
   assert.deepEqual(problems, [
     "Rooms CSS gzip size 2000 bytes exceeds the budget of 1999 bytes",
-    "Turns CSS gzip size 900 bytes exceeds the budget of 899 bytes",
+    "Shared device CSS gzip size 900 bytes exceeds the budget of 899 bytes",
   ]);
   const unknown = [...CLEAN_LISTING, file("assets/extra-CCCCCCCC.css", 500)];
   assert.equal(measureDist(unknown).cssGzipBytes, 8_500);
@@ -312,10 +316,10 @@ test("the summary gives the file count and every sum against its budget", () => 
       `compatibility JavaScript gzip 0 of ${DIST_BUDGETS.COMPAT_JS_GZIP_BUDGET_BYTES} bytes; ` +
       `largest language chunk gzip 0 of ${DIST_BUDGETS.LANGUAGE_GZIP_BUDGET_BYTES} bytes; ` +
       `rooms entry gzip 0 of ${DIST_BUDGETS.ROOMS_ENTRY_GZIP_BUDGET_BYTES} bytes; ` +
-      `turns entry gzip 0 of ${DIST_BUDGETS.TURNS_ENTRY_GZIP_BUDGET_BYTES} bytes; ` +
+      `shared device entry gzip 0 of ${DIST_BUDGETS.SHARED_DEVICE_ENTRY_GZIP_BUDGET_BYTES} bytes; ` +
       `CSS gzip 8000 of ${DIST_BUDGETS.CSS_GZIP_BUDGET_BYTES} bytes; ` +
       `rooms CSS gzip 0 of ${DIST_BUDGETS.ROOMS_CSS_GZIP_BUDGET_BYTES} bytes; ` +
-      `turns CSS gzip 0 of ${DIST_BUDGETS.TURNS_CSS_GZIP_BUDGET_BYTES} bytes; ` +
+      `shared device CSS gzip 0 of ${DIST_BUDGETS.SHARED_DEVICE_CSS_GZIP_BUDGET_BYTES} bytes; ` +
       `report sender gzip 0 of ${DIST_BUDGETS.REPORT_SENDER_GZIP_BUDGET_BYTES} bytes; ` +
       `service worker gzip 100 of ${DIST_BUDGETS.SERVICE_WORKER_GZIP_BUDGET_BYTES} bytes; ` +
       `icons 1200 of ${DIST_BUDGETS.ICONS_BUDGET_BYTES} bytes; first visit transfers 110100 of ${DIST_BUDGETS.FIRST_VISIT_BUDGET_BYTES} bytes`,

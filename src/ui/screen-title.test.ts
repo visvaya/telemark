@@ -26,15 +26,6 @@ describe("page title of a screen", () => {
     expect(screenTitle({ kind: "team-edit", slot: 0 })).toBe("Drużyna · Telemark");
     expect(screenTitle({ kind: "challenge" })).toBe("Wyzwanie dnia · Telemark");
     expect(screenTitle({ kind: "rooms" })).toBe("Wielu graczy · Telemark");
-    expect(screenTitle({ kind: "turns-setup" })).toBe("Wielu graczy · Telemark");
-    expect(screenTitle({ kind: "turns" })).toBe("Wielu graczy · Telemark");
-    expect(screenTitle({ kind: "contest-resume", competitionKind: "individual", turns: true })).toBe(
-      "Wielu graczy · Telemark",
-    );
-    expect(screenTitle({ kind: "contest-replace", competitionKind: "individual", turns: true })).toBe(
-      "Wielu graczy · Telemark",
-    );
-    expect(screenTitle({ kind: "contest-leave", turns: true })).toBe("Wielu graczy · Telemark");
     expect(screenTitle({ kind: "cup-standings", teams: false })).toBe("Puchar Świata: klasyfikacja · Telemark");
     expect(screenTitle({ kind: "cup-end", teams: false })).toBe("Puchar Świata: wyniki końcowe · Telemark");
     expect(screenTitle({ kind: "cup-standings", teams: true })).toBe("Puchar Drużynowy: klasyfikacja · Telemark");

@@ -30,21 +30,24 @@ export type Screen =
       fromChallenge?: true;
     }
   | ChallengeRouteScreen
-  | { kind: "contest-setup"; competitionKind: CompetitionKind }
+  /** A competition's setup, with the part the focus goes to when opened from a finished competition. */
+  | { kind: "contest-setup"; competitionKind: CompetitionKind; focus?: "players" | "hills" }
   /** The saved competition's screen: resume it, start a new one, or go back. */
-  | { kind: "contest-resume"; competitionKind: CompetitionKind; turns?: boolean; fromTurns?: boolean }
+  | { kind: "contest-resume"; competitionKind: CompetitionKind }
   /** The question before a new competition replaces the saved one. */
-  | { kind: "contest-replace"; competitionKind: CompetitionKind; turns?: boolean }
-  /** The question before leaving a competition; turns names its title. */
-  | { kind: "contest-leave"; turns?: boolean }
+  | { kind: "contest-replace"; competitionKind: CompetitionKind }
+  /** The question before leaving a competition. */
+  | { kind: "contest-leave" }
   /** The editor of a rival or a player. */
   | { kind: "rival-edit"; place: Place }
   /** The colours of a rival or a player. */
   | { kind: "rival-outfit"; place: Place }
   /** The editor of a team. */
   | { kind: "team-edit"; slot: number }
-  /** The board of the competition between its jumps. */
+  /** A competition between its jumps: its board, or the hand over or result where players share the device. */
   | { kind: "contest"; hill: HillChoice }
+  /** The board opened from a hand over screen during a round. */
+  | { kind: "contest-table"; hill: HillChoice }
   /** A jump of the competition. */
   | { kind: "contest-jump"; hill: HillChoice }
   /** The cup standings between two competitions of a world cup. */
@@ -52,8 +55,4 @@ export type Screen =
   /** The end of a world cup: the podium and the final standings. */
   | { kind: "cup-end"; teams: boolean }
   /** The screens of multiplayer rooms, with a join request from a link when the page had one. */
-  | { kind: "rooms"; join?: RoomJoinLink }
-  /** The setup of turns on one device, with the part the focus goes to when opened from a finished game. */
-  | { kind: "turns-setup"; focus?: "players" | "hill" }
-  /** A game of turns on one device: the hand over before a jump, the board, or the result. */
-  | { kind: "turns" };
+  | { kind: "rooms"; join?: RoomJoinLink };
