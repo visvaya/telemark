@@ -156,3 +156,21 @@ test("a series shows each hill, then the classification and the next hill, and e
   await press(button(page, pl.rooms.result.rematch), traits);
   await expect(button(page, HILL_ROW)).toContainText(pl.competition.eventCount(3));
 });
+
+test("a tablet held upright keeps a name and its role on one line in the results", async ({ page, traits }) => {
+  await page.setViewportSize({ width: 820, height: 1180 });
+  const world = roomWorld();
+  const own = seat({
+    id: OWN_PLAYER_ID,
+    key: "k".repeat(43),
+    name: "Player 1",
+    host: true,
+    scores: [score(92, 118), score(88, 110)],
+  });
+  addRoom(world, { code: "ACDEFG", access: "hidden", phase: "finished", round: 2, hostId: own.id, players: [own] });
+  await joinAsOwn(page, traits, "ACDEFG", world, "Player 1");
+  const words = page.locator(".rooms-table .rooms-own-row .rooms-word");
+  await expect(words.first()).toBeVisible();
+  const tops = await words.evaluateAll((all) => all.map((word) => Math.round(word.getBoundingClientRect().top)));
+  expect(new Set(tops).size).toBe(1);
+});
