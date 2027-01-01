@@ -1,5 +1,6 @@
 import { ROOMS_TEXT, UI_TEXT } from "../../text/ui-text";
 import { PlaceHead, PlayerArrow } from "../contest-parts";
+import { FlagIcon } from "../flag-icon";
 import { NameWords } from "./name-words";
 import type { RoomTableRow } from "./room-results";
 
@@ -14,7 +15,7 @@ interface Props {
   columns: readonly RoomTableColumn[];
   /** The table's name for a screen reader. */
   caption: string;
-  /** Opens a player's screen; the player's own row stays plain text. */
+  /** Opens a player's screen; the player's own row and a computer jumper's stay plain text. */
   onOpenPlayer: (id: string) => void;
   /** A second table on one screen, whose own row leaves the id to the first. */
   second?: boolean;
@@ -26,6 +27,11 @@ function RowName({ row }: { row: RoomTableRow }) {
   // One box around it all: the name's own box centres it, and its words must flow as text inside.
   return (
     <span>
+      {row.country !== null && (
+        <span className="contest-flag">
+          <FlagIcon country={row.country} />
+        </span>
+      )}
       <NameWords text={named} />
       {row.away && <span className="rooms-table-away">{`${UI_TEXT.punctuation.list}${ROOMS_TEXT.state.offline}`}</span>}
     </span>
@@ -82,7 +88,7 @@ export function RoomTable({ rows, columns, caption, onOpenPlayer, second = false
               {row.place === null ? UI_TEXT.competition.noJump : UI_TEXT.competition.place(row.place)}
             </td>
             <th role="rowheader" scope="row" className="contest-name">
-              {row.own ? (
+              {row.own || row.country !== null ? (
                 <span className="rooms-table-name">
                   <RowName row={row} />
                 </span>

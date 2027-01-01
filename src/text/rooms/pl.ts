@@ -8,6 +8,7 @@ export const rooms = {
   players: "Gracze",
   yourName: "Twoja nazwa",
   places: { label: "Miejsca", group: "Liczba miejsc", fewer: "Mniej miejsc", more: "Więcej miejsc" },
+  computers: { label: "Rywale z komputera", off: "brak" },
   state: {
     waiting: "Czeka",
     jumping: "Skaczą",
@@ -99,6 +100,7 @@ export const rooms = {
     barName: "Czekamy na",
     barEnd: "Koniec serii",
     players: (count: number) => `${count} ${plural(count, { one: "gracza", few: "graczy", other: "graczy" })}`,
+    jumpers: (count: number) => `${count} ${plural(count, { one: "skoczka", few: "skoczków", other: "skoczków" })}`,
     lateNext: "W następnej serii",
     lateRematch: "Po rewanżu",
   },

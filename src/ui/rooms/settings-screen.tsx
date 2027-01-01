@@ -1,9 +1,11 @@
 import { useRef, useState } from "react";
+import { CPU_LEVEL_SETTINGS, type CpuLevelSetting } from "../../game/competition";
 import { ROOM } from "../../multiplayer/room-rules";
 import type { RoomConnectionState } from "../../multiplayer/room-connection";
 import type { RoomView } from "../../multiplayer/room-protocol";
 import { ROOMS_TEXT, UI_TEXT } from "../../text/ui-text";
 import { ScreenFrame } from "../screen-frame";
+import { ChoiceList } from "../settings-controls";
 import { ToggleRow } from "../settings-rows";
 import { FoldSection } from "../setup-parts";
 import { useEntryFocus } from "../use-entry-focus";
@@ -23,19 +25,45 @@ interface Props {
   onAccess: (access: RoomView["access"]) => void;
   onNewCode: () => void;
   onPlaces: (places: number) => void;
+  onComputers: (level: CpuLevelSetting | null) => void;
   onChatOn: (on: boolean) => void;
   onUnban: (id: string) => void;
   onBack: () => void;
   reconnecting: boolean;
 }
 
-/** The leader's settings of a room: who may enter, the code, places, chat and the banned players. */
+/** Whether computer jumpers take the free places, and at which level: a list with "none" before the levels. */
+function ComputerLevelRow({
+  level,
+  onChange,
+}: {
+  level: CpuLevelSetting | null;
+  onChange: (level: CpuLevelSetting | null) => void;
+}) {
+  const choices = ["off", ...CPU_LEVEL_SETTINGS.map(String)];
+  const levels = CPU_LEVEL_SETTINGS.map((one) => [String(one), UI_TEXT.competition.levels[one]] as const);
+  return (
+    <ChoiceList
+      label={T().computers.label}
+      choices={choices}
+      names={Object.fromEntries([["off", T().computers.off], ...levels])}
+      value={level === null ? "off" : String(level)}
+      onChange={(choice) => onChange(CPU_LEVEL_SETTINGS.find((one) => String(one) === choice) ?? null)}
+    />
+  );
+}
+
+/**
+ * The leader's settings of a room: who may enter, the code, places, computer jumpers before the competition, chat and
+ * the banned players.
+ */
 export function SettingsScreen({
   view,
   refusal,
   onAccess,
   onNewCode,
   onPlaces,
+  onComputers,
   onChatOn,
   onUnban,
   onBack,
@@ -106,6 +134,7 @@ export function SettingsScreen({
           <span className="row-value">{view.code}</span>
         </button>
         <PlacesStepper places={view.places} min={minPlaces} max={ROOM.MAX_PLAYERS} onStep={stepPlaces} />
+        {view.phase === "lobby" && <ComputerLevelRow level={view.computerLevel} onChange={onComputers} />}
         <ToggleRow
           label={T().room.chat}
           checked={view.chatOn}

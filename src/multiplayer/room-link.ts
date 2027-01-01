@@ -1,3 +1,4 @@
+import type { CpuLevelSetting } from "../game/competition";
 import type { FlightPhase } from "./room-protocol";
 import type { RoomAccess } from "./room-rules";
 import {
@@ -69,6 +70,7 @@ export interface RoomLink {
   unsilence: (id: string) => boolean;
   handOver: (id: string) => boolean;
   places: (places: number) => boolean;
+  computers: (level: CpuLevelSetting | null) => boolean;
 }
 
 type EventAt = { nowMs: number; random: number };
@@ -376,5 +378,6 @@ export function createRoomLink(options: RoomLinkOptions): RoomLink {
     unsilence: (id) => runtime.act({ type: "unsilence", id }),
     handOver: (id) => runtime.act({ type: "handOver", id }),
     places: (places) => runtime.act({ type: "places", places }),
+    computers: (level) => runtime.act({ type: "computers", level }),
   };
 }

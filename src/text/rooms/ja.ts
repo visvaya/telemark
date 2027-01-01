@@ -10,6 +10,7 @@ export const rooms: RoomsMessages = {
     fewer: "定員を減らす",
     more: "定員をふやす",
   },
+  computers: { label: "コンピューターのライバル", off: "なし" },
   state: {
     waiting: "たいき中",
     jumping: "ジャンプ中",
@@ -191,6 +192,7 @@ export const rooms: RoomsMessages = {
     barName: "お待ち",
     barEnd: "ラウンド終了",
     players: (count) => `${count}人`,
+    jumpers: (count) => `${count}人`,
     lateNext: "次のラウンド",
     lateRematch: "再戦のあと",
   },

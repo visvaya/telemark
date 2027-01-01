@@ -1,6 +1,7 @@
 // Players in separate browsers against the room server that is published, in the host's own runtime, which serves
 // the page as well. Runs only as `pnpm test:browser:rooms` (docs/testing.md).
 import { devices, type Browser, type BrowserContext, type Page, type WebSocketRoute } from "@playwright/test";
+import { ROOM_RIVALS } from "../src/game/competition-rivals";
 import { ROOM } from "../src/multiplayer/room-rules";
 import { startServer, untilAnswers, type CheckServer } from "../scripts/lib/check-server.mjs";
 import { openMenu, press } from "./support/app";
@@ -295,6 +296,52 @@ test("two players play a whole competition of two hills", async ({ page, join })
   // The winner of a competition gets 100 points and the next one 80, equal places share them.
   const total = cup.reduce((sum, row) => sum + Number(row.at(-1)), 0);
   expect([360, 380, 400]).toContain(total);
+});
+
+test("two players and computer jumpers play two hills to the end", async ({ page, join }) => {
+  test.setTimeout(2 * CONTEST_TIMEOUT_MS);
+  const leader: Player = { page, traits: COMPUTER, name: "Ala" };
+  const guest = await join("Ola", PHONE);
+  const players = [leader, guest];
+
+  const code = await makeRoom(leader, "hidden", "Z rywalami");
+  await openMenu(guest.page);
+  await joinWithCode(guest, code);
+
+  await press(button(leader.page, pl.rooms.room.settings), leader.traits);
+  await leader.page.getByRole("combobox", { name: pl.rooms.computers.label }).selectOption("2");
+  await press(button(leader.page, pl.back), leader.traits);
+  // Both read how many will come and at which level.
+  const computers = ROOM.DEFAULT_PLACES - players.length;
+  for (const player of players) {
+    await expect(player.page.getByText(pl.rooms.computers.label).locator("..")).toContainText(
+      `${computers}${pl.punctuation.list}${pl.competition.levels[2]}`,
+    );
+  }
+  await press(button(leader.page, new RegExp(`^${pl.rooms.room.hill}`)), leader.traits);
+  await leader.page.locator(".contest-hill-group").getByRole("checkbox", { checked: false }).first().click();
+  await press(button(leader.page, new RegExp(`^${pl.rooms.series.choose}`)), leader.traits);
+  await press(guest.page.getByRole("checkbox", { name: pl.rooms.room.readyCheck }), guest.traits);
+  await expect(lobbyLine(leader.page, guest.name)).toContainText(pl.rooms.state.ready);
+
+  await press(button(leader.page, START), leader.traits);
+  await jumpRound(players);
+  await press(button(leader.page, pl.rooms.between.next), leader.traits);
+  await jumpRound(players);
+  await press(button(leader.page, pl.rooms.series.nextHill), leader.traits);
+  await jumpRound(players);
+  await press(button(leader.page, pl.rooms.between.next), leader.traits);
+  await jumpRound(players);
+
+  await expect(guest.page.getByText(pl.rooms.series.endNote(2))).toBeVisible();
+  const cup = await tableRows(leader.page, pl.competition.classification);
+  expect(await tableRows(guest.page, pl.competition.classification)).toEqual(cup);
+  expect(cup).toHaveLength(ROOM.DEFAULT_PLACES);
+  // Nobody opens a screen of a computer jumper.
+  for (const { name } of ROOM_RIVALS.slice(0, computers)) {
+    expect(cup.some((row) => row[1]?.includes(name) === true)).toBe(true);
+    await expect(button(leader.page, new RegExp(name))).toHaveCount(0);
+  }
 });
 
 test("a room is listed only when public, is joined by its link and goes on without its first leader", async ({

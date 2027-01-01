@@ -208,7 +208,7 @@ describe("the players still jumping", () => {
         p("late", "Późny", { joinsFromRound: 3, scores: [null, null] }),
       ],
     });
-    expect(roomResults(view).late).toEqual([{ id: "late", name: "Późny", text: "Po rewanżu" }]);
+    expect(roomResults(view).late).toEqual([{ id: "late", computer: false, name: "Późny", text: "Po rewanżu" }]);
   });
 
   it("puts every player of a running round in a shown row or in a list", () => {

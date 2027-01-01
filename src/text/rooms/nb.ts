@@ -13,6 +13,7 @@ export const rooms: RoomsMessages = {
     fewer: "Færre plasser",
     more: "Flere plasser",
   },
+  computers: { label: "Datamotstandere", off: "ingen" },
   state: {
     waiting: "Venter",
     jumping: "Hopper",
@@ -194,6 +195,7 @@ export const rooms: RoomsMessages = {
     barName: "Venter på",
     barEnd: "Omgangen er over",
     players: (count) => `${count} ${plural(count, { one: "spiller", other: "spillere" })}`,
+    jumpers: (count) => `${count} ${plural(count, { one: "hopper", other: "hoppere" })}`,
     lateNext: "Neste omgang",
     lateRematch: "Etter revansje",
   },

@@ -228,6 +228,7 @@ function LeaderSetup({ kind, link, view, state, backToRoom }: SubViewProps & { k
         onAccess={(access) => link.access(access)}
         onNewCode={() => link.newCode()}
         onPlaces={(places) => link.places(places)}
+        onComputers={(level) => link.computers(level)}
         onChatOn={(on) => link.chatOn(on)}
         onUnban={(id) => link.unban(id)}
         onBack={backToRoom}

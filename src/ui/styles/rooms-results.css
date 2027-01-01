@@ -246,7 +246,8 @@
 /* A narrow phone puts the points on the line of the name and each jump on a whole line of its own below. */
 @media (max-width: 479px) {
   .contest-table.rooms-table {
-    --place-col: 32px;
+    /* Holds a place of two digits, which a full room reaches. */
+    --place-col: 36px;
   }
   /* The points take what they need, so the name gets the rest; their heading is wider than they are. */
   .contest-table.rooms-table:is(.rounds-1, .rounds-2) tr {

@@ -59,7 +59,7 @@ export function stageBottom(
 } {
   if (view.phase === "round") {
     const name = results.jumping.length === 0 ? ROOMS_TEXT.wait.barEnd : ROOMS_TEXT.wait.barName;
-    return { name, value: waitingBar(results.jumping.length, countdown) };
+    return { name, value: waitingBar(results.jumping, countdown) };
   }
   if (view.phase === "between") {
     const name = nextHillTitleOf(view) === null ? ROOMS_TEXT.between.next : ROOMS_TEXT.series.nextHill;
@@ -263,6 +263,19 @@ function RoomHills({
   );
 }
 
+/** What the lobby says of the computer jumpers who will take the free places; nothing while they are off. */
+function RoomComputers({ view }: { view: RoomView }) {
+  if (view.computerLevel === null) return null;
+  const count = view.places - view.players.length;
+  const level = UI_TEXT.competition.levels[view.computerLevel];
+  return (
+    <div className="row rooms-readonly-row">
+      <span className="row-select-label">{R().computers.label}</span>
+      <span className="row-value">{`${count}${UI_TEXT.punctuation.list}${level}`}</span>
+    </div>
+  );
+}
+
 function RoomMore({
   view,
   link,
@@ -300,6 +313,7 @@ function RoomMore({
         />
       )}
       <RoomHills view={view} leader={leader} folds={folds} onOpenHills={onOpenHills} />
+      <RoomComputers view={view} />
       {leader && (
         <button type="button" className="row pixel-button" onClick={onOpenSettings}>
           {R().room.settings}
