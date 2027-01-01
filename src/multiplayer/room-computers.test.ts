@@ -67,6 +67,13 @@ const scoredRound = (state: RoomState, points: readonly number[]) =>
 const twoHills = () =>
   apply(room(["Ala"], 4), { type: "settings", player: host, hillIds: [FIRST, SECOND], doubleCup: false });
 
+/** A round the person lets pass: its three computer jumpers jump while the room waits, then its deadline comes. */
+function computersAlone(state: RoomState): RoomState {
+  const after = [1, 2, 3].reduce((now) => tick(now, T0 + ROOM.ROUND_MS - 1), start(state));
+  expect(jumped(after)).toBe(3);
+  return tick(after, T0 + ROOM.ROUND_MS);
+}
+
 describe("the computer jumpers of a room", () => {
   it("are off in a new room, which then starts with its people only", () => {
     const state = roomWith(["Ala", "Ola"]);
@@ -279,6 +286,18 @@ describe("the computer jumpers of a room", () => {
     expect(next.computers.map((one) => one.hillPlaces.length)).toEqual([1, 1, 1]);
     expect(next.computers[2]?.hillPlaces).toEqual([null]);
     expect(new Set(persons(next)).size).toBe(3);
+  });
+
+  it("do not carry a series on by themselves: after a hill no person jumped, the next waits for the leader", () => {
+    const series = apply(room(["Ala"], 4), {
+      type: "settings",
+      player: host,
+      hillIds: [FIRST, SECOND],
+      doubleCup: false,
+    });
+    const over = computersAlone(computersAlone(series));
+    expect(over.computers.flatMap((one) => one.hillPlaces)).not.toContain(null);
+    expect([over.phase, over.round, over.nextRoundAtMs]).toEqual(["between", 2, null]);
   });
 
   it("go with the room when the last person leaves", () => {
