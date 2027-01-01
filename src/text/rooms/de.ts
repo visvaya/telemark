@@ -220,6 +220,7 @@ export const rooms: RoomsMessages = {
     results: "Ergebnisse der Schanze",
     nextHill: "Nächste Schanze",
     nextByItself: "Die nächste Schanze beginnt von selbst.",
+    nextByLeader: "Der Leiter kann die nächste Schanze starten.",
     fromNextHill: "Du springst ab der nächsten Schanze.",
     endNote: (count) => `Gesamtwertung nach ${count} Springen`,
   },

@@ -215,6 +215,7 @@ export const rooms: RoomsMessages = {
     results: "ジャンプ台の結果",
     nextHill: "次のジャンプ台",
     nextByItself: "次のジャンプ台は自動で始まります。",
+    nextByLeader: "次のジャンプ台はリーダーが始められます。",
     fromNextHill: "次のジャンプ台からジャンプします。",
     endNote: (count) => `全${count}戦の最終順位`,
   },

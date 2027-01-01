@@ -221,6 +221,7 @@ export const rooms: RoomsMessages = {
     results: "Résultats du tremplin",
     nextHill: "Tremplin suivant",
     nextByItself: "Le tremplin suivant commence tout seul.",
+    nextByLeader: "Le meneur peut lancer le tremplin suivant.",
     fromNextHill: "Tu sautes à partir du tremplin suivant.",
     endNote: (count) => `Classement final après ${count} concours`,
   },

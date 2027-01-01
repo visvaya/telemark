@@ -13,6 +13,7 @@ import type {
 import { ROOM, ROOM_ACCESS, type RoomAccess } from "../../src/multiplayer/room-rules";
 import { hillOfRound, isLastRound, isLastRoundOfHill, roundOnHill } from "../../src/multiplayer/room-schedule";
 import { withHillPlaces } from "../../src/multiplayer/room-standings";
+import { nextRoundAt } from "../../src/multiplayer/room-round";
 import type { RoomsWorld } from "./rooms-world";
 
 export interface FakePlayer {
@@ -153,6 +154,10 @@ export function fakeRoom(world: RoomsWorld, fields: RoomFields): FakeRoom {
     ...roomMethods,
   };
 }
+
+/** A player's jumps of the hill, as the rules of the room read them. */
+const jumpsOf = (player: FakePlayer) =>
+  player.scores.map((score) => (score === null ? null : { ...score, inputs: "" }));
 
 const roomMethods: Omit<FakeRoom, keyof RoomState> & ThisType<FakeRoom> = {
   clearLeaderPassTimer(): void {
@@ -472,10 +477,7 @@ const roomMethods: Omit<FakeRoom, keyof RoomState> & ThisType<FakeRoom> = {
   /** Gives every player the place of the hill just over, by the room's own rule. */
   fixHillPlaces(): void {
     const placed = withHillPlaces(
-      this.players.map((player) => ({
-        jumps: player.scores.map((score) => (score === null ? null : { ...score, inputs: "" })),
-        hillPlaces: player.hillPlaces ?? [],
-      })),
+      this.players.map((player) => ({ jumps: jumpsOf(player), hillPlaces: player.hillPlaces ?? [] })),
     );
     for (const [index, player] of this.players.entries()) player.hillPlaces = placed[index]?.hillPlaces ?? [];
   },
@@ -497,14 +499,19 @@ const roomMethods: Omit<FakeRoom, keyof RoomState> & ThisType<FakeRoom> = {
       return;
     }
     this.phase = "between";
-    this.nextRoundAtMs = Date.now() + this.world.nextRoundInMs;
     this.clearNextRoundTimer();
-    this.nextRoundTimer = nodeSetTimeout(() => {
-      this.nextRoundTimer = null;
-      if (this.phase !== "between" || isLastRound(this, this.round)) return;
-      this.startRound(this.round + 1);
-    }, this.world.nextRoundInMs);
-    this.nextRoundTimer.unref();
+    // As the room decides it: after a hill nobody jumped the next one waits for the leader.
+    const players = this.players.map((player) => ({ jumps: jumpsOf(player) }));
+    const waits = nextRoundAt({ players, round: this.round }, Date.now()) === null;
+    this.nextRoundAtMs = waits ? null : Date.now() + this.world.nextRoundInMs;
+    if (!waits) {
+      this.nextRoundTimer = nodeSetTimeout(() => {
+        this.nextRoundTimer = null;
+        if (this.phase !== "between" || isLastRound(this, this.round)) return;
+        this.startRound(this.round + 1);
+      }, this.world.nextRoundInMs);
+      this.nextRoundTimer.unref();
+    }
     this.broadcastView();
   },
 

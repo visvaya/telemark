@@ -218,6 +218,7 @@ export const rooms: RoomsMessages = {
     results: "Výsledky můstku",
     nextHill: "Další můstek",
     nextByItself: "Další můstek začne sám.",
+    nextByLeader: "Další můstek může spustit vedoucí.",
     fromNextHill: "Skáčeš od dalšího můstku.",
     endNote: (count) => `Konečné pořadí po ${count} závodech`,
   },

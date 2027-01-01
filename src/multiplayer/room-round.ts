@@ -27,7 +27,10 @@ const isPending = (player: RoomPlayer, round: number, nowMs: number): boolean =>
  * When the next round of a break starts by itself. Null after a hill nobody jumped: the next one waits for the
  * leader, so a room left alone does not play its series to nobody.
  */
-export const nextRoundAt = (state: Pick<RoomState, "players" | "round">, nowMs: number): number | null =>
+export const nextRoundAt = (
+  state: { readonly players: readonly Pick<RoomPlayer, "jumps">[]; readonly round: number },
+  nowMs: number,
+): number | null =>
   isLastRoundOfHill(state.round) && !state.players.some(hasJumped) ? null : nowMs + ROOM.NEXT_ROUND_MS;
 
 function endRound(state: RoomState, nowMs: number): RoomState {

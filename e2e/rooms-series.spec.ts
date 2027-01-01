@@ -40,7 +40,7 @@ test("the leader chooses the hills on a screen of their own, and the room takes 
   await button(page, CHOOSE).dispatchEvent("click");
   await press(button(page, pl.back), traits);
   await expect(button(page, HILL_ROW)).toContainText(titleOf(0));
-  // Ticking says only that the leader is at it: the room hears its own choice again, not the unfinished one.
+  // Opening and ticking say only that the leader is at it: the room hears its own choice again, not the unfinished one.
   const kept = { type: "settings", hillIds: THREE.slice(0, 1), doubleCup: false };
   expect(settingsOf(world)).toEqual([kept]);
 
@@ -63,6 +63,8 @@ test("a leader who keeps ticking keeps the lead and the choice, and one who stop
   await page.clock.install();
   await joinByLink(page, traits, "ACDEFG", world);
   await press(button(page, HILL_ROW), traits);
+  // The room hears of the opening, before any tick.
+  await expect.poll(() => settingsOf(world).length).toBe(1);
   const box = page.locator(".contest-hill-group").getByRole("checkbox").nth(1);
   /** The same time goes by for the room and for the page. */
   const wait = async (ms: number) => {
@@ -74,9 +76,9 @@ test("a leader who keeps ticking keeps the lead and the choice, and one who stop
     await press(box, traits);
     await expect.poll(() => settingsOf(world).length).toBe(heard);
   };
-  await tickLater(1);
   await tickLater(2);
   await tickLater(3);
+  await tickLater(4);
   // A tick soon after one that the room heard tells it nothing new.
   await press(box, traits);
   await expect(button(page, CHOOSE)).toBeVisible();
@@ -86,7 +88,7 @@ test("a leader who keeps ticking keeps the lead and the choice, and one who stop
   await expect(button(page, CHOOSE)).toHaveCount(0);
   // The room only ever heard its own choice, never the unfinished one.
   const heard = { type: "settings", hillIds: own, doubleCup: false };
-  expect(settingsOf(world)).toEqual([heard, heard, heard]);
+  expect(settingsOf(world)).toEqual([heard, heard, heard, heard]);
 });
 
 test("the choice of hills closes when the lead passes or a round starts", async ({ page, traits }) => {
@@ -226,8 +228,8 @@ test("a break after a hill nobody jumped shows no countdown and no automatic sta
   await expect(page.locator(".screen-bar")).toContainText(pl.rooms.series.nextHill);
   await expect(page.locator(".screen-bar")).not.toContainText(pl.rooms.countdown.inMoment);
   await expect(page.getByText(pl.rooms.series.nextByItself)).toHaveCount(0);
+  await expect(page.getByText(pl.rooms.series.nextByLeader)).toBeVisible();
   await expectFits(page, "the break that waits for the leader");
-  await page.screenshot({ path: process.env["BREAK_SHOT"] ?? "test-results/waiting-break.png" });
 });
 
 test("a tablet held upright keeps a name and its role on one line in the results", async ({ page, traits }) => {

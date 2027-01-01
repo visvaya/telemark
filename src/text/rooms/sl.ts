@@ -220,6 +220,7 @@ export const rooms: RoomsMessages = {
     results: "Izidi skakalnice",
     nextHill: "Naslednja skakalnica",
     nextByItself: "Naslednja skakalnica se začne sama.",
+    nextByLeader: "Naslednjo skakalnico lahko začne vodja.",
     fromNextHill: "Skačeš od naslednje skakalnice.",
     endNote: (count) => `Končni vrstni red po ${count} tekmah`,
   },

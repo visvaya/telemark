@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { OWN_HILLS } from "../../game/hill-choice";
 import type { RoomView } from "../../multiplayer/room-protocol";
 import { scheduleOf } from "../../multiplayer/room-schedule";
@@ -26,6 +26,11 @@ interface Props {
 export function HillsScreen({ view, onTick, onChoose, onBack, reconnecting }: Props) {
   const headingRef = useRef<HTMLHeadingElement>(null);
   useEntryFocus(headingRef, true);
+  // Opening the choice is an act of the leader as much as a tick is.
+  const onOpen = useEffectEvent(onTick);
+  useEffect(() => {
+    onOpen();
+  }, []);
   const wide = useMediaQuery(WIDE_QUERY);
   const [choice, setChoice] = useState({ hillIds: view.hillIds, doubleCup: view.doubleCup });
   const [folded, setFolded] = useState<Readonly<Record<string, boolean>>>(() => ({ hills: isRoomFold("hills") }));

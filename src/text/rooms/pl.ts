@@ -123,6 +123,7 @@ export const rooms = {
     results: "Wyniki skoczni",
     nextHill: "Następna skocznia",
     nextByItself: "Następna skocznia zacznie się sama.",
+    nextByLeader: "Następną skocznię może rozpocząć prowadzący.",
     fromNextHill: "Skaczesz od następnej skoczni.",
     endNote: (count: number) => `Klasyfikacja końcowa po ${count} konkursach`,
   },

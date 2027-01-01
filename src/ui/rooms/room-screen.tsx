@@ -368,11 +368,20 @@ function JumpNotices({ notices, updateNotice }: { notices: readonly string[]; up
   );
 }
 
+/** How a break ends, as the players who do not lead are told; only a break after a hill waits for the leader. */
+function breakNoteOf(view: RoomView): string | null {
+  if (view.phase !== "between") return null;
+  const afterHill = nextHillTitleOf(view) !== null;
+  if (view.nextRoundAtMs === null) return afterHill ? ROOMS_TEXT.series.nextByLeader : null;
+  return afterHill ? ROOMS_TEXT.series.nextByItself : ROOMS_TEXT.between.byItself;
+}
+
 /** The screen after the own jump, between the rounds or at the end, above its chat. */
 function StageContent(props: StageProps) {
   const { view, results, leader, folds } = props;
   const total = competitionsOf(view);
   const nextHill = nextHillTitleOf(view);
+  const breakNote = leader ? null : breakNoteOf(view);
   return (
     <>
       <h2 className="screen-subtitle">
@@ -387,9 +396,7 @@ function StageContent(props: StageProps) {
       {view.phase === "finished" && (
         <FinishedStage view={view} results={results} folds={folds} onOpenPlayer={props.onOpenPlayer} />
       )}
-      {!leader && view.phase === "between" && view.nextRoundAtMs !== null && (
-        <p className="note">{nextHill === null ? ROOMS_TEXT.between.byItself : ROOMS_TEXT.series.nextByItself}</p>
-      )}
+      {breakNote !== null && <p className="note">{breakNote}</p>}
       {!leader && view.phase === "finished" && <p className="note">{ROOMS_TEXT.result.rematchByLeader}</p>}
       <StageActions
         leader={leader}

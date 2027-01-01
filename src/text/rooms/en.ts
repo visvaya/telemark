@@ -218,6 +218,7 @@ export const rooms: RoomsMessages = {
     results: "Hill results",
     nextHill: "Next hill",
     nextByItself: "The next hill starts by itself.",
+    nextByLeader: "The leader can start the next hill.",
     fromNextHill: "You jump from the next hill.",
     endNote: (count) => `Final standings after ${count} events`,
   },

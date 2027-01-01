@@ -218,6 +218,7 @@ export const rooms: RoomsMessages = {
     results: "Resultater i bakken",
     nextHill: "Neste bakke",
     nextByItself: "Neste bakke starter av seg selv.",
+    nextByLeader: "Lederen kan starte neste bakke.",
     fromNextHill: "Du hopper fra neste bakke.",
     endNote: (count) => `Sammenlagt etter ${count} renn`,
   },
