@@ -316,10 +316,11 @@ pnpm test:browser:rooms
 
 Unlike the local mode of the ordinary run it builds nothing: an old `dist/` or `dist-server/` is tested as it is.
 It covers a contest of two rounds with real jumps (both players see the same final table, with the distances each
-page announced), a room joined by its code and one joined by its link, the chat, a connection cut in the lobby and
-taken up again by the same player, a leader who leaves, and a public and a hidden room on the list. An error in a
-page's console or a request that fails or is refused fails the test. The connection is cut by passing the sockets
-of one player through the test, which forwards their messages unchanged.
+page announced), a competition of two hills with its classification, a room joined by its code and one joined by its
+link, the chat, a connection cut in the lobby and taken up again by the same player, a leader who leaves, and a
+public and a hidden room on the list. An error in a page's console or a request that fails or is refused fails the
+test. The connection is cut by passing the sockets of one player through the test, which forwards their messages
+unchanged.
 
 CI runs it as the `rooms (chromium)` job beside the other browser tests and under the same condition: on the
 default branch, and for a pull request that touches the game, the browser tests or the server's tool (`deploy/`;
