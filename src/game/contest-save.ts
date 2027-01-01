@@ -521,3 +521,14 @@ export function runOfKept(contest: SavedContest, hills: readonly HillChoice[]): 
     rivalSeed: contest.rivalSeed,
   };
 }
+
+/** A competition as it reads back from the storage, whatever object it came in. */
+const canonical = (contest: SavedContest): string => JSON.stringify(parseSavedContest(contest));
+
+/**
+ * Whether the stored competition is still the one a window put there: another window may have put its own in its
+ * place, which is not the first one's to remove or to replace unasked.
+ */
+export function isSameContest(stored: SavedContest | null, put: SavedContest): boolean {
+  return stored !== null && canonical(stored) === canonical(put);
+}

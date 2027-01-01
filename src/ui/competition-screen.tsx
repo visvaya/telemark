@@ -582,7 +582,7 @@ function BoardActions({
           {T().classification}
         </button>
       ) : finished ? (
-        <button type="button" className="row pixel-button main-action" onClick={onAgain}>
+        <button type="button" id="contest-again" className="row pixel-button main-action" onClick={onAgain}>
           {T().repeat}
         </button>
       ) : (

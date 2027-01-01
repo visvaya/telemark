@@ -18,7 +18,8 @@ function keptRules(first: PointsRule, next: PointsRule): PointsRule[] {
     const contest = useCompetition(
       () => undefined,
       DEFAULT_SETTINGS.outfit,
-      (_kind, saved) => saved && kept.push(saved.pointsRule),
+      (_kind, saved) => kept.push(saved.pointsRule),
+      () => undefined,
     );
     if (step === 0) {
       step = 1;

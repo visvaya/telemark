@@ -8,7 +8,7 @@ import {
 } from "../game/competition";
 import { contestJumpHud } from "../game/competition-board";
 import { cpuCompetitionJump, type CpuJumpOutcome } from "../game/competition-jump";
-import { keptOf, runOfKept, type ContestPlace, type SavedContest } from "../game/contest-save";
+import { isSameContest, keptOf, runOfKept, type ContestPlace, type SavedContest } from "../game/contest-save";
 import { cupLeaders, cupPhase } from "../game/cup";
 import {
   competitionOf,
@@ -112,38 +112,43 @@ interface ShownJump {
 /**
  * The competition being run, and the way through it: the board, the jumps (a computer jumper's only when
  * watched), the results. Each board, the player's finished jump, the cup standings and the end are handed to
- * `keep` under the kind of the competition, so it goes on after the page is closed; null when it is over or ended.
+ * `keep` under the kind of the competition, so it goes on after the page is closed; `drop` removes it once it is over
+ * or ended.
  */
 export function useCompetition(
   show: Show,
   ownOutfit: Outfit,
-  keep: (kind: CompetitionKind, contest: SavedContest | null) => void,
+  keep: (kind: CompetitionKind, contest: SavedContest) => void,
+  drop: (put: SavedContest) => void,
 ) {
   const [run, setRun] = useState<CompetitionRun | null>(null);
   const [jump, setJump] = useState<ShownJump | null>(null);
-  /** Whether the board was opened from a hand over screen during a round. */
-  const [tableOpen, setTableOpen] = useState(false);
   /** The run after the jump on the screen, once the player's jump counts. */
   const playerNext = useRef<CompetitionRun | null>(null);
 
-  const store = (current: CompetitionRun, place: ContestPlace) => keep(current.settings.kind, keptOf(current, place));
+  /** The competition as this window last put it in the save, which tells its own from another window's. */
+  const written = useRef<SavedContest | null>(null);
+
+  const put = (contest: SavedContest) => {
+    written.current = contest;
+    keep(contest.settings.kind, contest);
+  };
+  const store = (current: CompetitionRun, place: ContestPlace) => put(keptOf(current, place));
   const board = (next: CompetitionRun) => {
     setRun(next);
     setJump(null);
-    setTableOpen(false);
     store(next, "board");
     show({ kind: "contest", hill: next.hill });
   };
   const leave = () => {
     setRun(null);
     setJump(null);
-    setTableOpen(false);
     show({ kind: "menu" });
   };
 
-  /** The competition is kept no longer: ended by the player, or over. */
+  /** The competition is kept no longer: ended by the player, or over and its result seen. */
   const discard = () => {
-    if (run) keep(run.settings.kind, null);
+    if (written.current) drop(written.current);
   };
 
   /** Shows the jump of the next jumper: the player's, or a watched computer jumper's. */
@@ -184,6 +189,9 @@ export function useCompetition(
     again: (pointsRule: PointsRule) => {
       if (run) begin(run.hills, run.settings, pointsRule);
     },
+    discard,
+    /** Whether the kept competition is still the one this window put there. */
+    owns: (kept: SavedContest | null): boolean => written.current !== null && isSameContest(kept, written.current),
     /** After a competition of a cup: its standings, or the end screen after the last. */
     standings: () => {
       if (!run) return;
@@ -202,8 +210,7 @@ export function useCompetition(
       if (resumed === null) return false;
       setRun(resumed);
       setJump(null);
-      setTableOpen(false);
-      keep(contest.settings.kind, contest);
+      put(contest);
       if (contest.place === "standings") show(cupScreen("cup-standings", resumed));
       else if (contest.place === "end") show(cupScreen("cup-end", resumed));
       else show({ kind: "contest", hill: resumed.hill });
@@ -226,12 +233,6 @@ export function useCompetition(
       }
       jumpOf(withoutLog(run));
     },
-    /** Whether the board is open in place of the hand over screen. */
-    tableOpen,
-    /** Shows the board during a round, without moving the run on. */
-    openTable: () => setTableOpen(true),
-    /** Returns from that board to the hand over screen of the same jump. */
-    closeTable: () => setTableOpen(false),
     /** The player's jump counts: its run is kept at once, so leaving before going on loses nothing. */
     onPlayerResult: (result: JumpScore) => {
       if (run === null) return;

@@ -11,45 +11,49 @@ import { keptOf, type SavedContest } from "../../src/game/contest-save";
 import { OWN_HILLS } from "../../src/game/hill-choice";
 import { reloadGame, SAVE_KEY } from "./app";
 
-/** Jumps of the players in the second round already made at each stage; null for one still at the board. */
-const SECOND_ROUND_JUMPS = { between: null, last: 1, finished: 2 } as const;
+/** Players still to jump in the second round at each stage; null for one still at the board after the first. */
+const PLAYERS_LEFT = { between: null, last: 1, finished: 0 } as const;
 
 interface SharedContestOptions {
+  players?: number;
+  /** More than one makes a cup, whose first competition reaches the stage. */
+  hills?: number;
   names?: readonly string[];
   rivals?: number;
   fell?: boolean;
+  /** The points of each jump of a player; high ones put the players above the computer jumpers. */
+  points?: number;
 }
 
 /**
- * A kept competition of two players on the built-in hill, with so many computer jumpers scoring themselves: at the
- * board between the rounds, before the last jump or at its finished result.
+ * A kept competition on the built-in hills, of two players unless told otherwise, with so many computer jumpers
+ * scoring themselves: at the board between the rounds, before the last jump or at its finished result.
  */
 export function sharedContest(
-  stage: keyof typeof SECOND_ROUND_JUMPS,
-  { names = [], rivals = 0, fell = false }: SharedContestOptions = {},
+  stage: keyof typeof PLAYERS_LEFT,
+  { players = 2, hills = 1, names = [], rivals = 0, fell = false, points = 100 }: SharedContestOptions = {},
 ): SavedContest {
-  const hill = OWN_HILLS[0];
-  if (hill === undefined) throw new Error("no own hill");
+  const chosen = OWN_HILLS.slice(0, hills);
   const settings = {
     ...DEFAULT_COMPETITION_SETTINGS,
-    hillIds: [hill.id],
-    players: DEFAULT_COMPETITION_SETTINGS.players.map((_on, slot) => slot < 2),
+    hillIds: chosen.map((hill) => hill.id),
+    players: DEFAULT_COMPETITION_SETTINGS.players.map((_on, slot) => slot < players),
     cpus: DEFAULT_COMPETITION_SETTINGS.cpus.map((cpu, slot) => ({ ...cpu, on: slot < rivals })),
     playerDetails: names.map((name) => ({ name })),
   };
   let seed = 7;
   const nextSeed = () => ++seed;
-  const started = startRun([hill], settings, seed, nextSeed, "centimetre");
+  const started = startRun(chosen, settings, seed, nextSeed, "centimetre");
   if (started === null) throw new Error("no run");
-  const score: JumpScore = { distanceM: 90, points: 100, fell };
+  const score: JumpScore = { distanceM: 90, points, fell };
   /** A player's jump, and those of the computer jumpers after it, who score for themselves. */
   const jumped = (before: CompetitionRun) => withUnwatchedJumps(withScore(before, score), nextSeed);
   let run = started;
   while (run.roundStarted) run = jumped(run);
-  const made = SECOND_ROUND_JUMPS[stage];
-  if (made === null) return keptOf(run, "board");
+  const left = PLAYERS_LEFT[stage];
+  if (left === null) return keptOf(run, "board");
   run = withUnwatchedJumps(withNextRound(run), nextSeed);
-  for (let jump = 0; jump < made; jump++) run = jumped(run);
+  for (let jump = 0; jump < players - left; jump++) run = jumped(run);
   return keptOf(run, "board");
 }
 

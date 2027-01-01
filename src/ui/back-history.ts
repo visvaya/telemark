@@ -21,6 +21,7 @@ const HISTORY_SCREENS = [
   "rival-outfit",
   "team-edit",
   "contest",
+  "contest-table",
   "contest-jump",
   "cup-standings",
   "cup-end",
@@ -98,6 +99,10 @@ export function backMove(
   return { kind: "go", screen: landed.screen, depth: landed.depth };
 }
 
+/** Whether the screen shows the competition being run between its jumps. */
+const showsRun = (screen: HistoryScreen | undefined): boolean =>
+  screen === "contest" || screen === "cup-standings" || screen === "cup-end";
+
 /**
  * How showing another screen changes the history, with the depth of its entry: a new entry, the same one, or a
  * step back to an entry already there. `below` is the screen of the entry under the one shown, if it is known.
@@ -120,6 +125,9 @@ export function showMove(
   if (next === "contest" && (previous === "contest-jump" || previous === "cup-standings" || previous === "cup-end")) {
     return below === next ? { kind: "return", depth: depth - 1 } : { kind: "replace", depth };
   }
+  // A competition begun or gone on with from a question asked over a screen of the run takes that screen's entry: a
+  // back must not find it there with another run on it.
+  if (previous === "contest-replace" && showsRun(next) && showsRun(below)) return { kind: "return", depth: depth - 1 };
   // Whatever follows the replace question takes its entry: a back returns to the setup under it, never to a
   // question about a save that is gone.
   if (previous === "contest-replace") return { kind: "replace", depth };

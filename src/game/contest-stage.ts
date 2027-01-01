@@ -1,6 +1,5 @@
 import { currentJumper, standings, type CompetitionState, type StandingRow } from "./competition";
 import { competitionOf, isCup, type CompetitionRun } from "./competition-run";
-import type { SavedContest } from "./contest-save";
 
 /**
  * What the screen of a competition between its jumps shows. Where two or more players share a device in an
@@ -52,15 +51,4 @@ export function contestResult(state: CompetitionState): ContestResult {
     }
   }
   return { rows, winners, longest };
-}
-
-const scoresOf = (state: CompetitionState): string =>
-  JSON.stringify(state.scores.map((round) => round.map((s) => s && [s.distanceM, s.points, s.fell])));
-
-/**
- * Whether the kept competition is the finished one of the run, told by its scores: another window may have put a
- * newer one in its place, which is not this window's to remove.
- */
-export function holdsResult(kept: SavedContest | null, run: CompetitionRun): boolean {
-  return kept !== null && scoresOf(kept.cup.competition) === scoresOf(competitionOf(run));
 }

@@ -142,6 +142,13 @@ describe("how another screen changes the history", () => {
     expect(showMove("contest-replace", "contest-setup", 3, "contest-setup")).toEqual({ kind: "replace", depth: 3 });
   });
 
+  it.each(["contest", "cup-end"] as const)(
+    "puts a competition begun from the question over a %s screen on that screen's entry",
+    (below) => {
+      expect(showMove("contest-replace", "contest", 3, below)).toEqual({ kind: "return", depth: 2 });
+    },
+  );
+
   it("puts a new setup opened from the resume screen in its place, so a back leaves for the menu", () => {
     expect(showMove("contest-resume", "contest-setup", 1, "menu")).toEqual({ kind: "replace", depth: 1 });
   });

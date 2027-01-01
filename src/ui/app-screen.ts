@@ -46,6 +46,8 @@ export type Screen =
   | { kind: "team-edit"; slot: number }
   /** A competition between its jumps: its board, or the hand over or result where players share the device. */
   | { kind: "contest"; hill: HillChoice }
+  /** The board opened from a hand over screen during a round. */
+  | { kind: "contest-table"; hill: HillChoice }
   /** A jump of the competition. */
   | { kind: "contest-jump"; hill: HillChoice }
   /** The cup standings between two competitions of a world cup. */

@@ -1,8 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_COMPETITION_SETTINGS, currentJumper, type CompetitionSettings, type JumpScore } from "./competition";
 import { competitionOf, startRun, withNextRound, withScore, type CompetitionRun } from "./competition-run";
-import { contestResult, contestStageOf, holdsResult, type ContestStage } from "./contest-stage";
-import { keptOf, parseSavedContest } from "./contest-save";
+import { contestResult, contestStageOf, type ContestStage } from "./contest-stage";
 import { OWN_HILLS, type HillChoice } from "./hill-choice";
 
 const [firstHill, secondHill] = OWN_HILLS;
@@ -118,28 +117,5 @@ describe("the result of a competition", () => {
     expect(rows.every((row) => row.totalPoints === 0)).toBe(true);
     expect(winners).toHaveLength(2);
     expect(longest).toBeNull();
-  });
-});
-
-describe("whether the kept competition is the finished one of the run", () => {
-  const run = finished(settingsOf(2), () => score(100));
-
-  it("is, also after it has been through the storage", () => {
-    const stored: unknown = JSON.parse(JSON.stringify(keptOf(run, "board")));
-    expect(holdsResult(parseSavedContest(stored), run)).toBe(true);
-  });
-
-  it("is not for another competition put in its place, finished or not, nor for none", () => {
-    expect(holdsResult(keptOf(started(settingsOf(2)), "board"), run)).toBe(false);
-    expect(
-      holdsResult(
-        keptOf(
-          finished(settingsOf(2), () => score(101)),
-          "board",
-        ),
-        run,
-      ),
-    ).toBe(false);
-    expect(holdsResult(null, run)).toBe(false);
   });
 });

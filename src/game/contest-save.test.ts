@@ -17,7 +17,7 @@ import {
   withScore,
   type CompetitionRun,
 } from "./competition-run";
-import { keptOf, parseSavedContest, runOfKept, type SavedContest } from "./contest-save";
+import { isSameContest, keptOf, parseSavedContest, runOfKept, type SavedContest } from "./contest-save";
 import { competitionCupPoints, cupPhase, cupReducer } from "./cup";
 import { OWN_HILLS, type HillChoice } from "./hill-choice";
 import { DEFAULT_OUTFIT } from "./outfit";
@@ -794,5 +794,27 @@ describe("a contest kept with the mark of players taking turns", () => {
     const { plain } = keptAfter(1);
     const odd = { ...plain, settings: { ...plain.settings, turns: "yes" } };
     expect(parseSavedContest(odd)).toStrictEqual(plain);
+  });
+});
+
+/** A competition as a reload reads it. */
+const readBack = (contest: SavedContest) => parseSavedContest(JSON.parse(JSON.stringify(contest)));
+
+describe.runIf(first && second)("whether a stored competition is still the one a window put there", () => {
+  const runs =
+    first && second
+      ? [keptStates([first], players), keptStates([first, second], players), keptStates([first], teamSettings)]
+      : [];
+
+  it("is, for every state of a run read back from the storage", () => {
+    for (const state of runs.flat()) expect(isSameContest(readBack(state), state)).toBe(true);
+  });
+
+  it("is not for the state before or after it, nor for none", () => {
+    for (const states of runs) {
+      const pairs = states.slice(1).map((state, index) => [states[index] ?? null, state] as const);
+      for (const [before, state] of pairs) expect(isSameContest(before, state)).toBe(false);
+      expect(states.map((state) => isSameContest(null, state))).not.toContain(true);
+    }
   });
 });

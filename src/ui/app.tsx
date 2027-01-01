@@ -55,7 +55,7 @@ import { extraContestScreen } from "./contest-extra-screens";
 import { contestJumpScreen } from "./contest-jump-screen";
 import { useContestFlow } from "./use-contest-flow";
 import type { Screen } from "./app-screen";
-import { contestRoute } from "./contest-route";
+import { contestRoute, playAgain } from "./contest-route";
 import { useKeptContest } from "./use-kept-contest";
 import { roomsRoute } from "./rooms-route";
 import type { PlayContext } from "./play-context";
@@ -505,14 +505,14 @@ function contestScreen(screen: Screen, c: PlayContext): ReactElement | null {
     return (
       <CupEndScreen
         run={run}
-        onAgain={() => c.contest.again(c.save.settings.pointsRule)}
+        onAgain={() => playAgain(run, c, {})}
         onStandings={c.contest.standings}
         onMenu={c.askLeave}
         focusOnEntry={c.navigated}
       />
     );
   }
-  if (screen.kind === "contest" && run) return contestRoute(run, c);
+  if ((screen.kind === "contest" || screen.kind === "contest-table") && run) return contestRoute(run, c, screen.kind);
   return null;
 }
 

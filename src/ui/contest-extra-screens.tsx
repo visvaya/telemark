@@ -2,7 +2,6 @@ import { useEffect, useRef, type ReactElement } from "react";
 import type { CompetitionKind, CompetitionSettings } from "../game/competition";
 import type { HillChoice } from "../game/hill-choice";
 import type { useCompetition } from "./use-competition";
-import type { useKeptContest } from "./use-kept-contest";
 import type { SaveData, Settings } from "../storage/save-data";
 import { UI_TEXT } from "../text/ui-text";
 import type { Screen } from "./app-screen";
@@ -22,7 +21,6 @@ export interface ExtraContext {
   hills: readonly HillChoice[];
   navigated: boolean;
   contest: ReturnType<typeof useCompetition>;
-  dropResult: ReturnType<typeof useKeptContest>["dropResult"];
   replaced: Readonly<Record<CompetitionKind, string | null>>;
   setupFolds: SetupFolds;
   readContest: (file: File) => Promise<ChosenContest>;
@@ -31,7 +29,7 @@ export interface ExtraContext {
   back: () => void;
   navigate: (next: Screen) => void;
   askLeave: (returnScreen?: HistoryScreen, returnId?: string) => void;
-  askReplace: (kind: CompetitionKind, go: () => void) => void;
+  askReplace: (kind: CompetitionKind, go: () => void, returnTo?: Partial<Record<HistoryScreen, string>>) => void;
   confirmReplace: () => void;
   keepSaved: (kind: CompetitionKind) => void;
   openPlayerEdit: (slot: number) => void;

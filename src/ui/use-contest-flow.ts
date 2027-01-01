@@ -23,9 +23,14 @@ export function useContestFlow(show: (next: Screen) => void, resumeKept: (kind: 
     setReturnFocus(returnScreen === undefined || returnId === undefined ? {} : { [returnScreen]: returnId });
     show({ kind: "contest-leave" });
   };
-  const askReplace = (kind: CompetitionKind, go: () => void) => {
+  /** `returnTo` names the control that takes the focus when the question is left without an answer. */
+  const askReplace = (
+    kind: CompetitionKind,
+    go: () => void,
+    returnTo: Partial<Record<HistoryScreen, string>> = { "contest-setup": "contest-start" },
+  ) => {
     pendingReplace.current = { kind, go };
-    setReturnFocus({ "contest-setup": "contest-start" });
+    setReturnFocus(returnTo);
     show({ kind: "contest-replace", competitionKind: kind });
   };
   const confirmReplace = () => {

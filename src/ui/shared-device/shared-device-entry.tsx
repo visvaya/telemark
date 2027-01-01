@@ -1,15 +1,16 @@
-import { useRef, type CSSProperties } from "react";
+import { useRef, useState, type CSSProperties } from "react";
 import { currentJumper, standings, type StandingRow } from "../../game/competition";
 import { contestJumpHud } from "../../game/competition-board";
 import { competitionOf, isCup, type CompetitionRun } from "../../game/competition-run";
 import { keptOf } from "../../game/contest-save";
 import { contestResult, type ContestStage } from "../../game/contest-stage";
 import { UI_TEXT } from "../../text/ui-text";
+import { boardSlice, type BoardItem } from "../board-rows";
 import { chosenOf, competitorName, rivalsOf } from "../competition-names";
 import { JumpCell, JumpHead, TotalCell } from "../contest-cells";
 import { competitionTitle } from "../contest-description";
 import { ContestFileButton } from "../contest-file-button";
-import { PlaceHead, PlayerArrow } from "../contest-parts";
+import { PlaceHead, PlayerArrow, SkippedRow } from "../contest-parts";
 import { ScreenFrame } from "../screen-frame";
 import { TOUCH_QUERY, useMediaQuery } from "../use-media-query";
 import { useFocusReturn } from "../use-focus-return";
@@ -147,14 +148,14 @@ function HandOver(p: SharedDeviceProps) {
   );
 }
 
-/** The final table of everybody, in the classification order; among rivals the players' rows are marked. */
+/** The final table, in the classification order; among rivals the players' rows are marked. */
 function ResultTable({
   run,
-  rows,
+  items,
   halfMetres,
 }: {
   run: CompetitionRun;
-  rows: readonly StandingRow[];
+  items: readonly BoardItem<StandingRow>[];
   halfMetres: boolean;
 }) {
   const { competitors } = competitionOf(run);
@@ -176,34 +177,38 @@ function ResultTable({
         </tr>
       </thead>
       <tbody role="rowgroup">
-        {rows.map((row) => (
-          <tr
-            role="row"
-            key={row.competitor}
-            className={marked(row.competitor) ? "contest-row contest-player" : "contest-row"}
-          >
-            <td role="cell" className="contest-place">
-              {marked(row.competitor) && <PlayerArrow />}
-              {T().place(row.place)}
-            </td>
-            <th role="rowheader" scope="row" className="contest-name">
-              {hyphenateName(nameOf(run, row.competitor))}
-            </th>
-            <JumpCell
-              score={row.scores[0] ?? null}
-              rule={run.pointsRule}
-              halfMetres={halfMetres}
-              roundClass="contest-jump-1"
-            />
-            <JumpCell
-              score={row.scores[1] ?? null}
-              rule={run.pointsRule}
-              halfMetres={halfMetres}
-              roundClass="contest-jump-2"
-            />
-            <TotalCell points={row.totalPoints} rule={run.pointsRule} />
-          </tr>
-        ))}
+        {items.map((item) => {
+          if (item.kind === "skipped") return <SkippedRow key={`after-${item.after}`} colSpan={5} />;
+          const { row } = item;
+          return (
+            <tr
+              role="row"
+              key={row.competitor}
+              className={marked(row.competitor) ? "contest-row contest-player" : "contest-row"}
+            >
+              <td role="cell" className="contest-place">
+                {marked(row.competitor) && <PlayerArrow />}
+                {T().place(row.place)}
+              </td>
+              <th role="rowheader" scope="row" className="contest-name">
+                {hyphenateName(nameOf(run, row.competitor))}
+              </th>
+              <JumpCell
+                score={row.scores[0] ?? null}
+                rule={run.pointsRule}
+                halfMetres={halfMetres}
+                roundClass="contest-jump-1"
+              />
+              <JumpCell
+                score={row.scores[1] ?? null}
+                rule={run.pointsRule}
+                halfMetres={halfMetres}
+                roundClass="contest-jump-2"
+              />
+              <TotalCell points={row.totalPoints} rule={run.pointsRule} />
+            </tr>
+          );
+        })}
       </tbody>
     </table>
   );
@@ -215,6 +220,9 @@ function ContestResult(p: SharedDeviceProps) {
   const result = contestResult(competitionOf(run));
   const winnerRef = useRef<HTMLHeadingElement>(null);
   useFocusReturn(winnerRef, p.focusOnEntry, p.focusId, p.onFocusReturned);
+  const [whole, setWhole] = useState(false);
+  const { competitors } = competitionOf(run);
+  const { items, canExpand } = boardSlice(result.rows, (row) => competitors[row.competitor]?.kind === "player", whole);
   const winnerNames = result.longest === null ? [] : result.winners.map((row) => nameOf(run, row.competitor));
   const winner = winnerNames.length > 0 ? winnerNames.join(UI_TEXT.punctuation.list) : N().noJumps;
   // Shared winners have a comma after each name but the last.
@@ -242,7 +250,7 @@ function ContestResult(p: SharedDeviceProps) {
         >
           {winner}
         </h2>
-        <ResultTable run={run} rows={result.rows} halfMetres={p.halfMetres} />
+        <ResultTable run={run} items={items} halfMetres={p.halfMetres} />
         <div className="screen-actions contest-result-actions">
           <button
             type="button"
@@ -252,6 +260,11 @@ function ContestResult(p: SharedDeviceProps) {
           >
             {N().rematch}
           </button>
+          {canExpand && (
+            <button type="button" className="row pixel-button" aria-expanded={whole} onClick={() => setWhole(!whole)}>
+              {whole ? T().less : T().wholeTable}
+            </button>
+          )}
           <button
             type="button"
             id="contest-result-change-players"

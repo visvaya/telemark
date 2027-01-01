@@ -1,8 +1,7 @@
 import { useState } from "react";
 import { COMPETITION_KINDS, type CompetitionKind } from "../game/competition";
 import { useCompetition } from "./use-competition";
-import type { CompetitionRun } from "../game/competition-run";
-import { holdsResult } from "../game/contest-stage";
+import { isSameContest } from "../game/contest-save";
 import type { HillChoice } from "../game/hill-choice";
 import { withContest, type SaveData } from "../storage/save-data";
 import { UI_TEXT } from "../text/ui-text";
@@ -24,12 +23,15 @@ export function useKeptContest(
   update: (next: (current: SaveData) => SaveData) => void,
   allHills: readonly HillChoice[],
 ) {
-  const contest = useCompetition(show, save.settings.outfit, (kind, kept) =>
-    update((prev) => withContest(prev, kind, kept)),
+  const contest = useCompetition(
+    show,
+    save.settings.outfit,
+    (kind, kept) => update((prev) => withContest(prev, kind, kept)),
+    (put) => {
+      const { kind } = put.settings;
+      update((prev) => (isSameContest(prev.contests[kind], put) ? withContest(prev, kind, null) : prev));
+    },
   );
-  /** A result has been seen: its competition is kept no longer, unless another window has put its own there. */
-  const dropResult = (run: CompetitionRun) =>
-    update((prev) => (holdsResult(prev.contests.individual, run) ? withContest(prev, "individual", null) : prev));
   const [folded, setFolded] = useState<Record<string, boolean>>({});
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   const setupFolds: SetupFolds = {
@@ -71,5 +73,5 @@ export function useKeptContest(
     return entry?.line ?? (save.unreadContests?.[kind] === undefined ? null : UI_TEXT.competition.keptUnreadable);
   };
   const replaced = { individual: replacedBy("individual"), team: replacedBy("team") };
-  return { contest, kept, replaced, resumeKept, readContest, setupFolds, dropResult };
+  return { contest, kept, replaced, resumeKept, readContest, setupFolds };
 }

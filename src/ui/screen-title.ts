@@ -9,7 +9,7 @@ const withApp = (screen: string): string => T().withApp(screen.replaceAll(SOFT_H
 /** What the title needs to know about the screen shown; a hill may come with only its name and K point. */
 export type TitledScreen =
   | Screen
-  | { kind: "contest" | "contest-jump" | "hill" | "jump"; hill: { name: string; kPointM: number } }
+  | { kind: "contest" | "contest-table" | "contest-jump" | "hill" | "jump"; hill: { name: string; kPointM: number } }
   | { kind: "contest-setup" };
 
 /** The title of a screen of a competition, a cup or an editor; null for another screen. */
@@ -27,7 +27,7 @@ function contestTitleOf(screen: Exclude<TitledScreen, { kind: "rooms" }>): strin
   if (screen.kind === "team-edit") return withApp(UI_TEXT.competition.teamTitle);
   if (screen.kind === "cup-standings") return withApp(screen.teams ? T().teamCupStandings : T().cupStandings);
   if (screen.kind === "cup-end") return withApp(screen.teams ? T().teamCupEnd : T().cupEnd);
-  if (screen.kind === "contest" || screen.kind === "contest-jump") {
+  if (screen.kind === "contest" || screen.kind === "contest-table" || screen.kind === "contest-jump") {
     return withApp(T().competition(UI_TEXT.hillLabel(screen.hill.name, screen.hill.kPointM)));
   }
   return null;

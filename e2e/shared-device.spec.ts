@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from "node:util";
 import type { Locator, Page } from "@playwright/test";
 import {
   button,
@@ -66,6 +67,25 @@ async function playToResult(page: Page, traits: DeviceTraits): Promise<void> {
   await keepContest(page, sharedContest("last"));
   await resume(page, traits);
   await jumpFromHandOver(page, traits, winner(page));
+}
+
+/** What another window does: starts an individual competition of its own over the kept one, and returns it. */
+async function startElsewhere(page: Page, traits: DeviceTraits): Promise<unknown> {
+  await openMenu(page);
+  await openSetupAcrossKept(page, traits, "individual");
+  await press(button(page, TEXT.contestStart), traits);
+  await press(page.getByRole("button", { name: new RegExp(`^${pl.competition.replaceYes}`) }), traits);
+  await expect(handOver(page).or(page.locator(".contest-table"))).toBeVisible();
+  const started = await storedContest(page);
+  expect(started).not.toBeNull();
+  return started;
+}
+
+/** Whether the stored competition is still this one, after a write under way has had its moment to land. */
+async function stillStored(page: Page, competition: unknown): Promise<boolean> {
+  // oxlint-disable-next-line playwright/no-wait-for-timeout -- nothing is to happen, so there is nothing to wait for
+  await page.waitForTimeout(200);
+  return isDeepStrictEqual(await storedContest(page), competition);
 }
 
 test("two players and a rival are handed over before each player's jump and see the result", async ({
@@ -206,27 +226,152 @@ test("a competition another window started survives every way out of the result"
     (page: Page) => press(resultButton(page, pl.jumpScreen.exit), traits),
     (page: Page) => press(resultButton(page, ONE.changePlayers), traits),
     (page: Page) => press(resultButton(page, pl.jumpScreen.changeHill), traits),
+    (page: Page) => press(resultButton(page, ONE.rematch), traits),
   ];
   for (const leave of ways) {
     const first = await context.newPage();
     await playToResult(first, traits);
     const second = await context.newPage();
-    await openMenu(second);
-    await openSetupAcrossKept(second, traits, "individual");
-    await press(button(second, TEXT.contestStart), traits);
     // The result on the first page is not left yet, so the second one asks before replacing it.
-    await press(second.getByRole("button", { name: new RegExp(`^${pl.competition.replaceYes}`) }), traits);
-    await expect(handOver(second).or(second.locator(".contest-table"))).toBeVisible();
-    const started = JSON.stringify(await storedContest(second));
-    expect(started).not.toBe("null");
+    const started = await startElsewhere(second, traits);
     await leave(first);
     await expect(winner(first)).toBeHidden();
-    // Gives a write of the leaving window its moment to land in the storage.
-    await first.waitForTimeout(200);
-    expect(JSON.stringify(await storedContest(second))).toBe(started);
+    expect(await stillStored(second, started)).toBe(true);
     await first.close();
     await second.close();
   }
+});
+
+const REPLAYED = [
+  { screen: "the shared result", players: 2, again: ONE.rematch, answer: pl.competition.replaceNo, keeps: true },
+  {
+    screen: "the finished board",
+    players: 1,
+    again: pl.competition.repeat,
+    answer: pl.competition.replaceYes,
+    keeps: false,
+  },
+];
+
+for (const { screen, players, again, answer, keeps } of REPLAYED) {
+  test(`playing again from ${screen} asks before it replaces what another window stored`, async ({
+    context,
+    traits,
+  }) => {
+    const first = await context.newPage();
+    await openMenu(first);
+    await keepContest(first, sharedContest("finished", { players, rivals: 1 }));
+    await resume(first, traits);
+    const playAgain = resultButton(first, again);
+    await expect(playAgain).toBeVisible();
+    const second = await context.newPage();
+    const started = await startElsewhere(second, traits);
+    await press(playAgain, traits);
+    const question = first.getByRole("heading", { name: pl.competition.replaceTitle });
+    await expect(question).toBeVisible();
+    expect(await stillStored(second, started)).toBe(true);
+    await first.goBack();
+    await expect(playAgain).toBeFocused();
+    await press(playAgain, traits);
+    await press(first.getByRole("button", { name: new RegExp(`^${answer}`) }), traits);
+    await expect(question).toBeHidden();
+    await expect(playAgain).toBeHidden();
+    expect(await stillStored(second, started)).toBe(keeps);
+    // One back leaves the competition: its screen stands in the history once.
+    await first.goBack();
+    await expect(first.getByRole("button", { name: pl.competition.resume, exact: true })).toBeVisible();
+  });
+}
+
+test("ending a competition leaves what another window stored", async ({ context, traits }) => {
+  const first = await context.newPage();
+  await openMenu(first);
+  await keepContest(first, sharedContest("between", { players: 1, rivals: 1 }));
+  await resume(first, traits);
+  await expect(first.getByRole("button", { name: pl.competition.nextRound, exact: true })).toBeVisible();
+  const second = await context.newPage();
+  const started = await startElsewhere(second, traits);
+  await press(first.locator("#contest-leave"), traits);
+  await press(first.getByRole("button", { name: new RegExp(`^${pl.competition.abandonEnd}`) }), traits);
+  await expect(first.getByRole("heading", { name: TEXT.menuHeading })).toBeVisible();
+  expect(await stillStored(second, started)).toBe(true);
+});
+
+test("change players opens the setup with the people of the finished game", async ({ page, traits }) => {
+  await openMenu(page);
+  await keepContest(page, sharedContest("finished", { names: ["Ala", "Ola"], rivals: 1 }));
+  await resume(page, traits);
+  await press(resultButton(page, ONE.changePlayers), traits);
+  await expect(box(page, "Ola")).toBeChecked();
+  await expect(box(page, FIRST_RIVAL)).toBeChecked();
+  await expect(box(page, "Lars Hovden")).not.toBeChecked();
+  await press(button(page, TEXT.contestStart), traits);
+  await expect(handOver(page)).toHaveText(/^(Ala|Ola)$/);
+});
+
+test("the system back leaves the hand over, and from its table returns to it", async ({ page, traits }) => {
+  await startTwoPlayers(page, traits);
+  const first = await currentName(page);
+  const table = page.getByRole("table", { name: pl.competition.startList });
+  await press(button(page, ONE.table), traits);
+  await expect(table).toBeVisible();
+  await page.goBack();
+  await expect(handOver(page)).toHaveText(first);
+  // The same after the leaving question asked from the table.
+  await press(button(page, ONE.table), traits);
+  await press(page.locator("#contest-leave"), traits);
+  await page.goBack();
+  await expect(table).toBeVisible();
+  await page.goBack();
+  await expect(handOver(page)).toHaveText(first);
+  await page.goBack();
+  await expect(button(page, TEXT.contestStart)).toBeVisible();
+  await expect.poll(() => storedContest(page)).not.toBeNull();
+});
+
+test("two people jump a cup of two hills to its podium", async ({ context, traits }) => {
+  test.slow();
+  const page = await context.newPage();
+  await openMenu(page);
+  await keepContest(page, sharedContest("last", { hills: 2 }));
+  await resume(page, traits);
+  const named = (name: string) => page.getByRole("button", { name, exact: true });
+  const classification = named(pl.competition.classification);
+  await jumpFromHandOver(page, traits, classification);
+  await press(classification, traits);
+  await press(named(pl.competition.cupNext), traits);
+  await jumpFromHandOver(page, traits, handOver(page));
+  await jumpFromHandOver(page, traits, named(pl.competition.nextRound));
+  await press(named(pl.competition.nextRound), traits);
+  await jumpFromHandOver(page, traits, handOver(page));
+  await jumpFromHandOver(page, traits, classification);
+  await press(classification, traits);
+  await press(named(pl.competition.podium), traits);
+  await expect(page.getByRole("heading", { name: pl.competition.toCupEnd })).toBeVisible();
+  await expect(page.locator(".cup-step-who")).toHaveCount(2);
+  // Playing the cup again asks too, once another window has stored its own.
+  const second = await context.newPage();
+  const started = await startElsewhere(second, traits);
+  await press(named(pl.competition.repeat), traits);
+  await expect(page.getByRole("heading", { name: pl.competition.replaceTitle })).toBeVisible();
+  expect(await stillStored(second, started)).toBe(true);
+});
+
+test("a long result table folds to the leading rows and every player's", async ({ page, traits }) => {
+  await openMenu(page);
+  await keepContest(page, sharedContest("finished", { players: 8, rivals: 8, points: 300 }));
+  await resume(page, traits);
+  const rows = page.locator(".contest-result-table tbody .contest-row");
+  const players = page.locator(".contest-result-table tbody .contest-player");
+  const whole = resultButton(page, pl.competition.wholeTable);
+  await expect(whole).toHaveAttribute("aria-expanded", "false");
+  await expect(players).toHaveCount(8);
+  // The eight players lead: the best eight rows and the last one are left.
+  await expect(rows).toHaveCount(9);
+  await expect(page.getByRole("img", { name: pl.competition.skippedPlaces }).first()).toBeVisible();
+  await press(whole, traits);
+  await expect(rows).toHaveCount(16);
+  await expect(resultButton(page, pl.competition.less)).toHaveAttribute("aria-expanded", "true");
 });
 
 /** Names that are hard to keep whole: the widest letters without a place to divide them, digits and two words. */
@@ -362,7 +507,7 @@ test("a low window shows who jumps without scrolling, and a full table stays wit
   }
   await keepContest(page, sharedContest("finished", { names: LONG_NAMES, rivals: 8 }));
   await resume(page, traits);
-  await expect(page.locator(".contest-result-table tbody .contest-row")).toHaveCount(10);
+  await expect(page.locator(".contest-result-table tbody .contest-row")).toHaveCount(9);
   for (const size of [...SIZES, { width: 667, height: 375 }]) {
     await page.setViewportSize(size);
     const over = await screen.evaluate((element) => element.scrollWidth - element.clientWidth);
