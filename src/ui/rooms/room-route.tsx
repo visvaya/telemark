@@ -220,13 +220,13 @@ interface SubViewProps {
 /** The leader's screens that set the room up: its settings and the choice of its hills. */
 function LeaderSetup({ kind, link, view, state, backToRoom }: SubViewProps & { kind: "settings" | "hills" }) {
   const reconnecting = state.phase === "reconnecting";
-  const toldAtMs = useRef(Number.NEGATIVE_INFINITY);
+  const nextNoticeAtMs = useRef(0);
   // An idle leader loses the lead, and a long choice sends nothing until made. The room's own choice, sent again
   // on a tick, says that the leader is here and changes nothing.
   const onTick = () => {
     const nowMs = performance.now();
-    if (nowMs - toldAtMs.current < ROOM.HILL_TICK_NOTICE_MS) return;
-    if (link.settings(view.hillIds, view.doubleCup)) toldAtMs.current = nowMs;
+    if (nowMs < nextNoticeAtMs.current) return;
+    if (link.settings(view.hillIds, view.doubleCup)) nextNoticeAtMs.current = nowMs + ROOM.HILL_TICK_NOTICE_MS;
   };
   if (kind === "settings") {
     return (
