@@ -150,9 +150,9 @@ test.skip(({ traits }) => !traits.desktop, "the first visit is measured once per
  * Measured in the workflow, whose build is about 100 bytes larger than a local one: set a new limit from its number.
  * Lowered on 2027-01-01 to 575 700 bytes until the game is stored (575 490 counted by the check of a local build):
  * the screens of taking turns are part of the individual competition.
- * Raised on 2027-01-01 to 578 400 bytes until the game is stored (578 210 counted by the check of a local build):
+ * Raised on 2027-01-01 to 578 500 bytes until the game is stored (578 290 counted by the check of a local build):
  * the screens of a room that jumps several hills, in the rooms entry and the room catalogs of the ten languages,
- * which the worker keeps offline; the workflow's build comes to about 578 310.
+ * which the worker keeps offline; the workflow's build comes to about 578 390.
  * Raised on 2027-01-01 to 579 500 bytes until the game is stored (579 330 counted by the check of a local build):
  * computer jumpers in a room, in the rooms entry and the room catalogs of the ten languages; the workflow's build
  * comes to about 579 430.

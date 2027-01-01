@@ -67,6 +67,7 @@ export interface FakeRoom extends RoomState {
   leaderPassDue(): number | null;
   scheduleLeaderPass(): void;
   passLeader(): void;
+  elapse(ms: number): void;
   endRoundIfDone(): boolean;
   playerByKey(key: string): FakePlayer | undefined;
   playerById(id: string): FakePlayer | undefined;
@@ -202,6 +203,13 @@ const roomMethods: Omit<FakeRoom, keyof RoomState> & ThisType<FakeRoom> = {
     this.leaderActAtMs = Date.now();
     this.leaderWaitFromMs = null;
     this.broadcastView();
+    this.scheduleLeaderPass();
+  },
+
+  /** Lets this long go by for the room at once, so an idle leader's countdown is that much nearer its end. */
+  elapse(ms: number): void {
+    this.leaderActAtMs -= ms;
+    if (this.leaderWaitFromMs !== null) this.leaderWaitFromMs -= ms;
     this.scheduleLeaderPass();
   },
 

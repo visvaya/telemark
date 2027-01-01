@@ -45,7 +45,13 @@ const renewed = (ws: FakeWebSocket): boolean => ws.closeCalls.some((call) => cal
  * An open room of `count` players, all on one network, whose game joins again whenever the room says `renew`. With
  * `computers`, computer jumpers of the middle level take every other place.
  */
-async function roomOf(count: number, hillIds: readonly string[], startMs: number, computers = false) {
+async function roomOf(
+  count: number,
+  hillIds: readonly string[],
+  startMs: number,
+  { doubleCup = false, computers = false } = {},
+) {
+  const schedule = doubleCup ? [...hillIds, ...hillIds] : hillIds;
   const allowance = testAllowance();
   vi.setSystemTime(startMs);
   const made = await makeRoomByApi(allowance, startMs, { access: "open", places: ROOM.MAX_PLAYERS });
@@ -113,7 +119,7 @@ async function roomOf(count: number, hillIds: readonly string[], startMs: number
     now += 10;
     await join(i);
   });
-  await send(leader(), { type: "settings", hillIds, doubleCup: false });
+  await send(leader(), { type: "settings", hillIds, doubleCup });
   if (computers) await send(leader(), { type: "computers", level: 2 });
 
   /** The leader presses start, again after a renewal swallowed the press. */
@@ -146,7 +152,7 @@ async function roomOf(count: number, hillIds: readonly string[], startMs: number
     expect(state()).toMatchObject({ phase: "round", round });
     const seed = Number(state()["roundSeed"]);
     const startsAtMs = Number(state()["roundStartedAtMs"]);
-    const hillId = hillIds[Math.ceil(round / ROOM.ROUND_COUNT) - 1] ?? "";
+    const hillId = schedule[Math.ceil(round / ROOM.ROUND_COUNT) - 1] ?? "";
     await sequence(count, async (i) => {
       const { inputs, logic } = pilotJump(hillId, seed, i + 1);
       const flownMs = (logic.frame / ROOM.FRAMES_PER_SECOND) * 1000 + 1;
@@ -158,7 +164,7 @@ async function roomOf(count: number, hillIds: readonly string[], startMs: number
 
   /** Every round of the competition; each second one starts by itself. */
   const playAll = async (round = 1): Promise<void> => {
-    if (round > hillIds.length * ROOM.ROUND_COUNT) return;
+    if (round > schedule.length * ROOM.ROUND_COUNT) return;
     await playRound(round, round % 2 === 0 || round % 6 === 3);
     await playAll(round + 1);
   };
@@ -195,12 +201,21 @@ function expectWhole(played: Played, count: number, hills = LIST.length): void {
 }
 
 describe("a competition on every built-in hill", () => {
-  it.each([2, 8, 16])(
-    "is jumped to its end by %i players, and several fit in a day of rows",
-    async (count) => {
-      const played = await roomOf(count, LIST, T0);
+  // A double series takes about four hours: from the start of a day it is counted against that day's rows alone.
+  const dayStartMs = Math.floor(T0 / DAY_MS) * DAY_MS;
+
+  it.each([
+    [2, false, T0],
+    [8, false, T0],
+    [16, false, T0],
+    [2, true, dayStartMs],
+    [16, true, dayStartMs],
+  ])(
+    "is jumped to its end by %i players, doubled: %s, and several fit in a day of rows",
+    async (count, doubleCup, startMs) => {
+      const played = await roomOf(count, LIST, startMs, { doubleCup });
       await played.playAll();
-      expectWhole(played, count);
+      expectWhole(played, count, doubleCup ? LIST.length * 2 : LIST.length);
       const networkGrants = grantedRows(played.allowance);
       // The room ends idle and gives the unspent rows of its grant back to the day's total.
       await played.pass(played.now() + ROOM.IDLE_ROOM_MS + 1_000);
@@ -213,7 +228,7 @@ describe("a competition on every built-in hill", () => {
       expect(fitInDay).toBeGreaterThanOrEqual(1);
       expect(fitOnNetwork).toBeGreaterThanOrEqual(1);
     },
-    60_000,
+    120_000,
   );
 
   it("is jumped to its end across midnight, renewing the grant of the day before", async () => {
@@ -230,7 +245,7 @@ describe("a competition with computer jumpers in the free places", () => {
   it.each([1, 5, LIST.length])(
     "is jumped to its end by two people and fourteen computer jumpers on %i hills",
     async (hills) => {
-      const played = await roomOf(2, LIST.slice(0, hills), T0, true);
+      const played = await roomOf(2, LIST.slice(0, hills), T0, { computers: true });
       await played.playAll();
       expectWhole(played, ROOM.MAX_PLAYERS, hills);
       const networkGrants = grantedRows(played.allowance);

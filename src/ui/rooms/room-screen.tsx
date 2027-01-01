@@ -387,7 +387,7 @@ function StageContent(props: StageProps) {
       {view.phase === "finished" && (
         <FinishedStage view={view} results={results} folds={folds} onOpenPlayer={props.onOpenPlayer} />
       )}
-      {!leader && view.phase === "between" && (
+      {!leader && view.phase === "between" && view.nextRoundAtMs !== null && (
         <p className="note">{nextHill === null ? ROOMS_TEXT.between.byItself : ROOMS_TEXT.series.nextByItself}</p>
       )}
       {!leader && view.phase === "finished" && <p className="note">{ROOMS_TEXT.result.rematchByLeader}</p>}

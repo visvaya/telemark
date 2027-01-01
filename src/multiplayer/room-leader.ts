@@ -1,4 +1,5 @@
 import { leaderOf } from "./room-observe";
+import { nextRoundAt } from "./room-round";
 import { ROOM } from "./room-rules";
 import type { RoomPlayer, RoomState } from "./room";
 
@@ -44,7 +45,7 @@ export function withLeader(state: RoomState, id: string, nowMs: number, change: 
     leaderTakeoverAtMs: lostAt === null ? null : lostAt + ROOM.LEADER_TAKEOVER_MS,
     reclaims,
     leaderActAtMs: nowMs,
-    nextRoundAtMs: state.phase === "between" ? nowMs + ROOM.NEXT_ROUND_MS : state.nextRoundAtMs,
+    nextRoundAtMs: state.phase === "between" ? nextRoundAt(state, nowMs) : state.nextRoundAtMs,
   };
 }
 
