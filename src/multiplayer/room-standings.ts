@@ -7,13 +7,13 @@ import type { RoomJump, RoomPlayer } from "./room";
 export const hillTotal = (jumps: readonly (RoomJump | null)[]): number =>
   jumps.reduce((sum, jump) => sum + (jump === null ? 0 : hundredths(countedPoints(jump, "fis"))), 0);
 
-const hasJumped = (player: RoomPlayer): boolean => player.jumps.some((jump) => jump !== null);
+export const hasJumped = (player: Pick<RoomPlayer, "jumps">): boolean => player.jumps.some((jump) => jump !== null);
 
 /**
  * The players with the place of the hill just over added to their places: shared among equal totals, and null for
  * one who made no jump on it.
  */
-export function withHillPlaces(players: readonly RoomPlayer[]): RoomPlayer[] {
+export function withHillPlaces<P extends Pick<RoomPlayer, "jumps" | "hillPlaces">>(players: readonly P[]): P[] {
   const totals = players.filter(hasJumped).map((player) => hillTotal(player.jumps));
   return players.map((player) => {
     const own = hillTotal(player.jumps);
@@ -32,7 +32,7 @@ interface CupStanding {
 }
 
 /** The standings of the players, in their order: by points, then wins, second places and so on; equal ones share. */
-export function cupStandingsOf(players: readonly RoomPlayer[]): CupStanding[] {
+export function cupStandingsOf(players: readonly Pick<RoomPlayer, "hillPlaces">[]): CupStanding[] {
   const rows = players.map(({ hillPlaces }) => {
     const scored = hillPlaces.map(cupPointsFor);
     return { placed: hillPlaces.some((place) => place !== null), tally: cupTally(scored), last: scored.at(-1) ?? 0 };

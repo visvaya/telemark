@@ -223,8 +223,8 @@ describe("a room with two hills", () => {
     const state = hill(opened(), { 1: "far", 2: "fell" });
     expect(placesOf(state)).toEqual([[1], [2], [null]]);
     expect(cupOf(state)[2]).toEqual([0, null, 0]);
-    // The table of the hill still ranks everybody who took part.
-    expect(rowsOf(state)[2]?.place).toBe(2);
+    // The table of the hill promises no place the cup does not pay for.
+    expect(rowsOf(state).map((p) => p.place)).toEqual([1, 2, null]);
   });
 
   it("starts over in the lobby with the same hills and an empty cup", () => {

@@ -1,7 +1,7 @@
 import type { FlightPhase, RoomPlayerView, RoomScoreView, RoomView } from "./room-protocol";
 import { ROOM } from "./room-rules";
 import { hillOfRound, scheduleOf } from "./room-schedule";
-import { cupStandingsOf, hillTotal } from "./room-standings";
+import { cupStandingsOf, hasJumped, hillTotal } from "./room-standings";
 import type { RoomJump, RoomPlayer, RoomState } from "./room";
 
 /** The player who leads the room now. */
@@ -81,7 +81,8 @@ export function viewFor(
     phase: state.phase === "round" && one.joinsFromRound <= state.round ? (phaseOf(one.id) ?? "gate") : null,
     scores: one.jumps.map(scoreViewOf),
     totalPoints: total / 100,
-    place: tookPart ? totals.indexOf(total) + 1 : null,
+    // No place without a jump on the hill: the cup pays for none.
+    place: tookPart && hasJumped(one) ? totals.indexOf(total) + 1 : null,
     cupPoints: cup[index]?.cupPoints ?? 0,
     cupPlace: cup[index]?.cupPlace ?? null,
     lastCupPoints: cup[index]?.lastCupPoints ?? 0,
