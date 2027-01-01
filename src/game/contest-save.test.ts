@@ -21,7 +21,6 @@ import { keptOf, parseSavedContest, runOfKept, type SavedContest } from "./conte
 import { competitionCupPoints, cupPhase, cupReducer } from "./cup";
 import { OWN_HILLS, type HillChoice } from "./hill-choice";
 import { DEFAULT_OUTFIT } from "./outfit";
-import { DEFAULT_TURNS_SETUP, turnsCompetitionSettings } from "./turns";
 import { DEFAULT_TEAM_SETTINGS, teamsWithMemberName, teamsWithDetail } from "./team-competition";
 
 const seeds = () => {
@@ -138,16 +137,6 @@ describe.runIf(first && second)("a kept competition", () => {
     expect(parseSavedContest(changed(["rivalSeed"], 0xffffffff))?.rivalSeed).toBe(0xffffffff);
     expect(parseSavedContest(changed(["rivalSeed"], undefined))?.rivalSeed).toBeNull();
     for (const bad of [-1, 0.5, 2 ** 32, "7"]) expect(parseSavedContest(changed(["rivalSeed"], bad))).toBeNull();
-  });
-
-  it("keeps the seed of the draw, which tells a competition from one that looks the same", () => {
-    expect(sample.drawSeed).toBe(4321);
-    const run = runOfKept(sample, [first, second]);
-    expect(run !== null && keptOf(run, "board").drawSeed).toBe(4321);
-    // Kept before there was one, or not a seed: none, and the competition is read all the same.
-    for (const older of [undefined, -1, 0.5, 2 ** 32, "7"]) {
-      expect(parseSavedContest(changed(["drawSeed"], older))).toEqual({ ...json(sample), drawSeed: null });
-    }
   });
 
   const threePlayers: CompetitionSettings = {
@@ -759,52 +748,51 @@ describe("the rule of the points of a kept competition", () => {
   });
 });
 
-describe("a kept contest of turns", () => {
+describe("a contest kept with the mark of players taking turns", () => {
   const hill = OWN_HILLS[0];
   if (!hill) return;
+  const two: CompetitionSettings = {
+    ...DEFAULT_COMPETITION_SETTINGS,
+    hillIds: [hill.id],
+    players: DEFAULT_COMPETITION_SETTINGS.players.map((_on, slot) => slot < 2),
+    cpus: DEFAULT_COMPETITION_SETTINGS.cpus.map((cpu) => ({ ...cpu, on: false })),
+    watchCpu: false,
+  };
 
-  it("keeps its mark and reads back as a contest of turns, without rivals", () => {
-    const settings = turnsCompetitionSettings(DEFAULT_COMPETITION_SETTINGS, DEFAULT_TURNS_SETUP.players, hill.id);
-    const run = startRun([hill], settings, 21, seeds(), "centimetre");
+  /** A contest after `jumps` of its four jumps, and the same as earlier releases wrote it: marked, with a draw seed. */
+  const keptAfter = (jumps: number) => {
+    let run = startRun([hill], two, 21, seeds(), "centimetre");
     if (run === null) throw new Error("no run");
-    const kept = keptOf(run, "board");
-    const read = parseSavedContest(json(kept));
-    expect(read).toEqual(json(kept));
-    expect(read?.settings.turns).toBe(true);
-    const back = read === null ? null : runOfKept(read, [hill]);
-    expect(back?.settings.turns).toBe(true);
-    expect(back && currentJumper(competitionOf(back))).toBe(currentJumper(competitionOf(run)));
+    for (let jump = 0; jump < jumps; jump++) {
+      run = withScore(jump === 2 ? withNextRound(run) : run, { distanceM: 90, points: 100, fell: false });
+    }
+    const plain = json(keptOf(run, "board"));
+    return { plain, old: { ...plain, settings: { ...plain.settings, turns: true }, drawSeed: 21 } };
+  };
+
+  it.each([
+    ["before the first jump", 0],
+    ["in the middle", 2],
+    ["finished", 4],
+  ])("is read as a plain individual contest %s, and never written with the mark again", (_stage, jumps) => {
+    const { plain, old } = keptAfter(jumps);
+    const read = parseSavedContest(json(old));
+    expect(read).toStrictEqual(plain);
+    const run = read === null ? null : runOfKept(read, [hill]);
+    expect(run === null ? null : keptOf(run, "board")).toStrictEqual(plain);
   });
 
-  it("reads an older save without the mark as an ordinary contest", () => {
-    const run = startRun([hill], DEFAULT_COMPETITION_SETTINGS, 22, seeds(), "centimetre");
+  it("goes on from there with the next jumper", () => {
+    const read = parseSavedContest(keptAfter(2).old);
+    const run = read === null ? null : runOfKept(read, [hill]);
     if (run === null) throw new Error("no run");
-    const kept = keptOf(run, "board");
-    const read = parseSavedContest(json(kept));
-    expect(read?.settings.turns).toBeUndefined();
-    expect(read).toEqual(json(kept));
+    const next = withNextRound(run);
+    expect(currentJumper(competitionOf(withScore(next, { distanceM: 91, points: 101, fell: false })))).not.toBeNull();
   });
 
-  it("refuses a mark that is not a boolean, and turns with rivals or a cup", () => {
-    const settings = turnsCompetitionSettings(DEFAULT_COMPETITION_SETTINGS, DEFAULT_TURNS_SETUP.players, hill.id);
-    const run = startRun([hill], settings, 23, seeds(), "centimetre");
-    if (run === null) throw new Error("no run");
-    const kept = keptOf(run, "board");
-    expect(parseSavedContest(withChanges(kept, [[["settings", "turns"], "yes"]]))).toBeNull();
-    const withRivals = {
-      ...kept,
-      settings: { ...settings, cpus: settings.cpus.map((cpu, slot) => ({ ...cpu, on: slot === 0 })) },
-    };
-    expect(parseSavedContest(withRivals)).toBeNull();
-    expect(
-      parseSavedContest(
-        withChanges(kept, [
-          [
-            ["cup", "schedule"],
-            [hill.id, hill.id],
-          ],
-        ]),
-      ),
-    ).toBeNull();
+  it("reads whatever stands in place of the mark without throwing it away", () => {
+    const { plain } = keptAfter(1);
+    const odd = { ...plain, settings: { ...plain.settings, turns: "yes" } };
+    expect(parseSavedContest(odd)).toStrictEqual(plain);
   });
 });

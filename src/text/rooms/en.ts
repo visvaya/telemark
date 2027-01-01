@@ -22,14 +22,12 @@ export const rooms: RoomsMessages = {
     gate: "At the gate",
   },
   mode: {
-    turnsTitle: "Taking turns",
-    turnsIntro: "One device. You jump in turn, up to 8 people.",
-    turnsPick: "Choose players",
     subtitle: "At the same time",
     intro: "Everyone on their own device. You all jump at the same moment.",
     list: "Room list",
     make: "Make a room",
     join: "Join with a code",
+    oneDevice: "Several people can also share one device: tick more players in an individual competition.",
     barValue: "up to 16",
   },
   list: {

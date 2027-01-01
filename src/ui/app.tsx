@@ -50,13 +50,12 @@ import { useLanguage } from "./use-language";
 import { useRecordGhost, useReplayShelf } from "./use-replay-shelf";
 import { importGameFiles, restoreGameFiles } from "./game-files-startup";
 import { recordSaveOf, type RecordWrite } from "./record-save";
-import { CompetitionScreen } from "./competition-screen";
 import { CupEndScreen, CupStandingsScreen } from "./cup-screens";
 import { extraContestScreen } from "./contest-extra-screens";
 import { contestJumpScreen } from "./contest-jump-screen";
 import { useContestFlow } from "./use-contest-flow";
 import type { Screen } from "./app-screen";
-import { useLeaveTurnsResult, turnsRoute } from "./turns-route";
+import { contestRoute } from "./contest-route";
 import { useKeptContest } from "./use-kept-contest";
 import { roomsRoute } from "./rooms-route";
 import type { PlayContext } from "./play-context";
@@ -467,15 +466,9 @@ function useStoredSave() {
   /** Stores the change; `onStored` hears how the write went, or that the change left the save as it was. */
   const update = (next: (current: SaveData) => SaveData, onStored?: (write: RecordWrite) => void) =>
     sync.update({ next, onStored: hearing(onStored) });
-  /** Stores the change, keeping of the save read at the write what `keep` leaves, and taking the rest from here. */
-  const updateKeepingStored = (
-    next: (current: SaveData) => SaveData,
-    keep: (local: SaveData, stored: SaveData) => SaveData,
-    onStored?: (write: RecordWrite) => void,
-  ) => sync.update({ next, keep, onStored: hearing(onStored) });
   const persistent = backend.name !== "memory" && !saveFailed;
   const kept = backend.name !== "memory";
-  return { save, loaded, persistent, kept, saveKept: kept && persistent, update, updateKeepingStored };
+  return { save, loaded, persistent, kept, saveKept: kept && persistent, update };
 }
 
 /**
@@ -493,7 +486,6 @@ function useSettings({ language, signFont }: Settings, update: ReturnType<typeof
 function contestScreen(screen: Screen, c: PlayContext): ReactElement | null {
   const jump = contestJumpScreen(screen, c);
   if (jump) return jump;
-  if (screen.kind === "turns-setup" || screen.kind === "turns") return turnsRoute(screen, c);
   const extra = extraContestScreen(screen, c);
   if (extra) return extra;
   const run = c.contest.run;
@@ -520,25 +512,7 @@ function contestScreen(screen: Screen, c: PlayContext): ReactElement | null {
       />
     );
   }
-  if (screen.kind === "contest" && run) {
-    const state = run.cup.competition;
-    return (
-      <CompetitionScreen
-        key={`${run.cup.index}-${state.round}-${state.position}-${run.log.length}`}
-        run={run}
-        record={c.save.records[run.hill.id]}
-        onNext={c.contest.next}
-        onAgain={() => c.contest.again(c.save.settings.pointsRule)}
-        onStandings={c.contest.standings}
-        onMenu={() => c.askLeave("contest", "contest-leave")}
-        onLeave={() => c.askLeave("contest", "contest-leave")}
-        focusOnEntry={c.navigated}
-        halfMetres={c.save.settings.halfMetreDistances}
-        focusId={c.returnFocus["contest"] ?? null}
-        onFocusReturned={() => c.focusReturned("contest")}
-      />
-    );
-  }
+  if (screen.kind === "contest" && run) return contestRoute(run, c);
   return null;
 }
 
@@ -704,13 +678,7 @@ function openFromMenu(
     return;
   }
   if (next === "contest-resume") {
-    if (competitionKind === undefined) return;
-    const saved = save.contests[competitionKind];
-    navigate({
-      kind: "contest-resume",
-      competitionKind,
-      ...(saved?.settings.turns === true ? { turns: true } : {}),
-    });
+    if (competitionKind !== undefined) navigate({ kind: "contest-resume", competitionKind });
     return;
   }
   navigate({ kind: next });
@@ -764,8 +732,7 @@ export function App({ diagnostics, privacy }: AppProps) {
   // Named while drawing, so that an error of drawing a screen carries its name.
   privacy.onScreen(screen.kind);
   const allHills = [...OWN_HILLS, ...originalHills];
-  const { updateKeepingStored } = stored;
-  const keptContest = useKeptContest(show, save, update, updateKeepingStored, allHills);
+  const keptContest = useKeptContest(show, save, update, allHills);
   const challenge = useChallenge(save, update, screen.kind);
   const settingsFolds = useSettingsFolds();
   const training = useTrainingRoute({
@@ -802,7 +769,6 @@ export function App({ diagnostics, privacy }: AppProps) {
     back,
     ...flow,
     setEscapeAction,
-    onTurnsResultDrawn: useLeaveTurnsResult(screen, keptContest),
   };
   const contestShown = contestScreen(screen, context);
   if (contestShown) return contestShown;

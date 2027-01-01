@@ -19,12 +19,9 @@ function contestTitleOf(screen: Exclude<TitledScreen, { kind: "rooms" }>): strin
     return withApp("competitionKind" in screen ? kinds[screen.competitionKind] : T().competitionSetup);
   }
   if (screen.kind === "contest-resume" || screen.kind === "contest-replace") {
-    return withApp(screen.turns === true ? UI_TEXT.menu.multiplayer : kinds[screen.competitionKind]);
+    return withApp(kinds[screen.competitionKind]);
   }
-  if (screen.kind === "contest-leave") {
-    return withApp(screen.turns === true ? UI_TEXT.menu.multiplayer : T().competitionSetup);
-  }
-  if (screen.kind === "turns-setup" || screen.kind === "turns") return withApp(UI_TEXT.menu.multiplayer);
+  if (screen.kind === "contest-leave") return withApp(T().competitionSetup);
   if (screen.kind === "rival-edit") return withApp(UI_TEXT.competition.rivalTitle);
   if (screen.kind === "rival-outfit") return withApp(T().outfit);
   if (screen.kind === "team-edit") return withApp(UI_TEXT.competition.teamTitle);

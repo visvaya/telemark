@@ -2,6 +2,7 @@ import { writeFile } from "node:fs/promises";
 import { AxeBuilder } from "@axe-core/playwright";
 import type { Page, TestInfo } from "@playwright/test";
 import {
+  contestRow,
   button,
   loseFocus,
   onEveryScreen,
@@ -22,7 +23,7 @@ import {
 } from "./support/competition";
 import { CATALOGS } from "./support/catalogs";
 import { expect, test } from "./support/fixtures";
-import { keepTurnsContest, openMultiplayer, turnsContest } from "./support/turns";
+import { keepContest, sharedContest } from "./support/shared-device";
 import { foldAllGroups, openSeededReplays } from "./support/replays";
 
 const WCAG_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
@@ -180,38 +181,26 @@ test("the setup of an individual competition with a jumper's editor open and a l
   expect(result.scanned).toEqual(["competition setup with a jumper's editor"]);
 });
 
-test("the screens of turns on one device pass an axe WCAG 2.2 AA scan", async ({ page, traits }, testInfo) => {
+test("the screens of players sharing one device pass an axe WCAG 2.2 AA scan", async ({ page, traits }, testInfo) => {
   const pl = CATALOGS.pl;
   const result: Scan = { scanned: [], unverified: [] };
+  const resume = async (stage: "between" | "last" | "finished") => {
+    await keepContest(page, sharedContest(stage, { rivals: 2 }));
+    await press(contestRow(page, "individual"), traits);
+    await press(page.getByRole("button", { name: pl.competition.resume, exact: true }), traits);
+  };
   await openMenu(page);
-  await openMultiplayer(page, traits);
-  await press(page.getByRole("button", { name: pl.rooms.mode.turnsPick, exact: true }), traits);
-  await expect(page.locator("#turns-start")).toBeVisible();
-  await scan(page, "turns setup", result);
-  await press(page.locator("#turns-start"), traits);
-  await expect(page.locator(".turns-current")).toBeVisible();
-  await scan(page, "turns hand over", result);
-  await press(page.getByRole("button", { name: pl.turns.table, exact: true }), traits);
-  await expect(page.getByRole("table", { name: pl.competition.startList })).toBeVisible();
-  await scan(page, "turns board from the table", result);
-  await keepTurnsContest(page, turnsContest("between"));
-  await openMultiplayer(page, traits);
-  await press(page.getByRole("button", { name: pl.competition.resume, exact: true }), traits);
-  await expect(page.getByRole("table", { name: pl.competition.afterRound(1) })).toBeVisible();
-  await scan(page, "turns board between rounds", result);
-  await keepTurnsContest(page, turnsContest("finished"));
-  await openMultiplayer(page, traits);
-  await press(page.getByRole("button", { name: pl.competition.resume, exact: true }), traits);
-  await expect(page.getByText(pl.turns.finalNote)).toBeVisible();
-  await scan(page, "turns result", result);
+  await resume("last");
+  await expect(page.locator(".hand-over-current")).toBeVisible();
+  await scan(page, "hand over", result);
+  await press(page.getByRole("button", { name: pl.sharedDevice.table, exact: true }), traits);
+  await expect(page.locator(".contest-table")).toBeVisible();
+  await scan(page, "board from the table", result);
+  await resume("finished");
+  await expect(page.getByText(pl.sharedDevice.finalNote)).toBeVisible();
+  await scan(page, "result of players sharing a device", result);
   await recordUnverified(testInfo, result.unverified);
-  expect(result.scanned).toEqual([
-    "turns setup",
-    "turns hand over",
-    "turns board from the table",
-    "turns board between rounds",
-    "turns result",
-  ]);
+  expect(result.scanned).toEqual(["hand over", "board from the table", "result of players sharing a device"]);
 });
 
 test("the board and the cup standings carry explicit table roles where CSS changes their display", async ({

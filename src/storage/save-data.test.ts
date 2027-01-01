@@ -42,39 +42,10 @@ describe("the counting of points in the save", () => {
   });
 });
 
-describe("the remembered setup of turns", () => {
-  it("has two players ticked and no hill in a save written before turns existed", () => {
-    const read = stored({});
-    expect(read.settings.turns.players).toEqual([true, true, false, false, false, false, false, false]);
-    expect(read.settings.turns.hillId).toBeNull();
-  });
-
-  it("keeps the checked players and the hill apart from the individual competition's choices", () => {
-    const save = emptySave();
-    const changed = {
-      ...save,
-      settings: {
-        ...save.settings,
-        competition: {
-          ...save.settings.competition,
-          hillIds: ["own-14"],
-          players: [true, false, false, false, false, false, false, false],
-        },
-        turns: { players: [true, false, true, false, false, false, false, true], hillId: "own-17" },
-      },
-    };
-    const read = parseSave(saveTexts(changed).save);
-    expect(read.settings.turns).toEqual({
-      players: [true, false, true, false, false, false, false, true],
-      hillId: "own-17",
-    });
-    expect(read.settings.competition.hillIds).toEqual(["own-14"]);
-    expect(read.settings.competition.players).toEqual([true, false, false, false, false, false, false, false]);
-  });
-
-  it("takes the default for a setup that is not readable", () => {
-    const read = stored({ turns: { players: "no", hillId: 5 } });
-    expect(read.settings.turns).toEqual(DEFAULT_SETTINGS.turns);
+describe("the setup an earlier release remembered for players taking turns", () => {
+  it("is ignored, and the rest of the settings are read", () => {
+    const read = stored({ turns: { players: "no", hillId: 5 }, vibration: false });
+    expect(read.settings).toStrictEqual({ ...DEFAULT_SETTINGS, vibration: false });
   });
 });
 

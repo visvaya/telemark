@@ -47,8 +47,6 @@ export interface SavedContest {
   roundStarted: boolean;
   /** The seed of the watched computer jump the player left during; null for none. */
   rivalSeed: number | null;
-  /** The seed the competition was first drawn from; null for one kept before it was. */
-  drawSeed: number | null;
   place: ContestPlace;
 }
 
@@ -140,17 +138,12 @@ function settingsOf(v: unknown): CompetitionSettings | null {
   const doubleCup = field(v, "doubleCup");
   const watchCpu = field(v, "watchCpu");
   const disqualification = DISQUALIFICATION_RULES.find((r) => r === field(v, "disqualification"));
-  const rawTurns = field(v, "turns");
   if (players === null || cpus === null || disqualification === undefined) return null;
   if (typeof doubleCup !== "boolean" || typeof watchCpu !== "boolean") return null;
-  if (rawTurns !== undefined && typeof rawTurns !== "boolean") return null;
-  const turns = rawTurns === true;
   // Competitions kept before there were team competitions have no kind: they are individual.
   const rawKind = field(v, "kind");
   const kind = rawKind === undefined ? "individual" : COMPETITION_KINDS.find((k) => k === rawKind);
   if (kind === undefined) return null;
-  // A contest of turns is an individual contest of players alone, without watched rivals.
-  if (turns && (kind !== "individual" || watchCpu || cpus.some((cpu) => cpu.on))) return null;
   const team = teamSettingsOf(field(v, "team"), kind);
   if (team === null) return null;
   // The jumpers' details decide nothing about the run: they are read leniently, as the teams' names and colours are.
@@ -170,7 +163,6 @@ function settingsOf(v: unknown): CompetitionSettings | null {
     watchCpu,
     disqualification,
     rivalLanding,
-    ...(turns ? { turns: true } : {}),
   };
 }
 
@@ -487,12 +479,7 @@ export function parseSavedContest(v: unknown): SavedContest | null {
     // Competitions kept before 0.32.6 have none: the watched jump is drawn when it is shown.
     const rivalSeed = rawRivalSeed === undefined ? null : rawRivalSeed;
     if (rivalSeed !== null && !isWhole(rivalSeed, 0, L.MAX_SEED)) return null;
-    // It decides nothing about the run: whatever is no seed reads as none.
-    const rawDrawSeed = field(v, "drawSeed");
-    const drawSeed = isWhole(rawDrawSeed, 0, L.MAX_SEED) ? rawDrawSeed : null;
     if (cup === null || typeof roundStarted !== "boolean" || place === undefined) return null;
-    // A contest of turns runs on one hill; a cup of them is not one.
-    if (settings.turns === true && cup.schedule.length !== 1) return null;
     const state = cup.competition;
     const pointsRule = pointsRuleOfKept(field(v, "pointsRule"), state.scores);
     if (pointsRule === undefined) return null;
@@ -501,7 +488,7 @@ export function parseSavedContest(v: unknown): SavedContest | null {
     const phase = cupPhase(cup);
     if (place === "standings" && phase !== "standings") return null;
     if (place === "end" && (phase !== "over" || cup.schedule.length < 2)) return null;
-    return { settings, pointsRule, cup, roundStarted, rivalSeed, drawSeed, place };
+    return { settings, pointsRule, cup, roundStarted, rivalSeed, place };
   } catch {
     return null;
   }
@@ -514,7 +501,6 @@ export const keptOf = (run: CompetitionRun, place: ContestPlace): SavedContest =
   cup: run.cup,
   roundStarted: run.roundStarted,
   rivalSeed: run.rivalSeed,
-  drawSeed: run.drawSeed,
   place,
 });
 
@@ -533,6 +519,5 @@ export function runOfKept(contest: SavedContest, hills: readonly HillChoice[]): 
     log: [],
     roundStarted: contest.roundStarted,
     rivalSeed: contest.rivalSeed,
-    drawSeed: contest.drawSeed,
   };
 }

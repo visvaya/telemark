@@ -1,10 +1,11 @@
-import { useRef, type ChangeEvent, type ReactElement, type RefObject } from "react";
+import { useEffect, useRef, type ChangeEvent, type ReactElement, type RefObject } from "react";
 import { participantCount, type CompetitionKind, type CompetitionSettings } from "../game/competition";
 import { cupSchedule } from "../game/cup";
 import type { HillChoice } from "../game/hill-choice";
 import type { Outfit } from "../game/outfit";
 import type { HillRecord } from "../storage/save-data";
 import { UI_TEXT } from "../text/ui-text";
+import { guardHeldPress } from "./held-key";
 import { IndividualSetup } from "./individual-setup";
 import { ScreenFrame } from "./screen-frame";
 import { HillsSection, RulesSection } from "./setup-sections";
@@ -46,6 +47,8 @@ interface Props {
   /** The row or button that takes the focus when the screen returns from an editor; null otherwise. */
   focusId?: string | null;
   onFocusReturned?: () => void;
+  /** The section whose heading takes the focus as the screen opens, in place of the screen's own. */
+  focusPart?: "players" | "hills" | undefined;
   /** For each kind, the line of the competition a new one of it would replace; null when none is kept. */
   kept: Readonly<Record<CompetitionKind, string | null>>;
   /** Asks before a new competition or a file replaces the kept one of `kind`. */
@@ -55,6 +58,19 @@ interface Props {
   onEditPlayer: (slot: number) => void;
   onEditRival: (slot: number) => void;
   onEditTeam: (slot: number) => void;
+}
+
+/** Focuses the heading of the named section as the screen opens, unless an editor is returning the focus. */
+function usePartFocus(part: string | undefined, focusId: string | null): void {
+  const pending = useRef(focusId === null ? part : undefined);
+  useEffect(() => {
+    if (pending.current === undefined) return;
+    const heading = `[aria-labelledby="${pending.current}-title"] .fold-heading-button`;
+    pending.current = undefined;
+    const target = document.querySelector<HTMLElement>(heading);
+    guardHeldPress(target);
+    target?.focus();
+  }, []);
 }
 
 /** The ticked hills' ids in the order of the list; none ticked yet shows the first hill ticked. */
@@ -191,6 +207,7 @@ export function CompetitionSetupScreen({
   focusOnEntry,
   focusId = null,
   onFocusReturned,
+  focusPart,
   kept,
   onAskReplace,
   onReadFile,
@@ -199,7 +216,8 @@ export function CompetitionSetupScreen({
   onEditTeam,
 }: Props) {
   const headingRef = useRef<HTMLHeadingElement>(null);
-  useFocusReturn(headingRef, focusOnEntry, focusId, onFocusReturned);
+  useFocusReturn(headingRef, focusOnEntry && focusPart === undefined, focusId, onFocusReturned);
+  usePartFocus(focusPart, focusId);
   const startRef = useRef<HTMLButtonElement>(null);
   const wide = useMediaQuery(WIDE_QUERY);
   const team = kind === "team";

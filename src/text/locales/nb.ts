@@ -162,15 +162,7 @@ export const messages: Messages = {
     sourceCodeLabel: "Kildekode på GitHub, åpnes i nettleseren",
   },
 
-  turns: {
-    subtitle: "Hvem hopper?",
-    note: "Etter tur, på én enhet",
-    pickNote: "Valget merker hvem som hopper. Et navn åpner hopperens antrekk.",
-    rounds: "Omganger",
-    noRivals: "ingen",
-    start: "I gang",
-    playerCount: (count: number) => `${count} ${plural(count, { one: "spiller", other: "spillere" })}`,
-    needTwo: "Et spill trenger minst to spillere.",
+  sharedDevice: {
     jumpOf: (n: number, of: number) => `hopp ${n} av ${of}`,
     nowJumps: "Nå hopper",
     leads: "Leder",

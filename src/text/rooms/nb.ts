@@ -22,14 +22,12 @@ export const rooms: RoomsMessages = {
     gate: "På bommen",
   },
   mode: {
-    turnsTitle: "Etter tur",
-    turnsIntro: "Én enhet. Dere hopper etter tur, opptil 8 personer.",
-    turnsPick: "Velg spillere",
     subtitle: "Samtidig",
     intro: "Alle på sin egen enhet. Dere hopper i samme øyeblikk.",
     list: "Romliste",
     make: "Lag et rom",
     join: "Bli med med kode",
+    oneDevice: "Flere kan også dele én enhet: kryss av flere spillere i en individuell konkurranse.",
     barValue: "opptil 16",
   },
   list: {

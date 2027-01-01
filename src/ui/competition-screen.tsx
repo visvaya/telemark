@@ -46,6 +46,8 @@ interface Props {
   onMenu: () => void;
   /** Out of a competition under way: to the menu with it kept, or ended. */
   onLeave: () => void;
+  /** For a board opened from a hand over screen: back to it, in place of the way on. */
+  onClose?: (() => void) | undefined;
   focusOnEntry: boolean;
   /** Whether the board writes distances in half metres, as DSJ2 does. */
   halfMetres: boolean;
@@ -166,21 +168,19 @@ function IndividualBoard({
   whole,
   halfMetres,
   nextRef,
-  markPlayer,
 }: {
   run: CompetitionRun;
   rows: readonly BoardRow[];
   whole: boolean;
   halfMetres: boolean;
   nextRef: RefObject<HTMLTableRowElement | null>;
-  markPlayer: boolean;
 }) {
   const state = competitionOf(run);
   const rivals = rivalsOf(state);
   const chosen = chosenOf(run.settings);
   const rounds = shownRound(run);
   const leaderTotal = leaderTotalOf(rows);
-  const isPlayer = (row: BoardRow) => markPlayer && state.competitors[row.competitor]?.kind === "player";
+  const isPlayer = (row: BoardRow) => state.competitors[row.competitor]?.kind === "player";
   const { items } = boardSlice(rows, isPlayer, whole);
   const columns = rounds + 4;
   return (
@@ -208,7 +208,7 @@ function IndividualBoard({
           const { row } = item;
           const competitor = state.competitors[row.competitor];
           const next = row.competitor === currentJumper(state);
-          const player = markPlayer && competitor?.kind === "player";
+          const player = competitor?.kind === "player";
           const classes = ["contest-row", player && "contest-player", next && "contest-next"];
           return (
             <tr
@@ -538,13 +538,6 @@ function nextLabel(run: CompetitionRun): string {
   return place === null ? T().next(name) : T().nextWithPlace(name, place);
 }
 
-/** The competition's title: the kind of competition, the cup it belongs to or turns on one device. */
-function titleOf(run: CompetitionRun): string {
-  return run.settings.turns === true
-    ? UI_TEXT.menu.multiplayer
-    : competitionTitle(competitionOf(run).team !== undefined, isCup(run));
-}
-
 /** The choices below the board: the way on, the whole table, leaving and saving. */
 function BoardActions({
   run,
@@ -557,6 +550,7 @@ function BoardActions({
   onStandings,
   onMenu,
   onLeave,
+  onClose,
 }: {
   run: CompetitionRun;
   canExpand: boolean;
@@ -568,11 +562,9 @@ function BoardActions({
   onStandings: () => void;
   onMenu: () => void;
   onLeave: () => void;
+  onClose: (() => void) | undefined;
 }) {
-  const state = competitionOf(run);
-  const turns = run.settings.turns === true;
-  // The board of a game of turns is only looked at: its end has a screen of its own.
-  const finished = state.finished && !turns;
+  const { finished } = competitionOf(run);
   const leave =
     finished && !isCup(run)
       ? { label: UI_TEXT.jumpScreen.exit, onClick: onMenu }
@@ -597,14 +589,14 @@ function BoardActions({
         <button
           type="button"
           className="row pixel-button main-action"
-          onClick={onNext}
+          onClick={onClose ?? onNext}
           ref={primaryRef}
           aria-describedby={BOARD_ID}
         >
-          {turns && !roundJustEnded(run) ? UI_TEXT.back : nextLabel(run)}
+          {onClose ? UI_TEXT.back : nextLabel(run)}
         </button>
       )}
-      {canExpand && !turns && (
+      {canExpand && (
         <button type="button" className="row pixel-button" aria-expanded={whole} onClick={onWhole}>
           {whole ? T().less : T().wholeTable}
         </button>
@@ -612,7 +604,7 @@ function BoardActions({
       <button type="button" id="contest-leave" className="row pixel-button" onClick={leave.onClick}>
         {leave.label}
       </button>
-      {!turns && <ContestFileButton contest={keptOf(run, "board")} />}
+      <ContestFileButton contest={keptOf(run, "board")} />
     </div>
   );
 }
@@ -631,12 +623,12 @@ export function CompetitionScreen({
   onStandings,
   onMenu,
   onLeave,
+  onClose,
   focusOnEntry,
   halfMetres,
   focusId = null,
   onFocusReturned,
 }: Props) {
-  const turns = run.settings.turns === true;
   const primaryRef = useRef<HTMLButtonElement>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const nextRef = useRef<HTMLTableRowElement>(null);
@@ -659,10 +651,8 @@ export function CompetitionScreen({
   const teamRows = team ? teamBoardRows(state) : [];
   const individualRows = team ? [] : boardRows(state);
   const canExpand =
-    !team &&
-    !turns &&
-    boardSlice(individualRows, (row) => state.competitors[row.competitor]?.kind === "player", whole).canExpand;
-  const title = titleOf(run);
+    !team && boardSlice(individualRows, (row) => state.competitors[row.competitor]?.kind === "player", whole).canExpand;
+  const title = competitionTitle(team, isCup(run));
   const bottom = state.finished
     ? {
         name: T().boardTitle,
@@ -676,7 +666,7 @@ export function CompetitionScreen({
         };
   return (
     <ScreenFrame
-      className={team ? "contest-team-screen" : turns ? "contest-turns-screen" : ""}
+      className={team ? "contest-team-screen" : ""}
       header={
         <header className="screen-header">
           <h1 className="screen-title" tabIndex={-1} ref={headingRef} aria-describedby={BOARD_ID}>
@@ -710,14 +700,7 @@ export function CompetitionScreen({
         {team ? (
           <TeamBoard run={run} teams={teamRows} halfMetres={halfMetres} nextRef={nextRef} />
         ) : (
-          <IndividualBoard
-            run={run}
-            rows={individualRows}
-            whole={whole}
-            halfMetres={halfMetres}
-            nextRef={nextRef}
-            markPlayer={!turns}
-          />
+          <IndividualBoard run={run} rows={individualRows} whole={whole} halfMetres={halfMetres} nextRef={nextRef} />
         )}
       </section>
       <BoardActions
@@ -731,6 +714,7 @@ export function CompetitionScreen({
         onStandings={onStandings}
         onMenu={onMenu}
         onLeave={onLeave}
+        onClose={onClose}
       />
     </ScreenFrame>
   );

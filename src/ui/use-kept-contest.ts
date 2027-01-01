@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { COMPETITION_KINDS, type CompetitionKind } from "../game/competition";
 import { useCompetition } from "./use-competition";
-import type { SavedContest } from "../game/contest-save";
+import type { CompetitionRun } from "../game/competition-run";
+import { holdsResult } from "../game/contest-stage";
 import type { HillChoice } from "../game/hill-choice";
 import { withContest, type SaveData } from "../storage/save-data";
 import { UI_TEXT } from "../text/ui-text";
@@ -10,7 +11,6 @@ import { contestDescription, contestMenuLine, missingHillsMessage } from "./cont
 import type { ChosenContest } from "./competition-setup-screen";
 import type { SetupFolds } from "./setup-parts";
 import { CONTEST_FILE_MAX_BYTES, readContestFile } from "../storage/contest-file";
-import { clearTurns, keepStoredUnlessTurns } from "./turns-route";
 
 const refused = (message: string): ChosenContest => ({ kind: "refused", message });
 
@@ -22,20 +22,14 @@ export function useKeptContest(
   show: (next: Screen) => void,
   save: SaveData,
   update: (next: (current: SaveData) => SaveData) => void,
-  updateKeepingStored: (
-    next: (current: SaveData) => SaveData,
-    keep: (local: SaveData, stored: SaveData) => SaveData,
-  ) => void,
   allHills: readonly HillChoice[],
 ) {
-  // Another window may have put something else in its place meanwhile: the save read at the write decides.
-  const dropTurns = (game: SavedContest) => updateKeepingStored(clearTurns(game), keepStoredUnlessTurns(game));
-  const contest = useCompetition(
-    show,
-    save.settings.outfit,
-    (kind, kept) => update((prev) => withContest(prev, kind, kept)),
-    dropTurns,
+  const contest = useCompetition(show, save.settings.outfit, (kind, kept) =>
+    update((prev) => withContest(prev, kind, kept)),
   );
+  /** A result has been seen: its competition is kept no longer, unless another window has put its own there. */
+  const dropResult = (run: CompetitionRun) =>
+    update((prev) => (holdsResult(prev.contests.individual, run) ? withContest(prev, "individual", null) : prev));
   const [folded, setFolded] = useState<Record<string, boolean>>({});
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   const setupFolds: SetupFolds = {
@@ -77,5 +71,5 @@ export function useKeptContest(
     return entry?.line ?? (save.unreadContests?.[kind] === undefined ? null : UI_TEXT.competition.keptUnreadable);
   };
   const replaced = { individual: replacedBy("individual"), team: replacedBy("team") };
-  return { contest, kept, replaced, resumeKept, readContest, setupFolds, dropTurns };
+  return { contest, kept, replaced, resumeKept, readContest, setupFolds, dropResult };
 }

@@ -27,8 +27,6 @@ const HISTORY_SCREENS = [
   "challenge",
   "challenge-jump",
   "rooms",
-  "turns-setup",
-  "turns",
 ] as const;
 
 export type HistoryScreen = (typeof HISTORY_SCREENS)[number];
@@ -118,11 +116,8 @@ export function showMove(
   if (next === "replay-full" && previous === "jump") return { kind: "replace", depth };
   // The board after one of its jumps, the cup standings or the end of a cup takes their place: a back must never
   // show those screens with the run that has moved on. A step back only onto a board: a cup read from a file in the
-  // setup has the setup under it, which stays. The game of turns stands as its own board does.
-  if (
-    (next === "contest" || next === "turns") &&
-    (previous === "contest-jump" || previous === "cup-standings" || previous === "cup-end")
-  ) {
+  // setup has the setup under it, which stays.
+  if (next === "contest" && (previous === "contest-jump" || previous === "cup-standings" || previous === "cup-end")) {
     return below === next ? { kind: "return", depth: depth - 1 } : { kind: "replace", depth };
   }
   // Whatever follows the replace question takes its entry: a back returns to the setup under it, never to a
@@ -130,7 +125,7 @@ export function showMove(
   if (previous === "contest-replace") return { kind: "replace", depth };
   // A new setup opened over the resume screen takes its entry, or steps back to the same setup lying under it: a
   // back leaves the setup, not for the screen that led into it.
-  if ((next === "contest-setup" || next === "turns-setup") && previous === "contest-resume") {
+  if (next === "contest-setup" && previous === "contest-resume") {
     return below === next ? { kind: "return", depth: depth - 1 } : { kind: "replace", depth };
   }
   // The podium after the final standings takes the standings' entry: the cup's board stays under them.

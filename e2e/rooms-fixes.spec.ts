@@ -675,7 +675,7 @@ test("one back after a link followed in the open game is one step", async ({ pag
       globalThis.location.hash = hash;
     }, `#room=${code}`);
   const code = page.getByRole("textbox", { name: pl.rooms.join.codeLabel });
-  const choice = heading(page, pl.rooms.mode.turnsTitle, 2);
+  const choice = heading(page, pl.rooms.mode.subtitle, 2);
 
   // From the menu: the join screen, then the choice under it, then the menu.
   await follow("K7M4PQ");

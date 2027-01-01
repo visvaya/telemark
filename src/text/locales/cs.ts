@@ -165,15 +165,7 @@ export const messages: Messages = {
     sourceCodeLabel: "Zdrojový kód na GitHubu, otevře se v prohlížeči",
   },
 
-  turns: {
-    subtitle: "Kdo skáče?",
-    note: "Střídavě, na jednom zařízení",
-    pickNote: "Výběr označí, kdo skáče. Výběrem jména otevřeš úbor skokana.",
-    rounds: "Kola",
-    noRivals: "žádní",
-    start: "Začínáme",
-    playerCount: (count: number) => `${count} ${plural(count, { one: "hráč", few: "hráči", other: "hráčů" })}`,
-    needTwo: "Ke hře jsou potřeba alespoň dva hráči.",
+  sharedDevice: {
     jumpOf: (n: number, of: number) => `skok ${n}/${of}`,
     nowJumps: "Teď skáče",
     leads: "Vede",

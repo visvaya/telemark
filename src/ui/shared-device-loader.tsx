@@ -1,30 +1,34 @@
 import { useEffect, useId, useRef, useState, type ComponentType } from "react";
-import turnsCss from "./styles/turns.css?url";
+import sharedDeviceCss from "./styles/shared-device.css?url";
+import { isCup } from "../game/competition-run";
 import { UI_TEXT } from "../text/ui-text";
+import { competitionTitle } from "./contest-description";
 import { loadStylesheet } from "./load-stylesheet";
 import { ScreenFrame } from "./screen-frame";
-import type { TurnsProps } from "./turns/turns-entry";
+import type { SharedDeviceProps } from "./shared-device/shared-device-entry";
 import { useEntryFocus } from "./use-entry-focus";
 import { useFocusRescue } from "./use-focus-rescue";
 
-/** The module of the turns screens, fetched as a chunk of its own when one is opened. */
-type TurnsModule = { readonly TurnsApp: ComponentType<TurnsProps> };
-type TurnsLoad =
+/** The module of the screens for players who share a device, fetched as a chunk of its own when one is shown. */
+type SharedDeviceModule = { readonly SharedDeviceApp: ComponentType<SharedDeviceProps> };
+type SharedDeviceLoad =
   | { readonly kind: "loading" }
   | { readonly kind: "failed" }
-  | { readonly kind: "ready"; readonly App: ComponentType<TurnsProps> };
+  | { readonly kind: "ready"; readonly App: ComponentType<SharedDeviceProps> };
 
-let loadedModule: TurnsModule | null = null;
-let pendingModule: Promise<TurnsModule> | null = null;
+let loadedModule: SharedDeviceModule | null = null;
+let pendingModule: Promise<SharedDeviceModule> | null = null;
 
-function loadTurnsModule(): Promise<TurnsModule> {
+function loadSharedDeviceModule(): Promise<SharedDeviceModule> {
   if (loadedModule !== null) return Promise.resolve(loadedModule);
   if (pendingModule === null) {
     // Ready only with its stylesheet in the page (see loadStylesheet).
-    const loading = Promise.all([import("./turns/turns-entry"), loadStylesheet(turnsCss)]).then(([module]) => {
-      loadedModule = module;
-      return module;
-    });
+    const loading = Promise.all([import("./shared-device/shared-device-entry"), loadStylesheet(sharedDeviceCss)]).then(
+      ([module]) => {
+        loadedModule = module;
+        return module;
+      },
+    );
     pendingModule = loading;
     void loading.catch(() => {
       if (pendingModule === loading) pendingModule = null;
@@ -33,10 +37,10 @@ function loadTurnsModule(): Promise<TurnsModule> {
   return pendingModule;
 }
 
-/** Loads the turns screens and their stylesheet when opened, with a frame while they arrive. */
-export function TurnsLoader(props: TurnsProps) {
-  const [load, setLoad] = useState<TurnsLoad>(() =>
-    loadedModule === null ? { kind: "loading" } : { kind: "ready", App: loadedModule.TurnsApp },
+/** Loads the screens and their stylesheet when one is shown, with a frame while they arrive. */
+export function SharedDeviceLoader(props: SharedDeviceProps) {
+  const [load, setLoad] = useState<SharedDeviceLoad>(() =>
+    loadedModule === null ? { kind: "loading" } : { kind: "ready", App: loadedModule.SharedDeviceApp },
   );
   const headingRef = useRef<HTMLHeadingElement>(null);
   const noteId = useId();
@@ -45,9 +49,9 @@ export function TurnsLoader(props: TurnsProps) {
   useEffect(() => {
     if (load.kind !== "loading") return undefined;
     let cancelled = false;
-    loadTurnsModule().then(
+    loadSharedDeviceModule().then(
       (module) => {
-        if (!cancelled) setLoad({ kind: "ready", App: module.TurnsApp });
+        if (!cancelled) setLoad({ kind: "ready", App: module.SharedDeviceApp });
       },
       (error: unknown) => {
         reportError(error);
@@ -69,10 +73,10 @@ export function TurnsLoader(props: TurnsProps) {
   const failed = load.kind === "failed";
   // The way back is there while waiting too, as a request may stay unanswered for long.
   return (
-    <ScreenFrame title={UI_TEXT.menu.multiplayer} headingRef={headingRef} headingDescribedBy={noteId}>
-      <div className="turns-load">
+    <ScreenFrame title={competitionTitle(false, isCup(props.run))} headingRef={headingRef} headingDescribedBy={noteId}>
+      <div className="shared-device-load">
         <p id={noteId} className={failed ? "note error" : "note"} role="status">
-          {failed ? UI_TEXT.turns.loadError : UI_TEXT.turns.loading}
+          {failed ? UI_TEXT.sharedDevice.loadError : UI_TEXT.sharedDevice.loading}
         </p>
         <div className="screen-actions">
           {failed && (
