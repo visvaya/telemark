@@ -297,16 +297,18 @@ test("ending a competition leaves what another window stored", async ({ context,
   expect(await stillStored(second, started)).toBe(true);
 });
 
-test("change players opens the setup with the people of the finished game", async ({ page, traits }) => {
+test("change players ticks the people of the finished game and keeps the saved names", async ({ page, traits }) => {
   await openMenu(page);
   await keepContest(page, sharedContest("finished", { names: ["Ala", "Ola"], rivals: 1 }));
   await resume(page, traits);
   await press(resultButton(page, ONE.changePlayers), traits);
-  await expect(box(page, "Ola")).toBeChecked();
+  // The kept competition has names of its own; the setup keeps those of the save, which has none.
+  await expect(box(page, "Gracz 2")).toBeChecked();
+  await expect(box(page, "Ola")).toHaveCount(0);
   await expect(box(page, FIRST_RIVAL)).toBeChecked();
   await expect(box(page, "Lars Hovden")).not.toBeChecked();
   await press(button(page, TEXT.contestStart), traits);
-  await expect(handOver(page)).toHaveText(/^(Ala|Ola)$/);
+  await expect(handOver(page)).toHaveText(/^Gracz [12]$/);
 });
 
 test("the system back leaves the hand over, and from its table returns to it", async ({ page, traits }) => {

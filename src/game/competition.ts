@@ -171,6 +171,21 @@ export function parseCompetitionSettings(v: unknown): CompetitionSettings {
   return participantCount(parsed) > 0 ? parsed : { ...parsed, players: D.players };
 }
 
+/**
+ * The saved settings with who takes part and where, as in `played`. Names, colours, levels and rules stay the saved
+ * ones: a competition kept earlier or read from a file must not replace what the player has set since.
+ */
+export function withLineUp(saved: CompetitionSettings, played: CompetitionSettings): CompetitionSettings {
+  return {
+    ...saved,
+    kind: played.kind,
+    hillIds: played.hillIds,
+    doubleCup: played.doubleCup,
+    players: played.players,
+    cpus: saved.cpus.map((cpu, slot) => ({ ...cpu, on: played.cpus[slot]?.on ?? cpu.on })),
+  };
+}
+
 export function participantCount(s: CompetitionSettings): number {
   return s.players.filter(Boolean).length + s.cpus.filter((c) => c.on).length;
 }

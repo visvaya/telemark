@@ -1,4 +1,5 @@
 import type { ReactElement } from "react";
+import { withLineUp } from "../game/competition";
 import { competitionOf, type CompetitionRun } from "../game/competition-run";
 import { contestStageOf } from "../game/contest-stage";
 import type { HistoryScreen } from "./back-history";
@@ -30,8 +31,7 @@ export function contestRoute(run: CompetitionRun, c: PlayContext, screen: "conte
   const leave = (returnId: string) => c.askLeave(screen, returnId);
   const openSetup = (focus: "players" | "hills") => {
     c.contest.discard();
-    // The setup opens with the people and the hill of this competition, which a kept or read one brings with it.
-    c.onSettings({ competition: { ...run.settings, team: c.save.settings.competition.team } });
+    c.onSettings({ competition: withLineUp(c.save.settings.competition, run.settings) });
     c.navigate({ kind: "contest-setup", competitionKind: "individual", focus });
   };
   if (stage === "result" || (stage === "hand-over" && !tableOpen)) {
