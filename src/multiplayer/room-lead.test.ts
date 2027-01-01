@@ -159,6 +159,15 @@ describe("who leads", () => {
     expect(passed.hostId).toBe(second);
   });
 
+  it("counts the room's own choice sent again by the leader as an act, which keeps the lead", () => {
+    let state = invited(["Ala", "Ola"]);
+    state = act(state, { type: "ready", player: second, ready: true }, T0 + 1000).state;
+    const { hillIds, doubleCup } = state;
+    state = act(state, { type: "settings", player: host, hillIds, doubleCup }, T0 + 30_000).state;
+    expect([state.hillIds, state.doubleCup]).toEqual([hillIds, doubleCup]);
+    expect(act(state, { type: "tick" }, T0 + 1000 + ROOM.LEADER_PASS_MS).state.hostId).toBe(host);
+  });
+
   it("lets ready work after the end and passes an idle leader's lead then", () => {
     let state = between(["Ala", "Ola"]);
     state = started(state, host, T0 + 1000);

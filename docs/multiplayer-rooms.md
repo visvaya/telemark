@@ -49,7 +49,9 @@ The numbers are in `src/multiplayer/room-rules.ts`.
     jump, the break waits for the leader's start, no time is shown and the room ends by its idle limit as in the
     lobby; the lead does not pass for idleness in a break. In the lobby and after the end: when at least one other
     player is connected and all the others have been ready for 60 s, the lead passes for good to the next one. `ready`
-    therefore also works after the end. Any act of the leader starts the 60 s again.
+    therefore also works after the end. Any act of the leader starts the 60 s again. While the leader ticks hills,
+    which are sent only once chosen, the game sends the room's current choice again, at most once in 20 s, and that
+    counts as an act.
   - Nobody is connected: the lead stays; whoever returns first leads when the leader's 30 s are over. When the last
     player leaves by themselves, the room ends at once.
   - A new leader takes over everything, bans and the code included, and their own silence is lifted. A stand-in who

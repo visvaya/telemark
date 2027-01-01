@@ -21,7 +21,7 @@ const score = (distanceM: number, points: number): RoomScoreView => ({ distanceM
 const settingsOf = (world: ReturnType<typeof roomWorld>) =>
   world.messages.filter(({ message }) => message["type"] === "settings").map(({ message }) => message);
 
-test("the leader chooses the hills on a screen of their own, and the room hears one message", async ({
+test("the leader chooses the hills on a screen of their own, and the room takes the choice once made", async ({
   page,
   traits,
 }) => {
@@ -40,14 +40,53 @@ test("the leader chooses the hills on a screen of their own, and the room hears 
   await button(page, CHOOSE).dispatchEvent("click");
   await press(button(page, pl.back), traits);
   await expect(button(page, HILL_ROW)).toContainText(titleOf(0));
-  expect(settingsOf(world)).toEqual([]);
+  // Ticking says only that the leader is at it: the room hears its own choice again, not the unfinished one.
+  const kept = { type: "settings", hillIds: THREE.slice(0, 1), doubleCup: false };
+  expect(settingsOf(world)).toEqual([kept]);
 
   await press(button(page, HILL_ROW), traits);
   await press(boxes.nth(1), traits);
   await press(boxes.nth(2), traits);
   await press(button(page, CHOOSE), traits);
   await expect(button(page, HILL_ROW)).toContainText(pl.competition.eventCount(3));
-  expect(settingsOf(world)).toEqual([{ type: "settings", hillIds: THREE, doubleCup: false }]);
+  expect(settingsOf(world).at(-1)).toEqual({ type: "settings", hillIds: THREE, doubleCup: false });
+});
+
+test("a leader who keeps ticking keeps the lead and the choice, and one who stops loses it", async ({
+  page,
+  traits,
+}) => {
+  const guest = seat({ id: "p-ola", key: "ola-key", name: "Ola", ready: true });
+  const world = roomWorld();
+  const own = THREE.slice(0, 1);
+  const room = addRoom(world, { code: "ACDEFG", access: "hidden", hillIds: own, players: [guest] });
+  await page.clock.install();
+  await joinByLink(page, traits, "ACDEFG", world);
+  await press(button(page, HILL_ROW), traits);
+  const box = page.locator(".contest-hill-group").getByRole("checkbox").nth(1);
+  /** The same time goes by for the room and for the page. */
+  const wait = async (ms: number) => {
+    room.elapse(ms);
+    await page.clock.fastForward(ms);
+  };
+  const tickLater = async (heard: number) => {
+    await wait(25_000);
+    await press(box, traits);
+    await expect.poll(() => settingsOf(world).length).toBe(heard);
+  };
+  await tickLater(1);
+  await tickLater(2);
+  await tickLater(3);
+  // A tick soon after one that the room heard tells it nothing new.
+  await press(box, traits);
+  await expect(button(page, CHOOSE)).toBeVisible();
+  await expect(box).not.toBeChecked();
+
+  await wait(61_000);
+  await expect(button(page, CHOOSE)).toHaveCount(0);
+  // The room only ever heard its own choice, never the unfinished one.
+  const heard = { type: "settings", hillIds: own, doubleCup: false };
+  expect(settingsOf(world)).toEqual([heard, heard, heard]);
 });
 
 test("the choice of hills closes when the lead passes or a round starts", async ({ page, traits }) => {

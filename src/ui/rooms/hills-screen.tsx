@@ -16,13 +16,14 @@ const NO_HILL_ID = "rooms-no-hill";
 
 interface Props {
   view: RoomView;
+  onTick: () => void;
   onChoose: (hillIds: readonly string[], doubleCup: boolean) => void;
   onBack: () => void;
   reconnecting: boolean;
 }
 
-/** The leader's choice of the room's hills: nothing reaches the room until it is confirmed. */
-export function HillsScreen({ view, onChoose, onBack, reconnecting }: Props) {
+/** The leader's choice of the room's hills: none of it reaches the room until it is confirmed. */
+export function HillsScreen({ view, onTick, onChoose, onBack, reconnecting }: Props) {
   const headingRef = useRef<HTMLHeadingElement>(null);
   useEntryFocus(headingRef, true);
   const wide = useMediaQuery(WIDE_QUERY);
@@ -80,9 +81,10 @@ export function HillsScreen({ view, onChoose, onBack, reconnecting }: Props) {
             onExpand: (list) => setExpanded((now) => ({ ...now, [list]: true })),
           }}
           // The section's settings may leave the hills open; a room's choice always names them.
-          onChange={({ hillIds, doubleCup }) =>
-            setChoice((now) => ({ hillIds: hillIds ?? now.hillIds, doubleCup: doubleCup ?? now.doubleCup }))
-          }
+          onChange={({ hillIds, doubleCup }) => {
+            onTick();
+            setChoice((now) => ({ hillIds: hillIds ?? now.hillIds, doubleCup: doubleCup ?? now.doubleCup }));
+          }}
         />
         <div className="rooms-actions">
           <button type="button" className="row pixel-button" onClick={onBack}>

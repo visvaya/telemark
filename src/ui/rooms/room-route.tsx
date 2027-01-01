@@ -11,7 +11,7 @@ import {
 import type { ConnectionPhase, RoomConnectionState } from "../../multiplayer/room-connection";
 import type { RoomLink } from "../../multiplayer/room-link";
 import type { ChatLineMessage, RoomPlayerView, RoomView } from "../../multiplayer/room-protocol";
-import { readRoomCode } from "../../multiplayer/room-rules";
+import { ROOM, readRoomCode } from "../../multiplayer/room-rules";
 import { ROOMS_TEXT, UI_TEXT } from "../../text/ui-text";
 import { ScreenFrame } from "../screen-frame";
 import { useEntryFocus } from "../use-entry-focus";
@@ -220,6 +220,14 @@ interface SubViewProps {
 /** The leader's screens that set the room up: its settings and the choice of its hills. */
 function LeaderSetup({ kind, link, view, state, backToRoom }: SubViewProps & { kind: "settings" | "hills" }) {
   const reconnecting = state.phase === "reconnecting";
+  const toldAtMs = useRef(Number.NEGATIVE_INFINITY);
+  // An idle leader loses the lead, and a long choice sends nothing until made. The room's own choice, sent again
+  // on a tick, says that the leader is here and changes nothing.
+  const onTick = () => {
+    const nowMs = performance.now();
+    if (nowMs - toldAtMs.current < ROOM.HILL_TICK_NOTICE_MS) return;
+    if (link.settings(view.hillIds, view.doubleCup)) toldAtMs.current = nowMs;
+  };
   if (kind === "settings") {
     return (
       <SettingsScreen
@@ -238,6 +246,7 @@ function LeaderSetup({ kind, link, view, state, backToRoom }: SubViewProps & { k
   return (
     <HillsScreen
       view={view}
+      onTick={onTick}
       onChoose={(hillIds, doubleCup) => {
         // Not sent without a connection: the choice then stays on the screen.
         if (link.settings(hillIds, doubleCup)) backToRoom();
