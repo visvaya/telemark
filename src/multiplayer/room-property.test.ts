@@ -176,6 +176,7 @@ function playingEvent(state: RoomState, rand: (below: number) => number): RoomEv
 describe("a room with several hills", () => {
   it("keeps a valid shape and wakes through any order of events, up to the later hills", () => {
     let furthest = 0;
+    let waited = 0;
     for (let seed = 1; seed <= 40; seed++) {
       const rand = generator(seed);
       let state = roomWith(["Ala", "Ola", "Ewa"]);
@@ -189,14 +190,18 @@ describe("a room with several hills", () => {
       for (let step = 0; step < 150; step++) {
         nowMs += rand(20) === 0 ? ROOM.ROUND_MS : rand(2_000);
         // Mostly play, so that histories reach the later hills; the rest is anything at all.
-        const event = rand(5) === 0 ? randomEvent(rand) : playingEvent(state, rand);
+        const played = rand(5) === 0 ? randomEvent(rand) : playingEvent(state, rand);
+        // Some rooms hold no jumper, so their breaks wait for the leader.
+        const event: RoomEvent = seed % 4 === 0 && played.type === "jump" ? { type: "tick" } : played;
         const first = decide(deepFreeze(state), deepFreeze(event), depsAt(nowMs, { newSeed: rand(0x7fffffff) }));
         expect(jsonState(first.state)).toEqual(first.state);
         checkInvariants(first.state);
         state = first.state;
         furthest = Math.max(furthest, state.round);
+        if (state.phase === "between" && state.nextRoundAtMs === null && !state.ended) waited += 1;
       }
     }
     expect(furthest).toBeGreaterThan(ROOM.ROUND_COUNT * 3);
+    expect(waited).toBeGreaterThan(0);
   });
 });

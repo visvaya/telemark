@@ -166,6 +166,31 @@ test("a series shows each hill, then the classification and the next hill, and e
   await expect(button(page, HILL_ROW)).toContainText(pl.competition.eventCount(3));
 });
 
+test("a break after a hill nobody jumped shows no countdown and no automatic start", async ({ page, traits }) => {
+  const host = seat({ id: "p-host", key: "host-key", name: "Ola", host: true });
+  const own = seat({ id: OWN_PLAYER_ID, key: "k".repeat(43), name: "Jussi" });
+  const world = roomWorld();
+  const players = [host, own];
+  // A seeded room has no next start set: its break waits for the leader.
+  addRoom(world, {
+    code: "ACDEFG",
+    access: "hidden",
+    hillIds: THREE,
+    phase: "between",
+    round: 2,
+    hostId: host.id,
+    players,
+  });
+  const hillTable = page.getByRole("table", { name: pl.rooms.series.results });
+  await joinAsOwn(page, traits, "ACDEFG", world, "Jussi", pl, hillTable);
+  await expect(page.getByText(`${titleOf(1)}, 2 z 3`)).toBeVisible();
+  await expect(page.locator(".screen-bar")).toContainText(pl.rooms.series.nextHill);
+  await expect(page.locator(".screen-bar")).not.toContainText(pl.rooms.countdown.inMoment);
+  await expect(page.getByText(pl.rooms.series.nextByItself)).toHaveCount(0);
+  await expectFits(page, "the break that waits for the leader");
+  await page.screenshot({ path: process.env["BREAK_SHOT"] ?? "test-results/waiting-break.png" });
+});
+
 test("a tablet held upright keeps a name and its role on one line in the results", async ({ page, traits }) => {
   await page.setViewportSize({ width: 820, height: 1180 });
   const world = roomWorld();

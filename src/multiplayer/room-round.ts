@@ -1,7 +1,7 @@
 import type { RoomPhase } from "./room-protocol";
 import { ROOM } from "./room-rules";
 import { isLastRound, isLastRoundOfHill, roundOnHill } from "./room-schedule";
-import { withHillPlaces } from "./room-standings";
+import { hasJumped, withHillPlaces } from "./room-standings";
 import type { RoomJump, RoomPlayer, RoomState } from "./room";
 
 export const noJumps = (): (RoomJump | null)[] => Array.from({ length: ROOM.ROUND_COUNT }, () => null);
@@ -22,6 +22,13 @@ function isPending(player: RoomPlayer, round: number, nowMs: number): boolean {
   return player.holdUntilMs !== null && nowMs < player.holdUntilMs;
 }
 
+/**
+ * When the next round of a break starts by itself. Null after a hill nobody jumped: the next one waits for the
+ * leader, so a room left alone does not play its series to nobody.
+ */
+export const nextRoundAt = (state: Pick<RoomState, "players" | "round">, nowMs: number): number | null =>
+  isLastRoundOfHill(state.round) && !state.players.some(hasJumped) ? null : nowMs + ROOM.NEXT_ROUND_MS;
+
 function endRound(state: RoomState, nowMs: number): RoomState {
   const phase: RoomPhase = isLastRound(state, state.round) ? "finished" : "between";
   const players = state.players.map((player) =>
@@ -30,7 +37,7 @@ function endRound(state: RoomState, nowMs: number): RoomState {
   return {
     ...state,
     phase,
-    nextRoundAtMs: phase === "between" ? nowMs + ROOM.NEXT_ROUND_MS : null,
+    nextRoundAtMs: phase === "between" ? nextRoundAt(state, nowMs) : null,
     roundStartedAtMs: null,
     roundSeed: null,
     lossCheckAtMs: null,

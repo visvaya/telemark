@@ -334,3 +334,50 @@ describe("messages of a hill that is over", () => {
     expect([again.refused, again.state]).toEqual([null, between]);
   });
 });
+
+const unjumped = (): RoomState => hill(cupRoom(3, [FIRST, SECOND]), {});
+const waiting = (state: RoomState) => [state.phase, state.nextRoundAtMs];
+
+describe("a hill nobody jumped", () => {
+  const later = T0 + ROOM.ROUND_MS;
+
+  it("waits for the leader's button instead of starting the next hill by itself", () => {
+    const state = unjumped();
+    expect(waiting(state)).toEqual(["between", null]);
+    const passed = apply(state, [{ type: "tick" }], later + ROOM.NEXT_ROUND_MS);
+    expect(waiting(passed)).toEqual(["between", null]);
+    const next = start(passed);
+    expect([next.phase, next.round]).toEqual(["round", 3]);
+  });
+
+  it("ends by its idle limit", () => {
+    const state = unjumped();
+    expect(apply(state, [{ type: "tick" }], state.lastActivityMs + ROOM.IDLE_ROOM_MS).ended).toBe(true);
+  });
+
+  it("keeps waiting through an act of the leader, a hand over, a return and a stand-in", () => {
+    const state = unjumped();
+    expect(waiting(apply(state, [{ type: "chatOn", player: host, on: false }], later))).toEqual(["between", null]);
+    const handed = apply(state, [{ type: "handOver", player: host, id: state.players[1]?.shortId ?? "" }], later);
+    expect([handed.hostId, ...waiting(handed)]).toEqual([idOf(2), "between", null]);
+    const lost = apply(state, [{ type: "disconnect", player: host }], later);
+    expect(waiting(join(lost, 1, undefined, later))).toEqual(["between", null]);
+    const taken = apply(lost, [{ type: "tick" }], later + ROOM.LEADER_TAKEOVER_MS);
+    expect([taken.hostId, ...waiting(taken)]).toEqual([idOf(2), "between", null]);
+    const reclaimed = join(taken, 1, undefined, later + ROOM.LEADER_TAKEOVER_MS);
+    expect([reclaimed.hostId, ...waiting(reclaimed)]).toEqual([host, "between", null]);
+  });
+
+  it("counts a jump in either round of the hill, and no other hill's", () => {
+    const firstRound = round(cupRoom(3, [FIRST, SECOND, THIRD]), { 2: "ok" });
+    const over = round(firstRound, {});
+    expect(over.nextRoundAtMs).not.toBeNull();
+    const second = hill(over, {});
+    expect(waiting(second)).toEqual(["between", null]);
+  });
+
+  it("changes nothing between the two rounds of a hill", () => {
+    const state = round(cupRoom(3, [FIRST, SECOND]), {});
+    expect([state.round, state.nextRoundAtMs === null]).toEqual([1, false]);
+  });
+});

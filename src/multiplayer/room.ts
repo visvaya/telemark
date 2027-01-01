@@ -19,6 +19,7 @@ import {
   finishRoundIfDone,
   isParticipant,
   jumpAt,
+  nextRoundAt,
   noJumps,
   roundDeadlineMs,
   startRound,
@@ -360,7 +361,7 @@ function returningHello(state: RoomState, info: HelloInfo, nowMs: number): RoomD
       leaderLostAtMs: null,
       leaderTakeoverAtMs: null,
       ...(next.phase === "between" && next.nextRoundAtMs === null
-        ? { nextRoundAtMs: nowMs + ROOM.NEXT_ROUND_MS, leaderActAtMs: nowMs }
+        ? { nextRoundAtMs: nextRoundAt(next, nowMs), leaderActAtMs: nowMs }
         : {}),
     };
   } else if (due && next.hostId !== id) {
@@ -733,7 +734,7 @@ function tickEvent(state: RoomState, deps: RoomDeps): RoomDecision {
 
 function touchLeaderAct(state: RoomState, event: RoomEvent, before: RoomState, nowMs: number): RoomState {
   if (!isLobbyEvent(event.type) || !("player" in event) || event.player !== before.hostId) return state;
-  if (state.phase === "between") return { ...state, leaderActAtMs: nowMs, nextRoundAtMs: nowMs + ROOM.NEXT_ROUND_MS };
+  if (state.phase === "between") return { ...state, leaderActAtMs: nowMs, nextRoundAtMs: nextRoundAt(state, nowMs) };
   if (state.phase === "lobby" || state.phase === "finished") {
     const others = state.players.filter((player) => player.id !== state.hostId && player.connected && player.ready);
     if (others.length > 0) return { ...state, leaderActAtMs: nowMs };
