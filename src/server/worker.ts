@@ -59,7 +59,7 @@ import {
   onCloseTurn,
   onMessageTurn,
   reconcileTurn,
-  standInAfterRound,
+  renewalSocket,
   turnConnection,
   withClose,
   type Turn,
@@ -557,14 +557,12 @@ export class MultiplayerRoom extends DurableObject {
     }
     const reconciled = reconcileTurn(createTurn(nowMs, conns, before), this.#turnHost);
     let turn = reconciled;
-    let handledWs: WebSocket | null = null;
     const today = utcDayOf(nowMs);
     const oldOutsideRound = before.meter.day < today && before.phase !== "round";
     if (op.kind === "message") {
       const step = this.#applyMessage(op, turn, reconciled, oldOutsideRound, nowMs, context);
       if (step.done !== null) return step.done;
       turn = step.turn;
-      handledWs = step.handledWs;
     } else if (op.kind === "close") {
       turn = onCloseTurn(turn, op.ws, op.code, op.reason, this.#turnHost);
     } else if (op.kind === "error") {
@@ -573,17 +571,17 @@ export class MultiplayerRoom extends DurableObject {
       const step = this.#applyAlarm(turn, reconciled, oldOutsideRound, nowMs, tasks);
       if (step.done !== null) return step.done;
       turn = step.turn;
-      handledWs = standInAfterRound(turn);
     }
     if (turn.state.ended) return { kind: "ended", turn, stored: turn.stored, nowMs };
     const isChat = op.kind === "message" && op.arrival.kind === "message" && op.arrival.message.type === "chat";
     const onlyChat = isChat && turn.state === turn.stored;
     const beforeState = turn.state;
+    const renewal = renewalSocket(turn, "ws" in op ? op.ws : null);
     const first = this.#finishTurn(turn, op.kind === "alarm", context, tasks, onlyChat);
     if (first.hardStop) return { kind: "hardStop", turn: first.turn, nowMs };
     turn = first.turn;
-    if (handledWs !== null && turn.state.phase !== "round" && isLow(turn.state, today)) {
-      const renewed = this.#renewLow(turn, handledWs, before, today, tasks);
+    if (renewal !== null && turn.state.phase !== "round" && isLow(turn.state, today)) {
+      const renewed = this.#renewLow(turn, renewal, before, today, tasks);
       if (renewed.hardStop) return { kind: "hardStop", turn: renewed.turn, nowMs };
       turn = renewed.turn;
     }
@@ -598,29 +596,29 @@ export class MultiplayerRoom extends DurableObject {
     oldOutsideRound: boolean,
     nowMs: number,
     context: ListTurnContext,
-  ): { turn: Turn; handledWs: WebSocket; done: null } | { turn: Turn; handledWs: null; done: AppliedTurn } {
+  ): { turn: Turn; done: null } | { turn: Turn; done: AppliedTurn } {
     const conn = connectionOf(turn, op.ws);
     if (conn === null || !conn.open || conn.ended) {
-      return { turn, handledWs: null, done: { kind: "done", settle: true } };
+      return { turn, done: { kind: "done", settle: true } };
     }
     if (op.arrival.kind === "hello" && cameByOldCode(conn.session?.cameBy ?? null, turn.state.code)) {
       const { player } = op.arrival;
       // An old code only tells a player today's code and refuses everyone else: neither writes a row.
       if (turn.state.players.some((one) => one.id === player)) this.#renewRaw(turn, op.ws, nowMs, player);
       else refuseOldCode(conn);
-      return { turn, handledWs: null, done: { kind: "done", settle: false } };
+      return { turn, done: { kind: "done", settle: false } };
     }
     const leaves = op.arrival.kind === "message" && op.arrival.message.type === "leave";
     if (oldOutsideRound && op.arrival.kind !== "hello" && !leaves) {
       this.#renewRaw(turn, op.ws, nowMs);
-      return { turn, handledWs: null, done: { kind: "done", settle: true } };
+      return { turn, done: { kind: "done", settle: true } };
     }
     const result = onMessageTurn(turn, op.ws, op.arrival, this.#turnHost, context.options ?? {});
     if (result.roundStarted && (oldOutsideRound || !coversRound(result.turn.state))) {
       this.#renewRaw(reconciled, op.ws, nowMs);
-      return { turn: result.turn, handledWs: null, done: { kind: "done", settle: true } };
+      return { turn: result.turn, done: { kind: "done", settle: true } };
     }
-    return { turn: result.turn, handledWs: op.ws, done: null };
+    return { turn: result.turn, done: null };
   }
 
   #applyAlarm(
