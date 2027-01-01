@@ -208,11 +208,11 @@ export const rooms: RoomsMessages = {
   },
   result: {
     note: "Endergebnis nach 2 Durchgängen",
-    wins: "Gewinner",
+    wins: "Sieger",
     noWinner: "Niemand ist gesprungen",
     rematch: "Revanche",
     rematchByLeader: "Der Leiter kann eine Revanche starten.",
-    longest: "Weiteste",
+    longest: "Weitester Sprung",
     noJumps: "Keine Sprünge",
   },
   table: {
