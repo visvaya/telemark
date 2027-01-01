@@ -174,17 +174,20 @@
   }
 }
 /*
- * Beside the chat two distances with a fall each leave a name its room only with these sizes; every table of the
- * screen takes them, so a hill's table and the classification under it read as one.
+ * Beside the chat two distances with a fall each leave a name its room only with these sizes. The tables under
+ * headings take them all, so a hill's table and the classification under it read as one.
  */
 @media (min-width: 1280px) {
-  .contest-table.rooms-table {
+  .contest-table.rooms-table.rounds-2,
+  .settings-group .contest-table.rooms-table {
     font-size: 20px;
   }
-  .contest-table.rooms-table th.contest-place {
+  .contest-table.rooms-table.rounds-2 th.contest-place,
+  .settings-group .contest-table.rooms-table th.contest-place {
     width: 6%;
   }
-  .contest-table.rooms-table th.contest-total {
+  .contest-table.rooms-table.rounds-2 th.contest-total,
+  .settings-group .contest-table.rooms-table th.contest-total {
     width: 12%;
   }
 }

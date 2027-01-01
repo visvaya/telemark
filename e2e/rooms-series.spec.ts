@@ -128,6 +128,12 @@ test("a series shows each hill, then the classification and the next hill, and e
   await expect(page.getByText(`${titleOf(1)}, 2 z 3`)).toBeVisible();
   await expect(page.locator(".screen-bar")).toContainText(pl.rooms.series.nextHill);
   await expectFits(page, "the break after a hill");
+  const namesOf = (table: typeof hillTable) =>
+    table
+      .locator("tbody th")
+      .first()
+      .evaluate((cell) => [cell.getBoundingClientRect().left, getComputedStyle(cell).fontSize]);
+  expect(await namesOf(cupTable), "the two tables read as one").toEqual(await namesOf(hillTable));
 
   // The other player jumps the rest alone; the time on the gate runs out for the page player.
   await press(button(page, pl.rooms.series.nextHill), traits);
