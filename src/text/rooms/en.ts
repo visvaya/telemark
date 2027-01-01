@@ -32,7 +32,7 @@ export const rooms: RoomsMessages = {
   },
   list: {
     loading: "Loading the rooms…",
-    empty: "Nobody is playing in a visible room now. You can make your own: others will see it on this list.",
+    empty: "There is no room on the list now. When you make a visible room of your own, others will see it here.",
     emptyOpen: "Make an open room",
     emptyHidden: "Make a hidden room",
     emptyHiddenNote: "for friends, with a link",
@@ -139,7 +139,7 @@ export const rooms: RoomsMessages = {
     no: "No, back",
     leave: "Leave the room?",
     leaveLeader: "Other players are in the room: the next player takes over as leader.",
-    leaveRound: "A contest is running: leaving ends your jump in it.",
+    leaveRound: "The contest is still going on. If you leave, your jumps will disappear from the results.",
     confirmLeave: "Yes, leave",
     stay: "Stay in the room",
   },
@@ -209,6 +209,15 @@ export const rooms: RoomsMessages = {
     rematchByLeader: "The leader can start a rematch.",
     longest: "Longest",
     noJumps: "No jumps",
+  },
+  series: {
+    competition: "Event",
+    choose: "Choose",
+    results: "Hill results",
+    nextHill: "Next hill",
+    nextByItself: "The next hill starts by itself.",
+    fromNextHill: "You jump from the next hill.",
+    endNote: (count) => `Final standings after ${count} events`,
   },
   table: {
     noJump: "No jump",

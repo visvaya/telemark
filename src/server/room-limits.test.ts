@@ -358,14 +358,17 @@ describe("the limits of the room server", () => {
     const gate = Promise.withResolvers<undefined>();
     vi.spyOn(ctx.storage, "setAlarm").mockImplementation(() => gate.promise);
 
-    const settings = room.webSocketMessage(host, JSON.stringify({ type: "settings", hillId: "own-16" }));
+    const settings = room.webSocketMessage(
+      host,
+      JSON.stringify({ type: "settings", hillIds: ["own-16"], doubleCup: false }),
+    );
     const ready = room.webSocketMessage(guest, JSON.stringify({ type: "ready", ready: true }));
     gate.resolve(undefined);
     await Promise.all([settings, ready]);
 
     expect(host.closeCalls.at(-1)?.code).toBe(ROOM_CLOSE_CODES.renew);
     expect(stored(ctx)).toMatchObject({
-      hillId: "own-16",
+      hillIds: ["own-16"],
       players: [
         { name: "Ala", connected: false },
         { name: "Ola", ready: true },

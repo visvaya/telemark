@@ -524,7 +524,7 @@ async function checkConcurrent(origin, code, hello, host) {
   });
   one.send(helloOf(randomBytes(32).toString("base64url"), "Jan"));
   two.send(helloOf(randomBytes(32).toString("base64url"), "Iza"));
-  host.send({ type: "settings", hillId: "own-16" });
+  host.send({ type: "settings", hillIds: ["own-16"], doubleCup: false });
   await host.waitFor(
     (message) =>
       message.type === "room" &&
@@ -557,7 +557,7 @@ async function checkEightAtOnce(origin, code, hello) {
 
 async function checkUnknownHill(host) {
   const from = host.cursor();
-  host.send({ type: "settings", hillId: "x".repeat(64) });
+  host.send({ type: "settings", hillIds: ["x".repeat(64)], doubleCup: false });
   const answer = await host.waitFor((message) => message.type === "refused" || message.type === "room", from);
   if (answer.type !== "refused" || answer.reason !== "badHill") {
     throw problem("an unknown hill was not refused with badHill");

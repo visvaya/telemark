@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { SettleAnswer, SettleWant } from "../multiplayer/room-list";
 import { ROOM } from "../multiplayer/room-rules";
+import { hillOfRound, scheduleOf } from "../multiplayer/room-schedule";
 import { ROOM_NETWORK_HEADER } from "./room-api";
 import { RoomList } from "./room-list-object";
 import {
@@ -293,7 +294,14 @@ async function sendMessage(history: History): Promise<boolean> {
   const shortId = `p${1 + history.rand(16)}`;
   const choices: { readonly text: string; readonly chat: boolean }[] = [
     { text: JSON.stringify({ type: "ready", ready: history.rand(2) === 0 }), chat: false },
-    { text: JSON.stringify({ type: "settings", hillId: HILLS[history.rand(HILLS.length)] ?? "own-16" }), chat: false },
+    {
+      text: JSON.stringify({
+        type: "settings",
+        hillIds: HILLS.slice(history.rand(HILLS.length)),
+        doubleCup: history.rand(2) === 0,
+      }),
+      chat: false,
+    },
     { text: JSON.stringify({ type: "start" }), chat: false },
     { text: JSON.stringify({ type: "rematch" }), chat: false },
     {
@@ -400,12 +408,14 @@ function expectedRowOf(state: Record<string, unknown>): Record<string, unknown> 
   const players = Array.isArray(state["players"]) ? state["players"] : [];
   const hostId = state["hostId"];
   const host = players.find((player): player is Record<string, unknown> => isRecord(player) && player["id"] === hostId);
+  const series = { hillIds: [state["hillIds"]].flat().map(String), doubleCup: state["doubleCup"] === true };
   return {
     id: state["id"],
     access: state["access"],
     name: state["name"],
     hostName: isRecord(host) ? host["name"] : null,
-    hillId: state["hillId"],
+    hillId: hillOfRound(series, Number(state["round"])),
+    hillCount: scheduleOf(series).length,
     players: players.length,
     connected: players.filter((player) => isRecord(player) && player["connected"] === true).length,
     places: state["places"],
@@ -422,6 +432,7 @@ const projectRow = (row: Record<string, unknown>) => ({
   name: row["name"],
   hostName: row["hostName"],
   hillId: row["hillId"],
+  hillCount: row["hillCount"],
   players: row["players"],
   connected: row["connected"],
   places: row["places"],

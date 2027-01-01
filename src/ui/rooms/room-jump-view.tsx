@@ -59,6 +59,9 @@ function keepInPlace(plate: HTMLElement | null) {
   };
 }
 
+/** The last seconds to start, which the plate shows brighter. */
+const LAST_SECONDS = 10;
+
 /** False until the screen has been painted once: what a status says must come after the status itself. */
 function useAfterPaint(): boolean {
   const [painted, setPainted] = useState(false);
@@ -86,28 +89,39 @@ function useGateTime(
 }
 
 /**
- * The small plate over the picture of a room jump: the time to start while on the gate, then up to three others, by
- * name and what they do. The time takes the place of one of them when they do not all fit, so the plate never grows
- * over the picture or the touch zones.
+ * The small plate over the picture of a room jump: while on the gate the time to start and, among several
+ * competitions, which one this is; then up to three others, by name and what they do. Each line of the gate takes
+ * the place of one of them when they do not all fit, so the plate never grows over the picture or the touch zones.
  */
 export function LivePlate({
   rows,
   halfMetres,
   link,
   lastStartMs,
+  competition,
 }: {
   rows: readonly LivePlateRow[];
   halfMetres: boolean;
   link: Pick<RoomLink, "serverNowMs">;
   lastStartMs: number | null;
+  /** Which competition of how many this is, or null in a room of one. */
+  competition: string | null;
 }) {
   const { left, words } = useGateTime(link, lastStartMs);
-  const shown = rows.slice(0, left !== null && rows.length > 3 ? 2 : 3);
+  const where = left === null || competition === null ? null : competition;
+  const gateRows = (left === null ? 0 : 1) + (where === null ? 0 : 1);
+  const shown = rows.length <= Math.min(3, 4 - gateRows) ? rows : rows.slice(0, 3 - gateRows);
   const rest = rows.length - shown.length;
   const plate = (
     <ul className="live-plate" aria-hidden="true" ref={keepInPlace}>
-      {left !== null && (
+      {where !== null && (
         <li className="live-plate-row live-plate-time">
+          <span className="live-plate-name">{ROOMS_TEXT.series.competition}</span>
+          <span className="live-plate-state">{where}</span>
+        </li>
+      )}
+      {left !== null && (
+        <li className={`live-plate-row live-plate-time${left <= LAST_SECONDS ? " live-plate-last" : ""}`}>
           <span className="live-plate-name">{ROOMS_TEXT.jump.timeToStart}</span>
           <span className="live-plate-state">{ROOMS_TEXT.countdown.seconds(left)}</span>
         </li>
@@ -135,7 +149,9 @@ export function LivePlate({
     <>
       {(left !== null || shown.length > 0) && plate}
       <p className="sr-only" role="status">
-        {words}
+        {where === null || words === ""
+          ? words
+          : `${ROOMS_TEXT.series.competition} ${where}${UI_TEXT.punctuation.list}${words}`}
       </p>
     </>
   );

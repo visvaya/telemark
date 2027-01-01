@@ -194,11 +194,14 @@ import { isReportSenderFile } from "./error-reports.mjs";
 // Measured on 2027-01-01 at 228602 bytes of JavaScript, 257953 of the compatibility bundle, 2128 of the shared device
 // entry and 876 of its stylesheet, the screens of taking turns being part of the individual competition; these four
 // budgets lowered to match.
+// Measured on 2027-01-01 at 25618 bytes of the rooms entry with the screens of a room that jumps several hills: the
+// choice of hills, each hill's table with the classification and the end of the series; its budget raised in the
+// same way.
 export const DIST_BUDGETS = {
   JS_GZIP_BUDGET_BYTES: 228_800,
   COMPAT_JS_GZIP_BUDGET_BYTES: 258_200,
   LANGUAGE_GZIP_BUDGET_BYTES: 20_200,
-  ROOMS_ENTRY_GZIP_BUDGET_BYTES: 24_100,
+  ROOMS_ENTRY_GZIP_BUDGET_BYTES: 25_700,
   SHARED_DEVICE_ENTRY_GZIP_BUDGET_BYTES: 2_300,
   ROOMS_CSS_GZIP_BUDGET_BYTES: 3_100,
   SHARED_DEVICE_CSS_GZIP_BUDGET_BYTES: 1_000,
@@ -219,7 +222,7 @@ export const DIST_BUDGETS = {
   // What a first visit transfers until the game is stored for playing without a network. The browser test of the
   // first visit (e2e/first-visit.spec.ts) holds the bytes it counts on the wire to this same limit; how the limit
   // came about is written there.
-  FIRST_VISIT_BUDGET_BYTES: 575_700,
+  FIRST_VISIT_BUDGET_BYTES: 578_500,
 };
 
 // The workflow's build is about 100 bytes larger than a local one, most of it the address for error reports, which

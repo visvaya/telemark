@@ -32,7 +32,7 @@ export const rooms: RoomsMessages = {
   },
   list: {
     loading: "Ladataan huonelistaa…",
-    empty: "Kukaan ei pelaa näkyvässä huoneessa juuri nyt. Voit perustaa oman: muut näkevät sen tällä listalla.",
+    empty: "Listalla ei ole nyt yhtään huonetta. Kun perustat näkyvän huoneen, muut näkevät sen täällä.",
     emptyOpen: "Perusta avoin huone",
     emptyHidden: "Perusta piilotettu huone",
     emptyHiddenNote: "ystäville, linkin kanssa",
@@ -139,7 +139,7 @@ export const rooms: RoomsMessages = {
     no: "Ei, takaisin",
     leave: "Pois­tu­taan­ko huoneesta?",
     leaveLeader: "Huoneessa on muita pelaajia: seuraava saa johdon.",
-    leaveRound: "Kilpailu on käynnissä: poistuminen päättää hyppysi siinä.",
+    leaveRound: "Kilpailu on vielä kesken. Jos poistut, hyppysi katoavat tuloksista.",
     confirmLeave: "Kyllä, poistu",
     stay: "Jää huoneeseen",
   },
@@ -209,6 +209,15 @@ export const rooms: RoomsMessages = {
     rematchByLeader: "Johtaja voi aloittaa uusinnan.",
     longest: "Pisin",
     noJumps: "Ei hyppyjä",
+  },
+  series: {
+    competition: "Kilpailu",
+    choose: "Valitse",
+    results: "Mäen tulokset",
+    nextHill: "Seuraava mäki",
+    nextByItself: "Seuraava mäki alkaa itsestään.",
+    fromNextHill: "Hyppäät seuraavasta mäestä alkaen.",
+    endNote: (count) => `Lopputilanne ${count} kilpailun jälkeen`,
   },
   table: {
     noJump: "Ei hyppyä",

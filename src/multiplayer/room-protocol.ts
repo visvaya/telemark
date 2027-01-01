@@ -3,6 +3,7 @@ import { isPlayerKey } from "../challenge/protocol";
 import { isHillId } from "../game/competition";
 import { field } from "../game/field";
 import { ROOM, ROOM_ACCESS, readRoomCode, type RoomAccess } from "./room-rules";
+import { roundsInAll } from "./room-schedule";
 
 /**
  * Why the server did not do what the game asked.
@@ -60,7 +61,8 @@ export interface ReadyMessage {
 
 export interface SettingsMessage {
   type: "settings";
-  hillId: string;
+  hillIds: readonly string[];
+  doubleCup: boolean;
 }
 
 export interface StartMessage {
@@ -183,10 +185,18 @@ export interface RoomPlayerView {
   /** The first round the player takes part in. */
   joinsFromRound: number;
   phase: FlightPhase | null;
+  /** The jumps of the hill being jumped or just over, one for each of its rounds. */
   scores: readonly (RoomScoreView | null)[];
+  /** The sum of those jumps. */
   totalPoints: number;
-  /** The shared place among those who took part; null for somebody who took part in no round. */
+  /** The shared place on that hill among those who took part; null for somebody who took part in no round. */
   place: number | null;
+  /** The cup points of all finished hills. */
+  cupPoints: number;
+  /** The shared place in the cup; null before a player has a place on a finished hill. */
+  cupPlace: number | null;
+  /** The cup points of the last finished hill. */
+  lastCupPoints: number;
   own: boolean;
   /** Whether the leader has silenced this player. */
   silenced: boolean;
@@ -204,7 +214,12 @@ export interface RoomView {
   /** The random id under which the room is listed; null while it is hidden. */
   listId: string | null;
   phase: RoomPhase;
+  /** The round running or last run, counted through all hills; 0 in the lobby. */
   round: number;
+  /** The ticked hills, in the order of the hill list. */
+  hillIds: readonly string[];
+  doubleCup: boolean;
+  /** The hill of that round; the first in the lobby. */
   hillId: string;
   hostId: string | null;
   /** While the leader's connection is lost and not yet taken over: when the next player leads. */
@@ -271,7 +286,7 @@ const isString = (v: unknown): v is string => typeof v === "string";
 const isBoolean = (v: unknown): v is boolean => typeof v === "boolean";
 const isFiniteNumber = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
 const isInteger = (v: unknown): v is number => typeof v === "number" && Number.isSafeInteger(v);
-const isRound = (v: unknown): v is number => isInteger(v) && v >= 1 && v <= ROOM.ROUND_COUNT;
+const isRound = (v: unknown): v is number => isInteger(v) && v >= 1;
 const isTime = (v: unknown): v is number => isFiniteNumber(v);
 const isOneOf = <T extends string>(items: readonly T[], v: unknown): v is T =>
   typeof v === "string" && items.some((item) => item === v);
@@ -304,10 +319,13 @@ function parseReadyMessage(message: object): ReadyMessage | null {
   return isBoolean(ready) ? { type: "ready", ready } : null;
 }
 
+const hillIdOf = (v: unknown): string | null => (isHillId(v) ? v : null);
+
 function parseSettingsMessage(message: object): SettingsMessage | null {
-  if (!onlyKeys(message, ["type", "hillId"])) return null;
-  const hillId = field(message, "hillId");
-  return isHillId(hillId) ? { type: "settings", hillId } : null;
+  if (!onlyKeys(message, ["type", "hillIds", "doubleCup"])) return null;
+  const hillIds = parseAll(field(message, "hillIds"), hillIdOf);
+  const doubleCup = field(message, "doubleCup");
+  return hillIds !== null && isBoolean(doubleCup) ? { type: "settings", hillIds, doubleCup } : null;
 }
 
 function parsePhaseMessage(message: object): PhaseMessage | null {
@@ -427,6 +445,9 @@ const PLAYER_VIEW_KEYS = [
   "scores",
   "totalPoints",
   "place",
+  "cupPoints",
+  "cupPlace",
+  "lastCupPoints",
   "own",
   "silenced",
 ] as const;
@@ -439,6 +460,8 @@ const VIEW_KEYS = [
   "listId",
   "phase",
   "round",
+  "hillIds",
+  "doubleCup",
   "hillId",
   "hostId",
   "leaderUntilMs",
@@ -464,7 +487,23 @@ function scoreOf(v: unknown): RoomScoreView | null {
   return { distanceM, points, fell };
 }
 
-function playerViewOf(v: unknown): RoomPlayerView | null {
+interface ViewCup {
+  cupPoints: number;
+  cupPlace: number | null;
+  lastCupPoints: number;
+}
+
+const isPlace = (v: unknown): v is number | null => v === null || (isInteger(v) && v >= 1);
+
+function viewCupOf(player: object): ViewCup | null {
+  const cupPoints = field(player, "cupPoints");
+  const cupPlace = field(player, "cupPlace");
+  const lastCupPoints = field(player, "lastCupPoints");
+  if (!isVersion(cupPoints) || !isPlace(cupPlace) || !isVersion(lastCupPoints)) return null;
+  return { cupPoints, cupPlace, lastCupPoints };
+}
+
+function playerViewOf(v: unknown, rounds: number): RoomPlayerView | null {
   const player = objectOf(v);
   if (player === null || !hasKeys(player, PLAYER_VIEW_KEYS)) return null;
   const id = field(player, "id");
@@ -483,7 +522,7 @@ function playerViewOf(v: unknown): RoomPlayerView | null {
   if (!isString(id) || id === "" || !isString(name) || !isInteger(number) || number < 1) return null;
   if (!isBoolean(host) || !isBoolean(ready) || !isBoolean(connected) || !isBoolean(own)) return null;
   if (!isBoolean(silenced)) return null;
-  if (!isInteger(joinsFromRound) || joinsFromRound < 1 || joinsFromRound > ROOM.ROUND_COUNT + 1) return null;
+  if (!isInteger(joinsFromRound) || joinsFromRound < 1 || joinsFromRound > rounds + 1) return null;
   if (phase !== null && !isOneOf(FLIGHT_PHASES, phase)) return null;
   if (!Array.isArray(scores) || scores.length !== ROOM.ROUND_COUNT) return null;
   const parsedScores: (RoomScoreView | null)[] = [];
@@ -496,7 +535,8 @@ function playerViewOf(v: unknown): RoomPlayerView | null {
     if (score === null) return null;
     parsedScores.push(score);
   }
-  if (!isFiniteNumber(totalPoints) || (place !== null && (!isInteger(place) || place < 1))) return null;
+  const cup = viewCupOf(player);
+  if (!isFiniteNumber(totalPoints) || !isPlace(place) || cup === null) return null;
   return {
     id,
     name,
@@ -509,6 +549,7 @@ function playerViewOf(v: unknown): RoomPlayerView | null {
     scores: parsedScores,
     totalPoints,
     place,
+    ...cup,
     own,
     silenced,
   };
@@ -561,6 +602,8 @@ function viewIdentityOf(view: object): ViewIdentity | null {
 interface ViewProgress {
   phase: RoomPhase;
   round: number;
+  hillIds: readonly string[];
+  doubleCup: boolean;
   hillId: string;
   seed: number | null;
   starts: number | null;
@@ -572,17 +615,21 @@ interface ViewProgress {
 function viewProgressOf(view: object): ViewProgress | null {
   const phase = field(view, "phase");
   const round = field(view, "round");
+  const hillIds = parseAll(field(view, "hillIds"), hillIdOf);
+  const doubleCup = field(view, "doubleCup");
   const hillId = field(view, "hillId");
   const seed = field(view, "seed");
   const starts = field(view, "roundStartsAtMs");
   const ends = field(view, "roundEndsAtMs");
   const nowMs = field(view, "nowMs");
   const ended = field(view, "ended");
-  if (!isOneOf(ROOM_PHASES, phase) || !isInteger(round) || round < 0 || round > ROOM.ROUND_COUNT) return null;
+  if (hillIds === null || hillIds.length === 0 || !isBoolean(doubleCup)) return null;
+  const rounds = roundsInAll({ hillIds, doubleCup });
+  if (!isOneOf(ROOM_PHASES, phase) || !isInteger(round) || round < 0 || round > rounds) return null;
   if (!isHillId(hillId) || (seed !== null && !isInteger(seed))) return null;
   if ((starts !== null && !isTime(starts)) || (ends !== null && !isTime(ends))) return null;
   if (!isTime(nowMs) || !isBoolean(ended)) return null;
-  return { phase, round, hillId, seed, starts, ends, nowMs, ended };
+  return { phase, round, hillIds, doubleCup, hillId, seed, starts, ends, nowMs, ended };
 }
 
 interface ViewLeadership {
@@ -612,7 +659,8 @@ function viewOf(v: unknown): RoomView | null {
   if (leadership === null) return null;
   const banned = parseAll(field(view, "banned"), bannedViewOf);
   if (banned === null) return null;
-  const players = parseAll(field(view, "players"), playerViewOf);
+  const rounds = roundsInAll(progress);
+  const players = parseAll(field(view, "players"), (player) => playerViewOf(player, rounds));
   if (players === null) return null;
   return {
     code: identity.code,
@@ -623,6 +671,8 @@ function viewOf(v: unknown): RoomView | null {
     listId: identity.listId,
     phase: progress.phase,
     round: progress.round,
+    hillIds: progress.hillIds,
+    doubleCup: progress.doubleCup,
     hillId: progress.hillId,
     hostId: leadership.hostId,
     leaderUntilMs: leadership.leaderUntilMs,

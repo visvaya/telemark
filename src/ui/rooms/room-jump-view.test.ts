@@ -7,7 +7,13 @@ describe("the plate of the others", () => {
   const rows = [{ id: "ola", name: "Ola", number: 1, state: "distance" as const, distanceM: 95, fell: false }];
   const drawn = (halfMetres: boolean) =>
     renderToStaticMarkup(
-      createElement(LivePlate, { rows, halfMetres, link: { serverNowMs: (now: number) => now }, lastStartMs: null }),
+      createElement(LivePlate, {
+        rows,
+        halfMetres,
+        link: { serverNowMs: (now: number) => now },
+        lastStartMs: null,
+        competition: null,
+      }),
     );
 
   it("writes a distance with both decimals, or with one as DSJ2 does with its setting", () => {

@@ -32,7 +32,7 @@ export const rooms: RoomsMessages = {
   },
   list: {
     loading: "Nalagam seznam sob…",
-    empty: "Zdaj v vidni sobi ne igra nihče. Lahko ustvariš svojo: drugi jo bodo videli na tem seznamu.",
+    empty: "Na seznamu zdaj ni nobene sobe. Ko ustvariš vidno sobo, jo bodo drugi videli tukaj.",
     emptyOpen: "Ustvari odprto sobo",
     emptyHidden: "Ustvari skrito sobo",
     emptyHiddenNote: "za prijatelje, s povezavo",
@@ -139,7 +139,7 @@ export const rooms: RoomsMessages = {
     no: "Ne, nazaj",
     leave: "Zapustiti sobo?",
     leaveLeader: "V sobi so drugi igralci: vodenje prevzame naslednji.",
-    leaveRound: "Tekmovanje poteka: z izstopom se tvoj skok v njem konča.",
+    leaveRound: "Tekmovanje še traja. Če odideš, tvoji skoki izginejo iz izidov.",
     confirmLeave: "Da, izstopi",
     stay: "Ostani v sobi",
   },
@@ -210,6 +210,15 @@ export const rooms: RoomsMessages = {
     rematchByLeader: "Vodja lahko začne ponovitev.",
     longest: "Najdaljši",
     noJumps: "Brez skokov",
+  },
+  series: {
+    competition: "Tekma",
+    choose: "Izberi",
+    results: "Izidi skakalnice",
+    nextHill: "Naslednja skakalnica",
+    nextByItself: "Naslednja skakalnica se začne sama.",
+    fromNextHill: "Skačeš od naslednje skakalnice.",
+    endNote: (count) => `Končni vrstni red po ${count} tekmah`,
   },
   table: {
     noJump: "Brez skoka",

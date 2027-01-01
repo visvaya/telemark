@@ -32,8 +32,7 @@ export const rooms: RoomsMessages = {
   },
   list: {
     loading: "Raumliste wird geladen…",
-    empty:
-      "Gerade spielt niemand in einem sichtbaren Raum. Du kannst deinen eröffnen: Andere sehen ihn in dieser Liste.",
+    empty: "Gerade steht kein Raum in der Liste. Wenn du einen sichtbaren Raum eröffnest, sehen ihn andere hier.",
     emptyOpen: "Offenen Raum eröffnen",
     emptyHidden: "Versteckten Raum eröffnen",
     emptyHiddenNote: "für Freunde, mit Link",
@@ -142,7 +141,7 @@ export const rooms: RoomsMessages = {
     no: "Nein, zurück",
     leave: "Raum verlassen?",
     leaveLeader: "Andere Spieler sind im Raum: Der Nächste übernimmt die Leitung.",
-    leaveRound: "Ein Wettkampf läuft: Verlassen beendet deinen Sprung darin.",
+    leaveRound: "Der Wettkampf läuft noch. Wenn du gehst, verschwinden deine Sprünge aus den Ergebnissen.",
     confirmLeave: "Ja, verlassen",
     stay: "Im Raum bleiben",
   },
@@ -212,6 +211,15 @@ export const rooms: RoomsMessages = {
     rematchByLeader: "Der Leiter kann eine Revanche starten.",
     longest: "Weitester Sprung",
     noJumps: "Keine Sprünge",
+  },
+  series: {
+    competition: "Springen",
+    choose: "Auswählen",
+    results: "Ergebnisse der Schanze",
+    nextHill: "Nächste Schanze",
+    nextByItself: "Die nächste Schanze beginnt von selbst.",
+    fromNextHill: "Du springst ab der nächsten Schanze.",
+    endNote: (count) => `Gesamtwertung nach ${count} Springen`,
   },
   table: {
     noJump: "Kein Sprung",

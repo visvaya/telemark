@@ -40,8 +40,8 @@ challenge is the first online part of the game, and players can also jump togeth
   a table.
 - Playable by up to eight people on one device: in the individual competition of two or more players the device is
   handed over before each jump, and a competition on one hill ends with its result and a rematch.
-- Playable together in multiplayer rooms: eight places by default, up to sixteen players, two rounds, open, closed
-  or hidden rooms, and a chat with the leader's tools.
+- Playable together in multiplayer rooms: eight places by default, up to sixteen players, two rounds on one hill or
+  on each of several hills with a cup classification, open, closed or hidden rooms, and a chat with the leader's tools.
 - Every published change of the game gets a version number, shown in the game and listed under the
   repository's releases.
 

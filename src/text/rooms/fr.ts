@@ -34,7 +34,7 @@ export const rooms: RoomsMessages = {
   list: {
     loading: "Chargement de la liste des salons…",
     empty:
-      "Personne ne joue dans un salon visible en ce moment. Tu peux créer le tien : les autres le verront dans cette liste.",
+      "Il n’y a aucun salon dans la liste pour le moment. Quand tu crées un salon visible, les autres le voient ici.",
     emptyOpen: "Créer un salon ouvert",
     emptyHidden: "Créer un salon caché",
     emptyHiddenNote: "pour des amis, avec un lien",
@@ -141,7 +141,7 @@ export const rooms: RoomsMessages = {
     no: "Non, retour",
     leave: "Quitter le salon ?",
     leaveLeader: "D’autres joueurs sont dans le salon : le suivant prend la direction.",
-    leaveRound: "Un concours est en cours : le quitter met fin à ton saut.",
+    leaveRound: "Le concours n’est pas fini. Si tu pars, tes sauts disparaissent des résultats.",
     confirmLeave: "Oui, quitter",
     stay: "Rester dans le salon",
   },
@@ -212,6 +212,15 @@ export const rooms: RoomsMessages = {
     rematchByLeader: "Le meneur peut lancer une revanche.",
     longest: "Plus long",
     noJumps: "Aucun saut",
+  },
+  series: {
+    competition: "Concours",
+    choose: "Choisir",
+    results: "Résultats du tremplin",
+    nextHill: "Tremplin suivant",
+    nextByItself: "Le tremplin suivant commence tout seul.",
+    fromNextHill: "Tu sautes à partir du tremplin suivant.",
+    endNote: (count) => `Classement final après ${count} concours`,
   },
   table: {
     noJump: "Pas de saut",

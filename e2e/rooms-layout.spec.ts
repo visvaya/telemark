@@ -262,7 +262,17 @@ function listed(
   hostName: string,
   players: number,
 ): ListedRoomView {
-  return { id: id.repeat(32), access, name, hostName, players, places: 8, hillId: "own-3", state: "waiting" };
+  return {
+    id: id.repeat(32),
+    access,
+    name,
+    hostName,
+    players,
+    places: 8,
+    hillId: "own-3",
+    hillCount: 1,
+    state: "waiting",
+  };
 }
 
 const LISTED: ListedRoomView[] = [

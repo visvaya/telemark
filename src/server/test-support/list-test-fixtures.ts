@@ -19,6 +19,7 @@ export const listedRowAt = (id: string, at: number) => ({
   name: "R",
   hostName: "H",
   hillId: "own-15",
+  hillCount: 1,
   players: 1,
   connected: 1,
   places: 8,

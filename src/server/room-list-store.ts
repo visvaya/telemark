@@ -23,7 +23,10 @@ function isClaim(v: unknown): boolean {
   );
 }
 
-function isListed(v: unknown): v is ListedRoom {
+/** A row as stored: one written before rooms had several hills carries no number of them. */
+type StoredRow = Omit<ListedRoom, "hillCount"> & { hillCount?: number };
+
+function isListed(v: unknown): v is StoredRow {
   return (
     isObject(v) &&
     isText(v["id"]) &&
@@ -31,6 +34,7 @@ function isListed(v: unknown): v is ListedRoom {
     (v["name"] === null || isText(v["name"])) &&
     (v["hostName"] === null || isText(v["hostName"])) &&
     isText(v["hillId"]) &&
+    (v["hillCount"] === undefined || isNumber(v["hillCount"])) &&
     isNumber(v["players"]) &&
     isNumber(v["connected"]) &&
     isNumber(v["places"]) &&
@@ -59,7 +63,7 @@ function parseList(text: string): ListData | null {
     return {
       schemaVersion: LIST_SCHEMA_VERSION,
       codes: codes as ListData["codes"],
-      listed,
+      listed: listed.map((row) => ({ ...row, hillCount: row.hillCount ?? 1 })),
     };
   } catch {
     return null;

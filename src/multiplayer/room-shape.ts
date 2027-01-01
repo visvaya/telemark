@@ -32,7 +32,9 @@ function isPlayer(v: unknown): boolean {
     isNumber(v["joinsFromRound"]) &&
     (v["network"] === null || isText(v["network"])) &&
     Array.isArray(jumps) &&
-    jumps.every((jump) => jump === null || isJump(jump))
+    jumps.every((jump) => jump === null || isJump(jump)) &&
+    Array.isArray(v["hillPlaces"]) &&
+    v["hillPlaces"].every((place) => place === null || isNumber(place))
   );
 }
 
@@ -66,7 +68,10 @@ const isHeader = (v: Record<string, unknown>): boolean =>
   isNumber(v["createdAtMs"]) &&
   ROOM_PHASES.some((phase) => phase === v["phase"]) &&
   typeof v["ended"] === "boolean" &&
-  isText(v["hillId"]) &&
+  Array.isArray(v["hillIds"]) &&
+  v["hillIds"].length > 0 &&
+  v["hillIds"].every(isText) &&
+  typeof v["doubleCup"] === "boolean" &&
   (v["hostId"] === null || isText(v["hostId"]));
 
 const isLeadership = (v: Record<string, unknown>): boolean =>

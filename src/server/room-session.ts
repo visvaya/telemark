@@ -301,7 +301,7 @@ function roomEventOf(message: JoinedMessage, player: string, from: PlayerPhase, 
     case "ready":
       return { type: "ready", player, ready: message.ready };
     case "settings":
-      return { type: "settings", player, hillId: message.hillId };
+      return { type: "settings", player, hillIds: message.hillIds, doubleCup: message.doubleCup };
     case "start":
       return { type: "start", player };
     case "phase":

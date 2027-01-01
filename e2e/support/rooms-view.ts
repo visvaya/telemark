@@ -1,5 +1,7 @@
 import { countedPoints } from "../../src/game/competition";
 import type { RoomView, RoomScoreView } from "../../src/multiplayer/room-protocol";
+import { hillOfRound } from "../../src/multiplayer/room-schedule";
+import { cupStandingsOf } from "../../src/multiplayer/room-standings";
 import type { RoomAccess } from "../../src/multiplayer/room-rules";
 
 /** A player of a fake room, as the view of the room needs them. */
@@ -13,6 +15,8 @@ export interface ViewPlayer {
   readonly phase: "gate" | "flying";
   readonly joinsFromRound: number;
   readonly scores: readonly (RoomScoreView | null)[];
+  /** The place on each finished hill; none before the first. */
+  readonly hillPlaces?: readonly (number | null)[];
 }
 
 /** A fake room, as the view of the room needs it. */
@@ -25,7 +29,8 @@ export interface ViewRoom<P extends ViewPlayer = ViewPlayer> {
   readonly chatOn: boolean;
   readonly phase: RoomView["phase"];
   readonly round: number;
-  readonly hillId: string;
+  readonly hillIds: readonly string[];
+  readonly doubleCup: boolean;
   readonly hostId: string | null;
   readonly nextRoundAtMs: number | null;
   readonly banned: readonly { readonly id: string; readonly name: string }[];
@@ -57,7 +62,8 @@ export function viewOfRoom<P extends ViewPlayer>(
     .filter((row) => row.tookPart)
     .map((row) => row.total)
     .toSorted((a, b) => b - a);
-  const players = ranked.map(({ player, total, tookPart }) => ({
+  const cup = cupStandingsOf(room.players.map((player) => ({ hillPlaces: [...(player.hillPlaces ?? [])] })));
+  const players = ranked.map(({ player, index, total, tookPart }) => ({
     id: player.id,
     name: player.name,
     number: numberOf(player),
@@ -68,7 +74,10 @@ export function viewOfRoom<P extends ViewPlayer>(
     phase: inRound && player.joinsFromRound <= room.round ? player.phase : null,
     scores: [player.scores[0] ?? null, player.scores[1] ?? null],
     totalPoints: total / 100,
-    place: tookPart ? totals.indexOf(total) + 1 : null,
+    place: tookPart && player.scores.some((score) => score !== null) ? totals.indexOf(total) + 1 : null,
+    cupPoints: cup[index]?.cupPoints ?? 0,
+    cupPlace: cup[index]?.cupPlace ?? null,
+    lastCupPoints: cup[index]?.lastCupPoints ?? 0,
     own: player.id === viewerId,
     silenced: player.silenced,
   }));
@@ -81,7 +90,9 @@ export function viewOfRoom<P extends ViewPlayer>(
     listId: room.access === "hidden" ? null : room.id,
     phase: room.phase,
     round: room.round,
-    hillId: room.hillId,
+    hillIds: room.hillIds,
+    doubleCup: room.doubleCup,
+    hillId: hillOfRound(room, room.round),
     hostId: room.hostId,
     leaderUntilMs: null,
     nextRoundAtMs: room.phase === "between" ? room.nextRoundAtMs : null,

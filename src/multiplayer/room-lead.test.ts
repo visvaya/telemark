@@ -87,7 +87,9 @@ describe("who leads", () => {
       state = act(state, { type: "disconnect", player: host }, at).state;
       state = act(state, helloEvent(keyOf(1), "Ala"), at + 29_000).state;
       expect(state.hostId).toBe(host);
-      expect(act(state, { type: "settings", player: second, hillId: "own-16" }, at + 29_001).refused).toBe("notHost");
+      expect(
+        act(state, { type: "settings", player: second, hillIds: ["own-16"], doubleCup: false }, at + 29_001).refused,
+      ).toBe("notHost");
     }
     state = act(state, { type: "disconnect", player: host }, T0 + 700_000).state;
     state = act(state, { type: "tick" }, T0 + 700_000 + ROOM.LEADER_TAKEOVER_MS).state;
@@ -155,6 +157,15 @@ describe("who leads", () => {
     expect(act(state, { type: "tick" }, T0 + 1000 + ROOM.LEADER_PASS_MS).state.hostId).toBe(host);
     const passed = act(state, { type: "tick" }, T0 + 30_000 + ROOM.LEADER_PASS_MS).state;
     expect(passed.hostId).toBe(second);
+  });
+
+  it("counts the room's own choice sent again by the leader as an act, which keeps the lead", () => {
+    let state = invited(["Ala", "Ola"]);
+    state = act(state, { type: "ready", player: second, ready: true }, T0 + 1000).state;
+    const { hillIds, doubleCup } = state;
+    state = act(state, { type: "settings", player: host, hillIds, doubleCup }, T0 + 30_000).state;
+    expect([state.hillIds, state.doubleCup]).toEqual([hillIds, doubleCup]);
+    expect(act(state, { type: "tick" }, T0 + 1000 + ROOM.LEADER_PASS_MS).state.hostId).toBe(host);
   });
 
   it("lets ready work after the end and passes an idle leader's lead then", () => {

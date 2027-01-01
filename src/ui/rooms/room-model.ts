@@ -2,6 +2,7 @@ import { OWN_HILLS, shownHillName } from "../../game/hill-choice";
 import type { RoomConnectionState } from "../../multiplayer/room-connection";
 import type { RoomPlayerView, RoomPhase, RoomView } from "../../multiplayer/room-protocol";
 import type { RoomAccess } from "../../multiplayer/room-rules";
+import { hillIndexOf, isLastRoundOfHill, scheduleOf } from "../../multiplayer/room-schedule";
 import { ROOMS_TEXT, UI_TEXT } from "../../text/ui-text";
 import { numberedName } from "./names";
 const S = () => ROOMS_TEXT.state;
@@ -16,9 +17,47 @@ export function hillLabelOf(hillId: string): string {
   return hill === undefined ? hillId : UI_TEXT.hillLabel(shownHillName(hill), hill.kPointM);
 }
 
-/** The own hills a room may use, as the leader chooses between them. */
-export const ownHillChoices = (): readonly { readonly id: string; readonly label: string }[] =>
-  OWN_HILLS.map((hill) => ({ id: hill.id, label: UI_TEXT.hillLabel(shownHillName(hill), hill.kPointM) }));
+/** How many competitions the room's hills make: twice as many as the hills in a double series. */
+export const competitionsOf = (view: RoomView): number => scheduleOf(view).length;
+
+/** The hill of a competition of the schedule, with which of how many it is when there are several. */
+function competitionHillTitle(schedule: readonly string[], index: number): string {
+  const label = hillLabelOf(schedule[index] ?? "");
+  if (schedule.length <= 1) return label;
+  const title = UI_TEXT.screenBar.nextEvent(label, index + 1, schedule.length);
+  // "2 of 3" goes to the next line as one piece, not with its last number left alone.
+  const counter = UI_TEXT.screenBar.event(index + 1, schedule.length);
+  return title.replace(counter, counter.replaceAll(" ", String.fromCodePoint(160)));
+}
+
+/** The hill of the shown round, as the screens after a jump name it. */
+export const seriesHillTitleOf = (view: RoomView): string =>
+  competitionHillTitle(scheduleOf(view), hillIndexOf(view.round));
+
+/** The hill that comes after this break, or null when the break is between the rounds of one hill. */
+export const nextHillTitleOf = (view: RoomView): string | null =>
+  view.phase === "between" && isLastRoundOfHill(view.round)
+    ? competitionHillTitle(scheduleOf(view), hillIndexOf(view.round) + 1)
+    : null;
+
+/** "3 of 5" for the hill of the shown round, or null in a room of one competition. */
+export function competitionNumberOf(view: RoomView): string | null {
+  const total = competitionsOf(view);
+  return total > 1 ? UI_TEXT.screenBar.event(hillIndexOf(view.round) + 1, total) : null;
+}
+
+/** What the lobby says of the hills: the one hill, or how many competitions there are. */
+export function lobbyHillsValue(view: RoomView): string {
+  const total = competitionsOf(view);
+  return total > 1 ? UI_TEXT.competition.eventCount(total) : hillLabelOf(view.hillId);
+}
+
+/** Whether leaving now takes the own jumps off the results: a contest goes on and the player takes part in it. */
+export function leavingLosesJumps(view: RoomView): boolean {
+  const own = ownPlayerOf(view);
+  const running = view.phase === "round" || view.phase === "between";
+  return running && own !== null && own.joinsFromRound <= view.round;
+}
 
 /** The player whose own row this is, or null when the view has none. */
 export const ownPlayerOf = (view: RoomView): RoomPlayerView | null => view.players.find((player) => player.own) ?? null;

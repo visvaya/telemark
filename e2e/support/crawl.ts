@@ -583,6 +583,7 @@ async function rooms(walk: Walk): Promise<void> {
       name: null,
       hostName: null,
       hillId: "own-3",
+      hillCount: 1,
       players: 2,
       places: 8,
       state: "waiting",

@@ -10,6 +10,7 @@ import {
   type ServerMessage,
 } from "./room-protocol";
 import { ROOM } from "./room-rules";
+import { roundOnHill } from "./room-schedule";
 
 /** The states a screen tells apart: connecting, in the room, reconnecting with the try's number, ended with why. */
 export type ConnectionPhase = "connecting" | "inRoom" | "reconnecting" | "ended";
@@ -355,7 +356,7 @@ function applyView(
   let pendingJump = state.pendingJump;
   if (pendingJump !== null) {
     const own = view.players.find((player) => player.own);
-    const score = own?.scores[pendingJump.round - 1] ?? null;
+    const score = own?.scores[roundOnHill(pendingJump.round) - 1] ?? null;
     const sameRound = view.phase === "round" && view.round === pendingJump.round && view.seed === pendingJump.seed;
     if (score !== null || !sameRound) pendingJump = null;
     else if (pendingJump.sentOnGeneration !== state.generation) {

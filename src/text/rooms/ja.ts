@@ -29,7 +29,7 @@ export const rooms: RoomsMessages = {
   },
   list: {
     loading: "ルーム一覧を読み込んでいます…",
-    empty: "今は見えるルームで誰も遊んでいません。自分のルームを作ると、ここに表示されます。",
+    empty: "今は一覧にルームがありません。見えるルームを作ると、ほかの人にもここに表示されます。",
     emptyOpen: "公開ルームを作る",
     emptyHidden: "かくすルームを作る",
     emptyHiddenNote: "しりあい向け、リンクでさそう",
@@ -136,7 +136,7 @@ export const rooms: RoomsMessages = {
     no: "いいえ、戻る",
     leave: "ルームを出ますか？",
     leaveLeader: "ほかの参加者が残ります。次の人がリーダーになります。",
-    leaveRound: "しあい中です。出るとそのジャンプは終わります。",
+    leaveRound: "しあいはまだ続いています。出ると、あなたのジャンプは結果から消えます。",
     confirmLeave: "はい、出る",
     stay: "ルームに残る",
   },
@@ -206,6 +206,15 @@ export const rooms: RoomsMessages = {
     rematchByLeader: "リーダーが再戦を始められます。",
     longest: "最長",
     noJumps: "ジャンプはありません",
+  },
+  series: {
+    competition: "大会",
+    choose: "決定",
+    results: "ジャンプ台の結果",
+    nextHill: "次のジャンプ台",
+    nextByItself: "次のジャンプ台は自動で始まります。",
+    fromNextHill: "次のジャンプ台からジャンプします。",
+    endNote: (count) => `全${count}戦の最終順位`,
   },
   table: {
     noJump: "ジャンプなし",

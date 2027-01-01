@@ -83,6 +83,7 @@
   display: none;
 }
 .rooms-list,
+.rooms-hills,
 .rooms-players,
 .rooms-banned,
 .rooms-report-lines,
@@ -420,6 +421,10 @@
 /* Room for two digits, so the plate keeps its width when one goes. */
 .live-plate-time .live-plate-state {
   min-width: 4ch;
+}
+.live-plate-last .live-plate-state {
+  color: var(--tone-white);
+  font-palette: --tone-white;
 }
 .live-plate-who {
   display: flex;

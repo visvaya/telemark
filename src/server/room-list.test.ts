@@ -50,6 +50,7 @@ const listRowOf = (v: unknown): ListRow | null => {
   const name = field(v, "name");
   const hostName = field(v, "hostName");
   const hillId = field(v, "hillId");
+  const hillCount = field(v, "hillCount");
   const players = field(v, "players");
   const places = field(v, "places");
   const state = field(v, "state");
@@ -59,13 +60,14 @@ const listRowOf = (v: unknown): ListRow | null => {
     !(name === null || typeof name === "string") ||
     !(hostName === null || typeof hostName === "string") ||
     typeof hillId !== "string" ||
+    typeof hillCount !== "number" ||
     typeof players !== "number" ||
     typeof places !== "number" ||
     typeof state !== "string"
   ) {
     return null;
   }
-  return { id, access, name, hostName, hillId, players, places, state };
+  return { id, access, name, hostName, hillId, hillCount, players, places, state };
 };
 
 async function postRoom(
@@ -104,6 +106,7 @@ interface ListRow {
   name: string | null;
   hostName: string | null;
   hillId: string;
+  hillCount: number;
   players: number;
   places: number;
   state: string;
@@ -183,7 +186,10 @@ async function failedClosedReport() {
     return original(want, nowMs);
   };
   vi.setSystemTime(T0 + 20);
-  await room.room.webSocketMessage(wsOf(joined), JSON.stringify({ type: "settings", hillId: "own-16" }));
+  await room.room.webSocketMessage(
+    wsOf(joined),
+    JSON.stringify({ type: "settings", hillIds: ["own-16"], doubleCup: false }),
+  );
   await settleBackground(room.ctx);
   world.list.remote.settle = original;
   return { world, made, joined, room, spy };
@@ -506,6 +512,7 @@ describe("listed rooms", () => {
           name: `R${i}`,
           hostName: "H",
           hillId: "own-15",
+          hillCount: 1,
           players: 1,
           connected: 1,
           places: 8,
@@ -537,20 +544,7 @@ describe("listed rooms", () => {
         roomId: id,
         codes: ["ACDEFG"],
         owner: "o",
-        listed: {
-          id,
-          access: "open",
-          name: "Old",
-          hostName: "H",
-          hillId: "own-15",
-          players: 1,
-          connected: 1,
-          places: 8,
-          state: "waiting",
-          createdAtMs: T0,
-          updatedAtMs: T0,
-          revision: 1,
-        },
+        listed: { ...listedRowAt(id, T0), name: "Old" },
       },
       T0,
     );
@@ -774,10 +768,13 @@ describe("reports, races and named cases", () => {
     room.ctx.database.prepare("UPDATE room SET content = ? WHERE id = 1").run(JSON.stringify(patched));
     const before = JSON.stringify(listMetaOf(world.list.ctx));
     vi.setSystemTime(T0 + 20);
-    await room.room.webSocketMessage(wsOf(joined), JSON.stringify({ type: "settings", hillId: "own-16" }));
+    await room.room.webSocketMessage(
+      wsOf(joined),
+      JSON.stringify({ type: "settings", hillIds: ["own-16"], doubleCup: false }),
+    );
     const after = storedRecord(room.ctx);
     if (after === null) throw new Error("no room after settings");
-    expect(after["hillId"]).toBe("own-16");
+    expect(after["hillIds"]).toEqual(["own-16"]);
     expect(JSON.stringify(listMetaOf(world.list.ctx))).toBe(before);
     const nowMeter = meterOf(room.ctx);
     expect(nowMeter.granted - nowMeter.spent).toBeGreaterThanOrEqual(ROOM.DELETE_ROWS);

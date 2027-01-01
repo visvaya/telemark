@@ -11,6 +11,8 @@ import type {
   ServerMessage,
 } from "../../src/multiplayer/room-protocol";
 import { ROOM, ROOM_ACCESS, type RoomAccess } from "../../src/multiplayer/room-rules";
+import { hillOfRound, isLastRound, isLastRoundOfHill, roundOnHill } from "../../src/multiplayer/room-schedule";
+import { withHillPlaces } from "../../src/multiplayer/room-standings";
 import type { RoomsWorld } from "./rooms-world";
 
 export interface FakePlayer {
@@ -25,16 +27,18 @@ export interface FakePlayer {
   joinsFromRound: number;
   scores: (RoomScoreView | null)[];
   jumpInputs: (string | null)[];
+  hillPlaces?: (number | null)[];
 }
 
 /** What a fake room holds. */
-export interface RoomState {
+interface RoomState {
   readonly world: RoomsWorld;
   code: string;
   id: string;
   access: RoomAccess;
   name: string | null;
-  hillId: string;
+  hillIds: string[];
+  doubleCup: boolean;
   places: number;
   chatOn: boolean;
   phase: RoomView["phase"];
@@ -61,6 +65,7 @@ export interface FakeRoom extends RoomState {
   leaderPassDue(): number | null;
   scheduleLeaderPass(): void;
   passLeader(): void;
+  elapse(ms: number): void;
   endRoundIfDone(): boolean;
   playerByKey(key: string): FakePlayer | undefined;
   playerById(id: string): FakePlayer | undefined;
@@ -84,6 +89,7 @@ export interface FakeRoom extends RoomState {
   clearNextRoundTimer(): void;
   startRound(round: number): void;
   endRound(): void;
+  fixHillPlaces(): void;
   commandRematch(key: string): void;
   commandPhase(key: string, message: Record<string, unknown>): void;
   commandJump(key: string, message: Record<string, unknown>): void;
@@ -101,7 +107,11 @@ export interface FakeRoom extends RoomState {
   dropSockets(): void;
 }
 
-type RoomFields = Partial<Omit<RoomState, "world" | "sockets" | "botsAdded">> & { code: string };
+/** `hillId` is the short way to a room of one hill. */
+export type RoomFields = Partial<Omit<RoomState, "world" | "sockets" | "botsAdded">> & {
+  code: string;
+  hillId?: string;
+};
 
 export function fakeRoom(world: RoomsWorld, fields: RoomFields): FakeRoom {
   return {
@@ -116,7 +126,8 @@ export function fakeRoom(world: RoomsWorld, fields: RoomFields): FakeRoom {
         .replaceAll(/[^0-9a-f]/gu, "a"),
     access: fields.access ?? "open",
     name: fields.name ?? null,
-    hillId: fields.hillId ?? "own-3",
+    hillIds: fields.hillIds ?? [fields.hillId ?? "own-3"],
+    doubleCup: fields.doubleCup ?? false,
     places: fields.places ?? 8,
     chatOn: fields.chatOn ?? true,
     phase: fields.phase ?? "lobby",
@@ -191,12 +202,21 @@ const roomMethods: Omit<FakeRoom, keyof RoomState> & ThisType<FakeRoom> = {
     this.scheduleLeaderPass();
   },
 
+  /** Lets this long go by for the room at once, so an idle leader's countdown is that much nearer its end. */
+  elapse(ms: number): void {
+    this.leaderActAtMs -= ms;
+    if (this.leaderWaitFromMs !== null) this.leaderWaitFromMs -= ms;
+    this.scheduleLeaderPass();
+  },
+
   /** Ends the running round once no connected participant is left without a jump. */
   endRoundIfDone(): boolean {
     if (this.phase !== "round") return false;
     const pending = this.players.some(
       (player) =>
-        player.joinsFromRound <= this.round && (player.scores[this.round - 1] ?? null) === null && player.connected,
+        player.joinsFromRound <= this.round &&
+        (player.scores[roundOnHill(this.round) - 1] ?? null) === null &&
+        player.connected,
     );
     if (pending) return false;
     this.endRound();
@@ -378,14 +398,16 @@ const roomMethods: Omit<FakeRoom, keyof RoomState> & ThisType<FakeRoom> = {
       this.refuse(key, "wrongPhase");
       return;
     }
-    if (typeof message["hillId"] !== "string") return;
+    const hillIds: unknown = message["hillIds"];
+    if (!Array.isArray(hillIds) || hillIds.length === 0) return;
     if (this.world.settingsRefusal !== null) {
       const reason = this.world.settingsRefusal;
       this.world.settingsRefusal = null;
       this.refuse(key, reason);
       return;
     }
-    this.hillId = message["hillId"];
+    this.hillIds = hillIds.map(String);
+    this.doubleCup = message["doubleCup"] === true;
     this.leaderActAtMs = Date.now();
     this.broadcastView();
     this.scheduleLeaderPass();
@@ -404,7 +426,7 @@ const roomMethods: Omit<FakeRoom, keyof RoomState> & ThisType<FakeRoom> = {
       return;
     }
     const round = this.phase === "lobby" ? 1 : this.round + 1;
-    if (round > ROOM.ROUND_COUNT) {
+    if (this.phase === "between" && isLastRound(this, this.round)) {
       this.refuse(key, "wrongPhase");
       return;
     }
@@ -424,6 +446,13 @@ const roomMethods: Omit<FakeRoom, keyof RoomState> & ThisType<FakeRoom> = {
     this.clearLeaderPassTimer();
     this.leaderWaitFromMs = null;
     this.nextRoundAtMs = null;
+    // The next hill opens with no jumps.
+    if (round > 1 && roundOnHill(round) === 1) {
+      for (const player of this.players) {
+        player.scores = [null, null];
+        player.jumpInputs = [null, null];
+      }
+    }
     this.phase = "round";
     this.round = round;
     this.roundSeed = round === 1 ? 1234 : 5678;
@@ -436,6 +465,17 @@ const roomMethods: Omit<FakeRoom, keyof RoomState> & ThisType<FakeRoom> = {
     this.broadcastView();
   },
 
+  /** Gives every player the place of the hill just over, by the room's own rule. */
+  fixHillPlaces(): void {
+    const placed = withHillPlaces(
+      this.players.map((player) => ({
+        jumps: player.scores.map((score) => (score === null ? null : { ...score, inputs: "" })),
+        hillPlaces: player.hillPlaces ?? [],
+      })),
+    );
+    for (const [index, player] of this.players.entries()) player.hillPlaces = placed[index]?.hillPlaces ?? [];
+  },
+
   /** Ends the running round, as the room does at its deadline or when everyone jumped. */
   endRound(): void {
     if (this.phase !== "round") return;
@@ -444,7 +484,8 @@ const roomMethods: Omit<FakeRoom, keyof RoomState> & ThisType<FakeRoom> = {
     this.roundSeed = null;
     this.roundStartsAtMs = null;
     this.roundEndsAtMs = null;
-    if (this.round >= ROOM.ROUND_COUNT) {
+    if (isLastRoundOfHill(this.round)) this.fixHillPlaces();
+    if (isLastRound(this, this.round)) {
       this.clearNextRoundTimer();
       this.nextRoundAtMs = null;
       this.phase = "finished";
@@ -456,7 +497,7 @@ const roomMethods: Omit<FakeRoom, keyof RoomState> & ThisType<FakeRoom> = {
     this.clearNextRoundTimer();
     this.nextRoundTimer = nodeSetTimeout(() => {
       this.nextRoundTimer = null;
-      if (this.phase !== "between" || this.round >= ROOM.ROUND_COUNT) return;
+      if (this.phase !== "between" || isLastRound(this, this.round)) return;
       this.startRound(this.round + 1);
     }, this.world.nextRoundInMs);
     this.nextRoundTimer.unref();
@@ -485,6 +526,7 @@ const roomMethods: Omit<FakeRoom, keyof RoomState> & ThisType<FakeRoom> = {
       player.joinsFromRound = 1;
       player.scores = [null, null];
       player.jumpInputs = [null, null];
+      player.hillPlaces = [];
       player.phase = "gate";
     }
     this.broadcastView();
@@ -520,8 +562,9 @@ const roomMethods: Omit<FakeRoom, keyof RoomState> & ThisType<FakeRoom> = {
     if (player === undefined) return;
     const round = message["round"];
     const inputs = typeof message["inputs"] === "string" ? message["inputs"] : "";
-    if (typeof round !== "number" || round < 1 || round > ROOM.ROUND_COUNT) return;
-    if (player.jumpInputs[round - 1] === inputs) return;
+    if (typeof round !== "number" || round < 1) return;
+    const jump = roundOnHill(round) - 1;
+    if (player.jumpInputs[jump] === inputs) return;
     if (this.phase !== "round") {
       this.refuse(key, "wrongPhase");
       return;
@@ -534,7 +577,7 @@ const roomMethods: Omit<FakeRoom, keyof RoomState> & ThisType<FakeRoom> = {
       this.refuse(key, "notParticipant");
       return;
     }
-    if (player.jumpInputs[round - 1] !== null) {
+    if (player.jumpInputs[jump] !== null) {
       this.refuse(key, "alreadyJumped");
       return;
     }
@@ -542,7 +585,7 @@ const roomMethods: Omit<FakeRoom, keyof RoomState> & ThisType<FakeRoom> = {
       this.refuse(key, "late");
       return;
     }
-    const hill = challengeHill(this.hillId);
+    const hill = challengeHill(hillOfRound(this, round));
     if (hill === null || this.roundSeed === null) {
       this.refuse(key, "wrongPhase");
       return;
@@ -552,8 +595,8 @@ const roomMethods: Omit<FakeRoom, keyof RoomState> & ThisType<FakeRoom> = {
       this.refuse(key, "badInputs");
       return;
     }
-    player.jumpInputs[round - 1] = inputs;
-    player.scores[round - 1] = {
+    player.jumpInputs[jump] = inputs;
+    player.scores[jump] = {
       distanceM: checked.jump.distanceM,
       points: checked.jump.points,
       fell: checked.jump.fell,

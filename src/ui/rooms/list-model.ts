@@ -1,5 +1,5 @@
 import type { ListedRoomView } from "../../multiplayer/room-list";
-import { ROOMS_TEXT } from "../../text/ui-text";
+import { ROOMS_TEXT, UI_TEXT } from "../../text/ui-text";
 import { hillLabelOf } from "./room-model";
 const T = () => ROOMS_TEXT.list;
 
@@ -35,7 +35,10 @@ export function roomListRow(room: ListedRoomView): RoomListRow {
     id: room.id,
     name: room.name ?? room.hostName ?? T().roomFallback,
     leader: room.hostName ?? T().leaderFallback,
-    hill: hillLabelOf(room.hillId),
+    hill:
+      room.hillCount > 1
+        ? `${hillLabelOf(room.hillId)}${UI_TEXT.punctuation.list}${UI_TEXT.competition.eventCount(room.hillCount)}`
+        : hillLabelOf(room.hillId),
     players: T().playersCount(room.players, room.places),
     state,
     full,

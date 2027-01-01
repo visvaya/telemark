@@ -11,6 +11,7 @@ const base: ListedRoomView = {
   name: "Piątkowe skoki",
   hostName: "Ola",
   hillId: "own-3",
+  hillCount: 1,
   players: 3,
   places: 8,
   state: "waiting",
@@ -52,6 +53,10 @@ describe("the rows of the list of rooms", () => {
       expect(row.action).toBe("full");
       expect(row.state).toBe("Brak miejsc");
     }
+  });
+
+  it("says how many competitions a room of several hills holds", () => {
+    expect(roomListRow({ ...base, hillCount: 5 }).hill).toBe("Ćwiczebna K90, 5 konkursów");
   });
 
   it("keeps the order the list gave", () => {

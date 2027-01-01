@@ -32,7 +32,7 @@ export const rooms: RoomsMessages = {
   },
   list: {
     loading: "Laster romlisten…",
-    empty: "Ingen spiller i et synlig rom nå. Du kan lage ditt eget: andre ser det i denne listen.",
+    empty: "Det er ingen rom på listen nå. Når du lager et synlig rom, ser andre det her.",
     emptyOpen: "Lag et åpent rom",
     emptyHidden: "Lag et skjult rom",
     emptyHiddenNote: "for venner, med lenke",
@@ -139,7 +139,7 @@ export const rooms: RoomsMessages = {
     no: "Nei, tilbake",
     leave: "Forlate rommet?",
     leaveLeader: "Andre spillere er i rommet: den neste overtar ledelsen.",
-    leaveRound: "En konkurranse pågår: å gå ut avslutter hoppet ditt i den.",
+    leaveRound: "Konkurransen pågår fortsatt. Går du ut, forsvinner hoppene dine fra resultatene.",
     confirmLeave: "Ja, gå ut",
     stay: "Bli i rommet",
   },
@@ -209,6 +209,15 @@ export const rooms: RoomsMessages = {
     rematchByLeader: "Lederen kan starte en revansje.",
     longest: "Lengste",
     noJumps: "Ingen hopp",
+  },
+  series: {
+    competition: "Renn",
+    choose: "Velg",
+    results: "Resultater i bakken",
+    nextHill: "Neste bakke",
+    nextByItself: "Neste bakke starter av seg selv.",
+    fromNextHill: "Du hopper fra neste bakke.",
+    endNote: (count) => `Sammenlagt etter ${count} renn`,
   },
   table: {
     noJump: "Ikke hoppet",
