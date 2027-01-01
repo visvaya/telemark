@@ -6,11 +6,10 @@ import type { RecordWrite } from "./record-save";
 const holds = (states: readonly SavedContest[], contest: SavedContest | null): boolean =>
   states.some((state) => isSameContest(contest, state));
 
-/** A change of the save, what it keeps of the save read at the write, and who hears how the write went. */
+/** A change of the save, and what it keeps of the save read at the write. */
 export interface ContestRemoval {
   readonly next: (save: SaveData) => SaveData;
   readonly keep: (local: SaveData, stored: SaveData) => SaveData;
-  readonly onStored: (write: RecordWrite) => void;
 }
 
 /**
@@ -20,6 +19,7 @@ export interface ContestRemoval {
  */
 export function ownContests() {
   let put: readonly SavedContest[] = [];
+  // Kept after the removal is stored too: a write begun before it may land after it, and is taken out then.
   let removed: readonly SavedContest[] = [];
   return {
     /** Notes a state put in the save; the call it gives back is to hear how its write went. */
@@ -35,9 +35,8 @@ export function ownContests() {
     owns: (kept: SavedContest | null): boolean => holds(put.slice(-1), kept),
     /** The removal of this window's competition of the kind. */
     remove: (kind: CompetitionKind): ContestRemoval => {
-      const now = put.filter((state) => state.settings.kind === kind);
+      removed = [...removed, ...put.filter((state) => state.settings.kind === kind)];
       put = put.filter((state) => state.settings.kind !== kind);
-      removed = [...removed, ...now];
       return {
         next: (save) => (holds(removed, save.contests[kind]) ? withContest(save, kind, null) : save),
         keep: (local, stored) => {
@@ -46,9 +45,6 @@ export function ownContests() {
           if (mine !== null && !holds(removed, mine)) return local;
           const held = stored.contests[kind];
           return withContest(local, kind, holds(removed, held) ? null : held);
-        },
-        onStored: (write) => {
-          if (write === "stored") removed = removed.filter((state) => !now.includes(state));
         },
       };
     },

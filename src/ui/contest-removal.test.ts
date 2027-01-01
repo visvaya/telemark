@@ -4,7 +4,7 @@ import { startRun, withNextRound, withScore } from "../game/competition-run";
 import { keptOf, type SavedContest } from "../game/contest-save";
 import { OWN_HILLS } from "../game/hill-choice";
 import { emptySave, withContest, withSettings, type SaveData } from "../storage/save-data";
-import { loadSave, memoryBackend, saveSave, type StorageBackend } from "../storage/save-store";
+import { SAVE_KEY, loadSave, memoryBackend, saveSave, type StorageBackend } from "../storage/save-store";
 import { ownContests } from "./contest-removal";
 import { saveSync } from "./save-sync";
 
@@ -52,7 +52,7 @@ function windowOn(backend: StorageBackend, held: SaveData) {
 function removalOf(known: SavedContest) {
   const own = ownContests();
   own.put(known);
-  return own.remove("individual");
+  return { ...own.remove("individual"), onStored: () => undefined };
 }
 
 /**
@@ -229,7 +229,7 @@ function playingWindow() {
       await settled();
     },
     remove: async (kind: SavedContest["settings"]["kind"]) => {
-      window.sync.update(own.remove(kind));
+      window.sync.update({ ...own.remove(kind), onStored: () => undefined });
       await settled();
     },
     change: async () => {
@@ -278,6 +278,41 @@ describe("a competition one of whose writes the storage refused", () => {
     await here.change();
     expect((await here.stored()).individual).toEqual(between);
     expect(here.shown().individual).toEqual(between);
+  });
+
+  it("is taken out when its write lands only after the removal", async () => {
+    const memory = memoryBackend();
+    const late = Promise.withResolvers<undefined>();
+    let held = false;
+    const window = windowOn(
+      {
+        ...memory,
+        set: async (key, value) => {
+          const waits = held && key === SAVE_KEY;
+          if (waits) {
+            held = false;
+            await late.promise;
+          }
+          await memory.set(key, value);
+        },
+      },
+      emptySave(),
+    );
+    const own = ownContests();
+    held = true;
+    window.sync.update({
+      next: (save) => withContest(save, "individual", finished),
+      onStored: own.put(finished),
+    });
+    await settled();
+    window.sync.update({ ...own.remove("individual"), onStored: () => undefined });
+    await settled();
+    late.resolve(undefined);
+    await settled();
+    window.sync.update({ next: soundOff, onStored: () => undefined });
+    await settled();
+    expect((await loadSave(memory)).contests.individual).toBeNull();
+    expect(window.save().contests.individual).toBeNull();
   });
 
   it("leaves a team competition alone", async () => {

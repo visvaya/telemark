@@ -468,7 +468,7 @@ function useStoredSave() {
   const update = (next: (current: SaveData) => SaveData, onStored?: (write: RecordWrite) => void) =>
     sync.update({ next, onStored: hearing(onStored) });
   /** Removes this window's competition, deciding again on the save read at the write. */
-  const removeContest = (removal: ContestRemoval) => sync.update({ ...removal, onStored: hearing(removal.onStored) });
+  const removeContest = (removal: ContestRemoval) => sync.update({ ...removal, onStored: hearing() });
   const persistent = backend.name !== "memory" && !saveFailed;
   const kept = backend.name !== "memory";
   return { save, loaded, persistent, kept, saveKept: kept && persistent, update, removeContest };
