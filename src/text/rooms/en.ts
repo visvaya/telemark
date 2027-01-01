@@ -27,7 +27,7 @@ export const rooms: RoomsMessages = {
     list: "Room list",
     make: "Make a room",
     join: "Join with a code",
-    oneDevice: "Several people can also share one device: tick more players in an individual competition.",
+    oneDevice: "Several people can also share one device: you can tick more players in an individual competition.",
     barValue: "up to 16",
   },
   list: {

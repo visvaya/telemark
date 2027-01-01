@@ -466,9 +466,14 @@ function useStoredSave() {
   /** Stores the change; `onStored` hears how the write went, or that the change left the save as it was. */
   const update = (next: (current: SaveData) => SaveData, onStored?: (write: RecordWrite) => void) =>
     sync.update({ next, onStored: hearing(onStored) });
+  /** Stores the change, keeping of the save read at the write what `keep` leaves, and taking the rest from here. */
+  const updateKeepingStored = (
+    next: (current: SaveData) => SaveData,
+    keep: (local: SaveData, stored: SaveData) => SaveData,
+  ) => sync.update({ next, keep, onStored: hearing() });
   const persistent = backend.name !== "memory" && !saveFailed;
   const kept = backend.name !== "memory";
-  return { save, loaded, persistent, kept, saveKept: kept && persistent, update };
+  return { save, loaded, persistent, kept, saveKept: kept && persistent, update, updateKeepingStored };
 }
 
 /**
@@ -732,7 +737,7 @@ export function App({ diagnostics, privacy }: AppProps) {
   // Named while drawing, so that an error of drawing a screen carries its name.
   privacy.onScreen(screen.kind);
   const allHills = [...OWN_HILLS, ...originalHills];
-  const keptContest = useKeptContest(show, save, update, allHills);
+  const keptContest = useKeptContest(show, save, update, stored.updateKeepingStored, allHills);
   const challenge = useChallenge(save, update, screen.kind);
   const settingsFolds = useSettingsFolds();
   const training = useTrainingRoute({

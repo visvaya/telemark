@@ -148,7 +148,7 @@ test.skip(({ traits }) => !traits.desktop, "the first visit is measured once per
  * Raised on 2026-12-31 to 578 700 bytes until the game is stored (578 553 measured locally): a refused removal of
  * a game of turns is remembered until it can be written; the workflow's build comes to about 578 650.
  * Measured in the workflow, whose build is about 100 bytes larger than a local one: set a new limit from its number.
- * Lowered on 2027-01-01 to 575 400 bytes until the game is stored (575 094 counted by the check of a local build):
+ * Lowered on 2027-01-01 to 575 700 bytes until the game is stored (575 383 counted by the check of a local build):
  * the screens of taking turns are part of the individual competition.
  */
 const FIRST_VISIT_BUDGET = {

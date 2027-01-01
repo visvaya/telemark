@@ -11,6 +11,7 @@ import {
   reloadGame,
   TEXT,
 } from "./support/app";
+import { CATALOGS } from "./support/catalogs";
 import { box, chooseHills, endsDrawn, setUp, twoOwnHills } from "./support/competition";
 import { expect, test, type DeviceTraits } from "./support/fixtures";
 import { layoutProblems } from "./support/layout-audit";
@@ -170,6 +171,8 @@ test("the board keeps the numbers names end with on a phone", async ({ page, tra
   await rename(page, traits, "Gracz 1", "Zawodniczka 1");
   await rename(page, traits, "Gracz 2", "Zawodniczka 10");
   await press(button(page, TEXT.contestStart), traits);
+  // Two players share the phone, so their board is one button away from the screen that hands it over.
+  await press(button(page, CATALOGS.pl.sharedDevice.table), traits);
   const names = page.locator(".contest-who").filter({ hasText: /^Zawodniczka (1|10)$/ });
   await expect(names).toHaveCount(2);
   expect(await endsDrawn(names)).toEqual([true, true]);

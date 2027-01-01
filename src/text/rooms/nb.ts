@@ -27,7 +27,7 @@ export const rooms: RoomsMessages = {
     list: "Romliste",
     make: "Lag et rom",
     join: "Bli med med kode",
-    oneDevice: "Flere kan også dele én enhet: kryss av flere spillere i en individuell konkurranse.",
+    oneDevice: "Flere kan også dele én enhet: du kan krysse av flere spillere i en individuell konkurranse.",
     barValue: "opptil 16",
   },
   list: {
