@@ -177,15 +177,7 @@ export const messages: Messages = {
     sourceCodeLabel: "Source code on GitHub, opens in the browser",
   },
 
-  turns: {
-    subtitle: "Who jumps?",
-    note: "Taking turns, on one device",
-    pickNote: "The tick marks who jumps. Choosing a name opens the jumper's outfit.",
-    rounds: "Rounds",
-    noRivals: "none",
-    start: "Let's go",
-    playerCount: (count: number) => `${count} ${plural(count, { one: "player", other: "players" })}`,
-    needTwo: "At least two players are needed to play.",
+  sharedDevice: {
     jumpOf: (n: number, of: number) => `jump ${n} of ${of}`,
     nowJumps: "Now jumping",
     leads: "Leads",

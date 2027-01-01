@@ -178,16 +178,7 @@ export const messages: Messages = {
     sourceCodeLabel: "Izvorna koda na GitHubu, odpre se v brskalniku",
   },
 
-  turns: {
-    subtitle: "Kdo skače?",
-    note: "Izmenično, na eni napravi",
-    pickNote: "Izbira označi, kdo skače. Ime odpre skakalčevo opremo.",
-    rounds: "Serije",
-    noRivals: "brez",
-    start: "Začnimo",
-    playerCount: (count: number) =>
-      `${count} ${plural(count, { one: "igralec", two: "igralca", few: "igralci", other: "igralcev" })}`,
-    needTwo: "Za igro sta potrebna vsaj dva igralca.",
+  sharedDevice: {
     jumpOf: (n: number, of: number) => `skok ${n} od ${of}`,
     nowJumps: "Zdaj skače",
     leads: "Vodi",

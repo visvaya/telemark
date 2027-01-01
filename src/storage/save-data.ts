@@ -6,7 +6,6 @@ import {
   type CompetitionSettings,
 } from "../game/competition";
 import { parseSavedContest, type SavedContest } from "../game/contest-save";
-import { DEFAULT_TURNS_SETUP, parseTurnsSetup, type TurnsSetup } from "../game/turns";
 import { field } from "../game/field";
 import { DEFAULT_OUTFIT, parseOutfit, type Outfit } from "../game/outfit";
 import { DEFAULT_SENSITIVITY, parseSensitivity, type Sensitivity } from "../game/sensitivity";
@@ -82,8 +81,6 @@ export interface Settings {
   recordGhost: boolean;
   /** The last setup of a competition: hill, participants, watching (added after version 2 too). */
   competition: CompetitionSettings;
-  /** The remembered setup of playing turns on one device: who is ticked and the hill, apart from the individual setup. */
-  turns: TurnsSetup;
   /**
    * What releases that counted visits unless refused read (added after version 2 too; on). The answer is kept apart
    * (consent-store.ts) and written here as well, so that such a release, gone back to, honours a refusal.
@@ -151,7 +148,6 @@ export const DEFAULT_SETTINGS: Settings = {
   replays: DEFAULT_REPLAY_SETTINGS,
   recordGhost: true,
   competition: DEFAULT_COMPETITION_SETTINGS,
-  turns: DEFAULT_TURNS_SETUP,
   countVisits: true,
   letterShortcuts: true,
   halfMetreDistances: false,
@@ -342,7 +338,6 @@ function parseSettings(v: unknown): Settings {
     replays: parseReplaySettings(field(v, "replays")),
     recordGhost: typeof recordGhost === "boolean" ? recordGhost : DEFAULT_SETTINGS.recordGhost,
     competition: parseCompetitionSettings(field(v, "competition")),
-    turns: parseTurnsSetup(field(v, "turns")),
     countVisits: typeof countVisits === "boolean" ? countVisits : DEFAULT_SETTINGS.countVisits,
     letterShortcuts: typeof letterShortcuts === "boolean" ? letterShortcuts : DEFAULT_SETTINGS.letterShortcuts,
     halfMetreDistances:

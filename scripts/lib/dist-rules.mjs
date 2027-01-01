@@ -191,14 +191,17 @@ import { isReportSenderFile } from "./error-reports.mjs";
 // heading, less than 40 bytes under its budget; raised in the same way.
 // Measured on 2026-12-31 at 228887 bytes of JavaScript and 258228 bytes of the compatibility bundle with a refused
 // removal of a game of turns remembered until it can be written; both budgets raised in the same way.
+// Measured on 2027-01-01 at 228602 bytes of JavaScript, 257953 of the compatibility bundle, 2128 of the shared device
+// entry and 876 of its stylesheet, the screens of taking turns being part of the individual competition; these four
+// budgets lowered to match.
 export const DIST_BUDGETS = {
-  JS_GZIP_BUDGET_BYTES: 229_000,
-  COMPAT_JS_GZIP_BUDGET_BYTES: 258_300,
+  JS_GZIP_BUDGET_BYTES: 228_800,
+  COMPAT_JS_GZIP_BUDGET_BYTES: 258_200,
   LANGUAGE_GZIP_BUDGET_BYTES: 20_200,
   ROOMS_ENTRY_GZIP_BUDGET_BYTES: 24_100,
-  TURNS_ENTRY_GZIP_BUDGET_BYTES: 3_300,
+  SHARED_DEVICE_ENTRY_GZIP_BUDGET_BYTES: 2_300,
   ROOMS_CSS_GZIP_BUDGET_BYTES: 3_100,
-  TURNS_CSS_GZIP_BUDGET_BYTES: 1_400,
+  SHARED_DEVICE_CSS_GZIP_BUDGET_BYTES: 1_000,
   REPORT_SENDER_GZIP_BUDGET_BYTES: 21_000,
   CSS_GZIP_BUDGET_BYTES: 40_600,
   // Measured on 2026-10-13: the service worker 3890 bytes gzip (3160 before it kept the release before for the
@@ -216,7 +219,7 @@ export const DIST_BUDGETS = {
   // What a first visit transfers until the game is stored for playing without a network. The browser test of the
   // first visit (e2e/first-visit.spec.ts) holds the bytes it counts on the wire to this same limit; how the limit
   // came about is written there.
-  FIRST_VISIT_BUDGET_BYTES: 578_700,
+  FIRST_VISIT_BUDGET_BYTES: 575_700,
 };
 
 // The workflow's build is about 100 bytes larger than a local one, most of it the address for error reports, which
@@ -295,19 +298,19 @@ const LANGUAGE_CHUNK_PATTERN =
 const isLanguageChunk = (file) => LANGUAGE_CHUNK_PATTERN.test(file.path);
 const isReportSender = (file) => isReportSenderFile(file.path);
 
-// The room and turns screens are fetched only when they open: their entry chunks, modern and compatibility, and
+// The screens of rooms and of players sharing a device are fetched only when they open: their entry chunks, modern and compatibility, and
 // their stylesheets have budgets of their own, outside the JavaScript and CSS sums of the game.
 const ROOMS_ENTRY_PATTERN = /^assets\/rooms-entry(?:-legacy)?-[\w-]{8}\.js$/;
-const TURNS_ENTRY_PATTERN = /^assets\/turns-entry(?:-legacy)?-[\w-]{8}\.js$/;
+const SHARED_DEVICE_ENTRY_PATTERN = /^assets\/shared-device-entry(?:-legacy)?-[\w-]{8}\.js$/;
 const ROOMS_CSS_PATTERN = /^assets\/rooms-[\w-]{8}\.css$/;
-const TURNS_CSS_PATTERN = /^assets\/turns-[\w-]{8}\.css$/;
+const SHARED_DEVICE_CSS_PATTERN = /^assets\/shared-device-[\w-]{8}\.css$/;
 
 const isRoomsEntry = (file) => ROOMS_ENTRY_PATTERN.test(file.path);
-const isTurnsEntry = (file) => TURNS_ENTRY_PATTERN.test(file.path);
+const isSharedDeviceEntry = (file) => SHARED_DEVICE_ENTRY_PATTERN.test(file.path);
 const isRoomsCss = (file) => ROOMS_CSS_PATTERN.test(file.path);
-const isTurnsCss = (file) => TURNS_CSS_PATTERN.test(file.path);
-const isOnDemandChunk = (file) => isRoomsEntry(file) || isTurnsEntry(file);
-const isOnDemandStylesheet = (file) => isRoomsCss(file) || isTurnsCss(file);
+const isSharedDeviceCss = (file) => SHARED_DEVICE_CSS_PATTERN.test(file.path);
+const isOnDemandChunk = (file) => isRoomsEntry(file) || isSharedDeviceEntry(file);
+const isOnDemandStylesheet = (file) => isRoomsCss(file) || isSharedDeviceCss(file);
 
 // The JavaScript of the game itself: the chunks above have budgets of their own.
 const isGameChunk = (file) => !isLanguageChunk(file) && !isReportSender(file) && !isOnDemandChunk(file);
@@ -338,11 +341,11 @@ export function measureDist(files) {
     largestLanguageGzipBytes: Math.max(0, ...files.filter(isLanguageChunk).map(gzipOf)),
     // Loaded only after consent; the larger of the two bundles' chunks.
     reportSenderGzipBytes: Math.max(0, ...files.filter(isReportSender).map(gzipOf)),
-    // Fetched only when the room or turns screen opens; the larger of the two bundles' chunks.
+    // Fetched only when a room or shared device screen opens; the larger of the two bundles' chunks.
     roomsEntryGzipBytes: Math.max(0, ...files.filter(isRoomsEntry).map(gzipOf)),
-    turnsEntryGzipBytes: Math.max(0, ...files.filter(isTurnsEntry).map(gzipOf)),
+    sharedDeviceEntryGzipBytes: Math.max(0, ...files.filter(isSharedDeviceEntry).map(gzipOf)),
     roomsCssGzipBytes: Math.max(0, ...files.filter(isRoomsCss).map(gzipOf)),
-    turnsCssGzipBytes: Math.max(0, ...files.filter(isTurnsCss).map(gzipOf)),
+    sharedDeviceCssGzipBytes: Math.max(0, ...files.filter(isSharedDeviceCss).map(gzipOf)),
     cssGzipBytes: sum(
       bundles.filter((file) => file.path.endsWith(".css") === true && !isOnDemandStylesheet(file)),
       gzipOf,
@@ -376,9 +379,9 @@ function findBudgetProblems(files, budgets) {
       budgetBytes: budgets.ROOMS_ENTRY_GZIP_BUDGET_BYTES,
     },
     {
-      label: "Turns entry gzip size",
-      bytes: sizes.turnsEntryGzipBytes,
-      budgetBytes: budgets.TURNS_ENTRY_GZIP_BUDGET_BYTES,
+      label: "Shared device entry gzip size",
+      bytes: sizes.sharedDeviceEntryGzipBytes,
+      budgetBytes: budgets.SHARED_DEVICE_ENTRY_GZIP_BUDGET_BYTES,
     },
     { label: "CSS gzip size", bytes: sizes.cssGzipBytes, budgetBytes: budgets.CSS_GZIP_BUDGET_BYTES },
     {
@@ -387,9 +390,9 @@ function findBudgetProblems(files, budgets) {
       budgetBytes: budgets.ROOMS_CSS_GZIP_BUDGET_BYTES,
     },
     {
-      label: "Turns CSS gzip size",
-      bytes: sizes.turnsCssGzipBytes,
-      budgetBytes: budgets.TURNS_CSS_GZIP_BUDGET_BYTES,
+      label: "Shared device CSS gzip size",
+      bytes: sizes.sharedDeviceCssGzipBytes,
+      budgetBytes: budgets.SHARED_DEVICE_CSS_GZIP_BUDGET_BYTES,
     },
     {
       label: "Report sender gzip size",
@@ -453,10 +456,10 @@ export function formatDistSummary(files, budgets) {
     `compatibility JavaScript gzip ${sizes.compatJsGzipBytes} of ${budgets.COMPAT_JS_GZIP_BUDGET_BYTES} bytes; ` +
     `largest language chunk gzip ${sizes.largestLanguageGzipBytes} of ${budgets.LANGUAGE_GZIP_BUDGET_BYTES} bytes; ` +
     `rooms entry gzip ${sizes.roomsEntryGzipBytes} of ${budgets.ROOMS_ENTRY_GZIP_BUDGET_BYTES} bytes; ` +
-    `turns entry gzip ${sizes.turnsEntryGzipBytes} of ${budgets.TURNS_ENTRY_GZIP_BUDGET_BYTES} bytes; ` +
+    `shared device entry gzip ${sizes.sharedDeviceEntryGzipBytes} of ${budgets.SHARED_DEVICE_ENTRY_GZIP_BUDGET_BYTES} bytes; ` +
     `CSS gzip ${sizes.cssGzipBytes} of ${budgets.CSS_GZIP_BUDGET_BYTES} bytes; ` +
     `rooms CSS gzip ${sizes.roomsCssGzipBytes} of ${budgets.ROOMS_CSS_GZIP_BUDGET_BYTES} bytes; ` +
-    `turns CSS gzip ${sizes.turnsCssGzipBytes} of ${budgets.TURNS_CSS_GZIP_BUDGET_BYTES} bytes; ` +
+    `shared device CSS gzip ${sizes.sharedDeviceCssGzipBytes} of ${budgets.SHARED_DEVICE_CSS_GZIP_BUDGET_BYTES} bytes; ` +
     `report sender gzip ${sizes.reportSenderGzipBytes} of ${budgets.REPORT_SENDER_GZIP_BUDGET_BYTES} bytes; ` +
     `service worker gzip ${sizes.serviceWorkerGzipBytes} of ${budgets.SERVICE_WORKER_GZIP_BUDGET_BYTES} bytes; ` +
     `icons ${sizes.iconsBytes} of ${budgets.ICONS_BUDGET_BYTES} bytes; ` +

@@ -2,6 +2,7 @@
 // chosen language. A test of the translation stops at each one (`visit`): to read its words, to measure its layout
 // or to take a picture of it. The words to press come from the catalog of the language.
 import { expect, type Locator, type Page } from "@playwright/test";
+import type { SavedContest } from "../../src/game/contest-save";
 import type { LanguageId } from "../../src/text/language";
 import { press } from "./app";
 import { CATALOGS, type Catalog } from "./catalogs";
@@ -10,7 +11,7 @@ import type { DeviceTraits } from "./fixtures";
 import { pageNow, waitForPageTime } from "./jump";
 import { REPLAY_FILE_BYTES, seedReplayShelf } from "./replays";
 import { finishRound, roomWorld, serveRooms } from "./rooms-world";
-import { keepTurnsContest, turnsContest } from "./turns";
+import { keepContest, sharedContest } from "./shared-device";
 import { asSet } from "./typeset-text";
 
 interface Stop {
@@ -656,47 +657,35 @@ async function rooms(walk: Walk): Promise<void> {
   await visit("a room that cannot be reached");
 }
 
-/** The screens of turns on one device: the choice, the setup, the hand over, the board and the result. */
-async function turns(walk: Walk): Promise<void> {
+/** A competition of two players on one device: the hand over, the boards and the result. */
+async function sharedDevice(walk: Walk): Promise<void> {
   const { t, page, visit } = walk;
   await start(walk);
-  await tap(walk, button(walk, t.menu.multiplayer));
-  await expect(page.getByRole("heading", { name: t.rooms.mode.turnsTitle, level: 2 })).toBeVisible();
-  await visit("multiplayer");
-  await tap(walk, button(walk, t.rooms.mode.turnsPick));
-  await expect(page.locator("#turns-start")).toBeVisible();
-  await visit("turns setup");
-  const second = page.getByRole("checkbox", { name: t.competition.takesPart(t.competition.playerName(2)) });
-  await tap(walk, second);
-  await expect(second).not.toBeChecked();
-  await visit("turns setup, one player");
-  await tap(walk, second);
-  await expect(second).toBeChecked();
-  await tap(walk, startingWith(walk, t.turns.start));
-  await expect(page.locator(".turns-current")).toBeVisible();
-  await visit("turns, hand over");
-  await tap(walk, button(walk, t.turns.table));
-  await expect(page.getByRole("table", { name: t.competition.startList })).toBeVisible();
-  await visit("turns, the board from the table");
+  await openSetup(walk);
+  await tap(walk, page.getByRole("checkbox", { name: t.competition.takesPart(t.competition.playerName(2)) }));
+  await tap(walk, startingWith(walk, t.competition.start));
+  await expect(page.locator(".hand-over-current")).toBeVisible();
+  await visit("two players, hand over");
+  await tap(walk, button(walk, t.sharedDevice.table));
+  await expect(page.locator(".contest-table")).toBeVisible();
+  await visit("two players, the board from the table");
   await tap(walk, button(walk, t.back));
-  await expect(page.locator(".turns-current")).toBeVisible();
+  await expect(page.locator(".hand-over-current")).toBeVisible();
 
-  await keepTurnsContest(page, turnsContest("between"));
-  await tap(walk, button(walk, t.menu.multiplayer));
-  await expect(page.getByRole("heading", { name: t.rooms.mode.turnsTitle, level: 2 })).toBeVisible();
-  await tap(walk, button(walk, t.competition.resume));
+  const resume = async (contest: SavedContest) => {
+    await keepContest(page, contest);
+    await tap(walk, startingWith(walk, t.competition.kinds.individual));
+    await tap(walk, button(walk, t.competition.resume));
+  };
+  await resume(sharedContest("between", { rivals: 2 }));
   await expect(page.getByRole("table", { name: t.competition.afterRound(1) })).toBeVisible();
-  await visit("turns, the board after the first round");
+  await visit("two players, the board after the first round");
   await tap(walk, button(walk, t.competition.nextRound));
-  await expect(page.locator(".turns-current")).toBeVisible();
-  await visit("turns, hand over in the second round");
-
-  await keepTurnsContest(page, turnsContest("finished"));
-  await tap(walk, button(walk, t.menu.multiplayer));
-  await expect(page.getByRole("heading", { name: t.rooms.mode.turnsTitle, level: 2 })).toBeVisible();
-  await tap(walk, button(walk, t.competition.resume));
-  await expect(page.getByText(t.turns.finalNote)).toBeVisible();
-  await visit("turns, the result");
+  await expect(page.locator(".hand-over-current")).toBeVisible();
+  await visit("two players, hand over in the second round");
+  await resume(sharedContest("finished", { rivals: 2 }));
+  await expect(page.getByText(t.sharedDevice.finalNote)).toBeVisible();
+  await visit("two players, the result");
 }
 
 /** The tour of the screens with the least room for a word. */
@@ -715,5 +704,5 @@ export const TOURS: readonly Tour[] = [
   tour("a silent motion sensor", silentSensor, "silent"),
   tour("the daily challenge", dailyChallenge),
   ROOMS,
-  tour("turns on one device", turns),
+  tour("two players on one device", sharedDevice),
 ];

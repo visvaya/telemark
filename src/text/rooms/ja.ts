@@ -19,14 +19,12 @@ export const rooms: RoomsMessages = {
     gate: "ゲートでたいき",
   },
   mode: {
-    turnsTitle: "順番に",
-    turnsIntro: "1台の端末で。順番に最大8人まで飛びます。",
-    turnsPick: "選手を選ぶ",
     subtitle: "同時に",
     intro: "それぞれの端末で。全員が同じ瞬間にジャンプします。",
     list: "ルーム一覧",
     make: "ルームを作る",
     join: "コードで参加",
+    oneDevice: "1台の端末を数人で使うこともできます。個人戦で選手を2人以上選びます。",
     barValue: "最大16人",
   },
   list: {

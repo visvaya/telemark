@@ -168,15 +168,7 @@ export const messages: Messages = {
     sourceCodeLabel: "Quellcode auf GitHub, wird im Browser geöffnet",
   },
 
-  turns: {
-    subtitle: "Wer springt?",
-    note: "Abwechselnd, auf einem Gerät",
-    pickNote: "Die Auswahl bestimmt, wer springt. Ein Name öffnet den Anzug des Springers.",
-    rounds: "Durchgänge",
-    noRivals: "keine",
-    start: "Los geht es",
-    playerCount: (count: number) => `${count} ${plural(count, { one: "Spieler", other: "Spieler" })}`,
-    needTwo: "Zum Spielen sind mindestens zwei Spieler nötig.",
+  sharedDevice: {
     jumpOf: (n: number, of: number) => `Sprung ${n} von ${of}`,
     nowJumps: "Jetzt springt",
     leads: "Führt",

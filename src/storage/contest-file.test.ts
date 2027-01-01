@@ -82,6 +82,14 @@ describe("a competition file", () => {
     expect(readContestFile(text)).toEqual({ ok: true, contest: structuredClone(fis) });
   });
 
+  it("opens a file that carries the mark of players taking turns, which earlier releases wrote", () => {
+    const file: unknown = JSON.parse(contestFileText(contest, now));
+    const marked = JSON.stringify(file).replace('"settings":{', '"settings":{"turns":true,');
+    expect(marked).toContain('"turns":true');
+    const read = readContestFile(marked);
+    expect(read).toStrictEqual({ ok: true, contest: structuredClone(contest) });
+  });
+
   it("keeps version 1 for an individual competition that only carries edited teams", () => {
     const teams = teamsWithDetail(DEFAULT_TEAM_SETTINGS.teams, 1, "name", "Orły");
     const hill = OWN_HILLS[0];

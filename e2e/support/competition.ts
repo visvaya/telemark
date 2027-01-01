@@ -200,7 +200,7 @@ export async function openSetupWithCupFile(
 
 const JA = CATALOGS.ja;
 
-/** Opens a full field of sixteen jumpers in Japanese, up to its board. */
+/** Opens a full field of sixteen jumpers in Japanese, up to its board, which the first hand over screen opens. */
 export async function openJapaneseFullField(page: Page, traits: DeviceTraits): Promise<void> {
   await page.addInitScript(({ key, save }) => localStorage.setItem(key, save), {
     key: SAVE_KEY,
@@ -225,6 +225,7 @@ export async function openJapaneseFullField(page: Page, traits: DeviceTraits): P
     await expect(checkbox).toBeChecked();
   }
   await press(page.getByRole("button", { name: new RegExp(`^${JA.competition.start}`) }), traits);
+  await press(page.getByRole("button", { name: JA.sharedDevice.table, exact: true }), traits);
   await expect(page.getByRole("button", { name: JA.competition.wholeTable })).toBeVisible();
   await press(page.getByRole("button", { name: JA.competition.wholeTable }), traits);
 }

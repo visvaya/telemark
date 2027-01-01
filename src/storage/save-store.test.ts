@@ -108,7 +108,6 @@ describe("save data", () => {
         disqualification: "fis",
         rivalLanding: "improved",
       },
-      turns: { players: [true, false, true, false, false, false, false, false], hillId: "own-7" },
       countVisits: false,
       letterShortcuts: false,
       halfMetreDistances: true,
@@ -128,7 +127,6 @@ describe("save data", () => {
     expect(parseSave(JSON.stringify(older)).settings.touchArea).toBe("zones");
     expect(parseSave(JSON.stringify(older)).settings.weather).toBe("varied");
     expect(parseSave(JSON.stringify(older)).settings.competition).toEqual(DEFAULT_SETTINGS.competition);
-    expect(parseSave(JSON.stringify(older)).settings.turns).toEqual(DEFAULT_SETTINGS.turns);
     expect(parseSave(JSON.stringify(older)).settings.countVisits).toBe(true);
     expect(parseSave(JSON.stringify(older)).settings.letterShortcuts).toBe(true);
     expect(parseSave(JSON.stringify(older)).settings.halfMetreDistances).toBe(false);

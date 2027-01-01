@@ -11,7 +11,6 @@ export function contestJumpScreen(screen: Screen, c: PlayContext): ReactElement 
   const hill = jump.hill;
   const covered = screen.kind === "contest-leave";
   const run = c.contest.run;
-  const turns = run?.settings.turns === true;
   return (
     <>
       <div inert={covered}>
@@ -40,7 +39,7 @@ export function contestJumpScreen(screen: Screen, c: PlayContext): ReactElement 
           openingNote=""
           recordGhost={null}
           offline={c.offline}
-          contest={{ ...jump.contest, onLeave: () => c.askLeave(undefined, undefined, turns) }}
+          contest={{ ...jump.contest, onLeave: () => c.askLeave() }}
           sounds={c.sounds}
           setEscapeAction={c.setEscapeAction}
           covered={covered}

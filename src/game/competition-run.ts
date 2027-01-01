@@ -37,11 +37,6 @@ export interface CompetitionRun {
   roundStarted: boolean;
   /** The seed of the watched computer jump being shown, so leaving during it does not draw another; null for none. */
   rivalSeed: number | null;
-  /**
-   * The seed the first competition was drawn from: two runs can look the same, and this tells them apart. Null for a
-   * run kept without one.
-   */
-  drawSeed: number | null;
 }
 
 /** The current competition of the run. */
@@ -123,7 +118,7 @@ export function startRun(
     hills.map((h) => h.id),
     seed,
   );
-  const run = { hills, hill, settings, pointsRule, cup, log: [], roundStarted: true, rivalSeed: null, drawSeed: seed };
+  const run = { hills, hill, settings, pointsRule, cup, log: [], roundStarted: true, rivalSeed: null };
   return withUnwatchedJumps(run, nextSeed);
 }
 

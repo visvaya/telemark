@@ -167,15 +167,7 @@ export const messages: Messages = {
     sourceCodeLabel: "Lähdekoodi GitHubissa, avautuu selaimessa",
   },
 
-  turns: {
-    subtitle: "Kuka hyppää?",
-    note: "Vuorotellen, yhdellä laitteella",
-    pickNote: "Valinta merkitsee, kuka hyppää. Nimi avaa hyppääjän asun.",
-    rounds: "Kierrokset",
-    noRivals: "ei",
-    start: "Aloitetaan",
-    playerCount: (count: number) => `${count} ${plural(count, { one: "pelaaja", other: "pelaajaa" })}`,
-    needTwo: "Peliin tarvitaan vähintään kaksi pelaajaa.",
+  sharedDevice: {
     jumpOf: (n: number, of: number) => `hyppy ${n}/${of}`,
     nowJumps: "Nyt hyppää",
     leads: "Johtaa",

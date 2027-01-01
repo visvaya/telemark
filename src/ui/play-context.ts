@@ -1,4 +1,3 @@
-import type { SavedContest } from "../game/contest-save";
 import type { HillChoice } from "../game/hill-choice";
 import type { OfflineState } from "../pwa/offline-state";
 import type { RecordSave } from "../render/jump-view";
@@ -19,6 +18,4 @@ export interface PlayContext extends ExtraContext {
   offline: OfflineState | null;
   sounds: PageSounds;
   setEscapeAction: (action: BackAction | null) => void;
-  /** The result of a game of turns has been drawn: leaving it removes that game. */
-  onTurnsResultDrawn: (game: SavedContest) => void;
 }

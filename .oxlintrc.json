@@ -152,7 +152,7 @@
         "src/ui/contest-parts.tsx",
         "src/ui/cup-screens.tsx",
         "src/ui/rooms/room-table.tsx",
-        "src/ui/turns/turns-entry.tsx"
+        "src/ui/shared-device/shared-device-entry.tsx"
       ],
       "rules": {
         "jsx-a11y/no-redundant-roles": "off",

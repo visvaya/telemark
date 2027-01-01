@@ -329,16 +329,7 @@ export const messages = {
     sourceCodeLabel: "Kod źródłowy na GitHubie, otwiera się w przeglądarce",
   },
 
-  turns: {
-    subtitle: "Kto skacze?",
-    note: "Na zmianę, na jednym urządzeniu",
-    pickNote: "Zaznaczenie wybiera, kto skacze. Wybór nazwy otwiera strój gracza.",
-    rounds: "Serie",
-    noRivals: "bez",
-    start: "Zacznij",
-    playerCount: (count: number) =>
-      `${count} ${plural(count, { one: "gracz", few: "graczy", many: "graczy", other: "gracza" })}`,
-    needTwo: "Do gry potrzeba co najmniej dwóch graczy.",
+  sharedDevice: {
     jumpOf: (n: number, of: number) => `skok ${n} z ${of}`,
     nowJumps: "Teraz skacze",
     leads: "Prowadzi",

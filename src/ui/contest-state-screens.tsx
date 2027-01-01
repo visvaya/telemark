@@ -44,11 +44,7 @@ export function ContestResumeScreen({
   useEntryFocus(headingRef, focusOnEntry);
   const [message, setMessage] = useNote("");
   return (
-    <ScreenFrame
-      title={saved.settings.turns === true ? UI_TEXT.menu.multiplayer : T().kinds[kind]}
-      headingRef={headingRef}
-      bottom={saveBar(saveKept)}
-    >
+    <ScreenFrame title={T().kinds[kind]} headingRef={headingRef} bottom={saveBar(saveKept)}>
       <div className="contest-state">
         <h2 className="screen-subtitle contest-state-title">{resumeHeading(saved, hills)}</h2>
         <p className="note contest-state-line">{resumeDescription(saved, hills)}</p>
@@ -124,7 +120,7 @@ export function ContestReplaceScreen({
 /** The title and the line of the competition that the leaving question talks about. */
 function leaveText(run: CompetitionRun): { title: string; line: string } {
   const state = competitionOf(run);
-  const title = competitionTitle(state.team !== undefined, isCup(run), run.settings.turns === true);
+  const title = competitionTitle(state.team !== undefined, isCup(run));
   const hill = UI_TEXT.hillLabel(run.hill.name, run.hill.kPointM);
   const place = isCup(run)
     ? T().keptCompetition(run.cup.index + 1, run.cup.schedule.length)

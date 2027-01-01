@@ -46,7 +46,7 @@ function bundleChoice(): Plugin {
 }
 
 /**
- * The single-file page fetches nothing, so it has no room or turns stylesheet of its own. The served page keeps
+ * The single-file page fetches nothing, so it has no room or shared device stylesheet of its own. The served page keeps
  * those stylesheets as files of their own, fetched when their screens open.
  */
 function singleFileRoomCss(): Plugin {
@@ -55,7 +55,7 @@ function singleFileRoomCss(): Plugin {
     name: "telemark:single-file-rooms-css",
     enforce: "pre",
     resolveId(source) {
-      return source.endsWith("styles/rooms.css?url") || source.endsWith("styles/turns.css?url") ? EMPTY : null;
+      return source.endsWith("styles/rooms.css?url") || source.endsWith("styles/shared-device.css?url") ? EMPTY : null;
     },
     load(id) {
       return id === EMPTY ? "export default '';" : null;

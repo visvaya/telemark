@@ -22,14 +22,13 @@ export const rooms: RoomsMessages = {
     gate: "Sur la barre",
   },
   mode: {
-    turnsTitle: "À tour de rôle",
-    turnsIntro: "Un seul appareil. Vous sautez chacun votre tour, jusqu’à 8 personnes.",
-    turnsPick: "Choisir les joueurs",
     subtitle: "En même temps",
     intro: "Chacun sur son appareil. Vous sautez tous au même instant.",
     list: "Liste des salons",
     make: "Créer un salon",
     join: "Rejoindre avec un code",
+    oneDevice:
+      "Plusieurs personnes peuvent aussi partager un appareil : il suffit de cocher plus de joueurs dans une compétition individuelle.",
     barValue: "jusqu’à 16",
   },
   list: {

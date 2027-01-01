@@ -22,14 +22,12 @@ export const rooms: RoomsMessages = {
     gate: "Na lavičce",
   },
   mode: {
-    turnsTitle: "Střídavě",
-    turnsIntro: "Jedno zařízení. Skáčete postupně, až 8 lidí.",
-    turnsPick: "Vybrat hráče",
     subtitle: "Současně",
     intro: "Každý na svém zařízení. Všichni skáčete ve stejný okamžik.",
     list: "Seznam místností",
     make: "Založit místnost",
     join: "Připojit se kódem",
+    oneDevice: "Na jednom zařízení může skákat i víc lidí: stačí v soutěži jednotlivců zaškrtnout více hráčů.",
     barValue: "až 16",
   },
   list: {

@@ -34,12 +34,6 @@ export interface RoomsProps {
   onExit: () => void;
   setEscapeAction: (action: ((keepOpen: boolean) => void) | null) => void;
   focusOnEntry: boolean;
-  /** Whether a game of turns is kept; the choice resumes it and keeps the way to a new one. */
-  turnsKept: boolean;
-  /** Opens the setup of turns on one device. */
-  onTurns: () => void;
-  /** Goes on with the kept game of turns; says why it cannot instead. */
-  onResumeTurns: () => string | null;
   /** How to get the newer release, shown where this one is refused as too old. */
   updateNotice: ReactNode;
 }
@@ -91,9 +85,6 @@ interface RouteProps {
   focusOnEntry: boolean;
   onBack: () => void;
   onExit: () => void;
-  turnsKept: boolean;
-  onTurns: () => void;
-  onResumeTurns: () => string | null;
   onPush: (route: Route) => void;
   onOpenRow: (row: RoomListRow) => void;
   onMake: (fields: MakeFields) => Promise<string | null>;
@@ -148,9 +139,6 @@ function RouteView(p: RouteProps) {
   }
   return (
     <ModeScreen
-      turnsKept={p.turnsKept}
-      onTurns={p.onTurns}
-      onResumeTurns={p.onResumeTurns}
       onList={() => p.onPush({ kind: "list" })}
       onMake={() => p.onPush({ kind: "make", access: "hidden" })}
       onJoin={() => p.onPush({ kind: "join", code: "" })}
@@ -235,9 +223,6 @@ export function RoomsApp({
   onExit,
   setEscapeAction,
   focusOnEntry,
-  turnsKept,
-  onTurns,
-  onResumeTurns,
   updateNotice,
 }: RoomsProps) {
   const [routes, setRoutes] = useState<Route[]>(() => initialRoutes(join));
@@ -325,9 +310,6 @@ export function RoomsApp({
       focusOnEntry={entryFocus}
       onBack={back}
       onExit={onExit}
-      turnsKept={turnsKept}
-      onTurns={onTurns}
-      onResumeTurns={onResumeTurns}
       onPush={(next) => changeRoutes((now) => [...now, next])}
       onOpenRow={(row) => openListRow(row, savedName, changeRoutes, startJoin)}
       onMake={make}

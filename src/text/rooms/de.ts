@@ -22,14 +22,12 @@ export const rooms: RoomsMessages = {
     gate: "Auf dem Balken",
   },
   mode: {
-    turnsTitle: "Abwechselnd",
-    turnsIntro: "Ein Gerät. Ihr springt nacheinander, bis zu 8 Personen.",
-    turnsPick: "Spieler wählen",
     subtitle: "Gleich­zei­tig",
     intro: "Alle am eigenen Gerät. Ihr springt im selben Augenblick.",
     list: "Raumliste",
     make: "Raum eröffnen",
     join: "Mit Code beitreten",
+    oneDevice: "Auch an einem Gerät können mehrere springen: Dazu im Einzelwettkampf mehr Spieler ankreuzen.",
     barValue: "bis 16",
   },
   list: {
@@ -208,11 +206,11 @@ export const rooms: RoomsMessages = {
   },
   result: {
     note: "Endergebnis nach 2 Durchgängen",
-    wins: "Gewinner",
+    wins: "Sieger",
     noWinner: "Niemand ist gesprungen",
     rematch: "Revanche",
     rematchByLeader: "Der Leiter kann eine Revanche starten.",
-    longest: "Weiteste",
+    longest: "Weitester Sprung",
     noJumps: "Keine Sprünge",
   },
   table: {

@@ -11,6 +11,7 @@ import {
   secondRoundOrder,
   standings,
   startCompetition,
+  withLineUp,
   type CompetitionSettings,
   type CompetitionState,
   type JumpScore,
@@ -28,6 +29,31 @@ const allOff: CompetitionSettings = {
 };
 
 describe("competition settings", () => {
+  it("take who takes part and where from a competition played, and keep everything else as saved", () => {
+    const saved: CompetitionSettings = {
+      ...allOff,
+      doubleCup: true,
+      playerDetails: allOff.playerDetails.map(() => ({ name: "Ola" })),
+      cpus: allOff.cpus.map((cpu) => ({ ...cpu, level: 4, name: "Rywal" })),
+      watchCpu: true,
+    };
+    const played: CompetitionSettings = {
+      ...DEFAULT_COMPETITION_SETTINGS,
+      hillIds: ["played"],
+      players: allOff.players.map((_off, slot) => slot === 2),
+      cpus: allOff.cpus.map((cpu, slot) => ({ ...cpu, on: slot === 1 })),
+      playerDetails: allOff.playerDetails.map(() => ({ name: "Bolek" })),
+      team: { ...DEFAULT_COMPETITION_SETTINGS.team, doubleCup: true },
+    };
+    expect(withLineUp(saved, played)).toEqual({
+      ...saved,
+      hillIds: ["played"],
+      doubleCup: false,
+      players: played.players,
+      cpus: saved.cpus.map((cpu, slot) => ({ ...cpu, on: slot === 1 })),
+    });
+  });
+
   it("keeps what is set for each jumper's place, and reads a bad field as its default", () => {
     const read = parseCompetitionSettings({
       playerDetails: [
