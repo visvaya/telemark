@@ -227,7 +227,6 @@ test("a break after a hill nobody jumped shows no countdown and no automatic sta
   await expect(page.locator(".screen-bar")).not.toContainText(pl.rooms.countdown.inMoment);
   await expect(page.getByText(pl.rooms.series.nextByItself)).toHaveCount(0);
   await expectFits(page, "the break that waits for the leader");
-  await page.screenshot({ path: process.env["BREAK_SHOT"] ?? "test-results/waiting-break.png" });
 });
 
 test("a tablet held upright keeps a name and its role on one line in the results", async ({ page, traits }) => {
