@@ -173,15 +173,18 @@
     font-size: 80px;
   }
 }
-/* Beside the chat two distances with a fall each leave a name its room only with these sizes. */
+/*
+ * Beside the chat two distances with a fall each leave a name its room only with these sizes; every table of the
+ * screen takes them, so a hill's table and the classification under it read as one.
+ */
 @media (min-width: 1280px) {
-  .contest-table.rooms-table.rounds-2 {
+  .contest-table.rooms-table {
     font-size: 20px;
   }
-  .contest-table.rooms-table.rounds-2 th.contest-place {
+  .contest-table.rooms-table th.contest-place {
     width: 6%;
   }
-  .contest-table.rooms-table.rounds-2 th.contest-total {
+  .contest-table.rooms-table th.contest-total {
     width: 12%;
   }
 }
@@ -215,7 +218,7 @@
   }
 }
 /* A tablet has room for the place, the name, both jumps and the points on one line. */
-@media (min-width: 820px) and (max-width: 1099px) {
+@media (min-width: 900px) and (max-width: 1099px) {
   .contest-table.rooms-table.rounds-2 tr {
     /* A jump column holds the longest distance with a fall beside it. */
     grid-template-columns: var(--place-col) minmax(0, 1fr) 11.5em 11.5em var(--total-col);
